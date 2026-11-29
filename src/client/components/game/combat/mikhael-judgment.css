@@ -3,6 +3,8 @@
   container-type: size;
   --rapture-eye-x: 50%;
   --rapture-eye-y: 25%;
+  /* The player is the camera: the beam is aimed at your face, the centre of the view. */
+  --rapture-face-y: 58%;
 }
 .rapture-sky {
   position: absolute;
@@ -75,13 +77,15 @@
   animation: rapture-eye-gather 1100ms ease-out both;
 }
 .mikhael-judgment[data-firing] .rapture-eye-source { width: min(22cqh, 28%); }
+/* The shaft runs from the eye to the viewer's face and flares open as it reaches the
+   camera. It stops at face height, so it no longer lands on the HP bar at the bottom. */
 .mikhael-judgment-beam {
   position: absolute;
   top: var(--rapture-eye-y);
-  bottom: 0;
+  height: calc(var(--rapture-face-y) - var(--rapture-eye-y));
   left: var(--rapture-eye-x);
   translate: -50% 0;
-  width: min(86%, 59rem);
+  width: max(150%, 96cqh);
   transform-origin: 50% 0;
   animation: rapture-beam-arrive 310ms cubic-bezier(.15, .65, .2, 1) both;
 }
@@ -89,7 +93,7 @@
   width: 100%;
   height: 100%;
   display: block;
-  mask-image: linear-gradient(black 67%, #000e 83%, transparent);
+  mask-image: linear-gradient(black 72%, #000a 90%, transparent);
 }
 .rapture-beam-stream { filter: blur(clamp(1px, .43cqw, 5px)); }
 .rapture-beam-hot-core {
@@ -97,7 +101,7 @@
   inset: 0 34%;
   clip-path: polygon(48.7% 0, 51.3% 0, 68% 60%, 98% 100%, 2% 100%, 32% 60%);
   background: linear-gradient(90deg, #e7ad6350, #ffd88497 32%, #fff3d7 45%, #fffdf1 49% 51%, #ffedbb 55%, #ffd88497 68%, #e7ad6350);
-  mask-image: linear-gradient(black 51%, #000d 70%, transparent 95%);
+  mask-image: linear-gradient(black 66%, #000c 86%, transparent);
   mix-blend-mode: screen;
 }
 .rapture-beam-filaments {
@@ -107,10 +111,16 @@
   animation: rapture-beam-flow .85s linear infinite;
 }
 @keyframes rapture-beam-flow { to { stroke-dashoffset: -51; } }
+/* The blinding flare where the beam meets your face. */
 .rapture-near-light {
   position: absolute;
-  inset: 42% 6% 0;
-  background: radial-gradient(ellipse at 50% 75%, #fff2bb4f, #e8ab6930 23%, transparent 70%);
+  left: 50%;
+  top: 100%;
+  translate: -50% -50%;
+  width: max(70%, 72cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf3e6 0%, #fff0c8b3 16%, #ffd99066 34%, #e8ab6926 55%, transparent 70%);
   animation: rapture-mist-shimmer 780ms ease-in-out infinite alternate;
 }
 .mikhael-judgment[data-closing] { animation: rapture-dissipate 670ms 280ms ease-out forwards; }
