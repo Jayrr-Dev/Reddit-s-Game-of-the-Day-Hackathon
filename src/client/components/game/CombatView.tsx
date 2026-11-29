@@ -488,7 +488,7 @@ export const CombatView = ({
           setIsShooting(true);
           window.setTimeout(() => {
             setIsShooting(false);
-            playCardHits(action);
+            playCardHits(action, plan.meteorShower ? plan.targetUids : undefined);
           }, flightTimeOf(plan.kind));
           return;
         }

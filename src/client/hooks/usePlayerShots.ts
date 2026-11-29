@@ -14,6 +14,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { cardAreaTargets } from '../../shared/game/battlefield';
 import { getCard, type CardId } from '../../shared/game/cards';
+import { shuffle } from '../../shared/game/rng';
+import { meteorDelayOf } from '../lib/meteorShower';
 import { cleaveTargetsOf, playCardSteps } from '../../shared/game/combat';
 import type { PlayCardAction } from '../../shared/game/run';
 import type { CombatState, MagicElement } from '../../shared/game/types';
@@ -51,6 +53,7 @@ export type ShotPlan = {
   targetUids: number[];
   hits: number;
   fireDamage?: ReadonlyMap<number, number> | undefined;
+  meteorShower?: boolean | undefined;
   /** A Magic card's element (its bolts' colours). */
   element?: MagicElement | undefined;
 };
@@ -101,6 +104,7 @@ export const shotPlanOf = (
   const fireDamage = first ? new Map(combat.heroes.map(unit => [
     unit.uid, Math.max(0, (first.heroes.find(hero => hero.uid === unit.uid)?.damageTaken ?? unit.damageTaken) - unit.damageTaken),
   ])) : undefined;
+  const meteorShower = fireball && !damage && payload.kind === 'burn' && payload.target === 'all';
   const targetUids =
     payload.target === 'all'
       ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid)
@@ -109,8 +113,9 @@ export const shotPlanOf = (
   return {
     kind: fireball ? 'fireball' : type === 'range' ? 'arrow' : 'bolt',
     handIndex: action.handIndex,
-    targetUids,
+    targetUids: meteorShower ? shuffle(combat.rng ^ combat.turn ^ (combat.discardPile.length * 7919), targetUids)[0] : targetUids,
     hits: damage?.hits ?? 1,
+    meteorShower,
     fireDamage,
     element,
   };
@@ -235,7 +240,8 @@ export const usePlayerShots = () => {
           kind: plan.kind,
           from: from ?? to,
           to,
-          delayMs: (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS,
+          delayMs: plan.meteorShower ? meteorDelayOf(index)
+            : (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS,
           element: plan.element,
           damage: plan.fireDamage?.get(uid),
         },

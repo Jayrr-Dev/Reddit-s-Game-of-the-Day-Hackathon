@@ -174,6 +174,7 @@ const hexChipOf = (hex: number, target: Combatant, source?: Combatant, isPlayer 
     text: String(hex),
     description: [
       `**Stacks: ${hex}**. Bursts at **3, 6, 9…**. Each trigger spends **1**.`,
+      `Reapply Hex: bursts at the new stack count.`,
       `Forced movement: **${displaced} damage** at any stack count.`,
       opening && `Turn start: **${opening} damage**.`,
       !isPlayer && `Hex cards that don’t directly curse this unit: **+1**${action ? `, then **${action} damage**` : ''}.`,

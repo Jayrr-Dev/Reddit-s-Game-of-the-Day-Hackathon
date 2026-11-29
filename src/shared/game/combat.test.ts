@@ -365,15 +365,16 @@ void test('fresh and grown multiples of 3 burst once and spend a stack', () => {
   assert.deepEqual(moved.heroes.map(unit => unit.hp), [41, 47], 'voluntary movement does not trigger a burst');
 });
 
-void test('adding Hex skips the extra stack even on an already cursed target', () => {
+void test('reapplying Hex bursts once at the new count and other Hexed units still get +1', () => {
   const fresh = squireAndArcher(['mourningCurse']);
   const [squire, archer] = fresh.heroes;
   assert.ok(squire && archer);
   const hero = addStatus({ ...squire, hp: 50, maxHp: 50 }, 'hex', 2);
   const ally = addStatus({ ...archer, hp: 50, maxHp: 50 }, 'hex', 2);
   const after = playCard({ ...withHand(fresh, ['mourningCurse']), heroes: [hero, ally] }, 0, squire.uid);
-  assert.deepEqual(after.heroes.map(unit => unit.statuses.hex), [5, 2]);
-  assert.deepEqual(after.heroes.map(unit => unit.hp), [50, 47]);
+  assert.deepEqual(after.heroes.map(unit => unit.statuses.hex), [4, 2]);
+  assert.deepEqual(after.heroes.map(unit => unit.hp), [45, 47]);
+  assert.deepEqual(after.heroes.map(unit => unit.hexDamageTaken), [5, 3]);
 });
 
 void test('a turn-opening burst can defeat a cursed enemy and record the kill', () => {
@@ -3274,7 +3275,7 @@ void test('Displacement rerolls open positions on each step and triggers Hex twi
   assert.equal(describeCardEffect({ kind: 'displacement', amount: 2, target: 'one' }, getCard('dispel')), 'Displacement 2');
 });
 
-void test('Pull, Push and Knockback trigger Hex once per displacement and spend one stack', () => {
+void test('displacement and Hex recasts spend one stack for each distinct trigger', () => {
   for (const [card, from, to, added] of [
     ['forcePull', 'horizon', 'front', 2],
     ['forcePush', 'front', 'horizon', 2],
@@ -3285,11 +3286,12 @@ void test('Pull, Push and Knockback trigger Hex once per displacement and spend 
     const state = { ...battle, heroes: [addStatus(unit, 'hex', 6)] };
     const after = playCard(state, 0, unit.uid).heroes[0]!;
     assert.equal(after.row, to);
-    assert.equal(after.hexDamageTaken, 6);
-    assert.equal(after.statuses.hex, 5 + added);
+    assert.equal(after.hexDamageTaken, 6 + (added ? 5 + added : 0));
+    assert.equal(after.statuses.hex, added ? 4 + added : 5);
     const pinned = playCard({ ...state, heroes: [addStatus(state.heroes[0]!, 'pin', 1)] }, 0, unit.uid).heroes[0]!;
     assert.equal(pinned.row, from);
-    assert.equal(pinned.hexDamageTaken ?? 0, 0);
+    assert.equal(pinned.hexDamageTaken ?? 0, added ? 6 + added : 0, 'Pin stops displacement, not a Hex recast');
+    assert.equal(pinned.statuses.hex, added ? 5 + added : 6);
   }
   for (const count of [0, 1, 5]) {
     const offBeat = knockbackFight('repulse');

@@ -811,7 +811,7 @@ export const expireGuard = <T extends Combatant>(target: T): T => {
 /** Who laid a Hex: their skill tree can amplify a burst. */
 type HexSource = { skillPicks?: readonly SkillPick[] };
 
-type HexTrigger = 'threshold' | 'displacement';
+type HexTrigger = 'threshold' | 'displacement' | 'reapplication';
 
 const hexBurstCount = (hex: number, source?: HexSource, trigger: HexTrigger = 'threshold'): number => {
   if (hex <= 0 || (trigger === 'threshold' && hex % 3 !== 0)) return 0;
@@ -856,19 +856,24 @@ export const growActiveHex = <T extends Combatant>(target: T): T => {
   return { ...target, statuses: { ...target.statuses, hex: hexAfterGrowth(target.statuses.hex) } };
 };
 
-/** An explicit application replaces the card's +1 bonus, even after a displacement spent stacks. */
+/** A recast bursts once at the new count. Other Hex cards still grant their normal +1. */
 export function resolveCardHex(
   after: CombatState,
   isHexCard: boolean,
   appliedTo: ReadonlySet<number>,
   appliedToPlayer: boolean,
+  reappliedTo: ReadonlySet<number>,
+  reappliedToPlayer: boolean,
 ): CombatState {
   const heroes = after.heroes.map(unit => {
-    if (appliedTo.has(unit.uid)) return hexBurst(unit, after.player);
+    if (appliedTo.has(unit.uid)) {
+      return hexBurst(unit, after.player, reappliedTo.has(unit.uid) ? 'reapplication' : 'threshold');
+    }
     const grown = isHexCard ? growActiveHex(unit) : unit;
     return grown !== unit ? hexBurst(grown, after.player) : unit;
   });
-  const player = isHexCard && !appliedToPlayer ? growActiveHex(after.player) : after.player;
+  const player = reappliedToPlayer ? hexBurst(after.player, after.player, 'reapplication')
+    : isHexCard && !appliedToPlayer ? growActiveHex(after.player) : after.player;
   return player !== after.player || heroes.some((unit, index) => unit !== after.heroes[index])
     ? { ...after, player, heroes } : after;
 }

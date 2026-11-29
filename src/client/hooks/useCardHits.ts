@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { playCardSteps } from '../../shared/game/combat';
 import { rowDepth } from '../../shared/game/battlefield';
+import { meteorGapAfter, meteorImpactBeats } from '../lib/meteorShower';
 import { prefersReducedMotion } from '../lib/motion';
 import { CLEARED_FIELD_HOLD_MS } from './useFallenHeroes';
 import { didShockBurst, isDefeated } from '../../shared/game/combatant';
@@ -27,6 +28,7 @@ type Playback = {
   knockbackImpacts: ReadonlyMap<number, readonly number[]>;
   displacements: ReadonlySet<number>;
   index: number;
+  meteorCount: number;
 };
 
 // --- CONSTANTS ---
@@ -70,7 +72,8 @@ const isKnockbackSlide = ({ beats, index }: Playback): boolean => {
 
 /** How long this beat holds before the next one (or the commit). */
 const holdMsOf = (playback: Playback, hasFollowingWave: boolean): number => {
-  const { beats, before, index } = playback;
+  const { beats, before, index, meteorCount } = playback;
+  if (index + 1 < meteorCount) return meteorGapAfter(index);
   const prior = beats[index - 1] ?? before;
   const justPulled = beats[index + 1] && beats[index]?.heroes.some(unit =>
     prior.heroes.some(old => old.uid === unit.uid && rowDepth(unit.row) < rowDepth(old.row)));
@@ -110,7 +113,7 @@ export const useCardHits = (
 
   /** Plays a card: hit by hit when it has several, otherwise at once. */
   const playCard = useCallback(
-    (action: PlayCardAction) => {
+    (action: PlayCardAction, meteorOrder?: readonly number[]) => {
       if (playback) return;
       const knockbackImpacts = new Map<number, readonly number[]>();
       const displacements = new Set<number>();
@@ -123,7 +126,10 @@ export const useCardHits = (
         (index, targets) => knockbackImpacts.set(index, targets),
         index => displacements.add(index)
       );
-      const beats = steps.slice(0, -1);
+      const raw = steps.slice(0, -1);
+      const meteorBeats = meteorOrder && raw[0] ? meteorImpactBeats(combat, raw[0], meteorOrder) : [];
+      const extra = Math.max(0, meteorBeats.length - 1);
+      const beats = meteorBeats.length ? [...meteorBeats, ...raw.slice(1)] : raw;
       const fellsSomeone = beats.some((beat) =>
         beat.heroes.some((unit) => isDefeated(unit))
       );
@@ -131,7 +137,11 @@ export const useCardHits = (
         onAction(action);
         return;
       }
-      setPlayback({ action, before: combat, beats, knockbackImpacts, displacements, index: 0 });
+      setPlayback({
+        action, before: combat, beats, index: 0, meteorCount: meteorBeats.length,
+        knockbackImpacts: extra ? new Map([...knockbackImpacts].map(([beat, targets]) => [beat + extra, targets])) : knockbackImpacts,
+        displacements: extra ? new Set([...displacements].map(beat => beat + extra)) : displacements,
+      });
     },
     [combat, playback, onAction]
   );

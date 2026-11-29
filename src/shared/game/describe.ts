@@ -143,7 +143,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   hex: {
     label: 'Hex',
     description:
-      "Hex cards add **1** to cursed enemies they don't directly curse.\nBursts at **3, 6, 9…** when a card raises enemy Hex or your turn begins.\nForced movement triggers Hex at any count. Each trigger spends **1** stack.",
+      "Reapplying Hex bursts at the new stack count. Other Hexed enemies gain **1** per Hex card.\nAlso bursts at **3, 6, 9…** when stacks rise or your turn starts, and on forced movement at any count. Each trigger spends **1** stack.",
   },
   burn: {
     label: 'Burn',

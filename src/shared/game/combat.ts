@@ -1551,7 +1551,9 @@ const cardBeats = (
   const primed = new Set(paid.heroes.filter(unit => unit.statuses.shock > 0).map(unit => unit.uid));
   let selfPrimed = paid.player.statuses.shock > 0;
   const hexApplications = new Set<number>();
+  const hexReapplications = new Set<number>();
   let appliedHexToPlayer = false;
+  let reappliedHexToPlayer = false;
   const bleeders = new Map<number, number>();
   if (isProcPerHit && PHYSICAL_TYPES.has(cardDef.type)) {
     for (const unit of paid.heroes) if (unit.statuses.bleed > 0) bleeders.set(unit.uid, 0);
@@ -1588,10 +1590,15 @@ const cardBeats = (
       const before = current;
       current = applyCardEffect(current, effect, aimed, cardDef, plan, guardRepeats, observeBleedHit);
       if (effect.kind === 'hex') {
-        appliedHexToPlayer ||= current.player.statuses.hex > before.player.statuses.hex;
+        if (!appliedHexToPlayer && current.player.statuses.hex > before.player.statuses.hex) {
+          appliedHexToPlayer = true;
+          reappliedHexToPlayer = before.player.statuses.hex > 0;
+        }
         for (const unit of current.heroes) {
-          const old = before.heroes.find(hero => hero.uid === unit.uid);
-          if (unit.statuses.hex > (old?.statuses.hex ?? 0)) hexApplications.add(unit.uid);
+          const oldHex = before.heroes.find(hero => hero.uid === unit.uid)?.statuses.hex ?? 0;
+          if (unit.statuses.hex <= oldHex || hexApplications.has(unit.uid)) continue;
+          hexApplications.add(unit.uid);
+          if (oldHex > 0) hexReapplications.add(unit.uid);
         }
       }
       const selfHits = bleeders.get(SELF_TARGET_UID);
@@ -1690,11 +1697,11 @@ const cardBeats = (
   if (counted !== current) states.push(counted);
   const isHexCard = cardDef.effects.some(effect => effect.kind === 'hex');
   const ticked = isHexCard || extra.some(effect => effect.kind === 'hex')
-    ? resolveCardHex(counted, isHexCard, hexApplications, appliedHexToPlayer)
+    ? resolveCardHex(counted, isHexCard, hexApplications, appliedHexToPlayer, hexReapplications, reappliedHexToPlayer)
     : counted;
   if (ticked !== counted) {
     // Give an actual burst its own damage beat, but do not pause for stack growth alone.
-    const burst = ticked.heroes.some((unit, i) => unit.hp < counted.heroes[i]!.hp);
+    const burst = ticked.player.hp < counted.player.hp || ticked.heroes.some((unit, i) => unit.hp < counted.heroes[i]!.hp);
     if (burst || !states.length) states.push(ticked);
     else states[states.length - 1] = ticked;
   }
