@@ -39,6 +39,24 @@ export const hexValue = (config: CostCurveConfig, stacks: number): number => {
   return total * config.battle.hexLandsLate;
 };
 
+/**
+ * Hex laid on a unit that already has `primed` Hex: applyHex bursts the
+ * new total at once (2x, then halves). The price is what changes: the
+ * burst now plus the halved leftover, minus what the old stacks would
+ * have dealt to later triggers anyway.
+ */
+export const hexOnPrimedValue = (config: CostCurveConfig, primed: number, added: number): number => {
+  const total = primed + added;
+  return total * HEX_BURST_FACTOR + hexValue(config, Math.floor(total / 2)) - hexValue(config, primed);
+};
+
+/**
+ * An extra Hex trigger with no new stacks (Disrupt, forced movement):
+ * the burst comes now instead of waiting for a later Hex card.
+ */
+export const hexTriggerValue = (config: CostCurveConfig, primed: number): number =>
+  hexOnPrimedValue(config, primed, 0);
+
 /** Stack value across action ticks, halving after each tick. */
 export const halvingValue = (stacks: number): number => {
   let total = 0;

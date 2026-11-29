@@ -3,7 +3,7 @@ import test from 'node:test';
 import { ALL_CARD_IDS, getCard, isCardInPlay } from '../game/cards.ts';
 import { cardValueParts, scoreAllCards, scoreCard, targetValue } from './costCurve.ts';
 import { COST_CURVE_CONFIG, withOverride } from './costCurveConfig.ts';
-import { burnValue, halvingValue, hexValue, poisonValue } from './statusValues.ts';
+import { burnValue, halvingValue, hexOnPrimedValue, hexValue, poisonValue } from './statusValues.ts';
 
 const CONFIG = COST_CURVE_CONFIG;
 
@@ -22,6 +22,24 @@ void test('Status values replay the game rules', () => {
   const plain = { ...CONFIG, battle: { ...CONFIG.battle, hexCardsPerTurn: 1, afflictionTurnsLeft: 3, delayKeptPerTurn: 1, hexLandsLate: 1 } };
   assert.equal(hexValue(plain, 3), 8);
   assert.equal(poisonValue(plain, 8), 36);
+});
+
+void test('Hex on a hexed target bursts the new total at once', () => {
+  const plain = { ...CONFIG, battle: { ...CONFIG.battle, hexCardsPerTurn: 1, afflictionTurnsLeft: 3, delayKeptPerTurn: 1, hexLandsLate: 1 } };
+  // Hex 4 + 3 bursts for 14 and leaves 3 (worth 8); the old 4 alone was worth 12.
+  assert.equal(hexOnPrimedValue(plain, 4, 3), 14 + 8 - 12);
+});
+
+void test('Per-hit Poison stacks add up before it is priced', () => {
+  const parts = cardValueParts(CONFIG, getCard('venomCoat'));
+  const stacks = 3 * CONFIG.imbue.hitsPerPlay;
+  assert.equal(parts[0]?.points, poisonValue(CONFIG, stacks) * CONFIG.imbue.playsLeft);
+});
+
+void test('A forced move on ALL moves every hero in reach', () => {
+  const one = cardValueParts(CONFIG, getCard('forcePull')).find((part) => part.label === 'pull');
+  const all = cardValueParts(CONFIG, getCard('convergence')).find((part) => part.label === 'pull');
+  assert.equal(all?.points, (one?.points ?? 0) * CONFIG.battle.heroesInReach);
 });
 
 void test('Every effect on every card in play gets a price', () => {

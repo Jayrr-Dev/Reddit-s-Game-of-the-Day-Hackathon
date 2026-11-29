@@ -14,6 +14,7 @@ import {
 } from '../game/cards.ts';
 import {
   ELEMENT_ON_HIT,
+  KNOCKBACK_DAMAGE_PER_ROW,
   MOMENTUM_DAMAGE_FACTOR,
   STACKING_BUFF_TURNS,
   TIERED_CUT_BY_TIER,
@@ -32,6 +33,8 @@ import {
   burnValue,
   frostValue,
   enfeebleValue,
+  hexOnPrimedValue,
+  hexTriggerValue,
   hexValue,
   poisonValue,
   shockValue,
@@ -66,6 +69,8 @@ type EffectContext = {
   reach: boolean;
   afflictionHits: number;
   damageScale: number;
+  /** Damage the card deals a play, before keywords (Knockback impact reads it). */
+  cardDamage: number;
 };
 
 // --- SHARED PRICES ---
@@ -93,6 +98,40 @@ const fightBuffValue = (
   amount: number,
   hitsLeft: number
 ): number => amount * hitsLeft * config.battle.delayKeptPerTurn;
+
+// --- HEX TRIGGERS ---
+/**
+ * New Hex on a target: on an unhexed one it only primes; on one already
+ * hexed (hexPrimedChance) it bursts the new total right away.
+ */
+const priceHex = (config: CostCurveConfig, stacks: number): number => {
+  const { hexPrimedChance, hexOnTarget } = config.battle;
+  return (1 - hexPrimedChance) * hexValue(config, stacks) +
+    hexPrimedChance * hexOnPrimedValue(config, hexOnTarget, stacks);
+};
+
+/** Disrupt and forced movement set off a hexed target's Hex (no new stacks). */
+const hexTriggerBonus = (config: CostCurveConfig): number =>
+  config.battle.hexPrimedChance * hexTriggerValue(config, config.battle.hexOnTarget);
+
+/** Heroes a forced move reaches: everyone in reach for ALL, else one. */
+const movedHeroes = (config: CostCurveConfig, target: 'all' | undefined): number =>
+  target === 'all' ? config.battle.heroesInReach : 1;
+
+/**
+ * Pull or Knockback: the rows moved, the Hex it sets off on each moved
+ * hero, and for Knockback the impact (a share of the card's damage per row).
+ */
+const priceForcedMove = (
+  config: CostCurveConfig,
+  effect: Extract<BaseCardEffect, { kind: 'pull' | 'push' }>,
+  context: EffectContext
+): number => {
+  const heroes = movedHeroes(config, effect.target);
+  const isKnockback = effect.kind === 'push' && !effect.noImpactDamage;
+  const impact = isKnockback ? context.cardDamage * KNOCKBACK_DAMAGE_PER_ROW * effect.rows : 0;
+  return (effect.rows * config.prices.movePerRow + hexTriggerBonus(config)) * heroes + impact;
+};
 
 // --- EFFECT PRICES ---
 /** Prices a buff effect (fight-long, this turn or this action). */
@@ -137,22 +176,22 @@ const priceHostile = (
   const { battle } = config;
   const target = 'target' in effect ? effect.target : undefined;
   const area = targetScale(config, target, context.reach);
-  const perHit = context.afflictionHits * area;
   switch (effect.kind) {
     case 'damage': {
       const aim = effect.target === 'random' ? battle.randomAim : 1;
       return effect.amount * effect.hits * context.damageScale * aim * area;
     }
     case 'hex':
-      return hexValue(config, effect.amount) * area;
+      return priceHex(config, effect.amount * context.afflictionHits) * area;
     case 'burn':
       return burnValue(effect.amount * context.afflictionHits) * area;
     case 'poison':
-      return poisonValue(config, effect.amount) * perHit;
+      // Per-hit stacks add up first: Poison grows with the square of the stack.
+      return poisonValue(config, effect.amount * context.afflictionHits) * area;
     case 'bleed':
       return bleedValue(config, effect.amount * context.afflictionHits) * area;
     case 'shock':
-      return shockValue(config, effect.amount) * area;
+      return shockValue(config, effect.amount * context.afflictionHits) * area;
     case 'frost':
       return frostValue(effect.amount * context.afflictionHits) * area;
     case 'weaken':
@@ -170,17 +209,17 @@ const priceHostile = (
     case 'dispel':
       return effect.amount * config.prices.dispelPerBuff * area;
     case 'disrupt':
-      return effect.amount * config.prices.disruptPerStack * area;
+      return (effect.amount * config.prices.disruptPerStack + hexTriggerBonus(config)) * area;
     case 'reap':
       return effect.multiplier * battle.hexOnTarget;
     case 'amplify':
-      return shockValue(config, battle.shockOnTarget * (effect.factor - 1));
+      // Overcharge doubles Shock on every shocked hero in reach.
+      return shockValue(config, battle.shockOnTarget * (effect.factor - 1)) * targetScale(config, 'all', true);
     case 'displacement':
-      return effect.amount * config.prices.movePerRow;
+      return effect.amount * config.prices.movePerRow + hexTriggerBonus(config);
     case 'pull':
-      return effect.rows * config.prices.movePerRow;
     case 'push':
-      return effect.rows * config.prices.movePerRow * (effect.target === 'all' ? battle.heroesInReach : 1);
+      return priceForcedMove(config, effect, context);
     default:
       return null;
   }
@@ -280,7 +319,12 @@ const priceImbue = (
     const points = keywordValue(config, gift.keyword, config.movement.meleeCardDamage);
     return { label: `imbue ${gift.keyword}`, points: points * playsLeft };
   }
-  const context: EffectContext = { reach: true, afflictionHits: hitsPerPlay, damageScale: hitsPerPlay };
+  const context: EffectContext = {
+    reach: true,
+    afflictionHits: hitsPerPlay,
+    damageScale: hitsPerPlay,
+    cardDamage: config.movement.meleeCardDamage,
+  };
   const points = priceBaseEffect(config, gift.effect, context);
   return { label: `imbue ${gift.effect.kind}`, points: points * playsLeft };
 };
@@ -290,12 +334,18 @@ const priceImbue = (
 const effectLabel = (effect: BaseCardEffect): string =>
   effect.kind === 'buff' ? effect.buff : effect.kind;
 
+/** Raw damage a card deals a play (every hit, every pick), for Knockback impact. */
+const cardDamageOf = (card: CardDef): number =>
+  card.targets *
+  card.effects.reduce((sum, effect) => sum + (effect.kind === 'damage' ? effect.amount * effect.hits : 0), 0);
+
 /** Prices every effect, element and keyword on a card. */
 export const cardValueParts = (config: CostCurveConfig, card: CardDef): ValuePart[] => {
   const context: EffectContext = {
     reach: card.reach,
     afflictionHits: Math.max(1, hitsPerPlay(card)),
     damageScale: card.targets,
+    cardDamage: cardDamageOf(card),
   };
   const effectParts = card.effects.map((effect) =>
     effect.kind === 'imbue'

@@ -67,8 +67,10 @@ export type CostCurveConfig = {
     physicalHitsLeft: number;
     /** Shock already on a target when Overcharge is played. */
     shockOnTarget: number;
-    /** Hex already on a target when Reap is played. */
+    /** Hex already on a target when Reap, a Hex trigger or more Hex lands. */
     hexOnTarget: number;
+    /** Chance a Hex card, Disrupt or forced move lands on a target already hexed (it bursts). */
+    hexPrimedChance: number;
     /** Expected follow-up Hex cards per turn that don't directly Hex this target. */
     hexCardsPerTurn: number;
     /** Turns a cursed unit lives on: enemy Hex never runs out, so this caps its value. */
@@ -226,11 +228,14 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     hexLandsLate: 1,
     areaOverkill: 0.8,
     randomAim: 0.9,
-    shockBurstChance: 0.5,
+    // Shock bursts on the next attack that lands on the unit, and the burst
+    // chains to every other shocked hero; only a fade or a miss stops it.
+    shockBurstChance: 0.9,
     laterAttacksForBleed: 2,
     physicalHitsLeft: 8,
     shockOnTarget: 4,
     hexOnTarget: 4,
+    hexPrimedChance: 0.5,
     hexCardsPerTurn: 1,
     afflictionTurnsLeft: 3,
   },
