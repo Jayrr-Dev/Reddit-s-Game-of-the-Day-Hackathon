@@ -432,17 +432,18 @@ export type HeroEffect =
    * (only cards of `cardType` when given: "Fatigue 1 ALL Movement").
    */
   | { kind: 'fatigue'; amount: number; all?: true; cardType?: CardType }
-  | { kind: 'guard'; amount: number; who: 'self' | 'allies' }
+  | ({ kind: 'guard'; who: 'self' | 'allies' } &
+      ({ amount: number; maxHpFraction?: never } | { maxHpFraction: number; amount?: never }))
   /** Hide the acting hero from direct targeting until this duration or their next attack. */
   | { kind: 'cloak'; amount: number }
   | { kind: 'wrath'; amount: number; who: 'self' | 'allies' }
   | { kind: 'heal'; amount: number; who: 'self' | 'allies' }
   /** Casts Protection (a tier up); untimed casts expire at the start of the next hero turn. */
-  | { kind: 'protect'; who: 'self' | 'allies'; turns?: number }
+  | { kind: 'protect'; who: 'self' | 'allies'; turns?: number; tier?: 6 }
   | { kind: 'dispel'; amount: number }
   | { kind: 'disrupt'; amount: number }
-  /** Removes 1 random affliction from itself, or from each ally. */
-  | { kind: 'cleanse'; who: 'self' | 'allies' }
+  /** Removes random distinct afflictions from itself, or from each ally (one by default). */
+  | { kind: 'cleanse'; who: 'self' | 'allies'; amount?: number }
   /**
    * Calls `count` more of a hero onto the field, into open columns of
    * the summoner's own row, nearest first. Bound to the summoner: they

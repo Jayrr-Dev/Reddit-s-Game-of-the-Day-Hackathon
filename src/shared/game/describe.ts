@@ -15,6 +15,7 @@ import {
   attackDamage,
   buffedAttackDamage,
   guardAmount,
+  protectionCut,
   reapDamage,
 } from './combatant.ts';
 import { foldPerHitAfflictions, getHero, type HeroId } from './heroes.ts';
@@ -40,6 +41,8 @@ import {
   ELEMENTAL_AFFLICTIONS,
   UNIT_ONLY_STATUSES,
   TIERED_MAX_TIER,
+  DIVINE_PROTECTION_TIER,
+  DIVINE_PROTECTION_CUT,
   MALAISE_TURNS,
   REFLEX_DODGE,
 } from './rules.ts';
@@ -1195,19 +1198,33 @@ const describeHeroEffect = (
         label: `Heal ${amount}${toWhom(effect.who)}`,
       };
     }
-    case 'protect':
-      if (!power) return { kind: 'protect', text: allTag(effect.who) + '0', label: `Protection 0${toWhom(effect.who)}` };
+    case 'protect': {
+      if (!power) return { kind: 'protect', text: allTag(effect.who) + '0', label: 'Protection 0' + toWhom(effect.who) };
+      if (effect.tier === DIVINE_PROTECTION_TIER) return {
+        kind: 'protect', text: 'VI',
+        label: 'Protection VI\n' + Math.round(DIVINE_PROTECTION_CUT * 100) + '% less damage · 1 turn.',
+      };
+      const duration = effect.turns === undefined ? 'Until next turn' : effect.turns + ' turns';
+      if (effect.who === 'allies') return {
+        kind: 'protect', text: 'ALL', label: 'Protection · All allies\nAdds 1 tier · ' + duration + '.',
+      };
+      const rank = Math.min(TIERED_MAX_TIER, unit.statuses.protection + 1);
       return {
         kind: 'protect',
-        text: effect.who === 'allies' ? 'ALL' : '',
-        label: `Protection${toWhom(effect.who)}\n${STATUS_INFO.protection.description.split('\n')[0]}\n${effect.turns === undefined ? "Lasts until the heroes' next turn" : `Adds 1 tier. Refreshes to ${effect.turns} turns.`}\n${PROTECTION_CAP_RULE}`,
+        text: '',
+        label: unit.statuses.protection >= TIERED_MAX_TIER
+          ? 'Protection\nAt cap. Does not refresh.'
+          : 'Protection ' + tierNumeral(rank) + '\n' + Math.round(protectionCut(rank) * 100) + '% less damage · ' + duration + '.',
       };
-    case 'cleanse':
+    }
+    case 'cleanse': {
+      const amount = effect.amount ?? 1;
       return {
         kind: 'cleanse',
-        text: effect.who === 'allies' ? 'ALL' : '',
-        label: `Cleanses 1 affliction from ${effect.who === 'allies' ? 'every hero' : 'itself'}`,
+        text: effect.who === 'allies' ? 'ALL' : amount > 1 ? String(amount) : '',
+        label: `Cleanse ${amount}: removes ${amount === 1 ? 'one random affliction' : amount + ' distinct random afflictions'} from ${effect.who === 'allies' ? 'each hero' : 'itself'}.`,
       };
+    }
     case 'dispel':
       return { kind: 'dispel', text: String(effect.amount), label: `Dispel ${effect.amount}: removes ${effect.amount === 1 ? 'one random buff' : effect.amount + ' distinct random buffs'} from you.` };
     case 'disrupt':

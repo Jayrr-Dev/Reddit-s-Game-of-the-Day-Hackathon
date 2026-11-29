@@ -25,7 +25,7 @@ const BOSS_MOVE_CUES: Partial<Record<HeroId, Record<string, MoveCues>>> = {
   lust: { Beckon: { start: { sound: 'curse', gain: 0.65 } }, 'Velvet Thrall': { charge: { sound: 'hexTrigger', gain: 0.55 }, impact: { sound: 'magicArcaneHit', gain: 0.72 } } },
   gluttony: { 'Ravenous Lash': { start: { sound: 'move', gain: 0.60 } }, Devour: { charge: { sound: 'curse', gain: 0.68 }, impact: { sound: 'bluntImpact', gain: 0.92 } } },
   archangelMikhael: {
-    'Heavenbreaker Charge': { start: { sound: 'charge', gain: 0.86 } },
+    'Heavenbreaker Charge': { start: { sound: 'griffonDiveWhoosh', gain: 0.9 } },
     "The Taxiarch's Ascension": { start: { sound: 'tempestWings', gain: 0.87 } },
     'Judgment from Above': {
       start: { sound: 'griffonDiveWhoosh', gain: 0.85 },

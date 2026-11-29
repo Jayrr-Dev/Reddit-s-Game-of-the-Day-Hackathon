@@ -34,11 +34,13 @@ import {
   hexAfterGrowth,
   hexBurstDamage,
   tierCut,
+  protectionCut,
 } from '../../../shared/game/combatant';
 import {
   WEAKEN_DAMAGE_FACTOR,
   SHOCK_BURST_FACTOR,
   TIERED_MAX_TIER,
+  DIVINE_PROTECTION_TIER,
   MALAISE_TURNS,
   STATUS_IS_AFFLICTION,
 } from '../../../shared/game/rules';
@@ -211,7 +213,7 @@ const splashChipOf = (value: number): StatusChip => ({
 /** Each Protection tier is read from the marks on the shield, not a floating label. */
 const TierMarks = ({ rank, top, height, stroke }: { rank: number; top: number; height: number; stroke: string }) =>
   Array.from({length: rank}, (_, mark) => {
-    const x = 12 + (mark - (rank - 1) / 2) * 3.4;
+    const x = 12 + (mark - (rank - 1) / 2) * (rank > TIERED_MAX_TIER ? 2.4 : 3.4);
     return <path key={mark} data-tier-mark d={`M${x} ${top}v${height}`} stroke={stroke} strokeWidth="1.9" strokeLinecap="round" />;
   });
 
@@ -286,7 +288,7 @@ const statusChipsOf = (
     return [{
       ...(turnsLeft !== undefined && { turnsLeft }),
       key: id,
-      ...(isTieredStatus(id) && { tier: { kind: id, rank: Math.min(amount, TIERED_MAX_TIER) } }),
+      ...(isTieredStatus(id) && { tier: { kind: id, rank: id === 'protection' && amount === DIVINE_PROTECTION_TIER ? amount : Math.min(amount, TIERED_MAX_TIER) } }),
       isDebuff: STATUS_IS_AFFLICTION[id],
       ...STATUS_LOOK[id],
       text: id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
@@ -298,11 +300,11 @@ const statusChipsOf = (
       description: id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
         : isTieredStatus(id)
         ? [
-            `Tier ${tierNumeral(amount)}: **${Math.round(100 * tierCut(amount))}%** ${id === 'protection'
+            `Tier ${id === 'protection' && amount === DIVINE_PROTECTION_TIER ? 'VI' : tierNumeral(amount)}: **${Math.round(100 * (id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%** ${id === 'protection'
               ? 'less hit and affliction damage.' : id === 'enfeeble'
                 ? 'less attack damage dealt.' : 'dodge chance. Hex cannot be dodged.'}`,
             ...(durationText ? [durationText] : []),
-            ...(id === 'protection' && amount >= TIERED_MAX_TIER ? [PROTECTION_CAP_RULE] : []),
+            ...(id === 'protection' && amount === TIERED_MAX_TIER ? [PROTECTION_CAP_RULE] : []),
             ...(amount === TIERED_MAX_TIER ? [`On expiry: **Malaise ${MALAISE_TURNS}**.`] : []),
           ].join('\n')
         : id === 'malaise'

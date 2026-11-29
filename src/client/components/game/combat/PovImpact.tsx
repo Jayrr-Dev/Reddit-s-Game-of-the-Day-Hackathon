@@ -20,7 +20,7 @@
 // mounted when its blow lands and leaves with its pop.
 // ===================================================================
 
-import { useEffect, useRef, type CSSProperties, type RefObject } from 'react';
+import { memo, useEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
 import { heavenGateAim } from '../../../lib/heavenGateAim';
@@ -178,7 +178,7 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
 const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
   <span
     className="combat-pop-label absolute -translate-1/2 whitespace-nowrap"
-    style={{ ...hitPlace(pop), ...popLabelStyle(pop.labelSlot) }}
+    style={{ ...hitPlace(pop), ...popLabelStyle(pop.labelSlot, 0, !pop.heavenGate) }}
   >
     <HitLine
       amount={pop.amount}
@@ -198,12 +198,12 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
  * your Guard took whole only shades the edges a faint black: no mark
  * or shake.
  */
-const PovHit = ({ pop }: { pop: PlayerHitPop }) => (
+const PovHit = memo(({ pop }: { pop: PlayerHitPop }) => (
   <>
     {(!isBlockedOnly(pop) || (pop.heavenGate && pop.blocked > 0)) && pop.tick !== 'burn' && pop.tick !== 'poison' && <Mark pop={pop} />}
     <HitNumber pop={pop} />
   </>
-);
+));
 
 // --- COMPONENT ---
 /**

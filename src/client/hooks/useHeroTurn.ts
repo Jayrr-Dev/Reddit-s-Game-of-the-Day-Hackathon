@@ -9,7 +9,7 @@
 // state the engine (and the server's replay) ends on.
 // ===================================================================
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ATTACK_MS, SWORD_FIRST_IMPACT_MS, TRANSFORMATION_MS } from '../content/cervielBladePoses';
 import { endTurnSteps, type TurnStep } from '../../shared/game/combat';
 import { HEAVEN_GATES_ELEMENT, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATE_STAGGER_MS } from '../../shared/game/heavenGates';
@@ -200,11 +200,21 @@ export const useHeroTurn = (
 ) => {
   const [playback, setPlayback] = useState<Playback | null>(null);
   const step = playback?.steps[playback.index];
+  const gateLaunch = useRef<{ seed: number; at: number } | undefined>(undefined);
 
   // NEXT BEAT AFTER A PAUSE; AFTER THE LAST ONE, COMMIT THE REAL ACTION
   useEffect(() => {
     if (!playback || !step) return;
     const isLast = playback.index >= playback.steps.length - 1;
+    const volley = step.heavenVolley;
+    const nextVolley = playback.steps[playback.index + 1]?.heavenVolley;
+    if (volley?.index === -1) gateLaunch.current = { seed: volley.seed, at: performance.now() };
+    const launch = gateLaunch.current;
+    // The entire volley shares a launch time with the bolts. Scheduling each hit
+    // relative to the previous React commit made late impacts drift past the flight.
+    const delay = volley && nextVolley && launch?.seed === nextVolley.seed
+      ? Math.max(0, launch.at + HEAVEN_GATE_FLIGHT_MS + nextVolley.index * HEAVEN_GATE_STAGGER_MS - performance.now())
+      : beatMs(playback.steps, playback.index);
     const timer = window.setTimeout(
       () => {
         if (isLast) {
@@ -214,7 +224,7 @@ export const useHeroTurn = (
         }
         setPlayback({ ...playback, index: playback.index + 1 });
       },
-      beatMs(playback.steps, playback.index)
+      delay
     );
     return () => window.clearTimeout(timer);
   }, [playback, step, onAction]);

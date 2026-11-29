@@ -318,12 +318,12 @@ export const HitStack = ({
 const LABEL_LANES = [[0, 0], [-29, -11], [28, -21], [-13, -41], [20, -49]] as const;
 
 /** Only the label is staggered. The hit, sparks and HP change stay on contact. */
-export const popLabelStyle = (slot = 0, baseDelayMs = 0): CSSProperties => {
+export const popLabelStyle = (slot = 0, baseDelayMs = 0, stagger = true): CSSProperties => {
   const [x, y] = LABEL_LANES[slot % LABEL_LANES.length] ?? LABEL_LANES[0];
   return {
     marginLeft: x,
     marginTop: y,
-    '--pop-label-delay': (baseDelayMs + Math.min(slot * POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS)) + 'ms',
+    '--pop-label-delay': (baseDelayMs + (stagger ? Math.min(slot * POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS) : 0)) + 'ms',
   } as CSSProperties;
 };
 

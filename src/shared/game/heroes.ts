@@ -520,10 +520,11 @@ export const HEROES = {
   // TAXIARCH: sword at the front, spear in Midline, then a living retreat.
   archangelMikhael: {
     ...hero('Archangel Mikhael', 'boss', 2000, 38, 6, FRONT, [
-      move('Marshal’s Ward', guard(26), { kind: 'protect', who: 'self', turns: 3 }),
+      move('Marshal’s Ward', { kind: 'guard', who: 'self', maxHpFraction: .1 }, { kind: 'protect', who: 'self', turns: 3 }),
       signature(move("The Taxiarch's Ascension", soar(), { kind: 'protect', who: 'self', turns: 3 })),
       signature(move(HEAVEN_GATES_NAME, { kind: 'heavenGates' })),
       move(MIKHAEL_CHARGE_NAME, { kind: 'advanceSelf', lines: 2 }, strike(66)),
+      move('Divine Shield', { kind: 'protect', who: 'self', tier: 6, turns: 1 }, { kind: 'cleanse', who: 'self', amount: 2 }),
       signature(move('Judgment from Above', strike(78))),
       move('Divide the Earth', strike(44), knockBack(1)),
       move('Sword of the Host', strike(25, 2)),
@@ -539,6 +540,7 @@ export const HEROES = {
         move('Light Through the Rift', { ...shoot(35), maxRange: 2 }, burn(5)),
         move('Grasp of Heaven', { ...shoot(21, 2), maxRange: 2 }, pin(1)),
         move('The Gate Trembles', guard(20)),
+        move('Divine Shield', { kind: 'protect', who: 'self', tier: 6, turns: 1 }, { kind: 'cleanse', who: 'self', amount: 2 }),
         signature(move('Spear of the Last Seal', { ...shoot(62), maxRange: 2 }, dispel(), knockBack(1))),
       ],
     },

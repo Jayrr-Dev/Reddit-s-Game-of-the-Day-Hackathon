@@ -18,6 +18,8 @@ import {
   PHYSICAL_TYPES,
   BLEED_BITE_FACTOR,
   TIERED_CUT_BY_TIER,
+  DIVINE_PROTECTION_TIER,
+  DIVINE_PROTECTION_CUT,
   TIERED_MAX_TIER,
   STACKING_BUFF_TURNS,
   STATUS_IS_AFFLICTION,
@@ -491,6 +493,9 @@ export const shockChain = <T extends Combatant & { uid: number }>(
 export const tierCut = (tier: number): number =>
   TIERED_CUT_BY_TIER[Math.min(tier, TIERED_MAX_TIER)] ?? 0;
 
+export const protectionCut = (tier: number): number =>
+  tier === DIVINE_PROTECTION_TIER ? DIVINE_PROTECTION_CUT : tierCut(tier);
+
 const remainingTierPercent = (tier: number): number =>
   100 - Math.round(tierCut(tier) * 100);
 
@@ -515,7 +520,7 @@ const renewedTier = (tier: number, isRenewed: boolean): number =>
 export const protectedAmount = (target: Combatant, amount: number): number =>
   target.statuses.protection > 0
     ? ceilHitDamage(
-        (amount * remainingTierPercent(target.statuses.protection)) / 100
+        (amount * (100 - Math.round(protectionCut(target.statuses.protection) * 100))) / 100
       )
     : Math.round(amount);
 
@@ -552,6 +557,16 @@ export const castProtection = <T extends Combatant>(target: T): T =>
 export const castTimedProtection = <T extends Combatant>(target: T, turns: number): T =>
   target.statuses.protection >= TIERED_MAX_TIER ? target : {
     ...castProtection(target),
+    cardProtectionTurns: turns,
+    cardProtectionDuration: turns,
+  };
+
+/** Mikhael's Divine Shield applies a fixed tier, not six ordinary casts. */
+export const castDivineProtection = <T extends Combatant>(target: T, turns: number): T =>
+  target.statuses.protection === DIVINE_PROTECTION_TIER ? target : {
+    ...target,
+    protectionCast: true,
+    statuses: { ...target.statuses, protection: DIVINE_PROTECTION_TIER },
     cardProtectionTurns: turns,
     cardProtectionDuration: turns,
   };

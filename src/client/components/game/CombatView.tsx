@@ -28,7 +28,7 @@ import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import { isBoss } from "../../content/heroLooks";
 import { fallenWithDeathVoice } from '../../../shared/game/deathVoices';
-import { useEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
 import { endTurn, movementFailsOn, pendingPlayerBurnDamage, pendingPlayerHexDamage, potentialEnemyHpLoss, SELF_TARGET_UID } from '../../../shared/game/combat';
@@ -289,6 +289,8 @@ export const CombatView = ({
   const { playCard: playCardHits } = cardHits;
   const combat = cardHits.isPlaying ? cardHits.shown : heroTurn.shown;
   const volley = heroTurn.heavenVolley;
+  const gateImpactIndex = useRef(-1);
+  useLayoutEffect(() => { gateImpactIndex.current = volley?.index ?? -1; }, [volley]);
   const afterglow = useGateAfterglow(volley?.index === HEAVEN_GATES_COUNT - 1 ? volley.seed : undefined);
   const activeGates = combat.heavenGates && combat.heroes.some(unit => unit.uid === combat.heavenGates?.actorUid && unit.hp > 0)
     ? combat.heavenGates : undefined;
@@ -728,7 +730,8 @@ export const CombatView = ({
           seed={gateSeed}
           remaining={Math.max(1, (activeGates?.firesOnTurn ?? combat.turn) - combat.turn + 1)}
           firing={!!volley || gateSeed === afterglow}
-          spent={gateSeed === afterglow}
+          spent={!volley && gateSeed === afterglow}
+          impactIndex={gateImpactIndex}
         />
       )}
       <div className="hero-plate-layer pointer-events-none absolute inset-0 z-[32]" />

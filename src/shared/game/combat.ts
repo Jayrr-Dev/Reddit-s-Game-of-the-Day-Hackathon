@@ -59,6 +59,7 @@ import {
   scornBonus,
   offensiveBonus,
   castProtection,
+  castDivineProtection,
   castTimedProtection,
   tickProtection,
   tierCut,
@@ -626,17 +627,20 @@ const updateHeroes = (
 });
 
 /**
- * Cleanses each of these heroes in turn (1 random affliction each),
+ * Cleanses distinct random afflictions from each of these heroes,
  * threading the fight's rng through so the picks replay the same.
  */
 const cleanseHeroes = (
   state: CombatState,
-  uids: readonly number[]
+  uids: readonly number[],
+  amount: number
 ): CombatState =>
   uids.reduce((current, uid) => {
     const unit = current.heroes.find((hero) => hero.uid === uid);
     if (!unit) return current;
-    const [cleansed, rng] = cleanseOne(unit, current.rng);
+    let cleansed = unit;
+    let rng = current.rng;
+    for (let i = 0; i < amount; i += 1) [cleansed, rng] = cleanseOne(cleansed, rng);
     return updateHeroes({ ...current, rng }, [uid], () => cleansed);
   }, state);
 
@@ -2158,7 +2162,11 @@ export function heroOutput(unit: HeroUnit, original: number) {
 export function heroSupportOutput(unit: HeroUnit, effect: HeroEffect) {
   switch (effect.kind) {
     case 'hex': case 'poison': case 'burn': case 'frost': case 'bleed': case 'shock':
-    case 'guard': case 'heal':
+      return heroOutput(unit, scaleByMight(effect.amount, unit.might));
+    case 'guard':
+      return heroOutput(unit, effect.maxHpFraction === undefined
+        ? scaleByMight(effect.amount, unit.might) : Math.round(unit.maxHp * effect.maxHpFraction));
+    case 'heal':
       return heroOutput(unit, scaleByMight(effect.amount, unit.might));
     case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'cloak':
       return heroOutput(unit, effect.amount);
@@ -2233,10 +2241,11 @@ const applyHeroEffect = (
       return updateHeroes(
         state,
         heroTargets(state, actor.uid, effect.who),
-        (unit) => effect.turns === undefined ? castProtection(unit) : castTimedProtection(unit, effect.turns)
+        (unit) => effect.tier === 6 ? castDivineProtection(unit, effect.turns ?? 1)
+          : effect.turns === undefined ? castProtection(unit) : castTimedProtection(unit, effect.turns)
       );
     case 'cleanse':
-      return cleanseHeroes(state, heroTargets(state, actor.uid, effect.who));
+      return cleanseHeroes(state, heroTargets(state, actor.uid, effect.who), effect.amount ?? 1);
     case 'dispel': {
       const [player, rng, removed] = dispelBuffs(state.player, effect.amount, state.rng);
       return {

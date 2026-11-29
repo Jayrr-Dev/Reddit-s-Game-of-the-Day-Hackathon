@@ -42,7 +42,7 @@
 @keyframes heaven-gate-spin { to { transform: rotate(1turn); } }
 .heaven-gates-seals[data-firing] .heaven-gate-ring { animation: heaven-gate-fire 190ms var(--gate-fire-delay) ease-out forwards; }
 @keyframes heaven-gate-fire {
-  32% {
+  0% {
     transform: rotate(-8deg) scale(1.67);
     opacity: 1;
     filter: brightness(2.35) drop-shadow(0 0 5px #ffe8a0);
@@ -68,11 +68,13 @@
 .heaven-gates-bolts path { vector-effect: non-scaling-stroke; }
 .heaven-bolt-bloom { stroke: #f4b93b; stroke-width: 6px; opacity: .5; filter: drop-shadow(0 0 3px #ffad35); }
 .heaven-bolt-core { stroke: #fff1bf; stroke-width: 2px; }
+.heaven-gates-seals[data-firing]:not([data-spent]) .heaven-gate-ring,
+.heaven-gates-bolts g { animation-play-state: paused; }
 @keyframes heaven-bolt-fly {
   0% { stroke-dashoffset: .13; opacity: 0; }
   12% { opacity: 1; }
   94% { opacity: 1; }
-  100% { stroke-dashoffset: -.99; opacity: 0; }
+  100% { stroke-dashoffset: -.87; opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .heaven-gate-spin { animation: none; }

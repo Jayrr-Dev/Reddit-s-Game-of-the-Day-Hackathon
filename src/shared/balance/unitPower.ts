@@ -26,6 +26,8 @@ import {
   LONG_RANGE_DAMAGE_FACTOR,
   SHOCK_BURST_FACTOR,
   TIERED_CUT_BY_TIER,
+  DIVINE_PROTECTION_TIER,
+  DIVINE_PROTECTION_CUT,
   WEAKEN_DAMAGE_FACTOR,
 } from '../game/rules.ts';
 import type { HeroDef, HeroEffect, HeroHitProc, HeroMove, HeroTier } from '../game/types.ts';
@@ -102,7 +104,7 @@ const helpedCount = (config: CostCurveConfig, who: 'self' | 'allies'): number =>
   who === 'allies' ? 1 + config.unit.alliesHelped : 1;
 
 /** Prices one effect of a hero move (everything but attacks and summons). */
-const supportValue = (config: CostCurveConfig, effect: HeroEffect): number => {
+const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect): number => {
   const { unit, prices, curve } = config;
   const villainTurn = villainDamagePerTurn(config);
   switch (effect.kind) {
@@ -115,15 +117,15 @@ const supportValue = (config: CostCurveConfig, effect: HeroEffect): number => {
     case 'weaken':
       return afflictionValue(config, { status: effect.kind, amount: effect.amount });
     case 'guard':
-      return Math.min(effect.amount, villainTurn) * helpedCount(config, effect.who);
+      return Math.min(effect.amount ?? def.maxHp * effect.maxHpFraction, villainTurn) * helpedCount(config, effect.who);
     case 'heal':
       return effect.amount * unit.healUsed * helpedCount(config, effect.who);
     case 'wrath':
       return effect.amount * unit.allyHitsPerMove * unit.turnsLeft * helpedCount(config, effect.who);
     case 'protect':
-      return (TIERED_CUT_BY_TIER[1] ?? 0) * villainTurn * (effect.turns ?? 1);
+      return (effect.tier === DIVINE_PROTECTION_TIER ? DIVINE_PROTECTION_CUT : TIERED_CUT_BY_TIER[1] ?? 0) * villainTurn * (effect.turns ?? 1);
     case 'cleanse':
-      return prices.cleanse * helpedCount(config, effect.who);
+      return prices.cleanse * (effect.amount ?? 1) * helpedCount(config, effect.who);
     case 'cloak':
       return effect.amount * prices.cloakPerTurn;
     case 'dispel':
@@ -170,7 +172,7 @@ const moveValue = (config: CostCurveConfig, def: HeroDef, move: HeroMove, countS
       const summoned = countSummons ? threatOf(config, getHero(effect.heroId), false) : 0;
       return sum + effect.count * summoned * config.unit.turnsLeft;
     }
-    return sum + supportValue(config, effect);
+    return sum + supportValue(config, def, effect);
   }, 0);
 
 /** Average value of a list of moves (they cycle in order). */

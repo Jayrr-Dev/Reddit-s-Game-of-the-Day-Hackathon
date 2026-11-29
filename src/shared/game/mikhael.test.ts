@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combatOutcome, createHeroUnit, endTurn, endTurnSteps, plannedHeroMove, playCard, startCombat, type TurnStep } from './combat.ts';
 import { getHero, MIKHAEL_CHARGE_NAME } from './heroes.ts';
+import { protectedAmount } from './combatant.ts';
 import { preferredRow } from './battlefield.ts';
 import { HEAVEN_GATES_NAME } from './heavenGates.ts';
 import type { HeroUnit } from './types.ts';
@@ -132,6 +133,7 @@ void test('Mikhael opens with Ward, then Ascension, Gates of Heaven and Heavenbr
   assert.ok(opener.find(beat => beat.move)?.move?.name.includes('Ward'));
   const warded = opener.at(-1)!.state;
   assert.equal(warded.heroes[0]?.statuses.protection, 1);
+  assert.equal(warded.heroes[0]?.guard, 200);
   const shovedBack = { ...warded.heroes[0]!, row: 'horizon' as const };
   assert.ok(plannedHeroMove(shovedBack, [shovedBack])?.move.name.includes('Ascension'));
 
@@ -201,4 +203,28 @@ void test('Neither Mikhael phase can summon Alpha or Omega', () => {
   const mikhael = getHero('archangelMikhael');
   assert.ok([...mikhael.moves, ...mikhael.secondPhase!.moves]
     .every(move => move.effects.every(effect => effect.kind !== 'summon')));
+});
+
+void test('Divine Shield applies Protection VI for one turn and cleanses two of Mikhael’s afflictions in either phase', () => {
+  const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'],
+    heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  const boss = start.heroes[0]!;
+  const definition = getHero('archangelMikhael');
+  for (const phase of [1, 2] as const) {
+    const moves = phase === 2 ? definition.secondPhase!.moves : definition.moves;
+    const ward: HeroUnit = { ...boss, ...(phase === 2 && { phase }), moveIndex: moves.findIndex(move => move.name === 'Divine Shield'),
+      statuses: { ...boss.statuses, hex: 7, bleed: 6, shock: 2 } };
+    const state = { ...start, heroes: [ward] };
+    const beat = endTurnSteps(state).find(step => step.move?.name === 'Divine Shield');
+    assert.ok(beat);
+    const shielded = beat.state.heroes[0]!;
+    assert.equal(beat.state.player.hp, start.player.hp);
+    assert.equal(shielded.statuses.protection, 6);
+    assert.equal(shielded.cardProtectionTurns, 1);
+    assert.equal(protectedAmount(shielded, 300), 15);
+    assert.equal((['hex', 'bleed', 'shock'] as const).filter(id => shielded.statuses[id] > 0).length, 1);
+    const expired = endTurnSteps(beat.state)[0]?.state.heroes[0];
+    assert.equal(expired?.statuses.protection, 0);
+    assert.equal(expired?.statuses.malaise, 0);
+  }
 });

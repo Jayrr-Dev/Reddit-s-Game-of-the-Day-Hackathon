@@ -264,6 +264,9 @@ export const PHYSICAL_TYPES: ReadonlySet<CardType> = new Set([
 /** Stacked Buff family: damage reduction or dodge chance by tier. */
 export const TIERED_CUT_BY_TIER = [0, 0.25, 0.5, 0.75, 0.95] as const;
 export const TIERED_MAX_TIER = TIERED_CUT_BY_TIER.length - 1;
+// Divine Shield is a boss-only override; ordinary stacks still cap at IV.
+export const DIVINE_PROTECTION_TIER = 6;
+export const DIVINE_PROTECTION_CUT = .95;
 /** Complete enemy turns covered by a member of the Stacked Buff family. */
 export const STACKING_BUFF_TURNS = 2;
 /** Flat dodge bonus from a successful Back Step; does not stack with itself. */
