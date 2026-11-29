@@ -50,6 +50,32 @@
     linear-gradient(to bottom, transparent, #000 var(--scene-feather), #000 calc(100% - var(--scene-feather)), transparent);
   mask-composite: intersect;
 }
+/* Fill landscape layouts close to the artwork's ratio. Only the outer
+   ceiling/floor margins can leave the frame; the cave sides stay intact. */
+@container (min-aspect-ratio: 16/9) and (max-aspect-ratio: 43/20) {
+  .metatron-scene-frame {
+    width: 100cqw;
+    top: calc(50% + min(1cqh, (100cqw * 9 / 16 - 100cqh) / 2));
+  }
+  .metatron-scene-art { mask-image: none; }
+}
+.metatron-candlelight {
+  position: absolute;
+  inset: 0;
+}
+.metatron-candlelight span {
+  position: absolute;
+  width: 4.5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: radial-gradient(circle, #ffbb6444, transparent 68%);
+  animation: metatron-candle-flicker 3.4s ease-in-out infinite alternate;
+}
+@keyframes metatron-candle-flicker {
+  0%, 77% { opacity: .4; }
+  38%, 100% { opacity: .85; }
+}
 .metatron-greeting {
   position: absolute;
   top: 37.5%;

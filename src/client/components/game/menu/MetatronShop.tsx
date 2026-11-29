@@ -2,8 +2,7 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { REALM_APPLE, type ShopApple } from '../../../../shared/game/items';
 import type { CarryCard } from '../../../../shared/game/carryCards';
 import type { ShopOffer, ShopRingId } from '../../../../shared/game/ringShop';
-import shopAmbient from '../../../assets/npcs/metatron-shop-ambient.webp';
-import shopFrame from '../../../assets/npcs/metatron-shop-frame.webp';
+import shopFrame from '../../../assets/npcs/metatron-shop-cave.webp';
 import { METATRON_ANGEL_LORE } from '../../../content/metatronAngelLore';
 import { playSound } from '../../../lib/gameAudio';
 import { MenuBackButton } from '../../ui/MenuBackButton';
@@ -89,6 +88,8 @@ function shuffleIdleLore() {
 
 const SCENE_WIDTH = 1200;
 const SCENE_HEIGHT = 675;
+/** Candle flame positions in the new cave painting, in scene percent. */
+const SHOP_CANDLES = [[14, 43], [10.8, 65], [20.6, 55.6], [84.9, 50.8], [93.3, 64.4]] as const;
 
 /** Animate only the feathers and skull inside the approved painting. */
 function MetatronIdle() {
@@ -104,11 +105,11 @@ function MetatronIdle() {
           <stop offset="1" stopColor="black" />
         </radialGradient>
         <mask id={`${id}-head`} {...region}>
-          <ellipse cx="600" cy="179" rx="184" ry="157" fill={`url(#${id}-soft-edge)`} />
+          <ellipse cx="600" cy="178" rx="155" ry="124" fill={`url(#${id}-soft-edge)`} />
         </mask>
         <mask id={`${id}-feathers`} {...region}>
-          <ellipse cx="481" cy="302" rx="72" ry="82" fill={`url(#${id}-soft-edge)`} />
-          <ellipse cx="719" cy="302" rx="72" ry="82" fill={`url(#${id}-soft-edge)`} />
+          <ellipse cx="487" cy="298" rx="58" ry="75" fill={`url(#${id}-soft-edge)`} />
+          <ellipse cx="713" cy="298" rx="58" ry="75" fill={`url(#${id}-soft-edge)`} />
         </mask>
       </defs>
       <g mask={`url(#${id}-feathers)`}>
@@ -238,14 +239,11 @@ export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void
             className="absolute inset-0 -z-10 h-full w-full object-contain"
           />
           <MetatronIdle key={reaction.serial} />
-          <img
-            src={shopAmbient}
-            alt=""
-            aria-hidden="true"
-            width={SCENE_WIDTH}
-            height={SCENE_HEIGHT}
-            className="absolute inset-0 -z-10 h-full w-full object-contain motion-reduce:hidden"
-          />
+          <div className="metatron-candlelight motion-reduce:hidden" aria-hidden="true">
+            {SHOP_CANDLES.map(([x, y], index) => (
+              <span key={x} style={{ left: x + '%', top: y + '%', animationDelay: (index * -.43) + 's' }} />
+            ))}
+          </div>
         </div>
         {!buying && (greetingReady || reaction.serial > 0 || showWait) && <ShopSpeech key={showWait ? 'wait-' + idleCount : reaction.serial} isReply={reaction.serial > 0 || showWait} text={speech ?? ''} lastVoice={lastVoice} excited={!showWait && !!reaction.appleLine} />}
       </div>
