@@ -16,6 +16,7 @@
 // Each hit's damage number pops on top of its mark (not by the
 // portrait) and floats off left, up or right at random.
 // A hit your Guard took whole only shades the edges a faint black.
+// A heal or buff you gain opens its magic circle here (PovGainCircle).
 // Hero arrows fly at the centre too (POV_ANCHOR_ATTR, see HeroShots).
 // PERFORMANCE: transform and opacity animations only; each mark is
 // mounted when its blow lands and leaves with its pop.
@@ -32,6 +33,8 @@ import { HitLine } from './HitNumbers';
 import { specialToneOf } from '../../../lib/popTone';
 import { ELEMENT_LOOK } from '../../../content/visuals';
 import { MagicBurst } from './MagicBurst';
+import { PovGainCircle } from './PovGainCircle';
+import { gainCircleOf } from '../../../lib/gainCircle';
 import { Puncture } from './Puncture';
 import { Slice } from './Slice';
 import { CombatFx } from './CombatFx';
@@ -66,6 +69,8 @@ const VIGNETTE_PER_SCALE = 0.2;
 /** The shake: pixels per unit of hit size, and how long it lasts. */
 const SHAKE_PX_PER_SCALE = 6;
 const SHAKE_MS = 360;
+/** Gap between gain circles opening together (a heal and a buff from one card). */
+const GAIN_STAGGER_MS = 220;
 
 // --- HELPERS ---
 /**
@@ -286,6 +291,8 @@ export const PovImpact = ({
   const landed = hits.filter((pop) => pop.kind === 'hit');
   const newest = landed.at(-1);
   const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && pop.amount > 0);
+  // A heal and a buff from one card open one after the other, not on top of each other.
+  const gains = hits.filter(pop => gainCircleOf(pop));
 
   // EACH NEW HIT SHAKES THE VIEW (imperative: an animation to start)
   useEffect(() => {
@@ -302,6 +309,9 @@ export const PovImpact = ({
       aria-hidden="true"
     >
       {poisonFlare && <PoisonEffect key={poisonFlare.id} screen />}
+      {gains.map((pop, index) => (
+        <PovGainCircle key={pop.id} pop={pop} delayMs={index * GAIN_STAGGER_MS} />
+      ))}
       {landed.map((pop) => (
         <PovHit key={pop.id} pop={pop} />
       ))}

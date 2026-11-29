@@ -21,10 +21,10 @@ import type {
   HeroUnit,
   MagicElement,
   MeleeEdge,
-  StatusId,
 } from '../../shared/game/types';
 import type { HitHistory } from '../lib/popSize';
 import { healthImpacts, shockHealthSpan, type Health, type HealthImpact, type ShockHealthSpan } from '../lib/healthImpacts';
+import { VILLAIN_GAINS } from '../lib/gainCircle';
 import { HERO_ANCHOR_ATTR, HERO_UID_ATTR, type Point } from './useCardDrag';
 
 // --- TYPES ---
@@ -150,22 +150,6 @@ const DEBUFFS: readonly DebuffKind[] = [
   'vex',
   'weaken',
   'enfeeble',
-];
-/** Fight-long statuses the villain can gain from cards; each pops "+N". */
-const VILLAIN_GAINS: readonly (StatusId & PopKind)[] = [
-  'momentum',
-  'protection',
-  'wrath',
-  'might',
-  'surge',
-  'hone',
-  'reinforce',
-  'brace',
-  'sharpshooter',
-  'berserker',
-  'bane',
-  'instinct',
-  'armor',
 ];
 
 // --- HELPERS ---

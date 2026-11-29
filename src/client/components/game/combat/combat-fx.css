@@ -125,3 +125,43 @@
   .dispel-circle { animation-name: dispel-circle-slice; }
   .dispel-circle :is(g, path) { animation: none; }
 }
+
+/* --- POV GAIN CIRCLE (HEAL / BUFF ON YOUR SCREEN) --- */
+/* Centred on the view, sized to fit the 512 px tall post on any width. */
+.pov-gain-circle {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(72%, 62vh, 340px);
+  translate: -50% -50%;
+  opacity: 0;
+  animation: pov-gain-circle-open 1300ms ease-out both;
+}
+/* A soft wash of the gain's colour behind the rings. */
+.pov-gain-circle::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, currentColor, transparent);
+  opacity: .22;
+}
+.pov-gain-circle-glyph {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22%;
+  height: 22%;
+  translate: -50% -50%;
+  filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 1px 2px rgb(0 0 0 / .7));
+}
+/* Spins up from small, holds, then flares out a little larger. */
+@keyframes pov-gain-circle-open {
+  0% { opacity: 0; scale: .35; rotate: -50deg; }
+  22% { opacity: .95; scale: 1; rotate: 0deg; }
+  62% { opacity: .85; scale: 1.02; }
+  100% { opacity: 0; scale: 1.18; rotate: 12deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pov-gain-circle { animation-name: dispel-circle-slice; }
+}
