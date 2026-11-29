@@ -49,7 +49,7 @@ import cardClickUrl from '../assets/audio/card-select-soft.ogg';
 import hoverTickUrl from '../assets/audio/paper-hover.ogg';
 import cardHoverUrl from '../assets/audio/paper-card-hover.ogg';
 import arcaneUrl from '../assets/audio/magic-blast-user.ogg';
-import cloakVanishUrl from '../assets/audio/cloak-vanish.ogg';
+import cloakVanishUrl from '../assets/audio/cloak-vanish-user.ogg';
 import curseUrl from '../assets/audio/hex-cast-user.ogg';
 import hexTriggerUrl from '../assets/audio/hex-damage-user.ogg';
 import blockThudUrl from '../assets/audio/block-thud-user.ogg';
