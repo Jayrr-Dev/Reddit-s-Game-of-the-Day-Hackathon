@@ -2279,8 +2279,12 @@ const applyHeroEffect = (
     case 'advanceSelf':
       return actor.row === 'front' ? state : { ...state, heroes: advanceHeroBy(state.heroes, withAloft(actor, 0), effect.lines) };
     case 'knockBack':
-    case 'pullPlayer':
-      return forcePlayerMovement(state, effect.kind === 'pullPlayer', effect.lines);
+    case 'pullPlayer': {
+      // A DIVE LANDS BEFORE IT SHOVES: the formation slide skips Aloft units,
+      // so a diving striker would stay put and block its own Knockback.
+      const grounded = isAloft(actor) ? updateHeroes(state, [actor.uid], (unit) => withAloft(unit, 0)) : state;
+      return forcePlayerMovement(grounded, effect.kind === 'pullPlayer', effect.lines);
+    }
     case 'detonate':
       return { ...state, player: burstShock(state.player) };
   }

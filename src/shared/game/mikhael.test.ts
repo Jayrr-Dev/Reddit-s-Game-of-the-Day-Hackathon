@@ -325,3 +325,22 @@ void test('Charge stays available under Aloft Mikhael until a grounded unit occu
     assert.equal(retreated.travelRows, ready.travelRows ?? 0);
   }
 });
+
+void test('Mikhael knocks the villain back even when he lands from Aloft to strike', () => {
+  const start = startCombat({ hp: 999, maxHp: 999, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  const knockers = [
+    { name: 'Divide the Earth', phase: undefined },
+    { name: 'Spear of the Last Seal', phase: 2 },
+  ] as const;
+  for (const { name, phase } of knockers) {
+    const base = { ...createHeroUnit('archangelMikhael', 1, 1), row: 'front' as const, col: 1 };
+    const unit: HeroUnit = phase ? { ...base, phase } : base;
+    const moveIndex = (phase ? getHero('archangelMikhael').secondPhase!.moves : getHero('archangelMikhael').moves)
+      .findIndex(heroMove => heroMove.name === name);
+    const diving = { ...unit, moveIndex, statuses: { ...unit.statuses, aloft: 2 } };
+    const step = endTurnSteps({ ...start, heroes: [diving] }).find(beat => beat.move?.name === name);
+    assert.ok(step, name);
+    assert.equal(step.state.forcedMovement?.distance, 1, name);
+    assert.equal(step.state.heroes[0]?.row, 'back', name);
+  }
+});
