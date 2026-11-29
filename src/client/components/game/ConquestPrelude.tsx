@@ -1,3 +1,4 @@
+import type { ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { hashSeed, nextFloat, pickOne } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
@@ -27,7 +28,7 @@ import { readMapHandoff, useMapExpansionScope, type MapHandoff } from '../../lib
 import { AtlasPlayerControls, AtlasSettings, type AtlasRunControls } from './AtlasPlayerControls';
 import { SandboxView, type AtlasTrainingVisit } from './SandboxView';
 import { useIsAdmin } from '../../lib/adminRole';
-import { bossArenaOf } from '../../content/bossArenas';
+import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { SinLairMotion } from './SinLairMotion';
 import './conquestPrelude.css';
 
@@ -127,6 +128,7 @@ export function ConquestMap({
   const regionIndex = regionIndexOf(stop);
   const firstStop = regionIndex * STOPS_PER_REGION + 1;
   const isCampaign = options.some(option => option.site);
+  const currentSecret = options.some(option => option.site?.kind === 'secret' && !option.site.secretLocked);
   const atlasSeed = [worldSeed, regionIndex, route ?? 0].join(':');
   const theme = ATLAS_REGIONS[regionIndex] ?? ATLAS_REGIONS[0]!;
   const isSummit = isCampaign && theme.terrain === 'summit';
@@ -139,21 +141,24 @@ export function ConquestMap({
     const at = firstStop + index;
     const nodes = at === stop ? options : (exploring ? undefined : atlasOptions?.(at)) ??
       (isCampaign ? conquestStops(worldSeed, at, route) : routeOptions(worldSeed, at));
+    const mainOptions = nodes.filter(entry => entry.site?.kind !== 'secret').length;
     return {
       at,
-      nodes: nodes.map((node, option) => {
+      nodes: nodes.flatMap((node, option) => {
+        const secret = node.site?.kind === 'secret';
+        if (secret && at !== stop && (currentSecret || index !== 2)) return [];
         const [jitter] = nextFloat(hashSeed(atlasSeed + ':marker:' + index + ':' + option));
-        const center = nodes.length === 1 ? 418 : 238 + 302 * option / (nodes.length - 1);
+        const center = secret ? 395 : mainOptions === 1 ? 418 : 238 + 302 * option / (mainOptions - 1);
         const location = locationOf(node, at, option);
-        return { node, option, location,
-          point: { x: center + (jitter - .5) * 43 + index * 6, y: isSummit && node.site?.kind === 'capital' ? 73 : 710 - index * 144 },
+        return [{ node, option, location,
+          point: { x: center + (jitter - .5) * 43 + index * 6, y: secret ? 764 - index * 144 : isSummit && node.site?.kind === 'capital' ? 73 : 710 - index * 144 },
           mark: landmarkOf(location.name, node.site?.kind ?? (node.kind === 'champion' ? 'capital' : undefined)),
-        };
+        }];
       }),
     };
   });
   const links = rows.flatMap((row, i): AtlasLink[] => {
-    const previous = i === 0 ? [origin] : rows[i - 1]!.nodes.map(node => node.point);
+    const previous = i === 0 ? [origin] : rows[i - 1]!.nodes.filter(({node}) => node.site?.kind !== 'secret').map(node => node.point);
     const state: AtlasLink['state'] = row.at === stop ? 'open' : row.at > stop ? 'future' : 'past';
     if (isSummit && i === STOPS_PER_REGION - 1) return [
       ...previous.map(from => ({from, to: summitGate, state})),
@@ -162,28 +167,31 @@ export function ConquestMap({
     return previous.flatMap(from => row.nodes.map(({point:to}) => ({from,to,state})));
   });
   const active = selected ? rows[selected.at - firstStop]?.nodes.find(node => node.option === selected.option) : undefined;
-  const canTravel = !exploring && selected?.at === stop;
+  const lockedSecret = active?.node.site?.secretLocked === true;
+  const canTravel = !lockedSecret && !exploring && selected?.at === stop;
   const canPractice = isAdmin && Boolean(active?.node.site) && !canTravel;
   /** Visits use the selected site's final encounter, without sending a run action. */
   const practiceAt = () => {
     const site = active?.node.site;
     if (!canPractice || !site || !selected) return;
-    const wave = buildAreaBattles(site, worldSeed, selected.at, selected.option).at(-1)?.waves.at(-1);
+    const wave = buildAreaBattles(site, worldSeed, selected.at, selected.option, runControls?.run.conquestVersion).at(-1)?.waves.at(-1);
     if (!wave) return;
     setSelected(undefined);
     setPractice({ name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name,
       map: site.map, heroes: wave.heroIds, bossArena: site.kind === 'capital' || site.kind === 'dragon' });
   };
-  const arena = active?.node.site?.kind === 'capital' ? bossArenaOf(active.node.heroIds) : undefined;
+  const arena = active?.node.site?.secretBoss ? secretBossArenaOf(active.node.site.secretBoss)
+    : active?.node.site?.kind === 'capital' ? bossArenaOf(active.node.heroIds) : undefined;
   const terrainName = active?.node.site?.map ?? active?.location.name;
   const locationArt = arena?.image ?? MAP_IMAGES[MAP_NAMES.findIndex(name => name === terrainName)];
   const site = active?.node.site;
   const localBattles = site && selected ? buildAreaBattles(site, worldSeed, selected.at, selected.option,
     exploring ? undefined : runControls?.run.conquestVersion) : undefined;
-  const branching = !!site && hasAreaApproaches(site) && (runControls?.run.conquestVersion ?? CONQUEST_VERSION) === CONQUEST_VERSION;
+  const branching = !!site && hasAreaApproaches(site) && (runControls?.run.conquestVersion ?? CONQUEST_VERSION) >= 3;
   const visits = site && localBattles?.reduce((total, battle) => total + areaVisitCount(site, battle), 0);
   const typeLabel = (node: Stop) => node.site?.kind === 'capital'
     ? regionIndex >= GRANDANGEL_BOSSES.length ? 'Final Boss' : 'Region Boss'
+    : node.site?.kind === 'secret' ? node.site.secretLocked ? 'Secret Boss · Locked' : 'Secret Boss'
     : node.site?.kind === 'dragon' ? 'Area Boss' : node.site?.cityBoss ? 'City Boss' : undefined;
   useLayoutEffect(() => {
     const scroller = map.current;
@@ -265,7 +273,7 @@ export function ConquestMap({
         </div>}
         {rows.map(row => row.nodes.map(({ node, option, location, point, mark }) => {
           const name = isSummit && node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : location.name;
-          const available = !exploring && row.at === stop;
+          const available = !node.site?.secretLocked && !exploring && row.at === stop;
           const inspected = selected?.at === row.at && selected.option === option;
           return <button type="button" key={row.at + ':' + option}
             className={available ? 'atlas-destination' : 'atlas-city atlas-inspectable'}
@@ -300,7 +308,7 @@ export function ConquestMap({
         <strong>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : active.location.name}</strong>
         <p>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_LORE : active.location.flavour}</p>
         {localBattles && <small>{localBattles.length} {localBattles.length === 1 ? 'battle' : 'battles'} · {visits} {visits === 1 ? 'stop' : 'stops'}</small>}
-        {site ? <Button variant="menuPrimary" onClick={() => { returnScroll.current = map.current?.scrollTop; setLocalOpen(true); }}>Open area map</Button>
+        {lockedSecret && !canPractice ? null : site ? <Button variant="menuPrimary" onClick={() => { returnScroll.current = map.current?.scrollTop; setLocalOpen(true); }}>Open area map</Button>
           : canTravel ? <Button variant="menuPrimary" onClick={() => onChoose(active.option)}>Travel here</Button>
           : canPractice ? <Button variant="menuPrimary" onClick={practiceAt}>Visit in practice</Button>
           : <span className="atlas-location-state">{selected && selected.at < stop ? 'Already passed' : 'Not yet reachable'}</span>}
@@ -311,7 +319,7 @@ export function ConquestMap({
 
 /** The next pair opens only after the current region is conquered. */
 export function RegionCrossroads({ stop, conquered, campaign, onChoose }: {
-  stop: number; conquered: string; campaign?: boolean; onChoose: (option: RegionChoice) => void;
+  stop: number; conquered: string; campaign?: boolean | ConquestVersion; onChoose: (option: RegionChoice) => void;
 }) {
   const [selected, setSelected] = useState<RegionChoice>();
   const index = regionIndexOf(stop);

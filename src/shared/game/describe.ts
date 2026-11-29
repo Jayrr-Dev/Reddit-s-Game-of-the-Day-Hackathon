@@ -5,6 +5,7 @@
 // the UI can never disagree with the rules.
 // ===================================================================
 
+import { taxiarchMagicFactor } from './mikhaelCampaign.ts';
 import { healingAmount } from './character.ts';
 import { preferredRow, targetRuleOf } from './battlefield.ts';
 import { bonusUsesOf, isSpellpierceOn, volleyHitsOf } from './skills.ts';
@@ -363,7 +364,7 @@ export const describeCardEffect = (
         ? damageOf(effect.amount, attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge)
         : effect.amount;
       const isAimed = target !== undefined && effect.target === 'one';
-      const raw = isAimed ? cardHitOn(target, perHit, cardDef, attacker?.skillPicks) : perHit;
+      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
       const amount = isAimed && !ignoresProtection && target.statuses.protection > 0 ? protectedAmount(target, raw) : raw;
       return `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
@@ -1109,6 +1110,7 @@ export type IntentKind =
   | 'soar'
   | 'pullPlayer'
   | 'knockBack'
+  | 'reload'
   | 'advance';
 
 /** The intent chip for each way a hero attack can land. */
@@ -1352,7 +1354,9 @@ const describeMove = (
 ): MoveIntent => ({
   name: heroMove.name,
   isSignature: heroMove.isSignature ?? false,
-  intents: foldPerHitAfflictions(heroMove.effects)
+  intents: heroMove.name === 'Reload' && !heroMove.effects.length
+    ? [{ kind: 'reload', text: '', label: 'Reloading. No attack this turn.' }]
+    : foldPerHitAfflictions(heroMove.effects)
     .flatMap((effect) => [
       markDisruptedIntent(describeHeroEffect(unit, effect, debuffBonus, player), heroSupportOutput(unit, effect)),
       ...perHitIntents(unit, effect),

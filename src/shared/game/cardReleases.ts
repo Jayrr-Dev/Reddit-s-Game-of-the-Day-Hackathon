@@ -134,6 +134,15 @@ export const CARD_RELEASE_ORDER = [
   'whiteout',
   'stormArrow',
   'siphonArrow',
+  'thawingSalve',
+  'witherTheRoots',
+  'wardbreaker',
+  'siegeHook',
+  'skyAnchor',
+  'cinderWard',
+  'starLance',
+  'crownOfCinders',
+  'sunderingBlow',
 ] as const satisfies readonly CardId[];
 
 // --- PUBLIC API ---

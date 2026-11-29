@@ -476,7 +476,9 @@ void test('the Units tab lists every hero once, in unit type sections, weakest r
   }
   const humans = groups.find((group) => group.label === 'Humans')?.heroIds ?? [];
   assert.deepEqual(humans.slice(0, 2), ['squire', 'bard']);
-  assert.deepEqual(groups.find((group) => group.label === 'Demi-humans')?.heroIds, ['mageBorneAstra', 'mageBorneAzula']);
+  const demiHumans = groups.find((group) => group.label === 'Demi-humans')?.heroIds ?? [];
+  for (const id of ['mageBorneAstra', 'mageBorneAzula', 'elfQueen', 'dwarfKing'] as const)
+    assert.ok(demiHumans.includes(id), id);
 });
 
 void test('a solo unit fight puts just that unit on the field', () => {

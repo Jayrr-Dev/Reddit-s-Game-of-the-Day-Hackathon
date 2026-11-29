@@ -20,7 +20,21 @@ const LATE_REGIONS = [
   [{ name: "Heaven's Gate", map: 'Castle Gates' }, { name: 'The Last Dominion', map: 'Throne Hall' }],
 ] as const;
 
-export const regionChoices = (index: number, conquest = false) =>
+const CAMPAIGN_REGIONS = [
+  [{"name":"King's Road","map":"King's Road"},{"name":"Riverlands","map":"River Bridge"}],
+  [{"name":"White March","map":"Snowfield"},{"name":"Frozen Crossing","map":"Frozen Lake"}],
+  [{"name":"Elven Reach","map":"Elven Forest"},{"name":"Marsh Road","map":"Marsh"}],
+  [{"name":"Cathedral Way","map":"Cathedral Nave"},{"name":"Royal Court","map":"Royal Court"}],
+  [{"name":"Deep Forge","map":"Dwarf Forge Hall"},{"name":"The Ash March","map":"Volcanic Pass"}],
+  [{"name":"Starfall Road","map":"Starfall Plateau"},{"name":"Old Observatory","map":"Ancient Ruins"}],
+  [{"name":"Dawn Dominion","map":"Desert Palace"},{"name":"The Sun March","map":"Dune Sea"}],
+  [{"name":"Eclipse Dominion","map":"Dragon Roost"},{"name":"Lunar Reach","map":"Mountain Pass"}],
+  [{"name":"The Last Dominion","map":"Throne Hall"},{"name":"Heaven's Gate","map":"Castle Gates"}],
+] as const;
+
+/** V4 names follow the regional atlas without changing earlier saves. */
+export const regionChoices = (index: number, conquest: boolean | ConquestVersion = false) =>
+  (conquest === 4 ? CAMPAIGN_REGIONS[index] : undefined) ??
   REGIONS[index - 1] ?? (conquest ? LATE_REGIONS[index - 6] : undefined) ?? UPRISING;
 export const isRegionChoice = (value: unknown): value is RegionChoice => value === 0 || value === 1;
 
@@ -31,7 +45,7 @@ export const chosenRegion = (run: Pick<RegionState, 'stop' | 'regionPath'>) =>
 export function regionOfRun(run: Pick<RegionState, 'stop' | 'regionPath' | 'conquestVersion'>) {
   const index = regionIndexOf(run.stop);
   const choice = chosenRegion(run);
-  return choice === undefined ? regionName(index) : regionChoices(index, !!run.conquestVersion)[choice].name;
+  return choice === undefined ? regionName(index) : regionChoices(index, run.conquestVersion)[choice].name;
 }
 
 export function canChooseRegion(run: RegionState) {

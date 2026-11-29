@@ -643,10 +643,26 @@ export const CARDS = {
   whiteout: card('Whiteout', 'magic', 2, 'uncommon', [hitAll(4)], ICE),
   stormArrow: card('Storm Arrow', 'range', 1, 'common', [hit(4), shock(2)], LIGHTNING),
   siphonArrow: card('Siphon Arrow', 'range', 1, 'uncommon', [hit(4), heal(3)], HEALING),
+  // Campaign answers have a first region; older issued reward logs keep their original pools.
+  thawingSalve: card('Thawing Salve', 'utility', 1, 'uncommon', [cleanse, guard(9)]),
+  witherTheRoots: card('Wither the Roots', 'curse', 1, 'uncommon', [{ kind: 'disrupt', amount: 10, target: 'one' }]),
+  wardbreaker: card('Wardbreaker', 'melee', 2, 'rare', [{ kind: 'dispel', amount: 1, target: 'one' }, hit(18)], { ...SHARP, keywords: ['charge'] }),
+  siegeHook: card('Siege Hook', 'range', 2, 'uncommon', [pull(2), hit(12)], { ...PIERCES, pierceCount: 1 }),
+  skyAnchor: card('Sky Anchor', 'magic', 2, 'rare', [pull(2), hit(15), { kind: 'pin', amount: 1, target: 'one' }]),
+  cinderWard: card('Cinder Ward', 'buff', 1, 'rare', [cleanse, protect]),
+  starLance: card('Star Lance', 'magic', 3, 'uncommon', [hit(32)], { ...PIERCES, pierceCount: 1 }),
+  crownOfCinders: card('Crown of Cinders', 'magic', 5, 'legendary', [hitAll(24, 2), burn(5, 'all')], FIRE),
+  sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(68), knockback(2)], { ...BLUNT, keywords: ['charge'] }),
 } as const satisfies Record<string, CardDef>;
 
 // --- DERIVED DATA ---
 export type CardId = keyof typeof CARDS;
+
+/** Earliest zero-based region in which a campaign counter can be offered. */
+export const CAMPAIGN_CARD_REGIONS: Readonly<Partial<Record<CardId, number>>> = {
+  thawingSalve: 0, witherTheRoots: 1, wardbreaker: 2, siegeHook: 3, skyAnchor: 4,
+  cinderWard: 5, starLance: 1, crownOfCinders: 6, sunderingBlow: 6,
+};
 
 /** Every card id, in catalog order. */
 export const ALL_CARD_IDS = Object.keys(CARDS).filter(isCardId);

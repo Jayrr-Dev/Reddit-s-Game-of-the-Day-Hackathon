@@ -395,7 +395,8 @@ export const takeHit = <T extends Combatant>(
   target: T,
   amount: number,
   type: CardType,
-  isPiercing = false
+  isPiercing = false,
+  weapon?: 'blunt' | 'gun'
 ): T => {
   // INVINCIBLE: a stack turns this hit to 0, then goes (even past Piercing).
   if (amount > 0 && target.statuses.invincible > 0)
@@ -406,13 +407,15 @@ export const takeHit = <T extends Combatant>(
   const reduced = armoredAmount(target, afterProtection, type);
   // ARMOR SOAK: counted so the view can show the armor icon on the hit.
   const soaked = afterProtection - reduced;
-  const hit = takeDamage(
-    soaked > 0
-      ? { ...target, armorSoaked: (target.armorSoaked ?? 0) + soaked }
-      : target,
-    reduced
-  );
-  return hit;
+  const armored = soaked > 0
+    ? { ...target, armorSoaked: (target.armorSoaked ?? 0) + soaked }
+    : target;
+  if (weapon === 'gun') return loseHp(armored, reduced);
+  if (weapon === 'blunt') {
+    const absorbed = Math.min(armored.guard, Math.ceil(reduced * 1.5));
+    return loseHp({ ...armored, guard: armored.guard - absorbed }, Math.max(0, reduced - Math.ceil(absorbed / 1.5)));
+  }
+  return takeDamage(armored, reduced);
 };
 
 /** What a Bleed bites for: BLEED_BITE_FACTOR of it, rounded up. */

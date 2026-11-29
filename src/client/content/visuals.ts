@@ -115,6 +115,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   // Hero attacks wear their type's colour, like the villain's cards.
   range: { glyph: 'bow', toneClass: 'text-range' },
   magic: { glyph: 'swirl', toneClass: 'text-magic' },
+  reload: { glyph: 'march', toneClass: 'text-ink' },
   advance: { glyph: 'march', toneClass: 'text-ink' },
   curse: { glyph: 'vomit', toneClass: 'text-hex' },
   poison: STATUS_LOOK.poison,

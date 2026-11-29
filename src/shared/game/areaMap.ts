@@ -17,12 +17,13 @@ export function areaTerrain(site: AreaSite): AreaTerrain {
   if (site.kind === 'depths' || /dungeon|mine|cave|ruins/i.test(site.map)) return 'tunnels';
   if (/road/i.test(site.map)) return 'road';
   if (/forest|grove/i.test(site.map)) return 'woods';
-  if (site.kind === 'dragon' || /pass|dune/i.test(site.map)) return 'peak';
-  return site.kind === 'city' || site.map === 'Monastery' ? 'city' : 'road';
+  if (site.kind === 'dragon' || /pass|dune|snowfield|plateau|dragon roost|frozen lake|oasis/i.test(site.map)) return 'peak';
+  return site.kind === 'city' || /monastery|cathedral|palace|forge hall/i.test(site.map) ? 'city' : 'road';
 }
 
 /** Extra visit slots do not change old, unindexed room actions during replay. */
 export function areaVisitCount(site: AreaSite, battle: AreaBattle): number {
+  if (site.kind === 'secret') return battle.rooms;
   const terrain = areaTerrain(site);
   return terrain === 'village' ? Math.max(BUILDINGS.length, battle.rooms)
     : terrain === 'road' ? Math.max(ROAD_CURIOS.length, battle.rooms) : battle.rooms;
@@ -33,7 +34,7 @@ export function areaVisitedRooms(explored: number, visited?: readonly number[]):
   return visited ?? Array.from({ length: explored }, (_, i) => i);
 }
 
-const BATTLE_LABEL = { elite: 'Encounter', 'location-boss': 'City Boss', 'region-boss': 'Guardian', 'dragon-boss': 'Dragon', 'endless-boss': 'Champion' };
+const BATTLE_LABEL = { elite: 'Encounter', 'location-boss': 'City Boss', 'region-boss': 'Guardian', 'dragon-boss': 'Dragon', 'secret-boss': 'Secret Boss', 'endless-boss': 'Champion' };
 
 /** Build encounter and visit markers from the same battle plan the run uses. */
 export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], branching = false): AreaMapNode[] {

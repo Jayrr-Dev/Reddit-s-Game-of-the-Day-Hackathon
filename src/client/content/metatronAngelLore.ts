@@ -3,6 +3,7 @@ import type { HeroId } from '../../shared/game/heroes.ts';
 /** Metatron's recollections, not lines spoken by the angels. */
 export const METATRON_ANGEL_LORE = {
   angelArcher: "The Biblical Angels have eyes enough to see suffering. Some even stop to mend it.",
+  wingedLancer: "The lancers used to ask leave of their horses. When Heaven gave them wings, they stopped asking.",
   wingedArcher: "Heaven's archers used to blunt their arrows when they wagered. I see no reason they would do thee the courtesy.",
   angelMage: "An angel mage once stole back an hour for me. Heaven called that theft as well.",
   grandangelCerviel: "Cerviel carried a staff when he came to settle quarrels. The clever ones made peace before he set it down.",

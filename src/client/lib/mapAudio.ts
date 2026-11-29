@@ -86,6 +86,15 @@ const scenes: Record<string, readonly [ambience: string, score: string]> = {
   Mines: [stone, minesScore],
   Cave: [water, caveScore],
   Dungeon: [stone, dungeonScore],
+  "Snowfield": [highland, mountainPassScore],
+  "Frozen Lake": [highland, birchGroveScore],
+  "Ice Cave": [water, caveScore],
+  "Cathedral Nave": [stone, monasteryScore],
+  "Dwarf Forge Hall": [fire, minesScore],
+  "Starfall Plateau": [highland, ancientRuinsScore],
+  "Dragon Roost": [highland, volcanicPassScore],
+  "Oasis": [water, duneSeaScore],
+  "Desert Palace": [civic, royalCourtScore],
 } satisfies Record<(typeof MAP_NAMES)[number] | "Home" | "Gateway of Souls", readonly [ambience: string, score: string]>;
 
 // --- SOUND LIBRARY: MUSIC AND AMBIENCE ---

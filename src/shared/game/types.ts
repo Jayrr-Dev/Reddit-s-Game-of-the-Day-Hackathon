@@ -414,6 +414,8 @@ export type HeroEffect =
       longshot?: boolean;
       /** Immediate affliction damage without adding stacks. */
       damageKind?: 'burn';
+      /** Special rules of the attack's equipped weapon. */
+      weapon?: HeroWeapon;
       /** Farthest lane this attack reaches, including the front lane. */
       maxRange?: 1 | 2 | 3;
       /**
@@ -498,6 +500,9 @@ export type HeroMove = {
   visual?: 'cervielBladeVolley';
 };
 
+export type HeroArchetype = 'tank' | 'fighter' | 'assassin' | 'ranged' | 'mage' | 'support';
+export type HeroWeapon = 'blunt' | 'sharp' | 'thrown' | 'crossbow' | 'bow' | 'longbow' | 'gun' | 'spell' | 'none';
+
 export type HeroTier = 'grunt' | 'elite' | 'officer' | 'boss' | 'summon';
 /** What kind of being a hero is (Illusion Training groups scenarios by it). */
 export type UnitType = 'angel' | 'dragon' | 'beast' | 'human' | 'demiHuman' | 'sin';
@@ -514,6 +519,11 @@ export type HeroRow = 'front' | 'back' | 'horizon';
 export type HeroSize = 1 | 1.5 | 2 | 3;
 export type HeroDef = {
   name: string;
+  archetype?: HeroArchetype;
+  weapon?: HeroWeapon;
+  unitType?: UnitType;
+  /** Base strength of a regional reskin before encounter scaling. */
+  innateMight?: number;
   tier: HeroTier;
   maxHp: number;
   /** Moves repeat in order, so players can read and plan around them. */
@@ -550,6 +560,10 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** Secret Sins retreat to Hell rather than using a death presentation. */
+  secretRetreat?: true;
+  taxiarch?: import('./mikhaelCampaign.ts').Taxiarch;
+  taxiarchStar?: { ownerUid: number };
   /** Flat reduction of the next enemy turn's outgoing buffs and afflictions. */
   disruptedOutput?: number;
   uid: number;
@@ -640,6 +654,10 @@ export type TrainingDamageLog = {
 };
 
 export type CombatState = {
+  /** The Sun Trial ends when its required turns are survived, not when its priests fall. */
+  surviveUntilTurn?: number;
+  campaignRules?: boolean;
+  taxiarchLine?: number;
   /** Illusion Training only: tracks simulated HP loss across rounds. */
   trainingDamage?: TrainingDamageLog | undefined;
   /** Admin Illusion Training only; bypasses energy payments, not combat rules. */

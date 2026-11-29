@@ -173,7 +173,7 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
     name: 'Stacked Buffs',
     blurb: 'Bulwark, Instinct, Sap Strength and Sap. Practice Tier IV and Malaise.',
     copies: 4,
-    fits: anyOf(hasEffect('protect', 'enfeeble'), buffsAny('instinct')),
+    fits: (_card, id) => id === 'bulwark' || id === 'instinct' || id === 'sapStrength' || id === 'sap',
   },
   {
     id: 'lightning',

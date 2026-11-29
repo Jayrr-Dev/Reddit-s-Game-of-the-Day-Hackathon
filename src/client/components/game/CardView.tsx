@@ -29,6 +29,15 @@ import pushArt from '../../assets/table/push.webp';
 import rangeArt from '../../assets/table/range.webp';
 import strideArt from '../../assets/table/stride.webp';
 import tonicArt from '../../assets/table/swift-tonic.webp';
+import thawingSalveArt from '../../assets/table/regional/thawing-salve.webp';
+import witherTheRootsArt from '../../assets/table/regional/wither-the-roots.webp';
+import wardbreakerArt from '../../assets/table/regional/wardbreaker.webp';
+import siegeHookArt from '../../assets/table/regional/siege-hook.webp';
+import skyAnchorArt from '../../assets/table/regional/sky-anchor.webp';
+import cinderWardArt from '../../assets/table/regional/cinder-ward.webp';
+import starLanceArt from '../../assets/table/regional/star-lance.webp';
+import crownOfCindersArt from '../../assets/table/regional/crown-of-cinders.webp';
+import sunderingBlowArt from '../../assets/table/regional/sundering-blow.webp';
 import { cardCost, getCard, type CardId } from '../../../shared/game/cards';
 import { MOVEMENTS } from '../../../shared/game/movement';
 import {
@@ -349,6 +358,15 @@ const ArtWindow = ({
 const CARD_PICTURES: Partial<Record<CardId, string>> = {
   healingPotion: healingArt, antidote: antidoteArt, rushPotion: tonicArt,
   swiftTonic: tonicArt, forcePush: pushArt,
+  thawingSalve: thawingSalveArt,
+  witherTheRoots: witherTheRootsArt,
+  wardbreaker: wardbreakerArt,
+  siegeHook: siegeHookArt,
+  skyAnchor: skyAnchorArt,
+  cinderWard: cinderWardArt,
+  starLance: starLanceArt,
+  crownOfCinders: crownOfCindersArt,
+  sunderingBlow: sunderingBlowArt,
 };
 const TYPE_PICTURES: Readonly<Partial<Record<keyof typeof CARD_LOOK, string>>> = {
   imbue: imbueArt, defend: defendArt, movement: strideArt, curse: curseArt,

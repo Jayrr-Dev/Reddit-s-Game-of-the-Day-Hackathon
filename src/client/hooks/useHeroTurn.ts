@@ -60,6 +60,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_STAR_FLARE) return 520;
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) return MIKHAEL_RAPTURE_TRAVEL_MS;
   if (step?.judgmentBeat !== undefined) return step.judgmentBeat < 0 ? 1250 : next?.judgmentBeat === undefined ? 1050 : MIKHAEL_RAPTURE_PULSE_MS;
+  if (step?.stormBeat !== undefined) return step.stormBeat === 0 ? 340 : 85;
   if (step?.skyChargeBeat !== undefined) return step.skyChargeBeat === -1 ? 470 : step.skyChargeBeat === 2 ? 630 : 285;
   if (step?.heavenVolley) {
     const apostles = step.heavenVolley.sealOffset !== undefined;
@@ -273,7 +274,7 @@ export const useHeroTurn = (
     arrowStep: step && !step.isCharge && step.attackType && step.actorUid !== null && actionOf(step, step.actorUid).style === 'range' ? step : undefined,
     element: step?.attackType === 'magic' ? (step.heavenVolley ? step.heavenVolley.sealOffset === undefined ? HEAVEN_GATES_ELEMENT : undefined : step.move?.element) : undefined,
     /** How many blows the attack on screen right now strikes (0: none). */
-    strikes: step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
+    strikes: step?.stormBeat !== undefined ? 1 : step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
     heavenVolley: step?.heavenVolley,
     skyChargeBeat: step?.skyChargeBeat,
     judgmentBeat: step?.judgmentBeat,

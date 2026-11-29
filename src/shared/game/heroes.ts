@@ -8,6 +8,8 @@
 
 import type {
   HeroAttackType,
+  HeroArchetype,
+  HeroWeapon,
   HeroDef,
   HeroEffect,
   HeroHitAffliction,
@@ -22,6 +24,8 @@ import type {
 
 import { APOSTLES_GATE_NAME, HEAVEN_GATES_NAME } from './heavenGates.ts';
 import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
+import type { RegionalVariantId } from './regionUnits.ts';
+import { buildRegionalUnits, regionalVisualTemplate, REGIONAL_UNIT_IDS as regionalUnitIds } from './regionUnits.ts';
 import { applyUnitOverride, getUnitOverrides } from './unitOverrides.ts';
 
 // --- EFFECT BUILDERS ---
@@ -186,7 +190,7 @@ export const MIKHAEL_CHARGE_NAME = 'Heavenbreaker Charge';
 const DIVINE_SHIELD = move('Divine Shield',
   { kind: 'protect', who: 'self', tier: 6, turns: 2 },
   { kind: 'cleanse', who: 'self', amount: 2 });
-export const HEROES = {
+const BASE_HEROES = {
   // GRUNTS (THE HORDE)
   squire: hero('Squire', 'grunt', 14, 210, 4, FRONT, [
     move('Swing', strike(5)),
@@ -632,14 +636,61 @@ export const HEROES = {
 } as const satisfies Record<string, HeroDef>;
 
 // --- DERIVED DATA ---
-export type HeroId = keyof typeof HEROES;
+export type LegacyHeroId = keyof typeof BASE_HEROES;
+export type HeroId = LegacyHeroId | RegionalVariantId;
+
+export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
+  Object.hasOwn(BASE_HEROES, id) ? id as LegacyHeroId : regionalVisualTemplate(id as Exclude<HeroId, LegacyHeroId>);
+
+export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<HeroArchetype, readonly HeroId[]>>[];
+
+const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
+  squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
+  angelArcher: 'support', paladin: 'tank', archmage: 'mage', ballista: 'ranged', holt: 'fighter', lysa: 'ranged',
+  maren: 'support', brannoc: 'tank', seris: 'assassin', valen: 'mage', wingedArcher: 'ranged', swordPrelate: 'mage',
+  hornedSentinel: 'tank', stormLancer: 'fighter', sevenEyedOracle: 'mage', holyKing: 'tank', ivoryWerewolf: 'assassin',
+  wolfCentaur: 'fighter', angelMage: 'mage', mageBorneAstra: 'support', grandangelCerviel: 'support', cervielSword: 'fighter',
+  cervielBow: 'ranged', grandangelCambiel: 'mage', archangelZeruel: 'mage', zeruelRedSun: 'mage', zeruelBlueSun: 'mage',
+  grandangelRaziel: 'support', grandangelGeonosis: 'tank', zadkielOfDominations: 'support', fulgurDragonknight: 'fighter',
+  grandangelCherubiel: 'mage', greed: 'mage', sloth: 'tank', pride: 'fighter', lust: 'mage', gluttony: 'fighter',
+  envy: 'assassin', lightLordMori: 'support', mageBorneAzula: 'mage', twinAxeKnight: 'fighter', apollyonSeraph: 'mage',
+  angelAssassin: 'assassin', archangelUriel: 'mage', archangelMikhael: 'fighter', holyDragon: 'mage',
+  grandGriffon: 'assassin', tempestWyrm: 'fighter',
+};
+
+const WEAPON_BY_ROLE: Readonly<Record<HeroArchetype, HeroWeapon>> = {
+  fighter: 'sharp', tank: 'blunt', ranged: 'bow', mage: 'spell', support: 'none', assassin: 'sharp',
+};
+const LEGACY_WEAPON_OVERRIDES: Partial<Record<LegacyHeroId, HeroWeapon>> = {
+  rogue: 'thrown', ballista: 'crossbow', lysa: 'longbow', wolfCentaur: 'blunt',
+};
+
+export const heroArchetypeOf = (id: HeroId): HeroArchetype =>
+  getCatalogHero(id).archetype ?? LEGACY_ARCHETYPES[heroVisualTemplateOf(id)];
+
+export const heroWeaponOf = (id: HeroId): HeroWeapon =>
+  getCatalogHero(id).weapon ?? WEAPON_BY_ROLE[heroArchetypeOf(id)];
+
+
+const legacyWithRoles = Object.fromEntries(
+  (Object.keys(BASE_HEROES) as LegacyHeroId[]).map(id => {
+    const archetype = LEGACY_ARCHETYPES[id];
+    const weapon = LEGACY_WEAPON_OVERRIDES[id] ?? WEAPON_BY_ROLE[archetype];
+    return [id, { ...BASE_HEROES[id], archetype, weapon }];
+  })
+) as { [K in LegacyHeroId]: (typeof BASE_HEROES)[K] & { archetype: HeroArchetype; weapon: HeroWeapon } };
+
+export const HEROES = { ...legacyWithRoles, ...buildRegionalUnits(BASE_HEROES) };
 
 /** A hero exactly as the catalog defines it, ignoring admin overrides. */
-export const getCatalogHero = (id: HeroId): HeroDef => HEROES[id];
+export const getCatalogHero = (id: HeroId): HeroDef => {
+  const hero: HeroDef = HEROES[id];
+  return hero.archetype !== undefined ? hero : { ...hero, archetype: heroArchetypeOf(id), weapon: heroWeaponOf(id) };
+};
 
 /** Looks up a hero definition, with any admin stat override applied. */
 export const getHero = (id: HeroId): HeroDef =>
-  applyUnitOverride(HEROES[id], getUnitOverrides()[id]);
+  applyUnitOverride(getCatalogHero(id), getUnitOverrides()[id]);
 
 // --- UNIT TYPES ---
 /** The order unit type sections appear in. */
@@ -722,10 +773,11 @@ const HERO_UNIT_TYPES = {
   ivoryWerewolf: 'beast',
   wolfCentaur: 'beast',
   grandGriffon: 'beast',
-} as const satisfies Record<HeroId, UnitType>;
+} as const satisfies Record<LegacyHeroId, UnitType>;
 
 /** Looks up what kind of being a hero is. */
-export const unitTypeOf = (id: HeroId): UnitType => HERO_UNIT_TYPES[id];
+export const unitTypeOf = (id: HeroId): UnitType =>
+  (HEROES[id] as HeroDef).unitType ?? HERO_UNIT_TYPES[heroVisualTemplateOf(id)];
 
 export const GRUNT_IDS: readonly HeroId[] = [
   'squire',

@@ -27,6 +27,15 @@ import waysideRoad from '../../../assets/terrain/wayside-road.webp';
 import mines from '../../../assets/terrain/mines.webp';
 import cave from '../../../assets/terrain/cave.webp';
 import dungeon from '../../../assets/terrain/dungeon.webp';
+import snowfield from '../../../assets/terrain/snowfield.webp';
+import frozenLake from '../../../assets/terrain/frozen-lake.webp';
+import iceCave from '../../../assets/terrain/ice-cave.webp';
+import cathedralNave from '../../../assets/terrain/cathedral-nave.webp';
+import dwarfForgeHall from '../../../assets/terrain/dwarf-forge-hall.webp';
+import starfallPlateau from '../../../assets/terrain/starfall-plateau.webp';
+import dragonRoost from '../../../assets/terrain/dragon-roost.webp';
+import oasis from '../../../assets/terrain/oasis.webp';
+import desertPalace from '../../../assets/terrain/desert-palace.webp';
 import riverBridge from '../../../assets/terrain/river-bridge.webp';
 import { MikhaelArenaMotion, MikhaelStormSky, MikhaelStormCharge } from './MikhaelArenaMotion';
 import { MikhaelJudgment, RaptureSky } from './MikhaelJudgment';
@@ -42,6 +51,15 @@ const scenes = [
   [ancientRuins, 50, 28, "Ancient Ruins"], [duneSea, 52, 22, "Dune Sea"], [waysideRoad, 51, 20, "Wayside Road"],
   [riverBridge, 52, 26, "River Bridge"],
   [mines, 52, 32, "Mines"], [cave, 48, 40, "Cave"], [dungeon, 50, 39, "Dungeon"],
+  [snowfield, 50, 43, "Snowfield"],
+  [frozenLake, 50, 43, "Frozen Lake"],
+  [iceCave, 50, 46, "Ice Cave"],
+  [cathedralNave, 50, 46, "Cathedral Nave"],
+  [dwarfForgeHall, 50, 47, "Dwarf Forge Hall"],
+  [starfallPlateau, 50, 44, "Starfall Plateau"],
+  [dragonRoost, 50, 46, "Dragon Roost"],
+  [oasis, 50, 41, "Oasis"],
+  [desertPalace, 50, 43, "Desert Palace"],
 ] as const;
 
 export const MAP_IMAGES = scenes.map(([image]) => image);

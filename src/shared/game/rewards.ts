@@ -4,7 +4,7 @@
 // stops shift the odds toward rarer cards.
 // ===================================================================
 
-import { cardsOfRarity, getCard, type CardId } from './cards.ts';
+import { CAMPAIGN_CARD_REGIONS, cardsOfRarity, getCard, type CardId } from './cards.ts';
 import { signatures, type StarterName } from './starters.ts';
 import type { StopKind } from './kingdom.ts';
 import { pickOne, pickWeighted, type RngResult, type RngState } from './rng.ts';
@@ -81,7 +81,8 @@ const rollOneOffer = (
   barred: readonly CardId[] = [],
   specialImbues = false,
   waves = 0,
-  pushes = 0
+  pushes = 0,
+  campaignRegion?: number
 ): RngResult<CardId> => {
   const odds = waves >= BATTLE_WAVES.grand ? GRAND_BATTLE_ODDS
     : waves >= BATTLE_WAVES.regimental ? REGIMENTAL_ODDS : RARITY_ODDS[source];
@@ -89,7 +90,9 @@ const rollOneOffer = (
     ...entry, weight: entry.weight * (1 + pushes * (entry.item === 'legendary' ? 0.75 : entry.item === 'rare' ? 0.35 : 0)),
   })) : odds;
   const [rarity, afterRarity] = pickWeighted(state, weights);
-  const fullPool = cardsOfRarity(rarity).filter(id => !specialImbues || getCard(id).type !== 'imbue');
+  const fullPool = cardsOfRarity(rarity).filter(id =>
+    (!specialImbues || getCard(id).type !== 'imbue') &&
+    (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= (campaignRegion ?? -1));
   const allowed = fullPool.filter((id) => !barred.includes(id));
   const pool = allowed.length ? allowed : fullPool;
   const fresh = pool.filter((id) => !taken.includes(id));
@@ -98,7 +101,9 @@ const rollOneOffer = (
   // Weight = starter preference (x3) times the skill tree's type bonus.
   const weightOf = (item: CardId): number => {
     const type = getCard(item).type;
-    return (type === preferredType ? 3 : 1) * (1 + offerBonusOf(item, skillPicks));
+    const regional = campaignRegion !== undefined && CAMPAIGN_CARD_REGIONS[item] !== undefined &&
+      campaignRegion - CAMPAIGN_CARD_REGIONS[item]! <= 1;
+    return (type === preferredType ? 3 : 1) * (regional ? 2.5 : 1) * (1 + offerBonusOf(item, skillPicks));
   };
   const isEven = candidates.every((item) => weightOf(item) === 1);
   if (isEven) return pickOne(afterRarity, candidates);
@@ -119,13 +124,14 @@ export const rollOffers = (
   isUnique: UniqueCheck = isUniqueCard,
   specialImbues = false,
   waves = 0,
-  pushes = 0
+  pushes = 0,
+  campaignRegion?: number
 ): CardId[] => {
   const offers: CardId[] = [];
   const barred = deck.filter(isUnique);
   let current = seed;
   for (let slot = 0; slot < OFFER_SIZE; slot += 1) {
-    const [cardId, next] = rollOneOffer(current, source, [...exclude, ...offers], starter, skillPicks, barred, specialImbues, waves, pushes);
+    const [cardId, next] = rollOneOffer(current, source, [...exclude, ...offers], starter, skillPicks, barred, specialImbues, waves, pushes, campaignRegion);
     offers.push(cardId);
     current = next;
   }

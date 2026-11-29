@@ -16,6 +16,7 @@ import scene10 from '../assets/terrain/boss/raziel-veiled-scriptorium.webp';
 import scene11 from '../assets/terrain/boss/holy-dragon-sunspire-aerie.webp';
 import scene12 from '../assets/terrain/boss/vael-thunder-gorge-cloud-floor.webp';
 import scene13 from '../assets/terrain/boss/holy-king-crown-basilica.webp';
+import dawnfireBasilica from '../assets/terrain/boss/dawnfire-basilica.webp';
 import taxiarchArena from '../assets/terrain/boss/mikhael-ruined-citadel.webp';
 
 import slothArena from '../assets/terrain/cave.webp';
@@ -39,6 +40,7 @@ export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
   lust: { name: 'The Veiled Sanctuary', image: lustArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
   gluttony: { name: 'The Hollow Maw', image: gluttonyArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
   archangelMikhael: { name: PURGATORY_ARENA_TITLE, image: taxiarchArena, ambience: 'stone', vanishingX: 50, horizon: 51, motion: 'taxiarch' },
+  archangelUriel: { name: 'Dawnfire Basilica', image: dawnfireBasilica, ambience: 'stone', vanishingX: 50, horizon: 42 },
   archangelZeruel: { name: 'Twin Eclipse Citadel', image: scene0, ambience: 'stone', vanishingX: 50, horizon: 38 },
   fulgurDragonknight: { name: 'Thunderbreak Roost', image: scene1, ambience: 'highland', vanishingX: 50, horizon: 33 },
   cervielSword: { name: 'Threefold Sanctum', image: scene2, ambience: 'stone', vanishingX: 50, horizon: 37 },
@@ -54,6 +56,28 @@ export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
   tempestWyrm: { name: 'Thunder Gorge', image: scene12, ambience: 'highland', vanishingX: 50, horizon: 43 },
   holyKing: { name: 'Crown Basilica', image: scene13, ambience: 'stone', vanishingX: 50, horizon: 40 },
 };
+
+const SECRET_ART = import.meta.glob<string>('../assets/terrain/boss/secret/*.webp',
+  { eager: true, query: '?url', import: 'default' });
+
+const SECRET_ARENA_META: Readonly<Partial<Record<string, readonly [string, string, BossArenaAmbience, number]>>> = {
+  greed: ['Gilded Vault', 'gilded-vault', 'civic', 42],
+  sloth: ['Frozen Hall', 'frozen-hall', 'stone', 43],
+  envy: ['Heart of the Marsh', 'heart-of-the-marsh', 'highland', 44],
+  pride: ['Fallen Chapel', 'fallen-chapel', 'stone', 44],
+  gluttony: ['Feast Hall', 'feast-hall', 'stone', 44],
+  lust: ['Star Garden', 'star-garden', 'highland', 44],
+  previousLordOfWrath: ['The Seventh Seal', 'seventh-seal', 'stone', 44],
+};
+
+/** A story detour uses its own arena without replacing the training or older-run arenas. */
+export function secretBossArenaOf(id: string): BossArena | undefined {
+  const meta = SECRET_ARENA_META[id];
+  if (!meta) return BOSS_ARENAS[id];
+  const [name, stem, ambience, horizon] = meta;
+  const image = SECRET_ART['../assets/terrain/boss/secret/' + stem + '.webp'];
+  return image ? { name, image, ambience, horizon, vanishingX: 50 } : BOSS_ARENAS[id];
+}
 
 /** One item per arena even when several forms share the same stage. */
 export const TRAINING_BOSS_ARENAS = [...new Map(

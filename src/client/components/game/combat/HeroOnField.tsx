@@ -7,6 +7,7 @@
 // card at it when that is a legal target).
 // ===================================================================
 
+import './secret-retreat.css';
 import { CervielSecondPhase } from './CervielSecondPhase';
 import { memo, useState, type CSSProperties } from 'react';
 import {
@@ -404,6 +405,19 @@ const BOSS_MOTES: readonly (readonly [number, number, number, number])[] = [
  * play their share through [data-dying] (index.css, "BOSS DEATH"); the
  * field flashes and shakes too (BattlefieldView).
  */
+const ReturningSin = ({ unit, field }: Pick<DeathProps, 'unit' | 'field'>) => {
+  const size = drawSizeOf(unit);
+  return <div className="pointer-events-none absolute" style={boxStyle(unit, field)} aria-hidden="true">
+    <div className="relative h-full w-full [container-type:size]">
+      <span className="secret-retreat-gate" />
+      <div className="secret-retreat-body absolute bottom-0 left-1/2 -translate-x-1/2 origin-bottom"
+        style={bodyStyleOf(unit, size)}>
+        <HeroFigure heroId={unit.heroId} size={size} mood="fierce" />
+      </div>
+    </div>
+  </div>;
+};
+
 const BossDeath = ({ unit, field, burnHitId, hexHitId, compactBurn }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
@@ -525,8 +539,19 @@ export const HeroOnField = memo(function HeroOnField({
 }: HeroOnFieldProps) {
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
   const flinchRef = useReplayOnHit<HTMLDivElement>(lastHitId);
-  if (isDying || unit.hp <= 0)
+  if (unit.taxiarchStar && !isDying) return (
+    <button type="button" aria-label="Sealed star. Hit it with a Range card to deflect it."
+      onClick={() => onTap(unit.uid)} onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(unit.uid); }}
+      onPointerLeave={event => { if (event.pointerType === 'mouse') onHover(null); }}
+      {...{ [HERO_UID_ATTR]: unit.uid, [HERO_ROW_ATTR]: unit.row }}
+      className={`taxiarch-star pointer-events-auto absolute grid place-items-center ${AIM_CLASS[aim]}`} style={boxStyle(unit, field)}>
+      <span aria-hidden="true" className="taxiarch-star-orb" />
+    </button>
+  );
+  if (isDying || unit.hp <= 0) {
+    if (unit.secretRetreat) return <ReturningSin unit={unit} field={field} />;
     return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} />;
+  }
   const hero = getHero(unit.heroId);
   const size = drawSizeOf(unit);
   // The glow only marks a choice: with one hero left there is nothing to pick between.

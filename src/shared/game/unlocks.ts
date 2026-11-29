@@ -16,6 +16,7 @@ import { HEROES, type HeroId } from './heroes.ts';
 import { chosenRegion } from './regionRoutes.ts';
 import { stopLocation } from './routeLocation.ts';
 import { runReducer, type RunAction, type RunState } from './run.ts';
+import { isSinId, type SinId } from './secretEncounters.ts';
 import type { CombatState } from './types.ts';
 
 // --- TYPES ---
@@ -23,6 +24,7 @@ import type { CombatState } from './types.ts';
 export type Unlocks = {
   /** Heroes the player has killed at least once. */
   killedUnits: HeroId[];
+  defeatedSins?: SinId[];
   /** Heroes the player has fought (opens a boss's arena map). */
   facedUnits: HeroId[];
   /** Cards that were in the player's deck during a run. */
@@ -52,6 +54,7 @@ const isString = (value: unknown): value is string => typeof value === 'string';
 /** Type guard for a saved unlocks record. */
 export const isUnlocks = (value: unknown): value is Unlocks =>
   typeof value === 'object' && value !== null &&
+  (!('defeatedSins' in value) || isListOf(value.defeatedSins, isSinId)) &&
   'killedUnits' in value && isListOf(value.killedUnits, isHeroId) &&
   'facedUnits' in value && isListOf(value.facedUnits, isHeroId) &&
   'deckCards' in value && isListOf(value.deckCards, isCardId) &&
@@ -64,6 +67,7 @@ const union = <T>(a: readonly T[], b: readonly T[]): T[] => [...new Set([...a, .
 /** Both records' unlocks together (unlocks are never lost). */
 export const mergeUnlocks = (a: Unlocks, b: Unlocks): Unlocks => ({
   killedUnits: union(a.killedUnits, b.killedUnits),
+  ...((a.defeatedSins || b.defeatedSins) && { defeatedSins: union(a.defeatedSins ?? [], b.defeatedSins ?? []) }),
   facedUnits: union(a.facedUnits, b.facedUnits),
   deckCards: union(a.deckCards, b.deckCards),
   visitedMaps: union(a.visitedMaps, b.visitedMaps),
@@ -73,6 +77,7 @@ export const mergeUnlocks = (a: Unlocks, b: Unlocks): Unlocks => ({
 export const addsUnlocks = (saved: Unlocks, next: Unlocks): boolean => {
   const merged = mergeUnlocks(saved, next);
   return merged.killedUnits.length !== saved.killedUnits.length ||
+    (merged.defeatedSins?.length ?? 0) !== (saved.defeatedSins?.length ?? 0) ||
     merged.facedUnits.length !== saved.facedUnits.length ||
     merged.deckCards.length !== saved.deckCards.length ||
     merged.visitedMaps.length !== saved.visitedMaps.length;
@@ -121,6 +126,8 @@ const unlocksOfStep = (before: RunState, action: RunAction, after: RunState): Un
     ...entered,
     facedUnits: [...entered.facedUnits, ...heroIdsOf(newBattle ? shown : shown.filter(hero => !beforeUids.has(hero.uid)))],
     killedUnits: killsOfStep(before, after),
+    ...(after.secretProgress?.defeatedSins && after.secretProgress.defeatedSins !== before.secretProgress?.defeatedSins &&
+      { defeatedSins: after.secretProgress.defeatedSins.filter(id => !before.secretProgress?.defeatedSins?.includes(id)) }),
     deckCards: [...after.deck],
   };
 };
