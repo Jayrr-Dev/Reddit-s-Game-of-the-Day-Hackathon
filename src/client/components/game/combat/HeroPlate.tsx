@@ -171,7 +171,7 @@ export const HeroPlate = ({ unit, field, player, showName }: HeroPlateProps) => 
                 source={player}
                 passives={passivesOf(unit)}
               >
-                <EnemyHealthShield hp={unit.hp} maxHp={unit.maxHp} />
+                <EnemyHealthShield uid={unit.uid} hp={unit.hp} maxHp={unit.maxHp} />
               </EnemyStatuses>
             </div>
           </div>,

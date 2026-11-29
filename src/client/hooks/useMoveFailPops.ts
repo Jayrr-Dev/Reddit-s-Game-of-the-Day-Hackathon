@@ -1,11 +1,11 @@
 // ===================================================================
 // USE MOVE FAIL POPS
-// Shows a brief label over a hero whose forced move failed.
+// Shows a brief label at the health shield of a hero whose forced move failed.
 // ===================================================================
 
 import { useCallback, useRef, useState } from 'react';
 import type { Point } from './useCardDrag';
-import { bodyPointOf } from './useHitPops';
+import { bodyPointOf, healthPointOf } from './useHitPops';
 
 // --- TYPES ---
 export type FailPop = { id: number; point: Point };
@@ -20,9 +20,9 @@ export const useMoveFailPops = () => {
   const [pops, setPops] = useState<FailPop[]>([]);
   const nextIdRef = useRef(0);
 
-  /** Shows a label over the hero's body; it removes itself. */
+  /** Shows a label at the hero's health shield; it removes itself. */
   const show = useCallback((uid: number) => {
-    const point = bodyPointOf(uid);
+    const point = healthPointOf(uid) ?? bodyPointOf(uid);
     if (!point) return;
     const id = nextIdRef.current++;
     setPops((current) => [...current, { id, point }]);

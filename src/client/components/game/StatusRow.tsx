@@ -24,6 +24,7 @@ import {
   sharpshooterLines,
   untargetableDescription,
   burnDescription,
+  DISRUPT_INFO,
   PASSIVE_INFO,
   PROTECTION_CAP_RULE,
   STATUS_INFO,
@@ -47,11 +48,13 @@ import {
 import { aloftDistance } from '../../../shared/game/battlefield';
 import type {
   Combatant,
+  HeroUnit,
   PassiveId,
   StatusId,
   TimedBuff,
 } from '../../../shared/game/types';
 import {
+  INTENT_LOOK,
   PASSIVE_LOOK,
   STATUS_LOOK,
   toneVarOf,
@@ -85,7 +88,7 @@ type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
     shockCharge?: Charge;
     tier?: { kind: TieredStatus; rank: number };
     isDebuff?: boolean;
-    key: StatusId | PassiveId | 'guard';
+    key: StatusId | PassiveId | 'guard' | 'disrupt';
     title: string;
     description: string;
   };
@@ -300,7 +303,7 @@ const statusChipsOf = (
       && timedBuffs.filter(buff => buff.buff === id && buff.duration === 'turn').reduce((sum, buff) => sum + buff.amount, 0) === total;
     const turnsLeft = timedTurns > 0 ? timedTurns
       : TURN_VALUE_STATUSES.has(id) ? total
-      : id === 'protection' || id === 'reflex' || remainingThisTurn ? 1 : undefined;
+      : id === 'protection' || id === 'reflex' || id === 'momentum' || remainingThisTurn ? 1 : undefined;
     const durationText = turnsLeft === undefined ? '' : `${turnsLeft} ${turnsLeft === 1 ? 'turn' : 'turns'} left.`;
     return [{
       ...(turnsLeft !== undefined && { turnsLeft }),
@@ -328,7 +331,7 @@ const statusChipsOf = (
           ? `Cannot use Buff cards or buff moves for ${total} more ${total === 1 ? 'turn' : 'turns'}.`
           : id === 'cloak'
           ? untargetableDescription(total)
-          : [STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : durationText].filter(Boolean).join('\n'),
+          : [STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : id === 'momentum' ? '' : durationText].filter(Boolean).join('\n'),
       ...(id === 'hex' ? hexChipOf(total, combatant, source, owner === 'player') : {}),
       ...(id === 'shock' ? shockChipOf(combatant, source) : {}),
       ...(id === 'poison' ? {description: `Deals ${incomingAfflictionDamage(combatant, total, source)} damage ${owner === 'player' ? 'at the start of your turn' : 'before each action'}, then loses 1 stack.`} : {}),
@@ -513,11 +516,25 @@ function EnemyEffectGroup({ chips, side }: { chips: readonly StatusChip[]; side:
   </div>;
 }
 
+/** Disrupt shows the live reduction, not the historical number of casts. */
+const disruptChipOf = (unit: HeroUnit): StatusChip[] => {
+  const amount = unit.disruptedOutput ?? 0;
+  if (amount <= 0) return [];
+  return [{
+    ...INTENT_LOOK.disrupt,
+    key: 'disrupt',
+    isDebuff: true,
+    text: String(amount),
+    title: DISRUPT_INFO.label,
+    description: DISRUPT_INFO.description.replace('-N', `**-${amount}**`),
+  }];
+};
+
 /** Center HP between beneficial and harmful effects, without moving the shield. */
 export const EnemyStatuses = ({
   combatant, passives, source, children,
 }: {
-  combatant: Combatant;
+  combatant: HeroUnit;
   source: Combatant;
   passives: readonly PassiveId[];
   children: ReactNode;
@@ -525,6 +542,7 @@ export const EnemyStatuses = ({
   const splashed = useShockSplash(combatant);
   const chips = [
     ...passiveChipsOf(passives),
+    ...disruptChipOf(combatant),
     ...statusChipsOf(combatant, splashed, undefined, [], source),
   ];
   return <>

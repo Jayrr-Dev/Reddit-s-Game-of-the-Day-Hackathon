@@ -116,6 +116,8 @@ export type PlayerHitPop = Hit & { id: number; typical: number; labelSlot?: numb
 
 export type HitPop = PlayerHitPop & {
   uid: number;
+  /** Position of the HP shield when a textual outcome appeared. */
+  healthPoint?: Point;
   /** Where on screen (viewport px) the hero's body was when hit. */
   point: Point;
   /** Ground point captured when Knockback's bonus impact lands. */
@@ -412,6 +414,20 @@ export const afflictionPointOf = (uid: number, heightShare = .5): Point | null =
   return rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height * heightShare } : null;
 };
 
+/** Capture the top center of this enemy's health shield, independent of its sprite. */
+export const healthPointOf = (uid: number): Point | null => {
+  const rect = document.querySelector(`[data-enemy-health-uid="${uid}"]`)?.getBoundingClientRect();
+  return rect?.width ? { x: rect.left + rect.width / 2, y: rect.top } : null;
+};
+
+/** Text that belongs at the target's HP, rather than on the point of impact. */
+export const healthOutcomeOf = (hit: Pick<Hit, 'kind' | 'grazes' | 'isQuiet'>) => {
+  if (hit.isQuiet) return undefined;
+  if (hit.kind === 'miss' || hit.kind === 'dodge') return 'Miss';
+  if ((hit.grazes ?? 0) > 0) return 'Graze';
+  return undefined;
+};
+
 /** The middle of a hero's drawn body, or null if it is not on screen. */
 export const bodyPointOf = (uid: number, strikeIndex?: number): Point | null => {
   const body = document.querySelector(
@@ -549,6 +565,7 @@ const heroPopsSince = (
       (pop) => ({
         ...pop,
         uid,
+        ...(healthOutcomeOf(pop) && { healthPoint: healthPointOf(uid) ?? point }),
         point: pop.kind === 'shock' || pop.kind === 'shockBurst' || pop.kind === 'disrupt' ? afflictionPointOf(uid) ?? point : point,
         ...(pop === fireHit && firePoint && { firePoint, fireStacks, fireStyle: meteor ? 'meteor' as const : 'burst' as const }),
         ...(pop === hit && debrisPoint && { debrisPoint }),

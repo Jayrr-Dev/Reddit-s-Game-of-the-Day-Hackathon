@@ -8,7 +8,7 @@ import type { CSSProperties } from 'react';
 import type { CardType } from '../../../../shared/game/types';
 import { KnockbackDebris } from './KnockbackDebris';
 import { CARD_LOOK, POP_LOOK } from '../../../content/visuals';
-import { POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS, type HitPop, type PlayerHitPop, type PopKind } from '../../../hooks/useHitPops';
+import { healthOutcomeOf, POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS, type HitPop, type PlayerHitPop, type PopKind } from '../../../hooks/useHitPops';
 import { specialToneOf } from '../../../lib/popTone';
 import { ImpactOverlay } from './ImpactOverlay';
 import { FireCrash, GroundFire } from './FireCrash';
@@ -68,11 +68,6 @@ const DAMAGE_NUMBER_SCALE = 1.5;
 const CRITICAL_NUMBER_SCALE = 1.5;
 /** Gains (heal, Guard, Wrath) are drawn a little smaller than hits. */
 const GAIN_SCALE = 0.75;
-/** Pops that show a word instead of a number. */
-const WORD_POPS: Partial<Record<PopKind, string>> = {
-  miss: 'Miss',
-  dodge: 'Miss',
-};
 
 // --- SUBCOMPONENTS ---
 /** What soaked part of a hit: Guard (a shield) or Armor (a breastplate). */
@@ -127,7 +122,6 @@ export const HitLine = ({
   isKill = false,
   isHexDamage = false,
   isCritical = false,
-  isGraze = false,
 }: {
   /** HP lost past Guard (overkill included, so it can exceed HP left). */
   amount: number;
@@ -144,7 +138,6 @@ export const HitLine = ({
   /** True when the hit felled its target: a black skull follows it. */
   isKill?: boolean | undefined;
   isHexDamage?: boolean | undefined;
-  isGraze?: boolean | undefined;
   isCritical?: boolean | undefined;
 }) => {
   const isGuardedWhole = amount === 0 && blocked > 0;
@@ -158,11 +151,9 @@ export const HitLine = ({
       by="armor"
     />
   );
-  const grazeLabel = isGraze && <span className="font-display text-xs font-black uppercase text-amber-200 drop-shadow-[0_1px_2px_black]">Graze</span>;
   if (isGuardedWhole) {
     return (
       <div className="flex items-center gap-1 animate-damage-fade">
-        {grazeLabel}
         <BlockedPart blocked={blocked} typical={typical} scale={1} isCritical={isCritical} />
         {armorPart}
       </div>
@@ -172,7 +163,6 @@ export const HitLine = ({
   const damageFontSize = fontSize * DAMAGE_NUMBER_SCALE * (isCritical ? CRITICAL_NUMBER_SCALE : 1);
   return (
     <div className="flex items-center gap-1 animate-hit-pop">
-      {grazeLabel}
       {isHexDamage && <span className="text-hex drop-shadow-[0_0_2px_black]" style={{ fontSize }}>
         <Glyph name="vomit" className="size-[.85em]" />
       </span>}
@@ -218,17 +208,7 @@ export const GainLine = ({
 }) => {
   if (kind === 'hit') return null;
   const look = POP_LOOK[kind];
-  // A MISS (Out of Range) or a DODGE (Instinct): a word, not a number.
-  const word = WORD_POPS[kind];
-  if (word)
-    return (
-      <div
-        className={`font-display font-black uppercase whitespace-nowrap animate-hit-pop drop-shadow-[0_1px_2px_black] ${look.toneClass}`}
-        style={{ fontSize: popFontPx(typical, typical, GAIN_SCALE) }}
-      >
-        {word}
-      </div>
-    );
+  if (kind === 'miss' || kind === 'dodge') return null;
   return (
     <div
       className={`flex items-center gap-0.5 font-display font-black whitespace-nowrap animate-hit-pop drop-shadow-[0_1px_2px_black] ${look.toneClass}`}
@@ -255,7 +235,6 @@ const PopLine = ({ hit }: { hit: PlayerHitPop }) =>
       isKill={hit.isKill}
       isHexDamage={hit.tick === 'hex'}
       isCritical={hit.isCritical}
-      isGraze={(hit.grazes ?? 0) > 0}
     />
   ) : (
     <GainLine kind={hit.kind} amount={hit.amount} typical={hit.typical} />
@@ -336,10 +315,27 @@ export const popLabelStyle = (slot = 0, baseDelayMs = 0, stagger = true): CSSPro
   } as CSSProperties;
 };
 
+/** Render an outcome at HP and lift it a little without covering the number on the shield. */
+export const HealthOutcomeLabel = ({ word, style, slot = 0 }: {
+  word: 'Miss' | 'Graze' | 'Resisted';
+  style?: CSSProperties;
+  slot?: number | undefined;
+}) => (
+  <span className="combat-health-outcome combat-pop-label" data-health-outcome={word}
+    style={{ ...popLabelStyle(slot), ...style, marginTop: -(slot % 3) * 6 }}>
+    <span className={`block motion-reduce:animate-none ${word === 'Resisted' ? 'animate-fail-pop' : 'animate-hit-pop'}`}>{word}</span>
+  </span>
+);
+
 /** Each number retains the viewport position captured when its own hit landed. */
 export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
   <div className="pointer-events-none fixed inset-0 z-40">
-    {pops.filter(pop => pop.kind !== 'disrupt').map(pop => (
+    {pops.map(pop => {
+      const word = healthOutcomeOf(pop);
+      return word && pop.healthPoint && <HealthOutcomeLabel key={'outcome-' + pop.id} word={word}
+        style={{ left: pop.healthPoint.x, top: pop.healthPoint.y }} slot={pop.labelSlot} />;
+    })}
+    {pops.filter(pop => pop.kind !== 'disrupt' && pop.kind !== 'miss' && pop.kind !== 'dodge').map(pop => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
         {pop.firePoint ? (
           <div className="absolute size-36 -translate-1/2" style={{ left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y }}>

@@ -3800,6 +3800,21 @@ textarea,
 .carry-bag-source > button > * { pointer-events: none; }
 .carry-bag-drag-ghost { position: fixed; z-index: 10; line-height: 0; pointer-events: none; transform: translate(-50%, -60%) rotate(-7deg); filter: drop-shadow(0 .3rem .45rem #0d070f77); }
 
+/* Outcome words float off the HP meter without replacing its number. */
+.combat-health-outcome {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  translate: -50% calc(-100% - 2px);
+  color: #fff;
+  font: 900 12px/1 var(--font-display);
+  text-transform: uppercase;
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px #120e0d;
+}
+.combat-health-outcome[data-health-outcome="Graze"] { color: #ffe6a3; }
+
 /* Let overlapping combat numbers start at separate beats without delaying impact FX. */
 .combat-pop-label .animate-hit-pop {
   animation-delay: var(--pop-label-delay, 0ms);
