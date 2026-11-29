@@ -227,13 +227,12 @@ export const PovImpact = ({
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
       {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, (burnFlare.hpLossFraction ?? 0) * 7)} />}
       {poisonFlare && <PoisonEffect key={poisonFlare.id} screen />}
-      {gains.map((pop, index) => {
-        const tone = physicalGainOf(pop);
-        const delayMs = index * GAIN_STAGGER_MS;
-        return tone
-          ? <PovBuffStreaks key={pop.id} id={pop.id} kind={pop.kind} tone={tone} delayMs={delayMs} />
-          : <PovGainCircle key={pop.id} pop={pop} delayMs={delayMs} />;
-      })}
+      {gains.map((pop, index) => (
+        <PovBuffStreaks key={pop.id} pop={pop} tone={physicalGainOf(pop)} delayMs={index * GAIN_STAGGER_MS} />
+      ))}
+      {gains.map((pop, index) => gainCircleOf(pop) && (
+        <PovGainCircle key={pop.id} pop={pop} delayMs={index * GAIN_STAGGER_MS} />
+      ))}
       {landed.map((pop) => (
         <PovHit key={pop.id} pop={pop} />
       ))}

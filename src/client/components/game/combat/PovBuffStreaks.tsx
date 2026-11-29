@@ -1,23 +1,34 @@
 import type { CSSProperties } from 'react';
 import type { PhysicalGainTone } from '../../../lib/gainCircle';
-import { seeded } from '../../../lib/seeded';
+import { POP_LOOK, toneVarOf } from '../../../content/visuals';
+import type { PlayerHitPop } from '../../../hooks/useHitPops';
+import { seeded, spread } from '../../../lib/seeded';
 import './pov-buff-streaks.css';
 
-const LANES = [5, 10, 16, 23, 31, 69, 77, 84, 90, 95] as const;
+const LANES = [5, 9, 13, 18, 24, 29, 34, 40, 47, 54, 60, 66, 71, 76, 82, 87, 91, 95] as const;
+const PHYSICAL_INK: Record<PhysicalGainTone, string> = { green: '#73f3a4', red: '#ff666b' };
 
 /** Tapering streaks rise at the edges, leaving the fight and the center icon clear. */
-export const PovBuffStreaks = ({ id, kind, tone, delayMs }: {
-  id: number; kind: string; tone: PhysicalGainTone; delayMs: number;
-}) => (
-  <div className="pov-buff-streaks" data-physical-buff={kind} data-tone={tone} aria-hidden="true">
-    {LANES.map((left, index) => (
-      <i key={left} style={{
-        left: left + '%',
-        bottom: (14 + seeded(id, index + 19) * 31) + '%',
-        height: (9 + seeded(id, index + 31) * 16) + '%',
-        '--streak-delay': delayMs + (index % 5) * 21 + 'ms',
-        '--streak-time': (440 + seeded(id, index + 40) * 185) + 'ms',
-      } as CSSProperties} />
-    ))}
-  </div>
-);
+export const PovBuffStreaks = ({ pop, tone, delayMs }: {
+  pop: PlayerHitPop; tone?: PhysicalGainTone | undefined; delayMs: number;
+}) => {
+  const { id, kind } = pop;
+  if (kind === 'hit') return null;
+  const color = tone ? PHYSICAL_INK[tone] : toneVarOf(POP_LOOK[kind]);
+  return <div className="pov-buff-streaks" data-gain-streaks={kind} data-physical-buff={tone ? kind : undefined}
+    data-tone={tone} style={{ color }} aria-hidden="true">
+    {LANES.map((left, index) => {
+      const nearCenter = left >= 34 && left <= 66;
+      return <i key={left} style={{
+        left: left + spread(id, index + 8) * 1.7 + '%',
+        bottom: (nearCenter ? 4 : 11) + seeded(id, index + 33) * (nearCenter ? 12 : 40) + '%',
+        height: (nearCenter ? 5 : 9) + seeded(id, index + 63) * (nearCenter ? 10 : 16) + '%',
+        '--streak-width': 1 + seeded(id, index + 87) * 1.8 + 'px',
+        '--streak-tilt': spread(id, index + 121) * 5 + 'deg',
+        '--streak-delay': delayMs + seeded(id, index + 153) * 185 + 'ms',
+        '--streak-time': 510 + seeded(id, index + 183) * 260 + 'ms',
+        '--streak-peak': nearCenter ? .40 : .40 + seeded(id, index + 211) * .37,
+      } as CSSProperties} />;
+    })}
+  </div>;
+};

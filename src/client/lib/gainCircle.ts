@@ -28,6 +28,7 @@ const GAIN_STYLES = {
   instinct: 'green',
   reflex: 'green',
   armor: 'green',
+  invincible: 'green',
 } as const satisfies Partial<Record<StatusId & PopKind, 'magic' | 'red' | 'green'>>;
 
 export const VILLAIN_GAINS = Object.keys(GAIN_STYLES) as (keyof typeof GAIN_STYLES)[];
