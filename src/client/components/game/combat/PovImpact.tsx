@@ -27,6 +27,7 @@ import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
 import { seeded, spread } from '../../../lib/seeded';
 import { PoisonEffect } from './PoisonEffect';
+import { PovBurn } from './PovBurn';
 import { CurseSigil } from './CurseSigil';
 import { StatusFx } from './StatusFx';
 import { HitLine } from './HitNumbers';
@@ -290,13 +291,14 @@ export const PovImpact = ({
 }) => {
   const landed = hits.filter((pop) => pop.kind === 'hit');
   const newest = landed.at(-1);
+  const burnFlare = landed.findLast(pop => pop.tick === 'burn' && pop.amount > 0);
   const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && pop.amount > 0);
   // A heal and a buff from one card open one after the other, not on top of each other.
   const gains = hits.filter(pop => gainCircleOf(pop));
 
   // EACH NEW HIT SHAKES THE VIEW (imperative: an animation to start)
   useEffect(() => {
-    if (newest && !isBlockedOnly(newest))
+    if (newest && !isBlockedOnly(newest) && newest.tick !== 'burn')
       shake(shakeRef.current, sizeOf(newest));
     // Only a new hit (new id) shakes; its other fields never change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -308,6 +310,7 @@ export const PovImpact = ({
       className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
       aria-hidden="true"
     >
+      {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={sizeOf(burnFlare)} />}
       {poisonFlare && <PoisonEffect key={poisonFlare.id} screen />}
       {gains.map((pop, index) => (
         <PovGainCircle key={pop.id} pop={pop} delayMs={index * GAIN_STAGGER_MS} />

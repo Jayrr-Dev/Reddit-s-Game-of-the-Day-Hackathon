@@ -12,10 +12,12 @@ import type { MagicElement } from '../../../../shared/game/types';
 import { ELEMENT_LOOK } from '../../../content/visuals';
 import type { Point } from '../../../hooks/useCardDrag';
 import { CombatFx } from './CombatFx';
+import { FallingFireball } from './FireCrash';
+import { FIREBALL_FALL_MS } from '../../../lib/combatFx';
 import './projectile.css';
 
 // --- TYPES ---
-export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear';
+export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball';
 
 export type ProjectileFlight = {
   id: number;
@@ -121,7 +123,9 @@ export const Projectile = ({
   flight: ProjectileFlight;
   /** The flight animation (its length is the flight time). */
   className?: string;
-}) => (
+}) => flight.kind === 'fireball' ? (
+  <FallingFireball x={flight.to.x} y={flight.to.y} duration={FIREBALL_FALL_MS} delay={flight.delayMs} />
+) : (
   <div
     className={`absolute ${className} ${flight.kind === 'bolt' ? 'magic-flight' : ''}`}
     data-projectile-kind={flight.kind}

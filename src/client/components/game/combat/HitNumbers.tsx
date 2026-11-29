@@ -11,6 +11,7 @@ import { CARD_LOOK, POP_LOOK } from '../../../content/visuals';
 import type { HitPop, PlayerHitPop, PopKind } from '../../../hooks/useHitPops';
 import { specialToneOf } from '../../../lib/popTone';
 import { ImpactOverlay } from './ImpactOverlay';
+import { FireCrash } from './FireCrash';
 import { popFontPx } from '../../../lib/popSize';
 import { driftOf } from '../../../lib/popDrift';
 import { spread } from '../../../lib/seeded';
@@ -309,7 +310,11 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
   <div className="pointer-events-none fixed inset-0 z-40">
     {pops.map(pop => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
-        {pop.debrisPoint ? (
+        {pop.firePoint ? (
+          <div className="absolute size-36 -translate-1/2" style={{ left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y }}>
+            <FireCrash />
+          </div>
+        ) : pop.debrisPoint ? (
           <div className="absolute" style={{ left: pop.debrisPoint.x - pop.point.x, top: pop.debrisPoint.y - pop.point.y }}>
             <KnockbackDebris />
           </div>

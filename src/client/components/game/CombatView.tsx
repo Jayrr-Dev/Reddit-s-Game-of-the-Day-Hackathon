@@ -53,7 +53,7 @@ import { useEnemyDustTrail } from '../../hooks/useEnemyDustTrail';
 import { useMoveFailPops } from '../../hooks/useMoveFailPops';
 import { useMovementBurst } from '../../hooks/useMovementBurst';
 import {
-  PLAYER_SHOT_FLIGHT_MS,
+  flightTimeOf,
   MELEE_SWEEP_MS,
   shotPlanOf,
   sweepPlanOf,
@@ -408,6 +408,7 @@ export const CombatView = ({
     if ((!card || !usesShockCue(card)) && combat.heroes.some(unit => {
       const old = before.heroes.find(prior => prior.uid === unit.uid);
       if (!old || unit.hp >= old.hp) return false;
+      if ((unit.burnDamageTaken ?? 0) > (old.burnDamageTaken ?? 0)) return false;
       // Poison and Hex ticks get their own cue from the status pop.
       return !(heroTurn.isPlaying && unit.statuses.burn >= old.statuses.burn &&
         ((unit.poisonDamageTaken ?? 0) > (old.poisonDamageTaken ?? 0) || unit.statuses.hex !== old.statuses.hex));
@@ -480,7 +481,7 @@ export const CombatView = ({
           window.setTimeout(() => {
             setIsShooting(false);
             playCardHits(action);
-          }, PLAYER_SHOT_FLIGHT_MS);
+          }, flightTimeOf(plan.kind));
           return;
         }
         // Melee cards swing across their targets; the slices follow.
@@ -576,12 +577,15 @@ export const CombatView = ({
     };
     const hasBlock = (pop: (typeof playerHits)[number]) =>
       pop.kind === 'hit' && !pop.tick && (pop.blocked > 0 || (pop.armored ?? 0) > 0);
+    let burnOnlyLanding = false;
     for (const pop of pops) {
       if (pop.id <= seen.heroes) continue;
       seen.heroes = pop.id;
       if (hasBlock(pop)) playBlock(pop.amount > 0);
+      if (pop.firePoint && pop.kind === 'burn') burnOnlyLanding = true;
       playAfflictionBurst(pop);
     }
+    if (burnOnlyLanding) playCombatImpact('magic', 'fire');
     for (const pop of playerHits) {
       if (pop.id <= seen.player) continue;
       seen.player = pop.id;

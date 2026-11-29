@@ -104,6 +104,7 @@ export type HitPop = PlayerHitPop & {
   point: Point;
   /** Ground point captured when Knockback's bonus impact lands. */
   debrisPoint?: Point;
+  firePoint?: Point;
 };
 
 /** What we remember about a hero between looks. */
@@ -361,6 +362,13 @@ const withoutSplits = (hit: Hit | null, splits: Hit[], startingHp: number): Hit 
 /** How far down a hero's drawn box its hits land (0 top, 1 feet). */
 const BODY_FOCUS_Y = 0.58;
 
+export const feetPointOf = (uid: number): Point | null => {
+  const box = document.querySelector(`[${HERO_UID_ATTR}="${uid}"] [data-hero-visual-box]`)
+    ?? document.querySelector(`[${HERO_UID_ATTR}="${uid}"] [${HERO_ANCHOR_ATTR}]`);
+  const rect = box?.getBoundingClientRect();
+  return rect ? { x: rect.left + rect.width / 2, y: rect.bottom } : null;
+};
+
 /** The middle of a hero's drawn body, or null if it is not on screen. */
 export const bodyPointOf = (uid: number, strikeIndex?: number): Point | null => {
   const body = document.querySelector(
@@ -466,11 +474,16 @@ const heroPopsSince = (
       ? document.querySelector(`[data-hero-uid="${uid}"] [data-hero-visual-box]`)?.getBoundingClientRect()
       : undefined;
     const debrisPoint = body ? { x: body.left + body.width / 2, y: body.bottom } : undefined;
+    const fireHit = source === 'magic' && element === 'fire'
+      ? (hit?.amount && !hit.tick ? hit : !hit ? debuffs.find(pop => pop.kind === 'burn') : undefined)
+      : undefined;
+    const firePoint = fireHit ? feetPointOf(uid) ?? old.point : null;
     return [...(hit ? [hit] : []), ...misses, ...gains, ...debuffs].map(
       (pop) => ({
         ...pop,
         uid,
         point,
+        ...(pop === fireHit && firePoint && { firePoint }),
         ...(pop === hit && debrisPoint && { debrisPoint }),
       })
     );

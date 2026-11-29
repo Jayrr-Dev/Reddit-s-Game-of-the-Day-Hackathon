@@ -5,16 +5,13 @@
    trail streaming up behind it. It vanishes the moment it lands. */
 .fire-crash-ball {
   position: absolute;
-  left: 50%;
-  top: 72%;
-  width: 46%;
-  max-width: 64px;
+  width: clamp(78px, 12vw, 156px);
   aspect-ratio: 1;
   border-radius: 50%;
   translate: -50% -50%;
   background: radial-gradient(circle at 50% 60%, var(--fire-crash-core) 0 22%, var(--fire-crash-energy) 48%, transparent 72%);
   filter: drop-shadow(0 0 8px var(--fire-crash-energy));
-  animation: fire-crash-fall var(--fire-crash-fall-ms) cubic-bezier(.55, 0, 1, .45) both;
+  animation: fire-crash-fall 570ms cubic-bezier(.42, .02, .86, .41) both;
 }
 .fire-crash-ball::before {
   content: '';
@@ -28,7 +25,7 @@
   opacity: .8;
 }
 @keyframes fire-crash-fall {
-  0% { opacity: 0; transform: translateY(-320%) scale(.7); }
+  0% { opacity: 0; transform: translateY(-56vh) scale(.78); }
   20% { opacity: 1; }
   99% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(0) scale(1.3); }
@@ -39,13 +36,13 @@
 .fire-crash-flames {
   position: absolute;
   left: 50%;
-  bottom: -6%;
+  bottom: 50%;
   width: 118%;
   height: 72%;
   translate: -50% 0;
 }
 .fire-crash-flames .burn-effect[data-burn-impact] {
-  animation: fire-crash-linger 1100ms ease-out var(--fire-crash-fall-ms) both;
+  animation: fire-crash-linger 1230ms ease-out both;
 }
 @keyframes fire-crash-linger {
   0% { opacity: 0; transform: scaleY(.45); }

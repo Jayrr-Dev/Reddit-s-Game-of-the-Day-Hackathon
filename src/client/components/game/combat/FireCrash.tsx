@@ -15,22 +15,28 @@ import './fire-crash.css';
 // --- TIMING ---
 /** How long the fireball falls before it hits the ground (ms). The
  * ground crack and the flames both start at this moment. */
-const FIRE_CRASH_FALL_MS = 220;
+export const FallingFireball = ({ x, y, delay, duration }: {
+  x: number; y: number; delay: number; duration: number;
+}) => (
+  <span className="fire-crash-ball" data-projectile-kind="fireball" style={{
+    left: x, top: y, animationDuration: duration + 'ms', animationDelay: delay + 'ms',
+    '--fire-crash-core': ELEMENT_LOOK.fire.core,
+    '--fire-crash-energy': ELEMENT_LOOK.fire.energy,
+  } as CSSProperties} />
+);
 
 // --- COMPONENT ---
 /** Fireball drop, ground crack on impact, then lingering ground fire. */
 export const FireCrash = () => {
   const fire = ELEMENT_LOOK.fire;
   const style = {
-    '--fire-crash-fall-ms': FIRE_CRASH_FALL_MS + 'ms',
     '--fire-crash-energy': fire.energy,
     '--fire-crash-core': fire.core,
   } as CSSProperties;
   return (
     <span className="fire-crash" style={style}>
-      <span className="fire-crash-ball" />
-      <span className="absolute left-1/2 top-[63%] w-[142%] -translate-x-1/2 -translate-y-1/2">
-        <CombatFx kind="ground-slam" delayMs={FIRE_CRASH_FALL_MS} />
+      <span className="absolute left-1/2 top-1/2 w-[142%] -translate-x-1/2 -translate-y-1/2">
+        <CombatFx kind="ground-slam" />
       </span>
       <span className="fire-crash-flames">
         <BurnEffect impact />

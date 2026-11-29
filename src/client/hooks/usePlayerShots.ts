@@ -31,7 +31,8 @@ import {
   type Point,
 } from './useCardDrag';
 import { HIT_STAGGER_MS } from './useCardHits';
-import { bodyPointOf } from './useHitPops';
+import { bodyPointOf, feetPointOf } from './useHitPops';
+import { FIREBALL_FALL_MS } from '../lib/combatFx';
 
 // --- TYPES ---
 /** What a played Melee card swings: at whom, how many times. */
@@ -55,7 +56,9 @@ export type ShotPlan = {
 
 // --- CONSTANTS ---
 /** A shot's flight time (matches --animate-hero-shot). */
-export const PLAYER_SHOT_FLIGHT_MS = 220;
+const PLAYER_SHOT_FLIGHT_MS = 220;
+export const flightTimeOf = (kind: ProjectileKind) =>
+  kind === 'fireball' ? FIREBALL_FALL_MS : PLAYER_SHOT_FLIGHT_MS;
 /** A melee swing crosses its targets in this long, then the hits land. */
 export const MELEE_SWEEP_MS = 200;
 /**
@@ -77,16 +80,18 @@ export const shotPlanOf = (
   if (cardId === undefined) return null;
   const { type, effects, element } = getCard(cardId);
   const damage = effects.find((effect) => effect.kind === 'damage');
-  if (!damage || (type !== 'range' && type !== 'magic')) return null;
+  const fireball = type === 'magic' && element === 'fire';
+  const payload = damage ?? (fireball ? effects.find(effect => effect.kind === 'burn') : undefined);
+  if (!payload || (type !== 'range' && type !== 'magic')) return null;
   const targetUids =
-    damage.target === 'all'
+    payload.target === 'all'
       ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid)
       : (action.targetUids ?? [action.targetUid ?? -1]);
   return {
-    kind: type === 'range' ? 'arrow' : 'bolt',
+    kind: fireball ? 'fireball' : type === 'range' ? 'arrow' : 'bolt',
     handIndex: action.handIndex,
     targetUids,
-    hits: damage.hits,
+    hits: damage?.hits ?? 1,
     element,
   };
 };
@@ -191,23 +196,24 @@ export const usePlayerShots = () => {
    * returns true if any flew (false when nothing could be placed).
    */
   const fire = useCallback((plan: ShotPlan): boolean => {
-    const from = launchPoint(plan.handIndex);
-    if (!from) return false;
+    const isFireball = plan.kind === 'fireball';
+    const from = isFireball ? null : launchPoint(plan.handIndex);
+    if (!isFireball && !from) return false;
     const aims = Array.from(
       { length: plan.hits },
       () => plan.targetUids
     ).flat();
     const flights = aims.flatMap((uid, index): ProjectileFlight[] => {
-      const to = bodyPointOf(uid, index);
+      const to = isFireball ? feetPointOf(uid) : bodyPointOf(uid, index);
       if (!to) return [];
       const id = nextIdRef.current++;
       return [
         {
           id,
           kind: plan.kind,
-          from,
+          from: from ?? to,
           to,
-          delayMs: index * HIT_STAGGER_MS,
+          delayMs: (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS,
           element: plan.element,
         },
       ];
@@ -216,7 +222,7 @@ export const usePlayerShots = () => {
     setShots((current) => [...current, ...flights]);
     const ids = new Set(flights.map((flight) => flight.id));
     const lastLandsMs =
-      (flights.at(-1)?.delayMs ?? 0) + PLAYER_SHOT_FLIGHT_MS + 50;
+      (flights.at(-1)?.delayMs ?? 0) + flightTimeOf(plan.kind) + 50;
     window.setTimeout(
       () => setShots((current) => current.filter((s) => !ids.has(s.id))),
       lastLandsMs

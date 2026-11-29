@@ -1,5 +1,7 @@
 import type { Hit } from '../hooks/useHitPops';
 
+export const FIREBALL_FALL_MS = 570;
+
 export type CombatFxKind = 'silver-slash' | 'weapon-impact' | 'ground-slam' | 'projectile-speed';
 
 /** Only actual physical hits get these effects. Magic and status ticks keep their own art. */
