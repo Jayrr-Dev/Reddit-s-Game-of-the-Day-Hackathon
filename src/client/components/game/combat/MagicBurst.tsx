@@ -31,6 +31,12 @@ export const MagicBurst = memo(function MagicBurst({
         </radialGradient>
       </defs>
       <g transform={`rotate(${rotation} 50 50)`}>
+        <g className="magic-impact-seal" fill="none" stroke={energy} strokeLinejoin="round">
+          <circle cx="50" cy="50" r="29" strokeWidth="2.6" />
+          <circle cx="50" cy="50" r="24" strokeWidth="1.5" strokeDasharray="3 3.3" />
+          <path d="M50 27 70 62H30Z M50 73 30 38H70Z" strokeWidth="1.2" />
+          <path d="M50 16v7m0 54v7M16 50h7m54 0h7" strokeWidth="2.6" />
+        </g>
         <g className="magic-contact">
           <circle cx="50" cy="50" r="30" fill={`url(#${halo})`} />
           <path

@@ -3294,6 +3294,16 @@ textarea,
 .magic-flight { animation-fill-mode: forwards; opacity: 0; }
 .magic-contact, .magic-wave, .magic-fragments { transform-origin: 50px 50px; }
 .magic-contact { animation: magic-contact 210ms ease-out both; }
+.magic-impact-seal {
+  transform-origin: 50px 50px;
+  filter: drop-shadow(0 0 2px #120f1a);
+  animation: magic-impact-seal 390ms cubic-bezier(.15,.72,.28,1) both;
+}
+@keyframes magic-impact-seal {
+  0% { opacity: .9; transform: scale(.68); }
+  28%, 44% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.18) rotate(14deg); }
+}
 .magic-wave { animation: magic-wave 340ms cubic-bezier(.14,.68,.22,1) 24ms both; }
 .magic-fragments { animation: magic-fragments 440ms ease-out 50ms both; }
 @keyframes magic-contact {
@@ -3313,7 +3323,7 @@ textarea,
 }
 @media (prefers-reduced-motion: reduce) {
   .magic-flight, .magic-wave, .magic-fragments { display: none; }
-  .magic-contact { animation: magic-contact-fade 180ms ease-out both; }
+  .magic-contact, .magic-impact-seal { animation: magic-contact-fade 180ms ease-out both; }
 }
 @keyframes magic-contact-fade { from { opacity: .65; } to { opacity: 0; } }
 

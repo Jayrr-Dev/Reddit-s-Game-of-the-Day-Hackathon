@@ -37,6 +37,7 @@ export type GlyphName =
   | 'drop'
   | 'fist'
   | 'snowflake'
+  | 'iceCube'
   | 'wound'
   | 'aegis'
   | 'shatter'
@@ -97,6 +98,13 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'r
 ) : name === 'buffUp' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="currentColor">
     <path d="M12 2 2 12h5v9h10v-9h5Z" />
+  </svg>
+) : name === 'iceCube' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="iceCube">
+    <path d="M12 2.8 21.2 7.1V17L12 21.4 2.8 17V7.1Z" fill="currentColor" />
+    <path d="M12 4.2 19.7 7.8 12 11.5 4.3 7.8Z" fill="#fff" opacity=".8" />
+    <path d="M12.7 12.6 19.8 9.2V16.1L12.7 19.5Z" fill="#104672" opacity=".50" />
+    <path d="M5.6 11.6v3.7l3.7 1.8" fill="none" stroke="#e8faff" strokeLinecap="round" strokeWidth="1.3" />
   </svg>
 ) : name === 'cleanseSpark' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="currentColor">

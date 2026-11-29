@@ -72,8 +72,9 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 42% 54%, rgb(255 255 255 / .8), transparent 68%),
-    radial-gradient(ellipse at 61% 36%, rgb(251 254 255 / .5), transparent 66%);
+    radial-gradient(ellipse 56% 24% at 47% 61%, rgb(255 255 255 / .9), transparent 100%),
+    radial-gradient(ellipse 34% 31% at 64% 40%, rgb(255 255 255 / .68), transparent 100%),
+    radial-gradient(ellipse 33% 23% at 26% 46%, rgb(255 255 255 / .5), transparent 100%);
   animation: enemy-slide-dust 600ms ease-out both;
 }
 @keyframes enemy-slide-dust {

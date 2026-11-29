@@ -43,6 +43,7 @@ export const CardRuleIcon = ({ line, onParchment = false }: { line: string; onPa
   const { glyph, toneClass } = look;
   const ink = !onParchment ? toneClass
     : rule === 'Guard' ? 'text-[color:color-mix(in_srgb,var(--color-guard)_70%,var(--color-on-parchment))]'
+    : rule === 'Burn' || rule === 'Frost' ? `${toneClass} card-magic-icon`
     : rule === 'Bleed' ? 'text-blood'
     : rule === 'Poison' ? 'text-[color:color-mix(in_srgb,var(--color-poison)_45%,var(--color-on-parchment))]'
     : rule === 'Remove' ? 'text-blood' : 'text-on-parchment';

@@ -36,7 +36,7 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   hex: { glyph: 'skull', toneClass: 'text-hex' },
   poison: { glyph: 'drop', toneClass: 'text-poison' },
   burn: { glyph: 'flame', toneClass: 'text-burn' },
-  frost: { glyph: 'snowflake', toneClass: 'text-frost' },
+  frost: { glyph: 'iceCube', toneClass: 'text-frost' },
   shock: { glyph: 'bolt', toneClass: 'text-shock' },
   bleed: { glyph: 'drop', toneClass: 'text-bleed' },
   weaken: { glyph: 'eye', toneClass: 'text-weaken' },
@@ -250,7 +250,7 @@ export const ELEMENT_LOOK: Record<MagicElement, ElementLook> = {
     burst: 'curls',
   },
   ice: {
-    glyph: 'snowflake',
+    glyph: 'iceCube',
     toneClass: 'text-frost',
     energy: 'white',
     core: 'white',

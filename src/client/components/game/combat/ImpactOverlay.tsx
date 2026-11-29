@@ -107,7 +107,7 @@ const Hole = ({ id }: { id: number }) => (
 /** A Magic hit: a burst in its element's colours, turned any which way. */
 const Burst = ({ pop }: { pop: PlayerHitPop }) => (
   <span
-    className="absolute aspect-square w-[64%]"
+    className="absolute aspect-square w-[64%] min-w-[44px] max-w-[100px]"
     style={placeAt(pop.id, 0, 180)}
   >
     <MagicBurst id={pop.id} element={pop.element} />

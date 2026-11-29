@@ -299,7 +299,7 @@ const MarkedPart = ({
   damageTitle?: string | undefined;
 }) => {
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
-  const bold = <b className={`font-black ${changeClassName}`}>{part}</b>;
+  const bold = <b className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
   const info = useInfo?.label === part ? useInfo : GLOSSARY[part];
   if (!info) return bold;
   return (
@@ -395,7 +395,7 @@ const TypeRibbon = ({
       {iconLook && (
         <Glyph
           name={iconLook.glyph}
-          className={`${look.ribbonIcon} ${iconLook.toneClass}`}
+          className={`${look.ribbonIcon} ${iconLook.toneClass}${element ? ' card-magic-icon' : ''}`}
         />
       )}
       {typeName === IMBUE_INFO.label ? (

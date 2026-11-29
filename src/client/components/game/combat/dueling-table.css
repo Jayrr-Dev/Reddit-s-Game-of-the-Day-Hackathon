@@ -1156,7 +1156,15 @@
   z-index: -1;
   background: linear-gradient(#fff0c9, #ddbc85 75%, #bd945a);
 }
-.card-type-plaque svg { filter: drop-shadow(0 0 .6px #28190e); }
+.card-type-plaque svg:not(.card-magic-icon) { filter: drop-shadow(0 0 .6px #28190e); }
+.card-magic-icon > path:first-child {
+  stroke: #000;
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  paint-order: stroke fill;
+}
+.card-burn-label { color: color-mix(in srgb, var(--color-burn) 28%, var(--color-on-parchment)); }
 
 .pile-dialog {
   max-width: 46rem;

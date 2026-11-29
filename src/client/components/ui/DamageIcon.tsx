@@ -8,7 +8,7 @@ const DAMAGE_LOOK = {
   magic: { label: 'Magic', glyph: 'swirl', tone: 'text-magic' },
   projectile: { label: 'Projectile', glyph: INTENT_LOOK.range.glyph, tone: 'text-range' },
   fire: { label: 'Fire', glyph: 'flame', tone: 'text-burn' },
-  ice: { label: 'Ice', glyph: 'snowflake', tone: 'text-frost' },
+  ice: { label: 'Ice', glyph: 'iceCube', tone: 'text-frost' },
   lightning: { label: 'Lightning', glyph: 'bolt', tone: 'text-shock' },
   hex: { label: 'Hex', glyph: 'vomit', tone: 'text-hex' },
   generic: { label: '', glyph: 'sword', tone: '' },
@@ -48,8 +48,9 @@ export const damageRuleOf = (line: string, card?: DamageCard) => {
 /** Icon-only visually, with the damage type retained for screen readers. */
 export const DamageIcon = ({ kind, isBuff = false, onParchment = false }: { kind: DamageKind; isBuff?: boolean; onParchment?: boolean }) => {
   const { glyph, label, tone } = DAMAGE_LOOK[kind];
+  const isSpell = kind === 'magic' || kind === 'fire' || kind === 'ice' || kind === 'lightning';
   return <>
-    <Glyph name={isBuff ? 'buffUp' : glyph} className={`mr-0.5 inline size-[1em] align-[-0.1em] ${isBuff ? (onParchment ? 'text-boosted' : 'text-heal') : tone} ${!isBuff && tone ? 'drop-shadow-[0_0_0.7px_#1a100a]' : ''}`} />
+    <Glyph name={isBuff ? 'buffUp' : glyph} className={`mr-0.5 inline size-[1em] align-[-0.1em] ${isBuff ? (onParchment ? 'text-boosted' : 'text-heal') : tone} ${!isBuff && isSpell ? 'card-magic-icon' : !isBuff && tone ? 'drop-shadow-[0_0_0.7px_#1a100a]' : ''}`} />
     {label && <span className="sr-only">{label}{' '}</span>}
   </>;
 };

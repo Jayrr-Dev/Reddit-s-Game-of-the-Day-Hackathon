@@ -144,7 +144,7 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.source === 'magic')
     return (
       <span
-        className="absolute aspect-square w-[85%] -translate-1/2"
+        className="absolute aspect-square w-[85%] max-w-[100px] -translate-1/2"
         style={{ ...style, rotate: `${seeded(seed, 3) * 360}deg` }}
       >
         <MagicBurst id={seed} element={pop.element} />

@@ -3,7 +3,7 @@ import './combat-fx.css';
 /** A short dust ring and chips of stone at the landing point. */
 export const KnockbackDebris = () => (
   <svg aria-hidden="true" className="knockback-debris" viewBox="0 0 128 68">
-    <g className="knockback-dust" fill="#d5b48c">
+    <g className="knockback-dust" fill="white">
       <ellipse cx="64" cy="53" rx="37" ry="6" />
       <path d="M27 54q8-14 19-9 9-11 21-4 11-5 22 3 11-2 14 9Z" opacity=".65" />
     </g>
