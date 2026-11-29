@@ -17,6 +17,20 @@ import './fire-crash.css';
  * ground crack and the flames both start at this moment. */
 const FIRE_CRASH_FALL_MS = 220;
 
+// --- SUBCOMPONENTS ---
+/**
+ * Flames left burning on the ground, lit after `delayMs`. Drawn in the
+ * hit-number layer, not on the unit, so they outlast a unit that dies.
+ */
+export const GroundFire = ({ delayMs = 0 }: { delayMs?: number }) => (
+  <span
+    className="fire-crash-flames"
+    style={{ '--fire-crash-fall-ms': delayMs + 'ms' } as CSSProperties}
+  >
+    <BurnEffect impact />
+  </span>
+);
+
 // --- COMPONENT ---
 /** Fireball drop, ground crack on impact, then lingering ground fire. */
 export const FireCrash = () => {
@@ -32,9 +46,7 @@ export const FireCrash = () => {
       <span className="absolute left-1/2 top-[63%] w-[142%] -translate-x-1/2 -translate-y-1/2">
         <CombatFx kind="ground-slam" delayMs={FIRE_CRASH_FALL_MS} />
       </span>
-      <span className="fire-crash-flames">
-        <BurnEffect impact />
-      </span>
+      <GroundFire delayMs={FIRE_CRASH_FALL_MS} />
     </span>
   );
 };

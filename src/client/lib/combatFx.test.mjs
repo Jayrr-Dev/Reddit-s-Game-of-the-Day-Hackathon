@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isFireCrash, physicalImpactOf } from './combatFx.ts';
+import { isBurnKill, isFireCrash, physicalImpactOf } from './combatFx.ts';
 
 test('physical impacts distinguish sharp from blunt at contact', () => {
   assert.equal(physicalImpactOf({ source: 'melee', edge: 'sharp', amount: 10 }), 'weapon-impact');
@@ -21,4 +21,11 @@ void test('a landed fire spell crashes down as a fireball; other magic and ticks
   assert.equal(isFireCrash({ source: 'magic', element: 'fire', tick: 'burn', amount: 4 }), false);
   assert.equal(isFireCrash({ source: 'magic', element: 'ice', amount: 6 }), false);
   assert.equal(isFireCrash({ source: 'melee', element: 'fire', amount: 6 }), false);
+});
+
+void test('a Burn tick that kills leaves fire on the ground; other ticks and kills do not', () => {
+  assert.equal(isBurnKill({ kind: 'hit', tick: 'burn', amount: 4, isKill: true }), true);
+  assert.equal(isBurnKill({ kind: 'hit', tick: 'burn', amount: 4, isKill: false }), false);
+  assert.equal(isBurnKill({ kind: 'hit', tick: 'poison', amount: 4, isKill: true }), false);
+  assert.equal(isBurnKill({ kind: 'hit', source: 'melee', amount: 9, isKill: true }), false);
 });

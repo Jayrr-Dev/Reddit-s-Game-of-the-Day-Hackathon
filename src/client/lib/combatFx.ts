@@ -16,3 +16,12 @@ export function physicalImpactOf(hit: Pick<Hit, 'amount' | 'source' | 'tick' | '
 export function isFireCrash(hit: Pick<Hit, 'amount' | 'source' | 'tick' | 'element'>) {
   return hit.amount > 0 && hit.tick === undefined && hit.source === 'magic' && hit.element === 'fire';
 }
+
+/**
+ * A Burn tick that finishes a unit off. Its flames live on the dying
+ * body, which fades with the death, so the kill also leaves fire on the
+ * ground where the unit fell (the same ground fire a fireball leaves).
+ */
+export function isBurnKill(hit: Pick<Hit, 'kind' | 'amount' | 'tick' | 'isKill'>) {
+  return hit.kind === 'hit' && hit.tick === 'burn' && hit.amount > 0 && hit.isKill === true;
+}
