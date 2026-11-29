@@ -30,7 +30,7 @@ import { PoisonEffect } from './PoisonEffect';
 import { PovBurn } from './PovBurn';
 import { CurseSigil } from './CurseSigil';
 import { StatusFx } from './StatusFx';
-import { HitLine } from './HitNumbers';
+import { HitLine, popLabelStyle } from './HitNumbers';
 import { specialToneOf } from '../../../lib/popTone';
 import { ELEMENT_LOOK } from '../../../content/visuals';
 import { MagicBurst } from './MagicBurst';
@@ -244,8 +244,8 @@ const Vignette = ({ pop }: { pop: PlayerHitPop }) => {
  */
 const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
   <span
-    className="absolute -translate-1/2 whitespace-nowrap"
-    style={markPlace(seedOf(pop))}
+    className="combat-pop-label absolute -translate-1/2 whitespace-nowrap"
+    style={{ ...markPlace(seedOf(pop)), ...popLabelStyle(pop.labelSlot) }}
   >
     <HitLine
       amount={pop.amount}

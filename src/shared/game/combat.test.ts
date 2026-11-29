@@ -3114,9 +3114,29 @@ void test('Overcharge doubles existing Shock on all enemies without adding stack
   assert.deepEqual(fight([4, 0]), [8, 0]);
 });
 
+void test('aiming Chaos Bolt at a Ballista lands its damage AND Burn there, never on Maren', () => {
+  assert.deepEqual(describeCard('chaosBolt'), ['Damage 7', 'Burn 2']);
+  const base = startCombat({
+    hp: 60, maxHp: 60, deck: ['chaosBolt'], heroIds: ['maren', 'ballista'], might: 1, seed: 7,
+  });
+  const battle: CombatState = { ...base, heroes: base.heroes.map(unit => ({ ...unit, row: 'back' })) };
+  const priest = battle.heroes.find(unit => unit.heroId === 'maren')!;
+  const ballista = battle.heroes.find(unit => unit.heroId === 'ballista')!;
+  assert.ok(targetsFor(battle, 'chaosBolt').some(unit => unit.uid === ballista.uid));
+  for (let rng = 1; rng <= 20; rng++) {
+    const start = { ...battle, rng, hand: ['chaosBolt' as const], energy: 3 };
+    const result = playCard(start, 0, ballista.uid);
+    const afterPriest = result.heroes.find(unit => unit.uid === priest.uid)!;
+    const afterBallista = result.heroes.find(unit => unit.uid === ballista.uid)!;
+    assert.equal(afterPriest.hp, priest.hp);
+    assert.equal(afterPriest.statuses.burn, 0);
+    assert.equal(ballista.hp - afterBallista.hp, 9);
+    assert.equal(afterBallista.statuses.burn, 2);
+  }
+});
+
 // --- RANDOMLY ---
 void test('a Randomly card needs no aim and each hit picks a hero anew', () => {
-  assert.deepEqual(describeCard('chaosBolt'), ['Damage 7', 'Burn 2', 'Randomly']);
   const start = squireAndArcher(['wildVolley']);
   assert.equal(targetRuleOf('wildVolley'), 'none');
   // Over many seeds both heroes get hit at some point, and the total

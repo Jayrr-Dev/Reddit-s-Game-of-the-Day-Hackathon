@@ -29,6 +29,7 @@ import { BleedBurst } from './BleedBurst';
 import { MagicBurst } from './MagicBurst';
 import { Puncture } from './Puncture';
 import { Slice } from './Slice';
+import { ShockApplication } from './ShockAura';
 import { StatusFx } from './StatusFx';
 import { Thud } from './Thud';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
@@ -166,6 +167,7 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
 const Impact = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick === 'burn' && pop.amount > 0) return <BurnEffect />;
   if (pop.kind === 'burn') return null;
+  if (pop.kind === 'shock' && pop.initialShock) return <ShockApplication />;
   if (pop.kind === 'poison' || (pop.tick === 'poison' && pop.amount > 0)) return <PoisonEffect />;
   if (pop.kind === 'hit') return <HitMark pop={pop} />;
   if (pop.kind === 'dispel') return <DispelCircle />;

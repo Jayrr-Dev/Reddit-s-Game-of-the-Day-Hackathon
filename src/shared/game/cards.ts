@@ -321,15 +321,16 @@ export const CARDS = {
     [hit(4), shock(2), guard(4)],
     LIGHTNING
   ),
-  // RANDOMLY: no aim, every hit picks its own hero
+  // Both the hit and its Burn follow the selected target.
   chaosBolt: card(
     'Chaos Bolt',
     'magic',
     1,
     'common',
-    [hitRandomly(7), burn(2)],
+    [hit(7), burn(2)],
     FIRE
   ),
+  // RANDOMLY: no aim, every hit picks its own hero.
   wildVolley: card('Wild Volley', 'range', 1, 'common', [hitRandomly(3, 4)]),
   // LIGHTNING: Shock only (no damage), and Overcharge to double it
   staticCharge: card(

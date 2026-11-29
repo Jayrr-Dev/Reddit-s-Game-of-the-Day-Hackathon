@@ -8,7 +8,7 @@ import type { CSSProperties } from 'react';
 import type { CardType } from '../../../../shared/game/types';
 import { KnockbackDebris } from './KnockbackDebris';
 import { CARD_LOOK, POP_LOOK } from '../../../content/visuals';
-import type { HitPop, PlayerHitPop, PopKind } from '../../../hooks/useHitPops';
+import { POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS, type HitPop, type PlayerHitPop, type PopKind } from '../../../hooks/useHitPops';
 import { specialToneOf } from '../../../lib/popTone';
 import { ImpactOverlay } from './ImpactOverlay';
 import { FireCrash, GroundFire } from './FireCrash';
@@ -306,6 +306,18 @@ export const HitStack = ({
   );
 };
 
+const LABEL_LANES = [[0, 0], [-29, -11], [28, -21], [-13, -41], [20, -49]] as const;
+
+/** Only the label is staggered. The hit, sparks and HP change stay on contact. */
+export const popLabelStyle = (slot = 0): CSSProperties => {
+  const [x, y] = LABEL_LANES[slot % LABEL_LANES.length] ?? LABEL_LANES[0];
+  return {
+    marginLeft: x,
+    marginTop: y,
+    '--pop-label-delay': Math.min(slot * POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS) + 'ms',
+  } as CSSProperties;
+};
+
 /** Each number retains the viewport position captured when its own hit landed. */
 export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
   <div className="pointer-events-none fixed inset-0 z-40">
@@ -325,7 +337,7 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
             {isBurnKill(pop) ? <GroundFire /> : <ImpactOverlay pops={[pop]} />}
           </div>
         )}
-        <div className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap">
+        <div className="combat-pop-label absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap" style={popLabelStyle(pop.labelSlot)}>
           <PopLine hit={pop} />
         </div>
       </div>

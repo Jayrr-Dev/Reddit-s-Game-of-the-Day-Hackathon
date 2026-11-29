@@ -7,25 +7,29 @@
   position: absolute;
   width: calc(clamp(78px, 12vw, 156px) * var(--fireball-scale, 1));
   aspect-ratio: 1;
-  border-radius: 50%;
-  translate: -50% -50%;
-  background: radial-gradient(circle at 50% 60%, var(--fire-crash-core) 0 22%, var(--fire-crash-energy) 48%, transparent 72%);
-  filter: drop-shadow(0 0 8px var(--fire-crash-energy));
+  translate: -50% -84%;
   animation: fire-crash-fall 570ms cubic-bezier(.42, .02, .86, .41) both;
 }
-.fire-crash-ball::before {
-  content: '';
+.fireball-art {
   position: absolute;
-  left: 30%;
-  bottom: 50%;
-  width: 40%;
-  height: 230%;
-  border-radius: 50% 50% 40% 40%;
-  background: linear-gradient(to top, var(--fire-crash-energy), transparent);
-  opacity: .8;
+  left: -13%;
+  bottom: 0;
+  width: 126%;
+  height: 250%;
+  overflow: visible;
+  filter: drop-shadow(0 0 7px #ff521649);
+}
+.fireball-hot-trail, .fireball-sparks {
+  transform-origin: 50% 93%;
+  animation: fireball-trail-flicker 145ms ease-in-out infinite alternate;
+}
+.fireball-sparks { animation-delay: -80ms; }
+@keyframes fireball-trail-flicker {
+  from { opacity: .67; transform: scaleX(.91) skewX(-2deg); }
+  to { opacity: 1; transform: scaleX(1.04) skewX(2deg); }
 }
 @keyframes fire-crash-fall {
-  0% { opacity: 0; transform: translateY(-56vh) scale(.78); }
+  0% { opacity: 0; transform: translateY(calc(-1 * min(54vh, var(--fireball-travel, 54vh)))) scale(.78); }
   20% { opacity: 1; }
   99% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(0) scale(1.3); }

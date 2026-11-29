@@ -3800,3 +3800,9 @@ textarea,
 .carry-bag-source > button { cursor: grab; }
 .carry-bag-source > button > * { pointer-events: none; }
 .carry-bag-drag-ghost { position: fixed; z-index: 10; line-height: 0; pointer-events: none; transform: translate(-50%, -60%) rotate(-7deg); filter: drop-shadow(0 .3rem .45rem #0d070f77); }
+
+/* Let overlapping combat numbers start at separate beats without delaying impact FX. */
+.combat-pop-label .animate-hit-pop {
+  animation-delay: var(--pop-label-delay, 0ms);
+  animation-fill-mode: both;
+}

@@ -83,6 +83,8 @@ export type Hit = {
   tick?: TickKind | undefined;
   /** Use the unique boss attack impact instead of a standard hit. */
   bossImpact?: Cue;
+  /** Shock was applied to a unit that did not already have it. */
+  initialShock?: boolean;
   /** The part of the player HP bar lost to this timed Shock burst. */
   shockSpan?: ShockHealthSpan;
   /** True when only the effect over the character shows (no number). */
@@ -97,7 +99,7 @@ export type Hit = {
  * A pop on screen: id keys it while it floats, and `typical` is the
  * typical hit when it appeared, which sets its size (see popSize.ts).
  */
-export type PlayerHitPop = Hit & { id: number; typical: number };
+export type PlayerHitPop = Hit & { id: number; typical: number; labelSlot?: number };
 
 export type HitPop = PlayerHitPop & {
   uid: number;
@@ -138,6 +140,9 @@ type HeroLook = {
 // --- CONSTANTS ---
 /** How long a damage number stays on screen (matches --animate-hit-pop). */
 const HIT_POP_MS = 1400;
+const POP_CLUSTER_MS = 240;
+export const POP_LABEL_STEP_MS = 40;
+export const POP_LABEL_MAX_DELAY_MS = 120;
 /**
  * Time between the blows of a multi-hit attack on the villain: each
  * blow pops its own number (and draws its own mark, see PovImpact).
@@ -149,6 +154,7 @@ const DEBUFFS: readonly DebuffKind[] = [
   'poison',
   'burn',
   'frost',
+  'shock',
   'bleed',
   'vex',
   'weaken',
@@ -299,11 +305,13 @@ const isSplitPop = (pop: Hit): boolean => SPLIT_POPS.has(pop.kind) || (pop.kind 
  */
 const debuffsBetween = (before: DebuffLook, after: DebuffLook): Hit[] => {
   const poisonDamage = after.poisonDamageTaken - before.poisonDamageTaken;
-  const laid: Hit[] = DEBUFFS.filter(kind => kind !== 'poison' || poisonDamage <= 0).map((kind) => ({
+  const laid: Hit[] = DEBUFFS.filter(kind => (kind !== 'poison' || poisonDamage <= 0) &&
+    (kind !== 'shock' || before.shock <= 0)).map((kind) => ({
     kind,
     amount: after[kind] - before[kind],
     blocked: 0,
     isQuiet: true,
+    ...(kind === 'shock' && before.shock <= 0 && { initialShock: true }),
   })).filter((debuff) => debuff.amount > 0);
   if (after.dispelCasts > before.dispelCasts) laid.push({ kind: 'dispel', amount: 0, blocked: 0, isQuiet: true });
   const burst = shockBurstBetween(before, after);
@@ -489,7 +497,7 @@ const heroPopsSince = (
       (pop) => ({
         ...pop,
         uid,
-        point,
+        point: pop.initialShock ? afflictionPointOf(uid) ?? point : point,
         ...(pop === fireHit && firePoint && { firePoint, fireStacks }),
         ...(pop === hit && debrisPoint && { debrisPoint }),
       })
@@ -502,19 +510,26 @@ const heroPopsSince = (
  * stamped with the typical hit from `history`, then its damage is
  * recorded there for the pops that follow.
  */
-const usePopQueue = <T extends Hit>(history: HitHistory) => {
-  const [pops, setPops] = useState<(T & { id: number; typical: number })[]>([]);
+const usePopQueue = <T extends Hit & { uid?: number }>(history: HitHistory) => {
+  const [pops, setPops] = useState<(T & { id: number; typical: number; labelSlot: number })[]>([]);
+  const clustersRef = useRef(new Map<number, { at: number; slot: number }>());
   const nextIdRef = useRef(0);
 
   /** Shows new pops; each leaves on its own timer. */
   const add = useCallback(
     (fresh: readonly T[]) => {
       const typical = history.typical();
-      const keyed = fresh.map((pop) => ({
-        ...pop,
-        id: nextIdRef.current++,
-        typical,
-      }));
+      const now = performance.now();
+      const clusters = clustersRef.current;
+      for (const [group, last] of clusters) {
+        if (now - last.at >= POP_CLUSTER_MS) clusters.delete(group);
+      }
+      const keyed = fresh.map((pop) => {
+        const group = pop.uid ?? -1;
+        const labelSlot = pop.isQuiet ? 0 : (clusters.get(group)?.slot ?? -1) + 1;
+        if (!pop.isQuiet) clusters.set(group, { at: now, slot: labelSlot });
+        return { ...pop, id: nextIdRef.current++, typical, labelSlot };
+      });
       history.record(
         fresh
           .filter((pop) => pop.kind === 'hit')
@@ -526,7 +541,7 @@ const usePopQueue = <T extends Hit>(history: HitHistory) => {
       window.setTimeout(
         () =>
           setPops((current) => current.filter((pop) => !ids.includes(pop.id))),
-        HIT_POP_MS
+        HIT_POP_MS + POP_LABEL_MAX_DELAY_MS
       );
     },
     [history]

@@ -22,3 +22,15 @@ export const ShockAura = () => (
     ))}
   </svg>
 );
+
+
+const APPLICATION_BOLT = 'M64 4 48 33 61 32 44 65 52 63 37 96 M53 24 37 22 24 35 M50 48 68 45 77 57 91 51 M44 65 29 60 14 72 M53 45 37 37 34 42';
+
+/** A single bright strike at the instant Shock first takes hold. */
+export const ShockApplication = () => (
+  <svg className="shock-aura shock-application" viewBox="0 0 100 100" aria-hidden="true">
+    <path className="shock-application-outer" d={APPLICATION_BOLT} />
+    <path className="shock-application-core" d={APPLICATION_BOLT} />
+    <path className="shock-aura-sparks" d="M21 50l-8-3m62-21 7-9m3 55 9 7m-66 3-4 8m46-23 2 7" />
+  </svg>
+);
