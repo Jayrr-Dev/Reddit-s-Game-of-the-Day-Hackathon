@@ -18,6 +18,8 @@ import {
 } from '../../shared/game/sandbox';
 import type { CardId } from '../../shared/game/cards';
 import { activeTrainingCards, restoreTrainingDecks, saveTrainingDeck, type TrainingDeckSelection, type SandboxDeckId } from '../../shared/game/sandboxDecks';
+import { isBoss } from '../content/heroLooks';
+import { deathHandoffMs } from './useFallenHeroes';
 import type { CombatState } from '../../shared/game/types';
 import { dummyHeroes, unlockedPracticeDeck, type UnlockAccess } from '../../shared/game/unlocks';
 
@@ -37,6 +39,11 @@ type SandboxState = TrainingDeckSelection & {
   deck: CardId[];
   /** What the viewer has unlocked (null: admin, everything). */
   access: UnlockAccess;
+  /**
+   * The next horde, held back while the cleared field's deaths play out
+   * (null when no clear is pending). bossFell picks the longer death.
+   */
+  pendingHorde: { combat: CombatState; bossFell: boolean } | null;
 };
 
 type SandboxEvent =
@@ -44,6 +51,7 @@ type SandboxEvent =
   | { type: 'custom'; id: string; seed: number }
   | { type: 'saveDeck'; id: string; name: string; cards: readonly CardId[]; editing: boolean; seed: number }
   | { type: 'retry' }
+  | { type: 'nextHorde' }
   | { type: 'immortal'; enabled: boolean }
   | { type: 'infiniteEnergy'; enabled: boolean }
   | { type: 'leaveFight' }
@@ -94,15 +102,19 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
   if (event.type === 'retry') {
     if (!state.combat || !state.opening || state.combat.player.hp > 0) return state;
     const combat = retryTrainingFight(state.opening, character);
-    return { ...state, combat, retries: state.retries + 1 };
+    return { ...state, combat, pendingHorde: null, retries: state.retries + 1 };
   }
   // Dropping the fight sends the view back to the scenario picker.
-  if (event.type === 'leaveFight') return { ...state, combat: null, opening: null };
+  if (event.type === 'leaveFight') return { ...state, combat: null, opening: null, pendingHorde: null };
+  // The cleared field's deaths have played: march the held horde in.
+  if (event.type === 'nextHorde') {
+    return state.pendingHorde ? { ...state, combat: state.pendingHorde.combat, pendingHorde: null } : state;
+  }
   if (event.type === 'reshuffle' || event.type === 'summon') {
     const combat = event.type === 'reshuffle' ? createSandbox(event.seed, source, character.traits, character.equipment, character.traitNodes, allowed, character.skillPicks)
       : createSandboxWith(event.seed, event.heroIds, event.startsInPlace, source, character.traits, character.equipment, character.traitNodes, character.skillPicks);
     const fight = setTrainingInfiniteEnergy(setTrainingImmortal(combat, state.immortal), state.infiniteEnergy);
-    return { ...state, combat: fight, opening: fight, round: state.combat ? round + 1 : round };
+    return { ...state, combat: fight, opening: fight, pendingHorde: null, round: state.combat ? round + 1 : round };
   }
   if (event.type === 'deck' || event.type === 'custom' || event.type === 'saveDeck') {
     let selection: TrainingDeckSelection;
@@ -119,7 +131,7 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
     const heroes = state.combat.heroes.map(unit => unit.heroId);
     const combat = createSandboxWith(event.seed, heroes, false, trainingSource(selection, access), character.traits, character.equipment, character.traitNodes, character.skillPicks);
     const fight = setTrainingInfiniteEnergy(setTrainingImmortal(combat, state.immortal), state.infiniteEnergy);
-    return { ...state, ...selection, deck: chosen, combat: fight, opening: fight, round: round + 1 };
+    return { ...state, ...selection, deck: chosen, combat: fight, opening: fight, pendingHorde: null, round: round + 1 };
   }
   const credited = character.highestVigor ?? character.traits.vigor;
   if (event.type === 'respec') {
@@ -145,8 +157,10 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
     action.type === 'playCard' ||
     action.type === 'endTurn' ||
     action.type === 'move';
-  if (!isCombatInput || !state.combat) return state;
-  const { combat } = stepSandbox(state.combat, action, allowed);
+  if (!isCombatInput || !state.combat || state.pendingHorde) return state;
+  const { combat, cleared } = stepSandbox(state.combat, action, allowed);
+  // Show the emptied field first; the horde follows once the deaths finish.
+  if (cleared) return { ...state, combat: cleared, pendingHorde: { combat, bossFell: state.combat.heroes.some(isBoss) } };
   return combat === state.combat ? state : { ...state, combat };
 };
 
@@ -167,7 +181,7 @@ const startPractice = (access: UnlockAccess): SandboxState => {
   try { selection = restoreTrainingDecks(JSON.parse(localStorage.getItem(DECK_SAVE_KEY) ?? 'null')); }
   catch { /* Practice also works without browser storage. */ }
   const deck = sourceCards(selection, access);
-  return { ...selection, access, character, deck, combat: null, opening: null, round: 0, retries: 0, immortal: false, infiniteEnergy: false };
+  return { ...selection, access, character, deck, combat: null, opening: null, round: 0, retries: 0, immortal: false, infiniteEnergy: false, pendingHorde: null };
 };
 
 // --- HOOK ---
@@ -183,6 +197,15 @@ export const useSandbox = (access: UnlockAccess) => {
       // Practice still runs in webviews where storage is unavailable.
     }
   }, [state.character]);
+
+  // HORDE HANDOFF: let every death finish before the next horde arrives
+  // (the same wait a run uses between waves).
+  const { pendingHorde } = state;
+  useEffect(() => {
+    if (!pendingHorde) return;
+    const timer = window.setTimeout(() => send({ type: 'nextHorde' }), deathHandoffMs(pendingHorde.bossFell));
+    return () => window.clearTimeout(timer);
+  }, [pendingHorde]);
 
   /** Sends one combat input to the sandbox engine. */
   const act = useCallback(

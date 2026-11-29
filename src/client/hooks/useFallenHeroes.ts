@@ -9,12 +9,17 @@
 import { useEffect, useState } from 'react';
 import type { HeroUnit } from '../../shared/game/types';
 import { isBoss } from '../content/heroLooks';
+import { prefersReducedMotion } from '../lib/motion';
 
 // --- CONSTANTS ---
 /** How long a death plays (matches --animate-hero-death). */
 export const HERO_DEATH_MS = 520;
 /** How long a boss's death plays (matches --animate-boss-death). */
 export const BOSS_DEATH_MS = 1800;
+/** A short beat after the last death before reinforcements march in. */
+const REINFORCEMENT_BREATH_MS = 140;
+/** Stand-in death length when the player asked for less motion. */
+const REDUCED_MOTION_DEATH_MS = 200;
 
 // --- TYPES ---
 type Fallen = { lastHeroes: readonly HeroUnit[]; ghosts: HeroUnit[] };
@@ -32,6 +37,15 @@ const newlyFallen = (
 /** How long one hero's death plays. */
 const deathMsOf = (unit: HeroUnit): number =>
   isBoss(unit) ? BOSS_DEATH_MS : HERO_DEATH_MS;
+
+/**
+ * DEATH HANDOFF
+ * How long a cleared field waits before the next wave or horde arrives,
+ * so every death plays out in full instead of overlapping the newcomers.
+ */
+export const deathHandoffMs = (bossFell: boolean): number =>
+  (prefersReducedMotion() ? REDUCED_MOTION_DEATH_MS : bossFell ? BOSS_DEATH_MS : HERO_DEATH_MS) +
+  REINFORCEMENT_BREATH_MS;
 
 // --- HOOK ---
 /** Returns the heroes whose death animation is playing right now. */

@@ -88,12 +88,15 @@ void test('clearing the field brings a new horde with higher uids', () => {
       .slice(0, 1)
       .map((unit) => ({ ...unit, hp: 1, guard: 0 })),
   };
-  const { combat: next, victory } = stepSandbox(oneLeft, {
+  const { combat: next, victory, cleared } = stepSandbox(oneLeft, {
     type: 'playCard',
     handIndex: 0,
     targetUid: oneLeft.heroes[0]!.uid,
   });
   assert.equal(victory, true);
+  // The emptied field is handed back too, so deaths can finish before the horde marches in.
+  assert.equal(cleared?.heroes.length, 0);
+  assert.equal(cleared?.turn, start.turn);
   assert.equal(stepSandbox(next, { type: 'playCard', handIndex: -1, targetUid: next.heroes[0]!.uid }).victory, false);
   assert.ok(next.heroes.length >= 2);
   assert.equal(next.turn, start.turn + 1);

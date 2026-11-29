@@ -641,12 +641,14 @@ const walkHome = (heroes: HeroUnit[]): HeroUnit[] =>
 /**
  * Applies one input; brings a new horde (from `allowed` heroes, if
  * given) when cleared. With no horde to roll, the cleared field stays.
+ * On a clear that rolls a horde, `cleared` is the emptied field, so the
+ * view can let the deaths finish before the new horde marches in.
  */
 export const stepSandbox = (
   state: CombatState,
   action: SandboxAction,
   allowed?: readonly HeroId[]
-): { combat: CombatState; victory: boolean } => {
+): { combat: CombatState; victory: boolean; cleared?: CombatState } => {
   const acted = applyAction(state, action);
   if (acted === state) return { combat: state, victory: false };
   const isCleared = combatOutcome(acted) === 'won';
@@ -654,7 +656,7 @@ export const stepSandbox = (
   if (!isCleared || !canRollDummies(allowed)) return { combat: acted, victory: isCleared };
   // A status kill during the heroes' turn has already closed the player's turn.
   const finished = action.type === 'endTurn' ? acted : finishPlayerTurn(acted);
-  return { combat: startPlayerTurn(nextHorde(finished, finished.nextUid - 1, allowed)), victory: true };
+  return { combat: startPlayerTurn(nextHorde(finished, finished.nextUid - 1, allowed)), victory: true, cleared: acted };
 };
 
 /** Toggle local training immunity without changing the player's current HP. */

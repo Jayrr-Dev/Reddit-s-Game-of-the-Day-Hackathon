@@ -40,8 +40,7 @@ import { battleRewardMultiplier } from '../../../shared/game/battleTiers';
 import { XP_PER_VICTORY } from '../../../shared/game/rules';
 import { BattleRespite } from './BattleRespite';
 import { isBoss } from '../../content/heroLooks';
-import { HERO_DEATH_MS, BOSS_DEATH_MS } from '../../hooks/useFallenHeroes';
-import { prefersReducedMotion } from '../../lib/motion';
+import { deathHandoffMs } from '../../hooks/useFallenHeroes';
 import { useProgressiveImage } from '../../hooks/useProgressiveImage';
 
 // --- TYPES ---
@@ -54,7 +53,6 @@ export type VillainRunGameProps = {
 };
 
 // --- AUDIO AND PACING ---
-const REINFORCEMENT_BREATH_MS = 140;
 // The victory clip is 3.32 s. Let it finish before an earned level-up cue.
 const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 
@@ -207,11 +205,10 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const showRespite = respite && readyRespite === handoffKey;
   useEffect(() => {
     if (handoffKey === null) return;
-    const deathMs = prefersReducedMotion() ? 200 : bossJustFell ? BOSS_DEATH_MS : HERO_DEATH_MS;
     const timer = window.setTimeout(() => {
       if (respite) setReadyRespite(handoffKey);
       else nextWaveAction.current({ type: 'nextBattleWave' });
-    }, deathMs + REINFORCEMENT_BREATH_MS);
+    }, deathHandoffMs(bossJustFell));
     return () => window.clearTimeout(timer);
   }, [handoffKey, bossJustFell, respite]);
 

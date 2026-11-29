@@ -50,7 +50,7 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
   const access = useUnlocks();
   const canRandomFight = canRollDummies(dummyHeroes(access));
   const {
-    combat, character, round, retry, leaveFight, retries, deckId, deck, activeCustomId,
+    combat, pendingHorde, character, round, retry, leaveFight, retries, deckId, deck, activeCustomId,
     customDecks, saveCustomDeck, pickCustomDeck, act, respec, reshuffle, summon, pickDeck, immortal, setImmortal, infiniteEnergy, setInfiniteEnergy,
   } = useSandbox(access);
   const visit = access === null ? atlasVisit : undefined;
@@ -132,6 +132,7 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
               key={round + ':' + retries}
               combat={combat}
               hasFollowingWave={canRandomFight}
+              wavePending={!!pendingHorde}
               character={character}
               onRespec={respec}
               deck={deck}
