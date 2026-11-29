@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combatOutcome, createHeroUnit, endTurn, endTurnSteps, plannedHeroMove, playCard, startCombat, type TurnStep } from './combat.ts';
 import { getHero, MIKHAEL_CHARGE_NAME } from './heroes.ts';
+import { describeHeroIntent } from './describe.ts';
 import { protectedAmount } from './combatant.ts';
 import { preferredRow } from './battlefield.ts';
 import { HEAVEN_GATES_NAME } from './heavenGates.ts';
@@ -227,4 +228,14 @@ void test('Divine Shield applies Protection VI for one turn and cleanses two of 
     assert.equal(expired?.statuses.protection, 0);
     assert.equal(expired?.statuses.malaise, 0);
   }
+});
+
+void test("Marshal's Ward displays and grants 10% of Mikhael's max HP, not current HP", () => {
+  const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'],
+    heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  const boss = { ...start.heroes[0]!, maxHp: 1600, hp: 1400 };
+  const intent = describeHeroIntent(boss, [boss]).intents.find(item => item.kind === 'guard');
+  assert.equal(intent?.label, 'Guard 160 · 10% max HP');
+  const ward = endTurnSteps({ ...start, heroes: [boss] }).find(beat => beat.move?.name.includes('Ward'));
+  assert.equal(ward?.state.heroes[0]?.guard, 160);
 });

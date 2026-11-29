@@ -1181,7 +1181,7 @@ const describeHeroEffect = (
       return {
         kind: 'guard',
         text: `${allTag(effect.who)}${amount}`,
-        label: `Guard ${amount}${toWhom(effect.who)}`,
+        label: `Guard ${amount}${toWhom(effect.who)}` + (effect.maxHpFraction === undefined ? '' : ` · ${Math.round(effect.maxHpFraction * 100)}% max HP`),
       };
     }
     case 'wrath':
