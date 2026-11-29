@@ -15,12 +15,26 @@
   gap: .22em;
   padding-inline: .32em;
   color: var(--color-accent);
-  font: italic 900 clamp(1.75rem, 6cqw, 3.75rem)/.95 var(--font-display);
+  --kill-size: clamp(1.375rem, 4.5cqw, 2.25rem);
+  font: italic 900 var(--kill-size)/.95 var(--font-display);
   white-space: nowrap;
   -webkit-text-stroke: .052em var(--color-surface-sunken);
   paint-order: stroke fill;
   text-shadow: 0 .08em 0 var(--color-surface-sunken), 0 .13em .24em rgb(0 0 0 / .8);
   animation: battle-kill-drop 3500ms cubic-bezier(.16, .84, .27, 1) both;
+}
+.battle-kill-mark[data-kill-tier='rising'] {
+  --kill-size: clamp(1.625rem, 5.2cqw, 2.875rem);
+  color: var(--color-burn);
+}
+.battle-kill-mark[data-kill-tier='high'],
+.battle-kill-mark[data-kill-tier='massacre'] {
+  --kill-size: clamp(1.875rem, 6.2cqw, 3.5rem);
+  --kill-word: color-mix(in srgb, currentColor 67%, white);
+  color: color-mix(in srgb, var(--color-hp) 78%, #ff815f);
+}
+.battle-kill-mark[data-kill-tier='massacre'] {
+  --kill-size: clamp(2.15rem, 7.2cqw, 4rem);
 }
 .battle-kill-mark::before {
   content: '';
@@ -32,7 +46,7 @@
   clip-path: polygon(0 80%, 19% 49%, 7% 48%, 49% 28%, 100% 5%, 84% 38%, 95% 36%, 70% 64%, 24% 93%);
   animation: battle-kill-swipe 430ms cubic-bezier(.16, .84, .27, 1) both;
 }
-.battle-kill-word { font-size: .78em; color: var(--color-ink); }
+.battle-kill-word { font-size: .78em; color: var(--kill-word, var(--color-ink)); }
 .battle-kill-mark strong { font-weight: 900; font-variant-numeric: tabular-nums; }
 .battle-kill-mark small { margin-inline-start: .04em; font-size: .58em; }
 .battle-kill-mark[data-follow-up] { animation-name: battle-kill-count-up; }
@@ -60,5 +74,18 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .battle-kill-mark, .battle-kill-mark[data-follow-up] { animation-name: battle-kill-fade; }
-  .battle-kill-mark::before { display: none; }
+  .battle-kill-mark[data-kill-tier='rising'] {
+  --kill-size: clamp(1.625rem, 5.2cqw, 2.875rem);
+  color: var(--color-burn);
+}
+.battle-kill-mark[data-kill-tier='high'],
+.battle-kill-mark[data-kill-tier='massacre'] {
+  --kill-size: clamp(1.875rem, 6.2cqw, 3.5rem);
+  --kill-word: color-mix(in srgb, currentColor 67%, white);
+  color: color-mix(in srgb, var(--color-hp) 78%, #ff815f);
+}
+.battle-kill-mark[data-kill-tier='massacre'] {
+  --kill-size: clamp(2.15rem, 7.2cqw, 4rem);
+}
+.battle-kill-mark::before { display: none; }
 }
