@@ -201,7 +201,7 @@ const glowOf = (
 /** Short rules can stay on one line; prose should still wrap normally. */
 const isCompactRule = (text: string): boolean => {
   const keyword = text.replace(/ (?:[+\-−]?\d+(?:\.\d+)?(?:%|\/\d+)?|\?|I{1,3}|IV)$/, '');
-  return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Draw', 'Heal'].includes(keyword);
+  return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Draw', 'Double Shock'].includes(keyword);
 };
 
 /** Only shrink when the rendered label is wider than its text column. */
@@ -301,7 +301,7 @@ const MarkedPart = ({
   damageTitle?: string | undefined;
 }) => {
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
-  const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : part === 'Shock' ? 'card-shock-label' : ''} ${changeClassName}`}>{part}</b>;
+  const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
   const info = useInfo?.label === part ? useInfo : GLOSSARY[part];
   if (!info) return bold;
   return (

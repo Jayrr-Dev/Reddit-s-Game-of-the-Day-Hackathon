@@ -1164,8 +1164,13 @@
   vector-effect: non-scaling-stroke;
   paint-order: stroke fill;
 }
-.card-shock-label { color: color-mix(in srgb, #9d6b00 77%, var(--color-on-parchment)); }
-.card-rule-line[data-card-shock] [data-rule-number] { color: #000; }
+.card-rule-line[data-card-shock] .card-rule-text {
+  color: var(--color-shock);
+  font-weight: 800;
+  -webkit-text-stroke: .10em #000;
+  paint-order: stroke fill;
+}
+.card-rule-line[data-card-shock] [data-rule-number] { color: #000; -webkit-text-stroke: 0; }
 .card-burn-label { color: color-mix(in srgb, var(--color-burn) 28%, var(--color-on-parchment)); }
 
 .pile-dialog {
