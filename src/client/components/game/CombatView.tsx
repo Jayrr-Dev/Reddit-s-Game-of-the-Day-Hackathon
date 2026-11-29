@@ -783,7 +783,7 @@ export const CombatView = ({
       <CardFlights flights={cardFlights} />
       {/* A TURN OR A CARD'S HITS ARE PLAYING: SWALLOW TAPS UNTIL DONE */}
       {/* HITS ON YOU LAND ON THE WHOLE SCREEN */}
-      <PovImpact hits={playerHits} shakeRef={viewRef} />
+      <PovImpact hits={playerHits} burnStacks={combat.player.statuses.burn} shakeRef={viewRef} />
       {(isAnimating || isShooting) && <div className="absolute inset-0 z-50" />}
       {tutorialCue && !isAnimating && !isShooting && !isPaused && !isSettingsOpen && !showCharacter && !openPile && !drag && (
         <TutorialSpotlight {...(controls.heldIndex !== null && controls.autoAimUids.length > 0

@@ -1820,7 +1820,8 @@ void test('a Curse always lands on a hero Aloft', () => {
   assert.ok((griffonOf(cursed).hexDamageTaken ?? 0) > 0);
 });
 
-void test('Range and Magic reach a hero Aloft but it evades most shots', () => {
+void test('Range and Magic reach a hero Aloft but it evades 75% of shots', () => {
+  assert.equal(ALOFT_EVASION, .75);
   const aloft = griffonAloft();
   const griffon = griffonOf(aloft);
   for (const cardId of ['spiteBolt', 'soulLance'] as const) {
@@ -2867,8 +2868,8 @@ void test('Sharpshooter: Range hits deal 20% more, other types are unchanged', (
   const hero = after.heroes[0]!;
   const aloft = { ...hero, statuses: { ...hero.statuses, aloft: 1 } };
   assert.ok(
-    Math.abs(shotHitChance('range', aloft, false, 0.5) - 0.575) < 1e-9,
-    'Aloft at Backline range 7.5% -> 57.5%'
+    Math.abs(shotHitChance('range', aloft, false, 0.5) - 0.625) < 1e-9,
+    'Aloft at Backline range 12.5% -> 62.5%'
   );
   const far = { ...hero, row: 'horizon' as const };
   assert.equal(shotHitChance('range', far, false, 0.5), 1, 'Out of Range 50%');

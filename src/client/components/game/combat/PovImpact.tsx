@@ -26,7 +26,8 @@ import { popScale } from '../../../lib/popSize';
 import { heavenGateAim } from '../../../lib/heavenGateAim';
 import { seeded, spread } from '../../../lib/seeded';
 import { PoisonEffect } from './PoisonEffect';
-import { PovBurn } from './PovBurn';
+import { PovBurn, PovBurning } from './PovBurn';
+import { effectTierOf } from '../../../lib/effectScale';
 import { CurseSigil } from './CurseSigil';
 import { StatusFx } from './StatusFx';
 import { HitLine, popLabelStyle } from './HitNumbers';
@@ -212,9 +213,11 @@ const PovHit = memo(({ pop }: { pop: PlayerHitPop }) => (
  */
 export const PovImpact = ({
   hits,
+  burnStacks,
   shakeRef,
 }: {
   hits: readonly PlayerHitPop[];
+  burnStacks: number;
   shakeRef: RefObject<HTMLElement | null>;
 }) => {
   const landed = hits.filter((pop) => pop.kind === 'hit');
@@ -224,7 +227,7 @@ export const PovImpact = ({
   const gateSeed = newestGate?.heavenGate?.seed;
   const damage = hits.filter(pop => !pop.heavenGate &&
     (pop.kind === 'hit' || pop.kind === 'shockBurst' || pop.kind === 'bleedBite'));
-  const burnFlare = landed.findLast(pop => pop.tick === 'burn' && (pop.hpLossFraction ?? 0) > 0);
+  const burnFlare = landed.findLast(pop => pop.tick === 'burn' && pop.amount > 0);
   const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && (pop.hpLossFraction ?? 0) > 0);
   // A heal and a buff from one card open one after the other, not on top of each other.
   const gains = hits.filter(pop => gainCircleOf(pop) || physicalGainOf(pop));
@@ -255,7 +258,8 @@ export const PovImpact = ({
     >
       {gateSeed !== undefined && <div key={gateSeed} className="heaven-volley-pressure" data-heaven-volley-pressure />}
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
-      {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, (burnFlare.hpLossFraction ?? 0) * 7)} />}
+      <PovBurning stage={burnStacks > 0 ? effectTierOf(burnStacks) : undefined} />
+      {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, Math.max(burnStacks > 0 ? .3 + effectTierOf(burnStacks) * .32 : .3, (burnFlare.hpLossFraction ?? 0) * 7))} />}
       {poisonFlare && <PoisonEffect key={poisonFlare.id} screen />}
       {gains.map((pop, index) => (
         <PovBuffStreaks key={pop.id} pop={pop} tone={physicalGainOf(pop)} delayMs={index * GAIN_STAGGER_MS} />

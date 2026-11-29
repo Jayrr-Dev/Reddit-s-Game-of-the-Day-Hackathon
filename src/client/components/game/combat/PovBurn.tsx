@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import { memo, useEffect, useState, type CSSProperties } from 'react';
+import { BurnEffect } from './BurnEffect';
 import { seeded } from '../../../lib/seeded';
 import './pov-burn.css';
 
@@ -22,7 +23,7 @@ const emberStyle = (id: number, index: number): CSSProperties => {
 
 /** A brief first-person flare. The center stays clear for combat and targeting. */
 export const PovBurn = ({ id, strength }: { id: number; strength: number }) => (
-  <div className="pov-burn" style={{ '--burn-peak': Math.min(.86, .43 + strength * .17) } as CSSProperties}>
+  <div className="pov-burn" data-pov-burn-tick style={{ '--burn-peak': Math.min(.86, .43 + strength * .17) } as CSSProperties}>
     <div className="pov-burn__air"><span /><span /><span /></div>
     <div className="pov-burn__rim" />
     {Array.from({ length: EMBER_COUNT }, (_, index) => (
@@ -30,3 +31,25 @@ export const PovBurn = ({ id, strength }: { id: number; strength: number }) => (
     ))}
   </div>
 );
+
+const STACK_FOR_STAGE = [1, 5, 10, 20] as const;
+
+/** The heat remains visible until Burn clears; the brief tick flare is separate. */
+export const PovBurning = memo(function PovBurning({ stage }: { stage: number | undefined }) {
+  const [linger, setLinger] = useState<number>();
+  useEffect(() => {
+    if (stage !== undefined) { setLinger(stage); return; }
+    const timer = window.setTimeout(() => setLinger(undefined), 460);
+    return () => window.clearTimeout(timer);
+  }, [stage]);
+  const shown = stage ?? linger;
+  if (shown === undefined) return null;
+  const stacks = STACK_FOR_STAGE[shown] ?? STACK_FOR_STAGE[0];
+  return (
+    <div className="pov-burning" data-pov-burn-stage={shown} data-burning={stage !== undefined || undefined}>
+      <div className="pov-burning__heat" />
+      <span className="pov-burning__side"><BurnEffect stacks={stacks} /></span>
+      <span className="pov-burning__side"><BurnEffect stacks={stacks} /></span>
+    </div>
+  );
+});

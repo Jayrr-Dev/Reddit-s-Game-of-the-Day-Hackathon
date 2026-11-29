@@ -83,3 +83,39 @@
   .pov-burn__ember, .pov-burn__air { display: none; }
   .pov-burn__rim { animation: pov-burn-wash 760ms ease-out both; --burn-peak: .4; }
 }
+
+/* Persistent Burn shows from the first stack through the last, soft at low tiers. */
+.pov-burning {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  --burn-edge-opacity: .31;
+  --burn-edge-height: 94px;
+  transition: opacity 440ms ease-out;
+}
+.pov-burning[data-pov-burn-stage='1'] { --burn-edge-opacity: .43; --burn-edge-height: 118px; }
+.pov-burning[data-pov-burn-stage='2'] { --burn-edge-opacity: .56; --burn-edge-height: 145px; }
+.pov-burning[data-pov-burn-stage='3'] { --burn-edge-opacity: .75; --burn-edge-height: 183px; }
+.pov-burning[data-burning] { opacity: var(--burn-edge-opacity); animation: pov-burning-ignite 280ms ease-out; }
+.pov-burning__heat {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 33% 31% at 0% 105%, #ffab59ba, #b7331b80 38%, transparent 100%),
+    radial-gradient(ellipse 33% 31% at 100% 105%, #ff933ebe, #be382780 38%, transparent 100%);
+}
+.pov-burning__side {
+  position: absolute;
+  left: -9%;
+  bottom: -4px;
+  width: 42%;
+  height: var(--burn-edge-height);
+  transition: height 200ms ease-out;
+}
+.pov-burning__side:last-child { left: auto; right: -9%; transform: scaleX(-1) scaleY(.82); transform-origin: bottom; }
+@keyframes pov-burning-ignite { from { opacity: 0; } to { opacity: var(--burn-edge-opacity); } }
+@media (prefers-reduced-motion: reduce) {
+  .pov-burning[data-burning] { animation: none; }
+  .pov-burning__side { display: none; }
+}

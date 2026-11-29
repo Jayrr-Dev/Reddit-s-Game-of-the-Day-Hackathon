@@ -213,29 +213,41 @@ const splashChipOf = (value: number): StatusChip => ({
 /** Each Protection tier is read from the marks on the shield, not a floating label. */
 const TierMarks = ({ rank, top, height, stroke }: { rank: number; top: number; height: number; stroke: string }) =>
   Array.from({length: rank}, (_, mark) => {
-    const x = 12 + (mark - (rank - 1) / 2) * (rank > TIERED_MAX_TIER ? 2.4 : 3.4);
+    const x = 12 + (mark - (rank - 1) / 2) * 3.4;
     return <path key={mark} data-tier-mark d={`M${x} ${top}v${height}`} stroke={stroke} strokeWidth="1.9" strokeLinecap="round" />;
   });
 
-const ProtectionShield = ({ tier }: { tier: number }) => (
-  <svg viewBox="0 0 24 24" className="size-full" aria-hidden="true" data-protection-tier={tier}>
-    <path d="M12 2 21 4v6c0 5.6-3.4 9.4-9 12-5.6-2.6-9-6.4-9-12V4Z"
-      fill="currentColor" stroke="#101822" strokeWidth="1.2" strokeLinejoin="round" />
-    <path d="M5 6 12 4.4 19 6" fill="none" stroke="#e0efff" strokeWidth="1.1" strokeLinecap="round" />
-    <TierMarks rank={tier} top={8.5} height={6} stroke="#071928" />
-  </svg>
-);
-
-const TierStatusIcon = ({ kind, rank }: NonNullable<StatusChip['tier']>) =>
-  kind === 'protection' ? <ProtectionShield tier={rank} /> : (
-    <svg viewBox="0 0 24 24" className="size-full" aria-hidden="true" data-status-tier={rank} data-status-tier-kind={kind}>
-      {kind === 'enfeeble'
-        ? <path fill="currentColor" d="m19 2-1.2 4.2-4.2 4.2L12 8.7l-3 2.6-1-1L15 3ZM9.6 12.7l2.1-1.4 1.2 1.3-2.5 2.5 1.1 1.1-1.4 1.4-2-2-2.3 2.3-1.5-1.5 2.3-2.3-2-2L6 10.7Z" />
-        : <><path d="M2 9s4-5 10-5 10 5 10 5-4 5-10 5S2 9 2 9Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          <circle cx="12" cy="9" r="2.6" fill="currentColor" /></>}
-      <TierMarks rank={rank} top={18.5} height={3} stroke="currentColor" />
+const ProtectionShield = ({ tier }: { tier: number }) => {
+  const capped = tier === TIERED_MAX_TIER || tier === DIVINE_PROTECTION_TIER;
+  return (
+    <svg viewBox="0 0 24 24" className="size-full" aria-hidden="true"
+      data-protection-tier={tier} data-protection-max={capped || undefined}>
+      <path d="M12 2 21 4v6c0 5.6-3.4 9.4-9 12-5.6-2.6-9-6.4-9-12V4Z"
+        fill={capped ? '#f6be43' : 'currentColor'} stroke={capped ? '#4d2b0e' : '#101822'}
+        strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M5 6 12 4.4 19 6" fill="none" stroke={capped ? '#fff0b5' : '#e0efff'}
+        strokeWidth="1.1" strokeLinecap="round" />
+      {!capped && <TierMarks rank={tier} top={8.5} height={6} stroke="#071928" />}
     </svg>
   );
+};
+
+const TierStatusIcon = ({ kind, rank }: NonNullable<StatusChip['tier']>) => {
+  if (kind === 'protection') return <ProtectionShield tier={rank} />;
+  const capped = rank === TIERED_MAX_TIER;
+  const color = !capped ? 'currentColor' : kind === 'enfeeble' ? '#09080c' : '#f6be43';
+  return (
+    <svg viewBox="0 0 24 24" className="size-full" aria-hidden="true"
+      data-status-tier={rank} data-status-tier-kind={kind} data-status-tier-max={capped || undefined}>
+      {kind === 'enfeeble'
+        ? <path fill={color} stroke={capped ? '#c6bac9' : undefined} strokeWidth={capped ? 1.2 : undefined}
+            strokeLinejoin="round" d="m19 2-1.2 4.2-4.2 4.2L12 8.7l-3 2.6-1-1L15 3ZM9.6 12.7l2.1-1.4 1.2 1.3-2.5 2.5 1.1 1.1-1.4 1.4-2-2-2.3 2.3-1.5-1.5 2.3-2.3-2-2L6 10.7Z" />
+        : <><path d="M2 9s4-5 10-5 10 5 10 5-4 5-10 5S2 9 2 9Z" fill="none" stroke={color} strokeWidth="1.8" />
+          <circle cx="12" cy="9" r="2.6" fill={color} /></>}
+      {!capped && <TierMarks rank={rank} top={18.5} height={3} stroke="currentColor" />}
+    </svg>
+  );
+};
 
 /** A chip's own drawing in place of its glyph, if it has one. */
 const chipIconOf = (chip: Pick<StatusChip, 'tier' | 'shockCharge'>) =>

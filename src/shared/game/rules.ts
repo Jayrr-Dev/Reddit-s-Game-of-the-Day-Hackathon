@@ -161,7 +161,7 @@ export const ALOFT_EVADING_TYPES: ReadonlySet<CardType> = new Set([
   'range',
   'magic',
 ]);
-export const ALOFT_EVASION = 0.85;
+export const ALOFT_EVASION = 0.75;
 
 // --- ROUND BUFFS ---
 /**
