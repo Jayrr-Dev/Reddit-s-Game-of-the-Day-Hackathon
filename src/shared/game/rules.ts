@@ -291,7 +291,7 @@ export const DEFAULT_PIERCE_COUNT = 2;
 export type ElementOnHit = { status: StatusId; amount: number };
 
 /**
- * What each Magic element adds to every hit its card lands (null: the
+ * What each element adds to every hit its card lands (null: the
  * element is only a look). Ice chills: 1 Frost per hit.
  */
 export const ELEMENT_ON_HIT: Record<MagicElement, ElementOnHit | null> = {

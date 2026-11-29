@@ -2589,12 +2589,14 @@ void test('a card holds at most MAX_IMBUES_PER_CARD imbues', () => {
   assert.equal(canPlayCard(state, 1), false, 'the Backhand is full');
 });
 
-void test('every elemental card is a Magic card', () => {
+void test('elemental cards keep their attack types', () => {
   for (const id of ALL_CARD_IDS)
     if (getCard(id).element)
-      assert.equal(getCard(id).type, 'magic', `${id} has an element`);
+      assert.ok(['magic', 'range', 'melee'].includes(getCard(id).type), `${id} has an element`);
   assert.equal(getCard('cataclysm').element, 'fire');
   assert.equal(getCard('frostBolt').element, 'ice');
+  assert.equal(getCard('stormArrow').type, 'range');
+  assert.equal(getCard('rimeSlash').type, 'melee');
   assert.equal(getCard('shadowBarrage').element, undefined, 'plain magic');
   assert.equal(getCard('wardingBolt').element, 'lightning');
 });
@@ -2822,6 +2824,27 @@ void test('every hit of an Ice card applies Frost (Frost Bolt hits twice)', () =
   assert.equal(burnt?.statuses.frost, 0);
   assert.equal(burnt?.statuses.burn, 2);
   assert.equal(burnt?.burnDamageTaken, 2);
+});
+
+void test('elemental arrows and the Frost blade land their printed effects', () => {
+  for (const [card, status, stacks] of [
+    ['emberArrow', 'burn', 2], ['rimeArrow', 'frost', 1],
+    ['rimeSlash', 'frost', 2], ['stormArrow', 'shock', 2],
+  ] as const) {
+    const fight = withHand(fightWith([]), [card]);
+    const target = fight.heroes[0]!;
+    const after = playCard(fight, 0, target.uid);
+    assert.equal(after.heroes[0]?.statuses[status], stacks, card);
+    assert.ok(after.heroes[0]!.hp < target.hp, card);
+  }
+  const frost = squireAndArcher(['whiteout']);
+  const chilled = playCard(frost, 0, 0);
+  assert.deepEqual(chilled.heroes.map(unit => unit.statuses.frost), [1, 1]);
+  const fight = withHand(fightWith([]), ['siphonArrow']);
+  const wounded = { ...fight, player: { ...fight.player, hp: 30 } };
+  const after = playCard(wounded, 0, fight.heroes[0]!.uid);
+  assert.equal(after.player.hp, 33);
+  assert.ok(after.heroes[0]!.hp < fight.heroes[0]!.hp);
 });
 
 // --- AUTO END TURN ---

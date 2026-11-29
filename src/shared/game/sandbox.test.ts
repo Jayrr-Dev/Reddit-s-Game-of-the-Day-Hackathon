@@ -30,7 +30,7 @@ import { applyBurn, bleedOnAttack, burstShock, hexBurn, loseHp, poisonTick, take
 import { describeHeroMoveList } from './describe.ts';
 import { CARDS_PER_TURN, ENERGY_PER_TURN } from './rules.ts';
 import { getCard, isCardInPlay, type CardId } from './cards.ts';
-import { SANDBOX_DECKS, SANDBOX_DECKSETS, sandboxDeckCards, activeTrainingCards, restoreTrainingDecks, saveTrainingDeck } from './sandboxDecks.ts';
+import { SANDBOX_DECKS, SANDBOX_DECKSETS, SANDBOX_ELEMENTAL_DECKSETS, sandboxDeckCards, activeTrainingCards, restoreTrainingDecks, saveTrainingDeck } from './sandboxDecks.ts';
 import { canPlayCard, movementBlockReasonOn, movementFailsOn, playCard, startPlayerTurn } from './combat.ts';
 import { canMove, move, movementBlockReason, movementCost, offeredMovement } from './movement.ts';
 import { applyCharacterAction } from './run.ts';
@@ -277,6 +277,27 @@ void test('the Decksets partition the playable catalog without duplicate copies'
   assert.equal(restoreTrainingDecks({ deckId: 'otherSet' }).deckId, 'otherSet');
   assert.equal(restoreTrainingDecks({ deckId: 'archerSet' }).deckId, 'archerSet');
   assert.equal(restoreTrainingDecks({ deckId: 'range' }).deckId, 'range');
+});
+
+void test('elemental decksets include real projectile, melee, and magic cards without changing their playstyle', () => {
+  assert.deepEqual(SANDBOX_ELEMENTAL_DECKSETS.map(deck => deck.id), ['fireSet', 'frostSet', 'lightningSet', 'healingSet']);
+  for (const [set, projectile, melee, magic] of [
+    ['fireSet', 'emberArrow', 'sear', 'hexfire'],
+    ['frostSet', 'rimeArrow', 'rimeSlash', 'frostBolt'],
+    ['lightningSet', 'stormArrow', 'serratedSlash', 'forkedBolt'],
+    ['healingSet', 'siphonArrow', 'drain', 'siphonBolt'],
+  ] as const) {
+    const cards = sandboxDeckCards(set);
+    assert.equal(cards.length, new Set(cards).size);
+    for (const [id, style] of [[projectile, 'archerSet'], [melee, 'meleeSet'], [magic, 'magicSet']] as const) {
+      assert.ok(cards.includes(id), id);
+      assert.ok(sandboxDeckCards(style).includes(id), id);
+    }
+    assert.equal(restoreTrainingDecks({ deckId: set }).deckId, set);
+  }
+  assert.ok(sandboxDeckCards('fireSet').includes('emberRune'));
+  assert.ok(!sandboxDeckCards('lightningSet').includes('twinDaggers'), 'ordinary multi-hit cards are only in the practice build');
+  assert.ok(!sandboxDeckCards('frostSet').includes('siphonArrow'));
 });
 
 void test('Stacked Buffs training deck has four copies of each family card', () => {

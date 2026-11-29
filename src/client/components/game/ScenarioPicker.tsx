@@ -53,6 +53,7 @@ import {
 import {
   SANDBOX_DECKS,
   SANDBOX_DECKSETS,
+  SANDBOX_ELEMENTAL_DECKSETS,
   sandboxDeckCards,
   type SandboxDeckId,
   type CustomTrainingDeck,
@@ -115,6 +116,10 @@ const DECK_EXAMPLES: Partial<Record<SandboxDeckId, readonly CardId[]>> = {
   movementSet: ['retreat', 'evasiveStep', 'quickFootwork'],
   imbueSet: ['keenEdge', 'emberRune', 'wardRune'],
   otherSet: ['antidote', 'swiftTonic', 'gravePact'],
+  fireSet: ['emberArrow', 'sear', 'hexfire'],
+  frostSet: ['rimeArrow', 'rimeSlash', 'frostBolt'],
+  lightningSet: ['stormArrow', 'serratedSlash', 'forkedBolt'],
+  healingSet: ['siphonArrow', 'drain', 'siphonBolt'],
   stackedBuffs: ['sap', 'bulwark', 'instinct'],
   all: ['twinDaggers', 'frostBolt', 'boneWard'],
   newCards: newestCardIds(3),
@@ -441,7 +446,8 @@ const TrainingDeckEntries = ({
     {/* Presets keep their existing admin-only training access. */}
     {!isLimited(access) && [
       { label: 'Card decksets', decks: SANDBOX_DECKSETS, catalog: true },
-      { label: 'Practice decks', decks: SANDBOX_DECKS.filter(deck => !SANDBOX_DECKSETS.includes(deck)), catalog: false },
+      { label: 'Elemental decksets', decks: SANDBOX_ELEMENTAL_DECKSETS, catalog: true },
+      { label: 'Practice decks', decks: SANDBOX_DECKS.filter(deck => !SANDBOX_DECKSETS.includes(deck) && !SANDBOX_ELEMENTAL_DECKSETS.includes(deck)), catalog: false },
     ].map(({ label, decks, catalog }) => (
       <Fragment key={label}>
         <SectionHeading>{label}</SectionHeading>

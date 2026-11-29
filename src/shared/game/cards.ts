@@ -637,6 +637,12 @@ export const CARDS = {
     [buff('might', 3), buff('surge', 3)],
     REMOVES
   ),
+  emberArrow: card('Ember Arrow', 'range', 1, 'common', [hit(4), burn(2)], FIRE),
+  rimeArrow: card('Rime Arrow', 'range', 1, 'common', [hit(6)], ICE),
+  rimeSlash: card('Rime Slash', 'melee', 1, 'common', [hit(3, 2)], { ...ICE, ...SHARP }),
+  whiteout: card('Whiteout', 'magic', 2, 'uncommon', [hitAll(4)], ICE),
+  stormArrow: card('Storm Arrow', 'range', 1, 'common', [hit(4), shock(2)], LIGHTNING),
+  siphonArrow: card('Siphon Arrow', 'range', 1, 'uncommon', [hit(4), heal(3)], HEALING),
 } as const satisfies Record<string, CardDef>;
 
 // --- DERIVED DATA ---

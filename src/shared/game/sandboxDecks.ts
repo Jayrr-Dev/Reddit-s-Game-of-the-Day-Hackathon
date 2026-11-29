@@ -9,14 +9,19 @@
 
 import { newestCardIds } from './cardReleases.ts';
 import { ALL_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
-import type { CardDef, CardEffect } from './types.ts';
+import type { CardDef, CardEffect, MagicElement } from './types.ts';
 import { isUniqueCard, keepsUniqueLimit, withoutExtraUniques } from './unique.ts';
 
 // --- TYPES ---
 const DECKSET_IDS = ['archerSet', 'meleeSet', 'magicSet', 'cursedSet', 'guardSet', 'movementSet', 'imbueSet', 'otherSet'] as const;
 export type DecksetId = typeof DECKSET_IDS[number];
+const ELEMENTAL_DECKSETS = {
+  fire: 'fireSet', ice: 'frostSet', lightning: 'lightningSet', healing: 'healingSet',
+} as const satisfies Record<MagicElement, string>;
+export type ElementalDecksetId = typeof ELEMENTAL_DECKSETS[MagicElement];
 export type SandboxDeckId =
   | DecksetId
+  | ElementalDecksetId
   | 'all'
   | 'newCards'
   | 'stackedBuffs'
@@ -132,6 +137,22 @@ export const SANDBOX_DECKSETS: readonly SandboxDeck[] = DECKSET_IDS
   .map(id => ({ id, name: DECKSET_LABELS[id][0], blurb: DECKSET_LABELS[id][1], copies: 1,
     fits: card => decksetOf(card) === id }));
 
+/** Elemental sets cross playstyles. A card can belong to both views. */
+const ELEMENTAL_SET_RULES = {
+  fire: { name: 'Fire Deckset', blurb: 'Fire attacks and Burn.', fits: hasEffect('burn') },
+  ice: { name: 'Frost Deckset', blurb: 'Ice attacks and Frost.', fits: hasEffect('frost') },
+  lightning: { name: 'Lightning Deckset', blurb: 'Lightning attacks and Shock.', fits: hasEffect('shock', 'amplify') },
+  healing: { name: 'Healing Deckset', blurb: 'Healing spells and life-draining attacks.', fits: hasEffect('heal') },
+} satisfies Record<MagicElement, Pick<SandboxDeck, 'name' | 'blurb' | 'fits'>>;
+
+const ELEMENTS = ['fire', 'ice', 'lightning', 'healing'] as const;
+
+export const SANDBOX_ELEMENTAL_DECKSETS: readonly SandboxDeck[] = ELEMENTS.map(element => {
+  const { name, blurb, fits } = ELEMENTAL_SET_RULES[element];
+  return { id: ELEMENTAL_DECKSETS[element], name, blurb, copies: 1,
+    fits: card => card.element === element || fits(card) };
+});
+
 export const SANDBOX_DECKS: readonly SandboxDeck[] = [
   {
     id: 'all',
@@ -140,6 +161,7 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
     fits: () => true,
   },
   ...SANDBOX_DECKSETS,
+  ...SANDBOX_ELEMENTAL_DECKSETS,
   {
     id: 'newCards',
     name: 'New cards',

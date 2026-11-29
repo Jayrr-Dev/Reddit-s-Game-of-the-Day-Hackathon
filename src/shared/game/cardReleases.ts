@@ -128,6 +128,12 @@ export const CARD_RELEASE_ORDER = [
   'convergence',
   'divergence',
   'cycloneCleave',
+  'emberArrow',
+  'rimeArrow',
+  'rimeSlash',
+  'whiteout',
+  'stormArrow',
+  'siphonArrow',
 ] as const satisfies readonly CardId[];
 
 // --- PUBLIC API ---
