@@ -83,6 +83,7 @@ import {
   frostThaw,
   burnTick,
   applyBurn,
+  hurtByBurn,
   endOfTurnUpkeep,
   applyHex,
   hexBurst,
@@ -2411,7 +2412,7 @@ export const heroAttackHitChance = (
   effect: Extract<HeroEffect, { kind: 'attack' }>,
   target: Combatant
 ): number => {
-  const rangeChance = isOutOfRangeShot(effect.type, actor.row, hasLongRangePassive(actor))
+  const rangeChance = isOutOfRangeShot(effect.type, actor.row, !!effect.longshot || hasLongRangePassive(actor))
     ? OUT_OF_RANGE_HIT_CHANCE : 1;
   const dodge = effect.isHoming ? 0 : dodgeChanceAgainst(target, accuracyBonusOf(actor, effect.type));
   return rangeChance * (1 - dodge);
@@ -2435,7 +2436,10 @@ const heroShoots = (
   const { type, perHit } = gateHit === undefined
     ? heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks))
     : { type: 'magic' as const, perHit: gateHit.amount };
-  const mayMiss = gateHit === undefined && isOutOfRangeShot(type, actor.row, hasLongRangePassive(actor));
+  const mayMiss = gateHit === undefined && isOutOfRangeShot(type, actor.row, !!effect.longshot || hasLongRangePassive(actor));
+  const isBurn = effect.damageKind === 'burn';
+  const dealHit = (player: Combatant, amount: number): Combatant =>
+    isBurn ? hurtByBurn(player, amount, actor) : takeHit(player, amount, type);
   const bonusAccuracy = accuracyBonusOf(actor, type);
   let current = state;
   for (let hit = 0; hit < effect.hits; hit += 1) {
@@ -2449,7 +2453,7 @@ const heroShoots = (
       ? rollAttackEvasion(rolled, dodgeChanceAgainst(rolled.player, bonusAccuracy), forecast)
       : ['hit', rolled] as const;
     const isStruck = lands && evasion !== 'miss';
-    if (isStruck && perHit > 0) {
+    if (isStruck && perHit > 0 && !isBurn) {
       if (attackBlock.invincible) {
         current = ready;
         recordPulse?.(current);
@@ -2469,14 +2473,14 @@ const heroShoots = (
         : evasion === 'miss'
           ? dodge(ready.player)
           : evasion === 'graze'
-            ? markGraze(takeHit(ready.player, Math.round(perHit * GRAZE_DAMAGE_FACTOR), type))
-            : takeHit(ready.player, perHit, type),
+            ? markGraze(dealHit(ready.player, Math.round(perHit * GRAZE_DAMAGE_FACTOR)))
+            : dealHit(ready.player, perHit),
     };
     // PER HIT: a landed hit (one that took HP or Guard; a hit for 0
     // procs nothing) lays the attack's afflictions too.
     const hasLanded = isStruck && villainWasHit(ready.player, struck.player);
     if (hasLanded && PHYSICAL_TYPES.has(type)) attackBlock.bleedHits++;
-    if (hasLanded && attackBlock.shockPrimed) {
+    if (hasLanded && !isBurn && attackBlock.shockPrimed) {
       struck.player = burstShock(struck.player);
       attackBlock.shockPrimed = false;
     }

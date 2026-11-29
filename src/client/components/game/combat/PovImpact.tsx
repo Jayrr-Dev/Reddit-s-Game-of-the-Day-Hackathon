@@ -197,7 +197,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
       typical={pop.typical}
       source={pop.source}
       element={pop.element}
-      tone={pop.raptureBeat !== undefined || pop.heavenGate?.sealOffset !== undefined ? '#fff2ba' : specialToneOf(pop)}
+      tone={pop.tick === 'burn' ? specialToneOf(pop) : pop.raptureBeat !== undefined || pop.heavenGate?.sealOffset !== undefined ? '#fff2ba' : specialToneOf(pop)}
       armored={pop.armored}
       isKill={pop.isKill}
       isCritical={pop.isCritical}
@@ -270,7 +270,7 @@ export const PovImpact = ({
   const apostles = gateVolley?.sealOffset !== undefined;
   const damage = hits.filter(pop => !pop.heavenGate && pop.raptureBeat === undefined &&
     (pop.kind === 'hit' || pop.kind === 'shockBurst' || pop.kind === 'bleedBite'));
-  const burnFlare = landed.findLast(pop => pop.tick === 'burn' && pop.amount > 0);
+  const burnFlare = landed.findLast(pop => pop.tick === 'burn' && pop.raptureBeat === undefined && pop.amount > 0);
   const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && (pop.hpLossFraction ?? 0) > 0);
   // A heal and a buff from one card open one after the other, not on top of each other.
   const gains = hits.filter(pop => gainCircleOf(pop) || physicalGainOf(pop));

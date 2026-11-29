@@ -663,6 +663,10 @@ export const CombatView = ({
       if (pop.id <= seen.player) continue;
       seen.player = pop.id;
       if (pop.heavenGate) continue; // Gates land with their own short, synchronized contact cue.
+      if (pop.raptureBeat !== undefined && pop.tick === 'burn') {
+        playCombatImpact('magic', undefined, undefined, .58, pop.amount >= 12, pop.amount <= 4);
+        continue;
+      }
       if (pop.kind === 'hit' && !pop.tick) {
         if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
         if (pop.bossImpact) playSound(pop.bossImpact.sound, 1, impactGain(pop.bossImpact.gain, pop.isCritical));

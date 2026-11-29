@@ -776,7 +776,8 @@ export const usePlayerHits = (
     const damageBeforeShock = found?.amount ?? 0;
     collect(splits.map(pop => pop.kind === 'shockBurst'
       ? { ...pop, shockSpan: shockHealthSpan(last.player, player, pop.amount, damageBeforeShock) }
-      : pop), impactDelay + laterBlows.length * BLOW_STAGGER_MS);
+      : pop.tick === 'burn' && raptureBeat !== undefined && raptureBeat >= 0 ? { ...pop, raptureBeat } : pop),
+    impactDelay + laterBlows.length * BLOW_STAGGER_MS);
     const hpDamageOf = (hit: Hit) => hit.kind === 'hit' || isSplitPop(hit) ? hit.amount : 0;
     const beats = [...batches].map(([delay, hits]) => ({ delay, damage: hits.reduce((total, hit) =>
       total + hpDamageOf(hit), 0) }));

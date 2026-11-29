@@ -1157,11 +1157,11 @@ const describeHeroEffect = (
       const hoverText = effect.hits > 1 ? String(perHit * effect.hits) : undefined;
       const hitChance = player ? heroAttackHitChance(unit, effect, player) : 1;
       return markDisruptedIntent({
-        kind: ATTACK_INTENT[type],
+        kind: effect.damageKind ?? ATTACK_INTENT[type],
         text,
         ...(hoverText && { hoverText }),
         ...(hitChance < 1 && { hitChance }),
-        label: `${ATTACK_NAME[type]} Damage ${text}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}`,
+        label: `${effect.damageKind === 'burn' ? 'Burn' : ATTACK_NAME[type]} Damage ${text}${effect.longshot ? '\nLongshot: Ignores Out of Range.' : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}`,
       }, { original, amount: perHit });
     }
     case 'hex': {

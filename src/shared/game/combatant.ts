@@ -902,7 +902,7 @@ export const afterActionLeft = (stacks: number): number =>
   Math.ceil(stacks / AFTER_ACTION_DIVISOR - 0.5);
 
 /** Apply Burn damage without counting it as a direct hit. */
-const hurtByBurn = <T extends Combatant>(target: T, amount: number, source?: Combatant): T => {
+export const hurtByBurn = <T extends Combatant>(target: T, amount: number, source?: Combatant): T => {
   const loss = Math.min(target.hp, incomingAfflictionDamage(target, amount, source));
   return { ...loseHp(target, loss), burnDamageTaken: (target.burnDamageTaken ?? 0) + loss };
 };

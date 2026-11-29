@@ -410,6 +410,10 @@ export type HeroEffect =
       type: HeroAttackType;
       /** Homing: its hits can't be dodged (they skip Instinct). */
       isHoming?: boolean;
+      /** Longshot ignores the Out of Range miss chance for this move. */
+      longshot?: boolean;
+      /** Immediate affliction damage without adding stacks. */
+      damageKind?: 'burn';
       /** Farthest lane this attack reaches, including the front lane. */
       maxRange?: 1 | 2 | 3;
       /**
