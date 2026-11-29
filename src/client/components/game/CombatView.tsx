@@ -296,7 +296,7 @@ export const CombatView = ({
   // Likewise a multi-hit card shows each hit before it is committed.
   const heroTurn = useHeroTurn(realCombat, onAction);
   const cardHits = useCardHits(realCombat, onAction, hasFollowingWave);
-  const incomingImpactDelay = heroTurn.arrowStep || heroTurn.lightningStep ? HERO_SHOT_RELEASE_MS + HERO_SHOT_FLIGHT_MS
+  const incomingImpactDelay = heroTurn.arrowStep || heroTurn.lightningStep || heroTurn.regionalMagicStep ? HERO_SHOT_RELEASE_MS + HERO_SHOT_FLIGHT_MS
     : heroTurn.angelMageCasting ? HERO_SHOT_RELEASE_MS
     : heroTurn.bossImpact?.sound === 'griffonDive' ? GRIFFON_DIVE_LAND_MS : 0;
   const { endTurn: playHeroTurn } = heroTurn;

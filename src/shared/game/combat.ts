@@ -16,10 +16,10 @@
 //                bursts, Burn and Poison tick, refill energy, draw).
 // ===================================================================
 
-import { evadeTaxiarchWings, haloWardsCurses, newTaxiarch, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
+import { crackHalo, evadeTaxiarchWings, haloWardsCurses, newTaxiarch, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase } from './heroPhases.ts';
-import { afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, magicAccuracyBonusOf, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
+import { afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, magicAccuracyBonusOf, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
 import { appendCombatHistory, closeTrainingDamageRound, recordEffects } from './combatHistory.ts';
 import {
   advanceHeroes,
@@ -928,10 +928,11 @@ const skillTargetFactor = (unit: HeroUnit, cardDef: CardDef, picks?: readonly Sk
   if (cardDef.type === 'magic' && unit.row === 'front') return 1 + battlemageBonusOf(picks);
   if (cardDef.type === 'range' && unit.row !== 'front') return 1 + sniperBonusOf(picks);
   if (cardDef.type !== 'melee') return 1;
+  const lunging = unit.row !== 'front' && meleeReachOf(picks) > 0 ? LUNGE_DAMAGE_BONUS : 0;
   const isProtected = unit.guard > 0 || unit.statuses.armor > 0;
-  if (cardDef.edge === 'blunt' && isProtected) return 1 + guardBreakBonusOf(picks);
-  if (cardDef.edge === 'sharp' && !isProtected) return 1 + fleshWoundBonusOf(picks);
-  return 1;
+  if (cardDef.edge === 'blunt' && isProtected) return 1 + guardBreakBonusOf(picks) + lunging;
+  if (cardDef.edge === 'sharp' && !isProtected) return 1 + fleshWoundBonusOf(picks) + lunging;
+  return 1 + lunging;
 };
 
 /**
@@ -1333,10 +1334,9 @@ const applyCardEffect = (
         if (!targets.has(unit.uid)) return unit;
         const innateArmor = getHero(unit.heroId).armor ?? 0;
         if (effect.kind === 'disrupt') {
-          return hexBurst(markDisrupt({
-            ...unit,
-            disruptedOutput: (unit.disruptedOutput ?? 0) + effect.amount,
-          }), state.player);
+          const amount = effect.amount + disruptBonusOf(state.player.skillPicks);
+          const weakened = markDisrupt({ ...unit, disruptedOutput: (unit.disruptedOutput ?? 0) + amount });
+          return hexBurst(breachEnemyWard(weakened, amount, state), state.player);
         }
         const stripsAegis = !!unit.taxiarch && unit.guard > 0 && effect.amount > 0;
         const [reduced, next] = dispelBuffs(stripsAegis ? { ...unit, guard: 0 } : unit, effect.amount - Number(stripsAegis), rng, innateArmor);
@@ -1793,8 +1793,26 @@ const cardBeats = (
   // BLEED: combine each target's landed hits into one final damage beat.
   const counted = biteBleedOnAttack(paid, current, bleeders);
   if (counted !== current) states.push(counted);
+  const guarded = guardFromFightSkills(paid, counted, cardDef, plan);
+  if (guarded !== counted) states.push(guarded);
   return { states, lastChargeSlain };
 };
+
+/** Two conditional styles earn Guard once per turn, after a successful card. */
+function guardFromFightSkills(before: CombatState, after: CombatState, card: CardDef, plan: PlayPlan): CombatState {
+  if (!plan.picks.some(uid => uid !== SELF_TARGET_UID)) return after;
+  if (card.type === 'curse' && after.grimoireGuardTurn !== after.turn) {
+    const guard = grimoireGuardOf(after.player);
+    if (guard > 0 && after.heroes.some(unit => before.heroes.some(old => old.uid === unit.uid && old !== unit))) {
+      return { ...after, grimoireGuardTurn: after.turn, player: addGuard(after.player, guard) };
+    }
+  }
+  if (card.type === 'melee' && card.edge === 'sharp' && after.fleshWoundGuardTurn !== after.turn) {
+    const guard = fleshWoundGuardOf(after.player);
+    if (guard > 0 && hasLandedHit(before, after)) return { ...after, fleshWoundGuardTurn: after.turn, player: addGuard(after.player, guard) };
+  }
+  return after;
+}
 
 /** Apply a single combined Bleed tick to each target that was bleeding before the attack. */
 const biteBleedOnAttack = (
@@ -2188,8 +2206,12 @@ const summonHeroes = (
   const marked = effect.onceAt ? updateHeroes(state, [summoner.uid], unit => ({
     ...unit, summonedOnceIds: [...(unit.summonedOnceIds ?? []), effect.heroId],
   })) : state;
+  // In Story Mode his two echoes are support, not two extra boss-strength units.
+  const echo = state.campaignRules && summoner.heroId === 'cervielSword' &&
+    (effect.heroId === 'grandangelCerviel' || effect.heroId === 'cervielBow');
+  const summonMight = echo ? summoner.might * .55 : summoner.might;
   const summoned = seats.map(({ row, col }, index): HeroUnit => ({
-    ...createHeroUnit(effect.heroId, state.nextUid + index, summoner.might),
+    ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight),
     row,
     col,
     summonerUid: summoner.uid,
@@ -2394,6 +2416,19 @@ const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number
     forcedMovement: { count: (state.forcedMovement?.count ?? 0) + 1, move: pulling ? 'charge' : 'backStep', distance },
   };
 };
+
+/** Sixfold opens at most one ward per target each player turn. */
+function breachEnemyWard(unit: HeroUnit, amount: number, state: CombatState): HeroUnit {
+  if (amount < SIXFOLD_BREACH_MIN || !hasHexSixOf(state.player.skillPicks) || unit.wardBreachedTurn === state.turn) return unit;
+  if (haloWardsCurses(unit)) return crackHalo({ ...unit, wardBreachedTurn: state.turn });
+  const protection = unit.statuses.protection;
+  if (protection <= 0) return unit;
+  return {
+    ...unit, wardBreachedTurn: state.turn,
+    statuses: { ...unit.statuses, protection: protection - 1 },
+    ...(protection === 1 && { cardProtectionTurns: 0, cardProtectionDuration: 0 }),
+  };
+}
 
 /** Track valid Disrupt recipients for the combat effect, even if output was already zero. */
 const markDisrupt = <T extends Combatant>(target: T): T => ({

@@ -51,6 +51,30 @@ function clearBattle(run: RunState, choice: 'rest' | 'fight' = 'rest'): RunState
   return next;
 }
 
+void test('V4 crowds and oversized weapons do not multiply region power unchecked', () => {
+  let sawCrowd = false;
+  let sawCannon = false;
+  for (let index = 0; index < CAMPAIGN_LENGTH; index++) {
+    const capital = (index + 1) * STOPS_PER_REGION;
+    const scale = regionBalanceOf(index).scale;
+    for (let seed = 0; seed < 18; seed++) {
+      const day = 'pressure-audit-' + seed;
+      const site = conquestStops(day, capital, 0, CONQUEST_VERSION)[0]!.site!;
+      const plans = buildAreaBattles(site, day, capital, 0, CONQUEST_VERSION);
+      for (const wave of plans.flatMap(battle => battle.waves)) {
+        const cannons = wave.heroIds.filter(id => id === 'dwarfCannon').length;
+        assert.ok(cannons <= 1);
+        if (cannons) sawCannon = true;
+        if (wave.heroIds.length < 5) continue;
+        sawCrowd = true;
+        const cap = wave.heroIds.length === 6 ? .62 : .74;
+        assert.ok((wave.might ?? Infinity) <= scale * cap + .001, wave.name);
+      }
+    }
+  }
+  assert.ok(sawCrowd && sawCannon);
+});
+
 void test('hand-authored waves have at most six units and valid non-overlapping entry positions', () => {
   for (const scenario of Object.values(CONQUEST_SCENARIOS)) {
     assert.ok(scenario.heroIds.length > 0 && scenario.heroIds.length <= MAX_WAVE_SIZE, scenario.name);

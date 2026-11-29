@@ -136,17 +136,17 @@ const CAMPAIGN_GUARDED_CITIES = [
     { ...BOSS_LOCATIONS[1][1], map: 'Mountain Pass', might: 0.77 }],
   [{ name: 'Veilcross', map: 'Elven Forest', cityBoss: 'elfQueen', might: 2.76 },
     { ...BOSS_LOCATIONS[2][1], might: 1.26 }],
-  [{ name: 'The Reliquary', map: 'Cathedral Nave', cityBoss: 'abbess', might: 5.97 },
+  [{ name: 'The Reliquary', map: 'Cathedral Nave', cityBoss: 'abbess', might: 4.50 },
     { name: "Khan's Bastion", map: 'Royal Court', cityBoss: 'twinAxeKnight' }],
-  [{ name: 'Redstone Gate', map: 'Dwarf Forge Hall', cityBoss: 'dwarfKing', might: 6.48 },
+  [{ name: 'Redstone Gate', map: 'Dwarf Forge Hall', cityBoss: 'dwarfKing', might: 5.15 },
     { name: 'The Ashkeep', map: 'Volcanic Pass', cityBoss: 'mageBorneAstra' }],
   [{ ...BOSS_LOCATIONS[5][0], might: 4.42 },
-    { name: 'The High Observatory', map: 'Starfall Plateau', cityBoss: 'lightLordMori' }],
-  [{ name: 'Embercrest', map: 'Dune Sea', cityBoss: 'heroOfTheSouth', might: 12.02 },
-    { name: 'The Sun Court', map: 'Desert Palace', cityBoss: 'desertPrince', might: 15.04 }],
+    { name: 'The High Observatory', map: 'Starfall Plateau', cityBoss: 'lightLordMori', might: 2.45 }],
+  [{ name: 'Embercrest', map: 'Dune Sea', cityBoss: 'heroOfTheSouth', might: 9.85 },
+    { name: 'The Sun Court', map: 'Desert Palace', cityBoss: 'desertPrince', might: 8.50 }],
   [{ name: 'Vesper Gate', map: 'Dragon Roost', cityBoss: 'dragonRiderCaptain', might: 6.59 },
-    { name: 'Two-Sun Keep', map: 'Mountain Pass', cityBoss: 'mageBorneAzula' }],
-  [{ ...BOSS_LOCATIONS[8][0], might: 5.91 }, BOSS_LOCATIONS[8][1]],
+    { name: 'Two-Sun Keep', map: 'Mountain Pass', cityBoss: 'mageBorneAzula', might: 5.65 }],
+  [{ ...BOSS_LOCATIONS[8][0], might: 3.95 }, BOSS_LOCATIONS[8][1]],
 ] as const satisfies readonly (readonly [GuardedCity, GuardedCity])[];
 
 /** New routes converge at the capital. Legacy runs retain the old route roll. */
@@ -285,17 +285,28 @@ const FALLBACK_UNITS: Readonly<Record<RegionalRole, HeroId>> = {
   tank: 'shieldmaiden', fighter: 'squire', assassin: 'rogue', ranged: 'archer', mage: 'priest', support: 'bard',
 };
 
+const REGIONAL_HEAVY_UNITS = new Set<HeroId>([
+  'mammothRider', 'ivoryWerewolf', 'wolfCentaur', 'templar', 'inquisitor', 'runesmith',
+  'griffonKnight', 'archmage', 'sandStriderRider', 'wyvernRider',
+]);
+
 /** Draw each role from the region's own roster; keep classic grunts as a safety fallback. */
 function regionalWave(lineup: WaveLineup, index: number, seed: number, might: number): Wave {
   const roster: Readonly<Partial<Record<RegionalRole, readonly HeroId[]>>> | undefined = REGIONAL_UNIT_IDS[index];
   let rng = seed;
-  const heroIds = lineup.roles.map(role => {
-    const pool = roster?.[role];
+  const heroIds: HeroId[] = [];
+  for (const role of lineup.roles) {
+    const pool = roster?.[role]?.filter(id => id !== 'dwarfCannon' || !heroIds.includes(id));
     const [hero, next] = pickOne(rng, pool?.length ? pool : [FALLBACK_UNITS[role]]);
     rng = next;
-    return hero;
-  });
-  return { name: lineup.name, heroIds, might };
+    heroIds.push(hero);
+  }
+  // Wider packs multiply effective HP and actions together. Keep the crowd, not the spike.
+  const crowd = [1, 1, 1, .96, .86, .74, .62][heroIds.length] ?? .62;
+  const heavy = heroIds.reduce((count, id) => count + Number(REGIONAL_HEAVY_UNITS.has(id)), 0);
+  const composition = heroIds.includes('dwarfCannon') || heroIds.includes('apollyonSeraph') ? .73
+    : heavy > 1 ? .78 : heavy === 1 ? .91 : 1;
+  return { name: lineup.name, heroIds, might: Math.round(might * crowd * composition * 1000) / 1000 };
 }
 
 /** V4 uses local lineups, retains one-way approaches, and preserves legacy plans above. */
@@ -321,7 +332,7 @@ function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, op
     const waves = Array.from({ length: target - 1 }, (_, i) => {
       const lineup = i === 0 ? opening : rotated[(i - 1) % rotated.length]!;
       const intensity = warmup ? 0.83 + i * 0.08 : 0.67 + 0.30 * i / (target - 2);
-      return regionalWave(lineup, index, seed + i + 1, scale * progress * intensity);
+      return regionalWave(lineup, index, seed + i + 1, scale * progress * intensity * (index === 2 ? .86 : 1));
     });
     const finale = regionBoss ? regionBossWave(index, 4)
       : cityBoss ? {

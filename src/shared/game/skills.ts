@@ -75,7 +75,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   },
   '0-2-0': {
     name: 'Tank',
-    description: 'Each Charge gives +1 Guard per rank (up to +5)',
+    description: 'Each Charge: +1 Guard and +1% of max HP as Guard per rank.',
   },
   '0-2-1': {
     name: 'Skirmisher',
@@ -123,7 +123,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '4-2-0': {
     name: 'Debilitate',
     description:
-      'Weaken and Enfeeble on the heroes cut 5% more damage per rank (up to +25%, added on)',
+      'Per rank: Weaken and Enfeeble cut 5% more damage. Disrupt +2.',
   },
   '4-2-1': {
     name: 'Tolerance',
@@ -137,12 +137,12 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '4-3-0': {
     name: 'Sixfold Curse',
     description:
-      'Triggered Hex deals double damage at multiples of 6',
+      'Hex bursts deal double damage at multiples of 6. Disrupt 5+ breaks 1 Halo ring or Protection tier once per target each turn.',
   },
   '4-0-0': {
     name: 'Grimoire',
     description:
-      'Cards that apply an affliction are 30% more likely in card offers',
+      '30% more affliction offers. First Curse to affect a foe each turn grants Guard: 6 + 4% max HP.',
   },
   '2-1-0': {
     name: 'Battlemage',
@@ -196,7 +196,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '1-2-1': {
     name: 'Flesh Wound',
     description:
-      'Sharp Melee cards deal +5% damage per rank to heroes with no Guard or Armor (up to +25%)',
+      'Per rank: +5% Sharp damage vs. unguarded foes. Your first landed Sharp hit each turn grants Guard: 2 + 1% max HP.',
   },
   '1-3-0': {
     name: 'Overwhelm',
@@ -205,7 +205,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   },
   '1-3-1': {
     name: 'Lunge',
-    description: `Melee cards can target one line further (the ${ROW_LABEL.back})`,
+    description: 'Melee reaches any grounded line. +15% Melee damage beyond Frontline.',
   },
   '0-3-0': {
     name: 'Battle Rush',
@@ -261,9 +261,11 @@ const ranksOf = (
 ): number =>
   picks.filter((p) => p.branch === 0 && p.tier === tier && p.slot === slot)
     .length;
-/** SHIELD RUSH (Charge line, second circle): Guard gained per Charge. */
-export const chargeGuardOf = (picks?: readonly SkillPick[]): number =>
-  ranksOf(picks, 2, 0);
+/** TANK: each rank grants 1 Guard and 1% max HP as Guard per Charge. */
+export const chargeGuardOf = (picks?: readonly SkillPick[], maxHp = 0): number => {
+  const ranks = ranksOf(picks, 2, 0);
+  return ranks + Math.floor(maxHp * ranks / 100);
+};
 /** SKIRMISHER: Range damage added per rank at a hero on Midline. */
 export const SKIRMISHER_PER_RANK = 0.05;
 /** Extra Range damage at Midline from Skirmisher (Back Step line, 0 to 0.2). */
@@ -404,6 +406,11 @@ export const virulentStacks = (
  */
 export const debuffPowerOf = (picks?: readonly SkillPick[]): number =>
   ranksIn(picks, 4, 2, 0) * EDGE_DAMAGE_PER_RANK;
+/** DEBILITATE: Disrupt adds two suppression per rank. */
+export const disruptBonusOf = (picks?: readonly SkillPick[]): number => ranksIn(picks, 4, 2, 0) * 2;
+
+export const SIXFOLD_BREACH_MIN = 5;
+
 /** TOLERANCE (other afflictions line): affliction damage taken, -5% per rank. */
 export const afflictionResistOf = (picks?: readonly SkillPick[]): number =>
   ranksIn(picks, 4, 2, 1) * EDGE_DAMAGE_PER_RANK;
@@ -414,9 +421,21 @@ export const afflictsThroughBlocksOf = (
 /** SHOCKWAVE (Blunt capstone): Momentum turns Melee strikes into Cleaves. */
 export const hasMomentumCleave = (picks?: readonly SkillPick[]): boolean =>
   hasSkill(picks, 1, 3, 0);
+/** First successful Curse of the turn gives an early, HP-scaled defensive payoff. */
+export const grimoireGuardOf = (unit: Pick<Combatant, 'maxHp' | 'skillPicks'>): number =>
+  hasSkill(unit.skillPicks, 4, 0, 0) ? 6 + Math.floor(unit.maxHp * 0.04) : 0;
+
+/** First landed Sharp hit, not every hit in a multi-hit or cleave card. */
+export function fleshWoundGuardOf(unit: Pick<Combatant, 'maxHp' | 'skillPicks'>): number {
+  const ranks = ranksIn(unit.skillPicks, 1, 2, 1);
+  return 2 * ranks + Math.floor(unit.maxHp * ranks / 100);
+}
+
+export const LUNGE_DAMAGE_BONUS = 0.15;
+
 /** LUNGE (Sharp capstone): extra rows Melee reaches past Frontline. */
 export const meleeReachOf = (picks?: readonly SkillPick[]): number =>
-  hasSkill(picks, 1, 3, 1) ? 1 : 0;
+  hasSkill(picks, 1, 3, 1) ? 2 : 0;
 /** BATTLE RUSH (Charge capstone): energy gained when a play kills. */
 export const rageEnergyOf = (picks?: readonly SkillPick[]): number =>
   hasSkill(picks, 0, 3, 0) ? 1 : 0;

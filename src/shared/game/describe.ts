@@ -5,6 +5,7 @@
 // the UI can never disagree with the rules.
 // ===================================================================
 
+import { disruptBonusOf } from './skills.ts';
 import { taxiarchMagicFactor } from './mikhaelCampaign.ts';
 import { healingAmount } from './character.ts';
 import { preferredRow, targetRuleOf } from './battlefield.ts';
@@ -418,7 +419,7 @@ export const describeCardEffect = (
     case 'dispel':
       return `Dispel ${effect.amount}${areaWord(effect.target)}`;
     case 'disrupt':
-      return `Disrupt ${effect.amount}${areaWord(effect.target)}`;
+      return `Disrupt ${effect.amount + disruptBonusOf(attacker?.skillPicks)}${areaWord(effect.target)}`;
     case 'protect':
       return `Protection ${tierNumeral((attacker?.statuses.protection ?? 0) + 1)}`;
     case 'buff':

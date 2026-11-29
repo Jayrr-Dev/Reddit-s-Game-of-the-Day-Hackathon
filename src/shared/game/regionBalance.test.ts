@@ -15,7 +15,7 @@ void test('campaign challenge and regional XP follow the nine-region ladder', ()
   assert.equal(regionBattleXp(1, 13, 5), 238);
   assert.equal(regionBattleXp(1, 30, 5), 28);
   assert.equal(regionBattleXp(8, 83, 15), 6870);
-  assert.equal(REGION_BALANCE[8].bossMight, 1.3);
+  assert.equal(REGION_BALANCE[8].bossMight, 1.146);
 });
 
 void test('campaign battle earnings survive saved replay without changing Gold or legacy XP', () => {

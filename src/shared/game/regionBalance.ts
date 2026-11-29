@@ -2,15 +2,15 @@ import { battleRewardMultiplier } from './battleTiers.ts';
 
 export const REGION_BALANCE = [
   // Starter-deck checks at actual arrival levels rule out the original full-deck estimates.
-  { challenge: 6, arrival: 3, scale: 1.00, bossMight: 0.70, skirmishXp: 85 },
-  { challenge: 14, arrival: 12, scale: 1.75, bossMight: 1.00, skirmishXp: 280 },
-  { challenge: 23, arrival: 21, scale: 2.61, bossMight: 1.50, skirmishXp: 400 },
-  { challenge: 32, arrival: 29, scale: 3.21, bossMight: 3.75, skirmishXp: 545 },
-  { challenge: 42, arrival: 40, scale: 4.12, bossMight: 4.20, skirmishXp: 835 },
-  { challenge: 52, arrival: 49, scale: 5.15, bossMight: 4.85, skirmishXp: 1050 },
-  { challenge: 63, arrival: 60, scale: 6.41, bossMight: 2.15, skirmishXp: 1520 },
-  { challenge: 74, arrival: 71, scale: 7.07, bossMight: 1.75, skirmishXp: 1855 },
-  { challenge: 85, arrival: 83, scale: 7.44, bossMight: 1.30, skirmishXp: 2290 },
+  { challenge: 6, arrival: 3, scale: 1.00, bossMight: 0.73, skirmishXp: 85 },
+  { challenge: 14, arrival: 12, scale: 1.75, bossMight: 2.25, skirmishXp: 280 },
+  { challenge: 23, arrival: 21, scale: 2.61, bossMight: 2.65, skirmishXp: 400 },
+  { challenge: 32, arrival: 29, scale: 3.21, bossMight: 2.85, skirmishXp: 545 },
+  { challenge: 42, arrival: 40, scale: 4.12, bossMight: 3.90, skirmishXp: 835 },
+  { challenge: 52, arrival: 49, scale: 5.15, bossMight: 4.65, skirmishXp: 1050 },
+  { challenge: 63, arrival: 60, scale: 6.41, bossMight: 1.75, skirmishXp: 1520 },
+  { challenge: 74, arrival: 71, scale: 7.07, bossMight: 1.48, skirmishXp: 1855 },
+  { challenge: 85, arrival: 83, scale: 7.44, bossMight: 1.146, skirmishXp: 2290 },
 ] as const;
 
 export const regionBalanceOf = (index: number) =>

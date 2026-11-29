@@ -11,7 +11,7 @@
 
 import { sizeOf } from '../../shared/game/battlefield';
 import { getHero, heroVisualTemplateOf, type HeroId, type LegacyHeroId } from '../../shared/game/heroes';
-import type { HeroSize, HeroUnit } from '../../shared/game/types';
+import type { HeroSize, HeroUnit, MagicElement } from '../../shared/game/types';
 
 // --- TYPES ---
 /** What a hero wears on (or instead of) its head. */
@@ -555,6 +555,10 @@ export type HeroAction = {
   /** A two-handed swipe: the claws cross (Crossed Talon). */
   isTwoHanded: boolean;
   moveName?: string;
+  element?: MagicElement;
+  isHealing?: boolean;
+  isSummoning?: boolean;
+  isDebuffing?: boolean;
   cervielVolleyKey?: number;
   skyChargeBeat?: -1 | 0 | 1 | 2;
   khanAttackPhase?: 'cleave' | 'charge' | 'slam' | 'signature-preview';

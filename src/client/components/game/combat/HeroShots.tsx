@@ -11,6 +11,7 @@
 // ===================================================================
 
 import { useEffect, useRef, useState } from 'react';
+import type { MagicElement } from '../../../../shared/game/types';
 import type { HeroAction } from '../../../content/heroLooks';
 import { HERO_UID_ATTR, type Point } from '../../../hooks/useCardDrag';
 import { spread } from '../../../lib/seeded';
@@ -19,7 +20,7 @@ import { POV_ANCHOR_ATTR } from './PovImpact';
 import { Projectile, type ProjectileFlight } from './Projectile';
 
 // --- TYPES ---
-type Shot = { id: number; from: Point; to: Point; kind: 'arrow' | 'lightning' | 'spear'; frontOnRelease: boolean };
+type Shot = { id: number; from: Point; to: Point; kind: 'arrow' | 'lightning' | 'spear' | 'bolt' | 'quarrel' | 'musket' | 'throw'; element?: MagicElement; frontOnRelease: boolean };
 
 /** A hero's shot as a projectile: an arrow, loosed at the release. */
 const asFlight = (shot: Shot): ProjectileFlight => ({
@@ -76,13 +77,18 @@ const useShots = (acting: ReadonlyMap<number, HeroAction>): Shot[] => {
   useEffect(() => {
     const shooting = new Map<number, Shot['kind']>();
     for (const [uid, action] of acting) {
+
+      const regional = document.querySelector<HTMLElement>('[' + HERO_UID_ATTR + '="' + uid + '"] [data-regional-sprite]');
       if (action.style === 'range') {
         const spear = document.querySelector('[' + HERO_UID_ATTR + '="' + uid + '"] [data-mikhael-spear-origin]');
-        shooting.set(uid, spear ? 'spear' : 'arrow');
+        const weapon = regional?.dataset.regionalWeapon;
+        shooting.set(uid, spear ? 'spear' : weapon === 'crossbow' ? 'quarrel' : weapon === 'gun' ? 'musket' : weapon === 'thrown' ? 'throw' : 'arrow');
       }
       else if (action.style === 'magic' &&
         document.querySelector('[' + HERO_UID_ATTR + '="' + uid + '"] [data-fulgur-cast-origin]')) {
         shooting.set(uid, 'lightning');
+      } else if (action.style === 'magic' && regional && !action.isCharging) {
+        shooting.set(uid, 'bolt');
       }
     }
     const fresh = [...shooting]
@@ -90,7 +96,8 @@ const useShots = (acting: ReadonlyMap<number, HeroAction>): Shot[] => {
       .flatMap(([uid, kind]) => {
         const id = nextIdRef.current++;
         const path = shotPath(uid, id, kind);
-        return path ? [{ id, kind, ...path }] : [];
+        const element = acting.get(uid)?.element;
+        return path ? [{ id, kind, ...(element && { element }), ...path }] : [];
       });
     shootingRef.current = new Set(shooting.keys());
     if (fresh.length === 0) return;

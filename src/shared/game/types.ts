@@ -566,6 +566,8 @@ export type HeroUnit = Combatant & {
   taxiarchStar?: { ownerUid: number };
   /** Flat reduction of the next enemy turn's outgoing buffs and afflictions. */
   disruptedOutput?: number;
+  /** Last player turn on which Sixfold breached this hero's ward. */
+  wardBreachedTurn?: number;
   uid: number;
   heroId: HeroId;
   moveIndex: number;
@@ -657,6 +659,9 @@ export type CombatState = {
   /** The Sun Trial ends when its required turns are survived, not when its priests fall. */
   surviveUntilTurn?: number;
   campaignRules?: boolean;
+  /** Latest player turns on which the skill paid its once-per-turn Guard. */
+  grimoireGuardTurn?: number;
+  fleshWoundGuardTurn?: number;
   taxiarchLine?: number;
   /** Illusion Training only: tracks simulated HP loss across rounds. */
   trainingDamage?: TrainingDamageLog | undefined;

@@ -10,6 +10,8 @@ import {
   cardHitOn,
   endTurn,
   playCard,
+  removeFallen,
+  SELF_TARGET_UID,
   startCombat,
   targetsFor,
 } from './combat.ts';
@@ -543,4 +545,97 @@ test('Relentless: a hit Armor blocks to 0 still poisons', () => {
   };
   assert.equal(poisoned([]) > 0, false, 'a hit for 0 procs nothing');
   assert.ok(poisoned([{ branch: 4, tier: 3, slot: 1 }]) > 0);
+});
+
+// --- LATE ENCOUNTER COUNTERPLAY ---
+test('Tank scales from max HP and rewards a real Charge', () => {
+  const tank = { branch: 0, tier: 2, slot: 0 };
+  const skillPicks = Array.from({ length: 5 }, () => tank);
+  const state = startCombat({ hp: 125, maxHp: 600, skillPicks, deck: [], heroIds: ['archer'], formation: 'furthest', might: 1, seed: 3 });
+  assert.equal(chargeGuardOf(skillPicks, 600), 35);
+  assert.equal(move(state, 'charge').player.guard, 35);
+});
+
+test('Lunge reaches grounded Horizon without targeting an Aloft enemy', () => {
+  const lunge = [{ branch: 1, tier: 3, slot: 1 }];
+  const start = startCombat({ hp: 50, maxHp: 50, skillPicks: lunge, deck: ['backhand'], heroIds: ['squire'], might: 1, seed: 3 });
+  const unit = { ...start.heroes[0]!, row: 'horizon' as const };
+  assert.deepEqual(targetsFor({ ...start, heroes: [unit] }, 'backhand').map(u => u.uid), [unit.uid]);
+  assert.deepEqual(targetsFor({ ...start, heroes: [{ ...unit, statuses: { ...unit.statuses, aloft: 3 } }] }, 'backhand'), []);
+});
+
+test('Debilitate boosts Disrupt and Sixfold breaches Guard bosses once each turn', () => {
+  const debilitate = { branch: 4, tier: 2, slot: 0 };
+  const sixfold = { branch: 4, tier: 3, slot: 0 };
+  const state = startCombat({ hp: 600, maxHp: 600, skillPicks: [debilitate, debilitate, debilitate, sixfold],
+    deck: [], heroIds: ['archangelMikhael'], might: 1, seed: 3 });
+  const boss = { ...state.heroes[0]!, statuses: { ...state.heroes[0]!.statuses, protection: 4 } };
+  const ready = { ...state, heroes: [boss], hand: ['massDisrupt', 'massDisrupt'] as const };
+  const first = playCard({ ...ready, hand: [...ready.hand], energy: 10 }, 0, boss.uid);
+  assert.equal(first.heroes[0]?.disruptedOutput, 11);
+  assert.equal(first.heroes[0]?.statuses.protection, 3);
+  assert.equal(first.heroes[0]?.wardBreachedTurn, state.turn);
+  const second = playCard(first, 0, boss.uid);
+  assert.equal(second.heroes[0]?.disruptedOutput, 22);
+  assert.equal(second.heroes[0]?.statuses.protection, 3);
+});
+
+test('Sixfold can weaken Mikhael’s Halo without bypassing it with Hex', () => {
+  const sixfold = { branch: 4, tier: 3, slot: 0 };
+  const start = startCombat({ hp: 600, maxHp: 600, skillPicks: [sixfold],
+    deck: [], heroIds: ['archangelMikhael'], might: 1.3, seed: 3, campaignRules: true });
+  const boss = start.heroes[0]!;
+  const ready = removeFallen({ ...start, heroes: [{ ...boss, hp: 1300, statuses: { ...boss.statuses, protection: 4 } }] });
+  const first = playCard({ ...ready, hand: ['massDisrupt'], energy: 10 }, 0, boss.uid);
+  assert.equal(first.heroes[0]?.taxiarch?.rings, 2);
+  assert.equal(first.heroes[0]?.statuses.protection, 4);
+  const hexed = playCard({ ...first, hand: ['whisperHex'], energy: 10 }, 0, boss.uid);
+  assert.equal(hexed.heroes[0]?.statuses.hex, 0);
+});
+
+test('Grimoire gives early HP-scaled Guard only on the first enemy Curse each turn', () => {
+  const grimoire = { branch: 4, tier: 0, slot: 0 };
+  const start = startCombat({ hp: 100, maxHp: 100, skillPicks: [grimoire], deck: [], heroIds: ['squire'], might: 1, seed: 4 });
+  const uid = start.heroes[0]!.uid;
+  const ready = { ...start, hand: ['whisperHex' as const, 'whisperHex' as const] };
+  const self = playCard(ready, 0, SELF_TARGET_UID);
+  assert.equal(self.player.guard, 0);
+  const first = playCard(ready, 0, uid);
+  assert.equal(first.player.guard, 10);
+  const next = playCard(first, 0, uid);
+  assert.equal(next.player.guard, first.player.guard);
+  const round = endTurn(next);
+  assert.equal(playCard({ ...round, hand: ['whisperHex'] }, 0, uid).player.guard, 10);
+});
+
+test('Flesh Wound earns its HP-scaled Guard once, even with multiple Sharp hits', () => {
+  const rank = { branch: 1, tier: 2, slot: 1 };
+  const start = startCombat({ hp: 500, maxHp: 500, skillPicks: [rank, rank], deck: [], heroIds: ['squire'], might: 1, seed: 4 });
+  const unit = { ...start.heroes[0]!, row: 'front' as const };
+  const ready = { ...start, heroes: [unit], hand: ['twinDaggers' as const, 'twinDaggers' as const] };
+  const first = playCard(ready, 0, unit.uid);
+  assert.equal(first.player.guard, 14);
+  assert.equal(playCard(first, 0, unit.uid).player.guard, 14);
+});
+
+test('Lunge damage applies beyond Frontline, not on the front line', () => {
+  const lunge = { branch: 1, tier: 3, slot: 1 };
+  const start = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: ['squire'], might: 1, seed: 4 });
+  const foe = start.heroes[0]!;
+  assert.equal(cardHitOn({ ...foe, row: 'back' }, 100, getCard('backhand'), [lunge]), 115);
+  assert.equal(cardHitOn({ ...foe, row: 'front' }, 100, getCard('backhand'), [lunge]), 100);
+});
+
+test('persisted purchases retain the coordinates and point cost of revamped paths', () => {
+  const revampPaths = [
+    { branch: 1, tier: 3, slot: 1 }, // Lunge, through Flesh Wound.
+    { branch: 4, tier: 3, slot: 0 }, // Sixfold, through Grimoire and Debilitate.
+    { branch: 0, tier: 2, slot: 0 }, // Tank.
+  ];
+  const purchased = revampPaths.reduce((build, pick) => planSkillPath(build, pick).character, { ...createCharacter(), level: 70 });
+  const restored = restoreCharacter(JSON.parse(JSON.stringify(purchased)));
+  assert.deepEqual(restored.skillPicks, purchased.skillPicks);
+  assert.equal(skillPointsLeft(restored), skillPointsLeft(purchased));
+  assert.ok(revampPaths.every(pick => restored.skillPicks?.some(old =>
+    old.branch === pick.branch && old.tier === pick.tier && old.slot === pick.slot)));
 });
