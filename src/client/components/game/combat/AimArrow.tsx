@@ -20,6 +20,7 @@ export type AimModifiers = {
   damageFactor?: number;
   hitChance?: number;
   critChance?: number;
+  critColor?: string;
 };
 
 export type AimArrowProps = AimModifiers & {
@@ -271,6 +272,7 @@ export const AimArrow = ({
   damageFactor = 1,
   hitChance = 1,
   critChance = 0,
+  critColor = BONUS_COLOR,
   retract = 0,
   arc = 'rise',
   hasLockRing = true,
@@ -288,7 +290,7 @@ export const AimArrow = ({
   const labels = [
     ...(hitChance < 1 ? [{ label: `${Math.min(99, Math.round(hitChance * 100))}% full hit`, color: PENALTY_COLOR }] : []),
     ...(damageFactor !== 1 ? [{ label: `×${damageFactor} dmg`, color: damageFactor < 1 ? PENALTY_COLOR : BONUS_COLOR }] : []),
-    ...(critChance > 0 ? [{ label: `${Math.max(1, Math.round(critChance * 100))}% crit`, color: BONUS_COLOR }] : []),
+    ...(critChance > 0 ? [{ label: `${Math.max(1, Math.round(critChance * 100))}% crit`, color: critColor }] : []),
   ];
   const curve = { from, to: end, control: CONTROL_OF[arc](from, end) };
   const dashes = dashesFor(curve, scale);

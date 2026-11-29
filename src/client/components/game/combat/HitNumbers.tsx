@@ -167,6 +167,7 @@ export const HitLine = ({
       </div>
     );
   }
+  const magicCrit = isCritical && source === 'magic';
   const damageFontSize = fontSize * DAMAGE_NUMBER_SCALE * (isCritical ? CRITICAL_NUMBER_SCALE : 1);
   return (
     <div className="flex items-center gap-1 animate-hit-pop">
@@ -175,8 +176,9 @@ export const HitLine = ({
         <Glyph name="vomit" className="size-[.85em]" />
       </span>}
       <span
-        className={`${NUMBER_CLASS} text-surface-sunken`}
-        style={{ fontSize: damageFontSize, ['--pop-tone' as string]: tone }}
+        className={NUMBER_CLASS + (magicCrit ? ' text-magic' : ' text-surface-sunken')}
+        style={{ fontSize: damageFontSize, ['--pop-tone' as string]: magicCrit ? '#101628' : tone,
+          ...(magicCrit && { textShadow: '0 0 10px var(--color-magic)' }) }}
       >
         {amount}{isCritical && '!'}
       </span>

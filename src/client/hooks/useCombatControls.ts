@@ -357,6 +357,7 @@ export const useCombatControls = (
       isOutOfRange: aimHasRangePenalty(combat, index, unit),
       hitChance: aimHitChance(combat, index, unit),
       critChance: aimCritChance(combat, index, unit),
+      ...(card.type === 'magic' && { critColor: 'var(--color-magic)' }),
       damageFactor: dealsDamage
         ? playDamageFactor(positionForCard(combat, cardId, index).player, unit, card, cardHasKeyword(cardId, imbues, 'rampage'))
         : 1,
