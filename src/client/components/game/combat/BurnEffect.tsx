@@ -51,16 +51,17 @@ const FlameTongues = () => {
 };
 
 /** Render a preview pulse, or loop the flames while the host unit has Burn. */
-export function BurnEffect({ active = false }: { active?: boolean }) {
+export function BurnEffect({ stacks = 0 }: { stacks?: number }) {
+  const stage = stacks >= 10 ? 3 : stacks >= 5 ? 2 : stacks > 0 ? 1 : undefined;
   return (
-    <div aria-hidden="true" className="burn-effect" data-burn-active={active || undefined}>
+    <div aria-hidden="true" className="burn-effect" data-burn-stage={stage}>
       <span className="burn-heat" />
       <span className="burn-bed">
         <span className="burn-sheet burn-sheet-left" />
         <span className="burn-sheet burn-sheet-middle" />
         <span className="burn-sheet burn-sheet-right" />
         <FlameTongues />
-        {!active && EMBERS.map(([left, drift], index) => (
+        {!stage && EMBERS.map(([left, drift], index) => (
           <i key={left} className="burn-ember" style={{
             left: left + '%', '--burn-drift': drift + 'px', animationDelay: index * 35 + 'ms',
           } as CSSProperties} />

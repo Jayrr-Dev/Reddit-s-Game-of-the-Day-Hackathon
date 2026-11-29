@@ -48,6 +48,7 @@ import { moodOf } from '../../../lib/heroMood';
 import { seeded } from '../../../lib/seeded';
 import { GroundShadow, MikhaelFloorShadow } from './GroundShadow';
 import { BurnEffect } from './BurnEffect';
+import { ShockAura } from './ShockAura';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
 import { HeroFigure } from './HeroFigure';
@@ -583,9 +584,10 @@ export const HeroOnField = memo(function HeroOnField({
                     </div>
                     </div>
                   </div>
-                  {unit.hp > 0 && unit.statuses.burn > 0 && (
+                  {unit.hp > 0 && (unit.statuses.burn > 0 || unit.statuses.shock > 0) && (
                     <div className="pointer-events-none absolute" style={visualBoxStyle(unit, size, secondPhase)}>
-                      <BurnEffect active />
+                      {unit.statuses.burn > 0 && <BurnEffect stacks={unit.statuses.burn} />}
+                      {unit.statuses.shock > 0 && <ShockAura />}
                     </div>
                   )}
                   <HexAura hex={unit.statuses.hex} source={player} />
