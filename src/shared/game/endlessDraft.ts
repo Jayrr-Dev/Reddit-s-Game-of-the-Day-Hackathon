@@ -1,4 +1,4 @@
-import { ALL_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
+import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 import { hashSeed, pickDistinct, pickWeighted } from './rng.ts';
 import { keepsUniqueLimit } from './unique.ts';
 import { isStarterName, type StarterName } from './starters.ts';
@@ -63,7 +63,7 @@ export function endlessDraftSize(draft: EndlessDraft): number {
 /** Draft only currently playable player/neutral cards; Imbues keep their shop/drop rules. */
 function isDraftable(id: CardId): boolean {
   const card = getCard(id);
-  return isCardInPlay(id) && card.pool !== 'unit' && card.type !== 'imbue';
+  return isCardInPlay(id) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id) && card.pool !== 'unit' && card.type !== 'imbue';
 }
 
 /** Read saved picks as identities, not old positions in the offer list. */

@@ -1,11 +1,11 @@
 import { isUniqueInDeck } from './unique.ts';
-import { ALL_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
+import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 
 export const SHOP_IMBUE_ID = 'imbue-card';
 export const IMBUE_PRICE = 85;
 export const ALBUM_SLOTS = 4;
 export const MAX_CARRY_CARDS = ALBUM_SLOTS;
-export const IMBUE_CARDS = ALL_CARD_IDS.filter(id => getCard(id).type === 'imbue' && isCardInPlay(id));
+export const IMBUE_CARDS = ALL_CARD_IDS.filter(id => getCard(id).type === 'imbue' && isCardInPlay(id) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
 export type CarryCard = { id: string; cardId: CardId; source: 'shop' | 'ferryman' | 'pandora' | 'test' | 'grant'; spent?: string; discarded?: true };
 export type CarryCards = Partial<Record<string, CarryCard>>;
 

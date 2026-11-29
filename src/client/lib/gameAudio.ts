@@ -390,7 +390,7 @@ export function playCardSound(id: CardId) {
       return playSound('move');
     case 'buff': {
       const statGains = card.effects.filter(effect => effect.kind === 'buff' || effect.kind === 'wrath');
-      const major = card.cost >= 2 || card.rarity === 'rare' || card.rarity === 'legendary' || statGains.length > 1;
+      const major = card.cost >= 2 || card.rarity === 'rare' || card.rarity === 'epic' || card.rarity === 'legendary' || statGains.length > 1;
       return playSound(major ? 'buffMajor' : 'buffMinor', 1, major ? .85 : .74);
     }
     case 'utility':

@@ -4,7 +4,7 @@
 // stops shift the odds toward rarer cards.
 // ===================================================================
 
-import { CAMPAIGN_CARD_REGIONS, cardsOfRarity, getCard, type CardId } from './cards.ts';
+import { CAMPAIGN_CARD_REGIONS, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard, type CardId } from './cards.ts';
 import { signatures, type StarterName } from './starters.ts';
 import type { StopKind } from './kingdom.ts';
 import { pickOne, pickWeighted, type RngResult, type RngState } from './rng.ts';
@@ -48,6 +48,17 @@ const GRAND_BATTLE_ODDS: RarityWeights = [
   { item: 'uncommon', weight: 12 }, { item: 'rare', weight: 68 }, { item: 'legendary', weight: 20 },
 ];
 
+type StoryRewardSource = 'horde' | 'elite' | 'champion';
+type RewardRarity = Exclude<CardRarity, 'basic'>;
+
+/** Per-slot Story preview targets, before empty tiers are removed. */
+export const STORY_PREVIEW_CARD_ODDS: Readonly<Record<StoryRewardSource, Readonly<Record<RewardRarity, number>>>> = {
+  horde: { common: 60, uncommon: 30, rare: 7, epic: 2, legendary: 1 },
+  elite: { common: 45, uncommon: 35, rare: 13, epic: 5, legendary: 2 },
+  champion: { common: 0, uncommon: 0, rare: 55, epic: 30, legendary: 15 },
+};
+const REWARD_RARITIES: readonly RewardRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
 // --- SKILL TREE ODDS ---
 /** True when a card lays an affliction on someone (Poison, Bleed, Hex ...). */
 const appliesAffliction = (cardId: CardId): boolean =>
@@ -63,6 +74,20 @@ const offerBonusOf = (cardId: CardId, picks: readonly SkillPick[]): number => {
   const type = getCard(cardId).type;
   const afflictionBonus = appliesAffliction(cardId) ? afflictionChanceBonusOf(picks) : 0;
   return Math.max(cardChanceBonusOf(picks, type), afflictionBonus);
+};
+
+const offerWeight = (item: CardId, starter: StarterName | undefined, picks: readonly SkillPick[], campaignRegion: number | undefined): number => {
+  const type = getCard(item).type;
+  const regional = campaignRegion !== undefined && CAMPAIGN_CARD_REGIONS[item] !== undefined &&
+    campaignRegion - CAMPAIGN_CARD_REGIONS[item]! <= 1;
+  return (starter && type === getCard(signatures[starter]).type ? 3 : 1) *
+    (regional ? 2.5 : 1) * (1 + offerBonusOf(item, picks));
+};
+
+/** Pick at the same next RNG position regardless of whether bonuses apply. */
+const pickCard = (rng: RngState, pool: readonly CardId[], weightOf: (item: CardId) => number): RngResult<CardId> => {
+  if (pool.every((item) => weightOf(item) === 1)) return pickOne(rng, pool);
+  return pickWeighted(rng, pool.map((item) => ({ item, weight: weightOf(item) })));
 };
 
 // --- ROLLS ---
@@ -92,22 +117,12 @@ const rollOneOffer = (
   const [rarity, afterRarity] = pickWeighted(state, weights);
   const fullPool = cardsOfRarity(rarity).filter(id =>
     (!specialImbues || getCard(id).type !== 'imbue') &&
-    (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= (campaignRegion ?? -1));
+    (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= (campaignRegion ?? -1) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
   const allowed = fullPool.filter((id) => !barred.includes(id));
   const pool = allowed.length ? allowed : fullPool;
   const fresh = pool.filter((id) => !taken.includes(id));
   const candidates = fresh.length ? fresh : pool;
-  const preferredType = starter ? getCard(signatures[starter]).type : undefined;
-  // Weight = starter preference (x3) times the skill tree's type bonus.
-  const weightOf = (item: CardId): number => {
-    const type = getCard(item).type;
-    const regional = campaignRegion !== undefined && CAMPAIGN_CARD_REGIONS[item] !== undefined &&
-      campaignRegion - CAMPAIGN_CARD_REGIONS[item]! <= 1;
-    return (type === preferredType ? 3 : 1) * (regional ? 2.5 : 1) * (1 + offerBonusOf(item, skillPicks));
-  };
-  const isEven = candidates.every((item) => weightOf(item) === 1);
-  if (isEven) return pickOne(afterRarity, candidates);
-  return pickWeighted(afterRarity, candidates.map((item) => ({ item, weight: weightOf(item) })));
+  return pickCard(afterRarity, candidates, id => offerWeight(id, starter, skillPicks, campaignRegion));
 };
 
 /**
@@ -137,3 +152,47 @@ export const rollOffers = (
   }
   return offers;
 };
+
+type StoryPreviewOptions = {
+  exclude?: readonly CardId[];
+  starter?: StarterName | undefined;
+  skillPicks?: readonly SkillPick[] | undefined;
+  deck?: readonly CardId[];
+  isUnique?: UniqueCheck;
+  specialImbues?: boolean;
+};
+
+/**
+ * Version 4 Story-preview victory and reroll picker. Roll rarity before
+ * considering per-card bonuses, and renormalize over only populated tiers.
+ * Excluded and owned Unique cards never re-enter; a depleted pool returns
+ * fewer offers rather than duplicates. Legacy stop RNG stays independent.
+ */
+export function rollStoryPreviewOffers(
+  seed: RngState,
+  source: StoryRewardSource,
+  campaignRegion: number,
+  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false }: StoryPreviewOptions = {}
+): CardId[] {
+  const odds = STORY_PREVIEW_CARD_ODDS[source];
+  const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
+  const tiers = REWARD_RARITIES.filter(rarity => odds[rarity] > 0).map(rarity => ({
+    rarity,
+    available: cardsOfRarity(rarity).filter(id =>
+      !blocked.has(id) && (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= campaignRegion &&
+      (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id))
+    ),
+  }));
+  const offers: CardId[] = [];
+  let current = seed;
+  for (let slot = 0; slot < OFFER_SIZE; slot += 1) {
+    const choices = tiers.filter(({ available }) => available.length).map(item => ({ item, weight: odds[item.rarity] }));
+    if (!choices.length) break;
+    const [tier, next] = pickWeighted(current, choices);
+    const [id, afterCard] = pickCard(next, tier.available, card => offerWeight(card, starter, skillPicks, campaignRegion));
+    offers.push(id);
+    tier.available = tier.available.filter(card => card !== id);
+    current = afterCard;
+  }
+  return offers;
+}

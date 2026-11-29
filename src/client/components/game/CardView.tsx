@@ -368,6 +368,14 @@ const CARD_PICTURES: Partial<Record<CardId, string>> = {
   crownOfCinders: crownOfCindersArt,
   sunderingBlow: sunderingBlowArt,
 };
+const DECKSET_PICTURES = import.meta.glob<string>('../../assets/table/decksets/*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
+const decksetPictureOf = (id: CardId) => {
+  const stem = id.replace(/[A-Z]/g, char => '-' + char.toLowerCase());
+  return DECKSET_PICTURES['../../assets/table/decksets/' + stem + '.webp'];
+};
+
 const TYPE_PICTURES: Readonly<Partial<Record<keyof typeof CARD_LOOK, string>>> = {
   imbue: imbueArt, defend: defendArt, movement: strideArt, curse: curseArt,
   buff: buffArt, magic: pushArt, melee: meleeArt, range: rangeArt,
@@ -383,7 +391,7 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true }: {
     glyph={(card.edge && EDGE_ART[card.edge]) ?? look.glyph}
     glowVar={look.glowVar}
     look={SIZE_LOOK[size]}
-    picture={CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type]}
+    picture={decksetPictureOf(cardId) ?? CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type]}
     showGlyph={showGlyph}
   />;
 };
@@ -584,6 +592,7 @@ export const CardView = ({
       aria-label={label}
       data-card-type={cardDef.type}
       data-card-id={cardId}
+      data-card-rarity={cardDef.rarity}
       data-dense-rules={rules.length > 3 || undefined}
         aria-pressed={selected}
       data-card-size={size}

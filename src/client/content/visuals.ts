@@ -277,14 +277,24 @@ export const ELEMENT_LOOK: Record<MagicElement, ElementLook> = {
 /**
  * The rarity gem on a card, one colour per tier: Basic (the starter
  * deck) has none, then Common grey, Uncommon green, Rare blue,
- * Legendary orange.
+ * Epic purple, Legendary orange.
  */
 export const RARITY_GEM: Record<CardRarity, string | null> = {
   basic: null,
   common: 'bg-ink-muted',
   uncommon: 'bg-heal',
   rare: 'bg-guard',
+  epic: 'bg-hex',
   legendary: 'bg-burn',
+};
+
+export const RARITY_LABEL: Record<CardRarity, string> = {
+  basic: 'Basic', common: 'Common', uncommon: 'Uncommon',
+  rare: 'Rare', epic: 'Epic', legendary: 'Legendary',
+};
+
+export const RARITY_ORDER: Record<CardRarity, number> = {
+  basic: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5,
 };
 
 // --- STOPS ---

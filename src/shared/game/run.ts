@@ -37,7 +37,7 @@ import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, type PandoraRunEffect } from 
 import { ringInventory, type ShopRingId } from './ringShop.ts';
 import { appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
 import { nextInt, pickDistinct, pickOne } from './rng.ts';
-import { rollOffers } from './rewards.ts';
+import { rollOffers, rollStoryPreviewOffers } from './rewards.ts';
 import { isUniqueInDeck } from './unique.ts';
 import {
   CHAMPION_VICTORY_HEAL,
@@ -328,6 +328,10 @@ const finishRun = (state: RunState, battlefield?: { stop: Stop; combat: CombatSt
   return { ...state, ringDrops: [], phase: { kind: 'fallen', ...(battlefield && { battlefield }) } };
 };
 
+/** 1–5 wave regular fights use Normal odds, 10+ waves use Elite, actual bosses always use Boss. */
+const previewRewardSource = (source: 'horde' | 'elite' | 'champion', battle: AreaBattle | undefined) =>
+  source === 'elite' && battle && battle.waves.length < BATTLE_WAVES.regimental ? 'horde' : source;
+
 const settleCombat = (
   state: RunState,
   stop: Stop,
@@ -390,11 +394,15 @@ const settleCombat = (
       ...(deckImbues && { deckImbues }), usesSpent: combat.usesSpent,
     }, { ...area, battle: area.battle + 1, wave: 0, wavePending: false });
   }
-  const offers = rollOffers(
-    stopSeed(state.dailyKey, rewardKey, state.stop),
-    source, [], state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes,
-    (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined
-  );
+  const rewardSeed = stopSeed(state.dailyKey, rewardKey, state.stop);
+  const storyPreview = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss';
+  const offers = storyPreview
+    ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
+        exclude: rare ? [rare] : [], starter: state.rewardStarter, skillPicks: state.character.skillPicks,
+        deck: rewardedDeck, specialImbues: !!copies,
+      })
+    : rollOffers(rewardSeed, source, [], state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes,
+        (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined);
   const isFinale = area?.site.kind === 'capital' && isRegionBoss && isLastRegion(state.stop);
   return {
     ...state,
@@ -791,9 +799,16 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         : state;
     case 'rerollReward': {
       if (phase.kind !== 'reward' || phase.rerolled) return state;
-      const waves = state.area?.battles[state.area.battle]?.waves.length;
-      const offers = rollOffers(stopSeed(state.dailyKey, state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll', state.stop), phase.source ?? 'horde', phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, waves, state.area?.pushes,
-        (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined);
+      const battle = state.area?.battles[state.area.battle];
+      const rewardSeed = stopSeed(state.dailyKey, state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll', state.stop);
+      const source = phase.source ?? 'horde';
+      const offers = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
+        ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
+            exclude: phase.offers, starter: state.rewardStarter, skillPicks: state.character.skillPicks,
+            deck: state.deck, specialImbues: !!state.deckImbues,
+          })
+        : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
+            !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined);
       return { ...state, phase: { ...phase, offers, rerolled: true } };
     }
     case 'pickCard':

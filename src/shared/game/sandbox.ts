@@ -20,7 +20,7 @@ import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS, PLAYER_MAX_HP } from './rules.ts
 import { describeHeroMoveList, PASSIVE_INFO, preferredPositionLabel } from './describe.ts';
 import type { MoveAction, PlayCardAction } from './run.ts';
 import type { CardId } from './cards.ts';
-import { isCustomDeckList, sandboxDeckCards, type SandboxDeckId } from './sandboxDecks.ts';
+import { isCustomDeckList, trainingDeckCards, type SandboxDeckId } from './sandboxDecks.ts';
 import type { SkillPick } from './skills.ts';
 import type { CombatState, HeroTier, HeroUnit, UnitType } from './types.ts';
 
@@ -551,7 +551,7 @@ const sandboxSetup = (
     ...(equipment && { equipment }),
     ...(traitNodes && { traitNodes }),
     ...(skillPicks && { skillPicks }),
-    deck: typeof deckId === 'string' ? sandboxDeckCards(deckId) : [...deckId],
+    deck: typeof deckId === 'string' ? trainingDeckCards(deckId) : [...deckId],
     heroIds,
     might: 1,
     seed,

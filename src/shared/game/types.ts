@@ -306,7 +306,7 @@ export type CardEffect =
   | ({ kind: 'imbue' } & Imbue);
 
 /** Five tiers, rarest last; Basic is the starter deck (no gem). */
-export type CardRarity = 'basic' | 'common' | 'uncommon' | 'rare' | 'legendary';
+export type CardRarity = 'basic' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
 /**
  * A Magic card's element. It changes how the spell looks (its bolt,

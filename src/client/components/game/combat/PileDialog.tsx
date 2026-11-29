@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getCard, type CardId } from '../../../../shared/game/cards';
 import { usesOf, usesSpentOn } from '../../../../shared/game/uses';
 import type { Combatant, UsesSpent } from '../../../../shared/game/types';
+import { TabBar } from '../../ui/TabBar';
 import { CardView } from '../CardView';
 import { SCROLL_FADE_STYLE } from '../../../lib/scrollFade';
 
@@ -22,6 +23,8 @@ export type CardBrowserView = PileId | 'deck';
 
 export type PileDialogProps = {
   titleOverride?: string;
+  /** Optional curated playable version of a catalog. */
+  battleCards?: readonly CardId[] | undefined;
   focusCloseOnOpen?: boolean;
   pile: CardBrowserView;
   /** The pile's cards, top of the pile last (engine order). */
@@ -58,6 +61,7 @@ const shownOrder = (pile: CardBrowserView, cards: readonly CardId[]): CardId[] =
 export const PileDialog = ({
   pile,
   cards,
+  battleCards,
   attacker,
   titleOverride,
   focusCloseOnOpen = false,
@@ -66,7 +70,9 @@ export const PileDialog = ({
   followUpReady,
   onClose,
 }: PileDialogProps) => {
-  const entries = shownOrder(pile, cards);
+  const [view, setView] = useState<'build' | 'pool'>('build');
+  const shown = battleCards && view === 'build' ? battleCards : cards;
+  const entries = shownOrder(pile, shown);
   const { note } = PILE_TEXT[pile];
   const title = titleOverride ?? PILE_TEXT[pile].title;
   const scrollStart = useRef<{ y: number; top: number } | null>(null);
@@ -108,7 +114,8 @@ export const PileDialog = ({
           <h2 className="text-balance font-display text-lg font-black uppercase tracking-widest text-accent">
             {title} · {entries.length}
           </h2>
-          <span className="text-[11px] text-ink-muted">{note}</span>
+          {battleCards ? <TabBar ids={['build', 'pool']} labels={{ build: 'Battle deck', pool: 'Card pool' }} tab={view} onTab={setView} className="mt-1" />
+            : <span className="text-[11px] text-ink-muted">{note}</span>}
         </header>
         <div
           className="pile-dialog-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y"
@@ -129,7 +136,7 @@ export const PileDialog = ({
           onPointerCancel={() => { scrollStart.current = null; }}
           onPointerLeave={() => { scrollStart.current = null; }}
         >
-          {cards.length === 0 ? (
+          {shown.length === 0 ? (
             <p className="py-6 text-center text-sm text-ink-muted">
               No cards here.
             </p>

@@ -1,0 +1,117 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CAMPAIGN_CARD_REGIONS, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard } from './cards.ts';
+import { IMBUE_CARDS } from './carryCards.ts';
+import { conquestStops, buildAreaBattles } from './conquestAreas.ts';
+import { createHeroUnit } from './combat.ts';
+import { drawPandoraCard, PANDORA_CARD_TIERS, shopCardRarity } from './ringShop.ts';
+import { createRun, runReducer } from './run.ts';
+import { regionIndexOf, stopSeed } from './kingdom.ts';
+import { rollOffers, rollStoryPreviewOffers, STORY_PREVIEW_CARD_ODDS } from './rewards.ts';
+
+test('Story preview uses the proposed five-tier odds when all tiers have eligible cards', () => {
+  assert.deepEqual(Object.values(STORY_PREVIEW_CARD_ODDS), [
+    { common: 60, uncommon: 30, rare: 7, epic: 2, legendary: 1 },
+    { common: 45, uncommon: 35, rare: 13, epic: 5, legendary: 2 },
+    { common: 0, uncommon: 0, rare: 55, epic: 30, legendary: 15 },
+  ]);
+  const rolls = 1800;
+  for (const source of ['horde', 'elite', 'champion'] as const) {
+    const results = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 };
+    for (let seed = 0; seed < rolls; seed++) {
+      const first = rollStoryPreviewOffers(seed, source, 7)[0]!;
+      const rarity = getCard(first).rarity;
+      assert.notEqual(rarity, 'basic');
+      if (rarity !== 'basic') results[rarity]++;
+    }
+    for (const [key, target] of Object.entries(STORY_PREVIEW_CARD_ODDS[source])) {
+      const observed = 100 * results[key as keyof typeof results] / rolls;
+      if (!target) assert.equal(observed, 0, source + ':' + key);
+      else assert.ok(Math.abs(observed - target) < 3, source + ':' + key + ' = ' + observed);
+    }
+  }
+});
+
+test('Early Story rerolls redistribute unavailable Epic odds without mixing tiers, regions, or duplicates', () => {
+  for (let seed = 0; seed < 220; seed++) {
+    const initial = rollStoryPreviewOffers(seed, 'champion', 0);
+    const rerolled = rollStoryPreviewOffers(seed + 1, 'champion', 0, { exclude: initial });
+    assert.equal(initial.length, 3);
+    assert.equal(rerolled.length, 3);
+    assert.equal(new Set([...initial, ...rerolled]).size, 6);
+    assert.ok([...initial, ...rerolled].every(id =>
+      (getCard(id).rarity === 'rare' || getCard(id).rarity === 'legendary') &&
+      (CAMPAIGN_CARD_REGIONS[id] ?? 0) === 0));
+  }
+  const upperTiers = ['rare', 'epic', 'legendary'] as const;
+  const all = upperTiers.flatMap(rarity => cardsOfRarity(rarity));
+  const available = all.slice(0, 2);
+  assert.deepEqual(new Set(rollStoryPreviewOffers(0, 'champion', 7, { exclude: all.slice(2) })), new Set(available));
+  const blocked = cardsOfRarity('epic');
+  assert.ok(rollStoryPreviewOffers(0, 'champion', 7, { deck: blocked, isUnique: () => true })
+    .every(id => !blocked.includes(id)));
+});
+
+test('New Epic cards including Healing Imbue are actually obtainable only when eligible', () => {
+  const reached = Array.from({ length: 160 }, (_, seed) =>
+    rollStoryPreviewOffers(seed, 'champion', 4, { specialImbues: true })).flat();
+  assert.ok(cardsOfRarity('epic').every(id => reached.includes(id)));
+  assert.equal(shopCardRarity('mendingWax'), 'Epic');
+  assert.ok(!IMBUE_CARDS.includes('mendingWax'));
+  for (let seed = 0; seed < 150; seed++) {
+    assert.ok(rollOffers(seed, 'champion', [], undefined, [], [], undefined, false, 15, 1, 7)
+      .every(id => !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)));
+    assert.ok(!STORY_PREVIEW_DECKSET_CARD_IDS.includes(drawPandoraCard(seed, seed)));
+  }
+  assert.deepEqual(PANDORA_CARD_TIERS.map(({ weight }) => weight), [35, 30, 25, 10]);
+});
+
+test('Story reducer selects preview versus existing seeded path by rules version on reward reroll', () => {
+  const day = '2026-11-29';
+  const seed = stopSeed(day, 'reward-reroll', 15);
+  const previous = ['backhand', 'arcaneBolt', 'ruin'] as const;
+  for (const version of [3, 4] as const) {
+    const initial = createRun(day, undefined, undefined, undefined, undefined, undefined,
+      undefined, undefined, false, version);
+    const next = runReducer({
+      ...initial,
+      stop: 15,
+      phase: { kind: 'reward', source: 'champion', offers: [...previous] },
+    }, { type: 'rerollReward' });
+    assert.equal(next.phase.kind, 'reward');
+    if (next.phase.kind !== 'reward') throw new Error('Expected reward');
+    assert.deepEqual(next.phase.offers, version === 4
+      ? rollStoryPreviewOffers(seed, 'champion', regionIndexOf(15), { exclude: previous, deck: initial.deck })
+      : rollOffers(seed, 'champion', previous, undefined, [], initial.deck));
+  }
+});
+
+test('Clearing an actual V4 skirmish uses Normal preview odds from its victory seed', () => {
+  const day = '2026-11-29';
+  const stopNumber = 14;
+  const initial = createRun(day, undefined, undefined, undefined, undefined, undefined,
+    undefined, undefined, false, 4);
+  const stop = conquestStops(day, stopNumber)[0]!;
+  const site = stop.site!;
+  const battle = buildAreaBattles(site, day, stopNumber, 0, 4)[0]!;
+  assert.ok(battle.waves.length < 10 && battle.finish === 'elite');
+  const picked = runReducer(createRun(day), { type: 'chooseStop', option: 0 });
+  assert.equal(picked.phase.kind, 'combat');
+  const body = picked.phase.combat;
+  const hero = createHeroUnit('squire', 1, 1);
+  const target = { ...hero, hp: 1, row: 'front' as const, col: 1 };
+  const onFinalWave = {
+    ...initial, stop: stopNumber,
+    area: { site, stop, battles: [battle], battle: 0, wave: battle.waves.length - 1 },
+    phase: {
+      kind: 'combat' as const, stop,
+      combat: { ...body, heroes: [target], hand: ['backhand' as const], energy: 5 },
+    },
+  };
+  let next = runReducer(onFinalWave, { type: 'playCard', handIndex: 0, targetUid: target.uid });
+  if (next.area?.respite) next = runReducer(next, { type: 'battleRespite', choice: 'rest' });
+  assert.equal(next.phase.kind, 'reward');
+  const seed = stopSeed(day, 'reward:area:0', stopNumber);
+  assert.deepEqual(next.phase.offers,
+    rollStoryPreviewOffers(seed, 'horde', regionIndexOf(stopNumber), { deck: initial.deck }));
+});

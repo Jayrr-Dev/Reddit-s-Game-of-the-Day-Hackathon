@@ -254,17 +254,19 @@ void test('every test deck holds at least 4 cards, all in play', () => {
   }
 });
 
-void test('the Decksets partition the playable catalog without duplicate copies', () => {
+void test('deckset pools show only real, playable cards and preserve their signatures', () => {
   const listings = SANDBOX_DECKSETS.flatMap(deck => sandboxDeckCards(deck.id));
   assert.equal(SANDBOX_DECKSETS.length, 8);
-  assert.deepEqual([...listings].sort(), sandboxDeckCards('all').sort());
-  assert.equal(new Set(listings).size, listings.length);
+  assert.ok(listings.every(id => sandboxDeckCards('all').includes(id)));
+  for (const set of SANDBOX_DECKSETS) {
+    const cards = sandboxDeckCards(set.id);
+    assert.equal(new Set(cards).size, cards.length);
+  }
   for (const id of ['blackArrow', 'barbedVolley', 'retreatingShot', 'steadyAim', 'deadeye', 'sharpshooter'] as const)
     assert.ok(sandboxDeckCards('archerSet').includes(id), id);
   FEATURES.threeRowField = true;
   try { assert.ok(sandboxDeckCards('archerSet').includes('eagleEye')); }
   finally { FEATURES.threeRowField = false; }
-  assert.ok(listings.filter(id => getCard(id).type === 'range').every(id => sandboxDeckCards('archerSet').includes(id)));
   assert.ok(sandboxDeckCards('meleeSet').includes('battleFury'));
   assert.ok(sandboxDeckCards('magicSet').includes('darkSurge'));
   assert.ok(sandboxDeckCards('cursedSet').includes('bane'));

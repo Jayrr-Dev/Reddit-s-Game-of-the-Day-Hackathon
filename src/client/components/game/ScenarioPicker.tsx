@@ -56,6 +56,7 @@ import {
   SANDBOX_DECKSETS,
   SANDBOX_ELEMENTAL_DECKSETS,
   sandboxDeckCards,
+  trainingDeckCards,
   type SandboxDeckId,
   type CustomTrainingDeck,
 } from '../../../shared/game/sandboxDecks';
@@ -446,7 +447,7 @@ type DeckChoiceProps = {
   onPickCustom: (id: string) => void;
 };
 
-type ViewedDeck = { name: string; cards: readonly CardId[]; opener: HTMLButtonElement };
+type ViewedDeck = { name: string; cards: readonly CardId[]; battleCards?: readonly CardId[]; opener: HTMLButtonElement };
 
 /** Reuses the same presets and custom deck tiles in setup and in combat. */
 const TrainingDeckEntries = ({
@@ -489,14 +490,15 @@ const TrainingDeckEntries = ({
         <SectionHeading>{label}</SectionHeading>
         {decks.map(deck => {
           const cards = sandboxDeckCards(deck.id);
+          const battleCards = catalog ? trainingDeckCards(deck.id) : cards;
           return <div className="training-custom-tile" key={deck.id}>
             <EntryButton
-              entry={catalog ? { ...deck, blurb: cards.length + ' cards. ' + deck.blurb } : deck}
+              entry={catalog ? { ...deck, blurb: battleCards.length + '-card build · ' + cards.filter(id => getCard(id).rarity !== 'basic').length + ' reward cards. ' + deck.blurb } : deck}
               preview={<DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
               isActive={!activeCustomId && deck.id === deckId}
               onPick={() => onPickDeck(deck.id)}
             />
-            <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ name: deck.name, cards, opener: event.currentTarget })} />
+            <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ name: deck.name, cards, ...(catalog && { battleCards }), opener: event.currentTarget })} />
           </div>;
         })}
       </Fragment>
@@ -508,9 +510,9 @@ const TrainingDeckEntries = ({
 export const TrainingDeckDialog = ({
   deck, onClose, ...choices
 }: DeckChoiceProps & { deck: readonly CardId[]; onClose: () => void }) => {
-  const [viewedDeck, setViewedDeck] = useState<{ name: string; cards: readonly CardId[] } | null>(null);
+  const [viewedDeck, setViewedDeck] = useState<Omit<ViewedDeck, 'opener'> | null>(null);
   if (viewedDeck) return (
-    <PileDialog pile="deck" cards={viewedDeck.cards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+    <PileDialog pile="deck" cards={viewedDeck.cards} battleCards={viewedDeck.battleCards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
       usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setViewedDeck(null)} />
   );
   return (
@@ -601,7 +603,7 @@ export const ScenarioPicker = ({
         <MapViewDialog view={viewedMap} themePreview={themePreview} onClose={() => setViewedMap(null)} />
       )}
       {viewedDeck && (
-        <PileDialog pile="deck" cards={viewedDeck.cards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+        <PileDialog pile="deck" cards={viewedDeck.cards} battleCards={viewedDeck.battleCards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
           usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => {
             setViewedDeck(null);
             requestAnimationFrame(() => viewedDeck.opener.focus({ preventScroll: true }));

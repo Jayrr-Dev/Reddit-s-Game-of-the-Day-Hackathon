@@ -213,6 +213,7 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     common: 1,
     uncommon: 1.1,
     rare: 1.25,
+    epic: 1.4,
     legendary: 1.5,
   },
   verdict: { tooStrongAbove: 1.2, tooWeakBelow: 0.8 },

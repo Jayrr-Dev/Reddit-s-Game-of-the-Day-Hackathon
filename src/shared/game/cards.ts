@@ -653,15 +653,100 @@ export const CARDS = {
   starLance: card('Star Lance', 'magic', 3, 'uncommon', [hit(32)], { ...PIERCES, pierceCount: 1 }),
   crownOfCinders: card('Crown of Cinders', 'magic', 5, 'legendary', [hitAll(24, 2), burn(5, 'all')], FIRE),
   sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(68), knockback(2)], { ...BLUNT, keywords: ['charge'] }),
+  // CARD SET FINISHERS: each answers a distinct fight pattern.
+  sunspike: card('Sunspike', 'range', 3, 'legendary', [hit(29), burn(5)], {
+    ...FIRE, pierceCount: 2, keywords: ['piercing', 'unique'],
+  }),
+  winterbindArrow: card('Winterbind Arrow', 'range', 2, 'legendary', [hit(17), { kind: 'pin', amount: 2, target: 'one' }], {
+    ...ICE,
+  }),
+  fulgurHarpoon: card('Fulgur Harpoon', 'range', 2, 'legendary', [pull(2), hit(18)], {
+    ...LIGHTNING, keywords: ['unique', 'distance'],
+  }),
+  glacierSeal: card('Glacier Seal', 'magic', 3, 'legendary', [hitAll(10), { kind: 'frost', amount: 4, target: 'all' }], {
+    keywords: ['unique', 'hold'],
+  }),
+  winterTithe: card('Winter Tithe', 'curse', 2, 'legendary', [{ kind: 'frost', amount: 5, target: 'all' }, hex(2, 'all')], {
+    keywords: ['unique', 'remove'],
+  }),
+  stormBrand: card('Storm Brand', 'curse', 2, 'legendary', [shock(8), { kind: 'disrupt', amount: 12, target: 'one' }], {
+    keywords: ['unique'],
+  }),
+  thunderBulwark: card('Thunder Bulwark', 'defend', 2, 'legendary', [guard(18), { kind: 'brace', amount: 1 }], {
+    keywords: ['unique', 'hold'],
+  }),
+  saintWard: card('Saint Ward', 'defend', 2, 'legendary', [protect, heal(12)], {
+    keywords: ['unique'],
+  }),
+  oathOfStone: card('Oath of Stone', 'defend', 2, 'legendary', [{ kind: 'armor', amount: 3 }, guard(10)], {
+    keywords: ['unique', 'remove'],
+  }),
+  pilgrimStep: card('Pilgrim Step', 'movement', 1, 'legendary', [{ kind: 'backStep' }, heal(11)], {
+    keywords: ['unique'],
+  }),
+  ironAdvance: card('Iron Advance', 'movement', 1, 'legendary', [{ kind: 'charge' }, guard(13)], {
+    keywords: ['unique', 'hold'],
+  }),
+  crosswindStep: card('Crosswind Step', 'movement', 1, 'legendary', [{ kind: 'backStep' }, { kind: 'rush', amount: 2 }], {
+    keywords: ['unique', 'remove'],
+  }),
+  lifeThread: card('Life Thread', 'imbue', 1, 'legendary', [imbue(giftOf({ kind: 'heal', amount: 5 }))], {
+    keywords: ['unique'],
+  }),
+  crownEtching: card('Crown Etching', 'imbue', 1, 'legendary', [imbue(giftOf({ kind: 'damage', amount: 12, hits: 1, target: 'one' }))], {
+    keywords: ['unique'],
+  }),
+  wardScript: card('Ward Script', 'imbue', 1, 'legendary', [imbue(giftOf({ kind: 'guard', amount: 9 }))], {
+    keywords: ['unique'],
+  }),
+  steadyHand: card('Steady Hand', 'utility', 1, 'legendary', [cleanse, draw(2)], {
+    keywords: ['unique', 'hold'],
+  }),
+  fieldRation: card('Field Ration', 'utility', 0, 'legendary', [energy(2), draw(1)], {
+    keywords: ['unique', 'remove'],
+  }),
+
+  // DRAFT GLUE: low-cost answers that do not depend on landing a Legendary.
+  foldingGuard: card('Folding Guard', 'defend', 1, 'common', [guard(6), draw(1)]),
+  threadTheNeedle: card('Thread the Needle', 'range', 1, 'common', [hit(5), draw(1)]),
+  hookAndFade: card('Hook and Fade', 'movement', 1, 'uncommon', [{ kind: 'backStep' }, guard(7)]),
+  groundedBolt: card('Grounded Bolt', 'range', 1, 'uncommon', [hit(7), { kind: 'pin', amount: 1, target: 'one' }]),
+  unweave: card('Unweave', 'magic', 1, 'uncommon', [{ kind: 'dispel', amount: 1, target: 'one' }, draw(1)]),
+  clearMind: card('Clear Mind', 'utility', 1, 'common', [cleanse, draw(1)]),
+
+  // EPIC: mid-campaign counter tools, not raw-stat upgrades to basic attacks.
+  emberParry: card('Ember Parry', 'defend', 2, 'epic', [guard(12), cleanse]),
+  rimePassage: card('Rime Passage', 'movement', 1, 'epic', [{ kind: 'backStep' }, cleanse]),
+  mendingWax: card('Mending Wax', 'imbue', 2, 'epic', [imbue(giftOf({ kind: 'cleanse' })), heal(7)]),
+  thunderheadArrow: card('Thunderhead Arrow', 'range', 2, 'epic', [hit(13), shock(5)], {
+    ...LIGHTNING, ...PIERCES, pierceCount: 1,
+  }),
+  sunderSigil: card('Sunder Sigil', 'curse', 2, 'epic', [{ kind: 'dispel', amount: 1, target: 'one' }, hex(4)]),
+  rampartRend: card('Rampart Rend', 'melee', 3, 'epic', [hit(22), knockback(1), guard(8)], BLUNT),
+
 } as const satisfies Record<string, CardDef>;
 
 // --- DERIVED DATA ---
 export type CardId = keyof typeof CARDS;
 
+/** New preview-era cards excluded from legacy reward tables. */
+export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
+  'sunspike', 'winterbindArrow', 'fulgurHarpoon', 'glacierSeal', 'winterTithe', 'stormBrand',
+  'thunderBulwark', 'saintWard', 'oathOfStone', 'pilgrimStep', 'ironAdvance', 'crosswindStep',
+  'lifeThread', 'crownEtching', 'wardScript', 'steadyHand', 'fieldRation', 'foldingGuard',
+  'threadTheNeedle', 'hookAndFade', 'groundedBolt', 'unweave', 'clearMind', 'emberParry',
+  'rimePassage', 'mendingWax', 'thunderheadArrow', 'sunderSigil', 'rampartRend',
+];
+
 /** Earliest zero-based region in which a campaign counter can be offered. */
 export const CAMPAIGN_CARD_REGIONS: Readonly<Partial<Record<CardId, number>>> = {
   thawingSalve: 0, witherTheRoots: 1, wardbreaker: 2, siegeHook: 3, skyAnchor: 4,
+  emberParry: 2, rimePassage: 2, mendingWax: 3, thunderheadArrow: 4, sunderSigil: 3, rampartRend: 4,
   cinderWard: 5, starLance: 1, crownOfCinders: 6, sunderingBlow: 6,
+  sunspike: 6, winterbindArrow: 4, fulgurHarpoon: 7, glacierSeal: 5, winterTithe: 3, stormBrand: 6,
+  thunderBulwark: 6, saintWard: 5, oathOfStone: 3, pilgrimStep: 4, ironAdvance: 5, crosswindStep: 3,
+  lifeThread: 4, crownEtching: 7, wardScript: 5, steadyHand: 3, fieldRation: 6,
+  foldingGuard: 0, threadTheNeedle: 0, hookAndFade: 1, groundedBolt: 2, unweave: 1, clearMind: 0,
 };
 
 /** Every card id, in catalog order. */
