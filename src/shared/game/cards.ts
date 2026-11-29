@@ -67,12 +67,12 @@ const shock = (amount: number, target: 'one' | 'all' = 'one'): CardEffect => ({
   amount,
   target,
 });
-/** Multiplies the target's Shock (Overcharge doubles it). */
+/** Multiplies Shock already on every enemy. */
 const amplifyShock = (factor: number): CardEffect => ({
   kind: 'amplify',
   status: 'shock',
   factor,
-  target: 'one',
+  target: 'all',
 });
 const weaken = (amount: number, target: 'one' | 'all' = 'one'): CardEffect => ({
   kind: 'weaken',

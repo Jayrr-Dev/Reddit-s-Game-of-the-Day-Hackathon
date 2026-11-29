@@ -1164,6 +1164,8 @@
   vector-effect: non-scaling-stroke;
   paint-order: stroke fill;
 }
+.card-shock-label { color: color-mix(in srgb, #9d6b00 77%, var(--color-on-parchment)); }
+.card-rule-line[data-card-shock] [data-rule-number] { color: #000; }
 .card-burn-label { color: color-mix(in srgb, var(--color-burn) 28%, var(--color-on-parchment)); }
 
 .pile-dialog {

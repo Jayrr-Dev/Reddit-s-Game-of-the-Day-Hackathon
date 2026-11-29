@@ -3078,6 +3078,19 @@ void test('lightning cards: Static Charge only shocks, Overcharge doubles it', (
   assert.equal(shockOf(doubled), laid * 2);
 });
 
+void test('Overcharge doubles existing Shock on all enemies without adding stacks to others', () => {
+  assert.deepEqual(describeCard('overcharge'), ['Double Shock', 'ALL units']);
+  const start = squireAndArcher(['overcharge']);
+  assert.equal(start.heroes.length, 2);
+  const fight = (stacks: number[]) => playCard({
+    ...start, energy: 3,
+    heroes: start.heroes.map((unit, i) => ({ ...unit, statuses: { ...unit.statuses, shock: stacks[i] ?? 0 } })),
+  }, 0, -1).heroes.map(unit => unit.statuses.shock);
+
+  assert.deepEqual(fight([4, 7]), [8, 14]);
+  assert.deepEqual(fight([4, 0]), [8, 0]);
+});
+
 // --- RANDOMLY ---
 void test('a Randomly card needs no aim and each hit picks a hero anew', () => {
   assert.deepEqual(describeCard('chaosBolt'), ['Damage 7', 'Burn 2', 'Randomly']);

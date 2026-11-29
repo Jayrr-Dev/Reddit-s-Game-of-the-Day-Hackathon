@@ -8,7 +8,6 @@ const ICON_CLASS = 'mr-0.5 inline size-[1em] align-[-0.1em]';
 const EXTRA_LOOKS: Readonly<Record<string, Look>> = {
   Target: { glyph: 'targeting', toneClass: 'text-ink' },
   Hit: { glyph: 'ruleX', toneClass: 'text-ink' },
-  Heal: { glyph: 'heart', toneClass: 'text-heal' },
   Draw: { glyph: 'cards', toneClass: 'text-ink' },
   Energy: { glyph: 'bolt', toneClass: 'text-energy' },
   Turn: { glyph: 'hourglass', toneClass: 'text-ink' },
@@ -36,14 +35,15 @@ export const CardRuleIcon = ({ line, onParchment = false }: { line: string; onPa
       <path d={isForward ? "m5 15 7-7 7 7" : "m5 9 7 7 7-7"} strokeLinejoin="round" />
     </svg>;
   }
-  const rule = line.split(' ', 1)[0] ?? '';
-  const look = rule === 'Guard' ? STATUS_LOOK.guard : rule === 'Bleed' ? STATUS_LOOK.bleed
+  const rule = /^Double Shock\b/.test(line) ? 'Shock' : line.split(' ', 1)[0] ?? '';
+  const look = rule === 'Guard' ? STATUS_LOOK.guard : rule === 'Bleed' ? STATUS_LOOK.bleed : rule === 'Shock' ? STATUS_LOOK.shock
     : (Object.hasOwn(EXTRA_LOOKS, rule) ? EXTRA_LOOKS[rule] : undefined) ?? leadingGlossaryLook(line);
   if (!look) return null;
   const { glyph, toneClass } = look;
   const ink = !onParchment ? toneClass
     : rule === 'Guard' ? 'text-[color:color-mix(in_srgb,var(--color-guard)_70%,var(--color-on-parchment))]'
-    : rule === 'Burn' || rule === 'Frost' ? `${toneClass} card-magic-icon`
+    : rule === 'Burn' || rule === 'Frost' || rule === 'Shock' ? `${toneClass} card-magic-icon`
+    : rule === 'Heal' ? 'text-boosted'
     : rule === 'Bleed' ? 'text-blood'
     : rule === 'Poison' ? 'text-[color:color-mix(in_srgb,var(--color-poison)_45%,var(--color-on-parchment))]'
     : rule === 'Remove' ? 'text-blood' : 'text-on-parchment';

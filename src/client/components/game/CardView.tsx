@@ -271,7 +271,9 @@ const RulesLine = ({ text, printed, useInfo = null, card }: {
       changeClassName={changeClass(part, printedParts[index])} />
   ) : <Fragment key={index}>{part}</Fragment>);
   return (
-    <span className="card-rule-line" data-damage-type={isDamageBuff ? undefined : damage?.kind}>
+    <span className="card-rule-line"
+      data-card-shock={/^(?:Double )?Shock\b/.test(ruleText) || undefined}
+      data-damage-type={isDamageBuff ? undefined : damage?.kind}>
       <span className="card-rule-icon">
         {damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={text} onParchment />}
       </span>
@@ -299,7 +301,7 @@ const MarkedPart = ({
   damageTitle?: string | undefined;
 }) => {
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
-  const bold = <b className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
+  const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : part === 'Shock' ? 'card-shock-label' : ''} ${changeClassName}`}>{part}</b>;
   const info = useInfo?.label === part ? useInfo : GLOSSARY[part];
   if (!info) return bold;
   return (

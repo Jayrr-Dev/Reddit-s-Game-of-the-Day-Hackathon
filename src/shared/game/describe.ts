@@ -412,7 +412,7 @@ export const describeCardEffect = (
     case 'push':
       return `${(effect.noImpactDamage ? PUSH_INFO : KNOCKBACK_INFO).label}${areaWord(effect.target ?? 'one', isMelee)} ${effect.rows}`;
     case 'amplify':
-      return amplifyLabel(effect.factor, STATUS_INFO[effect.status].label);
+      return amplifyLabel(effect.factor, STATUS_INFO[effect.status].label) + areaWord(effect.target, isMelee);
     case 'imbue':
       return imbueTag(effect.gift);
   }
@@ -706,6 +706,8 @@ const inCategory = (
   infos: readonly StatusInfo[]
 ): GlossaryEntry[] => infos.map((info) => ({ ...info, category }));
 
+export const HEAL_INFO: StatusInfo = { label: 'Heal', description: 'Restore this much HP, up to the target’s maximum.' };
+
 const CARD_USE_INFO: StatusInfo = { label: 'Uses', description: 'Limited plays per run. After the last play, **Destroy** this copy for the rest of the run.' };
 
 export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
@@ -729,6 +731,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         ...Object.values(KEYWORD_INFO),
         CARD_USE_INFO,
         DAMAGE_INFO,
+        HEAL_INFO,
         TURN_INFO,
         HIT_INFO,
         TARGET_INFO,
