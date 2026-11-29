@@ -39,14 +39,18 @@ function gateLayout(seed: number) {
     const [y, b] = nextFloat(a);
     const [scale, c] = nextFloat(b);
     rng = c;
-    const depth = (Math.floor(position / GATE_COLUMNS) + .5 + (y - .5) * .54) / GATE_ROWS;
-    const perspective = .72 + depth * .56;
-    const size = (16 + scale * 9) * 1.2 * perspective;
+    const row = Math.floor(position / GATE_COLUMNS);
+    const column = position % GATE_COLUMNS;
+    const depth = (row + .5 + (y - .5) * .54) / GATE_ROWS;
+    // Each row gets the same mix of sizes, with offsets so sizes don't line up in columns.
+    const sizeBand = (column * 7 + row * 3) % GATE_COLUMNS;
+    const sizeMix = (sizeBand + scale) / GATE_COLUMNS;
+    const size = (16 + sizeMix * 9) * 1.2;
     return {
-      x: 3 + ((position % GATE_COLUMNS) + .5 + (x - .5) * .52) * 94 / GATE_COLUMNS,
+      x: 3 + (column + .5 + (x - .5) * .52) * 94 / GATE_COLUMNS,
       y: GATE_SKY_TOP + depth * GATE_SKY_DEPTH,
       size,
-      maxWidth: 5.6 * 1.2 * perspective,
+      maxWidth: 5.6 * 1.2 * (.82 + sizeMix * .36),
       opacity: Math.min(.96, .29 + size * .022),
       spinSeconds: 19 + ((index * 23) % HEAVEN_GATES_COUNT) * 0.44,
       spinDelay: -Math.abs(c % 21),
