@@ -106,6 +106,7 @@ export type HitPop = PlayerHitPop & {
   /** Ground point captured when Knockback's bonus impact lands. */
   debrisPoint?: Point;
   firePoint?: Point;
+  fireStacks?: number;
 };
 
 /** What we remember about a hero between looks. */
@@ -435,7 +436,8 @@ const heroPopsSince = (
   element: MagicElement | undefined,
   edge: MeleeEdge | undefined,
   strikeIndex: number,
-  knockbackImpact?: readonly number[]
+  knockbackImpact?: readonly number[],
+  burnOnlyFire = false
 ): Omit<HitPop, 'id' | 'typical'>[] =>
   [...before].flatMap(([uid, old]) => {
     const unit = heroes.find((hero) => hero.uid === uid);
@@ -479,15 +481,16 @@ const heroPopsSince = (
     if (hit && isBurnKill(hit)) fireHit = hit;
     else if (source === 'magic' && element === 'fire') {
       if (hit && hit.amount > 0 && !hit.tick) fireHit = hit;
-      else if (!hit) fireHit = debuffs.find(pop => pop.kind === 'burn');
+      else if (!hit && burnOnlyFire) fireHit = debuffs.find(pop => pop.kind === 'burn');
     }
     const firePoint = fireHit ? feetPointOf(uid) ?? old.point : null;
+    const fireStacks = hit && isBurnKill(hit) ? old.burn : Math.max(1, now.burn - old.burn);
     return [...(hit ? [hit] : []), ...misses, ...gains, ...debuffs].map(
       (pop) => ({
         ...pop,
         uid,
         point,
-        ...(pop === fireHit && firePoint && { firePoint }),
+        ...(pop === fireHit && firePoint && { firePoint, fireStacks }),
         ...(pop === hit && debrisPoint && { debrisPoint }),
       })
     );
@@ -552,7 +555,8 @@ export const useHitPops = (
   history: HitHistory,
   strikeIndex: number,
   fallen: readonly HeroUnit[],
-  knockbackImpact?: readonly number[]
+  knockbackImpact?: readonly number[],
+  burnOnlyFire = false
 ): HitPop[] => {
   const [pops, add] = usePopQueue<Omit<HitPop, 'id' | 'typical'>>(history);
   const lastLookRef = useRef(new Map<number, HeroLook>());
@@ -570,12 +574,13 @@ export const useHitPops = (
       isHeroTurn ? undefined : element,
       isHeroTurn ? undefined : edge,
       strikeIndex,
-      knockbackImpact
+      knockbackImpact,
+      burnOnlyFire
     );
     lastLookRef.current = lookAt(heroes, lastLookRef.current);
     lastTurnRef.current = turn;
     if (hits.length > 0) add(hits);
-  }, [heroes, turn, isHeroTurn, cardType, element, edge, strikeIndex, fallen, knockbackImpact, add]);
+  }, [heroes, turn, isHeroTurn, cardType, element, edge, strikeIndex, fallen, knockbackImpact, burnOnlyFire, add]);
 
   return pops;
 };

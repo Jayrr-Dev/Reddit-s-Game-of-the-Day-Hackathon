@@ -9,13 +9,14 @@
   inset: 0;
   pointer-events: none;
   /* BURN TICK LOOK: one place for how far the fire swells and how the smoke looks. */
-  --burn-tick-swell: 1.38;
+  --burn-tick-swell: 1.18;
   --burn-tick-ms: 760ms;
   --smoke-size: 24%;
   --smoke-rise: -64px;
   --smoke-core: #121012d9;
   --smoke-edge: #2a262633;
 }
+.unit-burn[data-burn-light] { --burn-tick-swell: 1.1; --smoke-size: min(12%, 22px); }
 .burn-swell { position: absolute; inset: 0; transform-origin: center bottom; }
 .burn-swell[data-burn-ticked] { animation: burn-tick-swell var(--burn-tick-ms) ease-out both; }
 @keyframes burn-tick-swell {
@@ -26,7 +27,7 @@
 .burn-smoke { position: absolute; inset: 0; overflow: visible; }
 .burn-smoke-puff {
   position: absolute;
-  bottom: 34%;
+  bottom: 14%;
   width: var(--smoke-size);
   aspect-ratio: 1;
   translate: -50% 0;
@@ -60,21 +61,34 @@
   background: radial-gradient(ellipse 58% 46% at 50% 73%, #ff962766, #f84b1220 55%, transparent 82%);
 }
 .burn-bed { position: absolute; inset: 24% 4% 0; }
-.burn-effect[data-burn-stage] { opacity: .74; animation: none; }
+.burn-effect[data-burn-stage]:not([data-burn-impact]) { opacity: .74; animation: none; }
 .burn-effect[data-burn-stage] .burn-bed {
   top: auto;
   right: auto;
   left: 50%;
   bottom: max(-4px, -4%);
   translate: -50% 0;
-  width: var(--burn-width);
-  height: var(--burn-height);
+  width: min(var(--burn-width), var(--burn-width-cap));
+  height: min(var(--burn-height), var(--burn-height-cap));
   transition: width 180ms ease-out, height 180ms ease-out;
 }
-.burn-effect[data-burn-stage='1'] { --burn-width: 70%; --burn-height: 30%; opacity: .66; }
-.burn-effect[data-burn-stage='2'] { --burn-width: 88%; --burn-height: 50%; }
-.burn-effect[data-burn-stage='3'] { --burn-width: 98%; --burn-height: 72%; }
-.burn-effect[data-burn-stage] .burn-heat { inset: 50% 0 -4%; }
+.burn-effect[data-burn-stage='1'] {
+  --burn-width: 40%; --burn-height: 18%;
+  --burn-width-cap: 102px; --burn-height-cap: 30px;
+}
+.burn-effect[data-burn-stage='2'] {
+  --burn-width: 58%; --burn-height: 31%;
+  --burn-width-cap: 180px; --burn-height-cap: 57px;
+}
+.burn-effect[data-burn-stage='3'] {
+  --burn-width: 82%; --burn-height: 51%;
+  --burn-width-cap: 288px; --burn-height-cap: 112px;
+}
+.burn-effect[data-burn-stage] .burn-heat {
+  inset: auto; bottom: 0; left: 50%; translate: -50% 0;
+  width: min(var(--burn-width), var(--burn-width-cap));
+  height: min(var(--burn-height), var(--burn-height-cap));
+}
 .burn-sheet {
   position: absolute;
   bottom: 0;

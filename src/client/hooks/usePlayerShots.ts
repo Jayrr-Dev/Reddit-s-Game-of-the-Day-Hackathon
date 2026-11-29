@@ -14,7 +14,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { cardAreaTargets } from '../../shared/game/battlefield';
 import { getCard, type CardId } from '../../shared/game/cards';
-import { cleaveTargetsOf } from '../../shared/game/combat';
+import { cleaveTargetsOf, playCardSteps } from '../../shared/game/combat';
 import type { PlayCardAction } from '../../shared/game/run';
 import type { CombatState, MagicElement } from '../../shared/game/types';
 import { sweepStyleFor, type SweepStyleId } from '../content/meleeSweeps';
@@ -72,6 +72,18 @@ const SWEEP_LIFETIME_MS = 460;
  * What a card fires when played this way, or null for a card that
  * fires nothing (Melee, curses, buffs, or no damage at all).
  */
+/** Resolve the same seeded aim as the engine before the meteor falls. */
+const randomFireTarget = (combat: CombatState, action: PlayCardAction): number[] => {
+  const [first] = playCardSteps(combat, action.handIndex, action.targetUid,
+    action.targetUids, action.imbueIndex);
+  const target = first?.heroes.find(unit => {
+    const previous = combat.heroes.find(hero => hero.uid === unit.uid);
+    return previous && (previous.hp !== unit.hp || previous.guard !== unit.guard ||
+      previous.missedShots !== unit.missedShots || previous.armorSoaked !== unit.armorSoaked);
+  });
+  return target ? [target.uid] : [];
+};
+
 export const shotPlanOf = (
   combat: CombatState,
   action: PlayCardAction
@@ -86,7 +98,8 @@ export const shotPlanOf = (
   const targetUids =
     payload.target === 'all'
       ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid)
-      : (action.targetUids ?? [action.targetUid ?? -1]);
+      : fireball && payload.target === 'random' ? randomFireTarget(combat, action)
+        : (action.targetUids ?? [action.targetUid ?? -1]);
   return {
     kind: fireball ? 'fireball' : type === 'range' ? 'arrow' : 'bolt',
     handIndex: action.handIndex,

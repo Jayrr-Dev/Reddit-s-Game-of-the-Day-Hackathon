@@ -24,16 +24,16 @@ export const FallingFireball = ({ x, y, delay, duration }: {
 );
 
 /** Fire lingers on the hit layer even if its target dies. */
-export const GroundFire = () => (
-  <span className="fire-crash-flames"><BurnEffect impact /></span>
+export const GroundFire = ({ stacks = 5 }: { stacks?: number }) => (
+  <span className="fire-crash-flames"><BurnEffect stacks={stacks} impact /></span>
 );
 
 /** The crater and flames begin at impact, after the projectile lands. */
-export const FireCrash = () => (
+export const FireCrash = ({ stacks }: { stacks?: number } = {}) => (
   <span className="fire-crash">
     <span className="absolute left-1/2 top-1/2 w-[142%] -translate-1/2">
       <CombatFx kind="ground-slam" />
     </span>
-    <GroundFire />
+    <GroundFire stacks={stacks ?? 5} />
   </span>
 );

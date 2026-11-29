@@ -313,7 +313,7 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
         {pop.firePoint ? (
           <div className="absolute size-36 -translate-1/2" style={{ left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y }}>
-            {isBurnKill(pop) ? <GroundFire /> : <FireCrash />}
+            {isBurnKill(pop) ? <GroundFire stacks={pop.fireStacks ?? 1} /> : <FireCrash stacks={pop.fireStacks ?? 1} />}
           </div>
         ) : pop.debrisPoint ? (
           <div className="absolute" style={{ left: pop.debrisPoint.x - pop.point.x, top: pop.debrisPoint.y - pop.point.y }}>

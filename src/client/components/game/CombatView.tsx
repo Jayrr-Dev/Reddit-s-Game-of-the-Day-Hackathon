@@ -436,6 +436,7 @@ export const CombatView = ({
     type: CardType;
     element?: MagicElement | undefined;
     edge?: MeleeEdge | undefined;
+    burnOnlyFire: boolean;
   }>();
   // Speed lines for every movement, Rampage Charges included.
   const burst = useMovementBurst(combat);
@@ -463,7 +464,9 @@ export const CombatView = ({
         const cardId = realCombat.hand[action.handIndex];
         const card = cardId ? getCard(cardId) : undefined;
         impactCard.current = cardId;
-        setLastCard(card);
+        setLastCard(card && { ...card, burnOnlyFire: card.element === 'fire' &&
+          card.effects.some(effect => effect.kind === 'burn') &&
+          !card.effects.some(effect => effect.kind === 'damage') });
         // A blocked forced move shows feedback without stopping the card.
         const { targetUid } = action;
         if (targetUid === SELF_TARGET_UID) {
@@ -538,7 +541,8 @@ export const CombatView = ({
     hitHistory,
     cardHits.strikeIndex,
     combat.fallen,
-    cardHits.knockbackImpact
+    cardHits.knockbackImpact,
+    lastCard?.burnOnlyFire
   );
   const { pops: playerHits, health: playerHealth } = usePlayerHits(
     combat.player,

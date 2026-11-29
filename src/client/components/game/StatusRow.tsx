@@ -3,11 +3,8 @@
 // A boss's passives (gold), then Guard and any active statuses on a
 // combatant, as square chips
 // (intents are round, so effects in play read apart from what's coming).
-// Up to `rows` lines of chips (wrapping), as many as fit the space it
-// is given (measured live, see useFitCount); only once the last line is
-// full do the rest fold into an overflow chip ("[icon] +N", the icon of
-// the first hidden status). Tapping it opens a popover
-// listing every status with what it does.
+// Enemy effects wrap after six per side and never hide. Player effects
+// still collapse into +N if their corner HUD runs out of space.
 // ===================================================================
 
 import {
@@ -16,6 +13,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -405,19 +403,15 @@ const StatusPopover = ({
 );
 
 /**
- * The "+N" chip that stands in for the hidden statuses. Not a <button>:
- * hero plates sit inside the hero's own button. Its click is kept from
- * reaching the hero, so opening it never aims a card.
+ * The player's "+N" chip opens the list of effects when its HUD is full.
  */
 const OverflowChip = ({
   hidden,
   all,
-  playerAura = false,
   auraOverflow,
 }: {
   hidden: readonly StatusChip[];
   all: readonly StatusChip[];
-  playerAura?: boolean;
   auraOverflow?: 'buffs' | 'debuffs';
 }) => {
   const [placement, setPlacement] = useState<FloatingPlacement | null>(null);
@@ -455,14 +449,7 @@ const OverflowChip = ({
         onPointerDown={(event) => event.stopPropagation()}
         className="pointer-events-auto inline-flex cursor-pointer"
       >
-        {playerAura
-          ? <PlayerStatusIcon chip={{ glyph: first.glyph, toneClass: 'text-ink', isDebuff: !!first.isDebuff }} overflow={hidden.length} />
-          : <Chip
-          glyph={first.glyph}
-          text={`+${hidden.length}`}
-          toneClass="text-ink"
-          shape="square"
-        />}
+        <PlayerStatusIcon chip={{ glyph: first.glyph, toneClass: 'text-ink', isDebuff: !!first.isDebuff }} overflow={hidden.length} />
       </span>
       {placement &&
         createPortal(
@@ -474,8 +461,8 @@ const OverflowChip = ({
 };
 
 // --- COMPONENT ---
-/** Give each flank a short row; extra effects stay available through overflow. */
-const ENEMY_VISIBLE_PER_SIDE = 3;
+/** Maximum tiles per row on either side of the HP shield. */
+const ENEMY_STATUS_COLUMNS = 6;
 /** Lift an enemy tile's popover clear of the tile and the HP shield beside it (px). */
 const ENEMY_TILE_POPOVER_GAP = 22;
 
@@ -499,12 +486,10 @@ const EnemyStatusTile = ({ chip }: { chip: StatusChip }) => (
 
 /** Render one side of the HP shield, keeping the first effect closest to HP. */
 function EnemyEffectGroup({ chips, side }: { chips: readonly StatusChip[]; side: 'buffs' | 'debuffs' }) {
-  const shownCount = chips.length > ENEMY_VISIBLE_PER_SIDE ? ENEMY_VISIBLE_PER_SIDE - 1 : chips.length;
-  const shown = chips.slice(0, shownCount);
   return <div role={chips.length ? 'group' : undefined} aria-label={chips.length ? `Enemy ${side}` : undefined}
-    data-effect-side={side} className="enemy-status-grid">
-    {shown.map(chip => <EnemyStatusTile key={chip.key} chip={chip} />)}
-    {shownCount < chips.length && <OverflowChip all={chips} hidden={chips.slice(shownCount)} />}
+    data-effect-side={side} className="enemy-status-grid"
+    style={{ '--enemy-status-columns': Math.min(chips.length, ENEMY_STATUS_COLUMNS) || 1 } as CSSProperties}>
+    {chips.map(chip => <EnemyStatusTile key={chip.key} chip={chip} />)}
   </div>;
 }
 
@@ -596,7 +581,7 @@ const PlayerAuraRow = ({ chips, side, runBuff, arriving }: {
         <PlayerStatusIcon chip={{ glyph: 'eye', toneClass: 'text-ink' }} overflow={9} />
       </span>
       <div className="player-aura-row">
-        {hidden.length > 0 && <OverflowChip hidden={hidden} all={chips} playerAura auraOverflow={side} />}
+        {hidden.length > 0 && <OverflowChip hidden={hidden} all={chips} auraOverflow={side} />}
         {chips.slice(0, fitCount).map(chip => <StatusChipView key={chip.key} chip={chip} pending={arriving.has(chip.key)} />)}
       </div>
     </div>
