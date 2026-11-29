@@ -158,6 +158,8 @@ export type Combatant = {
    */
   shockBursts?: number;
   shockDamageTaken?: number;
+  /** Cleanse casts received this fight, including casts with nothing to clear. */
+  cleanseCasts?: number;
   /** Dispel casts received this fight, including casts that found no buff. */
   dispelCasts?: number;
   /** Disrupt casts received this fight, used to show the impact. */

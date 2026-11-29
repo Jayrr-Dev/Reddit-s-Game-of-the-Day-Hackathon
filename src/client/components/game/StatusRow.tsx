@@ -38,7 +38,6 @@ import {
 } from '../../../shared/game/combatant';
 import {
   WEAKEN_DAMAGE_FACTOR,
-  momentumBonusOf,
   SHOCK_BURST_FACTOR,
   TIERED_MAX_TIER,
   DIVINE_PROTECTION_TIER,
@@ -151,6 +150,7 @@ const POPOVER_MIN_ROOM_ABOVE = 200;
  * What a chip says: its stacks, Horizon distance, or a status-specific value.
  */
 const chipText = (id: StatusId, value: number): string => {
+  if (id === 'momentum') return '';
   if (id === 'protection' && value === DIVINE_PROTECTION_TIER) return 'VI';
   if (isTieredStatus(id)) return tierNumeral(value);
   return String(value);
@@ -372,7 +372,7 @@ const PlayerStatusIcon = ({ chip, overflow }: {
 const StatusChipView = ({ chip, pending }: { chip: StatusChip; pending: boolean }) => (
   <Tooltip opensOn="click" content={{
     title: chip.title,
-    description: [chip.description, chip.key === 'momentum' ? `Next Melee: **+${Math.round(100 * momentumBonusOf(Number(chip.text)))}%** base damage.` : chip.key !== 'hex' && chip.text ? `Current: **${chip.text}**.` : '']
+    description: [chip.description, chip.key !== 'hex' && chip.text ? `Current: **${chip.text}**.` : '']
       .filter(Boolean).join('\n'),
   }}>
     <button type="button" className="player-aura-button" data-player-status={chip.key}

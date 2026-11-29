@@ -292,7 +292,7 @@ void test('Charge stays available under Aloft Mikhael until a grounded unit occu
     assert.equal(beneath.travelRows, (ready.travelRows ?? 0) + 2);
     assert.equal(canPlayCard({ ...beneath, hand: ['backhand'] }, 0), false);
     assert.equal(offeredMovement(beneath), 'charge');
-    assert.equal(beneath.player.statuses.momentum, 2);
+    assert.equal(beneath.player.statuses.momentum, 1);
     const landed = playCard({ ...beneath, energy: 4, hand: ['beckon'] }, 0, approached.uid);
     assert.equal(landed.heroes[0]?.statuses.aloft, 0, 'Pull 1 grounds him at Horizon 1');
     assert.equal(landed.heroes[0]?.row, 'front');
@@ -302,8 +302,8 @@ void test('Charge stays available under Aloft Mikhael until a grounded unit occu
     assert.equal(farther.travelRows, (ready.travelRows ?? 0) + 3);
     assert.equal(farther.heroes[0]?.statuses.aloft, 3);
     assert.equal(offeredMovement(farther), 'charge');
-    assert.equal(farther.player.statuses.momentum, 3);
-    assert.equal(move(farther, 'charge').player.statuses.momentum, 3);
+    assert.equal(farther.player.statuses.momentum, 1);
+    assert.equal(move(farther, 'charge').player.statuses.momentum, 1);
     const grounded = { ...createHeroUnit('squire', approached.uid + 1, 1), row: 'front' as const, col: 0 };
     assert.equal(offeredMovement({ ...farther, heroes: [...farther.heroes, grounded] }), 'backStep');
     const pulled = playCard({ ...charged, heroes: [{ ...approached, statuses: { ...approached.statuses, aloft: 1 } }],

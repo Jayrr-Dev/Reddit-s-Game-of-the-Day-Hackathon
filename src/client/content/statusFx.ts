@@ -205,7 +205,7 @@ export const STATUS_FX: Record<FxKind, FxSpec> = {
     ],
     hasGlow: true,
   },
-  /** Momentum (Charge: boosts the next Melee card): a bolt dashes in on speed lines. */
+  /** Momentum (Charge: next Melee +50%): a bolt dashes in on speed lines. */
   momentum: {
     layers: [
       { shape: 'streak', motion: 'dash', count: 3, size: 34 },

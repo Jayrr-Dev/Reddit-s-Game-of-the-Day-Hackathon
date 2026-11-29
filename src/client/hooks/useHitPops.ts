@@ -58,6 +58,7 @@ export type PopKind =
   | 'armor'
   | BuffId
   | DebuffKind
+  | 'cleanse'
   | 'dispel'
   | 'disrupt'
   /** Shock went off: a spray of blood over the unit (quiet). */
@@ -148,6 +149,7 @@ type HeroLook = {
   enfeeble: number;
   shockBursts: number;
   shockDamageTaken: number;
+  cleanseCasts: number;
   dispelCasts: number;
   disruptCasts: number;
   bleedTaken: number;
@@ -296,6 +298,7 @@ const gainsBetween = (
 type DebuffLook = Record<DebuffKind, number> & {
   shockBursts: number;
   shockDamageTaken: number;
+  cleanseCasts: number;
   dispelCasts: number;
   disruptCasts: number;
   bleedTaken: number;
@@ -309,6 +312,7 @@ const debuffLookOf = (unit: Combatant): DebuffLook => ({
   ...unit.statuses,
   shockBursts: unit.shockBursts ?? 0,
   shockDamageTaken: unit.shockDamageTaken ?? 0,
+  cleanseCasts: unit.cleanseCasts ?? 0,
   dispelCasts: unit.dispelCasts ?? 0,
   disruptCasts: unit.disruptCasts ?? 0,
   bleedTaken: unit.bleedTaken ?? 0,
@@ -339,6 +343,7 @@ const debuffsBetween = (before: DebuffLook, after: DebuffLook): Hit[] => {
     isQuiet: true,
     ...(kind === 'shock' && { shockStacks: after.shock }),
   })).filter((debuff) => debuff.amount > 0);
+  if (after.cleanseCasts > before.cleanseCasts) laid.push({ kind: 'cleanse', amount: 0, blocked: 0, isQuiet: true });
   if (after.dispelCasts > before.dispelCasts) laid.push({ kind: 'dispel', amount: 0, blocked: 0, isQuiet: true });
   if (after.disruptCasts > before.disruptCasts) laid.push({ kind: 'disrupt', amount: 0, blocked: 0, isQuiet: true });
   const burst = shockBurstBetween(before, after);
@@ -453,6 +458,7 @@ const lookAt = (
         enfeeble: unit.statuses.enfeeble,
         shockBursts: unit.shockBursts ?? 0,
         shockDamageTaken: unit.shockDamageTaken ?? 0,
+        cleanseCasts: unit.cleanseCasts ?? 0,
         dispelCasts: unit.dispelCasts ?? 0,
         disruptCasts: unit.disruptCasts ?? 0,
         bleedTaken: unit.bleedTaken ?? 0,
@@ -504,6 +510,7 @@ const heroPopsSince = (
           enfeeble: unit.statuses.enfeeble,
           shockBursts: unit.shockBursts ?? 0,
         shockDamageTaken: unit.shockDamageTaken ?? 0,
+        cleanseCasts: unit.cleanseCasts ?? 0,
         dispelCasts: unit.dispelCasts ?? 0,
         disruptCasts: unit.disruptCasts ?? 0,
           bleedTaken: unit.bleedTaken ?? 0,

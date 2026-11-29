@@ -12,7 +12,7 @@ import {
   HEX_BURN_STACK_COST,
   HEX_ACTION_GAIN,
   BANE_AFFLICTIONS,
-  momentumBonusOf,
+  MOMENTUM_DAMAGE_FACTOR,
   RAMPAGE_MOMENTUM_MULTIPLIER,
   SHARPSHOOTER_DAMAGE_FACTOR,
   PHYSICAL_TYPES,
@@ -199,9 +199,9 @@ export const hasSharpshooterFor = (attacker: Combatant, type?: CardType) =>
 
 /** Momentum's multiplier: doubled bonus on a Rampage card. */
 const momentumFactorOf = (attacker: Combatant, isRampage: boolean): number => {
-  // Add the skill bonus to the stored Momentum tier.
+  // The base bonus (+50%) plus Bull Rush's skill ranks (+5% each).
   const bonus =
-    momentumBonusOf(attacker.statuses.momentum) + momentumSkillBonusOf(attacker.skillPicks);
+    MOMENTUM_DAMAGE_FACTOR - 1 + momentumSkillBonusOf(attacker.skillPicks);
   return 1 + bonus * (isRampage ? RAMPAGE_MOMENTUM_MULTIPLIER : 1);
 };
 

@@ -1,4 +1,16 @@
 .pov-buff-streaks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pov-cleanse-wash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 43%, transparent 28%, rgb(255 255 255 / .08) 58%, rgb(255 255 255 / .48) 100%);
+  animation: pov-cleanse-wash 900ms ease-out both;
+}
+@keyframes pov-cleanse-wash {
+  0%, 100% { opacity: 0; }
+  28% { opacity: 1; }
+  60% { opacity: .65; }
+}
+
 .pov-buff-streaks > i {
   position: absolute;
   width: var(--streak-width);

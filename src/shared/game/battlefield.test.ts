@@ -255,7 +255,7 @@ void test('Charge is free unless it continues a movement streak; the front line 
   assert.equal(move(consecutive, 'charge'), consecutive);
 });
 
-void test('charging gives Momentum: the next Melee card hits 25% harder, once', () => {
+void test('charging gives Momentum: the next Melee card hits 50% harder, once', () => {
   const felled = playCard(
     fight(['squire', 'priest'], ['ruin', 'twinDaggers', 'backhand']),
     0,
@@ -264,9 +264,9 @@ void test('charging gives Momentum: the next Melee card hits 25% harder, once', 
   const charged = move({ ...felled, energy: 3 }, 'charge');
   assert.equal(charged.player.statuses.momentum, 1);
   const priest = unitOf(charged, 'priest');
-  // Backhand: 6 x 1.25 rounds down to 7, and Momentum is spent.
+  // Backhand: 6 x 1.5 = 9, and Momentum is spent.
   const struck = playCard(charged, 1, priest.uid);
-  assert.equal(priest.hp - unitOf(struck, 'priest').hp, 7);
+  assert.equal(priest.hp - unitOf(struck, 'priest').hp, 9);
   assert.equal(struck.player.statuses.momentum, 0);
 });
 

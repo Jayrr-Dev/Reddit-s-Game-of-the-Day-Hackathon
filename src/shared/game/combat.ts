@@ -1258,7 +1258,7 @@ const applyCardEffect = (
       return { ...state, player: heal(state.player, effect.amount) };
     case 'cleanse': {
       const [player, rng] = cleanseOne(state.player, state.rng);
-      return { ...state, player, rng };
+      return { ...state, player: markCleanse(player), rng };
     }
     case 'dispel':
     case 'disrupt': {
@@ -2335,6 +2335,11 @@ export const dodgeChanceOf = (stacks: number): number =>
   tierCut(stacks);
 
 /** Record the spell on its recipient without changing buff selection or damage. */
+/** Count Cleanse once per affected unit, not once per affliction removed. */
+const markCleanse = <T extends Combatant>(target: T): T => ({
+  ...target, cleanseCasts: (target.cleanseCasts ?? 0) + 1,
+});
+
 const markDispel = <T extends Combatant>(target: T): T => ({
   ...target, dispelCasts: (target.dispelCasts ?? 0) + 1,
 });

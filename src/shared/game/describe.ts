@@ -31,7 +31,6 @@ import {
   LONG_RANGE_DAMAGE_FACTOR,
   ALOFT_EVASION,
   ALOFT_HORIZON_LEVEL,
-  MOMENTUM_TIER_SUMMARY,
   SHARPSHOOTER_ACCURACY_BONUS,
   CARD_ACCURACY_BONUS,
   DEFAULT_PIERCE_COUNT,
@@ -193,7 +192,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   momentum: {
     label: 'Momentum',
-    description: `Next **Melee** card this turn: **${MOMENTUM_TIER_SUMMARY}** at 1 / 2 / 3 stacks. Charge adds 1.`,
+    description: 'Your next **Melee** card this turn deals **+50%**',
   },
   protection: {
     label: 'Protection',

@@ -32,7 +32,7 @@ const GAIN_STYLES = {
 } as const satisfies Partial<Record<StatusId & PopKind, 'magic' | 'red' | 'green'>>;
 
 export const VILLAIN_GAINS = Object.keys(GAIN_STYLES) as (keyof typeof GAIN_STYLES)[];
-export type PhysicalGainTone = 'red' | 'green';
+export type PhysicalGainTone = 'red' | 'green' | 'white';
 /** A fixed seed keeps the simpler heal seal consistent between casts. */
 const HEAL_SEED = 7;
 
@@ -51,6 +51,7 @@ const gainStyleOf = (kind: PopKind) =>
   Object.hasOwn(GAIN_STYLES, kind) ? GAIN_STYLES[kind as keyof typeof GAIN_STYLES] : undefined;
 
 export const physicalGainOf = (pop: Pick<Hit, 'kind' | 'isQuiet'>): PhysicalGainTone | undefined => {
+  if (pop.kind === 'cleanse') return 'white';
   if (pop.isQuiet) return;
   const style = gainStyleOf(pop.kind);
   return style === 'red' || style === 'green' ? style : undefined;

@@ -325,6 +325,7 @@ export const POP_LOOK: Record<Exclude<PopKind, 'hit'>, Look> = {
   shock: STATUS_LOOK.shock,
   bleed: STATUS_LOOK.bleed,
   shockBurst: STATUS_LOOK.shock,
+  cleanse: { ...INTENT_LOOK.cleanse, toneClass: 'text-white' },
   dispel: INTENT_LOOK.dispel,
   disrupt: INTENT_LOOK.disrupt,
   bleedBite: STATUS_LOOK.bleed,

@@ -8,6 +8,12 @@ test('a heal draws the simple circle on your screen', () => {
   assert.equal(gainCircleOf(pop('heal'))?.complexity, 'small');
 });
 
+test('Cleanse gets white streaks without a magic circle or floating value', () => {
+  const cleanse = pop('cleanse', { isQuiet: true });
+  assert.equal(physicalGainOf(cleanse), 'white');
+  assert.equal(gainCircleOf(cleanse), undefined);
+});
+
 test('physical gains get upward streaks, never a magic circle', () => {
   for (const kind of ['momentum', 'instinct', 'reflex', 'brace', 'reinforce', 'armor']) {
     assert.equal(physicalGainOf(pop(kind)), 'green');
