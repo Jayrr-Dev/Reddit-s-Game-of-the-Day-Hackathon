@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { mikhaelCelAt, mikhaelSwordClip, MIKHAEL_SWORD_DURATION_MS, type MikhaelAttackClip } from '../../../content/mikhaelMotion';
 import type { HeroAction } from '../../../content/heroLooks';
 import type { HeroSize } from '../../../../shared/game/types';
 import { HEAVEN_GATES_NAME } from '../../../../shared/game/heavenGates';
+import { playSound } from '../../../lib/gameAudio';
+import { prefersReducedMotion } from '../../../lib/motion';
 import { BODY_WIDTH } from '../../../lib/heroFigure';
 import { loadFullImage } from '../../../lib/imagePlaceholders';
 import { useProgressiveImage } from '../../../hooks/useProgressiveImage';
@@ -129,6 +131,16 @@ function MikhaelRally({ chargingGates }: { chargingGates: boolean }) {
 /** An original gold optical flare, pinned to the blade during the Gate wind-up. */
 function MikhaelGateStar() {
   const bloom = useId();
+  const played = useRef(false);
+  // Reduced motion shows the light immediately, without a CSS start event.
+  const playLight = useCallback(() => {
+    if (played.current) return;
+    played.current = true;
+    playSound('mikhaelSwordLight', 1, .9);
+  }, []);
+  useEffect(() => {
+    if (prefersReducedMotion()) playLight();
+  }, [playLight]);
   return <g transform={'translate(' + RALLY_SWORD_TIP.join(' ') + ')'} data-mikhael-gate-star aria-hidden="true">
     <defs>
       <radialGradient id={bloom}>
@@ -136,7 +148,10 @@ function MikhaelGateStar() {
         <stop offset="1" stopColor="#ffc459" stopOpacity="0" />
       </radialGradient>
     </defs>
-    <g className="mikhael-gate-star-bloom">
+    <g className="mikhael-gate-star-bloom"
+      onAnimationStart={event => {
+        if (event.target === event.currentTarget) playLight();
+      }}>
       <circle r="38" fill={'url(#' + bloom + ')'} />
       <g className="mikhael-gate-star-rays">
         {Array.from({ length: 16 }, (_, index) => {
