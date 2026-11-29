@@ -150,6 +150,10 @@ export const isAloft = (unit: Pick<HeroUnit, 'statuses'>): boolean =>
 export const aloftApproachOf = (unit: Pick<HeroUnit, 'approachedAloft'>): number =>
   Number(unit.approachedAloft ?? 0);
 
+/** Charge can close the gap, but the final point of Horizon always requires a Pull. */
+export const aloftDistance = (aloft: number, approach = 0): number =>
+  aloft > 0 ? Math.max(1, aloft - approach) : 0;
+
 /** Flight starts at farthest range and retains a legal footprint for landing. */
 export const combatRowOf = (unit: Pick<HeroUnit, 'row' | 'statuses' | 'approachedAloft'>): HeroRow =>
   isAloft(unit) ? activeRows()[Math.max(0, lastRowDepth() - aloftApproachOf(unit))] ?? unit.row : unit.row;
@@ -708,12 +712,26 @@ export const displacementDestinations = (heroes: readonly HeroUnit[], unit: Hero
   });
 };
 
+/** Place a flying unit on the ground using the normal flight landing seats. */
+const landAloftUnit = (heroes: HeroUnit[], unit: HeroUnit, row: HeroRow): HeroUnit[] => {
+  const land = { ...unit, row, approachedAloft: 0, statuses: { ...unit.statuses, aloft: 0 } };
+  if (row === unit.row) return heroes.map(hero => hero.uid === unit.uid ? land : hero);
+  const seats = seatInRow(heroes, unit, row, true);
+  const reserve = seats ? null : reserveColumn(heroes, unit, row, true);
+  if (!seats && reserve === null) return heroes;
+  return heroes.map(hero => {
+    if (hero.uid === unit.uid) return { ...land, col: seats?.get(unit.uid) ?? reserve ?? unit.col, inReserve: reserve !== null };
+    const col = seats?.get(hero.uid);
+    return col === undefined ? hero : { ...hero, col };
+  });
+};
+
 /** A pull spends distance in the air before it moves a grounded unit. */
 export const canPull = (heroes: readonly HeroUnit[], unit: HeroUnit) => {
   if (isImmovable(unit)) return false;
   const horizon = combatRowOf(unit);
   if (isAloft(unit))
-    return unit.statuses.aloft > 1 || unit.row === horizon ||
+    return aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) > 1 || unit.row === horizon ||
       seatInRow(heroes, unit, horizon, true) !== null || reserveColumn(heroes, unit, horizon, true) !== null;
   return hasRoomIn(heroes, unit, rowShifted(unit.row, -1));
 };
@@ -803,23 +821,11 @@ const moveRowsUpTo = (
     if (direction === -1 && unit && isAloft(unit)) {
       if (!canPull(field, unit)) break;
       const next = unit.statuses.aloft - 1;
-      if (next === 0) {
-        // Flight can land on the Horizon even for a deep boss; there its rear
-        // footprint folds onto the last row instead of needing a fourth row.
-        const row = combatRowOf(unit);
-        if (unit.row !== row) {
-          const seats = seatInRow(field, unit, row, true);
-          const reserve = seats ? null : reserveColumn(field, unit, row, true);
-          field = field.map(hero => {
-            if (hero.uid === uid) return { ...hero, row, col: seats?.get(uid) ?? reserve ?? hero.col, inReserve: reserve !== null };
-            const col = seats?.get(hero.uid);
-            return col === undefined ? hero : { ...hero, col };
-          });
-        }
-      }
-      field = field.map(hero => hero.uid === uid ? {
-        ...hero, ...(next === 0 && { approachedAloft: 0 }), statuses: { ...hero.statuses, aloft: next },
-      } : hero);
+      field = aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) === 1
+        ? landAloftUnit(field, unit, combatRowOf(unit))
+        : field.map(hero => hero.uid === uid ? {
+          ...hero, statuses: { ...hero.statuses, aloft: next },
+        } : hero);
       continue;
     }
     const moved = moveRows(field, uid, direction, false, true);

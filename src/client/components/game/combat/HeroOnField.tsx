@@ -11,6 +11,7 @@ import { CervielSecondPhase } from './CervielSecondPhase';
 import { memo, useState, type CSSProperties } from 'react';
 import {
   aloftApproachOf,
+  aloftDistance,
   drawColumnOf,
   isAloft,
   combatRowOf,
@@ -551,6 +552,7 @@ export const HeroOnField = memo(function HeroOnField({
       className={`pointer-events-auto absolute transition-[left,bottom,width,height,scale,opacity,filter] duration-500 ease-in-out motion-reduce:transition-none ${AIM_CLASS[aim]} ${action ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
       style={slot}
       data-aloft={isAloft(unit) ? unit.statuses.aloft : undefined}
+      data-mikhael-horizon={isMikhael && isAloft(unit) ? aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) : undefined}
       data-aloft-approached={isAloft(unit) ? aloftApproachOf(unit) || undefined : undefined}
       data-cloaked={unit.statuses.cloak > 0 ? '' : undefined}
       data-acting={action ? '' : undefined}

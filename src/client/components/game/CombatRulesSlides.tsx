@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ENERGY_PER_TURN, CARDS_PER_TURN, ROW_LABEL, OUT_OF_RANGE_HIT_CHANCE, REFLEX_DODGE } from '../../../shared/game/rules';
-import { KEYWORD_INFO } from '../../../shared/game/describe';
+import { KEYWORD_INFO, STATUS_INFO } from '../../../shared/game/describe';
 import { COMBAT_STATUS_SECTIONS, type ReferenceEntry } from '../../../shared/game/combatStatusReference';
 import { STATUS_LOOK } from '../../content/visuals';
 import { Glyph } from '../ui/Glyph';
@@ -67,7 +67,8 @@ const SLIDES: readonly Lesson[] = [
       ['Charge', 'If the Frontline is empty and the field can shift, close one row. Gain Momentum for your next Melee card this turn.'],
       ['Back Step', `Fall back one row if there is room. Gain Reflex: +${Math.round(REFLEX_DODGE*100)}% dodge for one enemy turn.`],
       ['Movement streak', 'Charge and Back Step start free, then share a rising cost. Card moves do not count. A full turn without either button resets it.'],
-      ['Rush and Momentum', 'Rush makes paid movements free and carries over until used. Momentum boosts the next Melee card by 50%; it is not an extra move.'],
+      ['Rush', 'Makes paid movements free and carries over until used.'],
+      ['Momentum', STATUS_INFO.momentum.description],
     ],
     example: 'A boss that occupies both lines can block Back Step.',
   },
@@ -152,7 +153,7 @@ export const CombatRulesSlides = () => {
         <div className="combat-rules-copy">
           <h3>{slide.headline}</h3>
           <dl>{slide.labels.map(([label, desc]) => (
-            <div key={label}><dt>{label}</dt><dd>{desc}</dd></div>
+            <div key={label}><dt>{label}</dt><dd><RichText text={desc} /></dd></div>
           ))}</dl>
           <p className="combat-rules-example">{slide.example}</p>
         </div>

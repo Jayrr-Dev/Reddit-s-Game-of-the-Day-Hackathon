@@ -85,7 +85,6 @@ import {
   OUT_OF_RANGE_HIT_CHANCE,
   BANE_AFFLICTIONS,
   BLEED_BITE_FACTOR,
-  RAMPAGE_MOMENTUM_FACTOR,
   EXHAUST_USES,
 } from './rules.ts';
 import { foldPerHitAfflictions, getHero } from './heroes.ts';
@@ -191,13 +190,13 @@ void test('Jump boosts the next Melee card, then the boost is spent', () => {
   const jumped = playCard(ready, 0, 0);
   assert.equal(jumped.player.statuses.momentum, 1);
   assert.equal(jumped.heroes[0]?.hp, 60);
-  assert.ok(describeCard('backhand', jumped.player).includes('Damage 9'));
+  assert.ok(describeCard('backhand', jumped.player).includes('Damage 7'));
 
   const boosted = playCard(jumped, 0, target.uid);
-  assert.equal(boosted.heroes[0]?.hp, 51, 'first Bash gets +50%');
+  assert.equal(boosted.heroes[0]?.hp, 53, 'first Bash gets +25%, rounded down');
   assert.equal(boosted.player.statuses.momentum, 0);
   const normal = playCard(boosted, 0, target.uid);
-  assert.equal(normal.heroes[0]?.hp, 45, 'second Bash is back to normal');
+  assert.equal(normal.heroes[0]?.hp, 47, 'second Bash is back to normal');
 });
 
 void test('Invincible spends one stack on an entire enemy attack and blocks every on-hit proc', () => {
@@ -1603,21 +1602,25 @@ void test('playDamageFactor combines Charge, Weaken and the target bonus', () =>
   };
   const melee = getCard('backhand');
   assert.equal(playDamageFactor(villain, squire, melee), 1);
-  assert.equal(playDamageFactor(charged, squire, melee), 1.5);
+  assert.equal(playDamageFactor(charged, squire, melee), 1.25);
   const chargedAndWeakened = {
     ...charged,
     statuses: { ...charged.statuses, weaken: 1 },
   };
-  assert.equal(playDamageFactor(chargedAndWeakened, squire, melee), 1.13);
-  // RAMPAGE doubles Momentum's bonus: +50% becomes +100%.
-  assert.equal(RAMPAGE_MOMENTUM_FACTOR, 2);
-  assert.equal(attackDamage(10, charged, 'melee'), 15);
-  assert.equal(attackDamage(10, charged, 'melee', true), 20);
+  assert.equal(playDamageFactor(chargedAndWeakened, squire, melee), 0.94);
+  // RAMPAGE doubles the bonus, not the entire attack.
+  assert.equal(attackDamage(20, charged, 'melee'), 25);
+  assert.equal(attackDamage(20, charged, 'melee', true), 30);
+  for (const [stacks, damage] of [[1, 25], [2, 30], [3, 40], [4, 40]]) {
+    const player = { ...charged, statuses: { ...charged.statuses, momentum: stacks! } };
+    assert.equal(attackDamage(20, player, 'melee'), damage);
+    assert.equal(attackDamage(20, player, 'magic'), 20);
+  }
   assert.equal(attackDamage(10, villain, 'melee', true), 10, 'no Momentum');
   const quickJab = getCard('quickJab');
   assert.ok(quickJab.keywords.includes('rampage'));
-  assert.equal(playDamageFactor(charged, squire, quickJab), 2);
-  assert.ok(describeCard('quickJab', charged).includes('Damage 6'), '3 x 2');
+  assert.equal(playDamageFactor(charged, squire, quickJab), 1.5);
+  assert.ok(describeCard('quickJab', charged).includes('Damage 4'), '3 x 1.5 rounded down');
 });
 
 /** A fresh fight against the Holy Dragon alone. */

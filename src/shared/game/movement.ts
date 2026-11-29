@@ -23,6 +23,7 @@ import {
   BACK_STEP_ROWS,
   CHARGE_COST,
   CHARGE_ROWS,
+  MOMENTUM_MAX_STACKS,
   MOVEMENT_STREAK_COST,
 } from './rules.ts';
 import type {
@@ -43,7 +44,7 @@ export type MovementDef = {
   /** How the heroes' places change when the villain moves. */
   reshape: (heroes: HeroUnit[], extraRows?: number) => HeroUnit[];
   /**
-   * The bonus for a successful move. Momentum and Reflex do not stack.
+   * The bonus for a successful move. Charge stacks Momentum; Back Step refreshes Reflex.
    */
   grants?: { status: StatusId; amount: number };
 };
@@ -61,6 +62,7 @@ const changesRows = (
 const canApproachMikhael = (unit: HeroUnit) =>
   unit.heroId === 'archangelMikhael' && isAloft(unit) && activeRows().includes('horizon');
 
+/** Track movement relative to Mikhael in flight; only Pull can ground him. */
 const withAloftApproach = (heroes: HeroUnit[], steps: number) =>
   heroes.map(unit => {
     if (!canApproachMikhael(unit)) return unit;
@@ -249,14 +251,16 @@ const skillGrant = (state: CombatState, moveId: MovementId): CombatState => {
   };
 };
 
-/** Refresh the on/off bonus without adding stacks. */
+/** Build Momentum one stack at a time; refresh other movement bonuses. */
 const grant = (
   state: CombatState,
   grants: MovementDef['grants']
 ): CombatState => {
   if (!grants) return state;
   const { statuses } = state.player;
-  const raised = Math.max(statuses[grants.status], grants.amount);
+  const raised = grants.status === 'momentum'
+    ? Math.min(MOMENTUM_MAX_STACKS, statuses.momentum + grants.amount)
+    : Math.max(statuses[grants.status], grants.amount);
   return {
     ...state,
     player: {
@@ -294,7 +298,7 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
   return recordEffects(state, { ...moved, player: frostThaw(moved.player) });
 };
 
-/** Rampage and Momentum cards grant the same non-stacking bonus as Charge. */
+/** Rampage and Momentum cards grant one stack, the same as Charge. */
 export const grantMomentum = (state: CombatState): CombatState =>
   grant(state, MOVEMENTS.charge.grants);
 

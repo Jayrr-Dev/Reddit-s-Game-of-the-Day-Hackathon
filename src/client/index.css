@@ -2288,13 +2288,16 @@ textarea,
 .hero-flight {
   scale: calc(1 - var(--aloft-progress) * 0.58);
 }
-[data-aloft-approached] .hero-flight {
-  scale: calc(1 - var(--aloft-progress) * 0.43);
+/* Mikhael's distance reads separately from altitude: approach grows the silhouette. */
+[data-mikhael-phase] .hero-flight {
+  scale: calc(1 - var(--aloft-progress) * var(--mikhael-flight-shrink, 0));
   transition: scale 320ms ease-out;
 }
-[data-aloft-approached]:not([data-aloft-approached='1']) .hero-flight { scale: calc(1 - var(--aloft-progress) * 0.31); }
+[data-mikhael-horizon='3'] { --mikhael-flight-shrink: .72; }
+[data-mikhael-horizon='2'] { --mikhael-flight-shrink: .52; }
+[data-mikhael-horizon='1'] { --mikhael-flight-shrink: .27; }
 @media (prefers-reduced-motion: reduce) {
-  [data-aloft-approached] .hero-flight { transition: none; }
+  [data-mikhael-phase] .hero-flight { transition: none; }
 }
 
 /* --- SCROLLBARS ---

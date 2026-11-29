@@ -203,11 +203,11 @@ test('Bull Rush: each rank adds 5% to the Momentum bonus', () => {
   const unit = createCombatant(30, 30);
   const charged = { ...unit, statuses: { ...unit.statuses, momentum: 1 } };
   const rank = { branch: 0, tier: 1, slot: 0 };
-  assert.equal(attackDamage(100, charged, 'melee'), 150);
+  assert.equal(attackDamage(100, charged, 'melee'), 125);
   const maxed = { ...charged, skillPicks: [rank, rank, rank, rank, rank] };
-  assert.equal(attackDamage(100, maxed, 'melee'), 175);
-  // Rampage doubles the whole bonus: +75% becomes +150%.
-  assert.equal(attackDamage(100, maxed, 'melee', true), 250);
+  assert.equal(attackDamage(100, maxed, 'melee'), 150);
+  // Rampage doubles the whole bonus: +50% becomes +100%.
+  assert.equal(attackDamage(100, maxed, 'melee', true), 200);
 });
 
 test('Light Feet: each rank adds 5% to the Reflex dodge', () => {

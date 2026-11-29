@@ -14,7 +14,7 @@ import {
 } from '../game/cards.ts';
 import {
   ELEMENT_ON_HIT,
-  MOMENTUM_DAMAGE_FACTOR,
+  momentumBonusOf,
   STACKING_BUFF_TURNS,
   TIERED_CUT_BY_TIER,
 } from '../game/rules.ts';
@@ -222,7 +222,7 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect): number => {
       // Same move as the button for the same energy: it only saves the streak.
       return curve.energyValue * movement.streakEnergySaved;
     case 'momentum':
-      return (MOMENTUM_DAMAGE_FACTOR - 1) * movement.meleeCardDamage * movement.meleeFollowsChance;
+      return momentumBonusOf(1) * movement.meleeCardDamage * movement.meleeFollowsChance;
     case 'move':
       return movement.extraRowsValue;
     default:
@@ -248,7 +248,7 @@ export const keywordValue = (
   const freeMove = freeMoveValue(config);
   switch (keyword) {
     case 'charge':
-      return freeMove + (MOMENTUM_DAMAGE_FACTOR - 1) * damage * keywords.chargeMomentumChance;
+      return freeMove + momentumBonusOf(1) * damage * keywords.chargeMomentumChance;
     case 'distance':
       return freeMove;
     case 'rampage':

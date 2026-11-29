@@ -38,12 +38,14 @@ import {
 } from '../../../shared/game/combatant';
 import {
   WEAKEN_DAMAGE_FACTOR,
+  momentumBonusOf,
   SHOCK_BURST_FACTOR,
   TIERED_MAX_TIER,
   DIVINE_PROTECTION_TIER,
   MALAISE_TURNS,
   STATUS_IS_AFFLICTION,
 } from '../../../shared/game/rules';
+import { aloftDistance } from '../../../shared/game/battlefield';
 import type {
   Combatant,
   PassiveId,
@@ -149,7 +151,6 @@ const POPOVER_MIN_ROOM_ABOVE = 200;
  * What a chip says: its stacks, Horizon distance, or a status-specific value.
  */
 const chipText = (id: StatusId, value: number): string => {
-  if (id === 'momentum') return '+50%';
   if (id === 'protection' && value === DIVINE_PROTECTION_TIER) return 'VI';
   if (isTieredStatus(id)) return tierNumeral(value);
   return String(value);
@@ -289,7 +290,8 @@ const statusChipsOf = (
       id === 'weaken' || id === 'reflex' || isTieredStatus(id);
     const once = oneUseAmount(id, total, timedBuffs);
     const amount = total;
-    const horizon = id === 'aloft' && 'approachedAloft' in combatant && combatant.approachedAloft ? Math.max(1, total - Number(combatant.approachedAloft)) : total;
+    const approach = 'approachedAloft' in combatant ? Number(combatant.approachedAloft ?? 0) : 0;
+    const horizon = id === 'aloft' ? aloftDistance(total, approach) : 0;
     const timedTurns = id === 'protection' ? combatant.cardProtectionTurns ?? 0
       : id === 'enfeeble' ? combatant.enfeebleTurns ?? 0
       : id === 'instinct' ? combatant.instinctTurns ?? 0 : 0;
@@ -312,7 +314,7 @@ const statusChipsOf = (
         : TURN_VALUE_STATUSES.has(id) && id !== 'vex' ? '' : chipText(id, amount),
       title: id === 'aloft' ? 'Horizon ' + horizon : id === 'sharpshooter' ? 'Attack Bonus'
         : id === 'instinct' && amount === TIERED_MAX_TIER ? 'Ultra Instinct' : STATUS_INFO[id].label,
-      description: id === 'aloft' ? 'Aloft. Pull ' + amount + ' to bring it down.\n' + STATUS_INFO.aloft.description.split('\n').slice(2).join('\n') : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
+      description: id === 'aloft' ? 'Aloft. Pull ' + horizon + ' to bring it down.\n' + STATUS_INFO.aloft.description.split('\n').slice(2).join('\n') : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
         : isTieredStatus(id)
         ? [
             `Tier ${id === 'protection' && amount === DIVINE_PROTECTION_TIER ? 'VI' : tierNumeral(amount)}: **${Math.round(100 * (id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%** ${id === 'protection'
@@ -370,7 +372,7 @@ const PlayerStatusIcon = ({ chip, overflow }: {
 const StatusChipView = ({ chip, pending }: { chip: StatusChip; pending: boolean }) => (
   <Tooltip opensOn="click" content={{
     title: chip.title,
-    description: [chip.description, chip.key !== 'hex' && chip.text ? `Current: **${chip.text}**.` : '']
+    description: [chip.description, chip.key === 'momentum' ? `Next Melee: **+${Math.round(100 * momentumBonusOf(Number(chip.text)))}%** base damage.` : chip.key !== 'hex' && chip.text ? `Current: **${chip.text}**.` : '']
       .filter(Boolean).join('\n'),
   }}>
     <button type="button" className="player-aura-button" data-player-status={chip.key}
