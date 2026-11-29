@@ -14,9 +14,14 @@ import { MikhaelIdleWind, MikhaelSwordRig } from './MikhaelSwordRig';
 // Keep the free hand and full spear shaft for the existing attack animation.
 const SPEAR_BODY = 'M344 295 376 318 391 286 355 285 350 249 410 246 416 222 423 246 475 252 474 281 449 290 460 332 474 346 496 352 524 398 500 414 515 423 533 416 553 424 579 434 615 460 647 457 657 486 647 510 623 522 590 518 579 498 573 481 539 471 523 469 497 460 476 450 460 468 450 499 466 521 493 551 536 610 594 709 598 844H166V689L177 641 233 601 275 570 248 567 266 542 302 527 320 508 349 495 364 480 374 455 382 448 366 434 353 420 339 390 333 351Z';
 // Keep both feather fans on each side together: same phase-one cel, timing and silhouette.
+// The cel's lower fans are cut where they meet the sword arm and shield. At 3.64x
+// that cut lands well outside the spear body and left a dark gap, so each side
+// is pulled in and skewed (lower fan toward the body, upper fan outward) until
+// the cut edge tucks behind the armor. The left cut also stops short of the
+// phase-one sword blade, which used to show as a grey sliver by the boots.
 const SWORD_IDLE_WINGS = [
-  { clip: 'M0 0H300L319 159 324 174 320 184 312 196 309 219 300 236 290 304H0Z', from: [318, 181], to: [336, 344] },
-  { clip: 'M704 0H400L386 152 378 169 376 182 387 194 412 209 425 224 418 304H704Z', from: [378, 181], to: [467, 347] },
+  { clip: 'M0 0H300L319 159 324 174 320 184 312 196 309 219 300 236 280 262 268 304H0Z', from: [318, 181], to: [366, 344], skew: 14 },
+  { clip: 'M704 0H400L386 152 378 169 376 182 387 194 412 209 425 224 418 304H704Z', from: [378, 181], to: [407, 347], skew: -24 },
 ] as const;
 const PHASE_TWO_WING_SCALE = 3.64;
 const SPEAR_ARM = 'M71 443 146 364 160 370 289 279 305 263 322 256 341 254 607 96 615 76 646 79 628 105 340 273 331 290 317 299 319 316 333 323 351 322 374 344 385 370 379 395 355 409 325 403 302 398 282 383 270 367 264 344 279 319 287 308 298 298 173 379 164 402Z';
@@ -78,8 +83,8 @@ export function MikhaelFigure({ size, phase, action }: { size: HeroSize; phase?:
     </defs>
     <g>
       <g className="mikhael-rig-stance" style={{ transformOrigin: '380px 805px' }}>
-        {SWORD_IDLE_WINGS.map(({ from, to: [x, y] }, index) => <g key={index} data-phase-one-wing
-          transform={`translate(${x} ${y}) scale(${PHASE_TWO_WING_SCALE}) translate(${-from[0]} ${-from[1]})`}>
+        {SWORD_IDLE_WINGS.map(({ from, to: [x, y], skew }, index) => <g key={index} data-phase-one-wing
+          transform={`translate(${x} ${y}) skewX(${skew}) scale(${PHASE_TWO_WING_SCALE}) translate(${-from[0]} ${-from[1]})`}>
           <use href={wings} clipPath={`url(#${id}-wing${index})`} filter={`url(#${id}-ivory)`} />
         </g>)}
         <use href={art} mask={'url(#' + id + '-body)'} />
