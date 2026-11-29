@@ -11,6 +11,23 @@
 .pov-damage-brush { fill: var(--hurt-brush); opacity: .53; }
 .pov-damage-fray { fill: none; stroke: var(--hurt-glow); stroke-width: 4px; opacity: .28; }
 .pov-damage-fleck { fill: var(--hurt-brush); opacity: .65; }
+.pov-damage-wash:is([data-damage-overlay="melee"], [data-damage-overlay="bleed"]) {
+  background: radial-gradient(ellipse at center, transparent calc(var(--hurt-depth) - 8%),
+    color-mix(in srgb, var(--hurt-glow) 16%, transparent) 73%,
+    color-mix(in srgb, var(--hurt-edge) 75%, transparent) 101%, var(--hurt-edge) 130%);
+}
+.pov-damage-wash:is([data-damage-overlay="melee"], [data-damage-overlay="bleed"]) .pov-damage-brush {
+  filter: blur(17px);
+  opacity: .38;
+}
+.pov-damage-wash:is([data-damage-overlay="melee"], [data-damage-overlay="bleed"]) .pov-damage-fray {
+  stroke-width: 13px;
+  filter: blur(6px);
+  opacity: .09;
+}
+.pov-damage-wash:is([data-damage-overlay="melee"], [data-damage-overlay="bleed"]) .pov-damage-fleck {
+  opacity: .38;
+}
 @keyframes pov-damage-wash {
   0% { opacity: 0; }
   12% { opacity: var(--hurt-peak); }
