@@ -28,6 +28,7 @@ import { lookOfTerm } from '../../content/glossaryLooks';
 import type { Look } from '../../content/visuals';
 import {
   placeFloating,
+  TRIGGER_GAP,
   type FloatingPlacement,
 } from '../../lib/floatingPlacement';
 
@@ -66,13 +67,13 @@ const POPOVER_MIN_ROOM_ABOVE = 150;
 const HEX_MIN_ROOM_ABOVE = 180;
 
 /** The portal uses the same width as its placement, including on phones. */
-const placementFor = (trigger: Element, title: string, isPopover: boolean): Placement => {
+const placementFor = (trigger: Element, title: string, isPopover: boolean, gap: number): Placement => {
   const requested = trigger.closest('[data-tooltip-size]')?.getAttribute('data-tooltip-size');
   const size = requested === 'medium' || requested === 'large' ? requested : 'default';
   const isHex = title === 'Hex';
   const width = Math.min(size === 'large' ? 272 : isHex ? HEX_WIDTH : size === 'medium' ? 240 : MAX_WIDTH, window.innerWidth - 16);
   const room = size === 'large' ? 200 : size === 'medium' || isHex ? HEX_MIN_ROOM_ABOVE : isPopover ? POPOVER_MIN_ROOM_ABOVE : MIN_ROOM_ABOVE;
-  return { ...placeFloating(trigger.getBoundingClientRect(), width, room), width, size };
+  return { ...placeFloating(trigger.getBoundingClientRect(), width, room + gap - TRIGGER_GAP, gap), width, size };
 };
 
 // --- SUBCOMPONENTS ---
@@ -175,6 +176,7 @@ export const Tooltip = ({
   children,
   isInline = false,
   opensOn = 'hover',
+  gap = TRIGGER_GAP,
 }: {
   content: TooltipContent;
   children: ReactNode;
@@ -185,6 +187,8 @@ export const Tooltip = ({
   isInline?: boolean;
   /** "hover" (default): hover or long press. "click": a popover. */
   opensOn?: 'hover' | 'click';
+  /** Space between the label and the trigger (px). */
+  gap?: number;
 }) => {
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [labelHost, setLabelHost] = useState<Element | null>(null);
@@ -208,7 +212,7 @@ export const Tooltip = ({
       const trigger = triggerRef.current;
       if (!trigger) return;
       setLabelHost(labelHostOf(trigger));
-      setPlacement(placementFor(trigger, content.title, false));
+      setPlacement(placementFor(trigger, content.title, false, gap));
     }, delayMs);
   };
 
@@ -250,7 +254,7 @@ export const Tooltip = ({
     const trigger = triggerRef.current;
     if (!trigger) return;
     setLabelHost(labelHostOf(trigger));
-    const next = placementFor(trigger, content.title, true);
+    const next = placementFor(trigger, content.title, true, gap);
     setPlacement((open) => open ? null : next);
   };
   const popoverHandlers = {
