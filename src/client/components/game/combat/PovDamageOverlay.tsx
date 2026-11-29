@@ -5,6 +5,7 @@ import { seeded, spread } from '../../../lib/seeded';
 import './pov-damage-overlay.css';
 
 type Ink = { glow: string; edge: string; brush: string };
+const RAPTURE = { glow: '#ffe6ae', edge: '#af7627', brush: '#fff3cf' };
 const ARCANE = { glow: '#fffefa', edge: '#e5edff', brush: '#ffffff' };
 const ELEMENTS: Record<MagicElement, Ink> = {
   fire: { glow: '#ff8b25', edge: '#8f1405', brush: '#ffd176' },
@@ -28,6 +29,7 @@ function inkOf(pop: PlayerHitPop): { type: string; ink: Ink } {
   if (pop.tick === 'burn') return { type: 'fire', ink: ELEMENTS.fire };
   if (pop.tick === 'poison') return { type: 'poison', ink: POISON };
   if (pop.tick === 'hex' || pop.source === 'curse' || !pop.source) return { type: 'hex', ink: HEX };
+  if (pop.raptureBeat !== undefined) return { type: 'rapture', ink: RAPTURE };
   if (pop.source === 'range') return { type: 'projectile', ink: PROJECTILE };
   if (pop.source === 'magic') return pop.element
     ? { type: pop.element, ink: ELEMENTS[pop.element] }

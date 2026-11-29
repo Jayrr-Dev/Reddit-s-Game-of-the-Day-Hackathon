@@ -59,7 +59,7 @@ import {
   scornBonus,
   offensiveBonus,
   castProtection,
-  castDivineProtection,
+  castRankedProtection,
   castTimedProtection,
   tickProtection,
   tierCut,
@@ -104,7 +104,7 @@ import {
   reapDamage,
 } from './combatant.ts';
 import { isLongRangeOn } from './features.ts';
-import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_JUDGMENT_HP, MIKHAEL_JUDGMENT_PULSES, type HeroId } from './heroes.ts';
+import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_JUDGMENT_HP, MIKHAEL_JUDGMENT_PULSES, MIKHAEL_RAPTURE_SKY_OPEN, type HeroId } from './heroes.ts';
 // A cycle (movement.ts reads combatOutcome) is safe: both sides only
 // call each other inside functions, never while loading.
 import { grantMomentum, hasRoomFor, moveFree, moveFromCard } from './movement.ts';
@@ -313,9 +313,14 @@ export const plannedHeroMove = (
 ): PlannedMove | null => {
   const definition = getHero(unit.heroId);
   const moves = movesForHeroPhase(unit, definition);
-  // Judgment interrupts the cycle once at low HP, then resumes where he left off.
-  const judgment = unit.phase === 2 && !unit.finalJudgmentCast && unit.hp <= unit.maxHp * MIKHAEL_JUDGMENT_HP
+  // Cast at low HP, leaving one full player turn before firing. Healing cannot cancel a prepared seal.
+  const judgment = unit.phase === 2 && !unit.finalJudgmentCast && (unit.raptureReady || unit.hp <= unit.maxHp * MIKHAEL_JUDGMENT_HP)
     ? moves.find(move => move.name === MIKHAEL_FINAL_JUDGMENT) : undefined;
+  if (judgment && !unit.raptureReady) return {
+    move: { ...judgment, effects: unit.statuses.malaise > 0 ? [{ kind: 'raptureWindup' }] :
+      [{ kind: 'raptureWindup' }, { kind: 'protect', who: 'self', tier: 4, turns: 1 }] },
+    index: unit.moveIndex - 1,
+  };
   if (judgment) return {
     move: unit.statuses.hitLimit > 0 ? { ...judgment, effects: judgment.effects.map(effect =>
       effect.kind === 'attack' ? { ...effect, hits: 1 } : effect) } : judgment,
@@ -355,6 +360,10 @@ export const plannedHeroMove = (
 export const isSoaring = (heroMove: HeroMove): boolean =>
   heroMove.effects.some((effect) => effect.kind === 'soar');
 
+/** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
+const endsHeroActions = (move: HeroMove): boolean =>
+  isSoaring(move) || move.effects.some(effect => effect.kind === 'raptureWindup');
+
 /** Moves a hero with Vigor makes each heroes' turn. */
 const VIGOR_ACTIONS = 2;
 
@@ -387,7 +396,7 @@ export const plannedHeroMoves = (
     const next = plannedHeroMove(cursor, heroes);
     if (!next) break;
     planned.push(next);
-    if (isSoaring(next.move)) break;
+    if (endsHeroActions(next.move)) break;
     cursor = { ...cursor, moveIndex: next.index + 1 };
   }
   return planned;
@@ -2265,7 +2274,7 @@ const applyHeroEffect = (
       return updateHeroes(
         state,
         heroTargets(state, actor.uid, effect.who),
-        (unit) => effect.tier === 6 ? castDivineProtection(unit, effect.turns ?? 1)
+        (unit) => effect.tier !== undefined ? castRankedProtection(unit, effect.tier, effect.turns ?? 1)
           : effect.turns === undefined ? castProtection(unit) : castTimedProtection(unit, effect.turns)
       );
     case 'cleanse':
@@ -2287,6 +2296,8 @@ const applyHeroEffect = (
       return summonHeroes(state, actor, effect);
     case 'revive':
       return reviveFallen(state);
+    case 'raptureWindup':
+      return updateHeroes(state, [actor.uid], unit => ({ ...unit, raptureReady: true }));
     case 'apostlesGate':
       return actor.apostlesGateCast ? state : updateHeroes({
         ...state,
@@ -2513,7 +2524,7 @@ const heroActs = (
   // A move's afflictions ride its attack: one proc per landed hit.
   const effects = foldPerHitAfflictions(planned?.move.effects ?? []);
   const hasAttack = effects.some((effect) => effect.kind === 'attack');
-  const judgment = planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
+  const judgment = hasAttack && planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
   // A HIT FOR 0 PROCS NOTHING: a move whose attacks all came to 0 (missed,
   // dodged, or stopped by Armor) lays none of its effects on the villain.
   let hasLanded = false;
@@ -2537,14 +2548,14 @@ const heroActs = (
   }, hasAttack ? updateHeroes(state, [uid], revealCloak) : state);
 
   const afterBleed = acted.player.hp > 0 ? bleedOnAttack(acted.player, state.player.statuses.bleed, actor, attackBlock.bleedHits) : acted.player;
-  const isDiving = planned !== null && isAloft(actor) && !effects.some(effect => effect.kind === 'heavenGates');
+  const isDiving = planned !== null && isAloft(actor) && !effects.some(effect => effect.kind === 'heavenGates' || effect.kind === 'raptureWindup');
   const settled = updateHeroes({ ...acted, player: afterBleed }, [uid], (unit) => {
     // FROST AND SHOCK RUN AFTER EVERY ACTION, UPKEEP AFTER THE LAST ONE
     const landed = afterAction(isDiving ? withAloft(unit, 0) : unit);
     return {
       ...(isLast ? endOfTurnUpkeep(landed) : landed),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
-      ...(judgment && { finalJudgmentCast: true }),
+      ...(judgment && { finalJudgmentCast: true, raptureReady: false }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
     };
   });
@@ -2832,10 +2843,11 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
       const hasMove = planned !== null;
       // Out of moves early, or flying up: this is its last action
       // (upkeep runs now).
-      const isLast = action === actions || !hasMove || isSoaring(planned.move);
+      const isLast = action === actions || !hasMove || endsHeroActions(planned.move);
       const attackType = plannedAttackType(actor, current.heroes);
       const skyCharge = planned?.move.name === MIKHAEL_SKY_CHARGE;
-      const judgment = planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
+      const rapture = planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
+      const judgment = rapture && attackType !== null;
       const impacts: CombatState[] = [];
       const acted = heroActs(current, uid, isLast, forecast, (skyCharge || judgment) && !forecast ? beat => impacts.push(beat) : undefined);
       if (acted !== current) {
@@ -2857,8 +2869,10 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
             { actorUid: uid, attackType, move: planned.move, skyChargeBeat: 1, state: impacts.length === 3 ? impacts[1]! : current },
             { actorUid: uid, attackType, move: planned.move, skyChargeBeat: 2, state: next },
           );
+        } else if (rapture && !attackType && !forecast && planned) {
+          steps.push({ actorUid: uid, attackType: null, move: planned.move, judgmentBeat: -1, state: next });
         } else if (judgment && !forecast && planned) {
-          steps.push({ actorUid: uid, attackType: null, move: planned.move, judgmentBeat: -1, state: current });
+          steps.push({ actorUid: uid, attackType: null, move: planned.move, judgmentBeat: MIKHAEL_RAPTURE_SKY_OPEN, state: current });
           const pulses = Math.max(1, Math.min(MIKHAEL_JUDGMENT_PULSES, impacts.length));
           for (let index = 0; index < pulses; index++) steps.push({
             actorUid: uid, attackType, move: planned.move, judgmentBeat: index,

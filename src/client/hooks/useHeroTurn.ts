@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ATTACK_MS, SWORD_FIRST_IMPACT_MS, TRANSFORMATION_MS } from '../content/cervielBladePoses';
 import { endTurnSteps, type TurnStep } from '../../shared/game/combat';
+import { MIKHAEL_RAPTURE_SKY_OPEN } from '../../shared/game/heroes';
 import { HEAVEN_GATES_ELEMENT, gateFlightMs, gateImpactMs } from '../../shared/game/heavenGates';
 import type { RunAction } from '../../shared/game/run';
 import type { CombatState, HeroMove } from '../../shared/game/types';
@@ -55,7 +56,9 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   const step = steps[index];
   const next = steps[index + 1];
   const before = steps[index - 1];
-  if (step?.judgmentBeat !== undefined) return step.judgmentBeat < 0 ? 1100 : next?.judgmentBeat === undefined ? 520 : 270;
+  // One long beam; the last pulse pushes the player before its light dies away.
+  if (step?.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) return 340;
+  if (step?.judgmentBeat !== undefined) return step.judgmentBeat < 0 ? 1250 : next?.judgmentBeat === undefined ? 1050 : 570;
   if (step?.skyChargeBeat !== undefined) return step.skyChargeBeat === -1 ? 470 : step.skyChargeBeat === 2 ? 630 : 285;
   if (step?.heavenVolley) {
     const apostles = step.heavenVolley.sealOffset !== undefined;
@@ -98,7 +101,7 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
     swing:
       MELEE_SWINGS[(uid + step.state.turn) % MELEE_SWINGS.length] ?? 'slash',
     isSignature: step.move?.isSignature ?? false,
-    ...(step.move?.effects.some(effect => effect.kind === 'guard' || effect.kind === 'protect' ||
+    ...(step.judgmentBeat === undefined && step.move?.effects.some(effect => effect.kind === 'guard' || effect.kind === 'protect' ||
       effect.kind === 'wrath' || effect.kind === 'cloak') &&
       !step.move.effects.some(effect => effect.kind === 'soar') && { isBuffing: true }),
     ...(step.move?.isSignature ? { isCharging: step.isCharge === true } : {}),

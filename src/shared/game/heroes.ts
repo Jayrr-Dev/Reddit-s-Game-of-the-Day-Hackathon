@@ -177,6 +177,7 @@ const armored = (def: HeroDef, armor: number): HeroDef => ({ ...def, armor });
 export const MIKHAEL_SKY_CHARGE = 'Skybreak Trinity';
 export const MIKHAEL_FINAL_JUDGMENT = "Heaven's Rapture";
 export const MIKHAEL_JUDGMENT_PULSES = 6;
+export const MIKHAEL_RAPTURE_SKY_OPEN = -2;
 export const MIKHAEL_JUDGMENT_HP = 0.2;
 export const MIKHAEL_CHARGE_NAME = 'Heavenbreaker Charge';
 const DIVINE_SHIELD = move('Divine Shield',
@@ -549,7 +550,7 @@ export const HEROES = {
         DIVINE_SHIELD,
         signature(move('Spear of the Last Seal', { ...shoot(62), maxRange: 2 }, dispel(), knockBack(1))),
         move(APOSTLES_GATE_NAME, { kind: 'apostlesGate' }),
-        move(MIKHAEL_FINAL_JUDGMENT, { ...spell(16), hits: MIKHAEL_JUDGMENT_PULSES }),
+        move(MIKHAEL_FINAL_JUDGMENT, { ...spell(16), hits: MIKHAEL_JUDGMENT_PULSES }, knockBack(1)),
       ],
     },
   },

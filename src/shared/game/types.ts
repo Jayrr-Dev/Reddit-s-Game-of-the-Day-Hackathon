@@ -444,7 +444,7 @@ export type HeroEffect =
   | { kind: 'wrath'; amount: number; who: 'self' | 'allies' }
   | { kind: 'heal'; amount: number; who: 'self' | 'allies' }
   /** Casts Protection (a tier up); untimed casts expire at the start of the next hero turn. */
-  | { kind: 'protect'; who: 'self' | 'allies'; turns?: number; tier?: 6 }
+  | { kind: 'protect'; who: 'self' | 'allies'; turns?: number; tier?: 4 | 6 }
   | { kind: 'dispel'; amount: number }
   | { kind: 'disrupt'; amount: number }
   /** Removes random distinct afflictions from itself, or from each ally (one by default). */
@@ -462,6 +462,7 @@ export type HeroEffect =
   | { kind: 'revive' }
   | { kind: 'heavenGates' }
   | { kind: 'apostlesGate' }
+  | { kind: 'raptureWindup' }
   /**
    * Flies up out of reach (Aloft) and ends the hero's turn. Its next
    * move, a turn later, is made from the sky and brings it back down.
@@ -555,6 +556,7 @@ export type HeroUnit = Combatant & {
   onceSummoned?: true;
   apostlesGateCast?: true;
   finalJudgmentCast?: true;
+  raptureReady?: boolean;
   /** Strength multiplier from how deep into the kingdom this fight is. */
   might: number;
   row: HeroRow;

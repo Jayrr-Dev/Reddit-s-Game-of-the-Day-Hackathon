@@ -153,6 +153,8 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return villainTurn * ALOFT_EVASION * unit.soarShare;
     case 'revive':
       return unit.revive;
+    case 'raptureWindup':
+      return 0;
     case 'apostlesGate':
       return APOSTLES_GATE_COUNT * APOSTLES_SPEAR_DAMAGE;
     case 'heavenGates':

@@ -1224,6 +1224,11 @@ const describeHeroEffect = (
           label: 'Protection VI\n' + Math.round(DIVINE_PROTECTION_CUT * 100) + '% less damage · ' + turns + (turns === 1 ? ' turn.' : ' turns.'),
         };
       }
+      if (effect.tier === 4) {
+        const rank = tierNumeral(effect.tier);
+        const turns = effect.turns ?? 1;
+        return { kind: 'protect', text: rank, label: `Protection ${rank}\n${Math.round(protectionCut(effect.tier) * 100)}% less damage · ${turns} ${turns === 1 ? 'turn' : 'turns'}.` };
+      }
       const duration = effect.turns === undefined ? 'Until next turn' : effect.turns + ' turns';
       if (effect.who === 'allies') return {
         kind: 'protect', text: 'ALL', label: 'Protection · All allies\nAdds 1 tier · ' + duration + '.',
@@ -1267,6 +1272,8 @@ const describeHeroEffect = (
         text: `${effect.lines}`,
         label: `Knocks you back ${effect.lines} line${effect.lines > 1 ? 's' : ''}`,
       };
+    case 'raptureWindup':
+      return { kind: 'summon', text: '1', label: 'The seal fires next enemy turn.' };
     case 'apostlesGate':
       return { kind: 'summon', text: String(APOSTLES_GATE_COUNT), label: `${APOSTLES_SPEARS_PER_VOLLEY} holy spears after each of his next ${APOSTLES_GATE_VOLLEYS} attacks. ${APOSTLES_SPEAR_DAMAGE} Magic damage each.` };
     case 'heavenGates':

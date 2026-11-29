@@ -70,8 +70,8 @@ import {
 } from '../../hooks/useHitPops';
 import { useSmoothPoint } from '../../hooks/useSmoothPoint';
 import { HitHistory } from '../../lib/popSize';
+import { MIKHAEL_RAPTURE_SKY_OPEN } from '../../../shared/game/heroes';
 import { APOSTLES_GATE_COUNT, HEAVEN_GATES_COUNT } from '../../../shared/game/heavenGates';
-import { MikhaelJudgment } from './combat/MikhaelJudgment';
 import { HeavenGatesLayer, useGateAfterglow } from './combat/HeavenGatesLayer';
 import { AimArrow, PiercingLinks } from './combat/AimArrow';
 import { AutoAimPreview } from './combat/AutoAimPreview';
@@ -453,8 +453,8 @@ export const CombatView = ({
     if (viewRef.current?.closest('[inert]')) return;
     const judgmentBeat = heroTurn.judgmentBeat;
     if (judgmentBeat !== undefined) {
-      if (judgmentBeat < 0) playSound('tempestCharge', .84, .81);
-      if (judgmentBeat === 0) playSound('tempestSkyBreaker', .77, .96);
+      if (judgmentBeat === -1) playSound('tempestCharge', .84, .81);
+      if (judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) playSound('tempestSkyBreaker', .77, .96);
       return;
     }
     const skyBeat = heroTurn.skyChargeBeat;
@@ -715,7 +715,9 @@ export const CombatView = ({
             terrainIndex={terrainIndex}
             bossArena={bossArena}
             skyChargeBeat={heroTurn.skyChargeBeat}
-            skyTorn={(heroTurn.judgmentBeat ?? -1) >= 0 || combat.heroes.some(unit => unit.finalJudgmentCast)}
+            judgmentBeat={heroTurn.judgmentBeat ?? (combat.heroes.some(unit => unit.raptureReady) ? -1 : undefined)}
+            judgmentClosing={heroTurn.judgmentClosing && heroTurn.judgmentBeat !== -1}
+            skyTorn={(heroTurn.judgmentBeat !== undefined && heroTurn.judgmentBeat !== -1) || combat.heroes.some(unit => unit.finalJudgmentCast)}
             focusUid={controls.focusUid}
             selectedUid={controls.selectedUid}
             aimOf={controls.aimOf}
@@ -771,7 +773,6 @@ export const CombatView = ({
           getLastDraggedBox={controls.getLastDraggedBox}
         />
       </div>
-      {heroTurn.judgmentBeat !== undefined && <MikhaelJudgment beat={heroTurn.judgmentBeat} closing={heroTurn.judgmentClosing} />}
       {gateSeed !== undefined && (
         <HeavenGatesLayer
           key={gateSeed}

@@ -559,12 +559,12 @@ export const castTimedProtection = <T extends Combatant>(target: T, turns: numbe
     cardProtectionDuration: turns,
   };
 
-/** Mikhael's Divine Shield applies a fixed tier, not six ordinary casts. */
-export const castDivineProtection = <T extends Combatant>(target: T, turns: number): T =>
-  target.statuses.protection === DIVINE_PROTECTION_TIER ? target : {
+/** Apply a named Protection tier without refreshing or downgrading a stronger ward. */
+export const castRankedProtection = <T extends Combatant>(target: T, tier: number, turns: number): T =>
+  target.statuses.protection >= tier ? target : {
     ...target,
     protectionCast: true,
-    statuses: { ...target.statuses, protection: DIVINE_PROTECTION_TIER },
+    statuses: { ...target.statuses, protection: tier },
     cardProtectionTurns: turns,
     cardProtectionDuration: turns,
   };

@@ -29,7 +29,7 @@ import cave from '../../../assets/terrain/cave.webp';
 import dungeon from '../../../assets/terrain/dungeon.webp';
 import riverBridge from '../../../assets/terrain/river-bridge.webp';
 import { MikhaelArenaMotion, MikhaelStormSky, MikhaelStormCharge } from './MikhaelArenaMotion';
-import { RaptureScar } from './MikhaelJudgment';
+import { MikhaelJudgment, RaptureSky } from './MikhaelJudgment';
 import { useProgressiveImage } from '../../../hooks/useProgressiveImage';
 
 // Each artwork's distant road, gate or clearing, in image percentages.
@@ -67,10 +67,12 @@ type BackdropProps = {
   hasHorizon: boolean;
   skyChargeBeat?: -1 | 0 | 1 | 2 | undefined;
   skyTorn?: boolean | undefined;
+  judgmentBeat?: number | undefined;
+  judgmentClosing?: boolean | undefined;
 };
 
 /** Feather each stretch of ground into the one behind it as the camera moves. */
-export const Backdrop = memo(function Backdrop({ terrainIndex, bossArena, depths, hasHorizon, skyChargeBeat, skyTorn }: BackdropProps) {
+export const Backdrop = memo(function Backdrop({ terrainIndex, bossArena, depths, hasHorizon, skyChargeBeat, skyTorn, judgmentBeat, judgmentClosing }: BackdropProps) {
   const [scene, vanishingX, horizon] = bossArena
     ? [bossArena.image, bossArena.vanishingX, bossArena.horizon]
     : scenes[terrainIndex % scenes.length] ?? scenes[0];
@@ -93,9 +95,10 @@ export const Backdrop = memo(function Backdrop({ terrainIndex, bossArena, depths
   const groundMaskStart = (row: HeroRow) => bossArena?.motion === 'taxiarch' ? Math.max(43, groundStarts[row]) : groundStarts[row];
   const layer = 'parallax-layer pointer-events-none absolute -inset-x-8 inset-y-0 ';
   return (
-    <div aria-hidden="true" data-boss-arena={bossArena?.name} className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div aria-hidden="true" data-boss-arena={bossArena?.name} className="rapture-framing pointer-events-none absolute inset-0 overflow-hidden">
       <div className={layer} style={{ ...depthStyle(0.12), ...terrainStyle, filter: layerFilter('sky') }} />
-      {bossArena?.motion === 'taxiarch' && <MikhaelStormSky />}
+      {!skyTorn && bossArena?.motion === 'taxiarch' && <MikhaelStormSky />}
+      {(skyTorn || bossArena?.motion === 'taxiarch') && <RaptureSky open={!!skyTorn} />}
       {[...rows].reverse().map((row) => (
         <div key={row} data-taxiarch-layer={bossArena?.motion === 'taxiarch' ? 'static-foreground' : undefined} className={layer} style={{
           ...depthStyle(depths[row]),
@@ -104,8 +107,8 @@ export const Backdrop = memo(function Backdrop({ terrainIndex, bossArena, depths
           maskImage: `linear-gradient(transparent ${groundMaskStart(row)}%, black ${groundMaskStart(row) + 9}%)`,
         }} />
       ))}
-      {bossArena?.motion === 'taxiarch' && <MikhaelArenaMotion />}
-      {skyTorn && <RaptureScar />}
+      {!skyTorn && bossArena?.motion === 'taxiarch' && <MikhaelArenaMotion />}
+      {judgmentBeat !== undefined && <MikhaelJudgment beat={judgmentBeat} closing={!!judgmentClosing} />}
       {skyChargeBeat !== undefined && <MikhaelStormCharge key={skyChargeBeat} beat={skyChargeBeat} />}
     </div>
   );
