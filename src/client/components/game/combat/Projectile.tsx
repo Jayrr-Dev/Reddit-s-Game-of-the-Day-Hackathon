@@ -26,7 +26,7 @@ export type ProjectileFlight = {
   to: Point;
   /** Wait before it leaves (ms). */
   delayMs: number;
-  /** Resolved Burn stacks, or contact damage when it leaves no Burn. */
+  /** Meteor size: Burn or contact damage, blended with the target's HP share. */
   firePower?: number | undefined;
   /** The bow is facing the camera at release. */
   frontOnRelease?: boolean;

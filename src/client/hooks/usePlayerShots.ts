@@ -111,7 +111,7 @@ export const shotPlanOf = (
       (resolved.hexDamageTaken ?? 0) - (unit.hexDamageTaken ?? 0) +
       (resolved.poisonDamageTaken ?? 0) - (unit.poisonDamageTaken ?? 0) +
       (resolved.bleedTaken ?? 0) - (unit.bleedTaken ?? 0);
-    return [unit.uid, fireballPowerOf(unit.statuses.burn, resolved.statuses.burn, resolved.damageTaken - unit.damageTaken - extra)];
+    return [unit.uid, fireballPowerOf(unit.statuses.burn, resolved.statuses.burn, resolved.damageTaken - unit.damageTaken - extra, unit.maxHp)];
   })) : undefined;
   const meteorShower = fireball && !damage && payload.kind === 'burn' && payload.target === 'all';
   const targetUids =

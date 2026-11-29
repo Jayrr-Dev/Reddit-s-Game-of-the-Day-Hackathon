@@ -24,6 +24,7 @@ import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { didTakeCriticalHit, isCloaked } from '../../../shared/game/combatant';
 import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio } from '../../lib/mapAudio';
+import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import { isBoss } from "../../content/heroLooks";
 import { fallenWithDeathVoice } from '../../../shared/game/deathVoices';
@@ -360,7 +361,10 @@ export const CombatView = ({
       playSound('cloakVanish', 1, .86);
     }
     if (combat.player.statuses.rush > before.player.statuses.rush) playSound('rush', 1, .82);
+    const enemyGains = enemyGainCues(before.heroes, combat.heroes);
     if (combat.player.guard > before.player.guard) playSound('guardSet', 1, .8);
+    else if (enemyGains.guard) playSound('guardSet', 1, .75);
+    if (enemyGains.major) playSound('enemyMajorBuff', 1, .66);
     if (combat.player.statuses.armor > before.player.statuses.armor) playSound('armorUp', 1, .85);
     if (combat.player.hp > before.player.hp) playSound('heal', 1, .82);
     else if (combat.heroes.some(unit => before.heroes.some(old => old.uid === unit.uid && unit.hp > old.hp)))

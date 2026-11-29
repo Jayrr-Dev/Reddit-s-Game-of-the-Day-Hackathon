@@ -17,9 +17,16 @@ export function fireballScaleOf(power: number): number {
   return min + (max - min) * (amount - low) / (high - low);
 }
 
-/** When a meteor applies Burn, size it to the new total instead of the direct hit. */
-export const fireballPowerOf = (beforeBurn: number, afterBurn: number, damage: number) =>
-  afterBurn > beforeBurn ? afterBurn : Math.max(0, damage);
+const METEOR_RELATIVE_WEIGHT = .25;
+const METEOR_RELATIVE_CAP = 30;
+
+/** Favor Burn or the raw hit; mix in a bounded share of the target's max HP. */
+export function fireballPowerOf(beforeBurn: number, afterBurn: number, damage: number, maxHp: number): number {
+  const dealt = Math.max(0, damage);
+  const raw = afterBurn > beforeBurn ? afterBurn : dealt;
+  const share = Math.min(METEOR_RELATIVE_CAP, 100 * dealt / Math.max(1, maxHp));
+  return raw * (1 - METEOR_RELATIVE_WEIGHT) + share * METEOR_RELATIVE_WEIGHT;
+}
 
 const MAGIC_IMPACT_SCALES = [.85, 1.2, 1.58, 2.05] as const;
 export const magicImpactScaleOf = (damage: number) => MAGIC_IMPACT_SCALES[effectTierOf(damage)];

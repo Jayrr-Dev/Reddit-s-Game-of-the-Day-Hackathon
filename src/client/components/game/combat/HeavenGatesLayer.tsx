@@ -87,6 +87,12 @@ export const HeavenGatesLayer = ({ seed, remaining, firing, spent }: {
   useEffect(() => {
     if (firing) playSound('arcane', 1.08, .66);
   }, [seed, firing]);
+  const openingCue = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!plane || firing || spent || openingCue.current === seed) return;
+    openingCue.current = seed;
+    playSound('mikhaelSealOpen', 1, .88);
+  }, [plane, seed, firing, spent]);
   return <div ref={layer} className="heaven-gates">
     {!spent && <span className="heaven-gates-count" role="status">
       {HEAVEN_GATES_NAME} <b>{firing ? 'Volley' : `${remaining} ${remaining === 1 ? 'turn' : 'turns'}`}</b>
