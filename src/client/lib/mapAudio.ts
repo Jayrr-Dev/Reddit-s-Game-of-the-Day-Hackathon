@@ -17,6 +17,7 @@ import gatewayOfSouls from '../assets/audio/score-gateway-of-souls.ogg';
 import undertow from '../assets/audio/score-undertow.ogg';
 import battleOrchestral from '../assets/audio/score-battle-orchestral.ogg';
 import boss from '../assets/audio/boss-army-of-minotaur.ogg';
+import raptureSealLoop from '../assets/audio/mikhael-rapture-circle-loop.ogg';
 import villageGreenScore from '../assets/audio/score-map-village-green.ogg';
 import kingsRoadScore from '../assets/audio/score-map-kings-road.ogg';
 import monasteryScore from '../assets/audio/score-map-monastery.ogg';
@@ -48,6 +49,7 @@ export type MapAudioOptions = {
   musicOverride?: string | undefined;
   musicVolume: number;
   sfxVolume: number;
+  raptureSealActive?: boolean;
 };
 
 export const STARTER_THEMES = {
@@ -171,10 +173,24 @@ function setLevel(track: Playing, level: number, ctx: AudioContext, fade = 0.09)
   gain.setTargetAtTime(level, ctx.currentTime, fade);
 }
 
-function syncLayer(layer: Layer, url: string, level: number, currentLevel: () => number) {
+function fadeOut(layer: Layer, ctx: AudioContext, track: Playing, seconds: number, fade = seconds / 4) {
+  layer.fading.add(track);
+  track.source.onended = () => {
+    layer.fading.delete(track);
+    dispose(track);
+  };
+  setLevel(track, 0, ctx, fade);
+  track.source.stop(ctx.currentTime + seconds);
+}
+
+function syncLayer(layer: Layer, url: string, level: number, currentLevel: () => number, releaseSeconds = 0) {
   const ctx = context;
   if (!level || !ctx) {
-    stop(layer);
+    layer.pending = undefined;
+    if (ctx && releaseSeconds > 0) {
+      if (layer.playing) fadeOut(layer, ctx, layer.playing, releaseSeconds);
+      layer.playing = undefined;
+    } else stop(layer);
     return;
   }
   if (layer.playing?.url === url) {
@@ -203,13 +219,7 @@ function syncLayer(layer: Layer, url: string, level: number, currentLevel: () =>
     if (previous) {
       // Keep the old loop playing until the replacement has decoded.
       const fade = CROSSFADE_SECONDS / 4;
-      layer.fading.add(previous);
-      previous.source.onended = () => {
-        layer.fading.delete(previous);
-        dispose(previous);
-      };
-      setLevel(previous, 0, ctx, fade);
-      previous.source.stop(ctx.currentTime + CROSSFADE_SECONDS + 0.25);
+      fadeOut(layer, ctx, previous, CROSSFADE_SECONDS + 0.25, fade);
       setLevel(track, latest, ctx, fade);
     } else {
       setLevel(track, latest, ctx);
@@ -222,13 +232,17 @@ function syncLayer(layer: Layer, url: string, level: number, currentLevel: () =>
 const volume = (value: number) => Math.max(0, Math.min(1, value)) ** 2;
 
 export function useMapAudio(options: MapAudioOptions) {
-  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, musicOverride, musicVolume, sfxVolume } = options;
+  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, musicOverride, musicVolume, sfxVolume, raptureSealActive = false } = options;
   const latest = useRef(options);
-  const layers = useRef<{ ambience: Layer; music: Layer }>({ ambience: { fading: new Set() }, music: { fading: new Set() } });
+  const layers = useRef<{ ambience: Layer; music: Layer; seal: Layer }>({
+    ambience: { fading: new Set() }, music: { fading: new Set() }, seal: { fading: new Set() },
+  });
   const syncRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const { ambience, music } = layers.current;
+    const { ambience, music, seal } = layers.current;
+    const sealLevel = () => latest.current.active && latest.current.raptureSealActive && !document.hidden
+      ? volume(latest.current.sfxVolume) * 0.75 : 0;
     const level = (channel: 'ambience' | 'music') => {
       const opts = latest.current;
       if (!opts.active || document.hidden) return 0;
@@ -244,6 +258,7 @@ export function useMapAudio(options: MapAudioOptions) {
       // Every boss shares the original boss theme (Army of Minotaur).
       const score = opts.bossActive ? boss : opts.musicOverride ?? (opts.alternateBattle ? battleOrchestral : mapScore);
       syncLayer(music, score, level('music'), () => level('music'));
+      syncLayer(seal, raptureSealLoop, sealLevel(), sealLevel, 0.22);
     };
     syncRef.current = sync;
     gestureListeners.add(sync);
@@ -255,11 +270,12 @@ export function useMapAudio(options: MapAudioOptions) {
       syncRef.current = () => {};
       stop(ambience);
       stop(music);
+      stop(seal);
     };
   }, []);
 
   useEffect(() => {
-    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, musicOverride, musicVolume, sfxVolume };
+    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, musicOverride, musicVolume, sfxVolume, raptureSealActive };
     syncRef.current();
-  }, [mapId, active, bossActive, bossAmbience, alternateBattle, musicOverride, musicVolume, sfxVolume]);
+  }, [mapId, active, bossActive, bossAmbience, alternateBattle, musicOverride, musicVolume, sfxVolume, raptureSealActive]);
 }

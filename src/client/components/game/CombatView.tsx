@@ -70,7 +70,7 @@ import {
 } from '../../hooks/useHitPops';
 import { useSmoothPoint } from '../../hooks/useSmoothPoint';
 import { HitHistory } from '../../lib/popSize';
-import { MIKHAEL_RAPTURE_SKY_OPEN } from '../../../shared/game/heroes';
+import { MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../../shared/game/heroes';
 import { APOSTLES_GATE_COUNT, HEAVEN_GATES_COUNT } from '../../../shared/game/heavenGates';
 import { HeavenGatesLayer, useGateAfterglow } from './combat/HeavenGatesLayer';
 import { AimArrow, PiercingLinks } from './combat/AimArrow';
@@ -331,8 +331,10 @@ export const CombatView = ({
     realCombat.heroes.map(unit => unit.heroId),
     realCombat.fallen.map(unit => unit.heroId)
   );
+  const raptureBeat = heroTurn.judgmentBeat ?? (combat.heroes.some(unit => unit.raptureReady) ? -1 : undefined);
   useMapAudio({
     mapId: mapName,
+    raptureSealActive: raptureBeat === -1 || raptureBeat === MIKHAEL_RAPTURE_STAR_FLARE,
     active: realCombat.player.hp > 0 && !musicMuted,
     bossActive: hasBoss || trainingArenaOverride != null,
     bossAmbience: bossArena?.ambience,
@@ -453,7 +455,6 @@ export const CombatView = ({
     if (viewRef.current?.closest('[inert]')) return;
     const judgmentBeat = heroTurn.judgmentBeat;
     if (judgmentBeat !== undefined) {
-      if (judgmentBeat === -1) playSound('tempestCharge', .84, .81);
       if (judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) {
         playSound('tempestSkyBreaker', .84, .54);
         playSound('mikhaelRaptureBeam', 1, .88);
@@ -720,7 +721,7 @@ export const CombatView = ({
             terrainIndex={terrainIndex}
             bossArena={bossArena}
             skyChargeBeat={heroTurn.skyChargeBeat}
-            judgmentBeat={heroTurn.judgmentBeat ?? (combat.heroes.some(unit => unit.raptureReady) ? -1 : undefined)}
+            judgmentBeat={raptureBeat}
             judgmentClosing={heroTurn.judgmentClosing && heroTurn.judgmentBeat !== -1}
             skyTorn={(heroTurn.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN || (heroTurn.judgmentBeat ?? -1) >= 0) || combat.heroes.some(unit => unit.finalJudgmentCast)}
             focusUid={controls.focusUid}
