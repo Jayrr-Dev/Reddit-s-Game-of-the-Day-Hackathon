@@ -273,7 +273,9 @@ const dragAt = (
   const { field, portrait } = geometry;
   // Moving down to another enemy is aiming, not cancelling. Cancel only back by the hand.
   const nearHand = pointer.y >= press.grab.y - Math.max(12, press.card.height * .16);
-  const pullBack = nearHand && !isInside(pointer, field) ? retraction : 0;
+  // Returning to where the card was grabbed cancels, even on layouts where the field extends behind the hand.
+  const backAtGrab = retraction > 0 && !isPastThreshold(press.grab, pointer);
+  const pullBack = backAtGrab ? 1 : nearHand && !isInside(pointer, field) ? retraction : 0;
   const tip = clampTip(
     liftTip(
       extend(press.grab, pointer, AIM_GAIN_SIDEWAYS, AIM_GAIN),
