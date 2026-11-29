@@ -59,7 +59,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   // One long beam; the last pulse pushes the player before its light dies away.
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_STAR_FLARE) return 520;
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) return 960;
-  if (step?.judgmentBeat !== undefined) return step.judgmentBeat < 0 ? 1250 : next?.judgmentBeat === undefined ? 1050 : 570;
+  if (step?.judgmentBeat !== undefined) return step.judgmentBeat < 0 ? 1250 : next?.judgmentBeat === undefined ? 1050 : 490;
   if (step?.skyChargeBeat !== undefined) return step.skyChargeBeat === -1 ? 470 : step.skyChargeBeat === 2 ? 630 : 285;
   if (step?.heavenVolley) {
     const apostles = step.heavenVolley.sealOffset !== undefined;

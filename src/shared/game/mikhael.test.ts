@@ -147,7 +147,7 @@ void test('Apostle seals fire after four attacks, not after casting or guarding,
   assert.equal(state.apostlesGate, undefined);
 });
 
-void test("Heaven's Rapture warns, hits six times as one move at low HP, and resumes his rotation", () => {
+void test("Heaven's Rapture warns, hits twelve times as one move at low HP, and resumes his rotation", () => {
   const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
   const unit = { ...start.heroes[0]!, phase: 2 as const, hp: 400, moveIndex: 1, row: 'back' as const };
   assert.notEqual(plannedHeroMove({ ...unit, hp: 401 }, [unit])?.move.name, MIKHAEL_FINAL_JUDGMENT);
@@ -167,8 +167,8 @@ void test("Heaven's Rapture warns, hits six times as one move at low HP, and res
   assert.equal(charged.turn, ready.turn + 1);
   const steps = endTurnSteps(charged);
   const pulses = steps.filter(step => step.judgmentBeat !== undefined);
-  assert.deepEqual(pulses.map(step => step.judgmentBeat), [-3, -2, 0, 1, 2, 3, 4, 5]);
-  assert.deepEqual(pulses.map(step => step.state.player.hp), [333, 333, 317, 301, 285, 269, 253, 237]);
+  assert.deepEqual(pulses.map(step => step.judgmentBeat), [-3, -2, ...Array.from({ length: 12 }, (_, index) => index)]);
+  assert.deepEqual(pulses.map(step => step.state.player.hp), [333, 333, ...Array.from({ length: 12 }, (_, index) => 333 - 16 * (index + 1))]);
   assert.ok(pulses.slice(0, -1).every(step => !step.state.forcedMovement && step.state.heroes[0]?.statuses.aloft === ALOFT_HORIZON_LEVEL));
   assert.deepEqual(pulses.at(-1)?.state.forcedMovement, { count: 1, move: 'backStep', distance: 1 });
   assert.equal(pulses.at(-1)?.state.travelRows, -1);
