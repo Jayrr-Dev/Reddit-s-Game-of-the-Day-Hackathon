@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
   describeHeroIntent,
+  OUT_OF_RANGE_INFO,
   type MoveIntent,
   type IntentKind,
 } from '../../../../shared/game/describe';
@@ -21,6 +22,8 @@ import { debuffPowerOf } from '../../../../shared/game/skills';
 import type { Combatant, HeroUnit } from '../../../../shared/game/types';
 import { INTENT_LOOK, TIER_NAME_CLASS, toneVarOf } from '../../../content/visuals';
 import { Chip } from '../../ui/Chip';
+import { Glyph } from '../../ui/Glyph';
+import { Tooltip } from '../../ui/Tooltip';
 import { EnemyStatuses } from '../StatusRow';
 import { FLOATING_UID_ATTR, PLATE_UID_ATTR } from '../../../hooks/usePlateSpacing';
 import { EnemyHealthShield } from './EnemyHealthShield';
@@ -61,10 +64,11 @@ const IntentPopoverBody = ({ move }: { move: MoveIntent }) => (
 /**
  * One unframed chip per move. Each effect keeps its original intent color.
  */
-const MoveChip = ({ move }: { move: MoveIntent }) => {
+const MoveChip = ({ move, outOfRange }: { move: MoveIntent; outOfRange: boolean }) => {
+  const hasRangeWarning = outOfRange && move.intents.some(({ kind }) => kind === 'range' || kind === 'magic');
   const [lead, ...rest] = move.intents;
   if (!lead) return null;
-  return (
+  const attack = (
     <Chip
       {...INTENT_LOOK[lead.kind]}
       shape="plain"
@@ -81,10 +85,21 @@ const MoveChip = ({ move }: { move: MoveIntent }) => {
       }))}
       info={{
         title: move.name,
-        description: move.intents.map((intent) => intent.label).join('\n'),
+        description: move.intents.map(intent => intent.label).join('\n'),
         body: <IntentPopoverBody move={move} />,
       }}
     />
+  );
+  if (!hasRangeWarning) return attack;
+  return (
+    <div className="battlefield-intent-group">
+      <Tooltip content={{ title: OUT_OF_RANGE_INFO.label, description: OUT_OF_RANGE_INFO.description }} opensOn="click">
+        <button type="button" className="battlefield-intent-range" data-out-of-range="" aria-label={OUT_OF_RANGE_INFO.label}>
+          <Glyph name="eyeOff" className="size-[.9375rem]" />
+        </button>
+      </Tooltip>
+      {attack}
+    </div>
   );
 };
 
@@ -94,16 +109,19 @@ const MoveChip = ({ move }: { move: MoveIntent }) => {
 const IntentChips = ({
   unit,
   field,
+  player,
   debuffBonus = 0,
 }: {
   unit: HeroUnit;
   field: readonly HeroUnit[];
+  player: Combatant;
   /** The villain's Debilitate share, so attack chips show the real hit. */
   debuffBonus?: number;
 }) => {
+  const outOfRange = isOutOfRangeShot('range', unit.row, hasLongRangePassive(unit));
   return <div className="hero-action-chips">
-    {describeHeroIntent(unit, field, debuffBonus).moves.map((move, index) => (
-      <MoveChip key={`${move.name}-${index}`} move={move} />
+    {describeHeroIntent(unit, field, debuffBonus, player).moves.map((move, index) => (
+      <MoveChip key={`${move.name}-${index}`} move={move} outOfRange={outOfRange} />
     ))}
   </div>;
 };
@@ -145,18 +163,13 @@ export const HeroPlate = ({ unit, field, player, showName }: HeroPlateProps) => 
               >
                 {name}{unit.phase === 2 && <span className="ml-1 text-[#ebd2ff]">II</span>}
               </span>}
-              <IntentChips unit={unit} field={field} debuffBonus={debuffPowerOf(player.skillPicks)} />
+              <IntentChips unit={unit} field={field} player={player} debuffBonus={debuffPowerOf(player.skillPicks)} />
             </div>
             <div className="hero-plate-health">
               <EnemyStatuses
                 combatant={unit}
                 source={player}
                 passives={passivesOf(unit)}
-                isOutOfRange={isOutOfRangeShot(
-                  'range',
-                  unit.row,
-                  hasLongRangePassive(unit)
-                )}
               >
                 <EnemyHealthShield hp={unit.hp} maxHp={unit.maxHp} />
               </EnemyStatuses>

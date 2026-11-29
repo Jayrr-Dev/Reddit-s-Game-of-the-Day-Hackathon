@@ -103,7 +103,6 @@ export type CostCurveConfig = {
     /** Disrupt: per stack it lowers on each target. */
     disruptPerStack: number;
     /** Hit Limit: share of a turn's incoming damage it stops. */
-    hitLimitShare: number;
     /** Each row a hero is pulled or knocked back. */
     movePerRow: number;
     /** Brace: per extra turn Guard is kept. */
@@ -252,7 +251,6 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     cleanse: 3,
     dispelPerBuff: 3,
     disruptPerStack: 0.6,
-    hitLimitShare: 0.5,
     movePerRow: 1.5,
     bracePerStack: 2.5,
     vexPerStack: 1,

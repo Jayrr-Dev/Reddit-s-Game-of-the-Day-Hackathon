@@ -1,6 +1,7 @@
 import { getRequestListener } from '@hono/node-server';
 import { Hono } from 'hono';
 import type { Plugin } from 'vite';
+import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag } from '../src/shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../src/shared/game/playerBuild';
 import { CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
 import { trainingRingProgress } from '../src/shared/game/character';
@@ -20,6 +21,8 @@ const STREAK = { current: 0, best: 0 };
 export function localPreview(): Plugin {
   const api = new Hono().basePath('/api');
   const day = getDailyKey();
+  let conquestEnabled = DEFAULT_CONQUEST_ENABLED;
+  const isAdmin = process.env.VILLAIN_RUN_PREVIEW_PLAYER !== '1';
   let profile: ProfileResponse = {
     build: defaultBuild(),
     wins: 0,
@@ -33,13 +36,14 @@ export function localPreview(): Plugin {
     type: 'init',
     accountId: ACCOUNT,
     localPreview: true,
+    conquestEnabled,
     postId: ACCOUNT,
     dailyKey: day,
     username: 'Local Preview',
     bestScoreToday: null,
     streak: STREAK,
     hasStartedRankedRun: false,
-    isAdmin: true,
+    isAdmin,
     unitOverrides: {},
     gold: profile.gold,
   }));
@@ -61,7 +65,15 @@ export function localPreview(): Plugin {
     imbueBought: false,
     owned: profile.shopRings,
   }));
+  api.post('/admin/feature-flags', async c => {
+    if (!isAdmin) return c.json({ status: 'error', message: 'Admins only' }, 403);
+    const flags: unknown = await c.req.json().catch(() => null);
+    if (!isConquestFlag(flags)) return c.json({ status: 'error', message: 'Invalid feature flag' }, 400);
+    conquestEnabled = flags.conquestEnabled;
+    return c.json({ conquestEnabled });
+  });
   api.post('/run/start', async c => {
+    if (!canAccessStoryMode(conquestEnabled, isAdmin)) return c.json({ status: 'error', message: 'Story Mode is locked.' }, 403);
     const data: unknown = await c.req.json();
     const carriedCards = data && typeof data === 'object' && 'bringCards' in data && Array.isArray(data.bringCards)
       ? data.bringCards.filter(isCardId) : [];

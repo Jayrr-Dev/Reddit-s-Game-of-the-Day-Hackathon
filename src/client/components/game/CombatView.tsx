@@ -20,6 +20,7 @@
 // ===================================================================
 
 import './combat/dueling-table.css';
+import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { isCloaked } from '../../../shared/game/combatant';
 import { getVolume, playAfflictionBurst, playCardSound, playCombatImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio } from '../../lib/mapAudio';
@@ -28,13 +29,14 @@ import { isBoss } from "../../content/heroLooks";
 import { fallenWithDeathVoice } from '../../../shared/game/deathVoices';
 import { useEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
-import { rowDepth } from '../../../shared/game/battlefield';
+import { isAloft, rowDepth } from '../../../shared/game/battlefield';
 import { endTurn, movementFailsOn, pendingPlayerBurnDamage, pendingPlayerHexDamage, potentialEnemyHpLoss, SELF_TARGET_UID } from '../../../shared/game/combat';
 import type { RunAction } from '../../../shared/game/run';
 import type { CharacterState } from '../../../shared/game/character';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
 import type {
   CardType,
+  CombatHistoryRecord,
   MagicElement,
   MeleeEdge,
   CombatState,
@@ -47,6 +49,7 @@ import { useCombatControls } from '../../hooks/useCombatControls';
 import { useCardFlights } from '../../hooks/useCardFlights';
 import { useCardHits } from '../../hooks/useCardHits';
 import { beatCueOf, GRIFFON_DIVE_LAND_MS, HERO_SHOT_FLIGHT_MS, HERO_SHOT_RELEASE_MS, useHeroTurn } from '../../hooks/useHeroTurn';
+import { useEnemyDustTrail } from '../../hooks/useEnemyDustTrail';
 import { useMoveFailPops } from '../../hooks/useMoveFailPops';
 import { useMovementBurst } from '../../hooks/useMovementBurst';
 import {
@@ -64,12 +67,15 @@ import {
 } from '../../hooks/useHitPops';
 import { useSmoothPoint } from '../../hooks/useSmoothPoint';
 import { HitHistory } from '../../lib/popSize';
-import { AimArrow } from './combat/AimArrow';
+import { HEAVEN_GATES_COUNT } from '../../../shared/game/heavenGates';
+import { HeavenGatesLayer, useGateAfterglow } from './combat/HeavenGatesLayer';
+import { AimArrow, PiercingLinks } from './combat/AimArrow';
 import { AutoAimPreview } from './combat/AutoAimPreview';
 import { CardFlights } from './combat/CardFlights';
 import { BattlefieldView } from './combat/BattlefieldView';
 import { HeroShots } from './combat/HeroShots';
 import { MOVEMENT_LOOK } from '../../content/visuals';
+import { EnemyDustTrail } from './combat/EnemyDustTrail';
 import { MoveFailPops } from './combat/MoveFailPops';
 import { MOVEMENT_SLOT } from '../../hooks/useCardDrag';
 import { movementCost, offeredMovement } from '../../../shared/game/movement';
@@ -99,7 +105,7 @@ import { SettingsDialog } from './menu/SettingsDialog';
 import { PauseSheet } from './combat/PauseSheet';
 import { StatusRow } from './StatusRow';
 
-import { useGameSettings } from '../../hooks/useGameSettings';
+import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSettings';
 
 // --- TYPES ---
 export type CombatViewProps = {
@@ -115,10 +121,12 @@ export type CombatViewProps = {
   onRespec?: (() => void) | undefined;
   combat: CombatState;
   deck: readonly CardId[];
+  onChangeDeck?: () => void;
   /** Terrain for this region or practice round. */
   terrainIndex: number;
   campaignLocation?: string;
   trainingArenaOverride?: BossArena | null | undefined;
+  trainingSettings?: TrainingSettings | undefined;
   /** Silences this fight's music while the training menu previews a theme. */
   musicMuted?: boolean | undefined;
   where: string;
@@ -127,9 +135,6 @@ export type CombatViewProps = {
   onAction: (action: RunAction) => void;
   /** Extra buttons for the pause menu (e.g. the sandbox's reshuffle). */
   pauseActions?: ReactNode;
-  renderTrainingMenu?: (resume: () => void, guides: ReactNode) => ReactNode;
-  /** Open the pause menu on mount (training starts on its Scenarios picker). */
-  startsPaused?: boolean;
   /** Shows an Exit Battle button in the top-left corner (Illusion Training). */
   onExitBattle?: (() => void) | undefined;
 };
@@ -181,6 +186,8 @@ const PlayerBar = ({
   onOpenCharacter,
   onTargetSelf,
   selfTargetLocked,
+  historyEntries,
+  energyInspectable,
 }: {
   combat: CombatState;
   health: Health;
@@ -195,11 +202,17 @@ const PlayerBar = ({
   onOpenCharacter: () => void;
   onTargetSelf?: (() => void) | undefined;
   selfTargetLocked?: boolean;
+  historyEntries: readonly CombatHistoryRecord[];
+  energyInspectable: boolean;
 }) => {
   return (
     <div className="table-controls grid grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-end gap-1 px-2">
       <div className="table-player flex items-end gap-2.5 justify-self-start">
-        <PlayerCorner player={{ ...combat.player, ...health }} level={level} lethal={lethal} hits={hits} onOpenCharacter={onOpenCharacter} onTargetSelf={onTargetSelf} selfTargetLocked={!!selfTargetLocked} />
+        <PlayerCorner player={{ ...combat.player, ...health }} level={level} lethal={lethal} hits={hits} onOpenCharacter={onOpenCharacter} onTargetSelf={onTargetSelf} selfTargetLocked={!!selfTargetLocked}
+          history={<CardPlayHistory entries={historyEntries} damage={combat.player.trainingImmortal ? {
+            current: { turn: combat.turn, damage: trainingTurnDamage(combat) },
+            completed: combat.trainingDamage?.completed ?? [],
+          } : undefined} />} />
         <PileStack
           count={combat.discardPile.length}
           label="Cards in the discard pile"
@@ -218,12 +231,10 @@ const PlayerBar = ({
         />
       </div>
       <div className="table-energy relative flex min-w-0 flex-col items-center gap-1 pb-1">
-        <div className="table-player-status" role="group" aria-label="Player status effects">
-          {!!combat.borrowedPowers?.length && <BorrowedPowerBuff powers={combat.borrowedPowers} />}
-          <StatusRow combatant={combat.player} timedBuffs={combat.timedBuffs} rows={2} />
-        </div>
         <GuardGainPops guard={combat.player.guard} />
-        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} />
+        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage}
+          energyTray={<EnergyTray inspectable={energyInspectable} energy={combat.energy} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} traits={combat.player.traits} traitNodes={combat.player.traitNodes} equipment={combat.player.equipment} borrowedStats={combat.player.borrowedStats} />}
+        />
       </div>
       <div className="table-turn justify-self-end">
         <TurnCorner
@@ -244,17 +255,17 @@ export const CombatView = ({
   character,
   onRespec,
   deck,
+  onChangeDeck,
   terrainIndex,
   campaignLocation,
   trainingArenaOverride,
+  trainingSettings,
   musicMuted = false,
   where,
   score,
   scoreUnit = 'pts',
   onAction,
   pauseActions,
-  renderTrainingMenu,
-  startsPaused = false,
   onExitBattle,
   manualTurns,
   tutorialCue, levelGuide, onPileClosed, onCharacterOpened, onCharacterClosed, allowCombatAction,
@@ -270,7 +281,16 @@ export const CombatView = ({
   const { endTurn: playHeroTurn } = heroTurn;
   const { playCard: playCardHits } = cardHits;
   const combat = cardHits.isPlaying ? cardHits.shown : heroTurn.shown;
-  const { autoEnd, bossIntros, battleMusic, controls: settingInputs } = useGameSettings();
+  const volley = heroTurn.heavenVolley;
+  const afterglow = useGateAfterglow(volley?.index === HEAVEN_GATES_COUNT - 1 ? volley.seed : undefined);
+  const activeGates = combat.heavenGates && combat.heroes.some(unit => unit.uid === combat.heavenGates?.actorUid && unit.hp > 0)
+    ? combat.heavenGates : undefined;
+  const gateSeed = volley?.seed ?? activeGates?.seed ?? afterglow;
+  const trainingTogglesDisabled = heroTurn.isPlaying || cardHits.isPlaying;
+  const { autoEnd, bossIntros, battleMusic, controls: settingInputs } = useGameSettings(false, trainingSettings && {
+    immortal: { ...trainingSettings.immortal, disabled: trainingTogglesDisabled },
+    infiniteEnergy: { ...trainingSettings.infiniteEnergy, disabled: trainingTogglesDisabled },
+  });
   const hasBoss = combat.heroes.some(unit => unit.hp > 0 && isBoss(unit));
   const previousCombat = useRef(combat);
   const burstSoundSeen = useRef({ player: -1, heroes: -1 });
@@ -297,6 +317,7 @@ export const CombatView = ({
     const pending = incomingAttackTimers.current;
     return () => { pending.forEach(window.clearTimeout); pending.clear(); };
   }, []);
+  const { puffs: enemyDust, start: trailDust } = useEnemyDustTrail();
   useEffect(() => {
     const before = previousCombat.current;
     previousCombat.current = combat;
@@ -340,6 +361,22 @@ export const CombatView = ({
       playSound('heal', 1, .65);
     const id = impactCard.current;
     const card = id ? getCard(id) : undefined;
+    if (!heroTurn.isPlaying && card && before.travelRows === combat.travelRows) {
+      const pulls = card.effects.some(effect => effect.kind === 'pull');
+      const pushes = card.effects.some(effect => effect.kind === 'push');
+      const relocates = card.effects.some(effect => effect.kind === 'displacement');
+      if (pulls || pushes || relocates) {
+        const displaced = combat.heroes.filter(unit => {
+          const old = before.heroes.find(prior => prior.uid === unit.uid);
+          if (!old || unit.hp <= 0 || isAloft(unit)) return false;
+          const direction = rowDepth(unit.row) - rowDepth(old.row);
+          if (direction < 0) return pulls || relocates;
+          if (direction > 0) return pushes || relocates;
+          return unit.col !== old.col || unit.inReserve !== old.inReserve;
+        });
+        trailDust(displaced.map(unit => unit.uid));
+      }
+    }
     const pushedPlayer = combat.forcedMovement;
     const playerKnockedBack = pushedPlayer?.move === 'backStep' && pushedPlayer.distance > 0 &&
       pushedPlayer.count > (before.forcedMovement?.count ?? 0);
@@ -376,7 +413,7 @@ export const CombatView = ({
       playCombatImpact(card?.type, card?.element, card?.edge, card?.type === 'melee' && card.edge !== 'sharp' ? .92 : .76, heavy, light);
     }
     if (combat.heroes.some(unit => !before.heroes.some(old => old.uid === unit.uid))) playSound('move', .85, .65);
-  }, [combat, heroTurn.arrowStep, heroTurn.bladeStep, heroTurn.isPlaying, incomingImpactDelay]);
+  }, [combat, heroTurn.arrowStep, heroTurn.bladeStep, heroTurn.isPlaying, incomingImpactDelay, trailDust]);
   // A BOSS MOVE WITH A SOUND OF ITS OWN (content/bossMoveCues) SOUNDS AS ITS BEAT BEGINS
   useEffect(() => {
     const cue = beatCueOf(heroTurn.cueBeat);
@@ -420,18 +457,15 @@ export const CombatView = ({
         const card = cardId ? getCard(cardId) : undefined;
         impactCard.current = cardId;
         setLastCard(card);
-        // A knockback the target shrugs off shows a cancel sign on it.
+        // A blocked forced move shows feedback without stopping the card.
         const { targetUid } = action;
         if (targetUid === SELF_TARGET_UID) {
           if (cardId) playCardSound(cardId);
           return playCardHits(action);
         }
-        if (
-          cardId &&
-          targetUid !== undefined &&
-          movementFailsOn(realCombat, cardId, targetUid)
-        )
+        if (cardId && targetUid !== undefined && movementFailsOn(realCombat, cardId, targetUid)) {
           showMoveFail(targetUid);
+        }
         // Range and Magic cards fire first; the hits land on arrival.
         const plan = shotPlanOf(realCombat, action);
         if (plan && fireShots(plan)) {
@@ -472,12 +506,13 @@ export const CombatView = ({
   const controls = useCombatControls(combat, routeAction);
   const cardFlights = useCardFlights(combat);
   const settings = <SettingsDialog className="self-center">{settingInputs}</SettingsDialog>;
-  const [isPaused, setIsPaused] = useState(startsPaused);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [showCharacter, setShowCharacter] = useState(false);
   // Out of plays: the turn ends itself after a beat (see useAutoEndTurn).
   useAutoEndTurn(
     realCombat,
-    !!manualTurns || !autoEnd || !!bossEntrance.entering || isAnimating || isShooting || isPaused || showCharacter,
+    !!manualTurns || !autoEnd || !!bossEntrance.entering || isAnimating || isShooting || isPaused || isSettingsOpen || showCharacter,
     controls.endTurn
   );
   // The pile whose cards are open in the dialog, if any.
@@ -495,7 +530,8 @@ export const CombatView = ({
     lastCard?.edge,
     hitHistory,
     cardHits.strikeIndex,
-    combat.fallen
+    combat.fallen,
+    cardHits.knockbackImpact
   );
   const { pops: playerHits, health: playerHealth } = usePlayerHits(
     combat.player,
@@ -547,18 +583,24 @@ export const CombatView = ({
         if (hasBlock(pop)) playBlock(pop.amount > 0);
         if (pop.bossImpact) playSound(pop.bossImpact.sound, 1, pop.bossImpact.gain);
         else if (pop.amount > 0) {
-          playCombatImpact(pop.source, pop.element, pop.edge, .98, pop.edge !== 'sharp' && pop.amount >= 12, pop.amount <= 4);
+          playCombatImpact(pop.source, pop.element, pop.edge, heroTurn.heavenVolley ? .34 : .98,
+            pop.edge !== 'sharp' && pop.amount >= 12, pop.amount <= 4);
         }
       } else {
         playAfflictionBurst(pop);
       }
     }
-  }, [pops, playerHits]);
+  }, [pops, playerHits, heroTurn.heavenVolley]);
   // The whole view shakes when a hit lands on you (see PovImpact).
   const viewRef = useRef<HTMLDivElement>(null);
   const { drag } = controls;
   const draggedMove = drag?.handIndex === MOVEMENT_SLOT ? offeredMovement(combat) : null;
-  const draggedCardId = drag ? combat.hand[drag.handIndex] : undefined;
+  const draggedIndex = drag?.handIndex;
+  const draggedCardId = draggedIndex === undefined ? undefined : combat.hand[draggedIndex];
+  const dragPreview = useMemo(() => draggedCardId === undefined ? null : ({
+    player: positionForCard(combat, draggedCardId, draggedIndex).player,
+    fallbackTarget: soleTargetFor(combat, draggedCardId, draggedIndex),
+  }), [combat, draggedCardId, draggedIndex]);
   // The arrow is hidden until it has a target, then flies out from the
   // card and glides onto the snapped hero rather than jumping to it.
   const aimShown = useSmoothPoint(
@@ -578,10 +620,15 @@ export const CombatView = ({
           score={score}
           scoreUnit={scoreUnit}
           onOpenMenu={() => setIsPaused(true)}
+          directSettings={onExitBattle ? { controls: settingInputs, onOpenChange: setIsSettingsOpen } : undefined}
           onExitBattle={onExitBattle}
-          onOpenDeck={() => setOpenPile('deck')}
+          deckLabel={onChangeDeck ? 'Change Deck' : 'View deck'}
+          deckDisabled={!!onChangeDeck && (isAnimating || isShooting)}
+          onOpenDeck={onChangeDeck ?? (() => setOpenPile('deck'))}
           onOpenCharacter={() => { setShowCharacter(true); onCharacterOpened?.(); }}
         />
+        <StatusRow combatant={combat.player} timedBuffs={combat.timedBuffs}
+          runBuff={combat.borrowedPowers?.length ? <BorrowedPowerBuff powers={combat.borrowedPowers} /> : undefined} />
         {/* BATTLEFIELD (fills the space between the plate and the band) */}
         <div className="relative flex min-h-0 flex-1 flex-col">
           <ScrambleNotice combat={combat} />
@@ -609,6 +656,7 @@ export const CombatView = ({
               label={burst.label}
             />
           )}
+          <EnemyDustTrail puffs={enemyDust} />
           <HitNumbers pops={pops} />
           <MoveFailPops pops={moveFails} />
         </div>
@@ -617,6 +665,7 @@ export const CombatView = ({
       <div inert={!!bossEntrance.entering} className="table-console relative z-30 flex shrink-0 flex-col">
         <PlayerBar
           health={playerHealth}
+          energyInspectable={tutorialCue?.selector === '.table-pips'}
           incomingDamage={isAnimating || isShooting ? 0 : incomingDamage}
           burnDamage={isAnimating || isShooting ? 0 : pendingPlayerBurnDamage(realCombat)}
           hexDamage={isAnimating || isShooting ? 0 : hexDamage}
@@ -628,6 +677,7 @@ export const CombatView = ({
           onOpenPile={setOpenPile}
           onTargetSelf={controls.selfTargetAvailable ? controls.tapSelf : undefined}
           selfTargetLocked={controls.selfTargetLocked}
+          historyEntries={(heroTurn.isPlaying ? heroTurn.shown : realCombat).playHistory ?? []}
           onOpenCharacter={() => { setShowCharacter(true); onCharacterOpened?.(); }}
         />
         <FanHand
@@ -640,16 +690,23 @@ export const CombatView = ({
           draggedIndex={drag?.handIndex ?? null}
           draggedBox={drag?.card ?? null}
         />
-        <div className="table-status-dock">
-          <EnergyTray inspectable={tutorialCue?.selector === '.table-pips'} energy={combat.energy} reserve={combat.reserve} traits={combat.player.traits} traitNodes={combat.player.traitNodes} equipment={combat.player.equipment} borrowedStats={combat.player.borrowedStats} />
-        </div>
       </div>
+      {gateSeed !== undefined && (
+        <HeavenGatesLayer
+          key={gateSeed}
+          seed={gateSeed}
+          remaining={Math.max(1, (activeGates?.firesOnTurn ?? combat.turn) - combat.turn + 1)}
+          firing={!!volley || gateSeed === afterglow}
+          spent={gateSeed === afterglow}
+        />
+      )}
       <div className="hero-plate-layer pointer-events-none absolute inset-0 z-[32]" />
       {bossEntrance.entering && <BossEntrance boss={bossEntrance.entering} onSkip={bossEntrance.skip} />}
-      <CardPlayHistory entries={(heroTurn.isPlaying ? heroTurn.shown : realCombat).playHistory ?? []} />
       <AutoAimPreview
         uids={controls.autoAimUids}
+        chains={controls.autoAimChains}
         isLethalOn={controls.isAutoAimLethal}
+        modifiersOn={controls.autoAimModifiersOn}
       />
       {drag && (draggedCardId !== undefined || draggedMove) && (
         <>
@@ -658,35 +715,26 @@ export const CombatView = ({
             usesSpent={(draggedCardId && combat.usesSpent[draggedCardId]) ?? 0}
             fatigue={draggedCardId ? fatigueAt(combat, drag.handIndex) : 0}
             killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
-            attacker={draggedCardId ? positionForCard(combat, draggedCardId, drag.handIndex).player : combat.player}
+            attacker={dragPreview?.player ?? combat.player}
             target={combat.heroes.find((unit) => unit.uid === controls.hoverUid) ??
-              (draggedCardId ? soleTargetFor(combat, draggedCardId, drag.handIndex) : undefined)}
+              dragPreview?.fallbackTarget}
             box={drag.card}
             glow={controls.selfGlow}
           >
             {draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
           </DraggedCard>
+          {aimShown && controls.isDropLive && <PiercingLinks from={aimShown} targets={controls.pierceAimPoints} />}
           {aimShown && (
             <AimArrow
               from={cardTop(drag.card)}
               to={aimShown}
               isLive={controls.isDropLive}
+              isEnemyTarget={controls.hoverUid !== null}
+              {...controls.aimModifiers}
               isLethal={controls.isLethal}
-              damageFactor={controls.aimFactor}
-              hitChance={controls.aimChance} critChance={controls.critChance}
               retract={controls.arrowRetract}
             />
           )}
-          {/* PIERCING: one more arrow to each hero behind the lock */}
-          {aimShown &&
-            controls.pierceAimPoints.map((point) => (
-              <AimArrow
-                key={`${point.x},${point.y}`}
-                from={cardTop(drag.card)}
-                to={point}
-                isLive={controls.isDropLive}
-              />
-            ))}
         </>
       )}
       {controls.imbueArrow && (
@@ -703,7 +751,7 @@ export const CombatView = ({
       {/* HITS ON YOU LAND ON THE WHOLE SCREEN */}
       <PovImpact hits={playerHits} shakeRef={viewRef} />
       {(isAnimating || isShooting) && <div className="absolute inset-0 z-50" />}
-      {tutorialCue && !isAnimating && !isShooting && !isPaused && !showCharacter && !openPile && !drag && (
+      {tutorialCue && !isAnimating && !isShooting && !isPaused && !isSettingsOpen && !showCharacter && !openPile && !drag && (
         <TutorialSpotlight {...(controls.heldIndex !== null && controls.autoAimUids.length > 0
           ? { selector: '[data-hero-uid="' + controls.autoAimUids[0] + '"] .hero-flight', label: 'Choose a target' }
           : tutorialCue)} />
@@ -721,7 +769,7 @@ export const CombatView = ({
           onClose={closePile}
         />
       )}
-      {isPaused && (renderTrainingMenu ? renderTrainingMenu(() => setIsPaused(false), settings) :
+      {isPaused && (
         <PauseSheet
           where={where}
           score={score}

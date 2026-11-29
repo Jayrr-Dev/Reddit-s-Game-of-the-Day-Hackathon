@@ -37,7 +37,7 @@ export function MikhaelEnding({ gold, onContinue }: { gold?: number | undefined;
         <h1>Wraith is sealed</h1>
         <p>To be continued.</p>
         {gold !== undefined && <small>Victory: +{gold} Gold</small>}
-        <Button variant="menuPrimary" onClick={onContinue}>View conquest results</Button>
+        <Button variant="menuPrimary" onClick={onContinue}>View story results</Button>
       </div>}
     </div>
   </section>;

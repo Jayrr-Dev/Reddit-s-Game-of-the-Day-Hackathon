@@ -5,9 +5,8 @@
 // the Horizon); each hero fills `size` neighbouring columns in one row.
 // A hero with `backCols` (a boss) stands in its row and also fills
 // those columns of the row behind it, so its footprint can be any shape
-// (a T: a whole row plus the centre behind it). Bosses are immovable: a
-// pull or push aimed at them fails. Charge and Back Step still move a
-// deep boss as a whole when the field has a row for its reach.
+// (a T: a whole row plus the centre behind it). Forced movement moves
+// the whole footprint when its destination fits.
 //
 // RULES (every move shifts by whole rows, never sideways on its own)
 //   - Melee cards hit the front row only. Reach cards, curses and Hex
@@ -26,7 +25,7 @@
 //   - Back Step: with someone in the front row, every hero with room
 //     behind falls back BACK_STEP_ROWS row (a deep boss too, as a whole,
 //     when there is a row behind its reach).
-//   - Piercing runs down the target's whole column, every row.
+//   - Piercing chains to enemies farther back in the target's column.
 // ===================================================================
 
 import { getCard, type CardId } from './cards.ts';
@@ -59,12 +58,12 @@ export type UnplacedHero = Omit<HeroUnit, 'row' | 'col'>;
  * - front:    melee; front row only
  * - any:      Reach or a curse; any hero
  * - pullable: a hero past the front row with room one row nearer, or an
- *             immovable one past the front row (a boss: the pull fails
+ *             immovable one past the front row (the pull fails
  *             on it, but the rest of the card still lands)
  * - pushable: a hero short of the last row with room one row farther,
  *             or an immovable one there (the push fails the same way)
  */
-export type TargetRule = 'none' | 'front' | 'any' | 'pullable' | 'pushable';
+export type TargetRule = 'none' | 'front' | 'any' | 'pullable' | 'pushable' | 'meleePull';
 
 // --- GEOMETRY ---
 
@@ -124,12 +123,11 @@ export const isDeep = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
   backColsOf(unit).length > 0;
 
 /**
- * True for a hero no pull or push can move: a boss, or a deep hero.
- * Charge and Back Step move the whole field, bosses included (a deep
- * one keeps its place); Anchored heroes hold their line.
+ * Only explicit Anchored and Pin effects grant forced-movement immunity.
+ * Large footprints have to fit their destination, but can still move.
  */
 export const isImmovable = (unit: Pick<HeroUnit, 'heroId'> & { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
-  isDeep(unit) || getHero(unit.heroId).tier === 'boss' || isAnchored(unit) || isPinned(unit);
+  isAnchored(unit) || isPinned(unit);
 
 /** True for a hero under Pin: it holds its line like an Anchored hero. */
 export const isPinned = (unit: { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
@@ -147,6 +145,10 @@ export const isAnchored = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
 /** True for a hero flown up into the sky (Aloft): out of Melee reach. */
 export const isAloft = (unit: Pick<HeroUnit, 'statuses'>): boolean =>
   unit.statuses.aloft > 0;
+
+/** Flight counts as farthest range while retaining a legal footprint for landing. */
+export const combatRowOf = (unit: Pick<HeroUnit, 'row' | 'statuses'>): HeroRow =>
+  isAloft(unit) ? activeRows().at(-1) ?? unit.row : unit.row;
 
 /**
  * True when a card of `type` can reach `unit`: anyone on the ground, and
@@ -185,12 +187,8 @@ const pierceLaneOf = (unit: HeroUnit): number =>
   unit.col + Math.floor(sizeOf(unit) - 0.5) / 2;
 
 /**
- * The heroes a Piercing hit on `unit` passes on to: everyone else in
- * its pierce lane (pierceLaneOf), in every row, nearest row first. A
- * pierce runs down the whole column either way, so a Backline target
- * pierces the hero in front of it and the one on the Horizon behind it.
- * A deep hero (a boss) counts once however many rows it fills. Aloft
- * heroes are out of reach.
+ * Additional targets behind the primary in its pierce lane, nearest first.
+ * A deep hero counts once. Aloft heroes are out of reach.
  */
 export const heroesPiercedPast = (
   heroes: readonly HeroUnit[],
@@ -203,14 +201,12 @@ export const heroesPiercedPast = (
         .filter((cell) => cell.col === lane)
         .map((cell) => rowDepth(cell.row))
     );
-  return heroes
-    .filter(
-      (other) =>
-        other.uid !== unit.uid &&
-        !isAloft(other) &&
-        cellsOf(other).some((cell) => cell.col === lane)
-    )
-    .sort((a, b) => nearestDepthInLane(a) - nearestDepthInLane(b));
+  const targetDepth = rowDepth(unit.row);
+  return heroes.flatMap(other => {
+    if (other.uid === unit.uid || isAloft(other)) return [];
+    const depth = nearestDepthInLane(other);
+    return depth > targetDepth && Number.isFinite(depth) ? [{ unit: other, depth }] : [];
+  }).sort((a, b) => a.depth - b.depth).map(entry => entry.unit);
 };
 
 /** The rows a hero stands in: its own, plus the one behind for a deep one. */
@@ -381,6 +377,7 @@ const marchInFromAfar = (heroes: HeroUnit[]): HeroUnit[] => {
       field = anchorFarBack(field, current.uid);
     else if (
       current &&
+      getHero(current.heroId).tier !== 'boss' && !isDeep(current) &&
       rowsBehindHome(current) === 0 &&
       canPush(field, current, 1, false)
     )
@@ -435,12 +432,14 @@ const shiftField = (heroes: readonly HeroUnit[], steps: number): HeroUnit[] =>
     return row === null ? unit : { ...unit, row };
   });
 
-/**
- * One hero moves `steps` rows as a whole, keeping its columns, when its
- * new cells are on the field and free; otherwise the field is
- * unchanged. For heroes no push may move (a deep boss, an Anchored
- * one) when the villain itself moves.
- */
+/** Whether the whole footprint fits in a different row without shifting columns. */
+const wholeRowFits = (heroes: readonly HeroUnit[], unit: HeroUnit, row: HeroRow | null): boolean => {
+  if (!row || row === unit.row || (isDeep(unit) && !rowShifted(row, 1))) return false;
+  const taken = heroes.filter(hero => hero.uid !== unit.uid).flatMap(cellsOf);
+  return cellsOf({ ...unit, row }).every(cell => !taken.some(t => t.row === cell.row && t.col === cell.col));
+};
+
+/** Moves a footprint as a whole when its destination fits. */
 const shiftWhole = (
   heroes: HeroUnit[],
   uid: number,
@@ -448,15 +447,8 @@ const shiftWhole = (
 ): HeroUnit[] => {
   const unit = heroes.find((hero) => hero.uid === uid);
   const row = unit && shiftedRowOf(unit, steps);
-  if (!unit || !row) return heroes;
-  const moved = { ...unit, row };
-  const taken = heroes.filter((hero) => hero.uid !== uid).flatMap(cellsOf);
-  const isClear = cellsOf(moved).every(
-    (cell) => !taken.some((t) => t.row === cell.row && t.col === cell.col)
-  );
-  return isClear
-    ? heroes.map((hero) => (hero.uid === uid ? moved : hero))
-    : heroes;
+  if (!unit || !row || !wholeRowFits(heroes, unit, row)) return heroes;
+  return heroes.map(hero => hero.uid === uid ? { ...unit, row, inReserve: false } : hero);
 };
 
 /** The depth of the nearest row anyone stands in (0: the front row). */
@@ -465,14 +457,15 @@ const nearestDepth = (heroes: readonly HeroUnit[]): number =>
 
 /**
  * Who moves when the villain Charges, Back Steps or is knocked back:
- * everyone but the Anchored heroes, who hold their line. When only
- * Anchored heroes are left they move too, so the villain can always
+ * grounded heroes, except Anchored ones. When only Anchored or Pinned
+ * grounded heroes remain, they move too, so the villain can always
  * close in on the last one (a lone Ballista on Backline would otherwise
  * be out of Melee reach for good).
  */
 const fieldMovers = (heroes: readonly HeroUnit[]): HeroUnit[] => {
-  const unanchored = heroes.filter((unit) => !isAnchored(unit) && !isPinned(unit));
-  return unanchored.length > 0 ? unanchored : [...heroes];
+  const grounded = heroes.filter(unit => !isAloft(unit));
+  const unanchored = grounded.filter(unit => !isAnchored(unit) && !isPinned(unit));
+  return unanchored.length > 0 ? unanchored : grounded;
 };
 
 /**
@@ -509,6 +502,7 @@ export const stepForward = (
 ): HeroUnit[] => {
   if (heroes.length === 0) return [...heroes];
   const movers = fieldMovers(heroes);
+  if (movers.length === 0) return [...heroes];
   const steps = -Math.min(maxRows, nearestDepth(movers));
   if (movers.length === heroes.length) return shiftField(heroes, steps);
   const nearestFirst = movers.toSorted(
@@ -618,6 +612,9 @@ const keepsOrder = (
  * Brute force on purpose: a row is 3 columns and at most 3 heroes, so
  * there are only a few dozen seatings to try.
  */
+const holdsColumn = (unit: HeroUnit): boolean =>
+  isImmovable(unit) || isDeep(unit) || getHero(unit.heroId).tier === 'boss';
+
 const seatInRow = (
   heroes: readonly HeroUnit[],
   unit: HeroUnit,
@@ -626,12 +623,12 @@ const seatInRow = (
   if (isDeep(unit) || row === null || row === unit.row) return null;
   const rowHeroes = heroes
     .filter(
-      (other) => other.row === row && !isImmovable(other) && !other.inReserve
+      (other) => other.row === row && !holdsColumn(other) && !other.inReserve
     )
     .sort((a, b) => a.col - b.col);
-  // Immovable heroes (bosses) never slide aside: their columns are taken.
+  // Other bosses stay in their presentation column; a targeted move can still move them.
   const blocked = heroes
-    .filter((other) => other.uid !== unit.uid && isImmovable(other))
+    .filter((other) => other.uid !== unit.uid && holdsColumn(other))
     .flatMap(cellsOf)
     .filter((cell) => cell.row === row)
     .map((cell) => cell.col);
@@ -684,8 +681,26 @@ const hasRoomIn = (
   unit: HeroUnit,
   row: HeroRow | null
 ): boolean =>
-  seatInRow(heroes, unit, row) !== null ||
-  reserveColumn(heroes, unit, row) !== null;
+  isDeep(unit) ? wholeRowFits(heroes, unit, row)
+    : seatInRow(heroes, unit, row) !== null || reserveColumn(heroes, unit, row) !== null;
+
+/** Open positions a forced relocation can reach, keeping every other unit in place. */
+export const displacementDestinations = (heroes: readonly HeroUnit[], unit: HeroUnit): HeroUnit[] => {
+  if (unit.hp <= 0 || isImmovable(unit)) return [];
+  const occupied = new Set(heroes.filter(other => other.uid !== unit.uid && other.hp > 0 && !other.inReserve)
+    .flatMap(cellsOf).map(cell => cell.row + ':' + cell.col));
+  const hasCompany = heroes.some(other => other.uid !== unit.uid && other.hp > 0 && other.row === unit.row);
+  return activeRows().flatMap(row => {
+    if (isDeep(unit) && !rowShifted(row, 1)) return [];
+    // A lone unit is drawn in the middle of its row, so shifting its column there would look like a no-op.
+    if (row === unit.row && !unit.inReserve && !hasCompany) return [];
+    return PREFERRED_COLUMNS[row][sizeOf(unit)].flatMap(col => {
+      if (row === unit.row && col === unit.col && !unit.inReserve) return [];
+      const seat = { ...unit, row, col, inReserve: false };
+      return cellsOf(seat).every(cell => !occupied.has(cell.row + ':' + cell.col)) ? [seat] : [];
+    });
+  });
+};
 
 /** True when a pull (one row nearer) would work on this hero right now. */
 export const canPull = (heroes: readonly HeroUnit[], unit: HeroUnit) =>
@@ -701,11 +716,24 @@ export const canPush = (
   !isImmovable(unit) &&
   activeRows().some((row) => {
     const distance = rowDepth(row) - rowDepth(unit.row);
-    const hasRoom = useReserve
+    const hasRoom = useReserve || isDeep(unit)
       ? hasRoomIn(heroes, unit, row)
       : seatInRow(heroes, unit, row) !== null;
     return distance > 0 && distance <= rows && hasRoom;
   });
+
+/** A brief reason to show when a targeted forced move cannot happen. */
+export function forcedMoveBlockReason(
+  heroes: readonly HeroUnit[], unit: HeroUnit, kind: 'pull' | 'push', rows: number,
+): string | undefined {
+  if (kind === 'pull' ? canPull(heroes, unit) : canPush(heroes, unit, rows)) return undefined;
+  if (isAnchored(unit)) return 'Anchored';
+  if (isPinned(unit)) return 'Pinned';
+  if (kind === 'pull' && rowDepth(unit.row) === 0) return 'At Frontline';
+  if (kind === 'push' && !rowShifted(unit.row, 1)) return 'At Back Edge';
+  if (kind === 'push' && isDeep(unit) && !rowShifted(unit.row, 2)) return 'No room behind';
+  return 'No room';
+}
 
 /**
  * Moves one hero `steps` rows (-1 nearer, 1 farther), sliding that row
@@ -721,6 +749,7 @@ const moveRows = (
   const unit = heroes.find((hero) => hero.uid === uid);
   // Voluntary repositioning ignores forced-movement immunity.
   if (!unit || (isImmovable(unit) && !voluntary)) return heroes;
+  if (isDeep(unit)) return shiftWhole(heroes, uid, steps);
   const row = rowShifted(unit.row, steps);
   const seating = seatInRow(heroes, unit, row);
   // RESERVE: a forced move into a full line takes one of its reserve spots.
@@ -773,6 +802,13 @@ export function advanceHeroBy(heroes: readonly HeroUnit[], unit: HeroUnit, rows:
 export const pullHero = (heroes: HeroUnit[], uid: number, rows = 1) =>
   moveRowsUpTo(heroes, uid, -1, rows);
 
+/** Pull the nearest enemies first, freeing space for the ones behind them. */
+export function pullHeroes(heroes: HeroUnit[], targets: ReadonlySet<number>, rows: number): HeroUnit[] {
+  const ordered = heroes.filter(unit => targets.has(unit.uid))
+    .sort((a, b) => rowDepth(a.row) - rowDepth(b.row));
+  return ordered.reduce((field, unit) => pullHero(field, unit.uid, rows), heroes);
+}
+
 /** Push straight back, sliding occupants aside. Skip a full row if there is room farther within range. */
 export const pushHero = (
   heroes: HeroUnit[],
@@ -796,7 +832,7 @@ export const pushHero = (
 export const advanceHeroes = (heroes: HeroUnit[]): HeroUnit[] => {
   let field = heroes;
   for (const unit of heroes) {
-    if (isAnchored(unit) || isPinned(unit)) continue;
+    if (isAnchored(unit) || isPinned(unit) || isAloft(unit)) continue;
     const direction = -Math.sign(rowsBehindHome(unit));
     if (!direction) continue;
     field = isDeep(unit)
@@ -834,7 +870,7 @@ export const fallBack = (
       .filter((unit) => movers.has(unit.uid))
       .sort((a, b) => rowDepth(b.row) - rowDepth(a.row));
     for (const unit of farthestFirst) {
-      field = isImmovable(unit)
+      field = isImmovable(unit) || isDeep(unit)
         ? shiftWhole(field, unit.uid, 1)
         : pushHero(field, unit.uid, 1, false);
     }
@@ -847,8 +883,9 @@ export const fallBack = (
 /** True for effects that are aimed at one chosen hero. */
 const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
   effect.kind === 'reap' ||
-  effect.kind === 'pull' ||
+  (effect.kind === 'pull' && effect.target !== 'all') ||
   (effect.kind === 'push' && effect.target !== 'all') ||
+  effect.kind === 'displacement' ||
   ((effect.kind === 'damage' ||
     effect.kind === 'hex' ||
     effect.kind === 'poison' ||
@@ -863,11 +900,12 @@ const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
 /** Works out which heroes a card may be aimed at (see TargetRule). */
 export const targetRuleOf = (cardId: CardId): TargetRule => {
   const { effects, reach, type } = getCard(cardId);
-  const kinds = effects.map((effect) => effect.kind);
+  // A leading Pull can bring a rear target into Melee range before the strike.
+  if (type === 'melee' && effects[0]?.kind === 'pull' && effects[0].target !== 'all') return 'meleePull';
   // A front-row Melee target still takes the strike when Knockback is blocked.
   if (type === 'melee' && !reach && effects.some(isSingleTarget))
     return 'front';
-  if (kinds.includes('pull')) return 'pullable';
+  if (effects.some(effect => effect.kind === 'pull' && effect.target !== 'all')) return 'pullable';
   if (
     effects.some((effect) => effect.kind === 'push' && effect.target !== 'all')
   )
@@ -923,7 +961,8 @@ export const legalTargets = (
   rule: TargetRule,
   type: CardType,
   pushRows = 1,
-  meleeDepth = 0
+  meleeDepth = 0,
+  pullRows = 1
 ): HeroUnit[] => {
   const reachable = heroes.filter((unit) => !isCloaked(unit) && canReach(unit, type));
   switch (rule) {
@@ -933,6 +972,12 @@ export const legalTargets = (
     case 'front':
       // LUNGE (skill tree) lets Melee reach meleeDepth rows past the front.
       return reachable.filter((unit) => rowDepth(unit.row) <= meleeDepth);
+    case 'meleePull':
+      return reachable.filter(unit => {
+        if (rowDepth(unit.row) <= meleeDepth) return true;
+        const pulled = pullHero([...heroes], unit.uid, pullRows).find(other => other.uid === unit.uid);
+        return pulled !== undefined && rowDepth(pulled.row) <= meleeDepth;
+      });
     case 'pullable':
       return reachable.filter(
         (unit) =>

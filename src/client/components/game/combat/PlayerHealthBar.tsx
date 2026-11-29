@@ -1,9 +1,8 @@
-import { useState } from 'react';
-import { Glyph } from '../../ui/Glyph';
+import { useState, type ReactNode } from 'react';
 import { Tooltip } from '../../ui/Tooltip';
 import { STATUS_INFO } from '../../../../shared/game/describe';
 
-type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean };
+type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; energyTray?: ReactNode };
 
 /** Remember only the current gain; taking damage or changing max HP clears it. */
 function useHealFill(hp: number, maxHp: number) {
@@ -16,7 +15,7 @@ function useHealFill(hp: number, maxHp: number) {
 }
 
 /** Preview Burn in orange, incoming hits in light red, and Hex in purple. */
-export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, burnDamage, lethal }: PlayerHealthProps) {
+export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, burnDamage, lethal, energyTray }: PlayerHealthProps) {
   const heal = useHealFill(hp, maxHp);
   const healStart = heal.healFrom / Math.max(1, maxHp) * 100;
   const percent = Math.max(0, Math.min(100, hp / Math.max(1, maxHp) * 100));
@@ -40,7 +39,7 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
   ].filter(Boolean).join(', ');
   const lowHealth = percent > 0 && percent <= 30;
   return <div className="table-player-health-frame">
-    {lethal && <span className="player-lethal-badge" aria-hidden="true"><Glyph name="skull" className="size-3" /></span>}
+    {energyTray}
     <div className="table-player-health" data-low-health={lowHealth || undefined} role="meter" aria-label="Player health"
       aria-valuemin={0} aria-valuenow={hp} aria-valuemax={maxHp} aria-valuetext={healthText}>
       <span className="table-player-health-trail" style={{ width: percent + '%' }} aria-hidden="true" />

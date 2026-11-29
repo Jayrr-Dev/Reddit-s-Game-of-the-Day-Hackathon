@@ -88,13 +88,13 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGame
           terrainIndex={mapIndex}
           {...(area && { trainingArenaOverride: arena ?? null })}
           {...(area && { campaignLocation: area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : area.site.name })}
-          where={endless ? 'Endless · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
+          where={endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
           score={endless ? endlessClearedWaves(run) : computeScore(run.stats)}
           {...(endless && { scoreUnit: 'cleared' })}
           onAction={onAction}
           pauseActions={
             <>
-              {endless && onMainMenu && <Button variant="menu" onClick={onMainMenu}>Endless menu</Button>}
+              {endless && onMainMenu && <Button variant="menu" onClick={onMainMenu}>Daily Run menu</Button>}
               <AbandonRun onConfirm={() => onAction({ type: 'abandon' })} />
             </>
           }

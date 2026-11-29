@@ -3,12 +3,8 @@ import { characterBonuses, withBorrowedStats, type Equipment, type TraitNodes, t
 import type { BorrowedStats } from '../../../../shared/game/borrowedPowers';
 
 // --- CONSTANTS ---
-/** A dark oval that fades to nothing well before the tray's edge. */
-const TRAY_BACKING =
-  'radial-gradient(closest-side, color-mix(in srgb, var(--color-surface-sunken) 92%, transparent) 55%, transparent)';
-
 const MAX_VISIBLE_PIPS = 6;
-const PIP_SHAPE = 'size-3 rounded-full border border-ink-muted/60';
+const PIP_SHAPE = 'size-3 rounded-full border border-black';
 const LIT_PIP = 'bg-energy shadow-[0_0_6px_var(--color-energy)]';
 
 // --- HELPERS ---
@@ -38,6 +34,7 @@ const trayFill = (energy: number, reserve: number, startingEnergy: number, retai
 export const EnergyTray = ({
   inspectable = false,
   energy,
+  infinite = false,
   reserve,
   traits,
   traitNodes,
@@ -46,6 +43,7 @@ export const EnergyTray = ({
 }: {
   inspectable?: boolean;
   energy: number;
+  infinite?: boolean;
   reserve: number;
   traits?: Partial<Traits> | undefined;
   traitNodes?: TraitNodes | undefined;
@@ -58,13 +56,12 @@ export const EnergyTray = ({
   const Tray = inspectable ? 'button' : 'div';
   return (
     <Tray
-      // pt > pb: the pips sit a step lower, nearer the hand.
       role={inspectable ? undefined : 'img'}
-      className="table-pips relative flex items-center gap-1.5 px-6 pb-1.5 pt-3.5"
-      style={{ background: TRAY_BACKING, ...(inspectable && { pointerEvents: 'auto', cursor: 'pointer' }) }}
-      aria-label={`${energy} of ${maxEnergy} energy, ${reserve} stored, retains up to ${retainEnergy}`}
+      className="table-pips flex items-center"
+      data-inspectable={inspectable || undefined}
+      aria-label={infinite ? 'Infinite energy' : `${energy} of ${maxEnergy} energy, ${reserve} stored, retains up to ${retainEnergy}`}
     >
-      {showCount ? <strong className="text-sm leading-none text-energy tabular-nums">
+      {infinite ? <strong aria-hidden="true" className="text-lg leading-none text-energy">&#8734;</strong> : showCount ? <strong className="text-sm leading-none text-energy tabular-nums">
         {reserve ? `${reserve} held` : `${energy} / ${maxEnergy}`}
       </strong> : <>
       {Array.from({ length: pipCount }, (_, index) => (

@@ -20,14 +20,14 @@ export const RunHud = ({ run, onOpenCharacter, onReturnFromEndless }: {
     <header className="flex w-full items-center justify-between gap-2 border-b border-edge px-3 py-2 text-xs">
       <div className="flex flex-col">
         <span className="font-display text-sm font-bold text-accent">
-          {onReturnFromEndless ? 'Endless' : regionOfRun(run)}
+          {onReturnFromEndless ? 'Daily Run' : regionOfRun(run)}
         </span>
         <span className="text-ink-muted">
           {onReturnFromEndless ? 'Wave ' + endlessWaveNumber(run) : `Stop ${stepInRegion}/${STOPS_PER_REGION} · Wave ${run.stop}`}
         </span>
       </div>
       <div className="flex items-center gap-3">
-        {onReturnFromEndless && <button type="button" aria-label="Endless menu" title="Endless menu" className="text-accent" onClick={onReturnFromEndless}><Glyph name="back" className="size-5" /></button>}
+        {onReturnFromEndless && <button type="button" aria-label="Daily Run menu" title="Daily Run menu" className="text-accent" onClick={onReturnFromEndless}><Glyph name="back" className="size-5" /></button>}
         <button type="button" aria-label="Character sheet" title="Character sheet" className="text-accent" onClick={onOpenCharacter}>
           <Glyph name="breastplate" className="size-5" />
         </button>

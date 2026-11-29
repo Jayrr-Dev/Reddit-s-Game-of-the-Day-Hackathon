@@ -19,10 +19,12 @@ import {
 export type MechanicsSection = { heading?: string; entries: GlossaryEntry[] };
 
 // --- TABS ---
-export const MECHANICS_TABS: readonly GlossaryCategory[] = ['keyword', 'status', 'term'];
+export const MECHANICS_TABS: readonly GlossaryCategory[] = ['keyword', 'condition', 'modifier', 'status', 'term'];
 
 export const MECHANICS_TAB_LABEL: Readonly<Record<GlossaryCategory, string>> = {
   keyword: 'Keywords',
+  condition: 'Conditions',
+  modifier: 'Modifiers',
   status: 'Statuses',
   term: 'Other',
 };
@@ -41,9 +43,11 @@ const statusSections = (): MechanicsSection[] =>
     entries: entriesIn('status').filter((entry) => entry.group === group),
   }));
 
-/** Each tab's sections; Keywords and Other are one A to Z list. */
+/** Statuses are grouped; the other tabs use an A to Z list. */
 export const MECHANICS_LIBRARY: Readonly<Record<GlossaryCategory, MechanicsSection[]>> = {
   keyword: [{ entries: entriesIn('keyword') }],
+  condition: [{ entries: entriesIn('condition') }],
+  modifier: [{ entries: entriesIn('modifier') }],
   status: statusSections(),
   term: [{ entries: entriesIn('term') }],
 };

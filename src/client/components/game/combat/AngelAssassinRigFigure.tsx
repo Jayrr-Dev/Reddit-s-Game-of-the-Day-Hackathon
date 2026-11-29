@@ -2,11 +2,10 @@ import { useId } from 'react';
 import type { HeroSize } from '../../../../shared/game/types';
 import art from '../../../assets/heroes/angel-assassin.webp';
 import { useProgressiveImage } from '../../../hooks/useProgressiveImage';
-import { BODY_HEIGHT, BODY_WIDTH } from '../../../lib/heroFigure';
+import { ASSASSIN_ART, BODY_HEIGHT, BODY_WIDTH } from '../../../lib/heroFigure';
 import './angel-assassin-rig.css';
 
-const ART_WIDTH = 488;
-const ART_HEIGHT = 650;
+const { width: ART_WIDTH, height: ART_HEIGHT } = ASSASSIN_ART;
 const LEFT = '0,0 141,0 169,128 205,163 210,176 195,189 185,204 175,218 156,241 130,264 0,270';
 const RIGHT = '488,0 347,0 316,128 284,160 278,174 293,189 305,205 315,219 345,243 373,267 488,270';
 const wings = [

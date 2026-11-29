@@ -36,10 +36,10 @@ const hitRandomly = (amount: number, hits = 1): CardEffect => ({
   hits,
   target: 'random',
 });
-const hitAll = (amount: number): CardEffect => ({
+const hitAll = (amount: number, hits = 1): CardEffect => ({
   kind: 'damage',
   amount,
-  hits: 1,
+  hits,
   target: 'all',
 });
 const hex = (amount: number, target: 'one' | 'all' = 'one'): CardEffect => ({
@@ -106,9 +106,13 @@ const giftOf = (effect: ImbuableEffect): ImbueGift => ({
   effect,
 });
 /** Pull N: drags the target hero up to N lines nearer. */
-const pull = (rows: number): CardEffect => ({ kind: 'pull', rows });
+const pull = (rows: number, target?: 'all'): CardEffect => ({ kind: 'pull', rows, ...(target && { target }) });
 /** Knockback N: shoves the target hero up to N lines back. */
-const knockback = (rows: number): CardEffect => ({ kind: 'push', rows });
+const knockback = (rows: number, target?: 'all'): CardEffect => ({ kind: 'push', rows, ...(target && { target }) });
+/** Push N uses the same forced movement without the bonus impact hit. */
+export const push = (rows: number, target?: 'all'): CardEffect => ({
+  kind: 'push', rows, noImpactDamage: true, ...(target && { target }),
+});
 
 /**
  * Optional card traits: keywords such as Hold, Piercing and Remove
@@ -120,6 +124,7 @@ type CardTraits = {
   requiredKillsInOneHit?: number;
   costReductionPerKill?: number;
   keywords?: readonly CardKeyword[];
+  pierceCount?: number;
   targets?: number;
   element?: MagicElement;
   /** A Melee card's edge: Sharp or Blunt (cosmetic). */
@@ -161,7 +166,7 @@ const card = (
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, edge, uses, costReductionPerKill, requiredKillsInOneHit, retired }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, edge, uses, costReductionPerKill, requiredKillsInOneHit, pierceCount, retired }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
@@ -170,6 +175,7 @@ const card = (
   rarity,
   effects,
   keywords,
+  ...(pierceCount !== undefined ? { pierceCount } : {}),
   ...(element ? { element } : {}),
   ...(edge ? { edge } : {}),
   ...(requiredKillsInOneHit ? { requiredKillsInOneHit } : {}),
@@ -184,8 +190,11 @@ const card = (
 export const CARDS = {
   // STARTER DECK
   arcaneBolt: card('Arcane Bolt', 'magic', 1, 'basic', [hit(6)]),
-  dispel: card('Dispel', 'magic', 1, 'uncommon', [{ kind: 'dispel', amount: 1, target: 'one' }]),
-  massDisrupt: card('Mass Disrupt', 'magic', 2, 'rare', [{ kind: 'disrupt', amount: 5, target: 'all', allAfflictions: true, hitLimitTurns: 1 }]),
+  dispel: card('Dispel', 'magic', 1, 'uncommon', [
+    { kind: 'dispel', amount: 1, target: 'one' },
+    { kind: 'damage', amount: 5, target: 'one', hits: 1 },
+  ]),
+  massDisrupt: card('Mass Disrupt', 'magic', 2, 'rare', [{ kind: 'disrupt', amount: 5, target: 'all' }]),
   arrowShot: card('Arrow Shot', 'range', 1, 'basic', [hit(6)]),
   backhand: card('Bash', 'melee', 1, 'basic', [hit(6)], BLUNT),
   darkCloak: card('Dark Cloak', 'defend', 1, 'basic', [guard(5)]),
@@ -222,7 +231,7 @@ export const CARDS = {
     [energy(2), draw(1)],
     EXHAUSTS
   ),
-  // Curses lay Hex. Hex bursts at multiples of 3 when the count increases on enemies, on forced movement, and at the start of the player's turn.
+  // Hex triggers at multiples of 3 or on any forced displacement, spending one stack.
   mourningCurse: card('Mourning Curse', 'curse', 1, 'basic', [hex(3)]),
   chainsOfGrief: card('Chains of Grief', 'curse', 1, 'basic', [
     pull(1),
@@ -231,7 +240,7 @@ export const CARDS = {
 
   // COMMON
   cruelSlash: card(
-    'Cruel Slash',
+    'Heart Lunge',
     'melee',
     1,
     'common',
@@ -263,6 +272,8 @@ export const CARDS = {
     ...RAMPAGES,
     ...BLUNT,
   }),
+  grab: card('Grab', 'melee', 1, 'common', [pull(1), hit(6)], SHARP),
+  bulkSmash: card('Bulk Smash', 'melee', 1, 'uncommon', [pull(1), hit(6), knockback(2)], BLUNT),
   beckon: card('Beckon', 'curse', 0, 'common', [pull(1), weaken(1), hex(1)]),
   repulse: card('Repulse', 'magic', 1, 'common', [hit(5), knockback(1)]),
   hexfire: card(
@@ -435,7 +446,7 @@ export const CARDS = {
   ]),
   jump: card('Jump', 'movement', 1, 'common', [{ kind: 'momentum' }]),
   followUp: card('Follow Up', 'movement', 1, 'common', [{ kind: 'move', amount: 2 }]),
-  chargeForward: card('Charge Forward', 'movement', 1, 'common', [{ kind: 'charge' }]),
+  chargeForward: card('Charge Forward', 'movement', 0, 'common', [{ kind: 'charge' }]),
   retreat: card('Retreat', 'movement', 1, 'common', [{ kind: 'backStep' }]),
   evasiveStep: card('Evasive Step', 'movement', 1, 'common', [
     { kind: 'rush', amount: 1 },
@@ -458,6 +469,8 @@ export const CARDS = {
   // Move a hero two lines while cursing it.
   forcePull: card('Force Pull', 'curse', 1, 'uncommon', [pull(2), hex(2)]),
   forcePush: card('Force Push', 'curse', 1, 'uncommon', [knockback(2), hex(2)]),
+  convergence: card('Convergence', 'curse', 2, 'rare', [pull(2, 'all'), hex(3, 'all')]),
+  divergence: card('Divergence', 'curse', 2, 'rare', [knockback(2, 'all'), hex(3, 'all')]),
   // Throws a hero off its plan: its next move becomes a random one.
   scramble: card('Scramble', 'curse', 1, 'uncommon', [{ kind: 'scramble', amount: 1, target: 'one' }, hex(1)]),
   sharpshooter: card(
@@ -593,6 +606,10 @@ export const CARDS = {
   vengeance: card('Vengeance', 'buff', 1, 'rare', [wrath(3)], REMOVES),
   gravePact: card('Grave Pact', 'buff', 1, 'rare', [heal(8)], REMOVES),
   // LEGENDARY: the rarest offers (see RARITY_ODDS)
+  cycloneCleave: card('Cyclone Cleave', 'melee', 3, 'legendary', [hitAll(10, 5)], {
+    ...BLUNT,
+    ...RAMPAGES,
+  }),
   decimate: card('Decimate', 'melee', 3, 'legendary', [hit(50)], {
     ...BLUNT,
     ...RAMPAGES,

@@ -45,7 +45,9 @@ export type TooltipContent = {
   body?: ReactNode;
 };
 
-type Placement = FloatingPlacement;
+type TooltipSize = 'default' | 'medium' | 'large';
+type Placement = FloatingPlacement & { width: number; size: TooltipSize };
+const TITLE_SIZE: Record<TooltipSize, string> = { default: 'text-xs', medium: 'text-[15px]', large: 'text-lg' };
 
 // --- CONSTANTS ---
 /** Hover delay before showing with a mouse (ms). */
@@ -63,20 +65,29 @@ const POPOVER_MIN_ROOM_ABOVE = 150;
 /** Leave room for wrapped rules and icons at the narrowest game width. */
 const HEX_MIN_ROOM_ABOVE = 180;
 
-/** Matches the rendered width to the width used for placement. */
-const widthOf = (title: string): number => title === 'Hex' ? HEX_WIDTH : MAX_WIDTH;
+/** The portal uses the same width as its placement, including on phones. */
+const placementFor = (trigger: Element, title: string, isPopover: boolean): Placement => {
+  const requested = trigger.closest('[data-tooltip-size]')?.getAttribute('data-tooltip-size');
+  const size = requested === 'medium' || requested === 'large' ? requested : 'default';
+  const isHex = title === 'Hex';
+  const width = Math.min(size === 'large' ? 272 : isHex ? HEX_WIDTH : size === 'medium' ? 240 : MAX_WIDTH, window.innerWidth - 16);
+  const room = size === 'large' ? 200 : size === 'medium' || isHex ? HEX_MIN_ROOM_ABOVE : isPopover ? POPOVER_MIN_ROOM_ABOVE : MIN_ROOM_ABOVE;
+  return { ...placeFloating(trigger.getBoundingClientRect(), width, room), width, size };
+};
 
 // --- SUBCOMPONENTS ---
 /** The bold title, in its term's colour with its icon when it has one. */
 export const TooltipTitle = ({
   title,
   look,
+  size = 'default',
 }: {
   title: string;
   look: Look | undefined;
+  size?: TooltipSize;
 }) => (
   <p
-    className={`flex items-center gap-1 text-xs font-bold ${look?.toneClass ?? 'text-ink'}`}
+    className={`flex items-center gap-1 ${TITLE_SIZE[size]} font-bold ${look?.toneClass ?? 'text-ink'}`}
   >
     {look && <Glyph name={look.glyph} className="size-3.5 shrink-0" />}
     {title}
@@ -97,17 +108,22 @@ const TooltipLabel = ({
   <div
     role="tooltip"
     className={`pointer-events-none fixed z-[100] flex justify-center animate-tooltip-in ${placement.isAbove ? '-translate-y-full' : ''}`}
-    style={{ left: placement.left, top: placement.top, width: widthOf(content.title) }}
+    style={{ left: placement.left, top: placement.top, width: placement.width }}
   >
     <div className="relative rounded-md border border-edge bg-surface-raised px-2.5 py-1.5 text-left shadow-[0_6px_18px_rgb(0_0_0/0.5)]">
       <TooltipTitle
         title={content.title}
         look={content.look ?? lookOfTerm(content.title)}
+        size={placement.size}
       />
       {content.body ? (
-        <div className="mt-1 text-[11px] leading-snug">{content.body}</div>
+        <div className={`mt-1 leading-snug ${placement.size === 'large' ? 'text-base' : placement.size === 'medium' ? 'text-sm' : 'text-[11px]'}`}>{content.body}</div>
       ) : content.description && (
-        <div className={content.title === 'Hex'
+        <div className={placement.size === 'large'
+          ? 'mt-1 text-base leading-snug text-ink [&_ul]:gap-1.5'
+          : placement.size === 'medium'
+          ? 'mt-1 text-sm leading-snug text-ink [&_ul]:gap-1'
+          : content.title === 'Hex'
           ? 'mt-1 text-[13px] leading-snug text-ink [&_ul]:gap-1.5'
           : 'mt-0.5 text-[11px] leading-snug text-ink-muted'}>
           <RichText text={content.description} />
@@ -189,10 +205,10 @@ export const Tooltip = ({
   const showAfter = (delayMs: number) => {
     window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      setLabelHost(labelHostOf(triggerRef.current));
-      if (rect) setPlacement(placeFloating(rect, widthOf(content.title),
-        content.title === 'Hex' ? HEX_MIN_ROOM_ABOVE : MIN_ROOM_ABOVE));
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      setLabelHost(labelHostOf(trigger));
+      setPlacement(placementFor(trigger, content.title, false));
     }, delayMs);
   };
 
@@ -231,14 +247,11 @@ export const Tooltip = ({
    * on the hero behind.
    */
   const togglePopover = () => {
-    const rect = triggerRef.current?.getBoundingClientRect();
-    setLabelHost(labelHostOf(triggerRef.current));
-    setPlacement((open) =>
-      open || !rect
-        ? null
-        : placeFloating(rect, widthOf(content.title),
-          content.title === 'Hex' ? HEX_MIN_ROOM_ABOVE : POPOVER_MIN_ROOM_ABOVE)
-    );
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    setLabelHost(labelHostOf(trigger));
+    const next = placementFor(trigger, content.title, true);
+    setPlacement((open) => open ? null : next);
   };
   const popoverHandlers = {
     onPointerDown: (event: PointerEvent) => {

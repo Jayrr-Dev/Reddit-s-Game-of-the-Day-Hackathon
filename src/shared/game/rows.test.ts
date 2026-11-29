@@ -11,7 +11,10 @@ import {
   advanceHeroes,
   canPull,
   canPush,
+  forcedMoveBlockReason,
   cellsOf,
+  cardAreaTargets,
+  targetRuleOf,
   freeHeroCells,
   heroesPiercedPast,
   pullHero,
@@ -21,15 +24,19 @@ import {
 import { type CardId } from './cards.ts';
 import {
   aimHitChance,
+  aimCritChance,
+  aimHasRangePenalty,
   dodgeChanceOf,
   endTurn,
   endTurnSteps,
   hasLongRangePassive,
   playCard,
+  playCardSteps,
+  piercingPreviewTargets,
   startCombat,
   targetsFor,
 } from './combat.ts';
-import { describeHeroIntent } from './describe.ts';
+import { describeCard, describeHeroIntent } from './describe.ts';
 import { FEATURES } from './features.ts';
 import { RESERVE_SPOTS_PER_LINE } from './rules.ts';
 import { canImbueOnto } from './imbue.ts';
@@ -445,12 +452,84 @@ void test('a deep boss Back Steps as a whole, then walks back in', () => {
     cellsOf(griffon).map((cell) => `${cell.row}:${cell.col}`),
     ['back:1', 'back:1.5', 'horizon:1', 'horizon:1.5']
   );
-  // Still immovable by Force Pull / Push.
-  assert.equal(canPull(after.heroes, griffon), false);
+  // Forced moves can also move the whole footprint where it fits.
+  assert.equal(canPush(state.heroes, state.heroes[0]!), true);
+  assert.equal(canPull(after.heroes, griffon), true);
+  assert.equal(pullHero(after.heroes, griffon.uid)[0]?.row, 'front');
+  assert.equal(forcedMoveBlockReason(after.heroes, griffon, 'push', 2), 'No room behind');
   assert.equal(
     unitAt({ heroes: advanceHeroes(after.heroes) } as CombatState, 0).row,
     'front'
   );
+});
+
+void test('Grab pulls a reachable Midline enemy into Melee before the slash', () => {
+  const state = fightAt([['priest', 'back', 0], ['bard', 'horizon', 2]], ['grab']);
+  const [priest, bard] = state.heroes;
+  assert.ok(priest && bard);
+  assert.deepEqual(targetsFor(state, 'grab').map(unit => unit.uid), [priest.uid]);
+  const [pull, slash] = playCardSteps(state, 0, priest.uid);
+  assert.equal(pull?.heroes[0]?.row, 'front');
+  assert.equal(pull?.heroes[0]?.hp, priest.hp);
+  assert.ok((slash?.heroes[0]?.hp ?? priest.hp) < priest.hp);
+  assert.equal(slash?.heroes[1]?.hp, bard.hp);
+});
+
+void test('Bulk Smash pulls, strikes, and adds the Knockback impact in order', () => {
+  const base = fightAt([['archer', 'back', 0]], ['bulkSmash']);
+  const state = { ...base, heroes: base.heroes.map(unit => ({ ...unit, hp: 40, maxHp: 40 })),
+    player: { ...base.player, statuses: { ...base.player.statuses, might: 0 } } };
+  const [target] = state.heroes;
+  assert.ok(target);
+  assert.deepEqual(describeCard('bulkSmash'), ['Pull 1', 'Damage 6', 'Knockback 2']);
+  const tooFar = fightAt([['archer', 'horizon', 0]], ['bulkSmash']);
+  assert.deepEqual(targetsFor(tooFar, 'bulkSmash'), []);
+  assert.deepEqual(targetsFor(state, 'bulkSmash').map(unit => unit.uid), [target.uid]);
+  const [pull, strike, push, impact] = playCardSteps(state, 0, target.uid);
+  assert.equal(pull?.heroes[0]?.row, 'front');
+  assert.equal(pull?.heroes[0]?.hp, 40);
+  assert.equal(strike?.heroes[0]?.hp, 34);
+  assert.equal(push?.heroes[0]?.row, 'horizon');
+  assert.equal(push?.followUpReady, true);
+  assert.equal(impact?.heroes[0]?.hp, 31);
+});
+
+void test('Convergence and Divergence reposition and Hex all enemies without a target pick', () => {
+  for (const [id, movingFrom, movingTo, positionRule] of [
+    ['convergence', 'horizon', 'front', 'Pull 2'],
+    ['divergence', 'front', 'horizon', 'Knockback 2'],
+  ] as const) {
+    const base = fightAt([['squire', movingFrom, 0], ['priest', movingFrom, 2], ['bard', 'back', 1]], [id]);
+    const state = { ...base, heroes: base.heroes.map(unit => unit.heroId === 'bard'
+      ? { ...unit, statuses: { ...unit.statuses, pin: 1 } } : unit) };
+    assert.equal(targetRuleOf(id), 'none');
+    assert.deepEqual(describeCard(id), [positionRule, 'Hex 3', 'ALL units']);
+    assert.equal(cardAreaTargets(state.heroes, id).length, 3);
+    const [movement] = playCardSteps(state, 0, 0);
+    const after = playCard(state, 0, 0);
+    assert.equal(after.player.statuses.hex, 0);
+    for (const unit of state.heroes) {
+      const expectedRow = unit.heroId === 'bard' ? 'back' : movingTo;
+      assert.equal(unitAt(movement!, unit.uid).row, expectedRow);
+      assert.equal(unitAt(movement!, unit.uid).statuses.hex, 0, 'movement happens first');
+      assert.equal(unitAt(after, unit.uid).statuses.hex, 2);
+      assert.ok((unitAt(after, unit.uid).hexDamageTaken ?? 0) > 0);
+    }
+  }
+});
+
+void test('Knockback moves Mikhael and Rio and grants impact damage when their destination fits', () => {
+  for (const boss of ['archangelMikhael', 'grandGriffon'] as const) {
+    const state = fightAt([[boss, 'front', 1]], ['ruin']);
+    const target = state.heroes[0]!;
+    const after = playCard(state, 0, target.uid);
+    const shoved = unitAt(after, target.uid);
+    assert.equal(shoved.row, boss === 'grandGriffon' ? 'back' : 'horizon');
+    assert.ok(shoved.hp < target.hp);
+    assert.equal(after.followUpReady, true);
+  }
+  const ballista = fightAt([['ballista', 'front', 1]]).heroes[0]!;
+  assert.equal(forcedMoveBlockReason([ballista], ballista, 'push', 2), 'Anchored');
 });
 
 // --- PIERCING ---
@@ -468,13 +547,26 @@ void test('Piercing runs down the whole column, every row', () => {
   assert.ok(squire && priest && bard);
   assert.deepEqual(
     heroesPiercedPast(state.heroes, priest).map((unit) => unit.heroId),
-    ['squire', 'bard']
+    ['bard']
   );
+  assert.deepEqual(piercingPreviewTargets(state, 0, squire.uid).map(unit => unit.uid), [priest.uid, bard.uid]);
+  assert.deepEqual(piercingPreviewTargets({ ...state, hand: ['backhand'] }, 0, squire.uid), []);
   // Impale is Melee: Out of Range never applies, so all three are hit.
   const after = playCard(state, 0, squire.uid);
   for (const unit of [squire, priest, bard])
     assert.ok(unitAt(after, unit.uid).hp < unit.hp, unit.heroId);
   assert.equal(unitAt(after, 3).hp, unitAt(state, 3).hp, 'other column');
+});
+
+void test('Piercing 1 caps both preview and damage at one rear target', () => {
+  const state = fightAt([['squire', 'front', 0], ['priest', 'back', 0], ['bard', 'horizon', 0]], ['backhand']);
+  const [front, back, horizon] = state.heroes;
+  assert.ok(front && back && horizon);
+  const imbued: CombatState = { ...state, handImbues: [[{ gift: { kind: 'keyword', keyword: 'piercing', pierceCount: 1 } }]] };
+  assert.deepEqual(piercingPreviewTargets(imbued, 0, front.uid).map(unit => unit.uid), [back.uid]);
+  const after = playCard(imbued, 0, front.uid);
+  assert.ok(unitAt(after, back.uid).hp < back.hp);
+  assert.equal(unitAt(after, horizon.uid).hp, horizon.hp);
 });
 
 // --- OUT OF RANGE ---
@@ -553,12 +645,12 @@ void test('a miss is seeded: the same fight misses the same way', () => {
   );
 });
 
-void test('Longrange cards never miss into the Horizon', () => {
+void test('Accuracy +50% cancels the ordinary Horizon penalty', () => {
   const shots = shotsIntoHorizon('soulLance', 40);
   assert.ok(shots.every((shot) => shot.landed));
 });
 
-void test('an Eagle Eye imbue gives a shot Longrange', () => {
+void test('an Eagle Eye imbue gives the card Accuracy +50%', () => {
   const shots = Array.from({ length: 40 }, (_, index) => {
     const state = fightAt(
       [['priest', 'horizon', 1]],
@@ -587,7 +679,24 @@ void test('an imbue only lands with a shot that lands', () => {
   }
 });
 
-void test('Longrange goes on Range and Magic damage cards only', () => {
+void test('aim reticle range penalty tracks distance and Longrange, not dodge', () => {
+  const state = fightAt([['priest', 'horizon', 1]], ['spiteBolt']);
+  const target = state.heroes[0]!;
+  assert.equal(aimHasRangePenalty(state, 0, target), true);
+  assert.equal(aimHasRangePenalty(state, 0, { ...target, row: 'front',
+    statuses: { ...target.statuses, instinct: 4 } }), false);
+  const longRange = { ...state, handImbues: [[{ gift: { kind: 'keyword', keyword: 'longRange' } as const }]] };
+  assert.equal(aimHasRangePenalty(longRange, 0, target), false);
+});
+void test('card Accuracy offsets dodge and can crit in range', () => {
+  const state = fightAt([['priest', 'back', 1]], ['soulLance']);
+  const target = state.heroes[0]!;
+  assert.equal(aimCritChance(state, 0, target), .5);
+  assert.equal(aimCritChance(state, 0, { ...target, row: 'horizon' }), 0);
+  assert.equal(aimHitChance(state, 0, { ...target, statuses: { ...target.statuses, reflex: 1 } }), 1);
+});
+
+void test('Eagle Eye goes on Range and Magic damage cards only', () => {
   const gift = { kind: 'keyword', keyword: 'longRange' } as const;
   assert.equal(canImbueOnto(gift, 'spiteBolt', []), true);
   assert.equal(canImbueOnto(gift, 'hexfire', []), true);

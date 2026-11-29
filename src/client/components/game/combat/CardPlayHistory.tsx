@@ -1,16 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getCard } from '../../../../shared/game/cards';
 import { getHero } from '../../../../shared/game/heroes';
-import type { CombatHistoryRecord } from '../../../../shared/game/types';
+import type { CombatHistoryRecord, TrainingTurnDamage } from '../../../../shared/game/types';
 import { CARD_LOOK, MOVEMENT_LOOK, STATUS_LOOK } from '../../../content/visuals';
 import { Glyph } from '../../ui/Glyph';
 import { CardView, MovementCard } from '../CardView';
 
 type Selection = { index: number; top: number };
+type DamageHistory = { current: TrainingTurnDamage; completed: readonly TrainingTurnDamage[] };
+
+/** Fade only edges with more history beyond them. */
+const updateScrollFade = (list: HTMLOListElement) => {
+  list.toggleAttribute('data-fade-top', list.scrollTop > 1);
+  list.toggleAttribute('data-fade-bottom', list.scrollHeight - list.clientHeight - list.scrollTop > 1);
+};
 
 /** Keep played artwork at the battlefield edge; inspect a play without leaving combat. */
-export const CardPlayHistory = ({ entries }: { entries: readonly CombatHistoryRecord[] }) => {
+export const CardPlayHistory = ({ entries, damage }: { entries: readonly CombatHistoryRecord[]; damage?: DamageHistory | undefined }) => {
+  const hasDamage = !!damage;
   const root = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    updateScrollFade(list);
+    const observer = new ResizeObserver(() => updateScrollFade(list));
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [entries, hasDamage]);
   const [selected, setSelected] = useState<Selection | null>(null);
   const [pinned, setPinned] = useState<number | null>(null);
   const entry = selected && entries[selected.index];
@@ -40,12 +57,30 @@ export const CardPlayHistory = ({ entries }: { entries: readonly CombatHistoryRe
     };
   }, [isOpen]);
 
-  if (!entries.length) return null;
+  if (!entries.length && !damage) return null;
   return (
-    <aside ref={root} aria-label="Combat history" className="card-play-history"
+    <aside ref={root} aria-label="Combat history" className="card-play-history" data-training-damage={!!damage || undefined}
       onPointerLeave={event => { if (event.pointerType === 'mouse' && pinned === null) close(); }}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
-      <ol className="history-thumbnails" aria-label="Most recent first" onScroll={close}>
+      {damage && <details className="turn-damage-history" onToggle={event => { if (event.currentTarget.open) close(); }}
+        onKeyDown={event => {
+          if (event.key !== 'Escape' || !event.currentTarget.open) return;
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector('summary')?.focus();
+        }}>
+        <summary>Turn damage</summary>
+        <div className="turn-damage-panel">
+          <strong>Simulated damage</strong>
+          <dl>
+            <div><dt>Turn {damage.current.turn} (now)</dt><dd>{damage.current.damage}</dd></div>
+            {damage.completed.toReversed().map(row => <div key={row.turn}><dt>Turn {row.turn}</dt><dd>{row.damage}</dd></div>)}
+          </dl>
+        </div>
+      </details>}
+      <ol ref={listRef} className="history-thumbnails" aria-label="Most recent first" onScroll={event => {
+        updateScrollFade(event.currentTarget);
+        close();
+      }}>
         {entries.map((played, index) => {
           const card = 'cardId' in played ? getCard(played.cardId) : null;
           const move = 'move' in played ? played.move : undefined;
@@ -75,12 +110,13 @@ export const CardPlayHistory = ({ entries }: { entries: readonly CombatHistoryRe
         }).reverse()}
       </ol>
       {entry && selected && (
-        <div className="history-preview" style={{ top: `clamp(0px, ${selected.top}px, max(0px, 100% - 135px))` }}>
+        <div className="history-preview" style={{ top: `clamp(0px, ${selected.top}px, max(0px, 100% - var(--table-card-height) - 28px))` }}>
           {'event' in entry ? <div className="history-enemy-detail"><header><span>{entry.subject}</span><small>Turn {entry.turn}</small></header><strong>{entry.detail}</strong></div> : 'heroId' in entry ? (
             <div className="history-enemy-detail">
               <header><span>{getHero(entry.heroId).name}</span><small>Turn {entry.turn}</small></header>
               <strong>{entry.attackName}</strong>
-              <dl><div><dt>HP lost</dt><dd className={entry.hpLost ? "loss" : "zero"}>{entry.hpLost}</dd></div>
+              <dl><div><dt>{entry.simulatedDamage === undefined ? "HP lost" : "Simulated damage"}</dt>
+                <dd className={(entry.simulatedDamage ?? entry.hpLost) ? "loss" : "zero"}>{entry.simulatedDamage ?? entry.hpLost}</dd></div>
                 {entry.guardLost > 0 && <div><dt>Guard absorbed</dt><dd className="guard">{entry.guardLost}</dd></div>}</dl>
             </div>
           ) : 'move' in entry

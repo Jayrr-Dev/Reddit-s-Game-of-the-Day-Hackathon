@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { MapSoundtrackCredits } from '../components/game/menu/MapSoundtrackCredits';
 import { getVolume, setVolume, subscribeVolume, playDraw, type AudioChannel } from '../lib/gameAudio';
 import { MUSIC_TRACKS } from '../lib/mapAudio';
+import { useIsAdmin } from '../lib/adminRole';
 
 function VolumeControl({channel, label}: {channel: AudioChannel; label: string}) {
   const volume = useSyncExternalStore(subscribeVolume, () => getVolume(channel));
@@ -62,7 +63,12 @@ function loadIntroMusic() {
   return DEFAULT_INTRO_MUSIC;
 }
 
-export function useGameSettings(showIntroMusic = false) {
+export type TrainingToggle = { checked: boolean; onChange: (enabled: boolean) => void; disabled?: boolean };
+
+export type TrainingSettings = { immortal: TrainingToggle; infiniteEnergy: TrainingToggle };
+
+export function useGameSettings(showIntroMusic = false, training?: TrainingSettings) {
+  const isAdmin = useIsAdmin();
   const battleMusic = useSyncExternalStore(subscribeBattleMusic, getBattleMusic);
   const [introMusic, setIntroMusic] = useState(loadIntroMusic);
   const [values, setValues] = useState(() => preferences.map(({ key, initial }) => {
@@ -83,7 +89,16 @@ export function useGameSettings(showIntroMusic = false) {
       {label}
     </label>
   ));
-  const controls = <>{toggles}<div className="grid w-full gap-2">
+  const controls = <>{toggles}
+    {isAdmin && training && ([
+      ['Immortal (no damage)', training.immortal],
+      ['Infinite energy', training.infiniteEnergy],
+    ] as const).map(([label, toggle]) => <label className="flex items-center gap-2 py-1 text-xs text-ink" key={label}>
+      <input type="checkbox" checked={toggle.checked} disabled={toggle.disabled}
+        onChange={event => toggle.onChange(event.currentTarget.checked)} />
+      {label}
+    </label>)}
+    <div className="grid w-full gap-2">
     <VolumeControl channel="music" label="Music" />
     <VolumeControl channel="sfx" label="SFX" />
     {showIntroMusic && <SettingsSection title="Intro music">

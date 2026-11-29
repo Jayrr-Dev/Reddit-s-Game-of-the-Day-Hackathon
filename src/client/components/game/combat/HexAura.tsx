@@ -27,7 +27,7 @@ export const HexAura = ({ hex, source }: { hex: number; source?: Combatant }) =>
   if (!state) return null;
   return (
     <span
-      className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[78%] -translate-x-1/2 -translate-y-1/2 text-hex"
+      className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[54.6%] -translate-x-1/2 -translate-y-1/2 text-hex"
       aria-hidden="true"
     >
       <span className="hex-aura absolute inset-0" data-state={state}>

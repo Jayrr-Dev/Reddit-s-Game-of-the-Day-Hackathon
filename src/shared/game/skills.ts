@@ -79,7 +79,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   },
   '0-2-1': {
     name: 'Skirmisher',
-    description: `+5% Range damage per rank at heroes on the ${ROW_LABEL.back} (up to +25%)`,
+    description: `+5% Projectile damage per rank at heroes on the ${ROW_LABEL.back} (up to +25%)`,
   },
   '1-0-0': {
     name: 'Armory',

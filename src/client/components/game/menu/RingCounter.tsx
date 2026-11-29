@@ -11,7 +11,6 @@ import { CardView } from '../CardView';
 import type { ShopOffer, ShopOfferId, ShopRingId } from '../../../../shared/game/ringShop';
 import { MysteryChest, MysteryReveal } from './MysteryReveal';
 import { ShopJewelryArt } from './ShopJewelryArt';
-import './ring-counter.css';
 
 /** A face-down shop card, sized like the other stock icons. */
 function ShopCardBack() {
@@ -180,42 +179,44 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
     </div>
     <div className="ring-counter-layer">
       <div className="ring-counter-frame">
-        <ul className="ring-counter-stock" data-stock-motion={stockMotion} aria-busy={stockMotion !== undefined}>
-          {shop.offers.map((offer, slot) => {
-            const box = offer.slot === 'box';
-            const owned = offer.slot === 'box' ? shop.opened.includes(offer.id) : offer.slot === 'card' ? shop.imbueBought : shop.owned.includes(offer.id);
-            const inspecting = selected === offer.id;
-            const detailsId = 'shop-details-' + offer.id;
-            const short = shop.gold < offer.price;
-            const free = box && !owned && offer.price === 0;
-            const priceLabel = owned ? offer.name + (box ? ' opened' : ' owned') : free ? 'Open ' + offer.name + ' for free' :
-              (box ? 'Open ' : 'Buy ') + offer.name + ' for ' + offer.price + ' Gold' + (short ? ', not enough Gold' : '');
-            return <li key={offer.id} className="ring-counter-item" style={{ '--shop-slot': slot } as CSSProperties} data-rarity={offer.rarity} data-box={box || undefined}>
-              <span className="ring-counter-name" title={offer.name}>{offer.name}</span>
-              <button type="button" className="ring-counter-disc" data-card={offer.slot === 'card' || undefined} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined} data-shop-inspect
-                aria-label={'Inspect ' + offer.name} onClick={() => { setNote(''); setSelected(previous => previous === offer.id ? undefined : offer.id); }}>
-                {free && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
-                {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'card' ? <ShopCardBack /> : <ShopJewelryArt offer={offer} />}
-              </button>
-              {inspecting && offer.slot === 'card' && <div className="shop-full-card" id={detailsId} data-shop-inspect>
-                <CardView cardId={offer.cardId} label={'Close ' + offer.name + ' card preview'} onClick={() => setSelected(undefined)} />
-              </div>}
-              {inspecting && offer.slot !== 'card' && <div className="ring-counter-popover" id={detailsId} data-shop-inspect>
-                <strong>{offer.name}</strong>
-                {!box && <small>{offer.rarity} {offer.slot === 'amulet' ? 'Amulet' : 'Ring'}</small>}
-                <p>{offer.flavor}</p>
-                <span>{offer.slot === 'box' ? free ? 'Your daily opening costs no Gold. The box can still grant a reward or a curse.' : 'Pay to open it once. The box stays with Metatron. The reward is yours.' : offer.effect ?? 'Cosmetic'}</span>
-              </div>}
-              <button type="button" className="ring-counter-price" disabled={owned || short || busy !== undefined || offeringApple !== undefined}
-                aria-label={priceLabel}
-                onClick={() => void buy(offer.id)}>
-                {owned ? box ? 'Opened' : 'Owned' : busy === offer.id ? box ? 'Opening' : 'Buying' : free ? 'Open free' : <><GoldCoins /> {offer.price}</>}
-              </button>
-            </li>;
-          })}
-        </ul>
-        <div className="ring-counter-readout">
-          {note && <p role="status">{note}</p>}
+        <div className="ring-counter-shelf">
+          <ul className="ring-counter-stock" data-stock-motion={stockMotion} aria-busy={stockMotion !== undefined}>
+            {shop.offers.map((offer, slot) => {
+              const box = offer.slot === 'box';
+              const owned = offer.slot === 'box' ? shop.opened.includes(offer.id) : offer.slot === 'card' ? shop.imbueBought : shop.owned.includes(offer.id);
+              const inspecting = selected === offer.id;
+              const detailsId = 'shop-details-' + offer.id;
+              const short = shop.gold < offer.price;
+              const free = box && !owned && offer.price === 0;
+              const priceLabel = owned ? offer.name + (box ? ' opened' : ' owned') : free ? 'Open ' + offer.name + ' for free' :
+                (box ? 'Open ' : 'Buy ') + offer.name + ' for ' + offer.price + ' Gold' + (short ? ', not enough Gold' : '');
+              return <li key={offer.id} className="ring-counter-item" style={{ '--shop-slot': slot } as CSSProperties} data-rarity={offer.rarity} data-box={box || undefined}>
+                <span className="ring-counter-name" title={offer.name}>{offer.name}</span>
+                <button type="button" className="ring-counter-disc" data-card={offer.slot === 'card' || undefined} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined} data-shop-inspect
+                  aria-label={'Inspect ' + offer.name} onClick={() => { setNote(''); setSelected(previous => previous === offer.id ? undefined : offer.id); }}>
+                  {free && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
+                  {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'card' ? <ShopCardBack /> : <ShopJewelryArt offer={offer} />}
+                </button>
+                {inspecting && offer.slot === 'card' && <div className="shop-full-card" id={detailsId} data-shop-inspect>
+                  <CardView cardId={offer.cardId} label={'Close ' + offer.name + ' card preview'} onClick={() => setSelected(undefined)} />
+                </div>}
+                {inspecting && offer.slot !== 'card' && <div className="ring-counter-popover" id={detailsId} data-shop-inspect>
+                  <strong>{offer.name}</strong>
+                  {!box && <small>{offer.rarity} {offer.slot === 'amulet' ? 'Amulet' : 'Ring'}</small>}
+                  <p>{offer.flavor}</p>
+                  <span>{offer.slot === 'box' ? free ? 'Your daily opening costs no Gold. The box can still grant a reward or a curse.' : 'Pay to open it once. The box stays with Metatron. The reward is yours.' : offer.effect ?? 'Cosmetic'}</span>
+                </div>}
+                <button type="button" className="ring-counter-price" disabled={owned || short || busy !== undefined || offeringApple !== undefined}
+                  aria-label={priceLabel}
+                  onClick={() => void buy(offer.id)}>
+                  {owned ? box ? 'Opened' : 'Owned' : busy === offer.id ? box ? 'Opening' : 'Buying' : free ? 'Open free' : <><GoldCoins /> {offer.price}</>}
+                </button>
+              </li>;
+            })}
+          </ul>
+          <div className="ring-counter-readout">
+            {note && <p role="status">{note}</p>}
+          </div>
         </div>
       </div>
     </div>

@@ -20,7 +20,7 @@ import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, all
 import { getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { getRunArtifact, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, startCombat, SELF_TARGET_UID } from './combat.ts';
-import { imbueBorrowedCopies, rollBorrowedPowers, type BorrowedPower } from './borrowedPowers.ts';
+import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { areaRoomEvent, buildAreaBattles, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
@@ -73,7 +73,7 @@ export type RunPhase =
 type AreaProgress = {
   site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean;
   waveRefillPending?: boolean;
-  waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[] }; pushes?: number; finds?: CardId[];
+  waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
 };
 
 export type RunState = {
@@ -148,7 +148,8 @@ export type RunAction =
   | { type: 'chooseRegion'; option: RegionChoice }
   | { type: 'chooseStop'; option: number; hellArtifact?: HellArtifactId }
   | { type: 'nextBattleWave' }
-  | { type: 'battleRespite'; choice: 'rest' | 'explore' | 'fight' | 'borrow' }
+  | { type: 'battleRespite'; choice: 'rest' | 'explore' | 'fight' | 'borrow' | 'pandora' }
+  | { type: 'acceptDailyPandora' }
   | { type: 'takeBorrowedPower'; index: number }
   | { type: 'closeBorrowedPowers' }
   | { type: 'finishSealing' }
@@ -458,6 +459,12 @@ export function applyBorrowedPower(state: RunState, power: BorrowedPower): RunSt
 /** Resolves one choice at a five-wave checkpoint. */
 function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>, action: RunAction): RunState {
   const endless = area.battles[area.battle]?.finish === 'endless-boss';
+  const pandora = area.respite?.pandora;
+  if (endless && pandora) {
+    if (action.type !== 'acceptDailyPandora') return state;
+    const next = applyBorrowedPower(state, pandora);
+    return next.phase.kind === 'combat' ? continueOnslaught(next, area, next.phase) : state;
+  }
   const offers = area.respite?.offers;
   const powers = area.respite?.powers;
   if (endless && powers) {
@@ -477,6 +484,12 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   if (action.type !== 'battleRespite') return state;
   const { choice } = action;
   const combat = phase.combat;
+  if (choice === 'pandora') {
+    if (!endless || area.pandoraOpened) return state;
+    const wave = (area.waveBase ?? 0) + area.wave + 1;
+    const pandora = rollDailyPandora(state.dailyKey, wave, combat, state.deck);
+    return { ...state, area: { ...area, pandoraOpened: true, respite: { pandora } } };
+  }
   if (choice === 'borrow') {
     if (!endless) return state;
     const wave = (area.waveBase ?? 0) + area.wave + 1;
@@ -667,6 +680,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       return acceptNextWave(state);
     case 'battleRespite':
     case 'takeBorrowedPower':
+    case 'acceptDailyPandora':
     case 'closeBorrowedPowers':
       return state;
     case 'areaCamp':
@@ -805,7 +819,9 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'finishSealing':
       return true;
     case 'battleRespite':
-      return 'choice' in value && (value.choice === 'rest' || value.choice === 'explore' || value.choice === 'fight' || value.choice === 'borrow');
+      return 'choice' in value && (value.choice === 'rest' || value.choice === 'explore' || value.choice === 'fight' || value.choice === 'borrow' || value.choice === 'pandora');
+    case 'acceptDailyPandora':
+      return true;
     case 'takeBorrowedPower':
       return 'index' in value && isIndex(value.index) && value.index < 3;
     case 'closeBorrowedPowers':

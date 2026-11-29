@@ -27,6 +27,7 @@ import { isSelfEffect, targetRuleOf } from './battlefield.ts';
 import { getCard, hasKeyword, hitsPerPlay, type CardId } from './cards.ts';
 import {
   BUFF_KEYWORDS,
+  DEFAULT_PIERCE_COUNT,
   MAX_IMBUES_PER_CARD,
   OUT_OF_RANGE_TYPES,
 } from './rules.ts';
@@ -136,6 +137,15 @@ export const cardHasKeyword = (
     ({ gift }) => gift.kind === 'keyword' && gift.keyword === keyword
   );
 
+/** Resolve the printed and imbued ranks; Piercing ranks never add together. */
+export const piercingCountOf = (cardId: CardId, imbues: readonly Imbue[]): number => {
+  const card = getCard(cardId);
+  const printed = hasKeyword(cardId, 'piercing') ? card.pierceCount ?? DEFAULT_PIERCE_COUNT : 0;
+  return imbues.reduce((count, { gift }) =>
+    gift.kind === 'keyword' && gift.keyword === 'piercing'
+      ? Math.max(count, gift.pierceCount ?? DEFAULT_PIERCE_COUNT) : count, printed);
+};
+
 /** True when a card stays in hand at end of turn (printed or imbued). */
 const holdsCard = (cardId: CardId, imbues: readonly Imbue[]): boolean =>
   cardHasKeyword(cardId, imbues, 'hold');
@@ -212,7 +222,7 @@ const firesShots = (cardId: CardId): boolean =>
  * Hold and Remove on any card, Piercing on a card that hits one hero,
  * the free moves (Rampage on kill, Distance on hit) on any card that
  * deals damage,
- * Longrange on a card that fires Range or Magic damage. Exhaust and
+ * Accuracy on a card that fires Range or Magic damage. Exhaust and
  * Unique are printed only.
  */
 const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {

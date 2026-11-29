@@ -13,10 +13,17 @@ const withCard = (state: CombatState, card: CardId): CombatState => ({
   ...state, hand: [card], handImbues: [[]], energy: 4,
 });
 
-void test('Cloak 2 is described in rules and on the Assassin’s intent', () => {
+void test('Untargetable 2 is described in rules and on the Assassin’s intent', () => {
   const state = fight();
-  assert.equal(describeCardEffect({ kind: 'cloak', amount: 2 }, getCard('darkCloak')), 'Cloak 2');
-  assert.equal(describeHeroIntent(state.heroes[0]!, state.heroes).intents[0]?.kind, 'cloak');
+  assert.equal(describeCardEffect({ kind: 'cloak', amount: 2 }, getCard('darkCloak')), 'Untargetable 2');
+  const intent = describeHeroIntent(state.heroes[0]!, state.heroes).intents[0];
+  assert.equal(intent?.kind, 'cloak');
+  assert.deepEqual(intent.label.split('\n'), [
+    'Untargetable 2',
+    'Cannot be targeted for **2** enemy turns.',
+    'Ends when this unit attacks.',
+    'Area effects and existing afflictions still apply.',
+  ]);
 });
 
 void test('Cloak 2 excludes direct and automatic aim, and the Assassin reveals on attack', () => {

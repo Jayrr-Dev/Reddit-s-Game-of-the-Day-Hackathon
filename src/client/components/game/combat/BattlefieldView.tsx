@@ -10,7 +10,7 @@
 // ===================================================================
 
 import { BOSS_ENTRANCE_MS, BOSS_LANDING_MS, bossEntranceOf } from '../../../content/bossEntrances';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { activeRows, drawColumnOf, rowDepth, sizeOf } from '../../../../shared/game/battlefield';
 import { BATTLEFIELD_COLUMNS } from '../../../../shared/game/rules';
 import type { Combatant, HeroRow, HeroUnit } from '../../../../shared/game/types';
@@ -117,6 +117,10 @@ export const BattlefieldView = ({
   onTapHero,
 }: BattlefieldViewProps) => {
   const fieldRef = useRef<HTMLDivElement>(null);
+  const tapHeroRef = useRef(onTapHero);
+  useLayoutEffect(() => { tapHeroRef.current = onTapHero; }, [onTapHero]);
+  // Pointer frames can change aim without replacing every hero's event handler.
+  const tapHero = useCallback((uid: number) => tapHeroRef.current(uid), []);
   const [hoveredUid, setHoveredUid] = useState<number | null>(null);
   const activeHover = heroes.some(unit => unit.uid === hoveredUid) ? hoveredUid : null;
   const selectedName = useDelayedName(selectedUid, SELECTED_NAME_REVEAL_MS);
@@ -165,6 +169,7 @@ export const BattlefieldView = ({
             background: `linear-gradient(transparent, rgb(20 14 24 / 0.18))`,
           }}
         />
+        <div className="pointer-events-none absolute inset-0 z-0" data-heaven-seal-plane aria-hidden="true" />
         <FieldWeather weather={weatherOf(heroes)} overArena={bossArena !== undefined} />
         {[...heroes.map(unit => ({ unit, isDying: false })), ...ghosts.map(unit => ({ unit, isDying: true }))].map(({ unit, isDying }) => (
           <RowLayer key={unit.uid} row={unit.row}>
@@ -175,7 +180,7 @@ export const BattlefieldView = ({
               pickMarker={isDying ? null : pickMarkerOf(unit.uid)}
               action={isDying ? null : acting.get(unit.uid) ?? null}
               lastHitId={isDying ? null : lastHitIds.get(unit.uid) ?? null}
-              field={heroes} onTap={onTapHero} onHover={setHoveredUid} />
+              field={heroes} onTap={tapHero} onHover={setHoveredUid} />
           </RowLayer>
         ))}
       </div>

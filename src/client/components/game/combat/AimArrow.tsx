@@ -7,26 +7,30 @@
 // letting go would play the card, and stays grey when it would not.
 // When the play would kill the locked hero, a skull replaces the ring.
 // When the locked hero boosts the card's damage (a long-range shot), the
-// bonus ("×1.25") shows just right of the tip. When a shot may miss (Out
-// of Range), its hit chance ("50% hit") shows just under the tip.
+// bonus ("×1.25 dmg") appears in green below the tip. Penalties are red.
 // Drawn in viewport pixels on a fixed, click-through layer.
 // ===================================================================
 
 import type { Point } from '../../../hooks/useCardDrag';
+import { EyeOffMark } from '../../ui/Glyph';
 
 // --- TYPES ---
-export type AimArrowProps = {
+export type AimModifiers = {
+  isOutOfRange?: boolean;
+  damageFactor?: number;
+  hitChance?: number;
+  critChance?: number;
+};
+
+export type AimArrowProps = AimModifiers & {
   from: Point;
   to: Point;
   /** True when dropping here would play the card. */
   isLive: boolean;
+  /** True for a lock on an enemy, not a self-target or a card. */
+  isEnemyTarget?: boolean;
   /** True when dropping here would kill the hero (skull, not ring). */
   isLethal?: boolean;
-  /** The damage multiplier this target gives (1 = none, no label). */
-  damageFactor?: number;
-  /** The chance each shot lands on this target (1 = sure, no label). */
-  hitChance?: number;
-  critChance?: number;
   /** 0 = full arrow; toward 1 it shrinks into the card and fades out. */
   retract?: number;
   /**
@@ -39,13 +43,15 @@ export type AimArrowProps = {
   hasLockRing?: boolean;
 };
 
-export type ArrowArc = 'rise' | 'lob';
+export type ArrowArc = 'rise' | 'lob' | 'link';
 
 type Dash = { start: Point; end: Point; width: number };
 
 // --- CONSTANTS ---
 const LIVE_COLOR = 'var(--color-accent)';
 const IDLE_COLOR = 'var(--color-ink-muted)';
+const PENALTY_COLOR = '#ff4b55';
+const BONUS_COLOR = 'var(--color-heal)';
 /** Number of steps the curve is cut into (every other one is drawn). */
 const STEPS = 22;
 /** Line width (px) at the card and at the head. */
@@ -58,10 +64,9 @@ const HEAD_HALF_WIDTH = 12;
 const RETRACT_MIN_SCALE = 0.3;
 /** Radius of the lock ring drawn on a live target (px). */
 const LOCK_RING_RADIUS = 16;
-/** Gap (px) between the tip's ring and the bonus label. */
-const BONUS_GAP_PX = 6;
-/** Gap (px) between the tip's ring and the hit-chance label below it. */
-const CHANCE_GAP_PX = 12;
+const LABEL_GAP_PX = 12;
+const LABEL_STEP_PX = 17;
+const LABEL_EDGE_PX = 54;
 
 // --- GEOMETRY ---
 /** How far along the rise (share of the height) the bend sits. */
@@ -96,6 +101,7 @@ const lobControlOf = (from: Point, to: Point): Point => ({
 const CONTROL_OF: Record<ArrowArc, (from: Point, to: Point) => Point> = {
   rise: riseControlOf,
   lob: lobControlOf,
+  link: (from, to) => lerpPoint(from, to, .5),
 };
 
 /** A curve: its two ends and its control point. */
@@ -123,13 +129,13 @@ const lerpPoint = (a: Point, b: Point, t: number): Point => ({
  * Where the body stops (t), so it ends at the head's base. The curve's
  * length is roughly the path through its control point.
  */
-const bodyEndT = ({ from, to, control }: Curve): number => {
+const bodyEndT = ({ from, to, control }: Curve, headSize: number): number => {
   const length =
     (Math.hypot(control.x - from.x, control.y - from.y) +
       Math.hypot(to.x - control.x, to.y - control.y) +
       Math.hypot(to.x - from.x, to.y - from.y)) /
     2;
-  return length > HEAD_LENGTH ? 1 - HEAD_LENGTH / length : 0;
+  return length > headSize ? 1 - headSize / length : 0;
 };
 
 /**
@@ -137,7 +143,7 @@ const bodyEndT = ({ from, to, control }: Curve): number => {
  * a gap; each dash is wider than the one before.
  */
 const dashesFor = (curve: Curve, scale: number): Dash[] => {
-  const endT = bodyEndT(curve);
+  const endT = bodyEndT(curve, HEAD_LENGTH * scale);
   return Array.from({ length: STEPS }, (_, step) => step)
     .filter((step) => step % 2 === 0)
     .map((step) => {
@@ -231,34 +237,25 @@ const LethalSkull = ({ at, color }: { at: Point; color: string }) => {
   );
 };
 
-/** The target's damage bonus beside the tip, e.g. "×1.25". */
-const BonusLabel = ({ at, factor }: { at: Point; factor: number }) => (
+/** One modifier beneath the tip, outlined for readability on any arena. */
+const ModifierLabel = ({ at, row, color, label }: {
+  at: Point;
+  row: number;
+  color: string;
+  label: string;
+}) => (
   <text
-    x={at.x + LOCK_RING_RADIUS + BONUS_GAP_PX}
-    y={at.y}
-    dominantBaseline="central"
-    className={`${factor < 1 ? 'fill-hp' : 'fill-range'} font-display text-base font-black [paint-order:stroke_fill]`}
-    stroke="black"
-    strokeWidth="3"
-    strokeLinejoin="round"
-  >
-    {`×${factor}`}
-  </text>
-);
-
-/** A shot's chance to land, under the tip, e.g. "50% hit". */
-const ChanceLabel = ({ at, chance, kind = 'hit' }: { at: Point; chance: number; kind?: 'hit' | 'crit' }) => (
-  <text
-    x={at.x}
-    y={at.y + LOCK_RING_RADIUS + CHANCE_GAP_PX}
+    x={Math.max(LABEL_EDGE_PX, Math.min(at.x, window.innerWidth - LABEL_EDGE_PX))}
+    y={at.y + LOCK_RING_RADIUS + LABEL_GAP_PX + row * LABEL_STEP_PX}
     textAnchor="middle"
     dominantBaseline="central"
-    className="fill-range font-display text-sm font-black [paint-order:stroke_fill]"
+    fill={color}
+    className="font-display text-sm font-black [paint-order:stroke_fill]"
     stroke="black"
     strokeWidth="3"
     strokeLinejoin="round"
   >
-    {`${Math.round(chance * 100)}% ${kind}`}
+    {label}
   </text>
 );
 
@@ -268,6 +265,8 @@ export const AimArrow = ({
   from,
   to,
   isLive,
+  isEnemyTarget = false,
+  isOutOfRange = false,
   isLethal = false,
   damageFactor = 1,
   hitChance = 1,
@@ -280,8 +279,17 @@ export const AimArrow = ({
   // PULL-BACK: the tip slides back toward the card while the arrow thins
   // and fades, all by the same share.
   const end = lerpPoint(from, to, 1 - retract);
-  const scale = lerp(1, RETRACT_MIN_SCALE, retract);
-  const color = isLive ? LIVE_COLOR : IDLE_COLOR;
+  const linkScale = arc === 'link' ? Math.min(.8, Math.hypot(to.x - from.x, to.y - from.y) / 30) : 1;
+  const scale = lerp(1, RETRACT_MIN_SCALE, retract) * linkScale;
+  const isPenalized = isOutOfRange || hitChance < 1 || damageFactor < 1;
+  const hasBonus = damageFactor > 1 || critChance > 0;
+  const modifierColor = isPenalized ? PENALTY_COLOR : hasBonus ? BONUS_COLOR : undefined;
+  const color = isLive ? modifierColor ?? LIVE_COLOR : IDLE_COLOR;
+  const labels = [
+    ...(hitChance < 1 ? [{ label: `${Math.min(99, Math.round(hitChance * 100))}% hit`, color: PENALTY_COLOR }] : []),
+    ...(damageFactor !== 1 ? [{ label: `×${damageFactor} dmg`, color: damageFactor < 1 ? PENALTY_COLOR : BONUS_COLOR }] : []),
+    ...(critChance > 0 ? [{ label: `${Math.max(1, Math.round(critChance * 100))}% crit`, color: BONUS_COLOR }] : []),
+  ];
   const curve = { from, to: end, control: CONTROL_OF[arc](from, end) };
   const dashes = dashesFor(curve, scale);
   const head = headPoints(curve, scale);
@@ -289,6 +297,7 @@ export const AimArrow = ({
     <svg
       className="pointer-events-none fixed inset-0 z-50 h-full w-full"
       style={{ opacity: 1 - retract }}
+      data-pierce-link={arc === 'link' || undefined}
       aria-hidden="true"
     >
       <ArrowBody dashes={dashes} color="black" extraWidth={3} opacity={0.5} />
@@ -304,21 +313,38 @@ export const AimArrow = ({
       <ArrowBody dashes={dashes} color={color} />
       <polygon points={head} fill={color} />
       {isLive && isLethal && <LethalSkull at={to} color={color} />}
-      {isLive && damageFactor !== 1 && (
-        <BonusLabel at={to} factor={damageFactor} />
-      )}
-      {isLive && critChance > 0 && <ChanceLabel at={to} chance={critChance} kind="crit" />}
-      {isLive && hitChance < 1 && <ChanceLabel at={to} chance={hitChance} />}
+      {isLive && labels.map(({ label, color }, row) => (
+        <ModifierLabel key={label} at={to} row={row} color={color} label={label} />
+      ))}
       {isLive && !isLethal && hasLockRing && (
-        <circle
-          cx={to.x}
-          cy={to.y}
-          r={LOCK_RING_RADIUS}
-          fill="none"
-          stroke={color}
-          strokeWidth="2.5"
-        />
+        <>
+          <circle
+            cx={to.x}
+            cy={to.y}
+            r={LOCK_RING_RADIUS}
+            fill="none"
+            data-enemy-lock={isEnemyTarget || undefined}
+            stroke={modifierColor ?? (isEnemyTarget ? PENALTY_COLOR : color)}
+            className={isEnemyTarget ? 'drop-shadow-[0_0_1px_black]' : undefined}
+            strokeWidth="2.5"
+          />
+          {isEnemyTarget && isOutOfRange && (
+            <g transform={`translate(${to.x - 10} ${to.y - 10}) scale(0.833333)`} className="text-white drop-shadow-[0_0_2px_black]" data-out-of-range-reticle=""
+              fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <EyeOffMark />
+            </g>
+          )}
+        </>
       )}
     </svg>
   );
 };
+
+/** One link starts at the previous target's lock, never back at the card. */
+export const PiercingLinks = ({ from, targets }: {
+  from: Point;
+  targets: readonly { uid: number; point: Point; modifiers: AimModifiers; isLethal: boolean }[];
+}) => targets.map(({ uid, point, modifiers, isLethal }, index) => (
+  <AimArrow key={uid} from={targets[index - 1]?.point ?? from} to={point}
+    arc="link" isLive isEnemyTarget isLethal={isLethal} {...modifiers} />
+));

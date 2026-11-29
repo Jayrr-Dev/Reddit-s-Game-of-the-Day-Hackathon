@@ -30,6 +30,7 @@ export type StreakSummary = {
 // --- GET /api/init ---
 export type InitResponse = {
   localPreview?: true;
+  conquestEnabled?: boolean;
   accountId?: string;
   appVersion?: string;
   lifetimeWins?: number;

@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useState, useRef, type ReactNode } from 'react';
 import { showToast } from '@devvit/web/client';
+import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED } from '../../shared/game/features';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
 import { isRunOver, type RunAction } from '../../shared/game/run';
 import type { FinishRunResponse, InitResponse, RingShopResponse, StartRunResponse } from '../../shared/types/api';
@@ -49,7 +50,9 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
   const { run, actions, hasProgress, act, restart, profile } = useRun(data.dailyKey, data.accountId);
   const { entries, refresh } = useLeaderboard();
   const mapScope = mapExpansionScope(data.accountId, data.dailyKey, run.attempt, profile?.id);
-  const [isPlaying, setIsPlaying] = useState(() => hasProgress && !isRunOver(run) && !!readMapHandoff(mapScope));
+  const [publicStoryEnabled, setPublicStoryEnabled] = useState(data.conquestEnabled ?? DEFAULT_CONQUEST_ENABLED);
+  const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
+  const [isPlaying, setIsPlaying] = useState(() => conquestEnabled && hasProgress && !isRunOver(run) && !!readMapHandoff(mapScope));
   const withMapScope = (content: ReactNode) => <MapExpansionScope.Provider value={mapScope}>{content}</MapExpansionScope.Provider>;
   const onMainMenu = () => setIsPlaying(false);
   const [choosing, setChoosing] = useState(false);
@@ -59,7 +62,7 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
   const [viewedDefeat, setViewedDefeat] = useState(false);
   const isFallen = run.phase.kind === 'fallen';
   const isFinished = isRunOver(run);
-  const canResume = hasProgress && !isFinished;
+  const canResume = conquestEnabled && hasProgress && !isFinished;
   const canBindOldPrep = !!data.accountId && canResume && !profile && run.stop === 1 &&
     run.phase.kind === 'route' && !actions.some(action => action.type === 'chooseStop');
 
@@ -109,6 +112,7 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
 
   /** Claims the run with the server (ranked or practice), then plays. */
   const handleStart = async (build?: PlayerBuild, bringCards?: string[]) => {
+    if (!conquestEnabled) return;
     if (!canResume && !build) {
       playSound('conquestOpen', 1, .8);
       setChoosing(true);
@@ -138,10 +142,10 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
 
   if (endlessOpen) return <EndlessView key={data.dailyKey} data={data}
     rings={run.character.ringProgress} onBack={() => setEndlessOpen(false)} />;
-  if (choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} {...(data.isAdmin && { loadTestShop })} />;
+  if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} {...(data.isAdmin && { loadTestShop })} />;
   if (isPracticing)
     return <SandboxView onExit={() => setIsPracticing(false)} />;
-  if (!isPlaying) {
+  if (!conquestEnabled || !isPlaying) {
     return (
       <IntroView
         profileRings={run.character.ringProgress}
@@ -150,6 +154,9 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
         canResume={canResume}
         activeRunLevel={canResume && !canBindOldPrep ? run.character.level : undefined}
         isStarting={isStarting}
+        conquestEnabled={conquestEnabled}
+        publicStoryEnabled={publicStoryEnabled}
+        onConquestChange={setPublicStoryEnabled}
         onStart={() => void handleStart()}
         onEndless={() => setEndlessOpen(true)}
         onPractice={() => setIsPracticing(true)}

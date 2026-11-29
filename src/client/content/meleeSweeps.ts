@@ -61,6 +61,7 @@ export const CARD_SWEEPS: Partial<Record<CardId, SweepStyleId>> = {
   quickJab: 'thrust',
   cleave: 'sweep',
   hurlAside: 'upSlash',
+  grab: 'upSlash',
   spikedGuard: 'thrust',
   ruin: 'downSlash',
   undyingHatred: 'cross',

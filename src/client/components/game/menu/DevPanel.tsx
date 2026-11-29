@@ -3,10 +3,11 @@
 // The admin-only Dev sheet on the title screen: reference tabs that are
 // not part of the game (every sound, every effect and icon, and the
 // magic circle generator). The menu
-// only opens it for admins; nothing here changes saved data.
+// only opens it for admins; feature flags are saved by the server.
 // ===================================================================
 
 import { useState, type ReactNode } from 'react';
+import { apiClient } from '../../../lib/apiClient';
 import { MenuPanel } from './MenuPanel';
 import { SoundLibrary } from './SoundLibrary';
 import { AssetLibrary } from './AssetLibrary';
@@ -15,14 +16,20 @@ import { TabBar } from '../../ui/TabBar';
 import { SectionHeading } from '../SectionHeading';
 
 // --- TYPES ---
-type DevTab = 'sounds' | 'assets' | 'circle';
+type LibraryTab = 'sounds' | 'assets' | 'circle';
+type DevTab = LibraryTab | 'flags';
+type DevPanelProps = {
+  onClose: () => void;
+  conquestEnabled: boolean;
+  onConquestChange: (enabled: boolean) => void;
+};
 
 // --- CONSTANTS ---
-const DEV_TABS: readonly DevTab[] = ['sounds', 'assets', 'circle'];
-const DEV_TAB_LABELS: Record<DevTab, string> = { sounds: 'Sounds', assets: 'Assets', circle: 'Magic Circle' };
+const DEV_TABS: readonly DevTab[] = ['sounds', 'assets', 'circle', 'flags'];
+const DEV_TAB_LABELS: Record<DevTab, string> = { sounds: 'Sounds', assets: 'Assets', circle: 'Magic Circle', flags: 'Feature Flags' };
 
 /** Each tab's content. */
-const DEV_TAB_VIEWS: Record<DevTab, () => ReactNode> = {
+const DEV_TAB_VIEWS: Record<LibraryTab, () => ReactNode> = {
   sounds: () => <SoundLibrary renderHeading={renderHeading} />,
   assets: () => <AssetLibrary renderHeading={renderHeading} />,
   circle: () => <MagicCircleLab renderHeading={renderHeading} />,
@@ -33,13 +40,36 @@ const renderHeading = (label: string) => <SectionHeading key={label}>{label}</Se
 
 // --- COMPONENT ---
 /** Renders the Dev sheet with its tabs; onClose returns to the menu. */
-export const DevPanel = ({ onClose }: { onClose: () => void }) => {
+export const DevPanel = ({ onClose, conquestEnabled, onConquestChange }: DevPanelProps) => {
   const [tab, setTab] = useState<DevTab>('sounds');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  /** Save first so the checkbox always shows the confirmed state. */
+  const toggleConquest = async (enabled: boolean) => {
+    setSaving(true);
+    setError('');
+    try {
+      const flags = await apiClient.saveFeatureFlags({ conquestEnabled: enabled });
+      onConquestChange(flags.conquestEnabled);
+    } catch {
+      setError('Could not save. Try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
   return (
     <MenuPanel title="Developer tools" onClose={onClose} hideTitle wide>
       <TabBar ids={DEV_TABS} labels={DEV_TAB_LABELS} tab={tab} onTab={setTab} className="w-full" />
       <div key={tab} className="training-entries w-full" role="tabpanel" aria-label={DEV_TAB_LABELS[tab]}>
-        {DEV_TAB_VIEWS[tab]()}
+        {tab === 'flags' ? <>
+          <label className="flex items-center gap-2 rounded border border-edge px-3 py-2 text-sm text-ink">
+            <input type="checkbox" className="size-4 accent-[var(--color-accent)]" checked={conquestEnabled}
+              disabled={saving} onChange={(event) => void toggleConquest(event.currentTarget.checked)} />
+            Enable Story Mode for all players
+          </label>
+          {error && <p role="alert" className="text-xs text-ink">{error}</p>}
+        </> : DEV_TAB_VIEWS[tab]()}
       </div>
     </MenuPanel>
   );

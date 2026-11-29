@@ -8,8 +8,8 @@ import { isRunAction } from './run.ts';
 import { isRingIndex, type RingProgress } from './character.ts';
 import { shopRingIds, type ShopRingId } from './ringShop.ts';
 import type { StarterName } from './starters.ts';
-import { rollBorrowedPowers } from './borrowedPowers.ts';
-import { DRAFT_POWER_STAGES, type DraftPowerStage, type EndlessDraft } from './endlessDraft.ts';
+import { rollBorrowedPowers, rollDailyPandora } from './borrowedPowers.ts';
+import { DRAFT_PANDORA_STAGE, DRAFT_POWER_STAGES, type DraftPowerStage, type EndlessDraft } from './endlessDraft.ts';
 import { combatantBonuses } from './combatant.ts';
 import { drawCards } from './combat.ts';
 
@@ -79,13 +79,26 @@ export function draftBorrowedOffers(day: string, draft: EndlessDraft, stage: Dra
     ? rollBorrowedPowers(day + ':starting:' + draft.number + ':' + cards.join(','), stage, preview.phase.combat, cards) : [];
 }
 
+/** Derive the saved reveal from the first eight cards, even after finishing the draft. */
+export function draftPandoraReward(day: string, draft: EndlessDraft) {
+  const cards = draft.cards.slice(0, DRAFT_PANDORA_STAGE);
+  if (!draft.starter || cards.length !== DRAFT_PANDORA_STAGE) return undefined;
+  const preview = createEndless(day, cards, ENDLESS_BATTLE_VERSION, undefined, draft.starter);
+  return preview.phase.kind === 'combat'
+    ? rollDailyPandora(day + ':draft:' + draft.number + ':' + cards.join(','), DRAFT_PANDORA_STAGE, preview.phase.combat, cards)
+    : undefined;
+}
+
 /** Apply both starting powers before play without spending or restarting the first turn. */
 export function withDraftBorrowedPowers(run: RunState, day: string, draft?: EndlessDraft | null): RunState {
-  if (!draft?.powerPicks || run.phase.kind !== 'combat') return run;
+  if (!draft || run.phase.kind !== 'combat' || (!draft.powerPicks && draft.pandora !== 'opened')) return run;
   const before = combatantBonuses(run.phase.combat.player);
-  let next = run;
+  const pandora = draft.pandora === 'opened' ? draftPandoraReward(day, draft) : undefined;
+  let next = pandora && run.area
+    ? applyBorrowedPower({ ...run, area: { ...run.area, pandoraOpened: true } }, pandora)
+    : run;
   for (const stage of DRAFT_POWER_STAGES) {
-    const index = draft.powerPicks[stage];
+    const index = draft.powerPicks?.[stage];
     if (index === undefined) continue;
     const power = draftBorrowedOffers(day, draft, stage)[index];
     if (power) next = applyBorrowedPower(next, power);

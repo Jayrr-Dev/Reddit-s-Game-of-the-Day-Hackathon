@@ -46,6 +46,8 @@ export const RAMPAGE_MOMENTUM_MULTIPLIER = 2;
 export const SHARPSHOOTER_DAMAGE_FACTOR = 1.2;
 /** Sharpshooter adds this to every shot's chance to land (capped at 1). */
 export const SHARPSHOOTER_ACCURACY_BONUS = 0.5;
+/** The printed or imbued card bonus formerly called Longrange. */
+export const CARD_ACCURACY_BONUS = 0.5;
 /**
  * The afflictions Bane strengthens: those counted in stacks. (Weaken
  * counts turns and Enfeeble tiers, so Bane leaves them alone.)
@@ -267,6 +269,8 @@ export const MALAISE_TURNS = 1;
  * behind the target (1 = full damage; lower it for a falloff).
  */
 export const PIERCE_DAMAGE_FACTOR = 1;
+/** Legacy unnumbered cards and imbues can chain through both rear rows. */
+export const DEFAULT_PIERCE_COUNT = 2;
 /** Bonus stacks on already Hexed units when you play a Hex card. */
 export const HEX_ACTION_GAIN = 1;
 /** How many stacks an active Hex spends when it burns. */

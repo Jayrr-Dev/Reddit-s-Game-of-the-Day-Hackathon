@@ -30,7 +30,7 @@ import type { CostCurveConfig } from './costCurveConfig.ts';
 import {
   bleedValue,
   burnValue,
-  halvingValue,
+  frostValue,
   enfeebleValue,
   hexValue,
   poisonValue,
@@ -154,7 +154,7 @@ const priceHostile = (
     case 'shock':
       return shockValue(config, effect.amount) * area;
     case 'frost':
-      return halvingValue(effect.amount * context.afflictionHits) * area;
+      return frostValue(effect.amount * context.afflictionHits) * area;
     case 'weaken':
       return weakenValue(config, effect.amount) * area;
     case 'enfeeble':
@@ -170,14 +170,13 @@ const priceHostile = (
     case 'dispel':
       return effect.amount * config.prices.dispelPerBuff * area;
     case 'disrupt':
-      return (
-        effect.amount * config.prices.disruptPerStack * area +
-        (effect.hitLimitTurns ?? 0) * config.prices.hitLimitShare * battle.incomingPerTurn
-      );
+      return effect.amount * config.prices.disruptPerStack * area;
     case 'reap':
       return effect.multiplier * battle.hexOnTarget;
     case 'amplify':
       return shockValue(config, battle.shockOnTarget * (effect.factor - 1));
+    case 'displacement':
+      return effect.amount * config.prices.movePerRow;
     case 'pull':
       return effect.rows * config.prices.movePerRow;
     case 'push':
@@ -321,7 +320,7 @@ export const cardValueParts = (config: CostCurveConfig, card: CardDef): ValuePar
 const elementValuePart = (card: CardDef): ValuePart[] => {
   const onHit = card.element ? ELEMENT_ON_HIT[card.element] : null;
   if (!onHit || onHit.status !== 'frost') return [];
-  return [{ label: 'ice frost', points: halvingValue(onHit.amount * hitsPerPlay(card)) }];
+  return [{ label: 'ice frost', points: frostValue(onHit.amount * hitsPerPlay(card)) }];
 };
 
 /** What a card of this cost and rarity should be worth. */

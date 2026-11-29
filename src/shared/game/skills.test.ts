@@ -470,7 +470,7 @@ test('Sixfold Curse bursts twice at multiples of six without creating extra trig
   const target = createCombatant(40, 40);
   const burst = hexBurst({ ...target, statuses: { ...target.statuses, hex: 6 } }, { ...target, ...hexer });
   assert.equal(burst.hp, 28);
-  assert.equal(burst.statuses.hex, 6);
+  assert.equal(burst.statuses.hex, 5);
   const protectedTarget = { ...target, statuses: { ...target.statuses, hex: 6, protection: 1 } };
   const protectedBurst = hexBurst(protectedTarget, { ...target, ...hexer });
   assert.equal(protectedBurst.hp, 30, 'each six-damage burst rounds to five after Protection');

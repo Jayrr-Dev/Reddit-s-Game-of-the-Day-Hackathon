@@ -5,6 +5,23 @@ export function appendCombatHistory(history: readonly CombatHistoryRecord[] | un
   return [...(history ?? []), ...entries].slice(-10);
 }
 
+/** Current-round total, excluding damage taken while Immortal was off. */
+export function trainingTurnDamage(state: CombatState): number {
+  const log = state.trainingDamage;
+  return (log?.recordedDamage ?? 0) + (log?.startDamageTaken === undefined
+    ? 0 : Math.max(0, state.player.damageTaken - log.startDamageTaken));
+}
+
+export function closeTrainingDamageRound(state: CombatState): CombatState['trainingDamage'] {
+  const log = state.trainingDamage;
+  if (!log) return undefined;
+  const tracked = log.startDamageTaken !== undefined || log.recordedDamage !== undefined;
+  return {
+    completed: tracked ? [...log.completed, { turn: state.turn, damage: trainingTurnDamage(state) }] : log.completed,
+    startDamageTaken: state.player.trainingImmortal ? state.player.damageTaken : undefined,
+  };
+}
+
 export function recordEffects(before: CombatState, after: CombatState): CombatState {
   const entries: CombatHistoryRecord[] = [];
   const compare = (subject: string, old: Combatant, now?: Combatant) => {

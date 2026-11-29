@@ -99,6 +99,8 @@ export type HitPop = PlayerHitPop & {
   uid: number;
   /** Where on screen (viewport px) the hero's body was when hit. */
   point: Point;
+  /** Ground point captured when Knockback's bonus impact lands. */
+  debrisPoint?: Point;
 };
 
 /** What we remember about a hero between looks. */
@@ -431,7 +433,8 @@ const heroPopsSince = (
   source: CardType | undefined,
   element: MagicElement | undefined,
   edge: MeleeEdge | undefined,
-  strikeIndex: number
+  strikeIndex: number,
+  knockbackImpact?: readonly number[]
 ): Omit<HitPop, 'id' | 'typical'>[] =>
   [...before].flatMap(([uid, old]) => {
     const unit = heroes.find((hero) => hero.uid === uid);
@@ -466,11 +469,16 @@ const heroPopsSince = (
     const misses = missesBetween(old, now);
     const point = bodyPointOf(uid, hit && !isHeroTurn ? strikeIndex : undefined) ?? old.point;
     if (!point) return [];
+    const body = hit && knockbackImpact?.includes(uid)
+      ? document.querySelector(`[data-hero-uid="${uid}"] [data-hero-visual-box]`)?.getBoundingClientRect()
+      : undefined;
+    const debrisPoint = body ? { x: body.left + body.width / 2, y: body.bottom } : undefined;
     return [...(hit ? [hit] : []), ...misses, ...gains, ...debuffs].map(
       (pop) => ({
         ...pop,
         uid,
         point,
+        ...(pop === hit && debrisPoint && { debrisPoint }),
       })
     );
   });
@@ -533,7 +541,8 @@ export const useHitPops = (
   edge: MeleeEdge | undefined,
   history: HitHistory,
   strikeIndex: number,
-  fallen: readonly HeroUnit[]
+  fallen: readonly HeroUnit[],
+  knockbackImpact?: readonly number[]
 ): HitPop[] => {
   const [pops, add] = usePopQueue<Omit<HitPop, 'id' | 'typical'>>(history);
   const lastLookRef = useRef(new Map<number, HeroLook>());
@@ -550,12 +559,13 @@ export const useHitPops = (
       isHeroTurn ? 'curse' : cardType,
       isHeroTurn ? undefined : element,
       isHeroTurn ? undefined : edge,
-      strikeIndex
+      strikeIndex,
+      knockbackImpact
     );
     lastLookRef.current = lookAt(heroes, lastLookRef.current);
     lastTurnRef.current = turn;
     if (hits.length > 0) add(hits);
-  }, [heroes, turn, isHeroTurn, cardType, element, edge, strikeIndex, fallen, add]);
+  }, [heroes, turn, isHeroTurn, cardType, element, edge, strikeIndex, fallen, knockbackImpact, add]);
 
   return pops;
 };

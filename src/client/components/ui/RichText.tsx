@@ -17,6 +17,7 @@ import { Fragment } from 'react';
 import { lookOfTerm, splitGlossaryTerms } from '../../content/glossaryLooks';
 import { splitTintedWords } from '../../content/tintedWords';
 import { Glyph } from './Glyph';
+import { DamageIcon, damageRuleOf } from './DamageIcon';
 
 // --- HELPERS ---
 /** Splits a line into plain and **bold** parts (odd parts are bold). */
@@ -157,15 +158,17 @@ const PlainText = ({ text }: { text: string }) => (
 );
 
 /** One line of markup. */
-const Line = ({ line }: { line: string }) => (
-  <>
-    {boldParts(line).map((part, index) => (
+const Line = ({ line }: { line: string }) => {
+  const damage = damageRuleOf(line);
+  return <>
+    {damage && <DamageIcon kind={damage.kind} isBuff={damage.text.startsWith('Damage +')} />}
+    {boldParts(damage?.text ?? line).map((part, index) => (
       <Fragment key={index}>
         {index % 2 === 1 ? <BoldTerm text={part} /> : <PlainText text={part} />}
       </Fragment>
     ))}
-  </>
-);
+  </>;
+};
 
 // --- COMPONENT ---
 /** Glossary markup as a sentence, or as bullets when it has lines. */

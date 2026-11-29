@@ -179,7 +179,7 @@ export const lessons: Lesson[] = [
       inspect(
         '[data-hero-row="horizon"]',
         ROW_LABEL.horizon,
-        `Tap the Archer on the ${ROW_LABEL.horizon}. Range and Magic shots into or out of the ${ROW_LABEL.horizon} can miss. Longrange ignores that penalty.`
+        `Tap the Archer on the ${ROW_LABEL.horizon}. Range and Magic shots into or out of the ${ROW_LABEL.horizon} can miss. Accuracy bonuses can offset that penalty.`
       ),
       play(
         'bloodPact',

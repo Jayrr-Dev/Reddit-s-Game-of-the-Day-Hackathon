@@ -8,10 +8,11 @@
 // ===================================================================
 
 import { CervielSecondPhase } from './CervielSecondPhase';
-import { useState, type CSSProperties } from 'react';
+import { memo, useState, type CSSProperties } from 'react';
 import {
   drawColumnOf,
   isAloft,
+  combatRowOf,
   isDeep,
   rowDepth,
   sizeOf,
@@ -41,7 +42,8 @@ import {
   type HeroActionStyle,
 } from '../../../content/heroLooks';
 import { bossIntroIdOf } from '../../../content/bossIntros';
-import { figureAspect, headTopShare } from '../../../lib/heroFigure';
+import { ASSASSIN_ART, BODY_HEIGHT, BODY_WIDTH, figureAspect, headTopShare } from '../../../lib/heroFigure';
+import { FIGURE_BOUNDS } from '../../../content/figureBounds';
 import { moodOf } from '../../../lib/heroMood';
 import { seeded } from '../../../lib/seeded';
 import { GroundShadow, MikhaelFloorShadow } from './GroundShadow';
@@ -164,8 +166,6 @@ const SWAY_TILT_PER_PX = { min: 0.12, spread: 0.3 } as const;
 /** Lift (px) per px of sway as the weight passes centre (a breathing bob). */
 const SWAY_BOB_PER_PX = { min: 0, spread: 0.35 } as const;
 
-/** Gap (px) kept between the plate and the top of the drawing space. */
-const PLATE_REST_PX = 2;
 /** Reserve the space between the front line and the player's controls for HP and effects. */
 const FRONT_HUD_CLEARANCE_PX = 74;
 /** Keep tall front models below the back row's intents after lifting their feet. */
@@ -174,10 +174,10 @@ const FRONT_DRAW_TRIM_PX = 58;
 const AIM_CLASS: Record<AimState, string> = {
   idle: '',
   legal: 'drop-shadow-[0_0_8px_var(--color-accent)]',
-  locked: 'scale-105 drop-shadow-[0_0_14px_var(--color-accent)]',
+  locked: 'drop-shadow-[0_0_14px_var(--color-accent)]',
   illegal: 'opacity-35 grayscale',
   marked: 'drop-shadow-[0_0_8px_var(--color-hp)]',
-  struck: 'scale-105 drop-shadow-[0_0_16px_var(--color-hp)] brightness-110',
+  struck: 'drop-shadow-[0_0_16px_var(--color-hp)] brightness-110',
 };
 
 // --- HELPERS ---
@@ -206,19 +206,29 @@ const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[]): CSSProperties => 
   };
 };
 
-// The doubled wolf's visible ears sit about 150% of the base figure height above its feet.
-const IVORY_WEREWOLF_PLATE: CSSProperties = { bottom: 'calc(150% + 4px)' };
-
-/**
- * Seats the plate just above the helmet. The drawing has empty space
- * above the head (headTopShare of its height); the plate sinks into
- * half of it, so the plate sits half as far above the head as it would
- * resting on the drawing's top edge (PLATE_REST_PX is the old 4 px gap,
- * halved too). Percentages are of the drawing's height.
- */
-const plateStyle = (size: HeroSize): CSSProperties => ({
-  bottom: `calc(${100 - (headTopShare(size) * 100) / 2}% + ${PLATE_REST_PX}px)`,
-});
+/** An idle-art box in frame percentages. FX and weapons in motion don't move the HUD. */
+const visualBoxStyle = (unit: HeroUnit, size: HeroSize, cervielSecondPhase: boolean): CSSProperties => {
+  if (cervielSecondPhase) return { left: '19%', top: '0%', width: '62%', height: '100%' };
+  const box = FIGURE_BOUNDS[unit.heroId];
+  if (!box) {
+    const top = headTopShare(size) * 100;
+    return { left: '8%', top: `${top}%`, width: '84%', height: `${96 - top}%` };
+  }
+  // The Assassin's training box was measured in the large frame. In the
+  // narrower combat frame, the bottom-aligned SVG is width-limited.
+  const artWidthAtFullHeight = BODY_HEIGHT * ASSASSIN_ART.width / ASSASSIN_ART.height;
+  const scale = unit.heroId === 'angelAssassin'
+    ? Math.min(1, BODY_WIDTH[size] / artWidthAtFullHeight) / Math.min(1, BODY_WIDTH[box.size] / artWidthAtFullHeight)
+    : unit.heroId === 'ivoryWerewolf' ? 2 : 1;
+  const width = BODY_WIDTH[unit.heroId === 'angelAssassin' ? size : box.size];
+  const left = 50 + (box.x - BODY_WIDTH[box.size] / 2) / width * 100 * scale;
+  const top = 100 + (box.y / BODY_HEIGHT * 100 - 100) * scale;
+  return {
+    left: `${left}%`, top: `${top}%`,
+    width: `${box.width / width * 100 * scale}%`,
+    height: `${box.height / BODY_HEIGHT * 100 * scale}%`,
+  };
+};
 
 /**
  * One hero's sway timing and strength, fixed by its uid. A negative
@@ -459,7 +469,7 @@ const stagedBodyStyle = (
  * bottom, and the plate is pinned to the drawing's top edge. So the
  * plate always rests just above the head, whatever the box shape.
  */
-export const HeroOnField = ({
+export const HeroOnField = memo(function HeroOnField({
   unit,
   player,
   isFocused,
@@ -472,7 +482,7 @@ export const HeroOnField = ({
   field,
   onTap,
   onHover,
-}: HeroOnFieldProps) => {
+}: HeroOnFieldProps) {
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
   if (isDying)
     return isBoss(unit) ? <BossDeath unit={unit} field={field} /> : <DyingHero unit={unit} field={field} />;
@@ -495,7 +505,8 @@ export const HeroOnField = ({
     <>
     {isMikhael && (
       <MikhaelFloorShadow unit={unit} slot={slot}
-        top={100 * (CITADEL_FLOOR_START + (1 - CITADEL_FLOOR_START) * feet)} />
+        top={100 * (CITADEL_FLOOR_START + (1 - CITADEL_FLOOR_START) * feet) +
+          (unit.row === 'horizon' ? 9 : unit.row === 'back' ? 3 : 0)} />
     )}
     <button
       type="button"
@@ -503,8 +514,8 @@ export const HeroOnField = ({
       onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(unit.uid); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') onHover(null); }}
       {...{ [HERO_UID_ATTR]: unit.uid, [HERO_ROW_ATTR]: unit.row }}
-      data-row-label={rowLabel(unit.row)}
-      aria-label={`${hero.name}, ${unit.hp} of ${unit.maxHp} HP, ${rowLabel(unit.row)}`}
+      data-row-label={rowLabel(combatRowOf(unit))}
+      aria-label={`${hero.name}, ${unit.hp} of ${unit.maxHp} HP, ${rowLabel(combatRowOf(unit))}`}
       className={`pointer-events-auto absolute transition-[left,bottom,width,height,scale,opacity,filter] duration-500 ease-in-out motion-reduce:transition-none ${AIM_CLASS[aim]} ${action ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
       style={slot}
       data-aloft={isAloft(unit) ? '' : undefined}
@@ -553,7 +564,7 @@ export const HeroOnField = ({
                     {/* SELECTED: a soft gold glow (dueling-table.css) on its own
                       layer, so its filter never fights the row tint's.
                       Shown only while there is more than one hero. */}
-                    <div className={`h-full w-full ${isOutlined ? 'hero-selected' : ''}`}>
+                    <div className={`h-full w-full origin-bottom ${aim === 'locked' || aim === 'struck' ? 'scale-105' : ''} ${isOutlined ? 'hero-selected' : ''}`}>
                     {/* FLINCH: re-keyed by each new hit, so it plays once per hit */}
                     <div
                       key={secondPhase ? 'cerviel-phase-two' : lastHitId ?? 'steady'}
@@ -580,13 +591,12 @@ export const HeroOnField = ({
               {/* PLATE: outside the sway, so its text never tilts (a tilted,
                 scaled-down plate rasterizes blurry) and its chips hold
                 still under the finger. */}
-            <div
-              className={`absolute inset-x-0 flex justify-center ${unit.heroId === 'archangelMikhael' && unit.phase !== 2 ? 'mikhael-sword-plate' : ''}`}
-              style={unit.heroId === 'holyKing' ? { bottom: 'calc(116% + 4px)' } : unit.heroId === 'lightLordMori' ? { bottom: 'calc(111% + 4px)' } : unit.heroId === 'fulgurDragonknight' ? { bottom: 'calc(107% + 3px)' } : unit.heroId === 'zadkielOfDominations' || unit.heroId === 'mageBorneAstra' || unit.heroId === 'grandangelCerviel' || unit.heroId === 'grandangelGeonosis' || unit.heroId === 'grandangelRaziel' ? { bottom: 'calc(120% + 4px)' } : unit.heroId === 'archangelZeruel' ? { bottom: 'calc(110% + 3px)' } : unit.heroId === 'cervielSword' || unit.heroId === 'cervielBow' ? { bottom: 'calc(98% + 3px)' } : unit.heroId === 'grandangelCherubiel' ? { bottom: 'calc(125% + 4px)' } : unit.heroId === 'mageBorneAzula' ? { bottom: 'calc(113% + 4px)' } : unit.heroId === 'angelArcher' ? { bottom: '82%' } : unit.heroId === 'ivoryWerewolf' ? IVORY_WEREWOLF_PLATE : plateStyle(size)}
-            >
-              {!isDying && <HeroPlate unit={unit} field={field} player={player}
-                showName={showName} />}
-            </div>
+              <div className={`pointer-events-none absolute inset-0 ${isMikhael && unit.phase !== 2 ? 'mikhael-sword-responsive' : ''}`}
+                style={isMikhael && unit.phase !== 2 ? { transformOrigin: '50% 98%' } : undefined}>
+                <div data-hero-visual-box="" className="absolute" style={visualBoxStyle(unit, size, secondPhase)}>
+                  <HeroPlate unit={unit} field={field} player={player} showName={showName} />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -594,4 +604,4 @@ export const HeroOnField = ({
     </button>
     </>
   );
-};
+});

@@ -1,0 +1,85 @@
+.heaven-gates {
+  position: absolute;
+  z-index: 25;
+  inset: 0;
+  pointer-events: none;
+}
+.heaven-gates-seals { position: absolute; inset: 0; pointer-events: none; }
+.heaven-gates-count {
+  position: absolute;
+  inset: clamp(30px, 7%, 56px) auto auto 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: .45em;
+  align-items: center;
+  padding: .18em .5em;
+  color: #ffe6a0;
+  background: #241908e8;
+  border: 1px solid #d5ab64;
+  border-radius: .25em;
+  white-space: nowrap;
+  font: 800 clamp(10px, 1.65cqw, 13px)/1.25 var(--font-display);
+  text-shadow: 0 1px 2px #000;
+}
+.heaven-gates-count b { color: #fff4d4; }
+.heaven-gate {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  transform-origin: 50% 50%;
+  animation: heaven-gate-open 180ms var(--gate-reveal-delay) ease-out both;
+}
+@keyframes heaven-gate-open {
+  from { transform: scale(0); opacity: 0; }
+  65% { transform: scale(1.10); opacity: 1; }
+  to { transform: scale(1); opacity: .94; }
+}
+.heaven-gate-ring { width: 100%; height: 100%; transform: rotate(-8deg); transform-origin: 50% 50%; }
+.heaven-gate-spin {
+  transform-origin: 50% 50%;
+  animation: heaven-gate-spin var(--gate-spin-time) linear var(--gate-spin-delay) infinite;
+}
+@keyframes heaven-gate-spin { to { transform: rotate(1turn); } }
+.heaven-gates-seals[data-firing] .heaven-gate-ring { animation: heaven-gate-fire 190ms var(--gate-fire-delay) ease-out forwards; }
+@keyframes heaven-gate-fire {
+  40% { transform: rotate(-8deg) scale(1.28); opacity: 1; filter: brightness(1.55); }
+  100% { transform: rotate(-8deg) scale(.94); opacity: .58; }
+}
+.heaven-gates-seals[data-firing][data-spent] .heaven-gate-ring {
+  animation: heaven-gate-fire 190ms var(--gate-fire-delay) ease-out forwards,
+    heaven-gate-close var(--gate-close-time) var(--gate-close-delay) cubic-bezier(.42, 0, .72, 1) forwards;
+}
+@keyframes heaven-gate-close {
+  from { transform: rotate(-8deg) scale(.94); opacity: .58; }
+  80% { opacity: .58; }
+  to { transform: rotate(-8deg) scale(0); opacity: 0; }
+}
+.heaven-gates-bolts { width: 100%; height: 100%; overflow: visible; }
+.heaven-gates-bolts g {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: .13 1.13;
+  animation: heaven-bolt-fly var(--bolt-time) linear both;
+}
+.heaven-gates-bolts path { vector-effect: non-scaling-stroke; }
+.heaven-bolt-bloom { stroke: #f4b93b; stroke-width: 6px; opacity: .5; filter: drop-shadow(0 0 3px #ffad35); }
+.heaven-bolt-core { stroke: #fff1bf; stroke-width: 2px; }
+@keyframes heaven-bolt-fly {
+  0% { stroke-dashoffset: .13; opacity: 0; }
+  12% { opacity: 1; }
+  94% { opacity: 1; }
+  100% { stroke-dashoffset: -.99; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heaven-gate-spin { animation: none; }
+  .heaven-gate { animation: heaven-gate-reveal-fade 120ms var(--gate-reveal-delay) both; }
+  .heaven-gates-seals[data-firing] .heaven-gate-ring { animation: heaven-gate-fade 160ms var(--gate-fire-delay) both; }
+  .heaven-gates-seals[data-firing][data-spent] .heaven-gate-ring {
+    animation: heaven-gate-fade 160ms var(--gate-fire-delay) both,
+      heaven-gate-close-fade var(--gate-close-time) var(--gate-close-delay) forwards;
+  }
+  .heaven-gates-bolts { display: none; }
+  @keyframes heaven-gate-reveal-fade { from { opacity: 0; } to { opacity: .94; } }
+  @keyframes heaven-gate-fade { to { opacity: .58; } }
+  @keyframes heaven-gate-close-fade { from { opacity: .58; } to { opacity: 0; } }
+}

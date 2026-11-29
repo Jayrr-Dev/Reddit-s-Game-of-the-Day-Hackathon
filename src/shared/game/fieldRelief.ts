@@ -8,6 +8,15 @@ const area = (a: FieldBox, b: FieldBox, gap = 0) =>
   Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left) + gap) *
   Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) + gap);
 
+/** Keep a feet badge above any player HUD element it shares horizontal space with. */
+export function keepPlateAboveHud(plate: FieldBox, hud: readonly FieldBox[], gap: number): number {
+  return hud.reduce((top, control) => {
+    const sideBySide = plate.left >= control.left + control.width + gap ||
+      plate.left + plate.width + gap <= control.left;
+    return sideBySide ? top : Math.min(top, control.top - plate.height - gap);
+  }, plate.top);
+}
+
 /** The rays in the reference converge at the horizon; the green lines are the row edges. */
 export const reliefIntersections = (ground: FieldBox, boundary: number): ReliefPoint[] =>
   [-1.36, -.68, -.33, 0, .33, .68, 1.36].map(ray => ({

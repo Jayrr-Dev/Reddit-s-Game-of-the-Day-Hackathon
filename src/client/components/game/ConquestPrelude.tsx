@@ -224,7 +224,7 @@ export function ConquestMap({
       : canPractice ? <Button variant="menuPrimary" onClick={() => { setLocalOpen(false); practiceAt(); }}>Visit in practice</Button>
       : <small className="local-area-inspection">{selected && selected.at < stop ? 'Already passed' : 'Not yet reachable'}</small>}
   </LocalAreaMap>;
-  return <section className="conquest-map map-fullbleed prelude-enter" data-run-controls={Boolean(runControls) || undefined} aria-label={exploring ? theme.name + ' practice map' : region ? region + ' map' : 'Conquest map'}
+  return <section className="conquest-map map-fullbleed prelude-enter" data-run-controls={Boolean(runControls) || undefined} aria-label={exploring ? theme.name + ' practice map' : region ? region + ' map' : 'Story map'}
     onPointerDownCapture={event => {
       if (active && event.target instanceof Element && !event.target.closest('.atlas-destination-popover, .atlas-destination, .atlas-inspectable, .atlas-settings-gear, dialog')) setSelected(undefined);
     }}
@@ -234,7 +234,7 @@ export function ConquestMap({
         selectedMarker.current?.focus({ preventScroll: true });
       }
     }}>
-    {exploring && !showWorld && <div className="atlas-ascent atlas-browse-back"><button type="button" onClick={() => { setSelected(undefined); setBrowseRegion(undefined); }}>Back to conquest</button></div>}
+    {exploring && !showWorld && <div className="atlas-ascent atlas-browse-back"><button type="button" onClick={() => { setSelected(undefined); setBrowseRegion(undefined); }}>Back to story map</button></div>}
     {runControls && !showWorld && <AtlasPlayerControls {...runControls} />}
     {isCampaign && <div className="atlas-ascent atlas-map-actions" hidden={showWorld}>
       <button ref={worldTrigger} type="button" aria-controls="full-world-atlas" onClick={() => {

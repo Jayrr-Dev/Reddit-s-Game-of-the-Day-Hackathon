@@ -48,6 +48,9 @@ export type IntroViewProps = {
   canResume: boolean;
   activeRunLevel?: number | undefined;
   isStarting: boolean;
+  conquestEnabled: boolean;
+  publicStoryEnabled: boolean;
+  onConquestChange: (enabled: boolean) => void;
   onStart: () => void;
   onEndless?: () => void;
   /** Opens the target-dummy practice fight (testing aid). */
@@ -81,7 +84,7 @@ const STAT_BADGE_INFO = {
 // --- HELPERS ---
 /** Explains whether the next run counts for the leaderboard; null hides the note. */
 const rankedNote = (data: InitResponse, canResume: boolean): string | null => {
-  if (!data.username) return 'Log in to put your conquest on the board.';
+  if (!data.username) return 'Log in to put your run on the board.';
   if (canResume)
     return 'Your march was interrupted. Pick up where you left off.';
   if (data.localPreview) return 'Local preview. Runs are unranked.';
@@ -139,14 +142,14 @@ const Hero = ({ data }: { data: InitResponse }) => (
     {/* FADE THE SCENE INTO THE MENU */}
     <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-surface" />
     {/* DATE (TOP LEFT) */}
-    <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5">
+    <div className="absolute left-2 top-4 flex flex-col items-start gap-1.5">
       <p className="pl-1 text-[10px] font-semibold text-white">
         {formatDailyKey(data.dailyKey)}
       </p>
       {data.localPreview && <p className="pl-1 text-[10px] font-semibold text-white">Local preview</p>}
       {data.appVersion && <p className="pl-1 text-[10px] font-semibold text-white" aria-label={'Build ' + data.appVersion}>v{data.appVersion}</p>}
     </div>
-    <div className="absolute right-2 top-2 flex flex-col items-end gap-1.5">
+    <div className="absolute right-2 top-4 flex flex-col items-end gap-1.5">
       <StatBadge glyph="flame" value={data.streak.current} info={STAT_BADGE_INFO.streak} />
       <StatBadge
         glyph="skull"
@@ -174,6 +177,9 @@ export const IntroView = ({
   canResume,
   activeRunLevel,
   isStarting,
+  conquestEnabled,
+  publicStoryEnabled,
+  onConquestChange,
   onStart,
   onEndless,
   onPractice,
@@ -232,23 +238,23 @@ export const IntroView = ({
   const freePandora = playerTotals.pandoraFreeDay === getDailyKey();
   const note = activeRunLevel !== undefined && activeRunLevel !== level
     ? 'Saved run: Lv ' + activeRunLevel + ' · Profile: Lv ' + level
-    : rankedNote(data, canResume);
+    : conquestEnabled ? rankedNote(data, canResume) : null;
   if (sheet === 'profile') return <ProfileView data={data} rings={profileRings} onClose={closeSheet} testJewelry={isAdmin ? testJewelry : []} />;
   if (sheet === 'tutorial') return <FirstFight accountId={data.accountId} onExit={closeSheet} onRules={() => setSheet('rules')} />;
 
   return (
     <main className="home-menu relative flex h-full flex-col overflow-hidden bg-surface">
-      <div className="relative mt-2 flex min-h-0 flex-1">
+      <div className="home-menu-art relative flex min-h-0 flex-1">
         <Hero data={data} />
       </div>
-      <div className="home-menu-actions relative flex shrink-0 justify-center px-14 pb-3">
+      <div className="home-menu-actions relative flex shrink-0 justify-center px-14 pb-6">
         {/* MENU */}
         <nav className="flex w-full max-w-60 flex-col items-center gap-2">
           {note && <p className="text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
-          <Button variant="menuPrimary" onClick={onStart} disabled={isStarting} data-own-sound={!canResume ? true : undefined}>
-            {canResume ? 'Resume the march' : 'Begin the conquest'}
+          <Button variant="menuPrimary" onClick={onStart} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
+            {!conquestEnabled ? 'Story Mode · Locked' : canResume ? 'Resume Story Mode' : 'Story Mode'}
           </Button>
-          {onEndless && <Button variant="menu" onClick={onEndless}>Endless</Button>}
+          {onEndless && <Button variant="menuPrimary" onClick={onEndless}>Daily Run</Button>}
           <div className="grid w-full grid-cols-2 gap-2">
             <Button variant="menu" onClick={() => setSheet('profile')}>Profile</Button>
             <Button variant="menu" className="home-shop-button" aria-label={freePandora ? "Shop, free Pandora's Box" : undefined}
@@ -287,15 +293,18 @@ export const IntroView = ({
         <span className="home-player-gold"><GoldCoins /> <span>{playerTotals.gold.toLocaleString()} Gold</span></span>
       </aside>}
       {sheet === 'shop' && <MetatronShop onClose={closeSheet} onTestInventory={receiveTestInventory} />}
-      {sheet === 'dev' && isAdmin && <DevPanel onClose={closeSheet} />}
+      {sheet === 'dev' && isAdmin && <DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} />}
       {sheet === 'rules' && (
         <MenuPanel title="Combat Rules" backLabel="Back to How to Play" onClose={() => setSheet('tutorial')} wide>
           <CombatRulesSlides />
         </MenuPanel>
       )}
       {sheet === 'board' && (
-        <MenuPanel title="Today's tyrants" onClose={closeSheet}>
-          <LeaderboardList entries={entries} limit={LEADERBOARD_SIZE} currentUsername={data.username} />
+        <MenuPanel title="Today's tyrants" onClose={closeSheet} wide hideTitle>
+          <div className="leaderboard-sheet">
+            <h2 className="font-display font-black uppercase tracking-widest text-accent">Today's tyrants</h2>
+            <LeaderboardList entries={entries} limit={LEADERBOARD_SIZE} currentUsername={data.username} />
+          </div>
         </MenuPanel>
       )}
     </main>

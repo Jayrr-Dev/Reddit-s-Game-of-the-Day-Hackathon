@@ -20,6 +20,7 @@ import type {
   UnitType,
 } from './types.ts';
 
+import { HEAVEN_GATES_NAME } from './heavenGates.ts';
 import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
 import { applyUnitOverride, getUnitOverrides } from './unitOverrides.ts';
 
@@ -520,10 +521,13 @@ export const HEROES = {
   archangelMikhael: {
     ...hero('Archangel Mikhael', 'boss', 2000, 38, 6, FRONT, [
       move('Marshal’s Ward', guard(26), { kind: 'protect', who: 'self', turns: 3 }),
+      signature(move("The Taxiarch's Ascension", soar(), { kind: 'protect', who: 'self', turns: 3 })),
+      signature(move(HEAVEN_GATES_NAME, { kind: 'heavenGates' })),
+      move(MIKHAEL_CHARGE_NAME, { kind: 'advanceSelf', lines: 2 }, strike(66)),
+      signature(move('Judgment from Above', strike(78))),
       move('Divide the Earth', strike(44), knockBack(1)),
       move('Sword of the Host', strike(25, 2)),
       signature(move('The Taxiarch’s Sentence', strike(72), dispel())),
-      move(MIKHAEL_CHARGE_NAME, { kind: 'advanceSelf', lines: 2 }, strike(66)),
     ]),
     survivesDefeat: true,
     secondPhase: {

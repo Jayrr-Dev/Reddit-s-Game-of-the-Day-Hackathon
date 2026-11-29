@@ -18,6 +18,21 @@ export const FEATURES = {
   threeRowField: true,
 };
 
+// --- RUNTIME FLAGS ---
+// Defaults for flags shared across players. Admins can override these in Developer Tools.
+export const DEFAULT_CONQUEST_ENABLED = false;
+
+/** Story Mode stays available to admins while the public entry is locked. */
+export const canAccessStoryMode = (publicEnabled: boolean, isAdmin?: boolean): boolean =>
+  publicEnabled || isAdmin === true;
+
+export type ConquestFlag = { conquestEnabled: boolean };
+
+/** Validates the public Story Mode checkbox payload at the API boundary. */
+export const isConquestFlag = (value: unknown): value is ConquestFlag =>
+  typeof value === 'object' && value !== null &&
+  'conquestEnabled' in value && typeof value.conquestEnabled === 'boolean';
+
 // --- WHAT EACH FLAG GATES ---
 /** True while Longrange (keyword and passive) is in play. */
 export const isLongRangeOn = (): boolean => FEATURES.threeRowField;

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { borrowedBenefit, borrowedPrice, type BorrowedPower, type PowerRarity } from '../../../../shared/game/borrowedPowers';
 import { PANDORA_RUN_COPY, pandoraGoldBreakdown } from '../../../../shared/game/pandora';
 import { GoldCoins } from '../profileParts';
 import { getCard } from '../../../../shared/game/cards';
@@ -8,10 +9,15 @@ import type { ShopReward } from '../../../../shared/types/api';
 import { playSound } from '../../../lib/gameAudio';
 import { MagicCircle } from '../fx/MagicCircle';
 import { ShopJewelryArt } from './ShopJewelryArt';
+import './ring-counter.css';
 
 const REVEAL_MS = { Common: 3600, Uncommon: 4000, Rare: 4600, Epic: 5250, Legendary: 6200 };
 const LOOT_COUNT = { Common: 14, Uncommon: 22, Rare: 32, Epic: 44, Legendary: 56 };
 type ChestRarity = keyof typeof REVEAL_MS;
+type RevealReward = ShopReward | { kind: 'dailyPower'; power: BorrowedPower };
+const POWER_REVEAL_RARITY: Record<PowerRarity, ChestRarity> = {
+  common: 'Common', uncommon: 'Uncommon', rare: 'Rare', legendary: 'Legendary',
+};
 const RIBBONS = [
   'M380 356 C333 325 260 298 261 252 C263 197 504 257 501 171 C492 102 260 174 263 98 C271 38 493 54 570 20',
   'M380 356 C425 326 502 300 501 251 C497 199 255 244 260 169 C266 109 501 149 500 94 C497 40 291 54 221 19',
@@ -96,12 +102,12 @@ function TreasureRewardFrame() {
 }
 
 /** Play the full reveal for a reward the server has already granted. */
-export function MysteryReveal({ reward, onClose }: { reward: ShopReward; onClose: () => void }) {
+export function MysteryReveal({ reward, onClose }: { reward: RevealReward; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const sounded = useRef(false);
   const continueButton = useRef<HTMLButtonElement>(null);
-  const rarity = reward.kind === 'jewelry' ? reward.rarity : reward.kind === 'card' ? shopCardRarity(reward.cardId) : reward.kind === 'gold' && reward.change > 0 ? reward.duplicateRarity ?? 'Legendary' : 'Rare';
-  const bad = reward.kind === 'gold' ? reward.change <= 0 : reward.kind === 'run' && reward.effect !== 'lasting-vigor';
+  const rarity = reward.kind === 'dailyPower' ? POWER_REVEAL_RARITY[reward.power.rarity] : reward.kind === 'jewelry' ? reward.rarity : reward.kind === 'card' ? shopCardRarity(reward.cardId) : reward.kind === 'gold' && reward.change > 0 ? reward.duplicateRarity ?? 'Legendary' : 'Rare';
+  const bad = reward.kind === 'dailyPower' ? reward.power.benefit.kind === 'curse' : reward.kind === 'gold' ? reward.change <= 0 : reward.kind === 'run' && reward.effect !== 'lasting-vigor';
   const goldBreakdown = reward.kind === 'gold' && reward.rewardLevel
     ? pandoraGoldBreakdown(reward.rewardLevel, reward.duplicateRarity) : undefined;
   const [shown, setShown] = useState(false);
@@ -129,13 +135,17 @@ export function MysteryReveal({ reward, onClose }: { reward: ShopReward; onClose
     return () => { [seal, crack, timer].forEach(id => window.clearTimeout(id)); playing.forEach(stop => stop?.()); };
   }, [shown, rarity, bad]);
 
-  return <dialog ref={dialog} className="shop-mystery" aria-label={PANDORA_BOX_NAME + ' reward'} data-rarity={rarity} data-curse={bad || undefined} data-opening={!shown || undefined} style={{ '--opening-time': REVEAL_MS[rarity] + 'ms' } as CSSProperties}
+  return <dialog ref={dialog} className="shop-mystery" aria-label={PANDORA_BOX_NAME + ' reward'} data-daily={reward.kind === 'dailyPower' || undefined} data-rarity={rarity} data-curse={bad || undefined} data-opening={!shown || undefined} style={{ '--opening-time': REVEAL_MS[rarity] + 'ms' } as CSSProperties}
     onCancel={event => { event.preventDefault(); if (shown) onClose(); }}>
     {shown && <TreasureRewardFrame />}
     <p className="shop-mystery-label">{shown ? reward.kind === 'jewelry' || reward.kind === 'card' ? 'You found' : 'The box has spoken' : PANDORA_BOX_NAME}</p>
     {shown
       ? <div className="shop-mystery-reward" role="status">
-          {reward.kind === 'jewelry' ? <>
+          {reward.kind === 'dailyPower' ? <>
+            <div className="shop-reward-sigil"><MysteryChest /></div>
+            <strong>{borrowedBenefit(reward.power)}</strong>
+            <span>{bad ? borrowedPrice(reward.power) : rarity + ' blessing · This run only'}</span>
+          </> : reward.kind === 'jewelry' ? <>
             <div className="shop-reward-sigil"><ShopJewelryArt offer={reward} /></div>
             <strong>{reward.name}</strong>
             <span>{reward.rarity} {reward.slot === 'amulet' ? 'Amulet' : 'Ring'}</span>

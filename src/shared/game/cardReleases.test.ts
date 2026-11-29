@@ -41,8 +41,11 @@ void test('a retired card leaves the pool and New cards fills its slot', () => {
   assert.equal(isCardInPlay('killingSpree'), false);
   assert.ok(!cardsOfRarity('rare').includes('killingSpree'));
   assert.ok(!sandboxDeckCards('all').includes('killingSpree'));
-  const newest = newestCardIds(NEW_CARDS_COUNT);
-  assert.equal(newest.length, NEW_CARDS_COUNT);
+  // Use a window that still reaches the retired card as new releases arrive.
+  const count = CARD_RELEASE_ORDER.length - CARD_RELEASE_ORDER.indexOf('killingSpree');
+  const replacement = CARD_RELEASE_ORDER.slice(0, -count).filter(isCardInPlay).at(-1);
+  const newest = newestCardIds(count);
+  assert.equal(newest.length, count);
   assert.ok(!newest.includes('killingSpree'));
-  assert.ok(newest.includes('evasiveStep'));
+  assert.equal(newest.at(-1), replacement);
 });

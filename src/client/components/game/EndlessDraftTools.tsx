@@ -15,7 +15,7 @@ export function EndlessDraftTools({ cards, level, busy, onExit, onProfile }: {
   const [deckOpen, setDeckOpen] = useState(false);
   return <>
     <div className="endless-draft-chrome absolute z-10 pointer-events-none">
-      <MenuBackButton className="pointer-events-auto" label="Back to Endless menu" disabled={busy} onClick={onExit} />
+      <MenuBackButton className="pointer-events-auto" label="Back to Daily Run menu" disabled={busy} onClick={onExit} />
       <nav className="absolute right-3 top-3 flex items-center gap-1.5" aria-label="Draft controls">
         <IconButton icon="cards" className="draft-tool disabled:opacity-45" label="View drafted deck" aria-haspopup="dialog"
           disabled={!cards.length || busy} onClick={() => setDeckOpen(true)} />

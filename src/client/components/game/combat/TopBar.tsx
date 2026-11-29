@@ -5,7 +5,9 @@
 // own HP plate on the field, so nothing per-hero is repeated up here.
 // ===================================================================
 
+import type { ReactNode } from 'react';
 import { Glyph } from '../../ui/Glyph';
+import { SettingsDialog } from '../menu/SettingsDialog';
 
 // --- TYPES ---
 export type TopBarProps = {
@@ -14,11 +16,22 @@ export type TopBarProps = {
   score: number;
   scoreUnit?: string;
   onOpenDeck: () => void;
+  deckLabel?: string;
+  deckDisabled?: boolean;
   onOpenCharacter: () => void;
   onOpenMenu: () => void;
+  directSettings?: { controls: ReactNode; onOpenChange: (open: boolean) => void } | undefined;
   /** When set, an Exit Battle button sits in the top-left corner. */
   onExitBattle?: (() => void) | undefined;
 };
+
+const BattleGear = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button type="button" onClick={onClick} aria-label={label}
+    // Preserve the icon footprint and enlarged tap area of the battle gear.
+    className="relative grid size-5 place-items-center rounded-full text-accent before:absolute before:-inset-2.5 before:content-[''] active:scale-95">
+    <Glyph name="cog" className="size-3.5" />
+  </button>
+);
 
 // --- COMPONENT ---
 /** Renders the strip. */
@@ -28,7 +41,10 @@ export const TopBar = ({
   score,
   scoreUnit = 'pts',
   onOpenMenu,
+  directSettings,
   onOpenDeck,
+  deckLabel = 'View deck',
+  deckDisabled = false,
   onOpenCharacter,
   onExitBattle,
 }: TopBarProps) => (
@@ -51,7 +67,10 @@ export const TopBar = ({
       <button
         type="button"
         className="table-book"
-        aria-label="View deck"
+        aria-label={deckLabel}
+        title={deckLabel}
+        aria-haspopup="dialog"
+        disabled={deckDisabled}
         onClick={onOpenDeck}
       >
         <svg viewBox="0 0 24 20" fill="currentColor" aria-hidden="true">
@@ -59,16 +78,10 @@ export const TopBar = ({
         </svg>
       </button>
       <span className="font-display font-bold text-accent">{score} {scoreUnit}</span>
-      <button
-        type="button"
-        onClick={onOpenMenu}
-        aria-label="Pause menu"
-        // The strip is only 20px tall, so the tap area reaches past the
-        // drawn gear (before:-inset-2.5) to stay easy to hit on a phone.
-        className="relative grid size-5 place-items-center rounded-full text-accent before:absolute before:-inset-2.5 before:content-[''] active:scale-95"
-      >
-        <Glyph name="cog" className="size-3.5" />
-      </button>
+      {directSettings ? <SettingsDialog onOpenChange={directSettings.onOpenChange}
+        renderTrigger={open => <BattleGear label="Settings" onClick={open} />}>
+        {directSettings.controls}
+      </SettingsDialog> : <BattleGear label="Pause menu" onClick={onOpenMenu} />}
     </div>
   </header>
 );

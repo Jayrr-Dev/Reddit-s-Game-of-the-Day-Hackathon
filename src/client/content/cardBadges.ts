@@ -23,7 +23,7 @@ import {
 } from '../../shared/game/describe';
 import { healingAmount } from '../../shared/game/character';
 import { afflictionAmount, guardAmount } from '../../shared/game/combatant';
-import { STATUS_IS_AFFLICTION } from '../../shared/game/rules';
+import { DEFAULT_PIERCE_COUNT, STATUS_IS_AFFLICTION } from '../../shared/game/rules';
 import type { StatusId } from '../../shared/game/types';
 import { guardApplications, imbuedEffects } from '../../shared/game/imbue';
 import type { Combatant, Imbue, ImbuableEffect } from '../../shared/game/types';
@@ -103,10 +103,7 @@ const effectBadgeOf = (effect: ImbuableEffect): BadgeLook => {
         ),
       };
     case 'disrupt':
-      return { ...INTENT_LOOK.disrupt, info: effect.allAfflictions ? {
-        ...DISRUPT_INFO,
-        description: 'Lowers one random buff and every existing debuff by ' + effect.amount + ' on each enemy.',
-      } : DISRUPT_INFO };
+      return { ...INTENT_LOOK.disrupt, info: DISRUPT_INFO };
     case 'dispel':
       return { ...INTENT_LOOK.dispel, info: DISPEL_INFO };
     case 'cleanse':
@@ -144,7 +141,8 @@ const imbueBadgeOf = (
 ): CardBadge => {
   const look: BadgeLook =
     gift.kind === 'keyword'
-      ? { ...KEYWORD_LOOK[gift.keyword], info: KEYWORD_INFO[gift.keyword] }
+      ? { ...KEYWORD_LOOK[gift.keyword], info: KEYWORD_INFO[gift.keyword],
+        ...(gift.keyword === 'piercing' ? { count: gift.pierceCount ?? DEFAULT_PIERCE_COUNT } : {}) }
       : effectBadgeOf(gift.effect);
   const gives = describeImbueGift(gift, getCard(cardId));
   const { info, ...shown } = look;

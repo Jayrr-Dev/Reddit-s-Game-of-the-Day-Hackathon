@@ -7,15 +7,16 @@
 // Pure functions like the rest of the engine; never scored or logged.
 // ===================================================================
 
+import { trainingTurnDamage } from './combatHistory.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } from './conquestAreas.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
-import { advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
+import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
 import { characterBonuses, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
 import { drawCards, combatOutcome, endTurn, finishPlayerTurn, playCard, startCombat, startPlayerTurn } from './combat.ts';
 import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, unitTypeOf, type HeroId } from './heroes.ts';
 import { move } from './movement.ts';
 import { nextInt, pickWeighted, type RngState } from './rng.ts';
-import { BATTLEFIELD_ROWS, PLAYER_MAX_HP } from './rules.ts';
+import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS, PLAYER_MAX_HP } from './rules.ts';
 import { PASSIVE_INFO, preferredPositionLabel } from './describe.ts';
 import type { MoveAction, PlayCardAction } from './run.ts';
 import type { CardId } from './cards.ts';
@@ -76,11 +77,20 @@ export type ScenarioGroup = {
 };
 
 /**
- * The preset lineups. Each must fit the field (3 front + 3 back
- * columns); the sandbox tests check that every hero gets a spot.
+ * Each preset must fit the battlefield; the sandbox tests check that
+ * every hero has a spot.
  * Add a scenario by adding an entry here.
  */
 export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
+  {
+    id: 'squireArmy',
+    name: 'Squire Army',
+    blurb: 'Squires fill every lane from the first turn.',
+    get heroIds() {
+      return Array.from({ length: activeRows().length * BATTLEFIELD_COLUMNS }, (): HeroId => 'squire');
+    },
+    startsInPlace: true,
+  },
   ...Object.entries(CONQUEST_SCENARIOS).map(([id, scenario]) => ({ id, ...scenario })),
   { id: 'archangelMikhael', name: getHero('archangelMikhael').name,
     blurb: 'The Taxiarch. Fights with his sword up front, then throws his spear from Midline.',
@@ -261,7 +271,7 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   {
     id: 'angelAssassin',
     name: getHero('angelAssassin').name,
-    blurb: 'Uses Cloak 2 to avoid being targeted, then reveals herself when she attacks.',
+    blurb: 'Uses Untargetable 2, then reveals herself when she attacks.',
     heroIds: ['angelAssassin'],
     startsInPlace: true,
   },
@@ -645,6 +655,28 @@ export const stepSandbox = (
   // A status kill during the heroes' turn has already closed the player's turn.
   const finished = action.type === 'endTurn' ? acted : finishPlayerTurn(acted);
   return { combat: startPlayerTurn(nextHorde(finished, finished.nextUid - 1, allowed)), victory: true };
+};
+
+/** Toggle local training immunity without changing the player's current HP. */
+export const setTrainingImmortal = (combat: CombatState, enabled: boolean): CombatState => {
+  if (Boolean(combat.player.trainingImmortal) === enabled) return combat;
+  const player = { ...combat.player };
+  if (enabled) player.trainingImmortal = true;
+  else delete player.trainingImmortal;
+  return { ...combat, player, trainingDamage: {
+    completed: combat.trainingDamage?.completed ?? [],
+    recordedDamage: trainingTurnDamage(combat),
+    startDamageTaken: enabled ? player.damageTaken : undefined,
+  } };
+};
+
+/** Waive payments in this training fight without changing stored energy. */
+export const setTrainingInfiniteEnergy = (combat: CombatState, enabled: boolean): CombatState => {
+  if (!!combat.trainingInfiniteEnergy === enabled) return combat;
+  const next = { ...combat };
+  if (enabled) next.trainingInfiniteEnergy = true;
+  else delete next.trainingInfiniteEnergy;
+  return next;
 };
 
 /** Apply training skill purchases and refunds without resetting the fight. */

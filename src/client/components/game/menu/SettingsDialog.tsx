@@ -3,21 +3,26 @@ import { IconButton } from '../../ui/IconButton';
 import { Button } from '../../ui/Button';
 import { MODAL_DIALOG_CLASSES } from '../../ui/ModalDialog';
 
-export function SettingsDialog({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function SettingsDialog({ children, className = '', onOpenChange, renderTrigger }: {
+  children: ReactNode; className?: string; onOpenChange?: (open: boolean) => void;
+  renderTrigger?: (open: () => void) => ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const open = () => { dialog.current?.showModal(); onOpenChange?.(true); };
 
   return <>
-    <IconButton
+    {renderTrigger ? renderTrigger(open) : <IconButton
       icon="cog"
       label="Settings"
       aria-haspopup="dialog"
       className={className}
-      onClick={() => dialog.current?.showModal()}
-    />
+      onClick={open}
+    />}
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
+      onClose={() => onOpenChange?.(false)}
       className={MODAL_DIALOG_CLASSES}
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
     >

@@ -11,11 +11,12 @@
 import {
   CLEANSE_INFO,
   DISPEL_INFO,
+  DISPLACEMENT_INFO,
   DISRUPT_INFO,
   PULL_INFO,
   KNOCKBACK_INFO,
+  PUSH_INFO,
   HOMING_INFO,
-  RANDOMLY_INFO,
   IMBUE_INFO,
   KEYWORD_INFO,
   OUT_OF_RANGE_INFO,
@@ -70,11 +71,13 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
   [CLEANSE_INFO.label, INTENT_LOOK.cleanse],
   [DISPEL_INFO.label, INTENT_LOOK.dispel],
   [DISRUPT_INFO.label, INTENT_LOOK.disrupt],
+  [DISPLACEMENT_INFO.label, { glyph: 'march', toneClass: 'text-guard' }],
   [PULL_INFO.label, { glyph: 'march', toneClass: 'text-hex' }],
   [KNOCKBACK_INFO.label, { glyph: 'march', toneClass: 'text-guard' }],
+  [PUSH_INFO.label, { glyph: 'march', toneClass: 'text-guard' }],
   [HOMING_INFO.label, { glyph: 'targeting', toneClass: 'text-magic' }],
-  [RANDOMLY_INFO.label, { glyph: 'targeting', toneClass: 'text-energy' }],
   // Card types and movements tooltips mention.
+  ['Accuracy', { glyph: 'buffUp', toneClass: 'text-heal' }],
   ['Melee', INTENT_LOOK.attack],
   ['Range', INTENT_LOOK.range],
   ['Magic', INTENT_LOOK.magic],
@@ -96,6 +99,12 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
 /** The look of a glossary word, if it is one. */
 export const lookOfTerm = (term: string): Look | undefined =>
   GLOSSARY_LOOK.get(term);
+
+const RULE_LOOKS = [...GLOSSARY_LOOK].sort(([left], [right]) => right.length - left.length);
+
+/** Finds an icon for the leading rule, not incidental words later in a sentence. */
+export const leadingGlossaryLook = (line: string): Look | undefined =>
+  RULE_LOOKS.find(([term]) => line === term || line.startsWith(term + ' ') || line.startsWith(term + ':'))?.[1];
 
 // --- TERMS IN PLAIN TEXT ---
 /**

@@ -27,3 +27,58 @@
   .combat-fx { display: none; }
   .combat-fx-fallback { display: contents; }
 }
+
+/* Grounded Knockback hit: a soft dust ring, followed by six quick stone chips. */
+.knockback-debris {
+  position: absolute;
+  width: 128px;
+  max-width: 24vw;
+  height: auto;
+  translate: -50% -80%;
+  overflow: visible;
+  pointer-events: none;
+}
+.knockback-dust { transform-origin: 50% 78%; animation: knockback-dust-out 390ms ease-out both; }
+.knockback-stones path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: knockback-stone-out 410ms cubic-bezier(.19,.65,.4,1) both;
+}
+.knockback-stones path:nth-child(1) { --chip-x: -38px; --chip-y: -15px; --chip-spin: -90deg; }
+.knockback-stones path:nth-child(2) { --chip-x: -18px; --chip-y: -37px; --chip-spin: -120deg; }
+.knockback-stones path:nth-child(3) { --chip-x: 11px; --chip-y: -25px; --chip-spin: 50deg; }
+.knockback-stones path:nth-child(4) { --chip-x: 32px; --chip-y: -33px; --chip-spin: 115deg; }
+.knockback-stones path:nth-child(5) { --chip-x: -49px; --chip-y: -6px; --chip-spin: -55deg; }
+.knockback-stones path:nth-child(6) { --chip-x: 42px; --chip-y: -10px; --chip-spin: 80deg; }
+@keyframes knockback-dust-out {
+  from { opacity: .64; transform: scale(.4, .6); }
+  to { opacity: 0; transform: scale(1.2, 1.55); }
+}
+@keyframes knockback-stone-out {
+  0% { opacity: 1; transform: scale(.5); }
+  65% { opacity: .9; transform: translate(var(--chip-x), var(--chip-y)) rotate(var(--chip-spin)); }
+  100% { opacity: 0; transform: translate(var(--chip-x), -2px) rotate(var(--chip-spin)) scale(.75); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .knockback-debris { display: none; }
+}
+
+/* Grounded slides leave a soft cloud at each point along the path. */
+.enemy-slide-dust {
+  position: absolute;
+  aspect-ratio: 2.6;
+  background:
+    radial-gradient(ellipse at 34% 52%, rgb(216 193 149 / .56), transparent 65%),
+    radial-gradient(ellipse at 65% 55%, rgb(169 136 93 / .45), transparent 68%);
+  animation: enemy-slide-dust 500ms ease-out both;
+}
+
+@keyframes enemy-slide-dust {
+  0% { opacity: 0; transform: translate(-50%, -55%) scale(.55); }
+  20% { opacity: .85; }
+  100% { opacity: 0; transform: translate(-50%, -100%) scale(1.55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enemy-slide-dust { display: none; }
+}

@@ -30,6 +30,8 @@ export const redisKeys = {
   playerItems: (userId: string) => `profile:items:v1:${userId}`,
   /** String (JSON): what a player has unlocked in runs (kills, cards, maps). Server-owned. */
   playerUnlocks: (userId: string) => `profile:unlocks:v1:${userId}`,
+  /** Boolean string: public Story Mode access. Admin access is independent. */
+  conquestEnabled: () => 'features:v3:conquest-enabled',
   /** String (JSON): admin unit stat overrides, hero id -> changed stats. */
   unitOverrides: () => 'balance:v1:unit-overrides',
 } as const;

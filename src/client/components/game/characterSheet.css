@@ -715,10 +715,42 @@
   color: var(--color-ink);
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
 }
-.cs-node-copy strong { color: var(--color-accent-hover); }
-.cs-node-copy small { color: var(--color-ink-muted); }
-/* What the circle still needs: larger than the other notes. */
-.cs-node-copy .cs-skill-requirement { color: var(--color-ink); font-size: .9rem; font-weight: 700; }
+/* Name leads, rank is a label, and cost sits in a separate footer. */
+.cs-node-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 1.35rem;
+  gap: .15rem .4rem;
+  padding-inline-end: 1.25rem;
+}
+.cs-paper .cs-node-heading h3 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--color-accent-hover);
+  font: 800 1rem/1.15 var(--font-display);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.cs-node-rank {
+  padding: .1rem .3rem;
+  border-radius: .25rem;
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-muted);
+  font: 600 .6875rem/1.2 var(--font-body);
+  white-space: nowrap;
+}
+.cs-node-effect {
+  color: var(--color-ink);
+  font: 400 .8125rem/1.35 var(--font-body);
+}
+.cs-node-copy .cs-skill-requirement {
+  padding-top: .35rem;
+  border-top: 1px solid var(--color-edge);
+  color: var(--color-ink-muted);
+  font: 600 .75rem/1.3 var(--font-body);
+}
 .cs-skill-badge { position: relative; }
 .cs-skill-lock {
   position: absolute;
@@ -750,7 +782,6 @@
   gap: .32rem;
   line-height: 1.2;
 }
-.cs-node-detail strong { padding-right: 1.1rem; }
 .cs-node-detail button {
   font: inherit;
   font-weight: 700;
@@ -758,7 +789,10 @@
 /* Minimal actions: small outlined text buttons side by side. */
 .cs-node-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: .35rem;
+  padding-top: .35rem;
+  border-top: 1px solid var(--color-edge);
 }
 .cs-node-actions button {
   min-height: 1.45rem;
@@ -786,8 +820,8 @@
 .cs-node-detail button:disabled { opacity: .5; cursor: default; }
 .cs-node-detail .cs-tip-close {
   position: absolute;
-  top: .2rem;
-  right: .2rem;
+  top: .45rem;
+  right: .25rem;
   width: 1.45rem;
   min-height: 1.45rem;
   line-height: 1;

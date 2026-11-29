@@ -58,7 +58,7 @@ export const ResultsView = ({
   return (
     <main className="run-results results-layout">
       <header>
-        <h1>{conquered ? 'Conquest complete' : 'Conquest results'}</h1>
+        <h1>{conquered ? 'Story complete' : 'Story results'}</h1>
         {conquered && <p>The three Archangels were defeated. Wraith was sealed.</p>}
         <p className="results-score">{computeScore(stats).toLocaleString('en')} <span>pts</span></p>
         {note && <p role="status" className="text-xs text-ink-muted">{note}</p>}
@@ -70,7 +70,7 @@ export const ResultsView = ({
       </div>
       <RingUnlockNotice slots={ringDrops} />
       <div className="results-actions">
-        <Button variant="menuPrimary" onClick={onPlayAgain}>Start new conquest</Button>
+        <Button variant="menuPrimary" onClick={onPlayAgain}>Start new story run</Button>
         <Button variant="menu" onClick={onBackToMenu}>Main menu</Button>
       </div>
       {entries.length > 0 && (

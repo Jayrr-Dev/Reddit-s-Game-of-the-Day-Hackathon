@@ -10,7 +10,7 @@
 //      (it stays low, near the hand) and the AIM TIP runs ahead of the
 //      finger (AIM_GAIN times the drag). So the arrow aims on its own:
 //      a short drag reaches the front row, a longer one the back row.
-//   4. Dragging back DOWN cancels the aim at once: the lock goes and the
+//   4. Returning toward the hand cancels the aim: the lock goes and the
 //      arrow shrinks and fades toward the card the further it is pulled,
 //      so letting go returns the card to the hand. A glowing (self) card instead fades as it comes down,
 //      since its glow and play follow height. Moving up again re-aims.
@@ -73,7 +73,7 @@ type Press = {
 // --- CONSTANTS ---
 /** How far (px) a press must move before it turns into a drag. */
 const DRAG_START_PX = 4;
-/** Pulling down this far (px) from the highest point cancels the aim. */
+/** Downward motion before a return to the hand can cancel the aim. */
 const PULL_BACK_PX = 8;
 /** Pulling down this far (px) below the peak fully retracts the arrow. */
 const PULL_FADE_PX = 60;
@@ -154,7 +154,8 @@ type ProbedHero = HeroAnchor & { box: DOMRect; isFront: boolean };
 
 /** Where the arrow lands on one hero: the middle of its drawing. */
 const probeHero = (element: Element): ProbedHero => {
-  const body = element.querySelector(`[${HERO_ANCHOR_ATTR}]`) ?? element;
+  const body = element.querySelector('[data-hero-visual-box]')
+    ?? element.querySelector(`[${HERO_ANCHOR_ATTR}]`) ?? element;
   const box = body.getBoundingClientRect();
   return {
     uid: Number(element.getAttribute(HERO_UID_ATTR)),
@@ -178,32 +179,39 @@ const ROW_HEIGHT_WEIGHT = 0.35;
  * distance picks the hero. (Plain nearest-anchor left the front hero a
  * thin band when a back hero stood right behind it.)
  */
-const rankHeroes = (heroes: ProbedHero[], tip: Point): ProbedHero[] => {
+export const rankHeroes = (heroes: ProbedHero[], tip: Point, pointer: Point): ProbedHero[] => {
   const frontTops = heroes.filter((hero) => hero.isFront).map((h) => h.box.top);
   const isAimingFront = tip.y >= Math.min(...frontTops, Infinity);
   /** Lower is better: wrong-row heroes after right-row ones. */
   const rank = (hero: ProbedHero): number => {
+    // A pointer on the visible body wins over the accelerated aim tip.
+    if (isInside(pointer, hero.box)) {
+      const frontPriority = hero.isFront ? 0 : 100_000;
+      return -1_000_000 + frontPriority + Math.hypot(hero.point.x - pointer.x, hero.point.y - pointer.y);
+    }
     const tier = hero.isFront === isAimingFront ? 0 : 1_000_000;
     const dx = Math.abs(hero.point.x - tip.x);
     const dy = Math.abs(hero.point.y - tip.y) * ROW_HEIGHT_WEIGHT;
     return tier + dx + dy;
   };
-  return [...heroes].sort((a, b) => rank(a) - rank(b));
+  return heroes.map(hero => ({ hero, score: rank(hero) }))
+    .sort((a, b) => a.score - b.score).map(({ hero }) => hero);
 };
 
 /** Every hero, best aimed-at first (see rankHeroes), for snapping. */
 const probe = (
   tip: Point,
+  pointer: Point,
   field: DOMRect | undefined
 ): Pick<CardDrag, 'nearHeroes' | 'isOverField'> => {
   const heroes = [...document.querySelectorAll(`[${HERO_UID_ATTR}]`)].map(
     probeHero
   );
-  const nearHeroes = rankHeroes(heroes, tip).map(({ uid, point }) => ({
+  const nearHeroes = rankHeroes(heroes, tip, pointer).map(({ uid, point }) => ({
     uid,
     point,
   }));
-  return { nearHeroes, isOverField: isInside(tip, field) };
+  return { nearHeroes, isOverField: isInside(tip, field) || heroes.some(hero => isInside(pointer, hero.box)) };
 };
 
 /** True once the pointer has travelled far enough to count as a drag. */
@@ -239,7 +247,7 @@ const pullBackOf = (pull: PullTracker, y: number): number =>
 const dragAt = (
   press: Press,
   pointer: Point,
-  pullBack: number,
+  retraction: number,
   lastAim: Pick<CardDrag, 'nearHeroes' | 'isOverField'> | null
 ): CardDrag => {
   const shift = { x: pointer.x - press.grab.x, y: pointer.y - press.grab.y };
@@ -252,6 +260,9 @@ const dragAt = (
   };
   const isMovingUp = shift.y < 0;
   const field = fieldRect();
+  // Moving down to another enemy is aiming, not cancelling. Cancel only back by the hand.
+  const nearHand = pointer.y >= press.grab.y - Math.max(12, press.card.height * .16);
+  const pullBack = nearHand && !isInside(pointer, field) ? retraction : 0;
   const tip = clampTip(
     liftTip(
       extend(press.grab, pointer, AIM_GAIN_SIDEWAYS, AIM_GAIN),
@@ -271,7 +282,7 @@ const dragAt = (
           nearHeroes: lastAim?.nearHeroes ?? [],
           isOverField: lastAim?.isOverField ?? false,
         }
-      : probe(tip, field);
+      : probe(tip, pointer, field);
   const portrait = press.element.closest('.dueling-table')
     ?.querySelector(`[${VILLAIN_ANCHOR_ATTR}]`)?.getBoundingClientRect();
   // Use the pointer, not the accelerated and clamped aim tip. A normal
@@ -318,6 +329,7 @@ export const useCardDrag = (
     };
 
     let started = false;
+    let didNotifyStart = false;
     let frame: number | null = null;
     let pointer = press.grab;
 
@@ -325,6 +337,12 @@ export const useCardDrag = (
     const draw = () => {
       frame = null;
       current = dragAt(press, pointer, pullBackOf(pull, pointer.y), current);
+      if (!didNotifyStart) {
+        didNotifyStart = true;
+        // Keep raising the card and showing its drag in the same React update.
+        // An intermediate held-only render runs full auto-aim on the board.
+        callbacksRef.current.onDragStart(press.handIndex);
+      }
       setDrag(current);
     };
 
@@ -341,7 +359,6 @@ export const useCardDrag = (
         // Capture keeps the moves coming even if a host page (Reddit's
         // app webview) would rather scroll.
         press.element.setPointerCapture(press.pointerId);
-        callbacksRef.current.onDragStart(press.handIndex);
       }
       if (frame === null) frame = requestAnimationFrame(draw);
     };

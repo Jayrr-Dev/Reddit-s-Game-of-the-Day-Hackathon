@@ -329,7 +329,7 @@ export const takeDamage = <T extends Combatant>(
   return {
     ...target,
     guard: target.guard - absorbed,
-    hp: Math.max(0, target.hp - dealt),
+    hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - dealt),
     damageTaken: target.damageTaken + dealt,
   };
 };
@@ -532,21 +532,23 @@ export const incomingAfflictionDamage = (
  * Casts Protection from a hero move: one tier higher (up to IV),
  * expiring when that hero's next turn starts.
  */
-export const castProtection = <T extends Combatant>(target: T): T => ({
-  ...target,
-  protectionCast: true,
-  statuses: {
-    ...target.statuses,
-    protection: raiseTier(target.statuses.protection),
-  },
-});
+export const castProtection = <T extends Combatant>(target: T): T =>
+  target.statuses.protection >= TIERED_MAX_TIER ? target : {
+    ...target,
+    protectionCast: true,
+    statuses: {
+      ...target.statuses,
+      protection: raiseTier(target.statuses.protection),
+    },
+  };
 
-/** Applies a timed Protection tier for exactly this many opposing turns. */
-export const castTimedProtection = <T extends Combatant>(target: T, turns: number): T => ({
-  ...castProtection(target),
-  cardProtectionTurns: turns,
-  cardProtectionDuration: turns,
-});
+/** Gains a Protection tier and resets its timer, unless already at IV. */
+export const castTimedProtection = <T extends Combatant>(target: T, turns: number): T =>
+  target.statuses.protection >= TIERED_MAX_TIER ? target : {
+    ...castProtection(target),
+    cardProtectionTurns: turns,
+    cardProtectionDuration: turns,
+  };
 
 /** Spend one opposing turn of timed Protection. */
 export const tickProtection = <T extends Combatant>(target: T): T => {
@@ -685,19 +687,17 @@ const clearSpentStatus = <T extends Combatant>(
   ...(!value && id === 'shock' ? { shockHits: 0 } : {}),
 });
 
-/** Disrupt lowers one random buff OR affliction, without touching Guard, innate armor or Aloft. */
+/** Unravel lowers a random buff or affliction, excluding Guard, innate armor and Aloft. */
 export const disruptStatus = <T extends Combatant>(
   target: T,
   amount: number,
   rng: RngState,
   innateArmor = 0,
-  buffsOnly = false
 ): readonly [T, RngState, StatusId | undefined] => {
   if (amount < 1) return [target, rng, undefined];
   const statuses = (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).filter(
     (id) =>
       id !== 'aloft' &&
-      (!buffsOnly || !STATUS_IS_AFFLICTION[id]) &&
       target.statuses[id] > (id === 'armor' ? innateArmor : 0)
   );
   if (!statuses.length) return [target, rng, undefined];
@@ -708,19 +708,6 @@ export const disruptStatus = <T extends Combatant>(
   );
   return [clearSpentStatus(target, id, value), next, id];
 };
-
-/** Lowers all currently active afflictions without spending RNG. */
-export const lowerAfflictions = <T extends Combatant>(
-  target: T,
-  amount: number
-): T =>
-  (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).reduce(
-    (unit, id) =>
-      STATUS_IS_AFFLICTION[id] && unit.statuses[id] > 0
-        ? clearSpentStatus(unit, id, Math.max(0, unit.statuses[id] - amount))
-        : unit,
-    target
-  );
 
 /** Only active boons are removed: not Guard, afflictions, innate Armor or flight. */
 export const dispelBuffs = <T extends Combatant>(
@@ -751,7 +738,7 @@ export const dispelBuffs = <T extends Combatant>(
 /** Loses HP directly, ignoring guard (hex, poison and burn). */
 export const loseHp = <T extends Combatant>(target: T, amount: number): T => ({
   ...target,
-  hp: Math.max(0, target.hp - amount),
+  hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - amount),
   damageTaken: target.damageTaken + amount,
 });
 
@@ -824,8 +811,10 @@ export const expireGuard = <T extends Combatant>(target: T): T => {
 /** Who laid a Hex: their skill tree can amplify a burst. */
 type HexSource = { skillPicks?: readonly SkillPick[] };
 
-const hexBurstCount = (hex: number, source?: HexSource): number => {
-  if (hex <= 0 || hex % 3 !== 0) return 0;
+type HexTrigger = 'threshold' | 'displacement';
+
+const hexBurstCount = (hex: number, source?: HexSource, trigger: HexTrigger = 'threshold'): number => {
+  if (hex <= 0 || (trigger === 'threshold' && hex % 3 !== 0)) return 0;
   return hex % 6 === 0 && hasHexSixOf(source?.skillPicks) ? 2 : 1;
 };
 
@@ -834,8 +823,8 @@ export const hexBurnAmount = (hex: number, source?: HexSource): number =>
   hex * hexBurstCount(hex, source);
 
 /** Scale and mitigate each burst on its own, then combine the damage. */
-export const hexBurstDamage = (target: Combatant, hex: number, source?: Combatant): number => {
-  const bursts = hexBurstCount(hex, source);
+export const hexBurstDamage = (target: Combatant, hex: number, source?: Combatant, trigger?: HexTrigger): number => {
+  const bursts = hexBurstCount(hex, source, trigger);
   return bursts ? bursts * incomingAfflictionDamage(target, hex, source) : 0;
 };
 
@@ -846,21 +835,20 @@ export const hexAfterBurn = (hex: number, source?: HexSource): number =>
 /** Active Hex after the bonus from a Hex card. */
 export const hexAfterGrowth = (hex: number): number => hex > 0 ? hex + HEX_ACTION_GAIN : 0;
 
-/** Burst at the current count without changing it. */
-export const hexBurst = <T extends Combatant>(target: T, source?: Combatant): T => {
+/** Deal damage using the current count, then spend one stack per trigger. */
+export const hexBurst = <T extends Combatant>(target: T, source?: Combatant, trigger?: HexTrigger): T => {
   if (target.hp <= 0) return target;
   const hex = target.statuses.hex;
-  if (!hexBurstCount(hex, source)) return target;
-  const loss = hexBurstDamage(target, hex, source);
-  return { ...loseHp(target, loss), hexDamageTaken: (target.hexDamageTaken ?? 0) + loss };
+  if (!hexBurstCount(hex, source, trigger)) return target;
+  const loss = hexBurstDamage(target, hex, source, trigger);
+  return {
+    ...loseHp(target, loss),
+    hexDamageTaken: (target.hexDamageTaken ?? 0) + loss,
+    statuses: { ...target.statuses, hex: hex - HEX_BURN_STACK_COST },
+  };
 };
 
-/** Hex on the player spends one stack when it bursts. */
-export const hexBurn = <T extends Combatant>(target: T, source?: Combatant): T => {
-  const burned = hexBurst(target, source);
-  return burned === target ? target
-    : { ...burned, statuses: { ...burned.statuses, hex: hexAfterBurn(target.statuses.hex, source) } };
-};
+export const hexBurn = hexBurst;
 
 /** Grow active Hex without triggering it. */
 export const growActiveHex = <T extends Combatant>(target: T): T => {
@@ -868,20 +856,19 @@ export const growActiveHex = <T extends Combatant>(target: T): T => {
   return { ...target, statuses: { ...target.statuses, hex: hexAfterGrowth(target.statuses.hex) } };
 };
 
-/** A Hex card's own application replaces the automatic bonus on that target. */
-const growUnlessApplied = <T extends Combatant>(before: T, after: T): T =>
-  after.statuses.hex > before.statuses.hex ? after : growActiveHex(after);
-
-/** Resolve Hex only when a card raises a unit's count, via application or the Hex-card bonus. */
-export function resolveCardHex(before: CombatState, after: CombatState, isHexCard: boolean): CombatState {
-  const existing = new Map(before.heroes.map(unit => [unit.uid, unit]));
+/** An explicit application replaces the card's +1 bonus, even after a displacement spent stacks. */
+export function resolveCardHex(
+  after: CombatState,
+  isHexCard: boolean,
+  appliedTo: ReadonlySet<number>,
+  appliedToPlayer: boolean,
+): CombatState {
   const heroes = after.heroes.map(unit => {
-    if (unit.statuses.hex <= 0) return unit;
-    const old = existing.get(unit.uid);
-    const cursed = isHexCard && old ? growUnlessApplied(old, unit) : unit;
-    return cursed.statuses.hex > (old?.statuses.hex ?? 0) ? hexBurst(cursed, before.player) : cursed;
+    if (appliedTo.has(unit.uid)) return hexBurst(unit, after.player);
+    const grown = isHexCard ? growActiveHex(unit) : unit;
+    return grown !== unit ? hexBurst(grown, after.player) : unit;
   });
-  const player = isHexCard ? growUnlessApplied(before.player, after.player) : after.player;
+  const player = isHexCard && !appliedToPlayer ? growActiveHex(after.player) : after.player;
   return player !== after.player || heroes.some((unit, index) => unit !== after.heroes[index])
     ? { ...after, player, heroes } : after;
 }
@@ -919,11 +906,11 @@ export const burnTick = <T extends Combatant>(
   return { ...burned, statuses: { ...burned.statuses, burn: left } };
 };
 
-/** Frost, right after an action: it halves (its hits are already softer). */
+/** Frost loses one stack after its bearer acts. */
 export const frostThaw = <T extends Combatant>(target: T): T => {
   const { frost } = target.statuses;
   if (frost <= 0) return target;
-  const left = afterActionLeft(frost);
+  const left = Math.max(0, frost - 1);
   return { ...target, statuses: { ...target.statuses, frost: left } };
 };
 
@@ -937,14 +924,18 @@ const shockFade = <T extends Combatant>(target: T): T =>
     : target;
 
 /**
- * Everything that runs right after a unit's action (a hero's move, the
- * villain's whole turn): Burn, Frost thaws and Shock fades. (Bleed
+ * Everything that runs right after an enemy action: Burn, Frost and Shock.
+ * The player thaws Frost after each card or move instead. (Bleed
  * goes off on attacks landed instead: see bleedOnAttack.)
  */
 export const afterAction = <T extends Combatant>(
   target: T,
   source?: Combatant
 ): T => shockFade(frostThaw(burnTick(target, source)));
+
+/** The player's turn-end ticks don't consume another Frost stack. */
+export const afterPlayerTurnAfflictions = <T extends Combatant>(target: T): T =>
+  shockFade(burnTick(target));
 
 /** Poison loses one stack per tick and expires at zero. */
 export const poisonAfterTick = (stacks: number): number => Math.max(0, stacks - 1);
@@ -990,7 +981,6 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
       // SCRAMBLE N lasts N of its bearer's turns.
       scramble: Math.max(0, (target.statuses.scramble ?? 0) - 1),
       momentum: 0,
-      rush: 0,
       // Card Protection has a separate countdown through the enemy turns.
       protection: renewedTier(
         target.statuses.protection,

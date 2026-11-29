@@ -4,6 +4,8 @@ import { healingAmount } from '../../../shared/game/character';
 import type { RunAction, RunState } from '../../../shared/game/run';
 import { Button } from '../ui/Button';
 import { OfferView } from './OfferView';
+import { PANDORA_BOX_NAME } from '../../../shared/game/ringShop';
+import { MysteryReveal } from './menu/MysteryReveal';
 import { BorrowedPowerChoices } from './BorrowedPowerView';
 
 /** The player can recover, search, or press on without resetting the battle. */
@@ -22,7 +24,7 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
   const offers = area.respite?.offers;
   if (offers) return <main className="run-results results-layout">
     <OfferView title="Marching spoils" subtitle="Pick a card to add to your discard pile, or skip." offers={offers} onAction={onAction} />
-    {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>Endless menu</Button>}
+    {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>Daily Run menu</Button>}
   </main>;
   return <main className="run-results results-layout" aria-labelledby="respite-title">
     <header>
@@ -36,7 +38,12 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
       <small id="respite-explore">{endless ? 'Events coming later' : 'Recover ' + recover(EXPLORE_RESUPPLY_FRACTION) + ' HP; chance to find a card'}</small>
       <Button variant="menuPrimary" aria-describedby="respite-fight" onClick={() => onAction({ type: 'battleRespite', choice: endless ? 'borrow' : 'fight' })}>{endless ? 'Borrowed Power' : 'Keep Fighting'}</Button>
       <small id="respite-fight">{endless ? 'Choose one of three run-only powers' : '+' + KEEP_FIGHTING_GOLD_RATE * 100 + '% battle Gold; better card odds'}</small>
+      {endless && !area.pandoraOpened && <Button variant="menu" onClick={() => onAction({ type: 'battleRespite', choice: 'pandora' })}>
+        {PANDORA_BOX_NAME}
+      </Button>}
     </div>
-    {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>{endless ? 'Endless menu' : 'Main menu'}</Button>}
+    {endless && area.respite?.pandora && <MysteryReveal reward={{ kind: 'dailyPower', power: area.respite.pandora }}
+      onClose={() => onAction({ type: 'acceptDailyPandora' })} />}
+    {onExit && <Button variant="menu" className="min-w-44" onClick={onExit}>{endless ? 'Daily Run menu' : 'Main menu'}</Button>}
   </main>;
 }

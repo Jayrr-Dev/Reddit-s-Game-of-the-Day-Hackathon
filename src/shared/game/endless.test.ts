@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEndless, draftBorrowedOffers, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessWaveNumber, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers } from './endless.ts';
+import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessWaveNumber, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers } from './endless.ts';
 import { createHeroUnit, startPlayerTurn } from './combat.ts';
 import { attackDamage, combatantBonuses } from './combatant.ts';
 import { borrowedBenefit, eligiblePowerCopies, rollBorrowedPowers, type BorrowedPower } from './borrowedPowers.ts';
@@ -8,7 +8,7 @@ import { buildEndlessWaves } from './endlessWaves.ts';
 import { canSetTraitNode, progressionFromWins } from './character.ts';
 import { createRun, type RunState } from './run.ts';
 import { getCard } from './cards.ts';
-import { ENDLESS_CLASS_TYPES, endlessDraftOffers, endlessDraftSize, isSavedEndlessDraft, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
+import { ENDLESS_CLASS_TYPES, endlessDraftOffers, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
 import { applyBorrowedPower, isRunAction, runReducer } from './run.ts';
 import { starterNames } from './starters.ts';
 
@@ -85,6 +85,30 @@ test('the first single-card Endless pick varies by attempt and is not restricted
     }
     assert.ok(mixed > 15, name);
     assert.ok(seen.size >= 10, name);
+  }
+});
+
+test('every fifth Daily Run card offers only Rare or Legendary cards, including refreshes', () => {
+  const day = '2026-11-29';
+  for (const { name, cards } of endlessDraftOffers(day, { number: 1, cards: [] })) {
+    assert.ok(name);
+    let draft: EndlessDraft = { number: 1, starter: name, cards: [...cards], pandora: 'deferred', powerPicks: { 10: 0 } };
+    const rarePicks: number[] = [];
+    while (draft.cards.length < endlessDraftSize(draft)) {
+      const pick = draft.cards.length + 1;
+      const offers = endlessDraftOffers(day, draft).flatMap(offer => offer.cards);
+      assert.equal(offers.length, 3);
+      if (pick % 5 === 0) {
+        rarePicks.push(pick);
+        const isRare = (id: typeof offers[number]) => ['rare', 'legendary'].includes(getCard(id).rarity);
+        assert.ok(offers.every(isRare));
+        const refreshed = refreshEndlessDraft(day, draft);
+        assert.notEqual(refreshed, draft);
+        assert.ok(endlessDraftOffers(day, refreshed).flatMap(offer => offer.cards).every(isRare));
+      }
+      draft = { ...draft, cards: [...draft.cards, offers[0]!] };
+    }
+    assert.deepEqual(rarePicks, [5, 10, 15, 20]);
   }
 });
 
@@ -310,4 +334,63 @@ test('Endless recruits mixed mobs in progressively larger and stronger waves bey
   assert.equal(late[0]?.heroIds.length, 6);
   assert.ok(late.every(wave => (wave.might ?? 0) > (early.at(-1)?.might ?? 0)));
   assert.ok(new Set(late.flatMap(wave => wave.heroIds)).size >= 5);
+});
+
+test('Daily Run Pandora rolls a replayable reward only once and continues to the next wave', () => {
+  const run = createEndless('2026-11-28', undefined, ENDLESS_BATTLE_VERSION);
+  assert.ok(run.area);
+  const open = { type: 'battleRespite', choice: 'pandora' } as const;
+  const accept = { type: 'acceptDailyPandora' } as const;
+  assert.ok(isRunAction(open));
+  assert.ok(isRunAction(accept));
+  assert.equal(reduceEndless(run, open), run, 'not during a fight');
+  assert.equal(reduceEndless(run, accept), run);
+  const checkpoint = { ...run, area: { ...run.area, wave: 4, respite: {} } };
+  const opened = reduceEndless(checkpoint, open);
+  const reward = opened.area?.respite?.pandora;
+  assert.ok(reward);
+  assert.deepEqual(reduceEndless(checkpoint, open), opened, 'reload cannot reroll');
+  assert.equal(reduceEndless(opened, open), opened);
+  assert.equal(reduceEndless(opened, { type: 'battleRespite', choice: 'rest' }), opened);
+  const next = reduceEndless(opened, accept);
+  assert.equal(endlessWaveNumber(next), 6);
+  assert.equal(next.phase.kind, 'combat');
+  assert.deepEqual(next.phase.combat.borrowedPowers?.at(-1), reward);
+  assert.ok(next.area?.pandoraOpened);
+  assert.ok(next.area);
+  const later = { ...next, area: { ...next.area, wave: 4, respite: {} } };
+  assert.equal(reduceEndless(later, open), later, 'already opened in this attempt');
+  assert.equal(reduceEndless(later, accept), later);
+  const conquest = { ...checkpoint, area: { ...checkpoint.area,
+    battles: checkpoint.area.battles.map(battle => ({ ...battle, finish: 'elite' as const })) } };
+  assert.equal(runReducer(conquest, open), conquest);
+});
+
+test('draft Pandora appears at eight cards and uses the same box from wave one', () => {
+  const day = '2026-11-28';
+  const draft: EndlessDraft = { number: 1, starter: 'Mage',
+    cards: ['forkedBolt', 'frostBolt', 'mend', 'boneWard', 'arcaneBolt', 'cleave', 'sneer'] };
+  assert.equal(pendingDraftPandora(draft), false);
+  assert.equal(draftPandoraReward(day, draft), undefined);
+  draft.cards.push(...endlessDraftOffers(day, draft)[0]!.cards);
+  assert.equal(draft.cards.length, 8);
+  assert.ok(pendingDraftPandora(draft));
+  assert.equal(refreshEndlessDraft(day, draft), draft);
+  const revealing = { ...draft, pandora: 'revealing' } as const;
+  const reward = draftPandoraReward(day, revealing);
+  assert.ok(reward && pendingDraftPandora(revealing));
+  assert.ok(isSavedEndlessDraft(JSON.parse(JSON.stringify(revealing))));
+  const deferred = { ...draft, pandora: 'deferred' } as const;
+  const opened = { ...draft, pandora: 'opened' } as const;
+  assert.equal(pendingDraftPandora(deferred), false);
+  assert.equal(pendingDraftPandora(opened), false);
+  while (opened.cards.length < 20) opened.cards.push(...endlessDraftOffers(day, opened)[0]!.cards);
+  assert.deepEqual(draftPandoraReward(day, opened), reward);
+  const run = createEndless(day, opened.cards, ENDLESS_BATTLE_VERSION);
+  assert.equal(withDraftBorrowedPowers(run, day, deferred), run);
+  const prepared = withDraftBorrowedPowers(run, day, opened);
+  assert.equal(endlessWaveNumber(prepared), 1);
+  assert.equal(prepared.phase.kind, 'combat');
+  assert.deepEqual(prepared.phase.combat.borrowedPowers, [reward]);
+  assert.equal(prepared.area?.pandoraOpened, true);
 });

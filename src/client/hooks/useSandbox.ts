@@ -14,7 +14,7 @@ import type { HeroId } from '../../shared/game/heroes';
 import {
   createSandbox,
   createSandboxWith,
-  stepSandbox, retryTrainingFight, syncTrainingSkills,
+  stepSandbox, retryTrainingFight, setTrainingImmortal, setTrainingInfiniteEnergy, syncTrainingSkills,
 } from '../../shared/game/sandbox';
 import type { CardId } from '../../shared/game/cards';
 import { activeTrainingCards, restoreTrainingDecks, saveTrainingDeck, type TrainingDeckSelection, type SandboxDeckId } from '../../shared/game/sandboxDecks';
@@ -31,6 +31,8 @@ type SandboxState = TrainingDeckSelection & {
   combat: CombatState | null;
   opening: CombatState | null;
   retries: number;
+  immortal: boolean;
+  infiniteEnergy: boolean;
   round: number;
   deck: CardId[];
   /** What the viewer has unlocked (null: admin, everything). */
@@ -42,6 +44,8 @@ type SandboxEvent =
   | { type: 'custom'; id: string; seed: number }
   | { type: 'saveDeck'; id: string; name: string; cards: readonly CardId[]; editing: boolean; seed: number }
   | { type: 'retry' }
+  | { type: 'immortal'; enabled: boolean }
+  | { type: 'infiniteEnergy'; enabled: boolean }
   | { type: 'leaveFight' }
   | { type: 'respec' }
   | { type: 'reshuffle'; seed: number }
@@ -79,7 +83,14 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
   const { character, round, access } = state;
   const source = trainingSource(state, access);
   const allowed = dummyHeroes(access);
-  if (event.type === 'access') return { ...state, access: event.access, deck: sourceCards(state, event.access) };
+  if (event.type === 'access' || event.type === 'immortal' || event.type === 'infiniteEnergy') {
+    const nextAccess = event.type === 'access' ? event.access : access;
+    const immortal = nextAccess === null && (event.type === 'immortal' ? event.enabled : state.immortal);
+    const infiniteEnergy = nextAccess === null && (event.type === 'infiniteEnergy' ? event.enabled : state.infiniteEnergy);
+    const applyFlags = (combat: CombatState) => setTrainingInfiniteEnergy(setTrainingImmortal(combat, immortal), infiniteEnergy);
+    return { ...state, access: nextAccess, deck: sourceCards(state, nextAccess), immortal, infiniteEnergy,
+      combat: state.combat && applyFlags(state.combat), opening: state.opening && applyFlags(state.opening) };
+  }
   if (event.type === 'retry') {
     if (!state.combat || !state.opening || state.combat.player.hp > 0) return state;
     const combat = retryTrainingFight(state.opening, character);
@@ -90,7 +101,8 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
   if (event.type === 'reshuffle' || event.type === 'summon') {
     const combat = event.type === 'reshuffle' ? createSandbox(event.seed, source, character.traits, character.equipment, character.traitNodes, allowed, character.skillPicks)
       : createSandboxWith(event.seed, event.heroIds, event.startsInPlace, source, character.traits, character.equipment, character.traitNodes, character.skillPicks);
-    return { ...state, combat, opening: combat, round: state.combat ? round + 1 : round };
+    const fight = setTrainingInfiniteEnergy(setTrainingImmortal(combat, state.immortal), state.infiniteEnergy);
+    return { ...state, combat: fight, opening: fight, round: state.combat ? round + 1 : round };
   }
   if (event.type === 'deck' || event.type === 'custom' || event.type === 'saveDeck') {
     let selection: TrainingDeckSelection;
@@ -106,7 +118,8 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
     if (!state.combat) return { ...state, ...selection, deck: chosen };
     const heroes = state.combat.heroes.map(unit => unit.heroId);
     const combat = createSandboxWith(event.seed, heroes, false, trainingSource(selection, access), character.traits, character.equipment, character.traitNodes, character.skillPicks);
-    return { ...state, ...selection, deck: chosen, combat, opening: combat, round: round + 1 };
+    const fight = setTrainingInfiniteEnergy(setTrainingImmortal(combat, state.immortal), state.infiniteEnergy);
+    return { ...state, ...selection, deck: chosen, combat: fight, opening: fight, round: round + 1 };
   }
   const credited = character.highestVigor ?? character.traits.vigor;
   if (event.type === 'respec') {
@@ -154,7 +167,7 @@ const startPractice = (access: UnlockAccess): SandboxState => {
   try { selection = restoreTrainingDecks(JSON.parse(localStorage.getItem(DECK_SAVE_KEY) ?? 'null')); }
   catch { /* Practice also works without browser storage. */ }
   const deck = sourceCards(selection, access);
-  return { ...selection, access, character, deck, combat: null, opening: null, round: 0, retries: 0 };
+  return { ...selection, access, character, deck, combat: null, opening: null, round: 0, retries: 0, immortal: false, infiniteEnergy: false };
 };
 
 // --- HOOK ---
@@ -212,6 +225,8 @@ export const useSandbox = (access: UnlockAccess) => {
   /** Ends the current fight and returns to the scenario picker. */
   const leaveFight = useCallback(() => send({ type: 'leaveFight' }), []);
   const respec = useCallback(() => send({ type: 'respec' }), []);
-  return { ...state, retry, leaveFight, respec, act, reshuffle, summon, pickDeck, pickCustomDeck, saveCustomDeck } as const;
+  const setImmortal = useCallback((enabled: boolean) => send({ type: 'immortal', enabled }), []);
+  const setInfiniteEnergy = useCallback((enabled: boolean) => send({ type: 'infiniteEnergy', enabled }), []);
+  return { ...state, setImmortal, setInfiniteEnergy, retry, leaveFight, respec, act, reshuffle, summon, pickDeck, pickCustomDeck, saveCustomDeck } as const;
 };
 

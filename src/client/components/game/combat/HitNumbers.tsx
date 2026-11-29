@@ -6,6 +6,7 @@
 import { tierNumeral } from '../../../../shared/game/describe';
 import type { CSSProperties } from 'react';
 import type { CardType } from '../../../../shared/game/types';
+import { KnockbackDebris } from './KnockbackDebris';
 import { CARD_LOOK, POP_LOOK } from '../../../content/visuals';
 import type { HitPop, PlayerHitPop, PopKind } from '../../../hooks/useHitPops';
 import { specialToneOf } from '../../../lib/popTone';
@@ -60,6 +61,7 @@ const BURIED_OPACITY = 0.55;
 
 /** Blocked damage is drawn smaller than damage dealt. */
 const BLOCKED_SCALE = 0.65;
+const DAMAGE_NUMBER_SCALE = 1.5;
 /** Gains (heal, Guard, Wrath) are drawn a little smaller than hits. */
 const GAIN_SCALE = 0.75;
 /** Pops that show a word instead of a number. */
@@ -117,6 +119,7 @@ export const HitLine = ({
   tone: toneOverride,
   armored = 0,
   isKill = false,
+  isHexDamage = false,
 }: {
   /** HP lost past Guard (overkill included, so it can exceed HP left). */
   amount: number;
@@ -132,6 +135,7 @@ export const HitLine = ({
   armored?: number | undefined;
   /** True when the hit felled its target: a black skull follows it. */
   isKill?: boolean | undefined;
+  isHexDamage?: boolean | undefined;
 }) => {
   const isGuardedWhole = amount === 0 && blocked > 0;
   const fontSize = popFontPx(amount, typical);
@@ -154,9 +158,12 @@ export const HitLine = ({
   }
   return (
     <div className="flex items-center gap-1 animate-hit-pop">
+      {isHexDamage && <span className="text-hex drop-shadow-[0_0_2px_black]" style={{ fontSize }}>
+        <Glyph name="vomit" className="size-[.85em]" />
+      </span>}
       <span
         className={`${NUMBER_CLASS} text-surface-sunken`}
-        style={{ fontSize, ['--pop-tone' as string]: tone }}
+        style={{ fontSize: fontSize * DAMAGE_NUMBER_SCALE, ['--pop-tone' as string]: tone }}
       >
         {amount}
       </span>
@@ -209,7 +216,7 @@ const GainLine = ({
       className={`flex items-center gap-0.5 font-display font-black whitespace-nowrap animate-hit-pop drop-shadow-[0_1px_2px_black] ${look.toneClass}`}
       style={{ fontSize: popFontPx(amount, typical, GAIN_SCALE) }}
     >
-      {kind === 'protection' || kind === 'enfeeble' ? tierNumeral(amount) : `+${amount}`}
+      {kind === 'momentum' ? 'Momentum' : kind === 'protection' || kind === 'enfeeble' ? tierNumeral(amount) : `+${amount}`}
       <Glyph name={look.glyph} className="size-[0.8em]" />
     </div>
   );
@@ -228,6 +235,7 @@ const PopLine = ({ hit }: { hit: PlayerHitPop }) =>
       tone={specialToneOf(hit)}
       armored={hit.armored}
       isKill={hit.isKill}
+      isHexDamage={hit.tick === 'hex'}
     />
   ) : (
     <GainLine kind={hit.kind} amount={hit.amount} typical={hit.typical} />
@@ -301,10 +309,16 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
   <div className="pointer-events-none fixed inset-0 z-40">
     {pops.map(pop => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
-        <div className="absolute size-28 -translate-x-1/2 -translate-y-1/2"
-          style={{ ['--mark-scatter' as string]: '0%' }}>
-          <ImpactOverlay pops={[pop]} />
-        </div>
+        {pop.debrisPoint ? (
+          <div className="absolute" style={{ left: pop.debrisPoint.x - pop.point.x, top: pop.debrisPoint.y - pop.point.y }}>
+            <KnockbackDebris />
+          </div>
+        ) : (
+          <div className="absolute size-28 -translate-x-1/2 -translate-y-1/2"
+            style={{ ['--mark-scatter' as string]: '0%' }}>
+            <ImpactOverlay pops={[pop]} />
+          </div>
+        )}
         <div className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap">
           <PopLine hit={pop} />
         </div>

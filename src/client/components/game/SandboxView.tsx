@@ -1,6 +1,6 @@
 // --- ILLUSION TRAINING ---
 import { useEffect, useState, type ReactNode } from 'react';
-import { useGameSettings } from '../../hooks/useGameSettings';
+import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSettings';
 import { useSandbox } from '../../hooks/useSandbox';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -13,7 +13,7 @@ import { SettingsDialog } from './menu/SettingsDialog';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import type { HeroId } from '../../../shared/game/heroes';
 import type { SandboxScenario } from '../../../shared/game/sandbox';
-import { ScenarioPicker } from './ScenarioPicker';
+import { ScenarioPicker, TrainingDeckDialog } from './ScenarioPicker';
 import { useThemePreview } from '../../hooks/useThemePreview';
 import { useProgressiveImage } from '../../hooks/useProgressiveImage';
 import { useUnlocks } from '../../hooks/useUnlocks';
@@ -33,8 +33,8 @@ const practiceTerrain = (access: UnlockAccess, round: number): number => {
 };
 
 /** Setup uses the same settings as the combat pause menu. */
-const SetupSettings = () => {
-  const { controls } = useGameSettings();
+const SetupSettings = ({ training }: { training: TrainingSettings | undefined }) => {
+  const { controls } = useGameSettings(false, training);
   return <SettingsDialog className="self-center">{controls}</SettingsDialog>;
 };
 
@@ -51,9 +51,13 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
   const canRandomFight = canRollDummies(dummyHeroes(access));
   const {
     combat, character, round, retry, leaveFight, retries, deckId, deck, activeCustomId,
-    customDecks, saveCustomDeck, pickCustomDeck, act, respec, reshuffle, summon, pickDeck,
+    customDecks, saveCustomDeck, pickCustomDeck, act, respec, reshuffle, summon, pickDeck, immortal, setImmortal, infiniteEnergy, setInfiniteEnergy,
   } = useSandbox(access);
   const visit = access === null ? atlasVisit : undefined;
+  const trainingSettings = access === null ? {
+    immortal: { checked: immortal, onChange: setImmortal },
+    infiniteEnergy: { checked: infiniteEnergy, onChange: setInfiniteEnergy },
+  } : undefined;
   const [selectedMap, setSelectedMap] = useState<number | null>(() => {
     const index = visit ? MAP_NAMES.findIndex(name => name === visit.map) : -1;
     return index >= 0 ? index : null;
@@ -63,6 +67,7 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
   );
   useEffect(() => { if (visit) summon(visit.heroes, visit.bossArena); }, [visit, summon]);
   const [isConfirmingExit, setIsConfirmingExit] = useState(false);
+  const [isDeckOpen, setIsDeckOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const arena = arenaOverride !== undefined ? arenaOverride ?? undefined : combat ? bossArenaOf(combat.heroes.map(unit => unit.heroId), combat.fallen.map(unit => unit.heroId)) : undefined;
   const terrainIndex = selectedMap ?? practiceTerrain(access, round);
@@ -71,7 +76,7 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
   /** Runs a menu action after silencing any theme preview, so fight music takes over. */
   const thenStopPreview = <A extends unknown[]>(action: (...args: A) => void) => (...args: A) => { themePreview.stop(); action(...args); };
 
-  const trainingMenu = (resume: (() => void) | undefined, settings: ReactNode) => (
+  const trainingMenu = (settings: ReactNode) => (
     <section role="dialog" aria-modal="true" aria-label="Illusion Training" className="training-menu">
       <ScenarioPicker
         renderHeader={openDeck => (
@@ -87,7 +92,6 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
             {/* Banner actions sit on the image so the picker keeps the vertical space. */}
             <div className="training-actions">
               <Button variant="menu" onClick={openDeck}>Custom deck</Button>
-              {resume && canRandomFight && <Button variant="menu" onClick={reshuffle}>New opponents</Button>}
               <div className="flex items-center gap-1">
                 <IconButton icon="breastplate" label="Profile" className="relative menu-icon-hint" aria-haspopup="dialog"
                   onClick={() => setIsProfileOpen(true)} />
@@ -112,8 +116,8 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
       />
       <footer className="training-footer">
         <Button variant="menu" onClick={thenStopPreview(onExit)}>Leave training</Button>
-        <Button variant="menuPrimary" disabled={!resume && !canRandomFight} onClick={thenStopPreview(resume ?? reshuffle)}>
-          {resume ? 'Resume' : 'Start random fight'}
+        <Button variant="menuPrimary" disabled={!canRandomFight} onClick={thenStopPreview(reshuffle)}>
+          Start random fight
         </Button>
       </footer>
     </section>
@@ -121,25 +125,30 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      {!combat ? trainingMenu(undefined, <SetupSettings />) : (
+      {!combat ? trainingMenu(<SetupSettings training={trainingSettings} />) : (
         <>
-          <div className="h-full" inert={combat.player.hp <= 0}>
+          <div className="h-full" inert={combat.player.hp <= 0 || isDeckOpen}>
             <CombatView
               key={round + ':' + retries}
               combat={combat}
               character={character}
               onRespec={respec}
               deck={deck}
+              onChangeDeck={() => setIsDeckOpen(true)}
+              manualTurns={isDeckOpen}
               terrainIndex={terrainIndex}
               trainingArenaOverride={arenaOverride}
               musicMuted={themePreview.isPreviewing}
               where={visit ? 'Practice: ' + visit.name : 'Illusion Training'}
               score={0}
               onAction={act}
-              renderTrainingMenu={trainingMenu}
+              trainingSettings={trainingSettings}
               onExitBattle={() => setIsConfirmingExit(true)}
             />
           </div>
+          {isDeckOpen && <TrainingDeckDialog access={access} deck={deck} deckId={deckId}
+            customDecks={customDecks} activeCustomId={activeCustomId} onPickDeck={pickDeck}
+            onPickCustom={pickCustomDeck} onClose={() => setIsDeckOpen(false)} />}
           {/* A corner tap mid-fight is easy to make by accident, so ask first. */}
           {isConfirmingExit && (
             <ConfirmDialog title="Exit battle?" confirmLabel="Exit" cancelLabel="Keep fighting"

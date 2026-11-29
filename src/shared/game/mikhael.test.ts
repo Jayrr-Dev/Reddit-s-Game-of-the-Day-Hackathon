@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { combatOutcome, createHeroUnit, endTurn, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
+import { combatOutcome, createHeroUnit, endTurn, endTurnSteps, plannedHeroMove, playCard, startCombat, type TurnStep } from './combat.ts';
 import { getHero, MIKHAEL_CHARGE_NAME } from './heroes.ts';
 import { preferredRow } from './battlefield.ts';
+import { HEAVEN_GATES_NAME } from './heavenGates.ts';
+import type { HeroUnit } from './types.ts';
 
 void test('Mikhael opens with melee, moves to Midline at half HP, and never dies', () => {
   const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
@@ -37,7 +39,8 @@ void test('Mikhael opens with melee, moves to Midline at half HP, and never dies
 
 void test('Heavenbreaker Charge closes from Horizon before hitting and respects a pin', () => {
   const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
-  const unit = { ...start.heroes[0]!, row: 'horizon' as const };
+  const chargeIndex = getHero('archangelMikhael').moves.findIndex(move => move.name === MIKHAEL_CHARGE_NAME);
+  const unit = { ...start.heroes[0]!, moveIndex: chargeIndex, row: 'horizon' as const };
   assert.equal(plannedHeroMove(unit, [unit])?.move.name, MIKHAEL_CHARGE_NAME);
   const step = endTurnSteps({ ...start, heroes: [unit] }).find(beat => beat.move?.name === MIKHAEL_CHARGE_NAME);
   assert.equal(step?.state.heroes[0]?.row, 'front');
@@ -55,7 +58,8 @@ void test("Marshal's Ward protects Mikhael for three full player turns without c
   const first = endTurn(start);
   assert.equal(first.heroes[0]?.cardProtectionTurns, 3);
   assert.equal(first.heroes[0]?.statuses.protection, 1);
-  const second = endTurn(first);
+  const nonWardIndex = getHero('archangelMikhael').moves.findIndex(move => move.name === 'Sword of the Host');
+  const second = endTurn({ ...first, heroes: [{ ...first.heroes[0]!, moveIndex: nonWardIndex }] });
   assert.equal(second.heroes[0]?.cardProtectionTurns, 2);
   assert.equal(second.heroes[0]?.statuses.protection, 1);
   const third = endTurn(second);
@@ -64,6 +68,133 @@ void test("Marshal's Ward protects Mikhael for three full player turns without c
   const expired = endTurnSteps(third)[0]?.state.heroes[0];
   assert.equal(expired?.cardProtectionTurns, 0);
   assert.equal(expired?.statuses.protection, 0);
+});
+
+void test('Gates of Heaven lingers three full turns and fires 50 seeded fire hits', () => {
+  const start = startCombat({ hp: 1000, maxHp: 1000, deck: ['backhand'],
+    heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  const castIndex = getHero('archangelMikhael').moves.findIndex(move => move.name === HEAVEN_GATES_NAME);
+  const caster = { ...start.heroes[0]!, moveIndex: castIndex };
+  for (const row of ['front', 'back'] as const) {
+    const enemy = { ...caster, row };
+    assert.notEqual(plannedHeroMove(enemy, [enemy])?.move.name, HEAVEN_GATES_NAME);
+    assert.equal(endTurnSteps({ ...start, heroes: [enemy] }).some(step => step.state.heavenGates), false);
+  }
+  const ready = { ...start, heroes: [{ ...caster, row: 'horizon' as const }] };
+  const cast = endTurnSteps(ready);
+  assert.ok(cast.some(step => step.move?.name === HEAVEN_GATES_NAME));
+  assert.equal(cast.some(step => step.heavenVolley), false);
+  assert.equal(cast.find(step => step.move?.name === HEAVEN_GATES_NAME)?.state.heroes[0]?.row, 'horizon');
+  let round = cast.at(-1)!.state;
+  assert.equal(round.heavenGates?.firesOnTurn, ready.turn + 3);
+  // The gates are already created: pulling Mikhael in does not stop them.
+  round = { ...round, heroes: [{ ...round.heroes[0]!, row: 'front' }] };
+  for (let i = 0; i < 2; i++) {
+    const holding = endTurnSteps(round);
+    assert.equal(holding.some(step => step.heavenVolley), false);
+    round = holding.at(-1)!.state;
+  }
+  const launch = endTurnSteps(round).filter(step => step.heavenVolley);
+  assert.deepEqual(launch, endTurnSteps(round).filter(step => step.heavenVolley));
+  assert.equal(launch.length, 51);
+  assert.equal(launch[0]?.heavenVolley?.index, -1);
+  assert.equal(launch[0]?.state.heavenGates, undefined);
+  const rolls = launch.slice(1).map((step, i) => {
+    assert.equal(step.heavenVolley?.index, i);
+    assert.equal(step.attackType, 'magic');
+    const before = launch[i]!.state.player;
+    const after = step.state.player;
+    assert.equal(after.statuses.burn - before.statuses.burn, 1);
+    const burnDamage = (after.burnDamageTaken ?? 0) - (before.burnDamageTaken ?? 0);
+    assert.equal(burnDamage, 1);
+    return before.hp - after.hp - burnDamage;
+  });
+  assert.ok(rolls.every(damage => damage >= 1 && damage <= 3));
+  assert.ok(new Set(rolls).size > 1);
+  const next = launch.at(-1)!.state;
+  const mikhael = { ...next.heroes[0]!, row: 'horizon' as const };
+  assert.ok(plannedHeroMove(mikhael, [mikhael])?.move.name.includes('Ward'));
+  assert.equal(mikhael.moveIndex, 0);
+  const spearRound = { ...round, heroes: [{ ...round.heroes[0]!, row: 'back' as const, phase: 2 as const, moveIndex: 0 }] };
+  const spearVolley = endTurnSteps(spearRound).filter(step => step.heavenVolley);
+  assert.equal(spearVolley.at(-1)?.state.heroes[0]?.moveIndex, 1);
+  const immune = { ...round, heroes: [{ ...round.heroes[0]!, row: 'front' as const, moveIndex: 0 }],
+    player: { ...round.player, statuses: { ...round.player.statuses, invincible: 1 } } };
+  const blocked = endTurnSteps(immune).filter(step => step.heavenVolley);
+  assert.equal(blocked.length, 51);
+  assert.equal(blocked.at(-1)?.state.player.statuses.burn, blocked[0]?.state.player.statuses.burn);
+});
+
+void test('Mikhael opens with Ward, then Ascension, Gates of Heaven and Heavenbreaker Charge', () => {
+  const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'],
+    heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  const opener = endTurnSteps(start);
+  assert.ok(opener.find(beat => beat.move)?.move?.name.includes('Ward'));
+  const warded = opener.at(-1)!.state;
+  assert.equal(warded.heroes[0]?.statuses.protection, 1);
+  const shovedBack = { ...warded.heroes[0]!, row: 'horizon' as const };
+  assert.ok(plannedHeroMove(shovedBack, [shovedBack])?.move.name.includes('Ascension'));
+
+  const flight = endTurnSteps(warded);
+  assert.equal(flight.find(beat => beat.move)?.move?.name, "The Taxiarch's Ascension");
+  const flying = flight.at(-1)!.state;
+  assert.equal(flying.heroes[0]?.statuses.aloft, 1);
+  assert.equal(flying.heroes[0]?.statuses.protection, 2);
+  assert.equal(flying.heroes[0]?.cardProtectionTurns, 3);
+  assert.equal(flying.player.hp, start.player.hp);
+  assert.equal(flying.heavenGates, undefined);
+
+  const gateCast = endTurnSteps(flying);
+  assert.equal(gateCast.find(beat => beat.move)?.move?.name, HEAVEN_GATES_NAME);
+  const ringed = gateCast.at(-1)!.state;
+  assert.equal(ringed.heroes[0]?.statuses.aloft, 1);
+  assert.equal(ringed.heavenGates?.firesOnTurn, flying.turn + 3);
+  assert.equal(gateCast.some(beat => beat.heavenVolley), false);
+  assert.equal(ringed.player.hp, start.player.hp);
+
+  for (const row of ['front', 'horizon'] as const) {
+    const airborne: HeroUnit = { ...ringed.heroes[0]!, row };
+    const dive: TurnStep | undefined = endTurnSteps({ ...ringed, heroes: [airborne] })
+      .find(beat => beat.move?.name === MIKHAEL_CHARGE_NAME);
+    assert.equal(dive?.attackType, 'melee');
+    assert.equal(dive?.state.player.hp, start.player.hp - 66);
+    assert.equal(dive?.state.heroes[0]?.row, 'front');
+    assert.equal(dive?.state.heroes[0]?.statuses.aloft, 0);
+    assert.deepEqual(dive?.state.heavenGates, ringed.heavenGates);
+  }
+});
+
+void test('Mikhael often prepares Gates in response to real Knockback, but not with a volley pending', () => {
+  const start = startCombat({ hp: 333, maxHp: 333, deck: ['hurlAside'],
+    heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  const roster = getHero('archangelMikhael').moves;
+  const watching = roster.findIndex(move => move.name === 'Sword of the Host');
+  const boss: HeroUnit = { ...start.heroes[0]!, row: 'front', moveIndex: watching };
+  const shove = (rng: number, rows: 1 | 2, pending = false, pinned = false) => {
+    const combatant = pinned ? { ...boss, statuses: { ...boss.statuses, pin: 1 } } : boss;
+    return playCard({ ...start, rng, energy: 5, heroes: [combatant],
+      hand: [rows === 1 ? 'hurlAside' : 'ruin'],
+      ...(pending && { heavenGates: { actorUid: boss.uid, firesOnTurn: start.turn + 3, seed: 42 } }),
+    }, 0, boss.uid);
+  };
+  for (const rows of [1, 2] as const) {
+    const trials = Array.from({ length: 100 }, (_, i) => shove(i, rows));
+    const reactions = trials.filter(fight => fight.heroes[0]?.moveIndex !== watching);
+    assert.ok(reactions.length >= 65 && reactions.length <= 95, `${rows} row(s): ${reactions.length}`);
+    const reacted = reactions[0]!;
+    assert.deepEqual(trials[0], shove(0, rows));
+    const firstMove = plannedHeroMove(reacted.heroes[0]!, reacted.heroes)?.move;
+    if (rows === 1) {
+      assert.ok(firstMove?.name.includes('Ascension'));
+      const airborne = endTurn(reacted);
+      assert.equal(plannedHeroMove(airborne.heroes[0]!, airborne.heroes)?.move.name, HEAVEN_GATES_NAME);
+    } else {
+      assert.equal(firstMove?.name, HEAVEN_GATES_NAME);
+    }
+  }
+  assert.equal(shove(9, 2, true).heroes[0]?.moveIndex, watching);
+  assert.equal(shove(9, 2, true).heavenGates?.seed, 42);
+  assert.equal(shove(9, 2, false, true).heroes[0]?.moveIndex, watching);
 });
 
 void test('Neither Mikhael phase can summon Alpha or Omega', () => {

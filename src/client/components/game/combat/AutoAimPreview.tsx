@@ -14,7 +14,8 @@ import {
   HERO_UID_ATTR,
   type Point,
 } from '../../../hooks/useCardDrag';
-import { AimArrow } from './AimArrow';
+import { AimArrow, PiercingLinks, type AimModifiers } from './AimArrow';
+import { Fragment } from 'react';
 
 // --- TYPES ---
 type Aim = { uid: number; to: Point };
@@ -85,27 +86,36 @@ const useAimLayout = (uids: readonly number[]): Layout | null => {
 };
 
 // --- COMPONENT ---
-/** Renders one gold arrow from the raised card to each previewed hero. */
+/** Renders one arrow from the raised card to each previewed hero. */
 export const AutoAimPreview = ({
   uids,
+  chains,
   isLethalOn,
+  modifiersOn,
 }: {
   uids: readonly number[];
-  isLethalOn: (uid: number) => boolean;
+  chains: ReadonlyMap<number, readonly number[]>;
+  isLethalOn: (uid: number, primaryUid?: number) => boolean;
+  modifiersOn: (uid: number) => AimModifiers;
 }) => {
-  const layout = useAimLayout(uids);
+  const layout = useAimLayout([...new Set([...uids, ...[...chains.values()].flat()])]);
   if (!layout) return null;
   return (
     <>
-      {layout.aims.map(({ uid, to }) => (
-        <AimArrow
-          key={uid}
-          from={layout.from}
-          to={to}
-          isLive
-          isLethal={isLethalOn(uid)}
-        />
-      ))}
+      {uids.map(uid => {
+        const primary = layout.aims.find(aim => aim.uid === uid);
+        if (!primary) return null;
+        const chain = (chains.get(uid) ?? []).flatMap(nextUid => {
+          const next = layout.aims.find(aim => aim.uid === nextUid);
+          return next ? [{ uid: nextUid, point: next.to, modifiers: modifiersOn(nextUid),
+            isLethal: isLethalOn(nextUid, uid) }] : [];
+        });
+        return <Fragment key={uid}>
+          <PiercingLinks from={primary.to} targets={chain} />
+          <AimArrow from={layout.from} to={primary.to} isLive isEnemyTarget
+            {...modifiersOn(uid)} isLethal={isLethalOn(uid)} />
+        </Fragment>;
+      })}
     </>
   );
 };

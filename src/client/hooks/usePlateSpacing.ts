@@ -4,16 +4,22 @@ import { prefersReducedMotion } from '../lib/motion';
 import type { HeroUnit } from '../../shared/game/types';
 import { isBoss } from '../content/heroLooks';
 import { rowPerspective } from '../components/game/combat/rowPerspective';
-import { chooseReliefOffsets, laneReliefPoints, nameRelief, type FieldBox as Box } from '../../shared/game/fieldRelief';
+import { chooseReliefOffsets, keepPlateAboveHud, laneReliefPoints, nameRelief, type FieldBox as Box } from '../../shared/game/fieldRelief';
+import { HELD_CARD_ATTR } from './useCardDrag';
 
 export const PLATE_UID_ATTR = 'data-plate-uid';
 export const FLOATING_UID_ATTR = 'data-floating-uid';
 export const HERO_LAYOUT_ATTR = 'data-hero-layout';
 const GAP = 3;
-const HEALTH_GAP = -3;
+const INTENT_HEAD_GAP = GAP + 14;
+const HEALTH_GAP = 4;
 const HEALTH_FLOOR_PADDING = 25;
+const PLAYER_HUD_CLEARANCE = 6;
 const FRONT_RELIEF_FORWARD_PX = 8;
-const NAME_GAP = 2;
+const NAME_GAP = 1;
+const HELD_CARD_CLEARANCE = 5;
+const HELD_CARD_SCALE = 1.4;
+const HELD_CARD_RISE = 34;
 /**
  * LAYOUT TOLERANCE (px): how far a measure must move before the spacing
  * is solved again. The side-step gait bobs and tilts the sprites while
@@ -28,6 +34,24 @@ const hasMoved = (previous: readonly number[], next: readonly number[]): boolean
   previous.length !== next.length ||
   next.some((value, i) => Math.abs(value - previous[i]!) > RELAYOUT_TOLERANCE);
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
+
+/** Fit the raised card under HUD elements without moving the targets. */
+function fitHeldCard(slot: HTMLElement, frame: DOMRect, sx: number, sy: number, obstacles: readonly Box[]) {
+  const hand = slot.offsetParent?.getBoundingClientRect();
+  if (!hand || !slot.offsetHeight) return;
+  const x = (hand.left - frame.left) * sx + slot.offsetLeft;
+  const bottom = (hand.top - frame.top) * sy + slot.offsetTop + slot.offsetHeight;
+  const half = slot.offsetWidth * HELD_CARD_SCALE / 2;
+  const limit = Math.max(0, ...obstacles.filter(box => x + half > box.left && x - half < box.left + box.width)
+    .map(box => box.top + box.height + HELD_CARD_CLEARANCE));
+  const room = bottom - limit;
+  const scale = clamp(room / slot.offsetHeight, .75, HELD_CARD_SCALE);
+  const rise = clamp(room - slot.offsetHeight * scale, 0, HELD_CARD_RISE);
+  const nextScale = scale.toFixed(3);
+  const nextRise = `${-Math.floor(rise)}px`;
+  if (slot.style.getPropertyValue('--held-scale') !== nextScale) slot.style.setProperty('--held-scale', nextScale);
+  if (slot.style.getPropertyValue('--held-rise') !== nextRise) slot.style.setProperty('--held-rise', nextRise);
+}
 
 type Placement = { shift: number; lift: number; labelOffset: number };
 type PlacementMotion = Placement & { at: number };
@@ -101,11 +125,12 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
       const plate = layer.querySelector<HTMLElement>(`[${FLOATING_UID_ATTR}="${unit.uid}"]`);
       const intent = plate?.querySelector<HTMLElement>('.hero-plate-head');
       const health = plate?.querySelector<HTMLElement>('.hero-plate-health');
+      const visual = anchor?.closest<HTMLElement>('[data-hero-visual-box]');
       const figure = anchor?.closest<HTMLElement>('.hero-flight');
       const layout = figure?.closest<HTMLElement>('[' + HERO_LAYOUT_ATTR + ']');
       const hitbox = figure?.closest<HTMLButtonElement>('button[data-hero-uid]');
-      return anchor && plate && intent && health && figure && layout && hitbox
-        ? [{ anchor, plate, intent, health, figure, layout, hitbox, unit }] : [];
+      return visual && plate && intent && health && figure && layout && hitbox
+        ? [{ visual, plate, intent, health, figure, layout, hitbox, unit }] : [];
     });
     let entries = findPlates();
     let previous: number[] = [];
@@ -119,10 +144,9 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
       const floor = Math.min(bounds.bottom, field.getBoundingClientRect().bottom,
         console?.getBoundingClientRect().top ?? bounds.bottom);
       const frame = { left: GAP, top, width: layer.clientWidth - GAP * 2, height: (floor - bounds.top) * sy - top - GAP };
-      const measures = entries.map(({anchor, intent, health, figure, layout, hitbox, unit}) => {
+      const measures = entries.map(({visual, intent, health, figure, layout, hitbox, unit}) => {
         const { row } = unit;
-        const rect = anchor.getBoundingClientRect();
-        const body = figure.getBoundingClientRect();
+        const body = visual.getBoundingClientRect();
         // Remove this hook's translation before reading the normal placement.
         const rowBox = layout.getBoundingClientRect();
         const scaleX = rowBox.width / layout.offsetWidth || 1;
@@ -130,13 +154,13 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         const [tx = 0, ty = 0] = layout.style.translate.split(' ').map(value => Number.parseFloat(value) || 0);
         const shift = tx * scaleX;
         const lift = ty * scaleY;
-        // Use the rendered figure itself as the horizontal anchor, even during an attack.
+        // Placing labels from the visible art box avoids transparent padding.
         const center = (body.left + body.width / 2 - shift - bounds.left) * sx;
         const silhouette = {
           left: (body.left + body.width * .18 - shift - bounds.left) * sx,
-          top: (rect.bottom - lift - bounds.top) * sy,
+          top: (body.top - lift - bounds.top) * sy,
           width: body.width * .64 * sx,
-          height: Math.max(0, body.bottom - rect.bottom) * sy,
+          height: body.height * sy,
         };
         const ground = { left: (rowBox.left - shift - bounds.left) * sx,
           top: (rowBox.top - lift - bounds.top) * sy, width: rowBox.width * sx, height: rowBox.height * sy };
@@ -151,7 +175,7 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         const shownIntent = intent.getBoundingClientRect();
         const intentBox = { left: (shownIntent.left - bounds.left) * sx, top: (shownIntent.top - bounds.top) * sy, width, height };
         const name = intent.querySelector<HTMLElement>('.hero-plate-name');
-        const naturalTop = silhouette.top - height - GAP;
+        const naturalTop = silhouette.top - height - INTENT_HEAD_GAP;
         const natural = { width, height, left: center - width / 2, top: naturalTop };
         const healthY = (body.bottom - lift - bounds.top) * sy + HEALTH_GAP;
         const healthWidth = health.offsetWidth;
@@ -196,6 +220,13 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
       // The model and portaled plate use the same interpolated offset. The
       // base anchor still follows attacks and row transitions without lag.
       const reduced = prefersReducedMotion();
+      const held = console?.querySelector<HTMLElement>(`[${HELD_CARD_ATTR}]`);
+      const playerHud: Box[] = Array.from(console?.querySelectorAll('.table-player-health, .table-pips') ?? [], element => {
+        const rect = element.getBoundingClientRect();
+        return { left: (rect.left - bounds.left) * sx, top: (rect.top - bounds.top) * sy,
+          width: rect.width * sx, height: rect.height * sy };
+      }).filter(box => box.width > 0 && box.height > 0);
+      const heldObstacles = held ? [...playerHud] : [];
       measures.forEach(({ center, scaleX, scaleY, naturalTop, healthY, nameHeight, nameWidth }, i) => {
         const { plate, layout } = entries[i]!;
         const target = targets[i];
@@ -218,7 +249,10 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         const nameFloor = nameHeight ? frame.top + nameHeight + NAME_GAP : 0;
         const intentTop = clamp(naturalTop + lift + Math.min(0, labelOffset), nameFloor, frame.top + frame.height);
         const intentY = intentTop.toFixed(3) + 'px';
-        const ownIntent = { ...measures[i]!.natural, top: intentTop, left: x - measures[i]!.width / 2 };
+        // The first pixel is transparent padding inside the intent button.
+        // Still use the rest of its box when another chip displaces the name.
+        const ownIntent = { ...measures[i]!.natural, top: intentTop + NAME_GAP,
+          height: Math.max(0, measures[i]!.natural.height - NAME_GAP), left: x - measures[i]!.width / 2 };
         const centeredNameLeft = x - nameWidth / 2;
         const nameLeft = clamp(centeredNameLeft, frame.left, frame.left + frame.width - nameWidth);
         const nudge = nameHeight ? nameRelief(
@@ -227,7 +261,12 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
           { ...frame, height: Math.max(intentTop, measures[i]!.silhouette.top + lift) - frame.top }
         ) : { x: 0, y: 0 };
         const namePosition = `calc(-50% + ${(nudge.x + nameLeft - centeredNameLeft).toFixed(1)}px) ${nudge.y.toFixed(1)}px`;
-        const hpY = Math.min(healthY + lift, frame.top + frame.height - HEALTH_FLOOR_PADDING).toFixed(3) + 'px';
+        const health = measures[i]!.healthBox;
+        const naturalHealth = { ...health, left: x - health.width / 2,
+          top: Math.min(healthY + lift, frame.top + frame.height - Math.max(HEALTH_FLOOR_PADDING, health.height)) };
+        const hpTop = keepPlateAboveHud(naturalHealth, playerHud, PLAYER_HUD_CLEARANCE);
+        const hpY = hpTop.toFixed(3) + 'px';
+        if (held) heldObstacles.push({ ...naturalHealth, top: hpTop });
         if (layout.style.translate !== translate) layout.style.translate = translate;
         if (plate.style.left !== left) plate.style.left = left;
         if (nameHeight && plate.style.getPropertyValue('--hero-name-position') !== namePosition) plate.style.setProperty('--hero-name-position', namePosition);
@@ -235,6 +274,7 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         if (plate.style.getPropertyValue('--hero-hp-y') !== hpY) plate.style.setProperty('--hero-hp-y', hpY);
         if (plate.style.visibility !== 'visible') plate.style.visibility = 'visible';
       });
+      if (held) fitHeldCard(held, bounds, sx, sy, heldObstacles);
     };
     // React inserts portal children in a second commit; the field can already have its final size.
     const mounted = new MutationObserver(() => { entries = findPlates(); previous = []; position(); });

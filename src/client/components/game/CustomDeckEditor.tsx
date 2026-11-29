@@ -27,7 +27,6 @@ import {
   type DeckDrag,
   type DeckZone,
 } from '../../hooks/useDeckDrag';
-import { InspectCardButton } from './CardInspection';
 import { CardView } from './CardView';
 import {
   KEYWORD_OPTIONS,
@@ -88,7 +87,7 @@ const DeckCardTile = ({
     >
       <CardView
         cardId={id}
-        size="fan"
+        size="offer"
         label={`${action} ${getCard(id).name}`}
         isDisabled={disabled ?? false}
         onClick={onActivate}
@@ -103,7 +102,6 @@ const DeckCardTile = ({
           {blockedNote}
         </span>
       )}
-      <InspectCardButton id={id} />
     </div>
   );
 };
@@ -117,7 +115,7 @@ const DragGhost = ({ drag }: { drag: DeckDrag }) => (
     inert
     style={{ left: drag.x, top: drag.y }}
   >
-    <CardView cardId={drag.id} size="fan" />
+    <CardView cardId={drag.id} size="offer" />
   </div>
 );
 

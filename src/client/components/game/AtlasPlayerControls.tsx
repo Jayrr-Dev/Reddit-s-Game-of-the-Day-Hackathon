@@ -20,7 +20,7 @@ export type AtlasRunControls = {
 export function AtlasPlayerControls({ run, onAction, onMainMenu }: AtlasRunControls) {
   const [profile, setProfile] = useState(false);
   return <>
-    <nav className="atlas-main-controls" aria-label="Conquest controls">
+    <nav className="atlas-main-controls" aria-label="Story Mode controls">
       <MenuBackButton className="atlas-menu-back" onClick={onMainMenu} />
       <button type="button" className="atlas-profile" aria-label="Open profile" aria-haspopup="dialog"
         onClick={() => setProfile(true)}>

@@ -62,10 +62,10 @@ const PodiumMedal = ({ rank, entry }: { rank: number; entry: LeaderboardEntry | 
   const isFirst = rank === 1;
   const ringSize = isFirst ? 'size-14 text-xl' : 'size-11 text-base';
   return (
-    <div className={`flex w-20 flex-col items-center ${isFirst ? '' : 'mt-3'}`}>
+    <div className={`leaderboard-medal flex w-20 flex-col items-center ${isFirst ? '' : 'mt-3'}`}>
       <div className="rounded-full p-[3px]" style={{ background: GOLD_GRADIENT }}>
         <div
-          className={`grid ${ringSize} place-items-center rounded-full font-display font-black text-[#ffe3a1]`}
+          className={`leaderboard-medal-ring grid ${ringSize} place-items-center rounded-full font-display font-black text-[#ffe3a1]`}
           style={{ background: 'radial-gradient(circle,#5a2a10,#1c0d06)' }}
         >
           {rank}
@@ -76,7 +76,7 @@ const PodiumMedal = ({ rank, entry }: { rank: number; entry: LeaderboardEntry | 
         className="-mt-1 h-4 w-6 [clip-path:polygon(0_0,100%_0,100%_100%,50%_65%,0_100%)]"
         style={{ background: GOLD_GRADIENT }}
       />
-      <span className="mt-0.5 w-full truncate text-center text-[10px] font-semibold text-ink">
+      <span className="leaderboard-medal-name mt-0.5 w-full truncate text-center text-[10px] font-semibold text-ink">
         {entry ? `u/${entry.username}` : '—'}
       </span>
     </div>
@@ -85,7 +85,7 @@ const PodiumMedal = ({ rank, entry }: { rank: number; entry: LeaderboardEntry | 
 
 /** The three medals across the top of the board. */
 const Podium = ({ entries }: { entries: LeaderboardEntry[] }) => (
-  <div className="flex items-start justify-center gap-1">
+  <div className="leaderboard-podium flex items-start justify-center gap-1">
     {PODIUM_ORDER.map((rank) => (
       <PodiumMedal key={rank} rank={rank} entry={entries.find((entry) => entry.rank === rank)} />
     ))}
@@ -95,7 +95,7 @@ const Podium = ({ entries }: { entries: LeaderboardEntry[] }) => (
 /** One table row: two-digit rank, name and points. */
 const LeaderboardRow = ({ entry, isViewer }: { entry: LeaderboardEntry; isViewer: boolean }) => (
   <li
-    className={`${ROW_GRID} rounded px-2 py-1.5 text-xs font-semibold uppercase ${
+    className={`leaderboard-row ${ROW_GRID} rounded px-2 py-1.5 text-xs font-semibold uppercase ${
       isViewer ? 'bg-accent/20 text-accent-hover ring-1 ring-accent/70' : 'bg-white/[0.04] text-ink'
     }`}
   >
@@ -114,7 +114,7 @@ const LeaderboardRow = ({ entry, isViewer }: { entry: LeaderboardEntry; isViewer
 
 /** RANK / NAME / POINTS column labels. */
 const TableHeader = () => (
-  <div className={`${ROW_GRID} px-2 text-[10px] font-semibold uppercase tracking-wider text-ink-muted`}>
+  <div className={`leaderboard-columns ${ROW_GRID} px-2 text-[10px] font-semibold uppercase tracking-wider text-ink-muted`}>
     <span>Rank</span>
     <span>Name</span>
     <span className="text-right">Points</span>
@@ -133,13 +133,13 @@ export const LeaderboardList = ({
   return (
     <div className="w-full rounded-lg p-[3px] shadow-[0_6px_18px_rgb(0_0_0/0.6)]" style={{ background: GOLD_GRADIENT }}>
       <div
-        className="relative flex flex-col gap-2 rounded-md px-3 pb-10 pt-3 ring-1 ring-black/60"
+        className="leaderboard-board relative flex flex-col gap-2 rounded-md px-3 pb-10 pt-3 ring-1 ring-black/60"
         style={{ background: PANEL_BACKGROUND }}
       >
         {showPodium && <Podium entries={entries} />}
         <TableHeader />
         {shownEntries.length === 0 ? (
-          <p className="py-4 text-center text-xs text-ink-muted">No tyrants yet today. Be the first to claim the crown.</p>
+          <p className="leaderboard-empty py-4 text-center text-xs text-ink-muted">No tyrants yet today. Be the first to claim the crown.</p>
         ) : (
           <ol className="flex flex-col gap-1">
             {shownEntries.map((entry) => (

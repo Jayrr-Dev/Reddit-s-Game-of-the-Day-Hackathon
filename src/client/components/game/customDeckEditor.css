@@ -1,5 +1,7 @@
 /* --- DECK BUILDER (FULL SCREEN) --- */
 .custom-deck-editor {
+  --cde-card-width: 7.5rem;
+  --cde-card-height: 11rem;
   --cde-paper: color-mix(in srgb, var(--color-parchment) 76%, var(--color-ink));
   --cde-shade: color-mix(
     in srgb,
@@ -178,27 +180,25 @@
 }
 
 /* --- CARD TILES --- */
-/* Tiles are the real fan-size cards from CardView. The scroll box is a
-   size container: narrow panels zoom the grid down so a phone still fits
-   three across, and wider panels fit as many as there is room for. */
-.cde-scroll {
-  container-type: inline-size;
-}
+/* Use fewer columns on narrow screens rather than shrinking the rules. */
 .cde-grid {
-  grid-template-columns: repeat(auto-fill, 4.25rem);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--cde-card-width)), var(--cde-card-width)));
   justify-content: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.1rem 0.2rem 0.45rem;
+  gap: 0.65rem;
+  padding: 0.6rem 0.15rem 0.3rem 0.6rem;
 }
-@container (max-width: 15rem) {
-  .cde-grid {
-    zoom: 0.8;
-  }
+.cde-tile > .card-face,
+.cde-ghost > .card-face {
+  width: 100%;
+  height: var(--cde-card-height);
 }
-@container (max-width: 12rem) {
-  .cde-grid {
-    zoom: 0.66;
-  }
+.custom-deck-editor :is(.cde-tile, .cde-ghost) .card-banner {
+  font-size: 11px;
+  line-height: 1.1;
+}
+.custom-deck-editor :is(.cde-tile, .cde-ghost) .card-rules {
+  font-size: 12px;
+  line-height: 1.15;
 }
 /* Keep a clean outline on locked catalog cards; the lock and its blur are unchanged. */
 .cde-grid > .locked-preview {
@@ -245,13 +245,11 @@
 .cde-notice {
   color: var(--color-hp);
 }
-.custom-deck-editor .cde-tile button.cde-inspect {
-  z-index: 11;
-}
 
 /* --- DRAG GHOST --- */
 .cde-ghost {
   position: fixed;
+  width: var(--cde-card-width);
   z-index: 20;
   pointer-events: none;
   transform: translate(-50%, -60%) rotate(-4deg);

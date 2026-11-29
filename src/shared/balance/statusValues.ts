@@ -7,6 +7,7 @@
 
 import {
   afterActionLeft,
+  hexAfterBurn,
   hexAfterGrowth,
   hexBurnAmount,
   poisonAfterTick,
@@ -34,16 +35,20 @@ export const hexValue = (config: CostCurveConfig, stacks: number): number => {
   let hex = stacks;
   // This turn's Hex plays include the application itself.
   let total = hexBurnAmount(hex);
+  hex = hexAfterBurn(hex);
   for (let action = 1; action < hexCardsPerTurn; action += 1) {
     hex = hexAfterGrowth(hex);
     total += hexBurnAmount(hex);
+    hex = hexAfterBurn(hex);
   }
   // Later turns: check the opening and each follow-up Hex card.
   for (let turn = 1; turn < afflictionTurnsLeft; turn += 1) {
     let turnDamage = hexBurnAmount(hex);
+    hex = hexAfterBurn(hex);
     for (let action = 0; action < hexCardsPerTurn; action += 1) {
       hex = hexAfterGrowth(hex);
       turnDamage += hexBurnAmount(hex);
+      hex = hexAfterBurn(hex);
     }
     total += turnDamage * delayed(config, turn);
   }
@@ -58,6 +63,9 @@ export const halvingValue = (stacks: number): number => {
   }
   return total;
 };
+
+/** Frost reduces damage per hit, losing one stack per action. */
+export const frostValue = (stacks: number): number => stacks * (stacks + 1) / 2;
 
 /** Burn values its immediate damage separately from the full stacks it leaves. */
 export const burnValue = (stacks: number): number => stacks + halvingValue(stacks);

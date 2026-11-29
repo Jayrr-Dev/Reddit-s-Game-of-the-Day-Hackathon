@@ -50,10 +50,11 @@ export type FanHandProps = {
 };
 
 // --- CONSTANTS ---
-/** Pixels each card drops per step away from the middle (whole pixels). */
-const DROP_PER_CARD = 1;
+/** Fan steps stay shallow so even outer cards fit above the lower rim. */
+const MAX_FAN_STEP = 4;
+const TIGHT_HAND_COUNT = 5;
 /** The held card is raised out of the fan, upright and enlarged. */
-const HELD_TRANSFORM = 'translateY(-34px) scale(1.4)';
+const HELD_TRANSFORM = 'translateY(var(--held-rise, -34px)) scale(var(--held-scale, 1.4))';
 /** Widest gap between card centres; tighter when the hand is big. */
 const SLOT_WIDTH = 'var(--table-slot-width, 4.25rem)';
 /** How long a let-go card takes to glide back into its slot (ms). */
@@ -66,12 +67,11 @@ const RETURN_EASING = 'cubic-bezier(0.25, 0.8, 0.35, 1)';
  * Where a slot sits in the fan; the held card stands up out of it.
  * No tilt and whole-pixel steps only: a rotated card (or one on a
  * half pixel) rasterizes its small text blurry, so the fan is an
- * upright arc. translateX(-50%) centres the slot on its `left` spot
- * (a whole pixel too: the fan card is an even 68px wide).
+ * upright arc. The side cards drop by whole pixels inside the rail.
  */
 const slotTransform = (offset: number, isHeld: boolean): string => {
-  const drop = Math.min(5, Math.round(Math.abs(offset) * DROP_PER_CARD));
-  const fan = isHeld ? HELD_TRANSFORM : `translateY(${drop}px)`;
+  const step = Math.min(MAX_FAN_STEP, Math.round(Math.abs(offset)));
+  const fan = isHeld ? HELD_TRANSFORM : `translateY(calc(${step} * var(--table-hand-drop, 1px)))`;
   return `translateX(-50%) ${fan}`;
 };
 
@@ -206,7 +206,7 @@ const HandSlot = ({
       onPointerDown={onPress}
       style={{ left: slotLeft(offset), transform }}
       {...(handIndex >= 0 ? { [HAND_SLOT_ATTR]: handIndex } : {})}
-      {...(isHeld ? { [HELD_CARD_ATTR]: true } : {})}
+      {...(isHeld && !isLifted ? { [HELD_CARD_ATTR]: true } : {})}
     >
       {children}
     </div>
@@ -235,11 +235,12 @@ export const FanHand = ({
   const count = combat.hand.length + (move ? 1 : 0);
   const middle = (count - 1) / 2;
   // --slot: the gap between card centres, tighter when the hand is big.
-  const slotWidth = `min(${SLOT_WIDTH}, calc((100% - var(--table-card-width, 68px) * 1.4 - 8px) / ${Math.max(count - 1, 1)}))`;
+  const slotWidth = `clamp(0px, calc((100% - var(--table-card-width, 68px) * 1.4 - 8px) / ${Math.max(count - 1, 1)}), ${SLOT_WIDTH})`;
   return (
     <div
       className="relative z-20 h-32 shrink-0"
       style={{ ['--slot' as string]: slotWidth }}
+      data-tight-hand={count >= TIGHT_HAND_COUNT || undefined}
       {...{ [HAND_ATTR]: true }}
     >
       {combat.hand.map((cardId, index) => {

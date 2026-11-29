@@ -102,6 +102,24 @@
   z-index: 1;
 }
 
+/* Match the lit tray orb, with a soft halo instead of the old black ring. */
+.card-face [data-card-energy] {
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #000;
+  border: 1px solid rgb(255 220 156 / 72%);
+  border-radius: 50%;
+  background: var(--energy-pip-fill);
+  box-shadow: 0 0 .4em .15em rgb(255 188 78 / 50%);
+}
+
+/* Red signals a cost increase; every numeral shares the black outline. */
+.card-face [data-card-energy][data-cost-increased] {
+  color: #ff525c;
+  border-color: #c4222b;
+  box-shadow: 0 0 0 1px #8a151c, 0 0 .4em .15em rgb(197 34 43 / 58%);
+}
+
 /* --- NAME BANNER --- */
 .card-face .card-banner {
   border-block: 1px solid var(--gilt);
@@ -124,6 +142,8 @@
 /* Fibres and stains over the base fill, scorched toward the edges.
    --parchment-fill lets a scene (the dueling table) warm the paper. */
 .card-face .card-rules {
+  padding-inline: max(4px, .32em);
+  text-align: left;
   background-image:
     radial-gradient(
       ellipse at center,
@@ -141,6 +161,42 @@
       color-mix(in srgb, var(--color-parchment-burn) 45%, transparent),
     inset 0 1px 3px rgb(0 0 0 / 0.35);
 }
+
+/* The fixed icon slot keeps every glyph on the same left edge. */
+.card-rule-line {
+  display: flex;
+  align-items: flex-start;
+  gap: .16em;
+}
+.card-rule-icon {
+  flex: 0 0 1em;
+  inline-size: 1em;
+}
+.card-rule-icon:empty { display: none; }
+.card-rule-icon > svg {
+  display: block;
+  margin: .06em 0 0;
+}
+.card-rule-line:is([data-damage-type='projectile'], [data-damage-type='magic']) .card-rule-icon svg path {
+  stroke: #000;
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  paint-order: stroke fill;
+}
+.card-rule-text { min-inline-size: 0; }
+.card-rule-line:is([data-card-modifier], [data-card-condition]) {
+  justify-content: center;
+  text-align: center;
+}
+.card-rule-line:is([data-card-modifier], [data-card-condition]) .card-rule-fit { flex: 0 1 auto; }
+.card-rule-line[data-card-condition] .card-rule-measure {
+  text-decoration: underline;
+  text-underline-offset: .14em;
+}
+/* Measure the unbroken label independently of the flex space beside its icon. */
+.card-rule-fit { flex: 1 1 0; white-space: nowrap; }
+.card-rule-measure { display: inline-block; inline-size: max-content; }
 
 /* Standalone thumbnails and the playable card read from the same art. */
 .card-window[data-card-illustrated] {

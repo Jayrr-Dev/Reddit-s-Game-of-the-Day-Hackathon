@@ -4,6 +4,7 @@
 // call these instead of fetch so URLs and response types live in one place.
 // ===================================================================
 
+import type { ConquestFlag } from '../../shared/game/features';
 import type { ShopApple } from '../../shared/game/items';
 import type {
   BuyRingRequest,
@@ -79,6 +80,7 @@ export const apiClient = {
   progress: (payload: FinishRunRequest) => postJson<{saved: boolean}>('/api/run/progress', payload),
   finishRun: (payload: FinishRunRequest) =>
     postJson<FinishRunResponse>('/api/run/finish', payload),
+  saveFeatureFlags: (flags: ConquestFlag) => postJson<ConquestFlag>('/api/admin/feature-flags', flags),
   saveUnitStats: (payload: SaveUnitStatsRequest) =>
     postJson<SaveUnitStatsResponse>('/api/admin/unit-stats', payload),
 };

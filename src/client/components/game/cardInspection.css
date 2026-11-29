@@ -35,3 +35,4 @@
 .card-inspection dd b { color: #43301c; }
 .card-inspection-energy svg { color: inherit; }
 .card-inspection-effect { font-weight: 700; }
+.card-inspection-effect[data-card-condition] { text-align: center; }

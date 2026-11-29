@@ -12,7 +12,7 @@ void test('Combat Rules lists every active status exactly once', () => {
 
 void test('Combat Rules includes every boss passive and combat counter', () => {
   const labels = COMBAT_STATUS_SECTIONS.flatMap(section => section.entries.map(entry => entry.label));
-  for (const label of [...Object.values(PASSIVE_INFO).map(info => info.label), 'Cleanse', 'Dispel', 'Disrupt', 'Homing', 'Out of Range']) {
+  for (const label of [...Object.values(PASSIVE_INFO).map(info => info.label), 'Cleanse', 'Dispel', 'Disrupt', 'Displacement', 'Homing', 'Out of Range']) {
     assert.ok(labels.includes(label), label);
   }
 });

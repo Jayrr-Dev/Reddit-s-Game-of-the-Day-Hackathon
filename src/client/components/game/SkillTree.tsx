@@ -1,6 +1,6 @@
 import { playSound } from '../../lib/gameAudio';
 // --- SKILL TREE ---
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { SkillGlyph } from './SkillGlyph';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
@@ -37,9 +37,12 @@ export function SkillTree({
   const [detail, setDetail] = useState<Detail | null>(null);
   const chart = useRef<HTMLDivElement>(null);
   const popover = useRef<HTMLDivElement>(null);
+  const headingId = useId();
   const heights = branch === null ? overviewHeights : focusedHeights;
   const picks = character.skillPicks ?? [];
   const active = detail?.pick;
+  const effect = active ? skillEffectOf(active) : undefined;
+  const purchases = active ? skillPurchases(character, active) : undefined;
   const local = picks.filter((p) => p.branch === active?.branch);
   const rank = active ? skillRank(local, active.tier, active.slot) : 0;
 
@@ -299,30 +302,28 @@ export function SkillTree({
             ref={popover}
             className="cs-node-detail"
             role="group"
-            aria-label="Circle details"
+            aria-labelledby={headingId}
           >
             <div className="cs-skill-badge" aria-hidden="true">
               <svg viewBox="0 0 24 24"><SkillGlyph pick={active} /></svg>
               {/* LOCK: covers the badge until the circle can be bought; gone once it's available. */}
-              {rank === 0 && skillPurchases(character, active).steps.length === 0 && (
+              {rank === 0 && purchases?.steps.length === 0 && (
                 <span className="cs-skill-lock"><Glyph name="padlock" /></span>
               )}
             </div>
             <div className="cs-node-copy">
-              <strong>
-                {skillEffectOf(active)?.name ?? branchNames[active.branch]} ·{' '}
-                {rank}/{skillCap(active.tier)}
-              </strong>
-              {skillEffectOf(active) && (
-                <small><RichText text={skillEffectOf(active)!.description} /></small>
-              )}
-              {rank === 0 && (
-                <small className="cs-skill-requirement">{skillPurchases(character, active).message}</small>
+              <header className="cs-node-heading">
+                <h3 id={headingId}>{effect?.name ?? branchNames[active.branch]}</h3>
+                <span className="cs-node-rank">Rank {rank}/{skillCap(active.tier)}</span>
+              </header>
+              {effect && <div className="cs-node-effect"><RichText text={effect.description} /></div>}
+              {rank === 0 && purchases && (
+                <p className="cs-skill-requirement">{purchases.message}</p>
               )}
               {/* ACTIONS: small text buttons in one row; full wording lives in the tooltip/label. */}
               {rank > 0 && (
                 <div className="cs-node-actions">
-                  {rank < skillCap(active.tier) && skillPurchases(character, active).steps.length > 0 && (
+                  {rank < skillCap(active.tier) && !!purchases?.steps.length && (
                     <button
                       className="cs-rank-up"
                       type="button"

@@ -7,7 +7,7 @@
 // is aimed at a hero, its text shows the damage that hero would take.
 // ===================================================================
 
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import type { CardId } from '../../../../shared/game/cards';
 import type { Combatant, HeroUnit } from '../../../../shared/game/types';
 import { DRAGGED_CARD_ATTR, type CardBox } from '../../../hooks/useCardDrag';
@@ -47,6 +47,9 @@ const glowFilter = (glow: number): string => {
   return `drop-shadow(0 0 ${blur}px ${gold}) drop-shadow(0 0 ${blur / 3}px ${gold})`;
 };
 
+const DragCardFace = memo(CardView);
+const ignoreClick = () => {};
+
 // --- COMPONENT ---
 /** Renders the lifted card centred on its drag position. */
 export const DraggedCard = ({
@@ -67,17 +70,18 @@ export const DraggedCard = ({
     style={{
       width: box.width,
       height: box.height,
+      ['--table-card-height' as string]: `${box.height}px`,
       transform: `translate3d(${box.center.x}px, ${box.center.y}px, 0) translate(-50%, -50%) scale(${LIFT_SCALE})`,
       filter: glowFilter(glow),
     }}
   >
-    {children ?? (cardId && <CardView
+    {children ?? (cardId && <DragCardFace
       cardId={cardId}
       usesSpent={usesSpent}
       attacker={attacker} killsThisTurn={killsThisTurn} followUpReady={followUpReady} fatigue={fatigue}
       target={target}
       size="fan"
-      onClick={() => {}}
+      onClick={ignoreClick}
     />)}
   </div>
 );

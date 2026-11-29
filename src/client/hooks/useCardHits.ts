@@ -20,8 +20,11 @@ import type { CombatState } from '../../shared/game/types';
 // --- TYPES ---
 type Playback = {
   action: PlayCardAction;
+  before: CombatState;
   /** The beats before the real result (that one comes from the commit). */
   beats: CombatState[];
+  knockbackImpacts: ReadonlyMap<number, readonly number[]>;
+  displacements: ReadonlySet<number>;
   index: number;
 };
 
@@ -66,6 +69,11 @@ const isKnockbackSlide = ({ beats, index }: Playback): boolean => {
 
 /** How long this beat holds before the next one (or the commit). */
 const holdMsOf = (playback: Playback): number => {
+  const { beats, before, index } = playback;
+  const prior = beats[index - 1] ?? before;
+  const justPulled = beats[index + 1] && beats[index]?.heroes.some(unit =>
+    prior.heroes.some(old => old.uid === unit.uid && rowDepth(unit.row) < rowDepth(old.row)));
+  if ((justPulled || playback.displacements.has(index)) && !prefersReducedMotion()) return KNOCKBACK_SLIDE_MS;
   if (isLastLethalBeat(playback)) return 1400;
   if (isKnockbackSlide(playback) && !prefersReducedMotion()) return KNOCKBACK_SLIDE_MS;
   return isShockNext(playback) ? SHOCK_STAGGER_MS : HIT_STAGGER_MS;
@@ -102,22 +110,26 @@ export const useCardHits = (
   const playCard = useCallback(
     (action: PlayCardAction) => {
       if (playback) return;
+      const knockbackImpacts = new Map<number, readonly number[]>();
+      const displacements = new Set<number>();
       const steps = playCardSteps(
         combat,
         action.handIndex,
         action.targetUid,
         action.targetUids,
-        action.imbueIndex
+        action.imbueIndex,
+        (index, targets) => knockbackImpacts.set(index, targets),
+        index => displacements.add(index)
       );
       const beats = steps.slice(0, -1);
       const fellsSomeone = beats.some((beat) =>
         beat.heroes.some((unit) => isDefeated(unit))
       );
-      if (beats.length <= 1 && !fellsSomeone) {
+      if (beats.length <= 1 && !fellsSomeone && !displacements.size) {
         onAction(action);
         return;
       }
-      setPlayback({ action, beats, index: 0 });
+      setPlayback({ action, before: combat, beats, knockbackImpacts, displacements, index: 0 });
     },
     [combat, playback, onAction]
   );
@@ -125,6 +137,7 @@ export const useCardHits = (
   return {
     shown: beat ?? combat,
     strikeIndex: playback?.index ?? 0,
+    knockbackImpact: playback?.knockbackImpacts.get(playback.index),
     isPlaying: playback !== null,
     playCard,
   } as const;

@@ -1,8 +1,36 @@
-/* Keep all three choices visible side by side in the narrow Reddit post. */
-.endless-draft.results-layout { gap:12px; padding-inline:12px; }
-.endless-draft-offers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; width:min(100%,328px); }
-.endless-draft-offers { align-items:start; padding-top:10px; }
-.endless-draft-offers .card-face { width:100%; min-width:0; }
+/* Fit all three offers on phones and enlarge the complete card on roomier screens. */
+.endless-draft-shell { container: draft / size; }
+.endless-draft.results-layout { --draft-card-scale: 1; --draft-rules-size: 12px; gap:12px; padding-inline:12px; }
+.endless-draft-offers {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:start;
+  gap:calc(8px * var(--draft-card-scale));
+  width:min(100%, calc(328px * var(--draft-card-scale)));
+  padding-top:calc(10px * var(--draft-card-scale));
+}
+.endless-draft-offers .card-face { width:100%; min-width:0; zoom:var(--draft-card-scale); }
+.endless-draft-offers .card-rules {
+  font-size:var(--draft-rules-size);
+  line-height:1.16;
+  overflow-wrap:anywhere;
+}
+@container draft (min-width: 600px) and (min-height: 480px) {
+  .endless-draft.results-layout { --draft-card-scale: 1.25; --draft-rules-size: 13px; gap:15px; }
+  .endless-draft.results-layout h1 { font-size:clamp(1.5rem, 3cqw, 2.1rem); }
+  .endless-draft .draft-progress { font-size:clamp(1.05rem, 2cqw, 1.35rem); }
+  .endless-draft .oak-menu-button { min-height:2.55rem; font-size:1rem; }
+  .endless-draft .results-actions.draft-primary { width:min(100%, 17rem); }
+}
+@container draft (min-width: 780px) and (min-height: 620px) {
+  .endless-draft.results-layout { --draft-card-scale: 1.55; gap:18px; }
+}
+@container draft (min-width: 1000px) and (min-height: 740px) {
+  .endless-draft.results-layout { --draft-card-scale: 1.85; gap:20px; }
+  .endless-draft.results-layout h1 { font-size:2.3rem; }
+  .endless-draft .oak-menu-button { min-height:2.8rem; font-size:1.1rem; }
+  .endless-draft .results-actions.draft-primary { width:min(100%, 20rem); }
+}
 .endless-packs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; width:min(100%,640px); }
 .endless-pack .starter-copy { width:100%; min-width:0; gap:2px; }
 .endless-pack .starter-copy small { font-size:11px; line-height:1.2; }
@@ -18,3 +46,39 @@
 .draft-tool:focus-visible { outline:2px solid var(--color-accent-hover); outline-offset:2px; }
 .draft-profile { display:flex; align-items:center; gap:4px; width:auto; padding:0 8px; border-radius:20px; white-space:nowrap; font-size:12px; }
 .results-actions.draft-primary { width:min(100%,224px); grid-template-columns:minmax(0,1fr); }
+
+/* Draft history stays one row, with full cards rather than tiny thumbnails. */
+.drafted-card-scroll {
+  width: min(100%, 56rem);
+  flex: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-edge) transparent;
+}
+.drafted-card-row {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  justify-content: center;
+  align-items: start;
+  list-style: none;
+  gap: 0.7rem;
+  padding: 10px 12px 8px;
+}
+.drafted-card-row .card-face {
+  zoom: 1.15;
+  animation: none;
+}
+.drafted-card-scroll:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .drafted-card-scroll, .drafted-card-row .card-face { cursor: grab; user-select: none; }
+  .drafted-card-scroll[data-dragging], .drafted-card-scroll[data-dragging] .card-face { cursor: grabbing; }
+}
+@container draft (max-height: 555px) {
+  .endless-draft.results-layout:has(.drafted-card-scroll) { --draft-card-scale: .89; --draft-rules-size: 11px; gap: 8px; }
+  .endless-draft .draft-primary .oak-menu-button { min-height: 36px; }
+  .drafted-card-row .card-face { zoom: 1; }
+}

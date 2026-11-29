@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ATTACK_MS, SWORD_FIRST_IMPACT_MS, TRANSFORMATION_MS } from '../content/cervielBladePoses';
 import { endTurnSteps, type TurnStep } from '../../shared/game/combat';
+import { HEAVEN_GATES_ELEMENT, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATE_STAGGER_MS } from '../../shared/game/heavenGates';
 import type { RunAction } from '../../shared/game/run';
 import type { CombatState, HeroMove } from '../../shared/game/types';
 import { MIKHAEL_SWORD_DURATION_MS } from '../content/mikhaelMotion';
@@ -52,6 +53,10 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   const step = steps[index];
   const next = steps[index + 1];
   const before = steps[index - 1];
+  if (step?.heavenVolley) {
+    if (step.heavenVolley.index < 0) return HEAVEN_GATE_FLIGHT_MS;
+    return next?.heavenVolley ? HEAVEN_GATE_STAGGER_MS : step.state.player.hp <= 0 ? 950 : 260;
+  }
   if (before && step?.state.heroes.some(hero => hero.phase === 2 &&
     before.state.heroes.some(unit => unit.uid === hero.uid && unit.phase !== 2))) return TRANSFORMATION_MS;
   if (step && !next && (step.state.heroes.length === 0 || step.state.player.hp <= 0)) return 1400;
@@ -108,7 +113,7 @@ const actingAt = (
     steps
       .slice(Math.max(0, index - overlap + 1), index + 1)
       .flatMap((step) =>
-        step.actorUid === null
+        step.actorUid === null || step.heavenVolley
           ? []
           : [[step.actorUid, actionOf(step, step.actorUid)] as const]
       )
@@ -235,9 +240,10 @@ export const useHeroTurn = (
       step.state.heroes.some(unit => unit.uid === step.actorUid && unit.heroId === 'fulgurDragonknight')
       ? step : undefined,
     arrowStep: step && !step.isCharge && step.attackType && step.actorUid !== null && actionOf(step, step.actorUid).style === 'range' ? step : undefined,
-    element: step?.attackType === 'magic' ? step.move?.element : undefined,
+    element: step?.attackType === 'magic' ? (step.heavenVolley ? HEAVEN_GATES_ELEMENT : step.move?.element) : undefined,
     /** How many blows the attack on screen right now strikes (0: none). */
-    strikes: strikesOf(step?.move ?? null),
+    strikes: step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
+    heavenVolley: step?.heavenVolley,
     isPlaying: playback !== null,
     endTurn,
   } as const;

@@ -4,6 +4,7 @@
 // input, delegates to core/ modules, and returns a typed response.
 // ===================================================================
 
+import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag } from '../../shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
 import { CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { randomUUID } from 'node:crypto';
@@ -210,6 +211,20 @@ api.post('/profile/album', async (c) => {
   return carryCards ? c.json({ carryCards }) : jsonError(c, 400, 'Those cards are no longer in those slots');
 });
 
+/** Read the installation override, or the current release default. */
+const conquestEnabled = async (): Promise<boolean> => {
+  const saved = await redis.get(redisKeys.conquestEnabled());
+  return saved === 'true' ? true : saved === 'false' ? false : DEFAULT_CONQUEST_ENABLED;
+};
+
+api.post('/admin/feature-flags', async c => {
+  if (!(await isCurrentUserAdmin())) return jsonError(c, 403, 'Admins only');
+  const flags: unknown = await c.req.json().catch(() => null);
+  if (!isConquestFlag(flags)) return jsonError(c, 400, 'Invalid feature flag');
+  await redis.set(redisKeys.conquestEnabled(), String(flags.conquestEnabled));
+  return c.json({ conquestEnabled: flags.conquestEnabled });
+});
+
 // --- GET /api/init ---
 // Everything the game needs on first paint: day, player, best score, streak.
 api.get('/init', async (c) => {
@@ -219,11 +234,12 @@ api.get('/init', async (c) => {
   try {
     const dailyKey = getCurrentPostDailyKey();
     const username = (await reddit.getCurrentUsername()) ?? null;
-    const [bestScoreToday, streak, startedRanked, progress] = await Promise.all([
+    const [bestScoreToday, streak, startedRanked, progress, allowConquest] = await Promise.all([
       username ? getBestScore(dailyKey, username) : null,
       userId ? getStreak(userId, getDailyKey()) : { current: 0, best: 0 },
       userId ? hasStartedRankedRun(dailyKey, userId) : false,
       userId ? readPlayerProgress(userId) : { wins: 0, xpStartWins: 0, bonusXp: 0, gold: 0 },
+      conquestEnabled(),
     ]);
 
     return c.json<InitResponse>({
@@ -238,6 +254,7 @@ api.get('/init', async (c) => {
       streak,
       hasStartedRankedRun: startedRanked,
       isAdmin: isAdminUsername(username),
+      conquestEnabled: allowConquest,
       // The middleware already loaded them for this request.
       unitOverrides: getUnitOverrides(),
     });
@@ -252,10 +269,12 @@ api.get('/init', async (c) => {
 api.post('/run/start', async (c) => {
   const { userId } = context;
   try {
+    const [publicStoryEnabled, isAdmin] = await Promise.all([conquestEnabled(), isCurrentUserAdmin()]);
+    if (!canAccessStoryMode(publicStoryEnabled, isAdmin)) return jsonError(c, 403, 'Story Mode is locked.');
     if (!userId) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false });
     const body: unknown = await c.req.json().catch(() => null);
     const candidate = body && typeof body === 'object' && 'testVisit' in body ? body.testVisit : undefined;
-    const testVisit = isShopVisitId(candidate) && await isCurrentUserAdmin() ? candidate : undefined;
+    const testVisit = isShopVisitId(candidate) && isAdmin ? candidate : undefined;
     const day = getCurrentPostDailyKey();
     const [{ wins, xpStartWins, bonusXp, shopRings }, build] = await Promise.all([readPlayerProgress(userId), getBuild(userId)]);
     const record = body && typeof body === 'object' ? body as Record<string, unknown> : {};

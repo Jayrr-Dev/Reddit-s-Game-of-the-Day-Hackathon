@@ -8,7 +8,7 @@
 // eyes blink now and then.
 // ===================================================================
 
-import { useContext } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { PlayerName } from '../../../lib/playerName';
 import type { Combatant } from '../../../../shared/game/types';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
@@ -17,6 +17,7 @@ import { HitStack } from './HitNumbers';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
 import { ImpactOverlay } from './ImpactOverlay';
+import { Glyph } from '../../ui/Glyph';
 
 // --- COMPONENT ---
 /** Renders the portrait, health ring, and effects. */
@@ -28,6 +29,7 @@ export const PlayerCorner = ({
   onOpenCharacter,
   onTargetSelf,
   selfTargetLocked,
+  history,
 }: {
   player: Combatant;
   level: number;
@@ -36,15 +38,18 @@ export const PlayerCorner = ({
   onOpenCharacter: () => void;
   onTargetSelf?: (() => void) | undefined;
   selfTargetLocked?: boolean;
+  history?: ReactNode;
 }) => {
   const username = useContext(PlayerName);
   const degrees = Math.max(0, (player.hp / player.maxHp) * 360);
+  const isDead = player.hp <= 0;
   const low = player.hp <= player.maxHp / 4;
-  const warning = lethal ? 'Ending the turn now is lethal' : low ? 'Low health' : '';
+  const warning = isDead ? 'Defeated' : lethal ? 'Ending the turn now is lethal' : low ? 'Low health' : '';
   // Keyed on the newest hit, so the portrait shakes once per hit.
   const latestHitId = hits.findLast((hit) => hit.kind === 'hit')?.id ?? -1;
   return (
     <div className="relative shrink-0">
+      {history}
       <div
         className="relative size-14 shrink-0"
         {...{ [VILLAIN_ANCHOR_ATTR]: true }}
@@ -76,13 +81,20 @@ export const PlayerCorner = ({
             </g>
           </svg>
         </div>
-        {username && <span className="player-reddit-name" title={username}>u/{username}</span>}
-        <span className="portrait-level">Lv {level}</span>
+        <div className="player-identity">
+          {username && <span className="player-reddit-name" title={username}>u/{username}</span>}
+          <span className="portrait-level">Lv {level}</span>
+        </div>
         {/* THE HEX SIGIL TURNS OVER YOU WHILE YOU ARE HEXED */}
         <HexAura hex={player.statuses.hex} />
         {player.statuses.scramble > 0 && <ScrambleScribble className="left-1/2 -top-[10%] w-[90%]" />}
         {/* HIT MARKS, ARROWS AND GLOWS OVER THE PORTRAIT */}
         <ImpactOverlay pops={hits.filter((hit) => hit.kind !== 'hit')} />
+        {(isDead || lethal) && (
+          <span className="player-portrait-skull" data-state={isDead ? 'dead' : 'lethal'} aria-hidden="true">
+            <Glyph name="skull" className="size-[76%]" />
+          </span>
+        )}
         <button
           type="button"
           className={`absolute inset-0 rounded-full ${onTargetSelf ? 'cursor-crosshair ring-2 ring-accent' : ''} ${selfTargetLocked ? 'shadow-[0_0_18px_var(--color-accent)]' : ''}`}

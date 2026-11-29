@@ -22,7 +22,7 @@ const STATS = {
 export type BorrowedStat = keyof typeof STATS;
 export type BorrowedStats = Partial<Record<BorrowedStat, number>>;
 type Family = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue';
-type Benefit = { kind: 'stat'; stat: BorrowedStat; amount: number }
+type Benefit = { kind: 'curse' } | { kind: 'stat'; stat: BorrowedStat; amount: number }
   | { kind: 'hp'; amount: number; percent: boolean }
   | { kind: 'imbue'; count: 3 | 'all'; gift: ImbueGift; label: string; eligible: number };
 type Price = { kind: 'blood'; percent: number } | { kind: 'stat'; stat: 'healingPercent' | 'shieldFlat' | 'retainEnergy'; amount: number };
@@ -105,9 +105,30 @@ export function rollBorrowedPowers(key: string, wave: number, combat: CombatStat
   });
 }
 
+// --- DAILY RUN PANDORA ---
+
+export const DAILY_PANDORA_CURSE_PERCENT = 15;
+
+/** Roll one mystery reward for the current run without touching shop stock. */
+export function rollDailyPandora(key: string, wave: number, combat: CombatState, deck: readonly CardId[]): BorrowedPower {
+  const seed = hashSeed(key + ':daily-pandora:' + wave);
+  if (nextInt(seed, 100)[0] < DAILY_PANDORA_CURSE_PERCENT) {
+    const curses: readonly Price[] = [
+      { kind: 'blood', percent: 20 },
+      { kind: 'stat', stat: 'healingPercent', amount: 20 },
+      { kind: 'stat', stat: 'shieldFlat', amount: 2 },
+    ];
+    return { rarity: 'rare', benefit: { kind: 'curse' },
+      price: pickOne(hashSeed(seed + ':curse'), curses)[0], seed };
+  }
+  const { price: _price, ...blessing } = rollBorrowedPowers(key + ':daily-pandora', wave, combat, deck)[0]!;
+  return blessing;
+}
+
 /** Readable descriptions are shared between offers and the active buff list. */
 export function borrowedBenefit(power: BorrowedPower): string {
   const effect = power.benefit;
+  if (effect.kind === 'curse') return 'Pandora’s Curse';
   if (effect.kind === 'hp') return '+' + effect.amount + (effect.percent ? '%' : '') + ' max HP';
   if (effect.kind === 'imbue') return 'Imbue ' + (effect.count === 'all' ? 'all eligible cards' : '3 cards') + ' with ' + effect.label;
   const [label, unit] = STATS[effect.stat];

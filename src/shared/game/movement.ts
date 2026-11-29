@@ -15,8 +15,8 @@
 
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
-import { addGuard } from './combatant.ts';
-import { fallBack, isDeep, rowDepth, stepForward } from './battlefield.ts';
+import { addGuard, frostThaw } from './combatant.ts';
+import { fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
 import { canPlayCard, canPlayCardOnSelf, combatOutcome } from './combat.ts';
 import {
   BACK_STEP_COST,
@@ -24,7 +24,6 @@ import {
   CHARGE_COST,
   CHARGE_ROWS,
   MOVEMENT_STREAK_COST,
-  ROW_LABEL,
 } from './rules.ts';
 import type {
   CombatState,
@@ -70,7 +69,7 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     baseCost: CHARGE_COST,
     // Only when it would close in on someone (Anchored heroes hold their line).
     fitsFormation: (heroes) =>
-      heroes.every((unit) => unit.row !== 'front') &&
+      heroes.every(unit => isAloft(unit) || unit.row !== 'front') &&
       changesRows(heroes, stepForward(heroes, CHARGE_ROWS)),
     reshape: (heroes, extraRows = 0) =>
       stepForward(heroes, CHARGE_ROWS + extraRows),
@@ -84,8 +83,8 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
   backStep: {
     baseCost: BACK_STEP_COST,
     fitsFormation: (heroes) =>
-      heroes.some((unit) => unit.row === 'front') &&
-      (heroes.some(isDeep) || hasRoomToFallBack(heroes)),
+      heroes.some(unit => !isAloft(unit) && unit.row === 'front') &&
+      (heroes.some(unit => !isAloft(unit) && isDeep(unit)) || hasRoomToFallBack(heroes)),
     reshape: (heroes, extraRows = 0) =>
       fallBack(heroes, BACK_STEP_ROWS + extraRows),
     grants: { status: 'reflex', amount: 1 },
@@ -93,9 +92,9 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
 };
 
 /** What a locked move says while a boss reaches into the back row. */
-const BLOCKED_BY_BOSS: Record<MovementId, string> = {
-  charge: 'A boss holds the field: there is no line to rush.',
-  backStep: `A boss holds the ${ROW_LABEL.back} too: there is no room to fall back.`,
+const BLOCKED_BY_FOOTPRINT: Record<MovementId, string> = {
+  charge: 'No room to move the enemy formation forward.',
+  backStep: 'No room to move the enemy formation back.',
 };
 
 /** Why the villain can't move while Pinned. */
@@ -119,15 +118,16 @@ const streakOf = (state: CombatState): number => {
   return isRunning ? last.streak : 0;
 };
 
-/** What `move` costs right now: its base cost plus the shared streak. */
-export const movementCost = (state: CombatState, move: MovementId): number =>
-  isRushing(state)
-    ? 0
-    : MOVEMENTS[move].baseCost +
+/** The real cost before Rush, including discounts and Fatigue. */
+const movementCostWithoutRush = (state: CombatState, move: MovementId): number =>
+  MOVEMENTS[move].baseCost +
       // ENDURANCE discounts the shared streak surcharge, not Fatigue.
       Math.max(0, streakOf(state) * MOVEMENT_STREAK_COST - movementDiscountOf(state.player.skillPicks)) +
       // FATIGUE ALL Movement: Charge and Back Step cost more this turn.
       (state.movementFatigue ?? 0);
+
+export const movementCost = (state: CombatState, move: MovementId): number =>
+  state.player.statuses.rush > 0 ? 0 : movementCostWithoutRush(state, move);
 
 /** Spends one Rush stack (none left: nothing changes). */
 const spendRush = (player: Combatant): Combatant => ({
@@ -137,10 +137,6 @@ const spendRush = (player: Combatant): Combatant => ({
     rush: Math.max(0, player.statuses.rush - 1),
   },
 });
-
-/** True while Rush makes the next movement free (see Rush). */
-const isRushing = (state: CombatState): boolean =>
-  state.player.statuses.rush > 0;
 
 /** True while the formation allows `move` (cost aside). */
 const isFormationFor = (state: CombatState, move: MovementId): boolean =>
@@ -162,12 +158,12 @@ export const movementBlockReason = (
 ): string | null => {
   // PIN: a pinned villain can't move at all.
   if (state.player.statuses.pin > 0) return PINNED_REASON;
-  const isBossHere = state.heroes.some(isDeep);
+  const hasMultiRowUnit = state.heroes.some(isDeep);
   const reshaped = MOVEMENTS[move].reshape(state.heroes);
   const isStuck = reshaped.every(
     (unit, index) => unit.row === state.heroes[index]?.row
   );
-  return isBossHere && isStuck ? BLOCKED_BY_BOSS[move] : null;
+  return hasMultiRowUnit && isStuck ? BLOCKED_BY_FOOTPRINT[move] : null;
 };
 
 /**
@@ -181,7 +177,7 @@ export const hasRoomFor = (state: CombatState, move: MovementId): boolean =>
 
 /** True when the villain can make `move`: there's room, and it's paid. */
 export const canMove = (state: CombatState, move: MovementId): boolean =>
-  hasRoomFor(state, move) && state.energy >= movementCost(state, move);
+  hasRoomFor(state, move) && (!!state.trainingInfiniteEnergy || state.energy >= movementCost(state, move));
 
 // --- ACTIONS ---
 /** Measure the formation shift using the unit that travelled farthest. */
@@ -257,7 +253,8 @@ const grant = (
 export const move = (state: CombatState, moveId: MovementId): CombatState => {
   if (!canMove(state, moveId)) return state;
   const def = MOVEMENTS[moveId];
-  const cost = movementCost(state, moveId);
+  const cost = state.trainingInfiniteEnergy ? 0 : movementCost(state, moveId);
+  const usesRush = !state.trainingInfiniteEnergy && state.player.statuses.rush > 0 && movementCostWithoutRush(state, moveId) > 0;
   const paid: CombatState = {
     ...state,
     energy: state.energy - cost,
@@ -271,10 +268,10 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
       turn: state.turn,
       streak: streakOf(state) + 1,
     },
-    ...shiftFormation({ ...state, player: spendRush(state.player) }, moveId),
+    ...shiftFormation(usesRush ? { ...state, player: spendRush(state.player) } : state, moveId),
   };
   const moved = skillGrant(grant(paid, def.grants), moveId);
-  return recordEffects(state, moved);
+  return recordEffects(state, { ...moved, player: frostThaw(moved.player) });
 };
 
 /** Rampage and Momentum cards grant the same non-stacking bonus as Charge. */

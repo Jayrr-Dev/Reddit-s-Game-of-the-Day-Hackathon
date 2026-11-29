@@ -11,7 +11,9 @@
 // ===================================================================
 
 import {
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -21,14 +23,15 @@ import {
 import { createPortal } from 'react-dom';
 import {
   tierNumeral,
-  OUT_OF_RANGE_INFO,
+  sharpshooterLines,
+  untargetableDescription,
   PASSIVE_INFO,
+  PROTECTION_CAP_RULE,
   STATUS_INFO,
 } from '../../../shared/game/describe';
 import {
   incomingAfflictionDamage,
   bleedBiteOf,
-  hexAfterBurn,
   hexAfterGrowth,
   hexBurstDamage,
   tierCut,
@@ -47,7 +50,6 @@ import type {
   TimedBuff,
 } from '../../../shared/game/types';
 import {
-  OUT_OF_RANGE_LOOK,
   PASSIVE_LOOK,
   STATUS_LOOK,
   toneVarOf,
@@ -57,8 +59,10 @@ import {
   type FloatingPlacement,
 } from '../../lib/floatingPlacement';
 import { useFitCount } from '../../hooks/useFitCount';
+import { prefersReducedMotion } from '../../lib/motion';
+import { gainedStatusIds } from '../../lib/statusArrivals';
 import { useShockSplash } from '../../hooks/useShockSplash';
-import { Chip, TurnsLeft, type ChipProps } from '../ui/Chip';
+import { Chip, type ChipProps } from '../ui/Chip';
 import { Glyph } from '../ui/Glyph';
 import { TintedText } from '../ui/RichText';
 import { Tooltip } from '../ui/Tooltip';
@@ -72,24 +76,28 @@ import { reflexDodgeOf } from '../../../shared/game/skills';
 
 // --- TYPES ---
 /** One status as a chip, with its tooltip text. */
+type TieredStatus = 'protection' | 'enfeeble' | 'instinct';
 type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
   Pick<ChipProps, 'fill' | 'turnsLeft'> & {
     /** Shock's drop stage, drawn in place of its glyph. */
     shockCharge?: Charge;
+    tier?: { kind: TieredStatus; rank: number };
     isDebuff?: boolean;
-    key: StatusId | PassiveId | 'guard' | 'outOfRange';
+    key: StatusId | PassiveId | 'guard';
     title: string;
     description: string;
   };
 
 // --- CONSTANTS ---
-/** Statuses whose value is a tier (see TIERED_CUT_BY_TIER). */
-const IMPORTANT_PLAYER_STATUSES: readonly StatusId[] = ['hex', 'poison', 'burn', 'bleed', 'shock'];
-const TIERED_STATUSES: ReadonlySet<StatusId> = new Set([
-  'protection',
-  'enfeeble',
-  'instinct',
+const IMPORTANT_PLAYER_STATUSES: readonly StatusId[] = ['momentum', 'hex', 'poison', 'burn', 'bleed', 'shock'];
+/** These effects store duration as their value, rather than potency or stacks. */
+const TURN_VALUE_STATUSES: ReadonlySet<StatusId> = new Set([
+  'cloak', 'hitLimit', 'malaise', 'pin', 'scramble', 'sharpshooter', 'vex', 'weaken',
 ]);
+const MAX_DRAWN_TURNS = 9;
+const EXTRA_PLAYER_STATUSES: readonly StatusId[] = ['pin', 'fatigue', 'fatigueAll', 'scramble'];
+const isTieredStatus = (id: StatusId): id is TieredStatus =>
+  id === 'protection' || id === 'enfeeble' || id === 'instinct';
 /**
  * Left to right, grouped by what they do (Guard itself is drawn first):
  * defence, then attack, then magic, then debuffs.
@@ -142,7 +150,7 @@ const POPOVER_MIN_ROOM_ABOVE = 200;
  */
 const chipText = (id: StatusId, value: number): string => {
   if (id === 'momentum') return '+50%';
-  if (TIERED_STATUSES.has(id)) return tierNumeral(value);
+  if (isTieredStatus(id)) return tierNumeral(value);
   return id === 'aloft' ? '' : String(value);
 };
 
@@ -156,29 +164,21 @@ const passiveChipsOf = (passives: readonly PassiveId[]): StatusChip[] =>
     description: PASSIVE_INFO[id].description,
   }));
 
-/** Out of Range shows only the icon; the tooltip explains the hit chance. */
-const OUT_OF_RANGE_CHIP: StatusChip = {
-  key: 'outOfRange',
-  isDebuff: true,
-  ...OUT_OF_RANGE_LOOK,
-  text: '',
-  title: OUT_OF_RANGE_INFO.label,
-  description: OUT_OF_RANGE_INFO.description,
-};
-
-/** Preview the next stack increase, its burst on enemies, and the turn-start burst. */
+/** Short Hex rules and the next relevant outcome for this unit. */
 const hexChipOf = (hex: number, target: Combatant, source?: Combatant, isPlayer = false): Partial<StatusChip> => {
   const next = hexAfterGrowth(hex);
   const opening = hexBurstDamage(target, hex, source);
   const action = isPlayer ? 0 : hexBurstDamage(target, next, source);
-  const left = isPlayer ? hexAfterBurn(hex, source) : hex;
+  const displaced = hexBurstDamage(target, hex, source, 'displacement');
   return {
     fill: (opening || action) ? toneVarOf(STATUS_LOOK.hex) : undefined,
     text: String(hex),
-    description: 'Hex bursts at multiples of 3. Pull and Knockback can trigger it without adding stacks. ' +
-      `A Hex card that doesn't add stacks here raises it to ${next}${action ? `, dealing ${action} damage` : ''}. ` +
-      `At your turn start, if unchanged: ${opening ? `${opening} damage` : 'no burst'}` +
-      (left !== hex ? `, then ${left} Hex.` : '.'),
+    description: [
+      `**Stacks: ${hex}**. Bursts at **3, 6, 9…**. Each trigger spends **1**.`,
+      `Forced movement: **${displaced} damage** at any stack count.`,
+      opening && `Turn start: **${opening} damage**.`,
+      !isPlayer && `Hex cards that don’t directly curse this unit: **+1**${action ? `, then **${action} damage**` : ''}.`,
+    ].filter(Boolean).join('\n'),
   };
 };
 
@@ -208,9 +208,37 @@ const splashChipOf = (value: number): StatusChip => ({
   shockCharge: SHOCK_SPLASH,
 });
 
+/** Each Protection tier is read from the marks on the shield, not a floating label. */
+const TierMarks = ({ rank, top, height, stroke }: { rank: number; top: number; height: number; stroke: string }) =>
+  Array.from({length: rank}, (_, mark) => {
+    const x = 12 + (mark - (rank - 1) / 2) * 3.4;
+    return <path key={mark} data-tier-mark d={`M${x} ${top}v${height}`} stroke={stroke} strokeWidth="1.9" strokeLinecap="round" />;
+  });
+
+const ProtectionShield = ({ tier }: { tier: number }) => (
+  <svg viewBox="0 0 24 24" className="size-full" aria-hidden="true" data-protection-tier={tier}>
+    <path d="M12 2 21 4v6c0 5.6-3.4 9.4-9 12-5.6-2.6-9-6.4-9-12V4Z"
+      fill="currentColor" stroke="#101822" strokeWidth="1.2" strokeLinejoin="round" />
+    <path d="M5 6 12 4.4 19 6" fill="none" stroke="#e0efff" strokeWidth="1.1" strokeLinecap="round" />
+    <TierMarks rank={tier} top={8.5} height={6} stroke="#071928" />
+  </svg>
+);
+
+const TierStatusIcon = ({ kind, rank }: NonNullable<StatusChip['tier']>) =>
+  kind === 'protection' ? <ProtectionShield tier={rank} /> : (
+    <svg viewBox="0 0 24 24" className="size-full" aria-hidden="true" data-status-tier={rank} data-status-tier-kind={kind}>
+      {kind === 'enfeeble'
+        ? <path fill="currentColor" d="m19 2-1.2 4.2-4.2 4.2L12 8.7l-3 2.6-1-1L15 3ZM9.6 12.7l2.1-1.4 1.2 1.3-2.5 2.5 1.1 1.1-1.4 1.4-2-2-2.3 2.3-1.5-1.5 2.3-2.3-2-2L6 10.7Z" />
+        : <><path d="M2 9s4-5 10-5 10 5 10 5-4 5-10 5S2 9 2 9Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <circle cx="12" cy="9" r="2.6" fill="currentColor" /></>}
+      <TierMarks rank={rank} top={18.5} height={3} stroke="currentColor" />
+    </svg>
+  );
+
 /** A chip's own drawing in place of its glyph, if it has one. */
-const chipIconOf = (chip: StatusChip) =>
-  chip.shockCharge ? <ShockCharge charge={chip.shockCharge} /> : undefined;
+const chipIconOf = (chip: Pick<StatusChip, 'tier' | 'shockCharge'>) =>
+  chip.tier ? <TierStatusIcon {...chip.tier} />
+    : chip.shockCharge ? <ShockCharge charge={chip.shockCharge} /> : undefined;
 
 /**
  * Every active effect on a combatant as chips, Guard first; `splashed`
@@ -236,47 +264,52 @@ const statusChipsOf = (
         ]
       : [];
   const order = owner === 'player'
-    ? [...IMPORTANT_PLAYER_STATUSES, ...STATUS_ORDER.filter(id => !IMPORTANT_PLAYER_STATUSES.includes(id))]
+    ? [...IMPORTANT_PLAYER_STATUSES, ...STATUS_ORDER.filter(id => !IMPORTANT_PLAYER_STATUSES.includes(id)), ...EXTRA_PLAYER_STATUSES]
     : STATUS_ORDER;
   const statuses = order.flatMap((id): StatusChip[] => {
     const total = combatant.statuses[id];
     if (!total) return [];
     const handModifier = id === 'momentum' || id === 'sharpshooter' ||
-      id === 'weaken' || id === 'reflex' || TIERED_STATUSES.has(id);
+      id === 'weaken' || id === 'reflex' || isTieredStatus(id);
     const once = oneUseAmount(id, total, timedBuffs);
     const amount = total;
     const timedTurns = id === 'protection' ? combatant.cardProtectionTurns ?? 0
       : id === 'enfeeble' ? combatant.enfeebleTurns ?? 0
       : id === 'instinct' ? combatant.instinctTurns ?? 0 : 0;
     // TURNS LEFT: timed tiers count down; untimed Protection and Reflex show one turn.
+    const remainingThisTurn = owner === 'player'
+      && timedBuffs.filter(buff => buff.buff === id && buff.duration === 'turn').reduce((sum, buff) => sum + buff.amount, 0) === total;
     const turnsLeft = timedTurns > 0 ? timedTurns
-      : id === 'protection' || id === 'reflex' ? 1 : undefined;
-    const durationText = timedTurns > 0
-      ? timedTurns + (timedTurns === 1 ? ' turn left.' : ' turns left.')
-      : id === 'protection' ? 'Expires when this unit next starts its turn.' : '';
+      : TURN_VALUE_STATUSES.has(id) ? total
+      : id === 'protection' || id === 'reflex' || remainingThisTurn ? 1 : undefined;
+    const durationText = turnsLeft === undefined ? '' : `${turnsLeft} ${turnsLeft === 1 ? 'turn' : 'turns'} left.`;
     return [{
       ...(turnsLeft !== undefined && { turnsLeft }),
       key: id,
+      ...(isTieredStatus(id) && { tier: { kind: id, rank: Math.min(amount, TIERED_MAX_TIER) } }),
       isDebuff: STATUS_IS_AFFLICTION[id],
       ...STATUS_LOOK[id],
       text: id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
-        : owner === 'player' && (id === 'weaken' || TIERED_STATUSES.has(id))
+        : owner === 'player' && (id === 'weaken' || isTieredStatus(id))
         ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : tierCut(amount)))}%`
-        : chipText(id, amount),
-      title: id === 'instinct' && amount === TIERED_MAX_TIER ? 'Ultra Instinct' : STATUS_INFO[id].label,
-      description: TIERED_STATUSES.has(id)
+        : TURN_VALUE_STATUSES.has(id) && id !== 'vex' ? '' : chipText(id, amount),
+      title: id === 'sharpshooter' ? 'Attack Bonus'
+        : id === 'instinct' && amount === TIERED_MAX_TIER ? 'Ultra Instinct' : STATUS_INFO[id].label,
+      description: id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
+        : isTieredStatus(id)
         ? [
             `Tier ${tierNumeral(amount)}: **${Math.round(100 * tierCut(amount))}%** ${id === 'protection'
               ? 'less hit and affliction damage.' : id === 'enfeeble'
                 ? 'less attack damage dealt.' : 'dodge chance. Hex cannot be dodged.'}`,
             ...(durationText ? [durationText] : []),
+            ...(id === 'protection' && amount >= TIERED_MAX_TIER ? [PROTECTION_CAP_RULE] : []),
             ...(amount === TIERED_MAX_TIER ? [`On expiry: **Malaise ${MALAISE_TURNS}**.`] : []),
           ].join('\n')
         : id === 'malaise'
           ? `Cannot use Buff cards or buff moves for ${total} more ${total === 1 ? 'turn' : 'turns'}.`
           : id === 'cloak'
-          ? `Untargetable for ${total} more enemy ${total === 1 ? 'turn' : 'turns'} or until attacking. Area effects and existing afflictions still apply.`
-          : STATUS_INFO[id].description + (!handModifier && owner === 'player' && once === total ? ' Expires after your next card.' : ''),
+          ? untargetableDescription(total)
+          : [STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : durationText].filter(Boolean).join('\n'),
       ...(id === 'hex' ? hexChipOf(total, combatant, source, owner === 'player') : {}),
       ...(id === 'shock' ? shockChipOf(combatant, source) : {}),
       ...(id === 'poison' ? {description: `Deals ${incomingAfflictionDamage(combatant, total, source)} damage ${owner === 'player' ? 'at the start of your turn' : 'before each action'}, then loses 1 stack.`} : {}),
@@ -291,18 +324,45 @@ const statusChipsOf = (
   return [...guard, ...statuses, ...splash];
 };
 
-/** A chip with its tooltip. */
-const StatusChipView = ({ chip }: { chip: StatusChip }) => (
-  <Chip
-    glyph={chip.glyph}
-    text={chip.text}
-    toneClass={chip.toneClass}
-    fill={chip.fill}
-    turnsLeft={chip.turnsLeft}
-    icon={chipIconOf(chip)}
-    shape="square"
-    info={{ title: chip.title, description: chip.description }}
-  />
+/** One pip per remaining turn. Large durations use the exact number. */
+const StatusTurnPips = ({ turns }: { turns: number }) => (
+  <span className="status-turn-pips" data-turns-left={turns}
+    data-turn-rows={turns > 5 && turns <= MAX_DRAWN_TURNS ? 2 : 1} aria-hidden="true">
+    {turns > MAX_DRAWN_TURNS
+      ? <span className="status-turn-numeric">{turns}</span>
+      : Array.from({ length: turns }, (_, i) => <span key={i} className="status-turn-pip" />)}
+  </span>
+);
+
+/** Duration sits below the aura; the overflow tile keeps its +N badge. */
+const PlayerStatusIcon = ({ chip, overflow }: {
+  chip: Pick<StatusChip, 'glyph' | 'toneClass' | 'fill' | 'isDebuff' | 'turnsLeft' | 'shockCharge' | 'tier'> & { text?: string };
+  overflow?: number;
+}) => (
+  <span className={`player-aura ${chip.toneClass}`} data-debuff={chip.isDebuff || undefined}
+    style={chip.fill ? { color: chip.fill } : undefined}>
+    <span className="player-aura-art">
+      {chipIconOf(chip) ?? <Glyph name={chip.glyph} className="size-full" />}
+      {(overflow !== undefined || /^\d+$/.test(chip.text ?? '')) &&
+        <span className="player-aura-count" aria-hidden="true"><span className="num-center">{overflow === undefined ? chip.text : '+' + overflow}</span></span>}
+    </span>
+    {chip.turnsLeft !== undefined && <StatusTurnPips turns={chip.turnsLeft} />}
+  </span>
+);
+
+const StatusChipView = ({ chip, pending }: { chip: StatusChip; pending: boolean }) => (
+  <Tooltip opensOn="click" content={{
+    title: chip.title,
+    description: [chip.description, chip.key !== 'hex' && chip.text ? `Current: **${chip.text}**.` : '']
+      .filter(Boolean).join('\n'),
+  }}>
+    <button type="button" className="player-aura-button" data-player-status={chip.key}
+      data-arrival-pending={pending || undefined}
+      aria-label={[`${chip.title} ${chip.text}`.trim(), chip.turnsLeft === undefined
+        ? '' : `${chip.turnsLeft} ${chip.turnsLeft === 1 ? 'turn' : 'turns'} left`].filter(Boolean).join(', ')}>
+      <PlayerStatusIcon chip={chip} />
+    </button>
+  </Tooltip>
 );
 
 // --- SUBCOMPONENTS ---
@@ -351,9 +411,13 @@ const StatusPopover = ({
 const OverflowChip = ({
   hidden,
   all,
+  playerAura = false,
+  auraOverflow,
 }: {
   hidden: readonly StatusChip[];
   all: readonly StatusChip[];
+  playerAura?: boolean;
+  auraOverflow?: 'buffs' | 'debuffs';
 }) => {
   const [placement, setPlacement] = useState<FloatingPlacement | null>(null);
   const triggerRef = useRef<HTMLSpanElement>(null);
@@ -383,18 +447,21 @@ const OverflowChip = ({
         role="button"
         tabIndex={0}
         aria-label={`${hidden.length} more effects`}
+        data-aura-overflow={auraOverflow}
         aria-expanded={placement !== null}
         onClick={toggle}
         onKeyDown={(event) => event.key === 'Enter' && toggle(event)}
         onPointerDown={(event) => event.stopPropagation()}
         className="pointer-events-auto inline-flex cursor-pointer"
       >
-        <Chip
+        {playerAura
+          ? <PlayerStatusIcon chip={{ glyph: first.glyph, toneClass: 'text-ink', isDebuff: !!first.isDebuff }} overflow={hidden.length} />
+          : <Chip
           glyph={first.glyph}
           text={`+${hidden.length}`}
           toneClass="text-ink"
           shape="square"
-        />
+        />}
       </span>
       {placement &&
         createPortal(
@@ -413,15 +480,15 @@ const ENEMY_VISIBLE_PER_SIDE = 3;
 const EnemyStatusTile = ({ chip }: { chip: StatusChip }) => (
   <Tooltip opensOn="click" content={{title: chip.title, description: chip.description}}>
     <button type="button" aria-label={([chip.title, chip.text].join(' ').trim()) + (chip.turnsLeft !== undefined ? ', ' + chip.turnsLeft + (chip.turnsLeft === 1 ? ' turn left' : ' turns left') : '')}
-      data-range-penalty={chip.key === OUT_OF_RANGE_CHIP.key ? '' : undefined}
+      data-status={chip.key}
       className={`relative grid size-6 cursor-pointer place-items-center rounded-[3px] bg-surface-sunken ring-1 ring-edge focus-visible:outline-2 focus-visible:outline-accent ${chip.fill ? 'text-black' : chip.toneClass}`}
       style={{backgroundColor: chip.fill}}>
       <span className="enemy-status-icon" aria-hidden="true">
         {chipIconOf(chip) ?? <Glyph name={chip.glyph} className="block size-full" />}
       </span>
-      {chip.text && <span className="enemy-status-count" aria-hidden="true"
-        data-chars={chip.text.length}>{chip.text}</span>}
-      {chip.turnsLeft !== undefined && <TurnsLeft turns={chip.turnsLeft} placement="corner" />}
+      {!chip.tier && chip.text && <span className="enemy-status-count" aria-hidden="true"
+        data-chars={chip.text.length}><span className="num-center">{chip.text}</span></span>}
+      {chip.turnsLeft !== undefined && <StatusTurnPips turns={chip.turnsLeft} />}
     </button>
   </Tooltip>
 );
@@ -439,17 +506,15 @@ function EnemyEffectGroup({ chips, side }: { chips: readonly StatusChip[]; side:
 
 /** Center HP between beneficial and harmful effects, without moving the shield. */
 export const EnemyStatuses = ({
-  combatant, passives, isOutOfRange, source, children,
+  combatant, passives, source, children,
 }: {
   combatant: Combatant;
   source: Combatant;
   passives: readonly PassiveId[];
-  isOutOfRange: boolean;
   children: ReactNode;
 }) => {
   const splashed = useShockSplash(combatant);
   const chips = [
-    ...(isOutOfRange ? [OUT_OF_RANGE_CHIP] : []),
     ...passiveChipsOf(passives),
     ...statusChipsOf(combatant, splashed, undefined, [], source),
   ];
@@ -460,72 +525,126 @@ export const EnemyStatuses = ({
   </>;
 };
 
-/** How the chips sit in their space. */
-const ALIGN_CLASS = { start: 'justify-start', center: 'justify-center', end: 'justify-end' } as const;
+type StatusArrival = { id: number; chip: StatusChip };
+const ARRIVAL_HOLD_MS = 800;
+const ARRIVAL_FLY_MS = 410;
 
-/**
- * Shows the statuses above zero in up to `rows` wrapping lines, as many as fit the space it
- * is given; any that don't fit fold into an overflow chip. The space's
- * natural width is the whole row's (the measure row sets it), so a
- * layout that has room gives it all.
- */
-export const StatusRow = ({
-  combatant,
-  timedBuffs,
-  align = 'center',
-  rows = 1,
-}: {
+/** Hold the enlarged tile at center, then measure its live corner destination. */
+const StatusArrivalTile = ({ arrival, row, onFinish }: {
+  arrival: StatusArrival;
+  row: HTMLDivElement;
+  onFinish: (id: number) => void;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const { chip, id } = arrival;
+  useEffect(() => {
+    const tile = ref.current;
+    if (!tile) return;
+    let animation: Animation | undefined;
+    const hold = window.setTimeout(() => {
+      const anchor = row.querySelector(`[data-player-status="${chip.key}"]`) ??
+        row.querySelector(`[data-aura-overflow="${chip.isDebuff ? 'debuffs' : 'buffs'}"]`);
+      const from = tile.getBoundingClientRect();
+      const to = anchor?.getBoundingClientRect();
+      if (typeof tile.animate !== 'function') {
+        onFinish(id);
+        return;
+      }
+      const canFly = !prefersReducedMotion() && to && to.width > 0 && from.width > 0;
+      animation = tile.animate(canFly ? [
+        { transform: 'none', opacity: 1 },
+        { transform: `translate(${to.left + to.width / 2 - from.left - from.width / 2}px, ${to.top + to.height / 2 - from.top - from.height / 2}px) scale(${to.width / from.width})`, opacity: .9 },
+      ] : [{ opacity: 1 }, { opacity: 0 }], {
+        duration: canFly ? ARRIVAL_FLY_MS : 170,
+        easing: 'cubic-bezier(.35, 0, .25, 1)',
+        fill: 'forwards',
+      });
+      animation.onfinish = () => onFinish(id);
+    }, ARRIVAL_HOLD_MS);
+    return () => {
+      window.clearTimeout(hold);
+      if (animation) {
+        animation.onfinish = null;
+        animation.cancel();
+      }
+    };
+  }, [chip, id, row, onFinish]);
+  return <div ref={ref} className="player-status-arrival" data-status-arrival={chip.key}>
+    <PlayerStatusIcon chip={chip} />
+  </div>;
+};
+
+/** Each row keeps its effects separate and folds excess tiles into +N. */
+const PlayerAuraRow = ({ chips, side, runBuff, arriving }: {
+  chips: readonly StatusChip[];
+  side: 'buffs' | 'debuffs';
+  runBuff?: ReactNode;
+  arriving: ReadonlySet<StatusChip['key']>;
+}) => {
+  const { spaceRef, measureRef, overflowRef, fitCount } = useFitCount(chips.length);
+  const hidden = chips.slice(fitCount);
+  return <div className="player-aura-group" role="group" aria-label={`Player ${side}`}>
+    <div ref={spaceRef} className="player-aura-space">
+      <div ref={measureRef} aria-hidden="true" className="player-aura-row invisible h-0 overflow-hidden">
+        {chips.map(chip => <PlayerStatusIcon key={chip.key} chip={chip} />)}
+      </div>
+      <span ref={overflowRef} aria-hidden="true" className="invisible absolute left-0 top-0">
+        <PlayerStatusIcon chip={{ glyph: 'eye', toneClass: 'text-ink' }} overflow={9} />
+      </span>
+      <div className="player-aura-row">
+        {hidden.length > 0 && <OverflowChip hidden={hidden} all={chips} playerAura auraOverflow={side} />}
+        {chips.slice(0, fitCount).map(chip => <StatusChipView key={chip.key} chip={chip} pending={arriving.has(chip.key)} />)}
+      </div>
+    </div>
+    {runBuff && <div className="player-aura-run">{runBuff}</div>}
+  </div>;
+};
+
+export const StatusRow = ({ combatant, timedBuffs, runBuff }: {
   combatant: Combatant;
   timedBuffs?: readonly TimedBuff[];
-  align?: keyof typeof ALIGN_CLASS;
-  /** Lines the chips may wrap onto before folding into +N. */
-  rows?: number;
+  runBuff?: ReactNode;
 }) => {
   const splashed = useShockSplash(combatant);
   const chips = statusChipsOf(combatant, splashed, 'player', timedBuffs);
-  const { spaceRef, measureRef, overflowRef, fitCount } = useFitCount(
-    chips.length,
-    rows
-  );
-  const isOverflowing = fitCount < chips.length;
-  const shown = chips.slice(0, fitCount);
-  const hidden = chips.slice(fitCount);
-  if (!chips.length) return null;
+  const rowRef = useRef<HTMLDivElement>(null);
+  const previous = useRef(combatant.statuses);
+  const nextId = useRef(0);
+  const [arrivalLayer, setArrivalLayer] = useState<{
+    row: HTMLDivElement;
+    table: Element;
+    tiles: StatusArrival[];
+  } | null>(null);
 
-  return (
-    <div ref={spaceRef} className="relative w-full min-w-0 max-w-max">
-      {/* MEASURE ROW: every chip, invisible and zero-height */}
-      <div
-        ref={measureRef}
-        aria-hidden="true"
-        className="invisible flex h-0 flex-nowrap gap-1 overflow-hidden"
-      >
-        {chips.map((chip) => (
-          <Chip
-            key={chip.key}
-            glyph={chip.glyph}
-            text={chip.text}
-            toneClass={chip.toneClass}
-            fill={chip.fill}
-            turnsLeft={chip.turnsLeft}
-            icon={chipIconOf(chip)}
-            shape="square"
-          />
-        ))}
-      </div>
-      <span
-        ref={overflowRef}
-        aria-hidden="true"
-        className="invisible absolute left-0 top-0"
-      >
-        <Chip glyph="eye" text="+9" toneClass="text-ink" shape="square" />
-      </span>
-      <div className={`flex min-h-5 flex-wrap gap-1 ${ALIGN_CLASS[align]}`}>
-        {shown.map((chip) => (
-          <StatusChipView key={chip.key} chip={chip} />
-        ))}
-        {isOverflowing && <OverflowChip hidden={hidden} all={chips} />}
-      </div>
-    </div>
-  );
+  useLayoutEffect(() => {
+    const gained = new Set<StatusChip['key']>(gainedStatusIds(previous.current, combatant.statuses));
+    previous.current = combatant.statuses;
+    if (!gained.size) return;
+    const fresh = chips.filter(chip => gained.has(chip.key))
+      .map(chip => ({ id: nextId.current++, chip }));
+    const row = rowRef.current;
+    const table = row?.closest('.dueling-table');
+    if (!row || !table || !fresh.length) return;
+    setArrivalLayer(current => ({ row, table, tiles: [...(current?.tiles ?? []), ...fresh] }));
+  }, [chips, combatant.statuses]);
+
+  const finish = useCallback((id: number) => setArrivalLayer(current => {
+    if (!current) return null;
+    const tiles = current.tiles.filter(arrival => arrival.id !== id);
+    return tiles.length ? { ...current, tiles } : null;
+  }), []);
+  const arriving = new Set(arrivalLayer?.tiles.map(({ chip }) => chip.key));
+  const buffs = chips.filter(chip => !chip.isDebuff);
+  const debuffs = chips.filter(chip => chip.isDebuff);
+  if (!chips.length && !runBuff && !arrivalLayer) return null;
+  return <div ref={rowRef} className="table-player-status" role="group" aria-label="Player status effects" data-tooltip-size="medium">
+    {(buffs.length > 0 || runBuff) && <PlayerAuraRow chips={buffs} side="buffs" runBuff={runBuff} arriving={arriving} />}
+    {debuffs.length > 0 && <PlayerAuraRow chips={debuffs} side="debuffs" arriving={arriving} />}
+    {arrivalLayer && createPortal(
+      <div className="player-status-arrivals" aria-hidden="true">
+        {arrivalLayer.tiles.map(arrival => <StatusArrivalTile key={arrival.id} arrival={arrival} row={arrivalLayer.row} onFinish={finish} />)}
+      </div>,
+      arrivalLayer.table
+    )}
+  </div>;
 };

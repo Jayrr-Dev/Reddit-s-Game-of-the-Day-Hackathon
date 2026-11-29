@@ -32,6 +32,8 @@ import { FIGURE_BOUNDS, type FigureBounds } from '../../content/figureBounds';
 import { BODY_HEIGHT, BODY_WIDTH, figureAspect } from '../../lib/heroFigure';
 import { cssVars } from '../../lib/cssVars';
 import { Glyph } from '../ui/Glyph';
+import { Button } from '../ui/Button';
+import { ModalDialog } from '../ui/ModalDialog';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ThemeSpeaker } from './ThemeSpeaker';
 import { MapViewDialog, type MapView } from './MapViewDialog';
@@ -394,6 +396,97 @@ const ScenarioEntry = ({
   );
 };
 
+type DeckChoiceProps = {
+  access: UnlockAccess;
+  deckId: SandboxDeckId;
+  customDecks: readonly CustomTrainingDeck[];
+  activeCustomId: string | null;
+  onPickDeck: (id: SandboxDeckId) => void;
+  onPickCustom: (id: string) => void;
+};
+
+type ViewedDeck = { name: string; cards: readonly CardId[]; opener: HTMLButtonElement };
+
+/** Reuses the same presets and custom deck tiles in setup and in combat. */
+const TrainingDeckEntries = ({
+  access, deckId, customDecks, activeCustomId, onPickDeck, onPickCustom, onView, onEdit,
+}: DeckChoiceProps & { onView: (deck: ViewedDeck) => void; onEdit?: (id: string) => void }) => (
+  <>
+    {customDecks.length > 0 && <SectionHeading>Custom decks</SectionHeading>}
+    {customDecks.map((deck) => (
+      <div className="training-custom-tile" key={deck.id}>
+        <EntryButton
+          entry={{
+            id: deck.id,
+            name: deck.name,
+            blurb: deck.cards.length + ' cards',
+          }}
+          preview={
+            <DeckPreview cards={[...new Set(deck.cards)].slice(0, 3)} />
+          }
+          isActive={activeCustomId === deck.id}
+          onPick={() => onPickCustom(deck.id)}
+        />
+        <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ ...deck, opener: event.currentTarget })} />
+        {onEdit && <button
+          type="button"
+          className="training-deck-edit"
+          aria-label={'Edit ' + deck.name}
+          onClick={() => onEdit(deck.id)}
+        >
+          Edit
+        </button>}
+      </div>
+    ))}
+    {/* Presets keep their existing admin-only training access. */}
+    {!isLimited(access) && [
+      { label: 'Card decksets', decks: SANDBOX_DECKSETS, catalog: true },
+      { label: 'Practice decks', decks: SANDBOX_DECKS.filter(deck => !SANDBOX_DECKSETS.includes(deck)), catalog: false },
+    ].map(({ label, decks, catalog }) => (
+      <Fragment key={label}>
+        <SectionHeading>{label}</SectionHeading>
+        {decks.map(deck => {
+          const cards = sandboxDeckCards(deck.id);
+          return <div className="training-custom-tile" key={deck.id}>
+            <EntryButton
+              entry={catalog ? { ...deck, blurb: cards.length + ' cards. ' + deck.blurb } : deck}
+              preview={<DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
+              isActive={!activeCustomId && deck.id === deckId}
+              onPick={() => onPickDeck(deck.id)}
+            />
+            <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ name: deck.name, cards, opener: event.currentTarget })} />
+          </div>;
+        })}
+      </Fragment>
+    ))}
+  </>
+);
+
+/** Chooses a new deck without going through the arena or scenario tabs. */
+export const TrainingDeckDialog = ({
+  deck, onClose, ...choices
+}: DeckChoiceProps & { deck: readonly CardId[]; onClose: () => void }) => {
+  const [viewedDeck, setViewedDeck] = useState<{ name: string; cards: readonly CardId[] } | null>(null);
+  if (viewedDeck) return (
+    <PileDialog pile="deck" cards={viewedDeck.cards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+      usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setViewedDeck(null)} />
+  );
+  return (
+    <ModalDialog title="Change Deck" isWide onDismiss={onClose} actions={<Button variant="menu" onClick={onClose}>Close</Button>}>
+      <div className="training-entries" data-training-tab="decks">
+        {isLimited(choices.access) && (
+          <EntryButton entry={{ id: 'all', name: 'Unlocked cards' }} preview={null}
+            isActive={!choices.activeCustomId} onPick={() => { choices.onPickDeck('all'); onClose(); }} />
+        )}
+        <TrainingDeckEntries {...choices} onView={setViewedDeck}
+          onPickDeck={id => { choices.onPickDeck(id); onClose(); }}
+          onPickCustom={id => { choices.onPickCustom(id); onClose(); }} />
+      </div>
+      <Button variant="menu" onClick={() => setViewedDeck({ name: 'Current deck', cards: deck })}>View current deck</Button>
+    </ModalDialog>
+  );
+};
+
 // --- COMPONENT ---
 /** Renders the tabs and the active tab's entries in a two-column grid. */
 export const ScenarioPicker = ({
@@ -432,7 +525,7 @@ export const ScenarioPicker = ({
 }) => {
   const [tab, setTab] = useState<PickerTab>('scenarios');
   const [editing, setEditing] = useState<string | null>(null);
-  const [viewedDeck, setViewedDeck] = useState<{ name: string; cards: readonly CardId[]; opener: HTMLButtonElement } | null>(null);
+  const [viewedDeck, setViewedDeck] = useState<ViewedDeck | null>(null);
   // The scenario waiting on the fight-or-not answer, if any.
   const [pending, setPending] = useState<SandboxScenario | null>(null);
   // The boss arena shown full size in its info dialog, if any.
@@ -486,6 +579,7 @@ export const ScenarioPicker = ({
       <div
         key={tab}
         className="training-entries"
+        data-training-tab={tab}
         role="tabpanel"
         aria-label={TAB_LABELS[tab]}
         inert={viewedDeck !== null}
@@ -534,53 +628,8 @@ export const ScenarioPicker = ({
           </>
         ) : (
           <>
-            {customDecks.length > 0 && <SectionHeading>Custom decks</SectionHeading>}
-            {customDecks.map((deck) => (
-              <div className="training-custom-tile" key={deck.id}>
-                <EntryButton
-                  entry={{
-                    id: deck.id,
-                    name: deck.name,
-                    blurb: deck.cards.length + ' cards',
-                  }}
-                  preview={
-                    <DeckPreview cards={[...new Set(deck.cards)].slice(0, 3)} />
-                  }
-                  isActive={activeCustomId === deck.id}
-                  onPick={() => onPickCustom(deck.id)}
-                />
-                <InfoButton name={deck.name} label="View cards" onInfo={event => setViewedDeck({ ...deck, opener: event.currentTarget })} />
-                <button
-                  type="button"
-                  className="training-deck-edit"
-                  aria-label={'Edit ' + deck.name}
-                  onClick={() => setEditing(deck.id)}
-                >
-                  Edit
-                </button>
-              </div>
-            ))}
-            {/* Presets keep their existing admin-only training access. */}
-            {!isLimited(access) && [
-              { label: 'Card decksets', decks: SANDBOX_DECKSETS, catalog: true },
-              { label: 'Practice decks', decks: SANDBOX_DECKS.filter(deck => !SANDBOX_DECKSETS.includes(deck)), catalog: false },
-            ].map(({ label, decks, catalog }) => (
-              <Fragment key={label}>
-                <SectionHeading>{label}</SectionHeading>
-                {decks.map(deck => {
-                  const cards = sandboxDeckCards(deck.id);
-                  return <div className="training-custom-tile" key={deck.id}>
-                    <EntryButton
-                      entry={catalog ? { ...deck, blurb: cards.length + ' cards. ' + deck.blurb } : deck}
-                      preview={<DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
-                      isActive={!activeCustomId && deck.id === deckId}
-                      onPick={() => onPickDeck(deck.id)}
-                    />
-                    <InfoButton name={deck.name} label="View cards" onInfo={event => setViewedDeck({ name: deck.name, cards, opener: event.currentTarget })} />
-                  </div>;
-                })}
-              </Fragment>
-            ))}
+            <TrainingDeckEntries access={access} deckId={deckId} customDecks={customDecks} activeCustomId={activeCustomId}
+              onPickDeck={onPickDeck} onPickCustom={onPickCustom} onView={setViewedDeck} onEdit={setEditing} />
           </>
         )}
       </div>

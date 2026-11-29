@@ -14,8 +14,10 @@
   background: #201625; color: #ffda8d; font-size: .78rem; font-weight: 750;
 }
 .ring-counter .profile-gold-icon { width: .9rem; height: .9rem; flex-shrink: 0; }
+/* Anchor notices to the real shelf height rather than guessing from the item art. */
+.ring-counter-shelf { position: absolute; inset: auto 10% 8%; }
 .ring-counter-stock {
-  position: absolute; inset: auto 10% 8%; display: grid;
+  display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
   gap: clamp(.16rem, 1.3cqw, .7rem); margin: 0; padding: 0; list-style: none;
 }
@@ -71,7 +73,7 @@
 .ring-counter-price:disabled { opacity: .74; cursor: default; }
 .ring-counter-disc:focus-visible,.ring-counter-price:focus-visible { outline: 2px solid #ffe4a2; outline-offset: 2px; }
 .ring-counter-readout {
-  position: absolute; inset: auto 10% calc(8% + clamp(2.4rem, 11cqw, 5.3rem) + 3.1rem);
+  position: absolute; inset: auto 0 calc(100% + .65rem);
   display: flex; justify-content: center; text-align: center; color: #ffe4b3;
   font-size: clamp(.62rem, 1.5cqw, .82rem); line-height: 1.25;
 }
@@ -79,8 +81,7 @@
 .ring-counter-readout strong { margin-inline-end: .3rem; color: #fff4dc; }
 .ring-counter-state { position: absolute; left: 50%; bottom: 24%; transform: translateX(-50%); color: #fff1d6; text-align: center; font-size: .82rem; }
 @container (width < 490px) {
-  .ring-counter-stock { inset-inline: 4%; }
-  .ring-counter-readout { inset-inline: 4%; }
+  .ring-counter-shelf { inset-inline: 4%; }
   .ring-counter-price { min-height: 1.62rem; font-size: .66rem; padding-inline: .23rem; }
   .ring-counter .profile-gold-icon { width: .76rem; height: .76rem; }
 }
@@ -224,6 +225,10 @@
 .pandora-seal { top: 46%; width: min(53cqw, 66cqh); z-index: 0; animation: pandora-seal-charge var(--opening-time) linear both; }
 .pandora-floor { top: 83%; width: min(69cqw, 62cqh); z-index: 1; animation: pandora-seal-charge var(--opening-time) linear both; }
 .pandora-chest-anchor { top: 79%; z-index: 4; width: min(38cqw, 38cqh, 10rem); aspect-ratio: 72 / 64; }
+/* The altar sits at the center of the Daily Run stage. Keep its effects aligned. */
+.shop-mystery[data-daily] .pandora-chest-anchor { top: 50%; }
+.shop-mystery[data-daily] .pandora-floor { top: 54%; }
+.shop-mystery[data-daily] .pandora-burst { transform: translateY(-29%); }
 /* The hinged lid rises above the chest SVG; only the surrounding stage clips effects. */
 .shop-mystery-opening .pandora-chest-anchor .shop-mystery-art { width: 100%; height: 100%; overflow: visible; }
 .pandora-burst { position: absolute; inset: 0; z-index: 2; pointer-events: none; color: var(--reveal-ink); }

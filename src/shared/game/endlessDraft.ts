@@ -8,10 +8,12 @@ import type { CardType } from './types.ts';
 const LEGACY_DRAFT_SIZE = 11;
 const CLASS_DRAFT_SIZE = 20;
 export const ENDLESS_DRAFT_REFRESHES = 5;
+export const DRAFT_PANDORA_STAGE = 8;
 export const DRAFT_POWER_STAGES = [10, 20] as const;
 export type DraftPowerStage = typeof DRAFT_POWER_STAGES[number];
 export const ENDLESS_DRAFT_PACK_SIZE = 3;
 const OFFER_COUNT = 3;
+const RARE_PICK_INTERVAL = 5;
 const OPENERS: readonly DraftOffer[] = [
   { name: 'Warrior', cards: ['cruelSlash', 'cleave', 'boneWard'] },
   { name: 'Mage', cards: ['forkedBolt', 'frostBolt', 'mend'] },
@@ -27,7 +29,14 @@ export const ENDLESS_CLASS_TYPES: Record<StarterName, readonly [CardType, CardTy
 };
 export type DraftOffer = { name?: StarterName; cards: readonly CardId[] };
 export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterName;
+  pandora?: 'revealing' | 'opened' | 'deferred';
   refreshesUsed?: number; roundRefresh?: number; powerPicks?: Partial<Record<DraftPowerStage, number>> };
+
+/** A class draft pauses after its eighth card until Pandora is resolved or deferred. */
+export function pendingDraftPandora(draft: EndlessDraft): boolean {
+  return !!draft.starter && draft.cards.length >= DRAFT_PANDORA_STAGE &&
+    (draft.pandora === undefined || draft.pandora === 'revealing');
+}
 
 /** Earlier unfinished 20-card drafts also get the two free starting picks. */
 export function pendingDraftPower(draft: EndlessDraft): DraftPowerStage | undefined {
@@ -63,6 +72,8 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
     typeof value.number === 'number' && Number.isSafeInteger(value.number) && value.number > 0 &&
     'cards' in value && Array.isArray(value.cards) &&
     (!('starter' in value) || isStarterName(value.starter)) &&
+    (!('pandora' in value) || ('starter' in value && value.cards.length >= DRAFT_PANDORA_STAGE &&
+      (value.pandora === 'revealing' || value.pandora === 'opened' || value.pandora === 'deferred'))) &&
     (!('refreshesUsed' in value) || validCounter(value.refreshesUsed, ENDLESS_DRAFT_REFRESHES)) &&
     (!('roundRefresh' in value) || validCounter(value.roundRefresh, ENDLESS_DRAFT_REFRESHES)) &&
     (!('powerPicks' in value) || validPowerPicks(value.powerPicks)) &&
@@ -79,19 +90,17 @@ export function endlessDraftOffers(day: string, draft: EndlessDraft): DraftOffer
   const seed = hashSeed(day + ':endless-draft:v1:' + draft.number + ':' + count);
   if (!count) return [...OPENERS];
 
-  // The first class pick draws from a broad, cheap pool. Later defensive rounds protect against unusable decks.
-  // Keep dedicated rounds for cheap reach and higher rarity.
+  // Count cards, including the three-card class pack. Refreshes stay in the same pool.
+  const rarePick = (count + 1) % RARE_PICK_INTERVAL === 0 || (!draft.starter && count === size - 1);
   const eligible = ALL_CARD_IDS.filter(id => isDraftable(id) && !draft.cards.includes(id));
   const pool = eligible.filter(id => {
     const card = getCard(id);
+    if (rarePick) return card.rarity === 'rare' || card.rarity === 'legendary';
     if (count === 3 && draft.starter) return card.cost <= 2 && (card.rarity === 'common' || card.rarity === 'uncommon');
     if (count === 3 || count === 7 || (draft.starter && count === 13)) return card.type === 'defend' && card.cost <= 2;
-    if (count === 4) return card.cost <= 1 && card.reach &&
-      card.effects.some(effect => effect.kind === 'damage' || effect.kind === 'hex');
-    if (count === size - 1 || (draft.starter && count === 10)) return card.rarity === 'rare' || card.rarity === 'legendary';
     return card.rarity === 'common' || card.rarity === 'uncommon';
   });
-  const available = pool.length >= OFFER_COUNT ? pool : eligible;
+  const available = rarePick || pool.length >= OFFER_COUNT ? pool : eligible;
   let offers = weightedDraftCards(seed, available, draft.starter);
   for (let refresh = 1; refresh <= (draft.roundRefresh ?? 0); refresh++) {
     const fresh = available.filter(id => !offers.includes(id));
@@ -124,7 +133,7 @@ function weightedDraftCards(seed: number, available: CardId[], starter?: Starter
 export function refreshEndlessDraft(day: string, draft: EndlessDraft): EndlessDraft {
   const used = draft.refreshesUsed ?? 0;
   if (used >= ENDLESS_DRAFT_REFRESHES || draft.cards.length === 0 ||
-      draft.cards.length >= endlessDraftSize(draft) || pendingDraftPower(draft)) return draft;
+      draft.cards.length >= endlessDraftSize(draft) || pendingDraftPandora(draft) || pendingDraftPower(draft)) return draft;
   const next = { ...draft, refreshesUsed: used + 1, roundRefresh: (draft.roundRefresh ?? 0) + 1 };
   const before = endlessDraftOffers(day, draft).flatMap(offer => offer.cards);
   const after = endlessDraftOffers(day, next).flatMap(offer => offer.cards);

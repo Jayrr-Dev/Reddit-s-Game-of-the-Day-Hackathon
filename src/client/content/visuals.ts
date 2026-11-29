@@ -71,8 +71,8 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   rush: { glyph: 'heartbeat', toneClass: 'text-energy' },
   armor: { glyph: 'breastplate', toneClass: 'text-guard' },
   pin: { glyph: 'anchor', toneClass: 'text-vex' },
-  fatigue: { glyph: 'hourglass', toneClass: 'text-energy' },
-  fatigueAll: { glyph: 'hourglass', toneClass: 'text-energy' },
+  fatigue: { glyph: 'fatigueOrb', toneClass: 'text-energy' },
+  fatigueAll: { glyph: 'fatigueOrb', toneClass: 'text-energy' },
   scramble: { glyph: 'swirl', toneClass: 'text-hex' },
 };
 
@@ -81,12 +81,12 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
 export const KEYWORD_LOOK: Record<CardKeyword, Look> = {
   hold: { glyph: 'padlock', toneClass: 'text-accent' },
   piercing: { glyph: 'arrowhead', toneClass: 'text-accent' },
-  remove: { glyph: 'cardBurn', toneClass: 'text-ink-muted' },
+  remove: { glyph: 'ruleX', toneClass: 'text-hp' },
   exhaust: { glyph: 'ghost', toneClass: 'text-ink-muted' },
   charge: { glyph: 'sword', toneClass: 'text-movement' },
   rampage: { glyph: 'battleAxe', toneClass: 'text-hp' },
   distance: { glyph: 'sprint', toneClass: 'text-range' },
-  longRange: { glyph: 'eye', toneClass: 'text-range' },
+  longRange: { glyph: 'buffUp', toneClass: 'text-heal' },
   unique: { glyph: 'crown', toneClass: 'text-accent' },
 };
 
@@ -104,7 +104,7 @@ export const OUT_OF_RANGE_LOOK: Look = {
 /** Boss passives are gold tiles (see StatusRow), so they read as innate. */
 export const PASSIVE_LOOK: Record<PassiveId, Look & { text: string }> = {
   vigor: { glyph: 'crown', toneClass: 'text-accent', text: '×2' },
-  longRange: { glyph: 'eye', toneClass: 'text-range', text: '' },
+  longRange: { glyph: 'longrangeArrow', toneClass: 'text-range', text: '' },
   anchored: { glyph: 'anchor', toneClass: 'text-ink', text: '' },
 };
 
@@ -115,7 +115,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   range: { glyph: 'bow', toneClass: 'text-range' },
   magic: { glyph: 'swirl', toneClass: 'text-magic' },
   advance: { glyph: 'march', toneClass: 'text-ink' },
-  curse: { glyph: 'skull', toneClass: 'text-hex' },
+  curse: { glyph: 'vomit', toneClass: 'text-hex' },
   poison: STATUS_LOOK.poison,
   burn: STATUS_LOOK.burn,
   frost: STATUS_LOOK.frost,
@@ -132,7 +132,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   heal: { glyph: 'heart', toneClass: 'text-heal' },
   dispel: { glyph: 'swirl', toneClass: 'text-magic' },
   disrupt: { glyph: 'swirl', toneClass: 'text-hex' },
-  cleanse: { glyph: 'drop', toneClass: 'text-heal' },
+  cleanse: { glyph: 'cleanseSpark', toneClass: 'text-heal' },
   protect: STATUS_LOOK.protection,
   summon: { glyph: 'eye', toneClass: 'text-accent' },
   revive: { glyph: 'altar', toneClass: 'text-accent' },

@@ -18,6 +18,7 @@
 // ===================================================================
 
 import { foldPerHitAfflictions, getHero, HEROES, type HeroId } from '../game/heroes.ts';
+import { HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from '../game/heavenGates.ts';
 import {
   ALOFT_EVASION,
   ELEMENT_ON_HIT,
@@ -29,7 +30,7 @@ import {
 } from '../game/rules.ts';
 import type { HeroDef, HeroEffect, HeroHitProc, HeroMove, HeroTier } from '../game/types.ts';
 import type { CostCurveConfig } from './costCurveConfig.ts';
-import { bleedValue, burnValue, halvingValue, hexValue, poisonValue, shockValue } from './statusValues.ts';
+import { bleedValue, burnValue, frostValue, hexValue, poisonValue, shockValue } from './statusValues.ts';
 
 // --- TYPES ---
 /** One unit's power score and what it is made of. */
@@ -67,7 +68,7 @@ const afflictionValue = (config: CostCurveConfig, proc: HeroHitProc): number => 
     case 'burn':
       return burnValue(amount);
     case 'frost':
-      return halvingValue(amount);
+      return frostValue(amount);
     case 'bleed':
       return bleedValue(config, amount);
     case 'shock':
@@ -147,6 +148,11 @@ const supportValue = (config: CostCurveConfig, effect: HeroEffect): number => {
       return villainTurn * ALOFT_EVASION * unit.soarShare;
     case 'revive':
       return unit.revive;
+    case 'heavenGates':
+      return unit.turnsLeft >= HEAVEN_GATES_DELAY
+        ? HEAVEN_GATES_COUNT * (HEAVEN_GATES_MIN_DAMAGE + HEAVEN_GATES_MAX_DAMAGE) / 2
+          + burnValue(HEAVEN_GATES_COUNT * HEAVEN_GATES_BURN_PER_HIT)
+        : 0;
     case 'attack':
     case 'summon':
       return 0;

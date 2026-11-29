@@ -210,9 +210,9 @@ export function ProfileView({
       onClose={() => void leave()}
       profile={
         <>
-          {temporary.length > 0 && <p className="text-xs text-ink-muted">Test jewelry does not transfer to Conquest. Reopen the Shop to reset.</p>}
+          {temporary.length > 0 && <p className="text-xs text-ink-muted">Test jewelry does not transfer to Story Mode. Reopen the Shop to reset.</p>}
           <ProfileStrip username={data.username} wins={wins} gold={gold} bestScore={data.bestScoreToday ?? 0} />
-          <ProfileDeck title="Starter deck" note="Choose the deck for your next conquest." cards={cards}>
+          <ProfileDeck title="Starter deck" note="Choose the deck for your next story run." cards={cards}>
             <div className="profile-classes">
               {starterNames.map((style) => (
                 <Button

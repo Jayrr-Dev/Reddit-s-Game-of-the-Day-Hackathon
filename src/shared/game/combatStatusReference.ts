@@ -1,9 +1,11 @@
 import {
   CLEANSE_INFO,
   DISPEL_INFO,
+  DISPLACEMENT_INFO,
   DISRUPT_INFO,
   HOMING_INFO,
   KNOCKBACK_INFO,
+  PUSH_INFO,
   OUT_OF_RANGE_INFO,
   IDEAL_RANGE_INFO,
   PASSIVE_INFO,
@@ -32,6 +34,6 @@ export const COMBAT_STATUS_SECTIONS: readonly ReferenceSection[] = [
   { title: 'Defense effects', headline: 'Block or reduce the damage', entries: status('guard', 'armor', 'protection', 'brace', 'reinforce', 'invincible') },
   { title: 'Evasion', headline: 'Dodge hits or prevent targeting', entries: status('instinct', 'reflex', 'cloak', 'aloft') },
   { title: 'Offense buffs', headline: 'Which attacks improve', entries: status('wrath', 'might', 'surge', 'hone', 'bane', 'sharpshooter', 'berserker') },
-  { title: 'Movement effects', headline: 'Change distance or movement cost', entries: [...status('momentum', 'move', 'rush'), PULL_INFO, KNOCKBACK_INFO] },
+  { title: 'Movement effects', headline: 'Change distance or movement cost', entries: [...status('momentum', 'move', 'rush'), DISPLACEMENT_INFO, PULL_INFO, PUSH_INFO, KNOCKBACK_INFO] },
   { title: 'Counters and passives', headline: 'Remove, reduce, or bypass effects', entries: [CLEANSE_INFO, DISPEL_INFO, DISRUPT_INFO, HOMING_INFO, IDEAL_RANGE_INFO, OUT_OF_RANGE_INFO, ...Object.values(PASSIVE_INFO)] },
 ];

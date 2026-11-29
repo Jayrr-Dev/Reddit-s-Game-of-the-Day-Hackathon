@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CARD_POOL_LABELS, getCard, isKeywordOn, type CardId } from '../../../shared/game/cards';
-import { describeCardRules, describeCardUse, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
+import { cardConditionOf, describeCardRules, describeCardUse, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
 import { CARD_LOOK } from '../../content/visuals';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
+import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
+import { CardRuleIcon } from '../ui/CardRuleIcon';
 import { CardView } from './CardView';
 import './cardInspection.css';
 import '../../semanticStats.css';
@@ -29,7 +31,7 @@ const effectTone = (line: string) => {
   return 'status';
 };
 
-const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => void }) => {
+export const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => void }) => {
   const ref = useRef<HTMLDialogElement>(null);
   const card = getCard(id);
   const lines = describeCardRules(id);
@@ -51,7 +53,16 @@ const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => void }) =>
             <p className="card-inspection-energy stat-ink" data-stat="energy"><Glyph name="bolt" /> {card.cost} energy</p>
             <p className="card-inspection-meta">Card Pool: {CARD_POOL_LABELS[card.pool]}</p>
             <h3>Effects</h3>
-            {lines.map((line, i) => <p key={i} className="card-inspection-effect stat-ink" data-stat={effectTone(line)}>{line}</p>)}
+            {lines.map((line, i) => {
+              const damage = damageRuleOf(line, card);
+              const condition = cardConditionOf(line);
+              return <p key={i} className="card-inspection-effect stat-ink" data-stat={effectTone(line)}
+                data-card-condition={condition?.label}>
+                {damage && <DamageIcon kind={damage.kind} isBuff={damage.text.startsWith('Damage +')} />}
+                {!isCardModifier(line) && !condition && <CardRuleIcon line={line} />}
+                {isCardModifier(line) ? <i>{line}</i> : condition ? <u>{line}</u> : damage?.text ?? line}
+              </p>;
+            })}
           </div>
         </div>
         {terms.length > 0 && <dl className="card-inspection-terms">

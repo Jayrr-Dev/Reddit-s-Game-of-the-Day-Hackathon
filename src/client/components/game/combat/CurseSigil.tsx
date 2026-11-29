@@ -2,7 +2,7 @@
 // CURSE SIGIL
 // What a curse (Hex eating at you) draws over the screen: a purple
 // sigil, two rings around a pentagram, that blooms out of the centre
-// while turning, with a skull burning in its heart and wisps of hex
+// while turning, with the Hex damage glyph in its heart and wisps of hex
 // smoke curling off its points. Drawn in --color-hex, so it reads as
 // the same harm as the Hex chip.
 // PERFORMANCE: one SVG; transform and opacity animations only
@@ -30,7 +30,7 @@ const WISPS: readonly (readonly [number, number, number])[] = [
 ];
 
 // --- COMPONENT ---
-/** One curse landing: the sigil, its skull, and its smoke. */
+/** One curse landing: the sigil, its Hex glyph, and its smoke. */
 export const CurseSigil = () => (
   <span className="relative block size-full text-hex">
     <svg
@@ -45,7 +45,7 @@ export const CurseSigil = () => (
       <polygon points={STAR_POINTS} strokeWidth="2" />
     </svg>
     <span className="curse-skull absolute inset-[34%] flex">
-      <Glyph name="skull" className="size-full" />
+      <Glyph name="vomit" className="size-full" />
     </span>
     {WISPS.map(([left, top, delay]) => (
       <span

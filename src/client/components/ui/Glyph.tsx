@@ -5,6 +5,7 @@
 // text colour and needs no image assets.
 // ===================================================================
 
+import { useId } from 'react';
 import { GAME_ICONS } from '../../content/gameIcons';
 
 // --- TYPES ---
@@ -22,6 +23,13 @@ export type GlyphName =
   | 'bolt'
   | 'eye'
   | 'eyeOff'
+  | 'accuracyEye'
+  | 'fatigueOrb'
+  | 'cleanseSpark'
+  | 'longrangeArrow'
+  | 'buffUp'
+  | 'ruleX'
+  | 'vomit'
   | 'cog'
   | 'hourglass'
   | 'march'
@@ -63,11 +71,57 @@ export type GlyphProps = {
 };
 
 // --- COMPONENT ---
+/** Shared crossed-eye path in a 24-unit view box. */
+export const EyeOffMark = () => <path d="M3 3 21 21M6.6 6.6C4.5 8 2.7 10 2 12c2 4 5.7 6.5 10 6.5 1.8 0 3.6-.5 5.1-1.4M10.6 5.6c.5-.1.9-.1 1.4-.1 4.3 0 8 2.5 10 6.5-.5 1.1-1.2 2-2 2.8M9.9 9.9a3 3 0 0 0 4.2 4.2" />;
+
+/** Fatigue: a normal energy pip marked with a dark multiplication sign. */
+const FatigueOrb = ({ className }: Pick<GlyphProps, 'className'>) => {
+  const id = useId();
+  return <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+    <defs><radialGradient id={id} cx="40%" cy="32%">
+      <stop stopColor="#fff4a5" />
+      <stop offset=".52" stopColor="#ffbf39" />
+      <stop offset=".95" stopColor="#a95813" />
+    </radialGradient></defs>
+    <circle cx="12" cy="12" r="10" fill={`url(#${id})`} stroke="#1c1009" strokeWidth="1.4" />
+    <g stroke="#2a1209" strokeWidth="2.5" strokeLinecap="round"><path d="m8.5 8.5 7 7m0-7-7 7" /></g>
+  </svg>;
+};
+
 /** Renders one icon from the set, filled with the current text colour. */
-export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'eyeOff' ? (
+export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'ruleX' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true"
+    fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
+    <path d="m6 6 12 12M18 6 6 18" />
+  </svg>
+) : name === 'buffUp' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="currentColor">
+    <path d="M12 2 2 12h5v9h10v-9h5Z" />
+  </svg>
+) : name === 'cleanseSpark' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="currentColor">
+    <path d="M10 1.5 12.4 8.6 19.5 11 12.4 13.4 10 20.5 7.6 13.4.5 11 7.6 8.6Z" />
+    <path d="M19 13.5 20.3 17.2 24 18.5 20.3 19.8 19 23.5 17.7 19.8 14 18.5 17.7 17.2Z" />
+  </svg>
+) : name === 'longrangeArrow' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none"
+    stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2 12h2m3 0h2m3 0h10m-5-5 5 5-5 5" />
+  </svg>
+) : name === 'fatigueOrb' ? <FatigueOrb className={className} /> : name === 'accuracyEye' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round">
+    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="2.7" fill="currentColor" stroke="none" />
+  </svg>
+) : name === 'eyeOff' ? (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
     strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-    <path d="M3 3 21 21M6.6 6.6C4.5 8 2.7 10 2 12c2 4 5.7 6.5 10 6.5 1.8 0 3.6-.5 5.1-1.4M10.6 5.6c.5-.1.9-.1 1.4-.1 4.3 0 8 2.5 10 6.5-.5 1.1-1.2 2-2 2.8M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    <EyeOffMark />
+  </svg>
+) : name === 'vomit' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="vomit" fill="currentColor">
+    <path fillRule="evenodd" d="M10 2a8 8 0 1 0 2.5 15.6c-.3-2 .7-4 2.8-5.2l2.3-1.3A8 8 0 0 0 10 2Zm-5 7 2.1-2 2 1-1 1.4-1-.5L6 10l-1-1Zm6.2-.8 1.7-1.2 2.1 1.4-.8 1.3-1.3-.8-1 .7-.7-1.4Zm-1.2 3.4c1.3-.8 3-.5 3.8.7-1.3.3-2.2 1.3-2.6 2.5-1.8-.2-2.5-2.2-1.2-3.2Z" />
+    <path d="M13.5 14.6c1.2-1.3 2.9-.4 3.7.5.8.8 1.1 2.3 2.1 3.3.6.6 1.7.8 1.7 1.7 0 .6-.7 1.1-1.5 1.1-1.9 0-2.6-1.8-3.7-2.7-.8-.6-2.1-.6-2.6-1.7-.3-.7-.2-1.5.3-2.2ZM19 13c.8 0 1.4 1.2 1.4 1.8a1.4 1.4 0 0 1-2.8 0c0-.6.7-1.8 1.4-1.8ZM22 16c.7 0 1.1 1 1.1 1.5a1.1 1.1 0 0 1-2.2 0c0-.5.4-1.5 1.1-1.5Z" />
   </svg>
 ) : (
   <svg

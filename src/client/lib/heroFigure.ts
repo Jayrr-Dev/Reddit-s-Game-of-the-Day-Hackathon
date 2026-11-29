@@ -11,6 +11,8 @@ import type { HeroSize } from '../../shared/game/types';
 export const BODY_WIDTH: Record<HeroSize, number> = { 1: 60, 1.5: 85, 2: 110, 3: 150 };
 /** Height of the drawing in viewBox units. */
 export const BODY_HEIGHT = 100;
+/** Intrinsic viewport of the Angel Assassin wing rig. */
+export const ASSASSIN_ART = { width: 488, height: 650 } as const;
 
 // --- HELPERS ---
 /** Width / height of a hero's drawing, for laying it out. */

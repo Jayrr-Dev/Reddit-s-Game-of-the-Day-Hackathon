@@ -17,7 +17,7 @@
 // and explains itself on hover or long press.
 // ===================================================================
 
-import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import antidoteArt from '../../assets/table/antidote.webp';
 import curseArt from '../../assets/table/beckon.webp';
 import buffArt from '../../assets/table/vanish.webp';
@@ -34,6 +34,8 @@ import { MOVEMENTS } from '../../../shared/game/movement';
 import {
   describeCard,
   describeCardUse,
+  cardConditionOf,
+  isCardModifier,
   type StatusInfo,
   IMBUE_INFO,
   DURATION_INFO,
@@ -59,6 +61,8 @@ import { Glyph, type GlyphName } from '../ui/Glyph';
 import { cardBadgesOf } from '../../content/cardBadges';
 import { Tooltip } from '../ui/Tooltip';
 import { CardBadges } from './CardBadges';
+import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
+import { CardRuleIcon } from '../ui/CardRuleIcon';
 import './cardFace.css';
 
 // --- TYPES ---
@@ -194,29 +198,86 @@ const glowOf = (
 };
 
 // --- SUBCOMPONENTS ---
+/** Short rules can stay on one line; prose should still wrap normally. */
+const isCompactRule = (text: string): boolean => {
+  const keyword = text.replace(/ (?:[+\-−]?\d+(?:\.\d+)?(?:%|\/\d+)?|\?|I{1,3}|IV)$/, '');
+  return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Draw', 'Heal'].includes(keyword);
+};
+
+/** Only shrink when the rendered label is wider than its text column. */
+const FittedRuleText = ({ children, text, italic = false }: { children: ReactNode; text: string; italic?: boolean }) => {
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const measureRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const label = labelRef.current;
+    const measure = measureRef.current;
+    const row = label?.parentElement;
+    if (!label || !measure || !row) return;
+    const fit = () => {
+      const available = label.getBoundingClientRect().width;
+      const width = measure.getBoundingClientRect().width;
+      const base = Number.parseFloat(getComputedStyle(row).fontSize);
+      const current = Number.parseFloat(getComputedStyle(label).fontSize);
+      if (!(available > 0 && width > 0 && base > 0 && current > 0)) return;
+      const natural = width * base / current;
+      const next = natural <= available + .25 ? '' : `${Math.floor(base * available / natural * 10) / 10}px`;
+      if (label.style.fontSize !== next) label.style.fontSize = next;
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(label);
+    observer.observe(measure);
+    return () => observer.disconnect();
+  }, [text]);
+  return <span ref={labelRef} className={`card-rule-text card-rule-fit${italic ? ' italic' : ''}`}>
+    <span ref={measureRef} className="card-rule-measure">{children}</span>
+  </span>;
+};
+
 /**
  * One rules line with keywords and numbers in bold, durations in italics. `printed` is the
  * same line without the villain's statuses; both come from the same
  * template, so the Nth number of each lines up for the comparison.
  */
-const RulesLine = ({ text, printed, useInfo = null }: { text: string; printed: string; useInfo?: StatusInfo | null }) => {
-  const printedParts = printed.split(KEYWORD_PATTERN);
+const RulesLine = ({ text, printed, useInfo = null, card }: {
+  text: string;
+  printed: string;
+  useInfo?: StatusInfo | null;
+  card?: ReturnType<typeof getCard>;
+}) => {
+  const condition = cardConditionOf(text);
+  if (condition) {
+    return <span className="card-rule-line" data-card-condition={condition.label}>
+      <FittedRuleText text={text}>
+        <Tooltip isInline content={{ title: condition.label, description: condition.description }}>{text}</Tooltip>
+      </FittedRuleText>
+    </span>;
+  }
+  if (isCardModifier(text)) {
+    const info = GLOSSARY[text];
+    return <span className="card-rule-line" data-card-modifier={text}>
+      <FittedRuleText text={text} italic>
+        <Tooltip isInline content={{ title: text, description: info?.description ?? '' }}>{text}</Tooltip>
+      </FittedRuleText>
+    </span>;
+  }
+  const damage = damageRuleOf(text, card);
+  const ruleText = damage?.text ?? text;
+  const isDamageBuff = ruleText.startsWith('Damage +');
+  const printedParts = (damageRuleOf(printed, card)?.text ?? printed).split(KEYWORD_PATTERN);
+  const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
+    <MarkedPart key={index} part={part} useInfo={useInfo} damageTitle={damage?.title}
+      changeClassName={changeClass(part, printedParts[index])} />
+  ) : <Fragment key={index}>{part}</Fragment>);
   return (
-    <span className="block">
-      {text
-        .split(KEYWORD_PATTERN)
-        .map((part, index) =>
-          index % 2 === 1 ? (
-            <MarkedPart
-              key={index}
-              part={part}
-              useInfo={useInfo}
-              changeClassName={changeClass(part, printedParts[index])}
-            />
-          ) : (
-            <Fragment key={index}>{part}</Fragment>
-          )
-        )}
+    <span className="card-rule-line" data-damage-type={isDamageBuff ? undefined : damage?.kind}>
+      <span className="card-rule-icon">
+        {damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={text} onParchment />}
+      </span>
+      {isCompactRule(ruleText)
+        ? <FittedRuleText text={ruleText}>{parts}</FittedRuleText>
+        : <span className="card-rule-text">{parts}</span>}
     </span>
   );
 };
@@ -230,18 +291,20 @@ const MarkedPart = ({
   part,
   changeClassName,
   useInfo,
+  damageTitle,
 }: {
   part: string;
   changeClassName: string;
   useInfo: StatusInfo | null;
+  damageTitle?: string | undefined;
 }) => {
-  if (DURATION_WORDS.includes(part)) return <i>{part}</i>;
+  if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
   const bold = <b className={`font-black ${changeClassName}`}>{part}</b>;
   const info = useInfo?.label === part ? useInfo : GLOSSARY[part];
   if (!info) return bold;
   return (
     <Tooltip
-      content={{ title: info.label, description: info.description }}
+      content={{ title: part === 'Damage' && damageTitle ? damageTitle : info.label, description: info.description }}
       isInline
     >
       {bold}
@@ -256,12 +319,14 @@ const ArtWindow = ({
   look,
   picture,
   showGlyph = true,
+  icon,
 }: {
   glyph: GlyphName;
   glowVar: string;
   look: SizeLook;
   picture?: string | undefined;
   showGlyph?: boolean;
+  icon?: ReactNode;
 }) => (
   <span
     className={`card-window grid ${look.art} w-full shrink-0 place-items-center rounded-t-full bg-surface-sunken`}
@@ -271,10 +336,10 @@ const ArtWindow = ({
       ...(picture && { '--card-picture': `url("${picture}")` }),
     } as CSSProperties}
   >
-    {(!picture || showGlyph) && <Glyph
+    {icon ?? ((!picture || showGlyph) && <Glyph
       name={glyph}
       className={`${look.glyph} text-ink drop-shadow-[0_1px_1px_rgb(0_0_0/0.8)]`}
-    />}
+    />)}
   </span>
 );
 
@@ -355,7 +420,7 @@ const RarityGem = ({
   <span
     aria-hidden
     data-card-rarity-gem
-    className={`pointer-events-none absolute bottom-full left-1/2 z-10 ${sizeClass} -translate-x-1/2 rotate-180 bg-black [clip-path:polygon(0_0,100%_0,50%_100%)]`}
+    className={`pointer-events-none absolute bottom-[calc(100%_+_2px)] left-1/2 z-10 ${sizeClass} -translate-x-1/2 rotate-180 bg-black [clip-path:polygon(0_0,100%_0,50%_100%)]`}
   >
     <span
       className={`absolute inset-0 ${gemClass} [clip-path:polygon(17%_14%,83%_14%,50%_80%)]`}
@@ -403,14 +468,13 @@ export const MovementCard = ({ move, cost, disabled, blockReason, onPlay }: {
     : move === 'backStep'
       ? ['Back 1', 'Reflex']
       : ['Forward 1', 'Momentum'];
-  const costTone = cost > baseCost ? 'text-red-900' : cost < baseCost ? 'text-green-900' : 'text-on-accent';
   return (
     <button type="button" data-card-type="movement" data-card-size="fan" data-move={move}
       disabled={disabled} onClick={onPlay}
       className={`${FACE_CLASS} ${look.box} ${frame.frameClass}`}>
-      <span aria-label={`${cost} energy, ${cost > baseCost ? 'increased' : cost < baseCost ? 'discounted' : 'base'} cost`}
-        className={`absolute z-10 flex ${look.orb} items-center justify-center rounded-full bg-energy ${costTone} font-display font-black ring-2 ring-surface-sunken`}>{cost}</span>
-      <ArtWindow glyph={action.glyph} glowVar={frame.glowVar} look={look} />
+      <EnergyCost cost={cost} base={baseCost} orbClass={look.orb} />
+      <ArtWindow glyph={action.glyph} glowVar={frame.glowVar} look={look}
+        icon={<MovementDirection move={move} />} />
       <NameBanner name={<Tooltip isInline content={{ title: action.label, description: blockReason ?? action.description }}>{action.label}</Tooltip>} frameClass={frame.frameClass} gemClass={null} look={look} />
       <span className={`card-rules flex w-full min-h-0 flex-1 flex-col justify-center rounded-b-sm bg-parchment text-on-parchment ${look.rules}`}>
         {rules.map(line => <RulesLine key={line} text={line} printed={line} />)}
@@ -418,6 +482,44 @@ export const MovementCard = ({ move, cost, disabled, blockReason, onPlay }: {
       <TypeRibbon typeName={frame.typeName} element={undefined} edge={undefined} look={look} />
     </button>
   );
+};
+
+/** A bold movement arrow, flipped for retreat. */
+const MovementDirection = ({ move }: { move: MovementId }) => (
+  <span className="movement-direction" data-direction={move === 'backStep' ? 'down' : 'up'} aria-hidden="true">
+    <svg viewBox="0 0 24 24">
+      <path d="M12 2 2 12h5v9h10v-9h5Z" />
+    </svg>
+  </span>
+);
+
+/** The gold orb goes red only when its shown cost exceeds the printed cost. */
+const EnergyCost = ({ cost, base, orbClass }: { cost: number; base: number; orbClass: string }) => (
+  <span data-card-energy="" data-cost-increased={cost > base || undefined}
+    aria-label={`${cost} energy${cost > base ? ', increased cost' : cost < base ? ', discounted cost' : ''}`}
+    className={`absolute z-10 flex ${orbClass} items-center justify-center font-display font-black`}>
+    <span className="num-center">{cost}</span>
+  </span>
+);
+
+/** Give paired keywords their own rows so both glyphs stay in the left column. */
+const cardRuleRows = (lines: readonly string[]): string[] => lines.flatMap(line => {
+  const parts = line.split(/, | \u00b7 /);
+  return parts.length > 1 && parts.slice(1).every(part => isCompactRule(part))
+    ? parts : [line];
+});
+
+/** Match the printed lines even when Volley adds a Hit line to a one-hit card. */
+const printedRulesFor = (printed: readonly string[], live: readonly string[]): string[] => {
+  let offset = 0;
+  return live.map((line, index) => {
+    const base = printed[index - offset];
+    if (line.startsWith('Hit ') && !base?.startsWith('Hit ')) {
+      offset += 1;
+      return line.replace(/^Hit \d+/, 'Hit 1');
+    }
+    return base ?? line;
+  });
 };
 
 /** Renders a tappable card. */
@@ -446,7 +548,8 @@ export const CardView = ({
   const cardDef = getCard(cardId);
   const typeLook = CARD_LOOK[cardDef.type];
   // The card as printed (no statuses), to colour numbers that changed.
-  const printedLines = describeCard(cardId);
+  const rules = cardRuleRows(describeCard(cardId, attacker, target, usesSpent, imbues));
+  const printedLines = printedRulesFor(cardRuleRows(describeCard(cardId)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
   const look = SIZE_LOOK[size];
   const glow = glowOf(typeLook.glowVar, isSelected, isImbueTarget);
@@ -458,6 +561,7 @@ export const CardView = ({
       aria-label={label}
       data-card-type={cardDef.type}
       data-card-id={cardId}
+      data-dense-rules={rules.length > 3 || undefined}
         aria-pressed={selected}
       data-card-size={size}
       disabled={isDisabled}
@@ -465,11 +569,8 @@ export const CardView = ({
       className={`${FACE_CLASS} ${look.box} ${typeLook.frameClass} disabled:opacity-40 disabled:saturate-50 animate-rise ${isFaded ? 'opacity-40 saturate-50' : ''}`}
       style={{ boxShadow: `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` }}
     >
-      <span
-        className={`absolute z-10 flex ${look.orb} items-center justify-center rounded-full bg-energy font-display font-black ${fatigue > 0 ? 'text-red-900' : 'text-on-accent'} ring-2 ring-surface-sunken shadow-[inset_0_-2px_3px_rgb(0_0_0/0.35)]`}
-      >
-        <span className="num-center">{paidCost ?? cardCost(cardId, killsThisTurn, followUpReady) + fatigue}</span>
-      </span>
+      <EnergyCost cost={paidCost ?? cardCost(cardId, killsThisTurn, followUpReady) + fatigue}
+        base={cardDef.cost} orbClass={look.orb} />
       <CardArtwork cardId={cardId} size={size} />
       {isImbueAimed && (
         <span
@@ -487,13 +588,14 @@ export const CardView = ({
       <span
         className={`card-rules flex w-full min-h-0 flex-1 flex-col justify-center rounded-b-sm bg-parchment text-on-parchment ${look.rules}`}
       >
-        {describeCard(cardId, attacker, target, usesSpent, imbues).map(
+        {rules.map(
           (line, index) => (
             <RulesLine
               key={line}
               text={line}
               printed={printedLines[index] ?? line}
               useInfo={useInfo}
+              card={cardDef}
             />
           )
         )}

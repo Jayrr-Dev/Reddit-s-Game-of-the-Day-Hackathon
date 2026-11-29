@@ -10,6 +10,7 @@ void test('Mikhael selects the appropriate sword clip for each move', () => {
   assert.equal(mikhaelSwordClip({ ...sword, isCharging: true, isSignature: true }), 'rally');
   assert.equal(mikhaelSwordClip({ ...sword, isSignature: true }), 'thrust');
   assert.equal(mikhaelSwordClip({ ...sword, moveName: 'Divide the Earth' }), 'downward');
+  assert.equal(mikhaelSwordClip({ ...sword, isSignature: true, moveName: 'Judgment from Above' }), 'downward');
   assert.equal(mikhaelSwordClip({ ...sword, moveName: 'Sword of the Host', swing: 'upcut' }), 'upward');
   assert.equal(mikhaelSwordClip({ ...sword, moveName: 'Sword of the Host' }), 'backhand');
 });
@@ -27,7 +28,7 @@ import { bossMoveCue } from './bossMoveCues.ts';
 import { getHero } from '../../shared/game/heroes.ts';
 
 void test('Mikhael uses Charge on the signature thrust, not its preparation', () => {
-  const move = getHero('archangelMikhael').moves.find(m => m.isSignature);
+  const move = getHero('archangelMikhael').moves.find(m => m.name.endsWith('Sentence'));
   assert.ok(move);
   assert.equal(bossMoveCue('archangelMikhael', move.name, 'start')?.sound, 'charge');
   assert.equal(bossMoveCue('archangelMikhael', move.name, 'charge'), undefined);

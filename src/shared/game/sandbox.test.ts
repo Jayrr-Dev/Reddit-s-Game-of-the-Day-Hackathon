@@ -7,6 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FEATURES } from './features.ts';
+import { trainingTurnDamage } from './combatHistory.ts';
 import { characterBonuses, createCharacter } from './character.ts';
 import { canPush, cellsOf, fallBack, isAnchored, sizeOf } from './battlefield.ts';
 import {
@@ -16,7 +17,7 @@ import {
   rollDummies,
   sandboxReducer,
   SANDBOX_HP,
-  stepSandbox, retryTrainingFight, syncTrainingSkills,
+  stepSandbox, retryTrainingFight, setTrainingImmortal, setTrainingInfiniteEnergy, syncTrainingSkills,
   groupScenariosByUnitType,
   scenarioTier,
   ALL_HERO_IDS,
@@ -25,12 +26,13 @@ import {
   describeUnitStats,
 } from './sandbox.ts';
 import { getHero, unitTypeOf } from './heroes.ts';
+import { applyBurn, bleedOnAttack, burstShock, hexBurn, loseHp, poisonTick, takeHit } from './combatant.ts';
 import { describeHeroMoveList } from './describe.ts';
 import { CARDS_PER_TURN, ENERGY_PER_TURN } from './rules.ts';
 import { getCard, isCardInPlay, type CardId } from './cards.ts';
 import { SANDBOX_DECKS, SANDBOX_DECKSETS, sandboxDeckCards, activeTrainingCards, restoreTrainingDecks, saveTrainingDeck } from './sandboxDecks.ts';
-import { movementFailsOn } from './combat.ts';
-import { canMove, movementBlockReason, movementCost, offeredMovement } from './movement.ts';
+import { canPlayCard, movementBlockReasonOn, movementFailsOn, playCard, startPlayerTurn } from './combat.ts';
+import { canMove, move, movementBlockReason, movementCost, offeredMovement } from './movement.ts';
 import { applyCharacterAction } from './run.ts';
 import type { HeroUnit } from './types.ts';
 
@@ -145,7 +147,7 @@ void test('others fill the back flanks around a boss', () => {
   assert.deepEqual(others, ['back:0', 'back:0.5', 'back:2', 'back:2.5']);
 });
 
-void test('a boss is never pulled, pushed or moved by Back Step', () => {
+void test('a deep boss cannot fit farther back on the two-row field', () => {
   const { heroes } = createSandboxWith(5, ['holyDragon']);
   const [dragon] = heroes;
   assert.ok(dragon);
@@ -174,6 +176,24 @@ void test('every scenario places all its heroes without overlap', () => {
   }
 });
 
+void test('Squire Army fills every lane with Squires and no overlap', () => {
+  const scenario = SANDBOX_SCENARIOS.find(({ id }) => id === 'squireArmy');
+  assert.ok(scenario);
+  const previous = FEATURES.threeRowField;
+  try {
+    for (const threeRows of [true, false]) {
+      FEATURES.threeRowField = threeRows;
+      const { heroes } = createSandboxWith(9, scenario.heroIds, scenario.startsInPlace);
+      assert.equal(heroes.length, threeRows ? 9 : 6);
+      assert.ok(heroes.every(unit => unit.heroId === 'squire'));
+      const expected = threeRows ? ['front', 'back', 'horizon'] : ['front', 'back'];
+      assert.deepEqual(heroes.map(unit => unit.row + ':' + unit.col).sort(), expected.flatMap(row => [0, 1, 2].map(col => row + ':' + col)).sort());
+    }
+  } finally {
+    FEATURES.threeRowField = previous;
+  }
+});
+
 void test('scenario ids are unique and the Holy Dragon has one', () => {
   const ids = SANDBOX_SCENARIOS.map((scenario) => scenario.id);
   assert.equal(new Set(ids).size, ids.length);
@@ -184,11 +204,12 @@ void test('scenario ids are unique and the Holy Dragon has one', () => {
   );
 });
 
-void test('a push on a boss fails but the card still lands', () => {
+void test('a push with no room for a deep boss still deals its base hit', () => {
   const start = createSandboxWith(5, ['holyDragon']);
   const dragon = start.heroes[0]!;
   const state = { ...start, hand: ['hurlAside' as const], energy: 3 };
   assert.ok(movementFailsOn(state, 'hurlAside', dragon.uid));
+  assert.equal(movementBlockReasonOn(state, 'hurlAside', dragon.uid), 'No room behind');
   const after = sandboxReducer(state, {
     type: 'playCard',
     handIndex: 0,
@@ -473,4 +494,82 @@ void test('unit stats read its rank, HP, line and traits from the catalog', () =
   // Armor only shows on a hero that has some.
   assert.ok(!('Armor' in statsOf('squire')));
   assert.equal(statsOf('hornedSentinel')['Armor'], String(getHero('hornedSentinel').armor));
+});
+
+void test('Infinite Energy waives training costs without changing the hand or refilling energy', () => {
+  const opening = createSandboxWith(7, ['squire', 'archer'], true, ['decimate', 'decimate']);
+  const ready = { ...opening, energy: 0, playHistory: [] };
+  const target = ready.heroes.find(unit => unit.row === 'front')!;
+  assert.equal(canPlayCard(ready, 0), false);
+  const training = setTrainingInfiniteEnergy(ready, true);
+  assert.equal(training.hand, ready.hand);
+  const played = playCard(training, 0, target.uid);
+  assert.ok(played.discardPile.includes('decimate'));
+  assert.equal(played.energy, 0);
+  assert.equal(played.playHistory?.find(entry => 'cardId' in entry && entry.cardId === 'decimate' && 'cost' in entry && entry.cost === 0)?.turn, training.turn);
+  assert.equal(retryTrainingFight(training, createCharacter()).trainingInfiniteEnergy, true);
+  assert.equal(canPlayCard(setTrainingInfiniteEnergy(training, false), 0), false);
+  const tired = { ...training, movementFatigue: 2 };
+  assert.ok(movementCost(tired, 'backStep') > 0);
+  assert.equal(canMove(setTrainingInfiniteEnergy(tired, false), 'backStep'), false);
+  assert.equal(move(tired, 'backStep').lastMovement?.move, 'backStep');
+  assert.equal(move(tired, 'backStep').energy, 0);
+});
+
+void test('Immortal damage history totals each turn and excludes damage while off', () => {
+  const start = createSandboxWith(7, ['squire'], true);
+  assert.equal(start.trainingDamage, undefined);
+  const on = setTrainingImmortal(start, true);
+  const hit = { ...on, player: loseHp(on.player, 7) };
+  assert.equal(trainingTurnDamage(hit), 7);
+  const off = setTrainingImmortal(hit, false);
+  const real = { ...off, player: loseHp(off.player, 3) };
+  assert.equal(trainingTurnDamage(real), 7);
+  const resumed = setTrainingImmortal(real, true);
+  const after = sandboxReducer(resumed, { type: 'endTurn' });
+  assert.equal(after.player.hp, real.player.hp);
+  assert.deepEqual(after.trainingDamage?.completed, [{
+    turn: start.turn, damage: 7 + after.player.damageTaken - resumed.player.damageTaken,
+  }]);
+  assert.equal(trainingTurnDamage(after), 0);
+
+  const next = { ...after, player: { ...after.player,
+    statuses: { ...after.player.statuses, poison: 7 } } };
+  const opening = startPlayerTurn(next);
+  assert.equal(trainingTurnDamage(opening), 7, 'Poison belongs to the turn it opens');
+  assert.deepEqual(opening.trainingDamage?.completed?.at(-1), { turn: next.turn, damage: 0 });
+});
+
+void test('Immortal training still reports attacks and afflictions without losing or restoring HP', () => {
+  const opening = createSandboxWith(7, ['squire'], true);
+  const wounded = { ...opening, player: { ...opening.player, hp: 50,
+    statuses: { ...opening.player.statuses, burn: 4, poison: 5, hex: 6, bleed: 3, shock: 6 } } };
+  const protectedFight = setTrainingImmortal(wounded, true);
+  assert.equal(protectedFight.player.hp, 50);
+  const { player } = protectedFight;
+  const damageSources = [(target: typeof player) => takeHit(target, 20, 'melee'),
+    (target: typeof player) => takeHit(target, 20, 'magic', true),
+    (target: typeof player) => applyBurn(target, 9), poisonTick, hexBurn,
+    (target: typeof player) => bleedOnAttack(target, 3), burstShock,
+    (target: typeof player) => loseHp(target, 1000)];
+  for (const dealDamage of damageSources) {
+    const after = dealDamage(player);
+    const ordinary = dealDamage(wounded.player);
+    assert.ok(after.damageTaken > player.damageTaken);
+    assert.deepEqual(after, { ...ordinary, hp: player.hp, trainingImmortal: true });
+  }
+  const guarded = takeHit({ ...player, guard: 15 }, 20, 'magic');
+  assert.equal(guarded.hp, player.hp);
+  assert.equal(guarded.guard, 0);
+  assert.equal(guarded.damageTaken - player.damageTaken, 5);
+  const live = sandboxReducer(protectedFight, { type: 'endTurn' });
+  assert.equal(live.player.hp, 50);
+  assert.ok(live.turn > opening.turn);
+  assert.equal(live.player.trainingImmortal, true);
+  assert.ok(live.playHistory?.some(entry => 'heroId' in entry && entry.hpLost === 0 && (entry.simulatedDamage ?? 0) > 0));
+  const vulnerable = setTrainingImmortal(live, false);
+  assert.equal(vulnerable.player.hp, 50);
+  assert.equal(vulnerable.player.trainingImmortal, undefined);
+  assert.equal(takeHit(vulnerable.player, 10, 'magic', true).hp, 40);
+  assert.equal(opening.player.trainingImmortal, undefined);
 });

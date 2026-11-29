@@ -123,6 +123,11 @@ export const CARD_RELEASE_ORDER = [
   'dispel',
   'massDisrupt',
   'scramble',
+  'grab',
+  'bulkSmash',
+  'convergence',
+  'divergence',
+  'cycloneCleave',
 ] as const satisfies readonly CardId[];
 
 // --- PUBLIC API ---

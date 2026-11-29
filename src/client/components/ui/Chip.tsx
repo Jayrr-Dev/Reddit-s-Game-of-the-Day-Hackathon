@@ -177,7 +177,8 @@ const Badge = ({
   label,
 }: Omit<ChipProps, 'info'> & { label?: string }) =>
   shape === 'plain' ? (
-    <button type="button" aria-label={label} className="battlefield-intent group/intent">
+    <button type="button" aria-label={label}
+      className="battlefield-intent group/intent">
       {[{ glyph, text, hoverText, fill, disrupted }, ...extras].map((part, index) => (
         <span key={index} className="battlefield-intent-part"
           data-intent-disrupted={part.disrupted || undefined}

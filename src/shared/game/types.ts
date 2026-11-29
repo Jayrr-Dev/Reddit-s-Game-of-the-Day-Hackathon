@@ -25,7 +25,7 @@ import type { SkillPick } from './skills.ts';
  * - bleed:  each landed Melee/Range hit adds damage past Guard; total lands
  *           after the attack, then Bleed drops by 1 (see Combatant.bleedTaken)
  * - hex:    a Hex card grows active Hex unless the card directly increases it.
- *           Positive multiples of 3 burst on forced movement, at player turn start, and on enemies when a card raises their count.
+ *           Bursts spend one stack. Forced movement always triggers; other checks need a positive multiple of 3.
  * - vex:    every affliction laid on it gets this many more stacks;
  *           drops by 1 at the end of its turn
  * - weaken: deals 25% less attack damage; drops by 1 at the end of its turn
@@ -84,7 +84,7 @@ export type StatusId =
   | 'aloft'
   /** Remaining opposing turns during which this unit cannot be targeted directly. */
   | 'cloak'
-  /** Rush: the next this-many movements this turn cost 0. */
+  /** Rush: each stack pays for one Charge or Back Step that would cost energy. */
   | 'move'
   | 'rush'
   | 'armor'
@@ -108,6 +108,8 @@ export type PassiveId = 'vigor' | 'longRange' | 'anchored';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type Combatant = {
+  /** Local Illusion Training only; never set by a run or replay. */
+  trainingImmortal?: true;
   borrowedStats?: import('./borrowedPowers.ts').BorrowedStats;
   traits?: Traits;
   traitNodes?: TraitNodes;
@@ -122,7 +124,8 @@ export type Combatant = {
   /**
    * All damage that got past Guard this fight, overkill included (HP
    * stops at 0, this does not). Display only: hit numbers diff it, so a
-   * 40-damage blow on a 10 HP hero still reads 40.
+   * 40-damage blow on a 10 HP hero still reads 40). Also keeps practice
+   * damage numbers visible in Immortal mode.
    */
   damageTaken: number;
   /**
@@ -216,13 +219,11 @@ export type BaseCardEffect =
   | { kind: 'cleanse' }
   /** Strips this many distinct random buffs from each target. */
   | { kind: 'dispel'; amount: number; target: CardTarget }
-  /** Removes this many stacks or tiers from one random active status. */
+  /** Reduces what the target does on its next turn. */
   | {
       kind: 'disrupt';
       amount: number;
       target: CardTarget;
-      allAfflictions?: boolean;
-      hitLimitTurns?: number;
     }
   /** Casts Protection on the villain (tiers up when cast turn after turn). */
   | { kind: 'protect' }
@@ -232,9 +233,11 @@ export type BaseCardEffect =
   | { kind: 'energy'; amount: number }
   | { kind: 'heal'; amount: number }
   /** Pull N: drags the target up to `rows` rows nearer. */
-  | { kind: 'pull'; rows: number }
-  /** Knockback N: shoves the target up to `rows` rows farther. */
-  | { kind: 'push'; rows: number; target?: 'all' }
+  | { kind: 'pull'; rows: number; target?: 'all' }
+  /** Force the target back. Push (unlike Knockback) has no impact damage. */
+  | { kind: 'push'; rows: number; target?: 'all'; noImpactDamage?: true }
+  /** Moves the target to a different random open spot per step. */
+  | { kind: 'displacement'; amount: number; target: 'one' }
   /** Multiplies a status already on the target (Overcharge: Shock ×2). */
   | { kind: 'amplify'; status: 'shock'; factor: number; target: CardTarget };
 
@@ -273,11 +276,11 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'amplify' | 'charge' | 'backStep' | 'momentum' }
+  { kind: 'pull' | 'push' | 'displacement' | 'amplify' | 'charge' | 'backStep' | 'momentum' }
 >;
 /** What an imbue grants a card: a keyword, or one more effect. */
 export type ImbueGift =
-  | { kind: 'keyword'; keyword: CardKeyword }
+  | { kind: 'keyword'; keyword: CardKeyword; pierceCount?: number }
   | { kind: 'effect'; effect: ImbuableEffect };
 /** A gift on one card. It stays with that card for the rest of the battle. */
 export type Imbue = { gift: ImbueGift };
@@ -330,6 +333,8 @@ export type CardType =
 export type CardPool = 'player' | 'neutral' | 'unit';
 
 export type CardDef = {
+  /** Extra targets behind the primary when this card has Piercing. */
+  pierceCount?: number;
   costReductionPerKill?: number;
   requiredKillsInOneHit?: number;
   name: string;
@@ -340,7 +345,7 @@ export type CardDef = {
   effects: readonly CardEffect[];
   /**
    * Its printed keywords: Hold stays in hand at the end of the turn;
-   * Piercing hits also strike the hero right behind the target; Remove
+   * Piercing hits also strike up to the printed number of enemies behind the target; Remove
    * goes to the Remove pile once played; Exhaust does too, and also
    * leaves the deck for the rest of the run.
    */
@@ -443,6 +448,7 @@ export type HeroEffect =
    * when that spot is free.
    */
   | { kind: 'revive' }
+  | { kind: 'heavenGates' }
   /**
    * Flies up out of reach (Aloft) and ends the hero's turn. Its next
    * move, a turn later, is made from the sky and brings it back down.
@@ -584,6 +590,8 @@ export type EnemyAttackRecord = {
   attackName: string;
   attackType: HeroAttackType;
   hpLost: number;
+  /** Damage shown in Immortal training, though no HP was lost. */
+  simulatedDamage?: number;
   guardLost: number;
 };
 
@@ -598,7 +606,19 @@ export type CombatHistoryRecord =
       status?: StatusId;
     };
 
+export type TrainingTurnDamage = { turn: number; damage: number };
+export type TrainingDamageLog = {
+  completed: readonly TrainingTurnDamage[];
+  recordedDamage?: number | undefined;
+  startDamageTaken?: number | undefined;
+};
+
 export type CombatState = {
+  /** Illusion Training only: tracks simulated HP loss across rounds. */
+  trainingDamage?: TrainingDamageLog | undefined;
+  /** Admin Illusion Training only; bypasses energy payments, not combat rules. */
+  trainingInfiniteEnergy?: true;
+  heavenGates?: import('./heavenGates.ts').HeavenGates;
   borrowedPowers?: readonly import('./borrowedPowers.ts').BorrowedPower[];
   /** Replacement wave spends its first enemy phase entering the battlefield. */
   waveArrival?: boolean;

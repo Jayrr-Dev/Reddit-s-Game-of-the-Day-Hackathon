@@ -101,11 +101,11 @@ export const PileDialog = ({
         inert={inspected !== null}
         aria-modal="true"
         aria-label={title}
-        className="flex max-h-full w-full max-w-md flex-col gap-2 rounded-lg bg-surface p-3 ring-1 ring-edge shadow-[0_10px_30px_rgb(0_0_0/0.6)]"
+        className="pile-dialog flex max-h-full w-full flex-col gap-2 rounded-lg bg-surface p-3 ring-1 ring-edge shadow-[0_10px_30px_rgb(0_0_0/0.6)]"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex flex-col gap-0.5">
-          <h2 className="whitespace-nowrap font-display text-lg font-black uppercase tracking-widest text-accent">
+          <h2 className="text-balance font-display text-lg font-black uppercase tracking-widest text-accent">
             {title} · {entries.length}
           </h2>
           <span className="text-[11px] text-ink-muted">{note}</span>
@@ -134,7 +134,7 @@ export const PileDialog = ({
               No cards here.
             </p>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--table-card-width,72px),1fr))] justify-items-center gap-x-2 gap-y-3 px-1">
+            <div className="pile-dialog-cards">
               {entries.map((cardId, index) => (
                 <CardView
                   key={`${cardId}-${index}`}

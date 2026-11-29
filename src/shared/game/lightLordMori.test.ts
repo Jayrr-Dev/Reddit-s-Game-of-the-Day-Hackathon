@@ -17,7 +17,7 @@ void test('Light Lord Mori starts behind a complete line of Elite Knights', () =
   const [mori, ...knights] = fight.heroes;
   assert.equal(getHero(mori!.heroId).name, 'Light Lord Mori');
   assert.equal(getHero(mori!.heroId).tier, 'boss');
-  assert.equal(isImmovable(mori!), true);
+  assert.equal(isImmovable(mori!), false);
   assert.ok(knights.every(({ heroId }) => getHero(heroId).tier === 'elite'));
   assert.deepEqual(knights.flatMap(cellsOf).map(({ col }) => col), [0, 0.5, 1, 1.5, 2, 2.5]);
   assert.deepEqual(legalTargets(fight.heroes, 'front', 'melee'), knights);

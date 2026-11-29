@@ -219,7 +219,7 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
   {
     id: 'range',
     name: 'Range',
-    blurb: 'Bows plus Hone, Sharpshooter and Longrange.',
+    blurb: 'Bows plus Hone, Sharpshooter and Accuracy bonuses.',
     fits: anyOf(
       (card) => card.type === 'range',
       buffsAny('hone', 'sharpshooter'),

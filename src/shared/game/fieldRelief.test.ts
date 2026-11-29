@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseReliefOffsets, laneReliefPoints, nameRelief, reliefIntersections } from './fieldRelief.ts';
+import { chooseReliefOffsets, keepPlateAboveHud, laneReliefPoints, nameRelief, reliefIntersections } from './fieldRelief.ts';
 
 const ground = { left: 0, top: 10, width: 300, height: 200 };
 const spots = reliefIntersections(ground, .5);
@@ -8,6 +8,16 @@ const unit = (x: number, y = 100, row = 'back', movable = true) => ({
   feet: { x, y }, body: { left: x - 13, top: y - 30, width: 26, height: 30 }, row, movable, spots,
 });
 const still = { x: 0, y: 0 };
+
+test('enemy health clears energy pips and the player health bar without moving other plates', () => {
+  const pips = { left: 490, top: 451, width: 64, height: 14 };
+  const health = { left: 339, top: 467, width: 366, height: 23 };
+  const plate = { left: 502, top: 436, width: 62, height: 24 };
+  assert.equal(keepPlateAboveHud(plate, [pips, health], 6), 421);
+  assert.equal(keepPlateAboveHud({ ...plate, left: 650 }, [pips, health], 6), 436);
+  assert.equal(keepPlateAboveHud({ ...plate, top: 370 }, [pips, health], 6), 370);
+  assert.equal(keepPlateAboveHud({ ...plate, top: 463 }, [pips, health], 6), 421);
+});
 
 test('the relief points follow the same perspective rays and the front edge of each row', () => {
   const near = reliefIntersections(ground, 1);

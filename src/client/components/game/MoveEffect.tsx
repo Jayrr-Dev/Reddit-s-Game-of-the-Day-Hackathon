@@ -31,7 +31,8 @@ export const MoveEffect = ({ intent }: { intent: Intent }) => {
     <li className="unit-move-effect" data-intent-disrupted={intent.disrupted}>
       <Glyph name={glyph} className={'size-4 ' + tone} />
       <span className={'font-semibold ' + tone}><WithNumbers text={headline} /></span>
-      {details.length > 0 && <span className="unit-move-detail"><RichText text={details.join(' ')} /></span>}
+      {details.length > 0 && <div className="unit-move-detail"><RichText text={details.join('\n')} /></div>}
+      {intent.hitChance !== undefined && <div className="unit-move-detail">{Math.min(99, Math.round(intent.hitChance * 100))}% hit chance</div>}
     </li>
   );
 };

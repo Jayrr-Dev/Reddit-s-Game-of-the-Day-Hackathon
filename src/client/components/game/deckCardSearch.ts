@@ -91,10 +91,8 @@ const effectLabels = (effect: CardEffect): string[] => {
 export const SEARCH_INDEX = CATALOG.map((id) => {
   const card = getCard(id);
   const enabledKeywords = card.keywords.filter(isKeywordOn);
-  const printedRules = describeCard(id).map((line) =>
-    isKeywordOn('longRange')
-      ? line
-      : line.replaceAll(KEYWORD_INFO.longRange.label, '')
+  const printedRules = describeCard(id).filter(line =>
+    id !== 'eagleEye' || isKeywordOn('longRange') || !line.startsWith('Accuracy +')
   );
   const rulesText = ' ' + normalizeSearch(printedRules.join(' ')) + ' ';
   const labels = new Set([

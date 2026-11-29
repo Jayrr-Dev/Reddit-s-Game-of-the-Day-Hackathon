@@ -39,7 +39,6 @@ import {
   affectsHeroes,
   affectsSelf,
   cardAreaTargets,
-  heroesPiercedPast,
   targetRuleOf,
 } from '../../shared/game/battlefield';
 import { getCard, type CardId } from '../../shared/game/cards';
@@ -49,8 +48,10 @@ import {
   canPlayCardOnSelf,
   SELF_TARGET_UID,
   aimHitChance,
+  aimHasRangePenalty,
   aimCritChance,
   playDamageFactor,
+  piercingPreviewTargets,
   cleaveTargetsOf,
   positionForCard,
   targetsFor,
@@ -60,6 +61,7 @@ import {
   cardHasKeyword,
   imbueEffectOf,
   cardImbuesAt,
+  imbuedEffects,
 } from '../../shared/game/imbue';
 import type { RunAction } from '../../shared/game/run';
 import { useImbuePick } from './useImbuePick';
@@ -161,9 +163,9 @@ export const useCombatControls = (
     heldCard !== undefined &&
     heldIndex !== null &&
     (canPlayCard(combat, heldIndex) || canPlayCardOnSelf(combat, heldIndex));
-  const legalUids = isHolding
+  const legalUids = useMemo(() => isHolding
     ? targetsFor(combat, heldCard, heldIndex ?? undefined).map((unit) => unit.uid)
-    : [];
+    : [], [combat, heldCard, heldIndex, isHolding]);
   // Picks only count while their card is still the one held.
   const pickedUids =
     picks &&
@@ -340,24 +342,26 @@ export const useCombatControls = (
       wouldFell(combat, dragIndex, [...priorPicks, hoverUid], hoverUid),
     [combat, dragIndex, priorPicks, hoverUid]
   );
-  /** Every damage multiplier on this play at the locked hero (1 = none). */
-  const hoverUnit = combat.heroes.find((unit) => unit.uid === hoverUid);
-  const aimFactor =
-    hoverUnit && dragCard !== undefined && drag
-      ? playDamageFactor(
-          positionForCard(combat, dragCard, drag.handIndex).player,
-          hoverUnit,
-          getCard(dragCard),
-          cardHasKeyword(
-            dragCard,
-            cardImbuesAt(combat, drag.handIndex),
-            'rampage'
-          )
-        )
-      : 1;
-  /** The chance each shot lands on the locked hero (0.5 Out of Range). */
-  const aimChance =
-    hoverUnit && drag ? aimHitChance(combat, drag.handIndex, hoverUnit) : 1;
+  /** Use the same combat preview for a raised card, a drag or a piercing lock. */
+  const aimModifiersOn = (index: number | null | undefined, uid: number | null) => {
+    if (index == null || uid === null) return {};
+    const cardId = combat.hand[index];
+    const unit = combat.heroes.find(hero => hero.uid === uid);
+    if (cardId === undefined || !unit) return {};
+    const card = getCard(cardId);
+    const imbues = cardImbuesAt(combat, index);
+    const dealsDamage = [...card.effects, ...imbuedEffects(imbues)].some(
+      effect => effect.kind === 'damage' || effect.kind === 'reap'
+    );
+    return {
+      isOutOfRange: aimHasRangePenalty(combat, index, unit),
+      hitChance: aimHitChance(combat, index, unit),
+      critChance: aimCritChance(combat, index, unit),
+      damageFactor: dealsDamage
+        ? playDamageFactor(positionForCard(combat, cardId, index).player, unit, card, cardHasKeyword(cardId, imbues, 'rampage'))
+        : 1,
+    };
+  };
   /**
    * PREVIEW: while a card is raised (tapped, not dragged), the heroes a
    * second tap would hit (see autoTargets), each once, and which of
@@ -371,8 +375,8 @@ export const useCombatControls = (
         )
       : [];
   /** True when the raised card's previewed hit on `uid` would kill. */
-  const isAutoAimLethal = (uid: number): boolean =>
-    heldIndex !== null && wouldFell(combat, heldIndex, [uid], uid);
+  const isAutoAimLethal = (uid: number, primaryUid = uid): boolean =>
+    heldIndex !== null && wouldFell(combat, heldIndex, [primaryUid], uid);
   /** How far the arrow has shrunk back toward the card (0..1). */
   const arrowRetract = selfTargetLocked ? 0 : drag?.pullBack ?? 0;
   /** How brightly the dragged card glows (self cards only). */
@@ -386,31 +390,33 @@ export const useCombatControls = (
     ? (selfTargetLocked ? drag?.selfPoint ?? null : dropState.target?.point ?? drag?.tip ?? null)
     : null;
 
-  // PIERCING: a Piercing card locked on a hero also hits the hero in
-  // the other row of its column, so that one gets its own arrow and lock.
-  const isPiercingDrag =
-    drag !== null &&
-    dragCard !== undefined &&
-    cardHasKeyword(dragCard, cardImbuesAt(combat, drag.handIndex), 'piercing');
-  const pierceUids =
-    isPiercingDrag && hoverUnit
-      ? heroesPiercedPast(combat.heroes, hoverUnit).map((unit) => unit.uid)
-      : [];
-  /** Where each pierced hero's arrow lands. */
-  const pierceAimPoints: Point[] = (drag?.nearHeroes ?? [])
-    .filter((hero: HeroAnchor) => pierceUids.includes(hero.uid))
-    .map((hero) => hero.point);
+  // PIERCING: connect the hit order, not the pointer-distance order of nearHeroes.
+  const pierceUids = useMemo(() => dragIndex !== undefined && hoverUid !== null
+    ? piercingPreviewTargets(combat, dragIndex, hoverUid).map(unit => unit.uid) : [], [combat, dragIndex, hoverUid]);
+  const pierceLethal = useMemo(() => new Set(dragIndex !== undefined && hoverUid !== null
+    ? pierceUids.filter(uid => wouldFell(combat, dragIndex, [...priorPicks, hoverUid], uid))
+    : []), [combat, dragIndex, hoverUid, pierceUids, priorPicks]);
+  const pierceAimPoints = pierceUids.flatMap(uid => {
+    const anchor = drag?.nearHeroes.find(hero => hero.uid === uid);
+    return anchor ? [{
+      ...anchor,
+      modifiers: aimModifiersOn(dragIndex, uid),
+      isLethal: pierceLethal.has(uid),
+    }] : [];
+  });
+  const autoAimChains = new Map(autoAimUids.map(uid => [uid, heldIndex === null ? [] :
+    piercingPreviewTargets(combat, heldIndex, uid).map(unit => unit.uid)]));
 
   // AREA CARDS: the heroes in the blast, shown red while it is held.
-  const blastUids =
+  const blastUids = useMemo(() =>
     isHolding && targetRuleOf(heldCard) === 'none'
       ? cardAreaTargets(combat.heroes, heldCard).map((unit) => unit.uid)
-      : [];
+      : [], [combat.heroes, heldCard, isHolding]);
   const isArea = blastUids.length > 0;
   // SHOCKWAVE CLEAVE: every hero the held strike will hit.
-  const cleaveUids = isHolding
+  const cleaveUids = useMemo(() => isHolding
     ? (cleaveTargetsOf(combat, heldCard) ?? []).map((unit) => unit.uid)
-    : [];
+    : [], [combat, heldCard, isHolding]);
   const isCleaveAimed = isDropLive && cleaveUids.some((uid) => uid === dropState.target?.uid);
 
   /** How a hero should look given the held card and the drag. */
@@ -523,11 +529,11 @@ export const useCombatControls = (
     pierceAimPoints,
     isDropLive,
     isLethal,
-    aimFactor,
-    aimChance,
-    critChance: hoverUnit && drag ? aimCritChance(combat, drag.handIndex, hoverUnit) : 0,
+    aimModifiers: aimModifiersOn(dragIndex, hoverUid),
     autoAimUids,
+    autoAimChains,
     isAutoAimLethal,
+    autoAimModifiersOn: (uid: number) => aimModifiersOn(heldIndex, uid),
     arrowRetract,
     selfGlow,
     aimOf,

@@ -1,8 +1,6 @@
 // ===================================================================
 // USE MOVE FAIL POPS
-// The cancel signs on screen, and `show(uid)` to pop one over a hero
-// whose pull or push failed. Each sign removes itself once its
-// animation ends.
+// Shows a brief label over a hero whose forced move failed.
 // ===================================================================
 
 import { useCallback, useRef, useState } from 'react';
@@ -13,16 +11,16 @@ import { bodyPointOf } from './useHitPops';
 export type FailPop = { id: number; point: Point };
 
 // --- CONSTANTS ---
-/** How long a sign stays (matches --animate-fail-pop). */
+/** How long a label stays (matches --animate-fail-pop). */
 const FAIL_POP_MS = 900;
 
 // --- HOOK ---
-/** The signs on screen, and `show(uid)` to pop one over a hero. */
+/** The labels on screen, and `show(uid)` to add one over a hero. */
 export const useMoveFailPops = () => {
   const [pops, setPops] = useState<FailPop[]>([]);
   const nextIdRef = useRef(0);
 
-  /** Pops a sign over the hero's body; it removes itself. */
+  /** Shows a label over the hero's body; it removes itself. */
   const show = useCallback((uid: number) => {
     const point = bodyPointOf(uid);
     if (!point) return;
