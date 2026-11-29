@@ -175,6 +175,9 @@ const armored = (def: HeroDef, armor: number): HeroDef => ({ ...def, armor });
 
 // --- CATALOG ---
 export const MIKHAEL_CHARGE_NAME = 'Heavenbreaker Charge';
+const DIVINE_SHIELD = move('Divine Shield',
+  { kind: 'protect', who: 'self', tier: 6, turns: 2 },
+  { kind: 'cleanse', who: 'self', amount: 2 });
 export const HEROES = {
   // GRUNTS (THE HORDE)
   squire: hero('Squire', 'grunt', 14, 210, 4, FRONT, [
@@ -524,7 +527,7 @@ export const HEROES = {
       signature(move("The Taxiarch's Ascension", soar(), { kind: 'protect', who: 'self', turns: 3 })),
       signature(move(HEAVEN_GATES_NAME, { kind: 'heavenGates' })),
       move(MIKHAEL_CHARGE_NAME, { kind: 'advanceSelf', lines: 2 }, strike(66)),
-      move('Divine Shield', { kind: 'protect', who: 'self', tier: 6, turns: 1 }, { kind: 'cleanse', who: 'self', amount: 2 }),
+      DIVINE_SHIELD,
       signature(move('Judgment from Above', strike(78))),
       move('Divide the Earth', strike(44), knockBack(1)),
       move('Sword of the Host', strike(25, 2)),
@@ -540,7 +543,7 @@ export const HEROES = {
         move('Light Through the Rift', { ...shoot(35), maxRange: 2 }, burn(5)),
         move('Grasp of Heaven', { ...shoot(21, 2), maxRange: 2 }, pin(1)),
         move('The Gate Trembles', guard(20)),
-        move('Divine Shield', { kind: 'protect', who: 'self', tier: 6, turns: 1 }, { kind: 'cleanse', who: 'self', amount: 2 }),
+        DIVINE_SHIELD,
         signature(move('Spear of the Last Seal', { ...shoot(62), maxRange: 2 }, dispel(), knockBack(1))),
       ],
     },

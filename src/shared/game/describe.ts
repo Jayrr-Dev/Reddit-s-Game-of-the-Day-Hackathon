@@ -1201,10 +1201,13 @@ const describeHeroEffect = (
     }
     case 'protect': {
       if (!power) return { kind: 'protect', text: allTag(effect.who) + '0', label: 'Protection 0' + toWhom(effect.who) };
-      if (effect.tier === DIVINE_PROTECTION_TIER) return {
-        kind: 'protect', text: 'VI',
-        label: 'Protection VI\n' + Math.round(DIVINE_PROTECTION_CUT * 100) + '% less damage · 1 turn.',
-      };
+      if (effect.tier === DIVINE_PROTECTION_TIER) {
+        const turns = effect.turns ?? 1;
+        return {
+          kind: 'protect', text: 'VI',
+          label: 'Protection VI\n' + Math.round(DIVINE_PROTECTION_CUT * 100) + '% less damage · ' + turns + (turns === 1 ? ' turn.' : ' turns.'),
+        };
+      }
       const duration = effect.turns === undefined ? 'Until next turn' : effect.turns + ' turns';
       if (effect.who === 'allies') return {
         kind: 'protect', text: 'ALL', label: 'Protection · All allies\nAdds 1 tier · ' + duration + '.',

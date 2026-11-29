@@ -150,6 +150,7 @@ const POPOVER_MIN_ROOM_ABOVE = 200;
  */
 const chipText = (id: StatusId, value: number): string => {
   if (id === 'momentum') return '+50%';
+  if (id === 'protection' && value === DIVINE_PROTECTION_TIER) return 'VI';
   if (isTieredStatus(id)) return tierNumeral(value);
   return String(value);
 };
@@ -226,6 +227,8 @@ const ProtectionShield = ({ tier }: { tier: number }) => {
         strokeWidth="1.2" strokeLinejoin="round" />
       <path d="M5 6 12 4.4 19 6" fill="none" stroke={capped ? '#fff0b5' : '#e0efff'}
         strokeWidth="1.1" strokeLinecap="round" />
+      {tier === DIVINE_PROTECTION_TIER && <text x="12" y="14.7" textAnchor="middle"
+        className="font-display" fontSize="8" fontWeight="900" fill="#382006">VI</text>}
       {!capped && <TierMarks rank={tier} top={8.5} height={6} stroke="#071928" />}
     </svg>
   );

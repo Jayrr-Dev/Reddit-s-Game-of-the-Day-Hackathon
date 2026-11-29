@@ -206,7 +206,7 @@ void test('Neither Mikhael phase can summon Alpha or Omega', () => {
     .every(move => move.effects.every(effect => effect.kind !== 'summon')));
 });
 
-void test('Divine Shield applies Protection VI for one turn and cleanses two of Mikhael’s afflictions in either phase', () => {
+void test('Divine Shield applies Protection VI for two turns and cleanses two of Mikhael’s afflictions in either phase', () => {
   const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'],
     heroIds: ['archangelMikhael'], might: 1, seed: 9 });
   const boss = start.heroes[0]!;
@@ -221,10 +221,16 @@ void test('Divine Shield applies Protection VI for one turn and cleanses two of 
     const shielded = beat.state.heroes[0]!;
     assert.equal(beat.state.player.hp, start.player.hp);
     assert.equal(shielded.statuses.protection, 6);
-    assert.equal(shielded.cardProtectionTurns, 1);
+    assert.equal(shielded.cardProtectionTurns, 2);
     assert.equal(protectedAmount(shielded, 300), 15);
     assert.equal((['hex', 'bleed', 'shock'] as const).filter(id => shielded.statuses[id] > 0).length, 1);
-    const expired = endTurnSteps(beat.state)[0]?.state.heroes[0];
+    const intent = describeHeroIntent(ward, [ward]).intents.find(item => item.kind === 'protect');
+    assert.equal(intent?.label, 'Protection VI\n95% less damage · 2 turns.');
+    const nextTurn = endTurn(beat.state);
+    assert.equal(nextTurn.heroes[0]?.statuses.protection, 6);
+    assert.equal(nextTurn.heroes[0]?.cardProtectionTurns, 1);
+    assert.equal(protectedAmount(nextTurn.heroes[0]!, 300), 15);
+    const expired = endTurnSteps(nextTurn)[0]?.state.heroes[0];
     assert.equal(expired?.statuses.protection, 0);
     assert.equal(expired?.statuses.malaise, 0);
   }
