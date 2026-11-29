@@ -36,7 +36,7 @@ const entriesIn = (category: GlossaryCategory): GlossaryEntry[] =>
     .filter((entry) => entry.category === category)
     .sort((a, b) => a.label.localeCompare(b.label));
 
-/** The Statuses tab, split into Buffs, Debuffs and Afflictions. */
+/** The Statuses tab, split into Buffs, Debuffs, Afflictions and Elemental. */
 const statusSections = (): MechanicsSection[] =>
   STATUS_GROUPS.map((group) => ({
     heading: STATUS_GROUP_LABEL[group],

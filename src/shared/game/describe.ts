@@ -37,6 +37,7 @@ import {
   SHOCK_BURST_FACTOR,
   STATUS_IS_AFFLICTION,
   BANE_AFFLICTIONS,
+  ELEMENTAL_AFFLICTIONS,
   UNIT_ONLY_STATUSES,
   TIERED_MAX_TIER,
   MALAISE_TURNS,
@@ -682,27 +683,30 @@ export type GlossaryCategory = 'keyword' | 'condition' | 'modifier' | 'status' |
 /**
  * How the Statuses tab splits: helpful buffs, debuffs that weaken
  * (Weaken, Vex...), and afflictions that stack up and deal damage
- * (Hex, Burn, Bleed...), plus what only enemy units use (Aloft, Fatigue, passives).
+ * (Hex, Poison, Bleed...), elemental ones (Burn, Frost, Shock), plus what only enemy units use (Aloft, Fatigue, passives).
  */
-export type StatusGroup = 'buff' | 'debuff' | 'affliction' | 'unit';
+export type StatusGroup = 'buff' | 'debuff' | 'affliction' | 'elemental' | 'unit';
 
 /** Group order and headings in the Mechanics library. */
-export const STATUS_GROUPS: readonly StatusGroup[] = ['buff', 'debuff', 'affliction', 'unit'];
+export const STATUS_GROUPS: readonly StatusGroup[] = ['buff', 'debuff', 'affliction', 'elemental', 'unit'];
 export const STATUS_GROUP_LABEL: Readonly<Record<StatusGroup, string>> = {
   buff: 'Buffs',
   debuff: 'Debuffs',
   affliction: 'Afflictions',
+  elemental: 'Elemental',
   unit: 'Unit Statuses',
 };
 
 /**
  * A status's group, read from the rules tables so it never drifts:
- * stacking damage afflictions (BANE_AFFLICTIONS), other afflictions
+ * elemental afflictions (ELEMENTAL_AFFLICTIONS), stacking damage
+ * afflictions (BANE_AFFLICTIONS), other afflictions
  * (STATUS_IS_AFFLICTION), unit-only ones (UNIT_ONLY_STATUSES), and everything else is a buff (Guard too).
  */
 const statusGroupOf = (id: StatusId | 'guard'): StatusGroup => {
   if (id !== 'guard' && UNIT_ONLY_STATUSES.has(id)) return 'unit';
   if (id === 'guard' || !STATUS_IS_AFFLICTION[id]) return 'buff';
+  if (ELEMENTAL_AFFLICTIONS.has(id)) return 'elemental';
   return BANE_AFFLICTIONS.has(id) ? 'affliction' : 'debuff';
 };
 

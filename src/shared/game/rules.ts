@@ -61,6 +61,12 @@ export const BANE_AFFLICTIONS: ReadonlySet<StatusId> = new Set([
   'shock',
 ]);
 /**
+ * ELEMENTAL AFFLICTIONS: the stacking afflictions that come from an
+ * element (Fire burns, Ice chills, Lightning shocks). The Mechanics
+ * library lists them under their own Elemental heading.
+ */
+export const ELEMENTAL_AFFLICTIONS: ReadonlySet<StatusId> = new Set(['burn', 'frost', 'shock']);
+/**
  * BLEED: a Melee or Range attack landed on a bleeding unit bites for this share of
  * its Bleed, rounded up (so even Bleed 1 bites for 1), then Bleed -1.
  */
