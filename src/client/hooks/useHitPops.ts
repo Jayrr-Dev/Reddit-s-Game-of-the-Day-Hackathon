@@ -83,8 +83,8 @@ export type Hit = {
   tick?: TickKind | undefined;
   /** Use the unique boss attack impact instead of a standard hit. */
   bossImpact?: Cue;
-  /** Shock was applied to a unit that did not already have it. */
-  initialShock?: boolean;
+  /** Stacks remaining after an actual Shock amplification. */
+  amplifiedShock?: number;
   /** The part of the player HP bar lost to this timed Shock burst. */
   shockSpan?: ShockHealthSpan;
   /** True when only the effect over the character shows (no number). */
@@ -112,6 +112,8 @@ export type HitPop = PlayerHitPop & {
 };
 
 /** What we remember about a hero between looks. */
+type CardPopFx = { burnOnlyFire?: boolean; amplifiesShock?: boolean };
+
 type HeroLook = {
   hp: number;
   guard: number;
@@ -305,13 +307,11 @@ const isSplitPop = (pop: Hit): boolean => SPLIT_POPS.has(pop.kind) || (pop.kind 
  */
 const debuffsBetween = (before: DebuffLook, after: DebuffLook): Hit[] => {
   const poisonDamage = after.poisonDamageTaken - before.poisonDamageTaken;
-  const laid: Hit[] = DEBUFFS.filter(kind => (kind !== 'poison' || poisonDamage <= 0) &&
-    (kind !== 'shock' || before.shock <= 0)).map((kind) => ({
+  const laid: Hit[] = DEBUFFS.filter(kind => kind !== 'poison' || poisonDamage <= 0).map((kind) => ({
     kind,
     amount: after[kind] - before[kind],
     blocked: 0,
     isQuiet: true,
-    ...(kind === 'shock' && before.shock <= 0 && { initialShock: true }),
   })).filter((debuff) => debuff.amount > 0);
   if (after.dispelCasts > before.dispelCasts) laid.push({ kind: 'dispel', amount: 0, blocked: 0, isQuiet: true });
   const burst = shockBurstBetween(before, after);
@@ -444,7 +444,7 @@ const heroPopsSince = (
   edge: MeleeEdge | undefined,
   strikeIndex: number,
   knockbackImpact?: readonly number[],
-  burnOnlyFire = false
+  cardFx?: CardPopFx
 ): Omit<HitPop, 'id' | 'typical'>[] =>
   [...before].flatMap(([uid, old]) => {
     const unit = heroes.find((hero) => hero.uid === uid);
@@ -473,6 +473,10 @@ const heroPopsSince = (
           poisonDamageTaken: unit.poisonDamageTaken ?? 0,
         };
     const debuffs = debuffsBetween(old, now);
+    if (!isHeroTurn && cardFx?.amplifiesShock && old.shock > 0) {
+      const amplified = debuffs.find(pop => pop.kind === 'shock');
+      if (amplified) amplified.amplifiedShock = now.shock;
+    }
     const splits = debuffs.filter(isSplitPop);
     const found = withoutSplits(hitBetween(old, now, countsBlocked), splits, old.hp);
     const hit = found ? { ...found, source, element, edge } : null;
@@ -489,7 +493,7 @@ const heroPopsSince = (
     if (hit && isBurnKill(hit)) fireHit = hit;
     else if (source === 'magic' && element === 'fire') {
       if (hit && hit.amount > 0 && !hit.tick) fireHit = hit;
-      else if (burnOnlyFire) fireHit = debuffs.find(pop => pop.kind === 'burn');
+      else if (cardFx?.burnOnlyFire) fireHit = debuffs.find(pop => pop.kind === 'burn');
     }
     const firePoint = fireHit ? afflictionPointOf(uid, 1) ?? old.point : null;
     const fireStacks = hit && isBurnKill(hit) ? old.burn : Math.max(1, now.burn - old.burn);
@@ -497,7 +501,7 @@ const heroPopsSince = (
       (pop) => ({
         ...pop,
         uid,
-        point: pop.initialShock ? afflictionPointOf(uid) ?? point : point,
+        point: pop.kind === 'shock' ? afflictionPointOf(uid) ?? point : point,
         ...(pop === fireHit && firePoint && { firePoint, fireStacks }),
         ...(pop === hit && debrisPoint && { debrisPoint }),
       })
@@ -571,7 +575,7 @@ export const useHitPops = (
   strikeIndex: number,
   fallen: readonly HeroUnit[],
   knockbackImpact?: readonly number[],
-  burnOnlyFire = false
+  cardFx?: CardPopFx
 ): HitPop[] => {
   const [pops, add] = usePopQueue<Omit<HitPop, 'id' | 'typical'>>(history);
   const lastLookRef = useRef(new Map<number, HeroLook>());
@@ -590,12 +594,12 @@ export const useHitPops = (
       isHeroTurn ? undefined : edge,
       strikeIndex,
       knockbackImpact,
-      burnOnlyFire
+      cardFx
     );
     lastLookRef.current = lookAt(heroes, lastLookRef.current);
     lastTurnRef.current = turn;
     if (hits.length > 0) add(hits);
-  }, [heroes, turn, isHeroTurn, cardType, element, edge, strikeIndex, fallen, knockbackImpact, burnOnlyFire, add]);
+  }, [heroes, turn, isHeroTurn, cardType, element, edge, strikeIndex, fallen, knockbackImpact, cardFx, add]);
 
   return pops;
 };

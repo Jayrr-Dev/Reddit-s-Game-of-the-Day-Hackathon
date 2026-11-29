@@ -167,7 +167,12 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
 const Impact = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick === 'burn' && pop.amount > 0) return <BurnEffect />;
   if (pop.kind === 'burn') return null;
-  if (pop.kind === 'shock' && pop.initialShock) return <ShockApplication />;
+  if (pop.kind === 'shock' && pop.amount > 0) {
+    return <span className="absolute inset-0" data-shock-application={pop.amount} data-shock-amplification={pop.amplifiedShock}>
+      <MagicBurst id={pop.id} element="lightning" damage={pop.amplifiedShock ?? pop.amount} />
+      <ShockApplication />
+    </span>;
+  }
   if (pop.kind === 'poison' || (pop.tick === 'poison' && pop.amount > 0)) return <PoisonEffect />;
   if (pop.kind === 'hit') return <HitMark pop={pop} />;
   if (pop.kind === 'dispel') return <DispelCircle />;

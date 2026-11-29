@@ -273,7 +273,7 @@ export const STATUS_FX: Record<FxKind, FxSpec> = {
   },
   weaken: {
     layers: [
-      { shape: 'eye', motion: 'flash', count: 1, size: 46 },
+      { shape: 'icon', motion: 'flash', count: 1, size: 46 },
       { shape: 'ring', motion: 'flash', count: 1, size: 90 },
     ],
     hasGlow: true,

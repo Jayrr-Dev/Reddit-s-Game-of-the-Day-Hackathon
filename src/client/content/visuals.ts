@@ -39,7 +39,7 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   frost: { glyph: 'iceCube', toneClass: 'text-frost' },
   shock: { glyph: 'bolt', toneClass: 'text-shock' },
   bleed: { glyph: 'drop', toneClass: 'text-bleed' },
-  weaken: { glyph: 'eye', toneClass: 'text-weaken' },
+  weaken: { glyph: 'weaken', toneClass: 'text-weaken' },
   vex: { glyph: 'crackedShield', toneClass: 'text-vex' },
   enfeeble: { glyph: 'shatter', toneClass: 'text-enfeeble' },
   hitLimit: { glyph: 'padlock', toneClass: 'text-hex' },

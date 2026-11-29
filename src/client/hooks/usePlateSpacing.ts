@@ -55,6 +55,7 @@ function fitHeldCard(slot: HTMLElement, frame: DOMRect, sx: number, sy: number, 
 
 type Placement = { shift: number; lift: number; labelOffset: number };
 type PlacementMotion = Placement & { at: number };
+type ReliefSolution = { roster: string; key: number[]; targets: Placement[] };
 
 /**
  * REPOSITION WALK PACE: how heroes walk to a new spot when the field
@@ -100,6 +101,7 @@ function fitPlate(natural: Box, placed: readonly Box[], figures: readonly Box[],
 /** Follow the models with separate head and feet anchors in one read/write pass. */
 export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes: readonly HeroUnit[], introPlaying: boolean) => {
   const placements = useRef(new WeakMap<HTMLElement, PlacementMotion>());
+  const solved = useRef<ReliefSolution | null>(null);
   useLayoutEffect(() => {
     const motion = placements.current;
     const field = fieldRef.current;
@@ -110,6 +112,7 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
     if (!field || !layer) return;
     // Plates are hidden during the cinematic. Re-layout must not steer a falling boss.
     if (introPlaying) {
+      solved.current = null;
       field.querySelectorAll<HTMLElement>('[' + HERO_LAYOUT_ATTR + ']').forEach(layout => {
         layout.style.removeProperty('translate');
         layout.removeAttribute('data-spacing-walk');
@@ -133,8 +136,6 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         ? [{ visual, plate, intent, health, figure, layout, hitbox, unit }] : [];
     });
     let entries = findPlates();
-    let previous: number[] = [];
-    let targets: (Placement | undefined)[] = [];
     const position = (time = performance.now()) => {
       const bounds = layer.getBoundingClientRect();
       if (!bounds.width || !bounds.height || !entries.length) return;
@@ -186,11 +187,16 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
           intentBox, healthBox: { ...healthBox, left: healthBox.left + shift * sx, top: healthBox.top + lift * sy },
           nameWidth: name?.offsetWidth ?? 0, nameHeight: name?.offsetHeight ?? 0 };
       });
-      const key = [frame.width, frame.height, top, ...measures.flatMap(({width, natural, silhouette, relief, ground}) =>
-        [width, natural.width, natural.height, natural.left, natural.top, silhouette.top, silhouette.width, silhouette.height,
-          relief.feet.x, relief.feet.y, relief.body.width, relief.body.height, relief.health.width, relief.health.height, ground.width, ground.height])];
-      if (hasMoved(previous, key)) {
-        previous = key;
+      // Only re-seat for a physical layout change. Intent labels and status
+      // rows update independently; using their changing bounds as an
+      // invalidation source can keep a unit walking between relief spots.
+      const roster = entries.map(({ unit }) => [unit.uid, unit.row, unit.col].join(':')).join('|');
+      const key = [frame.width, frame.height, top, ...measures.flatMap(({ relief, ground }) => [
+        relief.feet.x, relief.feet.y,
+        relief.body.width, relief.body.height, ground.width, ground.height,
+      ])];
+      let solution = solved.current;
+      if (!solution || solution.roster !== roster || hasMoved(solution.key, key)) {
         const groundBottom = Math.max(...measures.map(({ground}) => ground.top + ground.height));
         const layoutFrame = { ...frame, height: groundBottom - frame.top };
         const offsets = chooseReliefOffsets(measures.map(({relief, natural, ground}) => {
@@ -206,7 +212,7 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         const figures = measures.map(({silhouette}, i) => ({
           ...silhouette, left: silhouette.left + offsets[i]!.x, top: silhouette.top + offsets[i]!.y,
         }));
-        targets = measures.map(({ width, natural, naturalTop }, i) => {
+        const targets = measures.map(({ width, natural, naturalTop }, i) => {
           const { x: shift, y: lift } = offsets[i]!;
           if (!width || !natural.height) return { shift, lift, labelOffset: 0 };
           const aboveHead = naturalTop + lift;
@@ -216,7 +222,10 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
           placed.push(box);
           return { shift, lift, labelOffset: box.top - naturalTop - lift };
         });
+        solution = { roster, key, targets };
+        solved.current = solution;
       }
+      const stableTargets = solution.targets;
       // The model and portaled plate use the same interpolated offset. The
       // base anchor still follows attacks and row transitions without lag.
       const reduced = prefersReducedMotion();
@@ -229,7 +238,7 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
       const heldObstacles = held ? [...playerHud] : [];
       measures.forEach(({ center, scaleX, scaleY, naturalTop, healthY, nameHeight, nameWidth }, i) => {
         const { plate, layout } = entries[i]!;
-        const target = targets[i];
+        const target = stableTargets[i];
         if (!target) return;
         const prior = motion.get(layout);
         const dt = clamp(time - (prior?.at ?? time), 0, 34);
@@ -277,7 +286,7 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
       if (held) fitHeldCard(held, bounds, sx, sy, heldObstacles);
     };
     // React inserts portal children in a second commit; the field can already have its final size.
-    const mounted = new MutationObserver(() => { entries = findPlates(); previous = []; position(); });
+    const mounted = new MutationObserver(() => { entries = findPlates(); position(); });
     mounted.observe(layer, { childList: true });
     position();
     let frameId = 0;

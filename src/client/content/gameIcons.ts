@@ -14,7 +14,7 @@ import { SKILL_ICONS } from './skillIcons';
 export type GameIcon = { path: string; author: string; source: string };
 
 // --- ICONS ---
-export const GAME_ICONS: Record<Exclude<GlyphName, 'eyeOff' | 'vomit' | 'accuracyEye' | 'fatigueOrb' | 'cleanseSpark' | 'longrangeArrow' | 'buffUp' | 'ruleX' | 'iceCube'>, GameIcon> = {
+export const GAME_ICONS: Record<Exclude<GlyphName, 'eyeOff' | 'vomit' | 'accuracyEye' | 'fatigueOrb' | 'cleanseSpark' | 'longrangeArrow' | 'buffUp' | 'ruleX' | 'iceCube' | 'weaken'>, GameIcon> = {
   dispelSeal: {
     author: 'Villain Run',
     source: '',
