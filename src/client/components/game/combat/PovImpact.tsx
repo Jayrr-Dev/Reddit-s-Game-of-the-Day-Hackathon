@@ -260,7 +260,8 @@ export const PovImpact = ({
     for (const pop of hits) {
       if (!pop.heavenGate || pop.kind !== 'hit' || pop.id <= lastGateSound.current) continue;
       lastGateSound.current = pop.id;
-      if (!shakeRef.current?.closest('[inert]')) playHeavenGateCue('impact', pop.heavenGate.index);
+      if (!shakeRef.current?.closest('[inert]'))
+        playHeavenGateCue('impact', pop.heavenGate.index, pop.heavenGate.sealOffset !== undefined);
     }
   }, [hits, shakeRef]);
   const gateRecoil = useRef<Animation | undefined>(undefined);
