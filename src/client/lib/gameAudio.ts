@@ -144,7 +144,39 @@ export const playUnitDeath = (heroId: HeroId) => {
   nextDeathByVoice.set(voice, index + 1);
   playSound(cue, 1, voice === 'sol' || voice === 'rio' ? .96 : .82);
 };
-const voices = new Map<HTMLAudioElement, number>();
+// Keep a whole meteor shower audible without stealing slots from other combat cues.
+const FIRE_CUES = { crash: ['fireCrashA', 'fireCrashB'], burnTick: ['burnTickA', 'burnTickB', 'burnTickC', 'burnTickD'] } as const satisfies Record<string, readonly Sound[]>;
+const FIRE_VOICES = new Set<Sound>(['meteorExplosion', 'magicFire', ...Object.values(FIRE_CUES).flat()]);
+const STACKABLE_COMBAT_CUES = new Set<Sound>([
+  'blade', 'bladeHit', 'blunt', 'bluntImpact', 'arrow', 'swiftArrow', 'siegeArrow', 'arrowHit', 'shotMiss',
+  'arcane', 'magicArcaneHit', 'magicIce', 'magicIceHit', 'magicLightning', 'magicLightningHit',
+  'shock', 'shockBurst', 'poison', 'bleedBite', 'hexTrigger', 'guard', 'knockback', 'enemyKnockback',
+]);
+type VoiceGroup = 'fire' | 'combat' | 'other';
+const VOICE_LIMIT: Record<VoiceGroup, number> = { fire: 12, combat: 12, other: 5 };
+const REPEAT_CUE_GAP_MS = 90;
+type Voice = { gain: number; group: VoiceGroup };
+const voices = new Map<HTMLAudioElement, Voice>();
+
+/** Leave headroom as several battle transients play together. */
+function updateVoiceVolumes() {
+  const battleCount = [...voices.values()].filter(voice => voice.group !== 'other').length;
+  const battleHeadroom = 1 / Math.sqrt(Math.max(1, battleCount));
+  const volume = (volumes.sfx / 100) ** 2;
+  for (const [sound, voice] of voices)
+    sound.volume = Math.min(1, volume * voice.gain * (voice.group === 'other' ? 1 : battleHeadroom));
+}
+
+/** Release a voice without letting another cue type steal its slot. */
+function reserveVoice(group: VoiceGroup) {
+  const peers = [...voices].filter(([, voice]) => voice.group === group);
+  if (peers.length < VOICE_LIMIT[group]) return;
+  const oldest = peers[0]?.[0];
+  if (oldest) {
+    voices.delete(oldest);
+    oldest.pause();
+  }
+}
 const preloaded = new Map<Sound, HTMLAudioElement>();
 const lastCue = new Map<Sound, number>();
 let unlocked = false;
@@ -200,7 +232,7 @@ export function installGameAudio(root: HTMLElement) {
 export function setVolume(channel: AudioChannel, value: number) {
   volumes[channel] = Math.max(0, Math.min(100, value));
   try { localStorage.setItem(storageKey(channel), String(volumes[channel])); } catch { /* Session only. */ }
-  if (channel === 'sfx') for (const [voice, gain] of voices) voice.volume = (volumes.sfx / 100) ** 2 * gain;
+  if (channel === 'sfx') updateVoiceVolumes();
   subscribers.forEach(notify => notify());
 }
 
@@ -208,34 +240,38 @@ export function setVolume(channel: AudioChannel, value: number) {
 export function playSound(name: Sound, rate = 1, gain = 1) {
   if (!volumes.sfx || document.hidden) return;
   const now = performance.now();
-  // Meteors already play once per visual impact; never drop one when frames bunch up.
-  if (name !== 'meteorExplosion' && now - (lastCue.get(name) ?? -Infinity) < 90) return;
-  lastCue.set(name, now);
-  if (voices.size >= 5) {
-    const oldest = voices.keys().next().value;
-    if (oldest) { oldest.pause(); voices.delete(oldest); }
+  const group = FIRE_VOICES.has(name) ? 'fire' : STACKABLE_COMBAT_CUES.has(name) ? 'combat' : 'other';
+  if (group === 'other') {
+    if (now - (lastCue.get(name) ?? -Infinity) < REPEAT_CUE_GAP_MS) return;
+    lastCue.set(name, now);
   }
+  reserveVoice(group);
   const cached = preloaded.get(name);
   const voice = cached && !voices.has(cached) ? cached : new Audio(sounds[name]);
   if (voice.currentTime > 0) voice.currentTime = 0;
   const mixedGain = deathMixCues.has(name) ? gain * DEATH_MIX_GAIN : gain;
-  voices.set(voice, mixedGain);
-  voice.volume = (volumes.sfx / 100) ** 2 * mixedGain;
+  const entry: Voice = { gain: mixedGain, group };
+  voices.set(voice, entry);
+  updateVoiceVolumes();
   voice.playbackRate = rate;
   voice.preservesPitch = false;
-  voice.onended = () => { voices.delete(voice); };
-  void voice.play().catch(() => { voices.delete(voice); });
-  return () => {
-    voice.pause();
+  const release = () => {
+    if (voices.get(voice) !== entry) return;
     voices.delete(voice);
+    updateVoiceVolumes();
+  };
+  voice.onended = release;
+  void voice.play().catch(release);
+  return () => {
+    if (voices.get(voice) !== entry) return;
+    voice.pause();
+    release();
   };
 }
 
 export const playDraw = () => playSound('draw');
 
 // --- FIRE CUES ---
-/** Each fire moment rotates its takes so repeated hits don't sound copy-pasted. */
-const FIRE_CUES = { crash: ['fireCrashA', 'fireCrashB'], burnTick: ['burnTickA', 'burnTickB', 'burnTickC', 'burnTickD'] } as const satisfies Record<string, readonly Sound[]>;
 const nextFireTake = new Map<keyof typeof FIRE_CUES, number>();
 
 /** Fireball landing (crash, then lingering ground flames) or a Burn tick crackle. */

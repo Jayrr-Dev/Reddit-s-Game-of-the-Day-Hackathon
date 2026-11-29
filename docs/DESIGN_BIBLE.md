@@ -6,6 +6,10 @@ Slay the Spire is the benchmark for how Villain Run should feel and read. Hearth
 
 Make it possible to play five or more cards in quick succession without stutter, swallowed input, or the wrong target. Confirm input immediately. Keep animations and effects readable, but don't make the player wait through them to play the next legal card. Test the sequence in the narrow Reddit view as well as full screen.
 
+## Fast hits keep their sounds
+
+Play one impact cue per landed hit in volleys, meteor showers, and multi-hit attacks. Let those cues overlap and lower their combined level as the mix gets busier. Keep enough reserved capacity that Fire, other combat effects, and UI cues do not cut each other off. Group repeated menu and hover sounds instead of stacking them.
+
 ## Color shows what matters
 
 Keep the board, frames, and decoration muted. Save strong color and motion for playable cards, valid targets, and threats. Use a clean, curved targeting arrow with an obvious endpoint. Enemy intent must be easy to see against any arena. Color reinforces meaning; icons and labels still carry it on their own.
