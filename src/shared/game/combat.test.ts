@@ -1256,6 +1256,9 @@ void test('cleanse removes one random affliction and leaves buffs alone', () => 
 });
 
 void test('the Purge card cleanses one of your afflictions', () => {
+  assert.ok(describeCard('purge').includes('Cleanse 1'));
+  assert.ok(describeCard('darkRenewal').includes('Cleanse 1'));
+  assert.ok(describeCard('purifyingRune').some(line => line.includes('Cleanse 1')));
   const start = withHand(fightWith(['backhand']), ['purge']);
   const sick = {
     ...start,

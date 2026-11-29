@@ -387,7 +387,7 @@ export const describeCardEffect = (
     case 'momentum':
       return STATUS_INFO.momentum.label;
     case 'cleanse':
-      return CLEANSE_INFO.label;
+      return cleanseRule();
     case 'dispel':
       return `Dispel ${effect.amount}${areaWord(effect.target)}`;
     case 'disrupt':
@@ -592,6 +592,9 @@ export const CLEANSE_INFO: StatusInfo = {
   label: 'Cleanse',
   description: 'Removes **1** random affliction from you',
 };
+
+/** Cards and Imbues currently remove exactly one affliction. */
+const cleanseRule = () => CLEANSE_INFO.label + ' 1';
 
 /**
  * THE GLOSSARY: every word with a meaning of its own (statuses,
@@ -811,7 +814,7 @@ export const describeImbueGift = (
 
 /**
  * A short tag for an imbue, small enough for the badge on a card in
- * hand: "Hold", "Poison 3", "Cleanse", "+2 dmg".
+ * hand: "Hold", "Poison 3", "Cleanse 1", "+2 dmg".
  */
 export const imbueTag = (gift: ImbueGift): string => {
   if (gift.kind === 'keyword') return KEYWORD_LABEL(gift.keyword, gift.pierceCount);
@@ -850,7 +853,7 @@ export const imbueTag = (gift: ImbueGift): string => {
     case 'reap':
       return 'Reap';
     case 'cleanse':
-      return 'Cleanse';
+      return cleanseRule();
     case 'dispel':
       return `Dispel ${effect.amount}`;
     case 'disrupt':
