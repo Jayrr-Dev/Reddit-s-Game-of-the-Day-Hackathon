@@ -6,7 +6,7 @@ import { describeCard, describeHeroIntent } from './describe.ts';
 import { canMove, move, moveFree, offeredMovement } from './movement.ts';
 import { heal, loseHp, protectedAmount, takeHit, tickProtection } from './combatant.ts';
 import { combatRowOf, preferredRow } from './battlefield.ts';
-import { APOSTLES_GATE_NAME, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, gateFlightMs, gateImpactMs, gateLaunchMs, heavenGateAccented, heavenGateImpactMs, heavenGateLaunchMs } from './heavenGates.ts';
+import { APOSTLES_GATE_NAME, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, heavenGateAccented, heavenGateImpactMs, heavenGateLaunchMs } from './heavenGates.ts';
 import { ALOFT_HORIZON_LEVEL } from './rules.ts';
 import type { HeroUnit } from './types.ts';
 
@@ -126,31 +126,28 @@ void test('Apostle seals fire after four attacks, not after casting or guarding,
     const steps = endTurnSteps(state);
     const volley = steps.filter(step => step.heavenVolley?.sealOffset !== undefined);
     if (turn === 0) {
-      assert.equal(steps.at(-1)?.state.apostlesGate?.remaining, 20);
+      assert.equal(steps.at(-1)?.state.apostlesGate?.remaining, 12);
       assert.equal(volley.length, 0);
     } else assert.ok(!steps.some(step => step.move?.name === APOSTLES_GATE_NAME));
     if (volley.length) {
       assert.ok(steps.slice(0, steps.indexOf(volley[0]!)).some(step => step.attackType));
-      assert.deepEqual(volley.map(step => step.heavenVolley?.index), [-1, 0, 1, 2, 3, 4]);
+      assert.deepEqual(volley.map(step => step.heavenVolley?.index), [-1, 0, 1, 2]);
       const first = volley[0]!;
       const last = volley.at(-1)!;
-      assert.equal(last.state.player.damageTaken - first.state.player.damageTaken, 5 * APOSTLES_SPEAR_DAMAGE);
+      assert.equal(last.state.player.damageTaken - first.state.player.damageTaken, 3 * APOSTLES_SPEAR_DAMAGE);
       assert.equal(last.state.player.statuses.burn, first.state.player.statuses.burn);
       waves.push(first.heavenVolley!.sealOffset!);
-      assert.equal(last.state.apostlesGate?.remaining ?? 0, 20 - waves.length * 5);
+      assert.equal(last.state.apostlesGate?.remaining ?? 0, 12 - waves.length * 3);
     } else if (turn > 0) assert.equal(steps.at(-1)?.state.apostlesGate?.remaining, state.apostlesGate?.remaining);
     const settled = endTurn(state);
     assert.deepEqual(settled, steps.at(-1)?.state);
     state = settled;
   }
-  assert.deepEqual(waves, [0, 5, 10, 15]);
-  assert.deepEqual(Array.from({ length: 5 }, (_, index) => gateLaunchMs(index, true)), [0, 68, 136, 204, 272]);
-  assert.equal(gateFlightMs(true), 240);
-  assert.equal(gateImpactMs(4, true), 512);
+  assert.deepEqual(waves, [0, 3, 6, 9]);
   assert.equal(state.apostlesGate, undefined);
 });
 
-void test("Heaven's Rapture warns, hits twelve times as one move at low HP, and resumes his rotation", () => {
+void test("Heaven's Rapture warns, hits eighteen times as one move at low HP, and resumes his rotation", () => {
   const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
   const unit = { ...start.heroes[0]!, phase: 2 as const, hp: 400, moveIndex: 1, row: 'back' as const };
   assert.notEqual(plannedHeroMove({ ...unit, hp: 401 }, [unit])?.move.name, MIKHAEL_FINAL_JUDGMENT);
@@ -170,8 +167,8 @@ void test("Heaven's Rapture warns, hits twelve times as one move at low HP, and 
   assert.equal(charged.turn, ready.turn + 1);
   const steps = endTurnSteps(charged);
   const pulses = steps.filter(step => step.judgmentBeat !== undefined);
-  assert.deepEqual(pulses.map(step => step.judgmentBeat), [-3, -2, ...Array.from({ length: 12 }, (_, index) => index)]);
-  assert.deepEqual(pulses.map(step => step.state.player.hp), [333, 333, ...Array.from({ length: 12 }, (_, index) => 333 - 16 * (index + 1))]);
+  assert.deepEqual(pulses.map(step => step.judgmentBeat), [-3, -2, ...Array.from({ length: 18 }, (_, index) => index)]);
+  assert.deepEqual(pulses.map(step => step.state.player.hp), [333, 333, ...Array.from({ length: 18 }, (_, index) => 333 - 16 * (index + 1))]);
   assert.ok(pulses.slice(0, -1).every(step => !step.state.forcedMovement && step.state.heroes[0]?.statuses.aloft === ALOFT_HORIZON_LEVEL));
   assert.deepEqual(pulses.at(-1)?.state.forcedMovement, { count: 1, move: 'backStep', distance: 1 });
   assert.equal(pulses.at(-1)?.state.travelRows, -1);

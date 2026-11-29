@@ -2693,7 +2693,7 @@ const heavenVolleySteps = (state: CombatState, actor: HeroUnit, forecast: boolea
   if (!gate) return [];
   const { seed } = gate;
   const remaining = apostles ? state.apostlesGate?.remaining ?? 0 : HEAVEN_GATES_COUNT;
-  const count = apostles ? Math.min(remaining, APOSTLES_SPEARS_PER_VOLLEY) : HEAVEN_GATES_COUNT;
+  const count = apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_COUNT;
   const volley = (index: number): HeavenVolley => ({
     seed, index, ...(apostles && { sealOffset: APOSTLES_GATE_COUNT - remaining }),
   });

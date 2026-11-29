@@ -8,7 +8,7 @@ import { MagicCircle } from '../fx/MagicCircle';
 import './heaven-gates.css';
 
 const GATE_COLUMNS = 10;
-const APOSTLES_COLUMNS = 5;
+const APOSTLES_COLUMNS = 6;
 const GATE_SKY_TOP = 9;
 const GATE_SKY_DEPTH = 39;
 const GATE_REVEAL_STAGGER_MS = 40;
@@ -69,7 +69,7 @@ export const HeavenGatesLayer = memo(function HeavenGatesLayer({ seed, remaining
 }) {
   const apostles = sealOffset !== undefined;
   const offset = sealOffset ?? 0;
-  const volleySize = apostles ? Math.min(APOSTLES_GATE_COUNT - offset, APOSTLES_SPEARS_PER_VOLLEY) : HEAVEN_GATES_COUNT;
+  const volleySize = apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_COUNT;
   const flight = gateFlightMs(apostles);
   const layer = useRef<HTMLDivElement>(null);
   const seals = useRef<HTMLDivElement>(null);
@@ -138,7 +138,7 @@ export const HeavenGatesLayer = memo(function HeavenGatesLayer({ seed, remaining
         animation.currentTime = Math.min(time, to);
         if (time >= to) active.splice(i, 1);
       }
-      // Walk only the current volley’s spearheads on their own arc, lining each tip up with its contact.
+      // Walk only the three spearheads on their own arc, lining each tip up with its contact.
       for (const { head, trail, length, start } of spearheads) {
         const progress = (time - start) / flight;
         if (progress < 0 || progress >= 1) { head.setAttribute('visibility', 'hidden'); continue; }

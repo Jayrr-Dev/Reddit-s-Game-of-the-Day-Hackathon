@@ -176,7 +176,9 @@ const armored = (def: HeroDef, armor: number): HeroDef => ({ ...def, armor });
 // --- CATALOG ---
 export const MIKHAEL_SKY_CHARGE = 'Skybreak Trinity';
 export const MIKHAEL_FINAL_JUDGMENT = "Heaven's Rapture";
-export const MIKHAEL_JUDGMENT_PULSES = 12;
+export const MIKHAEL_JUDGMENT_PULSES = 18;
+export const MIKHAEL_RAPTURE_TRAVEL_MS = 600;
+export const MIKHAEL_RAPTURE_PULSE_MS = 300;
 export const MIKHAEL_RAPTURE_SKY_OPEN = -2;
 export const MIKHAEL_RAPTURE_STAR_FLARE = -3;
 export const MIKHAEL_JUDGMENT_HP = 0.2;

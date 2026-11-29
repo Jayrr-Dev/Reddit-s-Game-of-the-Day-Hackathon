@@ -140,7 +140,7 @@
   translate: -50% 0;
   width: max(150%, 96cqh);
   transform-origin: 50% 0;
-  animation: rapture-beam-arrive 900ms cubic-bezier(.25, .08, .32, 1) both;
+  animation: rapture-beam-arrive cubic-bezier(.25, .08, .32, 1) both;
 }
 .rapture-beam-shape {
   width: 100%;

@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ATTACK_MS, SWORD_FIRST_IMPACT_MS, TRANSFORMATION_MS } from '../content/cervielBladePoses';
 import { endTurnSteps, type TurnStep } from '../../shared/game/combat';
-import { MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../shared/game/heroes';
+import { MIKHAEL_RAPTURE_TRAVEL_MS, MIKHAEL_RAPTURE_PULSE_MS, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../shared/game/heroes';
 import { HEAVEN_GATES_ELEMENT, gateFlightMs, gateImpactMs } from '../../shared/game/heavenGates';
 import type { RunAction } from '../../shared/game/run';
 import type { CombatState, HeroMove } from '../../shared/game/types';
@@ -58,8 +58,8 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   const before = steps[index - 1];
   // One long beam; the last pulse pushes the player before its light dies away.
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_STAR_FLARE) return 520;
-  if (step?.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) return 960;
-  if (step?.judgmentBeat !== undefined) return step.judgmentBeat < 0 ? 1250 : next?.judgmentBeat === undefined ? 1050 : 490;
+  if (step?.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) return MIKHAEL_RAPTURE_TRAVEL_MS;
+  if (step?.judgmentBeat !== undefined) return step.judgmentBeat < 0 ? 1250 : next?.judgmentBeat === undefined ? 1050 : MIKHAEL_RAPTURE_PULSE_MS;
   if (step?.skyChargeBeat !== undefined) return step.skyChargeBeat === -1 ? 470 : step.skyChargeBeat === 2 ? 630 : 285;
   if (step?.heavenVolley) {
     const apostles = step.heavenVolley.sealOffset !== undefined;

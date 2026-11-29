@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import skyArt from '../../../assets/terrain/boss/mikhael-rapture-sky.webp';
-import { MIKHAEL_FINAL_JUDGMENT, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../../../shared/game/heroes';
+import { MIKHAEL_FINAL_JUDGMENT, MIKHAEL_RAPTURE_TRAVEL_MS, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../../../shared/game/heroes';
 import { useProgressiveImage } from '../../../hooks/useProgressiveImage';
 import { MagicCircle } from '../fx/MagicCircle';
 import './mikhael-judgment.css';
@@ -47,7 +47,7 @@ export function MikhaelJudgment({ beat, closing }: { beat: number; closing: bool
       <div className="rapture-seal-seed" aria-hidden="true" />
       <MagicCircle className="rapture-seal-form" complexity="complex" seed={281} color="#fff0ca" />
     </div>
-    {firing && <div className="mikhael-judgment-beam" aria-hidden="true">
+    {firing && <div className="mikhael-judgment-beam" style={{ animationDuration: `${MIKHAEL_RAPTURE_TRAVEL_MS}ms` }} aria-hidden="true">
       <RaptureBeam />
       <div className="rapture-beam-hot-core" />
       {beat >= 0 && <div className="rapture-near-light" />}
