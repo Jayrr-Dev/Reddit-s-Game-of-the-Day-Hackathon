@@ -566,7 +566,8 @@ export const CombatView = ({
     heroTurn.element,
     heroTurn.bladeStep ? 'sharp' : undefined,
     incomingImpactDelay,
-    heroTurn.bossImpact
+    heroTurn.bossImpact,
+    volley
   );
   useEffect(() => {
     if (viewRef.current?.closest('[inert]')) return;

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATE_STAGGER_MS } from '../../../../shared/game/heavenGates';
 import { nextFloat, shuffle } from '../../../../shared/game/rng';
 import { playSound } from '../../../lib/gameAudio';
+import { heavenGateAim } from '../../../lib/heavenGateAim';
 import { MagicCircle } from '../fx/MagicCircle';
 import './heaven-gates.css';
 
@@ -36,11 +37,16 @@ function gateLayout(seed: number) {
     const [y, b] = nextFloat(a);
     const [scale, c] = nextFloat(b);
     rng = c;
+    const depth = (Math.floor(position / GATE_COLUMNS) + .5 + (y - .5) * .54) / GATE_ROWS;
+    const perspective = .72 + depth * .56;
+    const size = (16 + scale * 9) * 1.2 * perspective;
     return {
       x: 3 + ((position % GATE_COLUMNS) + .5 + (x - .5) * .52) * 94 / GATE_COLUMNS,
       y: 12 + (Math.floor(position / GATE_COLUMNS) + .5 + (y - .5) * .54) * 48 / GATE_ROWS,
-      size: 16 + scale * 9,
-      spinSeconds: 28 + ((index * 23) % HEAVEN_GATES_COUNT) * 0.64,
+      size,
+      maxWidth: 5.6 * 1.2 * perspective,
+      opacity: Math.min(.96, .29 + size * .022),
+      spinSeconds: 19 + ((index * 23) % HEAVEN_GATES_COUNT) * 0.44,
       spinDelay: -Math.abs(c % 21),
       revealDelay: index * GATE_REVEAL_STAGGER_MS,
       fireDelay: index * HEAVEN_GATE_STAGGER_MS,
@@ -56,31 +62,26 @@ export const HeavenGatesLayer = ({ seed, remaining, firing, spent }: {
   const layer = useRef<HTMLDivElement>(null);
   const gates = useMemo(() => gateLayout(seed), [seed]);
   const [plane, setPlane] = useState<Element | null>(null);
-  const [geometry, setGeometry] = useState<{ x: number; y: number; left: number; top: number; width: number; height: number }>();
+  const [geometry, setGeometry] = useState<{ left: number; top: number; width: number; height: number }>();
   useLayoutEffect(() => {
     const arena = layer.current;
     const table = arena?.closest('.dueling-table');
-    const healthBar = table?.querySelector('.table-player-health');
     const sealPlane = table?.querySelector('[data-heaven-seal-plane]');
-    if (!arena || !healthBar || !sealPlane) return;
+    if (!arena || !sealPlane) return;
     setPlane(sealPlane);
     const measure = () => {
       const field = arena.getBoundingClientRect();
-      const player = healthBar.getBoundingClientRect();
       const seals = sealPlane.getBoundingClientRect();
       if (field.width > 0 && field.height > 0) setGeometry({
         left: ((seals.left - field.left) / field.width) * 1000,
         top: ((seals.top - field.top) / field.height) * 1000,
         width: seals.width / field.width * 10,
         height: seals.height / field.height * 10,
-        x: ((player.left + player.width / 2 - field.left) / field.width) * 100,
-        y: ((player.top + player.height / 2 - field.top) / field.height) * 100,
       });
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(arena);
-    observer.observe(healthBar);
     observer.observe(sealPlane);
     return () => observer.disconnect();
   }, [firing]);
@@ -91,7 +92,7 @@ export const HeavenGatesLayer = ({ seed, remaining, firing, spent }: {
   useEffect(() => {
     if (!plane || firing || spent || openingCue.current === seed) return;
     openingCue.current = seed;
-    playSound('mikhaelSealOpen', 1, .88);
+    playSound('mikhaelSealReveal', 1, .96);
   }, [plane, seed, firing, spent]);
   return <div ref={layer} className="heaven-gates">
     {!spent && <span className="heaven-gates-count" role="status">
@@ -100,7 +101,8 @@ export const HeavenGatesLayer = ({ seed, remaining, firing, spent }: {
     {plane && createPortal(<div className="heaven-gates-seals" data-firing={firing || undefined} data-spent={spent || undefined}
       style={{ '--gate-close-time': `${GATE_CLOSE_MS}ms` } as CSSProperties}>
     {gates.map(gate => <div key={gate.seed} className="heaven-gate" style={{
-      left: `${gate.x}%`, top: `${gate.y}%`, width: `min(${gate.size}px, 5.6%)`,
+      left: gate.x + '%', top: gate.y + '%', width: 'min(' + gate.size + 'px, ' + gate.maxWidth + '%)',
+      '--gate-opacity': gate.opacity,
       '--gate-reveal-delay': `${gate.revealDelay}ms`, '--gate-fire-delay': `${gate.fireDelay}ms`,
       '--gate-close-delay': `${gate.closeDelay}ms`,
       '--gate-spin-time': `${gate.spinSeconds}s`,
@@ -112,10 +114,11 @@ export const HeavenGatesLayer = ({ seed, remaining, firing, spent }: {
     </div>)}
     </div>, plane)}
     {firing && !spent && geometry && <svg className="heaven-gates-bolts" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-      {gates.map(gate => {
+      {gates.map((gate, index) => {
         const { left, top, width, height } = geometry;
         const x = left + gate.x * width, y = top + gate.y * height;
-        const tx = geometry.x * 10, ty = geometry.y * 10;
+        const target = heavenGateAim(seed, index);
+        const tx = target.x * 10, ty = target.y * 10;
         const path = `M${x} ${y} Q${(x + tx) / 2 - 28} ${(y + ty) / 2 - 78} ${tx} ${ty}`;
         return <g key={gate.seed} style={{ animationDelay: `${gate.fireDelay}ms`, '--bolt-time': `${HEAVEN_GATE_FLIGHT_MS}ms` } as CSSProperties}>
           <path className="heaven-bolt-bloom" pathLength="1" d={path} />

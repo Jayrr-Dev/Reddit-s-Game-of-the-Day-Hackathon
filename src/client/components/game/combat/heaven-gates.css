@@ -31,8 +31,8 @@
 }
 @keyframes heaven-gate-open {
   from { transform: scale(0); opacity: 0; }
-  65% { transform: scale(1.10); opacity: 1; }
-  to { transform: scale(1); opacity: .94; }
+  65% { transform: scale(1.10); opacity: min(1, calc(var(--gate-opacity, .94) + .085)); }
+  to { transform: scale(1); opacity: var(--gate-opacity, .94); }
 }
 .heaven-gate-ring { width: 100%; height: 100%; transform: rotate(-8deg); transform-origin: 50% 50%; }
 .heaven-gate-spin {
@@ -42,7 +42,11 @@
 @keyframes heaven-gate-spin { to { transform: rotate(1turn); } }
 .heaven-gates-seals[data-firing] .heaven-gate-ring { animation: heaven-gate-fire 190ms var(--gate-fire-delay) ease-out forwards; }
 @keyframes heaven-gate-fire {
-  40% { transform: rotate(-8deg) scale(1.28); opacity: 1; filter: brightness(1.55); }
+  32% {
+    transform: rotate(-8deg) scale(1.67);
+    opacity: 1;
+    filter: brightness(2.35) drop-shadow(0 0 5px #ffe8a0);
+  }
   100% { transform: rotate(-8deg) scale(.94); opacity: .58; }
 }
 .heaven-gates-seals[data-firing][data-spent] .heaven-gate-ring {
@@ -79,7 +83,7 @@
       heaven-gate-close-fade var(--gate-close-time) var(--gate-close-delay) forwards;
   }
   .heaven-gates-bolts { display: none; }
-  @keyframes heaven-gate-reveal-fade { from { opacity: 0; } to { opacity: .94; } }
+  @keyframes heaven-gate-reveal-fade { from { opacity: 0; } to { opacity: var(--gate-opacity, .94); } }
   @keyframes heaven-gate-fade { to { opacity: .58; } }
   @keyframes heaven-gate-close-fade { from { opacity: .58; } to { opacity: 0; } }
 }

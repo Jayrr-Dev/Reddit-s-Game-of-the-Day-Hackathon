@@ -10,15 +10,17 @@ export const MagicBurst = memo(function MagicBurst({
   id,
   element,
   damage,
+  holyBlast = false,
 }: {
   id: number;
   damage: number;
   element?: MagicElement | undefined;
+  holyBlast?: boolean;
 }) {
   const halo = useId();
   const look = element ? ELEMENT_LOOK[element] : undefined;
-  const energy = look?.energy ?? 'var(--color-magic)';
-  const core = look?.core ?? '#effdff';
+  const energy = holyBlast ? '#ffc552' : look?.energy ?? 'var(--color-magic)';
+  const core = holyBlast ? '#fffdf3' : look?.core ?? '#effdff';
   const rotation = Math.round(seeded(id, 91) * 360);
   return (
     <svg
@@ -26,7 +28,8 @@ export const MagicBurst = memo(function MagicBurst({
       aria-hidden="true"
       className="magic-impact absolute inset-0 size-full overflow-visible"
       data-impact-tier={effectTierOf(damage)}
-      style={{ scale: magicImpactScaleOf(damage) }}
+      data-holy-blast={holyBlast || undefined}
+      style={{ scale: holyBlast ? Math.max(1.12, magicImpactScaleOf(damage)) : magicImpactScaleOf(damage) }}
     >
       <defs>
         <radialGradient id={halo}>
@@ -36,12 +39,12 @@ export const MagicBurst = memo(function MagicBurst({
         </radialGradient>
       </defs>
       <g transform={`rotate(${rotation} 50 50)`}>
-        <g className="magic-impact-seal" fill="none" stroke={energy} strokeLinejoin="round">
+        {!holyBlast && <g className="magic-impact-seal" fill="none" stroke={energy} strokeLinejoin="round">
           <circle cx="50" cy="50" r="29" strokeWidth="2.6" />
           <circle cx="50" cy="50" r="24" strokeWidth="1.5" strokeDasharray="3 3.3" />
           <path d="M50 27 70 62H30Z M50 73 30 38H70Z" strokeWidth="1.2" />
           <path d="M50 16v7m0 54v7M16 50h7m54 0h7" strokeWidth="2.6" />
-        </g>
+        </g>}
         <g className="magic-contact">
           <circle cx="50" cy="50" r="30" fill={`url(#${halo})`} />
           <path

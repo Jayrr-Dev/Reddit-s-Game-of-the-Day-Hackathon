@@ -15,6 +15,7 @@ import type { Cue } from '../content/bossMoveCues';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { didTakeCriticalHit } from '../../shared/game/combatant';
+import type { HeavenVolley } from '../../shared/game/heavenGates';
 import type {
   BuffId,
   CardType,
@@ -85,6 +86,8 @@ export type Hit = {
   tick?: TickKind | undefined;
   /** Use the unique boss attack impact instead of a standard hit. */
   bossImpact?: Cue;
+  /** Gate volley and index that supply the blast's exact landing spot. */
+  heavenGate?: HeavenVolley | undefined;
   /** Stacks remaining after an actual Shock amplification. */
   amplifiedShock?: number;
   /** Stacks on the recipient when Shock applied or just before a burst. */
@@ -673,7 +676,8 @@ export const usePlayerHits = (
   element?: MagicElement,
   edge?: MeleeEdge,
   impactDelay = 0,
-  bossImpact?: Cue
+  bossImpact?: Cue,
+  heavenGate?: HeavenVolley
 ): { pops: PlayerHitPop[]; health: Health } => {
   const [pops, add] = usePopQueue<Hit>(history);
   const [health, setHealth] = useState<Health>({ hp: player.hp, maxHp: player.maxHp });
@@ -698,7 +702,8 @@ export const usePlayerHits = (
       splits, last.player.hp
     );
     const [firstBlow, ...laterBlows] = found
-      ? splitIntoBlows({ ...found, source: source ?? undefined, element, edge }, strikes, last.player.hp)
+      ? splitIntoBlows({ ...found, source: source ?? undefined, element, edge,
+        heavenGate: heavenGate && heavenGate.index >= 0 ? heavenGate : undefined }, strikes, last.player.hp)
       : [];
     const gains = villainGainsBetween(last.player, player);
     const misses = missesBetween(last.player, player);
@@ -746,7 +751,7 @@ export const usePlayerHits = (
       const id = window.setTimeout(() => { timers.delete(id); present(hits, impact); }, delay);
       timers.add(id);
     }
-  }, [player, turn, source, strikes, element, edge, impactDelay, bossImpact, add]);
+  }, [player, turn, source, strikes, element, edge, impactDelay, bossImpact, heavenGate, add]);
 
   return { pops, health: { ...health, hp: Math.max(0, Math.min(health.maxHp, health.hp)) } };
 };

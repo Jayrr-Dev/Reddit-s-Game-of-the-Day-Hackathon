@@ -23,6 +23,7 @@
 import { useEffect, type CSSProperties, type RefObject } from 'react';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
+import { heavenGateAim } from '../../../lib/heavenGateAim';
 import { seeded, spread } from '../../../lib/seeded';
 import { PoisonEffect } from './PoisonEffect';
 import { PovBurn } from './PovBurn';
@@ -79,6 +80,13 @@ const markPlace = (seed: number): CSSProperties => ({
 /** Where a hit lands: its blow's spot, scattered by its id. */
 const seedOf = (pop: PlayerHitPop): number => pop.id * 7;
 
+/** Use the flight destination for Gate hits; other attacks keep their normal scatter. */
+const hitPlace = (pop: PlayerHitPop): CSSProperties => {
+  if (!pop.heavenGate) return markPlace(seedOf(pop));
+  const { x, y } = heavenGateAim(pop.heavenGate.seed, pop.heavenGate.index);
+  return { left: x + '%', top: y + '%' };
+};
+
 /** Shakes an element once, harder for a bigger hit (Web Animations). */
 const shake = (element: HTMLElement | null, scale: number) => {
   const px = Math.round(SHAKE_PX_PER_SCALE * Math.min(2, scale));
@@ -99,7 +107,13 @@ const shake = (element: HTMLElement | null, scale: number) => {
 /** One blow's mark, by the kind of attack that struck it. */
 const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   const seed = seedOf(pop);
-  const style = markPlace(seed);
+  const style = hitPlace(pop);
+  if (pop.heavenGate) return (
+    <span className="absolute size-[clamp(85px,16cqw,150px)] -translate-1/2" style={style}
+      data-heaven-hit={pop.heavenGate.index}>
+      <MagicBurst id={seed} damage={pop.amount} holyBlast />
+    </span>
+  );
   if (pop.source === 'range')
     return (
       <span
@@ -163,7 +177,7 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
 const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
   <span
     className="combat-pop-label absolute -translate-1/2 whitespace-nowrap"
-    style={{ ...markPlace(seedOf(pop)), ...popLabelStyle(pop.labelSlot) }}
+    style={{ ...hitPlace(pop), ...popLabelStyle(pop.labelSlot) }}
   >
     <HitLine
       amount={pop.amount}
@@ -185,7 +199,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
  */
 const PovHit = ({ pop }: { pop: PlayerHitPop }) => (
   <>
-    {!isBlockedOnly(pop) && pop.tick !== 'burn' && pop.tick !== 'poison' && <Mark pop={pop} />}
+    {(!isBlockedOnly(pop) || (pop.heavenGate && pop.blocked > 0)) && pop.tick !== 'burn' && pop.tick !== 'poison' && <Mark pop={pop} />}
     <HitNumber pop={pop} />
   </>
 );
