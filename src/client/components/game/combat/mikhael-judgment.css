@@ -35,10 +35,24 @@
   left: var(--rapture-eye-x);
   top: var(--rapture-eye-y);
   translate: -50% -50%;
-  width: min(39cqh, 43%, 16rem);
+  width: min(44cqh, 62%, 20rem);
   animation: rapture-seal-gather 1120ms cubic-bezier(.2, .72, .3, 1) both;
 }
-.rapture-seal .magic-circle-svg { filter: drop-shadow(0 0 3px #f9c775); }
+.rapture-seal .magic-circle-svg {
+  filter: drop-shadow(0 0 2px #ffe0a8) drop-shadow(0 0 8px #edae62);
+  animation: rapture-disk-spin 2.3s linear infinite;
+}
+.rapture-seal::before, .rapture-seal::after {
+  content: '';
+  position: absolute;
+  inset: -7%;
+  border-radius: 50%;
+  background: conic-gradient(from 10deg, transparent, #ffc87855 20%, #fff0bdda 29%, transparent 31% 53%, #ffba6544 65%, #ffe4a78c 72%, transparent 74%);
+  mask-image: radial-gradient(farthest-side, transparent 84%, black 90%, #0006 96%, transparent 100%);
+  animation: rapture-disk-spin 1.68s linear infinite;
+}
+.rapture-seal::after { inset: -11%; opacity: .60; animation-duration: 2.9s; animation-direction: reverse; }
+@keyframes rapture-disk-spin { to { rotate: 1turn; } }
 .mikhael-judgment[data-firing] .rapture-seal { opacity: .8; }
 .rapture-title {
   position: absolute;
@@ -86,7 +100,13 @@
   mask-image: linear-gradient(black 51%, #000d 70%, transparent 95%);
   mix-blend-mode: screen;
 }
-.rapture-beam-filaments { filter: blur(.7px); opacity: .74; }
+.rapture-beam-filaments {
+  filter: blur(.7px);
+  opacity: .74;
+  stroke-dasharray: 24 12 9 6;
+  animation: rapture-beam-flow .85s linear infinite;
+}
+@keyframes rapture-beam-flow { to { stroke-dashoffset: -51; } }
 .rapture-near-light {
   position: absolute;
   inset: 42% 6% 0;
@@ -110,7 +130,36 @@
 @keyframes rapture-mist-shimmer { from { opacity: .48; } to { opacity: .9; } }
 @keyframes rapture-dissipate { to { opacity: 0; } }
 
+/* This light sits above the battlefield and the hand, but below the damage numbers. */
+.rapture-screen-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 57% 79% at 50% 64%, #fff8dfa8 0%, #ffe2a688 34%, transparent 89%),
+    linear-gradient(164deg, #fff0c58a, #ffce8661 52%, #ffedc877 100%);
+  opacity: 0;
+  animation: rapture-screen-engulf 490ms cubic-bezier(.22,.66,.39,1) forwards;
+}
+.rapture-screen-light[data-closing] {
+  animation: rapture-screen-die 950ms ease-out forwards;
+}
+@keyframes rapture-screen-engulf {
+  0% { opacity: 0; }
+  70% { opacity: .98; }
+  100% { opacity: .78; }
+}
+@keyframes rapture-screen-die {
+  0% { opacity: .78; }
+  22% { opacity: .86; }
+  100% { opacity: 0; }
+}
+[data-rapture-damage] { z-index: 2; }
+
 @media (prefers-reduced-motion: reduce) {
+  .rapture-screen-light { animation: none; opacity: .34; }
+  .rapture-screen-light[data-closing] { animation: none; opacity: .2; }
+  .rapture-seal .magic-circle-svg, .rapture-seal::before, .rapture-seal::after, .rapture-beam-filaments { animation: none; }
   .rapture-sky, .rapture-seal, .rapture-eye-source, .rapture-near-light { animation: none; }
   .mikhael-judgment-beam { animation: none; opacity: .65; }
 }

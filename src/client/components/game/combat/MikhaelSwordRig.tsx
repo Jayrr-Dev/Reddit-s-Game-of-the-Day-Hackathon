@@ -82,7 +82,7 @@ const showCel = (image: SVGImageElement, cel: number): void => {
 };
 
 /** Plays the wing, cloth and hair cels, with the sword and boots held still. */
-function MikhaelIdleWind() {
+export function MikhaelIdleWind() {
   const art = useProgressiveImage(idleWind);
   const fromCel = useRef<SVGImageElement>(null);
   const toCel = useRef<SVGImageElement>(null);

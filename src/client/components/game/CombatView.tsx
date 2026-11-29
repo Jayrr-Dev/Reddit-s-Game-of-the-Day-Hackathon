@@ -454,7 +454,10 @@ export const CombatView = ({
     const judgmentBeat = heroTurn.judgmentBeat;
     if (judgmentBeat !== undefined) {
       if (judgmentBeat === -1) playSound('tempestCharge', .84, .81);
-      if (judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) playSound('tempestSkyBreaker', .77, .96);
+      if (judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) {
+        playSound('tempestSkyBreaker', .84, .54);
+        playSound('mikhaelRaptureBeam', 1, .88);
+      }
       return;
     }
     const skyBeat = heroTurn.skyChargeBeat;
@@ -661,7 +664,7 @@ export const CombatView = ({
         if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
         if (pop.bossImpact) playSound(pop.bossImpact.sound, 1, impactGain(pop.bossImpact.gain, pop.isCritical));
         else if (pop.amount > 0) {
-          playCombatImpact(pop.source, pop.element, pop.edge, impactGain(.98, pop.isCritical),
+          playCombatImpact(pop.source, pop.element, pop.edge, impactGain(pop.raptureBeat !== undefined ? .58 : .98, pop.isCritical),
             pop.edge !== 'sharp' && pop.amount >= 12, pop.amount <= 4);
         }
       } else {
@@ -832,7 +835,8 @@ export const CombatView = ({
       <CardFlights flights={cardFlights} />
       {/* A TURN OR A CARD'S HITS ARE PLAYING: SWALLOW TAPS UNTIL DONE */}
       {/* HITS ON YOU LAND ON THE WHOLE SCREEN */}
-      <PovImpact hits={playerHits} burnStacks={combat.player.statuses.burn} shakeRef={viewRef} />
+      <PovImpact hits={playerHits} burnStacks={combat.player.statuses.burn} shakeRef={viewRef}
+        raptureBeat={heroTurn.judgmentBeat} raptureClosing={heroTurn.judgmentClosing} />
       {(isAnimating || isShooting) && <div className="absolute inset-0 z-50" />}
       {tutorialCue && !isAnimating && !isShooting && !isPaused && !isSettingsOpen && !showCharacter && !openPile && !drag && (
         <TutorialSpotlight {...(controls.heldIndex !== null && controls.autoAimUids.length > 0

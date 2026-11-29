@@ -123,6 +123,7 @@ export const HitLine = ({
   isKill = false,
   isHexDamage = false,
   isCritical = false,
+  sizeBoost = 1,
 }: {
   /** HP lost past Guard (overkill included, so it can exceed HP left). */
   amount: number;
@@ -141,6 +142,8 @@ export const HitLine = ({
   isKill?: boolean | undefined;
   isHexDamage?: boolean | undefined;
   isCritical?: boolean | undefined;
+  /** A signature attack can show its true damage at a larger scale. */
+  sizeBoost?: number;
 }) => {
   const isGuardedWhole = amount === 0 && blocked > 0;
   const fontSize = popFontPx(amount, typical);
@@ -157,13 +160,13 @@ export const HitLine = ({
   if (isGuardedWhole) {
     return (
       <div className="flex items-center gap-1 animate-damage-fade">
-        <BlockedPart blocked={blocked} typical={typical} scale={1} isCritical={isCritical} />
+        <BlockedPart blocked={blocked} typical={typical} scale={sizeBoost} isCritical={isCritical} />
         {armorPart}
       </div>
     );
   }
   const magicCrit = isCritical && source === 'magic';
-  const damageFontSize = fontSize * DAMAGE_NUMBER_SCALE * (isCritical ? CRITICAL_NUMBER_SCALE : 1);
+  const damageFontSize = fontSize * DAMAGE_NUMBER_SCALE * (isCritical ? CRITICAL_NUMBER_SCALE : 1) * sizeBoost;
   return (
     <div className="flex items-center gap-1 animate-hit-pop">
       {isHexDamage && <span className="text-hex drop-shadow-[0_0_2px_black]" style={{ fontSize }}>
@@ -172,7 +175,7 @@ export const HitLine = ({
       <span
         data-impact-element={element}
         className={NUMBER_CLASS + (magicCrit ? ' text-magic' : ' text-surface-sunken')}
-        style={{ fontSize: damageFontSize, ['--pop-tone' as string]: elementalTone || magicCrit ? '#101628' : tone,
+        style={{ fontSize: sizeBoost > 1 ? `min(${damageFontSize}px, 24cqw)` : damageFontSize, ['--pop-tone' as string]: elementalTone || magicCrit ? '#101628' : tone,
           ...(elementalTone ? { color: elementalTone, textShadow: '0 0 9px ' + elementalTone }
             : magicCrit ? { textShadow: '0 0 10px var(--color-magic)' } : {}) }}
       >

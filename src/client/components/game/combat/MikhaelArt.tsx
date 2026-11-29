@@ -1,26 +1,24 @@
 import { useId } from 'react';
 import { MIKHAEL_FINAL_JUDGMENT } from '../../../../shared/game/heroes';
 import { APOSTLES_GATE_NAME } from '../../../../shared/game/heavenGates';
-import swordIdleArt from '../../../assets/heroes/mikhael-rig-idle.webp';
 import spearArt from '../../../assets/heroes/mikhael-taxiarch-spear.webp';
 import { BODY_HEIGHT, BODY_WIDTH } from '../../../lib/heroFigure';
 import type { HeroAction } from '../../../content/heroLooks';
 import type { HeroSize } from '../../../../shared/game/types';
 import { ProgressiveSvgImage } from '../../ui/ProgressiveImage';
 import './mikhaelRig.css';
-import { MikhaelSwordRig } from './MikhaelSwordRig';
+import { MikhaelIdleWind, MikhaelSwordRig } from './MikhaelSwordRig';
 
 // --- REGISTRATION ---
 // Trace the spear cel's armor and weapon separately from its painted wings.
 // Keep the free hand and full spear shaft for the existing attack animation.
 const SPEAR_BODY = 'M344 295 376 318 391 286 355 285 350 249 410 246 416 222 423 246 475 252 474 281 449 290 460 332 474 346 496 352 524 398 500 414 515 423 533 416 553 424 579 434 615 460 647 457 657 486 647 510 623 522 590 518 579 498 573 481 539 471 523 469 497 460 476 450 460 468 450 499 466 521 493 551 536 610 594 709 598 844H166V689L177 641 233 601 275 570 248 567 266 542 302 527 320 508 349 495 364 480 374 455 382 448 366 434 353 420 339 390 333 351Z';
-// Phase-one cel coordinates. The cut is at the shoulder, behind the spear armor.
+// Keep both feather fans on each side together: same phase-one cel, timing and silhouette.
 const SWORD_IDLE_WINGS = [
-  { clip: 'M0 0H305L319 164 323 175 314 187 310 193 281 199 262 197 239 204 212 205 182 212 142 224 0 220Z', from: [318, 178], to: [318, 341], scale: [1.83, 1.73] },
-  { clip: 'M704 0H399L382 160 373 176 378 191 398 193 423 197 455 197 491 205 522 211 555 216 704 208Z', from: [378, 178], to: [458, 347], scale: [1.83, 1.73] },
-  { clip: 'M0 279L105 244 139 233 173 222 188 215 211 210 240 205 259 200 273 203 289 211 309 208 303 226 295 242 280 319H0Z', from: [306, 221], to: [351, 437], scale: [1.89, 1.61] },
-  { clip: 'M704 278L628 271 544 235 525 220 488 212 468 203 448 200 426 204 404 216 410 245 425 318H704Z', from: [415, 220], to: [475, 451], scale: [1.80, 1.61] },
+  { clip: 'M0 0H300L319 159 324 174 320 184 312 196 309 219 300 236 290 304H0Z', from: [318, 181], to: [336, 344] },
+  { clip: 'M704 0H400L386 152 378 169 376 182 387 194 412 209 425 224 418 304H704Z', from: [378, 181], to: [467, 347] },
 ] as const;
+const PHASE_TWO_WING_SCALE = 3.64;
 const SPEAR_ARM = 'M71 443 146 364 160 370 289 279 305 263 322 256 341 254 607 96 615 76 646 79 628 105 340 273 331 290 317 299 319 316 333 323 351 322 374 344 385 370 379 395 355 409 325 403 302 398 282 383 270 367 264 344 279 319 287 308 298 298 173 379 164 402Z';
 const SPEAR_PIVOT = [343, 362] as const;
 
@@ -48,7 +46,7 @@ function motionOf(action: HeroAction | null | undefined, spear: boolean): Motion
 }
 
 // --- FIGURE ---
-/** Four independently hinged wings and a pinned weapon arm, on one alpha sprite. */
+/** The phase-one animated wings behind the independently pinned spear arm. */
 export function MikhaelFigure({ size, phase, action }: { size: HeroSize; phase?: 2 | undefined; action?: HeroAction | null }) {
   const id = useId();
   const spear = phase === 2;
@@ -63,11 +61,11 @@ export function MikhaelFigure({ size, phase, action }: { size: HeroSize; phase?:
     <defs>
       <g id={id + '-image'}><ProgressiveSvgImage href={spearArt} x={0} y={0} width={760} height={940} /></g>
       <g id={id + '-sword-wings'}>
-        <ProgressiveSvgImage href={swordIdleArt} x={0} y={0} width={704} height={396} />
+        <MikhaelIdleWind />
       </g>
       <filter id={id + '-ivory'} colorInterpolationFilters="sRGB">
         <feColorMatrix type="matrix"
-          values=".62 .31 .05 0 .12  .20 .72 .06 0 .116  .16 .34 .49 0 .108  0 0 0 1 0" />
+          values=".84 .16 .025 0 .078  .105 .86 .045 0 .075  .072 .20 .73 0 .074  0 0 0 1 0" />
       </filter>
       <mask id={id + '-body'} maskUnits="userSpaceOnUse" x={0} y={0} width={760} height={940}>
         <path d={SPEAR_BODY} fill="white" />
@@ -80,11 +78,9 @@ export function MikhaelFigure({ size, phase, action }: { size: HeroSize; phase?:
     </defs>
     <g>
       <g className="mikhael-rig-stance" style={{ transformOrigin: '380px 805px' }}>
-        {SWORD_IDLE_WINGS.map(({ from, to: [x, y], scale }, index) => <g key={index} className="mikhael-rig-wing"
-          data-wing={index} data-phase-one-wing style={{ transformOrigin: x + 'px ' + y + 'px' }}>
-          <g transform={`translate(${x} ${y}) scale(${scale.join(' ')}) translate(${-from[0]} ${-from[1]})`}>
-            <use href={wings} clipPath={`url(#${id}-wing${index})`} filter={`url(#${id}-ivory)`} />
-          </g>
+        {SWORD_IDLE_WINGS.map(({ from, to: [x, y] }, index) => <g key={index} data-phase-one-wing
+          transform={`translate(${x} ${y}) scale(${PHASE_TWO_WING_SCALE}) translate(${-from[0]} ${-from[1]})`}>
+          <use href={wings} clipPath={`url(#${id}-wing${index})`} filter={`url(#${id}-ivory)`} />
         </g>)}
         <use href={art} mask={'url(#' + id + '-body)'} />
         <g className="mikhael-rig-arm" style={{ transformOrigin: armX + 'px ' + armY + 'px' }}>

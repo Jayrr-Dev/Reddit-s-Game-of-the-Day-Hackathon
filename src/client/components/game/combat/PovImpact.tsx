@@ -24,6 +24,8 @@ import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type RefO
 import { APOSTLES_SPEARS_PER_VOLLEY, HEAVEN_GATES_COUNT, gateLaunchMs } from '../../../../shared/game/heavenGates';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
+import { MIKHAEL_RAPTURE_SKY_OPEN } from '../../../../shared/game/heroes';
+import { prefersReducedMotion } from '../../../lib/motion';
 import { playHeavenGateCue } from '../../../lib/gameAudio';
 import { heavenGateAim } from '../../../lib/heavenGateAim';
 import { seeded, spread } from '../../../lib/seeded';
@@ -87,7 +89,10 @@ const seedOf = (pop: PlayerHitPop): number => pop.id * 7;
 
 /** Use the flight destination for Gate hits; other attacks keep their normal scatter. */
 const hitPlace = (pop: PlayerHitPop): CSSProperties => {
-  if (pop.raptureBeat !== undefined) return { left: (50 + (pop.raptureBeat % 3 - 1) * 7) + '%', top: '57%' };
+  if (pop.raptureBeat !== undefined) {
+    const slot = pop.raptureBeat % 3;
+    return { left: (31 + slot * 19) + '%', top: (slot === 1 ? 49 : 58) + '%' };
+  }
   if (pop.skyChargeBeat !== undefined) return { left: [32, 68, 50][pop.skyChargeBeat] + '%', top: '55%' };
   if (!pop.heavenGate) return markPlace(seedOf(pop));
   const { x, y } = heavenGateAim(pop.heavenGate.seed, pop.heavenGate.index + (pop.heavenGate.sealOffset ?? 0));
@@ -184,7 +189,8 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
 const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
   <span
     className="combat-pop-label absolute -translate-1/2 whitespace-nowrap"
-    style={{ ...hitPlace(pop), ...popLabelStyle(pop.labelSlot, 0, !pop.heavenGate && pop.skyChargeBeat === undefined) }}
+    data-rapture-damage={pop.raptureBeat}
+    style={{ ...hitPlace(pop), ...popLabelStyle(pop.labelSlot, 0, !pop.heavenGate && pop.skyChargeBeat === undefined && pop.raptureBeat === undefined) }}
   >
     <HitLine
       amount={pop.amount}
@@ -196,6 +202,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
       armored={pop.armored}
       isKill={pop.isKill}
       isCritical={pop.isCritical}
+      sizeBoost={pop.raptureBeat === undefined ? 1 : 1.86}
     />
   </span>
 );
@@ -213,6 +220,15 @@ const PovHit = memo(({ pop }: { pop: PlayerHitPop }) => (
 ));
 
 // --- COMPONENT ---
+/** Repeat the camera jolt at each contact, not a full-screen flash at every pulse. */
+function shakeRapture(frame: HTMLElement, beat: number, closing: boolean): Animation {
+  const amplitude = Math.min(26, frame.clientWidth * .038) * (closing ? 1.16 : beat === 0 ? 1 : .7);
+  const side = beat % 2 ? 1 : -1;
+  const offsets = [[0, 0], [1, -.44], [-.79, .62], [.66, .34], [-.60, -.44], [.38, .27], [-.23, -.14], [.10, .07], [0, 0]];
+  return frame.animate(offsets.map(([x = 0, y = 0]) => ({
+    transform: `translate(${x * side * amplitude}px, ${y * amplitude}px) rotate(${x * side * .66}deg) scale(${1 + .035 * Math.abs(x)})`,
+  })), { id: 'rapture-screen-shake', duration: closing ? 570 : 470, easing: 'ease-out' });
+}
 /**
  * Renders the hits landing on you over the whole view, and shakes
  * `shakeRef` (the view) once per new hit.
@@ -221,11 +237,23 @@ export const PovImpact = ({
   hits,
   burnStacks,
   shakeRef,
+  raptureBeat,
+  raptureClosing = false,
 }: {
   hits: readonly PlayerHitPop[];
   burnStacks: number;
   shakeRef: RefObject<HTMLElement | null>;
+  raptureBeat?: number | undefined;
+  raptureClosing?: boolean;
 }) => {
+  const raptureFiring = raptureBeat !== undefined && (raptureBeat === MIKHAEL_RAPTURE_SKY_OPEN || raptureBeat >= 0);
+  useLayoutEffect(() => {
+    if (raptureBeat === undefined || raptureBeat < 0 || prefersReducedMotion()) return;
+    const scene = shakeRef.current?.querySelector<HTMLElement>('.table-field-frame');
+    if (!scene) return;
+    const animation = shakeRapture(scene, raptureBeat, raptureClosing);
+    return () => animation.cancel();
+  }, [raptureBeat, raptureClosing, shakeRef]);
   const landed = hits.filter((pop) => pop.kind === 'hit');
   const newest = landed.at(-1);
   const lastGateSound = useRef(-1);
@@ -240,7 +268,7 @@ export const PovImpact = ({
   const newestGate = landed.findLast(pop => pop.heavenGate && (pop.amount > 0 || pop.blocked > 0));
   const gateVolley = newestGate?.heavenGate;
   const apostles = gateVolley?.sealOffset !== undefined;
-  const damage = hits.filter(pop => !pop.heavenGate &&
+  const damage = hits.filter(pop => !pop.heavenGate && pop.raptureBeat === undefined &&
     (pop.kind === 'hit' || pop.kind === 'shockBurst' || pop.kind === 'bleedBite'));
   const burnFlare = landed.findLast(pop => pop.tick === 'burn' && pop.amount > 0);
   const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && (pop.hpLossFraction ?? 0) > 0);
@@ -261,9 +289,9 @@ export const PovImpact = ({
   }, [newestGate, shakeRef]);
 
   useEffect(() => {
-    if (newest && !newest.heavenGate && !isBlockedOnly(newest) && newest.tick !== 'burn')
+    if (!raptureFiring && newest && !newest.heavenGate && newest.raptureBeat === undefined && !isBlockedOnly(newest) && newest.tick !== 'burn')
       shake(shakeRef.current, sizeOf(newest));
-  }, [newest, shakeRef]);
+  }, [newest, raptureFiring, shakeRef]);
 
   return (
     <div
@@ -271,6 +299,7 @@ export const PovImpact = ({
       className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
       aria-hidden="true"
     >
+      {raptureFiring && <div className="rapture-screen-light" data-rapture-screen-light data-closing={raptureClosing || undefined} />}
       {gateVolley && <div key={`${gateVolley.seed}:${gateVolley.sealOffset ?? 0}`} className="heaven-volley-pressure" data-heaven-volley-pressure
         style={{ animationDuration: gateLaunchMs((apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_COUNT) - 1, apostles) + 810 + 'ms' }} />}
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
