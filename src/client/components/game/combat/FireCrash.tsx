@@ -6,7 +6,7 @@
 // there for the rest of the pop. Colours come from ELEMENT_LOOK.fire.
 // ===================================================================
 
-import { memo, useId, useRef, type CSSProperties } from 'react';
+import { memo, useEffect, useId, useRef, type CSSProperties } from 'react';
 import { playSound } from '../../../lib/gameAudio';
 import { effectTierOf, fireballScaleOf } from '../../../lib/effectScale';
 import { BurnEffect } from './BurnEffect';
@@ -73,16 +73,17 @@ export const GroundFire = memo(({ stacks = 5, compact = false }: { stacks?: numb
 /** The crater and flames begin at impact, after the projectile lands. */
 export const FireCrash = memo(function FireCrash({ stacks = 5, damage, compact = false }: { stacks?: number; damage: number; compact?: boolean }) {
   const played = useRef(false);
+  // Start on the actual impact even if CSS animation events are disabled.
+  useEffect(() => {
+    if (played.current) return;
+    played.current = true;
+    playSound('meteorExplosion', 1, compact ? .86 : 1);
+  }, [compact]);
   return <span className="fire-crash">
     {compact ? <span className="fire-crash-compact-ring" /> : <span className="absolute left-1/2 top-1/2 w-[142%] -translate-1/2">
       <CombatFx kind="ground-slam" />
     </span>}
     <span className="fire-crash-burst" data-fire-crash-burst
-      onAnimationStart={() => {
-        if (played.current) return;
-        played.current = true;
-        playSound('meteorExplosion', 1, compact ? .52 : .9);
-      }}
       style={{ '--meteor-burst-scale': .72 + .18 * effectTierOf(Math.max(stacks, damage)) } as CSSProperties} />
     <GroundFire stacks={stacks} compact={compact} />
   </span>;

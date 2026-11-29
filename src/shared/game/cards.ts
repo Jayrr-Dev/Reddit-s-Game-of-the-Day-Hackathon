@@ -194,7 +194,7 @@ export const CARDS = {
     { kind: 'dispel', amount: 1, target: 'one' },
     { kind: 'damage', amount: 5, target: 'one', hits: 1 },
   ]),
-  massDisrupt: card('Mass Disrupt', 'magic', 2, 'rare', [{ kind: 'disrupt', amount: 5, target: 'all' }]),
+  massDisrupt: card('Mass Disrupt', 'curse', 2, 'rare', [{ kind: 'disrupt', amount: 5, target: 'all' }]),
   arrowShot: card('Arrow Shot', 'range', 1, 'basic', [hit(6)]),
   backhand: card('Bash', 'melee', 1, 'basic', [hit(6)], BLUNT),
   darkCloak: card('Dark Cloak', 'defend', 1, 'basic', [guard(5)]),

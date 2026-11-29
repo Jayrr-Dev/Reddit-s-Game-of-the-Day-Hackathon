@@ -35,8 +35,8 @@ type Playback = {
 // --- CONSTANTS ---
 /** Gap between one hit landing and the next (ms). Quick, so it stays snappy. */
 export const HIT_STAGGER_MS = 180;
-/** Gap before a Shock goes off (ms): longer, so a Shock chain reads bolt by bolt. */
-const SHOCK_STAGGER_MS = 360;
+/** A quick, distinct beat between chained bolts. */
+const SHOCK_STAGGER_MS = 145;
 /** Match the field's lane transition before the Knockback impact pops. */
 const KNOCKBACK_SLIDE_MS = 500;
 

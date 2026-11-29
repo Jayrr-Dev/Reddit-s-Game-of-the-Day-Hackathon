@@ -2488,18 +2488,17 @@ void test('Piercing can be imbued onto a single-target attack, for the turn', ()
 });
 
 // --- CURSES ---
-void test('Curse cards never deal direct damage, and all of them lay or reap Hex', () => {
+void test('Curse cards never deal direct damage and use Hex, Reap, or Disrupt', () => {
   const curses = ALL_CARD_IDS.filter((id) => getCard(id).type === 'curse');
   for (const id of curses)
     assert.ok(
       !getCard(id).effects.some((effect) => effect.kind === 'damage'),
       `${id} deals direct damage`
     );
-  // ...and every one of them lays Hex.
   for (const id of curses)
     assert.ok(
-      getCard(id).effects.some((effect) => effect.kind === 'hex' || effect.kind === 'reap'),
-      `${id} lays no Hex`
+      getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'reap' || effect.kind === 'disrupt'),
+      `${id} has no curse effect`
     );
 });
 
@@ -3933,7 +3932,7 @@ void test('Mass Disrupt costs two energy and applies Disrupt 5 separately to eve
     { ...first, statuses: { ...first.statuses, wrath: 8 } },
     { ...second, statuses: { ...second.statuses, poison: 6 } },
   ] };
-  assert.equal(getCard('massDisrupt').type, 'magic');
+  assert.equal(getCard('massDisrupt').type, 'curse');
   assert.equal(targetRuleOf('massDisrupt'), 'none');
   assert.deepEqual(describeCard('massDisrupt'), ['Disrupt 5', 'ALL units']);
   const played = playCard(state, 0, first.uid);

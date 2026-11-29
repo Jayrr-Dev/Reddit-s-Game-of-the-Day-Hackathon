@@ -155,7 +155,7 @@ const STACKABLE_COMBAT_CUES = new Set<Sound>([
 type VoiceGroup = 'fire' | 'combat' | 'other';
 const VOICE_LIMIT: Record<VoiceGroup, number> = { fire: 12, combat: 12, other: 5 };
 const REPEAT_CUE_GAP_MS = 90;
-type Voice = { gain: number; group: VoiceGroup };
+type Voice = { gain: number; group: VoiceGroup; isMeteor: boolean };
 const voices = new Map<HTMLAudioElement, Voice>();
 
 /** Leave headroom as several battle transients play together. */
@@ -163,8 +163,12 @@ function updateVoiceVolumes() {
   const battleCount = [...voices.values()].filter(voice => voice.group !== 'other').length;
   const battleHeadroom = 1 / Math.sqrt(Math.max(1, battleCount));
   const volume = (volumes.sfx / 100) ** 2;
-  for (const [sound, voice] of voices)
-    sound.volume = Math.min(1, volume * voice.gain * (voice.group === 'other' ? 1 : battleHeadroom));
+  // Keep the newest impact audible over the decaying tails of earlier meteors.
+  const leadMeteor = [...voices.values()].findLast(voice => voice.isMeteor);
+  for (const [sound, voice] of voices) {
+    const headroom = voice.group === 'other' ? 1 : voice === leadMeteor ? Math.max(.9, battleHeadroom) : battleHeadroom;
+    sound.volume = Math.min(1, volume * voice.gain * headroom);
+  }
 }
 
 /** Release a voice without letting another cue type steal its slot. */
@@ -250,7 +254,7 @@ export function playSound(name: Sound, rate = 1, gain = 1) {
   const voice = cached && !voices.has(cached) ? cached : new Audio(sounds[name]);
   if (voice.currentTime > 0) voice.currentTime = 0;
   const mixedGain = deathMixCues.has(name) ? gain * DEATH_MIX_GAIN : gain;
-  const entry: Voice = { gain: mixedGain, group };
+  const entry: Voice = { gain: mixedGain, group, isMeteor: name === 'meteorExplosion' };
   voices.set(voice, entry);
   updateVoiceVolumes();
   voice.playbackRate = rate;
@@ -322,6 +326,7 @@ export function usesShockCue(card: ReturnType<typeof getCard>) {
 /** Use the card's material and element, with individual accents for signature effects. */
 export function playCardSound(id: CardId) {
   const card = getCard(id);
+  if (card.effects.some(effect => effect.kind === 'disrupt')) return playSound('curse', 1, .83);
   if (usesShockCue(card)) return playSound('shock', 1, .84);
   // Armor plays on the actual status gain in CombatView, not on card selection.
   if (card.effects.some(effect => effect.kind === 'armor')) return;
