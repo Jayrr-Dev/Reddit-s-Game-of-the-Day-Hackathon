@@ -148,8 +148,10 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   hex: {
     label: 'Hex',
-    description:
-      'First application primes the target. Reapply **Hex** to trigger at the new total. **Disrupt** or forced movement triggers at the current total. Each trigger deals damage equal to the stacks, then halves them (round down). No chaining.',
+    description: [
+      'Bursts on repeat **Hex**, **Disrupt**, or forced movement.',
+      'Deals stacks as damage, then halves them (round down).',
+    ].join('\n'),
   },
   burn: {
     label: 'Burn',

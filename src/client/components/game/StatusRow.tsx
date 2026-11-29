@@ -171,7 +171,7 @@ const passiveChipsOf = (passives: readonly PassiveId[]): StatusChip[] =>
 /** Preview the existing stacks, before another application adds to them. */
 const hexChipOf = (hex: number, target: Combatant, source?: Combatant): Partial<StatusChip> => ({
   text: String(hex),
-  description: `${STATUS_INFO.hex.description}\nAt its current count: **${hexBurstDamage(target, hex, source)} damage**.`,
+  description: `${STATUS_INFO.hex.description}\nCurrent burst: **${hexBurstDamage(target, hex, source)} damage**.`,
 });
 
 /** Active Shock is always primed. Show the damage the next attack will trigger. */
