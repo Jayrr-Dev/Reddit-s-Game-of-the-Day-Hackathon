@@ -11,7 +11,8 @@ import { CARD_LOOK, POP_LOOK } from '../../../content/visuals';
 import type { HitPop, PlayerHitPop, PopKind } from '../../../hooks/useHitPops';
 import { specialToneOf } from '../../../lib/popTone';
 import { ImpactOverlay } from './ImpactOverlay';
-import { FireCrash } from './FireCrash';
+import { FireCrash, GroundFire } from './FireCrash';
+import { isBurnKill } from '../../../lib/combatFx';
 import { popFontPx } from '../../../lib/popSize';
 import { driftOf } from '../../../lib/popDrift';
 import { spread } from '../../../lib/seeded';
@@ -312,16 +313,16 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
         {pop.firePoint ? (
           <div className="absolute size-36 -translate-1/2" style={{ left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y }}>
-            <FireCrash />
+            {isBurnKill(pop) ? <GroundFire /> : <FireCrash />}
           </div>
         ) : pop.debrisPoint ? (
           <div className="absolute" style={{ left: pop.debrisPoint.x - pop.point.x, top: pop.debrisPoint.y - pop.point.y }}>
             <KnockbackDebris />
           </div>
-        ) : pop.tick !== 'burn' && (
+        ) : (pop.tick !== 'burn' || isBurnKill(pop)) && (
           <div className="absolute size-28 -translate-x-1/2 -translate-y-1/2"
             style={{ ['--mark-scatter' as string]: '0%' }}>
-            <ImpactOverlay pops={[pop]} />
+            {isBurnKill(pop) ? <GroundFire /> : <ImpactOverlay pops={[pop]} />}
           </div>
         )}
         <div className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap">

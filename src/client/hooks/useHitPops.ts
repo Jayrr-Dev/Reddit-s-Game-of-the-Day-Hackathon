@@ -23,6 +23,7 @@ import type {
   MeleeEdge,
 } from '../../shared/game/types';
 import type { HitHistory } from '../lib/popSize';
+import { isBurnKill } from '../lib/combatFx';
 import { healthImpacts, shockHealthSpan, type Health, type HealthImpact, type ShockHealthSpan } from '../lib/healthImpacts';
 import { VILLAIN_GAINS } from '../lib/gainCircle';
 import { HERO_ANCHOR_ATTR, HERO_UID_ATTR, type Point } from './useCardDrag';
@@ -474,9 +475,12 @@ const heroPopsSince = (
       ? document.querySelector(`[data-hero-uid="${uid}"] [data-hero-visual-box]`)?.getBoundingClientRect()
       : undefined;
     const debrisPoint = body ? { x: body.left + body.width / 2, y: body.bottom } : undefined;
-    const fireHit = source === 'magic' && element === 'fire'
-      ? (hit?.amount && !hit.tick ? hit : !hit ? debuffs.find(pop => pop.kind === 'burn') : undefined)
-      : undefined;
+    let fireHit: Hit | undefined;
+    if (hit && isBurnKill(hit)) fireHit = hit;
+    else if (source === 'magic' && element === 'fire') {
+      if (hit && hit.amount > 0 && !hit.tick) fireHit = hit;
+      else if (!hit) fireHit = debuffs.find(pop => pop.kind === 'burn');
+    }
     const firePoint = fireHit ? feetPointOf(uid) ?? old.point : null;
     return [...(hit ? [hit] : []), ...misses, ...gains, ...debuffs].map(
       (pop) => ({

@@ -12,9 +12,7 @@ import { BurnEffect } from './BurnEffect';
 import { CombatFx } from './CombatFx';
 import './fire-crash.css';
 
-// --- TIMING ---
-/** How long the fireball falls before it hits the ground (ms). The
- * ground crack and the flames both start at this moment. */
+/** The vertically falling projectile, anchored to a target's feet. */
 export const FallingFireball = ({ x, y, delay, duration }: {
   x: number; y: number; delay: number; duration: number;
 }) => (
@@ -25,22 +23,17 @@ export const FallingFireball = ({ x, y, delay, duration }: {
   } as CSSProperties} />
 );
 
-// --- COMPONENT ---
-/** Fireball drop, ground crack on impact, then lingering ground fire. */
-export const FireCrash = () => {
-  const fire = ELEMENT_LOOK.fire;
-  const style = {
-    '--fire-crash-energy': fire.energy,
-    '--fire-crash-core': fire.core,
-  } as CSSProperties;
-  return (
-    <span className="fire-crash" style={style}>
-      <span className="absolute left-1/2 top-1/2 w-[142%] -translate-x-1/2 -translate-y-1/2">
-        <CombatFx kind="ground-slam" />
-      </span>
-      <span className="fire-crash-flames">
-        <BurnEffect impact />
-      </span>
+/** Fire lingers on the hit layer even if its target dies. */
+export const GroundFire = () => (
+  <span className="fire-crash-flames"><BurnEffect impact /></span>
+);
+
+/** The crater and flames begin at impact, after the projectile lands. */
+export const FireCrash = () => (
+  <span className="fire-crash">
+    <span className="absolute left-1/2 top-1/2 w-[142%] -translate-1/2">
+      <CombatFx kind="ground-slam" />
     </span>
-  );
-};
+    <GroundFire />
+  </span>
+);
