@@ -104,7 +104,7 @@ import {
   reapDamage,
 } from './combatant.ts';
 import { isLongRangeOn } from './features.ts';
-import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, type HeroId } from './heroes.ts';
+import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_JUDGMENT_HP, MIKHAEL_JUDGMENT_PULSES, type HeroId } from './heroes.ts';
 // A cycle (movement.ts reads combatOutcome) is safe: both sides only
 // call each other inside functions, never while loading.
 import { grantMomentum, hasRoomFor, moveFree, moveFromCard } from './movement.ts';
@@ -125,7 +125,7 @@ import {
   stowPlayedImbues,
 } from './imbue.ts';
 import { hashSeed, nextFloat, nextInt, pickOne, shuffle, type RngState } from './rng.ts';
-import { HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_ELEMENT, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE, HEAVEN_GATES_NAME, type HeavenVolley } from './heavenGates.ts';
+import { APOSTLES_GATE_COUNT, APOSTLES_GATE_NAME, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_ELEMENT, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE, HEAVEN_GATES_NAME, type HeavenVolley } from './heavenGates.ts';
 import {
   BATTLEFIELD_COLUMNS,
   ELEMENT_ON_HIT,
@@ -289,6 +289,7 @@ const canMakeMove = (
     }
     if (charge && effect.kind === 'attack' && effect.type === 'melee') return true;
     if (effect.kind === 'summon') return summonSpots(heroes, unit, effect).length > 0;
+    if (effect.kind === 'apostlesGate') return unit.phase === 2 && !unit.apostlesGateCast;
     if (effect.kind === 'heavenGates') return isAloft(unit) || unit.row === 'horizon';
     if (effect.kind === 'attack' && effect.maxRange !== undefined && rowDepth(unit.row) >= effect.maxRange) return false;
     return (
@@ -312,10 +313,22 @@ export const plannedHeroMove = (
 ): PlannedMove | null => {
   const definition = getHero(unit.heroId);
   const moves = movesForHeroPhase(unit, definition);
+  // Judgment interrupts the cycle once at low HP, then resumes where he left off.
+  const judgment = unit.phase === 2 && !unit.finalJudgmentCast && unit.hp <= unit.maxHp * MIKHAEL_JUDGMENT_HP
+    ? moves.find(move => move.name === MIKHAEL_FINAL_JUDGMENT) : undefined;
+  if (judgment) return {
+    move: unit.statuses.hitLimit > 0 ? { ...judgment, effects: judgment.effects.map(effect =>
+      effect.kind === 'attack' ? { ...effect, hits: 1 } : effect) } : judgment,
+    index: unit.moveIndex - 1,
+  };
+  let scheduledIndex = unit.moveIndex;
+  while (moves[scheduledIndex % moves.length]?.name === MIKHAEL_FINAL_JUDGMENT ||
+    (unit.apostlesGateCast && moves[scheduledIndex % moves.length]?.name === APOSTLES_GATE_NAME)) scheduledIndex++;
   const available = moves
       .map((_, step) => {
-        const index = unit.moveIndex + step;
+        const index = scheduledIndex + step;
         const original = moves[index % moves.length];
+        if (original?.name === MIKHAEL_FINAL_JUDGMENT) return { move: undefined, index };
         if (!original || !(unit.statuses.malaise > 0 || unit.statuses.hitLimit > 0)) return { move: original, index };
         const effects = original.effects
           .filter((effect, i) => !(unit.statuses.malaise > 0 && (effect.kind === 'wrath' || effect.kind === 'protect')) &&
@@ -329,8 +342,8 @@ export const plannedHeroMove = (
   const next = available[0];
   // His spear finisher pushes the fight to Horizon. Recover one line without
   // skipping to Divine Shield and resetting back to the finisher every time.
-  if (unit.heroId === 'archangelMikhael' && unit.phase === 2 && unit.row === 'horizon' && next?.index !== unit.moveIndex) {
-    return { move: { name: 'Regain Formation', effects: [] }, index: unit.moveIndex - 1 };
+  if (unit.heroId === 'archangelMikhael' && unit.phase === 2 && unit.row === 'horizon' && next?.index !== scheduledIndex) {
+    return { move: { name: 'Regain Formation', effects: [] }, index: scheduledIndex - 1 };
   }
   // A scheduled ward, takeoff or gate cast takes precedence over a recovery charge.
   if (next && (isAloft(unit) || isSoaring(next.move) || next.move.effects.some(effect =>
@@ -679,12 +692,13 @@ export const removeFallen = (state: CombatState): CombatState => {
   const standing = withoutOrphans(phases.filter(unit => !isDefeated(unit)));
   const departed = phases.filter(unit => !standing.includes(unit));
   const fallen = departed.filter(unit => !getHero(unit.heroId).survivesDefeat);
-  const { heavenGates, ...withoutGates } = state;
+  const { heavenGates, apostlesGate, ...withoutGates } = state;
   return departed.length === 0
     ? phases.some((unit, index) => unit !== state.heroes[index]) ? { ...state, heroes: phases } : state
     : {
         ...withoutGates,
         ...(heavenGates && standing.some(unit => unit.uid === heavenGates.actorUid) && { heavenGates }),
+        ...(apostlesGate && standing.some(unit => unit.uid === apostlesGate.actorUid) && { apostlesGate }),
         heroes: standing,
         slain: state.slain + fallen.length,
         killsThisTurn: (state.killsThisTurn ?? 0) + fallen.length,
@@ -2197,14 +2211,15 @@ const applyHeroEffect = (
   actor: HeroUnit,
   effect: HeroEffect,
   attackBlock: { invincible: boolean; shockPrimed: boolean; bleedHits: number },
-  forecast: boolean
+  forecast: boolean,
+  recordPulse?: (state: CombatState) => void
 ): CombatState => {
   const support = heroSupportOutput(actor, effect);
   if (support && support.amount <= 0 && support.original > support.amount) return state;
   const power = support?.amount ?? 0;
   switch (effect.kind) {
     case 'attack':
-      return heroShoots(state, actor, effect, attackBlock, forecast);
+      return heroShoots(state, actor, effect, attackBlock, forecast, undefined, recordPulse);
     case 'burn':
       return afflictVillain(state, 'burn', power, accuracyBonusOf(actor, 'magic'), forecast);
     case 'hex':
@@ -2272,6 +2287,12 @@ const applyHeroEffect = (
       return summonHeroes(state, actor, effect);
     case 'revive':
       return reviveFallen(state);
+    case 'apostlesGate':
+      return actor.apostlesGateCast ? state : updateHeroes({
+        ...state,
+        apostlesGate: { actorUid: actor.uid, remaining: APOSTLES_GATE_COUNT,
+          seed: hashSeed(`apostles:${state.rng}:${actor.uid}:${state.turn}`) },
+      }, [actor.uid], unit => ({ ...unit, apostlesGateCast: true }));
     case 'heavenGates':
       return state.heavenGates || (!isAloft(actor) && actor.row !== 'horizon') ? state : {
         ...state,
@@ -2394,15 +2415,17 @@ const heroShoots = (
   effect: Extract<HeroEffect, { kind: 'attack' }>,
   attackBlock: { invincible: boolean; shockPrimed: boolean; bleedHits: number },
   forecast: boolean,
-  gateDamage?: number
+  gateHit?: { amount: number; burn: number },
+  recordPulse?: (state: CombatState) => void
 ): CombatState => {
-  const { type, perHit } = gateDamage === undefined
+  const { type, perHit } = gateHit === undefined
     ? heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks))
-    : { type: 'magic' as const, perHit: gateDamage };
-  const mayMiss = gateDamage === undefined && isOutOfRangeShot(type, actor.row, hasLongRangePassive(actor));
+    : { type: 'magic' as const, perHit: gateHit.amount };
+  const mayMiss = gateHit === undefined && isOutOfRangeShot(type, actor.row, hasLongRangePassive(actor));
   const bonusAccuracy = accuracyBonusOf(actor, type);
   let current = state;
   for (let hit = 0; hit < effect.hits; hit += 1) {
+    if (recordPulse && isDefeated(current.player)) { recordPulse(current); continue; }
     const [lands, rolled] = mayMiss && !forecast
       ? rollShot(current, OUT_OF_RANGE_HIT_CHANCE)
       : [true, current];
@@ -2415,11 +2438,13 @@ const heroShoots = (
     if (isStruck && perHit > 0) {
       if (attackBlock.invincible) {
         current = ready;
+        recordPulse?.(current);
         continue;
       }
       if (ready.player.statuses.invincible > 0) {
         attackBlock.invincible = true;
         current = { ...ready, player: spendInvincible(ready.player) };
+        recordPulse?.(current);
         continue;
       }
     }
@@ -2451,9 +2476,10 @@ const heroShoots = (
         )
       : struck;
     // Burn rides a landed gate projectile; it does not make a second hit roll.
-    if (hasLanded && gateDamage !== undefined) {
-      current = { ...current, player: applyBurn(current.player, HEAVEN_GATES_BURN_PER_HIT) };
+    if (hasLanded && gateHit && gateHit.burn > 0) {
+      current = { ...current, player: applyBurn(current.player, gateHit.burn) };
     }
+    recordPulse?.(current);
   }
   return current;
 };
@@ -2487,6 +2513,7 @@ const heroActs = (
   // A move's afflictions ride its attack: one proc per landed hit.
   const effects = foldPerHitAfflictions(planned?.move.effects ?? []);
   const hasAttack = effects.some((effect) => effect.kind === 'attack');
+  const judgment = planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
   // A HIT FOR 0 PROCS NOTHING: a move whose attacks all came to 0 (missed,
   // dodged, or stopped by Armor) lays none of its effects on the villain.
   let hasLanded = false;
@@ -2494,15 +2521,17 @@ const heroActs = (
   const acted = effects.reduce<CombatState>((current, effect) => {
     const freshActor = current.heroes.find((unit) => unit.uid === uid) ?? actor;
     if (isDefeated(current.player) || (isCloaked(current.player) && isDirectHeroTarget(effect))) {
-      if (effect.kind === 'attack') recordAttack?.(current);
+      if (effect.kind === 'attack' && recordAttack) {
+        for (let hit = 0; hit < (judgment ? effect.hits : 1); hit++) recordAttack(current);
+      }
       return current;
     }
     const isSkipped = hasAttack && !hasLanded && isOnVillain(effect);
     if (isSkipped) return current;
-    const next = applyHeroEffect(current, freshActor, effect, attackBlock, forecast);
+    const next = applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment ? recordAttack : undefined);
     if (effect.kind === 'attack') {
       hasLanded ||= villainWasHit(current.player, next.player);
-      recordAttack?.(next);
+      if (!judgment) recordAttack?.(next);
     }
     return next;
   }, hasAttack ? updateHeroes(state, [uid], revealCloak) : state);
@@ -2515,6 +2544,7 @@ const heroActs = (
     return {
       ...(isLast ? endOfTurnUpkeep(landed) : landed),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
+      ...(judgment && { finalJudgmentCast: true }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
     };
   });
@@ -2631,6 +2661,7 @@ export type TurnStep = {
   burnUpkeepUid?: number;
   heavenVolley?: HeavenVolley;
   skyChargeBeat?: -1 | 0 | 1 | 2;
+  judgmentBeat?: number;
   actorUid: number | null;
   attackType: HeroAttackType | null;
   /** The move just made (null when `actorUid` is). */
@@ -2643,33 +2674,45 @@ const simulatedDamage = (before: Combatant, after: Combatant) => before.training
   : {};
 
 /** Resolve one beat per gate so guard, dodge and HP land with the projectiles. */
-const heavenVolleySteps = (state: CombatState, actor: HeroUnit, forecast: boolean): TurnStep[] => {
-  const { heavenGates, ...withoutGates } = state;
-  if (!heavenGates) return [];
-  const { seed } = heavenGates;
-  let current: CombatState = withoutGates;
+const heavenVolleySteps = (state: CombatState, actor: HeroUnit, forecast: boolean, apostles = false): TurnStep[] => {
+  const gate = apostles ? state.apostlesGate : state.heavenGates;
+  if (!gate) return [];
+  const { seed } = gate;
+  const remaining = apostles ? state.apostlesGate?.remaining ?? 0 : HEAVEN_GATES_COUNT;
+  const count = apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_COUNT;
+  const volley = (index: number): HeavenVolley => ({
+    seed, index, ...(apostles && { sealOffset: APOSTLES_GATE_COUNT - remaining }),
+  });
+  const { heavenGates, apostlesGate, ...withoutGates } = state;
+  let current: CombatState = apostles ? state : { ...withoutGates, ...(apostlesGate && { apostlesGate }) };
   const steps: TurnStep[] = [{ actorUid: actor.uid, attackType: null, move: null,
-    heavenVolley: { seed, index: -1 }, state: current }];
+    heavenVolley: volley(-1), state: current }];
   const defense = { invincible: false, shockPrimed: state.player.statuses.shock > 0, bleedHits: 0 };
-  for (let index = 0; index < HEAVEN_GATES_COUNT; index++) {
-    if (current.player.hp > 0) {
-      const [roll, rng] = nextInt(current.rng, HEAVEN_GATES_MAX_DAMAGE - HEAVEN_GATES_MIN_DAMAGE + 1);
-      const damage = forecast ? HEAVEN_GATES_MAX_DAMAGE : HEAVEN_GATES_MIN_DAMAGE + roll;
+  for (let index = 0; index < count; index++) {
+    if (current.player.hp > 0 && (!apostles || !isCloaked(current.player))) {
+      const [roll, rng] = apostles ? [0, current.rng] : nextInt(current.rng, HEAVEN_GATES_MAX_DAMAGE - HEAVEN_GATES_MIN_DAMAGE + 1);
+      const damage = apostles ? APOSTLES_SPEAR_DAMAGE : forecast ? HEAVEN_GATES_MAX_DAMAGE : HEAVEN_GATES_MIN_DAMAGE + roll;
       current = heroShoots({ ...current, rng }, actor,
-        { kind: 'attack', type: 'magic', amount: damage, hits: 1 }, defense, forecast, damage);
+        { kind: 'attack', type: 'magic', amount: damage, hits: 1 }, defense, forecast,
+        { amount: damage, burn: apostles ? 0 : HEAVEN_GATES_BURN_PER_HIT });
     }
-    if (index === HEAVEN_GATES_COUNT - 1 && actor.heroId === 'archangelMikhael' && actor.phase !== 2) {
+    if (!apostles && index === count - 1 && actor.heroId === 'archangelMikhael' && actor.phase !== 2) {
       current = updateHeroes(current, [actor.uid], unit => ({ ...unit, moveIndex: 0 }));
     }
-    if (!forecast && index === HEAVEN_GATES_COUNT - 1) current = {
+    if (apostles && index === count - 1) {
+      const { apostlesGate: fired, ...settled } = current;
+      current = fired && remaining > count ? { ...settled, apostlesGate: { ...fired, remaining: remaining - count } } : settled;
+    }
+    if (!forecast && index === count - 1) current = {
       ...current, playHistory: appendCombatHistory(current.playHistory, {
-        heroId: actor.heroId, turn: current.turn, attackName: HEAVEN_GATES_NAME, attackType: 'magic', element: HEAVEN_GATES_ELEMENT,
+        heroId: actor.heroId, turn: current.turn, attackName: apostles ? APOSTLES_GATE_NAME : HEAVEN_GATES_NAME, attackType: 'magic',
+        ...(!apostles && { element: HEAVEN_GATES_ELEMENT }),
         hpLost: state.player.hp - current.player.hp, guardLost: state.player.guard - current.player.guard,
         ...simulatedDamage(state.player, current.player),
       }),
     };
     steps.push({ actorUid: actor.uid, attackType: 'magic', move: null,
-      heavenVolley: { seed, index }, state: current });
+      heavenVolley: volley(index), state: current });
   }
   return steps;
 };
@@ -2792,8 +2835,9 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
       const isLast = action === actions || !hasMove || isSoaring(planned.move);
       const attackType = plannedAttackType(actor, current.heroes);
       const skyCharge = planned?.move.name === MIKHAEL_SKY_CHARGE;
+      const judgment = planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
       const impacts: CombatState[] = [];
-      const acted = heroActs(current, uid, isLast, forecast, skyCharge && !forecast ? beat => impacts.push(beat) : undefined);
+      const acted = heroActs(current, uid, isLast, forecast, (skyCharge || judgment) && !forecast ? beat => impacts.push(beat) : undefined);
       if (acted !== current) {
         const next = !forecast && planned && attackType ? {
           ...acted,
@@ -2813,6 +2857,13 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
             { actorUid: uid, attackType, move: planned.move, skyChargeBeat: 1, state: impacts.length === 3 ? impacts[1]! : current },
             { actorUid: uid, attackType, move: planned.move, skyChargeBeat: 2, state: next },
           );
+        } else if (judgment && !forecast && planned) {
+          steps.push({ actorUid: uid, attackType: null, move: planned.move, judgmentBeat: -1, state: current });
+          const pulses = Math.max(1, Math.min(MIKHAEL_JUDGMENT_PULSES, impacts.length));
+          for (let index = 0; index < pulses; index++) steps.push({
+            actorUid: uid, attackType, move: planned.move, judgmentBeat: index,
+            state: index === pulses - 1 ? next : impacts[index] ?? current,
+          });
         } else steps.push({
           actorUid: hasMove ? uid : null,
           attackType,
@@ -2821,6 +2872,16 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
         });
         current = next;
         if (combatOutcome(current) !== 'ongoing') return steps;
+      }
+      // Only Mikhael's attack action spends seals. Multi-hits count as one attack.
+      if (attackType && current.apostlesGate?.actorUid === uid) {
+        const owner = current.heroes.find(unit => unit.uid === uid && unit.hp > 0);
+        if (owner) {
+          const volley = heavenVolleySteps(current, owner, forecast, true);
+          steps.push(...volley);
+          current = volley.at(-1)?.state ?? current;
+          if (combatOutcome(current) !== 'ongoing') return steps;
+        }
       }
       if (isLast) {
         const gates = current.heavenGates;

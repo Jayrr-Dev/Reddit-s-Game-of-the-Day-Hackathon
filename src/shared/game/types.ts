@@ -461,6 +461,7 @@ export type HeroEffect =
    */
   | { kind: 'revive' }
   | { kind: 'heavenGates' }
+  | { kind: 'apostlesGate' }
   /**
    * Flies up out of reach (Aloft) and ends the hero's turn. Its next
    * move, a turn later, is made from the sky and brings it back down.
@@ -552,6 +553,8 @@ export type HeroUnit = Combatant & {
   phase?: 2;
   summonedOnceIds?: readonly HeroId[];
   onceSummoned?: true;
+  apostlesGateCast?: true;
+  finalJudgmentCast?: true;
   /** Strength multiplier from how deep into the kingdom this fight is. */
   might: number;
   row: HeroRow;
@@ -634,6 +637,7 @@ export type CombatState = {
   /** Admin Illusion Training only; bypasses energy payments, not combat rules. */
   trainingInfiniteEnergy?: true;
   heavenGates?: import('./heavenGates.ts').HeavenGates;
+  apostlesGate?: import('./heavenGates.ts').ApostlesGate;
   borrowedPowers?: readonly import('./borrowedPowers.ts').BorrowedPower[];
   /** Replacement wave spends its first enemy phase entering the battlefield. */
   waveArrival?: boolean;

@@ -1,0 +1,110 @@
+.rapture-scar {
+  position: absolute;
+  left: 50%;
+  top: 3%;
+  width: min(81%, 68rem);
+  height: 23%;
+  translate: -50% 0;
+  overflow: visible;
+  pointer-events: none;
+  animation: rapture-scar-open 460ms cubic-bezier(.1, .7, .32, 1) both;
+}
+.rapture-scar-rim {
+  fill: #150f21;
+  stroke: #f5c58d95;
+  stroke-width: 5px;
+  vector-effect: non-scaling-stroke;
+  filter: blur(4px);
+}
+@keyframes rapture-scar-open { from { transform: scale(.5, .04); } to { transform: scale(1); } }
+
+.mikhael-judgment {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.mikhael-judgment-haze {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 18%, #dcab4f43, #110f1c90 70%);
+  animation: judgment-haze 780ms ease-out both;
+}
+.mikhael-judgment-seal {
+  position: absolute;
+  width: min(106%, 100vh);
+  left: 50%;
+  top: 17%;
+  translate: -50% -50%;
+  animation: judgment-seal-open 980ms cubic-bezier(.14, .73, .32, 1) both;
+}
+.mikhael-judgment-seal .magic-circle-svg {
+  filter: drop-shadow(0 0 6px #dca848);
+}
+.mikhael-judgment-title {
+  position: absolute;
+  top: 40%;
+  inset-inline: 0;
+  color: #fff1c3;
+  text-align: center;
+  font: 900 clamp(14px, 3cqw, 24px)/1.2 var(--font-display);
+  text-shadow: 0 2px 6px #06030a, 0 0 16px #fca136;
+}
+.mikhael-judgment-beam {
+  position: absolute;
+  inset: 16% 0 19%;
+  background: radial-gradient(ellipse 25% 7% at 50% 78%, #fffacb9e, #ffc7504a 52%, transparent 100%);
+  animation: judgment-beam-open 150ms ease-out both;
+}
+.mikhael-judgment-beam::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(46.8% 0, 53.2% 0, 62% 98%, 38% 98%);
+  mask-image: linear-gradient(black 68%, transparent);
+  background:
+    linear-gradient(90deg, transparent 40%, #f3a94340 43%, #ffc561b3 46%, #fff8e4 49.4% 50.6%, #ffe08bdf 54%, #f3a94340 57%, transparent 60%),
+    repeating-linear-gradient(88deg, transparent 0 17px, #ffecbb7a 18px, transparent 22px),
+    radial-gradient(ellipse 14% 60% at 50% 40%, #ffca64ed, transparent 95%);
+}
+.mikhael-judgment-beam::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 47%, #ffdd87bf 49%, #ffffff 50%, #ffdd87bf 51%, transparent 53%);
+  mask-image: linear-gradient(black 72%, transparent 96%);
+  animation: judgment-core 230ms ease-in-out infinite alternate;
+}
+@keyframes judgment-core {
+  from { scale: .68 1; }
+  to { scale: 1.25 1; }
+}
+.mikhael-judgment-pressure {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 62%, transparent 35%, #ffe2a259 100%);
+  animation: judgment-pressure 270ms ease-out both;
+}
+.mikhael-judgment[data-closing] .mikhael-judgment-beam { animation: judgment-beam-close 290ms 180ms ease-in both; }
+.mikhael-judgment[data-closing] { animation: judgment-fade 250ms 260ms ease-in forwards; }
+
+@keyframes judgment-haze { from { opacity: 0; } to { opacity: 1; } }
+@keyframes judgment-seal-open {
+  from { transform: scale(0, .02); opacity: 0; }
+  to { transform: scale(1, .37); opacity: .98; }
+}
+@keyframes judgment-beam-open { from { scale: .12 1; opacity: .36; } to { scale: 1; opacity: 1; } }
+@keyframes judgment-beam-close { from { scale: 1; opacity: 1; } to { scale: .05 1; opacity: 0; } }
+@keyframes judgment-pressure { from { opacity: .52; } to { opacity: .07; } }
+@keyframes judgment-fade { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rapture-scar { animation: none; }
+  .mikhael-judgment-seal { animation: none; transform: scaleY(.37); }
+  .mikhael-judgment-beam { animation: none; opacity: .7; }
+  .mikhael-judgment-pressure { display: none; }
+  .mikhael-judgment-beam::after { animation: none; }
+  .mikhael-judgment[data-closing] .mikhael-judgment-beam { animation: none; }
+}

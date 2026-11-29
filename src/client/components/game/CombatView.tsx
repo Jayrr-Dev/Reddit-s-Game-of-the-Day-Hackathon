@@ -70,7 +70,8 @@ import {
 } from '../../hooks/useHitPops';
 import { useSmoothPoint } from '../../hooks/useSmoothPoint';
 import { HitHistory } from '../../lib/popSize';
-import { HEAVEN_GATES_COUNT } from '../../../shared/game/heavenGates';
+import { APOSTLES_GATE_COUNT, HEAVEN_GATES_COUNT } from '../../../shared/game/heavenGates';
+import { MikhaelJudgment } from './combat/MikhaelJudgment';
 import { HeavenGatesLayer, useGateAfterglow } from './combat/HeavenGatesLayer';
 import { AimArrow, PiercingLinks } from './combat/AimArrow';
 import { AutoAimPreview } from './combat/AutoAimPreview';
@@ -302,12 +303,16 @@ export const CombatView = ({
   const { playCard: playCardHits } = cardHits;
   const combat = cardHits.isPlaying ? cardHits.shown : heroTurn.shown;
   const volley = heroTurn.heavenVolley;
+  const heavenVolley = volley?.sealOffset === undefined ? volley : undefined;
+  const apostlesVolley = volley?.sealOffset !== undefined ? volley : undefined;
   const gateImpactIndex = useRef(-1);
   useLayoutEffect(() => { gateImpactIndex.current = volley?.index ?? -1; }, [volley]);
-  const afterglow = useGateAfterglow(volley?.index === HEAVEN_GATES_COUNT - 1 ? volley.seed : undefined);
+  const afterglow = useGateAfterglow(heavenVolley?.index === HEAVEN_GATES_COUNT - 1 ? heavenVolley.seed : undefined);
   const activeGates = combat.heavenGates && combat.heroes.some(unit => unit.uid === combat.heavenGates?.actorUid && unit.hp > 0)
     ? combat.heavenGates : undefined;
-  const gateSeed = volley?.seed ?? activeGates?.seed ?? afterglow;
+  const gateSeed = heavenVolley?.seed ?? activeGates?.seed ?? afterglow;
+  const apostlesGate = combat.apostlesGate;
+  const apostlesSeed = apostlesVolley?.seed ?? apostlesGate?.seed;
   const trainingTogglesDisabled = heroTurn.isPlaying || cardHits.isPlaying;
   const { autoEnd, bossIntros, battleMusic, controls: settingInputs } = useGameSettings(false, trainingSettings && {
     immortal: { ...trainingSettings.immortal, disabled: trainingTogglesDisabled },
@@ -446,6 +451,12 @@ export const CombatView = ({
   // A BOSS MOVE WITH A SOUND OF ITS OWN (content/bossMoveCues) SOUNDS AS ITS BEAT BEGINS
   useEffect(() => {
     if (viewRef.current?.closest('[inert]')) return;
+    const judgmentBeat = heroTurn.judgmentBeat;
+    if (judgmentBeat !== undefined) {
+      if (judgmentBeat < 0) playSound('tempestCharge', .84, .81);
+      if (judgmentBeat === 0) playSound('tempestSkyBreaker', .77, .96);
+      return;
+    }
     const skyBeat = heroTurn.skyChargeBeat;
     if (skyBeat !== undefined) {
       if (skyBeat < 0) playSound('tempestCharge', 1.04, .72);
@@ -458,7 +469,7 @@ export const CombatView = ({
     }
     const cue = beatCueOf(heroTurn.cueBeat);
     if (cue) playSound(cue.sound, 1, cue.gain);
-  }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent, heroTurn.skyChargeBeat]);
+  }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent, heroTurn.skyChargeBeat, heroTurn.judgmentBeat]);
   const bossEntrance = useBossEntrance(combat.heroes, bossIntros);
   const isAnimating = heroTurn.isPlaying || cardHits.isPlaying;
   const { damage: incomingDamage, hex: hexDamage } = useMemo(() =>
@@ -603,7 +614,8 @@ export const CombatView = ({
     incomingImpactDelay,
     heroTurn.bossImpact,
     volley,
-    heroTurn.skyChargeBeat
+    heroTurn.skyChargeBeat,
+    heroTurn.judgmentBeat
   );
   useEffect(() => {
     if (viewRef.current?.closest('[inert]')) return;
@@ -703,6 +715,7 @@ export const CombatView = ({
             terrainIndex={terrainIndex}
             bossArena={bossArena}
             skyChargeBeat={heroTurn.skyChargeBeat}
+            skyTorn={(heroTurn.judgmentBeat ?? -1) >= 0 || combat.heroes.some(unit => unit.finalJudgmentCast)}
             focusUid={controls.focusUid}
             selectedUid={controls.selectedUid}
             aimOf={controls.aimOf}
@@ -758,13 +771,25 @@ export const CombatView = ({
           getLastDraggedBox={controls.getLastDraggedBox}
         />
       </div>
+      {heroTurn.judgmentBeat !== undefined && <MikhaelJudgment beat={heroTurn.judgmentBeat} closing={heroTurn.judgmentClosing} />}
       {gateSeed !== undefined && (
         <HeavenGatesLayer
           key={gateSeed}
           seed={gateSeed}
           remaining={Math.max(1, (activeGates?.firesOnTurn ?? combat.turn) - combat.turn + 1)}
-          firing={!!volley || gateSeed === afterglow}
-          spent={!volley && gateSeed === afterglow}
+          firing={!!heavenVolley || gateSeed === afterglow}
+          spent={!heavenVolley && gateSeed === afterglow}
+          impactIndex={gateImpactIndex}
+        />
+      )}
+      {apostlesSeed !== undefined && (
+        <HeavenGatesLayer
+          key={apostlesSeed}
+          seed={apostlesSeed}
+          remaining={apostlesGate?.remaining ?? 0}
+          sealOffset={apostlesVolley?.sealOffset ?? APOSTLES_GATE_COUNT - (apostlesGate?.remaining ?? 0)}
+          firing={!!apostlesVolley}
+          spent={false}
           impactIndex={gateImpactIndex}
         />
       )}

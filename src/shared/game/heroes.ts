@@ -20,7 +20,7 @@ import type {
   UnitType,
 } from './types.ts';
 
-import { HEAVEN_GATES_NAME } from './heavenGates.ts';
+import { APOSTLES_GATE_NAME, HEAVEN_GATES_NAME } from './heavenGates.ts';
 import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
 import { applyUnitOverride, getUnitOverrides } from './unitOverrides.ts';
 
@@ -175,6 +175,9 @@ const armored = (def: HeroDef, armor: number): HeroDef => ({ ...def, armor });
 
 // --- CATALOG ---
 export const MIKHAEL_SKY_CHARGE = 'Skybreak Trinity';
+export const MIKHAEL_FINAL_JUDGMENT = "Heaven's Rapture";
+export const MIKHAEL_JUDGMENT_PULSES = 6;
+export const MIKHAEL_JUDGMENT_HP = 0.2;
 export const MIKHAEL_CHARGE_NAME = 'Heavenbreaker Charge';
 const DIVINE_SHIELD = move('Divine Shield',
   { kind: 'protect', who: 'self', tier: 6, turns: 2 },
@@ -545,6 +548,8 @@ export const HEROES = {
         { ...move(MIKHAEL_SKY_CHARGE, { ...spell(16), maxRange: 2 }, { ...spell(16), maxRange: 2 }, { ...spell(49), maxRange: 2 }), element: 'lightning' },
         DIVINE_SHIELD,
         signature(move('Spear of the Last Seal', { ...shoot(62), maxRange: 2 }, dispel(), knockBack(1))),
+        move(APOSTLES_GATE_NAME, { kind: 'apostlesGate' }),
+        move(MIKHAEL_FINAL_JUDGMENT, { ...spell(16), hits: MIKHAEL_JUDGMENT_PULSES }),
       ],
     },
   },

@@ -21,7 +21,7 @@ import {
   reapDamage,
 } from './combatant.ts';
 import { foldPerHitAfflictions, getHero, type HeroId } from './heroes.ts';
-import { HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
+import { APOSTLES_GATE_COUNT, APOSTLES_GATE_VOLLEYS, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
 import { cardHasKeyword, foldImbuedDamage, guardApplications, imbuedEffects, piercingCountOf } from './imbue.ts';
 import {
   ELEMENT_ON_HIT,
@@ -1267,6 +1267,8 @@ const describeHeroEffect = (
         text: `${effect.lines}`,
         label: `Knocks you back ${effect.lines} line${effect.lines > 1 ? 's' : ''}`,
       };
+    case 'apostlesGate':
+      return { kind: 'summon', text: String(APOSTLES_GATE_COUNT), label: `${APOSTLES_SPEARS_PER_VOLLEY} holy spears after each of his next ${APOSTLES_GATE_VOLLEYS} attacks. ${APOSTLES_SPEAR_DAMAGE} Magic damage each.` };
     case 'heavenGates':
       return { kind: 'summon', text: String(HEAVEN_GATES_COUNT), label: `Aloft or Backline only. Opens ${HEAVEN_GATES_COUNT} gold gates. After ${HEAVEN_GATES_DELAY} turns, each fires for ${HEAVEN_GATES_MIN_DAMAGE}–${HEAVEN_GATES_MAX_DAMAGE} Fire damage and applies Burn ${HEAVEN_GATES_BURN_PER_HIT} on hit.` };
     case 'summon':

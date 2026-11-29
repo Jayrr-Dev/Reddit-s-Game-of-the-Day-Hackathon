@@ -21,7 +21,7 @@
 // ===================================================================
 
 import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
-import { HEAVEN_GATES_COUNT, heavenGateLaunchMs } from '../../../../shared/game/heavenGates';
+import { APOSTLES_SPEARS_PER_VOLLEY, HEAVEN_GATES_COUNT, gateLaunchMs } from '../../../../shared/game/heavenGates';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
 import { playHeavenGateCue } from '../../../lib/gameAudio';
@@ -87,9 +87,10 @@ const seedOf = (pop: PlayerHitPop): number => pop.id * 7;
 
 /** Use the flight destination for Gate hits; other attacks keep their normal scatter. */
 const hitPlace = (pop: PlayerHitPop): CSSProperties => {
+  if (pop.raptureBeat !== undefined) return { left: (50 + (pop.raptureBeat % 3 - 1) * 7) + '%', top: '57%' };
   if (pop.skyChargeBeat !== undefined) return { left: [32, 68, 50][pop.skyChargeBeat] + '%', top: '55%' };
   if (!pop.heavenGate) return markPlace(seedOf(pop));
-  const { x, y } = heavenGateAim(pop.heavenGate.seed, pop.heavenGate.index);
+  const { x, y } = heavenGateAim(pop.heavenGate.seed, pop.heavenGate.index + (pop.heavenGate.sealOffset ?? 0));
   return { left: x + '%', top: y + '%' };
 };
 
@@ -191,7 +192,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
       typical={pop.typical}
       source={pop.source}
       element={pop.element}
-      tone={specialToneOf(pop)}
+      tone={pop.raptureBeat !== undefined || pop.heavenGate?.sealOffset !== undefined ? '#fff2ba' : specialToneOf(pop)}
       armored={pop.armored}
       isKill={pop.isKill}
       isCritical={pop.isCritical}
@@ -206,7 +207,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
  */
 const PovHit = memo(({ pop }: { pop: PlayerHitPop }) => (
   <>
-    {(!isBlockedOnly(pop) || (pop.heavenGate && pop.blocked > 0)) && pop.tick !== 'burn' && pop.tick !== 'poison' && <Mark pop={pop} />}
+    {pop.raptureBeat === undefined && (!isBlockedOnly(pop) || (pop.heavenGate && pop.blocked > 0)) && pop.tick !== 'burn' && pop.tick !== 'poison' && <Mark pop={pop} />}
     <HitNumber pop={pop} />
   </>
 ));
@@ -237,7 +238,8 @@ export const PovImpact = ({
   }, [hits, shakeRef]);
   const gateRecoil = useRef<Animation | undefined>(undefined);
   const newestGate = landed.findLast(pop => pop.heavenGate && (pop.amount > 0 || pop.blocked > 0));
-  const gateSeed = newestGate?.heavenGate?.seed;
+  const gateVolley = newestGate?.heavenGate;
+  const apostles = gateVolley?.sealOffset !== undefined;
   const damage = hits.filter(pop => !pop.heavenGate &&
     (pop.kind === 'hit' || pop.kind === 'shockBurst' || pop.kind === 'bleedBite'));
   const burnFlare = landed.findLast(pop => pop.tick === 'burn' && pop.amount > 0);
@@ -269,8 +271,8 @@ export const PovImpact = ({
       className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
       aria-hidden="true"
     >
-      {gateSeed !== undefined && <div key={gateSeed} className="heaven-volley-pressure" data-heaven-volley-pressure
-        style={{ animationDuration: heavenGateLaunchMs(HEAVEN_GATES_COUNT - 1) + 810 + 'ms' }} />}
+      {gateVolley && <div key={`${gateVolley.seed}:${gateVolley.sealOffset ?? 0}`} className="heaven-volley-pressure" data-heaven-volley-pressure
+        style={{ animationDuration: gateLaunchMs((apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_COUNT) - 1, apostles) + 810 + 'ms' }} />}
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
       <PovBurning stage={burnStacks > 0 ? effectTierOf(burnStacks) : undefined} />
       {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, Math.max(burnStacks > 0 ? .3 + effectTierOf(burnStacks) * .32 : .3, (burnFlare.hpLossFraction ?? 0) * 7))} />}

@@ -47,7 +47,7 @@
   animation: heaven-gate-spin var(--gate-spin-time) linear var(--gate-spin-delay) infinite;
 }
 @keyframes heaven-gate-spin { to { transform: rotate(1turn); } }
-.heaven-gates-seals[data-firing] .heaven-gate-ring { animation: heaven-gate-fire 190ms var(--gate-fire-delay) ease-out forwards; }
+.heaven-gates-seals[data-firing] [data-volley-ring] { animation: heaven-gate-fire 190ms var(--gate-fire-delay) ease-out forwards; }
 @keyframes heaven-gate-fire {
   0% {
     transform: rotate(-8deg) scale(1.67);
@@ -74,7 +74,7 @@
 .heaven-gates-bolts path { vector-effect: non-scaling-stroke; }
 .heaven-bolt-bloom { stroke: #f4b93b; stroke-width: 7px; opacity: .48; }
 .heaven-bolt-core { stroke: #fff1bf; stroke-width: 2px; }
-.heaven-gates-seals[data-firing]:not([data-spent]) .heaven-gate-ring,
+.heaven-gates-seals[data-firing]:not([data-spent]) [data-volley-ring],
 .heaven-gates-bolts g { animation-play-state: paused; }
 @keyframes heaven-bolt-fly {
   0% { stroke-dashoffset: .13; opacity: 0; }
@@ -85,7 +85,7 @@
 @media (prefers-reduced-motion: reduce) {
   .heaven-gate-spin { animation: none; }
   .heaven-gate { animation: heaven-gate-reveal-fade 120ms var(--gate-reveal-delay) both; }
-  .heaven-gates-seals[data-firing] .heaven-gate-ring { animation: heaven-gate-fade 160ms var(--gate-fire-delay) both; }
+  .heaven-gates-seals[data-firing] [data-volley-ring] { animation: heaven-gate-fade 160ms var(--gate-fire-delay) both; }
   .heaven-gates-seals[data-firing][data-spent] .heaven-gate-ring {
     animation: heaven-gate-fade 160ms var(--gate-fire-delay) both,
       heaven-gate-close-fade var(--gate-close-time) var(--gate-close-delay) forwards;
@@ -94,6 +94,28 @@
   @keyframes heaven-gate-reveal-fade { from { opacity: 0; } to { opacity: var(--gate-opacity, .94); } }
   @keyframes heaven-gate-fade { to { opacity: .58; } }
   @keyframes heaven-gate-close-fade { from { opacity: .58; } to { opacity: 0; } }
+}
+
+/* The larger Apostle seals flare, launch their spear, then fold shut. */
+.heaven-gates-seals[data-firing][data-apostles] [data-volley-ring] {
+  animation: heaven-gate-fire 190ms var(--gate-fire-delay) ease-out forwards,
+    heaven-gate-close var(--gate-close-time) var(--gate-close-delay) ease-in forwards;
+  animation-play-state: paused;
+}
+.apostles-spear-flight .heaven-bolt-bloom { stroke-width: 12px; }
+.apostles-spear-flight .heaven-bolt-core { stroke-width: 4px; }
+.apostles-spearhead {
+  fill: #fff5c9;
+  stroke: #ffc759;
+  stroke-width: 1.2px;
+  stroke-dasharray: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .heaven-gates-seals[data-firing][data-apostles] [data-volley-ring] {
+    animation: heaven-gate-fade 160ms var(--gate-fire-delay) both,
+      heaven-gate-close-fade var(--gate-close-time) var(--gate-close-delay) forwards;
+    animation-play-state: paused;
+  }
 }
 
 /* One sustained white-gold edge bloom for the barrage, not 50 stacked flashes. */

@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import { MIKHAEL_FINAL_JUDGMENT } from '../../../../shared/game/heroes';
+import { APOSTLES_GATE_NAME } from '../../../../shared/game/heavenGates';
 import swordArt from '../../../assets/heroes/mikhael-taxiarch-sword.webp';
 import spearArt from '../../../assets/heroes/mikhael-taxiarch-spear.webp';
 import { BODY_HEIGHT, BODY_WIDTH } from '../../../lib/heroFigure';
@@ -33,7 +35,8 @@ const ATTACK_MOTION: Readonly<Record<string, Motion>> = {
   "The Taxiarch's Sentence": 'judgment',
   'Light Through the Rift': 'rift',
   'Grasp of Heaven': 'bind',
-  'The Gate Trembles': 'gate',
+  [APOSTLES_GATE_NAME]: 'gate',
+  [MIKHAEL_FINAL_JUDGMENT]: 'gate',
   'Spear of the Last Seal': 'last',
 };
 

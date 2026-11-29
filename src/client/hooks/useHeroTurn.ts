@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ATTACK_MS, SWORD_FIRST_IMPACT_MS, TRANSFORMATION_MS } from '../content/cervielBladePoses';
 import { endTurnSteps, type TurnStep } from '../../shared/game/combat';
-import { HEAVEN_GATES_ELEMENT, HEAVEN_GATE_FLIGHT_MS, heavenGateImpactMs } from '../../shared/game/heavenGates';
+import { HEAVEN_GATES_ELEMENT, gateFlightMs, gateImpactMs } from '../../shared/game/heavenGates';
 import type { RunAction } from '../../shared/game/run';
 import type { CombatState, HeroMove } from '../../shared/game/types';
 import { MIKHAEL_SWORD_DURATION_MS } from '../content/mikhaelMotion';
@@ -55,11 +55,13 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   const step = steps[index];
   const next = steps[index + 1];
   const before = steps[index - 1];
+  if (step?.judgmentBeat !== undefined) return step.judgmentBeat < 0 ? 1100 : next?.judgmentBeat === undefined ? 520 : 270;
   if (step?.skyChargeBeat !== undefined) return step.skyChargeBeat === -1 ? 470 : step.skyChargeBeat === 2 ? 630 : 285;
   if (step?.heavenVolley) {
-    if (step.heavenVolley.index < 0) return HEAVEN_GATE_FLIGHT_MS;
-    return next?.heavenVolley ? heavenGateImpactMs(next.heavenVolley.index) - heavenGateImpactMs(step.heavenVolley.index)
-      : step.state.player.hp <= 0 ? 950 : 260;
+    const apostles = step.heavenVolley.sealOffset !== undefined;
+    if (step.heavenVolley.index < 0) return gateFlightMs(apostles);
+    return next?.heavenVolley ? gateImpactMs(next.heavenVolley.index, apostles) - gateImpactMs(step.heavenVolley.index, apostles)
+      : step.state.player.hp <= 0 ? 950 : apostles ? 360 : 260;
   }
   if (before && step?.state.heroes.some(hero => hero.phase === 2 &&
     before.state.heroes.some(unit => unit.uid === hero.uid && unit.phase !== 2))) return TRANSFORMATION_MS;
@@ -224,7 +226,7 @@ export const useHeroTurn = (
     // The entire volley shares a launch time with the bolts. Scheduling each hit
     // relative to the previous React commit made late impacts drift past the flight.
     const delay = volley && nextVolley && launch?.seed === nextVolley.seed
-      ? Math.max(0, launch.at + heavenGateImpactMs(nextVolley.index) - performance.now())
+      ? Math.max(0, launch.at + gateImpactMs(nextVolley.index, nextVolley.sealOffset !== undefined) - performance.now())
       : beatMs(playback.steps, playback.index);
     const timer = window.setTimeout(
       () => {
@@ -265,11 +267,13 @@ export const useHeroTurn = (
       step.state.heroes.some(unit => unit.uid === step.actorUid && unit.heroId === 'fulgurDragonknight')
       ? step : undefined,
     arrowStep: step && !step.isCharge && step.attackType && step.actorUid !== null && actionOf(step, step.actorUid).style === 'range' ? step : undefined,
-    element: step?.attackType === 'magic' ? (step.heavenVolley ? HEAVEN_GATES_ELEMENT : step.move?.element) : undefined,
+    element: step?.attackType === 'magic' ? (step.heavenVolley ? step.heavenVolley.sealOffset === undefined ? HEAVEN_GATES_ELEMENT : undefined : step.move?.element) : undefined,
     /** How many blows the attack on screen right now strikes (0: none). */
-    strikes: step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
+    strikes: step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
     heavenVolley: step?.heavenVolley,
     skyChargeBeat: step?.skyChargeBeat,
+    judgmentBeat: step?.judgmentBeat,
+    judgmentClosing: step?.judgmentBeat !== undefined && playback?.steps[(playback?.index ?? 0) + 1]?.judgmentBeat === undefined,
     isPlaying: playback !== null,
     endTurn,
   } as const;
