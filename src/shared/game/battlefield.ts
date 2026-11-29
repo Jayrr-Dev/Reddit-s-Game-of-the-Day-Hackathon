@@ -147,8 +147,8 @@ export const isAloft = (unit: Pick<HeroUnit, 'statuses'>): boolean =>
   unit.statuses.aloft > 0;
 
 /** Flight counts as farthest range while retaining a legal footprint for landing. */
-export const combatRowOf = (unit: Pick<HeroUnit, 'row' | 'statuses'>): HeroRow =>
-  isAloft(unit) ? activeRows().at(-1) ?? unit.row : unit.row;
+export const combatRowOf = (unit: Pick<HeroUnit, 'row' | 'statuses' | 'approachedAloft'>): HeroRow =>
+  isAloft(unit) ? activeRows()[Math.max(0, lastRowDepth() - (unit.approachedAloft ? 1 : 0))] ?? unit.row : unit.row;
 
 /**
  * True when a card of `type` can reach `unit`: anyone on the ground, and
@@ -707,7 +707,7 @@ export const displacementDestinations = (heroes: readonly HeroUnit[], unit: Hero
 /** A pull spends distance in the air before it moves a grounded unit. */
 export const canPull = (heroes: readonly HeroUnit[], unit: HeroUnit) => {
   if (isImmovable(unit)) return false;
-  const horizon = activeRows().at(-1)!;
+  const horizon = combatRowOf(unit);
   if (isAloft(unit))
     return unit.statuses.aloft > 1 || unit.row === horizon ||
       seatInRow(heroes, unit, horizon, true) !== null || reserveColumn(heroes, unit, horizon, true) !== null;
@@ -802,7 +802,7 @@ const moveRowsUpTo = (
       if (next === 0) {
         // Flight can land on the Horizon even for a deep boss; there its rear
         // footprint folds onto the last row instead of needing a fourth row.
-        const row = activeRows().at(-1)!;
+        const row = combatRowOf(unit);
         if (unit.row !== row) {
           const seats = seatInRow(field, unit, row, true);
           const reserve = seats ? null : reserveColumn(field, unit, row, true);
@@ -813,7 +813,9 @@ const moveRowsUpTo = (
           });
         }
       }
-      field = field.map(hero => hero.uid === uid ? { ...hero, statuses: { ...hero.statuses, aloft: next } } : hero);
+      field = field.map(hero => hero.uid === uid ? {
+        ...hero, ...(next === 0 && { approachedAloft: false }), statuses: { ...hero.statuses, aloft: next },
+      } : hero);
       continue;
     }
     const moved = moveRows(field, uid, direction, false, true);

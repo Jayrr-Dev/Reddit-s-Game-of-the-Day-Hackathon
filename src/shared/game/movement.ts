@@ -16,7 +16,7 @@
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
 import { addGuard, frostThaw } from './combatant.ts';
-import { fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
+import { activeRows, combatRowOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
 import { canPlayCard, canPlayCardOnSelf, combatOutcome } from './combat.ts';
 import {
   BACK_STEP_COST,
@@ -53,7 +53,17 @@ export type MovementDef = {
 const changesRows = (
   before: readonly HeroUnit[],
   after: readonly HeroUnit[]
-): boolean => after.some((unit, index) => unit.row !== before[index]?.row);
+): boolean => after.some((unit, index) => {
+  const prior = before[index];
+  return prior && (unit.row !== prior.row || combatRowOf(unit) !== combatRowOf(prior));
+});
+
+const canApproachMikhael = (unit: HeroUnit) =>
+  unit.heroId === 'archangelMikhael' && isAloft(unit) && activeRows().includes('horizon');
+
+const withAloftApproach = (heroes: HeroUnit[], approachedAloft: boolean) =>
+  heroes.map(unit => canApproachMikhael(unit) && !!unit.approachedAloft !== approachedAloft
+    ? { ...unit, approachedAloft } : unit);
 
 /** True when a Back Step would move anyone (someone has room behind). */
 const hasRoomToFallBack = (heroes: readonly HeroUnit[]): boolean =>
@@ -70,9 +80,10 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     // Only when it would close in on someone (Anchored heroes hold their line).
     fitsFormation: (heroes) =>
       heroes.every(unit => isAloft(unit) || unit.row !== 'front') &&
-      changesRows(heroes, stepForward(heroes, CHARGE_ROWS)),
+      (changesRows(heroes, stepForward(heroes, CHARGE_ROWS)) ||
+        heroes.some(unit => canApproachMikhael(unit) && !unit.approachedAloft)),
     reshape: (heroes, extraRows = 0) =>
-      stepForward(heroes, CHARGE_ROWS + extraRows),
+      withAloftApproach(stepForward(heroes, CHARGE_ROWS + extraRows), true),
     grants: { status: 'momentum', amount: 1 },
   },
   /**
@@ -83,10 +94,11 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
   backStep: {
     baseCost: BACK_STEP_COST,
     fitsFormation: (heroes) =>
-      heroes.some(unit => !isAloft(unit) && unit.row === 'front') &&
-      (heroes.some(unit => !isAloft(unit) && isDeep(unit)) || hasRoomToFallBack(heroes)),
+      (heroes.some(unit => !isAloft(unit) && unit.row === 'front') &&
+        (heroes.some(unit => !isAloft(unit) && isDeep(unit)) || hasRoomToFallBack(heroes))) ||
+      heroes.some(unit => canApproachMikhael(unit) && unit.approachedAloft),
     reshape: (heroes, extraRows = 0) =>
-      fallBack(heroes, BACK_STEP_ROWS + extraRows),
+      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows), false),
     grants: { status: 'reflex', amount: 1 },
   },
 };
@@ -164,9 +176,7 @@ export const movementBlockReason = (
   if (state.player.statuses.pin > 0) return PINNED_REASON;
   const hasMultiRowUnit = state.heroes.some(isDeep);
   const reshaped = MOVEMENTS[move].reshape(state.heroes);
-  const isStuck = reshaped.every(
-    (unit, index) => unit.row === state.heroes[index]?.row
-  );
+  const isStuck = !changesRows(state.heroes, reshaped);
   return hasMultiRowUnit && isStuck ? BLOCKED_BY_FOOTPRINT[move] : null;
 };
 
@@ -191,13 +201,13 @@ const shiftFormation = (state: CombatState, moveId: MovementId) => {
     state.player.statuses.move ?? 0
   );
   const previous = new Map(
-    state.heroes.map((unit) => [unit.uid, rowDepth(unit.row)])
+    state.heroes.map((unit) => [unit.uid, rowDepth(combatRowOf(unit))])
   );
   const distance = Math.max(
     0,
     ...heroes.map((unit) =>
       Math.abs(
-        (previous.get(unit.uid) ?? rowDepth(unit.row)) - rowDepth(unit.row)
+        (previous.get(unit.uid) ?? rowDepth(combatRowOf(unit))) - rowDepth(combatRowOf(unit))
       )
     )
   );

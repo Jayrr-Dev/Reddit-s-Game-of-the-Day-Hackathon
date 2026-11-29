@@ -2288,6 +2288,13 @@ textarea,
 .hero-flight {
   scale: calc(1 - var(--aloft-progress) * 0.58);
 }
+[data-aloft-approached] .hero-flight {
+  scale: calc(1 - var(--aloft-progress) * 0.43);
+  transition: scale 320ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-aloft-approached] .hero-flight { transition: none; }
+}
 
 /* --- SCROLLBARS ---
    One themed scrollbar for every scroll area in the game: a thin dark

@@ -21,6 +21,7 @@ export type GlyphName =
   | 'grave'
   | 'altar'
   | 'bolt'
+  | 'momentum'
   | 'eye'
   | 'weaken'
   | 'eyeOff'
@@ -96,6 +97,11 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'r
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true"
     fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
     <path d="m6 6 12 12M18 6 6 18" />
+  </svg>
+) : name === 'momentum' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="momentum" fill="currentColor">
+    <path d="M10.9 2.6c.4-1 1.8-1 2.2 0l5.4 12.9c.4 1-.7 1.9-1.6 1.3L12 13.6l-4.9 3.2c-.9.6-2-.3-1.6-1.3Z" />
+    <path d="M8 21.7v-2.3m4 1.1v-3m4 4.2v-2.3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 ) : name === 'buffUp' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="currentColor">

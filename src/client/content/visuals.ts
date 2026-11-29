@@ -62,7 +62,7 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   invincible: { glyph: 'aegis', toneClass: 'text-accent' },
   reinforce: { glyph: 'shield', toneClass: 'text-guard' },
   brace: { glyph: 'anchor', toneClass: 'text-guard' },
-  momentum: { glyph: 'bolt', toneClass: 'text-hp' },
+  momentum: { glyph: 'momentum', toneClass: 'text-hp' },
   protection: { glyph: 'aegis', toneClass: 'text-guard' },
   aloft: { glyph: 'wing', toneClass: 'text-accent' },
   cloak: { glyph: 'ghost', toneClass: 'text-hex' },

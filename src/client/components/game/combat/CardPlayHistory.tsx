@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getCard } from '../../../../shared/game/cards';
 import { getHero } from '../../../../shared/game/heroes';
 import type { CombatHistoryRecord, TrainingTurnDamage } from '../../../../shared/game/types';
-import { CARD_LOOK, MOVEMENT_LOOK, STATUS_LOOK } from '../../../content/visuals';
+import { CARD_LOOK, ELEMENT_LOOK, MOVEMENT_LOOK, STATUS_LOOK } from '../../../content/visuals';
 import { Glyph } from '../../ui/Glyph';
 import { CardView, MovementCard } from '../CardView';
 
@@ -90,20 +90,32 @@ export const CardPlayHistory = ({ entries, damage }: { entries: readonly CombatH
           const name = 'event' in played ? played.subject + ', ' + played.detail : 'heroId' in played ? getHero(played.heroId).name + ', ' + played.attackName
             : 'move' in played ? MOVEMENT_LOOK[played.move].label : getCard(played.cardId).name;
           const look = CARD_LOOK[type];
+          const boss = enemy && getHero(enemy.heroId);
+          const element = card?.element ?? (enemy?.attackType === 'magic' && boss
+            ? enemy.element ?? [...boss.moves, ...(boss.secondPhase?.moves ?? [])]
+              .find(known => known.name === enemy.attackName)?.element
+            : undefined);
+          const elementLook = element ? ELEMENT_LOOK[element] : undefined;
+          const statusLook = event?.status ? STATUS_LOOK[event.status] : undefined;
+          const eventGlyph = event ? statusLook?.glyph ??
+            (event.event === 'dodge' ? 'dodging' : event.event === 'death' ? 'skull' : event.event === 'heal' ? 'heart' : event.event === 'guard' ? 'shield' : 'march')
+            : undefined;
+          const glyph = eventGlyph ?? elementLook?.glyph ?? (move ? MOVEMENT_LOOK[move].glyph : look.glyph);
           return (
             <li key={index}>
               <button type="button" className="history-thumbnail"
                 data-event={event?.event} data-enemy-attack={enemy ? true : undefined} data-card-type={enemy || event ? undefined : type} data-card-id={'cardId' in played ? played.cardId : undefined} data-move={move}
+                data-history-element={element}
                 aria-label={`${name}, turn ${played.turn}`}
                 aria-expanded={selected?.index === index}
-                style={{ borderColor: enemy || event?.event === 'dodge' ? undefined : look.glowVar }}
+                style={{ borderColor: enemy || event?.event === 'dodge' ? undefined : elementLook?.energy ?? look.glowVar }}
                 onPointerEnter={event => { if (event.pointerType === 'mouse') inspect(index, event.currentTarget); }}
                 onFocus={event => inspect(index, event.currentTarget)}
                 onClick={event => {
                   if (pinned === index) close();
                   else { inspect(index, event.currentTarget); setPinned(index); }
                 }}>
-                <Glyph name={event ? event.status ? STATUS_LOOK[event.status].glyph : event.event === 'dodge' ? 'dodging' : event.event === 'death' ? 'skull' : event.event === 'heal' ? 'heart' : event.event === 'guard' ? 'shield' : 'march' : look.glyph} className="size-4" />
+                <Glyph name={glyph} className={`size-4 ${elementLook?.toneClass ?? statusLook?.toneClass ?? ""}`} />
               </button>
             </li>
           );

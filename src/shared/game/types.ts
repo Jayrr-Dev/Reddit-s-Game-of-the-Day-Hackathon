@@ -553,6 +553,8 @@ export type HeroUnit = Combatant & {
   /** Strength multiplier from how deep into the kingdom this fight is. */
   might: number;
   row: HeroRow;
+  /** The villain has charged under Mikhael; changes horizontal range, not altitude. */
+  approachedAloft?: boolean;
   /** Leftmost battlefield column (0 to 2) this hero stands in. */
   col: number;
   /**
@@ -599,6 +601,7 @@ export type EnemyAttackRecord = {
   turn: number;
   attackName: string;
   attackType: HeroAttackType;
+  element?: MagicElement;
   hpLost: number;
   /** Damage shown in Immortal training, though no HP was lost. */
   simulatedDamage?: number;

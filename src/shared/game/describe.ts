@@ -136,9 +136,9 @@ export const untargetableDescription = (turns?: number): string => [
  * Burn rules in the order they happen: the hit on apply first, then the
  * tick at the start of its bearer's turn. Pass the live tick damage for a chip; omit it for the glossary.
  */
-export const burnDescription = (tickDamage?: number): string => [
+export const burnDescription = (tickDamage?: number, beforeEnemyAction = false): string => [
   'When applied: deals its stacks as damage.',
-  `At the start of its turn: deals ${tickDamage ?? 'its stacks as'} damage, then halves (round down).`,
+  `${beforeEnemyAction ? 'Before its first action' : 'At the start of its turn'}: deals ${tickDamage ?? 'its stacks as'} damage, then halves (round down).`,
 ].join('\n');
 
 export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
@@ -257,7 +257,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   aloft: {
     label: 'Aloft',
-    description: `Starts at **Horizon ${ALOFT_HORIZON_LEVEL}**. Each **Pull** lowers it by 1.\nAt 0, lands on the Horizon.\n**Melee** can't reach it in the air.\nEvades **${Math.round(ALOFT_EVASION * 100)}%** of **Range** and **Magic** hits.`,
+    description: `Starts at **Horizon ${ALOFT_HORIZON_LEVEL}**. Each **Pull** lowers it by 1.\nAt 0, it lands.\n**Melee** can't reach it in the air.\nEvades **${Math.round(ALOFT_EVASION * 100)}%** of **Range** and **Magic** hits.`,
   },
   armor: {
     label: 'Armor',

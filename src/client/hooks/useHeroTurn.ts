@@ -43,6 +43,8 @@ export const HERO_SHOT_FLIGHT_MS = 220;
 export const SIGNATURE_CHARGE_MS = 900;
 /** Upkeep at the start is a quick beat. */
 const QUIET_BEAT_MS = 150;
+const BURN_UPKEEP_BEAT_MS = 460;
+const LETHAL_BURN_BEAT_MS = 700;
 
 // --- HELPERS ---
 /**
@@ -60,6 +62,8 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (before && step?.state.heroes.some(hero => hero.phase === 2 &&
     before.state.heroes.some(unit => unit.uid === hero.uid && unit.phase !== 2))) return TRANSFORMATION_MS;
   if (step && !next && (step.state.heroes.length === 0 || step.state.player.hp <= 0)) return 1400;
+  if (step?.burnUpkeepUid !== undefined)
+    return step.state.heroes.some(unit => unit.uid === step.burnUpkeepUid) ? BURN_UPKEEP_BEAT_MS : LETHAL_BURN_BEAT_MS;
   if (!step || step.actorUid === null) return QUIET_BEAT_MS;
   if (step.cervielVolleyKey !== undefined)
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;

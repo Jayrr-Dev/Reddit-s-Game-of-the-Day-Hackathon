@@ -611,6 +611,24 @@ void test('a burning hero burns once at the start of its turn, before it acts', 
   assert.equal(after.statuses.burn, 1);
 });
 
+void test('Lethal Burn resolves before the first action and cancels the move and pending volley', () => {
+  const fight = startCombat({
+    hp: 50, maxHp: 50, deck: ['backhand'], heroIds: ['archer', 'squire'], might: 1, seed: 7,
+  });
+  const archer = fight.heroes.find(unit => unit.heroId === 'archer')!;
+  const burning = { ...archer, hp: 2, statuses: { ...archer.statuses, burn: 3 } };
+  const steps = endTurnSteps({ ...fight,
+    heroes: fight.heroes.map(unit => unit.uid === archer.uid ? burning : { ...unit, row: 'front' as const, col: 0 }),
+    heavenGates: { actorUid: archer.uid, firesOnTurn: fight.turn, seed: 1 },
+  });
+  const tick = steps.find(step => step.burnUpkeepUid === archer.uid);
+  assert.ok(tick);
+  assert.ok(tick.state.fallen.some(unit => unit.uid === archer.uid));
+  assert.equal(tick.state.player.hp, fight.player.hp);
+  assert.ok(!steps.some(step => step.actorUid === archer.uid || step.heavenVolley));
+  assert.ok(steps.some(step => step.actorUid === fight.heroes.find(unit => unit.heroId === 'squire')?.uid));
+});
+
 void test('Burn ticks once for a two-action enemy, not after each move', () => {
   const start = dragonFight();
   const dragon = start.heroes[0]!;

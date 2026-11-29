@@ -289,6 +289,7 @@ const statusChipsOf = (
       id === 'weaken' || id === 'reflex' || isTieredStatus(id);
     const once = oneUseAmount(id, total, timedBuffs);
     const amount = total;
+    const horizon = id === 'aloft' && 'approachedAloft' in combatant && combatant.approachedAloft ? Math.max(1, total - 1) : total;
     const timedTurns = id === 'protection' ? combatant.cardProtectionTurns ?? 0
       : id === 'enfeeble' ? combatant.enfeebleTurns ?? 0
       : id === 'instinct' ? combatant.instinctTurns ?? 0 : 0;
@@ -305,13 +306,13 @@ const statusChipsOf = (
       ...(isTieredStatus(id) && { tier: { kind: id, rank: id === 'protection' && amount === DIVINE_PROTECTION_TIER ? amount : Math.min(amount, TIERED_MAX_TIER) } }),
       isDebuff: STATUS_IS_AFFLICTION[id],
       ...STATUS_LOOK[id],
-      text: id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
+      text: id === 'aloft' ? String(horizon) : id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
         : owner === 'player' && (id === 'weaken' || isTieredStatus(id))
         ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : tierCut(amount)))}%`
         : TURN_VALUE_STATUSES.has(id) && id !== 'vex' ? '' : chipText(id, amount),
-      title: id === 'aloft' ? 'Horizon ' + amount : id === 'sharpshooter' ? 'Attack Bonus'
+      title: id === 'aloft' ? 'Horizon ' + horizon : id === 'sharpshooter' ? 'Attack Bonus'
         : id === 'instinct' && amount === TIERED_MAX_TIER ? 'Ultra Instinct' : STATUS_INFO[id].label,
-      description: id === 'aloft' ? 'Aloft. Pull ' + amount + ' to land it on the Horizon.\n' + STATUS_INFO.aloft.description.split('\n').slice(2).join('\n') : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
+      description: id === 'aloft' ? 'Aloft. Pull ' + amount + ' to bring it down.\n' + STATUS_INFO.aloft.description.split('\n').slice(2).join('\n') : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
         : isTieredStatus(id)
         ? [
             `Tier ${id === 'protection' && amount === DIVINE_PROTECTION_TIER ? 'VI' : tierNumeral(amount)}: **${Math.round(100 * (id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%** ${id === 'protection'
@@ -329,7 +330,7 @@ const statusChipsOf = (
       ...(id === 'hex' ? hexChipOf(total, combatant, source, owner === 'player') : {}),
       ...(id === 'shock' ? shockChipOf(combatant, source) : {}),
       ...(id === 'poison' ? {description: `Deals ${incomingAfflictionDamage(combatant, total, source)} damage ${owner === 'player' ? 'at the start of your turn' : 'before each action'}, then loses 1 stack.`} : {}),
-      ...(id === 'burn' ? {description: burnDescription(incomingAfflictionDamage(combatant, total, source))} : {}),
+      ...(id === 'burn' ? {description: burnDescription(incomingAfflictionDamage(combatant, total, source), owner !== 'player')} : {}),
       ...(id === 'bleed' ? {description: `Each landed Melee or Range hit adds ${incomingAfflictionDamage(combatant, bleedBiteOf(total), source)} Bleed damage. The total lands after the attack, then Bleed loses 1 stack.`} : {}),
     }];
   });

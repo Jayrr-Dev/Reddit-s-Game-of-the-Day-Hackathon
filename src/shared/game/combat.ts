@@ -126,7 +126,7 @@ import {
   stowPlayedImbues,
 } from './imbue.ts';
 import { hashSeed, nextFloat, nextInt, pickOne, shuffle, type RngState } from './rng.ts';
-import { HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE, HEAVEN_GATES_NAME, type HeavenVolley } from './heavenGates.ts';
+import { HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_ELEMENT, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE, HEAVEN_GATES_NAME, type HeavenVolley } from './heavenGates.ts';
 import {
   BATTLEFIELD_COLUMNS,
   ELEMENT_ON_HIT,
@@ -2469,6 +2469,7 @@ const heroShoots = (
 /** Set flight distance: zero lands the hero after its dive. */
 const withAloft = (unit: HeroUnit, aloft: number): HeroUnit => ({
   ...unit,
+  approachedAloft: false,
   statuses: { ...unit.statuses, aloft },
 });
 
@@ -2632,6 +2633,8 @@ export const finishPlayerTurn = (state: CombatState): CombatState => {
  * turn), and how that move's attacks landed (null if it had none).
  */
 export type TurnStep = {
+  /** The unit whose Burn resolved before its first action. */
+  burnUpkeepUid?: number;
   heavenVolley?: HeavenVolley;
   actorUid: number | null;
   attackType: HeroAttackType | null;
@@ -2665,7 +2668,7 @@ const heavenVolleySteps = (state: CombatState, actor: HeroUnit, forecast: boolea
     }
     if (!forecast && index === HEAVEN_GATES_COUNT - 1) current = {
       ...current, playHistory: appendCombatHistory(current.playHistory, {
-        heroId: actor.heroId, turn: current.turn, attackName: HEAVEN_GATES_NAME, attackType: 'magic',
+        heroId: actor.heroId, turn: current.turn, attackName: HEAVEN_GATES_NAME, attackType: 'magic', element: HEAVEN_GATES_ELEMENT,
         hpLost: state.player.hp - current.player.hp, guardLost: state.player.guard - current.player.guard,
         ...simulatedDamage(state.player, current.player),
       }),
@@ -2705,7 +2708,7 @@ const burnStep = (state: CombatState, uid: number): TurnStep | null => {
   const unit = state.heroes.find((hero) => hero.uid === uid);
   if (!unit || unit.statuses.burn <= 0) return null;
   const next = removeFallen(updateHeroes(state, [uid], hero => burnTick(hero, state.player)));
-  return { actorUid: null, attackType: null, move: null, state: next };
+  return { burnUpkeepUid: uid, actorUid: null, attackType: null, move: null, state: next };
 };
 
 const applyMalaise = <T extends Combatant>(unit: T): T =>
@@ -2777,12 +2780,14 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   let current = discarded;
   for (const { uid, heroId } of heroTurnOrder(discarded.heroes)) {
     const actions = actionsOf({ heroId });
-    // BURN TICKS ONCE AT THE START OF THE HERO'S TURN
+    // Burn resolves before the first action, once even for Vigor.
     const burned = burnStep(current, uid);
     if (burned) {
       steps.push(burned);
       current = burned.state;
       if (combatOutcome(current) !== 'ongoing') return steps;
+      // A unit killed by Burn never gets an action or an end-of-action volley.
+      if (!current.heroes.some(unit => unit.uid === uid && unit.hp > 0)) continue;
     }
     for (let action = 1; action <= actions; action += 1) {
       const poisoned = poisonStep(current, uid);
@@ -2805,6 +2810,7 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
           ...acted,
           playHistory: appendCombatHistory(acted.playHistory, {
             heroId, turn: current.turn, attackName: planned.move.name, attackType,
+            ...(planned.move.element && { element: planned.move.element }),
             hpLost: Math.max(0, current.player.hp - acted.player.hp),
             ...simulatedDamage(current.player, acted.player),
             guardLost: Math.max(0, current.player.guard - acted.player.guard),

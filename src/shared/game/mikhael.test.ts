@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { combatOutcome, createHeroUnit, endTurn, endTurnSteps, plannedHeroMove, playCard, startCombat, type TurnStep } from './combat.ts';
+import { aimHitChance, canPlayCard, combatOutcome, createHeroUnit, endTurn, endTurnSteps, plannedHeroMove, playCard, startCombat, type TurnStep } from './combat.ts';
 import { getHero, MIKHAEL_CHARGE_NAME } from './heroes.ts';
 import { describeCard, describeHeroIntent } from './describe.ts';
+import { canMove, move, moveFree, offeredMovement } from './movement.ts';
 import { protectedAmount } from './combatant.ts';
-import { preferredRow } from './battlefield.ts';
+import { combatRowOf, preferredRow } from './battlefield.ts';
 import { HEAVEN_GATES_NAME } from './heavenGates.ts';
 import type { HeroUnit } from './types.ts';
 
@@ -262,5 +263,33 @@ void test('Card damage previews account for Protection IV and VI, except guarant
     assert.equal(line('dispel', protectedBoss), line('dispel', boss));
     assert.equal(line('dispel', { ...protectedBoss,
       statuses: { ...protectedBoss.statuses, instinct: 1 } }), 'Damage 1');
+  }
+});
+
+void test('Charge closes to Backline against Mikhael without changing his Horizon level or allowing Melee', () => {
+  const start = startCombat({ hp: 333, maxHp: 333, deck: ['spiteBolt'],
+    heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  const ready = { ...endTurn(endTurn(start)), energy: 4, hand: ['spiteBolt' as const] };
+  const aloft = ready.heroes[0]!;
+  assert.equal(aloft.statuses.aloft, 3);
+  assert.equal(combatRowOf(aloft), 'horizon');
+  assert.equal(offeredMovement(ready), 'charge');
+  assert.ok(canMove(ready, 'charge'));
+  for (const charged of [move(ready, 'charge'), moveFree(ready, 'charge')]) {
+    const approached = charged.heroes[0]!;
+    assert.equal(charged.travelRows, (ready.travelRows ?? 0) + 1);
+    assert.equal(approached.row, aloft.row);
+    assert.equal(approached.statuses.aloft, 3);
+    assert.equal(combatRowOf(approached), 'back');
+    assert.equal(aimHitChance(charged, 0, approached), 2 * aimHitChance(ready, 0, aloft));
+    assert.equal(canPlayCard({ ...charged, hand: ['backhand'] }, 0), false);
+    assert.equal(canMove(charged, 'charge'), false);
+    const pulled = playCard({ ...charged, heroes: [{ ...approached, statuses: { ...approached.statuses, aloft: 1 } }],
+      hand: ['beckon'] }, 0, approached.uid).heroes[0]!;
+    assert.equal(pulled.statuses.aloft, 0);
+    assert.equal(pulled.row, 'back');
+    const retreated = move(charged, 'backStep');
+    assert.equal(combatRowOf(retreated.heroes[0]!), 'horizon');
+    assert.equal(retreated.travelRows, ready.travelRows ?? 0);
   }
 });
