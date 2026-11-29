@@ -69,7 +69,11 @@ import conquestStartUrl from '../assets/audio/conquest-start-user.ogg';
 import arrowHitUrl from '../assets/audio/arrow-impact-leather.ogg';
 import bleedBiteUrl from '../assets/audio/bleed-mix-user.ogg';
 import magicFireUrl from '../assets/audio/spell-fire-whoosh.ogg';
-import magicFireHitUrl from '../assets/audio/spell-fire-burst.ogg';
+// Fire cues mix Sam's burn crackles with the fireball crashes (2 takes each, rotated).
+import fireCrashMixAUrl from '../assets/audio/fire-crash-mix-a.ogg';
+import fireCrashMixBUrl from '../assets/audio/fire-crash-mix-b.ogg';
+import burnTickMixAUrl from '../assets/audio/burn-tick-mix-a.ogg';
+import burnTickMixBUrl from '../assets/audio/burn-tick-mix-b.ogg';
 import magicIceUrl from '../assets/audio/spell-ice-flight.ogg';
 import magicIceHitUrl from '../assets/audio/spell-ice-burst.ogg';
 import magicLightningUrl from '../assets/audio/spell-thunder-crack.ogg';
@@ -108,7 +112,7 @@ for (const channel of ['music', 'sfx'] as const) {
       volumes[channel] = Math.max(0, Math.min(100, Number(saved)));
   } catch { /* Session values work without storage. */ }
 }
-const sounds = { pandoraReward: pandoraRewardUrl, pandoraCurse: pandoraCurseUrl, metatronDelight: metatronDelightUrl, metatronMurmur: metatronMurmurUrl, metatronBreath: metatronBreathUrl, metatronUndertone: metatronUndertoneUrl, cervielCrack: cervielCrackUrl, cervielSeal: cervielSealUrl, cervielBlade: cervielBladeUrl, tempestSpear: tempestSpearUrl, tempestWings: tempestWingsUrl, tempestThunder: tempestThunderUrl, tempestCharge: tempestChargeUrl, tempestSkyBreaker: tempestSkyBreakerUrl, tempestRoar: tempestRoarUrl, draw: drawUrl, discard: discardUrl, menu: menuUrl, conquestOpen: conquestOpenUrl, conquestStart: conquestStartUrl, levelUp: levelUpUrl, victory: victoryUrl, runeClick: runeClickUrl, equip: equipUrl, unequip: unequipUrl, blunt: bluntUrl, blade: bladeUrl, arrow: arrowUrl, siegeArrow: siegeArrowUrl, respec: respecUrl, swiftArrow: swiftArrowUrl, cardClick: cardClickUrl, hoverTick: hoverTickUrl, cardHover: cardHoverUrl, turnEnd: turnEndUrl, bluntImpact: bluntImpactUrl, guardSet: guardUrl, armorUp: armorUpUrl, heal: healUrl, buffMinor: buffMinorUrl, buffMajor: buffMajorUrl, utilityCue: utilityCueUrl, arcane: arcaneUrl, curse: curseUrl, cloakVanish: cloakVanishUrl, hexTrigger: hexTriggerUrl, guard: blockThudUrl, move: moveUrl, potion: potionUrl, imbue: buffMinorUrl, grave: graveUrl, knockback: knockbackUrl, enemyKnockback: enemyKnockbackUrl, shuffle: shuffleUrl, remove: removeUrl, reward: rewardUrl, bladeHit: bladeHitUrl, arrowHit: arrowHitUrl, shotMiss: shotMissUrl, poison: poisonUrl, bleedBite: bleedBiteUrl, magicFire: magicFireUrl, magicFireHit: magicFireHitUrl, magicIce: magicIceUrl, magicIceHit: magicIceHitUrl, magicLightning: magicLightningUrl, magicLightningHit: magicLightningHitUrl, shock: shockUrl, shockBurst: shockBurstUrl, magicArcaneHit: magicArcaneHitUrl, charge: chargeUrl, rush: rushUrl, backstep: backstepUrl, enemyStep: backstepUrl, bossDescent: bossDescentUrl, bossTouchdown: bossTouchdownUrl, bossUncVoice: bossUncVoiceUrl, bossRioVoice: bossRioVoiceUrl, deathScreen: deathScreenUrl, playerDeath: playerDeathUrl, uncUltimate: uncUltimateUrl, griffonTakeoff: griffonTakeoffUrl, griffonDive: griffonDiveUrl, griffonDiveWhoosh: griffonDiveWhooshUrl, deathHumanLowA, deathHumanLowB, deathHumanMidA, deathHumanMidB, deathHumanGritA, deathHumanGritB, deathHumanBreathA, deathHumanBreathB, deathBossSol, deathBossRio };
+const sounds = { pandoraReward: pandoraRewardUrl, pandoraCurse: pandoraCurseUrl, metatronDelight: metatronDelightUrl, metatronMurmur: metatronMurmurUrl, metatronBreath: metatronBreathUrl, metatronUndertone: metatronUndertoneUrl, cervielCrack: cervielCrackUrl, cervielSeal: cervielSealUrl, cervielBlade: cervielBladeUrl, tempestSpear: tempestSpearUrl, tempestWings: tempestWingsUrl, tempestThunder: tempestThunderUrl, tempestCharge: tempestChargeUrl, tempestSkyBreaker: tempestSkyBreakerUrl, tempestRoar: tempestRoarUrl, draw: drawUrl, discard: discardUrl, menu: menuUrl, conquestOpen: conquestOpenUrl, conquestStart: conquestStartUrl, levelUp: levelUpUrl, victory: victoryUrl, runeClick: runeClickUrl, equip: equipUrl, unequip: unequipUrl, blunt: bluntUrl, blade: bladeUrl, arrow: arrowUrl, siegeArrow: siegeArrowUrl, respec: respecUrl, swiftArrow: swiftArrowUrl, cardClick: cardClickUrl, hoverTick: hoverTickUrl, cardHover: cardHoverUrl, turnEnd: turnEndUrl, bluntImpact: bluntImpactUrl, guardSet: guardUrl, armorUp: armorUpUrl, heal: healUrl, buffMinor: buffMinorUrl, buffMajor: buffMajorUrl, utilityCue: utilityCueUrl, arcane: arcaneUrl, curse: curseUrl, cloakVanish: cloakVanishUrl, hexTrigger: hexTriggerUrl, guard: blockThudUrl, move: moveUrl, potion: potionUrl, imbue: buffMinorUrl, grave: graveUrl, knockback: knockbackUrl, enemyKnockback: enemyKnockbackUrl, shuffle: shuffleUrl, remove: removeUrl, reward: rewardUrl, bladeHit: bladeHitUrl, arrowHit: arrowHitUrl, shotMiss: shotMissUrl, poison: poisonUrl, bleedBite: bleedBiteUrl, magicFire: magicFireUrl, fireCrashA: fireCrashMixAUrl, fireCrashB: fireCrashMixBUrl, burnTickA: burnTickMixAUrl, burnTickB: burnTickMixBUrl, magicIce: magicIceUrl, magicIceHit: magicIceHitUrl, magicLightning: magicLightningUrl, magicLightningHit: magicLightningHitUrl, shock: shockUrl, shockBurst: shockBurstUrl, magicArcaneHit: magicArcaneHitUrl, charge: chargeUrl, rush: rushUrl, backstep: backstepUrl, enemyStep: backstepUrl, bossDescent: bossDescentUrl, bossTouchdown: bossTouchdownUrl, bossUncVoice: bossUncVoiceUrl, bossRioVoice: bossRioVoiceUrl, deathScreen: deathScreenUrl, playerDeath: playerDeathUrl, uncUltimate: uncUltimateUrl, griffonTakeoff: griffonTakeoffUrl, griffonDive: griffonDiveUrl, griffonDiveWhoosh: griffonDiveWhooshUrl, deathHumanLowA, deathHumanLowB, deathHumanMidA, deathHumanMidB, deathHumanGritA, deathHumanGritB, deathHumanBreathA, deathHumanBreathB, deathBossSol, deathBossRio };
 export type Sound = keyof typeof sounds;
 
 // --- SOUND LIBRARY: EFFECTS ---
@@ -146,7 +150,7 @@ export const subscribeVolume = (listener: () => void) => {
 
 /** Bind once at app startup, outside React's replayable render lifecycle. */
 export function installGameAudio(root: HTMLElement) {
-  for (const name of ['pandoraReward', 'pandoraCurse', 'cervielCrack', 'cervielSeal', 'cervielBlade', 'tempestSpear', 'tempestWings', 'tempestThunder', 'tempestCharge', 'tempestSkyBreaker', 'tempestRoar', 'blade', 'bladeHit', 'arrow', 'swiftArrow', 'siegeArrow', 'respec', 'arcane', 'magicFire', 'magicIce', 'magicLightning', 'cardClick', 'discard', 'shuffle', 'blunt', 'guard', 'charge', 'rush', 'backstep', 'enemyStep', 'bossDescent', 'bossTouchdown', 'bossUncVoice', 'bossRioVoice', 'deathScreen', 'playerDeath', 'uncUltimate', 'griffonTakeoff', 'griffonDive', 'griffonDiveWhoosh', 'curse', 'hexTrigger', 'arrowHit', 'shotMiss', 'poison', 'bleedBite', 'magicFireHit', 'magicIceHit', 'magicLightningHit', 'magicArcaneHit', 'shock', 'shockBurst', 'runeClick', 'victory', 'levelUp', 'equip', 'unequip', 'imbue', 'knockback', 'enemyKnockback', 'potion', 'hoverTick', 'cardHover', 'turnEnd', 'conquestOpen', 'conquestStart', 'bluntImpact', 'guardSet', 'armorUp', 'heal', 'buffMinor', 'buffMajor', 'utilityCue', ...deathCues] as const) {
+  for (const name of ['pandoraReward', 'pandoraCurse', 'cervielCrack', 'cervielSeal', 'cervielBlade', 'tempestSpear', 'tempestWings', 'tempestThunder', 'tempestCharge', 'tempestSkyBreaker', 'tempestRoar', 'blade', 'bladeHit', 'arrow', 'swiftArrow', 'siegeArrow', 'respec', 'arcane', 'magicFire', 'magicIce', 'magicLightning', 'cardClick', 'discard', 'shuffle', 'blunt', 'guard', 'charge', 'rush', 'backstep', 'enemyStep', 'bossDescent', 'bossTouchdown', 'bossUncVoice', 'bossRioVoice', 'deathScreen', 'playerDeath', 'uncUltimate', 'griffonTakeoff', 'griffonDive', 'griffonDiveWhoosh', 'curse', 'hexTrigger', 'arrowHit', 'shotMiss', 'poison', 'bleedBite', 'fireCrashA', 'fireCrashB', 'burnTickA', 'burnTickB', 'magicIceHit', 'magicLightningHit', 'magicArcaneHit', 'shock', 'shockBurst', 'runeClick', 'victory', 'levelUp', 'equip', 'unequip', 'imbue', 'knockback', 'enemyKnockback', 'potion', 'hoverTick', 'cardHover', 'turnEnd', 'conquestOpen', 'conquestStart', 'bluntImpact', 'guardSet', 'armorUp', 'heal', 'buffMinor', 'buffMajor', 'utilityCue', ...deathCues] as const) {
     if (preloaded.has(name)) continue;
     const cue = new Audio();
     cue.preload = 'auto';
@@ -220,13 +224,27 @@ export function playSound(name: Sound, rate = 1, gain = 1) {
 
 export const playDraw = () => playSound('draw');
 
+// --- FIRE CUES ---
+/** Each fire moment rotates its takes so repeated hits don't sound copy-pasted. */
+const FIRE_CUES = { crash: ['fireCrashA', 'fireCrashB'], burnTick: ['burnTickA', 'burnTickB'] } as const satisfies Record<string, readonly Sound[]>;
+const nextFireTake = new Map<keyof typeof FIRE_CUES, number>();
+
+/** Fireball landing (crash, then lingering ground flames) or a Burn tick crackle. */
+export function playFireCue(moment: keyof typeof FIRE_CUES, gain: number) {
+  const takes = FIRE_CUES[moment];
+  const index = nextFireTake.get(moment) ?? 0;
+  nextFireTake.set(moment, index + 1);
+  return playSound(takes[index % takes.length] ?? takes[0], 1, gain);
+}
+
 /** Play a short contact cue when the animation registers damage. */
 export function playCombatImpact(type?: CardType, element?: MagicElement, edge?: MeleeEdge, gain = .76, heavy = false, light = false) {
   if (type === 'melee' && edge === 'sharp') return playSound('bladeHit', heavy ? .92 : 1, gain);
   if (type === 'melee') return playSound('bluntImpact', heavy ? .84 : light ? 1.31 : 1.03, gain);
   if (type === 'range') return playSound('arrowHit', 1, gain);
   if (type === 'magic') {
-    const hit = element === 'fire' ? 'magicFireHit' : element === 'ice' ? 'magicIceHit' : element === 'lightning' ? 'magicLightningHit' : 'magicArcaneHit';
+    if (element === 'fire') return playFireCue('crash', gain);
+    const hit = element === 'ice' ? 'magicIceHit' : element === 'lightning' ? 'magicLightningHit' : 'magicArcaneHit';
     return playSound(hit, 1, hit === "magicArcaneHit" ? gain * .72 : gain);
   }
   if (type === 'curse') return playSound('hexTrigger', 1, gain);
@@ -239,7 +257,7 @@ export function playAfflictionBurst({ kind, tick }: BurstEvent) {
   if (kind === 'shockBurst') return playSound('shockBurst', 1, .8);
   if (kind === 'bleedBite') return playSound('bleedBite', 1, .58);
   if (tick === 'hex') return playSound('hexTrigger', 1, .69);
-  if (tick === 'burn') return playSound('magicFireHit', .98, .49);
+  if (tick === 'burn') return playFireCue('burnTick', .49);
   if (kind === 'miss') return playSound('shotMiss', 1, .8);
   if (tick === 'poison') return playSound('poison', 1, .55);
   if (kind === 'poison') return playSound('poison', 1, .73);
