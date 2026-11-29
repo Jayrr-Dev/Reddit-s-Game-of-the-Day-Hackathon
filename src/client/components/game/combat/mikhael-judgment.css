@@ -156,9 +156,40 @@
 }
 [data-rapture-damage] { z-index: 2; }
 
+/* WHITEOUT: the battlefield goes white at full power (over the units, under the HP bar and numbers). */
+.rapture-whiteout {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background: radial-gradient(ellipse 80% 90% at 50% 38%, #fff 0 46%, #fffdf6 70%, #fff6e2 100%);
+  opacity: 0;
+}
+.rapture-whiteout[data-rapture-whiteout='open'] { animation: rapture-whiteout-open 340ms ease-in forwards; }
+.rapture-whiteout[data-rapture-whiteout='full'] { animation: rapture-whiteout-full 570ms ease-out forwards; }
+.rapture-whiteout[data-rapture-whiteout='pulse'] { animation: rapture-whiteout-pulse 570ms ease-out forwards; }
+.rapture-whiteout[data-rapture-whiteout='closing'] { animation: rapture-whiteout-closing 1050ms ease-out forwards; }
+@keyframes rapture-whiteout-open { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rapture-whiteout-full {
+  0%, 45% { opacity: 1; }
+  100% { opacity: .7; }
+}
+@keyframes rapture-whiteout-pulse {
+  0% { opacity: .7; }
+  18% { opacity: .94; }
+  100% { opacity: .7; }
+}
+@keyframes rapture-whiteout-closing {
+  0% { opacity: .7; }
+  14%, 30% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rapture-screen-light { animation: none; opacity: .34; }
   .rapture-screen-light[data-closing] { animation: none; opacity: .2; }
+  .rapture-whiteout { animation: none; opacity: .5; }
+  .rapture-whiteout[data-rapture-whiteout='closing'] { animation: none; opacity: .3; }
   .rapture-seal .magic-circle-svg, .rapture-seal::before, .rapture-seal::after, .rapture-beam-filaments { animation: none; }
   .rapture-sky, .rapture-seal, .rapture-eye-source, .rapture-near-light { animation: none; }
   .mikhael-judgment-beam { animation: none; opacity: .65; }

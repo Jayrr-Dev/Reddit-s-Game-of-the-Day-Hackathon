@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import skyArt from '../../../assets/terrain/boss/mikhael-rapture-sky.webp';
-import { MIKHAEL_FINAL_JUDGMENT } from '../../../../shared/game/heroes';
+import { MIKHAEL_FINAL_JUDGMENT, MIKHAEL_RAPTURE_SKY_OPEN } from '../../../../shared/game/heroes';
 import { useProgressiveImage } from '../../../hooks/useProgressiveImage';
 import { MagicCircle } from '../fx/MagicCircle';
 import './mikhael-judgment.css';
@@ -53,4 +53,21 @@ export function MikhaelJudgment({ beat, closing }: { beat: number; closing: bool
     <div className="rapture-eye-source" />
     {!firing && <div className="rapture-title">{MIKHAEL_FINAL_JUDGMENT}</div>}
   </div>;
+}
+
+// --- WHITEOUT ---
+/** Which flash a Rapture beat plays: the sky tearing open, the first full-power pulse, a later pulse, or the last. */
+const whiteoutPhaseOf = (beat: number, closing: boolean) =>
+  closing ? 'closing' : beat === MIKHAEL_RAPTURE_SKY_OPEN ? 'open' : beat === 0 ? 'full' : 'pulse';
+
+/**
+ * Washes the battlefield white while the beam fires at full power. It sits over the units
+ * but inside the field, so the HP bar, hand and damage numbers stay readable.
+ * Keyed by beat so every pulse restarts its flare.
+ */
+export function RaptureWhiteout({ beat, closing }: { beat: number | undefined; closing: boolean }) {
+  const firing = beat !== undefined && (beat === MIKHAEL_RAPTURE_SKY_OPEN || beat >= 0);
+  if (!firing) return null;
+  return <div key={beat} className="rapture-whiteout" aria-hidden="true"
+    data-rapture-whiteout={whiteoutPhaseOf(beat, closing)} />;
 }

@@ -28,6 +28,7 @@ import { HERO_LAYOUT_ATTR, usePlateSpacing } from '../../../hooks/usePlateSpacin
 
 import { DENSE_FIRE_TARGETS } from '../../../lib/effectScale';
 import { HeroOnField } from './HeroOnField';
+import { RaptureWhiteout } from './MikhaelJudgment';
 
 // --- TYPES ---
 export type BattlefieldViewProps = {
@@ -205,6 +206,7 @@ export const BattlefieldView = ({
           </RowLayer>
         ))}
       </div>
+      <RaptureWhiteout beat={judgmentBeat} closing={!!judgmentClosing} />
       {isBossFalling && (
         <div className="pointer-events-none absolute inset-0 bg-[#fffbe8] opacity-0 animate-boss-flash" />
       )}
