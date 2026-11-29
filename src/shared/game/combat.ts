@@ -1236,10 +1236,10 @@ const applyCardEffect = (
         if (!targets.has(unit.uid)) return unit;
         const innateArmor = getHero(unit.heroId).armor ?? 0;
         if (effect.kind === 'disrupt') {
-          return {
+          return markDisrupt({
             ...unit,
             disruptedOutput: (unit.disruptedOutput ?? 0) + effect.amount,
-          };
+          });
         }
         const [reduced, next] = dispelBuffs(unit, effect.amount, rng, innateArmor);
         rng = next;
@@ -2237,7 +2237,7 @@ const applyHeroEffect = (
       const [player, rng, changed] = disruptStatus(state.player, effect.amount, state.rng);
       const timedBuffs = changed === undefined ? state.timedBuffs :
         state.timedBuffs.filter(buff => buff.buff !== changed || player.statuses[changed] > 0);
-      return { ...state, player, rng, timedBuffs };
+      return { ...state, player: markDisrupt(player), rng, timedBuffs };
     }
     case 'summon':
       return summonHeroes(state, actor, effect);
@@ -2276,6 +2276,11 @@ const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number
     forcedMovement: { count: (state.forcedMovement?.count ?? 0) + 1, move: pulling ? 'charge' : 'backStep', distance },
   };
 };
+
+/** Track valid Disrupt recipients for the combat effect, even if output was already zero. */
+const markDisrupt = <T extends Combatant>(target: T): T => ({
+  ...target, disruptCasts: (target.disruptCasts ?? 0) + 1,
+});
 
 // --- DODGE ---
 /** The chance (0..1) to dodge at `stacks` of Instinct. */

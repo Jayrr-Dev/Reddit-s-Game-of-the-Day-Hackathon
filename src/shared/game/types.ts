@@ -155,6 +155,8 @@ export type Combatant = {
   shockDamageTaken?: number;
   /** Dispel casts received this fight, including casts that found no buff. */
   dispelCasts?: number;
+  /** Disrupt casts received this fight, used to show the impact. */
+  disruptCasts?: number;
   /** True when Protection was cast this turn (else it lapses at turn end). */
   protectionCast?: boolean;
   /** Opposing turns remaining for timed Protection. */

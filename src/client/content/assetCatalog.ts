@@ -52,6 +52,7 @@ const HIT_EFFECTS: readonly EffectAsset[] = [
   { name: 'Burn', pop: pop({ kind: 'hit', tick: 'burn' }) },
   { name: 'Poison', pop: pop({ kind: 'poison' }) },
   { name: 'Dispel circle', pop: pop({ kind: 'dispel', isQuiet: true }) },
+  { name: 'Disrupt circle', pop: pop({ kind: 'disrupt', isQuiet: true }) },
   { name: 'Bleed bite', pop: pop({ kind: 'bleedBite' }) },
 ];
 

@@ -57,6 +57,7 @@ export type PopKind =
   | BuffId
   | DebuffKind
   | 'dispel'
+  | 'disrupt'
   /** Shock went off: a spray of blood over the unit (quiet). */
   | 'shockBurst'
   /** Bleed opened on a hit taken: its damage as its own number. */
@@ -132,6 +133,7 @@ type HeroLook = {
   enfeeble: number;
   shockDamageTaken: number;
   dispelCasts: number;
+  disruptCasts: number;
   bleedTaken: number;
   hexDamageTaken: number;
   burnDamageTaken: number;
@@ -275,6 +277,7 @@ const gainsBetween = (
 type DebuffLook = Record<DebuffKind, number> & {
   shockDamageTaken: number;
   dispelCasts: number;
+  disruptCasts: number;
   bleedTaken: number;
   hexDamageTaken: number;
   burnDamageTaken: number;
@@ -286,6 +289,7 @@ const debuffLookOf = (unit: Combatant): DebuffLook => ({
   ...unit.statuses,
         shockDamageTaken: unit.shockDamageTaken ?? 0,
         dispelCasts: unit.dispelCasts ?? 0,
+        disruptCasts: unit.disruptCasts ?? 0,
   bleedTaken: unit.bleedTaken ?? 0,
   hexDamageTaken: unit.hexDamageTaken ?? 0,
   burnDamageTaken: unit.burnDamageTaken ?? 0,
@@ -314,6 +318,7 @@ const debuffsBetween = (before: DebuffLook, after: DebuffLook): Hit[] => {
     isQuiet: true,
   })).filter((debuff) => debuff.amount > 0);
   if (after.dispelCasts > before.dispelCasts) laid.push({ kind: 'dispel', amount: 0, blocked: 0, isQuiet: true });
+  if (after.disruptCasts > before.disruptCasts) laid.push({ kind: 'disrupt', amount: 0, blocked: 0, isQuiet: true });
   const burst = shockBurstBetween(before, after);
   const bite = bleedBiteBetween(before, after);
   const hexDamage = after.hexDamageTaken - before.hexDamageTaken;
@@ -421,6 +426,7 @@ const lookAt = (
         enfeeble: unit.statuses.enfeeble,
         shockDamageTaken: unit.shockDamageTaken ?? 0,
         dispelCasts: unit.dispelCasts ?? 0,
+        disruptCasts: unit.disruptCasts ?? 0,
         bleedTaken: unit.bleedTaken ?? 0,
         hexDamageTaken: unit.hexDamageTaken ?? 0,
         burnDamageTaken: unit.burnDamageTaken ?? 0,
@@ -467,6 +473,7 @@ const heroPopsSince = (
           enfeeble: unit.statuses.enfeeble,
         shockDamageTaken: unit.shockDamageTaken ?? 0,
         dispelCasts: unit.dispelCasts ?? 0,
+        disruptCasts: unit.disruptCasts ?? 0,
           bleedTaken: unit.bleedTaken ?? 0,
           hexDamageTaken: unit.hexDamageTaken ?? 0,
           burnDamageTaken: unit.burnDamageTaken ?? 0,
@@ -501,7 +508,7 @@ const heroPopsSince = (
       (pop) => ({
         ...pop,
         uid,
-        point: pop.kind === 'shock' ? afflictionPointOf(uid) ?? point : point,
+        point: pop.kind === 'shock' || pop.kind === 'disrupt' ? afflictionPointOf(uid) ?? point : point,
         ...(pop === fireHit && firePoint && { firePoint, fireStacks }),
         ...(pop === hit && debrisPoint && { debrisPoint }),
       })

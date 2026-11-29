@@ -3832,6 +3832,7 @@ void test('Mass Disrupt costs two energy and applies Disrupt 5 separately to eve
   assert.equal(played.energy, state.energy - 2);
   assert.equal(played.heroes[0]!.disruptedOutput, 5);
   assert.equal(played.heroes[1]!.disruptedOutput, 5);
+  assert.deepEqual(played.heroes.map(unit => unit.disruptCasts), [1, 1]);
   assert.deepEqual(played.heroes.map(unit => unit.statuses), state.heroes.map(unit => unit.statuses));
   assert.equal(played.heroes[0]!.hp, first.hp);
   assert.equal(played.heroes[1]!.hp, second.hp);
