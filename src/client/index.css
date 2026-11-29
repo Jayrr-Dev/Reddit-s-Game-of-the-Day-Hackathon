@@ -2462,14 +2462,22 @@ textarea,
    (StatusAura.tsx, used by HexAura and FrostAura).
    Waiting is faint, primed is bright. Reduced motion holds the ring still.
    ------------------------------------------------------------------- */
-.status-aura {
+.status-aura-rest {
   transition: opacity 300ms ease-out;
 }
-.status-aura[data-state='waiting'] {
+.status-aura[data-state='waiting'] .status-aura-rest {
   opacity: 0.27;
 }
-.status-aura[data-state='primed'] {
+.status-aura[data-state='primed'] .status-aura-rest {
   opacity: 0.6;
+}
+.hex-aura-burst {
+  color: var(--color-blood);
+  animation: hex-aura-burst 520ms ease-out both;
+}
+@keyframes hex-aura-burst {
+  0%, 30% { opacity: 1; }
+  100% { opacity: 0; }
 }
 .status-aura-spin {
   animation: status-aura-spin 9s linear infinite;

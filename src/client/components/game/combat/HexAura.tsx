@@ -8,8 +8,13 @@ import { HexSigil } from './HexSigil';
 import { StatusAura } from './StatusAura';
 
 // --- COMPONENT ---
-/** Renders the aura over its parent's box while Hex is active. */
-export const HexAura = ({ hex }: { hex: number }) => {
-  if (hex <= 0) return null;
-  return <StatusAura toneClass="text-hex" state="primed"><HexSigil /></StatusAura>;
+/** Shows the Hex mark and flashes it for each hit that deals Hex damage. */
+export const HexAura = ({ hex, hitId }: { hex: number; hitId: number | null }) => {
+  if (hex <= 0 && hitId === null) return null;
+  const burst = hitId === null ? null : (
+    <g key={hitId} className="hex-aura-burst"><HexSigil /></g>
+  );
+  return <StatusAura toneClass="text-hex" state="primed" burst={burst}>
+    {hex > 0 && <HexSigil />}
+  </StatusAura>;
 };
