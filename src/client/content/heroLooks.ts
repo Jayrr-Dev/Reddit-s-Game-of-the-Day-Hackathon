@@ -532,6 +532,8 @@ export type HeroAction = {
   isSignature: boolean;
   /** Present for a live signature: true during windup, false on release. */
   isCharging?: boolean;
+  /** Actual move applies Guard or another beneficial effect on release. */
+  isBuffing?: boolean;
   /** A two-handed swipe: the claws cross (Crossed Talon). */
   isTwoHanded: boolean;
   moveName?: string;

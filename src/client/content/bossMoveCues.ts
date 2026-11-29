@@ -31,7 +31,6 @@ const BOSS_MOVE_CUES: Partial<Record<HeroId, Record<string, MoveCues>>> = {
       start: { sound: 'griffonDiveWhoosh', gain: 0.85 },
       impact: { sound: 'griffonDive', gain: 0.87 },
     },
-    'Gates of Heaven': { charge: { sound: 'buffMajor', gain: .64 }, start: { sound: 'cervielSeal', gain: .58 } },
     "The Taxiarch’s Sentence": { start: { sound: 'charge', gain: 0.86 } },
   },
   holyDragon: {

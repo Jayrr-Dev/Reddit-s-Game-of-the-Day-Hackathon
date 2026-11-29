@@ -60,6 +60,7 @@ import { HeroFigure } from './HeroFigure';
 import { HeroPlate } from './HeroPlate';
 import { EnemyHealthShield } from './EnemyHealthShield';
 import { PickMark } from './PickMark';
+import { MagicCircle } from '../fx/MagicCircle';
 
 // --- TYPES ---
 export type HeroOnFieldProps = {
@@ -631,6 +632,11 @@ export const HeroOnField = memo(function HeroOnField({
               <div className={`pointer-events-none absolute inset-0 ${isMikhael && unit.phase !== 2 ? 'mikhael-sword-responsive' : ''}`}
                 style={isMikhael && unit.phase !== 2 ? { transformOrigin: '50% 98%' } : undefined}>
                 <div data-hero-visual-box="" className="absolute" style={visualBoxStyle(unit, size, secondPhase)}>
+                  {isMikhael && action?.isBuffing && !action.isCharging && (
+                    <div key={action.moveName} className="mikhael-buff-circle" data-mikhael-buff-circle={action.moveName} aria-hidden="true">
+                      <MagicCircle complexity="large" seed={327} color="#ffe4a0" />
+                    </div>
+                  )}
                   <HeroPlate unit={unit} field={field} player={player} showName={showName} />
                 </div>
               </div>

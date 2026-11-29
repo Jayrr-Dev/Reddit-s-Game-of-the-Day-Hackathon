@@ -20,7 +20,7 @@
 // mounted when its blow lands and leaves with its pop.
 // ===================================================================
 
-import { useEffect, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
 import { heavenGateAim } from '../../../lib/heavenGateAim';
@@ -52,6 +52,7 @@ const SLASH_ANGLES = [-28, 24, -52, 8, 44, -12] as const;
 /** The shake: pixels per unit of hit size, and how long it lasts. */
 const SHAKE_PX_PER_SCALE = 6;
 const SHAKE_MS = 360;
+const GATE_RECOIL_MS = 95;
 /** Gap between gain circles opening together (a heal and a buff from one card). */
 const GAIN_STAGGER_MS = 220;
 
@@ -109,7 +110,7 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   const seed = seedOf(pop);
   const style = hitPlace(pop);
   if (pop.heavenGate) return (
-    <span className="absolute size-[clamp(112px,22cqw,205px)] -translate-1/2" style={style}
+    <span className="absolute size-[clamp(224px,44cqw,410px)] -translate-1/2" style={style}
       data-heaven-hit={pop.heavenGate.index}>
       <MagicBurst id={seed} damage={pop.amount} holyBlast />
     </span>
@@ -218,19 +219,33 @@ export const PovImpact = ({
 }) => {
   const landed = hits.filter((pop) => pop.kind === 'hit');
   const newest = landed.at(-1);
-  const damage = hits.filter(pop => pop.kind === 'hit' || pop.kind === 'shockBurst' || pop.kind === 'bleedBite');
+  const gateRecoil = useRef<Animation | undefined>(undefined);
+  const newestGate = landed.findLast(pop => pop.heavenGate && (pop.amount > 0 || pop.blocked > 0));
+  const gateSeed = newestGate?.heavenGate?.seed;
+  const damage = hits.filter(pop => !pop.heavenGate &&
+    (pop.kind === 'hit' || pop.kind === 'shockBurst' || pop.kind === 'bleedBite'));
   const burnFlare = landed.findLast(pop => pop.tick === 'burn' && (pop.hpLossFraction ?? 0) > 0);
   const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && (pop.hpLossFraction ?? 0) > 0);
   // A heal and a buff from one card open one after the other, not on top of each other.
   const gains = hits.filter(pop => gainCircleOf(pop) || physicalGainOf(pop));
 
-  // EACH NEW HIT SHAKES THE VIEW (imperative: an animation to start)
+  // A bolt can land in the same update as Burn; track its recoil separately.
   useEffect(() => {
-    if (newest && !isBlockedOnly(newest) && newest.tick !== 'burn')
+    if (!newestGate?.heavenGate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { seed, index } = newestGate.heavenGate;
+    const x = (index % 2 ? 1 : -1) * (6 + seeded(seed, index) * 4);
+    const y = spread(seed, index + 50) * 4;
+    gateRecoil.current?.cancel();
+    gateRecoil.current = shakeRef.current?.animate(
+      [{ transform: 'translate(' + x + 'px, ' + y + 'px)' }, { transform: 'translate(0, 0)' }],
+      { duration: GATE_RECOIL_MS, easing: 'ease-out' }
+    );
+  }, [newestGate, shakeRef]);
+
+  useEffect(() => {
+    if (newest && !newest.heavenGate && !isBlockedOnly(newest) && newest.tick !== 'burn')
       shake(shakeRef.current, sizeOf(newest));
-    // Only a new hit (new id) shakes; its other fields never change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newest?.id, shakeRef]);
+  }, [newest, shakeRef]);
 
   return (
     <div
@@ -238,6 +253,7 @@ export const PovImpact = ({
       className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
       aria-hidden="true"
     >
+      {gateSeed !== undefined && <div key={gateSeed} className="heaven-volley-pressure" data-heaven-volley-pressure />}
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
       {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, (burnFlare.hpLossFraction ?? 0) * 7)} />}
       {poisonFlare && <PoisonEffect key={poisonFlare.id} screen />}

@@ -38,6 +38,30 @@
   transform-origin: 0 0;
   animation: mikhael-gate-star-rise 900ms ease-out both;
 }
+.mikhael-buff-circle {
+  position: absolute;
+  bottom: calc(100% + clamp(4px, 2cqw, 10px));
+  left: 50%;
+  width: clamp(174px, 59cqw, 352px);
+  translate: -50% 0;
+  scale: 1 .24;
+  transform-origin: center bottom;
+  pointer-events: none;
+  animation: mikhael-buff-contract 740ms cubic-bezier(.21,.66,.34,1) both;
+}
+@keyframes mikhael-buff-contract {
+  0% { opacity: 0; transform: scale(1.18); }
+  18% { opacity: 1; transform: scale(1.09); }
+  63% { opacity: .88; transform: scale(.61); }
+  100% { opacity: 0; transform: scale(.06); }
+}
+@keyframes mikhael-buff-soft {
+  0%, 100% { opacity: 0; }
+  22%, 50% { opacity: .8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mikhael-buff-circle { animation-name: mikhael-buff-soft; }
+}
 .mikhael-gate-star-rays {
   transform-origin: 0 0;
   filter: drop-shadow(0 0 4px #ffd477);
