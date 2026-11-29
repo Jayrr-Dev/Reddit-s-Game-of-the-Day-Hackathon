@@ -320,7 +320,7 @@ const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = f
     <div {...{ [HERO_AFFLICTION_BOX_ATTR]: unit.uid }} className="absolute"
       style={{ ...box, left: '50%', translate: '-50% 0' }}>
       <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying={dying} />
-      {!dying && unit.statuses.shock > 0 && <ShockAura />}
+      {!dying && unit.statuses.shock > 0 && <ShockAura stacks={unit.statuses.shock} />}
     </div>
   </div>;
 };

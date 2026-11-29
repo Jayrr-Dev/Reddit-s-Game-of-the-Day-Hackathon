@@ -191,7 +191,7 @@ export const HitLine = ({
 };
 
 /** One gain: "+N" with its icon, in its colour. */
-const GainLine = ({
+export const GainLine = ({
   kind,
   amount,
   typical,
@@ -309,12 +309,12 @@ export const HitStack = ({
 const LABEL_LANES = [[0, 0], [-29, -11], [28, -21], [-13, -41], [20, -49]] as const;
 
 /** Only the label is staggered. The hit, sparks and HP change stay on contact. */
-export const popLabelStyle = (slot = 0): CSSProperties => {
+export const popLabelStyle = (slot = 0, baseDelayMs = 0): CSSProperties => {
   const [x, y] = LABEL_LANES[slot % LABEL_LANES.length] ?? LABEL_LANES[0];
   return {
     marginLeft: x,
     marginTop: y,
-    '--pop-label-delay': Math.min(slot * POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS) + 'ms',
+    '--pop-label-delay': (baseDelayMs + Math.min(slot * POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS)) + 'ms',
   } as CSSProperties;
 };
 

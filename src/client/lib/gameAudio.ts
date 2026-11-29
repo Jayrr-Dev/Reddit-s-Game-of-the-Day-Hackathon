@@ -1,3 +1,4 @@
+import { effectTierOf } from './effectScale';
 import cervielCrackUrl from '../assets/audio/cerviel/arm-crack.ogg';
 import cervielSealUrl from '../assets/audio/cerviel/seal-rise.ogg';
 import cervielBladeUrl from '../assets/audio/cerviel/blade-arrival.ogg';
@@ -253,10 +254,10 @@ export function playCombatImpact(type?: CardType, element?: MagicElement, edge?:
   return playSound('blunt', 1, gain);
 }
 
-type BurstEvent = { kind: string; tick?: 'hex' | 'poison' | 'burn' | undefined };
+type BurstEvent = { kind: string; tick?: 'hex' | 'poison' | 'burn' | undefined; shockStacks?: number };
 
-export function playAfflictionBurst({ kind, tick }: BurstEvent) {
-  if (kind === 'shockBurst') return playSound('shockBurst', 1, .8);
+export function playAfflictionBurst({ kind, tick, shockStacks = 0 }: BurstEvent) {
+  if (kind === 'shockBurst') return playSound('shockBurst', 1, [.88, .92, .96, 1][effectTierOf(shockStacks)]);
   if (kind === 'bleedBite') return playSound('bleedBite', 1, .58);
   if (tick === 'hex') return playSound('hexTrigger', 1, .69);
   if (tick === 'burn') return playFireCue('burnTick', .49);
@@ -275,7 +276,7 @@ export function usesShockCue(card: ReturnType<typeof getCard>) {
 /** Use the card's material and element, with individual accents for signature effects. */
 export function playCardSound(id: CardId) {
   const card = getCard(id);
-  if (usesShockCue(card)) return playSound('shock', 1, .74);
+  if (usesShockCue(card)) return playSound('shock', 1, .84);
   // Armor plays on the actual status gain in CombatView, not on card selection.
   if (card.effects.some(effect => effect.kind === 'armor')) return;
   switch (id) {

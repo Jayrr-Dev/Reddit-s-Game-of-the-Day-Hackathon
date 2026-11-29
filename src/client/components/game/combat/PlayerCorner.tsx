@@ -92,7 +92,7 @@ export const PlayerCorner = ({
         </div>
         {/* THE HEX SIGIL TURNS OVER YOU WHILE YOU ARE HEXED */}
         <UnitBurn stacks={player.statuses.burn} hitId={burnHitId} dying={isDead} />
-        {!isDead && player.statuses.shock > 0 && <ShockAura />}
+        {!isDead && player.statuses.shock > 0 && <ShockAura stacks={player.statuses.shock} />}
         <HexAura hex={player.statuses.hex} />
         <FrostAura frost={player.statuses.frost} />
         {player.statuses.scramble > 0 && <ScrambleScribble className="left-1/2 -top-[10%] w-[90%]" />}

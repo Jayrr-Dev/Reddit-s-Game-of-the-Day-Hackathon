@@ -1,9 +1,8 @@
 // ===================================================================
 // GAIN CIRCLE
 // Which of your gains open a magic circle on your screen (see
-// PovGainCircle): a heal draws a dense circle, and each buff draws a
-// circle of its own (its runes and star come from a seed taken from
-// the buff's name, so Might always looks like Might). The colour and
+// PovGainCircle): healing and magic buffs use circles; physical buffs
+// use colored streaks instead. Each magical buff has its own seed. The colour and
 // the icon in the middle come from POP_LOOK, the one table every pop
 // already reads. Pure: no DOM.
 // ===================================================================
@@ -13,22 +12,26 @@ import type { Hit, PopKind } from '../hooks/useHitPops';
 import type { StatusId } from '../../shared/game/types';
 
 // --- CONSTANTS ---
-/** Fight-long statuses the villain can gain from cards; each pops "+N". */
-export const VILLAIN_GAINS: readonly (StatusId & PopKind)[] = [
-  'momentum',
-  'protection',
-  'wrath',
-  'might',
-  'surge',
-  'hone',
-  'reinforce',
-  'brace',
-  'sharpshooter',
-  'berserker',
-  'bane',
-  'instinct',
-  'armor',
-];
+/** Decide how each visible buff reads: magic circle, or physical streaks. */
+const GAIN_STYLES = {
+  momentum: 'green',
+  protection: 'magic',
+  wrath: 'red',
+  might: 'red',
+  surge: 'magic',
+  hone: 'red',
+  reinforce: 'green',
+  brace: 'green',
+  sharpshooter: 'red',
+  berserker: 'red',
+  bane: 'magic',
+  instinct: 'green',
+  reflex: 'green',
+  armor: 'green',
+} as const satisfies Partial<Record<StatusId & PopKind, 'magic' | 'red' | 'green'>>;
+
+export const VILLAIN_GAINS = Object.keys(GAIN_STYLES) as (keyof typeof GAIN_STYLES)[];
+export type PhysicalGainTone = 'red' | 'green';
 /** The heal circle's fixed seed (any number; this one draws a seven-point star). */
 const HEAL_SEED = 7;
 
@@ -43,13 +46,19 @@ const seedOf = (name: string): number => {
   return hash;
 };
 
-const isVillainGain = (kind: PopKind): kind is (typeof VILLAIN_GAINS)[number] =>
-  VILLAIN_GAINS.some(gain => gain === kind);
+const gainStyleOf = (kind: PopKind) =>
+  Object.hasOwn(GAIN_STYLES, kind) ? GAIN_STYLES[kind as keyof typeof GAIN_STYLES] : undefined;
+
+export const physicalGainOf = (pop: Pick<Hit, 'kind' | 'isQuiet'>): PhysicalGainTone | undefined => {
+  if (pop.isQuiet) return;
+  const style = gainStyleOf(pop.kind);
+  return style === 'red' || style === 'green' ? style : undefined;
+};
 
 // --- ENTRY POINT ---
 /** The circle a pop opens on your screen, or undefined for hits, Guard, debuffs and quiet pops. */
 export const gainCircleOf = (pop: Pick<Hit, 'kind' | 'isQuiet'>): GainCircle | undefined => {
   if (pop.isQuiet) return undefined;
   if (pop.kind === 'heal') return { complexity: 'complex', seed: HEAL_SEED };
-  return isVillainGain(pop.kind) ? { complexity: 'large', seed: seedOf(pop.kind) } : undefined;
+  return gainStyleOf(pop.kind) === 'magic' ? { complexity: 'large', seed: seedOf(pop.kind) } : undefined;
 };

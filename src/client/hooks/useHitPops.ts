@@ -86,6 +86,8 @@ export type Hit = {
   bossImpact?: Cue;
   /** Stacks remaining after an actual Shock amplification. */
   amplifiedShock?: number;
+  /** Stacks on the recipient when Shock applied or just before a burst. */
+  shockStacks?: number;
   /** The part of the player HP bar lost to this timed Shock burst. */
   shockSpan?: ShockHealthSpan;
   /** True when only the effect over the character shows (no number). */
@@ -316,6 +318,7 @@ const debuffsBetween = (before: DebuffLook, after: DebuffLook): Hit[] => {
     amount: after[kind] - before[kind],
     blocked: 0,
     isQuiet: true,
+    ...(kind === 'shock' && { shockStacks: after.shock }),
   })).filter((debuff) => debuff.amount > 0);
   if (after.dispelCasts > before.dispelCasts) laid.push({ kind: 'dispel', amount: 0, blocked: 0, isQuiet: true });
   if (after.disruptCasts > before.disruptCasts) laid.push({ kind: 'disrupt', amount: 0, blocked: 0, isQuiet: true });
@@ -344,13 +347,14 @@ const bleedBiteBetween = (
  * Shock also reaches 0 by fading after an action (no burst, no damage).
  */
 const shockBurstBetween = (
-  before: Pick<DebuffLook, 'shockDamageTaken'>,
+  before: Pick<DebuffLook, 'shockDamageTaken' | 'shock'>,
   after: Pick<DebuffLook, 'shockDamageTaken'>
 ): Hit | null =>
   after.shockDamageTaken > before.shockDamageTaken
     ? {
         kind: 'shockBurst',
         amount: after.shockDamageTaken - before.shockDamageTaken,
+        shockStacks: before.shock,
         blocked: 0,
       }
     : null;
@@ -508,7 +512,7 @@ const heroPopsSince = (
       (pop) => ({
         ...pop,
         uid,
-        point: pop.kind === 'shock' || pop.kind === 'disrupt' ? afflictionPointOf(uid) ?? point : point,
+        point: pop.kind === 'shock' || pop.kind === 'shockBurst' || pop.kind === 'disrupt' ? afflictionPointOf(uid) ?? point : point,
         ...(pop === fireHit && firePoint && { firePoint, fireStacks }),
         ...(pop === hit && debrisPoint && { debrisPoint }),
       })

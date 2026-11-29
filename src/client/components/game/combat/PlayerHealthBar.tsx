@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Tooltip } from '../../ui/Tooltip';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { STATUS_INFO } from '../../../../shared/game/describe';
+import { effectTierOf } from '../../../lib/effectScale';
 import { isLowHealth } from './playerHealth';
 
 type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; hits: readonly PlayerHitPop[]; energyTray?: ReactNode };
@@ -41,6 +42,7 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
   ].filter(Boolean).join(', ');
   const shock = hits.findLast(hit => hit.kind === 'shockBurst' && hit.shockSpan);
   const shockSpan = shock?.shockSpan;
+  const shockTier = effectTierOf(shock?.shockStacks ?? shock?.amount ?? 0);
   const lowHealth = isLowHealth(hp, maxHp);
   return <div className="table-player-health-frame">
     {energyTray}
@@ -73,9 +75,12 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
       <span className="table-player-health-label" aria-hidden="true">{hp}/{maxHp}</span>
     </div>
     {shock && shockSpan && (
-      <span key={shock.id} className="table-player-health-shock-strike" style={{ left: (shockSpan.start + shockSpan.end) / 2 + '%' }} aria-hidden="true">
+      <span key={shock.id} className="table-player-health-shock-strike" data-shock-tier={shockTier} style={{ left: (shockSpan.start + shockSpan.end) / 2 + '%' }} aria-hidden="true">
         <svg viewBox="0 0 40 84">
           <path d="M30 1 12 29 24 27 10 52 22 47 20 82M14 28 4 38M20 56 32 63" />
+          {shockTier >= 1 && <path d="M19 17 27 15 35 22" />}
+          {shockTier >= 2 && <path d="M11 45 4 49 3 62M21 43 29 38 36 41" />}
+          {shockTier >= 3 && <path d="M26 10 37 7 40 11M22 64 36 71 37 78M17 66 9 77 1 75" />}
         </svg>
         <span>−{shock.amount}</span>
       </span>

@@ -16,8 +16,8 @@
 }
 .shock-aura-arc:nth-child(2) { animation-delay: -.57s; }
 .shock-aura-arc:nth-child(3) { animation-delay: -1.13s; }
-.shock-aura-glow { stroke: #b8caff; stroke-width: 1.9px; opacity: .9; }
-.shock-aura-core { stroke: #fff; stroke-width: .72px; }
+.shock-aura-glow { stroke: #b8caff; stroke-width: var(--shock-aura-glow, 1.9px); opacity: .9; }
+.shock-aura-core { stroke: #fff; stroke-width: var(--shock-aura-core, .72px); }
 .shock-aura-sparks { stroke: #fff3b4; stroke-width: .9px; }
 .shock-aura { filter: drop-shadow(0 0 1.2px #a9baff) drop-shadow(0 0 3px #ffd574ba); }
 @keyframes shock-aura-crackle {
@@ -36,8 +36,8 @@
   transform-origin: 50% 50%;
   filter: drop-shadow(0 0 4px #ffe38c) drop-shadow(0 0 8px #829fff);
 }
-.shock-application-outer { stroke: #ffdd84; stroke-width: 4; }
-.shock-application-core { stroke: #fff9d8; stroke-width: 1.7; }
+.shock-application-outer { stroke: #ffdd84; stroke-width: var(--shock-strike-glow, 4); }
+.shock-application-core { stroke: #fff9d8; stroke-width: var(--shock-strike-core, 1.7); }
 @keyframes shock-application-fade {
   0% { opacity: .92; transform: scale(.7); }
   23% { opacity: 1; transform: scale(1.08); }
@@ -50,3 +50,23 @@
   from { opacity: .72; }
   to { opacity: 0; }
 }
+
+.shock-aura[data-shock-tier="1"] {
+  --shock-aura-glow: 2.5px; --shock-aura-core: .95px;
+  --shock-strike-glow: 5; --shock-strike-core: 2.1;
+}
+.shock-aura[data-shock-tier="2"] {
+  --shock-aura-glow: 3.2px; --shock-aura-core: 1.2px;
+  --shock-strike-glow: 6.1; --shock-strike-core: 2.55;
+}
+.shock-aura[data-shock-tier="3"] {
+  --shock-aura-glow: 4px; --shock-aura-core: 1.55px;
+  --shock-strike-glow: 7.3; --shock-strike-core: 3.25;
+  filter: drop-shadow(0 0 3px #c2d1ff) drop-shadow(0 0 6px #ffd574c9);
+}
+.shock-aura-arc:nth-child(4) { animation-delay: -.25s; }
+.shock-aura-arc:nth-child(5) { animation-delay: -.82s; }
+.shock-aura-arc:nth-child(6) { animation-delay: -1.44s; }
+.shock-application[data-shock-burst] { scale: 1.16; }
+.shock-application[data-shock-burst][data-shock-tier="2"] { scale: 1.33; }
+.shock-application[data-shock-burst][data-shock-tier="3"] { scale: 1.52; }

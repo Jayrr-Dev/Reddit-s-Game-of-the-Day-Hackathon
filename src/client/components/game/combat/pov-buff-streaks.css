@@ -1,0 +1,18 @@
+.pov-buff-streaks { position: absolute; inset: 0; overflow: hidden; color: #73f3a4; }
+.pov-buff-streaks[data-tone="red"] { color: #ff5b63; }
+.pov-buff-streaks > i {
+  position: absolute;
+  width: clamp(3px, .65vw, 8px);
+  background: linear-gradient(to bottom, #fff9 1%, currentColor 13%, currentColor 34%, transparent 100%);
+  clip-path: polygon(50% 0, 100% 15%, 70% 14%, 54% 100%, 39% 14%, 0 15%);
+  animation: pov-buff-rise var(--streak-time) ease-out var(--streak-delay) both;
+}
+@keyframes pov-buff-rise {
+  0% { opacity: 0; transform: translateY(48%) scale(.75); }
+  25% { opacity: .85; }
+  100% { opacity: 0; transform: translateY(-78%) scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pov-buff-streaks > i { animation-name: pov-buff-fade; }
+}
+@keyframes pov-buff-fade { 0%, 100% { opacity: 0; } 25%, 50% { opacity: .62; } }

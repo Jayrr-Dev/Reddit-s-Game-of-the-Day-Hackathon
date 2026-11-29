@@ -15,6 +15,7 @@ import { gainCircleOf } from '../../../lib/gainCircle';
 import { POP_LOOK, toneVarOf } from '../../../content/visuals';
 import { Glyph } from '../../ui/Glyph';
 import { MagicCircle } from '../fx/MagicCircle';
+import { GainLine, popLabelStyle } from './HitNumbers';
 
 // --- COMPONENT ---
 /** One gain's circle over the whole view; nothing for hits, Guard or debuffs. */
@@ -24,11 +25,16 @@ export const PovGainCircle = ({ pop, delayMs = 0 }: { pop: PlayerHitPop; delayMs
   const look = POP_LOOK[pop.kind];
   const style: CSSProperties = { color: toneVarOf(look), animationDelay: `${delayMs}ms` };
   return (
-    <span className="pov-gain-circle" data-gain={pop.kind === 'heal' ? 'heal' : 'buff'} style={style}>
-      <MagicCircle complexity={circle.complexity} seed={circle.seed} color="currentColor" />
-      {pop.kind === 'heal'
-        ? <span className="pov-gain-circle-value font-display font-black drop-shadow-[0_1px_2px_black]">+{pop.amount}</span>
-        : <Glyph name={look.glyph} className="pov-gain-circle-glyph" />}
-    </span>
+    <>
+      <span className="pov-gain-circle" data-gain={pop.kind === 'heal' ? 'heal' : 'buff'} style={style}>
+        <MagicCircle complexity={circle.complexity} seed={circle.seed} color="currentColor" />
+        {pop.kind !== 'heal' && <Glyph name={look.glyph} className="pov-gain-circle-glyph" />}
+      </span>
+      {pop.kind === 'heal' && (
+        <span className="pov-heal-value combat-pop-label" style={popLabelStyle(pop.labelSlot, delayMs + 90)}>
+          <GainLine kind="heal" amount={pop.amount} typical={pop.typical} />
+        </span>
+      )}
+    </>
   );
 };

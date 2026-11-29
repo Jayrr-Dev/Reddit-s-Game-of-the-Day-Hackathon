@@ -35,7 +35,8 @@ import { specialToneOf } from '../../../lib/popTone';
 import { ELEMENT_LOOK } from '../../../content/visuals';
 import { MagicBurst } from './MagicBurst';
 import { PovGainCircle } from './PovGainCircle';
-import { gainCircleOf } from '../../../lib/gainCircle';
+import { gainCircleOf, physicalGainOf } from '../../../lib/gainCircle';
+import { PovBuffStreaks } from './PovBuffStreaks';
 import { Puncture } from './Puncture';
 import { Slice } from './Slice';
 import { CombatFx } from './CombatFx';
@@ -294,7 +295,7 @@ export const PovImpact = ({
   const burnFlare = landed.findLast(pop => pop.tick === 'burn' && pop.amount > 0);
   const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && pop.amount > 0);
   // A heal and a buff from one card open one after the other, not on top of each other.
-  const gains = hits.filter(pop => gainCircleOf(pop));
+  const gains = hits.filter(pop => gainCircleOf(pop) || physicalGainOf(pop));
 
   // EACH NEW HIT SHAKES THE VIEW (imperative: an animation to start)
   useEffect(() => {
@@ -312,9 +313,13 @@ export const PovImpact = ({
     >
       {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={sizeOf(burnFlare)} />}
       {poisonFlare && <PoisonEffect key={poisonFlare.id} screen />}
-      {gains.map((pop, index) => (
-        <PovGainCircle key={pop.id} pop={pop} delayMs={index * GAIN_STAGGER_MS} />
-      ))}
+      {gains.map((pop, index) => {
+        const tone = physicalGainOf(pop);
+        const delayMs = index * GAIN_STAGGER_MS;
+        return tone
+          ? <PovBuffStreaks key={pop.id} id={pop.id} kind={pop.kind} tone={tone} delayMs={delayMs} />
+          : <PovGainCircle key={pop.id} pop={pop} delayMs={delayMs} />;
+      })}
       {landed.map((pop) => (
         <PovHit key={pop.id} pop={pop} />
       ))}
