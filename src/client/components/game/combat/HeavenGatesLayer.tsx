@@ -9,6 +9,8 @@ import './heaven-gates.css';
 
 const GATE_COLUMNS = 10;
 const GATE_ROWS = Math.ceil(HEAVEN_GATES_COUNT / GATE_COLUMNS);
+const GATE_SKY_TOP = 9;
+const GATE_SKY_DEPTH = 39;
 const GATE_REVEAL_STAGGER_MS = 40;
 const GATE_AFTERGLOW_MS = 1000;
 const GATE_CLOSE_STAGGER_MS = 18;
@@ -42,7 +44,7 @@ function gateLayout(seed: number) {
     const size = (16 + scale * 9) * 1.2 * perspective;
     return {
       x: 3 + ((position % GATE_COLUMNS) + .5 + (x - .5) * .52) * 94 / GATE_COLUMNS,
-      y: 12 + (Math.floor(position / GATE_COLUMNS) + .5 + (y - .5) * .54) * 48 / GATE_ROWS,
+      y: GATE_SKY_TOP + depth * GATE_SKY_DEPTH,
       size,
       maxWidth: 5.6 * 1.2 * perspective,
       opacity: Math.min(.96, .29 + size * .022),

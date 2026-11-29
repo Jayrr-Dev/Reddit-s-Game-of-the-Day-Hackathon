@@ -109,7 +109,7 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   const seed = seedOf(pop);
   const style = hitPlace(pop);
   if (pop.heavenGate) return (
-    <span className="absolute size-[clamp(85px,16cqw,150px)] -translate-1/2" style={style}
+    <span className="absolute size-[clamp(112px,22cqw,205px)] -translate-1/2" style={style}
       data-heaven-hit={pop.heavenGate.index}>
       <MagicBurst id={seed} damage={pop.amount} holyBlast />
     </span>

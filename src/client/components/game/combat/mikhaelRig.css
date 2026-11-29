@@ -34,3 +34,27 @@
 .mikhael-sword-responsive { transform-box: view-box; }
 @media (max-width:440px) { .mikhael-sword-responsive { transform:scale(.75); } }
 @media (max-width:355px) { .mikhael-sword-responsive { transform:scale(.52); } }
+.mikhael-gate-star-bloom {
+  transform-origin: 0 0;
+  animation: mikhael-gate-star-rise 900ms ease-out both;
+}
+.mikhael-gate-star-rays {
+  transform-origin: 0 0;
+  filter: drop-shadow(0 0 4px #ffd477);
+  animation: mikhael-gate-star-turn 900ms ease-out both;
+}
+@keyframes mikhael-gate-star-rise {
+  0% { opacity: 0; transform: scale(.12); }
+  32% { opacity: 1; transform: scale(.9); }
+  63% { opacity: 1; transform: scale(1.12); }
+  83% { opacity: .45; transform: scale(.56); }
+  100% { opacity: 0; transform: scale(.06); }
+}
+@keyframes mikhael-gate-star-turn {
+  from { transform: rotate(-13deg); }
+  to { transform: rotate(10deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mikhael-gate-star-bloom, .mikhael-gate-star-rays { animation: none; }
+  .mikhael-gate-star-bloom { opacity: .8; }
+}

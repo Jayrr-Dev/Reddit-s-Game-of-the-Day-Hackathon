@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { mikhaelCelAt, mikhaelSwordClip, MIKHAEL_SWORD_DURATION_MS, type MikhaelAttackClip } from '../../../content/mikhaelMotion';
 import type { HeroAction } from '../../../content/heroLooks';
 import type { HeroSize } from '../../../../shared/game/types';
+import { HEAVEN_GATES_NAME } from '../../../../shared/game/heavenGates';
 import { BODY_WIDTH } from '../../../lib/heroFigure';
 import { loadFullImage } from '../../../lib/imagePlaceholders';
 import { useProgressiveImage } from '../../../hooks/useProgressiveImage';
@@ -27,6 +28,8 @@ const FOOT_SHARE = 0.932;
 // The source sword cels have a dark oval below the boots. Key it out
 // only in the foot strip; the separate floor shadow stays put.
 const FOOT_STRIP_Y = 332;
+// Measured against the raised sword in the 704×396 rally cel.
+const RALLY_SWORD_TIP = [309, 78] as const;
 
 /** Advances a cached texture through its authored cels without redrawing the stage. */
 function MikhaelAttackAtlas({ clip }: { clip: MikhaelAttackClip }) {
@@ -115,9 +118,37 @@ function MikhaelIdleWind() {
  * still idle pose: the 20 px placeholder of a mostly transparent sprite
  * blurs into a faint smear, which made him seem to vanish for a second.
  */
-function MikhaelRally() {
+function MikhaelRally({ chargingGates }: { chargingGates: boolean }) {
   const art = useProgressiveImage(rally);
-  return <ProgressiveSvgImage href={art.isPlaceholder ? idle : rally} width={CELL_W} height={CELL_H} />;
+  return <>
+    <KeyedPose><ProgressiveSvgImage href={art.isPlaceholder ? idle : rally} width={CELL_W} height={CELL_H} /></KeyedPose>
+    {chargingGates && !art.isPlaceholder && <MikhaelGateStar />}
+  </>;
+}
+
+/** An original gold optical flare, pinned to the blade during the Gate wind-up. */
+function MikhaelGateStar() {
+  const bloom = useId();
+  return <g transform={'translate(' + RALLY_SWORD_TIP.join(' ') + ')'} data-mikhael-gate-star aria-hidden="true">
+    <defs>
+      <radialGradient id={bloom}>
+        <stop stopColor="#fffef2" /><stop offset=".25" stopColor="#ffeb9e" stopOpacity=".75" />
+        <stop offset="1" stopColor="#ffc459" stopOpacity="0" />
+      </radialGradient>
+    </defs>
+    <g className="mikhael-gate-star-bloom">
+      <circle r="38" fill={'url(#' + bloom + ')'} />
+      <g className="mikhael-gate-star-rays">
+        {Array.from({ length: 16 }, (_, index) => {
+          const tip = index % 4 === 0 ? 59 : index % 2 === 0 ? 37 : 22;
+          return <path key={index} transform={'rotate(' + index * 22.5 + ')'}
+            d={'M0 -' + tip + 'L2.1 -5 0 2 -2.1 -5Z'}
+            fill={index % 2 === 0 ? '#fff3c4' : '#ffce74'} opacity={index % 2 === 0 ? .94 : .66} />;
+        })}
+      </g>
+      <circle r="4.8" fill="#fffef5" />
+    </g>
+  </g>;
 }
 
 // --- FOOT KEYING ---
@@ -146,6 +177,7 @@ function KeyedPose({ children }: { children: ReactNode }) {
 /** Draws the registered sword rig with its pinned wings, halo and accent frames. */
 export function MikhaelSwordRig({ size, action }: { size: HeroSize; action?: HeroAction | null | undefined }) {
   const clip = mikhaelSwordClip(action);
+  const chargingGates = action?.moveName === HEAVEN_GATES_NAME && !!action.isCharging;
   const width = BODY_WIDTH[size] * RIG_WIDTH_SHARE;
   const height = width * CELL_H / CELL_W;
   useEffect(() => {
@@ -156,9 +188,9 @@ export function MikhaelSwordRig({ size, action }: { size: HeroSize; action?: Her
   return <g className="mikhael-sword-responsive" style={{ transformOrigin: BODY_WIDTH[size] / 2 + 'px ' + GROUND + 'px' }}>
   <svg data-mikhael-motion={clip} data-mikhael-weapon="sword" pointerEvents="none"
     x={(BODY_WIDTH[size] - width) / 2} y={GROUND - height * FOOT_SHARE} width={width} height={height}
-    viewBox={'0 0 ' + CELL_W + ' ' + CELL_H} overflow="hidden" preserveAspectRatio="none">
-    {clip === 'idle' ? <MikhaelIdleWind /> : <KeyedPose>{clip === 'rally'
-      ? <MikhaelRally />
-      : <MikhaelAttackAtlas key={clip} clip={clip} />}</KeyedPose>}
+    viewBox={'0 0 ' + CELL_W + ' ' + CELL_H} overflow={clip === 'rally' ? 'visible' : 'hidden'} preserveAspectRatio="none">
+    {clip === 'idle' ? <MikhaelIdleWind /> : clip === 'rally'
+      ? <MikhaelRally chargingGates={chargingGates} />
+      : <KeyedPose><MikhaelAttackAtlas key={clip} clip={clip} /></KeyedPose>}
   </svg></g>;
 }
