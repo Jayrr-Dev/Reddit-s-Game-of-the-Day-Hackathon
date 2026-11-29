@@ -51,15 +51,18 @@ void test('Mikhael opens with melee, moves to Midline at half HP, and never dies
   assert.equal(getHero('archangelMikhael').survivesDefeat, true);
 });
 
-void test('Divine Intervention lasts two turns and spends each HP gate once', () => {
+void test('Divine Intervention lasts three turns and spends each HP gate once', () => {
   const start = startCombat({ hp: 666, maxHp: 666, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
   const sword = { ...start.heroes[0]!, hp: 1501 };
   const ward = takeHit(sword, 1, 'magic');
   assert.equal(ward.hp, 1500);
   assert.equal(ward.statuses.protection, 4);
-  assert.equal(ward.cardProtectionTurns, 2);
+  assert.equal(ward.cardProtectionTurns, 3);
   assert.equal(takeHit(ward, 100, 'magic').hp, 1495);
-  const oneTurn = tickProtection(ward);
+  const twoTurns = tickProtection(ward);
+  assert.equal(twoTurns.statuses.protection, 4);
+  assert.equal(twoTurns.cardProtectionTurns, 2);
+  const oneTurn = tickProtection(twoTurns);
   assert.equal(oneTurn.statuses.protection, 4);
   assert.equal(oneTurn.cardProtectionTurns, 1);
   const expired = tickProtection(oneTurn);
@@ -71,11 +74,11 @@ void test('Divine Intervention lasts two turns and spends each HP gate once', ()
   assert.equal(phased.phase, 2);
   assert.equal(phased.hp, 1000);
   assert.equal(phased.statuses.protection, 4);
-  assert.equal(phased.cardProtectionTurns, 2);
-  const last = loseHp({ ...tickProtection(tickProtection(phased)), hp: 501 }, 1);
+  assert.equal(phased.cardProtectionTurns, 3);
+  const last = loseHp({ ...tickProtection(tickProtection(tickProtection(phased))), hp: 501 }, 1);
   assert.equal(last.hp, 500);
   assert.equal(last.statuses.protection, 4);
-  assert.equal(last.cardProtectionTurns, 2);
+  assert.equal(last.cardProtectionTurns, 3);
   assert.equal(last.divineInterventionMask, 7);
   assert.equal(loseHp({ ...last, hp: 1 }, 1).hp, 0);
 });

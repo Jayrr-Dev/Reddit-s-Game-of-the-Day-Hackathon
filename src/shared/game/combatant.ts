@@ -19,6 +19,7 @@ import {
   TIERED_CUT_BY_TIER,
   DIVINE_PROTECTION_TIER,
   DIVINE_PROTECTION_CUT,
+  DIVINE_INTERVENTION_TURNS,
   TIERED_MAX_TIER,
   STACKING_BUFF_TURNS,
   STATUS_IS_AFFLICTION,
@@ -320,7 +321,6 @@ export const attackDamage = (
 // --- UPDATES (EACH RETURNS A NEW COMBATANT) ---
 
 const DIVINE_INTERVENTION_MARKS = [0.75, 0.5, 0.25] as const;
-const DIVINE_INTERVENTION_TURNS = 2;
 
 /** Spend each crossed health gate once. Sword-phase overkill cannot spend the spear-phase gate. */
 function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {

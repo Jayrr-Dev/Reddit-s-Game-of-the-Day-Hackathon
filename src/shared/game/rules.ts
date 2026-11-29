@@ -163,6 +163,7 @@ export const ALOFT_EVADING_TYPES: ReadonlySet<CardType> = new Set([
 ]);
 export const ALOFT_EVASION = 0.75;
 export const ALOFT_HORIZON_LEVEL = 3;
+export const DIVINE_INTERVENTION_TURNS = 3;
 export const GRAZE_DAMAGE_FACTOR = .50;
 export const GRAZE_SHARE_OF_EVASIONS = .25;
 

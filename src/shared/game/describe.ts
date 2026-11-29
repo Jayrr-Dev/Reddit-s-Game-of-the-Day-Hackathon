@@ -47,6 +47,7 @@ import {
   TIERED_MAX_TIER,
   DIVINE_PROTECTION_TIER,
   DIVINE_PROTECTION_CUT,
+  DIVINE_INTERVENTION_TURNS,
   MALAISE_TURNS,
   REFLEX_DODGE,
 } from './rules.ts';
@@ -299,7 +300,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
   divineIntervention: {
     label: 'Divine Intervention',
-    description: 'The first time his HP falls to **75%**, **50%**, or **25%**, gains **Protection IV** for **2 turns**.',
+    description: `The first time his HP falls to **75%**, **50%**, or **25%**, gains **Protection IV** for **${DIVINE_INTERVENTION_TURNS} turns**.`,
   },
   vigor: {
     label: 'Vigor',
