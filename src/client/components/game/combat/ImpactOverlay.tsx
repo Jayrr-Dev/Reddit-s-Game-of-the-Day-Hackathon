@@ -167,7 +167,7 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
 /** The effect for one pop: a hit's mark, or the status's own effect. */
 const Impact = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick === 'burn' && pop.amount > 0) return <BurnEffect />;
-  if (pop.kind === 'burn') return null;
+  if (pop.kind === 'burn' || pop.kind === 'cleanse') return null;
   if (pop.kind === 'shockBurst') return <ShockStrike id={pop.id} stacks={pop.shockStacks ?? pop.amount} />;
   if (pop.kind === 'shock' && pop.amount > 0) {
     return <span className="absolute inset-0" data-shock-application={pop.amount} data-shock-amplification={pop.amplifiedShock}>

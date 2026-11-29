@@ -73,7 +73,7 @@ export type FxLayer = {
 export type FxSpec = { layers: readonly FxLayer[]; hasGlow: boolean };
 
 /** Every pop kind that has its own effect (a plain hit has marks instead). */
-export type FxKind = Exclude<PopKind, 'hit' | 'dispel' | 'disrupt'>;
+export type FxKind = Exclude<PopKind, 'hit' | 'cleanse' | 'dispel' | 'disrupt'>;
 
 // --- TABLE ---
 export const STATUS_FX: Record<FxKind, FxSpec> = {
