@@ -1,0 +1,60 @@
+/* FIRE CRASH: a fireball falls, slams the ground, and leaves flames. */
+.fire-crash { position: absolute; inset: 0; pointer-events: none; }
+
+/* The falling fireball: a hot core inside its element's energy, with a
+   trail streaming up behind it. It vanishes the moment it lands. */
+.fire-crash-ball {
+  position: absolute;
+  left: 50%;
+  top: 72%;
+  width: 46%;
+  max-width: 64px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: radial-gradient(circle at 50% 60%, var(--fire-crash-core) 0 22%, var(--fire-crash-energy) 48%, transparent 72%);
+  filter: drop-shadow(0 0 8px var(--fire-crash-energy));
+  animation: fire-crash-fall var(--fire-crash-fall-ms) cubic-bezier(.55, 0, 1, .45) both;
+}
+.fire-crash-ball::before {
+  content: '';
+  position: absolute;
+  left: 30%;
+  bottom: 50%;
+  width: 40%;
+  height: 230%;
+  border-radius: 50% 50% 40% 40%;
+  background: linear-gradient(to top, var(--fire-crash-energy), transparent);
+  opacity: .8;
+}
+@keyframes fire-crash-fall {
+  0% { opacity: 0; transform: translateY(-320%) scale(.7); }
+  20% { opacity: 1; }
+  99% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(0) scale(1.3); }
+}
+
+/* The ground fire left behind: the Burn flames, held on the ground
+   longer than a normal Burn flare and only lit once the ball lands. */
+.fire-crash-flames {
+  position: absolute;
+  left: 50%;
+  bottom: -6%;
+  width: 118%;
+  height: 72%;
+  translate: -50% 0;
+}
+.fire-crash-flames .burn-effect[data-burn-impact] {
+  animation: fire-crash-linger 1100ms ease-out var(--fire-crash-fall-ms) both;
+}
+@keyframes fire-crash-linger {
+  0% { opacity: 0; transform: scaleY(.45); }
+  12% { opacity: 1; transform: scaleY(1.1); }
+  70% { opacity: .85; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fire-crash-ball { display: none; }
+  .fire-crash-flames .burn-effect[data-burn-impact] { animation-delay: 0ms; }
+}

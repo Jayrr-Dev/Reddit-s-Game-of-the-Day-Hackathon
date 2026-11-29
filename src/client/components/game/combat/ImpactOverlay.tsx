@@ -6,6 +6,8 @@
 //           Blunt Melee (fists, hammers)          a crushing thud
 //           Range                                 an arrow hole with cracks
 //           Magic                                 an arcane burst (rays, curls, sparks)
+//           Fire Magic                            a fireball crashes down, cracks the
+//                                                 ground and leaves flames (FireCrash)
 //           Curse (curse cards)                   a purple glow
 //           a status ticking (Hex, Poison, Burn)  that status's own effect
 //   ANY STATUS laid on, gained or going off (heal, Guard, buffs, Hex,
@@ -31,7 +33,8 @@ import { StatusFx } from './StatusFx';
 import { Thud } from './Thud';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { CombatFx } from './CombatFx';
-import { physicalImpactOf } from '../../../lib/combatFx';
+import { isFireCrash, physicalImpactOf } from '../../../lib/combatFx';
+import { FireCrash } from './FireCrash';
 
 // --- CONSTANTS ---
 const CURSE_GLOW = 'var(--color-hex)';
@@ -135,6 +138,7 @@ const Glow = ({ tone }: { tone: string }) => (
 const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick) return <StatusFx kind={pop.tick} id={pop.id} />;
   if (pop.source === 'range') return <Hole id={pop.id} />;
+  if (isFireCrash(pop)) return <FireCrash />;
   if (pop.source === 'magic') return <Burst pop={pop} />;
   if (pop.source === 'curse') return <Glow tone={CURSE_GLOW} />;
   const physical = physicalImpactOf(pop);
