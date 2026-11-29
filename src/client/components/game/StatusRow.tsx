@@ -609,21 +609,25 @@ const PlayerAuraRow = ({ chips, side, runBuff, arriving }: {
   runBuff?: ReactNode;
   arriving: ReadonlySet<StatusChip['key']>;
 }) => {
-  const { spaceRef, measureRef, overflowRef, fitCount } = useFitCount(chips.length);
-  const hidden = chips.slice(fitCount);
+  // Momentum drives the next melee decision, so reserve its slot before measuring overflow.
+  const momentum = chips.find(chip => chip.key === 'momentum');
+  const foldable = momentum ? chips.filter(chip => chip !== momentum) : chips;
+  const { spaceRef, measureRef, overflowRef, fitCount } = useFitCount(foldable.length);
+  const hidden = foldable.slice(fitCount);
   return <div className="player-aura-group" role="group" aria-label={`Player ${side}`}>
     <div ref={spaceRef} className="player-aura-space">
       <div ref={measureRef} aria-hidden="true" className="player-aura-row invisible h-0 overflow-hidden">
-        {chips.map(chip => <PlayerStatusIcon key={chip.key} chip={chip} />)}
+        {foldable.map(chip => <PlayerStatusIcon key={chip.key} chip={chip} />)}
       </div>
       <span ref={overflowRef} aria-hidden="true" className="invisible absolute left-0 top-0">
         <PlayerStatusIcon chip={{ glyph: 'eye', toneClass: 'text-ink' }} overflow={9} />
       </span>
       <div className="player-aura-row">
         {hidden.length > 0 && <OverflowChip hidden={hidden} all={chips} auraOverflow={side} />}
-        {chips.slice(0, fitCount).map(chip => <StatusChipView key={chip.key} chip={chip} pending={arriving.has(chip.key)} />)}
+        {foldable.slice(0, fitCount).map(chip => <StatusChipView key={chip.key} chip={chip} pending={arriving.has(chip.key)} />)}
       </div>
     </div>
+    {momentum && <StatusChipView chip={momentum} pending={arriving.has('momentum')} />}
     {runBuff && <div className="player-aura-run">{runBuff}</div>}
   </div>;
 };
@@ -648,7 +652,7 @@ export const StatusRow = ({ combatant, timedBuffs, runBuff }: {
     const gained = new Set<StatusChip['key']>(gainedStatusIds(previous.current, combatant.statuses));
     previous.current = combatant.statuses;
     if (!gained.size) return;
-    const fresh = chips.filter(chip => chip.key !== 'momentum' && gained.has(chip.key))
+    const fresh = chips.filter(chip => gained.has(chip.key))
       .map(chip => ({ id: nextId.current++, chip }));
     const row = rowRef.current;
     const table = row?.closest('.dueling-table');
