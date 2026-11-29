@@ -2,6 +2,7 @@ import type { Hit } from '../hooks/useHitPops';
 import type { CardDef } from '../../shared/game/types';
 
 export const FIREBALL_FALL_MS = 570;
+export const METEOR_DAMAGE_REVEAL_MS = 45;
 
 /** Meteor delivery depends on the card's printed scope, not on how many foes remain. */
 export const isAreaFireSpell = (card: Pick<CardDef, 'type' | 'element' | 'effects'>): boolean => {
@@ -9,6 +10,17 @@ export const isAreaFireSpell = (card: Pick<CardDef, 'type' | 'element' | 'effect
   return (card.effects.find(effect => effect.kind === 'damage') ??
     card.effects.find(effect => effect.kind === 'burn'))?.target === 'all';
 };
+
+/** Use the actual Burn damage for a Burn-only meteor, not its quiet status pop. */
+export function fireContactPop(hit: Hit | null, extra: readonly Hit[], outcomes: readonly Hit[], burnOnly: boolean): Hit | undefined {
+  if (hit && (hit.amount > 0 || hit.blocked > 0 || (hit.armored ?? 0) > 0)) return hit;
+  if (burnOnly) {
+    const fire = extra.find(pop => pop.kind === 'hit' && pop.tick === 'burn' && pop.amount > 0)
+      ?? extra.find(pop => pop.kind === 'burn');
+    if (fire) return fire;
+  }
+  return outcomes[0];
+}
 
 export type CombatFxKind = 'silver-slash' | 'weapon-impact' | 'ground-slam' | 'projectile-speed';
 

@@ -25,7 +25,7 @@ import type {
   MeleeEdge,
 } from '../../shared/game/types';
 import type { HitHistory } from '../lib/popSize';
-import { isBurnKill } from '../lib/combatFx';
+import { fireContactPop, isBurnKill } from '../lib/combatFx';
 import { damageFractions, healthImpacts, shockHealthSpan, type Health, type HealthImpact, type ShockHealthSpan } from '../lib/healthImpacts';
 import { VILLAIN_GAINS } from '../lib/gainCircle';
 import { HERO_AFFLICTION_BOX_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, type Point } from './useCardDrag';
@@ -123,13 +123,13 @@ export type HitPop = PlayerHitPop & {
   /** Ground point captured when Knockback's bonus impact lands. */
   debrisPoint?: Point;
   firePoint?: Point;
-  fireStyle?: 'meteor' | 'burst';
+  fireStyle?: 'meteor' | 'burst' | 'ground';
   fireStacks?: number;
   compactFire?: boolean;
 };
 
 /** What we remember about a hero between looks. */
-type CardPopFx = { burnOnlyFire?: boolean; areaFire?: boolean; compactFire?: boolean; amplifiesShock?: boolean };
+type CardPopFx = { burnOnlyFire?: boolean; areaFire?: boolean; compactFire?: boolean; meteorPoints?: ReadonlyMap<number, Point> | undefined; amplifiesShock?: boolean };
 
 type HeroLook = {
   hp: number;
@@ -550,28 +550,33 @@ const heroPopsSince = (
     if (!hit && !misses.length && !dodges.length && !gains.length && !debuffs.length) return [];
     const centered = (element === 'lightning' && hit && !hit.tick) || debuffs.some(pop => pop.kind === 'shockBurst')
       ? afflictionPointOf(uid) : null;
-    const point = centered ?? bodyPointOf(uid, hit && !isHeroTurn ? strikeIndex : undefined) ?? old.point;
+    const point = centered ?? bodyPointOf(uid, hit && !isHeroTurn ? strikeIndex : undefined)
+      ?? old.point ?? (!isHeroTurn ? cardFx?.meteorPoints?.get(uid) : undefined);
     if (!point) return [];
     const body = hit && knockbackImpact?.includes(uid)
       ? document.querySelector(`[data-hero-uid="${uid}"] [data-hero-visual-box]`)?.getBoundingClientRect()
       : undefined;
     const debrisPoint = body ? { x: body.left + body.width / 2, y: body.bottom } : undefined;
-    let fireHit: Hit | undefined;
-    if (hit && isBurnKill(hit)) fireHit = hit;
-    else if (source === 'magic' && element === 'fire') {
-      if (hit && hit.amount > 0 && !hit.tick) fireHit = hit;
-      else if (cardFx?.burnOnlyFire) fireHit = debuffs.find(pop => pop.kind === 'burn');
-    }
-    const meteor = cardFx?.areaFire || !!(fireHit && isBurnKill(fireHit));
-    const firePoint = fireHit ? (meteor ? afflictionPointOf(uid, 1) ?? old.point : point) : null;
-    const fireStacks = hit && isBurnKill(hit) ? old.burn : Math.max(1, now.burn);
+    const isFireCast = !isHeroTurn && source === 'magic' && element === 'fire';
+    const isMeteor = isFireCast && !!cardFx?.areaFire;
+    const burnApplied = now.burn > old.burn;
+    const contact = isFireCast
+      ? fireContactPop(hit, debuffs, isMeteor ? [...misses, ...dodges] : [], !!cardFx?.burnOnlyFire && burnApplied)
+      : undefined;
+    const fireHit = contact ?? debuffs.find(isBurnKill);
+    const fireStyle = contact ? (isMeteor ? 'meteor' : 'burst') : 'ground';
+    const firePoint = fireHit && (fireStyle === 'meteor'
+      ? cardFx?.meteorPoints?.get(uid) ?? afflictionPointOf(uid, 1) ?? old.point ?? point
+      : fireStyle === 'ground' ? afflictionPointOf(uid, 1) ?? old.point ?? point
+        : point);
+    const fireStacks = fireStyle === 'ground' ? old.burn : Math.max(1, now.burn);
     return [...(hit ? [hit] : []), ...misses, ...dodges, ...gains, ...debuffs].map(
       (pop) => ({
         ...pop,
         uid,
         ...(healthOutcomeOf(pop) && { healthPoint: healthPointOf(uid) ?? point }),
         point: pop.kind === 'shock' || pop.kind === 'shockBurst' || pop.kind === 'disrupt' ? afflictionPointOf(uid) ?? point : point,
-        ...(pop === fireHit && firePoint && { firePoint, fireStacks, fireStyle: meteor ? 'meteor' as const : 'burst' as const, compactFire: meteor && !!cardFx?.compactFire }),
+        ...(pop === fireHit && firePoint && { firePoint, fireStacks, fireStyle, compactFire: isMeteor && !!cardFx?.compactFire }),
         ...(pop === hit && debrisPoint && { debrisPoint }),
       })
     );

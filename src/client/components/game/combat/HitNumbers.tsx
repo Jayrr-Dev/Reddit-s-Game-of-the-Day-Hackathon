@@ -5,15 +5,15 @@
 
 import { tierNumeral } from '../../../../shared/game/describe';
 import type { CSSProperties } from 'react';
-import type { CardType } from '../../../../shared/game/types';
+import type { CardType, MagicElement } from '../../../../shared/game/types';
 import { KnockbackDebris } from './KnockbackDebris';
-import { CARD_LOOK, POP_LOOK } from '../../../content/visuals';
+import { CARD_LOOK, ELEMENT_LOOK, POP_LOOK, toneVarOf } from '../../../content/visuals';
 import { healthOutcomeOf, POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS, type HitPop, type PlayerHitPop, type PopKind } from '../../../hooks/useHitPops';
 import { specialToneOf } from '../../../lib/popTone';
 import { ImpactOverlay } from './ImpactOverlay';
 import { FireCrash, GroundFire } from './FireCrash';
 import { FireImpact } from './FireImpact';
-import { isBurnKill } from '../../../lib/combatFx';
+import { isBurnKill, METEOR_DAMAGE_REVEAL_MS } from '../../../lib/combatFx';
 import { popFontPx } from '../../../lib/popSize';
 import { driftOf } from '../../../lib/popDrift';
 import { spread } from '../../../lib/seeded';
@@ -117,6 +117,7 @@ export const HitLine = ({
   blocked,
   typical,
   source,
+  element,
   tone: toneOverride,
   armored = 0,
   isKill = false,
@@ -131,6 +132,7 @@ export const HitLine = ({
   typical: number;
   /** The card type that dealt it, which picks the colour. */
   source?: CardType | undefined;
+  element?: MagicElement | undefined;
   /** A colour that wins over the type's (a Shock burst's yellow). */
   tone?: string | undefined;
   /** Damage the target's Armor soaked. */
@@ -142,7 +144,8 @@ export const HitLine = ({
 }) => {
   const isGuardedWhole = amount === 0 && blocked > 0;
   const fontSize = popFontPx(amount, typical);
-  const tone = toneOverride ?? toneOf(source);
+  const elementalTone = toneOverride ?? (element ? toneVarOf(ELEMENT_LOOK[element]) : undefined);
+  const tone = elementalTone ?? toneOf(source);
   const armorPart = armored > 0 && (
     <BlockedPart
       blocked={armored}
@@ -167,9 +170,11 @@ export const HitLine = ({
         <Glyph name="vomit" className="size-[.85em]" />
       </span>}
       <span
+        data-impact-element={element}
         className={NUMBER_CLASS + (magicCrit ? ' text-magic' : ' text-surface-sunken')}
-        style={{ fontSize: damageFontSize, ['--pop-tone' as string]: magicCrit ? '#101628' : tone,
-          ...(magicCrit && { textShadow: '0 0 10px var(--color-magic)' }) }}
+        style={{ fontSize: damageFontSize, ['--pop-tone' as string]: elementalTone || magicCrit ? '#101628' : tone,
+          ...(elementalTone ? { color: elementalTone, textShadow: '0 0 9px ' + elementalTone }
+            : magicCrit ? { textShadow: '0 0 10px var(--color-magic)' } : {}) }}
       >
         {amount}{isCritical && '!'}
       </span>
@@ -230,6 +235,7 @@ const PopLine = ({ hit }: { hit: PlayerHitPop }) =>
       blocked={hit.blocked}
       typical={hit.typical}
       source={hit.source}
+      element={hit.element}
       tone={specialToneOf(hit)}
       armored={hit.armored}
       isKill={hit.isKill}
@@ -335,13 +341,13 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
       return word && pop.healthPoint && <HealthOutcomeLabel key={'outcome-' + pop.id} word={word}
         style={{ left: pop.healthPoint.x, top: pop.healthPoint.y }} slot={pop.labelSlot} />;
     })}
-    {pops.filter(pop => pop.kind !== 'disrupt' && pop.kind !== 'miss' && pop.kind !== 'dodge').map(pop => (
+    {pops.filter(pop => pop.kind !== 'disrupt' && (pop.firePoint || (pop.kind !== 'miss' && pop.kind !== 'dodge' && pop.kind !== 'burn'))).map(pop => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
         {pop.firePoint ? (
           <div className="absolute size-36 -translate-1/2" style={{ left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y }}>
-            {isBurnKill(pop) ? <GroundFire stacks={pop.fireStacks ?? 1} compact={!!pop.compactFire} />
-              : pop.fireStyle === 'burst' ? <FireImpact damage={pop.amount} id={pop.id} />
-              : <FireCrash stacks={pop.fireStacks ?? 1} damage={pop.kind === 'hit' ? pop.amount : 0} id={pop.id} compact={!!pop.compactFire} />}
+            {pop.fireStyle === 'meteor' ? <FireCrash stacks={pop.fireStacks ?? 1} damage={pop.amount} compact={!!pop.compactFire} />
+              : pop.fireStyle === 'ground' ? <GroundFire stacks={pop.fireStacks ?? 1} compact={!!pop.compactFire} />
+              : <FireImpact damage={pop.amount} id={pop.id} />}
           </div>
         ) : pop.debrisPoint ? (
           <div className="absolute" style={{ left: pop.debrisPoint.x - pop.point.x, top: pop.debrisPoint.y - pop.point.y }}>
@@ -353,9 +359,13 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
             {isBurnKill(pop) ? <GroundFire /> : <ImpactOverlay pops={[pop]} />}
           </div>
         )}
-        <div className="combat-pop-label absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap" style={popLabelStyle(pop.labelSlot)}>
+        {!pop.isQuiet && <div data-meteor-damage={pop.fireStyle === 'meteor' && pop.kind === 'hit' ? pop.uid : undefined}
+          className="combat-pop-label absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
+          style={pop.fireStyle === 'meteor' && pop.firePoint
+            ? { ...popLabelStyle(0, METEOR_DAMAGE_REVEAL_MS), left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y - 26 }
+            : popLabelStyle(pop.labelSlot)}>
           <PopLine hit={pop} />
-        </div>
+        </div>}
       </div>
     ))}
   </div>

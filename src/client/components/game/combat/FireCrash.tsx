@@ -10,7 +10,6 @@ import { memo, useId, type CSSProperties } from 'react';
 import { effectTierOf, fireballScaleOf } from '../../../lib/effectScale';
 import { BurnEffect } from './BurnEffect';
 import { CombatFx } from './CombatFx';
-import { MagicBurst } from './MagicBurst';
 import './fire-crash.css';
 
 /** Original vector layers: smoke, shearing flames, sparks and a hot meteor core. */
@@ -71,14 +70,13 @@ export const GroundFire = memo(({ stacks = 5, compact = false }: { stacks?: numb
 ));
 
 /** The crater and flames begin at impact, after the projectile lands. */
-export const FireCrash = memo(({ stacks = 5, damage, id, compact = false }: { stacks?: number; damage: number; id: number; compact?: boolean }) => (
+export const FireCrash = memo(({ stacks = 5, damage, compact = false }: { stacks?: number; damage: number; compact?: boolean }) => (
   <span className="fire-crash">
     {compact ? <span className="fire-crash-compact-ring" /> : <span className="absolute left-1/2 top-1/2 w-[142%] -translate-1/2">
       <CombatFx kind="ground-slam" />
     </span>}
-    {damage > 0 && <span className="absolute left-1/2 top-1/2 size-20 -translate-1/2">
-      <MagicBurst id={id} element="fire" damage={damage} />
-    </span>}
+    <span className="fire-crash-burst" data-fire-crash-burst
+      style={{ '--meteor-burst-scale': .72 + .18 * effectTierOf(Math.max(stacks, damage)) } as CSSProperties} />
     <GroundFire stacks={stacks} compact={compact} />
   </span>
 ));

@@ -456,6 +456,7 @@ export const CombatView = ({
     burnOnlyFire: boolean;
     areaFire: boolean;
     compactFire: boolean;
+    meteorPoints?: ReadonlyMap<number, { x: number; y: number }> | undefined;
     amplifiesShock: boolean;
   }>();
   // Speed lines for every movement, Rampage Charges included.
@@ -504,13 +505,17 @@ export const CombatView = ({
         }
         // Range and Magic cards fire first; the hits land on arrival.
         const plan = shotPlanOf(realCombat, action);
-        if (plan && fireShots(plan)) {
+        const destinations = plan && fireShots(plan);
+        if (plan && destinations) {
+          const flightMs = flightTimeOf(plan.kind);
+          const firstImpactAt = performance.now() + flightMs;
+          if (destinations.size) setLastCard(current => current && { ...current, meteorPoints: destinations });
           if (cardId) playCardSound(cardId);
           setIsShooting(true);
           window.setTimeout(() => {
             setIsShooting(false);
-            playCardHits(action, plan.meteorShower ? plan.targetUids : undefined);
-          }, flightTimeOf(plan.kind));
+            playCardHits(action, plan.meteorShower ? plan.targetUids : undefined, firstImpactAt);
+          }, flightMs);
           return;
         }
         // Melee cards swing across their targets; the slices follow.

@@ -231,10 +231,11 @@ export const usePlayerShots = () => {
    * Looses a card's shots, hit by hit (each hit at every target), and
    * returns true if any flew (false when nothing could be placed).
    */
-  const fire = useCallback((plan: ShotPlan): boolean => {
+  const fire = useCallback((plan: ShotPlan): ReadonlyMap<number, Point> | null => {
     const isFireball = plan.kind === 'fireball';
     const from = isFireball ? null : launchPoint(plan.handIndex);
-    if (!isFireball && !from) return false;
+    if (!isFireball && !from) return null;
+    const destinations = new Map<number, Point>();
     const aims = Array.from(
       { length: plan.hits },
       () => plan.targetUids
@@ -244,6 +245,7 @@ export const usePlayerShots = () => {
         : plan.element === 'lightning' ? afflictionPointOf(uid) ?? bodyPointOf(uid)
           : bodyPointOf(uid, index);
       if (!to) return [];
+      if (isFireball) destinations.set(uid, to);
       const id = nextIdRef.current++;
       return [
         {
@@ -259,7 +261,7 @@ export const usePlayerShots = () => {
         },
       ];
     });
-    if (flights.length === 0) return false;
+    if (flights.length === 0) return null;
     setShots((current) => [...current, ...flights]);
     const ids = new Set(flights.map((flight) => flight.id));
     const lastLandsMs =
@@ -268,7 +270,7 @@ export const usePlayerShots = () => {
       () => setShots((current) => current.filter((s) => !ids.has(s.id))),
       lastLandsMs
     );
-    return true;
+    return destinations;
   }, []);
 
   return { shots, sweeps, fire, swing } as const;

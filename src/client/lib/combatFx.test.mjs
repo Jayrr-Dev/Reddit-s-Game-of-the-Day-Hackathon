@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getCard } from '../../shared/game/cards.ts';
-import { isAreaFireSpell, isBurnKill, isDirectFireHit, physicalImpactOf } from './combatFx.ts';
+import { fireContactPop, isAreaFireSpell, isBurnKill, isDirectFireHit, physicalImpactOf } from './combatFx.ts';
 
 test('physical impacts distinguish sharp from blunt at contact', () => {
   assert.equal(physicalImpactOf({ source: 'melee', edge: 'sharp', amount: 10 }), 'weapon-impact');
@@ -29,6 +29,15 @@ void test('a Burn tick that kills leaves fire on the ground; other ticks and kil
   assert.equal(isBurnKill({ kind: 'hit', tick: 'burn', amount: 4, isKill: false }), false);
   assert.equal(isBurnKill({ kind: 'hit', tick: 'poison', amount: 4, isKill: true }), false);
   assert.equal(isBurnKill({ kind: 'hit', source: 'melee', amount: 9, isKill: true }), false);
+});
+
+void test('a meteor uses the damage pop rather than the quiet Burn marker, including killing blows', () => {
+  const marker = { kind: 'burn', isQuiet: true, amount: 15, blocked: 0 };
+  const damage = { kind: 'hit', tick: 'burn', amount: 14, blocked: 0, isKill: true };
+  const miss = { kind: 'miss', amount: 0, blocked: 0 };
+  assert.equal(fireContactPop(null, [marker, damage], [], true), damage);
+  assert.equal(fireContactPop(null, [marker], [], true), marker);
+  assert.equal(fireContactPop(null, [], [miss], true), miss);
 });
 
 void test('only printed area Fire spells use meteor delivery', () => {

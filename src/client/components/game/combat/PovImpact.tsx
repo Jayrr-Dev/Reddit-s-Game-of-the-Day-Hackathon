@@ -187,6 +187,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
       blocked={pop.blocked}
       typical={pop.typical}
       source={pop.source}
+      element={pop.element}
       tone={specialToneOf(pop)}
       armored={pop.armored}
       isKill={pop.isKill}

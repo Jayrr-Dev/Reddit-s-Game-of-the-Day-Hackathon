@@ -29,6 +29,7 @@ export type GlyphName =
   | 'fatigueOrb'
   | 'cleanseSpark'
   | 'dispelSeal'
+  | 'disruptSeal'
   | 'longrangeArrow'
   | 'buffUp'
   | 'ruleX'
@@ -97,6 +98,14 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'r
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true"
     fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
     <path d="m6 6 12 12M18 6 6 18" />
+  </svg>
+) : name === 'disruptSeal' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="disruptSeal" fill="currentColor">
+    <path fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"
+      d="M19.7 6.1C15.9 2.4 8.9 3.5 5 7.3 1.7 10.9 2.8 17.5 7.5 20.3c4.2 2.5 10.4 1.4 13-2.9 1.9-3.1 1.1-8.3-.8-11.3Z" />
+    <path opacity=".45" fill="none" stroke="currentColor" strokeWidth=".55"
+      d="M18.6 6.7C15 3.5 9.2 4.1 5.8 7.8c-3.5 3.8-2.3 9.2 2 11.6 4 2.4 8.8 1 11.6-2.6" />
+    <path d="m4.1 3.9 1.8-.4 15 15.1.6 2-1.9-.1L3.1 5.2ZM18.6 2.6l2.4-.5.1 2L5.3 22.3l-1.9-.5.4-1.8Z" />
   </svg>
 ) : name === 'momentum' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="momentum" fill="currentColor">

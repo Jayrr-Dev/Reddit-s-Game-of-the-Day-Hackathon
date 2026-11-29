@@ -131,7 +131,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   buff: STATUS_LOOK.wrath,
   heal: { glyph: 'heart', toneClass: 'text-heal' },
   dispel: { glyph: 'dispelSeal', toneClass: 'text-magic' },
-  disrupt: { glyph: 'swirl', toneClass: 'text-hex' },
+  disrupt: { glyph: 'disruptSeal', toneClass: 'text-hex' },
   cleanse: { glyph: 'cleanseSpark', toneClass: 'text-heal' },
   protect: STATUS_LOOK.protection,
   summon: { glyph: 'eye', toneClass: 'text-accent' },

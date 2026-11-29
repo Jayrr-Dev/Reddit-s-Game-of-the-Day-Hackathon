@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { playCardSteps } from '../../shared/game/combat';
 import { rowDepth } from '../../shared/game/battlefield';
-import { meteorGapAfter, meteorImpactBeats } from '../lib/meteorShower';
+import { meteorDelayOf, meteorImpactBeats } from '../lib/meteorShower';
 import { prefersReducedMotion } from '../lib/motion';
 import { CLEARED_FIELD_HOLD_MS } from './useFallenHeroes';
 import { didShockBurst, isDefeated } from '../../shared/game/combatant';
@@ -29,6 +29,7 @@ type Playback = {
   displacements: ReadonlySet<number>;
   index: number;
   meteorCount: number;
+  firstImpactAt: number;
 };
 
 // --- CONSTANTS ---
@@ -73,7 +74,10 @@ const isKnockbackSlide = ({ beats, index }: Playback): boolean => {
 /** How long this beat holds before the next one (or the commit). */
 const holdMsOf = (playback: Playback, hasFollowingWave: boolean): number => {
   const { beats, before, index, meteorCount } = playback;
-  if (index + 1 < meteorCount) return meteorGapAfter(index);
+  if (index + 1 < meteorCount) {
+    // Share the launch clock with the projectile, instead of accumulating render delays.
+    return Math.max(16, playback.firstImpactAt + meteorDelayOf(index + 1) - performance.now());
+  }
   const prior = beats[index - 1] ?? before;
   const justPulled = beats[index + 1] && beats[index]?.heroes.some(unit =>
     prior.heroes.some(old => old.uid === unit.uid && rowDepth(unit.row) < rowDepth(old.row)));
@@ -113,7 +117,7 @@ export const useCardHits = (
 
   /** Plays a card: hit by hit when it has several, otherwise at once. */
   const playCard = useCallback(
-    (action: PlayCardAction, meteorOrder?: readonly number[]) => {
+    (action: PlayCardAction, meteorOrder?: readonly number[], firstImpactAt = performance.now()) => {
       if (playback) return;
       const knockbackImpacts = new Map<number, readonly number[]>();
       const displacements = new Set<number>();
@@ -138,7 +142,7 @@ export const useCardHits = (
         return;
       }
       setPlayback({
-        action, before: combat, beats, index: 0, meteorCount: meteorBeats.length,
+        action, before: combat, beats, index: 0, meteorCount: meteorBeats.length, firstImpactAt,
         knockbackImpacts: extra ? new Map([...knockbackImpacts].map(([beat, targets]) => [beat + extra, targets])) : knockbackImpacts,
         displacements: extra ? new Set([...displacements].map(beat => beat + extra)) : displacements,
       });
