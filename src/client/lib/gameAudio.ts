@@ -78,7 +78,7 @@ import burnTickMixBUrl from '../assets/audio/burn-tick-mix-b.ogg';
 import burnTickMixCUrl from '../assets/audio/burn-tick-mix-c.ogg';
 import burnTickMixDUrl from '../assets/audio/burn-tick-mix-d.ogg';
 import magicIceUrl from '../assets/audio/spell-ice-flight.ogg';
-import magicIceHitUrl from '../assets/audio/spell-ice-burst.ogg';
+import magicIceHitUrl from '../assets/audio/ice-blast-impact-user.ogg';
 import magicLightningUrl from '../assets/audio/spell-thunder-crack.ogg';
 import shockUrl from '../assets/audio/shock-cast-chain-user.ogg';
 import shockBurstUrl from '../assets/audio/shock-burst-large-user.ogg';
