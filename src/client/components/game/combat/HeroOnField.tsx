@@ -50,6 +50,7 @@ import { seeded } from '../../../lib/seeded';
 import { GroundShadow, MikhaelFloorShadow } from './GroundShadow';
 import { UnitBurn } from './BurnEffect';
 import { ShockAura } from './ShockAura';
+import { FrostAura } from './FrostAura';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
 import { FrostTintFilter } from './FrostTintFilter';
@@ -607,6 +608,7 @@ export const HeroOnField = memo(function HeroOnField({
                     </div>
                   )}
                   <HexAura hex={unit.statuses.hex} source={player} />
+                  <FrostAura frost={unit.statuses.frost} />
                   {unit.statuses.scramble > 0 && <ScrambleScribble />}
                   {pickMarker && <PickMark marker={pickMarker} />}
                   {unit.joinedMidFight && <ArrivalLight />}

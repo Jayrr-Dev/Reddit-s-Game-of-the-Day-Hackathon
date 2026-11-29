@@ -2459,33 +2459,34 @@ textarea,
 }
 
 /* -------------------------------------------------------------------
-   HEX AURA: the Hex sigil turns over any cursed unit (HexAura.tsx).
+   STATUS AURA: the sigil a unit wears while it carries Hex or Frost
+   (StatusAura.tsx, used by HexAura and FrostAura).
    Waiting is faint, primed is bright. Reduced motion holds the ring still.
    ------------------------------------------------------------------- */
-.hex-aura {
+.status-aura {
   transition: opacity 300ms ease-out;
 }
-.hex-aura[data-state='waiting'] {
+.status-aura[data-state='waiting'] {
   opacity: 0.27;
 }
-.hex-aura[data-state='primed'] {
+.status-aura[data-state='primed'] {
   opacity: 0.6;
 }
-.hex-aura-spin {
-  animation: hex-aura-spin 9s linear infinite;
+.status-aura-spin {
+  animation: status-aura-spin 9s linear infinite;
 }
-.hex-aura[data-state='primed'] .hex-aura-spin {
+.status-aura[data-state='primed'] .status-aura-spin {
   animation-duration: 6s;
 }
-@keyframes hex-aura-spin {
+@keyframes status-aura-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hex-aura,
-  .hex-aura-spin {
+  .status-aura,
+  .status-aura-spin {
     animation: none !important;
   }
 }

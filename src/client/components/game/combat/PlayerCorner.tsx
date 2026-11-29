@@ -17,6 +17,7 @@ import { VILLAIN_ANCHOR_ATTR } from '../../../hooks/useCardDrag';
 import { HitStack } from './HitNumbers';
 import { UnitBurn } from './BurnEffect';
 import { ShockAura } from './ShockAura';
+import { FrostAura } from './FrostAura';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
 import { ImpactOverlay } from './ImpactOverlay';
@@ -93,6 +94,7 @@ export const PlayerCorner = ({
         <UnitBurn stacks={player.statuses.burn} hitId={burnHitId} dying={isDead} />
         {!isDead && player.statuses.shock > 0 && <ShockAura />}
         <HexAura hex={player.statuses.hex} />
+        <FrostAura frost={player.statuses.frost} />
         {player.statuses.scramble > 0 && <ScrambleScribble className="left-1/2 -top-[10%] w-[90%]" />}
         {/* HIT MARKS, ARROWS AND GLOWS OVER THE PORTRAIT */}
         <ImpactOverlay pops={hits.filter((hit) => hit.kind !== 'hit' && hit.kind !== 'shockBurst')} />
