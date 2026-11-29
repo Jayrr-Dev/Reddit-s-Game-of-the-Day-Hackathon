@@ -124,6 +124,16 @@ export const untargetableDescription = (turns?: number): string => [
   'Area effects and existing afflictions still apply.',
 ].join('\n');
 
+// BURN COPY
+/**
+ * Burn rules in the order they happen: the hit on apply first, then the
+ * after-action tick. Pass the live tick damage for a chip; omit it for the glossary.
+ */
+export const burnDescription = (tickDamage?: number): string => [
+  'When applied: deals its stacks as damage.',
+  `After each action: deals ${tickDamage ?? 'its stacks as'} damage, then halves (round down).`,
+].join('\n');
+
 export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   guard: {
     label: 'Guard',
@@ -136,8 +146,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   burn: {
     label: 'Burn',
-    description:
-      'Deals damage when applied without losing stacks. After each action, deals its value and halves (round down).',
+    description: burnDescription(),
   },
   frost: {
     label: 'Frost',
