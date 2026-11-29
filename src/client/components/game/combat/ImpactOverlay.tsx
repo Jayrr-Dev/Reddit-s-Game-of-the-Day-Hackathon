@@ -113,7 +113,7 @@ const Burst = ({ pop }: { pop: PlayerHitPop }) => (
     className="absolute aspect-square w-[64%] min-w-[44px] max-w-[100px]"
     style={placeAt(pop.id, 0, 180)}
   >
-    <MagicBurst id={pop.id} element={pop.element} />
+    <MagicBurst id={pop.id} element={pop.element} damage={pop.amount} />
   </span>
 );
 
@@ -138,7 +138,7 @@ const Glow = ({ tone }: { tone: string }) => (
 const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick) return <StatusFx kind={pop.tick} id={pop.id} />;
   if (pop.source === 'range') return <Hole id={pop.id} />;
-  if (isFireCrash(pop)) return <FireCrash />;
+  if (isFireCrash(pop)) return <FireCrash damage={pop.amount} id={pop.id} />;
   if (pop.source === 'magic') return <Burst pop={pop} />;
   if (pop.source === 'curse') return <Glow tone={CURSE_GLOW} />;
   const physical = physicalImpactOf(pop);

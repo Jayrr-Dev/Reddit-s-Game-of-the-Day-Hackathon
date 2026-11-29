@@ -31,7 +31,7 @@ import {
   type Point,
 } from './useCardDrag';
 import { HIT_STAGGER_MS } from './useCardHits';
-import { bodyPointOf, feetPointOf } from './useHitPops';
+import { afflictionPointOf, bodyPointOf } from './useHitPops';
 import { FIREBALL_FALL_MS } from '../lib/combatFx';
 
 // --- TYPES ---
@@ -50,6 +50,7 @@ export type ShotPlan = {
   handIndex: number;
   targetUids: number[];
   hits: number;
+  fireDamage?: ReadonlyMap<number, number> | undefined;
   /** A Magic card's element (its bolts' colours). */
   element?: MagicElement | undefined;
 };
@@ -73,9 +74,7 @@ const SWEEP_LIFETIME_MS = 460;
  * fires nothing (Melee, curses, buffs, or no damage at all).
  */
 /** Resolve the same seeded aim as the engine before the meteor falls. */
-const randomFireTarget = (combat: CombatState, action: PlayCardAction): number[] => {
-  const [first] = playCardSteps(combat, action.handIndex, action.targetUid,
-    action.targetUids, action.imbueIndex);
+const randomFireTarget = (combat: CombatState, first?: CombatState): number[] => {
   const target = first?.heroes.find(unit => {
     const previous = combat.heroes.find(hero => hero.uid === unit.uid);
     return previous && (previous.hp !== unit.hp || previous.guard !== unit.guard ||
@@ -95,16 +94,24 @@ export const shotPlanOf = (
   const fireball = type === 'magic' && element === 'fire';
   const payload = damage ?? (fireball ? effects.find(effect => effect.kind === 'burn') : undefined);
   if (!payload || (type !== 'range' && type !== 'magic')) return null;
+  // A seeded preview includes damage bonuses, armor, protection and misses.
+  const first = fireball ? playCardSteps(
+    combat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex,
+  )[0] : undefined;
+  const fireDamage = first ? new Map(combat.heroes.map(unit => [
+    unit.uid, Math.max(0, (first.heroes.find(hero => hero.uid === unit.uid)?.damageTaken ?? unit.damageTaken) - unit.damageTaken),
+  ])) : undefined;
   const targetUids =
     payload.target === 'all'
       ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid)
-      : fireball && payload.target === 'random' ? randomFireTarget(combat, action)
+      : fireball && payload.target === 'random' ? randomFireTarget(combat, first)
         : (action.targetUids ?? [action.targetUid ?? -1]);
   return {
     kind: fireball ? 'fireball' : type === 'range' ? 'arrow' : 'bolt',
     handIndex: action.handIndex,
     targetUids,
     hits: damage?.hits ?? 1,
+    fireDamage,
     element,
   };
 };
@@ -217,7 +224,9 @@ export const usePlayerShots = () => {
       () => plan.targetUids
     ).flat();
     const flights = aims.flatMap((uid, index): ProjectileFlight[] => {
-      const to = isFireball ? feetPointOf(uid) : bodyPointOf(uid, index);
+      const to = isFireball ? afflictionPointOf(uid, 1)
+        : plan.element === 'lightning' ? afflictionPointOf(uid) ?? bodyPointOf(uid)
+          : bodyPointOf(uid, index);
       if (!to) return [];
       const id = nextIdRef.current++;
       return [
@@ -228,6 +237,7 @@ export const usePlayerShots = () => {
           to,
           delayMs: (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS,
           element: plan.element,
+          damage: plan.fireDamage?.get(uid),
         },
       ];
     });

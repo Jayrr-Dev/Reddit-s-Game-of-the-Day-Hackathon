@@ -5,7 +5,7 @@
    trail streaming up behind it. It vanishes the moment it lands. */
 .fire-crash-ball {
   position: absolute;
-  width: clamp(78px, 12vw, 156px);
+  width: calc(clamp(78px, 12vw, 156px) * var(--fireball-scale, 1));
   aspect-ratio: 1;
   border-radius: 50%;
   translate: -50% -50%;

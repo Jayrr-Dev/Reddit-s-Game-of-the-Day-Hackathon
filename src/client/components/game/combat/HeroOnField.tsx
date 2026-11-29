@@ -28,6 +28,7 @@ import type {
   HeroUnit,
 } from '../../../../shared/game/types';
 import {
+  HERO_AFFLICTION_BOX_ATTR,
   HERO_ANCHOR_ATTR,
   HERO_ROW_ATTR,
   HERO_UID_ATTR,
@@ -308,6 +309,21 @@ const EMBERS: readonly (readonly [number, number, number])[] = [
  * can target or tap it.
  */
 type DeathProps = { unit: HeroUnit; field: readonly HeroUnit[]; burnHitId: number | null };
+
+const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = false }: {
+  unit: HeroUnit; size: HeroSize; secondPhase?: boolean; burnHitId: number | null; dying?: boolean;
+}) => {
+  const responsive = unit.heroId === 'archangelMikhael' && unit.phase !== 2;
+  const box = visualBoxStyle(unit, size, secondPhase);
+  return <div className={`pointer-events-none absolute inset-0 ${responsive ? 'mikhael-sword-responsive' : ''}`}
+    style={responsive ? { transformOrigin: '50% 98%' } : undefined} aria-hidden="true">
+    <div {...{ [HERO_AFFLICTION_BOX_ATTR]: unit.uid }} className="absolute"
+      style={{ ...box, left: '50%', translate: '-50% 0' }}>
+      <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying={dying} />
+      {!dying && unit.statuses.shock > 0 && <ShockAura />}
+    </div>
+  </div>;
+};
 const DyingHero = ({ unit, field, burnHitId }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
@@ -322,9 +338,7 @@ const DyingHero = ({ unit, field, burnHitId }: DeathProps) => {
           style={bodyStyleOf(unit, size)}
         >
           <HeroFigure heroId={unit.heroId} size={size} mood="wince" />
-          <div className="pointer-events-none absolute" style={visualBoxStyle(unit, size, false)}>
-            <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying />
-          </div>
+          <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} dying />
         </div>
         <div className="defeated-health-shield"><EnemyHealthShield hp={0} maxHp={unit.maxHp} /></div>
         {EMBERS.map(([left, delay, drift]) => (
@@ -395,9 +409,8 @@ const BossDeath = ({ unit, field, burnHitId }: DeathProps) => {
           style={bodyStyleOf(unit, size)}
         >
           <HeroFigure heroId={unit.heroId} size={size} mood="fierce" />
-          <div className="pointer-events-none absolute" style={visualBoxStyle(unit, size, unit.phase === 2 && getHero(unit.heroId).secondPhase?.visual === 'cervielBladeVolley')}>
-            <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying />
-          </div>
+          <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId}
+            secondPhase={unit.phase === 2 && getHero(unit.heroId).secondPhase?.visual === 'cervielBladeVolley'} dying />
         </div>
         <div className="defeated-health-shield"><EnemyHealthShield hp={0} maxHp={unit.maxHp} /></div>
         {BOSS_MOTES.map(([left, bottom, delay, drift]) => (
@@ -601,12 +614,7 @@ export const HeroOnField = memo(function HeroOnField({
                     </div>
                     </div>
                   </div>
-                  {(unit.statuses.burn > 0 || burnHitId !== null || (unit.hp > 0 && unit.statuses.shock > 0)) && (
-                    <div className="pointer-events-none absolute" style={visualBoxStyle(unit, size, secondPhase)}>
-                      <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying={unit.hp <= 0} />
-                      {unit.hp > 0 && unit.statuses.shock > 0 && <ShockAura />}
-                    </div>
-                  )}
+                  <HeroAfflictions unit={unit} size={size} secondPhase={secondPhase} burnHitId={burnHitId} />
                   <HexAura hex={unit.statuses.hex} source={player} />
                   <FrostAura frost={unit.statuses.frost} />
                   {unit.statuses.scramble > 0 && <ScrambleScribble />}

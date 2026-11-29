@@ -26,7 +26,7 @@ import type { HitHistory } from '../lib/popSize';
 import { isBurnKill } from '../lib/combatFx';
 import { healthImpacts, shockHealthSpan, type Health, type HealthImpact, type ShockHealthSpan } from '../lib/healthImpacts';
 import { VILLAIN_GAINS } from '../lib/gainCircle';
-import { HERO_ANCHOR_ATTR, HERO_UID_ATTR, type Point } from './useCardDrag';
+import { HERO_AFFLICTION_BOX_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, type Point } from './useCardDrag';
 
 // --- TYPES ---
 /** A status that harms whoever carries it. */
@@ -364,11 +364,10 @@ const withoutSplits = (hit: Hit | null, splits: Hit[], startingHp: number): Hit 
 /** How far down a hero's drawn box its hits land (0 top, 1 feet). */
 const BODY_FOCUS_Y = 0.58;
 
-export const feetPointOf = (uid: number): Point | null => {
-  const box = document.querySelector(`[${HERO_UID_ATTR}="${uid}"] [data-hero-visual-box]`)
-    ?? document.querySelector(`[${HERO_UID_ATTR}="${uid}"] [${HERO_ANCHOR_ATTR}]`);
+export const afflictionPointOf = (uid: number, heightShare = .5): Point | null => {
+  const box = document.querySelector(`[${HERO_AFFLICTION_BOX_ATTR}="${uid}"]`);
   const rect = box?.getBoundingClientRect();
-  return rect ? { x: rect.left + rect.width / 2, y: rect.bottom } : null;
+  return rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height * heightShare } : null;
 };
 
 /** The middle of a hero's drawn body, or null if it is not on screen. */
@@ -471,7 +470,8 @@ const heroPopsSince = (
     const hit = found ? { ...found, source, element, edge } : null;
     const gains = isHeroTurn ? gainsBetween(old, now) : [];
     const misses = missesBetween(old, now);
-    const point = bodyPointOf(uid, hit && !isHeroTurn ? strikeIndex : undefined) ?? old.point;
+    const centered = element === 'lightning' && hit && !hit.tick ? afflictionPointOf(uid) : null;
+    const point = centered ?? bodyPointOf(uid, hit && !isHeroTurn ? strikeIndex : undefined) ?? old.point;
     if (!point) return [];
     const body = hit && knockbackImpact?.includes(uid)
       ? document.querySelector(`[data-hero-uid="${uid}"] [data-hero-visual-box]`)?.getBoundingClientRect()
@@ -481,9 +481,9 @@ const heroPopsSince = (
     if (hit && isBurnKill(hit)) fireHit = hit;
     else if (source === 'magic' && element === 'fire') {
       if (hit && hit.amount > 0 && !hit.tick) fireHit = hit;
-      else if (!hit && burnOnlyFire) fireHit = debuffs.find(pop => pop.kind === 'burn');
+      else if (burnOnlyFire) fireHit = debuffs.find(pop => pop.kind === 'burn');
     }
-    const firePoint = fireHit ? feetPointOf(uid) ?? old.point : null;
+    const firePoint = fireHit ? afflictionPointOf(uid, 1) ?? old.point : null;
     const fireStacks = hit && isBurnKill(hit) ? old.burn : Math.max(1, now.burn - old.burn);
     return [...(hit ? [hit] : []), ...misses, ...gains, ...debuffs].map(
       (pop) => ({

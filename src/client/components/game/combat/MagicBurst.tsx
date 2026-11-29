@@ -3,13 +3,16 @@ import { memo, useId } from 'react';
 import type { MagicElement } from '../../../../shared/game/types';
 import { ELEMENT_LOOK } from '../../../content/visuals';
 import { seeded } from '../../../lib/seeded';
+import { effectTierOf, magicImpactScaleOf } from '../../../lib/effectScale';
 
 /** A contact flash opens into a broken wave and drifting fragments. */
 export const MagicBurst = memo(function MagicBurst({
   id,
   element,
+  damage,
 }: {
   id: number;
+  damage: number;
   element?: MagicElement | undefined;
 }) {
   const halo = useId();
@@ -22,6 +25,8 @@ export const MagicBurst = memo(function MagicBurst({
       viewBox="0 0 100 100"
       aria-hidden="true"
       className="magic-impact absolute inset-0 size-full overflow-visible"
+      data-impact-tier={effectTierOf(damage)}
+      style={{ scale: magicImpactScaleOf(damage) }}
     >
       <defs>
         <radialGradient id={halo}>

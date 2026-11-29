@@ -95,6 +95,8 @@ export const MOVEMENT_SLOT = -1;
 export const FIELD_ATTR = 'data-battlefield';
 /** Marks the box around a hero's drawing (the arrow lands at its middle). */
 export const HERO_ANCHOR_ATTR = 'data-hero-anchor';
+/** Stable center for unit-bound fire and lightning, including during death. */
+export const HERO_AFFLICTION_BOX_ATTR = 'data-hero-affliction-box';
 /** Marks the raised (held) card in the hand. */
 export const HELD_CARD_ATTR = 'data-held-card';
 /** Marks each card's slot in the hand, valued by its hand index. */

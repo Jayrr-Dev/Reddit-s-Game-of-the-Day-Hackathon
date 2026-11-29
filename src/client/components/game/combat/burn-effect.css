@@ -72,13 +72,18 @@
   height: min(var(--burn-height), var(--burn-height-cap));
   transition: width 180ms ease-out, height 180ms ease-out;
 }
+.burn-effect[data-burn-stage='0'] {
+  --burn-width: 34%; --burn-height: 15%;
+  --burn-width-cap: 80px; --burn-height-cap: 21px;
+}
+.burn-effect[data-burn-stage='0']:not([data-burn-impact]) { opacity: .58; }
 .burn-effect[data-burn-stage='1'] {
-  --burn-width: 40%; --burn-height: 18%;
-  --burn-width-cap: 102px; --burn-height-cap: 30px;
+  --burn-width: 45%; --burn-height: 21%;
+  --burn-width-cap: 114px; --burn-height-cap: 34px;
 }
 .burn-effect[data-burn-stage='2'] {
-  --burn-width: 58%; --burn-height: 31%;
-  --burn-width-cap: 180px; --burn-height-cap: 57px;
+  --burn-width: 63%; --burn-height: 34%;
+  --burn-width-cap: 198px; --burn-height-cap: 64px;
 }
 .burn-effect[data-burn-stage='3'] {
   --burn-width: 82%; --burn-height: 51%;

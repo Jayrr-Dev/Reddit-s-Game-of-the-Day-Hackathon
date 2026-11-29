@@ -558,8 +558,9 @@ const StatusArrivalTile = ({ arrival, row, onFinish }: {
       }
     };
   }, [chip, id, row, onFinish]);
-  return <div ref={ref} className="player-status-arrival" data-status-arrival={chip.key}>
-    <PlayerStatusIcon chip={chip} />
+  return <div ref={ref} className={`player-status-arrival ${chip.toneClass}`} data-status-arrival={chip.key}
+    style={chip.fill ? { color: chip.fill } : undefined}>
+    {chipIconOf(chip) ?? <Glyph name={chip.glyph} className="size-full" />}
   </div>;
 };
 
