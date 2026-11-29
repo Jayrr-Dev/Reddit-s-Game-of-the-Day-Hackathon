@@ -51,10 +51,10 @@ const FlameTongues = () => {
 };
 
 /** Render a preview pulse, or loop the flames while the host unit has Burn. */
-export function BurnEffect({ stacks = 0 }: { stacks?: number }) {
+export function BurnEffect({ stacks = 0, impact = false }: { stacks?: number; impact?: boolean }) {
   const stage = stacks >= 10 ? 3 : stacks >= 5 ? 2 : stacks > 0 ? 1 : undefined;
   return (
-    <div aria-hidden="true" className="burn-effect" data-burn-stage={stage}>
+    <div aria-hidden="true" className="burn-effect" data-burn-stage={stage} data-burn-impact={impact || undefined}>
       <span className="burn-heat" />
       <span className="burn-bed">
         <span className="burn-sheet burn-sheet-left" />
@@ -70,3 +70,12 @@ export function BurnEffect({ stacks = 0 }: { stacks?: number }) {
     </div>
   );
 }
+
+/** Keeps the fire anchored to the unit, including its last hit and death. */
+export const UnitBurn = ({ stacks, hitId, dying }: { stacks: number; hitId: number | null; dying: boolean }) =>
+  stacks <= 0 && hitId === null ? null : (
+    <div className="unit-burn" data-fading={dying || undefined} aria-hidden="true">
+      {stacks > 0 && <BurnEffect stacks={stacks} />}
+      {hitId !== null && <BurnEffect key={hitId} impact />}
+    </div>
+  );

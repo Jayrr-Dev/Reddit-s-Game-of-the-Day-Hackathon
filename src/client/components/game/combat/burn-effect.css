@@ -4,6 +4,21 @@
   pointer-events: none;
   animation: burn-flare 1.32s ease-out both;
 }
+.unit-burn { position: absolute; inset: 0; pointer-events: none; }
+.unit-burn[data-fading] { animation: burn-death-fade 480ms ease-out both; }
+.burn-effect[data-burn-impact] { animation: burn-on-hit 680ms ease-out both; }
+.burn-effect[data-burn-impact] .burn-bed { transform-origin: center bottom; }
+@keyframes burn-on-hit {
+  0% { opacity: .95; transform: scaleY(.82); }
+  16% { opacity: 1; transform: scaleY(1.06); }
+  55% { opacity: .62; }
+  100% { opacity: 0; transform: scaleY(.96); }
+}
+@keyframes burn-death-fade {
+  0%, 14% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.burn-effect[data-burn-impact] { transform-origin: center bottom; }
 .burn-heat { position: absolute; inset: 0; }
 .burn-heat {
   background: radial-gradient(ellipse 58% 46% at 50% 73%, #ff962766, #f84b1220 55%, transparent 82%);
@@ -84,6 +99,6 @@
   .burn-tongue { animation: none; }
   .burn-effect[data-burn-stage] .burn-bed { transition: none; }
   .burn-ember { display: none; }
-  .burn-effect { animation-name: burn-soft-fade; }
+  .burn-effect, .burn-effect[data-burn-impact] { animation-name: burn-soft-fade; }
 }
 @keyframes burn-soft-fade { from { opacity: .6; } to { opacity: 0; } }

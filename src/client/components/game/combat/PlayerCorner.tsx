@@ -14,7 +14,7 @@ import type { Combatant } from '../../../../shared/game/types';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { VILLAIN_ANCHOR_ATTR } from '../../../hooks/useCardDrag';
 import { HitStack } from './HitNumbers';
-import { BurnEffect } from './BurnEffect';
+import { UnitBurn } from './BurnEffect';
 import { ShockAura } from './ShockAura';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
@@ -49,6 +49,7 @@ export const PlayerCorner = ({
   const warning = isDead ? 'Defeated' : lethal ? 'Ending the turn now is lethal' : low ? 'Low health' : '';
   // Keyed on the newest hit, so the portrait shakes once per hit.
   const latestHitId = hits.findLast((hit) => hit.kind === 'hit')?.id ?? -1;
+  const burnHitId = hits.findLast(hit => hit.tick === 'burn' && hit.amount > 0)?.id ?? null;
   return (
     <div className="relative shrink-0">
       {history}
@@ -88,7 +89,7 @@ export const PlayerCorner = ({
           <span className="portrait-level">Lv {level}</span>
         </div>
         {/* THE HEX SIGIL TURNS OVER YOU WHILE YOU ARE HEXED */}
-        {!isDead && player.statuses.burn > 0 && <BurnEffect stacks={player.statuses.burn} />}
+        <UnitBurn stacks={player.statuses.burn} hitId={burnHitId} dying={isDead} />
         {!isDead && player.statuses.shock > 0 && <ShockAura />}
         <HexAura hex={player.statuses.hex} />
         {player.statuses.scramble > 0 && <ScrambleScribble className="left-1/2 -top-[10%] w-[90%]" />}

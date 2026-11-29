@@ -145,10 +145,10 @@ export type CombatViewProps = {
  * The newest real hit (HP lost) on each hero whose number still floats,
  * by uid: they wince, and a new id flinches them again.
  */
-const lastHitIdsOf = (pops: readonly HitPop[]): ReadonlyMap<number, number> =>
+const lastHitIdsOf = (pops: readonly HitPop[], burnOnly = false): ReadonlyMap<number, number> =>
   new Map(
     pops
-      .filter((pop) => pop.kind === 'hit' && pop.amount > 0)
+      .filter((pop) => pop.kind === 'hit' && pop.amount > 0 && (!burnOnly || pop.tick === 'burn'))
       .map((pop) => [pop.uid, pop.id])
   );
 
@@ -646,6 +646,7 @@ export const CombatView = ({
             pickMarkerOf={controls.pickMarkerOf}
             acting={heroTurn.acting}
             lastHitIds={lastHitIdsOf(pops)}
+            burnHitIds={lastHitIdsOf(pops, true)}
             onTapHero={controls.tapHero}
           />
           <HeroShots acting={heroTurn.acting} />

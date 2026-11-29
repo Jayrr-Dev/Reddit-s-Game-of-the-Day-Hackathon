@@ -47,7 +47,7 @@ import { FIGURE_BOUNDS } from '../../../content/figureBounds';
 import { moodOf } from '../../../lib/heroMood';
 import { seeded } from '../../../lib/seeded';
 import { GroundShadow, MikhaelFloorShadow } from './GroundShadow';
-import { BurnEffect } from './BurnEffect';
+import { UnitBurn } from './BurnEffect';
 import { ShockAura } from './ShockAura';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
@@ -72,6 +72,7 @@ export type HeroOnFieldProps = {
    * The hero winces while it floats and flinches once per new hit.
    */
   lastHitId: number | null;
+  burnHitId: number | null;
   /** True for a fallen hero playing its death (display only). */
   isDying?: boolean;
   /** Every hero on the field (what this one plans depends on them). */
@@ -303,7 +304,8 @@ const EMBERS: readonly (readonly [number, number, number])[] = [
  * then it slumps and burns away while embers rise. No uid, so nothing
  * can target or tap it.
  */
-const DyingHero = ({ unit, field }: { unit: HeroUnit; field: readonly HeroUnit[] }) => {
+type DeathProps = { unit: HeroUnit; field: readonly HeroUnit[]; burnHitId: number | null };
+const DyingHero = ({ unit, field, burnHitId }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
     <div
@@ -317,6 +319,9 @@ const DyingHero = ({ unit, field }: { unit: HeroUnit; field: readonly HeroUnit[]
           style={bodyStyleOf(unit, size)}
         >
           <HeroFigure heroId={unit.heroId} size={size} mood="wince" />
+          <div className="pointer-events-none absolute" style={visualBoxStyle(unit, size, false)}>
+            <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying />
+          </div>
         </div>
         <div className="defeated-health-shield"><EnemyHealthShield hp={0} maxHp={unit.maxHp} /></div>
         {EMBERS.map(([left, delay, drift]) => (
@@ -372,7 +377,7 @@ const BOSS_MOTES: readonly (readonly [number, number, number, number])[] = [
  * play their share through [data-dying] (index.css, "BOSS DEATH"); the
  * field flashes and shakes too (BattlefieldView).
  */
-const BossDeath = ({ unit, field }: { unit: HeroUnit; field: readonly HeroUnit[] }) => {
+const BossDeath = ({ unit, field, burnHitId }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
     <div
@@ -387,6 +392,9 @@ const BossDeath = ({ unit, field }: { unit: HeroUnit; field: readonly HeroUnit[]
           style={bodyStyleOf(unit, size)}
         >
           <HeroFigure heroId={unit.heroId} size={size} mood="fierce" />
+          <div className="pointer-events-none absolute" style={visualBoxStyle(unit, size, unit.phase === 2 && getHero(unit.heroId).secondPhase?.visual === 'cervielBladeVolley')}>
+            <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying />
+          </div>
         </div>
         <div className="defeated-health-shield"><EnemyHealthShield hp={0} maxHp={unit.maxHp} /></div>
         {BOSS_MOTES.map(([left, bottom, delay, drift]) => (
@@ -480,6 +488,7 @@ export const HeroOnField = memo(function HeroOnField({
   pickMarker,
   action,
   lastHitId,
+  burnHitId,
   isDying = false,
   field,
   onTap,
@@ -487,7 +496,7 @@ export const HeroOnField = memo(function HeroOnField({
 }: HeroOnFieldProps) {
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
   if (isDying)
-    return isBoss(unit) ? <BossDeath unit={unit} field={field} /> : <DyingHero unit={unit} field={field} />;
+    return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} />;
   const hero = getHero(unit.heroId);
   const size = drawSizeOf(unit);
   // The glow only marks a choice: with one hero left there is nothing to pick between.
@@ -584,10 +593,10 @@ export const HeroOnField = memo(function HeroOnField({
                     </div>
                     </div>
                   </div>
-                  {unit.hp > 0 && (unit.statuses.burn > 0 || unit.statuses.shock > 0) && (
+                  {(unit.statuses.burn > 0 || burnHitId !== null || (unit.hp > 0 && unit.statuses.shock > 0)) && (
                     <div className="pointer-events-none absolute" style={visualBoxStyle(unit, size, secondPhase)}>
-                      {unit.statuses.burn > 0 && <BurnEffect stacks={unit.statuses.burn} />}
-                      {unit.statuses.shock > 0 && <ShockAura />}
+                      <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying={unit.hp <= 0} />
+                      {unit.hp > 0 && unit.statuses.shock > 0 && <ShockAura />}
                     </div>
                   )}
                   <HexAura hex={unit.statuses.hex} source={player} />

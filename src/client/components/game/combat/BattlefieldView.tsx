@@ -46,6 +46,7 @@ export type BattlefieldViewProps = {
   acting: ReadonlyMap<number, HeroAction>;
   /** The newest hit still floating over each hurt hero, by uid. */
   lastHitIds: ReadonlyMap<number, number>;
+  burnHitIds: ReadonlyMap<number, number>;
   onTapHero: (uid: number) => void;
 };
 
@@ -114,6 +115,7 @@ export const BattlefieldView = ({
   pickMarkerOf,
   acting,
   lastHitIds,
+  burnHitIds,
   onTapHero,
 }: BattlefieldViewProps) => {
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -180,6 +182,7 @@ export const BattlefieldView = ({
               pickMarker={isDying ? null : pickMarkerOf(unit.uid)}
               action={isDying ? null : acting.get(unit.uid) ?? null}
               lastHitId={isDying ? null : lastHitIds.get(unit.uid) ?? null}
+              burnHitId={burnHitIds.get(unit.uid) ?? null}
               field={heroes} onTap={tapHero} onHover={setHoveredUid} />
           </RowLayer>
         ))}
