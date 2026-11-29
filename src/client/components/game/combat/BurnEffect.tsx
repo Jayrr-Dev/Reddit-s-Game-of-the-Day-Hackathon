@@ -37,7 +37,7 @@ const FlameTongues = () => {
         </defs>
       </svg>
       {FLAME_TONGUES.map(([left, height, width], index) => (
-        <svg key={left} className="burn-tongue" data-flame-crest={left === 53 || undefined} viewBox="0 0 60 92" preserveAspectRatio="none"
+        <svg key={left} className="burn-tongue" viewBox="0 0 60 92" preserveAspectRatio="none"
           style={{ left: left + '%', width: width + '%', height: height + '%', animationDelay: -(index * 137 % 710) + 'ms' }}>
           <g className={index % 2 === 0 ? 'burn-tongue-shape' : 'burn-tongue-shape burn-tongue-mirror'}>
             <path className="burn-tongue-edge" fill={`url(#${id}-edge)`} d="M19 87C6 82 3 66 12 51c-1 7 1 10 4 11C13 43 42 25 33 4c14 9 14 25 12 41 4-3 7-8 7-14 11 23 4 43-8 53-7 6-18 7-25 3Z" />
@@ -50,17 +50,17 @@ const FlameTongues = () => {
   );
 };
 
-/** One heat and flame pulse, keyed by the damage tick that triggered it. */
-export function BurnEffect({ screen = false }: { screen?: boolean }) {
+/** Render a preview pulse, or loop the flames while the host unit has Burn. */
+export function BurnEffect({ active = false }: { active?: boolean }) {
   return (
-    <div aria-hidden="true" className="burn-effect" data-burn-surface={screen ? 'screen' : 'body'}>
+    <div aria-hidden="true" className="burn-effect" data-burn-active={active || undefined}>
       <span className="burn-heat" />
       <span className="burn-bed">
         <span className="burn-sheet burn-sheet-left" />
         <span className="burn-sheet burn-sheet-middle" />
         <span className="burn-sheet burn-sheet-right" />
         <FlameTongues />
-        {EMBERS.map(([left, drift], index) => (
+        {!active && EMBERS.map(([left, drift], index) => (
           <i key={left} className="burn-ember" style={{
             left: left + '%', '--burn-drift': drift + 'px', animationDelay: index * 35 + 'ms',
           } as CSSProperties} />

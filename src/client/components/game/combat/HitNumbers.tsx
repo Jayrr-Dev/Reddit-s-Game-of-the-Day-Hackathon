@@ -313,7 +313,7 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
           <div className="absolute" style={{ left: pop.debrisPoint.x - pop.point.x, top: pop.debrisPoint.y - pop.point.y }}>
             <KnockbackDebris />
           </div>
-        ) : (
+        ) : pop.tick !== 'burn' && (
           <div className="absolute size-28 -translate-x-1/2 -translate-y-1/2"
             style={{ ['--mark-scatter' as string]: '0%' }}>
             <ImpactOverlay pops={[pop]} />

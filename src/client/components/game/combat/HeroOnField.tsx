@@ -47,6 +47,7 @@ import { FIGURE_BOUNDS } from '../../../content/figureBounds';
 import { moodOf } from '../../../lib/heroMood';
 import { seeded } from '../../../lib/seeded';
 import { GroundShadow, MikhaelFloorShadow } from './GroundShadow';
+import { BurnEffect } from './BurnEffect';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
 import { HeroFigure } from './HeroFigure';
@@ -582,6 +583,11 @@ export const HeroOnField = memo(function HeroOnField({
                     </div>
                     </div>
                   </div>
+                  {unit.hp > 0 && unit.statuses.burn > 0 && (
+                    <div className="pointer-events-none absolute" style={visualBoxStyle(unit, size, secondPhase)}>
+                      <BurnEffect active />
+                    </div>
+                  )}
                   <HexAura hex={unit.statuses.hex} source={player} />
                   {unit.statuses.scramble > 0 && <ScrambleScribble />}
                   {pickMarker && <PickMark marker={pickMarker} />}

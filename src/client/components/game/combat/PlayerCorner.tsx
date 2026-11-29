@@ -14,6 +14,7 @@ import type { Combatant } from '../../../../shared/game/types';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { VILLAIN_ANCHOR_ATTR } from '../../../hooks/useCardDrag';
 import { HitStack } from './HitNumbers';
+import { BurnEffect } from './BurnEffect';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
 import { ImpactOverlay } from './ImpactOverlay';
@@ -86,6 +87,7 @@ export const PlayerCorner = ({
           <span className="portrait-level">Lv {level}</span>
         </div>
         {/* THE HEX SIGIL TURNS OVER YOU WHILE YOU ARE HEXED */}
+        {!isDead && player.statuses.burn > 0 && <BurnEffect active />}
         <HexAura hex={player.statuses.hex} />
         {player.statuses.scramble > 0 && <ScrambleScribble className="left-1/2 -top-[10%] w-[90%]" />}
         {/* HIT MARKS, ARROWS AND GLOWS OVER THE PORTRAIT */}
