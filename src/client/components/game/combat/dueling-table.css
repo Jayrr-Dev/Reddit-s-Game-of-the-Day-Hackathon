@@ -416,13 +416,13 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  min-width: 26px;
-  min-height: 26px;
-  padding: 0 6px 2px;
+  min-width: 32.5px;
+  min-height: 32.5px;
+  padding: 0 7.5px 2.5px;
   border-radius: 4px;
   pointer-events: auto;
   color: white;
-  font: bold 11px/1 var(--font-display);
+  font: bold 13.75px/1 var(--font-display);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px #000;
 }
@@ -434,12 +434,12 @@
 }
 .hand-guard::before {
   z-index: -2;
-  inset: 2px 0;
+  inset: 2.5px 0;
   background: linear-gradient(135deg, #f7fbff 10%, #70859d 33%, #e0edfa 52%, #445266 73%, #cdd9e6);
 }
 .hand-guard::after {
   z-index: -1;
-  inset: 4px 2px;
+  inset: 5px 2.5px;
   background: linear-gradient(100deg, #547ca1, #254866 49%, #193348 50%, #355c7a);
 }
 .hand-guard:focus-visible { outline: 1px solid var(--brass); }
