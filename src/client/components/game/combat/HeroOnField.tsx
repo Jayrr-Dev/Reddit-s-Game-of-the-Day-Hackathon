@@ -58,6 +58,7 @@ import { FrostAura } from './FrostAura';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
 import { FrostTintFilter } from './FrostTintFilter';
+import { useReplayOnHit } from '../../../hooks/useReplayOnHit';
 import { HeroFigure } from './HeroFigure';
 import { HeroPlate } from './HeroPlate';
 import { EnemyHealthShield } from './EnemyHealthShield';
@@ -523,6 +524,7 @@ export const HeroOnField = memo(function HeroOnField({
   onHover,
 }: HeroOnFieldProps) {
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
+  const flinchRef = useReplayOnHit<HTMLDivElement>(lastHitId);
   if (isDying || unit.hp <= 0)
     return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} />;
   const hero = getHero(unit.heroId);
@@ -607,9 +609,11 @@ export const HeroOnField = memo(function HeroOnField({
                       layer, so its filter never fights the row tint's.
                       Shown only while there is more than one hero. */}
                     <div className={`h-full w-full origin-bottom ${aim === 'locked' || aim === 'struck' ? 'scale-105' : ''} ${isOutlined ? 'hero-selected' : ''}`}>
-                    {/* FLINCH: re-keyed by each new hit, so it plays once per hit */}
+                    {/* FLINCH: rewound by each new hit (useReplayOnHit), so it
+                      plays once per hit without rebuilding the figure */}
                     <div
-                      key={secondPhase ? 'cerviel-phase-two' : lastHitId ?? 'steady'}
+                      ref={flinchRef}
+                      key={secondPhase ? 'cerviel-phase-two' : 'body'}
                       className={`h-full w-full origin-bottom ${lastHitId === null ? '' : 'animate-flinch'} ${unit.statuses.cloak > 0 ? 'opacity-45' : ''}`}
                     >
                       {/* FROST: the sprite turns bluer per stack (FrostTintFilter) */}
