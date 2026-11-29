@@ -27,7 +27,7 @@ export const PovGainCircle = ({ pop, delayMs = 0 }: { pop: PlayerHitPop; delayMs
     <span className="pov-gain-circle" data-gain={pop.kind === 'heal' ? 'heal' : 'buff'} style={style}>
       <MagicCircle complexity={circle.complexity} seed={circle.seed} color="currentColor" />
       {pop.kind === 'heal'
-        ? <span className={`"pov-gain-circle-value font-display font-black drop-shadow-[0_1px_2px_black]`"}>+{pop.amount}</span>
+        ? <span className="pov-gain-circle-value font-display font-black drop-shadow-[0_1px_2px_black]">+{pop.amount}</span>
         : <Glyph name={look.glyph} className="pov-gain-circle-glyph" />}
     </span>
   );
