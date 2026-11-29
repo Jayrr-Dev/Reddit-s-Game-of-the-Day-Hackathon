@@ -44,6 +44,7 @@ import {
 import { bossIntroIdOf } from '../../../content/bossIntros';
 import { ASSASSIN_ART, BODY_HEIGHT, BODY_WIDTH, figureAspect, headTopShare } from '../../../lib/heroFigure';
 import { FIGURE_BOUNDS } from '../../../content/figureBounds';
+import { frostTintStyleOf } from '../../../content/frostTint';
 import { moodOf } from '../../../lib/heroMood';
 import { seeded } from '../../../lib/seeded';
 import { GroundShadow, MikhaelFloorShadow } from './GroundShadow';
@@ -51,6 +52,7 @@ import { UnitBurn } from './BurnEffect';
 import { ShockAura } from './ShockAura';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
+import { FrostTintFilter } from './FrostTintFilter';
 import { HeroFigure } from './HeroFigure';
 import { HeroPlate } from './HeroPlate';
 import { EnemyHealthShield } from './EnemyHealthShield';
@@ -581,7 +583,12 @@ export const HeroOnField = memo(function HeroOnField({
                       key={secondPhase ? 'cerviel-phase-two' : lastHitId ?? 'steady'}
                       className={`h-full w-full origin-bottom ${lastHitId === null ? '' : 'animate-flinch'} ${unit.statuses.cloak > 0 ? 'opacity-45' : ''}`}
                     >
-                      <div className={`h-full w-full origin-bottom ${unit.heroId === 'ivoryWerewolf' ? 'scale-200 pointer-events-none' : ''}`}>
+                      {/* FROST: the sprite turns bluer per stack (FrostTintFilter) */}
+                      <FrostTintFilter uid={unit.uid} stacks={unit.statuses.frost} />
+                      <div
+                        className={`h-full w-full origin-bottom ${unit.heroId === 'ivoryWerewolf' ? 'scale-200 pointer-events-none' : ''}`}
+                        style={frostTintStyleOf(unit.uid, unit.statuses.frost)}
+                      >
                         {secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
                           heroId={unit.heroId}
                           size={size}
