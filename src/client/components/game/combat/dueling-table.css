@@ -498,6 +498,16 @@
   content:""; position:absolute; inset:0; background:#c64a53;
   opacity:0; animation:table-low-health-breathe 2.6s ease-in-out infinite;
 }
+/* The dark back of the bar blinks red: slowly at low HP, fast when ending the turn is lethal. */
+.table-player-health::before {
+  content:""; position:absolute; inset:0; z-index:-1; background:#b3262f; opacity:0;
+}
+.table-player-health[data-low-health]::before { animation:table-health-back-blink 1.4s ease-in-out infinite; }
+.table-player-health[data-lethal]::before { animation:table-health-back-blink .7s ease-in-out infinite; background:#ff3b3b; }
+@keyframes table-health-back-blink {
+  0%,100% { opacity:0; }
+  50% { opacity:.75; }
+}
 @keyframes table-low-health-breathe {
   0%,100% { opacity:0; }
   50% { opacity:.30; }
@@ -605,6 +615,8 @@
   .table-player-health-trail { transition:none; }
   .table-player-health-heal { display:none; }
   .table-player-health[data-low-health] .table-player-health-fill::after { animation:none; }
+  .table-player-health::before { animation:none !important; }
+  .table-player-health:is([data-low-health],[data-lethal])::before { opacity:.45; }
 }
 .table-player-status {
   --aura-size: clamp(25px, min(4cqw, 5dvh), 39px);

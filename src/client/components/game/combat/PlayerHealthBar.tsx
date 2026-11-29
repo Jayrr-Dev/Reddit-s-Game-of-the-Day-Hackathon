@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Tooltip } from '../../ui/Tooltip';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { STATUS_INFO } from '../../../../shared/game/describe';
+import { isLowHealth } from './playerHealth';
 
 type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; hits: readonly PlayerHitPop[]; energyTray?: ReactNode };
 
@@ -40,10 +41,10 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
   ].filter(Boolean).join(', ');
   const shock = hits.findLast(hit => hit.kind === 'shockBurst' && hit.shockSpan);
   const shockSpan = shock?.shockSpan;
-  const lowHealth = percent > 0 && percent <= 30;
+  const lowHealth = isLowHealth(hp, maxHp);
   return <div className="table-player-health-frame">
     {energyTray}
-    <div className="table-player-health" data-low-health={lowHealth || undefined} role="meter" aria-label="Player health"
+    <div className="table-player-health" data-low-health={lowHealth || undefined} data-lethal={lethal || undefined} role="meter" aria-label="Player health"
       aria-valuemin={0} aria-valuenow={hp} aria-valuemax={maxHp} aria-valuetext={healthText}>
       <span className="table-player-health-trail" style={{ width: percent + '%' }} aria-hidden="true" />
       <span className="table-player-health-fill" style={{ width: percent + '%' }} aria-hidden="true" />

@@ -10,6 +10,7 @@
 
 import { useContext, type ReactNode } from 'react';
 import { PlayerName } from '../../../lib/playerName';
+import { isLowHealth } from './playerHealth';
 import type { Combatant } from '../../../../shared/game/types';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { VILLAIN_ANCHOR_ATTR } from '../../../hooks/useCardDrag';
@@ -45,7 +46,7 @@ export const PlayerCorner = ({
   const username = useContext(PlayerName);
   const degrees = Math.max(0, (player.hp / player.maxHp) * 360);
   const isDead = player.hp <= 0;
-  const low = player.hp <= player.maxHp / 4;
+  const low = isLowHealth(player.hp, player.maxHp);
   const warning = isDead ? 'Defeated' : lethal ? 'Ending the turn now is lethal' : low ? 'Low health' : '';
   // Keyed on the newest hit, so the portrait shakes once per hit.
   const latestHitId = hits.findLast((hit) => hit.kind === 'hit')?.id ?? -1;
