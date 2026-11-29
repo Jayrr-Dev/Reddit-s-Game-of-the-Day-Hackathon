@@ -1,0 +1,18 @@
+.pov-damage-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent var(--hurt-depth),
+    color-mix(in srgb, var(--hurt-glow) 46%, transparent) 82%, var(--hurt-edge) 122%);
+  animation: pov-damage-wash 760ms ease-out both;
+}
+.pov-damage-wash svg { display: block; width: 100%; height: 100%; }
+.pov-damage-brush { fill: var(--hurt-brush); opacity: .53; }
+.pov-damage-fray { fill: none; stroke: var(--hurt-glow); stroke-width: 4px; opacity: .28; }
+.pov-damage-fleck { fill: var(--hurt-brush); opacity: .65; }
+@keyframes pov-damage-wash {
+  0% { opacity: 0; }
+  12% { opacity: var(--hurt-peak); }
+  100% { opacity: 0; }
+}

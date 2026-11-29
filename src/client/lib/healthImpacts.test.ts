@@ -1,6 +1,12 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { healthImpacts, shockHealthSpan } from './healthImpacts.ts';
+import { damageFractions, healthImpacts, shockHealthSpan } from './healthImpacts.ts';
+
+test('damage overlays scale with real HP loss per hit, not Guard or overkill', () => {
+  assert.deepEqual(damageFractions([0, 10, 40, 2], -25, 100), [0, .1, .15, 0]);
+  assert.deepEqual(damageFractions([50, 5], 0, 100), [0, 0]);
+  assert.deepEqual(damageFractions([0, 5], -5, 50), [0, .1]);
+});
 
 test('player HP waits for projectile impact and does not move on a fully blocked hit', () => {
   const hp = { hp: 66, maxHp: 66 };

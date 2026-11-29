@@ -25,7 +25,7 @@ import type {
 } from '../../shared/game/types';
 import type { HitHistory } from '../lib/popSize';
 import { isBurnKill } from '../lib/combatFx';
-import { healthImpacts, shockHealthSpan, type Health, type HealthImpact, type ShockHealthSpan } from '../lib/healthImpacts';
+import { damageFractions, healthImpacts, shockHealthSpan, type Health, type HealthImpact, type ShockHealthSpan } from '../lib/healthImpacts';
 import { VILLAIN_GAINS } from '../lib/gainCircle';
 import { HERO_AFFLICTION_BOX_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, type Point } from './useCardDrag';
 
@@ -97,6 +97,8 @@ export type Hit = {
   isKill?: boolean;
   /** True if the attack's critical roll succeeded. */
   isCritical?: boolean;
+  /** Share of max HP actually lost to a hit on the player. */
+  hpLossFraction?: number;
   /** For a hit: damage the target's Armor soaked (its armor icon). */
   armored?: number;
 };
@@ -721,12 +723,16 @@ export const usePlayerHits = (
     collect(splits.map(pop => pop.kind === 'shockBurst'
       ? { ...pop, shockSpan: shockHealthSpan(last.player, player, pop.amount, damageBeforeShock) }
       : pop), impactDelay + laterBlows.length * BLOW_STAGGER_MS);
+    const hpDamageOf = (hit: Hit) => hit.kind === 'hit' || isSplitPop(hit) ? hit.amount : 0;
     const beats = [...batches].map(([delay, hits]) => ({ delay, damage: hits.reduce((total, hit) =>
-      total + (hit.kind === 'hit' || isSplitPop(hit) ? hit.amount : 0), 0) }));
+      total + hpDamageOf(hit), 0) }));
     const changes = healthImpacts(last.player, player, beats.length ? beats : [{ delay: impactDelay, damage: 0 }]);
     for (const change of changes) if (!batches.has(change.delay)) batches.set(change.delay, []);
     const present = (hits: Hit[], impact?: HealthImpact) => {
-      if (hits.length) add(hits);
+      if (hits.length) {
+        const fractions = damageFractions(hits.map(hpDamageOf), impact?.hpChange ?? 0, player.maxHp);
+        add(hits.map((hit, index) => ({ ...hit, hpLossFraction: fractions[index] ?? 0 })));
+      }
       // Retain the raw sum while effects overlap; clipping here can erase a heal
       // that was shown before a prior projectile reached its target.
       if (impact) setHealth(previous => ({

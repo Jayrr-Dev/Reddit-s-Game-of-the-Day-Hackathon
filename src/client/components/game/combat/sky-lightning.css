@@ -17,10 +17,22 @@
 }
 .sky-bolt-halo { stroke: var(--bolt-glow); stroke-width: calc(11px * var(--bolt-weight)); opacity: .63; filter: blur(6px); }
 .sky-bolt-edge { stroke: var(--bolt-rim); stroke-width: calc(4px * var(--bolt-weight)); }
+.sky-bolt-ribbon {
+  fill: var(--bolt-rim);
+  opacity: .8;
+  filter: drop-shadow(0 0 7px var(--bolt-glow));
+}
 .sky-bolt-white { stroke: var(--bolt-core); stroke-width: calc(1.8px * var(--bolt-weight)); }
 .sky-bolt-forks { stroke: var(--bolt-rim); stroke-width: calc(1.1px * var(--bolt-weight)); opacity: .8; }
 .sky-bolt-sparks { fill: var(--bolt-core); filter: drop-shadow(0 0 3px var(--bolt-rim)); }
 .sky-bolt-contact { fill: var(--bolt-core); filter: drop-shadow(0 0 9px var(--bolt-glow)); }
+.sky-bolt-shockwave {
+  stroke: var(--bolt-rim);
+  stroke-width: 1.5px;
+  filter: drop-shadow(0 0 5px var(--bolt-glow));
+  opacity: .62;
+}
+.sky-lightning-strike[data-shock-tier="3"] { animation-duration: 800ms; }
 @keyframes sky-lightning-flash {
   0%, 10%, 28% { opacity: 1; }
   15% { opacity: .32; }

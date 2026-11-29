@@ -29,6 +29,11 @@ const boltOf = ({ seed, stacks, at }: Strike) => {
     y: SKY_START_Y + height * i / profile.length,
   })).concat(at);
   const path = (points: Point[]) => points.map(({ x, y }, i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
+  // Heavy strikes are an uneven ribbon, not just a scaled-up thin trace.
+  const ribbon = tier < 2 ? undefined : path([
+    ...trunk.map((p, i) => ({ x: p.x - (i === trunk.length - 1 ? 0 : (2 + seeded(seed, i + 318) * 4) * tier), y: p.y })),
+    ...trunk.map((p, i) => ({ x: p.x + (i === trunk.length - 1 ? 0 : (2 + seeded(seed, i + 351) * 4) * tier), y: p.y })).reverse(),
+  ]) + 'Z';
   const forks = Array.from({ length: 2 + tier * 2 }, (_, i) => {
     const a = trunk[2 + ((i * 2 + seed) % 7)]!;
     const dx = (i % 2 ? 1 : -1) * width * (.42 + seeded(seed, i + 27) * .43);
@@ -59,7 +64,7 @@ const boltOf = ({ seed, stacks, at }: Strike) => {
       { x: at.x + dx * size, y: at.y + dy * size * .7 },
     ]) + 'Z';
   }).join(' ');
-  return { tier, trunk: path(trunk), forks: forks.join(' '), sparks };
+  return { tier, trunk: path(trunk), forks: forks.join(' '), sparks, ribbon };
 };
 
 /** Sample actual combat anchors at the moment of each burst. */
@@ -96,15 +101,18 @@ export const SkyLightningLayer = ({ enemies, player }: { enemies: readonly HitPo
   return <div ref={layer} className="sky-lightning-layer" aria-hidden="true">
     {strikes.length > 0 && <svg className="sky-lightning-canvas">
       {strikes.map(strike => {
-        const { tier, trunk, forks, sparks } = boltOf(strike);
+        const { tier, trunk, forks, sparks, ribbon } = boltOf(strike);
         return <g key={strike.key} data-sky-lightning={strike.key} data-shock-tier={tier}
           className="sky-lightning-strike"
           style={{ '--bolt-weight': BOLT_WEIGHTS[tier] } as CSSProperties}>
           <path className="sky-bolt-halo" d={trunk} />
           <path className="sky-bolt-forks" d={forks} />
+          {ribbon && <path className="sky-bolt-ribbon" d={ribbon} />}
           <path className="sky-bolt-edge" d={trunk} />
           <path className="sky-bolt-white" d={trunk} />
           <ellipse className="sky-bolt-contact" cx={strike.at.x} cy={strike.at.y} rx={9 + tier * 5} ry={3 + tier * 1.5} />
+          {tier >= 2 && <ellipse className="sky-bolt-shockwave" cx={strike.at.x} cy={strike.at.y}
+            rx={21 + tier * 9} ry={5 + tier * 2} />}
           <path className="sky-bolt-sparks" d={sparks} />
         </g>;
       })}

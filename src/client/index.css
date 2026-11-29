@@ -2280,27 +2280,6 @@ textarea,
   scale: calc(1 - var(--aloft-progress) * 0.58);
 }
 
-/* --- POV IMPACT ---
-   A hit on you, drawn over the whole view (PovImpact): the vignette
-   closes in to its peak (--pov-peak, set per hit) and fades.
-   bands tear sideways and vanish. Transform and opacity only. */
-@keyframes pov-vignette {
-  0% {
-    opacity: 0;
-  }
-  12% {
-    opacity: var(--pov-peak, 0.7);
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.pov-vignette {
-  opacity: 0;
-  animation: pov-vignette 1000ms ease-out forwards;
-}
-
 /* --- SCROLLBARS ---
    One themed scrollbar for every scroll area in the game: a thin dark
    track with a rounded gold thumb (bevelled with a darker gold), which

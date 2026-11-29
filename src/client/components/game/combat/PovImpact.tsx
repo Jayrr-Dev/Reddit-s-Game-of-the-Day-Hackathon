@@ -2,10 +2,8 @@
 // POV IMPACT
 // When a hero's attack lands on you, it lands on the screen itself, as
 // if you were looking out of the villain's eyes. Every hit draws:
-//   HURT LAYER   a vignette closing in from the edges (blood red; Magic
-//                blue and Range grey running into red; Hex purple for a
-//                curse), and a shake of the whole view,
-//                all scaled to the damage
+//   HURT LAYER   a brushed vignette tinted for the damage type,
+//                scaled by the fraction of max HP actually lost.
 //   MARK         one per blow (a multi-hit pops once per blow, see
 //                usePlayerHits), scattered around the centre of the
 //                screen: Melee  long blood-red slashes
@@ -32,7 +30,7 @@ import { CurseSigil } from './CurseSigil';
 import { StatusFx } from './StatusFx';
 import { HitLine, popLabelStyle } from './HitNumbers';
 import { specialToneOf } from '../../../lib/popTone';
-import { ELEMENT_LOOK } from '../../../content/visuals';
+import { PovDamageOverlay } from './PovDamageOverlay';
 import { MagicBurst } from './MagicBurst';
 import { PovGainCircle } from './PovGainCircle';
 import { gainCircleOf, physicalGainOf } from '../../../lib/gainCircle';
@@ -50,24 +48,6 @@ const SCATTER_X = 20;
 const SCATTER_Y = 16;
 /** Slash angles, taken in turn so a flurry crosses itself. */
 const SLASH_ANGLES = [-28, 24, -52, 8, 44, -12] as const;
-/** Blood red: every hurt's outer edge (and all of a Melee one). */
-const HURT_TONE = 'rgb(200 20 40 / 0.6)';
-/**
- * The inner band of the vignette, by attack type, fading out into the
- * blood-red edge: Magic blue, Range a steel grey.
- */
-const TYPE_TONE: Partial<Record<string, string>> = {
-  magic: 'rgb(60 130 255 / 0.3)',
-  range: 'rgb(150 155 165 / 0.3)',
-};
-/** A fully blocked hit only shades the edges a faint black. */
-const BLOCKED_TONE = 'rgb(0 0 0 / 0.55)';
-const BLOCKED_PEAK = 0.5;
-/** A curse's vignette: Hex purple. */
-const CURSE_TONE = 'rgb(130 60 200 / 0.8)';
-/** How strong the vignette gets: at least this, more for big hits. */
-const VIGNETTE_MIN = 0.3;
-const VIGNETTE_PER_SCALE = 0.2;
 /** The shake: pixels per unit of hit size, and how long it lasts. */
 const SHAKE_PX_PER_SCALE = 6;
 const SHAKE_MS = 360;
@@ -178,69 +158,6 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
 };
 
 /**
- * The vignette's colour stops, centre outward: a faint black for a
- * blocked hit, purple for Hex going off, else the attack type's tone (if
- * any) running into blood red.
- */
-const toneStopsOf = (pop: PlayerHitPop): string => {
-  if (isBlockedOnly(pop)) return `${BLOCKED_TONE} 100%`;
-  if (isHexTick(pop)) return `${CURSE_TONE} 100%`;
-  const typeTone = pop.element
-    ? `color-mix(in srgb, ${ELEMENT_LOOK[pop.element].energy} 30%, transparent)`
-    : TYPE_TONE[pop.source ?? ''];
-  return typeTone ? `${typeTone} 78%, ${HURT_TONE} 100%` : `${HURT_TONE} 100%`;
-};
-
-/** How many streaks the vignette's edge breaks into. */
-const STREAK_COUNT = 64;
-
-/**
- * The vignette's texture: a mask of streaks around the centre, each of
- * its own width and strength (seeded by the hit), so the edge closes in
- * as ragged rays instead of a smooth ring, and no two hits match.
- * A static mask, so it costs nothing while the vignette fades.
- */
-const streakMaskOf = (seed: number): string => {
-  const widths = Array.from(
-    { length: STREAK_COUNT },
-    (_, index) => 0.4 + seeded(seed + index, 11)
-  );
-  const total = widths.reduce((sum, width) => sum + width, 0);
-  let angle = 0;
-  const stops = widths.map((width, index) => {
-    const from = angle;
-    angle += (width / total) * 360;
-    const alpha = (0.15 + 0.85 * seeded(seed + index, 12)).toFixed(2);
-    return `rgb(0 0 0 / ${alpha}) ${from.toFixed(1)}deg ${angle.toFixed(1)}deg`;
-  });
-  return `conic-gradient(from ${seeded(seed, 13) * 360}deg, ${stops.join(', ')})`;
-};
-
-/**
- * The edges closing in, in the hit's tones (see toneStopsOf), torn into
- * streaks (see streakMaskOf).
- */
-const Vignette = ({ pop }: { pop: PlayerHitPop }) => {
-  const mask = streakMaskOf(seedOf(pop));
-  const peak = isBlockedOnly(pop)
-    ? BLOCKED_PEAK
-    : Math.min(1, VIGNETTE_MIN + VIGNETTE_PER_SCALE * sizeOf(pop));
-  return (
-    <span
-      className="pov-vignette absolute inset-0"
-      style={
-        {
-          background: `radial-gradient(ellipse at center, transparent 52%, ${toneStopsOf(pop)})`,
-          maskImage: mask,
-          WebkitMaskImage: mask,
-          '--pov-peak': peak,
-        } as CSSProperties
-      }
-    />
-  );
-};
-
-/**
  * The damage number stays on the blow's mark.
  */
 const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
@@ -266,18 +183,12 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
  * your Guard took whole only shades the edges a faint black: no mark
  * or shake.
  */
-const PovHit = ({ pop }: { pop: PlayerHitPop }) =>
-  isBlockedOnly(pop) ? (
-    <>
-      <Vignette pop={pop} />
-      <HitNumber pop={pop} />
-    </>
-  ) : (
-    <>
-      {pop.tick !== 'burn' && pop.tick !== 'poison' && <><Vignette pop={pop} /><Mark pop={pop} /></>}
-      <HitNumber pop={pop} />
-    </>
-  );
+const PovHit = ({ pop }: { pop: PlayerHitPop }) => (
+  <>
+    {!isBlockedOnly(pop) && pop.tick !== 'burn' && pop.tick !== 'poison' && <Mark pop={pop} />}
+    <HitNumber pop={pop} />
+  </>
+);
 
 // --- COMPONENT ---
 /**
@@ -293,8 +204,9 @@ export const PovImpact = ({
 }) => {
   const landed = hits.filter((pop) => pop.kind === 'hit');
   const newest = landed.at(-1);
-  const burnFlare = landed.findLast(pop => pop.tick === 'burn' && pop.amount > 0);
-  const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && pop.amount > 0);
+  const damage = hits.filter(pop => pop.kind === 'hit' || pop.kind === 'shockBurst' || pop.kind === 'bleedBite');
+  const burnFlare = landed.findLast(pop => pop.tick === 'burn' && (pop.hpLossFraction ?? 0) > 0);
+  const poisonFlare = hits.findLast(pop => pop.tick === 'poison' && (pop.hpLossFraction ?? 0) > 0);
   // A heal and a buff from one card open one after the other, not on top of each other.
   const gains = hits.filter(pop => gainCircleOf(pop) || physicalGainOf(pop));
 
@@ -312,7 +224,8 @@ export const PovImpact = ({
       className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
       aria-hidden="true"
     >
-      {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={sizeOf(burnFlare)} />}
+      {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
+      {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, (burnFlare.hpLossFraction ?? 0) * 7)} />}
       {poisonFlare && <PoisonEffect key={poisonFlare.id} screen />}
       {gains.map((pop, index) => {
         const tone = physicalGainOf(pop);
