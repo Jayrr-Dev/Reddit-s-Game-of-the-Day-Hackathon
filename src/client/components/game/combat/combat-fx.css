@@ -166,11 +166,11 @@
   .pov-gain-circle { animation-name: dispel-circle-slice; }
 }
 
-/* The seal may spin; the ordinary heal label is a separate, upright layer. */
+/* The seal and upright label share an anchor, but only the seal spins. */
 .pov-heal-value {
   position: absolute;
   left: 50%;
-  top: 28%;
+  top: 46%;
   translate: -50% -50%;
   z-index: 1;
 }

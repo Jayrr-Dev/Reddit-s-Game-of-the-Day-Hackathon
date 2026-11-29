@@ -3596,8 +3596,37 @@ void test('excess accuracy gives Range and Magic double-damage crits but exclude
     const base = describeCard(id, focussed.player, target).find(line => line.startsWith('Damage '))!;
     const perHit = Number(base.match(/\d+/)![0]);
     const result = playCard(focussed, 0, target.uid);
-    assert.equal(target.hp - result.heroes[0]!.hp, perHit * (ranged ? 2 : 1) * (id === 'forkedBolt' ? 2 : 1));
+    const hits = id === 'forkedBolt' ? 2 : 1;
+    assert.equal(target.hp - result.heroes[0]!.hp, perHit * (ranged ? 2 : 1) * hits);
+    assert.equal(result.heroes[0]!.criticalHitsTaken ?? 0, ranged ? hits : 0);
   }
+});
+
+void test('a multi-hit attack records the exact critical rolls on each impact beat', () => {
+  const fight = traitFight('forkedBolt', { dexterity: 64 });
+  const target = fight.heroes[0]!;
+  let mixed = false;
+  for (let rng = 1; rng < 40; rng++) {
+    const start = { ...fight, rng };
+    let priorDamage = target.damageTaken;
+    const impacts = playCardSteps(start, 0, target.uid).flatMap(step => {
+      const unit = step.heroes[0];
+      if (!unit || unit.damageTaken <= priorDamage) return [];
+      priorDamage = unit.damageTaken;
+      return [unit];
+    });
+    assert.equal(impacts.length, 2);
+    const [first, second] = impacts;
+    assert.ok(first && second);
+    const firstCrit = first.criticalHitsTaken ?? 0;
+    const secondCrit = (second.criticalHitsTaken ?? 0) - firstCrit;
+    if (firstCrit === secondCrit) continue;
+    const firstDamage = first.damageTaken - target.damageTaken;
+    const secondDamage = second.damageTaken - first.damageTaken;
+    assert.equal(firstDamage * (1 + secondCrit), secondDamage * (1 + firstCrit));
+    mixed = true;
+  }
+  assert.ok(mixed, 'fixture should exercise a volley with a normal hit and a critical hit');
 });
 void test('combat history retains the latest ten events and records actual healing, buffs and deaths', () => {
   const battle = fightWith(['backhand']);

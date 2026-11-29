@@ -21,8 +21,8 @@
 
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
-import { isCloaked } from '../../../shared/game/combatant';
-import { getVolume, playAfflictionBurst, playCardSound, playCombatImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
+import { didTakeCriticalHit, isCloaked } from '../../../shared/game/combatant';
+import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio } from '../../lib/mapAudio';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import { isBoss } from "../../content/heroLooks";
@@ -405,18 +405,21 @@ export const CombatView = ({
         if (moved.some(unit => unit.heroId !== 'archangelMikhael')) playSound('enemyStep', rate, .68);
       }
     }
-    if ((!card || !usesShockCue(card)) && combat.heroes.some(unit => {
+    const damaged = combat.heroes.filter(unit => {
       const old = before.heroes.find(prior => prior.uid === unit.uid);
       if (!old || unit.hp >= old.hp) return false;
       if ((unit.burnDamageTaken ?? 0) > (old.burnDamageTaken ?? 0)) return false;
       // Poison and Hex ticks get their own cue from the status pop.
       return !(heroTurn.isPlaying && unit.statuses.burn >= old.statuses.burn &&
         ((unit.poisonDamageTaken ?? 0) > (old.poisonDamageTaken ?? 0) || unit.statuses.hex !== old.statuses.hex));
-    })) {
+    });
+    const criticalImpact = damaged.some(unit => before.heroes.some(old => old.uid === unit.uid && didTakeCriticalHit(old, unit)));
+    if (damaged.length && (criticalImpact || !card || !usesShockCue(card))) {
       const heavy = id === 'siegeBlast' || id === 'hurlAside' || !!card?.effects.some(effect => effect.kind === 'damage' && effect.amount >= 12);
       const light = !!card?.effects.some(effect => effect.kind === 'damage' && effect.amount <= 4);
 
-      playCombatImpact(card?.type, card?.element, card?.edge, card?.type === 'melee' && card.edge !== 'sharp' ? .92 : .76, heavy, light);
+      const gain = impactGain(card?.type === 'melee' && card.edge !== 'sharp' ? .92 : .76, criticalImpact);
+      playCombatImpact(card?.type, card?.element, card?.edge, gain, heavy, light);
     }
     if (combat.heroes.some(unit => !before.heroes.some(old => old.uid === unit.uid))) playSound('move', .85, .65);
   }, [combat, heroTurn.arrowStep, heroTurn.bladeStep, heroTurn.isPlaying, incomingImpactDelay, trailDust]);
@@ -563,7 +566,7 @@ export const CombatView = ({
   useEffect(() => {
     if (viewRef.current?.closest('[inert]')) return;
     const seen = burstSoundSeen.current;
-    const playBlock = (partial: boolean) => {
+    const playBlock = (partial: boolean, isCritical?: boolean) => {
       const block = blockSound.current;
       const variants = [
         { rate: 1, delay: 0 },
@@ -576,7 +579,7 @@ export const CombatView = ({
       const when = Math.max(block.nextAt, now + (now - block.lastHitAt < 400 ? variant.delay : 0));
       block.lastHitAt = now;
       block.nextAt = when + 100; // Separate simultaneous blocks and clear the same-cue cooldown.
-      const cue = () => playSound('guard', variant.rate, partial ? .53 : .88);
+      const cue = () => playSound('guard', variant.rate, impactGain(partial ? .53 : .88, isCritical));
       if (when <= now) cue();
       else {
         const pending = incomingAttackTimers.current;
@@ -590,7 +593,7 @@ export const CombatView = ({
     for (const pop of pops) {
       if (pop.id <= seen.heroes) continue;
       seen.heroes = pop.id;
-      if (hasBlock(pop)) playBlock(pop.amount > 0);
+      if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
       if (pop.firePoint && pop.kind === 'burn') burnOnlyLanding = true;
       playAfflictionBurst(pop);
     }
@@ -599,10 +602,10 @@ export const CombatView = ({
       if (pop.id <= seen.player) continue;
       seen.player = pop.id;
       if (pop.kind === 'hit' && !pop.tick) {
-        if (hasBlock(pop)) playBlock(pop.amount > 0);
-        if (pop.bossImpact) playSound(pop.bossImpact.sound, 1, pop.bossImpact.gain);
+        if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
+        if (pop.bossImpact) playSound(pop.bossImpact.sound, 1, impactGain(pop.bossImpact.gain, pop.isCritical));
         else if (pop.amount > 0) {
-          playCombatImpact(pop.source, pop.element, pop.edge, heroTurn.heavenVolley ? .34 : .98,
+          playCombatImpact(pop.source, pop.element, pop.edge, impactGain(heroTurn.heavenVolley ? .34 : .98, pop.isCritical),
             pop.edge !== 'sharp' && pop.amount >= 12, pop.amount <= 4);
         }
       } else {

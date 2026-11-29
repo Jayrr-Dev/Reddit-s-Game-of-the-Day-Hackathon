@@ -67,6 +67,3 @@
 .shock-aura-arc:nth-child(4) { animation-delay: -.25s; }
 .shock-aura-arc:nth-child(5) { animation-delay: -.82s; }
 .shock-aura-arc:nth-child(6) { animation-delay: -1.44s; }
-.shock-application[data-shock-burst] { scale: 1.16; }
-.shock-application[data-shock-burst][data-shock-tier="2"] { scale: 1.33; }
-.shock-application[data-shock-burst][data-shock-tier="3"] { scale: 1.52; }

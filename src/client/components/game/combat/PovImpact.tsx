@@ -256,6 +256,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
       tone={specialToneOf(pop)}
       armored={pop.armored}
       isKill={pop.isKill}
+      isCritical={pop.isCritical}
     />
   </span>
 );

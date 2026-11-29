@@ -4,8 +4,8 @@ import { gainCircleOf, physicalGainOf, VILLAIN_GAINS } from './gainCircle.ts';
 
 const pop = (kind: string, extra: object = {}) => ({ kind, amount: 5, blocked: 0, ...extra }) as never;
 
-test('a heal draws the dense (complex) circle on your screen', () => {
-  assert.equal(gainCircleOf(pop('heal'))?.complexity, 'complex');
+test('a heal draws the simple circle on your screen', () => {
+  assert.equal(gainCircleOf(pop('heal'))?.complexity, 'small');
 });
 
 test('physical gains get upward streaks, never a magic circle', () => {

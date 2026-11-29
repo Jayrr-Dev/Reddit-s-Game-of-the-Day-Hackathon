@@ -14,6 +14,7 @@ import type { Cue } from '../content/bossMoveCues';
 // ===================================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { didTakeCriticalHit } from '../../shared/game/combatant';
 import type {
   BuffId,
   CardType,
@@ -94,6 +95,8 @@ export type Hit = {
   isQuiet?: boolean;
   /** True when this hit took the target from alive to 0 HP. */
   isKill?: boolean;
+  /** True if the attack's critical roll succeeded. */
+  isCritical?: boolean;
   /** For a hit: damage the target's Armor soaked (its armor icon). */
   armored?: number;
 };
@@ -121,6 +124,7 @@ type HeroLook = {
   hp: number;
   guard: number;
   damageTaken: number;
+  criticalHitsTaken: number;
   missedShots: number;
   armorSoaked: number;
   wrath: number;
@@ -133,6 +137,7 @@ type HeroLook = {
   weaken: number;
   vex: number;
   enfeeble: number;
+  shockBursts: number;
   shockDamageTaken: number;
   dispelCasts: number;
   disruptCasts: number;
@@ -173,6 +178,7 @@ type HitLook = {
   hp: number;
   guard: number;
   damageTaken: number;
+  criticalHitsTaken?: number;
   armorSoaked?: number | undefined;
 };
 
@@ -196,7 +202,7 @@ const hitBetween = (
     (after.armorSoaked ?? 0) - (before.armorSoaked ?? 0)
   );
   return amount > 0 || blocked > 0 || armored > 0
-    ? { kind: 'hit', amount, blocked, isKill, armored }
+    ? { kind: 'hit', amount, blocked, isKill, armored, isCritical: didTakeCriticalHit(before, after) }
     : null;
 };
 
@@ -277,6 +283,7 @@ const gainsBetween = (
 
 /** What debuff pops read from a unit: its debuffs, Shock bursts, Bleed bites. */
 type DebuffLook = Record<DebuffKind, number> & {
+  shockBursts: number;
   shockDamageTaken: number;
   dispelCasts: number;
   disruptCasts: number;
@@ -289,9 +296,10 @@ type DebuffLook = Record<DebuffKind, number> & {
 /** A unit's debuffs and burst/bite counts, for debuffsBetween. */
 const debuffLookOf = (unit: Combatant): DebuffLook => ({
   ...unit.statuses,
-        shockDamageTaken: unit.shockDamageTaken ?? 0,
-        dispelCasts: unit.dispelCasts ?? 0,
-        disruptCasts: unit.disruptCasts ?? 0,
+  shockBursts: unit.shockBursts ?? 0,
+  shockDamageTaken: unit.shockDamageTaken ?? 0,
+  dispelCasts: unit.dispelCasts ?? 0,
+  disruptCasts: unit.disruptCasts ?? 0,
   bleedTaken: unit.bleedTaken ?? 0,
   hexDamageTaken: unit.hexDamageTaken ?? 0,
   burnDamageTaken: unit.burnDamageTaken ?? 0,
@@ -347,15 +355,16 @@ const bleedBiteBetween = (
  * Shock also reaches 0 by fading after an action (no burst, no damage).
  */
 const shockBurstBetween = (
-  before: Pick<DebuffLook, 'shockDamageTaken' | 'shock'>,
-  after: Pick<DebuffLook, 'shockDamageTaken'>
+  before: Pick<DebuffLook, 'shockBursts' | 'shockDamageTaken' | 'shock'>,
+  after: Pick<DebuffLook, 'shockBursts' | 'shockDamageTaken'>
 ): Hit | null =>
-  after.shockDamageTaken > before.shockDamageTaken
+  after.shockBursts > before.shockBursts
     ? {
         kind: 'shockBurst',
         amount: after.shockDamageTaken - before.shockDamageTaken,
         shockStacks: before.shock,
         blocked: 0,
+        isQuiet: after.shockDamageTaken === before.shockDamageTaken,
       }
     : null;
 
@@ -416,6 +425,7 @@ const lookAt = (
         hp: unit.hp,
         guard: unit.guard,
         damageTaken: unit.damageTaken,
+        criticalHitsTaken: unit.criticalHitsTaken ?? 0,
         missedShots: unit.missedShots ?? 0,
         armorSoaked: unit.armorSoaked ?? 0,
         wrath: unit.statuses.wrath,
@@ -428,6 +438,7 @@ const lookAt = (
         weaken: unit.statuses.weaken,
         vex: unit.statuses.vex,
         enfeeble: unit.statuses.enfeeble,
+        shockBursts: unit.shockBursts ?? 0,
         shockDamageTaken: unit.shockDamageTaken ?? 0,
         dispelCasts: unit.dispelCasts ?? 0,
         disruptCasts: unit.disruptCasts ?? 0,
@@ -463,6 +474,7 @@ const heroPopsSince = (
           hp: unit.hp,
           guard: unit.guard,
           damageTaken: unit.damageTaken,
+          criticalHitsTaken: unit.criticalHitsTaken ?? 0,
           missedShots: unit.missedShots ?? 0,
           armorSoaked: unit.armorSoaked ?? 0,
           wrath: unit.statuses.wrath,
@@ -475,6 +487,7 @@ const heroPopsSince = (
           weaken: unit.statuses.weaken,
           vex: unit.statuses.vex,
           enfeeble: unit.statuses.enfeeble,
+          shockBursts: unit.shockBursts ?? 0,
         shockDamageTaken: unit.shockDamageTaken ?? 0,
         dispelCasts: unit.dispelCasts ?? 0,
         disruptCasts: unit.disruptCasts ?? 0,
@@ -493,7 +506,8 @@ const heroPopsSince = (
     const hit = found ? { ...found, source, element, edge } : null;
     const gains = isHeroTurn ? gainsBetween(old, now) : [];
     const misses = missesBetween(old, now);
-    const centered = element === 'lightning' && hit && !hit.tick ? afflictionPointOf(uid) : null;
+    const centered = (element === 'lightning' && hit && !hit.tick) || debuffs.some(pop => pop.kind === 'shockBurst')
+      ? afflictionPointOf(uid) : null;
     const point = centered ?? bodyPointOf(uid, hit && !isHeroTurn ? strikeIndex : undefined) ?? old.point;
     if (!point) return [];
     const body = hit && knockbackImpact?.includes(uid)

@@ -64,6 +64,7 @@ const BURIED_OPACITY = 0.55;
 /** Blocked damage is drawn smaller than damage dealt. */
 const BLOCKED_SCALE = 0.65;
 const DAMAGE_NUMBER_SCALE = 1.5;
+const CRITICAL_NUMBER_SCALE = 1.5;
 /** Gains (heal, Guard, Wrath) are drawn a little smaller than hits. */
 const GAIN_SCALE = 0.75;
 /** Pops that show a word instead of a number. */
@@ -86,11 +87,13 @@ const BlockedPart = ({
   typical,
   scale,
   by = 'guard',
+  isCritical = false,
 }: {
   blocked: number;
   typical: number;
   scale: number;
   by?: Soaker;
+  isCritical?: boolean;
 }) => (
   <span className="flex items-center gap-0.5 opacity-85 drop-shadow-[0_0_2px_black]">
     <Glyph
@@ -99,9 +102,9 @@ const BlockedPart = ({
     />
     <span
       className="font-display font-black text-ink [-webkit-text-stroke:1px_var(--color-surface-sunken)]"
-      style={{ fontSize: popFontPx(blocked, typical, scale) }}
+      style={{ fontSize: popFontPx(blocked, typical, scale) * (isCritical ? CRITICAL_NUMBER_SCALE : 1) }}
     >
-      {blocked}
+      {blocked}{isCritical && '!'}
     </span>
   </span>
 );
@@ -122,6 +125,7 @@ export const HitLine = ({
   armored = 0,
   isKill = false,
   isHexDamage = false,
+  isCritical = false,
 }: {
   /** HP lost past Guard (overkill included, so it can exceed HP left). */
   amount: number;
@@ -138,6 +142,7 @@ export const HitLine = ({
   /** True when the hit felled its target: a black skull follows it. */
   isKill?: boolean | undefined;
   isHexDamage?: boolean | undefined;
+  isCritical?: boolean | undefined;
 }) => {
   const isGuardedWhole = amount === 0 && blocked > 0;
   const fontSize = popFontPx(amount, typical);
@@ -153,11 +158,12 @@ export const HitLine = ({
   if (isGuardedWhole) {
     return (
       <div className="flex items-center gap-1 animate-damage-fade">
-        <BlockedPart blocked={blocked} typical={typical} scale={1} />
+        <BlockedPart blocked={blocked} typical={typical} scale={1} isCritical={isCritical} />
         {armorPart}
       </div>
     );
   }
+  const damageFontSize = fontSize * DAMAGE_NUMBER_SCALE * (isCritical ? CRITICAL_NUMBER_SCALE : 1);
   return (
     <div className="flex items-center gap-1 animate-hit-pop">
       {isHexDamage && <span className="text-hex drop-shadow-[0_0_2px_black]" style={{ fontSize }}>
@@ -165,9 +171,9 @@ export const HitLine = ({
       </span>}
       <span
         className={`${NUMBER_CLASS} text-surface-sunken`}
-        style={{ fontSize: fontSize * DAMAGE_NUMBER_SCALE, ['--pop-tone' as string]: tone }}
+        style={{ fontSize: damageFontSize, ['--pop-tone' as string]: tone }}
       >
-        {amount}
+        {amount}{isCritical && '!'}
       </span>
       {/* KILLING BLOW: a black skull outlined in the hit's colour */}
       {isKill && (
@@ -195,10 +201,12 @@ export const GainLine = ({
   kind,
   amount,
   typical,
+  sizeMultiplier = 1,
 }: {
   kind: PopKind;
   amount: number;
   typical: number;
+  sizeMultiplier?: number;
 }) => {
   if (kind === 'hit') return null;
   const look = POP_LOOK[kind];
@@ -216,7 +224,7 @@ export const GainLine = ({
   return (
     <div
       className={`flex items-center gap-0.5 font-display font-black whitespace-nowrap animate-hit-pop drop-shadow-[0_1px_2px_black] ${look.toneClass}`}
-      style={{ fontSize: popFontPx(amount, typical, GAIN_SCALE) }}
+      style={{ fontSize: popFontPx(amount, typical, GAIN_SCALE) * sizeMultiplier }}
     >
       {kind === 'momentum' ? 'Momentum' : kind === 'protection' || kind === 'enfeeble' ? tierNumeral(amount) : `+${amount}`}
       <Glyph name={look.glyph} className="size-[0.8em]" />
@@ -238,6 +246,7 @@ const PopLine = ({ hit }: { hit: PlayerHitPop }) =>
       armored={hit.armored}
       isKill={hit.isKill}
       isHexDamage={hit.tick === 'hex'}
+      isCritical={hit.isCritical}
     />
   ) : (
     <GainLine kind={hit.kind} amount={hit.amount} typical={hit.typical} />

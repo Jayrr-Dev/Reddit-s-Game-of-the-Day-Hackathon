@@ -37,11 +37,17 @@
 .disrupt-circle[data-disrupt-active="true"] {
   opacity: 1;
   scale: 1;
+  animation: disrupt-seal-turn 5s ease-in-out infinite alternate;
   transition-duration: 190ms;
+}
+@keyframes disrupt-seal-turn {
+  from { rotate: -6deg; }
+  to { rotate: 6deg; }
 }
 @starting-style {
   .disrupt-circle[data-disrupt-active="true"] { opacity: 0; scale: .85; }
 }
 @media (prefers-reduced-motion: reduce) {
   .disrupt-circle[data-disrupt-active] { scale: 1; transition-property: opacity; }
+  .disrupt-circle[data-disrupt-active="true"] { animation: none; }
 }

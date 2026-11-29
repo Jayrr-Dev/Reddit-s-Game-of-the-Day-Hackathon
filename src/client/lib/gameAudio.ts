@@ -240,6 +240,10 @@ export function playFireCue(moment: keyof typeof FIRE_CUES, gain: number) {
   return playSound(takes[index % takes.length] ?? takes[0], 1, gain);
 }
 
+/** Give critical impacts a modest boost without exceeding full volume. */
+export const impactGain = (gain: number, isCritical?: boolean): number =>
+  isCritical ? Math.min(1, gain * 1.15) : gain;
+
 /** Play a short contact cue when the animation registers damage. */
 export function playCombatImpact(type?: CardType, element?: MagicElement, edge?: MeleeEdge, gain = .76, heavy = false, light = false) {
   if (type === 'melee' && edge === 'sharp') return playSound('bladeHit', heavy ? .92 : 1, gain);

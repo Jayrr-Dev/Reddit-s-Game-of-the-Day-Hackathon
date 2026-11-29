@@ -31,7 +31,7 @@ import { MagicBurst } from './MagicBurst';
 import { Puncture } from './Puncture';
 import { Slice } from './Slice';
 import { ShockApplication } from './ShockAura';
-import { StatusFx } from './StatusFx';
+import { ShockStrike, StatusFx } from './StatusFx';
 import { Thud } from './Thud';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { CombatFx } from './CombatFx';
@@ -168,7 +168,7 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
 const Impact = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick === 'burn' && pop.amount > 0) return <BurnEffect />;
   if (pop.kind === 'burn') return null;
-  if (pop.kind === 'shockBurst') return <ShockApplication stacks={pop.shockStacks ?? pop.amount} burst />;
+  if (pop.kind === 'shockBurst') return <ShockStrike id={pop.id} stacks={pop.shockStacks ?? pop.amount} />;
   if (pop.kind === 'shock' && pop.amount > 0) {
     return <span className="absolute inset-0" data-shock-application={pop.amount} data-shock-amplification={pop.amplifiedShock}>
       <MagicBurst id={pop.id} element="lightning" damage={pop.shockStacks ?? pop.amount} />

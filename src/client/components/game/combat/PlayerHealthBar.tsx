@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Tooltip } from '../../ui/Tooltip';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { STATUS_INFO } from '../../../../shared/game/describe';
-import { effectTierOf } from '../../../lib/effectScale';
 import { isLowHealth } from './playerHealth';
+import { ShockStrike } from './StatusFx';
 
 type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; hits: readonly PlayerHitPop[]; energyTray?: ReactNode };
 
@@ -40,9 +40,7 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
     pendingHex > 0 && `${pendingHex} pending Hex damage`,
     lethal && 'ending the turn is lethal',
   ].filter(Boolean).join(', ');
-  const shock = hits.findLast(hit => hit.kind === 'shockBurst' && hit.shockSpan);
-  const shockSpan = shock?.shockSpan;
-  const shockTier = effectTierOf(shock?.shockStacks ?? shock?.amount ?? 0);
+  const shocks = hits.filter(hit => hit.kind === 'shockBurst');
   const lowHealth = isLowHealth(hp, maxHp);
   return <div className="table-player-health-frame">
     {energyTray}
@@ -67,24 +65,22 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
         <span key={heal.serial} className="table-player-health-heal"
           style={{ left: healStart + '%', width: (percent - healStart) + '%' }} aria-hidden="true" />
       )}
-      {shockSpan && shockSpan.end > shockSpan.start && (
-        <span key={shock?.id} className="table-player-health-shock-loss"
+      {shocks.map(({ id, shockSpan }) => shockSpan && shockSpan.end > shockSpan.start && (
+        <span key={id} className="table-player-health-shock-loss"
           style={{ left: shockSpan.start + '%', width: (shockSpan.end - shockSpan.start) + '%' }} aria-hidden="true" />
-      )}
+      ))}
       <span className="table-player-health-ticks" aria-hidden="true" />
       <span className="table-player-health-label" aria-hidden="true">{hp}/{maxHp}</span>
     </div>
-    {shock && shockSpan && (
-      <span key={shock.id} className="table-player-health-shock-strike" data-shock-tier={shockTier} style={{ left: (shockSpan.start + shockSpan.end) / 2 + '%' }} aria-hidden="true">
-        <svg viewBox="0 0 40 84">
-          <path d="M30 1 12 29 24 27 10 52 22 47 20 82M14 28 4 38M20 56 32 63" />
-          {shockTier >= 1 && <path d="M19 17 27 15 35 22" />}
-          {shockTier >= 2 && <path d="M11 45 4 49 3 62M21 43 29 38 36 41" />}
-          {shockTier >= 3 && <path d="M26 10 37 7 40 11M22 64 36 71 37 78M17 66 9 77 1 75" />}
-        </svg>
-        <span>−{shock.amount}</span>
-      </span>
-    )}
+    {shocks.map(shock => {
+      const span = shock.shockSpan;
+      const anchor = span ? (span.start + span.end) / 2 : percent;
+      return <span key={shock.id} className="table-player-health-shock-strike"
+        style={{ left: 'clamp(8px, ' + anchor + '%, 100% - 8px)' }} aria-hidden="true">
+        <span className="table-player-health-shock-fx"><ShockStrike id={shock.id} stacks={shock.shockStacks ?? shock.amount} /></span>
+        {!shock.isQuiet && <span className="table-player-health-shock-number">-{shock.amount}</span>}
+      </span>;
+    })}
     {guard > 0 && (
       <span className="table-guard-count">
         <Tooltip opensOn="click" content={{ title: STATUS_INFO.guard.label, description: STATUS_INFO.guard.description }}>

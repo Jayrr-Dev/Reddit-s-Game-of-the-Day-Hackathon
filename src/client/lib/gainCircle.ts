@@ -32,7 +32,7 @@ const GAIN_STYLES = {
 
 export const VILLAIN_GAINS = Object.keys(GAIN_STYLES) as (keyof typeof GAIN_STYLES)[];
 export type PhysicalGainTone = 'red' | 'green';
-/** The heal circle's fixed seed (any number; this one draws a seven-point star). */
+/** A fixed seed keeps the simpler heal seal consistent between casts. */
 const HEAL_SEED = 7;
 
 // --- TYPES ---
@@ -59,6 +59,6 @@ export const physicalGainOf = (pop: Pick<Hit, 'kind' | 'isQuiet'>): PhysicalGain
 /** The circle a pop opens on your screen, or undefined for hits, Guard, debuffs and quiet pops. */
 export const gainCircleOf = (pop: Pick<Hit, 'kind' | 'isQuiet'>): GainCircle | undefined => {
   if (pop.isQuiet) return undefined;
-  if (pop.kind === 'heal') return { complexity: 'complex', seed: HEAL_SEED };
+  if (pop.kind === 'heal') return { complexity: 'small', seed: HEAL_SEED };
   return gainStyleOf(pop.kind) === 'magic' ? { complexity: 'large', seed: seedOf(pop.kind) } : undefined;
 };

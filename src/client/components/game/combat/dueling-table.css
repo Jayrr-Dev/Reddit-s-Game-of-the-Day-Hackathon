@@ -560,26 +560,16 @@
   z-index: 3;
   pointer-events: none;
 }
-.table-player-health-shock-strike svg {
+.table-player-health-shock-fx {
   position: absolute;
-  bottom: -2px;
+  top: 0;
   left: 0;
-  translate: -50% 0;
-  width: var(--hp-bolt-w, 40px);
-  height: var(--hp-bolt-h, 84px);
-  overflow: visible;
-  fill: none;
-  stroke: #fff3a2;
-  stroke-width: var(--hp-bolt-width, 3px);
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 5px #ffc632);
-  animation: table-shock-bolt 320ms ease-out both;
+  translate: -50% -50%;
+  width: 112px;
+  aspect-ratio: 1;
+  container-type: size;
 }
- .table-player-health-shock-strike[data-shock-tier="1"] { --hp-bolt-w: 47px; --hp-bolt-h: 97px; --hp-bolt-width: 3.2px; }
-.table-player-health-shock-strike[data-shock-tier="2"] { --hp-bolt-w: 55px; --hp-bolt-h: 114px; --hp-bolt-width: 3.5px; }
-.table-player-health-shock-strike[data-shock-tier="3"] { --hp-bolt-w: 65px; --hp-bolt-h: 133px; --hp-bolt-width: 3.9px; }
-.table-player-health-shock-strike > span {
+.table-player-health-shock-number {
   position: absolute;
   bottom: 14px;
   translate: -50% 0;
@@ -589,17 +579,9 @@
   -webkit-text-stroke: 2px #160c08;
   animation: table-shock-loss 950ms ease-out both;
 }
-@keyframes table-shock-bolt {
-  0%, 24% { opacity: 1; }
-  12% { opacity: .4; }
-  100% { opacity: 0; }
-}
 @keyframes table-shock-loss {
   0%, 42% { opacity: 1; }
   100% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .table-player-health-shock-strike svg { animation: table-shock-loss 320ms ease-out both; }
 }
 
 .table-player-health-ticks {

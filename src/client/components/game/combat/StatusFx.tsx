@@ -23,6 +23,7 @@ import { seeded, spread } from '../../../lib/seeded';
 import { Glyph, type GlyphName } from '../../ui/Glyph';
 import { HexSigil } from './HexSigil';
 import { HolySeal } from './HolySeal';
+import { effectTierOf } from '../../../lib/effectScale';
 
 // --- CONSTANTS ---
 /** Time between particles of one layer starting (ms). */
@@ -298,7 +299,7 @@ const Glow = ({ tone }: { tone: string }) => (
 
 // --- COMPONENT ---
 /** Renders the effect for one status pop (applied, gained or ticking). */
-export const StatusFx = ({ kind, id }: { kind: FxKind; id: number }) => {
+export const StatusFx = ({ kind, id, boltScale = 1 }: { kind: FxKind; id: number; boltScale?: number }) => {
   const spec = STATUS_FX[kind];
   const look = POP_LOOK[kind];
   const tone = toneVarOf(look);
@@ -308,7 +309,7 @@ export const StatusFx = ({ kind, id }: { kind: FxKind; id: number }) => {
       {spec.layers.map((layer, salt) => (
         <Layer
           key={salt}
-          layer={layer}
+          layer={layer.shape === 'bolt' ? { ...layer, size: layer.size * boltScale } : layer}
           id={id}
           salt={salt}
           glyph={look.glyph}
@@ -316,4 +317,14 @@ export const StatusFx = ({ kind, id }: { kind: FxKind; id: number }) => {
       ))}
     </span>
   );
+};
+
+const SHOCK_BOLT_SCALE = [1, 1.15, 1.32, 1.5] as const;
+
+/** The original sky bolt, anchored at the shocked unit or player health bar. */
+export const ShockStrike = ({ id, stacks }: { id: number; stacks: number }) => {
+  const tier = effectTierOf(stacks);
+  return <span className="absolute inset-0" data-shock-burst data-shock-tier={tier}>
+    <StatusFx kind="shockBurst" id={id} boltScale={SHOCK_BOLT_SCALE[tier]} />
+  </span>;
 };

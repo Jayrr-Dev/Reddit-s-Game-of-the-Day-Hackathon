@@ -34,12 +34,12 @@ export const ShockAura = ({ stacks }: { stacks: number }) => {
 const APPLICATION_BOLT = 'M64 4 48 33 61 32 44 65 52 63 37 96 M53 24 37 22 24 35 M50 48 68 45 77 57 91 51 M44 65 29 60 14 72 M53 45 37 37 34 42';
 
 /** A single bright strike at the instant Shock first takes hold. */
-export const ShockApplication = ({ stacks, burst = false }: { stacks: number; burst?: boolean }) => {
+export const ShockApplication = ({ stacks }: { stacks: number }) => {
   const tier = effectTierOf(stacks);
   const branches = tier >= 3 ? 'M70 19 86 20 95 42 M41 72 23 81 7 75 M47 43 31 47 16 36'
     : tier === 2 ? 'M59 23 77 24 91 38 M43 69 26 79 12 74' : tier === 1 ? 'M54 34 72 31 80 38' : '';
   const bolt = APPLICATION_BOLT + branches;
-  return <svg className="shock-aura shock-application" data-shock-tier={tier} data-shock-burst={burst || undefined}
+  return <svg className="shock-aura shock-application" data-shock-tier={tier}
     viewBox="0 0 100 100" aria-hidden="true">
     <path className="shock-application-outer" d={bolt} />
     <path className="shock-application-core" d={bolt} />

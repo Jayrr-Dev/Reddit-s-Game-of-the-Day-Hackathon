@@ -450,6 +450,12 @@ export const burstShock = <T extends Combatant>(
 export const didShockBurst = (before: Combatant, after: Combatant): boolean =>
   (after.shockBursts ?? 0) > (before.shockBursts ?? 0);
 
+type CriticalHitLook = Pick<Combatant, 'criticalHitsTaken'>;
+
+/** True when a critical roll landed since the last combat beat. */
+export const didTakeCriticalHit = (before: CriticalHitLook, after: CriticalHitLook): boolean =>
+  (after.criticalHitsTaken ?? 0) > (before.criticalHitsTaken ?? 0);
+
 /**
  * SHOCK CHAIN (Sam, 2026-11-26): once one unit's Shock goes off, every
  * other standing unit on its side that still holds Shock goes off too,

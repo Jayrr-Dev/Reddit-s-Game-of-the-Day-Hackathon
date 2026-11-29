@@ -807,10 +807,14 @@ const shootHeroes = (
     const crit = critChance(cardDef.type, chance);
     let critical = crit >= 1;
     if (crit > 0 && crit < 1) [critical, current] = rollShot(current, crit);
-    current = updateHeroes(current, [uid], target => land(target, critical ? 2 : 1));
+    current = updateHeroes(current, [uid], target => markCriticalHit(land(target, critical ? 2 : 1), critical));
   }
   return current;
 };
+
+/** Keep the exact roll with the hit so the view never guesses from damage. */
+const markCriticalHit = <T extends Combatant>(target: T, critical: boolean): T =>
+  critical ? { ...target, criticalHitsTaken: (target.criticalHitsTaken ?? 0) + 1 } : target;
 
 /**
  * The damage multiplier a card gets from the hero it is aimed at (1
@@ -1083,7 +1087,7 @@ const applyOnPortrait = (
       const hit = effect.kind === 'damage'
         ? elementalHit(player, damage, cardDef, play.pierceCount > 0, player)
         : takeHit(player, damage, cardDef.type);
-      return { ...current, player: hit };
+      return { ...current, player: markCriticalHit(hit, critical) };
     }
     case 'burn':
       return { ...state, player: applyBurn(player, afflictionAmount(effect.amount, player, 'burn', player), player) };

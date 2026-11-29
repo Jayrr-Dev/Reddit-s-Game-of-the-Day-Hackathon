@@ -128,6 +128,8 @@ export type Combatant = {
    * damage numbers visible in Immortal mode.
    */
   damageTaken: number;
+  /** Critical hits received this fight, for the impact number. */
+  criticalHitsTaken?: number;
   /**
    * Shots at it that missed this fight (Out of Range). Display only:
    * the view diffs it to pop "Miss". Missing on older saves (0).
