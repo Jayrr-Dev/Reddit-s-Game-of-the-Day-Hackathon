@@ -10,8 +10,8 @@
 //   End Turn: discard hand -> villain Burn, upkeep (poison) -> heroes clear
 //             guard
 //             -> each hero, fastest first (see heroTurnOrder):
-//                it acts (Burn and Frost run after
-//                each action), then takes its own upkeep
+//                Burn ticks once, then it acts (Frost and Shock
+//                run after each action), then takes its own upkeep
 //             -> new villain turn (clear guard, the villain's Hex
 //                burns, refill energy, draw).
 // ===================================================================
@@ -2456,8 +2456,8 @@ const heroActs = (
   const afterBleed = acted.player.hp > 0 ? bleedOnAttack(acted.player, state.player.statuses.bleed, actor, attackBlock.bleedHits) : acted.player;
   const isDiving = planned !== null && isAloft(actor) && !effects.some(effect => effect.kind === 'heavenGates');
   const settled = updateHeroes({ ...acted, player: afterBleed }, [uid], (unit) => {
-    // BURN AND FROST RUN AFTER EVERY ACTION, UPKEEP AFTER THE LAST ONE
-    const landed = afterAction(isDiving ? withAloft(unit, 0) : unit, state.player);
+    // FROST AND SHOCK RUN AFTER EVERY ACTION, UPKEEP AFTER THE LAST ONE
+    const landed = afterAction(isDiving ? withAloft(unit, 0) : unit);
     return {
       ...(isLast ? endOfTurnUpkeep(landed) : landed),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
@@ -2636,6 +2636,17 @@ const poisonStep = (state: CombatState, uid: number): TurnStep | null => {
   return { actorUid: null, attackType: null, move: null, state: next };
 };
 
+/**
+ * A hero's Burn tick at the start of its turn, as a separate beat.
+ * Once per turn, however many actions the hero gets.
+ */
+const burnStep = (state: CombatState, uid: number): TurnStep | null => {
+  const unit = state.heroes.find((hero) => hero.uid === uid);
+  if (!unit || unit.statuses.burn <= 0) return null;
+  const next = removeFallen(updateHeroes(state, [uid], hero => burnTick(hero, state.player)));
+  return { actorUid: null, attackType: null, move: null, state: next };
+};
+
 const applyMalaise = <T extends Combatant>(unit: T): T =>
   addStatus(unit, 'malaise', MALAISE_TURNS);
 
@@ -2705,6 +2716,13 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   let current = discarded;
   for (const { uid, heroId } of heroTurnOrder(discarded.heroes)) {
     const actions = actionsOf({ heroId });
+    // BURN TICKS ONCE AT THE START OF THE HERO'S TURN
+    const burned = burnStep(current, uid);
+    if (burned) {
+      steps.push(burned);
+      current = burned.state;
+      if (combatOutcome(current) !== 'ongoing') return steps;
+    }
     for (let action = 1; action <= actions; action += 1) {
       const poisoned = poisonStep(current, uid);
       if (poisoned) {

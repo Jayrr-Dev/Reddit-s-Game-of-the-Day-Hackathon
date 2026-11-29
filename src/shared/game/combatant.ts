@@ -893,7 +893,7 @@ export const applyBurn = <T extends Combatant>(target: T, amount: number, source
   return addStatus(hurtByBurn(target, amount, source), 'burn', amount);
 };
 
-/** Existing Burn ticks after an action and then halves. */
+/** Existing Burn ticks once per turn (heroes at their turn start, the villain at its turn end) and then halves. */
 export const burnTick = <T extends Combatant>(
   target: T,
   source?: Combatant
@@ -924,14 +924,14 @@ const shockFade = <T extends Combatant>(target: T): T =>
     : target;
 
 /**
- * Everything that runs right after an enemy action: Burn, Frost and Shock.
+ * Everything that runs right after an enemy action: Frost and Shock.
+ * Burn ticks once at the start of the enemy's turn instead (Sam,
+ * 2026-11-29), so a many-action enemy doesn't burn on every move.
  * The player thaws Frost after each card or move instead. (Bleed
  * goes off on attacks landed instead: see bleedOnAttack.)
  */
-export const afterAction = <T extends Combatant>(
-  target: T,
-  source?: Combatant
-): T => shockFade(frostThaw(burnTick(target, source)));
+export const afterAction = <T extends Combatant>(target: T): T =>
+  shockFade(frostThaw(target));
 
 /** The player's turn-end ticks don't consume another Frost stack. */
 export const afterPlayerTurnAfflictions = <T extends Combatant>(target: T): T =>

@@ -577,7 +577,7 @@ void test('enemy Burn applies immediately before the next player turn', () => {
   assert.equal(beat?.state.player.burnDamageTaken, 5);
 });
 
-void test('a burning hero burns right after its action', () => {
+void test('a burning hero burns once at the start of its turn, before it acts', () => {
   const fight = settled(
     startCombat({
       hp: 999,
@@ -596,12 +596,26 @@ void test('a burning hero burns right after its action', () => {
     })),
   };
   const squire = burning.heroes[0]!;
-  const acted = endTurnSteps(burning).find(
-    (step) => step.actorUid === squire.uid
-  )!;
-  const after = acted.state.heroes.find((unit) => unit.uid === squire.uid)!;
-  assert.equal(after.hp, squire.hp - 3);
+  const steps = endTurnSteps(burning);
+  const actedAt = steps.findIndex((step) => step.actorUid === squire.uid);
+  // The tick is its own beat just before the action.
+  const before = steps[actedAt - 1]!.state.heroes.find((unit) => unit.uid === squire.uid)!;
+  assert.equal(before.hp, squire.hp - 3);
+  assert.equal(before.statuses.burn, 1);
+  // The action itself does not tick Burn again.
+  const after = steps[actedAt]!.state.heroes.find((unit) => unit.uid === squire.uid)!;
+  assert.equal(after.burnDamageTaken, 3);
   assert.equal(after.statuses.burn, 1);
+});
+
+void test('Burn ticks once for a two-action enemy, not after each move', () => {
+  const start = dragonFight();
+  const dragon = start.heroes[0]!;
+  const steps = endTurnSteps({ ...start, heroes: [addStatus(dragon, 'burn', 8)] });
+  assert.equal(steps.filter(step => step.actorUid === dragon.uid).length, 2);
+  const after = steps.at(-1)!.state.heroes.find(unit => unit.uid === dragon.uid)!;
+  assert.equal(after.burnDamageTaken, 8);
+  assert.equal(after.statuses.burn, 4);
 });
 
 void test('a burning villain burns at the end of its turn', () => {
