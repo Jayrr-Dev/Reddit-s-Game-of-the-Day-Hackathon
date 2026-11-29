@@ -15,6 +15,11 @@ export type GameIcon = { path: string; author: string; source: string };
 
 // --- ICONS ---
 export const GAME_ICONS: Record<Exclude<GlyphName, 'eyeOff' | 'vomit' | 'accuracyEye' | 'fatigueOrb' | 'cleanseSpark' | 'longrangeArrow' | 'buffUp' | 'ruleX' | 'iceCube'>, GameIcon> = {
+  dispelSeal: {
+    author: 'Villain Run',
+    source: '',
+    path: 'M420 108C338 24 203 18 113 87 29 151 15 270 72 360l49-31c-44-69-33-155 27-201 66-51 166-45 227 17z M452 152l-51 30c40 63 25 154-32 200-63 51-157 47-218-12l-41 43c83 79 209 86 297 15 80-63 99-181 45-276z M300 95 148 267l89-7-28 149 155-174-93 9z',
+  },
   sword: {
     author: 'Lorc',
     source: 'https://game-icons.net/1x1/lorc/broadsword.html',

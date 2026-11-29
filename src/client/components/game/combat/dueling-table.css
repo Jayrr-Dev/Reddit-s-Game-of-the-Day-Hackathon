@@ -1157,7 +1157,8 @@
   background: linear-gradient(#fff0c9, #ddbc85 75%, #bd945a);
 }
 .card-type-plaque svg:not(.card-magic-icon) { filter: drop-shadow(0 0 .6px #28190e); }
-.card-magic-icon > path:first-child {
+.card-magic-icon > path:first-child,
+.card-cleanse-icon > path {
   stroke: #000;
   stroke-width: 1px;
   stroke-linejoin: round;

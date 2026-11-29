@@ -26,6 +26,7 @@ export type GlyphName =
   | 'accuracyEye'
   | 'fatigueOrb'
   | 'cleanseSpark'
+  | 'dispelSeal'
   | 'longrangeArrow'
   | 'buffUp'
   | 'ruleX'
