@@ -7,7 +7,7 @@
 
 import { healingAmount } from './character.ts';
 import { preferredRow, targetRuleOf } from './battlefield.ts';
-import { bonusUsesOf, volleyHitsOf } from './skills.ts';
+import { bonusUsesOf, isSpellpierceOn, volleyHitsOf } from './skills.ts';
 import { getCard, hitsPerPlay, isKeywordOn, type CardId } from './cards.ts';
 import {
   afflictionAmount,
@@ -16,11 +16,13 @@ import {
   buffedAttackDamage,
   guardAmount,
   protectionCut,
+  protectedAmount,
+  dispellableBuffsOf,
   reapDamage,
 } from './combatant.ts';
 import { foldPerHitAfflictions, getHero, type HeroId } from './heroes.ts';
 import { HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
-import { cardHasKeyword, foldImbuedDamage, guardApplications, imbuedEffects } from './imbue.ts';
+import { cardHasKeyword, foldImbuedDamage, guardApplications, imbuedEffects, piercingCountOf } from './imbue.ts';
 import {
   ELEMENT_ON_HIT,
   BUFF_KEYWORDS,
@@ -340,7 +342,8 @@ export const describeCardEffect = (
   attacker?: Combatant,
   target?: HeroUnit,
   isRampage = false,
-  guardRepeats = guardApplications(cardDef, [])
+  guardRepeats = guardApplications(cardDef, []),
+  ignoresProtection = false
 ): string => {
   const isMelee = !cardDef.reach;
   switch (effect.kind) {
@@ -352,7 +355,8 @@ export const describeCardEffect = (
         ? damageOf(effect.amount, attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge)
         : effect.amount;
       const isAimed = target !== undefined && effect.target === 'one';
-      const amount = isAimed ? cardHitOn(target, perHit, cardDef, attacker?.skillPicks) : perHit;
+      const raw = isAimed ? cardHitOn(target, perHit, cardDef, attacker?.skillPicks) : perHit;
+      const amount = isAimed && !ignoresProtection && target.statuses.protection > 0 ? protectedAmount(target, raw) : raw;
       return `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
     case 'hex':
@@ -378,7 +382,7 @@ export const describeCardEffect = (
       // Unaimed, the damage is unknown: the hint line says what it scales with.
       if (!target) return 'Damage ?';
       const amount = attacker ? reapDamage(target.statuses.hex, effect.multiplier, attacker) : target.statuses.hex * effect.multiplier;
-      return `Damage ${amount}`;
+      return `Damage ${target.statuses.protection > 0 ? protectedAmount(target, amount) : amount}`;
     }
     case 'guard': {
       const amount = attacker
@@ -965,7 +969,15 @@ export const describeCardRules = (
   const damageEffects = own.filter(effect => effect.kind === 'damage');
   const trailingHitLines: string[] = [];
   const isRampage = cardHasKeyword(cardId, imbues, 'rampage');
+  const ignoresProtection = piercingCountOf(cardId, imbues) > 0 ||
+    (attacker !== undefined && isSpellpierceOn(attacker, cardDef.type));
+  let previewTarget = target;
   const lines = actionOrder(own).flatMap((effect) => {
+    // Do not predict which random buff Dispel removes. Only drop Protection
+    // from the preview when the early Dispel is guaranteed to remove it.
+    if (effect.kind === 'dispel' && previewTarget?.statuses.protection &&
+        effect.amount >= dispellableBuffsOf(previewTarget, getHero(previewTarget.heroId).armor ?? 0).length)
+      previewTarget = { ...previewTarget, statuses: { ...previewTarget.statuses, protection: 0 } };
     if (effect.kind === 'buff' && effect.buff === 'sharpshooter') return sharpshooterLines(effect.amount);
     if (effect.kind === 'buff') {
       const grant = BUFF_KEYWORDS.find(entry => entry.buff === effect.buff);
@@ -975,9 +987,10 @@ export const describeCardRules = (
       effect,
       cardDef,
       attacker,
-      target,
+      previewTarget,
       isRampage,
-      guardRepeats
+      guardRepeats,
+      ignoresProtection
     );
     if (effect.kind === 'damage') {
       const hits = hitsOf(effect.hits);

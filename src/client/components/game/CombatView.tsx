@@ -408,7 +408,7 @@ export const CombatView = ({
         old.uid === unit.uid && (old.row !== unit.row || old.col !== unit.col)));
       if (moved.length) {
         const rate = [.88, .92, .95][moved[0]!.uid % 3] ?? .92;
-        if (moved.some(unit => unit.heroId === 'archangelMikhael')) playSound('charge', 1, .82);
+        if (!heroTurn.isMikhaelDescent && moved.some(unit => unit.heroId === 'archangelMikhael')) playSound('charge', 1, .82);
         if (moved.some(unit => unit.heroId !== 'archangelMikhael')) playSound('enemyStep', rate, .68);
       }
     }
@@ -429,12 +429,17 @@ export const CombatView = ({
       playCombatImpact(card?.type, card?.element, card?.edge, gain, heavy, light);
     }
     if (combat.heroes.some(unit => !before.heroes.some(old => old.uid === unit.uid))) playSound('move', .85, .65);
-  }, [combat, heroTurn.arrowStep, heroTurn.bladeStep, heroTurn.isPlaying, incomingImpactDelay, trailDust]);
+  }, [combat, heroTurn.arrowStep, heroTurn.bladeStep, heroTurn.isPlaying, heroTurn.isMikhaelDescent, incomingImpactDelay, trailDust]);
   // A BOSS MOVE WITH A SOUND OF ITS OWN (content/bossMoveCues) SOUNDS AS ITS BEAT BEGINS
   useEffect(() => {
+    if (viewRef.current?.closest('[inert]')) return;
+    if (heroTurn.isMikhaelDescent) {
+      playSound('mikhaelAttackDescent', 1, .84);
+      return;
+    }
     const cue = beatCueOf(heroTurn.cueBeat);
-    if (cue && !viewRef.current?.closest('[inert]')) playSound(cue.sound, 1, cue.gain);
-  }, [heroTurn.cueBeat]);
+    if (cue) playSound(cue.sound, 1, cue.gain);
+  }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent]);
   const bossEntrance = useBossEntrance(combat.heroes, bossIntros);
   const isAnimating = heroTurn.isPlaying || cardHits.isPlaying;
   const incomingDamage = useMemo(() => heroTurn.isPlaying ? 0 : potentialEnemyHpLoss(realCombat), [heroTurn.isPlaying, realCombat]);

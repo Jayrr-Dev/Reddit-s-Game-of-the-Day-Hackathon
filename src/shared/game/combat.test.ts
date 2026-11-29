@@ -3583,7 +3583,8 @@ void test('Scorn scales only the Hex-derived part of Reap before mitigation, and
   const enemy = addStatus(battle.heroes[0]!, 'hex', 5);
   const target = { ...enemy, guard: 4, statuses: { ...enemy.statuses, protection: 1 } };
   const boosted = 16 * 2 + 30;
-  assert.ok(describeCard('reap', battle.player, target).includes('Damage ' + boosted));
+  assert.ok(describeCard('reap', battle.player, enemy).includes('Damage ' + boosted));
+  assert.ok(describeCard('reap', battle.player, target).includes('Damage ' + protectedAmount(target, boosted)));
   const struck = playCard({ ...battle, heroes: [target] }, 0, target.uid).heroes[0]!;
   assert.equal(struck.hp + (struck.hexDamageTaken ?? 0), takeHit(target, boosted, 'magic').hp);
   assert.equal(struck.hexDamageTaken ?? 0, 0, 'Reap uses Hex but does not apply it or trigger growth');

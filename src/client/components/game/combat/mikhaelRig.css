@@ -82,3 +82,10 @@
   .mikhael-gate-star-bloom, .mikhael-gate-star-rays { animation: none; }
   .mikhael-gate-star-bloom { opacity: .8; }
 }
+
+/* Warm rim light belongs to the figure only, not its intent or health. */
+[data-mikhael-gold] { transition: filter 340ms ease-out; }
+[data-mikhael-gold="true"] { filter: drop-shadow(0 0 12px #ffc347aa) drop-shadow(0 0 3px #fff0ad); }
+@media (prefers-reduced-motion: reduce) {
+  [data-mikhael-gold] { transition: none; }
+}

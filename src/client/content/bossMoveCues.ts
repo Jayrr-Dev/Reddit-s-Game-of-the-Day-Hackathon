@@ -28,7 +28,7 @@ const BOSS_MOVE_CUES: Partial<Record<HeroId, Record<string, MoveCues>>> = {
     'Heavenbreaker Charge': { start: { sound: 'griffonDiveWhoosh', gain: 0.9 } },
     "The Taxiarch's Ascension": { start: { sound: 'tempestWings', gain: 0.87 } },
     'Judgment from Above': {
-      start: { sound: 'griffonDiveWhoosh', gain: 0.85 },
+      start: { sound: 'mikhaelAttackDescent', gain: 0.84 },
       impact: { sound: 'griffonDive', gain: 0.87 },
     },
     "The Taxiarch’s Sentence": { start: { sound: 'charge', gain: 0.86 } },

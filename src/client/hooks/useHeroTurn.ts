@@ -200,6 +200,10 @@ export const useHeroTurn = (
 ) => {
   const [playback, setPlayback] = useState<Playback | null>(null);
   const step = playback?.steps[playback.index];
+  const previous = playback?.steps[playback.index - 1];
+  const isMikhaelDescent = !!step?.attackType && !step.isCharge && step.state.heroes.some(unit =>
+    unit.uid === step.actorUid && unit.heroId === 'archangelMikhael' && unit.statuses.aloft === 0 &&
+    previous?.state.heroes.some(prior => prior.uid === unit.uid && prior.statuses.aloft > 0));
   const gateLaunch = useRef<{ seed: number; at: number } | undefined>(undefined);
 
   // NEXT BEAT AFTER A PAUSE; AFTER THE LAST ONE, COMMIT THE REAL ACTION
@@ -245,7 +249,8 @@ export const useHeroTurn = (
     attackType: step?.attackType ?? null,
     bossImpact: bossImpactOf(step),
     /** The beat on screen, when its move has a sound of its own to start. */
-    cueBeat: beatCueOf(step) ? step : undefined,
+    cueBeat: isMikhaelDescent || beatCueOf(step) ? step : undefined,
+    isMikhaelDescent,
     bladeStep: isBladeAttack(step) ? step : undefined,
     angelMageCasting: !!step && !step.isCharge && step.attackType === 'magic' &&
       step.state.heroes.some(unit => unit.uid === step.actorUid && unit.heroId === 'angelMage'),

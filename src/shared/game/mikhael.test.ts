@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combatOutcome, createHeroUnit, endTurn, endTurnSteps, plannedHeroMove, playCard, startCombat, type TurnStep } from './combat.ts';
 import { getHero, MIKHAEL_CHARGE_NAME } from './heroes.ts';
-import { describeHeroIntent } from './describe.ts';
+import { describeCard, describeHeroIntent } from './describe.ts';
 import { protectedAmount } from './combatant.ts';
 import { preferredRow } from './battlefield.ts';
 import { HEAVEN_GATES_NAME } from './heavenGates.ts';
@@ -244,4 +244,23 @@ void test("Marshal's Ward displays and grants 10% of Mikhael's max HP, not curre
   assert.equal(intent?.label, 'Guard 160 · 10% max HP');
   const ward = endTurnSteps({ ...start, heroes: [boss] }).find(beat => beat.move?.name.includes('Ward'));
   assert.equal(ward?.state.heroes[0]?.guard, 160);
+});
+
+void test('Card damage previews account for Protection IV and VI, except guaranteed Dispel and Piercing', () => {
+  const state = startCombat({ hp: 333, maxHp: 333, deck: ['chaosBolt'],
+    heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  const boss = state.heroes[0]!;
+  const line = (card: 'chaosBolt' | 'blackArrow' | 'dispel', foe: HeroUnit) =>
+    describeCard(card, state.player, foe).find(rule => rule.startsWith('Damage '));
+  const raw = Number(line('chaosBolt', boss)?.slice(7));
+  assert.ok(raw > 1);
+  for (const tier of [4, 6]) {
+    const protectedBoss = { ...boss, statuses: { ...boss.statuses, protection: tier } };
+    assert.equal(line('chaosBolt', protectedBoss), 'Damage ' + Math.ceil(raw * .05));
+    assert.ok(describeCard('chaosBolt', state.player, protectedBoss).includes('Burn 2'));
+    assert.equal(line('blackArrow', protectedBoss), line('blackArrow', boss));
+    assert.equal(line('dispel', protectedBoss), line('dispel', boss));
+    assert.equal(line('dispel', { ...protectedBoss,
+      statuses: { ...protectedBoss.statuses, instinct: 1 } }), 'Damage 1');
+  }
 });

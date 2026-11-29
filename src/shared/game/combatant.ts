@@ -731,18 +731,18 @@ export const disruptStatus = <T extends Combatant>(
 };
 
 /** Only active boons are removed: not Guard, afflictions, innate Armor or flight. */
+export const dispellableBuffsOf = (target: Combatant, innateArmor = 0): StatusId[] =>
+  (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).filter(id =>
+    id !== 'aloft' && !STATUS_IS_AFFLICTION[id] && target.statuses[id] > (id === 'armor' ? innateArmor : 0)
+  );
+
 export const dispelBuffs = <T extends Combatant>(
   target: T,
   count: number,
   rng: RngState,
   innateArmor = 0
 ): readonly [T, RngState, readonly StatusId[]] => {
-  const buffIds = (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).filter(
-    (id) =>
-      id !== 'aloft' &&
-      !STATUS_IS_AFFLICTION[id] &&
-      target.statuses[id] > (id === 'armor' ? innateArmor : 0)
-  );
+  const buffIds = dispellableBuffsOf(target, innateArmor);
   const removed: StatusId[] = [];
   let unit = target;
   let next = rng;

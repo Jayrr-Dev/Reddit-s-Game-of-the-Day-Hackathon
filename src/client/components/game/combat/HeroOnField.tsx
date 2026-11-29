@@ -20,7 +20,7 @@ import {
 import { rowLabel } from '../../../../shared/game/describe';
 import { HORIZON_SLOT_SPAN, rowPerspective } from './rowPerspective';
 import { getHero } from '../../../../shared/game/heroes';
-import { BATTLEFIELD_COLUMNS } from '../../../../shared/game/rules';
+import { BATTLEFIELD_COLUMNS, TIERED_MAX_TIER } from '../../../../shared/game/rules';
 import type {
   Combatant,
   HeroRow,
@@ -590,6 +590,7 @@ export const HeroOnField = memo(function HeroOnField({
                   style={swayStyle(unit)}
                 >
                   <div
+                    data-mikhael-gold={isMikhael ? unit.statuses.protection >= TIERED_MAX_TIER : undefined}
                     className={`h-full w-full ${isDeep(unit) || unit.heroId === 'apollyonSeraph' || unit.heroId === 'lightLordMori' || unit.heroId === 'mageBorneAzula' || unit.heroId === 'grandangelCherubiel' || unit.heroId === 'zadkielOfDominations' || unit.heroId === 'mageBorneAstra' || unit.heroId === 'grandangelGeonosis' || unit.heroId === 'grandangelRaziel' || unit.heroId === 'grandangelCerviel' || unit.heroId === 'cervielBow' || unit.heroId === 'archangelMikhael' || (unit.heroId === 'angelArcher' && unit.row === 'back') ? '' : ROW_TINT_CLASS[unit.row]} ${aim === 'legal' ? 'animate-pulse' : ''}`}
                   >
                     {/* SELECTED: a soft gold glow (dueling-table.css) on its own
