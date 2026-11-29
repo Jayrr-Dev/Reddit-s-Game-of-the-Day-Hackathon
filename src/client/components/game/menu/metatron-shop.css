@@ -27,7 +27,8 @@
   z-index: -10;
   container-type: size;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 45%, #372842, #211826 76%);
+  --cave-shadow: #211826;
+  background: radial-gradient(ellipse at 50% 45%, #372842, var(--cave-shadow) 76%);
 }
 .metatron-scene-frame {
   --scene-gutter: clamp(.5rem, min(1.8cqh, 2cqw), 1.25rem);
@@ -43,12 +44,25 @@
   position: absolute;
   inset: 0;
   isolation: isolate;
+  border-radius: clamp(1rem, 3.5cqw, 3rem);
+  overflow: clip;
   /* Hide the source painting's rectangular seam without cutting off the scene. */
   --scene-feather: clamp(4px, 1.2cqw, 20px);
   mask-image:
     linear-gradient(to right, transparent, #000 var(--scene-feather), #000 calc(100% - var(--scene-feather)), transparent),
     linear-gradient(to bottom, transparent, #000 var(--scene-feather), #000 calc(100% - var(--scene-feather)), transparent);
   mask-composite: intersect;
+}
+/* A rounded, cave-purple vignette, not a separate black rim. */
+.metatron-scene-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse closest-side at center,
+    transparent 70%,
+    color-mix(in srgb, var(--cave-shadow) 34%, transparent) 91%,
+    color-mix(in srgb, var(--cave-shadow) 82%, transparent) 119%,
+    var(--cave-shadow) 148%);
 }
 /* Fill landscape layouts close to the artwork's ratio. Only the outer
    ceiling/floor margins can leave the frame; the cave sides stay intact. */
