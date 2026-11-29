@@ -166,7 +166,7 @@ type HeroLook = {
 
 // --- CONSTANTS ---
 /** How long a damage number stays on screen (matches --animate-hit-pop). */
-const HIT_POP_MS = 1400;
+const HIT_POP_MS = 700;
 const POP_CLUSTER_MS = 240;
 export const POP_LABEL_STEP_MS = 40;
 export const POP_LABEL_MAX_DELAY_MS = 120;
