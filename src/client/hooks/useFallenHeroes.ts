@@ -18,6 +18,11 @@ export const HERO_DEATH_MS = 520;
 export const BOSS_DEATH_MS = 1800;
 /** A short beat after the last death before reinforcements march in. */
 const REINFORCEMENT_BREATH_MS = 140;
+/**
+ * The least time a cleared field holds before anything replaces it (the
+ * next wave, horde or the victory screen), so a wipe reads as a moment.
+ */
+export const CLEARED_FIELD_HOLD_MS = 1400;
 /** Stand-in death length when the player asked for less motion. */
 const REDUCED_MOTION_DEATH_MS = 200;
 
@@ -43,9 +48,11 @@ const deathMsOf = (unit: HeroUnit): number =>
  * How long a cleared field waits before the next wave or horde arrives,
  * so every death plays out in full instead of overlapping the newcomers.
  */
-export const deathHandoffMs = (bossFell: boolean): number =>
-  (prefersReducedMotion() ? REDUCED_MOTION_DEATH_MS : bossFell ? BOSS_DEATH_MS : HERO_DEATH_MS) +
-  REINFORCEMENT_BREATH_MS;
+export const deathHandoffMs = (bossFell: boolean): number => {
+  if (prefersReducedMotion()) return REDUCED_MOTION_DEATH_MS + REINFORCEMENT_BREATH_MS;
+  const deathMs = bossFell ? BOSS_DEATH_MS : HERO_DEATH_MS;
+  return Math.max(CLEARED_FIELD_HOLD_MS, deathMs + REINFORCEMENT_BREATH_MS);
+};
 
 // --- HOOK ---
 /** Returns the heroes whose death animation is playing right now. */

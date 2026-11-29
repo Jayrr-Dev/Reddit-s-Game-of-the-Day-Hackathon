@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { playCardSteps } from '../../shared/game/combat';
 import { rowDepth } from '../../shared/game/battlefield';
 import { prefersReducedMotion } from '../lib/motion';
+import { CLEARED_FIELD_HOLD_MS } from './useFallenHeroes';
 import { didShockBurst, isDefeated } from '../../shared/game/combatant';
 import type { PlayCardAction, RunAction } from '../../shared/game/run';
 import type { CombatState } from '../../shared/game/types';
@@ -74,7 +75,7 @@ const holdMsOf = (playback: Playback, hasFollowingWave: boolean): number => {
   const justPulled = beats[index + 1] && beats[index]?.heroes.some(unit =>
     prior.heroes.some(old => old.uid === unit.uid && rowDepth(unit.row) < rowDepth(old.row)));
   if ((justPulled || playback.displacements.has(index)) && !prefersReducedMotion()) return KNOCKBACK_SLIDE_MS;
-  if (isLastLethalBeat(playback)) return hasFollowingWave ? HIT_STAGGER_MS : 1400;
+  if (isLastLethalBeat(playback)) return hasFollowingWave ? HIT_STAGGER_MS : CLEARED_FIELD_HOLD_MS;
   if (isKnockbackSlide(playback) && !prefersReducedMotion()) return KNOCKBACK_SLIDE_MS;
   return isShockNext(playback) ? SHOCK_STAGGER_MS : HIT_STAGGER_MS;
 };
