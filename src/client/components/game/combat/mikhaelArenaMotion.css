@@ -37,3 +37,35 @@
 }
 @keyframes taxiarch-storm-eye { to { transform:rotate(1turn); } }
 @media (prefers-reduced-motion:reduce) { .taxiarch-vortex-disc { animation:none; } }
+
+/* Skybreak lights the vortex and clouds, with falling branches behind the combat figures. */
+.mikhael-storm-charge { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.mikhael-storm-web { position:absolute; inset:0; width:100%; height:100%; }
+.mikhael-storm-illumination {
+  position:absolute; inset:0; mix-blend-mode:screen;
+  background:radial-gradient(ellipse 60% 42% at 50% 18%, #fff1bd 1%, #f9cd71a6 13%, #7aa6f278 48%, transparent 100%);
+  animation:mikhael-sky-light 500ms ease-out both;
+}
+[data-mikhael-storm-beat="-1"] .mikhael-storm-illumination { animation:mikhael-storm-gather 470ms ease-in both; }
+[data-mikhael-storm-beat="2"] .mikhael-storm-illumination { animation-duration:620ms; }
+.mikhael-sky-arc, .mikhael-rain-glow, .mikhael-rain-core {
+  fill:none; stroke-linejoin:bevel; stroke-linecap:round;
+}
+.mikhael-sky-arc { stroke:#fff2c5; stroke-width:2px; animation:mikhael-sky-light 290ms ease-out both; }
+.mikhael-storm-core { fill:#fff1bf; animation:mikhael-storm-gather 290ms ease-out both; }
+[data-mikhael-storm-beat="2"] .mikhael-storm-core { animation:mikhael-sky-light 575ms ease-out both; }
+.mikhael-rain-glow { stroke:#86a7ff; stroke-width:7px; opacity:.53; }
+.mikhael-rain-core { stroke:#fff0c1; stroke-width:2.3px; }
+.mikhael-storm-rain { animation:mikhael-lightning-rain 430ms cubic-bezier(.18,.59,.35,1) both; }
+@keyframes mikhael-sky-light { 0%,100%{opacity:0} 16%{opacity:.83} 43%{opacity:.49} }
+@keyframes mikhael-storm-gather { from{opacity:0} to{opacity:.48} }
+@keyframes mikhael-lightning-rain {
+  0% { opacity:0; clip-path:inset(0 0 78% 0); }
+  18% { opacity:.92; }
+  42% { clip-path:inset(0); opacity:.88; }
+  100% { clip-path:inset(0); opacity:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .mikhael-storm-illumination { display:none; }
+  .mikhael-storm-rain, .mikhael-sky-arc, .mikhael-storm-core { animation:none; opacity:.45; }
+}

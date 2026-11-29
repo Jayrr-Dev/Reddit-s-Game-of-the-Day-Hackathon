@@ -55,6 +55,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   const step = steps[index];
   const next = steps[index + 1];
   const before = steps[index - 1];
+  if (step?.skyChargeBeat !== undefined) return step.skyChargeBeat === -1 ? 470 : step.skyChargeBeat === 2 ? 630 : 285;
   if (step?.heavenVolley) {
     if (step.heavenVolley.index < 0) return HEAVEN_GATE_FLIGHT_MS;
     return next?.heavenVolley ? heavenGateImpactMs(next.heavenVolley.index) - heavenGateImpactMs(step.heavenVolley.index)
@@ -101,6 +102,7 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
     ...(step.move?.isSignature ? { isCharging: step.isCharge === true } : {}),
     isTwoHanded: step.move?.isTwoHanded ?? false,
     ...(step.move && { moveName: step.move.name }),
+    ...(step.skyChargeBeat !== undefined && { skyChargeBeat: step.skyChargeBeat }),
     ...(wolfAttack === undefined ? {} : { wolfAttack }),
     ...(khanAttackPhase === undefined ? {} : { khanAttackPhase }),
     ...(step.cervielVolleyKey === undefined ? {} : { cervielVolleyKey: step.cervielVolleyKey }),
@@ -252,7 +254,7 @@ export const useHeroTurn = (
     acting: playback ? actingAt(playback.steps, playback.index) : NOBODY_ACTING,
     /** How the attack on screen right now lands (it colours your hits). */
     attackType: step?.attackType ?? null,
-    bossImpact: bossImpactOf(step),
+    bossImpact: step?.skyChargeBeat === 2 ? { sound: 'tempestSkyBreaker', gain: .91 } as const : bossImpactOf(step),
     /** The beat on screen, when its move has a sound of its own to start. */
     cueBeat: isMikhaelDescent || beatCueOf(step) ? step : undefined,
     isMikhaelDescent,
@@ -265,8 +267,9 @@ export const useHeroTurn = (
     arrowStep: step && !step.isCharge && step.attackType && step.actorUid !== null && actionOf(step, step.actorUid).style === 'range' ? step : undefined,
     element: step?.attackType === 'magic' ? (step.heavenVolley ? HEAVEN_GATES_ELEMENT : step.move?.element) : undefined,
     /** How many blows the attack on screen right now strikes (0: none). */
-    strikes: step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
+    strikes: step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
     heavenVolley: step?.heavenVolley,
+    skyChargeBeat: step?.skyChargeBeat,
     isPlaying: playback !== null,
     endTurn,
   } as const;

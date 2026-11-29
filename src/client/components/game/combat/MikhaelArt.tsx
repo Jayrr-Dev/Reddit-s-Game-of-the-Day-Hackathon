@@ -41,6 +41,7 @@ const ATTACK_MOTION: Readonly<Record<string, Motion>> = {
 function motionOf(action: HeroAction | null | undefined, spear: boolean): Motion {
   // Sword action clips stay disabled until their motion is approved.
   if (!action || !spear) return 'idle';
+  if (action.skyChargeBeat !== undefined) return action.skyChargeBeat === 2 ? 'last' : 'charge';
   if (action.isCharging) return 'charge';
   const name = action.moveName?.replace(/^Phase 2\s*[^\w]+\s*/, '') ?? '';
   return ATTACK_MOTION[name] ?? (action.style === 'support' ? 'ward' : spear ? 'rift' : 'quake');
@@ -57,7 +58,7 @@ export function MikhaelFigure({ size, phase, action }: { size: HeroSize; phase?:
   if (!spear) return <MikhaelSwordRig size={size} action={action} />;
   const art = '#' + id + '-image';
   const poseY = spear ? 0 : 31;
-  return <svg className="mikhael-rig" data-mikhael-motion={motion} data-mikhael-weapon={spear ? 'spear' : 'sword'}
+  return <svg className="mikhael-rig" data-mikhael-motion={motion} data-mikhael-sky-leg={action?.skyChargeBeat} data-mikhael-weapon={spear ? 'spear' : 'sword'}
     x={0} y={0} width={BODY_WIDTH[size]} height={BODY_HEIGHT} viewBox="-152 -75 1064 920"
     preserveAspectRatio="xMidYMax meet" overflow="visible">
     <defs>

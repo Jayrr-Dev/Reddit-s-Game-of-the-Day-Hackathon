@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { aimHitChance, canPlayCard, combatOutcome, createHeroUnit, endTurn, endTurnSteps, plannedHeroMove, playCard, startCombat, type TurnStep } from './combat.ts';
-import { getHero, MIKHAEL_CHARGE_NAME } from './heroes.ts';
+import { getHero, MIKHAEL_CHARGE_NAME, MIKHAEL_SKY_CHARGE } from './heroes.ts';
 import { describeCard, describeHeroIntent } from './describe.ts';
 import { canMove, move, moveFree, offeredMovement } from './movement.ts';
 import { protectedAmount } from './combatant.ts';
@@ -48,6 +48,24 @@ void test('Mikhael opens with melee, moves to Midline at half HP, and never dies
   assert.equal(cleared.fallen.length, 0);
   assert.equal(cleared.slain, 0);
   assert.equal(getHero('archangelMikhael').survivesDefeat, true);
+});
+
+void test('Skybreak Trinity replaces two spear-phase moves and lands three beats as one action', () => {
+  const hero = getHero('archangelMikhael');
+  assert.ok(!hero.moves.some(move => move.name === MIKHAEL_SKY_CHARGE));
+  assert.ok(!hero.secondPhase!.moves.some(move => ['Grasp of Heaven', 'The Gate Trembles'].includes(move.name)));
+  const index = hero.secondPhase!.moves.findIndex(move => move.name === MIKHAEL_SKY_CHARGE);
+  const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  const actor = { ...start.heroes[0]!, moveIndex: index, phase: 2 as const, row: 'back' as const, hp: 1000 };
+  const ready = { ...start, heroes: [actor] };
+  assert.equal(plannedHeroMove(actor, [actor])?.move.name, MIKHAEL_SKY_CHARGE);
+  const steps = endTurnSteps(ready);
+  const strikes = steps.filter(step => step.skyChargeBeat !== undefined);
+  assert.deepEqual(strikes.map(step => step.skyChargeBeat), [-1, 0, 1, 2]);
+  assert.deepEqual(strikes.map(step => step.state.player.hp), [333, 317, 301, 252]);
+  assert.deepEqual(strikes.map(step => step.state.heroes[0]?.moveIndex), [index, index, index, index + 1]);
+  assert.deepEqual(endTurn(ready), steps.at(-1)?.state);
+  assert.deepEqual(endTurnSteps(ready), steps);
 });
 
 void test('Heavenbreaker Charge closes from Horizon before hitting and respects a pin', () => {

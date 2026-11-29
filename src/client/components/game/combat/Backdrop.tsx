@@ -28,7 +28,7 @@ import mines from '../../../assets/terrain/mines.webp';
 import cave from '../../../assets/terrain/cave.webp';
 import dungeon from '../../../assets/terrain/dungeon.webp';
 import riverBridge from '../../../assets/terrain/river-bridge.webp';
-import { MikhaelArenaMotion, MikhaelStormSky } from './MikhaelArenaMotion';
+import { MikhaelArenaMotion, MikhaelStormSky, MikhaelStormCharge } from './MikhaelArenaMotion';
 import { useProgressiveImage } from '../../../hooks/useProgressiveImage';
 
 // Each artwork's distant road, gate or clearing, in image percentages.
@@ -64,10 +64,11 @@ type BackdropProps = {
   bossArena?: BossArena | undefined;
   depths: Record<HeroRow, number>;
   hasHorizon: boolean;
+  skyChargeBeat?: -1 | 0 | 1 | 2 | undefined;
 };
 
 /** Feather each stretch of ground into the one behind it as the camera moves. */
-export const Backdrop = memo(function Backdrop({ terrainIndex, bossArena, depths, hasHorizon }: BackdropProps) {
+export const Backdrop = memo(function Backdrop({ terrainIndex, bossArena, depths, hasHorizon, skyChargeBeat }: BackdropProps) {
   const [scene, vanishingX, horizon] = bossArena
     ? [bossArena.image, bossArena.vanishingX, bossArena.horizon]
     : scenes[terrainIndex % scenes.length] ?? scenes[0];
@@ -102,6 +103,7 @@ export const Backdrop = memo(function Backdrop({ terrainIndex, bossArena, depths
         }} />
       ))}
       {bossArena?.motion === 'taxiarch' && <MikhaelArenaMotion />}
+      {skyChargeBeat !== undefined && <MikhaelStormCharge key={skyChargeBeat} beat={skyChargeBeat} />}
     </div>
   );
 });

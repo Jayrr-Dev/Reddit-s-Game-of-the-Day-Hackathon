@@ -38,6 +38,7 @@ export type BattlefieldViewProps = {
   player: Combatant;
   terrainIndex: number;
   bossArena?: BossArena | undefined;
+  skyChargeBeat?: HeroAction['skyChargeBeat'];
   travelRows: number;
   focusUid: number | null;
   selectedUid: number | null;
@@ -114,6 +115,7 @@ export const BattlefieldView = ({
   player,
   terrainIndex,
   bossArena,
+  skyChargeBeat,
   travelRows,
   focusUid,
   selectedUid,
@@ -165,7 +167,7 @@ export const BattlefieldView = ({
     >
       <div className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ ...cssVars({ '--travel-rows': travelRows }), transformOrigin: '50% var(--horizon)' }}>
-          <Backdrop terrainIndex={terrainIndex} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} />
+          <Backdrop terrainIndex={terrainIndex} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} />
           <div aria-hidden="true" data-cerviel-dark={cervielDark ? '' : undefined}
             className="pointer-events-none absolute inset-0 bg-[#090611] transition-opacity duration-[1300ms] motion-reduce:transition-none"
             style={{ opacity: cervielDark ? 0.57 : 0 }} />

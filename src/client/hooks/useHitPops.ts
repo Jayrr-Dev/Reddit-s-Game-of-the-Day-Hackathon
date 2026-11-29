@@ -89,6 +89,7 @@ export type Hit = {
   bossImpact?: Cue;
   /** Gate volley and index that supply the blast's exact landing spot. */
   heavenGate?: HeavenVolley | undefined;
+  skyChargeBeat?: 0 | 1 | 2 | undefined;
   /** Stacks remaining after an actual Shock amplification. */
   amplifiedShock?: number;
   /** Stacks on the recipient when Shock applied or just before a burst. */
@@ -721,7 +722,8 @@ export const usePlayerHits = (
   edge?: MeleeEdge,
   impactDelay = 0,
   bossImpact?: Cue,
-  heavenGate?: HeavenVolley
+  heavenGate?: HeavenVolley,
+  skyChargeBeat?: -1 | 0 | 1 | 2
 ): { pops: PlayerHitPop[]; health: Health } => {
   const [pops, add] = usePopQueue<Hit>(history);
   const [health, setHealth] = useState<Health>({ hp: player.hp, maxHp: player.maxHp });
@@ -747,7 +749,8 @@ export const usePlayerHits = (
     );
     const [firstBlow, ...laterBlows] = found
       ? splitIntoBlows({ ...found, source: source ?? undefined, element, edge,
-        heavenGate: heavenGate && heavenGate.index >= 0 ? heavenGate : undefined }, strikes, last.player.hp)
+        heavenGate: heavenGate && heavenGate.index >= 0 ? heavenGate : undefined,
+        skyChargeBeat: skyChargeBeat === -1 ? undefined : skyChargeBeat }, strikes, last.player.hp)
       : [];
     const gains = villainGainsBetween(last.player, player);
     const misses = missesBetween(last.player, player);
@@ -795,7 +798,7 @@ export const usePlayerHits = (
       const id = window.setTimeout(() => { timers.delete(id); present(hits, impact); }, delay);
       timers.add(id);
     }
-  }, [player, turn, source, strikes, element, edge, impactDelay, bossImpact, heavenGate, add]);
+  }, [player, turn, source, strikes, element, edge, impactDelay, bossImpact, heavenGate, skyChargeBeat, add]);
 
   return { pops, health: { ...health, hp: Math.max(0, Math.min(health.maxHp, health.hp)) } };
 };

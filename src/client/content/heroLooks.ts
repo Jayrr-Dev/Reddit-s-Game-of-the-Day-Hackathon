@@ -538,6 +538,7 @@ export type HeroAction = {
   isTwoHanded: boolean;
   moveName?: string;
   cervielVolleyKey?: number;
+  skyChargeBeat?: -1 | 0 | 1 | 2;
   khanAttackPhase?: 'cleave' | 'charge' | 'slam' | 'signature-preview';
   wolfAttack?: WolfAttack;
 };

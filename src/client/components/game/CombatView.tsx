@@ -446,13 +446,19 @@ export const CombatView = ({
   // A BOSS MOVE WITH A SOUND OF ITS OWN (content/bossMoveCues) SOUNDS AS ITS BEAT BEGINS
   useEffect(() => {
     if (viewRef.current?.closest('[inert]')) return;
+    const skyBeat = heroTurn.skyChargeBeat;
+    if (skyBeat !== undefined) {
+      if (skyBeat < 0) playSound('tempestCharge', 1.04, .72);
+      else if (skyBeat < 2) playSound('griffonDiveWhoosh', skyBeat === 0 ? 1.24 : 1.13, .68);
+      return;
+    }
     if (heroTurn.isMikhaelDescent) {
       playSound('mikhaelAttackDescent', 1, .84);
       return;
     }
     const cue = beatCueOf(heroTurn.cueBeat);
     if (cue) playSound(cue.sound, 1, cue.gain);
-  }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent]);
+  }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent, heroTurn.skyChargeBeat]);
   const bossEntrance = useBossEntrance(combat.heroes, bossIntros);
   const isAnimating = heroTurn.isPlaying || cardHits.isPlaying;
   const { damage: incomingDamage, hex: hexDamage } = useMemo(() =>
@@ -596,7 +602,8 @@ export const CombatView = ({
     heroTurn.bladeStep ? 'sharp' : undefined,
     incomingImpactDelay,
     heroTurn.bossImpact,
-    volley
+    volley,
+    heroTurn.skyChargeBeat
   );
   useEffect(() => {
     if (viewRef.current?.closest('[inert]')) return;
@@ -695,6 +702,7 @@ export const CombatView = ({
             travelRows={combat.travelRows ?? 0}
             terrainIndex={terrainIndex}
             bossArena={bossArena}
+            skyChargeBeat={heroTurn.skyChargeBeat}
             focusUid={controls.focusUid}
             selectedUid={controls.selectedUid}
             aimOf={controls.aimOf}

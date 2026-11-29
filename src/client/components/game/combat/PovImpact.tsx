@@ -87,6 +87,7 @@ const seedOf = (pop: PlayerHitPop): number => pop.id * 7;
 
 /** Use the flight destination for Gate hits; other attacks keep their normal scatter. */
 const hitPlace = (pop: PlayerHitPop): CSSProperties => {
+  if (pop.skyChargeBeat !== undefined) return { left: [32, 68, 50][pop.skyChargeBeat] + '%', top: '55%' };
   if (!pop.heavenGate) return markPlace(seedOf(pop));
   const { x, y } = heavenGateAim(pop.heavenGate.seed, pop.heavenGate.index);
   return { left: x + '%', top: y + '%' };
@@ -113,9 +114,9 @@ const shake = (element: HTMLElement | null, scale: number) => {
 const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   const seed = seedOf(pop);
   const style = hitPlace(pop);
-  if (pop.heavenGate) return (
+  if (pop.heavenGate || pop.skyChargeBeat !== undefined) return (
     <span className="absolute size-[clamp(224px,44cqw,410px)] -translate-1/2" style={style}
-      data-heaven-hit={pop.heavenGate.index}>
+      data-heaven-hit={pop.heavenGate?.index} data-skybreak-hit={pop.skyChargeBeat}>
       <MagicBurst id={seed} damage={pop.amount} holyBlast />
     </span>
   );
@@ -182,7 +183,7 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
 const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
   <span
     className="combat-pop-label absolute -translate-1/2 whitespace-nowrap"
-    style={{ ...hitPlace(pop), ...popLabelStyle(pop.labelSlot, 0, !pop.heavenGate) }}
+    style={{ ...hitPlace(pop), ...popLabelStyle(pop.labelSlot, 0, !pop.heavenGate && pop.skyChargeBeat === undefined) }}
   >
     <HitLine
       amount={pop.amount}

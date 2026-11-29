@@ -588,7 +588,7 @@ export const HeroOnField = memo(function HeroOnField({
         >
           {isBoss(unit) && <BossLanding />}
           <div
-            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
+            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && action.skyChargeBeat === undefined && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
             style={bodyStyle}
           >
             <div

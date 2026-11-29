@@ -89,3 +89,35 @@
 @media (prefers-reduced-motion: reduce) {
   [data-mikhael-gold] { transition: none; }
 }
+
+/* Three consecutive flights. Only the sprite moves; the gameplay lanes stay put. */
+.mikhael-rig[data-mikhael-sky-leg] {
+  --mikhael-flight-x: clamp(60px, 21cqw, 270px);
+  --mikhael-flight-y: clamp(23px, 10cqh, 105px);
+  transform-box: fill-box;
+  transform-origin: 50% 59%;
+}
+.mikhael-rig[data-mikhael-sky-leg="-1"] { animation:mikhael-flight-left 470ms cubic-bezier(.4,.05,.26,1) both; }
+.mikhael-rig[data-mikhael-sky-leg="0"] { animation:mikhael-flight-right 285ms cubic-bezier(.35,.07,.62,1) both; }
+.mikhael-rig[data-mikhael-sky-leg="1"] { animation:mikhael-flight-center 285ms cubic-bezier(.6,.08,.78,.52) both; }
+.mikhael-rig[data-mikhael-sky-leg="2"] { animation:mikhael-flight-settle 530ms ease-out both; }
+.mikhael-rig[data-mikhael-sky-leg]:not([data-mikhael-sky-leg="2"]) .mikhael-rig-wing { animation-duration:.32s; }
+@keyframes mikhael-flight-left {
+  from { transform:none; }
+  to { transform:translate(calc(-1 * var(--mikhael-flight-x)),calc(-1 * var(--mikhael-flight-y))) rotate(-12deg) scale(.86); }
+}
+@keyframes mikhael-flight-right {
+  from { transform:translate(calc(-1 * var(--mikhael-flight-x)),calc(-1 * var(--mikhael-flight-y))) rotate(-12deg) scale(.86); }
+  33% { transform:translate(0,calc(-1.2 * var(--mikhael-flight-y))) rotate(14deg) scale(.92); }
+  to { transform:translate(var(--mikhael-flight-x),calc(-1 * var(--mikhael-flight-y))) rotate(12deg) scale(.86); }
+}
+@keyframes mikhael-flight-center {
+  from { transform:translate(var(--mikhael-flight-x),calc(-1 * var(--mikhael-flight-y))) rotate(12deg) scale(.86); }
+  to { transform:translateY(10px) scale(1.085); }
+}
+@keyframes mikhael-flight-settle {
+  from { transform:translateY(10px) scale(1.085); }
+  36% { transform:translateY(4px) scale(1.035); }
+  to { transform:none; }
+}
+@media (prefers-reduced-motion:reduce) { .mikhael-rig[data-mikhael-sky-leg] { animation:none; } }

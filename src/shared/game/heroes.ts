@@ -174,6 +174,7 @@ const hero = (
 const armored = (def: HeroDef, armor: number): HeroDef => ({ ...def, armor });
 
 // --- CATALOG ---
+export const MIKHAEL_SKY_CHARGE = 'Skybreak Trinity';
 export const MIKHAEL_CHARGE_NAME = 'Heavenbreaker Charge';
 const DIVINE_SHIELD = move('Divine Shield',
   { kind: 'protect', who: 'self', tier: 6, turns: 2 },
@@ -541,8 +542,7 @@ export const HEROES = {
       visual: 'mikhaelSpear',
       moves: [
         move('Light Through the Rift', { ...shoot(35), maxRange: 2 }, burn(5)),
-        move('Grasp of Heaven', { ...shoot(21, 2), maxRange: 2 }, pin(1)),
-        move('The Gate Trembles', guard(20)),
+        { ...move(MIKHAEL_SKY_CHARGE, { ...spell(16), maxRange: 2 }, { ...spell(16), maxRange: 2 }, { ...spell(49), maxRange: 2 }), element: 'lightning' },
         DIVINE_SHIELD,
         signature(move('Spear of the Last Seal', { ...shoot(62), maxRange: 2 }, dispel(), knockBack(1))),
       ],

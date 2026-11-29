@@ -104,7 +104,7 @@ import {
   reapDamage,
 } from './combatant.ts';
 import { isLongRangeOn } from './features.ts';
-import { foldPerHitAfflictions, getHero, type HeroId } from './heroes.ts';
+import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, type HeroId } from './heroes.ts';
 // A cycle (movement.ts reads combatOutcome) is safe: both sides only
 // call each other inside functions, never while loading.
 import { grantMomentum, hasRoomFor, moveFree, moveFromCard } from './movement.ts';
@@ -318,7 +318,8 @@ export const plannedHeroMove = (
         const original = moves[index % moves.length];
         if (!original || !(unit.statuses.malaise > 0 || unit.statuses.hitLimit > 0)) return { move: original, index };
         const effects = original.effects
-          .filter(effect => !(unit.statuses.malaise > 0 && (effect.kind === 'wrath' || effect.kind === 'protect')))
+          .filter((effect, i) => !(unit.statuses.malaise > 0 && (effect.kind === 'wrath' || effect.kind === 'protect')) &&
+          !(unit.statuses.hitLimit > 0 && original.name === MIKHAEL_SKY_CHARGE && i < original.effects.length - 1))
           .map(effect => unit.statuses.hitLimit > 0 && effect.kind === 'attack' && effect.hits > 1
             ? { ...effect, hits: 1 } : effect);
         return { move: effects.length ? { ...original, effects } : undefined, index };
@@ -2471,7 +2472,8 @@ const heroActs = (
   state: CombatState,
   uid: number,
   isLast: boolean,
-  forecast: boolean
+  forecast: boolean,
+  recordAttack?: (state: CombatState) => void
 ): CombatState => {
   const actor = state.heroes.find((unit) => unit.uid === uid);
   if (!actor || isDefeated(state.player)) return state;
@@ -2486,13 +2488,17 @@ const heroActs = (
   const attackBlock = { invincible: false, shockPrimed: state.player.statuses.shock > 0, bleedHits: 0 };
   const acted = effects.reduce<CombatState>((current, effect) => {
     const freshActor = current.heroes.find((unit) => unit.uid === uid) ?? actor;
-    if (isDefeated(current.player)) return current;
-    if (isCloaked(current.player) && isDirectHeroTarget(effect)) return current;
+    if (isDefeated(current.player) || (isCloaked(current.player) && isDirectHeroTarget(effect))) {
+      if (effect.kind === 'attack') recordAttack?.(current);
+      return current;
+    }
     const isSkipped = hasAttack && !hasLanded && isOnVillain(effect);
     if (isSkipped) return current;
     const next = applyHeroEffect(current, freshActor, effect, attackBlock, forecast);
-    if (effect.kind === 'attack')
+    if (effect.kind === 'attack') {
       hasLanded ||= villainWasHit(current.player, next.player);
+      recordAttack?.(next);
+    }
     return next;
   }, hasAttack ? updateHeroes(state, [uid], revealCloak) : state);
 
@@ -2619,6 +2625,7 @@ export type TurnStep = {
   /** The unit whose Burn resolved before its first action. */
   burnUpkeepUid?: number;
   heavenVolley?: HeavenVolley;
+  skyChargeBeat?: -1 | 0 | 1 | 2;
   actorUid: number | null;
   attackType: HeroAttackType | null;
   /** The move just made (null when `actorUid` is). */
@@ -2779,7 +2786,9 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
       // (upkeep runs now).
       const isLast = action === actions || !hasMove || isSoaring(planned.move);
       const attackType = plannedAttackType(actor, current.heroes);
-      const acted = heroActs(current, uid, isLast, forecast);
+      const skyCharge = planned?.move.name === MIKHAEL_SKY_CHARGE;
+      const impacts: CombatState[] = [];
+      const acted = heroActs(current, uid, isLast, forecast, skyCharge && !forecast ? beat => impacts.push(beat) : undefined);
       if (acted !== current) {
         const next = !forecast && planned && attackType ? {
           ...acted,
@@ -2791,7 +2800,15 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
             guardLost: Math.max(0, current.player.guard - acted.player.guard),
           }),
         } : acted;
-        steps.push({
+        // One planned move, one history entry, three independently timed contacts.
+        if (skyCharge && !forecast && planned) {
+          steps.push(
+            { actorUid: uid, attackType: null, move: planned.move, skyChargeBeat: -1, state: current },
+            { actorUid: uid, attackType, move: planned.move, skyChargeBeat: 0, state: impacts.length === 3 ? impacts[0]! : current },
+            { actorUid: uid, attackType, move: planned.move, skyChargeBeat: 1, state: impacts.length === 3 ? impacts[1]! : current },
+            { actorUid: uid, attackType, move: planned.move, skyChargeBeat: 2, state: next },
+          );
+        } else steps.push({
           actorUid: hasMove ? uid : null,
           attackType,
           move: planned?.move ?? null,
