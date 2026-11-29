@@ -37,11 +37,11 @@
   left: var(--rapture-eye-x);
   top: var(--rapture-eye-y);
   translate: -50% -50%;
-  width: min(44cqh, 62%, 20rem);
+  width: min(66cqh, 93%, 30rem);
   animation: rapture-seal-gather 1120ms cubic-bezier(.2, .72, .3, 1) both;
 }
 .rapture-seal .magic-circle-svg {
-  filter: drop-shadow(0 0 2px #ffe0a8) drop-shadow(0 0 8px #edae62);
+  filter: brightness(1.34) drop-shadow(0 0 2.8px #ffe9bc) drop-shadow(0 0 9px #edab53);
   animation: rapture-disk-spin 2.3s linear infinite;
 }
 .rapture-seal::before, .rapture-seal::after {
@@ -55,7 +55,7 @@
 }
 .rapture-seal::after { inset: -11%; opacity: .60; animation-duration: 2.9s; animation-direction: reverse; }
 @keyframes rapture-disk-spin { to { rotate: 1turn; } }
-.mikhael-judgment[data-firing] .rapture-seal { opacity: .8; }
+.mikhael-judgment[data-firing] .rapture-seal { opacity: .94; }
 .rapture-title {
   position: absolute;
   top: calc(var(--rapture-eye-y) + 20cqh);
