@@ -12,6 +12,7 @@ import { POP_LABEL_STEP_MS, POP_LABEL_MAX_DELAY_MS, type HitPop, type PlayerHitP
 import { specialToneOf } from '../../../lib/popTone';
 import { ImpactOverlay } from './ImpactOverlay';
 import { FireCrash, GroundFire } from './FireCrash';
+import { FireImpact } from './FireImpact';
 import { isBurnKill } from '../../../lib/combatFx';
 import { popFontPx } from '../../../lib/popSize';
 import { driftOf } from '../../../lib/popDrift';
@@ -342,7 +343,9 @@ export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
         {pop.firePoint ? (
           <div className="absolute size-36 -translate-1/2" style={{ left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y }}>
-            {isBurnKill(pop) ? <GroundFire stacks={pop.fireStacks ?? 1} /> : <FireCrash stacks={pop.fireStacks ?? 1} damage={pop.kind === 'hit' ? pop.amount : 0} id={pop.id} />}
+            {isBurnKill(pop) ? <GroundFire stacks={pop.fireStacks ?? 1} />
+              : pop.fireStyle === 'burst' ? <FireImpact damage={pop.amount} id={pop.id} />
+              : <FireCrash stacks={pop.fireStacks ?? 1} damage={pop.kind === 'hit' ? pop.amount : 0} id={pop.id} />}
           </div>
         ) : pop.debrisPoint ? (
           <div className="absolute" style={{ left: pop.debrisPoint.x - pop.point.x, top: pop.debrisPoint.y - pop.point.y }}>

@@ -34,7 +34,7 @@ import {
 } from './useCardDrag';
 import { HIT_STAGGER_MS } from './useCardHits';
 import { afflictionPointOf, bodyPointOf } from './useHitPops';
-import { FIREBALL_FALL_MS } from '../lib/combatFx';
+import { FIREBALL_FALL_MS, isAreaFireSpell } from '../lib/combatFx';
 import { fireballPowerOf } from '../lib/effectScale';
 
 // --- TYPES ---
@@ -93,16 +93,18 @@ export const shotPlanOf = (
 ): ShotPlan | null => {
   const cardId = combat.hand[action.handIndex];
   if (cardId === undefined) return null;
-  const { type, effects, element } = getCard(cardId);
+  const card = getCard(cardId);
+  const { type, effects, element } = card;
   const damage = effects.find((effect) => effect.kind === 'damage');
-  const fireball = type === 'magic' && element === 'fire';
-  const payload = damage ?? (fireball ? effects.find(effect => effect.kind === 'burn') : undefined);
+  const fire = type === 'magic' && element === 'fire';
+  const fireball = isAreaFireSpell(card);
+  const payload = damage ?? (fire ? effects.find(effect => effect.kind === 'burn') : undefined);
   if (!payload || (type !== 'range' && type !== 'magic')) return null;
   // A seeded preview includes the Burn rider, even if it lands after the hit.
-  const fireSteps = fireball ? playCardSteps(
+  const fireSteps = fireball || (fire && payload.target === 'random') ? playCardSteps(
     combat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex,
   ) : undefined;
-  const firePower = fireSteps ? new Map(combat.heroes.map(unit => {
+  const firePower = fireball && fireSteps ? new Map(combat.heroes.map(unit => {
     const resolved = fireSteps.findLast(step => step.heroes.some(hero => hero.uid === unit.uid))
       ?.heroes.find(hero => hero.uid === unit.uid);
     if (!resolved) return [unit.uid, 0];
@@ -117,7 +119,7 @@ export const shotPlanOf = (
   const targetUids =
     payload.target === 'all'
       ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid)
-      : fireball && payload.target === 'random' ? randomFireTarget(combat, fireSteps?.[0])
+      : fire && payload.target === 'random' ? randomFireTarget(combat, fireSteps?.[0])
         : (action.targetUids ?? [action.targetUid ?? -1]);
   return {
     kind: fireball ? 'fireball' : type === 'range' ? 'arrow' : 'bolt',

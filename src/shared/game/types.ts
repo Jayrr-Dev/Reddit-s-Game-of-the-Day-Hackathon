@@ -554,7 +554,7 @@ export type HeroUnit = Combatant & {
   might: number;
   row: HeroRow;
   /** The villain has charged under Mikhael; changes horizontal range, not altitude. */
-  approachedAloft?: boolean;
+  approachedAloft?: number | boolean;
   /** Leftmost battlefield column (0 to 2) this hero stands in. */
   col: number;
   /**

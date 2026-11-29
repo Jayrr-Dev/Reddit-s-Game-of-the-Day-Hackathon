@@ -266,7 +266,7 @@ void test('Card damage previews account for Protection IV and VI, except guarant
   }
 });
 
-void test('Charge closes to Backline against Mikhael without changing his Horizon level or allowing Melee', () => {
+void test('Charge stays available under Aloft Mikhael until a grounded unit occupies Frontline', () => {
   const start = startCombat({ hp: 333, maxHp: 333, deck: ['spiteBolt'],
     heroIds: ['archangelMikhael'], might: 1, seed: 9 });
   const ready = { ...endTurn(endTurn(start)), energy: 4, hand: ['spiteBolt' as const] };
@@ -283,7 +283,20 @@ void test('Charge closes to Backline against Mikhael without changing his Horizo
     assert.equal(combatRowOf(approached), 'back');
     assert.equal(aimHitChance(charged, 0, approached), 2 * aimHitChance(ready, 0, aloft));
     assert.equal(canPlayCard({ ...charged, hand: ['backhand'] }, 0), false);
-    assert.equal(canMove(charged, 'charge'), false);
+    assert.equal(offeredMovement(charged), 'charge');
+    assert.equal(canMove(charged, 'charge'), true);
+    const beneath = move(charged, 'charge');
+    assert.equal(combatRowOf(beneath.heroes[0]!), 'front');
+    assert.equal(beneath.heroes[0]?.statuses.aloft, 3);
+    assert.equal(beneath.travelRows, (ready.travelRows ?? 0) + 2);
+    assert.equal(canPlayCard({ ...beneath, hand: ['backhand'] }, 0), false);
+    assert.equal(offeredMovement(beneath), 'charge');
+    const farther = move({ ...beneath, trainingInfiniteEnergy: true }, 'charge');
+    assert.equal(farther.travelRows, (ready.travelRows ?? 0) + 3);
+    assert.equal(farther.heroes[0]?.statuses.aloft, 3);
+    assert.equal(offeredMovement(farther), 'charge');
+    const grounded = { ...createHeroUnit('squire', approached.uid + 1, 1), row: 'front' as const, col: 0 };
+    assert.equal(offeredMovement({ ...farther, heroes: [...farther.heroes, grounded] }), 'backStep');
     const pulled = playCard({ ...charged, heroes: [{ ...approached, statuses: { ...approached.statuses, aloft: 1 } }],
       hand: ['beckon'] }, 0, approached.uid).heroes[0]!;
     assert.equal(pulled.statuses.aloft, 0);

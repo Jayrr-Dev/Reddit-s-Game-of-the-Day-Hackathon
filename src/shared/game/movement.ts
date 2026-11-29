@@ -16,7 +16,7 @@
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
 import { addGuard, frostThaw } from './combatant.ts';
-import { activeRows, combatRowOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
+import { activeRows, aloftApproachOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
 import { canPlayCard, canPlayCardOnSelf, combatOutcome } from './combat.ts';
 import {
   BACK_STEP_COST,
@@ -55,15 +55,19 @@ const changesRows = (
   after: readonly HeroUnit[]
 ): boolean => after.some((unit, index) => {
   const prior = before[index];
-  return prior && (unit.row !== prior.row || combatRowOf(unit) !== combatRowOf(prior));
+  return prior && (unit.row !== prior.row || aloftApproachOf(unit) !== aloftApproachOf(prior));
 });
 
 const canApproachMikhael = (unit: HeroUnit) =>
   unit.heroId === 'archangelMikhael' && isAloft(unit) && activeRows().includes('horizon');
 
-const withAloftApproach = (heroes: HeroUnit[], approachedAloft: boolean) =>
-  heroes.map(unit => canApproachMikhael(unit) && !!unit.approachedAloft !== approachedAloft
-    ? { ...unit, approachedAloft } : unit);
+const withAloftApproach = (heroes: HeroUnit[], steps: number) =>
+  heroes.map(unit => {
+    if (!canApproachMikhael(unit)) return unit;
+    const current = aloftApproachOf(unit);
+    const approachedAloft = Math.max(0, current + steps);
+    return approachedAloft === current ? unit : { ...unit, approachedAloft };
+  });
 
 /** True when a Back Step would move anyone (someone has room behind). */
 const hasRoomToFallBack = (heroes: readonly HeroUnit[]): boolean =>
@@ -81,9 +85,9 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     fitsFormation: (heroes) =>
       heroes.every(unit => isAloft(unit) || unit.row !== 'front') &&
       (changesRows(heroes, stepForward(heroes, CHARGE_ROWS)) ||
-        heroes.some(unit => canApproachMikhael(unit) && !unit.approachedAloft)),
+        heroes.some(canApproachMikhael)),
     reshape: (heroes, extraRows = 0) =>
-      withAloftApproach(stepForward(heroes, CHARGE_ROWS + extraRows), true),
+      withAloftApproach(stepForward(heroes, CHARGE_ROWS + extraRows), CHARGE_ROWS + extraRows),
     grants: { status: 'momentum', amount: 1 },
   },
   /**
@@ -96,9 +100,9 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     fitsFormation: (heroes) =>
       (heroes.some(unit => !isAloft(unit) && unit.row === 'front') &&
         (heroes.some(unit => !isAloft(unit) && isDeep(unit)) || hasRoomToFallBack(heroes))) ||
-      heroes.some(unit => canApproachMikhael(unit) && unit.approachedAloft),
+      heroes.some(unit => canApproachMikhael(unit) && aloftApproachOf(unit) > 0),
     reshape: (heroes, extraRows = 0) =>
-      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows), false),
+      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows), -(BACK_STEP_ROWS + extraRows)),
     grants: { status: 'reflex', amount: 1 },
   },
 };
@@ -201,15 +205,17 @@ const shiftFormation = (state: CombatState, moveId: MovementId) => {
     state.player.statuses.move ?? 0
   );
   const previous = new Map(
-    state.heroes.map((unit) => [unit.uid, rowDepth(combatRowOf(unit))])
+    state.heroes.map((unit) => [unit.uid, unit])
   );
   const distance = Math.max(
     0,
-    ...heroes.map((unit) =>
-      Math.abs(
-        (previous.get(unit.uid) ?? rowDepth(combatRowOf(unit))) - rowDepth(combatRowOf(unit))
-      )
-    )
+    ...heroes.map(unit => {
+      const prior = previous.get(unit.uid);
+      if (!prior) return 0;
+      return isAloft(unit)
+        ? Math.abs(aloftApproachOf(unit) - aloftApproachOf(prior))
+        : Math.abs(rowDepth(unit.row) - rowDepth(prior.row));
+    })
   );
   const travelRows =
     (state.travelRows ?? 0) + (moveId === 'charge' ? distance : -distance);

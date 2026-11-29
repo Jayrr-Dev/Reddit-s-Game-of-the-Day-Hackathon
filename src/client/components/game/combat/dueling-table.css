@@ -262,33 +262,6 @@
   pointer-events: auto;
   cursor: pointer;
 }
-.table-momentum {
-  position: absolute;
-  inset-inline-start: 50%;
-  inset-block-end: calc(100% + 19px);
-  translate: -50% 0;
-  z-index: 2;
-}
-.table-momentum-indicator {
-  display: flex;
-  align-items: center;
-  gap: .25em;
-  color: #9cf1ad;
-  font: 900 clamp(11px, 2cqw, 17px)/1 var(--font-display);
-  white-space: nowrap;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 2px #0e1610;
-  filter: drop-shadow(0 1px 2px #0e1610);
-  animation: table-momentum-appear 240ms ease-out both;
-}
-.table-momentum-indicator > span { color: #ff737a; }
-@keyframes table-momentum-appear {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .table-momentum-indicator { animation: none; }
-}
 .table-hero-row { top: var(--horizon); bottom: var(--hand-zone); }
 .table-pips {
   max-width: 100%;

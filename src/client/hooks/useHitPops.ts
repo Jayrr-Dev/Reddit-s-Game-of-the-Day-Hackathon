@@ -120,11 +120,12 @@ export type HitPop = PlayerHitPop & {
   /** Ground point captured when Knockback's bonus impact lands. */
   debrisPoint?: Point;
   firePoint?: Point;
+  fireStyle?: 'meteor' | 'burst';
   fireStacks?: number;
 };
 
 /** What we remember about a hero between looks. */
-type CardPopFx = { burnOnlyFire?: boolean; amplifiesShock?: boolean };
+type CardPopFx = { burnOnlyFire?: boolean; areaFire?: boolean; amplifiesShock?: boolean };
 
 type HeroLook = {
   hp: number;
@@ -534,14 +535,15 @@ const heroPopsSince = (
       if (hit && hit.amount > 0 && !hit.tick) fireHit = hit;
       else if (cardFx?.burnOnlyFire) fireHit = debuffs.find(pop => pop.kind === 'burn');
     }
-    const firePoint = fireHit ? afflictionPointOf(uid, 1) ?? old.point : null;
+    const meteor = cardFx?.areaFire || !!(fireHit && isBurnKill(fireHit));
+    const firePoint = fireHit ? (meteor ? afflictionPointOf(uid, 1) ?? old.point : point) : null;
     const fireStacks = hit && isBurnKill(hit) ? old.burn : Math.max(1, now.burn);
     return [...(hit ? [hit] : []), ...misses, ...dodgesBetween(old, now), ...gains, ...debuffs].map(
       (pop) => ({
         ...pop,
         uid,
         point: pop.kind === 'shock' || pop.kind === 'shockBurst' || pop.kind === 'disrupt' ? afflictionPointOf(uid) ?? point : point,
-        ...(pop === fireHit && firePoint && { firePoint, fireStacks }),
+        ...(pop === fireHit && firePoint && { firePoint, fireStacks, fireStyle: meteor ? 'meteor' as const : 'burst' as const }),
         ...(pop === hit && debrisPoint && { debrisPoint }),
       })
     );

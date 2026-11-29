@@ -34,6 +34,7 @@ import { HitLine, popLabelStyle } from './HitNumbers';
 import { specialToneOf } from '../../../lib/popTone';
 import { PovDamageOverlay } from './PovDamageOverlay';
 import { MagicBurst } from './MagicBurst';
+import { FireImpact } from './FireImpact';
 import { PovGainCircle } from './PovGainCircle';
 import { gainCircleOf, physicalGainOf } from '../../../lib/gainCircle';
 import { PovBuffStreaks } from './PovBuffStreaks';
@@ -149,7 +150,7 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
         className="absolute aspect-square w-[85%] max-w-[100px] -translate-1/2"
         style={{ ...style, rotate: `${seeded(seed, 3) * 360}deg` }}
       >
-        <MagicBurst id={seed} element={pop.element} damage={pop.amount} />
+        {pop.element === 'fire' ? <FireImpact id={seed} damage={pop.amount} /> : <MagicBurst id={seed} element={pop.element} damage={pop.amount} />}
       </span>
     );
   const physical = physicalImpactOf(pop);

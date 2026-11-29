@@ -28,6 +28,7 @@ import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import { isBoss } from "../../content/heroLooks";
 import { fallenWithDeathVoice } from '../../../shared/game/deathVoices';
+import { isAreaFireSpell } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
@@ -237,7 +238,7 @@ const PlayerBar = ({
       </div>
       <div className="table-energy relative flex min-w-0 flex-col items-center gap-1 pb-1">
         <GuardGainPops guard={combat.player.guard} />
-        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} momentum={combat.player.statuses.momentum > 0}
+        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits}
           energyTray={<EnergyTray inspectable={energyInspectable} energy={combat.energy} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} traits={combat.player.traits} traitNodes={combat.player.traitNodes} equipment={combat.player.equipment} borrowedStats={combat.player.borrowedStats} />}
         />
       </div>
@@ -452,6 +453,7 @@ export const CombatView = ({
     element?: MagicElement | undefined;
     edge?: MeleeEdge | undefined;
     burnOnlyFire: boolean;
+    areaFire: boolean;
     amplifiesShock: boolean;
   }>();
   // Speed lines for every movement, Rampage Charges included.
@@ -482,6 +484,7 @@ export const CombatView = ({
         impactCard.current = cardId;
         setLastCard(card && {
           ...card,
+          areaFire: isAreaFireSpell(card),
           burnOnlyFire: card.element === 'fire' &&
             card.effects.some(effect => effect.kind === 'burn') &&
             !card.effects.some(effect => effect.kind === 'damage'),

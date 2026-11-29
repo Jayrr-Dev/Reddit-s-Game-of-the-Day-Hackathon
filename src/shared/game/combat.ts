@@ -2469,7 +2469,7 @@ const heroShoots = (
 /** Set flight distance: zero lands the hero after its dive. */
 const withAloft = (unit: HeroUnit, aloft: number): HeroUnit => ({
   ...unit,
-  approachedAloft: false,
+  approachedAloft: 0,
   statuses: { ...unit.statuses, aloft },
 });
 

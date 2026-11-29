@@ -1,6 +1,14 @@
 import type { Hit } from '../hooks/useHitPops';
+import type { CardDef } from '../../shared/game/types';
 
 export const FIREBALL_FALL_MS = 570;
+
+/** Meteor delivery depends on the card's printed scope, not on how many foes remain. */
+export const isAreaFireSpell = (card: Pick<CardDef, 'type' | 'element' | 'effects'>): boolean => {
+  if (card.type !== 'magic' || card.element !== 'fire') return false;
+  return (card.effects.find(effect => effect.kind === 'damage') ??
+    card.effects.find(effect => effect.kind === 'burn'))?.target === 'all';
+};
 
 export type CombatFxKind = 'silver-slash' | 'weapon-impact' | 'ground-slam' | 'projectile-speed';
 
@@ -11,11 +19,10 @@ export function physicalImpactOf(hit: Pick<Hit, 'amount' | 'source' | 'tick' | '
 }
 
 /**
- * A fire spell that lands drops a fireball onto the target: it crashes
- * into the ground (the blunt ground-slam crack) and leaves flames there.
- * Blocked hits and Burn ticks keep their own effects.
+ * A direct Fire hit, not a blocked hit or an ongoing Burn tick.
+ * Its delivery (meteor or contact burst) comes from the source card.
  */
-export function isFireCrash(hit: Pick<Hit, 'amount' | 'source' | 'tick' | 'element'>) {
+export function isDirectFireHit(hit: Pick<Hit, 'amount' | 'source' | 'tick' | 'element'>) {
   return hit.amount > 0 && hit.tick === undefined && hit.source === 'magic' && hit.element === 'fire';
 }
 

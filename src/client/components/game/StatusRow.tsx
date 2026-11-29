@@ -289,7 +289,7 @@ const statusChipsOf = (
       id === 'weaken' || id === 'reflex' || isTieredStatus(id);
     const once = oneUseAmount(id, total, timedBuffs);
     const amount = total;
-    const horizon = id === 'aloft' && 'approachedAloft' in combatant && combatant.approachedAloft ? Math.max(1, total - 1) : total;
+    const horizon = id === 'aloft' && 'approachedAloft' in combatant && combatant.approachedAloft ? Math.max(1, total - Number(combatant.approachedAloft)) : total;
     const timedTurns = id === 'protection' ? combatant.cardProtectionTurns ?? 0
       : id === 'enfeeble' ? combatant.enfeebleTurns ?? 0
       : id === 'instinct' ? combatant.instinctTurns ?? 0 : 0;
@@ -614,7 +614,7 @@ export const StatusRow = ({ combatant, timedBuffs, runBuff }: {
   runBuff?: ReactNode;
 }) => {
   const splashed = useShockSplash(combatant);
-  const chips = statusChipsOf(combatant, splashed, 'player', timedBuffs).filter(chip => chip.key !== 'momentum');
+  const chips = statusChipsOf(combatant, splashed, 'player', timedBuffs);
   const rowRef = useRef<HTMLDivElement>(null);
   const previous = useRef(combatant.statuses);
   const nextId = useRef(0);
@@ -628,7 +628,7 @@ export const StatusRow = ({ combatant, timedBuffs, runBuff }: {
     const gained = new Set<StatusChip['key']>(gainedStatusIds(previous.current, combatant.statuses));
     previous.current = combatant.statuses;
     if (!gained.size) return;
-    const fresh = chips.filter(chip => gained.has(chip.key))
+    const fresh = chips.filter(chip => chip.key !== 'momentum' && gained.has(chip.key))
       .map(chip => ({ id: nextId.current++, chip }));
     const row = rowRef.current;
     const table = row?.closest('.dueling-table');

@@ -146,9 +146,13 @@ export const isAnchored = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
 export const isAloft = (unit: Pick<HeroUnit, 'statuses'>): boolean =>
   unit.statuses.aloft > 0;
 
-/** Flight counts as farthest range while retaining a legal footprint for landing. */
+/** Read the old one-step flag as a distance for ongoing fights. */
+export const aloftApproachOf = (unit: Pick<HeroUnit, 'approachedAloft'>): number =>
+  Number(unit.approachedAloft ?? 0);
+
+/** Flight starts at farthest range and retains a legal footprint for landing. */
 export const combatRowOf = (unit: Pick<HeroUnit, 'row' | 'statuses' | 'approachedAloft'>): HeroRow =>
-  isAloft(unit) ? activeRows()[Math.max(0, lastRowDepth() - (unit.approachedAloft ? 1 : 0))] ?? unit.row : unit.row;
+  isAloft(unit) ? activeRows()[Math.max(0, lastRowDepth() - aloftApproachOf(unit))] ?? unit.row : unit.row;
 
 /**
  * True when a card of `type` can reach `unit`: anyone on the ground, and
@@ -814,7 +818,7 @@ const moveRowsUpTo = (
         }
       }
       field = field.map(hero => hero.uid === uid ? {
-        ...hero, ...(next === 0 && { approachedAloft: false }), statuses: { ...hero.statuses, aloft: next },
+        ...hero, ...(next === 0 && { approachedAloft: 0 }), statuses: { ...hero.statuses, aloft: next },
       } : hero);
       continue;
     }

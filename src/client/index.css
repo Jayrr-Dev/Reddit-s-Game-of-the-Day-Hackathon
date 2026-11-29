@@ -2292,6 +2292,7 @@ textarea,
   scale: calc(1 - var(--aloft-progress) * 0.43);
   transition: scale 320ms ease-out;
 }
+[data-aloft-approached]:not([data-aloft-approached='1']) .hero-flight { scale: calc(1 - var(--aloft-progress) * 0.31); }
 @media (prefers-reduced-motion: reduce) {
   [data-aloft-approached] .hero-flight { transition: none; }
 }

@@ -35,8 +35,8 @@ import { ShockStrike, StatusFx } from './StatusFx';
 import { Thud } from './Thud';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { CombatFx } from './CombatFx';
-import { isFireCrash, physicalImpactOf } from '../../../lib/combatFx';
-import { FireCrash } from './FireCrash';
+import { isDirectFireHit, physicalImpactOf } from '../../../lib/combatFx';
+import { FireImpact } from './FireImpact';
 
 // --- CONSTANTS ---
 const CURSE_GLOW = 'var(--color-hex)';
@@ -140,7 +140,7 @@ const Glow = ({ tone }: { tone: string }) => (
 const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick) return <StatusFx kind={pop.tick} id={pop.id} />;
   if (pop.source === 'range') return <Hole id={pop.id} />;
-  if (isFireCrash(pop)) return <FireCrash damage={pop.amount} id={pop.id} />;
+  if (isDirectFireHit(pop)) return <FireImpact damage={pop.amount} id={pop.id} />;
   if (pop.source === 'magic') return <Burst pop={pop} />;
   if (pop.source === 'curse') return <Glow tone={CURSE_GLOW} />;
   const physical = physicalImpactOf(pop);
