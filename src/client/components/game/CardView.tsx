@@ -273,6 +273,7 @@ const RulesLine = ({ text, printed, useInfo = null, card }: {
   return (
     <span className="card-rule-line"
       data-card-shock={/^(?:Double )?Shock\b/.test(ruleText) || undefined}
+      data-card-hex={/^Hex\b/.test(ruleText) || undefined}
       data-damage-type={isDamageBuff ? undefined : damage?.kind}>
       <span className="card-rule-icon">
         {damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={text} onParchment />}

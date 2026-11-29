@@ -99,7 +99,7 @@ function fitPlate(natural: Box, placed: readonly Box[], figures: readonly Box[],
 }
 
 /** Follow the models with separate head and feet anchors in one read/write pass. */
-export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes: readonly HeroUnit[], introPlaying: boolean, denseFirePlayback = false) => {
+export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes: readonly HeroUnit[], introPlaying: boolean, throttleReads = false) => {
   const placements = useRef(new WeakMap<HTMLElement, PlacementMotion>());
   const solved = useRef<ReliefSolution | null>(null);
   useLayoutEffect(() => {
@@ -290,12 +290,12 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
     mounted.observe(layer, { childList: true });
     position();
     let frameId = 0;
-    // During a wide meteor shower the placement still refreshes on every hit,
-    // but it does not need a full layout read on every painted frame.
+    // Let pointer and wide spell animations stay smooth without measuring
+    // every nameplate on every frame. Combat state changes still reposition immediately.
     const denseReadIntervalMs = 40;
     let lastReadAt = 0;
     const follow = (time: number) => {
-      if (!denseFirePlayback || time - lastReadAt >= denseReadIntervalMs) {
+      if (!throttleReads || time - lastReadAt >= denseReadIntervalMs) {
         lastReadAt = time;
         position(time);
       }
@@ -303,5 +303,5 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
     };
     frameId = requestAnimationFrame(follow);
     return () => { mounted.disconnect(); cancelAnimationFrame(frameId); };
-  }, [fieldRef, heroes, introPlaying, denseFirePlayback]);
+  }, [fieldRef, heroes, introPlaying, throttleReads]);
 };

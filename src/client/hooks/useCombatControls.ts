@@ -26,7 +26,7 @@
 // ===================================================================
 
 import { canMove, offeredMovement } from '../../shared/game/movement';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   MOVEMENT_SLOT,
   useCardDrag,
@@ -159,10 +159,9 @@ export const useCombatControls = (
 
   // A held card is only valid while it is still in hand and playable.
   const heldCard = heldIndex === null ? undefined : combat.hand[heldIndex];
-  const isHolding =
-    heldCard !== undefined &&
-    heldIndex !== null &&
-    (canPlayCard(combat, heldIndex) || canPlayCardOnSelf(combat, heldIndex));
+  const canPlayHeld = useMemo(() => heldIndex !== null && canPlayCard(combat, heldIndex), [combat, heldIndex]);
+  const canSelfTargetHeld = useMemo(() => heldIndex !== null && canPlayCardOnSelf(combat, heldIndex), [combat, heldIndex]);
+  const isHolding = heldCard !== undefined && (canPlayHeld || canSelfTargetHeld);
   const legalUids = useMemo(() => isHolding
     ? targetsFor(combat, heldCard, heldIndex ?? undefined).map((unit) => unit.uid)
     : [], [combat, heldCard, heldIndex, isHolding]);
@@ -319,11 +318,11 @@ export const useCombatControls = (
   useEffect(() => followDrag(imbueDragIndex), [followDrag, imbueDragIndex]);
   const selfTargetAvailable =
     !isFiring && !imbue.isImbuing && heldIndex !== null && isHolding &&
-    canPlayCardOnSelf(combat, heldIndex);
+    canSelfTargetHeld;
   const selfTargetLocked = !!drag?.selfPoint && drag.handIndex === heldIndex && selfTargetAvailable;
   const dropState = selfTargetLocked
     ? { isLive: true, isAimed: true, target: null }
-    : drag && !drag.selfPoint && dragCard !== undefined && canPlayCard(combat, drag.handIndex)
+    : drag && !drag.selfPoint && dragCard !== undefined && drag.handIndex === heldIndex && canPlayHeld
       ? resolveDrop(dragCard, drag, legalUids)
       : { isLive: false, isAimed: false, target: null };
   const isDropLive = dropState.isLive;
@@ -343,7 +342,7 @@ export const useCombatControls = (
     [combat, dragIndex, priorPicks, hoverUid]
   );
   /** Use the same combat preview for a raised card, a drag or a piercing lock. */
-  const aimModifiersOn = (index: number | null | undefined, uid: number | null) => {
+  const aimModifiersOn = useCallback((index: number | null | undefined, uid: number | null) => {
     if (index == null || uid === null) return {};
     const cardId = combat.hand[index];
     const unit = combat.heroes.find(hero => hero.uid === uid);
@@ -362,7 +361,8 @@ export const useCombatControls = (
         ? playDamageFactor(positionForCard(combat, cardId, index).player, unit, card, cardHasKeyword(cardId, imbues, 'rampage'))
         : 1,
     };
-  };
+  }, [combat]);
+  const aimModifiers = useMemo(() => aimModifiersOn(dragIndex, hoverUid), [aimModifiersOn, dragIndex, hoverUid]);
   /**
    * PREVIEW: while a card is raised (tapped, not dragged), the heroes a
    * second tap would hit (see autoTargets), each once, and which of
@@ -530,7 +530,7 @@ export const useCombatControls = (
     pierceAimPoints,
     isDropLive,
     isLethal,
-    aimModifiers: aimModifiersOn(dragIndex, hoverUid),
+    aimModifiers,
     autoAimUids,
     autoAimChains,
     isAutoAimLethal,
@@ -540,6 +540,7 @@ export const useCombatControls = (
     aimOf,
     pickMarkerOf,
     pressCard,
+    getLastDraggedBox: drags.getLastDraggedBox,
     tapCard,
     tapHero,
     tapSelf,

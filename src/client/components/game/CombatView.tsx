@@ -164,6 +164,17 @@ const cardTop = ({ center, height }: CardBox): Point => ({
   y: center.y - height / 2,
 });
 
+/** Animate the arrow without refreshing the combat view on each easing step. */
+const DragAim = ({ from, controls }: { from: Point; controls: ReturnType<typeof useCombatControls> }) => {
+  const aim = useSmoothPoint(controls.aimPoint, from);
+  if (!aim) return null;
+  return <>
+    {controls.isDropLive && <PiercingLinks from={aim} targets={controls.pierceAimPoints} />}
+    <AimArrow from={from} to={aim} isLive={controls.isDropLive} isEnemyTarget={controls.hoverUid !== null}
+      {...controls.aimModifiers} isLethal={controls.isLethal} retract={controls.arrowRetract} />
+  </>;
+};
+
 /** The cards in each pile, by its id. */
 const pileCards = (combat: CombatState, pile: PileId): readonly CardId[] =>
   ({
@@ -648,12 +659,6 @@ export const CombatView = ({
     player: positionForCard(combat, draggedCardId, draggedIndex).player,
     fallbackTarget: soleTargetFor(combat, draggedCardId, draggedIndex),
   }), [combat, draggedCardId, draggedIndex]);
-  // The arrow is hidden until it has a target, then flies out from the
-  // card and glides onto the snapped hero rather than jumping to it.
-  const aimShown = useSmoothPoint(
-    controls.aimPoint,
-    drag ? cardTop(drag.card) : null
-  );
 
   return (
     <div
@@ -682,6 +687,7 @@ export const CombatView = ({
           <ScrambleNotice combat={combat} />
           <BattlefieldView
             bossEntrance={bossEntrance}
+            isDragging={drag !== null}
             denseFirePlayback={!!(lastCard?.areaFire && lastCard.compactFire && (isShooting || cardHits.isPlaying))}
             heroes={combat.heroes}
             player={combat.player}
@@ -740,7 +746,7 @@ export const CombatView = ({
           onTapCard={controls.tapCard}
           onPressCard={controls.pressCard}
           draggedIndex={drag?.handIndex ?? null}
-          draggedBox={drag?.card ?? null}
+          getLastDraggedBox={controls.getLastDraggedBox}
         />
       </div>
       {gateSeed !== undefined && (
@@ -776,18 +782,7 @@ export const CombatView = ({
           >
             {draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} usesRush={movementUsesRush(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
           </DraggedCard>
-          {aimShown && controls.isDropLive && <PiercingLinks from={aimShown} targets={controls.pierceAimPoints} />}
-          {aimShown && (
-            <AimArrow
-              from={cardTop(drag.card)}
-              to={aimShown}
-              isLive={controls.isDropLive}
-              isEnemyTarget={controls.hoverUid !== null}
-              {...controls.aimModifiers}
-              isLethal={controls.isLethal}
-              retract={controls.arrowRetract}
-            />
-          )}
+          <DragAim from={cardTop(drag.card)} controls={controls} />
         </>
       )}
       {controls.imbueArrow && (

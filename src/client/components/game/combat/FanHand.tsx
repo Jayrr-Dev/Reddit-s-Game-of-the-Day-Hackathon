@@ -7,7 +7,7 @@
 // card let go without being played glides back from where it was dropped.
 // ===================================================================
 
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import {
   CARD_FLIGHT_MS,
@@ -45,8 +45,8 @@ export type FanHandProps = {
   onPressCard: (handIndex: number, event: PointerEvent<HTMLElement>) => void;
   /** The card being dragged; its slot is left empty while it is lifted. */
   draggedIndex: number | null;
-  /** Where the dragged card is drawn now (so it can glide back). */
-  draggedBox: CardBox | null;
+  /** Read the last position at release, without redrawing the hand on pointer movement. */
+  getLastDraggedBox: () => CardBox | null;
 };
 
 // --- CONSTANTS ---
@@ -133,7 +133,7 @@ type HandSlotProps = {
   offset: number;
   isHeld: boolean;
   isLifted: boolean;
-  liftedBox: CardBox | null;
+  getLastDraggedBox: () => CardBox | null;
   /** For a card just drawn: how long after the draw it flies in (ms). */
   drawDelayMs: number | null;
   onPress: (event: PointerEvent<HTMLElement>) => void;
@@ -151,13 +151,12 @@ const HandSlot = ({
   offset,
   isHeld,
   isLifted,
-  liftedBox,
+  getLastDraggedBox,
   drawDelayMs,
   onPress,
   children,
 }: HandSlotProps) => {
   const slotRef = useRef<HTMLDivElement>(null);
-  const lastBoxRef = useRef<CardBox | null>(null);
   const wasLiftedRef = useRef(false);
   // While its card is lifted the slot stays in the fan pose (never the
   // raised "held" pose), so letting go starts no second transition.
@@ -175,15 +174,15 @@ const HandSlot = ({
   // RETURN GLIDE: runs before paint, so the card never flashes in place.
   useLayoutEffect(() => {
     if (isLifted) {
-      lastBoxRef.current = liftedBox ?? lastBoxRef.current;
       wasLiftedRef.current = true;
       return;
     }
-    const from = lastBoxRef.current;
+    if (!wasLiftedRef.current) return;
+    wasLiftedRef.current = false;
+    const from = getLastDraggedBox();
     const slot = slotRef.current;
     const hand = slot?.offsetParent;
-    if (!wasLiftedRef.current || !from || !slot || !hand) return;
-    wasLiftedRef.current = false;
+    if (!from || !slot || !hand) return;
     // Where the slot's centre sits before its fan tilt, from layout
     // boxes (not the transformed box, which a running transition skews).
     const handBox = hand.getBoundingClientRect();
@@ -196,7 +195,7 @@ const HandSlot = ({
       duration: RETURN_MS,
       easing: RETURN_EASING,
     });
-  }, [isLifted, liftedBox, transform]);
+  }, [isLifted, getLastDraggedBox, transform]);
 
   return (
     <div
@@ -227,8 +226,10 @@ export const FanHand = ({
   onTapCard,
   onPressCard,
   draggedIndex,
-  draggedBox,
+  getLastDraggedBox,
 }: FanHandProps) => {
+  const handlers = useRef({ onTapCard, onPressCard });
+  useLayoutEffect(() => { handlers.current = { onTapCard, onPressCard }; }, [onTapCard, onPressCard]);
   const keys = useHandIds(combat.hand, combat.turn);
   const drawOrder = useDrawOrder(keys);
   const move = offeredMovement(combat);
@@ -236,7 +237,7 @@ export const FanHand = ({
   const middle = (count - 1) / 2;
   // --slot: the gap between card centres, tighter when the hand is big.
   const slotWidth = `clamp(0px, calc((100% - var(--table-card-width, 68px) * 1.4 - 8px) / ${Math.max(count - 1, 1)}), ${SLOT_WIDTH})`;
-  return (
+  return useMemo(() => (
     <div
       className="relative z-20 h-32 shrink-0"
       style={{ ['--slot' as string]: slotWidth }}
@@ -253,9 +254,9 @@ export const FanHand = ({
             offset={index - middle}
             isHeld={index === heldIndex}
             isLifted={isLifted}
-            liftedBox={isLifted ? draggedBox : null}
+            getLastDraggedBox={getLastDraggedBox}
             drawDelayMs={drawDelayOf(drawOrder.get(keys[index] ?? ''))}
-            onPress={(event) => onPressCard(index, event)}
+            onPress={(event) => handlers.current.onPressCard(index, event)}
           >
             <CardView
               cardId={cardId}
@@ -280,20 +281,20 @@ export const FanHand = ({
                 imbueSlots.length === 0 && !canPlayCard(combat, index) && !canPlayCardOnSelf(combat, index)
               }
               disabledReason={malaiseLocked ? 'Malaise: Buff cards are locked' : undefined}
-              onClick={() => onTapCard(index)}
+              onClick={() => handlers.current.onTapCard(index)}
             />
           </HandSlot>
         );
       })}
       {move && (
         <HandSlot handIndex={MOVEMENT_SLOT} offset={middle} isHeld={false}
-          isLifted={draggedIndex === MOVEMENT_SLOT} liftedBox={draggedIndex === MOVEMENT_SLOT ? draggedBox : null}
-          drawDelayMs={null} onPress={event => { if (canMove(combat, move) && !imbueSlots.length) onPressCard(MOVEMENT_SLOT, event); }}>
+          isLifted={draggedIndex === MOVEMENT_SLOT} getLastDraggedBox={getLastDraggedBox}
+          drawDelayMs={null} onPress={event => { if (canMove(combat, move) && !imbueSlots.length) handlers.current.onPressCard(MOVEMENT_SLOT, event); }}>
           <MovementCard move={move} cost={movementCost(combat, move)} usesRush={movementUsesRush(combat, move)}
             disabled={!canMove(combat, move) || imbueSlots.length > 0}
-            blockReason={movementBlockReason(combat, move)} onPlay={() => onTapCard(MOVEMENT_SLOT)} />
+            blockReason={movementBlockReason(combat, move)} onPlay={() => handlers.current.onTapCard(MOVEMENT_SLOT)} />
         </HandSlot>
       )}
     </div>
-  );
+  ), [combat, count, draggedIndex, drawOrder, getLastDraggedBox, heldIndex, imbueAimedSlot, imbueSlots, keys, middle, move, slotWidth]);
 };

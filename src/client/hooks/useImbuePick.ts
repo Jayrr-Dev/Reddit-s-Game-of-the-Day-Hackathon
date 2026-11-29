@@ -14,7 +14,7 @@
 // glowing card imbues it; anywhere else puts the Imbue card back.
 // ===================================================================
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { canPlayCard } from '../../shared/game/combat';
 import { imbueEffectOf, imbueSlotsFor } from '../../shared/game/imbue';
 import type { RunAction } from '../../shared/game/run';
@@ -103,7 +103,7 @@ export const useImbuePick = (
       ? draggedIndex
       : null);
   const isDragging = imbuingIndex === null && aimingIndex !== null;
-  const slots = aimingIndex === null ? [] : imbueSlotsFor(combat, aimingIndex);
+  const slots = useMemo(() => aimingIndex === null ? [] : imbueSlotsFor(combat, aimingIndex), [combat, aimingIndex]);
 
   /** Lets the Imbue card go. */
   const cancel = useCallback(() => {

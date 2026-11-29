@@ -20,7 +20,7 @@
 // starts on a card is captured; the rest of the post still scrolls.
 // ===================================================================
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
 // --- TYPES ---
@@ -89,6 +89,8 @@ const AIM_GAIN_SIDEWAYS = 1.6;
 const ANCHOR_HEIGHT_SHARE = 0.5;
 /** Keep the tip this far inside the battlefield's top edge (px). */
 const TIP_INSET_PX = 6;
+/** Transforms can move anchors without resizing them. Refresh during a drag, and always on release. */
+const TARGET_REFRESH_MS = 80;
 /** Data attributes that mark drop targets in the DOM. */
 export const HERO_UID_ATTR = 'data-hero-uid';
 export const MOVEMENT_SLOT = -1;
@@ -114,10 +116,6 @@ const extend = (a: Point, b: Point, scaleX: number, scaleY: number): Point => ({
   x: a.x + (b.x - a.x) * scaleX,
   y: a.y + (b.y - a.y) * scaleY,
 });
-
-/** The battlefield's box, if it is on screen. */
-const fieldRect = (): DOMRect | undefined =>
-  document.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect();
 
 /** Keeps the tip inside the window and below the field's top edge. */
 const clampTip = (tip: Point, field: DOMRect | undefined): Point => {
@@ -200,15 +198,25 @@ export const rankHeroes = (heroes: ProbedHero[], tip: Point, pointer: Point): Pr
     .sort((a, b) => a.score - b.score).map(({ hero }) => hero);
 };
 
+type DragGeometry = { field: DOMRect | undefined; portrait: DOMRect | undefined; heroes: ProbedHero[] };
+
+/** Read all viewport geometry together, scoped to the current fight. */
+const measureDrag = (element: HTMLElement): DragGeometry => {
+  const table = element.closest('.dueling-table');
+  const field = table?.querySelector(`[${FIELD_ATTR}]`);
+  return {
+    field: field?.getBoundingClientRect(),
+    heroes: field ? [...field.querySelectorAll(`[${HERO_UID_ATTR}]`)].map(probeHero) : [],
+    portrait: table?.querySelector(`[${VILLAIN_ANCHOR_ATTR}]`)?.getBoundingClientRect(),
+  };
+};
+
 /** Every hero, best aimed-at first (see rankHeroes), for snapping. */
 const probe = (
   tip: Point,
   pointer: Point,
-  field: DOMRect | undefined
+  { field, heroes }: DragGeometry
 ): Pick<CardDrag, 'nearHeroes' | 'isOverField'> => {
-  const heroes = [...document.querySelectorAll(`[${HERO_UID_ATTR}]`)].map(
-    probeHero
-  );
   const nearHeroes = rankHeroes(heroes, tip, pointer).map(({ uid, point }) => ({
     uid,
     point,
@@ -250,7 +258,8 @@ const dragAt = (
   press: Press,
   pointer: Point,
   retraction: number,
-  lastAim: Pick<CardDrag, 'nearHeroes' | 'isOverField'> | null
+  lastAim: Pick<CardDrag, 'nearHeroes' | 'isOverField'> | null,
+  geometry: DragGeometry
 ): CardDrag => {
   const shift = { x: pointer.x - press.grab.x, y: pointer.y - press.grab.y };
   const card = {
@@ -261,7 +270,7 @@ const dragAt = (
     },
   };
   const isMovingUp = shift.y < 0;
-  const field = fieldRect();
+  const { field, portrait } = geometry;
   // Moving down to another enemy is aiming, not cancelling. Cancel only back by the hand.
   const nearHand = pointer.y >= press.grab.y - Math.max(12, press.card.height * .16);
   const pullBack = nearHand && !isInside(pointer, field) ? retraction : 0;
@@ -284,9 +293,7 @@ const dragAt = (
           nearHeroes: lastAim?.nearHeroes ?? [],
           isOverField: lastAim?.isOverField ?? false,
         }
-      : probe(tip, pointer, field);
-  const portrait = press.element.closest('.dueling-table')
-    ?.querySelector(`[${VILLAIN_ANCHOR_ATTR}]`)?.getBoundingClientRect();
+      : probe(tip, pointer, geometry);
   // Use the pointer, not the accelerated and clamped aim tip. A normal
   // upward flick toward an enemy should never lock onto your portrait.
   const selfPoint = portrait && isInside(pointer, portrait)
@@ -308,6 +315,8 @@ export const useCardDrag = (
   const [drag, setDrag] = useState<CardDrag | null>(null);
   const [press, setPress] = useState<Press | null>(null);
   const didDragRef = useRef(false);
+  const lastBoxRef = useRef<CardBox | null>(null);
+  const getLastDraggedBox = useCallback(() => lastBoxRef.current, []);
 
   // Latest callbacks, so the window listeners below never go stale.
   const callbacksRef = useRef({ onDragStart, onDrop });
@@ -334,11 +343,19 @@ export const useCardDrag = (
     let didNotifyStart = false;
     let frame: number | null = null;
     let pointer = press.grab;
+    let geometry: DragGeometry | null = null;
+    let measuredAt = 0;
+    const invalidateGeometry = () => { geometry = null; };
 
-    /** Measure live targets and draw the latest position once per frame. */
-    const draw = () => {
+    /** Draw every frame, without forcing layout for each pointer update. */
+    const draw = (now: number) => {
       frame = null;
-      current = dragAt(press, pointer, pullBackOf(pull, pointer.y), current);
+      if (!geometry || now - measuredAt >= TARGET_REFRESH_MS) {
+        geometry = measureDrag(press.element);
+        measuredAt = now;
+      }
+      current = dragAt(press, pointer, pullBackOf(pull, pointer.y), current, geometry);
+      lastBoxRef.current = current.card;
       if (!didNotifyStart) {
         didNotifyStart = true;
         // Keep raising the card and showing its drag in the same React update.
@@ -391,7 +408,7 @@ export const useCardDrag = (
       ) {
         pointer = { x: event.clientX, y: event.clientY };
         pull = trackPull(pull, pointer.y);
-        current = dragAt(press, pointer, pullBackOf(pull, pointer.y), current);
+        current = dragAt(press, pointer, pullBackOf(pull, pointer.y), current, measureDrag(press.element));
         const { handIndex, nearHeroes, isOverField, selfPoint, lift, pullBack } = current;
         callbacksRef.current.onDrop({
           handIndex,
@@ -411,12 +428,16 @@ export const useCardDrag = (
     };
 
     const endEvents = ['pointerup', 'pointercancel', 'blur'];
-    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('resize', invalidateGeometry);
+    window.addEventListener('scroll', invalidateGeometry, { capture: true, passive: true });
     window.addEventListener('touchmove', blockScroll, { passive: false });
     endEvents.forEach((name) => window.addEventListener(name, handleEnd));
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);
       window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('resize', invalidateGeometry);
+      window.removeEventListener('scroll', invalidateGeometry, true);
       window.removeEventListener('touchmove', blockScroll);
       endEvents.forEach((name) => window.removeEventListener(name, handleEnd));
     };
@@ -430,6 +451,7 @@ export const useCardDrag = (
     if (event.button !== 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
     didDragRef.current = false;
+    lastBoxRef.current = null;
     setPress({
       handIndex,
       element: event.currentTarget,
@@ -461,6 +483,7 @@ export const useCardDrag = (
   return {
     drag: press ? drag : null,
     pressCard,
+    getLastDraggedBox,
     pressWithoutDrag,
     wasDrag,
   } as const;

@@ -33,6 +33,7 @@ import { HeroOnField } from './HeroOnField';
 export type BattlefieldViewProps = {
   bossEntrance: ReturnType<typeof useBossEntrance>;
   denseFirePlayback: boolean;
+  isDragging: boolean;
   heroes: readonly HeroUnit[];
   player: Combatant;
   terrainIndex: number;
@@ -108,6 +109,7 @@ function useDelayedName(uid: number | null, delayMs: number): number | null {
 export const BattlefieldView = ({
   bossEntrance,
   denseFirePlayback,
+  isDragging,
   heroes,
   player,
   terrainIndex,
@@ -133,7 +135,7 @@ export const BattlefieldView = ({
   const selectedName = useDelayedName(selectedUid, SELECTED_NAME_REVEAL_MS);
   const hoveredName = useDelayedName(activeHover, HOVER_NAME_REVEAL_MS);
   const nameUid = activeHover === null ? selectedName : hoveredName;
-  usePlateSpacing(fieldRef, heroes, !!bossEntrance.entering, denseFirePlayback);
+  usePlateSpacing(fieldRef, heroes, !!bossEntrance.entering, denseFirePlayback || isDragging);
   const ghosts = useFallenHeroes(heroes).filter(ghost => !heroes.some(unit => unit.uid === ghost.uid));
 
   // A boss's death shakes the whole field and flashes it white.
