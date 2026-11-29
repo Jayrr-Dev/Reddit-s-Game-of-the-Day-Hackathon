@@ -126,6 +126,10 @@ const movementCostWithoutRush = (state: CombatState, move: MovementId): number =
       // FATIGUE ALL Movement: Charge and Back Step cost more this turn.
       (state.movementFatigue ?? 0);
 
+/** Rush only pays for a move that would otherwise spend energy. */
+export const movementUsesRush = (state: CombatState, move: MovementId): boolean =>
+  !state.trainingInfiniteEnergy && state.player.statuses.rush > 0 && movementCostWithoutRush(state, move) > 0;
+
 export const movementCost = (state: CombatState, move: MovementId): number =>
   state.player.statuses.rush > 0 ? 0 : movementCostWithoutRush(state, move);
 
@@ -254,7 +258,7 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
   if (!canMove(state, moveId)) return state;
   const def = MOVEMENTS[moveId];
   const cost = state.trainingInfiniteEnergy ? 0 : movementCost(state, moveId);
-  const usesRush = !state.trainingInfiniteEnergy && state.player.statuses.rush > 0 && movementCostWithoutRush(state, moveId) > 0;
+  const usesRush = movementUsesRush(state, moveId);
   const paid: CombatState = {
     ...state,
     energy: state.energy - cost,

@@ -19,7 +19,7 @@ import { useDrawOrder } from '../../../hooks/useDrawOrder';
 import { prefersReducedMotion } from '../../../lib/motion';
 import { buffLockedByMalaise, canPlayCard, fatigueAt, canPlayCardOnSelf, positionForCard, soleTargetFor } from '../../../../shared/game/combat';
 import { cardImbuesAt } from '../../../../shared/game/imbue';
-import { canMove, movementBlockReason, movementCost, offeredMovement } from '../../../../shared/game/movement';
+import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovement } from '../../../../shared/game/movement';
 import type { CombatState } from '../../../../shared/game/types';
 import {
   MOVEMENT_SLOT,
@@ -289,7 +289,7 @@ export const FanHand = ({
         <HandSlot handIndex={MOVEMENT_SLOT} offset={middle} isHeld={false}
           isLifted={draggedIndex === MOVEMENT_SLOT} liftedBox={draggedIndex === MOVEMENT_SLOT ? draggedBox : null}
           drawDelayMs={null} onPress={event => { if (canMove(combat, move) && !imbueSlots.length) onPressCard(MOVEMENT_SLOT, event); }}>
-          <MovementCard move={move} cost={movementCost(combat, move)}
+          <MovementCard move={move} cost={movementCost(combat, move)} usesRush={movementUsesRush(combat, move)}
             disabled={!canMove(combat, move) || imbueSlots.length > 0}
             blockReason={movementBlockReason(combat, move)} onPlay={() => onTapCard(MOVEMENT_SLOT)} />
         </HandSlot>

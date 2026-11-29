@@ -78,7 +78,7 @@ import { MOVEMENT_LOOK } from '../../content/visuals';
 import { EnemyDustTrail } from './combat/EnemyDustTrail';
 import { MoveFailPops } from './combat/MoveFailPops';
 import { MOVEMENT_SLOT } from '../../hooks/useCardDrag';
-import { movementCost, offeredMovement } from '../../../shared/game/movement';
+import { movementCost, movementUsesRush, offeredMovement } from '../../../shared/game/movement';
 import { MovementCard } from './CardView';
 import { DraggedCard } from './combat/DraggedCard';
 import { EnergyTray } from './combat/EnergyTray';
@@ -721,7 +721,7 @@ export const CombatView = ({
             box={drag.card}
             glow={controls.selfGlow}
           >
-            {draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
+            {draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} usesRush={movementUsesRush(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
           </DraggedCard>
           {aimShown && controls.isDropLive && <PiercingLinks from={aimShown} targets={controls.pierceAimPoints} />}
           {aimShown && (

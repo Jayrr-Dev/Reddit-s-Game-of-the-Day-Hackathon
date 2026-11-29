@@ -8,7 +8,7 @@ import { createCharacter, IRON_RING_RESERVE, type Traits } from './character.ts'
 import assert from 'node:assert/strict';
 import { advanceHeroes, cellsOf, displacementDestinations, targetRuleOf } from './battlefield.ts';
 import { ALL_CARD_IDS, getCard, push, type CardId } from './cards.ts';
-import { canMove, hasPlayLeft, move, moveFree, movementCost } from './movement.ts';
+import { canMove, hasPlayLeft, move, moveFree, movementCost, movementUsesRush } from './movement.ts';
 import {
   attackDamage,
   endOfTurnUpkeep,
@@ -2908,9 +2908,13 @@ void test('Rush spends a stack only when it covers a paid movement', () => {
   };
   assert.equal(rushed.player.statuses.rush, 2);
   assert.equal(movementCost(rushed, 'backStep'), 0);
+  assert.equal(movementUsesRush(rushed, 'backStep'), false, 'no Rush badge on the naturally free step');
+  assert.equal(movementUsesRush({ ...rushed, movementFatigue: 2 }, 'backStep'), true);
   const moved = move(rushed, 'backStep');
   assert.equal(moved.energy, rushed.energy, 'the Back Step was free');
   assert.equal(moved.player.statuses.rush, 2, 'the first step was already free');
+  assert.equal(movementUsesRush(moved, 'charge'), true);
+  assert.equal(movementUsesRush({ ...moved, trainingInfiniteEnergy: true }, 'charge'), false);
   const second = move(moved, 'charge');
   assert.equal(second.energy, rushed.energy, 'Rush pays for the consecutive move');
   assert.equal(second.player.statuses.rush, 1, 'one stack spent to waive an energy cost');

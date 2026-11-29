@@ -452,9 +452,10 @@ const NameBanner = ({
 
 // --- COMPONENT ---
 /** A formation move occupies a temporary hand slot and spends its live movement cost. */
-export const MovementCard = ({ move, cost, disabled, blockReason, onPlay }: {
+export const MovementCard = ({ move, cost, usesRush = false, disabled, blockReason, onPlay }: {
   move: MovementId;
   cost: number;
+  usesRush?: boolean;
   disabled: boolean;
   blockReason: string | null;
   onPlay: () => void;
@@ -472,7 +473,7 @@ export const MovementCard = ({ move, cost, disabled, blockReason, onPlay }: {
     <button type="button" data-card-type="movement" data-card-size="fan" data-move={move}
       disabled={disabled} onClick={onPlay}
       className={`${FACE_CLASS} ${look.box} ${frame.frameClass}`}>
-      <EnergyCost cost={cost} base={baseCost} orbClass={look.orb} />
+      <EnergyCost cost={cost} base={baseCost} orbClass={look.orb} usesRush={usesRush} />
       <ArtWindow glyph={action.glyph} glowVar={frame.glowVar} look={look}
         icon={<MovementDirection move={move} />} />
       <NameBanner name={<Tooltip isInline content={{ title: action.label, description: blockReason ?? action.description }}>{action.label}</Tooltip>} frameClass={frame.frameClass} gemClass={null} look={look} />
@@ -493,12 +494,13 @@ const MovementDirection = ({ move }: { move: MovementId }) => (
   </span>
 );
 
-/** The gold orb goes red only when its shown cost exceeds the printed cost. */
-const EnergyCost = ({ cost, base, orbClass }: { cost: number; base: number; orbClass: string }) => (
-  <span data-card-energy="" data-cost-increased={cost > base || undefined}
-    aria-label={`${cost} energy${cost > base ? ', increased cost' : cost < base ? ', discounted cost' : ''}`}
+/** Keep the gold orb and show why a movement costs less or more. */
+const EnergyCost = ({ cost, base, orbClass, usesRush = false }: { cost: number; base: number; orbClass: string; usesRush?: boolean }) => (
+  <span data-card-energy="" data-cost-increased={cost > base || undefined} data-rush-discount={usesRush || undefined}
+    aria-label={`${cost} energy${usesRush ? ', discounted by Rush' : cost > base ? ', increased cost' : cost < base ? ', discounted cost' : ''}`}
     className={`absolute z-10 flex ${orbClass} items-center justify-center font-display font-black`}>
     <span className="num-center">{cost}</span>
+    {usesRush && <Glyph name="heartbeat" className="card-rush-discount" aria-hidden="true" />}
   </span>
 );
 

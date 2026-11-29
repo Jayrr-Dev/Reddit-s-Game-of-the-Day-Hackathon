@@ -120,6 +120,20 @@
   box-shadow: 0 0 0 1px #8a151c, 0 0 .4em .15em rgb(197 34 43 / 58%);
 }
 
+.card-face [data-card-energy][data-rush-discount] {
+  color: #8aef9f;
+}
+.card-rush-discount {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  translate: -50% 0;
+  width: 72%;
+  height: 72%;
+  filter: drop-shadow(0 1px 1px black) drop-shadow(0 0 1px black);
+  pointer-events: none;
+}
+
 /* --- NAME BANNER --- */
 .card-face .card-banner {
   border-block: 1px solid var(--gilt);
