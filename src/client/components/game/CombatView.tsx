@@ -458,6 +458,8 @@ export const CombatView = ({
         playSound('tempestSkyBreaker', .84, .54);
         playSound('mikhaelRaptureBeam', 1, .88);
       }
+      // THE LAST PULSE ENDS THE BEAM WITH A SHOCKWAVE
+      if (judgmentBeat >= 0 && heroTurn.judgmentClosing) playSound('mikhaelRaptureShockwave', 1, .92);
       return;
     }
     const skyBeat = heroTurn.skyChargeBeat;
@@ -472,7 +474,7 @@ export const CombatView = ({
     }
     const cue = beatCueOf(heroTurn.cueBeat);
     if (cue) playSound(cue.sound, 1, cue.gain);
-  }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent, heroTurn.skyChargeBeat, heroTurn.judgmentBeat]);
+  }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent, heroTurn.skyChargeBeat, heroTurn.judgmentBeat, heroTurn.judgmentClosing]);
   const bossEntrance = useBossEntrance(combat.heroes, bossIntros);
   const isAnimating = heroTurn.isPlaying || cardHits.isPlaying;
   const { damage: incomingDamage, hex: hexDamage } = useMemo(() =>
