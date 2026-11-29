@@ -178,6 +178,7 @@ export const MIKHAEL_SKY_CHARGE = 'Skybreak Trinity';
 export const MIKHAEL_FINAL_JUDGMENT = "Heaven's Rapture";
 export const MIKHAEL_JUDGMENT_PULSES = 6;
 export const MIKHAEL_RAPTURE_SKY_OPEN = -2;
+export const MIKHAEL_RAPTURE_STAR_FLARE = -3;
 export const MIKHAEL_JUDGMENT_HP = 0.2;
 export const MIKHAEL_CHARGE_NAME = 'Heavenbreaker Charge';
 const DIVINE_SHIELD = move('Divine Shield',

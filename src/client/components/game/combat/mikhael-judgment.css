@@ -77,6 +77,48 @@
   animation: rapture-eye-gather 1100ms ease-out both;
 }
 .mikhael-judgment[data-firing] .rapture-eye-source { width: min(22cqh, 28%); }
+.rapture-charge-ring {
+  position: absolute;
+  inset: -24%;
+  border-radius: 50%;
+  background: conic-gradient(from 35deg, transparent 0 13%, #f9b45166 22%, #fff7c8 26%, transparent 28% 61%, #ffd17277 73%, #fff6cf 79%, transparent 81%);
+  mask-image: radial-gradient(closest-side, transparent 61%, #000 75%, transparent 100%);
+  animation: rapture-disk-spin 1.05s linear infinite, rapture-charge-breathe 1.25s ease-in-out infinite alternate;
+}
+.mikhael-judgment[data-firing] .rapture-charge-ring { visibility: hidden; }
+@keyframes rapture-charge-breathe {
+  from { scale: 1.13; opacity: .54; }
+  to { scale: .73; opacity: .94; }
+}
+/* A distant star with a crisp horizontal lens flare, distinct from the later whiteout. */
+.rapture-star-flare {
+  position: absolute;
+  inset: -66%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 5%, #fff9ed 8%, #ffe7b8 12%, #d7bbfd85 21%, #b6a1ff30 35%, transparent 59%);
+  animation: rapture-star-bloom 950ms cubic-bezier(.17,.65,.29,1) both;
+}
+.rapture-star-flare::before, .rapture-star-flare::after {
+  content: '';
+  position: absolute;
+  inset: 46% -56%;
+  background:
+    radial-gradient(ellipse farthest-side, #fff 0 8%, #fde9f3dc 15%, #b9a4ffa3 32%, #9f8de347 64%, transparent);
+}
+.rapture-star-flare::after { inset: 49% -30%; rotate: 90deg; scale: .58 1; }
+.rapture-star-core {
+  position: absolute;
+  inset: 33%;
+  width: 34%;
+  height: 34%;
+  filter: drop-shadow(0 0 6px #fffdf4) drop-shadow(0 0 12px #c6b5ff);
+}
+@keyframes rapture-star-bloom {
+  0% { scale: .25; opacity: .48; }
+  27% { scale: 1.13; opacity: 1; }
+  65% { scale: .94; opacity: .96; }
+  100% { scale: .54; opacity: .64; }
+}
 /* The shaft runs from the eye to the viewer's face and flares open as it reaches the
    camera. It stops at face height, so it no longer lands on the HP bar at the bottom. */
 .mikhael-judgment-beam {
@@ -87,7 +129,7 @@
   translate: -50% 0;
   width: max(150%, 96cqh);
   transform-origin: 50% 0;
-  animation: rapture-beam-arrive 310ms cubic-bezier(.15, .65, .2, 1) both;
+  animation: rapture-beam-arrive 900ms cubic-bezier(.25, .08, .32, 1) both;
 }
 .rapture-beam-shape {
   width: 100%;
@@ -134,8 +176,9 @@
   to { scale: 1; opacity: 1; }
 }
 @keyframes rapture-beam-arrive {
-  from { scale: .24 .09; opacity: .4; }
-  to { scale: 1; opacity: 1; }
+  0% { scale: .24 .02; opacity: .45; }
+  40% { scale: .47 .54; opacity: 1; }
+  100% { scale: 1; opacity: 1; }
 }
 @keyframes rapture-mist-shimmer { from { opacity: .48; } to { opacity: .9; } }
 @keyframes rapture-dissipate { to { opacity: 0; } }
@@ -175,11 +218,9 @@
   background: radial-gradient(ellipse 80% 90% at 50% 38%, #fff 0 46%, #fffdf6 70%, #fff6e2 100%);
   opacity: 0;
 }
-.rapture-whiteout[data-rapture-whiteout='open'] { animation: rapture-whiteout-open 340ms ease-in forwards; }
 .rapture-whiteout[data-rapture-whiteout='full'] { animation: rapture-whiteout-full 570ms ease-out forwards; }
 .rapture-whiteout[data-rapture-whiteout='pulse'] { animation: rapture-whiteout-pulse 570ms ease-out forwards; }
 .rapture-whiteout[data-rapture-whiteout='closing'] { animation: rapture-whiteout-closing 1050ms ease-out forwards; }
-@keyframes rapture-whiteout-open { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rapture-whiteout-full {
   0%, 45% { opacity: 1; }
   100% { opacity: .7; }
@@ -200,6 +241,7 @@
   .rapture-screen-light[data-closing] { animation: none; opacity: .2; }
   .rapture-whiteout { animation: none; opacity: .5; }
   .rapture-whiteout[data-rapture-whiteout='closing'] { animation: none; opacity: .3; }
+  .rapture-charge-ring, .rapture-star-flare { animation: none; }
   .rapture-seal .magic-circle-svg, .rapture-seal::before, .rapture-seal::after, .rapture-beam-filaments { animation: none; }
   .rapture-sky, .rapture-seal, .rapture-eye-source, .rapture-near-light { animation: none; }
   .mikhael-judgment-beam { animation: none; opacity: .65; }

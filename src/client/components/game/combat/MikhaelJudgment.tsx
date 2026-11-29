@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import skyArt from '../../../assets/terrain/boss/mikhael-rapture-sky.webp';
-import { MIKHAEL_FINAL_JUDGMENT, MIKHAEL_RAPTURE_SKY_OPEN } from '../../../../shared/game/heroes';
+import { MIKHAEL_FINAL_JUDGMENT, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../../../shared/game/heroes';
 import { useProgressiveImage } from '../../../hooks/useProgressiveImage';
 import { MagicCircle } from '../fx/MagicCircle';
 import './mikhael-judgment.css';
@@ -39,26 +39,34 @@ function RaptureBeam() {
 
 /** The standard complex circle and the new sky use the same eye position. */
 export function MikhaelJudgment({ beat, closing }: { beat: number; closing: boolean }) {
-  const firing = beat !== -1;
+  const firing = beat === MIKHAEL_RAPTURE_SKY_OPEN || beat >= 0;
+  const flare = beat === MIKHAEL_RAPTURE_STAR_FLARE || beat === MIKHAEL_RAPTURE_SKY_OPEN;
   return <div className="mikhael-judgment" data-judgment-beat={beat}
-    data-firing={firing || undefined} data-closing={closing || undefined}>
+    data-firing={firing || undefined} data-flare={flare || undefined} data-closing={closing || undefined}>
     <div className="rapture-seal">
       <MagicCircle complexity="complex" seed={281} color="#fff0ca" />
     </div>
     {firing && <div className="mikhael-judgment-beam" aria-hidden="true">
       <RaptureBeam />
       <div className="rapture-beam-hot-core" />
-      <div className="rapture-near-light" />
+      {beat >= 0 && <div className="rapture-near-light" />}
     </div>}
-    <div className="rapture-eye-source" />
-    {!firing && <div className="rapture-title">{MIKHAEL_FINAL_JUDGMENT}</div>}
+    <div className="rapture-eye-source" aria-hidden="true">
+      <div className="rapture-charge-ring" />
+      {flare && <div className="rapture-star-flare" data-rapture-star>
+        <svg viewBox="0 0 100 100" className="rapture-star-core">
+          <path d="M50 4 Q53 41 63 46 L98 50 63 54 Q53 59 50 96 Q47 59 37 54 L2 50 37 46 Q47 41 50 4Z" fill="#fffdf9" />
+        </svg>
+      </div>}
+    </div>
+    {beat === -1 && <div className="rapture-title">{MIKHAEL_FINAL_JUDGMENT}</div>}
   </div>;
 }
 
 // --- WHITEOUT ---
-/** Which flash a Rapture beat plays: the sky tearing open, the first full-power pulse, a later pulse, or the last. */
+/** The whiteout only starts once the beam reaches the camera. */
 const whiteoutPhaseOf = (beat: number, closing: boolean) =>
-  closing ? 'closing' : beat === MIKHAEL_RAPTURE_SKY_OPEN ? 'open' : beat === 0 ? 'full' : 'pulse';
+  closing ? 'closing' : beat === 0 ? 'full' : 'pulse';
 
 /**
  * Washes the battlefield white while the beam fires at full power. It sits over the units
@@ -66,8 +74,7 @@ const whiteoutPhaseOf = (beat: number, closing: boolean) =>
  * Keyed by beat so every pulse restarts its flare.
  */
 export function RaptureWhiteout({ beat, closing }: { beat: number | undefined; closing: boolean }) {
-  const firing = beat !== undefined && (beat === MIKHAEL_RAPTURE_SKY_OPEN || beat >= 0);
-  if (!firing) return null;
+  if (beat === undefined || beat < 0) return null;
   return <div key={beat} className="rapture-whiteout" aria-hidden="true"
     data-rapture-whiteout={whiteoutPhaseOf(beat, closing)} />;
 }

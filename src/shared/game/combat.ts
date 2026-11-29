@@ -104,7 +104,7 @@ import {
   reapDamage,
 } from './combatant.ts';
 import { isLongRangeOn } from './features.ts';
-import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_JUDGMENT_HP, MIKHAEL_JUDGMENT_PULSES, MIKHAEL_RAPTURE_SKY_OPEN, type HeroId } from './heroes.ts';
+import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_JUDGMENT_HP, MIKHAEL_JUDGMENT_PULSES, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE, type HeroId } from './heroes.ts';
 // A cycle (movement.ts reads combatOutcome) is safe: both sides only
 // call each other inside functions, never while loading.
 import { grantMomentum, hasRoomFor, moveFree, moveFromCard } from './movement.ts';
@@ -313,22 +313,25 @@ export const plannedHeroMove = (
 ): PlannedMove | null => {
   const definition = getHero(unit.heroId);
   const moves = movesForHeroPhase(unit, definition);
-  // Cast at low HP, leaving one full player turn before firing. Healing cannot cancel a prepared seal.
-  const judgment = unit.phase === 2 && !unit.finalJudgmentCast && (unit.raptureReady || unit.hp <= unit.maxHp * MIKHAEL_JUDGMENT_HP)
+  let scheduledIndex = unit.moveIndex;
+  while ((!unit.finalJudgmentCast && moves[scheduledIndex % moves.length]?.name === MIKHAEL_FINAL_JUDGMENT) ||
+    (unit.apostlesGateCast && moves[scheduledIndex % moves.length]?.name === APOSTLES_GATE_NAME)) scheduledIndex++;
+  // The first cast interrupts the rotation at low HP. If it doesn't end the fight,
+  // later casts use the regular slot. Windup holds that slot until the beam fires.
+  const scheduledRapture = moves[scheduledIndex % moves.length]?.name === MIKHAEL_FINAL_JUDGMENT;
+  const firstRapture = !unit.finalJudgmentCast && unit.hp <= unit.maxHp * MIKHAEL_JUDGMENT_HP;
+  const judgment = unit.phase === 2 && (unit.raptureReady || firstRapture || scheduledRapture)
     ? moves.find(move => move.name === MIKHAEL_FINAL_JUDGMENT) : undefined;
   if (judgment && !unit.raptureReady) return {
     move: { ...judgment, effects: unit.statuses.malaise > 0 ? [{ kind: 'raptureWindup' }] :
       [{ kind: 'raptureWindup' }, { kind: 'protect', who: 'self', tier: 4, turns: 1 }] },
-    index: unit.moveIndex - 1,
+    index: (scheduledRapture ? scheduledIndex : unit.moveIndex) - 1,
   };
   if (judgment) return {
     move: unit.statuses.hitLimit > 0 ? { ...judgment, effects: judgment.effects.map(effect =>
       effect.kind === 'attack' ? { ...effect, hits: 1 } : effect) } : judgment,
-    index: unit.moveIndex - 1,
+    index: scheduledRapture ? scheduledIndex : unit.moveIndex - 1,
   };
-  let scheduledIndex = unit.moveIndex;
-  while (moves[scheduledIndex % moves.length]?.name === MIKHAEL_FINAL_JUDGMENT ||
-    (unit.apostlesGateCast && moves[scheduledIndex % moves.length]?.name === APOSTLES_GATE_NAME)) scheduledIndex++;
   const available = moves
       .map((_, step) => {
         const index = scheduledIndex + step;
@@ -2872,7 +2875,10 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
         } else if (rapture && !attackType && !forecast && planned) {
           steps.push({ actorUid: uid, attackType: null, move: planned.move, judgmentBeat: -1, state: next });
         } else if (judgment && !forecast && planned) {
-          steps.push({ actorUid: uid, attackType: null, move: planned.move, judgmentBeat: MIKHAEL_RAPTURE_SKY_OPEN, state: current });
+          steps.push(
+            { actorUid: uid, attackType: null, move: planned.move, judgmentBeat: MIKHAEL_RAPTURE_STAR_FLARE, state: current },
+            { actorUid: uid, attackType: null, move: planned.move, judgmentBeat: MIKHAEL_RAPTURE_SKY_OPEN, state: current },
+          );
           const pulses = Math.max(1, Math.min(MIKHAEL_JUDGMENT_PULSES, impacts.length));
           for (let index = 0; index < pulses; index++) steps.push({
             actorUid: uid, attackType, move: planned.move, judgmentBeat: index,

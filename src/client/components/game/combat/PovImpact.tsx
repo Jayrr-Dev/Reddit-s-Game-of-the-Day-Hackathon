@@ -24,7 +24,6 @@ import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type RefO
 import { APOSTLES_SPEARS_PER_VOLLEY, HEAVEN_GATES_COUNT, gateLaunchMs } from '../../../../shared/game/heavenGates';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
-import { MIKHAEL_RAPTURE_SKY_OPEN } from '../../../../shared/game/heroes';
 import { prefersReducedMotion } from '../../../lib/motion';
 import { playHeavenGateCue } from '../../../lib/gameAudio';
 import { heavenGateAim } from '../../../lib/heavenGateAim';
@@ -246,7 +245,7 @@ export const PovImpact = ({
   raptureBeat?: number | undefined;
   raptureClosing?: boolean;
 }) => {
-  const raptureFiring = raptureBeat !== undefined && (raptureBeat === MIKHAEL_RAPTURE_SKY_OPEN || raptureBeat >= 0);
+  const raptureFiring = raptureBeat !== undefined && raptureBeat >= 0;
   useLayoutEffect(() => {
     if (raptureBeat === undefined || raptureBeat < 0 || prefersReducedMotion()) return;
     const scene = shakeRef.current?.querySelector<HTMLElement>('.table-field-frame');

@@ -722,7 +722,7 @@ export const CombatView = ({
             skyChargeBeat={heroTurn.skyChargeBeat}
             judgmentBeat={heroTurn.judgmentBeat ?? (combat.heroes.some(unit => unit.raptureReady) ? -1 : undefined)}
             judgmentClosing={heroTurn.judgmentClosing && heroTurn.judgmentBeat !== -1}
-            skyTorn={(heroTurn.judgmentBeat !== undefined && heroTurn.judgmentBeat !== -1) || combat.heroes.some(unit => unit.finalJudgmentCast)}
+            skyTorn={(heroTurn.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN || (heroTurn.judgmentBeat ?? -1) >= 0) || combat.heroes.some(unit => unit.finalJudgmentCast)}
             focusUid={controls.focusUid}
             selectedUid={controls.selectedUid}
             aimOf={controls.aimOf}

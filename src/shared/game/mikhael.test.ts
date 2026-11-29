@@ -114,7 +114,7 @@ void test('Apostle seals fire after four attacks, not after casting or guarding,
   assert.equal(state.apostlesGate, undefined);
 });
 
-void test("Heaven's Rapture warns, hits six times as one move at low HP, and never repeats", () => {
+void test("Heaven's Rapture warns, hits six times as one move at low HP, and resumes his rotation", () => {
   const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
   const unit = { ...start.heroes[0]!, phase: 2 as const, hp: 400, moveIndex: 1, row: 'back' as const };
   assert.notEqual(plannedHeroMove({ ...unit, hp: 401 }, [unit])?.move.name, MIKHAEL_FINAL_JUDGMENT);
@@ -132,8 +132,8 @@ void test("Heaven's Rapture warns, hits six times as one move at low HP, and nev
   assert.equal(charged.turn, ready.turn + 1);
   const steps = endTurnSteps(charged);
   const pulses = steps.filter(step => step.judgmentBeat !== undefined);
-  assert.deepEqual(pulses.map(step => step.judgmentBeat), [-2, 0, 1, 2, 3, 4, 5]);
-  assert.deepEqual(pulses.map(step => step.state.player.hp), [333, 317, 301, 285, 269, 253, 237]);
+  assert.deepEqual(pulses.map(step => step.judgmentBeat), [-3, -2, 0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(pulses.map(step => step.state.player.hp), [333, 333, 317, 301, 285, 269, 253, 237]);
   assert.ok(pulses.slice(0, -1).every(step => !step.state.forcedMovement));
   assert.deepEqual(pulses.at(-1)?.state.forcedMovement, { count: 1, move: 'backStep', distance: 1 });
   assert.equal(pulses.at(-1)?.state.travelRows, -1);
@@ -151,7 +151,25 @@ void test("Heaven's Rapture warns, hits six times as one move at low HP, and nev
   const active = charged.heroes[0]!;
   const limited = { ...active, hp: 550, statuses: { ...active.statuses, hitLimit: 1 } };
   const limitedPulses = endTurnSteps({ ...charged, heroes: [limited] }).filter(step => step.judgmentBeat !== undefined);
-  assert.deepEqual(limitedPulses.map(step => step.judgmentBeat), [-2, 0]);
+  assert.deepEqual(limitedPulses.map(step => step.judgmentBeat), [-3, -2, 0]);
+});
+
+void test('After the first Rapture, Mikhael repeats it only at its regular rotation slot', () => {
+  const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  let state: typeof start = { ...start, player: { ...start.player, trainingImmortal: true },
+    heroes: [{ ...start.heroes[0]!, phase: 2, hp: 400, row: 'back' }] };
+  const turns = Array.from({ length: 20 }, () => {
+    const steps = endTurnSteps(state);
+    state = steps.at(-1)?.state ?? state;
+    return steps.some(step => step.judgmentBeat === -1) ? 'charge' :
+      steps.some(step => step.judgmentBeat === 0) ? 'fire' : 'other';
+  });
+  const casts = turns.flatMap((turn, index) => turn === 'charge' ? [index] : []);
+  assert.ok(casts.length >= 3);
+  casts.forEach((index, i) => {
+    assert.equal(turns[index + 1], 'fire');
+    if (i > 0) assert.ok(index - casts[i - 1]! >= 5);
+  });
 });
 
 void test('Heavenbreaker Charge closes from Horizon before hitting and respects a pin', () => {
