@@ -423,7 +423,7 @@ export const CombatView = ({
         ((unit.poisonDamageTaken ?? 0) > (old.poisonDamageTaken ?? 0) || unit.statuses.hex !== old.statuses.hex));
     });
     const criticalImpact = damaged.some(unit => before.heroes.some(old => old.uid === unit.uid && didTakeCriticalHit(old, unit)));
-    if (damaged.length && (criticalImpact || !card || !usesShockCue(card))) {
+    if (damaged.length && !(card && isAreaFireSpell(card) && !heroTurn.isPlaying) && (criticalImpact || !card || !usesShockCue(card))) {
       const heavy = id === 'siegeBlast' || id === 'hurlAside' || !!card?.effects.some(effect => effect.kind === 'damage' && effect.amount >= 12);
       const light = !!card?.effects.some(effect => effect.kind === 'damage' && effect.amount <= 4);
 
@@ -618,8 +618,9 @@ export const CombatView = ({
       if (pop.id <= seen.heroes) continue;
       seen.heroes = pop.id;
       if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
-      if (pop.firePoint && pop.kind === 'burn') burnOnlyLanding = true;
-      playAfflictionBurst(pop);
+      if (pop.fireStyle === 'meteor') continue;
+      if (pop.fireStyle === 'burst' && (pop.kind === 'burn' || pop.tick === 'burn')) burnOnlyLanding = true;
+      else playAfflictionBurst(pop);
     }
     if (burnOnlyLanding) playCombatImpact('magic', 'fire');
     for (const pop of playerHits) {
