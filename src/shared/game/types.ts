@@ -153,6 +153,8 @@ export type Combatant = {
    */
   shockBursts?: number;
   shockDamageTaken?: number;
+  /** Dispel casts received this fight, including casts that found no buff. */
+  dispelCasts?: number;
   /** True when Protection was cast this turn (else it lapses at turn end). */
   protectionCast?: boolean;
   /** Opposing turns remaining for timed Protection. */

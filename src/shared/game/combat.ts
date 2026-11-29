@@ -1105,7 +1105,7 @@ const applyOnPortrait = (
       return { ...state, player: enfeebleTimes(player, (effect.times ?? 1) + scornBonus(player, 'enfeeble')) };
     case 'dispel': {
       const [target, rng, removed] = dispelBuffs(player, effect.amount, state.rng);
-      return { ...state, player: target, rng, timedBuffs: state.timedBuffs.filter(buff => !removed.includes(buff.buff)) };
+      return { ...state, player: markDispel(target), rng, timedBuffs: state.timedBuffs.filter(buff => !removed.includes(buff.buff)) };
     }
     case 'disrupt':
       return state;
@@ -1243,7 +1243,7 @@ const applyCardEffect = (
         }
         const [reduced, next] = dispelBuffs(unit, effect.amount, rng, innateArmor);
         rng = next;
-        return reduced;
+        return markDispel(reduced);
       });
       return { ...state, heroes, rng };
     }
@@ -2229,7 +2229,7 @@ const applyHeroEffect = (
     case 'dispel': {
       const [player, rng, removed] = dispelBuffs(state.player, effect.amount, state.rng);
       return {
-        ...state, player, rng,
+        ...state, player: markDispel(player), rng,
         timedBuffs: state.timedBuffs.filter(buff => !removed.includes(buff.buff)),
       };
     }
@@ -2281,6 +2281,11 @@ const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number
 /** The chance (0..1) to dodge at `stacks` of Instinct. */
 export const dodgeChanceOf = (stacks: number): number =>
   tierCut(stacks);
+
+/** Record the spell on its recipient without changing buff selection or damage. */
+const markDispel = <T extends Combatant>(target: T): T => ({
+  ...target, dispelCasts: (target.dispelCasts ?? 0) + 1,
+});
 
 /** Bonus Accuracy subtracts percentage points before bounding the probability. */
 export const dodgeChanceAgainst = (target: Combatant, bonusAccuracy = 0): number => {

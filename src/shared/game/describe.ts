@@ -1013,9 +1013,7 @@ export const describeCard = (
     .map((keyword) =>
       keyword === 'exhaust'
         ? useCountLabel(cardId, usesSpent, attacker)
-        : cardId === 'cycloneCleave' && keyword === 'rampage'
-          ? 'Charge on kill'
-          : KEYWORD_LABEL(keyword, cardDef.pierceCount)
+        : KEYWORD_LABEL(keyword, cardDef.pierceCount)
     )
     .join(', ');
   const lines = describeCardRules(cardId, attacker, target, imbues);

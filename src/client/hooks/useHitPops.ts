@@ -55,6 +55,7 @@ export type PopKind =
   | 'armor'
   | BuffId
   | DebuffKind
+  | 'dispel'
   /** Shock went off: a spray of blood over the unit (quiet). */
   | 'shockBurst'
   /** Bleed opened on a hit taken: its damage as its own number. */
@@ -123,6 +124,7 @@ type HeroLook = {
   vex: number;
   enfeeble: number;
   shockDamageTaken: number;
+  dispelCasts: number;
   bleedTaken: number;
   hexDamageTaken: number;
   burnDamageTaken: number;
@@ -277,6 +279,7 @@ const gainsBetween = (
 /** What debuff pops read from a unit: its debuffs, Shock bursts, Bleed bites. */
 type DebuffLook = Record<DebuffKind, number> & {
   shockDamageTaken: number;
+  dispelCasts: number;
   bleedTaken: number;
   hexDamageTaken: number;
   burnDamageTaken: number;
@@ -287,6 +290,7 @@ type DebuffLook = Record<DebuffKind, number> & {
 const debuffLookOf = (unit: Combatant): DebuffLook => ({
   ...unit.statuses,
         shockDamageTaken: unit.shockDamageTaken ?? 0,
+        dispelCasts: unit.dispelCasts ?? 0,
   bleedTaken: unit.bleedTaken ?? 0,
   hexDamageTaken: unit.hexDamageTaken ?? 0,
   burnDamageTaken: unit.burnDamageTaken ?? 0,
@@ -314,6 +318,7 @@ const debuffsBetween = (before: DebuffLook, after: DebuffLook): Hit[] => {
     blocked: 0,
     isQuiet: true,
   })).filter((debuff) => debuff.amount > 0);
+  if (after.dispelCasts > before.dispelCasts) laid.push({ kind: 'dispel', amount: 0, blocked: 0, isQuiet: true });
   const burst = shockBurstBetween(before, after);
   const bite = bleedBiteBetween(before, after);
   const hexDamage = after.hexDamageTaken - before.hexDamageTaken;
@@ -414,6 +419,7 @@ const lookAt = (
         vex: unit.statuses.vex,
         enfeeble: unit.statuses.enfeeble,
         shockDamageTaken: unit.shockDamageTaken ?? 0,
+        dispelCasts: unit.dispelCasts ?? 0,
         bleedTaken: unit.bleedTaken ?? 0,
         hexDamageTaken: unit.hexDamageTaken ?? 0,
         burnDamageTaken: unit.burnDamageTaken ?? 0,
@@ -458,6 +464,7 @@ const heroPopsSince = (
           vex: unit.statuses.vex,
           enfeeble: unit.statuses.enfeeble,
         shockDamageTaken: unit.shockDamageTaken ?? 0,
+        dispelCasts: unit.dispelCasts ?? 0,
           bleedTaken: unit.bleedTaken ?? 0,
           hexDamageTaken: unit.hexDamageTaken ?? 0,
           burnDamageTaken: unit.burnDamageTaken ?? 0,

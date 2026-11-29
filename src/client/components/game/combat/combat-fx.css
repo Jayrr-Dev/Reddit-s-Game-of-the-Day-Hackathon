@@ -82,3 +82,43 @@
 @media (prefers-reduced-motion: reduce) {
   .enemy-slide-dust { display: none; }
 }
+
+/* A cast-local seal, kept separate from the damage burst and intent badges. */
+.dispel-circle {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: clamp(72px, 110cqw, 128px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  color: var(--color-magic);
+  pointer-events: none;
+  animation: dispel-circle-open 860ms cubic-bezier(.18, .7, .26, 1) both;
+}
+.dispel-circle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 2px #163648) drop-shadow(0 0 5px currentColor);
+}
+.dispel-circle-rim, .dispel-circle-seal { transform-origin: center; }
+.dispel-circle-rim { animation: dispel-circle-turn 860ms ease-out both; }
+.dispel-circle-seal { animation: dispel-circle-clear 860ms ease-out both; }
+.dispel-circle-cut { animation: dispel-circle-slice 680ms ease-out both; }
+@keyframes dispel-circle-open {
+  0% { opacity: 0; scale: .55; }
+  16%, 50% { opacity: 1; }
+  27% { scale: 1; }
+  100% { opacity: 0; scale: 1.1; }
+}
+@keyframes dispel-circle-turn { from { rotate: -24deg; } to { rotate: 13deg; } }
+@keyframes dispel-circle-clear {
+  0%, 24% { opacity: 1; scale: 1; }
+  75%, 100% { opacity: 0; scale: .58; }
+}
+@keyframes dispel-circle-slice { 0%, 17%, 100% { opacity: 0; } 31% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .dispel-circle { animation-name: dispel-circle-slice; }
+  .dispel-circle :is(g, path) { animation: none; }
+}

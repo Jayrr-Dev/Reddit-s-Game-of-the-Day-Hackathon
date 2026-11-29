@@ -2644,7 +2644,7 @@ void test('Cyclone Cleave hits five times and only Charges after a kill', () => 
   const card = getCard('cycloneCleave');
   assert.equal(card.edge, 'blunt');
   assert.equal(card.cost, 3);
-  assert.deepEqual(describeCard('cycloneCleave'), ['Damage 10', 'Hit 5', 'Charge on kill', 'All Frontline']);
+  assert.deepEqual(describeCard('cycloneCleave'), ['Damage 10', 'Hit 5', 'Rampage', 'All Frontline']);
   const base = { ...rampageFight(['cycloneCleave']), energy: 3 };
   const [squire, archer] = base.heroes;
   assert.ok(squire && archer);
@@ -3582,6 +3582,7 @@ void test('Dispel removes a random buff before dealing 5 magic damage', () => {
   assert.deepEqual(describeCard('dispel', state.player, target), ['Dispel 1', 'Damage 5']);
   const firstBeat = playCardSteps(fight, 0, target.uid)[0]?.heroes[0];
   assert.equal(firstBeat?.statuses.protection, 0);
+  assert.equal(firstBeat?.dispelCasts, 1);
   assert.equal(firstBeat?.guard, 2);
   assert.equal(firstBeat?.hp, target.hp);
   const result = playCard(fight, 0, target.uid);
@@ -3590,6 +3591,7 @@ void test('Dispel removes a random buff before dealing 5 magic damage', () => {
   assert.equal(hero.statuses.poison, 3);
   assert.equal(hero.guard, 0);
   assert.equal(hero.hp, target.hp - 3);
+  assert.equal(playCard(state, 0, target.uid).heroes[0]?.dispelCasts, 1, 'marks the cast even without a removable buff');
   assert.deepEqual(playCard(fight, 0, target.uid), result);
 });
 
@@ -3621,6 +3623,7 @@ void test('Archmage and High Priestess Maren can each dispel one player buff on 
     const player = castCardProtection(state.player);
     const next = endTurn({ ...state, waveArrival: false, heroes: [hero], player });
     assert.equal(next.player.statuses.protection, 0, heroId);
+    assert.equal(next.player.dispelCasts, 1, heroId);
     assert.equal(next.player.statuses.malaise, 0);
   }
 });
