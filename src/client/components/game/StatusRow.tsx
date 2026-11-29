@@ -208,7 +208,8 @@ const TierMarks = ({ rank, top, height, stroke }: { rank: number; top: number; h
   });
 
 const ProtectionShield = ({ tier }: { tier: number }) => {
-  const capped = tier === TIERED_MAX_TIER || tier === DIVINE_PROTECTION_TIER;
+  const divine = tier === DIVINE_PROTECTION_TIER;
+  const capped = tier === TIERED_MAX_TIER || divine;
   return (
     <svg viewBox="0 0 24 24" className="size-full" aria-hidden="true"
       data-protection-tier={tier} data-protection-max={capped || undefined}>
@@ -217,8 +218,9 @@ const ProtectionShield = ({ tier }: { tier: number }) => {
         strokeWidth="1.2" strokeLinejoin="round" />
       <path d="M5 6 12 4.4 19 6" fill="none" stroke={capped ? '#fff0b5' : '#e0efff'}
         strokeWidth="1.1" strokeLinecap="round" />
-      {tier === DIVINE_PROTECTION_TIER && <text x="12" y="15.3" textAnchor="middle"
-        className="font-display" fontSize="11" fontWeight="900" fill="#382006">VI</text>}
+      {capped && <path data-protection-rank={divine ? 'VI' : 'IV'}
+        d={divine ? 'M6.5 8.5 10 15.8l3.5-7.3M16.5 8.5v7.3' : 'M7.5 8.5v7.3m3-7.3 3.5 7.3 3.5-7.3'}
+        fill="none" stroke="#382006" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />}
       {!capped && <TierMarks rank={tier} top={8.5} height={6} stroke="#071928" />}
     </svg>
   );
