@@ -597,7 +597,7 @@ export const StatusRow = ({ combatant, timedBuffs, runBuff }: {
   runBuff?: ReactNode;
 }) => {
   const splashed = useShockSplash(combatant);
-  const chips = statusChipsOf(combatant, splashed, 'player', timedBuffs);
+  const chips = statusChipsOf(combatant, splashed, 'player', timedBuffs).filter(chip => chip.key !== 'momentum');
   const rowRef = useRef<HTMLDivElement>(null);
   const previous = useRef(combatant.statuses);
   const nextId = useRef(0);

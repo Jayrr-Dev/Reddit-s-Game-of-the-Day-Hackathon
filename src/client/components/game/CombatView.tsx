@@ -236,7 +236,7 @@ const PlayerBar = ({
       </div>
       <div className="table-energy relative flex min-w-0 flex-col items-center gap-1 pb-1">
         <GuardGainPops guard={combat.player.guard} />
-        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits}
+        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} momentum={combat.player.statuses.momentum > 0}
           energyTray={<EnergyTray inspectable={energyInspectable} energy={combat.energy} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} traits={combat.player.traits} traitNodes={combat.player.traitNodes} equipment={combat.player.equipment} borrowedStats={combat.player.borrowedStats} />}
         />
       </div>

@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { Tooltip } from '../../ui/Tooltip';
+import { Glyph } from '../../ui/Glyph';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { STATUS_INFO } from '../../../../shared/game/describe';
 import { isLowHealth } from './playerHealth';
+import { STATUS_LOOK } from '../../../content/visuals';
 
-type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; hits: readonly PlayerHitPop[]; energyTray?: ReactNode };
+type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; momentum?: boolean; hits: readonly PlayerHitPop[]; energyTray?: ReactNode };
 
 /** Remember only the current gain; taking damage or changing max HP clears it. */
 function useHealFill(hp: number, maxHp: number) {
@@ -17,7 +19,7 @@ function useHealFill(hp: number, maxHp: number) {
 }
 
 /** Preview Burn in orange, incoming hits in light red, and Hex in purple. */
-export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, burnDamage, lethal, hits, energyTray }: PlayerHealthProps) {
+export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, burnDamage, lethal, momentum, hits, energyTray }: PlayerHealthProps) {
   const heal = useHealFill(hp, maxHp);
   const healStart = heal.healFrom / Math.max(1, maxHp) * 100;
   const percent = Math.max(0, Math.min(100, hp / Math.max(1, maxHp) * 100));
@@ -43,6 +45,14 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
   const lowHealth = isLowHealth(hp, maxHp);
   return <div className="table-player-health-frame">
     {energyTray}
+    {momentum && <div className="table-momentum">
+      <Tooltip opensOn="click" content={{ title: STATUS_INFO.momentum.label, description: STATUS_INFO.momentum.description }}>
+        <button type="button" data-player-status="momentum" className="table-momentum-indicator">
+          <Glyph name={STATUS_LOOK.momentum.glyph} className="size-[1.1em]" />
+          <span>{STATUS_INFO.momentum.label}</span>
+        </button>
+      </Tooltip>
+    </div>}
     <div className="table-player-health" data-low-health={lowHealth || undefined} data-lethal={lethal || undefined} role="meter" aria-label="Player health"
       aria-valuemin={0} aria-valuenow={hp} aria-valuemax={maxHp} aria-valuetext={healthText}>
       <span className="table-player-health-trail" style={{ width: percent + '%' }} aria-hidden="true" />

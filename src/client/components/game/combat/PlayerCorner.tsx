@@ -97,7 +97,7 @@ export const PlayerCorner = ({
         <FrostAura frost={player.statuses.frost} />
         {player.statuses.scramble > 0 && <ScrambleScribble className="left-1/2 -top-[10%] w-[90%]" />}
         {/* HIT MARKS, ARROWS AND GLOWS OVER THE PORTRAIT */}
-        <ImpactOverlay pops={hits.filter((hit) => hit.kind !== 'hit' && hit.kind !== 'shockBurst')} />
+        <ImpactOverlay pops={hits.filter((hit) => hit.kind !== 'hit' && hit.kind !== 'shockBurst' && hit.kind !== 'momentum')} />
         {(isDead || lethal) && (
           <span className="player-portrait-skull" data-state={isDead ? 'dead' : 'lethal'} aria-hidden="true">
             <Glyph name="skull" className="size-[76%]" />
@@ -116,7 +116,7 @@ export const PlayerCorner = ({
             PovImpact) */}
         <div className="pointer-events-none absolute bottom-[70%] left-[85%] z-40">
           <HitStack
-            hits={hits.filter((hit) => hit.kind !== 'hit' && hit.kind !== 'shockBurst')}
+            hits={hits.filter((hit) => hit.kind !== 'hit' && hit.kind !== 'shockBurst' && hit.kind !== 'momentum')}
             align="start"
             isDrifting
           />

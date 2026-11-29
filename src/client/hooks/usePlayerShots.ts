@@ -35,6 +35,7 @@ import {
 import { HIT_STAGGER_MS } from './useCardHits';
 import { afflictionPointOf, bodyPointOf } from './useHitPops';
 import { FIREBALL_FALL_MS } from '../lib/combatFx';
+import { fireballPowerOf } from '../lib/effectScale';
 
 // --- TYPES ---
 /** What a played Melee card swings: at whom, how many times. */
@@ -52,7 +53,7 @@ export type ShotPlan = {
   handIndex: number;
   targetUids: number[];
   hits: number;
-  fireDamage?: ReadonlyMap<number, number> | undefined;
+  firePower?: ReadonlyMap<number, number> | undefined;
   meteorShower?: boolean | undefined;
   /** A Magic card's element (its bolts' colours). */
   element?: MagicElement | undefined;
@@ -97,18 +98,26 @@ export const shotPlanOf = (
   const fireball = type === 'magic' && element === 'fire';
   const payload = damage ?? (fireball ? effects.find(effect => effect.kind === 'burn') : undefined);
   if (!payload || (type !== 'range' && type !== 'magic')) return null;
-  // A seeded preview includes damage bonuses, armor, protection and misses.
-  const first = fireball ? playCardSteps(
+  // A seeded preview includes the Burn rider, even if it lands after the hit.
+  const fireSteps = fireball ? playCardSteps(
     combat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex,
-  )[0] : undefined;
-  const fireDamage = first ? new Map(combat.heroes.map(unit => [
-    unit.uid, Math.max(0, (first.heroes.find(hero => hero.uid === unit.uid)?.damageTaken ?? unit.damageTaken) - unit.damageTaken),
-  ])) : undefined;
+  ) : undefined;
+  const firePower = fireSteps ? new Map(combat.heroes.map(unit => {
+    const resolved = fireSteps.findLast(step => step.heroes.some(hero => hero.uid === unit.uid))
+      ?.heroes.find(hero => hero.uid === unit.uid);
+    if (!resolved) return [unit.uid, 0];
+    // Keep the fire hit and immediate Burn, not extra damage from chained afflictions.
+    const extra = (resolved.shockDamageTaken ?? 0) - (unit.shockDamageTaken ?? 0) +
+      (resolved.hexDamageTaken ?? 0) - (unit.hexDamageTaken ?? 0) +
+      (resolved.poisonDamageTaken ?? 0) - (unit.poisonDamageTaken ?? 0) +
+      (resolved.bleedTaken ?? 0) - (unit.bleedTaken ?? 0);
+    return [unit.uid, fireballPowerOf(unit.statuses.burn, resolved.statuses.burn, resolved.damageTaken - unit.damageTaken - extra)];
+  })) : undefined;
   const meteorShower = fireball && !damage && payload.kind === 'burn' && payload.target === 'all';
   const targetUids =
     payload.target === 'all'
       ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid)
-      : fireball && payload.target === 'random' ? randomFireTarget(combat, first)
+      : fireball && payload.target === 'random' ? randomFireTarget(combat, fireSteps?.[0])
         : (action.targetUids ?? [action.targetUid ?? -1]);
   return {
     kind: fireball ? 'fireball' : type === 'range' ? 'arrow' : 'bolt',
@@ -116,7 +125,7 @@ export const shotPlanOf = (
     targetUids: meteorShower ? shuffle(combat.rng ^ combat.turn ^ (combat.discardPile.length * 7919), targetUids)[0] : targetUids,
     hits: damage?.hits ?? 1,
     meteorShower,
-    fireDamage,
+    firePower,
     element,
   };
 };
@@ -243,7 +252,7 @@ export const usePlayerShots = () => {
           delayMs: plan.meteorShower ? meteorDelayOf(index)
             : (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS,
           element: plan.element,
-          damage: plan.fireDamage?.get(uid),
+          firePower: plan.firePower?.get(uid),
         },
       ];
     });

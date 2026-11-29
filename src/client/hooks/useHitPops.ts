@@ -523,7 +523,7 @@ const heroPopsSince = (
       else if (cardFx?.burnOnlyFire) fireHit = debuffs.find(pop => pop.kind === 'burn');
     }
     const firePoint = fireHit ? afflictionPointOf(uid, 1) ?? old.point : null;
-    const fireStacks = hit && isBurnKill(hit) ? old.burn : Math.max(1, now.burn - old.burn);
+    const fireStacks = hit && isBurnKill(hit) ? old.burn : Math.max(1, now.burn);
     return [...(hit ? [hit] : []), ...misses, ...gains, ...debuffs].map(
       (pop) => ({
         ...pop,

@@ -55,11 +55,11 @@ const FireballArt = () => {
 };
 
 /** The vertically falling projectile, anchored to a target's feet. */
-export const FallingFireball = ({ x, y, delay, duration, damage }: {
-  x: number; y: number; delay: number; duration: number; damage: number;
+export const FallingFireball = ({ x, y, delay, duration, power }: {
+  x: number; y: number; delay: number; duration: number; power: number;
 }) => (
-  <span className="fire-crash-ball" data-projectile-kind="fireball" data-fireball-tier={effectTierOf(damage)} style={{
-    '--fireball-scale': fireballScaleOf(damage),
+  <span className="fire-crash-ball" data-projectile-kind="fireball" data-fireball-tier={effectTierOf(power)} data-fireball-power={power} style={{
+    '--fireball-scale': fireballScaleOf(power),
     '--fireball-travel': Math.max(74, y - 90) + 'px',
     left: x, top: y, animationDuration: duration + 'ms', animationDelay: delay + 'ms',
   } as CSSProperties}><FireballArt /></span>
