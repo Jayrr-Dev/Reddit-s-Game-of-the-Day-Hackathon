@@ -20,20 +20,35 @@
   50% { transform: translateY(-2.8px) scaleX(1.009); }
 }
 
-/* Match the contained painting, including the letterbox area on mobile. */
-.metatron-dialogue-layer {
+/* Keep the painting, idle masks and dialogue on one contained scene. */
+.metatron-scene-layer {
   position: absolute;
   inset: 0;
+  z-index: -10;
   container-type: size;
   pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, #372842, #211826 76%);
 }
-.metatron-dialogue-frame {
+.metatron-scene-frame {
+  --scene-gutter: clamp(.5rem, min(1.8cqh, 2cqw), 1.25rem);
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(100cqw, calc(100cqh * 16 / 9));
+  width: min(calc(100cqw - 2 * var(--scene-gutter)),
+    calc((100cqh - 2 * var(--scene-gutter)) * 16 / 9));
   aspect-ratio: 16 / 9;
   transform: translate(-50%, -50%);
+}
+.metatron-scene-art {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  /* Hide the source painting's rectangular seam without cutting off the scene. */
+  --scene-feather: clamp(4px, 1.2cqw, 20px);
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--scene-feather), #000 calc(100% - var(--scene-feather)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--scene-feather), #000 calc(100% - var(--scene-feather)), transparent);
+  mask-composite: intersect;
 }
 .metatron-greeting {
   position: absolute;

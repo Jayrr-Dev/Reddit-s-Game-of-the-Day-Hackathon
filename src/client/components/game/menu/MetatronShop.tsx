@@ -227,27 +227,26 @@ export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void
     aria-label="Shop"
     className="absolute inset-0 z-40 isolate flex flex-col justify-between overflow-hidden bg-[#211826] p-3 animate-rise motion-reduce:animate-none sm:p-4"
   >
-    <ProgressiveImg
-      src={shopFrame}
-      alt="Metatron the Fallen Angel at a tall counter in a candlelit reliquary"
-      width={1200}
-      height={675}
-      className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-contain"
-    />
-
-    <MetatronIdle key={reaction.serial} />
-
-    <img
-      src={shopAmbient}
-      alt=""
-      aria-hidden="true"
-      width={1200}
-      height={675}
-      className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-contain motion-reduce:hidden"
-    />
-
-    <div className="metatron-dialogue-layer">
-      <div className="metatron-dialogue-frame">
+    <div className="metatron-scene-layer">
+      <div className="metatron-scene-frame">
+        <div className="metatron-scene-art">
+          <ProgressiveImg
+            src={shopFrame}
+            alt="Metatron the Fallen Angel at a tall counter in a candlelit reliquary"
+            width={SCENE_WIDTH}
+            height={SCENE_HEIGHT}
+            className="absolute inset-0 -z-10 h-full w-full object-contain"
+          />
+          <MetatronIdle key={reaction.serial} />
+          <img
+            src={shopAmbient}
+            alt=""
+            aria-hidden="true"
+            width={SCENE_WIDTH}
+            height={SCENE_HEIGHT}
+            className="absolute inset-0 -z-10 h-full w-full object-contain motion-reduce:hidden"
+          />
+        </div>
         {!buying && (greetingReady || reaction.serial > 0 || showWait) && <ShopSpeech key={showWait ? 'wait-' + idleCount : reaction.serial} isReply={reaction.serial > 0 || showWait} text={speech ?? ''} lastVoice={lastVoice} excited={!showWait && !!reaction.appleLine} />}
       </div>
     </div>
