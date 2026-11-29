@@ -4,7 +4,43 @@
   pointer-events: none;
   animation: burn-flare 1.32s ease-out both;
 }
-.unit-burn { position: absolute; inset: 0; pointer-events: none; }
+.unit-burn {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* BURN TICK LOOK: one place for how far the fire swells and how the smoke looks. */
+  --burn-tick-swell: 1.38;
+  --burn-tick-ms: 760ms;
+  --smoke-size: 24%;
+  --smoke-rise: -64px;
+  --smoke-core: #121012d9;
+  --smoke-edge: #2a262633;
+}
+.burn-swell { position: absolute; inset: 0; transform-origin: center bottom; }
+.burn-swell[data-burn-ticked] { animation: burn-tick-swell var(--burn-tick-ms) ease-out both; }
+@keyframes burn-tick-swell {
+  0% { transform: scale(1); }
+  22% { transform: scale(var(--burn-tick-swell)); }
+  100% { transform: scale(1); }
+}
+.burn-smoke { position: absolute; inset: 0; overflow: visible; }
+.burn-smoke-puff {
+  position: absolute;
+  bottom: 34%;
+  width: var(--smoke-size);
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--smoke-core) 0 38%, var(--smoke-edge) 68%, transparent 72%);
+  filter: blur(2px);
+  opacity: 0;
+  animation: burn-smoke-rise 1.15s ease-out both;
+}
+@keyframes burn-smoke-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(.45); }
+  18% { opacity: .85; }
+  100% { opacity: 0; transform: translate(var(--smoke-drift), var(--smoke-rise)) scale(1.5); }
+}
 .unit-burn[data-fading] { animation: burn-death-fade 510ms ease-out both; }
 .burn-effect[data-burn-impact] { animation: burn-on-hit 680ms ease-out both; }
 .burn-effect[data-burn-impact] .burn-bed { transform-origin: center bottom; }
@@ -98,7 +134,8 @@
   .burn-sheet { animation: none; background-position-x: 46.6667%; }
   .burn-tongue { animation: none; }
   .burn-effect[data-burn-stage] .burn-bed { transition: none; }
-  .burn-ember { display: none; }
+  .burn-ember, .burn-smoke { display: none; }
+  .burn-swell[data-burn-ticked] { animation: none; }
   .burn-effect, .burn-effect[data-burn-impact] { animation-name: burn-soft-fade; }
 }
 @keyframes burn-soft-fade { from { opacity: .6; } to { opacity: 0; } }

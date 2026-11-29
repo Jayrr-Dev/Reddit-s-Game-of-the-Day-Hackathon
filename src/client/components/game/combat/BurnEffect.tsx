@@ -71,11 +71,35 @@ export function BurnEffect({ stacks = 0, impact = false }: { stacks?: number; im
   );
 }
 
-/** Keeps the fire anchored to the unit, including its last hit and death. */
+// --- BURN TICK SMOKE ---
+// [left %, sideways drift px, start delay ms] for each dark puff. Sizes and colours live in burn-effect.css.
+const SMOKE_PUFFS = [[34, -9, 0], [52, 6, 70], [66, 12, 150], [45, -4, 230]] as const;
+
+/** A short plume of black smoke that rises off the flames when Burn deals its damage. */
+const BurnSmoke = () => (
+  <span className="burn-smoke">
+    {SMOKE_PUFFS.map(([left, drift, delay]) => (
+      <i key={left} className="burn-smoke-puff" style={{
+        left: left + '%', '--smoke-drift': drift + 'px', animationDelay: delay + 'ms',
+      } as CSSProperties} />
+    ))}
+  </span>
+);
+
+// --- UNIT BURN ---
+/**
+ * Keeps the fire anchored to the unit, including its last hit and death. Each Burn tick (a new
+ * hitId) remounts the swell wrapper, so the standing fire flares bigger once and smoke rises.
+ */
 export const UnitBurn = ({ stacks, hitId, dying }: { stacks: number; hitId: number | null; dying: boolean }) =>
   stacks <= 0 && hitId === null ? null : (
     <div className="unit-burn" data-fading={dying || undefined} aria-hidden="true">
-      {stacks > 0 && <BurnEffect stacks={stacks} />}
+      {stacks > 0 && (
+        <div key={hitId ?? 'idle'} className="burn-swell" data-burn-ticked={hitId !== null || undefined}>
+          <BurnEffect stacks={stacks} />
+        </div>
+      )}
       {hitId !== null && <BurnEffect key={hitId} impact />}
+      {hitId !== null && <BurnSmoke key={'smoke-' + hitId} />}
     </div>
   );
