@@ -23,11 +23,11 @@ export const PovBuffStreaks = ({ pop, tone, delayMs }: {
         left: left + spread(id, index + 8) * 1.7 + '%',
         bottom: (nearCenter ? 4 : 11) + seeded(id, index + 33) * (nearCenter ? 12 : 40) + '%',
         height: (nearCenter ? 5 : 9) + seeded(id, index + 63) * (nearCenter ? 10 : 16) + '%',
-        '--streak-width': 1 + seeded(id, index + 87) * 1.8 + 'px',
+        '--streak-width': 2.2 + seeded(id, index + 87) * 1.6 + 'px',
         '--streak-tilt': spread(id, index + 121) * 5 + 'deg',
-        '--streak-delay': delayMs + seeded(id, index + 153) * 185 + 'ms',
-        '--streak-time': 510 + seeded(id, index + 183) * 260 + 'ms',
-        '--streak-peak': nearCenter ? .40 : .40 + seeded(id, index + 211) * .37,
+        '--streak-delay': delayMs + seeded(id, index + 153) * 145 + 'ms',
+        '--streak-time': 650 + seeded(id, index + 183) * 250 + 'ms',
+        '--streak-peak': nearCenter ? .66 : .72 + seeded(id, index + 211) * .26,
       } as CSSProperties} />;
     })}
   </div>;

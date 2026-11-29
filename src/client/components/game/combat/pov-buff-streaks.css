@@ -2,14 +2,28 @@
 .pov-buff-streaks > i {
   position: absolute;
   width: var(--streak-width);
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, currentColor 55%, white) 23%, currentColor 45%, transparent 100%);
-  clip-path: polygon(52% 0, 100% 38%, 47% 100%, 0 31%);
   animation: pov-buff-rise var(--streak-time) ease-out var(--streak-delay) both;
 }
+.pov-buff-streaks > i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, #fff 0%, currentColor 31%, transparent 100%);
+  clip-path: polygon(19% 0, 81% 0, 99% 21%, 48% 100%, 0 20%);
+}
+.pov-buff-streaks > i::after {
+  content: '';
+  position: absolute;
+  inset: 0 -20% auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 40%, white);
+  box-shadow: 0 0 5px currentColor;
+}
 @keyframes pov-buff-rise {
-  0% { opacity: 0; transform: translateY(58%) rotate(var(--streak-tilt)) scaleY(.7); }
-  26% { opacity: var(--streak-peak); }
-  100% { opacity: 0; transform: translateY(-136%) rotate(var(--streak-tilt)) scaleY(1.05); }
+  0% { opacity: 0; transform: translateY(53%) rotate(var(--streak-tilt)) scaleY(.65); }
+  17%, 50% { opacity: var(--streak-peak); }
+  100% { opacity: 0; transform: translateY(-215%) rotate(var(--streak-tilt)) scaleY(1.12); }
 }
 @media (prefers-reduced-motion: reduce) {
   .pov-buff-streaks > i { animation-name: pov-buff-fade; }
