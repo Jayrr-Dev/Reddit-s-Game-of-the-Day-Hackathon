@@ -597,7 +597,7 @@ export const CARDS = {
     'magic',
     3,
     'rare',
-    [hitAll(14), burn(15, 'all')],
+    [burn(15, 'all')],
     {
       ...HOLDS,
       ...FIRE,

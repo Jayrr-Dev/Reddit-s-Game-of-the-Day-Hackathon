@@ -2583,7 +2583,7 @@ void test('every elemental card is a Magic card', () => {
   assert.equal(getCard('wardingBolt').element, 'lightning');
 });
 
-void test('Cataclysm applies Burn 15 to every surviving enemy', () => {
+void test('Cataclysm deals only Burn 15 to every enemy', () => {
   const start = squireAndArcher(['cataclysm']);
   const state = { ...start, energy: 3, heroes: start.heroes.map(unit => ({
     ...unit, hp: 100, maxHp: 100, guard: 0,
@@ -2591,6 +2591,7 @@ void test('Cataclysm applies Burn 15 to every surviving enemy', () => {
   assert.equal(state.heroes.length, 2);
   const resolved = playCard(state, 0, state.heroes[0]!.uid);
   assert.deepEqual(resolved.heroes.map(unit => unit.statuses.burn), [15, 15]);
+  assert.deepEqual(resolved.heroes.map(unit => unit.hp), [85, 85]);
 });
 
 
