@@ -1159,15 +1159,30 @@
 .card-type-plaque svg { filter: drop-shadow(0 0 .6px #28190e); }
 
 .pile-dialog {
-  --pile-card-gap: 14px;
-  max-width: calc(3 * var(--table-card-width, 68px) + 2 * var(--pile-card-gap) + 64px);
+  max-width: 46rem;
+  gap: 0.75rem;
+  padding: clamp(0.75rem, 2cqw, 1.25rem);
+}
+.pile-dialog-scroll {
+  padding: 1.25rem 0.625rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-edge) transparent;
+  scrollbar-gutter: stable;
 }
 .pile-dialog-cards {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--pile-card-gap);
-  padding-inline: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr));
+  gap: 1.125rem clamp(0.875rem, 2cqw, 1.25rem);
+  justify-items: center;
+}
+.pile-dialog-cards > .card-face {
+  width: min(100%, 7rem);
+  height: auto;
+  aspect-ratio: 13 / 20;
+}
+.pile-dialog-cards .card-window {
+  height: auto;
+  flex: 0 0 30%;
 }
 .pile-inspector { container-type: size; }
 .pile-inspector-card { zoom: 2; }

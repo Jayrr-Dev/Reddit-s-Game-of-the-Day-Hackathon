@@ -101,7 +101,7 @@ export const PileDialog = ({
         inert={inspected !== null}
         aria-modal="true"
         aria-label={title}
-        className="pile-dialog flex max-h-full w-full flex-col gap-2 rounded-lg bg-surface p-3 ring-1 ring-edge shadow-[0_10px_30px_rgb(0_0_0/0.6)]"
+        className="pile-dialog flex max-h-full w-full flex-col rounded-lg bg-surface ring-1 ring-edge shadow-[0_10px_30px_rgb(0_0_0/0.6)]"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex flex-col gap-0.5">
@@ -111,7 +111,7 @@ export const PileDialog = ({
           <span className="text-[11px] text-ink-muted">{note}</span>
         </header>
         <div
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y py-4"
+          className="pile-dialog-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y"
           style={SCROLL_FADE_STYLE}
           onPointerDown={(event) => {
             if (event.pointerType === 'mouse' && event.button === 0)
@@ -142,7 +142,7 @@ export const PileDialog = ({
                   usesSpent={spentFor(cardId)}
                   onClick={() => { opener.current = document.activeElement as HTMLElement; setInspected(cardId); }}
                   {...{ attacker, killsThisTurn, followUpReady }}
-                  size="fan"
+                  size="offer"
                 />
               ))}
             </div>
