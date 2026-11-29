@@ -6,7 +6,7 @@ import { describeCard, describeHeroIntent } from './describe.ts';
 import { canMove, move, moveFree, offeredMovement } from './movement.ts';
 import { heal, loseHp, protectedAmount, takeHit, tickProtection } from './combatant.ts';
 import { combatRowOf, preferredRow } from './battlefield.ts';
-import { APOSTLES_GATE_NAME, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, heavenGateAccented, heavenGateImpactMs, heavenGateLaunchMs } from './heavenGates.ts';
+import { APOSTLES_GATE_NAME, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, gateFlightMs, gateImpactMs, gateLaunchMs, heavenGateAccented, heavenGateImpactMs, heavenGateLaunchMs } from './heavenGates.ts';
 import { ALOFT_HORIZON_LEVEL } from './rules.ts';
 import type { HeroUnit } from './types.ts';
 
@@ -126,24 +126,27 @@ void test('Apostle seals fire after four attacks, not after casting or guarding,
     const steps = endTurnSteps(state);
     const volley = steps.filter(step => step.heavenVolley?.sealOffset !== undefined);
     if (turn === 0) {
-      assert.equal(steps.at(-1)?.state.apostlesGate?.remaining, 12);
+      assert.equal(steps.at(-1)?.state.apostlesGate?.remaining, 20);
       assert.equal(volley.length, 0);
     } else assert.ok(!steps.some(step => step.move?.name === APOSTLES_GATE_NAME));
     if (volley.length) {
       assert.ok(steps.slice(0, steps.indexOf(volley[0]!)).some(step => step.attackType));
-      assert.deepEqual(volley.map(step => step.heavenVolley?.index), [-1, 0, 1, 2]);
+      assert.deepEqual(volley.map(step => step.heavenVolley?.index), [-1, 0, 1, 2, 3, 4]);
       const first = volley[0]!;
       const last = volley.at(-1)!;
-      assert.equal(last.state.player.damageTaken - first.state.player.damageTaken, 3 * APOSTLES_SPEAR_DAMAGE);
+      assert.equal(last.state.player.damageTaken - first.state.player.damageTaken, 5 * APOSTLES_SPEAR_DAMAGE);
       assert.equal(last.state.player.statuses.burn, first.state.player.statuses.burn);
       waves.push(first.heavenVolley!.sealOffset!);
-      assert.equal(last.state.apostlesGate?.remaining ?? 0, 12 - waves.length * 3);
+      assert.equal(last.state.apostlesGate?.remaining ?? 0, 20 - waves.length * 5);
     } else if (turn > 0) assert.equal(steps.at(-1)?.state.apostlesGate?.remaining, state.apostlesGate?.remaining);
     const settled = endTurn(state);
     assert.deepEqual(settled, steps.at(-1)?.state);
     state = settled;
   }
-  assert.deepEqual(waves, [0, 3, 6, 9]);
+  assert.deepEqual(waves, [0, 5, 10, 15]);
+  assert.deepEqual(Array.from({ length: 5 }, (_, index) => gateLaunchMs(index, true)), [0, 68, 136, 204, 272]);
+  assert.equal(gateFlightMs(true), 240);
+  assert.equal(gateImpactMs(4, true), 512);
   assert.equal(state.apostlesGate, undefined);
 });
 

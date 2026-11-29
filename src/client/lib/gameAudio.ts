@@ -193,7 +193,7 @@ const gateAudioPools = new Map<Sound, HTMLAudioElement[]>();
 export function prepareHeavenGateAudio() {
   for (const cue of ['gateLaunch', 'gateImpact', 'mikhaelSpearImpact'] as const) {
     if (gateAudioPools.has(cue)) continue;
-    gateAudioPools.set(cue, Array.from({ length: 5 }, () => {
+    gateAudioPools.set(cue, Array.from({ length: cue === 'mikhaelSpearImpact' ? 8 : 5 }, () => {
       const voice = new Audio();
       voice.preload = 'auto';
       voice.src = sounds[cue];
