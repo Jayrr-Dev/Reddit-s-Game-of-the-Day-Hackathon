@@ -3,7 +3,6 @@ import { Tooltip } from '../../ui/Tooltip';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { STATUS_INFO } from '../../../../shared/game/describe';
 import { isLowHealth } from './playerHealth';
-import { ShockStrike } from './StatusFx';
 
 type PlayerHealthProps = { hp: number; maxHp: number; guard: number; hexDamage: number; incomingDamage: number; burnDamage: number; lethal: boolean; hits: readonly PlayerHitPop[]; energyTray?: ReactNode };
 
@@ -72,13 +71,12 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
       <span className="table-player-health-ticks" aria-hidden="true" />
       <span className="table-player-health-label" aria-hidden="true">{hp}/{maxHp}</span>
     </div>
-    {shocks.map(shock => {
+    {shocks.filter(shock => !shock.isQuiet).map(shock => {
       const span = shock.shockSpan;
       const anchor = span ? (span.start + span.end) / 2 : percent;
       return <span key={shock.id} className="table-player-health-shock-strike"
         style={{ left: 'clamp(8px, ' + anchor + '%, 100% - 8px)' }} aria-hidden="true">
-        <span className="table-player-health-shock-fx"><ShockStrike id={shock.id} stacks={shock.shockStacks ?? shock.amount} /></span>
-        {!shock.isQuiet && <span className="table-player-health-shock-number">-{shock.amount}</span>}
+        <span className="table-player-health-shock-number">-{shock.amount}</span>
       </span>;
     })}
     {guard > 0 && (

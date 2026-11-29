@@ -560,15 +560,6 @@
   z-index: 3;
   pointer-events: none;
 }
-.table-player-health-shock-fx {
-  position: absolute;
-  top: 0;
-  left: 0;
-  translate: -50% -50%;
-  width: 112px;
-  aspect-ratio: 1;
-  container-type: size;
-}
 .table-player-health-shock-number {
   position: absolute;
   bottom: 14px;

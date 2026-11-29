@@ -88,6 +88,7 @@ import { CardPlayHistory } from './combat/CardPlayHistory';
 import { FanHand } from './combat/FanHand';
 import { KillBanner } from './combat/KillBanner';
 import { HitNumbers } from './combat/HitNumbers';
+import { SkyLightningLayer } from './combat/SkyLightningLayer';
 import { PileDialog, type CardBrowserView, type PileId } from './combat/PileDialog';
 import { PileStack } from './combat/PileStack';
 import { PlayerCorner } from './combat/PlayerCorner';
@@ -635,6 +636,7 @@ export const CombatView = ({
       ref={viewRef}
       className="dueling-table relative flex h-full w-full flex-col overflow-hidden"
     >
+      <SkyLightningLayer enemies={pops} player={playerHits} />
       <div inert={!!bossEntrance.entering} className="table-field-frame relative flex min-h-0 flex-1 flex-col">
         <TopBar
           location={campaignLocation ?? bossArena?.name ?? mapName}
