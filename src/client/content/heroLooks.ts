@@ -257,19 +257,33 @@ export const groundShadowOf = (id: HeroId): GroundShadow =>
  *   forward  the share of that growth that goes down, toward the
  *            player, rather than up under its name plate (it steps
  *            closer, its feet behind your hand)
+ *   span     how wide its drawing may be, as a share of its slot's
+ *            width (default: STAGED_BOSS_SPAN in HeroOnField). Above 1
+ *            lets a boss whose slot is narrow keep its usual size on a
+ *            phone while it grows on a wide field.
  * On a narrow (phone) field the field's width stops the growth, so it
  * looks the same there.
  */
-export type BossStage = { reach: number; forward: number };
+export type BossStage = { reach: number; forward: number; span?: number };
 const BOSS_STAGES: Partial<Record<HeroId, BossStage>> = {
   // Vael's wings should run out toward the frame, with the thunderhead
   // rolling in behind your hand.
   tempestWyrm: { reach: 1.8, forward: 0.9 },
 };
+/** Stages that apply only once a boss is in its second phase. */
+const SECOND_PHASE_STAGES: Partial<Record<HeroId, BossStage>> = {
+  // Mikhael's spear form hovers in the Midline, whose short slot left
+  // him half the size of his sword form. Let him grow to about the same
+  // size, almost all of it downward so his plate stays clear of the gate's
+  // banner.
+  // The span keeps a phone at its current size (the wings already reach
+  // the screen's edges there).
+  archangelMikhael: { reach: 2, forward: 0.9, span: 1.4 },
+};
 
-/** How a boss fills a wide field, if it has a stage of its own. */
-export const bossStageOf = (id: HeroId): BossStage | undefined =>
-  BOSS_STAGES[id];
+/** How a boss fills a wide field, if it (in its current phase) has a stage of its own. */
+export const bossStageOf = (unit: Pick<HeroUnit, 'heroId' | 'phase'>): BossStage | undefined =>
+  (unit.phase === 2 ? SECOND_PHASE_STAGES[unit.heroId] : undefined) ?? BOSS_STAGES[unit.heroId];
 
 /** True for a hero with a drawing of its own (see CREATURE_IDS). */
 export const isCreature = (id: HeroId): id is CreatureId =>

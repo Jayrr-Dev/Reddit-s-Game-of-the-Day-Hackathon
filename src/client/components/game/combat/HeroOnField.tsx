@@ -463,7 +463,7 @@ const bodyStyleOf = (unit: HeroUnit, size: HeroSize): CSSProperties => {
       bottom: `min(0px, calc(${footPosition} + 14px - ${height} * 1.185))`,
     };
   }
-  const stage = isBoss(unit) ? bossStageOf(unit.heroId) : undefined;
+  const stage = isBoss(unit) ? bossStageOf(unit) : undefined;
   if (stage) return stagedBodyStyle(stage, scale, size);
   const widthLimit =
     ((isBoss(unit) ? BOSS_OVERSPILL : 1) * 100) / figureAspect(size);
@@ -488,7 +488,7 @@ const stagedBodyStyle = (
   scale: number,
   size: HeroSize
 ): CSSProperties => {
-  const widthLimit = (STAGED_BOSS_SPAN * 100) / figureAspect(size);
+  const widthLimit = ((stage.span ?? STAGED_BOSS_SPAN) * 100) / figureAspect(size);
   const height = `min(${100 * stage.reach}cqh, ${widthLimit}cqw)`;
   const growth = `max(0px, ${height} - ${100 * scale}cqh)`;
   return {
