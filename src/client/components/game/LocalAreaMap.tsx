@@ -1,16 +1,17 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { areaMapNodes, areaTerrain, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
-import { battleTierName, type AreaBattle, type AreaSite } from '../../../shared/game/conquestAreas';
+import { battleTierName, type AreaApproach, type AreaBattle, type AreaSite } from '../../../shared/game/conquestAreas';
+import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
 import { AtlasLandmark } from './KingdomAtlas';
 import { AtlasSettings } from './AtlasPlayerControls';
 import type { MapHandoff } from '../../lib/mapExpansion';
 import './localAreaMap.css';
 
-type Interaction = { battle: number; visited: readonly number[]; onVisit: (room: number) => void };
+type Interaction = { battle: number; approach?: AreaApproach; visited: readonly number[]; onVisit: (room: number) => void };
 type Props = {
   site: AreaSite; battles: readonly AreaBattle[]; heading?: string;
-  onBack?: () => void; interaction?: Interaction; children?: ReactNode; mapHandoff?: MapHandoff;
+  onBack?: () => void; interaction?: Interaction; branching?: boolean; onApproach?: (approach: AreaApproach) => void; children?: ReactNode; mapHandoff?: MapHandoff;
 };
 
 const TERRAIN_LABEL: Record<AreaTerrain, string> = {
@@ -29,10 +30,30 @@ const TERRAIN_ART: Record<AreaTerrain, string> = {
   peak: 'M2 342 146 128 216 196 339 42 471 243 572 91 798 345M0 383 124 252 182 315 303 194 370 287 467 248 544 317 632 211 799 393',
 };
 
-const nodePoint = (node: AreaMapNode) => (node.x * 8) + ' ' + (node.y * 4.2);
+const nodePoint = (node: { x: number; y: number }) => (node.x * 8) + ' ' + (node.y * 4.2);
 
 /** Draws the local route over a terrain-specific engraved map. */
-function MapInk({ terrain, nodes }: { terrain: AreaTerrain; nodes: readonly AreaMapNode[] }) {
+function MapInk({ terrain, nodes, active }: { terrain: AreaTerrain; nodes: readonly AreaMapNode[]; active: AreaApproach | undefined }) {
+  const marker = useId();
+  const boss = nodes.find(node => node.id === 'battle-1');
+  if (boss && nodes.some(node => node.approach !== undefined)) {
+    const edge = (from: { x: number; y: number }, to: { x: number; y: number }) =>
+      'M' + nodePoint(from) + ' L' + nodePoint({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }) + ' L' + nodePoint(to);
+    return <svg className="local-area-ink" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
+      <defs><marker id={marker} viewBox="0 0 8 8" markerWidth="6" markerHeight="6" refX="4" refY="4" orient="auto">
+        <path d="m1 1 5 3-5 3" fill="none" stroke="#794728" strokeWidth="1.4" />
+      </marker></defs>
+      <path className="local-area-terrain" d={TERRAIN_ART[terrain]} vectorEffect="non-scaling-stroke" />
+      {nodes.filter(node => node.kind === 'battle' && node.approach !== undefined).map(start => {
+        const curio = nodes.find(node => node.kind === 'curio' && node.approach === start.approach)!;
+        return <path key={start.id} className="local-area-approach" data-active={active === start.approach || undefined}
+          d={[edge({ x: 50, y: 98 }, start), edge(start, curio), edge(curio, boss)].join(' ')}
+          markerMid={'url(#' + marker + ')'} vectorEffect="non-scaling-stroke" />;
+      })}
+      {nodes.filter(node => node.battle === 1 && node.kind === 'curio').map(node =>
+        <path key={node.id} className="local-area-branch" d={edge(boss, node)} vectorEffect="non-scaling-stroke" />)}
+    </svg>;
+  }
   const straight = terrain === 'road' || terrain === 'bridge';
   const battles = nodes.filter(node => node.kind === 'battle');
   const stem = straight ? 'M400 406V35' : 'M400 406 ' + battles.map(node => 'L' + nodePoint(node)).join(' ');
@@ -55,23 +76,24 @@ function LocalPin({ node, status, selected, onClick }: {
   return <button type="button" className="local-area-pin" style={{ left: node.x + '%', top: node.y + '%' }}
     data-status={status} aria-label={node.label + ', ' + status} aria-pressed={selected} onClick={onClick}>
     {node.kind === 'building' ? <AtlasLandmark mark={node.room === 2 ? 'hold' : node.room === 1 ? 'city' : 'village'} />
-      : <span className="local-area-pin-icon"><Glyph name={node.kind === 'curio' ? 'eye' : node.label === 'Encounter' ? 'sword' : 'skull'} /></span>}
+      : <span className="local-area-pin-icon"><Glyph name={node.kind === 'curio' ? 'eye' : node.battle === 0 && node.approach !== undefined || node.label === 'Encounter' ? 'sword' : 'skull'} /></span>}
     <span>{node.label}</span>
   </button>;
 }
 
 /** Before travel this is an inspection map; after a battle its pins are visitable. */
-export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, children, mapHandoff }: Props) {
+export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff }: Props) {
   const [selection, setSelection] = useState<string>();
   const title = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => { title.current?.focus({ preventScroll: true }); }, [heading]);
   const terrain = areaTerrain(site);
-  const nodes = areaMapNodes(site, battles);
+  const nodes = areaMapNodes(site, battles, branching || interaction?.approach !== undefined);
   const selected = nodes.find(node => node.id === selection);
-  const waves = selected?.kind === 'battle' ? battles[selected.battle]?.waves.length : undefined;
-  const tier = waves ? battleTierName(waves) : undefined;
+  const waves = selected?.kind === 'battle' ? selected.approach !== undefined ? 1 : battles[selected.battle]?.waves.length : undefined;
+  const tier = selected?.kind === 'battle' && selected.approach !== undefined ? 'Skirmish' : waves ? battleTierName(waves) : undefined;
   const status = (node: AreaMapNode) => {
-    if (!interaction) return 'Preview';
+    if (!interaction) return onApproach && node.kind === 'battle' && node.approach !== undefined ? 'Available' : 'Preview';
+    if (node.approach !== undefined && node.approach !== interaction.approach) return 'Other route';
     if (node.battle < interaction.battle) return 'Passed';
     if (node.battle > interaction.battle) return 'Ahead';
     if (node.kind === 'battle') return 'Defeated';
@@ -88,7 +110,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       <AtlasSettings className="local-area-settings" view={mapHandoff} />
     </header>
     <div className="local-area-chart">
-      <MapInk terrain={terrain} nodes={nodes} />
+      <MapInk terrain={terrain} nodes={nodes} active={interaction?.approach ?? selected?.approach} />
       {terrain === 'village' && <span className="local-area-square" aria-hidden="true">Village Square</span>}
       {nodes.map(node => <LocalPin key={node.id} node={node} status={status(node)} selected={node.id === selection}
         onClick={() => {
@@ -98,8 +120,11 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     </div>
     <footer className="local-area-footer">
       {selected && <small className="local-area-inspection" aria-live="polite">
-        {selected.label} · {tier ? tier + ' · ' : ''}{waves ? waves + ' waves · ' : ''}{status(selected)}
+        {selected.label} · {tier ? tier + ' · ' : ''}{waves ? waves + (waves === 1 ? ' wave' : ' waves') + ' · ' : ''}{status(selected)}
       </small>}
+      {onApproach && selected?.kind === 'battle' && selected.approach !== undefined &&
+        <Button variant="menuPrimary" onClick={() => onApproach(selected.approach!)}>Start skirmish</Button>}
+      {onApproach && !selected && <small className="local-area-inspection">Choose a skirmish route</small>}
       {children}
     </footer>
   </section>;

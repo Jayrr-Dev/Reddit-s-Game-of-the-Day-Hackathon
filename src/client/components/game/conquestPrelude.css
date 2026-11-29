@@ -131,19 +131,19 @@
 .conquest-map-scroll { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-color: #785c54 #e1c397; background: #bb986e; }
 
 /* Atlas labels are printed on the art instead of overlaid in rectangular cards. */
-.map-fullbleed { display: block; position: relative; isolation: isolate; container-type: inline-size; }
-.map-fullbleed > .conquest-map-scroll { height: 100%; background: #a7ad94; outline-offset: -3px; }
+.map-fullbleed { display: block; position: relative; isolation: isolate; container-type: size; }
+.map-fullbleed > .conquest-map-scroll { height: 100%; overflow-x: clip; background: #a7ad94; outline-offset: -3px; }
 .atlas-scrollbar-hidden { scrollbar-width: none; }
 .atlas-scrollbar-hidden::-webkit-scrollbar { display: none; }
 .map-fullbleed .conquest-map-atlas {
   position: relative;
-  width: min(100%, 66rem);
-  height: clamp(42rem, 125cqw, 55rem);
+  width: min(100%, clamp(44rem, 136cqh, 96rem));
+  height: max(100%, clamp(38rem, 116cqw, 45rem));
   margin-inline: auto;
   color: #f8ebca;
   background: #a7ad94;
 }
-.conquest-map-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.conquest-map-ink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; clip-path: inset(0 -200%); }
 .atlas-branch { stroke: #825a3b; stroke-width: 2; stroke-dasharray: 2.5 5.5; stroke-linecap: round; fill: none; }
 .atlas-branch[data-state="future"] { opacity: .59; }
 .atlas-branch[data-state="past"] { opacity: .41; }

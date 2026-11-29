@@ -23,7 +23,7 @@ import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, pla
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
-import { areaRoomEvent, buildAreaBattles, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms } from './areaMap.ts';
 import { BATTLE_WAVES, battleRewardMultiplier, EXPLORE_RESUPPLY_FRACTION } from './battleTiers.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
@@ -71,7 +71,7 @@ export type RunPhase =
   | { kind: 'fallen'; battlefield?: { stop: Stop; combat: CombatState } };
 
 type AreaProgress = {
-  site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean;
+  site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean; approach?: AreaApproach;
   waveRefillPending?: boolean;
   waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
 };
@@ -146,7 +146,7 @@ export type RunAction =
   /** Locks the spent trait nodes in (Save traits); only a respec undoes it. */
   | { type: 'saveTraits' }
   | { type: 'chooseRegion'; option: RegionChoice }
-  | { type: 'chooseStop'; option: number; hellArtifact?: HellArtifactId }
+  | { type: 'chooseStop'; option: number; hellArtifact?: HellArtifactId; approach?: AreaApproach }
   | { type: 'nextBattleWave' }
   | { type: 'battleRespite'; choice: 'rest' | 'explore' | 'fight' | 'borrow' | 'pandora' }
   | { type: 'acceptDailyPandora' }
@@ -251,10 +251,10 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
 }
 
 /** Enters the chosen stop: starts a fight, or opens the grave or altar. */
-const enterStop = (state: RunState, stop: Stop): RunState => {
+const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunState => {
   if (stop.site) {
-    const battles = buildAreaBattles(stop.site, state.dailyKey, state.stop, stop.optionIndex ?? 0, state.conquestVersion);
-    return beginAreaBattle(state, { site: stop.site, stop, battles, battle: 0, wave: 0 });
+    const battles = buildAreaBattles(stop.site, state.dailyKey, state.stop, stop.optionIndex ?? 0, state.conquestVersion, approach);
+    return beginAreaBattle(state, { site: stop.site, stop, battles, battle: 0, wave: 0, ...(approach !== undefined && { approach }) });
   }
   if (stop.kind === 'greed-bargain') return { ...state, phase: { kind: 'greed-bargain' } };
   if (stop.kind === 'grave') return { ...state, phase: { kind: 'grave' } };
@@ -534,8 +534,9 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   const battle = area.battles[area.battle]!;
   const visited = areaVisitedRooms(phase.explored, phase.visited);
   const count = pickedRoom === undefined ? battle.rooms : areaVisitCount(area.site, battle);
-  const roomIndex = pickedRoom ?? Array.from({ length: count }, (_, index) => index).find(index => !visited.includes(index));
+  const roomIndex = pickedRoom ?? (area.battle === 0 ? area.approach : undefined) ?? Array.from({ length: count }, (_, index) => index).find(index => !visited.includes(index));
   if (roomIndex === undefined || !isIndex(roomIndex) || roomIndex >= count || visited.includes(roomIndex)) return state;
+  if (area.battle === 0 && area.approach !== undefined && roomIndex !== area.approach) return state;
   const event = areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle,
     { ...battle, rooms: count }, roomIndex, !!state.deckImbues && !state.promisedToGreed,
     pickedRoom !== undefined && areaTerrain(area.site) === 'village');
@@ -547,7 +548,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   const result = card ? 'Found: ' + getCard(card).name : event.heal ? 'Recovered ' + (hp - state.hp) + ' HP' : undefined;
   const room = { ...event, ...(result && { result }) };
   const visits = { explored: phase.explored + 1, event: room,
-    ...((pickedRoom !== undefined || phase.visited) && { visited: [...visited, roomIndex] }) };
+    ...((pickedRoom !== undefined || area.approach !== undefined || phase.visited) && { visited: [...visited, roomIndex] }) };
   return { ...state, hp, deck: card ? [...state.deck, card] : state.deck,
     phase: event.greed ? { kind: 'greed-bargain', ...visits } : { kind: 'area-camp', ...visits } };
 }
@@ -672,9 +673,10 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       if (state.conquestVersion && canChooseRegion(state)) return state;
       const chosen =
         phase.kind === 'route' ? phase.options[action.option] : undefined;
-      if (!chosen) return state;
+      if (!chosen || (action.approach !== undefined &&
+        (state.conquestVersion !== 3 || !isAreaApproach(action.approach) || !chosen.site || !hasAreaApproaches(chosen.site)))) return state;
       const prepared = state.stop === 1 && action.hellArtifact ? bringHellArtifact(state, action.hellArtifact) : state;
-      return enterStop(prepared, { ...chosen, optionIndex: action.option });
+      return enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach);
     }
     case 'nextBattleWave':
       return acceptNextWave(state);
@@ -797,6 +799,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
       return 'option' in value && isRegionChoice(value.option);
     case 'chooseStop':
       return 'option' in value && isIndex(value.option) &&
+        (!('approach' in value) || isAreaApproach(value.approach)) &&
         (!('hellArtifact' in value) || value.hellArtifact === undefined || isHellArtifact(value.hellArtifact));
     case 'playCard':
       return (

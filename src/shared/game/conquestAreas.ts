@@ -150,8 +150,14 @@ export function conquestStops(key: string, stop: number, region?: RegionChoice, 
   });
 }
 
+const AREA_APPROACHES = [CONQUEST_SCENARIOS.sideStreetAmbush, CONQUEST_SCENARIOS.tollWatch] as const;
+export type AreaApproach = 0 | 1;
+export const isAreaApproach = (value: unknown): value is AreaApproach => value === 0 || value === 1;
+export const hasAreaApproaches = (site: AreaSite) => site.kind === 'capital' || (site.kind === 'city' && !!site.cityBoss);
+export const areaApproaches = (site: AreaSite) => hasAreaApproaches(site) ? AREA_APPROACHES : [];
+
 /** Builds a site's ordered sequence once; all its battles use the same map. */
-export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION): AreaBattle[] {
+export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach): AreaBattle[] {
   const index = regionIndexOf(stop);
   const seed = stopSeed(dailyKey, 'area:' + option + ':' + site.name, stop);
   const opening = site.kind === 'capital' ? CONQUEST_SCENARIOS.cityGarrison
@@ -160,6 +166,10 @@ export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number,
     : stop <= 2 ? CONQUEST_SCENARIOS.roadPatrol
     : pickOne(seed, [CONQUEST_SCENARIOS.tollWatch, CONQUEST_SCENARIOS.sideStreetAmbush, CONQUEST_SCENARIOS.woodlineSkirmish])[0];
   return LAYOUTS[site.kind].map((layout, battle) => {
+    if (battle === 0 && approach !== undefined && hasAreaApproaches(site)) {
+      const wave = AREA_APPROACHES[approach];
+      return { ...layout, finish: 'elite', waves: [{ ...wave, might: conquestMightAt(stop) * .68 }] };
+    }
     const cityBoss = site.kind === 'city' && battle === 1;
     const regionBoss = site.kind === 'capital' && battle === 1;
     const target = site.dragon || regionBoss ? BATTLE_WAVES.grand

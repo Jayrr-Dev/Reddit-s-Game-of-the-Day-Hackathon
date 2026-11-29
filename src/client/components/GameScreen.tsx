@@ -169,7 +169,7 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
     const seed = id ?? [data.accountId ?? 'guest', run.dailyKey, run.attempt].join(':');
     return withMapScope(<ConquestPrelude key={seed} seed={seed} options={run.phase.options} worldSeed={run.dailyKey} atlasOptions={at => optionsFor(run, at)}
       runControls={{ run, onAction: act, onMainMenu }}
-      onChoose={(option, hellArtifact) => act({ type: 'chooseStop', option, ...(hellArtifact && { hellArtifact }) })} />);
+      onChoose={(option, hellArtifact, approach) => act({ type: 'chooseStop', option, ...(hellArtifact && { hellArtifact }), ...(approach !== undefined && { approach }) })} />);
   }
   if (run.phase.kind === 'sealing') {
     const gold = id ? goldRewardFor(id, run.stop, 'champion', run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes) : undefined;

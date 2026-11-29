@@ -45,6 +45,15 @@
 .local-area-terrain { stroke: #624331; stroke-width: 1.4px; opacity: .37; }
 .local-area-track { stroke: #86543b; stroke-width: 3px; stroke-dasharray: 5 4; }
 .local-area-branch { stroke: #946f48; stroke-width: 1.5px; }
+.local-area-approach {
+  fill: none;
+  stroke: #936b42;
+  stroke-width: 2.2px;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+.local-area-approach[data-active] { stroke: #8b4831; stroke-width: 3px; }
+.local-area-pin[data-status='Other route'] { opacity: .48; }
 .local-area-pin {
   display: grid;
   justify-items: center;

@@ -1,9 +1,9 @@
-import type { AreaBattle, AreaSite } from './conquestAreas.ts';
+import { areaApproaches, type AreaApproach, type AreaBattle, type AreaSite } from './conquestAreas.ts';
 
 export type AreaTerrain = 'road' | 'village' | 'city' | 'citadel' | 'tunnels' | 'bridge' | 'woods' | 'peak';
 export type AreaPoint = { x: number; y: number };
 export type AreaMapNode = AreaPoint & {
-  id: string; label: string; battle: number; kind: 'battle' | 'curio' | 'building'; room?: number;
+  id: string; label: string; battle: number; kind: 'battle' | 'curio' | 'building'; room?: number; approach?: AreaApproach;
 };
 
 const BUILDINGS = ['Wayside Inn', 'Blacksmith', 'Village Shrine'] as const;
@@ -36,7 +36,21 @@ export function areaVisitedRooms(explored: number, visited?: readonly number[]):
 const BATTLE_LABEL = { elite: 'Encounter', 'location-boss': 'City Boss', 'region-boss': 'Guardian', 'dragon-boss': 'Dragon', 'endless-boss': 'Champion' };
 
 /** Build encounter and visit markers from the same battle plan the run uses. */
-export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[]): AreaMapNode[] {
+export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], branching = false): AreaMapNode[] {
+  if (branching && battles.length === 2 && areaApproaches(site).length) {
+    const paths = areaApproaches(site).flatMap((wave, index): AreaMapNode[] => {
+      const approach: AreaApproach = index === 0 ? 0 : 1;
+      const x = approach === 0 ? 27 : 73;
+      return [
+        { id: 'approach-' + approach, label: wave.name, kind: 'battle', battle: 0, approach, x, y: 82 },
+        { id: 'room-0-' + approach, label: 'Curio ' + (index + 1), kind: 'curio', battle: 0, room: index, approach, x, y: 59 },
+      ];
+    });
+    const boss = battles[1]!;
+    return [...paths, { id: 'battle-1', label: BATTLE_LABEL[boss.finish], kind: 'battle', battle: 1, x: 50, y: 34 },
+      ...Array.from({ length: boss.rooms }, (_, room): AreaMapNode => ({ id: 'room-1-' + room,
+        label: 'Curio ' + (room + 1), kind: 'curio', battle: 1, room, x: 50 + (room - (boss.rooms - 1) / 2) * 28, y: 12 }))];
+  }
   const terrain = areaTerrain(site);
   return battles.flatMap((battle, index) => {
     const single = battles.length === 1;

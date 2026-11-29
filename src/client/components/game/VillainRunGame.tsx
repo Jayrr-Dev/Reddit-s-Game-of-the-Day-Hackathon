@@ -65,7 +65,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGame
     case 'greed-bargain':
       return <GreedBargain run={run} onAction={onAction} />;
     case 'route':
-      return <ConquestMap key={run.stop} runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} options={phase.options} worldSeed={run.dailyKey} atlasOptions={at => optionsFor(run, at)} onChoose={option => onAction({ type: 'chooseStop', option })} />;
+      return <ConquestMap key={run.stop} runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} options={phase.options} worldSeed={run.dailyKey} atlasOptions={at => optionsFor(run, at)} onChoose={(option, approach) => onAction({ type: 'chooseStop', option, ...(approach !== undefined && { approach }) })} />;
     case 'combat': {
       const area = run.area;
       const battle = area?.battles[area.battle];

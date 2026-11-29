@@ -133,6 +133,37 @@ void test('large locations retain room visits; new Rest is part of the five-wave
   assert.deepEqual(bossWin.goldVictories.map(v => [v.encounter, v.battle]), [['elite', 0], ['champion', 1]]);
 });
 
+void test('boss approaches are one-wave, one-way choices connected through their own curio', () => {
+  const route = routeAt(4);
+  const defaultEntry = runReducer(route, { type: 'chooseStop', option: 1 });
+  const entries = ([0, 1] as const).map(approach => {
+    const action = { type: 'chooseStop', option: 1, approach } as const;
+    assert.ok(isRunAction(action));
+    assert.ok(!isRunAction({ ...action, approach: 2 }));
+    assert.equal(runReducer(campaign(), { ...action, option: 0 }).phase.kind, 'route');
+    const first = runReducer(route, action);
+    assert.deepEqual(runReducer(route, action), first);
+    assert.equal(first.area?.approach, approach);
+    assert.equal(first.area?.battles[0]?.waves.length, 1);
+    assert.deepEqual(first.area?.battles[1], defaultEntry.area?.battles[1]);
+    const map = areaMapNodes(first.area!.site, first.area!.battles, true);
+    assert.equal(map.filter(pin => pin.kind === 'battle' && pin.approach !== undefined).length, 2);
+    assert.ok(map.some(pin => pin.kind === 'curio' && pin.approach === approach && pin.battle === 0));
+    const camp = runReducer(clearBattle(first), { type: 'pickCard', offerIndex: null });
+    const explore = { type: 'areaCamp', choice: 'explore' } as const;
+    assert.equal(runReducer(camp, { ...explore, room: 1 - approach }), camp);
+    const visited = runReducer(camp, explore);
+    assert.equal(visited.phase.kind, 'area-camp');
+    assert.deepEqual(visited.phase.visited, [approach]);
+    assert.equal(runReducer(visited, explore), visited);
+    const boss = runReducer(visited, { type: 'areaCamp', choice: 'continue' });
+    assert.equal(boss.phase.kind, 'combat');
+    assert.equal(boss.area?.battle, 1);
+    return first.area!.battles[0]!.waves[0]!.heroIds;
+  });
+  assert.notDeepEqual(entries[0], entries[1]);
+});
+
 void test('Keep Fighting banks one Gold and rarity bonus per Respite, only paid after the boss', () => {
   const city = runReducer(routeAt(4), { type: 'chooseStop', option: 1 });
   const cleared = clearBattle(city);

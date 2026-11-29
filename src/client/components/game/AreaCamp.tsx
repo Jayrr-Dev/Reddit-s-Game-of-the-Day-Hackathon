@@ -11,11 +11,12 @@ export function AreaCamp({ run, onAction }: { run: RunState; onAction: (action: 
   if (!area || phase.kind !== 'area-camp') return null;
   const { explored, event } = phase;
   const heal = Math.min(run.maxHp - run.hp, healingAmount(Math.ceil(run.maxHp * REST_FRACTION), run.character));
-  const continuing = area.battle + 1 < area.battles.length ? 'Next battle'
+  const continuing = area.battle + 1 < area.battles.length ? area.approach !== undefined ? 'Face boss' : 'Next battle'
     : area.site.kind === 'capital' && isLastRegion(run.stop) ? 'Finish conquest' : 'Leave area';
   const finalArea = area.site.kind === 'capital' && isLastRegion(run.stop);
   return <LocalAreaMap key={area.battle} site={area.site} heading={finalArea ? PURGATORY_ARENA_TITLE : area.site.name} battles={area.battles} interaction={{
     battle: area.battle,
+    ...(area.approach !== undefined && { approach: area.approach }),
     visited: areaVisitedRooms(explored, phase.visited),
     onVisit: room => onAction({ type: 'areaCamp', choice: 'explore', room }),
   }}>

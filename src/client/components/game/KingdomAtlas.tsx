@@ -117,8 +117,8 @@ export function AtlasInk({seed,links,selected,regionIndex}: {seed:string;regionI
         <feColorMatrix type="saturate" values="0"/>
       </filter>
     </defs>
-    <rect width="800" height="900" fill={sea}/>
-    <rect width="800" height="900" fill={`url(#${uid}-waves)`}/>
+    <rect x="-1600" width="4000" height="900" fill={sea}/>
+    <rect x="-1600" width="4000" height="900" fill={`url(#${uid}-waves)`}/>
     <path d={COAST} fill="none" stroke={land[0]} strokeWidth="12" opacity=".64"/>
     <path d={COAST} fill={`url(#${uid}-land)`} stroke={ink} strokeWidth="2.5"/>
     <g clipPath={`url(#${uid}-coast)`}>
@@ -147,7 +147,9 @@ export function AtlasInk({seed,links,selected,regionIndex}: {seed:string;regionI
       <circle r="23"/><circle r="17"/><path fill="#c59a68" d="M0-33 6-6 33 0 6 6 0 33-6 6-33 0-6-6Z"/><path d="M0-32v64m-32-32h64"/>
       <text y="-39" textAnchor="middle" fill="#63503a" stroke="none" fontFamily="Georgia" fontSize="13">N</text>
     </g>
-    <rect width="800" height="900" filter={`url(#${uid}-paper)`} opacity=".14" style={{mixBlendMode:'multiply'}}/>
+    <g clipPath={`url(#${uid}-coast)`}>
+      <rect width="850" height="900" filter={`url(#${uid}-paper)`} opacity=".14" style={{mixBlendMode:'multiply'}}/>
+    </g>
     {links.map(({from,to,state},i)=>{
       const dy=(to.y-from.y)*.56;
       const focus= state==='open' && selected?.x===to.x && selected.y===to.y;

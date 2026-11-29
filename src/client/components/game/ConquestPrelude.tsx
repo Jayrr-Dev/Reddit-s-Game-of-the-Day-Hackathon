@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { hashSeed, nextFloat, pickOne } from '../../../shared/game/rng';
-import { buildAreaBattles, conquestStops, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
+import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
 import { areaVisitCount } from '../../../shared/game/areaMap';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { regionChoices, type RegionChoice } from '../../../shared/game/regionRoutes';
@@ -70,7 +70,7 @@ export function ConquestMap({
   options: readonly Stop[]; atlasOptions?: (stop: number) => readonly Stop[];
   runControls?: AtlasRunControls | undefined;
   gift?: MapHandoff['artifact'];
-  onChoose: (option: number) => void;
+  onChoose: (option: number, approach?: AreaApproach) => void;
 }) {
   const isAdmin = useIsAdmin();
   const scope = useMapExpansionScope();
@@ -180,6 +180,7 @@ export function ConquestMap({
   const site = active?.node.site;
   const localBattles = site && selected ? buildAreaBattles(site, worldSeed, selected.at, selected.option,
     exploring ? undefined : runControls?.run.conquestVersion) : undefined;
+  const branching = !!site && hasAreaApproaches(site) && (runControls?.run.conquestVersion ?? CONQUEST_VERSION) === CONQUEST_VERSION;
   const visits = site && localBattles?.reduce((total, battle) => total + areaVisitCount(site, battle), 0);
   const typeLabel = (node: Stop) => node.site?.kind === 'capital'
     ? regionIndex >= GRANDANGEL_BOSSES.length ? 'Final Boss' : 'Region Boss'
@@ -217,10 +218,11 @@ export function ConquestMap({
   const position = ({x,y}: AtlasPoint) => ({ left: (100 * x / ATLAS_WIDTH) + '%', top: (100 * y / ATLAS_HEIGHT) + '%' });
   if (isAdmin && practice) return <SandboxView atlasVisit={practice} onExit={() => setPractice(undefined)} />;
   if (localOpen && active && site && localBattles) return <LocalAreaMap site={site} battles={localBattles}
-    mapHandoff={mapHandoff}
+    mapHandoff={mapHandoff} branching={branching}
+    {...(canTravel && branching && { onApproach: (approach: AreaApproach) => onChoose(active.option, approach) })}
     heading={isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name}
     onBack={() => { setLocalOpen(false); setSelected(undefined); }}>
-    {canTravel ? <Button variant="menuPrimary" onClick={() => onChoose(active.option)}>Enter area</Button>
+    {canTravel ? !branching && <Button variant="menuPrimary" onClick={() => onChoose(active.option)}>Enter area</Button>
       : canPractice ? <Button variant="menuPrimary" onClick={() => { setLocalOpen(false); practiceAt(); }}>Visit in practice</Button>
       : <small className="local-area-inspection">{selected && selected.at < stop ? 'Already passed' : 'Not yet reachable'}</small>}
   </LocalAreaMap>;
@@ -254,7 +256,7 @@ export function ConquestMap({
       setShowWorld(false);
       requestAnimationFrame(() => worldTrigger.current?.focus({ preventScroll: true }));
     }} />}
-    <div className="conquest-map-scroll atlas-scrollbar-hidden" ref={map} tabIndex={showWorld ? -1 : 0} inert={showWorld} aria-hidden={showWorld || undefined} aria-label="Scrollable kingdom map">
+    <div className="conquest-map-scroll atlas-scrollbar-hidden" style={{ backgroundColor: theme.sea }} ref={map} tabIndex={showWorld ? -1 : 0} inert={showWorld} aria-hidden={showWorld || undefined} aria-label="Scrollable kingdom map">
       <div className="conquest-map-atlas">
         <AtlasInk seed={atlasSeed} links={links} selected={canTravel ? active?.point : undefined} regionIndex={regionIndex} />
         {isCampaign && !isSummit && <div className="atlas-regional-note" style={position({x: 421, y: 44})}><strong>{theme.name}</strong><small>{theme.landmark}</small></div>}
@@ -346,7 +348,7 @@ export function RegionCrossroads({ stop, conquered, campaign, onChoose }: {
 export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runControls, onChoose }: {
   seed: string; options: readonly Stop[]; worldSeed?: string; atlasOptions?: (stop: number) => readonly Stop[];
   runControls?: AtlasRunControls | undefined;
-  onChoose: (option: number, artifact?: HellArtifactId) => void;
+  onChoose: (option: number, artifact?: HellArtifactId, approach?: AreaApproach) => void;
 }) {
   const saveKey = 'villain-arc:conquest-gift:' + seed;
   const scope = useMapExpansionScope();
@@ -361,7 +363,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const [selected, setSelected] = useState<HellArtifactId>();
   const [host] = pickOne(hashSeed('conquest-sin:' + seed), HOSTS);
   if (accepted) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
-    onChoose={option => onChoose(option, isHellArtifact(accepted) ? accepted : undefined)} />;
+    onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;
   const labelSide = host.side === 'right' ? 'left' : 'right';
   return <section className="sin-prelude prelude-enter" aria-label="A meeting before revival"
     data-label-side={labelSide} data-host-side={host.side} style={{ '--sin-lair': 'url("' + host.backdrop + '")', '--sin-focus': host.focus } as CSSProperties}>
