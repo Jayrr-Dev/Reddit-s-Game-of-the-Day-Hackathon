@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { healthImpacts } from './healthImpacts.ts';
+import { healthImpacts, shockHealthSpan } from './healthImpacts.ts';
 
 test('player HP waits for projectile impact and does not move on a fully blocked hit', () => {
   const hp = { hp: 66, maxHp: 66 };
@@ -19,4 +19,16 @@ test('staggered hits drain one per blow, limited to real HP even on overkill', (
 test('heals and max HP changes stay exact, even without a damage pop', () => {
   assert.deepEqual(healthImpacts({ hp: 15, maxHp: 66 }, { hp: 30, maxHp: 81 }, []),
     [{ delay: 0, hpChange: 15, maxChange: 15 }]);
+});
+
+test('Shock highlights only the HP lost after the triggering damage', () => {
+  assert.deepEqual(shockHealthSpan({ hp: 80, maxHp: 100 }, { hp: 50, maxHp: 100 }, 20, 10),
+    { start: 50, end: 70 });
+  assert.deepEqual(shockHealthSpan({ hp: 20, maxHp: 100 }, { hp: 0, maxHp: 100 }, 40, 10),
+    { start: 0, end: 10 });
+});
+
+test('Immortal practice shows a strike without marking HP lost', () => {
+  const hp = { hp: 50, maxHp: 100 };
+  assert.deepEqual(shockHealthSpan(hp, hp, 12, 8), { start: 50, end: 50 });
 });

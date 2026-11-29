@@ -24,7 +24,7 @@ import type {
   StatusId,
 } from '../../shared/game/types';
 import type { HitHistory } from '../lib/popSize';
-import { healthImpacts, type Health, type HealthImpact } from '../lib/healthImpacts';
+import { healthImpacts, shockHealthSpan, type Health, type HealthImpact, type ShockHealthSpan } from '../lib/healthImpacts';
 import { HERO_ANCHOR_ATTR, HERO_UID_ATTR, type Point } from './useCardDrag';
 
 // --- TYPES ---
@@ -81,6 +81,8 @@ export type Hit = {
   tick?: TickKind | undefined;
   /** Use the unique boss attack impact instead of a standard hit. */
   bossImpact?: Cue;
+  /** The part of the player HP bar lost to this timed Shock burst. */
+  shockSpan?: ShockHealthSpan;
   /** True when only the effect over the character shows (no number). */
   isQuiet?: boolean;
   /** True when this hit took the target from alive to 0 HP. */
@@ -658,7 +660,10 @@ export const usePlayerHits = (
     };
     collect(fresh, impactDelay);
     laterBlows.forEach((blow, index) => collect([blow], impactDelay + (index + 1) * BLOW_STAGGER_MS));
-    collect(splits, impactDelay + laterBlows.length * BLOW_STAGGER_MS);
+    const damageBeforeShock = found?.amount ?? 0;
+    collect(splits.map(pop => pop.kind === 'shockBurst'
+      ? { ...pop, shockSpan: shockHealthSpan(last.player, player, pop.amount, damageBeforeShock) }
+      : pop), impactDelay + laterBlows.length * BLOW_STAGGER_MS);
     const beats = [...batches].map(([delay, hits]) => ({ delay, damage: hits.reduce((total, hit) =>
       total + (hit.kind === 'hit' || isSplitPop(hit) ? hit.amount : 0), 0) }));
     const changes = healthImpacts(last.player, player, beats.length ? beats : [{ delay: impactDelay, damage: 0 }]);

@@ -1,4 +1,5 @@
 export type Health = { hp: number; maxHp: number };
+export type ShockHealthSpan = { start: number; end: number };
 export type HealthImpact = { delay: number; hpChange: number; maxChange: number };
 
 /** Match the HP display to timed hit batches, without counting blocked damage or overkill. */
@@ -16,4 +17,13 @@ export function healthImpacts(before: Health, after: Health, beats: readonly { d
     const capacity = index === 0 ? maxChange : 0;
     return drained || capacity ? [{ delay, hpChange: -drained, maxChange: capacity }] : [];
   });
+}
+
+/** Mark only real Shock HP loss, after the attack that triggered it. */
+export function shockHealthSpan(before: Health, after: Health, damage: number, precedingDamage: number): ShockHealthSpan {
+  const maxHp = Math.max(1, after.maxHp);
+  const percent = (hp: number) => Math.max(0, Math.min(100, hp / maxHp * 100));
+  const endHp = Math.max(after.hp, before.hp - precedingDamage);
+  const startHp = Math.max(after.hp, endHp - damage);
+  return { start: percent(startHp), end: percent(endHp) };
 }

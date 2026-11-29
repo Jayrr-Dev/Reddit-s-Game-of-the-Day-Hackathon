@@ -535,6 +535,59 @@
   background:linear-gradient(#e0c2ffcc,#9453e5b3 65%,#642dafb3);
   border-inline-start:1px solid #e3c3ffeb;
 }
+
+/* Shock lands on the lost HP segment, not on the player portrait. */
+.table-player-health-shock-loss {
+  position: absolute;
+  inset-block: 0;
+  background: linear-gradient(#fff6ad, #ffcf35 55%, #e48c14);
+  box-shadow: 0 0 7px #ffdb56;
+  animation: table-shock-loss 800ms ease-out both;
+}
+.table-player-health-shock-strike {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  pointer-events: none;
+}
+.table-player-health-shock-strike svg {
+  position: absolute;
+  bottom: -2px;
+  left: -20px;
+  width: 40px;
+  height: 84px;
+  overflow: visible;
+  fill: none;
+  stroke: #fff3a2;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px #ffc632);
+  animation: table-shock-bolt 320ms ease-out both;
+}
+.table-player-health-shock-strike > span {
+  position: absolute;
+  bottom: 14px;
+  translate: -50% 0;
+  color: #ffdf63;
+  font: bold 16px/1 var(--font-display);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2px #160c08;
+  animation: table-shock-loss 950ms ease-out both;
+}
+@keyframes table-shock-bolt {
+  0%, 24% { opacity: 1; }
+  12% { opacity: .4; }
+  100% { opacity: 0; }
+}
+@keyframes table-shock-loss {
+  0%, 42% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-player-health-shock-strike svg { animation: table-shock-loss 320ms ease-out both; }
+}
+
 .table-player-health-ticks {
   position:absolute; inset:0;
   background:repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), #160b0c8a calc(10% - 1px) 10%);

@@ -89,7 +89,7 @@ export const PlayerCorner = ({
         <HexAura hex={player.statuses.hex} />
         {player.statuses.scramble > 0 && <ScrambleScribble className="left-1/2 -top-[10%] w-[90%]" />}
         {/* HIT MARKS, ARROWS AND GLOWS OVER THE PORTRAIT */}
-        <ImpactOverlay pops={hits.filter((hit) => hit.kind !== 'hit')} />
+        <ImpactOverlay pops={hits.filter((hit) => hit.kind !== 'hit' && hit.kind !== 'shockBurst')} />
         {(isDead || lethal) && (
           <span className="player-portrait-skull" data-state={isDead ? 'dead' : 'lethal'} aria-hidden="true">
             <Glyph name="skull" className="size-[76%]" />
@@ -108,7 +108,7 @@ export const PlayerCorner = ({
             PovImpact) */}
         <div className="pointer-events-none absolute bottom-[70%] left-[85%] z-40">
           <HitStack
-            hits={hits.filter((hit) => hit.kind !== 'hit')}
+            hits={hits.filter((hit) => hit.kind !== 'hit' && hit.kind !== 'shockBurst')}
             align="start"
             isDrifting
           />
