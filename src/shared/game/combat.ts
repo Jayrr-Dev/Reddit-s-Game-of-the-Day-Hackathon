@@ -323,8 +323,8 @@ export const plannedHeroMove = (
   const judgment = unit.phase === 2 && (unit.raptureReady || firstRapture || scheduledRapture)
     ? moves.find(move => move.name === MIKHAEL_FINAL_JUDGMENT) : undefined;
   if (judgment && !unit.raptureReady) return {
-    move: { ...judgment, effects: unit.statuses.malaise > 0 ? [{ kind: 'raptureWindup' }] :
-      [{ kind: 'raptureWindup' }, { kind: 'protect', who: 'self', tier: 4, turns: 1 }] },
+    move: { ...judgment, effects: unit.statuses.malaise > 0 ? [{ kind: 'raptureWindup' }, { kind: 'soar' }] :
+      [{ kind: 'raptureWindup' }, { kind: 'soar' }, { kind: 'protect', who: 'self', tier: 4, turns: 1 }] },
     index: (scheduledRapture ? scheduledIndex : unit.moveIndex) - 1,
   };
   if (judgment) return {

@@ -7,6 +7,7 @@ import { canMove, move, moveFree, offeredMovement } from './movement.ts';
 import { heal, loseHp, protectedAmount, takeHit, tickProtection } from './combatant.ts';
 import { combatRowOf, preferredRow } from './battlefield.ts';
 import { APOSTLES_GATE_NAME, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, heavenGateAccented, heavenGateImpactMs, heavenGateLaunchMs } from './heavenGates.ts';
+import { ALOFT_HORIZON_LEVEL } from './rules.ts';
 import type { HeroUnit } from './types.ts';
 
 void test('Gates of Heaven keeps all 50 launches and impacts on the same burst cadence', () => {
@@ -154,6 +155,8 @@ void test("Heaven's Rapture warns, hits six times as one move at low HP, and res
   const charged = endTurn(ready);
   assert.equal(charged.player.hp, 333);
   assert.equal(charged.heroes[0]?.raptureReady, true);
+  assert.equal(charged.heroes[0]?.statuses.aloft, ALOFT_HORIZON_LEVEL);
+  assert.equal(charge.find(step => step.judgmentBeat === -1)?.state.heroes[0]?.statuses.aloft, ALOFT_HORIZON_LEVEL);
   assert.equal(charged.heroes[0]?.statuses.protection, 4);
   assert.equal(charged.heroes[0]?.cardProtectionTurns, 1);
   assert.ok(describeHeroIntent(unit, [unit]).intents.some(intent => intent.kind === 'protect' && intent.text === 'IV'));
@@ -163,12 +166,13 @@ void test("Heaven's Rapture warns, hits six times as one move at low HP, and res
   const pulses = steps.filter(step => step.judgmentBeat !== undefined);
   assert.deepEqual(pulses.map(step => step.judgmentBeat), [-3, -2, 0, 1, 2, 3, 4, 5]);
   assert.deepEqual(pulses.map(step => step.state.player.hp), [333, 333, 317, 301, 285, 269, 253, 237]);
-  assert.ok(pulses.slice(0, -1).every(step => !step.state.forcedMovement));
+  assert.ok(pulses.slice(0, -1).every(step => !step.state.forcedMovement && step.state.heroes[0]?.statuses.aloft === ALOFT_HORIZON_LEVEL));
   assert.deepEqual(pulses.at(-1)?.state.forcedMovement, { count: 1, move: 'backStep', distance: 1 });
   assert.equal(pulses.at(-1)?.state.travelRows, -1);
   const result = endTurn(charged);
   assert.deepEqual(result, steps.at(-1)?.state);
   assert.equal(result.heroes[0]?.raptureReady, false);
+  assert.equal(result.heroes[0]?.statuses.aloft, 0);
   assert.equal(result.heroes[0]?.statuses.protection, 0);
   assert.equal(result.playHistory?.filter(entry => 'attackName' in entry && entry.attackName === MIKHAEL_FINAL_JUDGMENT).length, 1);
   assert.equal(result.heroes[0]?.moveIndex, unit.moveIndex);
@@ -190,7 +194,9 @@ void test('After the first Rapture, Mikhael repeats it only at its regular rotat
   const turns = Array.from({ length: 20 }, () => {
     const steps = endTurnSteps(state);
     state = steps.at(-1)?.state ?? state;
-    return steps.some(step => step.judgmentBeat === -1) ? 'charge' :
+    const windup = steps.find(step => step.judgmentBeat === -1);
+    if (windup) assert.equal(windup.state.heroes[0]?.statuses.aloft, ALOFT_HORIZON_LEVEL);
+    return windup ? 'charge' :
       steps.some(step => step.judgmentBeat === 0) ? 'fire' : 'other';
   });
   const casts = turns.flatMap((turn, index) => turn === 'charge' ? [index] : []);

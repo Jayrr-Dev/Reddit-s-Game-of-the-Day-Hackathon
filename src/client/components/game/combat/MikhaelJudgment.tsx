@@ -44,7 +44,8 @@ export function MikhaelJudgment({ beat, closing }: { beat: number; closing: bool
   return <div className="mikhael-judgment" data-judgment-beat={beat}
     data-firing={firing || undefined} data-flare={flare || undefined} data-closing={closing || undefined}>
     <div className="rapture-seal">
-      <MagicCircle complexity="complex" seed={281} color="#fff0ca" />
+      <div className="rapture-seal-seed" aria-hidden="true" />
+      <MagicCircle className="rapture-seal-form" complexity="complex" seed={281} color="#fff0ca" />
     </div>
     {firing && <div className="mikhael-judgment-beam" aria-hidden="true">
       <RaptureBeam />
