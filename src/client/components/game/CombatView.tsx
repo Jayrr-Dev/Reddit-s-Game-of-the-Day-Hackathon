@@ -637,18 +637,19 @@ export const CombatView = ({
     for (const pop of playerHits) {
       if (pop.id <= seen.player) continue;
       seen.player = pop.id;
+      if (pop.heavenGate) continue; // Gates land with their own short, synchronized contact cue.
       if (pop.kind === 'hit' && !pop.tick) {
         if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
         if (pop.bossImpact) playSound(pop.bossImpact.sound, 1, impactGain(pop.bossImpact.gain, pop.isCritical));
         else if (pop.amount > 0) {
-          playCombatImpact(pop.source, pop.element, pop.edge, impactGain(heroTurn.heavenVolley ? .34 : .98, pop.isCritical),
+          playCombatImpact(pop.source, pop.element, pop.edge, impactGain(.98, pop.isCritical),
             pop.edge !== 'sharp' && pop.amount >= 12, pop.amount <= 4);
         }
       } else {
         playAfflictionBurst(pop);
       }
     }
-  }, [pops, playerHits, heroTurn.heavenVolley]);
+  }, [pops, playerHits]);
   // The whole view shakes when a hit lands on you (see PovImpact).
   const viewRef = useRef<HTMLDivElement>(null);
   const { drag } = controls;

@@ -6,8 +6,18 @@ import { describeCard, describeHeroIntent } from './describe.ts';
 import { canMove, move, moveFree, offeredMovement } from './movement.ts';
 import { protectedAmount } from './combatant.ts';
 import { combatRowOf, preferredRow } from './battlefield.ts';
-import { HEAVEN_GATES_NAME } from './heavenGates.ts';
+import { HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, heavenGateAccented, heavenGateImpactMs, heavenGateLaunchMs } from './heavenGates.ts';
 import type { HeroUnit } from './types.ts';
+
+void test('Gates of Heaven keeps all 50 launches and impacts on the same burst cadence', () => {
+  const launches = Array.from({ length: HEAVEN_GATES_COUNT }, (_, i) => heavenGateLaunchMs(i));
+  assert.equal(launches[0], 0);
+  assert.equal(new Set(launches).size, 50);
+  launches.forEach((launch, index) => {
+    assert.equal(heavenGateImpactMs(index) - launch, HEAVEN_GATE_FLIGHT_MS);
+    if (index > 0) assert.equal(launch - launches[index - 1]!, heavenGateAccented(index) ? 94 : 58);
+  });
+});
 
 void test('Mikhael opens with melee, moves to Midline at half HP, and never dies', () => {
   const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });

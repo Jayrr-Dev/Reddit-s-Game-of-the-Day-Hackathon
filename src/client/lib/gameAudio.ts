@@ -1,5 +1,8 @@
 import mikhaelAttackDescentUrl from '../assets/audio/mikhael-attack-descent-user.ogg';
 import mikhaelSwordLightUrl from '../assets/audio/mikhael-sword-light-user.ogg';
+import gateLaunchUrl from '../assets/audio/heaven-gate-launch.ogg';
+import gateImpactUrl from '../assets/audio/heaven-gate-impact.ogg';
+import { heavenGateAccented } from '../../shared/game/heavenGates';
 import mikhaelSealRevealUrl from '../assets/audio/mikhael-seal-reveal-user.ogg';
 import enemyMajorBuffUrl from '../assets/audio/enemy-major-buff-user.ogg';
 import { effectTierOf } from './effectScale';
@@ -120,7 +123,7 @@ for (const channel of ['music', 'sfx'] as const) {
       volumes[channel] = Math.max(0, Math.min(100, Number(saved)));
   } catch { /* Session values work without storage. */ }
 }
-const sounds = { meteorExplosion: meteorExplosionUrl, mikhaelSwordLight: mikhaelSwordLightUrl, cleansePowerUp: mikhaelSwordLightUrl, mikhaelAttackDescent: mikhaelAttackDescentUrl, mikhaelSealReveal: mikhaelSealRevealUrl, enemyMajorBuff: enemyMajorBuffUrl, pandoraReward: pandoraRewardUrl, pandoraCurse: pandoraCurseUrl, metatronDelight: metatronDelightUrl, metatronMurmur: metatronMurmurUrl, metatronBreath: metatronBreathUrl, metatronUndertone: metatronUndertoneUrl, cervielCrack: cervielCrackUrl, cervielSeal: cervielSealUrl, cervielBlade: cervielBladeUrl, tempestSpear: tempestSpearUrl, tempestWings: tempestWingsUrl, tempestThunder: tempestThunderUrl, tempestCharge: tempestChargeUrl, tempestSkyBreaker: tempestSkyBreakerUrl, tempestRoar: tempestRoarUrl, draw: drawUrl, discard: discardUrl, menu: menuUrl, conquestOpen: conquestOpenUrl, conquestStart: conquestStartUrl, levelUp: levelUpUrl, victory: victoryUrl, runeClick: runeClickUrl, equip: equipUrl, unequip: unequipUrl, blunt: bluntUrl, blade: bladeUrl, arrow: arrowUrl, siegeArrow: siegeArrowUrl, respec: respecUrl, swiftArrow: swiftArrowUrl, cardClick: cardClickUrl, hoverTick: hoverTickUrl, cardHover: cardHoverUrl, turnEnd: turnEndUrl, bluntImpact: bluntImpactUrl, guardSet: guardUrl, armorUp: armorUpUrl, heal: healUrl, buffMinor: buffMinorUrl, buffMajor: buffMajorUrl, utilityCue: utilityCueUrl, arcane: arcaneUrl, curse: curseUrl, cloakVanish: cloakVanishUrl, hexTrigger: hexTriggerUrl, guard: blockThudUrl, move: moveUrl, potion: potionUrl, imbue: buffMinorUrl, grave: graveUrl, knockback: knockbackUrl, enemyKnockback: enemyKnockbackUrl, shuffle: shuffleUrl, remove: removeUrl, reward: rewardUrl, bladeHit: bladeHitUrl, arrowHit: arrowHitUrl, shotMiss: shotMissUrl, poison: poisonUrl, bleedBite: bleedBiteUrl, magicFire: magicFireUrl, fireCrashA: fireCrashMixAUrl, fireCrashB: fireCrashMixBUrl, burnTickA: burnTickMixAUrl, burnTickB: burnTickMixBUrl, burnTickC: burnTickMixCUrl, burnTickD: burnTickMixDUrl, magicIce: magicIceUrl, magicIceHit: magicIceHitUrl, magicLightning: magicLightningUrl, magicLightningHit: magicLightningHitUrl, shock: shockUrl, shockBurst: shockBurstUrl, magicArcaneHit: magicArcaneHitUrl, charge: chargeUrl, rush: rushUrl, backstep: backstepUrl, enemyStep: backstepUrl, bossDescent: bossDescentUrl, bossTouchdown: bossTouchdownUrl, bossUncVoice: bossUncVoiceUrl, bossRioVoice: bossRioVoiceUrl, deathScreen: deathScreenUrl, playerDeath: playerDeathUrl, uncUltimate: uncUltimateUrl, griffonTakeoff: griffonTakeoffUrl, griffonDive: griffonDiveUrl, griffonDiveWhoosh: griffonDiveWhooshUrl, deathHumanLowA, deathHumanLowB, deathHumanMidA, deathHumanMidB, deathHumanGritA, deathHumanGritB, deathHumanBreathA, deathHumanBreathB, deathBossSol, deathBossRio };
+const sounds = { gateLaunch: gateLaunchUrl, gateImpact: gateImpactUrl, meteorExplosion: meteorExplosionUrl, mikhaelSwordLight: mikhaelSwordLightUrl, cleansePowerUp: mikhaelSwordLightUrl, mikhaelAttackDescent: mikhaelAttackDescentUrl, mikhaelSealReveal: mikhaelSealRevealUrl, enemyMajorBuff: enemyMajorBuffUrl, pandoraReward: pandoraRewardUrl, pandoraCurse: pandoraCurseUrl, metatronDelight: metatronDelightUrl, metatronMurmur: metatronMurmurUrl, metatronBreath: metatronBreathUrl, metatronUndertone: metatronUndertoneUrl, cervielCrack: cervielCrackUrl, cervielSeal: cervielSealUrl, cervielBlade: cervielBladeUrl, tempestSpear: tempestSpearUrl, tempestWings: tempestWingsUrl, tempestThunder: tempestThunderUrl, tempestCharge: tempestChargeUrl, tempestSkyBreaker: tempestSkyBreakerUrl, tempestRoar: tempestRoarUrl, draw: drawUrl, discard: discardUrl, menu: menuUrl, conquestOpen: conquestOpenUrl, conquestStart: conquestStartUrl, levelUp: levelUpUrl, victory: victoryUrl, runeClick: runeClickUrl, equip: equipUrl, unequip: unequipUrl, blunt: bluntUrl, blade: bladeUrl, arrow: arrowUrl, siegeArrow: siegeArrowUrl, respec: respecUrl, swiftArrow: swiftArrowUrl, cardClick: cardClickUrl, hoverTick: hoverTickUrl, cardHover: cardHoverUrl, turnEnd: turnEndUrl, bluntImpact: bluntImpactUrl, guardSet: guardUrl, armorUp: armorUpUrl, heal: healUrl, buffMinor: buffMinorUrl, buffMajor: buffMajorUrl, utilityCue: utilityCueUrl, arcane: arcaneUrl, curse: curseUrl, cloakVanish: cloakVanishUrl, hexTrigger: hexTriggerUrl, guard: blockThudUrl, move: moveUrl, potion: potionUrl, imbue: buffMinorUrl, grave: graveUrl, knockback: knockbackUrl, enemyKnockback: enemyKnockbackUrl, shuffle: shuffleUrl, remove: removeUrl, reward: rewardUrl, bladeHit: bladeHitUrl, arrowHit: arrowHitUrl, shotMiss: shotMissUrl, poison: poisonUrl, bleedBite: bleedBiteUrl, magicFire: magicFireUrl, fireCrashA: fireCrashMixAUrl, fireCrashB: fireCrashMixBUrl, burnTickA: burnTickMixAUrl, burnTickB: burnTickMixBUrl, burnTickC: burnTickMixCUrl, burnTickD: burnTickMixDUrl, magicIce: magicIceUrl, magicIceHit: magicIceHitUrl, magicLightning: magicLightningUrl, magicLightningHit: magicLightningHitUrl, shock: shockUrl, shockBurst: shockBurstUrl, magicArcaneHit: magicArcaneHitUrl, charge: chargeUrl, rush: rushUrl, backstep: backstepUrl, enemyStep: backstepUrl, bossDescent: bossDescentUrl, bossTouchdown: bossTouchdownUrl, bossUncVoice: bossUncVoiceUrl, bossRioVoice: bossRioVoiceUrl, deathScreen: deathScreenUrl, playerDeath: playerDeathUrl, uncUltimate: uncUltimateUrl, griffonTakeoff: griffonTakeoffUrl, griffonDive: griffonDiveUrl, griffonDiveWhoosh: griffonDiveWhooshUrl, deathHumanLowA, deathHumanLowB, deathHumanMidA, deathHumanMidB, deathHumanGritA, deathHumanGritB, deathHumanBreathA, deathHumanBreathB, deathBossSol, deathBossRio };
 export type Sound = keyof typeof sounds;
 
 // --- SOUND LIBRARY: EFFECTS ---
@@ -152,8 +155,8 @@ const STACKABLE_COMBAT_CUES = new Set<Sound>([
   'arcane', 'magicArcaneHit', 'magicIce', 'magicIceHit', 'magicLightning', 'magicLightningHit',
   'shock', 'shockBurst', 'poison', 'bleedBite', 'hexTrigger', 'guard', 'knockback', 'enemyKnockback',
 ]);
-type VoiceGroup = 'fire' | 'combat' | 'other';
-const VOICE_LIMIT: Record<VoiceGroup, number> = { fire: 12, combat: 12, other: 5 };
+type VoiceGroup = 'gate' | 'fire' | 'combat' | 'other';
+const VOICE_LIMIT: Record<VoiceGroup, number> = { gate: 10, fire: 12, combat: 12, other: 5 };
 const REPEAT_CUE_GAP_MS = 90;
 type Voice = { gain: number; group: VoiceGroup; isMeteor: boolean };
 const voices = new Map<HTMLAudioElement, Voice>();
@@ -182,6 +185,19 @@ function reserveVoice(group: VoiceGroup) {
   }
 }
 const preloaded = new Map<Sound, HTMLAudioElement>();
+const gateAudioPools = new Map<Sound, HTMLAudioElement[]>();
+/** Warm a handful of reusable voices while the seals are still opening. */
+export function prepareHeavenGateAudio() {
+  for (const cue of ['gateLaunch', 'gateImpact'] as const) {
+    if (gateAudioPools.has(cue)) continue;
+    gateAudioPools.set(cue, Array.from({ length: 5 }, () => {
+      const voice = new Audio();
+      voice.preload = 'auto';
+      voice.src = sounds[cue];
+      return voice;
+    }));
+  }
+}
 const lastCue = new Map<Sound, number>();
 let unlocked = false;
 const subscribers = new Set<() => void>();
@@ -244,14 +260,20 @@ export function setVolume(channel: AudioChannel, value: number) {
 export function playSound(name: Sound, rate = 1, gain = 1) {
   if (!volumes.sfx || document.hidden) return;
   const now = performance.now();
-  const group = FIRE_VOICES.has(name) ? 'fire' : STACKABLE_COMBAT_CUES.has(name) ? 'combat' : 'other';
+  const gate = name === 'gateLaunch' || name === 'gateImpact';
+  const group = gate ? 'gate' : FIRE_VOICES.has(name) ? 'fire' : STACKABLE_COMBAT_CUES.has(name) ? 'combat' : 'other';
   if (group === 'other') {
     if (now - (lastCue.get(name) ?? -Infinity) < REPEAT_CUE_GAP_MS) return;
     lastCue.set(name, now);
   }
   reserveVoice(group);
-  const cached = preloaded.get(name);
-  const voice = cached && !voices.has(cached) ? cached : new Audio(sounds[name]);
+  const pool = gate ? gateAudioPools.get(name) : undefined;
+  // End notifications may lag when frames are busy. Reuse the oldest voice
+  // of this cue rather than allocate another decoder mid-barrage.
+  const cached = pool?.find(voice => !voices.has(voice))
+    ?? (pool ? [...voices.keys()].find(voice => pool.includes(voice)) : preloaded.get(name));
+  const voice = cached && (gate || !voices.has(cached)) ? cached : new Audio(sounds[name]);
+  if (gate && voices.has(voice)) { voice.pause(); voices.delete(voice); }
   if (voice.currentTime > 0) voice.currentTime = 0;
   const mixedGain = deathMixCues.has(name) ? gain * DEATH_MIX_GAIN : gain;
   const entry: Voice = { gain: mixedGain, group, isMeteor: name === 'meteorExplosion' };
@@ -271,6 +293,14 @@ export function playSound(name: Sound, rate = 1, gain = 1) {
     voice.pause();
     release();
   };
+}
+
+/** Separate the snappy launch from the deeper contact; accent the start of each burst. */
+export function playHeavenGateCue(moment: 'launch' | 'impact', index: number) {
+  const rate = (moment === 'launch' ? 1.14 : 1) + ((index * 7) % 13 - 6) * .016;
+  const accent = heavenGateAccented(index);
+  return playSound(moment === 'launch' ? 'gateLaunch' : 'gateImpact', rate,
+    moment === 'launch' ? (accent ? .82 : .66) : (accent ? .96 : .79));
 }
 
 export const playDraw = () => playSound('draw');

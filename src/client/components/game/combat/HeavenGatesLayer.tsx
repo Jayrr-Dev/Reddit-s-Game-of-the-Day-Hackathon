@@ -1,8 +1,8 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATE_STAGGER_MS } from '../../../../shared/game/heavenGates';
+import { HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, HEAVEN_GATE_FLIGHT_MS, heavenGateImpactMs, heavenGateLaunchMs } from '../../../../shared/game/heavenGates';
 import { nextFloat, shuffle } from '../../../../shared/game/rng';
-import { playSound } from '../../../lib/gameAudio';
+import { playHeavenGateCue, playSound, prepareHeavenGateAudio } from '../../../lib/gameAudio';
 import { heavenGateAim } from '../../../lib/heavenGateAim';
 import { MagicCircle } from '../fx/MagicCircle';
 import './heaven-gates.css';
@@ -55,7 +55,7 @@ function gateLayout(seed: number) {
       spinSeconds: 19 + ((index * 23) % HEAVEN_GATES_COUNT) * 0.44,
       spinDelay: -Math.abs(c % 21),
       revealDelay: index * GATE_REVEAL_STAGGER_MS,
-      fireDelay: index * HEAVEN_GATE_STAGGER_MS,
+      fireDelay: heavenGateLaunchMs(index),
       closeDelay: GATE_AFTERGLOW_MS + index * GATE_CLOSE_STAGGER_MS,
       seed: c,
     };
@@ -66,6 +66,7 @@ export const HeavenGatesLayer = memo(function HeavenGatesLayer({ seed, remaining
   seed: number; remaining: number; firing: boolean; spent: boolean; impactIndex: RefObject<number>;
 }) {
   const layer = useRef<HTMLDivElement>(null);
+  const sounded = useRef<{ seed: number; next: number }>({ seed, next: 0 });
   const gates = useMemo(() => gateLayout(seed), [seed]);
   const [plane, setPlane] = useState<Element | null>(null);
   const [geometry, setGeometry] = useState<{ left: number; top: number; width: number; height: number }>();
@@ -78,12 +79,15 @@ export const HeavenGatesLayer = memo(function HeavenGatesLayer({ seed, remaining
     const measure = () => {
       const field = arena.getBoundingClientRect();
       const seals = sealPlane.getBoundingClientRect();
-      if (field.width > 0 && field.height > 0) setGeometry({
+      if (field.width <= 0 || field.height <= 0) return;
+      const next = {
         left: ((seals.left - field.left) / field.width) * 1000,
         top: ((seals.top - field.top) / field.height) * 1000,
         width: seals.width / field.width * 10,
         height: seals.height / field.height * 10,
-      });
+      };
+      setGeometry(old => old && old.left === next.left && old.top === next.top &&
+        old.width === next.width && old.height === next.height ? old : next);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -99,7 +103,12 @@ export const HeavenGatesLayer = memo(function HeavenGatesLayer({ seed, remaining
     const tracks = [...flights, ...flashes].map(animation => {
       const timing = animation.effect?.getComputedTiming();
       return { animation, from: timing?.delay ?? 0, to: typeof timing?.endTime === 'number' ? timing.endTime : 0 };
-    });
+    }).sort((a, b) => a.from - b.from);
+    for (const track of tracks) track.animation.currentTime = track.from - 1;
+    const active: typeof tracks = [];
+    let nextTrack = 0;
+    if (sounded.current.seed !== seed) sounded.current = { seed, next: 0 };
+    const muted = !!layer.current?.closest('[inert]');
     // Advance between impact beats, but hold just short of contact if combat
     // is waiting on a frame. A slow frame can't fire or finish the volley early.
     let beat = impactIndex.current;
@@ -110,24 +119,28 @@ export const HeavenGatesLayer = memo(function HeavenGatesLayer({ seed, remaining
       if (current !== beat) { beat = current; startedAt = now; }
       const elapsed = Math.max(0, now - startedAt);
       const time = beat < 0 ? Math.min(HEAVEN_GATE_FLIGHT_MS - 1, elapsed)
-        : HEAVEN_GATE_FLIGHT_MS + beat * HEAVEN_GATE_STAGGER_MS +
-          Math.min(HEAVEN_GATE_STAGGER_MS - 1, elapsed);
-      for (const { animation, from, to } of tracks) {
-        const next = Math.max(from - 1, Math.min(time, to));
-        if (animation.currentTime !== next) animation.currentTime = next;
+        : Math.min(heavenGateImpactMs(beat + 1) - 1, heavenGateImpactMs(beat) + elapsed);
+      while (nextTrack < tracks.length && tracks[nextTrack]!.from <= time) active.push(tracks[nextTrack++]!);
+      for (let i = active.length - 1; i >= 0; i--) {
+        const { animation, to } = active[i]!;
+        animation.currentTime = Math.min(time, to);
+        if (time >= to) active.splice(i, 1);
+      }
+      // Read from the same clock as the seal flash, including reduced-motion mode.
+      while (sounded.current.next < gates.length && gates[sounded.current.next]!.fireDelay <= time) {
+        const index = sounded.current.next++;
+        if (!muted) playHeavenGateCue('launch', index);
       }
       frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, [firing, spent, plane, geometry, impactIndex]);
-  useEffect(() => {
-    if (firing) playSound('arcane', 1.08, .66);
-  }, [seed, firing]);
+  }, [firing, spent, plane, geometry, impactIndex, seed, gates]);
   const openingCue = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!plane || firing || spent || openingCue.current === seed) return;
     openingCue.current = seed;
+    prepareHeavenGateAudio();
     playSound('mikhaelSealReveal', 1, .96);
   }, [plane, seed, firing, spent]);
   return <div ref={layer} className="heaven-gates">

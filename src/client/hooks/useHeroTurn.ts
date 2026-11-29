@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ATTACK_MS, SWORD_FIRST_IMPACT_MS, TRANSFORMATION_MS } from '../content/cervielBladePoses';
 import { endTurnSteps, type TurnStep } from '../../shared/game/combat';
-import { HEAVEN_GATES_ELEMENT, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATE_STAGGER_MS } from '../../shared/game/heavenGates';
+import { HEAVEN_GATES_ELEMENT, HEAVEN_GATE_FLIGHT_MS, heavenGateImpactMs } from '../../shared/game/heavenGates';
 import type { RunAction } from '../../shared/game/run';
 import type { CombatState, HeroMove } from '../../shared/game/types';
 import { MIKHAEL_SWORD_DURATION_MS } from '../content/mikhaelMotion';
@@ -57,7 +57,8 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   const before = steps[index - 1];
   if (step?.heavenVolley) {
     if (step.heavenVolley.index < 0) return HEAVEN_GATE_FLIGHT_MS;
-    return next?.heavenVolley ? HEAVEN_GATE_STAGGER_MS : step.state.player.hp <= 0 ? 950 : 260;
+    return next?.heavenVolley ? heavenGateImpactMs(next.heavenVolley.index) - heavenGateImpactMs(step.heavenVolley.index)
+      : step.state.player.hp <= 0 ? 950 : 260;
   }
   if (before && step?.state.heroes.some(hero => hero.phase === 2 &&
     before.state.heroes.some(unit => unit.uid === hero.uid && unit.phase !== 2))) return TRANSFORMATION_MS;
@@ -221,7 +222,7 @@ export const useHeroTurn = (
     // The entire volley shares a launch time with the bolts. Scheduling each hit
     // relative to the previous React commit made late impacts drift past the flight.
     const delay = volley && nextVolley && launch?.seed === nextVolley.seed
-      ? Math.max(0, launch.at + HEAVEN_GATE_FLIGHT_MS + nextVolley.index * HEAVEN_GATE_STAGGER_MS - performance.now())
+      ? Math.max(0, launch.at + heavenGateImpactMs(nextVolley.index) - performance.now())
       : beatMs(playback.steps, playback.index);
     const timer = window.setTimeout(
       () => {

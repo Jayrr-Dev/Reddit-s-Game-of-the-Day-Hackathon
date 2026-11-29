@@ -20,9 +20,11 @@
 // mounted when its blow lands and leaves with its pop.
 // ===================================================================
 
-import { memo, useEffect, useRef, type CSSProperties, type RefObject } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
+import { HEAVEN_GATES_COUNT, heavenGateLaunchMs } from '../../../../shared/game/heavenGates';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
+import { playHeavenGateCue } from '../../../lib/gameAudio';
 import { heavenGateAim } from '../../../lib/heavenGateAim';
 import { seeded, spread } from '../../../lib/seeded';
 import { PoisonEffect } from './PoisonEffect';
@@ -224,6 +226,14 @@ export const PovImpact = ({
 }) => {
   const landed = hits.filter((pop) => pop.kind === 'hit');
   const newest = landed.at(-1);
+  const lastGateSound = useRef(-1);
+  useLayoutEffect(() => {
+    for (const pop of hits) {
+      if (!pop.heavenGate || pop.kind !== 'hit' || pop.id <= lastGateSound.current) continue;
+      lastGateSound.current = pop.id;
+      if (!shakeRef.current?.closest('[inert]')) playHeavenGateCue('impact', pop.heavenGate.index);
+    }
+  }, [hits, shakeRef]);
   const gateRecoil = useRef<Animation | undefined>(undefined);
   const newestGate = landed.findLast(pop => pop.heavenGate && (pop.amount > 0 || pop.blocked > 0));
   const gateSeed = newestGate?.heavenGate?.seed;
@@ -258,7 +268,8 @@ export const PovImpact = ({
       className="pointer-events-none absolute inset-0 z-40 overflow-hidden"
       aria-hidden="true"
     >
-      {gateSeed !== undefined && <div key={gateSeed} className="heaven-volley-pressure" data-heaven-volley-pressure />}
+      {gateSeed !== undefined && <div key={gateSeed} className="heaven-volley-pressure" data-heaven-volley-pressure
+        style={{ animationDuration: heavenGateLaunchMs(HEAVEN_GATES_COUNT - 1) + 810 + 'ms' }} />}
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
       <PovBurning stage={burnStacks > 0 ? effectTierOf(burnStacks) : undefined} />
       {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, Math.max(burnStacks > 0 ? .3 + effectTierOf(burnStacks) * .32 : .3, (burnFlare.hpLossFraction ?? 0) * 7))} />}

@@ -34,7 +34,14 @@
   65% { transform: scale(1.10); opacity: min(1, calc(var(--gate-opacity, .94) + .085)); }
   to { transform: scale(1); opacity: var(--gate-opacity, .94); }
 }
-.heaven-gate-ring { width: 100%; height: 100%; transform: rotate(-8deg); transform-origin: 50% 50%; }
+.heaven-gate-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-8deg);
+  transform-origin: 50% 50%;
+  background: radial-gradient(circle, #fff2bd68 5%, #ffc55242 38%, transparent 70%);
+}
+.heaven-gate-spin .magic-circle-svg { filter: none; }
 .heaven-gate-spin {
   transform-origin: 50% 50%;
   animation: heaven-gate-spin var(--gate-spin-time) linear var(--gate-spin-delay) infinite;
@@ -45,7 +52,6 @@
   0% {
     transform: rotate(-8deg) scale(1.67);
     opacity: 1;
-    filter: brightness(2.35) drop-shadow(0 0 5px #ffe8a0);
   }
   100% { transform: rotate(-8deg) scale(.94); opacity: .58; }
 }
@@ -66,7 +72,7 @@
   animation: heaven-bolt-fly var(--bolt-time) linear both;
 }
 .heaven-gates-bolts path { vector-effect: non-scaling-stroke; }
-.heaven-bolt-bloom { stroke: #f4b93b; stroke-width: 6px; opacity: .5; filter: drop-shadow(0 0 3px #ffad35); }
+.heaven-bolt-bloom { stroke: #f4b93b; stroke-width: 7px; opacity: .48; }
 .heaven-bolt-core { stroke: #fff1bf; stroke-width: 2px; }
 .heaven-gates-seals[data-firing]:not([data-spent]) .heaven-gate-ring,
 .heaven-gates-bolts g { animation-play-state: paused; }
@@ -97,7 +103,7 @@
   background:
     radial-gradient(ellipse at center, transparent 58%, #f7bd4c48 82%, #fff1b88c 100%),
     linear-gradient(to bottom, #ffefb64d, transparent 24% 81%, #ffdc7e29);
-  animation: heaven-volley-pressure 2280ms ease-out both;
+  animation: heaven-volley-pressure ease-out both;
 }
 
 @keyframes heaven-volley-pressure {
