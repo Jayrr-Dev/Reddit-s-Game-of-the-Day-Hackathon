@@ -7,13 +7,13 @@
 //
 // TURN ORDER
 //   Villain turn: play cards with energy, then End Turn.
-//   End Turn: discard hand -> villain Burn, upkeep (poison) -> heroes clear
+//   End Turn: discard hand -> villain upkeep -> heroes clear
 //             guard
 //             -> each hero, fastest first (see heroTurnOrder):
 //                Burn ticks once, then it acts (Frost and Shock
 //                run after each action), then takes its own upkeep
 //             -> new villain turn (clear guard, the villain's Hex
-//                burns, refill energy, draw).
+//                bursts, Burn and Poison tick, refill energy, draw).
 // ===================================================================
 
 import { enterHeroSecondPhase, movesForHeroPhase } from './heroPhases.ts';
@@ -2517,6 +2517,7 @@ const beforePlayerHex = (player: CombatState['player']) =>
 
 /**
  * Begins a villain turn: guard and last round's buffs fade, Hex burns,
+ * Burn and Poison tick (once each),
  * energy refills (plus whatever the reserve kept), new hand.
  */
 export const startPlayerTurn = (state: CombatState): CombatState => {
@@ -2525,7 +2526,7 @@ export const startPlayerTurn = (state: CombatState): CombatState => {
   const opened: CombatState = {
     ...state,
     heroes,
-    player: poisonTick(hexBurn(beforePlayerHex(state.player))),
+    player: poisonTick(burnTick(hexBurn(beforePlayerHex(state.player)))),
     ...(state.trainingDamage && { trainingDamage: closeTrainingDamageRound(state) }),
     energy: Math.min(maxEnergy, startingEnergy + state.reserve),
     reserve: 0,
@@ -2541,10 +2542,14 @@ export const startPlayerTurn = (state: CombatState): CombatState => {
 const playerAfterTimedBuffs = (state: Pick<CombatState, 'player' | 'timedBuffs'>) =>
   takeBackBuffs(state.player, state.timedBuffs);
 
-/** HP the player's active Burn will cost at the end of this turn. */
+/** HP the player's active Burn will cost when it ticks at the start of the next turn. */
 export function pendingPlayerBurnDamage(state: Pick<CombatState, 'player' | 'timedBuffs'>): number {
   if (state.player.hp <= 0 || state.player.statuses.burn <= 0) return 0;
-  return state.player.hp - burnTick(playerAfterTimedBuffs(state)).hp;
+  // Mirror the turn end and the next opening (round buffs such as
+  // Protection drop before the tick), but leave out Hex and enemy hits.
+  const ended = endOfTurnUpkeep(afterPlayerTurnAfflictions(playerAfterTimedBuffs(state)));
+  const opening = beforePlayerHex(expirePlayerRoundStacks(ended));
+  return opening.hp - burnTick(opening).hp;
 }
 
 /** Closes the player turn, including discards, reserve and status upkeep. */
@@ -2560,7 +2565,7 @@ export const finishPlayerTurn = (state: CombatState): CombatState => {
     // RESERVE ENERGY: unspent energy fills the reserve slots; the rest is lost.
     energy: 0,
     reserve: Math.min(lapsed.energy, combatantBonuses(lapsed.player).retainEnergy),
-    // Burn and Shock still tick at turn end; Frost already thaws on actions.
+    // Shock still fades at turn end; Frost already thaws on actions; Burn ticks at turn start.
     player: endOfTurnUpkeep(afterPlayerTurnAfflictions(lapsed.player)),
   };
 };

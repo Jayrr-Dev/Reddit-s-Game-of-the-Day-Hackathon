@@ -893,7 +893,7 @@ export const applyBurn = <T extends Combatant>(target: T, amount: number, source
   return addStatus(hurtByBurn(target, amount, source), 'burn', amount);
 };
 
-/** Existing Burn ticks once per turn (heroes at their turn start, the villain at its turn end) and then halves. */
+/** Existing Burn ticks once at the start of its bearer's turn and then halves. */
 export const burnTick = <T extends Combatant>(
   target: T,
   source?: Combatant
@@ -933,9 +933,9 @@ const shockFade = <T extends Combatant>(target: T): T =>
 export const afterAction = <T extends Combatant>(target: T): T =>
   shockFade(frostThaw(target));
 
-/** The player's turn-end ticks don't consume another Frost stack. */
+/** The player's turn-end ticks don't consume another Frost stack (Burn ticks at turn start). */
 export const afterPlayerTurnAfflictions = <T extends Combatant>(target: T): T =>
-  shockFade(burnTick(target));
+  shockFade(target);
 
 /** Poison loses one stack per tick and expires at zero. */
 export const poisonAfterTick = (stacks: number): number => Math.max(0, stacks - 1);

@@ -53,6 +53,7 @@ import {
   startPlayerTurn,
   pendingPlayerHexDamage,
   pendingPlayerBurnDamage,
+  openPlayerRound,
   potentialEnemyHpLoss,
   startCombat,
   targetsFor,
@@ -428,7 +429,7 @@ void test('incoming damage preview assumes chance-based misses do not save the p
   assert.equal(potentialEnemyHpLoss(fragile), 2);
 });
 
-void test('the Burn preview matches end-of-turn HP loss without including Hex or enemy attacks', () => {
+void test('the Burn preview matches the next opening tick without including Hex or enemy attacks', () => {
   const state = fightWith(['backhand']);
   const burning = { ...state, player: addStatus(addStatus(state.player, 'hex', 7), 'burn', 11) };
   assert.equal(pendingPlayerBurnDamage(state), 0);
@@ -436,7 +437,8 @@ void test('the Burn preview matches end-of-turn HP loss without including Hex or
   const protectedState = { ...burning, player: castTimedProtection(burning.player, 2) };
   const protectedLoss = pendingPlayerBurnDamage(protectedState);
   assert.ok(protectedLoss > 0 && protectedLoss < 11);
-  assert.equal(protectedState.player.hp - finishPlayerTurn(protectedState).player.hp, protectedLoss);
+  const opened = openPlayerRound(finishPlayerTurn(protectedState)).player;
+  assert.equal((opened.burnDamageTaken ?? 0) - (protectedState.player.burnDamageTaken ?? 0), protectedLoss);
   assert.equal(pendingPlayerBurnDamage({ ...burning, player: { ...burning.player, hp: 3 } }), 3);
 });
 
@@ -618,7 +620,7 @@ void test('Burn ticks once for a two-action enemy, not after each move', () => {
   assert.equal(after.statuses.burn, 4);
 });
 
-void test('a burning villain burns at the end of its turn', () => {
+void test('a burning villain burns at the start of its next turn, not at its end', () => {
   const fight = startCombat({
     hp: 50,
     maxHp: 50,
@@ -631,9 +633,12 @@ void test('a burning villain burns at the end of its turn', () => {
     ...fight,
     player: { ...fight.player, statuses: { ...NO_STATUSES, burn: 4 } },
   };
-  const [ended] = endTurnSteps(burning);
-  assert.equal(ended!.state.player.hp, 46);
-  assert.equal(ended!.state.player.statuses.burn, 2);
+  const steps = endTurnSteps(burning);
+  assert.equal(steps[0]!.state.player.statuses.burn, 4);
+  assert.equal(steps[0]!.state.player.burnDamageTaken ?? 0, 0);
+  const opened = steps.at(-1)!.state.player;
+  assert.equal(opened.burnDamageTaken, 4);
+  assert.equal(opened.statuses.burn, 2);
 });
 
 void test('frost takes 1 per stack off every hit, never below 0', () => {
@@ -1649,9 +1654,10 @@ void test('the dragon makes two moves a turn: Sol summons, then breathes', () =>
   assert.equal(dragonSteps.length, 2);
   const after = steps.at(-1)?.state;
   assert.equal(after?.heroes.find((u) => u.uid === dragon.uid)?.moveIndex, 2);
-  // The summons joined this turn. Each of Holy Breath's two hits deals 8 and applies Burn 4.
-  assert.equal(after?.player.hp, 999 - 16 - 8);
-  assert.equal(after?.player.statuses.burn, 8);
+  // The summons joined this turn. Each of Holy Breath's two hits deals 8 and applies Burn 4,
+  // then the Burn 8 ticks at the start of the villain's next turn and halves.
+  assert.equal(after?.player.hp, 999 - 16 - 8 - 8);
+  assert.equal(after?.player.statuses.burn, 4);
 });
 
 void test('a summon fills the flanks of the summoner with fresh uids', () => {

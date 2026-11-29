@@ -127,11 +127,11 @@ export const untargetableDescription = (turns?: number): string => [
 // BURN COPY
 /**
  * Burn rules in the order they happen: the hit on apply first, then the
- * once-per-turn tick (heroes at their turn start, the villain at its turn end). Pass the live tick damage for a chip; omit it for the glossary.
+ * tick at the start of its bearer's turn. Pass the live tick damage for a chip; omit it for the glossary.
  */
 export const burnDescription = (tickDamage?: number): string => [
   'When applied: deals its stacks as damage.',
-  `Once per turn: deals ${tickDamage ?? 'its stacks as'} damage, then halves (round down).`,
+  `At the start of its turn: deals ${tickDamage ?? 'its stacks as'} damage, then halves (round down).`,
 ].join('\n');
 
 export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
