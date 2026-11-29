@@ -26,11 +26,13 @@ import type { useBossEntrance } from '../../../hooks/useBossEntrance';
 import { useFallenHeroes } from '../../../hooks/useFallenHeroes';
 import { HERO_LAYOUT_ATTR, usePlateSpacing } from '../../../hooks/usePlateSpacing';
 
+import { DENSE_FIRE_TARGETS } from '../../../lib/effectScale';
 import { HeroOnField } from './HeroOnField';
 
 // --- TYPES ---
 export type BattlefieldViewProps = {
   bossEntrance: ReturnType<typeof useBossEntrance>;
+  denseFirePlayback: boolean;
   heroes: readonly HeroUnit[];
   player: Combatant;
   terrainIndex: number;
@@ -104,6 +106,7 @@ function useDelayedName(uid: number | null, delayMs: number): number | null {
 /** Renders the scene with every hero in its row and columns. */
 export const BattlefieldView = ({
   bossEntrance,
+  denseFirePlayback,
   heroes,
   player,
   terrainIndex,
@@ -128,7 +131,7 @@ export const BattlefieldView = ({
   const selectedName = useDelayedName(selectedUid, SELECTED_NAME_REVEAL_MS);
   const hoveredName = useDelayedName(activeHover, HOVER_NAME_REVEAL_MS);
   const nameUid = activeHover === null ? selectedName : hoveredName;
-  usePlateSpacing(fieldRef, heroes, !!bossEntrance.entering);
+  usePlateSpacing(fieldRef, heroes, !!bossEntrance.entering, denseFirePlayback);
   const ghosts = useFallenHeroes(heroes).filter(ghost => !heroes.some(unit => unit.uid === ghost.uid));
 
   // A boss's death shakes the whole field and flashes it white.
@@ -176,6 +179,7 @@ export const BattlefieldView = ({
         {[...heroes.map(unit => ({ unit, isDying: false })), ...ghosts.map(unit => ({ unit, isDying: true }))].map(({ unit, isDying }) => (
           <RowLayer key={unit.uid} row={unit.row}>
             <HeroOnField unit={unit} player={player} isDying={isDying}
+              compactBurn={heroes.length + ghosts.length >= DENSE_FIRE_TARGETS}
               isFocused={!isDying && unit.uid === focusUid}
               showName={!isDying && unit.uid === nameUid}
               aim={isDying ? 'idle' : aimOf(unit.uid)}

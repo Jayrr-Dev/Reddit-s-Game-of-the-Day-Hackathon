@@ -108,6 +108,18 @@
 .burn-sheet-left { left: -1%; height: 82%; opacity: .9; transform: skewX(-7deg); }
 .burn-sheet-middle { left: 20%; opacity: .64; animation-delay: -.31s; }
 .burn-sheet-right { right: -1%; height: 89%; transform: scaleX(-1) skewX(-9deg); animation-delay: -.17s; }
+/* Full fields share one sprite per effect and flicker the flame bank as a unit. */
+.burn-effect[data-compact-burn] .burn-sheet-left { left: 12%; width: 76%; height: 93%; }
+.burn-effect[data-compact-burn] .burn-tongues {
+  filter: none;
+  transform-origin: center bottom;
+  animation: burn-tongue-flicker .82s ease-in-out infinite alternate;
+}
+.burn-effect[data-compact-burn] .burn-tongue { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .burn-effect[data-compact-burn] .burn-tongues { animation: none; }
+}
+
 /* Each tapered flame has its own footing, lean and flicker. */
 .burn-tongues { position: absolute; inset: auto 0 1%; height: 82%; }
 .burn-tongue {

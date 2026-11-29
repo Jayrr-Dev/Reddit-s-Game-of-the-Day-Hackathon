@@ -6,7 +6,7 @@
 // there for the rest of the pop. Colours come from ELEMENT_LOOK.fire.
 // ===================================================================
 
-import { useId, type CSSProperties } from 'react';
+import { memo, useId, type CSSProperties } from 'react';
 import { effectTierOf, fireballScaleOf } from '../../../lib/effectScale';
 import { BurnEffect } from './BurnEffect';
 import { CombatFx } from './CombatFx';
@@ -55,30 +55,30 @@ const FireballArt = () => {
 };
 
 /** The vertically falling projectile, anchored to a target's feet. */
-export const FallingFireball = ({ x, y, delay, duration, power }: {
-  x: number; y: number; delay: number; duration: number; power: number;
-}) => (
-  <span className="fire-crash-ball" data-projectile-kind="fireball" data-fireball-tier={effectTierOf(power)} data-fireball-power={power} style={{
+export const FallingFireball = memo(function FallingFireball({ x, y, delay, duration, power, compact }: {
+  x: number; y: number; delay: number; duration: number; power: number; compact: boolean;
+}) {
+  return <span className="fire-crash-ball" data-compact-fire={compact || undefined} data-projectile-kind="fireball" data-fireball-tier={effectTierOf(power)} data-fireball-power={power} style={{
     '--fireball-scale': fireballScaleOf(power),
     '--fireball-travel': Math.max(74, y - 90) + 'px',
     left: x, top: y, animationDuration: duration + 'ms', animationDelay: delay + 'ms',
-  } as CSSProperties}><FireballArt /></span>
-);
+  } as CSSProperties}><FireballArt /></span>;
+});
 
 /** Fire lingers on the hit layer even if its target dies. */
-export const GroundFire = ({ stacks = 5 }: { stacks?: number }) => (
-  <span className="fire-crash-flames"><BurnEffect stacks={stacks} impact /></span>
-);
+export const GroundFire = memo(({ stacks = 5, compact = false }: { stacks?: number; compact?: boolean }) => (
+  <span className="fire-crash-flames"><BurnEffect stacks={stacks} compact={compact} impact /></span>
+));
 
 /** The crater and flames begin at impact, after the projectile lands. */
-export const FireCrash = ({ stacks = 5, damage, id }: { stacks?: number; damage: number; id: number }) => (
+export const FireCrash = memo(({ stacks = 5, damage, id, compact = false }: { stacks?: number; damage: number; id: number; compact?: boolean }) => (
   <span className="fire-crash">
-    <span className="absolute left-1/2 top-1/2 w-[142%] -translate-1/2">
+    {compact ? <span className="fire-crash-compact-ring" /> : <span className="absolute left-1/2 top-1/2 w-[142%] -translate-1/2">
       <CombatFx kind="ground-slam" />
-    </span>
+    </span>}
     {damage > 0 && <span className="absolute left-1/2 top-1/2 size-20 -translate-1/2">
       <MagicBurst id={id} element="fire" damage={damage} />
     </span>}
-    <GroundFire stacks={stacks} />
+    <GroundFire stacks={stacks} compact={compact} />
   </span>
-);
+));

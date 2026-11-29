@@ -35,7 +35,7 @@ import {
 import { HIT_STAGGER_MS } from './useCardHits';
 import { afflictionPointOf, bodyPointOf } from './useHitPops';
 import { FIREBALL_FALL_MS, isAreaFireSpell } from '../lib/combatFx';
-import { fireballPowerOf } from '../lib/effectScale';
+import { DENSE_FIRE_TARGETS, fireballPowerOf } from '../lib/effectScale';
 
 // --- TYPES ---
 /** What a played Melee card swings: at whom, how many times. */
@@ -255,6 +255,7 @@ export const usePlayerShots = () => {
             : (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS,
           element: plan.element,
           firePower: plan.firePower?.get(uid),
+          compactFire: isFireball && plan.targetUids.length >= DENSE_FIRE_TARGETS,
         },
       ];
     });

@@ -28,6 +28,7 @@ export type ProjectileFlight = {
   delayMs: number;
   /** Meteor size: Burn or contact damage, blended with the target's HP share. */
   firePower?: number | undefined;
+  compactFire?: boolean;
   /** The bow is facing the camera at release. */
   frontOnRelease?: boolean;
   /** A Magic bolt's element (its colours), if it has one. */
@@ -126,7 +127,7 @@ export const Projectile = ({
   /** The flight animation (its length is the flight time). */
   className?: string;
 }) => flight.kind === 'fireball' ? (
-  <FallingFireball x={flight.to.x} y={flight.to.y} duration={FIREBALL_FALL_MS} delay={flight.delayMs} power={flight.firePower ?? 0} />
+  <FallingFireball x={flight.to.x} y={flight.to.y} duration={FIREBALL_FALL_MS} delay={flight.delayMs} power={flight.firePower ?? 0} compact={!!flight.compactFire} />
 ) : (
   <div
     className={`absolute ${className} ${flight.kind === 'bolt' ? 'magic-flight' : ''}`}

@@ -99,7 +99,7 @@ function fitPlate(natural: Box, placed: readonly Box[], figures: readonly Box[],
 }
 
 /** Follow the models with separate head and feet anchors in one read/write pass. */
-export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes: readonly HeroUnit[], introPlaying: boolean) => {
+export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes: readonly HeroUnit[], introPlaying: boolean, denseFirePlayback = false) => {
   const placements = useRef(new WeakMap<HTMLElement, PlacementMotion>());
   const solved = useRef<ReliefSolution | null>(null);
   useLayoutEffect(() => {
@@ -290,8 +290,18 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
     mounted.observe(layer, { childList: true });
     position();
     let frameId = 0;
-    const follow = (time: number) => { position(time); frameId = requestAnimationFrame(follow); };
+    // During a wide meteor shower the placement still refreshes on every hit,
+    // but it does not need a full layout read on every painted frame.
+    const denseReadIntervalMs = 40;
+    let lastReadAt = 0;
+    const follow = (time: number) => {
+      if (!denseFirePlayback || time - lastReadAt >= denseReadIntervalMs) {
+        lastReadAt = time;
+        position(time);
+      }
+      frameId = requestAnimationFrame(follow);
+    };
     frameId = requestAnimationFrame(follow);
     return () => { mounted.disconnect(); cancelAnimationFrame(frameId); };
-  }, [fieldRef, heroes, introPlaying]);
+  }, [fieldRef, heroes, introPlaying, denseFirePlayback]);
 };

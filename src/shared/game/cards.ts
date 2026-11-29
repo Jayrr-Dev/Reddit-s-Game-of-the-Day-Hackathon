@@ -597,7 +597,7 @@ export const CARDS = {
     'Cataclysm',
     'magic',
     3,
-    'rare',
+    'legendary',
     [burn(15, 'all')],
     {
       ...HOLDS,

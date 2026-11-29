@@ -66,6 +66,7 @@ import { MagicCircle } from '../fx/MagicCircle';
 
 // --- TYPES ---
 export type HeroOnFieldProps = {
+  compactBurn: boolean;
   unit: HeroUnit;
   player: Combatant;
   isFocused: boolean;
@@ -312,10 +313,10 @@ const EMBERS: readonly (readonly [number, number, number])[] = [
  * then it slumps and burns away while embers rise. No uid, so nothing
  * can target or tap it.
  */
-type DeathProps = { unit: HeroUnit; field: readonly HeroUnit[]; burnHitId: number | null };
+type DeathProps = { compactBurn: boolean; unit: HeroUnit; field: readonly HeroUnit[]; burnHitId: number | null };
 
-const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = false }: {
-  unit: HeroUnit; size: HeroSize; secondPhase?: boolean; burnHitId: number | null; dying?: boolean;
+const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = false, compactBurn = false }: {
+  unit: HeroUnit; size: HeroSize; secondPhase?: boolean; burnHitId: number | null; dying?: boolean; compactBurn?: boolean;
 }) => {
   const responsive = unit.heroId === 'archangelMikhael' && unit.phase !== 2;
   const box = visualBoxStyle(unit, size, secondPhase);
@@ -323,14 +324,14 @@ const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = f
     style={responsive ? { transformOrigin: '50% 98%' } : undefined} aria-hidden="true">
     <div {...{ [HERO_AFFLICTION_BOX_ATTR]: unit.uid }} className="absolute"
       style={{ ...box, left: '50%', translate: '-50% 0' }}>
-      <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying={dying} />
+      <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying={dying} compact={compactBurn} />
       {!dying && unit.statuses.shock > 0 && <ShockAura stacks={unit.statuses.shock} />}
       {!dying && ((unit.disruptCasts ?? 0) > 0 || (unit.disruptedOutput ?? 0) > 0) &&
         <DisruptCircle active={(unit.disruptedOutput ?? 0) > 0} />}
     </div>
   </div>;
 };
-const DyingHero = ({ unit, field, burnHitId }: DeathProps) => {
+const DyingHero = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
     <div
@@ -344,7 +345,7 @@ const DyingHero = ({ unit, field, burnHitId }: DeathProps) => {
           style={bodyStyleOf(unit, size)}
         >
           <HeroFigure heroId={unit.heroId} size={size} mood="wince" />
-          <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} dying />
+          <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} compactBurn={compactBurn} dying />
         </div>
         <div className="defeated-health-shield"><EnemyHealthShield hp={0} maxHp={unit.maxHp} /></div>
         {EMBERS.map(([left, delay, drift]) => (
@@ -400,7 +401,7 @@ const BOSS_MOTES: readonly (readonly [number, number, number, number])[] = [
  * play their share through [data-dying] (index.css, "BOSS DEATH"); the
  * field flashes and shakes too (BattlefieldView).
  */
-const BossDeath = ({ unit, field, burnHitId }: DeathProps) => {
+const BossDeath = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
     <div
@@ -415,7 +416,7 @@ const BossDeath = ({ unit, field, burnHitId }: DeathProps) => {
           style={bodyStyleOf(unit, size)}
         >
           <HeroFigure heroId={unit.heroId} size={size} mood="fierce" />
-          <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId}
+          <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} compactBurn={compactBurn}
             secondPhase={unit.phase === 2 && getHero(unit.heroId).secondPhase?.visual === 'cervielBladeVolley'} dying />
         </div>
         <div className="defeated-health-shield"><EnemyHealthShield hp={0} maxHp={unit.maxHp} /></div>
@@ -512,13 +513,14 @@ export const HeroOnField = memo(function HeroOnField({
   lastHitId,
   burnHitId,
   isDying = false,
+  compactBurn,
   field,
   onTap,
   onHover,
 }: HeroOnFieldProps) {
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
   if (isDying || unit.hp <= 0)
-    return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} />;
+    return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} compactBurn={compactBurn} />;
   const hero = getHero(unit.heroId);
   const size = drawSizeOf(unit);
   // The glow only marks a choice: with one hero left there is nothing to pick between.
@@ -623,7 +625,7 @@ export const HeroOnField = memo(function HeroOnField({
                     </div>
                     </div>
                   </div>
-                  <HeroAfflictions unit={unit} size={size} secondPhase={secondPhase} burnHitId={burnHitId} />
+                  <HeroAfflictions unit={unit} size={size} secondPhase={secondPhase} burnHitId={burnHitId} compactBurn={compactBurn} />
                   <HexAura hex={unit.statuses.hex} source={player} />
                   <FrostAura frost={unit.statuses.frost} />
                   {unit.statuses.scramble > 0 && <ScrambleScribble />}

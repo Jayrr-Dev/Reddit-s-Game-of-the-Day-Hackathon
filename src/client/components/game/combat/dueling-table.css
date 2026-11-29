@@ -662,10 +662,10 @@
 .player-aura-art > :is(svg, .shock-charge) { filter: drop-shadow(0 1px 1px #000); }
 .player-aura-count {
   position: absolute;
-  inset: auto -4px -5px auto;
+  inset: auto -2px -3px auto;
   z-index: 1;
   color: #fff8e5;
-  font: 850 clamp(10px, 1.5cqw, 14px)/1 var(--font-body);
+  font: 850 clamp(12px, 1.8cqw, 17px)/1 var(--font-body);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   paint-order: stroke fill;

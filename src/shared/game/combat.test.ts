@@ -2651,7 +2651,8 @@ void test('every elemental card is a Magic card', () => {
   assert.equal(getCard('wardingBolt').element, 'lightning');
 });
 
-void test('Cataclysm deals only Burn 15 to every enemy', () => {
+void test('Legendary Cataclysm deals only Burn 15 to every enemy', () => {
+  assert.equal(getCard('cataclysm').rarity, 'legendary');
   const start = squireAndArcher(['cataclysm']);
   const state = { ...start, energy: 3, heroes: start.heroes.map(unit => ({
     ...unit, hp: 100, maxHp: 100, guard: 0,

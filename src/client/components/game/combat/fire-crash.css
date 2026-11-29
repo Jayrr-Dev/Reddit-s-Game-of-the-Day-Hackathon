@@ -24,6 +24,27 @@
   animation: fireball-trail-flicker 145ms ease-in-out infinite alternate;
 }
 .fireball-sparks { animation-delay: -80ms; }
+[data-compact-fire] .fireball-art { filter: none; }
+[data-compact-fire] :is(.fireball-hot-trail, .fireball-sparks) { animation: none; }
+.fire-crash-compact-ring {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 37%;
+  height: 24%;
+  border: 2px solid #ffb158;
+  border-radius: 50%;
+  box-shadow: inset 0 0 9px #ff6b25, 0 0 9px #ff6b25;
+  animation: fire-crash-compact-hit 520ms ease-out both;
+}
+@keyframes fire-crash-compact-hit {
+  from { opacity: .82; transform: scale(.3); }
+  to { opacity: 0; transform: scale(1.32); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fire-crash-compact-ring { animation-name: fire-crash-compact-fade; }
+}
+@keyframes fire-crash-compact-fade { from { opacity: .66; } to { opacity: 0; } }
 @keyframes fireball-trail-flicker {
   from { opacity: .67; transform: scaleX(.91) skewX(-2deg); }
   to { opacity: 1; transform: scaleX(1.04) skewX(2deg); }

@@ -28,6 +28,7 @@ import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import { isBoss } from "../../content/heroLooks";
 import { fallenWithDeathVoice } from '../../../shared/game/deathVoices';
+import { DENSE_FIRE_TARGETS } from '../../lib/effectScale';
 import { isAreaFireSpell } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
@@ -454,6 +455,7 @@ export const CombatView = ({
     edge?: MeleeEdge | undefined;
     burnOnlyFire: boolean;
     areaFire: boolean;
+    compactFire: boolean;
     amplifiesShock: boolean;
   }>();
   // Speed lines for every movement, Rampage Charges included.
@@ -485,6 +487,7 @@ export const CombatView = ({
         setLastCard(card && {
           ...card,
           areaFire: isAreaFireSpell(card),
+          compactFire: realCombat.heroes.length >= DENSE_FIRE_TARGETS,
           burnOnlyFire: card.element === 'fire' &&
             card.effects.some(effect => effect.kind === 'burn') &&
             !card.effects.some(effect => effect.kind === 'damage'),
@@ -673,6 +676,7 @@ export const CombatView = ({
           <ScrambleNotice combat={combat} />
           <BattlefieldView
             bossEntrance={bossEntrance}
+            denseFirePlayback={!!(lastCard?.areaFire && lastCard.compactFire && (isShooting || cardHits.isPlaying))}
             heroes={combat.heroes}
             player={combat.player}
             travelRows={combat.travelRows ?? 0}

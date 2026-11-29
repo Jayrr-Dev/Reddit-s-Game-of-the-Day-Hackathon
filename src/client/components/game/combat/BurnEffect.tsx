@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from 'react';
+import { memo, useId, type CSSProperties } from 'react';
 import { effectTierOf } from '../../../lib/effectScale';
 import './burn-effect.css';
 
@@ -9,10 +9,11 @@ const FLAME_TONGUES = [
   [84, 61, 25], [96, 43, 24],
 ] as const;
 
+const DENSE_TONGUES = FLAME_TONGUES.filter((_, i) => i === 1 || i === 3 || i === 5 || i === 8);
 const EMBERS = [[9,-13],[18,8],[31,-12],[42,16],[57,-23],[67,14],[80,-11],[92,16]] as const;
 
 /** A soft-edged outer tongue, an orange body and a narrow bright core. */
-const FlameTongues = () => {
+const FlameTongues = memo(function FlameTongues({ compact }: { compact: boolean }) {
   const id = useId();
   return (
     <div className="burn-tongues">
@@ -37,7 +38,7 @@ const FlameTongues = () => {
           </linearGradient>
         </defs>
       </svg>
-      {FLAME_TONGUES.map(([left, height, width], index) => (
+      {(compact ? DENSE_TONGUES : FLAME_TONGUES).map(([left, height, width], index) => (
         <svg key={left} className="burn-tongue" viewBox="0 0 60 92" preserveAspectRatio="none"
           style={{ left: left + '%', width: width + '%', height: height + '%', animationDelay: -(index * 137 % 710) + 'ms' }}>
           <g className={index % 2 === 0 ? 'burn-tongue-shape' : 'burn-tongue-shape burn-tongue-mirror'}>
@@ -49,20 +50,23 @@ const FlameTongues = () => {
       ))}
     </div>
   );
-};
+});
 
 /** Render a preview pulse, or loop the flames while the host unit has Burn. */
-export function BurnEffect({ stacks = 0, impact = false }: { stacks?: number; impact?: boolean }) {
+export const BurnEffect = memo(function BurnEffect({ stacks = 0, impact = false, compact = false }: {
+  stacks?: number;
+  impact?: boolean;
+  compact?: boolean;
+}) {
   const stage = stacks > 0 ? effectTierOf(stacks) : undefined;
   return (
-    <div aria-hidden="true" className="burn-effect" data-burn-stage={stage} data-burn-impact={impact || undefined}>
+    <div aria-hidden="true" className="burn-effect" data-compact-burn={compact || undefined} data-burn-stage={stage} data-burn-impact={impact || undefined}>
       <span className="burn-heat" />
       <span className="burn-bed">
         <span className="burn-sheet burn-sheet-left" />
-        <span className="burn-sheet burn-sheet-middle" />
-        <span className="burn-sheet burn-sheet-right" />
-        <FlameTongues />
-        {(stage === undefined || impact) && EMBERS.slice(0, stage === 0 ? 2 : stage === 1 ? 3 : stage === 2 ? 5 : undefined).map(([left, drift], index) => (
+        {!compact && <><span className="burn-sheet burn-sheet-middle" /><span className="burn-sheet burn-sheet-right" /></>}
+        <FlameTongues compact={compact} />
+        {(stage === undefined || impact) && EMBERS.slice(0, compact ? 2 : stage === 0 ? 2 : stage === 1 ? 3 : stage === 2 ? 5 : undefined).map(([left, drift], index) => (
           <i key={left} className="burn-ember" style={{
             left: left + '%', '--burn-drift': drift + 'px', animationDelay: index * 35 + 'ms',
           } as CSSProperties} />
@@ -70,7 +74,7 @@ export function BurnEffect({ stacks = 0, impact = false }: { stacks?: number; im
       </span>
     </div>
   );
-}
+});
 
 // --- BURN TICK SMOKE ---
 // [left %, sideways drift px, start delay ms] for each dark puff. Sizes and colours live in burn-effect.css.
@@ -92,15 +96,15 @@ const BurnSmoke = () => (
  * Keeps the fire anchored to the unit, including its last hit and death. Each Burn tick (a new
  * hitId) remounts the swell wrapper, so the standing fire flares bigger once and smoke rises.
  */
-export const UnitBurn = ({ stacks, hitId, dying }: { stacks: number; hitId: number | null; dying: boolean }) =>
+export const UnitBurn = ({ stacks, hitId, dying, compact = false }: { stacks: number; hitId: number | null; dying: boolean; compact?: boolean }) =>
   stacks <= 0 && hitId === null ? null : (
     <div className="unit-burn" data-fading={dying || undefined} data-burn-light={stacks < 10 || undefined} aria-hidden="true">
       {stacks > 0 && (
         <div key={hitId ?? 'idle'} className="burn-swell" data-burn-ticked={hitId !== null || undefined}>
-          <BurnEffect stacks={stacks} />
+          <BurnEffect stacks={stacks} compact={compact} />
         </div>
       )}
-      {hitId !== null && stacks <= 0 && <BurnEffect key={hitId} stacks={1} impact />}
+      {hitId !== null && stacks <= 0 && <BurnEffect key={hitId} stacks={1} compact={compact} impact />}
       {hitId !== null && <BurnSmoke key={'smoke-' + hitId} />}
     </div>
   );

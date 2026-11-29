@@ -1,3 +1,6 @@
+/** Crowded fields use fewer independent fire layers without losing any targets. */
+export const DENSE_FIRE_TARGETS = 6;
+
 /** Shared visual breakpoints for fire barriers and damage-driven impacts. */
 export function effectTierOf(amount: number): 0 | 1 | 2 | 3 {
   if (amount < 5) return 0;
