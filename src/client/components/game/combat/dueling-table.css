@@ -1319,6 +1319,22 @@
 .training-entry-copy { flex: none; width: 100%; }
 /* No colour here: the name's tier class (TIER_NAME_CLASS) sets it. */
 .training-entry-copy > span:first-child { line-height: 1.15; overflow-wrap: anywhere; }
+/* The name row: the name, then the admin power badge on its right. */
+.training-entry-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.training-entry-name > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.unit-power-badge {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+  border-radius: 999px;
+  background: var(--color-surface-sunken);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
 .training-deck-tools { display: flex; justify-content: flex-end; padding: 5px 3px 0; }
 .training-deck-tools button, .training-deck-edit { border: 1px solid var(--color-edge); border-radius: 4px; background: var(--color-surface-raised); color: var(--color-accent); font-weight: bold; }
 .training-deck-tools button { padding: 3px 10px; }

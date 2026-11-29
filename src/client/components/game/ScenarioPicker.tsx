@@ -59,6 +59,8 @@ import {
   type CustomTrainingDeck,
 } from '../../../shared/game/sandboxDecks';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
+import { UnitPowerBadge } from './UnitPowerBadge';
+import { useIsAdmin } from '../../lib/adminRole';
 import { LockedPreview } from '../ui/LockedPreview';
 
 // --- TYPES ---
@@ -232,11 +234,14 @@ const EntryButton = ({
   preview,
   isActive,
   onPick,
+  badge,
 }: {
   entry: PickerEntry;
   preview: ReactNode;
   isActive: boolean;
   onPick: () => void;
+  /** Shown to the right of the name (the admin power level). */
+  badge?: ReactNode;
 }) => (
   <button
     type="button"
@@ -246,8 +251,11 @@ const EntryButton = ({
   >
     {preview}
     <span className="training-entry-copy">
-      <span className={`font-display text-sm font-black ${entry.nameClass ?? 'text-ink'}`}>
-        {entry.name}
+      <span className="training-entry-name">
+        <span className={`font-display text-sm font-black ${entry.nameClass ?? 'text-ink'}`}>
+          {entry.name}
+        </span>
+        {badge}
       </span>
       {entry.blurb && (
         <span className="text-[11px] leading-tight text-ink/70">
@@ -352,6 +360,7 @@ const ScenarioSections = ({
           <div className="training-custom-tile">
             <ScenarioEntry
               scenario={scenario}
+              isUnit={Boolean(onInfo)}
               terrainIndex={terrainIndex}
               onPick={onPick}
               themePreview={themePreview}
@@ -367,20 +376,27 @@ const ScenarioSections = ({
 /** One scenario card; a boss scenario also gets a speaker for its theme. */
 const ScenarioEntry = ({
   scenario,
+  isUnit,
   terrainIndex,
   onPick,
   themePreview,
 }: {
   scenario: SandboxScenario;
+  /** A Units tab card (one hero): admins see its power level. */
+  isUnit: boolean;
   terrainIndex: number;
   onPick: (scenario: SandboxScenario) => void;
   themePreview: ThemePreviewControls;
 }) => {
+  const isAdmin = useIsAdmin();
   const tier = scenarioTier(scenario);
   const arena = bossArenaOf(scenario.heroIds);
+  const [heroId] = scenario.heroIds;
+  const showsPower = isAdmin && isUnit && heroId !== undefined;
   const card = (
     <EntryButton
       entry={{ ...scenario, nameClass: TIER_NAME_CLASS[tier] }}
+      badge={showsPower && <UnitPowerBadge heroId={heroId} />}
       preview={
         <ScenarioPreview scenario={scenario} terrain={arena?.image ?? MAP_IMAGES[terrainIndex]} />
       }

@@ -11,6 +11,9 @@
 //                 (ENERGY_PER_TURN × energyValue: what a turn of cards buys)
 //   power      = threat × turnsToKill
 //
+// Speed is left out on purpose: it only orders the heroes inside their
+// own turn, so it changes who acts first, not how much damage lands.
+//
 // Power reads as "the damage this unit deals you before you can kill
 // it". It multiplies offence by staying power, like Lanchester's law
 // for fighting strength, so a glass cannon and a wall can both score
@@ -31,7 +34,7 @@ import {
   WEAKEN_DAMAGE_FACTOR,
 } from '../game/rules.ts';
 import type { HeroDef, HeroEffect, HeroHitProc, HeroMove, HeroTier } from '../game/types.ts';
-import type { CostCurveConfig } from './costCurveConfig.ts';
+import { COST_CURVE_CONFIG, type CostCurveConfig } from './costCurveConfig.ts';
 import { bleedValue, burnValue, frostValue, hexValue, poisonValue, shockValue } from './statusValues.ts';
 
 // --- TYPES ---
@@ -241,3 +244,10 @@ export const unitPower = (config: CostCurveConfig, id: HeroId): UnitPower => {
 /** Scores every unit, strongest first. */
 export const allUnitPowers = (config: CostCurveConfig): UnitPower[] =>
   ALL_HERO_IDS.map((id) => unitPower(config, id)).sort((a, b) => b.power - a.power);
+
+/**
+ * The power level an admin sees as a badge beside a unit's name: the
+ * default config's power, rounded. It reads getHero, so admin stat
+ * edits (HP, Armor) show up as soon as they are saved.
+ */
+export const powerLevelOf = (id: HeroId): number => Math.round(unitPower(COST_CURVE_CONFIG, id).power);

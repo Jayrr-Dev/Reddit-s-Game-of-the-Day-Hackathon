@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getHero, HEROES } from '../game/heroes.ts';
 import { COST_CURVE_CONFIG, withOverride } from './costCurveConfig.ts';
-import { allUnitPowers, toughnessOf, unitPower, villainDamagePerTurn } from './unitPower.ts';
+import { setUnitOverrides } from '../game/unitOverrides.ts';
+import { allUnitPowers, powerLevelOf, toughnessOf, unitPower, villainDamagePerTurn } from './unitPower.ts';
 
 const CONFIG = COST_CURVE_CONFIG;
 
@@ -29,4 +30,15 @@ void test('Every unit gets a finite, positive power and overrides change it', ()
   for (const unit of powers) assert.ok(Number.isFinite(unit.power) && unit.power > 0, unit.id);
   const tougherVillain = withOverride(CONFIG, 'curve.energyValue', 16);
   assert.ok(unitPower(tougherVillain, 'squire').power < unitPower(CONFIG, 'squire').power);
+});
+
+void test('The power level badge is a whole number that follows admin stat edits', () => {
+  const before = powerLevelOf('squire');
+  assert.equal(before, Math.round(unitPower(CONFIG, 'squire').power));
+  setUnitOverrides({ squire: { maxHp: 28 } });
+  try {
+    assert.ok(powerLevelOf('squire') > before);
+  } finally {
+    setUnitOverrides({});
+  }
 });
