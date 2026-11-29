@@ -12,13 +12,15 @@
   background: radial-gradient(ellipse at center, #ff70191c 22%, #ff731b43 62%, #ff4a1878 100%);
 }
 .burn-bed { position: absolute; inset: 24% 4% 0; }
-.burn-effect[data-burn-surface='screen'] .burn-bed { inset: auto -2% -2%; height: min(27%, 136px); }
+.burn-effect[data-burn-surface='screen'] .burn-bed { inset: auto -2% 1%; height: min(35%, 155px); }
 .burn-sheet {
   position: absolute;
   bottom: 0;
   width: 60%;
   height: 100%;
   background: url('../../../assets/burn-fire-strip.webp') 0 0 / 1600% 100% no-repeat;
+  /* Soften the sprite's cropped edge; the individual tongues form the visible base. */
+  mask-image: linear-gradient(to top, transparent, #000 30%);
   transform-origin: center bottom;
   animation: burn-fire-sheet .74s steps(15, end) infinite;
 }
@@ -27,6 +29,28 @@
 .burn-sheet-right { right: -1%; height: 89%; transform: scaleX(-1) skewX(-9deg); animation-delay: -.17s; }
 .burn-effect[data-burn-surface='screen'] .burn-sheet { width: 43%; }
 .burn-effect[data-burn-surface='screen'] .burn-sheet-middle { left: 29%; height: 76%; opacity: .49; }
+/* Each tapered flame has its own footing, lean and flicker. */
+.burn-tongues { position: absolute; inset: auto 0 1%; height: 82%; }
+.burn-tongue {
+  position: absolute;
+  bottom: 0;
+  overflow: visible;
+  translate: -50% 0;
+  transform-origin: 50% 93%;
+  animation: burn-tongue-flicker .71s ease-in-out infinite alternate;
+}
+.burn-tongue-shape { transform-origin: center; }
+.burn-tongue-mirror { transform: scaleX(-1) translateY(5%); }
+.burn-paint { position: absolute; }
+.burn-tongues { filter: blur(.45px); }
+.burn-effect[data-burn-surface='screen'] .burn-tongues { height: 80%; }
+.burn-effect[data-burn-surface='screen'] .burn-tongue { max-width: 17%; }
+.burn-effect[data-burn-surface='screen'] .burn-tongue[data-flame-crest] { max-width: 24%; }
+@keyframes burn-tongue-flicker {
+  0% { transform: skewX(-5deg) scale(.86, .77); opacity: .74; }
+  53% { transform: skewX(5deg) scale(.95, .95); opacity: .89; }
+  100% { transform: skewX(-2deg) scale(1.04, 1.08); opacity: 1; }
+}
 .burn-ember {
   position: absolute;
   bottom: 8%;
@@ -51,6 +75,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .burn-sheet { animation: none; background-position-x: 46.6667%; }
+  .burn-tongue { animation: none; }
   .burn-ember { display: none; }
   .burn-effect { animation-name: burn-soft-fade; }
 }
