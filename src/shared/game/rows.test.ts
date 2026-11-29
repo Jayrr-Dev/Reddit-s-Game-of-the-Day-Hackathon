@@ -512,8 +512,8 @@ void test('Convergence and Divergence reposition and Hex all enemies without a t
       const expectedRow = unit.heroId === 'bard' ? 'back' : movingTo;
       assert.equal(unitAt(movement!, unit.uid).row, expectedRow);
       assert.equal(unitAt(movement!, unit.uid).statuses.hex, 0, 'movement happens first');
-      assert.equal(unitAt(after, unit.uid).statuses.hex, 2);
-      assert.ok((unitAt(after, unit.uid).hexDamageTaken ?? 0) > 0);
+      assert.equal(unitAt(after, unit.uid).statuses.hex, 3);
+      assert.equal(unitAt(after, unit.uid).hexDamageTaken ?? 0, 0);
     }
   }
 });

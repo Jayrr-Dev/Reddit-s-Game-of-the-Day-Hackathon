@@ -283,10 +283,6 @@ export const MALAISE_TURNS = 1;
 export const PIERCE_DAMAGE_FACTOR = 1;
 /** Legacy unnumbered cards and imbues can chain through both rear rows. */
 export const DEFAULT_PIERCE_COUNT = 2;
-/** Bonus stacks on already Hexed units when you play a Hex card. */
-export const HEX_ACTION_GAIN = 1;
-/** How many stacks an active Hex spends when it burns. */
-export const HEX_BURN_STACK_COST = 1;
 
 // --- MAGIC ELEMENTS ---
 /** A status an element lays on every hit, and how much. */

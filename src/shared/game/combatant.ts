@@ -9,8 +9,6 @@ import {
   SHOCK_BURST_FACTOR,
   WEAKEN_DAMAGE_FACTOR,
   FROST_DAMAGE_PER_STACK,
-  HEX_BURN_STACK_COST,
-  HEX_ACTION_GAIN,
   BANE_AFFLICTIONS,
   MOMENTUM_DAMAGE_FACTOR,
   RAMPAGE_MOMENTUM_MULTIPLIER,
@@ -43,7 +41,6 @@ import type {
   CardType,
   MeleeEdge,
   Combatant,
-  CombatState,
   StatusId,
   Statuses,
 } from './types.ts';
@@ -832,72 +829,39 @@ export const expireGuard = <T extends Combatant>(target: T): T => {
 /** Who laid a Hex: their skill tree can amplify a burst. */
 type HexSource = { skillPicks?: readonly SkillPick[] };
 
-type HexTrigger = 'threshold' | 'displacement' | 'reapplication';
-
-const hexBurstCount = (hex: number, source?: HexSource, trigger: HexTrigger = 'threshold'): number => {
-  if (hex <= 0 || (trigger === 'threshold' && hex % 3 !== 0)) return 0;
-  return hex % 6 === 0 && hasHexSixOf(source?.skillPicks) ? 2 : 1;
-};
-
-/** Raw Hex damage at a trigger point, before scaling and mitigation. */
+/** Raw Hex damage when the target is triggered. Sixfold doubles one burst, not the trigger count. */
 export const hexBurnAmount = (hex: number, source?: HexSource): number =>
-  hex * hexBurstCount(hex, source);
+  Math.max(0, hex) * (hex > 0 && hex % 6 === 0 && hasHexSixOf(source?.skillPicks) ? 2 : 1);
 
-/** Scale and mitigate each burst on its own, then combine the damage. */
-export const hexBurstDamage = (target: Combatant, hex: number, source?: Combatant, trigger?: HexTrigger): number => {
-  const bursts = hexBurstCount(hex, source, trigger);
-  return bursts ? bursts * incomingAfflictionDamage(target, hex, source) : 0;
+/** Apply normal mitigation; retain Sixfold's existing per-burst scaling. */
+export const hexBurstDamage = (target: Combatant, hex: number, source?: Combatant): number => {
+  if (hex <= 0) return 0;
+  return (hexBurnAmount(hex, source) / hex) * incomingAfflictionDamage(target, hex, source);
 };
 
-/** Spend one stack only when the current Hex triggers. */
-export const hexAfterBurn = (hex: number, source?: HexSource): number =>
-  Math.max(0, hex - (hexBurnAmount(hex, source) ? HEX_BURN_STACK_COST : 0));
+/** A trigger leaves half of the stacks, rounded down. */
+export const hexAfterBurn = (hex: number): number => Math.floor(Math.max(0, hex) / 2);
 
-/** Active Hex after the bonus from a Hex card. */
-export const hexAfterGrowth = (hex: number): number => hex > 0 ? hex + HEX_ACTION_GAIN : 0;
-
-/** Deal damage using the current count, then spend one stack per trigger. */
-export const hexBurst = <T extends Combatant>(target: T, source?: Combatant, trigger?: HexTrigger): T => {
-  if (target.hp <= 0) return target;
+/** Resolve exactly one triggered burst on this unit. */
+export const hexBurst = <T extends Combatant>(target: T, source?: Combatant): T => {
   const hex = target.statuses.hex;
-  if (!hexBurstCount(hex, source, trigger)) return target;
-  const loss = hexBurstDamage(target, hex, source, trigger);
+  if (target.hp <= 0 || hex <= 0) return target;
+  const loss = hexBurstDamage(target, hex, source);
   return {
     ...loseHp(target, loss),
     hexDamageTaken: (target.hexDamageTaken ?? 0) + loss,
-    statuses: { ...target.statuses, hex: hex - HEX_BURN_STACK_COST },
+    statuses: { ...target.statuses, hex: hexAfterBurn(hex) },
   };
 };
 
 export const hexBurn = hexBurst;
 
-/** Grow active Hex without triggering it. */
-export const growActiveHex = <T extends Combatant>(target: T): T => {
-  if (target.hp <= 0 || target.statuses.hex <= 0) return target;
-  return { ...target, statuses: { ...target.statuses, hex: hexAfterGrowth(target.statuses.hex) } };
+/** A first cast only primes Hex; applying more bursts at the new total. */
+export const applyHex = <T extends Combatant>(target: T, amount: number, source?: Combatant): T => {
+  if (amount <= 0 || target.hp <= 0) return target;
+  const applied = addStatus(target, 'hex', amount);
+  return target.statuses.hex > 0 && applied.statuses.hex > target.statuses.hex ? hexBurst(applied, source) : applied;
 };
-
-/** A recast bursts once at the new count. Other Hex cards still grant their normal +1. */
-export function resolveCardHex(
-  after: CombatState,
-  isHexCard: boolean,
-  appliedTo: ReadonlySet<number>,
-  appliedToPlayer: boolean,
-  reappliedTo: ReadonlySet<number>,
-  reappliedToPlayer: boolean,
-): CombatState {
-  const heroes = after.heroes.map(unit => {
-    if (appliedTo.has(unit.uid)) {
-      return hexBurst(unit, after.player, reappliedTo.has(unit.uid) ? 'reapplication' : 'threshold');
-    }
-    const grown = isHexCard ? growActiveHex(unit) : unit;
-    return grown !== unit ? hexBurst(grown, after.player) : unit;
-  });
-  const player = reappliedToPlayer ? hexBurst(after.player, after.player, 'reapplication')
-    : isHexCard && !appliedToPlayer ? growActiveHex(after.player) : after.player;
-  return player !== after.player || heroes.some((unit, index) => unit !== after.heroes[index])
-    ? { ...after, player, heroes } : after;
-}
 
 /**
  * What an after-action status (Burn, Frost) drops to: divided by

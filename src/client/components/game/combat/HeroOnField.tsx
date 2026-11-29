@@ -626,7 +626,7 @@ export const HeroOnField = memo(function HeroOnField({
                     </div>
                   </div>
                   <HeroAfflictions unit={unit} size={size} secondPhase={secondPhase} burnHitId={burnHitId} compactBurn={compactBurn} />
-                  <HexAura hex={unit.statuses.hex} source={player} />
+                  <HexAura hex={unit.statuses.hex} />
                   <FrostAura frost={unit.statuses.frost} />
                   {unit.statuses.scramble > 0 && <ScrambleScribble />}
                   {pickMarker && <PickMark marker={pickMarker} />}

@@ -149,7 +149,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   hex: {
     label: 'Hex',
     description:
-      "Reapplying Hex bursts at the new stack count. Other Hexed enemies gain **1** per Hex card.\nAlso bursts at **3, 6, 9…** when stacks rise or your turn starts, and on forced movement at any count. Each trigger spends **1** stack.",
+      'First application primes the target. Reapply **Hex** to trigger at the new total. **Disrupt** or forced movement triggers at the current total. Each trigger deals damage equal to the stacks, then halves them (round down). No chaining.',
   },
   burn: {
     label: 'Burn',
@@ -603,7 +603,7 @@ export const DISPEL_INFO: StatusInfo = {
 export const DISRUPT_INFO: StatusInfo = {
   label: 'Disrupt',
   description:
-    'Next turn: −N damage per hit, healing, and buffs or debuffs cast.',
+    'Next turn: −N damage per hit, healing, and buffs or debuffs cast. Triggers existing Hex.',
 };
 
 export const CLEANSE_INFO: StatusInfo = {

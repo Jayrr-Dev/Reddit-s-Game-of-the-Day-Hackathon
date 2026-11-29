@@ -33,7 +33,7 @@ import { isAreaFireSpell } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { endTurn, movementFailsOn, pendingPlayerBurnDamage, pendingPlayerHexDamage, potentialEnemyHpLoss, SELF_TARGET_UID } from '../../../shared/game/combat';
+import { endTurn, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, SELF_TARGET_UID } from '../../../shared/game/combat';
 import type { RunAction } from '../../../shared/game/run';
 import type { CharacterState } from '../../../shared/game/character';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
@@ -444,8 +444,8 @@ export const CombatView = ({
   }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent]);
   const bossEntrance = useBossEntrance(combat.heroes, bossIntros);
   const isAnimating = heroTurn.isPlaying || cardHits.isPlaying;
-  const incomingDamage = useMemo(() => heroTurn.isPlaying ? 0 : potentialEnemyHpLoss(realCombat), [heroTurn.isPlaying, realCombat]);
-  const hexDamage = useMemo(() => pendingPlayerHexDamage(realCombat), [realCombat]);
+  const { damage: incomingDamage, hex: hexDamage } = useMemo(() =>
+    heroTurn.isPlaying ? { damage: 0, hex: 0 } : forecastEnemyDamage(realCombat), [heroTurn.isPlaying, realCombat]);
   const lethal = useMemo(() => realCombat.player.hp > 0 && endTurn(realCombat).player.hp <= 0, [realCombat]);
   // The card played last: its type colours its damage numbers, and a
   // Magic card's element shapes its bursts.

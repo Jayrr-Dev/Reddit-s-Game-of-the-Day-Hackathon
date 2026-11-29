@@ -84,9 +84,8 @@ import {
   burnTick,
   applyBurn,
   endOfTurnUpkeep,
-  hexBurn,
+  applyHex,
   hexBurst,
-  resolveCardHex,
   poisonTick,
   guardAmount,
   hasMomentumFor,
@@ -1120,6 +1119,7 @@ const applyOnPortrait = (
     case 'burn':
       return { ...state, player: applyBurn(player, afflictionAmount(effect.amount, player, 'burn', player), player) };
     case 'hex':
+      return { ...state, player: applyHex(player, afflictionAmount(effect.amount, player, 'hex', player), player) };
     case 'poison':
     case 'frost':
     case 'bleed':
@@ -1175,6 +1175,8 @@ const applyCardEffect = (
       return updateHeroes(state, resolveTargets(state, effect.target, targetUid, cardDef.type), unit =>
         applyBurn(unit, afflictionAmount(effect.amount, state.player, 'burn', unit), state.player));
     case 'hex':
+      return updateHeroes(state, resolveTargets(state, effect.target, targetUid, cardDef.type), unit =>
+        applyHex(unit, afflictionAmount(effect.amount, state.player, 'hex', unit), state.player));
     case 'poison':
     case 'frost':
     case 'bleed':
@@ -1268,10 +1270,10 @@ const applyCardEffect = (
         if (!targets.has(unit.uid)) return unit;
         const innateArmor = getHero(unit.heroId).armor ?? 0;
         if (effect.kind === 'disrupt') {
-          return markDisrupt({
+          return hexBurst(markDisrupt({
             ...unit,
             disruptedOutput: (unit.disruptedOutput ?? 0) + effect.amount,
-          });
+          }), state.player);
         }
         const [reduced, next] = dispelBuffs(unit, effect.amount, rng, innateArmor);
         rng = next;
@@ -1531,7 +1533,7 @@ function burstDisplacedHex(before: CombatState, after: CombatState): CombatState
   const heroes = after.heroes.map(unit => {
     const old = before.heroes.find(hero => hero.uid === unit.uid);
     return old && (old.row !== unit.row || old.col !== unit.col || !!old.inReserve !== !!unit.inReserve || old.statuses.aloft !== unit.statuses.aloft)
-      ? hexBurst(unit, before.player, 'displacement') : unit;
+      ? hexBurst(unit, before.player) : unit;
   });
   return heroes.some((unit, index) => unit !== after.heroes[index]) ? { ...after, heroes } : after;
 }
@@ -1543,7 +1545,7 @@ export const displaceHero = (state: CombatState, uid: number): CombatState => {
   const destinations = displacementDestinations(state.heroes, unit);
   if (!destinations.length) return state;
   const [arrived, rng] = pickOne(state.rng, destinations);
-  return updateHeroes({ ...state, rng }, [uid], () => hexBurst(arrived, state.player, 'displacement'));
+  return updateHeroes({ ...state, rng }, [uid], () => hexBurst(arrived, state.player));
 };
 
 /** Identifies the display beat and recipients of a Knockback bonus hit. */
@@ -1583,10 +1585,6 @@ const cardBeats = (
   const hasKnockback = beats.some(effect => effect.kind === 'push' && !effect.noImpactDamage);
   const primed = new Set(paid.heroes.filter(unit => unit.statuses.shock > 0).map(unit => unit.uid));
   let selfPrimed = paid.player.statuses.shock > 0;
-  const hexApplications = new Set<number>();
-  const hexReapplications = new Set<number>();
-  let appliedHexToPlayer = false;
-  let reappliedHexToPlayer = false;
   const bleeders = new Map<number, number>();
   if (isProcPerHit && PHYSICAL_TYPES.has(cardDef.type)) {
     for (const unit of paid.heroes) if (unit.statuses.bleed > 0) bleeders.set(unit.uid, 0);
@@ -1622,18 +1620,6 @@ const cardBeats = (
       if (aimed === SELF_TARGET_UID && current.player.hp <= 0) return;
       const before = current;
       current = applyCardEffect(current, effect, aimed, cardDef, plan, guardRepeats, observeBleedHit);
-      if (effect.kind === 'hex') {
-        if (!appliedHexToPlayer && current.player.statuses.hex > before.player.statuses.hex) {
-          appliedHexToPlayer = true;
-          reappliedHexToPlayer = before.player.statuses.hex > 0;
-        }
-        for (const unit of current.heroes) {
-          const oldHex = before.heroes.find(hero => hero.uid === unit.uid)?.statuses.hex ?? 0;
-          if (unit.statuses.hex <= oldHex || hexApplications.has(unit.uid)) continue;
-          hexApplications.add(unit.uid);
-          if (oldHex > 0) hexReapplications.add(unit.uid);
-        }
-      }
       const selfHits = bleeders.get(SELF_TARGET_UID);
       if (effect.kind === 'damage' && selfHits !== undefined && aimed === SELF_TARGET_UID && villainWasHit(before.player, current.player))
         bleeders.set(SELF_TARGET_UID, selfHits + 1);
@@ -1728,16 +1714,6 @@ const cardBeats = (
   // BLEED: combine each target's landed hits into one final damage beat.
   const counted = biteBleedOnAttack(paid, current, bleeders);
   if (counted !== current) states.push(counted);
-  const isHexCard = cardDef.effects.some(effect => effect.kind === 'hex');
-  const ticked = isHexCard || extra.some(effect => effect.kind === 'hex')
-    ? resolveCardHex(counted, isHexCard, hexApplications, appliedHexToPlayer, hexReapplications, reappliedHexToPlayer)
-    : counted;
-  if (ticked !== counted) {
-    // Give an actual burst its own damage beat, but do not pause for stack growth alone.
-    const burst = ticked.player.hp < counted.player.hp || ticked.heroes.some((unit, i) => unit.hp < counted.heroes[i]!.hp);
-    if (burst || !states.length) states.push(ticked);
-    else states[states.length - 1] = ticked;
-  }
   return { states, lastChargeSlain };
 };
 
@@ -2281,7 +2257,7 @@ const applyHeroEffect = (
       };
     }
     case 'disrupt': {
-      const [player, rng, changed] = disruptStatus(state.player, effect.amount, state.rng);
+      const [player, rng, changed] = disruptStatus(hexBurst(state.player), effect.amount, state.rng);
       const timedBuffs = changed === undefined ? state.timedBuffs :
         state.timedBuffs.filter(buff => buff.buff !== changed || player.statuses[changed] > 0);
       return { ...state, player: markDisrupt(player), rng, timedBuffs };
@@ -2318,7 +2294,7 @@ const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number
   const distance = Math.max(0, ...heroes.map((unit, i) => Math.abs(rowDepth(unit.row) - rowDepth(state.heroes[i]!.row))));
   return {
     ...state, heroes,
-    player: distance > 0 ? hexBurn(state.player, undefined, 'displacement') : state.player,
+    player: distance > 0 ? hexBurst(state.player) : state.player,
     travelRows: (state.travelRows ?? 0) + (pulling ? distance : -distance),
     forcedMovement: { count: (state.forcedMovement?.count ?? 0) + 1, move: pulling ? 'charge' : 'backStep', distance },
   };
@@ -2375,7 +2351,8 @@ const afflictVillain = (
     ...rolled,
     player: dodged
       ? dodge(rolled.player)
-      : status === 'burn' ? applyBurn(rolled.player, amount) : addStatus(rolled.player, status, amount),
+      : status === 'burn' ? applyBurn(rolled.player, amount)
+        : status === 'hex' ? applyHex(rolled.player, amount) : addStatus(rolled.player, status, amount),
   };
 };
 
@@ -2573,22 +2550,20 @@ export const heroTurnOrder = (heroes: readonly HeroUnit[]): HeroUnit[] =>
 
 // --- VILLAIN TURN ---
 
-/** Pre-Hex upkeep is shared by the actual turn and its HP preview. */
-const beforePlayerHex = (player: CombatState['player']) =>
+/** Opening upkeep is shared by the actual turn and the Burn preview. */
+const beforePlayerUpkeep = (player: CombatState['player']) =>
   dropRoundBuffs(expireGuard(tickCloak(player)));
 
 /**
- * Begins a villain turn: guard and last round's buffs fade, Hex burns,
+ * Begins a villain turn: guard and last round's buffs fade,
  * Burn and Poison tick (once each),
  * energy refills (plus whatever the reserve kept), new hand.
  */
 export const startPlayerTurn = (state: CombatState): CombatState => {
   const { startingEnergy, maxEnergy, cardsPerTurn } = combatantBonuses(state.player);
-  const heroes = state.heroes.map(unit => hexBurst(unit, state.player));
   const opened: CombatState = {
     ...state,
-    heroes,
-    player: poisonTick(burnTick(hexBurn(beforePlayerHex(state.player)))),
+    player: poisonTick(burnTick(beforePlayerUpkeep(state.player))),
     ...(state.trainingDamage && { trainingDamage: closeTrainingDamageRound(state) }),
     energy: Math.min(maxEnergy, startingEnergy + state.reserve),
     reserve: 0,
@@ -2596,8 +2571,7 @@ export const startPlayerTurn = (state: CombatState): CombatState => {
     killsThisTurn: 0,
     followUpReady: false,
   };
-  const resolved = heroes.some((unit, index) => unit !== state.heroes[index]) ? removeFallen(opened) : opened;
-  return autoPlayScrambled(applyFatigueAll(applyFatigue(drawCards(resolved, cardsPerTurn))));
+  return autoPlayScrambled(applyFatigueAll(applyFatigue(drawCards(opened, cardsPerTurn))));
 };
 
 /** Expire temporary buffs before end-of-turn afflictions tick. */
@@ -2610,7 +2584,7 @@ export function pendingPlayerBurnDamage(state: Pick<CombatState, 'player' | 'tim
   // Mirror the turn end and the next opening (round buffs such as
   // Protection drop before the tick), but leave out Hex and enemy hits.
   const ended = endOfTurnUpkeep(afterPlayerTurnAfflictions(playerAfterTimedBuffs(state)));
-  const opening = beforePlayerHex(expirePlayerRoundStacks(ended));
+  const opening = beforePlayerUpkeep(expirePlayerRoundStacks(ended));
   return opening.hp - burnTick(opening).hp;
 }
 
@@ -2737,16 +2711,8 @@ export function openPlayerRound(state: CombatState): CombatState {
   });
 }
 
-/** Forecast only existing Hex, accounting for the enemy moves before the next opening. */
-export function pendingPlayerHexDamage(state: CombatState): number {
-  if (state.player.hp <= 0 || state.player.statuses.hex <= 0) return 0;
-  const player = state.waveArrival
-    ? finishPlayerTurn(state).player
-    : resolveTurnSteps({ ...state, rng: 1 }, true).at(-1)?.state.player ?? state.player;
-  if (player.hp <= 0 || player.statuses.hex <= 0) return 0;
-  const atOpening = beforePlayerHex(state.waveArrival ? player : expirePlayerRoundStacks(player));
-  return atOpening.hp - hexBurn(atOpening).hp;
-}
+/** Only an upcoming enemy action can put Hex damage in the health forecast. */
+export const pendingPlayerHexDamage = (state: CombatState): number => forecastEnemyDamage(state).hex;
 
 /**
  * Ends the villain's turn, beat by beat, so the view can play the
@@ -2866,20 +2832,28 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   return steps;
 };
 
-/** Estimate HP enemies can remove before the next player turn, assuming uncertain hits land.
- * Uses an independent RNG for secondary effects (e.g. Dispel), never the combat's upcoming rolls.
- * Player upkeep and Hex damage at the next turn opening are not part of this band.
- */
-export function potentialEnemyHpLoss(state: CombatState): number {
-  if (state.waveArrival || combatOutcome(state) !== 'ongoing') return 0;
-  let lastHp = state.player.hp;
-  let enemyLoss = 0;
-  for (const step of resolveTurnSteps({ ...state, rng: 1 }, true)) {
-    const hp = step.state.player.hp;
-    if (step.actorUid !== null) enemyLoss += Math.max(0, lastHp - hp);
-    lastHp = hp;
+/** Split forecast enemy HP loss by whether a real action triggered Hex. */
+export function forecastEnemyDamage(state: CombatState) {
+  if (state.waveArrival || combatOutcome(state) !== 'ongoing') return { damage: 0, hex: 0 };
+  let previous = state.player;
+  let damage = 0;
+  let hex = 0;
+  for (const { actorUid, state: step } of resolveTurnSteps({ ...state, rng: 1 }, true)) {
+    if (actorUid !== null) {
+      const loss = Math.max(0, previous.hp - step.player.hp);
+      const cursed = Math.min(loss, Math.max(0, (step.player.hexDamageTaken ?? 0) - (previous.hexDamageTaken ?? 0)));
+      damage += loss - cursed;
+      hex += cursed;
+    }
+    previous = step.player;
   }
-  return enemyLoss;
+  return { damage, hex };
+}
+
+/** Estimate total HP lost to enemy actions, including their Hex triggers. */
+export function potentialEnemyHpLoss(state: CombatState): number {
+  const { damage, hex } = forecastEnemyDamage(state);
+  return damage + hex;
 }
 
 export function endTurnSteps(state: CombatState): TurnStep[] {

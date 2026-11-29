@@ -18,9 +18,9 @@ void test('Status values replay the game rules', () => {
   // Burn 3 deals 3 upfront, then 3 and 1 after actions. Frost keeps its existing valuation.
   assert.equal(burnValue(3), 7);
   assert.equal(halvingValue(3), 4);
-  // With one Hex card per turn, Hex 3 bursts on landing and each follow-up, not at the openings.
+  // One follow-up per turn consumes the original 3 stacks on later turns, 3 then 1.
   const plain = { ...CONFIG, battle: { ...CONFIG.battle, hexCardsPerTurn: 1, afflictionTurnsLeft: 3, delayKeptPerTurn: 1, hexLandsLate: 1 } };
-  assert.equal(hexValue(plain, 3), 9);
+  assert.equal(hexValue(plain, 3), 4);
   assert.equal(poisonValue(plain, 8), 36);
 });
 
@@ -34,9 +34,9 @@ void test('Every effect on every card in play gets a price', () => {
   }
 });
 
-void test('Known outliers land where the benchmark put them', () => {
+void test('Known cards land where the benchmark put them', () => {
   assert.equal(scoreCard(CONFIG, 'flurry').verdict, 'on curve');
-  assert.equal(scoreCard(CONFIG, 'whisperHex').verdict, 'too strong');
+  assert.equal(scoreCard(CONFIG, 'whisperHex').verdict, 'on curve');
   assert.equal(scoreCard(CONFIG, 'dispel').verdict, 'on curve');
   assert.equal(scoreAllCards(CONFIG).length, ALL_CARD_IDS.filter(isCardInPlay).length);
 });

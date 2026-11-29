@@ -32,7 +32,6 @@ import {
 import {
   incomingAfflictionDamage,
   bleedBiteOf,
-  hexAfterGrowth,
   hexBurstDamage,
   tierCut,
   protectionCut,
@@ -169,24 +168,11 @@ const passiveChipsOf = (passives: readonly PassiveId[]): StatusChip[] =>
     description: PASSIVE_INFO[id].description,
   }));
 
-/** Short Hex rules and the next relevant outcome for this unit. */
-const hexChipOf = (hex: number, target: Combatant, source?: Combatant, isPlayer = false): Partial<StatusChip> => {
-  const next = hexAfterGrowth(hex);
-  const opening = hexBurstDamage(target, hex, source);
-  const action = isPlayer ? 0 : hexBurstDamage(target, next, source);
-  const displaced = hexBurstDamage(target, hex, source, 'displacement');
-  return {
-    fill: (opening || action) ? toneVarOf(STATUS_LOOK.hex) : undefined,
-    text: String(hex),
-    description: [
-      `**Stacks: ${hex}**. Bursts at **3, 6, 9…**. Each trigger spends **1**.`,
-      `Reapply Hex: bursts at the new stack count.`,
-      `Forced movement: **${displaced} damage** at any stack count.`,
-      opening && `Turn start: **${opening} damage**.`,
-      !isPlayer && `Hex cards that don’t directly curse this unit: **+1**${action ? `, then **${action} damage**` : ''}.`,
-    ].filter(Boolean).join('\n'),
-  };
-};
+/** Preview the existing stacks, before another application adds to them. */
+const hexChipOf = (hex: number, target: Combatant, source?: Combatant): Partial<StatusChip> => ({
+  text: String(hex),
+  description: `${STATUS_INFO.hex.description}\nAt its current count: **${hexBurstDamage(target, hex, source)} damage**.`,
+});
 
 /** Active Shock is always primed. Show the damage the next attack will trigger. */
 const shockChipOf = (combatant: Combatant, source?: Combatant): Partial<StatusChip> => ({
@@ -332,7 +318,7 @@ const statusChipsOf = (
           : id === 'cloak'
           ? untargetableDescription(total)
           : [STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : id === 'momentum' ? '' : durationText].filter(Boolean).join('\n'),
-      ...(id === 'hex' ? hexChipOf(total, combatant, source, owner === 'player') : {}),
+      ...(id === 'hex' ? hexChipOf(total, combatant, source) : {}),
       ...(id === 'shock' ? shockChipOf(combatant, source) : {}),
       ...(id === 'poison' ? {description: `Deals ${incomingAfflictionDamage(combatant, total, source)} damage ${owner === 'player' ? 'at the start of your turn' : 'before each action'}, then loses 1 stack.`} : {}),
       ...(id === 'burn' ? {description: burnDescription(incomingAfflictionDamage(combatant, total, source), owner !== 'player')} : {}),
@@ -526,7 +512,7 @@ const disruptChipOf = (unit: HeroUnit): StatusChip[] => {
     isDebuff: true,
     text: String(amount),
     title: DISRUPT_INFO.label,
-    description: DISRUPT_INFO.description.replace('-N', `**-${amount}**`),
+    description: DISRUPT_INFO.description.replace(/[-\u2212]N/, `**-${amount}**`),
   }];
 };
 

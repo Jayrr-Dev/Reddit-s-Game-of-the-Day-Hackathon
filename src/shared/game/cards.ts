@@ -231,7 +231,7 @@ export const CARDS = {
     [energy(2), draw(1)],
     EXHAUSTS
   ),
-  // Hex triggers at multiples of 3 or on any forced displacement, spending one stack.
+  // Hex triggers on reapplication, Disrupt, or forced displacement, then halves.
   mourningCurse: card('Mourning Curse', 'curse', 1, 'basic', [hex(3)]),
   chainsOfGrief: card('Chains of Grief', 'curse', 1, 'basic', [
     pull(1),

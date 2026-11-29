@@ -8,8 +8,6 @@
 import {
   afterActionLeft,
   hexAfterBurn,
-  hexAfterGrowth,
-  hexBurnAmount,
   poisonAfterTick,
 } from '../game/combatant.ts';
 import {
@@ -26,31 +24,16 @@ const delayed = (config: CostCurveConfig, turns: number): number =>
   config.battle.delayKeptPerTurn ** turns;
 
 // --- DAMAGE OVER TIME ---
-/**
- * Value the application, follow-up Hex cards that raise this target by one,
- * and turn openings while the target survives.
- */
+/** Value the original stacks as later triggers consume them, not future cards' stacks. */
 export const hexValue = (config: CostCurveConfig, stacks: number): number => {
   const { hexCardsPerTurn, afflictionTurnsLeft } = config.battle;
   let hex = stacks;
-  // This turn's Hex plays include the application itself.
-  let total = hexBurnAmount(hex);
-  hex = hexAfterBurn(hex);
-  for (let action = 1; action < hexCardsPerTurn; action += 1) {
-    hex = hexAfterGrowth(hex);
-    total += hexBurnAmount(hex);
-    hex = hexAfterBurn(hex);
-  }
-  // Later turns: check the opening and each follow-up Hex card.
-  for (let turn = 1; turn < afflictionTurnsLeft; turn += 1) {
-    let turnDamage = hexBurnAmount(hex);
-    hex = hexAfterBurn(hex);
-    for (let action = 0; action < hexCardsPerTurn; action += 1) {
-      hex = hexAfterGrowth(hex);
-      turnDamage += hexBurnAmount(hex);
+  let total = 0;
+  for (let turn = 0; turn < afflictionTurnsLeft && hex > 0; turn += 1) {
+    for (let action = turn === 0 ? 1 : 0; action < hexCardsPerTurn && hex > 0; action += 1) {
+      total += hex * delayed(config, turn);
       hex = hexAfterBurn(hex);
     }
-    total += turnDamage * delayed(config, turn);
   }
   return total * config.battle.hexLandsLate;
 };

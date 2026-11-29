@@ -23,7 +23,7 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
   const healStart = heal.healFrom / Math.max(1, maxHp) * 100;
   const percent = Math.max(0, Math.min(100, hp / Math.max(1, maxHp) * 100));
   const guardPercent = Math.max(0, Math.min(100, guard / Math.max(1, maxHp) * 100));
-  // Loss starts at the right edge and follows turn order: Burn, enemies, then Hex.
+  // Group forecast damage by effect, including Hex triggered by upcoming enemy moves.
   const pendingBurn = Math.max(0, Math.min(hp, burnDamage));
   const afterBurn = hp - pendingBurn;
   const threatenedHp = Math.max(0, Math.min(afterBurn, incomingDamage));

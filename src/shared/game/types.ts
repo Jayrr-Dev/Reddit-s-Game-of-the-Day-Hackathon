@@ -24,8 +24,8 @@ import type { SkillPick } from './skills.ts';
  * - shock:  the next landed attack bursts these stacks once and halves them
  * - bleed:  each landed Melee/Range hit adds damage past Guard; total lands
  *           after the attack, then Bleed drops by 1 (see Combatant.bleedTaken)
- * - hex:    a Hex card grows active Hex unless the card directly increases it.
- *           Bursts spend one stack. Forced movement always triggers; other checks need a positive multiple of 3.
+ * - hex:    the first application primes the target; there is no passive growth.
+ *           Reapplication, Disrupt and forced movement trigger it and halve its stacks.
  * - vex:    every affliction laid on it gets this many more stacks;
  *           drops by 1 at the end of its turn
  * - weaken: deals 25% less attack damage; drops by 1 at the end of its turn
