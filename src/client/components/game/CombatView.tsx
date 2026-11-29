@@ -118,6 +118,8 @@ export type CombatViewProps = {
   onCharacterOpened?: () => void;
   onCharacterClosed?: () => void;
   manualTurns?: boolean;
+  hasFollowingWave?: boolean;
+  wavePending?: boolean;
   character: CharacterState;
   onRespec?: (() => void) | undefined;
   combat: CombatState;
@@ -269,13 +271,15 @@ export const CombatView = ({
   pauseActions,
   onExitBattle,
   manualTurns,
+  hasFollowingWave = false,
+  wavePending = false,
   tutorialCue, levelGuide, onPileClosed, onCharacterOpened, onCharacterClosed, allowCombatAction,
 }: CombatViewProps) => {
   // While the heroes' turn plays out, draw its beats instead of the
   // real state, and route End Turn to the playback.
   // Likewise a multi-hit card shows each hit before it is committed.
   const heroTurn = useHeroTurn(realCombat, onAction);
-  const cardHits = useCardHits(realCombat, onAction);
+  const cardHits = useCardHits(realCombat, onAction, hasFollowingWave);
   const incomingImpactDelay = heroTurn.arrowStep || heroTurn.lightningStep ? HERO_SHOT_RELEASE_MS + HERO_SHOT_FLIGHT_MS
     : heroTurn.angelMageCasting ? HERO_SHOT_RELEASE_MS
     : heroTurn.bossImpact?.sound === 'griffonDive' ? GRIFFON_DIVE_LAND_MS : 0;
@@ -447,6 +451,7 @@ export const CombatView = ({
   const routeAction = useCallback(
     (action: RunAction) => {
       if (allowCombatAction && !allowCombatAction(action)) return;
+      if (wavePending && (action.type === 'playCard' || action.type === 'move' || action.type === 'endTurn')) return;
       if (action.type === 'endTurn') {
         impactCard.current = undefined;
         playSound('turnEnd', 1, .77);
@@ -495,7 +500,7 @@ export const CombatView = ({
       onAction(action);
     },
     [
-      allowCombatAction, playHeroTurn,
+      allowCombatAction, wavePending, playHeroTurn,
       playCardHits,
       onAction,
       realCombat,

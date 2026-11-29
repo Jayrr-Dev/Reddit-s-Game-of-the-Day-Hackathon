@@ -39,6 +39,9 @@ import { endlessClearedWaves, endlessWaveNumber } from '../../../shared/game/end
 import { battleRewardMultiplier } from '../../../shared/game/battleTiers';
 import { XP_PER_VICTORY } from '../../../shared/game/rules';
 import { BattleRespite } from './BattleRespite';
+import { isBoss } from '../../content/heroLooks';
+import { HERO_DEATH_MS, BOSS_DEATH_MS } from '../../hooks/useFallenHeroes';
+import { prefersReducedMotion } from '../../lib/motion';
 import { useProgressiveImage } from '../../hooks/useProgressiveImage';
 
 // --- TYPES ---
@@ -51,7 +54,7 @@ export type VillainRunGameProps = {
 };
 
 // --- AUDIO AND PACING ---
-const NEXT_WAVE_PAUSE_MS = 2000;
+const REINFORCEMENT_BREATH_MS = 140;
 // The victory clip is 3.32 s. Let it finish before an earned level-up cue.
 const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 
@@ -82,6 +85,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGame
         <CombatView
           key={run.stop + ':' + (area?.battle ?? 0)}
           combat={phase.combat}
+          hasFollowingWave={!!(battle && area && area.wave + 1 < battle.waves.length)}
+          wavePending={area?.wavePending === true || !!area?.respite}
           artifacts={run.artifacts}
           character={run.character}
           deck={run.deck}
@@ -189,17 +194,26 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const [showCharacter, setShowCharacter] = useState(false);
   const [dismissedLevel, setDismissedLevel] = useState<string>();
   const levelKey = (runId ?? run.dailyKey) + ':' + run.attempt + ':' + run.stop + ':' + run.character.level;
-  const [readyWave, setReadyWave] = useState(run.stop);
   const lastPhase = useRef(run.phase.kind);
   const leveledAtReward = run.phase.kind === 'reward' && run.phase.leveledUp;
   const apple = runId && run.phase.kind === 'reward' && run.phase.source ? appleAtVictory(runId, run.stop, run.phase.source, run.area?.battle) : undefined;
-  const startingNextWave = !endless && !run.area && run.phase.kind === 'combat' && readyWave !== run.stop;
   const wavePending = run.phase.kind === 'combat' && run.area?.wavePending === true;
+  const nextWaveAction = useRef(onAction);
+  useLayoutEffect(() => { nextWaveAction.current = onAction; }, [onAction]);
+  const bossJustFell = run.phase.kind === 'combat' && run.phase.combat.fallen.some(isBoss);
+  const respite = run.phase.kind === 'combat' && !!run.area?.respite;
+  const handoffKey = wavePending || respite ? run.stop + ':' + run.area?.battle + ':' + run.area?.wave : null;
+  const [readyRespite, setReadyRespite] = useState<string | null>(null);
+  const showRespite = respite && readyRespite === handoffKey;
   useEffect(() => {
-    if (!wavePending) return;
-    const timer = window.setTimeout(() => onAction({ type: 'nextBattleWave' }), NEXT_WAVE_PAUSE_MS);
+    if (handoffKey === null) return;
+    const deathMs = prefersReducedMotion() ? 200 : bossJustFell ? BOSS_DEATH_MS : HERO_DEATH_MS;
+    const timer = window.setTimeout(() => {
+      if (respite) setReadyRespite(handoffKey);
+      else nextWaveAction.current({ type: 'nextBattleWave' });
+    }, deathMs + REINFORCEMENT_BREATH_MS);
     return () => window.clearTimeout(timer);
-  }, [wavePending, onAction]);
+  }, [handoffKey, bossJustFell, respite]);
 
   useEffect(() => {
     const previousPhase = lastPhase.current;
@@ -216,28 +230,15 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
     if (run.phase.kind === 'grave') playSound('grave', .62, .6);
   }, [run.phase.kind, leveledAtReward]);
 
-  useEffect(() => {
-    if (!startingNextWave) return;
-    const timer = window.setTimeout(() => setReadyWave(run.stop), NEXT_WAVE_PAUSE_MS);
-    return () => window.clearTimeout(timer);
-  }, [startingNextWave, run.stop]);
-
   const regionArt = useProgressiveImage(MAP_IMAGES[regionIndexOf(run.stop) % MAP_IMAGES.length] ?? '');
 
-  if (startingNextWave)
-    return (
-      <div className="run-board flex h-full flex-col items-center justify-center gap-2 text-center" role="status">
-        <strong>Wave {run.stop}</strong>
-        <span>{regionOfRun(run)}</span>
-      </div>
-    );
   if (run.phase.kind === 'combat')
     return (
       <div className="relative h-full w-full overflow-hidden">
-        <div className="h-full" inert={!!run.area?.respite}>
+        <div className="h-full" inert={showRespite}>
           <PhaseBody run={run} runId={runId} onAction={onAction} onMainMenu={onMainMenu} endless={endless} />
         </div>
-        {run.area?.respite && <div className="absolute inset-0 z-[90]">
+        {showRespite && <div className="absolute inset-0 z-[90]">
           <BattleRespite run={run} endless={!!endless} onAction={onAction} onExit={onMainMenu} />
         </div>}
       </div>

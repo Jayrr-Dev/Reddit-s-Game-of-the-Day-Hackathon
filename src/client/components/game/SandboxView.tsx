@@ -131,6 +131,7 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
             <CombatView
               key={round + ':' + retries}
               combat={combat}
+              hasFollowingWave={canRandomFight}
               character={character}
               onRespec={respec}
               deck={deck}

@@ -5,7 +5,7 @@
   animation: burn-flare 1.32s ease-out both;
 }
 .unit-burn { position: absolute; inset: 0; pointer-events: none; }
-.unit-burn[data-fading] { animation: burn-death-fade 480ms ease-out both; }
+.unit-burn[data-fading] { animation: burn-death-fade 510ms ease-out both; }
 .burn-effect[data-burn-impact] { animation: burn-on-hit 680ms ease-out both; }
 .burn-effect[data-burn-impact] .burn-bed { transform-origin: center bottom; }
 @keyframes burn-on-hit {
@@ -15,7 +15,7 @@
   100% { opacity: 0; transform: scaleY(.96); }
 }
 @keyframes burn-death-fade {
-  0%, 14% { opacity: 1; }
+  0%, 36% { opacity: 1; }
   100% { opacity: 0; }
 }
 .burn-effect[data-burn-impact] { transform-origin: center bottom; }

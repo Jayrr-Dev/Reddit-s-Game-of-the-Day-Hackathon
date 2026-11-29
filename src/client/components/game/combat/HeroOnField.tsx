@@ -495,7 +495,7 @@ export const HeroOnField = memo(function HeroOnField({
   onHover,
 }: HeroOnFieldProps) {
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
-  if (isDying)
+  if (isDying || unit.hp <= 0)
     return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} />;
   const hero = getHero(unit.heroId);
   const size = drawSizeOf(unit);

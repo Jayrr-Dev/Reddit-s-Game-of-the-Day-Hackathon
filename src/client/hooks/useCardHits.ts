@@ -68,13 +68,13 @@ const isKnockbackSlide = ({ beats, index }: Playback): boolean => {
 };
 
 /** How long this beat holds before the next one (or the commit). */
-const holdMsOf = (playback: Playback): number => {
+const holdMsOf = (playback: Playback, hasFollowingWave: boolean): number => {
   const { beats, before, index } = playback;
   const prior = beats[index - 1] ?? before;
   const justPulled = beats[index + 1] && beats[index]?.heroes.some(unit =>
     prior.heroes.some(old => old.uid === unit.uid && rowDepth(unit.row) < rowDepth(old.row)));
   if ((justPulled || playback.displacements.has(index)) && !prefersReducedMotion()) return KNOCKBACK_SLIDE_MS;
-  if (isLastLethalBeat(playback)) return 1400;
+  if (isLastLethalBeat(playback)) return hasFollowingWave ? HIT_STAGGER_MS : 1400;
   if (isKnockbackSlide(playback) && !prefersReducedMotion()) return KNOCKBACK_SLIDE_MS;
   return isShockNext(playback) ? SHOCK_STAGGER_MS : HIT_STAGGER_MS;
 };
@@ -86,7 +86,8 @@ const holdMsOf = (playback: Playback): number => {
  */
 export const useCardHits = (
   combat: CombatState,
-  onAction: (action: RunAction) => void
+  onAction: (action: RunAction) => void,
+  hasFollowingWave: boolean
 ) => {
   const [playback, setPlayback] = useState<Playback | null>(null);
   const beat = playback?.beats[playback.index];
@@ -102,9 +103,9 @@ export const useCardHits = (
         return;
       }
       setPlayback({ ...playback, index: playback.index + 1 });
-    }, holdMsOf(playback));
+    }, holdMsOf(playback, hasFollowingWave));
     return () => window.clearTimeout(timer);
-  }, [playback, onAction]);
+  }, [playback, onAction, hasFollowingWave]);
 
   /** Plays a card: hit by hit when it has several, otherwise at once. */
   const playCard = useCallback(
