@@ -4,7 +4,7 @@ import { aimHitChance, canPlayCard, combatOutcome, createHeroUnit, endTurn, endT
 import { getHero, MIKHAEL_CHARGE_NAME, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_SKY_CHARGE } from './heroes.ts';
 import { describeCard, describeHeroIntent } from './describe.ts';
 import { canMove, move, moveFree, offeredMovement } from './movement.ts';
-import { protectedAmount } from './combatant.ts';
+import { heal, loseHp, protectedAmount, takeHit, tickProtection } from './combatant.ts';
 import { combatRowOf, preferredRow } from './battlefield.ts';
 import { APOSTLES_GATE_NAME, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATE_FLIGHT_MS, HEAVEN_GATES_COUNT, HEAVEN_GATES_NAME, heavenGateAccented, heavenGateImpactMs, heavenGateLaunchMs } from './heavenGates.ts';
 import type { HeroUnit } from './types.ts';
@@ -48,6 +48,35 @@ void test('Mikhael opens with melee, moves to Midline at half HP, and never dies
   assert.equal(cleared.fallen.length, 0);
   assert.equal(cleared.slain, 0);
   assert.equal(getHero('archangelMikhael').survivesDefeat, true);
+});
+
+void test('Divine Intervention lasts two turns and spends each HP gate once', () => {
+  const start = startCombat({ hp: 666, maxHp: 666, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  const sword = { ...start.heroes[0]!, hp: 1501 };
+  const ward = takeHit(sword, 1, 'magic');
+  assert.equal(ward.hp, 1500);
+  assert.equal(ward.statuses.protection, 4);
+  assert.equal(ward.cardProtectionTurns, 2);
+  assert.equal(takeHit(ward, 100, 'magic').hp, 1495);
+  const oneTurn = tickProtection(ward);
+  assert.equal(oneTurn.statuses.protection, 4);
+  assert.equal(oneTurn.cardProtectionTurns, 1);
+  const expired = tickProtection(oneTurn);
+  assert.equal(expired.statuses.protection, 0);
+  assert.equal(takeHit(heal(expired, 1), 1, 'magic').statuses.protection, 0);
+
+  const cut = { ...expired, row: 'front' as const, hp: 1001 };
+  const phased = playCard({ ...start, heroes: [cut], hand: ['backhand'], energy: 5 }, 0, sword.uid).heroes[0]!;
+  assert.equal(phased.phase, 2);
+  assert.equal(phased.hp, 1000);
+  assert.equal(phased.statuses.protection, 4);
+  assert.equal(phased.cardProtectionTurns, 2);
+  const last = loseHp({ ...tickProtection(tickProtection(phased)), hp: 501 }, 1);
+  assert.equal(last.hp, 500);
+  assert.equal(last.statuses.protection, 4);
+  assert.equal(last.cardProtectionTurns, 2);
+  assert.equal(last.divineInterventionMask, 7);
+  assert.equal(loseHp({ ...last, hp: 1 }, 1).hp, 0);
 });
 
 void test('Skybreak Trinity replaces two spear-phase moves and lands three beats as one action', () => {

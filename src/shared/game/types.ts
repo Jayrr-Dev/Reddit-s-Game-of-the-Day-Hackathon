@@ -105,7 +105,7 @@ export type Statuses = Record<StatusId, number>;
  * anchored   resists forced movement (the Ballista)
  * longRange  its shots ignore Out of Range (see OUT_OF_RANGE_HIT_CHANCE)
  */
-export type PassiveId = 'vigor' | 'longRange' | 'anchored';
+export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type Combatant = {
@@ -555,6 +555,8 @@ export type HeroUnit = Combatant & {
   summonedOnceIds?: readonly HeroId[];
   onceSummoned?: true;
   apostlesGateCast?: true;
+  /** Health thresholds already spent; healing never resets them. */
+  divineInterventionMask?: number;
   finalJudgmentCast?: true;
   raptureReady?: boolean;
   /** Strength multiplier from how deep into the kingdom this fight is. */

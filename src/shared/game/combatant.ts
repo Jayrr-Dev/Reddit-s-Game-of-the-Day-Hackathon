@@ -319,6 +319,34 @@ export const attackDamage = (
 
 // --- UPDATES (EACH RETURNS A NEW COMBATANT) ---
 
+const DIVINE_INTERVENTION_MARKS = [0.75, 0.5, 0.25] as const;
+const DIVINE_INTERVENTION_TURNS = 2;
+
+/** Spend each crossed health gate once. Sword-phase overkill cannot spend the spear-phase gate. */
+function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {
+  if (after.hp >= before.hp || !('heroId' in before) || before.heroId !== 'archangelMikhael') return after;
+  const spearPhase = 'phase' in before && before.phase === 2;
+  if (spearPhase && after.hp === 0) return after;
+  const thresholdHp = spearPhase ? after.hp : Math.max(after.hp, Math.ceil(before.maxHp * 0.5));
+  const spent = 'divineInterventionMask' in before && typeof before.divineInterventionMask === 'number'
+    ? before.divineInterventionMask : 0;
+  const mask = DIVINE_INTERVENTION_MARKS.reduce((bits, fraction, index) => {
+    const mark = before.maxHp * fraction;
+    return before.hp > mark && thresholdHp <= mark ? bits | (1 << index) : bits;
+  }, spent);
+  if (mask === spent) return after;
+  const warded = castRankedProtection(after, TIERED_MAX_TIER, DIVINE_INTERVENTION_TURNS);
+  const extend = warded.statuses.protection === TIERED_MAX_TIER &&
+    (warded.cardProtectionTurns ?? 0) < DIVINE_INTERVENTION_TURNS;
+  return {
+    ...warded,
+    divineInterventionMask: mask,
+    ...(extend && { protectionCast: true,
+      cardProtectionTurns: DIVINE_INTERVENTION_TURNS,
+      cardProtectionDuration: DIVINE_INTERVENTION_TURNS }),
+  };
+}
+
 /** Takes a hit: guard absorbs first, the rest comes off HP. */
 export const takeDamage = <T extends Combatant>(
   target: T,
@@ -326,12 +354,12 @@ export const takeDamage = <T extends Combatant>(
 ): T => {
   const absorbed = Math.min(target.guard, amount);
   const dealt = amount - absorbed;
-  return {
+  return interveneAtHealthGate(target, {
     ...target,
     guard: target.guard - absorbed,
     hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - dealt),
     damageTaken: target.damageTaken + dealt,
-  };
+  });
 };
 
 /** A hit after Armor: a physical one is Armor lower, never below 0. */
@@ -755,7 +783,7 @@ export const dispelBuffs = <T extends Combatant>(
 };
 
 /** Loses HP directly, ignoring guard (hex, poison and burn). */
-export const loseHp = <T extends Combatant>(target: T, amount: number): T => ({
+export const loseHp = <T extends Combatant>(target: T, amount: number): T => interveneAtHealthGate(target, {
   ...target,
   hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - amount),
   damageTaken: target.damageTaken + amount,

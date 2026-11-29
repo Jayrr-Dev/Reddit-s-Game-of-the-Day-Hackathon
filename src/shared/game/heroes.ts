@@ -540,6 +540,7 @@ export const HEROES = {
       signature(move('The Taxiarch’s Sentence', strike(72), dispel())),
     ]),
     survivesDefeat: true,
+    passives: ['divineIntervention'],
     secondPhase: {
       triggerHpFraction: 0.5,
       restoreHpFraction: 0.5,
