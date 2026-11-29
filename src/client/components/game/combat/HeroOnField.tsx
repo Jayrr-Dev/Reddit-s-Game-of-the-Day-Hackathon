@@ -51,6 +51,7 @@ import { seeded } from '../../../lib/seeded';
 import { GroundShadow, MikhaelFloorShadow } from './GroundShadow';
 import { UnitBurn } from './BurnEffect';
 import { ShockAura } from './ShockAura';
+import { DisruptCircle } from './DisruptCircle';
 import { FrostAura } from './FrostAura';
 import { HexAura } from './HexAura';
 import { ScrambleScribble } from './ScrambleScribble';
@@ -321,6 +322,8 @@ const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = f
       style={{ ...box, left: '50%', translate: '-50% 0' }}>
       <UnitBurn stacks={unit.statuses.burn} hitId={burnHitId} dying={dying} />
       {!dying && unit.statuses.shock > 0 && <ShockAura stacks={unit.statuses.shock} />}
+      {!dying && ((unit.disruptCasts ?? 0) > 0 || (unit.disruptedOutput ?? 0) > 0) &&
+        <DisruptCircle active={(unit.disruptedOutput ?? 0) > 0} />}
     </div>
   </div>;
 };

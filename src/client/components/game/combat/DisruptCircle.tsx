@@ -4,11 +4,12 @@ import './disrupt-circle.css';
 const RUNE_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315] as const;
 
 /** An ink-black seal with broken rings and a thin edge that reads on dark arenas. */
-export const DisruptCircle = () => {
+export const DisruptCircle = ({ active }: { active?: boolean }) => {
   const shadow = useId();
   const seal = useId();
   return (
-    <svg viewBox="0 0 120 120" className="disrupt-circle" data-disrupt-circle aria-hidden="true">
+    <svg viewBox="0 0 120 120" className="disrupt-circle" data-disrupt-circle
+      data-disrupt-active={active} aria-hidden="true">
       <defs>
         <radialGradient id={shadow}>
           <stop stopColor="#110e13" stopOpacity=".2" />

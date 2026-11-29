@@ -22,3 +22,26 @@
   0%, 100% { opacity: 0; }
   16%, 69% { opacity: 1; }
 }
+
+/* On the battlefield the seal follows the unit and clears with its intent. */
+.disrupt-circle[data-disrupt-active] {
+  inset: 50% auto auto 50%;
+  width: clamp(62px, 92%, 144px);
+  height: auto;
+  translate: -50% -50%;
+  animation: none;
+  opacity: 0;
+  scale: .85;
+  transition: opacity 340ms ease-out, scale 340ms ease-out;
+}
+.disrupt-circle[data-disrupt-active="true"] {
+  opacity: 1;
+  scale: 1;
+  transition-duration: 190ms;
+}
+@starting-style {
+  .disrupt-circle[data-disrupt-active="true"] { opacity: 0; scale: .85; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .disrupt-circle[data-disrupt-active] { scale: 1; transition-property: opacity; }
+}

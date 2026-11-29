@@ -321,7 +321,7 @@ export const popLabelStyle = (slot = 0, baseDelayMs = 0): CSSProperties => {
 /** Each number retains the viewport position captured when its own hit landed. */
 export const HitNumbers = ({ pops }: { pops: HitPop[] }) => (
   <div className="pointer-events-none fixed inset-0 z-40">
-    {pops.map(pop => (
+    {pops.filter(pop => pop.kind !== 'disrupt').map(pop => (
       <div key={pop.id} className="absolute" style={{ left: pop.point.x, top: pop.point.y }}>
         {pop.firePoint ? (
           <div className="absolute size-36 -translate-1/2" style={{ left: pop.firePoint.x - pop.point.x, top: pop.firePoint.y - pop.point.y }}>

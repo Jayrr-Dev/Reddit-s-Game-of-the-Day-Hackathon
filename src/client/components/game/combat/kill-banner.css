@@ -16,6 +16,8 @@
   padding-inline: .32em;
   color: var(--color-accent);
   --kill-size: clamp(1.375rem, 4.5cqw, 2.25rem);
+  --kill-impact-scale: 1.06;
+  --kill-swipe-opacity: .32;
   font: italic 900 var(--kill-size)/.95 var(--font-display);
   white-space: nowrap;
   -webkit-text-stroke: .052em var(--color-surface-sunken);
@@ -25,16 +27,23 @@
 }
 .battle-kill-mark[data-kill-tier='rising'] {
   --kill-size: clamp(1.625rem, 5.2cqw, 2.875rem);
+  --kill-impact-scale: 1.09;
+  --kill-swipe-opacity: .44;
   color: var(--color-burn);
 }
-.battle-kill-mark[data-kill-tier='high'],
-.battle-kill-mark[data-kill-tier='massacre'] {
+.battle-kill-mark[data-kill-tier='high'] {
   --kill-size: clamp(1.875rem, 6.2cqw, 3.5rem);
+  --kill-impact-scale: 1.13;
+  --kill-swipe-opacity: .58;
   --kill-word: color-mix(in srgb, currentColor 67%, white);
-  color: color-mix(in srgb, var(--color-hp) 78%, #ff815f);
+  color: color-mix(in srgb, var(--color-hp) 48%, var(--color-burn));
 }
 .battle-kill-mark[data-kill-tier='massacre'] {
   --kill-size: clamp(2.15rem, 7.2cqw, 4rem);
+  --kill-impact-scale: 1.17;
+  --kill-swipe-opacity: .78;
+  --kill-word: color-mix(in srgb, currentColor 80%, white);
+  color: var(--color-hp);
 }
 .battle-kill-mark::before {
   content: '';
@@ -42,7 +51,7 @@
   z-index: -1;
   inset: 29% -12% 8%;
   background: currentColor;
-  opacity: .56;
+  opacity: var(--kill-swipe-opacity);
   clip-path: polygon(0 80%, 19% 49%, 7% 48%, 49% 28%, 100% 5%, 84% 38%, 95% 36%, 70% 64%, 24% 93%);
   animation: battle-kill-swipe 430ms cubic-bezier(.16, .84, .27, 1) both;
 }
@@ -53,19 +62,19 @@
 
 @keyframes battle-kill-drop {
   0% { opacity: 0; transform: translateY(-1em) scale(.86) skewX(-10deg); }
-  5.5% { opacity: 1; transform: translateY(0) scale(1.075) skewX(-7deg); }
+  5.5% { opacity: 1; transform: translateY(0) scale(var(--kill-impact-scale)) skewX(-7deg); }
   11%, 75% { opacity: 1; transform: translateY(0) scale(1) skewX(-7deg); animation-timing-function: ease-in-out; }
   100% { opacity: 0; transform: translateY(.25em) scale(.98) skewX(-7deg); }
 }
 @keyframes battle-kill-count-up {
   0% { opacity: .75; transform: scale(.95) skewX(-7deg); }
-  5% { opacity: 1; transform: scale(1.12) skewX(-7deg); }
+  5% { opacity: 1; transform: scale(var(--kill-impact-scale)) skewX(-7deg); }
   10%, 79% { opacity: 1; transform: scale(1) skewX(-7deg); animation-timing-function: ease-in-out; }
   100% { opacity: 0; transform: translateY(.25em) scale(.98) skewX(-7deg); }
 }
 @keyframes battle-kill-swipe {
   0% { opacity: 0; transform: translateX(-.55em) scaleX(.45); }
-  40% { opacity: .56; }
+  40% { opacity: var(--kill-swipe-opacity); }
   100% { opacity: 0; transform: translateX(.25em) scaleX(1.08); }
 }
 @keyframes battle-kill-fade {
@@ -74,18 +83,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .battle-kill-mark, .battle-kill-mark[data-follow-up] { animation-name: battle-kill-fade; }
-  .battle-kill-mark[data-kill-tier='rising'] {
-  --kill-size: clamp(1.625rem, 5.2cqw, 2.875rem);
-  color: var(--color-burn);
-}
-.battle-kill-mark[data-kill-tier='high'],
-.battle-kill-mark[data-kill-tier='massacre'] {
-  --kill-size: clamp(1.875rem, 6.2cqw, 3.5rem);
-  --kill-word: color-mix(in srgb, currentColor 67%, white);
-  color: color-mix(in srgb, var(--color-hp) 78%, #ff815f);
-}
-.battle-kill-mark[data-kill-tier='massacre'] {
-  --kill-size: clamp(2.15rem, 7.2cqw, 4rem);
-}
-.battle-kill-mark::before { display: none; }
+  .battle-kill-mark::before { display: none; }
 }

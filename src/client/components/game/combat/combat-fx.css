@@ -170,18 +170,23 @@
 .pov-heal-value {
   position: absolute;
   left: 50%;
-  top: 35%;
+  top: 28%;
   translate: -50% -50%;
   z-index: 1;
 }
 .pov-gain-circle[data-gain="heal"] {
+  --heal-ring-color: #a0ffac;
   animation-name: pov-heal-circle-open;
-  filter: drop-shadow(0 0 4px #7dff82b5) drop-shadow(0 0 12px #2bd33d6b);
+  filter: drop-shadow(0 0 4px #74ff86cf) drop-shadow(0 0 12px #2bd33d85);
 }
-.pov-gain-circle[data-gain="heal"]::before { opacity: .3; }
+.pov-gain-circle[data-gain="heal"]::before { opacity: .36; }
+.pov-gain-circle[data-gain="heal"] .magic-circle-svg path[stroke="currentColor"] {
+  stroke: var(--heal-ring-color);
+  opacity: 1;
+}
 @keyframes pov-heal-circle-open {
   0% { opacity: 0; scale: .42; rotate: -35deg; }
-  18%, 70% { opacity: 1; }
+  15%, 78% { opacity: 1; }
   23% { scale: 1; rotate: 1deg; }
   100% { opacity: 0; scale: 1.1; rotate: 13deg; }
 }
