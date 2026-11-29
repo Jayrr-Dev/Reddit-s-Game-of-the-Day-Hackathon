@@ -18,7 +18,9 @@ export const KillBanner = ({ combat }: { combat: CombatState }) => {
       {cue.active && (
         <div key={cue.count} className="battle-kill-mark" data-follow-up={cue.followUp || undefined}
           onAnimationEnd={event => {
-            if (event.currentTarget === event.target) setCue(previous =>
+            // The shorter decorative swipe also reports animationend on this element.
+            if (event.currentTarget !== event.target || event.animationName === 'battle-kill-swipe') return;
+            setCue(previous =>
               previous.count === cue.count ? { ...previous, active: false } : previous);
           }}>
           <span className="sr-only">{cue.count} {cue.count === 1 ? 'kill' : 'kills'}</span>

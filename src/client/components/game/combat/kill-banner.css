@@ -15,12 +15,12 @@
   gap: .22em;
   padding-inline: .32em;
   color: var(--color-accent);
-  font: italic 900 clamp(2rem, 6.8cqw, 4.25rem)/.95 var(--font-display);
+  font: italic 900 clamp(1.75rem, 6cqw, 3.75rem)/.95 var(--font-display);
   white-space: nowrap;
   -webkit-text-stroke: .052em var(--color-surface-sunken);
   paint-order: stroke fill;
   text-shadow: 0 .08em 0 var(--color-surface-sunken), 0 .13em .24em rgb(0 0 0 / .8);
-  animation: battle-kill-drop 1850ms cubic-bezier(.16, .84, .27, 1) both;
+  animation: battle-kill-drop 3500ms cubic-bezier(.16, .84, .27, 1) both;
 }
 .battle-kill-mark::before {
   content: '';
@@ -39,14 +39,14 @@
 
 @keyframes battle-kill-drop {
   0% { opacity: 0; transform: translateY(-1em) scale(.86) skewX(-10deg); }
-  10% { opacity: 1; transform: translateY(0) scale(1.075) skewX(-7deg); }
-  20%, 78% { opacity: 1; transform: translateY(0) scale(1) skewX(-7deg); }
+  5.5% { opacity: 1; transform: translateY(0) scale(1.075) skewX(-7deg); }
+  11%, 75% { opacity: 1; transform: translateY(0) scale(1) skewX(-7deg); animation-timing-function: ease-in-out; }
   100% { opacity: 0; transform: translateY(.25em) scale(.98) skewX(-7deg); }
 }
 @keyframes battle-kill-count-up {
   0% { opacity: .75; transform: scale(.95) skewX(-7deg); }
-  9% { opacity: 1; transform: scale(1.12) skewX(-7deg); }
-  19%, 78% { opacity: 1; transform: scale(1) skewX(-7deg); }
+  5% { opacity: 1; transform: scale(1.12) skewX(-7deg); }
+  10%, 79% { opacity: 1; transform: scale(1) skewX(-7deg); animation-timing-function: ease-in-out; }
   100% { opacity: 0; transform: translateY(.25em) scale(.98) skewX(-7deg); }
 }
 @keyframes battle-kill-swipe {
@@ -56,7 +56,7 @@
 }
 @keyframes battle-kill-fade {
   0%, 100% { opacity: 0; }
-  10%, 78% { opacity: 1; }
+  5.5%, 79% { opacity: 1; animation-timing-function: ease-in-out; }
 }
 @media (prefers-reduced-motion: reduce) {
   .battle-kill-mark, .battle-kill-mark[data-follow-up] { animation-name: battle-kill-fade; }
