@@ -200,6 +200,8 @@ export const BACK_STEP_ROWS = 1;
 export const WEAKEN_DAMAGE_FACTOR = 0.75;
 /** Burn (per tick) and Frost are divided by this (a half rounds down). */
 export const AFTER_ACTION_DIVISOR = 2;
+/** A Hex burst deals its stacks times this, before modifiers. */
+export const HEX_BURST_FACTOR = 2;
 /** A Shock that goes off deals its stacks times this. */
 export const SHOCK_BURST_FACTOR = 2;
 /** Each stack of Frost takes this much off every hit its bearer deals. */

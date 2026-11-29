@@ -39,6 +39,7 @@ import {
   ROW_LABEL,
   EXHAUST_USES,
   SHOCK_BURST_FACTOR,
+  HEX_BURST_FACTOR,
   STATUS_IS_AFFLICTION,
   BANE_AFFLICTIONS,
   ELEMENTAL_AFFLICTIONS,
@@ -150,7 +151,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
     label: 'Hex',
     description: [
       'Bursts on repeat **Hex**, **Disrupt**, or forced movement.',
-      'Deals stacks as damage, then halves them (round down).',
+      `Deals **${HEX_BURST_FACTOR}×** stacks as damage, then halves them (round down).`,
     ].join('\n'),
   },
   burn: {

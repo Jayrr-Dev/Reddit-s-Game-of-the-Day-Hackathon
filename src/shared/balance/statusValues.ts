@@ -13,6 +13,7 @@ import {
 import {
   BLEED_BITE_FACTOR,
   SHOCK_BURST_FACTOR,
+  HEX_BURST_FACTOR,
   TIERED_CUT_BY_TIER,
   WEAKEN_DAMAGE_FACTOR,
 } from '../game/rules.ts';
@@ -31,7 +32,7 @@ export const hexValue = (config: CostCurveConfig, stacks: number): number => {
   let total = 0;
   for (let turn = 0; turn < afflictionTurnsLeft && hex > 0; turn += 1) {
     for (let action = turn === 0 ? 1 : 0; action < hexCardsPerTurn && hex > 0; action += 1) {
-      total += hex * delayed(config, turn);
+      total += hex * HEX_BURST_FACTOR * delayed(config, turn);
       hex = hexAfterBurn(hex);
     }
   }

@@ -226,7 +226,7 @@ void test('Invincible does not spend a stack blocking Hex or a support move', ()
   const player = addStatus(addStatus(base.player, 'hex', 9), 'invincible', 1);
   const triggered = hexBurn(player);
   const after = endTurn({ ...base, player: triggered, heroes: [actor] });
-  assert.equal(after.player.hp, player.hp - 9);
+  assert.equal(after.player.hp, player.hp - 18);
   assert.equal(after.player.statuses.invincible, 1);
 });
 
@@ -309,10 +309,10 @@ void test('hex is left alone by end-of-turn upkeep', () => {
   assert.equal(after.statuses.hex, 3);
 });
 
-void test('a Hex trigger deals its current count and halves stacks, rounded down', () => {
+void test('a Hex trigger deals twice its stacks and halves them, rounded down', () => {
   for (const hex of [0, 1, 2, 3, 4, 5, 6, 9, 12, 13, 16]) {
     const after = hexBurn(addStatus(createCombatant(100, 100), 'hex', hex));
-    assert.equal(after.hp, 100 - hex);
+    assert.equal(after.hp, 100 - 2 * hex);
     assert.equal(after.statuses.hex, Math.floor(hex / 2));
   }
 });
@@ -323,9 +323,9 @@ void test('first Hex primes; reapplication triggers at the combined count', () =
   assert.equal(primed.hp, 100);
   assert.equal(primed.statuses.hex, 4);
   const burst = applyHex(primed, 3);
-  assert.equal(burst.hp, 93);
+  assert.equal(burst.hp, 86);
   assert.equal(burst.statuses.hex, 3);
-  assert.equal(burst.hexDamageTaken, 7);
+  assert.equal(burst.hexDamageTaken, 14);
   assert.equal(applyHex(burst, 0), burst);
 });
 
@@ -364,7 +364,7 @@ void test('reapplying Hex can kill its recipient without affecting other Hexed u
   const state = { ...fight, heroes: [addStatus({ ...first, hp: 3 }, 'hex', 2), addStatus(second, 'hex', 3)] };
   const after = playCard(state, 0, first.uid);
   assert.equal(after.slain, fight.slain + 1);
-  assert.equal(after.fallen.at(-1)?.hexDamageTaken, 5);
+  assert.equal(after.fallen.at(-1)?.hexDamageTaken, 10);
   assert.equal(after.heroes[0]?.statuses.hex, 3);
   assert.equal(after.heroes[0]?.hp, second.hp);
 });
@@ -374,7 +374,7 @@ void test('Mass Disrupt triggers each Hexed recipient, and does not spread to an
   const [first, second] = fight.heroes;
   assert.ok(first && second);
   const after = playCard({ ...fight, energy: 4, heroes: [addStatus({ ...first, hp: 50, maxHp: 50 }, 'hex', 7), second] }, 0, -1);
-  assert.equal(after.heroes[0]?.hp, 43);
+  assert.equal(after.heroes[0]?.hp, 36);
   assert.equal(after.heroes[0]?.statuses.hex, 3);
   assert.equal(after.heroes[1]?.hp, second.hp);
   assert.equal(after.heroes[1]?.statuses.hex, 0);
@@ -475,8 +475,8 @@ void test('the enemy caster applies its printed Hex and later allies do not grow
   assert.equal(steps.at(-1)?.state.player.hexDamageTaken ?? 0, 0);
   const stacked = endTurnSteps({ ...battle, heroes, player: addStatus(battle.player, 'hex', 2) });
   assert.deepEqual(stacked.filter(step => step.actorUid !== null).map(step => step.state.player.statuses.hex), [3, 3]);
-  assert.equal(pendingPlayerHexDamage({ ...battle, heroes, player: addStatus(battle.player, 'hex', 2) }), 6);
-  assert.equal(stacked.at(-1)?.state.player.hexDamageTaken, 6);
+  assert.equal(pendingPlayerHexDamage({ ...battle, heroes, player: addStatus(battle.player, 'hex', 2) }), 12);
+  assert.equal(stacked.at(-1)?.state.player.hexDamageTaken, 12);
 });
 
 void test('burn deals its value, then halves (a half rounds down)', () => {
@@ -3258,7 +3258,7 @@ void test('Displacement rerolls open positions on each step and triggers Hex twi
   assert.notDeepEqual([second.row, second.col], [first.row, first.col]);
   assert.equal(first.statuses.hex, 2);
   assert.equal(second.statuses.hex, 1);
-  assert.equal(second.hp, target.hp - 6);
+  assert.equal(second.hp, target.hp - 12);
   assert.equal(stepTwo.heroes[1], ballista);
   assert.ok([first, second].every(unit => cellsOf(unit).every(cell =>
     !occupied.some(other => other.row === cell.row && other.col === cell.col))));
@@ -3279,11 +3279,11 @@ void test('displacement and Hex recasts halve stacks for each distinct trigger',
     const state = { ...battle, heroes: [addStatus(unit, 'hex', 6)] };
     const after = playCard(state, 0, unit.uid).heroes[0]!;
     assert.equal(after.row, to);
-    assert.equal(after.hexDamageTaken, 6 + (added ? 3 + added : 0));
+    assert.equal(after.hexDamageTaken, 2 * (6 + (added ? 3 + added : 0)));
     assert.equal(after.statuses.hex, added ? Math.floor((3 + added) / 2) : 3);
     const pinned = playCard({ ...state, heroes: [addStatus(state.heroes[0]!, 'pin', 1)] }, 0, unit.uid).heroes[0]!;
     assert.equal(pinned.row, from);
-    assert.equal(pinned.hexDamageTaken ?? 0, added ? 6 + added : 0, 'Pin stops displacement, not a Hex recast');
+    assert.equal(pinned.hexDamageTaken ?? 0, added ? 2 * (6 + added) : 0, 'Pin stops displacement, not a Hex recast');
     assert.equal(pinned.statuses.hex, added ? Math.floor((6 + added) / 2) : 6);
   }
   for (const count of [0, 1, 5]) {
@@ -3292,7 +3292,7 @@ void test('displacement and Hex recasts halve stacks for each distinct trigger',
     const after = playCard({ ...offBeat, heroes: [unit] }, 0, unit.uid).heroes[0]!;
     assert.equal(after.row, 'back');
     assert.equal(after.statuses.hex, Math.floor(count / 2));
-    assert.equal(after.hexDamageTaken ?? 0, count);
+    assert.equal(after.hexDamageTaken ?? 0, 2 * count);
   }
 });
 
@@ -3301,7 +3301,7 @@ void test('a displacement and an application can trigger separately on the same 
   const unit = addStatus(battle.heroes[0]!, 'hex', 2);
   const pulled = playCard({ ...battle, heroes: [unit] }, 0, unit.uid).heroes[0]!;
   assert.equal(pulled.row, 'front');
-  assert.equal(pulled.hexDamageTaken, 5, '2 from movement and 3 from applying Hex 2');
+  assert.equal(pulled.hexDamageTaken, 10, '4 from movement and 6 from applying Hex 2');
   assert.equal(pulled.statuses.hex, 1);
 });
 
@@ -3311,9 +3311,9 @@ void test('an enemy pull triggers player Hex off-threshold before the player tur
   const player = addStatus(battle.player, 'hex', 5);
   const steps = endTurnSteps({ ...battle, player, heroes: [unit] });
   const forced = steps.find(step => step.state.forcedMovement?.distance === 1);
-  assert.equal(forced?.state.player.hexDamageTaken, 5);
+  assert.equal(forced?.state.player.hexDamageTaken, 10);
   assert.equal(forced?.state.player.statuses.hex, 2);
-  assert.equal(steps.at(-1)?.state.player.hexDamageTaken, 5);
+  assert.equal(steps.at(-1)?.state.player.hexDamageTaken, 10);
 });
 
 void test('Knockback impact is based on the landed attack, not a Shock burst', () => {
@@ -3529,7 +3529,7 @@ void test('Scorn scales Poison and Burn while idle Hex stays put', () => {
   assert.equal(scaled.player.hp, ordinary.player.hp);
   assert.equal(500 - trigger(64, 4).heroes[0]!.hp, 11 + 14);
   const source = traitFight('mend', { scorn: 64 }).player;
-  assert.equal(hexBurn(addStatus(createCombatant(50, 50), 'hex', 6), source).hp, 41);
+  assert.equal(hexBurn(addStatus(createCombatant(50, 50), 'hex', 6), source).hp, 31);
 });
 
 void test('Scorn scales the Bleed bite and Shock burst separately from the melee hit, including overkill counters', () => {
@@ -3642,7 +3642,7 @@ void test('Protection reduces all damaging afflictions after source scaling with
     statuses: { ...unit.statuses, protection: 2, armor: 5, hex: 6, poison: 7, burn: 9, bleed: 8, shock: 5 },
   };
   const effects = [hexBurn(base), poisonTick(base), burnTick(base), bleedOnAttack(base, 8), burstShock(base)];
-  assert.deepEqual(effects.map(x => 100 - x.hp), [3, 4, 5, 2, 5]);
+  assert.deepEqual(effects.map(x => 100 - x.hp), [6, 4, 5, 2, 5]);
   assert.ok(effects.every(x => x.guard === 9 && x.statuses.armor === 5));
   assert.equal(effects[3]!.bleedTaken, 2);
   assert.equal(effects[4]!.shockDamageTaken, 5);
@@ -3650,7 +3650,7 @@ void test('Protection reduces all damaging afflictions after source scaling with
   const source = { ...unit, traits: { ...createCharacter().traits, scorn: 64 } };
   assert.equal(100 - poisonTick(base, source).hp, 6);
   assert.equal(100 - poisonTick({ ...base, statuses: { ...base.statuses, protection: 4 } }).hp, 1);
-  assert.equal(hexBurn({ ...base, statuses: { ...base.statuses, hex: 4 } }).hp, 98);
+  assert.equal(hexBurn({ ...base, statuses: { ...base.statuses, hex: 4 } }).hp, 96);
 });
 
 void test('a future Protection trait can add a turn without changing Bulwark’s base duration', () => {
@@ -3907,7 +3907,7 @@ void test('Mass Disrupt reduces each attack hit, triggers Hex, and leaves other 
   const played = playCard(state, 0, enemy.uid);
   const affected = played.heroes[0]!;
   assert.deepEqual(affected.statuses, { ...enemy.statuses, hex: 2 });
-  assert.equal(affected.hexDamageTaken, 5);
+  assert.equal(affected.hexDamageTaken, 10);
   const attack = plannedHeroMove(affected, [affected])?.move.effects.find(effect => effect.kind === 'attack');
   assert.deepEqual(attack, normal);
   const undisrupted = describeHeroIntent({ ...affected, disruptedOutput: 0 }, played.heroes).intents.find(intent => intent.kind === 'range');

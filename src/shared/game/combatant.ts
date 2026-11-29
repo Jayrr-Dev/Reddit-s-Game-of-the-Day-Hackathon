@@ -7,6 +7,7 @@
 import {
   AFTER_ACTION_DIVISOR,
   SHOCK_BURST_FACTOR,
+  HEX_BURST_FACTOR,
   WEAKEN_DAMAGE_FACTOR,
   FROST_DAMAGE_PER_STACK,
   BANE_AFFLICTIONS,
@@ -831,12 +832,13 @@ type HexSource = { skillPicks?: readonly SkillPick[] };
 
 /** Raw Hex damage when the target is triggered. Sixfold doubles one burst, not the trigger count. */
 export const hexBurnAmount = (hex: number, source?: HexSource): number =>
-  Math.max(0, hex) * (hex > 0 && hex % 6 === 0 && hasHexSixOf(source?.skillPicks) ? 2 : 1);
+  Math.max(0, hex) * HEX_BURST_FACTOR * (hex > 0 && hex % 6 === 0 && hasHexSixOf(source?.skillPicks) ? 2 : 1);
 
 /** Apply normal mitigation; retain Sixfold's existing per-burst scaling. */
 export const hexBurstDamage = (target: Combatant, hex: number, source?: Combatant): number => {
   if (hex <= 0) return 0;
-  return (hexBurnAmount(hex, source) / hex) * incomingAfflictionDamage(target, hex, source);
+  const baseDamage = hex * HEX_BURST_FACTOR;
+  return (hexBurnAmount(hex, source) / baseDamage) * incomingAfflictionDamage(target, baseDamage, source);
 };
 
 /** A trigger leaves half of the stacks, rounded down. */
