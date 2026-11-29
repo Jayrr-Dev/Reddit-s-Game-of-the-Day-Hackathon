@@ -327,6 +327,11 @@ export const plannedHeroMove = (
       .filter((planned): planned is PlannedMove =>
         planned.move !== undefined && canMakeMove(planned.move, unit, heroes));
   const next = available[0];
+  // His spear finisher pushes the fight to Horizon. Recover one line without
+  // skipping to Divine Shield and resetting back to the finisher every time.
+  if (unit.heroId === 'archangelMikhael' && unit.phase === 2 && unit.row === 'horizon' && next?.index !== unit.moveIndex) {
+    return { move: { name: 'Regain Formation', effects: [] }, index: unit.moveIndex - 1 };
+  }
   // A scheduled ward, takeoff or gate cast takes precedence over a recovery charge.
   if (next && (isAloft(unit) || isSoaring(next.move) || next.move.effects.some(effect =>
     effect.kind === 'heavenGates' || (next.index === unit.moveIndex && effect.kind === 'protect' && effect.turns !== undefined)))) return next;

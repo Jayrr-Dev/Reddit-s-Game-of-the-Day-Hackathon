@@ -68,6 +68,21 @@ void test('Skybreak Trinity replaces two spear-phase moves and lands three beats
   assert.deepEqual(endTurnSteps(ready), steps);
 });
 
+void test('Mikhael recovers from the spear finisher without skipping his phase-two rotation', () => {
+  const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
+  let state = { ...start, player: { ...start.player, trainingImmortal: true },
+    heroes: [{ ...start.heroes[0]!, phase: 2 as const, row: 'back' as const, hp: 985 }] } as typeof start;
+  const moves = Array.from({ length: 10 }, () => {
+    const planned = plannedHeroMove(state.heroes[0]!, state.heroes)?.move.name;
+    state = endTurn(state);
+    return planned;
+  });
+  assert.deepEqual(moves, [
+    'Light Through the Rift', MIKHAEL_SKY_CHARGE, 'Divine Shield', 'Spear of the Last Seal', 'Regain Formation',
+    'Light Through the Rift', MIKHAEL_SKY_CHARGE, 'Divine Shield', 'Spear of the Last Seal', 'Regain Formation',
+  ]);
+});
+
 void test('Heavenbreaker Charge closes from Horizon before hitting and respects a pin', () => {
   const start = startCombat({ hp: 333, maxHp: 333, deck: ['backhand'], heroIds: ['archangelMikhael'], might: 1, seed: 9 });
   const chargeIndex = getHero('archangelMikhael').moves.findIndex(move => move.name === MIKHAEL_CHARGE_NAME);
