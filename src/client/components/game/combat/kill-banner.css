@@ -1,0 +1,64 @@
+/* --- KILL COMBO --- */
+.battle-kill-banner {
+  position: absolute;
+  inset: clamp(0.55rem, 2cqh, 1.5rem) 0 auto;
+  display: grid;
+  justify-items: center;
+  z-index: 27;
+  pointer-events: none;
+}
+.battle-kill-mark {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: .22em;
+  padding-inline: .32em;
+  color: var(--color-accent);
+  font: italic 900 clamp(2rem, 6.8cqw, 4.25rem)/.95 var(--font-display);
+  white-space: nowrap;
+  -webkit-text-stroke: .052em var(--color-surface-sunken);
+  paint-order: stroke fill;
+  text-shadow: 0 .08em 0 var(--color-surface-sunken), 0 .13em .24em rgb(0 0 0 / .8);
+  animation: battle-kill-drop 1280ms cubic-bezier(.16, .84, .27, 1) both;
+}
+.battle-kill-mark::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 29% -12% 8%;
+  background: currentColor;
+  opacity: .56;
+  clip-path: polygon(0 80%, 19% 49%, 7% 48%, 49% 28%, 100% 5%, 84% 38%, 95% 36%, 70% 64%, 24% 93%);
+  animation: battle-kill-swipe 430ms cubic-bezier(.16, .84, .27, 1) both;
+}
+.battle-kill-word { font-size: .78em; color: var(--color-ink); }
+.battle-kill-mark strong { font-weight: 900; font-variant-numeric: tabular-nums; }
+.battle-kill-mark small { margin-inline-start: .04em; font-size: .58em; }
+.battle-kill-mark[data-follow-up] { animation-name: battle-kill-count-up; }
+
+@keyframes battle-kill-drop {
+  0% { opacity: 0; transform: translateY(-1em) scale(.86) skewX(-10deg); }
+  15% { opacity: 1; transform: translateY(0) scale(1.075) skewX(-7deg); }
+  29%, 68% { opacity: 1; transform: translateY(0) scale(1) skewX(-7deg); }
+  100% { opacity: 0; transform: translateY(.25em) scale(.98) skewX(-7deg); }
+}
+@keyframes battle-kill-count-up {
+  0% { opacity: .75; transform: scale(.95) skewX(-7deg); }
+  13% { opacity: 1; transform: scale(1.12) skewX(-7deg); }
+  28%, 68% { opacity: 1; transform: scale(1) skewX(-7deg); }
+  100% { opacity: 0; transform: translateY(.25em) scale(.98) skewX(-7deg); }
+}
+@keyframes battle-kill-swipe {
+  0% { opacity: 0; transform: translateX(-.55em) scaleX(.45); }
+  40% { opacity: .56; }
+  100% { opacity: 0; transform: translateX(.25em) scaleX(1.08); }
+}
+@keyframes battle-kill-fade {
+  0%, 100% { opacity: 0; }
+  15%, 72% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-kill-mark, .battle-kill-mark[data-follow-up] { animation-name: battle-kill-fade; }
+  .battle-kill-mark::before { display: none; }
+}

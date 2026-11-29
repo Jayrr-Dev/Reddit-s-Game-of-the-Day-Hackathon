@@ -4,16 +4,22 @@ import { HERO_UID_ATTR } from './useCardDrag';
 
 // --- CONSTANTS ---
 const SLIDE_MS = 500;
-const SAMPLE_MS = 78;
-const PUFF_LINGER_MS = 520;
+const SAMPLE_MS = 36;
+const WISP_LINGER_MS = 620;
+const MIN_TRAVEL_PX = 2;
 
 // --- TYPES ---
-export type DustPuff = { id: number; x: number; y: number; width: number };
+type GroundPoint = { x: number; y: number };
+export type DustWisp = GroundPoint & { id: number; length: number; height: number; angle: number };
 type Trail = { frame: number; timer: number };
+type DustUnit = { element: Element; last: GroundPoint };
 
-/** Samples the unit's real on-screen ground position as its lane slide plays. */
+/** The center of the unit's feet, in the same coordinates as the trail. */
+const feetOf = (rect: DOMRect): GroundPoint => ({ x: rect.left + rect.width / 2, y: rect.bottom - 1 });
+
+/** Lay overlapping wisps between sampled foot positions during a lane slide. */
 export function useEnemyDustTrail() {
-  const [puffs, setPuffs] = useState<DustPuff[]>([]);
+  const [wisps, setWisps] = useState<DustWisp[]>([]);
   const nextId = useRef(0);
   const running = useRef(new Set<Trail>());
 
@@ -28,41 +34,53 @@ export function useEnemyDustTrail() {
     };
   }, []);
 
-  /** Drops small, stationary dust puffs along the path of the moving units. */
+  /** Stop emitting when the unit stops, then let the existing trail disperse. */
   const start = useCallback((uids: readonly number[]) => {
     if (!uids.length || prefersReducedMotion()) return;
-    const units = uids.map(uid => document.querySelector('button[' + HERO_UID_ATTR + '="' + uid + '"]'))
-      .filter(element => element !== null);
+    const units = uids.flatMap((uid): DustUnit[] => {
+      const element = document.querySelector('button[' + HERO_UID_ATTR + '="' + uid + '"]');
+      return element ? [{ element, last: feetOf(element.getBoundingClientRect()) }] : [];
+    });
     if (!units.length) return;
     const trail: Trail = { frame: 0, timer: 0 };
     const ids = new Set<number>();
     const started = performance.now();
-    let lastSample = -SAMPLE_MS;
+    let lastSample = 0;
 
     const sample = (now: number) => {
       const elapsed = now - started;
-      if (elapsed >= SLIDE_MS) return;
-      if (elapsed - lastSample >= SAMPLE_MS) {
+      if (elapsed - lastSample >= SAMPLE_MS || elapsed >= SLIDE_MS) {
         lastSample = elapsed;
-        const batch = units.flatMap(unit => {
-          if (!unit.isConnected) return [];
-          const rect = unit.getBoundingClientRect();
+        const batch = units.flatMap(({ element, last }, index): DustWisp[] => {
+          if (!element.isConnected) return [];
+          const rect = element.getBoundingClientRect();
+          const next = feetOf(rect);
+          const dx = next.x - last.x;
+          const dy = next.y - last.y;
+          const travel = Math.hypot(dx, dy);
+          if (travel < MIN_TRAVEL_PX) return [];
+          units[index] = { element, last: next };
           const id = nextId.current++;
           ids.add(id);
-          return [{ id, x: rect.left + rect.width / 2, y: rect.bottom, width: Math.max(18, Math.min(46, rect.width * .38)) }];
+          return [{
+            id, x: last.x + dx / 2, y: last.y + dy / 2,
+            length: travel + Math.max(12, Math.min(26, rect.width * .22)),
+            height: Math.max(7, Math.min(15, rect.width * .12)),
+            angle: Math.atan2(dy, dx) * 180 / Math.PI,
+          }];
         });
-        if (batch.length) setPuffs(current => [...current, ...batch]);
+        if (batch.length) setWisps(current => [...current, ...batch]);
       }
-      trail.frame = window.requestAnimationFrame(sample);
+      if (elapsed < SLIDE_MS) trail.frame = window.requestAnimationFrame(sample);
     };
 
     running.current.add(trail);
     trail.frame = window.requestAnimationFrame(sample);
     trail.timer = window.setTimeout(() => {
-      setPuffs(current => current.filter(puff => !ids.has(puff.id)));
+      setWisps(current => current.filter(wisp => !ids.has(wisp.id)));
       running.current.delete(trail);
-    }, SLIDE_MS + PUFF_LINGER_MS);
+    }, SLIDE_MS + WISP_LINGER_MS + SAMPLE_MS);
   }, []);
 
-  return { puffs, start };
+  return { wisps, start };
 }

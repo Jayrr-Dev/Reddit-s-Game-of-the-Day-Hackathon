@@ -63,22 +63,24 @@
   .knockback-debris { display: none; }
 }
 
-/* Grounded slides leave a soft cloud at each point along the path. */
+/* Overlapping strokes preserve the path; only the white dust drifts up. */
 .enemy-slide-dust {
   position: absolute;
-  aspect-ratio: 2.6;
+  translate: -50% -50%;
+}
+.enemy-slide-dust > span {
+  position: absolute;
+  inset: 0;
   background:
-    radial-gradient(ellipse at 34% 52%, rgb(216 193 149 / .56), transparent 65%),
-    radial-gradient(ellipse at 65% 55%, rgb(169 136 93 / .45), transparent 68%);
-  animation: enemy-slide-dust 500ms ease-out both;
+    radial-gradient(ellipse at 42% 54%, rgb(255 255 255 / .8), transparent 68%),
+    radial-gradient(ellipse at 61% 36%, rgb(251 254 255 / .5), transparent 66%);
+  animation: enemy-slide-dust 600ms ease-out both;
 }
-
 @keyframes enemy-slide-dust {
-  0% { opacity: 0; transform: translate(-50%, -55%) scale(.55); }
-  20% { opacity: .85; }
-  100% { opacity: 0; transform: translate(-50%, -100%) scale(1.55); }
+  0% { opacity: .76; transform: scaleY(.64); }
+  26% { opacity: .64; }
+  100% { opacity: 0; transform: translateY(-4px) scale(1.08, 1.9); }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .enemy-slide-dust { display: none; }
 }

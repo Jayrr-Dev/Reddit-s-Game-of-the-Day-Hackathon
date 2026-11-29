@@ -1,10 +1,14 @@
-import type { DustPuff } from '../../../hooks/useEnemyDustTrail';
+import type { DustWisp } from '../../../hooks/useEnemyDustTrail';
+import './combat-fx.css';
 
-/** Ground dust stays behind at each sampled point while the unit slides away. */
-export const EnemyDustTrail = ({ puffs }: { puffs: readonly DustPuff[] }) => (
+/** White dust stays on the ground path while the unit slides away. */
+export const EnemyDustTrail = ({ wisps }: { wisps: readonly DustWisp[] }) => (
   <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-20">
-    {puffs.map(({ id, x, y, width }) => (
-      <span key={id} className="enemy-slide-dust" style={{ left: x, top: y, width }} />
+    {wisps.map(({ id, x, y, length, height, angle }) => (
+      <span key={id} className="enemy-slide-dust"
+        style={{ left: x, top: y, width: length, height, rotate: angle + 'deg' }}>
+        <span />
+      </span>
     ))}
   </div>
 );

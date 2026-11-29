@@ -86,6 +86,7 @@ import { fatigueAt, positionForCard, soleTargetFor } from '../../../shared/game/
 import { ScrambleNotice } from './combat/ScrambleNotice';
 import { CardPlayHistory } from './combat/CardPlayHistory';
 import { FanHand } from './combat/FanHand';
+import { KillBanner } from './combat/KillBanner';
 import { HitNumbers } from './combat/HitNumbers';
 import { PileDialog, type CardBrowserView, type PileId } from './combat/PileDialog';
 import { PileStack } from './combat/PileStack';
@@ -317,7 +318,7 @@ export const CombatView = ({
     const pending = incomingAttackTimers.current;
     return () => { pending.forEach(window.clearTimeout); pending.clear(); };
   }, []);
-  const { puffs: enemyDust, start: trailDust } = useEnemyDustTrail();
+  const { wisps: enemyDust, start: trailDust } = useEnemyDustTrail();
   useEffect(() => {
     const before = previousCombat.current;
     previousCombat.current = combat;
@@ -656,8 +657,9 @@ export const CombatView = ({
               label={burst.label}
             />
           )}
-          <EnemyDustTrail puffs={enemyDust} />
+          <EnemyDustTrail wisps={enemyDust} />
           <HitNumbers pops={pops} />
+          <KillBanner combat={combat} />
           <MoveFailPops pops={moveFails} />
         </div>
       </div>
