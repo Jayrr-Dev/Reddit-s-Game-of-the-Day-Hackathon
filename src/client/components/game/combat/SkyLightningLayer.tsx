@@ -8,17 +8,13 @@ type Point = { x: number; y: number };
 type Strike = { key: string; seed: number; stacks: number; at: Point };
 
 const SKY_START_Y = -48;
+const BOLT_WEIGHTS = [1, 1.43, 1.9, 2.5] as const;
 const PROFILES = [
   [-.42, -.29, -.44, .12, -.17, .31, .2, .35, -.12],
   [.7, .48, .51, .08, -.24, -.09, -.31, -.2, .13],
   [-.75, -.52, -.3, -.46, .05, .24, .11, .29, -.13],
   [.28, .17, -.11, .1, .34, .17, -.44, -.2, -.24],
   [-.15, .32, .15, .55, .31, -.13, -.03, -.29, -.14],
-] as const;
-const PALETTES = [
-  ['#ffbd42', '#ffe89d', '#fffdf0'],
-  ['#628fff', '#c4e8ff', '#fcffff'],
-  ['#9484ff', '#e6ceff', '#fef9ff'],
 ] as const;
 
 /** Make a main channel, snapped side forks and the burst at the landing point. */
@@ -27,13 +23,13 @@ const boltOf = ({ seed, stacks, at }: Strike) => {
   const profile = PROFILES[seed % PROFILES.length]!;
   const width = Math.min(104, 34 + at.y * .15) * (1 + tier * .10);
   const height = at.y - SKY_START_Y;
-  const hand = seed % 2 ? 1 : -1;
+  const hand = seeded(seed, 1) < .5 ? 1 : -1;
   const trunk = profile.map((offset, i) => ({
     x: at.x + hand * (offset + spread(seed, i + 3) * .12) * width,
     y: SKY_START_Y + height * i / profile.length,
   })).concat(at);
   const path = (points: Point[]) => points.map(({ x, y }, i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
-  const forks = Array.from({ length: 2 + tier }, (_, i) => {
+  const forks = Array.from({ length: 2 + tier * 2 }, (_, i) => {
     const a = trunk[2 + ((i * 2 + seed) % 7)]!;
     const dx = (i % 2 ? 1 : -1) * width * (.42 + seeded(seed, i + 27) * .43);
     const dy = Math.min(a.y < at.y ? (at.y - a.y) * .74 : 0, height * (.1 + seeded(seed, i + 41) * .16));
@@ -51,9 +47,10 @@ const boltOf = ({ seed, stacks, at }: Strike) => {
       merge,
     ]));
   }
-  const sparks = Array.from({ length: 8 }, (_, i) => {
-    const angle = -Math.PI + (i + .24 + seeded(seed, i + 52) * .52) / 8 * Math.PI;
-    const size = (14 + seeded(seed, i + 85) * 22) * (1 + tier * .16);
+  const sparkCount = 8 + tier * 2;
+  const sparks = Array.from({ length: sparkCount }, (_, i) => {
+    const angle = -Math.PI + (i + .24 + seeded(seed, i + 52) * .52) / sparkCount * Math.PI;
+    const size = (14 + seeded(seed, i + 85) * 22) * (1 + tier * .27);
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
     return path([
@@ -68,6 +65,8 @@ const boltOf = ({ seed, stacks, at }: Strike) => {
 /** Sample actual combat anchors at the moment of each burst. */
 export const SkyLightningLayer = ({ enemies, player }: { enemies: readonly HitPop[]; player: readonly PlayerHitPop[] }) => {
   const layer = useRef<HTMLDivElement>(null);
+  // A fresh visual seed per battle. Strike ids add variety without shifting mid-flash.
+  const [battleSeed] = useState(() => Math.floor(Math.random() * 100_000));
   const [strikes, setStrikes] = useState<Strike[]>([]);
   useLayoutEffect(() => {
     const activeEnemies = enemies.filter(pop => pop.kind === 'shockBurst');
@@ -80,33 +79,32 @@ export const SkyLightningLayer = ({ enemies, player }: { enemies: readonly HitPo
     const field = arena.getBoundingClientRect();
     const hp = activePlayer.length ? arena.parentElement?.querySelector('.table-player-health')?.getBoundingClientRect() : undefined;
     const next = activeEnemies.map(({ id, point, shockStacks, amount }) => ({
-      key: 'enemy-' + id, seed: id, stacks: shockStacks ?? amount,
+      key: 'enemy-' + id, seed: battleSeed + id * 2, stacks: shockStacks ?? amount,
       at: { x: point.x - field.left, y: point.y - field.top },
     }));
     if (hp) for (const { id, shockSpan, shockStacks, amount } of activePlayer) {
       const ratio = shockSpan ? (shockSpan.start + shockSpan.end) / 200 : .5;
       next.push({
-        key: 'player-' + id, seed: id + 71, stacks: shockStacks ?? amount,
+        key: 'player-' + id, seed: battleSeed + id * 2 + 1, stacks: shockStacks ?? amount,
         at: { x: hp.left - field.left + Math.max(8, Math.min(hp.width - 8, hp.width * ratio)), y: hp.top - field.top + hp.height / 2 },
       });
     }
     // Keep a launched bolt pinned to its original point until it fades.
     setStrikes(previous => next.map(strike => previous.find(old => old.key === strike.key) ?? strike));
-  }, [enemies, player]);
+  }, [battleSeed, enemies, player]);
 
   return <div ref={layer} className="sky-lightning-layer" aria-hidden="true">
     {strikes.length > 0 && <svg className="sky-lightning-canvas">
       {strikes.map(strike => {
         const { tier, trunk, forks, sparks } = boltOf(strike);
-        const [glow, rim, core] = PALETTES[strike.seed % PALETTES.length]!;
         return <g key={strike.key} data-sky-lightning={strike.key} data-shock-tier={tier}
           className="sky-lightning-strike"
-          style={{ '--bolt-glow': glow, '--bolt-rim': rim, '--bolt-core': core, '--bolt-weight': 1 + tier * .29 } as CSSProperties}>
+          style={{ '--bolt-weight': BOLT_WEIGHTS[tier] } as CSSProperties}>
           <path className="sky-bolt-halo" d={trunk} />
           <path className="sky-bolt-forks" d={forks} />
           <path className="sky-bolt-edge" d={trunk} />
           <path className="sky-bolt-white" d={trunk} />
-          <ellipse className="sky-bolt-contact" cx={strike.at.x} cy={strike.at.y} rx={9 + tier * 4} ry={3 + tier} />
+          <ellipse className="sky-bolt-contact" cx={strike.at.x} cy={strike.at.y} rx={9 + tier * 5} ry={3 + tier * 1.5} />
           <path className="sky-bolt-sparks" d={sparks} />
         </g>;
       })}

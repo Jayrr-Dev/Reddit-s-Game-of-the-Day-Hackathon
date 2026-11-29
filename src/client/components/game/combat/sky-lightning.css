@@ -7,6 +7,9 @@
 }
 .sky-lightning-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sky-lightning-strike {
+  --bolt-glow: #ffba18;
+  --bolt-rim: #ffdb45;
+  --bolt-core: #fff5ac;
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: bevel;
