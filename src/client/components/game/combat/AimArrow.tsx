@@ -286,7 +286,7 @@ export const AimArrow = ({
   const modifierColor = isPenalized ? PENALTY_COLOR : hasBonus ? BONUS_COLOR : undefined;
   const color = isLive ? modifierColor ?? LIVE_COLOR : IDLE_COLOR;
   const labels = [
-    ...(hitChance < 1 ? [{ label: `${Math.min(99, Math.round(hitChance * 100))}% hit`, color: PENALTY_COLOR }] : []),
+    ...(hitChance < 1 ? [{ label: `${Math.min(99, Math.round(hitChance * 100))}% full hit`, color: PENALTY_COLOR }] : []),
     ...(damageFactor !== 1 ? [{ label: `×${damageFactor} dmg`, color: damageFactor < 1 ? PENALTY_COLOR : BONUS_COLOR }] : []),
     ...(critChance > 0 ? [{ label: `${Math.max(1, Math.round(critChance * 100))}% crit`, color: BONUS_COLOR }] : []),
   ];

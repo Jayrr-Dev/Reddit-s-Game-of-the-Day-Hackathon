@@ -100,6 +100,7 @@ export type Hit = {
   isKill?: boolean;
   /** True if the attack's critical roll succeeded. */
   isCritical?: boolean;
+  grazes?: number;
   /** Share of max HP actually lost to a hit on the player. */
   hpLossFraction?: number;
   /** For a hit: damage the target's Armor soaked (its armor icon). */
@@ -130,6 +131,8 @@ type HeroLook = {
   guard: number;
   damageTaken: number;
   criticalHitsTaken: number;
+  grazesTaken?: number;
+  dodgedHits?: number;
   missedShots: number;
   armorSoaked: number;
   wrath: number;
@@ -184,6 +187,7 @@ type HitLook = {
   guard: number;
   damageTaken: number;
   criticalHitsTaken?: number;
+  grazesTaken?: number;
   armorSoaked?: number | undefined;
 };
 
@@ -207,7 +211,7 @@ const hitBetween = (
     (after.armorSoaked ?? 0) - (before.armorSoaked ?? 0)
   );
   return amount > 0 || blocked > 0 || armored > 0
-    ? { kind: 'hit', amount, blocked, isKill, armored, isCritical: didTakeCriticalHit(before, after) }
+    ? { kind: 'hit', amount, blocked, isKill, armored, isCritical: didTakeCriticalHit(before, after), grazes: Math.max(0, (after.grazesTaken ?? 0) - (before.grazesTaken ?? 0)) }
     : null;
 };
 
@@ -226,7 +230,7 @@ const missesBetween = (
     () => ({ kind: 'miss' as const, amount: 0, blocked: 0 })
   );
 
-/** Hits and afflictions dodged between two looks (Instinct), one "Dodge" pop each. */
+/** Hits and afflictions dodged between two looks (Instinct), one "Miss" pop each. */
 const dodgesBetween = (
   before: Pick<Combatant, 'dodgedHits'>,
   after: Pick<Combatant, 'dodgedHits'>
@@ -263,6 +267,7 @@ export const splitIntoBlows = (hit: Hit, strikes: number, startingHp = hit.amoun
     hp -= damage - blocked;
     return {
       ...hit,
+      grazes: blow < (hit.grazes ?? 0) ? 1 : 0,
       amount: damage - blocked,
       blocked,
       armored: isLast ? armored - armorPerBlow * (strikes - 1) : armorPerBlow,
@@ -431,6 +436,8 @@ const lookAt = (
         guard: unit.guard,
         damageTaken: unit.damageTaken,
         criticalHitsTaken: unit.criticalHitsTaken ?? 0,
+        grazesTaken: unit.grazesTaken ?? 0,
+        dodgedHits: unit.dodgedHits ?? 0,
         missedShots: unit.missedShots ?? 0,
         armorSoaked: unit.armorSoaked ?? 0,
         wrath: unit.statuses.wrath,
@@ -480,6 +487,8 @@ const heroPopsSince = (
           guard: unit.guard,
           damageTaken: unit.damageTaken,
           criticalHitsTaken: unit.criticalHitsTaken ?? 0,
+        grazesTaken: unit.grazesTaken ?? 0,
+        dodgedHits: unit.dodgedHits ?? 0,
           missedShots: unit.missedShots ?? 0,
           armorSoaked: unit.armorSoaked ?? 0,
           wrath: unit.statuses.wrath,
@@ -527,7 +536,7 @@ const heroPopsSince = (
     }
     const firePoint = fireHit ? afflictionPointOf(uid, 1) ?? old.point : null;
     const fireStacks = hit && isBurnKill(hit) ? old.burn : Math.max(1, now.burn);
-    return [...(hit ? [hit] : []), ...misses, ...gains, ...debuffs].map(
+    return [...(hit ? [hit] : []), ...misses, ...dodgesBetween(old, now), ...gains, ...debuffs].map(
       (pop) => ({
         ...pop,
         uid,

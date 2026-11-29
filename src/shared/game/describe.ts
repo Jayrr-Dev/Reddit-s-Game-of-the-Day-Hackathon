@@ -28,6 +28,7 @@ import {
   OUT_OF_RANGE_HIT_CHANCE,
   LONG_RANGE_DAMAGE_FACTOR,
   ALOFT_EVASION,
+  ALOFT_HORIZON_LEVEL,
   SHARPSHOOTER_ACCURACY_BONUS,
   CARD_ACCURACY_BONUS,
   DEFAULT_PIERCE_COUNT,
@@ -254,7 +255,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   aloft: {
     label: 'Aloft',
-    description: `Stays at **Backline** range until it dives, even if you Charge\nOut of **Melee** reach\nEvades **${Math.round(ALOFT_EVASION * 100)}%** of **Range** and **Magic** hits in addition to distance penalties\n**Curses** always land`,
+    description: `Starts at **Horizon ${ALOFT_HORIZON_LEVEL}**. Each **Pull** lowers it by 1.\nAt 0, lands on the Horizon.\n**Melee** can't reach it in the air.\nEvades **${Math.round(ALOFT_EVASION * 100)}%** of **Range** and **Magic** hits.`,
   },
   armor: {
     label: 'Armor',
@@ -1235,7 +1236,7 @@ const describeHeroEffect = (
       return {
         kind: 'soar',
         text: '',
-        label: 'Flies up out of reach, then dives next turn',
+        label: 'Aloft: flies to Horizon ' + ALOFT_HORIZON_LEVEL + '. Pull lowers it.',
       };
     case 'advanceSelf':
       return { kind: 'advance', text: String(effect.lines), label: 'Charges up to ' + effect.lines + ' lanes toward you before striking' };

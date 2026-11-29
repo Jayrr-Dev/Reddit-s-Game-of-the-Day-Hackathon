@@ -56,7 +56,7 @@ const SLIDES: readonly Lesson[] = [
       [ROW_LABEL.front, 'Melee normally hits only this nearest row. An empty Frontline does not make Midline enemies legal for ordinary Melee.'],
       [ROW_LABEL.back, 'Range, Magic, and Curse can target enemies on the middle row.'],
       [ROW_LABEL.horizon, `Range and Magic shots into or out of the farthest row have a base ${Math.round(OUT_OF_RANGE_HIT_CHANCE*100)}% Out of Range hit chance. Accuracy bonuses can offset that penalty.`],
-      ['Special cases', 'Aloft units stay at Backline range until they land, even if you Charge. Melee can’t reach them. Untargetable blocks direct targeting. Individual card effects can override normal reach.'],
+      ['Special cases', 'Aloft starts at Horizon 3. Pull lowers the number; at 0 the unit lands on the Horizon. Melee attacks cannot hit it in the air. Untargetable blocks direct targeting. Individual card effects can override normal reach.'],
     ],
     example: `If ${getCard('backhand').name} cannot reach, use a spell or Charge when the Frontline is clear.`,
     cards: ['backhand','arrowShot','arcaneBolt'],

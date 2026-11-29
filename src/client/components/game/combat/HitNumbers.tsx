@@ -70,7 +70,7 @@ const GAIN_SCALE = 0.75;
 /** Pops that show a word instead of a number. */
 const WORD_POPS: Partial<Record<PopKind, string>> = {
   miss: 'Miss',
-  dodge: 'Dodge',
+  dodge: 'Miss',
 };
 
 // --- SUBCOMPONENTS ---
@@ -126,6 +126,7 @@ export const HitLine = ({
   isKill = false,
   isHexDamage = false,
   isCritical = false,
+  isGraze = false,
 }: {
   /** HP lost past Guard (overkill included, so it can exceed HP left). */
   amount: number;
@@ -142,6 +143,7 @@ export const HitLine = ({
   /** True when the hit felled its target: a black skull follows it. */
   isKill?: boolean | undefined;
   isHexDamage?: boolean | undefined;
+  isGraze?: boolean | undefined;
   isCritical?: boolean | undefined;
 }) => {
   const isGuardedWhole = amount === 0 && blocked > 0;
@@ -155,9 +157,11 @@ export const HitLine = ({
       by="armor"
     />
   );
+  const grazeLabel = isGraze && <span className="font-display text-xs font-black uppercase text-amber-200 drop-shadow-[0_1px_2px_black]">Graze</span>;
   if (isGuardedWhole) {
     return (
       <div className="flex items-center gap-1 animate-damage-fade">
+        {grazeLabel}
         <BlockedPart blocked={blocked} typical={typical} scale={1} isCritical={isCritical} />
         {armorPart}
       </div>
@@ -166,6 +170,7 @@ export const HitLine = ({
   const damageFontSize = fontSize * DAMAGE_NUMBER_SCALE * (isCritical ? CRITICAL_NUMBER_SCALE : 1);
   return (
     <div className="flex items-center gap-1 animate-hit-pop">
+      {grazeLabel}
       {isHexDamage && <span className="text-hex drop-shadow-[0_0_2px_black]" style={{ fontSize }}>
         <Glyph name="vomit" className="size-[.85em]" />
       </span>}
@@ -247,6 +252,7 @@ const PopLine = ({ hit }: { hit: PlayerHitPop }) =>
       isKill={hit.isKill}
       isHexDamage={hit.tick === 'hex'}
       isCritical={hit.isCritical}
+      isGraze={(hit.grazes ?? 0) > 0}
     />
   ) : (
     <GainLine kind={hit.kind} amount={hit.amount} typical={hit.typical} />

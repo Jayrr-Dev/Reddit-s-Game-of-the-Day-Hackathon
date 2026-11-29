@@ -139,6 +139,9 @@ import {
   OUT_OF_RANGE_HIT_CHANCE,
   ALOFT_EVADING_TYPES,
   ALOFT_EVASION,
+  ALOFT_HORIZON_LEVEL,
+  GRAZE_DAMAGE_FACTOR,
+  GRAZE_SHARE_OF_EVASIONS,
   SHARPSHOOTER_ACCURACY_BONUS,
   CARD_ACCURACY_BONUS,
   OUT_OF_RANGE_ROW,
@@ -791,22 +794,31 @@ const shootHeroes = (
     if (!unit) continue;
     const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0);
     const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy);
+    let grazed = false;
     if (chance < 1) {
-      const [lands, rolled] = rollShot(current, chance);
-      current = rolled;
-      if (!lands) {
+      const [roll, rng] = nextFloat(current.rng);
+      current = { ...current, rng };
+      // Losing range alone is still a clean miss. Only the accuracy lost
+      // to Aloft can be converted to a graze.
+      const withoutFlight = isAloft(unit) && ALOFT_EVADING_TYPES.has(cardDef.type)
+        ? Math.min(1, (isOutOfRangeShot(cardDef.type, combatRowOf(unit), false) ? OUT_OF_RANGE_HIT_CHANCE : 1) + bonusAccuracy)
+        : chance;
+      grazed = roll >= chance && roll < chance + (withoutFlight - chance) * GRAZE_SHARE_OF_EVASIONS;
+      if (roll >= chance && !grazed) {
         current = updateHeroes(current, [uid], missShot);
         continue;
       }
     }
-    const dodgeChance = dodgeChanceAgainst(unit, bonusAccuracy);
-    if (dodgeChance > 0) {
-      const [dodged, rolled] = rollShot(current, dodgeChance);
-      current = rolled;
-      if (dodged) {
-        current = updateHeroes(current, [uid], dodge);
-        continue;
-      }
+    const [evasion, rolled] = rollAttackEvasion(current, dodgeChanceAgainst(unit, bonusAccuracy));
+    current = rolled;
+    if (evasion === 'miss') {
+      current = updateHeroes(current, [uid], dodge);
+      continue;
+    }
+    grazed ||= evasion === 'graze';
+    if (grazed) {
+      current = updateHeroes(current, [uid], target => markGraze(land(target, GRAZE_DAMAGE_FACTOR)));
+      continue;
     }
     const crit = critChance(cardDef.type, chance);
     let critical = crit >= 1;
@@ -815,6 +827,21 @@ const shootHeroes = (
   }
   return current;
 };
+
+type AttackEvasion = 'hit' | 'graze' | 'miss';
+
+/** A quarter of shots that would be evaded graze, using the same dodge roll. */
+const rollAttackEvasion = (state: CombatState, chance: number, forecast = false): [AttackEvasion, CombatState] => {
+  if (forecast || chance <= 0) return [chance >= 1 ? 'graze' : 'hit', state];
+  const [roll, rng] = nextFloat(state.rng);
+  return [
+    roll >= chance ? 'hit' : roll >= chance * (1 - GRAZE_SHARE_OF_EVASIONS) ? 'graze' : 'miss',
+    { ...state, rng },
+  ];
+};
+
+const markGraze = <T extends Combatant>(target: T): T =>
+  ({ ...target, grazesTaken: (target.grazesTaken ?? 0) + 1 });
 
 /** Keep the exact roll with the hit so the view never guesses from damage. */
 const markCriticalHit = <T extends Combatant>(target: T, critical: boolean): T =>
@@ -935,16 +962,13 @@ const villainAttack = (
       effect.target === 'random'
         ? randomAim(current, isMelee, cardDef.type)
         : [{ target: isCleave ? 'all' as const : effect.target, uid: targetUid }, current];
-    const struck = shootHeroes(
-      rolled,
-      resolveTargets(
-        rolled,
-        aim.target,
-        aim.uid,
-        cardDef.type,
-        isMelee,
-        isFollowThrough
-      ),
+    const aims = resolveTargets(rolled, aim.target, aim.uid, cardDef.type, isMelee, isFollowThrough);
+    const reach = meleeReachOf(rolled.player.skillPicks);
+    const leadingEffect = cardDef.effects[0];
+    const hitsInReach = isMelee && leadingEffect?.kind === 'pull' && leadingEffect.target !== 'all' && aim.target === 'one'
+      ? aims.filter(uid => rolled.heroes.some(unit => unit.uid === uid && rowDepth(unit.row) <= reach))
+      : aims;
+    const struck = shootHeroes(rolled, hitsInReach,
       (unit, factor) =>
         elementalHit(
           unit,
@@ -957,7 +981,7 @@ const villainAttack = (
       play.hasAccuracyBonus
     );
     observeHit?.(rolled, struck);
-    const afterHit = play.pierceCount > 0 && aim.target === 'one'
+    const afterHit = play.pierceCount > 0 && aim.target === 'one' && hitsInReach.includes(aim.uid)
       ? pierceBehind(struck, aim.uid, pierceHit, cardDef, play.hasAccuracyBonus, play.pierceCount)
       : struck;
     if (afterHit !== struck) observeHit?.(struck, afterHit);
@@ -1031,7 +1055,7 @@ const elementalHit = <T extends Combatant>(
   isPiercing: boolean,
   attacker: Combatant
 ): T => {
-  const hit = takeHit(unit, amount, cardDef.type, isPiercing);
+  const hit = takeHit(unit, Math.round(amount), cardDef.type, isPiercing);
   // A hit for 0 (all Armor or Protection) carries no element, unless
   // RELENTLESS (skill tree) lets afflictions ride even a blocked hit.
   const isLanded =
@@ -1055,7 +1079,7 @@ const reapHex = (
     state,
     resolveTargets(state, 'one', targetUid, cardDef.type),
     (unit, factor) =>
-      takeHit(unit, reapDamage(unit.statuses.hex, multiplier, state.player) * factor, cardDef.type),
+      takeHit(unit, Math.round(reapDamage(unit.statuses.hex, multiplier, state.player) * factor), cardDef.type),
     cardDef,
     hasAccuracyBonus
   );
@@ -1260,8 +1284,9 @@ const applyCardEffect = (
     case 'pull': {
       if (effect.target !== 'all') return { ...state, heroes: pullHero(state.heroes, targetUid, effect.rows) };
       const living = removeFallen(state);
-      const targets = resolveTargets(living, 'all', targetUid, cardDef.type, !cardDef.reach);
-      return { ...living, heroes: pullHeroes(living.heroes, new Set(targets), effect.rows) };
+      const targets = new Set(resolveTargets(living, 'all', targetUid, cardDef.type, !cardDef.reach));
+      for (const hero of living.heroes) if (isAloft(hero)) targets.add(hero.uid);
+      return { ...living, heroes: pullHeroes(living.heroes, targets, effect.rows) };
     }
     case 'push': {
       if (effect.target === 'all') {
@@ -1505,7 +1530,7 @@ function respondToKnockback(before: CombatState, after: CombatState): CombatStat
 function burstDisplacedHex(before: CombatState, after: CombatState): CombatState {
   const heroes = after.heroes.map(unit => {
     const old = before.heroes.find(hero => hero.uid === unit.uid);
-    return old && (old.row !== unit.row || old.col !== unit.col || !!old.inReserve !== !!unit.inReserve)
+    return old && (old.row !== unit.row || old.col !== unit.col || !!old.inReserve !== !!unit.inReserve || old.statuses.aloft !== unit.statuses.aloft)
       ? hexBurst(unit, before.player, 'displacement') : unit;
   });
   return heroes.some((unit, index) => unit !== after.heroes[index]) ? { ...after, heroes } : after;
@@ -1789,13 +1814,15 @@ export const aimHitChance = (
   unit: HeroUnit
 ): number => {
   const cardId = state.hand[handIndex];
-  if (cardId === undefined || getCard(cardId).effects.every(effect => effect.kind === 'dispel' || effect.kind === 'disrupt')) return 1;
-  return shotHitChance(
-    getCard(cardId).type,
-    unit,
-    false,
-    totalCardAccuracy(state, handIndex, getCard(cardId).type)
-  );
+  if (cardId === undefined) return 1;
+  const card = getCard(cardId);
+  if (card.effects.every(effect => effect.kind === 'dispel' || effect.kind === 'disrupt')) return 1;
+  if (targetRuleOf(cardId) === 'meleePull') {
+    const pull = card.effects.find(effect => effect.kind === 'pull');
+    const moved = pullHero(state.heroes, unit.uid, pull?.rows ?? 1).find(hero => hero.uid === unit.uid);
+    if (!moved || isAloft(moved) || rowDepth(moved.row) > meleeReachOf(state.player.skillPicks)) return 0;
+  }
+  return shotHitChance(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type));
 };
 
 /**
@@ -2272,7 +2299,7 @@ const applyHeroEffect = (
     case 'cloak':
       return updateHeroes(state, [actor.uid], (unit) => addStatus(unit, 'cloak', power));
     case 'soar':
-      return updateHeroes(state, [actor.uid], (unit) => withAloft(unit, 1));
+      return updateHeroes(state, [actor.uid], (unit) => withAloft(unit, ALOFT_HORIZON_LEVEL));
     case 'advanceSelf':
       return actor.row === 'front' ? state : { ...state, heroes: advanceHeroBy(state.heroes, withAloft(actor, 0), effect.lines) };
     case 'knockBack':
@@ -2389,8 +2416,10 @@ const heroShoots = (
       : [true, current];
     // A hit that would land may still be dodged, unless Homing.
     const mayDodge = lands && !effect.isHoming;
-    const [dodged, ready] = mayDodge ? rollDodge(rolled, bonusAccuracy, forecast) : [false, rolled];
-    const isStruck = lands && !dodged;
+    const [evasion, ready] = mayDodge
+      ? rollAttackEvasion(rolled, dodgeChanceAgainst(rolled.player, bonusAccuracy), forecast)
+      : ['hit', rolled] as const;
+    const isStruck = lands && evasion !== 'miss';
     if (isStruck && perHit > 0) {
       if (attackBlock.invincible) {
         current = ready;
@@ -2406,9 +2435,11 @@ const heroShoots = (
       ...ready,
       player: !lands
         ? missShot(ready.player)
-        : dodged
+        : evasion === 'miss'
           ? dodge(ready.player)
-          : takeHit(ready.player, perHit, type),
+          : evasion === 'graze'
+            ? markGraze(takeHit(ready.player, Math.round(perHit * GRAZE_DAMAGE_FACTOR), type))
+            : takeHit(ready.player, perHit, type),
     };
     // PER HIT: a landed hit (one that took HP or Guard; a hit for 0
     // procs nothing) lays the attack's afflictions too.
@@ -2435,7 +2466,7 @@ const heroShoots = (
   return current;
 };
 
-/** The hero with its Aloft set: 1 flies it up, 0 brings it down. */
+/** Set flight distance: zero lands the hero after its dive. */
 const withAloft = (unit: HeroUnit, aloft: number): HeroUnit => ({
   ...unit,
   statuses: { ...unit.statuses, aloft },

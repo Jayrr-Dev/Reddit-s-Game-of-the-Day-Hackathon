@@ -1793,7 +1793,7 @@ void test('Heavenly Drive flies the griffon up and ends its turn', () => {
   const slashed = griffonSlashed();
   const after = griffonAloft();
   const griffon = griffonOf(after);
-  assert.equal(griffon.statuses.aloft, 1);
+  assert.equal(griffon.statuses.aloft, 3);
   assert.equal(griffon.moveIndex, 2);
   // Taking off deals no damage.
   assert.equal(after.player.hp, slashed.player.hp);
@@ -1807,6 +1807,29 @@ void test('a hero Aloft is out of Melee reach', () => {
     assert.equal(canPlayCard(state, 0), false, cardId);
     assert.deepEqual(autoTargets(state, 0), [], cardId);
   }
+});
+
+void test('Pull lowers Horizon 3 to 1, grounds on the third step, then moves on the board', () => {
+  const flying = griffonAloft();
+  const griffon = griffonOf(flying);
+  const pullWith = (state: ReturnType<typeof griffonAloft>, card: CardId) =>
+    playCard({ ...state, hand: [card], energy: 5 }, 0, griffon.uid);
+  const first = pullWith(flying, 'grab');
+  assert.equal(griffonOf(first).statuses.aloft, 2);
+  assert.equal(griffonOf(first).hp, griffon.hp, 'the melee strike cannot reach an airborne unit');
+  const second = pullWith(first, 'grab');
+  assert.equal(griffonOf(second).statuses.aloft, 1);
+  const landed = pullWith(second, 'grab');
+  assert.equal(griffonOf(landed).statuses.aloft, 0);
+  assert.equal(griffonOf(landed).row, 'horizon');
+  assert.equal(griffonOf(landed).hp, griffon.hp, 'the Horizon is out of normal melee reach');
+  assert.equal(griffonOf(pullWith(landed, 'beckon')).row, 'back');
+
+  const area = pullWith(flying, 'convergence');
+  assert.equal(griffonOf(area).statuses.aloft, 1, 'Pull 2 ALL lowers flight by two steps');
+  const pinned = { ...flying, heroes: flying.heroes.map(unit =>
+    unit.uid === griffon.uid ? { ...unit, statuses: { ...unit.statuses, pin: 1 } } : unit) };
+  assert.equal(griffonOf(pullWith(pinned, 'beckon')).statuses.aloft, 3);
 });
 
 void test('a Curse always lands on a hero Aloft', () => {
@@ -3746,6 +3769,37 @@ void test('Back Step grants flat Reflex without touching Instinct, then Reflex e
   assert.equal(dodgeChanceAgainst(reflex), .25);
   assert.equal(dodgeChanceAgainst(addStatus(reflex, 'instinct', 3)), 1);
   assert.equal(dodgeChanceAgainst(addStatus(unit, 'instinct', 4)), .95);
+});
+
+void test('Attacks can miss, graze for half damage, or hit for full damage', () => {
+  const state = withHand(fightWith(['backhand']), ['backhand']);
+  const target = state.heroes[0]!;
+  const damaged = playCard(state, 0, target.uid);
+  const full = target.hp - damaged.heroes[0]!.hp;
+  assert.ok(full > 0);
+  const outcomes = new Set<number>();
+  for (let seed = 0; seed < 100; seed++) {
+    const evasive = { ...target, statuses: { ...target.statuses, instinct: 3 } };
+    const after = playCard({ ...state, rng: seed, heroes: [evasive] }, 0, target.uid).heroes[0]!;
+    const damage = target.hp - after.hp;
+    if (after.grazesTaken) assert.equal(damage, Math.round(full * .50));
+    outcomes.add(damage);
+  }
+  assert.deepEqual(outcomes, new Set([0, Math.round(full * .50), full]));
+
+  const flying = griffonAloft();
+  const counts = { miss: 0, graze: 0, full: 0 };
+  for (let seed = 0; seed < 100; seed++) {
+    const player = { ...flying.player, statuses: { ...flying.player.statuses, instinct: 4, reflex: 1 } };
+    const after = endTurnSteps({ ...flying, rng: seed, player }).find(step => step.move?.name === 'Heavenly Dive')!.state.player;
+    if (after.grazesTaken) {
+      assert.equal(player.hp - after.hp, 17);
+      counts.graze++;
+    } else if (player.hp === after.hp) counts.miss++;
+    else counts.full++;
+  }
+  assert.ok(counts.miss > 0 && counts.graze > 0);
+  assert.equal(counts.full, 0, 'Even 100% dodge can be grazed, but cannot be fully hit');
 });
 
 void test('enemy hit chance previews range and dodge, but Homing skips dodge', () => {

@@ -190,6 +190,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
       armored={pop.armored}
       isKill={pop.isKill}
       isCritical={pop.isCritical}
+      isGraze={(pop.grazes ?? 0) > 0}
     />
   </span>
 );

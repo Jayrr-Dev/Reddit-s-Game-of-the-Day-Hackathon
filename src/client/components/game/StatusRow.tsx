@@ -146,13 +146,12 @@ const POPOVER_MIN_ROOM_ABOVE = 200;
 
 // --- HELPERS ---
 /**
- * What a chip says: its stacks, except Momentum (a boost) and Aloft
- * (on or off, so the wing says it all).
+ * What a chip says: its stacks, Horizon distance, or a status-specific value.
  */
 const chipText = (id: StatusId, value: number): string => {
   if (id === 'momentum') return '+50%';
   if (isTieredStatus(id)) return tierNumeral(value);
-  return id === 'aloft' ? '' : String(value);
+  return String(value);
 };
 
 /** A boss's passives as gold chips (always on, so they come first). */
@@ -307,9 +306,9 @@ const statusChipsOf = (
         : owner === 'player' && (id === 'weaken' || isTieredStatus(id))
         ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : tierCut(amount)))}%`
         : TURN_VALUE_STATUSES.has(id) && id !== 'vex' ? '' : chipText(id, amount),
-      title: id === 'sharpshooter' ? 'Attack Bonus'
+      title: id === 'aloft' ? 'Horizon ' + amount : id === 'sharpshooter' ? 'Attack Bonus'
         : id === 'instinct' && amount === TIERED_MAX_TIER ? 'Ultra Instinct' : STATUS_INFO[id].label,
-      description: id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
+      description: id === 'aloft' ? 'Aloft. Pull ' + amount + ' to land it on the Horizon.\n' + STATUS_INFO.aloft.description.split('\n').slice(2).join('\n') : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
         : isTieredStatus(id)
         ? [
             `Tier ${id === 'protection' && amount === DIVINE_PROTECTION_TIER ? 'VI' : tierNumeral(amount)}: **${Math.round(100 * (id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%** ${id === 'protection'
@@ -485,7 +484,7 @@ const ENEMY_TILE_POPOVER_GAP = 22;
 const EnemyStatusTile = ({ chip }: { chip: StatusChip }) => (
   <Tooltip opensOn="click" gap={ENEMY_TILE_POPOVER_GAP}
     content={{title: chip.title, description: chip.description}}>
-    <button type="button" aria-label={([chip.title, chip.text].join(' ').trim()) + (chip.turnsLeft !== undefined ? ', ' + chip.turnsLeft + (chip.turnsLeft === 1 ? ' turn left' : ' turns left') : '')}
+    <button type="button" aria-label={(chip.key === 'aloft' ? chip.title : [chip.title, chip.text].join(' ').trim()) + (chip.turnsLeft !== undefined ? ', ' + chip.turnsLeft + (chip.turnsLeft === 1 ? ' turn left' : ' turns left') : '')}
       data-status={chip.key}
       className={`relative grid size-6 cursor-pointer place-items-center rounded-[3px] bg-surface-sunken ring-1 ring-edge focus-visible:outline-2 focus-visible:outline-accent ${chip.fill ? 'text-black' : chip.toneClass}`}
       style={{backgroundColor: chip.fill}}>

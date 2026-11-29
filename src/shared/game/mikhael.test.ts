@@ -141,7 +141,7 @@ void test('Mikhael opens with Ward, then Ascension, Gates of Heaven and Heavenbr
   const flight = endTurnSteps(warded);
   assert.equal(flight.find(beat => beat.move)?.move?.name, "The Taxiarch's Ascension");
   const flying = flight.at(-1)!.state;
-  assert.equal(flying.heroes[0]?.statuses.aloft, 1);
+  assert.equal(flying.heroes[0]?.statuses.aloft, 3);
   assert.equal(flying.heroes[0]?.statuses.protection, 2);
   assert.equal(flying.heroes[0]?.cardProtectionTurns, 3);
   assert.equal(flying.player.hp, start.player.hp);
@@ -150,7 +150,7 @@ void test('Mikhael opens with Ward, then Ascension, Gates of Heaven and Heavenbr
   const gateCast = endTurnSteps(flying);
   assert.equal(gateCast.find(beat => beat.move)?.move?.name, HEAVEN_GATES_NAME);
   const ringed = gateCast.at(-1)!.state;
-  assert.equal(ringed.heroes[0]?.statuses.aloft, 1);
+  assert.equal(ringed.heroes[0]?.statuses.aloft, 3);
   assert.equal(ringed.heavenGates?.firesOnTurn, flying.turn + 3);
   assert.equal(gateCast.some(beat => beat.heavenVolley), false);
   assert.equal(ringed.player.hp, start.player.hp);

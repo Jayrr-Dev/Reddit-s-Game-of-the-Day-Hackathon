@@ -45,7 +45,8 @@ import type { SkillPick } from './skills.ts';
  * Momentum comes from charging: while above 0 the next Melee card deals
  * 50% more damage (every hit of it), then it is spent; it is lost at
  * the end of the turn if no Melee card used it.
- * Aloft (heroes only): flown up into the sky. While above 0 Melee can't
+ * Aloft (heroes only): Horizon distance; starts at 3 and Pull reduces it.
+ * At zero the hero lands. While above 0 Melee can't
  * reach the hero, Range and Magic hits mostly miss (ALOFT_EVASION) and
  * Curses always land; its next move comes down from the sky and clears it.
  */
@@ -130,6 +131,8 @@ export type Combatant = {
   damageTaken: number;
   /** Critical hits received this fight, for the impact number. */
   criticalHitsTaken?: number;
+  /** Landed attack rolls reduced by evasion. */
+  grazesTaken?: number;
   /**
    * Shots at it that missed this fight (Out of Range). Display only:
    * the view diffs it to pop "Miss". Missing on older saves (0).

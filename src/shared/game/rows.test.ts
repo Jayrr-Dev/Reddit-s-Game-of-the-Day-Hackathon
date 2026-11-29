@@ -929,7 +929,7 @@ void test('Instinct follows the four tiers: 25%, 50%, 75%, then 95%', () => {
   );
 });
 
-void test('Ultra Instinct dodges nearly every hit, and each dodge is counted', () => {
+void test('Ultra Instinct evades nearly every full hit, with both misses and grazes', () => {
   const results = Array.from({ length: 40 }, (_, index) => {
     const state = withInstinct(
       fightAt([['squire', 'front', 0]], [], index + 1),
@@ -939,9 +939,11 @@ void test('Ultra Instinct dodges nearly every hit, and each dodge is counted', (
     return {
       hp: state.player.hp - after.player.hp,
       dodged: after.player.dodgedHits ?? 0,
+      grazed: after.player.grazesTaken ?? 0,
     };
   });
-  assert.ok(results.filter((r) => r.dodged > 0).length >= 35);
+  assert.ok(results.filter((r) => r.dodged > 0 || r.grazed > 0).length >= 35);
+  assert.ok(results.some((r) => r.dodged > 0) && results.some((r) => r.grazed > 0));
   assert.ok(results.every((r) => r.dodged > 0 || r.hp > 0));
 });
 

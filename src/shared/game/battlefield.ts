@@ -618,9 +618,10 @@ const holdsColumn = (unit: HeroUnit): boolean =>
 const seatInRow = (
   heroes: readonly HeroUnit[],
   unit: HeroUnit,
-  row: HeroRow | null
+  row: HeroRow | null,
+  flightLanding = false
 ): Seating | null => {
-  if (isDeep(unit) || row === null || row === unit.row) return null;
+  if ((!flightLanding && isDeep(unit)) || row === null || row === unit.row) return null;
   const rowHeroes = heroes
     .filter(
       (other) => other.row === row && !holdsColumn(other) && !other.inReserve
@@ -665,9 +666,10 @@ const seatInRow = (
 const reserveColumn = (
   heroes: readonly HeroUnit[],
   unit: HeroUnit,
-  row: HeroRow | null
+  row: HeroRow | null,
+  flightLanding = false
 ): number | null => {
-  if (isDeep(unit) || row === null || row === unit.row) return null;
+  if ((!flightLanding && isDeep(unit)) || row === null || row === unit.row) return null;
   const taken = heroes.filter(
     (other) => other.uid !== unit.uid && other.row === row && other.inReserve
   ).length;
@@ -702,9 +704,15 @@ export const displacementDestinations = (heroes: readonly HeroUnit[], unit: Hero
   });
 };
 
-/** True when a pull (one row nearer) would work on this hero right now. */
-export const canPull = (heroes: readonly HeroUnit[], unit: HeroUnit) =>
-  !isImmovable(unit) && hasRoomIn(heroes, unit, rowShifted(unit.row, -1));
+/** A pull spends distance in the air before it moves a grounded unit. */
+export const canPull = (heroes: readonly HeroUnit[], unit: HeroUnit) => {
+  if (isImmovable(unit)) return false;
+  const horizon = activeRows().at(-1)!;
+  if (isAloft(unit))
+    return unit.statuses.aloft > 1 || unit.row === horizon ||
+      seatInRow(heroes, unit, horizon, true) !== null || reserveColumn(heroes, unit, horizon, true) !== null;
+  return hasRoomIn(heroes, unit, rowShifted(unit.row, -1));
+};
 
 /** True when a push (one row farther) would work on this hero right now. */
 export const canPush = (
@@ -729,6 +737,7 @@ export function forcedMoveBlockReason(
   if (kind === 'pull' ? canPull(heroes, unit) : canPush(heroes, unit, rows)) return undefined;
   if (isAnchored(unit)) return 'Anchored';
   if (isPinned(unit)) return 'Pinned';
+  if (kind === 'pull' && isAloft(unit)) return 'No room to land';
   if (kind === 'pull' && rowDepth(unit.row) === 0) return 'At Frontline';
   if (kind === 'push' && !rowShifted(unit.row, 1)) return 'At Back Edge';
   if (kind === 'push' && isDeep(unit) && !rowShifted(unit.row, 2)) return 'No room behind';
@@ -785,8 +794,32 @@ const moveRowsUpTo = (
   rows: number
 ) => {
   let field = heroes;
-  for (let step = 0; step < rows; step += 1)
-    field = moveRows(field, uid, direction, false, true);
+  for (let step = 0; step < rows; step += 1) {
+    const unit = field.find(hero => hero.uid === uid);
+    if (direction === -1 && unit && isAloft(unit)) {
+      if (!canPull(field, unit)) break;
+      const next = unit.statuses.aloft - 1;
+      if (next === 0) {
+        // Flight can land on the Horizon even for a deep boss; there its rear
+        // footprint folds onto the last row instead of needing a fourth row.
+        const row = activeRows().at(-1)!;
+        if (unit.row !== row) {
+          const seats = seatInRow(field, unit, row, true);
+          const reserve = seats ? null : reserveColumn(field, unit, row, true);
+          field = field.map(hero => {
+            if (hero.uid === uid) return { ...hero, row, col: seats?.get(uid) ?? reserve ?? hero.col, inReserve: reserve !== null };
+            const col = seats?.get(hero.uid);
+            return col === undefined ? hero : { ...hero, col };
+          });
+        }
+      }
+      field = field.map(hero => hero.uid === uid ? { ...hero, statuses: { ...hero.statuses, aloft: next } } : hero);
+      continue;
+    }
+    const moved = moveRows(field, uid, direction, false, true);
+    if (moved === field) break;
+    field = moved;
+  }
   return field;
 };
 
@@ -805,7 +838,7 @@ export const pullHero = (heroes: HeroUnit[], uid: number, rows = 1) =>
 /** Pull the nearest enemies first, freeing space for the ones behind them. */
 export function pullHeroes(heroes: HeroUnit[], targets: ReadonlySet<number>, rows: number): HeroUnit[] {
   const ordered = heroes.filter(unit => targets.has(unit.uid))
-    .sort((a, b) => rowDepth(a.row) - rowDepth(b.row));
+    .sort((a, b) => (rowDepth(combatRowOf(a)) + a.statuses.aloft) - (rowDepth(combatRowOf(b)) + b.statuses.aloft));
   return ordered.reduce((field, unit) => pullHero(field, unit.uid, rows), heroes);
 }
 
@@ -973,16 +1006,17 @@ export const legalTargets = (
       // LUNGE (skill tree) lets Melee reach meleeDepth rows past the front.
       return reachable.filter((unit) => rowDepth(unit.row) <= meleeDepth);
     case 'meleePull':
-      return reachable.filter(unit => {
+      return heroes.filter(unit => {
+        if (isCloaked(unit)) return false;
+        if (isAloft(unit)) return canPull(heroes, unit);
         if (rowDepth(unit.row) <= meleeDepth) return true;
         const pulled = pullHero([...heroes], unit.uid, pullRows).find(other => other.uid === unit.uid);
         return pulled !== undefined && rowDepth(pulled.row) <= meleeDepth;
       });
     case 'pullable':
-      return reachable.filter(
-        (unit) =>
-          (isImmovable(unit) && rowDepth(unit.row) > 0) || canPull(heroes, unit)
-      );
+      return heroes.filter(unit => !isCloaked(unit) &&
+        ((isImmovable(unit) && rowDepth(combatRowOf(unit)) > 0) || canPull(heroes, unit)));
+
     case 'pushable':
       return reachable.filter(
         (unit) =>
@@ -1026,5 +1060,7 @@ export const cardAreaTargets = (
     (effect) => (effect.kind !== 'damage' && effect.kind !== 'push') || reach
   );
   if (areaEffects.length === 0) return [];
-  return areaTargets(heroes, !hitsEveryone, type, meleeDepth);
+  const affected = new Set(areaTargets(heroes, !hitsEveryone, type, meleeDepth).map(unit => unit.uid));
+  const pullAll = areaEffects.some(effect => effect.kind === 'pull');
+  return heroes.filter(unit => affected.has(unit.uid) || (pullAll && isAloft(unit) && canPull(heroes, unit)));
 };
