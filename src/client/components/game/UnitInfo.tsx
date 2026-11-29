@@ -10,6 +10,7 @@
 import { useReducer, type ReactNode } from 'react';
 import { describeHeroMoveList } from '../../../shared/game/describe';
 import { getHero, type HeroId } from '../../../shared/game/heroes';
+import { regionalSpriteOf } from '../../content/regionalSprites';
 import type { HeroAction } from '../../content/heroLooks';
 import { useMoveShowcase } from '../../hooks/useMoveShowcase';
 import { describeUnitStats } from '../../../shared/game/sandbox';
@@ -32,9 +33,9 @@ const UNIT_INFO_LABELS: Readonly<Record<UnitInfoTab, string>> = {
 
 // --- SUBCOMPONENTS ---
 /** One unit's moves, in the order it cycles them, each with its effects. */
-const UnitMoveList = ({ heroId }: { heroId: HeroId }) => (
+const UnitMoveList = ({ heroId, might }: { heroId: HeroId; might: number | undefined }) => (
   <ol className="unit-move-list">
-    {describeHeroMoveList(heroId).map((move, index) => (
+    {describeHeroMoveList(heroId, might).map((move, index) => (
       <li key={index} data-signature={move.isSignature || undefined}>
         <span className="unit-move-name">
           <span className="unit-move-step">{index + 1}</span>
@@ -50,9 +51,9 @@ const UnitMoveList = ({ heroId }: { heroId: HeroId }) => (
 );
 
 /** A unit's stats as label / value rows; a trait's rules sit under it. */
-const UnitStatList = ({ heroId }: { heroId: HeroId }) => (
+const UnitStatList = ({ heroId, might }: { heroId: HeroId; might: number | undefined }) => (
   <dl className="unit-stat-list">
-    {describeUnitStats(heroId).map((stat, index) => (
+    {describeUnitStats(heroId, might).map((stat, index) => (
       <div key={index}>
         <dt>{stat.label}</dt>
         <dd>{stat.value}</dd>
@@ -66,16 +67,15 @@ const UnitStatList = ({ heroId }: { heroId: HeroId }) => (
 type RenderSprite = (action?: HeroAction | null) => ReactNode;
 
 /**
- * The Sprite tab. A boss loops through its moves with the same
- * animations it plays in the arena, naming each; anyone else stands still.
+ * The Sprite tab loops the battlefield poses for bosses and regional units.
  */
 const UnitSprite = ({ heroId, renderSprite }: { heroId: HeroId; renderSprite: RenderSprite }) => {
-  const isBoss = getHero(heroId).tier === 'boss';
-  const { moveName, action } = useMoveShowcase(heroId, isBoss);
+  const isAnimated = getHero(heroId).tier === 'boss' || !!regionalSpriteOf(heroId);
+  const { moveName, action } = useMoveShowcase(heroId, isAnimated);
   return (
     <div className="unit-sprite">
-      {renderSprite(isBoss ? action : undefined)}
-      {isBoss && <p className="unit-sprite-move" aria-live="polite">{moveName}</p>}
+      {renderSprite(isAnimated ? action : undefined)}
+      {isAnimated && <p className="unit-sprite-move" aria-live="polite">{moveName}</p>}
     </div>
   );
 };
@@ -90,16 +90,19 @@ export const UnitInfoTabs = ({ tab, onTab }: { tab: UnitInfoTab; onTab: (tab: Un
 );
 
 /** The chosen tab's view (admins also get the stat editor on Stats). */
-export const UnitInfoPanel = ({ heroId, renderSprite, tab }: { heroId: HeroId; renderSprite: RenderSprite; tab: UnitInfoTab }) => {
+export const UnitInfoPanel = ({ heroId, renderSprite, tab, might }: { heroId: HeroId; renderSprite: RenderSprite; tab: UnitInfoTab; might: number | undefined }) => {
   const isAdmin = useIsAdmin();
   // Bumped after an admin save so the stat list re-reads getHero.
   const [, refreshStats] = useReducer((count: number) => count + 1, 0);
   return (
     <div role="tabpanel" aria-label={UNIT_INFO_LABELS[tab]} className="grid gap-2">
       {tab === 'sprite' && <UnitSprite heroId={heroId} renderSprite={renderSprite} />}
-      {tab === 'moveset' && <UnitMoveList heroId={heroId} />}
-      {tab === 'stats' && isAdmin && <UnitStatEditor heroId={heroId} onSaved={refreshStats} />}
-      {tab === 'stats' && <UnitStatList heroId={heroId} />}
+      {tab === 'moveset' && <UnitMoveList heroId={heroId} might={might} />}
+      {tab === 'stats' && <UnitStatList heroId={heroId} might={might} />}
+      {tab === 'stats' && isAdmin && <details>
+        <summary className="cursor-pointer text-sm">Edit base stats</summary>
+        <UnitStatEditor heroId={heroId} onSaved={refreshStats} />
+      </details>}
     </div>
   );
 };

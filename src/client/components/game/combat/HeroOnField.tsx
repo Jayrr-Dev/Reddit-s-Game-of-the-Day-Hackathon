@@ -45,6 +45,7 @@ import {
   type HeroAction,
   type HeroActionStyle,
 } from '../../../content/heroLooks';
+import { regionalAspectOf } from '../../../content/regionalSprites';
 import { bossIntroIdOf } from '../../../content/bossIntros';
 import { ASSASSIN_ART, BODY_HEIGHT, BODY_WIDTH, figureAspect, headTopShare } from '../../../lib/heroFigure';
 import { FIGURE_BOUNDS } from '../../../content/figureBounds';
@@ -475,6 +476,17 @@ const bodyStyleOf = (unit: HeroUnit, size: HeroSize): CSSProperties => {
       height,
       aspectRatio: figureAspect(size),
       bottom: `min(0px, calc(${footPosition} + 14px - ${height} * 1.185))`,
+    };
+  }
+  const regionalAspect = regionalAspectOf(unit.heroId);
+  if (regionalAspect) {
+    // Size from the WebP rather than confining an upright character to a
+    // wide boss box, or a mounted unit to a narrow humanoid box.
+    const width = isBoss(unit) ? 145 : size > 1 ? 112 : 84;
+    const tall = isBoss(unit) ? 1.11 : size > 1 ? 1.05 : 0.92;
+    return {
+      height: `min(${100 * scale * tall}cqh, ${width / regionalAspect}cqw)`,
+      aspectRatio: regionalAspect,
     };
   }
   const stage = isBoss(unit) ? bossStageOf(unit) : undefined;

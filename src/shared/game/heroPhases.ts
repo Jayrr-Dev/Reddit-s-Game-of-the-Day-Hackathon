@@ -1,4 +1,5 @@
 type CervielSupportId = 'grandangelCerviel' | 'cervielBow';
+import type { HeroId } from './heroes.ts';
 import type { HeroDef, HeroMove, HeroUnit } from './types.ts';
 
 /** A boss can cross a phase gate once, at zero HP by default. */
@@ -12,6 +13,12 @@ export function enterHeroSecondPhase(unit: HeroUnit, definition: HeroDef): HeroU
 
 export function movesForHeroPhase(unit: HeroUnit, definition: HeroDef) {
   return unit.phase === 2 && definition.secondPhase ? definition.secondPhase.moves : definition.moves;
+}
+
+/** Story Mode's echoes support Cerviel without matching his own might. */
+export function summonedMightOf(parent: HeroId, summon: HeroId, might: number, storyMode?: boolean) {
+  return storyMode && parent === 'cervielSword' && (summon === 'grandangelCerviel' || summon === 'cervielBow')
+    ? might * .55 : might;
 }
 
 /** Staff and Bow occupy opposite back-line flanks and only Sword can call them. */

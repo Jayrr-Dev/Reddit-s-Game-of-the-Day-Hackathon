@@ -254,4 +254,7 @@ export const allUnitPowers = (config: CostCurveConfig): UnitPower[] =>
  * default config's power, rounded. It reads getHero, so admin stat
  * edits (HP, Armor) show up as soon as they are saved.
  */
-export const powerLevelOf = (id: HeroId): number => Math.round(unitPower(COST_CURVE_CONFIG, id).power);
+export const powerLevelOf = (id: HeroId, encounterMight?: number): number => {
+  const might = encounterMight === undefined ? 1 : encounterMight * (getHero(id).innateMight ?? 1);
+  return Math.round(unitPower(COST_CURVE_CONFIG, id).power * might ** 2);
+};

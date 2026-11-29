@@ -1,5 +1,10 @@
 import { battleRewardMultiplier } from './battleTiers.ts';
 
+export const CAMPAIGN_REGION_NAMES = [
+  'Gilded Lowlands', 'Glacier March', 'Veiled Wilds', 'Threefold Reach', 'Dominion Escarpment',
+  'Astral Highlands', 'Dawnfire Basin', 'Twin Eclipse Range', 'World Summit',
+] as const;
+
 export const REGION_BALANCE = [
   // Starter-deck checks at actual arrival levels rule out the original full-deck estimates.
   { challenge: 6, arrival: 3, scale: 1.00, bossMight: 0.73, skirmishXp: 85 },

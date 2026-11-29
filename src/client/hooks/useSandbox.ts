@@ -62,6 +62,7 @@ type SandboxEvent =
       seed: number;
       heroIds: readonly HeroId[];
       startsInPlace: boolean;
+      storyMight?: number;
     }
   | { type: 'deck'; seed: number; deckId: SandboxDeckId }
   | { type: 'access'; access: UnlockAccess };
@@ -112,7 +113,7 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
   }
   if (event.type === 'reshuffle' || event.type === 'summon') {
     const combat = event.type === 'reshuffle' ? createSandbox(event.seed, source, character.traits, character.equipment, character.traitNodes, allowed, character.skillPicks)
-      : createSandboxWith(event.seed, event.heroIds, event.startsInPlace, source, character.traits, character.equipment, character.traitNodes, character.skillPicks);
+      : createSandboxWith(event.seed, event.heroIds, event.startsInPlace, source, character.traits, character.equipment, character.traitNodes, character.skillPicks, event.storyMight);
     const fight = setTrainingInfiniteEnergy(setTrainingImmortal(combat, state.immortal), state.infiniteEnergy);
     return { ...state, combat: fight, opening: fight, pendingHorde: null, round: state.combat ? round + 1 : round };
   }
@@ -224,8 +225,8 @@ export const useSandbox = (access: UnlockAccess) => {
    * in as usual or (startsInPlace) already in their home lines.
    */
   const summon = useCallback(
-    (heroIds: readonly HeroId[], startsInPlace = false) =>
-      send({ type: 'summon', seed: freshSeed(), heroIds, startsInPlace }),
+    (heroIds: readonly HeroId[], startsInPlace = false, storyMight?: number) =>
+      send({ type: 'summon', seed: freshSeed(), heroIds, startsInPlace, ...(storyMight !== undefined && { storyMight }) }),
     []
   );
 

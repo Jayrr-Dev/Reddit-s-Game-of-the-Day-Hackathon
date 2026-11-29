@@ -4,7 +4,7 @@ The nine challenge levels stay at **6, 14, 23, 32, 42, 52, 63, 74, 85**. The lev
 
 ## Power curve
 
-Power below is an estimate, not an in-combat damage value or proof of a win rate. It uses the existing badge model multiplied by encounter might squared. The badge in Illusion Training represents the base unit. Real fights include positioning, summons, Guard, staggered reinforcements, and mechanical counters that this score does not fully price.
+Power below is an estimate, not an in-combat damage value or proof of a win rate. It uses the existing badge model multiplied by encounter might squared. Illusion Training's Units tab uses the selected Story encounter: exact capital and named-encounter might, or a representative generated reinforcement wave for that region. Units not found in the campaign still show base training stats. The same strength is used when entering the solo fight. Real fights include positioning, summons, Guard, staggered reinforcements, and mechanical counters that this score does not fully price.
 
 | Region | Challenge level | Base mob scale | Original boss estimate | Preview estimate |
 | --- | ---: | ---: | ---: | ---: |

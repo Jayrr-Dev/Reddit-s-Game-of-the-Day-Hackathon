@@ -18,7 +18,7 @@
 
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, newTaxiarch, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
-import { enterHeroSecondPhase, movesForHeroPhase } from './heroPhases.ts';
+import { enterHeroSecondPhase, movesForHeroPhase, summonedMightOf } from './heroPhases.ts';
 import { afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, magicAccuracyBonusOf, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
 import { appendCombatHistory, closeTrainingDamageRound, recordEffects } from './combatHistory.ts';
 import {
@@ -2206,10 +2206,7 @@ const summonHeroes = (
   const marked = effect.onceAt ? updateHeroes(state, [summoner.uid], unit => ({
     ...unit, summonedOnceIds: [...(unit.summonedOnceIds ?? []), effect.heroId],
   })) : state;
-  // In Story Mode his two echoes are support, not two extra boss-strength units.
-  const echo = state.campaignRules && summoner.heroId === 'cervielSword' &&
-    (effect.heroId === 'grandangelCerviel' || effect.heroId === 'cervielBow');
-  const summonMight = echo ? summoner.might * .55 : summoner.might;
+  const summonMight = summonedMightOf(summoner.heroId, effect.heroId, summoner.might, state.campaignRules);
   const summoned = seats.map(({ row, col }, index): HeroUnit => ({
     ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight),
     row,

@@ -6,7 +6,7 @@
 // ===================================================================
 
 import { disruptBonusOf } from './skills.ts';
-import { taxiarchMagicFactor } from './mikhaelCampaign.ts';
+import { newTaxiarch, taxiarchMagicFactor, taxiarchMoves } from './mikhaelCampaign.ts';
 import { healingAmount } from './character.ts';
 import { preferredRow, targetRuleOf } from './battlefield.ts';
 import { bonusUsesOf, isSpellpierceOn, volleyHitsOf } from './skills.ts';
@@ -22,7 +22,7 @@ import {
   dispellableBuffsOf,
   reapDamage,
 } from './combatant.ts';
-import { foldPerHitAfflictions, getHero, type HeroId } from './heroes.ts';
+import { foldPerHitAfflictions, getHero, MIKHAEL_FINAL_JUDGMENT, type HeroId } from './heroes.ts';
 import { APOSTLES_GATE_COUNT, APOSTLES_GATE_VOLLEYS, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
 import { cardHasKeyword, foldImbuedDamage, guardApplications, imbuedEffects, piercingCountOf } from './imbue.ts';
 import {
@@ -1410,12 +1410,15 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
  * the same describeMove as the battlefield chips, so the Units tab's
  * info can never disagree with a fight.
  */
-export const describeHeroMoveList = (heroId: HeroId): MoveIntent[] => {
+export const describeHeroMoveList = (heroId: HeroId, might?: number): MoveIntent[] => {
   const hero = getHero(heroId);
-  const unit: HeroUnit = { ...createHeroUnit(heroId, 0, 1), row: hero.row, col: 0 };
+  const unit: HeroUnit = { ...createHeroUnit(heroId, 0, might ?? 1), row: hero.row, col: 0 };
   const firstPhase = hero.moves.map((heroMove) => describeMove(unit, heroMove));
-  const secondPhase = (hero.secondPhase?.moves ?? []).map((heroMove) => {
-    const move = describeMove({ ...unit, phase: 2, row: hero.secondPhase?.row ?? unit.row }, heroMove);
+  const taxiarch = might !== undefined && heroId === 'archangelMikhael';
+  const phaseMoves = hero.secondPhase?.moves ?? [];
+  const secondPhase = (taxiarch ? taxiarchMoves(phaseMoves, MIKHAEL_FINAL_JUDGMENT) : phaseMoves).map((heroMove) => {
+    const move = describeMove({ ...unit, phase: 2, row: hero.secondPhase?.row ?? unit.row,
+      ...(taxiarch && { taxiarch: newTaxiarch() }) }, heroMove);
     return { ...move, name: SECOND_PHASE_PREFIX + move.name };
   });
   return [...firstPhase, ...secondPhase];
