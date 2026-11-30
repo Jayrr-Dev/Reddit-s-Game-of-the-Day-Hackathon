@@ -12,15 +12,15 @@ import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } fro
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
 import { characterBonuses, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
-import { drawCards, combatOutcome, endTurn, finishPlayerTurn, playCard, startCombat, startPlayerTurn } from './combat.ts';
+import { createHeroUnit, drawCards, combatOutcome, endTurn, finishPlayerTurn, playCard, startCombat, startPlayerTurn } from './combat.ts';
 import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, unitTypeOf, type HeroId } from './heroes.ts';
 import { move } from './movement.ts';
 import { nextInt, pickWeighted, type RngState } from './rng.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS, PLAYER_MAX_HP } from './rules.ts';
-import { PASSIVE_INFO, preferredPositionLabel } from './describe.ts';
+import { describeHeroMoveList, PASSIVE_INFO, preferredPositionLabel } from './describe.ts';
 import type { MoveAction, PlayCardAction } from './run.ts';
 import type { CardId } from './cards.ts';
-import { isCustomDeckList, sandboxDeckCards, type SandboxDeckId } from './sandboxDecks.ts';
+import { isCustomDeckList, trainingDeckCards, type SandboxDeckId } from './sandboxDecks.ts';
 import type { SkillPick } from './skills.ts';
 import type { CombatState, HeroTier, HeroUnit, UnitType } from './types.ts';
 
@@ -452,12 +452,17 @@ export const groupUnitsByUnitType = (heroIds: readonly HeroId[] = ALL_HERO_IDS):
  * It starts in its home line, like the scenarios do; the blurb names
  * that line so the Units tab shows where each unit prefers to fight.
  */
+export const soloUnitSummary = (heroId: HeroId, might?: number) => {
+  const hp = might === undefined ? getHero(heroId).maxHp : createHeroUnit(heroId, 0, might).maxHp;
+  return unitRankLabel(heroId) + ' · ' + hp + ' HP · ' + preferredPositionLabel(heroId);
+};
+
 export const soloUnitScenario = (heroId: HeroId): SandboxScenario => {
   const hero = getHero(heroId);
   return {
     id: 'unit:' + heroId,
     name: hero.name,
-    blurb: unitRankLabel(heroId) + ' · ' + hero.maxHp + ' HP · ' + preferredPositionLabel(heroId),
+    blurb: soloUnitSummary(heroId),
     heroIds: [heroId],
     startsInPlace: true,
   };
@@ -474,7 +479,7 @@ const columnsLabel = (size: number): string => size + (size === 1 ? ' column' : 
  * the hero catalog: rank, kind, HP, line, width, speed, armor (when it
  * has any) and one row per built-in trait.
  */
-export const describeUnitStats = (heroId: HeroId): UnitStat[] => {
+export const describeUnitStats = (heroId: HeroId, might?: number): UnitStat[] => {
   const hero = getHero(heroId);
   const traits = (hero.passives ?? []).map((passive) => ({
     label: 'Trait',
@@ -484,12 +489,12 @@ export const describeUnitStats = (heroId: HeroId): UnitStat[] => {
   return [
     { label: 'Rank', value: unitRankLabel(heroId) },
     { label: 'Unit type', value: UNIT_TYPE_LABELS[unitTypeOf(heroId)] },
-    { label: 'HP', value: String(hero.maxHp) },
+    { label: 'HP', value: String(might === undefined ? hero.maxHp : createHeroUnit(heroId, 0, might).maxHp) },
     { label: 'Preferred line', value: preferredPositionLabel(heroId) },
     { label: 'Size', value: columnsLabel(hero.size) },
     { label: 'Speed', value: String(hero.speed), info: 'Higher acts **earlier** on the heroes\' turn' },
     ...(hero.armor ? [{ label: 'Armor', value: String(hero.armor) }] : []),
-    { label: 'Moves', value: String(hero.moves.length + (hero.secondPhase?.moves.length ?? 0)) },
+    { label: 'Moves', value: String(might === undefined ? hero.moves.length + (hero.secondPhase?.moves.length ?? 0) : describeHeroMoveList(heroId, might).length) },
     ...traits,
   ];
 };
@@ -546,7 +551,7 @@ const sandboxSetup = (
     ...(equipment && { equipment }),
     ...(traitNodes && { traitNodes }),
     ...(skillPicks && { skillPicks }),
-    deck: typeof deckId === 'string' ? sandboxDeckCards(deckId) : [...deckId],
+    deck: typeof deckId === 'string' ? trainingDeckCards(deckId) : [...deckId],
     heroIds,
     might: 1,
     seed,
@@ -622,9 +627,12 @@ export const createSandboxWith = (
   traits?: Traits,
   equipment?: Equipment,
   traitNodes?: TraitNodes,
-  skillPicks?: readonly SkillPick[]
+  skillPicks?: readonly SkillPick[],
+  storyMight?: number,
 ): CombatState => {
-  const fresh = startCombat(sandboxSetup(heroIds, seed, deckId, traits, equipment, traitNodes, skillPicks));
+  const fresh = startCombat({ ...sandboxSetup(heroIds, seed, deckId, traits, equipment, traitNodes, skillPicks),
+    ...(storyMight !== undefined && { might: storyMight, campaignRules: true }),
+  });
   const placed = startsInPlace
     ? { ...fresh, heroes: walkHome(fresh.heroes) }
     : fresh;

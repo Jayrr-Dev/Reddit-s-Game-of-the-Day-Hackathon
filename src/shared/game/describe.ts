@@ -5,6 +5,8 @@
 // the UI can never disagree with the rules.
 // ===================================================================
 
+import { disruptBonusOf } from './skills.ts';
+import { newTaxiarch, taxiarchMagicFactor, taxiarchMoves } from './mikhaelCampaign.ts';
 import { healingAmount } from './character.ts';
 import { preferredRow, targetRuleOf } from './battlefield.ts';
 import { bonusUsesOf, isSpellpierceOn, volleyHitsOf } from './skills.ts';
@@ -20,7 +22,7 @@ import {
   dispellableBuffsOf,
   reapDamage,
 } from './combatant.ts';
-import { foldPerHitAfflictions, getHero, type HeroId } from './heroes.ts';
+import { foldPerHitAfflictions, getHero, MIKHAEL_FINAL_JUDGMENT, type HeroId } from './heroes.ts';
 import { APOSTLES_GATE_COUNT, APOSTLES_GATE_VOLLEYS, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
 import { cardHasKeyword, foldImbuedDamage, guardApplications, imbuedEffects, piercingCountOf } from './imbue.ts';
 import {
@@ -363,7 +365,7 @@ export const describeCardEffect = (
         ? damageOf(effect.amount, attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge)
         : effect.amount;
       const isAimed = target !== undefined && effect.target === 'one';
-      const raw = isAimed ? cardHitOn(target, perHit, cardDef, attacker?.skillPicks) : perHit;
+      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
       const amount = isAimed && !ignoresProtection && target.statuses.protection > 0 ? protectedAmount(target, raw) : raw;
       return `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
@@ -417,7 +419,7 @@ export const describeCardEffect = (
     case 'dispel':
       return `Dispel ${effect.amount}${areaWord(effect.target)}`;
     case 'disrupt':
-      return `Disrupt ${effect.amount}${areaWord(effect.target)}`;
+      return `Disrupt ${effect.amount + disruptBonusOf(attacker?.skillPicks)}${areaWord(effect.target)}`;
     case 'protect':
       return `Protection ${tierNumeral((attacker?.statuses.protection ?? 0) + 1)}`;
     case 'buff':
@@ -1109,6 +1111,7 @@ export type IntentKind =
   | 'soar'
   | 'pullPlayer'
   | 'knockBack'
+  | 'reload'
   | 'advance';
 
 /** The intent chip for each way a hero attack can land. */
@@ -1352,7 +1355,9 @@ const describeMove = (
 ): MoveIntent => ({
   name: heroMove.name,
   isSignature: heroMove.isSignature ?? false,
-  intents: foldPerHitAfflictions(heroMove.effects)
+  intents: heroMove.name === 'Reload' && !heroMove.effects.length
+    ? [{ kind: 'reload', text: '', label: 'Reloading. No attack this turn.' }]
+    : foldPerHitAfflictions(heroMove.effects)
     .flatMap((effect) => [
       markDisruptedIntent(describeHeroEffect(unit, effect, debuffBonus, player), heroSupportOutput(unit, effect)),
       ...perHitIntents(unit, effect),
@@ -1405,12 +1410,15 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
  * the same describeMove as the battlefield chips, so the Units tab's
  * info can never disagree with a fight.
  */
-export const describeHeroMoveList = (heroId: HeroId): MoveIntent[] => {
+export const describeHeroMoveList = (heroId: HeroId, might?: number): MoveIntent[] => {
   const hero = getHero(heroId);
-  const unit: HeroUnit = { ...createHeroUnit(heroId, 0, 1), row: hero.row, col: 0 };
+  const unit: HeroUnit = { ...createHeroUnit(heroId, 0, might ?? 1), row: hero.row, col: 0 };
   const firstPhase = hero.moves.map((heroMove) => describeMove(unit, heroMove));
-  const secondPhase = (hero.secondPhase?.moves ?? []).map((heroMove) => {
-    const move = describeMove({ ...unit, phase: 2, row: hero.secondPhase?.row ?? unit.row }, heroMove);
+  const taxiarch = might !== undefined && heroId === 'archangelMikhael';
+  const phaseMoves = hero.secondPhase?.moves ?? [];
+  const secondPhase = (taxiarch ? taxiarchMoves(phaseMoves, MIKHAEL_FINAL_JUDGMENT) : phaseMoves).map((heroMove) => {
+    const move = describeMove({ ...unit, phase: 2, row: hero.secondPhase?.row ?? unit.row,
+      ...(taxiarch && { taxiarch: newTaxiarch() }) }, heroMove);
     return { ...move, name: SECOND_PHASE_PREFIX + move.name };
   });
   return [...firstPhase, ...secondPhase];

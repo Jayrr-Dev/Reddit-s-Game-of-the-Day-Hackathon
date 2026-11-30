@@ -3195,21 +3195,21 @@ function knockbackFight(card: CardId, row: HeroUnit['row'] = 'front') {
 }
 
 void test('Knockback deals a separate 25% damage per row actually moved', () => {
-  for (const [start, moved, extra] of [['front', 'horizon', 8], ['back', 'horizon', 4]] as const) {
+  for (const [start, moved, hitHp, extra] of [['front', 'horizon', 484, 8], ['back', 'horizon', 482, 5]] as const) {
     const base = knockbackFight('ruin', start);
-    // Lunge lets Ruin reach the midline to test a two-row push with only one row free.
+    // Lunge lets Ruin reach the midline to test a two-row push with only one row free, and buffs the hit.
     const battle = start === 'front' ? base : { ...base, player: { ...base.player, skillPicks: [{ branch: 1, tier: 3, slot: 1 }] } };
     const uid = battle.heroes[0]!.uid;
     const impacts: { index: number; uids: readonly number[] }[] = [];
     const [hit, push, impact, done] = playCardSteps(battle, 0, uid, undefined, undefined,
       (index, uids) => impacts.push({ index, uids }));
     assert.deepEqual(impacts, [{ index: 2, uids: [uid] }]);
-    assert.equal(hit?.heroes[0]?.hp, 484, 'base hit first');
+    assert.equal(hit?.heroes[0]?.hp, hitHp, 'base hit first');
     assert.equal(hit?.heroes[0]?.row, start);
-    assert.equal(push?.heroes[0]?.hp, 484, 'move before bonus damage');
+    assert.equal(push?.heroes[0]?.hp, hitHp, 'move before bonus damage');
     assert.equal(push?.heroes[0]?.row, moved);
-    assert.equal(impact?.heroes[0]?.hp, 484 - extra);
-    assert.equal(done?.heroes[0]?.hp, 484 - extra);
+    assert.equal(impact?.heroes[0]?.hp, hitHp - extra);
+    assert.equal(done?.heroes[0]?.hp, hitHp - extra);
   }
 });
 

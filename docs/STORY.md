@@ -16,11 +16,13 @@ The Seven Lords of Sin were once mortal. Each proved that no mortal surpassed th
 
 Every hundred years, each Lord must prove they are still the greatest sinner in their domain. Those who fail lose their immortality.
 
+In the secret trials they fight to test the player, relieve their boredom, or answer a provocation. Losing a duel sends a Sin back to Hell; it is not a death or a transfer of their title.
+
 The other six Sins barely know the new Lord of Wrath. They can feel the strength of his sin and respect it. Show that recognition in their dialogue without implying friendship, shared history, or firsthand knowledge of his private grief.
 
 ## The protagonist
 
-**The player is the current Lord of Wrath.** Xatan only recently granted him immortality. He succeeded the previous Wrath, who held the title for seven hundred years, one of the longest reigns in its history. People cannot fathom how a nameless survivor could have unseated him. How the succession happened remains a mystery.
+**The player is the current Lord of Wrath.** Xatan only recently granted him immortality. He succeeded the previous Wrath, who held the title for seven hundred years, one of the longest reigns in its history. People cannot fathom how a nameless survivor could have unseated him. How the succession happened remains a mystery. The former Lord is a separate person. He guards the Seventh Seal after the other six trials are won and returns to Hell when beaten. The encounter need not say how he still has passage there.
 
 Whenever Wrath dies, he is sent back to Hell. Xatan's gift of immortality lets him return from there and resume his conquest.
 

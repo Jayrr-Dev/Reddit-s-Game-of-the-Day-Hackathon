@@ -20,7 +20,7 @@ import {
   CUSTOM_DECK_LIMIT,
   type CustomTrainingDeck,
 } from '../../../shared/game/sandboxDecks';
-import { CARD_LOOK } from '../../content/visuals';
+import { CARD_LOOK, RARITY_ORDER } from '../../content/visuals';
 import {
   deckZoneProps,
   useDeckDrag,
@@ -206,7 +206,7 @@ const CatalogFilters = ({
 );
 
 // --- FILTERED CATALOG ---
-/** Cards matching every search word and keyword, grouped by type A to Z. */
+/** Cards grouped by type, then ordered by rarity with names A to Z within a tier. */
 const useCatalogGroups = (query: string, keywords: string[], pool: CardPool | 'all') => {
   const words = normalizeSearch(query).split(' ').filter(Boolean);
   const visible = SEARCH_INDEX.filter(
@@ -215,7 +215,10 @@ const useCatalogGroups = (query: string, keywords: string[], pool: CardPool | 'a
       keywords.every((keyword) => labels.has(keyword)) &&
       words.every((word) => text.includes(word))
   ).map((card) => card.id);
-  return groupCardsByType(visible);
+  return groupCardsByType(visible).map(group => ({
+    ...group,
+    cards: group.cards.sort((a, b) => RARITY_ORDER[getCard(a).rarity] - RARITY_ORDER[getCard(b).rarity]),
+  }));
 };
 
 /** Builds a practice deck from the full card catalog. */

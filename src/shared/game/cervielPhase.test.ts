@@ -50,6 +50,22 @@ void test('Cerviel starts alone, then summons Staff left and Bow right once', ()
   }
 }));
 
+void test('Story mode scales the two echoes independently of Cerviel', () => fixture(state => {
+  const battle = (campaignRules?: true) => endTurn(endTurn({
+    ...state,
+    ...(campaignRules && { campaignRules }),
+    heroes: state.heroes.map(unit => ({ ...unit, might: 2 })),
+  }));
+  const story = battle(true);
+  const training = battle();
+  assert.equal(get(story, sword).might, 2);
+  for (const echo of [staff, bow]) {
+    assert.equal(get(story, echo).might, 1.1);
+    assert.equal(get(training, echo).might, 2);
+    assert.equal(get(story, echo).summonerUid, get(story, sword).uid);
+  }
+}));
+
 void test('First lethal hit changes phase without a kill, preserves targeting; second is final', () => fixture(state => {
   const above = withHero(state, sword, u => ({ ...u, hp: 20 }));
   assert.equal(enterHeroSecondPhase(get(above, sword), getHero(sword)).phase, undefined);

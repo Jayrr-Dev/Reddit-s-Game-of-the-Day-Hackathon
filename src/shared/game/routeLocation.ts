@@ -29,6 +29,43 @@ const SPECIAL = {
   champion: ['Throne Hall', 'One set of footprints leads up to the throne.'],
 } as const;
 
+// --- CAMPAIGN ATLAS ---
+const CAMPAIGN_FIELDS = [
+  ["Village Green","King's Road","River Bridge","Wayside Road","Birch Grove","Old Aqueduct"],
+  ["Snowfield","Frozen Lake","Ice Cave","Mountain Pass","Birch Grove","Snowfield"],
+  ["Elven Forest","Marsh","Deep Forest","Birch Grove","Marsh","Elven Forest"],
+  ["Cathedral Nave","Royal Court","Monastery","Old Aqueduct","City Square","Cathedral Nave"],
+  ["Dwarf Forge Hall","Volcanic Pass","Mines","Cave","Dungeon","Mines"],
+  ["Starfall Plateau","Ancient Ruins","Mountain Pass","Ancient Ruins","Old Aqueduct","Ancient Ruins"],
+  ["Desert Palace","Dune Sea","Ancient Ruins","Fallen City","Oasis","Desert Palace"],
+  ["Dragon Roost","Mountain Pass","Volcanic Pass","Fallen City","Mountain Pass","Dragon Roost"],
+  ["Throne Hall","Castle Gates","Fallen City","Mountain Pass","Castle Gates","Throne Hall"],
+] as const;
+
+const FIELD_FLAVOUR: Readonly<Record<string, string>> = {
+  Snowfield: 'No tracks lead away from the cairns.',
+  'Frozen Lake': 'The ice sings beneath the wind.',
+  'Ice Cave': 'Lamplight moves behind the frozen walls.',
+  'Cathedral Nave': 'A warm light cuts through the empty nave.',
+  'Dwarf Forge Hall': 'The great forge is still burning.',
+  'Starfall Plateau': 'The highlands catch the light of falling stars.',
+  Oasis: 'The palms bend toward a pool untouched by the wind.',
+  'Desert Palace': 'Sand drifts against the doors of the royal court.',
+  'Dragon Roost': 'Ash swirls beneath the shadows of two eclipses.',
+};
+
+/** Both branches use local terrain. Keep the Oasis at stop three. */
+export function campaignFieldLocation(stop: number, option: number, region?: RegionChoice) {
+  const index = regionIndexOf(stop);
+  const field = CAMPAIGN_FIELDS[index] ?? CAMPAIGN_FIELDS[0];
+  const step = (stop - 1) % STOPS_PER_REGION;
+  const isAlternate = region === 1 && index > 0;
+  const side = option === 1 ? 1 : 0;
+  const phase = isAlternate && index !== 6 ? 1 : 0;
+  const name = field[(step * 2 + phase + side) % field.length] ?? field[0];
+  return { name, flavour: FIELD_FLAVOUR[name] ?? 'The road to the capital passes through here.' };
+}
+
 // --- LOOKUP ---
 /** The map name and flavour line for one stop's chosen option. */
 export const stopLocation = (stop: number, option: number, kind: StopKind, region?: RegionChoice) => {

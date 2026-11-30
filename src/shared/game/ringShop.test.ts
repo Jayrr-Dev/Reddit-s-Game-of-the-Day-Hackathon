@@ -1,6 +1,6 @@
 import test from 'node:test';
 import { availableCarryCards, isTestCarryCardId, seededAdminCarryCards } from './carryCards.ts';
-import { ALL_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
+import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
 import assert from 'node:assert/strict';
 import { ADMIN_SHOP_GOLD, MYSTERY_BOX_PRICE, offerTestShopFruit, testShopFruit, testShopStockKey, assignPandoraEffect, claimPandoraBounty, openedShopBoxes, pandoraStock, shopGoldBalance, TEMP_RING_IDS, goldAfterPurchases, quotePurchase, quoteShopPurchase, readPurchases, readShopWallet, shopCardRarity, shopOffers, shopRingIds, selectCarryCards } from './ringShop.ts';
 import { createRun, replayRun, runReducer } from './run.ts';
@@ -211,7 +211,7 @@ test('a fresh admin shop visit carries two Imbues and two regular cards without 
 });
 
 
-void test('Metatron can offer every playable card and Imbues make up most card offers', () => {
+void test('Metatron can offer every non-preview playable card and Imbues make up most card offers', () => {
   const seen = new Set<string>();
   let count = 0, imbues = 0;
   for (let i = 0; i < 12000; i++) {
@@ -223,7 +223,7 @@ void test('Metatron can offer every playable card and Imbues make up most card o
     if (getCard(offer.cardId).type === 'imbue') imbues++;
     assert.equal(offer.rarity, shopCardRarity(offer.cardId));
   }
-  assert.deepEqual(seen, new Set(ALL_CARD_IDS.filter(isCardInPlay)));
+  assert.deepEqual(seen, new Set(ALL_CARD_IDS.filter(id => isCardInPlay(id) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id))));
   assert.ok(imbues / count > .60 && imbues / count < .70, String(imbues / count));
 });
 

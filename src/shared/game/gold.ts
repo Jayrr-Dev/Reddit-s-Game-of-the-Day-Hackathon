@@ -6,7 +6,7 @@ import { battleRewardMultiplier, KEEP_FIGHTING_GOLD_RATE } from './battleTiers.t
 import { XP_PER_VICTORY } from './rules.ts';
 
 export type GoldEncounter = Extract<StopKind, 'horde' | 'elite' | 'champion'>;
-export type GoldVictory = { stop: number; encounter: GoldEncounter; battle?: number; waves?: number; pushes?: number };
+export type GoldVictory = { stop: number; encounter: GoldEncounter; battle?: number; waves?: number; pushes?: number; xp?: number };
 
 export const GOLD_RANGES = {
   horde: [10, 20],
@@ -23,14 +23,25 @@ export function goldRewardFor(runId: string, stop: number, encounter: GoldEncoun
 }
 
 /** One idempotent victory record stores whole Gold and exact binary XP steps. */
-export function scoreForVictory(gold: number, waves?: number): number {
+const CAMPAIGN_XP_MARKER = 0.75;
+const CAMPAIGN_XP_STEPS = 65536;
+
+export function scoreForVictory(gold: number, waves?: number, xp?: number): number {
+  if (xp !== undefined) {
+    // Keep the existing whole Gold and old tier fractions, with an exact binary slot for campaign XP.
+    return -(gold + CAMPAIGN_XP_MARKER + Math.min(xp, CAMPAIGN_XP_STEPS / 4 - 1) / CAMPAIGN_XP_STEPS);
+  }
   return -(gold + (battleRewardMultiplier(waves) - 1) / 4);
 }
 
 /** Older integer victory scores never carry bonus XP. */
 export function bonusXpFromVictoryScore(score: number): number {
   if (score >= 0) return 0;
-  return (-score - Math.floor(-score)) * 4 * XP_PER_VICTORY;
+  const fraction = -score - Math.floor(-score);
+  // Lifetime wins already credit the base XP; store only the difference.
+  return fraction >= CAMPAIGN_XP_MARKER
+    ? (fraction - CAMPAIGN_XP_MARKER) * CAMPAIGN_XP_STEPS - XP_PER_VICTORY
+    : fraction * 4 * XP_PER_VICTORY;
 }
 
 /** A verified ordinary victory occasionally drops an Apple for Metatron. */

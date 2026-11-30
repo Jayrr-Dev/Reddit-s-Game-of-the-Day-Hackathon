@@ -13,6 +13,7 @@
 // turn 4 (2). Nothing on turn 5. Turn 6: back to 0.
 // ===================================================================
 
+import { taxiarchPlayerLine } from './mikhaelCampaign.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
 import { addGuard, frostThaw } from './combatant.ts';
@@ -160,11 +161,15 @@ const spendRush = (player: Combatant): Combatant => ({
 
 /** True while the formation allows `move` (cost aside). */
 const isFormationFor = (state: CombatState, move: MovementId): boolean =>
-  state.heroes.length > 0 && MOVEMENTS[move].fitsFormation(state.heroes);
+  state.heroes.some(unit => unit.taxiarch)
+    ? move === 'backStep' ? taxiarchPlayerLine(state) < 2 : taxiarchPlayerLine(state) > 0 || MOVEMENTS[move].fitsFormation(state.heroes)
+    : state.heroes.length > 0 && MOVEMENTS[move].fitsFormation(state.heroes);
 
 /** The movement the field offers right now, if any (cost aside). */
 export const offeredMovement = (state: CombatState): MovementId | null =>
-  MOVEMENT_IDS.find((move) => isFormationFor(state, move)) ?? null;
+  state.heroes.some(unit => unit.taxiarch) && taxiarchPlayerLine(state) < 2
+    ? 'backStep'
+    : MOVEMENT_IDS.find((move) => isFormationFor(state, move)) ?? null;
 
 /**
  * Why an offered move can't be made at all (cost aside), or null. A
@@ -207,8 +212,9 @@ const shiftFormation = (state: CombatState, moveId: MovementId) => {
   const previous = new Map(
     state.heroes.map((unit) => [unit.uid, unit])
   );
+  const tactical = state.heroes.some(unit => unit.taxiarch);
   const distance = Math.max(
-    0,
+    tactical ? 1 : 0,
     ...heroes.map(unit => {
       const prior = previous.get(unit.uid);
       if (!prior) return 0;
@@ -222,6 +228,7 @@ const shiftFormation = (state: CombatState, moveId: MovementId) => {
   return {
     heroes,
     travelRows,
+    ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? 1 : -1))) }),
     player: {
       ...state.player,
       statuses: { ...state.player.statuses, move: 0 },
@@ -235,7 +242,7 @@ const shiftFormation = (state: CombatState, moveId: MovementId) => {
  */
 const skillGrant = (state: CombatState, moveId: MovementId): CombatState => {
   const guard =
-    moveId === 'charge' ? chargeGuardOf(state.player.skillPicks) : 0;
+    moveId === 'charge' ? chargeGuardOf(state.player.skillPicks, state.player.maxHp) : 0;
   if (guard) return { ...state, player: addGuard(state.player, guard) };
   const stacks = moveId === 'backStep' ? iFramesOf(state.player.skillPicks) : 0;
   if (!stacks) return state;

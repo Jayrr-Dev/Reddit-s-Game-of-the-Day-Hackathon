@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CARD_POOL_LABELS, getCard, isKeywordOn, type CardId } from '../../../shared/game/cards';
 import { cardConditionOf, describeCardRules, describeCardUse, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
-import { CARD_LOOK } from '../../content/visuals';
+import { CARD_LOOK, RARITY_LABEL } from '../../content/visuals';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
@@ -49,7 +49,7 @@ export const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => voi
         <div className="card-inspection-summary">
           <div className="card-inspection-preview" aria-hidden="true" inert><CardView cardId={id} /></div>
           <div>
-            <p className="card-inspection-meta">{[card.rarity, CARD_LOOK[card.type].typeName, card.element ?? card.edge].filter(Boolean).join(' · ')}</p>
+            <p className="card-inspection-meta">{[RARITY_LABEL[card.rarity], CARD_LOOK[card.type].typeName, card.element ?? card.edge].filter(Boolean).join(' · ')}</p>
             <p className="card-inspection-energy stat-ink" data-stat="energy"><Glyph name="bolt" /> {card.cost} energy</p>
             <p className="card-inspection-meta">Card Pool: {CARD_POOL_LABELS[card.pool]}</p>
             <h3>Effects</h3>

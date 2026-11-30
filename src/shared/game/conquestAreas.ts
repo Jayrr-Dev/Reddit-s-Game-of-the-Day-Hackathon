@@ -1,19 +1,21 @@
 import { isChampionStop, regionIndexOf, routeOptions, stopSeed, type Stop } from './kingdom.ts';
 import { regionChoices, type RegionChoice } from './regionRoutes.ts';
-import { stopLocation } from './routeLocation.ts';
+import { campaignFieldLocation, stopLocation } from './routeLocation.ts';
 import { nextInt, pickDistinct, pickOne } from './rng.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
-import { CHAMPION_IDS, type HeroId } from './heroes.ts';
+import { CHAMPION_IDS, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { STOPS_PER_REGION } from './rules.ts';
 import { BATTLE_WAVES } from './battleTiers.ts';
+import { regionBalanceOf } from './regionBalance.ts';
+import { buildSecretBattles, makeSecretSite } from './secretEncounters.ts';
 export { BATTLE_WAVES, battleTierName } from './battleTiers.ts';
 
-export const CONQUEST_VERSION = 3;
-export type ConquestVersion = 1 | 2 | typeof CONQUEST_VERSION;
+export const CONQUEST_VERSION = 4;
+export type ConquestVersion = 1 | 2 | 3 | typeof CONQUEST_VERSION;
 
 /** Old issued runs retain their original encounter generation. */
 export function isConquestVersion(value: unknown): value is ConquestVersion {
-  return value === 1 || value === 2 || value === CONQUEST_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION;
 }
 export const PURGATORY_ARENA_TITLE = 'The End of the World';
 export const PURGATORY_ARENA_LORE = 'The Sin rose from the ashes of this city. Mikhael waits amid what remains.';
@@ -39,9 +41,9 @@ export const AREA_BOSSES = ['tempestWyrm', 'fulgurDragonknight'] as const satisf
 export const CAMPAIGN_LENGTH = GRANDANGEL_BOSSES.length + ARCHANGEL_BOSSES.length;
 export const isLastRegion = (stop: number) => regionIndexOf(stop) === CAMPAIGN_LENGTH - 1;
 
-export type AreaSite = { name: string; map: string; flavour: string; kind: 'field' | 'depths' | 'city' | 'capital' | 'dragon'; dragon?: HeroId; cityBoss?: HeroId };
+export type AreaSite = { name: string; map: string; flavour: string; kind: 'field' | 'depths' | 'city' | 'capital' | 'dragon' | 'secret'; dragon?: HeroId; cityBoss?: HeroId; guardianMight?: number; secretBoss?: HeroId; secretLocked?: boolean };
 type Wave = { name: string; heroIds: readonly HeroId[]; might?: number };
-export type AreaBattle = { waves: readonly Wave[]; finish: 'elite' | 'location-boss' | 'region-boss' | 'dragon-boss' | 'endless-boss'; rooms: number; secrets: number };
+export type AreaBattle = { waves: readonly Wave[]; finish: 'elite' | 'location-boss' | 'region-boss' | 'dragon-boss' | 'endless-boss' | 'secret-boss'; rooms: number; secrets: number };
 
 /** The two routes at each tier each lead to their own capital city. */
 const CAPITAL_NAMES = [
@@ -55,9 +57,13 @@ const CAPITAL_NAMES = [
   ['Eclipse Court', 'Moonspire'],
   ['Heaven\'s Gate', 'The Last Citadel'],
 ] as const;
+const CAMPAIGN_CAPITAL_MAPS = [
+  'City Square', 'Castle Gates', 'Elven Forest', 'Royal Court', 'Throne Hall',
+  'Ancient Ruins', 'Desert Palace', 'Dragon Roost', 'Fallen City',
+] as const;
 const CAPITAL_MAPS = ['City Square', 'Castle Gates', 'Royal Court', 'Throne Hall', 'Fallen City'] as const;
 const CITY_MAPS = new Set<string>(['City Square', 'Fallen City', 'Castle Gates', 'Royal Court', 'Throne Hall']);
-const DEPTH_MAPS = new Set<string>(['Dungeon', 'Mines', 'Cave', 'Ancient Ruins']);
+const DEPTH_MAPS = new Set<string>(['Dungeon', 'Mines', 'Cave', 'Ancient Ruins', 'Ice Cave', 'Dwarf Forge Hall']);
 
 type AreaLayout = readonly { rooms: number; secrets: number }[];
 const LAYOUTS = {
@@ -66,6 +72,7 @@ const LAYOUTS = {
   city: [{ rooms: 2, secrets: 0 }, { rooms: 3, secrets: 1 }],
   capital: [{ rooms: 2, secrets: 1 }, { rooms: 2, secrets: 0 }],
   dragon: [{ rooms: 2, secrets: 1 }],
+  secret: [{ rooms: 0, secrets: 0 }, { rooms: 0, secrets: 0 }],
 } as const satisfies Record<AreaSite['kind'], AreaLayout>;
 
 /** Reveals the fixed size of a site, not the contents of its secrets. */
@@ -75,12 +82,12 @@ export function areaCounts(site: AreaSite) {
 }
 
 /** A city's guardian is different from the region boss in the capital. */
-function regionBossWave(index: number): Wave {
+function regionBossWave(index: number, version: ConquestVersion): Wave {
   const boss = [...GRANDANGEL_BOSSES, ...ARCHANGEL_BOSSES][index] ?? ARCHANGEL_BOSSES.at(-1)!;
   return {
     name: index < GRANDANGEL_BOSSES.length ? 'Region Boss' : 'Final Boss',
     heroIds: [boss],
-    might: index < GRANDANGEL_BOSSES.length ? 0.42 + index * 0.11 : 1,
+    might: version >= 4 ? regionBalanceOf(index).bossMight : index < GRANDANGEL_BOSSES.length ? 0.42 + index * 0.11 : 1,
   };
 }
 
@@ -98,7 +105,7 @@ function dragonSite(key: string, stop: number): AreaSite | undefined {
   return { ...pickOne(next, DRAGON_SITES)[0], kind: 'dragon', flavour: 'An optional battle against a dragon. The road to the capital remains open.' };
 }
 
-type GuardedCity = { name: string; map: string; cityBoss: typeof LOCATION_BOSSES[number] };
+type GuardedCity = { name: string; map: string; cityBoss: HeroId; might?: number };
 
 /** Both roads meet a city guardian before the capital; the original right-hand cities stay in place. */
 const BOSS_LOCATIONS = [
@@ -122,25 +129,54 @@ const BOSS_LOCATIONS = [
     { name: 'High Vigil', map: 'Castle Gates', cityBoss: 'holyKing' }],
 ] as const satisfies readonly (readonly [GuardedCity, GuardedCity])[];
 
+// Give players a lower-pressure city guardian before the early capital gauntlet.
+const CAMPAIGN_GUARDED_CITIES = [
+  [{ ...BOSS_LOCATIONS[0][0], might: 0.59 }, { ...BOSS_LOCATIONS[0][1], might: 0.83 }],
+  [{ name: 'Frostwatch', map: 'Castle Gates', cityBoss: 'heroOfTheNorth', might: 1.34 },
+    { ...BOSS_LOCATIONS[1][1], map: 'Mountain Pass', might: 0.77 }],
+  [{ name: 'Veilcross', map: 'Elven Forest', cityBoss: 'elfQueen', might: 2.76 },
+    { ...BOSS_LOCATIONS[2][1], might: 1.26 }],
+  [{ name: 'The Reliquary', map: 'Cathedral Nave', cityBoss: 'abbess', might: 4.50 },
+    { name: "Khan's Bastion", map: 'Royal Court', cityBoss: 'twinAxeKnight' }],
+  [{ name: 'Redstone Gate', map: 'Dwarf Forge Hall', cityBoss: 'dwarfKing', might: 5.15 },
+    { name: 'The Ashkeep', map: 'Volcanic Pass', cityBoss: 'mageBorneAstra' }],
+  [{ ...BOSS_LOCATIONS[5][0], might: 4.42 },
+    { name: 'The High Observatory', map: 'Starfall Plateau', cityBoss: 'lightLordMori', might: 2.45 }],
+  [{ name: 'Embercrest', map: 'Dune Sea', cityBoss: 'heroOfTheSouth', might: 9.85 },
+    { name: 'The Sun Court', map: 'Desert Palace', cityBoss: 'desertPrince', might: 8.50 }],
+  [{ name: 'Vesper Gate', map: 'Dragon Roost', cityBoss: 'dragonRiderCaptain', might: 6.59 },
+    { name: 'Two-Sun Keep', map: 'Mountain Pass', cityBoss: 'mageBorneAzula', might: 5.65 }],
+  [{ ...BOSS_LOCATIONS[8][0], might: 3.95 }, BOSS_LOCATIONS[8][1]],
+] as const satisfies readonly (readonly [GuardedCity, GuardedCity])[];
+
 /** New routes converge at the capital. Legacy runs retain the old route roll. */
-export function conquestStops(key: string, stop: number, region?: RegionChoice, version: ConquestVersion = CONQUEST_VERSION): Stop[] {
+export function conquestStops(key: string, stop: number, region?: RegionChoice, version: ConquestVersion = CONQUEST_VERSION, includeSecret = false, secretCompleted = false): Stop[] {
   const index = regionIndexOf(stop);
+  const dayStop = stop % STOPS_PER_REGION;
+  const secret = version >= 4 && !secretCompleted && (dayStop === 3 || (includeSecret && (dayStop === 4 || dayStop === 0)))
+    ? makeSecretSite(index, includeSecret) : undefined;
+  const secretStop: Stop | undefined = secret && { kind: 'horde', heroIds: [], site: secret };
   if (isChampionStop(stop)) {
     const name = CAPITAL_NAMES[index]?.[region ?? 0] ?? 'The Last Citadel';
-    const map = CAPITAL_MAPS[(index + (region ?? 0) * 2) % CAPITAL_MAPS.length]!;
-    return [{ kind: 'champion', heroIds: [...regionBossWave(index).heroIds],
-      site: { name, map, flavour: 'Every road in this region ends at these gates.', kind: 'capital' } }];
+    const map = (version >= 4 ? CAMPAIGN_CAPITAL_MAPS[index] : undefined) ?? CAPITAL_MAPS[(index + (region ?? 0) * 2) % CAPITAL_MAPS.length]!;
+    const capital: Stop = { kind: 'champion', heroIds: [...regionBossWave(index, version).heroIds],
+      site: { name, map, flavour: 'Every road in this region ends at these gates.', kind: 'capital' } };
+    return secretStop ? [capital, secretStop] : [capital];
   }
-  const dragon = dragonSite(key, stop);
-  return routeOptions(key, stop).map((_, option) => {
+  const dragon = version < 4 ? dragonSite(key, stop) : undefined;
+  const choices = routeOptions(key, stop).map((_, option): Stop => {
     if (option === 1 && dragon) return { kind: 'horde', heroIds: [], site: dragon };
-    const location = stopLocation(stop, option, 'horde', region);
+    const location = version >= 4 ? campaignFieldLocation(stop, option, region) : stopLocation(stop, option, 'horde', region);
     const extraMaps = ['River Bridge', 'Castle Gates', 'City Square', 'Fallen City', 'Royal Court'];
-    const lateMap = index >= 6 ? regionChoices(index, true)[region ?? 0].map : undefined;
+    const lateMap = version < 4 && index >= 6 ? regionChoices(index, true)[region ?? 0].map : undefined;
     const hasGuardedCity = version >= 2 || (index < 7 && option === 1);
-    const bossSite = hasGuardedCity && stop % STOPS_PER_REGION === STOPS_PER_REGION - 1 ? BOSS_LOCATIONS[index]?.[option] : undefined;
-    if (bossSite) return { kind: 'horde', heroIds: [], site: { ...bossSite, kind: 'city',
-      flavour: 'A named guardian holds this location.' } };
+    const guardedCities: readonly (readonly [GuardedCity, GuardedCity])[] = version >= 4 ? CAMPAIGN_GUARDED_CITIES : BOSS_LOCATIONS;
+    const bossSite = hasGuardedCity && dayStop === STOPS_PER_REGION - 1 ? guardedCities[index]?.[option] : undefined;
+    if (bossSite) {
+      const { might, ...place } = bossSite;
+      return { kind: 'horde', heroIds: [], site: { ...place, kind: 'city',
+        ...(might !== undefined && { guardianMight: might }), flavour: 'A named guardian holds this location.' } };
+    }
     const map = lateMap
       ? (option === 0 ? lateMap : extraMaps[(stop - 1) % extraMaps.length]!) : location.name;
     const kind = CITY_MAPS.has(map) ? 'city' : DEPTH_MAPS.has(map) ? 'depths' : 'field';
@@ -148,6 +184,7 @@ export function conquestStops(key: string, stop: number, region?: RegionChoice, 
       name: map, map, kind, flavour: lateMap ? 'The capital lies beyond this road.' : location.flavour,
     } };
   });
+  return secretStop ? [...choices, secretStop] : choices;
 }
 
 const AREA_APPROACHES = [CONQUEST_SCENARIOS.sideStreetAmbush, CONQUEST_SCENARIOS.tollWatch] as const;
@@ -159,6 +196,8 @@ export const areaApproaches = (site: AreaSite) => hasAreaApproaches(site) ? AREA
 /** Builds a site's ordered sequence once; all its battles use the same map. */
 export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach): AreaBattle[] {
   const index = regionIndexOf(stop);
+  if (version >= 4 && site.kind === 'secret') return buildSecretBattles(index);
+  if (version >= 4) return buildRegionalBattles(site, dailyKey, stop, option, approach);
   const seed = stopSeed(dailyKey, 'area:' + option + ':' + site.name, stop);
   const opening = site.kind === 'capital' ? CONQUEST_SCENARIOS.cityGarrison
     : site.kind === 'city' ? CONQUEST_SCENARIOS.gateWatch
@@ -179,7 +218,7 @@ export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number,
       : waves;
     if (site.dragon) return { ...layout, finish: 'dragon-boss', waves: reinforce([{ name: 'Area Boss', heroIds: [site.dragon], might: 0.7 + index * 0.06 }]) };
     const elite = CHAMPION_IDS[(index + battle + (site.kind === 'depths' ? 2 : 0) + option) % CHAMPION_IDS.length]!;
-    const finale: Wave = regionBoss ? regionBossWave(index)
+    const finale: Wave = regionBoss ? regionBossWave(index, version)
       : cityBoss && site.cityBoss ? { name: 'City Boss', heroIds: site.cityBoss === 'lightLordMori' ? [site.cityBoss, 'paladin', 'hornedSentinel'] : [site.cityBoss], might: site.cityBoss === 'grandGriffon' ? 0.55 : 0.8 + index * 0.04 }
       : { name: 'Officer', heroIds: [elite], might: (stop <= 2 ? 0.52 : 0.82) + index * 0.12 };
     const reinforcement = site.kind === 'capital' ? (index >= 2 ? CONQUEST_SCENARIOS.capitalVanguard : CONQUEST_SCENARIOS.cityGarrison)
@@ -212,6 +251,101 @@ function fillBattleWaves(waves: Wave[], seed: number, stop: number, target: numb
     return { ...wave, might };
   });
   return [...waves.slice(0, -1), ...extras, waves.at(-1)!];
+}
+
+
+type RegionalRole = 'tank' | 'fighter' | 'assassin' | 'ranged' | 'mage' | 'support';
+type WaveLineup = { name: string; roles: readonly RegionalRole[] };
+
+const EARLY_LINEUPS: readonly WaveLineup[] = [
+  { name: 'Road Patrol', roles: ['fighter'] },
+  { name: 'Guard Detail', roles: ['tank'] },
+  { name: 'Renegade', roles: ['assassin'] },
+  { name: 'Lookout', roles: ['ranged'] },
+  { name: 'First Watch', roles: ['fighter', 'tank'] },
+];
+
+const REGIONAL_LINEUPS: readonly WaveLineup[] = [
+  { name: 'Shield Line', roles: ['tank', 'tank', 'fighter'] },
+  { name: 'Side Street Ambush', roles: ['fighter', 'assassin'] },
+  { name: 'Toll Watch', roles: ['tank', 'ranged'] },
+  { name: 'Spellguard', roles: ['tank', 'mage'] },
+  { name: 'Rearguard', roles: ['fighter', 'ranged', 'support'] },
+  { name: 'Crypt Wardens', roles: ['tank', 'assassin', 'mage'] },
+  { name: 'Ranged Retinue', roles: ['tank', 'ranged', 'ranged'] },
+  { name: 'Vanguard', roles: ['fighter', 'tank', 'mage', 'support'] },
+  { name: 'Assassin Patrol', roles: ['assassin', 'assassin', 'ranged'] },
+  { name: 'Company Guard', roles: ['tank', 'fighter', 'ranged', 'mage'] },
+  { name: 'City Garrison', roles: ['tank', 'fighter', 'support', 'ranged', 'mage'] },
+  { name: 'Bridge Retinue', roles: ['tank', 'fighter', 'assassin', 'ranged'] },
+  { name: 'Captain’s Retinue', roles: ['fighter', 'tank', 'assassin', 'ranged', 'mage', 'support'] },
+];
+
+const FALLBACK_UNITS: Readonly<Record<RegionalRole, HeroId>> = {
+  tank: 'shieldmaiden', fighter: 'squire', assassin: 'rogue', ranged: 'archer', mage: 'priest', support: 'bard',
+};
+
+const REGIONAL_HEAVY_UNITS = new Set<HeroId>([
+  'mammothRider', 'ivoryWerewolf', 'wolfCentaur', 'templar', 'inquisitor', 'runesmith',
+  'griffonKnight', 'archmage', 'sandStriderRider', 'wyvernRider',
+]);
+
+/** Draw each role from the region's own roster; keep classic grunts as a safety fallback. */
+function regionalWave(lineup: WaveLineup, index: number, seed: number, might: number): Wave {
+  const roster: Readonly<Partial<Record<RegionalRole, readonly HeroId[]>>> | undefined = REGIONAL_UNIT_IDS[index];
+  let rng = seed;
+  const heroIds: HeroId[] = [];
+  for (const role of lineup.roles) {
+    const pool = roster?.[role]?.filter(id => id !== 'dwarfCannon' || !heroIds.includes(id));
+    const [hero, next] = pickOne(rng, pool?.length ? pool : [FALLBACK_UNITS[role]]);
+    rng = next;
+    heroIds.push(hero);
+  }
+  // Wider packs multiply effective HP and actions together. Keep the crowd, not the spike.
+  const crowd = [1, 1, 1, .96, .86, .74, .62][heroIds.length] ?? .62;
+  const heavy = heroIds.reduce((count, id) => count + Number(REGIONAL_HEAVY_UNITS.has(id)), 0);
+  const composition = heroIds.includes('dwarfCannon') || heroIds.includes('apollyonSeraph') ? .73
+    : heavy > 1 ? .78 : heavy === 1 ? .91 : 1;
+  return { name: lineup.name, heroIds, might: Math.round(might * crowd * composition * 1000) / 1000 };
+}
+
+/** V4 uses local lineups, retains one-way approaches, and preserves legacy plans above. */
+function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, option: number, approach?: AreaApproach): AreaBattle[] {
+  const index = regionIndexOf(stop);
+  const { scale } = regionBalanceOf(index);
+  const step = (stop - 1) % STOPS_PER_REGION;
+  const warmup = stop <= 2;
+  const progress = 0.4 + (0.6 * step) / (STOPS_PER_REGION - 1);
+  return LAYOUTS[site.kind].map((layout, battle) => {
+    const seed = stopSeed(dailyKey, 'regional:' + option + ':' + site.name + ':' + battle, stop);
+    if (battle === 0 && approach !== undefined && hasAreaApproaches(site)) {
+      const lineup = REGIONAL_LINEUPS[approach + 1]!;
+      return { ...layout, finish: 'elite', waves: [regionalWave(lineup, index, seed, scale * progress * .72)] };
+    }
+    const cityBoss = site.kind === 'city' && battle === 1 ? site.cityBoss : undefined;
+    const regionBoss = site.kind === 'capital' && battle === 1;
+    const target = site.dragon || regionBoss ? BATTLE_WAVES.grand
+      : site.kind === 'capital' || cityBoss ? BATTLE_WAVES.regimental : BATTLE_WAVES.skirmish;
+    const pool = warmup ? EARLY_LINEUPS : REGIONAL_LINEUPS;
+    const opening = warmup ? EARLY_LINEUPS[0]! : REGIONAL_LINEUPS[(site.kind === 'capital' ? 10 : site.kind === 'city' ? 0 : site.kind === 'depths' ? 5 : 2)]!;
+    const [rotated] = pickDistinct(seed, pool.filter(row => row !== opening), pool.length - 1);
+    const waves = Array.from({ length: target - 1 }, (_, i) => {
+      const lineup = i === 0 ? opening : rotated[(i - 1) % rotated.length]!;
+      const intensity = warmup ? 0.83 + i * 0.08 : 0.67 + 0.30 * i / (target - 2);
+      return regionalWave(lineup, index, seed + i + 1, scale * progress * intensity * (index === 2 ? .86 : 1));
+    });
+    const finale = regionBoss ? regionBossWave(index, 4)
+      : cityBoss ? {
+        name: 'City Boss',
+        heroIds: cityBoss === 'lightLordMori' ? [cityBoss, 'paladin', 'hornedSentinel'] : [cityBoss],
+        might: site.guardianMight ?? scale * .9,
+      } satisfies Wave
+      : site.dragon ? { name: 'Area Boss', heroIds: [site.dragon], might: scale } satisfies Wave
+      : warmup ? { name: 'Officer', heroIds: [CHAMPION_IDS[(option + battle) % CHAMPION_IDS.length]!], might: .52 }
+      : regionalWave({ name: 'Officer’s Guard', roles: ['tank', 'fighter', 'support'] }, index, seed, scale * progress);
+    return { ...layout, waves: [...waves, finale],
+      finish: regionBoss ? 'region-boss' : cityBoss ? 'location-boss' : site.dragon ? 'dragon-boss' : 'elite' };
+  });
 }
 
 export type RoomEvent = { title: string; detail: string; heal?: number; reward?: 'horde' | 'elite'; secret?: true; greed?: true };

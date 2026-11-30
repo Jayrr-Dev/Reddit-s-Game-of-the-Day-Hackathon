@@ -1,0 +1,12 @@
+/* CAMPAIGN TAXIARCH */
+.taxiarch-tactics { position:absolute; inset:0; pointer-events:none; }
+.taxiarch-tactical-labels { position:absolute; top:13%; left:2%; max-width:36%; display:flex; flex-direction:column; gap:.13rem; color:#fbf2c7; font-size:clamp(9px, 1.7cqw, 12px); line-height:1.14; text-shadow:0 1px 3px #000, 1px 1px 2px #000; }
+.taxiarch-halo-label { font-weight:750; letter-spacing:.035em; }
+.taxiarch-storm { position:absolute; inset:0 0 35%; background:radial-gradient(ellipse at 50% 12%, #fff2ac75, #f9ca6848 27%, transparent 66%); animation:taxiarch-sky-glow 1.4s ease-in-out infinite alternate; }
+.taxiarch-storm svg { width:100%; height:100%; fill:none; stroke:#ffdf72; stroke-width:2; stroke-linejoin:round; filter:drop-shadow(0 0 7px #ffce63); }
+.taxiarch-star-orb { width:clamp(21px, 40%, 58px); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 40% 33%, #fff5cb, #ffb963 22%, #ed5e38 55%, #8e281b 76%); box-shadow:0 0 .7rem #ffbc57, 0 0 1.6rem #d05a30; animation:taxiarch-sky-glow .85s ease-in-out infinite alternate; }
+.taxiarch-rubble { position:absolute; top:65%; left:50%; width:8%; height:6%; background:linear-gradient(145deg, #ffc16c, #a54930 43%, #4a252a 72%); clip-path:polygon(0 75%, 23% 38%, 38% 61%, 62% 13%, 86% 57%, 100% 81%, 74% 97%, 31% 100%); transform:translateX(-50%); }
+.taxiarch-rubble[data-column="0"] { left:18%; }
+.taxiarch-rubble[data-column="2"] { left:82%; }
+@keyframes taxiarch-sky-glow { from { opacity:.66; } to { opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .taxiarch-storm, .taxiarch-star-orb { animation:none; } }

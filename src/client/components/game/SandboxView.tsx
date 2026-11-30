@@ -110,7 +110,7 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
         activeCustomId={activeCustomId}
         onPickCustom={pickCustomDeck}
         onSaveCustom={saveCustomDeck}
-        onPickScenario={thenStopPreview((scenario: SandboxScenario) => { setArenaOverride(undefined); summon(scenario.heroIds, scenario.startsInPlace); })}
+        onPickScenario={thenStopPreview((scenario: SandboxScenario, might?: number) => { setArenaOverride(undefined); summon(scenario.heroIds, scenario.startsInPlace, might); })}
         onPickDeck={pickDeck}
         themePreview={themePreview}
       />

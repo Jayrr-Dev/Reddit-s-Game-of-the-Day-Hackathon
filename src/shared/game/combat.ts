@@ -16,8 +16,10 @@
 //                bursts, Burn and Poison tick, refill energy, draw).
 // ===================================================================
 
-import { enterHeroSecondPhase, movesForHeroPhase } from './heroPhases.ts';
-import { afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, magicAccuracyBonusOf, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
+import { crackHalo, evadeTaxiarchWings, haloWardsCurses, newTaxiarch, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
+import { SUN_TRIAL_BURN } from './secretEncounters.ts';
+import { enterHeroSecondPhase, movesForHeroPhase, summonedMightOf } from './heroPhases.ts';
+import { afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, magicAccuracyBonusOf, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
 import { appendCombatHistory, closeTrainingDamageRound, recordEffects } from './combatHistory.ts';
 import {
   advanceHeroes,
@@ -177,6 +179,7 @@ import { spendUse } from './uses.ts';
 
 // --- SETUP ---
 export type CombatSetup = {
+  campaignRules?: boolean;
   traits?: import('./character.ts').Traits;
   traitNodes?: import('./character.ts').TraitNodes;
   skillPicks?: readonly import('./skills.ts').SkillPick[];
@@ -202,9 +205,11 @@ export const scaleByMight = (amount: number, might: number): number =>
 export const createHeroUnit = (
   heroId: HeroId,
   uid: number,
-  might: number
+  might: number,
+  alreadyScaled = false
 ): UnplacedHero => {
-  const { maxHp: baseHp, armor = 0 } = getHero(heroId);
+  const { maxHp: baseHp, armor = 0, innateMight = 1 } = getHero(heroId);
+  if (!alreadyScaled) might *= innateMight;
   const maxHp = scaleByMight(baseHp, might);
   const unit = createCombatant(maxHp, maxHp);
   const statuses = { ...unit.statuses, armor };
@@ -216,6 +221,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   const [order, rng] = shuffle(setup.seed, setup.deck.map((_, index) => index));
   const drawPile = order.map(index => setup.deck[index]!);
   const initial: CombatState = {
+    ...(setup.campaignRules && { campaignRules: true }),
     player: { ...createCombatant(setup.hp, setup.maxHp), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
@@ -251,6 +257,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
 /** Whether the fight is still going, and who won if not. */
 export const combatOutcome = (state: CombatState): CombatOutcome => {
   if (isDefeated(state.player)) return 'lost';
+  if (state.surviveUntilTurn !== undefined) return state.turn >= state.surviveUntilTurn ? 'won' : 'ongoing';
   return state.heroes.length === 0 ? 'won' : 'ongoing';
 };
 
@@ -312,8 +319,12 @@ export const plannedHeroMove = (
   unit: HeroUnit,
   heroes: readonly HeroUnit[]
 ): PlannedMove | null => {
+  if (unit.taxiarchStar) return null;
   const definition = getHero(unit.heroId);
-  const moves = movesForHeroPhase(unit, definition);
+  const liveMoves = movesForHeroPhase(unit, definition);
+  const interrupted = taxiarchInterrupt(unit);
+  if (interrupted) return { move: interrupted, index: unit.moveIndex - 1 };
+  const moves = unit.taxiarch ? taxiarchMoves(liveMoves, MIKHAEL_FINAL_JUDGMENT) : liveMoves;
   let scheduledIndex = unit.moveIndex;
   while ((!unit.finalJudgmentCast && moves[scheduledIndex % moves.length]?.name === MIKHAEL_FINAL_JUDGMENT) ||
     (unit.apostlesGateCast && moves[scheduledIndex % moves.length]?.name === APOSTLES_GATE_NAME)) scheduledIndex++;
@@ -321,7 +332,7 @@ export const plannedHeroMove = (
   // later casts use the regular slot. Windup holds that slot until the beam fires.
   const scheduledRapture = moves[scheduledIndex % moves.length]?.name === MIKHAEL_FINAL_JUDGMENT;
   const firstRapture = !unit.finalJudgmentCast && unit.hp <= unit.maxHp * MIKHAEL_JUDGMENT_HP;
-  const judgment = unit.phase === 2 && (unit.raptureReady || firstRapture || scheduledRapture)
+  const judgment = unit.phase === 2 && unit.taxiarch?.landingCol === undefined && (unit.raptureReady || firstRapture || scheduledRapture)
     ? moves.find(move => move.name === MIKHAEL_FINAL_JUDGMENT) : undefined;
   if (judgment && !unit.raptureReady) return {
     move: { ...judgment, effects: unit.statuses.malaise > 0 ? [{ kind: 'raptureWindup' }, { kind: 'soar' }] :
@@ -333,6 +344,10 @@ export const plannedHeroMove = (
       effect.kind === 'attack' ? { ...effect, hits: 1 } : effect) } : judgment,
     index: scheduledRapture ? scheduledIndex : unit.moveIndex - 1,
   };
+  if (unit.taxiarch) {
+    const move = moves[scheduledIndex % moves.length];
+    if (move) return { move, index: scheduledIndex };
+  }
   const available = moves
       .map((_, step) => {
         const index = scheduledIndex + step;
@@ -699,12 +714,16 @@ export const removeFallen = (state: CombatState): CombatState => {
   const phases = [...state.heroes];
   phases.forEach((unit, index) => {
     const definition = getHero(unit.heroId);
-    const phased = enterHeroSecondPhase(unit, definition);
+    let phased = enterHeroSecondPhase(unit, definition);
+    if (phased !== unit && state.campaignRules && phased.heroId === 'archangelMikhael') {
+      phased = { ...phased, maxHp: phased.hp, taxiarch: newTaxiarch() };
+    }
     if (phased !== unit) phases[index] = definition.secondPhase?.row ? takePhaseSeat(phases, phased) : phased;
   });
-  const standing = withoutOrphans(phases.filter(unit => !isDefeated(unit)));
+  const standing = withoutOrphans(phases.filter(unit => !isDefeated(unit) && (!unit.taxiarchStar ||
+    phases.some(owner => owner.uid === unit.taxiarchStar?.ownerUid && owner.hp > 0))));
   const departed = phases.filter(unit => !standing.includes(unit));
-  const fallen = departed.filter(unit => !getHero(unit.heroId).survivesDefeat);
+  const fallen = departed.filter(unit => !unit.taxiarchStar && !getHero(unit.heroId).survivesDefeat);
   const { heavenGates, apostlesGate, ...withoutGates } = state;
   return departed.length === 0
     ? phases.some((unit, index) => unit !== state.heroes[index]) ? { ...state, heroes: phases } : state
@@ -824,6 +843,15 @@ const shootHeroes = (
   for (const uid of uids) {
     const unit = current.heroes.find((hero) => hero.uid === uid);
     if (!unit) continue;
+    if (unit.taxiarchStar && cardDef.type === 'range') {
+      const { ownerUid } = unit.taxiarchStar;
+      current = updateHeroes({ ...current, heroes: current.heroes.filter(hero => hero.uid !== uid) }, [ownerUid], owner => {
+        if (!owner.taxiarch) return owner;
+        const { star, ...halo } = owner.taxiarch;
+        return star ? { ...owner, taxiarch: { ...halo, rubbleCol: owner.col } } : owner;
+      });
+      continue;
+    }
     const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0);
     const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy);
     let grazed = false;
@@ -900,10 +928,11 @@ const skillTargetFactor = (unit: HeroUnit, cardDef: CardDef, picks?: readonly Sk
   if (cardDef.type === 'magic' && unit.row === 'front') return 1 + battlemageBonusOf(picks);
   if (cardDef.type === 'range' && unit.row !== 'front') return 1 + sniperBonusOf(picks);
   if (cardDef.type !== 'melee') return 1;
+  const lunging = unit.row !== 'front' && meleeReachOf(picks) > 0 ? LUNGE_DAMAGE_BONUS : 0;
   const isProtected = unit.guard > 0 || unit.statuses.armor > 0;
-  if (cardDef.edge === 'blunt' && isProtected) return 1 + guardBreakBonusOf(picks);
-  if (cardDef.edge === 'sharp' && !isProtected) return 1 + fleshWoundBonusOf(picks);
-  return 1;
+  if (cardDef.edge === 'blunt' && isProtected) return 1 + guardBreakBonusOf(picks) + lunging;
+  if (cardDef.edge === 'sharp' && !isProtected) return 1 + fleshWoundBonusOf(picks) + lunging;
+  return 1 + lunging;
 };
 
 /**
@@ -920,7 +949,7 @@ export const playDamageFactor = (
   const factor =
     (1 + offensiveBonus(attacker, cardDef.type).percent / 100) *
     damageFactorOf(attacker, cardDef.type, isRampage, cardDef.edge) *
-    targetDamageFactor(unit, cardDef, attacker.skillPicks);
+    targetDamageFactor(unit, cardDef, attacker.skillPicks) * taxiarchMagicFactor(unit, cardDef.type);
   return Math.round(factor * 100) / 100;
 };
 
@@ -994,21 +1023,15 @@ const villainAttack = (
       effect.target === 'random'
         ? randomAim(current, isMelee, cardDef.type)
         : [{ target: isCleave ? 'all' as const : effect.target, uid: targetUid }, current];
-    const aims = resolveTargets(rolled, aim.target, aim.uid, cardDef.type, isMelee, isFollowThrough);
+    const aims = resolveTargets(rolled, aim.target, aim.uid, cardDef.type, isMelee, isFollowThrough)
+      .filter(uid => !play.taxiarchEvasions?.has(uid));
     const reach = meleeReachOf(rolled.player.skillPicks);
     const leadingEffect = cardDef.effects[0];
     const hitsInReach = isMelee && leadingEffect?.kind === 'pull' && leadingEffect.target !== 'all' && aim.target === 'one'
       ? aims.filter(uid => rolled.heroes.some(unit => unit.uid === uid && rowDepth(unit.row) <= reach))
       : aims;
     const struck = shootHeroes(rolled, hitsInReach,
-      (unit, factor) =>
-        elementalHit(
-          unit,
-          cardHitOn(unit, perHit, cardDef, state.player.skillPicks) * factor,
-          cardDef,
-          ignoresGuard,
-          state.player
-        ),
+      (unit, factor) => taxiarchAwareHit(unit, cardHitOn(unit, perHit, cardDef, state.player.skillPicks) * factor, cardDef, ignoresGuard, state.player),
       cardDef,
       play.hasAccuracyBonus
     );
@@ -1070,7 +1093,7 @@ const pierceBehind = (
     inLineUids,
     // Each linked target takes a Piercing hit (no Armor, Protection or Guard).
     (unit, factor) =>
-      elementalHit(unit, cardHitOn(unit, amount, cardDef, state.player.skillPicks) * factor, cardDef, true, state.player),
+      taxiarchAwareHit(unit, cardHitOn(unit, amount, cardDef, state.player.skillPicks) * factor, cardDef, true, state.player),
     cardDef,
     hasAccuracyBonus
   );
@@ -1100,6 +1123,10 @@ const elementalHit = <T extends Combatant>(
  * Reap: damage equal to the target's hex times the multiplier, plus the
  * card type's buff (Surge for a Magic reap).
  */
+/** Apply phase-only resistance, then resolve a potential ring crack from the original hit. */
+const taxiarchAwareHit = (unit: HeroUnit, raw: number, card: CardDef, piercing: boolean, attacker: Combatant): HeroUnit =>
+  taxiarchCardHit(unit, elementalHit(unit, raw * taxiarchMagicFactor(unit, card.type), card, piercing, attacker), card.type, raw);
+
 const reapHex = (
   state: CombatState,
   multiplier: number,
@@ -1123,6 +1150,7 @@ const reapHex = (
  */
 type PlayContext = {
   slot: number;
+  taxiarchEvasions?: ReadonlySet<number>;
   pierceCount: number;
   hasAccuracyBonus: boolean;
   /** Rampage (printed or imbued): Momentum's bonus doubles. */
@@ -1209,7 +1237,7 @@ const applyCardEffect = (
         applyBurn(unit, afflictionAmount(effect.amount, state.player, 'burn', unit), state.player));
     case 'hex':
       return updateHeroes(state, resolveTargets(state, effect.target, targetUid, cardDef.type), unit =>
-        applyHex(unit, afflictionAmount(effect.amount, state.player, 'hex', unit), state.player));
+        haloWardsCurses(unit) ? unit : applyHex(unit, afflictionAmount(effect.amount, state.player, 'hex', unit), state.player));
     case 'poison':
     case 'frost':
     case 'bleed':
@@ -1230,13 +1258,16 @@ const applyCardEffect = (
       return updateHeroes(
         state,
         resolveTargets(state, effect.target, targetUid, cardDef.type),
-        (unit) => addStatus(unit, 'malaise', effect.amount)
+        (unit) => haloWardsCurses(unit) ? unit : addStatus(unit, 'malaise', effect.amount)
       );
     case 'pin':
       return updateHeroes(
         state,
         resolveTargets(state, effect.target, targetUid, cardDef.type),
-        (unit) => addStatus(unit, 'pin', effect.amount)
+        (unit) => {
+          const pinned = addStatus(unit, 'pin', effect.amount);
+          return pinned.taxiarch ? withAloft({ ...pinned, taxiarch: { ...pinned.taxiarch, wings: 0 } }, 0) : pinned;
+        }
       );
     case 'scramble': {
       const targets = resolveTargets(state, effect.target, targetUid, cardDef.type);
@@ -1303,12 +1334,12 @@ const applyCardEffect = (
         if (!targets.has(unit.uid)) return unit;
         const innateArmor = getHero(unit.heroId).armor ?? 0;
         if (effect.kind === 'disrupt') {
-          return hexBurst(markDisrupt({
-            ...unit,
-            disruptedOutput: (unit.disruptedOutput ?? 0) + effect.amount,
-          }), state.player);
+          const amount = effect.amount + disruptBonusOf(state.player.skillPicks);
+          const weakened = markDisrupt({ ...unit, disruptedOutput: (unit.disruptedOutput ?? 0) + amount });
+          return hexBurst(breachEnemyWard(weakened, amount, state), state.player);
         }
-        const [reduced, next] = dispelBuffs(unit, effect.amount, rng, innateArmor);
+        const stripsAegis = !!unit.taxiarch && unit.guard > 0 && effect.amount > 0;
+        const [reduced, next] = dispelBuffs(stripsAegis ? { ...unit, guard: 0 } : unit, effect.amount - Number(stripsAegis), rng, innateArmor);
         rng = next;
         return markDispel(reduced);
       });
@@ -1565,8 +1596,14 @@ function respondToKnockback(before: CombatState, after: CombatState): CombatStat
 function burstDisplacedHex(before: CombatState, after: CombatState): CombatState {
   const heroes = after.heroes.map(unit => {
     const old = before.heroes.find(hero => hero.uid === unit.uid);
-    return old && (old.row !== unit.row || old.col !== unit.col || !!old.inReserve !== !!unit.inReserve || old.statuses.aloft !== unit.statuses.aloft)
-      ? hexBurst(unit, before.player) : unit;
+    if (!old || (old.row === unit.row && old.col === unit.col && !!old.inReserve === !!unit.inReserve && old.statuses.aloft === unit.statuses.aloft)) return unit;
+    const changed = hexBurst(unit, before.player);
+    const halo = changed.taxiarch;
+    if (halo?.landingCol === undefined) return changed;
+    const direction = rowDepth(unit.row) !== rowDepth(old.row)
+      ? Math.sign(rowDepth(unit.row) - rowDepth(old.row))
+      : Math.sign(unit.statuses.aloft - old.statuses.aloft) || Math.sign(unit.col - old.col);
+    return { ...changed, taxiarch: { ...halo, landingCol: Math.max(0, Math.min(2, halo.landingCol + direction)) } };
   });
   return heroes.some((unit, index) => unit !== after.heroes[index]) ? { ...after, heroes } : after;
 }
@@ -1616,6 +1653,7 @@ const cardBeats = (
   const beats = own.filter((effect) => !isOnHitOwn(effect)).flatMap(splitHits);
   const imbuedBeats = [...own.filter(isOnHitOwn), ...extra].flatMap(splitHits);
   const hasKnockback = beats.some(effect => effect.kind === 'push' && !effect.noImpactDamage);
+  const taxiarchEvasions = new Set<number>();
   const primed = new Set(paid.heroes.filter(unit => unit.statuses.shock > 0).map(unit => unit.uid));
   let selfPrimed = paid.player.statuses.shock > 0;
   const bleeders = new Map<number, number>();
@@ -1652,7 +1690,15 @@ const cardBeats = (
     const apply = (effect: CardEffect) => {
       if (aimed === SELF_TARGET_UID && current.player.hp <= 0) return;
       const before = current;
-      current = applyCardEffect(current, effect, aimed, cardDef, plan, guardRepeats, observeBleedHit);
+      if (effect.kind === 'damage' && aimed !== SELF_TARGET_UID && current.heroes.some(unit => unit.taxiarch)) {
+        const candidates = resolveTargets(current, effect.target === 'random' ? 'all' : effect.target, aimed, cardDef.type, !cardDef.reach);
+        current = updateHeroes(current, candidates, unit => {
+          const dodged = evadeTaxiarchWings(unit, current.turn);
+          if (dodged) taxiarchEvasions.add(unit.uid);
+          return dodged ?? unit;
+        });
+      }
+      current = applyCardEffect(current, effect, aimed, cardDef, { ...plan, taxiarchEvasions }, guardRepeats, observeBleedHit);
       const selfHits = bleeders.get(SELF_TARGET_UID);
       if (effect.kind === 'damage' && selfHits !== undefined && aimed === SELF_TARGET_UID && villainWasHit(before.player, current.player))
         bleeders.set(SELF_TARGET_UID, selfHits + 1);
@@ -1747,8 +1793,26 @@ const cardBeats = (
   // BLEED: combine each target's landed hits into one final damage beat.
   const counted = biteBleedOnAttack(paid, current, bleeders);
   if (counted !== current) states.push(counted);
+  const guarded = guardFromFightSkills(paid, counted, cardDef, plan);
+  if (guarded !== counted) states.push(guarded);
   return { states, lastChargeSlain };
 };
+
+/** Two conditional styles earn Guard once per turn, after a successful card. */
+function guardFromFightSkills(before: CombatState, after: CombatState, card: CardDef, plan: PlayPlan): CombatState {
+  if (!plan.picks.some(uid => uid !== SELF_TARGET_UID)) return after;
+  if (card.type === 'curse' && after.grimoireGuardTurn !== after.turn) {
+    const guard = grimoireGuardOf(after.player);
+    if (guard > 0 && after.heroes.some(unit => before.heroes.some(old => old.uid === unit.uid && old !== unit))) {
+      return { ...after, grimoireGuardTurn: after.turn, player: addGuard(after.player, guard) };
+    }
+  }
+  if (card.type === 'melee' && card.edge === 'sharp' && after.fleshWoundGuardTurn !== after.turn) {
+    const guard = fleshWoundGuardOf(after.player);
+    if (guard > 0 && hasLandedHit(before, after)) return { ...after, fleshWoundGuardTurn: after.turn, player: addGuard(after.player, guard) };
+  }
+  return after;
+}
 
 /** Apply a single combined Bleed tick to each target that was bleeding before the attack. */
 const biteBleedOnAttack = (
@@ -1825,6 +1889,8 @@ export const aimHitChance = (
   const cardId = state.hand[handIndex];
   if (cardId === undefined) return 1;
   const card = getCard(cardId);
+  if (unit.taxiarchStar && card.type === 'range') return 1;
+  if ((unit.taxiarch?.wings ?? 0) > 0 && unit.taxiarch?.evadedTurn !== state.turn && !unit.statuses.pin && card.effects.some(effect => effect.kind === 'damage')) return 0;
   if (card.effects.every(effect => effect.kind === 'dispel' || effect.kind === 'disrupt')) return 1;
   if (targetRuleOf(cardId) === 'meleePull') {
     const pull = card.effects.find(effect => effect.kind === 'pull');
@@ -2140,8 +2206,9 @@ const summonHeroes = (
   const marked = effect.onceAt ? updateHeroes(state, [summoner.uid], unit => ({
     ...unit, summonedOnceIds: [...(unit.summonedOnceIds ?? []), effect.heroId],
   })) : state;
+  const summonMight = summonedMightOf(summoner.heroId, effect.heroId, summoner.might, state.campaignRules);
   const summoned = seats.map(({ row, col }, index): HeroUnit => ({
-    ...createHeroUnit(effect.heroId, state.nextUid + index, summoner.might),
+    ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight),
     row,
     col,
     summonerUid: summoner.uid,
@@ -2177,7 +2244,7 @@ const reviveFallen = (state: CombatState): CombatState => {
       summonerUid !== undefined &&
       heroes.some((unit) => unit.uid === summonerUid);
     const revived: HeroUnit = {
-      ...createHeroUnit(ghost.heroId, nextUid, ghost.might),
+      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true),
       row: ghost.row,
       col: ghost.col,
       joinedMidFight: true,
@@ -2342,9 +2409,23 @@ const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number
     ...state, heroes,
     player: distance > 0 ? hexBurst(state.player) : state.player,
     travelRows: (state.travelRows ?? 0) + (pulling ? distance : -distance),
+    ...(state.heroes.some(unit => unit.taxiarch) && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (pulling ? -lines : lines))) }),
     forcedMovement: { count: (state.forcedMovement?.count ?? 0) + 1, move: pulling ? 'charge' : 'backStep', distance },
   };
 };
+
+/** Sixfold opens at most one ward per target each player turn. */
+function breachEnemyWard(unit: HeroUnit, amount: number, state: CombatState): HeroUnit {
+  if (amount < SIXFOLD_BREACH_MIN || !hasHexSixOf(state.player.skillPicks) || unit.wardBreachedTurn === state.turn) return unit;
+  if (haloWardsCurses(unit)) return crackHalo({ ...unit, wardBreachedTurn: state.turn });
+  const protection = unit.statuses.protection;
+  if (protection <= 0) return unit;
+  return {
+    ...unit, wardBreachedTurn: state.turn,
+    statuses: { ...unit.statuses, protection: protection - 1 },
+    ...(protection === 1 && { cardProtectionTurns: 0, cardProtectionDuration: 0 }),
+  };
+}
 
 /** Track valid Disrupt recipients for the combat effect, even if output was already zero. */
 const markDisrupt = <T extends Combatant>(target: T): T => ({
@@ -2439,7 +2520,8 @@ const heroShoots = (
   const mayMiss = gateHit === undefined && isOutOfRangeShot(type, actor.row, !!effect.longshot || hasLongRangePassive(actor));
   const isBurn = effect.damageKind === 'burn';
   const dealHit = (player: Combatant, amount: number): Combatant =>
-    isBurn ? hurtByBurn(player, amount, actor) : takeHit(player, amount, type);
+    isBurn ? hurtByBurn(player, amount, actor) : takeHit(player, amount, type, false,
+      effect.weapon === 'blunt' || effect.weapon === 'gun' ? effect.weapon : undefined);
   const bonusAccuracy = accuracyBonusOf(actor, type);
   let current = state;
   for (let hit = 0; hit < effect.hits; hit += 1) {
@@ -2493,6 +2575,10 @@ const heroShoots = (
           struck
         )
       : struck;
+    if (hasLanded && effect.weapon === 'sharp' && struck.player.damageTaken > ready.player.damageTaken) {
+      const { amount } = heroOutput(actor, 1);
+      if (amount > 0) current = { ...current, player: addStatus(current.player, 'bleed', amount) };
+    }
     // Burn rides a landed gate projectile; it does not make a second hit roll.
     if (hasLanded && gateHit && gateHit.burn > 0) {
       current = { ...current, player: applyBurn(current.player, gateHit.burn) };
@@ -2529,14 +2615,31 @@ const heroActs = (
   const planned = plannedHeroMove(actor, state.heroes);
 
   // A move's afflictions ride its attack: one proc per landed hit.
+  const name = planned?.move.name;
+  const line = taxiarchPlayerLine(state);
   const effects = foldPerHitAfflictions(planned?.move.effects ?? []);
   const hasAttack = effects.some((effect) => effect.kind === 'attack');
   const judgment = hasAttack && planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
   // A HIT FOR 0 PROCS NOTHING: a move whose attacks all came to 0 (missed,
   // dodged, or stopped by Armor) lays none of its effects on the villain.
   let hasLanded = false;
-  const attackBlock = { invincible: false, shockPrimed: state.player.statuses.shock > 0, bleedHits: 0 };
-  const acted = effects.reduce<CombatState>((current, effect) => {
+  const specialStorm = actor.taxiarch && (name === TAXIARCH_STORM || name === MIKHAEL_SKY_CHARGE);
+  const attackBlock = { invincible: false, shockPrimed: !specialStorm && state.player.statuses.shock > 0, bleedHits: 0 };
+  const acted = effects.reduce<CombatState>((current, effect, index) => {
+    if (actor.taxiarch && name === TAXIARCH_STRIDE && line >= 2) return current;
+    if (actor.taxiarch && name === MIKHAEL_SKY_CHARGE) {
+      const col = index === 0 ? 0 : index === 1 ? 2 : actor.taxiarch.landingCol ?? 1;
+      current = updateHeroes(current, [uid], unit => ({ ...unit, col }));
+      if ((index < 2 && line !== index) || (index === 2 && actor.taxiarch.rubbleCol === col)) {
+        recordAttack?.(current);
+        return current;
+      }
+      if (index === 2 && effect.kind === 'attack') {
+        const shock = Math.min(12, current.player.statuses.shock);
+        current = { ...current, player: { ...current.player, statuses: { ...current.player.statuses, shock: 0 } } };
+        effect = { ...effect, amount: effect.amount + Math.round(6 * actor.might) * shock / actor.might };
+      }
+    }
     const freshActor = current.heroes.find((unit) => unit.uid === uid) ?? actor;
     if (isDefeated(current.player) || (isCloaked(current.player) && isDirectHeroTarget(effect))) {
       if (effect.kind === 'attack' && recordAttack) {
@@ -2546,10 +2649,13 @@ const heroActs = (
     }
     const isSkipped = hasAttack && !hasLanded && isOnVillain(effect);
     if (isSkipped) return current;
-    const next = applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment ? recordAttack : undefined);
+    const next = applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined);
+    if (effect.kind === 'soar' && actor.taxiarch && name === TAXIARCH_STORM) {
+      return updateHeroes(next, [uid], unit => unit.taxiarch ? { ...unit, row: 'horizon', col: 1, taxiarch: { ...unit.taxiarch, landingCol: 1 } } : unit);
+    }
     if (effect.kind === 'attack') {
       hasLanded ||= villainWasHit(current.player, next.player);
-      if (!judgment) recordAttack?.(next);
+      if (!judgment && name !== TAXIARCH_STORM) recordAttack?.(next);
     }
     return next;
   }, hasAttack ? updateHeroes(state, [uid], revealCloak) : state);
@@ -2559,16 +2665,26 @@ const heroActs = (
   const settled = updateHeroes({ ...acted, player: afterBleed }, [uid], (unit) => {
     // FROST AND SHOCK RUN AFTER EVERY ACTION, UPKEEP AFTER THE LAST ONE
     const landed = afterAction(isDiving ? withAloft(unit, 0) : unit);
-    return {
+    const updated: HeroUnit = {
       ...(isLast ? endOfTurnUpkeep(landed) : landed),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
       ...(judgment && { finalJudgmentCast: true, raptureReady: false }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
+      ...((name === TAXIARCH_STORM) && { row: 'horizon' as const }),
     };
+    return settleTaxiarch(updated, name, state.turn, line);
   });
+  const sling = actor.taxiarch && name === TAXIARCH_SLING;
+  const withStar: CombatState = sling ? {
+    ...settled, nextUid: settled.nextUid + 1,
+    heroes: [...settled.heroes, {
+      ...createHeroUnit('zeruelRedSun', settled.nextUid, actor.might, true),
+      row: 'horizon', col: actor.col === 1 ? 2 : 1, taxiarchStar: { ownerUid: uid },
+    }],
+  } : settled;
   // SCRAMBLE 2+: still scrambled after its turn, so its next move re-rolls too.
-  const stillScrambled = (settled.heroes.find((unit) => unit.uid === uid)?.statuses.scramble ?? 0) > 0;
-  return removeFallen(stillScrambled ? scrambleHero(settled, uid) : settled);
+  const stillScrambled = (withStar.heroes.find((unit) => unit.uid === uid)?.statuses.scramble ?? 0) > 0;
+  return removeFallen(stillScrambled ? scrambleHero(withStar, uid) : withStar);
 };
 
 /** Hero effects that land on the villain (afflictions, Knockback). */
@@ -2626,7 +2742,9 @@ export const startPlayerTurn = (state: CombatState): CombatState => {
   const { startingEnergy, maxEnergy, cardsPerTurn } = combatantBonuses(state.player);
   const opened: CombatState = {
     ...state,
-    player: poisonTick(burnTick(beforePlayerUpkeep(state.player))),
+    player: poisonTick(burnTick(beforePlayerUpkeep(
+      state.surviveUntilTurn !== undefined ? applyBurn(state.player, SUN_TRIAL_BURN) : state.player
+    ))),
     ...(state.trainingDamage && { trainingDamage: closeTrainingDamageRound(state) }),
     energy: Math.min(maxEnergy, startingEnergy + state.reserve),
     reserve: 0,
@@ -2679,6 +2797,7 @@ export type TurnStep = {
   burnUpkeepUid?: number;
   heavenVolley?: HeavenVolley;
   skyChargeBeat?: -1 | 0 | 1 | 2;
+  stormBeat?: number;
   judgmentBeat?: number;
   actorUid: number | null;
   attackType: HeroAttackType | null;
@@ -2746,9 +2865,27 @@ const plannedAttackType = (
   return attack?.kind === 'attack' ? heroAttackOf(unit, attack).type : null;
 };
 
-/**
- * A hero's Poison tick before an action, as a separate beat.
- */
+/** Resolve the held star and temporary burning line through the normal damage engine. */
+function fallingTaxiarchStar(state: CombatState, uid: number, forecast: boolean): TurnStep | undefined {
+  const actor = state.heroes.find(unit => unit.uid === uid);
+  if (!actor?.taxiarch) return undefined;
+  const halo = actor.taxiarch;
+  const line = taxiarchPlayerLine(state);
+  if (halo.star && state.turn >= halo.star.readyTurn) {
+    const { star, ...rest } = halo;
+    const cleared = updateHeroes({ ...state, heroes: state.heroes.filter(unit => unit.taxiarchStar?.ownerUid !== uid) }, [uid], unit =>
+      ({ ...unit, taxiarch: { ...rest, scorched: { row: star.row, endsOnTurn: state.turn + 2 } } }));
+    const attack = FALLING_STAR.effects[0];
+    const landed = line === star.row && attack?.kind === 'attack'
+      ? heroShoots(cleared, actor, attack, { invincible: false, shockPrimed: false, bleedHits: 0 }, forecast) : cleared;
+    return { actorUid: uid, attackType: 'magic', move: FALLING_STAR, state: landed };
+  }
+  if (!halo.scorched || state.turn > halo.scorched.endsOnTurn || line !== halo.scorched.row) return undefined;
+  const player = applyBurn(state.player, 4);
+  return { actorUid: uid, attackType: null, move: { name: 'Burning Ground', effects: [] }, state: { ...state, player } };
+}
+
+/** A hero's Poison tick before an action, as a separate beat. */
 const poisonStep = (state: CombatState, uid: number): TurnStep | null => {
   const unit = state.heroes.find((hero) => hero.uid === uid);
   if (!unit || unit.statuses.poison <= 0) return null;
@@ -2826,8 +2963,19 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   //    ROW (imperative: each step builds on the last, and fallen heroes
   //    or a fallen villain end it early)
   let current = discarded;
-  for (const { uid, heroId } of heroTurnOrder(discarded.heroes)) {
+  for (const { uid, heroId } of heroTurnOrder(discarded.heroes.filter(hero => !hero.taxiarchStar))) {
+    const star = fallingTaxiarchStar(current, uid, forecast);
+    if (star) {
+      steps.push(star);
+      current = star.state;
+      if (combatOutcome(current) !== 'ongoing') return steps;
+    }
     const actions = actionsOf({ heroId });
+    const blessed = updateHeroes(current, [uid], unit => unit.hp < unit.maxHp ? taxiarchBlessing(unit) : unit);
+    if (blessed !== current && blessed.heroes.some((hero, index) => hero.hp !== current.heroes[index]?.hp)) {
+      current = blessed;
+      steps.push({ actorUid: uid, attackType: null, move: { name: 'Blessing of Light', effects: [] }, state: current });
+    }
     // Burn resolves before the first action, once even for Vigor.
     const burned = burnStep(current, uid);
     if (burned) {
@@ -2853,10 +3001,11 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
       const isLast = action === actions || !hasMove || endsHeroActions(planned.move);
       const attackType = plannedAttackType(actor, current.heroes);
       const skyCharge = planned?.move.name === MIKHAEL_SKY_CHARGE;
+      const taxiarchStorm = !!actor.taxiarch && planned?.move.name === TAXIARCH_STORM;
       const rapture = planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
       const judgment = rapture && attackType !== null;
       const impacts: CombatState[] = [];
-      const acted = heroActs(current, uid, isLast, forecast, (skyCharge || judgment) && !forecast ? beat => impacts.push(beat) : undefined);
+      const acted = heroActs(current, uid, isLast, forecast, (skyCharge || judgment || taxiarchStorm) && !forecast ? beat => impacts.push(beat) : undefined);
       if (acted !== current) {
         const next = !forecast && planned && attackType ? {
           ...acted,
@@ -2876,6 +3025,9 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
             { actorUid: uid, attackType, move: planned.move, skyChargeBeat: 1, state: impacts.length === 3 ? impacts[1]! : current },
             { actorUid: uid, attackType, move: planned.move, skyChargeBeat: 2, state: next },
           );
+        } else if (taxiarchStorm && !forecast && planned && impacts.length > 0) {
+          impacts.forEach((impact, index) => steps.push({ actorUid: uid, attackType, move: planned.move,
+            stormBeat: index, state: index === impacts.length - 1 ? next : impact }));
         } else if (rapture && !attackType && !forecast && planned) {
           steps.push({ actorUid: uid, attackType: null, move: planned.move, judgmentBeat: -1, state: next });
         } else if (judgment && !forecast && planned) {

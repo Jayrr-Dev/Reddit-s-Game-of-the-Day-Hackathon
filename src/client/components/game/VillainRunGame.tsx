@@ -4,14 +4,14 @@
 // input as a RunAction; this component never changes game state itself.
 // ===================================================================
 
-import { bossArenaOf } from '../../content/bossArenas';
+import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { playSound } from '../../lib/gameAudio';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { traitPointsAvailable, xpToNextLevel, type CharacterState } from '../../../shared/game/character';
 import { skillPointsLeft } from '../../../shared/game/skills';
 import { Button } from '../ui/Button';
 import { regionIndexOf } from '../../../shared/game/kingdom';
-import { chosenRegion, regionOfRun } from '../../../shared/game/regionRoutes';
+import { chosenRegion, regionChoices, regionOfRun } from '../../../shared/game/regionRoutes';
 import { PANDORA_CURSE_BOUNTY, PANDORA_RUN_COPY } from '../../../shared/game/pandora';
 import { getItem } from '../../../shared/game/items';
 import { appleAtVictory, goldRewardFor } from '../../../shared/game/gold';
@@ -77,8 +77,12 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGame
         : routeLocation(run.stop, phase.stop.optionIndex ?? 0, phase.stop.kind, chosenRegion(run)).terrain;
       const finalArena = battle?.waves.some(part => part.heroIds.includes('archangelMikhael'))
         ? bossArenaOf(['archangelMikhael']) : undefined;
+      const isNewCampaign = (run.conquestVersion ?? 0) >= 4;
+      const guardian = battle?.finish === 'region-boss' || battle?.finish === 'location-boss' || battle?.finish === 'secret-boss';
+      const guardianArena = isNewCampaign && battle?.finish === 'secret-boss' && area?.site.secretBoss
+        ? secretBossArenaOf(area.site.secretBoss) : isNewCampaign && guardian ? bossArenaOf(battle?.waves.at(-1)?.heroIds ?? []) : undefined;
       const arena = endless && battle ? bossArenaOf(battle.waves.at(-1)?.heroIds ?? [])
-        : area?.site.dragon ? bossArenaOf([area.site.dragon]) : finalArena;
+        : area?.site.dragon ? bossArenaOf([area.site.dragon]) : guardianArena ?? finalArena;
       return (
         <CombatView
           key={run.stop + ':' + (area?.battle ?? 0)}
@@ -91,7 +95,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGame
           terrainIndex={mapIndex}
           {...(area && { trainingArenaOverride: arena ?? null })}
           {...(area && { campaignLocation: area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : area.site.name })}
-          where={endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
+          where={phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
           score={endless ? endlessClearedWaves(run) : computeScore(run.stats)}
           {...(endless && { scoreUnit: 'cleared' })}
           onAction={onAction}
@@ -113,9 +117,9 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGame
           goldReward={runId && phase.source ? goldRewardFor(runId, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes) : undefined}
           xpReward={run.goldVictories.at(-1)?.waves ? XP_PER_VICTORY * battleRewardMultiplier(run.goldVictories.at(-1)?.waves) : undefined}
           rerolls={phase.rerolled ? 0 : 1}
-          subtitle={phase.foundCards?.length || phase.bonusImbue
+          subtitle={phase.secretAftermath ?? (phase.foundCards?.length || phase.bonusImbue
             ? 'Found: ' + [...(phase.foundCards ?? []), ...(phase.bonusImbue ? [phase.bonusImbue] : [])].map(id => getCard(id).name).join(', ') + '. Choose one more card.'
-            : 'Add one card to your deck.'}
+            : 'Add one card to your deck.') }
           unlockedRingSlot={run.storyRingUnlocked}
           offers={phase.offers}
           onAction={onAction}
@@ -227,7 +231,10 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
     if (run.phase.kind === 'grave') playSound('grave', .62, .6);
   }, [run.phase.kind, leveledAtReward]);
 
-  const regionArt = useProgressiveImage(MAP_IMAGES[regionIndexOf(run.stop) % MAP_IMAGES.length] ?? '');
+  const index = regionIndexOf(run.stop);
+  const map = regionChoices(index, run.conquestVersion)[chosenRegion(run) ?? 0].map;
+  const atlasImage = run.conquestVersion === 4 ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === map)] : undefined;
+  const regionArt = useProgressiveImage(atlasImage ?? MAP_IMAGES[index % MAP_IMAGES.length] ?? '');
 
   if (run.phase.kind === 'combat')
     return (

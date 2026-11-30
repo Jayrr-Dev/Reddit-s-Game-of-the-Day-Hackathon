@@ -12,10 +12,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ATTACK_MS, SWORD_FIRST_IMPACT_MS, TRANSFORMATION_MS } from '../content/cervielBladePoses';
 import { endTurnSteps, type TurnStep } from '../../shared/game/combat';
-import { MIKHAEL_RAPTURE_TRAVEL_MS, MIKHAEL_RAPTURE_PULSE_MS, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../shared/game/heroes';
+import { heroWeaponOf, MIKHAEL_RAPTURE_TRAVEL_MS, MIKHAEL_RAPTURE_PULSE_MS, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../shared/game/heroes';
 import { HEAVEN_GATES_ELEMENT, gateFlightMs, gateImpactMs } from '../../shared/game/heavenGates';
 import type { RunAction } from '../../shared/game/run';
 import type { CombatState, HeroMove } from '../../shared/game/types';
+import { regionalSpriteOf } from '../content/regionalSprites';
 import { MIKHAEL_SWORD_DURATION_MS } from '../content/mikhaelMotion';
 import { bossMoveCue, type Cue, type MoveMoment } from '../content/bossMoveCues';
 import {
@@ -60,6 +61,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_STAR_FLARE) return 520;
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) return MIKHAEL_RAPTURE_TRAVEL_MS;
   if (step?.judgmentBeat !== undefined) return step.judgmentBeat < 0 ? 1250 : next?.judgmentBeat === undefined ? 1050 : MIKHAEL_RAPTURE_PULSE_MS;
+  if (step?.stormBeat !== undefined) return step.stormBeat === 0 ? 340 : 85;
   if (step?.skyChargeBeat !== undefined) return step.skyChargeBeat === -1 ? 470 : step.skyChargeBeat === 2 ? 630 : 285;
   if (step?.heavenVolley) {
     const apostles = step.heavenVolley.sealOffset !== undefined;
@@ -89,7 +91,10 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
  */
 const actionOf = (step: Beat, uid: number): HeroAction => {
   const unit = step.state.heroes.find((hero) => hero.uid === uid);
-  const isBowman = unit && humanoidLookOf(unit.heroId)?.prop === 'longbow';
+  const weapon = unit && regionalSpriteOf(unit.heroId) ? heroWeaponOf(unit.heroId) : undefined;
+  const isBowman = weapon ? weapon === 'bow' || weapon === 'longbow' || weapon === 'crossbow' || weapon === 'gun' || weapon === 'thrown' : unit && humanoidLookOf(unit.heroId)?.prop === 'longbow';
+  const elementalEffect = step.move?.effects.find(effect => effect.kind === 'burn' || effect.kind === 'frost' || effect.kind === 'shock');
+  const element = step.move?.element ?? (elementalEffect?.kind === 'burn' ? 'fire' : elementalEffect?.kind === 'frost' ? 'ice' : elementalEffect?.kind === 'shock' ? 'lightning' : undefined);
   const style = step.attackType ?? 'support';
   const wolfAttack = wolfAttackOf(unit?.heroId, step.move?.name);
   let khanAttackPhase: HeroAction['khanAttackPhase'];
@@ -108,6 +113,10 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
     ...(step.move?.isSignature ? { isCharging: step.isCharge === true } : {}),
     isTwoHanded: step.move?.isTwoHanded ?? false,
     ...(step.move && { moveName: step.move.name }),
+    ...(element && { element }),
+    ...(step.move?.effects.some(effect => effect.kind === 'heal' || effect.kind === 'cleanse') && { isHealing: true }),
+    ...(step.move?.effects.some(effect => effect.kind === 'summon') && { isSummoning: true }),
+    ...(step.move?.effects.some(effect => effect.kind === 'hex' || effect.kind === 'weaken' || effect.kind === 'pin') && { isDebuffing: true }),
     ...(step.skyChargeBeat !== undefined && { skyChargeBeat: step.skyChargeBeat }),
     ...(wolfAttack === undefined ? {} : { wolfAttack }),
     ...(khanAttackPhase === undefined ? {} : { khanAttackPhase }),
@@ -270,10 +279,12 @@ export const useHeroTurn = (
     lightningStep: step && !step.isCharge && step.attackType === 'magic' &&
       step.state.heroes.some(unit => unit.uid === step.actorUid && unit.heroId === 'fulgurDragonknight')
       ? step : undefined,
+    regionalMagicStep: !!step && !step.isCharge && step.attackType === 'magic' &&
+      step.state.heroes.some(unit => unit.uid === step.actorUid && !!regionalSpriteOf(unit.heroId)),
     arrowStep: step && !step.isCharge && step.attackType && step.actorUid !== null && actionOf(step, step.actorUid).style === 'range' ? step : undefined,
-    element: step?.attackType === 'magic' ? (step.heavenVolley ? step.heavenVolley.sealOffset === undefined ? HEAVEN_GATES_ELEMENT : undefined : step.move?.element) : undefined,
+    element: step?.attackType === 'magic' ? (step.heavenVolley ? step.heavenVolley.sealOffset === undefined ? HEAVEN_GATES_ELEMENT : undefined : step.actorUid !== null ? actionOf(step, step.actorUid).element : step.move?.element) : undefined,
     /** How many blows the attack on screen right now strikes (0: none). */
-    strikes: step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
+    strikes: step?.stormBeat !== undefined ? 1 : step?.judgmentBeat !== undefined ? (step.judgmentBeat < 0 ? 0 : 1) : step?.skyChargeBeat !== undefined ? (step.skyChargeBeat < 0 ? 0 : 1) : step?.heavenVolley && step.heavenVolley.index >= 0 ? 1 : strikesOf(step?.move ?? null),
     heavenVolley: step?.heavenVolley,
     skyChargeBeat: step?.skyChargeBeat,
     judgmentBeat: step?.judgmentBeat,

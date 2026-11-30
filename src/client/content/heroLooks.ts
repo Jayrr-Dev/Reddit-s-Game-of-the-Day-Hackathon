@@ -10,8 +10,8 @@
 // ===================================================================
 
 import { sizeOf } from '../../shared/game/battlefield';
-import { getHero, type HeroId } from '../../shared/game/heroes';
-import type { HeroSize, HeroUnit } from '../../shared/game/types';
+import { getHero, heroVisualTemplateOf, type HeroId, type LegacyHeroId } from '../../shared/game/heroes';
+import type { HeroSize, HeroUnit, MagicElement } from '../../shared/game/types';
 
 // --- TYPES ---
 /** What a hero wears on (or instead of) its head. */
@@ -167,7 +167,7 @@ export const CREATURE_IDS = [
 ] as const satisfies readonly HeroId[];
 export type CreatureId = (typeof CREATURE_IDS)[number];
 /** Every hero drawn by the shared humanoid figure. */
-export type HumanoidId = Exclude<HeroId, CreatureId>;
+export type HumanoidId = Exclude<LegacyHeroId, CreatureId>;
 
 /** True for a boss: drawn as big as the whole field, whatever its slot. */
 export const isBoss = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
@@ -246,8 +246,10 @@ const CREATURE_SHADOW: Record<CreatureId, GroundShadow> = {
 };
 
 /** The ground shadow a hero casts. */
-export const groundShadowOf = (id: HeroId): GroundShadow =>
-  isCreature(id) ? CREATURE_SHADOW[id] : HUMANOID_SHADOW;
+export const groundShadowOf = (id: HeroId): GroundShadow => {
+  const template = heroVisualTemplateOf(id);
+  return isCreature(template) ? CREATURE_SHADOW[template] : HUMANOID_SHADOW;
+};
 
 /**
  * How a boss fills a wide (desktop) field. By default a boss is as tall
@@ -290,8 +292,10 @@ export const isCreature = (id: HeroId): id is CreatureId =>
   (CREATURE_IDS as readonly HeroId[]).includes(id);
 
 /** The humanoid look of a hero, or null for a creature. */
-export const humanoidLookOf = (id: HeroId): HeroLook | null =>
-  isCreature(id) ? null : HERO_LOOKS[id];
+export const humanoidLookOf = (id: HeroId): HeroLook | null => {
+  const template = heroVisualTemplateOf(id);
+  return isCreature(template) ? null : HERO_LOOKS[template];
+};
 
 // --- CATALOG (HUMANOIDS) ---
 export const HERO_LOOKS: Record<HumanoidId, HeroLook> = {
@@ -551,6 +555,10 @@ export type HeroAction = {
   /** A two-handed swipe: the claws cross (Crossed Talon). */
   isTwoHanded: boolean;
   moveName?: string;
+  element?: MagicElement;
+  isHealing?: boolean;
+  isSummoning?: boolean;
+  isDebuffing?: boolean;
   cervielVolleyKey?: number;
   skyChargeBeat?: -1 | 0 | 1 | 2;
   khanAttackPhase?: 'cleave' | 'charge' | 'slam' | 'signature-preview';

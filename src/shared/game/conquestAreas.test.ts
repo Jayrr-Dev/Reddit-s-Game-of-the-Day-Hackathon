@@ -6,8 +6,9 @@ import { createHeroUnit } from './combat.ts';
 import { combatantBonuses } from './combatant.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, areaCounts, areaRoomEvent, BATTLE_WAVES, battleTierName, buildAreaBattles, CAMPAIGN_LENGTH, CONQUEST_VERSION, conquestStops, GRANDANGEL_BOSSES, LOCATION_BOSSES, MAX_WAVE_SIZE } from './conquestAreas.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
-import { CHAMPION_IDS, getHero } from './heroes.ts';
-import { canChooseRegion } from './regionRoutes.ts';
+import { CHAMPION_IDS, getHero, REGIONAL_UNIT_IDS } from './heroes.ts';
+import { regionBalanceOf, regionBattleXp } from './regionBalance.ts';
+import { canChooseRegion, regionChoices } from './regionRoutes.ts';
 import { PLAYER_HP_CAP, STOPS_PER_REGION } from './rules.ts';
 import { createRun, isRunAction, isRunOver, optionsFor, runReducer, type RunState } from './run.ts';
 import { groupUnitsByUnitType, unitRankGroups, unitRankLabel } from './sandbox.ts';
@@ -49,6 +50,30 @@ function clearBattle(run: RunState, choice: 'rest' | 'fight' = 'rest'): RunState
   assert.ok(next.phase.kind === 'reward' || next.phase.kind === 'sealing');
   return next;
 }
+
+void test('V4 crowds and oversized weapons do not multiply region power unchecked', () => {
+  let sawCrowd = false;
+  let sawCannon = false;
+  for (let index = 0; index < CAMPAIGN_LENGTH; index++) {
+    const capital = (index + 1) * STOPS_PER_REGION;
+    const scale = regionBalanceOf(index).scale;
+    for (let seed = 0; seed < 18; seed++) {
+      const day = 'pressure-audit-' + seed;
+      const site = conquestStops(day, capital, 0, CONQUEST_VERSION)[0]!.site!;
+      const plans = buildAreaBattles(site, day, capital, 0, CONQUEST_VERSION);
+      for (const wave of plans.flatMap(battle => battle.waves)) {
+        const cannons = wave.heroIds.filter(id => id === 'dwarfCannon').length;
+        assert.ok(cannons <= 1);
+        if (cannons) sawCannon = true;
+        if (wave.heroIds.length < 5) continue;
+        sawCrowd = true;
+        const cap = wave.heroIds.length === 6 ? .62 : .74;
+        assert.ok((wave.might ?? Infinity) <= scale * cap + .001, wave.name);
+      }
+    }
+  }
+  assert.ok(sawCrowd && sawCannon);
+});
 
 void test('hand-authored waves have at most six units and valid non-overlapping entry positions', () => {
   for (const scenario of Object.values(CONQUEST_SCENARIOS)) {
@@ -171,7 +196,7 @@ void test('Keep Fighting banks one Gold and rarity bonus per Respite, only paid 
   const regimental = runReducer(camp, { type: 'areaCamp', choice: 'continue' });
   const won = clearBattle(regimental, 'fight');
   assert.equal(won.goldVictories.length, 2);
-  assert.deepEqual(won.goldVictories.at(-1), { stop: 4, encounter: 'champion', battle: 1, waves: 10, pushes: 2 });
+  assert.deepEqual(won.goldVictories.at(-1), { stop: 4, encounter: 'champion', battle: 1, waves: 10, pushes: 2, xp: regionBattleXp(0, city.character.level, 10) });
 });
 
 void test('roads are straight with curios; Village Green has three separate buildings around its square', () => {
@@ -255,10 +280,10 @@ void test('City Bosses, optional dragon Area Bosses, and hidden room outcomes ar
   const seen = new Set<string>();
   for (let stop = 1; stop <= CAMPAIGN_LENGTH * STOPS_PER_REGION; stop++) {
     for (const key of [DAY, 'draw-2', 'draw-3', 'draw-4', 'draw-5']) {
-      const sites = conquestStops(key, stop, 1);
+      const sites = conquestStops(key, stop, 1, 3);
       for (const { site } of sites) {
         assert.ok(site);
-        const plan = buildAreaBattles(site, key, stop, 0);
+        const plan = buildAreaBattles(site, key, stop, 0, 3);
         for (const battle of plan) {
           const expected: number = battle.finish === 'region-boss' || battle.finish === 'dragon-boss' ? BATTLE_WAVES.grand
             : site.kind === 'capital' || battle.finish === 'location-boss' ? BATTLE_WAVES.regimental : BATTLE_WAVES.skirmish;
@@ -313,11 +338,11 @@ void test('both roads in every region have a distinct guarded city before the ca
 
 void test('Light Lord Mori closes Penitent Court with both retainers', () => {
   const stop = 6 * STOPS_PER_REGION + 4;
-  const site = conquestStops(DAY, stop)[1]?.site;
+  const site = conquestStops(DAY, stop, undefined, 3)[1]?.site;
   assert.equal(site?.name, 'Penitent Court');
   assert.equal(site?.cityBoss, 'lightLordMori');
   assert.ok(site);
-  const battle = buildAreaBattles(site, DAY, stop, 1).at(-1);
+  const battle = buildAreaBattles(site, DAY, stop, 1, 3).at(-1);
   assert.equal(battle?.finish, 'location-boss');
   assert.deepEqual(battle?.waves.at(-1)?.heroIds, ['lightLordMori', 'paladin', 'hornedSentinel']);
 });
@@ -346,11 +371,11 @@ void test('all issued versions replay with their own immutable wave plans and ro
   const map = new Map<string, string>();
   const storage = { get length() { return map.size; }, key: (i: number) => [...map.keys()][i] ?? null,
     getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => { map.set(key, value); } };
-  for (const conquestVersion of [1, 2, CONQUEST_VERSION] as const) {
+  for (const conquestVersion of [1, 2, 3, CONQUEST_VERSION] as const) {
     const profile = { id: 'version-' + conquestVersion, wins: 0, cardRules: 1, progressionVersion: 2, conquestVersion, vigorVersion: 1, xpStartWins: 0 } as const;
     const fresh = createRun(DAY, undefined, 0, 0, [], undefined, 1, undefined, false, conquestVersion, 0);
     const run = runReducer(fresh, actions[0]);
-    assert.equal(run.area?.battles[0]?.waves.length, conquestVersion === CONQUEST_VERSION ? 5 : 2);
+    assert.equal(run.area?.battles[0]?.waves.length, conquestVersion >= 3 ? 5 : 2);
     for (const savedProfile of [undefined, profile]) {
       saveLoggedRun({ run, actions: [...actions], attempt: 0, initialRings: fresh.character.ringProgress, ...(savedProfile && { profile: savedProfile }) }, storage);
       const restored = restoreLoggedRun(DAY, storage);
@@ -372,4 +397,52 @@ void test('all issued versions replay with their own immutable wave plans and ro
     }
   }
   assert.equal(runReducer(createRun(DAY), actions[0]).area, undefined);
+});
+
+void test('V4 uses every mandatory field map, exact capital tuning, and seeded regional waves', () => {
+  const newMaps = ['Snowfield', 'Frozen Lake', 'Ice Cave', 'Cathedral Nave', 'Dwarf Forge Hall',
+    'Starfall Plateau', 'Dragon Roost', 'Oasis', 'Desert Palace'];
+  const reached = new Set<string>();
+  for (let index = 0; index < CAMPAIGN_LENGTH; index++) {
+    const pool = new Set(Object.values(REGIONAL_UNIT_IDS[index]!).flat());
+    const first = index * STOPS_PER_REGION + 1;
+    const capital = first + STOPS_PER_REGION - 1;
+    for (const route of [0, 1] as const) {
+      for (let stop = first; stop < capital; stop++) {
+        const sites = conquestStops(DAY, stop, route, CONQUEST_VERSION).slice(0, 2);
+        for (const [option, entry] of sites.entries()) {
+          const site = entry.site!;
+          reached.add(site.map);
+          const plan = buildAreaBattles(site, DAY, stop, option);
+          assert.deepEqual(plan, buildAreaBattles(site, DAY, stop, option));
+          for (const battle of plan) {
+            for (const wave of battle.waves.slice(0, -1)) {
+              assert.ok(wave.heroIds.length >= 1 && wave.heroIds.length <= MAX_WAVE_SIZE, wave.name);
+              for (const id of wave.heroIds) assert.ok(pool.has(id), 'not regional: ' + id);
+            }
+          }
+        }
+      }
+    }
+    const site = conquestStops(DAY, capital)[0]!.site!;
+    const wave = buildAreaBattles(site, DAY, capital, 0).at(-1)!.waves.at(-1);
+    assert.equal(wave?.might, regionBalanceOf(index).bossMight);
+  }
+  for (const map of newMaps) assert.ok(reached.has(map), 'missing map: ' + map);
+  assert.equal(regionChoices(1, 3)[0].map, "King's Road");
+  assert.equal(regionChoices(1, CONQUEST_VERSION)[0].map, 'Snowfield');
+});
+
+void test('V4 previews the optional secret at stop three and only shows its capital route if unlocked', () => {
+  const threes = conquestStops(DAY, 3);
+  assert.equal(threes[2]?.site?.kind, 'secret');
+  assert.equal(threes[2]?.site?.secretLocked, true);
+  assert.equal(conquestStops(DAY, 3, undefined, 3).length, 2);
+  assert.equal(conquestStops(DAY, 5).length, 1);
+  const open = conquestStops(DAY, 5, undefined, CONQUEST_VERSION, true);
+  assert.equal(open[0]?.site?.kind, 'capital');
+  assert.equal(open[1]?.site?.secretLocked, false);
+  const trial = buildAreaBattles(open[1]!.site!, DAY, 5, 1);
+  assert.equal(trial.at(-1)?.finish, 'secret-boss');
+  assert.equal(conquestStops(DAY, 5, undefined, CONQUEST_VERSION, true, true).length, 1);
 });

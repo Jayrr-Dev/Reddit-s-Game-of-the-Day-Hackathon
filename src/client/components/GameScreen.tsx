@@ -192,7 +192,7 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
     );
   }
   if (canChooseRegion(run))
-    return <RegionCrossroads key={run.stop} stop={run.stop} campaign={!!run.conquestVersion}
+    return <RegionCrossroads key={run.stop} stop={run.stop} campaign={run.conquestVersion ?? false}
       conquered={regionOfRun({ ...run, stop: run.stop - 1 })}
       onChoose={option => act({ type: 'chooseRegion', option })} />;
   return withMapScope(<VillainRunGame run={run} runId={id} onAction={act} onMainMenu={onMainMenu} />);

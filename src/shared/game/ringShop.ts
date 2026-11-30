@@ -1,5 +1,5 @@
 import { availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
-import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
+import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { hashSeed, nextInt, pickDistinct, pickOne, pickWeighted, type RngState } from './rng.ts';
 import { TRAINING_JEWELRY } from './trainingJewelry.ts';
 import { shopAmuletSummary, type ShopAmuletId } from './amuletBonuses.ts';
@@ -22,13 +22,13 @@ const FOURTH_RARE_CHANCE = 40;
 const AMULET_CHANCE = 12;
 const SHOP_IMBUE_CHANCE = 65;
 const PANDORA_CARD_CHANCE = 20;
-const PLAYABLE_CARDS = ALL_CARD_IDS.filter(isCardInPlay);
+const PLAYABLE_CARDS = ALL_CARD_IDS.filter(id => isCardInPlay(id) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
 const NON_IMBUE_CARDS = PLAYABLE_CARDS.filter(id => getCard(id).type !== 'imbue');
 
 /** Shop tiers group starter and Common cards under the same display label. */
 export function shopCardRarity(id: CardId): RingRarity {
   const rarity = getCard(id).rarity;
-  return rarity === 'legendary' ? 'Legendary' : rarity === 'rare' ? 'Rare' : rarity === 'uncommon' ? 'Uncommon' : 'Common';
+  return rarity === 'legendary' ? 'Legendary' : rarity === 'epic' ? 'Epic' : rarity === 'rare' ? 'Rare' : rarity === 'uncommon' ? 'Uncommon' : 'Common';
 }
 
 export const PANDORA_CARD_TIERS = [

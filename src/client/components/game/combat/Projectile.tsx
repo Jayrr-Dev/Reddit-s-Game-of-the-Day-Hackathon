@@ -17,7 +17,7 @@ import { FIREBALL_FALL_MS } from '../../../lib/combatFx';
 import './projectile.css';
 
 // --- TYPES ---
-export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball';
+export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw';
 
 export type ProjectileFlight = {
   id: number;
@@ -117,6 +117,16 @@ const Spear = () => <svg viewBox="0 0 100 16" aria-hidden="true"
   <path d="M99 8H79L76 1Z" fill="var(--color-ink)" />
 </svg>;
 
+
+const RegionalMissile = ({ kind }: { kind: 'quarrel' | 'musket' | 'throw' }) => (
+  <svg viewBox="0 0 40 10" aria-hidden="true"
+    className="h-2.5 w-10 -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)]">
+    {kind === 'quarrel' ? <path d="M2 2L9 4H29V1L40 5L29 9V6H9L2 8Z" fill="#cad8de"/>
+      : kind === 'musket' ? <><path d="M1 5L35 2V8Z" fill="#d19a59" opacity=".67"/><circle cx="36" cy="5" r="3.5" fill="#fff2cc"/></>
+        : <path d="M5 5L12 3L18 4L21 1H28L40 5L28 9H21L18 6L12 7Z" fill="#d7e6ec"/>}
+  </svg>
+);
+
 // --- COMPONENT ---
 /** Renders one shot in flight (place it on a fixed, full-screen layer). */
 export const Projectile = ({
@@ -137,6 +147,6 @@ export const Projectile = ({
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'arrow' ? <Arrow /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : <Bolt element={flight.element} />}
+    {flight.kind === 'arrow' ? <Arrow /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );

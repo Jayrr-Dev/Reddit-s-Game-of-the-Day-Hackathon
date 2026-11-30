@@ -17,8 +17,8 @@
 // opacity only.
 // ===================================================================
 
-import { useId, type CSSProperties, type ReactNode } from 'react';
-import { getHero, type HeroId } from '../../../../shared/game/heroes';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { getHero, heroVisualTemplateOf, heroWeaponOf, type HeroId, type LegacyHeroId } from '../../../../shared/game/heroes';
 import type { HeroSize } from '../../../../shared/game/types';
 import {
   ARMOR_STEEL,
@@ -43,6 +43,9 @@ import { CreatureFigure } from './CreatureFigure';
 import { HeroFace } from './HeroFace';
 import { HolyKingFigure } from './HolyKingFigure';
 import { ArcherSprite } from './ArcherSprite';
+import { regionalSpriteOf } from '../../../content/regionalSprites';
+import { RegionalAttack } from './RegionalAttack';
+import { RegionalWeaponRig } from './RegionalWeaponRig';
 
 // --- TYPES ---
 export type HeroFigureProps = {
@@ -1559,7 +1562,7 @@ const HumanoidFigure = ({
  * Draws any hero: creatures (see CREATURE_IDS) have drawings of their
  * own; everyone else uses the shared humanoid figure.
  */
-export const HeroFigure = (props: HeroFigureProps) => {
+const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
   const { heroId } = props;
   if (heroId === 'archer' || heroId === 'lysa' || heroId === 'wingedArcher') {
     return <div className="relative size-full"><ArcherSprite heroId={heroId} action={props.action ?? null} /></div>;
@@ -1570,4 +1573,24 @@ export const HeroFigure = (props: HeroFigureProps) => {
   ) : (
     <HumanoidFigure {...props} heroId={heroId} />
   );
+};
+
+const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps }) => {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
+  return (
+    <div className="regional-figure" data-regional-sprite={props.heroId} data-regional-weapon={heroWeaponOf(props.heroId)}>
+      <img aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
+        draggable={false} src={src} onError={() => setFailed(true)} />
+      <RegionalWeaponRig id={props.heroId} src={src} action={props.action} />
+      {props.action && <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} />}
+    </div>
+  );
+};
+
+export const HeroFigure = (props: HeroFigureProps) => {
+  const src = regionalSpriteOf(props.heroId);
+  return src
+    ? <RegionalSprite key={src} src={src} props={props} />
+    : <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
 };

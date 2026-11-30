@@ -294,12 +294,12 @@ void test('Momentum unused by the end of the turn is lost', () => {
   assert.equal(endTurn(charged).player.statuses.momentum, 0);
 });
 
-void test('Guard cards are Defend; Buff keeps the true buffs', () => {
+void test('Defend leads with Guard, Armor or Protection; Guard-first cards are not Buffs', () => {
   for (const cardId of ALL_CARD_IDS) {
     const { type, effects } = getCard(cardId);
-    const isMainlyGuard = effects[0]?.kind === 'guard';
-    if (type === 'defend' || type === 'buff')
-      assert.equal(type === 'defend', isMainlyGuard, cardId);
+    const opening = effects[0]?.kind;
+    if (type === 'defend') assert.ok(opening === 'guard' || opening === 'armor' || opening === 'protect', cardId);
+    if (type === 'buff') assert.notEqual(opening, 'guard', cardId);
   }
 });
 

@@ -7,9 +7,10 @@
 
 import { useEffect, useState } from 'react';
 import { describeHeroMoveList, type MoveIntent } from '../../shared/game/describe';
-import type { HeroId } from '../../shared/game/heroes';
+import { getHero, heroWeaponOf, type HeroId } from '../../shared/game/heroes';
 import { MIKHAEL_SWORD_DURATION_MS } from '../content/mikhaelMotion';
-import { wolfAttackOf, type HeroAction, type HeroActionStyle } from '../content/heroLooks';
+import { regionalSpriteOf } from '../content/regionalSprites';
+import { MELEE_SWINGS, wolfAttackOf, type HeroAction, type HeroActionStyle } from '../content/heroLooks';
 
 // --- CONSTANTS ---
 /** How long each move plays, then the pause before the next (ms). */
@@ -58,6 +59,20 @@ export const useMoveShowcase = (heroId: HeroId, isPlaying: boolean): ShowcaseBea
   if (!isPlaying || !move) return { moveName: '', action: null };
   if (!isActing) return { moveName: move.name, action: null };
   const action = showcaseActionOf(move);
+  if (regionalSpriteOf(heroId)) {
+    const source = getHero(heroId).moves.find(candidate => candidate.name === move.name);
+    const elementalEffect = source?.effects.find(effect => effect.kind === 'burn' || effect.kind === 'frost' || effect.kind === 'shock');
+    const element = source?.element ?? (elementalEffect?.kind === 'burn' ? 'fire'
+      : elementalEffect?.kind === 'frost' ? 'ice' : elementalEffect?.kind === 'shock' ? 'lightning' : undefined);
+    if (element) action.element = element;
+    action.isHealing = source?.effects.some(effect => effect.kind === 'heal' || effect.kind === 'cleanse') ?? false;
+    action.isSummoning = source?.effects.some(effect => effect.kind === 'summon') ?? false;
+    action.isDebuffing = source?.effects.some(effect => effect.kind === 'hex' || effect.kind === 'weaken' || effect.kind === 'pin') ?? false;
+    action.isTwoHanded = source?.isTwoHanded ?? false;
+    const weapon = heroWeaponOf(heroId);
+    if (action.style === 'melee' && (weapon === 'bow' || weapon === 'longbow' || weapon === 'crossbow' || weapon === 'gun' || weapon === 'thrown')) action.style = 'range';
+    action.swing = MELEE_SWINGS[Math.floor(step / 2) % MELEE_SWINGS.length] ?? 'slash';
+  }
   const wolfAttack = wolfAttackOf(heroId, move.name);
   if (wolfAttack) action.wolfAttack = wolfAttack;
   if (heroId === 'twinAxeKnight' && action.style === 'melee') {

@@ -6,6 +6,7 @@
 
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag } from '../../shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
+import { readDefeatedSins } from '../../shared/game/secretEncounters';
 import { CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { randomUUID } from 'node:crypto';
 import { redisKeys } from '../core/redisKeys';
@@ -276,14 +277,14 @@ api.post('/run/start', async (c) => {
     const candidate = body && typeof body === 'object' && 'testVisit' in body ? body.testVisit : undefined;
     const testVisit = isShopVisitId(candidate) && isAdmin ? candidate : undefined;
     const day = getCurrentPostDailyKey();
-    const [{ wins, xpStartWins, bonusXp, shopRings }, build] = await Promise.all([readPlayerProgress(userId), getBuild(userId)]);
+    const [{ wins, xpStartWins, bonusXp, shopRings }, build, unlocks] = await Promise.all([readPlayerProgress(userId), getBuild(userId), getUnlocks(userId)]);
     const record = body && typeof body === 'object' ? body as Record<string, unknown> : {};
     const requested = record.bringCards ?? (record.bringCard === undefined ? [] : [record.bringCard]);
     if (!isCarrySelection(requested)) return jsonError(c, 400, 'Invalid card selection');
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), wins, xpStartWins, bonusXp, shopRings, cardRules: 1, progressionVersion: 2, conquestVersion: CONQUEST_VERSION, vigorVersion: 1 };
+    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, cardRules: 1, progressionVersion: 2, conquestVersion: CONQUEST_VERSION, vigorVersion: 1 };
     const withItems = await bindRunItems(userId, day, profile, testVisit, requested, deck)
       ?? (testVisit && !requested.length ? await bindRunItems(userId, day, profile, undefined, requested, deck) : undefined);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
@@ -317,8 +318,9 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     typeof saved.xpStartWins === 'number' && Number.isSafeInteger(saved.xpStartWins) && saved.xpStartWins >= 0 ? saved.xpStartWins : undefined;
   const legacyVigor = !(saved && typeof saved === 'object' && 'vigorVersion' in saved && saved.vigorVersion === 1);
   const bonusXp = saved && typeof saved === 'object' && 'bonusXp' in saved &&
-    typeof saved.bonusXp === 'number' && Number.isSafeInteger(saved.bonusXp) && saved.bonusXp >= 0 ? saved.bonusXp : 0;
-  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp);
+    typeof saved.bonusXp === 'number' && Number.isSafeInteger(saved.bonusXp) ? saved.bonusXp : 0;
+  const defeatedSins = saved && typeof saved === 'object' && 'defeatedSins' in saved ? readDefeatedSins(saved.defeatedSins) : [];
+  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins);
   if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed) await bankHellCard(userId, body.runId, run.promisedToGreed, testVisit);
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
   if (testVisit) return run;
@@ -328,8 +330,8 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     return item ? [{ id: runId + ':' + victory.stop + (victory.battle ? ':' + victory.battle : ''), item }] : [];
   }));
   await recordUnlocks(userId, unlocks);
-  const awards = run.goldVictories.map(({ stop, encounter, battle, waves, pushes }, index) => ({
-    member: runId + ':' + index, score: scoreForVictory(goldRewardFor(runId, stop, encounter, effect, battle, waves, pushes), waves)
+  const awards = run.goldVictories.map(({ stop, encounter, battle, waves, pushes, xp }, index) => ({
+    member: runId + ':' + index, score: scoreForVictory(goldRewardFor(runId, stop, encounter, effect, battle, waves, pushes), waves, xp)
   }));
   await recordVictories(userId, awards);
   return run;

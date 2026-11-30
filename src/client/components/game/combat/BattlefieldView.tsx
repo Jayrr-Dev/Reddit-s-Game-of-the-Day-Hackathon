@@ -1,3 +1,4 @@
+import { TaxiarchTactics } from './TaxiarchTactics';
 // ===================================================================
 // BATTLEFIELD VIEW
 // The 3 x 3 battlefield as a parallax scene. Layers, back to front:
@@ -44,6 +45,7 @@ export type BattlefieldViewProps = {
   judgmentBeat?: number | undefined;
   judgmentClosing?: boolean;
   travelRows: number;
+  taxiarchLine?: number | undefined;
   focusUid: number | null;
   selectedUid: number | null;
   /** Aim state per hero uid while a card is held (empty when none). */
@@ -124,6 +126,7 @@ export const BattlefieldView = ({
   judgmentBeat,
   judgmentClosing,
   travelRows,
+  taxiarchLine,
   focusUid,
   selectedUid,
   aimOf,
@@ -145,10 +148,10 @@ export const BattlefieldView = ({
   const hoveredName = useDelayedName(activeHover, HOVER_NAME_REVEAL_MS);
   const nameUid = activeHover === null ? selectedName : hoveredName;
   usePlateSpacing(fieldRef, heroes, !!bossEntrance.entering, denseFirePlayback || isDragging);
-  const ghosts = useFallenHeroes(heroes).filter(ghost => !heroes.some(unit => unit.uid === ghost.uid));
+  const ghosts = useFallenHeroes(heroes).filter(ghost => !ghost.taxiarchStar && !heroes.some(unit => unit.uid === ghost.uid));
 
   // A boss's death shakes the whole field and flashes it white.
-  const isBossFalling = ghosts.some(isBoss);
+  const isBossFalling = ghosts.some(unit => isBoss(unit) && !unit.secretRetreat);
   // A signature blow struck in Melee (a dive from the sky) lands hard.
   const isHeavyBlow = [...acting.values()].some(
     (action) => action.isSignature && action.style === 'melee'
@@ -164,6 +167,7 @@ export const BattlefieldView = ({
   const skipClass = bossEntrance.isSkipped ? 'boss-entrance-skipped' : '';
   const cervielDark = heroes.some(unit => unit.phase === 2 && unit.hp > 0);
   const focused = heroes.find((unit) => unit.uid === focusUid);
+  const taxiarch = heroes.find(unit => unit.taxiarch);
 
   return (
     <div
@@ -176,6 +180,7 @@ export const BattlefieldView = ({
         <div className="field-camera pointer-events-none absolute inset-0" style={{ ...cssVars({ '--travel-rows': travelRows }), transformOrigin: '50% var(--horizon)' }}>
           <Backdrop terrainIndex={terrainIndex} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
             judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />
+          {taxiarch?.taxiarch && <TaxiarchTactics unit={taxiarch} playerLine={taxiarchLine ?? Math.max(0, Math.min(2, -travelRows))} />}
           <div aria-hidden="true" data-cerviel-dark={cervielDark ? '' : undefined}
             className="pointer-events-none absolute inset-0 bg-[#090611] transition-opacity duration-[1300ms] motion-reduce:transition-none"
             style={{ opacity: cervielDark ? 0.57 : 0 }} />

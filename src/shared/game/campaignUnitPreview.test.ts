@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { powerLevelOf } from '../balance/unitPower.ts';
+import { heroAttackOf } from './combat.ts';
+import { campaignPreviewsOf } from './campaignUnitPreview.ts';
+import { ARCHANGEL_BOSSES, GRANDANGEL_BOSSES } from './conquestAreas.ts';
+import { describeHeroMoveList } from './describe.ts';
+import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
+import { regionBalanceOf } from './regionBalance.ts';
+import { createSandboxWith, describeUnitStats } from './sandbox.ts';
+
+test('every regional roster has a real regional wave reference', () => {
+  for (const [region, roster] of REGIONAL_UNIT_IDS.entries()) {
+    for (const id of new Set(Object.values(roster).flat() as HeroId[])) {
+      assert.ok(campaignPreviewsOf(id).some(match => match.region === region && match.label.endsWith('Reinforcement')), id);
+    }
+  }
+});
+
+test('capital bosses use their exact campaign might; the solo fight matches both HP and moves shown', () => {
+  for (const [region, id] of [...GRANDANGEL_BOSSES, ...ARCHANGEL_BOSSES].entries()) {
+    const preview = campaignPreviewsOf(id)[0]!;
+    assert.equal(preview.region, region);
+    assert.equal(preview.might, regionBalanceOf(region).bossMight);
+    const fight = createSandboxWith(32, [id], true, undefined, undefined, undefined, undefined, undefined, preview.might);
+    assert.equal(fight.campaignRules, true);
+    const hp = describeUnitStats(id, preview.might).find(stat => stat.label === 'HP');
+    assert.equal(Number(hp?.value), fight.heroes[0]!.maxHp);
+  }
+  assert.ok(describeHeroMoveList('archangelMikhael', 1.146).some(move => move.name.includes('The Sky Ignites')));
+  assert.equal(powerLevelOf('archangelMikhael', 1.146), 13991);
+});
+
+test('regional attack and passive stat values use the same math as combat', () => {
+  const id = 'dwarfMusketeer';
+  const context = campaignPreviewsOf(id)[0]!;
+  const story = describeHeroMoveList(id, context.might)[0]!.intents[0]!;
+  const attack = getHero(id).moves[0]!.effects[0]!;
+  assert.equal(attack.kind, 'attack');
+  if (attack.kind !== 'attack') throw new Error('Expected a ranged attack');
+  const fight = createSandboxWith(32, [id], true, undefined, undefined, undefined, undefined, undefined, context.might);
+  assert.equal(Number(story.text), heroAttackOf(fight.heroes[0]!, attack).perHit);
+  assert.equal(describeUnitStats(id).find(stat => stat.label === 'HP')?.value, String(getHero(id).maxHp));
+  assert.equal(describeUnitStats(id, context.might).find(stat => stat.label === 'Speed')?.value, String(getHero(id).speed));
+  assert.ok(campaignPreviewsOf('lightLordMori').length > 1);
+});

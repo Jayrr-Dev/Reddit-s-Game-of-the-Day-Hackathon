@@ -106,10 +106,10 @@ export const sizeOf = (unit: Pick<HeroUnit, 'heroId'>): HeroSize =>
  * are drawn at their actual column, even after a neighbor leaves.
  */
 export const drawColumnOf = (
-  unit: Pick<HeroUnit, 'uid' | 'row' | 'col' | 'heroId'>,
+  unit: Pick<HeroUnit, 'uid' | 'row' | 'col' | 'heroId' | 'taxiarch' | 'taxiarchStar'>,
   field: readonly Pick<HeroUnit, 'uid' | 'row'>[]
 ): number => {
-  if (isAnchored(unit)) return unit.col;
+  if (isAnchored(unit) || unit.taxiarch || unit.taxiarchStar) return unit.col;
   const hasCompany = field.some((other) => other.uid !== unit.uid && other.row === unit.row);
   return hasCompany ? unit.col : (BATTLEFIELD_COLUMNS - sizeOf(unit)) / 2;
 };
@@ -126,7 +126,7 @@ export const isDeep = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
  * Only explicit Anchored and Pin effects grant forced-movement immunity.
  * Large footprints have to fit their destination, but can still move.
  */
-export const isImmovable = (unit: Pick<HeroUnit, 'heroId'> & { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
+export const isImmovable = (unit: Pick<HeroUnit, 'heroId' | 'taxiarchStar'> & { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
   isAnchored(unit) || isPinned(unit);
 
 /** True for a hero under Pin: it holds its line like an Anchored hero. */
@@ -139,8 +139,8 @@ export const isPinned = (unit: { statuses?: Pick<HeroUnit['statuses'], 'pin'> })
  * Charges, Back Steps or is knocked back. The rest of the field moves
  * around it (see fieldMovers).
  */
-export const isAnchored = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
-  getHero(unit.heroId).passives?.includes('anchored') ?? false;
+export const isAnchored = (unit: Pick<HeroUnit, 'heroId' | 'taxiarchStar'>): boolean =>
+  !!unit.taxiarchStar || (getHero(unit.heroId).passives?.includes('anchored') ?? false);
 
 /** True for a hero flown up into the sky (Aloft): out of Melee reach. */
 export const isAloft = (unit: Pick<HeroUnit, 'statuses'>): boolean =>
@@ -163,9 +163,11 @@ export const combatRowOf = (unit: Pick<HeroUnit, 'row' | 'statuses' | 'approache
  * a hero Aloft only for Range, Magic and Curse (ALOFT_REACHABLE_TYPES).
  */
 export const canReach = (
-  unit: Pick<HeroUnit, 'statuses'>,
+  unit: Pick<HeroUnit, 'statuses' | 'taxiarch' | 'taxiarchStar'>,
   type: CardType
-): boolean => !isAloft(unit) || ALOFT_REACHABLE_TYPES.has(type);
+): boolean => unit.taxiarchStar || (unit.taxiarch?.landingCol !== undefined && isAloft(unit))
+  ? type === 'range'
+  : !isAloft(unit) || ALOFT_REACHABLE_TYPES.has(type);
 
 /** One battlefield cell. */
 export type Cell = { row: HeroRow; col: number };
@@ -1019,14 +1021,14 @@ export const legalTargets = (
       return reachable.filter((unit) => rowDepth(unit.row) <= meleeDepth);
     case 'meleePull':
       return heroes.filter(unit => {
-        if (isCloaked(unit)) return false;
+        if (isCloaked(unit) || unit.taxiarchStar) return false;
         if (isAloft(unit)) return canPull(heroes, unit);
         if (rowDepth(unit.row) <= meleeDepth) return true;
         const pulled = pullHero([...heroes], unit.uid, pullRows).find(other => other.uid === unit.uid);
         return pulled !== undefined && rowDepth(pulled.row) <= meleeDepth;
       });
     case 'pullable':
-      return heroes.filter(unit => !isCloaked(unit) &&
+      return heroes.filter(unit => !isCloaked(unit) && !unit.taxiarchStar &&
         ((isImmovable(unit) && rowDepth(combatRowOf(unit)) > 0) || canPull(heroes, unit)));
 
     case 'pushable':

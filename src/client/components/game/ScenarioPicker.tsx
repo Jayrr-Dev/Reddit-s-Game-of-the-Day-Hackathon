@@ -48,6 +48,7 @@ import {
   unitRankGroups,
   scenarioTier,
   soloUnitScenario,
+  soloUnitSummary,
   type SandboxScenario,
 } from '../../../shared/game/sandbox';
 import {
@@ -55,11 +56,14 @@ import {
   SANDBOX_DECKSETS,
   SANDBOX_ELEMENTAL_DECKSETS,
   sandboxDeckCards,
+  trainingDeckCards,
   type SandboxDeckId,
   type CustomTrainingDeck,
 } from '../../../shared/game/sandboxDecks';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { UnitPowerBadge } from './UnitPowerBadge';
+import { campaignPreviewsOf } from '../../../shared/game/campaignUnitPreview';
+import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { useIsAdmin } from '../../lib/adminRole';
 import { LockedPreview } from '../ui/LockedPreview';
 
@@ -283,26 +287,41 @@ const FightPrompt = ({
   showMoves: boolean;
   /** Backdrop for the Sprite tab. */
   terrain: string | undefined;
-  onFight: () => void;
+  onFight: (storyMight?: number) => void;
   onBack: () => void;
 }) => {
   const [heroId] = scenario.heroIds;
   // Sprite opens first.
   const [tab, setTab] = useState<UnitInfoTab>('sprite');
   const isUnitInfo = showMoves && heroId !== undefined;
+  const isSoloUnit = heroId !== undefined && scenario.id.startsWith('unit:');
+  const campaign = isSoloUnit ? campaignPreviewsOf(heroId) : [];
+  const [picked, pickEncounter] = useState(0);
+  const preview = campaign[picked];
+  const might = preview?.might;
+  const isAdmin = useIsAdmin();
+  const summary = isSoloUnit ? soloUnitSummary(heroId, might) : scenario.blurb;
+  const context = isSoloUnit && <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+    {campaign.length > 1 ? <select aria-label="Unit encounter" value={picked}
+      onChange={event => pickEncounter(Number(event.target.value))}
+      className="max-w-full rounded border border-current/30 bg-surface px-2 py-1 text-current">
+      {campaign.map((entry, index) => <option key={entry.label} value={index}>{entry.label}</option>)}
+    </select> : <span>{preview?.label ?? 'Base training'}</span>}
+    {isAdmin && <UnitPowerBadge heroId={heroId} might={might} encounter={preview?.label} />}
+  </div>;
   // A unit's info pins its blurb and tabs on top; only the tab's view scrolls.
   return (
     <ConfirmDialog
       title={(showMoves ? '' : 'Fight ') + scenario.name + (showMoves ? '' : '?')}
-      header={isUnitInfo && <>{scenario.blurb}<UnitInfoTabs tab={tab} onTab={setTab} /></>}
+      header={isUnitInfo && <>{summary}{context}<UnitInfoTabs tab={tab} onTab={setTab} /></>}
       confirmLabel="Fight"
       cancelLabel={showMoves ? 'Close' : 'Not now'}
-      onConfirm={onFight}
+      onConfirm={() => onFight(might)}
       onCancel={onBack}
     >
       {isUnitInfo
-        ? <UnitInfoPanel heroId={heroId} tab={tab} renderSprite={(action) => <ScenarioPreview scenario={scenario} terrain={terrain} action={action} />} />
-        : scenario.blurb}
+        ? <UnitInfoPanel heroId={heroId} tab={tab} might={might} renderSprite={(action) => <ScenarioPreview scenario={scenario} terrain={terrain} action={action} />} />
+        : <>{summary}{context}</>}
     </ConfirmDialog>
   );
 };
@@ -393,10 +412,12 @@ const ScenarioEntry = ({
   const arena = bossArenaOf(scenario.heroIds);
   const [heroId] = scenario.heroIds;
   const showsPower = isAdmin && isUnit && heroId !== undefined;
+  const preview = isUnit && heroId !== undefined ? campaignPreviewsOf(heroId)[0] : undefined;
+  const blurb = preview && heroId !== undefined ? soloUnitSummary(heroId, preview.might) + ' · ' + CAMPAIGN_REGION_NAMES[preview.region] : scenario.blurb;
   const card = (
     <EntryButton
-      entry={{ ...scenario, nameClass: TIER_NAME_CLASS[tier] }}
-      badge={showsPower && <UnitPowerBadge heroId={heroId} />}
+      entry={{ ...scenario, blurb, nameClass: TIER_NAME_CLASS[tier] }}
+      badge={showsPower && <UnitPowerBadge heroId={heroId} might={preview?.might} encounter={preview?.label} />}
       preview={
         <ScenarioPreview scenario={scenario} terrain={arena?.image ?? MAP_IMAGES[terrainIndex]} />
       }
@@ -426,7 +447,7 @@ type DeckChoiceProps = {
   onPickCustom: (id: string) => void;
 };
 
-type ViewedDeck = { name: string; cards: readonly CardId[]; opener: HTMLButtonElement };
+type ViewedDeck = { name: string; cards: readonly CardId[]; battleCards?: readonly CardId[]; opener: HTMLButtonElement };
 
 /** Reuses the same presets and custom deck tiles in setup and in combat. */
 const TrainingDeckEntries = ({
@@ -469,14 +490,15 @@ const TrainingDeckEntries = ({
         <SectionHeading>{label}</SectionHeading>
         {decks.map(deck => {
           const cards = sandboxDeckCards(deck.id);
+          const battleCards = catalog ? trainingDeckCards(deck.id) : cards;
           return <div className="training-custom-tile" key={deck.id}>
             <EntryButton
-              entry={catalog ? { ...deck, blurb: cards.length + ' cards. ' + deck.blurb } : deck}
+              entry={catalog ? { ...deck, blurb: battleCards.length + '-card build · ' + cards.filter(id => getCard(id).rarity !== 'basic').length + ' reward cards. ' + deck.blurb } : deck}
               preview={<DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
               isActive={!activeCustomId && deck.id === deckId}
               onPick={() => onPickDeck(deck.id)}
             />
-            <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ name: deck.name, cards, opener: event.currentTarget })} />
+            <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ name: deck.name, cards, ...(catalog && { battleCards }), opener: event.currentTarget })} />
           </div>;
         })}
       </Fragment>
@@ -488,9 +510,9 @@ const TrainingDeckEntries = ({
 export const TrainingDeckDialog = ({
   deck, onClose, ...choices
 }: DeckChoiceProps & { deck: readonly CardId[]; onClose: () => void }) => {
-  const [viewedDeck, setViewedDeck] = useState<{ name: string; cards: readonly CardId[] } | null>(null);
+  const [viewedDeck, setViewedDeck] = useState<Omit<ViewedDeck, 'opener'> | null>(null);
   if (viewedDeck) return (
-    <PileDialog pile="deck" cards={viewedDeck.cards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+    <PileDialog pile="deck" cards={viewedDeck.cards} battleCards={viewedDeck.battleCards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
       usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setViewedDeck(null)} />
   );
   return (
@@ -540,7 +562,7 @@ export const ScenarioPicker = ({
   activeCustomId: string | null;
   onPickCustom: (id: string) => void;
   onSaveCustom: (name: string, cards: CardId[], id?: string) => void;
-  onPickScenario: (scenario: SandboxScenario) => void;
+  onPickScenario: (scenario: SandboxScenario, storyMight?: number) => void;
   onPickDeck: (deckId: SandboxDeckId) => void;
   /** Plays a boss arena's theme from the speaker on its card. */
   themePreview: ThemePreviewControls;
@@ -573,7 +595,7 @@ export const ScenarioPicker = ({
           scenario={pending}
           showMoves={isShowingMoves}
           terrain={bossArenaOf(pending.heroIds)?.image ?? MAP_IMAGES[terrainIndex]}
-          onFight={() => { setPending(null); onPickScenario(pending); }}
+          onFight={(might) => { setPending(null); onPickScenario(pending, might); }}
           onBack={() => setPending(null)}
         />
       )}
@@ -581,7 +603,7 @@ export const ScenarioPicker = ({
         <MapViewDialog view={viewedMap} themePreview={themePreview} onClose={() => setViewedMap(null)} />
       )}
       {viewedDeck && (
-        <PileDialog pile="deck" cards={viewedDeck.cards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+        <PileDialog pile="deck" cards={viewedDeck.cards} battleCards={viewedDeck.battleCards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
           usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => {
             setViewedDeck(null);
             requestAnimationFrame(() => viewedDeck.opener.focus({ preventScroll: true }));

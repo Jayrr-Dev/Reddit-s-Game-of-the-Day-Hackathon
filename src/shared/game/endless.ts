@@ -35,7 +35,7 @@ export function restoreEndlessProfile(value: unknown): EndlessProfile | undefine
     rings: { bossWins: 'bossWins' in rings && counter(rings.bossWins) ? rings.bossWins : 0,
       rareSlots: 'rareSlots' in rings && Array.isArray(rings.rareSlots) ? rings.rareSlots.filter(isRingIndex) : [] },
     xpStartWins: 'xpStartWins' in value && counter(value.xpStartWins) ? value.xpStartWins : undefined,
-    bonusXp: 'bonusXp' in value && counter(value.bonusXp) ? value.bonusXp : undefined };
+    bonusXp: 'bonusXp' in value && typeof value.bonusXp === 'number' && Number.isSafeInteger(value.bonusXp) ? value.bonusXp : undefined };
 }
 
 /** Legacy Endless logs keep their old stop-per-wave numbering. */

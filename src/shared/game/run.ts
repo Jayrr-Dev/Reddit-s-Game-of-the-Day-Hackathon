@@ -17,7 +17,7 @@ import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, all
 //   fallen -> the heroes stopped you; the run is over
 // ===================================================================
 
-import { getCard, STARTER_DECK, type CardId } from './cards.ts';
+import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { getRunArtifact, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
@@ -26,16 +26,18 @@ import { formUp } from './battlefield.ts';
 import { areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms } from './areaMap.ts';
 import { BATTLE_WAVES, battleRewardMultiplier, EXPLORE_RESUPPLY_FRACTION } from './battleTiers.ts';
+import { regionBattleXp } from './regionBalance.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
 import { canChooseRegion, isRegionChoice, type RegionChoice } from './regionRoutes.ts';
 import { regionIndexOf, mightAt, routeOptions, stopSeed, type Stop } from './kingdom.ts';
 import { isMovementId, move } from './movement.ts';
+import { isSinId, secretAftermath, secretUnlocked, SHRINE_WAVE_FROST, SUN_TRIAL_TURNS, type SecretProgress, type SinId } from './secretEncounters.ts';
 import type { GoldVictory } from './gold.ts';
 import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, type PandoraRunEffect } from './pandora.ts';
 import { ringInventory, type ShopRingId } from './ringShop.ts';
 import { appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
-import { nextInt, pickOne } from './rng.ts';
-import { rollOffers } from './rewards.ts';
+import { nextInt, pickDistinct, pickOne } from './rng.ts';
+import { rollOffers, rollStoryPreviewOffers } from './rewards.ts';
 import { isUniqueInDeck } from './unique.ts';
 import {
   CHAMPION_VICTORY_HEAL,
@@ -61,7 +63,7 @@ export type RunStats = {
 export type RunPhase =
   | { kind: 'route'; options: Stop[] }
   | { kind: 'combat'; stop: Stop; combat: CombatState }
-  | { kind: 'reward'; offers: CardId[]; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[] }
+  | { kind: 'reward'; offers: CardId[]; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string }
   | { kind: 'grave' }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
   | { kind: 'altar'; offers: CardId[] }
@@ -80,6 +82,7 @@ export type RunState = {
   borrowedHp?: number;
   artifacts?: readonly RunArtifactId[];
   conquestVersion?: ConquestVersion;
+  secretProgress?: SecretProgress;
   area?: AreaProgress | undefined;
   regionPath?: Partial<Record<number, RegionChoice>>;
   attempt: number;
@@ -184,12 +187,13 @@ const initialCharacter = (ringProgress: RingProgress | undefined, wins: number, 
 
 /** The start of the day's run: full HP, starter deck, first crossroads. */
 export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt = 0, wins = 0,
-  shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0): RunState => {
+  shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = []): RunState => {
   const carriedCards = typeof carried === 'string' ? [carried] : carried ? [...carried] : [];
   const maxHp = PLAYER_MAX_HP + (pandoraEffect === 'lasting-vigor' ? PANDORA_MAX_HP_GAIN : pandoraEffect === 'brittle-blood' ? -PANDORA_MAX_HP_LOSS : 0);
   return {
   attempt,
   ...(conquestVersion && { conquestVersion }),
+  ...((conquestVersion ?? 0) >= 4 && { secretProgress: { defeatedSins } }),
   ...(pandoraEffect && { pandoraEffect, baseMaxHp: maxHp }),
   dailyKey,
   stop: 1,
@@ -218,7 +222,10 @@ function regionRouteKey(state: RunState, stop: number) {
 /** Only new runs use the expanded campaign. The earlier route is replayed unchanged. */
 export function optionsFor(state: RunState, stop: number): Stop[] {
   const key = regionRouteKey(state, stop);
-  return state.conquestVersion ? conquestStops(key, stop, state.regionPath?.[regionIndexOf(stop)], state.conquestVersion)
+  const index = regionIndexOf(stop);
+  const progress = state.secretProgress;
+  return state.conquestVersion ? conquestStops(key, stop, state.regionPath?.[index], state.conquestVersion,
+    secretUnlocked(index, progress), progress?.completed?.includes(index))
     : routeOptions(key, stop, !!state.deckImbues && !state.promisedToGreed);
 }
 
@@ -243,11 +250,19 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
     heroIds: first.heroIds, formation: 'furthest', might: first.might ?? conquestMightAt(state.stop),
+    ...((state.conquestVersion ?? 0) >= 4 && { campaignRules: true }),
     seed: stopSeed(state.dailyKey, 'area-battle:' + area.stop.optionIndex + ':' + area.battle, state.stop),
     usesSpent: state.usesSpent,
     ...(state.deckImbues && { copyImbues: state.deckImbues }),
   });
-  return { ...state, area, phase: { kind: 'combat', stop: area.stop, combat: { ...combat, waveArrival: true } } };
+  const secretTrial = area.site.kind === 'secret' && area.battle === 0;
+  const heroes = area.site.kind === 'secret' ? combat.heroes.map(markSecretRetreat) : combat.heroes;
+  const sunTrial = secretTrial && area.site.secretBoss === 'holyDragon';
+  const player = secretTrial && area.site.secretBoss === 'sloth' ? shrineFrost(combat.player) : combat.player;
+  return { ...state, area, phase: { kind: 'combat', stop: area.stop, combat: {
+    ...combat, player, heroes, waveArrival: !sunTrial,
+    ...(sunTrial && { surviveUntilTurn: combat.turn + SUN_TRIAL_TURNS }),
+  } } };
 }
 
 /** Enters the chosen stop: starts a fight, or opens the grave or altar. */
@@ -313,6 +328,10 @@ const finishRun = (state: RunState, battlefield?: { stop: Stop; combat: CombatSt
   return { ...state, ringDrops: [], phase: { kind: 'fallen', ...(battlefield && { battlefield }) } };
 };
 
+/** 1–5 wave regular fights use Normal odds, 10+ waves use Elite, actual bosses always use Boss. */
+const previewRewardSource = (source: 'horde' | 'elite' | 'champion', battle: AreaBattle | undefined) =>
+  source === 'elite' && battle && battle.waves.length < BATTLE_WAVES.regimental ? 'horde' : source;
+
 const settleCombat = (
   state: RunState,
   stop: Stop,
@@ -325,9 +344,13 @@ const settleCombat = (
   if (!afterRespite && state.phase.kind === 'combat' && combat === state.phase.combat) return state;
   if (outcome === 'ongoing') return { ...state, phase: { kind: 'combat', stop, combat } };
   const won = outcome === 'won';
-  if (won && !afterRespite && area && battle && (state.conquestVersion === 3 || battle.finish === 'endless-boss') &&
+  if (won && !afterRespite && area && battle && ((state.conquestVersion ?? 0) >= 3 || battle.finish === 'endless-boss') &&
       (area.wave + 1) % BATTLE_WAVES.skirmish === 0) {
     return { ...state, area: { ...area, respite: {} }, phase: { kind: 'combat', stop, combat } };
+  }
+  if (won && area && state.secretProgress && regionIndexOf(state.stop) === 7 && area.site.kind !== 'secret') {
+    const riders = combat.fallen.filter(unit => unit.heroId === 'wyvernRider').length;
+    if (riders) state = { ...state, secretProgress: { ...state.secretProgress, riders: (state.secretProgress.riders ?? 0) + riders } };
   }
   if (won && area && battle && area.wave + 1 < battle.waves.length) {
     return { ...state, area: { ...area, wavePending: true }, phase: { kind: 'combat', stop, combat } };
@@ -339,7 +362,9 @@ const settleCombat = (
   if (!won) return finishRun({ ...state, hp: 0, stats }, { stop, combat });
 
   const waves = battle?.waves.length;
-  const character = awardCharacterVictory(state.character, XP_PER_VICTORY * battleRewardMultiplier(waves));
+  const campaignXp = (state.conquestVersion ?? 0) >= 4 && battle && battle.finish !== 'endless-boss'
+    ? regionBattleXp(regionIndexOf(state.stop), state.character.level, waves) : undefined;
+  const character = awardCharacterVictory(state.character, campaignXp ?? XP_PER_VICTORY * battleRewardMultiplier(waves));
   const levelsGained = character.level - state.character.level;
   const isChampion = source === 'champion';
   const bossWins = character.ringProgress.bossWins + (isRegionBoss ? 1 : 0);
@@ -353,13 +378,35 @@ const settleCombat = (
   const deckImbues = copies ? remapImbues(copies.gifts, survivors) : undefined;
   const bonusImbue = copies && isChampion && nextInt(stopSeed(state.dailyKey, 'champion-imbue-drop', state.stop), 100)[0] < 35
     ? pickOne(stopSeed(state.dailyKey, 'champion-imbue-card', state.stop), IMBUE_CARDS)[0] : undefined;
-  const offers = rollOffers(
-    stopSeed(state.dailyKey, rewardKey, state.stop),
-    source, [], state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes
-  );
+  const secretVictory = battle?.finish === 'secret-boss' && state.secretProgress;
+  const secretIndex = regionIndexOf(state.stop);
+  const finalSin = area?.site.secretBoss;
+  const secretProgress = secretVictory ? {
+    ...secretVictory,
+    completed: [...(secretVictory.completed ?? []), secretIndex],
+    ...(isSinId(finalSin) && { defeatedSins: [...new Set([...(secretVictory.defeatedSins ?? []), finalSin])] }),
+  } : state.secretProgress;
+  const rare = secretVictory && pickDistinct(stopSeed(state.dailyKey, 'secret-reward', state.stop),
+    cardsOfRarity('rare').filter(id => !isUniqueInDeck(rewardedDeck, id)), 1)[0][0];
+  const aftermath = secretVictory && secretAftermath(secretIndex);
+  if (area?.site.kind === 'secret' && battle?.finish !== 'secret-boss' && area.battle + 1 < area.battles.length) {
+    return beginAreaBattle({ ...state, hp: combat.player.hp, deck: rewardedDeck, stats,
+      ...(deckImbues && { deckImbues }), usesSpent: combat.usesSpent,
+    }, { ...area, battle: area.battle + 1, wave: 0, wavePending: false });
+  }
+  const rewardSeed = stopSeed(state.dailyKey, rewardKey, state.stop);
+  const storyPreview = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss';
+  const offers = storyPreview
+    ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
+        exclude: rare ? [rare] : [], starter: state.rewardStarter, skillPicks: state.character.skillPicks,
+        deck: rewardedDeck, specialImbues: !!copies,
+      })
+    : rollOffers(rewardSeed, source, [], state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes,
+        (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined);
   const isFinale = area?.site.kind === 'capital' && isRegionBoss && isLastRegion(state.stop);
   return {
     ...state,
+    ...(secretProgress && { secretProgress }),
     hp: Math.min(state.maxHp, combat.player.hp + healingAmount(victoryHeal, character)),
     character: { ...character, ringProgress: { ...character.ringProgress, bossWins } },
     storyRingUnlocked: isRegionBoss && bossWins <= 5 ? bossWins : undefined,
@@ -368,9 +415,12 @@ const settleCombat = (
     usesSpent: combat.usesSpent,
     stats,
     goldVictories: [...state.goldVictories, { stop: state.stop, encounter: source, ...(area && { battle: area.battle }),
-      ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }) }],
+      ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }),
+      ...(campaignXp !== undefined && { xp: campaignXp }) }],
     phase: isFinale ? { kind: 'sealing', source: 'champion' }
-      : { kind: 'reward', offers, source, leveledUp: levelsGained > 0,
+      : { kind: 'reward', offers: rare ? [rare, ...offers.filter(id => id !== rare)].slice(0, offers.length) : offers,
+        ...(aftermath && { secretAftermath: aftermath, rerolled: true }),
+        source, leveledUp: levelsGained > 0,
         ...(levelsGained > 1 && { levelsGained }), ...(bonusImbue && { bonusImbue }),
         ...(foundCards.length && { foundCards }) },
   };
@@ -393,7 +443,16 @@ const takeOffer = (
     : advanceToNextStop({ ...state, deck });
 };
 
-/** Spawn fresh units at range without resetting cards, afflictions, or the clock. */
+/** Mark immortal foes in the secret detour for a non-death presentation. */
+function markSecretRetreat(unit: CombatState['heroes'][number]): CombatState['heroes'][number] {
+  return isSinId(unit.heroId) || unit.heroId === 'previousLordOfWrath' ? { ...unit, secretRetreat: true } : unit;
+}
+
+/** The frozen shrine adds Frost each time another guard wave arrives. */
+function shrineFrost(player: CombatState['player']): CombatState['player'] {
+  return { ...player, statuses: { ...player.statuses, frost: player.statuses.frost + SHRINE_WAVE_FROST } };
+}
+
 function acceptNextWave(state: RunState): RunState {
   const { area, phase } = state;
   if (phase.kind !== 'combat' || !area?.wavePending) return state;
@@ -401,6 +460,7 @@ function acceptNextWave(state: RunState): RunState {
 }
 
 /** Preserve the current turn unless the last wave ended before its next refill. */
+/** Spawn fresh units at range without resetting cards, afflictions, or the clock. */
 function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>, index: number): RunState {
   const wave = area.battles[area.battle]?.waves[index];
   if (!wave) return state;
@@ -408,7 +468,8 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
   const might = wave.might ?? conquestMightAt(state.stop);
   const heroes = formUp(wave.heroIds.map((id, index) => createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might)), 'furthest');
   const { waveRefillPending, ...progress } = area;
-  const arriving = { ...combat, heroes, fallen: [], waveArrival: true, nextUid: combat.nextUid + heroes.length };
+  const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;
+  const arriving = { ...combat, player, heroes: area.site.kind === 'secret' ? heroes.map(markSecretRetreat) : heroes, fallen: [], waveArrival: true, nextUid: combat.nextUid + heroes.length };
   const next = { ...state, area: { ...progress, wave: index, wavePending: false },
     phase: { ...phase, combat: arriving } };
   return waveRefillPending ? settleCombat(next, phase.stop, openPlayerRound(arriving)) : next;
@@ -518,7 +579,17 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
 function leaveCamp(state: RunState, area: AreaProgress): RunState {
   const { pushes: _pushes, finds: _finds, ...progress } = area;
   if (area.battle + 1 < area.battles.length) return beginAreaBattle(state, { ...progress, battle: area.battle + 1, wave: 0 });
-  return advanceToNextStop(state);
+  if (area.site.kind === 'secret') return { ...state, area: undefined, phase: { kind: 'route', options: optionsFor(state, state.stop) } };
+  const region = regionIndexOf(state.stop);
+  const progressState = state.secretProgress;
+  const secretProgress = progressState && {
+    ...progressState,
+    ...(region === 1 && area.site.kind !== 'capital' && { glacierStops: (progressState.glacierStops ?? 0) + 1 }),
+    ...(region === 3 && area.site.cityBoss === 'abbess' && { abbess: true as const }),
+    ...(region === 4 && area.site.kind === 'depths' && { depths: (progressState.depths ?? 0) + 1 }),
+    ...(region === 6 && area.site.map === 'Oasis' && { oasis: true as const }),
+  };
+  return advanceToNextStop(secretProgress ? { ...state, secretProgress } : state);
 }
 
 /** A chosen room resolves once. Rest skips unexplored rooms. */
@@ -527,7 +598,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   if (phase.kind !== 'area-camp' || !area) return state;
   if (choice === 'continue') return leaveCamp(state, area);
   if (choice === 'rest') {
-    if (phase.explored > 0 || state.conquestVersion === 3) return state;
+    if (phase.explored > 0 || (state.conquestVersion ?? 0) >= 3) return state;
     const hp = Math.min(state.maxHp, state.hp + healingAmount(Math.ceil(state.maxHp * REST_FRACTION), state.character));
     return leaveCamp({ ...state, hp }, area);
   }
@@ -537,9 +608,24 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   const roomIndex = pickedRoom ?? (area.battle === 0 ? area.approach : undefined) ?? Array.from({ length: count }, (_, index) => index).find(index => !visited.includes(index));
   if (roomIndex === undefined || !isIndex(roomIndex) || roomIndex >= count || visited.includes(roomIndex)) return state;
   if (area.battle === 0 && area.approach !== undefined && roomIndex !== area.approach) return state;
-  const event = areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle,
+  if (area.site.kind === 'secret') return state;
+  const generated = areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle,
     { ...battle, rooms: count }, roomIndex, !!state.deckImbues && !state.promisedToGreed,
     pickedRoom !== undefined && areaTerrain(area.site) === 'village');
+  const region = regionIndexOf(state.stop);
+  const progress = state.secretProgress;
+  const clueRoom = !!progress && area.site.kind !== 'capital' && area.battle === 0 && roomIndex === 0;
+  const findsSeed = clueRoom && region === 2 && !progress?.seed;
+  const findsFragment = clueRoom && region === 5 && (progress?.fragments ?? 0) < 3;
+  const event: RoomEvent = findsSeed ? { title: 'Druid’s Seed', detail: 'A living seed lies buried under the floor.', secret: true }
+    : findsFragment ? { title: 'Star Fragment', detail: 'A sliver of starlight cuts through the dark.', secret: true }
+    : generated;
+  const secretProgress = progress && {
+    ...progress,
+    ...(region === 0 && event.greed && { door: true as const }),
+    ...(findsSeed && { seed: true as const }),
+    ...(findsFragment && { fragments: (progress.fragments ?? 0) + 1 }),
+  };
   const heal = event.heal ? healingAmount(Math.ceil(state.maxHp * event.heal), state.character) : 0;
   const hp = Math.min(state.maxHp, state.hp + heal);
   const seed = stopSeed(state.dailyKey, 'room-card:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
@@ -549,7 +635,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   const room = { ...event, ...(result && { result }) };
   const visits = { explored: phase.explored + 1, event: room,
     ...((pickedRoom !== undefined || area.approach !== undefined || phase.visited) && { visited: [...visited, roomIndex] }) };
-  return { ...state, hp, deck: card ? [...state.deck, card] : state.deck,
+  return { ...state, ...(secretProgress && { secretProgress }), hp, deck: card ? [...state.deck, card] : state.deck,
     phase: event.greed ? { kind: 'greed-bargain', ...visits } : { kind: 'area-camp', ...visits } };
 }
 
@@ -673,8 +759,8 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       if (state.conquestVersion && canChooseRegion(state)) return state;
       const chosen =
         phase.kind === 'route' ? phase.options[action.option] : undefined;
-      if (!chosen || (action.approach !== undefined &&
-        (state.conquestVersion !== 3 || !isAreaApproach(action.approach) || !chosen.site || !hasAreaApproaches(chosen.site)))) return state;
+      if (!chosen || chosen.site?.secretLocked || (action.approach !== undefined &&
+        ((state.conquestVersion ?? 0) < 3 || !isAreaApproach(action.approach) || !chosen.site || !hasAreaApproaches(chosen.site)))) return state;
       const prepared = state.stop === 1 && action.hellArtifact ? bringHellArtifact(state, action.hellArtifact) : state;
       return enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach);
     }
@@ -713,8 +799,16 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         : state;
     case 'rerollReward': {
       if (phase.kind !== 'reward' || phase.rerolled) return state;
-      const waves = state.area?.battles[state.area.battle]?.waves.length;
-      const offers = rollOffers(stopSeed(state.dailyKey, state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll', state.stop), phase.source ?? 'horde', phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, waves, state.area?.pushes);
+      const battle = state.area?.battles[state.area.battle];
+      const rewardSeed = stopSeed(state.dailyKey, state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll', state.stop);
+      const source = phase.source ?? 'horde';
+      const offers = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
+        ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
+            exclude: phase.offers, starter: state.rewardStarter, skillPicks: state.character.skillPicks,
+            deck: state.deck, specialImbues: !!state.deckImbues,
+          })
+        : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
+            !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined);
       return { ...state, phase: { ...phase, offers, rerolled: true } };
     }
     case 'pickCard':
@@ -749,8 +843,8 @@ export const replayRun = (
   dailyKey: string,
   actions: readonly RunAction[],
   ringProgress?: RingProgress,
-  attempt = 0, wins = 0, shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0
-): RunState => actions.reduce(runReducer, createRun(dailyKey, ringProgress, attempt, wins, shopRings, pandoraEffect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp));
+  attempt = 0, wins = 0, shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = []
+): RunState => actions.reduce(runReducer, createRun(dailyKey, ringProgress, attempt, wins, shopRings, pandoraEffect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins));
 
 /** True once the heroes have stopped the villain. */
 export const isRunOver = (state: RunState): boolean =>

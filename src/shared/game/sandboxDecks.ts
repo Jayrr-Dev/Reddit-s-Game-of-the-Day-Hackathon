@@ -7,6 +7,9 @@
 // Add a deck by adding an entry to SANDBOX_DECKS.
 // ===================================================================
 
+import { decksetPartnerOf, decksetPoolOf } from './decksetCatalog.ts';
+import { decksetBattleDeck, decksetIncludes, isFeaturedDeckset } from './decksetProfiles.ts';
+export { decksetBattleDeck, isFeaturedDeckset } from './decksetProfiles.ts';
 import { newestCardIds } from './cardReleases.ts';
 import { ALL_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 import type { CardDef, CardEffect, MagicElement } from './types.ts';
@@ -135,7 +138,7 @@ const DECKSET_LABELS = {
 
 export const SANDBOX_DECKSETS: readonly SandboxDeck[] = DECKSET_IDS
   .map(id => ({ id, name: DECKSET_LABELS[id][0], blurb: DECKSET_LABELS[id][1], copies: 1,
-    fits: card => decksetOf(card) === id }));
+    fits: (card, cardId) => decksetIncludes(id, cardId, decksetOf(card) === id || decksetPartnerOf(id, cardId)) }));
 
 /** Elemental sets cross playstyles. A card can belong to both views. */
 const ELEMENTAL_SET_RULES = {
@@ -149,8 +152,9 @@ const ELEMENTS = ['fire', 'ice', 'lightning', 'healing'] as const;
 
 export const SANDBOX_ELEMENTAL_DECKSETS: readonly SandboxDeck[] = ELEMENTS.map(element => {
   const { name, blurb, fits } = ELEMENTAL_SET_RULES[element];
-  return { id: ELEMENTAL_DECKSETS[element], name, blurb, copies: 1,
-    fits: card => card.element === element || fits(card) };
+  const id = ELEMENTAL_DECKSETS[element];
+  return { id, name, blurb, copies: 1,
+    fits: (card, cardId) => decksetIncludes(id, cardId, card.element === element || fits(card) || decksetPartnerOf(id, cardId)) };
 });
 
 export const SANDBOX_DECKS: readonly SandboxDeck[] = [
@@ -173,7 +177,7 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
     name: 'Stacked Buffs',
     blurb: 'Bulwark, Instinct, Sap Strength and Sap. Practice Tier IV and Malaise.',
     copies: 4,
-    fits: anyOf(hasEffect('protect', 'enfeeble'), buffsAny('instinct')),
+    fits: (_card, id) => id === 'bulwark' || id === 'instinct' || id === 'sapStrength' || id === 'sap',
   },
   {
     id: 'lightning',
@@ -279,10 +283,13 @@ export const sandboxDeckCards = (id: SandboxDeckId): CardId[] => {
   const deck = deckOf(id);
   const copies = deck.copies ?? (deck.id === 'all' ? 1 : DECK_COPIES);
   // A Unique card gets one copy whatever the deck's copy count.
-  return ALL_CARD_IDS.filter(isCardInPlay)
-    .filter((cardId) => deck.fits(getCard(cardId), cardId))
-    .flatMap((cardId) => Array.from({ length: isUniqueCard(cardId) ? 1 : copies }, () => cardId));
+  const eligible = ALL_CARD_IDS.filter(isCardInPlay).filter(cardId => deck.fits(getCard(cardId), cardId));
+  if (isFeaturedDeckset(id)) return decksetPoolOf(id, eligible);
+  return eligible.flatMap(cardId => Array<CardId>(isUniqueCard(cardId) ? 1 : copies).fill(cardId));
 };
+
+export const trainingDeckCards = (id: SandboxDeckId): CardId[] =>
+  isFeaturedDeckset(id) ? decksetBattleDeck(id) : sandboxDeckCards(id);
 
 export const CUSTOM_DECK_LIMIT = 100;
 export type CustomTrainingDeck = { id: string; name: string; cards: CardId[] };
@@ -299,7 +306,7 @@ export const isCustomDeckList = (cards: unknown): cards is CardId[] =>
 
 export const activeTrainingCards = (selection: TrainingDeckSelection): CardId[] =>
   selection.customDecks.find(deck => deck.id === selection.activeCustomId)?.cards ??
-  sandboxDeckCards(selection.deckId);
+  trainingDeckCards(selection.deckId);
 
 export const restoreTrainingDecks = (saved: unknown): TrainingDeckSelection => {
   const initial: TrainingDeckSelection = { deckId: 'all', activeCustomId: null, customDecks: [] };
