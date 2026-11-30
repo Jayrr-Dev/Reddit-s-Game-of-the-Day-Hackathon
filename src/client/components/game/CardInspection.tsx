@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CARD_POOL_LABELS, getCard, isKeywordOn, type CardId } from '../../../shared/game/cards';
-import { cardConditionOf, describeCardRules, describeCardUse, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
-import { CARD_LOOK, RARITY_LABEL } from '../../content/visuals';
+import { cardConditionOf, describeCardRules, describeCardUse, describeCardWait, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
+import { CARD_LOOK, RARITY_LABEL, rarityNameColor } from '../../content/visuals';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
@@ -13,10 +13,12 @@ import '../../semanticStats.css';
 
 const cardTerms = (id: CardId, lines: readonly string[]) => {
   const printed = ' ' + lines.join(' ').toLowerCase().replace(/[^a-z]+/g, ' ') + ' ';
-  const keywords = getCard(id).keywords.filter(isKeywordOn).map(key =>
+  const card = getCard(id);
+  const keywords = card.keywords.filter(isKeywordOn).map(key =>
     key === 'exhaust'
       ? (describeCardUse(id) ?? KEYWORD_INFO.exhaust)
-      : KEYWORD_INFO[key]);
+      : key === 'wait' && card.waitTurns ? describeCardWait(card.waitTurns)
+        : KEYWORD_INFO[key]);
   const effects = Object.values(GLOSSARY).filter(info => printed.includes(' ' + info.label.toLowerCase() + ' '));
   return [...new Map([...effects, ...keywords].map(info => [info.label, info])).values()];
 };
@@ -44,7 +46,7 @@ export const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => voi
   return (
     <dialog ref={ref} className="card-inspection" aria-label={card.name + ' details'}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}>
-      <header><h2>{card.name}</h2><button type="button" onClick={onClose} autoFocus>Back to deck</button></header>
+      <header><h2 style={{ color: rarityNameColor(card.rarity) }}>{card.name}</h2><button type="button" onClick={onClose} autoFocus>Back to deck</button></header>
       <div className="card-inspection-body">
         <div className="card-inspection-summary">
           <div className="card-inspection-preview" aria-hidden="true" inert><CardView cardId={id} /></div>

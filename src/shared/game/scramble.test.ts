@@ -32,7 +32,8 @@ void test('Scramble 1 lasts one turn; Scramble 2 re-rolls the move again for the
 
 // --- ON THE VILLAIN ---
 void test('A scrambled villain auto-plays one random playable card at turn start', () => {
-  const state = fight();
+  // Keep the fixture independent of the rotating all-card sandbox pool.
+  const state = { ...fight(), hand: ['backhand', 'darkCloak'] satisfies CombatState['hand'], drawPile: [], discardPile: [] };
   const started = startPlayerTurn({ ...state, player: addStatus(state.player, 'scramble', 1) });
   assert.ok(started.scrambledPlay);
   assert.equal(started.scrambledPlay.turn, started.turn);

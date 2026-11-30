@@ -44,3 +44,16 @@ void test('regional attack and passive stat values use the same math as combat',
   assert.equal(describeUnitStats(id, context.might).find(stat => stat.label === 'Speed')?.value, String(getHero(id).speed));
   assert.ok(campaignPreviewsOf('lightLordMori').length > 1);
 });
+
+void test('unit backdrops come from regional terrain or the specific campaign encounter', () => {
+  assert.equal(campaignPreviewsOf('snowRanger')[0]?.map, 'Snowfield');
+  assert.equal(campaignPreviewsOf('dwarfMusketeer')[0]?.map, 'Dwarf Forge Hall');
+  assert.equal(campaignPreviewsOf('elfQueen')[0]?.map, 'Elven Forest');
+  assert.equal(campaignPreviewsOf('abbess')[0]?.map, 'Cathedral Nave');
+  assert.equal(campaignPreviewsOf('greed')[0]?.kind, 'secret');
+  assert.equal(campaignPreviewsOf('lust')[0]?.region, 5);
+  assert.equal(campaignPreviewsOf('lust')[0]?.map, 'Ancient Ruins');
+  assert.equal(campaignPreviewsOf('pride')[0]?.region, 3);
+  assert.equal(campaignPreviewsOf('pride')[0]?.map, 'Monastery');
+  assert.equal(campaignPreviewsOf('archangelMikhael')[0]?.kind, 'capital');
+});

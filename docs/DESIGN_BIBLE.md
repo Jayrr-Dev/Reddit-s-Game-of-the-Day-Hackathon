@@ -34,6 +34,22 @@ Give a mechanic useful cards that players would take on their own, then add card
 
 Each card, Artifact, or power should be simple alone. Put useful effects into runs early so players can build around something: one effect turns X into Y, another turns Y into Z. As the run goes on, the interactions can become intricate without making each piece harder to read. Fewer useful rewards beat a larger pool of rewards that rarely matter.
 
+## Card upgrades use Imbue
+
+**Planned:** Players upgrade existing cards by applying Imbue cards. A dedicated Imbue shop and select events will offer Imbue cards. Legendary Imbues pair two effects that work together.
+
+## Utility cards are acquired outside normal decks
+
+**Planned:** Utility cards are special cards that add gameplay options outside standard deckbuilding. Buy them in shops or earn them through events.
+
+## Trap charges count entries, not turns
+
+Set traps on open Frontline or Midline tiles. They sit flat on the ground and never block enemy movement or intercept attacks. Trap N fires once each time a grounded enemy enters, then spends one charge. Standing on the same tile does not fire it again. Pull and Knockback can set off a trap if the enemy enters its tile. A targeted Push or Knockback can also slide a trap under an enemy to trigger it. An armed Frontline trap blocks the player's Charge; inspect it to disarm it without setting it off. A trap stays armed between turns and disappears after its last charge.
+
+## Deckset power has deliberate outliers
+
+Aim for most cards near 150% of the base cost curve. A set can keep one or two weaker cards around 60%, and one or two signature standouts such as Doom. Give select standouts a meaningful cost (HP, temporary max HP, a missed turn, long Wait, or Remove) without flattening their payoff. Check rank-16 scaling for runaway combos separately. A Legendary must change how the player builds or plays: give players a reason to build around it, or rescue them from a tough situation ordinary cards cannot solve. Bigger numbers alone are not a Legendary identity. Epics can run slightly above curve if they fill a key job in the deck, such as its main area attack, a strong single-target finisher, or a lifesaving defensive tool.
+
 ## Keep the run moving from one meaningful choice to the next
 
 Aim for a meaningful decision roughly every 30 to 90 seconds, not a timer or a quota. Early decisions mostly shape the run between fights: pick one of three, rest or upgrade, go left or right. Later the build should create consequential choices within turns too. Show enough information to understand the immediate tradeoff. Let the player discover the long-term consequences through play, not through hidden rules. Cut chores and downtime when the obvious best move is to wait or repeat a routine.

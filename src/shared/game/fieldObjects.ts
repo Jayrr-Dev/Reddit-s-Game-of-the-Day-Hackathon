@@ -1,0 +1,503 @@
+import type { CardDef, Combatant, CombatState, HeroAttackType, HeroUnit, MeleeEdge } from './types.ts';
+import type { CardId } from './cards.ts';
+import { activeRows, cellsOf, combatRowOf, drawColumnOf, isAloft, isAnchored, isCellOpen, isPinned, preferredRow, rowDepth, rowShifted, type Cell } from './battlefield.ts';
+import { addGuard, addStatus, buffedAttackDamage, createCombatant, guardAmount, takeHit } from './combatant.ts';
+import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
+
+// --- FIELD OBJECTS ---
+export type OnDeathEffect = { kind: 'damage'; amount: number; target: 'line' | 'adjacent' };
+export type PlaceEffect = { kind: 'place'; count: number; object: 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' };
+export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number };
+export type TrapFx = 'spikes' | 'fire' | 'snare';
+export type FieldExplosion = { uid: number; slot: number; targets?: readonly number[]; kind?: 'iceWall' | 'iceGolem' | 'iceGolemDeath' | 'iceBeacon' | 'iceWard' | 'iceWardPulse' | 'cryobomb' | 'trap'; turn?: number; mini?: true; guardGranted?: number; triggerLeft?: number; trapFx?: TrapFx };
+export type FieldImpact = { kind: 'card'; cardId: CardId } | { kind: 'enemy'; type: HeroAttackType; edge?: MeleeEdge | undefined; shooterUid?: number } | { kind: 'knockback' } | { kind: 'turnEnd' };
+export type FieldHit = { id: number; uid: number; slot: number; impact?: FieldImpact; noTrigger?: true };
+const FIELD_HIT_HISTORY_LIMIT = 24;
+
+export const FIELD_OBJECTS = {
+  cryobomb: { name: 'Cryobomb', triggerHits: 4, onDeath: { kind: 'damage', amount: 15, target: 'adjacent' }, frost: 15 },
+  explodingBarrel: { name: 'Exploding Barrel', triggerHits: 3, onDeath: { kind: 'damage', amount: 50, target: 'line' } },
+  iceBenny: { name: 'Ice Benny', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 6, target: 'adjacent' } },
+  iceGolem: { name: 'Ice Golem', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 15, target: 'adjacent' } },
+  iceBeacon: { name: 'Ice Beacon', triggerHits: 3, onDeath: null, wrathAura: 3 },
+  iceWard: { name: 'Ice Ward', triggerHits: 3, onDeath: null, triggeredGuard: 5 },
+  iceWall: { name: 'Ice Wall', triggerHits: 3, onDeath: null, interceptsRange: true },
+  spikeTrap: { name: 'Spike Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 12, fx: 'spikes' } },
+  emberTrap: { name: 'Ember Trap', triggerHits: 2, onDeath: null, onEntry: { damage: 5, burn: 3, fx: 'fire' } },
+  snareTrap: { name: 'Snare Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 0, pin: 2, fx: 'snare' } },
+} as const satisfies Record<PlaceEffect['object'], { name: string; triggerHits: number; onDeath: OnDeathEffect | null; interceptsRange?: true; turnAttack?: OnDeathEffect; wrathAura?: number; triggeredGuard?: number; frost?: number; onEntry?: { damage: number; burn?: number; pin?: number; fx: TrapFx } }>;
+
+/** The full-size golem and Benny share locomotion, placement and timing. */
+export const isIceGolem = (kind: FieldObject['kind']): kind is 'iceGolem' | 'iceBenny' =>
+  kind === 'iceGolem' || kind === 'iceBenny';
+
+/** Traps are grounded hazards, not units or obstructions. */
+export const isTrap = (kind: FieldObject['kind']): kind is 'spikeTrap' | 'emberTrap' | 'snareTrap' => 'onEntry' in FIELD_OBJECTS[kind];
+
+/** Return a trap's effect, if this placement is a trap. */
+export function trapPayload(kind: FieldObject['kind']): { damage: number; burn?: number; pin?: number; fx: TrapFx } | undefined {
+  const definition = FIELD_OBJECTS[kind];
+  return 'onEntry' in definition ? definition.onEntry : undefined;
+}
+
+/** Match a trap to the enemy footprint shown on the battlefield. */
+function coversTrapTile(unit: HeroUnit, tile: FieldSlot, field: readonly HeroUnit[]) {
+  return !unit.inReserve && !isAloft(unit) &&
+    cellsOf({ ...unit, col: drawColumnOf(unit, field) }).some(cell =>
+      cell.row === tile.row && (cell.col === tile.col || cell.col === tile.col + .5));
+}
+
+/** Spend one charge per new grounded enemy, including one displaced onto the tile. */
+export function triggerEnteredTraps(before: CombatState, after: CombatState): CombatState {
+  if (!after.fieldObjects?.length || (before.heroes === after.heroes && before.fieldObjects === after.fieldObjects)) return after;
+  return after.fieldObjects.reduce((current, object) => {
+    const payload = trapPayload(object.kind);
+    const tile = payload && fieldSlotOf(object.slot);
+    if (!payload || !tile) return current;
+    const movedTrap = before.fieldObjects?.some(prior => prior.uid === object.uid && prior.slot !== object.slot);
+    const entrants = current.heroes.filter(unit => {
+      const old = before.heroes.find(hero => hero.uid === unit.uid);
+      return unit.hp > 0 && old && (movedTrap || !coversTrapTile(old, tile, before.heroes)) && coversTrapTile(unit, tile, after.heroes);
+    }).sort((a, b) => a.uid - b.uid);
+    let next = current;
+    let remaining = object.hitsRemaining;
+    for (const entrant of entrants) {
+      if (remaining <= 0) break;
+      remaining--;
+      let struck = payload.damage > 0 ? takeHit(entrant, payload.damage, 'utility') : entrant;
+      if (payload.burn && struck.hp > 0) struck = addStatus(struck, 'burn', payload.burn);
+      if (payload.pin && struck.hp > 0) struck = addStatus(struck, 'pin', payload.pin);
+      next = {
+        ...next,
+        heroes: next.heroes.map(unit => unit.uid === entrant.uid ? struck : unit),
+        fieldExplosions: [...(next.fieldExplosions ?? []).slice(-9),
+          { uid: object.uid, slot: object.slot, kind: 'trap', targets: [entrant.uid], triggerLeft: remaining, trapFx: payload.fx }],
+      };
+    }
+    if (remaining === object.hitsRemaining) return current;
+    return { ...next, fieldObjects: next.fieldObjects?.flatMap(unit => unit.uid !== object.uid ? [unit]
+      : remaining > 0 ? [{ ...unit, hitsRemaining: remaining }] : []) ?? [] };
+  }, after);
+}
+
+/** The player's advance stops at an armed Frontline trap. */
+export const hasFrontlineTrap = (state: CombatState): boolean =>
+  !!state.fieldObjects?.some(object => isTrap(object.kind) && fieldSlotOf(object.slot)?.row === 'front');
+
+/** Remove an allied trap without spending charges, energy, or triggering it. */
+export function disarmTrap(state: CombatState, uid: number): CombatState {
+  const trap = state.fieldObjects?.find(unit => unit.uid === uid && isTrap(unit.kind));
+  return trap ? { ...state, fieldObjects: state.fieldObjects?.filter(unit => unit.uid !== uid) ?? [] } : state;
+}
+
+export type FieldSlot = Cell & { id: number; position: number };
+
+// The middle line uses staggered seats at the column boundaries. Leave the
+// original IDs intact and assign only the new fourth middle seat a new ID.
+export const FIELD_SLOTS: readonly FieldSlot[] = BATTLEFIELD_ROWS.flatMap((row, depth) => {
+  const columns = row === 'back' ? [-.5, .5, 1.5, 2.5] : [0, 1, 2];
+  return columns.map((col, index) => ({ id: index === BATTLEFIELD_COLUMNS ? 10 : depth * BATTLEFIELD_COLUMNS + index + 1, row, col, position: index + 1 }));
+});
+
+/** Golem attacks recur; barrel explosions and melts are one-offs. */
+export const fieldBurstId = (event: FieldExplosion) => event.uid + ':' + (event.triggerLeft !== undefined ? 'ward-' + event.triggerLeft : event.turn ?? 'last');
+
+/** A Cryobomb entering the event list is about to burst in playback. */
+export function newCryobombs(before?: readonly FieldExplosion[], after?: readonly FieldExplosion[]) {
+  if (!after?.length || after === before) return [];
+  return after.filter(event => event.kind === 'cryobomb' && !before?.some(old => fieldBurstId(old) === fieldBurstId(event)));
+}
+
+/** Units caught in blast events that were not present on the preceding frame. */
+export function newBlastTargets(before?: readonly FieldExplosion[], after?: readonly FieldExplosion[], kind?: FieldExplosion['kind']) {
+  if (!after?.length || after === before) return [];
+  return after.flatMap(event => event.kind !== kind || before?.some(old => fieldBurstId(old) === fieldBurstId(event)) ? [] : event.targets ?? []);
+}
+
+/** Resolve a stable placement seat without relying on display order. */
+export const fieldSlotOf = (id: number) => FIELD_SLOTS.find(slot => slot.id === id);
+
+/** A flank seat occupies only its in-bounds half cell. */
+function seatColumns(col: number) {
+  return [col, col + .5].filter(half => half >= 0 && half < BATTLEFIELD_COLUMNS);
+}
+
+/** Return the placement instruction, if any. */
+export const placeEffectOf = (card: CardDef) =>
+  card.effects.find((effect): effect is PlaceEffect => effect.kind === 'place');
+
+/** Check both halves of the tile and the unit's displayed footprint. */
+export function openFieldSlots(state: CombatState, includeTraps = true) {
+  const displayed = state.heroes.map(hero => ({ ...hero, col: drawColumnOf(hero, state.heroes) }));
+  return FIELD_SLOTS.filter(({ id, row, col }) => activeRows().includes(row) &&
+    !state.fieldObjects?.some(object => object.slot === id && (includeTraps || !isTrap(object.kind))) &&
+    [state.heroes, displayed].every(field => seatColumns(col).every(half => isCellOpen(field, { row, col: half }))))
+    .map(slot => slot.id);
+}
+
+/** Traps can be placed one line deeper than summons and barrels. */
+export const openPlacementSlots = (state: CombatState, effect?: PlaceEffect) => {
+  const midline = effect && isTrap(effect.object);
+  return openFieldSlots(state).filter(slot => {
+    const row = fieldSlotOf(slot)?.row;
+    return row === 'front' || (midline && row === 'back');
+  });
+};
+
+/** Adapt stationary allies to the existing seat solver, never the enemy roster. */
+export function fieldUnitAnchors(state: CombatState, includeBarrels = true, includeTraps = false): HeroUnit[] {
+  return (state.fieldObjects ?? []).flatMap(object => {
+    if ((!includeTraps && isTrap(object.kind)) || (!includeBarrels && object.kind === 'explodingBarrel')) return [];
+    const slot = fieldSlotOf(object.slot);
+    if (!slot) return [];
+    const blocker: HeroUnit = { ...createCombatant(object.hitsRemaining, FIELD_OBJECTS[object.kind].triggerHits), uid: object.uid, heroId: 'ballista',
+      row: slot.row, col: slot.col, might: 1, moveIndex: 0, isFieldObject: true };
+    return [blocker];
+  });
+}
+
+/** Supply stationary allies to formation geometry without adding enemy turns. */
+export function fieldWithObjects(state: CombatState, includeBarrels = true): HeroUnit[] {
+  const anchors = fieldUnitAnchors(state, includeBarrels);
+  return anchors.length ? [...state.heroes, ...anchors] : state.heroes;
+}
+
+/** Run a positional change without exposing allied objects as enemy targets. */
+export function moveAroundFieldObjects(state: CombatState, move: (field: HeroUnit[]) => HeroUnit[], includeBarrels = true): HeroUnit[] {
+  const field = fieldWithObjects(state, includeBarrels);
+  const moved = move(field);
+  if (field === moved) return state.heroes;
+  return field === state.heroes ? moved : moved.filter(unit => !state.fieldObjects?.some(object => object.uid === unit.uid));
+}
+
+export const minimumPlacementCount = (effect: PlaceEffect) => effect.object === 'iceWall' ? 1 : effect.count;
+
+/** Check if the card has enough open tiles to play. */
+export const hasPlacementRoom = (state: CombatState, effect: PlaceEffect) =>
+  effect.count > 0 && openPlacementSlots(state, effect).length >= minimumPlacementCount(effect);
+
+/** Reject partial, repeated, or already occupied tile selections. */
+export function canPlaceFieldObjects(state: CombatState, effect: PlaceEffect, slots: readonly number[]) {
+  const open = openPlacementSlots(state, effect);
+  const required = effect.object === 'iceWall' ? Math.min(open.length, effect.count) : effect.count;
+  return required > 0 && slots.length === required && new Set(slots).size === slots.length &&
+    slots.every(slot => open.includes(slot));
+}
+
+/** The aura is separate from normal Wrath, so expiring or cleansing other buffs cannot eat it. */
+function withWrathAura(state: CombatState, objects: readonly FieldObject[]): CombatState {
+  const wrath = objects.reduce((sum, object) => sum + (object.kind === 'iceBeacon' ? FIELD_OBJECTS.iceBeacon.wrathAura : 0), 0);
+  if (wrath === (state.player.fieldWrath ?? 0)) return { ...state, fieldObjects: objects };
+  const { fieldWrath: _previous, ...player } = state.player;
+  return { ...state, fieldObjects: objects, player: { ...player, ...(wrath > 0 && { fieldWrath: wrath }) } };
+}
+
+/** Put every object on the field together, or make no changes. */
+export function placeFieldObjects(state: CombatState, effect: PlaceEffect, slots: readonly number[]): CombatState {
+  if (!canPlaceFieldObjects(state, effect, slots)) return state;
+  const hitsRemaining = FIELD_OBJECTS[effect.object].triggerHits;
+  const objects: FieldObject[] = slots.map((slot, index) => ({ uid: state.nextUid + index, slot, kind: effect.object, hitsRemaining }));
+  return withWrathAura({ ...state, nextUid: state.nextUid + objects.length }, [...state.fieldObjects ?? [], ...objects]);
+}
+
+/** Slide an armed trap one row at a time, including under a grounded enemy. */
+function shoveTrap(state: CombatState, object: FieldObject, rows: number, direction: 1 | -1): CombatState {
+  let current = state;
+  let tile = fieldSlotOf(object.slot);
+  for (let step = 0; step < rows && tile; step++) {
+    const row = rowShifted(tile.row, direction);
+    if (!row) break;
+    const col = tile.col;
+    const seats = FIELD_SLOTS.filter(seat => seat.row === row && !current.fieldObjects?.some(other => other.slot === seat.id));
+    const hasEnemy = (seat: FieldSlot) => current.heroes.some(unit => unit.hp > 0 && coversTrapTile(unit, seat, current.heroes));
+    const next = seats.sort((a, b) => Math.abs(a.col - col) - Math.abs(b.col - col) || Number(hasEnemy(b)) - Number(hasEnemy(a)) || a.id - b.id)[0];
+    if (!next) break;
+    const moved = { ...current,
+      ...(direction === 1 && { followUpReady: true }),
+      fieldObjects: current.fieldObjects?.map(item => item.uid === object.uid ? { ...item, slot: next.id } : item) ?? [],
+    };
+    current = triggerEnteredTraps(current, moved);
+    if (!current.fieldObjects?.some(item => item.uid === object.uid)) break;
+    tile = next;
+  }
+  return current;
+}
+
+/** Push an existing object back to the closest open tile on the next reachable line. */
+export function shoveFieldObject(state: CombatState, uid: number, rows: number, direction: 1 | -1 = 1): CombatState {
+  const object = state.fieldObjects?.find(item => item.uid === uid);
+  let tile = object && fieldSlotOf(object.slot);
+  if (!object || !tile) return state;
+  if (isTrap(object.kind)) return shoveTrap(state, object, rows, direction);
+  const open = new Set(openFieldSlots(state, false));
+  for (let step = 0; step < rows;) {
+    let next: FieldSlot | undefined;
+    for (let distance = 1; distance <= rows - step; distance += 1) {
+      const row = rowShifted(tile.row, direction * distance);
+      if (!row) break;
+      const column = tile.col;
+      next = FIELD_SLOTS.filter(spot => spot.row === row && open.has(spot.id))
+        .sort((a, b) => Math.abs(a.col - column) - Math.abs(b.col - column) || a.position - b.position)[0];
+      if (next) { step += distance; break; }
+    }
+    if (!next) break;
+    tile = next;
+  }
+  const slot = tile.id;
+  if (slot === object.slot) return state;
+  return { ...state, ...(direction === 1 && { followUpReady: true }), fieldObjects: state.fieldObjects?.map(item => item.uid === uid ? { ...item, slot } : item) ?? [] };
+}
+
+/** Only an object in the enemy's immediately nearer tile can block its advance. */
+export function blockingFieldObject(unit: HeroUnit, objects: readonly FieldObject[]): FieldObject | undefined {
+  if (!objects.length || unit.inReserve || isAloft(unit) || isAnchored(unit) || isPinned(unit) ||
+      rowDepth(unit.row) <= rowDepth(preferredRow(unit))) return undefined;
+  const row = rowShifted(unit.row, -1);
+  if (!row) return undefined;
+  const route = cellsOf({ ...unit, row }).filter(cell => cell.row === row);
+  return objects.find(({ slot, kind }) => {
+    if (isTrap(kind)) return false;
+    const tile = fieldSlotOf(slot);
+    return tile?.row === row && route.some(cell => cell.col === tile.col || cell.col === tile.col + .5);
+  });
+}
+
+/** Find the nearest section in the shooter's column on the way to the player. */
+export function interceptingFieldObject(state: CombatState, shooter: HeroUnit) {
+  const row = combatRowOf(shooter);
+  const column = shooter.col + (cellsOf(shooter).filter(cell => cell.row === shooter.row).length - 1) / 4;
+  return (state.fieldObjects ?? []).flatMap(object => {
+    const tile = fieldSlotOf(object.slot);
+    if (object.kind !== 'iceWall' || !tile || rowDepth(tile.row) > rowDepth(row) ||
+        column < tile.col || column >= tile.col + 1) return [];
+    return [{ object, depth: rowDepth(tile.row) }];
+  }).sort((a, b) => b.depth - a.depth)[0]?.object;
+}
+
+/** Resolve the trigger after removing its source, so it can never fire twice. */
+export function hitFieldObject(state: CombatState, uid: number, impact?: FieldImpact): CombatState {
+  const objects = state.fieldObjects ?? [];
+  const object = objects.find(item => item.uid === uid);
+  if (!object || (isTrap(object.kind) && impact?.kind !== 'card')) return state;
+  const hits = state.fieldHits ?? [];
+  const id = (hits.at(-1)?.id ?? 0) + 1;
+  const recorded: CombatState = { ...state,
+    fieldHits: [...hits.slice(1 - FIELD_HIT_HISTORY_LIMIT), { id, uid: object.uid, slot: object.slot, ...(impact && { impact }), ...(isTrap(object.kind) && { noTrigger: true }) }],
+  };
+  if (isTrap(object.kind)) return recorded;
+  const struck = object.kind === 'iceWard' ? pulseIceWard(recorded, object) : recorded;
+  if (object.hitsRemaining > 1) {
+    return { ...struck, fieldObjects: objects.map(item => item === object ? { ...object, hitsRemaining: object.hitsRemaining - 1 } : item) };
+  }
+  return detonateFieldObject(struck, object);
+}
+
+/** Each summon loses one Trigger point at turn end; traps only spend charges on entry. */
+export function tickFieldTriggers(state: CombatState): CombatState {
+  return (state.fieldObjects ?? []).reduce((current, object) => hitFieldObject(current, object.uid, { kind: 'turnEnd' }), state);
+}
+
+/** A close-range sweep uses actual rows and physical footprints, including diagonals. */
+function inFieldAttack(unit: HeroUnit, tile: FieldSlot, effect: OnDeathEffect) {
+  if (effect.target === 'line') return combatRowOf(unit) === tile.row;
+  return cellsOf(unit).some(cell => Math.abs(rowDepth(cell.row) - rowDepth(tile.row)) <= 1 &&
+    Math.abs(cell.col + .25 - (tile.col + .5)) <= 1.25);
+}
+
+/** The nearest placed unit counts like a grounded unit for closing distance. */
+export function nearestSummonDepth(state: CombatState) {
+  return Math.min(Infinity, ...(state.fieldObjects ?? []).flatMap(object => {
+    if (isTrap(object.kind)) return [];
+    const row = fieldSlotOf(object.slot)?.row;
+    return row ? [rowDepth(row)] : [];
+  }));
+}
+
+/** How far a placed unit shifted, relative to the player. */
+export function summonTravel(before: CombatState, after: CombatState) {
+  return Math.max(0, ...(after.fieldObjects ?? []).flatMap(object => {
+    const prior = before.fieldObjects?.find(old => old.uid === object.uid);
+    const from = prior && fieldSlotOf(prior.slot);
+    const to = fieldSlotOf(object.slot);
+    return from && to ? [Math.abs(rowDepth(from.row) - rowDepth(to.row))] : [];
+  }));
+}
+
+/** Shift all placed units with the formation, without counting a Trigger or taking a combat step. */
+export function shiftSummonsWithFormation(state: CombatState, delta: number): CombatState {
+  if (!delta) return state;
+  const direction = Math.sign(delta);
+  const summons = (state.fieldObjects ?? []).filter(object => !isTrap(object.kind)).map(object => ({ object, tile: fieldSlotOf(object.slot) }));
+  summons.sort((a, b) => direction * (rowDepth(b.tile?.row ?? 'front') - rowDepth(a.tile?.row ?? 'front')));
+  return summons.reduce((current, { object, tile }) => {
+    if (!tile) return current;
+    const open = new Set(openFieldSlots(current, false));
+    const furthest = Math.min(Math.abs(delta), direction < 0 ? rowDepth(tile.row) : activeRows().length - rowDepth(tile.row) - 1);
+    for (let step = furthest; step > 0; step -= 1) {
+      const row = rowShifted(tile.row, direction * step);
+      const seat = FIELD_SLOTS.filter(candidate => candidate.row === row && open.has(candidate.id))
+        .sort((a, b) => Math.abs(tile.col - a.col) - Math.abs(tile.col - b.col) || a.id - b.id)[0];
+      if (!seat) continue;
+      return { ...current, fieldObjects: current.fieldObjects?.map(item => item.uid === object.uid ? { ...item, slot: seat.id } : item) ?? [] };
+    }
+    return current;
+  }, state);
+}
+
+/** Check the golem’s final seat after the regular roster shifts. */
+export function summonsFitFormation(state: CombatState) {
+  const hasGolem = state.fieldObjects?.some(object => isIceGolem(object.kind));
+  if (!hasGolem) return true;
+  const available = new Set(openFieldSlots({ ...state, fieldObjects: state.fieldObjects!.filter(object => !isIceGolem(object.kind)) }, false));
+  return state.fieldObjects!.every(object => !isIceGolem(object.kind) || available.has(object.slot));
+}
+
+/** Grounded enemies are the only targets a golem can walk towards or swing at. */
+const golemCanReach = (unit: HeroUnit) => unit.hp > 0 && !unit.inReserve && !isAloft(unit);
+
+/** Distance from a seat to the nearest occupied part of an enemy. */
+function fieldDistance(tile: FieldSlot, unit: HeroUnit) {
+  return Math.min(...cellsOf(unit).map(cell =>
+    Math.hypot(rowDepth(cell.row) - rowDepth(tile.row), cell.col + .25 - (tile.col + .5))));
+}
+
+/** Take one open forward or side step; once in slam range, hold position. */
+function advanceGolem(state: CombatState, golem: FieldObject): CombatState {
+  const tile = fieldSlotOf(golem.slot);
+  if (!tile) return state;
+  const enemy = state.heroes.filter(golemCanReach)
+    .map(unit => ({ unit, distance: fieldDistance(tile, unit) }))
+    .sort((a, b) => a.distance - b.distance || a.unit.uid - b.unit.uid)[0];
+  if (!enemy || inFieldAttack(enemy.unit, tile, FIELD_OBJECTS.iceGolem.turnAttack)) return state;
+  const open = new Set(openFieldSlots(state, false));
+  const nextRow = rowShifted(tile.row, 1);
+  const next = FIELD_SLOTS.filter(slot => open.has(slot.id) && (
+    (slot.row === tile.row && Math.abs(slot.col - tile.col) === 1) ||
+    (slot.row === nextRow && Math.abs(slot.col - tile.col) <= .5)
+  )).map(slot => ({ slot, distance: fieldDistance(slot, enemy.unit) }))
+    .filter(candidate => candidate.distance < enemy.distance)
+    .sort((a, b) => a.distance - b.distance || rowDepth(b.slot.row) - rowDepth(a.slot.row) || a.slot.id - b.slot.id)[0];
+  if (!next) return state;
+  return { ...state, fieldObjects: state.fieldObjects?.map(object =>
+    object.uid === golem.uid ? { ...object, slot: next.slot.id } : object) ?? [] };
+}
+
+/** Advance all golems in placement order, so no two claim one square. */
+export function advanceFieldGolems(state: CombatState) {
+  return (state.fieldObjects ?? []).reduce((current, object) => isIceGolem(object.kind) ? advanceGolem(current, object) : current, state);
+}
+
+/** Resolve the same per-hit Magic and Wrath scaling for summon intents and combat. */
+export function fieldObjectDamage(kind: FieldObject['kind'], player?: Combatant): number {
+  const definition = FIELD_OBJECTS[kind];
+  const base = 'turnAttack' in definition ? definition.turnAttack.amount : definition.onDeath?.amount ?? 0;
+  return base > 0 && player ? buffedAttackDamage(base, player, 'magic') : base;
+}
+
+/** Ice Ward uses the same Guard bonuses as a one-time Guard card. */
+export function iceWardGuard(player?: Combatant): number {
+  const base = FIELD_OBJECTS.iceWard.triggeredGuard;
+  return player ? guardAmount(base, player) : base;
+}
+
+/** Each live golem swings once before Trigger counts down. */
+export function attackWithFieldGolems(state: CombatState): CombatState {
+  return (state.fieldObjects ?? []).reduce((current, object) => {
+    if (!isIceGolem(object.kind)) return current;
+    const tile = fieldSlotOf(object.slot);
+    if (!tile) return current;
+    const effect = FIELD_OBJECTS[object.kind].turnAttack;
+    const adjacent = current.heroes.filter(unit => golemCanReach(unit) && inFieldAttack(unit, tile, effect));
+    const targets = (object.kind === 'iceBenny'
+      ? adjacent.sort((a, b) => fieldDistance(tile, a) - fieldDistance(tile, b) || a.uid - b.uid).slice(0, 1)
+      : adjacent).map(unit => unit.uid);
+    if (!targets.length) return current;
+    const damage = fieldObjectDamage(object.kind, current.player);
+    return { ...current, heroes: current.heroes.map(unit => targets.includes(unit.uid) ? takeHit(unit, damage, 'magic') : unit),
+      fieldExplosions: [...(current.fieldExplosions ?? []).slice(-9), { uid: object.uid, slot: object.slot, targets, kind: 'iceGolem', turn: state.turn, ...(object.kind === 'iceBenny' && { mini: true }) }],
+    };
+  }, state);
+}
+
+export type CryobombBlastBand = { row: Cell['row']; left: number; right: number };
+
+/** Expand two tiles from the bomb, clipping the diamond to the battlefield. */
+export function cryobombBlastBands(tile: FieldSlot): readonly CryobombBlastBand[] {
+  const radius = 2;
+  const column = Math.max(0, Math.min(BATTLEFIELD_COLUMNS - 1, Math.round(tile.col)));
+  return activeRows().toReversed().flatMap(row => {
+    const radiusInRow = radius - Math.abs(rowDepth(row) - rowDepth(tile.row));
+    if (radiusInRow < 0) return [];
+    return [{ row, left: Math.max(0, column - radiusInRow), right: Math.min(BATTLEFIELD_COLUMNS, column + radiusInRow + 1) }];
+  });
+}
+
+/** Use unit centers on the narrow band so a staggered boundary cannot tag both neighbors. */
+function inCryobombBlast(unit: HeroUnit, bands: readonly CryobombBlastBand[]) {
+  if (unit.inReserve) return false;
+  const footprint = cellsOf(unit);
+  return bands.some(band => {
+    const columns = footprint.filter(cell => cell.row === band.row).map(cell => cell.col + .25);
+    if (!columns.length) return false;
+    if (band.left === 0 && band.right === BATTLEFIELD_COLUMNS) return true;
+    const center = (Math.min(...columns) + Math.max(...columns)) / 2;
+    return center >= band.left && center < band.right;
+  });
+}
+
+/** Resolve the placed unit's last effect once and free its tile. */
+function pulseIceWard(state: CombatState, object: FieldObject): CombatState {
+  const triggerLeft = object.hitsRemaining - 1;
+  const guardGranted = iceWardGuard(state.player);
+  const player = guardGranted > 0 ? addGuard(state.player, guardGranted) : state.player;
+  return { ...state, player, fieldExplosions: [...(state.fieldExplosions ?? []).slice(-9), {
+    uid: object.uid, slot: object.slot, kind: triggerLeft === 0 ? 'iceWard' : 'iceWardPulse', triggerLeft,
+    ...(guardGranted > 0 && { guardGranted }),
+  }] };
+}
+
+function detonateFieldObject(state: CombatState, object: FieldObject): CombatState {
+  if (isTrap(object.kind)) return state;
+  if (isIceGolem(object.kind)) return {
+    ...state, fieldObjects: (state.fieldObjects ?? []).filter(item => item.uid !== object.uid),
+    fieldExplosions: [...(state.fieldExplosions ?? []).slice(-9), { uid: object.uid, slot: object.slot, kind: 'iceGolemDeath', ...(object.kind === 'iceBenny' && { mini: true }) }],
+  };
+  if (object.kind === 'iceWard') return { ...state, fieldObjects: (state.fieldObjects ?? []).filter(item => item.uid !== object.uid) };
+  if (object.kind === 'iceBeacon') {
+    return withWrathAura({ ...state, fieldExplosions: [...(state.fieldExplosions ?? []).slice(-9),
+      { uid: object.uid, slot: object.slot, kind: object.kind }] }, (state.fieldObjects ?? []).filter(item => item.uid !== object.uid));
+  }
+  const effect = FIELD_OBJECTS[object.kind].onDeath;
+  const tile = fieldSlotOf(object.slot);
+  const blastBands = tile && object.kind === 'cryobomb' ? cryobombBlastBands(tile) : undefined;
+  const targets: number[] = [];
+  const damage = fieldObjectDamage(object.kind, state.player);
+  const heroes = state.heroes.map(unit => {
+    if (!effect || !tile || unit.hp <= 0 || isAloft(unit) || !(blastBands ? inCryobombBlast(unit, blastBands) : inFieldAttack(unit, tile, effect))) return unit;
+    targets.push(unit.uid);
+    if (object.kind === 'cryobomb') return addStatus(takeHit(unit, damage, 'magic'), 'frost', FIELD_OBJECTS.cryobomb.frost);
+    return takeHit(unit, damage, 'utility');
+  });
+  return {
+    ...state,
+    fieldObjects: (state.fieldObjects ?? []).filter(item => item.uid !== object.uid),
+    fieldExplosions: [...(state.fieldExplosions ?? []).slice(-5), { uid: object.uid, slot: object.slot, ...(targets.length > 0 && { targets }), ...(object.kind !== 'explodingBarrel' && { kind: object.kind }) }],
+    heroes,
+  };
+}
+
+/** A Knockback can land on an allied barrel instead of being blocked by it. */
+export function burstKnockbackBarrels(before: CombatState, after: CombatState): CombatState {
+  if (!after.fieldObjects?.length) return after;
+  const displaced = after.heroes.filter(unit => {
+    const prior = before.heroes.find(hero => hero.uid === unit.uid);
+    return prior && !unit.inReserve && !isAloft(unit) && (unit.row !== prior.row || unit.col !== prior.col);
+  });
+  if (!displaced.length) return after;
+  const landings = displaced.flatMap(cellsOf);
+  return after.fieldObjects.reduce((state, object) => {
+    const tile = fieldSlotOf(object.slot);
+    const collided = object.kind === 'explodingBarrel' && tile && landings.some(cell => cell.row === tile.row && (cell.col === tile.col || cell.col === tile.col + .5));
+    return collided ? detonateFieldObject(state, object) : state;
+  }, after);
+}

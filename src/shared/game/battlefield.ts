@@ -174,8 +174,10 @@ export type Cell = { row: HeroRow; col: number };
 
 /** Every cell a hero fills where it stands: its row, plus any back reach. */
 export const cellsOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col'>
-): Cell[] => [
+  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject'>
+): Cell[] => unit.isFieldObject
+  ? spanOf(unit.col, 1).filter(col => col >= 0 && col < BATTLEFIELD_COLUMNS).map(col => ({ row: unit.row, col }))
+  : [
   ...spanOf(unit.col, sizeOf(unit)).map((col) => ({ row: unit.row, col })),
   ...backColsOf(unit)
     .flatMap((offset) => spanOf(unit.col + offset, 1))
@@ -224,8 +226,10 @@ export const rowsOf = (unit: Pick<HeroUnit, 'heroId' | 'row'>): HeroRow[] =>
   isDeep(unit) ? [unit.row, reachRowOf(unit)] : [unit.row];
 
 /** How many battlefield cells a hero fills. */
-export const cellCountOf = (unit: Pick<HeroUnit, 'heroId'>): number =>
-  sizeOf(unit) + backColsOf(unit).length;
+export const cellCountOf = (unit: Pick<HeroUnit, 'heroId' | 'isFieldObject'> & { col?: number }): number =>
+  unit.isFieldObject && unit.col !== undefined
+    ? spanOf(unit.col, 1).filter(col => col >= 0 && col < BATTLEFIELD_COLUMNS).length / 2
+    : sizeOf(unit) + backColsOf(unit).length;
 
 /** Cells heroes may still fill before the field is full (MAX_HERO_CELLS). */
 export const freeHeroCells = (heroes: readonly HeroUnit[]): number =>
@@ -404,7 +408,8 @@ const marchInFromAfar = (heroes: HeroUnit[]): HeroUnit[] => {
  */
 export const formUp = (
   units: readonly UnplacedHero[],
-  formation: 'march' | 'furthest' = 'march'
+  formation: 'march' | 'furthest' = 'march',
+  occupied: readonly HeroUnit[] = []
 ): HeroUnit[] => {
   // Replacement waves enter at maximum distance, spilling into nearer rows.
   const entryRows =
@@ -412,7 +417,7 @@ export const formUp = (
   const bySizeDesc = [...units].sort((a, b) => cellCountOf(b) - cellCountOf(a));
   const placed = bySizeDesc.reduce<HeroUnit[]>(
     (field, unit) => [...field, placeHero(field, unit, entryRows)],
-    []
+    [...occupied]
   );
   const ordered = units.map(
     (unit) =>
@@ -473,7 +478,7 @@ const nearestDepth = (heroes: readonly HeroUnit[]): number =>
  * be out of Melee reach for good).
  */
 const fieldMovers = (heroes: readonly HeroUnit[]): HeroUnit[] => {
-  const grounded = heroes.filter(unit => !isAloft(unit));
+  const grounded = heroes.filter(unit => !unit.isFieldObject && !isAloft(unit));
   const unanchored = grounded.filter(unit => !isAnchored(unit) && !isPinned(unit));
   return unanchored.length > 0 ? unanchored : grounded;
 };
@@ -997,7 +1002,7 @@ export const affectsSelf = (cardId: CardId): boolean =>
 
 /** True when a card does something to one or more heroes. */
 export const affectsHeroes = (cardId: CardId): boolean =>
-  getCard(cardId).effects.some((effect) => !isSelfEffect(effect));
+  getCard(cardId).effects.some((effect) => effect.kind !== 'place' && !isSelfEffect(effect));
 
 /**
  * The heroes that fit a target rule, in battlefield order, for a card

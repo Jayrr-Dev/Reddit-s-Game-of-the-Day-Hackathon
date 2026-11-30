@@ -17,7 +17,7 @@ import {
   stepSandbox, retryTrainingFight, setTrainingImmortal, setTrainingInfiniteEnergy, syncTrainingSkills,
 } from '../../shared/game/sandbox';
 import type { CardId } from '../../shared/game/cards';
-import { activeTrainingCards, restoreTrainingDecks, saveTrainingDeck, type TrainingDeckSelection, type SandboxDeckId } from '../../shared/game/sandboxDecks';
+import { activeTrainingCards, isFeaturedDeckset, restoreTrainingDecks, saveTrainingDeck, type TrainingDeckSelection, type SandboxDeckId } from '../../shared/game/sandboxDecks';
 import { isBoss } from '../content/heroLooks';
 import { deathHandoffMs } from './useFallenHeroes';
 import type { CombatState } from '../../shared/game/types';
@@ -156,6 +156,8 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
   }
   const isCombatInput =
     action.type === 'playCard' ||
+    action.type === 'skipWait' ||
+    action.type === 'disarmTrap' ||
     action.type === 'endTurn' ||
     action.type === 'move';
   if (!isCombatInput || !state.combat || state.pendingHorde) return state;
@@ -181,6 +183,8 @@ const startPractice = (access: UnlockAccess): SandboxState => {
   let selection = restoreTrainingDecks(null);
   try { selection = restoreTrainingDecks(JSON.parse(localStorage.getItem(DECK_SAVE_KEY) ?? 'null')); }
   catch { /* Practice also works without browser storage. */ }
+  // Retired picker presets remain available to legacy code; start the UI on a visible deckset.
+  if (!isFeaturedDeckset(selection.deckId)) selection = { ...selection, deckId: 'starterSet' };
   const deck = sourceCards(selection, access);
   return { ...selection, access, character, deck, combat: null, opening: null, round: 0, retries: 0, immortal: false, infiniteEnergy: false, pendingHorde: null };
 };

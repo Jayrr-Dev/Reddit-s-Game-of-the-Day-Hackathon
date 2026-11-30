@@ -17,13 +17,18 @@ const MELEE = { glow: '#ff2b45', edge: '#8d0717', brush: '#ba102b' };
 const HEX = { glow: '#8b26cc', edge: '#0c0113', brush: '#381050' };
 const POISON = { glow: '#8bd839', edge: '#23390d', brush: '#a8de69' };
 const PROJECTILE = { glow: '#b5bbc8', edge: '#303341', brush: '#919bad' };
-const GUARD = { glow: '#423e44', edge: '#080709', brush: '#272229' };
+const ARMOR = { glow: '#423e44', edge: '#080709', brush: '#272229' };
+const GUARD = {
+  glow: 'var(--color-guard)',
+  edge: 'color-mix(in srgb, var(--color-guard) 36%, #080709)',
+  brush: 'var(--color-guard)',
+};
 const W = 1000;
 const H = 650;
 
 /** Affliction ticks win over the attack that caused them. */
 function inkOf(pop: PlayerHitPop): { type: string; ink: Ink } {
-  if (pop.amount === 0) return { type: 'guard', ink: GUARD };
+  if (pop.amount === 0) return pop.blocked > 0 ? { type: 'guard', ink: GUARD } : { type: 'armor', ink: ARMOR };
   if (pop.kind === 'bleedBite') return { type: 'bleed', ink: MELEE };
   if (pop.kind === 'shockBurst') return { type: 'lightning', ink: ELEMENTS.lightning };
   if (pop.tick === 'burn') return { type: 'fire', ink: ELEMENTS.fire };

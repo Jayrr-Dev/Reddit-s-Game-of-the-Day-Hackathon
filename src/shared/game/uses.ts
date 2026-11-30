@@ -1,8 +1,8 @@
 // ===================================================================
 // USES (EXHAUST)
-// An Exhaust card can be played a few times in a run (EXHAUST_USES,
-// or its own number), then it's gone from the deck. Its card counts
-// up: "Uses 1/3", "Uses 2/3", "Uses 3/3", then it Exhausts. Copies can't
+// A limited-use card can be played a few times per fight (EXHAUST_USES,
+// or its own number), then it's removed until the next battle. Its card counts
+// up: "Uses 1/3", "Uses 2/3", "Uses 3/3", then it is removed. Copies can't
 // be told apart, so they wear out one at a time.
 // ===================================================================
 
@@ -16,7 +16,7 @@ export const usesOf = (cardId: CardId, bonusUses = 0): number | null => {
   const cardDef = getCard(cardId);
   if (!cardDef.keywords.includes('exhaust')) return null;
   // bonusUses: extra plays from the skill tree (Overflow on Utility).
-  return (cardDef.uses ?? EXHAUST_USES) + bonusUses;
+  return (cardDef.uses ?? EXHAUST_USES) + (cardDef.fixedUses ? 0 : bonusUses);
 };
 
 /** Uses already spent on this card's current copy. */
@@ -25,7 +25,7 @@ export const usesSpentOn = (usesSpent: UsesSpent, cardId: CardId): number =>
 
 // --- SPENDING ---
 /**
- * Counts one play of `cardId`. Its last use Exhausts it, and the count
+ * Counts one play of `cardId`. Its last use removes it from the fight, and the count
  * clears so the next copy starts fresh. Cards that don't Exhaust are
  * never counted.
  */
@@ -44,7 +44,7 @@ export const spendUse = (
   return { usesSpent: rest, isExhausted: true };
 };
 
-/** The deck without the copies Exhausted in a fight (one per entry). */
+/** The deck without copies permanently destroyed in a fight (one per entry). */
 export const deckWithout = (
   deck: readonly CardId[],
   exhausted: readonly CardId[]

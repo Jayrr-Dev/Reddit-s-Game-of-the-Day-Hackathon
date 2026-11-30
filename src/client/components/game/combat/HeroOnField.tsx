@@ -21,8 +21,8 @@ import {
   sizeOf,
 } from '../../../../shared/game/battlefield';
 import { rowLabel } from '../../../../shared/game/describe';
-import { HORIZON_SLOT_SPAN, rowPerspective } from './rowPerspective';
-import { getHero } from '../../../../shared/game/heroes';
+import { rowDistanceScale, rowFormationSpan, rowGroundBottom, rowPerspective } from './rowPerspective';
+import { getHero, unitTypeOf } from '../../../../shared/game/heroes';
 import { BATTLEFIELD_COLUMNS, TIERED_MAX_TIER } from '../../../../shared/game/rules';
 import type {
   Combatant,
@@ -47,7 +47,7 @@ import {
 } from '../../../content/heroLooks';
 import { regionalAspectOf } from '../../../content/regionalSprites';
 import { bossIntroIdOf } from '../../../content/bossIntros';
-import { ASSASSIN_ART, BODY_HEIGHT, BODY_WIDTH, figureAspect, headTopShare } from '../../../lib/heroFigure';
+import { ASSASSIN_ART, BODY_HEIGHT, BODY_WIDTH, figureAspect, headTopShare, idleSwayScaleOf } from '../../../lib/heroFigure';
 import { FIGURE_BOUNDS } from '../../../content/figureBounds';
 import { frostTintStyleOf } from '../../../content/frostTint';
 import { moodOf } from '../../../lib/heroMood';
@@ -62,6 +62,7 @@ import { ScrambleScribble } from './ScrambleScribble';
 import { FrostTintFilter } from './FrostTintFilter';
 import { useReplayOnHit } from '../../../hooks/useReplayOnHit';
 import { HeroFigure } from './HeroFigure';
+import type { FieldObject } from '../../../../shared/game/fieldObjects';
 import { HeroPlate } from './HeroPlate';
 import { EnemyHealthShield } from './EnemyHealthShield';
 import { PickMark } from './PickMark';
@@ -88,8 +89,11 @@ export type HeroOnFieldProps = {
   hexHitId: number | null;
   /** True for a fallen hero playing its death (display only). */
   isDying?: boolean;
+  /** A lethal barrel hit has landed; hold the model until its damage number reads. */
+  beforeDeath?: boolean;
   /** Every hero on the field (what this one plans depends on them). */
   field: readonly HeroUnit[];
+  fieldObjects?: readonly FieldObject[] | undefined;
   onTap: (uid: number) => void;
   onHover: (uid: number | null) => void;
 };
@@ -182,8 +186,6 @@ const SWAY_TILT_PER_PX = { min: 0.12, spread: 0.3 } as const;
 /** Lift (px) per px of sway as the weight passes centre (a breathing bob). */
 const SWAY_BOB_PER_PX = { min: 0, spread: 0.35 } as const;
 
-/** Reserve the space between the front line and the player's controls for HP and effects. */
-const FRONT_HUD_CLEARANCE_PX = 74;
 /** Keep tall front models below the back row's intents after lifting their feet. */
 const FRONT_DRAW_TRIM_PX = 58;
 
@@ -198,12 +200,22 @@ const AIM_CLASS: Record<AimState, string> = {
 
 // --- HELPERS ---
 /** Absolute box for a hero from its row, column and size. */
+/** Keep winged and flight-capable actors on the full-depth air rows. */
+function usesAirRows(unit: HeroUnit) {
+  if (isAloft(unit) || unit.taxiarchStar) return true;
+  const type = unitTypeOf(unit.heroId);
+  if (type === 'angel' || type === 'dragon') return true;
+  const def = getHero(unit.heroId);
+  return [def.moves, def.secondPhase?.moves ?? []].some(moves =>
+    moves.some(move => move.effects.some(effect => effect.kind === 'soar')));
+}
+
 const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[]): CSSProperties => {
   const { feet } = rowPerspective(unit.row);
   const oversized = isBoss(unit) || unit.heroId === 'apollyonSeraph';
-  const depthScale = feet / rowPerspective('front').feet;
+  const depthScale = rowDistanceScale(unit.row);
   const columnCenter = (drawColumnOf(unit, field) + sizeOf(unit) / 2) / BATTLEFIELD_COLUMNS;
-  const horizontalSpan = unit.row === 'horizon' ? HORIZON_SLOT_SPAN : feet;
+  const horizontalSpan = rowFormationSpan(unit.row);
   const span =
     unit.heroId === 'angelArcher'
       ? Math.max(horizontalSpan, 0.96)
@@ -215,8 +227,7 @@ const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[]): CSSProperties => 
   return {
     left: `${100 * (center - width / 2)}%`,
     width: `${100 * width}%`,
-    bottom: unit.row === 'front' ? `${FRONT_HUD_CLEARANCE_PX}px` :
-      `max(0%, calc(${100 * (1 - feet)}% - min(3%, 8px)))`,
+    bottom: rowGroundBottom(unit.row, usesAirRows(unit)),
     height: unit.row === 'front' ? `max(0px, calc(${100 * feet * heightAtFeet}% - ${FRONT_DRAW_TRIM_PX}px))` :
       `${100 * feet * heightAtFeet}%`,
   };
@@ -252,11 +263,11 @@ const visualBoxStyle = (unit: HeroUnit, size: HeroSize, cervielSecondPhase: bool
  * apart at once. PERFORMANCE: the keyframes animate transform only, on
  * this hero's own layer (no inherited properties, no restyle).
  */
-const swayStyle = (unit: HeroUnit): CSSProperties => {
+const swayStyle = (unit: HeroUnit, size: HeroSize): CSSProperties => {
   const roll = (salt: number) => seeded(unit.uid, salt);
   const period = SWAY_PERIOD_MIN_MS + roll(1) * SWAY_PERIOD_SPREAD_MS;
   const { min, spread } = SWAY_PX[unit.row];
-  const px = min + roll(2) * spread;
+  const px = (min + roll(2) * spread) * idleSwayScaleOf(size, FIGURE_BOUNDS[unit.heroId]);
   const tilt = px * (SWAY_TILT_PER_PX.min + roll(4) * SWAY_TILT_PER_PX.spread);
   const bob = px * (SWAY_BOB_PER_PX.min + roll(5) * SWAY_BOB_PER_PX.spread);
   const startsRight = roll(6) < 0.5;
@@ -544,8 +555,10 @@ export const HeroOnField = memo(function HeroOnField({
   burnHitId,
   hexHitId,
   isDying = false,
+  beforeDeath = false,
   compactBurn,
   field,
+  fieldObjects,
   onTap,
   onHover,
 }: HeroOnFieldProps) {
@@ -560,7 +573,7 @@ export const HeroOnField = memo(function HeroOnField({
       <span aria-hidden="true" className="taxiarch-star-orb" />
     </button>
   );
-  if (isDying || unit.hp <= 0) {
+  if (isDying || (unit.hp <= 0 && !beforeDeath)) {
     if (unit.secretRetreat) return <ReturningSin unit={unit} field={field} />;
     return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} />;
   }
@@ -589,12 +602,15 @@ export const HeroOnField = memo(function HeroOnField({
     <button
       type="button"
       onClick={() => onTap(unit.uid)}
+      disabled={beforeDeath}
+      data-barrel-hit-pause={beforeDeath ? '' : undefined}
       onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(unit.uid); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') onHover(null); }}
       {...{ [HERO_UID_ATTR]: unit.uid, [HERO_ROW_ATTR]: unit.row }}
       data-row-label={rowLabel(combatRowOf(unit))}
+      data-ground-plane-actor={usesAirRows(unit) ? undefined : true}
       aria-label={`${hero.name}, ${unit.hp} of ${unit.maxHp} HP, ${rowLabel(combatRowOf(unit))}`}
-      className={`pointer-events-auto absolute transition-[left,bottom,width,height,scale,opacity,filter] duration-500 ease-in-out motion-reduce:transition-none ${AIM_CLASS[aim]} ${action ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
+      className={`${beforeDeath ? 'pointer-events-none' : 'pointer-events-auto'} absolute transition-[left,bottom,width,height,scale,opacity,filter] duration-500 ease-in-out motion-reduce:transition-none ${AIM_CLASS[aim]} ${action ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
       style={slot}
       data-aloft={isAloft(unit) ? unit.statuses.aloft : undefined}
       data-mikhael-horizon={isMikhael && isAloft(unit) ? aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) : undefined}
@@ -636,7 +652,7 @@ export const HeroOnField = memo(function HeroOnField({
                 {/* IDLE SWAY: figure and pick mark rock together */}
                 <div
                   className={`relative h-full w-full origin-bottom ${unit.heroId === 'archangelMikhael' && unit.phase !== 2 ? '' : 'animate-hero-sway'}`}
-                  style={swayStyle(unit)}
+                  style={swayStyle(unit, size)}
                 >
                   <div
                     data-mikhael-gold={isMikhael ? unit.statuses.protection >= TIERED_MAX_TIER : undefined}
@@ -689,7 +705,7 @@ export const HeroOnField = memo(function HeroOnField({
                       <MagicCircle complexity="large" seed={327} color="#ffe4a0" />
                     </div>
                   )}
-                  <HeroPlate unit={unit} field={field} player={player} showName={showName} />
+                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} showName={showName} />
                 </div>
               </div>
             </div>

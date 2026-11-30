@@ -26,6 +26,7 @@ import { Glyph } from '../../ui/Glyph';
 import { Tooltip } from '../../ui/Tooltip';
 import { EnemyStatuses } from '../StatusRow';
 import { FLOATING_UID_ATTR, PLATE_UID_ATTR } from '../../../hooks/usePlateSpacing';
+import type { FieldObject } from '../../../../shared/game/fieldObjects';
 import { EnemyHealthShield } from './EnemyHealthShield';
 import { MoveEffect } from '../MoveEffect';
 
@@ -36,6 +37,7 @@ export type HeroPlateProps = {
   showName: boolean;
   /** Every hero on the field (the plan shown depends on them). */
   field: readonly HeroUnit[];
+  fieldObjects?: readonly FieldObject[] | undefined;
 };
 
 // --- SUBCOMPONENTS ---
@@ -109,18 +111,20 @@ const MoveChip = ({ move, outOfRange }: { move: MoveIntent; outOfRange: boolean 
 const IntentChips = ({
   unit,
   field,
+  fieldObjects,
   player,
   debuffBonus = 0,
 }: {
   unit: HeroUnit;
   field: readonly HeroUnit[];
+  fieldObjects?: readonly FieldObject[] | undefined;
   player: Combatant;
   /** The villain's Debilitate share, so attack chips show the real hit. */
   debuffBonus?: number;
 }) => {
   const outOfRange = isOutOfRangeShot('range', unit.row, hasLongRangePassive(unit));
   return <div className="hero-action-chips">
-    {describeHeroIntent(unit, field, debuffBonus, player).moves.map((move, index) => (
+    {describeHeroIntent(unit, field, debuffBonus, player, fieldObjects).moves.map((move, index) => (
       <MoveChip key={`${move.name}-${index}`} move={move} outOfRange={outOfRange} />
     ))}
   </div>;
@@ -128,7 +132,7 @@ const IntentChips = ({
 
 // --- COMPONENT ---
 /** Renders one hero's plate, with color-coded names for elites and bosses. */
-export const HeroPlate = ({ unit, field, player, showName }: HeroPlateProps) => {
+export const HeroPlate = ({ unit, field, fieldObjects, player, showName }: HeroPlateProps) => {
   const anchorRef = useRef<HTMLDivElement>(null);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -163,7 +167,7 @@ export const HeroPlate = ({ unit, field, player, showName }: HeroPlateProps) => 
               >
                 {name}{unit.phase === 2 && <span className="ml-1 text-[#ebd2ff]">II</span>}
               </span>}
-              <IntentChips unit={unit} field={field} player={player} debuffBonus={debuffPowerOf(player.skillPicks)} />
+              <IntentChips unit={unit} field={field} fieldObjects={fieldObjects} player={player} debuffBonus={debuffPowerOf(player.skillPicks)} />
             </div>
             <div className="hero-plate-health">
               <EnemyStatuses

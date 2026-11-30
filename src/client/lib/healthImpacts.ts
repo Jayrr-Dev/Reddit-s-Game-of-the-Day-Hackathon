@@ -1,5 +1,5 @@
 export type Health = { hp: number; maxHp: number };
-export type ShockHealthSpan = { start: number; end: number };
+export type HealthLossSpan = { start: number; end: number };
 export type HealthImpact = { delay: number; hpChange: number; maxChange: number };
 
 /** Divide actual HP loss among the hits in one beat, excluding overkill and Guard. */
@@ -29,8 +29,8 @@ export function healthImpacts(before: Health, after: Health, beats: readonly { d
   });
 }
 
-/** Mark only real Shock HP loss, after the attack that triggered it. */
-export function shockHealthSpan(before: Health, after: Health, damage: number, precedingDamage: number): ShockHealthSpan {
+/** Mark only real HP lost to an effect, after any damage that preceded it. */
+export function healthLossSpan(before: Health, after: Health, damage: number, precedingDamage: number): HealthLossSpan {
   const maxHp = Math.max(1, after.maxHp);
   const percent = (hp: number) => Math.max(0, Math.min(100, hp / maxHp * 100));
   const endHp = Math.max(after.hp, before.hp - precedingDamage);

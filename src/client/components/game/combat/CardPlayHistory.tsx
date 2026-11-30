@@ -108,7 +108,7 @@ export const CardPlayHistory = ({ entries, damage }: { entries: readonly CombatH
                 data-history-element={element}
                 aria-label={`${name}, turn ${played.turn}`}
                 aria-expanded={selected?.index === index}
-                style={{ borderColor: enemy || event?.event === 'dodge' ? undefined : elementLook?.energy ?? look.glowVar }}
+                style={{ borderColor: enemy || event?.event === 'dodge' || event?.event === 'hexDamage' ? undefined : elementLook?.energy ?? look.glowVar }}
                 onPointerEnter={event => { if (event.pointerType === 'mouse') inspect(index, event.currentTarget); }}
                 onFocus={event => inspect(index, event.currentTarget)}
                 onClick={event => {
@@ -116,6 +116,7 @@ export const CardPlayHistory = ({ entries, damage }: { entries: readonly CombatH
                   else { inspect(index, event.currentTarget); setPinned(index); }
                 }}>
                 <Glyph name={glyph} className={`size-4 ${elementLook?.toneClass ?? statusLook?.toneClass ?? ""}`} />
+                {event?.event === 'hexDamage' && <b className="history-hex-damage" aria-hidden="true">{event.damage}</b>}
               </button>
             </li>
           );

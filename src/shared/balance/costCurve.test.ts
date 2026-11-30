@@ -3,7 +3,7 @@ import test from 'node:test';
 import { ALL_CARD_IDS, getCard, isCardInPlay } from '../game/cards.ts';
 import { cardValueParts, scoreAllCards, scoreCard, targetValue } from './costCurve.ts';
 import { COST_CURVE_CONFIG, withOverride } from './costCurveConfig.ts';
-import { burnValue, halvingValue, hexOnPrimedValue, hexValue, poisonValue } from './statusValues.ts';
+import { burnValue, frostPreventionValue, halvingValue, hexOnPrimedValue, hexValue, poisonValue } from './statusValues.ts';
 
 const CONFIG = COST_CURVE_CONFIG;
 
@@ -15,13 +15,13 @@ void test('The target follows the curve: slot + energy x cost, times the rarity 
 });
 
 void test('Status values replay the game rules', () => {
-  // Burn 3 deals 3 upfront, then 3 and 1 after actions. Frost keeps its existing valuation.
+  // Burn 3 deals 3 upfront, then 3 and 1 after actions. Frost is bounded by incoming damage.
   assert.equal(burnValue(3), 7);
   assert.equal(halvingValue(3), 4);
   // One follow-up per turn consumes the original 3 stacks on later turns, 3 then 1.
   const plain = { ...CONFIG, battle: { ...CONFIG.battle, hexCardsPerTurn: 1, afflictionTurnsLeft: 3, delayKeptPerTurn: 1, hexLandsLate: 1 } };
   assert.equal(hexValue(plain, 3), 8);
-  assert.equal(poisonValue(plain, 8), 36);
+  assert.equal(poisonValue(plain, 8), 21);
 });
 
 void test('Hex on a hexed target bursts the new total at once', () => {
@@ -54,9 +54,9 @@ void test('Every effect on every card in play gets a price', () => {
 });
 
 void test('Known cards land where the benchmark put them', () => {
-  assert.equal(scoreCard(CONFIG, 'flurry').verdict, 'on curve');
+  assert.equal(scoreCard(CONFIG, 'boneWard').verdict, 'on curve');
   assert.equal(scoreCard(CONFIG, 'whisperHex').verdict, 'too strong');
-  assert.equal(scoreCard(CONFIG, 'dispel').verdict, 'on curve');
+  assert.equal(scoreCard(CONFIG, 'dispel').verdict, 'too weak');
   assert.equal(scoreAllCards(CONFIG).length, ALL_CARD_IDS.filter(isCardInPlay).length);
 });
 
@@ -65,4 +65,9 @@ void test('An override changes one number and leaves the defaults alone', () => 
   assert.equal(targetValue(cheaperEnergy, 1, 'common'), 7);
   assert.equal(CONFIG.curve.energyValue, 8);
   assert.throws(() => withOverride(CONFIG, 'battle.typo', 1), /Unknown config number/);
+});
+
+void test('Frost can only prevent damage up to the available enemy hits', () => {
+  assert.equal(frostPreventionValue(CONFIG, 3), 6);
+  assert.equal(frostPreventionValue(CONFIG, 20), 15);
 });

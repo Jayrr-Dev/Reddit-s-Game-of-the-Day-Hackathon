@@ -73,7 +73,7 @@ export type FxLayer = {
 export type FxSpec = { layers: readonly FxLayer[]; hasGlow: boolean };
 
 /** Every pop kind that has its own effect (a plain hit has marks instead). */
-export type FxKind = Exclude<PopKind, 'hit' | 'cleanse' | 'dispel' | 'disrupt'>;
+export type FxKind = Exclude<PopKind, 'hit' | 'cleanse' | 'dispel' | 'disrupt' | 'frostShatter'>;
 
 // --- TABLE ---
 export const STATUS_FX: Record<FxKind, FxSpec> = {
@@ -168,6 +168,18 @@ export const STATUS_FX: Record<FxKind, FxSpec> = {
       { shape: 'seal', motion: 'flash', count: 1, size: 92 },
       { shape: 'spark', motion: 'burst', count: 6, size: 10 },
     ],
+    hasGlow: true,
+  },
+  reflect: {
+    layers: [{ shape: 'seal', motion: 'flash', count: 1, size: 72 }],
+    hasGlow: true,
+  },
+  sear: {
+    layers: [{ shape: 'spark', motion: 'burst', count: 6, size: 8 }],
+    hasGlow: true,
+  },
+  thorns: {
+    layers: [{ shape: 'spark', motion: 'burst', count: 6, size: 8 }],
     hasGlow: true,
   },
   /** Bane (stronger afflictions): the flask flashes and bubbles rise. */

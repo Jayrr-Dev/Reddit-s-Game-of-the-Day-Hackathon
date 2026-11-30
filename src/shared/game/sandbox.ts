@@ -12,13 +12,14 @@ import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } fro
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
 import { characterBonuses, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
-import { createHeroUnit, drawCards, combatOutcome, endTurn, finishPlayerTurn, playCard, startCombat, startPlayerTurn } from './combat.ts';
+import { createHeroUnit, drawCards, combatOutcome, endTurn, finishPlayerTurn, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
 import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, unitTypeOf, type HeroId } from './heroes.ts';
 import { move } from './movement.ts';
 import { nextInt, pickWeighted, type RngState } from './rng.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS, PLAYER_MAX_HP } from './rules.ts';
 import { describeHeroMoveList, PASSIVE_INFO, preferredPositionLabel } from './describe.ts';
-import type { MoveAction, PlayCardAction } from './run.ts';
+import { disarmTrap } from './fieldObjects.ts';
+import type { DisarmTrapAction, MoveAction, PlayCardAction, SkipWaitAction } from './run.ts';
 import type { CardId } from './cards.ts';
 import { isCustomDeckList, trainingDeckCards, type SandboxDeckId } from './sandboxDecks.ts';
 import type { SkillPick } from './skills.ts';
@@ -26,7 +27,7 @@ import type { CombatState, HeroTier, HeroUnit, UnitType } from './types.ts';
 
 // --- TYPES ---
 /** What the sandbox accepts: the combat inputs. */
-export type SandboxAction = PlayCardAction | { type: 'endTurn' } | MoveAction;
+export type SandboxAction = PlayCardAction | SkipWaitAction | DisarmTrapAction | { type: 'endTurn' } | MoveAction;
 
 // --- CONSTANTS ---
 /** Practice uses the same base health and Vigor bonuses as a ranked run. */
@@ -592,6 +593,10 @@ const applyAction = (state: CombatState, action: SandboxAction) => {
         action.targetUids,
         action.imbueIndex
       );
+    case 'disarmTrap':
+      return disarmTrap(state, action.uid);
+    case 'skipWait':
+      return skipWait(state, action.waitId, action.targetUid);
     case 'endTurn':
       return endTurn(state);
     case 'move':

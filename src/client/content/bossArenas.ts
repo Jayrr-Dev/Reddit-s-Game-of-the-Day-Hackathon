@@ -32,6 +32,8 @@ export type BossArena = {
   vanishingX: number;
   horizon: number;
   motion?: 'taxiarch';
+  /** Keep grounded actors on the bottom half of this arena's art. */
+  groundPlane?: 'half';
 };
 
 export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
@@ -39,7 +41,7 @@ export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
   pride: { name: 'Hall of Mirrors', image: prideArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
   lust: { name: 'The Veiled Sanctuary', image: lustArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
   gluttony: { name: 'The Hollow Maw', image: gluttonyArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
-  archangelMikhael: { name: PURGATORY_ARENA_TITLE, image: taxiarchArena, ambience: 'stone', vanishingX: 50, horizon: 51, motion: 'taxiarch' },
+  archangelMikhael: { name: PURGATORY_ARENA_TITLE, image: taxiarchArena, ambience: 'stone', vanishingX: 50, horizon: 51, motion: 'taxiarch', groundPlane: 'half' },
   archangelUriel: { name: 'Dawnfire Basilica', image: dawnfireBasilica, ambience: 'stone', vanishingX: 50, horizon: 42 },
   archangelZeruel: { name: 'Twin Eclipse Citadel', image: scene0, ambience: 'stone', vanishingX: 50, horizon: 38 },
   fulgurDragonknight: { name: 'Thunderbreak Roost', image: scene1, ambience: 'highland', vanishingX: 50, horizon: 33 },

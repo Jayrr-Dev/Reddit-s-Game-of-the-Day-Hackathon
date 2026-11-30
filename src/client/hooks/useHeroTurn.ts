@@ -9,9 +9,11 @@
 // state the engine (and the server's replay) ends on.
 // ===================================================================
 
+import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
+import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ATTACK_MS, SWORD_FIRST_IMPACT_MS, TRANSFORMATION_MS } from '../content/cervielBladePoses';
-import { endTurnSteps, type TurnStep } from '../../shared/game/combat';
+import { endTurnSteps, waitLandingTargets, type TurnStep } from '../../shared/game/combat';
 import { heroWeaponOf, MIKHAEL_RAPTURE_TRAVEL_MS, MIKHAEL_RAPTURE_PULSE_MS, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../shared/game/heroes';
 import { HEAVEN_GATES_ELEMENT, gateFlightMs, gateImpactMs } from '../../shared/game/heavenGates';
 import type { RunAction } from '../../shared/game/run';
@@ -26,9 +28,11 @@ import {
   type HeroAction,
 } from '../content/heroLooks';
 
+import { waitReleaseHoldMs } from '../lib/waitMotion';
+
 // --- TYPES ---
 /** One beat of playback: an engine step, or a signature's charge-up. */
-type Beat = TurnStep & { isCharge?: boolean; cervielVolleyKey?: number };
+type Beat = TurnStep & { cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
 type Playback = { steps: Beat[]; index: number };
 
 // --- CONSTANTS ---
@@ -45,6 +49,9 @@ export const HERO_SHOT_FLIGHT_MS = 220;
 export const SIGNATURE_CHARGE_MS = 900;
 /** Upkeep at the start is a quick beat. */
 const QUIET_BEAT_MS = 150;
+export const GOLEM_STEP_MS = 450;
+const GOLEM_SETTLE_MS = 70;
+export const GOLEM_WINDUP_MS = 290;
 const BURN_UPKEEP_BEAT_MS = 460;
 const LETHAL_BURN_BEAT_MS = 700;
 
@@ -57,6 +64,11 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   const step = steps[index];
   const next = steps[index + 1];
   const before = steps[index - 1];
+  if (step?.cryobombsPriming) return CRYOBOMB_WINDUP_MS;
+  if (step?.waitCast) {
+    const { spell, state } = step.waitCast;
+    return waitReleaseHoldMs(spell.cardId, waitLandingTargets(state, spell).length);
+  }
   // One long beam; the last pulse pushes the player before its light dies away.
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_STAR_FLARE) return 520;
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) return MIKHAEL_RAPTURE_TRAVEL_MS;
@@ -74,6 +86,9 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step && !next && (step.state.heroes.length === 0 || step.state.player.hp <= 0)) return 1400;
   if (step?.burnUpkeepUid !== undefined)
     return step.state.heroes.some(unit => unit.uid === step.burnUpkeepUid) ? BURN_UPKEEP_BEAT_MS : LETHAL_BURN_BEAT_MS;
+  if (step?.fieldAction === 'move') return GOLEM_STEP_MS + GOLEM_SETTLE_MS;
+  if (step?.fieldAction === 'windup') return GOLEM_WINDUP_MS;
+  if (step?.fieldAction === 'attack') return 420;
   if (!step || step.actorUid === null) return QUIET_BEAT_MS;
   if (step.cervielVolleyKey !== undefined)
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;
@@ -152,6 +167,12 @@ const actingAt = (
  */
 const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
   steps.flatMap((step, index): Beat[] => {
+    if (step.waitReleases?.length) return [
+      ...step.waitReleases.map(waitCast => ({
+        actorUid: null, attackType: null, move: null, state: waitCast.state, waitCast,
+      })),
+      step,
+    ];
     const before = steps[index - 1];
     if (!before) return [step];
     if (step.move?.visual === 'cervielBladeVolley') {
@@ -260,11 +281,22 @@ export const useHeroTurn = (
     if (playback) return;
     const steps = endTurnSteps(combat);
     if (steps.length === 0) return;
-    setPlayback({ steps: withSignatureCharges(steps), index: 0 });
+    const beats = withSignatureCharges(steps);
+    const withCryobombs = beats.flatMap((beat, index): Beat[] => {
+      const before = beats[index - 1]?.state ?? combat;
+      const cryobombsPriming = newCryobombs(before.fieldExplosions, beat.state.fieldExplosions);
+      return cryobombsPriming.length ? [{ actorUid: null, attackType: null, move: null, state: before, cryobombsPriming }, beat] : [beat];
+    });
+    setPlayback({ steps: withCryobombs, index: 0 });
   }, [combat, playback]);
 
   return {
     shown: step?.state ?? combat,
+    fieldWindupUids: step?.fieldWindupUids,
+    cryobombsPriming: step?.cryobombsPriming,
+    interceptedShots: step?.state.fieldHits?.filter(hit => hit.impact?.kind === 'enemy' && hit.impact.shooterUid !== undefined &&
+      hit.id > (previous?.state.fieldHits?.at(-1)?.id ?? combat.fieldHits?.at(-1)?.id ?? 0)),
+    waitCast: step?.waitCast,
     /** Heroes moving right now, each with its animation style. */
     acting: playback ? actingAt(playback.steps, playback.index) : NOBODY_ACTING,
     /** How the attack on screen right now lands (it colours your hits). */

@@ -9,19 +9,25 @@
   inset: 0;
   pointer-events: none;
   /* BURN TICK LOOK: one place for how far the fire swells and how the smoke looks. */
-  --burn-tick-swell: 1.18;
+  --burn-tick-rise: 1.85;
+  --burn-tick-spread: 1.16;
   --burn-tick-ms: 760ms;
   --smoke-size: 24%;
   --smoke-rise: -64px;
   --smoke-core: #121012d9;
   --smoke-edge: #2a262633;
 }
-.unit-burn[data-burn-light] { --burn-tick-swell: 1.1; --smoke-size: min(12%, 22px); }
+.unit-burn[data-burn-light] {
+  --burn-tick-rise: 1.55;
+  --burn-tick-spread: 1.1;
+  --smoke-size: min(12%, 22px);
+}
 .burn-swell { position: absolute; inset: 0; transform-origin: center bottom; }
 .burn-swell[data-burn-ticked] { animation: burn-tick-swell var(--burn-tick-ms) ease-out both; }
 @keyframes burn-tick-swell {
   0% { transform: scale(1); }
-  22% { transform: scale(var(--burn-tick-swell)); }
+  17% { transform: scale(var(--burn-tick-spread), var(--burn-tick-rise)); }
+  38% { transform: scale(1.05, 1.27); }
   100% { transform: scale(1); }
 }
 .burn-smoke { position: absolute; inset: 0; overflow: visible; }
@@ -45,6 +51,14 @@
 .unit-burn[data-fading] { animation: burn-death-fade 510ms ease-out both; }
 .burn-effect[data-burn-impact] { animation: burn-on-hit 680ms ease-out both; }
 .burn-effect[data-burn-impact] .burn-bed { transform-origin: center bottom; }
+/* Burn can spend its last stack on this same tick. Give it one final flare. */
+.unit-burn > .burn-effect[data-burn-impact] { animation-name: burn-final-tick; }
+@keyframes burn-final-tick {
+  0% { opacity: .8; transform: scale(1); }
+  17% { opacity: 1; transform: scale(var(--burn-tick-spread), var(--burn-tick-rise)); }
+  52% { opacity: .58; transform: scale(1, 1.2); }
+  100% { opacity: 0; transform: scale(1); }
+}
 @keyframes burn-on-hit {
   0% { opacity: .95; transform: scaleY(.82); }
   16% { opacity: 1; transform: scaleY(1.06); }
@@ -167,6 +181,6 @@
   .burn-effect[data-burn-stage] .burn-bed { transition: none; }
   .burn-ember, .burn-smoke { display: none; }
   .burn-swell[data-burn-ticked] { animation: none; }
-  .burn-effect, .burn-effect[data-burn-impact] { animation-name: burn-soft-fade; }
+  .burn-effect, .burn-effect[data-burn-impact], .unit-burn > .burn-effect[data-burn-impact] { animation-name: burn-soft-fade; }
 }
 @keyframes burn-soft-fade { from { opacity: .6; } to { opacity: 0; } }

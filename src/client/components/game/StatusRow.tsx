@@ -26,7 +26,7 @@ import {
   burnDescription,
   DISRUPT_INFO,
   PASSIVE_INFO,
-  PROTECTION_CAP_RULE,
+  describeStackedStatus,
   STATUS_INFO,
 } from '../../../shared/game/describe';
 import {
@@ -41,7 +41,6 @@ import {
   SHOCK_BURST_FACTOR,
   TIERED_MAX_TIER,
   DIVINE_PROTECTION_TIER,
-  MALAISE_TURNS,
   STATUS_IS_AFFLICTION,
 } from '../../../shared/game/rules';
 import { aloftDistance } from '../../../shared/game/battlefield';
@@ -113,6 +112,9 @@ const STATUS_ORDER: readonly StatusId[] = [
   'reflex',
   'invincible',
   'protection',
+  'reflect',
+  'thorns',
+  'sear',
   'reinforce',
   'brace',
   'cloak',
@@ -275,7 +277,7 @@ const statusChipsOf = (
     ? [...IMPORTANT_PLAYER_STATUSES, ...STATUS_ORDER.filter(id => !IMPORTANT_PLAYER_STATUSES.includes(id)), ...EXTRA_PLAYER_STATUSES]
     : STATUS_ORDER;
   const statuses = order.flatMap((id): StatusChip[] => {
-    const total = combatant.statuses[id];
+    const total = combatant.statuses[id] + (id === 'wrath' ? combatant.fieldWrath ?? 0 : 0);
     if (!total) return [];
     const handModifier = id === 'momentum' || id === 'sharpshooter' ||
       id === 'weaken' || id === 'reflex' || isTieredStatus(id);
@@ -292,6 +294,7 @@ const statusChipsOf = (
     const turnsLeft = timedTurns > 0 ? timedTurns
       : TURN_VALUE_STATUSES.has(id) ? total
       : id === 'protection' || id === 'reflex' || id === 'momentum' || remainingThisTurn ? 1 : undefined;
+    const stacked = isTieredStatus(id) ? describeStackedStatus(id, amount, turnsLeft, true) : undefined;
     const durationText = turnsLeft === undefined ? '' : `${turnsLeft} ${turnsLeft === 1 ? 'turn' : 'turns'} left.`;
     return [{
       ...(turnsLeft !== undefined && { turnsLeft }),
@@ -301,20 +304,12 @@ const statusChipsOf = (
       ...STATUS_LOOK[id],
       text: id === 'aloft' ? String(horizon) : id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
         : owner === 'player' && (id === 'weaken' || isTieredStatus(id))
-        ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : tierCut(amount)))}%`
+        ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%`
         : TURN_VALUE_STATUSES.has(id) && id !== 'vex' ? '' : chipText(id, amount),
       title: id === 'aloft' ? 'Horizon ' + horizon : id === 'sharpshooter' ? 'Attack Bonus'
-        : id === 'instinct' && amount === TIERED_MAX_TIER ? 'Ultra Instinct' : STATUS_INFO[id].label,
+        : stacked?.label ?? STATUS_INFO[id].label,
       description: id === 'aloft' ? 'Aloft. Pull ' + horizon + ' to bring it down.\n' + STATUS_INFO.aloft.description.split('\n').slice(2).join('\n') : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
-        : isTieredStatus(id)
-        ? [
-            `Tier ${id === 'protection' && amount === DIVINE_PROTECTION_TIER ? 'VI' : tierNumeral(amount)}: **${Math.round(100 * (id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%** ${id === 'protection'
-              ? 'less hit and affliction damage.' : id === 'enfeeble'
-                ? 'less attack damage dealt.' : 'dodge chance. Hex cannot be dodged.'}`,
-            ...(durationText ? [durationText] : []),
-            ...(id === 'protection' && amount === TIERED_MAX_TIER ? [PROTECTION_CAP_RULE] : []),
-            ...(amount === TIERED_MAX_TIER ? [`On expiry: **Malaise ${MALAISE_TURNS}**.`] : []),
-          ].join('\n')
+        : stacked ? stacked.description
         : id === 'malaise'
           ? `Cannot use Buff cards or buff moves for ${total} more ${total === 1 ? 'turn' : 'turns'}.`
           : id === 'cloak'

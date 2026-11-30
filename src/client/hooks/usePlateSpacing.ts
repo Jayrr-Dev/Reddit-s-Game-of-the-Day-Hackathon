@@ -145,6 +145,9 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
       const floor = Math.min(bounds.bottom, field.getBoundingClientRect().bottom,
         console?.getBoundingClientRect().top ?? bounds.bottom);
       const frame = { left: GAP, top, width: layer.clientWidth - GAP * 2, height: (floor - bounds.top) * sy - top - GAP };
+      const stageBox = field.getBoundingClientRect();
+      const platformTop = field.dataset.arenaGroundPlane === 'half'
+        ? (stageBox.top + stageBox.height / 2 - bounds.top) * sy : undefined;
       const measures = entries.map(({visual, intent, health, figure, layout, hitbox, unit}) => {
         const { row } = unit;
         const body = visual.getBoundingClientRect();
@@ -182,8 +185,10 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
         const healthWidth = health.offsetWidth;
         const healthBox = { left: center - healthWidth / 2, top: healthY,
           width: healthWidth, height: health.offsetHeight };
+        const minLift = platformTop !== undefined && hitbox.hasAttribute('data-ground-plane-actor')
+          ? Math.min(0, platformTop - feet.y) : -Infinity;
         const relief = { body: bodyLane, health: healthBox, feet, row, movable: !isBoss(unit) && !isAnchored(unit) };
-        return { width, silhouette, relief, ground, center, scaleX, scaleY, naturalTop, natural, healthY,
+        return { width, silhouette, relief, ground, minLift, center, scaleX, scaleY, naturalTop, natural, healthY,
           intentBox, healthBox: { ...healthBox, left: healthBox.left + shift * sx, top: healthBox.top + lift * sy },
           nameWidth: name?.offsetWidth ?? 0, nameHeight: name?.offsetHeight ?? 0 };
       });
@@ -199,12 +204,14 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
       if (!solution || solution.roster !== roster || hasMoved(solution.key, key)) {
         const groundBottom = Math.max(...measures.map(({ground}) => ground.top + ground.height));
         const layoutFrame = { ...frame, height: groundBottom - frame.top };
-        const offsets = chooseReliefOffsets(measures.map(({relief, natural, ground}) => {
-          const { farBoundary, boundary } = rowPerspective(relief.row);
+        const offsets = chooseReliefOffsets(measures.map(({relief, natural, ground, minLift}) => {
+          const { farBoundary: normalFar, boundary } = rowPerspective(relief.row);
+          const farBoundary = ground.height > 0
+            ? Math.max(normalFar, (relief.feet.y + minLift - ground.top) / ground.height) : normalFar;
           // Front-row relief can step sideways or back, but never into the player HUD.
           const near = relief.row === 'front' && ground.height > 0
             ? Math.max(farBoundary, Math.min(boundary, (relief.feet.y + FRONT_RELIEF_FORWARD_PX - ground.top) / ground.height))
-            : boundary;
+            : Math.max(farBoundary, boundary);
           return { ...relief, plate: natural, spots: relief.movable
             ? laneReliefPoints(ground, farBoundary, near, relief.feet, relief.body, natural, layoutFrame, relief.health) : [] };
         }), layoutFrame);
@@ -236,14 +243,14 @@ export const usePlateSpacing = (fieldRef: RefObject<HTMLElement | null>, heroes:
           width: rect.width * sx, height: rect.height * sy };
       }).filter(box => box.width > 0 && box.height > 0);
       const heldObstacles = held ? [...playerHud] : [];
-      measures.forEach(({ center, scaleX, scaleY, naturalTop, healthY, nameHeight, nameWidth }, i) => {
+      measures.forEach(({ center, scaleX, scaleY, minLift, naturalTop, healthY, nameHeight, nameWidth }, i) => {
         const { plate, layout } = entries[i]!;
         const target = stableTargets[i];
         if (!target) return;
         const prior = motion.get(layout);
         const dt = clamp(time - (prior?.at ?? time), 0, 34);
         const shift = prior && !reduced ? easeStep(prior.shift, target.shift, dt) : target.shift;
-        const lift = prior && !reduced ? easeStep(prior.lift, target.lift, dt) : target.lift;
+        const lift = Math.max(minLift, prior && !reduced ? easeStep(prior.lift, target.lift, dt) : target.lift);
         const labelOffset = prior && !reduced
           ? easeStep(prior.labelOffset, target.labelOffset, dt) : target.labelOffset;
         motion.set(layout, { shift, lift, labelOffset, at: time });

@@ -33,6 +33,7 @@ export type GlyphName =
   | 'longrangeArrow'
   | 'buffUp'
   | 'ruleX'
+  | 'ruleThen'
   | 'vomit'
   | 'cog'
   | 'hourglass'
@@ -44,12 +45,15 @@ export type GlyphName =
   | 'iceCube'
   | 'wound'
   | 'aegis'
+  | 'reflect'
+  | 'thorns'
   | 'shatter'
   | 'anchor'
   | 'padlock'
   | 'arrowhead'
   | 'ghost'
   | 'cards'
+  | 'cardReturn'
   | 'cardBurn'
   | 'battleAxe'
   | 'sprint'
@@ -98,6 +102,30 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'r
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true"
     fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
     <path d="m6 6 12 12M18 6 6 18" />
+  </svg>
+) : name === 'ruleThen' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="ruleThen"
+    fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4.5 3.5v14H17" />
+    <path d="m15.5 13 6 4.5-6 4.5Z" fill="currentColor" strokeWidth="1.2" />
+  </svg>
+) : name === 'cardReturn' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="cardReturn" fill="none"
+    stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M7 4 3 8l4 4M3 8h10a6 6 0 0 1 0 12H8" />
+    <path d="M14 3h4.7A2.3 2.3 0 0 1 21 5.3V9" opacity=".55" />
+  </svg>
+) : name === 'reflect' || name === 'thorns' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph={name} fill="none"
+    stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+    {name === 'reflect' ? <>
+      <path d="m14 2 6 5v10l-6 5-3-3V5Z" fill="currentColor" fillOpacity=".3" />
+      <path d="M14 6v6l3-3" stroke="#edf7ff" strokeWidth="1.5" />
+      <path d="M13 16H3m0 0 4-4m-4 4 4 4" strokeWidth="2.4" />
+    </> : <>
+      <path d="M3 21c7-1 12-5 16-16" strokeWidth="2.8" />
+      <path d="m7 20-3-8 6 4m3 0-2-9 6 4m-2 4 7-3-6 8m2-12 3-5-1 7" fill="currentColor" strokeWidth="1.4" />
+    </>}
   </svg>
 ) : name === 'disruptSeal' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="disruptSeal" fill="currentColor">

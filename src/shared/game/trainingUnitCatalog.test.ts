@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ALL_HERO_IDS } from './sandbox.ts';
+import { groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from './trainingUnitCatalog.ts';
+import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
+
+void test('regional training lists contain every unit once, in campaign order', () => {
+  const groups = groupTrainingUnitsByRegion(ALL_HERO_IDS);
+  assert.deepEqual(groups.map(group => group.label), [...CAMPAIGN_REGION_NAMES, 'Other encounters']);
+  assert.deepEqual(groups.flatMap(group => group.heroIds).toSorted(), ALL_HERO_IDS.toSorted());
+  assert.equal(trainingUnitRegion('priest'), 0);
+  assert.equal(trainingUnitRegion('elfQueen'), 2);
+  assert.equal(trainingUnitRegion('dwarfMusketeer'), 4);
+  assert.equal(trainingUnitRegion('cervielBow'), 3);
+  assert.equal(trainingUnitRegion('archangelMikhael'), 8);
+  assert.equal(trainingUnitRegion('ballista'), undefined);
+});
+
+void test('unit card labels distinguish race from combat style', () => {
+  assert.deepEqual(trainingUnitLabels('elfBladedancer'), { race: 'Elf', style: 'Rogue' });
+  assert.deepEqual(trainingUnitLabels('dwarfMusketeer'), { race: 'Dwarf', style: 'Ranged' });
+  assert.deepEqual(trainingUnitLabels('shieldmaiden'), { race: 'Human', style: 'Tank' });
+  assert.deepEqual(trainingUnitLabels('hedgeWizard'), { race: 'Human', style: 'Mage' });
+  for (const id of ALL_HERO_IDS) {
+    assert.ok(trainingUnitLabels(id).race && trainingUnitLabels(id).style, id);
+  }
+});

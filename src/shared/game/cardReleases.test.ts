@@ -11,7 +11,7 @@ import {
   isReleaseOrderComplete,
   newestCardIds,
 } from './cardReleases.ts';
-import { cardsOfRarity, isCardInPlay } from './cards.ts';
+import { ALL_CARD_IDS, isCardId } from './cards.ts';
 import { NEW_CARDS_COUNT, sandboxDeckCards } from './sandboxDecks.ts';
 
 // --- TESTS ---
@@ -29,23 +29,15 @@ void test('newest cards come from the end of the release order, newest first', (
   ]);
 });
 
-void test('New cards deck holds the 10 newest cards, two copies each', () => {
+void test('New holds exactly 20 cards, newest first, with no duplicates', () => {
   const cards = sandboxDeckCards('newCards');
   const newest = newestCardIds(NEW_CARDS_COUNT);
-  assert.equal(new Set(cards).size, 10);
-  assert.deepEqual(new Set(cards), new Set(newest));
   assert.equal(cards.length, 20);
+  assert.equal(new Set(cards).size, 20);
+  assert.deepEqual(cards, newest);
 });
 
-void test('a retired card leaves the pool and New cards fills its slot', () => {
-  assert.equal(isCardInPlay('killingSpree'), false);
-  assert.ok(!cardsOfRarity('rare').includes('killingSpree'));
-  assert.ok(!sandboxDeckCards('all').includes('killingSpree'));
-  // Use a window that still reaches the retired card as new releases arrive.
-  const count = CARD_RELEASE_ORDER.length - CARD_RELEASE_ORDER.indexOf('killingSpree');
-  const replacement = CARD_RELEASE_ORDER.slice(0, -count).filter(isCardInPlay).at(-1);
-  const newest = newestCardIds(count);
-  assert.equal(newest.length, count);
-  assert.ok(!newest.includes('killingSpree'));
-  assert.equal(newest.at(-1), replacement);
+void test('removed cards are not accepted as catalog or save IDs', () => {
+  assert.equal(isCardId('killingSpree'), false);
+  assert.ok(!ALL_CARD_IDS.some((id: string) => id === 'killingSpree'));
 });

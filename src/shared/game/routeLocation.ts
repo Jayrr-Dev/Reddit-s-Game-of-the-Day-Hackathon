@@ -54,6 +54,11 @@ const FIELD_FLAVOUR: Readonly<Record<string, string>> = {
   'Dragon Roost': 'Ash swirls beneath the shadows of two eclipses.',
 };
 
+/** The campaign atlas's signature field map represents each region in Training. */
+export function campaignRegionBackdropName(index: number): string | undefined {
+  return CAMPAIGN_FIELDS[index]?.[0];
+}
+
 /** Both branches use local terrain. Keep the Oasis at stop three. */
 export function campaignFieldLocation(stop: number, option: number, region?: RegionChoice) {
   const index = regionIndexOf(stop);

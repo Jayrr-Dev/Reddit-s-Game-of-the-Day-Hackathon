@@ -1,16 +1,15 @@
 // ===================================================================
 // SCENARIO PICKER
 // The target dummies' pause-menu picker, in tabs: Scenarios (preset
-// lineups, SANDBOX_SCENARIOS, in unit type sections), Units (every hero
-// in the catalog, one by one, to fight alone), Decks (themed test decks,
-// SANDBOX_DECKS) and Map. Tapping a scenario asks first (fight or not), so a
+// lineups, SANDBOX_SCENARIOS, in regional sections), Units (every hero
+// in the catalog, one by one, to fight alone), Decks (decksets and saved custom decks) and Map. Tapping a scenario asks first (fight or not), so a
 // stray tap never drops the player into a boss; tapping a deck deals a
 // fresh fight from it against the same dummies.
 // ===================================================================
 
 import { CustomDeckEditor } from './CustomDeckEditor';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
-import { BOSS_ARENAS, bossArenaOf, TRAINING_BOSS_ARENAS, type BossArena } from '../../content/bossArenas';
+import { BOSS_ARENAS, bossArenaOf, secretBossArenaOf, TRAINING_BOSS_ARENAS, type BossArena } from '../../content/bossArenas';
 import {
   isArenaUnlocked,
   isCardUnlocked,
@@ -24,14 +23,16 @@ import { getCard, type CardId } from '../../../shared/game/cards';
 import { newestCardIds } from '../../../shared/game/cardReleases';
 import type { HeroId } from '../../../shared/game/heroes';
 import { drawSizeOf, type HeroAction } from '../../content/heroLooks';
-import { CARD_LOOK, EDGE_ART, ELEMENT_LOOK, TIER_NAME_CLASS } from '../../content/visuals';
+import { CARD_LOOK, EDGE_ART, ELEMENT_LOOK, RARITY_GEM, RARITY_LABEL, rarityNameColor, TIER_NAME_CLASS, toneVarOf, type Look } from '../../content/visuals';
+import { lookOfTerm } from '../../content/glossaryLooks';
 import { UnitInfoPanel, UnitInfoTabs, type UnitInfoTab } from './UnitInfo';
 import { TabBar } from '../ui/TabBar';
 import { HeroFigure } from './combat/HeroFigure';
 import { FIGURE_BOUNDS, type FigureBounds } from '../../content/figureBounds';
-import { BODY_HEIGHT, BODY_WIDTH, figureAspect } from '../../lib/heroFigure';
+import { BODY_HEIGHT, BODY_WIDTH, figureAspect, idleSwayScaleOf } from '../../lib/heroFigure';
 import { cssVars } from '../../lib/cssVars';
 import { Glyph } from '../ui/Glyph';
+import { RarityGem } from '../ui/RarityGem';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -43,40 +44,63 @@ import { createCombatant } from '../../../shared/game/combatant';
 import { PLAYER_MAX_HP } from '../../../shared/game/rules';
 import type { ThemePreviewControls } from '../../hooks/useThemePreview';
 import {
-  groupScenariosByUnitType,
-  groupUnitsByUnitType,
-  unitRankGroups,
+  SANDBOX_SCENARIOS,
+  ALL_HERO_IDS,
   scenarioTier,
   soloUnitScenario,
   soloUnitSummary,
   type SandboxScenario,
 } from '../../../shared/game/sandbox';
 import {
-  SANDBOX_DECKS,
-  SANDBOX_DECKSETS,
-  SANDBOX_ELEMENTAL_DECKSETS,
+  NEW_PREVIEW_DECK,
+  BARREL_KNOCKBACK_DECK,
+  ICE_WALL_TEST_DECK,
+  ICE_SUPPORT_TEST_DECK,
+  CRYOBOMB_TEST_DECK,
+  TRAP_TEST_DECK,
+  SANDBOX_DECKSET_GROUPS,
   sandboxDeckCards,
-  trainingDeckCards,
   type SandboxDeckId,
   type CustomTrainingDeck,
 } from '../../../shared/game/sandboxDecks';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
-import { UnitPowerBadge } from './UnitPowerBadge';
-import { campaignPreviewsOf } from '../../../shared/game/campaignUnitPreview';
-import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
+import { ScenarioPowerBadge, UnitPowerBadge } from './UnitPowerBadge';
+import { campaignPreviewsOf, type UnitCampaignPreview } from '../../../shared/game/campaignUnitPreview';
+import { campaignRegionBackdropName } from '../../../shared/game/routeLocation';
+import { groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } from '../../../shared/game/trainingUnitCatalog';
+import { groupTrainingScenariosByRegion } from '../../../shared/game/trainingScenarioCatalog';
 import { useIsAdmin } from '../../lib/adminRole';
+import { decksetKeywordsOf } from '../../../shared/game/decksetKeywords';
+import { DecksetPowerSummary } from './combat/DecksetPowerGraph';
 import { LockedPreview } from '../ui/LockedPreview';
 
 // --- TYPES ---
 type PickerTab = 'scenarios' | 'units' | 'decks' | 'map';
 
 /** One entry in either tab; nameClass colours the name (scenario tier). */
-type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: string };
+type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: string; legendaryTarget?: number };
 
-/** One headed section of either tab: a unit type, or Stationary on Units. */
-type PickerSection = { id: string; label: string; scenarios: readonly SandboxScenario[]; ranks?: readonly PickerSection[] };
+/** One region or general practice section. */
+type PickerSection = { id: string; label: string; scenarios: readonly SandboxScenario[] };
 
 // --- CONSTANTS ---
+// Rarity targets are tuned separately for one- and two-Legendary sets.
+const DECKSET_RARITY_TARGETS = {
+  1: [['common', 8], ['uncommon', 6], ['rare', 3], ['epic', 2], ['legendary', 1]],
+  2: [['common', 12], ['uncommon', 10], ['rare', 5], ['epic', 3], ['legendary', 2]],
+  3: [['common', 16], ['uncommon', 14], ['rare', 7], ['epic', 4], ['legendary', 3]],
+} as const;
+
+const TWO_LEGENDARY_DECKSETS: ReadonlySet<SandboxDeckId> = new Set([
+  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet', 'healingSet',
+]);
+
+function plannedLegendaries(id: SandboxDeckId): 0 | keyof typeof DECKSET_RARITY_TARGETS {
+  if (id === 'imbueSet') return 3;
+  if (id === 'starterSet' || id === 'newCards' || id === 'barrelKnockback' || id === 'iceWallTest' || id === 'iceSupportTest' || id === 'cryobombTest' || id === 'trapTest') return 0;
+  return TWO_LEGENDARY_DECKSETS.has(id) ? 2 : 1;
+}
+
 const PICKER_TABS: readonly PickerTab[] = ['scenarios', 'units', 'decks', 'map'];
 const TAB_LABELS: Record<PickerTab, string> = {
   scenarios: 'Scenarios',
@@ -86,19 +110,45 @@ const TAB_LABELS: Record<PickerTab, string> = {
 };
 
 
-/** Scenarios in unit type sections; the catalog is static, so group once. */
-const SCENARIO_GROUPS: readonly PickerSection[] = groupScenariosByUnitType().map((group) => ({
-  ...group,
-  id: group.unitType,
+/** Preset fights in campaign order, with mixed practice fights at the end. */
+const SCENARIO_GROUPS: readonly PickerSection[] = groupTrainingScenariosByRegion(SANDBOX_SCENARIOS);
+/** Every unit as a one-on-one scenario, in campaign region order. */
+const UNIT_GROUPS: readonly PickerSection[] = groupTrainingUnitsByRegion(ALL_HERO_IDS).map(group => ({
+  id: group.id, label: group.label, scenarios: group.heroIds.map(soloUnitScenario),
 }));
-/** Every unit as a one-on-one scenario, in the same unit type sections. */
-const UNIT_GROUPS: readonly PickerSection[] = groupUnitsByUnitType().map((group) => ({
-  ...group,
-  scenarios: [],
-  ranks: group.id === 'summons' || group.id === 'stationary'
-    ? [{ id: group.id, label: '', scenarios: group.heroIds.map(soloUnitScenario) }]
-    : unitRankGroups(group.heroIds).map(({ rank, label, heroIds }) => ({ id: rank, label, scenarios: heroIds.map(soloUnitScenario) })),
-}));
+
+/** Compact labels keep race and combat style separate from rank and power. */
+const UnitIdentity = ({ heroId }: { heroId: HeroId }) => {
+  const { race, style } = trainingUnitLabels(heroId);
+  return <span className="training-unit-identity">
+    <span><span className="sr-only">Race: </span>{race}</span>
+    <span><span className="sr-only">Combat style: </span>{style}</span>
+  </span>;
+};
+
+/** Pick the encounter corresponding to the unit's listed home when possible. */
+function trainingPreviews(heroId: HeroId) {
+  const previews = campaignPreviewsOf(heroId);
+  const home = trainingUnitRegion(heroId);
+  return [...previews].sort((a, b) => Number(b.region === home) - Number(a.region === home));
+}
+
+/** The relocated Sin scenarios test each boss at the same strength as the campaign fight. */
+function relocatedSinPreview(scenario: SandboxScenario) {
+  return scenario.id === 'pride' || scenario.id === 'lust'
+    ? campaignPreviewsOf(scenario.id).find(preview => preview.kind === 'secret')
+    : undefined;
+}
+
+/** Dedicated boss art wins; regular units use their atlas region's signature field. */
+function unitPreviewBackdrop(heroId: HeroId, preview: UnitCampaignPreview | undefined, fallback: string | undefined) {
+  const arena = preview?.kind === 'secret' ? secretBossArenaOf(heroId) : BOSS_ARENAS[heroId];
+  if (arena) return arena.image;
+  const region = preview?.region ?? trainingUnitRegion(heroId);
+  const name = preview?.map ?? (region === undefined ? undefined : campaignRegionBackdropName(region));
+  const index = name === undefined ? -1 : MAP_NAMES.findIndex(map => map === name);
+  return MAP_IMAGES[index] ?? fallback;
+}
 
 // --- UNLOCKS ---
 /** How to unlock each kind of locked tile (the padlock's tooltip). */
@@ -114,17 +164,22 @@ const arenaHeroIds = (arena: BossArena): string[] =>
 
 // --- SUBCOMPONENTS ---
 const DECK_EXAMPLES: Partial<Record<SandboxDeckId, readonly CardId[]>> = {
-  archerSet: ['blackArrow', 'barbedVolley', 'steadyAim'],
-  meleeSet: ['twinDaggers', 'ruin', 'impale'],
-  magicSet: ['frostBolt', 'forkedBolt', 'hexfire'],
-  cursedSet: ['whisperHex', 'mourningCurse', 'reap'],
+  starterSet: ['backhand', 'arcaneBolt', 'darkCloak'],
+  archerSet: ['groundedBolt', 'sharpshooter', 'sunspike'],
+  rangerSet: ['scatterShot', 'rainOfThorns', 'shiverVolley'],
+  meleeSet: ['razorsReturn', 'windwardCut', 'wardbreaker'],
+  bluntSet: ['hammerWindup', 'faultlineTap', 'sunderingBlow'],
+  rogueSet: ['adderJabs', 'venomFeint', 'cutpursesBreath'],
+  assassinSet: ['whisperblade', 'crimsonSever', 'redRefrain'],
+  magicSet: ['dispel', 'starLance', 'arcaneCascade'],
+  cursedSet: ['whisperHex', 'vexingWord', 'reap'],
   guardSet: ['boneWard', 'bulwark', 'standFirm'],
-  movementSet: ['retreat', 'evasiveStep', 'quickFootwork'],
-  imbueSet: ['keenEdge', 'emberRune', 'wardRune'],
-  otherSet: ['antidote', 'swiftTonic', 'gravePact'],
-  fireSet: ['emberArrow', 'sear', 'hexfire'],
-  frostSet: ['rimeArrow', 'rimeSlash', 'frostBolt'],
-  lightningSet: ['stormArrow', 'serratedSlash', 'forkedBolt'],
+  movementSet: ['instinct', 'ironAdvance', 'crosswindStep'],
+  imbueSet: ['lifeThread', 'crownEtching', 'wardScript'],
+  otherSet: ['antidote', 'swiftTonic', 'clearMind'],
+  fireSet: ['crownOfCinders', 'funeralStar', 'cataclysm'],
+  frostSet: ['rimePrism', 'rimeSlash', 'frostBolt'],
+  lightningSet: ['stormFront', 'overcharge', 'stormArrow'],
   healingSet: ['siphonArrow', 'drain', 'siphonBolt'],
   stackedBuffs: ['sap', 'bulwark', 'instinct'],
   all: ['twinDaggers', 'frostBolt', 'boneWard'],
@@ -177,12 +232,18 @@ const PreviewFigure = ({ heroId, isLead, action }: { heroId: HeroId; isLead: boo
   const bounds = isLead ? FIGURE_BOUNDS[heroId] : undefined;
   const size = bounds?.size ?? drawSizeOf({ heroId });
   const figure = <HeroFigure heroId={heroId} size={size} action={action ?? null} />;
+  const sway = idleSwayScaleOf(size, bounds);
   return (
     <span
       className={bounds ? 'training-portrait' : isLead ? 'training-figure training-figure-lead' : 'training-figure'}
       style={bounds ? portraitStyle(bounds) : cssVars({ '--training-aspect': figureAspect(size) })}
     >
-      {action === undefined ? figure : <span className="block h-full w-full origin-bottom animate-hero-sway">{figure}</span>}
+      {action === undefined ? figure : (
+        <span className="block h-full w-full origin-bottom animate-hero-sway"
+          style={cssVars({ '--sway-px': 2 * sway, '--sway-tilt': 0.6 * sway })}>
+          {figure}
+        </span>
+      )}
     </span>
   );
 };
@@ -225,7 +286,7 @@ const DeckPreview = ({ cards }: { cards: readonly CardId[] }) => (
           <span className="training-card-art">
             <Glyph name={glyph} />
           </span>
-          <span className="training-card-name">{card.name}</span>
+          <span className="training-card-name" style={{ color: rarityNameColor(card.rarity) }}>{card.name}</span>
         </span>
       );
     })}
@@ -238,18 +299,26 @@ const EntryButton = ({
   preview,
   isActive,
   onPick,
-  badge,
+  details,
+  footer,
 }: {
   entry: PickerEntry;
   preview: ReactNode;
   isActive: boolean;
   onPick: () => void;
-  /** Shown to the right of the name (the admin power level). */
-  badge?: ReactNode;
+  details?: ReactNode;
+  footer?: ReactNode;
 }) => (
   <button
     type="button"
     onClick={onPick}
+    onKeyDown={event => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const badges = event.currentTarget.querySelector('.training-deckset-keywords');
+      if (!badges || badges.scrollHeight <= badges.clientHeight) return;
+      event.preventDefault();
+      badges.scrollBy({ top: (event.key === 'ArrowDown' ? 1 : -1) * 24 });
+    }}
     aria-pressed={isActive}
     className="training-entry"
   >
@@ -259,14 +328,21 @@ const EntryButton = ({
         <span className={`font-display text-sm font-black ${entry.nameClass ?? 'text-ink'}`}>
           {entry.name}
         </span>
-        {badge}
+        {!!entry.legendaryTarget && (
+          <span className="training-legendary-count" title={entry.legendaryTarget + (entry.legendaryTarget === 1 ? ' planned Legendary card' : ' planned Legendary cards')}>
+            <span aria-hidden="true">{'★'.repeat(entry.legendaryTarget)}</span>
+            <span className="sr-only"> {entry.legendaryTarget} {entry.legendaryTarget === 1 ? 'planned Legendary card' : 'planned Legendary cards'}</span>
+          </span>
+        )}
       </span>
       {entry.blurb && (
         <span className="text-[11px] leading-tight text-ink/70">
           {entry.blurb}
         </span>
       )}
+      {details}
     </span>
+    {footer}
   </button>
 );
 
@@ -295,13 +371,14 @@ const FightPrompt = ({
   const [tab, setTab] = useState<UnitInfoTab>('sprite');
   const isUnitInfo = showMoves && heroId !== undefined;
   const isSoloUnit = heroId !== undefined && scenario.id.startsWith('unit:');
-  const campaign = isSoloUnit ? campaignPreviewsOf(heroId) : [];
+  const campaign = isSoloUnit ? trainingPreviews(heroId) : [];
   const [picked, pickEncounter] = useState(0);
-  const preview = campaign[picked];
+  const preview = campaign[picked] ?? relocatedSinPreview(scenario);
   const might = preview?.might;
+  const backdrop = heroId !== undefined && (isSoloUnit || preview) ? unitPreviewBackdrop(heroId, preview, terrain) : terrain;
   const isAdmin = useIsAdmin();
   const summary = isSoloUnit ? soloUnitSummary(heroId, might) : scenario.blurb;
-  const context = isSoloUnit && <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+  const context = heroId !== undefined && (isSoloUnit || preview) && <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
     {campaign.length > 1 ? <select aria-label="Unit encounter" value={picked}
       onChange={event => pickEncounter(Number(event.target.value))}
       className="max-w-full rounded border border-current/30 bg-surface px-2 py-1 text-current">
@@ -313,14 +390,14 @@ const FightPrompt = ({
   return (
     <ConfirmDialog
       title={(showMoves ? '' : 'Fight ') + scenario.name + (showMoves ? '' : '?')}
-      header={isUnitInfo && <>{summary}{context}<UnitInfoTabs tab={tab} onTab={setTab} /></>}
+      header={isUnitInfo && <>{summary}<UnitIdentity heroId={heroId} />{context}<UnitInfoTabs tab={tab} onTab={setTab} /></>}
       confirmLabel="Fight"
       cancelLabel={showMoves ? 'Close' : 'Not now'}
       onConfirm={() => onFight(might)}
       onCancel={onBack}
     >
       {isUnitInfo
-        ? <UnitInfoPanel heroId={heroId} tab={tab} might={might} renderSprite={(action) => <ScenarioPreview scenario={scenario} terrain={terrain} action={action} />} />
+        ? <UnitInfoPanel heroId={heroId} tab={tab} might={might} renderSprite={(action) => <ScenarioPreview scenario={scenario} terrain={backdrop} action={action} />} />
         : <>{summary}{context}</>}
     </ConfirmDialog>
   );
@@ -347,7 +424,7 @@ const InfoButton = ({ name, onInfo, label = 'Attacks' }: { name: string; onInfo:
   </button>
 );
 
-/** Scenarios under unit type headings; a tap asks to fight first. */
+/** Training entries under headings; a tap asks to fight first. */
 const ScenarioSections = ({
   groups,
   access,
@@ -368,9 +445,7 @@ const ScenarioSections = ({
   groups.map((group) => (
     <Fragment key={group.id}>
       <SectionHeading>{group.label}</SectionHeading>
-      {(group.ranks ?? [group]).map(rank => <Fragment key={rank.id}>
-        {group.ranks && rank.label && <h3 className="col-span-full text-xs text-ink/75">{rank.label}</h3>}
-        {rank.scenarios.map((scenario) => (
+      {group.scenarios.map((scenario) => (
         <LockedPreview
           key={scenario.id}
           isLocked={!isLineupUnlocked(access, scenario.heroIds)}
@@ -387,8 +462,7 @@ const ScenarioSections = ({
             {onInfo && <InfoButton name={scenario.name} onInfo={() => onInfo(scenario)} />}
           </div>
         </LockedPreview>
-        ))}
-      </Fragment>)}
+      ))}
     </Fragment>
   ));
 
@@ -411,15 +485,19 @@ const ScenarioEntry = ({
   const tier = scenarioTier(scenario);
   const arena = bossArenaOf(scenario.heroIds);
   const [heroId] = scenario.heroIds;
-  const showsPower = isAdmin && isUnit && heroId !== undefined;
-  const preview = isUnit && heroId !== undefined ? campaignPreviewsOf(heroId)[0] : undefined;
-  const blurb = preview && heroId !== undefined ? soloUnitSummary(heroId, preview.might) + ' · ' + CAMPAIGN_REGION_NAMES[preview.region] : scenario.blurb;
+  const preview = isUnit && heroId !== undefined ? trainingPreviews(heroId)[0] : relocatedSinPreview(scenario);
+  const blurb = preview && heroId !== undefined ? soloUnitSummary(heroId, preview.might) : scenario.blurb;
   const card = (
     <EntryButton
       entry={{ ...scenario, blurb, nameClass: TIER_NAME_CLASS[tier] }}
-      badge={showsPower && <UnitPowerBadge heroId={heroId} might={preview?.might} encounter={preview?.label} />}
+      details={isUnit && heroId !== undefined ? <UnitIdentity heroId={heroId} /> : undefined}
+      footer={isAdmin && (isUnit
+        ? heroId !== undefined && <UnitPowerBadge heroId={heroId} might={preview?.might} encounter={preview?.label} inFooter />
+        : <ScenarioPowerBadge heroIds={scenario.heroIds} might={preview?.might} />)}
       preview={
-        <ScenarioPreview scenario={scenario} terrain={arena?.image ?? MAP_IMAGES[terrainIndex]} />
+        <ScenarioPreview scenario={scenario} terrain={isUnit && heroId !== undefined
+          ? unitPreviewBackdrop(heroId, preview, MAP_IMAGES[terrainIndex])
+          : arena?.image ?? MAP_IMAGES[terrainIndex]} />
       }
       isActive={false}
       onPick={() => onPick(scenario)}
@@ -447,15 +525,26 @@ type DeckChoiceProps = {
   onPickCustom: (id: string) => void;
 };
 
-type ViewedDeck = { name: string; cards: readonly CardId[]; battleCards?: readonly CardId[]; opener: HTMLButtonElement };
+const TRAINING_DECK_VIEWS = ['playtests', 'all'] as const;
+const TRAINING_DECK_VIEW_LABELS = { playtests: 'Playtests', all: 'All decks' };
+
+type ViewedDeck = { name: string; cards: readonly CardId[]; showCardPower?: boolean; opener: HTMLButtonElement };
 
 /** Reuses the same presets and custom deck tiles in setup and in combat. */
 const TrainingDeckEntries = ({
   access, deckId, customDecks, activeCustomId, onPickDeck, onPickCustom, onView, onEdit,
-}: DeckChoiceProps & { onView: (deck: ViewedDeck) => void; onEdit?: (id: string) => void }) => (
+}: DeckChoiceProps & { onView: (deck: ViewedDeck) => void; onEdit?: (id: string) => void }) => {
+  const isAdmin = useIsAdmin();
+  const [view, setView] = useState<typeof TRAINING_DECK_VIEWS[number]>('playtests');
+  const limited = isLimited(access);
+  const showAll = limited || view === 'all';
+  const playtests = { label: 'Playtests', decks: [NEW_PREVIEW_DECK, ICE_WALL_TEST_DECK, ICE_SUPPORT_TEST_DECK, CRYOBOMB_TEST_DECK, TRAP_TEST_DECK, BARREL_KNOCKBACK_DECK] };
+  const sections = showAll ? [playtests, ...SANDBOX_DECKSET_GROUPS] : [playtests];
+  return (
   <>
-    {customDecks.length > 0 && <SectionHeading>Custom decks</SectionHeading>}
-    {customDecks.map((deck) => (
+    {!limited && <TabBar className="col-span-full" ids={TRAINING_DECK_VIEWS} labels={TRAINING_DECK_VIEW_LABELS} tab={view} onTab={setView} />}
+    {showAll && customDecks.length > 0 && <SectionHeading>Custom decks</SectionHeading>}
+    {showAll && customDecks.map((deck) => (
       <div className="training-custom-tile" key={deck.id}>
         <EntryButton
           entry={{
@@ -481,30 +570,94 @@ const TrainingDeckEntries = ({
       </div>
     ))}
     {/* Presets keep their existing admin-only training access. */}
-    {!isLimited(access) && [
-      { label: 'Card decksets', decks: SANDBOX_DECKSETS, catalog: true },
-      { label: 'Elemental decksets', decks: SANDBOX_ELEMENTAL_DECKSETS, catalog: true },
-      { label: 'Practice decks', decks: SANDBOX_DECKS.filter(deck => !SANDBOX_DECKSETS.includes(deck) && !SANDBOX_ELEMENTAL_DECKSETS.includes(deck)), catalog: false },
-    ].map(({ label, decks, catalog }) => (
+    {!limited && sections.map(({ label, decks }) => (
       <Fragment key={label}>
         <SectionHeading>{label}</SectionHeading>
         {decks.map(deck => {
           const cards = sandboxDeckCards(deck.id);
-          const battleCards = catalog ? trainingDeckCards(deck.id) : cards;
+          const legendaryTarget = plannedLegendaries(deck.id);
           return <div className="training-custom-tile" key={deck.id}>
             <EntryButton
-              entry={catalog ? { ...deck, blurb: battleCards.length + '-card build · ' + cards.filter(id => getCard(id).rarity !== 'basic').length + ' reward cards. ' + deck.blurb } : deck}
+              entry={{
+                ...deck,
+                blurb: cards.length + ' cards, one copy each. ' + deck.blurb,
+                legendaryTarget,
+              }}
               preview={<DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
+              details={<>
+                <DecksetKeywordBadges cards={cards} />
+                {isAdmin && legendaryTarget !== 0 && <DecksetRarityCounts cards={cards} legendaryTarget={legendaryTarget} />}
+              </>}
+              footer={isAdmin ? <DecksetPowerSummary cards={cards} /> : undefined}
               isActive={!activeCustomId && deck.id === deckId}
               onPick={() => onPickDeck(deck.id)}
             />
-            <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ name: deck.name, cards, ...(catalog && { battleCards }), opener: event.currentTarget })} />
+            <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ name: deck.name, cards, showCardPower: true, opener: event.currentTarget })} />
           </div>;
         })}
       </Fragment>
     ))}
   </>
-);
+  );
+};
+
+function DecksetRarityCounts({ cards, legendaryTarget }: { cards: readonly CardId[]; legendaryTarget: keyof typeof DECKSET_RARITY_TARGETS }) {
+  const counts = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 };
+  for (const id of new Set(cards)) {
+    const rarity = getCard(id).rarity;
+    if (rarity !== 'basic') counts[rarity]++;
+  }
+  return <span className="training-deckset-rarities">
+    <span className="sr-only">Rarity targets: </span>
+    {DECKSET_RARITY_TARGETS[legendaryTarget].map(([rarity, target]) => {
+      const label = RARITY_LABEL[rarity];
+      const count = counts[rarity];
+      return <span key={rarity} className="training-rarity-count" data-rarity={rarity}
+        title={label + ': ' + count + ' of ' + target + ' planned'}>
+        <RarityGem gemClass={RARITY_GEM[rarity] ?? ''} className="relative inline-block shrink-0" />
+        <span className="sr-only">{label} </span>
+        {count}/{target}
+      </span>;
+    })}
+  </span>;
+}
+
+const DECKSET_RULE_LOOKS = new Map<string, Look>([
+  ['Place', { glyph: 'targeting', toneClass: 'text-ink' }],
+  ['Trigger', { glyph: 'bolt', toneClass: 'text-energy' }],
+  ['Draw', { glyph: 'cards', toneClass: 'text-ink' }],
+  ['Energy', { glyph: 'bolt', toneClass: 'text-energy' }],
+  ['Wild Imbue', { glyph: 'cards', toneClass: 'text-imbue' }],
+  ['Overkill', { glyph: 'skull', toneClass: 'text-hp' }],
+]);
+
+// Warm to cool, with neutral tones last. Keep exact colors adjacent.
+const DECKSET_TONE_ORDER = new Map([
+  'hp', 'bleed', 'burn', 'buff', 'movement', 'enfeeble', 'accent', 'energy', 'shock',
+  'poison', 'heal', 'imbue', 'frost', 'magic', 'guard', 'weaken', 'hex', 'vex',
+  'range', 'ink-muted', 'ink',
+].map((tone, index) => ['text-' + tone, index] as const));
+
+function DecksetKeywordBadges({ cards }: { cards: readonly CardId[] }) {
+  const keywords = decksetKeywordsOf(cards).map(keyword => ({
+    keyword,
+    look: lookOfTerm(keyword) ?? DECKSET_RULE_LOOKS.get(keyword),
+  }));
+  if (!keywords.length) return null;
+  const rank = (look: Look | undefined) => DECKSET_TONE_ORDER.get(look?.toneClass ?? 'text-ink') ?? DECKSET_TONE_ORDER.size;
+  keywords.sort((a, b) => rank(a.look) - rank(b.look)
+    || (a.look?.toneClass ?? '').localeCompare(b.look?.toneClass ?? '')
+    || a.keyword.localeCompare(b.keyword));
+  return <span className="training-deckset-keywords">
+    <span className="sr-only">Keywords: </span>
+    {keywords.map(({ keyword, look }) => {
+      return <span key={keyword} style={look ? { '--keyword-color': toneVarOf(look) } as CSSProperties : undefined}>
+        <Glyph name={look?.glyph ?? 'book'} className="training-keyword-icon" />
+        {keyword}
+      </span>;
+    })}
+  </span>;
+}
 
 /** Chooses a new deck without going through the arena or scenario tabs. */
 export const TrainingDeckDialog = ({
@@ -512,7 +665,7 @@ export const TrainingDeckDialog = ({
 }: DeckChoiceProps & { deck: readonly CardId[]; onClose: () => void }) => {
   const [viewedDeck, setViewedDeck] = useState<Omit<ViewedDeck, 'opener'> | null>(null);
   if (viewedDeck) return (
-    <PileDialog pile="deck" cards={viewedDeck.cards} battleCards={viewedDeck.battleCards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+    <PileDialog pile="deck" cards={viewedDeck.cards} showCardPower={viewedDeck.showCardPower} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
       usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setViewedDeck(null)} />
   );
   return (
@@ -603,7 +756,7 @@ export const ScenarioPicker = ({
         <MapViewDialog view={viewedMap} themePreview={themePreview} onClose={() => setViewedMap(null)} />
       )}
       {viewedDeck && (
-        <PileDialog pile="deck" cards={viewedDeck.cards} battleCards={viewedDeck.battleCards} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+        <PileDialog pile="deck" cards={viewedDeck.cards} showCardPower={viewedDeck.showCardPower} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
           usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => {
             setViewedDeck(null);
             requestAnimationFrame(() => viewedDeck.opener.focus({ preventScroll: true }));

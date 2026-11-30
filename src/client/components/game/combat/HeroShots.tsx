@@ -11,6 +11,7 @@
 // ===================================================================
 
 import { useEffect, useRef, useState } from 'react';
+import type { FieldHit } from '../../../../shared/game/fieldObjects';
 import type { MagicElement } from '../../../../shared/game/types';
 import type { HeroAction } from '../../../content/heroLooks';
 import { HERO_UID_ATTR, type Point } from '../../../hooks/useCardDrag';
@@ -46,15 +47,19 @@ const AIM_SCATTER_PX = 60;
 const shotPath = (
   uid: number,
   seed: number,
-  kind: Shot['kind']
+  kind: Shot['kind'],
+  intercepted?: FieldHit
 ): Pick<Shot, 'from' | 'to' | 'frontOnRelease'> | null => {
   const hero = document.querySelector(`[${HERO_UID_ATTR}="${uid}"]`);
   const spriteBow = kind === 'arrow' ? hero?.querySelector('[data-archer-arrow-origin]') : null;
   const origin = spriteBow ?? hero?.querySelector(kind === 'spear' ? '[data-mikhael-spear-origin]'
     : kind === 'lightning' ? '[data-fulgur-cast-origin]' : '.hero-arrow');
   const from = centreOf(origin ?? null) ?? centreOf(hero);
-  const centre = centreOf(document.querySelector(`[${POV_ANCHOR_ATTR}]`));
+  const barrier = intercepted && (document.querySelector(`[data-field-unit="${intercepted.uid}"] img`) ??
+    document.querySelector(`[data-melt-slot="${intercepted.slot}"]`));
+  const centre = centreOf(barrier || null) ?? centreOf(document.querySelector(`[${POV_ANCHOR_ATTR}]`));
   if (!from || !centre) return null;
+  if (barrier) return { from, to: centre, frontOnRelease: !!spriteBow };
   const to = {
     x: centre.x + spread(seed, 1) * (kind === 'lightning' ? 10 : AIM_SCATTER_PX),
     y: centre.y + spread(seed, 2) * (kind === 'lightning' ? 10 : AIM_SCATTER_PX),
@@ -68,7 +73,7 @@ const shotPath = (
  * (each move fires once, even while it stays in the acting list) and
  * removes itself after it lands.
  */
-const useShots = (acting: ReadonlyMap<number, HeroAction>): Shot[] => {
+const useShots = (acting: ReadonlyMap<number, HeroAction>, fieldHits?: readonly FieldHit[]): Shot[] => {
   const [shots, setShots] = useState<Shot[]>([]);
   const shootingRef = useRef(new Set<number>());
   const nextIdRef = useRef(0);
@@ -95,7 +100,8 @@ const useShots = (acting: ReadonlyMap<number, HeroAction>): Shot[] => {
       .filter(([uid]) => !shootingRef.current.has(uid))
       .flatMap(([uid, kind]) => {
         const id = nextIdRef.current++;
-        const path = shotPath(uid, id, kind);
+        const intercept = fieldHits?.find(hit => hit.impact?.kind === 'enemy' && hit.impact.shooterUid === uid);
+        const path = shotPath(uid, id, kind, intercept);
         const element = acting.get(uid)?.element;
         return path ? [{ id, kind, ...(element && { element }), ...path }] : [];
       });
@@ -108,7 +114,7 @@ const useShots = (acting: ReadonlyMap<number, HeroAction>): Shot[] => {
       () => setShots((current) => current.filter((s) => !ids.includes(s.id))),
       SHOT_RELEASE_MS + SHOT_FLIGHT_MS + 50
     );
-  }, [acting]);
+  }, [acting, fieldHits]);
 
   return shots;
 };
@@ -116,11 +122,12 @@ const useShots = (acting: ReadonlyMap<number, HeroAction>): Shot[] => {
 // --- COMPONENT ---
 /** Renders every arrow in flight from its archer to the villain. */
 export const HeroShots = ({
-  acting,
+  acting, fieldHits,
 }: {
   acting: ReadonlyMap<number, HeroAction>;
+  fieldHits?: readonly FieldHit[] | undefined;
 }) => {
-  const shots = useShots(acting);
+  const shots = useShots(acting, fieldHits);
   return (
     <div className="pointer-events-none fixed inset-0 z-40">
       {shots.map((shot) => (

@@ -36,6 +36,8 @@ export type CardDrag = {
   card: CardBox;
   /** Where the arrow points (runs ahead of the finger). */
   tip: Point;
+  /** Actual finger position, used for exact placement rather than assisted aiming. */
+  pointer: Point;
   /** Every hero on the field, nearest to the tip first (for snapping). */
   nearHeroes: HeroAnchor[];
   /** True when the tip is over the battlefield. */
@@ -57,7 +59,7 @@ export type HeroAnchor = { uid: number; point: Point };
 /** Where a drag ended. */
 export type CardDrop = Pick<
   CardDrag,
-  'handIndex' | 'nearHeroes' | 'isOverField' | 'selfPoint' | 'lift' | 'pullBack'
+  'handIndex' | 'card' | 'pointer' | 'nearHeroes' | 'isOverField' | 'selfPoint' | 'lift' | 'pullBack'
 >;
 
 /** A press that has not moved far enough to count as a drag yet. */
@@ -92,6 +94,8 @@ const TIP_INSET_PX = 6;
 /** Transforms can move anchors without resizing them. Refresh during a drag, and always on release. */
 const TARGET_REFRESH_MS = 80;
 /** Data attributes that mark drop targets in the DOM. */
+export const waitDragSlot = (index: number): number => -2 - index;
+
 export const HERO_UID_ATTR = 'data-hero-uid';
 export const MOVEMENT_SLOT = -1;
 export const FIELD_ATTR = 'data-battlefield';
@@ -301,7 +305,7 @@ const dragAt = (
   const selfPoint = portrait && isInside(pointer, portrait)
     ? { x: portrait.left + portrait.width / 2, y: portrait.top + portrait.height / 2 }
     : null;
-  return { handIndex: press.handIndex, card, tip, lift, pullBack, selfPoint, ...aim };
+  return { handIndex: press.handIndex, card, tip, pointer, lift, pullBack, selfPoint, ...aim };
 };
 
 // --- HOOK ---
@@ -411,9 +415,11 @@ export const useCardDrag = (
         pointer = { x: event.clientX, y: event.clientY };
         pull = trackPull(pull, pointer.y);
         current = dragAt(press, pointer, pullBackOf(pull, pointer.y), current, measureDrag(press.element));
-        const { handIndex, nearHeroes, isOverField, selfPoint, lift, pullBack } = current;
+        const { handIndex, card, nearHeroes, isOverField, selfPoint, lift, pullBack } = current;
         callbacksRef.current.onDrop({
           handIndex,
+          card,
+          pointer: current.pointer,
           nearHeroes,
           isOverField,
           selfPoint,

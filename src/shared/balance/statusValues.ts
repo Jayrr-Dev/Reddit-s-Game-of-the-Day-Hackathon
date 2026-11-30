@@ -12,6 +12,7 @@ import {
 } from '../game/combatant.ts';
 import {
   BLEED_BITE_FACTOR,
+  FROST_DAMAGE_PER_STACK,
   SHOCK_BURST_FACTOR,
   HEX_BURST_FACTOR,
   TIERED_CUT_BY_TIER,
@@ -66,20 +67,30 @@ export const halvingValue = (stacks: number): number => {
   return total;
 };
 
-/** Frost reduces damage per hit, losing one stack per action. */
+/** Legacy threat proxy for enemy Frost on the player. */
 export const frostValue = (stacks: number): number => stacks * (stacks + 1) / 2;
+
+/** Value only damage a typical enemy can actually lose over the benchmark horizon.
+ * Shatter is a separate follow-up that consumes these stacks, not automatic damage. */
+export const frostPreventionValue = (config: CostCurveConfig, stacks: number): number => {
+  let total = 0;
+  for (let action = 0; action < config.battle.afflictionTurnsLeft && action < stacks; action += 1) {
+    total += Math.min(config.battle.heroHitDamage, (stacks - action) * FROST_DAMAGE_PER_STACK) * delayed(config, action);
+  }
+  return total;
+};
 
 /** Burn values its immediate damage separately from the full stacks it leaves. */
 export const burnValue = (stacks: number): number => stacks + halvingValue(stacks);
 
-/** Poison deals its value per tick and loses one stack until it expires. */
+/** Price Poison within the same finite fight window used for other afflictions. */
 export const poisonValue = (
   config: CostCurveConfig,
   stacks: number
 ): number => {
   let total = 0;
   let poison = stacks;
-  for (let turn = 0; poison > 0; turn += 1) {
+  for (let turn = 0; turn < config.battle.afflictionTurnsLeft && poison > 0; turn += 1) {
     total += poison * delayed(config, turn);
     poison = poisonAfterTick(poison);
   }

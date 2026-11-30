@@ -1,0 +1,31 @@
+.blunt-impact {
+  display: block;
+  width: 100%;
+  aspect-ratio: 6 / 5;
+  overflow: visible;
+  pointer-events: none;
+}
+.blunt-impact[data-reverse] { scale: -1 1; }
+.blunt-impact__main, .blunt-impact__accent { transform-origin: 50% 58%; }
+.blunt-impact__main { animation: blunt-ring 460ms cubic-bezier(.13,.69,.31,1) both; }
+.blunt-impact__accent { animation: blunt-chips 460ms ease-out both; }
+.blunt-impact[data-blunt-impact='stone-burst'] .blunt-impact__main { animation-name: blunt-burst; }
+
+@keyframes blunt-ring {
+  0% { opacity: .9; transform: scale(.33, .55); }
+  27% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.14, 1); }
+}
+@keyframes blunt-burst {
+  0% { opacity: .86; transform: scale(.55, .48); }
+  24% { opacity: 1; transform: scale(1.02, 1.03); }
+  100% { opacity: 0; transform: scale(1.13, .66); }
+}
+@keyframes blunt-chips {
+  0% { opacity: 0; transform: scale(.65); }
+  17% { opacity: .9; }
+  100% { opacity: 0; transform: translateY(-9%) scale(1.14); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blunt-impact { display: none; }
+}

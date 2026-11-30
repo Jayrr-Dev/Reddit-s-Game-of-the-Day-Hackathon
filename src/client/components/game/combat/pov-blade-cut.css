@@ -1,0 +1,43 @@
+.pov-blade-cut {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 0 4px #790c27);
+}
+.pov-blade-cut[data-pov-blade-cut='white-arc'] { filter: drop-shadow(0 0 2px #fae9e471); }
+.pov-stack-lead { fill: #fff3e9; }
+.pov-blade-trail.pov-stack-middle { fill: #ffa3ad; animation-delay: 36ms; }
+.pov-blade-trail.pov-stack-last { fill: #ff5675; animation-delay: 72ms; }
+.pov-stack-trace { fill: #b52950; opacity: .72; }
+.pov-white-arc { fill: #fff9f2; }
+.pov-blade-flecks.pov-white-flecks { fill: #fff1e7; }
+.pov-blade-cut[data-reverse] { scale: -1 1; }
+.pov-blade-trail { animation: pov-blade-sweep 400ms cubic-bezier(.16,.62,.26,1) both; }
+.pov-blade-body { fill: #dc2749; }
+.pov-blade-edge { fill: #fff0ec; animation: pov-blade-glint 220ms ease-out both; }
+.pov-blade-smear { fill: #8f1739; opacity: .76; }
+.pov-blade-flecks { fill: #ff8b9a; animation: pov-blade-flecks 310ms ease-out both; }
+
+@keyframes pov-blade-sweep {
+  0% { clip-path: inset(0 100% 0 0); opacity: .76; }
+  19% { clip-path: inset(0); opacity: 1; }
+  37% { opacity: .92; }
+  100% { clip-path: inset(0); opacity: 0; }
+}
+@keyframes pov-blade-glint {
+  0%, 34% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes pov-blade-flecks {
+  0%, 17% { opacity: 0; }
+  32% { opacity: .85; }
+  100% { opacity: 0; transform: translate(1.5%, -4%); }
+}
+@keyframes pov-blade-soft-fade {
+  from { opacity: .7; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pov-blade-cut .pov-blade-trail { animation: pov-blade-soft-fade 280ms ease-out both; }
+  .pov-blade-edge { animation: none; opacity: .44; }
+  .pov-blade-flecks { display: none; }
+}

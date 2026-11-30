@@ -103,7 +103,8 @@
 }
 
 /* Match the lit tray orb, with a soft halo instead of the old black ring. */
-.card-face [data-card-energy] {
+.card-face [data-card-energy],
+[data-card-energy][data-wait-countdown] {
   color: #fff;
   paint-order: stroke fill;
   -webkit-text-stroke: 3px #000;
@@ -111,6 +112,16 @@
   border-radius: 50%;
   background: var(--energy-pip-fill);
   box-shadow: 0 0 .4em .15em rgb(255 188 78 / 50%);
+}
+
+/* A sealed card keeps the familiar Energy orb, but shows a turn count. */
+[data-card-energy][data-wait-countdown] .num-center { font-size: .82em; }
+.wait-orb-hourglass {
+  width: .72em;
+  height: .72em;
+  flex: none;
+  color: var(--color-surface-sunken);
+  filter: drop-shadow(0 1px 0 rgb(255 235 191 / .8));
 }
 
 /* Red signals a cost increase; every numeral shares the black outline. */
@@ -150,6 +161,24 @@
 .card-face .card-banner-label {
   -webkit-text-stroke: 0.14em black;
   paint-order: stroke fill;
+}
+@supports (background-clip: text) {
+  .card-face .card-banner-label[data-name-gradient] {
+    display: inline-block;
+    background-image: linear-gradient(180deg, color-mix(in srgb, currentColor 68%, white), currentColor 70%, color-mix(in srgb, currentColor 88%, black));
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke-width: 0;
+    text-shadow: none;
+    filter: drop-shadow(0 1px 0 black) drop-shadow(0 -1px 0 black);
+  }
+}
+@media (forced-colors: active) {
+  .card-face .card-banner-label[data-name-gradient] {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
 }
 
 /* --- RULES PARCHMENT --- */
@@ -231,6 +260,9 @@
   inset: 0;
   background: var(--card-picture) center / cover;
   pointer-events: none;
+}
+.card-window[data-art-tone='blue']::before {
+  filter: grayscale(1) sepia(1) hue-rotate(168deg) saturate(1.45);
 }
 .card-window[data-card-illustrated] > svg {
   position: relative;

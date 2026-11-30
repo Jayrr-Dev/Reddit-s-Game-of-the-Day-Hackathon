@@ -172,7 +172,7 @@ export const GRAZE_SHARE_OF_EVASIONS = .25;
  * Buffs normally spent when the next turn starts, unless the card set
  * an explicit Stacked Buff duration.
  */
-export const ROUND_BUFFS: readonly StatusId[] = ['protection', 'instinct'];
+export const ROUND_BUFFS: readonly StatusId[] = ['protection', 'instinct', 'sear'];
 
 // --- EXHAUST ---
 /**
@@ -243,6 +243,9 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   instinct: false,
   reflex: false,
   invincible: false,
+  reflect: false,
+  thorns: false,
+  sear: false,
   momentum: false,
   protection: false,
   aloft: false,
@@ -261,6 +264,12 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
  * (I, II, III) cuts. Protection cuts hits taken; Enfeeble cuts the
  * damage its bearer deals. Reapplying raises the tier while active.
  */
+/** Portion of landed attack damage returned by Reflect. */
+export const REFLECT_DAMAGE_FACTOR = 0.5;
+
+/** Energy paid for each remaining turn when rushing a queued spell. */
+export const WAIT_SKIP_ENERGY_PER_TURN = 1;
+
 /** Hit types Armor blunts: physical blows, not Magic or Curses. */
 export const PHYSICAL_TYPES: ReadonlySet<CardType> = new Set([
   'melee',

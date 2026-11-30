@@ -9,6 +9,8 @@
 // all) pops before the hero leaves the field.
 // ===================================================================
 
+import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
+import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
 import { useCallback, useEffect, useState } from 'react';
 import { playCardSteps } from '../../shared/game/combat';
 import { rowDepth } from '../../shared/game/battlefield';
@@ -28,6 +30,8 @@ type Playback = {
   knockbackImpacts: ReadonlyMap<number, readonly number[]>;
   displacements: ReadonlySet<number>;
   index: number;
+  cryobombsPriming: ReadonlyMap<number, readonly FieldExplosion[]>;
+  isPriming: boolean;
   meteorCount: number;
   firstImpactAt: number;
 };
@@ -98,20 +102,22 @@ export const useCardHits = (
   hasFollowingWave: boolean
 ) => {
   const [playback, setPlayback] = useState<Playback | null>(null);
-  const beat = playback?.beats[playback.index];
+  const beat = playback?.isPriming ? playback.beats[playback.index - 1] ?? playback.before : playback?.beats[playback.index];
 
   // NEXT HIT AFTER A BEAT; AFTER THE LAST ONE, COMMIT THE REAL PLAY
   useEffect(() => {
     if (!playback) return;
     const timer = window.setTimeout(() => {
+      if (playback.isPriming) { setPlayback({ ...playback, isPriming: false }); return; }
       const isLast = playback.index >= playback.beats.length - 1;
       if (isLast) {
         onAction(playback.action);
         setPlayback(null);
         return;
       }
-      setPlayback({ ...playback, index: playback.index + 1 });
-    }, holdMsOf(playback, hasFollowingWave));
+      const index = playback.index + 1;
+      setPlayback({ ...playback, index, isPriming: playback.cryobombsPriming.has(index) });
+    }, playback.isPriming ? CRYOBOMB_WINDUP_MS : holdMsOf(playback, hasFollowingWave));
     return () => window.clearTimeout(timer);
   }, [playback, onAction, hasFollowingWave]);
 
@@ -131,18 +137,25 @@ export const useCardHits = (
         index => displacements.add(index)
       );
       const raw = steps.slice(0, -1);
+      const final = steps.at(-1);
+      if (final && newCryobombs((raw.at(-1) ?? combat).fieldExplosions, final.fieldExplosions).length) raw.push(final);
       const meteorBeats = meteorOrder && raw[0] ? meteorImpactBeats(combat, raw[0], meteorOrder) : [];
       const extra = Math.max(0, meteorBeats.length - 1);
       const beats = meteorBeats.length ? [...meteorBeats, ...raw.slice(1)] : raw;
       const fellsSomeone = beats.some((beat) =>
         beat.heroes.some((unit) => isDefeated(unit))
       );
-      if (beats.length <= 1 && !fellsSomeone && !displacements.size) {
+      const cryobombsPriming = new Map<number, readonly FieldExplosion[]>();
+      beats.forEach((beat, index) => {
+        const fresh = newCryobombs((beats[index - 1] ?? combat).fieldExplosions, beat.fieldExplosions);
+        if (fresh.length) cryobombsPriming.set(index, fresh);
+      });
+      if (beats.length <= 1 && !fellsSomeone && !displacements.size && !cryobombsPriming.size) {
         onAction(action);
         return;
       }
       setPlayback({
-        action, before: combat, beats, index: 0, meteorCount: meteorBeats.length, firstImpactAt,
+        action, before: combat, beats, index: 0, cryobombsPriming, isPriming: cryobombsPriming.has(0), meteorCount: meteorBeats.length, firstImpactAt,
         knockbackImpacts: extra ? new Map([...knockbackImpacts].map(([beat, targets]) => [beat + extra, targets])) : knockbackImpacts,
         displacements: extra ? new Set([...displacements].map(beat => beat + extra)) : displacements,
       });
@@ -152,8 +165,10 @@ export const useCardHits = (
 
   return {
     shown: beat ?? combat,
+    cryobombsPriming: playback?.isPriming ? playback.cryobombsPriming.get(playback.index) : undefined,
     strikeIndex: playback?.index ?? 0,
-    knockbackImpact: playback?.knockbackImpacts.get(playback.index),
+    knockbackImpact: playback?.isPriming ? undefined : playback?.knockbackImpacts.get(playback.index),
+    knockbackImpactNext: !!playback?.knockbackImpacts.has(playback.index + 1),
     isPlaying: playback !== null,
     playCard,
   } as const;

@@ -33,9 +33,11 @@ void test('Story preview uses the proposed five-tier odds when all tiers have el
 });
 
 void test('Early Story rerolls redistribute unavailable Epic odds without mixing tiers, regions, or duplicates', () => {
+  // Make the Epic tier unavailable independently of current card rarities.
+  const blockedEpics = cardsOfRarity('epic');
   for (let seed = 0; seed < 220; seed++) {
-    const initial = rollStoryPreviewOffers(seed, 'champion', 0);
-    const rerolled = rollStoryPreviewOffers(seed + 1, 'champion', 0, { exclude: initial });
+    const initial = rollStoryPreviewOffers(seed, 'champion', 0, { exclude: blockedEpics });
+    const rerolled = rollStoryPreviewOffers(seed + 1, 'champion', 0, { exclude: [...initial, ...blockedEpics] });
     assert.equal(initial.length, 3);
     assert.equal(rerolled.length, 3);
     assert.equal(new Set([...initial, ...rerolled]).size, 6);
@@ -54,8 +56,13 @@ void test('Early Story rerolls redistribute unavailable Epic odds without mixing
 
 void test('New Epic cards including Healing Imbue are actually obtainable only when eligible', () => {
   const reached = Array.from({ length: 160 }, (_, seed) =>
-    rollStoryPreviewOffers(seed, 'champion', 4, { specialImbues: true })).flat();
-  assert.ok(cardsOfRarity('epic').every(id => reached.includes(id)));
+    rollStoryPreviewOffers(seed, 'champion', 7, { specialImbues: true })).flat();
+  assert.ok(rollStoryPreviewOffers(0, 'champion', 4, { specialImbues: true }).every(id => id !== 'fieldRation'));
+  // The special Imbue pool reserves its ordinary Imbues for the carry system.
+  assert.ok(cardsOfRarity('epic').filter(id => getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id))
+    .every(id => reached.includes(id)));
+  assert.ok(!reached.includes('emberRune'));
+  assert.ok(Array.from({ length: 160 }, (_, seed) => rollStoryPreviewOffers(seed, 'champion', 7)).flat().includes('emberRune'));
   assert.equal(shopCardRarity('mendingWax'), 'Epic');
   assert.ok(!IMBUE_CARDS.includes('mendingWax'));
   for (let seed = 0; seed < 150; seed++) {
