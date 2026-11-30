@@ -76,7 +76,14 @@ function LocalPin({ node, status, selected, onClick }: {
   return <button type="button" className="local-area-pin" style={{ left: node.x + '%', top: node.y + '%' }}
     data-status={status} aria-label={node.label + ', ' + status} aria-pressed={selected} onClick={onClick}>
     {node.kind === 'building' ? <AtlasLandmark mark={node.room === 2 ? 'hold' : node.room === 1 ? 'city' : 'village'} />
-      : <span className="local-area-pin-icon"><Glyph name={node.kind === 'curio' ? 'eye' : node.battle === 0 && node.approach !== undefined || node.label === 'Encounter' ? 'sword' : 'skull'} /></span>}
+      : <span className="local-area-pin-icon" aria-hidden="true">
+        {node.kind === 'curio'
+          ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M8 7a4 4 0 1 1 6 3.5c-1.3.75-2 1.5-2 3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            <circle cx="12" cy="18.3" r="1.4" fill="currentColor" />
+          </svg>
+          : <Glyph name={(node.battle === 0 && node.approach !== undefined) || node.label === 'Encounter' ? 'sword' : 'skull'} />}
+      </span>}
     <span>{node.label}</span>
   </button>;
 }
