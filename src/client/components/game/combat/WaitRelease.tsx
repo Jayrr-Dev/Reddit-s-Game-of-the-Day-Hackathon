@@ -15,6 +15,7 @@ export type WaitFlight = {
   targets: readonly number[];
   before: CombatState;
   resolved: CombatState;
+  impacts?: readonly CombatState[];
   origin?: CardBox | undefined;
 };
 
@@ -73,7 +74,7 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
     const launch = window.setTimeout(() => {
       if (view.closest('[inert]')) return;
       playCardSound(spell.cardId);
-      if (!reduced) onLaunch(cast, from.center);
+      if (!reduced || spell.cardId === 'funeralStar') onLaunch(cast, from.center);
     }, spin);
     return () => { animation.cancel(); window.clearTimeout(launch); };
   }, [cast, flight, onLaunch, origin, reduced, spin, spell, targets, total, viewRef]);

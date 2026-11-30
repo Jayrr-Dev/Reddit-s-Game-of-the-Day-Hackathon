@@ -17,8 +17,8 @@
 //   STACKING a gift the card already has (printed or imbued) only goes
 //            on again if it stacks (GIFT_STACKS): Poison 3 + Poison 3
 //            makes 6; a second Hold or Cleanse has nowhere to go.
-// An imbue never changes who a card may aim at: an effect that hits a
-// hero can only go on a card that already aims at one hero.
+// Hero effects require an existing target. The two aim keywords can switch
+// how those same eligible enemies are selected without bypassing reach.
 // Pure functions, like the rest of the engine.
 // ===================================================================
 
@@ -89,6 +89,15 @@ function imbueEffectsOf(cardId: CardId): ImbueEffect[] {
   return getCard(cardId).effects.filter((effect): effect is ImbueEffect => effect.kind === 'imbue');
 }
 
+export const imbueDamageTrade = (imbues: readonly Imbue[]) =>
+  imbues.map(({ gift }) => gift).find(gift => gift.kind === 'damageTrade');
+
+export const imbuedEnergyCost = (cost: number, imbues: readonly Imbue[]): number =>
+  Math.max(0, cost - (imbueDamageTrade(imbues)?.costReduction ?? 0));
+
+export const imbuedDirectDamage = (amount: number, damagePercent = 100): number =>
+  Math.round(amount * damagePercent / 100);
+
 /** The effects these imbues add to a card when it is played. */
 export const imbuedEffects = (imbues: readonly Imbue[]): ImbuableEffect[] =>
   imbues.flatMap(({ gift }) => (gift.kind === 'effect' ? [gift.effect] : []));
@@ -110,22 +119,25 @@ export type FoldedEffects = {
  */
 export const foldImbuedDamage = (
   cardEffects: readonly CardEffect[],
-  imbued: readonly ImbuableEffect[]
+  imbued: readonly ImbuableEffect[],
+  extraHit = false
 ): FoldedEffects => {
   const bonus = imbued.reduce(
     (sum, effect) => sum + (effect.kind === 'damage' ? effect.amount : 0),
     0
   );
   const hasOwnDamage = cardEffects.some((effect) => effect.kind === 'damage');
-  if (!hasOwnDamage || bonus === 0)
+  if (!hasOwnDamage || (!bonus && !extraHit))
     return { own: [...cardEffects], extra: [...imbued] };
+  let addHit = extraHit;
   return {
-    own: cardEffects.map((effect) =>
-      effect.kind === 'damage'
-        ? { ...effect, amount: effect.amount + bonus }
-        : effect
-    ),
-    extra: imbued.filter((effect) => effect.kind !== 'damage'),
+    own: cardEffects.map(effect => {
+      if (effect.kind !== 'damage') return effect;
+      const addsHit = addHit && effect.hits > 1;
+      if (addsHit) addHit = false;
+      return { ...effect, amount: effect.amount + bonus, hits: effect.hits + Number(addsHit) };
+    }),
+    extra: imbued.filter(effect => effect.kind !== 'damage'),
   };
 };
 
@@ -176,6 +188,8 @@ const EFFECT_STACKS: Record<ImbuableEffect['kind'], boolean> = {
   reap: true,
   draw: true,
   energy: true,
+  strained: false,
+  fatigue: false,
   heal: true,
   move: true,
   rush: true,
@@ -183,7 +197,6 @@ const EFFECT_STACKS: Record<ImbuableEffect['kind'], boolean> = {
   enfeeble: false,
   malaise: false,
   pin: false,
-  scramble: false,
   cloak: false,
   protect: false,
   cleanse: false,
@@ -228,15 +241,37 @@ const firesShots = (cardId: CardId): boolean =>
  * Accuracy on a card that fires Range or Magic damage. Exhaust and
  * Unique are printed only.
  */
+const fitsAutomaticAim = (cardId: CardId): boolean => {
+  const card = getCard(cardId);
+  return card.targets === 1 && !card.keywords.includes('line') && !card.waitTurns && !card.lastingTurns && !card.repeatAfterPlay &&
+    ['front', 'any', 'backline', 'aloft', 'backlineOrAloft'].includes(targetRuleOf(cardId)) &&
+    card.effects.every(effect => 'target' in effect && effect.target === 'one');
+};
+
+export function imbueAimOf(state: CombatState, slot: number | undefined): 'random' | 'all' | undefined {
+  if (slot === undefined) return undefined;
+  for (const { gift } of imbuesAt(state, slot)) {
+    if (gift.kind === 'keyword' && gift.keyword === 'randomAim') return 'random';
+    if (gift.kind === 'keyword' && gift.keyword === 'allEnemyAim') return 'all';
+  }
+}
+
 const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {
   hold: () => true,
+  lasting: () => false,
   wait: () => false, // Delays and battle-wide grants are printed only.
   enchant: () => false,
-  piercing: hitsOneHero,
+  line: () => false, // Authored row attacks keep their own aiming rules.
+  piercing: cardId => !getCard(cardId).keywords.includes('line') && hitsOneHero(cardId),
+  randomAim: cardId => fitsAutomaticAim(cardId) && hitsPerPlay(getCard(cardId)) === 1,
+  allEnemyAim: cardId => fitsAutomaticAim(cardId) && dealsDamage(cardId),
+  extraHit: cardId => getCard(cardId).effects.some(effect => effect.kind === 'damage' && effect.hits > 1),
+  penetrate: cardId => getCard(cardId).effects.some(effect => effect.kind === 'damage'),
   remove: () => true,
   // Exhaust is only printed (on consumables): no imbue grants it.
   exhaust: () => false,
-  charge: (cardId) => getCard(cardId).type === 'melee' && dealsDamage(cardId),
+  charge: cardId => getCard(cardId).type === 'melee' && dealsDamage(cardId) &&
+    !getCard(cardId).effects.some(effect => effect.kind === 'charge'),
   rampage: dealsDamage,
   distance: dealsDamage,
   longRange: firesShots,
@@ -259,16 +294,34 @@ export const canImbueOnto = (
 ): boolean => {
   const { type } = getCard(cardId);
   if (type === 'buff' || type === 'imbue' || imbues.length >= MAX_IMBUES_PER_CARD) return false;
-  if (gift.kind === 'keyword')
+  if (gift.kind === 'keyword') {
+    const autoAimKeys: readonly CardKeyword[] = ['randomAim', 'allEnemyAim'];
+    if ((autoAimKeys.includes(gift.keyword) && cardHasKeyword(cardId, imbues, 'piercing')) ||
+        (gift.keyword === 'piercing' && autoAimKeys.some(key => cardHasKeyword(cardId, imbues, key))) ||
+        (autoAimKeys.includes(gift.keyword) && autoAimKeys.some(key => cardHasKeyword(cardId, imbues, key)))) return false;
+    // Piercing already bypasses the same defenses as Penetrate.
+    if ((gift.keyword === 'penetrate' && cardHasKeyword(cardId, imbues, 'piercing')) ||
+        (gift.keyword === 'piercing' && cardHasKeyword(cardId, imbues, 'penetrate'))) return false;
     return (
       !cardHasKeyword(cardId, imbues, gift.keyword) &&
       KEYWORD_FITS[gift.keyword](cardId)
     );
+  }
+  if (gift.kind === 'damageTrade') return getCard(cardId).cost > 0 && dealsDamage(cardId) && !imbueDamageTrade(imbues);
   const isRepeat = hasEffect(cardId, imbues, gift.effect);
   if (isRepeat && !EFFECT_STACKS[gift.effect.kind]) return false;
+  if (gift.effect.kind === 'move') return type === 'movement';
+  if (gift.effect.kind === 'malaise') return type === 'curse' && targetRuleOf(cardId) !== 'none';
+  if (gift.effect.kind === 'buff' && gift.effect.buff === 'invincible') return type === 'defend';
+  if (gift.effect.kind === 'fatigue' || gift.effect.kind === 'strained') {
+    return !getCard(cardId).waitTurns && !getCard(cardId).lastingTurns && !getCard(cardId).repeatAfterPlay;
+  }
+  if (gift.effect.kind === 'energy' && gift.effect.amount >= 3) {
+    return getCard(cardId).cost >= 2 && !hasEffect(cardId, imbues, gift.effect);
+  }
   if (isSelfEffect(gift.effect)) return true;
   const isArea = 'target' in gift.effect && gift.effect.target === 'all';
-  return !isArea && targetRuleOf(cardId) !== 'none';
+  return !isArea && !getCard(cardId).effects.some(effect => effect.kind === 'repair') && targetRuleOf(cardId) !== 'none';
 };
 
 /** Hand slots the Imbue card in slot `handIndex` may imbue. */

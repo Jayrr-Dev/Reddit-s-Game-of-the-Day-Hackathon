@@ -142,7 +142,7 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
     case 'scramble':
       return effect.amount * unit.scrambleEnergy * curve.energyValue;
     case 'fatigue':
-      return effect.amount * unit.fatigueEnergyShare * curve.energyValue * (effect.all ? ENERGY_PER_TURN : 1);
+      return effect.amount * (effect.all ? unit.fatigueEnergyShare * curve.energyValue * ENERGY_PER_TURN : prices.draw);
     case 'knockBack':
     case 'pullPlayer':
     case 'advanceSelf':

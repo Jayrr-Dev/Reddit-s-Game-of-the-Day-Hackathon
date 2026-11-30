@@ -1557,6 +1557,29 @@ const HumanoidFigure = ({
   );
 };
 
+// --- TRAINING TARGET ---
+/** A faceted wooden stand with a padded, painted bullseye. */
+const PunchingDummyFigure = () => (
+  <svg className="size-full overflow-visible" viewBox="0 0 90 120" aria-hidden="true" data-punching-dummy="">
+    <path d="M35 107H56l16 8-8 5H26l-9-5Z" fill="#432b20" />
+    <path d="m36 105 19 0 13 8-42 2Z" fill="#8b5b37" />
+    <path d="M39 61h11v53H39Z" fill="#5c3a2a" />
+    <path d="M39 61h4v53h-4Z" fill="#ad7548" />
+    <path d="M9 46 80 45l1 9-17 6H26L8 54Z" fill="#63432c" />
+    <path d="m10 45 69-1 1 4-70 3Z" fill="#b38553" />
+    <path d="M33 14 45 8l14 6 4 12-8 14H35l-8-14Z" fill="#5a3a2a" stroke="#32251d" strokeWidth="2" />
+    <path d="M33 14 45 8l1 22-11 10-8-14Z" fill="#bd945b" />
+    <path d="m46 17 13-3 4 12-17 4Z" fill="#9b7040" />
+    <path d="M28 39 44 34l18 6 9 17-6 28-21 12-19-10-6-30Z" fill="#8c5c3c" stroke="#3a271e" strokeWidth="2.5" />
+    <path d="M28 39 44 34l1 62-20-9-6-30Z" fill="#d0a774" />
+    <path d="m44 34 18 6 9 17-27 7Z" fill="#ad8155" />
+    <path d="m44 45 13 5 7 12-6 15-14 8-14-8-6-15 7-12Z" fill="none" stroke="#f5dfaa" strokeWidth="4" />
+    <path d="m44 54 9 5 2 8-5 8H39l-6-8 2-8Z" fill="#9d3e33" stroke="#70352c" strokeWidth="1" />
+    <path d="m44 60 5 6-5 5-5-5Z" fill="#f3bf83" />
+    <path d="m19 53 6 4m-5 2 6 4m40-10 5-4m-6 10 6-4M39 101h11m-11 4h11" fill="none" stroke="#ddba82" strokeWidth="2" />
+  </svg>
+);
+
 // --- COMPONENT ---
 /**
  * Draws any hero: creatures (see CREATURE_IDS) have drawings of their
@@ -1564,6 +1587,7 @@ const HumanoidFigure = ({
  */
 const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
   const { heroId } = props;
+  if (heroId === 'punchingDummy') return <PunchingDummyFigure />;
   if (heroId === 'archer' || heroId === 'lysa' || heroId === 'wingedArcher') {
     return <div className="relative size-full"><ArcherSprite heroId={heroId} action={props.action ?? null} /></div>;
   }

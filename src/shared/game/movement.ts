@@ -246,8 +246,8 @@ function reshapeForPlayerMove(state: CombatState, moveId: MovementId, extra = 0)
 }
 
 /** Move the formations together without changing summon countdowns. */
-const shiftFormation = (state: CombatState, moveId: MovementId) => {
-  const moved = reshapeForPlayerMove(state, moveId, state.player.statuses.move ?? 0);
+const shiftFormation = (state: CombatState, moveId: MovementId, extraRows = 0) => {
+  const moved = reshapeForPlayerMove(state, moveId, (state.player.statuses.move ?? 0) + extraRows);
   const { heroes, fieldObjects } = moved;
   const distance = Math.max(formationTravel(state, heroes), summonTravel(state, moved));
   const tactical = state.heroes.some(unit => unit.taxiarch);
@@ -257,7 +257,7 @@ const shiftFormation = (state: CombatState, moveId: MovementId) => {
     heroes,
     ...(fieldObjects && { fieldObjects }),
     travelRows,
-    ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? 1 : -1))) }),
+    ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? 1 : extraRows ? -Math.max(1, distance) : -1))) }),
     player: {
       ...state.player,
       statuses: { ...state.player.statuses, move: 0 },
@@ -334,12 +334,17 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
 export const grantMomentum = (state: CombatState): CombatState =>
   grant(state, MOVEMENTS.charge.grants);
 
+/** Upgrade existing Momentum without creating a separate, stackable buff. */
+export const empowerMomentum = (state: CombatState): CombatState =>
+  grant(state, { status: 'momentum', amount: 2 });
+
 /** Makes a card's movement at its card cost without touching the button streak. */
 export const moveFromCard = (
   state: CombatState,
-  moveId: MovementId
+  moveId: MovementId,
+  rows?: number,
 ): CombatState => {
-  return moveFree(state, moveId);
+  return moveFree(state, moveId, moveId === 'charge' ? Math.max(0, (rows ?? CHARGE_ROWS) - CHARGE_ROWS) : 0);
 };
 
 /**
@@ -349,14 +354,15 @@ export const moveFromCard = (
  */
 export const moveFree = (
   state: CombatState,
-  moveId: MovementId
+  moveId: MovementId,
+  extraRows = 0,
 ): CombatState => {
   if (!hasRoomFor(state, moveId)) return state;
   const def = MOVEMENTS[moveId];
   const moved: CombatState = {
     ...state,
     freeMove: { move: moveId },
-    ...shiftFormation(state, moveId),
+    ...shiftFormation(state, moveId, extraRows),
   };
   return skillGrant(grant(moved, def.grants), moveId);
 };

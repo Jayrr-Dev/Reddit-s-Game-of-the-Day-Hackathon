@@ -153,7 +153,7 @@ export const lessons: Lesson[] = [
   {
     id: 'rows',
     title: 'Control the distance',
-    summary: 'Three lines, Back Step and Charge',
+    summary: 'Three lines, Backstep and Charge',
     art: movementArt,
     enemies: ['squire', 'archer'],
     hp: [27, 17],
@@ -168,8 +168,8 @@ export const lessons: Lesson[] = [
       {
         kind: 'move',
         move: 'backStep',
-        label: 'Back Step',
-        tip: `Play Back Step. Watch the Squire move to the ${ROW_LABEL.back} and the Archer to the ${ROW_LABEL.horizon}.`,
+        label: 'Backstep',
+        tip: `Play Backstep. Watch the Squire move to the ${ROW_LABEL.back} and the Archer to the ${ROW_LABEL.horizon}.`,
       },
       inspect(
         '[data-hero-row="back"]',

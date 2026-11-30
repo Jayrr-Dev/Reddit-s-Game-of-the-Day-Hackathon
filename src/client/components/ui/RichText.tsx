@@ -127,11 +127,11 @@ const BoldTerm = ({ text }: { text: string }) => {
  * Text between glossary words: percentages and key words in bold
  * white, the rest tinted where it names a tinted word (affliction).
  */
-const EmphasisedText = ({ text }: { text: string }) => (
+const EmphasisedText = ({ text, boostedNumber }: { text: string; boostedNumber?: number | undefined }) => (
   <>
     {emphasisParts(text).map((part, index) =>
       index % 2 === 1 ? (
-        <b key={index} className={`font-bold ${emphasisToneClass(part)}`}>
+        <b key={index} className={`font-bold ${boostedNumber !== undefined && part === String(boostedNumber) ? 'text-heal' : emphasisToneClass(part)}`}>
           {part}
         </b>
       ) : (
@@ -145,26 +145,26 @@ const EmphasisedText = ({ text }: { text: string }) => (
  * Plain text: every glossary word it names (Shock, Frost, Melee) in its
  * own colour with its icon, like a bolded one, and the rest emphasised.
  */
-const PlainText = ({ text }: { text: string }) => (
+const PlainText = ({ text, boostedNumber }: { text: string; boostedNumber?: number | undefined }) => (
   <>
     {splitGlossaryTerms(text).map((part, index) =>
       index % 2 === 1 ? (
         <BoldTerm key={index} text={part} />
       ) : (
-        <EmphasisedText key={index} text={part} />
+        <EmphasisedText key={index} text={part} boostedNumber={boostedNumber} />
       )
     )}
   </>
 );
 
 /** One line of markup. */
-const Line = ({ line }: { line: string }) => {
+const Line = ({ line, boostedNumber }: { line: string; boostedNumber?: number | undefined }) => {
   const damage = damageRuleOf(line);
   return <>
     {damage && <DamageIcon kind={damage.kind} isBuff={damage.text.startsWith('Damage +')} />}
     {boldParts(damage?.text ?? line).map((part, index) => (
       <Fragment key={index}>
-        {index % 2 === 1 ? <BoldTerm text={part} /> : <PlainText text={part} />}
+        {index % 2 === 1 ? <BoldTerm text={part} /> : <PlainText text={part} boostedNumber={boostedNumber} />}
       </Fragment>
     ))}
   </>;
@@ -172,18 +172,19 @@ const Line = ({ line }: { line: string }) => {
 
 // --- COMPONENT ---
 /** Glossary markup as a sentence, or as bullets when it has lines. */
-export const RichText = ({ text }: { text: string }) => {
+export type BoostedNumber = { lineIndex: number; value: number };
+export const RichText = ({ text, boostedNumber }: { text: string; boostedNumber?: BoostedNumber | undefined }) => {
   const lines = text.split('\n').filter(Boolean);
-  if (lines.length === 1) return <Line line={lines[0] ?? ''} />;
+  if (lines.length === 1) return <Line line={lines[0] ?? ''} boostedNumber={boostedNumber?.lineIndex === 0 ? boostedNumber.value : undefined} />;
   return (
     <ul className="flex flex-col gap-0.5">
-      {lines.map((line) => (
+      {lines.map((line, index) => (
         <li key={line} className="flex gap-1">
           <span aria-hidden className="text-ink-muted">
             •
           </span>
           <span>
-            <Line line={line} />
+            <Line line={line} boostedNumber={boostedNumber?.lineIndex === index ? boostedNumber.value : undefined} />
           </span>
         </li>
       ))}

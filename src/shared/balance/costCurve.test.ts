@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ALL_CARD_IDS, getCard, isCardInPlay } from '../game/cards.ts';
-import { cardValueParts, scoreAllCards, scoreCard, targetValue } from './costCurve.ts';
+import { cardValueParts, scoreAllCards, scoreCard, targetValue, vexValue } from './costCurve.ts';
 import { COST_CURVE_CONFIG, withOverride } from './costCurveConfig.ts';
 import { burnValue, frostPreventionValue, halvingValue, hexOnPrimedValue, hexValue, poisonValue } from './statusValues.ts';
 
@@ -18,21 +18,41 @@ void test('Status values replay the game rules', () => {
   // Burn 3 deals 3 upfront, then 3 and 1 after actions. Frost is bounded by incoming damage.
   assert.equal(burnValue(3), 7);
   assert.equal(halvingValue(3), 4);
-  // One follow-up per turn consumes the original 3 stacks on later turns, 3 then 1.
+  // Each of the two future turns bursts for 3 without consuming stacks.
   const plain = { ...CONFIG, battle: { ...CONFIG.battle, hexCardsPerTurn: 1, afflictionTurnsLeft: 3, delayKeptPerTurn: 1, hexLandsLate: 1 } };
-  assert.equal(hexValue(plain, 3), 8);
+  assert.equal(hexValue(plain, 3), 6);
   assert.equal(poisonValue(plain, 8), 21);
+});
+
+void test('Vex scores the value added to follow-up afflictions over its decaying lifetime', () => {
+  const parts = cardValueParts(CONFIG, getCard('vexingWord'));
+  const expectedHexBurst = CONFIG.battle.hexPrimedChance * CONFIG.battle.hexOnTarget;
+  assert.equal(parts.find(part => part.label === 'vex')?.points, vexValue(CONFIG, 1) + expectedHexBurst);
+  assert.ok(vexValue(CONFIG, 1) > 1);
+  const zeroFollowups = { ...CONFIG, prices: { ...CONFIG.prices, vexApplicationsPerTurn: 0 } };
+  assert.equal(vexValue(zeroFollowups, 1), 0);
+  const oneTurn = { ...CONFIG, battle: { ...CONFIG.battle, afflictionTurnsLeft: 1 } };
+  assert.ok(vexValue(oneTurn, 1) > 0 && vexValue(oneTurn, 1) <= vexValue(CONFIG, 1));
+  const fourFollowups = { ...CONFIG, prices: { ...CONFIG.prices, vexApplicationsPerTurn: 4 } };
+  assert.equal(vexValue(fourFollowups, 1), 2 * vexValue(CONFIG, 1));
+  assert.ok(vexValue(CONFIG, 2) > vexValue(oneTurn, 2));
+});
+
+void test('Vex boosts the score of a same-target affliction printed after it', () => {
+  const card = getCard('sourOath');
+  const hexPrice = (effects: typeof card.effects) => cardValueParts(CONFIG, { ...card, effects }).find(part => part.label === 'hex')!.points;
+  assert.ok(hexPrice(card.effects) > hexPrice([...card.effects].reverse()));
 });
 
 void test('Hex on a hexed target bursts the new total at once', () => {
   const plain = { ...CONFIG, battle: { ...CONFIG.battle, hexCardsPerTurn: 1, afflictionTurnsLeft: 3, delayKeptPerTurn: 1, hexLandsLate: 1 } };
-  // Hex 4 + 3 bursts for 14 and leaves 3 (worth 8); the old 4 alone was worth 12.
-  assert.equal(hexOnPrimedValue(plain, 4, 3), 14 + 8 - 12);
+  // Hex 4 + 3 bursts for 7; the 3 added stacks contribute 6 on later turns.
+  assert.equal(hexOnPrimedValue(plain, 4, 3), 7 + 6);
 });
 
 void test('Per-hit Poison stacks add up before it is priced', () => {
   const parts = cardValueParts(CONFIG, getCard('venomCoat'));
-  const stacks = 3 * CONFIG.imbue.hitsPerPlay;
+  const stacks = 2 * CONFIG.imbue.hitsPerPlay;
   assert.equal(parts[0]?.points, poisonValue(CONFIG, stacks) * CONFIG.imbue.playsLeft);
 });
 

@@ -23,7 +23,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Glyph } from './Glyph';
-import { RichText } from './RichText';
+import { RichText, type BoostedNumber } from './RichText';
 import { lookOfTerm } from '../../content/glossaryLooks';
 import type { Look } from '../../content/visuals';
 import {
@@ -37,6 +37,7 @@ export type TooltipContent = {
   title: string;
   /** Glossary markup: a line per bullet, **bold** words (RichText). */
   description?: string;
+  boostedNumber?: BoostedNumber | undefined;
   /** The title's icon and colour; a glossary word finds its own. */
   look?: Look;
   /**
@@ -132,7 +133,7 @@ const TooltipLabel = ({
           : content.title === 'Hex'
           ? 'mt-1 text-[13px] leading-snug text-ink [&_ul]:gap-1.5'
           : 'mt-0.5 text-[11px] leading-snug text-ink-muted'}>
-          <RichText text={content.description} />
+          <RichText text={content.description} boostedNumber={content.boostedNumber} />
         </div>
       )}
       {content.action && <button type="button" className="mt-2 min-h-8 w-full rounded border border-edge bg-surface px-2 text-xs font-bold text-ink hover:text-accent focus-visible:outline focus-visible:outline-accent"

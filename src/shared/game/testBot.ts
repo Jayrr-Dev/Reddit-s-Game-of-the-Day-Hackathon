@@ -5,7 +5,7 @@
 // ===================================================================
 
 import { getCard } from './cards.ts';
-import { canPlayCard, targetsFor } from './combat.ts';
+import { autoTargets, canPlayCard, targetsFor } from './combat.ts';
 import { describeHeroIntent } from './describe.ts';
 import { imbueSlotsFor } from './imbue.ts';
 import {
@@ -41,6 +41,15 @@ const weakestUid = (combat: CombatState, handIndex: number): number => {
 const imbueTargetOf = (combat: CombatState, handIndex: number) => {
   const [slot] = imbueSlotsFor(combat, handIndex);
   return slot === undefined ? {} : { imbueIndex: slot };
+};
+
+/** Shuffle needs a compatible pair, or a single unit if it is alone. */
+const shuffleTargetsOf = (combat: CombatState, handIndex: number) => {
+  const cardId = combat.hand[handIndex];
+  if (!cardId || !getCard(cardId).effects.some(effect => effect.kind === 'shuffle' && effect.target !== 'all'))
+    return {};
+  const picks = autoTargets(combat, handIndex);
+  return { targetUid: picks[0] ?? 0, targetUids: picks };
 };
 
 /** Picks a hand slot to play, preferring guard when attacked. */
@@ -79,6 +88,8 @@ export const botAction = (state: RunState): RunAction => {
             type: 'playCard',
             handIndex,
             targetUid: weakestUid(phase.combat, handIndex),
+            // Pair Shuffle requires both units in the same action.
+            ...shuffleTargetsOf(phase.combat, handIndex),
             // An Imbue card imbues the first card that can take it.
             ...imbueTargetOf(phase.combat, handIndex),
           };

@@ -4,6 +4,7 @@ import { DECKSET_EXPANSION_CARD_IDS, getCard, type CardId } from './cards.ts';
 import { decksetOwnerOf } from './decksetCatalog.ts';
 import { canPlayCard, playCard, startCombat, targetsFor } from './combat.ts';
 import { describeCard } from './describe.ts';
+import { imbueSlotsFor } from './imbue.ts';
 import type { CombatState } from './types.ts';
 
 const board = startCombat({ hp: 52, maxHp: 70, deck: [], heroIds: ['squire', 'squire', 'squire'], might: 1, seed: 6 });
@@ -12,7 +13,7 @@ const board = startCombat({ hp: 52, maxHp: 70, deck: [], heroIds: ['squire', 'sq
 function demoBoard(id: CardId, row: 'front' | 'horizon' | 'back'): CombatState {
   return {
     ...board,
-    hand: [id, 'backhand'],
+    hand: [id, 'backhand', 'flurry', 'duststep', 'lesserHex', 'darkCloak', 'groundedBolt'],
     drawPile: ['cruelSlash', 'arcaneBolt', 'darkCloak'],
     energy: 10,
     player: { ...board.player, statuses: { ...board.player.statuses, momentum: 1 } },
@@ -29,6 +30,10 @@ void test('all new set cards have distinct names, rules text, and a playable com
     const card = getCard(id);
     assert.ok(!names.has(card.name), card.name);
     names.add(card.name);
+    if (card.retired) {
+      assert.equal(decksetOwnerOf(id), undefined, id + ' is retired');
+      continue;
+    }
     assert.ok(decksetOwnerOf(id), id + ' needs an owning set');
     assert.ok(describeCard(id).length, id + ' needs displayed rules');
 
@@ -36,7 +41,7 @@ void test('all new set cards have distinct names, rules text, and a playable com
       const state = demoBoard(id, row);
       const picks = targetsFor(state, id, 0).slice(0, card.targets).map(unit => unit.uid);
       const aim = picks.length ? picks : [0];
-      return canPlayCard(state, 0) && playCard(state, 0, aim[0] ?? 0, aim, 1) !== state;
+      return canPlayCard(state, 0) && playCard(state, 0, aim[0] ?? 0, aim, imbueSlotsFor(state, 0)[0]) !== state;
     });
     assert.ok(attempts.some(Boolean), id + ' could not resolve in a stocked training battle');
   }

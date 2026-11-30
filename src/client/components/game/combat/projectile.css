@@ -1,6 +1,6 @@
 /* The nocked arrow belongs to the archer art. Do not paint the flying
    arrow (or its trail) during the bow's draw, even with a CSS delay. */
-[data-projectile-kind='arrow'] {
+[data-projectile-kind='arrow'], [data-projectile-kind='demonArrow'] {
   opacity: 0;
   animation-fill-mode: forwards;
 }

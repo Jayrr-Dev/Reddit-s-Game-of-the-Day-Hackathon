@@ -7,13 +7,15 @@ import type { AimState } from '../../../hooks/useCombatControls';
 import { HERO_ROW_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { Combatant, HeroRow } from '../../../../shared/game/types';
 import { useEffect, useId, useRef, useState } from 'react';
-import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldSlotOf, iceWardGuard, isIceGolem, isTrap, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
+import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldSlotOf, iceWardGuard, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
 import iceBeaconImage from '../../../assets/table/ice-beacon.svg';
 import iceWardImage from '../../../assets/table/ice-ward.svg';
 import iceWallImage from '../../../assets/table/ice-wall.svg';
+import matchboxImage from '../../../assets/table/matchbox.svg';
 import barrelImage from '../../../assets/table/exploding-barrel.svg';
 import { getCard } from '../../../../shared/game/cards';
 import { rowLabel } from '../../../../shared/game/describe';
+import { activeRows } from '../../../../shared/game/battlefield';
 import { BATTLEFIELD_COLUMNS } from '../../../../shared/game/rules';
 import { rowDistanceScale, rowFormationSpan, rowGroundBottom } from './rowPerspective';
 import { EnemyHealthShield } from './EnemyHealthShield';
@@ -38,6 +40,7 @@ const playRemovalSound = (event: FieldExplosion) => {
   if (event.kind === 'trap') {
     playSound('barrelExplosion', event.trapFx === 'fire' ? .93 : 1.15, event.trapFx === 'fire' ? .94 : .82);
   }
+  else if (event.kind === 'matchbox') playSound('runeClick', .9, .85);
   else if (event.kind === 'cryobomb') {
     playSound('magicIceHit', .91, .92);
     playSound('barrelExplosion', 1.07, .65);
@@ -243,11 +246,11 @@ const CRYO_FIELD_MS = 4400;
 const ignoreGroundSound = () => {};
 
 /** Join the affected rows into one frost sheet in ground perspective. */
-function CryobombFrost({ event }: { event: FieldExplosion }) {
+function CryobombFrost({ event, whiteout = false }: { event?: FieldExplosion; whiteout?: boolean }) {
   const id = useId();
-  const origin = fieldSlotOf(event.slot);
-  if (!origin) return null;
-  const bands = cryobombBlastBands(origin).map(band => {
+  const origin = event ? fieldSlotOf(event.slot) : undefined;
+  const formation = whiteout ? [...activeRows()].reverse().map(row => ({ row, left: 0, right: BATTLEFIELD_COLUMNS })) : [];
+  const bands = (origin ? cryobombBlastBands(origin) : formation).map(band => {
     const span = rowFormationSpan(band.row) * 100;
     const edge = (col: number) => 50 + (col / BATTLEFIELD_COLUMNS - .5) * span;
     return { row: band.row, left: Math.max(2, edge(band.left)), right: Math.min(98, edge(band.right)) };
@@ -278,12 +281,12 @@ function CryobombFrost({ event }: { event: FieldExplosion }) {
     ...traceSide(false).reverse(),
   ];
   const edge = 'M' + points.map(point => point.join(' ')).join(' L') + ' Z';
-  const originY = rowY[bands.findIndex(band => band.row === origin.row)] ?? 50;
-  return <svg data-cryo-frost="" className="field-cryo-ground" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style={{
+  const originY = rowY[bands.findIndex(band => band.row === origin?.row)] ?? 50;
+  return <svg data-cryo-frost="" className={'field-cryo-ground' + (whiteout ? ' field-whiteout-ground' : '')} aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style={{
     left: left + '%', width: width + '%',
     bottom: `calc(${rowGroundBottom(near.row)} - 22px)`,
     height: `calc(${rowGroundBottom(far.row)} - ${rowGroundBottom(near.row)} + 46px)`,
-    transformOrigin: x(parseFloat(tilePoint(origin.row, origin.col).left)) + '% ' + (originY + '%'),
+    transformOrigin: (origin ? x(parseFloat(tilePoint(origin.row, origin.col).left)) : '50') + '% ' + (originY + '%'),
   }}>
     <defs>
       <clipPath id={id + '-edge'}><path d={edge} /></clipPath>
@@ -306,9 +309,10 @@ function CryobombFrost({ event }: { event: FieldExplosion }) {
 }
 
 /** Draw settled ice behind combatants, independently of the brief burst above them. */
-export function CryobombGround({ explosions = EMPTY_EXPLOSIONS }: { explosions?: readonly FieldExplosion[] | undefined }) {
+export function CryobombGround({ explosions = EMPTY_EXPLOSIONS, whiteoutCast }: { explosions?: readonly FieldExplosion[] | undefined; whiteoutCast?: number | undefined }) {
   const active = useFieldEffects(explosions.filter(event => event.kind === 'cryobomb'), fieldBurstId, ignoreGroundSound, CRYO_FIELD_MS);
   return <div className="table-hero-row field-cryo-ground-lanes" aria-hidden="true">
+    {whiteoutCast !== undefined && <CryobombFrost key={'whiteout:' + whiteoutCast} whiteout />}
     {active.map(event => <CryobombFrost key={fieldBurstId(event)} event={event} />)}
   </div>;
 }
@@ -351,19 +355,22 @@ function GolemDeath({ mini }: { mini?: true | undefined }) {
 
 /** Inspect the allied field unit; the same shield component displays its hit points. */
 function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, player }: { player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
-  const { name, triggerHits, onDeath } = FIELD_OBJECTS[object.kind];
+  const { name, onDeath } = FIELD_OBJECTS[object.kind];
+  const triggerHits = summonTriggerCapacity(object);
   const isCryobomb = object.kind === 'cryobomb';
   const isWall = object.kind === 'iceWall';
   const isGolem = isIceGolem(object.kind);
   const GolemFigure = object.kind === 'iceBenny' ? IceBennyFigure : IceGolemFigure;
   const isBeacon = object.kind === 'iceBeacon';
   const isWard = object.kind === 'iceWard';
-  const isIce = object.kind !== 'explodingBarrel';
-  const art = isCryobomb ? cryobombImage : isBeacon ? iceBeaconImage : isWard ? iceWardImage : isWall ? iceWallImage : barrelImage;
+  const isMatchbox = object.kind === 'matchbox';
+  const isIce = object.kind !== 'explodingBarrel' && !isMatchbox;
+  const art = isMatchbox ? matchboxImage : isCryobomb ? cryobombImage : isBeacon ? iceBeaconImage : isWard ? iceWardImage : isWall ? iceWallImage : barrelImage;
   const support = isBeacon ? FIELD_OBJECTS.iceBeacon.wrathAura : isWard ? iceWardGuard(player) : 0;
   const countdown = 'Loses **1 Trigger** per hit and at the end of your turn.';
   const damage = fieldObjectDamage(object.kind, player);
-  const description = isCryobomb ? 'Deals **' + damage + ' Ice damage** and applies **' + FIELD_OBJECTS.cryobomb.frost + ' Frost** within two tiles in a diamond around the bomb when Trigger reaches 0.\n' + countdown
+  const description = isMatchbox ? 'At 0 Trigger, gain **4 Energy** and draw **4 cards** at the start of your next turn.\n' + countdown
+    : isCryobomb ? 'Deals **' + damage + ' Ice damage** and applies **' + FIELD_OBJECTS.cryobomb.frost + ' Frost** within two tiles in a diamond around the bomb when Trigger reaches 0.\n' + countdown
     : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' + (object.kind === 'iceBenny' ? 'the nearest adjacent enemy.' : 'adjacent enemies.') + '\n' + countdown
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown
     : isWard ? 'Grants **' + support + ' Guard** whenever Trigger ticks down.\nUnused Guard expires when your next turn starts.\n' + countdown
@@ -371,9 +378,9 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, player }: {
     : 'Intercepts ranged attacks in its path. Melts at 0 without dealing damage.\n' + countdown;
   return <div className="field-barrel" data-field-unit={object.uid} data-field-object-kind={object.kind}>
     <div className="field-barrel-intent">
-      <Chip shape="plain" glyph={isWard || isWall ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={support ? String(support) : isGolem || onDeath ? String(damage) : ''}
+      <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isIce ? 'text-ice' : 'text-hp'} fill={isIce ? '#ace8ff' : '#f08080'}
-        info={{ title: isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isGolem ? 'Ice Slam' : 'On Death · Line', description }} />
+        info={{ title: isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isGolem ? 'Ice Slam' : 'On Death · Line', description }} />
     </div>
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}
@@ -424,7 +431,7 @@ export function BattlefieldObjects({
         return <div key={object.uid} className="field-object-lane field-object-moving"
           data-object-row={tile.row} style={{ ...tilePoint(tile.row, tile.col),
             ...(isIceGolem(object.kind) && cssVars({ '--field-step-ms': GOLEM_STEP_MS, '--golem-windup-ms': GOLEM_WINDUP_MS })) }}>
-          {isIceGolem(object.kind) ? <GolemSummon /> : <SummonSeal warm={object.kind === 'explodingBarrel'} />}
+          {isIceGolem(object.kind) ? <GolemSummon /> : <SummonSeal warm={object.kind === 'explodingBarrel' || object.kind === 'matchbox'} />}
           <PlacedUnit player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
         </div>;
       })}
@@ -452,8 +459,8 @@ export function BattlefieldObjects({
             {picked > 0 && <span className="field-place-spot field-place-picked" role="img"
               aria-label={`Selected placement ${picked}: ${rowLabel(row)} tile ${position}`}>{picked}</span>}
             {blasts.filter(event => event.kind !== 'iceGolem' && event.kind !== 'iceWardPulse' && event.kind !== 'trap').map(event =>
-              <SummonSeal key={fieldBurstId(event) + '-seal'} ending warm={!event.kind} />)}
-            {blasts.filter(event => event.kind !== 'iceWardPulse').map(event => event.kind === 'iceWall'
+              <SummonSeal key={fieldBurstId(event) + '-seal'} ending warm={!event.kind || event.kind === 'matchbox'} />)}
+            {blasts.filter(event => event.kind !== 'iceWardPulse' && event.kind !== 'matchbox').map(event => event.kind === 'iceWall'
               ? <img key={event.uid} src={iceWallImage} className="field-wall-melt" data-field-wall-melt="" alt="" />
               : event.kind === 'cryobomb' ? <CryobombBlast key={fieldBurstId(event)} />
                 : event.kind === 'iceGolem' ? <span key={fieldBurstId(event)} className="field-ice-slam" data-mini-golem={event.mini} data-ice-slam="" aria-hidden="true"><i /><b /><em /></span>

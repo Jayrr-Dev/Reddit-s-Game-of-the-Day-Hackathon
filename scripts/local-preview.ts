@@ -1,3 +1,4 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { getRequestListener } from '@hono/node-server';
 import { Hono } from 'hono';
 import type { Plugin } from 'vite';
@@ -112,18 +113,18 @@ export function localPreview(): Plugin {
   api.all('*', c => c.json({ status: 'error', message: 'This action needs the Reddit playtest.' }, 501));
 
   const handle = getRequestListener(api.fetch, { overrideGlobalObjects: false });
+  const middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    if (req.url === '/') {
+      res.writeHead(302, { Location: '/game.html' });
+      return res.end();
+    }
+    if (req.url?.startsWith('/api/')) return void handle(req, res);
+    next();
+  };
   return {
     name: 'villain-run-local-preview',
     apply: 'serve',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (req.url === '/') {
-          res.writeHead(302, { Location: '/game.html' });
-          return res.end();
-        }
-        if (req.url?.startsWith('/api/')) return void handle(req, res);
-        next();
-      });
-    },
+    configureServer(server) { server.middlewares.use(middleware); },
+    configurePreviewServer(server) { server.middlewares.use(middleware); },
   };
 }

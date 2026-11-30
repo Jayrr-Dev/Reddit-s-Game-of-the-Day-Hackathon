@@ -1,5 +1,6 @@
 # Third-party audio credits
 
+- Dragonfire breath: [Dragon Breathing Fire (Stereo) by Darren Marlar (marlarhouse)](https://freesound.org/people/marlarhouse/sounds/770004/), CC0. Shortened and levelled for the spell's release.
 - Blade swing: [Knife/sword swing by spycrah](https://freesound.org/people/spycrah/sounds/471097/), Creative Commons Zero (CC0). Edited to isolate and level the swing.
 - Blade contact: [Slash by qubodup](https://freesound.org/people/qubodup/sounds/442903/), Creative Commons Zero (CC0). Filtered and faded for the game.
 - Bow body and contact: [Arrow Loose by saturdaysoundguy](https://freesound.org/people/saturdaysoundguy/sounds/394185/), Creative Commons Zero (CC0). Release and contact were isolated and levelled.

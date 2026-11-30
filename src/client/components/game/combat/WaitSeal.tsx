@@ -5,6 +5,7 @@ import './wait-seal.css';
 
 // Same geometry and seed as the Magic Circle Lab's Large (cyan) preset.
 const WAIT_CIRCLE_SEED = 5;
+const LASTING_SEAL_SPEED = 10;
 
 type WaitSealProps = {
   element?: MagicElement | undefined;
@@ -15,18 +16,20 @@ type WaitSealProps = {
   interactionDisabled?: boolean;
   bloom?: boolean;
   releasing?: boolean;
+  lasting?: boolean;
+  lastingGlow?: boolean;
   onSkip?: () => void;
 };
 
 /** The spell's seal and countdown stay attached to its card, including while lifted. */
-export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, onSkip }: WaitSealProps) => (
+export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, lastingGlow, onSkip }: WaitSealProps) => (
   <div className={`pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
     <div aria-hidden="true" data-wait-seal="" data-wait-element={element ?? 'arcane'} data-wait-bloom={bloom || undefined}
-      data-wait-spinning-up={releasing || undefined}
+      data-wait-spinning-up={releasing || undefined} data-lasting-glow={lastingGlow || undefined}
       className="aspect-square w-[82%] rounded-full">
-      <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color="var(--wait-seal-color)" />
+      <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color="var(--wait-seal-color)" spinSpeed={lasting ? LASTING_SEAL_SPEED : 1} />
     </div>
-    <span aria-hidden="true" data-card-energy="" data-wait-countdown={turns}
+    <span aria-hidden="true" data-card-energy="" data-wait-countdown={turns} data-lasting-countdown={lasting || undefined}
       className="absolute -top-1.5 -left-1.5 z-10 flex size-5 items-center justify-center gap-px font-display text-[11px] font-black tabular-nums">
       <Glyph name="hourglass" className="wait-orb-hourglass" />
       <span className="num-center">{turns}</span>

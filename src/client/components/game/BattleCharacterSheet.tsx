@@ -39,7 +39,7 @@ export const BattleCharacterSheet = ({ deck, artifacts, training = false, ...she
         <>
           <ProfileStrip username={username} wins={wins} gold={gold} />
           <RunArtifacts artifacts={artifacts} />
-          <ProfileDeck title={training ? 'Training deck' : 'Deck in this fight'}
+          <ProfileDeck compact title={training ? 'Training deck' : 'Deck in this fight'}
             note={training ? 'The cards in your current practice deck.' : 'Every card you carry into this battle.'} cards={deck} />
         </>
       }

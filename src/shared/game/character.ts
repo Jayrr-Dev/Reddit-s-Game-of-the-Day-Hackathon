@@ -688,6 +688,11 @@ export function migratePathNodes(trait: TraitId, allocation: PathRanks): number[
   return [...selected].sort((a, b) => a - b);
 }
 
+/** Convert a percent-based heal to HP before healing modifiers. */
+export function healEffectBase(effect: { amount: number; percentMaxHp?: true }, maxHp = PLAYER_MAX_HP): number {
+  return effect.percentMaxHp ? Math.round(maxHp * effect.amount / 100) : effect.amount;
+}
+
 export function healingAmount(
   base: number,
   owner?: { traits?: Traits; traitNodes?: TraitNodes; skillPicks?: readonly SkillPick[]; borrowedStats?: BorrowedStats }

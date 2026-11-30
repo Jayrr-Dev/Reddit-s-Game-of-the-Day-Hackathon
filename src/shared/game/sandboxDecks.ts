@@ -11,7 +11,7 @@ import { CORE_DECKSET_IDS, decksetOwnerOf, decksetPoolOf, isFeaturedDeckset } fr
 import { decksetBattleDeck } from './decksetProfiles.ts';
 export { decksetBattleDeck } from './decksetProfiles.ts';
 export { isFeaturedDeckset } from './decksetCatalog.ts';
-import { newestCardIds } from './cardReleases.ts';
+import { previewCardIds } from './cardReleases.ts';
 import { ALL_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 import type { CardDef, CardEffect, MagicElement } from './types.ts';
 import { isUniqueCard, keepsUniqueLimit, withoutExtraUniques } from './unique.ts';
@@ -28,6 +28,8 @@ export type SandboxDeckId =
   | 'all'
   | 'starterSet'
   | 'newCards'
+  | 'legendaryPlaytest'
+  | 'epicPlaytest'
   | 'barrelKnockback'
   | 'iceWallTest'
   | 'iceSupportTest'
@@ -59,18 +61,18 @@ export type SandboxDeck = {
 /** Copies of each fitting card in a themed deck (the full deck has 1). */
 const DECK_COPIES = 2;
 
-/** How many of the newest cards the "New cards" deck holds. */
+/** Keep this many new releases alongside the recent reworks. */
 export const NEW_CARDS_COUNT = 20;
 
-/** The newest cards, read once: the catalog is static at runtime. */
-const NEWEST_CARD_IDS = newestCardIds(NEW_CARDS_COUNT);
+/** The release and rework catalog is static at runtime. */
+const NEW_PREVIEW_CARD_IDS = previewCardIds(NEW_CARDS_COUNT);
 
 export const NEW_PREVIEW_DECK: SandboxDeck = {
   id: 'newCards',
   name: 'New',
-  blurb: 'Latest additions, newest first.',
+  blurb: 'Recent reworks first, plus the latest 20 new cards.',
   copies: 1,
-  fits: (_card, id) => NEWEST_CARD_IDS.includes(id),
+  fits: (_card, id) => NEW_PREVIEW_CARD_IDS.includes(id),
 };
 
 export const BARREL_KNOCKBACK_DECK: SandboxDeck = {
@@ -89,9 +91,9 @@ export const ICE_WALL_TEST_DECK: SandboxDeck = {
 };
 
 export const ICE_SUPPORT_TEST_DECK: SandboxDeck = {
-  id: 'iceSupportTest', name: 'Ice Support Test', blurb: 'Test Ice Beacon’s Wrath aura and Ice Ward’s Guard trigger.',
+  id: 'iceSupportTest', name: 'Ice Support Test', blurb: 'Try Whiteout, Ice Beacon and Ice Ward.',
   copies: 1,
-  fits: (_card, id) => id === 'iceBeacon' || id === 'iceWard' || id === 'bloodPact' || id === 'ruin',
+  fits: (_card, id) => id === 'whiteout' || id === 'iceBeacon' || id === 'iceWard' || id === 'bloodPact' || id === 'ruin',
 };
 
 export const CRYOBOMB_TEST_DECK: SandboxDeck = {
@@ -105,6 +107,13 @@ export const TRAP_TEST_DECK: SandboxDeck = {
   copies: 1,
   fits: (_card, id) => id === 'spikeTrap' || id === 'emberTrap' || id === 'snareTrap' || id === 'forcePull' || id === 'ruin' || id === 'bloodPact',
 };
+
+export const PLAYTEST_DECKS: readonly SandboxDeck[] = [
+  NEW_PREVIEW_DECK,
+  { id: 'legendaryPlaytest', name: 'Legendary Deck', blurb: 'Every playable Legendary.', copies: 1, fits: card => card.rarity === 'legendary' },
+  { id: 'epicPlaytest', name: 'Epic Deck', blurb: 'Every playable Epic.', copies: 1, fits: card => card.rarity === 'epic' },
+  ICE_WALL_TEST_DECK, ICE_SUPPORT_TEST_DECK, CRYOBOMB_TEST_DECK, TRAP_TEST_DECK, BARREL_KNOCKBACK_DECK,
+];
 
 // --- HELPERS ---
 /** The effect itself, or the effect an Imbue card grants. */
@@ -161,10 +170,10 @@ const DECKSET_LABELS = {
   rogueSet: ['Rogue Deckset', 'Cheap melee strikes spread Poison to multiple targets. Refill Energy to keep attacking.'],
   assassinSet: ['Assassin Deckset', 'Use Return and draw to chain cheap Bleed setups, then cash in on one target.'],
   magicSet: ['Magic Deckset', 'Play powerful spells now and unleash them when their Wait expires.'],
-  cursedSet: ['Cursed Deckset', 'Use Bane to strengthen afflictions. Apply Hex, then move enemies or use Disrupt to trigger it.'],
+  cursedSet: ['Cursed Deckset', 'Use Bane to strengthen afflictions. Apply Hex, then use Vex, Enfeeble, Disrupt, or movement to trigger it.'],
   guardSet: ['Guard Deckset', 'Shared defense for any class. Build stronger Guard and carry it between turns with Brace.'],
   movementSet: ['Movement Deckset', 'Shared across classes: reposition with Charge, Backstep and Rush, or dodge with Instinct.'],
-  imbueSet: ['Imbue Deckset', 'Upgrade existing cards with effects that work together. Legendary Imbues grant two upgrades at once.'],
+  imbueSet: ['Imbue Deckset', 'Upgrade a card for the run. Legendary Imbues grant up to three effects and may carry a downside.'],
   otherSet: ['Utility Deckset', 'Healing, cleanse, draw, energy and shared buffs.'],
 } satisfies Record<DecksetId, readonly [string, string]>;
 
@@ -218,12 +227,7 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
   },
   ...SANDBOX_DECKSETS,
   ...SANDBOX_ELEMENTAL_DECKSETS,
-  NEW_PREVIEW_DECK,
-  BARREL_KNOCKBACK_DECK,
-  ICE_WALL_TEST_DECK,
-  ICE_SUPPORT_TEST_DECK,
-  CRYOBOMB_TEST_DECK,
-  TRAP_TEST_DECK,
+  ...PLAYTEST_DECKS,
   {
     id: 'stackedBuffs',
     name: 'Stacked Buffs',
@@ -307,7 +311,7 @@ export const SANDBOX_DECKS: readonly SandboxDeck[] = [
   {
     id: 'movement',
     name: 'Movement',
-    blurb: 'Pull, Knockback, Rush, Rampage, Distance and Instinct.',
+    blurb: 'Pull, Knockback, Rush, Rampage, Backstep and Instinct.',
     fits: anyOf(
       hasEffect('pull', 'push', 'rush', 'move'),
       hasKeyword('rampage', 'distance'),
@@ -332,7 +336,7 @@ const deckOf = (id: SandboxDeckId): SandboxDeck =>
 
 /** The cards of a test deck: every fitting card in play, DECK_COPIES each. */
 export const sandboxDeckCards = (id: SandboxDeckId): CardId[] => {
-  if (id === 'newCards') return [...NEWEST_CARD_IDS];
+  if (id === 'newCards') return [...NEW_PREVIEW_CARD_IDS];
   if (isFeaturedDeckset(id)) return decksetPoolOf(id);
   const deck = deckOf(id);
   const copies = deck.copies ?? (deck.id === 'all' ? 1 : DECK_COPIES);

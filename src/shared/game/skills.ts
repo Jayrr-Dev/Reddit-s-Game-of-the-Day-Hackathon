@@ -63,7 +63,7 @@ export type SkillEffect = { name: string; description: string };
 export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '0-0-0': {
     name: 'Endurance',
-    description: 'Consecutive Charge and Back Step moves cost 1 less energy',
+    description: 'Consecutive Charge and Backstep moves cost 1 less energy',
   },
   '0-1-0': {
     name: 'Impact',
@@ -165,12 +165,12 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '2-3-0': {
     name: 'Spellpierce',
     description:
-      'After a Back Step, Magic cards ignore Guard, Armor and Protection for the rest of the turn',
+      'After a Backstep, Magic cards ignore Guard, Armor and Protection for the rest of the turn',
   },
   '2-3-1': {
     name: 'Volley',
     description:
-      'After a Back Step, Range cards hit 1 more time for the rest of the turn',
+      'After a Backstep, Range cards hit 1 more time for the rest of the turn',
   },
   '3-3-0': {
     name: 'Everlasting',
@@ -214,7 +214,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '0-3-1': {
     name: 'Dodge Roll',
     description:
-      'Each Back Step adds 1 Invincible: each stack blocks one attack, including all its hits',
+      'Each Backstep adds 1 Invincible: each stack blocks one attack, including all its hits',
   },
 };
 /** Ranks bought in one circle of any path (0 when not taken). */
@@ -242,7 +242,7 @@ export const momentumSkillBonusOf = (
 ): number =>
   picks.filter((p) => p.branch === 0 && p.tier === 1 && p.slot === 0).length *
   BULL_RUSH_PER_RANK;
-/** LIGHT FEET: Reflex dodge added per rank (Back Step line, first circle). */
+/** LIGHT FEET: Reflex dodge added per rank (Backstep line, first circle). */
 export const LIGHT_FEET_PER_RANK = 0.05;
 /** The dodge Reflex gives this unit: the base plus Light Feet's ranks. */
 export const reflexDodgeOf = (unit: {
@@ -268,7 +268,7 @@ export const chargeGuardOf = (picks?: readonly SkillPick[], maxHp = 0): number =
 };
 /** SKIRMISHER: Range damage added per rank at a hero on Midline. */
 export const SKIRMISHER_PER_RANK = 0.05;
-/** Extra Range damage at Midline from Skirmisher (Back Step line, 0 to 0.2). */
+/** Extra Range damage at Midline from Skirmisher (Backstep line, 0 to 0.2). */
 export const lineTwoRangeBonusOf = (picks?: readonly SkillPick[]): number =>
   ranksOf(picks, 2, 1) * SKIRMISHER_PER_RANK;
 /** HEAVY HANDS / KEEN EDGE: damage added per rank to one Melee edge. */
@@ -330,14 +330,14 @@ export const magicAccuracyBonusOf = (picks?: readonly SkillPick[]): number =>
 export const magicPiercesOf = (picks?: readonly SkillPick[]): boolean =>
   hasSkill(picks, 2, 3, 0);
 /**
- * True once the villain has Back Stepped this turn: Reflex comes only
- * from a Back Step and clears when the villain's next turn starts.
+ * True once the villain has Backstepped this turn: Reflex comes only
+ * from a Backstep and clears when the villain's next turn starts.
  */
 const hasBackStepped = (unit: Combatant): boolean => unit.statuses.reflex > 0;
-/** SPELLPIERCE: true while it applies (Magic, after a Back Step). */
+/** SPELLPIERCE: true while it applies (Magic, after a Backstep). */
 export const isSpellpierceOn = (unit: Combatant, type: CardType): boolean =>
   type === 'magic' && hasBackStepped(unit) && magicPiercesOf(unit.skillPicks);
-/** VOLLEY (Arrows capstone): after a Back Step, every Range card hits once more. */
+/** VOLLEY (Arrows capstone): after a Backstep, every Range card hits once more. */
 export const volleyHitsOf = (
   hits: number,
   type: CardType,
@@ -439,7 +439,7 @@ export const meleeReachOf = (picks?: readonly SkillPick[], legacyCombatSkills = 
 /** BATTLE RUSH (Charge capstone): energy gained when a play kills. */
 export const rageEnergyOf = (picks?: readonly SkillPick[]): number =>
   hasSkill(picks, 0, 3, 0) ? 1 : 0;
-/** INVINCIBILITY FRAMES (Back Step capstone): Invincible stacks per Back Step. */
+/** INVINCIBILITY FRAMES (Backstep capstone): Invincible stacks per Backstep. */
 export const iFramesOf = (picks?: readonly SkillPick[]): number =>
   hasSkill(picks, 0, 3, 1) ? 1 : 0;
 /** The effect of a circle, if it has one. */

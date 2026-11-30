@@ -23,7 +23,7 @@ import type { DisarmTrapAction, MoveAction, PlayCardAction, SkipWaitAction } fro
 import type { CardId } from './cards.ts';
 import { isCustomDeckList, trainingDeckCards, type SandboxDeckId } from './sandboxDecks.ts';
 import type { SkillPick } from './skills.ts';
-import type { CombatState, HeroTier, HeroUnit, UnitType } from './types.ts';
+import type { CombatState, HeroRow, HeroTier, HeroUnit, UnitType } from './types.ts';
 
 // --- TYPES ---
 /** What the sandbox accepts: the combat inputs. */
@@ -63,6 +63,8 @@ export type SandboxScenario = {
    * in), to show a set formation from the first turn.
    */
   startsInPlace?: boolean;
+  adminOnly?: true;
+  dummyPractice?: DummyPractice;
   /**
    * The hero the scenario is about, when it isn't the first in heroIds
    * (e.g. Angel Mage stands behind its escorts). Sets its unit type group.
@@ -77,12 +79,33 @@ export type ScenarioGroup = {
   scenarios: readonly SandboxScenario[];
 };
 
-/**
- * Each preset must fit the battlefield; the sandbox tests check that
- * every hero has a spot.
- * Add a scenario by adding an entry here.
- */
+export type DummyPractice = { layout: 'column' | 'field' | HeroRow; hp: 10 | 1000 };
+
+const DUMMY_LAYOUTS = [
+  { id: 'dummyColumn', layout: 'column', label: 'Line', note: 'One dummy per row in the center column.' },
+  { id: 'dummyField', layout: 'field', label: 'Full Field', note: 'One dummy on every tile.' },
+  { id: 'dummyBack', layout: 'horizon', label: 'Backline', note: 'One dummy in the back row.' },
+  { id: 'dummyMid', layout: 'back', label: 'Midline', note: 'One dummy in the middle row.' },
+  { id: 'dummyFront', layout: 'front', label: 'Frontline', note: 'One dummy in the front row.' },
+] as const;
+
+/** Pair each layout with each practice health total. */
+function dummyScenarios(): SandboxScenario[] {
+  return ([1000, 10] as const).flatMap(hp => DUMMY_LAYOUTS.map(({ id, layout, label, note }): SandboxScenario => ({
+    id: hp === 1000 ? id : id + '10',
+    name: 'Punching Dummies: ' + label + ' (' + hp.toLocaleString('en-US') + ' HP)',
+    adminOnly: true, startsInPlace: true, dummyPractice: { hp, layout },
+    blurb: note + ' Stays put. Melee for 1 when in reach.',
+    get heroIds() {
+      const size = layout === 'column' ? activeRows().length : layout === 'field' ? activeRows().length * BATTLEFIELD_COLUMNS : 1;
+      return Array.from({ length: size }, (): HeroId => 'punchingDummy');
+    },
+  })));
+}
+
+/** Presets listed in Illusion Training. Every hero in a lineup must fit the battlefield. */
 export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
+  ...dummyScenarios(),
   {
     id: 'squireArmy',
     name: 'Squire Army',
@@ -463,6 +486,7 @@ export const soloUnitScenario = (heroId: HeroId): SandboxScenario => {
   return {
     id: 'unit:' + heroId,
     name: hero.name,
+    ...(hero.trainingOnly && { adminOnly: true as const }),
     blurb: soloUnitSummary(heroId),
     heroIds: [heroId],
     startsInPlace: true,
@@ -634,15 +658,29 @@ export const createSandboxWith = (
   traitNodes?: TraitNodes,
   skillPicks?: readonly SkillPick[],
   storyMight?: number,
+  dummyPractice?: DummyPractice,
 ): CombatState => {
   const fresh = startCombat({ ...sandboxSetup(heroIds, seed, deckId, traits, equipment, traitNodes, skillPicks),
     ...(storyMight !== undefined && { might: storyMight, campaignRules: true }),
   });
-  const placed = startsInPlace
-    ? { ...fresh, heroes: walkHome(fresh.heroes) }
-    : fresh;
+  const isDummyLineup = heroIds.length > 0 && heroIds.every(id => id === 'punchingDummy');
+  const placed = isDummyLineup ? { ...fresh, heroes: seatPunchingDummies(fresh.heroes, dummyPractice), waveArrival: false }
+    : startsInPlace ? { ...fresh, heroes: walkHome(fresh.heroes) } : fresh;
   return placed;
 };
+
+/** Seat dummies in the chosen layout and use their exact playtest HP. */
+function seatPunchingDummies(heroes: HeroUnit[], practice?: DummyPractice): HeroUnit[] {
+  const rows = activeRows();
+  const layout = practice?.layout ?? (heroes.length <= 1 ? 'front' : heroes.length > rows.length ? 'field' : 'column');
+  const spread = layout === 'field' || layout === 'column';
+  const width = layout === 'field' ? BATTLEFIELD_COLUMNS : 1;
+  return heroes.map((unit, index) => ({ ...unit,
+    row: spread ? rows[Math.floor(index / width)] ?? unit.row : rows.includes(layout) ? layout : rows.at(-1) ?? 'front',
+    col: layout === 'field' ? index % width : Math.floor(BATTLEFIELD_COLUMNS / 2),
+    hp: practice?.hp ?? unit.hp, maxHp: practice?.hp ?? unit.maxHp,
+  }));
+}
 
 /**
  * Every hero walks in until no one can step nearer home (one step per

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { endTurn, playCard, plannedHeroMove, startPlayerTurn } from './combat.ts';
+import { endTurn, playCard, startPlayerTurn } from './combat.ts';
+import { describeCard, GLOSSARY } from './describe.ts';
 import { addStatus } from './combatant.ts';
 import { createSandboxWith } from './sandbox.ts';
 import type { CombatState } from './types.ts';
@@ -8,17 +9,22 @@ import type { CombatState } from './types.ts';
 // --- FIXTURES ---
 /** Sir Brannoc has three moves, so a scramble always has somewhere to go. */
 const fight = (): CombatState => ({ ...createSandboxWith(5, ['brannoc'], true), energy: 9 });
-const withScrambleCard = (state: CombatState): CombatState => ({ ...state, hand: ['scramble'], handImbues: [[]] });
+
 
 // --- ON AN ENEMY ---
-void test('Scramble 1 swaps an enemy’s planned move for another of its moves', () => {
-  const state = withScrambleCard(fight());
-  const knight = state.heroes[0]!;
-  const before = plannedHeroMove(knight, state.heroes)!.move.name;
-  const after = playCard(state, 0, knight.uid);
-  const scrambled = after.heroes[0]!;
-  assert.equal(scrambled.statuses.scramble, 1);
-  assert.notEqual(plannedHeroMove(scrambled, after.heroes)!.move.name, before);
+void test('Shuffle swaps positions, keeps Hex 2, and no longer applies Scramble', () => {
+  const base = fight();
+  const knight = { ...base.heroes[0]!, heroId: 'squire' as const, row: 'front' as const, col: 0 };
+  const other = { ...knight, uid: knight.uid + 1, row: 'back' as const, col: 2 };
+  const state: CombatState = { ...base, heroes: [knight, other], hand: ['scramble'], handImbues: [[]] };
+  assert.deepEqual(describeCard('scramble'), ['Shuffle', 'Hex 2']);
+  assert.equal(GLOSSARY.Scramble, undefined);
+  const result = playCard(state, 0, knight.uid, [knight.uid, other.uid]);
+  assert.deepEqual(result.heroes.map(unit => [unit.row, unit.col, unit.statuses.hex]), [['back', 2, 2], ['front', 0, 2]]);
+  assert.ok(result.heroes.every(unit => unit.statuses.scramble === 0));
+  const solo = playCard({ ...state, heroes: [knight] }, 0, knight.uid);
+  assert.notEqual(solo.heroes[0]?.row, knight.row);
+  assert.equal(solo.heroes[0]?.statuses.hex, 2);
 });
 
 void test('Scramble 1 lasts one turn; Scramble 2 re-rolls the move again for the next one', () => {

@@ -55,6 +55,8 @@ export type CostCurveConfig = {
     delayKeptPerTurn: number;
     /** Share of a prepaid Wait card’s benefit retained per delayed turn. */
     prepaidWaitKeptPerTurn: number;
+    /** Assumed availability of a legal Backline target, not measured fight data. */
+    backlineTargetChance: number;
     /** Extra cut on Hex: it always lands a turn late, so it can't finish a unit now. */
     hexLandsLate: number;
     /** Share of area damage that isn't overkill on small grunts. */
@@ -73,12 +75,16 @@ export type CostCurveConfig = {
     hexOnTarget: number;
     /** Bleed a finisher finds in a typical Assassin setup. */
     bleedOnTarget: number;
+    /** Burn on each enemy when a Burn finisher resolves. */
+    burnPerEnemyForFinisher: number;
     /** Chance a Hex card, Disrupt or forced move lands on a target already hexed (it bursts). */
     hexPrimedChance: number;
     /** Expected follow-up Hex cards per turn that don't directly Hex this target. */
     hexCardsPerTurn: number;
     /** Remaining enemy turns in the Hex and Frost card benchmarks. */
     afflictionTurnsLeft: number;
+    /** Raw damage from affliction ticks and bursts per turn in an affliction deck. */
+    afflictionDamagePerTurn: number;
   };
   /** Prices for moving (see movement.ts: buttons start at zero, then use a shared streak). */
   movement: {
@@ -113,7 +119,8 @@ export type CostCurveConfig = {
     movePerRow: number;
     /** Brace: per extra turn Guard is kept. */
     bracePerStack: number;
-    vexPerStack: number;
+    /** Expected follow-up affliction applications on the same enemy per turn. */
+    vexApplicationsPerTurn: number;
     /** Scramble: share of one hero move wasted. */
     scrambleShare: number;
     malaisePerTurn: number;
@@ -186,7 +193,7 @@ export type CostCurveConfig = {
     longRangeBonus: number;
     /** Anchored passive: immune to Pull and Knockback. */
     anchoredBonus: number;
-    /** Fatigue: share of an energy each +1 card cost really takes. */
+    /** Fatigue ALL: share of an energy each +1 card cost really takes. */
     fatigueEnergyShare: number;
     /** Scramble on the villain: energy of a random card auto-played. */
     scrambleEnergy: number;
@@ -231,6 +238,7 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     // so a card that passes the curve is not secretly too strong.
     delayKeptPerTurn: 1,
     prepaidWaitKeptPerTurn: 0.8,
+    backlineTargetChance: 0.5,
     hexLandsLate: 1,
     areaOverkill: 0.8,
     randomAim: 0.9,
@@ -242,9 +250,11 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     shockOnTarget: 4,
     hexOnTarget: 4,
     bleedOnTarget: 6,
+    burnPerEnemyForFinisher: 8,
     hexPrimedChance: 0.5,
     hexCardsPerTurn: 1,
     afflictionTurnsLeft: 3,
+    afflictionDamagePerTurn: 10,
   },
   movement: {
     avgButtonEnergy: 1.5,
@@ -265,7 +275,7 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     disruptPerStack: 0.6,
     movePerRow: 1.5,
     bracePerStack: 2.5,
-    vexPerStack: 1,
+    vexApplicationsPerTurn: 2,
     scrambleShare: 0.6,
     malaisePerTurn: 2,
     pinPerTurn: 2,

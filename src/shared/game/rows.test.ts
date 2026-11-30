@@ -24,6 +24,7 @@ import {
 import { type CardId } from './cards.ts';
 import {
   aimHitChance,
+  autoTargets,
   aimCritChance,
   aimHasRangePenalty,
   dodgeChanceOf,
@@ -531,6 +532,30 @@ void test('Piercing 1 caps both preview and damage at one rear target', () => {
   const after = playCard(imbued, 0, front.uid);
   assert.ok(unitAt(after, back.uid).hp < back.hp);
   assert.equal(unitAt(after, horizon.uid).hp, horizon.hp);
+});
+
+void test('imbued Piercing carries each Barbed Volley Bleed hit to the next enemy in its column', () => {
+  const state = fightAt([['squire', 'front', 0], ['priest', 'back', 0], ['bard', 'back', 1]], ['barbedVolley']);
+  const [front, back, other] = state.heroes;
+  assert.ok(front && back && other);
+  const imbued: CombatState = { ...state, heroes: state.heroes.map(unit => ({ ...unit, hp: 1000, maxHp: 1000 })),
+    handImbues: [[{ gift: { kind: 'keyword', keyword: 'piercing', pierceCount: 1 } }]] };
+  const after = playCard(imbued, 0, front.uid);
+  assert.equal(unitAt(after, front.uid).statuses.bleed, 6);
+  assert.equal(unitAt(after, back.uid).statuses.bleed, 6);
+  assert.equal(unitAt(after, other.uid).statuses.bleed, 0);
+});
+
+void test('Piercing auto-targets the nearest eligible enemy and never changes a manual pick', () => {
+  const base = fightAt([['bard', 'horizon', 0], ['priest', 'back', 0], ['squire', 'front', 0]], ['stormPiercer']);
+  const [far, mid, front] = base.heroes;
+  assert.ok(far && mid && front);
+  const state = { ...base, heroes: [{ ...far, hp: 1 }, { ...mid, hp: 2 }, { ...front, hp: 50 }] };
+  assert.deepEqual(autoTargets(state, 0), [front.uid]);
+  assert.deepEqual(autoTargets(state, 0, [mid.uid]), [mid.uid]);
+  const imbued: CombatState = { ...state, hand: ['arcaneBolt'], handImbues: [[{ gift: { kind: 'keyword', keyword: 'piercing', pierceCount: 2 } }]] };
+  assert.deepEqual(autoTargets(imbued, 0), [front.uid]);
+  assert.deepEqual(autoTargets({ ...state, heroes: state.heroes.slice(0, 2) }, 0), [mid.uid]);
 });
 
 // --- OUT OF RANGE ---

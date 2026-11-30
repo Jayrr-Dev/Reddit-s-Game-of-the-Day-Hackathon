@@ -66,6 +66,7 @@ export type PopKind =
   | 'shockBurst'
   /** Bleed opened on a hit taken: its damage as its own number. */
   | 'bleedBite'
+  | 'hpPayment'
   | 'frostShatter'
   /** A shot Out of Range missed: "Miss" floats up, nothing is drawn. */
   | 'miss'
@@ -136,7 +137,7 @@ export type HitPop = PlayerHitPop & {
 };
 
 /** What we remember about a hero between looks. */
-type CardPopFx = { burnOnlyFire?: boolean; areaFire?: boolean; compactFire?: boolean; meteorPoints?: ReadonlyMap<number, Point> | undefined; amplifiesShock?: boolean };
+type CardPopFx = { centralFire?: boolean; burnOnlyFire?: boolean; areaFire?: boolean; compactFire?: boolean; meteorPoints?: ReadonlyMap<number, Point> | undefined; amplifiesShock?: boolean };
 
 type HeroLook = {
   hp: number;
@@ -338,7 +339,7 @@ const debuffLookOf = (unit: Combatant): DebuffLook => ({
  * Pops whose damage the engine lands inside a hit but which show as
  * their own number (in their status colour): taken out of the hit.
  */
-const SPLIT_POPS: ReadonlySet<PopKind> = new Set(['shockBurst', 'bleedBite', 'frostShatter']);
+const SPLIT_POPS: ReadonlySet<PopKind> = new Set(['shockBurst', 'bleedBite', 'frostShatter', 'hpPayment']);
 
 /** True for a pop that shows damage split out of a hit (see SPLIT_POPS). */
 const isSplitPop = (pop: Hit): boolean => SPLIT_POPS.has(pop.kind) || (pop.kind === 'hit' && pop.tick !== undefined);
@@ -571,7 +572,7 @@ const heroPopsSince = (
       ? document.querySelector(`[data-hero-uid="${uid}"] [data-hero-visual-box]`)?.getBoundingClientRect()
       : undefined;
     const debrisPoint = body ? { x: body.left + body.width / 2, y: body.bottom } : undefined;
-    const isFireCast = !isHeroTurn && source === 'magic' && element === 'fire';
+    const isFireCast = !isHeroTurn && source === 'magic' && element === 'fire' && !cardFx?.centralFire;
     const isMeteor = isFireCast && !!cardFx?.areaFire;
     const burnApplied = now.burn > old.burn;
     const contact = isFireCast
@@ -714,7 +715,8 @@ export const useHitPops = (
 const villainGainsBetween = (before: Combatant, after: Combatant): Hit[] => {
   const buffs = VILLAIN_GAINS.map((kind) => ({
     kind,
-    amount: kind === 'protection' && after.statuses[kind] > before.statuses[kind]
+    amount: kind === 'protection' && (after.statuses[kind] > before.statuses[kind] ||
+      (after.cardProtectionCasts ?? 0) > (before.cardProtectionCasts ?? 0))
       ? after.statuses[kind] : after.statuses[kind] - before.statuses[kind],
     blocked: 0,
   }));
@@ -769,7 +771,9 @@ export const usePlayerHits = (
       debuffLookOf(last.player),
       debuffLookOf(player)
     );
+    const paidHp = Math.max(0, (player.hpPaid ?? 0) - (last.player.hpPaid ?? 0));
     const splits = allDebuffs.filter(isSplitPop);
+    if (paidHp > 0) splits.unshift({ kind: 'hpPayment', amount: paidHp, blocked: 0 });
     const debuffs = allDebuffs.filter((pop) => !isSplitPop(pop));
     const found = withoutSplits(
       hitBetween(last.player, player, last.turn === turn),

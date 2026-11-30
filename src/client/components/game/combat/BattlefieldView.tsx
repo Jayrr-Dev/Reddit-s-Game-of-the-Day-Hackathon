@@ -11,7 +11,7 @@ import { TaxiarchTactics } from './TaxiarchTactics';
 // ===================================================================
 
 import { BOSS_ENTRANCE_MS, BOSS_LANDING_MS, bossEntranceOf } from '../../../content/bossEntrances';
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { activeRows, drawColumnOf, rowDepth, sizeOf } from '../../../../shared/game/battlefield';
 import { BATTLEFIELD_COLUMNS } from '../../../../shared/game/rules';
 import type { Combatant, HeroRow, HeroUnit } from '../../../../shared/game/types';
@@ -67,6 +67,8 @@ export type BattlefieldViewProps = {
   fieldWindupUids?: readonly number[] | undefined;
   cryobombsPriming?: readonly FieldExplosion[] | undefined;
   fieldExplosions?: readonly FieldExplosion[] | undefined;
+  whiteoutCast?: number | undefined;
+  stormBeat?: number | undefined;
   fieldHits?: readonly FieldHit[] | undefined;
   placementKind?: FieldObject['kind'] | undefined;
   placementSlots: readonly number[];
@@ -128,7 +130,7 @@ function useDelayedName(uid: number | null, delayMs: number): number | null {
 
 // --- COMPONENT ---
 /** Renders the scene with every hero in its row and columns. */
-export const BattlefieldView = ({
+export const BattlefieldView = memo(function BattlefieldView({
   bossEntrance,
   denseFirePlayback,
   isDragging,
@@ -151,8 +153,8 @@ export const BattlefieldView = ({
   burnHitIds,
   hexHitIds,
   onTapHero,
-  fieldObjects, fieldWindupUids, cryobombsPriming, fieldExplosions, fieldHits, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
-}: BattlefieldViewProps) => {
+  fieldObjects, fieldWindupUids, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
+}: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
   const tapHeroRef = useRef(onTapHero);
   useLayoutEffect(() => { tapHeroRef.current = onTapHero; }, [onTapHero]);
@@ -214,8 +216,9 @@ export const BattlefieldView = ({
           }}
         />
         <div className="pointer-events-none absolute inset-0 z-0" data-heaven-seal-plane aria-hidden="true" />
-        <div className="field-object-camera field-object-ground-camera"><CryobombGround explosions={fieldExplosions} /></div>
-        <FieldWeather weather={weatherOf(heroes)} overArena={bossArena !== undefined} />
+        <div className="field-object-camera field-object-ground-camera"><CryobombGround explosions={fieldExplosions} whiteoutCast={whiteoutCast} /></div>
+        <FieldWeather key={whiteoutCast ?? 'ambient'} weather={whiteoutCast ? 'snow' : weatherOf(heroes)} overArena={bossArena !== undefined} />
+        {stormBeat !== undefined && <FieldWeather weather="storm" pulse={stormBeat} />}
         {[
           ...heroes.map(unit => ({ unit, isDying: false, beforeDeath: false })),
           ...hitPause.map(unit => ({ unit, isDying: false, beforeDeath: true })),
@@ -248,4 +251,4 @@ export const BattlefieldView = ({
       )}
     </div>
   );
-};
+});

@@ -50,6 +50,7 @@ export type MapAudioOptions = {
   musicVolume: number;
   sfxVolume: number;
   raptureSealActive?: boolean;
+  whiteoutActive?: boolean;
 };
 
 export const STARTER_THEMES = {
@@ -241,15 +242,17 @@ function syncLayer(layer: Layer, url: string, level: number, currentLevel: () =>
 const volume = (value: number) => Math.max(0, Math.min(1, value)) ** 2;
 
 export function useMapAudio(options: MapAudioOptions) {
-  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, musicOverride, musicVolume, sfxVolume, raptureSealActive = false } = options;
+  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, musicOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false } = options;
   const latest = useRef(options);
-  const layers = useRef<{ ambience: Layer; music: Layer; seal: Layer }>({
-    ambience: { fading: new Set() }, music: { fading: new Set() }, seal: { fading: new Set() },
+  const layers = useRef<{ ambience: Layer; music: Layer; seal: Layer; blizzard: Layer }>({
+    ambience: { fading: new Set() }, music: { fading: new Set() }, seal: { fading: new Set() }, blizzard: { fading: new Set() },
   });
   const syncRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const { ambience, music, seal } = layers.current;
+    const { ambience, music, seal, blizzard } = layers.current;
+    const blizzardLevel = () => latest.current.active && latest.current.whiteoutActive && !document.hidden
+      ? volume(latest.current.sfxVolume) * 0.68 : 0;
     const sealLevel = () => latest.current.active && latest.current.raptureSealActive && !document.hidden
       ? volume(latest.current.sfxVolume) * 0.75 : 0;
     const level = (channel: 'ambience' | 'music') => {
@@ -257,7 +260,7 @@ export function useMapAudio(options: MapAudioOptions) {
       if (!opts.active || document.hidden) return 0;
       return channel === 'music'
         ? volume(opts.musicVolume) * (opts.bossActive ? 1 : 0.65)
-        : volume(opts.sfxVolume) * (opts.bossActive ? 0.34 : 0.5);
+        : volume(opts.sfxVolume) * (opts.bossActive ? 0.34 : 0.5) * (opts.whiteoutActive ? 0.28 : 1);
     };
     const sync = () => {
       const opts = latest.current;
@@ -268,6 +271,7 @@ export function useMapAudio(options: MapAudioOptions) {
       const score = opts.bossActive ? boss : opts.musicOverride ?? (opts.alternateBattle ? battleOrchestral : mapScore);
       syncLayer(music, score, level('music'), () => level('music'));
       syncLayer(seal, raptureSealLoop, sealLevel(), sealLevel, 0.22);
+      syncLayer(blizzard, highland, blizzardLevel(), blizzardLevel, 0.7);
     };
     syncRef.current = sync;
     gestureListeners.add(sync);
@@ -280,11 +284,12 @@ export function useMapAudio(options: MapAudioOptions) {
       stop(ambience);
       stop(music);
       stop(seal);
+      stop(blizzard);
     };
   }, []);
 
   useEffect(() => {
-    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, musicOverride, musicVolume, sfxVolume, raptureSealActive };
+    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, musicOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive };
     syncRef.current();
-  }, [mapId, active, bossActive, bossAmbience, alternateBattle, musicOverride, musicVolume, sfxVolume, raptureSealActive]);
+  }, [mapId, active, bossActive, bossAmbience, alternateBattle, musicOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive]);
 }

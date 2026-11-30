@@ -7,7 +7,6 @@
 
 import {
   afterActionLeft,
-  hexAfterBurn,
   poisonAfterTick,
 } from '../game/combatant.ts';
 import {
@@ -26,34 +25,30 @@ const delayed = (config: CostCurveConfig, turns: number): number =>
   config.battle.delayKeptPerTurn ** turns;
 
 // --- DAMAGE OVER TIME ---
-/** Value the original stacks as later triggers consume them, not future cards' stacks. */
+/** Value the original stacks on each expected future trigger within this fight window. */
 export const hexValue = (config: CostCurveConfig, stacks: number): number => {
   const { hexCardsPerTurn, afflictionTurnsLeft } = config.battle;
-  let hex = stacks;
+  if (stacks <= 0) return 0;
   let total = 0;
-  for (let turn = 0; turn < afflictionTurnsLeft && hex > 0; turn += 1) {
-    for (let action = turn === 0 ? 1 : 0; action < hexCardsPerTurn && hex > 0; action += 1) {
-      total += hex * HEX_BURST_FACTOR * delayed(config, turn);
-      hex = hexAfterBurn(hex);
-    }
+  for (let turn = 0; turn < afflictionTurnsLeft; turn += 1) {
+    const bursts = Math.max(0, Math.ceil(hexCardsPerTurn) - (turn === 0 ? 1 : 0));
+    total += bursts * stacks * HEX_BURST_FACTOR * delayed(config, turn);
   }
   return total * config.battle.hexLandsLate;
 };
 
 /**
  * Hex laid on a unit that already has `primed` Hex: applyHex bursts the
- * new total at once (2x, then halves). The price is what changes: the
- * burst now plus the halved leftover, minus what the old stacks would
- * have dealt to later triggers anyway.
+ * new total at once. Only the added stacks raise later burst values.
  */
 export const hexOnPrimedValue = (config: CostCurveConfig, primed: number, added: number): number => {
   const total = primed + added;
-  return total * HEX_BURST_FACTOR + hexValue(config, Math.floor(total / 2)) - hexValue(config, primed);
+  return total * HEX_BURST_FACTOR + hexValue(config, added);
 };
 
 /**
- * An extra Hex trigger with no new stacks (Disrupt, forced movement):
- * the burst comes now instead of waiting for a later Hex card.
+ * An extra Hex trigger with no new stacks (Vex, Disrupt, forced movement):
+ * one extra burst now without reducing later burst values.
  */
 export const hexTriggerValue = (config: CostCurveConfig, primed: number): number =>
   hexOnPrimedValue(config, primed, 0);

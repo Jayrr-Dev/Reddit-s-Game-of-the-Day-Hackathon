@@ -35,6 +35,7 @@ import {
 import { HIT_STAGGER_MS } from './useCardHits';
 import { afflictionPointOf, bodyPointOf } from './useHitPops';
 import { FIREBALL_FALL_MS, isAreaFireSpell } from '../lib/combatFx';
+import { DEMON_ARROW_FALL_MS } from '../lib/waitMotion';
 import { DENSE_FIRE_TARGETS, fireballPowerOf } from '../lib/effectScale';
 
 // --- TYPES ---
@@ -56,6 +57,9 @@ export type ShotPlan = {
   hits: number;
   firePower?: ReadonlyMap<number, number> | undefined;
   meteorShower?: boolean | undefined;
+  /** Launch all targets in one hit together, then stagger the next hit. */
+  waveStaggerMs?: number;
+  startDelayMs?: number;
   /** A Magic card's element (its bolts' colours). */
   element?: MagicElement | undefined;
 };
@@ -64,7 +68,7 @@ export type ShotPlan = {
 /** A shot's flight time (matches --animate-hero-shot). */
 const PLAYER_SHOT_FLIGHT_MS = 220;
 export const flightTimeOf = (kind: ProjectileKind) =>
-  kind === 'fireball' ? FIREBALL_FALL_MS : PLAYER_SHOT_FLIGHT_MS;
+  kind === 'fireball' ? FIREBALL_FALL_MS : kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : PLAYER_SHOT_FLIGHT_MS;
 /** A melee swing crosses its targets in this long, then the hits land. */
 export const MELEE_SWEEP_MS = 200;
 /**
@@ -103,7 +107,8 @@ export const shotPlanOf = (
   const damage = effects.find((effect) => effect.kind === 'damage');
   const fire = type === 'magic' && element === 'fire';
   const fireball = isAreaFireSpell(card);
-  const payload = damage ?? (element === 'fire' ? effects.find(effect => effect.kind === 'burn') : undefined);
+  const burn = element === 'fire' ? effects.find(effect => effect.kind === 'burn') : undefined;
+  const payload = damage ?? (burn?.self ? undefined : burn);
   if (!payload || (type !== 'range' && type !== 'magic')) return null;
   // A seeded preview includes the Burn rider, even if it lands after the hit.
   const fireSteps = fireball || (fire && payload.target === 'random') ? playCardSteps(
@@ -159,7 +164,7 @@ export const sweepPlanOf = (
       : cleave
         ? cleave.map((unit) => unit.uid)
         : (action.targetUids ?? [action.targetUid ?? -1]);
-  return { cardId, targetUids, hits: damage?.hits ?? 1, blunt: edge === 'blunt' };
+  return { cardId, targetUids, hits: combat.player.statuses.hitLimit > 0 ? 1 : damage?.hits ?? 1, blunt: edge === 'blunt' };
 };
 
 /**
@@ -240,8 +245,9 @@ export const usePlayerShots = () => {
    */
   const fire = useCallback((plan: ShotPlan): ReadonlyMap<number, Point> | null => {
     const isFireball = plan.kind === 'fireball';
-    const from = isFireball ? null : plan.origin ?? launchPoint(plan.handIndex ?? -1);
-    if (!isFireball && !from) return null;
+    const fallingArrow = plan.kind === 'demonArrow';
+    const from = isFireball ? null : plan.origin ?? (fallingArrow ? null : launchPoint(plan.handIndex ?? -1));
+    if (!isFireball && !fallingArrow && !from) return null;
     const destinations = new Map<number, Point>();
     const aims = Array.from(
       { length: plan.hits },
@@ -258,10 +264,11 @@ export const usePlayerShots = () => {
         {
           id,
           kind: plan.kind,
-          from: from ?? to,
+          from: from ?? (fallingArrow ? { x: to.x - 85, y: Math.max(0, to.y - 260) } : to),
           to,
-          delayMs: plan.meteorShower ? meteorDelayOf(index)
-            : (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS,
+          delayMs: (plan.startDelayMs ?? 0) + (plan.meteorShower ? meteorDelayOf(index)
+            : plan.waveStaggerMs !== undefined ? Math.floor(index / plan.targetUids.length) * plan.waveStaggerMs
+            : (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS),
           element: plan.element,
           firePower: plan.firePower?.get(uid),
           compactFire: isFireball && plan.targetUids.length >= DENSE_FIRE_TARGETS,

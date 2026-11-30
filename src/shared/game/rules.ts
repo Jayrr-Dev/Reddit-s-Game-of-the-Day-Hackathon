@@ -172,7 +172,7 @@ export const GRAZE_SHARE_OF_EVASIONS = .25;
  * Buffs normally spent when the next turn starts, unless the card set
  * an explicit Stacked Buff duration.
  */
-export const ROUND_BUFFS: readonly StatusId[] = ['protection', 'instinct', 'sear'];
+export const ROUND_BUFFS: readonly StatusId[] = ['protection', 'instinct'];
 
 // --- EXHAUST ---
 /**
@@ -202,19 +202,15 @@ export const WEAKEN_DAMAGE_FACTOR = 0.75;
 /** Burn (per tick) and Frost are divided by this (a half rounds down). */
 export const AFTER_ACTION_DIVISOR = 2;
 /** A Hex burst deals its stacks times this, before modifiers. */
-export const HEX_BURST_FACTOR = 2;
+export const HEX_BURST_FACTOR = 1;
 /** A Shock that goes off deals its stacks times this. */
 export const SHOCK_BURST_FACTOR = 2;
 /** Each stack of Frost takes this much off every hit its bearer deals. */
 export const FROST_DAMAGE_PER_STACK = 1;
 /**
- * Statuses only enemy units deal in or carry: the Grand Griffon's Aloft,
- * and Fatigue (only units lay it, on the villain's cards). The Mechanics
- * library lists them under Unit Statuses.
+ * Statuses only enemy units deal in or carry, listed under Unit Statuses.
  */
-export const UNIT_ONLY_STATUSES: ReadonlySet<StatusId> = new Set(['aloft', 'fatigue', 'fatigueAll']);
-/** Fatigue: each stack makes one random card in hand cost this much more. */
-export const FATIGUE_COST_PER_STACK = 1;
+export const UNIT_ONLY_STATUSES: ReadonlySet<StatusId> = new Set(['aloft', 'fatigueAll']);
 /**
  * Which statuses are AFFLICTIONS (harmful to whoever carries them).
  * Cleanse removes one of these at random; every status must say.
@@ -241,11 +237,12 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   berserker: false,
   bane: false,
   instinct: false,
+  empower: false,
   reflex: false,
   invincible: false,
   reflect: false,
   thorns: false,
-  sear: false,
+  retaliate: false,
   momentum: false,
   protection: false,
   aloft: false,
@@ -255,6 +252,7 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   armor: false,
   pin: true,
   fatigue: true,
+  strained: true,
   fatigueAll: true,
   scramble: true,
 };
@@ -284,6 +282,8 @@ export const DIVINE_PROTECTION_TIER = 6;
 export const DIVINE_PROTECTION_CUT = .95;
 /** Complete enemy turns covered by a member of the Stacked Buff family. */
 export const STACKING_BUFF_TURNS = 2;
+/** Bonus affliction damage in percentage points, by Empower tier. */
+export const empowerPercent = (tier = 0): number => Math.min(TIERED_MAX_TIER, Math.max(0, tier)) * 10;
 /** Flat dodge bonus from a successful Back Step; does not stack with itself. */
 export const REFLEX_DODGE = 0.25;
 /** Malaise duration from natural Tier IV expiry, not the explicit Malaise N keyword. */

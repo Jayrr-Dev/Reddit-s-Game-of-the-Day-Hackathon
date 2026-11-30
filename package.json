@@ -20,7 +20,9 @@
     "balance": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/card-balance.ts",
     "power": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/unit-power.ts",
     "player": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/player-power.ts",
-    "dev:local": "vite --config vite.local.config.ts --configLoader bundle"
+    "dev:local": "vite --config vite.local.config.ts --configLoader bundle",
+    "build:local": "vite build --config vite.local.config.ts --configLoader bundle",
+    "preview:local": "vite preview --config vite.local.config.ts --configLoader bundle"
   },
   "engines": {
     "node": ">=24.0.0"

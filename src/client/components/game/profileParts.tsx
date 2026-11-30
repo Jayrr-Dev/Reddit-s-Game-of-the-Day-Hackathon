@@ -52,10 +52,11 @@ export const ProfileStrip = ({ username, wins, gold, bestScore }: {
 
 // --- DECK LIST ---
 /** A titled deck shown as real cards, one per name, with an xN count. */
-export const ProfileDeck = ({ title, note, cards, children }: {
+export const ProfileDeck = ({ title, note, cards, children, compact = false }: {
   title: string;
   note: string;
   cards: readonly CardId[];
+  compact?: boolean;
   /** Controls between the note and the cards (the starter picker). */
   children?: ReactNode;
 }) => (
@@ -63,7 +64,7 @@ export const ProfileDeck = ({ title, note, cards, children }: {
     <h2>{title}</h2>
     <p>{note}</p>
     {children}
-    <div className="profile-decklist">
+    <div className={`profile-decklist${compact ? ' profile-decklist--compact' : ''}`}>
       {stackDeck(cards).map(({ id, count }) => (
         <div key={id} className="profile-deck-card" role="img" aria-label={`${getCard(id).name} x${count}`}>
           <div inert aria-hidden="true">

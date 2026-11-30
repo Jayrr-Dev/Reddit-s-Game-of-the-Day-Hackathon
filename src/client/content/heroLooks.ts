@@ -167,7 +167,7 @@ export const CREATURE_IDS = [
 ] as const satisfies readonly HeroId[];
 export type CreatureId = (typeof CREATURE_IDS)[number];
 /** Every hero drawn by the shared humanoid figure. */
-export type HumanoidId = Exclude<LegacyHeroId, CreatureId>;
+export type HumanoidId = Exclude<LegacyHeroId, CreatureId | 'punchingDummy'>;
 
 /** True for a boss: drawn as big as the whole field, whatever its slot. */
 export const isBoss = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
@@ -294,7 +294,7 @@ export const isCreature = (id: HeroId): id is CreatureId =>
 /** The humanoid look of a hero, or null for a creature. */
 export const humanoidLookOf = (id: HeroId): HeroLook | null => {
   const template = heroVisualTemplateOf(id);
-  return isCreature(template) ? null : HERO_LOOKS[template];
+  return template === 'punchingDummy' || isCreature(template) ? null : HERO_LOOKS[template];
 };
 
 // --- CATALOG (HUMANOIDS) ---

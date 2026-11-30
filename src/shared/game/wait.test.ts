@@ -38,6 +38,22 @@ void test('Wait 1 is playable when drawn, charges Energy immediately, and lands 
   assert.deepEqual(opened.discardPile, ['starLance']);
 });
 
+void test('Dragonfire waits, then applies Burn 20 along each targeted column', () => {
+  const base = fight();
+  const enemy = base.heroes[0]!;
+  const setup: CombatState = { ...base, energy: 3, hand: ['rainOfCoals'], heroes: [
+    { ...enemy, col: 0 }, { ...enemy, uid: enemy.uid + 1, col: 0, row: 'back' },
+    { ...enemy, uid: enemy.uid + 2, col: 1 }, { ...enemy, uid: enemy.uid + 3, col: 1, row: 'back' },
+    { ...enemy, uid: enemy.uid + 4, col: 2 },
+  ] };
+  const cast = playCard(setup, 0, enemy.uid, [enemy.uid, enemy.uid + 2]);
+  assert.equal(cast.energy, 0);
+  assert.deepEqual(cast.heroes.map(unit => unit.statuses.burn), [0, 0, 0, 0, 0]);
+  const resolved = nextTurn(cast);
+  assert.deepEqual(resolved.heroes.map(unit => unit.statuses.burn), [20, 20, 20, 20, 0]);
+  assert.ok(resolved.heroes.every(unit => unit.statuses.vex === 0));
+});
+
 void test('Wait 2 skips the first turn, resolves on the second, then returns its exact copy', () => {
   const setup = startCombat({ hp: 100, maxHp: 100, deck: ['arcaneCascade'], heroIds: ['squire'], might: 1, seed: 6, copyImbues: {} });
   const first = { ...setup, energy: 10, heroes: fight().heroes };
@@ -73,18 +89,22 @@ void test('a shorter spell resolves before an earlier longer spell in the same q
   assert.equal(describeCardWait(2).description, 'Activates after **2** turns.\nStays in hand while counting down.\nHaste with Energy');
 });
 
-void test('Crown of Cinders holds its area damage and Burn until Wait 2 ends', () => {
-  const first = { ...fight(), hand: ['crownOfCinders' as const], energy: 5 };
-  const cast = playCard(first, 0, -1);
-  assert.equal(cast.energy, 0);
-  assert.equal(cast.pendingWaitPlays?.[0]?.resolvesOnTurn, first.turn + 2);
-  const waiting = nextTurn(cast);
-  assert.equal(waiting.heroes[0]?.hp, first.heroes[0]?.hp);
-  assert.equal(waiting.heroes[0]?.statuses.burn, 0);
-  const resolved = nextTurn(waiting);
-  assert.ok(resolved.heroes[0]!.hp < first.heroes[0]!.hp);
-  assert.ok(resolved.heroes[0]!.statuses.burn > 0);
-  assert.deepEqual(resolved.discardPile, ['crownOfCinders']);
+void test('Crown of Cinders grants Empower on cast and for three more openings', () => {
+  const first = { ...fight(), hand: ['crownOfCinders' as const], energy: 3 };
+  assert.deepEqual(describeCard('crownOfCinders'), ['Empower I', 'Lasting 4', 'Remove']);
+  let battle = playCard(first, 0, -1);
+  assert.equal(battle.energy, 0);
+  assert.equal(battle.pendingWaitPlays?.length ?? 0, 0);
+  assert.equal(battle.lastingPlays?.length, 1);
+  for (const tier of [1, 2, 3, 4]) {
+    assert.equal(battle.player.statuses.empower, tier);
+    assert.equal(battle.heroes[0]?.hp, first.heroes[0]?.hp);
+    battle = endTurn(battle);
+  }
+  assert.equal(battle.lastingPlays?.length, 0);
+  assert.deepEqual(battle.removedPile, ['crownOfCinders']);
+  assert.equal(battle.player.statuses.empower, 4, 'last application keeps its own timer');
+  assert.equal(endTurn(battle).player.statuses.empower, 0);
 });
 
 void test('paying one Energy per remaining turn skips Wait without paying the card again', () => {
@@ -146,7 +166,7 @@ void test('a turn-opening Wait preview keeps HP untouched until the spell lands'
 });
 
 
-void test('an automatic Fire release records its Burn once on the activation turn', () => {
+void test('Cataclysm records one Burn on activation and lasts for one more turn', () => {
   const base = { ...fight(), hand: ['cataclysm' as const], energy: 6 };
   const cast = playCard(base, 0, -1);
   const waiting = endTurn(cast);
@@ -156,4 +176,8 @@ void test('an automatic Fire release records its Burn once on the activation tur
   const entries = opened.playHistory?.filter(entry => 'event' in entry && entry.event === 'status' && entry.status === 'burn');
   assert.equal(entries?.length, 1);
   assert.equal(entries?.[0]?.turn, cast.turn + 2);
+  const secondPulse = nextTurn(opened);
+  assert.equal(secondPulse.heroes[0]?.statuses.burn, 30);
+  assert.equal(nextTurn(secondPulse).heroes[0]?.statuses.burn, 30);
+  assert.equal(nextTurn(secondPulse).lastingPlays?.length, 0);
 });

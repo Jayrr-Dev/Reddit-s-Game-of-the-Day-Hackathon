@@ -6,7 +6,7 @@
 // boss's arrival jumps to its end.
 // ===================================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { HeroUnit } from '../../shared/game/types';
 import { BOSS_ENTRANCE_MS, bossEntranceOf } from '../content/bossEntrances';
 import { isBoss } from '../content/heroLooks';
@@ -43,5 +43,5 @@ export const useBossEntrance = (heroes: readonly HeroUnit[], enabled: boolean) =
     setIsSkipped(true);
   }, []);
 
-  return { entering: enabled ? entering : null, isSkipped: !enabled || isSkipped, skip } as const;
+  return useMemo(() => ({ entering: enabled ? entering : null, isSkipped: !enabled || isSkipped, skip }), [enabled, entering, isSkipped, skip]);
 };

@@ -13,11 +13,12 @@ import { ELEMENT_LOOK } from '../../../content/visuals';
 import type { Point } from '../../../hooks/useCardDrag';
 import { CombatFx } from './CombatFx';
 import { FallingFireball } from './FireCrash';
+import { DEMON_ARROW_FALL_MS } from '../../../lib/waitMotion';
 import { FIREBALL_FALL_MS } from '../../../lib/combatFx';
 import './projectile.css';
 
 // --- TYPES ---
-export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw';
+export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw' | 'demonArrow';
 
 export type ProjectileFlight = {
   id: number;
@@ -56,17 +57,20 @@ const flightStyle = ({ from, to, delayMs }: ProjectileFlight): CSSProperties =>
 
 // --- SUBCOMPONENTS ---
 /** A wooden arrow with a steel head, pointing right (its tip at 100%). */
-const Arrow = () => (
+const Arrow = ({ demon = false }: { demon?: boolean }) => (
   <svg
     viewBox="0 0 40 8"
     className="h-2.5 w-10 -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)]"
     aria-hidden="true"
   >
-    <g className="projectile-arrow-shaft">
+    {demon ? <g className="projectile-arrow-shaft" stroke="#b18574" strokeWidth=".45">
+      <path d="M0 4h32" stroke="#16131a" strokeWidth="2.8" />
+      <path d="M40 4 29 0v8Z M1 0h7l4 4-4 4H1l4-4Z" fill="#17131b" />
+    </g> : <g className="projectile-arrow-shaft">
       <path d="M2 4h30" stroke="#5a3a22" strokeWidth="2" />
       <path d="M40 4 31 0.5v7z" fill="#d8d2d8" />
       <path d="M0 0.5h6l3 3.5H3zM0 7.5h6l3-3.5H3z" fill="#e8e0c8" />
-    </g>
+    </g>}
   </svg>
 );
 
@@ -143,10 +147,10 @@ export const Projectile = ({
     className={`absolute ${className} ${flight.kind === 'bolt' ? 'magic-flight' : ''}`}
     data-projectile-kind={flight.kind}
     data-front-on-release={flight.frontOnRelease || undefined}
-    style={flightStyle(flight)}
+    style={flight.kind === 'demonArrow' ? { ...flightStyle(flight), animationDuration: DEMON_ARROW_FALL_MS + 'ms' } : flightStyle(flight)}
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'arrow' ? <Arrow /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );

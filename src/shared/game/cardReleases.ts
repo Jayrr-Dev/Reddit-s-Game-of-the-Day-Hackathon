@@ -130,7 +130,7 @@ export const CARD_RELEASE_ORDER = [
   'emberArrow',
   'rimeArrow',
   'rimeSlash',
-  'whiteout',
+  'iceFlurry',
   'stormArrow',
   'siphonArrow',
   'thawingSalve',
@@ -207,6 +207,21 @@ export const CARD_RELEASE_ORDER = [
   'emberTrap',
   'snareTrap',
   ...DECKSET_EXPANSION_CARD_IDS,
+  'whiteout',
+  'chaosBarrage',
+] as const satisfies readonly CardId[];
+
+// --- RECENT REWORKS ---
+/** Keep the New playtest deck current: move a materially reworked card to the front here. */
+export const CARD_REWORK_ORDER = [
+  'finalMatch', 'hollowEdge', 'thinEdge', 'furnaceGust', 'cinderWard', 'looseSpark', 'wraithFlamelance', 'furnacePsalm', 'funeralStar', 'hearthThief', 'kickTheBrazier', 'emberParry', 'rainOfCoals',
+  'overdrawHeart', 'legionStamp', 'eclipseReliquary', 'scourgeFiligree', 'wardweave', 'crookedSight', 'malaiseSpore', 'ashwakeCompass',
+  'echoEdge', 'breachRune', 'lungeSigil', 'crownOfCinders', 'returnToTheWound', 'hammerGrip', 'regenerateFlesh', 'mendingWax', 'witherTheRoots', 'thunderheadArrow', 'sunspike', 'cycloneCleave', 'sap', 'wraithLure', 'convergence', 'divergence', 'sourOath', 'vexingWord', 'bane', 'instinct', 'ironAdvance', 'bloodTithe', 'hemorrhage', 'sunderSigil', 'scramble', 'winterTithe', 'sneer', 'redRefrain', 'steadyHand', 'paperWound', 'crimsonSever', 'chaosBarrage', 'blackHour', 'saintWard', 'stormBrand', 'winterbindArrow', 'processionOfKnives', 'stormPiercer',
+  'pilgrimStep', 'mend', 'crosswindStep', 'shortRetreat',
+  'quickNock', 'rimeArrow', 'thornwind', 'rollingQuiver', 'watchtowerVolley',
+  'graveyardFletching', 'horizonPuncture', 'gravewindBallista', 'emberlessShaft',
+  'nightshadeDance', 'oathOfStone', 'thunderBulwark',
+  'whiteout', 'iceFlurry', 'lastBastion',
 ] as const satisfies readonly CardId[];
 
 // --- PUBLIC API ---
@@ -218,3 +233,7 @@ export const isReleaseOrderComplete = (): boolean =>
 /** The `count` newest cards in play, newest first. */
 export const newestCardIds = (count: number): CardId[] =>
   CARD_RELEASE_ORDER.filter(isCardInPlay).slice(-count).reverse();
+
+/** Put recent reworks first, then add the newest releases without duplicate or retired cards. */
+export const previewCardIds = (newCount: number): CardId[] =>
+  [...new Set<CardId>([...CARD_REWORK_ORDER, ...newestCardIds(newCount)])].filter(isCardInPlay);

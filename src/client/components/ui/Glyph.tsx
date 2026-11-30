@@ -27,6 +27,7 @@ export type GlyphName =
   | 'eyeOff'
   | 'accuracyEye'
   | 'fatigueOrb'
+  | 'strainedOrb'
   | 'cleanseSpark'
   | 'dispelSeal'
   | 'disruptSeal'
@@ -34,6 +35,8 @@ export type GlyphName =
   | 'buffUp'
   | 'ruleX'
   | 'ruleThen'
+  | 'backstepDown'
+  | 'enchantRune'
   | 'vomit'
   | 'cog'
   | 'hourglass'
@@ -49,11 +52,13 @@ export type GlyphName =
   | 'thorns'
   | 'shatter'
   | 'anchor'
+  | 'braceShield'
   | 'padlock'
   | 'arrowhead'
   | 'ghost'
   | 'cards'
   | 'cardReturn'
+  | 'rippedCard'
   | 'cardBurn'
   | 'battleAxe'
   | 'sprint'
@@ -108,6 +113,33 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'r
     fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4.5 3.5v14H17" />
     <path d="m15.5 13 6 4.5-6 4.5Z" fill="currentColor" strokeWidth="1.2" />
+  </svg>
+) : name === 'backstepDown' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="backstepDown">
+    <path d="M12 22 2 12h5V3h10v9h5Z" fill="currentColor" />
+  </svg>
+) : name === 'enchantRune' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="enchantRune"
+    fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 2.5 21.5 12 12 21.5 2.5 12Z" />
+    <path d="m12 6.3 1.6 4.1 4.1 1.6-4.1 1.6-1.6 4.1-1.6-4.1L6.3 12l4.1-1.6Z" fill="currentColor" strokeWidth=".7" />
+    <path d="M4 4h2M4 4v2m16-2h-2m2 0v2M4 20h2m-2 0v-2m16 2h-2m2 0v-2" />
+  </svg>
+) : name === 'braceShield' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="braceShield"
+    fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 21h18M5 20l3-6m11 6-3-6" stroke="#181618" strokeWidth="4.5" />
+    <path d="M3 21h18M5 20l3-6m11 6-3-6" stroke="currentColor" strokeWidth="2.5" />
+    <path d="M12 2 19 5v5c0 4-3 7-7 9-4-2-7-5-7-9V5z"
+      fill="currentColor" stroke="#181618" strokeWidth="1.8" />
+    <path d="m9 10 3-3 3 3m-6 4 3-3 3 3" stroke="#181618" strokeWidth="1.6" />
+  </svg>
+) : name === 'rippedCard' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="rippedCard"
+    strokeLinecap="round" strokeLinejoin="round">
+    <rect x="4.5" y="2.5" width="15" height="19" rx="2" fill="#f3d7a8" stroke="#332126" strokeWidth="2.4" />
+    <path d="m13 2.8-3.5 5.6 4.4 2.7-4.1 4.2 3 2.5-2.2 3.4" fill="none" stroke="#9b1828" strokeWidth="3.2" />
+    <path d="m13 2.8-3.5 5.6 4.4 2.7-4.1 4.2 3 2.5-2.2 3.4" fill="none" stroke="#ff5353" strokeWidth="1.45" />
   </svg>
 ) : name === 'cardReturn' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="cardReturn" fill="none"
@@ -165,6 +197,11 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'r
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none"
     stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
     <path d="M2 12h2m3 0h2m3 0h10m-5-5 5 5-5 5" />
+  </svg>
+) : name === 'strainedOrb' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="strainedOrb">
+    <circle cx="12" cy="12" r="9.1" fill="#efb645" stroke="#542813" strokeWidth="2" />
+    <path d="M7.8 12h8.4" stroke="#542813" strokeWidth="3" strokeLinecap="round" />
   </svg>
 ) : name === 'fatigueOrb' ? <FatigueOrb className={className} /> : name === 'accuracyEye' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round">

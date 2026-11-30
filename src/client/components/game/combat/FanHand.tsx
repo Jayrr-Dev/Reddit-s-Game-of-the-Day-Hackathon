@@ -7,7 +7,7 @@
 // card let go without being played glides back from where it was dropped.
 // ===================================================================
 
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import {
   CARD_FLIGHT_MS,
@@ -21,6 +21,7 @@ import { hasPlacementRoom, minimumPlacementCount, placeEffectOf } from '../../..
 import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, fatigueAt, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost } from '../../../../shared/game/combat';
 import { cardImbuesAt } from '../../../../shared/game/imbue';
 import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovement } from '../../../../shared/game/movement';
+import { flamelanceBurnTotal } from '../../../../shared/game/combatant';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
 import { repeatsRemaining } from '../../../../shared/game/combat';
@@ -48,6 +49,8 @@ export type FanHandProps = {
   onTapCard: (handIndex: number) => void;
   onSkipWait: (waitId: string) => void;
   waitSkipDisabled: boolean;
+  lastingGlow?: boolean;
+  demonVolleyPlaying: boolean;
   releasingWaitId?: string | undefined;
   /** Pointer down on a card: may become a drag (see useCardDrag). */
   onPressCard: (handIndex: number, event: PointerEvent<HTMLElement>) => void;
@@ -231,7 +234,7 @@ const drawDelayOf = (order: number | undefined): number | null =>
 
 // --- COMPONENT ---
 /** Renders the fanned hand. */
-export const FanHand = ({
+export const FanHand = memo(function FanHand({
   combat,
   heldIndex,
   imbueSlots,
@@ -239,17 +242,24 @@ export const FanHand = ({
   onTapCard,
   onSkipWait,
   waitSkipDisabled,
+  lastingGlow,
+  demonVolleyPlaying,
   releasingWaitId,
   onPressCard,
   draggedIndex,
   getLastDraggedBox,
-}: FanHandProps) => {
+}: FanHandProps) {
   const handlers = useRef({ onTapCard, onPressCard });
   useLayoutEffect(() => { handlers.current = { onTapCard, onPressCard }; }, [onTapCard, onPressCard]);
   const keys = useHandIds(combat.hand, combat.turn);
   const drawOrder = useDrawOrder(keys);
   const move = offeredMovement(combat);
-  const waitingCount = combat.pendingWaitPlays?.length ?? 0;
+  const waitCount = combat.pendingWaitPlays?.length ?? 0;
+  // Volley fires on activation and on its next two turns. Don't show a
+  // promise of another volley after the third one has already landed.
+  const visibleLasting = combat.lastingPlays?.filter(spell => spell.cardId !== 'winterbindArrow' ||
+    demonVolleyPlaying || spell.expiresOnTurn - combat.turn > 1);
+  const waitingCount = waitCount + (visibleLasting?.length ?? 0);
   const count = waitingCount + combat.hand.length + (move ? 1 : 0);
   const middle = (count - 1) / 2;
   // --slot: the gap between card centres, tighter when the hand is big.
@@ -279,6 +289,18 @@ export const FanHand = ({
           </HandSlot>
         );
       })}
+      {visibleLasting?.map((spell, index) => {
+        const turns = Math.max(1, spell.expiresOnTurn - combat.turn - (spell.cardId === 'winterbindArrow' && !demonVolleyPlaying ? 1 : 0));
+        return (
+          <HandSlot key={'lasting:' + spell.cardId} handIndex={-1} offset={waitCount + index - middle}
+            isHeld={false} isLifted={false} getLastDraggedBox={getLastDraggedBox} drawDelayMs={null} onPress={() => {}}>
+            <div data-lasting-card={spell.cardId} aria-label={getCard(spell.cardId).name + ', ' + turns + ' turns remaining'}>
+              <CardView cardId={spell.cardId} size="fan" isDisabled hideEnergy imbues={spell.imbues} />
+              <WaitSeal element={getCard(spell.cardId).element} turns={turns} cost={0} canRelease bloom lasting lastingGlow={!!lastingGlow} />
+            </div>
+          </HandSlot>
+        );
+      })}
       {combat.hand.map((cardId, index) => {
         const isLifted = index === draggedIndex;
         const place = placeEffectOf(getCard(cardId));
@@ -302,6 +324,7 @@ export const FanHand = ({
               killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
               attacker={positionForCard(combat, cardId, index).player}
               target={soleTargetFor(combat, cardId, index)}
+              boardBurn={cardId === 'wraithFlamelance' ? flamelanceBurnTotal(combat.heroes) : undefined}
               size="fan"
               isSelected={index === heldIndex}
               imbues={cardImbuesAt(combat, index)}
@@ -335,5 +358,5 @@ export const FanHand = ({
         </HandSlot>
       )}
     </div>
-  ), [combat, count, draggedIndex, drawOrder, getLastDraggedBox, heldIndex, imbueAimedSlot, imbueSlots, keys, middle, move, onSkipWait, releasingWaitId, slotWidth, waitingCount, waitSkipDisabled]);
-};
+  ), [combat, count, draggedIndex, drawOrder, getLastDraggedBox, heldIndex, imbueAimedSlot, imbueSlots, keys, middle, move, onSkipWait, releasingWaitId, slotWidth, waitCount, waitingCount, lastingGlow, waitSkipDisabled, visibleLasting, demonVolleyPlaying]);
+});

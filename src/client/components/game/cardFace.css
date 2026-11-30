@@ -114,6 +114,14 @@
   box-shadow: 0 0 .4em .15em rgb(255 188 78 / 50%);
 }
 
+/* Active Lasting is silver; pending Wait still has the original gold orb. */
+[data-card-energy][data-wait-countdown][data-lasting-countdown] {
+  border-color: #e2e8f0;
+  background: radial-gradient(circle at 35% 26%, #fff 2%, #e5eaf0 28%, #a6afbb 61%, #5b6573 100%);
+  box-shadow: 0 0 .4em .15em rgb(220 230 245 / 50%);
+}
+[data-lasting-countdown] .wait-orb-hourglass { filter: drop-shadow(0 1px 0 #f4f7fb); }
+
 /* A sealed card keeps the familiar Energy orb, but shows a turn count. */
 [data-card-energy][data-wait-countdown] .num-center { font-size: .82em; }
 .wait-orb-hourglass {
@@ -204,6 +212,17 @@
       color-mix(in srgb, var(--color-parchment-burn) 45%, transparent),
     inset 0 1px 3px rgb(0 0 0 / 0.35);
 }
+
+/* Two modifier blocks need six short rows without spilling onto the type ribbon. */
+.card-face[data-compact-modifiers] .card-rules { font-size: 8px; line-height: 1; }
+.card-face[data-compact-modifiers][data-card-size='fan'] .card-rules { font-size: 6px; line-height: 1; }
+/* Leave the usual type size on protection cards; reclaim room from the small hand thumbnail. */
+.card-face[data-timed-protection][data-card-size='fan'] .card-rules { line-height: 1; }
+.card-face[data-timed-protection][data-card-size='fan'] .card-window { height: 24px; }
+.card-face[data-timed-dense] .card-rules { line-height: 1.05; }
+.card-face[data-charge-combo] .card-rules { line-height: 1; }
+.card-face[data-charge-combo='tight'][data-card-size='fan'] .card-rules { font-size: 7px; }
+.card-face[data-charge-combo='tight'][data-card-size='fan'] .card-window { height: 23px; }
 
 /* The fixed icon slot keeps every glyph on the same left edge. */
 .card-rule-line {

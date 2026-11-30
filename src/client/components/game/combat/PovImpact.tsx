@@ -34,7 +34,7 @@ import { effectTierOf } from '../../../lib/effectScale';
 import { CurseSigil } from './CurseSigil';
 import { StatusFx } from './StatusFx';
 import { HitLine, popLabelStyle } from './HitNumbers';
-import { specialToneOf } from '../../../lib/popTone';
+import { afflictionDamageKind, specialToneOf } from '../../../lib/popTone';
 import { PovDamageOverlay } from './PovDamageOverlay';
 import { MagicBurst } from './MagicBurst';
 import { FireImpact } from './FireImpact';
@@ -193,6 +193,7 @@ const HitNumber = ({ pop }: { pop: PlayerHitPop }) => (
   >
     <HitLine
       amount={pop.amount}
+      affliction={afflictionDamageKind(pop)}
       blocked={pop.blocked}
       typical={pop.typical}
       source={pop.source}

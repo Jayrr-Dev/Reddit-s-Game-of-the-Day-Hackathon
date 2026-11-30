@@ -20,7 +20,6 @@ import {
 } from '../../../shared/game/unlocks';
 import { Fragment, useEffect, useState, type CSSProperties, type MouseEventHandler, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
-import { newestCardIds } from '../../../shared/game/cardReleases';
 import type { HeroId } from '../../../shared/game/heroes';
 import { drawSizeOf, type HeroAction } from '../../content/heroLooks';
 import { CARD_LOOK, EDGE_ART, ELEMENT_LOOK, RARITY_GEM, RARITY_LABEL, rarityNameColor, TIER_NAME_CLASS, toneVarOf, type Look } from '../../content/visuals';
@@ -52,12 +51,7 @@ import {
   type SandboxScenario,
 } from '../../../shared/game/sandbox';
 import {
-  NEW_PREVIEW_DECK,
-  BARREL_KNOCKBACK_DECK,
-  ICE_WALL_TEST_DECK,
-  ICE_SUPPORT_TEST_DECK,
-  CRYOBOMB_TEST_DECK,
-  TRAP_TEST_DECK,
+  PLAYTEST_DECKS,
   SANDBOX_DECKSET_GROUPS,
   sandboxDeckCards,
   type SandboxDeckId,
@@ -150,7 +144,7 @@ const arenaHeroIds = (arena: BossArena): string[] =>
 const DECK_EXAMPLES: Partial<Record<SandboxDeckId, readonly CardId[]>> = {
   starterSet: ['backhand', 'arcaneBolt', 'darkCloak'],
   archerSet: ['groundedBolt', 'sharpshooter', 'sunspike'],
-  rangerSet: ['scatterShot', 'rainOfThorns', 'shiverVolley'],
+  rangerSet: ['scatterShot', 'rainOfThorns', 'chaosBarrage'],
   meleeSet: ['razorsReturn', 'windwardCut', 'wardbreaker'],
   bluntSet: ['hammerWindup', 'faultlineTap', 'sunderingBlow'],
   rogueSet: ['adderJabs', 'venomFeint', 'cutpursesBreath'],
@@ -162,17 +156,17 @@ const DECK_EXAMPLES: Partial<Record<SandboxDeckId, readonly CardId[]>> = {
   imbueSet: ['lifeThread', 'crownEtching', 'wardScript'],
   otherSet: ['antidote', 'swiftTonic', 'clearMind'],
   fireSet: ['crownOfCinders', 'funeralStar', 'cataclysm'],
-  frostSet: ['rimePrism', 'rimeSlash', 'frostBolt'],
+  frostSet: ['whiteout', 'rimeSlash', 'frostBolt'],
   lightningSet: ['stormFront', 'overcharge', 'stormArrow'],
   healingSet: ['siphonArrow', 'drain', 'siphonBolt'],
   stackedBuffs: ['sap', 'bulwark', 'instinct'],
   all: ['twinDaggers', 'frostBolt', 'boneWard'],
-  newCards: newestCardIds(3),
+  newCards: sandboxDeckCards('newCards').slice(0, 3),
   lightning: ['forkedBolt', 'staticCharge', 'overcharge'],
-  hex: ['whisperHex', 'mourningCurse', 'chainsOfGrief'],
+  hex: ['hemorrhage', 'mourningCurse', 'chainsOfGrief'],
   fire: ['sear', 'emberRune', 'hexfire'],
   poison: ['venomDart', 'venomCoat', 'rainOfThorns'],
-  bleed: ['hemorrhage', 'reapingCuts', 'barbedVolley'],
+  bleed: ['serratedSlash', 'reapingCuts', 'barbedVolley'],
   afflictions: ['frostBolt', 'sapStrength', 'vexingWord'],
   sharp: ['twinDaggers', 'flurry', 'serratedSlash'],
   blunt: ['decimate', 'hurlAside', 'backhand'],
@@ -426,7 +420,8 @@ const ScenarioSections = ({
   onInfo?: ((scenario: SandboxScenario) => void) | undefined;
   themePreview: ThemePreviewControls;
 }) =>
-  groups.map((group) => (
+  groups.map(group => ({ ...group, scenarios: group.scenarios.filter(scenario => access === null || !scenario.adminOnly) }))
+    .filter(group => group.scenarios.length > 0).map((group) => (
     <Fragment key={group.id}>
       <SectionHeading>{group.label}</SectionHeading>
       {group.scenarios.map((scenario) => (
@@ -509,26 +504,20 @@ type DeckChoiceProps = {
   onPickCustom: (id: string) => void;
 };
 
-const TRAINING_DECK_VIEWS = ['playtests', 'all'] as const;
-const TRAINING_DECK_VIEW_LABELS = { playtests: 'Playtests', all: 'All decks' };
-
-type ViewedDeck = { name: string; cards: readonly CardId[]; showCardPower?: boolean; opener: HTMLButtonElement };
+type ViewedDeck = { name: string; cards: readonly CardId[]; showCardPower?: boolean; groupByRarity?: boolean; preserveOrder?: boolean; opener: HTMLButtonElement };
 
 /** Reuses the same presets and custom deck tiles in setup and in combat. */
 const TrainingDeckEntries = ({
   access, deckId, customDecks, activeCustomId, onPickDeck, onPickCustom, onView, onEdit,
 }: DeckChoiceProps & { onView: (deck: ViewedDeck) => void; onEdit?: (id: string) => void }) => {
   const isAdmin = useIsAdmin();
-  const [view, setView] = useState<typeof TRAINING_DECK_VIEWS[number]>('playtests');
   const limited = isLimited(access);
-  const showAll = limited || view === 'all';
-  const playtests = { label: 'Playtests', decks: [NEW_PREVIEW_DECK, ICE_WALL_TEST_DECK, ICE_SUPPORT_TEST_DECK, CRYOBOMB_TEST_DECK, TRAP_TEST_DECK, BARREL_KNOCKBACK_DECK] };
-  const sections = showAll ? [playtests, ...SANDBOX_DECKSET_GROUPS] : [playtests];
+  const playtests = { label: 'Playtests', decks: PLAYTEST_DECKS };
+  const sections = [...SANDBOX_DECKSET_GROUPS, playtests];
   return (
   <>
-    {!limited && <TabBar className="col-span-full" ids={TRAINING_DECK_VIEWS} labels={TRAINING_DECK_VIEW_LABELS} tab={view} onTab={setView} />}
-    {showAll && customDecks.length > 0 && <SectionHeading>Custom decks</SectionHeading>}
-    {showAll && customDecks.map((deck) => (
+    {customDecks.length > 0 && <SectionHeading>Custom decks</SectionHeading>}
+    {customDecks.map((deck) => (
       <div className="training-custom-tile" key={deck.id}>
         <EntryButton
           entry={{
@@ -570,13 +559,13 @@ const TrainingDeckEntries = ({
               preview={<DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
               details={<>
                 <DecksetKeywordBadges cards={cards} />
-                {isAdmin && legendaryTarget !== 0 && <DecksetRarityCounts cards={cards} legendaryTarget={legendaryTarget} />}
+                {isAdmin && (legendaryTarget !== 0 || deck.id === 'imbueSet') && <DecksetRarityCounts cards={cards} legendaryTarget={legendaryTarget} />}
               </>}
               footer={isAdmin ? <DecksetPowerSummary cards={cards} /> : undefined}
               isActive={!activeCustomId && deck.id === deckId}
               onPick={() => onPickDeck(deck.id)}
             />
-            <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ name: deck.name, cards, showCardPower: true, opener: event.currentTarget })} />
+            <InfoButton name={deck.name} label="View cards" onInfo={event => onView({ name: deck.name, cards, showCardPower: true, groupByRarity: legendaryTarget !== 0 || deck.id === 'imbueSet' || deck.id === 'starterSet', preserveOrder: deck.id === 'newCards', opener: event.currentTarget })} />
           </div>;
         })}
       </Fragment>
@@ -585,22 +574,22 @@ const TrainingDeckEntries = ({
   );
 };
 
-function DecksetRarityCounts({ cards, legendaryTarget }: { cards: readonly CardId[]; legendaryTarget: keyof typeof DECKSET_RARITY_TARGETS }) {
+function DecksetRarityCounts({ cards, legendaryTarget }: { cards: readonly CardId[]; legendaryTarget: 0 | keyof typeof DECKSET_RARITY_TARGETS }) {
   const counts = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 };
   for (const id of new Set(cards)) {
     const rarity = getCard(id).rarity;
     if (rarity !== 'basic') counts[rarity]++;
   }
   return <span className="training-deckset-rarities">
-    <span className="sr-only">Rarity targets: </span>
-    {DECKSET_RARITY_TARGETS[legendaryTarget].map(([rarity, target]) => {
+    <span className="sr-only">{legendaryTarget ? 'Rarity targets:' : 'Rarity counts:'} </span>
+    {DECKSET_RARITY_TARGETS[legendaryTarget || 3].map(([rarity, target]) => {
       const label = RARITY_LABEL[rarity];
       const count = counts[rarity];
       return <span key={rarity} className="training-rarity-count" data-rarity={rarity}
-        title={label + ': ' + count + ' of ' + target + ' planned'}>
+        title={label + ': ' + count + (legendaryTarget ? ' of ' + target + ' planned' : '')}>
         <RarityGem gemClass={RARITY_GEM[rarity] ?? ''} className="relative inline-block shrink-0" />
         <span className="sr-only">{label} </span>
-        {count}/{target}
+        {count}{legendaryTarget ? '/' + target : ''}
       </span>;
     })}
   </span>;
@@ -649,7 +638,7 @@ export const TrainingDeckDialog = ({
 }: DeckChoiceProps & { deck: readonly CardId[]; onClose: () => void }) => {
   const [viewedDeck, setViewedDeck] = useState<Omit<ViewedDeck, 'opener'> | null>(null);
   if (viewedDeck) return (
-    <PileDialog pile="deck" cards={viewedDeck.cards} showCardPower={viewedDeck.showCardPower} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+    <PileDialog pile="deck" cards={viewedDeck.cards} showCardPower={viewedDeck.showCardPower} groupByRarity={viewedDeck.groupByRarity} preserveOrder={viewedDeck.preserveOrder} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
       usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => setViewedDeck(null)} />
   );
   return (
@@ -727,7 +716,7 @@ export const ScenarioPicker = ({
     <div inert={viewedDeck !== null}>{renderHeader(() => { setTab('decks'); setEditing(''); })}</div>
     <section className="training-picker">
       <div inert={viewedDeck !== null}><TabBar ids={PICKER_TABS} labels={TAB_LABELS} tab={tab} onTab={setTab} /></div>
-      {pending && (
+      {pending && (access === null || !pending.adminOnly) && (
         <FightPrompt
           scenario={pending}
           showMoves={isShowingMoves}
@@ -740,7 +729,7 @@ export const ScenarioPicker = ({
         <MapViewDialog view={viewedMap} themePreview={themePreview} onClose={() => setViewedMap(null)} />
       )}
       {viewedDeck && (
-        <PileDialog pile="deck" cards={viewedDeck.cards} showCardPower={viewedDeck.showCardPower} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
+        <PileDialog pile="deck" cards={viewedDeck.cards} showCardPower={viewedDeck.showCardPower} groupByRarity={viewedDeck.groupByRarity} preserveOrder={viewedDeck.preserveOrder} titleOverride={viewedDeck.name} attacker={DECK_PREVIEW_PLAYER}
           usesSpent={{}} killsThisTurn={0} focusCloseOnOpen onClose={() => {
             setViewedDeck(null);
             requestAnimationFrame(() => viewedDeck.opener.focus({ preventScroll: true }));

@@ -62,8 +62,9 @@ export type BuffId =
   | 'invincible'
   | 'reflect'
   | 'thorns'
-  | 'sear'
-  | 'instinct';
+  | 'retaliate'
+  | 'instinct'
+  | 'empower';
 export type StatusId =
   | 'hex'
   | 'poison'
@@ -94,8 +95,10 @@ export type StatusId =
   | 'armor'
   /** Pin: this unit can't move (Charge, Back Step, Pull, Knockback, march) for this many of its turns. */
   | 'pin'
-  /** Fatigue: at the villain's turn start, this many random cards in hand cost 1 more this turn. */
+  /** Fatigue: draw this many fewer cards when the next player turn starts. */
   | 'fatigue'
+  /** Strained N: lose up to N from the next Energy gain, then clear it. */
+  | 'strained'
   /** Fatigue ALL: at the villain's turn start, every card (of fatigueAllType, if set) costs this much more this turn. */
   | 'fatigueAll'
   /** Scramble N, for N of its turns: an enemy makes a random move; the villain auto-plays a random card at turn start. */
@@ -111,6 +114,9 @@ export type Statuses = Record<StatusId, number>;
 export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention';
 
 /** Anything with HP that fights: the villain or a hero. */
+export type RetaliateAffliction = 'burn' | 'bleed';
+export type RetaliateModifier = { affliction?: RetaliateAffliction; amount: number; turnsLeft?: number; untilNextTurn?: true; duration?: Exclude<Duration, 'battle'> };
+
 export type Combatant = {
   /** Honor pre-v4 combat skills when replaying issued campaign or ranked logs. */
   legacyCombatSkills?: true;
@@ -127,6 +133,10 @@ export type Combatant = {
   /** Absorbs damage before HP. Clears at the start of the owner's turn. */
   guard: number;
   statuses: Statuses;
+  /** Existing Thorns also apply an equal amount of Bleed on retaliation. */
+  bleedingThorns?: boolean;
+  /** Portions of the single Retaliate stack converted to afflictions. */
+  retaliateModifiers?: readonly RetaliateModifier[];
   /** Wrath borrowed from placed Ice Beacons, not a removable or expiring status stack. */
   fieldWrath?: number;
   /**
@@ -151,6 +161,8 @@ export type Combatant = {
   dodgedHits?: number;
   /** HP Bleed has cost in the fight, for the bleed number on a hit. */
   bleedTaken?: number;
+  /** Cumulative HP paid to play cards, separate from Bleed and attack effects. */
+  hpPaid?: number;
   /** Cumulative HP damage from Hex, even when the stacks do not drop. */
   hexDamageTaken?: number;
   /** Cumulative raw HP loss from Frost shattering on Knockback. */
@@ -179,10 +191,18 @@ export type Combatant = {
   cardProtectionTurns?: number;
   /** The only card type Fatigue ALL raises (none: every card). */
   fatigueAllType?: CardType | undefined;
+  /** Draws still prevented during the current turn. */
+  fatigueDrawLoss?: number;
   /** Full duration this Protection was applied with, including any trait extension. */
   cardProtectionDuration?: number;
+  /** Count successful card Protection casts, including same-tier refreshes. */
+  cardProtectionCasts?: number;
+  /** Future turn openings that Strained affects; zero means expire after this turn. */
+  strainedTurns?: number | undefined;
   /** Enemy turns remaining for Instinct. */
   instinctTurns?: number;
+  /** Remaining turns of the stacking affliction-damage buff. */
+  empowerTurns?: number;
   /** Enemy turns remaining for Enfeeble. */
   enfeebleTurns?: number;
 };
@@ -202,32 +222,37 @@ export type BaseCardEffect =
       amount: number;
       hits: number;
       target: CardTarget | 'random';
+      /** Add the defender's current Affliction stacks to base damage. */
+      fromAfflictions?: true;
+      /** Consume the remaining Afflictions on units hit after all strikes. */
+      consumeAfflictions?: true;
       /** Optional bonus based on the attacker's Guard, before damage modifiers. */
       guardBonus?: { percent: number; max: number };
     }
-  | { kind: 'hex'; amount: number; target: CardTarget }
+  | { kind: 'repair'; amount: number }
+  | { kind: 'hex'; amount: number; target: CardTarget | 'random'; hits?: number }
   | { kind: 'vex'; amount: number; target: CardTarget }
   /** The next `amount` movements this turn cost 0 (see Rush). */
   | { kind: 'move'; amount: number }
   | { kind: 'rush'; amount: number }
   /** Move as if using the battlefield button, or gain Momentum. */
-  | { kind: 'charge' | 'backStep' | 'momentum' }
+  | { kind: 'charge'; rows?: number }
+  | { kind: 'backStep' }
+  | { kind: 'momentum'; doubleDamage?: true }
   /** Armor N: each physical (Melee, Range) hit on you is N lower. */
   | { kind: 'armor'; amount: number }
   /** Hide the player from direct targeting until this duration or their next attack. */
   | { kind: 'cloak'; amount: number }
   | { kind: 'poison'; amount: number; target: CardTarget }
-  | { kind: 'burn'; amount: number; target: CardTarget }
-  | { kind: 'frost'; amount: number; target: CardTarget }
-  | { kind: 'shock'; amount: number; target: CardTarget }
+  | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true }
+  | { kind: 'frost'; amount: number; target: CardTarget; fieldWide?: true }
+  | { kind: 'shock'; amount: number; target: CardTarget | 'random'; hits?: number }
   | { kind: 'bleed'; amount: number; target: CardTarget }
   | { kind: 'weaken'; amount: number; target: CardTarget }
   /** Locks the target's buffs for this many turns. */
   | { kind: 'malaise'; amount: number; target: CardTarget }
   /** Pin N: the target can't move for N of its turns. */
   | { kind: 'pin'; amount: number; target: CardTarget }
-  /** Scramble N: the hero's next move becomes a random one, for N turns. */
-  | { kind: 'scramble'; amount: number; target: CardTarget }
   /** Enfeebles the target: one tier up when reapplied turn after turn. */
   /** Enfeeble ×N: cast `times` times (default 1), a tier each, to IV. */
   | { kind: 'enfeeble'; target: CardTarget; times?: number }
@@ -245,24 +270,28 @@ export type BaseCardEffect =
   | {
       kind: 'disrupt';
       amount: number;
+      hits?: number;
       target: CardTarget;
     }
   /** Casts Protection on the villain (tiers up when cast turn after turn). */
-  | { kind: 'protect' }
+  | { kind: 'protect'; tier?: 1 | 2 | 3 | 4; turns?: number }
   /** Grants the villain a fight-long buff. */
-  | { kind: 'buff'; buff: BuffId; amount: number; duration?: Duration }
+  | { kind: 'buff'; buff: BuffId; amount: number; duration?: Duration; inflictsBleed?: true; retaliateWith?: RetaliateAffliction; untilNextTurn?: true }
   | import('./fieldObjects.ts').PlaceEffect
   | { kind: 'draw'; amount: number }
   | { kind: 'energy'; amount: number }
-  | { kind: 'heal'; amount: number }
+  | { kind: 'strained'; amount: number; turns?: number }
+  | { kind: 'fatigue'; amount: number; thisTurn?: true }
+  | { kind: 'heal'; amount: number; percentMaxHp?: true }
   /** Pull N: drags the target up to `rows` rows nearer. */
   | { kind: 'pull'; rows: number; target?: 'all' }
   /** Force the target back. Push (unlike Knockback) has no impact damage. */
   | { kind: 'push'; rows: number; target?: 'all'; noImpactDamage?: true }
   /** Moves the target to a different random open spot per step. */
-  | { kind: 'displacement'; amount: number; target: 'one' }
+  | { kind: 'displacement'; amount: number; target: 'one' | 'all'; disrupt?: number }
+  | { kind: 'shuffle'; target?: 'all' }
   /** Multiplies a status already on the target (Overcharge: Shock ×2). */
-  | { kind: 'amplify'; status: 'shock'; factor: number; target: CardTarget };
+  | { kind: 'amplify'; status: 'shock' | 'burn'; factor: number; target: CardTarget };
 
 // --- DURATION ---
 /**
@@ -279,6 +308,7 @@ export type TimedBuff = {
   buff: BuffId;
   amount: number;
   duration: Exclude<Duration, 'battle'>;
+  retaliateWith?: RetaliateAffliction;
 };
 
 // --- IMBUE ---
@@ -287,13 +317,19 @@ export type CardKeyword =
   | 'charge'
   | 'hold'
   | 'wait'
+  | 'lasting'
   | 'enchant'
   | 'piercing'
+  | 'extraHit'
+  | 'randomAim'
+  | 'allEnemyAim'
+  | 'penetrate'
   | 'remove'
   | 'exhaust'
   | 'rampage'
   | 'distance'
   | 'longRange'
+  | 'line'
   | 'unique';
 /**
  * Effects an imbue may grant. Pull and Push are left out: they change
@@ -301,12 +337,13 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' }
 >;
-/** What an imbue grants a card: a keyword, or one more effect. */
+/** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =
   | { kind: 'keyword'; keyword: CardKeyword; pierceCount?: number }
-  | { kind: 'effect'; effect: ImbuableEffect };
+  | { kind: 'effect'; effect: ImbuableEffect }
+  | { kind: 'damageTrade'; costReduction: number; damagePercent: number };
 /** A gift on one card. It stays with that card for the rest of the battle. */
 export type Imbue = { gift: ImbueGift };
 /** Run deck positions distinguish otherwise identical copies through every pile. */
@@ -316,6 +353,8 @@ export type BattleCardCopies = { hand: number[]; draw: number[]; discard: number
 /** One step of a card. A card's effects resolve in order. */
 export type CardEffect =
   | BaseCardEffect
+  /** Roll a fresh combat effect of this strength for each hit. */
+  | { kind: 'random'; amount: number; hits: number; baseDamage?: number }
   /** Grants another card in hand a keyword or an effect (see imbue.ts). */
   | ({ kind: 'imbue' } & Imbue);
 
@@ -358,13 +397,21 @@ export type CardType =
 export type CardPool = 'player' | 'neutral' | 'unit';
 
 export type CardDef = {
+  /** The shot can only be aimed at units in the Backline. */
+  backlineOnly?: true;
+  /** Can target enemies with Aloft. Combined with Backline, either qualifies. */
+  targetsAloft?: true;
   /** HP paid up front, bypassing Guard. A payment cannot be lethal. */
   hpCost?: number;
+  /** Percentage of max HP paid from current HP when played, rounded up. */
+  hpCostPercent?: number;
   /** Extra effect if Momentum is active when the card starts resolving. */
   momentumBonus?: { kind: 'draw' | 'guard'; amount: number };
-  repeatAfterPlay?: { name: 'Return' | 'Reload'; count: number };
+  repeatAfterPlay?: { name: 'Return' | 'Reload' | 'Repeat' | 'Repeat Cost'; count: number };
   /** Turns after this card is played before its effects resolve. */
   waitTurns?: number;
+  /** Number of turns this card's effect stays active, including the cast turn. */
+  lastingTurns?: number;
   /** Extra targets behind the primary when this card has Piercing. */
   pierceCount?: number;
   costReductionPerKill?: number;
@@ -462,8 +509,8 @@ export type HeroEffect =
   /** Scramble N on the villain: a random playable card auto-plays at its turn start, for N turns. */
   | { kind: 'scramble'; amount: number }
   /**
-   * Fatigue N on the villain: N random cards in its next hand cost 1
-   * more. With `all`, every card in that hand costs N more instead
+   * Fatigue N on the villain: draw N fewer cards next turn.
+   * With `all`, every card in that hand costs N more instead
    * (only cards of `cardType` when given: "Fatigue 1 ALL Movement").
    */
   | { kind: 'fatigue'; amount: number; all?: true; cardType?: CardType }
@@ -548,6 +595,8 @@ export type HeroDef = {
   unitType?: UnitType;
   /** Base strength of a regional reskin before encounter scaling. */
   innateMight?: number;
+  /** Special practice units are not part of the campaign or automatic hordes. */
+  trainingOnly?: true;
   tier: HeroTier;
   maxHp: number;
   /** Moves repeat in order, so players can read and plan around them. */
@@ -689,6 +738,7 @@ export type CombatState = {
   fieldObjects?: readonly import('./fieldObjects.ts').FieldObject[];
   fieldExplosions?: readonly import('./fieldObjects.ts').FieldExplosion[];
   fieldHits?: readonly import('./fieldObjects.ts').FieldHit[];
+  pendingFieldSupply?: { energy: number; draw: number };
   /** The Sun Trial ends when its required turns are survived, not when its priests fall. */
   surviveUntilTurn?: number;
   campaignRules?: boolean;
@@ -729,6 +779,8 @@ export type CombatState = {
   handFatigue?: number[];
   /** Paid Wait cards set aside until their scheduled turn. */
   pendingWaitPlays?: readonly import('./combat.ts').PendingWaitPlay[];
+  /** Active repeat effects expire before upkeep on this turn. */
+  lastingPlays?: readonly import('./combat.ts').LastingPlay[];
   /** Never reuse a seal ID during a fight, even when its spell is skipped early. */
   nextWaitPlayId?: number;
   /** Extra energy Charge and Back Step cost this turn (Fatigue ALL on Movement). */

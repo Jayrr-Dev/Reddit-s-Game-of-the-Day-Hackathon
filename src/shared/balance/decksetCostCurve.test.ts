@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ALL_CARD_IDS, isCardInPlay } from '../game/cards.ts';
+import { ALL_CARD_IDS, getCard, isCardInPlay } from '../game/cards.ts';
+import { cardValueParts } from './costCurve.ts';
+import { COST_CURVE_CONFIG } from './costCurveConfig.ts';
 import { decksetCurveBaseline, scoreDecksetCard, scoreDecksetScaling } from './decksetCostCurve.ts';
 
 void test('simple matched attacks anchor the card slot and the energy step', () => {
@@ -19,6 +21,16 @@ void test('a zero-energy card still takes a slot and removal adds a separate cos
   assert.equal(score.benefit, 7);
   assert.equal(score.cost, 5.5);
   assert.equal(score.delta, 1.5);
+});
+
+void test('free replays price the extra Bleed, but paid replays still price flexible access', () => {
+  const formerPaperWound = { ...getCard('paperWound'), cost: 0,
+    effects: [{ kind: 'bleed', amount: 11, target: 'one' }] } as const;
+  assert.deepEqual(cardValueParts(COST_CURVE_CONFIG, formerPaperWound),
+    [{ label: 'bleed', points: 8 }, { label: 'Return: bleed', points: 7 }]);
+  const paid = scoreDecksetCard('thinCut');
+  assert.equal(paid.cost, 8.5);
+  assert.ok(paid.benefitParts.some(part => part.label === 'Return'));
 });
 
 void test('a conditional bonus is still a benefit and not a drawback', () => {
@@ -71,7 +83,9 @@ void test('Cataclysm power uses Wait 2 without changing its printed Energy cost'
   const score = scoreDecksetCard('cataclysm');
   assert.deepEqual(score.wait, { turns: 2, payoffPercent: 64 });
   assert.equal(score.cost, 15.5);
-  assert.equal(score.percent, 412);
+  // Lasting 2 adds a second Burn pulse after the delayed release.
+  assert.equal(getCard('cataclysm').lastingTurns, 2);
+  assert.equal(score.percent, 738);
 });
 
 void test('Cryobomb counts realistic Frost prevention instead of the full stack lifetime', () => {

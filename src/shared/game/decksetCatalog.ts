@@ -29,21 +29,21 @@ const TWO_LEGENDARY_DECKSETS: ReadonlySet<FeaturedDecksetId> = new Set([
 /** Starter and playtest shortcuts do not have rarity targets. */
 export function plannedLegendaries(id: string): 0 | keyof typeof DECKSET_RARITY_TARGETS {
   if (!isFeaturedDeckset(id)) return 0;
-  if (id === 'imbueSet') return 3;
+  if (id === 'imbueSet') return 0; // Loot upgrades have no ordinary deckset rarity quotas.
   return TWO_LEGENDARY_DECKSETS.has(id) ? 2 : 1;
 }
 
 // Explicitly choose a home for cross-theme signature cards; no aliases or duplicated slots.
 const OWNERS: Readonly<Partial<Record<CardId, FeaturedDecksetId>>> = {
   sunspike: 'archerSet', stormPiercer: 'archerSet', thunderheadArrow: 'archerSet',
-  winterbindArrow: 'rangerSet', shiverVolley: 'rangerSet', rimeArrow: 'rangerSet',
+  winterbindArrow: 'rangerSet', chaosBarrage: 'rangerSet', rimeArrow: 'rangerSet',
   barbedVolley: 'rangerSet', wildVolley: 'rangerSet', scatterShot: 'rangerSet',
   venomDart: 'rangerSet', rainOfThorns: 'rangerSet', blackArrow: 'rangerSet',
   threadTheNeedle: 'rangerSet', retreatingShot: 'rangerSet', improvisedShot: 'rangerSet',
   berserker: 'meleeSet', battleFury: 'meleeSet', bloodlust: 'meleeSet',
   cycloneCleave: 'bluntSet', decimate: 'bluntSet', hammerWindup: 'bluntSet', braceTheHammer: 'bluntSet',
   ironAdvance: 'movementSet', rimePassage: 'movementSet', instinct: 'movementSet',
-  flurry: 'rogueSet', twinDaggers: 'rogueSet', cutpursesBreath: 'rogueSet', stormOfBlades: 'assassinSet', crimsonSever: 'assassinSet',
+  flurry: 'rogueSet', twinDaggers: 'rogueSet', cutpursesBreath: 'rogueSet', stormOfBlades: 'assassinSet', crimsonSever: 'assassinSet', redRefrain: 'assassinSet',
   fieldRation: 'magicSet', arcaneCascade: 'magicSet', darkSurge: 'magicSet',
   doom: 'cursedSet', winterTithe: 'cursedSet', bane: 'cursedSet',
   thunderBulwark: 'guardSet', oathOfStone: 'guardSet',
@@ -51,13 +51,14 @@ const OWNERS: Readonly<Partial<Record<CardId, FeaturedDecksetId>>> = {
   keenEdge: 'imbueSet', wardRune: 'imbueSet', purifyingRune: 'imbueSet',
   steadyHand: 'otherSet', crosswindStep: 'movementSet', antidote: 'otherSet',
   wardingBolt: 'guardSet', repulse: 'movementSet',
+  hexfire: 'cursedSet',
   cataclysm: 'fireSet', crownOfCinders: 'fireSet', cinderWard: 'fireSet', emberParry: 'fireSet',
-  glacierSeal: 'frostSet', rimePrism: 'frostSet', rimeSlash: 'frostSet',
+  glacierSeal: 'frostSet', whiteout: 'frostSet', rimeSlash: 'frostSet',
   coldResolve: 'frostSet', thawingSalve: 'frostSet',
   fulgurHarpoon: 'lightningSet', stormBrand: 'lightningSet',
   saintWard: 'healingSet', pilgrimStep: 'healingSet', darkRenewal: 'healingSet',
-  deadeye: 'archerSet', steadyAim: 'archerSet', sharpshooter: 'archerSet', eagleEye: 'archerSet',
-  rushPotion: 'movementSet', gravePact: 'healingSet', mendingWax: 'healingSet',
+  deadeye: 'archerSet', steadyAim: 'archerSet', sharpshooter: 'archerSet', eagleEye: 'imbueSet',
+  rushPotion: 'movementSet', gravePact: 'healingSet', mendingWax: 'imbueSet',
 };
 
 /** Resolve cards with clear primary jobs; deliberate cross-theme picks are handled above. */

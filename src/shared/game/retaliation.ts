@@ -7,16 +7,27 @@ import type { Combatant } from './types.ts';
  */
 export function retaliationOnHit<T extends Combatant>(before: T, after: T, reflectedTotal?: number) {
   const impact = Math.max(0, after.damageTaken - before.damageTaken) + Math.max(0, before.guard - after.guard);
-  if (before.hp <= 0 || impact <= 0) return { defender: after, damage: 0, burn: 0, reflectedTotal };
+  const retaliation = before.hp > 0 ? before.statuses.retaliate ?? 0 : 0;
+  let attemptDamage = retaliation;
+  let attemptBleed = 0;
+  let burn = 0;
+  for (const modifier of before.retaliateModifiers ?? []) {
+    if (!modifier.affliction) continue;
+    const converted = Math.min(attemptDamage, modifier.amount);
+    attemptDamage -= converted;
+    if (modifier.affliction === 'bleed') attemptBleed += converted;
+    else burn += converted;
+  }
+  if (before.hp <= 0 || impact <= 0) return { defender: after, damage: attemptDamage, burn, bleed: attemptBleed, reflectedTotal };
   const charges = before.statuses.reflect ?? 0;
   const thorns = before.statuses.thorns ?? 0;
-  const burn = before.statuses.sear ?? 0;
-  if (reflectedTotal === undefined && charges <= 0) return { defender: after, damage: thorns, burn, reflectedTotal };
+  const bleed = attemptBleed + (before.bleedingThorns ? thorns : 0);
+  if (reflectedTotal === undefined && charges <= 0) return { defender: after, damage: attemptDamage + thorns, burn, bleed, reflectedTotal };
   const running = reflectedTotal ?? 0;
   const nextTotal = running + impact;
   const returned = Math.round(nextTotal * REFLECT_DAMAGE_FACTOR) - Math.round(running * REFLECT_DAMAGE_FACTOR);
   const defender = reflectedTotal === undefined
     ? { ...after, statuses: { ...after.statuses, reflect: charges - 1 } }
     : after;
-  return { defender, damage: thorns + returned, burn, reflectedTotal: nextTotal };
+  return { defender, damage: attemptDamage + thorns + returned, burn, bleed, reflectedTotal: nextTotal };
 }

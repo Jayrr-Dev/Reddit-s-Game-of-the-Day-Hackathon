@@ -173,8 +173,8 @@ void test('a pull drags an unblocked back-row hero forward', () => {
   assert.ok(canPull(state.heroes, archer));
   const after = playCard(state, 0, archer.uid);
   assert.equal(unitOf(after, 'archer').row, 'front');
-  assert.equal(unitOf(after, 'archer').statuses.hex, 1);
-  assert.equal(unitOf(after, 'archer').hexDamageTaken, 4);
+  assert.equal(unitOf(after, 'archer').statuses.hex, 2);
+  assert.equal(unitOf(after, 'archer').hexDamageTaken, 2);
 });
 
 void test('a pull slides the front row over to make room', () => {
@@ -295,12 +295,13 @@ void test('Momentum unused by the end of the turn is lost', () => {
   assert.equal(endTurn(charged).player.statuses.momentum, 0);
 });
 
-void test('Defend leads with Guard, Armor or Protection; Guard-first cards are not Buffs', () => {
+void test('Defend leads with Guard, Armor, Protection, or Instinct; Guard-first cards are not Buffs', () => {
   for (const cardId of ALL_CARD_IDS) {
     const { type, effects } = getCard(cardId);
-    const opening = effects[0]?.kind;
-    if (type === 'defend') assert.ok(opening === 'guard' || opening === 'armor' || opening === 'protect', cardId);
-    if (type === 'buff') assert.notEqual(opening, 'guard', cardId);
+    const opening = effects[0];
+    if (type === 'defend') assert.ok(opening?.kind === 'guard' || opening?.kind === 'armor' || opening?.kind === 'protect' ||
+      (opening?.kind === 'buff' && opening.buff === 'instinct'), cardId);
+    if (type === 'buff') assert.notEqual(opening?.kind, 'guard', cardId);
   }
 });
 

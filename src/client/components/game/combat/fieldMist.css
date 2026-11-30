@@ -1,3 +1,59 @@
+.field-land-storms {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden;
+  color: #ffdc68;
+  background: linear-gradient(0deg, rgb(235 182 49 / .21), transparent 67%, rgb(39 36 57 / .35));
+}
+.field-storm-currents, .field-storm-forks { position: absolute; width: 100%; }
+.field-storm-currents {
+  inset: auto 0 0; height: 57%;
+  filter: drop-shadow(0 0 5px #f5a117);
+  animation: storm-current 1.8s ease-in-out infinite alternate;
+}
+.field-storm-forks {
+  inset: 0 0 auto; height: 80%; color: #fff5ad;
+  filter: drop-shadow(0 0 8px #ffd044);
+  animation: storm-forks 900ms ease-out both;
+}
+@keyframes storm-current { from { opacity: .34; } to { opacity: .8; } }
+@keyframes storm-forks { 0% { opacity: .78; } 22% { opacity: .48; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .field-storm-currents { animation: none; opacity: .5; }
+  .field-storm-forks { display: none; }
+}
+
+/* WHITEOUT: WIND-DRIVEN SNOW OVER CRYOBOMB'S ICE SHEET */
+.field-whiteout-seal {
+  position: absolute; z-index: 2; left: 50%; top: 63%; width: min(76%, 44rem);
+  pointer-events: none; transform-origin: center;
+  animation: field-whiteout-aperture 1750ms cubic-bezier(.2,.8,.35,1) both;
+}
+@keyframes field-whiteout-aperture {
+  0% { transform: translate(-50%,-50%) scale(.22); opacity: 0; }
+  19% { transform: translate(-50%,-50%) scale(.82); opacity: 1; }
+  52% { transform: translate(-50%,-50%) scale(1); opacity: .93; }
+  100% { transform: translate(-50%,-50%) scale(1.09); opacity: 0; }
+}
+.field-whiteout-snow {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5;
+  animation: field-whiteout-build 1650ms 370ms ease-in both;
+  background: linear-gradient(150deg, rgb(139 206 242 / .22), transparent 58%, rgb(186 231 255 / .16));
+}
+.field-whiteout-snow::before, .field-whiteout-snow::after {
+  content: ''; position: absolute; inset: -90px;
+  background-image: radial-gradient(circle at 13px 17px, #e7faff 1px, transparent 2px), radial-gradient(circle at 53px 38px, #d0edff 1px, transparent 2.5px);
+  background-size: 77px 59px; opacity: .84;
+  animation: field-whiteout-drift 1.3s linear infinite;
+}
+.field-whiteout-snow::after { background-size: 111px 79px; opacity: .48; animation-duration: 2.4s; }
+@keyframes field-whiteout-drift { to { background-position: 77px 59px, 77px 59px; } }
+.field-whiteout-snow::after { animation-name: field-whiteout-far; }
+@keyframes field-whiteout-far { to { background-position: 111px 79px, 111px 79px; } }
+@keyframes field-whiteout-build { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .field-whiteout-seal { display: none; }
+  .field-whiteout-snow { animation-duration: 160ms; animation-delay: 0s; }
+  .field-whiteout-snow::before, .field-whiteout-snow::after { animation: none; }
+}
 /* A single seamless, baked noise texture, tinted and layered at different
    depths. Move the layer instead of recomputing a filter on every frame. */
 @keyframes field-mist-drift {

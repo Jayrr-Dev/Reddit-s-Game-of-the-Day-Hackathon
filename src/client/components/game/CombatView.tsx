@@ -21,7 +21,7 @@
 
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
-import { didTakeCriticalHit, isCloaked } from '../../../shared/game/combatant';
+import { didTakeCriticalHit, flamelanceBurnTotal, isCloaked } from '../../../shared/game/combatant';
 import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playKnockbackImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
@@ -33,7 +33,8 @@ import { isAreaFireSpell } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { endTurn, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, SELF_TARGET_UID, skipWait, waitLandingTargets, waitSkipCost } from '../../../shared/game/combat';
+import { endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost } from '../../../shared/game/combat';
+import { cardImbuesAt } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { RunAction } from '../../../shared/game/run';
 import type { CharacterState } from '../../../shared/game/character';
@@ -87,8 +88,12 @@ import { MOVEMENT_SLOT } from '../../hooks/useCardDrag';
 import { movementCost, movementUsesRush, offeredMovement } from '../../../shared/game/movement';
 import { CardView, MovementCard } from './CardView';
 import { WaitSeal } from './combat/WaitSeal';
+import { FIELD_ATTR } from '../../hooks/useCardDrag';
+import { FuneralStarImpact } from './combat/FuneralStarImpact';
+import { DragonfireLayer, dragonfireFlames } from './combat/DragonfireLayer';
+import { DRAGONFIRE_CARD, dragonfireContact, dragonfireLanes } from '../../lib/dragonfire';
 import { WaitRelease, type WaitFlight } from './combat/WaitRelease';
-import { waitReleaseHoldMs } from '../../lib/waitMotion';
+import { DEMON_ARROW_FALL_MS, demonArrowTarget, LASTING_IMPACT_MS, waitMotion, waitReleaseHoldMs } from '../../lib/waitMotion';
 import { isBurnMeteorShower, meteorDelayOf, meteorImpactBeats } from '../../lib/meteorShower';
 import { DraggedCard } from './combat/DraggedCard';
 import { EnergyTray } from './combat/EnergyTray';
@@ -171,6 +176,13 @@ function presentationTargets(before: CombatState, resolved: CombatState, spell: 
  * The newest real hit (HP lost) on each hero whose number still floats,
  * by uid: they wince, and a new id flinches them again.
  */
+// Keep memoized board and hand props stable without freezing event handlers.
+function useCurrentEvent<Args extends unknown[], Result>(handler: (...args: Args) => Result) {
+  const latest = useRef(handler);
+  useLayoutEffect(() => { latest.current = handler; }, [handler]);
+  return useCallback((...args: Args) => latest.current(...args), []);
+}
+
 const lastHitIdsOf = (pops: readonly HitPop[], tick?: HitPop['tick']): ReadonlyMap<number, number> =>
   new Map(
     pops
@@ -270,7 +282,8 @@ const PlayerBar = ({
       </div>
       <div className="table-energy relative flex min-w-0 flex-col items-center gap-1 pb-1">
         <GuardGainPops guard={combat.player.guard} />
-        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits}
+        <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
+          handCount={combat.hand.length} handLimit={handCapacity(combat.player)}
           energyTray={<EnergyTray inspectable={energyInspectable} energy={combat.energy} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} traits={combat.player.traits} traitNodes={combat.player.traitNodes} equipment={combat.player.equipment} borrowedStats={combat.player.borrowedStats} />}
         />
       </div>
@@ -329,6 +342,8 @@ export const CombatView = ({
     targets: presentationTargets(heroTurn.waitCast.state, heroTurn.waitCast.resolved, heroTurn.waitCast.spell),
   }, [heroTurn.waitCast]);
   const waitFlight = manualWaitFlight ?? autoWaitFlight;
+  const [funeralStar, setFuneralStar] = useState<{ id: string; point: Point; size: number; flight: number; reduced: boolean }>();
+  const [dragonfire, setDragonfire] = useState<{ cast: WaitFlight; flames: ReturnType<typeof dragonfireFlames> }>();
   const [waitMeteor, setWaitMeteor] = useState<{ cast: WaitFlight; heroes: CombatState['heroes'] }>();
   const waitMeteorTimers = useRef<number[]>([]);
   useEffect(() => () => waitMeteorTimers.current.forEach(timer => window.clearTimeout(timer)), []);
@@ -365,8 +380,10 @@ export const CombatView = ({
     realCombat.fallen.map(unit => unit.heroId)
   );
   const raptureBeat = heroTurn.judgmentBeat ?? (combat.heroes.some(unit => unit.raptureReady) ? -1 : undefined);
+  const whiteout = combat.lastingPlays?.find(active => active.cardId === 'whiteout');
   useMapAudio({
     mapId: mapName,
+    whiteoutActive: !!whiteout,
     raptureSealActive: raptureBeat === -1 || raptureBeat === MIKHAEL_RAPTURE_STAR_FLARE,
     active: realCombat.player.hp > 0 && !musicMuted,
     bossActive: hasBoss || trainingArenaOverride != null,
@@ -529,6 +546,7 @@ export const CombatView = ({
     element?: MagicElement | undefined;
     edge?: MeleeEdge | undefined;
     burnOnlyFire: boolean;
+    centralFire?: boolean;
     areaFire: boolean;
     compactFire: boolean;
     meteorPoints?: ReadonlyMap<number, { x: number; y: number }> | undefined;
@@ -544,6 +562,17 @@ export const CombatView = ({
   const [hitHistory] = useState(() => new HitHistory());
   const { pops: moveFails, show: showMoveFail } = useMoveFailPops();
   const { shots, sweeps, fire: fireShots, swing } = usePlayerShots();
+  const arrowFrame = heroTurn.nextDemonArrow?.state;
+  const arrowUid = heroTurn.nextDemonArrow?.targetUid;
+  const arrowDelay = heroTurn.nextDemonArrow?.delay;
+  const volleyOrigin = useRef<Point | undefined>(undefined);
+  useEffect(() => {
+    if (!arrowFrame || arrowUid === undefined) return;
+    const card = viewRef.current?.querySelector('[data-lasting-card="winterbindArrow"], [data-wait-slot] [data-card-id="winterbindArrow"]');
+    const box = card?.getBoundingClientRect();
+    if (box?.width) volleyOrigin.current = { x: box.left + box.width / 2, y: box.top + box.height * .3 };
+    fireShots({ kind: 'demonArrow', hits: 1, targetUids: [arrowUid], startDelayMs: arrowDelay ?? 0, ...(volleyOrigin.current && { origin: volleyOrigin.current }) });
+  }, [arrowFrame, arrowUid, arrowDelay, fireShots]);
   // True while your shots fly, before the card lands.
   const [isShooting, setIsShooting] = useState(false);
 
@@ -558,7 +587,8 @@ export const CombatView = ({
       if (!active) return;
       setLastCard({
         ...card,
-        areaFire: isAreaFireSpell(card),
+        areaFire: isAreaFireSpell(card) && waitFlight.spell.cardId !== 'funeralStar',
+        centralFire: waitFlight.spell.cardId === 'funeralStar',
         compactFire: waitFlight.targets.length >= DENSE_FIRE_TARGETS,
         burnOnlyFire: card.element === 'fire' && !card.effects.some(effect => effect.kind === 'damage'),
         amplifiesShock: card.effects.some(effect => effect.kind === 'amplify' && effect.status === 'shock'),
@@ -579,6 +609,29 @@ export const CombatView = ({
   /** Draw the usual elemental projectiles during the release flight. */
   const fireWaitShots = useCallback((cast: WaitFlight, origin: Point) => {
     const card = getCard(cast.spell.cardId);
+    if (cast.spell.cardId === 'funeralStar') {
+      const board = viewRef.current?.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect();
+      if (board?.width) {
+        const { flight, reduced } = waitMotion('funeralStar');
+        setFuneralStar({
+          id: cast.spell.id, flight, reduced, size: Math.max(180, Math.min(480, board.width * .68)),
+          point: { x: board.left + board.width * .5, y: board.top + board.height * .55 },
+        });
+      }
+      return;
+    }
+    if (cast.spell.cardId === DRAGONFIRE_CARD) {
+      const lanes = dragonfireLanes(cast.before, cast.resolved);
+      const view = viewRef.current;
+      if (view) setDragonfire({ cast, flames: dragonfireFlames(view, lanes) });
+      const contacts = lanes.flatMap((uids, lane) => uids.map((uid, i) => ({
+        uid, at: dragonfireContact(lane, i, uids.length),
+      }))).sort((a, b) => a.at - b.at);
+      waitMeteorTimers.current.forEach(timer => window.clearTimeout(timer));
+      waitMeteorTimers.current = contacts.length ? meteorImpactBeats(cast.before, cast.resolved, contacts.map(contact => contact.uid))
+        .map((beat, i) => window.setTimeout(() => setWaitMeteor({ cast, heroes: beat.heroes }), contacts[i]!.at)) : [];
+      return;
+    }
     const damage = card.effects.find(effect => effect.kind === 'damage');
     const areaFire = isAreaFireSpell(card);
     if (card.type !== 'magic' || (!damage && !areaFire) || !cast.targets.length) return;
@@ -588,9 +641,11 @@ export const CombatView = ({
     })) : undefined;
     const shower = isBurnMeteorShower(card);
     const order = shower ? meteorTargetOrder(cast.before, cast.targets) : [...cast.targets];
+    const waves = !areaFire && damage?.target === 'all' ? Math.min(damage.hits, cast.impacts?.length ?? 1) : 1;
     const destinations = fireShots({
       origin, kind: areaFire ? 'fireball' : 'bolt', element: card.element,
-      targetUids: order, hits: 1, firePower: power, meteorShower: shower,
+      targetUids: order, hits: waves, firePower: power, meteorShower: shower,
+      ...(waves > 1 && { waveStaggerMs: LASTING_IMPACT_MS, startDelayMs: Math.max(0, waitMotion(cast.spell.cardId).flight - flightTimeOf('bolt')) }),
     });
     if (destinations?.size) setLastCard(current => current && { ...current, meteorPoints: destinations });
     if (shower && order.length > 1) {
@@ -609,17 +664,30 @@ export const CombatView = ({
         if (isAnimating || isShooting) return;
         const spell = realCombat.pendingWaitPlays?.find(play => play.id === action.waitId);
         if (!spell) return;
-        const resolved = skipWait(realCombat, spell.id, action.targetUid);
+        let impacts: readonly CombatState[] | undefined;
+        const capture = hasStaggeredSpellHits(spell.cardId) ? (states: readonly CombatState[]) => { impacts = states; } : undefined;
+        const resolved = skipWait(realCombat, spell.id, action.targetUid, capture);
         if (resolved === realCombat) return;
         const targets = presentationTargets(realCombat, resolved, spell, action.targetUid);
-        setManualWaitFlight({ spell, targets, origin, before: realCombat, resolved });
+        const cast = { spell, targets, origin, before: realCombat, resolved, ...(impacts && { impacts }) };
+        setManualWaitFlight(cast);
+        const hold = waitReleaseHoldMs(spell.cardId, targets.length);
+        if (impacts?.length) {
+          if (spell.cardId === 'winterbindArrow') impacts.forEach((beat, i) => {
+            const uid = demonArrowTarget(impacts?.[i - 1] ?? realCombat, beat);
+            if (uid !== undefined) fireShots({ kind: 'demonArrow', hits: 1, targetUids: [uid], ...(origin && { origin: cardTop(origin) }), startDelayMs: Math.max(0, hold + i * LASTING_IMPACT_MS - DEMON_ARROW_FALL_MS) });
+          });
+          waitMeteorTimers.current.forEach(timer => window.clearTimeout(timer));
+          waitMeteorTimers.current = impacts.map((beat, i) => window.setTimeout(() =>
+            setWaitMeteor({ cast, heroes: beat.heroes }), hold + i * LASTING_IMPACT_MS));
+        }
         setIsShooting(true);
         waitTimer.current = window.setTimeout(() => {
           waitTimer.current = undefined;
           setManualWaitFlight(undefined);
           setIsShooting(false);
           onAction(action);
-        }, waitReleaseHoldMs(spell.cardId, targets.length));
+        }, hold + (impacts?.length ?? 0) * LASTING_IMPACT_MS);
         return;
       }
       if (action.type === 'endTurn') {
@@ -697,7 +765,7 @@ export const CombatView = ({
       swing,
     ]
   );
-  const controls = useCombatControls(combat, routeAction);
+  const controls = useCombatControls(combat, routeAction, isAnimating || isShooting || wavePending);
   const cardFlights = useCardFlights(combat);
   const settings = <SettingsDialog className="self-center">{settingInputs}</SettingsDialog>;
   const [isPaused, setIsPaused] = useState(false);
@@ -715,13 +783,14 @@ export const CombatView = ({
     if (openPile) onPileClosed?.(openPile);
     setOpenPile(null);
   }, [openPile, onPileClosed]);
+  const impactDef = heroTurn.impactCardId ? getCard(heroTurn.impactCardId) : undefined;
   const pops = useHitPops(
     combat.heroes,
     combat.turn,
     heroTurn.isPlaying && !autoWaitFlight && !(combat.turn > realCombat.turn),
-    lastCard?.type,
-    lastCard?.element,
-    lastCard?.edge,
+    impactDef?.type ?? lastCard?.type,
+    impactDef?.element ?? lastCard?.element,
+    impactDef?.edge ?? lastCard?.edge,
     hitHistory,
     cardHits.strikeIndex,
     combat.fallen,
@@ -800,6 +869,18 @@ export const CombatView = ({
     }
   }, [pops, playerHits]);
   const { drag, draggedWait } = controls;
+  const { tapHero, disarmTrap, placeAt, tapCard, tapWait, pressCard } = controls;
+  const onTapHero = useCurrentEvent(tapHero);
+  const onDisarmTrap = useCurrentEvent(disarmTrap);
+  const onPlace = useCurrentEvent(placeAt);
+  const onTapCard = useCurrentEvent(tapCard);
+  const onSkipWait = useCurrentEvent(tapWait);
+  const onPressCard = useCurrentEvent(pressCard);
+  const hitIds = useMemo(() => ({
+    normal: lastHitIdsOf(pops),
+    burn: lastHitIdsOf(pops, 'burn'),
+    hex: lastHitIdsOf(pops, 'hex'),
+  }), [pops]);
   const draggedMove = drag?.handIndex === MOVEMENT_SLOT ? offeredMovement(combat) : null;
   const draggedIndex = drag?.handIndex;
   const draggedCardId = draggedIndex === undefined ? undefined : combat.hand[draggedIndex];
@@ -808,12 +889,14 @@ export const CombatView = ({
     fallbackTarget: soleTargetFor(combat, draggedCardId, draggedIndex),
   }), [combat, draggedCardId, draggedIndex]);
 
+  const landOfStorms = combat.lastingPlays?.find(active => active.cardId === 'stormBrand');
+
   return (
     <div
       ref={viewRef}
       className="dueling-table relative flex h-full w-full flex-col overflow-hidden"
     >
-      <SkyLightningLayer enemies={pops} player={playerHits} />
+      <SkyLightningLayer enemies={pops} player={playerHits} showShockGains={heroTurn.impactCardId === 'stormBrand' || manualWaitFlight?.spell.cardId === 'stormBrand'} />
       <div inert={!!bossEntrance.entering} className="table-field-frame relative flex min-h-0 flex-1 flex-col">
         <TopBar
           location={campaignLocation ?? bossArena?.name ?? mapName}
@@ -829,6 +912,7 @@ export const CombatView = ({
           onOpenCharacter={() => { setShowCharacter(true); onCharacterOpened?.(); }}
         />
         <StatusRow combatant={combat.player} timedBuffs={combat.timedBuffs}
+          whiteoutPulse={whiteout ? `${whiteout.expiresOnTurn}:${combat.turn}` : undefined}
           runBuff={combat.borrowedPowers?.length ? <BorrowedPowerBuff powers={combat.borrowedPowers} /> : undefined} />
         {/* BATTLEFIELD (fills the space between the plate and the band) */}
         <div className="relative flex min-h-0 flex-1 flex-col">
@@ -852,13 +936,14 @@ export const CombatView = ({
             aimOf={controls.aimOf}
             pickMarkerOf={controls.pickMarkerOf}
             acting={heroTurn.acting}
-            lastHitIds={lastHitIdsOf(pops)}
-            burnHitIds={lastHitIdsOf(pops, 'burn')}
-            hexHitIds={lastHitIdsOf(pops, 'hex')}
-            onTapHero={controls.tapHero}
-            onDisarmTrap={controls.disarmTrap}
+            lastHitIds={hitIds.normal}
+            burnHitIds={hitIds.burn}
+            hexHitIds={hitIds.hex}
+            onTapHero={onTapHero}
+            onDisarmTrap={onDisarmTrap}
             fieldObjects={combat.fieldObjects} fieldWindupUids={heroTurn.fieldWindupUids} cryobombsPriming={cardHits.cryobombsPriming ?? heroTurn.cryobombsPriming} fieldExplosions={combat.fieldExplosions} fieldHits={combat.fieldHits}
-            placementKind={controls.placementKind} placementSlots={controls.placementSlots} pickedPlacementSlots={controls.pickedPlacementSlots} activePlacementSlot={controls.activePlacementSlot} onPlace={controls.placeAt}
+            whiteoutCast={whiteout?.expiresOnTurn} stormBeat={landOfStorms && combat.turn}
+            placementKind={controls.placementKind} placementSlots={controls.placementSlots} pickedPlacementSlots={controls.pickedPlacementSlots} activePlacementSlot={controls.activePlacementSlot} onPlace={onPlace}
           />
           <HeroShots acting={heroTurn.acting} fieldHits={heroTurn.interceptedShots} />
           <PlayerShots shots={shots} sweeps={sweeps} />
@@ -899,11 +984,13 @@ export const CombatView = ({
           heldIndex={controls.heldIndex}
           imbueSlots={controls.imbueSlots}
           imbueAimedSlot={controls.imbueAimedSlot}
-          onTapCard={controls.tapCard}
-          onSkipWait={controls.tapWait}
+          onTapCard={onTapCard}
+          onSkipWait={onSkipWait}
+          lastingGlow={heroTurn.isPlaying}
+          demonVolleyPlaying={heroTurn.demonVolleyPlaying}
           waitSkipDisabled={isAnimating || isShooting || !!wavePending}
           releasingWaitId={waitFlight?.spell.id}
-          onPressCard={controls.pressCard}
+          onPressCard={onPressCard}
           draggedIndex={drag?.handIndex ?? null}
           getLastDraggedBox={controls.getLastDraggedBox}
         />
@@ -941,10 +1028,12 @@ export const CombatView = ({
         <>
           <DraggedCard
             cardId={draggedCardId}
+            imbues={cardImbuesAt(combat, drag.handIndex)}
             usesSpent={(draggedCardId && combat.usesSpent[draggedCardId]) ?? 0}
             fatigue={draggedCardId ? fatigueAt(combat, drag.handIndex) : 0}
             killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
             attacker={dragPreview?.player ?? combat.player}
+            boardBurn={draggedCardId === 'wraithFlamelance' ? flamelanceBurnTotal(combat.heroes) : undefined}
             target={combat.heroes.find((unit) => unit.uid === controls.hoverUid) ??
               dragPreview?.fallbackTarget}
             box={drag.card}
@@ -970,6 +1059,8 @@ export const CombatView = ({
         />
       )}
       <CardFlights flights={cardFlights} />
+      {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} />}
+      {dragonfire && dragonfire.cast === waitFlight && <DragonfireLayer flames={dragonfire.flames} />}
       {waitFlight && <WaitRelease key={waitFlight.spell.id} cast={waitFlight} combat={combat} viewRef={viewRef} onLaunch={fireWaitShots} />}
       {/* A TURN OR A CARD'S HITS ARE PLAYING: SWALLOW TAPS UNTIL DONE */}
       {/* HITS ON YOU LAND ON THE WHOLE SCREEN */}

@@ -6,7 +6,9 @@
 // ===================================================================
 
 import { FIELD_OBJECTS, fieldObjectDamage, iceWardGuard } from '../game/fieldObjects.ts';
-import { afflictionAmount } from '../game/combatant.ts';
+import { healEffectBase, healingAmount } from '../game/character.ts';
+import { afflictionAmount, buffedAttackDamage, guardAmount } from '../game/combatant.ts';
+import { randomOutcomeCard, randomOutcomes } from '../game/randomEffects.ts';
 import {
   ALL_CARD_IDS,
   getCard,
@@ -16,11 +18,13 @@ import {
 } from '../game/cards.ts';
 import {
   BATTLEFIELD_COLUMNS,
+  DEFAULT_PIERCE_COUNT,
   ELEMENT_ON_HIT,
   KNOCKBACK_DAMAGE_PER_ROW,
   REFLECT_DAMAGE_FACTOR,
   MOMENTUM_DAMAGE_FACTOR,
   STACKING_BUFF_TURNS,
+  empowerPercent,
   TIERED_CUT_BY_TIER,
 } from '../game/rules.ts';
 import type {
@@ -115,6 +119,27 @@ const priceHex = (config: CostCurveConfig, stacks: number): number => {
     hexPrimedChance * hexOnPrimedValue(config, hexOnTarget, stacks);
 };
 
+/** Price only the extra stacks each follow-up gains while Vex is active. */
+export const vexValue = (config: CostCurveConfig, stacks: number): number => {
+  const { battle } = config;
+  // Compare against a representative application of each supported affliction.
+  const followups: [number, (amount: number) => number][] = [
+    [battle.hexOnTarget, amount => priceHex(config, amount)],
+    [battle.bleedOnTarget, amount => bleedValue(config, amount)],
+    [battle.shockOnTarget, amount => shockValue(config, amount)],
+    [3, amount => poisonValue(config, amount)],
+    [3, burnValue],
+    [3, amount => frostPreventionValue(config, amount)],
+  ];
+  let total = 0;
+  for (let turn = 0; turn < Math.min(stacks, battle.afflictionTurnsLeft); turn += 1) {
+    const bonus = stacks - turn; // Vex loses one stack each turn.
+    const marginal = followups.reduce((sum, [base, price]) => sum + price(base + bonus) - price(base), 0);
+    total += marginal / followups.length * config.prices.vexApplicationsPerTurn * battle.delayKeptPerTurn ** turn;
+  }
+  return total;
+};
+
 /** Disrupt and forced movement set off a hexed target's Hex (no new stacks). */
 const hexTriggerBonus = (config: CostCurveConfig): number =>
   config.battle.hexPrimedChance * hexTriggerValue(config, config.battle.hexOnTarget);
@@ -156,6 +181,8 @@ const priceBuff = (
       return amount * config.prices.reinforcedGuardCards;
     case 'bane':
       return amount * config.prices.baneAfflictionsLeft;
+    case 'empower':
+      return empowerPercent(amount) / 100 * config.battle.afflictionDamagePerTurn * STACKING_BUFF_TURNS;
     case 'instinct':
       return (
         (TIERED_CUT_BY_TIER[Math.min(amount, TIERED_CUT_BY_TIER.length - 1)] ?? 0) *
@@ -172,9 +199,11 @@ const priceBuff = (
     case 'reflect':
       // First-pass estimate: one average incoming attack per charge.
       return amount * (config.battle.incomingPerTurn / config.battle.heroesInReach) * REFLECT_DAMAGE_FACTOR;
-    case 'sear':
-      // One round of retaliation. Use the same Burn model as the Fire cards.
-      return burnValue(amount) * config.battle.heroesInReach;
+    case 'retaliate': {
+      const perEnemy = effect.retaliateWith === 'burn' ? burnValue(amount)
+        : effect.retaliateWith === 'bleed' ? bleedValue(config, amount) : amount;
+      return perEnemy * config.battle.heroesInReach * (effect.untilNextTurn ? 1 : 2);
+    }
     case 'thorns':
       // Estimate attacks that connect over two enemy turns.
       return amount * config.battle.heroesInReach * 2;
@@ -196,29 +225,34 @@ const priceHostile = (
       const guardBonus = effect.guardBonus
         ? Math.min(effect.guardBonus.max, Math.floor(battle.incomingPerTurn * 0.5 * effect.guardBonus.percent / 100))
         : 0;
-      return (effect.amount + guardBonus) * effect.hits * context.damageScale * aim * area;
+      const stacks = effect.fromAfflictions ? battle.bleedOnTarget + battle.hexOnTarget + battle.shockOnTarget : 0;
+      return (effect.amount + guardBonus + stacks) * effect.hits * context.damageScale * aim * area;
     }
     case 'hex':
-      return priceHex(config, effect.amount * context.afflictionHits) * area;
+      return priceHex(config, effect.amount * context.afflictionHits) * area * (effect.hits ?? 1) * (effect.target === 'random' ? battle.randomAim : 1);
     case 'burn':
-      return burnValue(effect.amount * context.afflictionHits) * area;
+      if (effect.recastBurn) {
+        const perEnemy = battle.burnPerEnemyForFinisher;
+        const consumedTicks = (burnValue(perEnemy) - perEnemy) * battle.heroesInReach;
+        return burnValue(perEnemy * battle.heroesInReach) * area - consumedTicks;
+      }
+      return effect.self ? -burnValue(effect.amount) : burnValue(effect.amount * context.afflictionHits) * area;
     case 'poison':
       // Per-hit stacks add up first: Poison grows with the square of the stack.
       return poisonValue(config, effect.amount * context.afflictionHits) * area;
     case 'bleed':
       return bleedValue(config, effect.amount * context.afflictionHits) * area;
     case 'shock':
-      return shockValue(config, effect.amount * context.afflictionHits) * area;
+      return shockValue(config, effect.amount * context.afflictionHits) * area * (effect.hits ?? 1) * (effect.target === 'random' ? battle.randomAim : 1);
     case 'frost':
+      if (effect.fieldWide) return frostPreventionValue(config, effect.amount) * Math.max(0, area - 1);
       return frostPreventionValue(config, effect.amount * context.afflictionHits) * area;
     case 'weaken':
       return weakenValue(config, effect.amount) * area;
     case 'enfeeble':
-      return enfeebleValue(config, effect.times ?? 1, STACKING_BUFF_TURNS) * area;
+      return (enfeebleValue(config, effect.times ?? 1, STACKING_BUFF_TURNS) + hexTriggerBonus(config)) * area;
     case 'vex':
-      return effect.amount * config.prices.vexPerStack * area;
-    case 'scramble':
-      return effect.amount * config.prices.scrambleShare * battle.heroHitDamage * area;
+      return (vexValue(config, effect.amount) + hexTriggerBonus(config)) * area;
     case 'malaise':
       return effect.amount * config.prices.malaisePerTurn * area;
     case 'pin':
@@ -226,14 +260,23 @@ const priceHostile = (
     case 'dispel':
       return effect.amount * config.prices.dispelPerBuff * area;
     case 'disrupt':
-      return (effect.amount * config.prices.disruptPerStack + hexTriggerBonus(config)) * area;
+      return (effect.amount * config.prices.disruptPerStack + hexTriggerBonus(config)) * area * (effect.hits ?? 1);
+    case 'shuffle':
+      return (config.prices.movePerRow + hexTriggerBonus(config)) * (effect.target === 'all' ? area : 2);
     case 'reap':
       return effect.multiplier * (effect.consumeBleed ? battle.bleedOnTarget : battle.hexOnTarget);
-    case 'amplify':
-      // Overcharge doubles Shock on every shocked hero in reach.
-      return shockValue(config, battle.shockOnTarget * (effect.factor - 1)) * targetScale(config, 'all', true);
+    case 'amplify': {
+      const targets = targetScale(config, effect.target, true);
+      if (effect.status === 'burn') {
+        const stacks = battle.burnPerEnemyForFinisher;
+        const boosted = stacks * effect.factor;
+        return ((burnValue(boosted) - boosted) - (burnValue(stacks) - stacks)) * targets;
+      }
+      return shockValue(config, battle.shockOnTarget * (effect.factor - 1)) * targets;
+    }
     case 'displacement':
-      return effect.amount * config.prices.movePerRow + hexTriggerBonus(config);
+      return effect.disrupt === undefined ? effect.amount * config.prices.movePerRow + hexTriggerBonus(config)
+        : effect.amount * area * (config.prices.movePerRow + effect.disrupt * config.prices.disruptPerStack + hexTriggerBonus(config));
     case 'pull':
     case 'push':
       return priceForcedMove(config, effect, context);
@@ -251,6 +294,8 @@ const ESTIMATED_GOLEM_TARGETS = 2;
 const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Combatant): number => {
   const { prices, movement, curve } = config;
   switch (effect.kind) {
+    case 'repair':
+      return effect.amount * config.battle.incomingPerTurn * PLACE_RANGE_PRESSURE_SHARE * prices.guard;
     case 'place': {
       const object = FIELD_OBJECTS[effect.object];
       if ('onEntry' in object) {
@@ -260,6 +305,7 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Comb
       }
       if ('turnAttack' in object) return effect.count * fieldObjectDamage(effect.object, owner) * ESTIMATED_GOLEM_ATTACKS * ESTIMATED_GOLEM_TARGETS * PLACE_EXPLOSION_REALIZATION;
       if ('wrathAura' in object) return effect.count * object.wrathAura * config.buffHitsLeft.wrath;
+      if ('supplyOnEmpty' in object) return effect.count * (object.supplyOnEmpty.energy * config.movement.meleeCardDamage * .3 + object.supplyOnEmpty.draw * prices.draw) * PLACE_EXPLOSION_REALIZATION;
       if ('triggeredGuard' in object) return effect.count * iceWardGuard(owner) * object.triggerHits * prices.guard;
       if (!object.onDeath) {
         const coverage = Math.min(1, effect.count / BATTLEFIELD_COLUMNS);
@@ -273,13 +319,17 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Comb
     case 'guard':
       return effect.amount * prices.guard;
     case 'heal':
-      return effect.amount * prices.heal;
+      return (effect.percentMaxHp ? healingAmount(healEffectBase(effect, owner?.maxHp), owner) : effect.amount) * prices.heal;
     case 'brace':
       return effect.amount * prices.bracePerStack;
     case 'cleanse':
       return prices.cleanse;
     case 'draw':
       return effect.amount * prices.draw;
+    case 'fatigue':
+      return -effect.amount * prices.draw;
+    case 'strained':
+      return -effect.amount * (effect.turns ?? 1) * curve.energyValue;
     case 'energy':
       return effect.amount * curve.energyValue;
     case 'armor':
@@ -289,26 +339,52 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Comb
     case 'wrath':
       return fightBuffValue(config, effect.amount, config.buffHitsLeft.wrath);
     case 'protect':
-      return (TIERED_CUT_BY_TIER[1] ?? 0) * config.battle.incomingPerTurn * STACKING_BUFF_TURNS;
+      return (TIERED_CUT_BY_TIER[effect.tier ?? 1] ?? 0) * config.battle.incomingPerTurn * (effect.turns ?? STACKING_BUFF_TURNS);
     case 'buff':
-      return priceBuff(config, effect);
+      return priceBuff(config, effect) + (effect.buff === 'thorns' && effect.inflictsBleed
+        ? bleedValue(config, effect.amount) * config.battle.heroesInReach : 0);
     case 'rush':
       return (
         freeMoveValue(config) +
         (effect.amount - 1) * curve.energyValue * movement.avgButtonEnergy * movement.secondMoveUsefulChance
       );
     case 'charge':
+      return curve.energyValue * movement.streakEnergySaved + Math.max(0, (effect.rows ?? 1) - 1) * movement.extraRowsValue;
     case 'backStep':
       // Same move as the button for the same energy: it only saves the streak.
       return curve.energyValue * movement.streakEnergySaved;
     case 'momentum':
-      return (MOMENTUM_DAMAGE_FACTOR - 1) * movement.meleeCardDamage * movement.meleeFollowsChance;
+      return (effect.doubleDamage ? 2 - MOMENTUM_DAMAGE_FACTOR : MOMENTUM_DAMAGE_FACTOR - 1) *
+        movement.meleeCardDamage * movement.meleeFollowsChance;
     case 'move':
       return movement.extraRowsValue;
     default:
       return 0;
   }
 };
+
+/** Average the same eligible outcomes the engine rolls for each hit. */
+function randomEffectValue(config: CostCurveConfig, card: CardDef, random: Extract<CardEffect, { kind: 'random' }>, owner?: Combatant): number {
+  const outcomes = randomOutcomes(random.amount);
+  const sum = outcomes.reduce((total, outcome) => {
+    const { effect, profile } = outcome;
+    const typed = randomOutcomeCard(card, outcome);
+    const value = effect.kind === 'damage' && owner
+      ? { ...effect, amount: buffedAttackDamage(effect.amount, owner, typed.type, false, 1, typed.edge) }
+      : effect.kind === 'guard' && owner ? { ...effect, amount: guardAmount(effect.amount, owner, 1) }
+      : effect.kind === 'heal' && owner ? { ...effect, amount: healingAmount(effect.amount, owner) }
+      : effect;
+    const points = priceBaseEffect(config, value, { reach: typed.reach, afflictionHits: 1, damageScale: 1, cardDamage: 0 }, owner);
+    const elemental = profile?.element && value.kind === 'damage'
+      ? elementValuePart(config, { ...typed, targets: 1, effects: [value], lastingTurns: 1 }, owner).reduce((s, part) => s + part.points, 0)
+      : 0;
+    return total + points + elemental;
+  }, 0);
+  const base = owner && random.baseDamage
+    ? buffedAttackDamage(random.baseDamage, owner, card.type, false, hitsPerPlay(card), card.edge)
+    : random.baseDamage ?? 0;
+  return random.hits * (base + sum / outcomes.length);
+}
 
 /** Prices one base effect: hostile first, then villain-side. */
 const priceBaseEffect = (
@@ -334,6 +410,17 @@ export const keywordValue = (
       return freeMove;
     case 'rampage':
       return keywords.rampageKillChance * freeMove + keywords.rampageShare * damage;
+    case 'penetrate':
+      return Math.min(keywords.piercingFlat, damage * keywords.piercingShare);
+    case 'line':
+      return damage * 0.8; // A chosen row can hit additional enemies.
+    case 'randomAim':
+      return -0.15 * damage; // Giving up manual aim is a tradeoff.
+    case 'allEnemyAim':
+      return 1.15 * damage; // A typical fight has a little over one extra eligible enemy.
+    case 'extraHit':
+      // Estimate one repeated hit, not another full attack.
+      return damage * 0.65;
     case 'piercing':
       return keywords.piercingShare * damage + keywords.piercingFlat;
     case 'longRange':
@@ -342,6 +429,8 @@ export const keywordValue = (
       return keywords.hold;
     case 'enchant':
       return 0; // Its battle-long grant is already valued by the buff effect.
+    case 'lasting':
+      return 0; // Included in the repeated effect value.
     case 'wait':
       return 0; // Prepaid Wait discounts the eventual payoff rather than adding Energy.
     case 'remove':
@@ -361,9 +450,17 @@ const priceImbue = (
 ): ValuePart => {
   const { playsLeft, hitsPerPlay } = config.imbue;
   const { gift } = effect;
+  if (gift.kind === 'damageTrade') return {
+    label: 'imbue energy discount',
+    points: (gift.costReduction * config.movement.meleeCardDamage * 0.3 - config.movement.meleeCardDamage * hitsPerPlay * (100 - gift.damagePercent) / 100) * playsLeft,
+  };
   if (gift.kind === 'keyword') {
     const points = keywordValue(config, gift.keyword, config.movement.meleeCardDamage);
-    return { label: `imbue ${gift.keyword}`, points: points * playsLeft };
+    // The first extra enemy is the benchmark; further aligned enemies are less common.
+    const pierceDepth = gift.keyword === 'piercing'
+      ? Math.max(0, (gift.pierceCount ?? DEFAULT_PIERCE_COUNT) - 1) : 0;
+    const deeperChain = pierceDepth * config.movement.meleeCardDamage * config.keywords.piercingShare * 0.5;
+    return { label: `imbue ${gift.keyword}`, points: (points + deeperChain) * playsLeft };
   }
   const context: EffectContext = {
     reach: true,
@@ -378,7 +475,7 @@ const priceImbue = (
 // --- CARDS ---
 /** Labels a priced effect ("damage", "buff might", "hex"). */
 const effectLabel = (effect: BaseCardEffect): string =>
-  effect.kind === 'buff' ? effect.buff : effect.kind;
+  effect.kind === 'buff' ? (effect.buff === 'retaliate' && effect.retaliateWith ? 'retaliate: ' + effect.retaliateWith : effect.buff) : effect.kind;
 
 /** Raw damage a card deals a play (every hit, every pick), for Knockback impact. */
 const cardDamageOf = (card: CardDef): number =>
@@ -393,18 +490,37 @@ export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: C
     damageScale: card.targets,
     cardDamage: cardDamageOf(card),
   };
-  const effectParts = card.effects.map((effect) =>
-    effect.kind === 'imbue'
-      ? priceImbue(config, effect)
-      : { label: effectLabel(effect), points: priceBaseEffect(config, effect, context, owner) }
-  );
+  const pulses = Array.from({ length: card.lastingTurns ?? 1 }, (_, turn) => config.battle.prepaidWaitKeptPerTurn ** turn).reduce((sum, pulse) => sum + pulse, 0);
+  let singleTargetVex = 0;
+  const hasAttack = card.effects.some(effect => effect.kind === 'damage');
+  const effectParts = card.effects.map(effect => {
+    if (effect.kind === 'imbue') return priceImbue(config, effect);
+    if (effect.kind === 'random') return { label: 'expected Random', points: randomEffectValue(config, card, effect, owner) * pulses };
+    const sameTargetAffliction = !hasAttack && 'target' in effect && effect.target === 'one' && (
+      effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'burn' ||
+      effect.kind === 'frost' || effect.kind === 'bleed' || effect.kind === 'shock'
+    );
+    const priced = sameTargetAffliction && singleTargetVex > 0
+      ? { ...effect, amount: effect.amount + singleTargetVex } : effect;
+    if (!hasAttack && effect.kind === 'vex' && effect.target === 'one') singleTargetVex += effect.amount;
+    return { label: effectLabel(effect), points: priceBaseEffect(config, priced, context, owner) * pulses };
+  });
   const damage = effectParts
     .filter((part) => part.label === 'damage')
     .reduce((sum, part) => sum + part.points, 0);
+  const linePayload = effectParts.reduce((sum, part, index) => {
+    const effect = card.effects[index];
+    return effect && 'target' in effect && effect.target === 'one' &&
+      ['damage', 'burn', 'hex', 'vex', 'weaken', 'poison', 'frost', 'bleed', 'shock'].includes(effect.kind)
+      ? sum + part.points : sum;
+  }, 0);
   const elementPart = elementValuePart(config, card, owner);
-  const keywordParts = card.keywords.filter(keyword => keyword !== 'wait' && keyword !== 'enchant').map((keyword) => ({
+  const keywordParts = card.keywords.filter(keyword => keyword !== 'wait' && keyword !== 'lasting' && keyword !== 'enchant' &&
+    !(keyword === 'piercing' && card.backlineOnly && card.keywords.includes('penetrate'))).map((keyword) => ({
     label: keyword === 'exhaust' ? 'remove' : keyword,
-    points: keywordValue(config, keyword, damage),
+    points: keyword === 'piercing' && card.effects.some(effect => effect.kind === 'burn' && effect.recastBurn)
+      ? burnValue(config.battle.burnPerEnemyForFinisher * config.battle.heroesInReach) * config.keywords.piercingShare * (1 + 0.5 * Math.max(0, (card.pierceCount ?? DEFAULT_PIERCE_COUNT) - 1)) * pulses
+      : keywordValue(config, card.backlineOnly && keyword === 'piercing' ? 'penetrate' : keyword, keyword === 'line' ? linePayload : damage),
   }));
   const killPart = card.costReductionPerKill
     ? [{ label: 'cheaper per kill', points: config.keywords.cheaperPerKill }]
@@ -412,9 +528,24 @@ export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: C
   const momentum = card.momentumBonus;
   const momentumPart = momentum ? [{ label: 'Momentum ' + momentum.kind,
     points: priceBaseEffect(config, momentum, context, owner) * config.movement.meleeFollowsChance }] : [];
-  // The next play still costs Energy: price the repeat as flexible access, not free damage.
+  // Paid replays give access to a card, but a zero-Energy replay can realize its
+  // effects again immediately, without spending Energy or drawing another card.
   const repeat = card.repeatAfterPlay;
-  const repeatPart = repeat ? [{ label: repeat.name, points: repeat.count * config.prices.draw / 2 }] : [];
+  const freeReplay = repeat && card.cost === 0 && !card.hpCost && !card.hpCostPercent && !card.waitTurns && !card.lastingTurns &&
+    !card.uses && !card.keywords.includes('remove') && !card.keywords.includes('exhaust');
+  const repeatPart = !repeat ? [] : freeReplay
+    ? effectParts.map((part, index) => {
+      const effect = card.effects[index];
+      // Two applications before a follow-up attack use one larger Bleed stack.
+      const combinedBleed = effect?.kind === 'bleed' && !card.effects.some(effect => effect.kind === 'damage');
+      return {
+        label: `${repeat.name}: ${part.label}`,
+        points: combinedBleed
+          ? priceBaseEffect(config, { ...effect, amount: effect.amount * (repeat.count + 1) }, context, owner) - part.points
+          : part.points * repeat.count,
+      };
+    })
+    : [{ label: repeat.name, points: repeat.count * config.prices.draw / 2 }];
   return [...effectParts, ...elementPart, ...keywordParts, ...killPart, ...momentumPart, ...repeatPart];
 };
 

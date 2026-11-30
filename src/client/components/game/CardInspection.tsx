@@ -62,7 +62,7 @@ export const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => voi
                 data-card-condition={condition?.label}>
                 {damage && <DamageIcon kind={damage.kind} isBuff={damage.text.startsWith('Damage +')} />}
                 {!isCardModifier(line) && !condition && <CardRuleIcon line={line} />}
-                {isCardModifier(line) ? <i>{line}</i> : condition ? <u>{line}</u> : damage?.text ?? line}
+                {isCardModifier(line) ? <i>{line}</i> : condition ? <u>{line}</u> : damage?.text ?? (line.startsWith('& ') ? line.slice(2) : line)}
               </p>;
             })}
           </div>

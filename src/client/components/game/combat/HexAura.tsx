@@ -1,7 +1,7 @@
 // ===================================================================
 // HEX AURA
 // The Hex sigil stays visible while a unit is cursed. Status icons show stacks.
-// It stays armed until Hex, Disrupt, or forced movement triggers it.
+// It stays armed until Hex, Vex, Enfeeble, Disrupt, or forced movement triggers it.
 // ===================================================================
 
 import { HexSigil } from './HexSigil';

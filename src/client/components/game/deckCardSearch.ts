@@ -41,7 +41,6 @@ const keywordLabels = (keyword: CardKeyword): string[] => {
   const label = KEYWORD_INFO[keyword].label;
   if (keyword === 'rampage') return [label, 'Charge', 'Momentum'];
   if (keyword === 'charge') return [label, 'Momentum'];
-  if (keyword === 'distance') return [label, 'Back Step'];
   return [label];
 };
 
@@ -52,7 +51,7 @@ const effectLabels = (effect: CardEffect): string[] => {
       'Imbue',
       ...(effect.gift.kind === 'keyword'
         ? keywordLabels(effect.gift.keyword)
-        : effectLabels(effect.gift.effect)),
+        : effect.gift.kind === 'damageTrade' ? ['Energy', 'Damage'] : effectLabels(effect.gift.effect)),
     ];
   if (effect.kind === 'buff') {
     const grant = BUFF_KEYWORDS.find((entry) => entry.buff === effect.buff);
@@ -67,7 +66,7 @@ const effectLabels = (effect: CardEffect): string[] => {
   if (effect.kind === 'amplify')
     return ['Amplify', STATUS_INFO[effect.status].label];
   const aliases: Partial<Record<CardEffect['kind'], string>> = {
-    backStep: 'Back Step',
+    backStep: 'Backstep',
     push: 'Knockback',
     protect: 'Protection',
   };

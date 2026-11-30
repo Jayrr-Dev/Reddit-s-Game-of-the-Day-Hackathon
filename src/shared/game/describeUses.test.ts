@@ -2,11 +2,21 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { describeCard, describeCardUse } from './describe.ts';
 import { createCombatant } from './combatant.ts';
+import { ALL_CARD_IDS, getCard } from './cards.ts';
+
+void test('every Use card puts Destroy after use in the tooltip only', () => {
+  for (const id of ALL_CARD_IDS) {
+    const lines = describeCard(id);
+    assert.ok(lines.every(line => !line.includes('Destroy after use')), id);
+    assert.equal(lines.some(line => /\bUses? \d+\/\d+/.test(line)), getCard(id).keywords.includes('exhaust'), id);
+    if (getCard(id).keywords.includes('exhaust')) assert.match(describeCardUse(id)?.description ?? '', /\nDestroy after use/, id);
+  }
+});
 
 void test('Uses tooltip matches one-use potions, three-use potions, and spent uses', () => {
   assert.ok(describeCard('healingPotion').includes('Uses 1/1'));
   assert.equal(describeCardUse('healingPotion')?.label, 'Uses');
-  assert.match(describeCardUse('healingPotion')?.description ?? '', /\*\*Remove\*\*/);
+  assert.match(describeCardUse('healingPotion')?.description ?? '', /Destroy after use/);
   assert.match(describeCardUse('healingPotion')?.description ?? '', /\*\*1\*\* play left/);
   assert.match(describeCardUse('rushPotion')?.description ?? '', /\*\*3\*\* plays left/);
   assert.ok(describeCard('rushPotion', undefined, undefined, 1).includes('Uses 2/3'));

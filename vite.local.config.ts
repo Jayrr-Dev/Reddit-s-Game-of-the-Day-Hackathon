@@ -11,4 +11,10 @@ export default defineConfig({
   cacheDir: fileURLToPath(new URL('./dist/local-vite-cache', import.meta.url)),
   plugins: [react(), tailwind(), localPreview()],
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
+  preview: { host: '127.0.0.1', port: 5174, strictPort: true },
+  build: {
+    outDir: fileURLToPath(new URL('./dist/local-stable', import.meta.url)),
+    emptyOutDir: true,
+    rolldownOptions: { input: fileURLToPath(new URL('./src/client/game.html', import.meta.url)) },
+  },
 });

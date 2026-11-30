@@ -22,11 +22,13 @@ export function groupTrainingScenariosByRegion(scenarios: readonly SandboxScenar
   const groups = CAMPAIGN_REGION_NAMES.map((label, index) => ({
     id: 'region-' + index, label, scenarios: [] as SandboxScenario[],
   }));
+  const playtest = { id: 'playtest', label: 'Playtest', scenarios: [] as SandboxScenario[] };
   const other = { id: 'practice', label: 'General Practice', scenarios: [] as SandboxScenario[] };
   for (const scenario of scenarios) {
+    if (scenario.adminOnly) { playtest.scenarios.push(scenario); continue; }
     const region = trainingScenarioRegion(scenario);
     const group = region === undefined ? other : groups[region] ?? other;
     group.scenarios.push(scenario);
   }
-  return [...groups, other].filter(group => group.scenarios.length > 0);
+  return [playtest, ...groups, other].filter(group => group.scenarios.length > 0);
 }

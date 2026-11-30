@@ -126,8 +126,12 @@ export type CardTraits = {
   costReductionPerKill?: number;
   keywords?: readonly CardKeyword[];
   pierceCount?: number;
+  backlineOnly?: true;
+  targetsAloft?: true;
   waitTurns?: number;
+  lastingTurns?: number;
   hpCost?: number;
+  hpCostPercent?: number;
   momentumBonus?: CardDef['momentumBonus'];
   repeatAfterPlay?: CardDef['repeatAfterPlay'];
   targets?: number;
@@ -167,25 +171,29 @@ const REACHING_TYPES: ReadonlySet<CardType> = new Set([
   'curse',
 ]);
 
-/** Builds a card definition; its reach comes from its type. */
+/** Builds a card definition. Reach comes from type; Imbue costs follow their own rarity ladder. */
 const card = (
   name: string,
   type: CardType,
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, edge, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, waitTurns, hpCost, momentumBonus, repeatAfterPlay, retired, trainingOnly }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, edge, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, hpCost, hpCostPercent, momentumBonus, repeatAfterPlay, retired, trainingOnly }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
   pool: type === 'imbue' || effects.some((effect) => effect.kind === 'imbue') ? 'neutral' : pool ?? 'player',
-  cost,
+  cost: type !== 'imbue' ? cost : rarity === 'legendary' ? 4 : rarity === 'epic' ? 3 : rarity === 'rare' ? 2 : 1,
   rarity,
   effects,
-  keywords: waitTurns ? [...keywords, 'wait'] : keywords,
+  keywords: keywords.concat(waitTurns ? ['wait'] : [], lastingTurns ? ['lasting'] : []),
   ...(pierceCount !== undefined ? { pierceCount } : {}),
+  ...(backlineOnly && { backlineOnly }),
+  ...(targetsAloft && { targetsAloft }),
   ...(waitTurns && { waitTurns }),
-  ...(hpCost && { hpCost }),
+  ...(lastingTurns && { lastingTurns }),
+  ...((hpCost || (!hpCostPercent && type === 'imbue' && rarity === 'epic' && !effects.some(effect => effect.kind === 'imbue' && effect.gift.kind === 'damageTrade'))) && { hpCost: hpCost ?? 2 }),
+  ...(hpCostPercent && { hpCostPercent }),
   ...(momentumBonus && { momentumBonus }),
   ...(repeatAfterPlay && { repeatAfterPlay }),
   ...(element ? { element } : {}),
@@ -247,7 +255,7 @@ export const CARDS = {
     [energy(2), draw(1)],
     EXHAUSTS
   ),
-  // Hex triggers on reapplication, Disrupt, or forced displacement, then halves.
+  // Hex triggers on reapplication, Disrupt, or forced displacement without consuming stacks.
   mourningCurse: card('Mourning Curse', 'curse', 1, 'basic', [hex(3)]),
   chainsOfGrief: card('Chains of Grief', 'curse', 1, 'basic', [
     hex(2),
@@ -268,14 +276,13 @@ export const CARDS = {
   whisperHex: card('Whisper Hex', 'curse', 0, 'common', [hex(3)]),
   lesserHex: card('Lesser Hex', 'curse', 0, 'common', [hex(1)]),
   vexingWord: card('Vexing Word', 'curse', 1, 'common', [
-    hex(2),
-    { kind: 'vex', amount: 3, target: 'one' },
+    { kind: 'vex', amount: 1, target: 'one' },
   ]),
   quickJab: card('Quick Jab', 'melee', 0, 'common', [hit(3), draw(1)], {
     ...RAMPAGES,
     ...BLUNT,
   }),
-  sneer: card('Sneer', 'curse', 1, 'common', [guard(5), weaken(1), hex(1)]),
+  sneer: card('Sneer', 'curse', 1, 'common', [guard(5), weaken(2), push(1)]),
   fortressOfSpite: card('Fortress of Spite', 'defend', 2, 'common', [
     guard(14),
   ]),
@@ -376,34 +383,33 @@ export const CARDS = {
   ),
   // IMBUE: grant another card in hand a keyword or an effect
   holdFast: card('Hold Fast', 'imbue', 0, 'common', [imbue(giftHold)]),
-  barbedTip: card('Barbed Tip', 'imbue', 0, 'common', [
-    imbue({ kind: 'keyword', keyword: 'piercing' }),
+  barbedTip: card('Barbed Tip', 'imbue', 2, 'rare', [
+    imbue({ kind: 'keyword', keyword: 'piercing', pierceCount: 1 }),
   ]),
   emberRune: card('Ember Rune', 'imbue', 2, 'epic', [
-    imbue(giftOf({ kind: 'burn', amount: 4, target: 'one' })),
+    imbue(giftOf({ kind: 'burn', amount: 3, target: 'one' })),
   ]),
   keenEdge: card('Keen Edge', 'imbue', 1, 'common', [
-    imbue(giftOf({ kind: 'damage', amount: 5, hits: 1, target: 'one' })),
+    imbue(giftOf({ kind: 'damage', amount: 3, hits: 1, target: 'one' })),
   ]),
   // BLEED with no blow: opens wounds that every later hit tears at.
-  hemorrhage: card('Hemorrhage', 'curse', 0, 'uncommon', [bleed(5), hex(1)]),
+  hemorrhage: card('Call Banshees', 'curse', 0, 'uncommon', [{ kind: 'hex', amount: 1, target: 'random', hits: 3 }], { waitTurns: 2 }),
   // Ids venomCoat/venomDart stay for old saves; both lay Poison (Venom is its own status).
   venomCoat: card('Poison Coat', 'imbue', 1, 'common', [
-    imbue(giftOf({ kind: 'poison', amount: 3, target: 'one' })),
+    imbue(giftOf({ kind: 'poison', amount: 2, target: 'one' })),
   ]),
   // AFFLICTIONS: one card each for Poison, Frost, Shock and Enfeeble
   sapStrength: card('Sap Strength', 'curse', 1, 'common', [
     { kind: 'enfeeble', target: 'one' },
     hex(1),
   ]),
-  sap: card('Sap', 'curse', 1, 'uncommon', [
+  sap: card('Sap', 'curse', 2, 'uncommon', [
     { kind: 'enfeeble', target: 'one', times: 3 },
-    hex(1),
   ]),
   venomDart: card('Poison Dart', 'range', 1, 'common', [hit(3), poison(4)]),
   frostBolt: card('Frost Bolt', 'magic', 0, 'common', [hit(3, 2)], ICE),
   // HEALING SPELLS: reusable Magic heals (unlike the Exhaust potions)
-  mend: card('Mend', 'magic', 1, 'common', [heal(7)], HEALING),
+  mend: card('Mend', 'magic', 1, 'common', [{ kind: 'heal', amount: 10, percentMaxHp: true }], HEALING),
   siphonBolt: card(
     'Siphon Bolt',
     'magic',
@@ -474,8 +480,8 @@ export const CARDS = {
     { kind: 'rush', amount: 2 },
     draw(2), guard(2),
   ]),
-  instinct: card('Instinct', 'buff', 1, 'uncommon', [buff('instinct', 1), draw(1)]),
-  bane: card('Bane', 'buff', 1, 'uncommon', [buff('bane', 3)], REMOVES),
+  instinct: card('Quick Instincts', 'buff', 1, 'uncommon', [buff('instinct', 1), draw(1)]),
+  bane: card('Cursed Bane', 'buff', 1, 'uncommon', [buff('bane', 1)], REMOVES),
   plateArmor: card(
     'Plate Armor',
     'buff',
@@ -487,10 +493,10 @@ export const CARDS = {
   // Curse the target first so the pull can trigger the freshly applied Hex.
   forcePull: card('Force Pull', 'curse', 1, 'uncommon', [hex(2), pull(2)]),
   forcePush: card('Force Push', 'curse', 1, 'uncommon', [knockback(2), hex(2)]),
-  convergence: card('Convergence', 'curse', 4, 'rare', [pull(2, 'all'), hex(3, 'all')]),
-  divergence: card('Divergence', 'curse', 4, 'rare', [knockback(2, 'all'), hex(3, 'all')]),
+  convergence: card('Convergence', 'curse', 2, 'rare', [pull(2, 'all'), hex(3, 'all')]),
+  divergence: card('Divergence', 'curse', 2, 'rare', [knockback(2, 'all'), hex(3, 'all')]),
   // Throws a hero off its plan: its next move becomes a random one.
-  scramble: card('Scramble', 'curse', 1, 'uncommon', [{ kind: 'scramble', amount: 1, target: 'one' }, hex(2)]),
+  scramble: card('Shuffle', 'curse', 1, 'uncommon', [{ kind: 'shuffle' }, hex(2)], { targets: 2 }),
   sharpshooter: card(
     'Sharpshooter',
     'buff',
@@ -512,7 +518,7 @@ export const CARDS = {
     { kind: 'brace', amount: 1 },
   ]),
   ironRune: card('Iron Rune', 'imbue', 0, 'common', [
-    guard(3), imbue(giftOf({ kind: 'brace', amount: 1 })),
+    imbue(giftOf({ kind: 'brace', amount: 1 })),
   ]),
   purge: card('Purge', 'utility', 0, 'common', [cleanse], { ...ONE_USE, keywords: ['hold', 'exhaust'] }),
   ironHide: card(
@@ -526,20 +532,19 @@ export const CARDS = {
 
   // UNCOMMON
   wardRune: card('Ward Rune', 'imbue', 0, 'uncommon', [
-    imbue(giftOf({ kind: 'guard', amount: 4 })),
+    imbue(giftOf({ kind: 'guard', amount: 5 })),
   ]),
   purifyingRune: card('Purifying Rune', 'imbue', 0, 'uncommon', [
-    heal(2), imbue(giftOf({ kind: 'cleanse' })),
+    imbue(giftOf({ kind: 'cleanse' })),
   ]),
   lastRites: card('Last Rites', 'imbue', 0, 'uncommon', [
     imbue({ kind: 'keyword', keyword: 'remove' }),
-    draw(1),
-  ]),
+  ], { retired: true }),
   redMist: card('Red Mist', 'imbue', 0, 'uncommon', [
-    draw(1), imbue({ kind: 'keyword', keyword: 'rampage' }),
+    imbue({ kind: 'keyword', keyword: 'rampage' }),
   ]),
   vanish: card('Vanish', 'imbue', 0, 'uncommon', [
-    guard(3), imbue({ kind: 'keyword', keyword: 'distance' }),
+    imbue({ kind: 'keyword', keyword: 'distance' }),
   ]),
   eagleEye: card('Eagle Eye', 'imbue', 0, 'uncommon', [
     imbue({ kind: 'keyword', keyword: 'longRange' }),
@@ -619,18 +624,19 @@ export const CARDS = {
     'Cataclysm',
     'magic',
     3,
-    'legendary',
+    'epic',
     [burn(15, 'all')],
     {
       ...HOLDS,
       ...FIRE,
       waitTurns: 2,
+      lastingTurns: 2,
     }
   ),
   vengeance: card('Vengeance', 'utility', 2, 'rare', [wrath(3)], ONE_USE),
   gravePact: card('Grave Pact', 'buff', 2, 'rare', [heal(8)], REMOVES),
   // LEGENDARY: the rarest offers (see RARITY_ODDS)
-  cycloneCleave: card('Cyclone Cleave', 'melee', 3, 'legendary', [hitAll(3, 5)], {
+  cycloneCleave: card('Cyclone Cleave', 'melee', 3, 'legendary', [hitAll(12, 5), { kind: 'strained', amount: 2 }], {
     ...BLUNT,
     ...RAMPAGES,
   }),
@@ -661,27 +667,27 @@ export const CARDS = {
     ONE_USE
   ),
   emberArrow: card('Ember Arrow', 'range', 0, 'common', [hit(4), burn(2)], FIRE),
-  rimeArrow: card('Rime Arrow', 'range', 2, 'common', [hit(6)], ICE),
+  rimeArrow: card('Hit and Run', 'range', 1, 'common', [hit(6), { kind: 'rush', amount: 1 }], { repeatAfterPlay: { name: 'Repeat', count: 1 } }),
   rimeSlash: card('Rime Slash', 'melee', 2, 'common', [hit(2, 2), knockback(1)], SHARP),
-  whiteout: card('Whiteout', 'magic', 2, 'uncommon', [hitAll(2, 2)], ICE),
+  iceFlurry: card('Ice Flurry', 'magic', 2, 'uncommon', [hitAll(2, 2)], ICE),
   stormArrow: card('Storm Arrow', 'range', 0, 'common', [hit(4), shock(2)], LIGHTNING),
   siphonArrow: card('Siphon Arrow', 'range', 0, 'uncommon', [hit(4), heal(3)], HEALING),
   // Campaign answers have a first region; older issued reward logs keep their original pools.
   thawingSalve: card('Thawing Salve', 'utility', 0, 'uncommon', [cleanse, guard(5)]),
-  witherTheRoots: card('Wither the Roots', 'curse', 0, 'uncommon', [{ kind: 'disrupt', amount: 10, target: 'one' }]),
+  witherTheRoots: card('Wither the Roots', 'curse', 1, 'uncommon', [hex(1, 'all')]),
   wardbreaker: card('Wardbreaker', 'melee', 2, 'rare', [{ kind: 'dispel', amount: 1, target: 'one' }, hit(18)], { ...SHARP, keywords: ['charge'] }),
   siegeHook: card('Siege Hook', 'range', 2, 'uncommon', [pull(2), hit(8)], { ...PIERCES, pierceCount: 1 }),
   skyAnchor: card('Sky Anchor', 'magic', 2, 'rare', [pull(2), hit(18), { kind: 'pin', amount: 1, target: 'one' }], { waitTurns: 1 }),
-  cinderWard: card('Cinder Ward', 'buff', 0, 'rare', [cleanse, guard(2)]),
+  cinderWard: card('Cinder Ward', 'buff', 0, 'common', [cleanse, guard(7)]),
   starLance: card('Star Lance', 'magic', 3, 'uncommon', [hit(36)], { ...PIERCES, pierceCount: 1, waitTurns: 1 }),
-  crownOfCinders: card('Crown of Cinders', 'magic', 5, 'epic', [burn(8, 'all')], { ...FIRE, waitTurns: 2 }),
+  crownOfCinders: card('Crown of Cinders', 'buff', 3, 'epic', [buff('empower', 1)], { lastingTurns: 4, keywords: ['remove'] }),
   sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(68), knockback(2)], { ...BLUNT, keywords: ['charge'] }),
   // CARD SET FINISHERS: each answers a distinct fight pattern.
-  sunspike: card('Sunspike', 'range', 3, 'legendary', [hit(29), burn(5)], {
-    ...FIRE, pierceCount: 2, keywords: ['piercing', 'unique'],
+  sunspike: card('Angelkiller Bolt', 'range', 4, 'legendary', [hit(100), { kind: 'strained', amount: 2 }], {
+    pierceCount: 2, keywords: ['piercing', 'longRange'], waitTurns: 1,
   }),
-  winterbindArrow: card('Winterbind Arrow', 'range', 3, 'legendary', [hit(14), { kind: 'pin', amount: 2, target: 'one' }], {
-    ...ICE,
+  winterbindArrow: card('Demon Army Volley', 'range', 3, 'legendary', [hitRandomly(9, 9)], {
+    waitTurns: 2, lastingTurns: 3,
   }),
   fulgurHarpoon: card('Fulgur Harpoon', 'range', 3, 'epic', [pull(2), hit(18)], {
     ...LIGHTNING, keywords: ['unique', 'distance'],
@@ -689,47 +695,50 @@ export const CARDS = {
   glacierSeal: card('Glacier Seal', 'defend', 2, 'epic', [guard(7), protect], {
     keywords: ['unique', 'hold'],
   }),
-  winterTithe: card('Winter Tithe', 'curse', 2, 'legendary', [{ kind: 'frost', amount: 5, target: 'all' }, hex(2, 'all')], {
-    keywords: ['unique', 'remove'],
-  }),
-  stormBrand: card('Storm Brand', 'curse', 2, 'legendary', [shock(10), { kind: 'disrupt', amount: 12, target: 'one' }], {
+  winterTithe: card('Panic', 'curse', 2, 'legendary', [{ kind: 'shuffle', target: 'all' }, { kind: 'disrupt', amount: 2, target: 'all' }], {
     keywords: ['unique'],
   }),
-  thunderBulwark: card('Thunder Bulwark', 'defend', 2, 'legendary', [guard(13), { kind: 'brace', amount: 1 }], {
+  stormBrand: card('Land of Storms', 'magic', 3, 'legendary', [{ kind: 'shock', amount: 10, target: 'random', hits: 3 }], {
+    ...LIGHTNING, keywords: ['unique'], waitTurns: 1, lastingTurns: 3,
+  }),
+  thunderBulwark: card('Grow Dragonscales', 'defend', 2, 'legendary', [guard(10), { kind: 'brace', amount: 10 }], {
     keywords: ['unique', 'hold'],
   }),
-  saintWard: card('Saint Ward', 'defend', 1, 'legendary', [protect, heal(12)], {
-    keywords: ['unique'],
+  saintWard: card('Saint Ward', 'defend', 3, 'legendary', [
+    { kind: 'protect', tier: 1 }, { kind: 'heal', amount: 5, percentMaxHp: true },
+  ], {
+    waitTurns: 1, lastingTurns: 4,
   }),
-  oathOfStone: card('Oath of Stone', 'defend', 2, 'legendary', [{ kind: 'armor', amount: 3 }, guard(10)], {
+  oathOfStone: card('Adamantine Cloak', 'defend', 2, 'legendary', [{ kind: 'armor', amount: 7 }], {
     keywords: ['unique', 'remove'],
   }),
-  pilgrimStep: card('Pilgrim Step', 'movement', 1, 'legendary', [{ kind: 'backStep' }, heal(11)], {
-    keywords: ['unique'],
-  }),
-  ironAdvance: card('Iron Advance', 'movement', 1, 'legendary', [{ kind: 'charge' }, guard(13)], {
-    keywords: ['unique', 'hold'],
-  }),
-  crosswindStep: card('Crosswind Step', 'movement', 1, 'legendary', [{ kind: 'backStep' }, guard(11)], {
+  pilgrimStep: card('Angel Heart Elixir', 'utility', 1, 'legendary', [
+    { kind: 'heal', amount: 10, percentMaxHp: true },
+  ], { ...ONE_USE, lastingTurns: 10 }),
+  ironAdvance: card("Demonlord's Assault", 'movement', 2, 'legendary', [
+    { kind: 'charge', rows: 2 }, { kind: 'momentum', doubleDamage: true },
+    { kind: 'strained', amount: 2 },
+  ]),
+  crosswindStep: card('Bloodhound Step', 'movement', 1, 'legendary', [{ kind: 'rush', amount: 6 }], {
     ...ONE_USE, keywords: ['unique', 'exhaust'],
   }),
   lifeThread: card('Life Thread', 'imbue', 1, 'legendary', [
-    imbue(giftOf({ kind: 'heal', amount: 5 })), imbue({ kind: 'keyword', keyword: 'hold' }),
+    imbue(giftOf({ kind: 'heal', amount: 13 })), imbue({ kind: 'keyword', keyword: 'hold' }),
   ], {
     keywords: ['unique'],
   }),
-  crownEtching: card('Crown Etching', 'imbue', 1, 'legendary', [
+  crownEtching: card('Crown Etching', 'imbue', 2, 'legendary', [
     imbue(giftOf({ kind: 'damage', amount: 5, hits: 1, target: 'one' })), imbue({ kind: 'keyword', keyword: 'piercing', pierceCount: 2 }),
   ], {
     keywords: ['unique'],
   }),
   wardScript: card('Ward Script', 'imbue', 1, 'legendary', [
-    imbue(giftOf({ kind: 'guard', amount: 7 })), imbue(giftOf({ kind: 'brace', amount: 1 })),
+    imbue(giftOf({ kind: 'guard', amount: 12 })), imbue(giftOf({ kind: 'brace', amount: 2 })),
   ], {
     keywords: ['unique'],
   }),
-  steadyHand: card('Steady Hand', 'utility', 1, 'legendary', [cleanse, draw(3)], {
-    keywords: ['unique', 'hold'],
+  steadyHand: card('Steady Hand', 'utility', 1, 'epic', [draw(3)], {
+    ...ONE_USE, uses: 2, keywords: ['unique', 'hold', 'exhaust'],
   }),
   fieldRation: card('Field Ration', 'utility', 0, 'epic', [energy(2), draw(1)], {
     keywords: ['unique', 'remove'],
@@ -746,19 +755,19 @@ export const CARDS = {
   clearMind: card('Clear Mind', 'utility', 0, 'common', [cleanse, draw(1)]),
 
   // EPIC: mid-campaign counter tools, not raw-stat upgrades to basic attacks.
-  emberParry: card('Ember Parry', 'defend', 3, 'epic', [guard(12), buff('sear', 2)]),
+  emberParry: card('Ember Parry', 'defend', 2, 'common', [guard(12), { kind: 'buff', buff: 'retaliate', amount: 3, retaliateWith: 'burn' }]),
   rimePassage: card('Rime Passage', 'movement', 1, 'epic', [{ kind: 'backStep' }, cleanse, guard(8)]),
-  mendingWax: card('Mending Wax', 'imbue', 1, 'epic', [imbue(giftOf({ kind: 'cleanse' })), heal(7)]),
-  thunderheadArrow: card('Thunderhead Arrow', 'range', 3, 'epic', [hit(11), shock(3)], {
+  mendingWax: card('Mending Wax', 'imbue', 1, 'epic', [imbue(giftOf({ kind: 'cleanse' })), imbue(giftOf({ kind: 'heal', amount: 5 }))]),
+  thunderheadArrow: card('Thunderhead Arrow', 'range', 2, 'epic', [hit(9), shock(5)], {
     ...LIGHTNING, ...PIERCES, pierceCount: 1,
   }),
-  sunderSigil: card('Sunder Sigil', 'curse', 2, 'epic', [{ kind: 'dispel', amount: 1, target: 'one' }, hex(4)]),
+  sunderSigil: card('Calamity', 'curse', 2, 'epic', [{ kind: 'hex', amount: 3, target: 'random', hits: 3 }], { lastingTurns: 3 }),
   rampartRend: card('Rampart Rend', 'melee', 4, 'epic', [hit(17), knockback(1), guard(8)], BLUNT),
 
   whisperblade: card('Whisperblade', 'melee', 0, 'common', [hit(1), bleed(3), draw(1)], { ...SHARP, repeatAfterPlay: { name: 'Return', count: 1 } }),
 
   cutpursesBreath: card("Cutpurse's Breath", 'utility', 0, 'uncommon', [energy(2)], REMOVES),
-  crimsonSever: card('Crimson Sever', 'melee', 2, 'epic', [{ kind: 'reap', multiplier: 3, consumeBleed: true }], { ...SHARP, repeatAfterPlay: { name: 'Return', count: 1 } }),
+  crimsonSever: card('Blood Burst', 'melee', 2, 'epic', [{ kind: 'reap', multiplier: 2, consumeBleed: true }], { ...SHARP, repeatAfterPlay: { name: 'Return', count: 1 } }),
 
   // MELEE SETUPS AND PAYOFFS
   hammerWindup: card('Hammer Windup', 'movement', 0, 'common', [{ kind: 'momentum' }]),
@@ -770,21 +779,26 @@ export const CARDS = {
   hammerPursuit: card('Hammer Pursuit', 'melee', 2, 'rare', [knockback(1), { kind: 'charge' }, hit(4)], { ...BLUNT, targets: 2 }),
 
   // WRAITH SIGNATURES: strong payoffs bought with health, time, or a single use.
-  bloodTithe: card('Blood Tithe', 'curse', 1, 'epic', [hex(10)], { hpCost: 8, keywords: ['remove'] }),
-  funeralStar: card('Funeral Star', 'magic', 4, 'epic', [burn(20, 'all')], { ...FIRE, waitTurns: 3, keywords: ['remove'] }),
-  lastBastion: card('Last Bastion', 'defend', 2, 'epic', [guard(24), { kind: 'brace', amount: 2 }], REMOVES),
+  bloodTithe: card('Cursed Doll', 'curse', 2, 'epic', [hex(3)], { hpCost: 8, lastingTurns: 3 }),
+  funeralStar: card('Funeral Star', 'magic', 5, 'epic', [burn(30, 'all')], { ...FIRE, waitTurns: 3, keywords: ['remove'] }),
+  lastBastion: card('Last Bastion', 'defend', 3, 'epic', [guard(24), { kind: 'brace', amount: 2 }], REMOVES),
+
+  chaosBarrage: card('Chaos Barrage', 'magic', 1, 'legendary', [{ kind: 'random', amount: 3, hits: 6, baseDamage: 3 }], {
+    repeatAfterPlay: { name: 'Repeat', count: 2 },
+  }),
 
   // EXCLUSIVE SET SIGNATURES
   arcaneCascade: card('Arcane Cascade', 'magic', 3, 'epic', [hitRandomly(12, 4)], { keywords: ['unique'], waitTurns: 2 }),
-  rimePrism: card('Rime Prism', 'magic', 2, 'legendary', [hit(3, 4)], { ...PIERCES, pierceCount: 2 }),
-  redRefrain: card('Assassinate', 'melee', 3, 'legendary', [hit(3, 5), bleed(7)], SHARP),
-  nightshadeDance: card('Nightshade Dance', 'melee', 3, 'legendary', [hit(3, 5), poison(2)], SHARP),
+  rimePrism: card('Rime Prism', 'magic', 2, 'legendary', [hit(3, 4)], { ...PIERCES, pierceCount: 2, retired: true }),
+  whiteout: card('Whiteout', 'magic', 2, 'legendary', [{ kind: 'frost', amount: 5, target: 'all', fieldWide: true }], { element: 'ice', lastingTurns: 3 }),
+  redRefrain: card('Assassinate', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 0, hits: 2, target: 'one', fromAfflictions: true, consumeAfflictions: true }], SHARP),
+  nightshadeDance: card('Nightshade Dance', 'melee', 3, 'legendary', [hitRandomly(1, 9), poison(2)], { ...SHARP, keywords: ['penetrate'] }),
   adderJabs: card('Adder Jabs', 'melee', 0, 'common', [hit(2), poison(1)], { ...SHARP, targets: 2 }),
   shallowCuts: card('Shallow Cuts', 'melee', 0, 'common', [hit(2, 3), bleed(1)], SHARP),
   venomFeint: card('Venom Feint', 'melee', 1, 'uncommon', [hitAll(1), poison(1, 'all'), guard(3)], SHARP),
-  stormPiercer: card('Storm Piercer', 'range', 3, 'legendary', [hit(29), shock(4)], { ...LIGHTNING, pierceCount: 1, keywords: ['piercing', 'unique'] }),
+  stormPiercer: card('Storm Piercer', 'range', 3, 'legendary', [hit(10), shock(20)], { ...LIGHTNING, pierceCount: 2, keywords: ['piercing', 'unique'], waitTurns: 1 }),
   improvisedShot: card('Improvised Shot', 'range', 1, 'uncommon', [hit(9), draw(1)]),
-  shiverVolley: card('Shiver Volley', 'range', 2, 'legendary', [hit(3, 5), { kind: 'frost', amount: 6, target: 'one' }]),
+  shiverVolley: card('Shiver Volley', 'range', 2, 'legendary', [hit(3, 5), { kind: 'frost', amount: 6, target: 'one' }], { retired: true }),
 
   ...decksetExpansion.cards,
 } as const satisfies Record<string, CardDef>;
@@ -797,9 +811,9 @@ export const decksetExpansionOwner = (id: CardId) => decksetExpansion.owners.get
 
 /** New preview-era cards excluded from legacy reward tables. */
 export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
-  'lesserHex', 'bloodTithe', 'funeralStar', 'lastBastion', 'whisperblade', 'cutpursesBreath', 'crimsonSever',
+  'chaosBarrage', 'lesserHex', 'bloodTithe', 'funeralStar', 'lastBastion', 'whisperblade', 'cutpursesBreath', 'crimsonSever',
   'hammerWindup', 'braceTheHammer', 'faultlineTap', 'windwardCut', 'razorsReturn', 'hammerPursuit',
-  'arcaneCascade', 'rimePrism', 'redRefrain', 'nightshadeDance', 'adderJabs', 'shallowCuts', 'venomFeint',
+  'arcaneCascade', 'whiteout', 'redRefrain', 'nightshadeDance', 'adderJabs', 'shallowCuts', 'venomFeint',
   'stormPiercer', 'shiverVolley', 'improvisedShot', 'mirrorWard', 'thornMail',
   'sunspike', 'winterbindArrow', 'fulgurHarpoon', 'glacierSeal', 'winterTithe', 'stormBrand',
   'thunderBulwark', 'saintWard', 'oathOfStone', 'pilgrimStep', 'ironAdvance', 'crosswindStep',
@@ -811,7 +825,7 @@ export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
 
 /** Earliest zero-based region in which a campaign counter can be offered. */
 export const CAMPAIGN_CARD_REGIONS: Readonly<Partial<Record<CardId, number>>> = {
-  arcaneCascade: 6, rimePrism: 5, redRefrain: 6, nightshadeDance: 6,
+  chaosBarrage: 5, arcaneCascade: 6, whiteout: 5, redRefrain: 6, nightshadeDance: 6,
   adderJabs: 0, shallowCuts: 0, venomFeint: 1,
   stormPiercer: 6, shiverVolley: 5, improvisedShot: 0, mirrorWard: 1, thornMail: 2,
   thawingSalve: 0, witherTheRoots: 1, wardbreaker: 2, siegeHook: 3, skyAnchor: 4,
@@ -836,11 +850,15 @@ export function isCardId(value: unknown): value is CardId {
 export const hitsPerPlay = (cardDef: CardDef): number =>
   cardDef.targets *
   cardDef.effects.reduce(
-    (hits, effect) => hits + (effect.kind === 'damage' ? effect.hits : 0),
+    (hits, effect) => hits + (effect.kind === 'damage' || (effect.kind === 'random' && effect.baseDamage) ? effect.hits : 0),
     0
   );
 
 export const getCard = (id: CardId): CardDef => CARDS[id];
+
+/** Total upfront health payment; both flat and percentage costs bypass Guard. */
+export const cardHpPayment = (card: CardDef, maxHp: number): number =>
+  (card.hpCost ?? 0) + Math.ceil(maxHp * (card.hpCostPercent ?? 0) / 100);
 
 export const CARD_POOL_LABELS: Readonly<Record<CardPool, string>> = {
   player: 'Player Cards',
@@ -863,7 +881,7 @@ export const cardCost = (id: CardId, killsThisTurn: number, followUpReady = fals
   if (legacy && LEGACY_REPLAY_CARD_COSTS[id] !== undefined) return LEGACY_REPLAY_CARD_COSTS[id]!;
   if (id === 'followUp' && followUpReady) return 0;
   const card = getCard(id);
-  return Math.max(0, card.cost - killsThisTurn * (card.costReductionPerKill ?? 0));
+  return Math.max(card.type === 'imbue' ? 1 : 0, card.cost - killsThisTurn * (card.costReductionPerKill ?? 0));
 };
 
 /**

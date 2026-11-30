@@ -28,11 +28,12 @@ import {
   type HeroAction,
 } from '../content/heroLooks';
 
-import { waitReleaseHoldMs } from '../lib/waitMotion';
+import { DEMON_ARROW_FALL_MS, demonArrowTarget, LASTING_IMPACT_MS, waitReleaseHoldMs } from '../lib/waitMotion';
+import type { CardId } from '../../shared/game/cards';
 
 // --- TYPES ---
 /** One beat of playback: an engine step, or a signature's charge-up. */
-type Beat = TurnStep & { cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
+type Beat = TurnStep & { cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; impactCardId?: CardId; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
 type Playback = { steps: Beat[]; index: number };
 
 // --- CONSTANTS ---
@@ -69,6 +70,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
     const { spell, state } = step.waitCast;
     return waitReleaseHoldMs(spell.cardId, waitLandingTargets(state, spell).length);
   }
+  if (step?.impactCardId) return LASTING_IMPACT_MS;
   // One long beam; the last pulse pushes the player before its light dies away.
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_STAR_FLARE) return 520;
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) return MIKHAEL_RAPTURE_TRAVEL_MS;
@@ -89,7 +91,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step?.fieldAction === 'move') return GOLEM_STEP_MS + GOLEM_SETTLE_MS;
   if (step?.fieldAction === 'windup') return GOLEM_WINDUP_MS;
   if (step?.fieldAction === 'attack') return 420;
-  if (!step || step.actorUid === null) return QUIET_BEAT_MS;
+  if (!step || step.actorUid === null) return next?.impactCardId === 'winterbindArrow' ? DEMON_ARROW_FALL_MS : QUIET_BEAT_MS;
   if (step.cervielVolleyKey !== undefined)
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;
   if (step.isCharge) return SIGNATURE_CHARGE_MS;
@@ -167,12 +169,20 @@ const actingAt = (
  */
 const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
   steps.flatMap((step, index): Beat[] => {
-    if (step.waitReleases?.length) return [
-      ...step.waitReleases.map(waitCast => ({
-        actorUid: null, attackType: null, move: null, state: waitCast.state, waitCast,
-      })),
-      step,
-    ];
+    if (step.waitReleases?.length || step.lastingPulses?.length) {
+      const quiet = { actorUid: null, attackType: null, move: null } as const;
+      return [
+        ...(step.lastingPulses ?? []).flatMap(pulse => [
+          { ...quiet, state: pulse.before },
+          ...pulse.impacts.map(state => ({ ...quiet, state, impactCardId: pulse.cardId })),
+        ]),
+        ...(step.waitReleases ?? []).flatMap(waitCast => [
+          { ...quiet, state: waitCast.state, waitCast },
+          ...(waitCast.impacts ?? []).map(state => ({ ...quiet, state, impactCardId: waitCast.spell.cardId })),
+        ]),
+        step,
+      ];
+    }
     const before = steps[index - 1];
     if (!before) return [step];
     if (step.move?.visual === 'cervielBladeVolley') {
@@ -244,6 +254,8 @@ export const useHeroTurn = (
   const [playback, setPlayback] = useState<Playback | null>(null);
   const step = playback?.steps[playback.index];
   const previous = playback?.steps[playback.index - 1];
+  const next = playback?.steps[playback.index + 1];
+  const arrowTarget = step && next?.impactCardId === 'winterbindArrow' ? demonArrowTarget(step.state, next.state) : undefined;
   const isMikhaelDescent = !!step?.attackType && !step.isCharge && step.state.heroes.some(unit =>
     unit.uid === step.actorUid && unit.heroId === 'archangelMikhael' && unit.statuses.aloft === 0 &&
     previous?.state.heroes.some(prior => prior.uid === unit.uid && prior.statuses.aloft > 0));
@@ -297,6 +309,11 @@ export const useHeroTurn = (
     interceptedShots: step?.state.fieldHits?.filter(hit => hit.impact?.kind === 'enemy' && hit.impact.shooterUid !== undefined &&
       hit.id > (previous?.state.fieldHits?.at(-1)?.id ?? combat.fieldHits?.at(-1)?.id ?? 0)),
     waitCast: step?.waitCast,
+    impactCardId: step?.impactCardId,
+    demonVolleyPlaying: step?.impactCardId === 'winterbindArrow' || next?.impactCardId === 'winterbindArrow',
+    nextDemonArrow: playback && next && arrowTarget !== undefined
+      ? { state: next.state, targetUid: arrowTarget, delay: Math.max(0, beatMs(playback.steps, playback.index) - DEMON_ARROW_FALL_MS) }
+      : undefined,
     /** Heroes moving right now, each with its animation style. */
     acting: playback ? actingAt(playback.steps, playback.index) : NOBODY_ACTING,
     /** How the attack on screen right now lands (it colours your hits). */

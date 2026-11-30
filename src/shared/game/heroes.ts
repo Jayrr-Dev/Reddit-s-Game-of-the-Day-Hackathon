@@ -59,7 +59,7 @@ const bleed = (amount: number): HeroEffect => ({ kind: 'bleed', amount });
 const shock = (amount: number): HeroEffect => ({ kind: 'shock', amount });
 /** Pin N: the villain can't move for N turns. */
 const pin = (amount: number): HeroEffect => ({ kind: 'pin', amount });
-/** Fatigue N: N random cards in the villain's next hand cost 1 more. */
+/** Fatigue N: the villain draws N fewer cards at the start of its next turn. */
 const fatigue = (amount: number): HeroEffect => ({ kind: 'fatigue', amount });
 const guard = (
   amount: number,
@@ -633,6 +633,8 @@ const BASE_HEROES = {
     ],
     ['vigor']
   ),
+  // TRAINING (NOT IN THE HORDE)
+  punchingDummy: { ...hero('Punching Dummy', 'grunt', 1000, 34, 0, FRONT, [move('Tap', strike(1))]), trainingOnly: true, weapon: 'none' },
 } as const satisfies Record<string, HeroDef>;
 
 // --- DERIVED DATA ---
@@ -645,7 +647,7 @@ export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
 export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<HeroArchetype, readonly HeroId[]>>[];
 
 const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
-  squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
+  punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
   angelArcher: 'support', paladin: 'tank', archmage: 'mage', ballista: 'ranged', holt: 'fighter', lysa: 'ranged',
   maren: 'support', brannoc: 'tank', seris: 'assassin', valen: 'mage', wingedArcher: 'ranged', swordPrelate: 'mage',
   hornedSentinel: 'tank', stormLancer: 'fighter', sevenEyedOracle: 'mage', holyKing: 'tank', ivoryWerewolf: 'assassin',
@@ -713,6 +715,7 @@ export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
  */
 const HERO_UNIT_TYPES = {
   // Humans: the kingdom's soldiers, champions, knights and mages.
+  punchingDummy: 'human',
   squire: 'human',
   bard: 'human',
   archer: 'human',

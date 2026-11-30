@@ -22,6 +22,7 @@ import {
   DIVINE_INTERVENTION_TURNS,
   TIERED_MAX_TIER,
   STACKING_BUFF_TURNS,
+  empowerPercent,
   STATUS_IS_AFFLICTION,
   ROUND_BUFFS,
 } from './rules.ts';
@@ -43,6 +44,7 @@ import type {
   CardType,
   MeleeEdge,
   Combatant,
+  HeroUnit,
   StatusId,
   Statuses,
 } from './types.ts';
@@ -71,11 +73,12 @@ export const NO_STATUSES: Statuses = {
   berserker: 0,
   bane: 0,
   instinct: 0,
+  empower: 0,
   reflex: 0,
   invincible: 0,
   reflect: 0,
   thorns: 0,
-  sear: 0,
+  retaliate: 0,
   momentum: 0,
   protection: 0,
   enfeeble: 0,
@@ -89,6 +92,7 @@ export const NO_STATUSES: Statuses = {
   armor: 0,
   pin: 0,
   fatigue: 0,
+  strained: 0,
   fatigueAll: 0,
   scramble: 0,
 };
@@ -209,7 +213,8 @@ const momentumFactorOf = (attacker: Combatant, isRampage: boolean): number => {
   // The base bonus (+50%) plus Bull Rush's skill ranks (+5% each).
   const bonus =
     MOMENTUM_DAMAGE_FACTOR - 1 + momentumSkillBonusOf(attacker.skillPicks);
-  return 1 + bonus * (isRampage ? RAMPAGE_MOMENTUM_MULTIPLIER : 1);
+  const usual = 1 + bonus * (isRampage ? RAMPAGE_MOMENTUM_MULTIPLIER : 1);
+  return attacker.statuses.momentum >= 2 ? Math.max(2, usual) : usual;
 };
 
 /**
@@ -276,7 +281,7 @@ export const afflictionDamage = (base: number, source?: Combatant): number => {
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
   );
-  return Math.floor((base * (100 + traitPercent + skillPercent)) / 100);
+  return Math.floor((base * (100 + traitPercent + skillPercent + empowerPercent(source?.statuses.empower))) / 100);
 };
 
 /**
@@ -284,6 +289,11 @@ export const afflictionDamage = (base: number, source?: Combatant): number => {
  * (Intelligence, Surge), as it did when it was a Magic card (Sam).
  */
 const REAP_SCALING_TYPE: CardType = 'magic';
+
+/** Sum every harmful status value, excluding buffs and Guard. */
+export const totalAfflictionStacks = (target: Combatant): number =>
+  (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).reduce((total, id) =>
+    total + (STATUS_IS_AFFLICTION[id] ? Math.max(0, target.statuses[id]) : 0), 0);
 
 /** Reap's damage: the target's Hex times `multiplier`, then spell bonuses. */
 export const reapDamage = (hex: number, multiplier: number, attacker: Combatant) =>
@@ -398,19 +408,20 @@ export const spendInvincible = <T extends Combatant>(target: T): T => ({
  * Takes a hit of a type (a card's, or a hero attack's).
  * A Piercing hit skips the
  * target's damage reductions and Guard (Protection, Armor, Guard).
+ * Penetrate has the same defense bypass, without hitting another target.
  */
 export const takeHit = <T extends Combatant>(
   target: T,
   amount: number,
   type: CardType,
-  isPiercing = false,
+  bypass: boolean | 'penetrate' = false,
   weapon?: 'blunt' | 'gun'
 ): T => {
   // INVINCIBLE: a stack turns this hit to 0, then goes (even past Piercing).
   if (amount > 0 && target.statuses.invincible > 0)
     return spendInvincible(target);
   // PIERCING: past Protection, Armor and Guard, straight to HP.
-  if (isPiercing) return loseHp(target, amount);
+  if (bypass) return loseHp(target, amount);
   const afterProtection = protectedAmount(target, amount);
   const reduced = armoredAmount(target, afterProtection, type);
   // ARMOR SOAK: counted so the view can show the armor icon on the hit.
@@ -622,24 +633,36 @@ export const tickProtection = <T extends Combatant>(target: T): T => {
 /** Bulwark raises Protection and refreshes its duration. Traits can supply extra turns. */
 export const castCardProtection = <T extends Combatant>(
   target: T,
-  extraTurns = 0
+  extraTurns = 0,
+  tier?: number,
+  baseTurns = STACKING_BUFF_TURNS,
 ): T => {
   // EVERLASTING (skill tree) adds its turn on top of any trait turns.
   const duration =
-    STACKING_BUFF_TURNS +
+    baseTurns +
     Math.max(0, Math.trunc(extraTurns)) +
     stackedBuffTurnsOf(target.skillPicks);
-  return castTimedProtection(target, duration);
+  const warded = tier === undefined ? castTimedProtection(target, duration)
+    : target.statuses.protection === tier && (target.cardProtectionTurns ?? 0) < duration
+      ? { ...target, protectionCast: true, cardProtectionTurns: duration, cardProtectionDuration: duration }
+      : castRankedProtection(target, tier, duration);
+  // A turn can spend and refresh the timer before it reaches the UI.
+  return warded === target ? target : { ...warded, cardProtectionCasts: (target.cardProtectionCasts ?? 0) + 1 };
 };
 
 /**
  * Your turn starts: last round's buffs are spent, except for
  * Stacked Buffs from cards that still have time left.
  */
+const retaliationExpires = (mod: NonNullable<Combatant['retaliateModifiers']>[number]) => mod.untilNextTurn || (mod.turnsLeft !== undefined && mod.turnsLeft <= 1);
+
 export const dropRoundBuffs = <T extends Combatant>(target: T): T => ({
   ...target,
+  retaliateModifiers: target.retaliateModifiers?.filter(mod => !retaliationExpires(mod))
+    .map(mod => mod.turnsLeft === undefined ? mod : { ...mod, turnsLeft: mod.turnsLeft - 1 }),
   statuses: {
     ...target.statuses,
+    retaliate: Math.max(0, target.statuses.retaliate - (target.retaliateModifiers ?? []).reduce((sum, mod) => sum + (retaliationExpires(mod) ? mod.amount : 0), 0)),
     ...Object.fromEntries(
       ROUND_BUFFS.filter(
         (id) =>
@@ -683,24 +706,32 @@ export const tierIVExpires = (target: Combatant, countProtection = true): boolea
     target.statuses.protection === TIERED_MAX_TIER) ||
   (target.instinctTurns === 1 &&
     target.statuses.instinct === TIERED_MAX_TIER) ||
-  (target.enfeebleTurns === 1 && target.statuses.enfeeble === TIERED_MAX_TIER);
+  (target.enfeebleTurns === 1 && target.statuses.enfeeble === TIERED_MAX_TIER) ||
+  (target.empowerTurns === 1 && target.statuses.empower === TIERED_MAX_TIER);
 
 /** Spend a turn only after the enemies had a turn (not on wave arrival). */
 export const tickStackingBuffs = <T extends Combatant>(target: T, countProtection = true): T => {
   const protectedTarget = countProtection ? tickProtection(target) : target;
-  const { enfeebleTurns, instinctTurns } = protectedTarget;
-  if (!enfeebleTurns && !instinctTurns) return protectedTarget;
+  const { enfeebleTurns, instinctTurns, empowerTurns } = protectedTarget;
+  if (!enfeebleTurns && !instinctTurns && !empowerTurns) return protectedTarget;
   return {
     ...protectedTarget,
     ...(enfeebleTurns ? { enfeebleTurns: enfeebleTurns - 1 } : {}),
     ...(instinctTurns ? { instinctTurns: instinctTurns - 1 } : {}),
+    ...(empowerTurns ? { empowerTurns: empowerTurns - 1 } : {}),
     statuses: {
       ...protectedTarget.statuses,
       ...(enfeebleTurns === 1 ? { enfeeble: 0 } : {}),
       ...(instinctTurns === 1 ? { instinct: 0 } : {}),
+      ...(empowerTurns === 1 ? { empower: 0 } : {}),
     },
   };
 };
+
+/** Fatigue reduces future draws; it never removes cards already held. */
+export const applyDrawFatigue = <T extends Combatant>(target: T, amount: number, thisTurn = false): T =>
+  amount <= 0 ? target : thisTurn ? { ...target, fatigueDrawLoss: (target.fatigueDrawLoss ?? 0) + amount }
+    : addStatus(target, 'fatigue', amount);
 
 /**
  * Cleanse: removes one affliction (STATUS_IS_AFFLICTION) the target
@@ -713,7 +744,7 @@ export const cleanseOne = <T extends Combatant>(
   rng: RngState
 ): readonly [T, RngState] => {
   const carried = (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).filter(
-    (id) => STATUS_IS_AFFLICTION[id] && target.statuses[id] > 0
+    (id) => STATUS_IS_AFFLICTION[id] && (target.statuses[id] > 0 || (id === 'fatigue' && (target.fatigueDrawLoss ?? 0) > 0))
   );
   if (carried.length === 0) return [target, rng];
   const [removed, next] = pickOne(rng, carried);
@@ -721,9 +752,20 @@ export const cleanseOne = <T extends Combatant>(
     ...target,
     statuses: { ...target.statuses, [removed]: 0 },
     ...(removed === 'shock' ? { shockHits: 0 } : {}),
+    ...(removed === 'fatigue' ? { fatigueDrawLoss: 0 } : {}),
   };
   return [cleansed, next];
 };
+
+/** When Retaliate is weakened, trim converted stacks first so they cannot outlive the buff. */
+function trimRetaliateModifiers(unit: Combatant, value: number) {
+  let remove = Math.max(0, unit.statuses.retaliate - value);
+  return unit.retaliateModifiers?.flatMap(mod => {
+    const used = Math.min(mod.amount, remove);
+    remove -= used;
+    return mod.amount > used ? [{ ...mod, amount: mod.amount - used }] : [];
+  });
+}
 
 /** Keep duration or progress counters only while their associated status still exists. */
 const clearSpentStatus = <T extends Combatant>(
@@ -741,9 +783,17 @@ const clearSpentStatus = <T extends Combatant>(
       }
     : {}),
   ...(!value && id === 'instinct' ? { instinctTurns: 0 } : {}),
+  ...(!value && id === 'empower' ? { empowerTurns: 0 } : {}),
   ...(!value && id === 'enfeeble' ? { enfeebleTurns: 0 } : {}),
   ...(!value && id === 'shock' ? { shockHits: 0 } : {}),
+  ...(!value && id === 'thorns' && unit.bleedingThorns ? { bleedingThorns: false } : {}),
+  ...(id === 'retaliate' ? { retaliateModifiers: trimRetaliateModifiers(unit, value) } : {}),
 });
+
+/** Clear all active Afflictions, leaving boons and Guard untouched. */
+export const consumeAllAfflictions = <T extends Combatant>(unit: T): T =>
+  (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).reduce((current, id) =>
+    STATUS_IS_AFFLICTION[id] && current.statuses[id] > 0 ? clearSpentStatus(current, id, 0) : current, unit);
 
 /** Unravel lowers a random buff or affliction, excluding Guard, innate armor and Aloft. */
 export const disruptStatus = <T extends Combatant>(
@@ -836,17 +886,14 @@ export const addStatus = <T extends Combatant>(
   amount: number
 ): T => ({
   ...target,
-  ...(status === 'instinct' && amount > 0
-    ? {
-        instinctTurns:
-          STACKING_BUFF_TURNS + stackedBuffTurnsOf(target.skillPicks),
-      }
+  ...((status === 'instinct' || status === 'empower') && amount > 0
+    ? { [`${status}Turns`]: STACKING_BUFF_TURNS + stackedBuffTurnsOf(target.skillPicks) }
     : {}),
   statuses: {
     ...target.statuses,
     [status]:
-      status === 'instinct'
-        ? Math.min(TIERED_MAX_TIER, target.statuses.instinct + amount)
+      status === 'instinct' || status === 'empower'
+        ? Math.min(TIERED_MAX_TIER, (target.statuses[status] ?? 0) + amount)
         : status === 'reflex' && amount > 0
           ? 1
           : status === 'malaise' || status === 'hitLimit' || status === 'cloak' || status === 'pin' || status === 'scramble'
@@ -879,10 +926,7 @@ export const hexBurstDamage = (target: Combatant, hex: number, source?: Combatan
   return (hexBurnAmount(hex, source) / baseDamage) * incomingAfflictionDamage(target, baseDamage, source);
 };
 
-/** A trigger leaves half of the stacks, rounded down. */
-export const hexAfterBurn = (hex: number): number => Math.floor(Math.max(0, hex) / 2);
-
-/** Resolve exactly one triggered burst on this unit. */
+/** Resolve exactly one triggered burst without consuming Hex. */
 export const hexBurst = <T extends Combatant>(target: T, source?: Combatant): T => {
   const hex = target.statuses.hex;
   if (target.hp <= 0 || hex <= 0) return target;
@@ -890,17 +934,23 @@ export const hexBurst = <T extends Combatant>(target: T, source?: Combatant): T 
   return {
     ...loseHp(target, loss),
     hexDamageTaken: (target.hexDamageTaken ?? 0) + loss,
-    statuses: { ...target.statuses, hex: hexAfterBurn(hex) },
   };
 };
 
+/** Vex triggers existing Hex once without consuming or adding Hex stacks. */
+export const applyVex = <T extends Combatant>(target: T, amount: number, source?: Combatant): T =>
+  amount > 0 && target.hp > 0 ? hexBurst(addStatus(target, 'vex', amount), source) : target;
+
 export const hexBurn = hexBurst;
 
+export const frostShatterDamage = (stacks: number, source?: Combatant): number =>
+  Math.floor(stacks * 2 * (100 + empowerPercent(source?.statuses.empower)) / 100);
+
 /** A landed Knockback consumes Frost and deals twice its stacks, even when movement is blocked. */
-export const shatterFrost = <T extends Combatant>(target: T): T => {
+export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant): T => {
   const frost = target.statuses.frost;
   if (target.hp <= 0 || frost <= 0) return target;
-  const damage = frost * 2;
+  const damage = frostShatterDamage(frost, source);
   return { ...loseHp(target, damage), frostShatterDamageTaken: (target.frostShatterDamageTaken ?? 0) + damage,
     statuses: { ...target.statuses, frost: 0 } };
 }
@@ -925,6 +975,10 @@ export const hurtByBurn = <T extends Combatant>(target: T, amount: number, sourc
   const loss = Math.min(target.hp, incomingAfflictionDamage(target, amount, source));
   return { ...loseHp(target, loss), burnDamageTaken: (target.burnDamageTaken ?? 0) + loss };
 };
+
+/** Burn available to Wraith's Flamelance from enemies still on the board. */
+export const flamelanceBurnTotal = (enemies: readonly HeroUnit[]): number =>
+  enemies.reduce((sum, unit) => unit.hp > 0 && !unit.inReserve ? sum + unit.statuses.burn : sum, 0);
 
 /** New Burn deals its value immediately and keeps all stacks for later ticks. */
 export const applyBurn = <T extends Combatant>(target: T, amount: number, source?: Combatant): T => {
@@ -1001,7 +1055,7 @@ export const poisonTick = <T extends Combatant>(
 /**
  * End-of-turn upkeep: weaken wears off by 1 (Poison ticks at turn start)
  * and unused Momentum is lost. Wrath and buffs are
- * permanent for the fight (Hex runs before the turn: see hexBurn).
+ * permanent for the fight. Hex is unaffected by turn upkeep.
  */
 export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
   const { weaken, vex } = target.statuses;
@@ -1027,6 +1081,7 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
       ),
     },
     protectionCast: false,
+    ...(target.fatigueDrawLoss ? { fatigueDrawLoss: 0 } : {}),
     // Shock's hits must all land within one turn.
     shockHits: 0,
   };

@@ -1,3 +1,32 @@
+
+/* Dragonfire: broad, low sheets of flame, staggered by board column. */
+.dragonfire-layer { position: fixed; inset: 0; z-index: 43; pointer-events: none; }
+.dragonfire-lane { position: absolute; transform-origin: 50% 0; transform: translateX(-50%) rotate(var(--dragonfire-angle)); }
+.dragonfire-sheet {
+  position: absolute; inset: auto 0 100%; height: 100%; transform-origin: center bottom;
+  background: radial-gradient(ellipse at 48% 77%, #fff6ac 0%, #ffc247 19%, #ff5316 44%, #b62b12 61%, transparent 75%),
+      linear-gradient(to top, #ff5a19, #eb2d0f 50%, #ffab41);
+  clip-path: polygon(8% 100%, 4% 84%, 17% 70%, 8% 57%, 28% 43%, 19% 30%, 43% 14%, 52% 0%, 63% 18%, 79% 30%, 72% 45%, 92% 55%, 83% 69%, 98% 86%, 88% 100%);
+  opacity: 0; animation: dragonfire-flood 590ms cubic-bezier(.19,.79,.27,1) var(--dragonfire-delay) both;
+}
+.dragonfire-ember {
+  position: absolute; display: block; left: var(--x); bottom: calc(100% + var(--y)); width: var(--size); height: var(--size);
+  background: #ffc763; box-shadow: 0 0 9px 2px #ff7118; opacity: 0;
+  animation: dragonfire-cinder 330ms ease-out calc(var(--dragonfire-delay) + var(--delay)) both;
+}
+@keyframes dragonfire-flood {
+  0% { transform: scale(.42,.05); opacity: 0; }
+  12% { opacity: .94; }
+  58% { transform: scale(1,1); opacity: .92; }
+  78% { transform: scale(.95,1.06); opacity: .58; }
+  100% { transform: scale(.83,1.06); opacity: 0; }
+}
+@keyframes dragonfire-cinder {
+  0% { opacity: 0; transform: translate(0, 15px) scale(.5); }
+  28% { opacity: .95; }
+  100% { opacity: 0; transform: translate(var(--drift), -42px) rotate(94deg) scale(.36); }
+}
+@media (prefers-reduced-motion: reduce) { .dragonfire-layer { display: none; } }
 /* --- DUELING TABLE --- */
 .dueling-table {
   --table-card-scale: 1.10;
@@ -207,7 +236,6 @@
 .movement-direction svg { width: 75%; height: 75%; fill: currentColor; }
 .movement-direction[data-direction='up'] { --movement-bounce: -6px; }
 .movement-direction[data-direction='down'] { --movement-bounce: 5px; }
-.movement-direction[data-direction='down'] svg { rotate: 180deg; }
 @media (prefers-reduced-motion: no-preference) {
   [data-move]:is(:hover, :focus-visible) .movement-direction {
     animation: movement-direction-bounce 640ms both;
@@ -250,15 +278,37 @@
   width: 100%;
   align-self: end;
 }
-.table-player-health-frame > .table-pips {
+.table-player-resources {
   position: absolute;
-  inset-inline-start: 50%;
+  inset-inline: 0;
   inset-block-end: calc(100% + 2px);
-  translate: -50% 0;
-  width: max-content;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
   z-index: 2;
 }
-.table-player-health-frame > .table-pips[data-inspectable] {
+.table-hand-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  justify-self: start;
+  white-space: nowrap;
+  color: #fff1d6;
+  font: 700 clamp(9px, 1.55cqw, 13px)/1 var(--font-georgia);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+.table-hand-count svg {
+  width: clamp(14px, 2.4cqw, 22px);
+  height: auto;
+  filter: drop-shadow(0 1px 1px #0009);
+}
+@container duel (max-width: 470px) {
+  .table-player-resources { display: flex; justify-content: space-between; gap: 2px; }
+  .table-player-resources > .table-pips { min-width: 0; }
+  .table-player-resources > .table-pips span { width: clamp(6px, 2.2cqw, 12px); height: auto; aspect-ratio: 1; }
+}
+.table-player-resources > .table-pips[data-inspectable] {
   pointer-events: auto;
   cursor: pointer;
 }
@@ -470,6 +520,9 @@
 }
 .dueling-table [data-card-size='fan'] { height:var(--table-card-height); }
 .dueling-table [data-dragged-card] > [data-card-size='fan'] { width:100%; height:100%; }
+.drag-card-shadow, .drag-card-glow { position:absolute; inset:0; border-radius:8px; z-index:-1; }
+.drag-card-shadow { box-shadow:0 10px 14px rgb(0 0 0 / .7); }
+.drag-card-glow { box-shadow:0 0 26px var(--color-accent-hover), 0 0 9px var(--color-accent-hover); will-change:opacity; }
 .layout-guides { position:absolute; inset:0; z-index:36; pointer-events:none; font: bold 10px/1.2 system-ui; color:white; }
 .layout-guides .guide-line { position:absolute; inset-inline:0; border-top:1px dashed #fff9; }
 .layout-guides .guide-line span { background:#132431e8; margin-left:10px; padding:1px 4px; }
@@ -597,6 +650,38 @@
 .table-player-health-ticks {
   position:absolute; inset:0;
   background:repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), #160b0c8a calc(10% - 1px) 10%);
+}
+.table-hp-payment {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: clamp(62px, 10cqw, 94px);
+  aspect-ratio: 1;
+  z-index: 3;
+  pointer-events: none;
+}
+.table-hp-payment-amount {
+  position: absolute;
+  inset-inline-start: calc(50% + clamp(20px, 4.2cqw, 32px));
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  color: #ff5c66;
+  font: 900 clamp(15px, 2.7cqw, 23px)/1 var(--font-georgia);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 1px #21050a, 0 0 3px #21050a, 0 0 6px #21050a;
+  animation: table-hp-payment-amount 680ms ease-out both;
+}
+@keyframes table-hp-payment-amount {
+  from { opacity: 0; transform: translateY(3px) scale(.76); }
+  14% { opacity: 1; transform: translateY(0) scale(1.12); }
+  65% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-13px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-hp-payment-amount { animation: none; }
+}
+.table-hp-payment :is(.bleed-burst-flare, .bleed-burst-ring, .bleed-burst-drop, .bleed-burst-slash) {
+  animation-duration: 680ms;
 }
 .table-player-health-label {
   position:absolute; inset:0; display:grid; place-items:center;
@@ -1191,6 +1276,14 @@
   scrollbar-color: var(--color-edge) transparent;
   scrollbar-gutter: stable;
 }
+.pile-rarity-group + .pile-rarity-group { margin-top: .65rem; }
+.pile-rarity-heading {
+  display: flex; align-items: center; gap: .45rem;
+  margin: 0 0 .7rem; padding: .35rem .4rem; border-bottom: 1px solid var(--color-edge);
+  background: var(--color-surface); font: 800 .72rem var(--font-display);
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.pile-rarity-gem { width: .48rem; height: .48rem; transform: rotate(45deg); border: 1px solid currentColor; }
 .pile-dialog-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr));

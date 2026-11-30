@@ -24,16 +24,18 @@ export type MagicCircleProps = {
   placement?: MagicCirclePlacement;
   /** False holds every ring still (stills, reduced motion previews). */
   isSpinning?: boolean;
+  /** Multiplier for the generated ring speeds. */
+  spinSpeed?: number;
   className?: string;
 };
 
 // --- SUBCOMPONENTS ---
 /** One generator layer as an SVG path. */
-const CircleLayer = ({ layer, isSpinning }: { layer: MagicCircleLayer; isSpinning: boolean }) => {
+const CircleLayer = ({ layer, isSpinning, spinSpeed }: { layer: MagicCircleLayer; isSpinning: boolean; spinSpeed: number }) => {
   const spin = isSpinning && layer.spinSeconds !== 0;
   const style: CSSProperties | undefined = spin
     ? {
-        animationDuration: `${Math.abs(layer.spinSeconds)}s`,
+        animationDuration: `${Math.abs(layer.spinSeconds) / spinSpeed}s`,
         animationDirection: layer.spinSeconds < 0 ? 'reverse' : 'normal',
       }
     : undefined;
@@ -61,6 +63,7 @@ export const MagicCircle = memo(function MagicCircle({
   color = 'var(--color-accent)',
   placement = 'flat',
   isSpinning = true,
+  spinSpeed = 1,
   className = '',
 }: MagicCircleProps) {
   const layers = useMemo(() => buildMagicCircle({ complexity, seed }), [complexity, seed]);
@@ -68,7 +71,7 @@ export const MagicCircle = memo(function MagicCircle({
     <div className={`magic-circle ${className}`} data-placement={placement} style={{ color }}>
       <svg viewBox="-50 -50 100 100" className="magic-circle-svg" aria-hidden="true">
         {layers.map((layer, index) => (
-          <CircleLayer key={index} layer={layer} isSpinning={isSpinning} />
+          <CircleLayer key={index} layer={layer} isSpinning={isSpinning} spinSpeed={spinSpeed} />
         ))}
       </svg>
     </div>

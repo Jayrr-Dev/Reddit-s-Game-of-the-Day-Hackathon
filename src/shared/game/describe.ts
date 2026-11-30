@@ -22,11 +22,12 @@ import {
   protectedAmount,
   dispellableBuffsOf,
   reapDamage,
+  totalAfflictionStacks,
   cardDamageWithGuard,
 } from './combatant.ts';
 import { foldPerHitAfflictions, getHero, MIKHAEL_FINAL_JUDGMENT, type HeroId } from './heroes.ts';
 import { APOSTLES_GATE_COUNT, APOSTLES_GATE_VOLLEYS, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
-import { cardHasKeyword, foldImbuedDamage, guardApplications, imbuedEffects, piercingCountOf } from './imbue.ts';
+import { cardHasKeyword, foldImbuedDamage, guardApplications, imbuedEffects, imbueDamageTrade, imbuedDirectDamage, piercingCountOf } from './imbue.ts';
 import {
   ELEMENT_ON_HIT,
   BUFF_KEYWORDS,
@@ -41,9 +42,7 @@ import {
   SHARPSHOOTER_DAMAGE_FACTOR,
   OUT_OF_RANGE_ROW,
   ROW_LABEL,
-  EXHAUST_USES,
   SHOCK_BURST_FACTOR,
-  HEX_BURST_FACTOR,
   STATUS_IS_AFFLICTION,
   BANE_AFFLICTIONS,
   ELEMENTAL_AFFLICTIONS,
@@ -51,6 +50,7 @@ import {
   TIERED_MAX_TIER,
   DIVINE_PROTECTION_TIER,
   STACKING_BUFF_TURNS,
+  empowerPercent,
   DIVINE_INTERVENTION_TURNS,
   MALAISE_TURNS,
   REFLEX_DODGE,
@@ -117,7 +117,7 @@ export const TURN_INFO: StatusInfo = {
 /** The number of separate hits dealt by one attack. */
 export const HIT_INFO: StatusInfo = {
   label: 'Hit',
-  description: 'Repeats the listed Damage and its on-hit effects this many times.',
+  description: 'Repeats the listed attack this many times. For Random, each hit rolls a new effect.',
 };
 
 /** Number of targets to pick before playing a card. */
@@ -129,9 +129,9 @@ export const TARGET_INFO: StatusInfo = {
 const TIER_NUMERALS = ['', 'I', 'II', 'III', 'IV'] as const;
 export const tierNumeral = (tier: number): string => TIER_NUMERALS[Math.min(tier, TIERED_MAX_TIER)] ?? '';
 
-type StackedStatus = 'protection' | 'enfeeble' | 'instinct';
+type StackedStatus = 'protection' | 'enfeeble' | 'instinct' | 'empower';
 
-const STACKED_STATUS_NAMES = { protection: 'Protection', enfeeble: 'Enfeeble', instinct: 'Instinct' } as const;
+const STACKED_STATUS_NAMES = { protection: 'Protection', enfeeble: 'Enfeeble', instinct: 'Instinct', empower: 'Empower' } as const;
 
 /** Describe just this rank; active chips show time left, not the initial duration. */
 export function describeStackedStatus(id: StackedStatus, tier = 1, turns = STACKING_BUFF_TURNS, active = false): StatusInfo {
@@ -141,6 +141,7 @@ export function describeStackedStatus(id: StackedStatus, tier = 1, turns = STACK
   const percent = Math.round(protectionCut(tier) * 100);
   const effect = id === 'protection' ? 'Reduce damage taken by ' + percent + '%'
     : id === 'enfeeble' ? 'Reduce attack damage dealt by ' + percent + '%'
+    : id === 'empower' ? '+' + empowerPercent(tier) + '% affliction damage'
     : '+' + percent + '% dodge (except Hex)';
   const duration = turns + (turns === 1 ? ' turn' : ' turns');
   const stacking = !capped ? 'Stack ' + STACKED_STATUS_NAMES[id] + ' to upgrade'
@@ -148,6 +149,7 @@ export function describeStackedStatus(id: StackedStatus, tier = 1, turns = STACK
   return {
     label: STACKED_STATUS_NAMES[id] + ' ' + rank,
     description: [effect, active ? duration + ' left' : 'Lasts ' + duration, stacking,
+      ...(id === 'enfeeble' ? ['Triggers existing Hex when applied'] : []),
       ...(capped && !divine ? ['Applies Malaise ' + MALAISE_TURNS + ' when it expires'] : []),
     ].join('\n'),
   };
@@ -160,7 +162,7 @@ const protectionIntentLabel = (tier: number, turns: number): string => {
 
 /** Use the actual rank printed on a card (which may change while aiming). */
 export function describeStackedCardRule(line: string, turns = STACKING_BUFF_TURNS): StatusInfo | undefined {
-  const match = /^(Protection|Enfeeble|Instinct) (IV|III|II|I)\b/.exec(line);
+  const match = /^(Protection|Enfeeble|Instinct|Empower) (IV|III|II|I)\b/.exec(line);
   if (!match) return undefined;
   const id = match[1]!.toLowerCase() as StackedStatus;
   const rank = TIER_NUMERALS.findIndex(numeral => numeral === match[2]);
@@ -193,8 +195,8 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   hex: {
     label: 'Hex',
     description: [
-      'Bursts on repeat **Hex**, **Disrupt**, or forced movement.',
-      `Deals **${HEX_BURST_FACTOR}×** stacks as damage, then halves them (round down).`,
+      'Bursts on repeat **Hex**, **Vex**, **Enfeeble**, **Disrupt**, or forced movement.',
+      'Deals damage equal to the stacks without consuming Hex.',
     ].join('\n'),
   },
   burn: {
@@ -272,15 +274,15 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   vex: {
     label: 'Vex',
     description:
-      'Adds this many stacks to incoming afflictions. Loses 1 stack per turn.',
+      'Adds this many stacks to incoming afflictions. Triggers existing **Hex** when applied. Loses 1 stack per turn.',
   },
   reflect: {
     label: 'Reflect',
     description: 'Returns **50%** of the damage a landed attack deals to your HP and Guard. Uses one charge for the entire attack, including multi-hit attacks. Does not block the original damage.',
   },
-  sear: {
-    label: 'Sear',
-    description: 'Applies this much **Burn** to an attacker each time it hits your HP or Guard. Lasts until your next turn.',
+  retaliate: {
+    label: 'Retaliate',
+    description: 'Deal this much damage to the attacker per attempted hit, even if it misses or is blocked. Lasts **2 turns**. A listed modifier replaces the damage with that many affliction stacks.',
   },
   thorns: {
     label: 'Thorns',
@@ -298,6 +300,10 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   instinct: {
     label: 'Instinct',
     description: describeStackedStatus('instinct').description,
+  },
+  empower: {
+    label: 'Empower',
+    description: 'Affliction damage: +10% / +20% / +30% / +40% at tiers I–IV.\nLasts 2 turns. Recast to stack and refresh.\nApplies Malaise ' + MALAISE_TURNS + ' when tier IV expires.',
   },
   bane: {
     label: 'Bane',
@@ -322,16 +328,20 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
     description:
       'Reduces each Melee or Range hit taken. Lasts the fight.',
   },
-  move: { label: 'Extra Movement', description: 'Your next **Charge** or **Back Step** travels up to this many extra rows.' },
+  move: { label: 'Extra Movement', description: 'Your next **Charge** or **Backstep** travels up to this many extra rows.' },
   pin: {
     label: 'Pin',
     description:
-      "Can't move for this many of its turns: no **Charge**, **Back Step**, **Pull**, **Push** or **Knockback**.",
+      "Can't move for this many of its turns: no **Charge**, **Backstep**, **Pull**, **Push** or **Knockback**.",
+  },
+  strained: {
+    label: 'Strained',
+    description: 'Reduce **Energy** gained by this amount. Without a duration, affects the next gain only. Reserved Energy is unchanged.',
   },
   fatigue: {
     label: 'Fatigue',
     description:
-      'Next turn, this many random cards in your hand cost **1** more energy. Then it clears.',
+      'Draw this many fewer cards next turn. **This turn** reduces draws for the rest of the current turn instead.',
   },
   scramble: {
     label: 'Scramble',
@@ -341,7 +351,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   fatigueAll: {
     label: 'Fatigue ALL',
     description:
-      'Next turn, **every** card in your hand costs this much more energy. **Fatigue ALL Movement** raises only Movement cards, **Charge** and **Back Step**. Then it clears.',
+      'Next turn, **every** card in your hand costs this much more energy. **Fatigue ALL Movement** raises only Movement cards, **Charge** and **Backstep**. Then it clears.',
   },
   rush: {
     label: 'Rush',
@@ -404,17 +414,20 @@ export const describeCardEffect = (
   target?: HeroUnit,
   isRampage = false,
   guardRepeats = guardApplications(cardDef, []),
-  ignoresProtection = false
+  ignoresProtection = false,
+  directDamagePercent = 100,
 ): string => {
   const isMelee = !cardDef.reach;
   switch (effect.kind) {
     case 'damage': {
       // In hand (no target) only the villain's own buffs count; Weaken
       // and the target's own modifiers join once the card is aimed.
+      if (effect.fromAfflictions && !target) return 'Damage X';
       const damageOf = target ? attackDamage : buffedAttackDamage;
-      const perHit = attacker
-        ? damageOf(cardDamageWithGuard(effect.amount, attacker.guard, effect.guardBonus), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge)
-        : effect.amount;
+      const base = effect.amount + (effect.fromAfflictions && target ? totalAfflictionStacks(target) : 0);
+      const perHit = imbuedDirectDamage(attacker
+        ? damageOf(cardDamageWithGuard(base, attacker.guard, effect.guardBonus), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge)
+        : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
       const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
       const amount = isAimed && !ignoresProtection && target.statuses.protection > 0 ? protectedAmount(target, raw) : raw;
@@ -423,18 +436,17 @@ export const describeCardEffect = (
     case 'hex':
     case 'poison':
     case 'burn':
-    case 'frost':
     case 'bleed':
     case 'shock':
     case 'vex':
     case 'weaken':
       return describeStatusLine(effect, attacker, target);
+    case 'frost':
+      return effect.fieldWide ? `Frost ${effect.amount} to every unit` : describeStatusLine(effect, attacker, target);
     case 'malaise':
       return `Malaise ${effect.amount}${areaWord(effect.target)}`;
     case 'pin':
       return `Pin ${effect.amount}${areaWord(effect.target)}`;
-    case 'scramble':
-      return `Scramble ${effect.amount}${areaWord(effect.target)}`;
     case 'cloak':
       return `${STATUS_INFO.cloak.label} ${effect.amount}`;
     case 'enfeeble':
@@ -467,11 +479,11 @@ export const describeCardEffect = (
     case 'armor':
       return `${STATUS_INFO[effect.kind].label} ${effect.amount}`;
     case 'charge':
-      return 'Charge';
+      return effect.rows === undefined ? 'Charge' : 'Charge ' + effect.rows;
     case 'backStep':
-      return 'Back Step';
+      return 'Backstep';
     case 'momentum':
-      return STATUS_INFO.momentum.label;
+      return effect.doubleDamage ? 'Momentum: Double Damage' : STATUS_INFO.momentum.label;
     case 'cleanse':
       return cleanseRule();
     case 'dispel':
@@ -479,20 +491,32 @@ export const describeCardEffect = (
     case 'disrupt':
       return `Disrupt ${effect.amount + (attacker?.legacyCombatSkills ? 0 : disruptBonusOf(attacker?.skillPicks))}${areaWord(effect.target)}`;
     case 'protect':
-      return `Protection ${tierNumeral((attacker?.statuses.protection ?? 0) + 1)}`;
+      return `Protection ${tierNumeral(effect.tier ?? (attacker?.statuses.protection ?? 0) + 1)}`;
     case 'buff':
       return (
         buffImbueText(effect.buff, cardDef.keywords.includes('enchant')) ??
-        `${STATUS_INFO[effect.buff].label}${buffAmountText(effect, attacker?.statuses.instinct)}${durationSuffix(effect.duration)}`
+        `${STATUS_INFO[effect.buff].label}${buffAmountText(effect, attacker?.statuses[effect.buff])}${durationSuffix(effect.duration)}`
       );
     case 'place':
       return `Place ${effect.count}`;
+    case 'repair':
+      return `Repair ${effect.amount}`;
+    case 'random':
+      return `Random ${effect.amount}`;
     case 'draw':
       return `Draw ${effect.amount}`;
+    case 'fatigue':
+      return `Fatigue ${effect.amount}${durationSuffix(effect.thisTurn ? 'turn' : undefined)}`;
+    case 'strained':
+      return effect.turns
+        ? `Strained${effect.amount === 1 ? '' : ' ' + effect.amount}: ${effect.turns} ${effect.turns === 1 ? 'Turn' : 'Turns'}`
+        : `Strained ${effect.amount}`;
     case 'energy':
       return `Energy ${effect.amount}`;
     case 'heal':
-      return `Heal ${healingAmount(effect.amount, attacker)}`;
+      return effect.percentMaxHp ? `Heal ${effect.amount}% HP` : `Heal ${healingAmount(effect.amount, attacker)}`;
+    case 'shuffle':
+      return effect.target === 'all' ? SHUFFLE_ALL_INFO.label : SHUFFLE_INFO.label;
     case 'displacement':
       return `Displacement ${effect.amount}`;
     case 'pull':
@@ -502,7 +526,8 @@ export const describeCardEffect = (
     case 'amplify':
       return amplifyLabel(effect.factor, STATUS_INFO[effect.status].label) + areaWord(effect.target, isMelee);
     case 'imbue':
-      return imbueTag(effect.gift);
+      return effect.gift.kind === 'keyword' && effect.gift.keyword === 'remove' && cardDef.type === 'imbue'
+        ? 'Imbue: Remove' : imbueTag(effect.gift);
   }
 };
 
@@ -516,8 +541,11 @@ const amplifyLabel = (factor: number, label: string): string =>
 const ON_DEATH_INFO: StatusInfo = { label: 'On Death', description: 'Activates when this unit is defeated or this object is destroyed.' };
 const INTERCEPT_INFO: StatusInfo = { label: 'Intercept', description: 'Takes ranged hits aimed at you when it is in the shot’s path. Does not stop Magic.' };
 const TRIGGER_INFO: StatusInfo = { label: 'Trigger', description: 'Loses 1 per landed hit and 1 at the end of your turn. Activates at 0.' };
+const REPEAT_INFO: StatusInfo = { label: 'Repeat', description: 'Returns this card to your hand after play so you can pay to play it again. The number is the remaining repeats this fight.' };
+const REPEAT_COST_INFO: StatusInfo = { label: 'Repeat Cost', description: 'Returns to your hand once per fight. The number is the Energy cost to play it again.' };
 const RETURN_INFO: StatusInfo = { label: 'Return', description: 'Comes back to your hand after it resolves. The number shows how many returns this copy has left this battle.' };
 const TRAP_INFO: StatusInfo = { label: 'Trap', description: 'Place on an open Frontline or Midline tile. Fires when a grounded enemy enters. Spends 1 charge per entry. Does not block enemies or lose charges at turn end. Frontline traps block your Charge until you disarm or move them.' };
+const REPAIR_INFO: StatusInfo = { label: 'Repair', description: 'Add the listed number of Triggers to a targeted allied summon.' };
 const PLACE_INFO: StatusInfo = { label: 'Place', description: 'Choose an open Frontline tile for each object. Pick all the tiles to play the card.' };
 
 const WAIT_TOOLTIP_END = 'Stays in hand while counting down.\nHaste with Energy';
@@ -527,6 +555,10 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
     label: 'Hold',
     description: 'Stays in your hand at the end of the turn',
   },
+  lasting: {
+    label: 'Lasting',
+    description: 'Stays sealed in your hand until it expires. Activates on play and at the start of your turns.',
+  },
   wait: {
     label: 'Wait',
     description: 'Activates after the listed turns.\n' + WAIT_TOOLTIP_END,
@@ -535,10 +567,27 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
     label: 'Enchant',
     description: 'The granted effect lasts for this battle.',
   },
+  penetrate: {
+    label: 'Penetrate',
+    description: 'Ignores **Armor**, **Guard** and **Protection**.'
+  },
+  line: { label: 'Line', description: 'Applies to every grounded enemy in the chosen row.' },
+  extraHit: {
+    label: 'Extra Hit',
+    description: 'Adds 1 hit to a card that already hits multiple times.',
+  },
+  randomAim: {
+    label: 'Random Aim',
+    description: 'Chooses one eligible enemy at random.',
+  },
+  allEnemyAim: {
+    label: 'All Enemy Aim',
+    description: 'Targets every eligible enemy.',
+  },
   piercing: {
     label: 'Piercing',
     description:
-      'Chains to up to **N** enemies behind the target in the same column\nIgnores **Armor**, **Protection** and **Guard**',
+      'Chains to up to **N** enemies behind the target in the same column\nIgnores **Armor**, **Protection** and **Guard**\nOn-hit afflictions follow every target hit. A targeted affliction without damage also travels down the line.',
   },
   remove: {
     label: 'Remove',
@@ -546,7 +595,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   exhaust: {
     label: 'Uses',
-    description: 'Limited plays per fight\nAfter the last play, **Remove** this card for the rest of the fight'
+    description: 'Limited plays per fight\nDestroy after use (after the final use, for this fight only).'
   },
   charge: {
     label: 'Charge',
@@ -557,8 +606,8 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
     description: '**Charge** on kill\n**Momentum** gives it double the bonus',
   },
   distance: {
-    label: 'Distance',
-    description: 'On hit: free **Back Step** if there is room.',
+    label: 'Backstep',
+    description: 'Move back one line if there is room and gain **Reflex**. As an attack keyword, triggers for free on hit.'
   },
   longRange: {
     label: 'Accuracy',
@@ -607,9 +656,9 @@ const buffImbueText = (buff: BuffId, enchanted: boolean): string | null => {
 /** A buff's stacks as card text (" 3"), or nothing for an on/off buff. */
 const buffAmountText = (
   effect: Extract<CardEffect, { kind: 'buff' }>,
-  instinct = 0
-): string => ON_OFF_BUFFS.has(effect.buff) ? '' : effect.buff === 'instinct'
-  ? ` ${tierNumeral(instinct + effect.amount)}`
+  activeStacks = 0
+): string => ON_OFF_BUFFS.has(effect.buff) ? '' : (effect.buff === 'instinct' || effect.buff === 'empower')
+  ? ` ${tierNumeral(activeStacks + effect.amount)}`
   : ` ${effect.amount}`;
 
 /** " this turn" after a timed gift; nothing for a lasting one. */
@@ -619,7 +668,7 @@ const durationSuffix = (duration: Duration | undefined): string =>
 export const IMBUE_INFO: StatusInfo = {
   label: 'Imbue',
   description:
-    'Upgrades a card in your hand for this run.\nCards have 3 upgrade slots. Legendary Imbues take 2.\nThen **Destroy** this Imbue card.',
+    'Upgrades a card in your hand for this run.\nCards have 3 upgrade slots. Each gift takes 1 slot.\nThen **Destroy** this Imbue card.',
 };
 /** Random forced movement across the field. */
 export const DISPLACEMENT_INFO: StatusInfo = {
@@ -627,20 +676,36 @@ export const DISPLACEMENT_INFO: StatusInfo = {
   description: 'Move the target to a random open spot N times. Each move triggers Hex.',
 };
 
+export const SHUFFLE_INFO: StatusInfo = {
+  label: 'Shuffle',
+  description: 'Choose 2 enemies to swap their positions. With only 1 enemy, move it to a random open tile instead. Anchored or Pinned units cannot move.',
+};
+
+export const SHUFFLE_ALL_INFO: StatusInfo = {
+  label: 'Shuffle All',
+  description: 'Randomly rearrange movable enemies, even on a full board. A lone enemy moves to a random open tile instead.',
+};
+
 /** What Pull N and Knockback N mean, wherever they show. */
 export const PULL_INFO: StatusInfo = {
   label: 'Pull',
   description:
-    'Pulls the target hero **N lines** nearer\nStops early if there’s no room for the unit. Anchored and Pinned units stay in place.',
+    'Pulls the target hero **N lines** nearer\nStops early if there’s no room for the unit.\n**Anchored** or **Pin**: The unit stays in place.',
 };
 export const KNOCKBACK_INFO: StatusInfo = {
   label: 'Knockback',
   description:
-    'Knocks the target hero **N lines** back\nAdds **25% of the card\'s damage per line moved**, any damage type\nShatters Frost for **2 damage per stack**, even if the target cannot move.\nStops early if there’s no room for the unit. Anchored and Pinned units stay in place.',
+    'Knocks the target hero **N lines** back\nAdds **25% of the card\'s damage per line moved**, any damage type\nStops early if there’s no room for the unit.\n**Anchored** or **Pin**: The unit stays in place.',
 };
 export const PUSH_INFO: StatusInfo = {
   label: 'Push',
   description: 'Pushes the target **N lines** back. Stops early if blocked. No bonus impact damage.',
+};
+
+/** Random N rolls the effect, not just its target. */
+export const RANDOM_INFO: StatusInfo = {
+  label: 'Random',
+  description: 'Each hit rolls a combat effect at strength N. Hostile effects use the aimed enemy, or pick an eligible enemy if the card has no aim. Buffs, Guard and Draw help you. Does not roll card modifiers like Wait.',
 };
 
 /** What random targeting means. */
@@ -676,10 +741,13 @@ export const COST_PER_KILL_INFO: StatusInfo = {
 export const cardConditionOf = (line: string): StatusInfo | undefined =>
   /^-\d+ cost per kill$/.test(line) ? COST_PER_KILL_INFO : undefined;
 
+export const ALOFT_TARGET_LABEL = 'Aloft';
+export const BACKLINE_ALOFT_LABEL = `${ROW_LABEL.horizon}, ${ALOFT_TARGET_LABEL}`;
+
 /** Targeting and timing modifiers print separately at the bottom of the card. */
 export const isCardModifier = (line: string): boolean =>
-  line === ON_DEATH_INFO.label || line === ALL_TARGETS_INFO.label || line === RANDOMLY_INFO.label ||
-  line === ROW_LABEL.front || line === ALL_FRONTLINE_INFO.label || line === THIS_TURN_INFO.label || line === ALL_MELEE_INFO.label;
+  line === KEYWORD_INFO.line.label || line === ON_DEATH_INFO.label || line === ALL_TARGETS_INFO.label || line === 'All units' || line === RANDOMLY_INFO.label ||
+  line === ROW_LABEL.front || line === ROW_LABEL.horizon || line === ALOFT_TARGET_LABEL || line === BACKLINE_ALOFT_LABEL || line === ALL_FRONTLINE_INFO.label || line === THIS_TURN_INFO.label || line === ALL_MELEE_INFO.label;
 
 export const HOMING_INFO: StatusInfo = {
   label: 'Homing',
@@ -836,7 +904,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
       ...Object.values(PASSIVE_INFO).map(
         (info): GlossaryEntry => ({ ...info, category: 'status', group: 'unit' })
       ),
-      ...(Object.keys(STATUS_INFO) as (StatusId | 'guard')[]).map(
+      ...(Object.keys(STATUS_INFO) as (StatusId | 'guard')[]).filter(id => id !== 'scramble').map(
         (id): GlossaryEntry => ({
           ...STATUS_INFO[id],
           category: 'status',
@@ -850,22 +918,27 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         HEAL_INFO,
         TURN_INFO,
         HIT_INFO,
+        RANDOM_INFO,
         TARGET_INFO,
         { label: 'Charge', description: `Move forward when the ${ROW_LABEL.front} is empty and gain **Momentum**` },
-        { label: 'Back Step', description: 'Move back if there is room. Gain **Reflex**.' },
         { label: 'Forward', description: 'Move this many lines closer.' },
         { label: 'Back', description: 'Move this many lines farther away.' },
         { label: 'Energy', description: 'Gain this much energy immediately to spend on cards or movement.' },
         IMBUE_INFO,
         PLACE_INFO,
         TRIGGER_INFO,
+        REPAIR_INFO,
         TRAP_INFO,
         RETURN_INFO,
+        REPEAT_COST_INFO,
+        REPEAT_INFO,
         INTERCEPT_INFO,
         CLEANSE_INFO,
         DISPEL_INFO,
         DISRUPT_INFO,
         DISPLACEMENT_INFO,
+        SHUFFLE_INFO,
+        SHUFFLE_ALL_INFO,
         PULL_INFO,
         KNOCKBACK_INFO,
         PUSH_INFO,
@@ -887,19 +960,21 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
 
 /** How each keyword reads on a card. */
 const KEYWORD_LABEL = (keyword: CardKeyword, pierceCount = DEFAULT_PIERCE_COUNT): string =>
-  keyword === 'piercing' ? `Piercing ${pierceCount}`
+  keyword === 'extraHit' ? 'Hit +1'
+    : keyword === 'piercing' ? `Piercing ${pierceCount}`
+    : keyword === 'randomAim' ? 'Randomly'
+    : keyword === 'allEnemyAim' ? 'All Units'
     : keyword === 'longRange' ? `Accuracy +${Math.round(CARD_ACCURACY_BONUS * 100)}%` : KEYWORD_INFO[keyword].label;
 
-/**
- * A limited-use card's count, counting up to its last use: "Uses 1/3" on
- * a fresh card, "Uses 3/3" on its last.
- */
+/** Limited uses including any bonus granted by the player's traits. */
 const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks'>) =>
   usesOf(cardId, bonusUsesOf(getCard(cardId).type, attacker?.skillPicks));
 
+const useLabel = (id: CardId, uses: number): string => uses === 1 && getCard(id).lastingTurns ? 'Use' : CARD_USE_INFO.label;
+
 const useCountLabel = (cardId: CardId, usesSpent: number, attacker?: Combatant): string => {
-  const uses = usesForCard(cardId, attacker) ?? EXHAUST_USES;
-  return `${CARD_USE_INFO.label} ${Math.min(usesSpent + 1, uses)}/${uses}`;
+  const uses = usesForCard(cardId, attacker);
+  return uses === null ? '' : `${useLabel(cardId, uses)} ${Math.min(usesSpent + 1, uses)}/${uses}`;
 };
 
 /** Explains the live remaining plays on this copy, including skill bonuses. */
@@ -913,10 +988,10 @@ export const describeCardUse = (
   const left = Math.max(0, uses - usesSpent);
   const legacy = attacker?.legacyCombatSkills && !getCard(cardId).fixedUses;
   return {
-    label: CARD_USE_INFO.label,
+    label: useLabel(cardId, uses),
     description: legacy
-      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nAfter the last play, **Destroy** this copy for the rest of the run`
-      : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nAfter the last play, **Remove** this card for the rest of the fight`,
+      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nDestroy after use (after the final use, for the rest of the run).`
+      : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nDestroy after use (after the final use, for this fight only).`,
   };
 };
 
@@ -930,7 +1005,11 @@ export const describeImbueGift = (
   cardDef: CardDef
 ): string => {
   if (gift.kind === 'keyword') return KEYWORD_LABEL(gift.keyword, gift.pierceCount);
+  if (gift.kind === 'damageTrade') return `Energy Cost -${gift.costReduction}\nDirect Damage -${100 - gift.damagePercent}%`;
   const gives = describeCardEffect(gift.effect, cardDef);
+  if (gift.effect.kind === 'buff' && gift.effect.buff === 'retaliate' && gift.effect.retaliateWith)
+    return gives + ' ↳ ' + STATUS_INFO[gift.effect.retaliateWith].label;
+  if (gift.effect.kind === 'fatigue' || gift.effect.kind === 'strained' || (gift.effect.kind === 'energy' && gift.effect.amount >= 3)) return gives;
   return hitsPerPlay(cardDef) > 1 ? `${gives} per hit` : gives;
 };
 
@@ -940,6 +1019,7 @@ export const describeImbueGift = (
  */
 export const imbueTag = (gift: ImbueGift): string => {
   if (gift.kind === 'keyword') return KEYWORD_LABEL(gift.keyword, gift.pierceCount);
+  if (gift.kind === 'damageTrade') return `Energy Cost -${gift.costReduction}`;
   const { effect } = gift;
   switch (effect.kind) {
     case 'damage':
@@ -956,13 +1036,11 @@ export const imbueTag = (gift: ImbueGift): string => {
     case 'wrath':
       return `${STATUS_INFO[effect.kind].label} ${effect.amount}`;
     case 'buff':
-      return `${STATUS_INFO[effect.buff].label}${buffAmountText(effect)}`;
+      return `${STATUS_INFO[effect.buff].label}${buffAmountText(effect)}${effect.buff === 'retaliate' && effect.retaliateWith ? ': ' + STATUS_INFO[effect.retaliateWith].label : ''}`;
     case 'malaise':
       return `Malaise ${effect.amount}`;
     case 'pin':
       return `Pin ${effect.amount}`;
-    case 'scramble':
-      return `Scramble ${effect.amount}`;
     case 'cloak':
       return `${STATUS_INFO.cloak.label} ${effect.amount}`;
     case 'enfeeble':
@@ -981,13 +1059,17 @@ export const imbueTag = (gift: ImbueGift): string => {
     case 'disrupt':
       return `Unravel ${effect.amount}`;
     case 'protect':
-      return 'Protection I';
+      return `Protection ${tierNumeral(effect.tier ?? 1)}`;
     case 'draw':
       return `Draw ${effect.amount}`;
+    case 'fatigue':
+      return `Fatigue ${effect.amount}${durationSuffix(effect.thisTurn ? 'turn' : undefined)}`;
+    case 'strained':
+      return `Strained ${effect.amount}`;
     case 'energy':
       return `+${effect.amount} energy`;
     case 'heal':
-      return `Heal ${effect.amount}`;
+      return `Heal ${effect.amount}${effect.percentMaxHp ? '% HP' : ''}`;
   }
 };
 
@@ -1028,7 +1110,7 @@ const isAfflictionKind = (kind: CardEffect['kind']): boolean =>
 /** The line for what a card's element lays on each hit, if anything. */
 const elementLines = (cardDef: CardDef, attacker?: Combatant): string[] => {
   const onHit = cardDef.element ? ELEMENT_ON_HIT[cardDef.element] : null;
-  if (!onHit) return [];
+  if (!onHit || hitsPerPlay(cardDef) === 0) return [];
   const { label } = STATUS_INFO[onHit.status];
   return [`${label} ${onHit.amount + (attacker ? scornBonus(attacker, onHit.status) : 0)}`];
 };
@@ -1057,12 +1139,13 @@ export const describeCardRules = (
   cardId: CardId,
   attacker?: Combatant,
   target?: HeroUnit,
-  imbues: readonly Imbue[] = []
+  imbues: readonly Imbue[] = [],
+  boardBurn?: number,
 ): string[] => {
   const cardDef = getCard(cardId);
   // Imbued damage reads inside the card's own Damage number (8 -> 13).
   const gifts = imbuedEffects(imbues);
-  const { own } = foldImbuedDamage(cardDef.effects, gifts);
+  const { own } = foldImbuedDamage(cardDef.effects, gifts, cardHasKeyword(cardId, imbues, 'extraHit'));
   const guardRepeats = guardApplications(cardDef, gifts);
   // A hit limit replaces the printed hit count; Volley is still applied by combat.
   const isHitLimited = (attacker?.statuses.hitLimit ?? 0) > 0;
@@ -1070,7 +1153,7 @@ export const describeCardRules = (
   const damageEffects = own.filter(effect => effect.kind === 'damage');
   const trailingHitLines: string[] = [];
   const isRampage = cardHasKeyword(cardId, imbues, 'rampage');
-  const ignoresProtection = piercingCountOf(cardId, imbues) > 0 ||
+  const ignoresProtection = piercingCountOf(cardId, imbues) > 0 || cardHasKeyword(cardId, imbues, 'penetrate') ||
     (attacker !== undefined && isSpellpierceOn(attacker, cardDef.type));
   let previewTarget = target;
   const lines = actionOrder(own).flatMap((effect) => {
@@ -1082,11 +1165,14 @@ export const describeCardRules = (
     if (effect.kind === 'buff' && effect.buff === 'sharpshooter') return sharpshooterLines(effect.amount);
     if (effect.kind === 'buff') {
       const grant = BUFF_KEYWORDS.find(entry => entry.buff === effect.buff);
-      if (grant?.type === 'melee') return [
-        cardDef.keywords.includes('enchant') ? KEYWORD_INFO.enchant.label : IMBUE_INFO.label,
-        KEYWORD_LABEL(grant.keyword),
-        ALL_MELEE_INFO.label,
-      ];
+      if (grant?.type === 'melee') {
+        const enchant = cardDef.keywords.includes('enchant');
+        return [
+          enchant ? KEYWORD_INFO.enchant.label + ':' : IMBUE_INFO.label,
+          (enchant ? '& ' : '') + KEYWORD_LABEL(grant.keyword),
+          ALL_MELEE_INFO.label,
+        ];
+      }
     }
     const line = describeCardEffect(
       effect,
@@ -1095,8 +1181,28 @@ export const describeCardRules = (
       previewTarget,
       isRampage,
       guardRepeats,
-      ignoresProtection
+      ignoresProtection,
+      imbueDamageTrade(imbues)?.damagePercent,
     );
+    if (effect.kind === 'burn' && effect.self) return [`Burn ${effect.amount}`, '& Self'];
+    if (effect.kind === 'buff' && effect.buff === 'retaliate' && effect.retaliateWith)
+      return [line, '& ' + STATUS_INFO[effect.retaliateWith].label];
+    if (effect.kind === 'buff' && effect.buff === 'thorns' && effect.inflictsBleed) return [line, '& Bleed'];
+    if (effect.kind === 'disrupt' && effect.target === 'all' && own.some(entry => entry.kind === 'shuffle' && entry.target === 'all'))
+      return [line.replace(/ ALL$/, ''), 'All units'];
+    if (effect.kind === 'disrupt' && (effect.hits ?? 1) > 1)
+      return [line.replace(/ ALL$/, ''), `& Hit ${effect.hits}`, ...(effect.target === 'all' ? ['& ALL units'] : [])];
+    if (effect.kind === 'displacement' && effect.disrupt !== undefined) {
+      const disrupt = describeCardEffect({ kind: 'disrupt', amount: effect.disrupt, target: effect.target }, cardDef, attacker);
+      return [disrupt, 'Randomly Move', `Hit ${effect.amount}`];
+    }
+    if ((effect.kind === 'shock' || effect.kind === 'hex') && effect.target === 'random')
+      return [line, `Target ${effect.hits ?? 1} ${RANDOMLY_INFO.label}`];
+    if (effect.kind === 'random') {
+      const damage = effect.baseDamage && describeCardEffect({ kind: 'damage', amount: effect.baseDamage, hits: 1, target: 'one' }, cardDef, attacker, target);
+      return [...(damage ? [damage] : []), line, `Hit ${effect.hits}`];
+    }
+    if (effect.kind === 'protect' && effect.turns && !cardDef.lastingTurns) return [line, `Last ${effect.turns} ${effect.turns === 1 ? 'turn' : 'turns'}`];
     if (effect.kind === 'damage') {
       const hits = hitsOf(effect.hits);
       if (hits === 1 && effect.hits === 1) return effect.guardBonus
@@ -1104,21 +1210,34 @@ export const describeCardRules = (
         : [line];
       const random = effect.target === 'random' ? ` ${RANDOMLY_INFO.label}` : '';
       const damageLine = random ? line.slice(0, -random.length) : line;
-      const hitLine = `${HIT_INFO.label} ${hits}${random}`;
-      if (damageEffects.length > 1) return [damageLine, hitLine];
+      const damageLines = effect.fromAfflictions ? [damageLine, '& Total Afflictions', ...(effect.consumeAfflictions ? ['Consume All Afflictions'] : [])] : [damageLine];
+      const hitLabel = random && (cardDef.lastingTurns || cardDef.backlineOnly || cardDef.targetsAloft || cardId === 'nightshadeDance') ? TARGET_INFO.label : HIT_INFO.label;
+      const hitLine = `${hitLabel} ${hits}${random}`;
+      if (damageEffects.length > 1) return [...damageLines, hitLine];
       trailingHitLines.push(hitLine);
-      return [damageLine];
+      return damageLines;
     }
+    if (effect.kind === 'imbue' && effect.gift.kind === 'damageTrade') return describeImbueGift(effect.gift, cardDef).split('\n');
+    if (effect.kind === 'burn' && effect.recastBurn)
+      return ['Consume All Burn', `Burn ${boardBurn ?? 'X'}`, '& Total Burn'];
+    if (effect.kind === 'reap' && cardId === 'reap')
+      return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Hex`];
+    if (effect.kind === 'reap' && effect.consumeBleed && cardId === 'crimsonSever')
+      return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Bleed`, 'Consume Bleed'];
     if (effect.kind === 'reap' && !target) return [line, effect.consumeBleed ? effect.multiplier + ' damage per stack' : reapHintLine(effect.multiplier)];
     return [line];
   });
   if (cardDef.requiredKillsInOneHit) lines.unshift(`Kill ${cardDef.requiredKillsInOneHit} in one blow this fight`);
   if (cardId === 'followUp') lines.push('Free once: Push or Knockback', THIS_TURN_INFO.label);
 
-  const targetLine = cardDef.targets > 1 ? [`${TARGET_INFO.label} ${cardDef.targets}`] : [];
-  const costs = cardDef.hpCost ? [`Pay ${cardDef.hpCost} HP`] : [];
+  const targetLine = cardDef.targets > 1 && !own.some(effect => effect.kind === 'shuffle') ? [`${TARGET_INFO.label} ${cardDef.targets}`] : [];
+  const costs = [
+    ...(cardDef.hpCost ? [`Pay ${cardDef.hpCost} HP`] : []),
+    ...(cardDef.hpCostPercent ? [`Pay ${cardDef.hpCostPercent}% Max HP`] : []),
+  ];
   const momentum = cardDef.momentumBonus ? ['Momentum: ' + describeCardEffect(cardDef.momentumBonus, cardDef, attacker)] : [];
-  const rules = [...costs, ...targetLine, ...lines, ...elementLines(cardDef, attacker), ...trailingHitLines, ...momentum];
+  const targetedEffects = cardDef.lastingTurns ? [...lines, ...targetLine] : [...targetLine, ...lines];
+  const rules = [...costs, ...targetedEffects, ...elementLines(cardDef, attacker), ...trailingHitLines, ...momentum];
   if (cardDef.costReductionPerKill) {
     rules.push(`-${cardDef.costReductionPerKill} cost per kill`, THIS_TURN_INFO.label);
   }
@@ -1129,13 +1248,13 @@ export const describeCardRules = (
     if (hasDamage && isAfflictionKind(effect.kind)) return [];
     return [effect.target];
   }));
-  if (scopes.size > 1) return rules;
+  if (scopes.size > 1 || own.some(effect => effect.kind === 'shuffle')) return rules;
   const frontlineSuffix = ` to ${ROW_LABEL.front}`;
   if (rules.some(line => line.endsWith(frontlineSuffix))) {
     return [...rules.map(line => line.endsWith(frontlineSuffix) ? line.slice(0, -frontlineSuffix.length) : line), cardId === 'cycloneCleave' ? ALL_FRONTLINE_INFO.label : ROW_LABEL.front];
   }
   const modifier = rules.some(line => /\bALL\b/.test(line)) ? 'ALL'
-    : rules.some(line => line.endsWith(` ${RANDOMLY_INFO.label}`)) ? RANDOMLY_INFO.label
+    : (!cardDef.keywords.includes('penetrate') || cardDef.targetsAloft || cardId === 'nightshadeDance') && rules.some(line => line.endsWith(` ${RANDOMLY_INFO.label}`)) ? RANDOMLY_INFO.label
     : undefined;
   return modifier ? [...rules.map(line => line.replace(` ${modifier}`, '')), modifier === 'ALL' ? ALL_TARGETS_INFO.label : modifier] : rules;
 };
@@ -1152,6 +1271,7 @@ export const describeCard = (
   usesSpent = 0,
   imbues: readonly Imbue[] = [],
   repeatRemaining?: number,
+  boardBurn?: number,
 ): string[] => {
   const cardDef = getCard(cardId);
   const placement = placeEffectOf(cardDef);
@@ -1162,24 +1282,52 @@ export const describeCard = (
       `${TRAP_INFO.label} ${item.triggerHits}`,
       'pin' in item.onEntry ? 'Pin ' + item.onEntry.pin : 'Damage ' + item.onEntry.damage + ('burn' in item.onEntry ? ' · Burn ' + item.onEntry.burn : ''), ...uses,
     ];
-    const support = 'wrathAura' in item ? ['Wrath ' + item.wrathAura + ' while active']
+    const support = 'supplyOnEmpty' in item ? [`Energy ${item.supplyOnEmpty.energy}, Draw ${item.supplyOnEmpty.draw}`]
+      : 'wrathAura' in item ? ['Wrath ' + item.wrathAura + ' while active']
       : 'triggeredGuard' in item ? ['Guard ' + iceWardGuard(attacker) + ' per Trigger']
       : 'frost' in item ? ['Frost ' + item.frost + ' · Damage ' + fieldObjectDamage(placement.object, attacker)]
       : placement.object === 'iceBenny' ? ['Ice Slam ' + fieldObjectDamage(placement.object, attacker)] : [];
     const wait = cardDef.waitTurns ? ['Wait ' + cardDef.waitTurns] : [];
     return [`${PLACE_INFO.label} ${placement.count}`, `${TRIGGER_INFO.label} ${item.triggerHits}`, ...support, ...wait, ...uses];
   }
-  const lines = describeCardRules(cardId, attacker, target, imbues);
-  if (cardDef.repeatAfterPlay) lines.push(cardDef.repeatAfterPlay.name + ' ' + (repeatRemaining ?? cardDef.repeatAfterPlay.count));
-  const keywordLine = cardDef.keywords
-    .filter(keyword => isKeywordOn(keyword) && !(keyword === 'enchant' && lines.includes(KEYWORD_INFO.enchant.label)))
+  const lines = describeCardRules(cardId, attacker, target, imbues, boardBurn);
+  const aim = imbues.find(({ gift }) => gift.kind === 'keyword' && (gift.keyword === 'randomAim' || gift.keyword === 'allEnemyAim'));
+  if (aim) lines.push(imbueTag(aim.gift));
+  if (cardDef.repeatAfterPlay) {
+    const remaining = repeatRemaining ?? cardDef.repeatAfterPlay.count;
+    const { name } = cardDef.repeatAfterPlay;
+    if (name === 'Repeat Cost') {
+      if (remaining > 0) lines.push(REPEAT_COST_INFO.label + ' ' + cardDef.cost);
+    } else if (name !== 'Repeat' || remaining > 0) {
+      lines.push(name + ' ' + remaining);
+    }
+  }
+  const tailKeywords = ['unique', 'remove'] as const;
+  const hasWaitRemoval = cardDef.waitTurns && tailKeywords.every(keyword => cardDef.keywords.includes(keyword));
+  const keywords = hasWaitRemoval
+    ? [...cardDef.keywords.filter(keyword => keyword !== 'unique' && keyword !== 'remove'), ...tailKeywords]
+    : cardDef.lastingTurns && cardDef.keywords.includes('exhaust')
+      ? [...cardDef.keywords.filter(keyword => keyword !== 'exhaust'), 'exhaust' as const]
+      : cardDef.keywords;
+  const keywordLabels = keywords
+    .filter(keyword => !(cardDef.type === 'imbue' && keyword === 'remove') && isKeywordOn(keyword) && !(keyword === 'enchant' && lines.some(line => line === KEYWORD_INFO.enchant.label || line === KEYWORD_INFO.enchant.label + ':')))
     .map((keyword) =>
-      keyword === 'exhaust'
-        ? useCountLabel(cardId, usesSpent, attacker)
-        : keyword === 'wait' ? `Wait ${cardDef.waitTurns}` : KEYWORD_LABEL(keyword, cardDef.pierceCount)
-    )
-    .join(', ');
+      keyword === 'exhaust' ? useCountLabel(cardId, usesSpent, attacker)
+        : keyword === 'lasting' ? `Lasting ${cardDef.lastingTurns}`
+        : keyword === 'wait' ? `Wait ${cardDef.waitTurns}`
+        : keyword === 'longRange' && cardId === 'sunspike' ? 'Longrange'
+        : KEYWORD_LABEL(keyword, cardDef.pierceCount)
+    );
+  if (cardDef.type === 'imbue') return [...lines, ...(keywordLabels.length ? [keywordLabels.join(', ')] : []), DESTROY_INFO.label];
+  if (cardDef.lastingTurns && keywordLabels.includes('Remove'))
+    return [...lines, ...keywordLabels.filter(label => label !== 'Remove'), 'Remove'];
+  if (cardDef.targetsAloft) return [...lines, cardDef.backlineOnly ? BACKLINE_ALOFT_LABEL : ALOFT_TARGET_LABEL, ...keywordLabels];
+  if (cardDef.backlineOnly && lines.includes(RANDOMLY_INFO.label)) return [...lines, ROW_LABEL.horizon, ...keywordLabels];
+  if (cardDef.backlineOnly) return [...lines, keywordLabels.slice(0, 2).join(', '), keywordLabels.slice(2).join(', '), ROW_LABEL.horizon].filter(Boolean);
+  const keywordLine = keywordLabels.join(', ');
   if (!keywordLine) return lines;
+  if (cardId === 'winterbindArrow' || cardId === 'nightshadeDance') return [...lines, keywordLine];
+  if (cardDef.waitTurns && cardDef.effects[0]?.kind === 'charge' && lines.includes(ROW_LABEL.front)) return [...lines, keywordLine];
   // Keep Remove visible without forcing a fourth line onto the small card face.
   if (cardId === 'sharpshooter') {
     const duration = lines.findIndex(line => line.startsWith('Turn '));

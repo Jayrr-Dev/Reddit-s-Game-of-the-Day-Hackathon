@@ -25,7 +25,6 @@ import {
   enfeeble,
   damageFactorOf,
   incomingAfflictionDamage,
-  hexAfterBurn,
   hexBurst,
   hexBurnAmount,
   takeHit,
@@ -462,20 +461,18 @@ void test('the second capstone is still offered once the first is owned', () => 
 
 void test('Sixfold Curse doubles one triggered burst at multiples of six', () => {
   const hexer = { skillPicks: [{ branch: 4, tier: 3, slot: 0 }] };
-  assert.equal(hexBurnAmount(6), 12);
-  assert.equal(hexBurnAmount(6, hexer), 24);
-  assert.equal(hexBurnAmount(12, hexer), 48);
-  assert.equal(hexBurnAmount(9, hexer), 18);
-  assert.equal(hexBurnAmount(16, hexer), 32);
-  assert.equal(hexAfterBurn(16), 8);
-  assert.equal(hexAfterBurn(6), 3);
+  assert.equal(hexBurnAmount(6), 6);
+  assert.equal(hexBurnAmount(6, hexer), 12);
+  assert.equal(hexBurnAmount(12, hexer), 24);
+  assert.equal(hexBurnAmount(9, hexer), 9);
+  assert.equal(hexBurnAmount(16, hexer), 16);
   const target = createCombatant(40, 40);
   const burst = hexBurst({ ...target, statuses: { ...target.statuses, hex: 6 } }, { ...target, ...hexer });
-  assert.equal(burst.hp, 16);
-  assert.equal(burst.statuses.hex, 3);
+  assert.equal(burst.hp, 28);
+  assert.equal(burst.statuses.hex, 6);
   const protectedTarget = { ...target, statuses: { ...target.statuses, hex: 6, protection: 1 } };
   const protectedBurst = hexBurst(protectedTarget, { ...target, ...hexer });
-  assert.equal(protectedBurst.hp, 22, 'Sixfold doubles the normal burst after Protection');
+  assert.equal(protectedBurst.hp, 30, 'Sixfold doubles the normal burst after Protection');
 });
 
 void test('Malediction: afflictions deal 5% more per rank', () => {

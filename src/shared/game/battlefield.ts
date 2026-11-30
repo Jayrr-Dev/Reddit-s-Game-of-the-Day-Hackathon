@@ -40,6 +40,7 @@ import {
   ALOFT_REACHABLE_TYPES,
 } from './rules.ts';
 import { FEATURES } from './features.ts';
+import { shuffle, type RngResult, type RngState } from './rng.ts';
 import type {
   CardDef,
   CardType,
@@ -63,7 +64,7 @@ export type UnplacedHero = Omit<HeroUnit, 'row' | 'col'>;
  * - pushable: a hero short of the last row with room one row farther,
  *             or an immovable one there (the push fails the same way)
  */
-export type TargetRule = 'none' | 'front' | 'any' | 'pullable' | 'pushable' | 'meleePull';
+export type TargetRule = 'none' | 'front' | 'backline' | 'aloft' | 'backlineOrAloft' | 'any' | 'pullable' | 'pushable' | 'meleePull';
 
 // --- GEOMETRY ---
 
@@ -701,6 +702,90 @@ const hasRoomIn = (
   isDeep(unit) ? wholeRowFits(heroes, unit, row)
     : seatInRow(heroes, unit, row) !== null || reserveColumn(heroes, unit, row) !== null;
 
+/** Exchange two actual anchors atomically; neither old footprint blocks the other. */
+export function shufflePair(field: readonly HeroUnit[], first: HeroUnit, second: HeroUnit): [HeroUnit, HeroUnit] | undefined {
+  if (first.uid === second.uid || [first, second].some(unit => unit.hp <= 0 || unit.inReserve || isAloft(unit) || isImmovable(unit))) return;
+  if (first.row === second.row && first.col === second.col) return;
+  const a = { ...first, row: second.row, col: second.col };
+  const b = { ...second, row: first.row, col: first.col };
+  if ([a, b].some(unit => isDeep(unit) && !rowShifted(unit.row, 1))) return;
+  const key = ({ row, col }: Cell) => row + ':' + col;
+  const occupied = new Set(field.filter(unit => unit.hp > 0 && !unit.inReserve && unit.uid !== a.uid && unit.uid !== b.uid).flatMap(cellsOf).map(key));
+  for (const cell of [...cellsOf(a), ...cellsOf(b)]) {
+    const id = key(cell);
+    if (cell.col < 0 || cell.col >= BATTLEFIELD_COLUMNS || occupied.has(id)) return;
+    occupied.add(id);
+  }
+  return [a, b];
+}
+
+/** Randomize the occupied anchors together, maximizing the number of legal moves. */
+export function shuffleBoard(field: readonly HeroUnit[], enemies: readonly HeroUnit[], rng: RngState): RngResult<HeroUnit[]> {
+  const eligible = enemies.filter(unit => !isAloft(unit) && !isImmovable(unit));
+  if (eligible.length < 2) return [[], rng];
+  const [seats, next] = shuffle(rng, eligible);
+  const moving = new Set(eligible.map(unit => unit.uid));
+  const bit = ({ row, col }: Cell) => 1 << (2 * (rowDepth(row) * BATTLEFIELD_COLUMNS + col));
+  const fixed = field.filter(unit => unit.hp > 0 && !unit.inReserve && !moving.has(unit.uid))
+    .flatMap(cellsOf).reduce((mask, cell) => mask | bit(cell), 0);
+  // Equal footprints can rotate through a random cycle in one pass.
+  // Validate the current layout first so reserved/odd slots never get reused illegally.
+  const first = seats[0]!;
+  const footprint = (unit: HeroUnit) => sizeOf(unit) + ':' + backColsOf(unit).join(',');
+  const shape = footprint(first);
+  const canRotate = eligible.every(unit => footprint(unit) === shape);
+  if (canRotate) {
+    let placedMask = fixed;
+    const legal = seats.every(unit => {
+      const cells = cellsOf(unit);
+      if ((isDeep(unit) && !rowShifted(unit.row, 1)) ||
+          cells.some(cell => cell.col < 0 || cell.col >= BATTLEFIELD_COLUMNS || (placedMask & bit(cell)))) return false;
+      placedMask |= cells.reduce((occupied, cell) => occupied | bit(cell), 0);
+      return true;
+    });
+    if (legal) return [seats.map((unit, i) => {
+      const nextSeat = seats[(i + 1) % seats.length]!;
+      return { ...unit, row: nextSeat.row, col: nextSeat.col };
+    }), next];
+  }
+  const options = eligible.map(unit => seats.flatMap((seat, index) => {
+    const moved = seat.uid !== unit.uid;
+    const placed = moved ? { ...unit, row: seat.row, col: seat.col } : unit;
+    const cells = cellsOf(placed);
+    if ((isDeep(placed) && !rowShifted(placed.row, 1)) ||
+        cells.some(cell => cell.col < 0 || cell.col >= BATTLEFIELD_COLUMNS)) return [];
+    const mask = cells.reduce((used, cell) => used | bit(cell), 0);
+    return mask & fixed ? [] : [{ placed, moved, mask, seat: 1 << index }];
+  }).sort((a, b) => Number(b.moved) - Number(a.moved)))
+    .sort((a, b) => a.length - b.length);
+  let best: HeroUnit[] = [];
+  const moved: HeroUnit[] = [];
+  const strongestVisit = new Map<number, number>();
+  const seatStates = 2 ** eligible.length;
+  const search = (index: number, used: number, occupied: number): boolean => {
+    if (moved.length + options.length - index <= best.length) return false;
+    if (index === options.length) {
+      best = [...moved];
+      return best.length === options.length;
+    }
+    // The chosen-unit count is implicit in the anchor mask. A weaker
+    // visit to the same occupied cells and seats cannot improve the result.
+    const key = occupied * seatStates + used;
+    if ((strongestVisit.get(key) ?? -1) >= moved.length) return false;
+    strongestVisit.set(key, moved.length);
+    for (const choice of options[index]!) {
+      if ((used & choice.seat) || (occupied & choice.mask)) continue;
+      if (choice.moved) moved.push(choice.placed);
+      const done = search(index + 1, used | choice.seat, occupied | choice.mask);
+      if (choice.moved) moved.pop();
+      if (done) return true;
+    }
+    return false;
+  };
+  search(0, 0, fixed);
+  return [best, best.length ? next : rng];
+}
+
 /** Open positions a forced relocation can reach, keeping every other unit in place. */
 export const displacementDestinations = (heroes: readonly HeroUnit[], unit: HeroUnit): HeroUnit[] => {
   if (unit.hp <= 0 || isImmovable(unit)) return [];
@@ -884,7 +969,7 @@ export const pushHero = (
 export const advanceHeroes = (heroes: HeroUnit[]): HeroUnit[] => {
   let field = heroes;
   for (const unit of heroes) {
-    if (isAnchored(unit) || isPinned(unit) || isAloft(unit)) continue;
+    if (isAnchored(unit) || isPinned(unit) || isAloft(unit) || getHero(unit.heroId).trainingOnly) continue;
     const direction = -Math.sign(rowsBehindHome(unit));
     if (!direction) continue;
     field = isDeep(unit)
@@ -934,10 +1019,11 @@ export const fallBack = (
 
 /** True for effects that are aimed at one chosen hero. */
 const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
-  effect.kind === 'reap' ||
+  effect.kind === 'reap' || (effect.kind === 'shuffle' && effect.target !== 'all') ||
+  (effect.kind === 'random' && (effect.baseDamage ?? 0) > 0) ||
   (effect.kind === 'pull' && effect.target !== 'all') ||
   (effect.kind === 'push' && effect.target !== 'all') ||
-  effect.kind === 'displacement' ||
+  (effect.kind === 'displacement' && effect.target === 'one') ||
   ((effect.kind === 'damage' ||
     effect.kind === 'hex' ||
     effect.kind === 'poison' ||
@@ -947,11 +1033,18 @@ const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
     effect.kind === 'weaken' ||
     effect.kind === 'dispel' ||
     effect.kind === 'disrupt') &&
-    effect.target === 'one');
+    effect.target === 'one' && !(effect.kind === 'burn' && effect.self));
+
+export const cardTargetRestriction = (card: Pick<CardDef, 'backlineOnly' | 'targetsAloft'>) =>
+  card.targetsAloft ? (card.backlineOnly ? 'backlineOrAloft' : 'aloft') : card.backlineOnly ? 'backline' : undefined;
 
 /** Works out which heroes a card may be aimed at (see TargetRule). */
 export const targetRuleOf = (cardId: CardId): TargetRule => {
-  const { effects, reach, type } = getCard(cardId);
+  const card = getCard(cardId);
+  const { effects, reach, type } = card;
+  if (effects.some(effect => effect.kind === 'repair')) return 'any';
+  const restriction = cardTargetRestriction(card);
+  if (restriction) return effects.some(isSingleTarget) ? restriction : 'none';
   // A leading Pull can bring a rear target into Melee range before the strike.
   if (type === 'melee' && effects[0]?.kind === 'pull' && effects[0].target !== 'all') return 'meleePull';
   // A front-row Melee target still takes the strike when Knockback is blocked.
@@ -979,6 +1072,8 @@ const SELF_EFFECT_KINDS: ReadonlySet<CardDef['effects'][number]['kind']> =
     'buff',
     'draw',
     'energy',
+    'strained',
+    'fatigue',
     'heal',
     'cleanse',
     'protect',
@@ -994,7 +1089,7 @@ const SELF_EFFECT_KINDS: ReadonlySet<CardDef['effects'][number]['kind']> =
 
 /** True when an effect lands on the villain rather than a hero. */
 export const isSelfEffect = (effect: CardDef['effects'][number]): boolean =>
-  SELF_EFFECT_KINDS.has(effect.kind);
+  SELF_EFFECT_KINDS.has(effect.kind) || (effect.kind === 'burn' && effect.self === true);
 
 /** True when a card does something to the villain (guard, draw ...). */
 export const affectsSelf = (cardId: CardId): boolean =>
@@ -1002,7 +1097,7 @@ export const affectsSelf = (cardId: CardId): boolean =>
 
 /** True when a card does something to one or more heroes. */
 export const affectsHeroes = (cardId: CardId): boolean =>
-  getCard(cardId).effects.some((effect) => effect.kind !== 'place' && !isSelfEffect(effect));
+  getCard(cardId).effects.some((effect) => effect.kind !== 'place' && effect.kind !== 'repair' && !isSelfEffect(effect));
 
 /**
  * The heroes that fit a target rule, in battlefield order, for a card
@@ -1021,6 +1116,12 @@ export const legalTargets = (
     case 'none':
     case 'any':
       return reachable;
+    case 'aloft':
+    case 'backlineOrAloft':
+      return heroes.filter(unit => unit.hp > 0 && !unit.inReserve && !isCloaked(unit) &&
+        (isAloft(unit) || (rule === 'backlineOrAloft' && unit.row === 'horizon' && canReach(unit, type))));
+    case 'backline':
+      return reachable.filter(unit => unit.hp > 0 && !unit.inReserve && unit.row === 'horizon');
     case 'front':
       // LUNGE (skill tree) lets Melee reach meleeDepth rows past the front.
       return reachable.filter((unit) => rowDepth(unit.row) <= meleeDepth);
@@ -1071,7 +1172,11 @@ export const cardAreaTargets = (
   cardId: CardId,
   meleeDepth = 0
 ): HeroUnit[] => {
-  const { effects, reach, type } = getCard(cardId);
+  const card = getCard(cardId);
+  const { effects, reach, type } = card;
+  const restriction = cardTargetRestriction(card);
+  if (restriction && effects.some(effect => effect.kind === 'damage' && effect.target !== 'one'))
+    return legalTargets(heroes, restriction, type);
   const areaEffects = effects.filter(
     (effect) => 'target' in effect && effect.target === 'all'
   );

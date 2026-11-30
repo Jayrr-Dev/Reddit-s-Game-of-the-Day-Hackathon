@@ -616,6 +616,32 @@
 @container character-frame (min-width: 85rem) and (min-height: 53rem) {
   .cs-profile .profile-deck-card { zoom: 1.55; }
 }
+/* Battle profile cards size to their column rather than the combat hand zoom. */
+.cs-profile .profile-decklist--compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 12.75rem));
+  gap: clamp(12px, 1.2cqw, 16px);
+  padding-inline: 6px 8px;
+}
+.cs-profile .profile-decklist--compact .profile-deck-card {
+  min-width: 0;
+  container-type: inline-size;
+  zoom: 1;
+}
+.cs-profile .profile-decklist--compact .card-face[data-card-size='fan'] {
+  --table-card-height: calc(100cqw * 4 / 3);
+  width: 100%;
+  height: var(--table-card-height);
+}
+@container character-frame (min-width: 30rem) {
+  .cs-profile .profile-decklist--compact { grid-template-columns: repeat(3, minmax(0, 12.75rem)); }
+}
+@container character-frame (min-width: 44rem) {
+  .cs-profile .profile-decklist--compact { grid-template-columns: repeat(4, minmax(0, 12.75rem)); }
+}
+@container character-frame (min-width: 60rem) {
+  .cs-profile .profile-decklist--compact { grid-template-columns: repeat(5, minmax(0, 12.75rem)); }
+}
 .cs-topline .cs-level { grid-area: level; }
 @container character-frame (max-width: 23rem) {
   .cs-topline h2 { font-size: 1.12rem; }

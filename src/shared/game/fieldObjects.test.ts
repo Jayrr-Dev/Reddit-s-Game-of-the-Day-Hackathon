@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canPlayCard, finishPlayerTurn, endTurn, endTurnSteps, playCard, playCardSteps, skipWait, startCombat, startPlayerTurn, targetsFor, wouldFell } from './combat.ts';
-import { getCard } from './cards.ts';
+import { autoTargets, canPlayCard, finishPlayerTurn, endTurn, endTurnSteps, playCard, playCardSteps, skipWait, startCombat, startPlayerTurn, targetsFor, wouldFell } from './combat.ts';
+import { CARDS, getCard } from './cards.ts';
 import { buffedAttackDamage, takeHit } from './combatant.ts';
 import { canMove, move, moveFree, offeredMovement } from './movement.ts';
 import { describeCard, GLOSSARY } from './describe.ts';
@@ -23,6 +23,63 @@ function barrelFight(): CombatState {
 }
 
 // --- TESTS ---
+void test('Matchbox places on the frontline with Trigger 10 and grants its supplies once', () => {
+  const fight = barrelFight();
+  const start: CombatState = { ...fight, hand: ['finalMatch'], drawPile: Array(14).fill('backhand') };
+  const slot = openPlacementSlots(start)[0]!;
+  assert.deepEqual(describeCard('finalMatch'), ['Place 1', 'Trigger 10', 'Energy 4, Draw 4', 'Uses 1/1']);
+  const placed = playCard(start, 0, slot, [slot]);
+  assert.equal(placed.energy, start.energy - 3);
+  assert.deepEqual(placed.removedPile, ['finalMatch']);
+  assert.equal(placed.fieldObjects?.[0]?.kind, 'matchbox');
+  assert.equal(placed.fieldObjects?.[0]?.hitsRemaining, 10);
+  const aged = tickFieldTriggers(placed);
+  assert.equal(aged.fieldObjects?.[0]?.hitsRemaining, 9);
+  let state = aged;
+  for (let i = 0; i < 8; i++) state = hitFieldObject(state, placed.nextUid - 1);
+  assert.equal(state.fieldObjects?.[0]?.hitsRemaining, 1);
+  assert.equal(state.pendingFieldSupply, undefined);
+  const emptied = tickFieldTriggers(state);
+  assert.deepEqual(emptied.fieldObjects, []);
+  assert.deepEqual(emptied.pendingFieldSupply, { energy: 4, draw: 4 });
+  const { pendingFieldSupply: _queued, ...control } = emptied;
+  const before = startPlayerTurn(control);
+  const after = startPlayerTurn(emptied);
+  assert.equal(after.energy - before.energy, 4);
+  assert.equal(before.drawPile.length - after.drawPile.length, 4);
+  assert.equal(after.pendingFieldSupply, undefined);
+});
+void test('Repair 1 adds a Trigger to exactly the chosen summon and cannot target traps or enemies', () => {
+  assert.equal(GLOSSARY.Repair?.category, 'keyword');
+  const original = CARDS.iceWard;
+  Object.assign(CARDS, { iceWard: { ...original, effects: [{ kind: 'repair', amount: 1 }] } });
+  try {
+    const initial = barrelFight();
+    const ready: CombatState = {
+      ...initial, hand: ['iceWard'],
+      fieldObjects: [
+        { uid: 100, slot: FIELD_SLOTS[0]!.id, kind: 'iceGolem', hitsRemaining: 3 },
+        { uid: 101, slot: FIELD_SLOTS[1]!.id, kind: 'cryobomb', hitsRemaining: 2 },
+        { uid: 102, slot: FIELD_SLOTS[2]!.id, kind: 'spikeTrap', hitsRemaining: 1 },
+      ],
+    };
+    assert.equal(canPlayCard({ ...ready, fieldObjects: [] }, 0), false);
+    assert.equal(canPlayCard(ready, 0), true);
+    assert.deepEqual(describeCard('iceWard'), ['Repair 1']);
+    assert.deepEqual(targetsFor(ready, 'iceWard').map(unit => unit.uid), [100, 101]);
+    assert.deepEqual(autoTargets(ready, 0), [101]);
+    assert.equal(playCard(ready, 0, 102), ready);
+    assert.equal(playCard(ready, 0, ready.heroes[0]!.uid), ready);
+    const after = playCard(ready, 0, 100);
+    assert.equal(after.energy, ready.energy - 1);
+    assert.deepEqual(after.fieldObjects?.map(unit => unit.hitsRemaining), [4, 2, 1]);
+    assert.equal(after.fieldObjects?.[0]?.triggerCapacity, 4);
+    assert.equal(after.fieldHits, ready.fieldHits, 'repair is not a hit or a Trigger pulse');
+    assert.deepEqual(tickFieldTriggers(after).fieldObjects?.map(unit => unit.hitsRemaining), [3, 1, 1]);
+  } finally {
+    Object.assign(CARDS, { iceWard: original });
+  }
+});
 void test('Exploding Barrel is a Utility card with the new Place and On Death rules', () => {
   assert.equal(decksetOwnerOf('explodingBarrel'), 'otherSet');
   assert.deepEqual(describeCard('explodingBarrel'), ['Place 1', 'Trigger 3', 'Uses 1/1']);
@@ -661,6 +718,32 @@ void test('a lone Archer pulled onto the displayed center tile springs its trap'
   assert.deepEqual(result.fieldObjects, []);
 });
 
+void test('a centered 1.5-size unit springs a trap that only its footprint edge covers', () => {
+  const start = trapFight('emberTrap');
+  const wide: CombatState = { ...start, heroes: start.heroes.map(unit => ({ ...unit, heroId: 'paladin' })) };
+  const placed = playCard(wide, 0, 1);
+  assert.equal(placed.fieldObjects?.[0]?.slot, 1);
+  const landing: CombatState = { ...placed, heroes: placed.heroes.map(unit => ({ ...unit, row: 'front' })) };
+  const sprung = triggerEnteredTraps(placed, landing);
+  assert.equal(sprung.fieldObjects?.[0]?.hitsRemaining, 1);
+  assert.equal(sprung.heroes[0]?.statuses.burn, 3);
+  assert.equal(sprung.fieldExplosions?.at(-1)?.slot, 1);
+  const stillOnTile = { ...sprung, heroes: sprung.heroes.map(unit => ({ ...unit })) };
+  assert.equal(triggerEnteredTraps(sprung, stillOnTile), stillOnTile);
+});
+
+void test('a wide unit touching just the trap tile border does not spring it', () => {
+  const start = trapFight('spikeTrap');
+  const wide: CombatState = { ...start, heroes: start.heroes.map(unit => ({ ...unit, heroId: 'paladin' })) };
+  const placed = playCard(wide, 0, 1);
+  const enemy = placed.heroes[0]!;
+  const moving: CombatState = { ...placed, heroes: [
+    { ...enemy, row: 'front', col: 1 },
+    { ...enemy, uid: enemy.uid + 100, heroId: 'squire', row: 'front', col: 2.5 },
+  ] };
+  assert.equal(triggerEnteredTraps(placed, moving), moving);
+});
+
 void test('Pull 2 springs a trap on the Midline even when the enemy would end on the Frontline', () => {
   for (const card of ['spikeTrap', 'snareTrap'] as const) {
     const start = trapFight(card);
@@ -674,7 +757,7 @@ void test('Pull 2 springs a trap on the Midline even when the enemy would end on
     assert.equal(done.heroes[0]?.row, card === 'snareTrap' ? 'back' : 'front');
     assert.equal(done.heroes[0]?.statuses.pin, card === 'snareTrap' ? 2 : 0);
     assert.equal(done.fieldExplosions?.filter(event => event.kind === 'trap').length, 1);
-    assert.equal(done.heroes[0]?.hexDamageTaken, 4, 'one Pull still triggers Hex only once');
+    assert.equal(done.heroes[0]?.hexDamageTaken, 2, 'one Pull still triggers Hex only once');
     assert.deepEqual(done.fieldObjects, []);
   }
 });

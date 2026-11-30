@@ -36,6 +36,7 @@ import witherTheRootsArt from '../../assets/table/regional/wither-the-roots.webp
 import wardbreakerArt from '../../assets/table/regional/wardbreaker.webp';
 import siegeHookArt from '../../assets/table/regional/siege-hook.webp';
 import skyAnchorArt from '../../assets/table/regional/sky-anchor.webp';
+import { imbuedEnergyCost } from '../../../shared/game/imbue';
 import cinderWardArt from '../../assets/table/regional/cinder-ward.webp';
 import starLanceArt from '../../assets/table/regional/star-lance.webp';
 import crownOfCindersArt from '../../assets/table/regional/crown-of-cinders.webp';
@@ -47,7 +48,10 @@ import { MOVEMENTS } from '../../../shared/game/movement';
 import {
   describeCard,
   describeCardUse,
+  ALOFT_TARGET_LABEL,
+  BACKLINE_ALOFT_LABEL,
   describeCardWait,
+  KEYWORD_INFO,
   describeStackedCardRule,
   cardConditionOf,
   isCardModifier,
@@ -109,6 +113,7 @@ export type CardViewProps = {
   /** Uses already spent on an Exhaust card ("Uses 2/3" after one). */
   usesSpent?: number;
   repeatRemaining?: number | undefined;
+  boardBurn?: number | undefined;
   /** Glows teal while an Imbue card could imbue it. */
   isImbueTarget?: boolean;
   /** Pulses while the imbue arrow points at it. */
@@ -178,7 +183,7 @@ const SIZE_LOOK: Record<CardSize, SizeLook> = {
  * Words drawn bold in rules text: every glossary word (longest first,
  * so no word is cut short by a shorter one), plus ALL.
  */
-const BOLD_WORDS = [...Object.keys(GLOSSARY), 'ALL'].sort(
+const BOLD_WORDS = [...Object.keys(GLOSSARY), 'ALL', 'Use'].sort(
   (a, b) => b.length - a.length
 );
 /** Durations ("this turn"), drawn in italics after their gift. */
@@ -221,9 +226,9 @@ const glowOf = (
 // --- SUBCOMPONENTS ---
 /** Short rules can stay on one line; prose should still wrap normally. */
 const isCompactRule = (text: string): boolean => {
-  if (text === 'Momentum:') return true;
+  if (text === 'Momentum:' || /^Energy \d+, Draw \d+$/.test(text)) return true;
   const keyword = text.replace(/ (?:[+\-−]?\d+(?:\.\d+)?(?:%|\/\d+)?|\?|I{1,3}|IV)$/, '');
-  return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Draw', 'Double Shock'].includes(keyword);
+  return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Draw', 'Double Shock', 'Double Burn', 'Energy Cost', 'Direct Damage', 'Use'].includes(keyword);
 };
 
 /** Only shrink when the rendered label is wider than its text column. */
@@ -281,7 +286,7 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
     const info = GLOSSARY[text];
     return <span className="card-rule-line" data-card-modifier={text}>
       <FittedRuleText text={text} italic>
-        <Tooltip isInline content={{ title: text, description: info?.description ?? '' }}>{text}</Tooltip>
+        <Tooltip isInline content={{ title: text, description: text === BACKLINE_ALOFT_LABEL ? 'Targets Backline enemies or enemies with Aloft.' : text === ALOFT_TARGET_LABEL && card?.targetsAloft ? 'Targets enemies with Aloft, even if Melee normally cannot reach them.' : card?.backlineOnly && text === 'Backline' ? 'Can only target Backline units.' : info?.description ?? '' }}>{text}</Tooltip>
       </FittedRuleText>
     </span>;
   }
@@ -307,7 +312,7 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
         {isJoinedEffect ? <><span className="sr-only">then </span><Glyph name="ruleThen" className="mr-0.5 inline size-[1em] align-[-0.1em] text-on-parchment" /></>
           : damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={text} onParchment />}
       </span>
-      {isCompactRule(ruleText)
+      {isCompactRule(ruleText) || ruleText === 'Consume All Burn' || /^\d+ Turns?$/.test(ruleText) || (card && groupRulesOf(card) && ruleText.includes(', '))
         ? <FittedRuleText text={ruleText}>{parts}</FittedRuleText>
         : <span className="card-rule-text">{parts}</span>}
     </span>
@@ -337,6 +342,7 @@ const MarkedPart = ({
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
   const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
   const info = part === 'Wait' && waitTurns ? describeCardWait(waitTurns)
+    : part === 'Longrange' ? { ...KEYWORD_INFO.longRange, label: 'Longrange' }
     : stackedInfo?.label.startsWith(part + ' ') ? stackedInfo : useInfo?.label === part ? useInfo : GLOSSARY[part];
   if (!info) return bold;
   return (
@@ -412,11 +418,15 @@ const ILLUSTRATIONS = import.meta.glob<string>('../../assets/table/illustrations
 /** Keep Basic starter art; unfinished cards fall back to their current art. */
 const illustrationOf = (id: CardId): string | undefined => {
   if (getCard(id).rarity === 'basic') return undefined;
-  const stem = id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
+  const stem = id === 'bloodTithe' ? 'cursed-doll' : id === 'winterTithe' ? 'panic'
+    : id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
   return ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + stem + '.webp'];
 };
 
-const APPROVED_UTILITY_ILLUSTRATIONS = new Set<CardId>(['purge', 'seethe', 'bloodPact', 'tyrantsStance']);
+const APPROVED_ITEM_ILLUSTRATIONS = new Set<CardId>([
+  'purge', 'seethe', 'bloodPact', 'tyrantsStance', 'antidote', 'ascendance', 'clearMind',
+  'crosswindStep', 'explodingBarrel', 'steadyHand', 'swiftTonic', 'vengeance',
+]);
 
 const TYPE_PICTURES: Readonly<Partial<Record<keyof typeof CARD_LOOK, string>>> = {
   imbue: imbueArt, defend: defendArt, movement: strideArt, curse: curseArt,
@@ -431,7 +441,7 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true }: {
   const look = CARD_LOOK[card.type];
   const illustration = illustrationOf(cardId);
   const itemArt = utilityItemArtOf(cardId);
-  const customArt = APPROVED_UTILITY_ILLUSTRATIONS.has(cardId) ? illustration ?? itemArt : itemArt ?? illustration;
+  const customArt = APPROVED_ITEM_ILLUSTRATIONS.has(cardId) ? illustration ?? itemArt : itemArt ?? illustration;
   return <ArtWindow
     glyph={(card.edge && EDGE_ART[card.edge]) ?? look.glyph}
     glowVar={look.glowVar}
@@ -538,12 +548,12 @@ export const MovementCard = ({ move, cost, usesRush = false, disabled, blockReas
   );
 };
 
-/** A bold movement arrow, flipped for retreat. */
+/** Use the same down arrow as the Backstep keyword. */
 const MovementDirection = ({ move }: { move: MovementId }) => (
   <span className="movement-direction" data-direction={move === 'backStep' ? 'down' : 'up'} aria-hidden="true">
-    <svg viewBox="0 0 24 24">
+    {move === 'backStep' ? <Glyph name="backstepDown" /> : <svg viewBox="0 0 24 24">
       <path d="M12 2 2 12h5v9h10v-9h5Z" />
-    </svg>
+    </svg>}
   </span>
 );
 
@@ -557,10 +567,15 @@ const EnergyCost = ({ cost, base, orbClass, usesRush = false }: { cost: number; 
   </span>
 );
 
+/** Keep secondary keywords together on faces with multiple modifier rows. */
+const groupRulesOf = (def: ReturnType<typeof getCard>) => def.backlineOnly ||
+  def.effects.some(effect => effect.kind === 'strained' && !!effect.turns);
+
 /** Give paired keywords their own rows so both glyphs stay in the left column. */
-const cardRuleRows = (lines: readonly string[]): string[] => lines.flatMap(line => {
-  const momentumLead = 'Momentum: ';
-  if (line.startsWith(momentumLead)) return ['Momentum:', '& ' + line.slice(momentumLead.length)];
+const cardRuleRows = (lines: readonly string[], groupKeywords = false): string[] => lines.flatMap(line => {
+  const condition = line.match(/^(Momentum|Strained(?: \d+)?): (.+)$/);
+  if (condition) return [condition[1] + ':', '& ' + condition[2]];
+  if (groupKeywords || /^Energy \d+, Draw \d+$/.test(line)) return [line];
   const parts = line.split(/, | \u00b7 /);
   return parts.length > 1 && parts.slice(1).every(part => isCompactRule(part))
     ? parts : [line];
@@ -595,6 +610,7 @@ export const CardView = ({
   imbues = [],
   usesSpent = 0,
   repeatRemaining,
+  boardBurn,
   isImbueTarget = false,
   isImbueAimed = false,
   isFaded = false,
@@ -607,8 +623,10 @@ export const CardView = ({
   const cardDef = getCard(cardId);
   const typeLook = CARD_LOOK[cardDef.type];
   // The card as printed (no statuses), to colour numbers that changed.
-  const rules = cardRuleRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining));
-  const printedLines = printedRulesFor(cardRuleRows(describeCard(cardId)), rules);
+  const compactModifiers = cardDef.effects.some(effect => effect.kind === 'strained' && !!effect.turns);
+  const protection = cardDef.effects.find(effect => effect.kind === 'protect');
+  const rules = cardRuleRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, boardBurn), groupRulesOf(cardDef));
+  const printedLines = printedRulesFor(cardRuleRows(describeCard(cardId), groupRulesOf(cardDef)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
   const look = SIZE_LOOK[size];
   const glow = glowOf(typeLook.glowVar, isSelected, isImbueTarget);
@@ -624,12 +642,16 @@ export const CardView = ({
       data-dense-rules={rules.length > 3 || undefined}
         aria-pressed={selected}
       data-card-size={size}
+      data-compact-modifiers={compactModifiers || undefined}
+      data-timed-protection={!!protection?.turns || undefined}
+      data-timed-dense={!!cardDef.waitTurns && !!cardDef.lastingTurns && rules.length >= 5 || undefined}
+      data-charge-combo={(cardDef.backlineOnly || cardId === 'nightshadeDance') && rules.length >= 5 ? (rules.length >= 6 ? 'tight' : 'packed') : undefined}
       disabled={isDisabled}
       title={disabledReason}
       className={`${FACE_CLASS} ${look.box} ${typeLook.frameClass} disabled:opacity-40 disabled:saturate-50 ${placeEffectOf(cardDef) ? 'disabled:grayscale' : ''} animate-rise ${isFaded ? 'opacity-40 saturate-50' : ''}`}
       style={{ boxShadow: `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` }}
     >
-      {!hideEnergy && <EnergyCost cost={paidCost ?? cardCost(cardId, killsThisTurn, followUpReady) + fatigue}
+      {!hideEnergy && <EnergyCost cost={paidCost ?? imbuedEnergyCost(cardCost(cardId, killsThisTurn, followUpReady), imbues) + fatigue}
         base={cardDef.cost} orbClass={look.orb} />}
       <CardArtwork cardId={cardId} size={size} />
       {isImbueAimed && (
@@ -657,7 +679,7 @@ export const CardView = ({
               printed={printedLines[index] ?? line}
               useInfo={useInfo}
               card={cardDef}
-              stackedTurns={STACKING_BUFF_TURNS + stackedBuffTurnsOf(attacker?.skillPicks)}
+              stackedTurns={(protection?.turns ?? STACKING_BUFF_TURNS) + stackedBuffTurnsOf(attacker?.skillPicks)}
             />
           )
         )}

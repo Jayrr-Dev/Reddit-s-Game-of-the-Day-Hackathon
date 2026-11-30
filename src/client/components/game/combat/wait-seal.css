@@ -1,3 +1,12 @@
+[data-lasting-glow] > .magic-circle { animation: lasting-seal-glow 1050ms ease-out both; }
+@keyframes lasting-seal-glow {
+  0%, 100% { filter: none; }
+  34% { filter: drop-shadow(0 0 12px #a8efff) brightness(1.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-lasting-glow] > .magic-circle { animation: none; filter: drop-shadow(0 0 6px #a8efff); }
+}
+
 /* Reveal from the center without dimming an affordable card's art. */
 [data-wait-bloom] { animation: wait-seal-bloom .36s cubic-bezier(.2,.8,.25,1) both; }
 @keyframes wait-seal-bloom {
