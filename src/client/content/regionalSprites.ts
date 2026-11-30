@@ -26,7 +26,7 @@ const ASPECT_BY_ART: Readonly<Record<string, number>> = {
   'drake-squire': 0.577,
   'druid': 0.604,
   'dune-spearman': 0.502,
-  'dwarf-cannon': 1.188,
+  'dwarf-cannon': 1.190,
   'dwarf-crossbow': 0.82,
   'dwarf-king': 1.013,
   'dwarf-miner': 0.793,
@@ -62,14 +62,14 @@ const ASPECT_BY_ART: Readonly<Record<string, number>> = {
   'snow-ranger': 0.57,
   'star-archer': 0.518,
   'star-blade': 0.628,
-  'star-cleric': 1.205,
+  'star-cleric': 1.206,
   'sun-knight': 0.721,
   'sun-mage': 0.52,
   'sun-priest': 0.669,
   'thorn-caller': 0.633,
   'town-crossbowman': 0.719,
   'tunnel-cutter': 0.782,
-  'winged-lancer': 0.988,
+  'winged-lancer': 0.912,
   'wyvern-rider': 0.873
 };
 
