@@ -434,8 +434,8 @@ export function fleshWoundGuardOf(unit: Pick<Combatant, 'maxHp' | 'skillPicks'>)
 export const LUNGE_DAMAGE_BONUS = 0.15;
 
 /** LUNGE (Sharp capstone): extra rows Melee reaches past Frontline. */
-export const meleeReachOf = (picks?: readonly SkillPick[]): number =>
-  hasSkill(picks, 1, 3, 1) ? 2 : 0;
+export const meleeReachOf = (picks?: readonly SkillPick[], legacyCombatSkills = false): number =>
+  hasSkill(picks, 1, 3, 1) ? (legacyCombatSkills ? 1 : 2) : 0;
 /** BATTLE RUSH (Charge capstone): energy gained when a play kills. */
 export const rageEnergyOf = (picks?: readonly SkillPick[]): number =>
   hasSkill(picks, 0, 3, 0) ? 1 : 0;

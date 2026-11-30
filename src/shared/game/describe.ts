@@ -365,7 +365,7 @@ export const describeCardEffect = (
         ? damageOf(effect.amount, attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge)
         : effect.amount;
       const isAimed = target !== undefined && effect.target === 'one';
-      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
+      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
       const amount = isAimed && !ignoresProtection && target.statuses.protection > 0 ? protectedAmount(target, raw) : raw;
       return `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
@@ -419,7 +419,7 @@ export const describeCardEffect = (
     case 'dispel':
       return `Dispel ${effect.amount}${areaWord(effect.target)}`;
     case 'disrupt':
-      return `Disrupt ${effect.amount + disruptBonusOf(attacker?.skillPicks)}${areaWord(effect.target)}`;
+      return `Disrupt ${effect.amount + (attacker?.legacyCombatSkills ? 0 : disruptBonusOf(attacker?.skillPicks))}${areaWord(effect.target)}`;
     case 'protect':
       return `Protection ${tierNumeral((attacker?.statuses.protection ?? 0) + 1)}`;
     case 'buff':

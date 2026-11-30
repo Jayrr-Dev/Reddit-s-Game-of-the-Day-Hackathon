@@ -242,7 +242,7 @@ const shiftFormation = (state: CombatState, moveId: MovementId) => {
  */
 const skillGrant = (state: CombatState, moveId: MovementId): CombatState => {
   const guard =
-    moveId === 'charge' ? chargeGuardOf(state.player.skillPicks, state.player.maxHp) : 0;
+    moveId === 'charge' ? chargeGuardOf(state.player.skillPicks, state.player.legacyCombatSkills ? 0 : state.player.maxHp) : 0;
   if (guard) return { ...state, player: addGuard(state.player, guard) };
   const stacks = moveId === 'backStep' ? iFramesOf(state.player.skillPicks) : 0;
   if (!stacks) return state;

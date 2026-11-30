@@ -180,6 +180,7 @@ import { spendUse } from './uses.ts';
 // --- SETUP ---
 export type CombatSetup = {
   campaignRules?: boolean;
+  legacyCombatSkills?: boolean;
   traits?: import('./character.ts').Traits;
   traitNodes?: import('./character.ts').TraitNodes;
   skillPicks?: readonly import('./skills.ts').SkillPick[];
@@ -222,7 +223,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   const drawPile = order.map(index => setup.deck[index]!);
   const initial: CombatState = {
     ...(setup.campaignRules && { campaignRules: true }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         createHeroUnit(id, index + 1, setup.might)
@@ -495,7 +496,7 @@ const targetsInPosition = (state: CombatState, cardId: CardId): HeroUnit[] => {
   const card = getCard(cardId);
   return legalTargets(state.heroes, targetRuleOf(cardId), card.type,
     card.effects.find(effect => effect.kind === 'push')?.rows ?? 1,
-    meleeReachOf(state.player.skillPicks),
+    meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills),
     card.effects.find(effect => effect.kind === 'pull')?.rows ?? 1);
 };
 
@@ -542,7 +543,7 @@ const isAreaCardWasted = (state: CombatState, cardId: CardId): boolean =>
   getCard(cardId).effects.some(
     (effect) => 'target' in effect && effect.target === 'all'
   ) &&
-  cardAreaTargets(state.heroes, cardId, meleeReachOf(state.player.skillPicks)).length === 0;
+  cardAreaTargets(state.heroes, cardId, meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills)).length === 0;
 
 /**
  * True when the card in that hand slot can be played right now: it is
@@ -755,7 +756,7 @@ const resolveTargets = (
 ): number[] => {
   const living = state.heroes.filter((unit) => !isDefeated(unit));
   if (target === 'all')
-    return areaTargets(living, isMelee, type, meleeReachOf(state.player.skillPicks))
+    return areaTargets(living, isMelee, type, meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills))
       .map((unit) => unit.uid);
   const pool = isFollowThrough ? state.heroes : living;
   // A hero Aloft is out of reach of a Melee card (see canReach).
@@ -914,21 +915,22 @@ const markCriticalHit = <T extends Combatant>(target: T, critical: boolean): T =
 export const targetDamageFactor = (
   unit: HeroUnit,
   cardDef: CardDef,
-  picks?: readonly SkillPick[]
+  picks?: readonly SkillPick[],
+  legacyCombatSkills = false
 ): number =>
   (isLongRangeShot(unit, cardDef) ? villainLongRangeFactor(unit, picks) : 1) *
-  skillTargetFactor(unit, cardDef, picks);
+  skillTargetFactor(unit, cardDef, picks, legacyCombatSkills);
 
 /**
  * GUARD BREAK / FLESH WOUND (skill tree): a Blunt Melee card hits a hero
  * with Guard or Armor harder; a Sharp one hits a hero with neither harder.
  */
-const skillTargetFactor = (unit: HeroUnit, cardDef: CardDef, picks?: readonly SkillPick[]): number => {
+const skillTargetFactor = (unit: HeroUnit, cardDef: CardDef, picks?: readonly SkillPick[], legacyCombatSkills = false): number => {
   // BATTLEMAGE / SNIPER (skill tree): Magic at Frontline, Range past it.
   if (cardDef.type === 'magic' && unit.row === 'front') return 1 + battlemageBonusOf(picks);
   if (cardDef.type === 'range' && unit.row !== 'front') return 1 + sniperBonusOf(picks);
   if (cardDef.type !== 'melee') return 1;
-  const lunging = unit.row !== 'front' && meleeReachOf(picks) > 0 ? LUNGE_DAMAGE_BONUS : 0;
+  const lunging = !legacyCombatSkills && unit.row !== 'front' && meleeReachOf(picks) > 0 ? LUNGE_DAMAGE_BONUS : 0;
   const isProtected = unit.guard > 0 || unit.statuses.armor > 0;
   if (cardDef.edge === 'blunt' && isProtected) return 1 + guardBreakBonusOf(picks) + lunging;
   if (cardDef.edge === 'sharp' && !isProtected) return 1 + fleshWoundBonusOf(picks) + lunging;
@@ -949,7 +951,7 @@ export const playDamageFactor = (
   const factor =
     (1 + offensiveBonus(attacker, cardDef.type).percent / 100) *
     damageFactorOf(attacker, cardDef.type, isRampage, cardDef.edge) *
-    targetDamageFactor(unit, cardDef, attacker.skillPicks) * taxiarchMagicFactor(unit, cardDef.type);
+    targetDamageFactor(unit, cardDef, attacker.skillPicks, attacker.legacyCombatSkills) * taxiarchMagicFactor(unit, cardDef.type);
   return Math.round(factor * 100) / 100;
 };
 
@@ -958,11 +960,12 @@ export const cardHitOn = (
   unit: HeroUnit,
   perHit: number,
   cardDef: CardDef,
-  picks?: readonly SkillPick[]
+  picks?: readonly SkillPick[],
+  legacyCombatSkills = false
 ): number =>
   Math.round(
     (isLongRangeShot(unit, cardDef) ? longRangeHit(perHit, villainLongRangeFactor(unit, picks)) : perHit) *
-      skillTargetFactor(unit, cardDef, picks)
+      skillTargetFactor(unit, cardDef, picks, legacyCombatSkills)
   );
 
 /**
@@ -976,7 +979,7 @@ export const cleaveTargetsOf = (state: CombatState, cardId: CardId): HeroUnit[] 
     hasMomentumFor(state.player, cardDef.type) && hasMomentumCleave(state.player.skillPicks);
   if (!isCleave) return null;
   const living = state.heroes.filter((unit) => !isDefeated(unit));
-  return areaTargets(living, true, cardDef.type, meleeReachOf(state.player.skillPicks));
+  return areaTargets(living, true, cardDef.type, meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills));
 };
 
 /**
@@ -1025,13 +1028,13 @@ const villainAttack = (
         : [{ target: isCleave ? 'all' as const : effect.target, uid: targetUid }, current];
     const aims = resolveTargets(rolled, aim.target, aim.uid, cardDef.type, isMelee, isFollowThrough)
       .filter(uid => !play.taxiarchEvasions?.has(uid));
-    const reach = meleeReachOf(rolled.player.skillPicks);
+    const reach = meleeReachOf(rolled.player.skillPicks, rolled.player.legacyCombatSkills);
     const leadingEffect = cardDef.effects[0];
     const hitsInReach = isMelee && leadingEffect?.kind === 'pull' && leadingEffect.target !== 'all' && aim.target === 'one'
       ? aims.filter(uid => rolled.heroes.some(unit => unit.uid === uid && rowDepth(unit.row) <= reach))
       : aims;
     const struck = shootHeroes(rolled, hitsInReach,
-      (unit, factor) => taxiarchAwareHit(unit, cardHitOn(unit, perHit, cardDef, state.player.skillPicks) * factor, cardDef, ignoresGuard, state.player),
+      (unit, factor) => taxiarchAwareHit(unit, cardHitOn(unit, perHit, cardDef, state.player.skillPicks, state.player.legacyCombatSkills) * factor, cardDef, ignoresGuard, state.player),
       cardDef,
       play.hasAccuracyBonus
     );
@@ -1060,7 +1063,7 @@ const randomAim = (
   type: CardType
 ): [{ target: CardTarget; uid: number }, CombatState] => {
   const living = state.heroes.filter((unit) => !isDefeated(unit));
-  const pool = areaTargets(living, isMelee, type, meleeReachOf(state.player.skillPicks))
+  const pool = areaTargets(living, isMelee, type, meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills))
     .filter(unit => !isCloaked(unit));
   if (pool.length === 0) return [{ target: 'one', uid: -1 }, state];
   const [picked, rng] = pickOne(state.rng, pool);
@@ -1093,7 +1096,7 @@ const pierceBehind = (
     inLineUids,
     // Each linked target takes a Piercing hit (no Armor, Protection or Guard).
     (unit, factor) =>
-      taxiarchAwareHit(unit, cardHitOn(unit, amount, cardDef, state.player.skillPicks) * factor, cardDef, true, state.player),
+      taxiarchAwareHit(unit, cardHitOn(unit, amount, cardDef, state.player.skillPicks, state.player.legacyCombatSkills) * factor, cardDef, true, state.player),
     cardDef,
     hasAccuracyBonus
   );
@@ -1334,7 +1337,7 @@ const applyCardEffect = (
         if (!targets.has(unit.uid)) return unit;
         const innateArmor = getHero(unit.heroId).armor ?? 0;
         if (effect.kind === 'disrupt') {
-          const amount = effect.amount + disruptBonusOf(state.player.skillPicks);
+          const amount = effect.amount + (state.player.legacyCombatSkills ? 0 : disruptBonusOf(state.player.skillPicks));
           const weakened = markDisrupt({ ...unit, disruptedOutput: (unit.disruptedOutput ?? 0) + amount });
           return hexBurst(breachEnemyWard(weakened, amount, state), state.player);
         }
@@ -1800,7 +1803,7 @@ const cardBeats = (
 
 /** Two conditional styles earn Guard once per turn, after a successful card. */
 function guardFromFightSkills(before: CombatState, after: CombatState, card: CardDef, plan: PlayPlan): CombatState {
-  if (!plan.picks.some(uid => uid !== SELF_TARGET_UID)) return after;
+  if (before.player.legacyCombatSkills || !plan.picks.some(uid => uid !== SELF_TARGET_UID)) return after;
   if (card.type === 'curse' && after.grimoireGuardTurn !== after.turn) {
     const guard = grimoireGuardOf(after.player);
     if (guard > 0 && after.heroes.some(unit => before.heroes.some(old => old.uid === unit.uid && old !== unit))) {
@@ -1895,7 +1898,7 @@ export const aimHitChance = (
   if (targetRuleOf(cardId) === 'meleePull') {
     const pull = card.effects.find(effect => effect.kind === 'pull');
     const moved = pullHero(state.heroes, unit.uid, pull?.rows ?? 1).find(hero => hero.uid === unit.uid);
-    if (!moved || isAloft(moved) || rowDepth(moved.row) > meleeReachOf(state.player.skillPicks)) return 0;
+    if (!moved || isAloft(moved) || rowDepth(moved.row) > meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills)) return 0;
   }
   return shotHitChance(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type));
 };
@@ -2416,7 +2419,7 @@ const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number
 
 /** Sixfold opens at most one ward per target each player turn. */
 function breachEnemyWard(unit: HeroUnit, amount: number, state: CombatState): HeroUnit {
-  if (amount < SIXFOLD_BREACH_MIN || !hasHexSixOf(state.player.skillPicks) || unit.wardBreachedTurn === state.turn) return unit;
+  if (state.player.legacyCombatSkills || amount < SIXFOLD_BREACH_MIN || !hasHexSixOf(state.player.skillPicks) || unit.wardBreachedTurn === state.turn) return unit;
   if (haloWardsCurses(unit)) return crackHalo({ ...unit, wardBreachedTurn: state.turn });
   const protection = unit.statuses.protection;
   if (protection <= 0) return unit;
@@ -2521,7 +2524,7 @@ const heroShoots = (
   const isBurn = effect.damageKind === 'burn';
   const dealHit = (player: Combatant, amount: number): Combatant =>
     isBurn ? hurtByBurn(player, amount, actor) : takeHit(player, amount, type, false,
-      effect.weapon === 'blunt' || effect.weapon === 'gun' ? effect.weapon : undefined);
+      !player.legacyCombatSkills && (effect.weapon === 'blunt' || effect.weapon === 'gun') ? effect.weapon : undefined);
   const bonusAccuracy = accuracyBonusOf(actor, type);
   let current = state;
   for (let hit = 0; hit < effect.hits; hit += 1) {
@@ -2575,7 +2578,7 @@ const heroShoots = (
           struck
         )
       : struck;
-    if (hasLanded && effect.weapon === 'sharp' && struck.player.damageTaken > ready.player.damageTaken) {
+    if (!ready.player.legacyCombatSkills && hasLanded && effect.weapon === 'sharp' && struck.player.damageTaken > ready.player.damageTaken) {
       const { amount } = heroOutput(actor, 1);
       if (amount > 0) current = { ...current, player: addStatus(current.player, 'bleed', amount) };
     }

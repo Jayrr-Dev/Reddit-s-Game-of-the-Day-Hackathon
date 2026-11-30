@@ -251,6 +251,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
     heroIds: first.heroIds, formation: 'furthest', might: first.might ?? conquestMightAt(state.stop),
     ...((state.conquestVersion ?? 0) >= 4 && { campaignRules: true }),
+    ...((state.conquestVersion ?? 0) < 4 && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyCombatSkills: true }),
     seed: stopSeed(state.dailyKey, 'area-battle:' + area.stop.optionIndex + ':' + area.battle, state.stop),
     usesSpent: state.usesSpent,
     ...(state.deckImbues && { copyImbues: state.deckImbues }),
@@ -285,6 +286,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     return { ...state, phase: { kind: 'altar', offers } };
   }
   const combat = startCombat({
+    legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
     traits: state.character.traits,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),

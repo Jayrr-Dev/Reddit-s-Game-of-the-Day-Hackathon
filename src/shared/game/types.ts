@@ -109,6 +109,8 @@ export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention
 
 /** Anything with HP that fights: the villain or a hero. */
 export type Combatant = {
+  /** Honor pre-v4 combat skills when replaying issued campaign or ranked logs. */
+  legacyCombatSkills?: true;
   /** Local Illusion Training only; never set by a run or replay. */
   trainingImmortal?: true;
   borrowedStats?: import('./borrowedPowers.ts').BorrowedStats;
