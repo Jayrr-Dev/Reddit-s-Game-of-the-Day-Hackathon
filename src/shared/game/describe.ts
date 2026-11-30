@@ -22,6 +22,7 @@ import {
   protectedAmount,
   dispellableBuffsOf,
   reapDamage,
+  cardDamageWithGuard,
 } from './combatant.ts';
 import { foldPerHitAfflictions, getHero, MIKHAEL_FINAL_JUDGMENT, type HeroId } from './heroes.ts';
 import { APOSTLES_GATE_COUNT, APOSTLES_GATE_VOLLEYS, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
@@ -412,7 +413,7 @@ export const describeCardEffect = (
       // and the target's own modifiers join once the card is aimed.
       const damageOf = target ? attackDamage : buffedAttackDamage;
       const perHit = attacker
-        ? damageOf(effect.amount, attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge)
+        ? damageOf(cardDamageWithGuard(effect.amount, attacker.guard, effect.guardBonus), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge)
         : effect.amount;
       const isAimed = target !== undefined && effect.target === 'one';
       const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
@@ -1098,7 +1099,9 @@ export const describeCardRules = (
     );
     if (effect.kind === 'damage') {
       const hits = hitsOf(effect.hits);
-      if (hits === 1 && effect.hits === 1) return [line];
+      if (hits === 1 && effect.hits === 1) return effect.guardBonus
+        ? [line, `+${effect.guardBonus.percent}% Guard (max ${effect.guardBonus.max})`]
+        : [line];
       const random = effect.target === 'random' ? ` ${RANDOMLY_INFO.label}` : '';
       const damageLine = random ? line.slice(0, -random.length) : line;
       const hitLine = `${HIT_INFO.label} ${hits}${random}`;

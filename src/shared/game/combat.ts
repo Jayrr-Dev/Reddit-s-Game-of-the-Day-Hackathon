@@ -107,6 +107,7 @@ import {
   loseHp,
   spendInvincible,
   reapDamage,
+  cardDamageWithGuard,
 } from './combatant.ts';
 import { FIELD_OBJECTS, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openPlacementSlots, placeEffectOf, placeFieldObjects, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, type FieldObject } from './fieldObjects.ts';
 import { retaliationOnHit } from './retaliation.ts';
@@ -527,9 +528,15 @@ export const positionForCard = (
   cardHasKeyword(cardId, handIndex === undefined ? [] : cardImbuesAt(state, handIndex), 'charge')
     ? moveFree(state, 'charge') : state;
 
+/** Pursuit cards first clear space, then advance before striking. */
+function isPursuitCard(card: CardDef): boolean {
+  const [shove, advance, strike] = card.effects;
+  return shove?.kind === 'push' && advance?.kind === 'charge' && strike?.kind === 'damage';
+}
+
 /** Only explicitly aimed damage or shoves can target allies; auto-aim stays on enemies. */
 function alliedTargetsInPosition(state: CombatState, cardId: CardId): HeroUnit[] {
-  if (!state.fieldObjects?.length || cardId === 'hammerPursuit') return [];
+  if (!state.fieldObjects?.length || isPursuitCard(getCard(cardId))) return [];
   const card = getCard(cardId);
   if (!card.effects.some(effect => (effect.kind === 'damage' && effect.target === 'one') ||
       (effect.kind === 'push' && effect.target !== 'all'))) return [];
@@ -649,7 +656,7 @@ const canSpendCard = (state: CombatState, handIndex: number): boolean => {
   if (state.player.hp <= (card.hpCost ?? 0)) return false;
   if ((state.mostKillsInOneHit ?? 0) < (card.requiredKillsInOneHit ?? 0)) return false;
   const movement = card.effects.find(effect => effect.kind === 'charge' || effect.kind === 'backStep');
-  if (cardId !== 'hammerPursuit' && movement && (movement.kind === 'charge' || movement.kind === 'backStep') && !hasRoomFor(state, movement.kind)) return false;
+  if (!isPursuitCard(card) && movement && (movement.kind === 'charge' || movement.kind === 'backStep') && !hasRoomFor(state, movement.kind)) return false;
   return !!state.trainingInfiniteEnergy || handCardCost(state, handIndex) <= state.energy;
 };
 
@@ -1067,7 +1074,7 @@ const villainAttack = (
 ): CombatState => {
   const isMelee = !cardDef.reach;
   const perHit = attackDamage(
-    effect.amount,
+    cardDamageWithGuard(effect.amount, state.player.guard, effect.guardBonus),
     state.player,
     cardDef.type,
     play.isRampage,
@@ -1249,7 +1256,7 @@ const applyOnPortrait = (
     case 'reap': {
       const amount = effect.kind === 'reap'
         ? reapDamage(player.statuses.hex, effect.multiplier, player)
-        : attackDamage(effect.amount, player, cardDef.type, play.isRampage, hitsPerPlay(cardDef), cardDef.edge);
+        : attackDamage(cardDamageWithGuard(effect.amount, player.guard, effect.guardBonus), player, cardDef.type, play.isRampage, hitsPerPlay(cardDef), cardDef.edge);
       const criticalChance = critChance(cardDef.type, 1 + accuracyBonusOf(player, cardDef.type) + (play.hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0));
       const [critical, current] = criticalChance > 0 && criticalChance < 1 ? rollShot(state, criticalChance)
         : [criticalChance >= 1, state];
@@ -1817,9 +1824,9 @@ const cardBeats = (
   // and each imbue proc waits to see whether the hit before it landed.
   const placement = placeEffectOf(cardDef);
   const aims = placement ? plan.picks.slice(0, 1) : plan.picks;
-  const pursuit = cardId === 'hammerPursuit';
+  const pursuit = isPursuitCard(cardDef);
   const resolveAim = (requested: number, pick: number, stages: readonly CardEffect[] = beats) => {
-    if (pursuit && !targetsInPosition(current, cardId).some(unit => unit.uid === requested)) return;
+    if (pursuit && targetRuleOf(cardId) !== 'none' && !targetsInPosition(current, cardId).some(unit => unit.uid === requested)) return;
     const allied = !placement && paid.fieldObjects?.some(unit => unit.uid === requested);
     const aimed = requested === SELF_TARGET_UID || allied || placement || pursuit ? requested : aimCard(current, cardId, requested);
     // A HIT FOR 0 PROCS NOTHING: until one of this pick's hits lands

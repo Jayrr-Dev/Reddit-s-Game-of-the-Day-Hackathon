@@ -47,6 +47,11 @@ import type {
   Statuses,
 } from './types.ts';
 
+/** Guard payoffs read current Guard without spending it. */
+export function cardDamageWithGuard(amount: number, guard: number, bonus?: { percent: number; max: number }): number {
+  return amount + (bonus ? Math.min(bonus.max, Math.floor(guard * bonus.percent / 100)) : 0);
+}
+
 // --- CONSTRUCTION ---
 export const NO_STATUSES: Statuses = {
   hex: 0,

@@ -6,6 +6,7 @@
 // ===================================================================
 
 import { isLongRangeOn } from './features.ts';
+import { createDecksetExpansion } from './decksetExpansion.ts';
 import type {
   BuffId,
   Duration,
@@ -118,7 +119,7 @@ export const push = (rows: number, target?: 'all'): CardEffect => ({
  * Optional card traits: keywords such as Hold, Piercing and Remove
  * (default none) and Target N (default 1).
  */
-type CardTraits = {
+export type CardTraits = {
   /** Explicit acquisition category for future neutral and unit reward cards. */
   pool?: CardPool;
   requiredKillsInOneHit?: number;
@@ -198,6 +199,8 @@ const card = (
   reach: REACHING_TYPES.has(type),
   targets,
 });
+
+const decksetExpansion = createDecksetExpansion(card);
 
 // --- CATALOG ---
 export const CARDS = {
@@ -783,10 +786,14 @@ export const CARDS = {
   improvisedShot: card('Improvised Shot', 'range', 1, 'uncommon', [hit(9), draw(1)]),
   shiverVolley: card('Shiver Volley', 'range', 2, 'legendary', [hit(3, 5), { kind: 'frost', amount: 6, target: 'one' }]),
 
+  ...decksetExpansion.cards,
 } as const satisfies Record<string, CardDef>;
 
 // --- DERIVED DATA ---
 export type CardId = keyof typeof CARDS;
+
+export const DECKSET_EXPANSION_CARD_IDS = Object.keys(decksetExpansion.cards) as (keyof typeof decksetExpansion.cards)[];
+export const decksetExpansionOwner = (id: CardId) => decksetExpansion.owners.get(id);
 
 /** New preview-era cards excluded from legacy reward tables. */
 export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
@@ -797,6 +804,7 @@ export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
   'sunspike', 'winterbindArrow', 'fulgurHarpoon', 'glacierSeal', 'winterTithe', 'stormBrand',
   'thunderBulwark', 'saintWard', 'oathOfStone', 'pilgrimStep', 'ironAdvance', 'crosswindStep',
   'lifeThread', 'crownEtching', 'wardScript', 'steadyHand', 'fieldRation', 'foldingGuard',
+  ...DECKSET_EXPANSION_CARD_IDS,
   'threadTheNeedle', 'hookAndFade', 'groundedBolt', 'unweave', 'clearMind', 'emberParry',
   'rimePassage', 'mendingWax', 'thunderheadArrow', 'sunderSigil', 'rampartRend',
 ];

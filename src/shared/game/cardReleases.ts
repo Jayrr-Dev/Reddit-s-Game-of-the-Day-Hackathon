@@ -8,7 +8,7 @@
 // a test fails until every card is listed exactly once.
 // ===================================================================
 
-import { ALL_CARD_IDS, isCardInPlay, type CardId } from './cards.ts';
+import { ALL_CARD_IDS, DECKSET_EXPANSION_CARD_IDS, isCardInPlay, type CardId } from './cards.ts';
 
 // --- DATA ---
 /** Card ids in release order: oldest first, newest last. */
@@ -206,6 +206,7 @@ export const CARD_RELEASE_ORDER = [
   'spikeTrap',
   'emberTrap',
   'snareTrap',
+  ...DECKSET_EXPANSION_CARD_IDS,
 ] as const satisfies readonly CardId[];
 
 // --- PUBLIC API ---

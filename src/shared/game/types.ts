@@ -202,6 +202,8 @@ export type BaseCardEffect =
       amount: number;
       hits: number;
       target: CardTarget | 'random';
+      /** Optional bonus based on the attacker's Guard, before damage modifiers. */
+      guardBonus?: { percent: number; max: number };
     }
   | { kind: 'hex'; amount: number; target: CardTarget }
   | { kind: 'vex'; amount: number; target: CardTarget }

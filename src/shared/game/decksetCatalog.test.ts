@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
-import { decksetOwnerOf } from './decksetCatalog.ts';
+import { CORE_DECKSET_IDS, DECKSET_RARITY_TARGETS, ELEMENTAL_DECKSET_IDS, decksetOwnerOf, decksetPoolOf, plannedLegendaries } from './decksetCatalog.ts';
+import { scoreDecksetCard } from '../balance/decksetCostCurve.ts';
 import { createSandboxWith } from './sandbox.ts';
 import { decksetBattleDeck, isFeaturedDeckset, sandboxDeckCards, restoreTrainingDecks, SANDBOX_DECKSET_GROUPS, SANDBOX_DECKSETS, SANDBOX_ELEMENTAL_DECKSETS, trainingDeckCards } from './sandboxDecks.ts';
 import { keepsUniqueLimit } from './unique.ts';
@@ -77,9 +78,9 @@ void test('Blunt has two Legendaries, with Decimate grouped under Epic', () => {
   assert.equal(getCard('decimate').rarity, 'epic');
 });
 
-void test('Magic has Arcane Cascade and Field Ration at Epic', () => {
+void test('Magic has Arcane Cascade and Field Ration at Epic, and Black Hour at Legendary', () => {
   const pool = sandboxDeckCards('magicSet');
-  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'legendary'), []);
+  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'legendary'), ['blackHour']);
   assert.deepEqual(pool.filter(id => getCard(id).rarity === 'epic'), ['fieldRation', 'arcaneCascade']);
 });
 
@@ -130,7 +131,6 @@ void test('Frostguard keeps its summons and gives its light attacks distinct con
   const set = SANDBOX_ELEMENTAL_DECKSETS.find(deck => deck.id === 'frostSet');
   assert.equal(set?.name, 'Frostguard Deckset');
   const cards = sandboxDeckCards('frostSet');
-  assert.equal(cards.length, 13);
   for (const card of ['iceWall', 'iceGolem', 'iceBenny', 'iceBeacon', 'iceWard', 'cryobomb', 'rimeSlash', 'rimePrism'] as const) assert.ok(cards.includes(card));
   assert.ok(getCard('glacierSeal').effects.some(effect => effect.kind === 'protect'));
   assert.ok(getCard('rimeSlash').effects.some(effect => effect.kind === 'push' && effect.rows === 1));
@@ -162,5 +162,22 @@ void test('Shadow Barrage and Soul Lance belong to Magic, not Imbue', () => {
     assert.equal(decksetOwnerOf(card), 'magicSet');
     assert.ok(!sandboxDeckCards('imbueSet').includes(card));
     assert.ok(sandboxDeckCards('magicSet').includes(card));
+  }
+});
+
+void test('every deckset meets its rarity minimums and has a bell-shaped power spread', () => {
+  for (const id of [...CORE_DECKSET_IDS, ...ELEMENTAL_DECKSET_IDS]) {
+    const pool = decksetPoolOf(id);
+    const legendCount = plannedLegendaries(id);
+    assert.ok(legendCount > 0);
+    for (const [rarity, target] of DECKSET_RARITY_TARGETS[legendCount as 1 | 2 | 3]) {
+      const count = pool.filter(card => getCard(card).rarity === rarity).length;
+      assert.ok(rarity === 'legendary' ? count === target : count >= target, id + ' ' + rarity + ': ' + count + '/' + target);
+    }
+    const scores = pool.map(card => scoreDecksetCard(card).percent);
+    assert.ok(scores.filter(x => x >= 120 && x <= 180).length > scores.length / 2, id + ' needs a broad center near 150%');
+    for (const tail of [scores.filter(x => x <= 75), scores.filter(x => x >= 200)]) {
+      assert.ok(tail.length >= 1 && tail.length <= 2, id + ' should have one or two in each tail');
+    }
   }
 });

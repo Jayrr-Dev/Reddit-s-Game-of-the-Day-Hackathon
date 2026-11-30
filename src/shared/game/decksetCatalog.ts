@@ -1,4 +1,4 @@
-import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
+import { ALL_CARD_IDS, decksetExpansionOwner, getCard, isCardInPlay, type CardId } from './cards.ts';
 import type { CardDef } from './types.ts';
 
 // --- ONE OWNER PER CARD ---
@@ -14,6 +14,24 @@ const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
 
 /** True for a named collection rather than an overlapping practice filter. */
 export const isFeaturedDeckset = (id: string): id is FeaturedDecksetId => FEATURED.has(id);
+
+/** Minimum inventory per rarity, keyed by the number of planned Legendaries. */
+export const DECKSET_RARITY_TARGETS = {
+  1: [['common', 8], ['uncommon', 6], ['rare', 3], ['epic', 2], ['legendary', 1]],
+  2: [['common', 12], ['uncommon', 10], ['rare', 5], ['epic', 3], ['legendary', 2]],
+  3: [['common', 16], ['uncommon', 14], ['rare', 7], ['epic', 4], ['legendary', 3]],
+} as const;
+
+const TWO_LEGENDARY_DECKSETS: ReadonlySet<FeaturedDecksetId> = new Set([
+  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet', 'healingSet',
+]);
+
+/** Starter and playtest shortcuts do not have rarity targets. */
+export function plannedLegendaries(id: string): 0 | keyof typeof DECKSET_RARITY_TARGETS {
+  if (!isFeaturedDeckset(id)) return 0;
+  if (id === 'imbueSet') return 3;
+  return TWO_LEGENDARY_DECKSETS.has(id) ? 2 : 1;
+}
 
 // Explicitly choose a home for cross-theme signature cards; no aliases or duplicated slots.
 const OWNERS: Readonly<Partial<Record<CardId, FeaturedDecksetId>>> = {
@@ -65,7 +83,7 @@ function defaultOwner(card: CardDef): FeaturedDecksetId {
 export function decksetOwnerOf(id: CardId): FeaturedDecksetId | undefined {
   const card = getCard(id);
   if (card.rarity === 'basic' || !isCardInPlay(id)) return undefined;
-  return OWNERS[id] ?? defaultOwner(card);
+  return decksetExpansionOwner(id) ?? OWNERS[id] ?? defaultOwner(card);
 }
 
 /** Surface the real owned inventory rather than padding the list with shared cards. */

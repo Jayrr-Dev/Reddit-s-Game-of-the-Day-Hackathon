@@ -193,7 +193,10 @@ const priceHostile = (
   switch (effect.kind) {
     case 'damage': {
       const aim = effect.target === 'random' ? battle.randomAim : 1;
-      return effect.amount * effect.hits * context.damageScale * aim * area;
+      const guardBonus = effect.guardBonus
+        ? Math.min(effect.guardBonus.max, Math.floor(battle.incomingPerTurn * 0.5 * effect.guardBonus.percent / 100))
+        : 0;
+      return (effect.amount + guardBonus) * effect.hits * context.damageScale * aim * area;
     }
     case 'hex':
       return priceHex(config, effect.amount * context.afflictionHits) * area;

@@ -63,6 +63,7 @@ import {
   type SandboxDeckId,
   type CustomTrainingDeck,
 } from '../../../shared/game/sandboxDecks';
+import { DECKSET_RARITY_TARGETS, plannedLegendaries } from '../../../shared/game/decksetCatalog';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { ScenarioPowerBadge, UnitPowerBadge } from './UnitPowerBadge';
 import { campaignPreviewsOf, type UnitCampaignPreview } from '../../../shared/game/campaignUnitPreview';
@@ -84,23 +85,6 @@ type PickerEntry = { id: string; name: string; blurb?: string; nameClass?: strin
 type PickerSection = { id: string; label: string; scenarios: readonly SandboxScenario[] };
 
 // --- CONSTANTS ---
-// Rarity targets are tuned separately for one- and two-Legendary sets.
-const DECKSET_RARITY_TARGETS = {
-  1: [['common', 8], ['uncommon', 6], ['rare', 3], ['epic', 2], ['legendary', 1]],
-  2: [['common', 12], ['uncommon', 10], ['rare', 5], ['epic', 3], ['legendary', 2]],
-  3: [['common', 16], ['uncommon', 14], ['rare', 7], ['epic', 4], ['legendary', 3]],
-} as const;
-
-const TWO_LEGENDARY_DECKSETS: ReadonlySet<SandboxDeckId> = new Set([
-  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet', 'healingSet',
-]);
-
-function plannedLegendaries(id: SandboxDeckId): 0 | keyof typeof DECKSET_RARITY_TARGETS {
-  if (id === 'imbueSet') return 3;
-  if (id === 'starterSet' || id === 'newCards' || id === 'barrelKnockback' || id === 'iceWallTest' || id === 'iceSupportTest' || id === 'cryobombTest' || id === 'trapTest') return 0;
-  return TWO_LEGENDARY_DECKSETS.has(id) ? 2 : 1;
-}
-
 const PICKER_TABS: readonly PickerTab[] = ['scenarios', 'units', 'decks', 'map'];
 const TAB_LABELS: Record<PickerTab, string> = {
   scenarios: 'Scenarios',
