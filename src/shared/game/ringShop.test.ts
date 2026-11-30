@@ -12,7 +12,7 @@ import { hashSeed } from './rng.ts';
 
 const day = '2026-11-27';
 
-test('Pandora jewelry splits into 70% rings and 30% amulets', () => {
+void test('Pandora jewelry splits into 70% rings and 30% amulets', () => {
   let amulets = 0;
   const samples = 4000;
   for (let i = 0; i < samples; i++) {
@@ -22,7 +22,7 @@ test('Pandora jewelry splits into 70% rings and 30% amulets', () => {
   assert.ok(Math.abs(amulets / samples - .3) < .03, String(amulets));
 });
 
-test('Pandora card rarity is rolled first and each tier can award a playable card', () => {
+void test('Pandora card rarity is rolled first and each tier can award a playable card', () => {
   assert.deepEqual(PANDORA_CARD_TIERS.map(({ weight }) => weight), [35, 30, 25, 10]);
   const counts = new Map<string, number>();
   const samples = 4000;
@@ -38,7 +38,7 @@ test('Pandora card rarity is rolled first and each tier can award a playable car
 const [cinder, tideglass] = shopOffers(day);
 if (!cinder || cinder.slot !== 'ring' || !tideglass || tideglass.slot !== 'ring') throw new Error('Expected regular rings');
 
-test('the shop always stocks five unique pieces; premium stock only appears in the final two spots', () => {
+void test('the shop always stocks five unique pieces; premium stock only appears in the final two spots', () => {
   let amulets = 0;
   let publicBoxes = 0;
   const boxSlots = new Set<number>();
@@ -67,7 +67,7 @@ test('the shop always stocks five unique pieces; premium stock only appears in t
   assert.ok(publicBoxes > 150, String(publicBoxes));
 });
 
-test('an owned ring is charged once, and another purchase can leave the wallet short', () => {
+void test('an owned ring is charged once, and another purchase can leave the wallet short', () => {
   const earned = cinder.price;
   assert.equal(quotePurchase(earned - 1, {}, cinder).status, 'short');
   const purchase = quotePurchase(earned, {}, cinder);
@@ -81,7 +81,7 @@ test('an owned ring is charged once, and another purchase can leave the wallet s
   assert.throws(() => readPurchases('{"cinder-band":-5}'));
 });
 
-test('a purchased ring appears in inventory and can be equipped; unowned rings never equip', () => {
+void test('a purchased ring appears in inventory and can be equipped; unowned rings never equip', () => {
   const action = { type: 'equipItem', slot: 'ring', itemId: cinder.id, ringIndex: 1 } as const;
   const unowned = createRun(day, trainingRingProgress());
   assert.equal(runReducer(unowned, action), unowned);
@@ -91,7 +91,7 @@ test('a purchased ring appears in inventory and can be equipped; unowned rings n
   assert.equal(equipped.character.equipment.rings[1], cinder.id);
 });
 
-test('a shop amulet is restored to its neck slot and changes combat draws', () => {
+void test('a shop amulet is restored to its neck slot and changes combat draws', () => {
   const action = { type: 'equipItem', slot: 'amulet', itemId: 'vesper-locket' } as const;
   const locked = createRun(day);
   assert.equal(runReducer(locked, action), locked);
@@ -101,7 +101,7 @@ test('a shop amulet is restored to its neck slot and changes combat draws', () =
   assert.equal(characterBonuses({}, equipped.character.equipment).cardsPerTurn, characterBonuses().cardsPerTurn + 2);
 });
 
-test('a mystery box costs exactly 100 Gold, awards an unowned item and only opens once', () => {
+void test('a mystery box costs exactly 100 Gold, awards an unowned item and only opens once', () => {
   const box = shopOffers(day, true)[4];
   if (!box || box.slot !== 'box') throw new Error('Expected admin box');
   assert.equal(box.price, MYSTERY_BOX_PRICE);
@@ -119,7 +119,7 @@ test('a mystery box costs exactly 100 Gold, awards an unowned item and only open
   assert.throws(() => readShopWallet('{"items":{},"boxes":{"2026-11-27:mystery-box-5":"cinder-band"}}'));
 });
 
-test('mystery rewards can be ordinary rings, Legendary rings or amulets', () => {
+void test('mystery rewards can be ordinary rings, Legendary rings or amulets', () => {
   const box = shopOffers(day, true)[4];
   if (!box || box.slot !== 'box') throw new Error('Expected admin box');
   const found = new Set<string>();
@@ -137,7 +137,7 @@ test('mystery rewards can be ordinary rings, Legendary rings or amulets', () => 
   if (result.status === 'buy' && 'reward' in result) assert.notEqual(result.reward?.kind, 'jewelry');
 });
 
-test('Pandora Gold changes include the price and clamp a loss to what is left', () => {
+void test('Pandora Gold changes include the price and clamp a loss to what is left', () => {
   const receipt = day + ':mystery-box-5';
   const wallet = readShopWallet(JSON.stringify({ items: {}, boxes: {}, events: { [receipt]: { kind: 'gold', change: 180 } } }));
   assert.equal(shopGoldBalance(100, wallet), 180);
@@ -153,7 +153,7 @@ test('Pandora Gold changes include the price and clamp a loss to what is left', 
   }
 });
 
-test('Pandora effects apply to one issued run and bounty survives replay without paying twice', () => {
+void test('Pandora effects apply to one issued run and bounty survives replay without paying twice', () => {
   const receipt = day + ':mystery-box-5';
   const id = 'd45964e8-4729-4f63-ad79-e2286afa4f30';
   const wallet = readShopWallet(JSON.stringify({items:{},boxes:{},events:{[receipt]:{kind:'run',effect:'half-life'}}}));
@@ -178,7 +178,7 @@ test('Pandora effects apply to one issued run and bounty survives replay without
   assert.equal(claimPandoraBounty(restored, id), undefined);
 });
 
-test('admin test apples start at 3 and 2, expire with the visit, and never affect real stock', () => {
+void test('admin test apples start at 3 and 2, expire with the visit, and never affect real stock', () => {
   const now = '2026-11-27T03.50p';
   const wallet = readShopWallet(undefined);
   const stockBefore = testShopStockKey(now, wallet);
@@ -201,7 +201,7 @@ test('admin test apples start at 3 and 2, expire with the visit, and never affec
   assert.deepEqual(testShopFruit(wallet), { 'metatrons-apple': 3, 'realm-apple': 2 });
 });
 
-test('a fresh admin shop visit carries two Imbues and two regular cards without taking any test Gold', () => {
+void test('a fresh admin shop visit carries two Imbues and two regular cards without taking any test Gold', () => {
   const wallet = readShopWallet(JSON.stringify({ items: {}, boxes: {}, carry: seededAdminCarryCards() }));
   const cards = availableCarryCards(wallet.carry);
   assert.equal(cards.length, 4);
@@ -282,7 +282,7 @@ void test('Pandora Gold keeps its base and adds a level percentage without chang
   assert.equal(shopGoldBalance(200, readShopWallet(JSON.stringify(purchase.next))), 312);
 });
 
-test('daily Pandora is guaranteed even on boxless stock and never repeats on same-day refreshes', () => {
+void test('daily Pandora is guaranteed even on boxless stock and never repeats on same-day refreshes', () => {
   const stock = Array.from({ length: 20 }, (_, i) => day + 'T11.' + i)
     .find(key => !shopOffers(key).some(offer => offer.slot === 'box'));
   assert.ok(stock);
@@ -304,7 +304,7 @@ test('daily Pandora is guaranteed even on boxless stock and never repeats on sam
   assert.ok(pandoraStock('2026-11-28T00.0', restored, false, day).offers.some(offer => offer.slot === 'box' && offer.price === 0));
 });
 
-test('free Pandora jewelry, cards and event Gold survive serialization without a ticket debit', () => {
+void test('free Pandora jewelry, cards and event Gold survive serialization without a ticket debit', () => {
   const stock = day + 'T09.0';
   const box = pandoraStock(stock, readShopWallet(), false).offers.find(offer => offer.slot === 'box');
   assert.ok(box);
@@ -323,7 +323,7 @@ test('free Pandora jewelry, cards and event Gold survive serialization without a
   assert.deepEqual(kinds, new Set(['gold', 'card', 'run', 'jewelry']));
 });
 
-test('a shop purchase and a distinct Pandora reward still add cards to a full-looking Album', () => {
+void test('a shop purchase and a distinct Pandora reward still add cards to a full-looking Album', () => {
   const original = { ...readShopWallet(), carry: seededAdminCarryCards() };
   const shopKey = day + 'T12.0';
   const item = shopOffers(shopKey, true).find(offer => offer.slot === 'card');

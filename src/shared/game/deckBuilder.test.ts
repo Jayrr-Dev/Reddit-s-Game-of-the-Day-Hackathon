@@ -13,7 +13,7 @@ import { CUSTOM_DECK_LIMIT } from './sandboxDecks.ts';
 const catalog = ALL_CARD_IDS.filter(isCardInPlay);
 const [first, second] = catalog as [CardId, CardId];
 
-test('catalog groups follow the type order, each A to Z, with every card once', () => {
+void test('catalog groups follow the type order, each A to Z, with every card once', () => {
   const groups = groupCardsByType(catalog);
   const order = groups.map((group) => CARD_TYPE_ORDER.indexOf(group.type));
   assert.deepEqual(
@@ -32,13 +32,13 @@ test('catalog groups follow the type order, each A to Z, with every card once', 
   assert.equal(groups.flatMap((group) => group.cards).length, catalog.length);
 });
 
-test('adding appends a copy and stops at the deck limit', () => {
+void test('adding appends a copy and stops at the deck limit', () => {
   assert.deepEqual(addCardToDeck([first], second), [first, second]);
   const full = Array<CardId>(CUSTOM_DECK_LIMIT).fill(first);
   assert.equal(addCardToDeck(full, second).length, CUSTOM_DECK_LIMIT);
 });
 
-test('removing takes the last copy and ignores cards not in the deck', () => {
+void test('removing takes the last copy and ignores cards not in the deck', () => {
   assert.deepEqual(removeCardFromDeck([first, second, first], first), [
     first,
     second,
@@ -46,7 +46,7 @@ test('removing takes the last copy and ignores cards not in the deck', () => {
   assert.deepEqual(removeCardFromDeck([first], second), [first]);
 });
 
-test('stacks count copies in first-added order', () => {
+void test('stacks count copies in first-added order', () => {
   assert.deepEqual(stackDeck([second, first, second]), [
     { id: second, count: 2 },
     { id: first, count: 1 },

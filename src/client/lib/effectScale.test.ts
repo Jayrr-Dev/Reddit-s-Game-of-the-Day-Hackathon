@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { effectTierOf, fireballPowerOf, fireballScaleOf, magicImpactScaleOf } from './effectScale.ts';
 
-test('combat visuals grow at five, ten and twenty', () => {
+void test('combat visuals grow at five, ten and twenty', () => {
   assert.deepEqual([0, 1, 4, 5, 9, 10, 19, 20, 100].map(effectTierOf),
     [0, 0, 0, 1, 1, 2, 2, 3, 3]);
   for (const scaleOf of [magicImpactScaleOf, fireballScaleOf]) {
@@ -11,7 +11,7 @@ test('combat visuals grow at five, ten and twenty', () => {
   }
 });
 
-test('meteors favor Burn and raw damage, with a capped max-HP contribution', () => {
+void test('meteors favor Burn and raw damage, with a capped max-HP contribution', () => {
   assert.equal(fireballPowerOf(3, 5, 23, 100), 9.5);
   assert.equal(fireballPowerOf(18, 20, 2, 100), 15.5);
   assert.equal(fireballPowerOf(18, 18, 4, 100), 4);

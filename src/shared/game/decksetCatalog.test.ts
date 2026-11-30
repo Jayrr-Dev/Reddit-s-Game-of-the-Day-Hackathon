@@ -5,7 +5,7 @@ import { createSandboxWith } from './sandbox.ts';
 import { decksetBattleDeck, isFeaturedDeckset, sandboxDeckCards, SANDBOX_DECKSETS, SANDBOX_ELEMENTAL_DECKSETS, trainingDeckCards } from './sandboxDecks.ts';
 import { keepsUniqueLimit } from './unique.ts';
 
-test('twelve decksets place exactly three Legendaries in each reward pool and battle deck', () => {
+void test('twelve decksets place exactly three Legendaries in each reward pool and battle deck', () => {
   let memberships = 0;
   for (const [group, size, epics] of [[SANDBOX_DECKSETS, 30, 2], [SANDBOX_ELEMENTAL_DECKSETS, 20, 1]] as const) {
     for (const { id } of group) {

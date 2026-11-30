@@ -8,7 +8,7 @@ export function localBuild(id?: string): PlayerBuild {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(key(id)) ?? 'null');
     if (isPlayerBuild(data)) return data;
-  } catch {}
+  } catch { /* Ignore a missing or unreadable local save. */ }
   return defaultBuild();
 }
 export function storeBuild(build: PlayerBuild, id?: string) {

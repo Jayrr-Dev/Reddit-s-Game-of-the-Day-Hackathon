@@ -7,7 +7,7 @@ const [squire] = startCombat({
   hp: 60, maxHp: 60, deck: ['backhand'], heroIds: ['squire'], seed: 7,
 }).heroes;
 
-test('enemy Guard and major buffs use independent cues', () => {
+void test('enemy Guard and major buffs use independent cues', () => {
   assert.ok(squire);
   const guarded = { ...squire, guard: squire.guard + 5 };
   const protectedUnit = { ...guarded, statuses: { ...guarded.statuses, protection: 1 } };
@@ -18,7 +18,7 @@ test('enemy Guard and major buffs use independent cues', () => {
   assert.deepEqual(enemyGainCues([], [protectedUnit]), { guard: false, major: false });
 });
 
-test('Mikhael’s Ascension does not layer the major buff cue over takeoff', () => {
+void test('Mikhael’s Ascension does not layer the major buff cue over takeoff', () => {
   const mikhael = startCombat({
     hp: 60, maxHp: 60, deck: ['backhand'], heroIds: ['archangelMikhael'], seed: 7,
   }).heroes[0];

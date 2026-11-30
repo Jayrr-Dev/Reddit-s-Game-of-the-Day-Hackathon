@@ -3,7 +3,7 @@ import test from 'node:test';
 import { drawPandoraEvent, PANDORA_CURSE_POOL_CHANCE, PANDORA_BLESSING_POOL_CHANCE, PANDORA_EVENT_TICKETS } from './pandora.ts';
 import { bonusXpFromVictoryScore, GOLD_RANGES, goldFromVictoryScore, goldRewardFor, scoreForVictory } from './gold.ts';
 
-test('Gold rolls vary by run and stay within the encounter tier', () => {
+void test('Gold rolls vary by run and stay within the encounter tier', () => {
   for (const kind of ['horde', 'elite', 'champion'] as const) {
     const [min, max] = GOLD_RANGES[kind];
     const rewards = Array.from({ length: 128 }, (_, i) => goldRewardFor('run-' + i, 3, kind));
@@ -14,11 +14,11 @@ test('Gold rolls vary by run and stay within the encounter tier', () => {
   }
 });
 
-test('Legacy wins retain their ten Gold and new records preserve their exact roll', () => {
+void test('Legacy wins retain their ten Gold and new records preserve their exact roll', () => {
   assert.equal([0, 2, 95, -10, -35, -105].map(goldFromVictoryScore).reduce((a, b) => a + b, 0), 180);
 });
 
-test('new Pandora half-life rolls double every verified battle payout', () => {
+void test('new Pandora half-life rolls double every verified battle payout', () => {
   assert.deepEqual(drawPandoraEvent(PANDORA_EVENT_TICKETS - 1, 200), { kind: 'run', effect: 'half-life-double-gold' });
   for (const encounter of ['horde', 'elite', 'champion'] as const) {
     for (let stop = 1; stop <= 10; stop++) {
@@ -40,7 +40,7 @@ void test('Pandora has equally weighted 15% Curse and 15% Blessing pools', () =>
   }
   assert.deepEqual([...outcomes], [['180', 10], ['-60', 10], ['brittle-blood', 10], ['lasting-vigor', 15], ['half-life-double-gold', 15]]);
 });
-test('larger battle rewards stack with Pandora without creating fake wins or XP on old records', () => {
+void test('larger battle rewards stack with Pandora without creating fake wins or XP on old records', () => {
   const normal = goldRewardFor('same', 4, 'champion', undefined, 1, 5);
   assert.equal(goldRewardFor('same', 4, 'champion', undefined, 1, 10), normal * 2);
   assert.equal(goldRewardFor('same', 4, 'champion', 'half-life-double-gold', 1, 15), normal * 6);

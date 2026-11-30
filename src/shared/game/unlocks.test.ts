@@ -20,7 +20,7 @@ import {
 
 const DAY = '2026-11-26';
 
-test('a replayed run unlocks its kills, deck cards and maps', () => {
+void test('a replayed run unlocks its kills, deck cards and maps', () => {
   const { actions } = playBotRun(DAY);
   const { state, unlocks } = replayWithUnlocks(createRun(DAY), actions);
   assert.deepEqual(state, replayRun(DAY, actions));
@@ -32,25 +32,25 @@ test('a replayed run unlocks its kills, deck cards and maps', () => {
   assert.ok(isUnlocks(unlocks));
 });
 
-test('an empty log unlocks nothing', () => {
+void test('an empty log unlocks nothing', () => {
   const { unlocks } = replayWithUnlocks(createRun(DAY), []);
   assert.deepEqual(unlocks, EMPTY_UNLOCKS);
 });
 
-test('merging keeps every unlock once', () => {
+void test('merging keeps every unlock once', () => {
   const a = { ...EMPTY_UNLOCKS, killedUnits: ['archer' as const], visitedMaps: ['Marsh'] };
   const b = { ...EMPTY_UNLOCKS, killedUnits: ['archer' as const, 'priest' as const] };
   assert.deepEqual(mergeUnlocks(a, b).killedUnits, ['archer', 'priest']);
   assert.deepEqual(mergeUnlocks(a, b).visitedMaps, ['Marsh']);
 });
 
-test('a lineup unlocks only when every unit was killed; admins see all', () => {
+void test('a lineup unlocks only when every unit was killed; admins see all', () => {
   const unlocks = { ...EMPTY_UNLOCKS, killedUnits: ['archer' as const] };
   assert.equal(isLineupUnlocked(unlocks, ['archer', 'archer']), true);
   assert.equal(isLineupUnlocked(unlocks, ['archer', 'priest']), false);
   assert.equal(isLineupUnlocked(null, ['priest']), true);
 });
 
-test('practice deck falls back to the starter deck before any run', () => {
+void test('practice deck falls back to the starter deck before any run', () => {
   assert.deepEqual(unlockedPracticeDeck(EMPTY_UNLOCKS), [...STARTER_DECK]);
 });

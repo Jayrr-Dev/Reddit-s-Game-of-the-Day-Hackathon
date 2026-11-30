@@ -9,7 +9,7 @@ import { createRun, runReducer } from './run.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { rollOffers, rollStoryPreviewOffers, STORY_PREVIEW_CARD_ODDS } from './rewards.ts';
 
-test('Story preview uses the proposed five-tier odds when all tiers have eligible cards', () => {
+void test('Story preview uses the proposed five-tier odds when all tiers have eligible cards', () => {
   assert.deepEqual(Object.values(STORY_PREVIEW_CARD_ODDS), [
     { common: 60, uncommon: 30, rare: 7, epic: 2, legendary: 1 },
     { common: 45, uncommon: 35, rare: 13, epic: 5, legendary: 2 },
@@ -32,7 +32,7 @@ test('Story preview uses the proposed five-tier odds when all tiers have eligibl
   }
 });
 
-test('Early Story rerolls redistribute unavailable Epic odds without mixing tiers, regions, or duplicates', () => {
+void test('Early Story rerolls redistribute unavailable Epic odds without mixing tiers, regions, or duplicates', () => {
   for (let seed = 0; seed < 220; seed++) {
     const initial = rollStoryPreviewOffers(seed, 'champion', 0);
     const rerolled = rollStoryPreviewOffers(seed + 1, 'champion', 0, { exclude: initial });
@@ -52,7 +52,7 @@ test('Early Story rerolls redistribute unavailable Epic odds without mixing tier
     .every(id => !blocked.includes(id)));
 });
 
-test('New Epic cards including Healing Imbue are actually obtainable only when eligible', () => {
+void test('New Epic cards including Healing Imbue are actually obtainable only when eligible', () => {
   const reached = Array.from({ length: 160 }, (_, seed) =>
     rollStoryPreviewOffers(seed, 'champion', 4, { specialImbues: true })).flat();
   assert.ok(cardsOfRarity('epic').every(id => reached.includes(id)));
@@ -66,7 +66,7 @@ test('New Epic cards including Healing Imbue are actually obtainable only when e
   assert.deepEqual(PANDORA_CARD_TIERS.map(({ weight }) => weight), [35, 30, 25, 10]);
 });
 
-test('Story reducer selects preview versus existing seeded path by rules version on reward reroll', () => {
+void test('Story reducer selects preview versus existing seeded path by rules version on reward reroll', () => {
   const day = '2026-11-29';
   const seed = stopSeed(day, 'reward-reroll', 15);
   const previous = ['backhand', 'arcaneBolt', 'ruin'] as const;
@@ -86,7 +86,7 @@ test('Story reducer selects preview versus existing seeded path by rules version
   }
 });
 
-test('Clearing an actual V4 skirmish uses Normal preview odds from its victory seed', () => {
+void test('Clearing an actual V4 skirmish uses Normal preview odds from its victory seed', () => {
   const day = '2026-11-29';
   const stopNumber = 14;
   const initial = createRun(day, undefined, undefined, undefined, undefined, undefined,

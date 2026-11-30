@@ -17,7 +17,7 @@ const day = '2026-11-27';
 const firstId = 'b4879658-3fed-485f-8039-600f1045a9f8';
 const nextId = '4c9d180d-5955-4c68-bcd2-92995619e472';
 
-test('one obsolete Album receipt cannot block the profile or change the saved balance', () => {
+void test('one obsolete Album receipt cannot block the profile or change the saved balance', () => {
   const shopId = 'shop:' + day;
   const bad = { id: shopId, cardId: 'retiredCardExample', source: 'shop' };
   const wallet = readShopWallet(JSON.stringify({ items: {}, boxes: {}, carry: {
@@ -31,7 +31,7 @@ test('one obsolete Album receipt cannot block the profile or change the saved ba
   assert.equal(shopGoldBalance(200, readShopWallet(JSON.stringify(updated))), 115);
 });
 
-test('Album keeps a fifth card selectable and tombstones trash without refunding it', () => {
+void test('Album keeps a fifth card selectable and tombstones trash without refunding it', () => {
   const extra = 'shop:' + day;
   const initial = { ...readShopWallet(), carry: { ...seededAdminCarryCards(), [extra]: { id: extra, cardId: 'wardingBolt', source: 'shop' } } } as const;
   assert.deepEqual(selectCarryCards(initial, [extra]), ['wardingBolt']);
@@ -48,7 +48,7 @@ test('Album keeps a fifth card selectable and tombstones trash without refunding
   assert.equal(changeAlbum(reloaded.carry!, { type: 'trash', id: extra }), undefined);
 });
 
-test('admin samples and visit cards become normal reusable Album receipts without a charge', () => {
+void test('admin samples and visit cards become normal reusable Album receipts without a charge', () => {
   const legacyId = 'test-pandora:' + day + ':mystery-box-5';
   const visit = { ...seededAdminCarryCards(), [legacyId]: { id: legacyId, cardId: 'mourningCurse', source: 'test' } } as const;
   const carry = grantAdminAlbumCards({}, visit);
@@ -67,7 +67,7 @@ test('admin samples and visit cards become normal reusable Album receipts withou
   assert.ok(!availableCarryCards(trashed).some(card => card.cardId === 'keenEdge'));
 });
 
-test('import preserves already owned receipts and skips cards trashed in the visit', () => {
+void test('import preserves already owned receipts and skips cards trashed in the visit', () => {
   const id = 'shop:' + day;
   const owned = { [id]: { id, cardId: 'keenEdge', source: 'shop' } } as const;
   const visit = changeAlbum(seededAdminCarryCards(), { type: 'trash', id: 'test:1' });
@@ -77,7 +77,7 @@ test('import preserves already owned receipts and skips cards trashed in the vis
   assert.equal(grantAdminAlbumCards(next), next);
 });
 
-test('Artifacts appear in the run that receives them and never carry into the next', () => {
+void test('Artifacts appear in the run that receives them and never carry into the next', () => {
   const started = createRun(day);
   const action = { type: 'chooseStop', option: 0, hellArtifact: 'ember-heart' } as const;
   const awarded = runReducer(started, action);
@@ -87,7 +87,7 @@ test('Artifacts appear in the run that receives them and never carry into the ne
   assert.equal(createRun(day, undefined, 1).artifacts, undefined);
 });
 
-test('an Imbue destroys its own copy and the exact target keeps its gift in the next battle', () => {
+void test('an Imbue destroys its own copy and the exact target keeps its gift in the next battle', () => {
   const deck: CardId[] = ['keenEdge', 'arcaneBolt', 'arcaneBolt'];
   const base = createRun(day, undefined, 0, 0, [], undefined, 1);
   const plain = startCombat({ hp: 66, maxHp: 66, deck, heroIds: ['squire'], seed: 23, might: 1, copyImbues: {} });
@@ -112,7 +112,7 @@ test('an Imbue destroys its own copy and the exact target keeps its gift in the 
   assert.equal(second.phase.combat.handImbues[second.phase.combat.copies!.hand.indexOf(0)]?.length, 0);
 });
 
-test('Greed takes the selected copy now, cannot take a brought card, and recovered cards are reusable', () => {
+void test('Greed takes the selected copy now, cannot take a brought card, and recovered cards are reusable', () => {
   const base = createRun(day, undefined, 0, 0, [], undefined, 1, 'arrowShot');
   const state = { ...base, deck: ['arcaneBolt', 'darkCloak', 'arrowShot'] as CardId[], phase: { kind: 'greed-bargain' } as const };
   assert.equal(greedCanTake(state, 2), false);
@@ -127,7 +127,7 @@ test('Greed takes the selected copy now, cannot take a brought card, and recover
   assert.equal(recoverCardFromHell(banked, firstId, 'arcaneBolt'), undefined);
 });
 
-test('new markets reroll hourly and after a boss without admitting Imbues to regular drops', () => {
+void test('new markets reroll hourly and after a boss without admitting Imbues to regular drops', () => {
   const start = shopStockKey(new Date('2026-11-27T03:00:00Z'), 0);
   assert.equal(shopStockKey(new Date('2026-11-27T03:58:00Z'), 0), start);
   assert.notEqual(shopStockKey(new Date('2026-11-27T04:00:00Z'), 0), start);
@@ -157,7 +157,7 @@ test('new markets reroll hourly and after a boss without admitting Imbues to reg
   assert.ok(Array.from({ length: 100 }, (_, stop) => appleAtVictory(firstId, stop, 'horde')).some(Boolean));
 });
 
-test('all four bag cards are reusable and survive starter selection, save restore, and score replay', () => {
+void test('all four bag cards are reusable and survive starter selection, save restore, and score replay', () => {
   const wallet = { ...readShopWallet(), carry: seededAdminCarryCards() };
   const ids = ['test:2', 'test:0', 'test:1', 'test:3'];
   assert.equal(isCarrySelection([...ids, ids[0]]), false);
@@ -184,7 +184,7 @@ test('all four bag cards are reusable and survive starter selection, save restor
   assert.deepEqual(restoreLoggedRun(day, storage).run.deck, run.deck);
 });
 
-test('a duplicate Pandora jewelry roll pays its rarity in Gold without adding another copy', () => {
+void test('a duplicate Pandora jewelry roll pays its rarity in Gold without adding another copy', () => {
   const stock = shopStockKey(new Date('2026-11-27T03:00:00Z'), 0);
   const box = shopOffers(stock, true).find(offer => offer.slot === 'box');
   assert.ok(box);
@@ -209,7 +209,7 @@ test('a duplicate Pandora jewelry roll pays its rarity in Gold without adding an
   assert.deepEqual(seen, new Set([...Object.keys(PANDORA_DUPLICATE_GOLD), 'amulet']));
 });
 
-test('Realm Apple stock guarantees a unique Legendary even during admin visits', () => {
+void test('Realm Apple stock guarantees a unique Legendary even during admin visits', () => {
   for (let revision = 0; revision < 600; revision++) {
     const key = shopStockKey(new Date('2026-11-27T03:00:00Z'), revision) + 'p';
     for (const admin of [false, true]) {
@@ -223,7 +223,7 @@ test('Realm Apple stock guarantees a unique Legendary even during admin visits',
   }
 });
 
-test('an admin shop purchase stays in the same test wallet and can be brought into a run', () => {
+void test('an admin shop purchase stays in the same test wallet and can be brought into a run', () => {
   const stock = '2026-11-27T12.0';
   const offer = shopOffers(stock, true).find(row => row.slot === 'card');
   assert.ok(offer && offer.slot === 'card');

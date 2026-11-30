@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { deathVoiceCues, deathVoiceOf, fallenWithDeathVoice } from './deathVoices.ts';
 
-test('human families rotate between takes; creature bosses have unique cues', () => {
+void test('human families rotate between takes; creature bosses have unique cues', () => {
   assert.equal(deathVoiceCues.low.length, 2);
   assert.equal(deathVoiceCues.breath.length, 2);
   assert.equal(deathVoiceOf('holt'), 'low');
@@ -16,7 +16,7 @@ test('human families rotate between takes; creature bosses have unique cues', ()
   assert.equal(deathVoiceOf('angelArcher'), undefined);
 });
 
-test('does not voice spawns, nonlethal hits, already fallen units, siege or angel deaths', () => {
+void test('does not voice spawns, nonlethal hits, already fallen units, siege or angel deaths', () => {
   const human = { uid: 1, heroId: 'holt', hp: 1 } as const;
   const fallenHuman = { ...human, hp: 0 };
   const boss = { uid: 2, heroId: 'grandGriffon', hp: 1 } as const;

@@ -4,7 +4,7 @@ import { createCharacter } from './character.ts';
 import { backpackStacks, inventoryOf, inventoryStacks, stackKey } from './inventory.ts';
 import { startingBag } from './items.ts';
 
-test('the inventory lists consumables and owned jewelry, and no unowned cards', () => {
+void test('the inventory lists consumables and owned jewelry, and no unowned cards', () => {
   const [items, ...rest] = inventoryOf({ character: createCharacter(), bag: startingBag() });
   assert.ok(items);
   assert.equal(rest.length, 0);
@@ -15,7 +15,7 @@ test('the inventory lists consumables and owned jewelry, and no unowned cards', 
   assert.ok(items.slots.every((slot) => slot.isTrashable));
 });
 
-test('trashing a worn ring removes it from the bag and its slot, and saves as a profile edit', async () => {
+void test('trashing a worn ring removes it from the bag and its slot, and saves as a profile edit', async () => {
   const { applyCharacterAction, isRunAction } = await import('./run.ts');
   const { characterEdit } = await import('./playerBuild.ts');
   const action = { type: 'discardItem', itemId: 'iron-ring' } as const;
@@ -25,7 +25,7 @@ test('trashing a worn ring removes it from the bag and its slot, and saves as a 
   assert.equal(character.equipment.rings[0], null);
 });
 
-test('equipped jewelry stays out of the backpack until unequipped', async () => {
+void test('equipped jewelry stays out of the backpack until unequipped', async () => {
   const { equipItem } = await import('./character.ts');
   const character = createCharacter();
   assert.ok(!backpackStacks({ character, bag: {} }).some(slot => slot.id === 'iron-ring'));
@@ -33,7 +33,7 @@ test('equipped jewelry stays out of the backpack until unequipped', async () => 
   assert.ok(backpackStacks({ character: unequipped, bag: {} }).some(slot => slot.id === 'iron-ring'));
 });
 
-test('unspent shop cards appear as backpack stacks under their real card names', () => {
+void test('unspent shop cards appear as backpack stacks under their real card names', () => {
   const slots = inventoryStacks({ character: createCharacter(), bag: startingBag(), carryCards: [
     { id: 'test-shop:2026-11-27T12.0', source: 'shop', cardId: 'beckon' },
     { id: 'test:0', source: 'test', cardId: 'keenEdge', spent: 'run' },

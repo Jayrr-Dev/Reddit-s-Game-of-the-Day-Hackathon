@@ -12,7 +12,7 @@ import { ENDLESS_CLASS_TYPES, endlessDraftOffers, endlessDraftSize, isSavedEndle
 import { applyBorrowedPower, isRunAction, runReducer } from './run.ts';
 import { starterNames } from './starters.ts';
 
-test('Endless starts at a seeded fight without changing Conquest', () => {
+void test('Endless starts at a seeded fight without changing Conquest', () => {
   const day = '2026-11-27';
   const first = createEndless(day);
   assert.equal(first.phase.kind, 'combat');
@@ -24,7 +24,7 @@ test('Endless starts at a seeded fight without changing Conquest', () => {
   assert.equal(createRun(day).phase.kind, 'route');
 });
 
-test('Endless advances directly to seeded fights well past the campaign finale', () => {
+void test('Endless advances directly to seeded fights well past the campaign finale', () => {
   const start = createEndless('2026-11-27');
   const reward: RunState = { ...start, stop: 45, phase: { kind: 'reward', source: 'champion', offers: [] } };
   const next = reduceEndless(reward, { type: 'pickCard', offerIndex: null });
@@ -36,7 +36,7 @@ test('Endless advances directly to seeded fights well past the campaign finale',
   assert.equal(reduceEndless(fallen, { type: 'endTurn' }), fallen);
 });
 
-test('all four Endless classes draft 20 cards with three distinct offers and defensive rounds', () => {
+void test('all four Endless classes draft 20 cards with three distinct offers and defensive rounds', () => {
   for (let number = 1; number <= 50; number++) {
     const day = '2026-11-27';
     const draft: EndlessDraft = { number, cards: [] };
@@ -68,7 +68,7 @@ test('all four Endless classes draft 20 cards with three distinct offers and def
   assert.equal(isSavedEndlessDraft({ number: 1, cards: ['not-a-card'] }), false);
 });
 
-test('the first single-card Endless pick varies by attempt and is not restricted to defense', () => {
+void test('the first single-card Endless pick varies by attempt and is not restricted to defense', () => {
   const day = '2026-11-27';
   const openers = endlessDraftOffers(day, { number: 1, cards: [] });
   for (const { name, cards } of openers) {
@@ -88,7 +88,7 @@ test('the first single-card Endless pick varies by attempt and is not restricted
   }
 });
 
-test('every fifth Daily Run card offers only Rare or Legendary cards, including refreshes', () => {
+void test('every fifth Daily Run card offers only Rare or Legendary cards, including refreshes', () => {
   const day = '2026-11-29';
   for (const { name, cards } of endlessDraftOffers(day, { number: 1, cards: [] })) {
     assert.ok(name);
@@ -112,7 +112,7 @@ test('every fifth Daily Run card offers only Rare or Legendary cards, including 
   }
 });
 
-test('class bias favors its primary type without locking the draft or breaking old 11-card decks', () => {
+void test('class bias favors its primary type without locking the draft or breaking old 11-card decks', () => {
   for (const starter of starterNames) {
     const type = ENDLESS_CLASS_TYPES[starter][0];
     const cards = ['cruelSlash', 'cleave', 'boneWard', 'hexfire', 'spiteBolt'] as const;
@@ -131,7 +131,7 @@ test('class bias favors its primary type without locking the draft or breaking o
   assert.equal(endlessDraftSize({ number: 1, cards: ['cruelSlash', 'cleave', 'boneWard'] }), 11);
 });
 
-test('Endless clears five waves, drafts a prize, and carries the same combat into Wave 6', () => {
+void test('Endless clears five waves, drafts a prize, and carries the same combat into Wave 6', () => {
   const initial = createEndless('2026-11-27', undefined, ENDLESS_BATTLE_VERSION);
   assert.equal(initial.area?.battles[0]?.waves.length, 5);
   assert.equal(initial.area?.battles[0]?.waves.at(-1)?.name, 'Officer');
@@ -183,7 +183,7 @@ test('Endless clears five waves, drafts a prize, and carries the same combat int
   assert.equal(borrowed.phase.combat.turn, run.phase.combat.turn);
 });
 
-test('Endless refills once after an End Turn clear at the fifth-wave respite', () => {
+void test('Endless refills once after an End Turn clear at the fifth-wave respite', () => {
   const start = createEndless('refill', ['backhand'], ENDLESS_BATTLE_VERSION);
   assert.equal(start.phase.kind, 'combat');
   assert.ok(start.area);
@@ -202,7 +202,7 @@ test('Endless refills once after an End Turn clear at the fifth-wave respite', (
   assert.equal(next.phase.combat.energy, combatantBonuses(combat.player).startingEnergy);
 });
 
-test('draft refreshes replace offers, preserve cards, stop at five and pause at both power milestones', () => {
+void test('draft refreshes replace offers, preserve cards, stop at five and pause at both power milestones', () => {
   const day = '2026-11-27';
   let draft: EndlessDraft = { number: 1, starter: 'Mage', cards: ['forkedBolt', 'frostBolt', 'mend', 'boneWard', 'arcaneBolt'] };
   for (let i = 0; i < 5; i++) {
@@ -228,7 +228,7 @@ test('draft refreshes replace offers, preserve cards, stop at five and pause at 
   assert.deepEqual(ready.phase.combat.borrowedPowers, [first[0], draftBorrowedOffers(day, draft, 20)[1]]);
 });
 
-test('borrowed stats, blood prices, HP scaling and Imbue affect live combat without changing the profile', () => {
+void test('borrowed stats, blood prices, HP scaling and Imbue affect live combat without changing the profile', () => {
   const deck = ['backhand', 'backhand', 'darkCloak', 'forkedBolt', 'frostBolt', 'mend', 'boneWard', 'cleave'] as const;
   const initial = createEndless('test', deck, ENDLESS_BATTLE_VERSION);
   assert.equal(initial.phase.kind, 'combat');
@@ -266,7 +266,7 @@ test('borrowed stats, blood prices, HP scaling and Imbue affect live combat with
   assert.ok(rolled.flat().every(power => !power.price || power.rarity === 'rare' || power.rarity === 'legendary'));
 });
 
-test('Endless snapshots the profile level and allocated traits without replacing its drafted deck', () => {
+void test('Endless snapshots the profile level and allocated traits without replacing its drafted deck', () => {
   let wins = 1;
   while (progressionFromWins(wins, false, 0, 200).level < 12) wins++;
   const profile = restoreEndlessProfile({ wins, xpStartWins: 0, bonusXp: 200, shopRings: [],
@@ -282,7 +282,7 @@ test('Endless snapshots the profile level and allocated traits without replacing
   assert.deepEqual(createEndless('test', deck, ENDLESS_BATTLE_VERSION, restoreEndlessProfile(JSON.parse(JSON.stringify(profile)))), run);
 });
 
-test('new Endless drops the extra Vigor HP without changing Conquest, older saves or Borrowed Power', () => {
+void test('new Endless drops the extra Vigor HP without changing Conquest, older saves or Borrowed Power', () => {
   const nodes = Array.from({ length: 64 }, (_, index) => (
     { type: 'setTraitNode', trait: 'vigor', node: index + 1, owned: true } as const
   ));
@@ -306,7 +306,7 @@ test('new Endless drops the extra Vigor HP without changing Conquest, older save
   assert.equal(applyBorrowedPower(fresh, { rarity: 'common', benefit: { kind: 'hp', amount: 8, percent: false }, seed: 1 }).maxHp, 341);
 });
 
-test('a fresh Endless run fills HP after replaying Vigor edits without changing earlier saves', () => {
+void test('a fresh Endless run fills HP after replaying Vigor edits without changing earlier saves', () => {
   const vigor = (owned: boolean) => ({ type: 'setTraitNode', trait: 'vigor', node: 1, owned } as const);
   const profile = { wins: 100, shopRings: [], rings: { bossWins: 0, rareSlots: [] },
     edits: [vigor(true), vigor(false), vigor(true)] };
@@ -327,7 +327,7 @@ test('a fresh Endless run fills HP after replaying Vigor edits without changing 
   assert.equal(paid.phase.combat.player.hp, fresh.maxHp - Math.ceil(fresh.maxHp * .2));
 });
 
-test('Endless recruits mixed mobs in progressively larger and stronger waves beyond Wave 100', () => {
+void test('Endless recruits mixed mobs in progressively larger and stronger waves beyond Wave 100', () => {
   const early = buildEndlessWaves('test', 0).waves;
   const late = buildEndlessWaves('test', 100).waves;
   assert.equal(early[0]?.heroIds.length, 1);
@@ -336,7 +336,7 @@ test('Endless recruits mixed mobs in progressively larger and stronger waves bey
   assert.ok(new Set(late.flatMap(wave => wave.heroIds)).size >= 5);
 });
 
-test('Daily Run Pandora rolls a replayable reward only once and continues to the next wave', () => {
+void test('Daily Run Pandora rolls a replayable reward only once and continues to the next wave', () => {
   const run = createEndless('2026-11-28', undefined, ENDLESS_BATTLE_VERSION);
   assert.ok(run.area);
   const open = { type: 'battleRespite', choice: 'pandora' } as const;
@@ -366,7 +366,7 @@ test('Daily Run Pandora rolls a replayable reward only once and continues to the
   assert.equal(runReducer(conquest, open), conquest);
 });
 
-test('draft Pandora appears at eight cards and uses the same box from wave one', () => {
+void test('draft Pandora appears at eight cards and uses the same box from wave one', () => {
   const day = '2026-11-28';
   const draft: EndlessDraft = { number: 1, starter: 'Mage',
     cards: ['forkedBolt', 'frostBolt', 'mend', 'boneWard', 'arcaneBolt', 'cleave', 'sneer'] };

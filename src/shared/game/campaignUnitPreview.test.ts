@@ -9,7 +9,7 @@ import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { regionBalanceOf } from './regionBalance.ts';
 import { createSandboxWith, describeUnitStats } from './sandbox.ts';
 
-test('every regional roster has a real regional wave reference', () => {
+void test('every regional roster has a real regional wave reference', () => {
   for (const [region, roster] of REGIONAL_UNIT_IDS.entries()) {
     for (const id of new Set(Object.values(roster).flat() as HeroId[])) {
       assert.ok(campaignPreviewsOf(id).some(match => match.region === region && match.label.endsWith('Reinforcement')), id);
@@ -17,7 +17,7 @@ test('every regional roster has a real regional wave reference', () => {
   }
 });
 
-test('capital bosses use their exact campaign might; the solo fight matches both HP and moves shown', () => {
+void test('capital bosses use their exact campaign might; the solo fight matches both HP and moves shown', () => {
   for (const [region, id] of [...GRANDANGEL_BOSSES, ...ARCHANGEL_BOSSES].entries()) {
     const preview = campaignPreviewsOf(id)[0]!;
     assert.equal(preview.region, region);
@@ -31,7 +31,7 @@ test('capital bosses use their exact campaign might; the solo fight matches both
   assert.equal(powerLevelOf('archangelMikhael', 1.146), 13991);
 });
 
-test('regional attack and passive stat values use the same math as combat', () => {
+void test('regional attack and passive stat values use the same math as combat', () => {
   const id = 'dwarfMusketeer';
   const context = campaignPreviewsOf(id)[0]!;
   const story = describeHeroMoveList(id, context.might)[0]!.intents[0]!;

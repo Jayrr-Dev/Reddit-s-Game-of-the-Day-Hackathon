@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { ALL_CARD_IDS, CARD_POOL_LABELS, getCard } from './cards.ts';
 
-test('Imbue cards are Neutral; other existing cards are Player Cards', () => {
+void test('Imbue cards are Neutral; other existing cards are Player Cards', () => {
   let neutral = 0;
   for (const id of ALL_CARD_IDS) {
     const card = getCard(id);

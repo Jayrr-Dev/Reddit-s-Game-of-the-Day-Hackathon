@@ -5,7 +5,7 @@ import { starterDeck, starterNames } from './starters.ts';
 import { createRun, isRunAction, runReducer, type RunAction } from './run.ts';
 import { replayForScore } from './replayForScore.ts';
 
-test('each starter is Basic and its edited deck is identical in a score replay', () => {
+void test('each starter is Basic and its edited deck is identical in a score replay', () => {
   for (const name of starterNames) {
     const cards = starterDeck(name);
     assert.equal(cards.length, 11);

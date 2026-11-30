@@ -9,7 +9,7 @@ const unit = (x: number, y = 100, row = 'back', movable = true) => ({
 });
 const still = { x: 0, y: 0 };
 
-test('enemy health clears energy pips and the player health bar without moving other plates', () => {
+void test('enemy health clears energy pips and the player health bar without moving other plates', () => {
   const pips = { left: 490, top: 451, width: 64, height: 14 };
   const health = { left: 339, top: 467, width: 366, height: 23 };
   const plate = { left: 502, top: 436, width: 62, height: 24 };
@@ -19,7 +19,7 @@ test('enemy health clears energy pips and the player health bar without moving o
   assert.equal(keepPlateAboveHud({ ...plate, top: 463 }, [pips, health], 6), 421);
 });
 
-test('the relief points follow the same perspective rays and the front edge of each row', () => {
+void test('the relief points follow the same perspective rays and the front edge of each row', () => {
   const near = reliefIntersections(ground, 1);
   assert.deepEqual(spots[3], { x: 150, y: 110 });
   assert.equal(near[3]?.y, 210);
@@ -27,11 +27,11 @@ test('the relief points follow the same perspective rays and the front edge of e
   assert.ok(near[0]!.x < ground.left);
 });
 
-test('clear primary spots are preserved, including a normally layered distant unit', () => {
+void test('clear primary spots are preserved, including a normally layered distant unit', () => {
   assert.deepEqual(chooseReliefOffsets([unit(105), unit(150), unit(150, 73, 'horizon')], ground), [still, still, still]);
 });
 
-test('only the overlapping unit moves to an unoccupied relief intersection on its own edge', () => {
+void test('only the overlapping unit moves to an unoccupied relief intersection on its own edge', () => {
   const units = [unit(150), unit(150), unit(99)];
   const offsets = chooseReliefOffsets(units, ground);
   assert.deepEqual(offsets[0], still);
@@ -42,20 +42,20 @@ test('only the overlapping unit moves to an unoccupied relief intersection on it
   assert.deepEqual(chooseReliefOffsets([units[1]!], ground), [still]);
 });
 
-test('relief does not move fixed bosses or send units outside the field', () => {
+void test('relief does not move fixed bosses or send units outside the field', () => {
   const fixed = unit(150, 100, 'back', false);
   assert.deepEqual(chooseReliefOffsets([fixed, unit(150)], { ...ground, width: 170, left: 130 }), [still, {x: 51, y: 10}]);
   assert.deepEqual(chooseReliefOffsets([fixed, unit(150)], { ...ground, width: 40, left: 130 }), [still, still]);
 });
 
-test('units can use relief for a paired-intent overlap even when their bodies are already clear', () => {
+void test('units can use relief for a paired-intent overlap even when their bodies are already clear', () => {
   const far = { ...unit(145, 88, 'back'), plate: { left: 97, top: 30, width: 96, height: 34 } };
   const near = { ...unit(155, 126, 'front'), plate: { left: 101, top: 48, width: 89, height: 48 } };
   assert.notDeepEqual(chooseReliefOffsets([far, near], ground), [still, still]);
   assert.deepEqual(chooseReliefOffsets([far], ground), [still]);
 });
 
-test('rear health uses lane relief rather than covering the front unit', () => {
+void test('rear health uses lane relief rather than covering the front unit', () => {
   const base = unit(150, 100);
   const health = { left: 120, top: 109, width: 60, height: 18 };
   const front = unit(150, 143, 'front', false);
@@ -67,7 +67,7 @@ test('rear health uses lane relief rather than covering the front unit', () => {
   assert.deepEqual(chooseReliefOffsets([{ ...base, health }, unit(250, 143, 'front')], ground), [still, still]);
 });
 
-test('a name slides down to clear a neighboring intent when there is space', () => {
+void test('a name slides down to clear a neighboring intent when there is space', () => {
   const name = { left: 90, top: 45, width: 90, height: 13 };
   const blocking = { left: 65, top: 42, width: 45, height: 12 };
   assert.deepEqual(nameRelief(name, [], ground), still);
@@ -76,7 +76,7 @@ test('a name slides down to clear a neighboring intent when there is space', () 
   assert.deepEqual(nameRelief(name, [blocking, own], { ...ground, height: 62 }), { x: 0, y: -18 });
 });
 
-test('asymmetric intent footprints must fit inside the battlefield before taking a relief point', () => {
+void test('asymmetric intent footprints must fit inside the battlefield before taking a relief point', () => {
   const model = { ...unit(38), plate: { left: -9, top: 37, width: 79, height: 36 } };
   const fixed = { ...unit(240, 100, 'front', false), plate: { left: 207, top: 38, width: 80, height: 35 } };
   const [adjusted, boss] = chooseReliefOffsets([model, fixed], ground);
@@ -84,7 +84,7 @@ test('asymmetric intent footprints must fit inside the battlefield before taking
   assert.deepEqual(boss, still);
 });
 
-test('flexible relief points stay within the row band and include non-intersection ground', () => {
+void test('flexible relief points stay within the row band and include non-intersection ground', () => {
   const frame = { left: 5, top: 0, width: 290, height: 225 };
   const base = unit(150, 100);
   const plate = { left: 100, top: 62, width: 100, height: 26 };

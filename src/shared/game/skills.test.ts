@@ -50,7 +50,7 @@ import {
   skillEffectOf,
 } from './skills.ts';
 
-test('a path entry circle costs 3 skill points', () => {
+void test('a path entry circle costs 3 skill points', () => {
   const entry = { branch: 4, tier: 0, slot: 0 };
   const low = createCharacter();
   assert.equal(buySkill(low, entry), low, 'level 1 cannot afford it');
@@ -60,7 +60,7 @@ test('a path entry circle costs 3 skill points', () => {
   assert.equal(skillPointsLeft({ ...c, level: 4 }), 1);
 });
 
-test('Endurance (Movement entry) grants a 1-energy streak discount', () => {
+void test('Endurance (Movement entry) grants a 1-energy streak discount', () => {
   assert.equal(movementDiscountOf([]), 0);
   assert.equal(movementDiscountOf([{ branch: 0, tier: 0, slot: 0 }]), 1);
   assert.equal(
@@ -69,7 +69,7 @@ test('Endurance (Movement entry) grants a 1-energy streak discount', () => {
   );
 });
 
-test('one click buys the missing route or refunds its dependants atomically', () => {
+void test('one click buys the missing route or refunds its dependants atomically', () => {
   const c = { ...createCharacter(), level: 20 };
   const left = { branch: 1, tier: 2, slot: 0 };
   assert.equal(
@@ -92,7 +92,7 @@ test('one click buys the missing route or refunds its dependants atomically', ()
   );
 });
 
-test('each path ends at two gated endpoints (both can be taken) and restores only surviving circles', () => {
+void test('each path ends at two gated endpoints (both can be taken) and restores only surviving circles', () => {
   for (const slot of [0, 1]) {
     const start = { ...createCharacter(), level: 70 };
     const target = { branch: 2, tier: 3, slot };
@@ -116,7 +116,7 @@ test('each path ends at two gated endpoints (both can be taken) and restores onl
   }
 });
 
-test('Charge and Back Step start free, and Endurance knocks one off consecutive moves', () => {
+void test('Charge and Back Step start free, and Endurance knocks one off consecutive moves', () => {
   const setup = {
     hp: 50,
     maxHp: 50,
@@ -143,7 +143,7 @@ test('Charge and Back Step start free, and Endurance knocks one off consecutive 
   }
 });
 
-test('Invincible turns the next hit to 0, one stack per hit', () => {
+void test('Invincible turns the next hit to 0, one stack per hit', () => {
   const unit = createCombatant(30, 30);
   const shielded = { ...unit, statuses: { ...unit.statuses, invincible: 2 } };
   const first = takeHit(shielded, 9, 'melee');
@@ -154,7 +154,7 @@ test('Invincible turns the next hit to 0, one stack per hit', () => {
   assert.equal(takeHit(second, 9, 'melee').hp, 21, 'then hits land');
 });
 
-test('Invincibility Frames: each Back Step adds Invincible 1; Battle Rush gives energy on a kill', () => {
+void test('Invincibility Frames: each Back Step adds Invincible 1; Battle Rush gives energy on a kill', () => {
   const setup = {
     hp: 50,
     maxHp: 50,
@@ -201,7 +201,7 @@ test('Invincibility Frames: each Back Step adds Invincible 1; Battle Rush gives 
   assert.equal(fight([rage], 0), fight([], 0), 'no Momentum: no energy');
 });
 
-test('Bull Rush: each rank adds 5% to the Momentum bonus', () => {
+void test('Bull Rush: each rank adds 5% to the Momentum bonus', () => {
   const unit = createCombatant(30, 30);
   const charged = { ...unit, statuses: { ...unit.statuses, momentum: 1 } };
   const rank = { branch: 0, tier: 1, slot: 0 };
@@ -212,7 +212,7 @@ test('Bull Rush: each rank adds 5% to the Momentum bonus', () => {
   assert.equal(attackDamage(100, maxed, 'melee', true), 250);
 });
 
-test('Light Feet: each rank adds 5% to the Reflex dodge', () => {
+void test('Light Feet: each rank adds 5% to the Reflex dodge', () => {
   const rank = { branch: 0, tier: 1, slot: 1 };
   assert.equal(reflexDodgeOf({}), 0.25);
   assert.equal(
@@ -221,7 +221,7 @@ test('Light Feet: each rank adds 5% to the Reflex dodge', () => {
   );
 });
 
-test('Shield Rush and Skirmisher scale per rank', () => {
+void test('Shield Rush and Skirmisher scale per rank', () => {
   const rush = { branch: 0, tier: 2, slot: 0 };
   const skirm = { branch: 0, tier: 2, slot: 1 };
   assert.equal(chargeGuardOf([rush, rush, rush]), 3);
@@ -232,7 +232,7 @@ test('Shield Rush and Skirmisher scale per rank', () => {
   assert.equal(lineTwoRangeBonusOf([]), 0);
 });
 
-test('Lunge reaches Midline; Shockwave Cleaves with Momentum', () => {
+void test('Lunge reaches Midline; Shockwave Cleaves with Momentum', () => {
   const setup = {
     hp: 50,
     maxHp: 50,
@@ -273,7 +273,7 @@ test('Lunge reaches Midline; Shockwave Cleaves with Momentum', () => {
   assert.equal(hurt([shock, lunge]), 2, 'Cleave + Lunge hits both lines');
 });
 
-test('Heavy Hands and Keen Edge: +5% per rank to Blunt or Sharp Melee', () => {
+void test('Heavy Hands and Keen Edge: +5% per rank to Blunt or Sharp Melee', () => {
   const heavy = { branch: 1, tier: 1, slot: 0 };
   const picks = [heavy, heavy, heavy, heavy, heavy];
   assert.ok(Math.abs(edgeDamageBonusOf(picks, 'blunt') - 0.25) < 1e-9);
@@ -283,7 +283,7 @@ test('Heavy Hands and Keen Edge: +5% per rank to Blunt or Sharp Melee', () => {
   assert.equal(attackDamage(100, villain, 'melee', false, 1, 'sharp'), 100);
 });
 
-test('Guard Break: Blunt hits a guarded hero +5% per rank', () => {
+void test('Guard Break: Blunt hits a guarded hero +5% per rank', () => {
   const brk = { branch: 1, tier: 2, slot: 0 };
   const picks = [brk, brk, brk, brk, brk];
   const state = startCombat({
@@ -301,7 +301,7 @@ test('Guard Break: Blunt hits a guarded hero +5% per rank', () => {
   assert.equal(cardHitOn({ ...hero, guard: 0 }, 100, blunt, picks), 100);
 });
 
-test('Guard Break also hits armored heroes harder', () => {
+void test('Guard Break also hits armored heroes harder', () => {
   const brk = { branch: 1, tier: 2, slot: 0 };
   const state = startCombat({
     hp: 50,
@@ -320,7 +320,7 @@ test('Guard Break also hits armored heroes harder', () => {
   assert.equal(cardHitOn(armored, 100, getCard('backhand'), [brk, brk]), 110);
 });
 
-test('Flesh Wound: Sharp hits an unprotected hero +5% per rank', () => {
+void test('Flesh Wound: Sharp hits an unprotected hero +5% per rank', () => {
   const fw = { branch: 1, tier: 2, slot: 1 };
   const picks = [fw, fw, fw, fw, fw];
   const state = startCombat({
@@ -337,7 +337,7 @@ test('Flesh Wound: Sharp hits an unprotected hero +5% per rank', () => {
   assert.equal(cardHitOn({ ...hero, guard: 3 }, 100, sharp, picks), 100);
 });
 
-test('Armory and Quiver: path entries make Melee or Range offers 30% likelier', () => {
+void test('Armory and Quiver: path entries make Melee or Range offers 30% likelier', () => {
   const armory = { branch: 1, tier: 0, slot: 0 };
   assert.equal(cardChanceBonusOf([armory], 'melee'), 0.3);
   assert.equal(cardChanceBonusOf([armory], 'range'), 0);
@@ -347,7 +347,7 @@ test('Armory and Quiver: path entries make Melee or Range offers 30% likelier', 
   );
 });
 
-test('Battlemage, Sniper and both accuracy circles', () => {
+void test('Battlemage, Sniper and both accuracy circles', () => {
   const bm = { branch: 2, tier: 1, slot: 0 };
   const sn = { branch: 2, tier: 1, slot: 1 };
   const focus = { branch: 2, tier: 2, slot: 0 };
@@ -372,7 +372,7 @@ test('Battlemage, Sniper and both accuracy circles', () => {
   );
 });
 
-test('Volley adds a hit to every Range card after a Back Step', () => {
+void test('Volley adds a hit to every Range card after a Back Step', () => {
   const base = createCombatant(50, 50);
   const archer = { ...base, skillPicks: [{ branch: 2, tier: 3, slot: 1 }] };
   const stepped = { ...archer, statuses: { ...archer.statuses, reflex: 1 } };
@@ -382,21 +382,21 @@ test('Volley adds a hit to every Range card after a Back Step', () => {
   assert.equal(volleyHitsOf(3, 'range', archer), 3, 'no Back Step yet');
 });
 
-test('Everlasting: Stacked Buffs last one more turn', () => {
+void test('Everlasting: Stacked Buffs last one more turn', () => {
   const base = createCombatant(50, 50);
   const buffed = { ...base, skillPicks: [{ branch: 3, tier: 3, slot: 0 }] };
   assert.equal(addStatus(base, 'instinct', 1).instinctTurns, 2);
   assert.equal(addStatus(buffed, 'instinct', 1).instinctTurns, 3);
 });
 
-test('Overflow: Utility cards get +1 use', () => {
+void test('Overflow: Utility cards get +1 use', () => {
   const of = [{ branch: 3, tier: 3, slot: 1 }];
   assert.equal(bonusUsesOf('utility', of), 1);
   assert.equal(bonusUsesOf('melee', of), 0);
   assert.equal(bonusUsesOf('utility', []), 0);
 });
 
-test('Overflow gives Utility cards Hold', () => {
+void test('Overflow gives Utility cards Hold', () => {
   const potionKept = (
     picks: { branch: number; tier: number; slot: number }[]
   ) => {
@@ -422,7 +422,7 @@ test('Overflow gives Utility cards Hold', () => {
   assert.equal(potionKept([{ branch: 3, tier: 3, slot: 1 }]), true);
 });
 
-test('Empower: 5% more buff stacks per rank, rounded to nearest', () => {
+void test('Empower: 5% more buff stacks per rank, rounded to nearest', () => {
   const emp = { branch: 3, tier: 1, slot: 0 };
   assert.equal(empoweredStacks(4, [emp, emp, emp, emp, emp]), 5);
   assert.equal(empoweredStacks(3, [emp, emp, emp, emp, emp]), 4);
@@ -430,18 +430,18 @@ test('Empower: 5% more buff stacks per rank, rounded to nearest', () => {
   assert.equal(empoweredStacks(10, [emp, emp]), 11);
 });
 
-test('Mender: healing +5% per rank', () => {
+void test('Mender: healing +5% per rank', () => {
   const m = { branch: 3, tier: 1, slot: 1 };
   assert.equal(healingAmount(20, { skillPicks: [m, m, m, m, m] }), 25);
   assert.equal(healingAmount(20, {}), 20);
 });
 
-test('Deep Pockets: +1 hand size per rank', () => {
+void test('Deep Pockets: +1 hand size per rank', () => {
   const dp = { branch: 3, tier: 2, slot: 1 };
   assert.equal(handSizeBonusOf([dp, dp, dp]), 3);
 });
 
-test('Potency: buffs 3% stronger per rank', () => {
+void test('Potency: buffs 3% stronger per rank', () => {
   const pot = { branch: 3, tier: 2, slot: 0 };
   const base = createCombatant(50, 50);
   const angry = {
@@ -453,14 +453,14 @@ test('Potency: buffs 3% stronger per rank', () => {
   assert.equal(attackDamage(0, { ...angry, skillPicks: [] }, 'melee'), 20);
 });
 
-test('the second capstone is still offered once the first is owned', () => {
+void test('the second capstone is still offered once the first is owned', () => {
   const start = { ...createCharacter(), level: 70 };
   const first = planSkillPath(start, { branch: 3, tier: 3, slot: 0 }).character;
   const offer = skillPurchases(first, { branch: 3, tier: 3, slot: 1 });
   assert.ok(offer.steps.length > 0, offer.message);
 });
 
-test('Sixfold Curse doubles one triggered burst at multiples of six', () => {
+void test('Sixfold Curse doubles one triggered burst at multiples of six', () => {
   const hexer = { skillPicks: [{ branch: 4, tier: 3, slot: 0 }] };
   assert.equal(hexBurnAmount(6), 12);
   assert.equal(hexBurnAmount(6, hexer), 24);
@@ -478,14 +478,14 @@ test('Sixfold Curse doubles one triggered burst at multiples of six', () => {
   assert.equal(protectedBurst.hp, 22, 'Sixfold doubles the normal burst after Protection');
 });
 
-test('Malediction: afflictions deal 5% more per rank', () => {
+void test('Malediction: afflictions deal 5% more per rank', () => {
   const m = { branch: 4, tier: 1, slot: 0 };
   const hexer = { ...createCombatant(50, 50), skillPicks: [m, m, m, m, m] };
   assert.equal(afflictionDamage(20, hexer), 25);
   assert.equal(afflictionDamage(20), 20);
 });
 
-test('Virulence: +5% stacks per rank on non-Hex afflictions, rounded', () => {
+void test('Virulence: +5% stacks per rank on non-Hex afflictions, rounded', () => {
   const v = { branch: 4, tier: 1, slot: 1 };
   const unit = { ...createCombatant(50, 50), skillPicks: [v, v, v, v, v] };
   assert.equal(afflictionAmount(4, unit, 'poison'), 5);
@@ -494,7 +494,7 @@ test('Virulence: +5% stacks per rank on non-Hex afflictions, rounded', () => {
   assert.equal(afflictionAmount(4, createCombatant(50, 50), 'poison'), 4);
 });
 
-test('Debilitate: adds 5% per rank to Weaken and Enfeeble cuts', () => {
+void test('Debilitate: adds 5% per rank to Weaken and Enfeeble cuts', () => {
   const base = createCombatant(50, 50);
   const weak = { ...base, statuses: { ...base.statuses, weaken: 2 } };
   assert.equal(damageFactorOf(weak), 0.75);
@@ -505,19 +505,19 @@ test('Debilitate: adds 5% per rank to Weaken and Enfeeble cuts', () => {
   );
 });
 
-test('Everlasting: Enfeeble the villain applies lasts 1 more turn', () => {
+void test('Everlasting: Enfeeble the villain applies lasts 1 more turn', () => {
   assert.equal(enfeeble(createCombatant(50, 50)).enfeebleTurns, 2);
   assert.equal(enfeeble(createCombatant(50, 50), 1).enfeebleTurns, 3);
 });
 
-test('Tolerance: affliction damage taken is 5% lower per rank', () => {
+void test('Tolerance: affliction damage taken is 5% lower per rank', () => {
   const a = { branch: 4, tier: 2, slot: 1 };
   const villain = { ...createCombatant(50, 50), skillPicks: [a, a, a, a, a] };
   assert.equal(incomingAfflictionDamage(villain, 20), 15);
   assert.equal(incomingAfflictionDamage(createCombatant(50, 50), 20), 20);
 });
 
-test('Relentless: a hit Armor blocks to 0 still poisons', () => {
+void test('Relentless: a hit Armor blocks to 0 still poisons', () => {
   const poisoned = (
     picks: { branch: number; tier: number; slot: number }[]
   ) => {
@@ -548,7 +548,7 @@ test('Relentless: a hit Armor blocks to 0 still poisons', () => {
 });
 
 // --- LATE ENCOUNTER COUNTERPLAY ---
-test('Tank scales from max HP and rewards a real Charge', () => {
+void test('Tank scales from max HP and rewards a real Charge', () => {
   const tank = { branch: 0, tier: 2, slot: 0 };
   const skillPicks = Array.from({ length: 5 }, () => tank);
   const state = startCombat({ hp: 125, maxHp: 600, skillPicks, deck: [], heroIds: ['archer'], formation: 'furthest', might: 1, seed: 3 });
@@ -556,7 +556,7 @@ test('Tank scales from max HP and rewards a real Charge', () => {
   assert.equal(move(state, 'charge').player.guard, 35);
 });
 
-test('Lunge reaches grounded Horizon without targeting an Aloft enemy', () => {
+void test('Lunge reaches grounded Horizon without targeting an Aloft enemy', () => {
   const lunge = [{ branch: 1, tier: 3, slot: 1 }];
   const start = startCombat({ hp: 50, maxHp: 50, skillPicks: lunge, deck: ['backhand'], heroIds: ['squire'], might: 1, seed: 3 });
   const unit = { ...start.heroes[0]!, row: 'horizon' as const };
@@ -564,7 +564,7 @@ test('Lunge reaches grounded Horizon without targeting an Aloft enemy', () => {
   assert.deepEqual(targetsFor({ ...start, heroes: [{ ...unit, statuses: { ...unit.statuses, aloft: 3 } }] }, 'backhand'), []);
 });
 
-test('Debilitate boosts Disrupt and Sixfold breaches Guard bosses once each turn', () => {
+void test('Debilitate boosts Disrupt and Sixfold breaches Guard bosses once each turn', () => {
   const debilitate = { branch: 4, tier: 2, slot: 0 };
   const sixfold = { branch: 4, tier: 3, slot: 0 };
   const state = startCombat({ hp: 600, maxHp: 600, skillPicks: [debilitate, debilitate, debilitate, sixfold],
@@ -580,7 +580,7 @@ test('Debilitate boosts Disrupt and Sixfold breaches Guard bosses once each turn
   assert.equal(second.heroes[0]?.statuses.protection, 3);
 });
 
-test('Sixfold can weaken Mikhael’s Halo without bypassing it with Hex', () => {
+void test('Sixfold can weaken Mikhael’s Halo without bypassing it with Hex', () => {
   const sixfold = { branch: 4, tier: 3, slot: 0 };
   const start = startCombat({ hp: 600, maxHp: 600, skillPicks: [sixfold],
     deck: [], heroIds: ['archangelMikhael'], might: 1.3, seed: 3, campaignRules: true });
@@ -593,7 +593,7 @@ test('Sixfold can weaken Mikhael’s Halo without bypassing it with Hex', () => 
   assert.equal(hexed.heroes[0]?.statuses.hex, 0);
 });
 
-test('Grimoire gives early HP-scaled Guard only on the first enemy Curse each turn', () => {
+void test('Grimoire gives early HP-scaled Guard only on the first enemy Curse each turn', () => {
   const grimoire = { branch: 4, tier: 0, slot: 0 };
   const start = startCombat({ hp: 100, maxHp: 100, skillPicks: [grimoire], deck: [], heroIds: ['squire'], might: 1, seed: 4 });
   const uid = start.heroes[0]!.uid;
@@ -608,7 +608,7 @@ test('Grimoire gives early HP-scaled Guard only on the first enemy Curse each tu
   assert.equal(playCard({ ...round, hand: ['whisperHex'] }, 0, uid).player.guard, 10);
 });
 
-test('Flesh Wound earns its HP-scaled Guard once, even with multiple Sharp hits', () => {
+void test('Flesh Wound earns its HP-scaled Guard once, even with multiple Sharp hits', () => {
   const rank = { branch: 1, tier: 2, slot: 1 };
   const start = startCombat({ hp: 500, maxHp: 500, skillPicks: [rank, rank], deck: [], heroIds: ['squire'], might: 1, seed: 4 });
   const unit = { ...start.heroes[0]!, row: 'front' as const };
@@ -618,7 +618,7 @@ test('Flesh Wound earns its HP-scaled Guard once, even with multiple Sharp hits'
   assert.equal(playCard(first, 0, unit.uid).player.guard, 14);
 });
 
-test('Lunge damage applies beyond Frontline, not on the front line', () => {
+void test('Lunge damage applies beyond Frontline, not on the front line', () => {
   const lunge = { branch: 1, tier: 3, slot: 1 };
   const start = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: ['squire'], might: 1, seed: 4 });
   const foe = start.heroes[0]!;
@@ -626,7 +626,7 @@ test('Lunge damage applies beyond Frontline, not on the front line', () => {
   assert.equal(cardHitOn({ ...foe, row: 'front' }, 100, getCard('backhand'), [lunge]), 100);
 });
 
-test('persisted purchases retain the coordinates and point cost of revamped paths', () => {
+void test('persisted purchases retain the coordinates and point cost of revamped paths', () => {
   const revampPaths = [
     { branch: 1, tier: 3, slot: 1 }, // Lunge, through Flesh Wound.
     { branch: 4, tier: 3, slot: 0 }, // Sixfold, through Grimoire and Debilitate.
