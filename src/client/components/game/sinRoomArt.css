@@ -83,12 +83,15 @@
 .sin-room-art[data-sin-backdrop='opening'] { --sin-floor: calc(var(--sin-floor-depth) * max(100cqh, 56.28cqw)); }
 .sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] {
   --sloth-shadow-span: calc(var(--sin-host-height) * 1.34);
-  --sloth-left-paw: 16%; --sloth-right-paw: 87.5%;
+  --sloth-platform: calc(.46 * max(100cqh, 56.28cqw));
+  --sloth-left-paw: 37%; --sloth-right-paw: 57%;
 }
 .sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-room-shadow {
-  width: var(--sloth-shadow-span); height: 3.6%;
+  bottom: var(--sloth-platform); width: var(--sloth-shadow-span); height: 3.6%;
 }
-.sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-sloth-paw-shadows { height: 2.8%; }
+.sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-sloth-paw-shadows {
+  bottom: calc(var(--sloth-platform) + .4cqh); height: 2.8%;
+}
 .sin-room-art[data-sin-room='envy'][data-sin-backdrop='opening'] .sin-room-host {
   transform: translateX(-50%) scaleX(-1);
 }

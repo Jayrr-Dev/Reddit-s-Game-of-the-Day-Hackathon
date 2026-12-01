@@ -33,7 +33,7 @@ const PLACEMENT = {
   gluttony: { x: 53, floor: 7, lift: 6, scale: 59, shadow: 40 },
   wrath: { x: 53, floor: 7, lift: 0, scale: 67, shadow: 26 },
 } satisfies Record<SinCurioScene, { x: number; floor: number; lift: number; scale: number; shadow: number }>;
-const OPENING_FLOOR = { greed: 36, sloth: 46, envy: 42, lust: 37, pride: 41, gluttony: 48, wrath: 0 } satisfies Record<SinCurioScene, number>;
+const OPENING_FLOOR = { greed: 36, sloth: 43.5, envy: 42, lust: 37, pride: 41, gluttony: 48, wrath: 0 } satisfies Record<SinCurioScene, number>;
 const OPENING_X = { greed: 29, sloth: 32, envy: 31, lust: 35, pride: 33, gluttony: 29, wrath: 31 } satisfies Record<SinCurioScene, number>;
 
 /** Composites the unit's actual idle rig over its character-free room. */
