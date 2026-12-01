@@ -37,7 +37,7 @@ import { isAloft, rowDepth } from '../../../shared/game/battlefield';
 import { endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost } from '../../../shared/game/combat';
 import { cardImbuesAt } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
-import type { RunAction } from '../../../shared/game/run';
+import type { RunAction, RunStats } from '../../../shared/game/run';
 import type { CharacterState } from '../../../shared/game/character';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
 import type {
@@ -145,6 +145,7 @@ export type CombatViewProps = {
   /** Terrain for this region or practice round. */
   terrainIndex: number;
   campaignLocation?: string;
+  runStats?: RunStats | undefined;
   trainingArenaOverride?: BossArena | null | undefined;
   trainingSettings?: TrainingSettings | undefined;
   /** Silences this fight's music while the training menu previews a theme. */
@@ -310,6 +311,7 @@ export const CombatView = ({
   onChangeDeck,
   terrainIndex,
   campaignLocation,
+  runStats,
   trainingArenaOverride,
   trainingSettings,
   musicMuted = false,
@@ -1074,7 +1076,7 @@ export const CombatView = ({
           : tutorialCue)} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet deck={deck} artifacts={artifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
+        <BattleCharacterSheet deck={deck} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
       )}
       {openPile && (
         <PileDialog

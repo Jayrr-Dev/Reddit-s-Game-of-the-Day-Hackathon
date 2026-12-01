@@ -69,6 +69,8 @@ export type SaveUnitStatsResponse = {
 // --- GET /api/profile ---
 // The player's saved build, wins, and item bag.
 export type ProfileResponse = {
+  /** Verified completed Story totals. No complete historical totals were available. */
+  lifetimeStats?: import('../game/lifetimeStats.ts').LifetimeStats;
   build: import('../game/playerBuild.ts').PlayerBuild;
   wins: number;
   xpStartWins?: number | undefined;

@@ -58,7 +58,7 @@
 }
 .daily-landing-plaque .daily-landing-kicker { display: block; margin-bottom: .45rem; color: #d5a56c; letter-spacing: .2em; text-transform: uppercase; font: 750 .67rem var(--font-body); }
 .daily-landing-plaque h1 { margin: 0; font: 800 clamp(1.95rem, 4vw, 3.55rem)/1.02 var(--font-display); color: #ffd68f; }
-.daily-landing-plaque p { margin: .52rem 0 0; max-width: 24ch; color: #e9d5b9; font-size: .88rem; }
+.daily-landing-plaque p { margin: .52rem auto 0; max-width: 24ch; color: #e9d5b9; font-size: .88rem; text-align: center; }
 .daily-landing-plaque .results-stats { width: min(100%, 18rem); }
 .daily-landing-plaque .results-actions { width: min(100%, 13rem); }
 @media (max-width: 630px) {

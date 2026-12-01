@@ -80,7 +80,7 @@ import {
 } from '../../content/visuals';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { cardBadgesOf } from '../../content/cardBadges';
-import { Tooltip } from '../ui/Tooltip';
+import { Tooltip, TooltipKeyboardAccess } from '../ui/Tooltip';
 import { CardBadges } from './CardBadges';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
 import { CardRuleIcon } from '../ui/CardRuleIcon';
@@ -122,6 +122,8 @@ export type CardViewProps = {
   isFaded?: boolean;
   /** "fan" cards sit in the fanned hand; "offer" cards are full size. */
   size?: CardSize;
+  /** An inert-in-game card face with focusable rule definitions. */
+  isPreview?: boolean;
   onClick?: () => void;
   onDoubleClick?: () => void;
   selected?: boolean;
@@ -299,7 +301,7 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
   const printedParts = (damageRuleOf(printedEffect, card)?.text ?? printedEffect).split(KEYWORD_PATTERN);
   const stackedInfo = describeStackedCardRule(ruleText, stackedTurns);
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
-    <MarkedPart key={index} part={part} useInfo={useInfo} damageTitle={damage?.title} waitTurns={card?.waitTurns}
+    <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damage} waitTurns={card?.waitTurns}
       stackedInfo={stackedInfo}
       changeClassName={changeClass(part, printedParts[index])} />
   ) : <Fragment key={index}>{part}</Fragment>);
@@ -328,14 +330,14 @@ const MarkedPart = ({
   part,
   changeClassName,
   useInfo,
-  damageTitle,
+  damageInfo,
   waitTurns,
   stackedInfo,
 }: {
   part: string;
   changeClassName: string;
   useInfo: StatusInfo | null;
-  damageTitle?: string | undefined;
+  damageInfo?: { title: string; description: string } | undefined;
   waitTurns?: number | undefined;
   stackedInfo?: StatusInfo | undefined;
 }) => {
@@ -347,7 +349,7 @@ const MarkedPart = ({
   if (!info) return bold;
   return (
     <Tooltip
-      content={{ title: part === 'Damage' && damageTitle ? damageTitle : info.label, description: info.description }}
+      content={part === 'Damage' && damageInfo ? damageInfo : { title: info.label, description: info.description }}
       isInline
     >
       {bold}
@@ -558,10 +560,10 @@ const MovementDirection = ({ move }: { move: MovementId }) => (
 );
 
 /** Keep the gold orb and show why a movement costs less or more. */
-const EnergyCost = ({ cost, base, orbClass, usesRush = false }: { cost: number; base: number; orbClass: string; usesRush?: boolean }) => (
+export const EnergyCost = ({ cost, base, orbClass, usesRush = false, inline = false }: { cost: number; base: number; orbClass: string; usesRush?: boolean; inline?: boolean }) => (
   <span data-card-energy="" data-cost-increased={cost > base || undefined} data-rush-discount={usesRush || undefined}
     aria-label={`${cost} energy${usesRush ? ', discounted by Rush' : cost > base ? ', increased cost' : cost < base ? ', discounted cost' : ''}`}
-    className={`absolute z-10 flex ${orbClass} items-center justify-center font-display font-black`}>
+    className={`${inline ? 'relative shrink-0' : 'absolute z-10'} flex ${orbClass} items-center justify-center font-display font-black`}>
     <span className="num-center">{cost}</span>
     {usesRush && <Glyph name="heartbeat" className="card-rush-discount" aria-hidden="true" />}
   </span>
@@ -615,6 +617,7 @@ export const CardView = ({
   isImbueAimed = false,
   isFaded = false,
   size = 'offer',
+  isPreview = false,
   onClick,
   onDoubleClick,
   selected,
@@ -630,23 +633,21 @@ export const CardView = ({
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
   const look = SIZE_LOOK[size];
   const glow = glowOf(typeLook.glowVar, isSelected, isImbueTarget);
+  const Surface = isPreview ? 'div' : 'button';
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      onDoubleClick={onDoubleClick}
+    <TooltipKeyboardAccess.Provider value={isPreview}>
+    <Surface
+      {...(!isPreview ? { type: 'button', onClick, onDoubleClick, disabled: isDisabled, 'aria-pressed': selected } : {})}
       aria-label={label}
       data-card-type={cardDef.type}
       data-card-id={cardId}
       data-card-rarity={cardDef.rarity}
       data-dense-rules={rules.length > 3 || undefined}
-        aria-pressed={selected}
       data-card-size={size}
       data-compact-modifiers={compactModifiers || undefined}
       data-timed-protection={!!protection?.turns || undefined}
       data-timed-dense={!!cardDef.waitTurns && !!cardDef.lastingTurns && rules.length >= 5 || undefined}
       data-charge-combo={(cardDef.backlineOnly || cardId === 'nightshadeDance') && rules.length >= 5 ? (rules.length >= 6 ? 'tight' : 'packed') : undefined}
-      disabled={isDisabled}
       title={disabledReason}
       className={`${FACE_CLASS} ${look.box} ${typeLook.frameClass} disabled:opacity-40 disabled:saturate-50 ${placeEffectOf(cardDef) ? 'disabled:grayscale' : ''} animate-rise ${isFaded ? 'opacity-40 saturate-50' : ''}`}
       style={{ boxShadow: `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` }}
@@ -690,6 +691,7 @@ export const CardView = ({
         edge={cardDef.edge}
         look={look}
       />
-    </button>
+    </Surface>
+    </TooltipKeyboardAccess.Provider>
   );
 };

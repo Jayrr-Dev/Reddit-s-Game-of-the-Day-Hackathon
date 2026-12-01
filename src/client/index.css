@@ -3486,9 +3486,11 @@ textarea,
 .level-up-dialog {
   position: fixed; inset: 0; margin: auto; box-sizing: border-box;
   width: min(22rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); overflow: auto;
-  padding: clamp(.8rem, 4vw, 1.2rem); border: 1px solid #eca944; border-radius: .65rem;
-  background: radial-gradient(ellipse at 50% 0%, #583b21, #241711 74%);
-  color: #fff0cf; text-align: center; box-shadow: 0 0 1.3rem #e5a63d75;
+  --float-edge: #d3aa67; --float-corner: 1.35rem;
+  padding: clamp(.9rem, 4vw, 1.35rem); border: 1px solid var(--float-edge); border-radius: .5rem;
+  background: radial-gradient(ellipse at 50% 0%, #573a20, #271b1b 71%);
+  color: #fff0cf; text-align: center;
+  box-shadow: inset 0 0 0 3px #1a110e, inset 0 0 0 4px #a985505e, 0 .65rem 2rem #080505c9;
 }
 .level-up-dialog::backdrop { background: #120c0ad6; }
 .level-up-dialog h2 { font: 800 clamp(1.55rem, 7vw, 2.2rem)/1.1 var(--font-display, Georgia, serif); margin: .18rem 0 .8rem; }
@@ -3500,7 +3502,13 @@ textarea,
 .level-up-points dd strong { color: #ffc363; font-size: 1rem; }
 .level-up-points dd span { display: block; color: #f1d6b5; }
 .level-up-xp { display: grid; justify-items: center; gap: .16rem; font-size: .75rem; }
-.level-up-xp progress { width: 100%; height: .65rem; accent-color: #f9b959; }
+.level-up-xp progress {
+  appearance: none; width: 100%; height: .72rem; overflow:hidden; border-radius: .2rem;
+  background: #160d16; border:1px solid #8f6a40;
+}
+.level-up-xp progress::-webkit-progress-bar { background:#1b111b; }
+.level-up-xp progress::-webkit-progress-value { background:linear-gradient(#f6ce80,#b97a37); }
+.level-up-xp progress::-moz-progress-bar { background:linear-gradient(#f6ce80,#b97a37); }
 .level-up-xp small { color: #f1d6b5; }
 .level-up-dialog footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .45rem; margin-top: .9rem; }
 

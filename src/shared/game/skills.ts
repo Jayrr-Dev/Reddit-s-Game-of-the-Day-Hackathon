@@ -160,7 +160,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   },
   '2-2-0': {
     name: 'Arcane Focus',
-    description: 'Magic cards are +5% more accurate per rank (up to +25%)',
+    description: 'Elemental damage and Burn, Frost, and Shock stacks increase by 5% per rank (up to 25%)',
   },
   '2-3-0': {
     name: 'Spellpierce',
@@ -323,8 +323,11 @@ export const sniperBonusOf = (picks?: readonly SkillPick[]): number =>
 /** STEADY AIM (Arrows line): extra Range accuracy, +5% per rank. */
 export const rangeAccuracyBonusOf = (picks?: readonly SkillPick[]): number =>
   ranksIn(picks, 2, 2, 1) * EDGE_DAMAGE_PER_RANK;
-/** ARCANE FOCUS (Magic line): extra Magic accuracy, +5% per rank. */
-export const magicAccuracyBonusOf = (picks?: readonly SkillPick[]): number =>
+/** ARCANE FOCUS (Magic line): elemental damage and stacks, +5% per rank. */
+export const arcaneFocusPercentOf = (picks?: readonly SkillPick[]): number =>
+  Math.min(5, ranksIn(picks, 2, 2, 0)) * 5;
+/** Previously issued runs must reproduce their old Magic shot rolls exactly. */
+export const legacyArcaneAccuracyOf = (picks?: readonly SkillPick[]): number =>
   ranksIn(picks, 2, 2, 0) * EDGE_DAMAGE_PER_RANK;
 /** SPELLPIERCE (Magic capstone): Magic hits ignore Guard and Armor. */
 export const magicPiercesOf = (picks?: readonly SkillPick[]): boolean =>

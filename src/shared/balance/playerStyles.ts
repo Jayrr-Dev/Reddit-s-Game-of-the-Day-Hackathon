@@ -102,7 +102,7 @@ export const PLAY_STYLES: readonly PlayStyle[] = [
     skills: [
       { name: 'Quiver (Magic entry)', points: 3 },
       { name: 'Battlemage', points: 5, damage: 1.2 },
-      { name: 'Arcane Focus (crits)', points: 5, damage: 1.2 },
+      { name: 'Arcane Focus (elements)', points: 5, damage: 1.2 },
       { name: 'Spellpierce', points: 1, damage: 1.1 },
       AFFLICTION_ENTRY,
       MALEDICTION,

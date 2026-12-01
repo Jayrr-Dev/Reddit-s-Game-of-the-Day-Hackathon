@@ -23,7 +23,7 @@ import { usePlayerItems } from '../../hooks/usePlayerItems';
 import { apiClient } from '../../lib/apiClient';
 import { localBuild, storeBuild } from '../../lib/playerBuild';
 import { Button } from '../ui/Button';
-import { ProfileDeck, ProfileStrip } from './profileParts';
+import { ProfileDeck, ProfileStrip, ProfileStats, type StoryTotals } from './profileParts';
 import { AlbumPanel } from './inventory/AlbumPanel';
 import { InventoryPanel } from './inventory/InventoryPanel';
 import type { InventorySlot } from '../../../shared/game/inventory';
@@ -45,6 +45,7 @@ export function ProfileView({
     localBuild(data.accountId)
   );
   const [wins, setWins] = useState(data.lifetimeWins ?? 0);
+  const [lifetimeStats, setLifetimeStats] = useState<StoryTotals>();
   const [xpStartWins, setXpStartWins] = useState(data.xpStartWins);
   const [bonusXp, setBonusXp] = useState(data.bonusXp);
   const [shopRings, setShopRings] = useState<ShopRingId[]>([]);
@@ -70,6 +71,7 @@ export function ProfileView({
         if (live) {
           setBuild(result.build);
           setWins(result.wins);
+          setLifetimeStats(result.lifetimeStats);
           setXpStartWins(result.xpStartWins);
           setBonusXp(result.bonusXp);
           setGold(result.gold);
@@ -212,6 +214,7 @@ export function ProfileView({
         <>
           {temporary.length > 0 && <p className="text-xs text-ink-muted">Test jewelry does not transfer to Story Mode. Reopen the Shop to reset.</p>}
           <ProfileStrip username={data.username} wins={wins} gold={gold} bestScore={data.bestScoreToday ?? 0} />
+          <ProfileStats level={character.level} cards={cards.length} totals={lifetimeStats} />
           <ProfileDeck title="Starter deck" note="Choose the deck for your next story run." cards={cards}>
             <div className="profile-classes">
               {starterNames.map((style) => (

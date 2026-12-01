@@ -7,8 +7,8 @@ import { RegionalEngraving } from './RegionalEngraving';
 import { WorldGeography, WORLD_PLACES } from './WorldGeography';
 import './worldAtlas.css';
 
-export function WorldAtlas({ current, onBack, onVisit, controls }: {
-  current: number; onBack: () => void; onVisit?: (region: number) => void; controls?: ReactNode;
+export function WorldAtlas({ current, onBack, onVisit, controls, showBack = true, backLabel = 'Back to region' }: {
+  current: number; onBack: () => void; onVisit?: (region: number) => void; controls?: ReactNode; backLabel?: string; showBack?: boolean;
 }) {
   const [selected, setSelected] = useState<number>();
   const back = useRef<HTMLButtonElement>(null);
@@ -34,7 +34,7 @@ export function WorldAtlas({ current, onBack, onVisit, controls }: {
         <path d="m23 2 4 17-4 4-4-4Z m21 21-17 4-4-4Z m-21 21-4-17 4-4Z m-21-21 17-4 4 4Z" fill="currentColor"/>
       </svg>
     </div>
-    <button ref={back} type="button" className="world-atlas-back" onClick={onBack}>Back to region</button>
+    {showBack && <button ref={back} type="button" className="world-atlas-back" onClick={onBack}>{backLabel}</button>}
     {controls}
     {ATLAS_REGIONS.map((region, i) => {
       const [x,y] = WORLD_PLACES[i]!;

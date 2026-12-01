@@ -10,6 +10,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { traitPointsAvailable, xpToNextLevel, type CharacterState } from '../../../shared/game/character';
 import { skillPointsLeft } from '../../../shared/game/skills';
 import { Button } from '../ui/Button';
+import { FantasyOrnament } from '../ui/FantasyOrnament';
+import '../ui/fantasyFrame.css';
 import { regionIndexOf } from '../../../shared/game/kingdom';
 import { chosenRegion, regionChoices, regionOfRun } from '../../../shared/game/regionRoutes';
 import { PANDORA_CURSE_BOUNTY, PANDORA_RUN_COPY } from '../../../shared/game/pandora';
@@ -34,6 +36,7 @@ import { getCard } from '../../../shared/game/cards';
 import { ConquestMap } from './ConquestPrelude';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
 import { AreaCamp } from './AreaCamp';
+import { WorldAtlas } from './WorldAtlas';
 import { RunHud } from './RunHud';
 import { battleTierName, isLastRegion, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
 import { endlessClearedWaves, endlessWaveNumber } from '../../../shared/game/endless';
@@ -59,7 +62,7 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 
 // --- SUBCOMPONENTS ---
 /** The body for the current phase. */
-const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGameProps) => {
+const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar }: VillainRunGameProps & { mapToolbar?: HTMLElement | null }) => {
   const { phase } = run;
 
   switch (phase.kind) {
@@ -94,6 +97,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGame
           wavePending={area?.wavePending === true || !!area?.respite}
           artifacts={run.artifacts}
           character={run.character}
+          runStats={run.stats}
           deck={run.deck}
           terrainIndex={mapIndex}
           {...(area && { trainingArenaOverride: arena ?? null })}
@@ -112,7 +116,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGame
       );
     }
     case 'area-camp':
-      return <AreaCamp run={run} onAction={onAction} />;
+      return <AreaCamp run={run} onAction={onAction} mapToolbar={mapToolbar} />;
     case 'reward': {
       const goldSeed = runId ?? ((run.conquestVersion ?? 0) >= 5 ? localRunGoldSeed(run) : undefined);
       return (
@@ -174,8 +178,9 @@ function LevelUpDialog({ character, levels, onClose, onOpenCharacter }: {
     node?.showModal();
     return () => { if (node?.open) node.close(); };
   }, []);
-  return <dialog ref={dialog} className="level-up-dialog" aria-labelledby={titleId}
+  return <dialog ref={dialog} className="level-up-dialog fantasy-float" aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); onClose(); }}>
+    <FantasyOrnament />
     <p className="level-up-kicker">Level up!</p>
     <h2 id={titleId}>Level {character.level}</h2>
     <dl className="level-up-points">
@@ -200,7 +205,9 @@ function LevelUpDialog({ character, levels, onClose, onOpenCharacter }: {
  * the whole box; the other phases get the run HUD on top.
  */
 export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGameProps) => {
-  const [showCharacter, setShowCharacter] = useState(false);
+  const [showCharacter, setShowCharacter] = useState<'deck' | 'profile' | false>(false);
+  const [openAtlas, setOpenAtlas] = useState<'world'|'region'>();
+  const [mapToolbar, setMapToolbar] = useState<HTMLSpanElement | null>(null);
   const [dismissedLevel, setDismissedLevel] = useState<string>();
   const levelKey = (runId ?? run.dailyKey) + ':' + run.attempt + ':' + run.stop + ':' + run.character.level;
   const lastPhase = useRef(run.phase.kind);
@@ -241,6 +248,9 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const map = regionChoices(index, run.conquestVersion)[chosenRegion(run) ?? 0].map;
   const atlasImage = (run.conquestVersion ?? 0) >= 4 ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === map)] : undefined;
   const regionArt = useProgressiveImage(atlasImage ?? MAP_IMAGES[index % MAP_IMAGES.length] ?? '');
+  const rewardArena = run.area && run.area.battles[run.area.battle];
+  const rewardMap = run.area ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === run.area?.site.map)] : undefined;
+  const spoilsArt = run.phase.kind === 'reward' ? bossArenaOf(rewardArena?.waves.at(-1)?.heroIds ?? [])?.image ?? rewardMap ?? regionArt.src : undefined;
 
   if (run.phase.kind === 'combat')
     return (
@@ -254,10 +264,19 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       </div>
     );
   return (
-    <div className="run-board flex h-full w-full flex-col overflow-hidden" style={run.phase.kind === 'reward' ? undefined : { backgroundImage: `linear-gradient(#140e0bbc, #140d09e8), url("${regionArt.src}")` }}>
-      {run.phase.kind !== 'route' && <RunHud run={run} onOpenCharacter={() => setShowCharacter(true)}
+    <div className="run-board relative flex h-full w-full flex-col overflow-hidden" style={run.phase.kind === 'reward' ? undefined : { backgroundImage: `linear-gradient(#140e0bbc, #140d09e8), url("${regionArt.src}")` }}>
+      {spoilsArt && <div className="spoils-stage-background" aria-hidden="true"><img src={spoilsArt} alt="" /></div>}
+      {run.phase.kind !== 'route' && <RunHud run={run} onOpenCharacter={() => setShowCharacter('deck')} onOpenProfile={() => setShowCharacter('profile')}
+        {...(run.phase.kind === 'area-camp' && {
+          location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? regionOfRun(run) : undefined,
+          onMainMenu, onOpenWorldMap: () => setOpenAtlas('world'), onOpenRegionMap: () => setOpenAtlas('region'),
+          onMapBack: () => setOpenAtlas(openAtlas === 'world' ? undefined : openAtlas === 'region' ? 'world' : 'region'),
+          mapBackLabel: openAtlas === 'world' ? 'Back to area' : openAtlas === 'region' ? 'Back to world map' : 'Back to region',
+          ...(openAtlas === undefined && { mapToolsRef: setMapToolbar }),
+        })}
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}
-      <main data-route-board={run.phase.kind === 'route' || undefined} className={run.phase.kind === 'area-camp'
+      <div className="run-map-content">
+      <main inert={!!openAtlas} data-route-board={run.phase.kind === 'route' || undefined} className={['area-camp','sin-curio','greed-bargain'].includes(run.phase.kind)
         ? 'flex min-h-0 flex-1' : 'flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto p-3'}>
         {run.pandoraEffect && run.stop === 1 && run.phase.kind === 'route' && (
           <p className="mb-2 text-center text-xs text-ink"><strong>{PANDORA_RUN_COPY[run.pandoraEffect].title}:</strong> {PANDORA_RUN_COPY[run.pandoraEffect].detail.replace('your next conquest', 'this conquest')} This run is unranked.</p>
@@ -265,15 +284,25 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         {run.pandoraEffect === 'half-life' && run.phase.kind === 'reward' && run.goldVictories.length === 1 && (
           <p className="mb-2 text-center text-xs text-accent">Curse cleared: +{PANDORA_CURSE_BOUNTY} Gold</p>
         )}
-        <PhaseBody run={run} runId={runId} onAction={onAction} onMainMenu={onMainMenu} />
+        <PhaseBody run={run} runId={runId} onAction={onAction} onMainMenu={onMainMenu} mapToolbar={mapToolbar} />
       </main>
+      {openAtlas && <div className="run-world-overlay" onKeyDown={event => {
+        if (event.key === 'Escape' && !event.defaultPrevented) setOpenAtlas(undefined);
+      }}>
+        {openAtlas === 'world' ? <WorldAtlas current={index} showBack={false} onBack={() => setOpenAtlas(undefined)} /> : <>
+          <ConquestMap readOnly runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} worldSeed={run.dailyKey}
+            options={optionsFor(run,run.stop)} atlasOptions={at => optionsFor(run,at)} onChoose={() => {}} />
+          <button type="button" className="run-close-region" onClick={() => setOpenAtlas(undefined)} autoFocus>Back to area</button>
+        </>}
+      </div>}
+      </div>
       {run.phase.kind === 'reward' && leveledAtReward && dismissedLevel !== levelKey && !showCharacter && (
         <LevelUpDialog key={levelKey} character={run.character} levels={run.phase.levelsGained ?? 1}
           onClose={() => setDismissedLevel(levelKey)}
-          onOpenCharacter={() => { setDismissedLevel(levelKey); setShowCharacter(true); }} />
+          onOpenCharacter={() => { setDismissedLevel(levelKey); setShowCharacter('deck'); }} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet deck={run.deck} artifacts={run.artifacts} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
+        <BattleCharacterSheet initialPage={showCharacter} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
       )}
     </div>
   );

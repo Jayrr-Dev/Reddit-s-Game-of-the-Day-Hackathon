@@ -6,8 +6,10 @@ import { CharacterSheet, type SheetVitals } from './CharacterSheet';
 import type { RespecItem } from './RespecDialog';
 
 /** Routes sheet controls through the active run or practice reducer. */
-export const RunCharacterSheet = ({ character, vitals, onAction, onClose, onRespec, levelGuide, profile, inventory, album, respecItem }: {
+export const RunCharacterSheet = ({ character, vitals, onAction, onClose, onRespec, levelGuide, profile, deck, inventory, album, respecItem, initialPage }: {
+  initialPage?: 'deck' | 'profile' | undefined;
   profile?: ReactNode;
+  deck?: ReactNode;
   inventory?: ReactNode;
   album?: ReactNode;
   respecItem?: RespecItem | undefined;
@@ -18,7 +20,7 @@ export const RunCharacterSheet = ({ character, vitals, onAction, onClose, onResp
   onAction: (action: RunAction) => void;
   onClose: () => void;
 }) => (
-  <CharacterSheet levelGuide={levelGuide} profile={profile} inventory={inventory} album={album} respecItem={respecItem}
+  <CharacterSheet initialPage={initialPage} levelGuide={levelGuide} profile={profile} deck={deck} inventory={inventory} album={album} respecItem={respecItem}
     onSkill={(pick, rankUp) => onAction({ type: rankUp ? 'buySkill' : 'skillPath', pick })}
     onRespec={onRespec}
     character={character} vitals={vitals}

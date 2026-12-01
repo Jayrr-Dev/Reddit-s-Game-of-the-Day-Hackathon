@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CARD_POOL_LABELS, getCard, isKeywordOn, type CardId } from '../../../shared/game/cards';
 import { cardConditionOf, describeCardRules, describeCardUse, describeCardWait, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
-import { CARD_LOOK, RARITY_LABEL, rarityNameColor } from '../../content/visuals';
+import { CARD_LOOK, ELEMENT_LOOK, RARITY_LABEL, rarityNameColor } from '../../content/visuals';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
 import '../ui/fantasyFrame.css';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
 import { CardRuleIcon } from '../ui/CardRuleIcon';
-import { CardView } from './CardView';
+import { CardView, EnergyCost } from './CardView';
 import './cardInspection.css';
 import '../../semanticStats.css';
 
@@ -40,6 +40,8 @@ export const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => voi
   const card = getCard(id);
   const lines = describeCardRules(id);
   const terms = cardTerms(id, lines);
+  const kind = CARD_LOOK[card.type];
+  const element = card.element ? ELEMENT_LOOK[card.element] : undefined;
   const dismiss = () => { ref.current?.close(); onClose(); };
   useEffect(() => {
     const dialog = ref.current;
@@ -61,8 +63,16 @@ export const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => voi
         <div className="card-inspection-summary">
           <div className="card-inspection-preview" aria-hidden="true" inert><CardView cardId={id} /></div>
           <div className="card-inspection-rules">
-            <p className="card-inspection-meta">{[RARITY_LABEL[card.rarity], CARD_LOOK[card.type].typeName, card.element ?? card.edge].filter(Boolean).join(' · ')}</p>
-            <p className="card-inspection-energy stat-ink" data-stat="energy"><Glyph name="bolt" /> {card.cost} energy</p>
+            <div className="card-inspection-badges" aria-label="Card classification">
+              <span className="card-inspection-badge" style={{ color: rarityNameColor(card.rarity) }}>{RARITY_LABEL[card.rarity]}</span>
+              <span className="card-inspection-badge" data-type={card.type}><Glyph name={kind.glyph} />{kind.typeName}</span>
+              {(card.element || card.edge) && <span className="card-inspection-badge" data-element={card.element ?? card.edge}>
+                <Glyph name={element?.glyph ?? (card.edge === 'blunt' ? 'hammer' : 'sword')} />{card.element ?? card.edge}
+              </span>}
+            </div>
+            <p className="card-inspection-energy stat-ink" data-stat="energy">
+              <EnergyCost cost={card.cost} base={card.cost} orbClass="size-6 text-xs" inline /> <span aria-hidden="true">Energy</span>
+            </p>
             <p className="card-inspection-meta">Card Pool: {CARD_POOL_LABELS[card.pool]}</p>
             <h3>Effects</h3>
             {lines.map((line, i) => {

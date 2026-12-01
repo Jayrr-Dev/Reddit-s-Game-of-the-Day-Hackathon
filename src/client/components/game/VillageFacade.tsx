@@ -1,6 +1,6 @@
 // Three distinct landmarks inspired by vernacular British buildings. These are
 // original map drawings; historical research informed the shapes and materials.
-type Props = { kind: number; x: number; y: number; small?: boolean };
+type Props = { kind: number; x: number; y: number; small?: boolean; closed?: boolean | undefined };
 const ink = '#493527';
 const warmGlass = '#b38b54';
 
@@ -79,8 +79,8 @@ function Cottage({ variant }: { variant: number }) {
   </>;
 }
 
-export function VillageFacade({ kind, x, y, small = false }: Props) {
-  return <g className="village-building" transform={`translate(${x} ${y}) scale(${small ? .39 : .67})`}
+export function VillageFacade({ kind, x, y, small = false, closed }: Props) {
+  return <g className="village-building" data-closed={closed || undefined} transform={`translate(${x} ${y}) scale(${small ? .39 : .67})`}
     stroke={ink} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
     {small ? <Cottage variant={Math.floor(x)} /> : kind === 0 ? <Inn /> : kind === 1 ? <Smithy /> : <Shrine />}
   </g>;

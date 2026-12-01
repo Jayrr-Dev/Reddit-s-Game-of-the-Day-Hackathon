@@ -1,3 +1,10 @@
+.spoils-stage-background { position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:#191218; }
+.spoils-stage-background > img { position:absolute; inset:-2%; width:104%; height:104%; object-fit:cover; object-position:50% 55%;
+  filter:blur(6px) saturate(.82); opacity:.78; }
+.spoils-stage-background::after { content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 50% 45%,#120a14a6 25%,#130c1580 67%,#100a13bd 100%),
+             linear-gradient(0deg,#160d17c9,transparent 35%); }
+.run-board:has(> .spoils-stage-background) > :is(.run-hud,main) { position:relative; z-index:1; }
 .spoils-offer {
   width: min(100%, 86rem);
   gap: clamp(.8rem, 2.2vh, 1.45rem);

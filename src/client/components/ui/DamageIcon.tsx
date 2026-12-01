@@ -1,3 +1,4 @@
+import { describeDamageLine } from '../../../shared/game/describe';
 import type { CardDef } from '../../../shared/game/types';
 import { Glyph, type GlyphName } from './Glyph';
 import { INTENT_LOOK } from '../../content/visuals';
@@ -37,12 +38,13 @@ export const damageRuleOf = (line: string, card?: DamageCard) => {
   const explicitKind = TYPED_DAMAGE.find(kind => line.startsWith(`${DAMAGE_LOOK[kind].label} Damage `));
   if (explicitKind) {
     const { label } = DAMAGE_LOOK[explicitKind];
-    return { kind: explicitKind, title: label + ' Damage', text: line.slice(label.length + 1) };
+    const text = line.slice(label.length + 1);
+    return { kind: explicitKind, title: label + ' Damage', text, description: describeDamageLine(text, label) };
   }
   if (!card || !line.startsWith('Damage ')) return undefined;
   const kind = damageKindOf(card);
   const { label } = DAMAGE_LOOK[kind];
-  return { kind, title: label ? label + ' Damage' : 'Damage', text: line };
+  return { kind, title: label ? label + ' Damage' : 'Damage', text: line, description: describeDamageLine(line, label) };
 };
 
 /** Icon-only visually, with the damage type retained for screen readers. */

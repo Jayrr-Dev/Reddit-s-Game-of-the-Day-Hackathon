@@ -19,7 +19,7 @@
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, newTaxiarch, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, summonedMightOf } from './heroPhases.ts';
-import { afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, magicAccuracyBonusOf, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
+import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
 import { appendCombatHistory, closeTrainingDamageRound, recordEffects } from './combatHistory.ts';
 import {
   advanceHeroes,
@@ -65,6 +65,8 @@ import {
   addGuard,
   addStatus,
   afflictionAmount,
+  elementalStacks,
+  usesLegacyArcaneFocus,
   combatantBonuses,
   scornBonus,
   offensiveBonus,
@@ -205,6 +207,7 @@ export type CombatSetup = {
   campaignRules?: boolean;
   pandoraEffect?: PandoraRunEffect;
   legacyCombatSkills?: boolean;
+  legacyArcaneFocus?: boolean;
   /** Retained only to replay already-issued legacy runs. */
   usesSpent?: UsesSpent;
   traits?: import('./character.ts').Traits;
@@ -256,7 +259,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   const initial: CombatState = {
     ...(setup.campaignRules && { campaignRules: true }),
     ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         createHeroUnit(id, index + 1, setup.might)
@@ -531,7 +534,7 @@ export const heroAttackOf = (
   debuffBonus = 0
 ): { type: HeroAttackType; perHit: number; original: number } => {
   const perHit = attackDamage(
-    scaleByMight(effect.amount, unit.might), unit, undefined, false, 1, undefined, debuffBonus
+    scaleByMight(effect.amount, unit.might), unit, undefined, false, 1, undefined, undefined, debuffBonus
   );
   const isLongRange = effect.type === 'range' && rowDepth(unit.row) > 0;
   const { original, amount } = heroOutput(unit, isLongRange ? longRangeHit(perHit) : perHit);
@@ -994,7 +997,7 @@ const shootHeroes = (
       const returned = retaliationOnHit(target, hit, reflected.get(uid));
       if (returned.reflectedTotal !== undefined) reflected.set(uid, returned.reflectedTotal);
       const hitPlayer = returned.damage > 0 ? takeHit(current.player, returned.damage, 'utility') : current.player;
-      const burned = returned.burn > 0 ? applyBurn(hitPlayer, returned.burn, target) : hitPlayer;
+      const burned = returned.burn > 0 ? applyBurn(hitPlayer, elementalStacks(returned.burn, 'burn', target), target) : hitPlayer;
       const player = returned.bleed > 0 ? addStatus(burned, 'bleed', returned.bleed) : burned;
       return updateHeroes({ ...current, player }, [uid], () => returned.defender);
     };
@@ -1169,7 +1172,8 @@ const villainAttack = (
     cardDef.type,
     play.isRampage,
     hitsPerPlay(cardDef),
-    cardDef.edge
+    cardDef.edge,
+    cardDef.element,
   ), play.directDamagePercent) * equipmentDirectPercent(state, cardDef) / 100);
   // SHOCKWAVE (skill tree): with Momentum, a Melee strike Cleaves.
   const isCleave =
@@ -1300,7 +1304,7 @@ const elementalHit = <T extends Combatant>(
   const isLanded =
     hit.damageTaken > unit.damageTaken || hit.guard < unit.guard || afflictsThroughBlocksOf(attacker.skillPicks);
   const onHit = cardDef.element ? ELEMENT_ON_HIT[cardDef.element] : null;
-  return onHit && isLanded ? addStatus(hit, onHit.status, onHit.amount + scornBonus(attacker, onHit.status) + equipmentValue(attacker.equipment, onHit.status)) : hit;
+  return onHit && isLanded ? addStatus(hit, onHit.status, elementalStacks(onHit.amount + scornBonus(attacker, onHit.status) + equipmentValue(attacker.equipment, onHit.status), onHit.status, attacker)) : hit;
 };
 
 /**
@@ -1327,7 +1331,7 @@ const reapStacks = (
       if (!effect.consumeBleed) return takeHit(unit, Math.round(reapDamage(unit.statuses.hex, effect.multiplier, state.player) * factor), cardDef.type);
       const stacks = unit.statuses.bleed;
       if (!stacks) return unit;
-      const damage = attackDamage(stacks * effect.multiplier, state.player, cardDef.type, false, 1, cardDef.edge);
+      const damage = attackDamage(stacks * effect.multiplier, state.player, cardDef.type, false, 1, cardDef.edge, cardDef.element);
       const struck = taxiarchAwareHit(unit, cardHitOn(unit, damage, cardDef, state.player.skillPicks, state.player.legacyCombatSkills) * factor, cardDef, false, state.player);
       return { ...struck, statuses: { ...struck.statuses, bleed: 0 } };
     },
@@ -1363,7 +1367,7 @@ const applyOnPortrait = (
     case 'reap': {
       const amount = effect.kind === 'reap'
         ? reapDamage(player.statuses.hex, effect.multiplier, player)
-        : attackDamage(cardDamageWithGuard(effect.amount, player.guard, effect.guardBonus), player, cardDef.type, play.isRampage, hitsPerPlay(cardDef), cardDef.edge);
+        : attackDamage(cardDamageWithGuard(effect.amount, player.guard, effect.guardBonus), player, cardDef.type, play.isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element);
       const criticalChance = critChance(cardDef.type, 1 + accuracyBonusOf(player, cardDef.type) + (play.hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0));
       const [critical, current] = criticalChance > 0 && criticalChance < 1 ? rollShot(state, criticalChance)
         : [criticalChance >= 1, state];
@@ -1477,8 +1481,9 @@ const applyCardEffect = (
   // Snow, like Cryobomb's frost, applies directly without an attack roll.
   if (effect.kind === 'frost' && effect.fieldWide) return {
     ...state,
-    player: addStatus(state.player, 'frost', effect.amount * (state.equipmentNaturalFrost ? 2 : 1)),
-    heroes: state.heroes.map(unit => unit.hp > 0 && !unit.inReserve ? addStatus(unit, 'frost', effect.amount * (state.equipmentNaturalFrost ? 2 : 1)) : unit),
+    player: addStatus(state.player, 'frost', elementalStacks(effect.amount, 'frost', state.player) * (state.equipmentNaturalFrost ? 2 : 1)),
+    heroes: state.heroes.map(unit => unit.hp > 0 && !unit.inReserve
+      ? addStatus(unit, 'frost', elementalStacks(effect.amount, 'frost', state.player) * (state.equipmentNaturalFrost ? 2 : 1)) : unit),
   };
   if (targetUid === SELF_TARGET_UID && !isSelfEffect(effect)) return applyOnPortrait(state, effect, cardDef, play);
   switch (effect.kind) {
@@ -1491,7 +1496,7 @@ const applyCardEffect = (
     case 'damage':
       return villainAttack(state, effect, targetUid, cardDef, play, observeHit);
     case 'burn': {
-      if (effect.self) return { ...state, player: applyBurn(state.player, effect.amount) };
+      if (effect.self) return { ...state, player: applyBurn(state.player, elementalStacks(effect.amount, 'burn', state.player)) };
       const burnTargets = standaloneAfflictionTargets(state, effect.target, targetUid, cardDef, play);
       if (effect.recastBurn) {
         if (!burnTargets.includes(targetUid)) return state;
@@ -1500,7 +1505,7 @@ const applyCardEffect = (
         if (!stacks) return state;
         const consumed = updateHeroes(state, sources.map(unit => unit.uid), unit =>
           ({ ...unit, statuses: { ...unit.statuses, burn: 0 } }));
-        return updateHeroes(consumed, burnTargets, unit => applyBurn(unit, stacks, state.player));
+        return updateHeroes(consumed, burnTargets, unit => applyBurn(unit, elementalStacks(stacks, 'burn', state.player), state.player));
       }
       return updateHeroes(state, burnTargets, unit =>
         applyBurn(unit, afflictionAmount(effect.amount, state.player, 'burn', unit), state.player));
@@ -2373,8 +2378,7 @@ export const aimHasRangePenalty = (state: CombatState, handIndex: number, unit: 
 /** The villain's bonus to each shot's chance to land (Sharpshooter). */
 const accuracyBonusOf = (villain: Combatant, type: CardType): number =>
   (villain.statuses.sharpshooter > 0 ? SHARPSHOOTER_ACCURACY_BONUS : 0) +
-  // ARCANE FOCUS (skill tree): Magic shots land more often.
-  (type === 'magic' ? magicAccuracyBonusOf(villain.skillPicks) : 0) +
+  (type === 'magic' && usesLegacyArcaneFocus(villain) ? legacyArcaneAccuracyOf(villain.skillPicks) : 0) +
   // STEADY AIM (skill tree): Range shots land more often.
   (type === 'range' ? rangeAccuracyBonusOf(villain.skillPicks) : 0) +
   (canCrit(type) && (villain.traits || villain.equipment) ? combatantBonuses(villain).accuracyPercent / 100 : 0);
@@ -3428,7 +3432,7 @@ const heroShoots = (
     if (!(returned.damage > 0 || returned.burn > 0 || returned.bleed > 0)) return ready;
     return updateHeroes(ready, [actor.uid], unit => {
       const hit = returned.damage > 0 ? takeHit(unit, returned.damage, 'utility') : unit;
-      const burned = returned.burn > 0 ? applyBurn(hit, returned.burn, source) : hit;
+      const burned = returned.burn > 0 ? applyBurn(hit, elementalStacks(returned.burn, 'burn', source), source) : hit;
       return returned.bleed > 0 ? addStatus(burned, 'bleed', returned.bleed) : burned;
     });
   };

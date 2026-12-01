@@ -104,6 +104,7 @@
 
 /* Match the lit tray orb, with a soft halo instead of the old black ring. */
 .card-face [data-card-energy],
+.card-inspection [data-card-energy],
 [data-card-energy][data-wait-countdown] {
   color: #fff;
   paint-order: stroke fill;

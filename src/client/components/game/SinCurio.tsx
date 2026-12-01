@@ -9,7 +9,7 @@ import { canBuySinCurio, sinCurioGold, type RunAction, type RunState } from '../
 import { describeCard } from '../../../shared/game/describe';
 import type { SinCurioScene } from '../../../shared/game/sinCurios';
 import { Button } from '../ui/Button';
-import { ProgressiveImg } from '../ui/ProgressiveImage';
+import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
 import { EquipmentRules } from './EquipmentRules';
 import { ShopJewelryArt } from './menu/ShopJewelryArt';
 
@@ -27,13 +27,8 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   const { phase } = run;
   if (phase.kind !== 'sin-curio') return null;
   const scene = SCENES[phase.sin];
-  return <section aria-label={scene.name} className="w-full max-w-3xl self-start overflow-hidden rounded-lg border border-accent/50 bg-surface-sunken">
-    <ProgressiveImg src={scene.art} alt="" className="block aspect-video max-h-52 w-full object-cover object-center" />
-    <div className="space-y-2 p-2">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-lg text-accent">{scene.name}</h2>
-        {phase.offers.length > 0 && <span className="text-sm text-accent" aria-live="polite">{sinCurioGold(run)} Run Gold</span>}
-      </header>
+  return <EncounterScene title={scene.name} kicker="Sin curio" art={<EncounterImage src={scene.art} />}
+    description={phase.offers.length > 0 ? <p aria-live="polite">{sinCurioGold(run)} Run Gold</p> : undefined}>
       {phase.offers.length > 0 && <ul className={'grid grid-cols-1 gap-1.5 overflow-y-auto min-[450px]:grid-cols-2 ' + (phase.sin === 'envy' ? 'max-h-[min(48dvh,24rem)]' : 'max-h-44')}>
         {phase.offers.map((offer, index) => <li key={index} className="flex items-center justify-between gap-2 rounded border border-accent/30 bg-surface p-1.5">
           {offer ? <>
@@ -49,7 +44,6 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
           </> : <span className="text-xs text-ink/70">Sold</span>}
         </li>)}
       </ul>}
-      <Button variant="menuPrimary" onClick={() => onAction({ type: 'sinCurioExit' })}>Leave</Button>
-    </div>
-  </section>;
+    <EncounterChoice label="Leave" onClick={() => onAction({ type: 'sinCurioExit' })} />
+  </EncounterScene>;
 }

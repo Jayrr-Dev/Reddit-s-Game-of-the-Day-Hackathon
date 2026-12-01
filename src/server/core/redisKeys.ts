@@ -29,6 +29,8 @@ export const redisKeys = {
   /** String (JSON): one player's item bag, item id -> count. Server-owned. */
   playerItems: (userId: string) => `profile:items:v1:${userId}`,
   /** String (JSON): what a player has unlocked in runs (kills, cards, maps). Server-owned. */
+  playerLifetimeStats: (userId: string) => `profile:lifetime-story:v1:${userId}`,
+  playerLifetimeRunReceipts: (userId: string) => `profile:lifetime-story-receipts:v1:${userId}`,
   playerUnlocks: (userId: string) => `profile:unlocks:v1:${userId}`,
   /** Boolean string: public Story Mode access. Admin access is independent. */
   conquestEnabled: () => 'features:v3:conquest-enabled',

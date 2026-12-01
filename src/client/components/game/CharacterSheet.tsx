@@ -33,6 +33,7 @@ import './characterSheet.css';
 // --- TYPES AND PRESENTATION ---
 export type SheetVitals = { hp: number; maxHp: number; guard?: number; energy?: number };
 type SheetProps = {
+  initialPage?: 'deck' | 'profile' | undefined;
   levelGuide?: "spend" | "close" | undefined;
   onSkill: (pick: SkillPick, rankUp?: boolean) => void;
   character: CharacterState;
@@ -45,15 +46,18 @@ type SheetProps = {
   onClose: () => void;
   /** When given, a Profile tab comes first and the sheet opens on it. */
   profile?: ReactNode;
+  /** When given, a dedicated Deck tab follows Profile. */
+  deck?: ReactNode;
   /** When given with a profile, an Inventory tab follows the Profile tab. */
   inventory?: ReactNode;
   album?: ReactNode;
   /** When given, Respec asks first and shows the item it spends. */
   respecItem?: RespecItem | undefined;
 };
-type SheetPage = 'profile' | 'inventory' | 'traits' | 'equipment' | 'skills';
-/** The tab order. Profile and Inventory show only when the sheet is given them. */
+type SheetPage = 'profile' | 'deck' | 'inventory' | 'traits' | 'equipment' | 'skills';
+/** Optional panes are shown only when the sheet receives their content. */
 const SHEET_TABS: ReadonlyArray<{ page: SheetPage; label: string }> = [
+  { page: 'deck', label: 'Deck' },
   { page: 'profile', label: 'Profile' },
   { page: 'skills', label: 'Skill tree' },
   { page: 'traits', label: 'Traits' },
@@ -372,13 +376,15 @@ export const CharacterSheet = ({
   onRespec,
   onEquip,
   onClose,
+  initialPage,
   profile,
+  deck,
   inventory,
   album,
   respecItem,
 }: SheetProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [page, setPage] = useState<SheetPage>(profile ? 'profile' : 'traits');
+  const [page, setPage] = useState<SheetPage>(initialPage === 'profile' && profile ? 'profile' : deck ? 'deck' : profile ? 'profile' : 'traits');
   const [trait, setTrait] = useState<TraitId>('vigor');
   const needed = xpToNextLevel(character.level, character.legacyProgression, character.scaledExperience);
   const { newCount, markSeen } = useNewItems(character.inventory.map((item) => item.id));
@@ -452,9 +458,12 @@ export const CharacterSheet = ({
           <h3><span className="cs-name">{TRAIT_LABELS[trait]}</span> {character.traits[trait]}/{TRAIT_CAP}</h3>
         </div>
       )}
+      <button type="button" className="cs-close" aria-label="Close Character sheet" onClick={onClose}>
+        <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m3 3 8 8m0-8-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+      </button>
       </header>
       <div className="cs-pages" aria-label="Character views">
-        {SHEET_TABS.filter(({ page: tab }) => (tab === 'profile' ? profile : tab === 'inventory' ? inventory || album : true)).map(({ page: tab, label }) => (
+        {SHEET_TABS.filter(({ page: tab }) => (tab === 'profile' ? profile : tab === 'deck' ? deck : tab === 'inventory' ? inventory || album : true)).map(({ page: tab, label }) => (
           <button
             key={tab}
             type="button"
@@ -474,6 +483,8 @@ export const CharacterSheet = ({
       <div className="cs-body" key={page} data-page={page}>
         {page === 'profile' ? (
           <div className="cs-profile">{profile}</div>
+        ) : page === 'deck' ? (
+          <div className="cs-profile">{deck}</div>
         ) : page === 'inventory' ? (
           <div className="cs-collection">{inventory}{album}</div>
         ) : page === 'traits' ? (

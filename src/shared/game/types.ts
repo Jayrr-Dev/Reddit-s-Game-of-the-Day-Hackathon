@@ -120,6 +120,8 @@ export type RetaliateModifier = { affliction?: RetaliateAffliction; amount: numb
 export type Combatant = {
   /** Honor pre-v4 combat skills when replaying issued campaign or ranked logs. */
   legacyCombatSkills?: true;
+  /** Previously issued Story runs keep Arcane Focus's original Magic accuracy. */
+  legacyArcaneFocus?: true;
   /** Local Illusion Training only; never set by a run or replay. */
   trainingImmortal?: true;
   borrowedStats?: import('./borrowedPowers.ts').BorrowedStats;

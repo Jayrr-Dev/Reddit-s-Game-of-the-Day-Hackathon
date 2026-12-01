@@ -37,6 +37,24 @@ void test('new villages have two real encounters without adding waves or changin
   assert.equal(runReducer(after,{type:'areaCamp',choice:'explore',room:0}),after);
   assert.equal(runReducer(after,{type:'areaCamp',choice:'continue'}).stop,2);
 });
+void test('a found card is not added until accepted; skipping cannot be replayed to take it', () => {
+  const battles = buildAreaBattles(site, day, 1, 0, 9);
+  const initial = createRun(day, undefined, 0, 0, [], undefined, 1, undefined, false, 9);
+  const camp: RunState = {...initial, area:{site, stop:{...({} as NonNullable<RunState['area']>['stop']),site}, battles, battle:0, wave:0}, phase:{kind:'area-camp',explored:0}};
+  const offer = runReducer(camp,{type:'areaCamp',choice:'explore',room:1,chooseReward:true});
+  assert.equal(offer.phase.kind,'area-camp');
+  assert.ok(offer.phase.event?.cardOffer);
+  assert.deepEqual(offer.deck,camp.deck);
+  assert.equal(runReducer(offer,{type:'areaCamp',choice:'continue'}),offer);
+  const declined = runReducer(offer,{type:'roomReward',take:false});
+  assert.deepEqual(declined.deck,camp.deck);
+  assert.equal(runReducer(declined,{type:'roomReward',take:true}),declined);
+  const accepted = runReducer(offer,{type:'roomReward',take:true});
+  assert.equal(accepted.deck.at(-1),offer.phase.event.cardOffer);
+  assert.equal(accepted.deck.length,camp.deck.length+1);
+  assert.equal(runReducer(accepted,{type:'roomReward',take:true}),accepted);
+});
+
 function orientation(a: AreaPoint,b: AreaPoint,c: AreaPoint) {
   return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
 }

@@ -2,7 +2,7 @@ import { equipmentValue } from './equipmentCatalog.ts';
 import type { CardDef, Combatant, CombatState, HeroAttackType, HeroUnit, MeleeEdge } from './types.ts';
 import type { CardId } from './cards.ts';
 import { activeRows, cellsOf, combatRowOf, drawColumnOf, isAloft, isAnchored, isCellOpen, isPinned, preferredRow, rowDepth, rowShifted, type Cell } from './battlefield.ts';
-import { addGuard, addStatus, buffedAttackDamage, createCombatant, guardAmount, takeHit } from './combatant.ts';
+import { addGuard, addStatus, buffedAttackDamage, createCombatant, elementalDamageFactor, elementalStacks, guardAmount, takeHit } from './combatant.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
@@ -37,9 +37,12 @@ export const isIceGolem = (kind: FieldObject['kind']): kind is 'iceGolem' | 'ice
 export const isTrap = (kind: FieldObject['kind']): kind is 'spikeTrap' | 'emberTrap' | 'snareTrap' => 'onEntry' in FIELD_OBJECTS[kind];
 
 /** Return a trap's effect, if this placement is a trap. */
-export function trapPayload(kind: FieldObject['kind']): { damage: number; burn?: number; pin?: number; fx: TrapFx } | undefined {
+export function trapPayload(kind: FieldObject['kind'], player?: Combatant): { damage: number; burn?: number; pin?: number; fx: TrapFx } | undefined {
   const definition = FIELD_OBJECTS[kind];
-  return 'onEntry' in definition ? definition.onEntry : undefined;
+  if (!('onEntry' in definition)) return;
+  if (kind !== 'emberTrap') return definition.onEntry;
+  const trap = FIELD_OBJECTS.emberTrap.onEntry;
+  return { ...trap, damage: Math.floor(trap.damage * elementalDamageFactor(player, 'fire')), burn: elementalStacks(trap.burn, 'burn', player) };
 }
 
 /** Match a trap to the enemy footprint shown on the battlefield. */
@@ -55,7 +58,7 @@ function coversTrapTile(unit: HeroUnit, tile: FieldSlot, field: readonly HeroUni
 export function triggerEnteredTraps(before: CombatState, after: CombatState): CombatState {
   if (!after.fieldObjects?.length || (before.heroes === after.heroes && before.fieldObjects === after.fieldObjects)) return after;
   return after.fieldObjects.reduce((current, object) => {
-    const payload = trapPayload(object.kind);
+    const payload = trapPayload(object.kind, current.player);
     const tile = payload && fieldSlotOf(object.slot);
     if (!payload || !tile) return current;
     const movedTrap = before.fieldObjects?.some(prior => prior.uid === object.uid && prior.slot !== object.slot);
@@ -418,7 +421,7 @@ export function advanceFieldGolems(state: CombatState) {
 export function fieldObjectDamage(kind: FieldObject['kind'], player?: Combatant): number {
   const definition = FIELD_OBJECTS[kind];
   const base = 'turnAttack' in definition ? definition.turnAttack.amount : definition.onDeath?.amount ?? 0;
-  return base > 0 && player ? buffedAttackDamage(base, player, 'magic') : base;
+  return base > 0 && player ? buffedAttackDamage(base, player, 'magic', false, 1, undefined, kind === 'cryobomb' || isIceGolem(kind) ? 'ice' : undefined) : base;
 }
 
 /** Ice Ward uses the same Guard bonuses as a one-time Guard card. */
@@ -508,7 +511,7 @@ function detonateFieldObject(state: CombatState, object: FieldObject): CombatSta
   const heroes = state.heroes.map(unit => {
     if (!effect || !tile || unit.hp <= 0 || isAloft(unit) || !(blastBands ? inCryobombBlast(unit, blastBands) : inFieldAttack(unit, tile, effect))) return unit;
     targets.push(unit.uid);
-    if (object.kind === 'cryobomb') return addStatus(takeHit(unit, damage, 'magic'), 'frost', FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0));
+    if (object.kind === 'cryobomb') return addStatus(takeHit(unit, damage, 'magic'), 'frost', elementalStacks(FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0), 'frost', state.player));
     return takeHit(unit, damage, 'utility');
   });
   return {

@@ -28,6 +28,7 @@ import { formUp } from './battlefield.ts';
 import { disarmTrap, fieldWithObjects } from './fieldObjects.ts';
 import { LOCAL_VILLAGE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms } from './areaMap.ts';
+import { roadsideCurios } from './roadsideCurios.ts';
 import { areaBranches, branchClosed, villageLane } from './areaBranches.ts';
 import { BATTLE_WAVES, battleRewardMultiplier, EXPLORE_RESUPPLY_FRACTION } from './battleTiers.ts';
 import { regionBattleXp } from './regionBalance.ts';
@@ -73,7 +74,7 @@ export type RunPhase =
   | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[] }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
   | { kind: 'altar'; offers: CardId[] }
-  | { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string }; visited?: readonly number[] }
+  | { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[] }
   | { kind: 'sealing'; source: 'champion'; bossLoot?: BossEquipmentId }
   | { kind: 'conquered' }
   | { kind: 'fallen'; battlefield?: { stop: Stop; combat: CombatState } };
@@ -81,7 +82,7 @@ export type RunPhase =
 type AreaProgress = {
   branchRules?: 7 | 8 | 9;
   branchWon?: { battle: number; room: number };
-  branchCombat?: { battle: number; wave: number; room: number; camp: Extract<RunPhase, { kind: 'area-camp' }> };
+  branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
   site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean; approach?: AreaApproach;
   waveRefillPending?: boolean;
   waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
@@ -180,7 +181,8 @@ export type RunAction =
   | { type: 'takeBorrowedPower'; index: number }
   | { type: 'closeBorrowedPowers' }
   | { type: 'finishSealing' }
-  | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number }
+  | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true }
+  | { type: 'roomReward'; take: boolean }
   | PlayCardAction
   | SkipWaitAction
   | DisarmTrapAction
@@ -283,6 +285,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     heroIds: first.heroIds, formation: 'furthest', might: first.might ?? conquestMightAt(state.stop),
     ...((state.conquestVersion ?? 0) >= 4 && { campaignRules: true }),
     ...((state.conquestVersion ?? 0) < 4 && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyCombatSkills: true }),
+    ...(!state.spoilsFive && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyArcaneFocus: true }),
     seed: stopSeed(state.dailyKey, 'area-battle:' + area.stop.optionIndex + ':' + area.battle, state.stop),
     usesSpent: state.usesSpent,
     ...(state.deckImbues && { copyImbues: state.deckImbues }),
@@ -318,6 +321,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
   }
   const combat = startCombat({
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
+    legacyArcaneFocus: !state.spoilsFive,
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     traits: state.character.traits,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
@@ -417,7 +421,7 @@ const settleCombat = (
       battles: area.battles.slice(0, -1), branchWon: { battle: branchCombat.battle, room: branchCombat.room } };
     return visitAreaCamp({ ...state, area: restored, phase: branchCombat.camp, hp: combat.player.hp,
       stats, character, deck, ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : {},
-    }, { type: 'areaCamp', choice: 'explore', room: branchCombat.room });
+    }, { type: 'areaCamp', choice: 'explore', room: branchCombat.room, ...(branchCombat.chooseReward && {chooseReward:true}) });
   }
   const bonusImbue = copies && isChampion && nextInt(stopSeed(state.dailyKey, 'champion-imbue-drop', state.stop), 100)[0] < 35
     ? pickOne(stopSeed(state.dailyKey, 'champion-imbue-card', state.stop), IMBUE_CARDS)[0] : undefined;
@@ -640,9 +644,9 @@ function leaveCamp(state: RunState, area: AreaProgress): RunState {
 }
 
 /** A chosen room resolves once. Rest skips unexplored rooms. */
-function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<RunAction, { type: 'areaCamp' }>): RunState {
+function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward }: Extract<RunAction, { type: 'areaCamp' }>): RunState {
   const { phase, area } = state;
-  if (phase.kind !== 'area-camp' || !area) return state;
+  if (phase.kind !== 'area-camp' || !area || phase.event?.cardOffer) return state;
   if (choice === 'continue' && area.battles[area.battle]?.villageStage !== 'approach') return leaveCamp(state, area);
   if (choice === 'rest') {
     if (phase.explored > 0 || (state.conquestVersion ?? 0) >= 3) return state;
@@ -661,7 +665,9 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   const roomIndex = pickedRoom ?? (area.battle === 0 ? area.approach : undefined) ?? Array.from({ length: count }, (_, index) => index)
     .find(index => !visited.includes(index) && !branchClosed(branches, index, visited)
       && (!lane || (lane.building === undefined ? index < 3 : index === lane.branch?.room)));
-  if (roomIndex === undefined || !isIndex(roomIndex) || roomIndex >= count || visited.includes(roomIndex)) return state;
+  const roadside = chooseReward && pickedRoom !== undefined
+    ? roadsideCurios(area.site, area.battles, state.conquestVersion).find(node => node.battle === area.battle && node.room === roomIndex)?.destination : undefined;
+  if (roomIndex === undefined || !isIndex(roomIndex) || (!roadside && roomIndex >= count) || visited.includes(roomIndex)) return state;
   if (branchClosed(branches, roomIndex, visited)) return state;
   if (lane && (lane.building === undefined ? roomIndex >= 3 : roomIndex !== lane.branch?.room)) return state;
   if (area.battle === 0 && area.approach !== undefined && roomIndex !== area.approach) return state;
@@ -670,10 +676,10 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   if (branch?.skirmish && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
     return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
       battles: [...area.battles, branch.skirmish],
-      branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, camp: phase },
+      branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, ...(chooseReward && { chooseReward:true }), camp: phase },
     });
   }
-  const generated = branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle,
+  const generated = roadside ?? branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle,
     { ...battle, rooms: originalCount }, roomIndex, !!state.deckImbues && !state.promisedToGreed,
     pickedRoom !== undefined && areaTerrain(area.site) === 'village');
   const region = regionIndexOf(state.stop);
@@ -696,7 +702,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   const card = event.reward ? rollOffers(seed, event.reward, [], state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues)
     .find(id => !isUniqueInDeck(state.deck, id)) : undefined;
   const result = card ? 'Found: ' + getCard(card).name : event.heal ? 'Recovered ' + (hp - state.hp) + ' HP' : undefined;
-  const room = { ...event, ...(result && { result }) };
+  const room = { ...event, ...(result && { result }), ...(card && chooseReward && { cardOffer: card }) };
   const visits = { explored: phase.explored + 1, event: room,
     ...((branches.length || pickedRoom !== undefined || area.approach !== undefined || phase.visited) && { visited: [...visited, roomIndex] }) };
   // Existing reward and secret-room results retain priority, including Greed's old card bargain.
@@ -710,7 +716,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   const finalVisits = foundHexBox ? { ...visits, event: {
     title: 'The Unclaimed Reliquary', detail: 'An iron box lies under a broken seal. A red hex still burns on the lid.', result: 'Found: Hex Box',
   } } : visits;
-  return { ...state, ...(secretProgress && { secretProgress }), ...(foundHexBox && { foundHexBox: true as const }), hp, deck: card ? [...state.deck, card] : state.deck,
+  return { ...state, ...(secretProgress && { secretProgress }), ...(foundHexBox && { foundHexBox: true as const }), hp, deck: card && !chooseReward ? [...state.deck, card] : state.deck,
     phase: event.greed ? { kind: 'greed-bargain', ...finalVisits } : { kind: 'area-camp', ...finalVisits } };
 }
 
@@ -887,6 +893,13 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       return state;
     case 'areaCamp':
       return visitAreaCamp(state, action);
+    case 'roomReward': {
+      if (phase.kind !== 'area-camp' || !phase.event?.cardOffer) return state;
+      const { cardOffer, ...event } = phase.event;
+      const take = action.take && !isUniqueInDeck(state.deck, cardOffer);
+      return { ...state, deck: take ? [...state.deck,cardOffer] : state.deck,
+        phase: { ...phase, event: { ...event, result: take ? 'Found: ' + getCard(cardOffer).name : 'Left behind.' } } };
+    }
     case 'playCard':
       return phase.kind === 'combat'
         ? settleCombat(
@@ -1053,7 +1066,10 @@ export const isRunAction = (value: unknown): value is RunAction => {
       );
     case 'areaCamp':
       return 'choice' in value && (value.choice === 'explore' || value.choice === 'rest' || value.choice === 'continue') &&
-        (!('room' in value) || (value.choice === 'explore' && isIndex(value.room)));
+        (!('room' in value) || (value.choice === 'explore' && isIndex(value.room))) &&
+        (!('chooseReward' in value) || (value.choice === 'explore' && value.chooseReward === true));
+    case 'roomReward':
+      return 'take' in value && typeof value.take === 'boolean';
     case 'nextBattleWave':
     case 'finishSealing':
       return true;

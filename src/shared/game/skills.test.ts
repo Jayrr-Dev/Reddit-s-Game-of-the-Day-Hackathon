@@ -7,6 +7,8 @@ import {
   restoreCharacter,
 } from './character.ts';
 import {
+  aimCritChance,
+  aimHitChance,
   cardHitOn,
   endTurn,
   playCard,
@@ -15,6 +17,8 @@ import {
   startCombat,
   targetsFor,
 } from './combat.ts';
+import { describeCard } from './describe.ts';
+import { fieldObjectDamage, trapPayload } from './fieldObjects.ts';
 import { getCard } from './cards.ts';
 import {
   addStatus,
@@ -41,7 +45,7 @@ import {
   empoweredStacks,
   handSizeBonusOf,
   volleyHitsOf,
-  magicAccuracyBonusOf,
+  arcaneFocusPercentOf,
   cardChanceBonusOf,
   edgeDamageBonusOf,
   chargeGuardOf,
@@ -346,7 +350,7 @@ void test('Armory and Quiver: path entries make Melee or Range offers 30% likeli
   );
 });
 
-void test('Battlemage, Sniper and both accuracy circles', () => {
+void test('Battlemage and Sniper apply their damage bonuses by line', () => {
   const bm = { branch: 2, tier: 1, slot: 0 };
   const sn = { branch: 2, tier: 1, slot: 1 };
   const focus = { branch: 2, tier: 2, slot: 0 };
@@ -366,9 +370,53 @@ void test('Battlemage, Sniper and both accuracy circles', () => {
   assert.equal(cardHitOn(front, 100, magic, [bm, bm, bm, bm, bm]), 125);
   assert.equal(cardHitOn(back, 100, magic, [bm, bm, bm, bm, bm]), 100);
   assert.equal(cardHitOn(front, 100, range, [sn, sn]), 100);
-  assert.ok(
-    Math.abs(magicAccuracyBonusOf([focus, focus, focus]) - 0.15) < 1e-9
-  );
+  assert.equal(arcaneFocusPercentOf([focus, focus, focus]), 15);
+});
+
+void test('Arcane Focus boosts elemental damage and stacks but never Magic accuracy or non-elemental effects', () => {
+  const focus = { branch: 2, tier: 2, slot: 0 };
+  const plain = createCombatant(66, 66);
+  const player = { ...plain, skillPicks: Array.from({ length: 5 }, () => focus) };
+  assert.equal(arcaneFocusPercentOf([...player.skillPicks, focus]), 25);
+  for (const element of ['fire', 'ice', 'lightning'] as const)
+    assert.equal(attackDamage(20, player, 'magic', false, 1, undefined, element), 25);
+  assert.equal(attackDamage(20, player, 'magic'), 20);
+  assert.equal(attackDamage(20, player, 'magic', false, 1, undefined, 'healing'), 20);
+  for (const status of ['burn', 'frost', 'shock'] as const) assert.equal(afflictionAmount(10, player, status), 13);
+  for (const status of ['hex', 'poison', 'bleed'] as const) assert.equal(afflictionAmount(10, player, status), 10);
+  assert.equal(afflictionDamage(20, player), 20, 'the stack tick is not boosted again');
+  assert.equal(fieldObjectDamage('cryobomb', player), 18);
+  assert.equal(fieldObjectDamage('iceGolem', player), 18);
+  assert.equal(fieldObjectDamage('explodingBarrel', player), 50);
+  assert.deepEqual(trapPayload('emberTrap', player), { damage: 6, burn: 4, fx: 'fire' });
+  const combat = startCombat({ hp: 66, maxHp: 66, deck: ['arcaneBolt'], heroIds: ['squire'], seed: 3, might: 1 });
+  const hero = { ...combat.heroes[0]!, row: 'front' as const };
+  const aimed = { ...hero, statuses: { ...hero.statuses, reflex: 1 } };
+  assert.equal(aimHitChance({ ...combat, player }, 0, aimed), aimHitChance(combat, 0, aimed));
+  assert.equal(aimCritChance({ ...combat, player }, 0, aimed), aimCritChance(combat, 0, aimed));
+  const preview = describeCard('emberArrow', player);
+  assert.ok(preview.includes('Damage 5'));
+  assert.ok(preview.includes('Burn 3'));
+  assert.ok(describeCard('staticCharge', player).includes('Shock 6'));
+  assert.ok(describeCard('whiteout', player).includes('Frost 6 to every unit'));
+  assert.ok(describeCard('arcaneBolt', player).includes('Damage 6'));
+  const fire = { ...combat, player, heroes: [hero], hand: ['emberArrow'] as typeof combat.hand };
+  const hit = playCard(fire, 0, aimed.uid);
+  assert.equal(hit.heroes[0]?.statuses.burn, 3);
+  assert.equal(hero.hp - hit.heroes[0]!.hp, 8, '5 direct damage plus 3 immediate Burn');
+});
+
+void test('previously issued Story runs keep Arcane Focus accuracy, not elemental bonuses', () => {
+  const focus = { branch: 2, tier: 2, slot: 0 };
+  const skillPicks = Array.from({ length: 5 }, () => focus);
+  const setup = { hp: 66, maxHp: 66, deck: ['arcaneBolt'], heroIds: ['squire'], seed: 3, might: 1 } as const;
+  const old = startCombat({ ...setup, deck: [...setup.deck], heroIds: [...setup.heroIds], skillPicks, legacyArcaneFocus: true });
+  const current = startCombat({ ...setup, deck: [...setup.deck], heroIds: [...setup.heroIds], skillPicks });
+  assert.ok(aimCritChance(old, 0, old.heroes[0]!) > aimCritChance(current, 0, current.heroes[0]!));
+  assert.equal(attackDamage(20, old.player, 'magic', false, 1, undefined, 'ice'), 20);
+  assert.equal(attackDamage(20, current.player, 'magic', false, 1, undefined, 'ice'), 25);
+  assert.equal(afflictionAmount(10, old.player, 'shock'), 10);
+  assert.equal(afflictionAmount(10, current.player, 'shock'), 13);
 });
 
 void test('Volley adds a hit to every Range card after a Back Step', () => {

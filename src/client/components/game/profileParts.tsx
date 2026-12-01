@@ -2,6 +2,12 @@
 // Pieces of the Profile tab shared by the menu's Profile page and the
 // character sheet opened mid-battle, so both read the same.
 import type { ReactNode } from 'react';
+import portrait from '../../assets/table/portrait.webp';
+import { Glyph, type GlyphName } from '../ui/Glyph';
+import type { LifetimeStats } from '../../../shared/game/lifetimeStats';
+import type { RunStats } from '../../../shared/game/run';
+import type { SheetVitals } from './CharacterSheet';
+import './profileStats.css';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { stackDeck } from '../../../shared/game/deckBuilder';
 import { CardView } from './CardView';
@@ -29,9 +35,9 @@ export const ProfileStrip = ({ username, wins, gold, bestScore }: {
   bestScore?: number | undefined;
 }) => (
   <section className="profile-strip">
-    <div>
-      <strong>{username ? 'u/' + username : 'Local player'}</strong>
-      <span>Player</span>
+    <div className="profile-identity">
+      <img src={portrait} alt="Wraith" />
+      <div><strong>{username ? 'u/' + username : 'Local player'}</strong><span>Wraith</span></div>
     </div>
     <div className="profile-gold" title="Gold earned from Story Mode victories">
       <strong><GoldCoins />{gold.toLocaleString()}</strong>
@@ -50,6 +56,43 @@ export const ProfileStrip = ({ username, wins, gold, bestScore }: {
   </section>
 );
 
+export type StoryTotals = LifetimeStats;
+type ProfileMetric = { label:string; icon:GlyphName; value:string|number; tone?:string };
+function MetricPanel({ title, rows, detail }: { title:string; rows:readonly ProfileMetric[]; detail?:string }) {
+  return <section className="profile-stat-panel" aria-label={title}>
+    <header><h3>{title}</h3>{detail && <small>{detail}</small>}</header>
+    {rows.length ? <dl>{rows.map(row => <div key={row.label}>
+      <dt><Glyph name={row.icon} className={row.tone ?? 'text-accent'} />{row.label}</dt><dd>{typeof row.value === 'number' ? row.value.toLocaleString() : row.value}</dd>
+    </div>)}</dl> : <p>Totals will appear after you finish a tracked Story run.</p>}
+  </section>;
+}
+export function ProfileStats({ level, vitals, cards, run, totals, practice = false }: {
+  level: number; vitals?:SheetVitals | undefined; cards:number; run?:RunStats | undefined; totals?:StoryTotals | undefined; practice?:boolean;
+}) {
+  const current:ProfileMetric[] = [
+    {label:'Level',icon:'crown',value:level},
+    ...(vitals ? [{label:'HP',icon:'heart' as const,value:vitals.hp+'/'+vitals.maxHp,tone:'text-hp'}] : []),
+    ...(vitals?.guard !== undefined ? [{label:'Guard',icon:'shield' as const,value:vitals.guard,tone:'text-guard'}] : []),
+    ...(vitals?.energy !== undefined ? [{label:'Energy',icon:'bolt' as const,value:vitals.energy,tone:'text-energy'}] : []),
+    {label:'Deck size',icon:'cards',value:cards},
+  ];
+  return <div className="profile-stats-grid">
+    <MetricPanel title="Current stats" rows={current} />
+    {run && <MetricPanel title={practice ? 'This practice' : 'This run'} rows={[
+      {label:'Enemies defeated',icon:'skull',value:run.heroesSlain},
+      {label:'Waves cleared',icon:'sword',value:run.wavesCleared},
+      {label:'Regions conquered',icon:'shield',value:run.regionsConquered},
+      {label:'Turns played',icon:'arrowhead',value:run.turns},
+    ]} />}
+    <MetricPanel title="Story totals" {...(totals && {detail:'Tracked since '+totals.trackedSince})} rows={totals ? [
+      {label:'Runs completed',icon:'crown',value:totals.storyRunsCompleted},
+      {label:'Enemies defeated',icon:'skull',value:totals.enemiesKilled},
+      {label:'Waves cleared',icon:'sword',value:totals.wavesCleared},
+      {label:'Regions conquered',icon:'shield',value:totals.regionsConquered},
+    ] : []} />
+  </div>;
+}
+
 // --- DECK LIST ---
 /** A titled deck shown as real cards, one per name, with an xN count. */
 export const ProfileDeck = ({ title, note, cards, children, compact = false }: {
@@ -66,10 +109,10 @@ export const ProfileDeck = ({ title, note, cards, children, compact = false }: {
     {children}
     <div className={`profile-decklist${compact ? ' profile-decklist--compact' : ''}`}>
       {stackDeck(cards).map(({ id, count }) => (
-        <div key={id} className="profile-deck-card" role="img" aria-label={`${getCard(id).name} x${count}`}>
-          <div inert aria-hidden="true">
-            <CardView cardId={id} size="offer" />
-          </div>
+        <div key={id} className="profile-deck-card" role={compact ? 'group' : 'img'} aria-label={`${getCard(id).name} x${count}`}>
+          {compact ? <CardView cardId={id} size="offer" isPreview /> : (
+            <div inert aria-hidden="true"><CardView cardId={id} size="offer" /></div>
+          )}
           <b className="profile-deck-count">x{count}</b>
         </div>
       ))}

@@ -4,6 +4,8 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { SkillGlyph } from './SkillGlyph';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
+import { FantasyOrnament } from '../ui/FantasyOrnament';
+import '../ui/fantasyFrame.css';
 import type { CharacterState } from '../../../shared/game/character';
 import {
   branchNames,
@@ -36,12 +38,14 @@ export function SkillTree({
 }) {
   const [branch, setBranch] = useState<number | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const [hover, setHover] = useState<Detail | null>(null);
   const chart = useRef<HTMLDivElement>(null);
   const popover = useRef<HTMLDivElement>(null);
   const headingId = useId();
   const heights = branch === null ? overviewHeights : focusedHeights;
   const picks = character.skillPicks ?? [];
-  const active = detail?.pick;
+  const shown = detail ?? hover;
+  const active = shown?.pick;
   const effect = active ? skillEffectOf(active) : undefined;
   const purchases = active ? skillPurchases(character, active) : undefined;
   const local = picks.filter((p) => p.branch === active?.branch);
@@ -50,8 +54,8 @@ export function SkillTree({
   useLayoutEffect(() => {
     const box = chart.current;
     const tip = popover.current;
-    if (!detail || !box || !tip) return;
-    const { target } = detail;
+    if (!shown || !box || !tip) return;
+    const { target } = shown;
 
     /** Prefer above the node, then below, then a free side; clamp the panel inside the chart. */
     function place() {
@@ -86,17 +90,18 @@ export function SkillTree({
       observer.disconnect();
       box.style.removeProperty('--skill-detail-height');
     };
-  }, [detail]);
+  }, [shown]);
 
   /** Open details, purchasing the path first when the circle is reachable. */
   function activate(pick: SkillPick, target: SVGGElement) {
     playSound('runeClick', 1, 0.72);
     // TWO-CLICK BUY: the first click only selects (shows the tooltip);
     // clicking the selected circle again spends the point.
+    const chosen = detail?.pick;
     const isSelected =
-      active?.branch === pick.branch &&
-      active.tier === pick.tier &&
-      active.slot === pick.slot;
+      chosen?.branch === pick.branch &&
+      chosen.tier === pick.tier &&
+      chosen.slot === pick.slot;
     const ownedRank = skillRank(
       picks.filter((p) => p.branch === pick.branch),
       pick.tier,
@@ -129,6 +134,7 @@ export function SkillTree({
             onClick={() => {
               setBranch(b);
               setDetail(null);
+              setHover(null);
             }}
           >
             {b === null ? (
@@ -152,13 +158,13 @@ export function SkillTree({
         ref={chart}
         className="cs-skill-chart" data-detail-open={!!detail}
         onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) setDetail(null);
+          if (!e.currentTarget.contains(e.relatedTarget)) { setDetail(null); setHover(null); }
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Escape' && detail) {
+          if (e.key === 'Escape' && shown) {
             e.preventDefault();
             e.stopPropagation();
-            setDetail(null);
+            setDetail(null); setHover(null);
           }
         }}
       >
@@ -168,7 +174,7 @@ export function SkillTree({
           viewBox={branch !== null ? '0 -48 265 114' : '-219 -218 438 229'}
           role="group"
           aria-label="Skill paths"
-          onClick={() => setDetail(null)}
+          onClick={() => { setDetail(null); setHover(null); }}
         >
           <defs>
             {/* WARM PLATE: the amber wash behind every learned circle. */}
@@ -239,6 +245,9 @@ export function SkillTree({
                         aria-label={label}
                         className="cs-click-node"
                         data-owned={r > 0}
+                        onPointerEnter={e => { if (e.pointerType === 'mouse') setHover({pick,target:e.currentTarget}); }}
+                        onPointerLeave={() => setHover(null)}
+                        onFocus={e => { if (e.currentTarget.matches(':focus-visible')) setHover({pick,target:e.currentTarget}); }}
                         onClick={(e) => {
                           e.stopPropagation();
                           activate(pick, e.currentTarget);
@@ -250,7 +259,6 @@ export function SkillTree({
                           }
                         }}
                       >
-                        <title>{label}</title>
                         <circle
                           cx={node.x}
                           cy={heights[t]}
@@ -303,13 +311,15 @@ export function SkillTree({
             );
           })}
         </svg>
-        {detail && active && (
+        {shown && active && (
           <div
             ref={popover}
-            className="cs-node-detail"
-            role="group"
+            className="cs-node-detail fantasy-float"
+            data-hover={!detail || undefined}
+            role={detail ? 'group' : 'tooltip'}
             aria-labelledby={headingId}
           >
+            <FantasyOrnament />
             <div className="cs-skill-badge" aria-hidden="true">
               <svg viewBox="0 0 24 24"><SkillGlyph pick={active} /></svg>
               {/* LOCK: covers the badge until the circle can be bought; gone once it's available. */}
@@ -328,7 +338,7 @@ export function SkillTree({
                 <p className="cs-skill-requirement">{purchases.message}</p>
               )}
               {/* ACTIONS: small text buttons in one row; full wording lives in the tooltip/label. */}
-              {rank > 0 && (
+              {detail && rank > 0 && (
                 <div className="cs-node-actions">
                   {rank < skillCap(active.tier) && !!purchases?.steps.length && (
                     <button
@@ -355,14 +365,14 @@ export function SkillTree({
                 </div>
               )}
             </div>
-            <button
+            {detail && <button
               className="cs-tip-close"
               type="button"
               aria-label="Close circle details"
-              onClick={() => setDetail(null)}
+              onClick={() => { setDetail(null); setHover(null); }}
             >
               ×
-            </button>
+            </button>}
           </div>
         )}
       </div>

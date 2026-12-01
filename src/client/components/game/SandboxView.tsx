@@ -46,7 +46,7 @@ export type AtlasTrainingVisit = {
 };
 
 /** Opens configuration or starts an isolated atlas visit for the admin. */
-export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasVisit?: AtlasTrainingVisit }) => {
+export const SandboxView = ({ onExit, atlasVisit, onVisitCleared }: { onExit: () => void; atlasVisit?: AtlasTrainingVisit; onVisitCleared?: () => void }) => {
   const access = useUnlocks();
   const canRandomFight = canRollDummies(dummyHeroes(access));
   const {
@@ -66,6 +66,8 @@ export const SandboxView = ({ onExit, atlasVisit }: { onExit: () => void; atlasV
     () => visit?.bossArena ? bossArenaOf(visit.heroes) ?? null : visit ? null : undefined,
   );
   useEffect(() => { if (visit) summon(visit.heroes, visit.bossArena); }, [visit, summon]);
+  const clearedVisit = !!visit && !!combat && combat.player.hp > 0 && (pendingHorde !== null || combat.heroes.length === 0 && combat.slain > 0);
+  useEffect(() => { if (clearedVisit) onVisitCleared?.(); }, [clearedVisit, onVisitCleared]);
   const [isConfirmingExit, setIsConfirmingExit] = useState(false);
   const [isDeckOpen, setIsDeckOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);

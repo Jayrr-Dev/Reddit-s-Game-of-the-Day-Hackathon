@@ -1,0 +1,15 @@
+.outdoor-trail-plan { overflow:hidden; border-radius:inherit; --trail-ground:#b1b186; --trail-verge:#838b65; --trail-ink:#4e5b42; }
+.outdoor-trail-plan[data-land='woods'] { --trail-ground:#8a9b78; --trail-verge:#627b58; --trail-ink:#414f37; }
+.outdoor-trail-plan[data-land='peak'] { --trail-ground:#bbb2a2; --trail-verge:#a09383; --trail-ink:#655b50; }
+.outdoor-trail-ground { fill:var(--trail-ground); }
+.outdoor-trail-verge { fill:var(--trail-verge); opacity:.34; }
+.outdoor-trail-texture, .outdoor-trail-ridge { fill:none; stroke:var(--trail-ink); opacity:.22; }
+.outdoor-trail-ridge { stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.outdoor-trail-rock { fill:#b4aa8c; stroke:var(--trail-ink); opacity:.65; }
+.outdoor-trail-tree ellipse { fill:var(--trail-ink); opacity:.33; }
+.outdoor-trail-tree path:first-of-type { fill:none; stroke:#664e38; stroke-width:4; stroke-linecap:round; }
+.outdoor-trail-tree path:last-of-type { fill:var(--trail-verge); stroke:var(--trail-ink); stroke-width:1.25; stroke-linejoin:round; }
+.outdoor-trail-network path { stroke-linecap:round; stroke-linejoin:round; }
+.outdoor-trail-network .village-side-path-edge { stroke-width:14px; }
+.outdoor-trail-network .village-side-path { stroke-width:10px; }
+.outdoor-trail-network [data-closed] { opacity:.45; }

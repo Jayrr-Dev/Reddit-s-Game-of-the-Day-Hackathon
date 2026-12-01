@@ -9,7 +9,7 @@
   color: var(--color-ink);
   background: var(--color-surface);
 }
-.local-area-header, .local-area-footer {
+.local-area-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -41,10 +41,9 @@
 .local-area-door-button:focus-visible { outline: 2px solid #4c3021; outline-offset: 3px; border-radius: 50%; }
 .local-area-header h1 { font: 700 clamp(1rem, 4vw, 1.45rem)/1.15 Georgia, serif; margin: 0; }
 .local-area-header small, .local-area-inspection { color: var(--color-accent); font-size: .72rem; }
-.local-area-footer { justify-content: flex-end; flex-wrap: wrap; }
-.local-area-footer:empty { display: none; }
-.local-area-footer button { width: auto; padding-inline: .95rem; font-size: .8rem; }
-.local-area-inspection { margin-right: auto; }
+.local-area-action { position: absolute; inset: auto .6rem .6rem auto; z-index: 3; }
+.local-area-action button { width: auto; padding-inline: .95rem; font-size: .8rem; }
+.local-area-inspection { background: #2a1d19e8; border-radius: .2rem; padding: .3rem .5rem; }
 .local-area-chart {
   flex: 1;
   position: relative;
@@ -288,6 +287,5 @@
 }
 .local-area-map[data-terrain='village'] .local-area-pin[data-fork] > small { position: absolute; top: calc(50% + 35px); }
 @media (max-width: 360px) {
-  .local-area-footer { gap: .3rem; }
-  .local-area-footer button { padding-inline: .8rem; }
+  .local-area-action button { padding-inline: .8rem; }
 }

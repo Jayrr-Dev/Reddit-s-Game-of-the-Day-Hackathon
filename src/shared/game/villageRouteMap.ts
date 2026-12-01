@@ -9,8 +9,8 @@ export function villageRouteLayout(input: readonly AreaMapNode[]): { nodes: Area
   const x = (room: number) => room === 0 ? 20 : room === 2 ? 80 : 50;
   const nodes = input.map(node => {
     if (node.kind === 'battle') return {...node, x:50, y:node.battle === 0 ? 81 : 16};
-    if (node.kind === 'building') return {...node, x:x(node.room ?? 1),y:57};
-    return {...node, x:x(lane(node)), y:node.kind === 'skirmish' ? 42 : 29};
+    if (node.kind === 'building') return {...node, x:x(node.room ?? 1),y:node.room === 1 ? 44 : 57};
+    return {...node, x:x(lane(node)), y:node.kind === 'skirmish' ? 37 : 24};
   });
   const first = nodes.find(node => node.kind === 'battle' && node.battle === 0);
   const patrol = nodes.find(node => node.kind === 'battle' && node.battle === 1);

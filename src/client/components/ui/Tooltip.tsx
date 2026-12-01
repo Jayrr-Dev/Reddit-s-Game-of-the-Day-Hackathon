@@ -13,9 +13,12 @@
 // ===================================================================
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useRef,
   useState,
+  type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -33,6 +36,9 @@ import {
   TRIGGER_GAP,
   type FloatingPlacement,
 } from '../../lib/floatingPlacement';
+
+/** Opts inspection cards into keyboard access for inline rule definitions. */
+export const TooltipKeyboardAccess = createContext(false);
 
 // --- TYPES ---
 export type TooltipContent = {
@@ -208,6 +214,7 @@ export const Tooltip = ({
   /** Space between the label and the trigger (px). */
   gap?: number;
 }) => {
+  const keyboardAccess = useContext(TooltipKeyboardAccess);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [labelHost, setLabelHost] = useState<Element | null>(null);
   const triggerRef = useRef<HTMLSpanElement>(null);
@@ -306,6 +313,12 @@ export const Tooltip = ({
             : content.title
         }
         {...(isPopover ? popoverHandlers : hoverHandlers)}
+        {...(keyboardAccess && !isPopover ? {
+          tabIndex: 0,
+          onFocus: () => showAfter(0),
+          onBlur: hide,
+          onKeyDown: (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); hide(); } },
+        } : {})}
         onContextMenu={(event) => event.preventDefault()}
         className={`pointer-events-auto ${isInline ? 'inline' : 'inline-flex'}`}
       >

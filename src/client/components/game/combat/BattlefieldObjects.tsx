@@ -8,6 +8,7 @@ import type { AimState } from '../../../hooks/useCombatControls';
 import { HERO_ROW_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { Combatant, HeroRow } from '../../../../shared/game/types';
 import { useEffect, useId, useRef, useState } from 'react';
+import { elementalStacks } from '../../../../shared/game/combatant';
 import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldSlotOf, iceWardGuard, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
 import iceBeaconImage from '../../../assets/table/ice-beacon.svg';
 import iceWardImage from '../../../assets/table/ice-ward.svg';
@@ -107,10 +108,10 @@ function BarrelBlast({ uid }: { uid: number }) {
 }
 
 /** Show armed ground traps and their remaining charges without putting a target over the enemy. */
-function TrapMarker({ object, row, aim, onTarget, onDisarm }: {
-  object: FieldObject; row: HeroRow; aim: AimState; onTarget: () => void; onDisarm?: (() => void) | undefined;
+function TrapMarker({ object, row, aim, onTarget, onDisarm, player }: {
+  object: FieldObject; row: HeroRow; aim: AimState; onTarget: () => void; onDisarm?: (() => void) | undefined; player?: Combatant | undefined;
 }) {
-  const trap = trapPayload(object.kind);
+  const trap = trapPayload(object.kind, player);
   if (!trap) return null;
   const name = FIELD_OBJECTS[object.kind].name;
   const action = trap.pin ? 'Pins the enemy for **' + trap.pin + ' turns**. It can still attack.'
@@ -371,7 +372,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const countdown = 'Loses **1 Trigger** per hit and at the end of your turn.';
   const damage = fieldObjectDamage(object.kind, player);
   const description = isMatchbox ? 'At 0 Trigger, gain **4 Energy** and draw **4 cards** at the start of your next turn.\n' + countdown
-    : isCryobomb ? 'Deals **' + damage + ' Ice damage** and applies **' + FIELD_OBJECTS.cryobomb.frost + ' Frost** within two tiles in a diamond around the bomb when Trigger reaches 0.\n' + countdown
+    : isCryobomb ? 'Deals **' + damage + ' Ice damage** and applies **' + elementalStacks(FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0), 'frost', player) + ' Frost** within two tiles in a diamond around the bomb when Trigger reaches 0.\n' + countdown
     : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' + (object.kind === 'iceBenny' ? 'the nearest adjacent enemy.' : 'adjacent enemies.') + '\n' + countdown
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown
     : isWard ? 'Grants **' + support + ' Guard** whenever Trigger ticks down.\nUnused Guard expires when your next turn starts.\n' + countdown
@@ -426,7 +427,7 @@ export function BattlefieldObjects({
         const tile = fieldSlotOf(object.slot);
         if (!tile) return null;
         if (isTrap(object.kind)) return <div key={object.uid} className="field-object-lane field-object-moving" style={tilePoint(tile.row, tile.col)}>
-          <TrapMarker object={object} row={tile.row} aim={aimOf(object.uid)} onTarget={() => onTapUnit(object.uid)}
+          <TrapMarker player={player} object={object} row={tile.row} aim={aimOf(object.uid)} onTarget={() => onTapUnit(object.uid)}
             onDisarm={onDisarmTrap && (() => onDisarmTrap(object.uid))} />
         </div>;
         const swing = isIceGolem(object.kind) ? active.findLast(event => event.kind === 'iceGolem' && event.uid === object.uid) : undefined;

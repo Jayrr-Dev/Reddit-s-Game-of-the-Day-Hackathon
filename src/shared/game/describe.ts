@@ -16,6 +16,7 @@ import { bonusUsesOf, isSpellpierceOn, volleyHitsOf } from './skills.ts';
 import { getCard, hitsPerPlay, isKeywordOn, type CardId } from './cards.ts';
 import {
   afflictionAmount,
+  elementalStacks,
   scornBonus,
   attackDamage,
   buffedAttackDamage,
@@ -107,8 +108,17 @@ export const sharpshooterLines = (turns?: number): string[] => [
 /** The common keyword on all direct damage rules. */
 export const DAMAGE_INFO: StatusInfo = {
   label: 'Damage',
-  description: 'Deals the listed damage. The icon identifies the type.',
+  description: 'The number shows how much damage the hit deals.',
 };
+
+/** Explains the visible damage amount without making the player decode its icon. */
+export function describeDamageLine(line: string, type = ''): string {
+  const amount = /^Damage\s+(\+?\d+(?:\.\d+)?%?)(?=\s|$)/.exec(line)?.[1];
+  const typed = type ? type.toLowerCase() + ' damage' : 'damage';
+  if (amount?.startsWith('+')) return 'Increases ' + typed + ' by ' + amount.slice(1) + '.';
+  if (amount) return 'Deals ' + amount + ' ' + typed + '.';
+  return type ? 'Deals ' + typed + '. See the card for the amount.' : DAMAGE_INFO.description;
+}
 
 /** Duration in turns, on both printed cards and active effects. */
 export const TURN_INFO: StatusInfo = {
@@ -428,7 +438,7 @@ export const describeCardEffect = (
       const damageOf = target ? attackDamage : buffedAttackDamage;
       const base = effect.amount + (effect.fromAfflictions && target ? totalAfflictionStacks(target) : 0);
       const perHit = imbuedDirectDamage(attacker
-        ? damageOf(cardDamageWithGuard(base, attacker.guard, effect.guardBonus), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge)
+        ? damageOf(cardDamageWithGuard(base, attacker.guard, effect.guardBonus), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element)
         : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
       const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
@@ -444,7 +454,7 @@ export const describeCardEffect = (
     case 'weaken':
       return describeStatusLine(effect, attacker, target);
     case 'frost':
-      return effect.fieldWide ? `Frost ${effect.amount} to every unit` : describeStatusLine(effect, attacker, target);
+      return effect.fieldWide ? `Frost ${elementalStacks(effect.amount, 'frost', attacker)} to every unit` : describeStatusLine(effect, attacker, target);
     case 'malaise':
       return `Malaise ${effect.amount}${areaWord(effect.target)}`;
     case 'pin':
@@ -458,7 +468,7 @@ export const describeCardEffect = (
       if (effect.consumeBleed) {
         if (!target) return 'Consume Bleed';
         const base = target.statuses.bleed * effect.multiplier;
-        const damage = attacker && base > 0 ? attackDamage(base, attacker, cardDef.type, false, 1, cardDef.edge) : base;
+        const damage = attacker && base > 0 ? attackDamage(base, attacker, cardDef.type, false, 1, cardDef.edge, cardDef.element) : base;
         const raw = cardHitOn(target, damage, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills);
         return 'Damage ' + protectedAmount(target, raw);
       }
@@ -1102,7 +1112,8 @@ const describeStatusLine = (
   target?: HeroUnit
 ): string => {
   const amount = attacker
-    ? afflictionAmount(effect.amount, attacker, effect.kind, target)
+    ? effect.kind === 'burn' && effect.self ? elementalStacks(effect.amount, 'burn', attacker)
+      : afflictionAmount(effect.amount, attacker, effect.kind, target)
     : effect.amount;
   return `${STATUS_INFO[effect.kind].label}${areaWord(effect.target)} ${amount}`;
 };
@@ -1116,7 +1127,7 @@ const elementLines = (cardDef: CardDef, attacker?: Combatant): string[] => {
   const onHit = cardDef.element ? ELEMENT_ON_HIT[cardDef.element] : null;
   if (!onHit || hitsPerPlay(cardDef) === 0) return [];
   const { label } = STATUS_INFO[onHit.status];
-  return [`${label} ${onHit.amount + equipmentValue(attacker?.equipment, onHit.status) + (attacker ? scornBonus(attacker, onHit.status) : 0)}`];
+  return [`${label} ${elementalStacks(onHit.amount + equipmentValue(attacker?.equipment, onHit.status) + (attacker ? scornBonus(attacker, onHit.status) : 0), onHit.status, attacker)}`];
 };
 
 /** True when the effect is given to another card (Last Rites' Remove). */
@@ -1223,7 +1234,7 @@ export const describeCardRules = (
     }
     if (effect.kind === 'imbue' && effect.gift.kind === 'damageTrade') return describeImbueGift(effect.gift, cardDef).split('\n');
     if (effect.kind === 'burn' && effect.recastBurn)
-      return ['Consume All Burn', `Burn ${boardBurn ?? 'X'}`, '& Total Burn'];
+      return ['Consume All Burn', `Burn ${boardBurn === undefined ? 'X' : elementalStacks(boardBurn, 'burn', attacker)}`, '& Total Burn'];
     if (effect.kind === 'reap' && cardId === 'reap')
       return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Hex`];
     if (effect.kind === 'reap' && effect.consumeBleed && cardId === 'crimsonSever')
@@ -1291,7 +1302,7 @@ export const describeCard = (
     const support = 'supplyOnEmpty' in item ? [`Energy ${item.supplyOnEmpty.energy}, Draw ${item.supplyOnEmpty.draw}`]
       : 'wrathAura' in item ? ['Wrath ' + item.wrathAura + ' while active']
       : 'triggeredGuard' in item ? ['Guard ' + iceWardGuard(attacker) + ' per Trigger']
-      : 'frost' in item ? ['Frost ' + item.frost + ' · Damage ' + fieldObjectDamage(placement.object, attacker)]
+      : 'frost' in item ? ['Frost ' + elementalStacks(item.frost, 'frost', attacker) + ' · Damage ' + fieldObjectDamage(placement.object, attacker)]
       : placement.object === 'iceBenny' ? ['Ice Slam ' + fieldObjectDamage(placement.object, attacker)] : [];
     const wait = cardDef.waitTurns ? ['Wait ' + cardDef.waitTurns] : [];
     return [`${PLACE_INFO.label} ${placement.count}`, `${TRIGGER_INFO.label} ${item.triggerHits}`, ...support, ...wait, ...uses];

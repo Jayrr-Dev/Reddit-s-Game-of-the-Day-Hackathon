@@ -11,6 +11,7 @@ import {
   WEAKEN_DAMAGE_FACTOR,
   FROST_DAMAGE_PER_STACK,
   BANE_AFFLICTIONS,
+  ELEMENTAL_AFFLICTIONS,
   MOMENTUM_DAMAGE_FACTOR,
   RAMPAGE_MOMENTUM_MULTIPLIER,
   SHARPSHOOTER_DAMAGE_FACTOR,
@@ -29,6 +30,7 @@ import {
 import { equipmentValue, breakEquipment } from './equipmentCatalog.ts';
 import { characterBonuses, healingAmount, withBorrowedStats } from './character.ts';
 import {
+  arcaneFocusPercentOf,
   afflictionResistOf,
   afflictionSkillBonusOf,
   buffPowerBonusOf,
@@ -44,6 +46,7 @@ import type {
   BuffId,
   CardType,
   MeleeEdge,
+  MagicElement,
   Combatant,
   HeroUnit,
   StatusId,
@@ -148,6 +151,18 @@ export const typeBonus = (attacker: Combatant, type?: CardType): number => {
   return buff ? attacker.statuses[buff] : 0;
 };
 
+export const usesLegacyArcaneFocus = (attacker?: Combatant): boolean =>
+  !!(attacker?.legacyArcaneFocus || attacker?.legacyCombatSkills);
+
+/** Arcane Focus scales the applied stack count, not the damage from an active affliction. */
+export const elementalStacks = (amount: number, status: StatusId, attacker?: Combatant): number => {
+  const percent = ELEMENTAL_AFFLICTIONS.has(status) && !usesLegacyArcaneFocus(attacker) ? arcaneFocusPercentOf(attacker?.skillPicks) : 0;
+  return percent ? Math.round((amount * (100 + percent)) / 100) : amount;
+};
+
+export const elementalDamageFactor = (attacker: Combatant | undefined, element?: MagicElement): number =>
+  element && element !== 'healing' && !usesLegacyArcaneFocus(attacker) ? (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100 : 1;
+
 /**
  * How many stacks of `status` land: the base, plus the attacker's Bane
  * and the target's Vex when given (both only boost BANE_AFFLICTIONS).
@@ -164,7 +179,7 @@ export const afflictionAmount = (
   // VIRULENCE skips Hex: Hex belongs to the Curses line.
   return status === 'hex'
     ? boosted
-    : virulentStacks(boosted, attacker.skillPicks);
+    : elementalStacks(virulentStacks(boosted, attacker.skillPicks), status, attacker);
 };
 
 /** Resolve live equipment and trait paths together for combat and previews. */
@@ -308,13 +323,14 @@ export const buffedAttackDamage = (
   type?: CardType,
   isRampage = false,
   hits = 1,
-  edge?: MeleeEdge
+  edge?: MeleeEdge,
+  element?: MagicElement,
 ): number => {
   const withBuffs =
     traitDamage(base, attacker, type, hits) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
-  return Math.max(0, Math.floor(withBuffs * boost));
+  return Math.max(0, Math.floor(withBuffs * boost * elementalDamageFactor(attacker, element)));
 };
 
 export const attackDamage = (
@@ -324,13 +340,14 @@ export const attackDamage = (
   isRampage = false,
   hits = 1,
   edge?: MeleeEdge,
+  element?: MagicElement,
   debuffBonus = 0
 ): number => {
   const withWrath =
     traitDamage(base, attacker, type, hits) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
-  const scaled = withWrath * factor;
+  const scaled = withWrath * factor * elementalDamageFactor(attacker, element);
   const factored =
     attacker.statuses.enfeeble > 0 ? ceilHitDamage(scaled) : Math.floor(scaled);
   const frost = attacker.statuses.frost * FROST_DAMAGE_PER_STACK;

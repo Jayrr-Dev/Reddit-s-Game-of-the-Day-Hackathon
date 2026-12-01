@@ -41,12 +41,16 @@ for (const { day, record, expected } of legacyReplayFixtures) {
   });
 }
 
-void test('a new V4 Story encounter keeps modern skills', () => {
+void test('a V4 Story encounter keeps its issued skill rules', () => {
   const initial = createRun('legacy-rules-check', undefined, 0, 0, [], undefined, 1, undefined, false, 4);
   const next = runReducer(initial, { type: 'chooseStop', option: 0 });
   assert.equal(next.phase.kind, 'combat');
   assert.equal(next.phase.combat.campaignRules, true);
   assert.equal(next.phase.combat.player.legacyCombatSkills, undefined);
+  assert.equal(next.phase.combat.player.legacyArcaneFocus, true);
+  const current = runReducer({ ...initial, spoilsFive: true }, { type: 'chooseStop', option: 0 });
+  assert.equal(current.phase.kind, 'combat');
+  assert.equal(current.phase.combat.player.legacyArcaneFocus, undefined);
 });
 
 

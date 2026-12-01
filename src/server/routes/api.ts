@@ -9,6 +9,8 @@ import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
 import { LOCAL_VILLAGE_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { randomUUID } from 'node:crypto';
+import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
+import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
 import { redisKeys } from '../core/redisKeys';
 import { discardPlayerItem, getItems, offerApple, recordAppleFinds, spendPlayerItem } from '../core/playerItems';
 import { closeHexBoxRun, hexBoxActionDigest, payHexBox } from '../core/playerHexBox';
@@ -120,8 +122,10 @@ api.get('/profile',async c => {
   if(!id)return jsonError(c,401,'Sign in to load your profile');
   const visit = c.req.query('testVisit');
   const adminAlbum = c.req.query('album') === '1' && await isCurrentUserAdmin() ? (isShopVisitId(visit) ? { visit } : {}) : undefined;
-  const [build, progress, items, unlocks] = await Promise.all([getBuild(id), readPlayerProgress(id, adminAlbum), getItems(id), getUnlocks(id)]);
-  return c.json<ProfileResponse>({ build, ...progress, items, unlocks });
+  const [build, progress, items, unlocks, lifetimeStats] = await Promise.all([
+    getBuild(id), readPlayerProgress(id, adminAlbum), getItems(id), getUnlocks(id), readLifetimeStats(id),
+  ]);
+  return c.json<ProfileResponse>({ build, ...progress, items, unlocks, ...(lifetimeStats && { lifetimeStats }) });
 });
 const isShopVisitId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value);
@@ -396,6 +400,9 @@ api.post('/run/finish', async (c) => {
       return jsonError(c, 400, 'The run has a pending Hex Box seal. Resume and include the sealed card before finishing.');
     if (body.runId && finalState.goldVictories.some(win => win.encounter === 'champion'))
       await recordShopBossClear(userId, body.runId);
+
+    if (!verified.testVisit && isBossRecoveryRunId(body.runId) && countsForLifetimeStats(finalState))
+      await recordLifetimeStoryRun(userId, body.runId, finalState.stats, getDailyKey());
 
     const isRanked = !finalState.pandoraEffect && !finalState.carriedCards?.length && await completeRun(dailyKey, userId);
     const [board, streak] = await Promise.all([

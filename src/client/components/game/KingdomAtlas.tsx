@@ -6,7 +6,7 @@ import { RegionalEngraving } from './RegionalEngraving';
 
 export type AtlasMark = 'hold' | 'city' | 'village' | 'bridge' | 'depths' | 'forest' | 'peak' | 'road' | 'crossing';
 export type AtlasPoint = { x: number; y: number };
-export type AtlasLink = { from: AtlasPoint; to: AtlasPoint; state: 'open' | 'future' | 'past' };
+export type AtlasLink = { from: AtlasPoint; to: AtlasPoint; state: 'open' | 'future' | 'past'; detour?: boolean };
 export const ATLAS_WIDTH = 800;
 export const ATLAS_HEIGHT = 900;
 const COAST = 'M201-14 318-18 426 21 496 34 574 23 649 48 707 41 756 62 802 35 837 82 815 138 786 163 777 209 741 239 710 288 730 332 699 373 682 430 647 463 659 513 616 568 625 605 587 639 570 694 532 710 503 770 466 785 445 832 412 851 383 894 347 914 283 913 257 882 217 869 206 834 159 806 179 757 135 731 149 682 117 660 124 604 93 567 117 521 93 473 111 432 80 400 102 360 75 320 111 289 111 248 149 222 126 175 158 141 135 106 169 73 155 24Z';
@@ -150,11 +150,11 @@ export function AtlasInk({seed,links,selected,regionIndex}: {seed:string;regionI
     <g clipPath={`url(#${uid}-coast)`}>
       <rect width="850" height="900" filter={`url(#${uid}-paper)`} opacity=".14" style={{mixBlendMode:'multiply'}}/>
     </g>
-    {links.map(({from,to,state},i)=>{
+    {links.map(({from,to,state,detour},i)=>{
       const dy=(to.y-from.y)*.56;
       const focus= state==='open' && selected?.x===to.x && selected.y===to.y;
       return <path key={i} d={`M${from.x} ${from.y} C${from.x} ${from.y+dy} ${to.x} ${to.y-dy} ${to.x} ${to.y}`}
-        className="atlas-branch" data-state={state} data-selected={focus || undefined} vectorEffect="non-scaling-stroke"/>;
+        className="atlas-branch" data-state={state} data-detour={detour || undefined} data-selected={focus || undefined} vectorEffect="non-scaling-stroke"/>;
     })}
   </svg>;
 }

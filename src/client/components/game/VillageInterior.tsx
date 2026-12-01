@@ -1,9 +1,12 @@
 import forge from '../../assets/terrain/dwarf-forge-hall.webp';
 import shrine from '../../assets/terrain/monastery.webp';
-import { FantasyOrnament } from '../ui/FantasyOrnament';
-import { Button } from '../ui/Button';
+import ruins from '../../assets/terrain/ancient-ruins.webp';
+import crypt from '../../assets/terrain/dungeon.webp';
+import { Glyph } from '../ui/Glyph';
+import { EncounterScene, EncounterImage, EncounterChoice } from './EncounterScene';
+import type { CardId } from '../../../shared/game/cards';
+import { CardView } from './CardView';
 import type { RoomEvent } from '../../../shared/game/conquestAreas';
-import './villageInterior.css';
 
 function InnIllustration() {
   return <svg viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="village-inn-interior">
@@ -32,19 +35,20 @@ const rooms = [
   { heading:'Village Shrine', atmosphere:'Candles gutter in the silence behind the altar.', image:shrine },
 ];
 
-export function VillageInterior({ room, event, onContinue }: {room:number; event?:RoomEvent & {result?:string} | undefined; onContinue:()=>void}) {
-  const place = rooms[room] ?? rooms[0]!;
-  return <section className="village-interior" aria-label={place.heading}>
-    {'image' in place && place.image ? <img className="village-interior-art" src={place.image} alt="" /> : <InnIllustration />}
-    <div className="village-interior-floor">
-      <div className="village-interior-note fantasy-float"><FantasyOrnament />
-        <small>Village route</small>
-        <h1>{place.heading}</h1>
-        <p>{place.atmosphere}</p>
-        {event && <p>{event.detail}</p>}
-        {event?.result && <strong>{event.result}</strong>}
-        <Button variant="menuPrimary" autoFocus onClick={onContinue}>Continue forward</Button>
-      </div>
-    </div>
-  </section>;
+export function RoomEncounter({ building, event, card, onChoice, onContinue }: {
+  building?: number | undefined; event: RoomEvent & {result?:string}; card?: CardId | undefined; onChoice?: ((take:boolean)=>void) | undefined; onContinue:()=>void;
+}) {
+  const place = building === undefined ? undefined : rooms[building];
+  const hex = event.result === 'Found: Hex Box';
+  const art = place ? place.image ? <EncounterImage src={place.image} /> : <InnIllustration />
+    : <><EncounterImage src={event.heal ? shrine : event.reward || hex ? crypt : ruins} />
+        {(event.reward || hex) && <Glyph name={hex ? 'hexBox' : 'cards'} className="encounter-prop" />}</>;
+  return <EncounterScene title={place?.heading ?? event.title} kicker={place ? 'Village stop' : event.secret ? 'Secret encounter' : event.reward ? 'Card cache' : 'Encounter'}
+    art={art} description={<><p>{event.detail}</p>{place && event.title !== place.heading && <p>{event.title}</p>}</>} result={event.result?.startsWith('Found: ') ? <strong className="encounter-found">FOUND</strong> : event.result}>
+    {card && <div className="encounter-reward-card" aria-label="Card found"><CardView cardId={card} size="offer" isPreview /></div>}
+    {onChoice ? <div className="encounter-card-actions">
+      <EncounterChoice label="Take card" onClick={() => onChoice(true)} />
+      <EncounterChoice label="Skip" onClick={() => onChoice(false)} />
+    </div> : <EncounterChoice autoFocus label="Continue" onClick={onContinue} />}
+  </EncounterScene>;
 }

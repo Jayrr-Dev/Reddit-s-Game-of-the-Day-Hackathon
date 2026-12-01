@@ -10,20 +10,23 @@ import type { InventorySlot } from '../../../shared/game/inventory';
 import { useSavedBag } from '../../hooks/useSavedBag';
 import { PlayerName } from '../../lib/playerName';
 import { InventoryPanel } from './inventory/InventoryPanel';
-import { ProfileDeck, ProfileStrip } from './profileParts';
+import { AlbumPanel } from './inventory/AlbumPanel';
+import { ProfileDeck, ProfileStrip, ProfileStats } from './profileParts';
 import { RunCharacterSheet } from './RunCharacterSheet';
+import type { RunStats } from '../../../shared/game/run';
 
-type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'inventory'> & {
-  /** The deck in this fight, listed on the Profile tab. */
+type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' | 'inventory' | 'album'> & {
+  /** The deck in this fight, listed on the Deck tab. */
   deck: readonly CardId[];
   training?: boolean;
+  runStats?: RunStats | undefined;
   artifacts?: readonly RunArtifactId[] | undefined;
 };
 
 /** Run character sheet plus the Profile and Inventory tabs. */
-export const BattleCharacterSheet = ({ deck, artifacts, training = false, ...sheet }: Props) => {
+export const BattleCharacterSheet = ({ deck, artifacts, training = false, runStats, ...sheet }: Props) => {
   const username = useContext(PlayerName);
-  const { items, discard, layout, setLayout, wins, gold } = useSavedBag();
+  const { items, discard, layout, setLayout, carryCards, setCarryCards, wins, gold, lifetimeStats } = useSavedBag();
   const { character, onAction } = sheet;
 
   /** Jewelry is dropped from the character; consumables from the saved bag. */
@@ -38,11 +41,15 @@ export const BattleCharacterSheet = ({ deck, artifacts, training = false, ...she
       profile={
         <>
           <ProfileStrip username={username} wins={wins} gold={gold} />
+          <ProfileStats level={character.level} vitals={sheet.vitals} cards={deck.length} run={runStats} totals={lifetimeStats} practice={training} />
           <RunArtifacts artifacts={artifacts} />
-          <ProfileDeck compact title={training ? 'Training deck' : 'Deck in this fight'}
-            note={training ? 'The cards in your current practice deck.' : 'Every card you carry into this battle.'} cards={deck} />
         </>
       }
+      deck={
+        <ProfileDeck compact title={training ? 'Training deck' : 'Deck in this fight'}
+          note={training ? 'The cards in your current practice deck.' : 'Every card you carry into this battle.'} cards={deck} />
+      }
+      album={<AlbumPanel cards={carryCards} onChange={setCarryCards} />}
       inventory={
         <InventoryPanel
           owner={{ character, bag: items }}

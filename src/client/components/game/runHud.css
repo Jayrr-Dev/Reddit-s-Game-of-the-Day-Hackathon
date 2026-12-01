@@ -1,0 +1,41 @@
+.run-hud { position: relative; z-index: 2; flex: none; min-height: 48px; font-variant-numeric: tabular-nums; }
+.run-hud-back { display: grid; place-items: center; width: 32px; height: 44px; flex: none; color:#edc888; cursor:pointer; }
+.run-hud-back svg { width: 19px; height: 19px; }
+.run-hud-map-tools { display: inline-flex; align-items: center; }
+.run-hud-map-tools:empty { display: none; }
+.run-hud-map-tools .local-area-help { color:#f2ca86; border-color:currentColor; flex:none; }
+.run-map-content { position: relative; flex: 1; display: flex; min-height: 0; width: 100%; isolation: isolate; }
+.run-map-content > * { flex: 1; min-height: 0; }
+.run-map-content > .run-world-overlay { z-index: 3; }
+.run-map-content .local-area-map { min-width: 0; }
+.run-hud .run-hud-progress { display: inline-flex; gap: .42rem; align-items: center; }
+.run-hud-progress > span { display:inline-flex; align-items:center; gap:.17rem; font-weight:750; }
+.run-hud-progress svg { width:17px; height:17px; color:#daba80; flex:none; }
+.run-hud .run-hud-glyph { width: 27px; height: 27px; flex: none; }
+.run-hud .run-hud-world,.run-hud-deck { display: inline-flex; align-items: center; justify-content: center; gap: .22rem;
+  color:#edc888; min-width: 44px; min-height: 44px; padding: .2rem; cursor: pointer; }
+.run-hud-deck > span { font: 800 .86rem var(--font-display); color: #f7e2b8; }
+.run-hud .run-hud-world:hover,.run-hud-deck:hover { color: #fff0bf; }
+.run-hud .run-hud-world:focus-visible,.run-hud-deck:focus-visible { outline: 2px solid #f2c780; outline-offset: -2px; border-radius:.24rem; }
+.run-hud-profile { display: grid; flex:none; place-items: center; width: 44px; height:44px; cursor:pointer; }
+.run-hud-profile img { width: 34px; height:34px; border:1px solid #cb9b60; border-radius:50%; object-fit:cover; }
+.run-hud-profile:focus-visible { outline:2px solid #f2c780; outline-offset:-2px; }
+.run-hud-stat { display: flex; align-items: center; gap: .28rem; font-size: .96rem; font-weight: 800; white-space: nowrap; }
+ .run-hud-metric-glyph { width: 22px; height: 22px; flex:none; }
+.run-hud-score { color:#f1ce8b; }
+.run-hud-score small { font-size: .66rem; }
+.run-close-region { position:absolute; z-index: 5; top:.55rem; right:.55rem; padding:.5rem .75rem; border:1px solid #b89960; border-radius:.24rem; background:#251a20; color:#f1d6a0; cursor:pointer; }
+@media(max-width: 510px) {
+  .run-hud { padding-inline: .32rem; gap:.2rem; }
+  .run-hud .run-hud-world,.run-hud-deck { min-width: 36px; }
+  .run-hud-back { width: 27px; }
+  .run-hud .run-hud-glyph { width: 24px; height: 24px; }
+  .run-hud-metric-glyph { width: 17px; height: 17px; }
+  .run-hud-score small { display: none; }
+  .run-hud-profile { width:35px; }
+  .run-hud-profile img { width:29px; height:29px; }
+  .run-hud-stat { font-size:.79rem; }
+  .run-hud .run-hud-progress { gap:.2rem; font-size:.7rem; }
+  .run-hud-progress svg { width:14px; height:14px; }
+}
+@media(max-width: 380px) { .run-hud-progress .run-hud-stop { display:none; } .run-hud .run-hud-vitals { gap:.16rem; } }

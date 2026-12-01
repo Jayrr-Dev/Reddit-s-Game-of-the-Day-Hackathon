@@ -14,6 +14,7 @@ import { isCardId } from '../src/shared/game/cards';
 import { allShopJewelryOwned, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
 import { availableCarryCards } from '../src/shared/game/carryCards';
 import { canOpenHexBox, computeScore, isRunAction, isRunOver, replayRun, type RunAction } from '../src/shared/game/run';
+import { addStoryRunToLifetimeStats, countsForLifetimeStats } from '../src/shared/game/lifetimeStats';
 import { EMPTY_UNLOCKS } from '../src/shared/game/unlocks';
 import type { BuyRingResponse, RunProfile, FinishRunResponse, InitResponse, LeaderboardResponse, ProfileResponse, RingShopResponse, StartRunResponse } from '../src/shared/types/api';
 import { getDailyKey } from '../src/shared/utils/dailyKey';
@@ -45,6 +46,7 @@ export function localPreview(): Plugin {
   const hexBoxApprovals = new Map<string, HexBoxApproval>();
   const hexBoxPrizes = new Set<string>();
   const finishedRuns = new Set<string>();
+  const countedLifetimeRuns = new Set<string>();
   const localGold = 1000;
   const snapshot = (): RingShopResponse => {
     const nextEffect = pendingPandoraEffect(wallet);
@@ -188,6 +190,10 @@ export function localPreview(): Plugin {
     const { stats } = run;
     const receipt = runId.slice(BRANCH_RUN_PREFIX.length);
     if (baseline && isRunOver(run)) finishedRuns.add(runId);
+    if (baseline && countsForLifetimeStats(run) && !countedLifetimeRuns.has(runId)) {
+      countedLifetimeRuns.add(runId);
+      profile = { ...profile, lifetimeStats: addStoryRunToLifetimeStats(profile.lifetimeStats, stats, getDailyKey()) };
+    }
     if (baseline && isRunOver(run) && run.sealedHexCard && isBossRecoveryRunId(receipt))
       wallet = releaseHexCard(wallet, receipt, run.sealedHexCard) ?? wallet;
     let bossRecovery: FinishRunResponse['bossRecovery'];
