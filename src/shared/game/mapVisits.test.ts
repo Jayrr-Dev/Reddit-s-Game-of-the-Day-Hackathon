@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { getCard, type CardId } from './cards.ts';
 import { prepareBossRecovery, selectBossRecovery } from './bossRecovery.ts';
 import { readShopWallet, selectCarryCards } from './ringShop.ts';
-import { beginAreaBattle, createRun, localRunGoldSeed, runReducer, sinCurioGold, type RunState } from './run.ts';
+import { beginAreaBattle, createRun, imbueBoxTargets, localRunGoldSeed, runReducer, sinCurioGold, type RunState } from './run.ts';
 import type { AreaBattle, AreaSite } from './conquestAreas.ts';
 import { MAP_VISITS_CONQUEST_VERSION, storyFightTier, storyFightWaves } from './mapVisits.ts';
 import { rollBlacksmithStock } from './sinCurios.ts';
@@ -50,13 +50,13 @@ void test('new fight wave resets combat without healing or losing its permanent 
   assert.deepEqual(next.phase.combat.copies?.gifts, { 0: [gift] });
 });
 
-void test('Blacksmith has four public Imbues and one hidden Imbue; buying the box charges run gold once', () => {
+void test('the Blacksmith box imbues only one exact copy outside combat and charges gold once', () => {
   const stock = rollBlacksmithStock(21);
   assert.equal(stock.length, 5);
   assert.equal(new Set(stock.map(offer => offer.id)).size, 5);
   for (const offer of stock) { assert.equal(offer.kind, 'card'); assert.equal(getCard(offer.id).type, 'imbue'); }
   assert.equal(stock.filter(row => row.kind === 'card' && row.mystery).length, 1);
-  const run = makeRun();
+  const run = makeRun(['arrowShot', 'arrowShot', 'backhand']);
   assert.ok(localRunGoldSeed(run).startsWith('local:'));
   const enter = { type: 'areaCamp', choice: 'explore', room: 1, chooseReward: true } as const;
   const shop = runReducer(run, enter);
@@ -71,10 +71,24 @@ void test('Blacksmith has four public Imbues and one hidden Imbue; buying the bo
   const purchased = runReducer(funded, buy);
   assert.equal(purchased.phase.kind, 'sin-curio');
   assert.equal(purchased.phase.blacksmith?.revealed, box.id);
-  assert.equal(purchased.deck.at(-1), box.id);
+  assert.deepEqual(purchased.deck, funded.deck);
   assert.equal(sinCurioGold(funded) - sinCurioGold(purchased), box.price);
   assert.equal(runReducer(purchased, buy), purchased);
-  const exited = runReducer(purchased, { type: 'sinCurioExit' });
+  const target = imbueBoxTargets(purchased, box.id)[0]!;
+  assert.equal(runReducer(purchased, { type: 'applyImbueBox', index: 999 }), purchased);
+  const applied = runReducer(purchased, { type: 'applyImbueBox', index: target });
+  assert.equal(applied.phase.kind, 'sin-curio');
+  assert.equal(applied.phase.blacksmith?.revealed, undefined);
+  assert.equal(applied.phase.blacksmith?.applied, purchased.deck[target]);
+  assert.equal(Object.keys(applied.deckImbues ?? {}).length, 1);
+  assert.ok(applied.deckImbues?.[target]?.length);
+  assert.equal(runReducer(applied, { type: 'applyImbueBox', index: target }), applied);
+  assert.equal(runReducer(applied, buy), applied);
+  assert.deepEqual(applied.deck, funded.deck);
+  const started = beginAreaBattle(applied, applied.area!);
+  assert.equal(started.phase.kind, 'combat');
+  assert.deepEqual(started.phase.combat.copies?.gifts, applied.deckImbues);
+  const exited = runReducer(applied, { type: 'sinCurioExit' });
   assert.equal(exited.phase.kind, 'area-camp');
   assert.equal(runReducer(exited, enter), exited);
 });

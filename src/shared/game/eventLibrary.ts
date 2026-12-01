@@ -2,7 +2,7 @@
 import { ELEMENTAL_HIT_CONQUEST_VERSION, ROOM_EVENTS, ROOM_SECRET_EVENTS, VILLAGE_EVENTS, type RoomEvent } from './conquestAreas.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { PANDORA_RUN_COPY, PANDORA_RUN_EFFECTS } from './pandora.ts';
-import { SIN_CURIO_SCENES } from './sinCurios.ts';
+import { BLACKSMITH_BOX_NAME, SIN_CURIO_SCENES } from './sinCurios.ts';
 import { HELL_ARTIFACTS } from './hellArtifacts.ts';
 import { SIN_CURIO_NAMES } from './sinCurios.ts';
 import { areaTerrain, type AreaTerrain } from './areaMap.ts';
@@ -119,8 +119,8 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
         {label:'Explore',detail:'Look around. You could find the Pilgrim Hearth amulet.'},
         {label:'Manage stash',detail:'Set cards aside until the next rest site.'}]};
     if (i === 1) return {...roomRow(room,'Area','village-1','Village'), description:'An Imbue merchant tends the forge.',
-      character:'Usually Sloth the Unmoving', choices:[{label:'Browse Imbues',detail:'Buy a card with run gold.'},
-        {label:'Buy Imbue Pandora’s Box',detail:'Open one random Imbue card.'},leave]};
+      choices:[{label:'Browse Imbues',detail:'Buy a card with run gold.'},
+        {label:'Buy ' + BLACKSMITH_BOX_NAME,detail:'Reveal a random Imbue and apply it to one compatible deck card here.'},leave]};
     return roomRow(room,'Area','village-'+i,'Village');
   }),
   ...atlasCurios,

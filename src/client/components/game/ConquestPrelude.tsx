@@ -15,7 +15,7 @@ import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
 import { SpeechBubble } from '../ui/SpeechBubble';
 import { HELL_ARTIFACTS, isHellArtifact, type HellArtifactId } from '../../../shared/game/hellArtifacts';
-import { HELL_HOSTS as HOSTS } from '../../content/sinScenes';
+import { HELL_HOSTS as HOSTS, openingLairPlate } from '../../content/sinScenes';
 import { AtlasInk, AtlasLandmark, landmarkOf, ATLAS_HEIGHT, ATLAS_WIDTH, type AtlasLink, type AtlasPoint } from './KingdomAtlas';
 import { ATLAS_REGIONS } from './AtlasRegions';
 import { WorldAtlas } from './WorldAtlas';
@@ -28,6 +28,7 @@ import { useIsAdmin } from '../../lib/adminRole';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { MapVisitIcon } from './MapVisitIcon';
 import { SinLairMotion } from './SinLairMotion';
+import { SinRoomArt } from './SinRoomArt';
 import './conquestPrelude.css';
 import { WraithMapPin } from './WraithMapPin';
 import { RunHud } from './RunHud';
@@ -450,19 +451,18 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const [host] = pickOne(hashSeed('conquest-sin:' + seed), HOSTS);
   if (accepted) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
     onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;
-  const labelSide = host.side === 'right' ? 'left' : 'right';
   return <section className="sin-prelude prelude-enter" aria-label="A meeting before revival"
-    data-label-side={labelSide} data-host-side={host.side} style={{ '--sin-lair': 'url("' + host.backdrop + '")', '--sin-focus': host.focus } as CSSProperties}>
+    data-label-side="right" data-source-side={host.side} style={{ '--sin-lair': 'url("' + host.backdrop + '")', '--sin-focus': host.focus } as CSSProperties}>
     <div className="sin-prelude-content">
-      <SinLairMotion host={host.name} art={host.backdrop} />
+      {openingLairPlate(host.id)
+        ? <div className="sin-opening-layer"><SinRoomArt sin={host.id} opening /></div>
+        : <SinLairMotion host={host.name} art={host.backdrop} />}
       <div className="sin-lair-art" aria-hidden="true" />
       <div className="sin-host-voice">
         <header className="sin-host-name"><h1>{host.name}</h1><p>{host.lair}</p></header>
-        {/* A centred host fills the middle of the art, so its line drops to the bottom corner and points up at it. */}
-        <SpeechBubble className="sin-line sin-speech-desktop"
-          tail={host.side === 'center' ? 'up-right' : labelSide === 'left' ? 'right' : 'left'}>{host.line}</SpeechBubble>
+        <SpeechBubble className="sin-line sin-speech-desktop" tail="left">{host.line}</SpeechBubble>
       </div>
-      <SpeechBubble className="sin-speech-mobile" tail={labelSide === 'left' ? 'up-right' : 'up-left'}>{host.line}</SpeechBubble>
+      <SpeechBubble className="sin-speech-mobile" tail="up-left">{host.line}</SpeechBubble>
       <div className="sin-artifacts">
         <header><h2>Artifacts from Hell</h2><p>Take one to Earth. This run only.</p></header>
         <ul className="sin-artifact-list">

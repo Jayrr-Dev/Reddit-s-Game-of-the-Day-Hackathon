@@ -16,7 +16,7 @@ import { EncounterChoice, EncounterImage, EncounterScene } from '../EncounterSce
 import { InnIllustration } from '../VillageInterior';
 import { SectionHeading } from '../SectionHeading';
 import { SinRoomArt } from '../SinRoomArt';
-import { HELL_HOSTS, sinFromRoomArt } from '../../../content/sinScenes';
+import { HELL_HOSTS, openingLairPlate, sinFromRoomArt } from '../../../content/sinScenes';
 import { DEV_EVENTS, EVENT_RARITIES, EVENT_TYPES, EVENT_TYPE_COPY, type DevEvent } from './devEvents';
 import './eventLibrary.css';
 
@@ -46,7 +46,9 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
       {result && <button type="button" onClick={() => setResult(undefined)}>Reset preview</button>}
     </div>
     <EncounterScene title={event.title} kicker={event.rarity}
-      art={host ? <ProgressiveImg className="encounter-image" src={host.backdrop} alt="" style={{objectPosition: host.focus + ' center'}}/>
+      art={host ? openingLairPlate(host.id) ? <SinRoomArt sin={host.id} opening />
+        : <ProgressiveImg className="encounter-image sin-opening-art" data-source-side={host.side}
+          src={host.backdrop} alt="" style={{objectPosition: host.focus + ' center'}}/>
         : <EventArt event={event}/>}
       description={<>
         <p>{event.description}</p>
@@ -58,7 +60,7 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
               {HELL_HOSTS.map((entry,index) => <option key={entry.name} value={index}>{entry.name}</option>)}
             </select>
           </label>
-        </> : event.character && <p><strong>Character:</strong> {event.character}</p>}
+        </> : event.character && event.character !== event.title && <p><strong>Character:</strong> {event.character}</p>}
       </>}
       result={result && <span>Preview: {result}</span>}>
       {event.choices.map(choice => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail}
@@ -98,7 +100,9 @@ export function EventLibrary() {
           <button type="button" aria-label={'Preview ' + event.title} onClick={() => setActive(event)}>
             <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/></span>
             <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}</span>
-              <strong>{event.title}</strong>{(event.character || event.location) && <small>{[event.character,event.location].filter(Boolean).join(' · ')}</small>}
+              <strong>{event.title}</strong>
+              {(event.location || (event.character && event.character !== event.title)) &&
+                <small>{[event.character === event.title ? undefined : event.character, event.location].filter(Boolean).join(' · ')}</small>}
             </span>
           </button>
         </li>)}</ul>

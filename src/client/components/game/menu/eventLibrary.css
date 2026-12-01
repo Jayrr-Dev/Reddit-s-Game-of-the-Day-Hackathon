@@ -42,6 +42,8 @@
 .dev-event-host { display:flex; justify-content:center; align-items:center; gap:.55rem; margin-top:.5rem; font-size:.85rem; }
 .dev-event-host select { min-height:2rem; padding:.2rem .45rem; border:1px solid var(--color-edge); border-radius:.25rem;
   background:var(--color-surface-raised); color:var(--color-ink); }
+.sin-opening-art[data-source-side='right'] { transform:scaleX(-1); }
+.sin-opening-art[data-source-side='center'] { transform:translateX(-14%); }
 @media(max-width:650px) {
   .dev-event-preview .encounter-side { width:100%; padding: min(35dvh, 12rem) 1rem 1rem; justify-content:start; }
   .dev-event-preview .encounter-illustration::after { background:linear-gradient(transparent 16%,#171119b2 44%,#171119ed 100%); }

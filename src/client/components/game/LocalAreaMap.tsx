@@ -31,6 +31,7 @@ import { OUTDOOR_AREA_EXIT, roadsideCurios } from '../../../shared/game/roadside
 import { MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFightTier, type MapVisitKind } from '../../../shared/game/mapVisits';
 import { battleNeedsRest, CAMPFIRE_ROOM, outdoorCampfireAvailable } from '../../../shared/game/restSites';
 import { MapVisitIcon } from './MapVisitIcon';
+import { BLACKSMITH_BOX_NAME } from '../../../shared/game/sinCurios';
 
 type Interaction = { battle: number; approach?: AreaApproach; visited: readonly number[]; onVisit: (room: number) => void };
 type Passage = { label: string; kind: 'enter' | 'next' | 'exit'; onProceed: () => void };
@@ -407,7 +408,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
           {classified && visitKind(detailNode,battles) === 'rest' ? <p>{detailNode.room === 0 ? 'Rest to recover 50% max HP, explore, or open your stash.'
             : 'Rest to recover 35% max HP, explore, or open your stash.'}</p>
           : classified && visitKind(detailNode,battles) === 'boss' ? <p>Boss Fight. You will get a Rest Site before you face the boss.</p>
-          : classified && detailNode.kind === 'building' && detailNode.room === 1 ? <p>Buy Imbue cards or an Imbue Pandora’s Box. Sloth usually tends this forge.</p>
+          : classified && detailNode.kind === 'building' && detailNode.room === 1 ? <p>Buy Imbue cards or an {BLACKSMITH_BOX_NAME}.</p>
           : classified && detailNode.kind === 'curio' && detailNode.id !== VAULT_CACHE_ID && !detailNode.destination?.secret
             ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}Discover an event. {detailNode.fork !== undefined || oneWay ? 'Choosing this route closes the other side paths.' : ''}</p>
           : detailNode.kind === 'battle' ? <p>{tier ?? 'Skirmish'}{waves ? ' · ' + waves + (waves === 1 ? ' wave' : ' waves') : ''}{village && detailNode.battle > 0 && !interaction ? '. Clear Gate Watch to unlock this fight.' : ''}</p>

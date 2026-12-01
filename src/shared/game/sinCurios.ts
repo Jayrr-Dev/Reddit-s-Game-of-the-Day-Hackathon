@@ -38,23 +38,27 @@ const PREMIUM = [{ item: 'Rare', weight: 45 }, { item: 'Epic', weight: 40 }, { i
 const SLOTH = [...STANDARD, ...PREMIUM.slice(1).map(({ item, weight }) => ({ item, weight: weight / 5 }))];
 const playable = ALL_CARD_IDS.filter(id => isCardInPlay(id) && !getCard(id).trainingOnly && getCard(id).rarity !== 'basic');
 const BLACKSMITH_BOX_PRICE = 75;
+export const BLACKSMITH_BOX_NAME = 'Imbue Box';
 
 /** The Blacksmith only sells Imbues, including the hidden card in his box. */
-export function rollBlacksmithStock(seed: RngState): SinCurioOffer[] {
+export function rollBlacksmithStock(seed: RngState, compatible: (id: CardId) => boolean = () => true): SinCurioOffer[] {
   const pool = playable.filter(id => getCard(id).type === 'imbue');
+  const eligible = pool.filter(compatible);
+  const boxTiers = SLOTH.filter(tier => eligible.some(card => shopCardRarity(card) === tier.item));
+  const [boxRarity, boxSeed] = boxTiers.length ? pickWeighted(seed, boxTiers) : [undefined, seed] as const;
+  const box = eligible.length ? pickOne(boxSeed, boxRarity ? eligible.filter(card => shopCardRarity(card) === boxRarity) : eligible)[0] : undefined;
+  if (box) pool.splice(pool.indexOf(box), 1);
   const offers: SinCurioOffer[] = [];
-  for (let i = 0; i < 5 && pool.length; i++) {
-    const tiers = i === 4 ? [...STANDARD, ...SLOTH.slice(3)] : STANDARD;
-    const valid = tiers.filter(tier => pool.some(id => shopCardRarity(id) === tier.item));
+  for (let i = 0; i < 4 && pool.length; i++) {
+    const valid = STANDARD.filter(tier => pool.some(id => shopCardRarity(id) === tier.item));
     const [rarity, next] = valid.length ? pickWeighted(seed, valid) : [undefined, seed] as const;
     const [id, after] = pickOne(next, rarity ? pool.filter(card => shopCardRarity(card) === rarity) : pool);
     seed = after;
     pool.splice(pool.indexOf(id), 1);
     const cardRarity = shopCardRarity(id);
-    offers.push(i === 4
-      ? { kind: 'card', id, name: 'Imbue Pandora’s Box', rarity: cardRarity, price: BLACKSMITH_BOX_PRICE, mystery: true }
-      : { kind: 'card', id, name: getCard(id).name, rarity: cardRarity, price: SLOT_PRICE[cardRarity] });
+    offers.push({ kind: 'card', id, name: getCard(id).name, rarity: cardRarity, price: SLOT_PRICE[cardRarity] });
   }
+  if (box) offers.push({ kind: 'card', id: box, name: BLACKSMITH_BOX_NAME, rarity: shopCardRarity(box), price: BLACKSMITH_BOX_PRICE, mystery: true });
   return offers;
 }
 

@@ -27,6 +27,12 @@
   inset: 0;
   background: var(--sin-lair) var(--sin-focus) center / cover no-repeat;
 }
+.sin-prelude[data-source-side="right"] .sin-lair-motion,
+.sin-prelude[data-source-side="right"] .sin-prelude-content::before { transform: scaleX(-1); }
+.sin-prelude[data-source-side="center"] .sin-lair-motion,
+.sin-prelude[data-source-side="center"] .sin-prelude-content::before { transform: translateX(-14%); }
+.sin-opening-layer { position:absolute; inset:0; z-index:-2; overflow:hidden; --sin-layout-width:57cqw; }
+.sin-prelude-content:has(> .sin-opening-layer)::before { display:none; }
 .sin-prelude-content::after {
   content: '';
   z-index: -1;
@@ -65,18 +71,10 @@
 }
 .sin-host-name p { margin: .3rem 0 0; color: #f1cd99; font-size: clamp(.72rem, 2cqw, .9rem); }
 .sin-host-voice .sin-line { padding: .48rem .7rem; font-size: clamp(.78rem, 1.95cqw, .97rem); line-height: 1.35; }
-/* CENTRED HOST: stretch the voice column down the right edge so the line sits on the dais, clear of the boss. */
-@container (min-width: 521px) {
-  .sin-prelude[data-host-side="center"] .sin-host-voice {
-    inset-block-end: clamp(.85rem, 4cqw, 2rem);
-    grid-template-rows: auto 1fr;
-    pointer-events: none;
-  }
-  .sin-prelude[data-host-side="center"] .sin-line { align-self: end; }
-}
 .sin-lair-art { display: none; }
 .sin-speech-mobile { display: none; }
 .sin-artifacts { width: min(45%, 23rem); margin-top: auto; }
+.sin-prelude[data-label-side="right"] .sin-artifacts { align-self: flex-end; }
 .sin-artifacts header { margin-bottom: .45rem; }
 .sin-artifacts h2 { margin: 0; font: 750 1.04rem/1.2 var(--font-display, Georgia, serif); color: #f8d9a5; }
 .sin-artifacts header p { margin: .12rem 0 0; font-size: .7rem; color: #e8cfbb; }
@@ -112,6 +110,7 @@
   .sin-prelude-content::before { background-size: 100% auto; background-position: center top; }
   .sin-prelude-content::after { background: linear-gradient(180deg, #110a186b, transparent 20%, #181022 51%); }
   .sin-lair-art { display: block; width: 100%; aspect-ratio: 1.85; }
+  .sin-opening-layer { bottom:auto; aspect-ratio: 1.85; --sin-layout-width:58cqw; }
   .sin-host-voice { width: min(45%, 11rem); }
   .sin-host-name p { line-height: 1.18; }
   .sin-speech-desktop { display: none; }

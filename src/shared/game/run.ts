@@ -41,6 +41,7 @@ import { isMovementId, move } from './movement.ts';
 import { isSinId, secretAftermath, secretUnlocked, SHRINE_WAVE_FROST, SUN_TRIAL_TURNS, type SecretProgress, type SinId } from './secretEncounters.ts';
 import { goldRewardFor, type GoldVictory } from './gold.ts';
 import { ENVY_SHOP_SLOTS, isSlothAtBlacksmith, rollBlacksmithStock, rollSinCurio, rollSinCurioStock, type SinCurioOffer, type SinCurioScene } from './sinCurios.ts';
+import { canImbueOnto, imbueEffectsOf } from './imbue.ts';
 import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 import { ringInventory, type ShopRingId } from './ringShop.ts';
 import { appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
@@ -80,7 +81,7 @@ export type RunPhase =
   | { kind: 'reward'; offers: CardId[]; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId; bossCardRarity?: BossCardRarity; sealsKingdom?: true }
   | { kind: 'grave' }
   | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[];
-      blacksmith?: { sloth: boolean; revealed?: CardId } }
+      blacksmith?: { sloth: boolean; revealed?: CardId; applied?: CardId } }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
   | { kind: 'altar'; offers: CardId[] }
   | CampPhase
@@ -210,6 +211,7 @@ export type RunAction =
   | { type: 'rerollReward' }
   | { type: 'graveChoice'; choice: GraveChoice }
   | { type: 'sinCurioBuy'; index: number }
+  | { type: 'applyImbueBox'; index: number }
   | { type: 'sinCurioExit' }
   | { type: 'greedChoice'; cardIndex: number | null }
   /** Gives up the march; the score so far stands. */
@@ -848,7 +850,8 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
   if ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && areaTerrain(area.site) === 'village' && roomIndex === 1) {
     const seed = stopSeed(state.dailyKey, 'blacksmith:' + state.attempt + ':' + area.site.name, state.stop);
     return { ...state, phase: { kind: 'sin-curio', sin: 'sloth', explored: phase.explored + 1, visited: [...visited, roomIndex],
-      blacksmith: { sloth: isSlothAtBlacksmith(seed + 17) }, offers: rollBlacksmithStock(seed) } };
+      blacksmith: { sloth: isSlothAtBlacksmith(seed + 17) },
+      offers: rollBlacksmithStock(seed, card => imbueBoxTargets(state, card).length > 0) } };
   }
   const branch = branches.find(candidate => candidate.room === roomIndex);
   if (branch?.skirmish && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
@@ -930,9 +933,31 @@ export function sinCurioGold(state: RunState): number {
 }
 
 export function canBuySinCurio(state: RunState, offer: SinCurioOffer): boolean {
+  if (state.phase.kind === 'sin-curio' && state.phase.blacksmith?.revealed) return false;
   return sinCurioGold(state) >= offer.price && (offer.kind === 'card'
-    ? !isUniqueInDeck(runOwnedCards(state), offer.id)
+    ? offer.mystery ? imbueBoxTargets(state, offer.id).length > 0 : !isUniqueInDeck(runOwnedCards(state), offer.id)
     : !state.character.inventory.some(item => item.id === offer.id));
+}
+
+/** Uses the same restrictions as hand Imbues, against exact copies in the run deck. */
+export function imbueBoxTargets(state: Pick<RunState, 'deck' | 'deckImbues'>, imbueCard: CardId): number[] {
+  const bundle = imbueEffectsOf(imbueCard).map(({ gift }) => ({ gift }));
+  if (!bundle.length) return [];
+  return state.deck.flatMap((target, index) => {
+    const installed = state.deckImbues?.[index] ?? [];
+    return bundle.every(({ gift }, offset) => canImbueOnto(gift, target, [...installed, ...bundle.slice(0, offset)])) ? [index] : [];
+  });
+}
+
+/** Resolve a purchased box once, without adding the imbue card to the deck. */
+function applyImbueBox(state: RunState, index: number): RunState {
+  const { phase } = state;
+  if (phase.kind !== 'sin-curio' || !phase.blacksmith?.revealed || !isIndex(index) ||
+      !imbueBoxTargets(state, phase.blacksmith.revealed).includes(index)) return state;
+  const { revealed, ...blacksmith } = phase.blacksmith;
+  const gifts = imbueEffectsOf(revealed).map(({ gift }) => ({ gift }));
+  return { ...state, deckImbues: { ...state.deckImbues, [index]: [...(state.deckImbues?.[index] ?? []), ...gifts] },
+    phase: { ...phase, blacksmith: { ...blacksmith, applied: state.deck[index]! } } };
 }
 
 function buySinCurio(state: RunState, index: number): RunState {
@@ -945,7 +970,7 @@ function buySinCurio(state: RunState, index: number): RunState {
   return {
     ...state,
     sinCurioSpent: (state.sinCurioSpent ?? 0) + offer.price,
-    ...(offer.kind === 'card' && { deck: [...state.deck, offer.id] }),
+    ...(offer.kind === 'card' && !offer.mystery && { deck: [...state.deck, offer.id] }),
     ...(item && { character: { ...state.character, inventory: [...state.character.inventory,
       { id: item.id, name: item.name, slot: item.slot }] } }),
     phase: { ...phase, offers: phase.offers.map((value, i) => i === index ? null : value),
@@ -1162,6 +1187,8 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         : state;
     case 'sinCurioBuy':
       return buySinCurio(state, action.index);
+    case 'applyImbueBox':
+      return applyImbueBox(state, action.index);
     case 'sinCurioExit':
       return phase.kind !== 'sin-curio' ? state : { ...state, phase: { kind: 'area-camp', explored: phase.explored,
         ...(phase.visited && { visited: phase.visited }) } };
@@ -1307,6 +1334,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
         (value.offerIndex === null || isIndex(value.offerIndex))
       );
     case 'sinCurioBuy':
+    case 'applyImbueBox':
       return 'index' in value && isIndex(value.index) && value.index < ENVY_SHOP_SLOTS;
     case 'sinCurioExit':
       return true;

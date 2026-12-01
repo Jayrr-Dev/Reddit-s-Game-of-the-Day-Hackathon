@@ -85,7 +85,7 @@ export const imbueEffectOf = (cardId: CardId): ImbueEffect | undefined =>
   imbueEffectsOf(cardId)[0];
 
 /** Upgrades granted together by one Imbue card, in printed order. */
-function imbueEffectsOf(cardId: CardId): ImbueEffect[] {
+export function imbueEffectsOf(cardId: CardId): ImbueEffect[] {
   return getCard(cardId).effects.filter((effect): effect is ImbueEffect => effect.kind === 'imbue');
 }
 

@@ -33,7 +33,7 @@ Use Common, Uncommon, Rare, Epic, or Legendary. Review tiers in the Dev catalog 
 - **Boss Fight:** Crown-and-skull crest. Before the named boss wave, players must make one preparation choice. City bosses offer one of three Epic cards; region bosses offer one of three Legendary cards. Boss equipment is separate.
 - **Fight:** Skirmish is 1–5 waves, Regimental is 6–10, and Grand Battle is 11+. Regular Story waves reset combat, not run HP, card removals, or attached Imbues.
 - **Curio:** Draw unseen eligible Event Library entries before repeats. Respect the area's and region's eligibility. Buildings, fixed caches and triggered encounters keep their own rules.
-- **Building:** Fixed place. The Blacksmith sells Imbues and an Imbue-only Pandora’s Box for run gold; Sloth usually tends the forge.
+- **Building:** Fixed place. The Blacksmith sells Imbue cards and an Imbue Box for run gold. The box applies one Imbue to one compatible deck card on the spot, without adding a card that has to be drawn. Sloth usually tends the forge.
 - **Rest Site:** Pick one of Rest, Explore, or Manage Stash. Rest recovers 35% of max HP at a campfire or 50% at an inn. Pilgrim Hearth adds 10 percentage points when equipped. Exploration can reveal an event or an ambush. Stash up to five cards without going below 20 active cards; they return at the next rest site.
 - Enchantments follow the exact card copy through the current run. Album recovery and carry-in preserve the original card, not its applied enchantments. Eligible Imbue cards themselves follow the normal card recovery and carry rules.
 - Sin event art uses a clean room and a separate unit layer. Opening artifact previews let the developer switch among the six actual hosts. Scene choices stay clear of the character.

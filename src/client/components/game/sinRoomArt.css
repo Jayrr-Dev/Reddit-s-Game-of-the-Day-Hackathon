@@ -1,42 +1,83 @@
 /* --- SIN ENCOUNTER LAYERS --- */
-.sin-room-art { position: absolute; inset: 0; display: block; overflow: hidden; pointer-events: none; container-type: size; }
-.sin-room-plate { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sin-room-art {
+  position: absolute; inset: 0; display: block; overflow: hidden; pointer-events: none; container-type: size;
+  --sin-floor: calc(var(--sin-floor-depth, .07) * max(100cqh, 66.6667cqw));
+  --sin-foot: calc(var(--sin-floor) + var(--sin-lift, 0px));
+}
+.sin-room-plate { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
 .sin-room-host {
   display: block; position: absolute; left: var(--sin-layout-x, var(--sin-x));
-  bottom: calc(100% - var(--sin-layout-baseline, var(--sin-baseline)));
-  width: min(80%, calc(var(--sin-scale-unit, 1.15) * 100cqh)); height: var(--sin-layout-scale, var(--sin-scale));
-  transform: translateX(-50%); filter: drop-shadow(0 .12rem .28rem #0c0809a8);
+  --sin-host-width: var(--sin-layout-width, 93cqw);
+  --sin-host-height: min(var(--sin-scale), calc(100cqh - var(--sin-foot) - 2.5cqh));
+  bottom: calc(var(--sin-foot) - var(--sin-host-height) * var(--sin-alpha-padding, 0));
+  width: var(--sin-host-width); height: var(--sin-host-height);
+  transform: translateX(-50%); filter: drop-shadow(0 .08rem .16rem #0c080969);
+}
+.sin-room-host[data-sin-rig] {
+  --sin-host-height: min(var(--sin-scale), calc(100cqh - var(--sin-foot) - 2.5cqh), calc(var(--sin-host-width) / 1.5));
 }
 .sin-room-sprite { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .sin-room-shadow {
   display: block; position: absolute; left: var(--sin-layout-x, var(--sin-x));
-  top: var(--sin-layout-baseline, var(--sin-baseline));
-  transform: translate(-50%,-50%); width: min(41%, 62cqh); height: 8%;
-  background: radial-gradient(ellipse at center,#130c12ab 0%,#130c1269 34%,transparent 72%);
+  bottom: var(--sin-floor); transform: translate(-50%, 49%);
+  width: min(var(--sin-shadow-size, 34cqh), var(--sin-layout-width, 90%)); height: 6.3%;
+  background: radial-gradient(ellipse at center,#130c12dc 0%,#130c1282 31%,transparent 72%);
 }
-/* Full-width preview keeps dialogue on the left and the original staging on the right. */
+.sin-room-art[data-sin-room='lust'] .sin-room-shadow,
+.sin-room-art[data-sin-room='gluttony'] .sin-room-shadow { opacity: .72; }
+.sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) {
+  --sloth-rig-height: min(93cqh, calc(100cqh - var(--sin-foot) - 2.5cqh), calc(var(--sin-layout-width, 93cqw) / 1.5));
+  --sloth-shadow-span: calc(var(--sloth-rig-height) * 1.35 * var(--sloth-room-enlarge, 1.15));
+}
+.sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) .sin-room-host {
+  transform: translateX(-50%) scale(var(--sloth-room-enlarge, 1.15));
+  transform-origin: center 92.6%;
+}
+.sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) .sin-room-shadow {
+  width: var(--sloth-shadow-span); height: 8%; opacity: .72;
+  background: radial-gradient(ellipse at center,#120d10bd 0%,#120d1067 41%,transparent 74%);
+}
+.sin-sloth-paw-shadows {
+  position: absolute; z-index: 2; left: var(--sin-layout-x, var(--sin-x)); bottom: var(--sin-floor);
+  width: var(--sloth-shadow-span); height: 4%; transform: translate(-50%,49%);
+  background:
+    radial-gradient(ellipse 10% 54% at 16% 50%, #120c12d9, #120c1275 52%, transparent 100%),
+    radial-gradient(ellipse 10% 54% at 87.5% 50%, #120c12d9, #120c1275 52%, transparent 100%);
+}
+.sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) .sin-room-host { z-index: 3; }
+.sin-room-art[data-sin-backdrop='forge'] { --sin-floor: 7cqh; }
+.sin-room-art[data-sin-backdrop='opening'] { --sin-floor: calc(var(--sin-floor-depth) * max(100cqh, 56.28cqw)); }
+.sin-room-art[data-sin-backdrop='opening']:is([data-sin-room='greed'], [data-sin-room='lust'], [data-sin-room='gluttony']) .sin-room-plate {
+  transform: scaleX(-1);
+}
+/* Area encounters keep their original layout; the Hell opening reverses the lanes. */
 .dev-event-preview .encounter-scene:has(.sin-room-art) { justify-content: flex-start; }
 .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-side {
-  width: 47%; padding-inline: clamp(.8rem, 3.2vw, 3.15rem); position: relative; z-index: 1;
+  width: 37%; padding-inline: clamp(.8rem, 3vw, 3rem); position: relative; z-index: 1;
 }
-.dev-event-preview .sin-room-art { --sin-layout-x: 74%; }
-.dev-event-preview .sin-room-host { width: min(45%, calc(var(--sin-scale-unit, 1.15) * 100cqh)); }
+.dev-event-preview .sin-room-art { --sin-layout-x: 69%; --sin-layout-width: 60cqw; }
+.dev-event-preview .encounter-scene:has([data-sin-backdrop='opening']) { justify-content: flex-end; }
+.dev-event-preview .sin-room-art[data-sin-backdrop='opening'] { --sin-layout-x: var(--sin-x); }
 .dev-event-preview .sin-room-art[data-sin-original] .sin-room-plate { object-position: right center; }
 .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-illustration::before { z-index: -1; }
 .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-illustration::after {
   background: linear-gradient(90deg,#171119ed 0%,#17111999 32%,transparent 57%);
 }
+.dev-event-preview .encounter-scene:has([data-sin-backdrop='opening']) .encounter-illustration::after {
+  background: linear-gradient(270deg,#171119ed 0%,#17111999 32%,transparent 57%);
+}
 .dev-event-preview .sin-room-art::before {
   content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   backdrop-filter: blur(4px); mask-image: linear-gradient(90deg,#000 0%,#0008 21%,transparent 47%);
 }
+.dev-event-preview .sin-room-art[data-sin-backdrop='opening']::before {
+  mask-image: linear-gradient(270deg,#000 0%,#0008 21%,transparent 47%);
+}
 .dev-event-preview .sin-room-shadow, .dev-event-preview .sin-room-host { z-index: 2; }
-.sin-room-art[data-sin-room='lust'] { --sin-scale-unit: .94; }
-.sin-room-art[data-sin-room='pride'], .sin-room-art[data-sin-room='wrath'] { --sin-scale-unit: .9; }
 .sin-room-sprite[data-sin-staged-idle] { transform-origin: 50% 97%; animation: sin-room-stage-idle 4.8s ease-in-out infinite; }
 @keyframes sin-room-stage-idle { 50% { transform: scale(1.008,1.018); } }
 @media(min-width:681px) {
-  .encounter-scene:has(.sin-room-art) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
+  .encounter-scene:has(.sin-room-art) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
   .encounter-scene:has(.sin-room-art) .encounter-illustration { grid-area: 1 / 2; }
   .encounter-scene:has(.sin-room-art) .encounter-side { grid-area: 1 / 1; }
   .encounter-scene:has(.sin-room-art) .encounter-illustration::after {
@@ -44,6 +85,7 @@
   }
 }
 @media(max-width:680px) {
+  .sin-room-art[data-sin-room='sloth'] { --sloth-room-enlarge: 1.05; }
   .dev-event-preview .encounter-scene:has(.sin-room-art) {
     display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(11rem, 38dvh) auto;
   }
@@ -56,9 +98,9 @@
   .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-illustration::after {
     background: linear-gradient(transparent 82%,#191319 100%);
   }
-  .dev-event-preview .sin-room-art { --sin-layout-x: 53%; }
+  .dev-event-preview .sin-room-art { --sin-layout-x: 50%; --sin-layout-width: 94cqw; }
+  .dev-event-preview .sin-room-art[data-sin-backdrop='opening'] { --sin-layout-x: 42%; --sin-layout-width: 82cqw; }
   .dev-event-preview .sin-room-art::before { display: none; }
-  .dev-event-preview .sin-room-host { width: min(77%, calc(var(--sin-scale-unit, 1.15) * 100cqh)); }
 }
 @media(prefers-reduced-motion:reduce) {
   .sin-room-sprite[data-sin-staged-idle], .sin-room-host .angel-hover { animation: none; }
