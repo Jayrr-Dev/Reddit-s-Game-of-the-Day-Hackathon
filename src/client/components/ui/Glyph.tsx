@@ -54,6 +54,7 @@ export type GlyphName =
   | 'anchor'
   | 'braceShield'
   | 'padlock'
+  | 'hexBox'
   | 'arrowhead'
   | 'ghost'
   | 'cards'
@@ -103,7 +104,14 @@ const FatigueOrb = ({ className }: Pick<GlyphProps, 'className'>) => {
 };
 
 /** Renders one icon from the set, filled with the current text colour. */
-export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'ruleX' ? (
+export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'hexBox' ? (
+  <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+    <path d="m3 10 9-6h16l2 6-2 15H3Z" fill="#272328" stroke="#ba9c83" strokeWidth="1.4" strokeLinejoin="round" />
+    <path d="M3 10h27M11 5 7 10v14m18-19 2 5-1 14M4 24h24" fill="none" stroke="#6e5b54" strokeWidth="1.3" />
+    <path d="m16 12 4 2v5l-4 3-4-3v-5Z" fill="#5f2025" stroke="#ff7371" strokeWidth="1.2" />
+    <path d="m14 16 4 3m0-3-4 3" stroke="#ffe0d9" strokeWidth="1.1" strokeLinecap="round" />
+  </svg>
+) : name === 'ruleX' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true"
     fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
     <path d="m6 6 12 12M18 6 6 18" />

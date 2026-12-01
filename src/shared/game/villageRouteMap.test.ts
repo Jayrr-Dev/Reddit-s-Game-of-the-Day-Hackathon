@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { areaMapNodes, areaVisitCount, type AreaPoint } from './areaMap.ts';
+import { areaBranches, branchMapNodes } from './areaBranches.ts';
+import { buildAreaBattles, type AreaSite } from './conquestAreas.ts';
+import { createRun, runReducer, type RunState } from './run.ts';
+import { villageRouteLayout } from './villageRouteMap.ts';
+
+const site: AreaSite = {kind:'field', map:'Village Green', name:'Border Village', flavour:''};
+const day = 'village-routes';
+void test('new villages have two real encounters without adding waves or changing issued runs', () => {
+  const old = buildAreaBattles(site, day, 1, 0, 8);
+  const battles = buildAreaBattles(site, day, 1, 0, 9);
+  assert.equal(old.length, 1);
+  assert.deepEqual(battles.map(battle => battle.villageStage), ['approach','patrol']);
+  assert.ok(battles.every(battle => battle.waves.length > 0));
+  assert.deepEqual(battles.flatMap(battle => battle.waves), old[0]!.waves);
+  assert.equal(areaVisitCount(site,battles[1]!),0);
+  assert.equal(areaBranches(site,battles[1]!,1,{dailyKey:day,stop:1,attempt:0,version:9}).length,0);
+  const initial = createRun(day, undefined, 0, 0, [], undefined, 1, undefined, false, 9);
+  const camp: RunState = {...initial, area:{site, stop:{...({} as NonNullable<RunState['area']>['stop']),site}, battles, battle:0, wave:0}, phase:{kind:'area-camp',explored:0}};
+  assert.equal(runReducer(camp,{type:'areaCamp',choice:'continue'}),camp);
+  assert.equal(runReducer(camp,{type:'areaCamp',choice:'explore',room:3}),camp);
+  const inn = runReducer(camp,{type:'areaCamp',choice:'explore',room:0});
+  assert.equal(inn.phase.kind,'area-camp');
+  assert.equal(runReducer(inn,{type:'areaCamp',choice:'continue'}),inn);
+  assert.equal(runReducer(inn,{type:'areaCamp',choice:'explore',room:1}),inn);
+  assert.equal(runReducer(inn,{type:'areaCamp',choice:'explore',room:4}),inn);
+  const skirmish = runReducer(inn,{type:'areaCamp',choice:'explore',room:3});
+  assert.equal(skirmish.phase.kind,'combat');
+  assert.equal(skirmish.area?.branchCombat?.room,3);
+  const smithy = runReducer(camp,{type:'areaCamp',choice:'explore',room:1});
+  const patrol = runReducer(smithy,{type:'areaCamp',choice:'continue'});
+  assert.equal(patrol.phase.kind,'combat');
+  assert.equal(patrol.area?.battle,1);
+  const after: RunState = {...camp,area:{...camp.area!,battle:1}};
+  assert.equal(runReducer(after,{type:'areaCamp',choice:'explore',room:0}),after);
+  assert.equal(runReducer(after,{type:'areaCamp',choice:'continue'}).stop,2);
+});
+function orientation(a: AreaPoint,b: AreaPoint,c: AreaPoint) {
+  return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+}
+void test('a village diagram has one connected fork and no crossing paths', () => {
+  for (const dailyKey of [day,'second','third']) {
+    const battles = buildAreaBattles(site,dailyKey,1,0,9);
+    const nodes = branchMapNodes(areaMapNodes(site,battles),site,battles,{dailyKey,stop:1,attempt:0,version:9});
+    assert.deepEqual(nodes.filter(n=>n.kind==='battle').map(n=>n.label), ['Gate Watch','Village Patrol']);
+    const {edges} = villageRouteLayout(nodes);
+    assert.equal(edges.filter(e=>e.fork!==undefined).length,6);
+    assert.equal(edges.filter(e=>e.to.y===6).length,1);
+    for (const [index,a] of edges.entries()) for (const b of edges.slice(index+1)) {
+      assert.ok(!(orientation(a.from,a.to,b.from)*orientation(a.from,a.to,b.to)<0 &&
+        orientation(b.from,b.to,a.from)*orientation(b.from,b.to,a.to)<0), a.id+' crosses '+b.id);
+    }
+  }
+});

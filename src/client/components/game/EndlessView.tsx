@@ -14,6 +14,10 @@ import { MAX_RUN_ACTIONS } from '../../../shared/game/rules';
 import { Button } from '../ui/Button';
 import { MenuBackButton } from '../ui/MenuBackButton';
 import { StatTile } from '../ui/StatTile';
+import { FantasyOrnament } from '../ui/FantasyOrnament';
+import dailyPainting from '../../assets/npcs/sin-curio-wrath.webp';
+import '../ui/fantasyFrame.css';
+import './dailyLanding.css';
 import { VillainRunGame } from './VillainRunGame';
 import { EndlessDraftView } from './EndlessDraftView';
 import { BorrowedPowerChoices } from './BorrowedPowerView';
@@ -186,21 +190,33 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
         onBegin={() => void begin()} />}
     <EndlessDraftTools cards={draft.cards} level={profileLevel} busy={loading} onExit={openMenu} onProfile={() => setPage('profile')} />
   </div>;
-  if (page !== 'battle') return <main className="run-results results-layout endless-menu relative" aria-labelledby="endless-title">
+  if (page !== 'battle') return <main className="daily-landing" aria-labelledby="endless-title">
     <MenuBackButton onClick={onBack} />
-    <header>
-      <h1 id="endless-title">Daily Run</h1>
-      <p className="mt-2 text-sm text-ink-muted">Draft a deck. Survive as many waves as you can.</p>
-    </header>
-    <div className="results-stats" style={{ gridTemplateColumns: resumable || hasDraft ? 'repeat(2, minmax(0, 1fr))' : '1fr' }}>
-      <StatTile label="Best today" value={best + ' cleared'} />
-      {resumable && <StatTile label="Current run" value={'Wave ' + endlessWaveNumber(run)} />}
-      {hasDraft && <StatTile label="Draft" value={draft.cards.length + ' / ' + endlessDraftSize(draft)} />}
-    </div>
-    <div className="results-actions">
-      <Button variant="menuPrimary" onClick={resumable ? () => setPage('battle') : hasDraft ? () => setPage('draft') : startDraft}>
-        {resumable ? 'Resume run' : hasDraft ? 'Resume draft' : 'Draft deck'}
-      </Button>
+    <div className="daily-landing-frame">
+      <FantasyOrnament />
+      <div className="daily-landing-mat">
+        <figure className="daily-landing-art" aria-hidden="true">
+          <img src={dailyPainting} alt="" />
+          <figcaption>Villain Run</figcaption>
+        </figure>
+        <section className="daily-landing-plaque">
+          <header>
+            <span className="daily-landing-kicker">The Endless Trial</span>
+            <h1 id="endless-title">Daily Run</h1>
+            <p>Draft a deck. Survive as many waves as you can.</p>
+          </header>
+          <div className="results-stats" style={{ gridTemplateColumns: resumable || hasDraft ? 'repeat(2, minmax(0, 1fr))' : '1fr' }}>
+            <StatTile label="Best today" value={best + ' cleared'} />
+            {resumable && <StatTile label="Current run" value={'Wave ' + endlessWaveNumber(run)} />}
+            {hasDraft && <StatTile label="Draft" value={draft.cards.length + ' / ' + endlessDraftSize(draft)} />}
+          </div>
+          <div className="results-actions">
+            <Button variant="menuPrimary" onClick={resumable ? () => setPage('battle') : hasDraft ? () => setPage('draft') : startDraft}>
+              {resumable ? 'Resume run' : hasDraft ? 'Resume draft' : 'Draft deck'}
+            </Button>
+          </div>
+        </section>
+      </div>
     </div>
   </main>;
   if (!finished) return <VillainRunGame run={run} onAction={act} onMainMenu={openMenu} endless />;

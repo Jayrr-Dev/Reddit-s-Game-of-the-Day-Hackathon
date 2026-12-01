@@ -46,6 +46,9 @@ void test('Matchbox places on the frontline with Trigger 10 and grants its suppl
   const before = startPlayerTurn(control);
   const after = startPlayerTurn(emptied);
   assert.equal(after.energy - before.energy, 4);
+  assert.equal(before.bonusEnergyGained, undefined);
+  assert.equal(after.bonusEnergyGained, 4, 'show the Matchbox bonus, not the normal refill');
+  assert.equal(startPlayerTurn({ ...emptied, reserve: 9 - before.energy }).bonusEnergyGained, 1, 'only the bonus that fits above the refill');
   assert.equal(before.drawPile.length - after.drawPile.length, 4);
   assert.equal(after.pendingFieldSupply, undefined);
 });

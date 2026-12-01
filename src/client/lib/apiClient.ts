@@ -77,9 +77,13 @@ export const apiClient = {
   init: () => request<InitResponse>('/api/init'),
   leaderboard: () => request<LeaderboardResponse>('/api/leaderboard'),
   startRun: (testVisit?: string, bringCards?: string[], starter?: import('../../shared/game/starters').StarterName) => postJson<StartRunResponse>('/api/run/start', { testVisit, bringCards, starter }),
-  progress: (payload: FinishRunRequest) => postJson<{saved: boolean}>('/api/run/progress', payload),
+  progress: (payload: FinishRunRequest) => postJson<{ saved: boolean; sealAction?: import('../../shared/game/run').SealHexBoxAction }>('/api/run/progress', payload),
   finishRun: (payload: FinishRunRequest) =>
     postJson<FinishRunResponse>('/api/run/finish', payload),
+  openHexBox: (payload: import('../../shared/game/hexBox').HexBoxRequest) =>
+    postJson<import('../../shared/game/hexBox').HexBoxResponse>('/api/run/hex-box', payload),
+  claimBossRecovery: (payload: { runId: string; cardId: import('../../shared/game/cards').CardId | null }) =>
+    postJson<{ cardId: import('../../shared/game/cards').CardId | null }>('/api/run/recovery', payload),
   saveFeatureFlags: (flags: ConquestFlag) => postJson<ConquestFlag>('/api/admin/feature-flags', flags),
   saveUnitStats: (payload: SaveUnitStatsRequest) =>
     postJson<SaveUnitStatsResponse>('/api/admin/unit-stats', payload),

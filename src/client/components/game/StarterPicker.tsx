@@ -14,6 +14,8 @@ import { localBuild } from '../../lib/playerBuild';
 import { Button } from '../ui/Button';
 import { MenuBackButton } from '../ui/MenuBackButton';
 import { CarryBagDialog } from './CarryBagDialog';
+import { ClassFrame, ClassSelectionCheck } from './ClassFrame';
+import './classPicker.css';
 import { PileDialog } from './combat/PileDialog';
 
 export function StarterPicker({ accountId, starting, onBack, onConfirm, loadTestShop }: {
@@ -65,11 +67,12 @@ export function StarterPicker({ accountId, starting, onBack, onConfirm, loadTest
     {loading ? <p>Loading decks…</p> : error ? <div role="alert">Could not load your saved decks. <Button variant="menu" onClick={()=>setRetry(retry+1)}>Retry</Button></div> :
     <div className="starter-grid">{starterNames.map(name=>{
       const selected=build.selected===name;
-      return <article key={name} className="starter-option" data-selected={selected}>
+      return <article key={name} className="starter-option class-pick" data-class={name} data-selected={selected}>
         <button type="button" className="starter-select" aria-pressed={selected} aria-label={'Select '+name} disabled={starting} onClick={()=>setBuild({...build,selected:name})}>
+          <ClassFrame name={name} />
           <span className="starter-art" data-style={name} aria-hidden="true"/>
           <span className="starter-copy"><strong>{name}</strong><small>{getCard(signatures[name]).name}</small></span>
-          {selected && <span className="starter-tick" aria-hidden="true">&#10003;</span>}
+          {selected && <ClassSelectionCheck />}
         </button>
         <Button variant="menu" disabled={starting} aria-label={'Inspect '+name+' deck'} onClick={()=>setInspect(name)}>Inspect</Button>
       </article>;

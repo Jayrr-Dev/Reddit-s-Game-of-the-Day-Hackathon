@@ -23,7 +23,7 @@ type Secret = {
 // --- OPTIONAL ENCOUNTERS ---
 const SECRETS: readonly Secret[] = [
   { boss: 'greed', title: 'Gilded Vault', map: 'Royal Court', unlock: 'Find the Door into Gold.',
-    trial: 'Gilded Toll', lore: '“Coin will not tell me what thy wrath is worth. Draw.”',
+    trial: 'Gilded Toll', lore: 'Gold glints through a door left ajar.',
     aftermath: 'Greed returns to Hell, laughing at the first debt he cannot collect.', might: .82, trialMight: .46,
     groups: [['squire', 'archer'], ['shieldmaiden', 'squire'], ['archer', 'rogue'], ['squire', 'priest'], ['shieldmaiden', 'archer']] },
   { boss: 'sloth', title: 'Frozen Hall', map: 'Ice Cave', unlock: 'Clear three Glacier March route stops.',

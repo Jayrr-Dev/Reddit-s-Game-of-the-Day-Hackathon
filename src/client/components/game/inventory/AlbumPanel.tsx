@@ -63,7 +63,7 @@ export function AlbumPanel({ cards, onChange }: {
     </ConfirmDialog>}
     {infoOpen && <ModalDialog title="Card Album" onDismiss={() => setInfoOpen(false)}
       actions={<Button variant="menu" className="col-span-2" onClick={() => setInfoOpen(false)}>Done</Button>}>
-      <p>Keep as many cards as you like. Before starting Story Mode, use Bring a Card to pack up to {MAX_CARRY_CARDS} copies for the run. Originals stay in your Album unless you trash them.</p>
+      <p>Keep up to two copies of each card. Before starting Story Mode, use Bring a Card to pack up to {MAX_CARRY_CARDS} copies for the run. Originals stay in your Album unless you trash them.</p>
     </ModalDialog>}
   </section>;
 }

@@ -1,7 +1,7 @@
 // ===================================================================
 // DEV PANEL
 // The admin-only Dev sheet on the title screen: reference tabs that are
-// not part of the game (every sound, every effect and icon, and the
+// not part of the game (sounds, assets, equipment, and the
 // magic circle generator). The menu
 // only opens it for admins; feature flags are saved by the server.
 // ===================================================================
@@ -11,12 +11,13 @@ import { apiClient } from '../../../lib/apiClient';
 import { MenuPanel } from './MenuPanel';
 import { SoundLibrary } from './SoundLibrary';
 import { AssetLibrary } from './AssetLibrary';
+import { EquipmentLibrary } from './EquipmentLibrary';
 import { MagicCircleLab } from './MagicCircleLab';
 import { TabBar } from '../../ui/TabBar';
 import { SectionHeading } from '../SectionHeading';
 
 // --- TYPES ---
-type LibraryTab = 'sounds' | 'assets' | 'circle';
+type LibraryTab = 'sounds' | 'assets' | 'equipment' | 'circle';
 type DevTab = LibraryTab | 'flags';
 type DevPanelProps = {
   onClose: () => void;
@@ -25,13 +26,14 @@ type DevPanelProps = {
 };
 
 // --- CONSTANTS ---
-const DEV_TABS: readonly DevTab[] = ['sounds', 'assets', 'circle', 'flags'];
-const DEV_TAB_LABELS: Record<DevTab, string> = { sounds: 'Sounds', assets: 'Assets', circle: 'Magic Circle', flags: 'Feature Flags' };
+const DEV_TABS: readonly DevTab[] = ['sounds', 'assets', 'equipment', 'circle', 'flags'];
+const DEV_TAB_LABELS: Record<DevTab, string> = { sounds: 'Sounds', assets: 'Assets', equipment: 'Equipment', circle: 'Magic Circle', flags: 'Feature Flags' };
 
 /** Each tab's content. */
 const DEV_TAB_VIEWS: Record<LibraryTab, () => ReactNode> = {
   sounds: () => <SoundLibrary renderHeading={renderHeading} />,
   assets: () => <AssetLibrary renderHeading={renderHeading} />,
+  equipment: () => <EquipmentLibrary />,
   circle: () => <MagicCircleLab renderHeading={renderHeading} />,
 };
 
@@ -60,7 +62,7 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange }: DevPane
   };
   return (
     <MenuPanel title="Developer tools" onClose={onClose} hideTitle wide>
-      <TabBar ids={DEV_TABS} labels={DEV_TAB_LABELS} tab={tab} onTab={setTab} className="w-full" />
+      <TabBar ids={DEV_TABS} labels={DEV_TAB_LABELS} tab={tab} onTab={setTab} className="w-full max-[420px]:flex! max-[420px]:flex-wrap max-[420px]:[&>button]:min-w-[68px] max-[420px]:[&>button]:flex-1" />
       <div key={tab} className="training-entries w-full" role="tabpanel" aria-label={DEV_TAB_LABELS[tab]}>
         {tab === 'flags' ? <>
           <label className="flex items-center gap-2 rounded border border-edge px-3 py-2 text-sm text-ink">

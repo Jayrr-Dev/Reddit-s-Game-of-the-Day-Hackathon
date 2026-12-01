@@ -7,6 +7,7 @@ const PRACTICE_LINEUPS = new Set(['squireArmy', 'mixedRows', 'archers', 'tankWal
 
 /** Boss escorts follow their boss. Regular lineups need one shared region. */
 export function trainingScenarioRegion(scenario: SandboxScenario): number | undefined {
+  if (scenario.region !== undefined) return scenario.region;
   if (PRACTICE_LINEUPS.has(scenario.id)) return undefined;
   const lead = scenario.leadHeroId ?? scenario.heroIds[0];
   if (lead === undefined) return undefined;

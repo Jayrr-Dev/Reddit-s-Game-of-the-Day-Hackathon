@@ -10,9 +10,10 @@
 .ring-counter-gold, .ring-counter-price { display: inline-flex; align-items: center; justify-content: center; gap: .22rem; white-space: nowrap; }
 .ring-counter-gold {
   position: absolute; z-index: 2; inset-block-start: 4.65rem;
-  padding: .32rem .58rem; border: 1px solid #927041; border-radius: .42rem;
-  background: #201625; color: #ffda8d; font-size: .78rem; font-weight: 750;
+  color: #ffda8d; font-size: clamp(1.05rem, 2.8cqw, 1.38rem); font-weight: 800;
+  text-shadow: 0 1px 4px #140b0b;
 }
+.ring-counter .ring-counter-gold .profile-gold-icon { width: 1.2em; height: 1.2em; }
 .ring-counter .profile-gold-icon { width: .9rem; height: .9rem; flex-shrink: 0; }
 /* Anchor notices to the real shelf height rather than guessing from the item art. */
 .ring-counter-shelf { position: absolute; inset: auto 10% 8%; }
@@ -59,7 +60,7 @@
 .shop-card-back-seal { fill: var(--color-accent); }
 .shop-full-card {
   position: absolute; z-index: 5; bottom: calc(100% + .5rem); left: 50%;
-  transform: translateX(-50%); pointer-events: auto;
+  transform: translateX(-50%); pointer-events: auto; padding: .16rem;
 }
 .ring-counter-item:first-child .shop-full-card { left: 0; transform: none; }
 .ring-counter-item:last-child .shop-full-card { left: auto; right: 0; transform: none; }
@@ -89,16 +90,24 @@
 .ring-counter-popover {
   position: absolute; z-index: 4; bottom: calc(100% + .34rem); left: 50%; transform: translateX(-50%);
   width: max-content; max-width: min(14rem, 68cqw); padding: .48rem .62rem;
-  display: grid; gap: .2rem; border: 1px solid var(--item-rim); border-radius: .38rem;
-  background: #211727; color: #f8ead5; box-shadow: 0 .35rem .75rem #120d15ab; pointer-events: auto;
+  display: grid; gap: .2rem; --float-edge: var(--item-rim); pointer-events: auto;
   font-size: .72rem; line-height: 1.3;
 }
 .ring-counter-item:nth-child(-n+2) .ring-counter-popover { left: 0; transform: none; }
 .ring-counter-item:nth-child(n+4) .ring-counter-popover { left: auto; right: 0; transform: none; }
+.ring-counter-item[data-box] .ring-counter-popover { width: min(18rem, 68cqw); max-width: none; }
 .ring-counter-popover strong { font: 800 .9rem/1.15 var(--font-display, Georgia, serif); color: #fff1d6; }
 .ring-counter-popover small { color: var(--item-rim); font-size: .63rem; font-weight: 750; }
 .ring-counter-popover p { font-style: italic; }
-.ring-counter-popover span { color: #f1ca87; }
+.ring-counter-popover:not([data-jewelry]) > span { color: #f1ca87; }
+.ring-counter-popover[data-jewelry] {
+  width: min(15rem, 62cqw);
+  max-width: min(15rem, calc(100vw - 1.1rem));
+  max-height: min(43dvh, 22rem);
+  overflow: auto;
+  padding: .12rem;
+}
+.ring-counter-popover[data-jewelry] .equipment-library-item { min-height: 0; }
 .ring-counter-item[data-box] { --item-rim: #e8ba77; }
 .shop-mystery-art { width: 86%; height: 86%; }
 .shop-mystery {
@@ -283,7 +292,7 @@
 .shop-apple-icon-button[aria-expanded="true"] { background: #3a2930; }
 .shop-apple-icon-button:focus-visible { outline: 2px solid #ffe097; outline-offset: 2px; }
 .shop-apple-icon-button img { display: block; width: 1.32rem; height: 1.32rem; }
-.shop-apple-popover { position: absolute; z-index: 7; bottom: calc(100% + .35rem); left: 0; display: grid; gap: .35rem; width: min(12rem, calc(100vw - 7rem)); pointer-events: auto; padding: .55rem; border: 1px solid #9a754a; border-radius: .45rem; background: #211727; color: #ffedce; box-shadow: 0 .35rem .75rem #120d15b5; }
+.shop-apple-popover { position: absolute; z-index: 7; bottom: calc(100% + .35rem); left: 0; display: grid; gap: .35rem; width: min(12rem, calc(100vw - 7rem)); pointer-events: auto; padding: .55rem; }
 .shop-apple-popover p { margin: 0; line-height: 1.3; }
 .shop-apple-popover .ring-counter-price { justify-self: start; margin: .15rem 0 0; }
 

@@ -976,7 +976,7 @@ void test('a card that costs too much is refused', () => {
 
 void test('Seethe adds one Wrath each play and is removed after its third use', () => {
   let state: CombatState = { ...withHand(fightWith(['seethe']), ['seethe']), energy: 3, drawPile: [], discardPile: [] };
-  assert.ok(describeCard('seethe').includes('Uses 1/3'));
+  assert.ok(describeCard('seethe').includes('Uses 3/3'));
   for (let use = 1; use <= 3; use++) {
     state = playCard(state, 0, 1);
     assert.equal(state.player.statuses.wrath, use);
@@ -2358,8 +2358,9 @@ void test('the last use removes a card from the fight rather than destroying it'
 });
 
 void test('a limited-use card keeps its numbered counter as uses are spent', () => {
-  assert.ok(describeCard('rushPotion').includes(`Uses 1/${EXHAUST_USES}`));
-  assert.ok(describeCard('rushPotion', undefined, undefined, 1).includes(`Uses 2/${EXHAUST_USES}`));
+  assert.ok(describeCard('rushPotion').includes(`Uses ${EXHAUST_USES}/${EXHAUST_USES}`));
+  assert.ok(describeCard('rushPotion', undefined, undefined, 1).includes(`Uses ${EXHAUST_USES - 1}/${EXHAUST_USES}`));
+  assert.ok(describeCard('rushPotion', undefined, undefined, EXHAUST_USES - 1).includes(`Uses 1/${EXHAUST_USES}`));
 });
 
 void test('consumable potions and tonics Exhaust', () => {
@@ -3722,11 +3723,15 @@ void test('Endurance sets turn energy, retention and the cap on energy gains', (
   const traits = { ...createCharacter().traits, endurance: 64 };
   const battle = startCombat({ hp: 60, maxHp: 60, deck: ['bloodPact'], heroIds: ['squire'], might: 1, seed: 1, traits });
   assert.equal(battle.energy, 6);
+  assert.equal(battle.bonusEnergyGained, undefined, 'ordinary refill is not a bonus');
   const capped = playCard({ ...battle, energy: 19 }, 0, -1);
   assert.equal(capped.energy, 20);
+  assert.equal(capped.bonusEnergyGained, 1, 'only the Energy actually gained at the cap');
+  assert.equal(playCard({ ...battle, energy: 20 }, 0, -1).bonusEnergyGained, undefined);
   const finished = finishPlayerTurn(capped);
   assert.equal(finished.reserve, 12);
   assert.equal(startPlayerTurn(finished).energy, 18);
+  assert.equal(startPlayerTurn(finished).bonusEnergyGained, 1, 'reserve and refill do not count');
   assert.equal(playCard({ ...fightWith(['bloodPact']), energy: 9 }, 0, -1).energy, 10);
 });
 void test('an Uncommon Imbue displays only its gift and Destroy', () => {

@@ -1,8 +1,18 @@
 // --- ILLUSION TRAINING JEWELRY ---
 import type { CharacterState, EquipmentSlot } from './character.ts';
+import { ALL_EQUIPMENT } from './equipmentCatalog.ts';
 
 type TrainingItem = { id: string; name: string; slot: EquipmentSlot; flavor: string };
+export const LEGACY_TEST_RING_IDS = [
+  'cinder-band', 'tideglass-ring', 'rook-signet', 'briar-knot', 'quarry-ring',
+  'moonstone-loop', 'bellfounder-band', 'ashwood-ring', 'gatewarden-seal', 'gilt-serpent',
+] as const;
+
+export const RETIRED_AMULET_IDS = ['last-lantern', 'compass-pendant', 'opal-tear', 'ivory-key'] as const;
+export const isRetiredJewelry = (id: string) => [...LEGACY_TEST_RING_IDS, ...RETIRED_AMULET_IDS].some(known => known === id);
+
 export const TRAINING_JEWELRY: readonly TrainingItem[] = [
+  ...ALL_EQUIPMENT.map(item => ({ id: item.id, name: item.name, slot: item.slot, flavor: 'flavor' in item ? item.flavor : '' })),
   { id: 'cinder-band', name: 'Cinder Band', slot: 'ring', flavor: 'Found in the ruined city. The copper survived, but the name inside was worn away.' },
   { id: 'tideglass-ring', name: 'Tideglass Ring', slot: 'ring', flavor: 'A bubble hangs motionless in its sea-glass setting.' },
   { id: 'rook-signet', name: 'Rook Signet', slot: 'ring', flavor: 'Its square face leaves a tower in sealing wax.' },
@@ -24,6 +34,10 @@ export const TRAINING_JEWELRY: readonly TrainingItem[] = [
 /** Add missing replicas to both fresh and previously saved training inventories. */
 export function stockTrainingInventory(character: CharacterState) {
   const owned = new Set(character.inventory.map(item => item.id));
-  const missing = TRAINING_JEWELRY.filter(item => !owned.has(item.id));
-  return [...character.inventory, ...missing.map(({ id, name, slot }) => ({ id, name, slot }))];
+  const missing = TRAINING_JEWELRY.filter(item => !owned.has(item.id) && !isRetiredJewelry(item.id));
+  const inventory = character.inventory.map(item => {
+    const definition = ALL_EQUIPMENT.find(candidate => candidate.id === item.id);
+    return definition ? { ...item, name: definition.name } : item;
+  });
+  return [...inventory, ...missing.map(({ id, name, slot }) => ({ id, name, slot }))];
 }

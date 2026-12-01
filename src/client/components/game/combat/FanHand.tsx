@@ -7,6 +7,7 @@
 // card let go without being played glides back from where it was dropped.
 // ===================================================================
 
+import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../../shared/game/combat';
 import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import {
@@ -33,7 +34,6 @@ import {
   type CardBox,
 } from '../../../hooks/useCardDrag';
 import { useHandIds } from '../../../hooks/useHandIds';
-import { usesSpentOn } from '../../../../shared/game/uses';
 import { CardView, MovementCard } from '../CardView';
 import { LIFT_SCALE } from './DraggedCard';
 import { WaitSeal } from './WaitSeal';
@@ -322,13 +322,13 @@ export const FanHand = memo(function FanHand({
               cardId={cardId}
               fatigue={fatigueAt(combat, index)}
               killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
-              attacker={positionForCard(combat, cardId, index).player}
+              attacker={equipmentHandOwner(combat, index, positionForCard(combat, cardId, index).player)}
               target={soleTargetFor(combat, cardId, index)}
               boardBurn={cardId === 'wraithFlamelance' ? flamelanceBurnTotal(combat.heroes) : undefined}
               size="fan"
               isSelected={index === heldIndex}
               imbues={cardImbuesAt(combat, index)}
-              usesSpent={usesSpentOn(combat.usesSpent, cardId)}
+              usesSpent={equipmentHandUsesSpent(combat, index)}
               repeatRemaining={repeatsRemaining(combat, cardId, combat.copies?.hand[index])}
               isImbueTarget={imbueSlots.includes(index)}
               isImbueAimed={index === imbueAimedSlot}

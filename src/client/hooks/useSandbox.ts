@@ -166,9 +166,11 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
     action.type === 'move';
   if (!isCombatInput || !state.combat || state.pendingHorde) return state;
   const { combat, cleared } = stepSandbox(state.combat, action, state.dummyPractice ? [] : allowed);
+  const equipment = (cleared ?? combat).player.equipment;
+  const equippedCharacter = equipment && equipment !== character.equipment ? { ...character, equipment } : character;
   // Show the emptied field first; the horde follows once the deaths finish.
-  if (cleared) return { ...state, combat: cleared, pendingHorde: { combat, bossFell: state.combat.heroes.some(isBoss) } };
-  return combat === state.combat ? state : { ...state, combat };
+  if (cleared) return { ...state, character: equippedCharacter, combat: cleared, pendingHorde: { combat, bossFell: state.combat.heroes.some(isBoss) } };
+  return combat === state.combat ? state : { ...state, character: equippedCharacter, combat };
 };
 
 // --- PRACTICE SAVE ---

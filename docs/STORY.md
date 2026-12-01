@@ -12,9 +12,7 @@ Writer-facing notes. Contains a protagonist spoiler.
 
 ## The Seven Sins
 
-The Seven Lords of Sin were once mortal. Each proved that no mortal surpassed them in their own sin. Xatan, Sovereign of Hell, granted them their titles and immortality.
-
-Every hundred years, each Lord must prove they are still the greatest sinner in their domain. Those who fail lose their immortality.
+The Seven Lords of Sin were once mortal. Every 100 years, each title is assigned to whoever embodies that Sin most in the world. Xatan, Sovereign of Hell, grants immortality to the Lords. The titles are not won in duels.
 
 In the secret trials they fight to test the player, relieve their boredom, or answer a provocation. Losing a duel sends a Sin back to Hell; it is not a death or a transfer of their title.
 
@@ -22,7 +20,7 @@ The other six Sins barely know the new Lord of Wrath. They can feel the strength
 
 ## The protagonist
 
-**The player is the current Lord of Wrath.** Xatan only recently granted him immortality. He succeeded the previous Wrath, who held the title for seven hundred years, one of the longest reigns in its history. People cannot fathom how a nameless survivor could have unseated him. How the succession happened remains a mystery. The former Lord is a separate person. He guards the Seventh Seal after the other six trials are won and returns to Hell when beaten. The encounter need not say how he still has passage there.
+**The player is the current Lord of Wrath.** Xatan only recently granted him immortality. He was assigned the title at the centennial selection, succeeding the previous Wrath, who held it for seven hundred years. Keep why this nameless survivor embodied Wrath above all others mysterious. The former Lord is a separate person. He guards the Seventh Seal after the other six trials are won and returns to Hell when beaten. The encounter need not say how he still has passage there.
 
 Whenever Wrath dies, he is sent back to Hell. Xatan's gift of immortality lets him return from there and resume his conquest.
 
@@ -37,6 +35,12 @@ People in the world know what happened and understand why he is furious. The pla
 ### Writing reference: Castlevania
 
 In [Castlevania (TV series)](https://en.wikipedia.org/wiki/Castlevania_%28TV_series%29), Dracula seeks vengeance after his wife Lisa is burned as a witch. Wrath shares that motive: grief over his lover's execution drives him against the kingdom. In Villain Run, the people already know why he is furious, while the player learns the story in fragments.
+
+### Raziel and Purgatory
+
+Heaven entrusted Grandangel Raziel with keeping the way into Purgatory secret. The knowledge is in the library at the Veiled Scriptorium. Wraith comes to reach Purgatory and is willing to fight for the way in. What opens the passage remains unrevealed.
+
+Raziel's entrance: “You cannot save her, you know? Your vengeance has no purpose but destruction. You can still turn back. Or I WILL MAKE YOU!”
 
 ## The angel hierarchy
 

@@ -16,6 +16,7 @@ import scene10 from '../assets/terrain/boss/raziel-veiled-scriptorium.webp';
 import scene11 from '../assets/terrain/boss/holy-dragon-sunspire-aerie.webp';
 import scene12 from '../assets/terrain/boss/vael-thunder-gorge-cloud-floor.webp';
 import scene13 from '../assets/terrain/boss/holy-king-crown-basilica.webp';
+import frostwatchArena from '../assets/terrain/boss/frostwatch-north-gate.webp';
 import dawnfireBasilica from '../assets/terrain/boss/dawnfire-basilica.webp';
 import taxiarchArena from '../assets/terrain/boss/mikhael-ruined-citadel.webp';
 
@@ -56,6 +57,7 @@ export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
   grandangelRaziel: { name: 'Veiled Scriptorium', image: scene10, ambience: 'stone', vanishingX: 50, horizon: 41 },
   holyDragon: { name: 'Sunspire Aerie', image: scene11, ambience: 'highland', vanishingX: 50, horizon: 40 },
   tempestWyrm: { name: 'Thunder Gorge', image: scene12, ambience: 'highland', vanishingX: 50, horizon: 43 },
+  heroOfTheNorth: { name: 'Frostwatch North Gate', image: frostwatchArena, ambience: 'highland', vanishingX: 50, horizon: 51 },
   holyKing: { name: 'Crown Basilica', image: scene13, ambience: 'stone', vanishingX: 50, horizon: 40 },
 };
 

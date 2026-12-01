@@ -9,11 +9,13 @@ import { carrySourceLabel } from '../../../../shared/game/carryCards';
 import { describeCard } from '../../../../shared/game/describe';
 import { CardView } from '../CardView';
 import type { InventorySlot } from '../../../../shared/game/inventory';
-import { isShopApple } from '../../../../shared/game/items';
+import { getItem, isShopApple, isWorldKey } from '../../../../shared/game/items';
 import { ShopAppleIcon } from '../menu/ShopAppleIcon';
+import { WorldItemArt } from '../WorldItemArt';
 import { Glyph } from '../../ui/Glyph';
-import { ItemEffect, JewelryIcon } from '../jewelry';
-import { itemBonusSummary, itemFlavor } from '../jewelryCopy';
+import { JewelryIcon } from '../jewelry';
+import { itemBonusSummary } from '../jewelryCopy';
+import { JewelryInfo } from '../JewelryInfo';
 
 // --- TYPES ---
 export type SlotLook = {
@@ -42,20 +44,15 @@ export const slotLook = (slot: InventorySlot): SlotLook => {
       return {
         icon: isShopApple(slot.id)
           ? <ShopAppleIcon item={slot.id} className="inv-glyph" />
-          : <Glyph name={slot.icon} className="inv-glyph" />,
+          : isWorldKey(slot.id) ? <WorldItemArt item={getItem(slot.id)} className="inv-glyph" /> : <Glyph name={slot.icon} className="inv-glyph" />,
         subtitle: `Consumable · ${slot.quantity} owned`,
         details: <p className="cs-item-lore">{slot.description}</p>,
       };
     case 'jewelry':
       return {
-        icon: <JewelryIcon slot={slot.slot} />,
+        icon: <JewelryIcon slot={slot.slot} id={slot.id} />,
         subtitle: `${slot.slot === 'ring' ? 'Ring' : 'Amulet'} · ${itemBonusSummary(slot.id)}`,
-        details: (
-          <>
-            <p className="cs-item-lore">{itemFlavor[slot.id]}</p>
-            <ItemEffect id={slot.id} />
-          </>
-        ),
+        details: <JewelryInfo id={slot.id} name={slot.name} slot={slot.slot} />,
       };
   }
 };

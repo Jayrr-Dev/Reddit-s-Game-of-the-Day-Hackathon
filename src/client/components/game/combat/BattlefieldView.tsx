@@ -11,6 +11,7 @@ import { TaxiarchTactics } from './TaxiarchTactics';
 // ===================================================================
 
 import { BOSS_ENTRANCE_MS, BOSS_LANDING_MS, bossEntranceOf } from '../../../content/bossEntrances';
+import { bossIntroOf } from '../../../content/bossIntros';
 import { memo, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { activeRows, drawColumnOf, rowDepth, sizeOf } from '../../../../shared/game/battlefield';
 import { BATTLEFIELD_COLUMNS } from '../../../../shared/game/rules';
@@ -181,7 +182,7 @@ export const BattlefieldView = memo(function BattlefieldView({
     ? 'animate-field-shake'
     : isHeavyBlow
       ? 'animate-dive-shake'
-      : bossEntrance.entering
+      : bossEntrance.entering && ['sky', 'impact'].includes(bossIntroOf(bossEntrance.entering.heroId).effect)
         ? 'boss-entrance-shake'
         : '';
   const entrance = bossEntrance.entering && bossEntranceOf(bossEntrance.entering.heroId);
@@ -231,6 +232,8 @@ export const BattlefieldView = memo(function BattlefieldView({
               showName={!isDying && unit.uid === nameUid}
               aim={isDying || beforeDeath ? 'idle' : aimOf(unit.uid)}
               pickMarker={isDying ? null : pickMarkerOf(unit.uid)}
+              entering={bossEntrance.entering?.uid === unit.uid}
+              entranceAction={bossEntrance.entering?.uid === unit.uid ? bossEntrance.action : null}
               action={isDying ? null : acting.get(unit.uid) ?? null}
               lastHitId={isDying ? null : lastHitIds.get(unit.uid) ?? null}
               burnHitId={burnHitIds.get(unit.uid) ?? null}

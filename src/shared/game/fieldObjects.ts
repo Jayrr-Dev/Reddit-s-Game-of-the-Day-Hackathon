@@ -1,3 +1,4 @@
+import { equipmentValue } from './equipmentCatalog.ts';
 import type { CardDef, Combatant, CombatState, HeroAttackType, HeroUnit, MeleeEdge } from './types.ts';
 import type { CardId } from './cards.ts';
 import { activeRows, cellsOf, combatRowOf, drawColumnOf, isAloft, isAnchored, isCellOpen, isPinned, preferredRow, rowDepth, rowShifted, type Cell } from './battlefield.ts';
@@ -7,7 +8,7 @@ import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 // --- FIELD OBJECTS ---
 export type OnDeathEffect = { kind: 'damage'; amount: number; target: 'line' | 'adjacent' };
 export type PlaceEffect = { kind: 'place'; count: number; object: 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' };
-export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; triggerCapacity?: number };
+export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; frostBonus?: number; triggerCapacity?: number };
 export type TrapFx = 'spikes' | 'fire' | 'snare';
 export type FieldExplosion = { uid: number; slot: number; targets?: readonly number[]; kind?: 'matchbox' | 'iceWall' | 'iceGolem' | 'iceGolemDeath' | 'iceBeacon' | 'iceWard' | 'iceWardPulse' | 'cryobomb' | 'trap'; turn?: number; mini?: true; guardGranted?: number; triggerLeft?: number; trapFx?: TrapFx };
 export type FieldImpact = { kind: 'card'; cardId: CardId } | { kind: 'enemy'; type: HeroAttackType; edge?: MeleeEdge | undefined; shooterUid?: number } | { kind: 'knockback' } | { kind: 'turnEnd' };
@@ -89,7 +90,13 @@ export const hasFrontlineTrap = (state: CombatState): boolean =>
 
 /** Remove an allied trap without spending charges, energy, or triggering it. */
 export function disarmTrap(state: CombatState, uid: number): CombatState {
-  const trap = state.fieldObjects?.find(unit => unit.uid === uid && isTrap(unit.kind));
+  const object = state.fieldObjects?.find(unit => unit.uid === uid);
+  if (object && !isTrap(object.kind) && equipmentValue(state.player.equipment, 'detonate') && state.equipmentCounters?.detonate !== state.turn &&
+      (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox')) {
+    const fired = detonateFieldObject(state, object);
+    return { ...fired, equipmentCounters: { ...fired.equipmentCounters, detonate: state.turn }, player: { ...fired.player, equipmentDetonated: true } };
+  }
+  const trap = object && isTrap(object.kind) ? object : undefined;
   return trap ? { ...state, fieldObjects: state.fieldObjects?.filter(unit => unit.uid !== uid) ?? [] } : state;
 }
 
@@ -211,9 +218,13 @@ function withWrathAura(state: CombatState, objects: readonly FieldObject[]): Com
 /** Put every object on the field together, or make no changes. */
 export function placeFieldObjects(state: CombatState, effect: PlaceEffect, slots: readonly number[]): CombatState {
   if (!canPlaceFieldObjects(state, effect, slots)) return state;
-  const hitsRemaining = FIELD_OBJECTS[effect.object].triggerHits;
-  const objects: FieldObject[] = slots.map((slot, index) => ({ uid: state.nextUid + index, slot, kind: effect.object, hitsRemaining }));
-  return withWrathAura({ ...state, nextUid: state.nextUid + objects.length }, [...state.fieldObjects ?? [], ...objects]);
+  const kind = isTrap(effect.object) ? 'trap' : 'trigger';
+  const extra = state.equipmentCounters?.[kind] !== state.turn && !state.equipmentAutomatic ? equipmentValue(state.player.equipment, kind) : 0;
+  const frostBonus = effect.object === 'cryobomb' && !state.equipmentAutomatic && state.equipmentCounters?.frostSacristan !== state.turn ? equipmentValue(state.player.equipment, 'frostSacristan') * 2 : 0;
+  const downside = kind === 'trigger' ? equipmentValue(state.player.equipment, 'detonate') + (frostBonus ? 1 : 0) : 0;
+  const hitsRemaining = Math.max(1, FIELD_OBJECTS[effect.object].triggerHits + extra - downside);
+  const objects: FieldObject[] = slots.map((slot, index) => ({ uid: state.nextUid + index, slot, kind: effect.object, hitsRemaining, ...(frostBonus && { frostBonus }), ...((extra || downside) && { triggerCapacity: hitsRemaining }) }));
+  return withWrathAura({ ...state, ...((frostBonus || extra) && { equipmentCounters: { ...state.equipmentCounters, ...(frostBonus && { frostSacristan: state.turn }), ...(extra && { [kind]: state.turn }) } }), nextUid: state.nextUid + objects.length }, [...state.fieldObjects ?? [], ...objects]);
 }
 
 /** Slide an armed trap one row at a time, including under a grounded enemy. */
@@ -497,7 +508,7 @@ function detonateFieldObject(state: CombatState, object: FieldObject): CombatSta
   const heroes = state.heroes.map(unit => {
     if (!effect || !tile || unit.hp <= 0 || isAloft(unit) || !(blastBands ? inCryobombBlast(unit, blastBands) : inFieldAttack(unit, tile, effect))) return unit;
     targets.push(unit.uid);
-    if (object.kind === 'cryobomb') return addStatus(takeHit(unit, damage, 'magic'), 'frost', FIELD_OBJECTS.cryobomb.frost);
+    if (object.kind === 'cryobomb') return addStatus(takeHit(unit, damage, 'magic'), 'frost', FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0));
     return takeHit(unit, damage, 'utility');
   });
   return {

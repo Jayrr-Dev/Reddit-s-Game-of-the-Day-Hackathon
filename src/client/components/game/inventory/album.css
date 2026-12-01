@@ -22,3 +22,5 @@
 @container character-frame (max-width: 32rem) {
   .album-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.cs-collection .album-slots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.3rem), 1fr)); }
+.cs-collection .album-slots:empty { padding-block: 0; }

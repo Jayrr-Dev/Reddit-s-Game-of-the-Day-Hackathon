@@ -1,6 +1,8 @@
 import type { RingOffer } from '../../../../shared/game/ringShop';
+import { equipmentItem } from '../../../../shared/game/equipmentCatalog';
+import { EquipmentArt } from '../EquipmentArt';
 
-const metal = {
+const metal: Partial<Record<RingOffer['id'], readonly [string, string, string]>> = {
   'cinder-band': ['#db9864', '#6b3729', '#f3bc83'],
   'tideglass-ring': ['#bdd2d9', '#437080', '#7effdf'],
   'rook-signet': ['#acadb9', '#505163', '#efd49e'],
@@ -14,11 +16,13 @@ const metal = {
   'ferryman-token': ['#c5a07c', '#594033', '#78d4c8'],
   'vesper-locket': ['#e3b4be', '#745479', '#f8aef0'],
   'last-lantern': ['#ebc777', '#795335', '#ffef8b'],
-} satisfies Record<RingOffer['id'], readonly [string, string, string]>;
+};
 
 /** A faceted item illustration with a material palette unique to its listing. */
 export function ShopJewelryArt({ offer }: { offer: Pick<RingOffer, 'id' | 'slot'> }) {
-  const [light, shadow, stone] = metal[offer.id];
+  const item = equipmentItem(offer.id);
+  if (item) return <EquipmentArt item={item} className="shop-item-art" size={64} />;
+  const [light, shadow, stone] = metal[offer.id] ?? ['#bdd2d9', '#437080', '#7effdf'];
   const flat = offer.id === 'rook-signet' || offer.id === 'gatewarden-seal';
   const simple = offer.id === 'cinder-band' || offer.id === 'quarry-ring' || offer.id === 'ashwood-ring' || offer.id === 'bellfounder-band';
   return <svg className="shop-item-art" viewBox="0 0 64 64" aria-hidden="true" fill="none">

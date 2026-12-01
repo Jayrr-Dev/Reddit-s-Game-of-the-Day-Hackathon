@@ -4,7 +4,7 @@ import { LEVEL_CAP } from './character.ts';
 // --- PANDORA OUTCOMES ---
 export const PANDORA_DUPLICATE_GOLD = { Common: 35, Uncommon: 65, Rare: 110, Epic: 175, Legendary: 275 } as const;
 export type PandoraDuplicateRarity = keyof typeof PANDORA_DUPLICATE_GOLD;
-export const PANDORA_RUN_EFFECTS = ['lasting-vigor', 'brittle-blood', 'half-life', 'half-life-double-gold'] as const;
+export const PANDORA_RUN_EFFECTS = ['lasting-vigor', 'brittle-blood', 'half-life', 'half-life-double-gold', 'relic-fever', 'gilded-shackles', 'reckless-opening'] as const;
 export type PandoraRunEffect = (typeof PANDORA_RUN_EFFECTS)[number];
 export type PandoraEvent =
   | { kind: 'gold'; change: number; duplicateRarity?: PandoraDuplicateRarity; rewardLevel?: number }
@@ -38,11 +38,23 @@ export function pandoraGoldReward(level = 1, duplicateRarity?: PandoraDuplicateR
   };
 }
 
+export type PandoraTrade = { bossDropPoints?: number; enemyAttackPercent?: number; battleGoldPercent?: number; noReserve?: true; openingEnergy?: number; openingDraw?: number };
+const PANDORA_TRADES: Partial<Record<PandoraRunEffect, PandoraTrade>> = {
+  'relic-fever': { bossDropPoints: 15, enemyAttackPercent: 20 },
+  'gilded-shackles': { battleGoldPercent: 50, noReserve: true },
+  'reckless-opening': { openingEnergy: 2, openingDraw: -1 },
+};
+const NO_TRADE: PandoraTrade = {};
+export const pandoraTrade = (effect?: PandoraRunEffect): PandoraTrade => (effect && PANDORA_TRADES[effect]) || NO_TRADE;
+
 export const PANDORA_RUN_COPY = {
   'lasting-vigor': { title: 'Borrowed Vitality', detail: 'Start your next conquest with +12 max HP.' },
   'brittle-blood': { title: 'Withered Blood', detail: 'Start your next conquest with 10 less max HP.' },
   'half-life': { title: 'The Toll of Half-Life', detail: 'Start your next conquest at half HP. Clear your first battle to earn 160 Gold.' },
   'half-life-double-gold': { title: 'The Toll of Half-Life', detail: 'Start your next conquest at half HP. Earn double Gold from every battle you win.' },
+  'relic-fever': { title: 'Relic Fever', detail: 'Boss relic drop chance increases by 15 percentage points. Enemy attacks deal 20% more damage.' },
+  'gilded-shackles': { title: 'Gilded Shackles', detail: 'Earn 50% more Gold from battle victories. You cannot reserve Energy between turns.' },
+  'reckless-opening': { title: 'Reckless Opening', detail: 'Start each battle with 2 extra Energy. Draw 1 fewer card on the opening turn.' },
 } as const satisfies Record<PandoraRunEffect, { title: string; detail: string }>;
 
 /** Parse a trusted run modifier from a stored baseline. */
@@ -82,6 +94,10 @@ export function drawPandoraEvent(roll: number, balanceAfterPrice: number, level 
   const curseStep = curseLimit / 3;
   if (roll < curseStep) return pandoraGoldReward(level);
   if (roll < 2 * curseStep) return { kind: 'gold', change: -Math.min(PANDORA_GOLD_LOSS_CAP, balanceAfterPrice) };
-  if (roll < curseLimit) return { kind: 'run', effect: 'brittle-blood' };
+  if (roll < curseLimit) {
+    const slot = roll - 2 * curseStep;
+    const effect = slot < 3 ? 'brittle-blood' : slot < 6 ? 'relic-fever' : slot < 8 ? 'gilded-shackles' : 'reckless-opening';
+    return { kind: 'run', effect };
+  }
   return { kind: 'run', effect: roll < (curseLimit + PANDORA_EVENT_TICKETS) / 2 ? 'lasting-vigor' : 'half-life-double-gold' };
 }

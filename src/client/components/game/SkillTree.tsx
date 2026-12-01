@@ -9,6 +9,7 @@ import {
   branchNames,
   tiers,
   skillCap,
+  skillCost,
   skillPointsLeft,
   skillRank,
   skillPurchases,
@@ -164,7 +165,7 @@ export function SkillTree({
         <svg
           data-skill-map
           className={branch !== null ? 'cs-focused-path' : undefined}
-          viewBox={branch !== null ? '0 -48 265 108' : '-219 -218 438 229'}
+          viewBox={branch !== null ? '0 -48 265 114' : '-219 -218 438 229'}
           role="group"
           aria-label="Skill paths"
           onClick={() => setDetail(null)}
@@ -216,6 +217,7 @@ export function SkillTree({
                       ? skillCap(t) === 1 ? 13 : 10.5
                       : skillCap(t) === 1 ? 10 : 5.5;
                     const plan = skillPurchases(character, pick);
+                    const cost = skillCost(t);
                     const label =
                       (effect ? `${effect.name}. ${effect.description}. ${name}` : name) +
                       ', step ' +
@@ -226,7 +228,7 @@ export function SkillTree({
                       r +
                       '/' +
                       skillCap(t) +
-                      '. ' +
+                      '. ' + cost + (cost === 1 ? ' skill point per rank. ' : ' skill points per rank. ') +
                       plan.message;
                     return (
                       <g
@@ -286,9 +288,13 @@ export function SkillTree({
                             fontWeight="700"
                             pointerEvents="none"
                           >
-                            {r}/{skillCap(t)}
+                            <tspan x="0">{r}/{skillCap(t)}</tspan><tspan x="0" dy="8" fontSize="6" fill="#784b23">{cost} SP</tspan>
                           </text>
                         )}
+                        {branch === null && <text transform={`translate(${node.x} ${heights[t]}) rotate(${-rotation})`}
+                          y={radius + 5} textAnchor="middle" stroke="none" fill="#694a2e" fontSize="5" fontWeight="750" pointerEvents="none">
+                          {cost} SP
+                        </text>}
                       </g>
                     );
                   })
@@ -317,6 +323,7 @@ export function SkillTree({
                 <span className="cs-node-rank">Rank {rank}/{skillCap(active.tier)}</span>
               </header>
               {effect && <div className="cs-node-effect"><RichText text={effect.description} /></div>}
+              <p className="cs-skill-requirement">Cost per rank: {skillCost(active.tier)} SP</p>
               {rank === 0 && purchases && (
                 <p className="cs-skill-requirement">{purchases.message}</p>
               )}
@@ -361,7 +368,7 @@ export function SkillTree({
       </div>
       {/* POINTS LEFT: under the tree, large, so it reads as the budget for it. */}
       <strong className="cs-skill-points" aria-live="polite">
-        {skillPointsLeft(character)} skill points available
+        {skillPointsLeft(character)} {skillPointsLeft(character) === 1 ? 'skill point' : 'skill points'} available
       </strong>
     </section>
   );

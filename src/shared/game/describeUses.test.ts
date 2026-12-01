@@ -18,6 +18,7 @@ void test('Uses tooltip matches one-use potions, three-use potions, and spent us
   assert.equal(describeCardUse('healingPotion')?.label, 'Uses');
   assert.match(describeCardUse('healingPotion')?.description ?? '', /Destroy after use/);
   assert.match(describeCardUse('healingPotion')?.description ?? '', /\*\*1\*\* play left/);
+  assert.ok(describeCard('rushPotion').includes('Uses 3/3'));
   assert.match(describeCardUse('rushPotion')?.description ?? '', /\*\*3\*\* plays left/);
   assert.ok(describeCard('rushPotion', undefined, undefined, 1).includes('Uses 2/3'));
   assert.match(describeCardUse('rushPotion', 1)?.description ?? '', /\*\*2\*\* plays left/);
@@ -28,7 +29,8 @@ void test('Uses tooltip matches one-use potions, three-use potions, and spent us
 
 void test('Uses tooltip matches the bonus use from Overflow', () => {
   const player = { ...createCombatant(50, 50), skillPicks: [{ branch: 3, tier: 3, slot: 1 }] };
-  assert.ok(describeCard('healingPotion', player).includes('Uses 1/2'));
+  assert.ok(describeCard('healingPotion', player).includes('Uses 2/2'));
+  assert.ok(describeCard('healingPotion', player, undefined, 1).includes('Uses 1/2'));
   assert.ok(describeCard('ascendance', player).includes('Uses 1/1'));
   assert.match(describeCardUse('healingPotion', 0, player)?.description ?? '', /\*\*2\*\* plays left/);
   assert.match(describeCardUse('healingPotion', 1, player)?.description ?? '', /\*\*1\*\* play left/);

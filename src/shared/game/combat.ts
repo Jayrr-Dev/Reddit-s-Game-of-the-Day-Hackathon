@@ -55,6 +55,10 @@ import {
   rowDepth,
   summonSeats,
 } from './battlefield.ts';
+import { bossBoonNeedsTarget, bossHpPayment } from './bossEquipment.ts';
+import { bossCardProcs } from './bossEquipmentRules.ts';
+import { equipmentValue, breakEquipment } from './equipmentCatalog.ts';
+import { equipmentReady, spendEquipmentRule, equipmentDamageBonus, equipmentOpeningDamageBonus, equipmentEffect, equipmentEffects, recordEquipmentPlay, equipmentSignatureKinds, equipmentDirectPercent } from './equipmentRules.ts';
 import { healEffectBase, starterEquipment } from './character.ts';
 import { cardCost, cardHpPayment, hitsPerPlay, getCard, type CardId } from './cards.ts';
 import {
@@ -194,10 +198,12 @@ import type {
   UsesSpent,
 } from './types.ts';
 import { spendUse } from './uses.ts';
+import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 
 // --- SETUP ---
 export type CombatSetup = {
   campaignRules?: boolean;
+  pandoraEffect?: PandoraRunEffect;
   legacyCombatSkills?: boolean;
   /** Retained only to replay already-issued legacy runs. */
   usesSpent?: UsesSpent;
@@ -241,10 +247,16 @@ export const createHeroUnit = (
 export const startCombat = (setup: CombatSetup): CombatState => {
   const [order, rng] = shuffle(setup.seed, setup.deck.map((_, index) => index));
   const drawPile = order.map(index => setup.deck[index]!);
-  const copies = setup.copyImbues ?? (!setup.legacyCombatSkills && setup.deck.some(id => getCard(id).repeatAfterPlay) ? {} : undefined);
+  const copies = setup.copyImbues ?? ((!setup.legacyCombatSkills && setup.deck.some(id => getCard(id).repeatAfterPlay)) || equipmentValue(setup.equipment, 'uses') ? {} : undefined);
+  const equipmentUsesCopy = equipmentValue(setup.equipment, 'uses') ? setup.deck.findIndex(id => {
+    const card = getCard(id);
+    return (card.uses ?? 0) >= 2 && card.keywords.includes('exhaust') && !card.keywords.includes('unique') && !card.keywords.includes('remove');
+  }) : -1;
+  const equipmentUsesCard = setup.deck[equipmentUsesCopy];
   const initial: CombatState = {
     ...(setup.campaignRules && { campaignRules: true }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         createHeroUnit(id, index + 1, setup.might)
@@ -483,13 +495,13 @@ const autoPlayScrambled = (state: CombatState): CombatState => {
   if (state.player.statuses.scramble <= 0) return state;
   const playable = state.hand
     .map((cardId, index) => ({ cardId, index }))
-    .filter(({ cardId, index }) => !imbueEffectOf(cardId) && !placeEffectOf(getCard(cardId)) && canPlayCard(state, index));
+    .filter(({ cardId, index }) => !imbueEffectOf(cardId) && !placeEffectOf(getCard(cardId)) && canPlayCard({ ...state, equipmentAutomatic: true }, index));
   if (playable.length === 0) return state;
   const [{ cardId, index }, rng] = pickOne(state.rng, playable);
-  const picked = { ...state, rng };
+  const picked = { ...state, rng, equipmentAutomatic: true };
   const targets = targetRuleOf(cardId) === 'none' ? [] : autoTargets(picked, index);
   const played = playCard(picked, index, targets[0] ?? -1, targets.length > 0 ? targets : undefined);
-  return { ...played, scrambledPlay: { cardId, turn: played.turn } };
+  return { ...played, equipmentAutomatic: false, scrambledPlay: { cardId, turn: played.turn } };
 };
 
 /**
@@ -529,10 +541,21 @@ export const heroAttackOf = (
 const hasShuffle = (card: CardDef) => card.effects.some(effect => effect.kind === 'shuffle' && effect.target !== 'all');
 const livingBoardEnemies = (state: CombatState) => state.heroes.filter(unit => unit.hp > 0 && !unit.inReserve);
 
-export const cardPicksRequired = (state: CombatState, cardId: CardId): number => {
+const equipmentBasePicks = (state: CombatState, cardId: CardId): number => {
   const card = getCard(cardId);
-  return hasShuffle(card) && livingBoardEnemies(state).length === 1 ? 1 : card.targets;
+  const extra = card.targets >= 2 && (equipmentReady(state, 'target') || (card.type === 'range' && equipmentReady(state, 'scatterbell'))) ? 1 : 0;
+  return hasShuffle(card) && livingBoardEnemies(state).length === 1 ? 1 : extra ? Math.min(card.targets + extra, targetsInPosition(state, cardId).length) : card.targets;
 };
+
+/** Only a card with a primary enemy target can choose a Shock-chain recipient. */
+function equipmentStormChoice(state: CombatState, cardId: CardId): boolean {
+  return equipmentReady(state, 'stormRosary') && targetRuleOf(cardId) !== 'none' && getCard(cardId).effects.some(effect => effect.kind === 'shock');
+}
+
+/** Repeating the primary target in the chain slot explicitly declines the optional chain. */
+export const cardPicksRequired = (state: CombatState, cardId: CardId): number => equipmentBasePicks(state, cardId) + (equipmentStormChoice(state, cardId) ? 1 : 0);
+
+const equipmentAdjacent = (a: HeroUnit, b: HeroUnit) => a.uid !== b.uid && Math.abs(rowDepth(a.row) - rowDepth(b.row)) + Math.abs(a.col - b.col) <= 1;
 
 function shuffleTargets(state: CombatState, firstUid?: number): HeroUnit[] {
   const field = fieldWithObjects(state);
@@ -602,6 +625,10 @@ const aimedTargetsInPosition = (state: CombatState, cardId: CardId) =>
 
 export const targetsFor = (state: CombatState, cardId: CardId, handIndex?: number, picks: readonly number[] = []): HeroUnit[] => {
   const position = positionForCard(state, cardId, handIndex);
+  if (equipmentStormChoice(state, cardId) && picks.length >= equipmentBasePicks(state, cardId)) {
+    const primary = position.heroes.find(unit => unit.uid === picks[0]);
+    return primary ? position.heroes.filter(unit => unit.hp > 0 && !unit.inReserve && (unit.uid === primary.uid || equipmentAdjacent(primary, unit))) : [];
+  }
   if (imbueAimOf(state, handIndex)) return targetsInPosition(position, cardId);
   return hasShuffle(getCard(cardId)) ? shuffleTargets(position, picks[0]) : aimedTargetsInPosition(position, cardId);
 };
@@ -610,7 +637,7 @@ export const targetsFor = (state: CombatState, cardId: CardId, handIndex?: numbe
 export const piercingPreviewTargets = (state: CombatState, handIndex: number, uid: number): HeroUnit[] => {
   const cardId = state.hand[handIndex];
   if (cardId === undefined) return [];
-  const count = piercingCountOf(cardId, cardImbuesAt(state, handIndex));
+  const count = equipmentPiercing(state, cardId, handIndex);
   if (!count) return [];
   const field = positionForCard(state, cardId, handIndex).heroes.filter(unit => !isDefeated(unit));
   const target = field.find(unit => unit.uid === uid);
@@ -661,10 +688,16 @@ export const fatigueAt = (state: CombatState, index: number): number =>
   state.handFatigue?.[index] ?? 0;
 
 /** What the card in hand slot `index` costs right now (kills, Follow Up, Fatigue). */
+/** Burn-only spells have no direct or other offensive damage effect. */
+function equipmentChoirEligible(state: CombatState, card: CardDef): boolean {
+  return card.type === 'magic' && card.effects.some(effect => effect.kind === 'burn' && !effect.self) &&
+    !card.effects.some(effect => ['damage','frost','shock','poison','hex','bleed','reap'].includes(effect.kind)) && equipmentReady(state, 'choir');
+}
+
 export const handCardCost = (state: CombatState, index: number): number => {
   const cardId = state.hand[index];
   if (cardId === undefined) return 0;
-  return imbuedEnergyCost(cardCost(cardId, state.killsThisTurn ?? 0, state.followUpReady, state.player.legacyCombatSkills), imbuesAt(state, index)) + fatigueAt(state, index);
+  return imbuedEnergyCost(cardCost(cardId, state.killsThisTurn ?? 0, state.followUpReady, state.player.legacyCombatSkills), imbuesAt(state, index)) + fatigueAt(state, index) + (equipmentChoirEligible(state, getCard(cardId)) ? 1 : 0);
 };
 
 
@@ -690,7 +723,7 @@ const canSpendCard = (state: CombatState, handIndex: number): boolean => {
   const cardId = state.hand[handIndex];
   if (cardId === undefined || combatOutcome(state) !== 'ongoing' || buffLockedByMalaise(state, cardId)) return false;
   const card = getCard(cardId);
-  if (state.player.hp <= cardHpPayment(card, state.player.maxHp)) return false;
+  if (state.player.hp <= cardHpPayment(card, state.player.maxHp) + (state.equipmentAutomatic ? 0 : equipmentValue(state.player.equipment, 'bloodToll'))) return false;
   if ((state.mostKillsInOneHit ?? 0) < (card.requiredKillsInOneHit ?? 0)) return false;
   const movement = card.effects.find(effect => effect.kind === 'charge' || effect.kind === 'backStep');
   const hasOptionalCharge = movement?.kind === 'charge' && movement.rows !== undefined && card.effects.some(effect => effect.kind === 'damage');
@@ -747,6 +780,13 @@ const drawOne = (state: CombatState): CombatState => {
 };
 
 /** Draws `count` cards, reshuffling the discard pile when needed. */
+/** Finish an emergency save's draw through the normal hand and draw-pile rules. */
+export function flushEquipmentDraw(state: CombatState): CombatState {
+  const count = state.player.equipmentDrawPending ?? 0;
+  if (!count) return state;
+  return drawCards({ ...state, player: { ...state.player, equipmentDrawPending: 0 } }, count);
+}
+
 export const drawCards = (state: CombatState, count: number): CombatState => {
   const prevented = Math.min(Math.max(0, count), state.player.fatigueDrawLoss ?? 0);
   const ready = prevented ? {
@@ -958,7 +998,7 @@ const shootHeroes = (
       const player = returned.bleed > 0 ? addStatus(burned, 'bleed', returned.bleed) : burned;
       return updateHeroes({ ...current, player }, [uid], () => returned.defender);
     };
-    const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0);
+    const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (cardDef.equipmentAccuracyBonus ?? 0) + (hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0);
     const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy);
     let grazed = false;
     if (chance < 1) {
@@ -1122,14 +1162,15 @@ const villainAttack = (
   observeHit?: HitObserver
 ): CombatState => {
   const isMelee = !cardDef.reach;
-  const damageFor = (unit?: Combatant) => imbuedDirectDamage(attackDamage(
-    cardDamageWithGuard(effect.amount + (effect.fromAfflictions && unit ? totalAfflictionStacks(unit) : 0), state.player.guard, effect.guardBonus),
+  const flatDamage = equipmentDamageBonus(state, cardDef);
+  const damageFor = (unit?: Combatant, extra = 0) => Math.floor(imbuedDirectDamage(attackDamage(
+    cardDamageWithGuard(effect.amount + flatDamage + extra + (effect.fromAfflictions && unit ? totalAfflictionStacks(unit) : 0), state.player.guard, effect.guardBonus),
     state.player,
     cardDef.type,
     play.isRampage,
     hitsPerPlay(cardDef),
     cardDef.edge
-  ), play.directDamagePercent);
+  ), play.directDamagePercent) * equipmentDirectPercent(state, cardDef) / 100);
   // SHOCKWAVE (skill tree): with Momentum, a Melee strike Cleaves.
   const isCleave =
     isMelee &&
@@ -1160,12 +1201,20 @@ const villainAttack = (
       ? aims.filter(uid => rolled.heroes.some(unit => unit.uid === uid && rowDepth(unit.row) <= reach))
       : aims;
     const pierceBase = effect.fromAfflictions ? damageFor(rolled.heroes.find(unit => unit.uid === aim.uid)) : perHit;
-    const struck = shootHeroes(rolled, hitsInReach,
-      (unit, factor) => taxiarchAwareHit(unit, cardHitOn(unit, effect.fromAfflictions ? damageFor(unit) : perHit, cardDef, state.player.skillPicks, state.player.legacyCombatSkills) * factor, cardDef, bypass, state.player),
+    let equipmentBonusUsed = false;
+    const struckBase = shootHeroes(rolled, hitsInReach,
+      (unit, factor) => {
+        const extra = !rolled.equipmentResolution?.damage && !equipmentBonusUsed ? equipmentOpeningDamageBonus(rolled, cardDef) : 0;
+        if (extra) equipmentBonusUsed = true;
+        return taxiarchAwareHit(unit, cardHitOn(unit, extra || effect.fromAfflictions ? damageFor(unit, extra) : perHit, cardDef, state.player.skillPicks, state.player.legacyCombatSkills) * factor, cardDef, bypass, state.player);
+      },
       cardDef,
       play.hasAccuracyBonus,
       play.reflected
     );
+    let struck = equipmentBonusUsed ? { ...struckBase, equipmentResolution: { ...struckBase.equipmentResolution, damage: true } } : struckBase;
+    if (equipmentBonusUsed && cardDef.effects.some(effect => effect.kind === 'charge')) struck = spendEquipmentRule(struck, 'chargeDamage');
+    if (equipmentBonusUsed && cardDef.effects.some(effect => effect.kind === 'rush')) struck = spendEquipmentRule(struck, 'rushDamage');
     observeHit?.(rolled, struck);
     const afterHit = !isLine && play.pierceCount > 0 && aim.target === 'one' && hitsInReach.includes(aim.uid)
       ? pierceBehind(struck, aim.uid, Math.floor(pierceBase * PIERCE_DAMAGE_FACTOR), cardDef, play.hasAccuracyBonus, play.pierceCount, play.reflected)
@@ -1251,7 +1300,7 @@ const elementalHit = <T extends Combatant>(
   const isLanded =
     hit.damageTaken > unit.damageTaken || hit.guard < unit.guard || afflictsThroughBlocksOf(attacker.skillPicks);
   const onHit = cardDef.element ? ELEMENT_ON_HIT[cardDef.element] : null;
-  return onHit && isLanded ? addStatus(hit, onHit.status, onHit.amount + scornBonus(attacker, onHit.status)) : hit;
+  return onHit && isLanded ? addStatus(hit, onHit.status, onHit.amount + scornBonus(attacker, onHit.status) + equipmentValue(attacker.equipment, onHit.status)) : hit;
 };
 
 /**
@@ -1409,15 +1458,27 @@ const applyCardEffect = (
   observeHit?: HitObserver,
   onTrap?: (step: CombatState) => void
 ): CombatState => {
+  if (effect.kind === 'pull' && state.heroes.some(unit => unit.uid === targetUid && unit.statuses.hex > 0) && equipmentReady(state, 'gravehook')) {
+    effect = { ...effect, rows: effect.rows + 1 };
+    state = spendEquipmentRule(state, 'gravehook');
+  }
+  if ((effect.kind === 'pull' || effect.kind === 'push') && equipmentReady(state, 'crookedLitany') &&
+      cardDef.effects.findIndex(printed => printed.kind === 'hex') >= 0 &&
+      cardDef.effects.findIndex(printed => printed.kind === 'hex') < cardDef.effects.findIndex(printed => printed.kind === effect.kind) &&
+      state.heroes.some(unit => unit.uid === targetUid && unit.statuses.hex > 0)) {
+    effect = { ...effect, rows: effect.rows + 1 };
+    state = spendEquipmentRule(state, 'crookedLitany');
+  }
   if ((effect.kind === 'shock' || effect.kind === 'hex') && effect.target === 'random') {
     const [aim, rolled] = randomAim(state, !cardDef.reach, cardDef.type, cardTargetRestriction(cardDef));
     return aim.uid < 0 ? rolled : applyCardEffect(rolled, { ...effect, target: 'one' }, aim.uid, cardDef, play, guardRepeats);
   }
+  effect = equipmentEffect(state, effect, cardDef);
   // Snow, like Cryobomb's frost, applies directly without an attack roll.
   if (effect.kind === 'frost' && effect.fieldWide) return {
     ...state,
-    player: addStatus(state.player, 'frost', effect.amount),
-    heroes: state.heroes.map(unit => unit.hp > 0 && !unit.inReserve ? addStatus(unit, 'frost', effect.amount) : unit),
+    player: addStatus(state.player, 'frost', effect.amount * (state.equipmentNaturalFrost ? 2 : 1)),
+    heroes: state.heroes.map(unit => unit.hp > 0 && !unit.inReserve ? addStatus(unit, 'frost', effect.amount * (state.equipmentNaturalFrost ? 2 : 1)) : unit),
   };
   if (targetUid === SELF_TARGET_UID && !isSelfEffect(effect)) return applyOnPortrait(state, effect, cardDef, play);
   switch (effect.kind) {
@@ -1462,7 +1523,7 @@ const applyCardEffect = (
           addStatus(
             unit,
             effect.kind,
-            afflictionAmount(effect.amount, state.player, effect.kind, unit)
+            afflictionAmount(effect.amount, state.player, effect.kind, unit) * (effect.kind === 'frost' && state.equipmentNaturalFrost ? 2 : 1)
           )
       );
     case 'malaise':
@@ -1496,8 +1557,9 @@ const applyCardEffect = (
         play.reflected
       );
     case 'guard': {
-      const amount = guardAmount(effect.amount, state.player, guardRepeats);
-      return { ...state, player: addGuard(state.player, amount) };
+      const flat = (state.equipmentResolution?.guard ? 0 : equipmentValue(state.player.equipment, 'guard')) - (equipmentSignatureKinds(state, cardDef).includes('bulwark') ? 2 : 0);
+      const amount = guardAmount(effect.amount + flat, state.player, guardRepeats);
+      return { ...state, equipmentResolution: { ...state.equipmentResolution, guard: true }, player: addGuard(state.player, amount) };
     }
     case 'protect':
       return { ...state, player: castCardProtection(state.player, 0, effect.tier, effect.turns) };
@@ -1510,7 +1572,7 @@ const applyCardEffect = (
     case 'momentum':
       return effect.doubleDamage
         ? (state.player.statuses.momentum > 0 ? empowerMomentum(state) : state)
-        : grantMomentum(state);
+        : equipmentValue(state.player.equipment, 'momentum') ? empowerMomentum(grantMomentum(state)) : grantMomentum(state);
     case 'brace':
     case 'move':
     case 'rush':
@@ -1526,21 +1588,30 @@ const applyCardEffect = (
         ...state,
         player: addStatus(state.player, 'wrath', empoweredStacks(effect.amount, state.player.skillPicks)),
       };
-    case 'draw':
-      return drawCards(state, effect.amount);
+    case 'draw': {
+      const extra = state.equipmentResolvingManual && equipmentReady(state, 'draw') ? equipmentValue(state.player.equipment, 'draw') : 0;
+      return drawCards(extra ? spendEquipmentRule(state, 'draw') : state, effect.amount + extra);
+    }
     case 'fatigue':
       return { ...state, player: applyDrawFatigue(state.player, effect.amount, effect.thisTurn) };
-    case 'energy':
-      return gainEnergy(state, effect.amount, combatantBonuses(state.player).maxEnergy);
+    case 'energy': {
+      const extra = state.equipmentResolvingManual && equipmentReady(state, 'energy') ? equipmentValue(state.player.equipment, 'energy') : 0;
+      return gainEnergy(extra ? spendEquipmentRule(state, 'energy') : state, effect.amount + extra, combatantBonuses(state.player).maxEnergy);
+    }
     case 'strained': {
       const previous = state.player.statuses.strained > 0 ? state.player.strainedTurns : undefined;
       const turns = effect.turns === undefined ? previous : Math.max(effect.turns, previous ?? 0);
       return { ...state, player: { ...addStatus(state.player, 'strained', effect.amount), strainedTurns: turns } };
     }
-    case 'heal':
-      return { ...state, player: heal(state.player, healEffectBase(effect, state.player.maxHp)) };
+    case 'heal': {
+      const flat = state.equipmentResolution?.heal ? 0 : equipmentValue(state.player.equipment, 'heal');
+      return { ...state, equipmentResolution: { ...state.equipmentResolution, heal: true }, player: heal(state.player, Math.floor((healEffectBase(effect, state.player.maxHp) + flat) * (equipmentSignatureKinds(state, cardDef).includes('mercySeat') ? .8 : 1))) };
+    }
     case 'cleanse': {
-      const [player, rng] = cleanseOne(state.player, state.rng);
+      const [cleansed, rng] = cleanseOne(state.player, state.rng);
+      const extra = equipmentValue(state.player.equipment, 'cleanse');
+      const status = (['burn','frost','shock','bleed','poison','hex'] as const).find(key => cleansed.statuses[key] > 0);
+      const player = extra && status ? { ...cleansed, statuses: { ...cleansed.statuses, [status]: Math.max(0, cleansed.statuses[status] - extra) } } : cleansed;
       return { ...state, player: markCleanse(player), rng };
     }
     case 'dispel':
@@ -1673,10 +1744,11 @@ const payForCard = (state: CombatState, handIndex: number, resolvingNow = true):
   const attacking = cardId !== undefined &&
     [...getCard(cardId).effects, ...imbuedEffects(imbuesAt(state, handIndex))]
       .some(effect => effect.kind === 'damage' || effect.kind === 'reap');
-  const hpCost = cardId === undefined ? 0 : cardHpPayment(getCard(cardId), state.player.maxHp);
+  const hpCost = cardId === undefined ? 0 : cardHpPayment(getCard(cardId), state.player.maxHp) + (state.equipmentAutomatic ? 0 : equipmentValue(state.player.equipment, 'bloodToll'));
   const paid = hpCost > 0 ? { ...loseHp(state.player, hpCost), hpPaid: (state.player.hpPaid ?? 0) + hpCost } : state.player;
   const player = attacking && resolvingNow ? revealCloak(paid) : paid;
-  return removeFromHand({ ...state, player, energy: state.energy - cost, ...(cardId === 'followUp' && { followUpReady: false }) }, handIndex);
+  const equipmentPaid = cardId !== undefined && equipmentChoirEligible(state, getCard(cardId)) ? spendEquipmentRule(state, 'choir') : state;
+  return removeFromHand({ ...recordEquipmentPlay(equipmentPaid), equipmentResolvingManual: !state.equipmentAutomatic, equipmentPaidEnergy: cost, equipmentRepeatPlay: cardId !== undefined && (state.repeatsSpent?.[repeatKey(cardId, state.copies?.hand[handIndex])] ?? 0) > 0, player, energy: state.energy - cost, ...(cardId === 'followUp' && { followUpReady: false }) }, handIndex);
 };
 
 // --- TIMED BUFFS ---
@@ -1781,6 +1853,8 @@ const requestedPicks = (
  * the hand after the card itself has left it.
  */
 type PlayPlan = PlayContext & {
+  equipmentChoir?: boolean;
+  equipmentShockTarget?: number;
   picks: readonly number[];
   imbued: readonly ImbuableEffect[];
   extraHit?: boolean;
@@ -1859,11 +1933,11 @@ function respondToKnockback(before: CombatState, after: CombatState): CombatStat
 }
 
 /** Shatter only Knockback recipients, whether or not they move. */
-function shatterKnockedHeroes(after: CombatState, targets: readonly number[]): CombatState {
+function shatterKnockedHeroes(after: CombatState, targets: readonly number[], bonusPercent = 0): CombatState {
   let kills = 0;
   const heroes = after.heroes.map(unit => {
     if (!targets.includes(unit.uid)) return unit;
-    const shattered = shatterFrost(unit, after.player);
+    const shattered = shatterFrost(unit, after.player, bonusPercent);
     if (shattered !== unit && shattered.hp <= 0) kills++;
     return shattered;
   });
@@ -1934,10 +2008,17 @@ const cardBeats = (
   onKnockbackImpact?: KnockbackImpactObserver,
   onDisplacementStep?: (beatIndex: number) => void
 ): { states: CombatState[]; lastChargeSlain: number | undefined } => {
-  const cardDef = getCard(cardId);
-  const opening = plan.hasCharge ? moveFree(paid, 'charge') : paid;
+  paid = { ...paid, ...(plan.equipmentShockTarget !== undefined ? { equipmentShockTarget: plan.equipmentShockTarget } : {}) };
+  const printed = getCard(cardId);
+  const cardDef = equipmentSignatureKinds(paid, printed).includes('sightline') ? { ...printed, equipmentAccuracyBonus: .1 } : printed;
+  const bonusTargets = paid.equipmentResolvingManual && cardDef.targets >= 2 && equipmentReady(paid, 'target');
+  if (bonusTargets) paid = spendEquipmentRule(paid, 'target');
+  const crosswind = cardDef.type === 'range' && paid.equipmentBackstepTurn === paid.turn && equipmentReady(paid, 'crosswind');
+  const equipment = equipmentEffects(crosswind ? spendEquipmentRule(paid, 'crosswind') : paid, cardDef);
+  const resolving = { ...equipment.state, equipmentChoir: plan.equipmentChoir ?? false, equipmentResolution: {} };
+  const opening = plan.hasCharge ? moveFree(resolving, 'charge') : resolving;
   const bonus = cardDef.momentumBonus && hasMomentumFor(opening.player, cardDef.type) ? cardDef.momentumBonus : undefined;
-  const effects = bonus ? [...cardDef.effects, bonus] : cardDef.effects;
+  const effects = bonus ? [...equipment.effects, bonus] : equipment.effects;
   // Imbued damage joins the card's own Damage; the rest proc per hit.
   const { own, extra } = foldImbuedDamage(effects, plan.imbued, plan.extraHit);
   const guardRepeats = guardApplications(cardDef, plan.imbued);
@@ -1981,7 +2062,7 @@ const cardBeats = (
   let lastChargeSlain: number | undefined;
   const afflictionConsumersHit = new Set<number>();
   let current = opening;
-  if (current !== paid) states.push(current);
+  if (current !== resolving) states.push(current);
   // Imperative on purpose: each pick aims at the field the last one left
   // (a hero felled by pick 1 can't be hit by pick 2; the aim moves on),
   // and each imbue proc waits to see whether the hit before it landed.
@@ -2040,6 +2121,8 @@ const cardBeats = (
           onDisplacementStep?.(states.length);
           states.push(step);
         });
+      if (effect.kind === 'shock' && current.heroes.some(unit => unit.statuses.shock > (before.heroes.find(old => old.uid === unit.uid)?.statuses.shock ?? 0))) current = { ...current, equipmentResolution: { ...current.equipmentResolution, shockApplied: true } };
+      current = flushEquipmentDraw(current);
       if (effect.kind === 'damage' && effect.consumeAfflictions) {
         for (const unit of before.heroes) {
           const hit = current.heroes.find(hero => hero.uid === unit.uid);
@@ -2099,7 +2182,7 @@ const cardBeats = (
       if (effect.kind === 'pull' || effect.kind === 'push') {
         if (effect.kind === 'push' && !effect.noImpactDamage) {
           const targets = effect.target === 'all' ? resolveTargets(before, 'all', target, source.type, !source.reach) : [target];
-          const shattered = shatterKnockedHeroes(current, targets);
+          const shattered = shatterKnockedHeroes(current, targets, equipmentSignatureKinds(paid, cardDef).includes('rimebreaker') ? 25 : 0);
           if (shattered !== current) { current = shattered; states.push(current); }
         }
         const displaced = burstDisplacedHex(before, current);
@@ -2202,9 +2285,31 @@ const cardBeats = (
   if (counted !== current) states.push(counted);
   const consumed = afflictionConsumersHit.size ? updateHeroes(counted, [...afflictionConsumersHit], consumeAllAfflictions) : counted;
   if (consumed !== counted) states.push(consumed);
-  const guarded = guardFromFightSkills(paid, consumed, cardDef, plan.imbueAim ? { ...plan, picks: aims } : plan);
+  let equipped = consumed;
+  const activeEquipment = equipmentSignatureKinds(paid, cardDef);
+  if (activeEquipment.includes('penitentHook')) {
+    const primary = plan.picks[0];
+    if (primary !== undefined && equipped.heroes.some(unit => unit.uid === primary && unit.hp > 0)) equipped = pullThroughTraps(equipped, new Set([primary]), 1);
+  }
+  if (activeEquipment.includes('almsblade')) equipped = gainEnergy(equipped, 1, combatantBonuses(equipped.player).maxEnergy);
+  if (activeEquipment.includes('mercySeat')) {
+    const player = { ...equipped.player, statuses: { ...equipped.player.statuses, protection: Math.min(4, equipped.player.statuses.protection + 2) }, protectionCast: true };
+    equipped = { ...equipped, player };
+  }
+  for (const kind of activeEquipment) {
+    if (kind === 'stormRosary') {
+      const primary = equipped.heroes.find(unit => unit.uid === plan.picks[0]);
+      const chain = equipped.heroes.find(unit => unit.uid === plan.equipmentShockTarget && unit.hp > 0);
+      if (!equipped.equipmentResolution?.shockApplied || !primary || !chain || !equipmentAdjacent(primary, chain)) continue;
+      equipped = updateHeroes(equipped, [chain.uid], unit => addStatus(unit, 'shock', afflictionAmount(2, equipped.player, 'shock', unit)));
+    }
+    equipped = spendEquipmentRule(equipped, kind);
+  }
+  if (paid.equipmentRepeatPlay && equipmentReady(paid, 'repeatDamage')) equipped = spendEquipmentRule(equipped, 'repeatDamage');
+  if (equipped !== consumed) states.push(equipped);
+  const guarded = guardFromFightSkills(paid, equipped, cardDef, plan.imbueAim ? { ...plan, picks: aims } : plan);
   if (guarded !== consumed) states.push(guarded);
-  return { states, lastChargeSlain };
+  return { states: states.map(state => { const { equipmentShockTarget, ...settled } = state; return { ...settled, equipmentChoir: false }; }), lastChargeSlain };
 };
 
 /** Two conditional styles earn Guard once per turn, after a successful card. */
@@ -2272,7 +2377,7 @@ const accuracyBonusOf = (villain: Combatant, type: CardType): number =>
   (type === 'magic' ? magicAccuracyBonusOf(villain.skillPicks) : 0) +
   // STEADY AIM (skill tree): Range shots land more often.
   (type === 'range' ? rangeAccuracyBonusOf(villain.skillPicks) : 0) +
-  (canCrit(type) && villain.traits ? combatantBonuses(villain).accuracyPercent / 100 : 0);
+  (canCrit(type) && (villain.traits || villain.equipment) ? combatantBonuses(villain).accuracyPercent / 100 : 0);
 
 /** Accuracy from the player plus the printed or imbued card bonus. */
 const totalCardAccuracy = (state: CombatState, index: number, type: CardType): number =>
@@ -2333,8 +2438,17 @@ const planPlay = (
   if (placement && (self || placementPicks[0] !== targetUid || !canPlaceFieldObjects(state, placement, placementPicks))) return null;
   const shuffles = hasShuffle(card);
   const imbueAim = imbueAimOf(state, handIndex);
-  const picks = imbueAim ? [] : placement ? placementPicks : self ? [SELF_TARGET_UID] : shuffles ? [...(targetUids ?? [targetUid])] : requestedPicks(card, targetUid, targetUids);
+  let picks = imbueAim ? [] : placement ? placementPicks : self ? [SELF_TARGET_UID] : shuffles ? [...(targetUids ?? [targetUid])] : requestedPicks({ ...card, targets: equipmentBasePicks(state, cardId) }, targetUid, targetUids);
+  const extraTarget = card.targets >= 2 && (equipmentReady(state, 'target') || (card.type === 'range' && equipmentReady(state, 'scatterbell')));
+  if (extraTarget) {
+    const legal = targetsInPosition(positionForCard(state, cardId, handIndex), cardId).map(unit => unit.uid);
+    picks = [...new Set([...picks, ...legal])].filter(uid => legal.includes(uid)).slice(0, equipmentBasePicks(state, cardId));
+  }
   const positioned = positionForCard(state, cardId, handIndex);
+  const chainChoice = equipmentStormChoice(state, cardId) ? targetUids?.[equipmentBasePicks(state, cardId)] : undefined;
+  const primary = positioned.heroes.find(unit => unit.uid === picks[0]);
+  const chain = chainChoice === primary?.uid ? undefined : positioned.heroes.find(unit => unit.uid === chainChoice && unit.hp > 0 && !unit.inReserve);
+  if (chainChoice !== undefined && chainChoice !== primary?.uid && (!primary || !chain || !equipmentAdjacent(primary, chain))) return null;
   if (imbueAim && !targetsInPosition(positioned, cardId).length) return null;
   if (shuffles && (picks.length !== cardPicksRequired(positioned, cardId) || picks[0] !== targetUid ||
       !shuffleTargets(positioned, picks.length === 2 ? picks[0] : undefined).some(unit => unit.uid === picks.at(-1)))) return null;
@@ -2357,14 +2471,24 @@ const planPlay = (
     imbued: imbuedEffects(imbuesAt(state, handIndex)),
     directDamagePercent: imbueDamageTrade(imbuesAt(state, handIndex))?.damagePercent,
     slot: asked > handIndex ? asked - 1 : asked,
-    pierceCount: piercingCountOf(cardId, cardImbuesAt(state, handIndex)),
+    pierceCount: equipmentPiercing(state, cardId, handIndex),
     penetrates: isPlayWith(state, handIndex, 'penetrate'),
     hasAccuracyBonus: hasCardAccuracy(state, handIndex),
     isRampage: isPlayWith(state, handIndex, 'rampage'),
     hasCharge: isPlayWith(state, handIndex, 'charge'),
+    equipmentChoir: equipmentChoirEligible(state, getCard(cardId)),
+    ...(chain && { equipmentShockTarget: chain.uid }),
     extraHit: isPlayWith(state, handIndex, 'extraHit'),
   };
 };
+
+/** Existing Piercing and the Backstep payoff use one shared eligibility check. */
+function equipmentPiercing(state: CombatState, cardId: CardId, handIndex: number): number {
+  const base = piercingCountOf(cardId, cardImbuesAt(state, handIndex));
+  const card = getCard(cardId);
+  if (card.type !== 'range') return base;
+  return base + (base > 0 ? equipmentValue(state.player.equipment, 'piercing') + (equipmentReady(state, 'sightline') ? 1 : 0) : 0) + (state.equipmentBackstepTurn === state.turn && equipmentReady(state, 'crosswind') ? 1 : 0);
+}
 
 /**
  * Where a played card goes. A limited-use card leaves the fight after
@@ -2377,9 +2501,11 @@ const pileThePlayed = (
   imbues: readonly Imbue[],
   copy?: number
 ): CombatState => {
-  const { usesSpent, isExhausted } = spendUse(
-    state.usesSpent, cardId, bonusUsesOf(getCard(cardId).type, state.player.skillPicks)
+  const enhancedCopy = copy !== undefined && copy === state.player.equipmentUsesCopy;
+  const { usesSpent: nextUses, isExhausted } = spendUse(
+    enhancedCopy ? { [cardId]: state.equipmentUsesSpent ?? 0 } : state.usesSpent, cardId, bonusUsesOf(getCard(cardId).type, state.player.skillPicks), enhancedCopy ? 1 : 0
   );
+  const usesSpent = enhancedCopy ? state.usesSpent : nextUses;
   const isImbue = imbueEffectOf(cardId) !== undefined;
   const legacyConsumable = state.player.legacyCombatSkills && !getCard(cardId).fixedUses;
   const destroyed = (isExhausted && legacyConsumable) || (state.copies !== undefined && isImbue);
@@ -2387,6 +2513,7 @@ const pileThePlayed = (
   const spent = {
     ...state,
     usesSpent,
+    ...(enhancedCopy && { equipmentUsesSpent: nextUses[cardId] ?? 0 }),
     exhausted: destroyed ? [...state.exhausted, cardId] : state.exhausted,
     ...(state.copies && copy !== undefined && { copies: {
       ...state.copies,
@@ -2433,13 +2560,35 @@ export const playCard = (
     const nextId = paid.nextWaitPlayId ?? queued.length;
     const pending: PendingWaitPlay = {
       id: state.turn + ':' + nextId,
-      cardId, resolvesOnTurn: state.turn + wait, plan, imbues,
+      cardId, resolvesOnTurn: state.turn + Math.max(1, wait - (equipmentReady(state, 'wait') ? equipmentValue(state.player.equipment, 'wait') : 0)), plan, imbues,
       ...(copy !== undefined && { copy }),
     };
-    return { ...withHistory, nextWaitPlayId: nextId + 1, pendingWaitPlays: [...queued, pending] };
+    return equipmentAfterManual({ ...spendEquipmentRule(withHistory, 'wait'), equipmentResolvingManual: false, nextWaitPlayId: nextId + 1, pendingWaitPlays: [...queued, pending] });
   }
-  return resolvePaidCard(state, withHistory, cardId, plan, imbues, copy, imbuesAt(state, handIndex), undefined, handIndex);
+  const resolved = resolvePaidCard(state, withHistory, cardId, plan, imbues, copy, imbuesAt(state, handIndex), undefined, handIndex);
+  const echo = !state.equipmentAutomatic && withHistory.equipmentManualCount === 1 && equipmentValue(state.player.equipment, 'echoFirst') > 0;
+  const card = getCard(cardId);
+  const eligible = !card.waitTurns && !card.lastingTurns && !card.uses && !card.fixedUses && !card.keywords.includes('exhaust') && !card.effects.some(effect => effect.kind === 'place');
+  let result = resolved;
+  if (echo && eligible) {
+    const legal = new Set(targetsInPosition(result, cardId).map(unit => unit.uid));
+    const picks = targetRuleOf(cardId) === 'none' ? plan.picks : plan.picks.filter(uid => legal.has(uid));
+    if (targetRuleOf(cardId) === 'none' || picks.length) {
+      const automatic = { ...result, equipmentAutomatic: true, equipmentResolvingManual: false };
+      result = removeFallen(cardBeats(automatic, cardId, { ...plan, picks }).states.at(-1) ?? automatic);
+    }
+  }
+  return { ...equipmentAfterManual({ ...result, equipmentAutomatic: state.equipmentAutomatic ?? false }), equipmentResolvingManual: false };
 };
+
+/** Award only the third manual play, using the normal resource caps. */
+function equipmentAfterManual(state: CombatState): CombatState {
+  if (state.equipmentAutomatic || state.equipmentManualCount !== 3 || state.equipmentManualTurn !== state.turn) return state;
+  if (!equipmentReady(state, 'thirdDraw') && !equipmentReady(state, 'bloodToll')) return state;
+  const blood = equipmentValue(state.player.equipment, 'bloodToll');
+  const marked = spendEquipmentRule(spendEquipmentRule(state, 'thirdDraw'), 'bloodToll');
+  return drawCards(blood ? gainEnergy(marked, 1, combatantBonuses(state.player).maxEnergy) : marked, 1);
+}
 
 /** Physical copy keys let identical cards keep their own repeat allowance. */
 const repeatKey = (id: CardId, copy?: number) => copy === undefined ? id : '#' + copy;
@@ -2452,10 +2601,11 @@ export function repeatsRemaining(state: CombatState, id: CardId, copy?: number):
 
 /** Return a replayable card to hand once per charge without copying transient gifts. */
 function repeatPlayedCard(state: CombatState, id: CardId, copy: number | undefined, owned: readonly Imbue[], all: readonly Imbue[], priorSlot?: number): CombatState | undefined {
-  if (!repeatsRemaining(state, id, copy) || cardHasKeyword(id, all, 'remove') || cardHasKeyword(id, all, 'exhaust')) return undefined;
+  const gearReturn = state.equipmentResolvingManual && equipmentReady(state, 'redRequiem') && !getCard(id).repeatAfterPlay && getCard(id).effects.some(effect => effect.kind === 'bleed');
+  if ((!gearReturn && !repeatsRemaining(state, id, copy)) || cardHasKeyword(id, all, 'remove') || cardHasKeyword(id, all, 'exhaust')) return undefined;
   if (state.hand.length >= handCapacity(state.player)) return undefined;
   const key = repeatKey(id, copy);
-  const tracked = { ...state, repeatsSpent: { ...state.repeatsSpent, [key]: (state.repeatsSpent?.[key] ?? 0) + 1 } };
+  const tracked = { ...(gearReturn ? spendEquipmentRule(state, 'redRequiem') : state), repeatsSpent: { ...state.repeatsSpent, [key]: (state.repeatsSpent?.[key] ?? 0) + 1 } };
   if (priorSlot !== undefined && getCard(id).repeatAfterPlay?.name === 'Repeat') {
     const insert = <T,>(values: readonly T[], value: T): T[] => [...values.slice(0, priorSlot), value, ...values.slice(priorSlot)];
     return { ...tracked, hand: insert(state.hand, id),
@@ -2468,7 +2618,106 @@ function repeatPlayedCard(state: CombatState, id: CardId, copy: number | undefin
     : { ...tracked, hand: [...state.hand, id], handImbues: [...state.handImbues, [...owned]] };
 }
 
-/** Run the card’s effects without paying again, then return its exact copy to its next location. */
+/** Apply signature powers before the card results are recorded. */
+function bossAfterCard(before: CombatState, after: CombatState, card: CardDef, picks: readonly number[], waitRelease: boolean): CombatState {
+  const { state, procs } = bossCardProcs(before, after, card, picks, waitRelease);
+  let current = state;
+  for (const { item, uid } of procs) {
+    const kind = item.trade?.[0];
+    const cost = item.trade?.[1] ?? 0;
+    const target = current.heroes.find(unit => unit.uid === uid && unit.hp > 0);
+    if (bossBoonNeedsTarget(item.boon) && (!target || ((item.boon === 'hex' || item.boon === 'vex') && haloWardsCurses(target)))) continue;
+    switch (kind) {
+      case 'hpPercent': {
+        const payment = bossHpPayment(current.player.maxHp, cost);
+        if (current.player.hp <= payment) continue;
+        current = { ...current, player: { ...loseHp(current.player, payment), hpPaid: (current.player.hpPaid ?? 0) + payment } };
+        break;
+      }
+      case 'guard':
+        if (current.player.guard < cost) continue;
+        current = { ...current, player: { ...current.player, guard: current.player.guard - cost } };
+        break;
+      case 'targetHex': case 'targetShock': {
+        const status = kind === 'targetHex' ? 'hex' : 'shock';
+        if (!target || target.statuses[status] < cost) continue;
+        current = updateHeroes(current, [target.uid], unit =>
+          ({ ...unit, statuses: { ...unit.statuses, [status]: unit.statuses[status] - cost } }));
+        break;
+      }
+      case 'selfPin': case 'selfPoison': case 'selfWeaken': case 'selfShock': {
+        const status = kind === 'selfPin' ? 'pin' : kind === 'selfPoison' ? 'poison' : kind === 'selfWeaken' ? 'weaken' : 'shock';
+        current = { ...current, player: addStatus(current.player, status, cost) };
+        break;
+      }
+      case 'selfBurn':
+        current = { ...current, player: applyBurn(current.player, cost) };
+        break;
+      case 'selfHex':
+        current = { ...current, player: applyHex(current.player, cost) };
+        break;
+      case 'fatigue':
+        current = { ...current, player: addStatus(current.player, 'fatigue', cost) };
+        break;
+      case 'noReserve':
+        current = { ...current, equipmentCounters: { ...current.equipmentCounters, bossNoReserveTurn: current.turn } };
+        break;
+      case 'gold': case 'dropOdds': {
+        const key = kind === 'gold' ? 'bossGoldPenalty' : 'bossDropPenalty';
+        current = { ...current, equipmentCounters: { ...current.equipmentCounters, [key]: cost } };
+        break;
+      }
+      case 'summonTrigger': {
+        const summon = current.fieldObjects?.find(object => object.hitsRemaining > cost && !object.kind.endsWith('Trap') &&
+          !(before.fieldObjects ?? []).some(old => old.uid === object.uid));
+        if (!summon) continue;
+        current = { ...current, fieldObjects: current.fieldObjects!.map(object =>
+          object.uid === summon.uid ? { ...object, hitsRemaining: object.hitsRemaining - cost } : object) };
+        break;
+      }
+    }
+    if (current.player.hp <= 0) break;
+    const n = item.amount;
+    const foe = (status: 'shock' | 'frost' | 'pin' | 'hex' | 'burn' | 'poison' | 'bleed' | 'vex') => {
+      if (uid === undefined) return;
+      const owner = current.player;
+      current = updateHeroes(current, [uid], unit => {
+        if (!unit.hp || ((status === 'hex' || status === 'vex') && haloWardsCurses(unit))) return unit;
+        const stacks = status === 'pin' ? n : afflictionAmount(n, owner, status, unit);
+        return status === 'hex' ? applyHex(unit, stacks, owner) : status === 'vex' ? applyVex(unit, stacks, owner)
+          : status === 'burn' ? applyBurn(unit, stacks, owner) : addStatus(unit, status, stacks);
+      });
+    };
+    const guard = () => { current = { ...current, player: addGuard(current.player, n) }; };
+    const hp = (amount: number) => { current = { ...current, player: heal(current.player, amount) }; };
+    const energy = (amount: number) => { current = gainEnergy(current, amount, combatantBonuses(current.player).maxEnergy); };
+    const cleanse = () => {
+      const [player, rng] = cleanseOne(current.player, current.rng);
+      current = { ...current, player: markCleanse(player), rng };
+    };
+    switch (item.boon) {
+      case 'shock': case 'frost': case 'pin': case 'hex': case 'burn': case 'bleed': case 'vex': foe(item.boon); break;
+      case 'poisonHeal': foe('poison'); hp(4); break;
+      case 'guard': guard(); break;
+      case 'guardEnergy': guard(); energy(1); break;
+      case 'guardHeal': guard(); hp(5); break;
+      case 'ward': guard(); cleanse(); break;
+      case 'heal': hp(n); break;
+      case 'energy': energy(n); break;
+      case 'draw': current = drawCards(current, n); break;
+      case 'cleanse': cleanse(); break;
+      case 'protection': current = { ...current, player: { ...current.player, protectionCast: true,
+        statuses: { ...current.player.statuses, protection: Math.max(n, current.player.statuses.protection) } } }; break;
+      case 'armor': case 'brace': case 'wrath':
+        current = { ...current, player: addStatus(current.player, item.boon, n) }; break;
+      case 'sharpBuff': current = grantBuff(current, { kind: 'buff', buff: 'hone', amount: n, duration: 'turn' }); break;
+    }
+    current = { ...current, equipmentCounters: { ...current.equipmentCounters, [item.id]: item.trade?.[0] === 'once' ? -1 : current.turn } };
+  }
+  return current;
+}
+
+/** Resolve the paid card and return that copy to its next pile. */
 function resolvePaidCard(
   state: CombatState,
   paid: CombatState,
@@ -2479,11 +2728,13 @@ function resolvePaidCard(
   ownedImbues: readonly Imbue[] = imbues,
   reportImpacts?: (states: readonly CombatState[]) => void,
   repeatSlot?: number,
+  bossWaitRelease = false,
 ): CombatState {
   const cardDef = getCard(cardId);
   const { states, lastChargeSlain } = cardBeats(paid, cardId, plan);
-  reportImpacts?.(states);
-  const lastBeat = states.at(-1) ?? paid;
+  const settled = states.at(-1) ?? paid;
+  const lastBeat = bossWaitRelease || paid.equipmentResolvingManual ? bossAfterCard(state, settled, cardDef, plan.picks, bossWaitRelease) : settled;
+  reportImpacts?.(lastBeat === settled ? states : [...states, lastBeat]);
   const spentMomentum = spendMomentum(lastBeat, cardDef);
   const resolved = lastChargeSlain !== undefined ? grantMomentum(spentMomentum) : spentMomentum;
   const kept = lapseActionBuffs(resolved, state.timedBuffs.length);
@@ -2505,9 +2756,11 @@ function resolvePaidCard(
   const moved = moveOnTrigger(raged, cardId, imbues, moveOutcome);
   const previous = cardDef.lastingTurns ? moved.lastingPlays?.find(active => active.cardId === cardId) : undefined;
   const cycled = previous ? finishLastingPlay(moved, previous) : moved;
+  const extraLasting = cardDef.lastingTurns && equipmentValue(state.player.equipment, 'lasting') && cycled.equipmentCounters?.lastingFight !== 1 ? 1 : 0;
+  const choirPulse = cardDef.lastingTurns && plan.equipmentChoir ? 1 : 0;
   const lastingPlays = cardDef.lastingTurns ? [
     ...(cycled.lastingPlays ?? []).filter(active => active.cardId !== cardId),
-    { cardId, expiresOnTurn: state.turn + cardDef.lastingTurns, plan: { ...plan, hasCharge: false, imbued: [] }, imbues,
+    { cardId, expiresOnTurn: state.turn + cardDef.lastingTurns + extraLasting + choirPulse, plan: { ...plan, hasCharge: false, imbued: [] }, imbues,
       ...(copy !== undefined && { copy }) },
   ] : cycled.lastingPlays;
   return recordEffects(state, {
@@ -2515,7 +2768,21 @@ function resolvePaidCard(
     // A cast only thaws Frost that was present before the action.
     player: cardDef.lastingTurns && state.player.statuses.frost === 0 ? moved.player : frostThaw(moved.player),
     ...(lastingPlays && { lastingPlays }),
+    ...(extraLasting && { equipmentCounters: { ...cycled.equipmentCounters, lastingFight: 1 } }),
   });
+}
+
+/** The hand displays Uses for the selected copy only, not every duplicate ID. */
+export function equipmentHandOwner(state: CombatState, handIndex: number, owner: Combatant = state.player): Combatant {
+  if (state.copies?.hand[handIndex] === owner.equipmentUsesCopy) return owner;
+  const { equipmentUsesCard, ...withoutCopyBonus } = owner;
+  return withoutCopyBonus;
+}
+
+/** Remaining uses spent on the selected physical copy. */
+export function equipmentHandUsesSpent(state: CombatState, handIndex: number): number {
+  const id = state.hand[handIndex];
+  return state.player.equipmentUsesCopy !== undefined && state.copies?.hand[handIndex] === state.player.equipmentUsesCopy ? state.equipmentUsesSpent ?? 0 : id ? state.usesSpent[id] ?? 0 : 0;
 }
 
 /** Remaining Energy needed to release a sealed spell immediately. */
@@ -2571,14 +2838,20 @@ export function canReleaseWaitPlay(state: CombatState, spell: PendingWaitPlay): 
 }
 
 /** Take a queued spell out of the seal and resolve it without charging its original cost again. */
-function releaseWaitPlay(state: CombatState, spell: PendingWaitPlay, extraCost: number, targetUid?: number, reportImpacts?: (states: readonly CombatState[]) => void): CombatState {
+function releaseWaitPlay(state: CombatState, spell: PendingWaitPlay, extraCost: number, targetUid?: number, reportImpacts?: (states: readonly CombatState[]) => void, natural = false): CombatState {
   const picks = waitPlacementPicks(state, spell);
   if (!picks) return state;
   const pendingWaitPlays = state.pendingWaitPlays?.filter(play => play.id !== spell.id) ?? [];
-  const paid = { ...state, energy: state.energy - extraCost, pendingWaitPlays, player: revealCloak(state.player) };
+  const glacier = natural && equipmentValue(state.player.equipment, 'glacierGlass') > 0 && getCard(spell.cardId).effects.some(effect => effect.kind === 'frost');
+  const paid = { ...state, equipmentNaturalFrost: glacier, equipmentResolvingManual: false, energy: state.energy - extraCost, pendingWaitPlays, player: revealCloak(state.player) };
   // A manual aimed drop can redirect the first pick without changing the cast's other picks.
   const plan = { ...spell.plan, picks: targetUid === undefined ? picks : [targetUid, ...picks.slice(1)] };
-  return resolvePaidCard(state, paid, spell.cardId, plan, spell.imbues, spell.copy, spell.imbues, reportImpacts);
+  const resolved = resolvePaidCard(state, paid, spell.cardId, plan, spell.imbues, spell.copy, spell.imbues, reportImpacts, undefined, true);
+  if (!glacier || !resolved.player.equipment) return { ...resolved, equipmentNaturalFrost: false };
+  const equipment = resolved.player.equipment;
+  const remaining = Math.max(0, (equipment.charges?.['vr-r062'] ?? 2) - 1);
+  const charged = { ...equipment, charges: { ...equipment.charges, 'vr-r062': remaining } };
+  return { ...resolved, equipmentNaturalFrost: false, player: { ...resolved.player, equipment: remaining ? charged : breakEquipment(charged, 'vr-r062') } };
 }
 
 /** Pay to skip a live countdown; replay derives the price from the current turn. */
@@ -2600,7 +2873,10 @@ function resolveWaitPlays(state: CombatState, report?: ReportWaitRelease): Comba
     if (queued.resolvesOnTurn > current.turn) continue;
     let impacts: readonly CombatState[] | undefined;
     const capture = report && hasStaggeredSpellHits(queued.cardId) ? (states: readonly CombatState[]) => { impacts = states; } : undefined;
-    const resolved = releaseWaitPlay(current, queued, 0, undefined, capture);
+    let resolved = releaseWaitPlay(current, queued, 0, undefined, capture, true);
+    if (resolved !== current && equipmentReady(resolved, 'waitReward')) {
+      resolved = drawCards(gainEnergy(spendEquipmentRule(resolved, 'waitReward'), 1, combatantBonuses(resolved.player).maxEnergy), 1);
+    }
     if (resolved === current) continue;
     report?.({ state: current, resolved, spell: queued, ...(impacts && { impacts }) });
     current = resolved;
@@ -2755,7 +3031,7 @@ export const autoTargets = (
   ).map(({ unit }) => unit);
   const fresh = ranked.filter((unit) => !chosen.includes(unit.uid));
   const pool = fresh.length > 0 ? fresh : ranked;
-  const missing = Math.max(0, card.targets - chosen.length);
+  const missing = Math.max(0, cardPicksRequired(state, cardId) - chosen.length);
   const fill = Array.from(
     { length: missing },
     (_, pick) => pool[pick % pool.length]?.uid ?? -1
@@ -3073,7 +3349,7 @@ const markDispel = <T extends Combatant>(target: T): T => ({
 
 /** Bonus Accuracy subtracts percentage points before bounding the probability. */
 export const dodgeChanceAgainst = (target: Combatant, bonusAccuracy = 0): number => {
-  const dodge = dodgeChanceOf(target.statuses.instinct) + (target.statuses.reflex > 0 ? reflexDodgeOf(target) : 0);
+  const dodge = dodgeChanceOf(target.statuses.instinct) + equipmentValue(target.equipment, 'dodgePercent') / 100 + (target.statuses.reflex > 0 ? reflexDodgeOf(target) : 0);
   return Math.min(1, Math.max(0, dodge - Math.max(0, bonusAccuracy)));
 };
 
@@ -3138,9 +3414,10 @@ const heroShoots = (
   gateHit?: { amount: number; burn: number },
   recordPulse?: (state: CombatState) => void
 ): CombatState => {
-  const { type, perHit } = gateHit === undefined
+  const { type, perHit: baseHit } = gateHit === undefined
     ? heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks))
     : { type: 'magic' as const, perHit: gateHit.amount };
+  const perHit = Math.round(baseHit * (100 + (pandoraTrade(state.pandoraEffect).enemyAttackPercent ?? 0)) / 100);
   const mayMiss = gateHit === undefined && isOutOfRangeShot(type, actor.row, !!effect.longshot || hasLongRangePassive(actor));
   const isBurn = effect.damageKind === 'burn';
   const dealHit = (player: Combatant, amount: number): Combatant =>
@@ -3303,7 +3580,7 @@ const heroActs = (
     }
     const isSkipped = hasAttack && !hasLanded && isOnVillain(effect);
     if (isSkipped) return current;
-    const next = applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined);
+    const next = flushEquipmentDraw(applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined));
     if (effect.kind === 'soar' && actor.taxiarch && name === TAXIARCH_STORM) {
       return updateHeroes(next, [uid], unit => unit.taxiarch ? { ...unit, row: 'horizon', col: 1, taxiarch: { ...unit.taxiarch, landingCol: 1 } } : unit);
     }
@@ -3443,17 +3720,20 @@ function tickLastingPlays(state: CombatState, report?: ReportLastingPulse): Comb
 
 export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWaitRelease, reportLastingPulse?: ReportLastingPulse): CombatState => {
   const { startingEnergy, maxEnergy, cardsPerTurn } = combatantBonuses(state.player);
+  const opening = state.turn === 0 ? pandoraTrade(state.pandoraEffect) : undefined;
   const trial = state.surviveUntilTurn !== undefined;
   const strained = advanceStrain(state.player);
-  const ready = beforePlayerUpkeep(trial ? applyBurn(strained, SUN_TRIAL_BURN) : strained);
+  const upkeep = beforePlayerUpkeep(trial ? applyBurn(strained, SUN_TRIAL_BURN) : strained);
+  const carry = Math.min(state.player.guard, equipmentValue(state.player.equipment, 'guardCarry'));
+  const ready = carry > upkeep.guard ? { ...upkeep, guard: carry } : upkeep;
   // A closing fallback and the next opening share one transition. Don't
   // immediately halve the same Burn twice before the player can act.
   const burnsOnOpen = ready.hp > 0 && ready.statuses.burn > 0 &&
     (trial || state.playerBurnFallbackTurn !== state.turn);
-  const opened: CombatState = {
+  const openedRaw: CombatState = {
     ...state,
     ...(burnsOnOpen && { playerBurnTickTurn: state.turn + 1 }),
-    player: poisonTick(burnsOnOpen ? burnTick(ready) : ready),
+    player: { ...poisonTick(burnsOnOpen ? burnTick(ready) : ready), equipmentDetonated: false },
     ...(state.trainingDamage && { trainingDamage: closeTrainingDamageRound(state) }),
     energy: Math.min(maxEnergy, state.reserve),
     reserve: 0,
@@ -3461,14 +3741,15 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
     killsThisTurn: 0,
     followUpReady: false,
   };
+  const opened = flushEquipmentDraw(openedRaw);
   const { pendingFieldSupply, ...withoutSupply } = opened;
-  const energized = gainEnergy(pendingFieldSupply ? withoutSupply : opened, startingEnergy + (pendingFieldSupply?.energy ?? 0), maxEnergy);
+  const energized = gainEnergy(pendingFieldSupply ? withoutSupply : opened, startingEnergy + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingEnergy') : 0) + (opening?.openingEnergy ?? 0) + (pendingFieldSupply?.energy ?? 0), maxEnergy, startingEnergy);
   const queuedFatigue = energized.player.statuses.fatigue;
   const readyToDraw = queuedFatigue || energized.player.fatigueDrawLoss ? {
     ...energized, player: { ...energized.player, fatigueDrawLoss: 0,
       statuses: { ...energized.player.statuses, fatigue: 0 } },
   } : energized;
-  const dealt = applyFatigueAll(drawCards(readyToDraw, Math.max(0, cardsPerTurn + (pendingFieldSupply?.draw ?? 0) - queuedFatigue)));
+  const dealt = applyFatigueAll(drawCards(readyToDraw, Math.max(0, cardsPerTurn + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingDraw') - equipmentValue(state.player.equipment, 'waitReward') : 0) + (opening?.openingDraw ?? 0) + (pendingFieldSupply?.draw ?? 0) - queuedFatigue)));
   return autoPlayScrambled(resolveWaitPlays(tickLastingPlays(dealt, reportLastingPulse), reportWaitRelease));
 };
 
@@ -3493,13 +3774,16 @@ export function pendingPlayerBurnDamage(state: Pick<CombatState, 'player' | 'tim
 }
 
 /** Reduce an Energy gain without affecting existing or reserved Energy. */
-const gainEnergy = (state: CombatState, amount: number, cap = Infinity): CombatState => {
+const gainEnergy = (state: CombatState, amount: number, cap = Infinity, baseRefill = 0): CombatState => {
   if (amount <= 0) return state;
   const penalty = state.player.statuses.strained ?? 0;
-  const energy = Math.min(cap, state.energy + Math.max(0, amount - penalty));
-  return penalty > 0 && state.player.strainedTurns === undefined ? { ...state, energy, player: {
+  const energyAfter = (gain: number) => Math.min(cap, state.energy + Math.max(0, gain - penalty));
+  const energy = energyAfter(amount);
+  const bonus = Math.max(0, energy - (baseRefill ? energyAfter(baseRefill) : state.energy));
+  const gained = { ...state, energy, ...(bonus > 0 && { bonusEnergyGained: (state.bonusEnergyGained ?? 0) + bonus }) };
+  return penalty > 0 && state.player.strainedTurns === undefined ? { ...gained, player: {
     ...state.player, statuses: { ...state.player.statuses, strained: 0 },
-  } } : { ...state, energy };
+  } } : gained;
 };
 
 /** Timed Strained affects the next N openings, then expires before the next refill. */
@@ -3521,14 +3805,14 @@ export const finishPlayerTurn = (state: CombatState): CombatState => {
   const burnFallback = playerBurnFallsBack(lapsed);
   const player = endOfTurnUpkeep(afterPlayerTurnAfflictions(lapsed.player));
   const iceGolemIsBlocked = lapsed.hand.includes('iceGolem') && openPlacementSlots(lapsed).length === 0;
-  return {
+  return flushEquipmentDraw({
     ...discardHand(lapsed, iceGolemIsBlocked ? cardId => cardId === 'iceGolem' : undefined),
     ...(burnFallback && { playerBurnTickTurn: state.turn, playerBurnFallbackTurn: state.turn }),
     // RESERVE ENERGY: unspent energy fills the reserve slots; the rest is lost.
     energy: 0,
-    reserve: Math.min(lapsed.energy, combatantBonuses(lapsed.player).retainEnergy),
+    reserve: pandoraTrade(lapsed.pandoraEffect).noReserve || lapsed.equipmentCounters?.bossNoReserveTurn === lapsed.turn ? 0 : Math.min(lapsed.energy, combatantBonuses(lapsed.player).retainEnergy),
     player: burnFallback ? burnTick(player) : player,
-  };
+  });
 };
 
 /**

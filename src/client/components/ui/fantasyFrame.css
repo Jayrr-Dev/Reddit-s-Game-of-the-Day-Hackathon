@@ -1,0 +1,67 @@
+/* A shared violet-black lacquer and warm metal edge for floating game UI. */
+.fantasy-float {
+  --float-ink: #fff0d0;
+  --float-fill: #211727;
+  --float-edge: #b58d59;
+  --float-inset: #b58d592a;
+  border: 1px solid var(--float-edge);
+  border-radius: .4rem;
+  background-color: var(--float-fill);
+  background-image: linear-gradient(150deg, #ffffff06, transparent 46%);
+  color: var(--float-ink);
+  box-shadow: inset 0 0 0 2px var(--float-inset), 0 .28rem .75rem #140c17a0;
+}
+.fantasy-float[data-tone="subtle"] { --float-inset: #b58d5918; }
+/* Ornamental corners match the equipment plates, scaled for smaller bubbles. */
+.fantasy-ornament {
+  position: absolute;
+  inset: 2px;
+  z-index: 1;
+  border-radius: inherit;
+  color: var(--float-edge, #b58d59);
+  pointer-events: none;
+}
+.fantasy-ornament-corner { position: absolute; height: var(--float-corner, .86rem); width: var(--float-corner, .86rem); }
+.fantasy-ornament-corner[data-corner="tl"] { top: 0; left: 0; }
+.fantasy-ornament-corner[data-corner="tr"] { top: 0; right: 0; transform: scaleX(-1); }
+.fantasy-ornament-corner[data-corner="bl"] { bottom: 0; left: 0; transform: scaleY(-1); }
+.fantasy-ornament-corner[data-corner="br"] { bottom: 0; right: 0; transform: scale(-1); }
+.fantasy-ornament-scroll { opacity: .8; }
+.fantasy-ornament-crest { position: absolute; width: 1.85rem; height: .55rem; bottom: -.13rem; left: 50%; transform: translateX(-50%); }
+.fantasy-modal { --float-corner: 1.22rem; }
+.fantasy-modal > header {
+  margin: .15rem .42rem 0;
+  padding-bottom: .83rem;
+  border-bottom: 1px solid var(--float-inset);
+  background: linear-gradient(#b58d5912, transparent);
+}
+.fantasy-modal > footer { border-top: 1px solid var(--float-inset); margin-inline: .42rem; }
+.fantasy-modal > .fantasy-ornament { color: #ceb180; z-index: 2; }
+.fantasy-tooltip-panel > .fantasy-ornament { --float-corner: .62rem; opacity: .82; }
+.fantasy-tooltip-panel > .fantasy-ornament .fantasy-ornament-crest,
+.game-speech-bubble .fantasy-ornament-crest,
+.shop-full-card > .fantasy-ornament .fantasy-ornament-crest,
+.training-entry > .fantasy-ornament .fantasy-ornament-crest { display: none; }
+.game-speech-bubble > .fantasy-ornament { --float-corner: .67rem; }
+/* Bespoke game dialogs keep their layout/theme and get the same inset metal edge. */
+:where(dialog, [role="dialog"]):not(:where(.fantasy-float, .fantasy-tooltip-host)) {
+  outline: 1px solid #b58d595c;
+  outline-offset: -4px;
+}
+.training-entries[data-training-tab="scenarios"] .training-entry {
+  position: relative;
+  background: linear-gradient(154deg, #332521, #211722);
+}
+.training-entries[data-training-tab="scenarios"] .training-entry > .fantasy-ornament {
+  --float-corner: .92rem;
+  color: #d1a675;
+  opacity: .76;
+}
+.training-entries:not([data-training-tab="scenarios"]) .training-entry > .fantasy-ornament { display: none; }
+
+.fantasy-float-arrow {
+  --float-fill: #211727;
+  --float-edge: #b58d59;
+  border-color: var(--float-edge);
+  background-color: var(--float-fill);
+}

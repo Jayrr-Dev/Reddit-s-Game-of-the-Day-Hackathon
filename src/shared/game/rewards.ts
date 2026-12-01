@@ -160,6 +160,7 @@ type StoryPreviewOptions = {
   deck?: readonly CardId[];
   isUnique?: UniqueCheck;
   specialImbues?: boolean;
+  offerCount?: 5;
 };
 
 /**
@@ -172,7 +173,7 @@ export function rollStoryPreviewOffers(
   seed: RngState,
   source: StoryRewardSource,
   campaignRegion: number,
-  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false }: StoryPreviewOptions = {}
+  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount }: StoryPreviewOptions = {}
 ): CardId[] {
   const odds = STORY_PREVIEW_CARD_ODDS[source];
   const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
@@ -185,7 +186,7 @@ export function rollStoryPreviewOffers(
   }));
   const offers: CardId[] = [];
   let current = seed;
-  for (let slot = 0; slot < OFFER_SIZE; slot += 1) {
+  for (let slot = 0; slot < (offerCount ?? OFFER_SIZE); slot += 1) {
     const choices = tiers.filter(({ available }) => available.length).map(item => ({ item, weight: odds[item.rarity] }));
     if (!choices.length) break;
     const [tier, next] = pickWeighted(current, choices);

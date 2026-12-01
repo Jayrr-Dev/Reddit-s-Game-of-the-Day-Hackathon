@@ -197,6 +197,15 @@
   --color-card-utility: #2a7550;
   --color-card-movement: #75472c;
   --color-parchment: #dccaa2;
+  --color-map-river-light: #90b8ad;
+  --color-map-river-deep: #426f70;
+  --color-map-river-foam: #cee0c2;
+  --color-map-meadow: #a4aa7d;
+  --color-map-foliage: #687b53;
+  --color-map-bank: #c4b488;
+  --color-map-stone: #b9b29a;
+  --color-map-stone-light: #e0d2ac;
+  --color-map-shadow: #283f3b66;
   --color-on-parchment: #2b1b12;
   /* Card frame metal: the gilt trim around the face, art window and
      banner (light edge, body, shadowed edge), and the scorched brown
@@ -2882,7 +2891,7 @@ textarea,
 /* -------------------------------------------------------------------
    BOSS ENTRANCE: a boss's first appearance (BossEntrance overlay, and
    "boss-arrive" on the boss in HeroOnField). Timings match
-   content/bossEntrances.ts: the whole thing runs 2600 ms
+   content/bossEntrances.ts: by default the whole thing runs 7600 ms
    (BOSS_ENTRANCE_MS) and the boss lands at 1300 ms (BOSS_LANDING_MS),
    when the field shakes, dust kicks up, the halo flares and its HP bar
    fills. A tap adds .boss-entrance-skipped to the field, which jumps
@@ -2941,8 +2950,7 @@ textarea,
   }
 }
 
-/* The boss itself, by its intro (bossIntros.ts): Crash Landing falls
-   from the sky, Rise From Below climbs out of the ground. Both land. */
+/* Stage the figure at its final anchor. Only flying bosses enter from above. */
 .boss-arrive {
   animation: calc(var(--landing-ms, 1300) * 1ms) cubic-bezier(0.55, 0, 0.75, 0.4) both;
 }
@@ -2951,6 +2959,37 @@ textarea,
 }
 [data-boss-intro='riseFromBelow'] > .boss-arrive {
   animation-name: boss-rise;
+}
+[data-boss-intro='groundMarch'] > .boss-arrive {
+  animation-name: boss-ground-march;
+  animation-timing-function: ease-out;
+}
+[data-boss-intro='beastProwl'] > .boss-arrive {
+  animation-name: boss-beast-prowl;
+  animation-timing-function: cubic-bezier(.25, .65, .32, 1);
+}
+[data-boss-intro='manifest'] > .boss-arrive {
+  animation-name: boss-manifest;
+  animation-timing-function: ease-in-out;
+}
+@keyframes boss-ground-march {
+  0% { opacity: 0; transform: translateX(-17%) scale(.89); }
+  34% { opacity: 1; transform: translateX(-11%) scale(.94) rotate(-1deg); }
+  67% { opacity: 1; transform: translateX(-4%) scale(.99) rotate(1deg); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes boss-beast-prowl {
+  0% { opacity: 0; transform: translateX(-13%) scale(.77, .72); }
+  48% { opacity: 1; transform: translateX(-8%) scale(.89, .79); }
+  80% { opacity: 1; transform: translateX(1%) scale(1.035, .98); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes boss-manifest {
+  0% { opacity: 0; transform: scale(.94); }
+  31% { opacity: .25; transform: scale(.98); }
+  52% { opacity: .82; transform: scale(1.016); }
+  59% { opacity: .67; transform: scale(1.01); }
+  100% { opacity: 1; transform: scale(1); }
 }
 @keyframes boss-descend {
   0% {
@@ -3114,9 +3153,9 @@ textarea,
 @keyframes boss-scene {0%{background-color:#100d0a}18%,94%{opacity:1;background-color:transparent}100%{opacity:0}}
 @keyframes boss-speech {0%,7%,50%,100%{opacity:0}14%,43%{opacity:1}}
 @keyframes boss-reveal {0%,48%{opacity:0}56%,100%{opacity:1}}
-.boss-entrance[data-voiced] .boss-dialogue {animation-name:boss-voiced-speech;}
+.boss-entrance:is([data-voiced],[data-captioned]) .boss-dialogue {animation-name:boss-voiced-speech;}
 .boss-dialogue.boss-dialogue-static {display:none;}
-.boss-entrance[data-voiced] .boss-entrance-card {animation-name:boss-voiced-reveal;}
+.boss-entrance:is([data-voiced],[data-captioned]) .boss-entrance-card {animation-name:boss-voiced-reveal;}
 @keyframes boss-voiced-speech {0%,100%{opacity:0}5%,95%{opacity:1}}
 @keyframes boss-voiced-reveal {from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
@@ -3124,8 +3163,9 @@ textarea,
   .boss-entrance .boss-dialogue,.boss-entrance .boss-entrance-card {
     position:static;animation-name:none;
   }
-  .boss-entrance[data-voiced] .boss-dialogue-static {display:block;}
-  .boss-entrance[data-voiced] .boss-dialogue-timed {display:none;}
+  .boss-entrance:is([data-voiced],[data-captioned]) .boss-dialogue-static {display:block;animation:none;}
+  .boss-entrance[data-captioned] .boss-entrance-card {animation:none;}
+  .boss-entrance:is([data-voiced],[data-captioned]) .boss-dialogue-timed {display:none;}
 }
 @keyframes fx-fade-in {
   from {
@@ -3735,12 +3775,12 @@ textarea,
 .home-player-badge {
   position: absolute; bottom: .7rem; left: .75rem; z-index: 1;
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .22rem .55rem;
-  width: fit-content; max-width: min(29%, calc((100% - 15rem) / 2 - 1.25rem)); color: #f0d7ad; font-size: .7rem; line-height: 1.15;
+  width: fit-content; max-width: min(32%, calc((100% - 15rem) / 2 - 1.25rem)); color: #f0d7ad; font-size: clamp(.83rem, 1.55cqw, .955rem); line-height: 1.15;
   text-shadow: 0 1px 3px #100b12;
 }
 .home-player-badge > strong { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f7ca78; }
 .home-player-gold { display: inline-flex; align-items: center; gap: .22rem; min-width: 0; }
-.home-player-gold .profile-gold-icon { width: .88rem; height: .88rem; flex-shrink: 0; }
+.home-player-gold .profile-gold-icon { width: 1.1em; height: 1.1em; flex-shrink: 0; }
 @container (max-width: 575px) {
   /* Keep the player summary in its corner, below the action group. */
   .home-player-badge { max-width: calc(100% - 4rem); }

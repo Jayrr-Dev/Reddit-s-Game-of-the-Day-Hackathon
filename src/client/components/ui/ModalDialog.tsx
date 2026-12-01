@@ -8,12 +8,14 @@
 // ConfirmDialog and the tutorial guide are built on it.
 // ===================================================================
 
+import { FantasyOrnament } from './FantasyOrnament';
+import './fantasyFrame.css';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 // --- STYLES ---
 /** The shared look of every menu modal (Settings uses it too). */
 export const MODAL_DIALOG_CLASSES =
-  'fixed inset-0 m-auto max-h-[calc(100%-1.5rem)] w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto overscroll-contain rounded-xl border border-accent/40 bg-surface p-0 text-ink shadow-lg backdrop:bg-black/65';
+  'fixed inset-0 m-auto max-h-[calc(100%-1.5rem)] w-[min(22rem,calc(100%-1.5rem))] overflow-y-auto overscroll-contain fantasy-float fantasy-modal p-0 backdrop:bg-black/65';
 
 // --- TYPES ---
 type ModalDialogProps = {
@@ -59,6 +61,7 @@ export const ModalDialog = ({ title, subtitle, header, children, actions, onDism
       onCancel={event => { event.preventDefault(); onDismiss(); }}
       onClick={event => { if (event.target === event.currentTarget) onDismiss(); }}
     >
+      <FantasyOrnament />
       <header className="grid shrink-0 gap-3 px-4 pt-4 pb-3 text-center">
         <h2 id={titleId} className="font-display text-lg font-black uppercase tracking-wider text-accent">
           {title}

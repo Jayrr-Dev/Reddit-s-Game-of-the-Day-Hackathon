@@ -34,6 +34,7 @@ import { Glyph } from '../ui/Glyph';
 import { RarityGem } from '../ui/RarityGem';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
+import { FantasyOrnament } from '../ui/FantasyOrnament';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ThemeSpeaker } from './ThemeSpeaker';
 import { MapViewDialog, type MapView } from './MapViewDialog';
@@ -300,6 +301,7 @@ const EntryButton = ({
     aria-pressed={isActive}
     className="training-entry"
   >
+    <FantasyOrnament />
     {preview}
     <span className="training-entry-copy">
       <span className="training-entry-name">

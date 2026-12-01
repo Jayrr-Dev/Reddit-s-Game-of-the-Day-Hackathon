@@ -3,14 +3,27 @@
 // Icons, flavor and effect copy for rings and amulets, shared by the
 // Equipment and Inventory tabs of the character sheet.
 // ===================================================================
+import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { shopAmuletBonus, shopAmuletSummary } from '../../../shared/game/amuletBonuses';
-import { IRON_RING_RESERVE, TRAVELERS_AMULET_DRAW, type EquipmentSlot } from '../../../shared/game/character';
+import { IRON_RING_RESERVE, TRAVELERS_AMULET_DRAW, type EquipmentSlot, type Equipment } from '../../../shared/game/character';
 import { TRAINING_JEWELRY } from '../../../shared/game/trainingJewelry';
 import { Glyph } from '../ui/Glyph';
+import { EquipmentArt } from './EquipmentArt';
+import { EquipmentRules } from './EquipmentRules';
 
 // --- ICON ---
-/** Ink silhouettes distinguish a band and a pendant at slot size. */
-export const JewelryIcon = ({ slot }: { slot: EquipmentSlot }) => (
+const starterJewelryArt: Readonly<Partial<Record<string, string>>> = {
+  'iron-ring': 'starter-iron-ring.svg',
+  'travelers-amulet': 'starter-travelers-amulet.svg',
+};
+
+/** Owned gear uses its icon; empty slots and training replicas use the etched silhouettes. */
+export const JewelryIcon = ({ slot, id }: { slot: EquipmentSlot; id?: string | null }) => {
+  const item = equipmentItem(id);
+  if (item) return <EquipmentArt item={item} className="cs-jewelry" size={40} />;
+  const starterArt = id ? starterJewelryArt[id] : undefined;
+  if (starterArt) return <img className="cs-jewelry" src={'/equipment/' + starterArt} alt="" width={40} height={40} />;
+  return (
   <svg
     className="cs-jewelry"
     viewBox="0 0 40 40"
@@ -35,11 +48,14 @@ export const JewelryIcon = ({ slot }: { slot: EquipmentSlot }) => (
       </>
     )}
   </svg>
-);
+  );
+};
 
 // --- EFFECT ---
 /** Displays the same quantities applied by the combat engine. */
-export const ItemEffect = ({ id }: { id: string }) => {
+export const ItemEffect = ({ id, equipment }: { id: string; equipment?: Equipment | undefined }) => {
+  const item = equipmentItem(id);
+  if (item) return <div className="cs-real-effect flex-col !items-start">{equipment?.broken?.includes(id) && <strong>Broken for this run</strong>}{id === 'vr-r062' && equipment && <strong>{equipment.charges?.[id] ?? 2}/2 boosts remaining</strong>}<EquipmentRules id={id} /></div>;
   if (id === 'iron-ring') return (
     <p className="cs-real-effect stat-ink" data-stat="energy"><Glyph name="bolt" /><strong>+{IRON_RING_RESERVE} Reserve Energy capacity.</strong></p>
   );

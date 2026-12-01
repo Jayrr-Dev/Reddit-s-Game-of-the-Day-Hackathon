@@ -9,6 +9,7 @@
 
 import { trainingTurnDamage } from './combatHistory.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } from './conquestAreas.ts';
+import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
 import { characterBonuses, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
@@ -64,6 +65,8 @@ export type SandboxScenario = {
    */
   startsInPlace?: boolean;
   adminOnly?: true;
+  /** Explicit region for curated scenario lineups. */
+  region?: number;
   dummyPractice?: DummyPractice;
   /**
    * The hero the scenario is about, when it isn't the first in heroIds
@@ -106,6 +109,7 @@ function dummyScenarios(): SandboxScenario[] {
 /** Presets listed in Illusion Training. Every hero in a lineup must fit the battlefield. */
 export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   ...dummyScenarios(),
+  ...REGIONAL_SCENARIOS,
   {
     id: 'squireArmy',
     name: 'Squire Army',
@@ -254,7 +258,7 @@ export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   },
   {
     id: 'holyKing',
-    name: 'Holy King',
+    name: 'Holy King Arturus',
     blurb: 'A solo boss who alternates Protection, forced movement, and sword attacks.',
     heroIds: ['holyKing'],
     startsInPlace: true,

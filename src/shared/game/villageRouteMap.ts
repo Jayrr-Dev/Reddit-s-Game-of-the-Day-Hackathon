@@ -1,0 +1,38 @@
+import type { AreaMapNode, AreaPoint } from './areaMap.ts';
+export const VILLAGE_ROUTE_ENTRY = {x:50,y:92};
+export const VILLAGE_ROUTE_EXIT = {x:50,y:6};
+export const VILLAGE_ROUTE_MARKET = {x:50,y:69};
+type RouteEdge = { id: string; from: AreaPoint; to: AreaPoint; fork?: number; room?: number; building?: number };
+
+export function villageRouteLayout(input: readonly AreaMapNode[]): { nodes: AreaMapNode[]; edges: RouteEdge[] } {
+  const lane = (node: AreaMapNode) => node.x < 50 ? 0 : 2;
+  const x = (room: number) => room === 0 ? 20 : room === 2 ? 80 : 50;
+  const nodes = input.map(node => {
+    if (node.kind === 'battle') return {...node, x:50, y:node.battle === 0 ? 81 : 16};
+    if (node.kind === 'building') return {...node, x:x(node.room ?? 1),y:57};
+    return {...node, x:x(lane(node)), y:node.kind === 'skirmish' ? 42 : 29};
+  });
+  const first = nodes.find(node => node.kind === 'battle' && node.battle === 0);
+  const patrol = nodes.find(node => node.kind === 'battle' && node.battle === 1);
+  const edges: RouteEdge[] = [
+    ...(first ? [{id:'enter', from:VILLAGE_ROUTE_ENTRY, to:first}, {id:'to-market', from:first, to:VILLAGE_ROUTE_MARKET}] : []),
+    ...(patrol ? [{id:'exit', from:patrol, to:VILLAGE_ROUTE_EXIT}] : []),
+  ];
+  for (const node of nodes) {
+    if (node.kind === 'battle') continue;
+    if (node.kind === 'building') {
+      edges.push({id:node.id, from:VILLAGE_ROUTE_MARKET, to:node, ...(node.room !== undefined && {building:node.room})});
+      if (!patrol || node.room === 1) edges.push({id:node.id+'-forward', from:node, to:patrol ?? VILLAGE_ROUTE_EXIT,
+        ...(node.room !== undefined && {building:node.room})});
+      continue;
+    }
+    const building = node.x < 50 ? 0 : 2;
+    const from = nodes.find(candidate => node.kind === 'curio' && candidate.kind === 'skirmish' && candidate.room === node.room && candidate.fork === node.fork)
+      ?? (patrol ? nodes.find(candidate => candidate.kind === 'building' && candidate.room === building) : undefined)
+      ?? VILLAGE_ROUTE_MARKET;
+    const branch = { ...(node.fork !== undefined && {fork:node.fork}), ...(node.room !== undefined && {room:node.room}), building };
+    edges.push({id:node.id, from, to:node, ...branch});
+    if (node.kind === 'curio') edges.push({id:node.id + '-merge', from:node, to:patrol ?? VILLAGE_ROUTE_EXIT, ...branch});
+  }
+  return {nodes, edges};
+}

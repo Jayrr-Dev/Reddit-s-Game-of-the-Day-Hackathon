@@ -46,7 +46,7 @@ import {
   type HeroActionStyle,
 } from '../../../content/heroLooks';
 import { regionalAspectOf } from '../../../content/regionalSprites';
-import { bossIntroIdOf } from '../../../content/bossIntros';
+import { bossIntroIdOf, bossIntroOf } from '../../../content/bossIntros';
 import { ASSASSIN_ART, BODY_HEIGHT, BODY_WIDTH, figureAspect, headTopShare, idleSwayScaleOf } from '../../../lib/heroFigure';
 import { FIGURE_BOUNDS } from '../../../content/figureBounds';
 import { frostTintStyleOf } from '../../../content/frostTint';
@@ -80,6 +80,8 @@ export type HeroOnFieldProps = {
   pickMarker: PickMarker | null;
   /** How this hero's move animates while it plays; null when idle. */
   action: HeroAction | null;
+  entering?: boolean;
+  entranceAction?: HeroAction | null;
   /**
    * The newest hit whose number still floats over this hero, or null.
    * The hero winces while it floats and flinches once per new hit.
@@ -300,10 +302,10 @@ const BOSS_DUST: readonly (readonly [number, string])[] = [
  * A boss's landing, played once as its entrance ends (index.css, BOSS
  * ENTRANCE): its halo flares around it and dust kicks up at its feet.
  */
-const BossLanding = () => (
+const BossLanding = ({ effect }: { effect: ReturnType<typeof bossIntroOf>['effect'] }) => (
   <>
-    <span className="boss-flare pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[95%] rounded-full bg-[radial-gradient(circle,var(--color-accent-hover)_0%,transparent_62%)] mix-blend-screen" />
-    {BOSS_DUST.map(([left, dx]) => (
+    {(effect === 'sky' || effect === 'magic') && <span className="boss-flare pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[95%] rounded-full bg-[radial-gradient(circle,var(--color-accent-hover)_0%,transparent_62%)] mix-blend-screen" />}
+    {effect !== 'magic' && (effect === 'footstep' ? BOSS_DUST.slice(1, 3) : BOSS_DUST).map(([left, dx]) => (
       <span
         key={left}
         className="boss-dust pointer-events-none absolute bottom-0 aspect-[2/1] w-[22%] rounded-full bg-[radial-gradient(ellipse,rgb(214_200_176/0.7)_0%,transparent_70%)]"
@@ -551,6 +553,8 @@ export const HeroOnField = memo(function HeroOnField({
   aim,
   pickMarker,
   action,
+  entering = false,
+  entranceAction = null,
   lastHitId,
   burnHitId,
   hexHitId,
@@ -578,6 +582,7 @@ export const HeroOnField = memo(function HeroOnField({
     return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} />;
   }
   const hero = getHero(unit.heroId);
+  const entrance = entering ? bossIntroOf(unit.heroId) : null;
   const size = drawSizeOf(unit);
   // The glow only marks a choice: with one hero left there is nothing to pick between.
   const isOutlined = isFocused && field.length > 1;
@@ -588,7 +593,7 @@ export const HeroOnField = memo(function HeroOnField({
   const secondPhase = unit.phase === 2 && hero.secondPhase?.visual === 'cervielBladeVolley';
   const mood = moodOf({
     isHurt: lastHitId !== null,
-    isActing: action !== null,
+    isActing: action !== null || entranceAction !== null,
     hp: unit.hp,
     maxHp: unit.maxHp,
   });
@@ -617,6 +622,7 @@ export const HeroOnField = memo(function HeroOnField({
       data-aloft-approached={isAloft(unit) ? aloftApproachOf(unit) || undefined : undefined}
       data-cloaked={unit.statuses.cloak > 0 ? '' : undefined}
       data-acting={action ? '' : undefined}
+      data-entrance-move={entranceAction?.moveName}
       data-boss-phase={secondPhase ? '2' : undefined}
       data-mikhael-phase={unit.heroId === 'archangelMikhael' ? unit.phase ?? 1 : undefined}
     >
@@ -626,7 +632,7 @@ export const HeroOnField = memo(function HeroOnField({
           climbs, the shadow stays on its spot and shrinks. */}
       <div
         className="unit-stage relative h-full w-full [container-type:size]"
-        data-boss-intro={isBoss(unit) ? bossIntroIdOf(unit.heroId) : undefined}
+        data-boss-intro={entrance ? bossIntroIdOf(unit.heroId) : undefined}
       >
         {!isMikhael && (
           <GroundShadow unit={unit} restStyle={bodyStyle} marchDelayMs={arrivalDelay} />
@@ -634,12 +640,12 @@ export const HeroOnField = memo(function HeroOnField({
         {/* ENTERS ONCE, WHEN THE HERO FIRST APPEARS: A WAVE MARCHES IN, A
             BOSS DESCENDS OR RISES (its entrance, see BossEntrance) */}
         <div
-          className={`absolute inset-0 origin-bottom ${isBoss(unit) ? 'boss-arrive' : 'animate-hero-march'}`}
+          className={`absolute inset-0 origin-bottom ${entrance ? 'boss-arrive' : isBoss(unit) ? '' : 'animate-hero-march'}`}
           style={
             isBoss(unit) ? undefined : { animationDelay: `${arrivalDelay}ms` }
           }
         >
-          {isBoss(unit) && <BossLanding />}
+          {entrance && <BossLanding effect={entrance.effect} />}
           <div
             className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && action.skyChargeBeat === undefined && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
             style={bodyStyle}
@@ -679,7 +685,7 @@ export const HeroOnField = memo(function HeroOnField({
                           heroId={unit.heroId}
                           size={size}
                           phase={unit.phase}
-                          action={action}
+                          action={action ?? entranceAction}
                           mood={mood}
                         />}
                       </div>

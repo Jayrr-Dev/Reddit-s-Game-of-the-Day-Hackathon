@@ -13,6 +13,7 @@
 // turn 4 (2). Nothing on turn 5. Turn 6: back to 0.
 // ===================================================================
 
+import { equipmentValue } from './equipmentCatalog.ts';
 import { taxiarchPlayerLine } from './mikhaelCampaign.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
@@ -327,7 +328,8 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
     ...shiftFormation(usesRush ? { ...state, player: spendRush(state.player) } : state, moveId),
   };
   const moved = skillGrant(grant(paid, def.grants), moveId);
-  return recordEffects(state, { ...moved, player: frostThaw(moved.player) });
+  const equipped = equipmentAfterMovement(moved, moveId);
+  return recordEffects(state, { ...equipped, player: frostThaw(equipped.player) });
 };
 
 /** Rampage and Momentum cards grant the same non-stacking bonus as Charge. */
@@ -364,8 +366,14 @@ export const moveFree = (
     freeMove: { move: moveId },
     ...shiftFormation(state, moveId, extraRows),
   };
-  return skillGrant(grant(moved, def.grants), moveId);
+  return equipmentAfterMovement(skillGrant(grant(moved, def.grants), moveId), moveId);
 };
+
+/** Voluntary Backstep breaks the carried stance, including Backstep cards. */
+function equipmentAfterMovement(state: CombatState, moveId: MovementId): CombatState {
+  if (moveId !== 'backStep') return state;
+  return { ...state, equipmentBackstepTurn: state.turn, player: equipmentValue(state.player.equipment, 'guardCarry') ? { ...state.player, guard: 0 } : state.player };
+}
 
 // --- TURN ---
 /**

@@ -3,10 +3,11 @@ import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardId, isCard
 
 export const SHOP_IMBUE_ID = 'imbue-card';
 export const IMBUE_PRICE = 85;
+export const ALBUM_COPY_CAP = 2;
 export const ALBUM_SLOTS = 4;
 export const MAX_CARRY_CARDS = ALBUM_SLOTS;
 export const IMBUE_CARDS = ALL_CARD_IDS.filter(id => getCard(id).type === 'imbue' && isCardInPlay(id) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
-export type CarryCard = { id: string; cardId: CardId; source: 'shop' | 'ferryman' | 'pandora' | 'test' | 'grant'; spent?: string; discarded?: true };
+export type CarryCard = { id: string; cardId: CardId; source: 'shop' | 'ferryman' | 'pandora' | 'test' | 'grant' | 'hex-box'; spent?: string; discarded?: true; sealed?: true };
 export type CarryCards = Partial<Record<string, CarryCard>>;
 
 const TEST_CARDS = ['keenEdge', 'emberRune', 'wardingBolt', 'ruin'] as const satisfies readonly CardId[];
@@ -26,7 +27,7 @@ export function grantAdminAlbumCards(owned: CarryCards, visit?: CarryCards): Car
     if (!card || !isTestCarryCardId(card.id)) continue;
     const id = 'grant:' + card.cardId;
     if (next[id]) continue;
-    const discarded = card.discarded || alreadyOwned.has(card.cardId);
+    const discarded = card.discarded || alreadyOwned.has(card.cardId) || albumCardCount(next, card.cardId) >= ALBUM_COPY_CAP;
     next = { ...next, [id]: { id, cardId: card.cardId, source: 'grant', ...(discarded && { discarded: true }) } };
     if (!discarded) alreadyOwned.add(card.cardId);
   }
@@ -34,7 +35,7 @@ export function grantAdminAlbumCards(owned: CarryCards, visit?: CarryCards): Car
 }
 
 export function carrySourceLabel(source: CarryCard['source']): string {
-  return source === 'shop' ? 'Shop' : source === 'test' ? 'Admin test' : source === 'pandora' ? 'Pandora' : source === 'grant' ? 'Album' : 'From Hell';
+  return source === 'hex-box' ? 'Hex Box' : source === 'shop' ? 'Shop' : source === 'test' ? 'Admin test' : source === 'pandora' ? 'Pandora' : source === 'grant' ? 'Album' : 'From Hell';
 }
 
 export const isShopStockKey = (value: unknown): value is string => typeof value === 'string' &&
@@ -54,7 +55,7 @@ const isTestShopReceipt = (id: string) => id.startsWith('test-shop:') && isShopS
 export const isTestCarryCardId = (id: string): boolean => /^test:[0-3]$/.test(id) || isTestShopReceipt(id) || isPandoraCarryId(id, 'test-pandora');
 
 export const isCarryCardId = (value: unknown): value is string => typeof value === 'string' &&
-  ((value.startsWith('shop:') && isShopStockKey(value.slice(5))) || /^hell:[a-f0-9-]{36}$/.test(value) ||
+  ((value.startsWith('shop:') && isShopStockKey(value.slice(5))) || /^(?:hell|boss-recovery|hex-box):[a-f0-9-]{36}$/.test(value) ||
     isTestCarryCardId(value) || isPandoraCarryId(value, 'pandora') || (value.startsWith('grant:') && isCardId(value.slice(6))));
 
 /** Validate the selected inventory receipts, not client-supplied catalog IDs. */
@@ -76,10 +77,12 @@ export function readCarryCards(value: unknown, onUnread?: (id: string, row: unkn
   const cards: CarryCards = {};
   for (const [id, row] of Object.entries(value)) {
     if (!isCarryCardId(id) || !row || typeof row !== 'object' || !isCardId(row.cardId) ||
-      (row.source !== 'shop' && row.source !== 'ferryman' && row.source !== 'pandora' && row.source !== 'test' && row.source !== 'grant') ||
+      (row.source !== 'shop' && row.source !== 'ferryman' && row.source !== 'pandora' && row.source !== 'test' && row.source !== 'grant' && row.source !== 'hex-box') ||
       (row.source === 'shop' && !id.startsWith('shop:') && !isTestShopReceipt(id)) ||
-      (row.source === 'ferryman' && !id.startsWith('hell:')) ||
+      (row.source === 'ferryman' && !id.startsWith('hell:') && !id.startsWith('boss-recovery:')) ||
       (row.source === 'pandora' && !isPandoraCarryId(id, 'pandora')) ||
+      (row.source === 'hex-box' && (!id.startsWith('hex-box:') || (row.sealed !== undefined && row.sealed !== true))) ||
+      (row.source !== 'hex-box' && (id.startsWith('hex-box:') || row.sealed !== undefined)) ||
       (row.source === 'grant' && id !== 'grant:' + row.cardId) ||
       (row.source === 'test' && (!isTestCarryCardId(id) || (id.startsWith('test:') && row.cardId !== TEST_CARDS[Number(id.slice(5))]))) ||
       (row.spent !== undefined && (typeof row.spent !== 'string' || !/^[a-f0-9-]{36}$/.test(row.spent))) ||
@@ -89,14 +92,17 @@ export function readCarryCards(value: unknown, onUnread?: (id: string, row: unkn
       continue;
     }
     cards[id] = { id, cardId: row.cardId, source: row.source,
-      ...(row.spent && { spent: row.spent }), ...(row.discarded && { discarded: true }) };
+      ...(row.spent && { spent: row.spent }), ...(row.discarded && { discarded: true }), ...(row.sealed && { sealed: true }) };
   }
   return cards;
 }
 
 /** Owned cards are reusable; old spend markers no longer hide the originals. */
 export const availableCarryCards = (owned?: CarryCards): CarryCard[] =>
-  Object.values(owned ?? {}).flatMap(card => card && !card.discarded ? [{ id: card.id, cardId: card.cardId, source: card.source }] : []);
+  Object.values(owned ?? {}).flatMap(card => card && !card.discarded && !card.sealed ? [{ id: card.id, cardId: card.cardId, source: card.source }] : []);
+
+export const albumCardCount = (owned: CarryCards | undefined, cardId: CardId): number =>
+  Object.values(owned ?? {}).filter(card => card?.cardId === cardId && !card.discarded).length;
 
 export type AlbumAction = { type: 'trash'; id: string } | { type: 'swap'; id: string; with: string };
 
@@ -112,6 +118,6 @@ export function changeAlbum(owned: CarryCards, action: AlbumAction): CarryCards 
   [active[index], active[other]] = [active[other]!, active[index]!];
   return Object.fromEntries([
     ...active.map(({ id }) => [id, owned[id]] as const),
-    ...Object.entries(owned).filter(([, entry]) => entry?.discarded),
+    ...Object.entries(owned).filter(([, entry]) => entry?.discarded || entry?.sealed),
   ]);
 }

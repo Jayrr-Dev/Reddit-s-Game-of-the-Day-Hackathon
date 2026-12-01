@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react';
+import { getCard } from '../../../shared/game/cards';
+import { ALBUM_COPY_CAP, type CarryCard } from '../../../shared/game/carryCards';
+import { HEX_BOX, itemQuantity } from '../../../shared/game/items';
+import type { RunAction, SealHexBoxAction } from '../../../shared/game/run';
+import { apiClient } from '../../lib/apiClient';
+import { Button } from '../ui/Button';
+import { Glyph } from '../ui/Glyph';
+import { ModalDialog } from '../ui/ModalDialog';
+import { CardView } from './CardView';
+import './hexBox.css';
+
+export function HexBoxControl({ runId, actions, deck, found, onSeal }: {
+  runId: string; actions: RunAction[]; deck: import('../../../shared/game/cards').CardId[]; found: boolean;
+  onSeal: (action: SealHexBoxAction) => void;
+}) {
+  const [count, setCount] = useState(0);
+  const [album, setAlbum] = useState<CarryCard[]>([]);
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<number>();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+  useEffect(() => {
+    let active = true;
+    const update = apiClient.progress({ runId, actions }).then(result => {
+      if (active && result.sealAction) onSeal(result.sealAction);
+      return apiClient.profile();
+    });
+    void update.then(profile => {
+      if (!active) return;
+      setCount(itemQuantity(profile.items ?? {}, HEX_BOX));
+      setAlbum(profile.carryCards ?? []);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [runId, found, actions, onSeal]);
+
+  const close = () => { if (!saving) { setOpen(false); setSelected(undefined); setError(undefined); } };
+  const seal = async () => {
+    if (saving || selected === undefined) return;
+    setSaving(true); setError(undefined);
+    try {
+      const result = await apiClient.openHexBox({ runId, actions, index: selected });
+      setCount(result.count);
+      setOpen(false);
+      onSeal(result.action);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not seal the card.');
+      setSaving(false);
+    }
+  };
+
+  if (!count && !open) return null;
+  return <>
+    <button type="button" className="hex-box-control" onClick={() => setOpen(true)} aria-label={'Hex Box, ' + count + ' available'}>
+      <Glyph name="hexBox" className="size-8" />
+      <span>Hex Box <strong>{count}</strong></span>
+    </button>
+    {open && <ModalDialog title="Hex Box" header={<p>Seal one card. It leaves your deck now and reaches your Album when this run ends.</p>}
+      onDismiss={close} isWide actions={<>
+        <Button variant="menu" onClick={close} disabled={saving}>Cancel</Button>
+        <Button variant="menuPrimary" onClick={() => void seal()} disabled={selected === undefined || saving}>Seal selected card</Button>
+      </>}>
+      <div className="hex-box-deck">
+        {deck.map((cardId, index) => {
+          const full = album.filter(card => card.cardId === cardId).length >= ALBUM_COPY_CAP;
+          return <CardView key={index} cardId={cardId} size="offer" selected={selected === index}
+            onClick={() => setSelected(index)} isDisabled={saving || full} disabledReason={full ? 'Album already has two copies' : undefined}
+            label={(full ? 'Album is full for ' : 'Seal ') + getCard(cardId).name + ', deck card ' + (index + 1)} />;
+        })}
+      </div>
+      {error && <p role="alert">{error}</p>}
+    </ModalDialog>}
+  </>;
+}

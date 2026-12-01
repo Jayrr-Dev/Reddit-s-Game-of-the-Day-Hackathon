@@ -1,81 +1,60 @@
-// ===================================================================
-// BOSS INTROS (CONFIG)
-// The one place that says which intro animation each boss plays when
-// it first takes the field. BOSS_INTROS lists the reusable intros;
-// BOSS_INTRO_BY_HERO picks one for each boss. Any boss can use any
-// intro, and a boss not listed plays DEFAULT_BOSS_INTRO.
-//
-// To add an intro: add its id to BossIntroId, describe it in
-// BOSS_INTROS, and give it keyframes in index.css under
-// "BOSS ENTRANCE", keyed by [data-boss-intro='<id>'] on the boss's
-// stage (see HeroOnField). Then assign it to bosses below.
-//
-// The title card, line and voice of each boss stay in bossEntrances.ts:
-// they belong to the boss, while the motion here is shared.
-// ===================================================================
+import { getHero, heroWeaponOf, unitTypeOf, type HeroId } from '../../shared/game/heroes';
+import type { HeroAction } from './heroLooks.ts';
 
-import type { HeroId } from '../../shared/game/heroes';
+export type BossIntroId = 'crashLanding' | 'groundMarch' | 'beastProwl' | 'manifest' | 'riseFromBelow';
+type EntranceEffect = 'sky' | 'footstep' | 'impact' | 'magic';
+export type BossIntro = { effect: EntranceEffect; hasFallSounds: boolean };
 
-// --- TYPES ---
-export type BossIntroId = 'crashLanding' | 'riseFromBelow';
-
-export type BossIntro = {
-  /** The name Sam uses for it. */
-  name: string;
-  /** What the boss does on screen. */
-  description: string;
-  /** Plays the descent whoosh and the touchdown thud (BossEntrance). */
-  hasFallSounds: boolean;
-};
-
-// --- INTRO LIST ---
 export const BOSS_INTROS: Record<BossIntroId, BossIntro> = {
-  crashLanding: {
-    name: 'Crash Landing',
-    description: 'Drops from the sky and slams down: shake, dust and a halo flare.',
-    hasFallSounds: true,
-  },
-  riseFromBelow: {
-    name: 'Rise From Below',
-    description: 'Climbs up out of the ground and lands with the same shake and dust.',
-    hasFallSounds: false,
-  },
+  crashLanding: { effect: 'sky', hasFallSounds: true },
+  groundMarch: { effect: 'footstep', hasFallSounds: false },
+  beastProwl: { effect: 'impact', hasFallSounds: false },
+  manifest: { effect: 'magic', hasFallSounds: false },
+  riseFromBelow: { effect: 'impact', hasFallSounds: false },
 };
 
-// --- BOSS -> INTRO ---
-/** Played by any boss not listed in BOSS_INTRO_BY_HERO. */
-const DEFAULT_BOSS_INTRO: BossIntroId = 'riseFromBelow';
-
-const BOSS_INTRO_BY_HERO: Partial<Record<HeroId, BossIntroId>> = {
+const OVERRIDES: Partial<Record<HeroId, BossIntroId>> = {
   sloth: 'riseFromBelow',
-  pride: 'crashLanding',
-  lust: 'riseFromBelow',
-  gluttony: 'riseFromBelow',
-  mageBorneAstra: 'riseFromBelow',
-  grandangelCambiel: 'riseFromBelow',
-  mageBorneAzula: 'riseFromBelow',
-  twinAxeKnight: 'riseFromBelow',
-  cervielSword: 'crashLanding',
-  archangelZeruel: 'crashLanding',
-  grandangelRaziel: 'crashLanding',
-  grandangelGeonosis: 'crashLanding',
-  zadkielOfDominations: 'crashLanding',
-  fulgurDragonknight: 'crashLanding',
-  grandangelCherubiel: 'crashLanding',
-  lightLordMori: 'crashLanding',
-  angelAssassin: 'crashLanding',
-  archangelUriel: 'crashLanding',
-  archangelMikhael: 'crashLanding',
-  holyDragon: 'crashLanding',
-  tempestWyrm: 'crashLanding',
+  greed: 'groundMarch',
+  envy: 'beastProwl',
+  gluttony: 'beastProwl',
+  lust: 'manifest',
+  grandangelRaziel: 'manifest',
+  grandangelGeonosis: 'manifest',
+  lightLordMori: 'manifest',
   grandGriffon: 'crashLanding',
 };
 
-// --- HELPERS ---
-/** The id of the intro a boss plays (its own, or the default). */
-export const bossIntroIdOf = (heroId: HeroId): BossIntroId =>
-  BOSS_INTRO_BY_HERO[heroId] ?? DEFAULT_BOSS_INTRO;
+/** Stage the actual body first, rather than putting every boss in a falling animation. */
+export function bossIntroIdOf(heroId: HeroId): BossIntroId {
+  const override = OVERRIDES[heroId];
+  if (override) return override;
+  const hero = getHero(heroId);
+  const type = unitTypeOf(heroId);
+  if (type === 'angel' || type === 'dragon' || hero.moves.some(move => move.effects.some(effect => effect.kind === 'soar')))
+    return 'crashLanding';
+  if (type === 'beast') return 'beastProwl';
+  if (heroWeaponOf(heroId) === 'spell' || (heroWeaponOf(heroId) === 'none' &&
+      hero.moves.some(move => move.effects.some(effect => effect.kind === 'attack' && effect.type === 'magic')))) return 'manifest';
+  return 'groundMarch';
+}
 
-/** The intro a boss plays. */
-export const bossIntroOf = (heroId: HeroId): BossIntro =>
-  BOSS_INTROS[bossIntroIdOf(heroId)];
+export const bossIntroOf = (heroId: HeroId): BossIntro => BOSS_INTROS[bossIntroIdOf(heroId)];
+
+/** Play a single actual character move on the sprite only, not through the combat reducer. */
+export function bossEntranceActionOf(heroId: HeroId): HeroAction | null {
+  const hero = getHero(heroId);
+  const move = heroId === 'archangelMikhael' ? hero.moves.find(candidate => candidate.name === 'Divide the Earth')
+    : hero.moves.find(candidate => candidate.effects.some(effect => effect.kind === 'attack'));
+  const attack = move?.effects.find(effect => effect.kind === 'attack');
+  if (!move || !attack || (attack.type !== 'melee' && attack.type !== 'range' && attack.type !== 'magic')) return null;
+  const elemental = move.effects.find(effect => effect.kind === 'burn' || effect.kind === 'shock' || effect.kind === 'frost');
+  const element = move.element ?? (elemental?.kind === 'burn' ? 'fire'
+    : elemental?.kind === 'shock' ? 'lightning' : elemental?.kind === 'frost' ? 'ice' : undefined);
+  return {
+    style: attack.type, swing: heroWeaponOf(heroId) === 'blunt' ? 'chop' : 'slash',
+    isSignature: false, isTwoHanded: move.isTwoHanded ?? false, moveName: move.name,
+    ...(element && { element }),
+    ...(heroId === 'twinAxeKnight' && { khanAttackPhase: 'cleave' }),
+  };
+}

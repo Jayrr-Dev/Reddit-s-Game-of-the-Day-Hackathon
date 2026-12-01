@@ -26,6 +26,7 @@ import {
   STATUS_IS_AFFLICTION,
   ROUND_BUFFS,
 } from './rules.ts';
+import { equipmentValue, breakEquipment } from './equipmentCatalog.ts';
 import { characterBonuses, healingAmount, withBorrowedStats } from './character.ts';
 import {
   afflictionResistOf,
@@ -171,12 +172,12 @@ export const combatantBonuses = (unit: Combatant) =>
   withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes), unit.borrowedStats);
 
 export const scornBonus = (attacker: Combatant, status: StatusId): number =>
-  (attacker.traits || attacker.borrowedStats) && STATUS_IS_AFFLICTION[status]
+  (attacker.traits || attacker.borrowedStats || attacker.equipment) && STATUS_IS_AFFLICTION[status]
     ? combatantBonuses(attacker).afflictionFlat
     : 0;
 
 export const offensiveBonus = (attacker: Combatant, type?: CardType) => {
-  if (!attacker.traits && !attacker.borrowedStats) return { percent: 0, flat: 0 };
+  if (!attacker.traits && !attacker.borrowedStats && !attacker.equipment) return { percent: 0, flat: 0 };
   const stats = combatantBonuses(attacker);
   switch (type) {
     case 'melee':
@@ -229,7 +230,7 @@ const boostFactorOf = (
 ): number =>
   // HEAVY HANDS / KEEN EDGE (skill tree): +% to Blunt or Sharp Melee.
   (type === 'melee' && edge
-    ? 1 + edgeDamageBonusOf(attacker.skillPicks, edge)
+    ? 1 + edgeDamageBonusOf(attacker.skillPicks, edge) + equipmentValue(attacker.equipment, edge === 'sharp' ? 'sharpPercent' : 'bluntPercent') / 100
     : 1) *
   (hasMomentumFor(attacker, type) ? momentumFactorOf(attacker, isRampage) : 1) *
   (hasSharpshooterFor(attacker, type) ? SHARPSHOOTER_DAMAGE_FACTOR : 1);
@@ -274,7 +275,7 @@ export const damageFactorOf = (
  */
 /** A damaging affliction resolves once with its source's Malevolence bonus. */
 export const afflictionDamage = (base: number, source?: Combatant): number => {
-  const traitPercent = source && (source.traits || source.borrowedStats)
+  const traitPercent = source && (source.traits || source.borrowedStats || source.equipment)
     ? combatantBonuses(source).afflictionDamagePercent
     : 0;
   // MALEDICTION (skill tree) adds its percent on top of the traits'.
@@ -342,6 +343,9 @@ const DIVINE_INTERVENTION_MARKS = [0.75, 0.5, 0.25] as const;
 
 /** Spend each crossed health gate once. Sword-phase overkill cannot spend the spear-phase gate. */
 function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {
+  if (before.hp > 0 && after.hp <= 0 && before.equipment && equipmentValue(before.equipment, 'lastBreath')) {
+    return { ...after, hp: 1, equipment: breakEquipment(before.equipment, 'vr-a032'), equipmentDrawPending: (after.equipmentDrawPending ?? 0) + 2 };
+  }
   if (after.hp >= before.hp || !('heroId' in before) || before.heroId !== 'archangelMikhael') return after;
   const spearPhase = 'phase' in before && before.phase === 2;
   if (spearPhase && after.hp === 0) return after;
@@ -943,14 +947,14 @@ export const applyVex = <T extends Combatant>(target: T, amount: number, source?
 
 export const hexBurn = hexBurst;
 
-export const frostShatterDamage = (stacks: number, source?: Combatant): number =>
-  Math.floor(stacks * 2 * (100 + empowerPercent(source?.statuses.empower)) / 100);
+export const frostShatterDamage = (stacks: number, source?: Combatant, bonusPercent = 0): number =>
+  Math.floor(stacks * 2 * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent) / 100);
 
 /** A landed Knockback consumes Frost and deals twice its stacks, even when movement is blocked. */
-export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant): T => {
+export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant, bonusPercent = 0): T => {
   const frost = target.statuses.frost;
   if (target.hp <= 0 || frost <= 0) return target;
-  const damage = frostShatterDamage(frost, source);
+  const damage = frostShatterDamage(frost, source, bonusPercent);
   return { ...loseHp(target, damage), frostShatterDamageTaken: (target.frostShatterDamageTaken ?? 0) + damage,
     statuses: { ...target.statuses, frost: 0 } };
 }

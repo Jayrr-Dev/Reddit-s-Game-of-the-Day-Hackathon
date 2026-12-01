@@ -11,7 +11,7 @@ export function AreaCamp({ run, onAction }: { run: RunState; onAction: (action: 
   if (!area || phase.kind !== 'area-camp') return null;
   const { explored, event } = phase;
   const heal = Math.min(run.maxHp - run.hp, healingAmount(Math.ceil(run.maxHp * REST_FRACTION), run.character));
-  const continuing = area.battle + 1 < area.battles.length ? area.approach !== undefined ? 'Face boss' : 'Next battle'
+  const continuing = area.battle + 1 < area.battles.length ? area.approach !== undefined ? 'Face boss' : area.battles[area.battle + 1]?.villageStage === 'patrol' ? 'Village Patrol' : 'Next battle'
     : area.site.kind === 'capital' && isLastRegion(run.stop) ? 'Finish conquest' : 'Leave area';
   const finalArea = area.site.kind === 'capital' && isLastRegion(run.stop);
   return <LocalAreaMap key={area.battle} site={area.site} heading={finalArea ? PURGATORY_ARENA_TITLE : area.site.name} battles={area.battles} interaction={{
@@ -19,15 +19,18 @@ export function AreaCamp({ run, onAction }: { run: RunState; onAction: (action: 
     ...(area.approach !== undefined && { approach: area.approach }),
     visited: areaVisitedRooms(explored, phase.visited),
     onVisit: room => onAction({ type: 'areaCamp', choice: 'explore', room }),
-  }}>
+  }} roomEvent={event} passage={{ label: continuing, kind: area.battle + 1 < area.battles.length ? 'next' : 'exit',
+    onProceed: () => onAction({ type: 'areaCamp', choice: 'continue' }) }} branchSeed={{ dailyKey: run.dailyKey, stop: run.stop, attempt: run.attempt, version: area.branchRules ?? run.conquestVersion }} currentRoom={areaVisitedRooms(explored, phase.visited).at(-1)}>
+    {run.localMaps && !area.branchRules && (run.conquestVersion ?? 0) < 7 && <small className="local-area-fork-hint">
+      New skirmish routes start at the next area. This area's saved paths stay fixed.
+    </small>}
     {event && <aside className="local-area-result" aria-live="polite">
       <strong>{event.secret ? 'Secret: ' : ''}{event.title}</strong>
       <p>{event.detail}</p>
       {event.result && <small>{event.result}</small>}
     </aside>}
-    {run.conquestVersion !== 3 && !explored && !!heal && <Button variant="menu" onClick={() => onAction({ type: 'areaCamp', choice: 'rest' })}>
+    {(run.conquestVersion ?? 0) < 3 && !explored && !!heal && <Button variant="menu" onClick={() => onAction({ type: 'areaCamp', choice: 'rest' })}>
       Rest (+{heal} HP)
     </Button>}
-    <Button variant="menuPrimary" onClick={() => onAction({ type: 'areaCamp', choice: 'continue' })}>{continuing}</Button>
   </LocalAreaMap>;
 }

@@ -114,17 +114,18 @@ const restoreActions = (
   legacyProgression: boolean,
   conquestVersion?: ConquestVersion,
   xpStartWins?: number,
-  legacyVigor = false
+  legacyVigor = false,
+  localMaps = false
 ): LoggedRun => {
   const valid = raw.filter(isRunAction);
   if (connected || !valid.some((action) => action.type === 'setTraitNode'))
     return {
-      run: replayRun(day, valid, initialRings, attempt, 0, [], undefined, conquestVersion !== undefined ? 1 : undefined, undefined, legacyProgression, conquestVersion, xpStartWins, legacyVigor),
+      run: replayRun(day, valid, initialRings, attempt, 0, [], undefined, conquestVersion !== undefined ? 1 : undefined, undefined, legacyProgression, conquestVersion, xpStartWins, legacyVigor, 0, [], localMaps),
       actions: valid,
       initialRings,
       attempt,
     };
-  let run = createRun(day, initialRings, attempt, 0, [], undefined, conquestVersion !== undefined ? 1 : undefined, undefined, legacyProgression, conquestVersion, xpStartWins, legacyVigor);
+  let run = createRun(day, initialRings, attempt, 0, [], undefined, conquestVersion !== undefined ? 1 : undefined, undefined, legacyProgression, conquestVersion, xpStartWins, legacyVigor, 0, [], localMaps);
   const actions: RunAction[] = [];
   const previousIds = new Map<TraitId, readonly number[]>();
   for (const action of valid) {
@@ -193,13 +194,14 @@ const isWinBaseline = (value: unknown): value is number =>
 
 export const restoreLoggedRun = (
   day: string,
-  storage?: SaveStore
+  storage?: SaveStore,
+  localMaps = false
 ): LoggedRun => {
   if (storage) {
     try {
       const saved = read(storage, logKey(day));
       if (Array.isArray(saved)) {
-        return restoreActions(day, saved, emptyProgress(), 0, false, true);
+        return restoreActions(day, saved, emptyProgress(), 0, false, true, undefined, undefined, false, localMaps);
       }
       if (
         saved &&
@@ -220,6 +222,7 @@ export const restoreLoggedRun = (
             ...('pandoraEffect' in saved.profile && isPandoraRunEffect(saved.profile.pandoraEffect) && { pandoraEffect: saved.profile.pandoraEffect }),
             ...('progressionVersion' in saved.profile && saved.profile.progressionVersion === 2 && { progressionVersion: 2 as const }),
             ...('vigorVersion' in saved.profile && saved.profile.vigorVersion === 1 && { vigorVersion: 1 as const }),
+            ...('spoilsFive' in saved.profile && saved.profile.spoilsFive === true && { spoilsFive: true as const }),
             ...('xpStartWins' in saved.profile && isWinBaseline(saved.profile.xpStartWins) && { xpStartWins: saved.profile.xpStartWins }),
             ...('defeatedSins' in saved.profile && { defeatedSins: readDefeatedSins(saved.profile.defeatedSins) }),
             ...('bonusXp' in saved.profile && typeof saved.profile.bonusXp === 'number' && Number.isSafeInteger(saved.profile.bonusXp) && { bonusXp: saved.profile.bonusXp }),
@@ -228,7 +231,7 @@ export const restoreLoggedRun = (
             ...('carriedCards' in saved.profile && isCarriedDeck(saved.profile.carriedCards) && { carriedCards: saved.profile.carriedCards }),
             ...('carriedCard' in saved.profile && isCardId(saved.profile.carriedCard) && { carriedCard: saved.profile.carriedCard }) };
           const actions = saved.actions.filter(isRunAction);
-          return { run: replayRun(day, actions, initialRings, saved.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins), attempt: saved.attempt, initialRings, actions, profile };
+          return { run: replayRun(day, actions, initialRings, saved.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive), attempt: saved.attempt, initialRings, actions, profile };
         }
         return restoreActions(
           day,
@@ -239,7 +242,8 @@ export const restoreLoggedRun = (
           !('progressionVersion' in saved && saved.progressionVersion === 2),
           'conquestVersion' in saved && isConquestVersion(saved.conquestVersion) ? saved.conquestVersion : undefined,
           'xpStartWins' in saved && isWinBaseline(saved.xpStartWins) ? saved.xpStartWins : undefined,
-          !('vigorVersion' in saved && saved.vigorVersion === 1)
+          !('vigorVersion' in saved && saved.vigorVersion === 1),
+          localMaps
         );
       }
       return newAttempt(day, lifetimeRings(storage), 0);
@@ -314,7 +318,8 @@ export const saveLoggedRun = (state: LoggedRun, storage?: SaveStore): void => {
 
 export const restartLoggedRun = (
   state: LoggedRun,
-  storage?: SaveStore
+  storage?: SaveStore,
+  localMaps = false
 ): LoggedRun => {
   if (state.actions.length) saveLoggedRun(state, storage);
   let initialRings = state.run.character.ringProgress;
@@ -333,7 +338,7 @@ export const restartLoggedRun = (
             Array.isArray(latest.actions) &&
             latest.actions.length > 0))
       )
-        return restoreLoggedRun(state.run.dailyKey, storage);
+        return restoreLoggedRun(state.run.dailyKey, storage, localMaps);
       const earned = lifetimeRings(storage);
       initialRings = {
         bossWins: Math.max(earned.bossWins, initialRings.bossWins),

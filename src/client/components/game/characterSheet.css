@@ -468,7 +468,7 @@
   margin: .25rem 0 .45rem;
 }
 .cs-player-stats h3 {
-  font: 700 .87rem/1.2 var(--font-display);
+  font: 700 1.02rem/1.2 var(--font-display);
   margin: 0;
 }
 .cs-player-stats-head {
@@ -520,12 +520,12 @@
   gap: .25em;
   padding: .16rem 0;
   border-top: 1px solid #c7ae7a;
-  font-size: clamp(.73rem, 1.22cqw, .92rem);
+  font-size: clamp(.88rem, 2.7cqw, 1.04rem);
   line-height: 1.22;
   white-space: nowrap;
 }
 .cs-player-stats dt { display: flex; min-width: 0; align-items: center; gap: .2rem; }
-.cs-player-stats dt svg { flex: none; width: .72rem; height: .72rem; }
+.cs-player-stats dt svg { flex: none; width: .88rem; height: .88rem; }
 .cs-player-stats dt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cs-player-stats dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
 @container player-stats (max-width: 16rem) {
@@ -538,14 +538,13 @@
   .cs-body[data-page='traits'] {
     display: grid;
     grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: max-content minmax(min-content, 1fr);
     gap: .5rem .8rem;
     align-items: start;
   }
-  .cs-body[data-page='traits'] > :is(.cs-trait-grid,.cs-player-stats) { grid-column: 1; margin: 0; }
-  .cs-body[data-page='traits'] > .cs-rank-panel { grid-column: 2; grid-row: 1 / 3; align-self: start; min-width: 0; }
+  .cs-body[data-page='traits'] > .cs-player-stats { grid-column: 1; margin: 0; }
+  .cs-body[data-page='traits'] > .cs-rank-panel { grid-column: 2; grid-row: 2; align-self: start; min-width: 0; }
   .cs-body[data-page='traits'] > .cs-player-stats { grid-row: 2; }
-  .cs-body[data-page='traits'] .cs-trait-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cs-body[data-page='traits'] .trait-spiral-chart {
     width: min(100%, clamp(17.5rem, calc(86cqh - 13rem), 37rem));
   }
@@ -605,42 +604,24 @@
 }
 .cs-profile .profile-decklist { gap: calc(8px + var(--cs-type-growth) * 2); }
 
-/* Zoom whole card samples so the type and copy badges grow with their art.
-   CSS zoom takes up layout space, so a longer deck can still wrap. */
-@container character-frame (min-width: 52rem) and (min-height: 34rem) {
-  .cs-profile .profile-deck-card { zoom: 1.2; }
-}
-@container character-frame (min-width: 64rem) and (min-height: 44rem) {
-  .cs-profile .profile-deck-card { zoom: 1.4; }
-}
-@container character-frame (min-width: 85rem) and (min-height: 53rem) {
-  .cs-profile .profile-deck-card { zoom: 1.55; }
-}
-/* Battle profile cards size to their column rather than the combat hand zoom. */
+/* Battle profile uses full-size CardView proportions at every scale. */
 .cs-profile .profile-decklist--compact {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 12.75rem));
-  gap: clamp(12px, 1.2cqw, 16px);
-  padding-inline: 6px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: clamp(13px, 1.6cqw, 20px);
+  padding-inline: 8px;
 }
-.cs-profile .profile-decklist--compact .profile-deck-card {
-  min-width: 0;
-  container-type: inline-size;
-  zoom: 1;
-}
-.cs-profile .profile-decklist--compact .card-face[data-card-size='fan'] {
-  --table-card-height: calc(100cqw * 4 / 3);
-  width: 100%;
-  height: var(--table-card-height);
-}
+.cs-profile .profile-decklist--compact .profile-deck-card { flex: none; }
+.cs-profile .profile-decklist--compact .card-face[data-card-size='offer'] { zoom: .9; }
 @container character-frame (min-width: 30rem) {
-  .cs-profile .profile-decklist--compact { grid-template-columns: repeat(3, minmax(0, 12.75rem)); }
+  .cs-profile .profile-decklist--compact .card-face[data-card-size='offer'] { zoom: 1.15; }
 }
 @container character-frame (min-width: 44rem) {
-  .cs-profile .profile-decklist--compact { grid-template-columns: repeat(4, minmax(0, 12.75rem)); }
+  .cs-profile .profile-decklist--compact .card-face[data-card-size='offer'] { zoom: 1.35; }
 }
 @container character-frame (min-width: 60rem) {
-  .cs-profile .profile-decklist--compact { grid-template-columns: repeat(5, minmax(0, 12.75rem)); }
+  .cs-profile .profile-decklist--compact .card-face[data-card-size='offer'] { zoom: 1.5; }
 }
 .cs-topline .cs-level { grid-area: level; }
 @container character-frame (max-width: 23rem) {
@@ -900,4 +881,121 @@
 .cs-pages button[aria-pressed='true'] .cs-tab-points {
   background: var(--color-on-accent);
   color: var(--color-accent);
+}
+
+/* EQUIPMENT ART: ink assets retain contrast on the walnut interface. */
+img.cs-jewelry { background: var(--color-parchment); border-radius: 4px; padding: 2px; }
+.field-detonate { pointer-events: auto; position: absolute; bottom: -1.1rem; left: 50%; transform: translateX(-50%); z-index: 8; border: 1px solid var(--color-accent); border-radius: 3px; background: var(--color-surface); color: var(--color-ink); padding: .15rem .3rem; font-size: .6rem; }
+/* Full-width trait selector above the two-column workspace. */
+.cs-body[data-page='traits'] .cs-trait-grid {
+  display: grid; grid-column: 1 / -1; grid-row: 1; min-width: 0; margin: 0;
+  grid-template-columns: repeat(6, minmax(7.25rem, 1fr));
+  overflow-x: auto; overscroll-behavior-inline: contain;
+  padding: .1rem .1rem .3rem; gap: .42rem;
+  scrollbar-width: thin;
+}
+.cs-body[data-page='traits'] .cs-trait-grid button { min-height: 2.65rem; padding: .45rem .52rem; gap: .3rem; font-size: clamp(.84rem, 1.46cqw, 1.05rem); white-space: nowrap; }
+.cs-body[data-page='traits'] .cs-trait-grid svg { display: block; width: 1rem; height: 1rem; }
+@container character-frame (min-width: 38rem) {
+  .cs-body[data-page='traits'] > .cs-rank-panel { grid-row: 2; }
+}
+.cs-player-stats-list { max-height: min(52cqh, 27rem); scrollbar-width: thin; scrollbar-color: #a78450 #eed9a9; }
+.cs-stat-groups { display: grid; gap: .38rem; padding-block: .12rem; }
+.cs-stat-group { border: 1px solid #66432138; border-radius: .24rem; padding: .22rem .36rem .3rem; background: #fff4cf75; }
+.cs-stat-group h4 { margin: 0 0 .2rem; font: 750 .92rem/1.16 var(--font-display); color: #703d2c; }
+.cs-stat-group[data-group="defense"] h4 { color: #23556e; }
+.cs-stat-group[data-group="utility"] h4 { color: #595023; }
+.cs-player-stats-list .cs-stat-group dl { grid-template-columns: minmax(0, 1fr); }
+
+.cs-equipment { align-items: start; width: min(100%, 59rem); margin-inline: auto; }
+.cs-equipment .cs-inspect-bag b { text-decoration: none; }
+.cs-equipment-actions { display: flex; align-items: center; gap: .35rem; }
+.cs-equipment .cs-item-info, .inv-info {
+  display: grid; place-items: center; aspect-ratio: 1; flex: none;
+  width: 1.7rem; min-height: 0; padding: 0; border: 1px solid #9e793c;
+  border-radius: 50%; background: #3a281a; color: #ffe3a5;
+  font: 800 .88rem/1 Georgia, serif; cursor: pointer;
+}
+.cs-equipment .cs-item-info:hover, .inv-info:hover { background: #654321; }
+.cs-collection { display: grid; gap: .65rem; align-items: start; }
+@container character-frame (min-width: 42rem) {
+  .cs-collection { grid-template-columns: auto minmax(0, 1fr); }
+}
+/* A jeweler's case: warm brass edges around dark lining, with room for the objects. */
+.cs-equipment {
+  --loadout-gold: #e6ba76;
+  --loadout-muted: #ccb795;
+  --loadout-rim: #8a603d;
+  width: min(100%, 69rem);
+  gap: clamp(.65rem, 1.5cqw, 1rem);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: stretch;
+  color: #f4e4cd;
+}
+.cs-equipment .cs-loadout-case {
+  min-height: 0;
+  border: 1px solid var(--loadout-rim);
+  background: linear-gradient(150deg, #3b281b, #21160f 72%);
+  box-shadow: inset 0 0 0 3px #1a110a, inset 0 0 0 4px #8a603d66, 0 .3rem .9rem #0d0909a3;
+  border-radius: .42rem;
+  padding: .58rem .42rem .35rem;
+}
+.cs-loadout-case h3 {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: .52rem; border-bottom: 1px solid #765838; padding: .35rem .17rem .45rem;
+  font-size: clamp(1rem, 1.9cqw, 1.28rem); color: #f3ce94;
+  letter-spacing: 0; font-variant: normal;
+}
+.cs-loadout-case .cs-inventory-count, .cs-loadout-case small, .cs-loadout-case .cs-bag-empty {
+  color: var(--loadout-muted); line-height: 1.25;
+}
+.cs-loadout-case .cs-compartment { padding: .65rem .65rem .5rem; }
+.cs-loadout-case .cs-caption { color: #d7be99; gap: .45rem; margin-bottom: .45rem; }
+.cs-loadout-case .cs-rings { gap: .4rem; }
+.cs-loadout-case .cs-slot {
+  border: 1px solid #765335; border-radius: .35rem;
+  background: radial-gradient(ellipse at 50% 34%, #503923, #21160f 72%);
+  box-shadow: inset 0 1px 7px #140e09;
+  color: #dbb982;
+}
+.cs-loadout-case .cs-rings .cs-slot { height: clamp(2.85rem, 5.9cqw, 4.15rem); }
+.cs-loadout-case .cs-rings .cs-slot span { bottom: .22rem; right: .3rem; background: none; color: #bfab8f; }
+.cs-loadout-case .cs-rings .cs-jewelry { width: clamp(1.7rem, 3.7cqw, 2.7rem); height: clamp(1.7rem, 3.7cqw, 2.7rem); object-fit: contain; }
+.cs-loadout-case .cs-slot[aria-pressed='true'] { outline: 1px solid #f9ce89; outline-offset: -2px; background: radial-gradient(ellipse at 50% 34%, #744934, #382719 74%); }
+.cs-loadout-case .cs-slot[data-locked='true'] { background: repeating-linear-gradient(135deg, #21180f 0 3px, #2b2016 3px 4px); border-color: #654631; color: #a68e79; }
+.cs-loadout-case .cs-lock { opacity: .65; width: .9rem; height: .9rem; }
+.cs-loadout-case .cs-amulet { min-height: 2.75rem; margin-top: .52rem; padding-inline: .55rem .68rem; }
+.cs-loadout-case .cs-selected { min-height: 3.65rem; border-color: #765838; margin-top: .64rem; padding: .55rem .12rem 0; }
+.cs-loadout-case .cs-selected b { color: #f1d0a2; }
+.cs-loadout-case .cs-inventory-list {
+  display: grid; gap: .35rem; contain: none; min-height: 0;
+  flex: none; max-height: clamp(11rem, 50cqh, 29rem);
+  padding: 0 .18rem .18rem 0; scrollbar-width: thin; scrollbar-color: #a07951 #281b11;
+}
+.cs-loadout-case .cs-bag-item {
+  min-height: 3.65rem; padding: .3rem .45rem; gap: .45rem; border: 1px solid #74553e;
+  border-radius: .28rem; background: #382719;
+}
+.cs-loadout-case .cs-bag-item + .cs-bag-item { margin-top: 0; }
+.cs-loadout-case .cs-inspect-bag { gap: .5rem; }
+.cs-loadout-case .cs-inspect-bag .cs-jewelry {
+  width: 2.35rem; height: 2.35rem; object-fit: contain; border: 1px solid #654832; border-radius: .28rem; background: #211910;
+}
+.cs-loadout-case .cs-inspect-bag b { color: #f4ddbc; line-height: 1.16; }
+.cs-loadout-case .cs-inline-bonus { color: #b6d8a6; }
+.cs-loadout-case .stat-ink[data-stat='draw'] { color: #a1e1d7; }
+.cs-loadout-case .stat-ink[data-stat='energy'] { color: #f6c67c; }
+.cs-loadout-case .cs-bag-item button:not(.cs-item-info), .cs-loadout-case .cs-selected button:not(.cs-item-info) {
+  min-height: 2rem; min-width: 3.45rem; padding-inline: .52rem; border-color: #b68750;
+  color: #f8d79c; border-radius: .26rem; background: linear-gradient(#61412a, #35231d); font-size: .77rem;
+}
+.cs-loadout-case .cs-bag-item button:not(.cs-item-info):enabled:hover,
+.cs-loadout-case .cs-selected button:not(.cs-item-info):enabled:hover { background: #79512f; }
+.cs-loadout-case .cs-item-info, .inv-cell .inv-info {
+  width: 1.05rem; height: 1.05rem; min-height: 0; padding: 0;
+  color: #f5dcad; background: #3d2924; border: 1px solid #b28d5b; font-size: .69rem;
+}
+.inv-cell .inv-info { top: .1rem; right: .1rem; }
+@container character-frame (max-width: 40rem) {
+  .cs-equipment { grid-template-columns: minmax(0, 1fr); align-items: start; }
 }

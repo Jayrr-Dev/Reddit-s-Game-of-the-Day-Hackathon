@@ -8,9 +8,10 @@
 
 import { useCallback, useEffect, useState, useRef, type ReactNode } from 'react';
 import { showToast } from '@devvit/web/client';
+import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED } from '../../shared/game/features';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
-import { isRunOver, type RunAction } from '../../shared/game/run';
+import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
 import type { FinishRunResponse, InitResponse, RingShopResponse, StartRunResponse } from '../../shared/types/api';
 import { useDailyGame } from '../hooks/useDailyGame';
 import { useLeaderboard } from '../hooks/useLeaderboard';
@@ -26,12 +27,13 @@ import { journeys } from '../lib/journeys';
 import { MapExpansionScope, mapExpansionScope, readMapHandoff } from '../lib/mapExpansion';
 import { MikhaelEnding } from './game/MikhaelEnding';
 import { goldRewardFor } from '../../shared/game/gold';
-import { optionsFor } from '../../shared/game/run';
+import { localRunGoldSeed, optionsFor } from '../../shared/game/run';
 import { ConquestPrelude, RegionCrossroads } from './game/ConquestPrelude';
 import { StarterPicker } from './game/StarterPicker';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
 import { IntroView } from './game/IntroView';
 import { EndlessView } from './game/EndlessView';
+import { HexBoxControl } from './game/HexBoxControl';
 import { ResultsView } from './game/ResultsView';
 import { SandboxView } from './game/SandboxView';
 import { StoryDefeat, VillainRunGame } from './game/VillainRunGame';
@@ -47,13 +49,24 @@ type SessionProps = {
 // --- SESSION ---
 /** One visit to the post: title screen, any number of runs, results. */
 const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
-  const { run, actions, hasProgress, act, restart, profile } = useRun(data.dailyKey, data.accountId);
+  const { run, actions, hasProgress, act, restart, profile } = useRun(data.dailyKey, data.accountId, data.localPreview === true);
   const { entries, refresh } = useLeaderboard();
   const mapScope = mapExpansionScope(data.accountId, data.dailyKey, run.attempt, profile?.id);
   const [publicStoryEnabled, setPublicStoryEnabled] = useState(data.conquestEnabled ?? DEFAULT_CONQUEST_ENABLED);
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
-  const [isPlaying, setIsPlaying] = useState(() => conquestEnabled && hasProgress && !isRunOver(run) && !!readMapHandoff(mapScope));
-  const withMapScope = (content: ReactNode) => <MapExpansionScope.Provider value={mapScope}>{content}</MapExpansionScope.Provider>;
+  const mayRecover = !!profile?.id && (!!bossRecoveryDeck(run) || !!run.sealedHexCard);
+  const resultsKey = 'villain-run:results-closed:' + profile?.id;
+  const [isPlaying, setIsPlaying] = useState(() => {
+    if (!conquestEnabled || !hasProgress) return false;
+    if (!isRunOver(run)) return !!readMapHandoff(mapScope);
+    if (!mayRecover) return false;
+    try { return !window.sessionStorage.getItem(resultsKey); } catch { return true; }
+  });
+  const withMapScope = (content: ReactNode) => <MapExpansionScope.Provider value={mapScope}>
+    {content}
+    {profile?.id && canOpenHexBox(run) && <HexBoxControl runId={profile.id} actions={actions} deck={run.deck}
+      found={run.foundHexBox === true} onSeal={act} />}
+  </MapExpansionScope.Provider>;
   const onMainMenu = () => setIsPlaying(false);
   const [choosing, setChoosing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
@@ -101,7 +114,7 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
   }, [id, run.goldVictories.length]);
   const submit = useCallback((log: RunAction[]) => finishRun(log, id), [finishRun, id]);
   const onSaved = useCallback(() => void refresh(), [refresh]);
-  const { submission, reset } = useRunSubmission({
+  const { submission, reset, retry } = useRunSubmission({
     run,
     actions,
     isActive: isPlaying,
@@ -172,8 +185,9 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
       onChoose={(option, hellArtifact, approach) => act({ type: 'chooseStop', option, ...(hellArtifact && { hellArtifact }), ...(approach !== undefined && { approach }) })} />);
   }
   if (run.phase.kind === 'sealing') {
-    const gold = id ? goldRewardFor(id, run.stop, 'champion', run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes) : undefined;
-    return <MikhaelEnding gold={gold}
+    const goldSeed = id ?? ((run.conquestVersion ?? 0) >= 5 ? localRunGoldSeed(run) : undefined);
+    const gold = goldSeed ? goldRewardFor(goldSeed, run.stop, 'champion', run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty) : undefined;
+    return <MikhaelEnding gold={gold} bossLoot={run.phase.bossLoot}
       onContinue={() => act({ type: 'finishSealing' })} />;
   }
   if (run.phase.kind === 'fallen' && run.phase.battlefield && !viewedDefeat)
@@ -182,19 +196,24 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
     return (
       <ResultsView
         stats={run.stats}
+        mayRecover={mayRecover}
+        onRetrySave={retry}
         conquered={!isFallen}
         ringDrops={run.ringDrops}
         submission={submission}
         entries={entries}
         onPlayAgain={() => void handleStart()}
-        onBackToMenu={() => setIsPlaying(false)}
+        onBackToMenu={() => {
+          try { if (mayRecover) window.sessionStorage.setItem(resultsKey, '1'); } catch { /* optional */ }
+          setIsPlaying(false);
+        }}
       />
     );
   }
   if (canChooseRegion(run))
-    return <RegionCrossroads key={run.stop} stop={run.stop} campaign={run.conquestVersion ?? false}
+    return withMapScope(<RegionCrossroads key={run.stop} stop={run.stop} campaign={run.conquestVersion ?? false}
       conquered={regionOfRun({ ...run, stop: run.stop - 1 })}
-      onChoose={option => act({ type: 'chooseRegion', option })} />;
+      onChoose={option => act({ type: 'chooseRegion', option })} />);
   return withMapScope(<VillainRunGame run={run} runId={id} onAction={act} onMainMenu={onMainMenu} />);
 };
 

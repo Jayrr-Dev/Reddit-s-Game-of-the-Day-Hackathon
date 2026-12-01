@@ -195,3 +195,8 @@
   pointer-events: none;
 }
 .inv-card-rules { padding: 0; margin: .15rem 0 .45rem; list-style: none; }
+.cs-collection .inv-panel { grid-template-columns: minmax(0, 1fr); }
+.inv-info { position: absolute; z-index: 1; right: .14rem; top: .14rem; width: 1.26rem; font-size: .75rem; }
+.inv-info:focus-visible { outline: 2px solid #6a3c11; outline-offset: 2px; }
+.inv-bag-hint { grid-column: 1 / -1; margin: .05rem 0 0; font-size: .7rem; color: var(--faded-ink); }
+.inv-detail-body > .equipment-library-item { width: 100%; }

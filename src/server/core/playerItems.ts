@@ -59,8 +59,8 @@ export async function spendPlayerItem(userId: string, id: ItemId, isAdmin: boole
   return { items: next, spent: true };
 }
 
-/** Credited by trusted combat replay, once per run stop. */
-export async function recordAppleFinds(userId: string, drops: readonly { id: string; item: ShopApple }[]) {
+/** Credit replay-verified world finds against a single-use reward ledger. */
+export async function recordAppleFinds(userId: string, drops: readonly { id: string; item: ItemId }[]) {
   if (!drops.length) return;
   const bag = redisKeys.playerItems(userId);
   const ledger = redisKeys.appleFinds(userId);
@@ -84,7 +84,7 @@ export async function recordAppleFinds(userId: string, drops: readonly { id: str
       else await tx.unwatch().catch(() => {});
     }
   }
-  throw new Error('Could not record the Apple drop.');
+  throw new Error('Could not record the World Item reward.');
 }
 
 /** Consume the fruit and reroll the market together. */

@@ -1,3 +1,5 @@
+import { equipmentPrintedEffects } from './equipmentRules.ts';
+import { equipmentValue } from './equipmentCatalog.ts';
 import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, iceWardGuard } from './fieldObjects.ts';
 // ===================================================================
 // DESCRIPTIONS
@@ -967,25 +969,27 @@ const KEYWORD_LABEL = (keyword: CardKeyword, pierceCount = DEFAULT_PIERCE_COUNT)
     : keyword === 'longRange' ? `Accuracy +${Math.round(CARD_ACCURACY_BONUS * 100)}%` : KEYWORD_INFO[keyword].label;
 
 /** Limited uses including any bonus granted by the player's traits. */
-const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks'>) =>
-  usesOf(cardId, bonusUsesOf(getCard(cardId).type, attacker?.skillPicks));
+const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks' | 'equipmentUsesCard'>) =>
+  usesOf(cardId, bonusUsesOf(getCard(cardId).type, attacker?.skillPicks), attacker?.equipmentUsesCard === cardId ? 1 : 0);
 
 const useLabel = (id: CardId, uses: number): string => uses === 1 && getCard(id).lastingTurns ? 'Use' : CARD_USE_INFO.label;
 
+const remainingUses = (uses: number, usesSpent: number): number => Math.max(0, uses - usesSpent);
+
 const useCountLabel = (cardId: CardId, usesSpent: number, attacker?: Combatant): string => {
   const uses = usesForCard(cardId, attacker);
-  return uses === null ? '' : `${useLabel(cardId, uses)} ${Math.min(usesSpent + 1, uses)}/${uses}`;
+  return uses === null ? '' : `${useLabel(cardId, uses)} ${remainingUses(uses, usesSpent)}/${uses}`;
 };
 
 /** Explains the live remaining plays on this copy, including skill bonuses. */
 export const describeCardUse = (
   cardId: CardId,
   usesSpent = 0,
-  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills'>
+  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard'>
 ): StatusInfo | null => {
   const uses = usesForCard(cardId, attacker);
   if (uses === null) return null;
-  const left = Math.max(0, uses - usesSpent);
+  const left = remainingUses(uses, usesSpent);
   const legacy = attacker?.legacyCombatSkills && !getCard(cardId).fixedUses;
   return {
     label: useLabel(cardId, uses),
@@ -1112,7 +1116,7 @@ const elementLines = (cardDef: CardDef, attacker?: Combatant): string[] => {
   const onHit = cardDef.element ? ELEMENT_ON_HIT[cardDef.element] : null;
   if (!onHit || hitsPerPlay(cardDef) === 0) return [];
   const { label } = STATUS_INFO[onHit.status];
-  return [`${label} ${onHit.amount + (attacker ? scornBonus(attacker, onHit.status) : 0)}`];
+  return [`${label} ${onHit.amount + equipmentValue(attacker?.equipment, onHit.status) + (attacker ? scornBonus(attacker, onHit.status) : 0)}`];
 };
 
 /** True when the effect is given to another card (Last Rites' Remove). */
@@ -1145,7 +1149,7 @@ export const describeCardRules = (
   const cardDef = getCard(cardId);
   // Imbued damage reads inside the card's own Damage number (8 -> 13).
   const gifts = imbuedEffects(imbues);
-  const { own } = foldImbuedDamage(cardDef.effects, gifts, cardHasKeyword(cardId, imbues, 'extraHit'));
+  const { own } = foldImbuedDamage(equipmentPrintedEffects(cardDef, attacker), gifts, cardHasKeyword(cardId, imbues, 'extraHit'));
   const guardRepeats = guardApplications(cardDef, gifts);
   // A hit limit replaces the printed hit count; Volley is still applied by combat.
   const isHitLimited = (attacker?.statuses.hitLimit ?? 0) > 0;
@@ -1231,7 +1235,9 @@ export const describeCardRules = (
   if (cardId === 'followUp') lines.push('Free once: Push or Knockback', THIS_TURN_INFO.label);
 
   const targetLine = cardDef.targets > 1 && !own.some(effect => effect.kind === 'shuffle') ? [`${TARGET_INFO.label} ${cardDef.targets}`] : [];
+  if (equipmentValue(attacker?.equipment, 'stormRosary') && cardDef.effects.some(effect => effect.kind === 'shock')) lines.push('Chain: choose an adjacent enemy; choose the primary again to skip.');
   const costs = [
+    ...(equipmentValue(attacker?.equipment, 'bloodToll') ? ['Pay +1 HP (Blood Toll)'] : []),
     ...(cardDef.hpCost ? [`Pay ${cardDef.hpCost} HP`] : []),
     ...(cardDef.hpCostPercent ? [`Pay ${cardDef.hpCostPercent}% Max HP`] : []),
   ];

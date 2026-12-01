@@ -5,6 +5,8 @@ import { cardConditionOf, describeCardRules, describeCardUse, describeCardWait, 
 import { CARD_LOOK, RARITY_LABEL, rarityNameColor } from '../../content/visuals';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
+import { FantasyOrnament } from '../ui/FantasyOrnament';
+import '../ui/fantasyFrame.css';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
 import { CardRuleIcon } from '../ui/CardRuleIcon';
 import { CardView } from './CardView';
@@ -38,19 +40,27 @@ export const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => voi
   const card = getCard(id);
   const lines = describeCardRules(id);
   const terms = cardTerms(id, lines);
+  const dismiss = () => { ref.current?.close(); onClose(); };
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
   return (
-    <dialog ref={ref} className="card-inspection" aria-label={card.name + ' details'}
-      onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}>
-      <header><h2 style={{ color: rarityNameColor(card.rarity) }}>{card.name}</h2><button type="button" onClick={onClose} autoFocus>Back to deck</button></header>
+    <dialog ref={ref} className="card-inspection fantasy-float fantasy-modal" aria-label={card.name + ' details'}
+      onCancel={event => { event.preventDefault(); event.stopPropagation(); dismiss(); }}>
+      <FantasyOrnament />
+      <header>
+        <div className="card-inspection-title">
+          <span>Card details</span>
+          <h2 style={{ color: rarityNameColor(card.rarity) }}>{card.name}</h2>
+        </div>
+        <button type="button" onClick={dismiss} autoFocus>Back to deck</button>
+      </header>
       <div className="card-inspection-body">
         <div className="card-inspection-summary">
           <div className="card-inspection-preview" aria-hidden="true" inert><CardView cardId={id} /></div>
-          <div>
+          <div className="card-inspection-rules">
             <p className="card-inspection-meta">{[RARITY_LABEL[card.rarity], CARD_LOOK[card.type].typeName, card.element ?? card.edge].filter(Boolean).join(' · ')}</p>
             <p className="card-inspection-energy stat-ink" data-stat="energy"><Glyph name="bolt" /> {card.cost} energy</p>
             <p className="card-inspection-meta">Card Pool: {CARD_POOL_LABELS[card.pool]}</p>
@@ -87,7 +97,7 @@ export const InspectCardButton = ({ id }: { id: CardId }) => {
     </button>
     {open && createPortal(<CardInspection id={id} onClose={() => {
       setOpen(false);
-      requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+      trigger.current?.focus({ preventScroll: true });
     }} />,
       trigger.current?.closest('.dueling-table') ?? document.body)}
   </>;

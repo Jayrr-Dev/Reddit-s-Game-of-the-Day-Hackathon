@@ -92,10 +92,11 @@ void test('Steady Hand is Epic and can be used twice to draw three cards without
   assert.deepEqual(card.effects, [{ kind: 'draw', amount: 3 }]);
   const printed = describeCard(id).join(' ');
   assert.match(printed, /Draw 3/);
-  assert.ok(printed.includes('Uses 1/2'));
+  assert.ok(printed.includes('Uses 2/2'));
   const ready = loadHand([id]);
   const first = playCard(ready, 0, -1);
   assert.equal(first.usesSpent?.[id], 1);
+  assert.match(describeCard(id, undefined, undefined, first.usesSpent?.[id]).join(' '), /Uses 1\/2/);
   assert.ok(!first.removedPile.includes(id));
   const second = playCard({ ...first, hand: [id] }, 0, -1);
   assert.equal(second.energy, 8);

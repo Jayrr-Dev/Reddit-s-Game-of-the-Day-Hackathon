@@ -6,7 +6,9 @@ import type { StarterName } from '../../../shared/game/starters';
 import { Button } from '../ui/Button';
 import { CardView } from './CardView';
 import { DraftedCardRow } from './DraftedCardRow';
+import { CLASS_PLAYSTYLE, ClassFrame, ClassSelectionCheck } from './ClassFrame';
 import './endlessDraft.css';
+import './classPicker.css';
 
 type DraftProps = {
   day: string;
@@ -23,15 +25,17 @@ type DraftProps = {
 function OpeningPack({ offer, chosen, onSelect }: { offer: DraftOffer; chosen: boolean; onSelect: () => void }) {
   if (!offer.name) return null;
   const types = ENDLESS_CLASS_TYPES[offer.name];
-  return <button type="button" className="starter-option starter-select endless-pack" data-selected={chosen}
+  return <button type="button" className="starter-option starter-select class-pick endless-pack" data-class={offer.name} data-selected={chosen}
     aria-pressed={chosen} aria-label={offer.name + ' class'} onClick={onSelect}>
+    <ClassFrame name={offer.name} />
     <span className="starter-art" data-style={offer.name} aria-hidden="true" />
     <span className="starter-copy">
       <strong>{offer.name}</strong>
-      <small className="endless-class-focus">{types.join(' · ')}</small>
-      <small>{offer.cards.map(id => getCard(id).name).join(' · ')}</small>
+      <span className="class-pick-focus">{types.join(' · ')}</span>
+      <span className="class-pick-blurb">{CLASS_PLAYSTYLE[offer.name].line}</span>
+      <span className="class-pick-pack"><span className="class-pick-pack-label">Starting cards</span>{offer.cards.map(id => <span key={id}>{getCard(id).name}</span>)}</span>
     </span>
-    {chosen && <span className="starter-tick" aria-hidden="true">&#10003;</span>}
+    {chosen && <ClassSelectionCheck />}
   </button>;
 }
 
@@ -72,7 +76,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     {loadError && <p role="alert">Could not load your character. Try again.</p>}
     <div className="results-actions draft-primary">
       <Button variant="menuPrimary" disabled={loading || (!complete && selected === null)}
-        onClick={complete ? onBegin : () => pick(selected)}>{complete ? loading ? 'Loading character…' : 'Begin Daily Run' : count === 0 ? 'Choose class' : 'Add card'}</Button>
+        onClick={complete ? onBegin : () => pick(selected)}>{complete ? loading ? 'Loading character…' : 'Begin Daily Run' : count === 0 ? (selected === null ? 'Choose class' : 'Choose ' + (offers[selected]?.name ?? 'class')) : 'Add card'}</Button>
       {count > 0 && !complete && <Button variant="menu" disabled={refreshEndlessDraft(day, draft) === draft}
         onClick={() => { setSelected(null); onRefresh(); }}>Refresh ({refreshes})</Button>}
     </div>

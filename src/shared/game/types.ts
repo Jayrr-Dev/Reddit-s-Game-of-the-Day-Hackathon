@@ -128,6 +128,11 @@ export type Combatant = {
   /** The villain's skill tree ranks (see skills.ts SKILL_EFFECTS). */
   skillPicks?: readonly SkillPick[];
   equipment?: Equipment;
+  highestEquipmentHpBonus?: number;
+  equipmentUsesCard?: CardId;
+  equipmentUsesCopy?: number;
+  equipmentDrawPending?: number;
+  equipmentDetonated?: boolean;
   hp: number;
   maxHp: number;
   /** Absorbs damage before HP. Clears at the start of the owner's turn. */
@@ -397,6 +402,7 @@ export type CardType =
 export type CardPool = 'player' | 'neutral' | 'unit';
 
 export type CardDef = {
+  equipmentAccuracyBonus?: number;
   /** The shot can only be aimed at units in the Backline. */
   backlineOnly?: true;
   /** Can target enemies with Aloft. Combined with Backline, either qualifies. */
@@ -732,6 +738,19 @@ export type TrainingDamageLog = {
 };
 
 export type CombatState = {
+  equipmentCounters?: Record<string, number>;
+  equipmentResolution?: { damage?: boolean; guard?: boolean; heal?: boolean; shockApplied?: boolean };
+  equipmentManualTurn?: number;
+  equipmentManualCount?: number;
+  equipmentUsesSpent?: number;
+  equipmentAutomatic?: boolean;
+  equipmentBackstepTurn?: number;
+  equipmentPaidEnergy?: number;
+  equipmentRepeatPlay?: boolean;
+  equipmentResolvingManual?: boolean;
+  equipmentChoir?: boolean;
+  equipmentNaturalFrost?: boolean;
+  equipmentShockTarget?: number;
   /** Spent per-fight Return/Reload charges, keyed by physical card copy when available. */
   repeatsSpent?: Readonly<Record<string, number>>;
   /** Player-side objects and recent one-shot field effects, retained across waves. */
@@ -742,6 +761,7 @@ export type CombatState = {
   /** The Sun Trial ends when its required turns are survived, not when its priests fall. */
   surviveUntilTurn?: number;
   campaignRules?: boolean;
+  pandoraEffect?: import('./pandora.ts').PandoraRunEffect;
   /** Tracks the player's periodic Burn tick, separate from damage when Burn is applied. */
   playerBurnTickTurn?: number;
   playerBurnFallbackTurn?: number;
@@ -762,6 +782,8 @@ export type CombatState = {
   player: Combatant;
   heroes: HeroUnit[];
   energy: number;
+  /** Running total of bonus Energy actually gained this fight, for the HUD. */
+  bonusEnergyGained?: number;
   /** Unspent energy carried over from last turn. */
   reserve: number;
   hand: CardId[];

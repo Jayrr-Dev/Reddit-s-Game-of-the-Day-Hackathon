@@ -18,7 +18,7 @@ export const ITEMS = [
   },
   {
     id: 'metatrons-apple',
-    name: 'Apple for Metatron',
+    name: 'Apple',
     pluralName: 'Apples for Metatron',
     icon: 'heart',
     description: 'Fresh fruit rarely reaches this far. Give it to Metatron to refresh all five offers.',
@@ -32,16 +32,24 @@ export const ITEMS = [
     description: 'Withered and dry. It tastes of sand. Metatron will show at least one Legendary offer for it.',
     startingQuantity: 0,
   },
+  { id: 'hex-box', name: 'Hex Box', pluralName: 'Hex Boxes', icon: 'hexBox', description: 'Open from the story map or camp to seal one card. It leaves your deck now and reaches your Album when the run ends. One box per run.', startingQuantity: 0 },
+  { id: 'iron-key', name: 'Iron Key', pluralName: 'Iron Keys', icon: 'padlock', description: 'A plain iron key. Reserved for a future unlock.', startingQuantity: 0, kind: 'key' },
+  { id: 'vault-key', name: 'Vault Key', pluralName: 'Vault Keys', icon: 'padlock', description: 'Heavy brass with a double-cut tooth. Reserved for a future unlock.', startingQuantity: 0, kind: 'key' },
+  { id: 'sanctum-key', name: 'Sanctum Key', pluralName: 'Sanctum Keys', icon: 'padlock', description: 'Pale silver worked into a chapel crest. Reserved for a future unlock.', startingQuantity: 0, kind: 'key' },
+  { id: 'astral-key', name: 'Astral Key', pluralName: 'Astral Keys', icon: 'padlock', description: 'A violet key with a star-cut bow. Reserved for a future unlock.', startingQuantity: 0, kind: 'key' },
 ] as const;
 
 // --- TYPES ---
 export type ItemDef = (typeof ITEMS)[number];
 export type ItemId = ItemDef['id'];
+export type WorldKeyId = Extract<ItemDef, { kind: 'key' }>['id'];
+export const isWorldKey = (id: unknown): id is WorldKeyId => ITEMS.some(item => 'kind' in item && item.id === id);
 /** How many of each item one player owns. A missing id means none. */
 export type ItemBag = Partial<Record<ItemId, number>>;
 
 // --- ROLES ---
 /** The item spent to respec traits. */
+export const HEX_BOX = 'hex-box';
 export const SHOP_APPLE = 'metatrons-apple';
 export const REALM_APPLE = 'realm-apple';
 export type ShopApple = typeof SHOP_APPLE | typeof REALM_APPLE;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { playSound } from '../../lib/gameAudio';
+import { BossDropNotice } from './JewelryInfo';
 import { Button } from '../ui/Button';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { bossArenaOf } from '../../content/bossArenas';
@@ -10,7 +11,7 @@ import './mikhaelEnding.css';
 const SEAL_HOLD_MS = 3200;
 
 /** Mikhael survives the duel and seals Wraith; no combat death overlay appears. */
-export function MikhaelEnding({ gold, onContinue }: { gold?: number | undefined; onContinue: () => void }) {
+export function MikhaelEnding({ gold, bossLoot, onContinue }: { gold?: number | undefined; bossLoot?: string | undefined; onContinue: () => void }) {
   const [sealed, setSealed] = useState(false);
   const image = bossArenaOf(['archangelMikhael'])?.image;
   useEffect(() => {
@@ -37,6 +38,7 @@ export function MikhaelEnding({ gold, onContinue }: { gold?: number | undefined;
         <h1>Wraith is sealed</h1>
         <p>To be continued.</p>
         {gold !== undefined && <small>Victory: +{gold} Gold</small>}
+        <BossDropNotice id={bossLoot} />
         <Button variant="menuPrimary" onClick={onContinue}>View story results</Button>
       </div>}
     </div>

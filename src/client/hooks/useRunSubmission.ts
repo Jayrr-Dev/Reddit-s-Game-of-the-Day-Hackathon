@@ -36,6 +36,7 @@ export const useRunSubmission = ({
     status: 'idle',
   });
   const hasSubmittedRef = useRef(false);
+  const [retryCount, setRetryCount] = useState(0);
   const isFinished = isRunOver(run);
 
   // SUBMIT THE LOG THE MOMENT THE VILLAIN FALLS
@@ -54,7 +55,7 @@ export const useRunSubmission = ({
           message: error instanceof Error ? error.message : 'Unknown error',
         })
       );
-  }, [isActive, isFinished, actions, finishRun, onSaved]);
+  }, [isActive, isFinished, actions, finishRun, onSaved, retryCount]);
 
   /** Clears the result before a new run starts. */
   const reset = useCallback(() => {
@@ -62,5 +63,9 @@ export const useRunSubmission = ({
     setSubmission({ status: 'idle' });
   }, []);
 
-  return { submission, reset } as const;
+  const retry = useCallback(() => {
+    hasSubmittedRef.current = false;
+    setRetryCount(value => value + 1);
+  }, []);
+  return { submission, reset, retry } as const;
 };

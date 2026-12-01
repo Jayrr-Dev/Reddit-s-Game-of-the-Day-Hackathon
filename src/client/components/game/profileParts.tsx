@@ -68,7 +68,7 @@ export const ProfileDeck = ({ title, note, cards, children, compact = false }: {
       {stackDeck(cards).map(({ id, count }) => (
         <div key={id} className="profile-deck-card" role="img" aria-label={`${getCard(id).name} x${count}`}>
           <div inert aria-hidden="true">
-            <CardView cardId={id} size="fan" />
+            <CardView cardId={id} size="offer" />
           </div>
           <b className="profile-deck-count">x{count}</b>
         </div>

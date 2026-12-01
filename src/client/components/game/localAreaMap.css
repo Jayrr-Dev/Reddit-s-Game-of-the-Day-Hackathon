@@ -20,9 +20,29 @@
 .local-area-header { justify-content: flex-start; }
 .local-area-header > button { width: 2.5rem; height: 2.5rem; flex: none; }
 .local-area-header > .local-area-settings { margin-left: auto; }
+.local-area-door-trail { pointer-events: none; }
+.local-area-door-trail path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.local-area-door-trail path:first-child { stroke: #65452e80; stroke-width: 5; }
+.local-area-door-trail path:last-child { stroke: #f4d1a3; stroke-width: 2; stroke-dasharray: 3 6; }
+.local-area-door-button {
+  position: absolute; z-index: 2; display: grid; justify-items: center; gap: .18rem;
+  transform: translate(-50%,-50%); min-width: 44px; min-height: 44px; cursor: pointer;
+  color: #f4dcb0; font: 700 .74rem/1.15 var(--font-display);
+}
+.local-area-door-icon {
+  display: grid; place-items: center; width: 36px; height: 36px; color: #f8d799;
+  border: 2px solid #cc9b5d; border-radius: 50%; background: #452e25; box-shadow: 0 0 0 1px #38271c, 0 2px 5px #38271ca0;
+}
+.local-area-door-icon svg { width: 23px; height: 23px; }
+.local-area-door-button > span:last-child { position: absolute; top: calc(50% + 19px); width: max-content; max-width: 7rem; text-align: center; background: #412a22; border-radius: .2rem; padding: .11rem .27rem; }
+.local-area-door-button:hover .local-area-door-icon, .local-area-door-button[aria-expanded='true'] .local-area-door-icon {
+  background: #64402d; box-shadow: 0 0 0 2px #f7d597;
+}
+.local-area-door-button:focus-visible { outline: 2px solid #4c3021; outline-offset: 3px; border-radius: 50%; }
 .local-area-header h1 { font: 700 clamp(1rem, 4vw, 1.45rem)/1.15 Georgia, serif; margin: 0; }
 .local-area-header small, .local-area-inspection { color: var(--color-accent); font-size: .72rem; }
 .local-area-footer { justify-content: flex-end; flex-wrap: wrap; }
+.local-area-footer:empty { display: none; }
 .local-area-footer button { width: auto; padding-inline: .95rem; font-size: .8rem; }
 .local-area-inspection { margin-right: auto; }
 .local-area-chart {
@@ -41,6 +61,68 @@
 .local-area-map[data-terrain='tunnels'] .local-area-chart { background: radial-gradient(ellipse at 42% 42%, #cab69a, #9a7763); }
 .local-area-map[data-terrain='peak'] .local-area-chart { background: radial-gradient(ellipse at 42% 42%, #d7ccc6, #a28a7b); }
 .local-area-ink { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* --- ILLUSTRATED RIVER CROSSING --- */
+.river-bridge-plan { overflow: hidden; border-radius: inherit; }
+.river-bridge-plan path { stroke-linecap: round; stroke-linejoin: round; }
+.river-meadow { fill: var(--color-map-meadow); }
+.river-meadow-ink { fill: none; stroke: var(--color-map-foliage); stroke-width: .8; opacity: .2; }
+.river-contour { fill: none; stroke: var(--color-map-foliage); stroke-width: 2; opacity: .38; }
+.river-bank-shadow { fill: var(--color-map-shadow); stroke: var(--color-map-shadow); stroke-width: 22; }
+.river-bank { fill: var(--color-map-bank); stroke: var(--color-map-bank); stroke-width: 18; }
+.river-ripple { fill: none; stroke: var(--color-map-river-foam); opacity: .3; stroke-width: 1; }
+.river-current { fill: none; stroke: var(--color-map-river-foam); stroke-width: 2; opacity: .5; }
+.bridge-approach-edge { fill: none; stroke: var(--color-map-foliage); stroke-width: 61; opacity: .45; }
+.bridge-approach { fill: none; stroke: var(--color-map-bank); stroke-width: 48; }
+.bridge-pier-shadow, .bridge-deck-shadow, .bridge-islet-shadow, .bridge-destination-shadow { fill: var(--color-map-shadow); }
+.bridge-pier { fill: var(--color-map-stone); stroke: var(--color-on-parchment); stroke-width: 2; }
+.bridge-deck { fill: var(--color-map-stone-light); stroke: var(--color-on-parchment); stroke-width: 3; }
+.bridge-paver { fill: none; stroke: var(--color-parchment-burn); stroke-width: 1; opacity: .4; }
+.bridge-land-trail-edge { fill: none; stroke: var(--color-map-shadow); stroke-width: 22; }
+.bridge-land-trail { fill: none; stroke: var(--color-map-bank); stroke-width: 16; }
+.river-bridge-plan g[data-closed] .bridge-land-trail { stroke: var(--color-parchment-burn); stroke-dasharray: 4 7; }
+.bridge-deck-route { fill: none; stroke: var(--color-parchment-burn); stroke-width: 2; stroke-dasharray: 5 7; opacity: .6; }
+.bridge-junction { fill: none; stroke: var(--color-on-parchment); stroke-width: 3; }
+.bridge-rail-shadow { fill: none; stroke: var(--color-map-shadow); stroke-width: 14; }
+.bridge-rail { fill: none; stroke: var(--color-map-stone-light); stroke-width: 9; }
+.bridge-post { fill: var(--color-map-stone); stroke: var(--color-on-parchment); stroke-width: 1.5; }
+.bridge-sideway-shadow { fill: none; stroke: var(--color-map-shadow); stroke-width: 23; }
+.bridge-sideway { fill: none; stroke: var(--color-parchment-burn); stroke-width: 15; stroke-dasharray: 2 2; }
+.river-bridge-plan .bridge-sideway { stroke-linecap: butt; }
+.bridge-islet { fill: var(--color-map-bank); stroke: var(--color-map-foliage); stroke-width: 4; }
+.bridge-destination { fill: var(--color-map-stone-light); stroke: var(--color-on-parchment); stroke-width: 2; }
+.bridge-blocked { fill: none; stroke: var(--color-on-parchment); stroke-width: 4; }
+.river-willow { stroke: var(--color-map-foliage); stroke-width: 3; }
+.river-willow ellipse { fill: var(--color-map-shadow); stroke: none; }
+.river-willow path:first-of-type { fill: none; stroke: var(--color-parchment-burn); stroke-width: 5; }
+.river-willow path:last-of-type { fill: var(--color-map-foliage); stroke: var(--color-map-meadow); stroke-width: 1.5; }
+.river-reeds { fill: none; stroke: var(--color-map-foliage); stroke-width: 2; }
+.river-stones { fill: var(--color-map-stone); stroke: var(--color-map-shadow); stroke-width: 2; }
+.river-bridge-plan g[data-closed] { opacity: .45; }
+/* --- ENGRAVED FLOOR PLANS --- */
+.local-area-floorplan { color: var(--color-parchment-burn); }
+.local-area-floorplan path { stroke-linejoin: round; stroke-linecap: square; }
+.local-area-floorplan .local-area-terrain { opacity: .12; }
+.local-area-passage-wall, .local-area-passage-floor, .local-area-passage-guide { fill: none; }
+.local-area-passage-wall { stroke: var(--color-on-parchment); stroke-width: 22; }
+.local-area-passage-floor { stroke: var(--color-parchment); stroke-width: 17; }
+.local-area-passage-guide { stroke: var(--color-parchment-burn); stroke-width: 1; stroke-dasharray: 2 7; opacity: .5; }
+.local-area-chamber { fill: var(--color-parchment); stroke: var(--color-on-parchment); stroke-width: 4; paint-order: stroke; }
+.local-area-room-detail { fill: none; stroke: currentColor; stroke-width: 2; opacity: .7; }
+.local-area-door { fill: none; stroke: var(--color-parchment); stroke-width: 6; }
+.local-area-floorplan + .local-area-pin .local-area-pin-icon,
+.local-area-map:is([data-terrain='city'], [data-terrain='citadel'], [data-terrain='tunnels']) .local-area-pin-icon {
+  border-radius: 3px;
+  width: 21px;
+  height: 21px;
+}
+/* --- OUTDOOR TRAILS --- */
+.local-area-map:is([data-terrain='road'], [data-terrain='woods'], [data-terrain='peak'], [data-terrain='village']) .local-area-track,
+.local-area-map:is([data-terrain='road'], [data-terrain='woods'], [data-terrain='peak'], [data-terrain='village']) .local-area-approach {
+  stroke-width: 7px;
+  stroke-dasharray: none;
+  stroke: var(--color-parchment-burn);
+  opacity: .65;
+}
 .local-area-terrain, .local-area-track, .local-area-branch { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .local-area-terrain { stroke: #624331; stroke-width: 1.4px; opacity: .37; }
 .local-area-track { stroke: #86543b; stroke-width: 3px; stroke-dasharray: 5 4; }
@@ -68,7 +150,7 @@
   z-index: 1;
   color: #382719;
 }
-.local-area-pin > span:last-child, .local-area-square {
+.local-area-pin > span:last-of-type, .local-area-square {
   font: bold clamp(.65rem, 2.7vw, .82rem)/1.1 Georgia, serif;
   text-align: center;
   white-space: nowrap;
@@ -86,7 +168,29 @@
 .local-area-pin .atlas-landmark { width: clamp(31px, 11vw, 58px); height: 32px; margin: 0; }
 .local-area-pin[data-status='Available'] .local-area-pin-icon { background: #f9dea1; box-shadow: 0 0 0 3px #9e5b39a8; }
 .local-area-pin[data-status='Visited'], .local-area-pin[data-status='Passed'], .local-area-pin[data-status='Defeated'] { opacity: .68; }
-.local-area-pin:focus-visible, .local-area-pin[aria-pressed='true'] { outline: 2px solid #713d2a; outline-offset: 1px; border-radius: 4px; }
+.local-area-pin:focus-visible { outline: 2px solid #542e22; outline-offset: 3px; border-radius: .36rem; }
+.local-area-pin[aria-pressed='true'] { z-index: 2; }
+.local-area-pin[aria-pressed='true'] .local-area-pin-icon {
+  position: relative; color: #241911; border-color: #6b462b; background: #ffe3a1;
+  box-shadow: 0 0 0 2px #4d3126, 0 0 0 4px #f1c47c, 0 3px 9px #3022188c;
+}
+.local-area-pin[aria-pressed='true'] .local-area-pin-icon::after {
+  content: ''; position: absolute; left: calc(50% - 3px); top: -6px;
+  width: 6px; height: 6px; transform: rotate(45deg); background: #ffe3a1; border: 1px solid #6b462b;
+}
+.local-area-pin[aria-pressed='true'] > span:last-of-type {
+  color: #fae6bf; background: #422a21; border-radius: .22rem; padding: .13rem .28rem; text-shadow: none;
+}
+.local-area-header > button.local-area-help {
+  display: inline-flex; align-items: center; gap: .38rem; width: auto; height: 44px;
+  padding: 0 .4rem; color: #f0d6a3; font: 700 .75rem var(--font-body); cursor: pointer;
+}
+.local-area-help > span:first-child {
+  display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem;
+  border: 1px solid #ac8459; border-radius: 50%; font: italic 750 .82rem/1 Georgia, serif;
+}
+.local-area-help:hover, .local-area-help[aria-expanded='true'] { color: #ffe9bc; }
+.local-area-help:focus-visible { outline: 2px solid #e4b579; outline-offset: 1px; border-radius: .3rem; }
 .local-area-pin:hover { color: #701f19; }
 .local-area-square { position: absolute; left: 50%; top: 59%; transform: translateX(-50%); opacity: .78; }
 .local-area-result {
@@ -97,6 +201,92 @@
   line-height: 1.3;
 }
 .local-area-result p { margin: .15rem 0; }
+/* --- MUTUALLY EXCLUSIVE ROOM PATHS --- */
+.local-area-fork-hint, .local-area-fork-detail { flex-basis: 100%; font-size: .7rem; line-height: 1.2; }
+.local-area-fork-hint { color: var(--color-ink-muted); }
+.local-area-fork-detail { color: var(--color-ink); }
+.local-area-pin[data-fork] > span:last-of-type { white-space: normal; max-width: min(6rem, 24vw); }
+.local-area-trail { fill: none; stroke: var(--color-parchment-burn); stroke-width: 7; stroke-linecap: round; }
+.local-area-trail[data-closed] { stroke-dasharray: 3 6; opacity: .4; }
+.local-area-shut-door { fill: none; stroke: var(--color-on-parchment); stroke-width: 4; }
+.local-area-pin[data-status='Closed'] { opacity: .55; }
+.local-area-pin[data-status='Closed'] .local-area-pin-icon { background: var(--color-parchment); }
+.local-area-pin[data-status='Closed'] > span:last-of-type { text-decoration: line-through; }
+.local-area-pin > small { font-size: .6rem; color: var(--color-on-parchment); background: var(--color-parchment); }
+/* --- WRAITH'S ANCHORED LOCATION --- */
+.wraith-map-pin { position: absolute; z-index: 3; transform: translate(-50%, -100%); pointer-events: none; display: grid; justify-items: center; width: 42px; filter: drop-shadow(0 2px 2px var(--color-map-shadow)); }
+.wraith-map-pin img { width: 40px; height: 40px; object-fit: cover; border: 2px solid var(--color-parchment); border-radius: 50%; background: var(--color-surface); }
+.wraith-map-pin > span { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--color-parchment); margin-top: -1px; }
+/* --- ANGLED ROOFS AND WINDING VILLAGE STREETS --- */
+.village-plan { --village-roof: var(--color-parchment-burn); overflow: hidden; border-radius: inherit; }
+.village-plan[data-variant='1'] { --village-roof: var(--color-map-foliage); }
+.village-plan[data-variant='2'] { --village-roof: var(--color-map-river-deep); }
+.village-plan path { stroke-linecap: round; stroke-linejoin: round; }
+.village-ground { fill: var(--color-map-meadow); }
+.village-grass { fill: none; stroke: var(--color-map-foliage); stroke-width: .74; opacity: .17; }
+.village-stream-bank { fill: none; stroke: var(--color-map-bank); stroke-width: 30; }
+.village-stream { fill: none; stroke: var(--color-map-river-deep); stroke-width: 19; }
+.village-water-ink { fill: none; stroke: var(--color-map-river-foam); stroke-width: 1.5; opacity: .6; }
+.village-street-shadow { fill: none; stroke: var(--color-map-shadow); stroke-width: 21; }
+.village-street { fill: none; stroke: var(--color-map-bank); stroke-width: 15; }
+.village-wall { fill: var(--color-map-stone-light); stroke: var(--color-on-parchment); stroke-width: 1.6; }
+.village-wall-side { fill: var(--color-map-bank); stroke: var(--color-on-parchment); stroke-width: 1.6; }
+.village-roof { fill: var(--village-roof); stroke: var(--color-on-parchment); stroke-width: 2; }
+.village-roof-edge, .village-timber { fill: none; stroke: var(--color-on-parchment); stroke-width: 2; }
+.village-roof-edge { stroke: var(--color-map-stone-light); stroke-width: 1; opacity: .65; }
+.village-window, .village-door { fill: var(--color-on-parchment); stroke: var(--color-parchment-burn); stroke-width: 1; }
+.village-building-shadow, .village-tree ellipse { fill: var(--color-map-shadow); }
+.village-sign { fill: var(--color-parchment); stroke: var(--color-on-parchment); stroke-width: 2; }
+.village-sign-ink { fill: none; stroke: var(--color-parchment-burn); stroke-width: 2; }
+.village-chimney { fill: var(--color-map-stone); stroke: var(--color-on-parchment); stroke-width: 2; }
+.village-smoke { fill: none; stroke: var(--color-map-stone-light); stroke-width: 5; opacity: .65; }
+.village-anvil { fill: var(--color-on-parchment); stroke: var(--color-map-stone); stroke-width: 2; }
+.village-side-path-edge { fill: none; stroke: var(--color-map-shadow); stroke-width: 9; }
+.village-side-path { fill: none; stroke: var(--color-map-bank); stroke-width: 6; }
+.village-trail-guide { fill: none; stroke: #78503c; stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .84; }
+.village-expedition[data-closed] .village-trail-guide { opacity: .28; }
+.village-road-network .village-trail-guide { stroke: #76503a; stroke-width: 1.65; }
+.village-service-route[data-active] .village-trail-guide, .village-expedition[data-active]:not([data-closed]) .village-trail-guide {
+  stroke: #7f3d24; stroke-width: 2.4; opacity: 1;
+}
+.village-route-emphasis { fill: none; stroke: #f4d8a8; stroke-width: 6; opacity: .9; }
+.village-doorstep { fill: #bd9259; stroke: #6a4a32; stroke-width: 1.1; }
+.local-area-popover-content { padding: .6rem .7rem; }
+.local-area-popover-content > small { color: #deb47c; font-size: .73rem; }
+.local-area-popover-content > p { font-size: .83rem; line-height: 1.4; margin-block: .45rem; }
+.local-area-popover-content > button { margin-top: .35rem; min-height: 44px; width: 100%; }
+.village-plan g[data-closed] { opacity: .35; }
+.village-plan g[data-closed] .village-side-path { stroke-dasharray: 3 7; }
+.village-tree path:first-of-type { fill: none; stroke: var(--color-parchment-burn); stroke-width: 6; }
+.village-tree path:nth-of-type(2) { fill: var(--color-map-foliage); stroke: var(--color-on-parchment); stroke-width: 1; }
+.village-tree path:last-of-type { fill: none; stroke: var(--color-map-meadow); stroke-width: 2; }
+.village-orchard-crown { fill: var(--color-map-foliage); stroke: var(--color-on-parchment); stroke-width: 1; }
+.village-payoff .village-grass { opacity: 1; stroke-width: 2; }
+.local-area-map[data-terrain='village'] .local-area-pin .atlas-landmark { visibility: hidden; }
+.local-area-map[data-terrain='village'] .local-area-square { top: 63%; font-size: .7rem; }
+.local-area-map:is([data-terrain='village'], [data-terrain='bridge']) .local-area-pin[data-fork] .local-area-pin-icon,
+.local-area-map:is([data-terrain='road'], [data-terrain='woods'], [data-terrain='peak']) .local-area-pin[data-kind='skirmish'] .local-area-pin-icon {
+  width: clamp(31px, 5vw, 36px);
+  height: clamp(31px, 5vw, 36px);
+  border: 1.5px solid #68432e;
+  box-shadow: 0 1px 3px #3526177a;
+}
+.local-area-map:is([data-terrain='village'], [data-terrain='bridge']) .local-area-pin[data-fork] .local-area-pin-icon svg,
+.local-area-map:is([data-terrain='road'], [data-terrain='woods'], [data-terrain='peak']) .local-area-pin[data-kind='skirmish'] .local-area-pin-icon svg { width: 21px; height: 21px; }
+.local-area-map[data-terrain='village'] .local-area-pin[data-fork] { min-width: 48px; min-height: 48px; }
+.local-area-map[data-terrain='village'] .local-area-pin[data-fork][data-kind='curio'] {
+  transform: translate(-50%, calc(-50% + 27px));
+}
+.local-area-map[data-terrain='village'] .local-area-pin[data-fork] > span:last-of-type {
+  position: absolute;
+  top: calc(50% + 19px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(7rem, 26vw);
+  font-size: clamp(.72rem, 2vw, .88rem);
+}
+.local-area-map[data-terrain='village'] .local-area-pin[data-fork] > small { position: absolute; top: calc(50% + 35px); }
 @media (max-width: 360px) {
   .local-area-footer { gap: .3rem; }
   .local-area-footer button { padding-inline: .8rem; }

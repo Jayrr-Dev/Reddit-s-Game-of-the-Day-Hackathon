@@ -1,3 +1,4 @@
+import { equipmentValue } from '../../../../shared/game/equipmentCatalog';
 import cryobombImage from '../../../assets/table/cryobomb.svg';
 import { CRYOBOMB_WINDUP_MS } from '../../../lib/cryobombMotion';
 import { MagicCircle } from '../fx/MagicCircle';
@@ -354,7 +355,7 @@ function GolemDeath({ mini }: { mini?: true | undefined }) {
 }
 
 /** Inspect the allied field unit; the same shield component displays its hit points. */
-function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, player }: { player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
+function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate, player }: { onDetonate?: (() => void) | undefined; player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
   const { name, onDeath } = FIELD_OBJECTS[object.kind];
   const triggerHits = summonTriggerCapacity(object);
   const isCryobomb = object.kind === 'cryobomb';
@@ -388,6 +389,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, player }: {
       {isGolem ? <span className="field-golem-enter"><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
         : <img src={art} alt="" draggable={false} data-hero-visual-box="" />}
     </button>
+    {onDetonate && <button type="button" className="field-detonate" onClick={onDetonate} aria-label={'Detonate ' + name} title={'Resolve ' + name + "'s final Trigger at its current tile, then remove it."}>Detonate</button>}
     <span className="field-barrel-health">
       <EnemyHealthShield hp={object.hitsRemaining} maxHp={triggerHits} showMaximum label={name + ' health'} />
     </span>
@@ -432,7 +434,7 @@ export function BattlefieldObjects({
           data-object-row={tile.row} style={{ ...tilePoint(tile.row, tile.col),
             ...(isIceGolem(object.kind) && cssVars({ '--field-step-ms': GOLEM_STEP_MS, '--golem-windup-ms': GOLEM_WINDUP_MS })) }}>
           {isIceGolem(object.kind) ? <GolemSummon /> : <SummonSeal warm={object.kind === 'explodingBarrel' || object.kind === 'matchbox'} />}
-          <PlacedUnit player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
+          <PlacedUnit onDetonate={onDisarmTrap && equipmentValue(player?.equipment, 'detonate') && !player?.equipmentDetonated && (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox') ? () => onDisarmTrap(object.uid) : undefined} player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
         </div>;
       })}
       {FIELD_SLOTS.map(({ id: slot, row, col, position }) => {

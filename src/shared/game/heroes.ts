@@ -330,7 +330,7 @@ const BASE_HEROES = {
     move('Foreseen Wound', homing(spell(7)), hex(2)),
     move('Edict of Silence', { kind: 'malaise', amount: 1 }),
   ]),
-  holyKing: hero('Holy King', 'boss', 150, 48, 5, BOSS_COLUMN, [
+  holyKing: hero('Holy King Arturus', 'boss', 150, 48, 5, BOSS_COLUMN, [
     move('Royal Aegis', guard(14), protect('self')),
     move('Crownfall', strike(18), knockBack(1)),
     move('King\'s Decree', { kind: 'malaise', amount: 1 }, guard(6)),

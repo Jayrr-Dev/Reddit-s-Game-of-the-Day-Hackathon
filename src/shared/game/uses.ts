@@ -1,8 +1,8 @@
 // ===================================================================
 // USES (EXHAUST)
 // A limited-use card can be played a few times per fight (EXHAUST_USES,
-// or its own number), then it's removed until the next battle. Its card counts
-// up: "Uses 1/3", "Uses 2/3", "Uses 3/3", then it is removed. Copies can't
+// or its own number), then it's removed until the next battle. Its card shows
+// remaining uses: "Uses 3/3", "Uses 2/3", "Uses 1/3". Copies can't
 // be told apart, so they wear out one at a time.
 // ===================================================================
 
@@ -12,11 +12,11 @@ import type { UsesSpent } from './types.ts';
 
 // --- READS ---
 /** How many uses a card has, or null for a card that doesn't Exhaust. */
-export const usesOf = (cardId: CardId, bonusUses = 0): number | null => {
+export const usesOf = (cardId: CardId, bonusUses = 0, equipmentUses = 0): number | null => {
   const cardDef = getCard(cardId);
   if (!cardDef.keywords.includes('exhaust')) return null;
   // bonusUses: extra plays from the skill tree (Overflow on Utility).
-  return (cardDef.uses ?? EXHAUST_USES) + (cardDef.fixedUses ? 0 : bonusUses);
+  return (cardDef.uses ?? EXHAUST_USES) + (cardDef.fixedUses ? 0 : bonusUses) + equipmentUses;
 };
 
 /** Uses already spent on this card's current copy. */
@@ -32,9 +32,10 @@ export const usesSpentOn = (usesSpent: UsesSpent, cardId: CardId): number =>
 export const spendUse = (
   usesSpent: UsesSpent,
   cardId: CardId,
-  bonusUses = 0
+  bonusUses = 0,
+  equipmentUses = 0
 ): { usesSpent: UsesSpent; isExhausted: boolean } => {
-  const uses = usesOf(cardId, bonusUses);
+  const uses = usesOf(cardId, bonusUses, equipmentUses);
   if (uses === null) return { usesSpent, isExhausted: false };
   const spent = usesSpentOn(usesSpent, cardId) + 1;
   if (spent < uses)

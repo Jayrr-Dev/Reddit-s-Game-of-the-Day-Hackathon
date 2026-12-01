@@ -1,3 +1,6 @@
+import '../../ui/fantasyFrame.css';
+import { FantasyOrnament } from '../../ui/FantasyOrnament';
+import { JewelryInfo } from '../JewelryInfo';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { playSound } from '../../../lib/gameAudio';
 import { apiClient } from '../../../lib/apiClient';
@@ -8,7 +11,7 @@ import type { RingShopResponse, ShopReward } from '../../../../shared/types/api'
 import { getItem, itemQuantity, REALM_APPLE, SHOP_APPLE, type ItemBag, type ShopApple } from '../../../../shared/game/items';
 import type { CarryCard } from '../../../../shared/game/carryCards';
 import { CardView } from '../CardView';
-import type { ShopOffer, ShopOfferId, ShopRingId } from '../../../../shared/game/ringShop';
+import { PANDORA_BOX_FLAVOR, type ShopOffer, type ShopOfferId, type ShopRingId } from '../../../../shared/game/ringShop';
 import { MysteryChest, MysteryReveal } from './MysteryReveal';
 import { ShopJewelryArt } from './ShopJewelryArt';
 
@@ -168,7 +171,8 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
             title={name} aria-expanded={inspected} onClick={() => { setNote(''); setSelected(inspected ? undefined : item); }}>
             <ShopAppleIcon item={item} /><span aria-hidden="true">×{count}</span>
           </button>
-          {inspected && <div className="shop-apple-popover">
+          {inspected && <div className="shop-apple-popover fantasy-float">
+            <FantasyOrnament />
             <strong>{name}</strong>
             <p>{description}</p>
             <button type="button" className="ring-counter-price" disabled={busy !== undefined || offeringApple !== undefined}
@@ -197,14 +201,17 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
                   {free && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
                   {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'card' ? <ShopCardBack /> : <ShopJewelryArt offer={offer} />}
                 </button>
-                {inspecting && offer.slot === 'card' && <div className="shop-full-card" id={detailsId} data-shop-inspect>
+                {inspecting && offer.slot === 'card' && <div className="shop-full-card fantasy-float" id={detailsId} data-shop-inspect>
+                  <FantasyOrnament />
                   <CardView cardId={offer.cardId} label={'Close ' + offer.name + ' card preview'} onClick={() => setSelected(undefined)} />
                 </div>}
-                {inspecting && offer.slot !== 'card' && <div className="ring-counter-popover" id={detailsId} data-shop-inspect>
-                  <strong>{offer.name}</strong>
-                  {!box && <small>{offer.rarity} {offer.slot === 'amulet' ? 'Amulet' : 'Ring'}</small>}
-                  <p>{offer.flavor}</p>
-                  <span>{offer.slot === 'box' ? free ? 'Your daily opening costs no Gold. The box can still grant a reward or a curse.' : 'Pay to open it once. The box stays with Metatron. The reward is yours.' : offer.effect ?? 'Cosmetic'}</span>
+                {inspecting && offer.slot !== 'card' && <div className="ring-counter-popover fantasy-float" id={detailsId} data-shop-inspect data-jewelry={!box || undefined}>
+                  {offer.slot === 'box' ? <>
+                    <FantasyOrnament />
+                    <strong>{offer.name}</strong>
+                    <p>{PANDORA_BOX_FLAVOR}</p>
+                    <span>{free ? 'Your daily opening costs no Gold. The box can still grant a reward or a curse.' : 'Pay once to open. Care to try? Anything can happen.'}</span>
+                  </> : <JewelryInfo id={offer.id} name={offer.name} slot={offer.slot} givenRarity={offer.rarity} flavor={offer.flavor} effect={offer.effect} />}
                 </div>}
                 <button type="button" className="ring-counter-price" disabled={owned || short || busy !== undefined || offeringApple !== undefined}
                   aria-label={priceLabel}

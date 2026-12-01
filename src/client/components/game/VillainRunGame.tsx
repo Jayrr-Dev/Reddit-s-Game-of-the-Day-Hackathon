@@ -13,7 +13,7 @@ import { Button } from '../ui/Button';
 import { regionIndexOf } from '../../../shared/game/kingdom';
 import { chosenRegion, regionChoices, regionOfRun } from '../../../shared/game/regionRoutes';
 import { PANDORA_CURSE_BOUNTY, PANDORA_RUN_COPY } from '../../../shared/game/pandora';
-import { getItem } from '../../../shared/game/items';
+import { localRunGoldSeed } from '../../../shared/game/run';
 import { appleAtVictory, goldRewardFor } from '../../../shared/game/gold';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
 import {
@@ -29,6 +29,7 @@ import { GraveView } from './GraveView';
 import { OfferView } from './OfferView';
 import { routeLocation } from './routeLocation';
 import { GreedBargain } from './GreedBargain';
+import { SinCurio } from './SinCurio';
 import { getCard } from '../../../shared/game/cards';
 import { ConquestMap } from './ConquestPrelude';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
@@ -62,6 +63,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGame
   const { phase } = run;
 
   switch (phase.kind) {
+    case 'sin-curio':
+      return <SinCurio run={run} onAction={onAction} />;
     case 'greed-bargain':
       return <GreedBargain run={run} onAction={onAction} />;
     case 'route':
@@ -110,21 +113,25 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGame
     }
     case 'area-camp':
       return <AreaCamp run={run} onAction={onAction} />;
-    case 'reward':
+    case 'reward': {
+      const goldSeed = runId ?? ((run.conquestVersion ?? 0) >= 5 ? localRunGoldSeed(run) : undefined);
       return (
         <OfferView
           title="Spoils of war"
-          goldReward={runId && phase.source ? goldRewardFor(runId, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes) : undefined}
+          foundItem={runId && phase.source ? appleAtVictory(runId, run.stop, phase.source, run.area?.battle) : undefined}
+          goldReward={goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty) : undefined}
           xpReward={run.goldVictories.at(-1)?.waves ? XP_PER_VICTORY * battleRewardMultiplier(run.goldVictories.at(-1)?.waves) : undefined}
           rerolls={phase.rerolled ? 0 : 1}
           subtitle={phase.secretAftermath ?? (phase.foundCards?.length || phase.bonusImbue
             ? 'Found: ' + [...(phase.foundCards ?? []), ...(phase.bonusImbue ? [phase.bonusImbue] : [])].map(id => getCard(id).name).join(', ') + '. Choose one more card.'
             : 'Add one card to your deck.') }
           unlockedRingSlot={run.storyRingUnlocked}
+          bossLoot={phase.bossLoot}
           offers={phase.offers}
           onAction={onAction}
         />
       );
+    }
     case 'altar':
       return (
         <OfferView
@@ -198,7 +205,6 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const levelKey = (runId ?? run.dailyKey) + ':' + run.attempt + ':' + run.stop + ':' + run.character.level;
   const lastPhase = useRef(run.phase.kind);
   const leveledAtReward = run.phase.kind === 'reward' && run.phase.leveledUp;
-  const apple = runId && run.phase.kind === 'reward' && run.phase.source ? appleAtVictory(runId, run.stop, run.phase.source, run.area?.battle) : undefined;
   const wavePending = run.phase.kind === 'combat' && run.area?.wavePending === true;
   const nextWaveAction = useRef(onAction);
   useLayoutEffect(() => { nextWaveAction.current = onAction; }, [onAction]);
@@ -233,7 +239,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
 
   const index = regionIndexOf(run.stop);
   const map = regionChoices(index, run.conquestVersion)[chosenRegion(run) ?? 0].map;
-  const atlasImage = run.conquestVersion === 4 ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === map)] : undefined;
+  const atlasImage = (run.conquestVersion ?? 0) >= 4 ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === map)] : undefined;
   const regionArt = useProgressiveImage(atlasImage ?? MAP_IMAGES[index % MAP_IMAGES.length] ?? '');
 
   if (run.phase.kind === 'combat')
@@ -253,9 +259,6 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}
       <main data-route-board={run.phase.kind === 'route' || undefined} className={run.phase.kind === 'area-camp'
         ? 'flex min-h-0 flex-1' : 'flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto p-3'}>
-        {apple && (
-          <p className="mb-2 text-center text-xs text-accent">Found: {getItem(apple).name}. Give it to Metatron to refresh the shop.</p>
-        )}
         {run.pandoraEffect && run.stop === 1 && run.phase.kind === 'route' && (
           <p className="mb-2 text-center text-xs text-ink"><strong>{PANDORA_RUN_COPY[run.pandoraEffect].title}:</strong> {PANDORA_RUN_COPY[run.pandoraEffect].detail.replace('your next conquest', 'this conquest')} This run is unranked.</p>
         )}

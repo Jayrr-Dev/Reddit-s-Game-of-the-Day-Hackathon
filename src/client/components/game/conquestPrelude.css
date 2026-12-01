@@ -209,11 +209,7 @@
   position: absolute;
   z-index: 5;
   width: min(252px, calc(100% - 16px));
-  border: 1px solid #9e8059;
   border-radius: .55rem;
-  background: #281c2b;
-  color: #f9e9d1;
-  box-shadow: 0 6px 20px #160f17aa;
   font-size: .8rem;
 }
 .atlas-destination-popover::after {
@@ -222,22 +218,22 @@
   width: .55rem;
   height: .55rem;
   left: var(--atlas-caret);
-  background: inherit;
+  background: var(--float-fill);
   transform: translateX(-50%) rotate(45deg);
   pointer-events: none;
 }
-.atlas-destination-popover[data-side="above"]::after { bottom: -.32rem; border-right: 1px solid #9e8059; border-bottom: 1px solid #9e8059; }
-.atlas-destination-popover[data-side="below"]::after { top: -.32rem; border-left: 1px solid #9e8059; border-top: 1px solid #9e8059; }
+.atlas-destination-popover[data-side="above"]::after { bottom: -.32rem; border-right: 1px solid var(--float-edge); border-bottom: 1px solid var(--float-edge); }
+.atlas-destination-popover[data-side="below"]::after { top: -.32rem; border-left: 1px solid var(--float-edge); border-top: 1px solid var(--float-edge); }
 .atlas-destination-popover[data-side="right"]::after,
 .atlas-destination-popover[data-side="left"]::after {
   top: var(--atlas-caret);
   transform: translateY(-50%) rotate(45deg);
 }
 .atlas-destination-popover[data-side="right"]::after {
-  left: -.32rem; border-left: 1px solid #9e8059; border-bottom: 1px solid #9e8059;
+  left: -.32rem; border-left: 1px solid var(--float-edge); border-bottom: 1px solid var(--float-edge);
 }
 .atlas-destination-popover[data-side="left"]::after {
-  left: auto; right: -.32rem; border-right: 1px solid #9e8059; border-top: 1px solid #9e8059;
+  left: auto; right: -.32rem; border-right: 1px solid var(--float-edge); border-top: 1px solid var(--float-edge);
 }
 .atlas-popover-content { position: relative; max-height: 251px; overflow: auto; box-sizing: border-box; padding: .55rem .66rem .62rem; }
 .atlas-inspectable { cursor: pointer; touch-action: manipulation; border-radius: .3rem; }

@@ -93,6 +93,24 @@ void test('Story reducer selects preview versus existing seeded path by rules ve
   }
 });
 
+void test('New Spoils rolls five fresh cards on reroll without changing older replays', () => {
+  const day = '2026-11-29';
+  for (const [version, enabled, count] of [[4, false, 3], [4, true, 5], [9, false, 5]] as const) {
+    const run = createRun(day, undefined, undefined, undefined, undefined, undefined, undefined,
+      undefined, false, version, undefined, false, 0, [], false, enabled);
+    const before = rollStoryPreviewOffers(18, 'champion', 4, enabled || version === 9 ? { offerCount: 5 } : {});
+    const initial = { ...run, stop: 15, phase: { kind: 'reward', source: 'champion', offers: before } as const };
+    const rerolled = runReducer(initial, { type: 'rerollReward' });
+    assert.equal(rerolled.phase.kind, 'reward');
+    assert.equal(rerolled.phase.offers.length, count);
+    assert.equal(new Set(rerolled.phase.offers).size, count);
+    assert.ok(rerolled.phase.offers.every(card => !before.includes(card)));
+    const picked = runReducer(rerolled, { type: 'pickCard', offerIndex: count - 1 });
+    assert.equal(picked.deck.length, run.deck.length + 1);
+    assert.equal(picked.deck.at(-1), rerolled.phase.offers[count - 1]);
+  }
+});
+
 void test('Clearing an actual V4 skirmish uses Normal preview odds from its victory seed', () => {
   const day = '2026-11-29';
   const stopNumber = 14;
@@ -115,10 +133,13 @@ void test('Clearing an actual V4 skirmish uses Normal preview odds from its vict
       combat: { ...body, heroes: [target], hand: ['backhand' as const], energy: 5 },
     },
   };
-  let next = runReducer(onFinalWave, { type: 'playCard', handIndex: 0, targetUid: target.uid });
-  if (next.area?.respite) next = runReducer(next, { type: 'battleRespite', choice: 'rest' });
-  assert.equal(next.phase.kind, 'reward');
-  const seed = stopSeed(day, 'reward:area:0', stopNumber);
-  assert.deepEqual(next.phase.offers,
-    rollStoryPreviewOffers(seed, 'horde', regionIndexOf(stopNumber), { deck: initial.deck }));
+  for (const spoilsFive of [undefined, true] as const) {
+    let next = runReducer({ ...onFinalWave, ...(spoilsFive && { spoilsFive }) }, { type: 'playCard', handIndex: 0, targetUid: target.uid });
+    if (next.area?.respite) next = runReducer(next, { type: 'battleRespite', choice: 'rest' });
+    assert.equal(next.phase.kind, 'reward');
+    assert.equal(next.phase.offers.length, spoilsFive ? 5 : 3);
+    const seed = stopSeed(day, 'reward:area:0', stopNumber);
+    assert.deepEqual(next.phase.offers,
+      rollStoryPreviewOffers(seed, 'horde', regionIndexOf(stopNumber), { deck: initial.deck, ...(spoilsFive && { offerCount: 5 }) }));
+  }
 });

@@ -1,7 +1,9 @@
-import { availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
+import { EQUIPMENT_CATALOG, implementedEquipment, equipmentItem, type ProductionEquipmentId } from './equipmentCatalog.ts';
+import { readBossRecovery, type BossRecoveryHistory } from './bossRecovery.ts';
+import { ALBUM_COPY_CAP, albumCardCount, availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { hashSeed, nextInt, pickDistinct, pickOne, pickWeighted, type RngState } from './rng.ts';
-import { TRAINING_JEWELRY } from './trainingJewelry.ts';
+import { LEGACY_TEST_RING_IDS, TRAINING_JEWELRY } from './trainingJewelry.ts';
 import { shopAmuletSummary, type ShopAmuletId } from './amuletBonuses.ts';
 import { drawPandoraEvent, readPandoraEvent, PANDORA_CURSE_BOUNTY, PANDORA_EVENT_CHANCE, PANDORA_EVENT_TICKETS, pandoraGoldReward, type PandoraEvent, type PandoraRunEffect } from './pandora.ts';
 import type { EquipmentSlot } from './character.ts';
@@ -44,29 +46,26 @@ export function drawPandoraCard(raritySeed: RngState, cardSeed: RngState): CardI
   return pickOne(cardSeed, pandoraCardPools[rarity]!)[0];
 }
 
-export const TEMP_RING_IDS = [
-  'cinder-band', 'tideglass-ring', 'rook-signet', 'briar-knot', 'quarry-ring',
-  'moonstone-loop', 'bellfounder-band', 'ashwood-ring', 'gatewarden-seal', 'gilt-serpent',
-] as const;
+export const TEMP_RING_IDS = LEGACY_TEST_RING_IDS;
 const AMULET_RARITY = {
   'ferryman-token': 'Rare', 'vesper-locket': 'Epic', 'last-lantern': 'Legendary',
 } as const satisfies Record<ShopAmuletId, RingRarity>;
 const AMULET_IDS = ['ferryman-token', 'vesper-locket', 'last-lantern'] as const satisfies readonly ShopAmuletId[];
+const ACTIVE_AMULET_IDS = ['ferryman-token', 'vesper-locket'] as const satisfies readonly ShopAmuletId[];
 // The wallet and replay fields keep their original names for existing saves and clients.
-export type ShopRingId = (typeof TEMP_RING_IDS)[number] | ShopAmuletId;
+export type ShopRingId = (typeof TEMP_RING_IDS)[number] | ShopAmuletId | ProductionEquipmentId;
 const PANDORA_JEWELRY = [{ item: 'ring', weight: 35 }, { item: 'amulet', weight: 15 }] as const;
-const PANDORA_RING_POOLS = [
-  { item: TEMP_RING_IDS.slice(0, 4), weight: 70 },
-  { item: TEMP_RING_IDS.slice(4, 6), weight: 19 },
-  { item: TEMP_RING_IDS.slice(6, 8), weight: 5 },
-  { item: TEMP_RING_IDS.slice(8), weight: 1 },
-];
 
 /** Split jewelry by slot first, keeping the existing rarity mix within each slot. */
 export function drawPandoraJewelry(slotSeed: RngState, tierSeed: RngState, rewardSeed: RngState): ShopRingId {
   const [slot] = pickWeighted(slotSeed, PANDORA_JEWELRY);
-  const pool = slot === 'amulet' ? AMULET_IDS : pickWeighted(tierSeed, PANDORA_RING_POOLS)[0];
-  return pickOne(rewardSeed, pool)[0];
+  const tiers = [35,35,19,5,1];
+  const [rarity] = pickWeighted(tierSeed, RING_RARITIES.map((item,index) => ({item,weight:tiers[index]!})));
+  const modern = implementedEquipment.filter(item => item.slot === slot && item.rarity === rarity);
+  if (modern.length) return pickOne(rewardSeed, modern)[0].id;
+  // Retired test rings remain valid for old receipts, never for fresh loot.
+  return slot === 'amulet' ? pickOne(rewardSeed, ACTIVE_AMULET_IDS)[0]
+    : pickOne(rewardSeed, implementedEquipment.filter(item => item.slot === 'ring'))[0].id;
 }
 export type RingOffer = { id: ShopRingId; name: string; flavor: string; slot: EquipmentSlot; effect?: string; rarity: RingRarity; price: number };
 export type RingPurchases = Partial<Record<ShopRingId, number>>;
@@ -77,7 +76,7 @@ export type ShopOfferId = ShopRingId | MysteryBoxId | typeof SHOP_IMBUE_ID;
 type MysteryOffer = { id: MysteryBoxId; name: string; flavor: string; slot: 'box'; rarity: RingRarity; price: number };
 type CardOffer = { id: typeof SHOP_IMBUE_ID; name: string; flavor: string; slot: 'card'; cardId: CardId; rarity: RingRarity; price: number };
 export type ShopOffer = RingOffer | MysteryOffer | CardOffer;
-export type ShopWallet = { items: RingPurchases; boxes: Partial<Record<string, ShopRingId>>; events?: Partial<Record<string, PandoraEvent>>; freeBoxes?: Partial<Record<string, true>>; carry?: CarryCards; unreadCarry?: Record<string, unknown>; testFruit?: { items: ItemBag; stock: string } };
+export type ShopWallet = { items: RingPurchases; boxes: Partial<Record<string, ShopRingId>>; events?: Partial<Record<string, PandoraEvent>>; freeBoxes?: Partial<Record<string, true>>; carry?: CarryCards; unreadCarry?: Record<string, unknown>; bossRecovery?: BossRecoveryHistory; testFruit?: { items: ItemBag; stock: string } };
 export type ShopReward =
   | { kind: 'jewelry'; id: ShopRingId; name: string; slot: EquipmentSlot; rarity: RingRarity }
   | PandoraEvent;
@@ -105,17 +104,20 @@ export function offerTestShopFruit(wallet: ShopWallet, day: string, item: ShopAp
   return { ...wallet, testFruit: { items, stock } };
 }
 export const PANDORA_BOX_NAME = "Pandora's Box";
+export const PANDORA_BOX_FLAVOR = 'It held all the evils of the world. But, now only sometimes.';
 const BOX_CHANCE = [8, 8, 8, 16, 24] as const;
 const boxOffer = (id: MysteryBoxId): MysteryOffer => ({
   id, name: PANDORA_BOX_NAME, slot: 'box', rarity: 'Rare', price: MYSTERY_BOX_PRICE,
-  flavor: "I never told it your name. It knew it all the same.",
+  flavor: PANDORA_BOX_FLAVOR,
 });
 export const isShopOfferId = (id: unknown): id is ShopOfferId =>
   id === SHOP_IMBUE_ID || isShopRingId(id) || MYSTERY_BOX_IDS.some(known => known === id);
 
-const SHOP_IDS: readonly ShopRingId[] = [...TEMP_RING_IDS, ...AMULET_IDS];
+const SHOP_IDS: readonly ShopRingId[] = [...TEMP_RING_IDS, ...AMULET_IDS, ...EQUIPMENT_CATALOG.map(item => item.id)];
 const catalog = new Map(TRAINING_JEWELRY.map(item => [item.id, item]));
-const rings = TEMP_RING_IDS.map((id, index) => ({ id, rarity: RING_RARITIES[Math.floor(index / 2)]! }));
+const rings: readonly { id: ShopRingId; rarity: RingRarity }[] = [
+  ...implementedEquipment.filter(item => item.slot === 'ring').map(item => ({ id: item.id, rarity: item.rarity })),
+];
 const everydayRings = rings.filter(({ rarity }) => rarity === 'Common' || rarity === 'Uncommon');
 const rareRings = rings.filter(({ rarity }) => rarity === 'Rare');
 type StockItem = { id: ShopRingId; rarity: RingRarity };
@@ -138,12 +140,16 @@ export function shopOffers(day: string, admin = false, ensurePandora = false): S
   let fifth: StockItem;
   if (roll < AMULET_CHANCE) {
     const [tier] = nextInt(seed('amulet-tier'), 100);
-    const id = AMULET_IDS[tier < 60 ? 0 : tier < 90 ? 1 : 2];
-    fifth = { id, rarity: AMULET_RARITY[id] };
+    const rarity = tier < 60 ? 'Rare' : tier < 90 ? 'Epic' : 'Legendary';
+    const pool: ShopRingId[] = [...ACTIVE_AMULET_IDS.filter(id => AMULET_RARITY[id] === rarity), ...implementedEquipment.filter(item => item.slot === 'amulet' && item.rarity === rarity).map(item => item.id)];
+    const [id] = pickOne(seed('amulet-item'), pool);
+    fifth = { id, rarity };
   } else {
     const low = remaining.filter(candidate => candidate.id !== fourth.id);
     const target = roll < (premium ? 33 : 18) ? 'Legendary' : roll < (premium ? 63 : 33) ? 'Epic' : roll < (premium ? 90 : 65) || !low.length ? 'Rare' : undefined;
-    [fifth] = pickOne(seed('fifth-item'), target ? rings.filter(candidate => candidate.id !== fourth.id && candidate.rarity === target) : low);
+    const preferred = target ? rings.filter(candidate => candidate.id !== fourth.id && candidate.rarity === target) : low;
+    const fallback = [...RING_RARITIES].reverse().flatMap(rarity => rings.filter(candidate => candidate.id !== fourth.id && !regular.some(item => item.id === candidate.id) && candidate.rarity === rarity));
+    [fifth] = pickOne(seed('fifth-item'), preferred.length ? preferred : fallback);
   }
   const boxCandidates = admin ? [] : MYSTERY_BOX_IDS.filter((id, index) =>
     (!premium || index !== 3) && nextInt(seed(id), 100)[0] < BOX_CHANCE[index]!);
@@ -160,7 +166,7 @@ export function shopOffers(day: string, admin = false, ensurePandora = false): S
         flavor: imbue ? 'The mark survives the battle, but not the march.' : 'Someone paid to leave this here. They never came back for it.' };
     }
     const { name, flavor, slot } = catalog.get(id)!;
-    const effect = shopAmuletSummary(id);
+    const effect = equipmentItem(id)?.bullets.join(' · ') ?? shopAmuletSummary(id);
     const [min, max] = PRICE_RANGE[rarity];
     const [priceRoll] = nextInt(hashSeed('metatron:ring:' + day + ':' + id), max - min + 1);
     const basePrice = min + priceRoll;
@@ -256,7 +262,8 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
         !('stock' in fruit) || !isShopStockKey(fruit.stock)) throw new Error('Invalid test shop fruit');
       testFruit = { items: fruit.items, stock: fruit.stock };
     }
-    return { items, boxes, ...(Object.keys(events).length && { events }), ...(Object.keys(freeBoxes).length && { freeBoxes }), ...(carry && { carry }), ...(unread.length && { unreadCarry: Object.fromEntries(unread) }), ...(testFruit && { testFruit }) };
+    const bossRecovery = 'bossRecovery' in data ? readBossRecovery(data.bossRecovery) : undefined;
+    return { items, boxes, ...(bossRecovery && { bossRecovery }), ...(Object.keys(events).length && { events }), ...(Object.keys(freeBoxes).length && { freeBoxes }), ...(carry && { carry }), ...(unread.length && { unreadCarry: Object.fromEntries(unread) }), ...(testFruit && { testFruit }) };
   }
   return { items: readPurchases(raw), boxes: {} };
 }
@@ -314,12 +321,18 @@ export function claimPandoraBounty(wallet: ShopWallet, runId: string): ShopWalle
   return undefined;
 }
 
+export function shopCarryUnavailable(wallet: ShopWallet, stock: string, cardId?: CardId, practice = false): boolean {
+  const receipt = shopCardReceipt(stock, practice);
+  return !!wallet.carry?.[receipt] || Object.hasOwn(wallet.unreadCarry ?? {}, receipt) ||
+    (cardId !== undefined && albumCardCount(wallet.carry, cardId) >= ALBUM_COPY_CAP);
+}
+
 /** At most one Pandora box can be purchased per stock refresh. */
 export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: ShopOffer, day: string, entropy: string, practice = false, level = 1) {
   const balance = shopGoldBalance(earned, wallet);
   if (offer.slot === 'card') {
     const id = shopCardReceipt(day, practice);
-    if (wallet.carry?.[id] || Object.hasOwn(wallet.unreadCarry ?? {}, id)) return { status: 'owned' } as const;
+    if (shopCarryUnavailable(wallet, day, offer.cardId, practice)) return { status: 'owned' } as const;
     if (balance < offer.price) return { status: 'short' } as const;
     return { status: 'buy', next: { ...wallet, carry: { ...wallet.carry, [id]: { id, cardId: offer.cardId, source: 'shop' } } } } as const;
   }
@@ -340,7 +353,7 @@ export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: Sho
   if (kindRoll < PANDORA_CARD_CHANCE) {
     const cardId = drawPandoraCard(seed('card-rarity'), seed('card'));
     const owned = availableCarryCards(wallet.carry);
-    if (owned.some(card => card.cardId === cardId)) {
+    if (owned.some(card => card.cardId === cardId) || albumCardCount(wallet.carry, cardId) >= ALBUM_COPY_CAP) {
       const rarity = shopCardRarity(cardId);
       const reward = pandoraGoldReward(level, rarity);
       return { status: 'buy', reward,
@@ -370,7 +383,11 @@ export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: Sho
 }
 
 /** Look up the actual item tier, not the box's presentation tier. */
-function shopRarity(id: ShopRingId): RingRarity {
+export function shopRarity(id: ShopRingId): RingRarity {
+  const production = equipmentItem(id);
+  if (production) return production.rarity;
+  const legacyIndex = TEMP_RING_IDS.findIndex(known => known === id);
+  if (legacyIndex >= 0) return RING_RARITIES[Math.floor(legacyIndex / 2)]!;
   return rings.find(ring => ring.id === id)?.rarity ?? AMULET_IDS.map(key => ({ key, rarity: AMULET_RARITY[key] })).find(entry => entry.key === id)!.rarity;
 }
 
@@ -391,7 +408,8 @@ export function selectCarryCards(wallet: ShopWallet, receipts: readonly string[]
 /** Put a surrendered card into Inventory after a verified death, once per run. */
 export function recoverCardFromHell(wallet: ShopWallet, runId: string, cardId: CardId): ShopWallet | undefined {
   const id = 'hell:' + runId;
-  if (wallet.carry?.[id] || Object.hasOwn(wallet.unreadCarry ?? {}, id)) return undefined;
+  if (wallet.carry?.[id] || Object.hasOwn(wallet.unreadCarry ?? {}, id) ||
+    albumCardCount(wallet.carry, cardId) >= ALBUM_COPY_CAP) return undefined;
   return { ...wallet, carry: { ...wallet.carry, [id]: { id, cardId, source: 'ferryman' } } };
 }
 

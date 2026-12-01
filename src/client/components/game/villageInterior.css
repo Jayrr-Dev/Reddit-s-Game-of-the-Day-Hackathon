@@ -1,0 +1,9 @@
+.village-interior { flex: 1; min-height: 100%; width: 100%; display: grid; isolation: isolate; position: relative; overflow: hidden; background: #271d22; }
+.village-interior-art,.village-inn-interior { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.village-interior-floor { z-index: 1; display: grid; align-items: end; padding: clamp(.8rem,4vw,2.7rem); background: linear-gradient(transparent 36%,#120d14c9); }
+.village-interior-note { position: relative; display: grid; gap: .45rem; text-align: left; padding: 1rem 1.15rem; width: min(100%, 26rem); }
+.village-interior-note small { color: #d6ad76; font: 750 .74rem var(--font-body); letter-spacing: .12em; text-transform: uppercase; }
+.village-interior-note h1 { color: #f8d99a; font: 750 clamp(1.25rem,3.6vw,1.9rem) var(--font-display); margin: 0; }
+.village-interior-note p { margin: 0; color: #eddec2; line-height: 1.45; }
+.village-interior-note strong { color: #f4c06e; }
+.village-interior-note > button { justify-self: start; min-height: 44px; margin-top: .35rem; }

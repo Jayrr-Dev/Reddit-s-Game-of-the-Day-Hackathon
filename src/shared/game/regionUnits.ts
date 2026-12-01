@@ -113,7 +113,7 @@ export const REGIONAL_VARIANTS = {
       move('Final Verdict', attack('melee', 25)),
     ],
   }],
-  elfQueen: ['The Elf Queen', 'lysa', 'ranged', 'longbow', 'demiHuman', {
+  elfQueen: ['Elf Queen Lisan', 'lysa', 'ranged', 'longbow', 'demiHuman', {
     tier: 'boss', size: 1, moves: [
       move('Call the Grove', { kind: 'summon', heroId: 'entSapling', count: 2 }),
       move('Hail of Arrows', attack('range', 4, 3), bleed(1)), move('Snare', pin(1), guard(6)),

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 40 40">
+<title>Traveler’s Amulet</title>
+<defs><linearGradient id="brass" x2=".8" y2="1"><stop stop-color="#e9d4a8"/><stop offset=".4" stop-color="#be984f"/><stop offset="1" stop-color="#815834"/></linearGradient></defs>
+<path d="M4.5 3.9C8.4 11.4 12.5 15.5 20 19.4c7.5-3.9 11.6-8 15.5-15.5" fill="none" stroke="#5a402b" stroke-width="2.65" stroke-linecap="round"/>
+<path d="M4.5 3.9C8.4 11.4 12.5 15.5 20 19.4c7.5-3.9 11.6-8 15.5-15.5" fill="none" stroke="#b59964" stroke-width="1.15" stroke-dasharray="1.2 .75" stroke-linecap="round"/>
+<ellipse cx="20" cy="19.7" rx="2.35" ry="2.65" fill="none" stroke="url(#brass)" stroke-width="1.45"/>
+<path d="m20 21.6 6.9 6.25L20 37l-6.9-9.15z" fill="url(#brass)" stroke="#70492d" stroke-width=".95"/>
+<path d="m20 24.25 4.35 3.9-4.35 6.1-4.35-6.1z" fill="#668d80" stroke="#3b5c52" stroke-width=".8"/>
+<path d="m20 24.25 4.35 3.9-2.9.65L20 34.25l-1.45-5.45-2.9-.65z" fill="#a2c5aa"/>
+<path d="m24.35 28.15-2.9.65L20 34.25z" fill="#4a746a"/>
+<path d="m17.15 28.0 2.28-2.03" fill="none" stroke="#e5f8dd" stroke-width=".55" stroke-linecap="round"/>
+</svg>

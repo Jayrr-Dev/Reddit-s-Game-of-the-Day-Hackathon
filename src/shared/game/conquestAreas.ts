@@ -2,6 +2,7 @@ import { isChampionStop, regionIndexOf, routeOptions, stopSeed, type Stop } from
 import { regionChoices, type RegionChoice } from './regionRoutes.ts';
 import { campaignFieldLocation, stopLocation } from './routeLocation.ts';
 import { nextInt, pickDistinct, pickOne } from './rng.ts';
+import { pickRegionalScenario } from './regionalScenarios.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { CHAMPION_IDS, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { STOPS_PER_REGION } from './rules.ts';
@@ -11,11 +12,16 @@ import { buildSecretBattles, makeSecretSite } from './secretEncounters.ts';
 export { BATTLE_WAVES, battleTierName } from './battleTiers.ts';
 
 export const CONQUEST_VERSION = 4;
-export type ConquestVersion = 1 | 2 | 3 | typeof CONQUEST_VERSION;
+export const LOCAL_CURIO_CONQUEST_VERSION = 5;
+export const LOCAL_BRANCH_CONQUEST_VERSION = 6;
+export const LOCAL_ROUTE_CONQUEST_VERSION = 7;
+export const LOCAL_TACTICS_CONQUEST_VERSION = 8;
+export const LOCAL_VILLAGE_CONQUEST_VERSION = 9;
+export type ConquestVersion = 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION;
 
 /** Old issued runs retain their original encounter generation. */
 export function isConquestVersion(value: unknown): value is ConquestVersion {
-  return value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION;
 }
 export const PURGATORY_ARENA_TITLE = 'The End of the World';
 export const PURGATORY_ARENA_LORE = 'The Sin rose from the ashes of this city. Mikhael waits amid what remains.';
@@ -43,7 +49,7 @@ export const isLastRegion = (stop: number) => regionIndexOf(stop) === CAMPAIGN_L
 
 export type AreaSite = { name: string; map: string; flavour: string; kind: 'field' | 'depths' | 'city' | 'capital' | 'dragon' | 'secret'; dragon?: HeroId; cityBoss?: HeroId; guardianMight?: number; secretBoss?: HeroId; secretLocked?: boolean };
 type Wave = { name: string; heroIds: readonly HeroId[]; might?: number };
-export type AreaBattle = { waves: readonly Wave[]; finish: 'elite' | 'location-boss' | 'region-boss' | 'dragon-boss' | 'endless-boss' | 'secret-boss'; rooms: number; secrets: number };
+export type AreaBattle = { waves: readonly Wave[]; finish: 'elite' | 'location-boss' | 'region-boss' | 'dragon-boss' | 'endless-boss' | 'secret-boss'; rooms: number; secrets: number; villageStage?: 'approach' | 'patrol' };
 
 /** The two routes at each tier each lead to their own capital city. */
 const CAPITAL_NAMES = [
@@ -194,10 +200,23 @@ export const hasAreaApproaches = (site: AreaSite) => site.kind === 'capital' || 
 export const areaApproaches = (site: AreaSite) => hasAreaApproaches(site) ? AREA_APPROACHES : [];
 
 /** Builds a site's ordered sequence once; all its battles use the same map. */
-export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach): AreaBattle[] {
+export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach, playerLevel?: number): AreaBattle[] {
   const index = regionIndexOf(stop);
   if (version >= 4 && site.kind === 'secret') return buildSecretBattles(index);
-  if (version >= 4) return buildRegionalBattles(site, dailyKey, stop, option, approach);
+  if (version >= 4) {
+    const battles = buildRegionalBattles(site, dailyKey, stop, option, version, approach, playerLevel);
+    const opening = battles[0];
+    if (version >= LOCAL_VILLAGE_CONQUEST_VERSION && site.kind === 'field' && /village|hamlet/i.test(site.map)
+      && !site.dragon && battles.length === 1 && opening && opening.waves.length >= 2) {
+      // Make the existing groups separate encounters without adding extra waves to an early area.
+      const split = Math.max(1, Math.floor(opening.waves.length / 2));
+      return [
+        { ...opening, villageStage: 'approach', waves: opening.waves.slice(0, split) },
+        { ...opening, villageStage: 'patrol', waves: opening.waves.slice(split), rooms: 0, secrets: 0 },
+      ];
+    }
+    return battles;
+  }
   const seed = stopSeed(dailyKey, 'area:' + option + ':' + site.name, stop);
   const opening = site.kind === 'capital' ? CONQUEST_SCENARIOS.cityGarrison
     : site.kind === 'city' ? CONQUEST_SCENARIOS.gateWatch
@@ -301,21 +320,44 @@ function regionalWave(lineup: WaveLineup, index: number, seed: number, might: nu
     rng = next;
     heroIds.push(hero);
   }
+  return tunedRegionalWave(lineup.name, heroIds, might);
+}
+
+function tunedRegionalWave(name: string, heroIds: readonly HeroId[], might: number): Wave {
   // Wider packs multiply effective HP and actions together. Keep the crowd, not the spike.
   const crowd = [1, 1, 1, .96, .86, .74, .62][heroIds.length] ?? .62;
   const heavy = heroIds.reduce((count, id) => count + Number(REGIONAL_HEAVY_UNITS.has(id)), 0);
   const composition = heroIds.includes('dwarfCannon') || heroIds.includes('apollyonSeraph') ? .73
     : heavy > 1 ? .78 : heavy === 1 ? .91 : 1;
-  return { name: lineup.name, heroIds, might: Math.round(might * crowd * composition * 1000) / 1000 };
+  return { name, heroIds, might: Math.round(might * crowd * composition * 1000) / 1000 };
+}
+
+/** A side route contains one real scenario from its region's existing unit roster. */
+export function buildBranchSkirmish(seed: number, stop: number, branch: number, tactics = false, cache = false): AreaBattle {
+  const index = regionIndexOf(stop);
+  const lateCache = tactics && cache && stop > 2 && (stop - 1) % STOPS_PER_REGION >= Math.floor(STOPS_PER_REGION / 2);
+  const count = lateCache ? 3 : 2;
+  const pool = REGIONAL_LINEUPS.filter(lineup => lineup.roles.length === count);
+  const lineup = pool[(nextInt(seed, pool.length)[0] + branch) % pool.length]!;
+  const authored = nextInt(seed + branch, 2)[0] ? pickRegionalScenario(index, seed + branch, lateCache ? 'standard' : 'skirmish', tactics) : undefined;
+  const power = regionBalanceOf(index).scale * (lateCache ? .34 : .3);
+  if (tactics && authored) return { finish: 'elite', rooms: 0, secrets: 0, waves: [tunedRegionalWave('Skirmish', authored.heroIds, power)] };
+  const procedural = regionalWave(lineup, index, seed + branch, power);
+  return { finish: 'elite', rooms: 0, secrets: 0,
+    waves: [{ ...procedural, ...(authored && { heroIds: authored.heroIds }), name: 'Skirmish' }] };
 }
 
 /** V4 uses local lineups, retains one-way approaches, and preserves legacy plans above. */
-function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, option: number, approach?: AreaApproach): AreaBattle[] {
+function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion, approach?: AreaApproach, playerLevel?: number): AreaBattle[] {
   const index = regionIndexOf(stop);
-  const { scale } = regionBalanceOf(index);
+  const { scale, arrival, challenge } = regionBalanceOf(index);
   const step = (stop - 1) % STOPS_PER_REGION;
   const warmup = stop <= 2;
   const progress = 0.4 + (0.6 * step) / (STOPS_PER_REGION - 1);
+  const expectedLevel = arrival + Math.round((challenge - arrival) * step / (STOPS_PER_REGION - 1));
+  const levelGap = playerLevel === undefined ? 0 : playerLevel - expectedLevel;
+  const tactics = version >= LOCAL_TACTICS_CONQUEST_VERSION && !warmup
+    && !site.cityBoss && !site.dragon && ['field', 'depths', 'city'].includes(site.kind);
   return LAYOUTS[site.kind].map((layout, battle) => {
     const seed = stopSeed(dailyKey, 'regional:' + option + ':' + site.name + ':' + battle, stop);
     if (battle === 0 && approach !== undefined && hasAreaApproaches(site)) {
@@ -329,10 +371,38 @@ function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, op
     const pool = warmup ? EARLY_LINEUPS : REGIONAL_LINEUPS;
     const opening = warmup ? EARLY_LINEUPS[0]! : REGIONAL_LINEUPS[(site.kind === 'capital' ? 10 : site.kind === 'city' ? 0 : site.kind === 'depths' ? 5 : 2)]!;
     const [rotated] = pickDistinct(seed, pool.filter(row => row !== opening), pool.length - 1);
+    const usedPresets = new Set<string>();
     const waves = Array.from({ length: target - 1 }, (_, i) => {
       const lineup = i === 0 ? opening : rotated[(i - 1) % rotated.length]!;
       const intensity = warmup ? 0.83 + i * 0.08 : 0.67 + 0.30 * i / (target - 2);
-      return regionalWave(lineup, index, seed + i + 1, scale * progress * intensity * (index === 2 ? .86 : 1));
+      const waveSeed = seed + i + 1;
+      const power = scale * progress * intensity * (index === 2 ? .86 : 1);
+      if (tactics && i > 0) {
+        // A harder wave changes the formation, not the raw stats. Cap early or under-level waves
+        // and save the extra attacker for the last reinforcement of stronger runs.
+        const veteran = i === target - 2 && levelGap >= 4;
+        const headcount = veteran ? 4 : Math.min(i === 1 || levelGap <= -4 ? 3 : 4, lineup.roles.length);
+        const tier = headcount <= 2 ? 'skirmish' : headcount === 3 ? 'standard' : 'elite';
+        const budget = power * (levelGap <= -4 ? .93 : 1);
+        if (headcount >= 2 && nextInt(waveSeed + 52791, 100)[0] < 45) {
+          const preset = pickRegionalScenario(index, waveSeed, tier, true, usedPresets);
+          if (preset) {
+            usedPresets.add(preset.id);
+            return tunedRegionalWave(lineup.name, preset.heroIds, budget);
+          }
+        }
+        const alternatives = REGIONAL_LINEUPS.filter(candidate => candidate.roles.length === headcount);
+        const adjusted = headcount === lineup.roles.length ? lineup
+          : { ...lineup, roles: pickOne(waveSeed, alternatives)[0].roles };
+        return regionalWave(adjusted, index, waveSeed, budget);
+      }
+      const ordinary = !site.cityBoss && !site.dragon && ['field', 'depths', 'city'].includes(site.kind);
+      // Keep the original arrival wave, and mix authored squads into later ordinary waves on new local runs.
+      if (version >= LOCAL_ROUTE_CONQUEST_VERSION && ordinary && i > 0 && lineup.roles.length >= 2 && nextInt(waveSeed + 52791, 100)[0] < 45) {
+        const preset = pickRegionalScenario(index, waveSeed, lineup.roles.length <= 2 ? 'skirmish' : lineup.roles.length === 3 ? 'standard' : 'elite');
+        if (preset) return tunedRegionalWave(lineup.name, preset.heroIds, power);
+      }
+      return regionalWave(lineup, index, waveSeed, power);
     });
     const finale = regionBoss ? regionBossWave(index, 4)
       : cityBoss ? {
@@ -350,7 +420,7 @@ function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, op
 
 export type RoomEvent = { title: string; detail: string; heal?: number; reward?: 'horde' | 'elite'; secret?: true; greed?: true };
 
-const ROOM_EVENTS: readonly RoomEvent[] = [
+export const ROOM_EVENTS: readonly RoomEvent[] = [
   { title: 'Abandoned Infirmary', detail: 'A sealed flask survived the looting.', heal: 0.12 },
   { title: 'Quartermaster’s Cache', detail: 'Someone left a card inside a false-bottom crate.', reward: 'horde' },
   { title: 'Cold Hearth', detail: 'The last occupants left in a hurry. Nothing remains but ash.' },

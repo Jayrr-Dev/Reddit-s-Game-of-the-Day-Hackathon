@@ -7,11 +7,13 @@
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag } from '../../shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { LOCAL_VILLAGE_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { randomUUID } from 'node:crypto';
 import { redisKeys } from '../core/redisKeys';
 import { discardPlayerItem, getItems, offerApple, recordAppleFinds, spendPlayerItem } from '../core/playerItems';
-import { isItemId, isShopApple, SHOP_APPLE } from '../../shared/game/items';
+import { closeHexBoxRun, hexBoxActionDigest, payHexBox } from '../core/playerHexBox';
+import { hexBoxLogAllowed, isHexBoxApproval, pendingHexSeal } from '../../shared/game/hexBox';
+import { HEX_BOX, isItemId, isShopApple, isWorldKey, SHOP_APPLE } from '../../shared/game/items';
 import { Hono } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
 import { replayForScore, replayForScoreAndUnlocks } from '../../shared/game/replayForScore';
@@ -20,12 +22,14 @@ import { isCardId } from '../../shared/game/cards';
 import { isStarterName, starterDeck } from '../../shared/game/starters';
 import { isCarryCardId, isCarrySelection, isCarriedDeck, isShopStockKey, isTestCarryCardId } from '../../shared/game/carryCards';
 import { updatePlayerAlbum } from '../core/playerRingShop';
-import { bankHellCard, bindRunItems, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getAdminRingShop, getRingShop, offerAdminShopFruit, openAdminRingShop, readPlayerProgress, recordVictories } from '../core/playerRingShop';
+import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId } from '../../shared/game/bossRecovery';
+import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getAdminRingShop, getRingShop, offerAdminShopFruit, openAdminRingShop, readPlayerProgress, recordVictories } from '../core/playerRingShop';
 import { isPandoraRunEffect } from '../../shared/game/pandora';
 import { isShopOfferId, shopRingIds } from '../../shared/game/ringShop';
 import { appleAtVictory, goldRewardFor, scoreForVictory } from '../../shared/game/gold';
 import { MAX_RUN_ACTIONS } from '../../shared/game/rules';
 import {
+  canOpenHexBox,
   computeScore,
   isRunAction,
   isRunOver,
@@ -150,7 +154,7 @@ api.post('/shop/apple', async c => {
   }
   if (testVisit !== undefined) return jsonError(c, 403, 'Test shop is for admins only.');
   const items = await offerApple(id, choice);
-  if (!items) return jsonError(c, 400, 'You do not have an Apple for Metatron.');
+  if (!items) return jsonError(c, 400, 'You do not have an Apple.');
   return c.json({ items });
 });
 api.post('/shop/rings/buy', async c => {
@@ -181,7 +185,9 @@ api.post('/profile/use-item', async (c) => {
   if (!id) return jsonError(c, 401, 'Sign in to use items');
   const { itemId } = await c.req.json<Partial<UseItemRequest>>();
   if (!isItemId(itemId)) return jsonError(c, 400, 'Unknown item');
+  if (itemId === HEX_BOX) return jsonError(c, 400, 'Open the Hex Box on the story map.');
   if (isShopApple(itemId)) return jsonError(c, 400, 'Offer the Apple at Metatron’s shop.');
+  if (isWorldKey(itemId)) return jsonError(c, 400, 'This key has no unlock yet.');
   const result = await spendPlayerItem(id, itemId, await isCurrentUserAdmin());
   if (!result) return jsonError(c, 400, 'You have none of that item');
   return c.json<UseItemResponse>(result);
@@ -284,7 +290,7 @@ api.post('/run/start', async (c) => {
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, cardRules: 1, progressionVersion: 2, conquestVersion: CONQUEST_VERSION, vigorVersion: 1 };
+    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, cardRules: 1, progressionVersion: 2, conquestVersion: LOCAL_VILLAGE_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, testVisit, requested, deck)
       ?? (testVisit && !requested.length ? await bindRunItems(userId, day, profile, undefined, requested, deck) : undefined);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
@@ -298,13 +304,16 @@ api.post('/run/start', async (c) => {
   }
 });
 
-async function verifyProgress(day: string, body: FinishRunRequest, userId: string | undefined) {
-  if (!body.runId) return replayForScore(day, body.actions);
+async function verifyProgress(day: string, body: FinishRunRequest, userId: string | undefined, ending = false) {
+  if (!body.runId) return hexBoxLogAllowed(body.actions, undefined, hexBoxActionDigest) ? { run: replayForScore(day, body.actions), testVisit: undefined } : null;
   if (!userId) return null;
   const baseline = await redis.get(redisKeys.runBaseline(userId, day, body.runId));
   if (baseline == null) return null;
   // One replay both verifies the run and finds what it unlocked.
   const saved: unknown = JSON.parse(baseline);
+  const hexBoxApproval = saved && typeof saved === 'object' && 'hexBoxApproval' in saved && isHexBoxApproval(saved.hexBoxApproval)
+    ? saved.hexBoxApproval : undefined;
+  if (!hexBoxLogAllowed(body.actions, hexBoxApproval, hexBoxActionDigest, ending)) return null;
   const wins = typeof saved === 'number' ? saved :
     saved && typeof saved === 'object' && 'wins' in saved && typeof saved.wins === 'number' ? saved.wins : 0;
   const shopRings = saved && typeof saved === 'object' && 'shopRings' in saved ? shopRingIds(saved.shopRings) : [];
@@ -320,27 +329,49 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   const bonusXp = saved && typeof saved === 'object' && 'bonusXp' in saved &&
     typeof saved.bonusXp === 'number' && Number.isSafeInteger(saved.bonusXp) ? saved.bonusXp : 0;
   const defeatedSins = saved && typeof saved === 'object' && 'defeatedSins' in saved ? readDefeatedSins(saved.defeatedSins) : [];
-  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins);
+  const spoilsFive = saved && typeof saved === 'object' && 'spoilsFive' in saved && saved.spoilsFive === true;
+  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive);
   if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed) await bankHellCard(userId, body.runId, run.promisedToGreed, testVisit);
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
-  if (testVisit) return run;
+  if (testVisit) return { run, testVisit };
   const runId = body.runId;
-  await recordAppleFinds(userId, run.goldVictories.flatMap(victory => {
-    const item = appleAtVictory(runId, victory.stop, victory.encounter, victory.battle);
-    return item ? [{ id: runId + ':' + victory.stop + (victory.battle ? ':' + victory.battle : ''), item }] : [];
-  }));
+  await recordAppleFinds(userId, [
+    ...run.goldVictories.flatMap(victory => {
+      const item = appleAtVictory(runId, victory.stop, victory.encounter, victory.battle);
+      return item ? [{ id: runId + ':' + victory.stop + (victory.battle ? ':' + victory.battle : ''), item }] : [];
+    }),
+    ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
+  ]);
   await recordUnlocks(userId, unlocks);
   const awards = run.goldVictories.map(({ stop, encounter, battle, waves, pushes, xp }, index) => ({
     member: runId + ':' + index, score: scoreForVictory(goldRewardFor(runId, stop, encounter, effect, battle, waves, pushes), waves, xp)
   }));
   await recordVictories(userId, awards);
-  return run;
+  return { run, testVisit, sealAction: pendingHexSeal(body.actions, hexBoxApproval, hexBoxActionDigest) };
 }
 api.post('/run/progress', async (c) => {
   const body: unknown = await c.req.json();
   if (!isFinishRunRequest(body) || !body.runId) return jsonError(c, 400, 'Invalid progress log');
-  const run = await verifyProgress(getCurrentPostDailyKey(), body, context.userId);
-  return run ? c.json({ saved: true }) : jsonError(c, 400, 'Unknown run');
+  const verified = await verifyProgress(getCurrentPostDailyKey(), body, context.userId);
+  return verified?.run ? c.json({ saved: true, ...('sealAction' in verified && verified.sealAction && { sealAction: verified.sealAction }) }) : jsonError(c, 400, 'Unknown run');
+});
+
+api.post('/run/hex-box', async c => {
+  const { userId } = context;
+  if (!userId) return jsonError(c, 401, 'Log in before opening a Hex Box.');
+  const body: unknown = await c.req.json().catch(() => null);
+  if (!isFinishRunRequest(body) || !isBossRecoveryRunId(body.runId) || !('index' in body) ||
+    typeof body.index !== 'number' || !Number.isSafeInteger(body.index) || body.index < 0 || body.actions.length >= MAX_RUN_ACTIONS)
+    return jsonError(c, 400, 'Invalid Hex Box selection.');
+  const day = getCurrentPostDailyKey();
+  const verified = await verifyProgress(day, body, userId);
+  const card = verified?.run.deck[body.index];
+  if (!verified || verified.testVisit || !card || !canOpenHexBox(verified.run))
+    return jsonError(c, 400, 'You can only seal one card, from the story map or camp.');
+  const result = await payHexBox(userId, day, body.runId, card, {
+    index: body.index, actionCount: body.actions.length, digest: hexBoxActionDigest(body.actions),
+  });
+  return result ? c.json(result) : jsonError(c, 400, 'No Hex Box available, or the Album already has two copies of that card.');
 });
 
 // --- POST /api/run/finish ---
@@ -353,13 +384,16 @@ api.post('/run/finish', async (c) => {
 
   try {
     const dailyKey = getCurrentPostDailyKey();
-    const finalState = await verifyProgress(dailyKey, body, userId);
+    const verified = await verifyProgress(dailyKey, body, userId, true);
+    const finalState = verified?.run;
     if (!finalState) return jsonError(c, 400, 'Unknown run');
     if (!isRunOver(finalState)) return jsonError(c, 400, 'Run is not over');
 
     const score = computeScore(finalState.stats);
     const username = await reddit.getCurrentUsername();
     if (!userId || !username) return jsonError(c, 401, 'Log in to save scores');
+    if (body.runId && !verified.testVisit && !await closeHexBoxRun(userId, dailyKey, body.runId, finalState.sealedHexCard))
+      return jsonError(c, 400, 'The run has a pending Hex Box seal. Resume and include the sealed card before finishing.');
     if (body.runId && finalState.goldVictories.some(win => win.encounter === 'champion'))
       await recordShopBossClear(userId, body.runId);
 
@@ -375,7 +409,11 @@ api.post('/run/finish', async (c) => {
       recordPlay(userId, getDailyKey()),
     ]);
 
+    const deck = !verified.testVisit && bossRecoveryDeck(finalState);
+    const bossRecovery = deck && isBossRecoveryRunId(body.runId) ? await offerBossRecovery(userId, body.runId, deck) : undefined;
     return c.json<FinishRunResponse>({
+      ...(bossRecovery && { bossRecovery }),
+      ...(finalState.sealedHexCard && { sealedHexCard: finalState.sealedHexCard }),
       type: 'runFinish',
       score,
       stats: finalState.stats,
@@ -388,6 +426,15 @@ api.post('/run/finish', async (c) => {
     console.error('api/run/finish failed', error);
     return jsonError(c, 500, toErrorMessage(error));
   }
+});
+
+api.post('/run/recovery', async c => {
+  const { userId } = context;
+  if (!userId) return jsonError(c, 401, 'Log in to make your Album selection.');
+  const selection = bossRecoveryRequest(await c.req.json().catch(() => null));
+  if (!selection) return jsonError(c, 400, 'Invalid Album selection.');
+  const result = await claimBossRecovery(userId, selection.runId, selection.cardId);
+  return result ? c.json(result) : c.json({ status: 'error', message: 'That card is no longer available to recover.' }, 409);
 });
 
 // --- POST /api/admin/unit-stats ---

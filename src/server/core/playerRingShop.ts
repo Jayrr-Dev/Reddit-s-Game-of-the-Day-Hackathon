@@ -1,11 +1,12 @@
-import { appendCarriedCards, availableCarryCards, changeAlbum, grantAdminAlbumCards, isTestCarryCardId, seededAdminCarryCards, shopCardReceipt, shopStockKey, type AlbumAction } from '../../shared/game/carryCards';
+import { appendCarriedCards, availableCarryCards, changeAlbum, grantAdminAlbumCards, isTestCarryCardId, seededAdminCarryCards, shopStockKey, type AlbumAction } from '../../shared/game/carryCards';
 import type { ShopApple } from '../../shared/game/items';
 import type { CardId } from '../../shared/game/cards';
 import { randomUUID } from 'node:crypto';
 import { redis } from '@devvit/web/server';
 import { progressionFromWins } from '../../shared/game/character';
 import { bonusXpFromVictoryScore, goldFromVictoryScore } from '../../shared/game/gold';
-import { ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, quoteShopPurchase, recoverCardFromHell, selectCarryCards, readShopWallet, shopRingIds, offerTestShopFruit, testShopFruit, testShopStockKey, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
+import { prepareBossRecovery, selectBossRecovery } from '../../shared/game/bossRecovery';
+import { ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, quoteShopPurchase, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, offerTestShopFruit, testShopFruit, testShopStockKey, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
 import type { RingShopResponse, RunProfile } from '../../shared/types/api';
 import { redisKeys } from './redisKeys';
 import { getDailyKey } from '../../shared/utils/dailyKey';
@@ -83,12 +84,13 @@ function response(offerDay: string, earned: number, wallet: ShopWallet, admin: b
   if (testVisit) offerDay = testShopStockKey(offerDay, wallet);
   const nextEffect = pendingPandoraEffect(wallet);
   const { offers, opened } = pandoraStock(offerDay, wallet, admin, claimDay);
+  const card = offers.find(offer => offer.slot === 'card');
   return {
     ...(nextEffect && { nextEffect }),
     offerDay, gold: shopGoldBalance(earned, wallet), owned: shopRingIds(Object.keys(wallet.items)),
     offers, opened,
     collectedAll: allShopJewelryOwned(wallet.items), ...(testVisit && { testVisit, testItems: testShopFruit(wallet) }),
-    carryCards: availableCarryCards(wallet.carry), imbueBought: !!wallet.carry?.[shopCardReceipt(offerDay, !!testVisit)] || Object.hasOwn(wallet.unreadCarry ?? {}, shopCardReceipt(offerDay, !!testVisit)),
+    carryCards: availableCarryCards(wallet.carry), imbueBought: shopCarryUnavailable(wallet, offerDay, card?.cardId, !!testVisit),
   };
 }
 
@@ -335,6 +337,42 @@ export async function bankHellCard(id: string, runId: string, card: CardId, test
     }
   }
   throw new Error('Could not deposit the card from Hell.');
+}
+
+/** Serialize offer rolls and selection with the same wallet writes used by shops and Greed. */
+async function updateBossRecovery<T extends { next?: ShopWallet }>(id: string, update: (wallet: ShopWallet) => T) {
+  const key = redisKeys.ringPurchases(id);
+  for (let i = 0; i < 6; i++) {
+    const transaction = await redis.watch(key);
+    let inMulti = false;
+    let completed = false;
+    try {
+      const result = update(readShopWallet(await redis.get(key)));
+      if (!result.next) return result;
+      await transaction.multi();
+      inMulti = true;
+      await transaction.set(key, JSON.stringify(result.next));
+      const written = await transaction.exec();
+      completed = true;
+      if (written[0] === 'OK') return result;
+    } finally {
+      if (!completed) {
+        if (inMulti) await transaction.discard().catch(() => {});
+        else await transaction.unwatch().catch(() => {});
+      }
+    }
+  }
+  throw new Error('Could not update the boss recovery offer.');
+}
+
+export async function offerBossRecovery(id: string, runId: string, deck: readonly CardId[]) {
+  const entropy = randomUUID();
+  return (await updateBossRecovery(id, wallet => prepareBossRecovery(wallet, runId, deck, entropy))).offer;
+}
+
+export async function claimBossRecovery(id: string, runId: string, cardId: CardId | null) {
+  const result = await updateBossRecovery(id, wallet => selectBossRecovery(wallet, runId, cardId) ?? {});
+  return 'cardId' in result ? { cardId: result.cardId } : undefined;
 }
 
 /** A run replay may submit the same wins again. The first awarded value is

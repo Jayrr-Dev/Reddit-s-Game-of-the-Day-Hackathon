@@ -9,6 +9,7 @@ import { drawPandoraEvent, pandoraGoldBreakdown, readPandoraEvent } from './pand
 import { inventoryStacks } from './inventory.ts';
 import { drawPandoraCard, drawPandoraJewelry, PANDORA_CARD_TIERS } from './ringShop.ts';
 import { hashSeed } from './rng.ts';
+import { EQUIPMENT_CATALOG, equipmentItem } from './equipmentCatalog.ts';
 
 const day = '2026-11-27';
 
@@ -17,7 +18,7 @@ void test('Pandora jewelry splits into 70% rings and 30% amulets', () => {
   const samples = 4000;
   for (let i = 0; i < samples; i++) {
     const id = drawPandoraJewelry(hashSeed('jewelry:' + i), hashSeed('tier:' + i), hashSeed('reward:' + i));
-    if (!TEMP_RING_IDS.some(ring => ring === id)) amulets++;
+    if (equipmentItem(id)?.slot === 'amulet' || (!equipmentItem(id) && !TEMP_RING_IDS.some(ring => ring === id))) amulets++;
   }
   assert.ok(Math.abs(amulets / samples - .3) < .03, String(amulets));
 });
@@ -131,7 +132,7 @@ void test('mystery rewards can be ordinary rings, Legendary rings or amulets', (
   }
   assert.ok(found.has('ring:Common') && found.has('ring:Legendary'));
   assert.ok([...found].some(key => key.startsWith('amulet:')));
-  const items = Object.fromEntries([...TEMP_RING_IDS, 'ferryman-token', 'vesper-locket', 'last-lantern'].map(id => [id, 1]));
+  const items = Object.fromEntries([...TEMP_RING_IDS, 'ferryman-token', 'vesper-locket', 'last-lantern', ...EQUIPMENT_CATALOG.map(item => item.id)].map(id => [id, 1]));
   const result = quoteShopPurchase(1000, { items, boxes: {} }, box, day, 'roll');
   assert.equal(result.status, 'buy');
   if (result.status === 'buy' && 'reward' in result) assert.notEqual(result.reward?.kind, 'jewelry');

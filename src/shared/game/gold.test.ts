@@ -38,7 +38,7 @@ void test('Pandora has equally weighted 15% Curse and 15% Blessing pools', () =>
     const key = event.kind === 'gold' ? String(event.change) : event.kind === 'run' ? event.effect : 'card';
     outcomes.set(key, (outcomes.get(key) ?? 0) + 1);
   }
-  assert.deepEqual([...outcomes], [['180', 10], ['-60', 10], ['brittle-blood', 10], ['lasting-vigor', 15], ['half-life-double-gold', 15]]);
+  assert.deepEqual([...outcomes], [['180', 10], ['-60', 10], ['brittle-blood', 3], ['relic-fever', 3], ['gilded-shackles', 2], ['reckless-opening', 2], ['lasting-vigor', 15], ['half-life-double-gold', 15]]);
 });
 void test('larger battle rewards stack with Pandora without creating fake wins or XP on old records', () => {
   const normal = goldRewardFor('same', 4, 'champion', undefined, 1, 5);

@@ -1,5 +1,7 @@
 import { isStarterName, validStarter, type StarterName } from './starters.ts';
 import { planSkillPath, buySkill, isSkillPick, type SkillPick } from './skills.ts';
+import { bossPassiveTrade, rollBossEquipment, type BossEquipmentId } from './bossEquipment.ts';
+import { equipmentItem, equipmentValue } from './equipmentCatalog.ts';
 import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, characterBonuses, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
 // ===================================================================
 // RUN (THE CONQUEST)
@@ -24,8 +26,9 @@ import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type Borrowe
 import { combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { LOCAL_VILLAGE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms } from './areaMap.ts';
+import { areaBranches, branchClosed, villageLane } from './areaBranches.ts';
 import { BATTLE_WAVES, battleRewardMultiplier, EXPLORE_RESUPPLY_FRACTION } from './battleTiers.ts';
 import { regionBattleXp } from './regionBalance.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
@@ -33,8 +36,9 @@ import { canChooseRegion, isRegionChoice, type RegionChoice } from './regionRout
 import { regionIndexOf, mightAt, routeOptions, stopSeed, type Stop } from './kingdom.ts';
 import { isMovementId, move } from './movement.ts';
 import { isSinId, secretAftermath, secretUnlocked, SHRINE_WAVE_FROST, SUN_TRIAL_TURNS, type SecretProgress, type SinId } from './secretEncounters.ts';
-import type { GoldVictory } from './gold.ts';
-import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, type PandoraRunEffect } from './pandora.ts';
+import { goldRewardFor, type GoldVictory } from './gold.ts';
+import { ENVY_SHOP_SLOTS, rollSinCurio, rollSinCurioStock, type SinCurioOffer, type SinCurioScene } from './sinCurios.ts';
+import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 import { ringInventory, type ShopRingId } from './ringShop.ts';
 import { appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
 import { nextInt, pickDistinct, pickOne } from './rng.ts';
@@ -64,22 +68,30 @@ export type RunStats = {
 export type RunPhase =
   | { kind: 'route'; options: Stop[] }
   | { kind: 'combat'; stop: Stop; combat: CombatState }
-  | { kind: 'reward'; offers: CardId[]; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string }
+  | { kind: 'reward'; offers: CardId[]; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId }
   | { kind: 'grave' }
+  | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[] }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
   | { kind: 'altar'; offers: CardId[] }
   | { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string }; visited?: readonly number[] }
-  | { kind: 'sealing'; source: 'champion' }
+  | { kind: 'sealing'; source: 'champion'; bossLoot?: BossEquipmentId }
   | { kind: 'conquered' }
   | { kind: 'fallen'; battlefield?: { stop: Stop; combat: CombatState } };
 
 type AreaProgress = {
+  branchRules?: 7 | 8 | 9;
+  branchWon?: { battle: number; room: number };
+  branchCombat?: { battle: number; wave: number; room: number; camp: Extract<RunPhase, { kind: 'area-camp' }> };
   site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean; approach?: AreaApproach;
   waveRefillPending?: boolean;
   waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
 };
 
 export type RunState = {
+  localMaps?: true;
+  spoilsFive?: true;
+  localRouteStops?: readonly number[];
+  mapLocation?: { stop: number; option: number };
   borrowedHp?: number;
   artifacts?: readonly RunArtifactId[];
   conquestVersion?: ConquestVersion;
@@ -94,6 +106,8 @@ export type RunState = {
   deckImbues?: CopyImbues;
   carriedCards?: CardId[];
   promisedToGreed?: CardId;
+  foundHexBox?: true;
+  sealedHexCard?: CardId;
   storyRingUnlocked?: number | undefined;
   character: CharacterState;
   dailyKey: string;
@@ -106,6 +120,7 @@ export type RunState = {
   usesSpent: UsesSpent;
   stats: RunStats;
   goldVictories: GoldVictory[];
+  sinCurioSpent?: number;
   phase: RunPhase;
 };
 
@@ -142,7 +157,9 @@ const moveIdOf = (action: MoveAction | LegacyMoveAction): MovementId =>
   action.type === 'move' ? action.move : action.type;
 
 /** Every input a player can give. Logged and replayed by the server. */
+export type SealHexBoxAction = { type: 'sealHexBox'; index: number };
 export type RunAction =
+  | SealHexBoxAction
   | { type: 'starterDeck'; name: StarterName; cards: CardId[]; favorStarter?: true }
   | { type: 'setTraitRank'; trait: TraitId; rank: number }
   | { type: 'setTraitNode'; trait: TraitId; node: number; owned: boolean }
@@ -156,7 +173,7 @@ export type RunAction =
   /** Locks the spent trait nodes in (Save traits); only a respec undoes it. */
   | { type: 'saveTraits' }
   | { type: 'chooseRegion'; option: RegionChoice }
-  | { type: 'chooseStop'; option: number; hellArtifact?: HellArtifactId; approach?: AreaApproach }
+  | { type: 'chooseStop'; option: number; hellArtifact?: HellArtifactId; approach?: AreaApproach; localBranches?: true }
   | { type: 'nextBattleWave' }
   | { type: 'battleRespite'; choice: 'rest' | 'explore' | 'fight' | 'borrow' | 'pandora' }
   | { type: 'acceptDailyPandora' }
@@ -174,6 +191,8 @@ export type RunAction =
   | { type: 'pickCard'; offerIndex: number | null }
   | { type: 'rerollReward' }
   | { type: 'graveChoice'; choice: GraveChoice }
+  | { type: 'sinCurioBuy'; index: number }
+  | { type: 'sinCurioExit' }
   | { type: 'greedChoice'; cardIndex: number | null }
   /** Gives up the march; the score so far stands. */
   | { type: 'abandon' };
@@ -196,11 +215,13 @@ const initialCharacter = (ringProgress: RingProgress | undefined, wins: number, 
 
 /** The start of the day's run: full HP, starter deck, first crossroads. */
 export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt = 0, wins = 0,
-  shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = []): RunState => {
+  shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = [], localMaps = false, spoilsFive = false): RunState => {
   const carriedCards = typeof carried === 'string' ? [carried] : carried ? [...carried] : [];
   const maxHp = PLAYER_MAX_HP + (pandoraEffect === 'lasting-vigor' ? PANDORA_MAX_HP_GAIN : pandoraEffect === 'brittle-blood' ? -PANDORA_MAX_HP_LOSS : 0);
   return {
   attempt,
+  ...(localMaps && { localMaps: true }),
+  ...((spoilsFive || (conquestVersion ?? 0) >= LOCAL_VILLAGE_CONQUEST_VERSION) && { spoilsFive: true }),
   ...(conquestVersion && { conquestVersion }),
   ...((conquestVersion ?? 0) >= 4 && { secretProgress: { defeatedSins } }),
   ...(pandoraEffect && { pandoraEffect, baseMaxHp: maxHp }),
@@ -255,6 +276,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const first = area.battles[area.battle]!.waves[0]!;
   const combat = startCombat({
     hp: state.hp, maxHp: state.maxHp, deck: state.deck,
+    ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     traits: state.character.traits, equipment: state.character.equipment,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
@@ -278,7 +300,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
 /** Enters the chosen stop: starts a fight, or opens the grave or altar. */
 const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunState => {
   if (stop.site) {
-    const battles = buildAreaBattles(stop.site, state.dailyKey, state.stop, stop.optionIndex ?? 0, state.conquestVersion, approach);
+    const battles = buildAreaBattles(stop.site, state.dailyKey, state.stop, stop.optionIndex ?? 0, state.conquestVersion, approach, state.character.level);
     return beginAreaBattle(state, { site: stop.site, stop, battles, battle: 0, wave: 0, ...(approach !== undefined && { approach }) });
   }
   if (stop.kind === 'greed-bargain') return { ...state, phase: { kind: 'greed-bargain' } };
@@ -296,6 +318,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
   }
   const combat = startCombat({
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
+    ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     traits: state.character.traits,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
@@ -349,6 +372,7 @@ const settleCombat = (
   combat: CombatState,
   afterRespite = false
 ): RunState => {
+  if (combat.player.equipment && combat.player.equipment !== state.character.equipment) state = { ...state, character: { ...state.character, equipment: combat.player.equipment } };
   const area = state.area;
   const battle = area?.battles[area.battle];
   const outcome = combatOutcome(combat);
@@ -387,6 +411,14 @@ const settleCombat = (
   const foundCards = area?.finds?.filter(id => !isUniqueInDeck(deck, id)) ?? [];
   const rewardedDeck = [...deck, ...foundCards];
   const deckImbues = copies ? remapImbues(copies.gifts, survivors) : undefined;
+  if (area?.branchCombat) {
+    const { branchCombat, ...progress } = area;
+    const restored = { ...progress, battle: branchCombat.battle, wave: branchCombat.wave,
+      battles: area.battles.slice(0, -1), branchWon: { battle: branchCombat.battle, room: branchCombat.room } };
+    return visitAreaCamp({ ...state, area: restored, phase: branchCombat.camp, hp: combat.player.hp,
+      stats, character, deck, ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : {},
+    }, { type: 'areaCamp', choice: 'explore', room: branchCombat.room });
+  }
   const bonusImbue = copies && isChampion && nextInt(stopSeed(state.dailyKey, 'champion-imbue-drop', state.stop), 100)[0] < 35
     ? pickOne(stopSeed(state.dailyKey, 'champion-imbue-card', state.stop), IMBUE_CARDS)[0] : undefined;
   const secretVictory = battle?.finish === 'secret-boss' && state.secretProgress;
@@ -410,16 +442,20 @@ const settleCombat = (
   const offers = storyPreview
     ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
         exclude: rare ? [rare] : [], starter: state.rewardStarter, skillPicks: state.character.skillPicks,
-        deck: rewardedDeck, specialImbues: !!copies,
+        deck: rewardedDeck, specialImbues: !!copies, ...(state.spoilsFive && { offerCount: 5 }),
       })
     : rollOffers(rewardSeed, source, [], state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes,
         (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined);
   const isFinale = area?.site.kind === 'capital' && isRegionBoss && isLastRegion(state.stop);
+  const bossLoot = (state.conquestVersion ?? 0) >= 5 ? rollBossEquipment(battle,
+    stopSeed(state.dailyKey, 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
+  const bossGoldPenalty = (state.conquestVersion ?? 0) >= 5 ? combat.equipmentCounters?.bossGoldPenalty : undefined;
   return {
     ...state,
     ...(secretProgress && { secretProgress }),
     hp: Math.min(state.maxHp, combat.player.hp + healingAmount(victoryHeal, character)),
-    character: { ...character, ringProgress: { ...character.ringProgress, bossWins } },
+    character: { ...character, ringProgress: { ...character.ringProgress, bossWins },
+      ...(bossLoot && { inventory: [...character.inventory, { id: bossLoot.id, name: bossLoot.name, slot: bossLoot.slot }] }) },
     storyRingUnlocked: isRegionBoss && bossWins <= 5 ? bossWins : undefined,
     deck: bonusImbue ? [...rewardedDeck, bonusImbue] : rewardedDeck,
     ...(deckImbues && { deckImbues }),
@@ -427,11 +463,11 @@ const settleCombat = (
     stats,
     goldVictories: [...state.goldVictories, { stop: state.stop, encounter: source, ...(area && { battle: area.battle }),
       ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }),
-      ...(campaignXp !== undefined && { xp: campaignXp }) }],
-    phase: isFinale ? { kind: 'sealing', source: 'champion' }
+      ...(campaignXp !== undefined && { xp: campaignXp }), ...(bossGoldPenalty && { bossGoldPenalty }) }],
+    phase: isFinale ? { kind: 'sealing', source: 'champion', ...(bossLoot && { bossLoot: bossLoot.id }) }
       : { kind: 'reward', offers: rare ? [rare, ...offers.filter(id => id !== rare)].slice(0, offers.length) : offers,
         ...(aftermath && { secretAftermath: aftermath, rerolled: true }),
-        source, leveledUp: levelsGained > 0,
+        source, leveledUp: levelsGained > 0, ...(bossLoot && { bossLoot: bossLoot.id }),
         ...(levelsGained > 1 && { levelsGained }), ...(bonusImbue && { bonusImbue }),
         ...(foundCards.length && { foundCards }) },
   };
@@ -607,7 +643,7 @@ function leaveCamp(state: RunState, area: AreaProgress): RunState {
 function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<RunAction, { type: 'areaCamp' }>): RunState {
   const { phase, area } = state;
   if (phase.kind !== 'area-camp' || !area) return state;
-  if (choice === 'continue') return leaveCamp(state, area);
+  if (choice === 'continue' && area.battles[area.battle]?.villageStage !== 'approach') return leaveCamp(state, area);
   if (choice === 'rest') {
     if (phase.explored > 0 || (state.conquestVersion ?? 0) >= 3) return state;
     const hp = Math.min(state.maxHp, state.hp + healingAmount(Math.ceil(state.maxHp * REST_FRACTION), state.character));
@@ -615,13 +651,30 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   }
   const battle = area.battles[area.battle]!;
   const visited = areaVisitedRooms(phase.explored, phase.visited);
-  const count = pickedRoom === undefined ? battle.rooms : areaVisitCount(area.site, battle);
-  const roomIndex = pickedRoom ?? (area.battle === 0 ? area.approach : undefined) ?? Array.from({ length: count }, (_, index) => index).find(index => !visited.includes(index));
+  const branches = areaBranches(area.site, battle, area.battle, {
+    dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion,
+  });
+  const lane = battle.villageStage === 'approach' ? villageLane(visited, branches) : undefined;
+  if (choice === 'continue') return lane?.canContinue ? leaveCamp(state, area) : state;
+  const originalCount = pickedRoom === undefined && !branches.length ? battle.rooms : areaVisitCount(area.site, battle);
+  const count = branches.length ? Math.max(originalCount, ...branches.map(branch => branch.room + 1)) : originalCount;
+  const roomIndex = pickedRoom ?? (area.battle === 0 ? area.approach : undefined) ?? Array.from({ length: count }, (_, index) => index)
+    .find(index => !visited.includes(index) && !branchClosed(branches, index, visited)
+      && (!lane || (lane.building === undefined ? index < 3 : index === lane.branch?.room)));
   if (roomIndex === undefined || !isIndex(roomIndex) || roomIndex >= count || visited.includes(roomIndex)) return state;
+  if (branchClosed(branches, roomIndex, visited)) return state;
+  if (lane && (lane.building === undefined ? roomIndex >= 3 : roomIndex !== lane.branch?.room)) return state;
   if (area.battle === 0 && area.approach !== undefined && roomIndex !== area.approach) return state;
   if (area.site.kind === 'secret') return state;
-  const generated = areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle,
-    { ...battle, rooms: count }, roomIndex, !!state.deckImbues && !state.promisedToGreed,
+  const branch = branches.find(candidate => candidate.room === roomIndex);
+  if (branch?.skirmish && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
+    return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
+      battles: [...area.battles, branch.skirmish],
+      branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, camp: phase },
+    });
+  }
+  const generated = branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle,
+    { ...battle, rooms: originalCount }, roomIndex, !!state.deckImbues && !state.promisedToGreed,
     pickedRoom !== undefined && areaTerrain(area.site) === 'village');
   const region = regionIndexOf(state.stop);
   const progress = state.secretProgress;
@@ -645,9 +698,52 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom }: Extract<Ru
   const result = card ? 'Found: ' + getCard(card).name : event.heal ? 'Recovered ' + (hp - state.hp) + ' HP' : undefined;
   const room = { ...event, ...(result && { result }) };
   const visits = { explored: phase.explored + 1, event: room,
-    ...((pickedRoom !== undefined || area.approach !== undefined || phase.visited) && { visited: [...visited, roomIndex] }) };
-  return { ...state, ...(secretProgress && { secretProgress }), hp, deck: card ? [...state.deck, card] : state.deck,
-    phase: event.greed ? { kind: 'greed-bargain', ...visits } : { kind: 'area-camp', ...visits } };
+    ...((branches.length || pickedRoom !== undefined || area.approach !== undefined || phase.visited) && { visited: [...visited, roomIndex] }) };
+  // Existing reward and secret-room results retain priority, including Greed's old card bargain.
+  const sin = (state.conquestVersion ?? 0) >= 5 && !event.secret && !event.greed && !event.heal && !event.reward
+    ? rollSinCurio(stopSeed(state.dailyKey, 'sin-curio:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop))
+    : undefined;
+  if (sin) return { ...state, phase: { kind: 'sin-curio', sin, explored: visits.explored,
+    ...(visits.visited && { visited: visits.visited }), offers: rollSinCurioStock(sin, sinCurioGold(state), seed, (state.conquestVersion ?? 0) >= 7) } };
+  const foundHexBox = !state.foundHexBox && state.stop >= 3 && !event.secret && !event.greed && !event.heal && !event.reward &&
+    nextInt(stopSeed(state.dailyKey, 'hex-box:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), 100)[0] < 8;
+  const finalVisits = foundHexBox ? { ...visits, event: {
+    title: 'The Unclaimed Reliquary', detail: 'An iron box lies under a broken seal. A red hex still burns on the lid.', result: 'Found: Hex Box',
+  } } : visits;
+  return { ...state, ...(secretProgress && { secretProgress }), ...(foundHexBox && { foundHexBox: true as const }), hp, deck: card ? [...state.deck, card] : state.deck,
+    phase: event.greed ? { kind: 'greed-bargain', ...finalVisits } : { kind: 'area-camp', ...finalVisits } };
+}
+
+export const localRunGoldSeed = (state: Pick<RunState, 'dailyKey' | 'attempt'>) => 'local:' + state.dailyKey + ':' + state.attempt;
+
+/** Local conquest shop gold is earned by this run; it never debits the account wallet. */
+export function sinCurioGold(state: RunState): number {
+  const seed = localRunGoldSeed(state);
+  return Math.max(0, state.goldVictories.reduce((sum, { stop, encounter, battle, waves, pushes, bossGoldPenalty }) =>
+    sum + goldRewardFor(seed, stop, encounter, state.pandoraEffect, battle, waves, pushes, bossGoldPenalty), 0) - (state.sinCurioSpent ?? 0));
+}
+
+export function canBuySinCurio(state: RunState, offer: SinCurioOffer): boolean {
+  return sinCurioGold(state) >= offer.price && (offer.kind === 'card'
+    ? !isUniqueInDeck(state.deck, offer.id)
+    : !state.character.inventory.some(item => item.id === offer.id));
+}
+
+function buySinCurio(state: RunState, index: number): RunState {
+  const { phase } = state;
+  if (phase.kind !== 'sin-curio' || !isIndex(index)) return state;
+  const offer = phase.offers[index];
+  if (!offer || !canBuySinCurio(state, offer)) return state;
+  const item = offer.kind === 'item' ? equipmentItem(offer.id) : undefined;
+  if (offer.kind === 'item' && !item?.implemented) return state;
+  return {
+    ...state,
+    sinCurioSpent: (state.sinCurioSpent ?? 0) + offer.price,
+    ...(offer.kind === 'card' && { deck: [...state.deck, offer.id] }),
+    ...(item && { character: { ...state.character, inventory: [...state.character.inventory,
+      { id: item.id, name: item.name, slot: item.slot }] } }),
+    phase: { ...phase, offers: phase.offers.map((value, i) => i === index ? null : value) },
+  };
 }
 
 /** Applies the grave choice: heal now, or grow stronger for later. */
@@ -678,6 +774,11 @@ export function greedCanTake(state: RunState, index: number): boolean {
   const card = state.deck[index];
   return state.phase.kind === 'greed-bargain' && !state.promisedToGreed && !!card &&
     state.deck.length > 1 && !state.carriedCards?.includes(card);
+}
+
+/** Keep the deck playable and only seal cards outside combat. */
+export function canOpenHexBox(state: RunState): boolean {
+  return !state.sealedHexCard && state.deck.length > 1 && (state.phase.kind === 'route' || state.phase.kind === 'area-camp');
 }
 
 // --- REDUCER ---
@@ -737,7 +838,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
     case 'finishSealing':
       return state;
     case 'starterDeck':
-      return state.stop === 1 && phase.kind === 'route' && validStarter(action.name, action.cards)
+      return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCard && validStarter(action.name, action.cards)
         ? { ...state, ...(action.favorStarter && {rewardStarter: action.name}), deck: appendCarriedCards(action.cards, state.carriedCards ?? []) } : state;
     case 'skillPath':
     case 'buySkill':
@@ -756,8 +857,8 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       const character = applyCharacterAction(state.character, action);
       if (character === state.character) return state;
       const credited = state.character.highestVigor ?? state.character.traits.vigor;
-      const baseHp = state.baseMaxHp ?? state.maxHp - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor).maxHp + PLAYER_MAX_HP;
-      const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp);
+      const baseHp = state.baseMaxHp ?? Math.round(state.maxHp * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor).maxHp + PLAYER_MAX_HP;
+      const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp, state.character.highestEquipmentHpBonus ?? 0, equipmentValue(state.character.equipment, 'maxHp'), bossPassiveTrade(state.character.equipment, 'maxHpPercent'));
       return { ...state, character, baseMaxHp: baseHp, ...health,
         phase: phase.kind === 'combat' ? { ...phase, combat: syncCharacterCombat(phase.combat, character, credited, baseHp, state.character.highestVigorHp, state.borrowedHp) } : phase };
     }
@@ -773,7 +874,9 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       if (!chosen || chosen.site?.secretLocked || (action.approach !== undefined &&
         ((state.conquestVersion ?? 0) < 3 || !isAreaApproach(action.approach) || !chosen.site || !hasAreaApproaches(chosen.site)))) return state;
       const prepared = state.stop === 1 && action.hellArtifact ? bringHellArtifact(state, action.hellArtifact) : state;
-      return enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach);
+      const entered = { ...enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach), mapLocation: { stop: state.stop, option: action.option } };
+      return action.localBranches && state.localMaps && entered.area
+        ? { ...entered, localRouteStops: [...new Set([...(state.localRouteStops ?? []), state.stop])], area: { ...entered.area, branchRules: state.conquestVersion === 9 ? 9 : state.conquestVersion === 8 ? 8 : 7 } } : entered;
     }
     case 'nextBattleWave':
       return acceptNextWave(state);
@@ -826,7 +929,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       const offers = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
         ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
             exclude: phase.offers, starter: state.rewardStarter, skillPicks: state.character.skillPicks,
-            deck: state.deck, specialImbues: !!state.deckImbues,
+            deck: state.deck, specialImbues: !!state.deckImbues, ...(state.spoilsFive && { offerCount: 5 }),
           })
         : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
             !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined);
@@ -836,6 +939,18 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       return phase.kind === 'reward' || phase.kind === 'altar'
         ? takeOffer(state, phase.offers, action.offerIndex)
         : state;
+    case 'sinCurioBuy':
+      return buySinCurio(state, action.index);
+    case 'sinCurioExit':
+      return phase.kind !== 'sin-curio' ? state : { ...state, phase: { kind: 'area-camp', explored: phase.explored,
+        ...(phase.visited && { visited: phase.visited }) } };
+    case 'sealHexBox': {
+      const card = state.deck[action.index];
+      if (!canOpenHexBox(state) || !card) return state;
+      const kept = state.deck.map((_, index) => index).filter(index => index !== action.index);
+      return { ...state, sealedHexCard: card, deck: kept.map(index => state.deck[index]!),
+        ...(state.deckImbues && { deckImbues: remapImbues(state.deckImbues, kept) }) };
+    }
     case 'greedChoice': {
       if (phase.kind !== 'greed-bargain') return state;
       const exit = (next: RunState): RunState => phase.explored === undefined ? advanceToNextStop(next)
@@ -864,8 +979,8 @@ export const replayRun = (
   dailyKey: string,
   actions: readonly RunAction[],
   ringProgress?: RingProgress,
-  attempt = 0, wins = 0, shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = []
-): RunState => actions.reduce(runReducer, createRun(dailyKey, ringProgress, attempt, wins, shopRings, pandoraEffect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins));
+  attempt = 0, wins = 0, shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = [], localMaps = false, spoilsFive = false
+): RunState => actions.reduce(runReducer, createRun(dailyKey, ringProgress, attempt, wins, shopRings, pandoraEffect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, localMaps, spoilsFive));
 
 /** True once the heroes have stopped the villain. */
 export const isRunOver = (state: RunState): boolean =>
@@ -914,6 +1029,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
       return 'option' in value && isRegionChoice(value.option);
     case 'chooseStop':
       return 'option' in value && isIndex(value.option) &&
+        (!('localBranches' in value) || value.localBranches === true) &&
         (!('approach' in value) || isAreaApproach(value.approach)) &&
         (!('hellArtifact' in value) || value.hellArtifact === undefined || isHellArtifact(value.hellArtifact));
     case 'disarmTrap':
@@ -962,6 +1078,11 @@ export const isRunAction = (value: unknown): value is RunAction => {
         'offerIndex' in value &&
         (value.offerIndex === null || isIndex(value.offerIndex))
       );
+    case 'sinCurioBuy':
+      return 'index' in value && isIndex(value.index) && value.index < ENVY_SHOP_SLOTS;
+    case 'sinCurioExit':
+      return true;
+    case 'sealHexBox': return 'index' in value && isIndex(value.index);
     case 'greedChoice':
       return 'cardIndex' in value && (value.cardIndex === null || isIndex(value.cardIndex));
     case 'graveChoice':

@@ -213,6 +213,10 @@
     inset 0 1px 3px rgb(0 0 0 / 0.35);
 }
 
+/* Hex Chains has six short rules; keep all of them clear of the title and type ribbon. */
+.card-face[data-card-id='chainOfMisfortune'] .card-rules { line-height: .98; }
+.card-face[data-card-id='chainOfMisfortune'] .card-rules > :is(.card-rule-line, .card-rule-fit) { margin-block: 0; }
+
 /* Two modifier blocks need six short rows without spilling onto the type ribbon. */
 .card-face[data-compact-modifiers] .card-rules { font-size: 8px; line-height: 1; }
 .card-face[data-compact-modifiers][data-card-size='fan'] .card-rules { font-size: 6px; line-height: 1; }

@@ -19,6 +19,7 @@
 // All game state comes from the engine; this view only routes input.
 // ===================================================================
 
+import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game/combat';
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { didTakeCriticalHit, flamelanceBurnTotal, isCloaked } from '../../../shared/game/combatant';
@@ -284,7 +285,7 @@ const PlayerBar = ({
         <GuardGainPops guard={combat.player.guard} />
         <PlayerHealthBar {...health} guard={combat.player.guard} incomingDamage={incomingDamage} burnDamage={burnDamage} lethal={lethal} hexDamage={hexDamage} hits={hits} frost={combat.player.statuses.frost}
           handCount={combat.hand.length} handLimit={handCapacity(combat.player)}
-          energyTray={<EnergyTray inspectable={energyInspectable} energy={combat.energy} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} traits={combat.player.traits} traitNodes={combat.player.traitNodes} equipment={combat.player.equipment} borrowedStats={combat.player.borrowedStats} />}
+          energyTray={<EnergyTray manualPlays={combat.equipmentManualTurn === combat.turn ? combat.equipmentManualCount ?? 0 : 0} inspectable={energyInspectable} energy={combat.energy} bonusEnergyGained={combat.bonusEnergyGained ?? 0} infinite={!!combat.trainingInfiniteEnergy} reserve={combat.reserve} traits={combat.player.traits} traitNodes={combat.player.traitNodes} equipment={combat.player.equipment} borrowedStats={combat.player.borrowedStats} />}
         />
       </div>
       <div className="table-turn justify-self-end">
@@ -1029,10 +1030,10 @@ export const CombatView = ({
           <DraggedCard
             cardId={draggedCardId}
             imbues={cardImbuesAt(combat, drag.handIndex)}
-            usesSpent={(draggedCardId && combat.usesSpent[draggedCardId]) ?? 0}
+            usesSpent={equipmentHandUsesSpent(combat, drag.handIndex)}
             fatigue={draggedCardId ? fatigueAt(combat, drag.handIndex) : 0}
             killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
-            attacker={dragPreview?.player ?? combat.player}
+            attacker={equipmentHandOwner(combat, drag.handIndex, dragPreview?.player ?? combat.player)}
             boardBurn={draggedCardId === 'wraithFlamelance' ? flamelanceBurnTotal(combat.heroes) : undefined}
             target={combat.heroes.find((unit) => unit.uid === controls.hoverUid) ??
               dragPreview?.fallbackTarget}

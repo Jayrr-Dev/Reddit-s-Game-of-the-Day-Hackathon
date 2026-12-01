@@ -11,7 +11,7 @@ import { MapExpandButton } from './MapExpandButton';
 import type { MapHandoff } from '../../lib/mapExpansion';
 
 export type AtlasRunControls = {
-  run: Pick<RunState, 'character' | 'hp' | 'maxHp' | 'deck' | 'artifacts' | 'conquestVersion'>;
+  run: Pick<RunState, 'character' | 'hp' | 'maxHp' | 'deck' | 'artifacts' | 'conquestVersion' | 'dailyKey' | 'attempt' | 'localMaps' | 'mapLocation' | 'localRouteStops'>;
   onAction: (action: RunAction) => void;
   onMainMenu: () => void;
 };

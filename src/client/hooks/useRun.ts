@@ -1,4 +1,4 @@
-import { CONQUEST_VERSION } from '../../shared/game/conquestAreas';
+import { LOCAL_VILLAGE_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { useCallback, useEffect, useReducer } from 'react';
 import { localBuild } from '../lib/playerBuild';
 import { starterDeck } from '../../shared/game/starters';
@@ -42,29 +42,29 @@ const loggedRunReducer = (state: LoggedRun, event: RunEvent): LoggedRun => {
     : { ...state, run, actions: [...state.actions, event.action] };
 };
 
-export const useRun = (dailyKey: string, accountId?: string) => {
+export const useRun = (dailyKey: string, accountId?: string, localMaps = false) => {
   const [state, send] = useReducer(loggedRunReducer, dailyKey, (day) =>
-    restoreLoggedRun(day, browserStore(accountId))
+    restoreLoggedRun(day, browserStore(accountId), localMaps)
   );
   useEffect(() => saveLoggedRun(state, browserStore(accountId)), [state, accountId]);
   useEffect(() => {
     // Reddit can recreate the view. On return, take any actions played in the larger view.
-    const resumeView = () => send({ type: 'resumeView', state: restoreLoggedRun(dailyKey, browserStore(accountId)) });
+    const resumeView = () => send({ type: 'resumeView', state: restoreLoggedRun(dailyKey, browserStore(accountId), localMaps) });
     window.addEventListener('focus', resumeView);
     return () => window.removeEventListener('focus', resumeView);
-  }, [dailyKey, accountId]);
+  }, [dailyKey, accountId, localMaps]);
   const act = useCallback(
-    (action: RunAction) => send({ type: 'act', action }),
-    []
+    (action: RunAction) => send({ type: 'act', action: localMaps && action.type === 'chooseStop' ? { ...action, localBranches: true } : action }),
+    [localMaps]
   );
   const restart = useCallback((profile?: LoggedRun["profile"], build?: PlayerBuild) => {
-    const next = restartLoggedRun(state, browserStore(accountId));
+    const next = restartLoggedRun(state, browserStore(accountId), localMaps);
     if (!next.actions.length && profile) {
       next.profile = profile;
-      next.run = createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins);
+      next.run = createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive);
     }
     if (!next.actions.length && !profile) {
-      next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, CONQUEST_VERSION, 0);
+      next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, LOCAL_VILLAGE_CONQUEST_VERSION, 0, false, 0, [], localMaps);
     }
     if (!next.actions.length) {
       const chosen = build ?? localBuild(accountId);
@@ -77,7 +77,7 @@ export const useRun = (dailyKey: string, accountId?: string) => {
     }
     saveLoggedRun(next, browserStore(accountId));
     send({ type: 'restart', state: next });
-  }, [state, accountId, dailyKey]);
+  }, [state, accountId, dailyKey, localMaps]);
   return {
     run: state.run,
     actions: state.actions,

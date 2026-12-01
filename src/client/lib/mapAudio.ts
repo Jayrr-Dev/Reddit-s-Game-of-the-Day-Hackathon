@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { getVolume, subscribeVolume } from './gameAudio';
 import { readAudioAsset } from './apiClient';
 import type { MAP_NAMES } from '../components/game/combat/Backdrop';
 import type { BossArenaAmbience } from '../content/bossArenas';
@@ -240,6 +241,12 @@ function syncLayer(layer: Layer, url: string, level: number, currentLevel: () =>
 }
 
 const volume = (value: number) => Math.max(0, Math.min(1, value)) ** 2;
+
+/** Atlas surfaces borrow the existing SFX loops, not the combat score. */
+export function useAtlasAmbience(mapId: string, active = true) {
+  const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
+  useMapAudio({ mapId, active, bossActive: false, musicVolume: 0, sfxVolume: sfxVolume / 100 });
+}
 
 export function useMapAudio(options: MapAudioOptions) {
   const { mapId, active, bossActive, bossAmbience, alternateBattle = false, musicOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false } = options;

@@ -1,3 +1,5 @@
+import { bossPassiveTrade } from './bossEquipment.ts';
+import { equipmentValue } from './equipmentCatalog.ts';
 import { shopAmuletBonus } from './amuletBonuses.ts';
 import { buySkill, healingSkillBonusOf, isSkillPick, type SkillPick } from './skills.ts';
 import type { CombatState } from './types.ts';
@@ -67,12 +69,13 @@ export type CharacterState = {
   /** Retained only while replaying historical three-path actions. */
   traitPaths?: TraitPaths;
   highestVigorHp?: number;
+  highestEquipmentHpBonus?: number;
   legacyVigor?: true;
   /** Highest Vigor already credited to current HP, including refunded ranks. */
   highestVigor?: number;
   ringProgress: RingProgress;
   inventory: Item[];
-  equipment: { rings: (string | null)[]; amulet: string | null };
+  equipment: { rings: (string | null)[]; amulet: string | null; broken?: string[]; charges?: Record<string, number> };
 };
 
 export type Equipment = CharacterState['equipment'];
@@ -80,7 +83,7 @@ export const starterEquipment = (): Equipment => ({
   rings: ['iron-ring', ...Array<string | null>(RING_SLOT_COUNT - 1).fill(null)],
   amulet: null,
 });
-const starterItems: readonly Item[] = [
+export const STARTER_ITEMS: readonly Item[] = [
   { id: 'iron-ring', name: 'Iron Ring', slot: 'ring' },
   { id: 'travelers-amulet', name: "Traveler's Amulet", slot: 'amulet' },
 ];
@@ -96,7 +99,7 @@ export const createCharacter = (ringProgress: RingProgress = {bossWins: 0, rareS
     scorn: 0,
     endurance: 0,
   },
-  inventory: starterItems.map((item) => ({ ...item })),
+  inventory: STARTER_ITEMS.map((item) => ({ ...item })),
   equipment: starterEquipment(),
 });
 export const isTrait = (id: unknown): id is TraitId =>
@@ -309,6 +312,7 @@ export const equipItem = (
   ringIndex = 0
 ): CharacterState => {
   const { equipment } = character;
+  if (id !== null && equipment.broken?.includes(id)) return character;
   if (
     id !== null &&
     !character.inventory.some((item) => item.slot === slot && item.id === id)
@@ -317,7 +321,7 @@ export const equipItem = (
   if (slot === 'amulet') {
     return equipment.amulet === id
       ? character
-      : { ...character, equipment: { ...equipment, amulet: id } };
+      : { ...character, highestEquipmentHpBonus: Math.max(character.highestEquipmentHpBonus ?? 0, equipmentValue({ ...equipment, amulet: id }, 'maxHp')), equipment: { ...equipment, amulet: id } };
   }
   if (
     slot !== 'ring' ||
@@ -341,6 +345,7 @@ export const discardItem = (character: CharacterState, id: string): CharacterSta
     ...character,
     inventory: character.inventory.filter((item) => item.id !== id),
     equipment: {
+      ...character.equipment,
       rings: rings.map((current) => (current === id ? null : current)),
       amulet: amulet === id ? null : amulet,
     },
@@ -441,7 +446,7 @@ export const restoreCharacter = (value: unknown, training = false): CharacterSta
     bossWins: Number.isSafeInteger(savedProgress.bossWins) ? Math.max(0, savedProgress.bossWins) : 0,
     rareSlots: Array.isArray(savedProgress.rareSlots) ? [...new Set(savedProgress.rareSlots.filter(n => Number.isInteger(n) && n >= 6 && n <= 10))] : [],
   };
-  const { highestVigor, highestVigorHp, traitPaths: savedPaths, traitNodes: savedNodes, savedTraitNodes: lockedNodes } = value as Partial<CharacterState>;
+  const { highestVigor, highestVigorHp, highestEquipmentHpBonus, traitPaths: savedPaths, traitNodes: savedNodes, savedTraitNodes: lockedNodes } = value as Partial<CharacterState>;
   const traitNodes: TraitNodes = {};
   for (const trait of TRAITS) {
     const nodes = savedNodes?.[trait];
@@ -458,6 +463,7 @@ export const restoreCharacter = (value: unknown, training = false): CharacterSta
   }
   const savedTraitNodes = restoreSavedTraitNodes(lockedNodes, restoredTraits, traitNodes);
   let character: CharacterState = { ...fresh, level: restoredLevel, xp: restoredLevel === LEVEL_CAP ? 0 : xp,
+    ...(typeof highestEquipmentHpBonus === 'number' && Number.isInteger(highestEquipmentHpBonus) && highestEquipmentHpBonus >= 0 && highestEquipmentHpBonus <= 20 && { highestEquipmentHpBonus }),
     traits: restoredTraits, inventory, ringProgress,
     ...(Object.keys(traitNodes).length && { traitNodes }),
     ...(savedTraitNodes && { savedTraitNodes }),
@@ -480,6 +486,11 @@ export const restoreCharacter = (value: unknown, training = false): CharacterSta
     if (typeof id === 'string')
       character = equipItem(character, 'ring', id, index);
   });
+  const broken: string[] | undefined = equipment?.broken?.filter(id => id === 'vr-r062' || id === 'vr-a032');
+  const charge = equipment?.charges?.['vr-r062'];
+  character.equipment = { ...character.equipment, ...(broken?.length && { broken: [...new Set(broken)] }),
+    ...(Number.isInteger(charge) && charge !== undefined && charge >= 0 && charge <= 2 && { charges: { 'vr-r062': charge } }) };
+  if (broken?.length) character.equipment.rings = character.equipment.rings.map(id => id && broken.includes(id) ? null : id);
   character = equipItem(character, 'amulet', equipment?.amulet ?? null);
   return character;
 };
@@ -695,12 +706,12 @@ export function healEffectBase(effect: { amount: number; percentMaxHp?: true }, 
 
 export function healingAmount(
   base: number,
-  owner?: { traits?: Traits; traitNodes?: TraitNodes; skillPicks?: readonly SkillPick[]; borrowedStats?: BorrowedStats }
+  owner?: { traits?: Traits; traitNodes?: TraitNodes; skillPicks?: readonly SkillPick[]; borrowedStats?: BorrowedStats; equipment?: Equipment }
 ) {
   // MENDER (skill tree) adds its percent on top of the traits' healing.
   const skillPercent = Math.round(healingSkillBonusOf(owner?.skillPicks) * 100);
-  const traitPercent = owner?.traits
-    ? characterBonuses(owner.traits, undefined, owner.traitNodes).healingPercent
+  const traitPercent = owner?.traits || owner?.equipment
+    ? characterBonuses(owner.traits, owner.equipment, owner.traitNodes).healingPercent
     : 0;
   return Math.floor(base * Math.max(0, 100 + traitPercent + skillPercent + (owner?.borrowedStats?.healingPercent ?? 0)) / 100);
 }
@@ -740,6 +751,10 @@ export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equip
     stats.cardsPerTurn += amulet.draw;
     stats.retainEnergy += amulet.reserve;
   }
+  stats.maxHp += equipmentValue(equipment, 'maxHp');
+  stats.startingEnergy = Math.max(0, stats.startingEnergy - equipmentValue(equipment, 'echoFirst'));
+  for (const key of ['shieldPercent','meleePercent','meleeFlat','rangePercent','rangeFlat','accuracyPercent','magicPercent','magicFlat','afflictionFlat','afflictionDamagePercent','shieldFlat','healingPercent','startingEnergy','retainEnergy','cardsPerTurn','maxEnergy'] as const) stats[key] += equipmentValue(equipment, key);
+  stats.cardsPerTurn = Math.max(0, stats.cardsPerTurn - bossPassiveTrade(equipment, 'drawPerTurn'));
   return stats;
 }
 
@@ -747,14 +762,17 @@ export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equip
 export const traitHealth = (
   hp: number, maxHp: number, oldTraits: Partial<Traits> | undefined,
   character: CharacterState, creditedVigor = oldTraits?.vigor ?? 0,
-  baseHp?: number, oldNodes?: TraitNodes, creditedHpBonus?: number, borrowedHp = 0,
+  baseHp?: number, oldNodes?: TraitNodes, creditedHpBonus?: number, borrowedHp = 0, equipmentHpCredit = 0, previousEquipmentHp = 0, previousBossHpPercent = 0,
 ) => {
   const oldHp = characterBonuses(oldTraits, undefined, oldNodes, character.legacyVigor).maxHp;
-  const base = baseHp ?? maxHp - borrowedHp - oldHp + PLAYER_MAX_HP;
-  const nextMax = Math.min(playerHpCap(character.legacyVigor), base +
-    characterBonuses(character.traits, undefined, character.traitNodes, character.legacyVigor).maxHp - PLAYER_MAX_HP) + borrowedHp;
-  const credited = Math.min(playerHpCap(character.legacyVigor), base + (creditedHpBonus ?? Math.max(oldHp, characterBonuses({ vigor: creditedVigor }, undefined, undefined, character.legacyVigor).maxHp)) - PLAYER_MAX_HP) + borrowedHp;
-  return { maxHp: nextMax, hp: hp <= 0 ? 0 : Math.min(nextMax, hp + Math.max(0, nextMax - credited)) };
+  const base = baseHp ?? Math.round(maxHp * 100 / (100 - previousBossHpPercent)) - borrowedHp - oldHp - previousEquipmentHp + PLAYER_MAX_HP;
+  const equipmentHp = equipmentValue(character.equipment, 'maxHp');
+  const normalMax = Math.min(playerHpCap(character.legacyVigor), base +
+    characterBonuses(character.traits, undefined, character.traitNodes, character.legacyVigor).maxHp - PLAYER_MAX_HP) + borrowedHp + equipmentHp;
+  const credited = Math.min(playerHpCap(character.legacyVigor), base + (creditedHpBonus ?? Math.max(oldHp, characterBonuses({ vigor: creditedVigor }, undefined, undefined, character.legacyVigor).maxHp)) - PLAYER_MAX_HP) + borrowedHp + equipmentHpCredit;
+  const rate = 100 - bossPassiveTrade(character.equipment, 'maxHpPercent');
+  const nextMax = Math.max(1, Math.floor(normalMax * rate / 100));
+  return { maxHp: nextMax, hp: hp <= 0 ? 0 : Math.min(nextMax, hp + Math.max(0, normalMax - credited)) };
 };
 
 /** Apply live trait and resource limits without refilling energy. */
@@ -762,10 +780,10 @@ export const syncCharacterCombat = (
   combat: CombatState, character: CharacterState, creditedVigor = combat.player.traits?.vigor ?? 0, baseHp?: number, creditedHpBonus?: number, borrowedHp = 0
 ): CombatState => {
   const { maxEnergy, retainEnergy } = withBorrowedStats(characterBonuses(character.traits, character.equipment, character.traitNodes), combat.player.borrowedStats);
-  const player = { ...combat.player, traits: character.traits, equipment: character.equipment };
+  const player = { ...combat.player, highestEquipmentHpBonus: character.highestEquipmentHpBonus ?? 0, traits: character.traits, equipment: character.equipment };
   if (character.traitNodes) player.traitNodes = character.traitNodes;
   else delete player.traitNodes;
   return { ...combat, energy: Math.min(combat.energy, maxEnergy), reserve: Math.min(combat.reserve, retainEnergy),
     player: { ...player,
-      ...traitHealth(combat.player.hp, combat.player.maxHp, combat.player.traits, character, creditedVigor, baseHp, combat.player.traitNodes, creditedHpBonus, borrowedHp) } };
+      ...traitHealth(combat.player.hp, combat.player.maxHp, combat.player.traits, character, creditedVigor, baseHp, combat.player.traitNodes, creditedHpBonus, borrowedHp, combat.player.highestEquipmentHpBonus ?? equipmentValue(combat.player.equipment, 'maxHp'), equipmentValue(combat.player.equipment, 'maxHp'), bossPassiveTrade(combat.player.equipment, 'maxHpPercent')) } };
 };

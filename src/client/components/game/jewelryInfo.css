@@ -1,0 +1,50 @@
+.jewelry-info {
+  --item-rarity: #e9ddca;
+  display: grid;
+  gap: .65rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: .85rem .95rem;
+  text-align: left;
+  color: #f3eee5;
+  border: 1px solid color-mix(in srgb, var(--item-rarity) 46%, #211d1c);
+  border-top: 2px solid var(--item-rarity);
+  border-radius: .35rem;
+  background: radial-gradient(ellipse at top left, color-mix(in srgb, var(--item-rarity) 13%, transparent), transparent 72%), linear-gradient(150deg, #211d1f, #100f12);
+  box-shadow: inset 0 0 0 2px #101013, 0 3px 10px #100b0a55;
+  overflow-wrap: anywhere;
+}
+:is(.jewelry-info, .equipment-library)[data-rarity="uncommon"] { --item-rarity: #a9d794; }
+:is(.jewelry-info, .equipment-library)[data-rarity="rare"] { --item-rarity: #9cbfea; }
+:is(.jewelry-info, .equipment-library)[data-rarity="epic"] { --item-rarity: #d0a5fc; }
+:is(.jewelry-info, .equipment-library)[data-rarity="legendary"] { --item-rarity: #ffbc6d; }
+.jewelry-info-header { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.jewelry-info-art { display: grid; place-items: center; flex: 0 0 3.25rem; aspect-ratio: 1; border: 1px solid #ffffff26; background: #100e12; border-radius: .25rem; color: var(--item-rarity); }
+.jewelry-info .jewelry-info-art .cs-jewelry { width: 2.35rem; height: 2.35rem; background: transparent; padding: 0; }
+.jewelry-info-names { display: grid; gap: .14rem; min-width: 0; }
+.jewelry-info-names strong { color: var(--item-rarity); font-family: var(--font-display); font-size: 1.06rem; line-height: 1.08; }
+.jewelry-info-meta, .jewelry-info-found, .jewelry-info-source { font-size: .69rem; letter-spacing: .045em; }
+.jewelry-info-meta { color: var(--item-rarity); }
+.jewelry-info-found { color: #efdcba; font-weight: 700; text-transform: uppercase; }
+.jewelry-info-source { color: #c6b8a7; }
+.jewelry-info .cs-real-effect { color: inherit; margin: 0; border-top: 1px solid #ffffff26; gap: .34rem; min-width: 0; }
+.jewelry-info .cs-real-effect .equipment-rules { width: 100%; }
+:is(.jewelry-info, .equipment-library) .equipment-rule { grid-template-columns: .96rem minmax(0, 1fr); gap: .34rem; align-items: start; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--benefit { --effect-ink: #eae3d9; color: var(--effect-ink); font-size: .82rem; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--benefit:has([data-keyword="burn"]) { --effect-ink: #ffa675; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--benefit:has([data-keyword="frost"]) { --effect-ink: #9bdeff; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--benefit:has([data-keyword="shock"]) { --effect-ink: #ffde88; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--benefit:has([data-keyword="guard"], [data-keyword="protection"], [data-keyword="armour"], [data-keyword="brace"]) { --effect-ink: #a7c9ff; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--benefit:has([data-keyword="hex"], [data-keyword="vex"]) { --effect-ink: #d5a9ff; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--benefit:has([data-keyword="bleed"]) { --effect-ink: #ff9c99; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--benefit:has([data-keyword="poison"], [data-keyword="heal"]) { --effect-ink: #a6e493; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--condition { color: #d0c3b5; font-size: .73rem; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--drawback { color: #ffaeaa; font-size: .78rem; }
+.equipment-rule-sign { display: none; font-size: 1.05em; line-height: 1.22; font-weight: 900; text-align: center; }
+:is(.jewelry-info, .equipment-library) .equipment-rule-sign { display: inline; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--benefit .equipment-rule-sign { color: #a9e899; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--drawback .equipment-rule-sign { color: #ffa4a1; }
+:is(.jewelry-info, .equipment-library) .equipment-rule--condition > svg { margin-left: .12rem; }
+.jewelry-info-flavor { padding-top: .5rem; margin: 0; border-top: 1px solid #ffffff26; color: #c6b7a5; font-size: .75rem; font-style: italic; line-height: 1.35; }
+.boss-drop-notice { width: min(100%, 22rem); margin-inline: auto; }
+@media (max-width: 420px) { .jewelry-info { padding: .65rem; gap: .5rem; } .jewelry-info-art { flex-basis: 2.65rem; } }

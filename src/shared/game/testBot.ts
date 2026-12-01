@@ -97,6 +97,8 @@ export const botAction = (state: RunState): RunAction => {
     case 'reward':
     case 'altar':
       return { type: 'pickCard', offerIndex: 0 };
+    case 'sin-curio':
+      return { type: 'sinCurioExit' };
     case 'greed-bargain':
       return { type: 'greedChoice', cardIndex: null };
     case 'grave':

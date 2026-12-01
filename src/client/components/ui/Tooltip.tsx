@@ -21,6 +21,8 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import './fantasyFrame.css';
+import { FantasyOrnament } from './FantasyOrnament';
 import { createPortal } from 'react-dom';
 import { Glyph } from './Glyph';
 import { RichText, type BoostedNumber } from './RichText';
@@ -114,10 +116,11 @@ const TooltipLabel = ({
     ref={popoverRef}
     role={content.action ? 'dialog' : 'tooltip'}
     aria-label={content.action ? content.title : undefined}
-    className={`${content.action ? 'pointer-events-auto' : 'pointer-events-none'} fixed z-[100] flex justify-center animate-tooltip-in ${placement.isAbove ? '-translate-y-full' : ''}`}
+    className={`${content.action ? 'pointer-events-auto' : 'pointer-events-none'} fantasy-tooltip-host fixed z-[100] flex justify-center animate-tooltip-in ${placement.isAbove ? '-translate-y-full' : ''}`}
     style={{ left: placement.left, top: placement.top, width: placement.width }}
   >
-    <div className="relative rounded-md border border-edge bg-surface-raised px-2.5 py-1.5 text-left shadow-[0_6px_18px_rgb(0_0_0/0.5)]">
+    <div className="fantasy-float fantasy-tooltip-panel relative px-2.5 py-1.5 text-left">
+      <FantasyOrnament />
       <TooltipTitle
         title={content.title}
         look={content.look ?? lookOfTerm(content.title)}
@@ -141,7 +144,7 @@ const TooltipLabel = ({
     </div>
     {/* ARROW: a rotated square sharing the label's border */}
     <span
-      className={`absolute size-2 rotate-45 border-edge bg-surface-raised ${placement.isAbove ? '-bottom-[3px] border-b border-r' : '-top-[3px] border-l border-t'}`}
+      className={`fantasy-float-arrow absolute size-2 rotate-45 ${placement.isAbove ? '-bottom-[3px] border-b border-r' : '-top-[3px] border-l border-t'}`}
       style={{ left: placement.arrowLeft - 4 }}
     />
   </div>
