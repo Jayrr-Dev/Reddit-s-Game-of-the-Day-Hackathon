@@ -82,3 +82,24 @@
   .endless-draft .draft-primary .oak-menu-button { min-height: 36px; }
   .drafted-card-row .card-face { zoom: 1; }
 }
+
+/* Legendary offers catch the light once, then retain a quiet gilt rim.
+   The effect stays outside the card so the artwork and rules remain untouched. */
+.endless-draft-offers .card-face[data-card-rarity='legendary']::after {
+  --draft-legendary-rim: color-mix(in srgb, var(--color-card-trim-light) 80%, transparent);
+  --draft-legendary-halo: color-mix(in srgb, var(--color-accent) 52%, transparent);
+  box-shadow: 0 0 0 2px var(--draft-legendary-rim), 0 0 12px 2px var(--draft-legendary-halo);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .endless-draft-offers .card-face[data-card-rarity='legendary']::after {
+    animation: draft-legendary-reveal 820ms ease-out both;
+  }
+}
+@keyframes draft-legendary-reveal {
+  0%, 100% {
+    box-shadow: 0 0 0 2px var(--draft-legendary-rim), 0 0 12px 2px var(--draft-legendary-halo);
+  }
+  34% {
+    box-shadow: 0 0 0 3px var(--color-card-trim-light), 0 0 24px 5px var(--draft-legendary-halo);
+  }
+}

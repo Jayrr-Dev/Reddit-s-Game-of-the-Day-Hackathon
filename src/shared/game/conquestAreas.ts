@@ -7,6 +7,7 @@ import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { CHAMPION_IDS, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { STOPS_PER_REGION } from './rules.ts';
 import { BATTLE_WAVES } from './battleTiers.ts';
+import { MAP_VISITS_CONQUEST_VERSION, storyFightWaves } from './mapVisits.ts';
 import { regionBalanceOf } from './regionBalance.ts';
 import { buildSecretBattles, makeSecretSite } from './secretEncounters.ts';
 export { BATTLE_WAVES, battleTierName } from './battleTiers.ts';
@@ -18,11 +19,14 @@ export const LOCAL_ROUTE_CONQUEST_VERSION = 7;
 export const LOCAL_TACTICS_CONQUEST_VERSION = 8;
 export const LOCAL_VILLAGE_CONQUEST_VERSION = 9;
 export const VAULT_CACHE_CONQUEST_VERSION = 10;
-export type ConquestVersion = 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION;
+export const OUTDOOR_ROUTE_CONQUEST_VERSION = 11;
+export const ELEMENTAL_HIT_CONQUEST_VERSION = 12;
+export { MAP_VISITS_CONQUEST_VERSION } from './mapVisits.ts';
+export type ConquestVersion = 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION | typeof OUTDOOR_ROUTE_CONQUEST_VERSION | typeof ELEMENTAL_HIT_CONQUEST_VERSION | typeof MAP_VISITS_CONQUEST_VERSION;
 
 /** Old issued runs retain their original encounter generation. */
 export function isConquestVersion(value: unknown): value is ConquestVersion {
-  return value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION || value === OUTDOOR_ROUTE_CONQUEST_VERSION || value === ELEMENTAL_HIT_CONQUEST_VERSION || value === MAP_VISITS_CONQUEST_VERSION;
 }
 export const PURGATORY_ARENA_TITLE = 'The End of the World';
 export const PURGATORY_ARENA_LORE = 'The Sin rose from the ashes of this city. Mikhael waits amid what remains.';
@@ -368,14 +372,19 @@ function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, op
     const cityBoss = site.kind === 'city' && battle === 1 ? site.cityBoss : undefined;
     const regionBoss = site.kind === 'capital' && battle === 1;
     const target = site.dragon || regionBoss ? BATTLE_WAVES.grand
-      : site.kind === 'capital' || cityBoss ? BATTLE_WAVES.regimental : BATTLE_WAVES.skirmish;
+      : site.kind === 'capital' || cityBoss ? BATTLE_WAVES.regimental
+      : version >= MAP_VISITS_CONQUEST_VERSION
+        ? Math.max(/village|hamlet/i.test(site.map) ? 2 : 1,
+          storyFightWaves(seed, site.kind === 'depths' && battle > 0 && index > 0 ? 'long'
+            : (site.kind === 'depths' && battle > 0) || site.kind === 'city' ? 'medium' : 'short', warmup))
+        : BATTLE_WAVES.skirmish;
     const pool = warmup ? EARLY_LINEUPS : REGIONAL_LINEUPS;
     const opening = warmup ? EARLY_LINEUPS[0]! : REGIONAL_LINEUPS[(site.kind === 'capital' ? 10 : site.kind === 'city' ? 0 : site.kind === 'depths' ? 5 : 2)]!;
     const [rotated] = pickDistinct(seed, pool.filter(row => row !== opening), pool.length - 1);
     const usedPresets = new Set<string>();
     const waves = Array.from({ length: target - 1 }, (_, i) => {
       const lineup = i === 0 ? opening : rotated[(i - 1) % rotated.length]!;
-      const intensity = warmup ? 0.83 + i * 0.08 : 0.67 + 0.30 * i / (target - 2);
+      const intensity = warmup ? 0.83 + i * 0.08 : 0.67 + 0.30 * i / Math.max(1, target - 2);
       const waveSeed = seed + i + 1;
       const power = scale * progress * intensity * (index === 2 ? .86 : 1);
       if (tactics && i > 0) {
@@ -429,12 +438,12 @@ export const ROOM_EVENTS: readonly RoomEvent[] = [
   { title: 'Marked Door', detail: 'Six names have been scratched away. A seventh was never written.' },
 ];
 
-const SECRETS: readonly RoomEvent[] = [
+export const ROOM_SECRET_EVENTS: readonly RoomEvent[] = [
   { title: 'Hidden Reliquary', detail: 'A loose stone conceals a sealed card.', reward: 'elite', secret: true },
   { title: 'The Buried Spring', detail: 'The water beneath the floor is still warm.', heal: 0.25, secret: true },
 ];
 
-const VILLAGE_EVENTS: readonly RoomEvent[] = [
+export const VILLAGE_EVENTS: readonly RoomEvent[] = [
   { title: 'Wayside Inn', detail: 'The innkeeper left a tonic beside the cold hearth.', heal: 0.08 },
   { title: 'Blacksmith', detail: 'A card lies hidden beneath the forge bellows.', reward: 'horde' },
   { title: 'Village Shrine', detail: 'Every candle bears the same name. Someone has scratched it off the altar.' },
@@ -447,7 +456,7 @@ export function areaRoomEvent(dailyKey: string, stop: number, site: AreaSite, ba
   const seed = stopSeed(dailyKey, 'room:' + site.name + ':' + battle, stop);
   const [secretStart] = nextInt(seed, layout.rooms);
   const roomSeed = stopSeed(dailyKey, 'room-event:' + site.name + ':' + battle + ':' + room, stop);
-  if ((room - secretStart + layout.rooms) % layout.rooms < layout.secrets) return pickOne(roomSeed, SECRETS)[0];
+  if ((room - secretStart + layout.rooms) % layout.rooms < layout.secrets) return pickOne(roomSeed, ROOM_SECRET_EVENTS)[0];
   if (allowGreed && stop >= 3 && nextInt(roomSeed, 100)[0] < 9) {
     return { title: 'A door into gold', detail: 'Greed waits on the other side.', greed: true };
   }

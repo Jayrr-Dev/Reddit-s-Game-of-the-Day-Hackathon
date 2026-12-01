@@ -20,7 +20,7 @@ import { Glyph, type GlyphName } from '../ui/Glyph';
 import { IconButton } from '../ui/IconButton';
 import { ItemInfoPopover } from '../ui/ItemInfoPopover';
 import { Tooltip } from '../ui/Tooltip';
-import { skillPointsLeft, type SkillPick } from '../../../shared/game/skills';
+import { arcaneFocusPercentOf, skillPointsLeft, type SkillPick } from '../../../shared/game/skills';
 import { SkillTree } from './SkillTree';
 import { TraitSpiral } from './TraitSpiral';
 import { TutorialSpotlight } from './combat/TutorialSpotlight';
@@ -106,9 +106,10 @@ function PlayerStats({ character, vitals, previewRef, onRespec, respecItem }: Pi
     { label: 'Shield bonus', description: 'Extra **Guard** from shield cards: a flat amount, then a percent.', icon: 'shield', ink: 'guard', value: flatAndPercent(stats.shieldFlat, stats.shieldPercent) },
     { label: 'Melee', description: 'Extra **Melee** damage: a flat amount, then a percent.', icon: 'sword', ink: 'melee', value: flatAndPercent(stats.meleeFlat, stats.meleePercent) },
     { label: 'Ranged', description: 'Extra **Ranged** damage: a flat amount, then a percent.', icon: 'bow', ink: 'range', value: flatAndPercent(stats.rangeFlat, stats.rangePercent) },
-    { label: 'Magic', description: 'Extra **Magic** damage: a flat amount, then a percent.', icon: 'swirl', ink: 'magic', value: flatAndPercent(stats.magicFlat, stats.magicPercent) },
+    { label: 'Magic damage', description: 'Boosts Magic hits and direct Fire, Ice, and Lightning hits, even on non-Magic cards. It does not boost affliction ticks or bursts.', icon: 'swirl', ink: 'magic', value: flatAndPercent(stats.magicFlat, stats.magicPercent) },
+    { label: 'Elemental damage', description: 'Arcane Focus gives direct Fire, Ice, and Lightning hits an additional multiplier. These hits also benefit from Magic Damage.', icon: 'snowflake', ink: 'magic', value: '+' + arcaneFocusPercentOf(character.skillPicks) + '%' },
     { label: 'Accuracy', description: 'Raises the chance each shot lands.', icon: 'eye', ink: 'range', value: '+' + stats.accuracyPercent + '%' },
-    { label: 'Affliction damage', description: 'Extra damage from the afflictions you apply.', icon: 'skull', ink: 'status', value: '+' + stats.afflictionDamagePercent + '%' },
+    { label: 'Affliction damage', description: 'Boosts Burn, Shock, Bleed, Poison, and Hex when the status deals damage. Does not boost direct elemental hits.', icon: 'skull', ink: 'status', value: '+' + stats.afflictionDamagePercent + '%' },
     { label: 'Affliction stacks', description: 'Extra stacks each time you apply an affliction.', icon: 'skull', ink: 'status', value: '+' + stats.afflictionFlat },
     { label: vitals?.energy === undefined ? 'Max energy' : 'Energy', description: 'The most energy you can hold to play cards.', icon: 'flask', ink: 'energy', value: vitals?.energy === undefined ? String(stats.maxEnergy) : vitals.energy + ' / ' + stats.maxEnergy },
     { label: 'Cards per turn', description: 'Cards you draw at the start of each turn.', icon: 'cards', ink: 'draw', value: String(stats.cardsPerTurn) },

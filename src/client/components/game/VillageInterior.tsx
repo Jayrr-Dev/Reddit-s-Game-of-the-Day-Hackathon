@@ -8,7 +8,7 @@ import type { CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
 import type { RoomEvent } from '../../../shared/game/conquestAreas';
 
-function InnIllustration() {
+export function InnIllustration() {
   return <svg viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="village-inn-interior">
     <defs><radialGradient id="wayside-lamplight"><stop stopColor="#ae7650"/><stop offset="1" stopColor="#2c1c21"/></radialGradient>
       <radialGradient id="wayside-firelight"><stop stopColor="#ffc178" stopOpacity=".62"/><stop offset="1" stopColor="#d47a45" stopOpacity="0"/></radialGradient></defs>

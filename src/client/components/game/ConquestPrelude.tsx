@@ -1,4 +1,4 @@
-import { LOCAL_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat, pickOne } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
@@ -15,12 +15,7 @@ import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
 import { SpeechBubble } from '../ui/SpeechBubble';
 import { HELL_ARTIFACTS, isHellArtifact, type HellArtifactId } from '../../../shared/game/hellArtifacts';
-import greed from '../../assets/npcs/greed-gilded-vault.webp';
-import sloth from '../../assets/npcs/sin-lair-sloth.webp';
-import envy from '../../assets/npcs/sin-lair-envy.webp';
-import gluttony from '../../assets/npcs/sin-lair-gluttony.webp';
-import lust from '../../assets/npcs/sin-lair-lust.webp';
-import pride from '../../assets/npcs/sin-lair-pride.webp';
+import { HELL_HOSTS as HOSTS } from '../../content/sinScenes';
 import { AtlasInk, AtlasLandmark, landmarkOf, ATLAS_HEIGHT, ATLAS_WIDTH, type AtlasLink, type AtlasPoint } from './KingdomAtlas';
 import { ATLAS_REGIONS } from './AtlasRegions';
 import { WorldAtlas } from './WorldAtlas';
@@ -31,6 +26,7 @@ import { AtlasSettings, type AtlasRunControls } from './AtlasPlayerControls';
 import { SandboxView, type AtlasTrainingVisit } from './SandboxView';
 import { useIsAdmin } from '../../lib/adminRole';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
+import { MapVisitIcon } from './MapVisitIcon';
 import { SinLairMotion } from './SinLairMotion';
 import './conquestPrelude.css';
 import { WraithMapPin } from './WraithMapPin';
@@ -42,16 +38,6 @@ const ATLAS_AMBIENCE_SCENES: readonly string[] = [
   'Village Green', 'Snowfield', 'Deep Forest', 'Cathedral Nave', 'Dwarf Forge Hall',
   'Starfall Plateau', 'Dune Sea', 'Dragon Roost', 'Castle Gates',
 ];
-
-// --- THE SIX HOSTS ---
-const HOSTS = [
-  { name: 'Pride', lair: 'The Crownless Balcony', line: 'The last Wrath asked for an army. Thou hast not even asked for a sword.', backdrop: pride, focus: '33%', side: 'left' },
-  { name: 'Greed', lair: 'The Gilded Vault', line: 'The old lord paid to come back. I wonder what thou wouldst pay to stay.', backdrop: greed, focus: '78%', side: 'right' },
-  { name: 'Lust', lair: 'Pavilion of Red Vows', line: 'There is one name I could speak to make thee turn. I think I shall keep it.', backdrop: lust, focus: '66%', side: 'right' },
-  { name: 'Envy', lair: 'Gallery of Borrowed Crowns', line: 'They took everything from thee. And yet thou hast something I cannot touch.', backdrop: envy, focus: '31%', side: 'left' },
-  { name: 'Gluttony', lair: 'The Empty Feast', line: 'The dead come back hungry. Thou camest back with the same hunger.', backdrop: gluttony, focus: '73%', side: 'right' },
-  { name: 'Sloth', lair: 'The Stillstone Dais', line: 'Seven hundred years, the old lord held that seat. Thou hast not sat once.', backdrop: sloth, focus: '55%', side: 'center' },
-] as const;
 
 /** Map landmark art represents settlements, not their enemies. */
 function CitySeal({ citadel = false, location = '' }: { citadel?: boolean; location?: string }) {
@@ -226,7 +212,7 @@ export function ConquestMap({
   useAtlasAmbience(showWorld ? 'River Bridge' : ATLAS_AMBIENCE_SCENES[regionIndex] ?? 'Village Green',
     !practice && !vaultArrival && !(localOpen && site && selected));
   const localBattles = site && selected ? buildAreaBattles(site, worldSeed, selected.at, selected.option,
-    exploring ? VAULT_CACHE_CONQUEST_VERSION : runControls?.run.conquestVersion ?? VAULT_CACHE_CONQUEST_VERSION) : undefined;
+    exploring ? MAP_VISITS_CONQUEST_VERSION : runControls?.run.conquestVersion ?? MAP_VISITS_CONQUEST_VERSION) : undefined;
   const currentArea = currentLocation?.stop === selected?.at && currentLocation?.option === selected?.option
     && runControls?.run.area?.site.name === site?.name ? runControls?.run.area : undefined;
   const lastWin = selected && currentLocation?.stop === selected.at && currentLocation.option === selected.option
@@ -310,7 +296,7 @@ export function ConquestMap({
           ? runControls.run.conquestVersion === undefined || runControls.run.conquestVersion < LOCAL_ROUTE_CONQUEST_VERSION
             ? LOCAL_ROUTE_CONQUEST_VERSION : runControls.run.conquestVersion
           : runControls.run.conquestVersion
-        : VAULT_CACHE_CONQUEST_VERSION } })}
+        : MAP_VISITS_CONQUEST_VERSION } })}
     mapHandoff={mapHandoff} branching={branching}
     {...(canTravel && branching && { onApproach: (approach: AreaApproach) => onChoose(active.option, approach) })}
     {...(canTravel && !branching && { passage: { label: 'Enter area', kind: 'enter', onProceed: () => {
@@ -376,7 +362,7 @@ export function ConquestMap({
               setSelected(current => current?.at === row.at && current.option === option ? undefined : {at: row.at, option});
             }}>
             <AtlasLandmark mark={mark} /><strong>{name}</strong>
-            {typeLabel(node) && <small>{typeLabel(node)}</small>}
+            {typeLabel(node) && <small className="region-boss-label"><MapVisitIcon kind="boss" />{typeLabel(node)}</small>}
           </button>;
         }))}
         <div className="atlas-origin" style={position(origin)}>

@@ -135,6 +135,20 @@
 }
 .local-area-approach[data-active] { stroke: #8b4831; stroke-width: 3px; }
 .local-area-pin[data-status='Other route'] { opacity: .48; }
+.local-area-pin[data-visit='boss'] .local-area-pin-icon {
+  color: #f9dba4;
+  background: #6e3030;
+  border-color: #b98753;
+}
+.local-area-pin[data-visit='rest'] .local-area-pin-icon {
+  color: #513915;
+  background: #eac881;
+  border-color: #8b6339;
+}
+.local-area-pin[data-visit='building'] .local-area-pin-icon { color: #294e45; background: #d3d9ae; }
+.map-visit-legend { display: flex; flex-wrap: wrap; gap: .35rem .7rem; }
+.map-visit-legend span, .region-boss-label { display: inline-flex; align-items: center; gap: .26rem; }
+.map-visit-legend svg, .region-boss-label svg { width: 1rem; height: 1rem; flex: none; }
 .local-area-pin {
   display: grid;
   justify-items: center;
@@ -288,4 +302,36 @@
 .local-area-map[data-terrain='village'] .local-area-pin[data-fork] > small { position: absolute; top: calc(50% + 35px); }
 @media (max-width: 360px) {
   .local-area-action button { padding-inline: .8rem; }
+}
+
+/* --- BRIDGE AND VAULT LANDMARKS --- */
+.bridge-tree ellipse { fill: #253629; opacity: .47; }
+.bridge-tree path:nth-of-type(1) { fill: none; stroke: #695641; stroke-width: 3.5; }
+.bridge-tree path:nth-of-type(2) { fill: #596748; stroke: #3c5140; stroke-width: 1.3; }
+.bridge-tree path:nth-of-type(3) { fill: none; stroke: #9b9d70; opacity: .56; stroke-width: 1.2; }
+.bridge-landmark { stroke: #4c4133; stroke-width: 1.4; }
+.bridge-landmark ellipse { fill: #384433; opacity: .4; stroke: none; }
+.gilded-vault-plan { pointer-events: none; overflow: hidden; border-radius: inherit; }
+.local-area-map[data-gilded-vault] .local-area-chart {
+  border-color: #835e3f; background: #191318; box-shadow: inset 0 0 1.25rem #0c090a;
+}
+.local-area-map:is([data-gilded-vault], [data-crossing], [data-outdoor-forward]) .local-area-pin {
+  width: 44px; padding: 0; align-content: center; z-index: 2;
+}
+.local-area-map:is([data-gilded-vault], [data-crossing], [data-outdoor-forward]) .local-area-pin > span:last-of-type {
+  position: absolute; top: calc(50% + 13px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: min(7rem, 20vw); text-wrap: balance; white-space: normal;
+  color: #fff1cd; background: #392820; border: 1px solid #a47b51a0; border-radius: .22rem;
+  padding: .12rem .27rem; text-shadow: none; pointer-events: none;
+}
+.local-area-map:is([data-gilded-vault], [data-crossing], [data-outdoor-forward]) .local-area-pin[aria-pressed='true'] { z-index: 3; }
+.local-area-map:is([data-crossing], [data-outdoor-forward]) .local-area-pin[data-status='Closed'] { opacity: .42; }
+.local-area-map:is([data-crossing], [data-outdoor-forward]) .local-area-pin[data-status='Closed'] > small { display: none; }
+.local-area-map[data-crossing] .wraith-map-pin, .local-area-map[data-gilded-vault] .wraith-map-pin { z-index: 4; }
+.outdoor-trail-network [data-closed], .bridge-forward-network [data-closed] { opacity: .28; }
+.outdoor-trail-network [data-closed] .village-side-path, .bridge-forward-network [data-closed] .village-side-path { stroke-dasharray: 2 5; }
+@media (max-width: 500px) {
+  .local-area-map[data-outdoor-forward] .local-area-pin > span:last-of-type { font-size: .63rem; max-width: 19vw; }
+  .local-area-map[data-outdoor-forward] .local-area-pin-icon { width: 20px; height: 20px; }
+  .local-area-map[data-outdoor-forward] .local-area-pin[data-kind='skirmish'] > span:last-of-type { display: none; }
 }

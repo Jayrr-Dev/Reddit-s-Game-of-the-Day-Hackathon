@@ -27,7 +27,7 @@ const modifierWeights = {
   rangeFlat: 1.55, rangePercent: .17, magicFlat: 1.55, magicPercent: .17,
   accuracyPercent: .28, afflictionFlat: 2.65, afflictionDamagePercent: .19,
   shieldFlat: .78, openingEnergy: ENERGY / FOUR_TURNS, retainEnergy: RESERVE, maxEnergy: .65,
-  healingPercent: .135, sharpPercent: .157, bluntPercent: .15, dodgePercent: .32,
+  healingPercent: .135, restHealPercent: .12, sharpPercent: .157, bluntPercent: .15, dodgePercent: .32,
   openingDraw: DRAW / FOUR_TURNS, cardsPerTurn: DRAW, startingEnergy: ENERGY, thirdDraw: DRAW * .7,
   scatterbell: () => net(4.6 * .7, 1.6 * .7),
   rimebreaker: () => net(6.5 * .65, 2.1 * .65),

@@ -1,0 +1,60 @@
+.dev-event-library,.dev-event-preview { grid-column:1/-1; width:100%; min-width:0; }
+.dev-event-library { display:grid; gap:.9rem; padding:.35rem; }
+.dev-event-library h2 { margin:0 0 .25rem; font:750 1.28rem var(--font-display); color:var(--color-accent); }
+.dev-event-library p,.dev-event-review-bar span { color:var(--color-ink-muted); font-size:.76rem; }
+.dev-event-filters { display:flex; align-items:end; gap:.65rem; flex-wrap:wrap; margin-top:.6rem; }
+.dev-event-filters label { display:grid; gap:.23rem; font-size:.75rem; }
+.dev-event-filters input,.dev-event-filters select { padding:.35rem .55rem; color:var(--color-ink); background:var(--color-surface-raised); border:1px solid var(--color-edge); border-radius:.25rem; min-height:36px; }
+.dev-event-group ul { display:grid; gap:.27rem; padding:0; margin:.45rem 0 0; list-style:none; }
+.dev-event-group li > button { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:.55rem; align-items:center;
+  text-align:left; min-height:44px; width:100%; padding:.34rem .55rem; border:1px solid var(--color-edge);
+  background:var(--color-surface-raised); border-radius:.3rem; color:var(--color-ink); cursor:pointer; }
+.dev-event-group li > button:hover { border-color:var(--color-accent); }
+.dev-event-group small { display:block; color:var(--color-ink-muted); font-size:.72rem; }
+.dev-event-rarity,.dev-event-view-label { font-size:.72rem; white-space:nowrap; }
+.dev-event-view-label,.dev-event-rarity[data-tier='Legendary'] { color:#efc77c; }
+.dev-event-rarity[data-tier='Epic'] { color:#dcb0ff; }
+.dev-event-rarity[data-tier='Rare'] { color:#adcfff; }
+.dev-event-rarity[data-tier='Uncommon'] { color:#aed7aa; }
+.dev-event-review-bar { display:flex; gap:.6rem; flex-wrap:wrap; align-items:center; margin-bottom:.5rem; }
+.dev-event-review-bar button { padding:.3rem .55rem; min-height:44px; color:var(--color-accent); border:1px solid var(--color-edge); border-radius:.25rem; cursor:pointer; }
+.dev-event-preview .encounter-scene { border:1px solid var(--color-edge); border-radius:.35rem; }
+.dev-event-preview .encounter-side { padding:clamp(.75rem, 2vw, 1.5rem); gap:.9rem; }
+.dev-event-trigger { color:var(--color-accent); }
+@media (max-width:450px){.dev-event-view-label { display:none; }.dev-event-group li > button { grid-template-columns:minmax(0,1fr) auto; }}
+
+/* Cover the game viewport rather than boxing the preview inside the Dev sheet. */
+.dev-event-preview[open] { position:fixed; inset:0; display:flex; flex-direction:column; width:100%; height:100%;
+  max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; background:#191319; color:var(--color-ink); }
+.dev-event-preview .dev-event-review-bar { position:absolute; z-index:2; inset:.65rem .75rem auto; margin:0; pointer-events:none; }
+.dev-event-preview .dev-event-review-bar button,.dev-event-preview .dev-event-review-bar span { background:#1b1419dd; color:#ffdd9a; pointer-events:auto; }
+.dev-event-preview .dev-event-review-bar span { padding:.25rem .4rem; border-radius:.2rem; }
+.dev-event-preview .encounter-scene { isolation:isolate; position:relative; display:flex; justify-content:flex-end;
+  border:0; border-radius:0; min-height:0; flex:1; }
+.dev-event-preview .encounter-illustration { position:absolute; inset:0; min-height:0; z-index:-1; }
+.dev-event-preview .encounter-illustration::before { content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+  backdrop-filter:blur(4px); mask-image:linear-gradient(90deg,#000 0%,#0008 16%,transparent 42%); }
+.dev-event-preview .encounter-illustration::after { z-index:1;
+  background:linear-gradient(90deg,transparent 29%,#17111983 57%,#171119e0 100%); }
+.dev-event-preview .encounter-side { width:55%; min-height:max-content; align-self:stretch; gap:1.2rem;
+  padding:4.4rem clamp(1rem,6vw,5rem) 1.3rem; }
+.dev-event-preview .encounter-description,.dev-event-preview .encounter-copy h1 { text-shadow:0 1px 4px #100c10; }
+.dev-event-host { display:flex; justify-content:center; align-items:center; gap:.55rem; margin-top:.5rem; font-size:.85rem; }
+.dev-event-host select { min-height:2rem; padding:.2rem .45rem; border:1px solid var(--color-edge); border-radius:.25rem;
+  background:var(--color-surface-raised); color:var(--color-ink); }
+@media(max-width:650px) {
+  .dev-event-preview .encounter-side { width:100%; padding: min(35dvh, 12rem) 1rem 1rem; justify-content:start; }
+  .dev-event-preview .encounter-illustration::after { background:linear-gradient(transparent 16%,#171119b2 44%,#171119ed 100%); }
+}
+
+/* Illustrated cards in the catalogue; the whole card opens its preview. */
+.dev-event-group ul { grid-template-columns:repeat(auto-fill,minmax(min(9rem,100%),1fr)); gap:.65rem; }
+.dev-event-group li > button { height:100%; display:flex; flex-direction:column; align-items:stretch; gap:0; padding:0;
+  overflow:hidden; text-align:left; background:#2d211c; box-shadow:inset 0 0 0 1px #ac855335; }
+.dev-event-group li > button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
+.dev-event-thumb { position:relative; display:block; width:100%; aspect-ratio:1.72; overflow:hidden; border-bottom:1px solid #99724880; background:#221a1e; }
+.dev-event-thumb > img,.dev-event-thumb > svg { display:block; width:100%; height:100%; object-fit:cover; }
+.dev-event-card-copy { display:grid; align-content:start; gap:.13rem; padding:.5rem .57rem .66rem; }
+.dev-event-card-copy > strong { color:#f4dda9; font:750 .95rem/1.15 var(--font-display); text-wrap:balance; }
+.dev-event-card-copy > small { line-height:1.22; }
+@media(max-width:420px){.dev-event-group ul { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.43rem; } .dev-event-card-copy { padding:.4rem; }}

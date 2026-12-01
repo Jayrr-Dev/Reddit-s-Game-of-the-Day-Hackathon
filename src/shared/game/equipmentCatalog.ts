@@ -1783,6 +1783,13 @@ export const EQUIPMENT_CATALOG = [
     art: 'vr-r073-storm-ward.svg', implemented: true,
     modifiers: [{ kind: 'shock', value: 1 }, { kind: 'guard', value: 1 }],
   },
+  {
+    id: 'vr-a034', name: 'Pilgrim Hearth', slot: 'amulet', rarity: 'Uncommon', family: 'Rest site recovery',
+    description: 'Resting restores an extra 10% of max HP.',
+    bullets: ['Resting restores an extra 10% of max HP.'],
+    art: 'vr-a034-pilgrim-hearth.svg', implemented: true, lootEligible: false,
+    modifier: { kind: 'restHealPercent', value: 10 },
+  },
 ] as const;
 export type ProductionEquipmentId = (typeof EQUIPMENT_CATALOG)[number]['id'] | BossEquipmentId;
 export const ALL_EQUIPMENT = [...EQUIPMENT_CATALOG, ...BOSS_EQUIPMENT] as const;

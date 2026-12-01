@@ -2,7 +2,7 @@ import { equipmentValue } from './equipmentCatalog.ts';
 import type { CardDef, Combatant, CombatState, HeroAttackType, HeroUnit, MeleeEdge } from './types.ts';
 import type { CardId } from './cards.ts';
 import { activeRows, cellsOf, combatRowOf, drawColumnOf, isAloft, isAnchored, isCellOpen, isPinned, preferredRow, rowDepth, rowShifted, type Cell } from './battlefield.ts';
-import { addGuard, addStatus, buffedAttackDamage, createCombatant, elementalDamageFactor, elementalStacks, guardAmount, takeHit } from './combatant.ts';
+import { addGuard, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, takeHit } from './combatant.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
@@ -42,7 +42,8 @@ export function trapPayload(kind: FieldObject['kind'], player?: Combatant): { da
   if (!('onEntry' in definition)) return;
   if (kind !== 'emberTrap') return definition.onEntry;
   const trap = FIELD_OBJECTS.emberTrap.onEntry;
-  return { ...trap, damage: Math.floor(trap.damage * elementalDamageFactor(player, 'fire')), burn: elementalStacks(trap.burn, 'burn', player) };
+  const hit = player ? directHitTraitDamage(trap.damage, player, undefined, 1, 'fire') : trap.damage;
+  return { ...trap, damage: Math.floor(hit * elementalDamageFactor(player, 'fire')), burn: elementalStacks(trap.burn, 'burn', player) };
 }
 
 /** Match a trap to the enemy footprint shown on the battlefield. */

@@ -370,7 +370,7 @@ function randomEffectValue(config: CostCurveConfig, card: CardDef, random: Extra
     const { effect, profile } = outcome;
     const typed = randomOutcomeCard(card, outcome);
     const value = effect.kind === 'damage' && owner
-      ? { ...effect, amount: buffedAttackDamage(effect.amount, owner, typed.type, false, 1, typed.edge) }
+      ? { ...effect, amount: buffedAttackDamage(effect.amount, owner, typed.type, false, 1, typed.edge, typed.element) }
       : effect.kind === 'guard' && owner ? { ...effect, amount: guardAmount(effect.amount, owner, 1) }
       : effect.kind === 'heal' && owner ? { ...effect, amount: healingAmount(effect.amount, owner) }
       : effect;
@@ -381,7 +381,7 @@ function randomEffectValue(config: CostCurveConfig, card: CardDef, random: Extra
     return total + points + elemental;
   }, 0);
   const base = owner && random.baseDamage
-    ? buffedAttackDamage(random.baseDamage, owner, card.type, false, hitsPerPlay(card), card.edge)
+    ? buffedAttackDamage(random.baseDamage, owner, card.type, false, hitsPerPlay(card), card.edge, card.element)
     : random.baseDamage ?? 0;
   return random.hits * (base + sum / outcomes.length);
 }

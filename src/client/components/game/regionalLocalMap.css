@@ -1,0 +1,32 @@
+/* --- REGIONAL CARTOGRAPHY --- */
+.local-area-map[data-local-region='1'] { --atlas-soil:#aebfc0; --atlas-verge:#748f9a; --atlas-ink:#385966; --atlas-wall:#506c7b; --atlas-paving:#c5d8d7; --atlas-room:#b6ccce; }
+.local-area-map[data-local-region='2'] { --atlas-soil:#899773; --atlas-verge:#516a50; --atlas-ink:#364c40; --atlas-wall:#496251; --atlas-paving:#bac89b; --atlas-room:#aebc94; }
+.local-area-map[data-local-region='3'] { --atlas-soil:#b8a797; --atlas-verge:#8c7781; --atlas-ink:#5a4b5b; --atlas-wall:#654f5a; --atlas-paving:#ddc8ab; --atlas-room:#cab09d; }
+.local-area-map[data-local-region='4'] { --atlas-soil:#a7836c; --atlas-verge:#7a5550; --atlas-ink:#4b3738; --atlas-wall:#57383a; --atlas-paving:#c79978; --atlas-room:#ac8269; }
+.local-area-map[data-local-region='5'] { --atlas-soil:#929bb9; --atlas-verge:#686991; --atlas-ink:#41425e; --atlas-wall:#4c486c; --atlas-paving:#d2cee2; --atlas-room:#b1aac9; }
+.local-area-map[data-local-region='6'] { --atlas-soil:#c7aa73; --atlas-verge:#a87651; --atlas-ink:#654134; --atlas-wall:#714a36; --atlas-paving:#dfc392; --atlas-room:#ceaa79; }
+.local-area-map[data-local-region='7'] { --atlas-soil:#8d8da6; --atlas-verge:#60596d; --atlas-ink:#3c374f; --atlas-wall:#4c4259; --atlas-paving:#c8b4bc; --atlas-room:#a390a0; }
+.local-area-map[data-local-region='8'] { --atlas-soil:#a9a8ae; --atlas-verge:#747586; --atlas-ink:#494e63; --atlas-wall:#535367; --atlas-paving:#d8cbb3; --atlas-room:#bbb5b4; }
+.local-area-map[data-local-region] .outdoor-trail-plan {
+  --trail-ground:var(--atlas-soil); --trail-verge:var(--atlas-verge); --trail-ink:var(--atlas-ink);
+}
+.local-area-map[data-local-region] .local-area-floorplan {
+  color:var(--atlas-wall); background:var(--atlas-soil); border-radius:inherit;
+}
+.local-area-map[data-local-region] .local-area-passage-wall { stroke:var(--atlas-wall); }
+.local-area-map[data-local-region] .local-area-passage-floor { stroke:var(--atlas-paving); }
+.local-area-map[data-local-region] .local-area-chamber { fill:var(--atlas-room); stroke:var(--atlas-wall); }
+.local-area-map[data-local-region] .local-area-door { stroke:var(--atlas-paving); }
+.local-area-floorplan .chamber-path[data-closed] { opacity:.27; }
+.local-area-floorplan .chamber-path[data-closed] .local-area-passage-guide { stroke-dasharray:2 6; }
+.local-area-floorplan .chamber-path[data-active] .local-area-passage-guide { stroke:#78452f; stroke-width:2; opacity:.8; }
+.local-area-floorplan .chamber-exit-arch { fill:var(--atlas-room,var(--color-parchment)); stroke:var(--atlas-wall,var(--color-on-parchment)); stroke-width:2; }
+.local-area-floorplan .chamber-exit-arch path:last-child { fill:none; stroke:var(--atlas-paving,var(--color-parchment-burn)); }
+
+/* Stone courses give the passage map texture without competing with route markers. */
+.local-area-floorplan { overflow:hidden; border-radius:inherit; }
+.chamber-masonry { fill:none; stroke:currentColor; stroke-width:.75; opacity:.18; }
+.local-area-floorplan .local-area-passage-wall { stroke-width:17; stroke-linecap:round; stroke-linejoin:round; }
+.local-area-floorplan .local-area-passage-floor { stroke-width:12.5; stroke-linecap:round; stroke-linejoin:round; }
+.local-area-floorplan .local-area-passage-guide { stroke-width:1; stroke-linecap:round; }
+.local-area-floorplan .local-area-chamber { stroke-width:2.5; }

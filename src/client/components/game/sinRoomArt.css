@@ -1,0 +1,65 @@
+/* --- SIN ENCOUNTER LAYERS --- */
+.sin-room-art { position: absolute; inset: 0; display: block; overflow: hidden; pointer-events: none; container-type: size; }
+.sin-room-plate { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sin-room-host {
+  display: block; position: absolute; left: var(--sin-layout-x, var(--sin-x));
+  bottom: calc(100% - var(--sin-layout-baseline, var(--sin-baseline)));
+  width: min(80%, calc(var(--sin-scale-unit, 1.15) * 100cqh)); height: var(--sin-layout-scale, var(--sin-scale));
+  transform: translateX(-50%); filter: drop-shadow(0 .12rem .28rem #0c0809a8);
+}
+.sin-room-sprite { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.sin-room-shadow {
+  display: block; position: absolute; left: var(--sin-layout-x, var(--sin-x));
+  top: var(--sin-layout-baseline, var(--sin-baseline));
+  transform: translate(-50%,-50%); width: min(41%, 62cqh); height: 8%;
+  background: radial-gradient(ellipse at center,#130c12ab 0%,#130c1269 34%,transparent 72%);
+}
+/* Full-width preview keeps dialogue on the left and the original staging on the right. */
+.dev-event-preview .encounter-scene:has(.sin-room-art) { justify-content: flex-start; }
+.dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-side {
+  width: 47%; padding-inline: clamp(.8rem, 3.2vw, 3.15rem); position: relative; z-index: 1;
+}
+.dev-event-preview .sin-room-art { --sin-layout-x: 74%; }
+.dev-event-preview .sin-room-host { width: min(45%, calc(var(--sin-scale-unit, 1.15) * 100cqh)); }
+.dev-event-preview .sin-room-art[data-sin-original] .sin-room-plate { object-position: right center; }
+.dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-illustration::before { z-index: -1; }
+.dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-illustration::after {
+  background: linear-gradient(90deg,#171119ed 0%,#17111999 32%,transparent 57%);
+}
+.dev-event-preview .sin-room-art::before {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  backdrop-filter: blur(4px); mask-image: linear-gradient(90deg,#000 0%,#0008 21%,transparent 47%);
+}
+.dev-event-preview .sin-room-shadow, .dev-event-preview .sin-room-host { z-index: 2; }
+.sin-room-art[data-sin-room='lust'] { --sin-scale-unit: .94; }
+.sin-room-art[data-sin-room='pride'], .sin-room-art[data-sin-room='wrath'] { --sin-scale-unit: .9; }
+.sin-room-sprite[data-sin-staged-idle] { transform-origin: 50% 97%; animation: sin-room-stage-idle 4.8s ease-in-out infinite; }
+@keyframes sin-room-stage-idle { 50% { transform: scale(1.008,1.018); } }
+@media(min-width:681px) {
+  .encounter-scene:has(.sin-room-art) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
+  .encounter-scene:has(.sin-room-art) .encounter-illustration { grid-area: 1 / 2; }
+  .encounter-scene:has(.sin-room-art) .encounter-side { grid-area: 1 / 1; }
+  .encounter-scene:has(.sin-room-art) .encounter-illustration::after {
+    background: linear-gradient(270deg,transparent 82%,#191319 100%);
+  }
+}
+@media(max-width:680px) {
+  .dev-event-preview .encounter-scene:has(.sin-room-art) {
+    display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(11rem, 38dvh) auto;
+  }
+  .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-illustration {
+    position: relative; inset: auto; isolation: isolate; z-index: 0;
+  }
+  .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-side {
+    width: 100%; padding: .85rem max(.8rem,4vw) 1.1rem; justify-content: start;
+  }
+  .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-illustration::after {
+    background: linear-gradient(transparent 82%,#191319 100%);
+  }
+  .dev-event-preview .sin-room-art { --sin-layout-x: 53%; }
+  .dev-event-preview .sin-room-art::before { display: none; }
+  .dev-event-preview .sin-room-host { width: min(77%, calc(var(--sin-scale-unit, 1.15) * 100cqh)); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .sin-room-sprite[data-sin-staged-idle], .sin-room-host .angel-hover { animation: none; }
+}

@@ -69,7 +69,8 @@ import {
   usesLegacyArcaneFocus,
   combatantBonuses,
   scornBonus,
-  offensiveBonus,
+  directHitBonus,
+  elementalDamageFactor,
   castProtection,
   castRankedProtection,
   castTimedProtection,
@@ -208,6 +209,7 @@ export type CombatSetup = {
   pandoraEffect?: PandoraRunEffect;
   legacyCombatSkills?: boolean;
   legacyArcaneFocus?: boolean;
+  legacyElementalScaling?: boolean;
   /** Retained only to replay already-issued legacy runs. */
   usesSpent?: UsesSpent;
   traits?: import('./character.ts').Traits;
@@ -259,7 +261,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   const initial: CombatState = {
     ...(setup.campaignRules && { campaignRules: true }),
     ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         createHeroUnit(id, index + 1, setup.might)
@@ -1097,7 +1099,7 @@ export const playDamageFactor = (
   isRampage = cardDef.keywords.includes('rampage')
 ): number => {
   const factor =
-    (1 + offensiveBonus(attacker, cardDef.type).percent / 100) *
+    (1 + directHitBonus(attacker, cardDef.type, cardDef.element).percent / 100) * elementalDamageFactor(attacker, cardDef.element) *
     damageFactorOf(attacker, cardDef.type, isRampage, cardDef.edge) *
     targetDamageFactor(unit, cardDef, attacker.skillPicks, attacker.legacyCombatSkills) * taxiarchMagicFactor(unit, cardDef.type);
   return Math.round(factor * 100) / 100;

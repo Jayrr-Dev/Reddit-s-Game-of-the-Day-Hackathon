@@ -12,12 +12,13 @@ import { MenuPanel } from './MenuPanel';
 import { SoundLibrary } from './SoundLibrary';
 import { AssetLibrary } from './AssetLibrary';
 import { EquipmentLibrary } from './EquipmentLibrary';
+import { EventLibrary } from './EventLibrary';
 import { MagicCircleLab } from './MagicCircleLab';
 import { TabBar } from '../../ui/TabBar';
 import { SectionHeading } from '../SectionHeading';
 
 // --- TYPES ---
-type LibraryTab = 'sounds' | 'assets' | 'equipment' | 'circle';
+type LibraryTab = 'sounds' | 'assets' | 'equipment' | 'events' | 'circle';
 type DevTab = LibraryTab | 'flags';
 type DevPanelProps = {
   onClose: () => void;
@@ -26,14 +27,15 @@ type DevPanelProps = {
 };
 
 // --- CONSTANTS ---
-const DEV_TABS: readonly DevTab[] = ['sounds', 'assets', 'equipment', 'circle', 'flags'];
-const DEV_TAB_LABELS: Record<DevTab, string> = { sounds: 'Sounds', assets: 'Assets', equipment: 'Equipment', circle: 'Magic Circle', flags: 'Feature Flags' };
+const DEV_TABS: readonly DevTab[] = ['sounds', 'assets', 'equipment', 'events', 'circle', 'flags'];
+const DEV_TAB_LABELS: Record<DevTab, string> = { sounds: 'Sounds', assets: 'Assets', equipment: 'Equipment', events: 'Events', circle: 'Magic Circle', flags: 'Feature Flags' };
 
 /** Each tab's content. */
 const DEV_TAB_VIEWS: Record<LibraryTab, () => ReactNode> = {
   sounds: () => <SoundLibrary renderHeading={renderHeading} />,
   assets: () => <AssetLibrary renderHeading={renderHeading} />,
   equipment: () => <EquipmentLibrary />,
+  events: () => <EventLibrary />,
   circle: () => <MagicCircleLab renderHeading={renderHeading} />,
 };
 

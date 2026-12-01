@@ -684,3 +684,35 @@ void test('persisted purchases retain the coordinates and point cost of revamped
   assert.ok(revampPaths.every(pick => restored.skillPicks?.some(old =>
     old.branch === pick.branch && old.tier === pick.tier && old.slot === pick.slot)));
 });
+
+void test('Magic Damage powers the hit on Ember Arrow without increasing its Burn', () => {
+  const base = startCombat({ hp: 66, maxHp: 66, deck: ['emberArrow'], heroIds: ['squire'], seed: 3, might: 1 });
+  const [target] = base.heroes;
+  assert.ok(target);
+  const hero = { ...target, row: 'front' as const };
+  const fire = { ...base, heroes:[hero], hand: ['emberArrow'] as typeof base.hand };
+  const magic = { ...fire.player, borrowedStats: { magicPercent: 100 } };
+  assert.ok(describeCard('emberArrow', fire.player).includes('Damage 4'));
+  assert.ok(describeCard('emberArrow', magic).includes('Damage 8'));
+  assert.ok(describeCard('emberArrow', magic).includes('Burn 2'));
+  const plain = playCard(fire, 0, hero.uid).heroes[0]!;
+  const strong = playCard({...fire, player:magic}, 0, hero.uid).heroes[0]!;
+  const legacy = playCard({...fire, player:{...magic,legacyElementalScaling:true}}, 0, hero.uid).heroes[0]!;
+  assert.equal(hero.hp - plain.hp, 6);
+  assert.equal(hero.hp - strong.hp, 10);
+  assert.equal(strong.statuses.burn, plain.statuses.burn);
+  assert.equal(legacy.hp, plain.hp);
+});
+
+void test('affliction damage and Magic Damage scale different parts of an elemental attack', () => {
+  const owner = { ...createCombatant(66, 66), borrowedStats:{magicPercent:50, rangePercent:25} };
+  const afflicted = { ...owner, borrowedStats:{...owner.borrowedStats,afflictionDamagePercent:50} };
+  assert.equal(attackDamage(20, owner, 'magic', false, 1, undefined, 'ice'), 30, 'Magic scales an already-Magic attack once');
+  assert.equal(attackDamage(20, owner, 'range', false, 1, undefined, 'lightning'), 35, 'elemental Range gets both bonuses');
+  assert.equal(attackDamage(20, owner, 'range'), 25, 'untyped Range does not get Magic');
+  assert.equal(attackDamage(20, afflicted, 'range', false, 1, undefined, 'fire'), 35, 'Affliction Damage does not affect direct hits');
+  assert.equal(afflictionDamage(20, owner), 20);
+  assert.equal(afflictionDamage(20, afflicted), 30);
+  assert.deepEqual(trapPayload('emberTrap', afflicted), { damage: 7, burn: 3, fx: 'fire' });
+  assert.deepEqual(trapPayload('emberTrap', { ...afflicted, legacyElementalScaling:true }), { damage: 5, burn: 3, fx: 'fire' });
+});

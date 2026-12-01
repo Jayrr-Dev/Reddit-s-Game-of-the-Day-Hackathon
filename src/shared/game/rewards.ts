@@ -163,6 +163,31 @@ type StoryPreviewOptions = {
   offerCount?: 5;
 };
 
+export type BossCardRarity = Extract<CardRarity, 'epic' | 'legendary'>;
+
+/** Pick three distinct cards of the boss's tier, favoring cards unlocked in this region. */
+export function rollBossCardOffers(
+  seed: RngState,
+  rarity: BossCardRarity,
+  campaignRegion: number,
+  { starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false }: StoryPreviewOptions = {},
+): CardId[] {
+  const blocked = new Set(deck.filter(isUnique));
+  let candidates = cardsOfRarity(rarity).filter(id => !blocked.has(id) &&
+    (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)));
+  const offers: CardId[] = [];
+  let current = seed;
+  while (offers.length < OFFER_SIZE && candidates.length) {
+    const regional = candidates.filter(id => (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= campaignRegion);
+    const [id, next] = pickCard(current, regional.length ? regional : candidates,
+      card => offerWeight(card, starter, skillPicks, campaignRegion));
+    offers.push(id);
+    candidates = candidates.filter(card => card !== id);
+    current = next;
+  }
+  return offers;
+}
+
 /**
  * Version 4 Story-preview victory and reroll picker. Roll rarity before
  * considering per-card bonuses, and renormalize over only populated tiers.

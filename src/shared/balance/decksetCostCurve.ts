@@ -48,7 +48,7 @@ function withOwnerScaling(card: CardDef, owner: Combatant): CardDef {
   const guardRepeats = card.effects.filter(effect => effect.kind === 'guard').length;
   return { ...card, effects: card.effects.map(effect => {
     switch (effect.kind) {
-      case 'damage': return { ...effect, amount: buffedAttackDamage(effect.amount, owner, card.type, false, hitsPerPlay(card), card.edge) };
+      case 'damage': return { ...effect, amount: buffedAttackDamage(effect.amount, owner, card.type, false, hitsPerPlay(card), card.edge, card.element) };
       case 'guard': return { ...effect, amount: guardAmount(effect.amount, owner, guardRepeats) };
       case 'heal': return effect.percentMaxHp ? effect : { ...effect, amount: healingAmount(effect.amount, owner) };
       case 'frost':

@@ -5,6 +5,10 @@ import { nextInt, pickOne, pickWeighted, type RngState } from './rng.ts';
 
 export const SIN_CURIO_SCENES = ['greed', 'sloth', 'envy', 'lust', 'pride', 'gluttony', 'wrath'] as const;
 export type SinCurioScene = (typeof SIN_CURIO_SCENES)[number];
+export const SIN_CURIO_NAMES: Record<SinCurioScene, string> = {
+  greed: 'Greed the Gold Glutton', sloth: 'Sloth the Unmoving', envy: 'Envy',
+  lust: 'Lust', pride: 'Pride', gluttony: 'Gluttony', wrath: 'Wrath',
+};
 export const GREED_PREMIUM_GOLD = 1000;
 const CURIO_CHANCE = 18;
 export const ENVY_SHOP_SLOTS = 10;
@@ -17,7 +21,7 @@ export function rollSinCurio(seed: RngState): SinCurioScene | undefined {
 type OfferBase = { name: string; rarity: RingRarity; price: number };
 export type SinCurioOffer = OfferBase & (
   | { kind: 'item'; id: ProductionEquipmentId; slot: 'ring' | 'amulet'; description: string }
-  | { kind: 'card'; id: CardId }
+  | { kind: 'card'; id: CardId; mystery?: true }
 );
 type Candidate = Omit<Extract<SinCurioOffer, { kind: 'item' }>, 'price'> | Omit<Extract<SinCurioOffer, { kind: 'card' }>, 'price'>;
 
@@ -33,6 +37,29 @@ const ENVY = [{ item: 'Common', weight: 66 }, { item: 'Uncommon', weight: 28 }, 
 const PREMIUM = [{ item: 'Rare', weight: 45 }, { item: 'Epic', weight: 40 }, { item: 'Legendary', weight: 15 }] as const;
 const SLOTH = [...STANDARD, ...PREMIUM.slice(1).map(({ item, weight }) => ({ item, weight: weight / 5 }))];
 const playable = ALL_CARD_IDS.filter(id => isCardInPlay(id) && !getCard(id).trainingOnly && getCard(id).rarity !== 'basic');
+const BLACKSMITH_BOX_PRICE = 75;
+
+/** The Blacksmith only sells Imbues, including the hidden card in his box. */
+export function rollBlacksmithStock(seed: RngState): SinCurioOffer[] {
+  const pool = playable.filter(id => getCard(id).type === 'imbue');
+  const offers: SinCurioOffer[] = [];
+  for (let i = 0; i < 5 && pool.length; i++) {
+    const tiers = i === 4 ? [...STANDARD, ...SLOTH.slice(3)] : STANDARD;
+    const valid = tiers.filter(tier => pool.some(id => shopCardRarity(id) === tier.item));
+    const [rarity, next] = valid.length ? pickWeighted(seed, valid) : [undefined, seed] as const;
+    const [id, after] = pickOne(next, rarity ? pool.filter(card => shopCardRarity(card) === rarity) : pool);
+    seed = after;
+    pool.splice(pool.indexOf(id), 1);
+    const cardRarity = shopCardRarity(id);
+    offers.push(i === 4
+      ? { kind: 'card', id, name: 'Imbue Pandora’s Box', rarity: cardRarity, price: BLACKSMITH_BOX_PRICE, mystery: true }
+      : { kind: 'card', id, name: getCard(id).name, rarity: cardRarity, price: SLOT_PRICE[cardRarity] });
+  }
+  return offers;
+}
+
+/** Sloth usually tends the forge; the same goods are available in his absence. */
+export const isSlothAtBlacksmith = (seed: RngState): boolean => nextInt(seed, 100)[0] < 80;
 const defensive = (id: CardId) => {
   const card = getCard(id);
   return card.type === 'defend' || card.effects.some(e => e.kind === 'guard' || e.kind === 'brace' ||

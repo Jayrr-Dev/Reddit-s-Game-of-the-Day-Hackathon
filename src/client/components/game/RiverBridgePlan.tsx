@@ -1,64 +1,77 @@
-// --- ENGRAVED RIVER CROSSING ---
+// --- RIVER CROSSING ---
 import { useId } from 'react';
 import type { AreaMapNode } from '../../../shared/game/areaMap';
+import { MapTrail } from './MapTrail';
+import { CurioLandmark } from './CurioLandmark';
+import { RegionalLocalArt } from './RegionalLocalArt';
+import type { OutdoorEdge } from './outdoorRouteLayout';
+import { OUTDOOR_AREA_EXIT } from '../../../shared/game/roadsideCurios';
 
-/** An illustrated crossing follows the same encounter and room coordinates as the controls. */
-export function RiverBridgePlan({ nodes }: { nodes: readonly AreaMapNode[] }) {
+const BANK = 'M-30 225C126 191 256 235 395 220S661 172 830 213L830 342C692 307 565 363 402 337S141 313-30 353Z';
+const STONES = [[120,224,11],[139,228,6],[237,325,8],[531,206,7],[651,326,13],[674,322,8],[737,193,10]] as const;
+const TREES = [[54,156],[84,137],[54,365],[113,380],[727,129],[752,145],[675,370],[723,383]] as const;
+
+/** Draw a stone crossing, with each branch running through its actual map pins. */
+export function RiverBridgePlan({ nodes, edges, active, region, map }: {
+  nodes: readonly AreaMapNode[]; edges?: readonly OutdoorEdge[] | undefined; active?: AreaMapNode | undefined; region: number; map: string;
+}) {
   const id = useId();
-  const river = 'M-30 220C130 180 245 246 400 224S650 180 830 222L830 347C670 320 560 374 400 340S130 315-30 354Z';
   const rooms = nodes.filter(node => node.kind === 'curio' || node.kind === 'building');
-  /** Every side trail begins on the shared far-bank approach and passes its real skirmish. */
-  const landTrail = (node: AreaMapNode) => {
-    const skirmish = nodes.find(candidate => candidate.kind === 'skirmish' && candidate.room === node.room && candidate.battle === node.battle);
-    const x = node.x * 8;
-    return skirmish ? 'M400 178Q400 164 ' + x + ' ' + skirmish.y * 4.2 + 'Q' + (x + (x < 400 ? -22 : 22)) + ' 102 ' + x + ' ' + node.y * 4.2
-      : 'M400 178Q400 122 ' + x + ' ' + node.y * 4.2;
+  /** Follow the far bank through the skirmish to its reward. */
+  const route = (node: AreaMapNode) => {
+    const spot = nodes.find(n => n.kind === 'skirmish' && n.room === node.room && n.battle === node.battle);
+    const x = node.x * 8, y = node.y * 4.2;
+    if (!spot) return 'M400 188Q400 132 ' + x + ' ' + y;
+    const sx = spot.x * 8, sy = spot.y * 4.2, sign = sx < 400 ? -1 : 1;
+    return 'M400 188C' + (400 + 45 * sign) + ' 188 ' + (sx - 56 * sign) + ' ' + (sy + 16) + ' ' + sx + ' ' + sy
+      + 'S' + (x + 28 * sign) + ' ' + (y + 36) + ' ' + x + ' ' + y;
   };
   return <svg className="local-area-ink river-bridge-plan" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
     <defs>
-      <linearGradient id={id + 'water'} x2="0" y2="1"><stop stopColor="var(--color-map-river-light)"/><stop offset="1" stopColor="var(--color-map-river-deep)"/></linearGradient>
-      <pattern id={id + 'ripples'} width="90" height="38" patternUnits="userSpaceOnUse"><path d="M5 12q14-5 30 0m12 15q17-5 32 0" className="river-ripple"/></pattern>
-      <pattern id={id + 'pavers'} width="34" height="20" patternUnits="userSpaceOnUse"><path d="M0 0h34v20H0ZM17 0v20" className="bridge-paver"/></pattern>
-      <pattern id={id + 'meadow'} width="49" height="41" patternUnits="userSpaceOnUse"><path d="m7 11 3-5 2 6m23 16 2-4 3 5M18 32h3" className="river-meadow-ink"/></pattern>
-      <clipPath id={id + 'river'}><path d={river}/></clipPath>
+      <radialGradient id={id+'grass'}><stop stopColor="#9e9a6b"/><stop offset="1" stopColor="#525c45"/></radialGradient>
+      <linearGradient id={id+'water'} x2="0" y2="1"><stop stopColor="#65817b"/><stop offset=".47" stopColor="#3f6364"/><stop offset="1" stopColor="#294a50"/></linearGradient>
+      <linearGradient id={id+'stone'}><stop stopColor="#8f8270"/><stop offset=".22" stopColor="#b7a889"/><stop offset=".7" stopColor="#c5b798"/><stop offset="1" stopColor="#827364"/></linearGradient>
+      <pattern id={id+'grassHatch'} width="49" height="41" patternUnits="userSpaceOnUse"><path d="m7 11 3-5 2 6m23 16 2-4 3 5M18 32h3" className="river-meadow-ink"/></pattern>
+      <pattern id={id+'masonry'} width="36" height="18" patternUnits="userSpaceOnUse"><path d="M0 0h36m0 9H0M10 0v9m17 0v9" className="bridge-paver"/></pattern>
+      <clipPath id={id+'bank'}><path d={BANK}/></clipPath>
     </defs>
-    <path className="river-meadow" d="M0 0h800v420H0Z"/>
-    <path d="M0 0h800v420H0Z" fill={'url(#' + id + 'meadow)'}/>
-    <path className="river-contour" d="M-20 154Q180 111 295 158T820 143M-20 394Q200 351 375 398T820 401M15 20q110-32 190 5m355 365q110-34 230-9"/>
-    <path className="river-bank-shadow" d={river} transform="translate(0 9)"/>
-    <path className="river-bank" d={river}/>
-    <path d={river} fill={'url(#' + id + 'water)'}/>
-    <path d={river} fill={'url(#' + id + 'ripples)'}/>
-    <g clipPath={'url(#' + id + 'river)'} className="river-current">
-      <path d="M-20 248Q160 205 330 250T820 240M-20 313Q150 272 330 320T820 310M70 279q110-35 235 4m194 19q151 39 293-2"/>
-      <path d="m92 247 10-5-4 10m492 60 10-5-4 10M238 301l10-5-4 10"/>
+    <path d="M0 0h800v420H0Z" fill={'url(#'+id+'grass)'}/>
+    <path d="M0 0h800v420H0Z" fill={'url(#'+id+'grassHatch)'}/>
+    <path className="river-contour" d="M0 88Q99 66 170 104T320 88M0 176Q116 145 197 187T335 174M504 114q133-54 296-30M507 183q145-57 293-30M0 390q125-56 271-8m256 4q151-64 273-6"/>
+    <path d={BANK} fill="none" stroke="#343f33" strokeWidth="21" opacity=".5" transform="translate(0 7)"/>
+    <path d={BANK} fill="none" stroke="#ad9d72" strokeWidth="12"/>
+    <path d={BANK} fill={'url(#'+id+'water)'}/>
+    <g clipPath={'url(#'+id+'bank)'} className="river-current">
+      <path d="M-20 229C108 200 257 245 384 232S635 184 822 218M-20 251Q142 220 270 252T541 242Q668 208 816 234M-20 275Q85 243 195 273t246 2q195-49 392-14M-20 308q133-42 255-8t258 9q163-53 320-10M-20 340q130-43 240-19t220 29q179-56 390-22"/>
+      <path d="M95 238q24-20 52-12m62 96q23-16 49-5m280-88q26-19 50-16m48 128q28-22 55-19M71 282q42-9 89 0m87 11 54 7m227-38 65-16m95 40 47 6"/>
     </g>
-    <path className="bridge-approach-edge" d="M400 430V178"/>
-    <path className="bridge-approach" d="M400 430V178"/>
-    {rooms.map(node => <g key={'trail-' + node.id} data-closed={node.closed || undefined}>
-      <path className="bridge-land-trail-edge" d={landTrail(node)}/><path className="bridge-land-trail" d={landTrail(node)}/>
+    {STONES.map(([x,y,r]) => <g key={x}><ellipse cx={x+3} cy={y+3} rx={r} ry={r*.5} fill="#283c38" opacity=".6"/><path d={'M'+(x-r)+' '+y+'l'+r*.44+' '+(-r*.55)+' '+r+' '+(-r*.1)+' '+r*.5+' '+r*.47+' '+(-r*.52)+' '+r*.33+'h'+(-r*.95)+'Z'} fill="#93927b" stroke="#4a5446" strokeWidth="1"/></g>)}
+    {region === 0 && TREES.map(([x,y]) => <g key={x} transform={'translate('+x+' '+y+')'} className="bridge-tree">
+      <ellipse cx="3" cy="7" rx="17" ry="6"/><path d="M0 7V-15"/><path d="M-16-3q-1-8 5-11 1-8 9-8 6-4 11 3 8 2 10 10L9-4 2-8-7-2Z"/>
+      <path d="m-11-7 7-3m5-7 4 2m3 5 5 1"/>
     </g>)}
-    <g className="bridge-piers">
-      {[244, 300, 342].map(y => <g key={y}><path className="bridge-pier-shadow" d={'M332 ' + y + 'h150v18l-12 10H344l-12-10Z'}/><path className="bridge-pier" d={'M326 ' + (y - 4) + 'h148v14l-11 10H337l-11-10Z'}/></g>)}
+    <RegionalLocalArt region={region} map={map} terrain="bridge"/>
+    <g className="village-forward-network bridge-forward-network">
+      {edges ? edges.map(edge => <MapTrail key={edge.id} id={edge.id} path={edge.path}
+        closed={edge.room && nodes.find(node => node.id === edge.room?.id)?.closed}
+        active={edge.room !== undefined && active !== undefined && edge.room.room === active.room && edge.room.battle === active.battle} />)
+        : <><MapTrail id="bridge-approach" path={'M400 430V'+OUTDOOR_AREA_EXIT.y*4.2}/>
+          {rooms.map(node => <MapTrail key={node.id} id={'bridge-'+node.id} path={route(node)} closed={node.closed} />)}</>}
     </g>
-    <rect className="bridge-deck-shadow" x="352" y="207" width="116" height="165" rx="7"/>
-    <rect className="bridge-deck" x="345" y="200" width="110" height="165" rx="5"/>
-    <rect x="352" y="204" width="96" height="155" fill={'url(#' + id + 'pavers)'}/>
-    <path className="bridge-rail-shadow" d="M344 207v151m112-151v151"/>
-    <path className="bridge-rail" d="M344 200v158m112-158v158"/>
-    {[203, 239, 275, 311, 347].map(y => <g key={y} className="bridge-post"><rect x="337" y={y} width="14" height="13"/><rect x="449" y={y} width="14" height="13"/></g>)}
-    <path className="bridge-deck-route" d="M400 361V203"/>
-    {rooms.some(node => node.fork !== undefined) && <g className="bridge-junction"><path d="M400 191v-29m-21 9h43l-8-7m8 7-8 7m-35-7 8-7m-8 7 8 7"/></g>}
-    {rooms.map(node => <g key={node.id} data-closed={node.closed || undefined}>
-      <g transform={'translate(' + node.x * 8 + ' ' + node.y * 4.2 + ')'}>
-        <path className="bridge-destination-shadow" d="M-30 13h60v12h-60Z"/>
-        {node.destination?.heal ? <g className="bridge-destination"><path d="M-22-2V-22L0-36l22 14v20M-25-20h50M-15-11h30M-16 9h32"/><path d="M-7-2v-9H7v9"/></g>
-          : <g className="bridge-destination"><path d="M-25-4v-23h50v23M-25-19h50M-7-27v23M7-27v23"/><path d="M-29-27l5-7h48l5 7Z"/></g>}
-        {node.closed && <path className="bridge-blocked" d="m-22-28 44 27m0-27L-22-1"/>}
-      </g>
+    <path d="M371 201h64v170h-64z" fill="#233636" opacity=".48" transform="translate(7 5)"/>
+    <path d="M364 233l10-13h52l10 13-9 10h-54Zm0 50 10-13h52l10 13-9 10h-54Zm0 49 10-13h52l10 13-9 10h-54Z" fill="#716555" stroke="#4c4034" strokeWidth="1.5"/>
+    <path d="M367 360l8-17V216l-8-13h66l-8 13v127l8 17Z" fill={'url(#'+id+'stone)'} stroke="#4d4135" strokeWidth="2"/>
+    <path d="M376 209h48v146h-48z" fill={'url(#'+id+'masonry)'}/>
+    <path d="M369 204l7 13v126l-7 15m62-154-7 13v126l7 15" fill="none" stroke="#e0ceaa" strokeWidth="3"/>
+    <path className="bridge-deck-route" d="M400 359V203"/>
+    {[212,248,282,316,351].map(y => <g key={y} fill="#b8a88a" stroke="#625443" strokeWidth="1"><rect x="370" y={y} width="8" height="6" rx="1"/><rect x="422" y={y} width="8" height="6" rx="1"/></g>)}
+    {rooms.filter(node => node.label !== 'Curio' && node.id.startsWith('roadside-')).map(node => <CurioLandmark key={node.id} type="healer"
+      x={node.x * 8 + 29} y={node.y * 4.2 - 1} closed={node.closed}/>)}
+    {rooms.filter(node => node.label !== 'Curio' && node.fork !== undefined).map(node => <g key={node.id} data-closed={node.closed || undefined}
+      transform={'translate('+node.x*8+' '+(node.y*4.2-19)+')'} className="bridge-landmark">
+      <ellipse cx="3" cy="6" rx="22" ry="6"/>
+      {node.destination?.heal ? <><path fill="#8f8066" d="M-18 2h36l-3 5h-30Z"/><path fill="#c7b397" d="M-13 2v-14L0-24l13 12V2Z"/><path fill="#66614a" d="M-16-12 0-27l16 15-3 2L0-21l-13 11Z"/><path fill="#514438" d="M-4 2v-7a4 4 0 0 1 8 0v7Z"/><path fill="none" stroke="#e2c47a" d="M0-18v5m-2-3h4"/></>
+        : <><path fill="#a48b65" d="M-18-12h36V4h-36Z"/><path fill="#635444" d="M-22-12l7-12h30l7 12-4 2h-36Z"/><path fill="none" d="M-13-15h26m-26 9h26m-21 0V2m16-8v8"/><path fill="#684933" d="M-4 4v-9h8v9Z"/></>}
     </g>)}
-    {[{x:70,y:82},{x:135,y:393},{x:661,y:167},{x:727,y:390},{x:305,y:47},{x:582,y:395}].map(({x,y}) => <g key={x} transform={'translate(' + x + ' ' + y + ')'} className="river-willow"><ellipse cx="6" cy="17" rx="31" ry="12"/><path d="M0 18V-15m0 14-20-14m20 7 18-16"/><path d="M-28-8q-4-30 23-31 25-9 35 23L20 2 4-6-12 1Z"/></g>)}
-    <g className="river-reeds"><path d="M45 343v-19m0 11-8-9m8 15 9-13M600 205v-21m0 11-10-8m10 13 8-12M246 337v-19m0 11-8-9m8 16 9-13M749 330v-20m0 11-8-9m8 16 9-13"/></g>
-    <g className="river-stones"><ellipse cx="99" cy="224" rx="15" ry="8"/><ellipse cx="118" cy="232" rx="9" ry="5"/><ellipse cx="687" cy="341" rx="18" ry="8"/><ellipse cx="711" cy="333" rx="10" ry="6"/></g>
   </svg>;
 }

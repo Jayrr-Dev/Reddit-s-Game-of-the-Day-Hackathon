@@ -122,6 +122,8 @@ export type Combatant = {
   legacyCombatSkills?: true;
   /** Previously issued Story runs keep Arcane Focus's original Magic accuracy. */
   legacyArcaneFocus?: true;
+  /** Preserve damage math when replaying a Story run issued before elemental hit scaling. */
+  legacyElementalScaling?: true;
   /** Local Illusion Training only; never set by a run or replay. */
   trainingImmortal?: true;
   borrowedStats?: import('./borrowedPowers.ts').BorrowedStats;

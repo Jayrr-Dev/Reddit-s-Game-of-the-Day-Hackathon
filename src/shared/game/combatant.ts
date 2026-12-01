@@ -160,8 +160,11 @@ export const elementalStacks = (amount: number, status: StatusId, attacker?: Com
   return percent ? Math.round((amount * (100 + percent)) / 100) : amount;
 };
 
+/** Only direct Fire, Ice and Lightning hits count as elemental damage. */
+export const isDamageElement = (element?: MagicElement): boolean => !!element && element !== 'healing';
+
 export const elementalDamageFactor = (attacker: Combatant | undefined, element?: MagicElement): number =>
-  element && element !== 'healing' && !usesLegacyArcaneFocus(attacker) ? (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100 : 1;
+  isDamageElement(element) && !usesLegacyArcaneFocus(attacker) ? (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100 : 1;
 
 /**
  * How many stacks of `status` land: the base, plus the attacker's Bane
@@ -206,13 +209,22 @@ export const offensiveBonus = (attacker: Combatant, type?: CardType) => {
   }
 };
 
-const traitDamage = (
+/** A direct elemental hit also gets Magic Damage, without counting it twice on spells. */
+export const directHitBonus = (attacker: Combatant, type?: CardType, element?: MagicElement) => {
+  const native = offensiveBonus(attacker, type);
+  if (type === 'magic' || !isDamageElement(element) || attacker.legacyElementalScaling) return native;
+  const magic = offensiveBonus(attacker, 'magic');
+  return { percent: native.percent + magic.percent, flat: native.flat + magic.flat };
+};
+
+export const directHitTraitDamage = (
   base: number,
   attacker: Combatant,
   type: CardType | undefined,
-  hits: number
+  hits: number,
+  element?: MagicElement,
 ) => {
-  const { percent, flat } = offensiveBonus(attacker, type);
+  const { percent, flat } = directHitBonus(attacker, type, element);
   return (base * (100 + percent)) / 100 + Math.floor(flat / Math.max(1, hits));
 };
 
@@ -311,10 +323,10 @@ export const totalAfflictionStacks = (target: Combatant): number =>
   (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).reduce((total, id) =>
     total + (STATUS_IS_AFFLICTION[id] ? Math.max(0, target.statuses[id]) : 0), 0);
 
-/** Reap's damage: the target's Hex times `multiplier`, then spell bonuses. */
+/** Reap intentionally converts boosted Hex into a spell hit; ordinary hits never do. */
 export const reapDamage = (hex: number, multiplier: number, attacker: Combatant) =>
   Math.floor(
-    traitDamage(afflictionDamage(hex * multiplier, attacker), attacker, REAP_SCALING_TYPE, 1)
+    directHitTraitDamage(afflictionDamage(hex * multiplier, attacker), attacker, REAP_SCALING_TYPE, 1)
   ) + typeBonus(attacker, REAP_SCALING_TYPE);
 
 export const buffedAttackDamage = (
@@ -327,7 +339,7 @@ export const buffedAttackDamage = (
   element?: MagicElement,
 ): number => {
   const withBuffs =
-    traitDamage(base, attacker, type, hits) +
+    directHitTraitDamage(base, attacker, type, hits, element) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
   return Math.max(0, Math.floor(withBuffs * boost * elementalDamageFactor(attacker, element)));
@@ -344,7 +356,7 @@ export const attackDamage = (
   debuffBonus = 0
 ): number => {
   const withWrath =
-    traitDamage(base, attacker, type, hits) +
+    directHitTraitDamage(base, attacker, type, hits, element) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
   const scaled = withWrath * factor * elementalDamageFactor(attacker, element);

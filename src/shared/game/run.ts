@@ -26,26 +26,27 @@ import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type Borrowe
 import { combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { LOCAL_VILLAGE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
+import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
 import { mainRouteVaultCache, VAULT_CACHE_GOAL } from './vaultCaches.ts';
 import { areaBranches, branchClosed, villageLane } from './areaBranches.ts';
 import { BATTLE_WAVES, battleRewardMultiplier, EXPLORE_RESUPPLY_FRACTION } from './battleTiers.ts';
 import { regionBattleXp } from './regionBalance.ts';
 import { buildEndlessWaves } from './endlessWaves.ts';
 import { canChooseRegion, isRegionChoice, type RegionChoice } from './regionRoutes.ts';
-import { regionIndexOf, mightAt, routeOptions, stopSeed, type Stop } from './kingdom.ts';
+import { regionIndexOf, regionName, mightAt, routeOptions, stopSeed, type Stop } from './kingdom.ts';
 import { isMovementId, move } from './movement.ts';
 import { isSinId, secretAftermath, secretUnlocked, SHRINE_WAVE_FROST, SUN_TRIAL_TURNS, type SecretProgress, type SinId } from './secretEncounters.ts';
 import { goldRewardFor, type GoldVictory } from './gold.ts';
-import { ENVY_SHOP_SLOTS, rollSinCurio, rollSinCurioStock, type SinCurioOffer, type SinCurioScene } from './sinCurios.ts';
+import { ENVY_SHOP_SLOTS, isSlothAtBlacksmith, rollBlacksmithStock, rollSinCurio, rollSinCurioStock, type SinCurioOffer, type SinCurioScene } from './sinCurios.ts';
 import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 import { ringInventory, type ShopRingId } from './ringShop.ts';
 import { appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
 import { nextInt, pickDistinct, pickOne } from './rng.ts';
-import { rollOffers, rollStoryPreviewOffers } from './rewards.ts';
-import { isUniqueInDeck } from './unique.ts';
+import { rollBossCardOffers, rollOffers, rollStoryPreviewOffers, type BossCardRarity } from './rewards.ts';
+import { isUniqueCard, isUniqueInDeck } from './unique.ts';
 import {
   CHAMPION_VICTORY_HEAL,
   GRAVE_HEAL_FRACTION,
@@ -58,6 +59,9 @@ import {
 } from './rules.ts';
 import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts';
 import { deckWithout } from './uses.ts';
+import { battleNeedsRest, CAMPFIRE_ROOM, outdoorCampfireAvailable, restHealPercent, REST_AMBUSH_PERCENT, REST_MINIMUM_DECK, REST_STASH_CAPACITY, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
+import { buildBranchSkirmish } from './conquestAreas.ts';
+import { drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
 
 // --- TYPES ---
 export type RunStats = {
@@ -67,22 +71,29 @@ export type RunStats = {
   turns: number;
 };
 
+type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[] };
+type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
+
 export type RunPhase =
   | { kind: 'route'; options: Stop[] }
   | { kind: 'combat'; stop: Stop; combat: CombatState }
-  | { kind: 'reward'; offers: CardId[]; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId }
+  | { kind: 'reward'; offers: CardId[]; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId; bossCardRarity?: BossCardRarity; sealsKingdom?: true }
   | { kind: 'grave' }
-  | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[] }
+  | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[];
+      blacksmith?: { sloth: boolean; revealed?: CardId } }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
   | { kind: 'altar'; offers: CardId[] }
-  | { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[] }
+  | CampPhase
+  | RestPhase
   | { kind: 'sealing'; source: 'champion'; bossLoot?: BossEquipmentId }
   | { kind: 'conquered' }
   | { kind: 'fallen'; battlefield?: { stop: Stop; combat: CombatState } };
 
 type AreaProgress = {
-  branchRules?: 7 | 8 | 9 | 10;
+  branchRules?: 7 | 8 | 9 | 10 | 11 | 12 | 13;
   branchWon?: { battle: number; room: number };
+  separateBossWave?: true;
+  restAmbush?: { area: AreaProgress; phase: RestPhase };
   branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
   site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean; approach?: AreaApproach;
   waveRefillPending?: boolean;
@@ -106,9 +117,11 @@ export type RunState = {
   baseMaxHp?: number;
   pandoraEffect?: PandoraRunEffect;
   deckImbues?: CopyImbues;
+  restStash?: StashedCard[];
   carriedCards?: CardId[];
   promisedToGreed?: CardId;
   foundHexBox?: true;
+  curioEventsSeen?: readonly string[];
   sealedHexCard?: CardId;
   storyRingUnlocked?: number | undefined;
   character: CharacterState;
@@ -183,6 +196,8 @@ export type RunAction =
   | { type: 'closeBorrowedPowers' }
   | { type: 'finishSealing' }
   | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true }
+  | { type: 'restSite'; choice: 'rest' | 'explore' | 'continue' | 'takeCard' | 'leaveCard' }
+  | { type: 'restSite'; choice: 'stash'; indices: number[] }
   | { type: 'roomReward'; take: boolean }
   | PlayCardAction
   | SkipWaitAction
@@ -274,9 +289,14 @@ const advanceToNextStop = (state: RunState): RunState => {
   };
 };
 
-/** Starts a location's next battle; wave changes inside it never reset combat. */
+/** Starts a location's next battle or a fresh wave after a reset. */
 export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
-  const first = area.battles[area.battle]!.waves[0]!;
+  const battle = area.battles[area.battle]!;
+  if ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battleNeedsRest(battle) &&
+      battle.waves.length === 1 && !area.separateBossWave) {
+    return openRestSite({ ...state, area: { ...area, separateBossWave: true } }, { kind: 'rest-site', style: 'campfire' });
+  }
+  const first = battle.waves[area.wave]!;
   const combat = startCombat({
     hp: state.hp, maxHp: state.maxHp, deck: state.deck,
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
@@ -287,12 +307,14 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...((state.conquestVersion ?? 0) >= 4 && { campaignRules: true }),
     ...((state.conquestVersion ?? 0) < 4 && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyCombatSkills: true }),
     ...(!state.spoilsFive && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyArcaneFocus: true }),
-    seed: stopSeed(state.dailyKey, 'area-battle:' + area.stop.optionIndex + ':' + area.battle, state.stop),
+    legacyElementalScaling: area.battles[area.battle]?.finish !== 'endless-boss' && (state.conquestVersion ?? 0) < ELEMENTAL_HIT_CONQUEST_VERSION,
+    seed: stopSeed(state.dailyKey, 'area-battle:' + area.stop.optionIndex + ':' + area.battle +
+      ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && area.wave > 0 ? ':wave:' + area.wave : ''), state.stop),
     usesSpent: state.usesSpent,
     ...(state.deckImbues && { copyImbues: state.deckImbues }),
   });
-  const secretTrial = area.site.kind === 'secret' && area.battle === 0;
-  const heroes = area.site.kind === 'secret' ? combat.heroes.map(markSecretRetreat) : combat.heroes;
+  const secretTrial = area.site.kind === 'secret' && area.battle === 0 && !area.restAmbush;
+  const heroes = area.site.kind === 'secret' && !area.restAmbush ? combat.heroes.map(markSecretRetreat) : combat.heroes;
   const sunTrial = secretTrial && area.site.secretBoss === 'holyDragon';
   const player = secretTrial && area.site.secretBoss === 'sloth' ? shrineFrost(combat.player) : combat.player;
   return { ...state, area, phase: { kind: 'combat', stop: area.stop, combat: {
@@ -323,6 +345,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
   const combat = startCombat({
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
     legacyArcaneFocus: !state.spoilsFive,
+    legacyElementalScaling: (state.conquestVersion ?? 0) < ELEMENTAL_HIT_CONQUEST_VERSION,
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     traits: state.character.traits,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
@@ -384,7 +407,9 @@ const settleCombat = (
   if (!afterRespite && state.phase.kind === 'combat' && combat === state.phase.combat) return state;
   if (outcome === 'ongoing') return { ...state, phase: { kind: 'combat', stop, combat } };
   const won = outcome === 'won';
-  if (won && !afterRespite && area && battle && ((state.conquestVersion ?? 0) >= 3 || battle.finish === 'endless-boss') &&
+  const resets = area && battle && storyWaveResets(state, area, battle);
+  if (won && !afterRespite && area && battle && (((state.conquestVersion ?? 0) >= 3 &&
+      (state.conquestVersion ?? 0) < MAP_VISITS_CONQUEST_VERSION) || battle.finish === 'endless-boss') &&
       (area.wave + 1) % BATTLE_WAVES.skirmish === 0) {
     return { ...state, area: { ...area, respite: {} }, phase: { kind: 'combat', stop, combat } };
   }
@@ -398,7 +423,7 @@ const settleCombat = (
 
   const isRegionBoss = battle ? battle.finish === 'region-boss' : stop.kind === 'champion';
   const source = battle ? battle.finish === 'elite' ? 'elite' : 'champion' : rewardSourceOf(stop);
-  const stats = tallyFight(state.stats, combat, won, isRegionBoss, (area?.waveBase ?? 0) + (area?.wave ?? 0) + Number(won));
+  const stats = tallyFight(state.stats, combat, won, isRegionBoss, (area?.waveBase ?? 0) + (area?.separateBossWave || resets ? 0 : area?.wave ?? 0) + Number(won));
   if (!won) return finishRun({ ...state, hp: 0, stats }, { stop, combat });
 
   const waves = battle?.waves.length;
@@ -413,9 +438,13 @@ const settleCombat = (
   const copies = combat.copies;
   const survivors = state.deck.map((_, index) => index).filter(index => !copies?.destroyed.includes(index));
   const deck = copies ? survivors.map(index => state.deck[index]!) : deckWithout(state.deck, combat.exhausted);
-  const foundCards = area?.finds?.filter(id => !isUniqueInDeck(deck, id)) ?? [];
+  const foundCards = area?.finds?.filter(id => !runOwnsUnique(state, deck, id)) ?? [];
   const rewardedDeck = [...deck, ...foundCards];
   const deckImbues = copies ? remapImbues(copies.gifts, survivors) : undefined;
+  if (area?.restAmbush) {
+    return { ...state, area: area.restAmbush.area, phase: area.restAmbush.phase, hp: combat.player.hp,
+      stats, character, deck, ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : {} };
+  }
   if (area?.branchCombat) {
     const { branchCombat, ...progress } = area;
     const restored = { ...progress, battle: branchCombat.battle, wave: branchCombat.wave,
@@ -444,7 +473,14 @@ const settleCombat = (
   }
   const rewardSeed = stopSeed(state.dailyKey, rewardKey, state.stop);
   const storyPreview = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss';
-  const offers = storyPreview
+  const bossCardRarity = (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION
+    ? battle?.finish === 'region-boss' ? 'legendary' : battle?.finish === 'location-boss' ? 'epic' : undefined
+    : undefined;
+  const offers = bossCardRarity
+    ? rollBossCardOffers(rewardSeed, bossCardRarity, regionIndexOf(state.stop), {
+        starter: state.rewardStarter, skillPicks: state.character.skillPicks, deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies,
+      })
+    : storyPreview
     ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
         exclude: rare ? [rare] : [], starter: state.rewardStarter, skillPicks: state.character.skillPicks,
         deck: rewardedDeck, specialImbues: !!copies, ...(state.spoilsFive && { offerCount: 5 }),
@@ -469,9 +505,11 @@ const settleCombat = (
     goldVictories: [...state.goldVictories, { stop: state.stop, encounter: source, ...(area && { battle: area.battle }),
       ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }),
       ...(campaignXp !== undefined && { xp: campaignXp }), ...(bossGoldPenalty && { bossGoldPenalty }) }],
-    phase: isFinale ? { kind: 'sealing', source: 'champion', ...(bossLoot && { bossLoot: bossLoot.id }) }
+    phase: isFinale && !bossCardRarity ? { kind: 'sealing', source: 'champion', ...(bossLoot && { bossLoot: bossLoot.id }) }
       : { kind: 'reward', offers: rare ? [rare, ...offers.filter(id => id !== rare)].slice(0, offers.length) : offers,
         ...(aftermath && { secretAftermath: aftermath, rerolled: true }),
+        ...(bossCardRarity && { bossCardRarity }),
+        ...(isFinale && { sealsKingdom: true }),
         source, leveledUp: levelsGained > 0, ...(bossLoot && { bossLoot: bossLoot.id }),
         ...(levelsGained > 1 && { levelsGained }), ...(bonusImbue && { bonusImbue }),
         ...(foundCards.length && { foundCards }) },
@@ -487,9 +525,14 @@ const takeOffer = (
   offers: CardId[],
   offerIndex: number | null
 ): RunState => {
+  if (offerIndex !== null && offers[offerIndex] === undefined && state.phase.kind === 'reward' && state.phase.bossCardRarity) return state;
   const picked = offerIndex === null ? undefined : offers[offerIndex];
-  const canAdd = picked !== undefined && !isUniqueInDeck(state.deck, picked);
+  const canAdd = picked !== undefined && !runOwnsUnique(state, state.deck, picked);
   const deck = canAdd ? [...state.deck, picked] : state.deck;
+  if (state.phase.kind === 'reward' && state.phase.sealsKingdom) {
+    const { bossLoot } = state.phase;
+    return { ...state, deck, phase: { kind: 'sealing', source: 'champion', ...(bossLoot && { bossLoot }) } };
+  }
   return state.area && state.area.battles[state.area.battle]?.finish !== 'endless-boss'
     ? { ...state, deck, phase: { kind: 'area-camp', explored: 0 } }
     : advanceToNextStop({ ...state, deck });
@@ -505,10 +548,31 @@ function shrineFrost(player: CombatState['player']): CombatState['player'] {
   return { ...player, statuses: { ...player.statuses, frost: player.statuses.frost + SHRINE_WAVE_FROST } };
 }
 
+/** Story fights reset turn, resources and afflictions, but not HP or destroyed cards. */
+const storyWaveResets = (state: RunState, area: AreaProgress, battle: AreaBattle) =>
+  (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battle.finish === 'elite' && area.site.kind !== 'secret';
+
 function acceptNextWave(state: RunState): RunState {
   const { area, phase } = state;
   if (phase.kind !== 'combat' || !area?.wavePending) return state;
-  return spawnReinforcements(state, area, phase, area.wave + 1);
+  const next = area.wave + 1;
+  const battle = area.battles[area.battle];
+  if ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battleNeedsRest(battle) && next === battle!.waves.length - 1) {
+    return restAfterBossApproach(state, area, phase.combat, next);
+  }
+  if (battle && storyWaveResets(state, area, battle)) {
+    const { combat } = phase;
+    const copies = combat.copies;
+    const survivors = state.deck.map((_, index) => index).filter(index => !copies?.destroyed.includes(index));
+    const deck = copies ? survivors.map(index => state.deck[index]!) : deckWithout(state.deck, combat.exhausted);
+    const { wavePending: _wavePending, waveRefillPending: _waveRefillPending, ...progress } = area;
+    return beginAreaBattle({ ...state, hp: combat.player.hp, deck,
+      ...(copies && { deckImbues: remapImbues(copies.gifts, survivors) }),
+      usesSpent: {},
+      stats: tallyFight(state.stats, combat, true, false, 1),
+    }, { ...progress, wave: next });
+  }
+  return spawnReinforcements(state, area, phase, next);
 }
 
 /** Preserve the current turn unless the last wave ended before its next refill. */
@@ -592,7 +656,7 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
     if (action.type !== 'pickCard') return state;
     const card = action.offerIndex === null ? undefined : offers[action.offerIndex];
     if (action.offerIndex !== null && !card) return state;
-    return continueOnslaught(state, area, phase, card && !isUniqueInDeck(state.deck, card) ? card : undefined);
+    return continueOnslaught(state, area, phase, card && !runOwnsUnique(state, state.deck, card) ? card : undefined);
   }
   if (action.type !== 'battleRespite') return state;
   const { choice } = action;
@@ -627,9 +691,106 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   return settleCombat({ ...state, area: nextArea }, phase.stop, healed, true);
 }
 
+
+/** A temporary stash must not allow a second copy of a Unique card. */
+function runOwnsUnique(state: Pick<RunState, 'restStash'>, deck: readonly CardId[], id: CardId): boolean {
+  return isUniqueInDeck(deck, id) || (isUniqueCard(id) && state.restStash?.some(card => card.id === id) === true);
+}
+
+/** Recover all reserved copies at the next rest site, keeping each copy's Imbues. */
+function openRestSite(state: RunState, phase: RestPhase): RunState {
+  const { restStash, ...run } = state;
+  if (!restStash?.length) return { ...run, phase };
+  const deckImbues = { ...run.deckImbues };
+  restStash.forEach((card, index) => {
+    if (card.imbues?.length) deckImbues[run.deck.length + index] = card.imbues;
+  });
+  return { ...run, phase: { ...phase, returned: restStash.length }, deck: [...run.deck, ...restStash.map(card => card.id)],
+    ...(run.deckImbues && { deckImbues }) };
+}
+
+/** Settle the lead-up before resetting combat for the boss proper. */
+function restAfterBossApproach(state: RunState, area: AreaProgress, combat: CombatState, wave: number): RunState {
+  const copies = combat.copies;
+  const survivors = state.deck.map((_, index) => index).filter(index => !copies?.destroyed.includes(index));
+  const deck = copies ? survivors.map(index => state.deck[index]!) : deckWithout(state.deck, combat.exhausted);
+  const { wavePending: _wavePending, waveRefillPending: _waveRefillPending, ...progress } = area;
+  return openRestSite({ ...state, area: { ...progress, wave, separateBossWave: true }, hp: combat.player.hp, deck,
+    ...(copies && { deckImbues: remapImbues(copies.gifts, survivors) }),
+    usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : {},
+    stats: tallyFight(state.stats, combat, true, false, wave),
+  }, { kind: 'rest-site', style: 'campfire' });
+}
+
+/** Resolve exactly one preparation action; a display-only outcome can then be dismissed. */
+function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'restSite' }>): RunState {
+  const { phase, area } = state;
+  if (phase.kind !== 'rest-site' || !area || (state.conquestVersion ?? 0) < MAP_VISITS_CONQUEST_VERSION) return state;
+  const finish = (next: RunState): RunState => phase.resume
+    ? { ...next, phase: phase.resume } : beginAreaBattle(next, area);
+  if (phase.outcome) {
+    if (phase.outcome.cardOffer) {
+      if (action.choice !== 'takeCard' && action.choice !== 'leaveCard') return state;
+      const { cardOffer, ...outcome } = phase.outcome;
+      return { ...state, deck: action.choice === 'takeCard' && !runOwnsUnique(state, state.deck, cardOffer)
+        ? [...state.deck, cardOffer] : state.deck, phase: { ...phase, outcome } };
+    }
+    return action.choice === 'continue' ? finish(state) : state;
+  }
+  const outcome = (title: string, detail: string, change: Partial<RunState> = {}): RunState =>
+    ({ ...state, ...change, phase: { ...phase, outcome: { title, detail } } });
+  if (action.choice === 'rest') {
+    const hp = Math.min(state.maxHp, state.hp + Math.ceil(state.maxHp * restHealPercent(state, phase.style) / 100));
+    return outcome('Rested', 'Recovered ' + (hp - state.hp) + ' HP.', { hp });
+  }
+  if (action.choice === 'stash') {
+    const selected = new Set(action.indices);
+    if (!selected.size || selected.size !== action.indices.length || selected.size > REST_STASH_CAPACITY ||
+        state.deck.length - selected.size < REST_MINIMUM_DECK ||
+        action.indices.some(index => !isIndex(index) || index >= state.deck.length)) return state;
+    const kept = state.deck.map((_, index) => index).filter(index => !selected.has(index));
+    const restStash = action.indices.map(index => {
+      const imbues = state.deckImbues?.[index];
+      return { id: state.deck[index]!, ...(imbues && { imbues }) };
+    });
+    return outcome('Deck prepared', 'Stashed ' + selected.size + (selected.size === 1 ? ' card' : ' cards') + ' until the next rest site.',
+      { deck: kept.map(index => state.deck[index]!), restStash,
+        ...(state.deckImbues && { deckImbues: remapImbues(state.deckImbues, kept) }) });
+  }
+  if (action.choice !== 'explore') return state;
+  const seed = stopSeed(state.dailyKey, 'rest-site:' + area.site.name + ':' + area.battle + ':' + (phase.resume?.visited?.at(-1) ?? 'boss'), state.stop);
+  const [risk, eventSeed] = nextInt(seed, 100);
+  if (risk < REST_AMBUSH_PERCENT) {
+    const skirmish = buildBranchSkirmish(eventSeed, state.stop, 0, true);
+    return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0, battles: [...area.battles, skirmish],
+      restAmbush: { area, phase: { ...phase, outcome: { title: 'Ambush survived', detail: 'The camp is safe again.' } } } });
+  }
+  const keepsake = equipmentItem(PILGRIM_HEARTH);
+  const innTriggers = [
+    ...(keepsake && !state.character.inventory.some(item => item.id === keepsake.id) ? ['keepsake' as const] : []),
+    ...(state.stop >= 3 && !state.foundHexBox ? ['hex-box' as const] : []),
+  ];
+  const [triggerRoll, triggerSeed] = nextInt(eventSeed, 100);
+  const triggered = phase.style === 'inn' && innTriggers.length > 0 && triggerRoll < REST_AMULET_FIND_PERCENT
+    ? pickOne(triggerSeed, innTriggers)[0] : undefined;
+  if (triggered === 'keepsake' && keepsake) {
+    return outcome('Pilgrim Hearth found', 'An amulet hangs beside the hearth. Resting restores an extra 10% of max HP while you wear it.',
+      { character: { ...state.character, inventory: [...state.character.inventory, { id: keepsake.id, name: keepsake.name, slot: keepsake.slot }] } });
+  }
+  if (triggered === 'hex-box') return outcome('The Unclaimed Reliquary',
+    'Behind a loose stone you find a Hex Box, still held shut by a red seal.', { foundHexBox: true });
+  const draw = drawCurioEvent({ site: area.site, regionName: regionName(regionIndexOf(state.stop)) }, state.curioEventsSeen ?? [], eventSeed);
+  const curio = draw.room;
+  const hp = Math.min(state.maxHp, state.hp + (curio.heal ? healingAmount(Math.ceil(state.maxHp * curio.heal), state.character) : 0));
+  const cardOffer = curio.reward && rollOffers(eventSeed, curio.reward, [], state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues)
+    .find(id => !runOwnsUnique(state, state.deck, id));
+  return { ...state, hp, curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], draw.id), phase: { ...phase, outcome: { title: curio.title,
+    detail: curio.detail + (hp > state.hp ? ' Recovered ' + (hp - state.hp) + ' HP.' : ''), ...(cardOffer && { cardOffer }) } } };
+}
+
 /** Continue deeper into this site, leave for the map, or complete the campaign. */
 function leaveCamp(state: RunState, area: AreaProgress): RunState {
-  const { pushes: _pushes, finds: _finds, ...progress } = area;
+  const { pushes: _pushes, finds: _finds, separateBossWave: _separateBossWave, ...progress } = area;
   if (area.battle + 1 < area.battles.length) return beginAreaBattle(state, { ...progress, battle: area.battle + 1, wave: 0 });
   if (area.site.kind === 'secret') return { ...state, area: undefined, phase: { kind: 'route', options: optionsFor(state, state.stop) } };
   const region = regionIndexOf(state.stop);
@@ -661,21 +822,34 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
   });
   const lane = battle.villageStage === 'approach' ? villageLane(visited, branches) : undefined;
   if (choice === 'continue') return lane?.canContinue ? leaveCamp(state, area) : state;
+  const oneWay = oneWayOutdoorRoutes(area.site, state.conquestVersion);
+  const isCampfire = (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && pickedRoom === CAMPFIRE_ROOM
+    && outdoorCampfireAvailable(area.site, area.battles, area.battle) && area.approach === undefined;
   const originalCount = pickedRoom === undefined && !branches.length ? battle.rooms : areaVisitCount(area.site, battle);
   const count = branches.length ? Math.max(originalCount, ...branches.map(branch => branch.room + 1)) : originalCount;
   const roomIndex = pickedRoom ?? (area.battle === 0 ? area.approach : undefined) ?? Array.from({ length: count }, (_, index) => index)
     .find(index => !visited.includes(index) && !branchClosed(branches, index, visited)
+      && (!oneWay || !outdoorSideRouteClosed(index, visited))
       && (!lane || (lane.building === undefined ? index < 3 : index === lane.branch?.room)));
   const roadside = chooseReward && pickedRoom !== undefined
     ? roadsideCurios(area.site, area.battles, state.conquestVersion).find(node => node.battle === area.battle && node.room === roomIndex)?.destination : undefined;
   const cache = chooseReward && pickedRoom !== undefined
     ? mainRouteVaultCache(area.site, area.battles, state.stop, state.conquestVersion) : undefined;
   const mainCache = cache?.room === roomIndex && cache?.battle === area.battle ? cache?.destination : undefined;
-  if (roomIndex === undefined || !isIndex(roomIndex) || (!roadside && !mainCache && roomIndex >= count) || visited.includes(roomIndex)) return state;
-  if (branchClosed(branches, roomIndex, visited)) return state;
+  if (roomIndex === undefined || !isIndex(roomIndex) || (!roadside && !mainCache && !isCampfire && roomIndex >= count) || visited.includes(roomIndex)) return state;
+  if (branchClosed(branches, roomIndex, visited) || (oneWay && outdoorSideRouteClosed(roomIndex, visited))) return state;
   if (lane && (lane.building === undefined ? roomIndex >= 3 : roomIndex !== lane.branch?.room)) return state;
   if (area.battle === 0 && area.approach !== undefined && roomIndex !== area.approach) return state;
   if (area.site.kind === 'secret') return state;
+  if (isCampfire || ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && areaTerrain(area.site) === 'village' && roomIndex === 0)) {
+    return openRestSite(state, { kind: 'rest-site', style: isCampfire ? 'campfire' : 'inn',
+      resume: { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex] } });
+  }
+  if ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && areaTerrain(area.site) === 'village' && roomIndex === 1) {
+    const seed = stopSeed(state.dailyKey, 'blacksmith:' + state.attempt + ':' + area.site.name, state.stop);
+    return { ...state, phase: { kind: 'sin-curio', sin: 'sloth', explored: phase.explored + 1, visited: [...visited, roomIndex],
+      blacksmith: { sloth: isSlothAtBlacksmith(seed + 17) }, offers: rollBlacksmithStock(seed) } };
+  }
   const branch = branches.find(candidate => candidate.room === roomIndex);
   if (branch?.skirmish && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
     return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
@@ -686,20 +860,28 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
   const progress = state.secretProgress;
   const vaultCacheStops = mainCache ? [...new Set([...(progress?.vaultCacheStops ?? []), state.stop])] : undefined;
   const keyFound = vaultCacheStops?.length === VAULT_CACHE_GOAL && progress?.vaultCacheStops?.length !== VAULT_CACHE_GOAL;
+  const eventLibraryRules = (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
+  const authoredBuilding = roomIndex < 3 && areaTerrain(area.site) === 'village'
+    && (pickedRoom !== undefined || eventLibraryRules);
   const generated = mainCache && vaultCacheStops ? {
     ...mainCache, detail: keyFound ? 'Beneath the card lies a brass key to the Gilded Vault.' :
       mainCache.detail + ' Main-path caches opened: ' + vaultCacheStops.length + '/' + VAULT_CACHE_GOAL + '.',
     ...(keyFound && { vaultKey:true as const }),
   } : roadside ?? branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle,
     { ...battle, rooms: originalCount }, roomIndex, !!state.deckImbues && !state.promisedToGreed,
-    pickedRoom !== undefined && areaTerrain(area.site) === 'village');
+    authoredBuilding);
   const region = regionIndexOf(state.stop);
   const clueRoom = !!progress && area.site.kind !== 'capital' && area.battle === 0 && roomIndex === 0;
   const findsSeed = clueRoom && region === 2 && !progress?.seed;
   const findsFragment = clueRoom && region === 5 && (progress?.fragments ?? 0) < 3;
+  const randomCurio = eventLibraryRules
+    && !authoredBuilding && !mainCache && !generated.secret && !generated.greed && !findsSeed && !findsFragment
+    ? drawCurioEvent({ site: area.site, regionName: regionName(region) }, state.curioEventsSeen ?? [],
+      stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop))
+    : undefined;
   const event: RoomEvent = findsSeed ? { title: 'Druid’s Seed', detail: 'A living seed lies buried under the floor.', secret: true }
     : findsFragment ? { title: 'Star Fragment', detail: 'A sliver of starlight cuts through the dark.', secret: true }
-    : generated;
+    : randomCurio?.room ?? generated;
   const secretProgress = progress && {
     ...progress,
     ...(region === 0 && event.greed && (state.conquestVersion ?? 0) < VAULT_CACHE_CONQUEST_VERSION && { door: true as const }),
@@ -711,13 +893,14 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
   const hp = Math.min(state.maxHp, state.hp + heal);
   const seed = stopSeed(state.dailyKey, 'room-card:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
   const card = event.reward ? rollOffers(seed, event.reward, [], state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues)
-    .find(id => !isUniqueInDeck(state.deck, id)) : undefined;
+    .find(id => !runOwnsUnique(state, state.deck, id)) : undefined;
   const result = card ? 'Found: ' + getCard(card).name : event.heal ? 'Recovered ' + (hp - state.hp) + ' HP' : undefined;
   const room = { ...event, ...(result && { result }), ...(card && chooseReward && { cardOffer: card }) };
   const visits = { explored: phase.explored + 1, event: room,
     ...((branches.length || pickedRoom !== undefined || area.approach !== undefined || phase.visited) && { visited: [...visited, roomIndex] }) };
   // Existing reward and secret-room results retain priority, including Greed's old card bargain.
-  const sin = (state.conquestVersion ?? 0) >= 5 && !event.secret && !event.greed && !event.heal && !event.reward
+  const sin = (state.conquestVersion ?? 0) >= 5
+    && (!eventLibraryRules || authoredBuilding) && !event.secret && !event.greed && !event.heal && !event.reward
     ? rollSinCurio(stopSeed(state.dailyKey, 'sin-curio:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop))
     : undefined;
   if (sin) return { ...state, phase: { kind: 'sin-curio', sin, explored: visits.explored,
@@ -727,11 +910,17 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
   const finalVisits = foundHexBox ? { ...visits, event: {
     title: 'The Unclaimed Reliquary', detail: 'An iron box lies under a broken seal. A red hex still burns on the lid.', result: 'Found: Hex Box',
   } } : visits;
-  return { ...state, ...(secretProgress && { secretProgress }), ...(foundHexBox && { foundHexBox: true as const }), hp, deck: card && !chooseReward ? [...state.deck, card] : state.deck,
+  return { ...state, ...(secretProgress && { secretProgress }),
+    ...(randomCurio && !foundHexBox && { curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], randomCurio.id) }),
+    ...(foundHexBox && { foundHexBox: true as const }), hp, deck: card && !chooseReward ? [...state.deck, card] : state.deck,
     phase: event.greed ? { kind: 'greed-bargain', ...finalVisits } : { kind: 'area-camp', ...finalVisits } };
 }
 
 export const localRunGoldSeed = (state: Pick<RunState, 'dailyKey' | 'attempt'>) => 'local:' + state.dailyKey + ':' + state.attempt;
+
+/** A temporarily stashed card still counts as owned for Unique rules. */
+const runOwnedCards = (state: RunState, active = state.deck): CardId[] =>
+  state.restStash?.length ? [...active, ...state.restStash.map(card => card.id)] : active;
 
 /** Local conquest shop gold is earned by this run; it never debits the account wallet. */
 export function sinCurioGold(state: RunState): number {
@@ -742,7 +931,7 @@ export function sinCurioGold(state: RunState): number {
 
 export function canBuySinCurio(state: RunState, offer: SinCurioOffer): boolean {
   return sinCurioGold(state) >= offer.price && (offer.kind === 'card'
-    ? !isUniqueInDeck(state.deck, offer.id)
+    ? !isUniqueInDeck(runOwnedCards(state), offer.id)
     : !state.character.inventory.some(item => item.id === offer.id));
 }
 
@@ -759,7 +948,9 @@ function buySinCurio(state: RunState, index: number): RunState {
     ...(offer.kind === 'card' && { deck: [...state.deck, offer.id] }),
     ...(item && { character: { ...state.character, inventory: [...state.character.inventory,
       { id: item.id, name: item.name, slot: item.slot }] } }),
-    phase: { ...phase, offers: phase.offers.map((value, i) => i === index ? null : value) },
+    phase: { ...phase, offers: phase.offers.map((value, i) => i === index ? null : value),
+      ...(phase.blacksmith && offer.kind === 'card' && offer.mystery &&
+        { blacksmith: { ...phase.blacksmith, revealed: offer.id } }) },
   };
 }
 
@@ -849,6 +1040,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
   if (phase.kind === 'conquered') return state;
   if (phase.kind === 'sealing') return action.type === 'finishSealing'
     ? { ...state, area: undefined, phase: { kind: 'conquered' } } : state;
+  if (phase.kind === 'reward' && phase.sealsKingdom && action.type === 'abandon') return state;
   if (phase.kind === 'combat' && state.area?.respite && action.type !== 'abandon')
     return resolveRespite(state, state.area, phase, action);
   switch (action.type) {
@@ -892,8 +1084,11 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         ((state.conquestVersion ?? 0) < 3 || !isAreaApproach(action.approach) || !chosen.site || !hasAreaApproaches(chosen.site)))) return state;
       const prepared = state.stop === 1 && action.hellArtifact ? bringHellArtifact(state, action.hellArtifact) : state;
       const entered = { ...enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach), mapLocation: { stop: state.stop, option: action.option } };
-      return action.localBranches && state.localMaps && entered.area
-        ? { ...entered, localRouteStops: [...new Set([...(state.localRouteStops ?? []), state.stop])], area: { ...entered.area, branchRules: state.conquestVersion === 10 || state.conquestVersion === 9 || state.conquestVersion === 8 ? state.conquestVersion : 7 } } : entered;
+      if (!action.localBranches || !state.localMaps || !entered.area) return entered;
+      const version = state.conquestVersion;
+      const branchRules = version === MAP_VISITS_CONQUEST_VERSION || version === ELEMENTAL_HIT_CONQUEST_VERSION || version === OUTDOOR_ROUTE_CONQUEST_VERSION || version === VAULT_CACHE_CONQUEST_VERSION ||
+        version === LOCAL_VILLAGE_CONQUEST_VERSION || version === LOCAL_TACTICS_CONQUEST_VERSION ? version : LOCAL_ROUTE_CONQUEST_VERSION;
+      return { ...entered, localRouteStops: [...new Set([...(state.localRouteStops ?? []), state.stop])], area: { ...entered.area, branchRules } };
     }
     case 'nextBattleWave':
       return acceptNextWave(state);
@@ -904,10 +1099,12 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       return state;
     case 'areaCamp':
       return visitAreaCamp(state, action);
+    case 'restSite':
+      return visitRestSite(state, action);
     case 'roomReward': {
       if (phase.kind !== 'area-camp' || !phase.event?.cardOffer) return state;
       const { cardOffer, ...event } = phase.event;
-      const take = action.take && !isUniqueInDeck(state.deck, cardOffer);
+      const take = action.take && !runOwnsUnique(state, state.deck, cardOffer);
       return { ...state, deck: take ? [...state.deck,cardOffer] : state.deck,
         phase: { ...phase, event: { ...event, result: take ? 'Found: ' + getCard(cardOffer).name : 'Left behind.' } } };
     }
@@ -946,7 +1143,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         ? settleCombat(state, phase.stop, move(phase.combat, moveIdOf(action)))
         : state;
     case 'rerollReward': {
-      if (phase.kind !== 'reward' || phase.rerolled) return state;
+      if (phase.kind !== 'reward' || phase.rerolled || phase.bossCardRarity) return state;
       const battle = state.area?.battles[state.area.battle];
       const rewardSeed = stopSeed(state.dailyKey, state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll', state.stop);
       const source = phase.source ?? 'horde';
@@ -1079,6 +1276,10 @@ export const isRunAction = (value: unknown): value is RunAction => {
       return 'choice' in value && (value.choice === 'explore' || value.choice === 'rest' || value.choice === 'continue') &&
         (!('room' in value) || (value.choice === 'explore' && isIndex(value.room))) &&
         (!('chooseReward' in value) || (value.choice === 'explore' && value.chooseReward === true));
+    case 'restSite':
+      return 'choice' in value && (value.choice === 'stash'
+        ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= REST_STASH_CAPACITY && value.indices.every(isIndex)
+        : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'takeCard' || value.choice === 'leaveCard');
     case 'roomReward':
       return 'take' in value && typeof value.take === 'boolean';
     case 'nextBattleWave':

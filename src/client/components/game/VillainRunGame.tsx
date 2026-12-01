@@ -36,9 +36,11 @@ import { getCard } from '../../../shared/game/cards';
 import { ConquestMap } from './ConquestPrelude';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
 import { AreaCamp } from './AreaCamp';
+import { RestSite } from './RestSite';
 import { WorldAtlas } from './WorldAtlas';
 import { RunHud } from './RunHud';
-import { battleTierName, isLastRegion, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
+import { battleTierName, isLastRegion, MAP_VISITS_CONQUEST_VERSION, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
+import { storyFightTier } from '../../../shared/game/mapVisits';
 import { endlessClearedWaves, endlessWaveNumber } from '../../../shared/game/endless';
 import { battleRewardMultiplier } from '../../../shared/game/battleTiers';
 import { XP_PER_VICTORY } from '../../../shared/game/rules';
@@ -77,7 +79,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar }: Vi
       const battle = area?.battles[area.battle];
       const wave = area ? battle?.waves[area.wave] : undefined;
       const regionTitle = 'Wave ' + run.stop + ' · ' + regionOfRun(run);
-      const battleTitle = area && battle ? (battleTierName(battle.waves.length) ?? 'Battle ' + (area.battle + 1) + '/' + area.battles.length)
+      const storyResets = (run.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battle?.finish === 'elite' && area?.site.kind !== 'secret';
+      const battleTitle = area && battle ? ((storyResets ? storyFightTier(battle.waves.length) : battleTierName(battle.waves.length)) ?? 'Battle ' + (area.battle + 1) + '/' + area.battles.length)
         + ' · Wave ' + (area.wave + 1) + '/' + battle.waves.length : regionTitle;
       const mapIndex = area ? MAP_NAMES.findIndex(name => name === area.site.map)
         : routeLocation(run.stop, phase.stop.optionIndex ?? 0, phase.stop.kind, chosenRegion(run)).terrain;
@@ -91,7 +94,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar }: Vi
         : area?.site.dragon ? bossArenaOf([area.site.dragon]) : guardianArena ?? finalArena;
       return (
         <CombatView
-          key={run.stop + ':' + (area?.battle ?? 0)}
+          key={run.stop + ':' + (area?.battle ?? 0) + (storyResets ? ':' + (area?.wave ?? 0) : '')}
           combat={phase.combat}
           hasFollowingWave={!!(battle && area && area.wave + 1 < battle.waves.length)}
           wavePending={area?.wavePending === true || !!area?.respite}
@@ -115,6 +118,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar }: Vi
         />
       );
     }
+    case 'rest-site':
+      return <RestSite key={run.stop + ':' + run.area?.battle + ':' + (phase.resume?.visited?.at(-1) ?? 'boss')} run={run} onAction={onAction} />;
     case 'area-camp':
       return <AreaCamp run={run} onAction={onAction} mapToolbar={mapToolbar} />;
     case 'reward': {
@@ -125,8 +130,10 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar }: Vi
           foundItem={runId && phase.source ? appleAtVictory(runId, run.stop, phase.source, run.area?.battle) : undefined}
           goldReward={goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty) : undefined}
           xpReward={run.goldVictories.at(-1)?.waves ? XP_PER_VICTORY * battleRewardMultiplier(run.goldVictories.at(-1)?.waves) : undefined}
-          rerolls={phase.rerolled ? 0 : 1}
-          subtitle={phase.secretAftermath ?? (phase.foundCards?.length || phase.bonusImbue
+          rerolls={phase.rerolled || phase.bossCardRarity ? 0 : 1}
+          subtitle={phase.bossCardRarity
+            ? `Choose one ${phase.bossCardRarity === 'legendary' ? 'Legendary' : 'Epic'} card for your deck.`
+            : phase.secretAftermath ?? (phase.foundCards?.length || phase.bonusImbue
             ? 'Found: ' + [...(phase.foundCards ?? []), ...(phase.bonusImbue ? [phase.bonusImbue] : [])].map(id => getCard(id).name).join(', ') + '. Choose one more card.'
             : 'Add one card to your deck.') }
           unlockedRingSlot={run.storyRingUnlocked}
@@ -276,7 +283,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         })}
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}
       <div className="run-map-content">
-      <main inert={!!openAtlas} data-route-board={run.phase.kind === 'route' || undefined} className={['area-camp','sin-curio','greed-bargain'].includes(run.phase.kind)
+      <main inert={!!openAtlas} data-route-board={run.phase.kind === 'route' || undefined} className={['area-camp','rest-site','sin-curio','greed-bargain'].includes(run.phase.kind)
         ? 'flex min-h-0 flex-1' : 'flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto p-3'}>
         {run.pandoraEffect && run.stop === 1 && run.phase.kind === 'route' && (
           <p className="mb-2 text-center text-xs text-ink"><strong>{PANDORA_RUN_COPY[run.pandoraEffect].title}:</strong> {PANDORA_RUN_COPY[run.pandoraEffect].detail.replace('your next conquest', 'this conquest')} This run is unranked.</p>

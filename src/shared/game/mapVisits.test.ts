@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { getCard, type CardId } from './cards.ts';
+import { prepareBossRecovery, selectBossRecovery } from './bossRecovery.ts';
+import { readShopWallet, selectCarryCards } from './ringShop.ts';
+import { beginAreaBattle, createRun, localRunGoldSeed, runReducer, sinCurioGold, type RunState } from './run.ts';
+import type { AreaBattle, AreaSite } from './conquestAreas.ts';
+import { MAP_VISITS_CONQUEST_VERSION, storyFightTier, storyFightWaves } from './mapVisits.ts';
+import { rollBlacksmithStock } from './sinCurios.ts';
+
+const village: AreaSite = { name: 'Village Green', kind: 'field', map: 'Village', flavour: '' };
+const wave = { name: 'Watch', heroIds: ['squire'] } as const;
+const battle: AreaBattle = { finish: 'elite', waves: [wave, wave], rooms: 3, secrets: 0 };
+const makeRun = (deck: CardId[] = ['backhand', 'arrowShot']): RunState => ({
+  ...createRun('map-visits', undefined, 0, 0, [], undefined, 1, undefined, false, MAP_VISITS_CONQUEST_VERSION),
+  deck, area: { site: village, stop: { kind: 'elite', site: village, heroIds: [] }, battle: 0, wave: 0, battles: [battle] },
+  phase: { kind: 'area-camp', explored: 0 },
+});
+
+void test('story encounter bands are disjoint and support 1, 5, 6, 10, and 11 waves', () => {
+  assert.deepEqual([1, 5, 6, 10, 11].map(storyFightTier), ['Skirmish', 'Skirmish', 'Regimental', 'Regimental', 'Grand Battle']);
+  for (const [band, min, max] of [['short', 3, 5], ['medium', 6, 10], ['long', 11, 15]] as const) {
+    for (let seed = 0; seed < 10; seed++) {
+      const waves = storyFightWaves(seed, band, false);
+      assert.ok(waves >= min && waves <= max);
+    }
+  }
+});
+
+void test('new fight wave resets combat without healing or losing its permanent copy Imbue', () => {
+  const run = makeRun();
+  const started = beginAreaBattle(run, run.area!);
+  assert.equal(started.phase.kind, 'combat');
+  const { combat } = started.phase;
+  const gift = { gift: { kind: 'keyword', keyword: 'piercing', pierceCount: 2 } } as const;
+  const prior: RunState = { ...started, area: { ...started.area!, wavePending: true },
+    phase: { ...started.phase, combat: { ...combat, turn: 4, slain: 1,
+      player: { ...combat.player, hp: 23, statuses: { ...combat.player.statuses, frost: 9 } },
+      copies: { ...combat.copies!, destroyed: [0], gifts: { 1: [gift] } },
+    } } };
+  const next = runReducer(prior, { type: 'nextBattleWave' });
+  assert.equal(next.phase.kind, 'combat');
+  assert.equal(next.area?.wave, 1);
+  assert.equal(next.phase.combat.player.hp, 23);
+  assert.equal(next.phase.combat.player.statuses.frost, 0);
+  assert.equal(next.phase.combat.turn, combat.turn);
+  assert.equal(next.stats.wavesCleared, 1);
+  assert.equal(next.stats.heroesSlain, 1);
+  assert.deepEqual(next.deck, ['arrowShot']);
+  assert.deepEqual(next.phase.combat.copies?.gifts, { 0: [gift] });
+});
+
+void test('Blacksmith has four public Imbues and one hidden Imbue; buying the box charges run gold once', () => {
+  const stock = rollBlacksmithStock(21);
+  assert.equal(stock.length, 5);
+  assert.equal(new Set(stock.map(offer => offer.id)).size, 5);
+  for (const offer of stock) { assert.equal(offer.kind, 'card'); assert.equal(getCard(offer.id).type, 'imbue'); }
+  assert.equal(stock.filter(row => row.kind === 'card' && row.mystery).length, 1);
+  const run = makeRun();
+  assert.ok(localRunGoldSeed(run).startsWith('local:'));
+  const enter = { type: 'areaCamp', choice: 'explore', room: 1, chooseReward: true } as const;
+  const shop = runReducer(run, enter);
+  assert.equal(shop.phase.kind, 'sin-curio');
+  assert.ok(shop.phase.blacksmith);
+  const index = shop.phase.offers.findIndex(offer => offer?.kind === 'card' && offer.mystery);
+  const box = shop.phase.offers[index]!;
+  assert.equal(box.kind, 'card');
+  const buy = { type: 'sinCurioBuy', index } as const;
+  assert.equal(runReducer(shop, buy), shop);
+  const funded: RunState = { ...shop, goldVictories: Array.from({ length: 20 }, (_, index) => ({ stop: index + 1, encounter: 'champion' })) };
+  const purchased = runReducer(funded, buy);
+  assert.equal(purchased.phase.kind, 'sin-curio');
+  assert.equal(purchased.phase.blacksmith?.revealed, box.id);
+  assert.equal(purchased.deck.at(-1), box.id);
+  assert.equal(sinCurioGold(funded) - sinCurioGold(purchased), box.price);
+  assert.equal(runReducer(purchased, buy), purchased);
+  const exited = runReducer(purchased, { type: 'sinCurioExit' });
+  assert.equal(exited.phase.kind, 'area-camp');
+  assert.equal(runReducer(exited, enter), exited);
+});
+
+void test('an Imbue card uses normal post-boss recovery and starts its next run as a base card', () => {
+  const id = '00000000-0000-4000-8000-000000000013';
+  const run = makeRun(['keenEdge']);
+  const initial = readShopWallet();
+  const offered = prepareBossRecovery(initial, id, run.deck, 'map-visits');
+  assert.deepEqual(offered.offer?.cards, ['keenEdge']);
+  const saved = selectBossRecovery(offered.next!, id, 'keenEdge')?.next;
+  assert.deepEqual(selectCarryCards(saved!, ['boss-recovery:' + id]), ['keenEdge']);
+  const next = createRun('new-run', undefined, 0, 0, [], undefined, 1, ['keenEdge'], false, MAP_VISITS_CONQUEST_VERSION);
+  assert.deepEqual(next.deckImbues, {});
+});

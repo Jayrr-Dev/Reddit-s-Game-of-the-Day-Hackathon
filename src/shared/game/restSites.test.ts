@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { CardId } from './cards.ts';
+import { equipItem } from './character.ts';
+import { createHeroUnit } from './combat.ts';
+import { MAP_VISITS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
+import { nextInt } from './rng.ts';
+import { stopSeed } from './kingdom.ts';
+import { beginAreaBattle, createRun, isRunAction, runReducer, type RunState } from './run.ts';
+import { CAMPFIRE_ROOM, PILGRIM_HEARTH, REST_AMBUSH_PERCENT, REST_AMULET_FIND_PERCENT } from './restSites.ts';
+import type { Imbue } from './types.ts';
+
+const ROAD: AreaSite = { name: 'Old Road', kind: 'field', map: 'Wayside Road', flavour: '' };
+const VILLAGE: AreaSite = { name: 'Village Green', kind: 'field', map: 'Village', flavour: '' };
+const WAVE = { name: 'Watch', heroIds: ['squire'] } as const;
+const ELITE: AreaBattle = { finish: 'elite', waves: [WAVE], rooms: 2, secrets: 0 };
+const CALL_CAMP = { type: 'restSite', choice: 'rest' } as const;
+const LEAVE = { type: 'restSite', choice: 'continue' } as const;
+const EXPLORE = { type: 'restSite', choice: 'explore' } as const;
+
+const runAt = (site = ROAD, version: ConquestVersion = MAP_VISITS_CONQUEST_VERSION, key = 'map-rest-test'): RunState & { area: NonNullable<RunState['area']> } => {
+  const run = createRun(key, undefined, 0, 0, [], undefined, 1, undefined, false, version);
+  return { ...run, hp: 20, maxHp: 100, deck: Array<CardId>(26).fill('backhand'),
+    area: { site, stop: { kind: 'horde', site, heroIds: [] }, battle: 0, wave: 0, battles: [ELITE] }, phase: { kind: 'area-camp', explored: 0 } };
+};
+
+const visit = (run: RunState, room: number) => runReducer(run, { type: 'areaCamp', choice: 'explore', room, chooseReward: true });
+const restCamp = (run = runAt()) => visit(run, CAMPFIRE_ROOM);
+const restInn = (run = runAt(VILLAGE)) => visit(run, 0);
+
+function winOneHit(run: RunState): RunState {
+  assert.equal(run.phase.kind, 'combat');
+  const { combat } = run.phase;
+  const hero = createHeroUnit('squire', combat.heroes[0]!.uid, 1);
+  const ready: RunState = { ...run, phase: { ...run.phase, combat: { ...combat,
+    heroes: [{ ...hero, hp: 1, guard: 0, row: 'front', col: 1 }],
+    hand: ['backhand'], energy: 5 } } };
+  return runReducer(ready, { type: 'playCard', handIndex: 0, targetUid: hero.uid });
+}
+
+void test('rest sites heal 35% and inns heal 50% of max HP, once before moving on', () => {
+  for (const [site, expected] of [[restCamp(), 55], [restInn(), 70]] as const) {
+    assert.equal(site.phase.kind, 'rest-site');
+    assert.equal(runReducer(site, LEAVE), site);
+    const rested = runReducer(site, CALL_CAMP);
+    assert.equal(rested.hp, expected);
+    assert.equal(runReducer(rested, CALL_CAMP), rested);
+    assert.equal(runReducer(rested, EXPLORE), rested);
+    assert.equal(runReducer(rested, LEAVE).phase.kind, 'area-camp');
+  }
+  assert.equal(runReducer(restCamp({ ...runAt(), hp: 87 }), CALL_CAMP).hp, 100);
+  assert.equal(restCamp(runAt(ROAD, 12)).phase.kind, 'area-camp');
+  assert.equal(restInn(runAt(VILLAGE, 12)).phase.kind, 'area-camp');
+});
+
+void test('Pilgrim Hearth raises rest healing by 10 points when equipped, not when merely owned', () => {
+  const base = runAt(VILLAGE);
+  base.character.inventory.push({ id: PILGRIM_HEARTH, name: 'Pilgrim Hearth', slot: 'amulet' });
+  assert.equal(runReducer(restInn(base), CALL_CAMP).hp, 70);
+  const character = equipItem(base.character, 'amulet', PILGRIM_HEARTH);
+  assert.equal(runReducer(restInn({ ...base, character }), CALL_CAMP).hp, 80);
+});
+
+void test('stash is one choice, caps at five cards, retains a 20-card deck and restores copy-specific imbues', () => {
+  const run = runAt();
+  const imbue: Imbue = { gift: { kind: 'keyword', keyword: 'piercing', pierceCount: 2 } };
+  run.deck[3] = 'arrowShot';
+  run.deckImbues = { 3: [imbue], 4: [imbue] };
+  const camp = restCamp(run);
+  for (const indices of [[0, 1, 2, 3, 4, 5], [3, 3], [999]]) assert.equal(runReducer(camp, { type: 'restSite', choice: 'stash', indices }), camp);
+  const stashed = runReducer(camp, { type: 'restSite', choice: 'stash', indices: [3] });
+  assert.equal(stashed.deck.length, 25);
+  assert.deepEqual(stashed.restStash, [{ id: 'arrowShot', imbues: [imbue] }]);
+  assert.deepEqual(stashed.deckImbues?.[3], [imbue]);
+  assert.equal(runReducer(stashed, CALL_CAMP), stashed);
+  const nextMap = runAt(VILLAGE);
+  const nextRest = visit({ ...stashed, area: nextMap.area, phase: nextMap.phase }, 0);
+  assert.equal(nextRest.phase.kind, 'rest-site');
+  assert.equal(nextRest.phase.returned, 1);
+  assert.equal(nextRest.deck.at(-1), 'arrowShot');
+  assert.deepEqual(nextRest.deckImbues?.[25], [imbue]);
+  assert.equal(nextRest.restStash, undefined);
+  const tooSmall = restCamp({ ...run, deck: run.deck.slice(0, 20) });
+  assert.equal(runReducer(tooSmall, { type: 'restSite', choice: 'stash', indices: [3] }), tooSmall);
+  assert.ok(isRunAction({ type: 'restSite', choice: 'stash', indices: [0, 1] }));
+  assert.ok(!isRunAction({ type: 'restSite', choice: 'stash', indices: ['3'] }));
+});
+
+void test('mandatory rest precedes every named boss final wave, including standalone secret and dragon bosses', () => {
+  for (const finish of ['location-boss', 'region-boss', 'dragon-boss', 'secret-boss'] as const) {
+    for (const waves of [[WAVE], [WAVE, WAVE]] as const) {
+      const run = runAt();
+      const site = finish === 'secret-boss' ? { ...ROAD, kind:'secret' as const } : ROAD;
+      const first = beginAreaBattle(run, { ...run.area, site, battles: [{ ...ELITE, finish, waves }] });
+      const stage = waves.length === 1 ? first : runReducer(winOneHit(first), { type: 'nextBattleWave' });
+      assert.equal(stage.phase.kind, 'rest-site');
+      assert.equal(stage.area?.wave, waves.length - 1);
+      assert.equal(stage.stats.wavesCleared, waves.length - 1);
+      const boss = runReducer(runReducer(stage, CALL_CAMP), LEAVE);
+      assert.equal(boss.phase.kind, 'combat');
+      assert.equal(boss.phase.combat.player.hp, 55);
+      assert.equal(boss.area?.wave, waves.length - 1);
+      const won = winOneHit(boss);
+      assert.equal(won.stats.wavesCleared, waves.length);
+    }
+  }
+  const legacy = runAt(ROAD, 12);
+  assert.equal(beginAreaBattle(legacy, { ...legacy.area, battles: [{ ...ELITE, finish: 'location-boss' }] }).phase.kind, 'combat');
+});
+
+void test('explore spends the rest action and resolves deterministic library outcomes or a single ambush', () => {
+  const candidates = Array.from({ length: 100 }, (_, index) => runAt(ROAD, MAP_VISITS_CONQUEST_VERSION, 'camp-risk-' + index));
+  const choose = (ambush: boolean) => candidates.find(run => {
+    const seed = stopSeed(run.dailyKey, 'rest-site:' + ROAD.name + ':0:' + CAMPFIRE_ROOM, run.stop);
+    return (nextInt(seed, 100)[0] < REST_AMBUSH_PERCENT) === ambush;
+  })!;
+  const explored = runReducer(restCamp(choose(false)), EXPLORE);
+  assert.equal(explored.phase.kind, 'rest-site');
+  assert.equal(explored.curioEventsSeen?.length, 1);
+  assert.equal(runReducer(explored, CALL_CAMP), explored);
+  const ambush = runReducer(restCamp(choose(true)), EXPLORE);
+  assert.equal(ambush.phase.kind, 'combat');
+  const result = winOneHit(ambush);
+  assert.equal(result.phase.kind, 'rest-site');
+  assert.equal(result.phase.outcome?.title, 'Ambush survived');
+  assert.equal(runReducer(result, CALL_CAMP), result);
+  assert.equal(runReducer(result, LEAVE).phase.kind, 'area-camp');
+});
+
+void test('exploring an inn can award the amulet', () => {
+  const run = Array.from({ length: 100 }, (_, index) => runAt(VILLAGE, MAP_VISITS_CONQUEST_VERSION, 'inn-keepsake-' + index)).find(row => {
+    const seed = stopSeed(row.dailyKey, 'rest-site:' + VILLAGE.name + ':0:0', row.stop);
+    const [risk, after] = nextInt(seed, 100);
+    return risk >= REST_AMBUSH_PERCENT && nextInt(after, 100)[0] < REST_AMULET_FIND_PERCENT;
+  })!;
+  const explored = runReducer(restInn(run), EXPLORE);
+  assert.equal(explored.character.inventory.filter(item => item.id === PILGRIM_HEARTH).length, 1);
+  assert.equal(runReducer(explored, EXPLORE), explored);
+});
+
+void test('inn exploration can trigger a Hex Box only after the early stops and only once', () => {
+  const run = Array.from({ length: 100 }, (_, index) => ({ ...runAt(VILLAGE, MAP_VISITS_CONQUEST_VERSION, 'inn-reliquary-' + index), stop: 3 })).find(row => {
+    const seed = stopSeed(row.dailyKey, 'rest-site:' + VILLAGE.name + ':0:0', row.stop);
+    const [risk, after] = nextInt(seed, 100);
+    return risk >= REST_AMBUSH_PERCENT && nextInt(after, 100)[0] < REST_AMULET_FIND_PERCENT;
+  })!;
+  run.character.inventory.push({ id: PILGRIM_HEARTH, name: 'Pilgrim Hearth', slot: 'amulet' });
+  const found = runReducer(restInn(run), EXPLORE);
+  assert.equal(found.foundHexBox, true);
+  assert.equal(found.phase.kind, 'rest-site');
+  assert.equal(found.phase.outcome?.title, 'The Unclaimed Reliquary');
+  const alreadyFound = runReducer(restInn({ ...run, foundHexBox: true }), EXPLORE);
+  assert.equal(alreadyFound.phase.kind, 'rest-site');
+  assert.notEqual(alreadyFound.phase.outcome?.title, 'The Unclaimed Reliquary');
+  assert.equal(runReducer(restInn({ ...run, stop: 2 }), EXPLORE).foundHexBox, undefined);
+});

@@ -40,6 +40,7 @@ const special: Readonly<Record<string, readonly EquipmentRule[]>> = {
   frostSacristan: rules('Frost +2', '>First Frost summon each turn', 'Frost Shatter +20%', 'Trigger −1', '>Affected summons; minimum 1'),
   stormRosary: rules('Shock 2', '>Adjacent enemy after applying Shock, once per turn', 'Damage −15%', '>Same card'),
   mercySeat: rules('Protection +2', '>First Heal card each turn', 'Healing −20%', '>Same card'),
+  restHealPercent: rules('Resting restores an extra 10% of max HP.'),
   thirdDraw: rules('Draw 1', '>After your third card play each turn'),
   echoFirst: rules('Echo 1', '>First eligible card play each turn, free', 'Energy Gain −1', '>Start of turn'),
   bloodToll: rules('Draw 1, Energy 1', '>After your third card play each turn', 'Pay 1 HP', '>Every manual card play'),
