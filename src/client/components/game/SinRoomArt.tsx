@@ -28,12 +28,12 @@ const PLACEMENT = {
   greed: { x: 53, floor: 6, lift: 0, scale: 58, shadow: 38 },
   sloth: { x: 53, floor: 5, lift: 0, scale: 62, shadow: 46 },
   envy: { x: 53, floor: 7, lift: 0, scale: 52, shadow: 39 },
-  lust: { x: 53, floor: 7, lift: 10, scale: 68, shadow: 19 },
+  lust: { x: 53, floor: 7, lift: 0, scale: 68, shadow: 19 },
   pride: { x: 53, floor: 6, lift: 0, scale: 68, shadow: 23 },
   gluttony: { x: 53, floor: 7, lift: 6, scale: 59, shadow: 40 },
   wrath: { x: 53, floor: 7, lift: 0, scale: 67, shadow: 26 },
 } satisfies Record<SinCurioScene, { x: number; floor: number; lift: number; scale: number; shadow: number }>;
-const OPENING_FLOOR = { greed: 36, sloth: 47, envy: 43, lust: 37, pride: 41, gluttony: 48, wrath: 0 } satisfies Record<SinCurioScene, number>;
+const OPENING_FLOOR = { greed: 36, sloth: 46, envy: 42, lust: 37, pride: 41, gluttony: 48, wrath: 0 } satisfies Record<SinCurioScene, number>;
 const OPENING_X = { greed: 29, sloth: 32, envy: 31, lust: 35, pride: 33, gluttony: 29, wrath: 31 } satisfies Record<SinCurioScene, number>;
 
 /** Composites the unit's actual idle rig over its character-free room. */
@@ -57,7 +57,7 @@ export function SinRoomArt({ sin, tile = false, backdrop, opening = false }: {
     data-sin-backdrop={opening ? 'opening' : backdrop ? 'forge' : undefined} style={style} aria-hidden="true">
     <ProgressiveImg src={room} alt="" className="sin-room-plate" loading={tile ? 'lazy' : 'eager'} decoding="async" />
     {shadow > 0 && <span className="sin-room-shadow" />}
-    {sin === 'sloth' && !opening && !tile && !backdrop &&
+    {sin === 'sloth' && !tile && !backdrop &&
       <span className="sin-sloth-paw-shadows" />}
     <span className="sin-room-host" data-sin-rig={rig || undefined}>
       {tile || sin === 'greed' || sin === 'wrath' ? <ProgressiveImg src={STILLS[sin]} alt="" className="sin-room-sprite"

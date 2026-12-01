@@ -56,4 +56,6 @@ void test('a v13 Curio preserves run coverage and yields the unseen bridge encou
   const legacy = runReducer({...camp,conquestVersion:12},visit);
   assert.equal(legacy.curioEventsSeen,seen);
   assert.equal(legacy.hp,v13.hp);
+  const currentClient = runReducer({...camp,conquestVersion:12},{...visit,eventLibrary:true});
+  assert.deepEqual(currentClient.curioEventsSeen,v13.curioEventsSeen);
 });

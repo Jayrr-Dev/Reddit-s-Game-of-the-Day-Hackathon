@@ -60,7 +60,7 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
               {HELL_HOSTS.map((entry,index) => <option key={entry.name} value={index}>{entry.name}</option>)}
             </select>
           </label>
-        </> : event.character && event.character !== event.title && <p><strong>Character:</strong> {event.character}</p>}
+        </> : null}
       </>}
       result={result && <span>Preview: {result}</span>}>
       {event.choices.map(choice => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail}
@@ -101,8 +101,7 @@ export function EventLibrary() {
             <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/></span>
             <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}</span>
               <strong>{event.title}</strong>
-              {(event.location || (event.character && event.character !== event.title)) &&
-                <small>{[event.character === event.title ? undefined : event.character, event.location].filter(Boolean).join(' · ')}</small>}
+              {event.location && <small>{event.location}</small>}
             </span>
           </button>
         </li>)}</ul>

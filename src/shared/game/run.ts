@@ -95,7 +95,7 @@ type AreaProgress = {
   branchWon?: { battle: number; room: number };
   separateBossWave?: true;
   restAmbush?: { area: AreaProgress; phase: RestPhase };
-  branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
+  branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; eventLibrary?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
   site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean; approach?: AreaApproach;
   waveRefillPending?: boolean;
   waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
@@ -196,7 +196,7 @@ export type RunAction =
   | { type: 'takeBorrowedPower'; index: number }
   | { type: 'closeBorrowedPowers' }
   | { type: 'finishSealing' }
-  | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true }
+  | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true }
   | { type: 'restSite'; choice: 'rest' | 'explore' | 'continue' | 'takeCard' | 'leaveCard' }
   | { type: 'restSite'; choice: 'stash'; indices: number[] }
   | { type: 'roomReward'; take: boolean }
@@ -453,7 +453,8 @@ const settleCombat = (
       battles: area.battles.slice(0, -1), branchWon: { battle: branchCombat.battle, room: branchCombat.room } };
     return visitAreaCamp({ ...state, area: restored, phase: branchCombat.camp, hp: combat.player.hp,
       stats, character, deck, ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : {},
-    }, { type: 'areaCamp', choice: 'explore', room: branchCombat.room, ...(branchCombat.chooseReward && {chooseReward:true}) });
+    }, { type: 'areaCamp', choice: 'explore', room: branchCombat.room, ...(branchCombat.chooseReward && {chooseReward:true}),
+      ...(branchCombat.eventLibrary && {eventLibrary:true}) });
   }
   const bonusImbue = copies && isChampion && nextInt(stopSeed(state.dailyKey, 'champion-imbue-drop', state.stop), 100)[0] < 35
     ? pickOne(stopSeed(state.dailyKey, 'champion-imbue-card', state.stop), IMBUE_CARDS)[0] : undefined;
@@ -808,7 +809,7 @@ function leaveCamp(state: RunState, area: AreaProgress): RunState {
 }
 
 /** A chosen room resolves once. Rest skips unexplored rooms. */
-function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward }: Extract<RunAction, { type: 'areaCamp' }>): RunState {
+function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary }: Extract<RunAction, { type: 'areaCamp' }>): RunState {
   const { phase, area } = state;
   if (phase.kind !== 'area-camp' || !area || phase.event?.cardOffer) return state;
   if (choice === 'continue' && area.battles[area.battle]?.villageStage !== 'approach') return leaveCamp(state, area);
@@ -857,13 +858,14 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
   if (branch?.skirmish && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
     return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
       battles: [...area.battles, branch.skirmish],
-      branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, ...(chooseReward && { chooseReward:true }), camp: phase },
+      branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, ...(chooseReward && { chooseReward:true }),
+        ...(eventLibrary && {eventLibrary:true}), camp: phase },
     });
   }
   const progress = state.secretProgress;
   const vaultCacheStops = mainCache ? [...new Set([...(progress?.vaultCacheStops ?? []), state.stop])] : undefined;
   const keyFound = vaultCacheStops?.length === VAULT_CACHE_GOAL && progress?.vaultCacheStops?.length !== VAULT_CACHE_GOAL;
-  const eventLibraryRules = (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
+  const eventLibraryRules = eventLibrary === true || (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
   const authoredBuilding = roomIndex < 3 && areaTerrain(area.site) === 'village'
     && (pickedRoom !== undefined || eventLibraryRules);
   const generated = mainCache && vaultCacheStops ? {
@@ -1302,7 +1304,9 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'areaCamp':
       return 'choice' in value && (value.choice === 'explore' || value.choice === 'rest' || value.choice === 'continue') &&
         (!('room' in value) || (value.choice === 'explore' && isIndex(value.room))) &&
-        (!('chooseReward' in value) || (value.choice === 'explore' && value.chooseReward === true));
+        (!('chooseReward' in value) || (value.choice === 'explore' && value.chooseReward === true)) &&
+        (!('eventLibrary' in value) || (value.choice === 'explore' && value.eventLibrary === true &&
+          'chooseReward' in value && value.chooseReward === true && 'room' in value && isIndex(value.room)));
     case 'restSite':
       return 'choice' in value && (value.choice === 'stash'
         ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= REST_STASH_CAPACITY && value.indices.every(isIndex)

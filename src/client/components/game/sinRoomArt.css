@@ -3,18 +3,18 @@
   position: absolute; inset: 0; display: block; overflow: hidden; pointer-events: none; container-type: size;
   --sin-floor: calc(var(--sin-floor-depth, .07) * max(100cqh, 66.6667cqw));
   --sin-foot: calc(var(--sin-floor) + var(--sin-lift, 0px));
+  --sin-host-width: var(--sin-layout-width, 93cqw);
+  --sin-host-height: min(var(--sin-scale), calc(100cqh - var(--sin-foot) - 2.5cqh));
+}
+.sin-room-art:has(.sin-room-host[data-sin-rig]) {
+  --sin-host-height: min(var(--sin-scale), calc(100cqh - var(--sin-foot) - 2.5cqh), calc(var(--sin-host-width) / 1.5));
 }
 .sin-room-plate { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
 .sin-room-host {
   display: block; position: absolute; left: var(--sin-layout-x, var(--sin-x));
-  --sin-host-width: var(--sin-layout-width, 93cqw);
-  --sin-host-height: min(var(--sin-scale), calc(100cqh - var(--sin-foot) - 2.5cqh));
   bottom: calc(var(--sin-foot) - var(--sin-host-height) * var(--sin-alpha-padding, 0));
   width: var(--sin-host-width); height: var(--sin-host-height);
   transform: translateX(-50%); filter: drop-shadow(0 .08rem .16rem #0c080969);
-}
-.sin-room-host[data-sin-rig] {
-  --sin-host-height: min(var(--sin-scale), calc(100cqh - var(--sin-foot) - 2.5cqh), calc(var(--sin-host-width) / 1.5));
 }
 .sin-room-sprite { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .sin-room-shadow {
@@ -25,28 +25,80 @@
 }
 .sin-room-art[data-sin-room='lust'] .sin-room-shadow,
 .sin-room-art[data-sin-room='gluttony'] .sin-room-shadow { opacity: .72; }
+.sin-room-art[data-sin-room='greed'] .sin-room-shadow {
+  width: min(var(--sin-host-width), calc(var(--sin-host-height) * 1.08));
+  height: 5%;
+  background: radial-gradient(ellipse at center,#130c12d1 0%,#130c127e 42%,transparent 73%);
+}
+.sin-room-art[data-sin-room='gluttony'] .sin-room-shadow {
+  width: min(var(--sin-host-width), calc(var(--sin-host-height) * 1.22));
+}
+.sin-room-art[data-sin-room='wrath'] .sin-room-shadow {
+  width: min(var(--sin-host-width), calc(var(--sin-host-height) * .73));
+}
+.sin-room-art[data-sin-room='envy'] .sin-room-shadow {
+  width: min(var(--sin-host-width), calc(var(--sin-host-height) * 1.47));
+  height: 5.5%;
+  background: radial-gradient(ellipse at center,#130c12dc 0%,#130c1282 45%,transparent 73%);
+}
+.sin-room-art[data-sin-room='lust'] .sin-room-shadow {
+  width: min(var(--sin-host-width), calc(var(--sin-host-height) * .61));
+  height: 4.5%;
+}
+.sin-room-art[data-sin-room='lust'] .sin-lust-float { animation: none; transform: none; }
+.sin-room-art[data-sin-room='pride'][data-sin-backdrop='opening'] .sin-room-shadow {
+  width: min(14cqh, 23cqw);
+  height: 3.5%;
+}
 .sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) {
   --sloth-rig-height: min(93cqh, calc(100cqh - var(--sin-foot) - 2.5cqh), calc(var(--sin-layout-width, 93cqw) / 1.5));
   --sloth-shadow-span: calc(var(--sloth-rig-height) * 1.35 * var(--sloth-room-enlarge, 1.15));
 }
 .sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) .sin-room-host {
-  transform: translateX(-50%) scale(var(--sloth-room-enlarge, 1.15));
+  transform: translateX(-50%) scale(calc(-1 * var(--sloth-room-enlarge, 1.15)), var(--sloth-room-enlarge, 1.15));
   transform-origin: center 92.6%;
 }
 .sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) .sin-room-shadow {
-  width: var(--sloth-shadow-span); height: 8%; opacity: .72;
-  background: radial-gradient(ellipse at center,#120d10bd 0%,#120d1067 41%,transparent 74%);
+  bottom: calc(var(--sin-floor) + 3.2cqh);
+  width: var(--sloth-shadow-span); height: 5.5%; opacity: .58;
+  background: radial-gradient(ellipse at center,#120d1080 0%,#120d104f 35%,transparent 72%);
 }
 .sin-sloth-paw-shadows {
   position: absolute; z-index: 2; left: var(--sin-layout-x, var(--sin-x)); bottom: var(--sin-floor);
   width: var(--sloth-shadow-span); height: 4%; transform: translate(-50%,49%);
   background:
-    radial-gradient(ellipse 10% 54% at 16% 50%, #120c12d9, #120c1275 52%, transparent 100%),
-    radial-gradient(ellipse 10% 54% at 87.5% 50%, #120c12d9, #120c1275 52%, transparent 100%);
+    radial-gradient(ellipse 10% 54% at var(--sloth-left-paw,12.5%) 50%, #120c12d9, #120c1275 52%, transparent 100%),
+    radial-gradient(ellipse 10% 54% at var(--sloth-right-paw,84%) 50%, #120c12d9, #120c1275 52%, transparent 100%);
+}
+.sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) .sin-sloth-paw-shadows::after {
+  content: ''; position: absolute; inset: 0; transform: translateY(-245%); opacity: .64;
+  background: radial-gradient(ellipse 8% 50% at 43% 50%, #120c12b0, transparent),
+    radial-gradient(ellipse 8% 50% at 65% 50%, #120c12b0, transparent);
+}
+.sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) .sin-sloth-paw-shadows {
+  bottom: calc(var(--sin-floor) + .7cqh);
 }
 .sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) .sin-room-host { z-index: 3; }
 .sin-room-art[data-sin-backdrop='forge'] { --sin-floor: 7cqh; }
 .sin-room-art[data-sin-backdrop='opening'] { --sin-floor: calc(var(--sin-floor-depth) * max(100cqh, 56.28cqw)); }
+.sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] {
+  --sloth-shadow-span: calc(var(--sin-host-height) * 1.34);
+  --sloth-left-paw: 16%; --sloth-right-paw: 87.5%;
+}
+.sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-room-shadow {
+  width: var(--sloth-shadow-span); height: 3.6%;
+}
+.sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-sloth-paw-shadows { height: 2.8%; }
+.sin-room-art[data-sin-room='envy'][data-sin-backdrop='opening'] .sin-room-host {
+  transform: translateX(-50%) scaleX(-1);
+}
+.sin-room-art[data-sin-room='gluttony'][data-sin-backdrop='opening'] {
+  --sin-foot: calc(var(--sin-floor) + 3cqh);
+}
+.sin-room-art[data-sin-room='gluttony'][data-sin-backdrop='opening'] .sin-room-host {
+  transform: translateX(-50%) scale(1.13);
+  transform-origin: center 87.2%;
+}
 .sin-room-art[data-sin-backdrop='opening']:is([data-sin-room='greed'], [data-sin-room='lust'], [data-sin-room='gluttony']) .sin-room-plate {
   transform: scaleX(-1);
 }

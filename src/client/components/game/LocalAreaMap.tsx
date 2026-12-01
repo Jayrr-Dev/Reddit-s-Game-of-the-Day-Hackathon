@@ -204,7 +204,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     ? { ...node, label:'Side cache' } : node), ...roadsideCurios(site, battles, branchSeed?.version), ...(mainCache ? [mainCache] : []),
     ...(classified && outdoorCampfireAvailable(site, battles, battles.length - 1) ? [{
       id: 'trail-campfire', label: 'Campfire', battle: battles.length - 1, kind: 'curio' as const, room: CAMPFIRE_ROOM, x: 50, y: 29,
-    }] : [])].map(node => classified && node.kind === 'curio' && (node.fork !== undefined || node.id.startsWith('roadside-'))
+    }] : [])].map(node => node.kind === 'curio' && (node.fork !== undefined || node.id.startsWith('roadside-'))
       ? { ...node, label: 'Curio' } : node);
   const forwardVillage = battles.some(battle => battle.villageStage === 'patrol');
   const graph = terrain === 'village' && forwardVillage ? villageRouteLayout(generated) : undefined;
@@ -315,7 +315,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
           {hasForks && !oneWay && <p>{nodes.some(node => status(node) === 'Closed')
             ? 'You’ve chosen a route. The other path is closed.'
             : forwardVillage ? 'Choose one of the three buildings. Each puts you on a one-way route to the Village Patrol.'
-              : classified ? 'Commit to one route; the other closes.' : 'Choose either the balm or the card cache. Committing to one closes the other.'}</p>}
+              : 'Commit to one route; the other closes.'}</p>}
           {terrain === 'village' && <p>Start at the bottom and follow the lines to the next stop. Select a marker to see what’s there.</p>}
           {onApproach && <p>Select a skirmish route to begin.</p>}
         </div>
@@ -345,7 +345,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
                 const anchor = chart.current?.querySelector<HTMLButtonElement>('[data-node-id="' + node.id + '"]');
                 if (anchor) showDetail(node, anchor);
               }}>
-              <span>{node.kind === 'skirmish' ? classified ? 'Curio skirmish' : node.destination?.heal ? 'Balm skirmish' : 'Card cache skirmish' : node.label}</span>
+              <span>{node.kind === 'skirmish' ? 'Curio skirmish' : node.label}</span>
               <small>{status(node)}</small>
             </button>)}
           </div>
@@ -409,7 +409,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             : 'Rest to recover 35% max HP, explore, or open your stash.'}</p>
           : classified && visitKind(detailNode,battles) === 'boss' ? <p>Boss Fight. You will get a Rest Site before you face the boss.</p>
           : classified && detailNode.kind === 'building' && detailNode.room === 1 ? <p>Buy Imbue cards or an {BLACKSMITH_BOX_NAME}.</p>
-          : classified && detailNode.kind === 'curio' && detailNode.id !== VAULT_CACHE_ID && !detailNode.destination?.secret
+          : detailNode.kind === 'curio' && detailNode.id !== VAULT_CACHE_ID && !detailNode.destination?.secret
             ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}Discover an event. {detailNode.fork !== undefined || oneWay ? 'Choosing this route closes the other side paths.' : ''}</p>
           : detailNode.kind === 'battle' ? <p>{tier ?? 'Skirmish'}{waves ? ' · ' + waves + (waves === 1 ? ' wave' : ' waves') : ''}{village && detailNode.battle > 0 && !interaction ? '. Clear Gate Watch to unlock this fight.' : ''}</p>
           : detailNode.destination ? <>
