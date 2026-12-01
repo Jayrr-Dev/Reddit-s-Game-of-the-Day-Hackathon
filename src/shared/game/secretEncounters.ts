@@ -22,7 +22,7 @@ type Secret = {
 
 // --- OPTIONAL ENCOUNTERS ---
 const SECRETS: readonly Secret[] = [
-  { boss: 'greed', title: 'Gilded Vault', map: 'Royal Court', unlock: 'Find the Door into Gold.',
+  { boss: 'greed', title: 'Gilded Vault', map: 'Royal Court', unlock: 'Find the door into Gold. Be curious.',
     trial: 'Gilded Toll', lore: 'Gold glints through a door left ajar.',
     aftermath: 'Greed returns to Hell, laughing at the first debt he cannot collect.', might: .82, trialMight: .46,
     groups: [['squire', 'archer'], ['shieldmaiden', 'squire'], ['archer', 'rogue'], ['squire', 'priest'], ['shieldmaiden', 'archer']] },
@@ -83,6 +83,7 @@ export type SecretProgress = {
   completed?: readonly number[];
   defeatedSins?: readonly SinId[];
   door?: true;
+  vaultCacheStops?: readonly number[];
   glacierStops?: number;
   seed?: true;
   abbess?: true;
@@ -92,10 +93,10 @@ export type SecretProgress = {
   riders?: number;
 };
 
-export function secretUnlocked(index: number, progress: SecretProgress = {}): boolean {
+export function secretUnlocked(index: number, progress: SecretProgress = {}, usesVaultKey = false): boolean {
   if (progress.completed?.includes(index)) return false;
   switch (index) {
-    case 0: return !!progress.door;
+    case 0: return usesVaultKey ? [1, 2, 3].every(stop => progress.vaultCacheStops?.includes(stop)) : !!progress.door;
     case 1: return (progress.glacierStops ?? 0) >= 3;
     case 2: return !!progress.seed;
     case 3: return !!progress.abbess;

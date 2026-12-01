@@ -10,6 +10,7 @@ import { VillageMarket } from './VillageMarket';
 import { VillageFields } from './VillageFields';
 import { MapTrail } from './MapTrail';
 import { CurioLandmark } from './CurioLandmark';
+import { VAULT_CACHE_ID } from '../../../shared/game/vaultCaches';
 
 /** Fixed village services remain reachable; only the separate side expeditions exclude one another. */
 export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: readonly AreaMapNode[]; name: string; selected?: AreaMapNode | undefined; routeEdges?: ReturnType<typeof villageRouteLayout>['edges'] }) {
@@ -95,8 +96,8 @@ export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: read
     })}
     {steps.map(({ node, x, y }) => <circle key={node.id} className="village-doorstep" cx={x} cy={y} r="3.7" />)}
     {services.map(node => <VillageFacade key={node.id} kind={node.room ?? 0} closed={routeEdges ? node.closed : undefined} x={node.x*8 - (routeEdges && node.room === 1 ? 2 : 0)} y={node.y*4.2-10}/>)}
-    {nodes.filter(node => node.kind === 'curio' && node.fork !== undefined).map(node => <CurioLandmark key={node.id}
-      type={node.destination?.heal ? 'healer' : 'cache'} x={node.x*8} y={node.y*4.2-12} closed={node.closed} />)}
+    {nodes.filter(node => node.kind === 'curio' && (node.fork !== undefined || node.id === VAULT_CACHE_ID)).map(node => <CurioLandmark key={node.id}
+      type={node.destination?.heal ? 'healer' : 'cache'} x={node.x*8} y={node.y*4.2-(node.id === VAULT_CACHE_ID ? 0 : 12)} closed={node.closed} />)}
     {(routeEdges ? [{x:96,y:224},{x:709,y:219},{x:269,y:357},{x:541,y:350}] : [{x:267,y:106},{x:573,y:111},{x:269,y:358},{x:551,y:348}]).map((point,index) => <VillageFacade key={index} {...point} kind={0} small/>)}
     {[{x:76,y:392},{x:778,y:171},{x:740,y:376},{x:331,y:67},{x:528,y:73},{x:771,y:274}]
       .filter(({x,y}) => !nodes.some(node => node.kind === 'curio' && Math.abs(node.x * 8 - x) < 56 && Math.abs(node.y * 4.2 - y) < 55))

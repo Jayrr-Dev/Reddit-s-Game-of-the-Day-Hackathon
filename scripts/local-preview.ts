@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import type { Plugin } from 'vite';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag } from '../src/shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../src/shared/game/playerBuild';
-import { CONQUEST_VERSION, LOCAL_BRANCH_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
+import { CONQUEST_VERSION, LOCAL_BRANCH_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
 import { trainingRingProgress } from '../src/shared/game/character';
 import { hexBoxLogAllowed, pendingHexSeal, releaseHexCard, reserveHexCard, type HexBoxApproval } from '../src/shared/game/hexBox';
 import { HEX_BOX, itemQuantity, spendItem } from '../src/shared/game/items';
@@ -23,7 +23,7 @@ import { getDailyKey } from '../src/shared/utils/dailyKey';
 
 const ACCOUNT = 'local-preview';
 const STREAK = { current: 0, best: 0 };
-const BRANCH_RUN_PREFIX = 'local-tactics-v9:';
+const BRANCH_RUN_PREFIX = 'local-tactics-v10:';
 const actionDigest = (actions: readonly RunAction[]) => createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
 /** Serve an isolated test profile while keeping production Devvit routes out of the preview. */
@@ -118,14 +118,15 @@ export function localPreview(): Plugin {
     if (effect) wallet = effect.wallet;
     const carriedCards = selection.every(isCardId) ? selection : (selectCarryCards(wallet, selection) ?? []);
     const baseline: RunProfile = {
-      id, wins: profile.wins, cardRules: 1, progressionVersion: 2, conquestVersion: LOCAL_VILLAGE_CONQUEST_VERSION,
+      id, wins: profile.wins, cardRules: 1, progressionVersion: 2, conquestVersion: VAULT_CACHE_CONQUEST_VERSION,
       vigorVersion: 1, shopRings: snapshot().owned, carriedCards, ...(effect && { pandoraEffect: effect.effect }),
     };
     localBaselines.set(id, baseline);
     return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, build: profile.build, profile: baseline });
   });
   const localRun = (runId: string, actions: readonly RunAction[]) => {
-    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? LOCAL_VILLAGE_CONQUEST_VERSION
+    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? VAULT_CACHE_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v9:') ? LOCAL_VILLAGE_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v8:') ? LOCAL_TACTICS_CONQUEST_VERSION
       : runId.startsWith('local-routes-v7:') ? LOCAL_ROUTE_CONQUEST_VERSION
       : runId.startsWith('local-branches-v6:') ? LOCAL_BRANCH_CONQUEST_VERSION : CONQUEST_VERSION;
@@ -159,7 +160,7 @@ export function localPreview(): Plugin {
       return c.json({ status: 'error', message: 'Invalid Hex Box selection.' }, 400);
     const run = localRun(log.runId, log.actions);
     const card = run.deck[index];
-    const receipt = log.runId.slice(BRANCH_RUN_PREFIX.length);
+    const receipt = log.runId.slice(log.runId.indexOf(':') + 1);
     if (!card || !canOpenHexBox(run) || !isBossRecoveryRunId(receipt))
       return c.json({ status: 'error', message: 'You can only seal one card, from the story map or camp.' }, 400);
     creditHexBox(log.runId, run);
@@ -188,7 +189,7 @@ export function localPreview(): Plugin {
     const baseline = localBaselines.get(runId);
     creditHexBox(runId, run);
     const { stats } = run;
-    const receipt = runId.slice(BRANCH_RUN_PREFIX.length);
+    const receipt = runId.slice(runId.indexOf(':') + 1);
     if (baseline && isRunOver(run)) finishedRuns.add(runId);
     if (baseline && countsForLifetimeStats(run) && !countedLifetimeRuns.has(runId)) {
       countedLifetimeRuns.add(runId);

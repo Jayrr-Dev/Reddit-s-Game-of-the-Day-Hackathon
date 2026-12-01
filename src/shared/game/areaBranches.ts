@@ -11,7 +11,7 @@ export type AreaBranch = { room: number; event: RoomEvent; label: string; x: num
 /** Only ordinary locations in explicitly versioned new local runs gain forks. */
 export function areaBranches(site: AreaSite, battle: AreaBattle, battleIndex: number, seed: AreaBranchSeed): AreaBranch[] {
   if (battle.villageStage === 'patrol') return [];
-  const tactical = seed.version === LOCAL_TACTICS_CONQUEST_VERSION || seed.version === LOCAL_VILLAGE_CONQUEST_VERSION;
+  const tactical = seed.version === LOCAL_TACTICS_CONQUEST_VERSION || (seed.version ?? 0) >= LOCAL_VILLAGE_CONQUEST_VERSION;
   const fightFork = tactical || seed.version === LOCAL_ROUTE_CONQUEST_VERSION;
   if (!(fightFork || seed.version === LOCAL_BRANCH_CONQUEST_VERSION) || !['field', 'depths', 'city'].includes(site.kind) ||
     site.cityBoss || hasAreaApproaches(site) || (areaTerrain(site) === 'village' && !fightFork)) return [];

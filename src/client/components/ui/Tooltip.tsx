@@ -18,7 +18,7 @@ import {
   useEffect,
   useRef,
   useState,
-  type KeyboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -317,7 +317,7 @@ export const Tooltip = ({
           tabIndex: 0,
           onFocus: () => showAfter(0),
           onBlur: hide,
-          onKeyDown: (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); hide(); } },
+          onKeyDown: (event: ReactKeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); hide(); } },
         } : {})}
         onContextMenu={(event) => event.preventDefault()}
         className={`pointer-events-auto ${isInline ? 'inline' : 'inline-flex'}`}

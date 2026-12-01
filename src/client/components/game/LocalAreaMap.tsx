@@ -20,6 +20,7 @@ import { WraithMapPin } from './WraithMapPin';
 import { bridgeMapNodes } from '../../../shared/game/bridgeMapGeometry';
 import { VILLAGE_ROUTE_ENTRY, VILLAGE_ROUTE_EXIT, VILLAGE_ROUTE_MARKET, villageRouteLayout } from '../../../shared/game/villageRouteMap';
 import { RoomEncounter } from './VillageInterior';
+import { mainRouteVaultCache, VAULT_CACHE_ID } from '../../../shared/game/vaultCaches';
 import { OUTDOOR_AREA_EXIT, roadsideCurios } from '../../../shared/game/roadsideCurios';
 
 type Interaction = { battle: number; approach?: AreaApproach; visited: readonly number[]; onVisit: (room: number) => void };
@@ -150,8 +151,10 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const terrain = areaTerrain(site);
   useAtlasAmbience(site.map);
   const originals = areaMapNodes(site, battles, branching || interaction?.approach !== undefined);
-  const generated = [...(branchSeed ? branchMapNodes(originals, site, battles, branchSeed) : originals),
-    ...roadsideCurios(site, battles, branchSeed?.version)];
+  const mainCache = branchSeed && mainRouteVaultCache(site, battles, branchSeed.stop, branchSeed.version);
+  const branches = branchSeed ? branchMapNodes(originals, site, battles, branchSeed) : originals;
+  const generated = [...branches.map(node => mainCache && node.fork !== undefined && node.destination?.reward && node.kind === 'curio'
+    ? { ...node, label:'Side cache' } : node), ...roadsideCurios(site, battles, branchSeed?.version), ...(mainCache ? [mainCache] : [])];
   const forwardVillage = battles.some(battle => battle.villageStage === 'patrol');
   const graph = terrain === 'village' && forwardVillage ? villageRouteLayout(generated) : undefined;
   const committedBuilding = interaction?.visited.find(room => room >= 0 && room < 3);
@@ -316,6 +319,8 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             : door.kind === 'exit' ? 'This door takes you out of the area and continues your run.'
               : door.kind === 'next' ? 'Go straight to the next encounter.'
                 : village ? 'Step through the gate to start the Gate Watch encounter.' : 'Step through the door to begin.'}</p>
+          {door?.kind === 'exit' && mainCache && status(mainCache) === 'Available' &&
+            <small>There’s an unopened card cache on this map.</small>}
           {door && !lockedPatrol && <Button variant="menuPrimary" onClick={() => { setDoorAnchor(undefined); door.onProceed(); }}>{door.label}</Button>}
         </div>
       </ItemInfoPopover>}
@@ -331,9 +336,9 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
           : detailNode.destination ? <>
             <p>{detailNode.skirmish ? 'Win one skirmish. ' : ''}{detailNode.destination.heal
               ? 'Recover ' + Math.round(detailNode.destination.heal * 100) + '% max HP.'
-              : 'Claim a card reward.'}</p>
+              : detailNode.id === VAULT_CACHE_ID ? 'Open this main-path cache after the final fight. It counts toward the Gilded Vault.' : 'Claim a card reward.'}</p>
             {status(detailNode) === 'Closed' ? <p>This path closed when you chose the other route.</p>
-              : status(detailNode) !== 'Visited' && <p>Choosing this path closes {nodes.find(node => node.kind === 'curio' && node.fork === detailNode.fork && node.room !== detailNode.room)?.label ?? 'the other route'}.</p>}
+              : detailNode.fork !== undefined && status(detailNode) !== 'Visited' && <p>Choosing this path closes {nodes.find(node => node.kind === 'curio' && node.fork === detailNode.fork && node.room !== detailNode.room)?.label ?? 'the other route'}.</p>}
           </> : <p>{detailNode.kind === 'building'
             ? forwardVillage ? 'Enter to commit to this route. The other buildings will close.' : 'Follow the village road from Market Square to the door.'
             : status(detailNode) === 'Visited' ? 'You have already explored this spot.' : 'Explore this spot to see what’s there.'}</p>}

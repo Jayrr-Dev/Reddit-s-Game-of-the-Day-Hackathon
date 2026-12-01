@@ -1,4 +1,5 @@
 import type { AreaMapNode, AreaPoint } from './areaMap.ts';
+import { VAULT_CACHE_ID } from './vaultCaches.ts';
 export const VILLAGE_ROUTE_ENTRY = {x:50,y:92};
 export const VILLAGE_ROUTE_EXIT = {x:50,y:6};
 export const VILLAGE_ROUTE_MARKET = {x:50,y:69};
@@ -8,6 +9,7 @@ export function villageRouteLayout(input: readonly AreaMapNode[]): { nodes: Area
   const lane = (node: AreaMapNode) => node.x < 50 ? 0 : 2;
   const x = (room: number) => room === 0 ? 20 : room === 2 ? 80 : 50;
   const nodes = input.map(node => {
+    if (node.id === VAULT_CACHE_ID) return node;
     if (node.kind === 'battle') return {...node, x:50, y:node.battle === 0 ? 81 : 16};
     if (node.kind === 'building') return {...node, x:x(node.room ?? 1),y:node.room === 1 ? 44 : 57};
     return {...node, x:x(lane(node)), y:node.kind === 'skirmish' ? 37 : 24};
@@ -20,6 +22,10 @@ export function villageRouteLayout(input: readonly AreaMapNode[]): { nodes: Area
   ];
   for (const node of nodes) {
     if (node.kind === 'battle') continue;
+    if (node.id === VAULT_CACHE_ID) {
+      if (patrol) edges.push({id:node.id, from:patrol, to:node});
+      continue;
+    }
     if (node.kind === 'building') {
       edges.push({id:node.id, from:VILLAGE_ROUTE_MARKET, to:node, ...(node.room !== undefined && {building:node.room})});
       if (!patrol || node.room === 1) edges.push({id:node.id+'-forward', from:node, to:patrol ?? VILLAGE_ROUTE_EXIT,

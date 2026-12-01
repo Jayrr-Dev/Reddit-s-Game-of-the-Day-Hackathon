@@ -26,9 +26,10 @@ import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type Borrowe
 import { combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { LOCAL_VILLAGE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { LOCAL_VILLAGE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
+import { mainRouteVaultCache, VAULT_CACHE_GOAL } from './vaultCaches.ts';
 import { areaBranches, branchClosed, villageLane } from './areaBranches.ts';
 import { BATTLE_WAVES, battleRewardMultiplier, EXPLORE_RESUPPLY_FRACTION } from './battleTiers.ts';
 import { regionBattleXp } from './regionBalance.ts';
@@ -80,7 +81,7 @@ export type RunPhase =
   | { kind: 'fallen'; battlefield?: { stop: Stop; combat: CombatState } };
 
 type AreaProgress = {
-  branchRules?: 7 | 8 | 9;
+  branchRules?: 7 | 8 | 9 | 10;
   branchWon?: { battle: number; room: number };
   branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
   site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean; approach?: AreaApproach;
@@ -257,7 +258,7 @@ export function optionsFor(state: RunState, stop: number): Stop[] {
   const index = regionIndexOf(stop);
   const progress = state.secretProgress;
   return state.conquestVersion ? conquestStops(key, stop, state.regionPath?.[index], state.conquestVersion,
-    secretUnlocked(index, progress), progress?.completed?.includes(index))
+    secretUnlocked(index, progress, state.conquestVersion >= VAULT_CACHE_CONQUEST_VERSION), progress?.completed?.includes(index))
     : routeOptions(key, stop, !!state.deckImbues && !state.promisedToGreed);
 }
 
@@ -667,7 +668,10 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
       && (!lane || (lane.building === undefined ? index < 3 : index === lane.branch?.room)));
   const roadside = chooseReward && pickedRoom !== undefined
     ? roadsideCurios(area.site, area.battles, state.conquestVersion).find(node => node.battle === area.battle && node.room === roomIndex)?.destination : undefined;
-  if (roomIndex === undefined || !isIndex(roomIndex) || (!roadside && roomIndex >= count) || visited.includes(roomIndex)) return state;
+  const cache = chooseReward && pickedRoom !== undefined
+    ? mainRouteVaultCache(area.site, area.battles, state.stop, state.conquestVersion) : undefined;
+  const mainCache = cache?.room === roomIndex && cache?.battle === area.battle ? cache?.destination : undefined;
+  if (roomIndex === undefined || !isIndex(roomIndex) || (!roadside && !mainCache && roomIndex >= count) || visited.includes(roomIndex)) return state;
   if (branchClosed(branches, roomIndex, visited)) return state;
   if (lane && (lane.building === undefined ? roomIndex >= 3 : roomIndex !== lane.branch?.room)) return state;
   if (area.battle === 0 && area.approach !== undefined && roomIndex !== area.approach) return state;
@@ -679,11 +683,17 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
       branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, ...(chooseReward && { chooseReward:true }), camp: phase },
     });
   }
-  const generated = roadside ?? branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle,
+  const progress = state.secretProgress;
+  const vaultCacheStops = mainCache ? [...new Set([...(progress?.vaultCacheStops ?? []), state.stop])] : undefined;
+  const keyFound = vaultCacheStops?.length === VAULT_CACHE_GOAL && progress?.vaultCacheStops?.length !== VAULT_CACHE_GOAL;
+  const generated = mainCache && vaultCacheStops ? {
+    ...mainCache, detail: keyFound ? 'Beneath the card lies a brass key to the Gilded Vault.' :
+      mainCache.detail + ' Main-path caches opened: ' + vaultCacheStops.length + '/' + VAULT_CACHE_GOAL + '.',
+    ...(keyFound && { vaultKey:true as const }),
+  } : roadside ?? branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle,
     { ...battle, rooms: originalCount }, roomIndex, !!state.deckImbues && !state.promisedToGreed,
     pickedRoom !== undefined && areaTerrain(area.site) === 'village');
   const region = regionIndexOf(state.stop);
-  const progress = state.secretProgress;
   const clueRoom = !!progress && area.site.kind !== 'capital' && area.battle === 0 && roomIndex === 0;
   const findsSeed = clueRoom && region === 2 && !progress?.seed;
   const findsFragment = clueRoom && region === 5 && (progress?.fragments ?? 0) < 3;
@@ -692,7 +702,8 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     : generated;
   const secretProgress = progress && {
     ...progress,
-    ...(region === 0 && event.greed && { door: true as const }),
+    ...(region === 0 && event.greed && (state.conquestVersion ?? 0) < VAULT_CACHE_CONQUEST_VERSION && { door: true as const }),
+    ...(vaultCacheStops && { vaultCacheStops }),
     ...(findsSeed && { seed: true as const }),
     ...(findsFragment && { fragments: (progress.fragments ?? 0) + 1 }),
   };
@@ -882,7 +893,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       const prepared = state.stop === 1 && action.hellArtifact ? bringHellArtifact(state, action.hellArtifact) : state;
       const entered = { ...enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach), mapLocation: { stop: state.stop, option: action.option } };
       return action.localBranches && state.localMaps && entered.area
-        ? { ...entered, localRouteStops: [...new Set([...(state.localRouteStops ?? []), state.stop])], area: { ...entered.area, branchRules: state.conquestVersion === 9 ? 9 : state.conquestVersion === 8 ? 8 : 7 } } : entered;
+        ? { ...entered, localRouteStops: [...new Set([...(state.localRouteStops ?? []), state.stop])], area: { ...entered.area, branchRules: state.conquestVersion === 10 || state.conquestVersion === 9 || state.conquestVersion === 8 ? state.conquestVersion : 7 } } : entered;
     }
     case 'nextBattleWave':
       return acceptNextWave(state);

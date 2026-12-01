@@ -44,7 +44,7 @@ export function RoomEncounter({ building, event, card, onChoice, onContinue }: {
     : <><EncounterImage src={event.heal ? shrine : event.reward || hex ? crypt : ruins} />
         {(event.reward || hex) && <Glyph name={hex ? 'hexBox' : 'cards'} className="encounter-prop" />}</>;
   return <EncounterScene title={place?.heading ?? event.title} kicker={place ? 'Village stop' : event.secret ? 'Secret encounter' : event.reward ? 'Card cache' : 'Encounter'}
-    art={art} description={<><p>{event.detail}</p>{place && event.title !== place.heading && <p>{event.title}</p>}</>} result={event.result?.startsWith('Found: ') ? <strong className="encounter-found">FOUND</strong> : event.result}>
+    art={art} description={<><p>{event.detail}</p>{event.vaultKey && <strong className="text-accent">Vault Key acquired</strong>}{place && event.title !== place.heading && <p>{event.title}</p>}</>} result={event.result?.startsWith('Found: ') ? <strong className="encounter-found">FOUND</strong> : event.result}>
     {card && <div className="encounter-reward-card" aria-label="Card found"><CardView cardId={card} size="offer" isPreview /></div>}
     {onChoice ? <div className="encounter-card-actions">
       <EncounterChoice label="Take card" onClick={() => onChoice(true)} />

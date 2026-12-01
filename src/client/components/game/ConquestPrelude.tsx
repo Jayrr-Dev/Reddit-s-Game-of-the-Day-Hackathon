@@ -1,4 +1,4 @@
-import { LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { LOCAL_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat, pickOne } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
@@ -226,7 +226,7 @@ export function ConquestMap({
   useAtlasAmbience(showWorld ? 'River Bridge' : ATLAS_AMBIENCE_SCENES[regionIndex] ?? 'Village Green',
     !practice && !vaultArrival && !(localOpen && site && selected));
   const localBattles = site && selected ? buildAreaBattles(site, worldSeed, selected.at, selected.option,
-    exploring ? LOCAL_VILLAGE_CONQUEST_VERSION : runControls?.run.conquestVersion ?? LOCAL_VILLAGE_CONQUEST_VERSION) : undefined;
+    exploring ? VAULT_CACHE_CONQUEST_VERSION : runControls?.run.conquestVersion ?? VAULT_CACHE_CONQUEST_VERSION) : undefined;
   const currentArea = currentLocation?.stop === selected?.at && currentLocation?.option === selected?.option
     && runControls?.run.area?.site.name === site?.name ? runControls?.run.area : undefined;
   const lastWin = selected && currentLocation?.stop === selected.at && currentLocation.option === selected.option
@@ -310,7 +310,7 @@ export function ConquestMap({
           ? runControls.run.conquestVersion === undefined || runControls.run.conquestVersion < LOCAL_ROUTE_CONQUEST_VERSION
             ? LOCAL_ROUTE_CONQUEST_VERSION : runControls.run.conquestVersion
           : runControls.run.conquestVersion
-        : LOCAL_VILLAGE_CONQUEST_VERSION } })}
+        : VAULT_CACHE_CONQUEST_VERSION } })}
     mapHandoff={mapHandoff} branching={branching}
     {...(canTravel && branching && { onApproach: (approach: AreaApproach) => onChoose(active.option, approach) })}
     {...(canTravel && !branching && { passage: { label: 'Enter area', kind: 'enter', onProceed: () => {
@@ -397,6 +397,8 @@ export function ConquestMap({
         <span className="atlas-popover-kind">{typeLabel(active.node) ?? 'Battle route'}</span>
         <strong>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : active.location.name}</strong>
         <p>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_LORE : active.location.flavour}</p>
+        {lockedSecret && site?.secretBoss === 'greed' && (runControls?.run.conquestVersion ?? 0) >= VAULT_CACHE_CONQUEST_VERSION &&
+          <small>Open all three main-path card caches. {runControls?.run.secretProgress?.vaultCacheStops?.length ?? 0}/3 opened.</small>}
         {localBattles && <small>{localBattles.length} {localBattles.length === 1 ? 'battle' : 'battles'} · {visits} {visits === 1 ? 'stop' : 'stops'}</small>}
         {lockedSecret && !canPractice ? null : site ? <Button variant="menuPrimary" onClick={() => { returnScroll.current = map.current?.scrollTop; setLocalOpen(true); }}>Open area map</Button>
           : canTravel ? <Button variant="menuPrimary" onClick={() => onChoose(active.option)}>Travel here</Button>
