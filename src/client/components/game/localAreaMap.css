@@ -345,3 +345,6 @@
 .local-area-stop-heading > small { flex: none; color: #deb47c; font-size: .73rem; }
 
 .region-boss-label svg { color: #16110d; stroke-width: 1.9; }
+
+/* Scale the encounter sprite only; keep its baseline, label and node position. */
+.local-area-pin-icon > .local-fight-art { transform: scale(1.5); transform-origin: center bottom; }

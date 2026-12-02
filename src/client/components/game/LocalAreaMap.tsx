@@ -14,7 +14,7 @@ import { HeroFigure } from './combat/HeroFigure';
 import { regionalSpriteOf } from '../../content/regionalSprites';
 import cambielMapArt from '../../assets/heroes/grandangel-cambiel.webp';
 import { AreaArrival } from './AreaArrival';
-import { curioDesigns } from '../../../shared/game/curioDesign';
+import { curioDesigns, curioSetting } from '../../../shared/game/curioDesign';
 import { AreaStopLandmark } from './AreaStopLandmark';
 import { AtlasLandmark } from './KingdomAtlas';
 import { VillageFacade, villageFacadeKind } from './VillageFacade';
@@ -259,7 +259,7 @@ function LocalPin({ node, status, selected, diagram, popup, kind, buildingArt, s
     data-kind={node.kind} data-visit={kind} data-status={status} data-fork={node.fork !== undefined || undefined} aria-disabled={status === 'Closed' || undefined}
     aria-label={node.label + ', ' + (kind && MAP_VISIT_LABELS[kind] !== node.label ? MAP_VISIT_LABELS[kind] + ', ' : '') + status + (node.fork !== undefined ? ', choose one path; the other closes' : '')} aria-pressed={selected} aria-haspopup={popup || kind || node.kind !== 'battle' ? 'dialog' : undefined} onClick={event => onClick(event.currentTarget)}>
     {stopArt ?? (buildingArt ? <VillageStopArt node={node} />
-      : fightArt ? <span className="local-area-pin-icon" aria-hidden="true"><img className="map-marker-art" src={fightArt} alt="" /></span>
+      : fightArt ? <span className="local-area-pin-icon" aria-hidden="true"><img className="map-marker-art local-fight-art" src={fightArt} alt="" /></span>
       : kind ? <span className="local-area-pin-icon" aria-hidden="true"><MapVisitIcon kind={kind}/></span>
       : node.kind === 'building' && !diagram ? <AtlasLandmark mark={node.room === 2 ? 'hold' : node.room === 1 ? 'city' : 'village'} />
       : <span className="local-area-pin-icon" aria-hidden="true">
@@ -339,7 +339,8 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     visitKind(node, battles) !== 'boss' ? [] : [{ id: 'boss-rest-' + node.battle, label: 'Rest Site', kind: 'building',
       battle: node.battle, x: node.x, y: Math.min(93, node.y + (approachCity ? 18 : 15)) }])];
   const curioArt = curioDesigns(JSON.stringify([branchSeed?.dailyKey, branchSeed?.stop, branchSeed?.attempt, site.name, site.map]),
-    nodes.filter(node => visitKind(node, battles) === 'curio' && node.id !== VAULT_CACHE_ID && !node.destination?.secret).map(node => node.id));
+    nodes.filter(node => visitKind(node, battles) === 'curio' && node.id !== VAULT_CACHE_ID && !node.destination?.secret).map(node => node.id),
+    curioSetting(site.map), branchSeed ? region : undefined);
   const selected = nodes.find(node => node.id === selection);
   const detailNode = nodes.find(node => node.id === details?.id);
   const currentNode = interaction ? nodes.find(node => currentRoom !== undefined && (node.kind === 'curio' || node.kind === 'building') && node.room === currentRoom && node.battle === interaction.battle)

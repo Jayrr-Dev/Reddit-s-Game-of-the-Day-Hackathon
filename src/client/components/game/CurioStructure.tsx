@@ -1,8 +1,33 @@
-import type { CurioDesign } from '../../../shared/game/curioDesign';
+import { INDOOR_CURIO_POOLS, type CurioDesign, type OutdoorCurioDesign } from '../../../shared/game/curioDesign';
+import { EARLY_CURIO_POOLS } from '../../../shared/game/curioRegionalEarly';
+import { MIDDLE_CURIO_POOLS } from '../../../shared/game/curioRegionalMiddle';
+import { LATE_CURIO_POOLS } from '../../../shared/game/curioRegionalLate';
+import { CurioIndoor } from './CurioIndoor';
+import { CurioRegionalEarly } from './CurioRegionalEarly';
+import { CurioRegionalMiddle } from './CurioRegionalMiddle';
+import { CurioRegionalLate } from './CurioRegionalLate';
+
+type Props = { design: CurioDesign; palette: readonly [string, string, string, string] };
+const indoorDesigns = Object.values(INDOOR_CURIO_POOLS).flat();
+const earlyDesigns = Object.values(EARLY_CURIO_POOLS).flat();
+const middleDesigns = Object.values(MIDDLE_CURIO_POOLS).flat();
+const lateDesigns = Object.values(LATE_CURIO_POOLS).flat();
+
+/** Match a selected visual ID to its authored SVG pack. */
+function hasDesign<T extends CurioDesign>(pool: readonly T[], design: CurioDesign): design is T {
+  return pool.some(candidate => candidate === design);
+}
+export function CurioStructure({ design, palette }: Props) {
+  if (hasDesign(indoorDesigns, design)) return <CurioIndoor design={design} palette={palette} />;
+  if (hasDesign(earlyDesigns, design)) return <CurioRegionalEarly design={design} palette={palette} />;
+  if (hasDesign(middleDesigns, design)) return <CurioRegionalMiddle design={design} palette={palette} />;
+  if (hasDesign(lateDesigns, design)) return <CurioRegionalLate design={design} palette={palette} />;
+  return <OutdoorCurio design={design} palette={palette} />;
+}
 
 /** Original silhouettes drawn at the same scale as the atlas buildings. */
-export function CurioStructure({ design, palette: [stone, shade, roof, light] }: {
-  design: CurioDesign; palette: readonly [string, string, string, string];
+function OutdoorCurio({ design, palette: [stone, shade, roof, light] }: {
+  design: OutdoorCurioDesign; palette: readonly [string, string, string, string];
 }) {
   const dark = '#44372e';
   switch (design) {
