@@ -1,3 +1,4 @@
+import { isPlayerViewEnabled, playerViewRequest } from './playerView';
 // ===================================================================
 // API CLIENT
 // Typed wrappers around fetch for every /api route. Components and hooks
@@ -38,7 +39,7 @@ const request = async <TResponse>(
   path: string,
   init?: RequestInit
 ): Promise<TResponse> => {
-  const response = await fetch(path, init);
+  const response = await fetch(path, playerViewRequest(init));
   const body: unknown = await response.json();
   if (!response.ok || isApiError(body)) {
     throw new Error(
@@ -59,6 +60,7 @@ const postJson = <TResponse>(path: string, payload?: unknown) =>
 
 /** Include the current test shop visit when opening the normal Album. */
 function albumProfilePath(accountId: string): string {
+  if (isPlayerViewEnabled()) return '/api/profile';
   let visit: string | null = null;
   try { visit = sessionStorage.getItem('villain-arc:test-shop:' + accountId); } catch { /* Storage is optional. */ }
   return '/api/profile?album=1' + (visit ? '&testVisit=' + encodeURIComponent(visit) : '');

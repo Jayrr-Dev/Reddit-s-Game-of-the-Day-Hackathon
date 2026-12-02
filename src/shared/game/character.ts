@@ -745,7 +745,6 @@ export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equip
     }
   }
   if (equipment?.rings.includes('iron-ring')) stats.retainEnergy += IRON_RING_RESERVE;
-  if (equipment?.amulet === 'travelers-amulet') stats.cardsPerTurn += TRAVELERS_AMULET_DRAW;
   const amulet = shopAmuletBonus(equipment?.amulet);
   if (amulet) {
     stats.cardsPerTurn += amulet.draw;

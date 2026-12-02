@@ -1,6 +1,6 @@
-import { LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { HELL_GIFTS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { hashSeed, nextFloat, pickOne } from '../../../shared/game/rng';
+import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
 import { areaVisitCount } from '../../../shared/game/areaMap';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
@@ -9,12 +9,13 @@ import { regionIndexOf, routeOptions, type Stop } from '../../../shared/game/kin
 import { routeLocation } from './routeLocation';
 import { STOP_COPY } from '../../content/lore';
 import { useAtlasAmbience } from '../../lib/mapAudio';
+import { useSinOpeningAmbience } from '../../lib/sinOpeningAmbience';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
 import { SpeechBubble } from '../ui/SpeechBubble';
-import { HELL_ARTIFACTS, isHellArtifact, type HellArtifactId } from '../../../shared/game/hellArtifacts';
+import { HELL_ARTIFACTS, hellGiftCategory, hellGiftOffers, hellGiftSeed, isHellArtifact, pickHellHost, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 import { HELL_HOSTS as HOSTS, openingLairPlate } from '../../content/sinScenes';
 import { AtlasInk, AtlasLandmark, landmarkOf, ATLAS_HEIGHT, ATLAS_WIDTH, type AtlasLink, type AtlasPoint } from './KingdomAtlas';
 import { ATLAS_REGIONS } from './AtlasRegions';
@@ -288,7 +289,7 @@ export function ConquestMap({
     onEnter={() => onChoose(active.option)}
     onLeave={() => { setVaultArrival(false); setLocalOpen(false); setSelected(undefined); }} />;
   if (localOpen && active && site && localBattles) return withHud(<LocalAreaMap site={site} battles={currentArea?.battles ?? localBattles}
-    clearedThrough={lastWin} practiceCleared={practiceCleared}
+    clearedThrough={lastWin} practiceCleared={practiceCleared} mapShops bonusShopRegion={runControls?.run.bonusShopRegion}
     mapToolbar={mapToolbar}
     {...(selected && { branchSeed: { dailyKey: runControls && !exploring ? runControls.run.dailyKey : worldSeed, stop: selected.at,
       attempt: runControls && !exploring ? runControls.run.attempt : 0,
@@ -448,36 +449,42 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
     } catch { return undefined; }
   });
   const [selected, setSelected] = useState<HellArtifactId>();
-  const [host] = pickOne(hashSeed('conquest-sin:' + seed), HOSTS);
-  if (accepted) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
+  const run = runControls?.run;
+  const themed = run && (run.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION;
+  const sceneSeed = themed ? hellGiftSeed(run) : seed;
+  const host = HOSTS.find(entry => entry.id === pickHellHost(sceneSeed))!;
+  useSinOpeningAmbience(host.id, !accepted);
+  const offers = themed ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck) : HELL_ARTIFACTS;
+  const chosen = offers.find(offer => offer.id === selected);
+  if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
     onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;
   return <section className="sin-prelude prelude-enter" aria-label="A meeting before revival"
     data-label-side="right" data-source-side={host.side} style={{ '--sin-lair': 'url("' + host.backdrop + '")', '--sin-focus': host.focus } as CSSProperties}>
     <div className="sin-prelude-content">
       {openingLairPlate(host.id)
-        ? <div className="sin-opening-layer"><SinRoomArt sin={host.id} opening /></div>
+        ? <div className="sin-opening-layer"><SinRoomArt sin={host.id} opening openingLine={host.line} /></div>
         : <SinLairMotion host={host.name} art={host.backdrop} />}
       <div className="sin-lair-art" aria-hidden="true" />
       <div className="sin-host-voice">
         <header className="sin-host-name"><h1>{host.name}</h1><p>{host.lair}</p></header>
-        <SpeechBubble className="sin-line sin-speech-desktop" tail="left">{host.line}</SpeechBubble>
+        {!openingLairPlate(host.id) && <SpeechBubble className="sin-line sin-speech-desktop" tail="left">{host.line}</SpeechBubble>}
       </div>
       <SpeechBubble className="sin-speech-mobile" tail="up-left">{host.line}</SpeechBubble>
       <div className="sin-artifacts">
         <header><h2>Artifacts from Hell</h2><p>Take one to Earth. This run only.</p></header>
         <ul className="sin-artifact-list">
-          {HELL_ARTIFACTS.map(artifact => <li key={artifact.id}>
+          {offers.map(artifact => <li key={artifact.id}>
             <button type="button" className="sin-artifact" aria-pressed={selected === artifact.id}
               onClick={() => setSelected(artifact.id)}>
               <span className="sin-artifact-icon" style={{ color: artifact.color }}><Glyph name={artifact.icon} /></span>
-              <span><strong>{artifact.name}</strong><small>{artifact.detail}</small></span>
+              <span><strong>{artifact.name}{themed && <span className="sin-artifact-kind">{hellGiftCategory(artifact)}</span>}</strong><small>{artifact.detail}</small></span>
             </button>
           </li>)}
         </ul>
-        <Button className="sin-artifact-action" variant="menuPrimary" disabled={!selected} onClick={() => {
-          if (!selected) return;
-          try { sessionStorage.setItem(saveKey, selected); } catch { /* storage is optional */ }
-          setAccepted(selected);
+        <Button className="sin-artifact-action" variant="menuPrimary" disabled={!chosen} onClick={() => {
+          if (!chosen) return;
+          try { sessionStorage.setItem(saveKey, chosen.id); } catch { /* storage is optional */ }
+          setAccepted(chosen.id);
         }}>Bring artifact</Button>
       </div>
     </div>

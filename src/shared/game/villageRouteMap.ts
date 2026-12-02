@@ -1,5 +1,7 @@
+import { isSharedServiceRoom } from './mapShops.ts';
 import type { AreaMapNode, AreaPoint } from './areaMap.ts';
 import { VAULT_CACHE_ID } from './vaultCaches.ts';
+import { CAMPFIRE_ROOM } from './restSites.ts';
 export const VILLAGE_ROUTE_ENTRY = {x:50,y:92};
 export const VILLAGE_ROUTE_EXIT = {x:50,y:6};
 export const VILLAGE_ROUTE_MARKET = {x:50,y:69};
@@ -10,20 +12,27 @@ export function villageRouteLayout(input: readonly AreaMapNode[]): { nodes: Area
   const x = (room: number) => room === 0 ? 20 : room === 2 ? 80 : 50;
   const nodes = input.map(node => {
     if (node.id === VAULT_CACHE_ID) return node;
+    if (node.room !== undefined && isSharedServiceRoom(node.room)) return { ...node, x: 75, y: 12 };
+    if (node.room === CAMPFIRE_ROOM) return { ...node, x:33, y:12 };
     if (node.kind === 'battle') return {...node, x:50, y:node.battle === 0 ? 81 : 16};
     if (node.kind === 'building') return {...node, x:x(node.room ?? 1),y:node.room === 1 ? 44 : 57};
     return {...node, x:x(lane(node)), y:node.kind === 'skirmish' ? 37 : 24};
   });
   const first = nodes.find(node => node.kind === 'battle' && node.battle === 0);
   const patrol = nodes.find(node => node.kind === 'battle' && node.battle === 1);
+  const rest = nodes.find(node => node.room === CAMPFIRE_ROOM);
   const edges: RouteEdge[] = [
     ...(first ? [{id:'enter', from:VILLAGE_ROUTE_ENTRY, to:first}, {id:'to-market', from:first, to:VILLAGE_ROUTE_MARKET}] : []),
-    ...(patrol ? [{id:'exit', from:patrol, to:VILLAGE_ROUTE_EXIT}] : []),
+    ...(patrol ? [{id:'exit', from:patrol, to:rest ?? VILLAGE_ROUTE_EXIT}] : []),
+    ...(rest ? [{id:'rest-exit', from:rest, to:VILLAGE_ROUTE_EXIT}] : []),
   ];
   for (const node of nodes) {
-    if (node.kind === 'battle') continue;
-    if (node.id === VAULT_CACHE_ID) {
-      if (patrol) edges.push({id:node.id, from:patrol, to:node});
+    if (node.kind === 'battle' || node.room === CAMPFIRE_ROOM) continue;
+    if (node.id === VAULT_CACHE_ID || node.room !== undefined && isSharedServiceRoom(node.room)) {
+      if (patrol) {
+        edges.push({id:node.id, from:patrol, to:node});
+        if (node.id !== VAULT_CACHE_ID) edges.push({id:node.id+'-onward', from:node, to:VILLAGE_ROUTE_EXIT});
+      }
       continue;
     }
     if (node.kind === 'building') {

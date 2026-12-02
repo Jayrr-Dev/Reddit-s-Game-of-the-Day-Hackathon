@@ -1,7 +1,6 @@
 // --- SHARED EVENT CATALOG ---
-import { ELEMENTAL_HIT_CONQUEST_VERSION, ROOM_EVENTS, ROOM_SECRET_EVENTS, VILLAGE_EVENTS, type RoomEvent } from './conquestAreas.ts';
+import { ELEMENTAL_HIT_CONQUEST_VERSION, ROOM_EVENTS, VILLAGE_EVENTS, type RoomEvent } from './conquestAreas.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
-import { PANDORA_RUN_COPY, PANDORA_RUN_EFFECTS } from './pandora.ts';
 import { BLACKSMITH_BOX_NAME, SIN_CURIO_SCENES } from './sinCurios.ts';
 import { HELL_ARTIFACTS } from './hellArtifacts.ts';
 import { SIN_CURIO_NAMES } from './sinCurios.ts';
@@ -19,7 +18,7 @@ export type DevEvent = {
   id: string; title: string; type: EventType; rarity: EventRarity; description: string;
   choices: readonly EventChoice[]; art: 'shrine' | 'ruins' | 'cache' | 'forge' | 'vault' | 'grave' | 'pandora' | string;
   character?: string; trigger?: string; location?: string;
-  curio?: { room: RoomEvent; terrain?: AreaTerrain; region?: string };
+  curio?: { room: RoomEvent; terrain?: AreaTerrain; region?: string; alternateRegion?: string; once?: true; source?: 'curio' };
   /** Reserved for later triggered quest events; this catalog does not advance quests. */
   quest?: { name: string; stage: string };
 };
@@ -60,20 +59,30 @@ const atlasCurios = curioMaps.flatMap(([map,location,terrain]) => {
 const sinDetails = {
   greed: 'Offers amulets and Utility cards. Premium stock is available above 1,000 Gold.',
   sloth: 'Offers defensive items and cards.',
-  envy: 'Offers ten mixed slots, with Rare and higher less frequent than in standard shops.',
-  lust: 'A chance meeting with Lust.', pride: 'A chance meeting with Pride.',
+  envy: 'Offers ten mixed slots and favors Poison cards. Rare and higher are less frequent than in standard shops.',
+  lust: 'Offers Magic cards, Bleed cards, and magical gear.', pride: 'A chance meeting with Pride.',
   gluttony: 'A chance meeting with Gluttony.', wrath: 'A chance meeting with Wrath.',
 } as const;
 
 const sins: DevEvent[] = SIN_CURIO_SCENES.map(id => {
   const name = SIN_CURIO_NAMES[id];
-  const shop = id === 'greed' || id === 'sloth' || id === 'envy';
+  const shop = id !== 'wrath';
   return {id:'sin-'+id,title:name,type:'Global',rarity:'Rare',character:name,art:'sin-'+id,
     description:sinDetails[id],choices:shop ? [{label:'Browse stock',detail:'View items and cards offered on this visit.'},leave] : [leave]};
 });
 
+const bennyRoom: RoomEvent = {
+  title: 'Frostbound Benny',
+  detail: 'Something taps from beneath the ice. A tiny golem brushes snow from his head and reaches for your hand.',
+  fixedCard: 'iceBenny',
+  scene: 'frostbound-benny',
+};
+
 const fixed: readonly DevEvent[] = [
-  {id:'campfire',title:'Campfire',type:'Area',rarity:'Common',art:'forest',location:'Roadside and boss approaches',
+  { id: 'frostbound-benny', title: bennyRoom.title, type: 'Region', rarity: 'Rare', location: 'Gilded Lowlands or Glacier March', art: 'frostbound-benny',
+    description: bennyRoom.detail, curio: { room: bennyRoom, region: 'Glacier March', alternateRegion: 'Gilded Lowlands', once: true, source: 'curio' },
+    choices: [{ label: 'Take Benny', detail: 'Add Ice Benny to your run deck. He hits the nearest adjacent enemy.' }, leave] },
+  {id:'campfire',title:'Campfire',type:'Area',rarity:'Common',art:'campfire',location:'Roadside and boss approaches',
     description:'Choose one action before leaving.',
     choices:[{label:'Rest',detail:'Heal ' + CAMPFIRE_HEAL_PERCENT + '% of max HP.'},
       {label:'Explore',detail:'Find an event or risk an ambush.'},
@@ -112,8 +121,14 @@ const fixed: readonly DevEvent[] = [
     trigger:'Explore a clue room before collecting the third fragment.',description:'A sliver of starlight cuts through the dark.',choices:[next]},
 ];
 
+/** Keep prior rolls reproducible for saved action logs. Not shown in Dev or used for new visits. */
+export const LEGACY_CURIO_EVENTS: readonly DevEvent[] = [
+  ...atlasCurios,
+  ...ROOM_EVENTS.map((room,i) => roomRow(room,'Global','room-'+i)),
+];
+
 export const EVENT_LIBRARY: readonly DevEvent[] = [
-  ...VILLAGE_EVENTS.map((room,i): DevEvent => {
+  ...VILLAGE_EVENTS.slice(0, 2).map((room,i): DevEvent => {
     if (i === 0) return {...roomRow(room,'Area','village-0','Village'), description:'A fire burns inside the wayside inn.',
       choices:[{label:'Rest',detail:'Heal ' + INN_HEAL_PERCENT + '% of max HP.'},
         {label:'Explore',detail:'Look around. You could find the Pilgrim Hearth amulet.'},
@@ -123,29 +138,29 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
         {label:'Buy ' + BLACKSMITH_BOX_NAME,detail:'Reveal a random Imbue and apply it to one compatible deck card here.'},leave]};
     return roomRow(room,'Area','village-'+i,'Village');
   }),
-  ...atlasCurios,
-  ...ROOM_EVENTS.map((room,i) => roomRow(room,'Global','room-'+i)),
-  ...ROOM_SECRET_EVENTS.map((room,i) => roomRow(room,'Triggered','hidden-'+i)),
   ...fixed,
   ...sins,
-  ...PANDORA_RUN_EFFECTS.map(id => ({
-    id:'pandora-'+id, ...PANDORA_RUN_COPY[id], type:'Triggered' as const, rarity:'Rare' as const, art:'pandora',
-    trigger:"Roll this outcome from Pandora's Box.",description:PANDORA_RUN_COPY[id].detail,choices:[next],
-  })),
 ];
 
-type CurioContext = { site: AreaSite; regionName?: string };
+type CurioContext = { site: AreaSite; regionName?: string; fromRest?: true };
 type CurioDraw = { id: string; room: RoomEvent };
 
 /** Draw an unseen eligible event first, then draw uniformly from the full eligible pool. */
-export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState): CurioDraw {
+export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState): CurioDraw;
+export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState, curated: boolean): CurioDraw | undefined;
+export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState, curated = false): CurioDraw | undefined {
   const terrain = areaTerrain(context.site);
-  const eligible = EVENT_LIBRARY.flatMap(entry => {
+  const eligible = (curated ? EVENT_LIBRARY : LEGACY_CURIO_EVENTS).flatMap(entry => {
     const curio = entry.curio;
     if (!curio || entry.type === 'Triggered' || (curio.terrain && curio.terrain !== terrain)
-      || (curio.region && curio.region !== context.regionName)) return [];
-    return [{id: entry.id, room: curio.room}];
+      || (curio.region && curio.region !== context.regionName && curio.alternateRegion !== context.regionName) || (curio.once && seen.includes(entry.id))
+      || (curio.source === 'curio' && context.fromRest)) return [];
+    const room = entry.id === 'frostbound-benny' && context.regionName === 'Gilded Lowlands'
+      ? { ...curio.room, detail: 'A crate bound south split on the road. A tiny northern waymarker taps from inside the ice. When you free him, he lights the path at your feet.' }
+      : curio.room;
+    return [{ id: entry.id, room }];
   });
+  if (!eligible.length) return undefined;
   const visited = new Set(seen);
   const unseen = eligible.filter(event => !visited.has(event.id));
   return pickOne(seed, unseen.length ? unseen : eligible)[0];

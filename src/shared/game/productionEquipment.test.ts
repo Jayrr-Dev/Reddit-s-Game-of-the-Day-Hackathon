@@ -18,12 +18,12 @@ const fight = (rings: string[] = [], amulet: string | null = null, hand: CardId[
   return { ...state, energy: 10, hand, handImbues: [], heroes: state.heroes.map((unit,index) => ({ ...unit, hp: 500, maxHp: 500, row: 'front', col: index, guard: 0 })) };
 };
 
-void test('all 107 approved IDs and art names are unique, additive and save-restorable', () => {
-  assert.equal(EQUIPMENT_CATALOG.length, 107);
+void test('all approved IDs and art names are unique, additive and save-restorable', () => {
+  assert.equal(EQUIPMENT_CATALOG.length, 109);
   assert.equal(EQUIPMENT_CATALOG.filter(item => item.slot === 'ring').length, 73);
-  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.id)).size, 107);
-  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.art)).size, 107);
-  assert.equal(shopRingIds(EQUIPMENT_CATALOG.map(item => item.id)).length, 107);
+  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.id)).size, 109);
+  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.art)).size, 109);
+  assert.equal(shopRingIds(EQUIPMENT_CATALOG.map(item => item.id)).length, 109);
   const character = { ...createCharacter({ bossWins: 5, rareSlots: [] }), inventory: [...createCharacter().inventory, ...ringInventory(['vr-r006'])] };
   const equipped = equipItem(character, 'ring', 'vr-r006', 0);
   assert.equal(restoreCharacter(JSON.parse(JSON.stringify(equipped))).equipment.rings[0], 'vr-r006');
@@ -115,7 +115,7 @@ void test('extra stacks only modify matching printed effects and Piercing remain
 });
 
 void test('weighted jewelry keeps the slot split and never awards an unfinished production rule', () => {
-  assert.equal(implementedEquipment.length,105);
+  assert.equal(implementedEquipment.length,107);
   let amulets=0;
   const ready=new Set<string>(implementedEquipment.map(item=>item.id));
   for(let i=0;i<5000;i++) {

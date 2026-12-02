@@ -10,6 +10,16 @@
   padding-top:calc(10px * var(--draft-card-scale));
 }
 .endless-draft-offers .card-face { width:100%; min-width:0; zoom:var(--draft-card-scale); }
+.endless-draft-offers[data-expanded] {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  width:min(100%,224px);
+}
+@container draft (min-width: 460px) {
+  .endless-draft-offers[data-expanded] {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    width:min(100%,calc(440px * var(--draft-card-scale)));
+  }
+}
 .endless-draft-offers .card-rules {
   font-size:var(--draft-rules-size);
   line-height:1.16;

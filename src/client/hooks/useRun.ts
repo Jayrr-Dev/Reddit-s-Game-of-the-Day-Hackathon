@@ -1,4 +1,4 @@
-import { MAP_VISITS_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
+import { HELL_GIFTS_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { useCallback, useEffect, useReducer } from 'react';
 import { localBuild } from '../lib/playerBuild';
 import { starterDeck } from '../../shared/game/starters';
@@ -61,10 +61,10 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false) 
     const next = restartLoggedRun(state, browserStore(accountId), localMaps);
     if (!next.actions.length && profile) {
       next.profile = profile;
-      next.run = createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive);
+      next.run = createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id);
     }
     if (!next.actions.length && !profile) {
-      next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, MAP_VISITS_CONQUEST_VERSION, 0, false, 0, [], localMaps);
+      next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, HELL_GIFTS_CONQUEST_VERSION, 0, false, 0, [], localMaps);
     }
     if (!next.actions.length) {
       const chosen = build ?? localBuild(accountId);

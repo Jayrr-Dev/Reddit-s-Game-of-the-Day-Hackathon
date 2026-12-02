@@ -4,10 +4,10 @@
 // input, delegates to core/ modules, and returns a typed response.
 // ===================================================================
 
-import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag } from '../../shared/game/features';
+import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { MAP_VISITS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { HELL_GIFTS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { randomUUID } from 'node:crypto';
 import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
@@ -16,7 +16,7 @@ import { discardPlayerItem, getItems, offerApple, recordAppleFinds, spendPlayerI
 import { closeHexBoxRun, hexBoxActionDigest, payHexBox } from '../core/playerHexBox';
 import { hexBoxLogAllowed, isHexBoxApproval, pendingHexSeal } from '../../shared/game/hexBox';
 import { HEX_BOX, isItemId, isShopApple, isWorldKey, SHOP_APPLE } from '../../shared/game/items';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
 import { replayForScore, replayForScoreAndUnlocks } from '../../shared/game/replayForScore';
 import { getUnlocks, recordUnlocks } from '../core/playerUnlocks';
@@ -70,6 +70,10 @@ import { getUnitOverrides, isUnitStatOverride } from '../../shared/game/unitOver
 
 export const api = new Hono();
 
+const hasAdminTools = (c: Context) => isPlayerViewRequest(c.req.header(PLAYER_VIEW_HEADER))
+  ? Promise.resolve(false)
+  : isCurrentUserAdmin();
+
 // --- MIDDLEWARE ---
 // Every request runs the shared rules with the admin's current unit
 // stats, so a run replay scores with the numbers the player fought.
@@ -121,7 +125,7 @@ api.get('/profile',async c => {
   const id=context.userId;
   if(!id)return jsonError(c,401,'Sign in to load your profile');
   const visit = c.req.query('testVisit');
-  const adminAlbum = c.req.query('album') === '1' && await isCurrentUserAdmin() ? (isShopVisitId(visit) ? { visit } : {}) : undefined;
+  const adminAlbum = c.req.query('album') === '1' && await hasAdminTools(c) ? (isShopVisitId(visit) ? { visit } : {}) : undefined;
   const [build, progress, items, unlocks, lifetimeStats] = await Promise.all([
     getBuild(id), readPlayerProgress(id, adminAlbum), getItems(id), getUnlocks(id), readLifetimeStats(id),
   ]);
@@ -135,7 +139,7 @@ api.get('/shop/rings', async c => {
   if (!id) return jsonError(c, 401, 'Sign in to enter the jewelry shop');
   c.header('Cache-Control', 'private, no-store');
   const day = await currentShopStock(id);
-  const admin = await isCurrentUserAdmin();
+  const admin = await hasAdminTools(c);
   if (!admin) return c.json<RingShopResponse>(await getRingShop(id, day));
   const visit = c.req.query('testVisit');
   if (visit === undefined) return c.json<RingShopResponse>(await openAdminRingShop(id, day));
@@ -149,7 +153,7 @@ api.post('/shop/apple', async c => {
   const choice = body && typeof body === 'object' && 'itemId' in body ? body.itemId : SHOP_APPLE;
   if (!isShopApple(choice)) return jsonError(c, 400, 'Choose an Apple or a Realm Apple.');
   const testVisit = body && typeof body === 'object' && 'testVisit' in body ? body.testVisit : undefined;
-  const admin = await isCurrentUserAdmin();
+  const admin = await hasAdminTools(c);
   if (admin) {
     if (!isShopVisitId(testVisit)) return jsonError(c, 400, 'Reopen the Shop to start a test visit.');
     const shop = await offerAdminShopFruit(id, testVisit, choice);
@@ -172,7 +176,7 @@ api.post('/shop/rings/buy', async c => {
   if (visit !== undefined && !isShopVisitId(visit))
     return jsonError(c, 400, 'Invalid shop test visit');
   const expectedFree = 'expectedFree' in body && body.expectedFree === true;
-  return c.json<BuyRingResponse>(await buyRing(id, await currentShopStock(id), body.offerDay, body.ringId, await isCurrentUserAdmin(), visit, expectedFree));
+  return c.json<BuyRingResponse>(await buyRing(id, await currentShopStock(id), body.offerDay, body.ringId, await hasAdminTools(c), visit, expectedFree));
 });
 api.post('/profile',async c => {
   const id=context.userId;
@@ -192,7 +196,7 @@ api.post('/profile/use-item', async (c) => {
   if (itemId === HEX_BOX) return jsonError(c, 400, 'Open the Hex Box on the story map.');
   if (isShopApple(itemId)) return jsonError(c, 400, 'Offer the Apple at Metatron’s shop.');
   if (isWorldKey(itemId)) return jsonError(c, 400, 'This key has no unlock yet.');
-  const result = await spendPlayerItem(id, itemId, await isCurrentUserAdmin());
+  const result = await spendPlayerItem(id, itemId, await hasAdminTools(c));
   if (!result) return jsonError(c, 400, 'You have none of that item');
   return c.json<UseItemResponse>(result);
 });
@@ -229,7 +233,7 @@ const conquestEnabled = async (): Promise<boolean> => {
 };
 
 api.post('/admin/feature-flags', async c => {
-  if (!(await isCurrentUserAdmin())) return jsonError(c, 403, 'Admins only');
+  if (!(await hasAdminTools(c))) return jsonError(c, 403, 'Admins only');
   const flags: unknown = await c.req.json().catch(() => null);
   if (!isConquestFlag(flags)) return jsonError(c, 400, 'Invalid feature flag');
   await redis.set(redisKeys.conquestEnabled(), String(flags.conquestEnabled));
@@ -280,7 +284,7 @@ api.get('/init', async (c) => {
 api.post('/run/start', async (c) => {
   const { userId } = context;
   try {
-    const [publicStoryEnabled, isAdmin] = await Promise.all([conquestEnabled(), isCurrentUserAdmin()]);
+    const [publicStoryEnabled, isAdmin] = await Promise.all([conquestEnabled(), hasAdminTools(c)]);
     if (!canAccessStoryMode(publicStoryEnabled, isAdmin)) return jsonError(c, 403, 'Story Mode is locked.');
     if (!userId) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false });
     const body: unknown = await c.req.json().catch(() => null);
@@ -294,7 +298,7 @@ api.post('/run/start', async (c) => {
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, cardRules: 1, progressionVersion: 2, conquestVersion: MAP_VISITS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, cardRules: 1, progressionVersion: 2, conquestVersion: HELL_GIFTS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, testVisit, requested, deck)
       ?? (testVisit && !requested.length ? await bindRunItems(userId, day, profile, undefined, requested, deck) : undefined);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
@@ -334,7 +338,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     typeof saved.bonusXp === 'number' && Number.isSafeInteger(saved.bonusXp) ? saved.bonusXp : 0;
   const defeatedSins = saved && typeof saved === 'object' && 'defeatedSins' in saved ? readDefeatedSins(saved.defeatedSins) : [];
   const spoilsFive = saved && typeof saved === 'object' && 'spoilsFive' in saved && saved.spoilsFive === true;
-  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive);
+  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId);
   if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed) await bankHellCard(userId, body.runId, run.promisedToGreed, testVisit);
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
   if (testVisit) return { run, testVisit };
@@ -344,6 +348,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
       const item = appleAtVictory(runId, victory.stop, victory.encounter, victory.battle);
       return item ? [{ id: runId + ':' + victory.stop + (victory.battle ? ':' + victory.battle : ''), item }] : [];
     }),
+    ...(run.worldShopPurchases ?? []).map((item, index) => ({ id: runId + ':world-shop:' + index, item })),
     ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
   ]);
   await recordUnlocks(userId, unlocks);
@@ -370,8 +375,8 @@ api.post('/run/hex-box', async c => {
   const day = getCurrentPostDailyKey();
   const verified = await verifyProgress(day, body, userId);
   const card = verified?.run.deck[body.index];
-  if (!verified || verified.testVisit || !card || !canOpenHexBox(verified.run))
-    return jsonError(c, 400, 'You can only seal one card, from the story map or camp.');
+  if (!verified || verified.testVisit || !card || !canOpenHexBox(verified.run, body.index))
+    return jsonError(c, 400, 'Seal one eligible card from the story map or camp. Gifts from Hell stay in this run.');
   const result = await payHexBox(userId, day, body.runId, card, {
     index: body.index, actionCount: body.actions.length, digest: hexBoxActionDigest(body.actions),
   });
@@ -448,7 +453,7 @@ api.post('/run/recovery', async c => {
 // Admin only: the server checks the viewer's username itself, so a
 // non-admin calling this directly is refused.
 api.post('/admin/unit-stats', async (c) => {
-  if (!(await isCurrentUserAdmin())) return jsonError(c, 403, 'Admins only');
+  if (!(await hasAdminTools(c))) return jsonError(c, 403, 'Admins only');
   const body: unknown = await c.req.json();
   if (!isSaveUnitStatsRequest(body)) return jsonError(c, 400, 'Invalid unit stats');
   try {

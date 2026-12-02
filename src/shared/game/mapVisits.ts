@@ -3,7 +3,7 @@ import { nextInt, type RngState } from './rng.ts';
 export const MAP_VISITS_CONQUEST_VERSION = 13;
 
 export const MAP_VISIT_LABELS = {
-  boss: 'Boss Fight', fight: 'Fight', curio: 'Curio', building: 'Building', rest: 'Rest Site',
+  boss: 'Boss Fight', fight: 'Fight', curio: 'Curio', shop: 'Shop', building: 'Building', rest: 'Rest Site',
 } as const;
 export type MapVisitKind = keyof typeof MAP_VISIT_LABELS;
 

@@ -2564,7 +2564,7 @@ void test('Curse cards use controlled effects instead of direct damage', () => {
     );
   for (const id of curses)
     assert.ok(
-      getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'reap' || effect.kind === 'disrupt' || effect.kind === 'weaken' || effect.kind === 'vex' || effect.kind === 'enfeeble' ||
+      getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'bleed' || effect.kind === 'reap' || effect.kind === 'disrupt' || effect.kind === 'weaken' || effect.kind === 'vex' || effect.kind === 'enfeeble' ||
         (effect.kind === 'displacement' && (effect.disrupt ?? 0) > 0)),
       `${id} has no curse effect`
     );

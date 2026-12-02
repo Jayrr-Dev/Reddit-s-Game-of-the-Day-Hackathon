@@ -1,3 +1,4 @@
+import { REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
 // --- HAND-INKED VILLAGES ---
 import { useId } from 'react';
 import { hashSeed } from '../../../shared/game/rng';
@@ -19,7 +20,7 @@ export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: read
   const services = nodes.filter(node => node.kind === 'building');
   const expeditions = nodes.filter(node => node.kind === 'skirmish');
   const stream = 'M-14 48Q50 64 25 140T31 271T24 440';
-  const steps = services.slice().sort((a, b) => a.x - b.x).map(node => ({
+  const steps = services.filter(node => (node.room ?? 0) <= 2).sort((a, b) => a.x - b.x).map(node => ({
     node, x: node.x * 8 + (node.room === 2 ? -13 : 1.5), y: node.y * 4.2 + (node.room === 2 ? 1 : 3),
   }));
   const [inn, smithy, shrine] = steps;
@@ -95,7 +96,7 @@ export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: read
       return <g className="village-expedition" key={node.id} data-active={selected?.fork === node.fork && selected?.room === node.room || undefined} data-closed={node.closed || undefined}><path className="village-side-path-edge" d={path}/><path className="village-side-path" d={path}/><path className="village-trail-guide" d={path} vectorEffect="non-scaling-stroke" /></g>;
     })}
     {steps.map(({ node, x, y }) => <circle key={node.id} className="village-doorstep" cx={x} cy={y} r="3.7" />)}
-    {services.map(node => <VillageFacade key={node.id} kind={node.room ?? 0} closed={routeEdges ? node.closed : undefined} x={node.x*8 - (routeEdges && node.room === 1 ? 2 : 0)} y={node.y*4.2-10}/>)}
+    {services.map(node => <VillageFacade key={node.id} kind={node.room === REGIONAL_INN_ROOM ? 0 : node.room === REGIONAL_SMITH_ROOM ? 1 : node.room ?? 0} closed={routeEdges ? node.closed : undefined} x={node.x*8 - (routeEdges && node.room === 1 ? 2 : 0)} y={node.y*4.2-10}/>)}
     {nodes.filter(node => node.kind === 'curio' && (node.fork !== undefined || node.id === VAULT_CACHE_ID)).map(node => <CurioLandmark key={node.id}
       type={node.destination?.heal ? 'healer' : 'cache'} x={node.x*8} y={node.y*4.2-(node.id === VAULT_CACHE_ID ? 0 : 12)} closed={node.closed} />)}
     {(routeEdges ? [{x:96,y:224},{x:709,y:219},{x:269,y:357},{x:541,y:350}] : [{x:267,y:106},{x:573,y:111},{x:269,y:358},{x:551,y:348}]).map((point,index) => <VillageFacade key={index} {...point} kind={0} small/>)}

@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { getCard } from '../../../shared/game/cards';
 import { ENDLESS_CLASS_TYPES, ENDLESS_DRAFT_REFRESHES, endlessDraftOffers, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type EndlessDraft } from '../../../shared/game/endlessDraft';
+import { createCombatant } from '../../../shared/game/combatant';
+import { PileDialog } from './combat/PileDialog';
 import { playSound } from '../../lib/gameAudio';
 import type { StarterName } from '../../../shared/game/starters';
 import { Button } from '../ui/Button';
 import { CardView } from './CardView';
 import { DraftedCardRow } from './DraftedCardRow';
-import { CLASS_PLAYSTYLE, ClassFrame, ClassSelectionCheck } from './ClassFrame';
+import { ClassPresentation } from './ClassFrame';
 import './endlessDraft.css';
 import './classPicker.css';
 
@@ -21,27 +22,25 @@ type DraftProps = {
   loadError: boolean;
 };
 
-/** A compact opener shows all included cards before committing to a playstyle. */
-function OpeningPack({ offer, chosen, onSelect }: { offer: DraftOffer; chosen: boolean; onSelect: () => void }) {
+/** Selection and inspecting a draft pack are independent actions. */
+function OpeningPack({ offer, chosen, onSelect, onInspect }: {
+  offer: DraftOffer; chosen: boolean; onSelect: () => void; onInspect: () => void;
+}) {
   if (!offer.name) return null;
   const types = ENDLESS_CLASS_TYPES[offer.name];
-  return <button type="button" className="starter-option starter-select class-pick endless-pack" data-class={offer.name} data-selected={chosen}
-    aria-pressed={chosen} aria-label={offer.name + ' class'} onClick={onSelect}>
-    <ClassFrame name={offer.name} />
-    <span className="starter-art" data-style={offer.name} aria-hidden="true" />
-    <span className="starter-copy">
-      <strong>{offer.name}</strong>
-      <span className="class-pick-focus">{types.join(' · ')}</span>
-      <span className="class-pick-blurb">{CLASS_PLAYSTYLE[offer.name].line}</span>
-      <span className="class-pick-pack"><span className="class-pick-pack-label">Starting cards</span>{offer.cards.map(id => <span key={id}>{getCard(id).name}</span>)}</span>
-    </span>
-    {chosen && <ClassSelectionCheck />}
-  </button>;
+  return <article className="starter-option class-pick endless-pack" data-class={offer.name} data-selected={chosen}>
+    <button type="button" className="starter-select" aria-pressed={chosen} aria-label={offer.name + ' class'} onClick={onSelect}>
+      <ClassPresentation name={offer.name} focus={types} selected={chosen} />
+    </button>
+    <Button variant="menu" aria-haspopup="dialog" aria-label={'Inspect ' + offer.name + ' deck'} onClick={onInspect}>Inspect</Button>
+  </article>;
 }
 
 /** Preview a choice, then lock it in. Return here after leaving to continue the draft. */
 export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadError, onRefresh, onPreviewClass }: DraftProps) {
   const [selected, setSelected] = useState<number | null>(null);
+  const [inspect, setInspect] = useState<DraftOffer | null>(null);
+  const [attacker] = useState(() => createCombatant(66, 66));
   const count = draft.cards.length;
   const size = endlessDraftSize(draft);
   const complete = count === size;
@@ -65,8 +64,8 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     </p>}
     {count === 0 ? <div className="endless-packs" aria-label="Daily Run classes">
       {offers.map((offer, index) => <OpeningPack key={offer.name} offer={offer}
-        chosen={index === selected} onSelect={() => { setSelected(index); if (offer.name) onPreviewClass(offer.name); }} />)}
-    </div> : !complete && <div className="endless-draft-offers" data-tooltip-size="large" aria-label="Card choices">
+        chosen={index === selected} onInspect={() => setInspect(offer)} onSelect={() => { setSelected(index); if (offer.name) onPreviewClass(offer.name); }} />)}
+    </div> : !complete && <div className="endless-draft-offers" data-expanded={offers.length > 3 || undefined} data-tooltip-size="large" aria-label="Card choices">
       {offers.map((offer, index) => {
         const id = offer.cards[0];
         return id && <CardView key={id} cardId={id} selected={index === selected}
@@ -81,5 +80,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
         onClick={() => { setSelected(null); onRefresh(); }}>Refresh ({refreshes})</Button>}
     </div>
     {count > 0 && <DraftedCardRow cards={draft.cards} />}
+    {count === 0 && inspect && <PileDialog pile="deck" titleOverride={inspect.name + ' starting cards'}
+      cards={[...inspect.cards]} attacker={attacker} killsThisTurn={0} usesSpent={{}} onClose={() => setInspect(null)} />}
   </main>;
 }

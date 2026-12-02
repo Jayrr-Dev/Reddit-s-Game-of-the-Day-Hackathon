@@ -41,6 +41,7 @@ export function bossCardProcs(before: CombatState, after: CombatState, card: Car
       case 'wait': eligible = waitRelease; break;
       case 'hex': foe = primary([...affected('hex'), ...aimed].filter(unit => unit.statuses.hex > 0)); eligible = !!foe; break;
       case 'poison': foe = primary([...affected('poison'), ...aimed].filter(unit => unit.statuses.poison > 0)); eligible = !!foe; break;
+      case 'bleed': foe = primary(affected('bleed')); eligible = has('bleed') && !!foe; break;
       case 'summon': eligible = has('place') && (after.fieldObjects ?? []).some(object => !object.kind.endsWith('Trap') && !(before.fieldObjects ?? []).some(old => old.uid === object.uid)); break;
       case 'charge': eligible = (has('charge') || card.keywords.includes('charge')) && damage && landed.length > 0; break;
       case 'fire': foe = element('burn'); eligible = (has('burn') || card.element === 'fire') && (!!foe || landed.length > 0); break;

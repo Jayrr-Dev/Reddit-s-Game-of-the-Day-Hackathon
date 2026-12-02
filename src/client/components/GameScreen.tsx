@@ -12,6 +12,7 @@ import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED } from '../../shared/game/features';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
 import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
+import { hellGiftCards } from '../../shared/game/hellArtifacts';
 import type { FinishRunResponse, InitResponse, RingShopResponse, StartRunResponse } from '../../shared/types/api';
 import { useDailyGame } from '../hooks/useDailyGame';
 import { useLeaderboard } from '../hooks/useLeaderboard';
@@ -23,6 +24,7 @@ import { apiClient } from '../lib/apiClient';
 import { PlayerName } from '../lib/playerName';
 import { AccountId } from '../lib/accountId';
 import { IsAdmin } from '../lib/adminRole';
+import { isPlayerViewEnabled, setPlayerViewEnabled } from '../lib/playerView';
 import { journeys } from '../lib/journeys';
 import { MapExpansionScope, mapExpansionScope, readMapHandoff } from '../lib/mapExpansion';
 import { MikhaelEnding } from './game/MikhaelEnding';
@@ -42,13 +44,15 @@ import { Screen } from './ui/Screen';
 // --- TYPES ---
 type SessionProps = {
   data: InitResponse;
+  onEnterPlayerView?: () => void;
+  onExitPlayerView?: () => void;
   startRun: (testVisit?: string, bringCards?: string[], starter?: import('../../shared/game/starters').StarterName) => Promise<StartRunResponse>;
   finishRun: (actions: RunAction[], runId?: string) => Promise<FinishRunResponse>;
 };
 
 // --- SESSION ---
 /** One visit to the post: title screen, any number of runs, results. */
-const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
+const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlayerView }: SessionProps) => {
   const { run, actions, hasProgress, act, restart, profile } = useRun(data.dailyKey, data.accountId, data.localPreview === true);
   const { entries, refresh } = useLeaderboard();
   const mapScope = mapExpansionScope(data.accountId, data.dailyKey, run.attempt, profile?.id);
@@ -65,7 +69,7 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
   const withMapScope = (content: ReactNode) => <MapExpansionScope.Provider value={mapScope}>
     {content}
     {profile?.id && canOpenHexBox(run) && <HexBoxControl runId={profile.id} actions={actions} deck={run.deck}
-      found={run.foundHexBox === true} onSeal={act} />}
+      blocked={hellGiftCards(run.artifacts)} found={run.foundHexBox === true} onSeal={act} />}
   </MapExpansionScope.Provider>;
   const onMainMenu = () => setIsPlaying(false);
   const [choosing, setChoosing] = useState(false);
@@ -81,7 +85,6 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
 
   const visitKey = 'villain-arc:test-shop:' + (data.accountId ?? 'guest');
   const [initialShopVisit] = useState(() => {
-    if (!data.isAdmin) return undefined;
     try { return sessionStorage.getItem(visitKey) ?? undefined; } catch { return undefined; }
   });
   const shopTestVisit = useRef<string>(initialShopVisit);
@@ -111,7 +114,7 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
     });
     void save();
     return () => { active = false; clearTimeout(timer); };
-  }, [id, run.goldVictories.length]);
+  }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.foundHexBox]);
   const submit = useCallback((log: RunAction[]) => finishRun(log, id), [finishRun, id]);
   const onSaved = useCallback(() => void refresh(), [refresh]);
   const { submission, reset, retry } = useRunSubmission({
@@ -135,7 +138,7 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
     setViewedDefeat(false);
     try {
       if (!canResume || canBindOldPrep) {
-        const started = await startRun(shopTestVisit.current, bringCards, build?.selected ?? run.rewardStarter);
+        const started = await startRun(data.isAdmin ? shopTestVisit.current : undefined, bringCards, build?.selected ?? run.rewardStarter);
         if (data.accountId && !started.profile) throw new Error('Could not load your saved character. Try again before starting.');
         restart(started.profile, build ?? started.build);
         playSound('conquestStart', 1, .7);
@@ -161,6 +164,9 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
   if (!conquestEnabled || !isPlaying) {
     return (
       <IntroView
+        key={data.isAdmin ? "admin" : "player"}
+        {...(onEnterPlayerView && { onEnterPlayerView })}
+        {...(onExitPlayerView && { onExitPlayerView })}
         profileRings={run.character.ringProgress}
         data={data}
         entries={entries}
@@ -222,6 +228,8 @@ const GameSession = ({ data, startRun, finishRun }: SessionProps) => {
 export const GameScreen = () => {
   const { state, startRun, finishRun } = useDailyGame();
   const isReady = state.status === 'ready';
+  const [playerView, setPlayerView] = useState(isPlayerViewEnabled);
+  const switchView = (enabled: boolean) => { setPlayerViewEnabled(enabled); setPlayerView(enabled); };
 
   // TELL JOURNEYS THE GAME IS INTERACTIVE (ONCE, AFTER DATA LOADS)
   useEffect(() => {
@@ -231,7 +239,17 @@ export const GameScreen = () => {
   if (state.status === 'loading') return <Screen>Gathering the horde…</Screen>;
   if (state.status === 'error')
     return <Screen>Something went wrong: {state.message}</Screen>;
+  const admin = state.data.isAdmin;
+  const asPlayer = admin && playerView;
+  const data = asPlayer ? { ...state.data, isAdmin: false } : state.data;
   return (
-    <PlayerName.Provider value={state.data.username}><AccountId.Provider value={state.data.accountId}><IsAdmin.Provider value={state.data.isAdmin}><GameSession key={state.data.accountId} data={state.data} startRun={startRun} finishRun={finishRun} /></IsAdmin.Provider></AccountId.Provider></PlayerName.Provider>
+    <PlayerName.Provider value={data.username}>
+      <AccountId.Provider value={data.accountId}>
+        <IsAdmin.Provider value={data.isAdmin}>
+          <GameSession key={data.accountId} data={data} startRun={startRun} finishRun={finishRun}
+            {...(admin && (asPlayer ? { onExitPlayerView: () => switchView(false) } : { onEnterPlayerView: () => switchView(true) }))} />
+        </IsAdmin.Provider>
+      </AccountId.Provider>
+    </PlayerName.Provider>
   );
 };

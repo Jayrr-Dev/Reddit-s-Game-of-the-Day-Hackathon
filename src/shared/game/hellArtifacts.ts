@@ -1,18 +1,164 @@
+import { getCard, type CardId } from './cards.ts';
+import { equipmentItem, type ProductionEquipmentId } from './equipmentCatalog.ts';
+import { hashSeed, pickOne, shuffle } from './rng.ts';
+import type { BorrowedStat, BorrowedStats } from './borrowedPowers.ts';
+
 export const HELL_ARTIFACTS = [
   { id: 'ember-heart', name: 'Ember Heart', detail: '+10 max HP, up to the health cap.', icon: 'heart', color: '#ee9174' },
   { id: 'bone-sigil', name: 'Bone Sigil', detail: 'Add Bone Ward to your deck.', icon: 'aegis', color: '#e5c48f', card: 'boneWard' },
   { id: 'ashen-vial', name: 'Ashen Vial', detail: 'Add Antidote to your deck.', icon: 'flask', color: '#b4cd8f', card: 'antidote' },
 ] as const;
 
-export type HellArtifactId = (typeof HELL_ARTIFACTS)[number]['id'];
+export const HELL_HOST_IDS = ['pride', 'greed', 'lust', 'envy', 'gluttony', 'sloth'] as const;
+export type HellHostId = (typeof HELL_HOST_IDS)[number];
+export const HELL_GIFT_OFFER_COUNT = 3;
+type GiftIcon = 'heart' | 'aegis' | 'flask' | 'sword' | 'crown' | 'eye' | 'drop' | 'cards' | 'bolt' | 'hourglass' | 'swirl';
+type GiftEffect =
+  | { effect: 'item'; item: ProductionEquipmentId }
+  | { effect: 'buff'; stat: BorrowedStat; amount: number }
+  | { effect: 'health'; amount: number }
+  | { effect: 'gold'; amount: number }
+  | { effect: 'card'; cards: readonly CardId[] };
+type Gift<ID extends string = string> = { id: ID; name: string; detail: string; icon: GiftIcon; color: string } & GiftEffect;
+type OfferCategory = 'Item' | 'Buff' | 'Card';
+
+const steel = '#e4c58f', venom = '#b4d58d', blood = '#f29a9b', spell = '#d1b2ec', frost = '#a9d1ea', gold = '#efd080';
+const item = <ID extends string>(id: ID, gear: ProductionEquipmentId, detail: string, icon: GiftIcon, color: string) =>
+  ({ id, name: equipmentItem(gear)!.name, detail, icon, color, effect: 'item', item: gear } as const);
+const buff = <ID extends string>(id: ID, name: string, detail: string, stat: BorrowedStat, amount: number, icon: GiftIcon, color: string) =>
+  ({ id, name, detail, icon, color, effect: 'buff', stat, amount } as const);
+const trade = <T extends ReturnType<typeof buff>>(entry: T, detail: string, stat: BorrowedStat, amount: number) =>
+  ({ ...entry, detail: entry.detail + ' ' + detail, price: { stat, amount } } as const);
+const health = <ID extends string>(id: ID, name: string, amount: number, color: string) =>
+  ({ id, name, detail: '+' + amount + ' max HP, up to the health cap.', icon: 'heart', color, effect: 'health', amount } as const);
+const coins = <ID extends string>(id: ID, name: string, amount: number) =>
+  ({ id, name, detail: 'Gain ' + amount + ' Gold to spend on shops during this run.', icon: 'crown', color: gold, effect: 'gold', amount } as const);
+const cards = <ID extends string>(id: ID, ids: readonly [CardId, ...CardId[]], color: string) =>
+  ({ id, name: ids.map(card => getCard(card).name).join(' + '),
+    detail: ids.length === 1 ? 'Add this card to your run deck.' : 'Add both cards to your run deck.',
+    icon: 'cards', color, effect: 'card', cards: ids } as const);
+
+/** Three items, three blessings, and three Rare-or-better card gifts per host. */
+export const HELL_GIFT_POOLS = {
+  pride: [
+    item('pride-edge-medal', 'vr-a017', 'Equip for +15% Sharp damage.', 'sword', steel),
+    item('pride-cleareye', 'vr-a007', 'Equip for +5 percentage points of Accuracy.', 'eye', steel),
+    item('pride-longshot', 'vr-r047', 'Equip for +2 Projectile damage per hit.', 'sword', steel),
+    trade(buff('pride-champion', 'Champion’s Bearing', '+15% Melee damage.', 'meleePercent', 15, 'sword', steel), '−10% Magic damage.', 'magicPercent', -10),
+    buff('pride-parade', 'Royal Marksman', '+15% Ranged damage.', 'rangePercent', 15, 'eye', steel),
+    buff('pride-watch', 'Unblinking Eye', '+10 percentage points of Accuracy.', 'accuracyPercent', 10, 'eye', steel),
+    cards('pride-duelist', ['wardbreaker', 'saintsplitterShaft'], steel),
+    cards('pride-sundering', ['sunderingBlow'], steel),
+    cards('pride-volley', ['explodingBarrel'], steel),
+  ],
+  greed: [
+    item('greed-hoard-ember', 'vr-a014', 'Equip for +1 Energy Reserve capacity.', 'bolt', gold),
+    item('greed-open-scripture', 'vr-a020', 'Equip to draw +1 card at the start of each battle.', 'cards', gold),
+    item('greed-fateweaver', 'vr-a035', 'Equip to see +1 card choice at rewards.', 'cards', gold),
+    coins('greed-purse', 'Vault Purse', 75),
+    buff('greed-deep-pockets', 'Deep Pockets', '+1 Energy Reserve capacity.', 'retainEnergy', 1, 'bolt', gold),
+    trade(buff('greed-credit', 'Line of Credit', '+2 maximum Energy.', 'maxEnergy', 2, 'bolt', gold), '−5 percentage points of Accuracy.', 'accuracyPercent', -5),
+    cards('greed-rations', ['fieldRation'], gold),
+    cards('greed-hand', ['steadyHand'], gold),
+    cards('greed-stock', ['blackwoodSalvo', 'ridgeburst'], gold),
+  ],
+  lust: [
+    item('lust-blood-band', 'vr-r009', 'Equip for +2 Bleed on existing applications.', 'drop', blood),
+    item('lust-scarlet-vow', 'vr-r053', 'Equip for +3 Bleed on existing applications.', 'drop', blood),
+    item('lust-blood-toll', 'vr-a029', 'Equip: every third play grants 1 Draw and 1 Energy; each manual play costs 1 HP.', 'heart', blood),
+    trade(buff('lust-pulse', 'Scarlet Pulse', '+20% Affliction damage.', 'afflictionDamagePercent', 20, 'drop', blood), '−10% Healing in battle.', 'healingPercent', -10),
+    buff('lust-vow', 'Scarlet Kiss', '+15% Melee damage.', 'meleePercent', 15, 'sword', blood),
+    health('lust-heart', 'Heart of Desire', 12, blood),
+    cards('lust-ledger', ['crimsonLedger', 'lastIncision'], blood),
+    cards('lust-burst', ['crimsonSever'], blood),
+    cards('lust-debt', ['bloodDue'], blood),
+  ],
+  envy: [
+    item('envy-venom-ring', 'vr-r010', 'Equip for +2 Poison on existing applications.', 'flask', venom),
+    item('envy-malice-bead', 'vr-a010', 'Equip for +1 stack on existing Affliction applications.', 'flask', venom),
+    item('envy-black-censer', 'vr-a011', 'Equip for +15% Affliction damage.', 'swirl', venom),
+    trade(buff('envy-jealousy', 'Venomous Jealousy', '+20% Affliction damage.', 'afflictionDamagePercent', 20, 'flask', venom), '−10% Ranged damage.', 'rangePercent', -10),
+    buff('envy-stolen-look', 'Covetous Gaze', '+10 percentage points of Accuracy.', 'accuracyPercent', 10, 'eye', venom),
+    buff('envy-borrowed-edge', 'Stolen Edge', '+10% Melee damage.', 'meleePercent', 10, 'sword', venom),
+    cards('envy-street-venom', ['greenChoir', 'streetsOfFangs'], venom),
+    cards('envy-orchard', ['daggerOrchard'], venom),
+    cards('envy-nightshade', ['nightshadeDance'], venom),
+  ],
+  gluttony: [
+    item('gluttony-heartstone', 'vr-a001', 'Equip for +10 max HP, up to the health cap.', 'heart', spell),
+    item('gluttony-black-censer', 'vr-a011', 'Equip for +15% Affliction damage.', 'swirl', spell),
+    item('gluttony-mercy', 'vr-a026', 'Equip for +20% Healing received.', 'heart', spell),
+    trade(buff('gluttony-appetite', 'Ravenous Curse', '+25% Affliction damage.', 'afflictionDamagePercent', 25, 'swirl', spell), 'Guard gained −1.', 'shieldFlat', -1),
+    buff('gluttony-feast', 'Bottomless Feast', '+20% Healing in battle.', 'healingPercent', 20, 'heart', spell),
+    health('gluttony-flesh', 'Feast of Flesh', 14, spell),
+    cards('gluttony-lure', ['oathUnmade', 'wraithLure'], spell),
+    cards('gluttony-match', ['finalMatch'], spell),
+    cards('gluttony-doom', ['doom'], spell),
+  ],
+  sloth: [
+    item('sloth-shieldseal', 'vr-a002', 'Equip for +10% Guard gained.', 'aegis', frost),
+    item('sloth-stone', 'vr-a012', 'Equip for +2 Guard on cards that grant Guard.', 'aegis', frost),
+    item('sloth-oath', 'vr-a030', 'Equip to keep up to 12 expiring Guard; Backstep clears it.', 'hourglass', frost),
+    trade(buff('sloth-stillness', 'Stillstone Skin', '+2 Guard when you gain Guard.', 'shieldFlat', 2, 'aegis', frost), '−10% Melee damage.', 'meleePercent', -10),
+    buff('sloth-slowblood', 'Slowblood', '+15% Healing in battle.', 'healingPercent', 15, 'heart', frost),
+    buff('sloth-patience', 'Patient Flame', '+1 Energy Reserve capacity.', 'retainEnergy', 1, 'hourglass', frost),
+    cards('sloth-benny', ['iceBenny', 'keepTheGate'], frost),
+    cards('sloth-bastion', ['cryobomb'], frost),
+    cards('sloth-cloak', ['oathOfStone'], frost),
+  ],
+} as const satisfies Record<HellHostId, readonly Gift[]>;
+
+type ThemedGift = (typeof HELL_GIFT_POOLS)[HellHostId][number];
+type LegacyGift = (typeof HELL_ARTIFACTS)[number];
+const ALL_THEMED_GIFTS: readonly ThemedGift[] = Object.values(HELL_GIFT_POOLS).flat();
+export type HellArtifactId = LegacyGift['id'] | ThemedGift['id'];
 export type RunArtifactId = HellArtifactId;
-export type RunArtifact = (typeof HELL_ARTIFACTS)[number] & { kind: 'artifact'; duration: 'run' };
+export type RunArtifact = (LegacyGift | ThemedGift) & { kind: 'artifact'; duration: 'run' };
 
 /** Artifact definitions live outside permanent items and the Album. */
 export function getRunArtifact(id: RunArtifactId): RunArtifact {
-  const artifact = HELL_ARTIFACTS.find(entry => entry.id === id)!;
+  const artifact = ALL_THEMED_GIFTS.find(entry => entry.id === id) ?? HELL_ARTIFACTS.find(entry => entry.id === id)!;
   return { ...artifact, kind: 'artifact', duration: 'run' };
 }
 
 export const isHellArtifact = (value: unknown): value is HellArtifactId =>
-  HELL_ARTIFACTS.some(artifact => artifact.id === value);
+  HELL_ARTIFACTS.some(artifact => artifact.id === value) || ALL_THEMED_GIFTS.some(artifact => artifact.id === value);
+
+/** Keep the legacy cosmetic host order while using replayable seed data for new runs. */
+export function pickHellHost(seed: string): HellHostId {
+  return pickOne(hashSeed('conquest-sin:' + seed), HELL_HOST_IDS)[0];
+}
+
+/** Show the provenance of an offered reward without obscuring its effect. */
+export function hellGiftCategory(artifact: LegacyGift | ThemedGift): OfferCategory {
+  if (!('effect' in artifact)) return 'card' in artifact ? 'Card' : 'Buff';
+  return artifact.effect === 'card' ? 'Card' : artifact.effect === 'item' ? 'Item' : 'Buff';
+}
+
+/** Roll distinct, eligible gifts from the host’s nine options. */
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = []): readonly ThemedGift[] {
+  const eligible = HELL_GIFT_POOLS[pickHellHost(seed)].filter(gift =>
+    (gift.effect !== 'item' || !ownedItems.includes(gift.item)) &&
+    (gift.effect !== 'card' || gift.cards.every(card => !deck.includes(card))));
+  const [ordered] = shuffle(hashSeed('conquest-gift:' + seed), eligible);
+  const visible = (['Item', 'Buff', 'Card'] as const)
+    .flatMap(category => ordered.find(gift => hellGiftCategory(gift) === category) ?? []);
+  return [...visible, ...ordered.filter(gift => !visible.includes(gift))].slice(0, HELL_GIFT_OFFER_COUNT);
+}
+
+/** Use the same seed on the chooser and on action replay, never a client-provided run ID. */
+export const hellGiftSeed = (run: { dailyKey: string; attempt: number; hellGiftKey?: string }) =>
+  run.dailyKey + ':' + (run.hellGiftKey ?? run.attempt);
+
+/** Supply the opening blessing to each new combat as part of the normal stat pipeline. */
+export function hellGiftStats(artifacts: readonly HellArtifactId[] | undefined): BorrowedStats | undefined {
+  const artifact = artifacts?.[0] ? getRunArtifact(artifacts[0]) : undefined;
+  return artifact && 'effect' in artifact && artifact.effect === 'buff'
+    ? { [artifact.stat]: artifact.amount, ...('price' in artifact && { [artifact.price.stat]: artifact.price.amount }) } : undefined;
+}
+
+/** Cards granted by the new opening gifts are restricted to the run. */
+export function hellGiftCards(artifacts: readonly HellArtifactId[] | undefined): readonly CardId[] {
+  const artifact = artifacts?.[0] ? getRunArtifact(artifacts[0]) : undefined;
+  return artifact && 'effect' in artifact && artifact.effect === 'card' ? artifact.cards : [];
+}

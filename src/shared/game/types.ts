@@ -453,6 +453,8 @@ export type CardDef = {
   retired?: boolean;
   /** Available for testing, not from random campaign or draft rewards. */
   trainingOnly?: true;
+  /** Quest reward only: excluded from normal acquisition and public card lists. */
+  questOnly?: true;
   /**
    * Reach cards can hit the back row. Without Reach, damage is melee and
    * only reaches the front row (curses and Hex always reach). Derived
@@ -607,6 +609,8 @@ export type HeroDef = {
   innateMight?: number;
   /** Special practice units are not part of the campaign or automatic hordes. */
   trainingOnly?: true;
+  /** Quest reward only: excluded from normal acquisition and public card lists. */
+  questOnly?: true;
   tier: HeroTier;
   maxHp: number;
   /** Moves repeat in order, so players can read and plan around them. */

@@ -207,6 +207,11 @@ export const CARD_RELEASE_ORDER = [
   'emberTrap',
   'snareTrap',
   ...DECKSET_EXPANSION_CARD_IDS,
+  // Unreleased quest drafts are catalogued here but do not enter the New deck.
+  'sinGreedEpic', 'sinGreedLegendary', 'sinSlothEpic', 'sinSlothLegendary',
+  'sinEnvyEpic', 'sinEnvyLegendary', 'sinPrideEpic', 'sinPrideLegendary',
+  'sinLustEpic', 'sinLustLegendary', 'sinGluttonyEpic', 'sinGluttonyLegendary',
+  'sinWrathEpic', 'sinWrathLegendary',
   'whiteout',
   'chaosBarrage',
 ] as const satisfies readonly CardId[];

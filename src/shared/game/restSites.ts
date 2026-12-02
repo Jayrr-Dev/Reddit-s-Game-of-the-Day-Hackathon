@@ -1,4 +1,4 @@
-import { hasAreaApproaches, type AreaBattle, type AreaSite } from './conquestAreas.ts';
+import type { AreaBattle, AreaSite } from './conquestAreas.ts';
 import { areaTerrain } from './areaMap.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import type { RunState } from './run.ts';
@@ -17,10 +17,13 @@ export const REST_AMULET_FIND_PERCENT = 20;
 export type RestSiteStyle = 'campfire' | 'inn';
 export type StashedCard = { id: CardId; imbues?: Imbue[] };
 
-/** Optional trail campfires use the same availability on the map and in replay. */
-export function outdoorCampfireAvailable(site: AreaSite, battles: readonly AreaBattle[], battle: number): boolean {
-  return site.kind === 'field' && !hasAreaApproaches(site) && ['road', 'woods', 'peak'].includes(areaTerrain(site)) &&
-    battle === battles.length - 1 && battles[battle]?.finish === 'elite';
+/** A shared rest follows encounter one, or the patrol if a village offers an earlier inn. */
+export function sharedRestBattle(site: AreaSite, battles: readonly AreaBattle[]): number | undefined {
+  if (!battles.length || site.kind === 'secret' || battles.some(battleNeedsRest)
+      || battles.some(battle => battle.finish === 'endless-boss')) return undefined;
+  if (areaTerrain(site) !== 'village') return 0;
+  // A single-encounter village has no lane lock, so its own inn always suffices.
+  return battles.length === 1 ? undefined : battles.length - 1;
 }
 
 /** The final wave of a named campaign boss always has a preparation stop. */

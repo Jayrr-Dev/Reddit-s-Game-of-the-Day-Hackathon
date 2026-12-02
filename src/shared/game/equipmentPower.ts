@@ -27,7 +27,7 @@ const modifierWeights = {
   rangeFlat: 1.55, rangePercent: .17, magicFlat: 1.55, magicPercent: .17,
   accuracyPercent: .28, afflictionFlat: 2.65, afflictionDamagePercent: .19,
   shieldFlat: .78, openingEnergy: ENERGY / FOUR_TURNS, retainEnergy: RESERVE, maxEnergy: .65,
-  healingPercent: .135, restHealPercent: .12, sharpPercent: .157, bluntPercent: .15, dodgePercent: .32,
+  healingPercent: .135, restHealPercent: .12, cardOfferBonus: 1.8, sharpPercent: .157, bluntPercent: .15, dodgePercent: .32,
   openingDraw: DRAW / FOUR_TURNS, cardsPerTurn: DRAW, startingEnergy: ENERGY, thirdDraw: DRAW * .7,
   scatterbell: () => net(4.6 * .7, 1.6 * .7),
   rimebreaker: () => net(6.5 * .65, 2.1 * .65),
@@ -49,14 +49,14 @@ const modifierWeights = {
 
 const procRate: Record<BossEquipment['trigger'], number> = {
   multi: .72, multiMagic: .61, range: .88, sharp: .83, guard: .83, heal: .62, knockback: .66, wait: .63,
-  hex: .71, summon: .61, charge: .66, fire: .82, frost: .8, shock: .81, trinity: .27, protection: .64, poison: .73, kill: .55,
+  hex: .71, summon: .61, charge: .66, fire: .82, frost: .8, shock: .81, trinity: .27, protection: .64, poison: .73, bleed: .68, kill: .55,
 };
 const boonValue: Record<BossEquipment['boon'], (amount: number) => number> = {
   guard: n => n * .65, protection: n => n * 3.25, frost: n => n * 1.17, shock: n => n * 1.25,
   pin: n => n * 2.6, cleanse: n => n * 3, armor: n => n * 2, draw: n => n * DRAW,
   hex: n => n * 1.69, sharpBuff: n => n * 2.2, energy: n => n * ENERGY, burn: n => n * 1.15,
   guardEnergy: n => n * .65 + ENERGY, ward: n => n * .65 + 3, brace: n => n * 2.45,
-  poisonHeal: n => n * 1.04 + 4 * .74, bleed: n => n, vex: n => n * 3.15,
+  poisonHeal: n => n * 1.04 + 4 * .74, bleed: n => n,
   heal: n => n * .74, guardHeal: n => n * .65 + 5 * .74, wrath: n => n * 2.4,
 };
 const tradeValue: Record<NonNullable<BossEquipment['trade']>[0], number> = {

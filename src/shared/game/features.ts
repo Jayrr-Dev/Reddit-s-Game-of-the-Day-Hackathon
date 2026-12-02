@@ -21,6 +21,10 @@ export const FEATURES = {
 // --- RUNTIME FLAGS ---
 // Defaults for flags shared across players. Admins can override these in Developer Tools.
 export const DEFAULT_CONQUEST_ENABLED = false;
+export const PLAYER_VIEW_HEADER = 'x-villain-player-view';
+
+/** The opt-down header can suppress permissions, but never confer them. */
+export const isPlayerViewRequest = (header: string | undefined): boolean => header === '1';
 
 /** Story Mode stays available to admins while the public entry is locked. */
 export const canAccessStoryMode = (publicEnabled: boolean, isAdmin?: boolean): boolean =>

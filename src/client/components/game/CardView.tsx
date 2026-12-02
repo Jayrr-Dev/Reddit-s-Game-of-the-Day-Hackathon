@@ -426,6 +426,7 @@ const illustrationOf = (id: CardId): string | undefined => {
 };
 
 const APPROVED_ITEM_ILLUSTRATIONS = new Set<CardId>([
+  'sinGreedEpic', 'sinGreedLegendary', 'sinSlothEpic', 'sinSlothLegendary', 'sinGluttonyEpic', 'sinGluttonyLegendary',
   'purge', 'seethe', 'bloodPact', 'tyrantsStance', 'antidote', 'ascendance', 'clearMind',
   'crosswindStep', 'explodingBarrel', 'steadyHand', 'swiftTonic', 'vengeance',
 ]);

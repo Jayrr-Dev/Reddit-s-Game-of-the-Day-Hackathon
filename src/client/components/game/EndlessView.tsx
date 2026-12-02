@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useState, useSyncExternalStore } from 'react';
-import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
+import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
 import type { InitResponse } from '../../../shared/types/api';
 import { apiClient } from '../../lib/apiClient';
@@ -28,7 +28,7 @@ import { MysteryChest, MysteryReveal } from './menu/MysteryReveal';
 
 type Session = { day: string; run: RunState; actions: RunAction[]; best: number; started: boolean; draft: EndlessDraft | null;
   profile?: EndlessProfile; battleVersion?: EndlessBattleVersion };
-type Event = { type: 'act'; action: RunAction } | { type: 'newDraft' } |
+type Event = { type: 'act'; action: RunAction } | { type: 'newDraft'; cardChoiceBonus?: 1 } |
   { type: 'pick'; index: number; at: number } | { type: 'begin'; profile: EndlessProfile } |
   { type: 'draftPandora'; choice: 'reveal' | 'defer' | 'continue' } |
   { type: 'refresh' } | { type: 'draftPower'; stage: DraftPowerStage; index: number };
@@ -62,7 +62,8 @@ function update(session: Session, event: Event): Session {
   const { draft, started } = session;
   if (event.type === 'newDraft') {
     if (started && !isRunOver(session.run)) return session;
-    return { ...session, actions: [], started: false, draft: { number: (draft?.number ?? 0) + 1, cards: [] } };
+    return { ...session, actions: [], started: false, draft: { number: (draft?.number ?? 0) + 1, cards: [],
+      ...(event.cardChoiceBonus && { cardChoiceBonus: event.cardChoiceBonus }) } };
   }
   if (event.type === 'draftPandora') {
     if (!draft || started || !pendingDraftPandora(draft)) return session;
@@ -152,17 +153,37 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
   }, [key, actions, best, started, draft, battleVersion, profile]);
   const act = useCallback((action: RunAction) => send({ type: 'act', action }), []);
   const openMenu = () => setPage('menu');
-  const startDraft = () => { setPreviewClass(undefined); send({ type: 'newDraft' }); setPage('draft'); };
+  /** Read the saved build so the draft uses the actual equipped amulet. */
+  async function loadEndlessProfile(): Promise<EndlessProfile> {
+    const current = accountId ? await apiClient.profile() : undefined;
+    return { wins: current?.wins ?? 0, xpStartWins: current?.xpStartWins,
+      bonusXp: current?.bonusXp, shopRings: current?.shopRings ?? [], rings,
+      edits: current?.build.character ?? localBuild(accountId).character };
+  }
+  /** Pin options for this draft: a reload or respec must not silently reroll a round. */
+  async function startDraft() {
+    if (loading) return;
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const snapshot = await loadEndlessProfile();
+      const cardChoiceBonus = endlessDraftCardChoiceBonus(day, snapshot);
+      setPreviewClass(undefined);
+      send({ type: 'newDraft', ...(cardChoiceBonus && { cardChoiceBonus }) });
+      setPage('draft');
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  }
   /** Snapshots the same saved build used in Conquest before entering Wave 1. */
   async function begin() {
     if (loading) return;
     setLoading(true);
     setLoadError(false);
     try {
-      const current = accountId ? await apiClient.profile() : undefined;
-      const snapshot: EndlessProfile = { wins: current?.wins ?? 0, xpStartWins: current?.xpStartWins,
-        bonusXp: current?.bonusXp, shopRings: current?.shopRings ?? [], rings,
-        edits: current?.build.character ?? localBuild(accountId).character };
+      const snapshot = await loadEndlessProfile();
       send({ type: 'begin', profile: snapshot });
       setPage('battle');
     } catch {
@@ -211,9 +232,10 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
             {hasDraft && <StatTile label="Draft" value={draft.cards.length + ' / ' + endlessDraftSize(draft)} />}
           </div>
           <div className="results-actions">
-            <Button variant="menuPrimary" onClick={resumable ? () => setPage('battle') : hasDraft ? () => setPage('draft') : startDraft}>
+            <Button variant="menuPrimary" disabled={loading} onClick={resumable ? () => setPage('battle') : hasDraft ? () => setPage('draft') : () => void startDraft()}>
               {resumable ? 'Resume run' : hasDraft ? 'Resume draft' : 'Draft deck'}
             </Button>
+            {loadError && <p role="alert">Couldn’t load your equipment. Try again.</p>}
           </div>
         </section>
       </div>

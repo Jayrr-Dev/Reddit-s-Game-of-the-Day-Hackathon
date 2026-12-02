@@ -13,22 +13,24 @@ import { SoundLibrary } from './SoundLibrary';
 import { AssetLibrary } from './AssetLibrary';
 import { EquipmentLibrary } from './EquipmentLibrary';
 import { EventLibrary } from './EventLibrary';
+import { QuestLibrary } from './QuestLibrary';
 import { MagicCircleLab } from './MagicCircleLab';
 import { TabBar } from '../../ui/TabBar';
 import { SectionHeading } from '../SectionHeading';
 
 // --- TYPES ---
-type LibraryTab = 'sounds' | 'assets' | 'equipment' | 'events' | 'circle';
+type LibraryTab = 'sounds' | 'assets' | 'equipment' | 'events' | 'quests' | 'circle';
 type DevTab = LibraryTab | 'flags';
 type DevPanelProps = {
   onClose: () => void;
+  onEnterPlayerView?: () => void;
   conquestEnabled: boolean;
   onConquestChange: (enabled: boolean) => void;
 };
 
 // --- CONSTANTS ---
-const DEV_TABS: readonly DevTab[] = ['sounds', 'assets', 'equipment', 'events', 'circle', 'flags'];
-const DEV_TAB_LABELS: Record<DevTab, string> = { sounds: 'Sounds', assets: 'Assets', equipment: 'Equipment', events: 'Events', circle: 'Magic Circle', flags: 'Feature Flags' };
+const DEV_TABS: readonly DevTab[] = ['sounds', 'assets', 'equipment', 'events', 'quests', 'circle', 'flags'];
+const DEV_TAB_LABELS: Record<DevTab, string> = { sounds: 'Sounds', assets: 'Assets', equipment: 'Equipment', events: 'Events', quests: 'Quests', circle: 'Magic Circle', flags: 'Feature Flags' };
 
 /** Each tab's content. */
 const DEV_TAB_VIEWS: Record<LibraryTab, () => ReactNode> = {
@@ -36,6 +38,7 @@ const DEV_TAB_VIEWS: Record<LibraryTab, () => ReactNode> = {
   assets: () => <AssetLibrary renderHeading={renderHeading} />,
   equipment: () => <EquipmentLibrary />,
   events: () => <EventLibrary />,
+  quests: () => <QuestLibrary />,
   circle: () => <MagicCircleLab renderHeading={renderHeading} />,
 };
 
@@ -44,7 +47,7 @@ const renderHeading = (label: string) => <SectionHeading key={label}>{label}</Se
 
 // --- COMPONENT ---
 /** Renders the Dev sheet with its tabs; onClose returns to the menu. */
-export const DevPanel = ({ onClose, conquestEnabled, onConquestChange }: DevPanelProps) => {
+export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, onEnterPlayerView }: DevPanelProps) => {
   const [tab, setTab] = useState<DevTab>('sounds');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -72,6 +75,11 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange }: DevPane
               disabled={saving} onChange={(event) => void toggleConquest(event.currentTarget.checked)} />
             Enable Story Mode for all players
           </label>
+          {onEnterPlayerView && <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-edge px-3 py-2 text-sm text-ink">
+            <span>Hide admin tools and use normal player rules in this tab.</span>
+            <button type="button" className="rounded border border-accent/50 px-3 py-1.5 text-accent hover:bg-accent/10"
+              disabled={saving} onClick={onEnterPlayerView}>Enter Player View</button>
+          </div>}
           {error && <p role="alert" className="text-xs text-ink">{error}</p>}
         </> : DEV_TAB_VIEWS[tab]()}
       </div>

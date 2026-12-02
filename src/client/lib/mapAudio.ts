@@ -47,6 +47,7 @@ export type MapAudioOptions = {
   bossActive: boolean;
   bossAmbience?: BossArenaAmbience | undefined;
   alternateBattle?: boolean;
+  respiteActive?: boolean;
   musicOverride?: string | undefined;
   musicVolume: number;
   sfxVolume: number;
@@ -249,7 +250,7 @@ export function useAtlasAmbience(mapId: string, active = true) {
 }
 
 export function useMapAudio(options: MapAudioOptions) {
-  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, musicOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false } = options;
+  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, respiteActive = false, musicOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false } = options;
   const latest = useRef(options);
   const layers = useRef<{ ambience: Layer; music: Layer; seal: Layer; blizzard: Layer }>({
     ambience: { fading: new Set() }, music: { fading: new Set() }, seal: { fading: new Set() }, blizzard: { fading: new Set() },
@@ -266,7 +267,7 @@ export function useMapAudio(options: MapAudioOptions) {
       const opts = latest.current;
       if (!opts.active || document.hidden) return 0;
       return channel === 'music'
-        ? volume(opts.musicVolume) * (opts.bossActive ? 1 : 0.65)
+        ? volume(opts.musicVolume) * (opts.respiteActive ? 0.44 : opts.bossActive ? 1 : 0.65)
         : volume(opts.sfxVolume) * (opts.bossActive ? 0.34 : 0.5) * (opts.whiteoutActive ? 0.28 : 1);
     };
     const sync = () => {
@@ -275,7 +276,7 @@ export function useMapAudio(options: MapAudioOptions) {
       const ambienceUrl = opts.bossAmbience ? bossAmbiences[opts.bossAmbience] : mapAmbience;
       syncLayer(ambience, ambienceUrl, level('ambience'), () => level('ambience'));
       // Every boss shares the original boss theme (Army of Minotaur).
-      const score = opts.bossActive ? boss : opts.musicOverride ?? (opts.alternateBattle ? battleOrchestral : mapScore);
+      const score = opts.respiteActive ? wander : opts.bossActive ? boss : opts.musicOverride ?? (opts.alternateBattle ? battleOrchestral : mapScore);
       syncLayer(music, score, level('music'), () => level('music'));
       syncLayer(seal, raptureSealLoop, sealLevel(), sealLevel, 0.22);
       syncLayer(blizzard, highland, blizzardLevel(), blizzardLevel, 0.7);
@@ -296,7 +297,7 @@ export function useMapAudio(options: MapAudioOptions) {
   }, []);
 
   useEffect(() => {
-    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, musicOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive };
+    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive };
     syncRef.current();
-  }, [mapId, active, bossActive, bossAmbience, alternateBattle, musicOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive]);
+  }, [mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive]);
 }

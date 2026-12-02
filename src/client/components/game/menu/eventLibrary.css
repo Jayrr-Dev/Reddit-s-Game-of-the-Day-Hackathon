@@ -60,3 +60,13 @@
 .dev-event-card-copy > strong { color:#f4dda9; font:750 .95rem/1.15 var(--font-display); text-wrap:balance; }
 .dev-event-card-copy > small { line-height:1.22; }
 @media(max-width:420px){.dev-event-group ul { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.43rem; } .dev-event-card-copy { padding:.4rem; }}
+.dev-event-preview[data-event-art="forge"] .encounter-image { object-position: 66% center; }
+.dev-event-icon {
+  position:absolute; z-index:2; left:.32rem; bottom:.28rem; display:grid; place-items:center;
+  width:1.8rem; aspect-ratio:1; border:1px solid currentColor; border-radius:.42rem;
+  background:linear-gradient(150deg,#412d22,#1b1418); box-shadow:0 2px 7px #10090cb0,inset 0 0 0 2px #1b1317;
+}
+.dev-event-icon svg { width:74%; aspect-ratio:1; }
+@media(max-width:650px) {
+  .dev-event-preview[data-event-plate="left-subject"] .encounter-image { object-position: 30% center; }
+}

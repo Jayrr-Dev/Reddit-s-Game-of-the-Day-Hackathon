@@ -34,6 +34,15 @@
 .encounter-found { font: 850 clamp(1.45rem,3vw,2rem)/1.15 var(--font-display); color: #fff; letter-spacing: .07em; }
 .encounter-choice strong { font: 750 1rem/1.12 var(--font-display); color: #f5c982; }
 .encounter-choice span { font: .85rem/1.3 var(--font-body); }
+.encounter-choice[data-choice-icon] { grid-template-columns: auto minmax(0, 1fr); column-gap: .72rem; align-items: center; }
+.encounter-choice[data-choice-icon] > :is(strong, span:not(.encounter-choice-icon)) { grid-column: 2; }
+.encounter-choice > .encounter-choice-icon {
+  display: grid; place-items: center; grid-row: 1 / span 2;
+  width: 2.45rem; height: 2.45rem; color: #edbc78;
+  background: linear-gradient(145deg, #4f382c, #221a23);
+  border: 1px solid #806044; border-radius: .38rem; box-shadow: inset 0 0 0 1px #2b2025;
+}
+.encounter-choice-icon svg { width: 1.8rem; height: 1.8rem; filter: drop-shadow(0 1px 1px #180e13); }
 .encounter-choice:hover { background: #554035; }
 .encounter-choice:focus-visible { outline: 2px solid #ecd09c; outline-offset: 2px; }
 .encounter-choice:disabled { opacity: .58; cursor: not-allowed; }

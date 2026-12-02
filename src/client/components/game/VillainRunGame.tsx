@@ -48,6 +48,8 @@ import { BattleRespite } from './BattleRespite';
 import { isBoss } from '../../content/heroLooks';
 import { deathHandoffMs } from '../../hooks/useFallenHeroes';
 import { useProgressiveImage } from '../../hooks/useProgressiveImage';
+import herGraveArt from '../../assets/terrain/event-her-grave.webp';
+import darkAltarArt from '../../assets/terrain/event-dark-altar.webp';
 
 // --- TYPES ---
 export type VillainRunGameProps = {
@@ -64,7 +66,7 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 
 // --- SUBCOMPONENTS ---
 /** The body for the current phase. */
-const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar }: VillainRunGameProps & { mapToolbar?: HTMLElement | null }) => {
+const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, respiteActive }: VillainRunGameProps & { mapToolbar?: HTMLElement | null; respiteActive?: boolean }) => {
   const { phase } = run;
 
   switch (phase.kind) {
@@ -103,6 +105,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar }: Vi
           runStats={run.stats}
           deck={run.deck}
           terrainIndex={mapIndex}
+          {...(respiteActive && { respiteActive: true })}
           {...(area && { trainingArenaOverride: arena ?? null })}
           {...(area && { campaignLocation: area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : area.site.name })}
           where={phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
@@ -255,6 +258,8 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const map = regionChoices(index, run.conquestVersion)[chosenRegion(run) ?? 0].map;
   const atlasImage = (run.conquestVersion ?? 0) >= 4 ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === map)] : undefined;
   const regionArt = useProgressiveImage(atlasImage ?? MAP_IMAGES[index % MAP_IMAGES.length] ?? '');
+  const eventArt = run.phase.kind === 'grave' ? herGraveArt : run.phase.kind === 'altar' ? darkAltarArt : undefined;
+  const landscape = useProgressiveImage(eventArt ?? '');
   const rewardArena = run.area && run.area.battles[run.area.battle];
   const rewardMap = run.area ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === run.area?.site.map)] : undefined;
   const spoilsArt = run.phase.kind === 'reward' ? bossArenaOf(rewardArena?.waves.at(-1)?.heroIds ?? [])?.image ?? rewardMap ?? regionArt.src : undefined;
@@ -263,7 +268,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
     return (
       <div className="relative h-full w-full overflow-hidden">
         <div className="h-full" inert={showRespite}>
-          <PhaseBody run={run} runId={runId} onAction={onAction} onMainMenu={onMainMenu} endless={endless} />
+          <PhaseBody run={run} runId={runId} onAction={onAction} onMainMenu={onMainMenu} endless={endless} respiteActive={showRespite} />
         </div>
         {showRespite && <div className="absolute inset-0 z-[90]">
           <BattleRespite run={run} endless={!!endless} onAction={onAction} onExit={onMainMenu} />
@@ -271,7 +276,9 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       </div>
     );
   return (
-    <div className="run-board relative flex h-full w-full flex-col overflow-hidden" style={run.phase.kind === 'reward' ? undefined : { backgroundImage: `linear-gradient(#140e0bbc, #140d09e8), url("${regionArt.src}")` }}>
+    <div className="run-board relative flex h-full w-full flex-col overflow-hidden" style={run.phase.kind === 'reward' ? undefined
+      : eventArt ? { backgroundImage: `linear-gradient(90deg, #140d0926, #140d0990 45%, #140d09b5), url("${landscape.src}")`, backgroundPosition: '30% center' }
+      : { backgroundImage: `linear-gradient(#140e0bbc, #140d09e8), url("${regionArt.src}")` }}>
       {spoilsArt && <div className="spoils-stage-background" aria-hidden="true"><img src={spoilsArt} alt="" /></div>}
       {run.phase.kind !== 'route' && <RunHud run={run} onOpenCharacter={() => setShowCharacter('deck')} onOpenProfile={() => setShowCharacter('profile')}
         {...(run.phase.kind === 'area-camp' && {
