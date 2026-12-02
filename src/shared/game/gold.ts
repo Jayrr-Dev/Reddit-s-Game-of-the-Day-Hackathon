@@ -52,5 +52,13 @@ export function appleAtVictory(runId: string, stop: number, encounter: GoldEncou
   return nextInt(hashSeed(`villain-run:apple:${runId}:${stop}${battle ? ':' + battle : ''}`), 100)[0] < 10 ? SHOP_APPLE : undefined;
 }
 
+/** The Spoils screen and account ledger use the same seeded battle drops. */
+export function victoryAppleReceipts(runId: string, victories: readonly GoldVictory[]) {
+  return victories.flatMap(({ stop, encounter, battle }) => {
+    const item = appleAtVictory(runId, stop, encounter, battle);
+    return item ? [{ id: runId + ':' + stop + (battle ? ':' + battle : ''), item }] : [];
+  });
+}
+
 // Older victory records stored a nonnegative wave index and paid a flat 10 Gold.
 export const goldFromVictoryScore = (score: number): number => score < 0 ? Math.floor(-score) : 10;

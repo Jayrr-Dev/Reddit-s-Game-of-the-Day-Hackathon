@@ -25,10 +25,10 @@ import { isStarterName, starterDeck } from '../../shared/game/starters';
 import { isCarryCardId, isCarrySelection, isCarriedDeck, isShopStockKey, isTestCarryCardId } from '../../shared/game/carryCards';
 import { updatePlayerAlbum } from '../core/playerRingShop';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId } from '../../shared/game/bossRecovery';
-import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getAdminRingShop, getRingShop, offerAdminShopFruit, openAdminRingShop, readPlayerProgress, recordVictories } from '../core/playerRingShop';
+import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories } from '../core/playerRingShop';
 import { isPandoraRunEffect } from '../../shared/game/pandora';
 import { isShopOfferId, shopRingIds } from '../../shared/game/ringShop';
-import { appleAtVictory, goldRewardFor, scoreForVictory } from '../../shared/game/gold';
+import { goldRewardFor, scoreForVictory, victoryAppleReceipts } from '../../shared/game/gold';
 import { MAX_RUN_ACTIONS } from '../../shared/game/rules';
 import {
   canOpenHexBox,
@@ -124,10 +124,8 @@ async function getBuild(id:string) {
 api.get('/profile',async c => {
   const id=context.userId;
   if(!id)return jsonError(c,401,'Sign in to load your profile');
-  const visit = c.req.query('testVisit');
-  const adminAlbum = c.req.query('album') === '1' && await hasAdminTools(c) ? (isShopVisitId(visit) ? { visit } : {}) : undefined;
   const [build, progress, items, unlocks, lifetimeStats] = await Promise.all([
-    getBuild(id), readPlayerProgress(id, adminAlbum), getItems(id), getUnlocks(id), readLifetimeStats(id),
+    getBuild(id), readPlayerProgress(id), getItems(id), getUnlocks(id), readLifetimeStats(id),
   ]);
   return c.json<ProfileResponse>({ build, ...progress, items, unlocks, ...(lifetimeStats && { lifetimeStats }) });
 });
@@ -139,12 +137,8 @@ api.get('/shop/rings', async c => {
   if (!id) return jsonError(c, 401, 'Sign in to enter the jewelry shop');
   c.header('Cache-Control', 'private, no-store');
   const day = await currentShopStock(id);
-  const admin = await hasAdminTools(c);
-  if (!admin) return c.json<RingShopResponse>(await getRingShop(id, day));
-  const visit = c.req.query('testVisit');
-  if (visit === undefined) return c.json<RingShopResponse>(await openAdminRingShop(id, day));
-  if (!isShopVisitId(visit)) return jsonError(c, 400, 'Invalid shop test visit');
-  return c.json<RingShopResponse>(await getAdminRingShop(id, day, visit));
+  if (await hasAdminTools(c)) await grantAdminShopGold(id);
+  return c.json<RingShopResponse>(await getRingShop(id, day));
 });
 api.post('/shop/apple', async c => {
   const id = context.userId;
@@ -153,14 +147,7 @@ api.post('/shop/apple', async c => {
   const choice = body && typeof body === 'object' && 'itemId' in body ? body.itemId : SHOP_APPLE;
   if (!isShopApple(choice)) return jsonError(c, 400, 'Choose an Apple or a Realm Apple.');
   const testVisit = body && typeof body === 'object' && 'testVisit' in body ? body.testVisit : undefined;
-  const admin = await hasAdminTools(c);
-  if (admin) {
-    if (!isShopVisitId(testVisit)) return jsonError(c, 400, 'Reopen the Shop to start a test visit.');
-    const shop = await offerAdminShopFruit(id, testVisit, choice);
-    if (!shop) return jsonError(c, 400, 'Test fruit is gone or the visit expired. Reopen the Shop.');
-    return c.json({ items: shop.testItems ?? {}, shop });
-  }
-  if (testVisit !== undefined) return jsonError(c, 403, 'Test shop is for admins only.');
+  if (testVisit !== undefined) return jsonError(c, 400, 'Reopen the Shop to use your account Inventory.');
   const items = await offerApple(id, choice);
   if (!items) return jsonError(c, 400, 'You do not have an Apple.');
   return c.json({ items });
@@ -172,11 +159,11 @@ api.post('/shop/rings/buy', async c => {
   if (!body || typeof body !== 'object' || !('ringId' in body) || !isShopOfferId(body.ringId) ||
     !('offerDay' in body) || !isShopStockKey(body.offerDay))
     return jsonError(c, 400, 'Invalid jewelry offer');
-  const visit = 'testVisit' in body ? body.testVisit : undefined;
-  if (visit !== undefined && !isShopVisitId(visit))
-    return jsonError(c, 400, 'Invalid shop test visit');
+  if ('testVisit' in body) return c.json<BuyRingResponse>({
+    status: 'stale', shop: await getRingShop(id, await currentShopStock(id)),
+  });
   const expectedFree = 'expectedFree' in body && body.expectedFree === true;
-  return c.json<BuyRingResponse>(await buyRing(id, await currentShopStock(id), body.offerDay, body.ringId, await hasAdminTools(c), visit, expectedFree));
+  return c.json<BuyRingResponse>(await buyRing(id, body.offerDay, body.ringId, expectedFree));
 });
 api.post('/profile',async c => {
   const id=context.userId;
@@ -287,8 +274,6 @@ api.post('/run/start', async (c) => {
     if (!canAccessStoryMode(publicStoryEnabled, isAdmin)) return jsonError(c, 403, 'Story Mode is locked.');
     if (!userId) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false });
     const body: unknown = await c.req.json().catch(() => null);
-    const candidate = body && typeof body === 'object' && 'testVisit' in body ? body.testVisit : undefined;
-    const testVisit = isShopVisitId(candidate) && isAdmin ? candidate : undefined;
     const day = getCurrentPostDailyKey();
     const [{ wins, xpStartWins, bonusXp, shopRings }, build, unlocks] = await Promise.all([readPlayerProgress(userId), getBuild(userId), getUnlocks(userId)]);
     const record = body && typeof body === 'object' ? body as Record<string, unknown> : {};
@@ -298,8 +283,7 @@ api.post('/run/start', async (c) => {
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
     const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: ENERGY_ACCURACY_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
-    const withItems = await bindRunItems(userId, day, profile, testVisit, requested, deck)
-      ?? (testVisit && !requested.length ? await bindRunItems(userId, day, profile, undefined, requested, deck) : undefined);
+    const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
     if (requested.length) return jsonError(c, 400, 'One or more packed cards are unavailable or do not fit this deck. Pick again.');
     const isRanked = await beginRun(day, userId);
@@ -345,16 +329,13 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId);
   if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed) await bankHellCard(userId, body.runId, run.promisedToGreed, testVisit);
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
-  if (testVisit) return { run, testVisit };
   const runId = body.runId;
   await recordAppleFinds(userId, [
-    ...run.goldVictories.flatMap(victory => {
-      const item = appleAtVictory(runId, victory.stop, victory.encounter, victory.battle);
-      return item ? [{ id: runId + ':' + victory.stop + (victory.battle ? ':' + victory.battle : ''), item }] : [];
-    }),
+    ...victoryAppleReceipts(runId, run.goldVictories),
     ...(run.worldShopPurchases ?? []).map((item, index) => ({ id: runId + ':world-shop:' + index, item })),
     ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
   ]);
+  if (testVisit) return { run, testVisit };
   await recordUnlocks(userId, unlocks);
   const awards = run.goldVictories.map(({ stop, encounter, battle, waves, pushes, xp, artifactGoldPercent }, index) => ({
     member: runId + ':' + index, score: scoreForVictory(goldRewardFor(runId, stop, encounter, effect, battle, waves, pushes, undefined, artifactGoldPercent), waves, xp)

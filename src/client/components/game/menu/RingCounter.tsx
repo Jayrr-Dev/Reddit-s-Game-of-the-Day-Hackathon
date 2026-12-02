@@ -9,18 +9,16 @@ import { ShopAppleIcon } from './ShopAppleIcon';
 import { GoldCoins } from '../profileParts';
 import type { RingShopResponse, ShopReward } from '../../../../shared/types/api';
 import { getItem, itemQuantity, REALM_APPLE, SHOP_APPLE, type ItemBag, type ShopApple } from '../../../../shared/game/items';
-import type { CarryCard } from '../../../../shared/game/carryCards';
 import { CardView } from '../CardView';
-import { PANDORA_BOX_FLAVOR, type ShopOffer, type ShopOfferId, type ShopRingId } from '../../../../shared/game/ringShop';
+import { PANDORA_BOX_FLAVOR, type ShopOffer, type ShopOfferId } from '../../../../shared/game/ringShop';
 import { MysteryChest, MysteryReveal } from './MysteryReveal';
 import { ShopJewelryArt } from './ShopJewelryArt';
 
 import { ShopCardBack } from './ShopCardBack';
 
-export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory }: { onSale: (purchase?: Pick<ShopOffer, 'slot' | 'rarity'>) => void; onReroll: (item: ShopApple) => void; onBuyingChange: (buying: boolean) => void; onTestInventory?: (items: ShopRingId[], visit: string, carry: CarryCard[]) => void }) {
+export function RingCounter({ onSale, onReroll, onBuyingChange }: { onSale: (purchase?: Pick<ShopOffer, 'slot' | 'rarity'>) => void; onReroll: (item: ShopApple) => void; onBuyingChange: (buying: boolean) => void }) {
   const account = useAccountId();
   const busyRef = useRef(false);
-  const testVisitRef = useRef<string>(undefined);
   const [shop, setShop] = useState<RingShopResponse>();
   const [busy, setBusy] = useState<ShopOfferId>();
   const [selected, setSelected] = useState<ShopOfferId | ShopApple>();
@@ -29,7 +27,6 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
   const [stockMotion, setStockMotion] = useState<'gather' | 'deal'>();
   const [reward, setReward] = useState<ShopReward>();
   const [note, setNote] = useState('');
-  const visibleApples = shop?.testVisit ? shop.testItems ?? {} : testVisitRef.current ? {} : apples;
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -37,17 +34,14 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
     let active = true;
     setError(false);
     apiClient.profile().then(result => { if (active) setApples(result.items); }).catch(() => {});
-    apiClient.ringShop(testVisitRef.current).then(result => {
+    apiClient.ringShop().then(result => {
       if (!active) return;
       setShop(result);
-      if (result.testVisit) testVisitRef.current = result.testVisit;
-      else if (testVisitRef.current) setNote('Test visit expired. Reopen the Shop.');
-      if (result.testVisit) onTestInventory?.(result.owned, result.testVisit, result.carryCards ?? []);
     }).catch(() => {
       if (active) setError(true);
     });
     return () => { active = false; };
-  }, [account, retry, onTestInventory]);
+  }, [account, retry]);
 
   useEffect(() => {
     if (!selected) return;
@@ -85,16 +79,15 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
     let revealing = false;
     try {
       const result = await apiClient.buyRing({ ringId: id, offerDay: shop.offerDay,
-        ...(shop.testVisit && { testVisit: shop.testVisit }), ...(expectedFree && { expectedFree: true as const }) });
+        ...(expectedFree && { expectedFree: true as const }) });
       setShop(result.shop);
-      if (result.shop.testVisit) onTestInventory?.(result.shop.owned, result.shop.testVisit, result.shop.carryCards ?? []);
       if (result.status === 'bought' && (result.paidGold ?? offer?.price ?? 0) > 0) playShopCoinDrop();
       if (result.status === 'bought' && !result.reward) onSale(offer);
       if (result.reward) { revealing = true; setReward(result.reward); }
-      setNote(result.status === 'bought' ? (offer?.slot === 'card' ? (result.shop.testVisit ? 'Check your Album.' : 'Added to Album.') : result.reward ? expectedFree ? 'Daily opening claimed.' : 'Opening paid.' : result.shop.testVisit ? '' : 'Bought. Equip it in Profile.') :
+      setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Album.' : result.reward ? expectedFree ? 'Daily opening claimed.' : 'Opening paid.' : 'Bought. Equip it in Profile.') :
         result.status === 'owned' ? 'This offer is no longer available.' :
         result.status === 'short' ? 'Not enough Gold.' :
-        result.status === 'stale' ? (shop.testVisit && !result.shop.testVisit ? 'Test visit expired. Reopen the Shop.' : expectedFree ? 'Free opening no longer available. No Gold was charged.' : 'Stock changed. Check the new offers.') :
+        result.status === 'stale' ? (expectedFree ? 'Free opening no longer available. No Gold was charged.' : 'Stock changed. Check the new offers.') :
         'The shop is busy. Please try again.');
     } catch {
       setNote('Purchase could not be confirmed. Check the shop again before retrying.');
@@ -106,9 +99,9 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
     }
   }
 
-  /** Offer a real item; leave the account Gold and admin visit intact. */
+  /** Give an Apple from the player's Inventory to refresh stock. */
   async function giftApple(item: ShopApple) {
-    if (!itemQuantity(visibleApples, item) || busyRef.current) return;
+    if (!itemQuantity(apples, item) || busyRef.current) return;
     busyRef.current = true;
     onBuyingChange(true);
     setOfferingApple(item);
@@ -123,7 +116,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
     }
     try {
       const [result] = await Promise.all([
-        apiClient.offerApple(item, testVisitRef.current),
+        apiClient.offerApple(item),
         animate ? settle(420) : Promise.resolve(),
       ]);
       credited = true;
@@ -138,7 +131,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
       onReroll(item);
       setNote(item === REALM_APPLE ? 'Realm Apple given. Legendary stock refreshed.' : 'Apple given. Stock refreshed.');
     } catch {
-      if (credited || !testVisitRef.current) setRetry(value => value + 1);
+      setRetry(value => value + 1);
       setNote(credited ? 'Apple given. Checking the new stock.' : 'The apple could not be offered. Check your Inventory.');
     } finally {
       setStockMotion(undefined);
@@ -152,10 +145,10 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
   if (error) return <div className="ring-counter-state">Could not load the shop. <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button></div>;
   if (!shop) return <p className="ring-counter-state" role="status">Loading stock.</p>;
   return <section className="ring-counter" aria-label="Metatron's stock">
-    <span className="ring-counter-gold end-3 sm:end-4" aria-label={shop.gold + (shop.testVisit ? ' test Gold available' : ' Gold available')}><GoldCoins /> {shop.gold.toLocaleString()} {shop.testVisit ? 'Test Gold' : 'Gold'}</span>
+    <span className="ring-counter-gold end-3 sm:end-4" aria-label={shop.gold + ' Gold available'}><GoldCoins /> {shop.gold.toLocaleString()} Gold</span>
     <div className="shop-apple-offer">
       {([SHOP_APPLE, REALM_APPLE] as const).map(item => {
-        const count = itemQuantity(visibleApples, item);
+        const count = itemQuantity(apples, item);
         const name = item === SHOP_APPLE ? 'Apple' : getItem(item).name;
         const inspected = selected === item;
         const description = getItem(item).description;

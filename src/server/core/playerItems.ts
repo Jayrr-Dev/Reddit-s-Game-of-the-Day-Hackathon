@@ -62,14 +62,15 @@ export async function spendPlayerItem(userId: string, id: ItemId, isAdmin: boole
 /** Credit replay-verified world finds against a single-use reward ledger. */
 export async function recordAppleFinds(userId: string, drops: readonly { id: string; item: ItemId }[]) {
   if (!drops.length) return;
+  const unique = [...new Map(drops.map(drop => [drop.id, drop])).values()];
   const bag = redisKeys.playerItems(userId);
   const ledger = redisKeys.appleFinds(userId);
   for (let attempt = 0; attempt < 6; attempt++) {
     const tx = await redis.watch(bag, ledger);
     let active = false;
     try {
-      const existing = await Promise.all(drops.map(({ id }) => redis.zScore(ledger, id)));
-      const missing = drops.filter((_, index) => existing[index] == null);
+      const existing = await Promise.all(unique.map(({ id }) => redis.zScore(ledger, id)));
+      const missing = unique.filter((_, index) => existing[index] == null);
       if (!missing.length) return;
       const items = await getItems(userId);
       await tx.multi(); active = true;

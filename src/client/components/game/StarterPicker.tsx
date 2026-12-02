@@ -6,7 +6,6 @@ import { ENDLESS_CLASS_TYPES } from '../../../shared/game/endlessDraft';
 import { createCombatant } from '../../../shared/game/combatant';
 import type { PlayerBuild } from '../../../shared/game/playerBuild';
 import { starterNames, starterDeck, type StarterName } from '../../../shared/game/starters';
-import type { RingShopResponse } from '../../../shared/types/api';
 import { apiClient } from '../../lib/apiClient';
 import { getVolume, subscribeVolume } from '../../lib/gameAudio';
 import { STARTER_THEMES, useMapAudio } from '../../lib/mapAudio';
@@ -18,8 +17,8 @@ import { ClassPresentation } from './ClassFrame';
 import './classPicker.css';
 import { PileDialog } from './combat/PileDialog';
 
-export function StarterPicker({ accountId, starting, onBack, onConfirm, loadTestShop }: {
-  accountId?: string | undefined; starting: boolean; onBack:()=>void; onConfirm:(build:PlayerBuild, carryIds?: string[])=>void; loadTestShop?: () => Promise<RingShopResponse>;
+export function StarterPicker({ accountId, starting, onBack, onConfirm }: {
+  accountId?: string | undefined; starting: boolean; onBack:()=>void; onConfirm:(build:PlayerBuild, carryIds?: string[])=>void;
 }) {
   const [build,setBuild]=useState(()=>localBuild(accountId));
   const [inspect,setInspect]=useState<StarterName|null>(null);
@@ -27,7 +26,7 @@ export function StarterPicker({ accountId, starting, onBack, onConfirm, loadTest
   const [error,setError]=useState(false);
   const [retry,setRetry]=useState(0);
   const [carry, setCarry] = useState<CarryCard[]>([]);
-  const [queued, setQueued] = useState<{ real?: PandoraRunEffect | undefined; test?: PandoraRunEffect | undefined }>({});
+  const [pending, setPending] = useState<PandoraRunEffect>();
   const [carryIds, setCarryIds] = useState<string[]>([]);
   const [showBag, setShowBag] = useState(false);
   const starter = build.decks[build.selected] ?? starterDeck(build.selected);
@@ -42,7 +41,6 @@ export function StarterPicker({ accountId, starting, onBack, onConfirm, loadTest
       isUniqueInDeck([...starter, ...selectedCarry.map(entry => entry.cardId)], card.cardId)) return;
     setCarryIds([...selectedCarry.map(entry => entry.id), id]);
   }
-  const pending = selectedCarry.length ? queued.real : queued.test ?? queued.real;
   const cursed = pending && pending !== 'lasting-vigor';
   const [attacker]=useState(()=>createCombatant(66, 66));
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
@@ -50,15 +48,15 @@ export function StarterPicker({ accountId, starting, onBack, onConfirm, loadTest
   useEffect(()=>{
     if(!accountId)return;
     let live=true;setLoading(true);setError(false);
-    Promise.all([apiClient.profile(accountId), loadTestShop?.().catch(() => undefined)]).then(([result, test]) => {
+    apiClient.profile(accountId).then(result => {
       if (!live) return;
       setBuild(result.build);
-      setQueued({ real: result.nextEffect, test: test?.nextEffect });
+      setPending(result.nextEffect);
       setCarry(result.carryCards ?? []);
     })
       .catch(()=>{if(live)setError(true);}).finally(()=>{if(live)setLoading(false);});
     return ()=>{live=false;};
-  },[accountId,retry,loadTestShop]);
+  },[accountId,retry]);
   return <main className="starter-picker">
     <MenuBackButton onClick={onBack} disabled={starting} />
     <header className="starter-header"><h1>Choose your class</h1>

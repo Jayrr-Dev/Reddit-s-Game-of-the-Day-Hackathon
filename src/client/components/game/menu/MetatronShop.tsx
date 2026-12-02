@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { REALM_APPLE, type ShopApple } from '../../../../shared/game/items';
-import type { CarryCard } from '../../../../shared/game/carryCards';
-import type { ShopOffer, ShopRingId } from '../../../../shared/game/ringShop';
+import type { ShopOffer } from '../../../../shared/game/ringShop';
 import shopFrame from '../../../assets/npcs/metatron-shop-cave.webp';
 import { METATRON_ANGEL_LORE } from '../../../content/metatronAngelLore';
 import { playSound } from '../../../lib/gameAudio';
@@ -153,7 +152,7 @@ function ShopSpeech({ text, isReply, lastVoice, excited }: { text: string; isRep
   </SpeechBubble>;
 }
 
-export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void; onTestInventory?: (items: ShopRingId[], visit: string, carry: CarryCard[]) => void }) => {
+export const MetatronShop = ({ onClose }: { onClose: () => void }) => {
   const lastVoice = useRef<MetatronVoice>(undefined);
   const lastLegendaryLine = useRef<string>(undefined);
   const [greeting] = useState(() => GREETINGS[Math.floor(Math.random() * GREETINGS.length)]);
@@ -251,7 +250,7 @@ export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void
       <p className="text-xs text-ink">Metatron the Fallen Angel</p>
     </header>
 
-    <RingCounter onSale={greetPurchase} onReroll={greetReroll} onBuyingChange={setBuying} {...(onTestInventory && { onTestInventory })} />
+    <RingCounter onSale={greetPurchase} onReroll={greetReroll} onBuyingChange={setBuying} />
   </section>
   );
 };

@@ -13,7 +13,7 @@ import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED } from '../../shared/game/
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
 import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
 import { isRunOnlyGiftCopy } from '../../shared/game/run';
-import type { FinishRunResponse, InitResponse, RingShopResponse, StartRunResponse } from '../../shared/types/api';
+import type { FinishRunResponse, InitResponse, StartRunResponse } from '../../shared/types/api';
 import { useDailyGame } from '../hooks/useDailyGame';
 import { useLeaderboard } from '../hooks/useLeaderboard';
 import { useRun } from '../hooks/useRun';
@@ -92,25 +92,6 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const canBindOldPrep = !!data.accountId && canResume && !profile && run.stop === 1 &&
     run.phase.kind === 'route' && !actions.some(action => action.type === 'chooseStop');
 
-  const visitKey = 'villain-arc:test-shop:' + (data.accountId ?? 'guest');
-  const [initialShopVisit] = useState(() => {
-    try { return sessionStorage.getItem(visitKey) ?? undefined; } catch { return undefined; }
-  });
-  const shopTestVisit = useRef<string>(initialShopVisit);
-  const setShopTestVisit = useCallback((visit: string | undefined) => {
-    shopTestVisit.current = visit;
-    try {
-      if (visit) sessionStorage.setItem(visitKey, visit);
-      else sessionStorage.removeItem(visitKey);
-    } catch { /* test shop still works without browser storage */ }
-  }, [visitKey]);
-  const loadTestShop = useCallback(async (): Promise<RingShopResponse> => {
-    const existing = shopTestVisit.current;
-    let result = await apiClient.ringShop(existing);
-    if (existing && !result.testVisit) result = await apiClient.ringShop();
-    if (result.testVisit && shopTestVisit.current === existing) setShopTestVisit(result.testVisit);
-    return result;
-  }, [setShopTestVisit]);
   const latest = useRef(actions);
   useEffect(() => { latest.current = actions; }, [actions]);
   const id = profile?.id;
@@ -147,7 +128,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     setViewedDefeat(false);
     try {
       if (resetCurrent || !canResume || canBindOldPrep) {
-        const started = await startRun(data.isAdmin ? shopTestVisit.current : undefined, bringCards, build?.selected ?? run.rewardStarter);
+        const started = await startRun(undefined, bringCards, build?.selected ?? run.rewardStarter);
         if (data.accountId && !started.profile) throw new Error('Could not load your saved character. Try again before starting.');
         restart(started.profile, build ?? started.build);
         playSound('conquestStart', 1, .7);
@@ -167,7 +148,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
 
   if (endlessOpen) return <EndlessView key={data.dailyKey} data={data}
     rings={run.character.ringProgress} onBack={() => setEndlessOpen(false)} />;
-  if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} {...(data.isAdmin && { loadTestShop })} />;
+  if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} />;
   if (isPracticing)
     return <SandboxView onExit={() => setIsPracticing(false)} />;
   if (!conquestEnabled || !isPlaying) {
@@ -188,8 +169,6 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         onStart={() => void handleStart()}
         onEndless={() => setEndlessOpen(true)}
         onPractice={() => setIsPracticing(true)}
-        onShopTestVisit={setShopTestVisit}
-        {...(data.isAdmin && { loadTestShop })}
       />
     );
   }

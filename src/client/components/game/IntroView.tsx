@@ -11,12 +11,12 @@
 // The rules and the leaderboard open as sheets over the menu.
 // ===================================================================
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getVolume, subscribeVolume } from '../../lib/gameAudio';
 import { useMapAudio } from '../../lib/mapAudio';
 import { GAME_TITLE, LEADERBOARD_SIZE } from '../../../shared/constants/game';
 import { formatDailyKey, getDailyKey } from '../../../shared/utils/dailyKey';
-import type { InitResponse, LeaderboardEntry, RingShopResponse } from '../../../shared/types/api';
+import type { InitResponse, LeaderboardEntry } from '../../../shared/types/api';
 import {
   LOGO_SUBTITLE,
 } from '../../content/lore';
@@ -29,7 +29,6 @@ import { KeyArt } from './menu/KeyArt';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import { SettingsDialog } from './menu/SettingsDialog';
 import { MenuPanel } from './menu/MenuPanel';
-import type { ShopRingId } from '../../../shared/game/ringShop';
 import { MetatronShop } from './menu/MetatronShop';
 import { DevPanel } from './menu/DevPanel';
 import { ProfileView } from './ProfileView';
@@ -57,8 +56,6 @@ export type IntroViewProps = {
   onEndless?: () => void;
   /** Opens the target-dummy practice fight (testing aid). */
   onPractice: () => void;
-  onShopTestVisit?: (visit: string | undefined) => void;
-  loadTestShop?: () => Promise<RingShopResponse>;
 };
 
 // --- CONSTANTS ---
@@ -185,8 +182,6 @@ export const IntroView = ({
   onStart,
   onEndless,
   onPractice,
-  onShopTestVisit,
-  loadTestShop,
   onEnterPlayerView,
   onExitPlayerView,
 }: IntroViewProps) => {
@@ -214,19 +209,6 @@ export const IntroView = ({
     window.addEventListener('focus', refresh);
     return () => { current = false; window.clearTimeout(midnight); window.removeEventListener('focus', refresh); };
   }, [data.accountId, data.lifetimeWins, data.xpStartWins, data.bonusXp, data.gold, sheet]);
-  const [testJewelry, setTestJewelry] = useState<ShopRingId[]>([]);
-  const receiveTestInventory = useCallback((items: ShopRingId[], visit: string) => {
-    setTestJewelry(items);
-    onShopTestVisit?.(visit);
-  }, [onShopTestVisit]);
-  useEffect(() => {
-    if (sheet !== 'profile' || !loadTestShop) return;
-    let active = true;
-    loadTestShop().then(result => {
-      if (active && result.testVisit) receiveTestInventory(result.owned, result.testVisit);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [sheet, loadTestShop, receiveTestInventory]);
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
   const settings = useGameSettings(true);
@@ -243,7 +225,7 @@ export const IntroView = ({
   const note = activeRunLevel !== undefined && activeRunLevel !== level
     ? 'Saved run: Lv ' + activeRunLevel + ' · Profile: Lv ' + level
     : conquestEnabled ? rankedNote(data, canResume) : null;
-  if (sheet === 'profile') return <ProfileView data={data} rings={profileRings} onClose={closeSheet} testJewelry={isAdmin ? testJewelry : []} />;
+  if (sheet === 'profile') return <ProfileView data={data} rings={profileRings} onClose={closeSheet} />;
   if (sheet === 'tutorial') return <FirstFight accountId={data.accountId} onExit={closeSheet} onRules={() => setSheet('rules')} />;
 
   return (
@@ -262,7 +244,7 @@ export const IntroView = ({
           <div className="grid w-full grid-cols-2 gap-2">
             <Button variant="menu" onClick={() => setSheet('profile')}>Profile</Button>
             <Button variant="menu" className="home-shop-button" aria-label={freePandora ? "Shop, free Pandora's Box" : undefined}
-              onClick={() => { setTestJewelry([]); onShopTestVisit?.(undefined); setSheet('shop'); }}>
+              onClick={() => setSheet('shop')}>
               Shop{freePandora && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
             </Button>
           </div>
@@ -299,7 +281,7 @@ export const IntroView = ({
         <span>Level {level}</span>
         <span className="home-player-gold"><GoldCoins /> <span>{playerTotals.gold.toLocaleString()} Gold</span></span>
       </aside>}
-      {sheet === 'shop' && <MetatronShop onClose={closeSheet} onTestInventory={receiveTestInventory} />}
+      {sheet === 'shop' && <MetatronShop onClose={closeSheet} />}
       {sheet === 'dev' && isAdmin && <DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} {...(onEnterPlayerView && { onEnterPlayerView })} />}
       {sheet === 'rules' && (
         <MenuPanel title="Combat Rules" backLabel="Back to How to Play" onClose={() => setSheet('tutorial')} wide>

@@ -15,6 +15,7 @@ import { isCardId } from '../src/shared/game/cards';
 import { allShopJewelryOwned, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
 import { availableCarryCards } from '../src/shared/game/carryCards';
 import { canOpenHexBox, computeScore, isRunAction, isRunOver, replayRun, type RunAction } from '../src/shared/game/run';
+import { victoryAppleReceipts } from '../src/shared/game/gold';
 import { addStoryRunToLifetimeStats, countsForLifetimeStats } from '../src/shared/game/lifetimeStats';
 import { EMPTY_UNLOCKS } from '../src/shared/game/unlocks';
 import type { BuyRingResponse, RunProfile, FinishRunResponse, InitResponse, LeaderboardResponse, ProfileResponse, RingShopResponse, StartRunResponse } from '../src/shared/types/api';
@@ -156,6 +157,7 @@ export function localPreview(): Plugin {
   const creditWorldItems = (runId: string, run: ReturnType<typeof localRun>) => {
     if (!localBaselines.has(runId)) return;
     const grants = [
+      ...victoryAppleReceipts(runId, run.goldVictories),
       ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
       ...(run.worldShopPurchases ?? []).map((item, index) => ({ id: runId + ':world-shop:' + index, item })),
     ];

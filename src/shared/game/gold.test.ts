@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { drawPandoraEvent, PANDORA_CURSE_POOL_CHANCE, PANDORA_BLESSING_POOL_CHANCE, PANDORA_EVENT_TICKETS } from './pandora.ts';
-import { bonusXpFromVictoryScore, GOLD_RANGES, goldFromVictoryScore, goldRewardFor, scoreForVictory } from './gold.ts';
+import { REALM_APPLE } from './items.ts';
+import { appleAtVictory, victoryAppleReceipts, bonusXpFromVictoryScore, GOLD_RANGES, goldFromVictoryScore, goldRewardFor, scoreForVictory } from './gold.ts';
+
+void test('a displayed Realm Apple uses the same account receipt on every replay', () => {
+  const victory = { stop: 3, encounter: 'elite', battle: 1 } as const;
+  const runId = Array.from({ length: 1000 }, (_, i) => 'realm-' + i)
+    .find(id => appleAtVictory(id, victory.stop, victory.encounter, victory.battle) === REALM_APPLE);
+  assert.ok(runId);
+  const expected = [{ id: runId + ':3:1', item: REALM_APPLE }];
+  assert.deepEqual(victoryAppleReceipts(runId, [victory]), expected);
+  assert.deepEqual(victoryAppleReceipts(runId, [victory, { stop: 4, encounter: 'champion' }]), expected);
+});
 
 void test('Gold rolls vary by run and stay within the encounter tier', () => {
   for (const kind of ['horde', 'elite', 'champion'] as const) {
