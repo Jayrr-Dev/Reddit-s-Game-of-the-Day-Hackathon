@@ -340,7 +340,12 @@ export function ConquestMap({
     {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts standalone={standaloneArtifacts} artifacts={visibleArtifacts} />}
     {showWorld && <WorldAtlas current={regionIndexOf(runStop)} showBack={!runControls}
       controls={<AtlasSettings view={mapHandoff} />}
-      {...(isAdmin && { onVisit: (index: number) => {
+      {...(!readOnly && (runControls || isCampaign) && { onEnterCurrent: () => {
+        setBrowseRegion(undefined);
+        goToRegion();
+        requestAnimationFrame(() => map.current?.focus({ preventScroll: true }));
+      } })}
+      {...(!readOnly && isAdmin && { onVisit: (index: number) => {
         setSelected(undefined);
         setBrowseRegion(index);
         setShowWorld(false);
