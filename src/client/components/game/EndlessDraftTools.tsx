@@ -21,6 +21,16 @@ export function EndlessDraftTools({ cards, level, busy, onExit, onProfile }: {
           disabled={!cards.length || busy} onClick={() => setDeckOpen(true)} />
         <button type="button" className="draft-tool draft-profile" title="Profile" aria-label={'Profile, Level ' + level}
           disabled={busy} onClick={onProfile}><Glyph name="breastplate" className="size-4" /> Lv {level}</button>
+        <span className="draft-exit-group">
+          <button type="button" className="draft-tool draft-exit disabled:opacity-45" aria-label="Exit draft"
+            disabled={busy} onClick={onExit}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+              strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden="true">
+              <path d="M12 4H5v16h7m-2-8h10m-4-4 4 4-4 4" />
+            </svg>
+          </button>
+          <span className="draft-exit-tooltip" role="tooltip" aria-hidden="true">Exit draft</span>
+        </span>
       </nav>
     </div>
     {deckOpen && <PileDialog pile="deck" titleOverride="Drafted deck" cards={cards} attacker={PREVIEW}
