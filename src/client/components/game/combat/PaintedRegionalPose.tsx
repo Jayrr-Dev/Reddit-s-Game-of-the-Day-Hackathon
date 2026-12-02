@@ -10,8 +10,9 @@ const atlases = import.meta.glob('../../../assets/heroes/regions-poses/*.webp', 
   eager: true, query: '?url', import: 'default',
 }) as Record<string, string>;
 
-function poseOf(action: HeroAction | null | undefined) {
+function poseOf(id: HeroId, action: HeroAction | null | undefined) {
   if (!action || action.isCharging) return undefined;
+  if (id === 'valen' && (action.style === 'magic' || action.moveName === 'Brand of Light')) return 'raise';
   if (action.style !== 'support') return 'attack';
   if (action.isBuffing || action.isHealing || action.isSummoning) return 'raise';
 }
@@ -22,7 +23,7 @@ function atlasFor(id: HeroId) {
 }
 
 export function hasPaintedRegionalPose(id: HeroId, action: HeroAction) {
-  return Boolean(atlasFor(id) && poseOf(action));
+  return Boolean(atlasFor(id) && poseOf(id, action));
 }
 
 /** Show separately painted poses on the original combat clock, without moving the idle art. */
@@ -44,7 +45,7 @@ export function PaintedRegionalPose({ id, action, children }: {
   }, [url]);
 
   if (!url || !clip) return children;
-  const cue = ready === url ? poseOf(action) : undefined;
+  const cue = ready === url ? poseOf(id, action) : undefined;
   const mouthAtlas = cue ? paintedMouthAtlasOf(id, clip.cellWidth, clip.cellHeight) : undefined;
   return (
     <div className="painted-pose-stage"

@@ -63,7 +63,7 @@ export const paintedPoseManifest: Readonly<Partial<Record<HeroId, PaintedPose>>>
   templar: { asset: 'templar', idleWidth: 280, idleHeight: 480, cellWidth: 504, cellHeight: 583 },
   thornCaller: { asset: 'thorn-caller', idleWidth: 277, idleHeight: 480, cellWidth: 447, cellHeight: 528 },
   tunnelCutter: { asset: 'tunnel-cutter', idleWidth: 322, idleHeight: 480, cellWidth: 524, cellHeight: 528 },
-  valen: { asset: 'valen', idleWidth: 290, idleHeight: 480, cellWidth: 504, cellHeight: 546 },
+  valen: { asset: 'valen', idleWidth: 294, idleHeight: 480, cellWidth: 480, cellHeight: 624 },
   wingedArcher: { asset: 'winged-archer', idleWidth: 433, idleHeight: 480, cellWidth: 461, cellHeight: 528 },
   wingedLancer: { asset: 'winged-lancer', idleWidth: 428, idleHeight: 480, cellWidth: 498, cellHeight: 532 },
   wyvernRider: { asset: 'wyvern-rider', idleWidth: 408, idleHeight: 480, cellWidth: 422, cellHeight: 528 },
