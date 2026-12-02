@@ -1,6 +1,9 @@
 import type { Hit } from '../hooks/useHitPops';
 import type { CardDef } from '../../shared/game/types';
 
+/** Only contact marks: keep skill VFX, damage numbers and projectile travel unchanged. */
+export const PHYSICAL_DAMAGE_MARK_SCALE = .75;
+
 export const FIREBALL_FALL_MS = 570;
 export const METEOR_DAMAGE_REVEAL_MS = 45;
 

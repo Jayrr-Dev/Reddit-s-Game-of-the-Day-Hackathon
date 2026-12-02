@@ -44,7 +44,7 @@ import { PovBuffStreaks } from './PovBuffStreaks';
 import { Puncture } from './Puncture';
 import { Slice } from './Slice';
 import { CombatFx } from './CombatFx';
-import { physicalImpactOf } from '../../../lib/combatFx';
+import { PHYSICAL_DAMAGE_MARK_SCALE, physicalImpactOf } from '../../../lib/combatFx';
 
 // --- CONSTANTS ---
 /** Marks the layer: hero shots aim at its centre. */
@@ -128,8 +128,8 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.source === 'range')
     return (
       <span
-        className="absolute aspect-square w-[48%] -translate-1/2"
-        style={{ ...style, rotate: `${seeded(seed, 3) * 360}deg` }}
+        className="absolute aspect-square -translate-1/2"
+        style={{ ...style, width: (48 * PHYSICAL_DAMAGE_MARK_SCALE) + '%', rotate: `${seeded(seed, 3) * 360}deg` }}
       >
         <Puncture id={seed} className="animate-impact-puncture" />
       </span>
@@ -171,8 +171,8 @@ const Mark = ({ pop }: { pop: PlayerHitPop }) => {
   const angle = SLASH_ANGLES[seed % SLASH_ANGLES.length] ?? 0;
   return (
     <span
-      className="absolute w-[78%] -translate-1/2 drop-shadow-[0_0_6px_rgb(120_0_20)]"
-      style={{ ...style, rotate: `${angle}deg` }}
+      className="absolute -translate-1/2 drop-shadow-[0_0_6px_rgb(120_0_20)]"
+      style={{ ...style, width: (78 * PHYSICAL_DAMAGE_MARK_SCALE) + '%', rotate: `${angle}deg` }}
     >
       <Slice
         halfThickness={3.5 + seeded(seed, 6) * 2}

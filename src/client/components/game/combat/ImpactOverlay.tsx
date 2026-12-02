@@ -36,7 +36,7 @@ import { Thud } from './Thud';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { CombatFx } from './CombatFx';
 import { BluntImpact } from './BluntImpact';
-import { isDirectFireHit, physicalImpactOf } from '../../../lib/combatFx';
+import { isDirectFireHit, PHYSICAL_DAMAGE_MARK_SCALE, physicalImpactOf } from '../../../lib/combatFx';
 import { FireImpact } from './FireImpact';
 
 // --- CONSTANTS ---
@@ -91,7 +91,7 @@ const Slash = ({ pop }: { pop: PlayerHitPop }) => {
   return (
     <span
       className="absolute"
-      style={{ ...placeAt(id, angle, SLASH_WOBBLE_DEG), width: `${length}%` }}
+      style={{ ...placeAt(id, angle, SLASH_WOBBLE_DEG), width: `${length * PHYSICAL_DAMAGE_MARK_SCALE}%` }}
     >
       <Slice
         halfThickness={
@@ -105,7 +105,7 @@ const Slash = ({ pop }: { pop: PlayerHitPop }) => {
 
 /** A Range shot: an arrow hole, turned any which way. */
 const Hole = ({ id }: { id: number }) => (
-  <span className="absolute aspect-square w-[36%]" style={placeAt(id, 0, 180)}>
+  <span className="absolute aspect-square" style={{ ...placeAt(id, 0, 180), width: `${36 * PHYSICAL_DAMAGE_MARK_SCALE}%` }}>
     <Puncture id={id} className="animate-impact-puncture" />
   </span>
 );
@@ -160,7 +160,7 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
   }
   if (physical === 'weapon-impact') return (
     <>
-      <span className="absolute w-[116%]" style={placeAt(pop.id, 0, 22)}>
+      <span className="absolute" style={{ ...placeAt(pop.id, 0, 22), width: `${116 * PHYSICAL_DAMAGE_MARK_SCALE}%` }}>
         <CombatFx kind={physical} />
       </span>
       <span className="combat-fx-fallback"><Slash pop={pop} /></span>
