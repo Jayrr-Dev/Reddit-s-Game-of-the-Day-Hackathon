@@ -60,7 +60,7 @@ export const paintedPoseManifest: Readonly<Partial<Record<HeroId, PaintedPose>>>
   sunMage: { asset: 'sun-mage', idleWidth: 316, idleHeight: 480, cellWidth: 368, cellHeight: 528 },
   sunPriest: { asset: 'sun-priest', idleWidth: 349, idleHeight: 480, cellWidth: 369, cellHeight: 528 },
   swordPrelate: { asset: 'sword-prelate', idleWidth: 396, idleHeight: 700, cellWidth: 624, cellHeight: 824 },
-  templar: { asset: 'templar', idleWidth: 280, idleHeight: 480, cellWidth: 504, cellHeight: 583 },
+  templar: { asset: 'templar', idleWidth: 247, idleHeight: 480, cellWidth: 448, cellHeight: 554 },
   thornCaller: { asset: 'thorn-caller', idleWidth: 277, idleHeight: 480, cellWidth: 447, cellHeight: 528 },
   tunnelCutter: { asset: 'tunnel-cutter', idleWidth: 322, idleHeight: 480, cellWidth: 524, cellHeight: 528 },
   valen: { asset: 'valen', idleWidth: 294, idleHeight: 480, cellWidth: 480, cellHeight: 624 },
