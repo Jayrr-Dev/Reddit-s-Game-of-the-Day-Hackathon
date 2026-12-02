@@ -286,14 +286,16 @@ void test('Gates of Heaven lingers three full turns and fires 20 stronger seeded
   assert.equal(launch.length, 1 + HEAVEN_GATES_PROJECTILE_COUNT);
   assert.equal(launch[0]?.heavenVolley?.index, -1);
   assert.equal(launch[0]?.state.heavenGates, undefined);
+  assert.equal(launch.at(-1)!.state.player.statuses.burn - launch[0]!.state.player.statuses.burn, 50);
+  const indexBurn = (i: number) => i % 2 === 0 ? 2 : 3;
   const rolls = launch.slice(1).map((step, i) => {
     assert.equal(step.heavenVolley?.index, i);
     assert.equal(step.attackType, 'magic');
     const before = launch[i]!.state.player;
     const after = step.state.player;
-    assert.equal(after.statuses.burn - before.statuses.burn, 1);
+    assert.equal(after.statuses.burn - before.statuses.burn, indexBurn(i));
     const burnDamage = (after.burnDamageTaken ?? 0) - (before.burnDamageTaken ?? 0);
-    assert.equal(burnDamage, 1);
+    assert.equal(burnDamage, indexBurn(i));
     return before.hp - after.hp - burnDamage;
   });
   assert.ok(rolls.every(damage => damage >= 3 && damage <= 7));

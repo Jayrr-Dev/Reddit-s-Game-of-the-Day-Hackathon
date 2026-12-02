@@ -22,7 +22,7 @@
 
 import { regionalMovesOf } from '../game/regionalHeroMoves.ts';
 import { foldPerHitAfflictions, getHero, HEROES, type HeroId } from '../game/heroes.ts';
-import { APOSTLES_GATE_COUNT, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from '../game/heavenGates.ts';
+import { APOSTLES_GATE_COUNT, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_MIN_BURN, HEAVEN_GATES_MAX_BURN, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from '../game/heavenGates.ts';
 import {
   ALOFT_EVASION,
   ELEMENT_ON_HIT,
@@ -165,7 +165,7 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
     case 'heavenGates':
       return unit.turnsLeft >= HEAVEN_GATES_DELAY
         ? HEAVEN_GATES_PROJECTILE_COUNT * (HEAVEN_GATES_MIN_DAMAGE + HEAVEN_GATES_MAX_DAMAGE) / 2
-          + burnValue(HEAVEN_GATES_PROJECTILE_COUNT * HEAVEN_GATES_BURN_PER_HIT)
+          + burnValue(HEAVEN_GATES_PROJECTILE_COUNT * (HEAVEN_GATES_MIN_BURN + HEAVEN_GATES_MAX_BURN) / 2)
         : 0;
     case 'attack':
     case 'summon':
