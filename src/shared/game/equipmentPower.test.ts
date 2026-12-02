@@ -23,7 +23,7 @@ void test('every visible Dev ring and amulet gets a finite rating; world items d
 void test('the power curve scales upgrades, prices drawbacks, and does not add rarity as a bonus', () => {
   assert.ok(equipmentPowerOf('vr-r047')!.percent > equipmentPowerOf('vr-r004')!.percent);
   assert.ok(equipmentPowerOf('vr-r055')!.percent > equipmentPowerOf('vr-r013')!.percent);
-  assert.equal(equipmentPowerOf('travelers-amulet')!.percent, equipmentPowerOf('vr-a021')!.percent);
+  assert.ok(equipmentPowerOf('travelers-amulet')!.percent < equipmentPowerOf('vr-a021')!.percent);
   assert.ok(equipmentPowerOf('vr-a028')!.cost > 0);
   assert.ok(equipmentPowerOf('vr-boss-last-seal')!.cost > 0);
   assert.equal(equipmentPowerOf('vr-r062')!.unavailable, true);
@@ -31,7 +31,7 @@ void test('the power curve scales upgrades, prices drawbacks, and does not add r
 });
 
 void test('each run curse uses the equipment calculator to price a real drawback', () => {
-  assert.equal(Object.keys(HELL_CURSE_RULES).length, 6);
+  assert.equal(Object.keys(HELL_CURSE_RULES).length, 12);
   for (const id of Object.keys(HELL_CURSE_RULES) as HellCurseId[]) {
     const { benefit, cost, percent } = hellCursePowerOf(id);
     assert.ok(benefit >= 2 && cost >= 1, id);

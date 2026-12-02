@@ -6,12 +6,12 @@ export const FATEWEAVER = 'vr-a035';
 // Stable IDs are additive; existing starter and shop IDs remain readable.
 export const EQUIPMENT_CATALOG = [
   {
-    id: 'travelers-amulet', name: "Traveler's Amulet", slot: 'amulet', rarity: 'Rare', family: 'Draw per Turn',
-    description: 'Draw one extra card at the start of each turn.',
-    bullets: ['Draw 1 extra card per turn.'],
+    id: 'travelers-amulet', name: "Traveler's Amulet", slot: 'amulet', rarity: 'Rare', family: 'Reward Reroll',
+    description: 'One additional card reroll at Spoils of War when rerolls are available.',
+    bullets: ['Card reward rerolls +1.'],
     art: 'starter-travelers-amulet.svg', implemented: true,
     flavor: 'The clasp is worn smooth where a traveler rubbed it at every crossroads.',
-    modifier: { kind: 'cardsPerTurn', value: 1 },
+    modifier: { kind: 'rewardRerolls', value: 1 },
   },
   {
     "id": "vr-r001",
@@ -1815,8 +1815,9 @@ export const isProductionEquipmentId = (id: unknown): id is ProductionEquipmentI
 const PENDING_RULES = new Set<string>();
 export const implementedEquipment = EQUIPMENT_CATALOG.filter(item => item.implemented && !('lootEligible' in item && item.lootEligible === false) && (!('modifier' in item) || !PENDING_RULES.has(item.modifier.kind)));
 /** Sum one named rule over equipped items, ignoring designs that are not live yet. */
-export function equipmentValue(equipment: Pick<Equipment, 'amulet' | 'artifactRule'> & { rings: readonly (string | null)[] } | undefined, kind: string): number {
+export function equipmentValue(equipment: Pick<Equipment, 'amulet' | 'artifactRule' | 'legacyTravelersDraw'> & { rings: readonly (string | null)[] } | undefined, kind: string): number {
   return equipment ? [...equipment.rings, equipment.amulet].reduce<number>((sum,id) => {
+    if (id === 'travelers-amulet' && equipment.legacyTravelersDraw) return sum + (kind === 'cardsPerTurn' ? 1 : 0);
     const item = equipmentItem(id);
     if (item && 'modifiers' in item) return sum + item.modifiers.reduce<number>((part, modifier) => part + (modifier.kind === kind ? modifier.value : 0), 0);
     return sum + (item && 'modifier' in item && item.modifier?.kind === kind ? item.modifier.value : 0);

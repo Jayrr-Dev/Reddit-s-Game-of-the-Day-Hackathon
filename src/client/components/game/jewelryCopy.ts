@@ -20,10 +20,10 @@ export const itemBonusSummary = (id: string, equipment?: Equipment) => {
   if (equipment?.broken?.includes(id)) return 'Broken for this run';
   if (id === 'vr-r062' && equipment) return 'Double natural Wait Frost · ' + (equipment.charges?.[id] ?? 2) + '/2 boosts left';
   if (id === 'iron-ring') return '+' + IRON_RING_RESERVE + ' reserve energy';
-  if (id === 'travelers-amulet') return '+' + TRAVELERS_AMULET_DRAW + ' card per turn';
+  if (id === 'travelers-amulet') return equipment?.legacyTravelersDraw ? '+' + TRAVELERS_AMULET_DRAW + ' card per turn' : '+1 card reward reroll';
   const item = equipmentItem(id);
   return item ? (item.implemented ? equipmentRuleSummary(id) + ('availability' in item ? ' · Not in loot: needs a Frost Wait spell.' : '') : 'Design pending — excluded from loot') : shopAmuletSummary(id) ?? 'Cosmetic';
 };
 
 /** Display the same effect icon and ink in the inventory and item details. */
-export const itemInk = (id: string) => id === 'travelers-amulet' || shopAmuletBonus(id)?.draw ? 'draw' : id === 'iron-ring' || shopAmuletBonus(id)?.reserve ? 'energy' : undefined;
+export const itemInk = (id: string) => shopAmuletBonus(id)?.draw ? 'draw' : id === 'iron-ring' || shopAmuletBonus(id)?.reserve ? 'energy' : undefined;

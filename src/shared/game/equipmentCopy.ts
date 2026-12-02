@@ -42,6 +42,7 @@ const special: Readonly<Record<string, readonly EquipmentRule[]>> = {
   mercySeat: rules('Protection +2', '>First Heal card each turn', 'Healing −20%', '>Same card'),
   restHealPercent: rules('Resting restores an extra 10% of max HP.'),
   cardOfferBonus: rules('Card choices +1', '>Still take only one'),
+  rewardRerolls: rules('Card reward rerolls +1', '>At Spoils of War when rerolls are available'),
   thirdDraw: rules('Draw 1', '>After your third card play each turn'),
   echoFirst: rules('Echo 1', '>First eligible card play each turn, free', 'Energy Gain −1', '>Start of turn'),
   bloodToll: rules('Draw 1, Energy 1', '>After your third card play each turn', 'Pay 1 HP', '>Every manual card play'),

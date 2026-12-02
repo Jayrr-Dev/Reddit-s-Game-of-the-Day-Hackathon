@@ -55,12 +55,12 @@ export const JewelryIcon = ({ slot, id }: { slot: EquipmentSlot; id?: string | n
 /** Displays the same quantities applied by the combat engine. */
 export const ItemEffect = ({ id, equipment }: { id: string; equipment?: Equipment | undefined }) => {
   const item = equipmentItem(id);
+  if (id === 'travelers-amulet' && equipment?.legacyTravelersDraw) return (
+    <p className="cs-real-effect stat-ink" data-stat="draw"><Glyph name="cards" /><strong>Draw {TRAVELERS_AMULET_DRAW} extra {TRAVELERS_AMULET_DRAW === 1 ? 'card' : 'cards'} at the start of your turn.</strong></p>
+  );
   if (item) return <div className="cs-real-effect flex-col !items-start">{equipment?.broken?.includes(id) && <strong>Broken for this run</strong>}{id === 'vr-r062' && equipment && <strong>{equipment.charges?.[id] ?? 2}/2 boosts remaining</strong>}<EquipmentRules id={id} /></div>;
   if (id === 'iron-ring') return (
     <p className="cs-real-effect stat-ink" data-stat="energy"><Glyph name="bolt" /><strong>+{IRON_RING_RESERVE} Reserve Energy capacity.</strong></p>
-  );
-  if (id === 'travelers-amulet') return (
-    <p className="cs-real-effect stat-ink" data-stat="draw"><Glyph name="cards" /><strong>Draw {TRAVELERS_AMULET_DRAW} extra {TRAVELERS_AMULET_DRAW === 1 ? 'card' : 'cards'} at the start of your turn.</strong></p>
   );
   const amulet = shopAmuletBonus(id);
   if (amulet) return <p className="cs-real-effect stat-ink" data-stat={amulet.draw ? 'draw' : 'energy'}><Glyph name={amulet.draw ? 'cards' : 'bolt'} /><strong>{shopAmuletSummary(id)}</strong></p>;

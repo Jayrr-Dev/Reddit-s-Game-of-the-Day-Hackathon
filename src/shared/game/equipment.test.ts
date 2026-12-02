@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCharacter, equipItem, restoreCharacter } from './character.ts';
 import { endTurnSteps, startCombat } from './combat.ts';
+import { equipmentItem, equipmentValue, implementedEquipment } from './equipmentCatalog.ts';
 import { CARDS_PER_TURN, ENERGY_PER_TURN } from './rules.ts';
 import { createRun, replayRun, runReducer, type RunAction, type RunState } from './run.ts';
 import { replayForScore } from './replayForScore.ts';
@@ -73,7 +74,7 @@ void test('Traveler’s Amulet changes the opening and later draws without retro
 
 void test('training retry uses the current amulet, preserving every card when enlarging or reducing its opening hand', () => {
   const original = createCharacter();
-  const withAmulet = equipItem(original, 'amulet', amulet);
+  const withAmulet = { ...original, equipment: { ...original.equipment, amulet: 'vr-a021' } };
   const base = startCombat({ ...setup, equipment: original.equipment });
   const larger = retryTrainingFight(base, withAmulet);
   assert.deepEqual(larger.hand, [...base.hand, base.drawPile[0]]);
@@ -90,4 +91,18 @@ void test('ranked verification reproduces retained energy when a carried unlock 
   assert.equal(battleOf(local).energy, ENERGY_PER_TURN + 1);
   assert.deepEqual(battleOf(verified), battleOf(local));
   assert.equal(createRun(day).character.ringProgress.rareSlots.length, 0);
+});
+
+void test('the starter amulet gives a Spoils reroll while the Rare Daily Office gives the draw', () => {
+  const equipment = { ...createCharacter().equipment, amulet };
+  assert.equal(equipmentValue(equipment, 'rewardRerolls'), 1);
+  assert.equal(equipmentValue(equipment, 'cardsPerTurn'), 0);
+  assert.equal(equipmentValue({ ...equipment, legacyTravelersDraw: true }, 'rewardRerolls'), 0);
+  assert.equal(equipmentValue({ ...equipment, legacyTravelersDraw: true }, 'cardsPerTurn'), 1);
+  const drawAmulet = equipmentItem('vr-a021');
+  assert.equal(drawAmulet?.name, 'Daily Office');
+  assert.equal(drawAmulet?.rarity, 'Rare');
+  assert.ok(implementedEquipment.some(item => item.id === 'vr-a021'));
+  assert.equal(equipmentValue({ ...equipment, amulet: 'vr-a021' }, 'cardsPerTurn'), 1);
+  assert.equal(equipmentValue({ ...equipment, amulet: 'vr-a021' }, 'rewardRerolls'), 0);
 });

@@ -1,6 +1,6 @@
 import { HELL_CURSE_RULES, type HellCurseId } from './hellArtifactRelics.ts';
 import { equipmentItem, EQUIPMENT_CATALOG } from './equipmentCatalog.ts';
-import { IRON_RING_RESERVE, TRAVELERS_AMULET_DRAW, type EquipmentSlot } from './character.ts';
+import { IRON_RING_RESERVE, type EquipmentSlot } from './character.ts';
 import { shopAmuletBonus } from './amuletBonuses.ts';
 import type { BossEquipment } from './bossEquipment.ts';
 
@@ -28,7 +28,7 @@ const modifierWeights = {
   rangeFlat: 1.55, rangePercent: .17, magicFlat: 1.55, magicPercent: .17,
   accuracyPercent: .28, afflictionFlat: 2.65, afflictionDamagePercent: .19,
   shieldFlat: .78, openingEnergy: ENERGY / FOUR_TURNS, retainEnergy: RESERVE, maxEnergy: .65,
-  healingPercent: .135, restHealPercent: .12, cardOfferBonus: 1.8, sharpPercent: .157, bluntPercent: .15, dodgePercent: .32,
+  healingPercent: .135, restHealPercent: .12, cardOfferBonus: 1.8, rewardRerolls: 1.8, sharpPercent: .157, bluntPercent: .15, dodgePercent: .32,
   openingDraw: DRAW / FOUR_TURNS, cardsPerTurn: DRAW, startingEnergy: ENERGY, thirdDraw: DRAW * .7,
   scatterbell: () => net(4.6 * .7, 1.6 * .7),
   rimebreaker: () => net(6.5 * .65, 2.1 * .65),
@@ -90,7 +90,6 @@ function evaluateItem(id: string): (Estimate & { slot: EquipmentSlot; unavailabl
     return { ...totals, slot: item.slot };
   }
   if (id === 'iron-ring') return { ...net(IRON_RING_RESERVE * RESERVE), slot: 'ring' };
-  if (id === 'travelers-amulet') return { ...net(TRAVELERS_AMULET_DRAW * DRAW), slot: 'amulet' };
   const legacy = shopAmuletBonus(id);
   return legacy && { ...net(legacy.reserve * RESERVE + legacy.draw * DRAW), slot: 'amulet' };
 }
@@ -125,6 +124,10 @@ const curseWeights = {
   shieldPercent: modifierWeights.shieldPercent,
   healingPercent: modifierWeights.healingPercent,
   accuracyPercent: modifierWeights.accuracyPercent,
+  rangePercent: modifierWeights.rangePercent,
+  magicPercent: modifierWeights.magicPercent,
+  shieldFlat: modifierWeights.shieldFlat,
+  startingEnergy: modifierWeights.startingEnergy,
   battleGoldPercent: tradeValue.gold,
 } satisfies Record<CurseTerm['stat'], number>;
 

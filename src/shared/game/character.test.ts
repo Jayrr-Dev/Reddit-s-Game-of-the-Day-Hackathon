@@ -149,7 +149,7 @@ void test('five rings equip independently and legacy single-ring saves restore t
 });
 
 void test('direct rank edits refund points and reject invalid targets atomically', () => {
-  const c = createCharacter();
+  const c = createRun('spiral').character;
   const action = { type: 'setTraitRank', trait: 'strength', rank: 2 } as const;
   assert.ok(isRunAction(action));
   for (const rank of [-1, 65, 1.5, NaN, Infinity]) {
@@ -198,7 +198,7 @@ void test('lower Endurance clamps active and reserved energy; dead players stay 
 });
 void test('all six traits grow across 64 ranks without changing equipment bonuses', () => {
   const character = createCharacter();
-  const equipped = { ...character.equipment, amulet: 'travelers-amulet' };
+  const equipped = { ...character.equipment, amulet: 'vr-a021' };
   for (const trait of TRAITS) {
     let previous = characterBonuses({}, equipped);
     for (let rank = 1; rank <= 64; rank++) {

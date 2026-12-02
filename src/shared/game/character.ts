@@ -76,7 +76,7 @@ export type CharacterState = {
   ringProgress: RingProgress;
   inventory: Item[];
   equipment: { rings: (string | null)[]; amulet: string | null; broken?: string[]; charges?: Record<string, number>;
-    artifactRule?: import('./hellArtifactRelics.ts').HellRelicRule };
+    artifactRule?: import('./hellArtifactRelics.ts').HellRelicRule; legacyTravelersDraw?: true };
 };
 
 export type Equipment = CharacterState['equipment'];
@@ -478,7 +478,8 @@ export const restoreCharacter = (value: unknown, training = false): CharacterSta
   }
   // Rebuild explicit saved loadouts from empty slots, including deliberate unequips.
   if (equipment || !inventory.some(item => item.id === 'iron-ring' && item.slot === 'ring'))
-    character.equipment = { rings: Array<string | null>(RING_SLOT_COUNT).fill(null), amulet: null };
+    character.equipment = { rings: Array<string | null>(RING_SLOT_COUNT).fill(null), amulet: null,
+      ...(equipment?.legacyTravelersDraw === true && { legacyTravelersDraw: true }) };
   const legacy = equipment as { ring?: string } | undefined;
   const rings = Array.isArray(equipment?.rings)
     ? equipment.rings
