@@ -5,6 +5,7 @@ import type { HeroAction } from '../../../content/heroLooks';
 import { paintedPoseManifest } from '../../../content/paintedPoseManifest';
 import { PaintedAngelMouth, paintedMouthAtlasOf } from './RegionalMouth';
 import { northActionCue } from './HeroOfTheNorthPose';
+import { MagicCircle } from '../fx/MagicCircle';
 import './painted-regional-pose.css';
 
 const atlases = import.meta.glob('../../../assets/heroes/regions-poses/*.webp', {
@@ -13,6 +14,7 @@ const atlases = import.meta.glob('../../../assets/heroes/regions-poses/*.webp', 
 
 function poseOf(id: HeroId, action: HeroAction | null | undefined) {
   if (!action || action.isCharging) return undefined;
+  if (id === 'abbess' && (action.moveName === 'Sanctuary' || action.moveName === 'Absolution')) return 'raise';
   if (id === 'valen' && (action.style === 'magic' || action.moveName === 'Brand of Light')) return 'raise';
   if (action.style !== 'support') return 'attack';
   if (action.isBuffing || action.isHealing || action.isSummoning) return 'raise';
@@ -49,8 +51,15 @@ export function PaintedRegionalPose({ id, action, children }: {
   const cue = ready === url ? poseOf(id, action) : undefined;
   const mouthAtlas = cue ? paintedMouthAtlasOf(id, clip.cellWidth, clip.cellHeight) : undefined;
   return (
-    <div className="painted-pose-stage"
+    <div className="painted-pose-stage" data-painted-abbess={id === 'abbess' || undefined}
       style={{ '--painted-pose-time': `${HERO_ATTACK_MS}ms` } as CSSProperties}>
+      {id === 'abbess' && cue && <div key={action?.moveName} className="abbess-cast-circles"
+        data-abbess-circles={action?.moveName ?? cue} data-abbess-cast={cue} aria-hidden="true">
+        <div className="abbess-staff-circle"><MagicCircle complexity="large" seed={327}
+          color={cue === 'attack' ? '#ffb76c' : action?.moveName === 'Absolution' ? '#dff8b3' : '#ffe5a6'} spinSpeed={0.8} /></div>
+        {cue === 'raise' && <div className="abbess-ground-circle"><MagicCircle complexity="large" seed={281}
+          color={action?.moveName === 'Absolution' ? '#c1e994' : '#ffe5a6'} placement="ground" spinSpeed={0.55} /></div>}
+      </div>}
       <div className="painted-pose-idle" data-painted-hide={cue}>{children}</div>
       {cue && (
         <div key={action?.moveName ?? cue} className="painted-pose-atlas"

@@ -65,3 +65,47 @@
 .painted-angel-mouth-contact { animation: angel-mouth-contact var(--painted-pose-time) steps(1, end) both; }
 @keyframes angel-mouth-ready { 0% { opacity: 1; } 57%, 100% { opacity: 0; } }
 @keyframes angel-mouth-contact { 0% { opacity: 0; } 57%, 100% { opacity: 1; } }
+
+/* The Abbess uses authored anticipation, blessing and settle cels for both support casts. */
+.painted-pose-stage[data-painted-abbess] > .painted-pose-atlas[data-painted-pose='raise'] { animation-name: abbess-blessing; }
+.painted-pose-stage[data-painted-abbess] > .painted-pose-idle[data-painted-hide='raise'] { animation-name: painted-idle-attack; }
+@keyframes abbess-blessing {
+  0% { opacity: 0; background-position-x: 0%; }
+  16% { opacity: 1; background-position-x: 0%; }
+  44% { opacity: 1; background-position-x: 100%; }
+  73% { opacity: 1; background-position-x: 66.6667%; }
+  87%, 100% { opacity: 0; background-position-x: 66.6667%; }
+}
+.abbess-cast-circles { position: absolute; inset: 0; pointer-events: none; }
+.abbess-staff-circle {
+  position: absolute;
+  width: 60cqh;
+  aspect-ratio: 1;
+  left: calc(50% - 16cqh);
+  bottom: 83%;
+  translate: -50% 50%;
+  animation: abbess-sigil var(--painted-pose-time) ease-out both;
+}
+.abbess-cast-circles[data-abbess-cast='attack'] .abbess-staff-circle {
+  bottom: 71%;
+  left: calc(50% - 24cqh);
+}
+.abbess-ground-circle {
+  position: absolute;
+  width: 100cqh;
+  aspect-ratio: 1;
+  left: 50%;
+  bottom: 5%;
+  translate: -50% 50%;
+  animation: abbess-sigil var(--painted-pose-time) ease-out both;
+}
+@keyframes abbess-sigil {
+  0%, 13% { opacity: 0; scale: .7; }
+  43% { opacity: .88; scale: .95; }
+  65% { opacity: .7; scale: 1; }
+  96%, 100% { opacity: 0; scale: 1.07; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .abbess-cast-circles > div { animation: none; opacity: .55; }
+}
+.regional-figure[data-regional-sprite="abbess"] > .regional-attack-fx { display: none; }
