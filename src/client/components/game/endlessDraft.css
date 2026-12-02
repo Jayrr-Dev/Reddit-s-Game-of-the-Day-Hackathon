@@ -75,9 +75,18 @@
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   touch-action: pan-x pan-y;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-edge) transparent;
+  scrollbar-width: none;
 }
+.drafted-card-scroll::-webkit-scrollbar { display: none; }
+.drafted-card-scroll:is([data-more-left], [data-more-right]) {
+  --draft-edge-left: #000;
+  --draft-edge-right: #000;
+  --draft-edge-width: clamp(14px, 6%, 36px);
+  mask-image: linear-gradient(to right, var(--draft-edge-left), #000 var(--draft-edge-width),
+    #000 calc(100% - var(--draft-edge-width)), var(--draft-edge-right));
+}
+.drafted-card-scroll[data-more-left] { --draft-edge-left: transparent; }
+.drafted-card-scroll[data-more-right] { --draft-edge-right: transparent; }
 .drafted-card-row {
   display: flex;
   width: max-content;
