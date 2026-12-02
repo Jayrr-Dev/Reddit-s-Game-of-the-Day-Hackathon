@@ -41,6 +41,7 @@ import {
 } from '../../../lib/heroFigure';
 import { CreatureFigure } from './CreatureFigure';
 import { HeroFace } from './HeroFace';
+import { BardSprite } from './BardSprite';
 import { HolyKingFigure } from './HolyKingFigure';
 import { ArcherSprite } from './ArcherSprite';
 import { ShieldmaidenSprite } from './ShieldmaidenSprite';
@@ -1614,6 +1615,7 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
 };
 
 export const HeroFigure = (props: HeroFigureProps) => {
+  if (props.heroId === 'bard') return <div className="relative size-full"><BardSprite action={props.action} /></div>;
   if (props.heroId === 'shieldmaiden') return <div className="relative size-full"><ShieldmaidenSprite action={props.action} /></div>;
   const src = regionalSpriteOf(props.heroId);
   return src

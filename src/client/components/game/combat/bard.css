@@ -1,0 +1,27 @@
+.bard-sprite {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  height: 94%;
+  aspect-ratio: 260 / 377;
+  transform: translateX(-50%);
+  background: 0 0 / 400% 100% no-repeat;
+  pointer-events: none;
+}
+
+.bard-sprite[data-strumming] {
+  animation: bard-lute-strum var(--bard-strum-time) steps(1, end) both;
+}
+
+/* Lift the hand, cross the strings quickly, then settle back into ready. */
+@keyframes bard-lute-strum {
+  0% { background-position-x: 0%; }
+  14% { background-position-x: calc(100% / 3); }
+  44% { background-position-x: calc(200% / 3); }
+  66% { background-position-x: 100%; }
+  96%, 100% { background-position-x: 0%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bard-sprite[data-strumming] { animation: none; }
+}
