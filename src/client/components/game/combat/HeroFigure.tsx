@@ -52,6 +52,7 @@ import { PriestSprite } from './PriestSprite';
 import { regionalSpriteOf } from '../../../content/regionalSprites';
 import { RegionalAttack } from './RegionalAttack';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
+import { RegionalMouth } from './RegionalMouth';
 
 // --- TYPES ---
 export type HeroFigureProps = {
@@ -1613,6 +1614,7 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
       <img aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
         draggable={false} src={src} onError={() => setFailed(true)} />
       <RegionalWeaponRig id={props.heroId} src={src} action={props.action} />
+      <RegionalMouth id={props.heroId} />
       {props.action && <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} />}
     </div>
   );
