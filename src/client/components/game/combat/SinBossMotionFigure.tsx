@@ -1,10 +1,11 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { HeroAction } from '../../../content/heroLooks';
 import type { HeroSize } from '../../../../shared/game/types';
 import { BODY_HEIGHT, BODY_WIDTH } from '../../../lib/heroFigure';
 import prideArt from '../../../assets/heroes/pride.webp';
 import slothArt from '../../../assets/heroes/sloth.webp';
 import lustArt from '../../../assets/heroes/lust.webp';
+import lustSilkIdle from '../../../assets/heroes/lust-silk-idle.webp';
 import envyArt from '../../../assets/heroes/envy.webp';
 import { ProgressiveSvgImage } from '../../ui/ProgressiveImage';
 import './sin-boss-motion.css';
@@ -90,10 +91,32 @@ export function EnvyMotionFigure(props: BossProps) {
   </Stage>;
 }
 
-/** The hem moves while the waist, arms, hood and halo keep their original pose. */
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const useReducedMotion = () => useSyncExternalStore(
+  subscribeReducedMotion,
+  () => window.matchMedia(REDUCED_MOTION).matches,
+  () => true,
+);
+function subscribeReducedMotion(notify: () => void) {
+  const media = window.matchMedia(REDUCED_MOTION);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+}
+
+/** Only the separately drawn fabric panels move in the full-size idle clip. */
 export function LustMotionFigure(props: BossProps) {
   const id = useId();
   const { src, w, h } = ART.lust;
+  const reducedMotion = useReducedMotion();
+  const [silkLoaded, setSilkLoaded] = useState(false);
+  if (props.size === 3 && !props.action) {
+    return <Stage sin="lust" {...props}>
+      {(reducedMotion || !silkLoaded) && <ProgressiveSvgImage href={src} width={w} height={h} />}
+      {!reducedMotion && <image href={lustSilkIdle} width={w} height={h}
+        visibility={silkLoaded ? undefined : "hidden"} onLoad={() => setSilkLoaded(true)} />}
+    </Stage>;
+  }
+  // Keep the existing combat action rig; the authored silk loop is idle only.
   const clothTop = 640;
   return (
     <Stage sin="lust" {...props}>
