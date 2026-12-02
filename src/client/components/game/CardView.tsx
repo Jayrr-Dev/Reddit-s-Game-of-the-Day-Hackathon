@@ -230,7 +230,7 @@ const glowOf = (
 const isCompactRule = (text: string): boolean => {
   if (text === 'Momentum:' || /^Energy \d+, Draw \d+$/.test(text)) return true;
   const keyword = text.replace(/ (?:[+\-−]?\d+(?:\.\d+)?(?:%|\/\d+)?|\?|I{1,3}|IV)$/, '');
-  return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Draw', 'Double Shock', 'Double Burn', 'Energy Cost', 'Direct Damage', 'Use'].includes(keyword);
+  return Object.hasOwn(GLOSSARY, keyword) || ['Accuracy', 'Double Shock', 'Double Burn', 'Energy Cost', 'Direct Damage', 'Use'].includes(keyword);
 };
 
 /** Only shrink when the rendered label is wider than its text column. */

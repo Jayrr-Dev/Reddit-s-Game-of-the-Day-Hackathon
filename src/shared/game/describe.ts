@@ -902,6 +902,7 @@ const inCategory = (
 ): GlossaryEntry[] => infos.map((info) => ({ ...info, category }));
 
 export const HEAL_INFO: StatusInfo = { label: 'Heal', description: 'Restore this much HP, up to the target’s maximum.' };
+export const DRAW_INFO: StatusInfo = { label: 'Draw', description: 'Draw this many cards from your draw pile.' };
 
 const CARD_USE_INFO = KEYWORD_INFO.exhaust;
 const DESTROY_INFO: StatusInfo = { label: 'Destroy', description: 'Permanently leaves your deck for the rest of the run.' };
@@ -928,6 +929,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         DESTROY_INFO,
         DAMAGE_INFO,
         HEAL_INFO,
+        DRAW_INFO,
         TURN_INFO,
         HIT_INFO,
         RANDOM_INFO,

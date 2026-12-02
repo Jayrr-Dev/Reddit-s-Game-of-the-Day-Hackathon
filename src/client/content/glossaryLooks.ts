@@ -20,6 +20,7 @@ import {
   PUSH_INFO,
   HOMING_INFO,
   HEAL_INFO,
+  DRAW_INFO,
   IMBUE_INFO,
   KEYWORD_INFO,
   OUT_OF_RANGE_INFO,
@@ -91,6 +92,7 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
   ['Range', INTENT_LOOK.range],
   ['Magic', INTENT_LOOK.magic],
   [HEAL_INFO.label, INTENT_LOOK.heal],
+  [DRAW_INFO.label, { glyph: 'cards', toneClass: 'text-ink' }],
   ['Healing', INTENT_LOOK.heal],
   ['healing', INTENT_LOOK.heal],
   // The rows: Frontline to Backline (Backline is Out of Range, faded).
@@ -123,6 +125,7 @@ export const leadingGlossaryLook = (line: string): Look | undefined =>
  */
 const VERB_TERMS: ReadonlySet<string> = new Set([
   'Use',
+  DRAW_INFO.label,
   'Move',
   'Hold',
   'Remove',
