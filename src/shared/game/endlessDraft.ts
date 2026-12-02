@@ -1,7 +1,7 @@
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 import { hashSeed, pickDistinct, pickWeighted } from './rng.ts';
 import { keepsUniqueLimit } from './unique.ts';
-import { isStarterName, type StarterName } from './starters.ts';
+import { isStarterName, starterNames, type StarterName } from './starters.ts';
 import type { CardType } from './types.ts';
 
 // --- DRAFT CONFIGURATION ---
@@ -14,13 +14,6 @@ export type DraftPowerStage = typeof DRAFT_POWER_STAGES[number];
 export const ENDLESS_DRAFT_PACK_SIZE = 3;
 const OFFER_COUNT = 3;
 const RARE_PICK_INTERVAL = 5;
-const OPENERS: readonly DraftOffer[] = [
-  { name: 'Warrior', cards: ['cruelSlash', 'cleave', 'boneWard'] },
-  { name: 'Mage', cards: ['forkedBolt', 'frostBolt', 'mend'] },
-  { name: 'Hexer', cards: ['mourningCurse', 'whisperHex', 'sneer'] },
-  { name: 'Archer', cards: ['venomDart', 'barbedVolley', 'retreatingShot'] },
-];
-
 export const ENDLESS_CLASS_TYPES: Record<StarterName, readonly [CardType, CardType]> = {
   Warrior: ['melee', 'defend'],
   Mage: ['magic', 'utility'],
@@ -68,6 +61,39 @@ function isDraftable(id: CardId): boolean {
   return isCardInPlay(id) && !card.trainingOnly && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id) && card.pool !== 'unit' && card.type !== 'imbue';
 }
 
+/** Seed all three cards. Reserve class matches before assigning mixed premium fallbacks. */
+function openingPacks(seed: number): DraftOffer[] {
+  const eligible = ALL_CARD_IDS.filter(isDraftable);
+  const support = eligible.filter(id => {
+    const card = getCard(id);
+    return card.cost <= 2 && (card.rarity === 'common' || card.rarity === 'uncommon');
+  });
+  const premium = eligible.filter(id => {
+    const { rarity } = getCard(id);
+    return rarity === 'rare' || rarity === 'legendary';
+  });
+  const used = new Set<CardId>();
+  const draw = (pool: CardId[], salt: string): CardId | undefined => {
+    const [id] = pickDistinct(hashSeed(seed + ':opener:' + salt), pool.filter(id => !used.has(id)), 1)[0];
+    if (id) used.add(id);
+    return id;
+  };
+  const packs = starterNames.map(name => {
+    const focus = ENDLESS_CLASS_TYPES[name];
+    const cards = focus.flatMap(type => {
+      const card = draw(support.filter(id => getCard(id).type === type), name + ':' + type) ??
+        draw(support.filter(id => focus.includes(getCard(id).type)), name + ':support');
+      return card ? [card] : [];
+    });
+    const rare = draw(premium.filter(id => focus.includes(getCard(id).type)), name + ':premium');
+    return { name, cards, rare };
+  });
+  return packs.map(({ name, cards, rare }) => {
+    const finalCard = rare ?? draw(premium, name + ':mixed-premium');
+    return { name, cards: finalCard ? [...cards, finalCard] : cards };
+  });
+}
+
 /** Read saved picks as identities, not old positions in the offer list. */
 export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
   return !!value && typeof value === 'object' && 'number' in value &&
@@ -92,7 +118,7 @@ export function endlessDraftOffers(day: string, draft: EndlessDraft): DraftOffer
   const size = endlessDraftSize(draft);
   if (count >= size) return [];
   const seed = hashSeed(day + ':endless-draft:v1:' + draft.number + ':' + count);
-  if (!count) return [...OPENERS];
+  if (!count) return openingPacks(seed);
   const offerCount = OFFER_COUNT + (draft.cardChoiceBonus ?? 0);
 
   // Count cards, including the three-card class pack. Refreshes stay in the same pool.

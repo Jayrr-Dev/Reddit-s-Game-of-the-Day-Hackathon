@@ -36,6 +36,46 @@ void test('Endless advances directly to seeded fights well past the campaign fin
   assert.equal(reduceEndless(fallen, { type: 'endTurn' }), fallen);
 });
 
+void test('opening packs roll both class supports and one eligible Rare or Legendary', () => {
+  const seen = new Map(starterNames.map(name => [name, [new Set<string>(), new Set<string>(), new Set<string>()]]));
+  for (const day of ['2026-11-27', '2026-11-28']) {
+    for (let number = 1; number <= 30; number++) {
+      const draft: EndlessDraft = { number, cards: [] };
+      const packs = endlessDraftOffers(day, draft);
+      assert.deepEqual(packs.map(pack => pack.name), [...starterNames]);
+      assert.deepEqual(endlessDraftOffers(day, JSON.parse(JSON.stringify(draft))), packs);
+      assert.equal(new Set(packs.flatMap(pack => pack.cards)).size, 12);
+      for (const { name, cards } of packs) {
+        assert.ok(name);
+        assert.equal(cards.length, 3);
+        const series = seen.get(name)!;
+        cards.forEach((id, index) => {
+          const card = getCard(id);
+          assert.ok(isCardInPlay(id) && !card.trainingOnly && card.pool !== 'unit' && card.type !== 'imbue');
+          assert.ok(!STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
+          if (index < 2) {
+            assert.equal(card.type, ENDLESS_CLASS_TYPES[name][index]);
+            assert.ok(card.cost <= 2 && ['common', 'uncommon'].includes(card.rarity));
+          } else {
+            assert.ok(['rare', 'legendary'].includes(card.rarity));
+            if (name !== 'Archer') assert.ok(ENDLESS_CLASS_TYPES[name].includes(card.type));
+          }
+          series[index]!.add(id);
+        });
+      }
+    }
+  }
+  for (const [name, slots] of seen) for (const choices of slots) assert.ok(choices.size > 1, name);
+});
+
+void test('saved class opener picks keep their identities instead of taking the new pack', () => {
+  const draft: EndlessDraft = { number: 1, starter: 'Archer', cards: ['venomDart', 'barbedVolley', 'retreatingShot'] };
+  assert.ok(isSavedEndlessDraft(draft));
+  const next = endlessDraftOffers('2026-11-27', draft);
+  assert.ok(next.every(offer => offer.name === undefined && offer.cards.length === 1));
+  assert.deepEqual(draft.cards, ['venomDart', 'barbedVolley', 'retreatingShot']);
+});
+
 void test('all four Endless classes draft 20 cards with three distinct offers and defensive rounds', () => {
   for (let number = 1; number <= 50; number++) {
     const day = '2026-11-27';
