@@ -13,6 +13,12 @@ export const regionalSpriteOf = (id: HeroId): string | undefined =>
 
 // Canvas ratios from the mounted WebPs. Use the real silhouette aspect to size it on the field.
 const ASPECT_BY_ART: Readonly<Record<string, number>> = {
+  'paladin': 0.5643,
+  'seven-eyed-oracle': 0.5089,
+  'archmage': 0.5000,
+  'sword-prelate': 0.5657,
+  'horned-sentinel': 1.3060,
+  'angel-mage': 0.8657,
   'abbess': 0.797,
   'astral-mage': 0.68,
   'battle-nun': 0.652,
