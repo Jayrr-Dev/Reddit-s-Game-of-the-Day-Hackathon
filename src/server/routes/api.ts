@@ -7,7 +7,7 @@
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { CLASS_SPOILS_CONQUEST_VERSION, BASE_UNIT_STATS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { randomUUID } from 'node:crypto';
 import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
@@ -282,7 +282,7 @@ api.post('/run/start', async (c) => {
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: BASE_UNIT_STATS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: EVENT_RARITY_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
     if (requested.length) return jsonError(c, 400, 'One or more packed cards are unavailable or do not fit this deck. Pick again.');

@@ -435,7 +435,10 @@ const illustrationOf = (id: CardId): string | undefined => {
   if (getCard(id).rarity === 'basic') return undefined;
   const stem = id === 'bloodTithe' ? 'cursed-doll' : id === 'winterTithe' ? 'panic'
     : id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
-  return ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + stem + '.webp'];
+  const replacement = id === 'sinWrathEpic' ? 'old-wrath-red-verdict'
+    : id === 'sinWrathLegendary' ? 'old-wrath-ruin-unbound' : undefined;
+  const picture = (key: string) => ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + key + '.webp'];
+  return (replacement ? picture(replacement) : undefined) ?? picture(stem);
 };
 
 const APPROVED_ITEM_ILLUSTRATIONS = new Set<CardId>([

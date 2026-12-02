@@ -828,7 +828,7 @@ export const CARDS = {
     { kind: 'damage', amount: 8, hits: 1, target: 'one', fromAfflictions: true, consumeAfflictions: true },
     { kind: 'heal', amount: 15, percentMaxHp: true },
   ], SIN_LEGENDARY_USES),
-  sinWrathEpic: card('Red Verdict', 'melee', 2, 'epic', [hit(15), bleed(5)], { ...SIN_REWARD, ...SHARP }),
+  sinWrathEpic: card('Red Verdict', 'melee', 2, 'epic', [hit(15), bleed(5)], { ...SIN_REWARD, ...BLUNT }),
   sinWrathLegendary: card('Ruin Unbound', 'magic', 4, 'legendary', [hitAll(16), burn(8, 'all')], { ...SIN_LEGENDARY_USES, ...FIRE }),
 
   ...decksetExpansion.cards,

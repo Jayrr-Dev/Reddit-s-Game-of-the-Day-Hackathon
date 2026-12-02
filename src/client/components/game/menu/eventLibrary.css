@@ -72,3 +72,30 @@
 @media(max-width:650px) {
   .dev-event-preview[data-event-plate="left-subject"] .encounter-image { object-position: 30% center; }
 }
+
+/* Playable prototypes share the demo room without changing live encounters. */
+.event-prototype { padding-inline: clamp(.65rem, 3vw, 2rem); }
+.event-prototype :is(.demo-table-heading,.demo-table__title) { max-width: 38rem; }
+.event-prototype .demo-table__title h1 { margin:.18rem 0; color:#ffe2a5; font:800 clamp(1.3rem,4vw,2rem)/1.1 var(--font-display); }
+.event-prototype-plate { width:min(100%,27rem); height:clamp(5rem,23dvh,12rem); object-fit:cover; border-radius:.4rem; border:1px solid #b3865875; }
+.event-prototype-actions,.event-prototype-choices { width:min(100%,58rem); display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.55rem; }
+.event-prototype :is(button,select):focus-visible { outline:2px solid #fff1af; outline-offset:3px; }
+.event-prototype :is(button,select):disabled { cursor:not-allowed; opacity:.55; }
+.event-prototype :is(.event-prototype-actions,.event-prototype-choices) > :is(button,select) {
+  min-height:44px; padding:.45rem .8rem; border:1px solid #ad8256; border-radius:.34rem;
+  color:#ffe9bd; background:#52352a; font-weight:700; cursor:pointer;
+}
+.event-prototype :is(.event-prototype-actions,.event-prototype-choices) > button:not(:disabled):hover,
+.event-prototype :is(.event-prototype-actions,.event-prototype-choices) > button[aria-pressed="true"] { color:#211411; background:#f2ca87; }
+.event-prototype-result { width:min(100%,32rem); padding:.5rem .8rem; border:1px solid #ac83554f; border-radius:.32rem; background:#1a1219b0; color:#ffdf9b; }
+.event-prototype-result p { margin:.25rem 0 0; color:#f8e1b9; font-size:.85rem; }
+.hex-vault-stock { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); width:min(100%,45rem); align-items:stretch; }
+.hex-vault-stock > button { display:grid; gap:.2rem; align-content:center; }
+.hex-vault-stock > button small { font-weight:500; }
+.hex-vault-stock > button span { font-size:.8rem; }
+
+.dev-event-roll { padding:.55rem .7rem; border:1px solid var(--color-edge); border-radius:.35rem; background:var(--color-surface-raised); }
+.dev-event-roll > summary { font-weight:700; color:var(--color-accent); cursor:pointer; }
+.dev-event-roll p { margin:.4rem 0; }
+.dev-event-roll button { min-height:36px; padding:.3rem .65rem; border:1px solid var(--color-edge); border-radius:.25rem; color:var(--color-ink); cursor:pointer; }
+.dev-event-roll button:hover { border-color:var(--color-accent); }

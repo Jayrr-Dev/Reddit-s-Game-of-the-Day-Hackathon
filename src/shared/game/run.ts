@@ -1,5 +1,5 @@
 import { assignRangedHome } from './battlefield.ts';
-import { LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from './conquestAreas.ts';
+import { EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CAMPAIGN_CARD_REGIONS } from './cards.ts';
@@ -883,7 +883,7 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
   }
   if (triggered === 'hex-box') return outcome('The Unclaimed Reliquary',
     'Behind a loose stone you find a Hex Box, still held shut by a red seal.', { foundHexBox: true });
-  const draw = drawCurioEvent({ site: area.site, regionName: action.curatedEvents ? CAMPAIGN_REGION_NAMES[regionIndexOf(state.stop)] ?? regionName(regionIndexOf(state.stop)) : regionName(regionIndexOf(state.stop)), fromRest: true }, state.curioEventsSeen ?? [], eventSeed, action.curatedEvents === true);
+  const draw = drawCurioEvent({ site: area.site, regionName: action.curatedEvents ? CAMPAIGN_REGION_NAMES[regionIndexOf(state.stop)] ?? regionName(regionIndexOf(state.stop)) : regionName(regionIndexOf(state.stop)), fromRest: true, ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], eventSeed, action.curatedEvents === true);
   if (!draw) return outcome('Nothing found', 'Continue when ready.');
   const curio = draw.room;
   const hp = Math.min(state.maxHp, state.hp + (curio.heal ? healingAmount(Math.ceil(state.maxHp * curio.heal), state.character) : 0));
@@ -1048,7 +1048,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const findsFragment = clueRoom && region === 5 && (progress?.fragments ?? 0) < 3;
     const eligibleCurio = eventLibraryRules
         && !authoredBuilding && !mainCache && !generated.secret && !generated.greed && !findsSeed && !findsFragment;
-    const randomCurio = eligibleCurio ? drawCurioEvent({ site: area.site, regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region) }, state.curioEventsSeen ?? [], stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), curatedEvents === true)
+    const randomCurio = eligibleCurio ? drawCurioEvent({ site: area.site, regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), curatedEvents === true)
         : undefined;
     const event: RoomEvent = findsSeed ? { title: 'Druid’s Seed', detail: 'A living seed lies buried under the floor.', secret: true }
         : findsFragment ? { title: 'Star Fragment', detail: 'A sliver of starlight cuts through the dark.', secret: true }
@@ -1593,4 +1593,3 @@ export const isRunAction = (value: unknown): value is RunAction => {
       return false;
   }
 };
-

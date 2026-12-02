@@ -33,12 +33,62 @@ import { isWorldStockMerchant, rollSinCurioStock } from '../../../../shared/game
 import { hashSeed } from '../../../../shared/game/rng';
 import { HELL_HOSTS, openingLairPlate, sinFromRoomArt } from '../../../content/sinScenes';
 import { useSinOpeningAmbience } from '../../../lib/sinOpeningAmbience';
-import { DEV_EVENTS, EVENT_RARITIES, EVENT_TYPES, EVENT_TYPE_COPY, type DevEvent } from './devEvents';
+import { DEV_EVENTS, EVENT_RARITIES, EVENT_TYPES, EVENT_TYPE_COPY, isEventDraft, type DevEvent } from './devEvents';
 import { EventDemoThumb, EventMiniGame, type EventDemo } from './EventMiniGame';
 import { EventIcon } from './EventIcon';
+import { WishingWellDemo, DireCoinflipDemo } from './FortuneEventDemos';
+import { AncientForgeDemo, HellHoleDemo, CaskwrightDemo } from './CardEventDemos';
+import { MysteriousKeyDemo, HexVaultKeyDemo } from './KeyEventDemos';
+import { LittleMatchGirlDemo, LustElixirChainDemo } from './ChainedEventDemos';
+import snowfield from '../../../assets/terrain/snowfield.webp';
+import frozenLake from '../../../assets/terrain/frozen-lake.webp';
+import iceCave from '../../../assets/terrain/ice-cave.webp';
+import marsh from '../../../assets/terrain/marsh.webp';
+import cathedral from '../../../assets/terrain/cathedral-nave.webp';
+import mine from '../../../assets/terrain/mines.webp';
+import dwarfForge from '../../../assets/terrain/dwarf-forge-hall.webp';
+import starfall from '../../../assets/terrain/starfall-plateau.webp';
+import dunes from '../../../assets/terrain/dune-sea.webp';
+import oasis from '../../../assets/terrain/oasis.webp';
+import roost from '../../../assets/terrain/dragon-roost.webp';
+import { WrathQuestPreview } from './WrathQuestPreview';
+import { GreedGamingHallPreview } from './GreedGamingHallPreview';
+import { CardOfferingPreview } from './CardOfferingPreview';
+import lustLair from '../../../assets/npcs/sin-lair-lust.webp';
+import { EVENT_RARITY_ODDS, rollEventRarity, type EventRarityRoll } from './eventRarityRoll';
+import { draftEventIllustration, eventIllustration } from './eventIllustrations';
+import { villainChoiceOutcome } from './eventReviewDrafts';
 import './eventLibrary.css';
 
-const ART: Readonly<Record<string,string>> = { ruins, forge, shrine, cache:crypt, grave, vault, pandora:crypt, bridge, forest, highlands, roadside, hell };
+const ROLL_REGIONS = [...new Set(DEV_EVENTS.flatMap(event =>
+  isEventDraft(event.id) && event.type === 'Region' && event.location ? [event.location] : []))];
+
+function EventRarityPreview({ onOpen }: { onOpen: (event: DevEvent) => void }) {
+  const [region, setRegion] = useState(ROLL_REGIONS[0] ?? '');
+  const [result, setResult] = useState<EventRarityRoll>();
+  const roll = () => {
+    const pool = DEV_EVENTS.filter(event => isEventDraft(event.id) &&
+      (event.type === 'Global' || (event.type === 'Region' && event.location === region)));
+    setResult(rollEventRarity(pool, Math.random(), Math.random()));
+  };
+  return <details className="dev-event-roll">
+    <summary>Event rarity and test roll</summary>
+    <p>{EVENT_RARITY_ODDS.map(([tier, odds]) => tier + ' ' + odds + '%').join(' · ')}</p>
+    <p>Rolls a rarity first, then an eligible regional or global draft. Empty tiers fall back to a lower tier. Area events and Triggered quests do not roll here. Preview only.</p>
+    <div className="dev-event-filters">
+      <label>Roll region<select value={region} onChange={event => {setRegion(event.currentTarget.value); setResult(undefined);}}>
+        {ROLL_REGIONS.map(name => <option key={name}>{name}</option>)}
+      </select></label>
+      <button type="button" onClick={roll}>Roll event</button>
+      {result?.event && <button type="button" onClick={() => { if (result.event) onOpen(result.event); }}>Open rolled preview</button>}
+    </div>
+    {result && <p role="status">Rolled {result.tier}. {result.event
+      ? result.event.title + (result.event.rarity === result.tier ? '.' : ' (' + result.event.rarity + ' fallback).')
+      : 'No eligible event in this tier or below.'}</p>}
+  </details>;
+}
+
+const ART: Readonly<Record<string,string>> = { ruins, forge, shrine, cache:crypt, grave, vault, pandora:crypt, bridge, forest, highlands, roadside, hell, snow:snowfield, frozenLake, iceCave, marsh, cathedral, mine, dwarfForge, starfall, dunes, oasis, roost, summit:highlands };
 
 const EVENT_PLATES: Readonly<Record<string,string>> = {
   altar: eventAltar, pandora: eventPandora, 'vault-cache': eventCache,
@@ -47,7 +97,25 @@ const EVENT_PLATES: Readonly<Record<string,string>> = {
   'frostbound-benny': eventBenny,
 };
 
-const DEMOS = [
+const PROTOTYPES = {
+  'little-match-girl': { title: 'The Little Match Girl', Component: LittleMatchGirlDemo, art: eventIllustration('little-match-girl-clue') ?? snowfield },
+  'lust-angel-heart': { title: 'Lust’s Angel Heart', Component: LustElixirChainDemo, art: lustLair },
+  'caskwright': { title: 'The Caskwright', Component: CaskwrightDemo, art: eventIllustration('caskwright') ?? forge },
+  'wishing-well': { title: 'Wishing Well', Component: WishingWellDemo, art: eventIllustration('wishing-well') ?? shrine },
+  'dire-coinflip': { title: 'Dire Coinflip', Component: DireCoinflipDemo, art: eventIllustration('dire-coinflip') ?? eventDoorIntoGold },
+  'ancient-forge': { title: 'Ancient Forge', Component: AncientForgeDemo, art: eventIllustration('ancient-forge') ?? forge },
+  'hell-hole': { title: 'Hell Hole', Component: HellHoleDemo, art: eventIllustration('hell-hole') ?? hell },
+  'card-sacrifice': { title: 'Card Sacrifice', Component: CardOfferingPreview, art: eventIllustration('card-offering') ?? eventAltar },
+  'mysterious-key': { title: 'Mysterious Key', Component: MysteriousKeyDemo, art: eventIllustration('mysterious-key') ?? ruins },
+  'hex-vault-key': { title: 'Mysterious Key II', Component: HexVaultKeyDemo, art: eventIllustration('mysterious-key-2') ?? roadside },
+} as const;
+
+type PrototypeId = keyof typeof PROTOTYPES;
+type DemoId = EventDemo | PrototypeId;
+const prototypeFor = (id: DemoId) => Object.hasOwn(PROTOTYPES, id) ? PROTOTYPES[id as PrototypeId] : undefined;
+
+const DEMOS: readonly { id: DemoId; title: string }[] = [
+  ...Object.entries(PROTOTYPES).map(([id, event]) => ({ id: id as PrototypeId, title: event.title })),
   {id:'wheel',title:'Wheel of Fortune'},
   {id:'reels',title:'Three-Reel Slot Machine'},
   {id:'card-reels',title:'Card Slot Machine'},
@@ -77,9 +145,18 @@ function SmithChoiceIcon({ kind }: { kind: 'cards' | 'box' | 'door' }) {
   </svg>;
 }
 
+/** Revised cast drafts get their own plate; the old cast remains archived. */
+function plateForEvent(event: DevEvent): string | undefined {
+  if (event.id.startsWith('regional-draft-') && event.character) {
+    const stem = event.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    return eventIllustration(stem + '-cast');
+  }
+  return draftEventIllustration(event.id) ?? EVENT_PLATES[event.id];
+}
+
 /** Selects the same scene for the thumbnail and the full-screen preview. */
 function EventArt({ event, tile=false }: { event: DevEvent; tile?: boolean }) {
-  const plate = EVENT_PLATES[event.id];
+  const plate = plateForEvent(event);
   if (!plate && event.art === 'inn') return <InnIllustration/>;
   if (!plate && event.art === 'campfire') return <CampfireIllustration tile={tile}/>;
   const sin = sinFromRoomArt(event.art);
@@ -115,7 +192,7 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
     label: gift.name + ' · ' + hellGiftCategory(gift), detail: gift.detail,
   })) : event.choices;
   return <dialog ref={dialog} className="dev-event-preview" data-event-art={event.art}
-    data-event-plate={EVENT_PLATES[event.id] ? 'left-subject' : undefined}
+    data-event-plate={(plateForEvent(event)) ? 'left-subject' : undefined}
     aria-label={event.title + ' event preview'}
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="dev-event-review-bar">
@@ -145,30 +222,33 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
       {event.curio?.room.fixedCard && <div className="encounter-reward-card" aria-label="Card found"><CardView cardId={event.curio.room.fixedCard} size="offer" isPreview /></div>}
       {choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail}
         icon={event.id === 'village-1' ? <SmithChoiceIcon kind={index === 0 ? 'cards' : index === 1 ? 'box' : 'door'}/> : undefined}
-        onClick={() => setResult(choice.detail)}/>)}
+        onClick={() => setResult(villainChoiceOutcome(event.id, index) ?? choice.detail)}/>)}
     </EncounterScene>}
   </dialog>;
 }
 
 /** Isolate a free demo in the same full-screen dialog as other event previews. */
-function DemoPreview({ kind, onClose }: { kind: EventDemo; onClose: () => void }) {
+function DemoPreview({ kind, onClose }: { kind: DemoId; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const Prototype = prototypeFor(kind)?.Component;
   const name = DEMOS.find(entry => entry.id === kind)?.title;
   useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
   return <dialog ref={dialog} className="dev-event-preview" aria-label={name + ' demo'}
     onCancel={event => { event.preventDefault(); onClose(); }}>
-    <div className="dev-event-review-bar"><button type="button" onClick={onClose} autoFocus>Back to events</button></div>
-    <EventMiniGame kind={kind}/>
+    <div className="dev-event-review-bar"><button type="button" onClick={onClose} autoFocus>Back to events</button>{Prototype && <span>Sample run only · No saved changes</span>}</div>
+    {Prototype ? <Prototype onClose={onClose}/> : <EventMiniGame kind={kind as EventDemo}/>}
   </dialog>;
 }
 
 /** A read-only roster of currently implemented encounters and their review rarity. */
 export function EventLibrary() {
   const [active, setActive] = useState<DevEvent>();
-  const [demo, setDemo] = useState<EventDemo>();
+  const [demo, setDemo] = useState<DemoId>();
   const [query, setQuery] = useState('');
   const [tier, setTier] = useState('All');
   if (demo) return <DemoPreview kind={demo} onClose={() => setDemo(undefined)}/>;
+  if (active?.id === 'global-draft-greeds-gaming-hall') return <GreedGamingHallPreview onClose={() => setActive(undefined)}/>;
+  if (active?.id === 'sin-wrath') return <WrathQuestPreview onClose={() => setActive(undefined)}/>;
   if (active) return <EventPreview key={active.id} event={active} onClose={() => setActive(undefined)}/>;
   const needle = query.trim().toLowerCase();
   const rows = DEV_EVENTS.filter(event => (tier === 'All' || event.rarity === tier)
@@ -185,12 +265,13 @@ export function EventLibrary() {
         </select></label>
       </div>
     </header>
+    <EventRarityPreview onOpen={setActive}/>
     {demos.length > 0 && <section className="dev-event-group" aria-label="Playable demos">
       <SectionHeading>Playable demos</SectionHeading>
       <ul>{demos.map(entry => <li key={entry.id}>
         <button type="button" aria-label={'Play ' + entry.title} onClick={() => setDemo(entry.id)}>
-          <span className="dev-event-thumb"><EventDemoThumb kind={entry.id}/></span>
-          <span className="dev-event-card-copy"><span className="dev-event-rarity">Free demo</span><strong>{entry.title}</strong></span>
+          <span className="dev-event-thumb">{prototypeFor(entry.id) ? <ProgressiveImg src={prototypeFor(entry.id)!.art} alt="" loading="lazy"/> : <EventDemoThumb kind={entry.id as EventDemo}/>}</span>
+          <span className="dev-event-card-copy"><span className="dev-event-rarity">{prototypeFor(entry.id) ? 'Prototype' : 'Free demo'}</span><strong>{entry.title}</strong></span>
         </button>
       </li>)}</ul>
     </section>}
@@ -206,7 +287,7 @@ export function EventLibrary() {
             <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/>
               <EventIcon eventId={event.id}/>
             </span>
-            <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}</span>
+            <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}{isEventDraft(event.id) && ' · Draft'}</span>
               <strong>{event.title}</strong>
               {event.location && <small>{event.location}</small>}
             </span>
