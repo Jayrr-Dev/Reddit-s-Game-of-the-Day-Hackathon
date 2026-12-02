@@ -3,6 +3,7 @@ import type { HeroId } from '../../../../shared/game/heroes';
 import type { HeroAction } from '../../../content/heroLooks';
 import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
 import { glacierClipOf } from './glacierClips';
+import { glacierMouthAtlasOf } from './glacierMouthAtlas';
 import './glacier-frames.css';
 
 const atlasUrls = import.meta.glob('../../../assets/heroes/regions-attacks/*-attack.webp', {
@@ -26,6 +27,7 @@ export function GlacierFrameArt({ id, action, children }: {
   }, [url]);
 
   if (!clip || !url) return children;
+  const mouth = glacierMouthAtlasOf(id, clip.cellWidth, clip.cellHeight ?? 560);
   const playing = loaded === url && action && clip.styles.some(style => style === action.style);
   return (
     <div className="glacier-frame-stage" style={{ '--glacier-pose-time': `${HERO_ATTACK_MS}ms` } as CSSProperties}>
@@ -34,7 +36,7 @@ export function GlacierFrameArt({ id, action, children }: {
         <div className="glacier-frame-reel" key={action.moveName ?? action.style}
           data-glacier-clip={id} data-glacier-move={action.moveName} aria-hidden="true"
           style={{
-            '--glacier-atlas': `url("${url}")`,
+            '--glacier-atlas': (mouth ? 'url("' + mouth + '"), ' : '') + `url("${url}")`,
             '--glacier-source-ratio': clip.sourceWidth / clip.sourceHeight,
             '--glacier-cell-ratio': clip.cellWidth / (clip.cellHeight ?? 560),
           } as CSSProperties} />

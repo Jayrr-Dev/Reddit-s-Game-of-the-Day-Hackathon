@@ -6,9 +6,10 @@ export type PaintedPose = Readonly<{
   idleHeight: number;
   cellWidth: number;
   cellHeight: number;
+  attackFrames?: 3;
 }>;
 
-// Packed cells are ordered: attack anticipation, contact, raised weapon or casting item.
+// Packed cells are anticipation, contact, optional follow-through, then raised weapon or casting item.
 export const paintedPoseManifest: Readonly<Partial<Record<HeroId, PaintedPose>>> = {
   angelArcher: { asset: 'angel-archer', idleWidth: 506, idleHeight: 480, cellWidth: 521, cellHeight: 528 },
   angelAssassin: { asset: 'angel-assassin', idleWidth: 374, idleHeight: 480, cellWidth: 449, cellHeight: 528 },

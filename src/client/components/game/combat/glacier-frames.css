@@ -11,7 +11,10 @@
   height: min(100cqh, calc(100cqw / var(--glacier-source-ratio)));
   width: calc(min(100cqh, 100cqw / var(--glacier-source-ratio)) * var(--glacier-cell-ratio));
   translate: -50% 0;
-  background: var(--glacier-atlas) 0 0 / 300% 100% no-repeat;
+  background-image: var(--glacier-atlas);
+  background-position: 0 0;
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
   animation: glacier-frames var(--glacier-pose-time) steps(1, end) both;
 }
 .glacier-frame-stage:has(.glacier-frame-reel) .glacier-frame-idle[data-clip-playing] {

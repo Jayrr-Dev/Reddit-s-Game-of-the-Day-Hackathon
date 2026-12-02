@@ -22,6 +22,17 @@
 .painted-pose-idle[data-painted-hide='attack'] { animation: painted-idle-attack var(--painted-pose-time) steps(1, end) both; }
 .painted-pose-idle[data-painted-hide='raise'] { animation: painted-idle-raise var(--painted-pose-time) steps(1, end) both; }
 
+.painted-pose-atlas[data-painted-attack-frames='3'] { background-size: 400% 100%; }
+.painted-pose-atlas[data-painted-attack-frames='3'][data-painted-pose='attack'] { animation-name: painted-attack-with-recovery; }
+
+@keyframes painted-attack-with-recovery {
+  0% { opacity: 0; background-position-x: 0%; }
+  16% { opacity: 1; background-position-x: 0%; }
+  49% { opacity: 1; background-position-x: 33.3333%; }
+  71% { opacity: 1; background-position-x: 66.6667%; }
+  87%, 100% { opacity: 0; background-position-x: 66.6667%; }
+}
+
 @keyframes painted-attack {
   0% { opacity: 0; background-position-x: 0%; }
   16% { opacity: 1; background-position-x: 0%; }

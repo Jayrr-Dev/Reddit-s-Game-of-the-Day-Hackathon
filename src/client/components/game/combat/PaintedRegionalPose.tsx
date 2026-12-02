@@ -53,7 +53,7 @@ export function PaintedRegionalPose({ id, action, children }: {
       <div className="painted-pose-idle" data-painted-hide={cue}>{children}</div>
       {cue && (
         <div key={action?.moveName ?? cue} className="painted-pose-atlas"
-          data-painted-pose={cue} data-painted-unit={id} data-painted-move={action?.moveName} aria-hidden="true"
+          data-painted-pose={cue} data-painted-attack-frames={clip.attackFrames} data-painted-unit={id} data-painted-move={action?.moveName} aria-hidden="true"
           style={{
             backgroundImage: (mouthAtlas ? 'url("' + mouthAtlas + '"), ' : '') + `url("${url}")`,
             '--painted-idle-ratio': clip.idleWidth / clip.idleHeight,
