@@ -3,7 +3,7 @@ import type { HeroId } from '../../../../shared/game/heroes';
 import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
 import type { HeroAction } from '../../../content/heroLooks';
 import { paintedPoseManifest } from '../../../content/paintedPoseManifest';
-import { PaintedAngelMouth } from './RegionalMouth';
+import { PaintedAngelMouth, paintedMouthAtlasOf } from './RegionalMouth';
 import './painted-regional-pose.css';
 
 const atlases = import.meta.glob('../../../assets/heroes/regions-poses/*.webp', {
@@ -45,6 +45,7 @@ export function PaintedRegionalPose({ id, action, children }: {
 
   if (!url || !clip) return children;
   const cue = ready === url ? poseOf(action) : undefined;
+  const mouthAtlas = cue ? paintedMouthAtlasOf(id, clip.cellWidth, clip.cellHeight) : undefined;
   return (
     <div className="painted-pose-stage"
       style={{ '--painted-pose-time': `${HERO_ATTACK_MS}ms` } as CSSProperties}>
@@ -53,7 +54,7 @@ export function PaintedRegionalPose({ id, action, children }: {
         <div key={action?.moveName ?? cue} className="painted-pose-atlas"
           data-painted-pose={cue} data-painted-unit={id} data-painted-move={action?.moveName} aria-hidden="true"
           style={{
-            '--painted-atlas': `url("${url}")`,
+            backgroundImage: (mouthAtlas ? 'url("' + mouthAtlas + '"), ' : '') + `url("${url}")`,
             '--painted-idle-ratio': clip.idleWidth / clip.idleHeight,
             '--painted-cell-width': clip.cellWidth / clip.idleHeight,
             '--painted-cell-height': clip.cellHeight / clip.idleHeight,

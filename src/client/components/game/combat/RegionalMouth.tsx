@@ -1,4 +1,32 @@
 import type { HeroId } from '../../../../shared/game/heroes';
+import { paintedPoseManifest } from '../../../content/paintedPoseManifest';
+
+type MouthPoint = readonly [x: number, y: number];
+type DracoMouth = {
+  idle: MouthPoint;
+  cells: readonly [MouthPoint | null, MouthPoint | null, MouthPoint | null];
+  shade: string;
+  light: string;
+};
+const dracoMouths: Partial<Record<HeroId, DracoMouth>> = {
+  sunKnight: { idle: [174, 98], cells: [[203, 182], [223, 216], [198, 189]], shade: '#896247', light: '#b98e69' },
+  dragonTamer: { idle: [167, 67], cells: [null, null, [164, 134]], shade: '#775047', light: '#ae7b6a' },
+  eclipseMage: { idle: [159, 97], cells: [[203, 164], null, [200, 183]], shade: '#857060', light: '#b29b84' },
+  drakeSquire: { idle: [156, 140], cells: [[234, 211], [219, 224], [241, 211]], shade: '#7f553c', light: '#ae7b56' },
+};
+const DRACO_UPPER = 'M-6 .3 -2.5-1.15 0-.7 2-1.25 6 .2 0 1.1Z';
+const DRACO_LOWER = 'M-6 .3 0 1.1 6 .2 2 2.6 -2.7 2.4Z';
+
+/** Pack the mouth overlay in the same cells as the painted poses so both swap on one clock. */
+export function paintedMouthAtlasOf(id: HeroId, width: number, height: number) {
+  const face = dracoMouths[id];
+  if (!face) return undefined;
+  const layers = face.cells.map((p, i) => p
+    ? '<g transform="translate(' + (p[0] + i * width) + ' ' + p[1] + ')"><path d="' + DRACO_LOWER + '" fill="' + face.light + '"/><path d="' + DRACO_UPPER + '" fill="' + face.shade + '"/></g>'
+    : '').join('');
+  return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + width * 3 + '" height="' + height + '">' + layers + '</svg>');
+}
+
 
 
 const angelMageFace = {
@@ -50,6 +78,18 @@ const faces: Partial<Record<HeroId, {
 /** Register the lips to the source canvas, including the Rime Witch's layered cast. */
 export function RegionalMouth({ id }: { id: HeroId }) {
   const face = faces[id];
+  const draco = dracoMouths[id];
+  const art = paintedPoseManifest[id];
+  if (!face && draco && art) return (
+    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full"
+      data-regional-mouth={id} viewBox={'0 0 ' + art.idleWidth + ' ' + art.idleHeight}
+      preserveAspectRatio="xMidYMax meet">
+      <g transform={'translate(' + draco.idle.join(' ') + ')'}>
+        <path d={DRACO_LOWER} fill={draco.light} />
+        <path d={DRACO_UPPER} fill={draco.shade} />
+      </g>
+    </svg>
+  );
   if (!face) return null;
   return (
     <svg

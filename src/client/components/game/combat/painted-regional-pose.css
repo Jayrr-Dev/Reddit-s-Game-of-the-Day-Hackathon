@@ -12,7 +12,9 @@
   width: calc(var(--pose-anchor-height) * var(--painted-cell-width));
   height: calc(var(--pose-anchor-height) * var(--painted-cell-height));
   translate: -50% 0;
-  background: var(--painted-atlas) 0 0 / 300% 100% no-repeat;
+  background-position: 0 0;
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
   pointer-events: none;
 }
 .painted-pose-atlas[data-painted-pose='attack'] { animation: painted-attack var(--painted-pose-time) steps(1, end) both; }
