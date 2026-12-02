@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { HeroAction } from '../../../content/heroLooks';
 import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
-import woodland from '../../../assets/heroes/woodland-archers/woodland-archer-strip.webp';
+import woodland from '../../../assets/heroes/woodland-archers/lowlands-archer.webp';
 import crowned from '../../../assets/heroes/woodland-archers/crowned-archer-strip.webp';
 import angel from '../../../assets/heroes/woodland-archers/angel-archer-hd-atlas.webp';
 import cerviel from '../../../assets/heroes/woodland-archers/cerviel-bow-strip.webp';
