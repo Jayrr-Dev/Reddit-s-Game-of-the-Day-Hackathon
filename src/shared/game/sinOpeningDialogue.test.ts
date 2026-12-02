@@ -47,3 +47,14 @@ void test('each Sin has a distinct follow-up and three deterministic impatient l
     assert.ok(!lines.has(hellOpeningFollowUp(host)));
   }
 });
+
+void test('Sin lair dialogue addresses the player by title rather than by name', () => {
+  for (const host of HELL_HOST_IDS) {
+    const lines = new Set([hellOpeningFollowUp(host)]);
+    for (let i = 0; i < 128; i++) {
+      lines.add(hellOpeningLine(host, 'title-' + i, 'Welcome, Sin Lord.', true));
+      lines.add(hellOpeningImpatientLine(host, 'title-' + i));
+    }
+    for (const line of lines) assert.doesNotMatch(line, /\b(?:Wrath|Wraith)\b/i);
+  }
+});

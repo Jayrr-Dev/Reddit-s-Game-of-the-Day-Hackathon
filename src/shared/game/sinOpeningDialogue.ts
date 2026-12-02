@@ -6,13 +6,13 @@ const OPENING_LINES = {
     'Stand. If I had wanted a bow, I would have asked for one.',
     'Take only what thou canst carry without kneeling.',
     'A title is easily won. Let us see how long thou canst keep it.',
-    'I grant thee this, Wrath. Do not make me explain why.',
+    'I grant thee this, Lord of Sin. Do not make me explain why.',
     'Choose for thyself. I have heard enough men call obedience a virtue.',
     'If thou shouldst fail, do not tell them whose gift thou carried.',
   ],
   greed: [
     'One gift. I count the things I give away, too.',
-    'Hands where I can see them. Yes, even yours, Wrath.',
+    'Hands where I can see them. Yes, even yours, Sin Lord.',
     'Not that stack! The gifts are over here.',
     'Take one, and don’t let me hear a second coin hit thy pocket.',
     'I said a gift, not a share. There is a difference.',
@@ -23,7 +23,7 @@ const OPENING_LINES = {
     'Come closer. The things we want sound different when no one else can hear.',
     'There is a gift here thou hast already looked at twice.',
     'Tell me no. I should like to hear how much thou meanest it.',
-    'Take what tempts thee, Wrath. I shan’t ask what thou mistook it for.',
+    'Take what tempts thee, Sin Lord. I shan’t ask what thou mistook it for.',
     'Thou canst leave without a word. That is not the same as leaving without a wish.',
   ],
   envy: [
@@ -37,7 +37,7 @@ const OPENING_LINES = {
   gluttony: [
     'Take one. If I wait any longer, I shall take the rest.',
     'Thou canst hear it too, canst thou not? Something under the table.',
-    'Come in, Wrath. Don’t stand there till the candles burn down. I’ll eat those, too.',
+    'Come in, Sin Lord. Don’t stand there till the candles burn down. I’ll eat those, too.',
     'Choose before I taste it. I can never stop at tasting.',
     'There was more when I laid it out. That is all I’ll say.',
     'I thought I knew hunger. Then I heard thee at the door.',
@@ -85,7 +85,7 @@ const IMPATIENT_LINES = {
   lust: [
     'If thou meanest to stay, say so. This silence grows tiresome.',
     'Want it or leave it. I am done watching thee pretend.',
-    'The candles are burning through their wicks, dear Wrath.',
+    'The candles are burning through their wicks, dear Lord of Sin.',
   ],
   envy: [
     'Is this how long Xatan had to wait for an answer?',
