@@ -37,7 +37,7 @@ export const paintedPoseManifest: Readonly<Partial<Record<HeroId, PaintedPose>>>
   griffonKnight: { asset: 'griffon-knight', idleWidth: 341, idleHeight: 480, cellWidth: 434, cellHeight: 528 },
   groveWarden: { asset: 'grove-warden', idleWidth: 309, idleHeight: 480, cellWidth: 479, cellHeight: 528 },
   holt: { asset: 'holt', idleWidth: 248, idleHeight: 480, cellWidth: 317, cellHeight: 528 },
-  hornedSentinel: { asset: 'horned-sentinel', idleWidth: 700, idleHeight: 536, cellWidth: 710, cellHeight: 657 },
+  hornedSentinel: { asset: 'horned-sentinel', idleWidth: 512, idleHeight: 520, cellWidth: 512, cellHeight: 520 },
   inquisitor: { asset: 'inquisitor', idleWidth: 318, idleHeight: 480, cellWidth: 427, cellHeight: 528 },
   maren: { asset: 'maren', idleWidth: 295, idleHeight: 480, cellWidth: 376, cellHeight: 528 },
   moonKnight: { asset: 'moon-knight', idleWidth: 331, idleHeight: 480, cellWidth: 382, cellHeight: 528 },
