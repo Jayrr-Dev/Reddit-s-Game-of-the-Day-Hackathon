@@ -11,6 +11,7 @@ const STATS = {
   meleePercent: ['Melee damage', '%'],
   rangePercent: ['Ranged damage', '%'],
   afflictionDamagePercent: ['Affliction damage', '%'],
+  bleedDamagePercent: ['Bleed damage', '%'],
   accuracyPercent: ['Accuracy', '%'],
   shieldFlat: ['Guard gained', ''],
   shieldPercent: ['Guard gained', '%'],

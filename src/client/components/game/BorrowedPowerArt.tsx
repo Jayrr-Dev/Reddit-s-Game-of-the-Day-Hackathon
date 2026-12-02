@@ -10,6 +10,7 @@ const PLATES: Record<Emblem, Plate> = {
   rangePercent: { name:'Assault', frame:'assault', color:'#e3bf7b', shadow:'#4a3325' },
   accuracyPercent: { name:'Tactics', frame:'tactics', color:'#90d4bd', shadow:'#203e3e' },
   magicPercent: { name:'Arcana', frame:'arcana', color:'#bdbafa', shadow:'#392751' },
+  bleedDamagePercent: { name:'Bleed', frame:'curse', color:'#eaa0ab', shadow:'#5f2233' },
   afflictionDamagePercent: { name:'Affliction', frame:'arcana', color:'#de9ade', shadow:'#4d2351' },
   shieldFlat: { name:'Defense', frame:'defense', color:'#a5d5e2', shadow:'#274858' },
   shieldPercent: { name:'Defense', frame:'defense', color:'#a5d5e2', shadow:'#274858' },
@@ -39,6 +40,7 @@ function Sigil({ emblem }: { emblem: Emblem }) {
     case 'rangePercent': return <><path d="M46 17Q100 21 104 83L46 17L38 85Q61 82 70 92" fill="none"/><path d="m43 68 67-35-9-1 3 8m-63 29-7 10 12-3" fill="none"/><circle cx="82" cy="52" r="3"/></>;
     case 'accuracyPercent': return <><path d="M33 55q42-46 84 0-42 46-84 0Z" fill="none"/><circle cx="75" cy="55" r="16"/><circle cx="75" cy="55" r="6" fill="#1d181e"/><path d="M75 19V31m0 48v12m-50-36h13m74 0h13" fill="none"/></>;
     case 'magicPercent': return <><path d="m75 17 12 24 25 14-25 13-12 26-12-26-25-13 25-14Z"/><path d="m75 36 5 14 14 5-14 6-5 13-5-13-14-6 14-5z" fill="#231c39"/><path d="M43 28l5 9m59-9-5 9m5 45-5-9m-59 9 5-9" fill="none"/></>;
+    case 'bleedDamagePercent':
     case 'afflictionDamagePercent': return <><path d="M75 17C72 33 97 46 97 63a22 22 0 1 1-44 0c0-14 17-29 22-46Z"/><path d="m62 58 10 6 12-12m-11 12-3 12" stroke="#372033" fill="none"/><circle cx="42" cy="61" r="3"/><circle cx="108" cy="46" r="3"/><circle cx="101" cy="77" r="2"/></>;
     case 'shieldPercent': case 'shieldFlat': return <><path d="m75 20 29 13-4 27q-6 19-25 28-20-9-25-28l-4-27Z"/><path d="m75 31 18 8-3 19q-3.5 11-15 18-11-7-14-18l-3-19Z" fill="#294958"/><path d="M75 42v23m-10-11h20" fill="none"/></>;
     case 'healingPercent': return <><path d="M75 85V44M75 72Q50 75 48 49 73 50 75 67q10-29 33-25-4 25-33 31" fill="none"/><path d="M75 51C49 35 60 19 75 28 89 18 102 37 75 51Z"/><path d="M75 31v14m-6-7h12" stroke="#3b4d32" fill="none"/></>;

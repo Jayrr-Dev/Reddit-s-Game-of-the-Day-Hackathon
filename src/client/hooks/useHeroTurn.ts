@@ -125,7 +125,7 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
       MELEE_SWINGS[(uid + step.state.turn) % MELEE_SWINGS.length] ?? 'slash',
     isSignature: step.move?.isSignature ?? false,
     ...(step.judgmentBeat === undefined && step.move?.effects.some(effect => effect.kind === 'guard' || effect.kind === 'protect' ||
-      effect.kind === 'wrath' || effect.kind === 'cloak') &&
+      effect.kind === 'wrath' || effect.kind === 'might' || effect.kind === 'cloak') &&
       !step.move.effects.some(effect => effect.kind === 'soar') && { isBuffing: true }),
     ...(step.move?.isSignature ? { isCharging: step.isCharge === true } : {}),
     isTwoHanded: step.move?.isTwoHanded ?? false,

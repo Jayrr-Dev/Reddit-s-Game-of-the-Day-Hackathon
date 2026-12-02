@@ -1,12 +1,12 @@
 import { HELL_CURSE_RULES, HELL_RELIC_RULES, hellCurseRule } from './hellArtifactRelics.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
-import { addGuard, guardAmount } from './combatant.ts';
+import { addGuard, addStatus, attackDamage, bleedOnAttack, createCombatant, guardAmount, poisonTick } from './combatant.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EXPANDED_HELL_GIFT_POOLS, HELL_GIFT_POOLS, HELL_HOST_IDS, hellGiftCards, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, pickHellHost } from './hellArtifacts.ts';
 import { getCard, isCardInPlay } from './cards.ts';
 import { canOpenHexBox, createRun, greedCanTake, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
-import { GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
+import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
 import { isShopRingId } from './ringShop.ts';
 import { goldRewardFor } from './gold.ts';
@@ -294,4 +294,40 @@ void test('v17 opening choice validates new offers and applies the actual curse,
     found = true;
   }
   assert.ok(found);
+});
+
+void test('Crimson Fixation only boosts outgoing Bleed for newly issued runs', () => {
+  const oldId = 'lust-crimson-fixation';
+  const newId = 'lust-crimson-fixation-bleed';
+  const profiles = Array.from({ length: 250 }, (_, i) => 'crimson-' + i);
+  const profile = profiles.find(id => {
+    const run = create(id, 0, CLASS_SPOILS_CONQUEST_VERSION);
+    return hellGiftOffers(hellGiftSeed(run), [], run.deck, true, true, true).some(offer => offer.id === oldId);
+  });
+  assert.ok(profile);
+  const legacy = create(profile, 0, CLASS_SPOILS_CONQUEST_VERSION);
+  const current = create(profile, 0, CRIMSON_BLEED_CONQUEST_VERSION);
+  const oldOffers = hellGiftOffers(hellGiftSeed(legacy), [], legacy.deck, true, true, true);
+  const offers = hellGiftOffers(hellGiftSeed(current), [], current.deck, true, true, true, true);
+  assert.deepEqual(offers.map(o => o.id), oldOffers.map(o => o.id === oldId ? newId : o.id));
+  assert.equal(offers.find(o => o.id === newId)?.detail, '+25% Bleed damage. -24% Healing in battle.');
+  const oldAction = { type: 'chooseStop', option: 0, hellArtifact: oldId } as const;
+  const action = { type: 'chooseStop', option: 0, hellArtifact: newId } as const;
+  assert.equal(runReducer(current, oldAction), current);
+  assert.equal(runReducer(legacy, action), legacy);
+  const oldChoice = runReducer(legacy, oldAction);
+  const choice = runReducer(current, action);
+  assert.equal(oldChoice.phase.kind, 'combat');
+  assert.equal(choice.phase.kind, 'combat');
+  assert.deepEqual(oldChoice.phase.combat.player.borrowedStats, { meleePercent: 25, healingPercent: -24 });
+  const player = choice.phase.combat.player;
+  assert.deepEqual(player.borrowedStats, { bleedDamagePercent: 25, healingPercent: -24 });
+  const base = createCombatant(100, 100);
+  const bleeding = addStatus(base, 'bleed', 24);
+  const { borrowedStats: _borrowedStats, ...unbuffed } = player;
+  assert.equal(bleedOnAttack(bleeding, 24, player).hp, bleedOnAttack(bleeding, 24, unbuffed).hp - 2);
+  assert.equal(bleedOnAttack(bleeding, 24, player).statuses.bleed, 23);
+  const poisoned = addStatus(base, 'poison', 20);
+  assert.equal(poisonTick(poisoned, player).hp, poisonTick(poisoned, unbuffed).hp);
+  assert.equal(attackDamage(20, player), attackDamage(20, unbuffed));
 });

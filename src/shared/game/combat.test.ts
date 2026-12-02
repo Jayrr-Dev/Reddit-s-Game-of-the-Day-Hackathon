@@ -1179,6 +1179,28 @@ void test('Empower boosts affliction damage, not stacks or regular attacks', () 
     100 - afflictionDamage(bleedBiteOf(30), source));
 });
 
+void test('Mirror of Want boosts affliction damage immediately for exactly three turns', () => {
+  const start = withHand(fightWith(['backhand']), ['sinEnvyLegendary']);
+  const cast = playCard({ ...start, energy: 9 }, 0, -1);
+  assert.equal(cast.lastingPlays?.[0]?.cardId, 'sinEnvyLegendary');
+  assert.deepEqual(describeCard('sinEnvyLegendary'), ['+50% Affliction Damage', 'Unique, Lasting 3, Uses 3/3']);
+  const target = createCombatant(100, 100);
+  const rounds = [cast, startPlayerTurn(cast), startPlayerTurn(startPlayerTurn(cast))];
+  for (const { player } of rounds) {
+    assert.equal(afflictionDamage(20, player), 30);
+    assert.equal(attackDamage(20, player), 20);
+    const burned = applyBurn(target, 20, player);
+    assert.equal(burned.hp, 70);
+    assert.equal(burned.statuses.burn, 20);
+    assert.equal(poisonTick(addStatus(target, 'poison', 20), player).hp, 70);
+    assert.equal(shatterFrost(addStatus(target, 'frost', 10), player).hp, 70);
+  }
+  const expired = startPlayerTurn(rounds[2]!);
+  assert.equal(expired.player.lastingAfflictionDamagePercent, undefined);
+  assert.equal(afflictionDamage(20, expired.player), 20);
+  assert.equal(expired.usesSpent.sinEnvyLegendary, 1);
+});
+
 void test('Instinct is discarded and can be drawn again instead of being removed', () => {
   const start = fightWith(['instinct']);
   const cast = playCard(start, 0, -1);
@@ -1614,7 +1636,7 @@ void test('every card text fits on the card face', () => {
     // Momentum's follow-up and each keyword render on their own fitted rows.
     const hasFollowUp = lines.some(line => line.startsWith('Momentum: '));
     const hasTimedStrain = getCard(cardId).effects.some(effect => effect.kind === 'strained' && effect.turns);
-    assert.ok(text.length <= MAX_CARD_TEXT_CHARS + (getCard(cardId).backlineOnly ? 24 : hasModifier || hasFollowUp ? 6 : 0) + (hasNestedRule ? 6 : 0) + (hasTimedStrain ? 21 : hasWait && lines.some(line => /^Strained /.test(line)) ? 6 : 0) + (hasProtectionDuration ? 22 : 0), `${cardId}: ${text}`);
+    assert.ok(text.length <= MAX_CARD_TEXT_CHARS + (getCard(cardId).backlineOnly ? 24 : hasModifier || hasFollowUp || getCard(cardId).lastingAfflictionDamagePercent ? 6 : 0) + (hasNestedRule ? 6 : 0) + (hasTimedStrain ? 21 : hasWait && lines.some(line => /^Strained /.test(line)) ? 6 : 0) + (hasProtectionDuration ? 22 : 0), `${cardId}: ${text}`);
   }
 });
 
@@ -2564,7 +2586,7 @@ void test('Curse cards use controlled effects instead of direct damage', () => {
     );
   for (const id of curses)
     assert.ok(
-      getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'bleed' || effect.kind === 'reap' || effect.kind === 'disrupt' || effect.kind === 'weaken' || effect.kind === 'vex' || effect.kind === 'enfeeble' ||
+      getCard(id).lastingAfflictionDamagePercent || getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'bleed' || effect.kind === 'reap' || effect.kind === 'disrupt' || effect.kind === 'weaken' || effect.kind === 'vex' || effect.kind === 'enfeeble' ||
         (effect.kind === 'displacement' && (effect.disrupt ?? 0) > 0)),
       `${id} has no curse effect`
     );

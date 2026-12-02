@@ -141,6 +141,7 @@ export type CardTraits = {
   /** A card's own number of uses per fight (default EXHAUST_USES). */
   uses?: number;
   fixedUses?: true;
+  lastingAfflictionDamagePercent?: number;
   /** Out of the pool (see CardDef.retired). */
   retired?: boolean;
   trainingOnly?: true;
@@ -179,7 +180,7 @@ const card = (
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, edge, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, hpCost, hpCostPercent, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, edge, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
@@ -193,6 +194,7 @@ const card = (
   ...(targetsAloft && { targetsAloft }),
   ...(waitTurns && { waitTurns }),
   ...(lastingTurns && { lastingTurns }),
+  ...(lastingTurns && lastingAfflictionDamagePercent && { lastingAfflictionDamagePercent }),
   ...((hpCost || (!hpCostPercent && type === 'imbue' && rarity === 'epic' && !effects.some(effect => effect.kind === 'imbue' && effect.gift.kind === 'damageTrade'))) && { hpCost: hpCost ?? 2 }),
   ...(hpCostPercent && { hpCostPercent }),
   ...(momentumBonus && { momentumBonus }),
@@ -212,6 +214,7 @@ const card = (
 
 const SIN_REWARD: CardTraits = { questOnly: true, keywords: ['unique'] };
 const SIN_ONE_USE: CardTraits = { ...SIN_REWARD, ...ONE_USE, keywords: ['unique', 'exhaust'] };
+const SIN_LEGENDARY_USES: CardTraits = { ...SIN_ONE_USE, uses: 3 };
 
 const decksetExpansion = createDecksetExpansion(card);
 
@@ -807,22 +810,22 @@ export const CARDS = {
 
   // SIN CARD SET: one Epic and one Legendary per quest line.
   sinGreedEpic: card('Gilded Advance', 'utility', 1, 'epic', [guard(7), energy(1)], SIN_ONE_USE),
-  sinGreedLegendary: card("King's Ransom", 'utility', 1, 'legendary', [energy(3), { kind: 'strained', amount: 2 }], SIN_ONE_USE),
+  sinGreedLegendary: card("King's Ransom", 'utility', 1, 'legendary', [energy(3), { kind: 'strained', amount: 2 }], SIN_LEGENDARY_USES),
   sinSlothEpic: card('Stone Sleep', 'defend', 2, 'epic', [guard(13), { kind: 'protect', tier: 1, turns: 2 }], SIN_REWARD),
-  sinSlothLegendary: card('Still as Stone', 'defend', 3, 'legendary', [guard(12)], { ...SIN_ONE_USE, lastingTurns: 3 }),
+  sinSlothLegendary: card('Still as Stone', 'defend', 3, 'legendary', [guard(12)], { ...SIN_LEGENDARY_USES, lastingTurns: 3 }),
   sinEnvyEpic: card('Green Hunger', 'curse', 2, 'epic', [poison(9)], SIN_REWARD),
-  sinEnvyLegendary: card('Mirror of Want', 'curse', 3, 'legendary', [poison(8, 'all')], SIN_ONE_USE),
+  sinEnvyLegendary: card('Mirror of Want', 'curse', 3, 'legendary', [], { ...SIN_LEGENDARY_USES, lastingTurns: 3, lastingAfflictionDamagePercent: 50 }),
   sinPrideEpic: card("King's Challenge", 'melee', 2, 'epic', [hit(14), guard(8)], { ...SIN_REWARD, ...SHARP }),
-  sinPrideLegendary: card('Above All', 'melee', 4, 'legendary', [hitAll(10, 3)], { ...SIN_ONE_USE, ...SHARP }),
+  sinPrideLegendary: card('Above All', 'melee', 4, 'legendary', [hitAll(10, 3)], { ...SIN_LEGENDARY_USES, ...SHARP }),
   sinLustEpic: card('Silken Hex', 'curse', 2, 'epic', [bleed(7), weaken(2)], SIN_REWARD),
-  sinLustLegendary: card('Scarlet Promise', 'curse', 3, 'legendary', [bleed(8, 'all')], SIN_ONE_USE),
+  sinLustLegendary: card('Scarlet Promise', 'curse', 3, 'legendary', [bleed(8, 'all')], SIN_LEGENDARY_USES),
   sinGluttonyEpic: card('Hungry Maw', 'curse', 2, 'epic', [hex(6), { kind: 'heal', amount: 8, percentMaxHp: true }], SIN_REWARD),
   sinGluttonyLegendary: card('Devour the Feast', 'magic', 3, 'legendary', [
     { kind: 'damage', amount: 8, hits: 1, target: 'one', fromAfflictions: true, consumeAfflictions: true },
     { kind: 'heal', amount: 15, percentMaxHp: true },
-  ], SIN_ONE_USE),
+  ], SIN_LEGENDARY_USES),
   sinWrathEpic: card('Red Verdict', 'melee', 2, 'epic', [hit(15), bleed(5)], { ...SIN_REWARD, ...SHARP }),
-  sinWrathLegendary: card('Ruin Unbound', 'magic', 4, 'legendary', [hitAll(16), burn(8, 'all')], { ...SIN_ONE_USE, ...FIRE }),
+  sinWrathLegendary: card('Ruin Unbound', 'magic', 4, 'legendary', [hitAll(16), burn(8, 'all')], { ...SIN_LEGENDARY_USES, ...FIRE }),
 
   ...decksetExpansion.cards,
 } as const satisfies Record<string, CardDef>;

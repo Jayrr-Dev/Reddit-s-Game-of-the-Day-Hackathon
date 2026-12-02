@@ -31,7 +31,10 @@ void test('the power curve scales upgrades, prices drawbacks, and does not add r
 });
 
 void test('each run curse uses the equipment calculator to price a real drawback', () => {
-  assert.equal(Object.keys(HELL_CURSE_RULES).length, 12);
+  // Crimson Fixation has one retained rule for replays and one active replacement.
+  const active = Object.keys(HELL_CURSE_RULES).filter(id => id !== 'lust-crimson-fixation');
+  assert.equal(active.length, 12);
+  assert.equal(HELL_CURSE_RULES['lust-crimson-fixation-bleed'].benefit.stat, 'bleedDamagePercent');
   for (const id of Object.keys(HELL_CURSE_RULES) as HellCurseId[]) {
     const { benefit, cost, percent } = hellCursePowerOf(id);
     assert.ok(benefit >= 2 && cost >= 1, id);

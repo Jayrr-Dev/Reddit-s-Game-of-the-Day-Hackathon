@@ -52,6 +52,8 @@ export const HELL_CURSE_RULES = {
     drawback: { stat: 'shieldPercent', amount: -19 }, detail: "+1 Energy per turn. -19% Guard gained." },
   'lust-crimson-fixation': { name: "Crimson Fixation", benefit: { stat: 'meleePercent', amount: 25 },
     drawback: { stat: 'healingPercent', amount: -24 }, detail: "+25% Melee damage. -24% Healing in battle." },
+  'lust-crimson-fixation-bleed': { name: 'Crimson Fixation', benefit: { stat: 'bleedDamagePercent', amount: 25 },
+    drawback: { stat: 'healingPercent', amount: -24 }, detail: '+25% Bleed damage. -24% Healing in battle.' },
   'envy-pilfered-sight': { name: "Pilfered Sight", benefit: { stat: 'accuracyPercent', amount: 15 },
     drawback: { stat: 'shieldPercent', amount: -22 }, detail: "+15 percentage points of Accuracy. -22% Guard gained." },
   'gluttony-hollow-feast': { name: "Hollow Feast", benefit: { stat: 'healingPercent', amount: 30 },

@@ -20,6 +20,9 @@ const bleed = (amount: number): HeroEffect => ({ kind: 'bleed', amount });
 const pin = (amount: number): HeroEffect => ({ kind: 'pin', amount });
 const soar: HeroEffect = { kind: 'soar' };
 
+/** Existing signed runs retain the old Sword Prelate combat rotation. */
+export const INQUISITOR_KIT_CONQUEST_VERSION = 19;
+
 export const REGIONAL_VARIANTS = {
   townCrossbowman: ['Town Crossbowman', 'archer', 'ranged', 'crossbow', 'human'],
   hedgeWizard: ['Hedge Wizard', 'archmage', 'mage', 'spell', 'human', { tier: 'grunt', size: 1, innateMight: 0.5 }],
@@ -53,7 +56,17 @@ export const REGIONAL_VARIANTS = {
     row: 'front', moves: [move('Penance', attack('melee', 3, 2), bleed(1)), move('Vow', guard(4))],
   }],
   reliquarySister: ['Reliquary Sister', 'archer', 'ranged', 'crossbow', 'human'],
-  inquisitor: ['Inquisitor', 'swordPrelate', 'mage', 'spell', 'human'],
+  inquisitor: ['Inquisitor', 'swordPrelate', 'support', 'sharp', 'human', {
+    tier: 'elite',
+    moves: [
+      move('Edict of Might', { kind: 'might', amount: 6, who: 'allies' }),
+      move('Oathbreaker', attack('magic', 6), { kind: 'dispel', amount: 1 }),
+      move('Absolution', cleanse, guard(4, 'allies')),
+      move('Judgment Blade', attack('melee', 12), { kind: 'weaken', amount: 1 }),
+      move('Penance', attack('magic', 8), { kind: 'hex', amount: 2 }),
+      move('Last Rites', heal(4)),
+    ],
+  }],
   choirNun: ['Choir Nun', 'bard', 'support', 'none', 'human'],
   dwarfShieldbearer: ['Dwarf Shieldbearer', 'shieldmaiden', 'tank', 'blunt', 'demiHuman', { armor: 3 }],
   dwarfMiner: ['Dwarf Miner', 'squire', 'fighter', 'sharp', 'demiHuman'],

@@ -1,4 +1,4 @@
-import { GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
@@ -13,6 +13,7 @@ import { useSinOpeningAmbience } from '../../lib/sinOpeningAmbience';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { Button } from '../ui/Button';
+import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { AtlasArtifacts } from './AtlasArtifacts';
 import { HellGiftOffers } from './HellGiftOffers';
 import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
@@ -91,6 +92,7 @@ export function ConquestMap({
   const returnScroll = useRef<number | undefined>(undefined);
   const [localOpen, setLocalOpen] = useState(opened?.local === true);
   const [vaultArrival, setVaultArrival] = useState(false);
+  const [confirmWorldExit, setConfirmWorldExit] = useState(false);
   const activeMarker = useRef<HTMLButtonElement>(null);
   const selectedMarker = useRef<HTMLButtonElement>(null);
   const [popover, setPopover] = useState<{left: number; edge: number; side: 'above' | 'below' | 'left' | 'right'; caret: number}>();
@@ -279,11 +281,12 @@ export function ConquestMap({
   const withHud = (content: ReactNode, location?: string) => !runControls || readOnly ? content : (
     <div className="run-board relative flex h-full w-full flex-col overflow-hidden">
       <RunHud run={runControls.run} location={location} onMainMenu={runControls.onMainMenu}
-        onMapBack={localOpen || showWorld ? goToRegion : goToWorld}
-        mapBackLabel={localOpen || showWorld ? 'Back to region' : 'Back to world map'}
+        onMapBack={showWorld ? () => setConfirmWorldExit(true) : localOpen ? goToRegion : goToWorld}
+        mapBackLabel={showWorld ? 'Back to main menu' : localOpen ? 'Back to region' : 'Back to world map'}
         onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')}
         onOpenWorldMap={goToWorld} onOpenRegionMap={goToRegion} mapToolsRef={setMapToolbar} />
       <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
+      {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}
       {sheet && <BattleCharacterSheet initialPage={sheet} runStats={runControls.run.stats} deck={runControls.run.deck}
         artifacts={visibleArtifacts} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
         vitals={{ hp: runControls.run.hp, maxHp: runControls.run.maxHp }}
@@ -351,6 +354,7 @@ export function ConquestMap({
         setShowWorld(false);
       } })}
       onBack={() => {
+      if (runControls && !readOnly) { setConfirmWorldExit(true); return; }
       setShowWorld(false);
       requestAnimationFrame(() => worldTrigger.current?.focus({ preventScroll: true }));
     }} />}
@@ -400,8 +404,6 @@ export function ConquestMap({
         <span className="atlas-popover-kind">{typeLabel(active.node) ?? 'Battle route'}</span>
         <strong>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : active.location.name}</strong>
         <p>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_LORE : active.location.flavour}</p>
-        {lockedSecret && site?.secretBoss === 'greed' && (runControls?.run.conquestVersion ?? 0) >= VAULT_CACHE_CONQUEST_VERSION &&
-          <small>Open all three main-path card caches. {runControls?.run.secretProgress?.vaultCacheStops?.length ?? 0}/3 opened.</small>}
         {localBattles && <small>{localBattles.length} {localBattles.length === 1 ? 'battle' : 'battles'} · {visits} {visits === 1 ? 'stop' : 'stops'}</small>}
         {lockedSecret && !canPractice ? null : site ? <Button variant="menuPrimary" onClick={() => { returnScroll.current = map.current?.scrollTop; setLocalOpen(true); }}>Open area map</Button>
           : canTravel ? <Button variant="menuPrimary" onClick={() => onChoose(active.option)}>Travel here</Button>
@@ -473,7 +475,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   const openingLine = hellOpeningLine(host.id, sceneSeed, host.line, standalone);
   const offers = themed
-    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION)
+    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION)
     : HELL_ARTIFACTS;
   const chosen = offers.find(offer => offer.id === selected);
   const showingLair = !accepted || (accepted !== 'accepted' && !offers.some(offer => offer.id === accepted));

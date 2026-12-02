@@ -4,5 +4,6 @@ const images = import.meta.glob('../../assets/artifacts/*.svg', { eager: true, q
 
 /** The relic artwork is separate from the permanent equipment art it borrows rules from. */
 export function ArtifactIllustration({ id, className, size }: { id: HellArtifactId; className: string; size: number }) {
-  return <img src={images['../../assets/artifacts/' + id + '.svg']} alt='' className={className} width={size} height={size} />;
+  const artId = id === 'lust-crimson-fixation-bleed' ? 'lust-crimson-fixation' : id;
+  return <img src={images['../../assets/artifacts/' + artId + '.svg']} alt='' className={className} width={size} height={size} />;
 }

@@ -722,7 +722,7 @@ export function healingAmount(
 export function withBorrowedStats(stats: ReturnType<typeof characterBonuses>, bonuses?: BorrowedStats) {
   if (!bonuses) return stats;
   for (const key of Object.keys(bonuses)) {
-    if (!isBorrowedStat(key, bonuses) || key === 'shieldPercent') continue; // Applied to final Guard gains.
+    if (!isBorrowedStat(key, bonuses) || key === 'shieldPercent' || key === 'bleedDamagePercent') continue; // Applied only by their individual resolvers.
     const bonus = bonuses[key] ?? 0;
     stats[key] += bonus;
   }

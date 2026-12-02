@@ -125,6 +125,9 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return effect.amount * unit.healUsed * helpedCount(config, effect.who);
     case 'wrath':
       return effect.amount * unit.allyHitsPerMove * unit.turnsLeft * helpedCount(config, effect.who);
+    case 'might':
+      // Only allied melee hits benefit, unlike Wrath on every hit.
+      return effect.amount * unit.allyHitsPerMove * unit.turnsLeft * helpedCount(config, effect.who) * .55;
     case 'protect':
       return (effect.tier === DIVINE_PROTECTION_TIER ? DIVINE_PROTECTION_CUT : TIERED_CUT_BY_TIER[1] ?? 0) * villainTurn * (effect.turns ?? 1);
     case 'cleanse':

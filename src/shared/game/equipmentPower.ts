@@ -120,6 +120,7 @@ export function equipmentPowerOf(id: string): EquipmentPower | undefined {
 type CurseTerm = (typeof HELL_CURSE_RULES)[HellCurseId]['benefit' | 'drawback'];
 const curseWeights = {
   afflictionDamagePercent: modifierWeights.afflictionDamagePercent,
+  bleedDamagePercent: .16, // A single affliction in a compatible build, not every affliction.
   meleePercent: modifierWeights.meleePercent,
   shieldPercent: modifierWeights.shieldPercent,
   healingPercent: modifierWeights.healingPercent,

@@ -546,7 +546,11 @@ export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: C
       };
     })
     : [{ label: repeat.name, points: repeat.count * config.prices.draw / 2 }];
-  return [...effectParts, ...elementPart, ...keywordParts, ...killPart, ...momentumPart, ...repeatPart];
+  const afflictionAura = card.lastingAfflictionDamagePercent ? [{
+    label: 'affliction damage',
+    points: card.lastingAfflictionDamagePercent / 100 * config.battle.afflictionDamagePerTurn * pulses,
+  }] : [];
+  return [...effectParts, ...elementPart, ...keywordParts, ...killPart, ...momentumPart, ...repeatPart, ...afflictionAura];
 };
 
 /** An element's on-hit status (Ice: Frost 1 per hit), priced as Frost. */

@@ -96,6 +96,7 @@ export const hellGiftArt = {
   'lust-red-brooch': ["Red Brooch", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
   'lust-kiss-mirror': ["Kiss Mirror", 'M4 4h16v16H4z', 'm8 10 4-3 4 3-4 5z'],
   'lust-silk-fan': ["Silk Fan", 'M4 5h16v12l-8 4-8-4z', 'M8 9h8m-8 4h8'],
+  'lust-crimson-fixation-bleed': ["Crimson Fixation", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
   'lust-crimson-fixation': ["Crimson Fixation", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
   'lust-velvet-reprisal': ["Velvet Reprisal", 'M4 4h16v16H4z', 'm8 10 4-3 4 3-4 5z'],
   'lust-lover-cut': ["Lover\u2019s Cut", 'M4 5h16v12l-8 4-8-4z', 'M8 9h8m-8 4h8'],

@@ -1,5 +1,5 @@
 type CervielSupportId = 'grandangelCerviel' | 'cervielBow';
-import type { HeroId } from './heroes.ts';
+import { getCatalogHero, type HeroId } from './heroes.ts';
 import type { HeroDef, HeroMove, HeroUnit } from './types.ts';
 
 /** A boss can cross a phase gate once, at zero HP by default. */
@@ -12,6 +12,7 @@ export function enterHeroSecondPhase(unit: HeroUnit, definition: HeroDef): HeroU
 }
 
 export function movesForHeroPhase(unit: HeroUnit, definition: HeroDef) {
+  if (unit.heroId === 'inquisitor' && unit.legacyInquisitor) return getCatalogHero('swordPrelate').moves;
   return unit.phase === 2 && definition.secondPhase ? definition.secondPhase.moves : definition.moves;
 }
 

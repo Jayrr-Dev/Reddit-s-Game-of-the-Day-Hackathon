@@ -25,7 +25,8 @@ import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, all
 
 import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
-import { CLASS_SPOILS_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
+import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { combatantBonuses } from './combatant.ts';
@@ -321,6 +322,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const first = battle.waves[area.wave]!;
   const combat = startCombat({
     hp: state.hp, maxHp: state.maxHp, deck: state.deck,
+    legacyInquisitor: (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     traits: state.character.traits, equipment: state.character.equipment,
@@ -367,6 +369,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
   }
   const combat = startCombat({
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
+    legacyInquisitor: (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
     legacyArcaneFocus: !state.spoilsFive,
     legacyElementalScaling: (state.conquestVersion ?? 0) < ELEMENTAL_HIT_CONQUEST_VERSION,
@@ -622,7 +625,8 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
   if (!wave) return state;
   const combat = phase.combat;
   const might = wave.might ?? conquestMightAt(state.stop);
-  const heroes = formUp(wave.heroIds.map((id, index) => createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
+  const heroes = formUp(wave.heroIds.map((id, index) => createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might,
+    false, (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
   const { waveRefillPending, ...progress } = area;
   const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;
   const arriving = { ...combat, player, heroes: area.site.kind === 'secret' ? heroes.map(markSecretRetreat) : heroes, fallen: [], waveArrival: true, nextUid: combat.nextUid + heroes.length };
@@ -1215,7 +1219,8 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       if (action.hellArtifact) {
         const themed = (state.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION;
         if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck,
-          (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION)
+          (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION,
+          (state.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION)
           .some(gift => gift.id === action.hellArtifact))) return state;
         if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }

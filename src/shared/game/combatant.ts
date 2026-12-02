@@ -301,7 +301,7 @@ export const damageFactorOf = (
  * it is aimed (attackDamage, then cardHitOn).
  */
 /** A damaging affliction resolves once with its source's Malevolence bonus. */
-export const afflictionDamage = (base: number, source?: Combatant): number => {
+export const afflictionDamage = (base: number, source?: Combatant, specificPercent = 0): number => {
   const traitPercent = source && (source.traits || source.borrowedStats || source.equipment)
     ? combatantBonuses(source).afflictionDamagePercent
     : 0;
@@ -309,7 +309,7 @@ export const afflictionDamage = (base: number, source?: Combatant): number => {
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
   );
-  return Math.floor((base * (100 + traitPercent + skillPercent + empowerPercent(source?.statuses.empower))) / 100);
+  return Math.floor((base * (100 + traitPercent + specificPercent + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0))) / 100);
 };
 
 /**
@@ -492,7 +492,8 @@ export const bleedOnAttack = <T extends Combatant>(
   const bite = incomingAfflictionDamage(
     target,
     bleedBiteOf(priorBleed),
-    source
+    source,
+    source?.borrowedStats?.bleedDamagePercent
   ) * landedHits;
   const bled = loseHp(target, bite);
   return {
@@ -609,13 +610,14 @@ export const protectedAmount = (target: Combatant, amount: number): number =>
 export const incomingAfflictionDamage = (
   target: Combatant,
   amount: number,
-  source?: Combatant
+  source?: Combatant,
+  specificPercent = 0
 ): number =>
   protectedAmount(
     target,
     // TOLERANCE: the target's own skill cuts what reaches it.
     Math.round(
-      afflictionDamage(amount, source) *
+      afflictionDamage(amount, source, specificPercent) *
         (1 - afflictionResistOf(target.skillPicks))
     )
   );
@@ -985,7 +987,7 @@ export const applyVex = <T extends Combatant>(target: T, amount: number, source?
 export const hexBurn = hexBurst;
 
 export const frostShatterDamage = (stacks: number, source?: Combatant, bonusPercent = 0): number =>
-  Math.floor(stacks * 2 * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent) / 100);
+  Math.floor(stacks * 2 * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent + (source?.lastingAfflictionDamagePercent ?? 0)) / 100);
 
 /** A landed Knockback consumes Frost and deals twice its stacks, even when movement is blocked. */
 export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant, bonusPercent = 0): T => {

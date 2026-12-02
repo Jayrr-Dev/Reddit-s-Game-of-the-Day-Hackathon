@@ -257,7 +257,7 @@ function LocalPin({ node, status, selected, diagram, popup, kind, buildingArt, s
 }) {
   return <button type="button" className="local-area-pin" data-node-id={node.id} data-building-art={buildingArt || Boolean(stopArt) || undefined} style={{ left: node.x + '%', top: node.y + '%' }}
     data-kind={node.kind} data-visit={kind} data-status={status} data-fork={node.fork !== undefined || undefined} aria-disabled={status === 'Closed' || undefined}
-    aria-label={node.label + ', ' + (kind && MAP_VISIT_LABELS[kind] !== node.label ? MAP_VISIT_LABELS[kind] + ', ' : '') + status + (node.fork !== undefined ? ', choose one path; the other closes' : '')} aria-pressed={selected} aria-haspopup={popup || kind || node.kind !== 'battle' ? 'dialog' : undefined} onClick={event => onClick(event.currentTarget)}>
+    aria-label={node.label + ', ' + (kind && MAP_VISIT_LABELS[kind] !== node.label ? MAP_VISIT_LABELS[kind] + ', ' : '') + status + (node.fork !== undefined ? ', choose one path; the other closes' : '')} aria-pressed={selected} aria-haspopup={popup ? 'dialog' : undefined} onClick={event => onClick(event.currentTarget)}>
     {stopArt ?? (buildingArt ? <VillageStopArt node={node} />
       : fightArt ? <span className="local-area-pin-icon" aria-hidden="true"><img className="map-marker-art local-fight-art" src={fightArt} alt="" /></span>
       : kind ? <span className="local-area-pin-icon" aria-hidden="true"><MapVisitIcon kind={kind}/></span>
@@ -388,12 +388,20 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       sibling.room !== undefined && interaction.visited.includes(sibling.room))) return 'Closed';
     return node.room !== undefined && interaction.visited.includes(node.room) ? 'Visited' : 'Available';
   };
+  // The destination and its guard share one visit. Winning opens the destination.
+  const isCurioStop = (node: AreaMapNode) => node.kind === 'curio' && node.label === 'Curio';
+  const isCurioRoute = (node: AreaMapNode) => isCurioStop(node) || (node.kind === 'skirmish' &&
+    nodes.some(destination => isCurioStop(destination) && destination.battle === node.battle && destination.room === node.room));
   const closePanels = () => {
     setDetails(undefined); setHelpAnchor(undefined); setDoorAnchor(undefined); setExitAnchor(undefined);
   };
   const showDetail = (node: AreaMapNode, anchor: HTMLButtonElement) => {
     closePanels();
     setSelection(node.id);
+    if (isCurioRoute(node)) {
+      if (interaction && node.room !== undefined && status(node) === 'Available') interaction.onVisit(node.room);
+      return;
+    }
     if (classified || node.kind !== 'battle' || village || (onApproach && node.approach !== undefined)) {
       setDetails(details?.id === node.id ? undefined : {id:node.id, anchor});
     }
@@ -508,7 +516,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
         </div>
       </ItemInfoPopover>}
       {currentNode && <WraithMapPin x={currentNode.x + (graph && currentNode.kind === 'building' ? currentNode.x > 65 ? -4 : 4 : 0)} y={pinBesideEncounter ? currentNode.y : currentNode.y + (graph ? 5 : 8)} label={currentNode.label} beside={pinBesideEncounter}/>}
-      {nodes.filter(node => !village || door?.kind !== 'next' || node !== nextEncounter).map(node => <LocalPin key={node.id} node={node} status={status(node)} popup={village || !!onApproach}
+      {nodes.filter(node => !village || door?.kind !== 'next' || node !== nextEncounter).map(node => <LocalPin key={node.id} node={node} status={status(node)} popup={!isCurioRoute(node) && (village || !!onApproach || classified || node.kind !== 'battle')}
         fightArt={encounterArt(node, battles[node.battle])}
         stopArt={cityScene && visitKind(node, battles) === "boss" ? cityBossSprite(battles[node.battle])
           : (curioArt.has(node.id) || atlasStops && (node.kind === "building" || node.kind === "curio") || cityScene && usesServiceArt(node) || village && node.kind === "curio" && (usesServiceArt(node) || visitKind(node, battles) === "rest"))
@@ -529,7 +537,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
           : classified && detailNode.kind === 'building' && (detailNode.room === 1 || detailNode.room === REGIONAL_SMITH_ROOM) ? <p>Buy Imbue cards or an {BLACKSMITH_BOX_NAME}.</p>
           : detailNode.label === 'Shop' ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}One of the six Sins has goods for sale here.</p>
           : detailNode.kind === 'curio' && detailNode.id !== VAULT_CACHE_ID && !detailNode.destination?.secret
-            ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}Discover an event. {detailNode.fork !== undefined || oneWay ? 'Choosing this route closes the other side paths.' : ''}</p>
+            ? <p>Discover an event.</p>
           : detailNode.kind === 'battle' ? <p>{tier ?? 'Skirmish'}{waves ? ' · ' + waves + (waves === 1 ? ' wave' : ' waves') : ''}{village && detailNode.battle > 0 && !interaction ? '. Clear Gate Watch to unlock this fight.' : ''}</p>
           : detailNode.destination ? <>
             <p>{detailNode.skirmish ? 'Win one skirmish. ' : ''}{detailNode.destination.heal

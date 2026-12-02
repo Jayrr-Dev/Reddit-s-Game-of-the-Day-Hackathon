@@ -207,6 +207,7 @@ import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 // --- SETUP ---
 export type CombatSetup = {
   campaignRules?: boolean;
+  legacyInquisitor?: boolean;
   pandoraEffect?: PandoraRunEffect;
   legacyCombatSkills?: boolean;
   legacyArcaneFocus?: boolean;
@@ -239,7 +240,8 @@ export const createHeroUnit = (
   heroId: HeroId,
   uid: number,
   might: number,
-  alreadyScaled = false
+  alreadyScaled = false,
+  legacyInquisitor = false
 ): UnplacedHero => {
   const { maxHp: baseHp, armor = 0, innateMight = 1, trainingOnly } = getHero(heroId);
   if (trainingOnly) might = 1;
@@ -247,7 +249,8 @@ export const createHeroUnit = (
   const maxHp = scaleByMight(baseHp, might);
   const unit = createCombatant(maxHp, maxHp);
   const statuses = { ...unit.statuses, armor };
-  return { ...unit, statuses, uid, heroId, moveIndex: 0, might };
+  return { ...unit, statuses, uid, heroId, moveIndex: 0, might,
+    ...(heroId === 'inquisitor' && legacyInquisitor && { legacyInquisitor: true as const }) };
 };
 
 /** Starts a fight: shuffles the deck and deals the first hand. */
@@ -266,7 +269,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(setup.borrowedStats && { borrowedStats: setup.borrowedStats }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
-        createHeroUnit(id, index + 1, setup.might)
+        createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor)
       ),
       setup.formation
     ),
@@ -337,6 +340,10 @@ const canMakeMove = (
       return advanceHeroBy(heroes, withAloft(unit, 0), effect.lines).some(foe => foe.uid === unit.uid && foe.row === 'front');
     }
     if (charge && effect.kind === 'attack' && effect.type === 'melee') return true;
+    if (effect.kind === 'might') {
+      const amount = heroOutput(unit, effect.amount).amount;
+      return heroes.some(ally => ally.hp > 0 && !ally.isFieldObject && ally.statuses.might < amount);
+    }
     if (effect.kind === 'summon') return summonSpots(heroes, unit, effect).length > 0;
     if (effect.kind === 'apostlesGate') return unit.phase === 2 && !unit.apostlesGateCast;
     if (effect.kind === 'heavenGates') return isAloft(unit) || unit.row === 'horizon';
@@ -397,7 +404,7 @@ const plannedHeroMoveInFormation = (
         if (original?.name === MIKHAEL_FINAL_JUDGMENT) return { move: undefined, index };
         if (!original || !(unit.statuses.malaise > 0 || unit.statuses.hitLimit > 0)) return { move: original, index };
         const effects = original.effects
-          .filter((effect, i) => !(unit.statuses.malaise > 0 && (effect.kind === 'wrath' || effect.kind === 'protect')) &&
+          .filter((effect, i) => !(unit.statuses.malaise > 0 && (effect.kind === 'wrath' || effect.kind === 'might' || effect.kind === 'protect')) &&
           !(unit.statuses.hitLimit > 0 && original.name === MIKHAEL_SKY_CHARGE && i < original.effects.length - 1))
           .map(effect => unit.statuses.hitLimit > 0 && effect.kind === 'attack' && effect.hits > 1
             ? { ...effect, hits: 1 } : effect);
@@ -538,7 +545,7 @@ export const heroAttackOf = (
   debuffBonus = 0
 ): { type: HeroAttackType; perHit: number; original: number } => {
   const perHit = attackDamage(
-    scaleByMight(effect.amount, unit.might), unit, undefined, false, 1, undefined, undefined, debuffBonus
+    scaleByMight(effect.amount, unit.might), unit, effect.type === 'melee' && unit.statuses.might > 0 ? 'melee' : undefined, false, 1, undefined, undefined, debuffBonus
   );
   const isLongRange = effect.type === 'range' && rowDepth(unit.row) > 0;
   const { original, amount } = heroOutput(unit, isLongRange ? longRangeHit(perHit) : perHit);
@@ -2774,7 +2781,7 @@ function resolvePaidCard(
   return recordEffects(state, {
     ...cycled,
     // A cast only thaws Frost that was present before the action.
-    player: cardDef.lastingTurns && state.player.statuses.frost === 0 ? moved.player : frostThaw(moved.player),
+    player: syncLastingAfflictionPower(cardDef.lastingTurns && state.player.statuses.frost === 0 ? moved.player : frostThaw(moved.player), lastingPlays),
     ...(lastingPlays && { lastingPlays }),
     ...(extraLasting && { equipmentCounters: { ...cycled.equipmentCounters, lastingFight: 1 } }),
   });
@@ -3135,7 +3142,7 @@ const reviveFallen = (state: CombatState): CombatState => {
       summonerUid !== undefined &&
       heroes.some((unit) => unit.uid === summonerUid);
     const revived: HeroUnit = {
-      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true),
+      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor),
       row: ghost.row,
       col: ghost.col,
       joinedMidFight: true,
@@ -3162,7 +3169,7 @@ export function heroSupportOutput(unit: HeroUnit, effect: HeroEffect) {
         ? scaleByMight(effect.amount, unit.might) : Math.round(unit.maxHp * effect.maxHpFraction));
     case 'heal':
       return heroOutput(unit, scaleByMight(effect.amount, unit.might));
-    case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'cloak':
+    case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'might': case 'cloak':
       return heroOutput(unit, effect.amount);
     case 'protect':
       return heroOutput(unit, 1);
@@ -3228,6 +3235,12 @@ const applyHeroEffect = (
         state,
         heroTargets(state, actor.uid, effect.who),
         (unit) => addStatus(unit, 'wrath', power)
+      );
+    case 'might':
+      return updateHeroes(
+        state,
+        state.heroes.filter(unit => unit.hp > 0 && !unit.isFieldObject).map(unit => unit.uid),
+        (unit) => unit.statuses.might < power ? addStatus(unit, 'might', power - unit.statuses.might) : unit
       );
     case 'heal':
       return updateHeroes(
@@ -3711,12 +3724,19 @@ function finishLastingPlay(state: CombatState, play: LastingPlay): CombatState {
   return pileThePlayed(stowPlayedImbues(state, play.cardId, play.imbues), play.cardId, play.imbues, play.copy);
 }
 
+function syncLastingAfflictionPower(player: Combatant, plays?: readonly LastingPlay[]): Combatant {
+  const percent = (plays ?? []).reduce((sum, play) => sum + (getCard(play.cardId).lastingAfflictionDamagePercent ?? 0), 0);
+  if (percent === (player.lastingAfflictionDamagePercent ?? 0)) return player;
+  const { lastingAfflictionDamagePercent: _expired, ...rest } = player;
+  return percent ? { ...rest, lastingAfflictionDamagePercent: percent } : rest;
+}
+
 /** Pulse active effects once at turn start, before resolving Wait cards. */
 function tickLastingPlays(state: CombatState, report?: ReportLastingPulse): CombatState {
   if (!state.lastingPlays?.length) return state;
   const active = state.lastingPlays.filter(play => play.expiresOnTurn > state.turn);
   const expired = state.lastingPlays.filter(play => play.expiresOnTurn <= state.turn);
-  const settled = expired.reduce(finishLastingPlay, { ...state, lastingPlays: active });
+  const settled = expired.reduce(finishLastingPlay, { ...state, lastingPlays: active, player: syncLastingAfflictionPower(state.player, active) });
   return active.reduce<CombatState>((current, play) => {
     if (combatOutcome(current) !== 'ongoing') return current;
     const impacts = cardBeats(current, play.cardId, play.plan).states;

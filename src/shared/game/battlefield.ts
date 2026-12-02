@@ -1099,7 +1099,7 @@ export const isSelfEffect = (effect: CardDef['effects'][number]): boolean =>
 
 /** True when a card does something to the villain (guard, draw ...). */
 export const affectsSelf = (cardId: CardId): boolean =>
-  getCard(cardId).effects.some(isSelfEffect);
+  Boolean(getCard(cardId).lastingAfflictionDamagePercent) || getCard(cardId).effects.some(isSelfEffect);
 
 /** True when a card does something to one or more heroes. */
 export const affectsHeroes = (cardId: CardId): boolean =>

@@ -6,6 +6,9 @@ import { conquestStops, LOCAL_CURIO_CONQUEST_VERSION } from './conquestAreas.ts'
 import { createRun, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
 import { rollSinCurio, rollSinCurioStock, SIN_CURIO_SCENES } from './sinCurios.ts';
 import { hashSeed } from './rng.ts';
+import { SIN_QUEST_DRAFTS } from './sinQuests.ts';
+import { describeCardUse } from './describe.ts';
+import { spendUse, usesOf } from './uses.ts';
 
 void test('Curio rooms can seed all seven Sin scenes without forcing a visit every time', () => {
   const visits = Array.from({length: 1000}, (_, i) => rollSinCurio(hashSeed('curio:' + i)));
@@ -219,7 +222,7 @@ void test('Envy favors Poison while Lust favors Bleed and retains Magic stock', 
   assert.ok(lustBleed >= 90 && lustMagic >= 90, 'Bleed ' + lustBleed + ', Magic ' + lustMagic);
 });
 
-void test('Envy and Lust quest rewards match their affliction, keeping rarity and broad legendary targeting', () => {
+void test('Envy and Lust quest rewards match their affliction themes', () => {
   for (const [epic, legendary, kind] of [
     ['sinEnvyEpic', 'sinEnvyLegendary', 'poison'],
     ['sinLustEpic', 'sinLustLegendary', 'bleed'],
@@ -227,6 +230,26 @@ void test('Envy and Lust quest rewards match their affliction, keeping rarity an
     assert.equal(getCard(epic).rarity, 'epic');
     assert.ok(getCard(epic).effects.some(effect => effect.kind === kind && effect.target === 'one'));
     assert.equal(getCard(legendary).rarity, 'legendary');
-    assert.ok(getCard(legendary).effects.some(effect => effect.kind === kind && effect.target === 'all'));
+    if (legendary === 'sinEnvyLegendary') {
+      assert.equal(getCard(legendary).lastingAfflictionDamagePercent, 50);
+      assert.equal(getCard(legendary).lastingTurns, 3);
+      assert.deepEqual(getCard(legendary).effects, []);
+    } else assert.ok(getCard(legendary).effects.some(effect => effect.kind === kind && effect.target === 'all'));
   }
+});
+
+
+void test('every Sin quest Legendary has three plays per fight and exhausts on the third', () => {
+  const legendaries = Object.values(SIN_QUEST_DRAFTS).map(([, legendary]) => legendary.card);
+  assert.equal(legendaries.length, 7);
+  for (const id of legendaries) {
+    assert.equal(usesOf(id), 3);
+    assert.match(describeCardUse(id)?.description ?? '', /\*\*3\*\* plays left this fight/);
+    const first = spendUse({}, id);
+    assert.equal(first.isExhausted, false);
+    const second = spendUse(first.usesSpent, id);
+    assert.equal(second.isExhausted, false);
+    assert.equal(spendUse(second.usesSpent, id).isExhausted, true);
+  }
+  assert.equal(usesOf('sinGreedEpic'), 1);
 });

@@ -40,6 +40,7 @@ import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
 import { AreaCamp } from './AreaCamp';
 import { RestSite } from './RestSite';
 import { WorldAtlas } from './WorldAtlas';
+import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { RunHud } from './RunHud';
 import { battleTierName, isLastRegion, MAP_VISITS_CONQUEST_VERSION, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
 import { storyFightTier } from '../../../shared/game/mapVisits';
@@ -220,6 +221,8 @@ function LevelUpDialog({ character, levels, onClose, onOpenCharacter }: {
 export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGameProps) => {
   const [showCharacter, setShowCharacter] = useState<'deck' | 'profile' | false>(false);
   const [openAtlas, setOpenAtlas] = useState<'world'|'region'>();
+  const [confirmWorldExit, setConfirmWorldExit] = useState(false);
+  const worldBack = () => onMainMenu ? setConfirmWorldExit(true) : setOpenAtlas(undefined);
   const [mapToolbar, setMapToolbar] = useState<HTMLSpanElement | null>(null);
   const [dismissedLevel, setDismissedLevel] = useState<string>();
   const levelKey = (runId ?? run.dailyKey) + ':' + run.attempt + ':' + run.stop + ':' + run.character.level;
@@ -287,8 +290,8 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         {...(run.phase.kind === 'area-camp' && {
           location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? regionOfRun(run) : undefined,
           onMainMenu, onOpenWorldMap: () => setOpenAtlas('world'), onOpenRegionMap: () => setOpenAtlas('region'),
-          onMapBack: () => setOpenAtlas(openAtlas === 'world' ? undefined : openAtlas === 'region' ? 'world' : 'region'),
-          mapBackLabel: openAtlas === 'world' ? 'Back to area' : openAtlas === 'region' ? 'Back to world map' : 'Back to region',
+          onMapBack: openAtlas === 'world' ? worldBack : () => setOpenAtlas(openAtlas === 'region' ? 'world' : 'region'),
+          mapBackLabel: openAtlas === 'world' ? (onMainMenu ? 'Back to main menu' : 'Back to area') : openAtlas === 'region' ? 'Back to world map' : 'Back to region',
           ...(openAtlas === undefined && { mapToolsRef: setMapToolbar }),
         })}
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}
@@ -306,13 +309,14 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       {openAtlas && <div className="run-world-overlay" onKeyDown={event => {
         if (event.key === 'Escape' && !event.defaultPrevented) setOpenAtlas(undefined);
       }}>
-        {openAtlas === 'world' ? <WorldAtlas current={index} showBack={false} onBack={() => setOpenAtlas(undefined)} /> : <>
+        {openAtlas === 'world' ? <WorldAtlas current={index} showBack={false} onBack={worldBack} /> : <>
           <ConquestMap readOnly runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} worldSeed={run.dailyKey}
             options={optionsFor(run,run.stop)} atlasOptions={at => optionsFor(run,at)} onChoose={() => {}} />
           <button type="button" className="run-close-region" onClick={() => setOpenAtlas(undefined)} autoFocus>Back to area</button>
         </>}
       </div>}
       </div>
+      {confirmWorldExit && onMainMenu && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={onMainMenu} />}
       {run.phase.kind === 'reward' && leveledAtReward && dismissedLevel !== levelKey && !showCharacter && (
         <LevelUpDialog key={levelKey} character={run.character} levels={run.phase.levelsGained ?? 1}
           onClose={() => setDismissedLevel(levelKey)}

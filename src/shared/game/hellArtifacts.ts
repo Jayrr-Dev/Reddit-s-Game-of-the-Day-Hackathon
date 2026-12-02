@@ -196,9 +196,10 @@ export const EXPANDED_HELL_GIFT_POOLS = {
   ],
 } as const satisfies Record<HellHostId, readonly Gift[]>;
 
-type ThemedGift = (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number];
+const crimsonBleedGift = expandedCurse('lust-crimson-fixation-bleed', blood);
+type ThemedGift = typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number];
 type LegacyGift = (typeof HELL_ARTIFACTS)[number];
-const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat()];
+const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), crimsonBleedGift];
 export type HellArtifactId = LegacyGift['id'] | ThemedGift['id'];
 export type RunArtifactId = HellArtifactId;
 export type RunArtifact = (LegacyGift | ThemedGift) & { kind: 'artifact'; duration: 'run' };
@@ -237,10 +238,10 @@ function standaloneGift(gift: ThemedGift): ThemedGift {
 export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RULES, id) ? HELL_RELIC_RULES[id as HellRelicId] : undefined;
 
 /** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false): readonly ThemedGift[] {
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false): readonly ThemedGift[] {
   const host = pickHellHost(seed);
   const pool = standalone && doubledPool ? [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]] : HELL_GIFT_POOLS[host];
-  const eligible = (standalone ? pool.map(standaloneGift) : pool).filter(gift =>
+  const eligible = (standalone ? pool.map(gift => standaloneGift(crimsonBleed && gift.id === 'lust-crimson-fixation' ? crimsonBleedGift : gift)) : pool).filter(gift =>
     (expandedGreed || gift.effect !== 'spoils') &&
     (standalone || gift.effect !== 'item' || !ownedItems.includes(gift.item)) &&
     (gift.effect !== 'card' || gift.cards.every(card => !deck.includes(card))));

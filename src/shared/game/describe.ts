@@ -1244,6 +1244,7 @@ export const describeCardRules = (
     if (effect.kind === 'reap' && !target) return [line, effect.consumeBleed ? effect.multiplier + ' damage per stack' : reapHintLine(effect.multiplier)];
     return [line];
   });
+  if (cardDef.lastingAfflictionDamagePercent) lines.push('+' + cardDef.lastingAfflictionDamagePercent + '% Affliction Damage');
   if (cardDef.requiredKillsInOneHit) lines.unshift(`Kill ${cardDef.requiredKillsInOneHit} in one blow this fight`);
   if (cardId === 'followUp') lines.push('Free once: Push or Knockback', THIS_TURN_INFO.label);
 
@@ -1492,6 +1493,12 @@ const describeHeroEffect = (
         label: `Guard ${amount}${toWhom(effect.who)}` + (effect.maxHpFraction === undefined ? '' : ` · ${Math.round(effect.maxHpFraction * 100)}% max HP`),
       };
     }
+    case 'might':
+      return {
+        kind: 'buff',
+        text: 'ALL +' + power,
+        label: 'Might +' + power + ' to all allies. ' + STATUS_INFO.might.description + '. Does not stack with itself.',
+      };
     case 'wrath':
       return {
         kind: 'buff',

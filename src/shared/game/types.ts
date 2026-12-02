@@ -212,6 +212,8 @@ export type Combatant = {
   instinctTurns?: number;
   /** Remaining turns of the stacking affliction-damage buff. */
   empowerTurns?: number;
+  /** Outgoing affliction damage granted by active Lasting cards. */
+  lastingAfflictionDamagePercent?: number;
   /** Enemy turns remaining for Enfeeble. */
   enfeebleTurns?: number;
 };
@@ -422,6 +424,8 @@ export type CardDef = {
   waitTurns?: number;
   /** Number of turns this card's effect stays active, including the cast turn. */
   lastingTurns?: number;
+  /** Increases outgoing affliction damage only while this Lasting card is active. */
+  lastingAfflictionDamagePercent?: number;
   /** Extra targets behind the primary when this card has Piercing. */
   pierceCount?: number;
   costReductionPerKill?: number;
@@ -531,6 +535,8 @@ export type HeroEffect =
   /** Hide the acting hero from direct targeting until this duration or their next attack. */
   | { kind: 'cloak'; amount: number }
   | { kind: 'wrath'; amount: number; who: 'self' | 'allies' }
+  /** Grants survivors a minimum Might bonus without stacking additional casts. */
+  | { kind: 'might'; amount: number; who: 'allies' }
   | { kind: 'heal'; amount: number; who: 'self' | 'allies' }
   /** Casts Protection (a tier up); untimed casts expire at the start of the next hero turn. */
   | { kind: 'protect'; who: 'self' | 'allies'; turns?: number; tier?: 4 | 6 }
@@ -647,6 +653,8 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** Retain the old Inquisitor move rotation for already-issued campaigns. */
+  legacyInquisitor?: true;
   /** Temporary allied obstacle for formation geometry, not an enemy turn actor. */
   isFieldObject?: true;
   /** Secret Sins retreat to Hell rather than using a death presentation. */
