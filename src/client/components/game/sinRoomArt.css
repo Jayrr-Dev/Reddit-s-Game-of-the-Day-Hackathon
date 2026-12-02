@@ -89,8 +89,10 @@
 .sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-room-shadow {
   bottom: calc(var(--sloth-platform) + .6cqh); width: var(--sloth-shadow-span); height: 2.9%; opacity: .34;
 }
+/* Keep the feathered contact shadows behind the feet, including in event previews. */
+.sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-room-host { z-index: 3; }
 .sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-sloth-paw-shadows {
-  bottom: calc(var(--sloth-platform) + 1cqh); height: 2.6%;
+  bottom: calc(var(--sloth-platform) + 1.7cqh); height: 2.6%;
   background:
     radial-gradient(ellipse 12% 49% at var(--sloth-left-paw) 50%, #120c1299, #120c1248 38%, #120c1218 68%, transparent 100%),
     radial-gradient(ellipse 12% 49% at var(--sloth-right-paw) 50%, #120c1299, #120c1248 38%, #120c1218 68%, transparent 100%);
