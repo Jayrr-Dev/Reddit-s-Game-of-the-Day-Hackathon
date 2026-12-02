@@ -113,3 +113,43 @@
 .local-area-map[data-route-diagram] .wraith-map-pin { transform: translate(-135%, -75%); }
 .local-area-map[data-route-diagram] .wraith-map-pin img { width: 29px; height: 29px; }
 @media (max-width: 440px) { .local-area-header > button.local-area-help > span:last-child { display: none; } }
+
+/* The village is a close-up of the world atlas, not a separate board style. */
+.local-area-map[data-terrain='village'] .local-area-chart {
+  container-type: size; isolation: isolate; margin: 0; border: 0; border-radius: 0;
+}
+.village-plan .village-grass { stroke: #815c3c; opacity: .23; stroke-width: .45; }
+.village-atlas-contours { fill: none; stroke: #755b43; stroke-width: .9; opacity: .52; }
+.village-atlas-neatline { fill: none; stroke: #674b36; stroke-width: .75; opacity: .65; }
+.village-plan .village-stream-bank { stroke: #f3d6a0; stroke-width: 24; }
+.village-plan .village-stream { stroke: #507977; stroke-width: 19; }
+.village-plan .village-stream-bank, .village-plan .village-stream { opacity: .94; }
+.village-plan .village-forward-network .village-side-path-edge { stroke: #80644c; opacity: .48; }
+.village-plan .village-forward-network .village-side-path { stroke: #f0d5a7; }
+.village-plan .village-forward-network [data-active] .village-side-path { stroke: #f5cf83; }
+
+.local-area-map[data-terrain='village'] :is(.local-area-pin-icon, .local-area-door-icon) {
+  border: 1px solid #6e4d36;
+  box-shadow: inset 0 0 0 2px #f6dfb776, 0 2px 4px #3022178a;
+}
+.local-area-map[data-terrain='village'] .local-area-pin-icon {
+  background: radial-gradient(circle at 36% 29%, #fff2ca, #d8af77);
+}
+.local-area-map[data-terrain='village'] .local-area-pin:is([data-visit='shop'], [data-visit='building']) .local-area-pin-icon {
+  background: radial-gradient(circle at 36% 29%, #e7e2b6, #aab992); color: #304d42;
+}
+.local-area-map[data-terrain='village'] .local-area-pin:is(:hover, [aria-pressed='true']) .local-area-pin-icon {
+  outline: 2px solid #ffe3a1; outline-offset: 1px;
+}
+.local-area-map[data-terrain='village'] :is(.local-area-pin > span:last-of-type, .local-area-door-button > span:last-child, .village-market-label, .village-route-terminal) {
+  background: none; padding: 0; border: 0; color: #fff0d0;
+  font: 780 clamp(.58rem, 1.8cqw, 1rem)/1.08 var(--font-display, Georgia, serif);
+  -webkit-text-stroke: 2px #21160e; paint-order: stroke fill;
+  text-shadow: 0 1px 2px #21160e;
+}
+.local-area-map[data-terrain='village'] .local-area-pin[data-status='Closed'] > span:last-of-type {
+  color: #f2ddba; text-shadow: 0 1px 2px #21160e;
+}
+.local-area-map[data-terrain='village'] .world-atlas-compass {
+  bottom: 5%; left: 4%; color: #644632; z-index: 1; width: clamp(1.25rem, 5.4cqw, 3.2rem);
+}

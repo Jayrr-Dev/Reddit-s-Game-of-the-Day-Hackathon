@@ -68,7 +68,7 @@ export function SinRoomArt({ sin, tile = false, backdrop, opening = false, openi
         data-sin-staged-idle={!tile || undefined} loading={tile ? 'lazy' : 'eager'} decoding="async" />
         : <CreatureFigure heroId={sin} size={3} />}
     </span>
-    {opening && !tile && <span className="sin-opening-dust" aria-hidden="true" />}
+    {opening && !tile && <span className="sin-opening-dust" aria-hidden="true"><span /></span>}
     {opening && openingLine && <SpeechBubble className="sin-opening-voice">{openingLine}</SpeechBubble>}
   </div>;
 }

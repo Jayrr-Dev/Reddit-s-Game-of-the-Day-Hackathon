@@ -43,10 +43,22 @@ export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: read
     : selectedService === inn ? `M${inn.x} ${inn.y} ${road.left}`
       : `M${smithy.x} ${smithy.y + 15} ${road.right}`);
   return <svg className="local-area-ink village-plan" data-variant={variant} viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
-    <defs><pattern id={id} width="22" height="17" patternUnits="userSpaceOnUse"><path d="m3 9 2-4 2 4m8 5 2-4 2 4" className="village-grass"/></pattern></defs>
-    <path className="village-ground" d="M0 0h800v420H0Z"/><path fill={'url(#' + id + ')'} d="M0 0h800v420H0Z"/>
+    <defs>
+      <radialGradient id={id + '-paper'} cx="51%" cy="43%" r="75%">
+        <stop stopColor="#f3dfb5"/><stop offset=".62" stopColor="#e1bd88"/><stop offset="1" stopColor="#ad8055"/>
+      </radialGradient>
+      <pattern id={id} width="29" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(8)">
+        <path d="M0 2h8m7 0h11M6 8h13m6 0h4" className="village-grass"/>
+      </pattern>
+    </defs>
+    <path fill={'url(#' + id + '-paper)'} d="M0 0h800v420H0Z"/>
+    <path fill={'url(#' + id + ')'} d="M0 0h800v420H0Z"/>
+    <g className="village-atlas-contours">
+      <path d="M82 47q49-22 91-20t72 11m-130 18q37-15 78-12m-72 22q27-9 51-7M488 44q63-25 127-21t98 18m-188 14q46-15 104-10m-85 19q32-10 60-8M58 300q60-26 121-13m-103 27q45-17 79-12M631 298q53-19 110-15m-87 27q33-11 79-11M110 389q60-18 131-11m327 10q66-18 118-6"/>
+    </g>
     <path className="village-stream-bank" d={stream}/><path className="village-stream" d={stream}/>
     <path className="village-water-ink" d="M2 69q30 8 16 52M16 208q-7 34 8 55m-1 83q9 29-6 52"/>
+    <rect className="village-atlas-neatline" x="5" y="5" width="790" height="410" rx="3"/>
     <VillageFields />
     {routeEdges && <g className="village-forward-network">
       {routeEdges.map(edge => {

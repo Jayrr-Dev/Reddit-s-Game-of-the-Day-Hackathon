@@ -10,6 +10,7 @@ import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
 import { ItemInfoPopover } from '../ui/ItemInfoPopover';
 import { AtlasLandmark } from './KingdomAtlas';
+import { AtlasCompass } from './WorldAtlas';
 import { AtlasSettings } from './AtlasPlayerControls';
 import mainCacheArt from '../../assets/terrain/event-card-cache.webp';
 import type { MapHandoff } from '../../lib/mapExpansion';
@@ -385,6 +386,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
         </div>
       </ItemInfoPopover>}
     <div className="local-area-chart" ref={chart}>
+      {village && <AtlasCompass />}
       {graph ? <VillagePlan name={site.name} selected={selected} routeEdges={graph.edges}
         nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed', visited: status(node) === 'Visited' }))} />
         : gildedVault ? <GildedVaultPlan nodes={nodes} exit={permanentExit} />

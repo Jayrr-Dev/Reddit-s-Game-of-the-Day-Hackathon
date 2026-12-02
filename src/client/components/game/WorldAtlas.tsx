@@ -26,14 +26,7 @@ export function WorldAtlas({ current, onBack, onVisit, controls, showBack = true
     if (event.target instanceof Element && !event.target.closest('.world-node,.world-region-details,.atlas-settings-gear,dialog')) setSelected(undefined);
   }}>
     <WorldGeography current={current} />
-    <div className="world-atlas-compass" aria-hidden="true">
-      <span>N</span>
-      <svg viewBox="0 0 46 46" aria-hidden="true">
-        <circle cx="23" cy="23" r="17" fill="none" opacity=".5"/>
-        <path d="m23 2 4 17 17 4-17 4-4 17-4-17-17-4 17-4Z" fill="none"/>
-        <path d="m23 2 4 17-4 4-4-4Z m21 21-17 4-4-4Z m-21 21-4-17 4-4Z m-21-21 17-4 4 4Z" fill="currentColor"/>
-      </svg>
-    </div>
+    <AtlasCompass />
     {showBack && <button ref={back} type="button" className="world-atlas-back" onClick={onBack}>{backLabel}</button>}
     {controls}
     {ATLAS_REGIONS.map((region, i) => {
@@ -63,4 +56,16 @@ export function WorldAtlas({ current, onBack, onVisit, controls, showBack = true
         onClick={() => onVisit(selected)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M19 9c0 4.5-7 9-7 9s-7-4.5-7-9a7 7 0 1 1 14 0ZM4 21h16"/><circle cx="12" cy="9" r="2.3"/></svg></button>}
     </aside>}
   </section>;
+}
+
+/** Shared north mark for parchment maps. */
+export function AtlasCompass() {
+  return <div className="world-atlas-compass" aria-hidden="true">
+      <span>N</span>
+      <svg viewBox="0 0 46 46" aria-hidden="true">
+        <circle cx="23" cy="23" r="17" fill="none" opacity=".5"/>
+        <path d="m23 2 4 17 17 4-17 4-4 17-4-17-17-4 17-4Z" fill="none"/>
+        <path d="m23 2 4 17-4 4-4-4Z m21 21-17 4-4-4Z m-21 21-4-17 4-4Z m-21-21 17-4 4 4Z" fill="currentColor"/>
+      </svg>
+    </div>;
 }

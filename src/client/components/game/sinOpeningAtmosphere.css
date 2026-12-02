@@ -16,28 +16,60 @@
 .sin-opening-dust {
   position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none;
 }
-.sin-opening-dust::before, .sin-opening-dust::after {
-  content: ''; position: absolute; inset: -4%;
-  opacity: .26;
+.sin-opening-dust::before, .sin-opening-dust::after, .sin-opening-dust > span {
+  content: ''; position: absolute; inset: -5%;
+  animation: sin-opening-drift var(--dust-duration) ease-in-out var(--dust-delay) infinite alternate;
+}
+.sin-opening-dust::before {
+  --dust-duration: 43s; --dust-delay: -21s;
+  opacity: .27;
   background:
-    radial-gradient(circle at 12% 41%, #fce3b9 0 1px, transparent 1.9px),
+    radial-gradient(circle at 7% 35%, #fce3b9 0 .7px, transparent 1.7px),
+    radial-gradient(circle at 13% 63%, #f0d1a8 0 .7px, transparent 1.8px),
+    radial-gradient(circle at 18% 41%, #fce3b9 0 1px, transparent 1.9px),
     radial-gradient(circle at 29% 26%, #e7d8bb 0 .8px, transparent 1.7px),
+    radial-gradient(circle at 40% 76%, #fce3b9 0 .8px, transparent 1.8px),
     radial-gradient(circle at 47% 58%, #fce3b9 0 1px, transparent 1.8px),
     radial-gradient(circle at 69% 27%, #f0d1a8 0 .9px, transparent 1.8px),
     radial-gradient(circle at 77% 71%, #e6cdb1 0 .9px, transparent 1.7px),
-    radial-gradient(circle at 87% 51%, #f0d1a8 0 .7px, transparent 1.5px);
-  animation: sin-opening-drift 29s ease-in-out infinite alternate;
+    radial-gradient(circle at 87% 51%, #f0d1a8 0 .7px, transparent 1.5px),
+    radial-gradient(circle at 94% 83%, #fce3b9 0 .8px, transparent 1.9px);
 }
 .sin-opening-dust::after {
-  inset: 1% -3% -8% 3%; opacity: .17; animation-duration: 41s; animation-delay: -13s; animation-direction: alternate-reverse;
+  --dust-duration: 25s; --dust-delay: -8s;
+  opacity: .34; animation-direction: alternate-reverse;
+  background:
+    radial-gradient(circle at 10% 77%, #f9e0b8 0 .8px, transparent 2.2px),
+    radial-gradient(circle at 22% 56%, #f9e0b8 0 1px, transparent 2.3px),
+    radial-gradient(circle at 34% 88%, #f1cf9e 0 .7px, transparent 1.9px),
+    radial-gradient(circle at 37% 37%, #f9e0b8 0 .8px, transparent 2.2px),
+    radial-gradient(circle at 56% 69%, #f9e0b8 0 1px, transparent 2.2px),
+    radial-gradient(circle at 61% 43%, #efd7bb 0 .8px, transparent 2.2px),
+    radial-gradient(circle at 73% 85%, #f9e0b8 0 .9px, transparent 2.3px),
+    radial-gradient(circle at 90% 33%, #f1cf9e 0 .8px, transparent 2px);
+}
+.sin-opening-dust > span {
+  --dust-duration: 13s; --dust-delay: -4s;
+  opacity: .32; animation-name: sin-opening-near-drift;
+  background:
+    radial-gradient(circle at 15% 88%, #ffe5b7 0 1.2px, transparent 3.2px),
+    radial-gradient(circle at 24% 32%, #ffe5b7 0 .9px, transparent 2.8px),
+    radial-gradient(circle at 43% 69%, #ffe5b7 0 1.2px, transparent 3px),
+    radial-gradient(circle at 53% 88%, #ffe5b7 0 .9px, transparent 2.6px),
+    radial-gradient(circle at 66% 55%, #ffe5b7 0 1.2px, transparent 2.9px),
+    radial-gradient(circle at 82% 64%, #ffe5b7 0 .9px, transparent 2.8px);
 }
 @keyframes sin-opening-drift {
-  0% { transform: translate(-1%,1%); }
-  50% { transform: translate(1%,-1.5%); }
-  100% { transform: translate(2.5%,-4%); }
+  0% { transform: translate(-1%, 1%); }
+  50% { transform: translate(1%, -1.5%); }
+  100% { transform: translate(2.5%, -4%); }
+}
+@keyframes sin-opening-near-drift {
+  from { transform: translate(3%, 2%); }
+  to { transform: translate(-5%, -8%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sin-opening-dust::before, .sin-opening-dust::after { animation: none; }
+  .sin-opening-dust::before, .sin-opening-dust::after, .sin-opening-dust > span { animation: none; }
 }
 .sin-opening-fallback { display: none; }
 @container (max-width: 680px) {
