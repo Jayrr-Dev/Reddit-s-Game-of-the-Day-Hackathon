@@ -7,7 +7,7 @@ import { borrowedBenefit, eligiblePowerCopies, rollBorrowedPowers, type Borrowed
 import { buildEndlessWaves } from './endlessWaves.ts';
 import { canSetTraitNode, progressionFromWins } from './character.ts';
 import { createRun, type RunState } from './run.ts';
-import { getCard } from './cards.ts';
+import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
 import { ENDLESS_CLASS_TYPES, endlessDraftOffers, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
 import { applyBorrowedPower, isRunAction, runReducer } from './run.ts';
 import { starterNames } from './starters.ts';
@@ -88,7 +88,7 @@ void test('the first single-card Endless pick varies by attempt and is not restr
   }
 });
 
-void test('every fifth Daily Run card offers only Rare or Legendary cards, including refreshes', () => {
+void test('legacy fifth Daily Run offers keep their original Rare or Legendary picks', () => {
   const day = '2026-11-29';
   for (const { name, cards } of endlessDraftOffers(day, { number: 1, cards: [] })) {
     assert.ok(name);
@@ -104,7 +104,7 @@ void test('every fifth Daily Run card offers only Rare or Legendary cards, inclu
         assert.ok(offers.every(isRare));
         const refreshed = refreshEndlessDraft(day, draft);
         assert.notEqual(refreshed, draft);
-        assert.ok(endlessDraftOffers(day, refreshed).flatMap(offer => offer.cards).every(isRare));
+        assert.equal(refreshed.classOfferGuarantee, true);
       }
       draft = { ...draft, cards: [...draft.cards, offers[0]!] };
     }
@@ -393,4 +393,66 @@ void test('draft Pandora appears at eight cards and uses the same box from wave 
   assert.equal(prepared.phase.kind, 'combat');
   assert.deepEqual(prepared.phase.combat.borrowedPowers, [reward]);
   assert.equal(prepared.area?.pandoraOpened, true);
+});
+
+void test('new class drafts guarantee a focus card in each offer and refresh at every rarity', () => {
+  const day = '2026-11-29';
+  for (const { name, cards } of endlessDraftOffers(day, { number: 1, cards: [] })) {
+    assert.ok(name);
+    const focus = ENDLESS_CLASS_TYPES[name];
+    let mixedOffers = 0;
+    for (let number = 1; number <= 12; number++) {
+      let draft: EndlessDraft = { number, starter: name, cards: [...cards], classOfferGuarantee: true, powerPicks: { 10: 0 } };
+      while (draft.cards.length < endlessDraftSize(draft)) {
+        if (draft.cards.length === 8) draft = { ...draft, pandora: 'deferred' };
+        const pick = draft.cards.length + 1;
+        const idsOf = (d: EndlessDraft) => endlessDraftOffers(day, d).flatMap(offer => offer.cards);
+        const base = idsOf(draft);
+        const restored: unknown = JSON.parse(JSON.stringify(draft));
+        assert.ok(isSavedEndlessDraft(restored));
+        assert.deepEqual(idsOf(restored), base);
+        const expanded = idsOf({ ...draft, cardChoiceBonus: 1 });
+        assert.deepEqual(expanded.slice(0, 3), base);
+        const refreshed = refreshEndlessDraft(day, draft);
+        if (refreshed !== draft) assert.ok(idsOf(refreshed).some(id => !base.includes(id)));
+        for (const ids of [base, expanded, idsOf(refreshed)]) {
+          assert.ok(ids.some(id => focus.includes(getCard(id).type)), name + ' pick ' + pick);
+          assert.equal(new Set(ids).size, ids.length);
+          assert.ok(ids.every(id => !draft.cards.includes(id) && isCardInPlay(id) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)));
+          if (pick % 5 === 0) {
+            const isRare = (id: typeof ids[number]) => ['rare', 'legendary'].includes(getCard(id).rarity);
+            const fittingRare = ALL_CARD_IDS.some(id => {
+              const card = getCard(id);
+              return isCardInPlay(id) && !card.trainingOnly && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id) &&
+                card.pool !== 'unit' && !draft.cards.includes(id) && focus.includes(card.type) && isRare(id);
+            });
+            const lower = ids.filter(id => !isRare(id));
+            assert.equal(lower.length, fittingRare ? 0 : 1);
+            assert.ok(lower.every(id => focus.includes(getCard(id).type) &&
+              ['common', 'uncommon'].includes(getCard(id).rarity)));
+          }
+          if ([8, 14].includes(pick)) assert.ok(ids.filter(id => getCard(id).type === 'defend').length >= 2);
+        }
+        if (base.some(id => !focus.includes(getCard(id).type))) mixedOffers++;
+        draft = { ...draft, cards: [...draft.cards, base[(number + pick) % base.length]!] };
+      }
+    }
+    assert.ok(mixedOffers > 25, name);
+  }
+});
+
+void test('legacy open offers keep their seed on resume, with a guarantee on refresh after class selection', () => {
+  const day = '2026-11-29';
+  const legacy: EndlessDraft = { number: 9, starter: 'Archer',
+    cards: ['venomDart', 'barbedVolley', 'retreatingShot', 'frostBolt', 'mend', 'boneWard', 'cleave'] };
+  const base = endlessDraftOffers(day, legacy);
+  const restored: unknown = JSON.parse(JSON.stringify(legacy));
+  assert.ok(isSavedEndlessDraft(restored));
+  assert.deepEqual(endlessDraftOffers(day, restored), base);
+  assert.ok(base.every(offer => getCard(offer.cards[0]!).type === 'defend'));
+  const refreshed = refreshEndlessDraft(day, restored);
+  assert.equal(refreshed.classOfferGuarantee, true);
+  assert.ok(endlessDraftOffers(day, refreshed).some(offer => ENDLESS_CLASS_TYPES.Archer.includes(getCard(offer.cards[0]!).type)));
+  const noClass: EndlessDraft = { number: 1, cards: [...legacy.cards] };
+  assert.deepEqual(endlessDraftOffers(day, noClass), endlessDraftOffers(day, { ...noClass, classOfferGuarantee: true }));
 });

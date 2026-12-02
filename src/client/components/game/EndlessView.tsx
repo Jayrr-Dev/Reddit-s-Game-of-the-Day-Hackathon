@@ -77,7 +77,8 @@ function update(session: Session, event: Event): Session {
     if (!draft || started || draft.cards.length !== event.at || pendingDraftPandora(draft) || pendingDraftPower(draft)) return session;
     const offer = endlessDraftOffers(session.day, draft)[event.index];
     return offer ? { ...session, draft: { ...draft, cards: [...draft.cards, ...offer.cards], roundRefresh: 0,
-      ...(offer.name && { starter: offer.name }) } } : session;
+      ...(offer.name && { starter: offer.name }),
+      ...((draft.starter || offer.name) && { classOfferGuarantee: true }) } } : session;
   }
   if (event.type === 'refresh') {
     if (!draft || started) return session;
