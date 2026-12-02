@@ -4,7 +4,7 @@ import { progressionFromWins, type RingProgress } from '../../../shared/game/cha
 import type { InitResponse } from '../../../shared/types/api';
 import { apiClient } from '../../lib/apiClient';
 import { localBuild } from '../../lib/playerBuild';
-import { getVolume, subscribeVolume } from '../../lib/gameAudio';
+import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
 import { STARTER_THEMES, useMapAudio } from '../../lib/mapAudio';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import type { StarterName } from '../../../shared/game/starters';
@@ -142,13 +142,15 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
   const [previewClass, setPreviewClass] = useState<StarterName>();
   const [profileLevel, setProfileLevel] = useState(() => progressionFromWins(data.lifetimeWins ?? 0, false, data.xpStartWins, data.bonusXp).level);
   const { run, actions, best, started, draft, battleVersion, profile, lastDraftNumber } = session;
-  const draftClass = page === 'draft' || page === 'profile' ? draft?.starter ?? previewClass : undefined;
+  const inDraft = page === 'draft' || page === 'profile';
+  const draftMusic = inDraft && draft?.starter ? 'Birch Grove' :
+    inDraft && previewClass ? STARTER_THEMES[previewClass] : undefined;
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   const { introMusicUrl, introMusicMuted } = useGameSettings();
-  useMapAudio({ mapId: draftClass ? STARTER_THEMES[draftClass] : 'Home',
+  useMapAudio({ mapId: draftMusic ?? 'Home',
     active: page !== 'battle' || isRunOver(run), bossActive: false,
-    musicOverride: draftClass ? undefined : introMusicUrl,
-    musicVolume: !draftClass && introMusicMuted ? 0 : musicVolume / 100, sfxVolume: 0 });
+    musicOverride: draftMusic ? undefined : introMusicUrl,
+    musicVolume: !draftMusic && introMusicMuted ? 0 : musicVolume / 100, sfxVolume: 0 });
   useEffect(() => {
     if (page !== 'draft' || !accountId) return;
     let current = true;
@@ -172,6 +174,7 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
   /** Pin options for this draft: a reload or respec must not silently reroll a round. */
   async function startDraft() {
     if (loading) return;
+    playSound('imbue', 1, 0.7);
     setLoading(true);
     setLoadError(false);
     try {
