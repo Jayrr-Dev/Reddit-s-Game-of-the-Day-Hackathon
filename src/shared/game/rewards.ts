@@ -6,6 +6,7 @@
 
 import { CAMPAIGN_CARD_REGIONS, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard, type CardId } from './cards.ts';
 import { signatures, type StarterName } from './starters.ts';
+import { decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
 import type { StopKind } from './kingdom.ts';
 import { pickOne, pickWeighted, type RngResult, type RngState } from './rng.ts';
 import { OFFER_SIZE, STATUS_IS_AFFLICTION } from './rules.ts';
@@ -194,7 +195,47 @@ type StoryPreviewOptions = {
   specialImbues?: boolean;
   offerCount?: number;
   legendaryPoints?: number;
+  classMatch?: StarterName | undefined;
+  omitImbues?: boolean;
 };
+
+export const isStorySpoilsImbue = (id: CardId): boolean => getCard(id).type === 'imbue' || decksetOwnerOf(id) === 'imbueSet';
+
+const REWARD_DECKSETS = {
+  Warrior: ['meleeSet', 'bluntSet', 'guardSet'],
+  Mage: ['magicSet', 'fireSet', 'frostSet', 'lightningSet', 'healingSet'],
+  Hexer: ['cursedSet'],
+  Archer: ['archerSet', 'rangerSet'],
+} satisfies Record<StarterName, readonly FeaturedDecksetId[]>;
+
+export function matchesStoryRewardClass(id: CardId, starter: StarterName): boolean {
+  const owner = decksetOwnerOf(id);
+  return owner !== undefined && (REWARD_DECKSETS[starter] as readonly FeaturedDecksetId[]).includes(owner);
+}
+
+/** Leave the other rolled rewards untouched. Prefer the reserved slot's exact rarity. */
+function reserveStoryClassCard(
+  offers: CardId[], current: RngState, campaignRegion: number, blocked: ReadonlySet<CardId>,
+  starter: StarterName | undefined, skillPicks: readonly SkillPick[], specialImbues: boolean, omitImbues: boolean
+): CardId[] {
+  if (!starter || offers.some(id => matchesStoryRewardClass(id, starter))) return offers;
+  const picked = new Set(offers);
+  const pool = REWARD_RARITIES.flatMap(rarity => cardsOfRarity(rarity)).filter(id =>
+    !blocked.has(id) && !picked.has(id) && (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= campaignRegion &&
+    (!omitImbues || !isStorySpoilsImbue(id)) &&
+    (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)) &&
+    matchesStoryRewardClass(id, starter));
+  if (!pool.length) return offers;
+  const rank = (id: CardId) => REWARD_RARITIES.findIndex(rarity => getCard(id).rarity === rarity);
+  const slot = offers.findLastIndex(offer => pool.some(card => rank(card) === rank(offer)));
+  const target = slot >= 0 ? slot : Math.max(0, offers.length - 1);
+  const wanted = offers[target] === undefined ? rank(pool[0]!) : rank(offers[target]);
+  const misses = (id: CardId) => Math.abs(rank(id) - wanted);
+  const distance = Math.min(...pool.map(misses));
+  offers[target] = pickCard(current, pool.filter(id => misses(id) === distance),
+    id => offerWeight(id, undefined, skillPicks, campaignRegion))[0];
+  return offers;
+}
 
 export type BossCardRarity = Extract<CardRarity, 'epic' | 'legendary'>;
 
@@ -203,22 +244,24 @@ export function rollBossCardOffers(
   seed: RngState,
   rarity: BossCardRarity,
   campaignRegion: number,
-  { starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount = OFFER_SIZE }: StoryPreviewOptions = {},
+  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount = OFFER_SIZE, classMatch, omitImbues = false }: StoryPreviewOptions = {},
 ): CardId[] {
-  const blocked = new Set(deck.filter(isUnique));
+  const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
   let candidates = cardsOfRarity(rarity).filter(id => !blocked.has(id) &&
+    (!omitImbues || !isStorySpoilsImbue(id)) &&
     (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)));
+  if (classMatch) candidates = candidates.filter(id => (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= campaignRegion);
   const offers: CardId[] = [];
   let current = seed;
   while (offers.length < offerCount && candidates.length) {
     const regional = candidates.filter(id => (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= campaignRegion);
     const [id, next] = pickCard(current, regional.length ? regional : candidates,
-      card => offerWeight(card, starter, skillPicks, campaignRegion));
+      card => offerWeight(card, classMatch ? undefined : starter, skillPicks, campaignRegion));
     offers.push(id);
     candidates = candidates.filter(card => card !== id);
     current = next;
   }
-  return offers;
+  return reserveStoryClassCard(offers, current, campaignRegion, blocked, classMatch, skillPicks, specialImbues, omitImbues);
 }
 
 /**
@@ -231,7 +274,7 @@ export function rollStoryPreviewOffers(
   seed: RngState,
   source: StoryRewardSource,
   campaignRegion: number,
-  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount, legendaryPoints = 0 }: StoryPreviewOptions = {}
+  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount, legendaryPoints = 0, classMatch, omitImbues = false }: StoryPreviewOptions = {}
 ): CardId[] {
   const odds = STORY_PREVIEW_CARD_ODDS[source];
   const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
@@ -239,7 +282,8 @@ export function rollStoryPreviewOffers(
     rarity,
     available: cardsOfRarity(rarity).filter(id =>
       !blocked.has(id) && (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= campaignRegion &&
-      (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id))
+      (!omitImbues || !isStorySpoilsImbue(id)) &&
+    (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id))
     ),
   }));
   const offers: CardId[] = [];
@@ -255,10 +299,10 @@ export function rollStoryPreviewOffers(
       for (const entry of choices) if (entry !== legendary) entry.weight *= 1 - shift / ordinaryWeight;
     }
     const [tier, next] = pickWeighted(current, choices);
-    const [id, afterCard] = pickCard(next, tier.available, card => offerWeight(card, starter, skillPicks, campaignRegion));
+    const [id, afterCard] = pickCard(next, tier.available, card => offerWeight(card, classMatch ? undefined : starter, skillPicks, campaignRegion));
     offers.push(id);
     tier.available = tier.available.filter(card => card !== id);
     current = afterCard;
   }
-  return offers;
+  return reserveStoryClassCard(offers, current, campaignRegion, blocked, classMatch, skillPicks, specialImbues, omitImbues);
 }

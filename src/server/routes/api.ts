@@ -7,7 +7,7 @@
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { HELL_RELICS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { randomUUID } from 'node:crypto';
 import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
@@ -298,7 +298,7 @@ api.post('/run/start', async (c) => {
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, cardRules: 1, progressionVersion: 2, conquestVersion: HELL_RELICS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: CLASS_SPOILS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, testVisit, requested, deck)
       ?? (testVisit && !requested.length ? await bindRunItems(userId, day, profile, undefined, requested, deck) : undefined);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
@@ -331,6 +331,11 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   const carried = saved && typeof saved === 'object' && 'carriedCards' in saved && isCarriedDeck(saved.carriedCards) ? saved.carriedCards : saved && typeof saved === 'object' && 'carriedCard' in saved && isCardId(saved.carriedCard) ? saved.carriedCard : undefined;
   const legacyProgression = !(saved && typeof saved === 'object' && 'progressionVersion' in saved && saved.progressionVersion === 2);
   const conquestVersion = saved && typeof saved === 'object' && 'conquestVersion' in saved && isConquestVersion(saved.conquestVersion) ? saved.conquestVersion : undefined;
+  if ((conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION) {
+    const starter = saved && typeof saved === 'object' && 'storyStarter' in saved ? saved.storyStarter : undefined;
+    const [chosen, ...rest] = body.actions.filter(action => action.type === 'starterDeck');
+    if (!isStarterName(starter) || !chosen || chosen.name !== starter || rest.length) return null;
+  }
   const xpStartWins = saved && typeof saved === 'object' && 'xpStartWins' in saved &&
     typeof saved.xpStartWins === 'number' && Number.isSafeInteger(saved.xpStartWins) && saved.xpStartWins >= 0 ? saved.xpStartWins : undefined;
   const legacyVigor = !(saved && typeof saved === 'object' && 'vigorVersion' in saved && saved.vigorVersion === 1);

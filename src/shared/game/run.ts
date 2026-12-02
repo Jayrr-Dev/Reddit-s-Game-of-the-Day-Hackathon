@@ -1,3 +1,4 @@
+import { CAMPAIGN_CARD_REGIONS } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { HEX_BOX } from './items.ts';
 import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
@@ -24,7 +25,7 @@ import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, all
 
 import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
-import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { CLASS_SPOILS_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { combatantBonuses } from './combatant.ts';
@@ -50,7 +51,7 @@ import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, pandoraTrade, type PandoraRun
 import { ringInventory, type ShopRingId } from './ringShop.ts';
 import { appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
 import { nextInt, pickDistinct, pickOne } from './rng.ts';
-import { cardOfferBonus, rollBossCardOffers, rollOffers, rollStoryPreviewOffers, type BossCardRarity } from './rewards.ts';
+import { cardOfferBonus, rollBossCardOffers, rollOffers, rollStoryPreviewOffers, isStorySpoilsImbue, matchesStoryRewardClass, type BossCardRarity } from './rewards.ts';
 import { isUniqueCard, isUniqueInDeck } from './unique.ts';
 import {
   CHAMPION_VICTORY_HEAL,
@@ -82,7 +83,7 @@ type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; resume?: CampPhase; 
 export type RunPhase =
   | { kind: 'route'; options: Stop[] }
   | { kind: 'combat'; stop: Stop; combat: CombatState }
-  | { kind: 'reward'; offers: CardId[]; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId; bossCardRarity?: BossCardRarity; sealsKingdom?: true }
+  | { kind: 'reward'; offers: CardId[]; source?: 'horde' | 'elite' | 'champion'; rerolled?: boolean; rerollLimit?: number; rerollsUsed?: number; previousOffers?: CardId[]; leveledUp?: boolean; levelsGained?: number; bonusImbue?: CardId; foundCards?: CardId[]; secretAftermath?: string; bossLoot?: BossEquipmentId; bossCardRarity?: BossCardRarity; sealsKingdom?: true }
   | { kind: 'grave' }
   | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[];
       worldPurchase?: SinWorldItemId;
@@ -235,6 +236,12 @@ const EMPTY_STATS: RunStats = {
   turns: 0,
 };
 
+export function rewardRerollsLeft(phase: Extract<RunState['phase'], { kind: 'reward' }>): number {
+  if (phase.bossCardRarity) return 0;
+  if (phase.rerollLimit === undefined) return phase.rerolled ? 0 : 1;
+  return Math.max(0, phase.rerollLimit - (phase.rerollsUsed ?? 0));
+}
+
 // --- CREATION ---
 
 /** Owned shop rings are part of the trusted run baseline, not a player action. */
@@ -246,6 +253,8 @@ const initialCharacter = (ringProgress: RingProgress | undefined, wins: number, 
 /** The start of the day's run: full HP, starter deck, first crossroads. */
 export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt = 0, wins = 0,
   shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = [], localMaps = false, spoilsFive = false, hellGiftKey?: string): RunState => {
+  const character = initialCharacter(ringProgress, wins, shopRings, legacyProgression, xpStartWins, bonusXp);
+  if ((conquestVersion ?? 0) < CLASS_SPOILS_CONQUEST_VERSION) character.equipment.legacyTravelersDraw = true;
   const carriedCards = typeof carried === 'string' ? [carried] : carried ? [...carried] : [];
   const maxHp = PLAYER_MAX_HP + (pandoraEffect === 'lasting-vigor' ? PANDORA_MAX_HP_GAIN : pandoraEffect === 'brittle-blood' ? -PANDORA_MAX_HP_LOSS : 0);
   return {
@@ -258,7 +267,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   ...(pandoraEffect && { pandoraEffect, baseMaxHp: maxHp }),
   dailyKey,
   stop: 1,
-  character: { ...initialCharacter(ringProgress, wins, shopRings, legacyProgression, xpStartWins, bonusXp), ...(legacyVigor && { legacyVigor: true }) },
+  character: { ...character, ...(legacyVigor && { legacyVigor: true }) },
   hp: (pandoraEffect === 'half-life' || pandoraEffect === 'half-life-double-gold') ? Math.ceil(maxHp / 2) : maxHp,
   maxHp,
   deck: appendCarriedCards(STARTER_DECK, carriedCards),
@@ -469,7 +478,8 @@ const settleCombat = (
     }, { type: 'areaCamp', choice: 'explore', room: branchCombat.room, ...(branchCombat.chooseReward && {chooseReward:true}),
       ...(branchCombat.eventLibrary && {eventLibrary:true}), ...(branchCombat.shopMap && {shopMap:true}), ...(branchCombat.worldStock && {worldStock:true}), ...(branchCombat.curatedEvents && {curatedEvents:true}) });
   }
-  const bonusImbue = copies && isChampion && nextInt(stopSeed(state.dailyKey, 'champion-imbue-drop', state.stop), 100)[0] < 35
+  const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
+  const bonusImbue = !classSpoils && copies && isChampion && nextInt(stopSeed(state.dailyKey, 'champion-imbue-drop', state.stop), 100)[0] < 35
     ? pickOne(stopSeed(state.dailyKey, 'champion-imbue-card', state.stop), IMBUE_CARDS)[0] : undefined;
   const secretVictory = battle?.finish === 'secret-boss' && state.secretProgress;
   const secretIndex = regionIndexOf(state.stop);
@@ -480,7 +490,8 @@ const settleCombat = (
     ...(isSinId(finalSin) && { defeatedSins: [...new Set([...(secretVictory.defeatedSins ?? []), finalSin])] }),
   } : state.secretProgress;
   const rare = secretVictory && pickDistinct(stopSeed(state.dailyKey, 'secret-reward', state.stop),
-    cardsOfRarity('rare').filter(id => !isUniqueInDeck(rewardedDeck, id)), 1)[0][0];
+    cardsOfRarity('rare').filter(id => !isUniqueInDeck(rewardedDeck, id) && (!classSpoils ||
+      (!isStorySpoilsImbue(id) && (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= secretIndex))), 1)[0][0];
   const aftermath = secretVictory && secretAftermath(secretIndex);
   if (area?.site.kind === 'secret' && battle?.finish !== 'secret-boss' && area.battle + 1 < area.battles.length) {
     return beginAreaBattle({ ...state, hp: combat.player.hp, deck: rewardedDeck, stats,
@@ -494,19 +505,26 @@ const settleCombat = (
     : undefined;
   const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
   const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0);
+  const classMatch = classSpoils ? state.rewardStarter : undefined;
   const offers = bossCardRarity
     ? rollBossCardOffers(rewardSeed, bossCardRarity, regionIndexOf(state.stop), {
-        starter: state.rewardStarter, skillPicks: state.character.skillPicks, deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies,
+        starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
+        deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, ...(classMatch && rare && { exclude: [rare] }),
       offerCount: OFFER_SIZE + offerBonus,
       })
     : storyPreview
     ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
-        exclude: rare ? [rare] : [], starter: state.rewardStarter, skillPicks: state.character.skillPicks,
+        exclude: rare ? [rare] : [], starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
         deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
-        offerCount: (state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
+        offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
       })
     : rollOffers(rewardSeed, source, [], state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes,
         (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus);
+  let rewardOffers = rare ? [rare, ...offers.filter(id => id !== rare)].slice(0, offers.length) : offers;
+  if (rare && classMatch && !rewardOffers.some(id => matchesStoryRewardClass(id, classMatch))) {
+    const classCard = offers.find(id => matchesStoryRewardClass(id, classMatch));
+    if (classCard && rewardOffers.length) rewardOffers = [...rewardOffers.slice(0, -1), classCard];
+  }
   const isFinale = area?.site.kind === 'capital' && isRegionBoss && isLastRegion(state.stop);
   const bossLoot = (state.conquestVersion ?? 0) >= 5 ? rollBossEquipment(battle,
     stopSeed(state.dailyKey, 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
@@ -527,7 +545,8 @@ const settleCombat = (
       ...(campaignXp !== undefined && { xp: campaignXp }), ...(bossGoldPenalty && { bossGoldPenalty }),
       ...(spoils.battleGoldPercent && { artifactGoldPercent: spoils.battleGoldPercent }) }],
     phase: isFinale && !bossCardRarity ? { kind: 'sealing', source: 'champion', ...(bossLoot && { bossLoot: bossLoot.id }) }
-      : { kind: 'reward', offers: rare ? [rare, ...offers.filter(id => id !== rare)].slice(0, offers.length) : offers,
+      : { kind: 'reward', offers: rewardOffers,
+        ...(classSpoils && storyPreview && !bossCardRarity && !aftermath && { rerollLimit: 1 + equipmentValue(character.equipment, 'rewardRerolls') }),
         ...(aftermath && { secretAftermath: aftermath, rerolled: true }),
         ...(bossCardRarity && { bossCardRarity }),
         ...(isFinale && { sealsKingdom: true }),
@@ -1159,7 +1178,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       return state;
     case 'starterDeck':
       return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCard && validStarter(action.name, action.cards)
-        ? { ...state, ...(action.favorStarter && {rewardStarter: action.name}), deck: appendCarriedCards(action.cards, state.carriedCards ?? []) } : state;
+        ? { ...state, ...((action.favorStarter || (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION) && { rewardStarter: action.name }), deck: appendCarriedCards(action.cards, state.carriedCards ?? []) } : state;
     case 'skillPath':
     case 'buySkill':
     case 'saveTraits': {
@@ -1196,7 +1215,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       if (action.hellArtifact) {
         const themed = (state.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION;
         if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck,
-          (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION)
+          (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION)
           .some(gift => gift.id === action.hellArtifact))) return state;
         if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }
@@ -1261,21 +1280,27 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         ? settleCombat(state, phase.stop, move(phase.combat, moveIdOf(action)))
         : state;
     case 'rerollReward': {
-      if (phase.kind !== 'reward' || phase.rerolled || phase.bossCardRarity) return state;
+      if (phase.kind !== 'reward' || !rewardRerollsLeft(phase)) return state;
       const battle = state.area?.battles[state.area.battle];
-      const rewardSeed = stopSeed(state.dailyKey, state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll', state.stop);
+      const rerollsUsed = phase.rerollsUsed ?? 0;
+      const rerollKey = state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll';
+      const rewardSeed = stopSeed(state.dailyKey, rerollsUsed ? rerollKey + ':' + rerollsUsed : rerollKey, state.stop);
+      const excluded = [...(phase.previousOffers ?? []), ...phase.offers];
       const source = phase.source ?? 'horde';
       const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
       const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0);
+      const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
+      const classMatch = classSpoils ? state.rewardStarter : undefined;
       const offers = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
         ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
-            exclude: phase.offers, starter: state.rewardStarter, skillPicks: state.character.skillPicks,
+            exclude: excluded, starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
             deck: runOwnedCards(state), specialImbues: !!state.deckImbues, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
-            offerCount: (state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
+            offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
           })
         : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
             !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus);
-      return { ...state, phase: { ...phase, offers, rerolled: true } };
+      return { ...state, phase: { ...phase, offers, rerolled: true,
+        ...(phase.rerollLimit !== undefined && { rerollsUsed: rerollsUsed + 1, previousOffers: excluded }) } };
     }
     case 'pickCard':
       return phase.kind === 'reward' || phase.kind === 'altar'

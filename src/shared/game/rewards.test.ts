@@ -2,12 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CAMPAIGN_CARD_REGIONS, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard } from './cards.ts';
 import { IMBUE_CARDS } from './carryCards.ts';
-import { conquestStops, buildAreaBattles } from './conquestAreas.ts';
+import { CLASS_SPOILS_CONQUEST_VERSION, conquestStops, buildAreaBattles } from './conquestAreas.ts';
+import { starterDeck, starterNames } from './starters.ts';
+import { decksetOwnerOf } from './decksetCatalog.ts';
 import { createHeroUnit } from './combat.ts';
 import { drawPandoraCard, PANDORA_CARD_TIERS, shopCardRarity } from './ringShop.ts';
-import { createRun, runReducer } from './run.ts';
+import { createRun, rewardRerollsLeft, runReducer } from './run.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
-import { rollOffers, rollStoryPreviewOffers, STORY_PREVIEW_CARD_ODDS } from './rewards.ts';
+import { isStorySpoilsImbue, matchesStoryRewardClass, rollBossCardOffers, rollOffers, rollStoryPreviewOffers, STORY_PREVIEW_CARD_ODDS } from './rewards.ts';
 
 void test('Story preview uses the proposed five-tier odds when all tiers have eligible cards', () => {
   assert.deepEqual(Object.values(STORY_PREVIEW_CARD_ODDS), [
@@ -141,5 +143,71 @@ void test('Clearing an actual V4 skirmish uses Normal preview odds from its vict
     const seed = stopSeed(day, 'reward:area:0', stopNumber);
     assert.deepEqual(next.phase.offers,
       rollStoryPreviewOffers(seed, 'horde', regionIndexOf(stopNumber), { deck: initial.deck, ...(spoilsFive && { offerCount: 5 }) }));
+  }
+});
+
+void test('v18 class rolls use authored deck sets, regional pools and no Imbues', () => {
+  let utilityOffered = false;
+  for (const starter of starterNames) for (const region of [0, 3, 8]) {
+    for (const source of ['horde', 'elite', 'champion'] as const) for (let seed = 0; seed < 35; seed++) {
+      const options = { classMatch: starter, omitImbues: true };
+      const first = rollStoryPreviewOffers(seed, source, region, options);
+      const second = rollStoryPreviewOffers(seed + 80, source, region, { ...options, exclude: first });
+      for (const offers of [first, second]) {
+        assert.equal(offers.length, 3);
+        assert.equal(new Set(offers).size, 3);
+        assert.ok(offers.some(card => matchesStoryRewardClass(card, starter)));
+        assert.ok(offers.every(card => (CAMPAIGN_CARD_REGIONS[card] ?? -1) <= region && !isStorySpoilsImbue(card)));
+        utilityOffered ||= offers.some(card => getCard(card).type === 'utility' && decksetOwnerOf(card) === 'otherSet');
+      }
+      assert.ok(second.every(card => !first.includes(card)));
+    }
+  }
+  assert.ok(utilityOffered);
+  for (const card of ['lifeThread', 'mendingWax', 'wardScript'] as const) assert.ok(isStorySpoilsImbue(card));
+});
+
+void test('a region-zero Legendary boss keeps two Legendary slots when Archer needs one Epic', () => {
+  const offers = rollBossCardOffers(12, 'legendary', 0, { classMatch: 'Archer', omitImbues: true });
+  assert.equal(offers.length, 3);
+  assert.equal(offers.filter(id => getCard(id).rarity === 'legendary').length, 2);
+  const classCard = offers.find(id => matchesStoryRewardClass(id, 'Archer'))!;
+  assert.equal(getCard(classCard).rarity, 'epic');
+  assert.ok(offers.every(id => (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= 0 && !isStorySpoilsImbue(id)));
+});
+
+void test('v18 live victory preserves the chosen class through both Traveler rerolls', () => {
+  const day = '2026-11-29';
+  const opened = createRun(day, undefined, undefined, undefined, undefined, undefined, 1,
+    undefined, undefined, CLASS_SPOILS_CONQUEST_VERSION);
+  const initial = runReducer(opened, { type: 'starterDeck', cards: starterDeck('Hexer'), name: 'Hexer' });
+  assert.equal(initial.rewardStarter, 'Hexer');
+  const stop = conquestStops(day, 14)[0]!;
+  const site = stop.site!;
+  const battle = buildAreaBattles(site, day, 14, 0, CLASS_SPOILS_CONQUEST_VERSION)[0]!;
+  const picked = runReducer(createRun(day), { type: 'chooseStop', option: 0 });
+  assert.equal(picked.phase.kind, 'combat');
+  const hero = { ...createHeroUnit('squire', 1, 1), hp: 1, row: 'front' as const, col: 1 };
+  for (const amulet of [null, 'travelers-amulet']) {
+    const character = { ...initial.character, equipment: { ...initial.character.equipment, amulet } };
+    let next = runReducer({ ...initial, character, stop: 14,
+      area: { site, stop, battles: [battle], battle: 0, wave: battle.waves.length - 1 },
+      phase: { kind: 'combat', stop, combat: { ...picked.phase.combat, player: { ...picked.phase.combat.player, equipment: character.equipment }, heroes: [hero], hand: ['backhand'], energy: 5 } },
+    }, { type: 'playCard', handIndex: 0, targetUid: hero.uid });
+    if (next.area?.respite) next = runReducer(next, { type: 'battleRespite', choice: 'rest' });
+    const expected = amulet ? 2 : 1;
+    const seen = new Set();
+    for (let remaining = expected; remaining >= 0; remaining--) {
+      assert.equal(next.phase.kind, 'reward');
+      assert.equal(rewardRerollsLeft(next.phase), remaining);
+      assert.equal(next.phase.offers.length, 3);
+      assert.ok(next.phase.offers.some(id => matchesStoryRewardClass(id, 'Hexer')));
+      assert.ok(next.phase.offers.every(id => !seen.has(id) && !isStorySpoilsImbue(id)));
+      next.phase.offers.forEach(id => seen.add(id));
+      // Swapping gear after victory never affects the snapshotted reroll limit.
+      next = { ...next, character: { ...next.character, equipment: { ...next.character.equipment, amulet: amulet ? null : 'travelers-amulet' } } };
+      if (!remaining) assert.equal(runReducer(next, { type: 'rerollReward' }), next);
+      else next = runReducer(next, { type: 'rerollReward' });
+    }
   }
 });

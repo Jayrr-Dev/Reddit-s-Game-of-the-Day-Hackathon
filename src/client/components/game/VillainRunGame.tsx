@@ -4,6 +4,7 @@
 // input as a RunAction; this component never changes game state itself.
 // ===================================================================
 
+import { rewardRerollsLeft } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { playSound } from '../../lib/gameAudio';
@@ -135,8 +136,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           foundItem={runId && phase.source ? appleAtVictory(runId, run.stop, phase.source, run.area?.battle) : undefined}
           goldReward={goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent) : undefined}
           xpReward={run.goldVictories.at(-1)?.waves ? XP_PER_VICTORY * battleRewardMultiplier(run.goldVictories.at(-1)?.waves) : undefined}
-          rerolls={phase.rerolled || phase.bossCardRarity ? 0 : 1}
-          subtitle={phase.bossCardRarity
+          rerolls={rewardRerollsLeft(phase)}
+          subtitle={phase.bossCardRarity && phase.offers.every(id => getCard(id).rarity === phase.bossCardRarity)
             ? `Choose one ${phase.bossCardRarity === 'legendary' ? 'Legendary' : 'Epic'} card for your deck.`
             : phase.secretAftermath ?? (phase.foundCards?.length || phase.bonusImbue
             ? 'Found: ' + [...(phase.foundCards ?? []), ...(phase.bonusImbue ? [phase.bonusImbue] : [])].map(id => getCard(id).name).join(', ') + '. Choose one more card.'
