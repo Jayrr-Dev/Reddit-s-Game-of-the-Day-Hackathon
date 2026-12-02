@@ -291,13 +291,6 @@ const EntryButton = ({
   <button
     type="button"
     onClick={onPick}
-    onKeyDown={event => {
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-      const badges = event.currentTarget.querySelector('.training-deckset-keywords');
-      if (!badges || badges.scrollHeight <= badges.clientHeight) return;
-      event.preventDefault();
-      badges.scrollBy({ top: (event.key === 'ArrowDown' ? 1 : -1) * 24 });
-    }}
     aria-pressed={isActive}
     className="training-entry"
   >
@@ -645,7 +638,7 @@ export const TrainingDeckDialog = ({
   );
   return (
     <ModalDialog title="Change Deck" isWide onDismiss={onClose} actions={<Button variant="menu" onClick={onClose}>Close</Button>}>
-      <div className="training-entries" data-training-tab="decks">
+      <div className="training-entries training-deck-dialog-entries" data-training-tab="decks">
         {isLimited(choices.access) && (
           <EntryButton entry={{ id: 'all', name: 'Unlocked cards' }} preview={null}
             isActive={!choices.activeCustomId} onPick={() => { choices.onPickDeck('all'); onClose(); }} />

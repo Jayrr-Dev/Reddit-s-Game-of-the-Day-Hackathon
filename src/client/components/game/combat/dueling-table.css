@@ -1200,6 +1200,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* The Change Deck modal body is the only scroll surface here. */
+.training-deck-dialog-entries {
+  overflow: visible;
+  overscroll-behavior: auto;
+}
 /* Scale this catalog independently of the compact Developer Tools grid. */
 .training-picker > .training-entries {
   flex: 1;
@@ -1460,12 +1465,7 @@
   --keyword-gap: 0.25rem;
   align-content: start;
   gap: var(--keyword-gap);
-  max-block-size: calc(4 * var(--keyword-row) + 3 * var(--keyword-gap));
-  overflow: hidden auto;
   min-inline-size: 0;
-  touch-action: pan-y;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-edge) transparent;
 }
 .training-deckset-keywords > span:not(.sr-only) {
   box-sizing: border-box;
