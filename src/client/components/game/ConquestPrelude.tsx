@@ -17,7 +17,7 @@ import { AtlasArtifacts } from './AtlasArtifacts';
 import { HellGiftOffers } from './HellGiftOffers';
 import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import { SpeechBubble } from '../ui/SpeechBubble';
-import { SPEECH_EXIT_MS, TypedSpeechText } from '../ui/TypedSpeechText';
+import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../ui/TypedSpeechText';
 import { HELL_ARTIFACTS, hellGiftOffers, hellGiftSeed, isHellArtifact, pickHellHost, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 import { HELL_HOSTS as HOSTS, openingLairPlate } from '../../content/sinScenes';
 import { hellOpeningFollowUp, hellOpeningImpatientLine, hellOpeningLine } from '../../../shared/game/sinOpeningDialogue';
@@ -273,6 +273,9 @@ export function ConquestMap({
     setSelected(undefined);
     setShowWorld(true);
   };
+  const carriedArtifacts = runControls?.run.artifacts;
+  const visibleArtifacts = carriedArtifacts?.length ? carriedArtifacts : isHellArtifact(gift) ? [gift] : undefined;
+  const standaloneArtifacts = (runControls?.run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   const withHud = (content: ReactNode, location?: string) => !runControls || readOnly ? content : (
     <div className="run-board relative flex h-full w-full flex-col overflow-hidden">
       <RunHud run={runControls.run} location={location} onMainMenu={runControls.onMainMenu}
@@ -282,7 +285,7 @@ export function ConquestMap({
         onOpenWorldMap={goToWorld} onOpenRegionMap={goToRegion} mapToolsRef={setMapToolbar} />
       <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
       {sheet && <BattleCharacterSheet initialPage={sheet} runStats={runControls.run.stats} deck={runControls.run.deck}
-        artifacts={runControls.run.artifacts} character={runControls.run.character}
+        artifacts={visibleArtifacts} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
         vitals={{ hp: runControls.run.hp, maxHp: runControls.run.maxHp }}
         onAction={runControls.onAction} onClose={() => setSheet(undefined)} />}
     </div>
@@ -334,9 +337,7 @@ export function ConquestMap({
       }}>World map</button>
     </div>}
     {!readOnly && (isCampaign || runControls) && !showWorld && <AtlasSettings view={mapHandoff} />}
-    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts standalone={(runControls.run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} artifacts={
-      runControls.run.artifacts?.length ? runControls.run.artifacts : isHellArtifact(gift) ? [gift] : []
-    } />}
+    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts standalone={standaloneArtifacts} artifacts={visibleArtifacts} />}
     {showWorld && <WorldAtlas current={regionIndexOf(runStop)} showBack={!runControls}
       controls={<AtlasSettings view={mapHandoff} />}
       {...(isAdmin && { onVisit: (index: number) => {
@@ -472,20 +473,28 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const chosen = offers.find(offer => offer.id === selected);
   const showingLair = !accepted || (accepted !== 'accepted' && !offers.some(offer => offer.id === accepted));
   const sceneKey = host.id + ':' + sceneSeed;
+  const followUpLine = hellOpeningFollowUp(host.id);
   const [linger, setLinger] = useState<{ scene: string; beat: 0 | 1 | 2; leaving?: boolean }>();
   useEffect(() => {
     if (!showingLair) return;
-    const exitMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SPEECH_EXIT_MS;
-    const transitions = [[10_000, 0, 1], [23_000, 1, 2]] as const;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const exitMs = reducedMotion ? 0 : SPEECH_EXIT_MS;
+    const quietMs = 3_500;
+    const readableMs = (line: string) => (reducedMotion ? 0 : typedSpeechDuration(line))
+      + 13_000 + Math.max(0, line.length - 65) * 38;
+    const firstFadeAt = readableMs(openingLine);
+    const loreAt = firstFadeAt + exitMs + quietMs;
+    const loreFadeAt = loreAt + readableMs(followUpLine);
+    const transitions = [[firstFadeAt, 0, 1], [loreFadeAt, 1, 2]] as const;
     const timers = transitions.flatMap(([at, previous, next]) => [
       window.setTimeout(() => setLinger({ scene: sceneKey, beat: previous, leaving: true }), at),
-      window.setTimeout(() => setLinger({ scene: sceneKey, beat: next }), at + exitMs + (exitMs > 0 ? 180 : 0)),
+      window.setTimeout(() => setLinger({ scene: sceneKey, beat: next }), at + exitMs + quietMs),
     ]);
     return () => timers.forEach(timer => window.clearTimeout(timer));
-  }, [sceneKey, showingLair]);
+  }, [sceneKey, showingLair, openingLine, followUpLine]);
   const leavingSpeech = linger?.scene === sceneKey && linger.leaving;
   const visibleSpeech = linger?.scene !== sceneKey || linger.beat === 0 ? openingLine : linger.beat === 1
-    ? hellOpeningFollowUp(host.id)
+    ? followUpLine
     : hellOpeningImpatientLine(host.id, sceneSeed);
   if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
     onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;
