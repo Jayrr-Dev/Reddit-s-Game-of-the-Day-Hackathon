@@ -337,7 +337,7 @@ const FightPrompt = ({
   showMoves: boolean;
   /** Backdrop for the Sprite tab. */
   terrain: string | undefined;
-  onFight: (storyMight?: number) => void;
+  onFight: (storyMight?: number, region?: number) => void;
   onBack: () => void;
 }) => {
   const [heroId] = scenario.heroIds;
@@ -349,16 +349,17 @@ const FightPrompt = ({
   const [picked, pickEncounter] = useState(0);
   const preview = campaign[picked] ?? relocatedSinPreview(scenario);
   const might = preview?.might;
+  const region = preview?.region ?? scenario.region ?? (isSoloUnit ? trainingUnitRegion(heroId) : undefined);
   const backdrop = heroId !== undefined && (isSoloUnit || preview) ? unitPreviewBackdrop(heroId, preview, terrain) : terrain;
   const isAdmin = useIsAdmin();
-  const summary = isSoloUnit ? soloUnitSummary(heroId, might) : scenario.blurb;
+  const summary = isSoloUnit ? soloUnitSummary(heroId, might, region) : scenario.blurb;
   const context = heroId !== undefined && (isSoloUnit || preview) && <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
     {campaign.length > 1 ? <select aria-label="Unit encounter" value={picked}
       onChange={event => pickEncounter(Number(event.target.value))}
       className="max-w-full rounded border border-current/30 bg-surface px-2 py-1 text-current">
       {campaign.map((entry, index) => <option key={entry.label} value={index}>{entry.label}</option>)}
     </select> : <span>{preview?.label ?? 'Base training'}</span>}
-    {isAdmin && <UnitPowerBadge heroId={heroId} might={might} encounter={preview?.label} />}
+    {isAdmin && <UnitPowerBadge heroId={heroId} might={might} region={region} encounter={preview?.label} />}
   </div>;
   // A unit's info pins its blurb and tabs on top; only the tab's view scrolls.
   return (
@@ -367,11 +368,11 @@ const FightPrompt = ({
       header={isUnitInfo && <>{summary}<UnitIdentity heroId={heroId} />{context}<UnitInfoTabs tab={tab} onTab={setTab} /></>}
       confirmLabel="Fight"
       cancelLabel={showMoves ? 'Close' : 'Not now'}
-      onConfirm={() => onFight(might)}
+      onConfirm={() => onFight(might, region)}
       onCancel={onBack}
     >
       {isUnitInfo
-        ? <UnitInfoPanel heroId={heroId} tab={tab} might={might} renderSprite={(action) => <ScenarioPreview scenario={scenario} terrain={backdrop} action={action} />} />
+        ? <UnitInfoPanel heroId={heroId} tab={tab} might={might} region={region} renderSprite={(action) => <ScenarioPreview scenario={scenario} terrain={backdrop} action={action} />} />
         : <>{summary}{context}</>}
     </ConfirmDialog>
   );
@@ -461,14 +462,15 @@ const ScenarioEntry = ({
   const arena = bossArenaOf(scenario.heroIds);
   const [heroId] = scenario.heroIds;
   const preview = isUnit && heroId !== undefined ? trainingPreviews(heroId)[0] : relocatedSinPreview(scenario);
-  const blurb = preview && heroId !== undefined ? soloUnitSummary(heroId, preview.might) : scenario.blurb;
+  const blurb = (isUnit || preview) && heroId !== undefined
+    ? soloUnitSummary(heroId, preview?.might, preview?.region ?? trainingUnitRegion(heroId)) : scenario.blurb;
   const card = (
     <EntryButton
       entry={{ ...scenario, blurb, nameClass: TIER_NAME_CLASS[tier] }}
       details={isUnit && heroId !== undefined ? <UnitIdentity heroId={heroId} /> : undefined}
       footer={isAdmin && (isUnit
-        ? heroId !== undefined && <UnitPowerBadge heroId={heroId} might={preview?.might} encounter={preview?.label} inFooter />
-        : <ScenarioPowerBadge heroIds={scenario.heroIds} might={preview?.might} />)}
+        ? heroId !== undefined && <UnitPowerBadge heroId={heroId} might={preview?.might} region={preview?.region ?? trainingUnitRegion(heroId)} encounter={preview?.label} inFooter />
+        : <ScenarioPowerBadge heroIds={scenario.heroIds} might={preview?.might} region={preview?.region ?? scenario.region} />)}
       preview={
         <ScenarioPreview scenario={scenario} terrain={isUnit && heroId !== undefined
           ? unitPreviewBackdrop(heroId, preview, MAP_IMAGES[terrainIndex])
@@ -684,7 +686,7 @@ export const ScenarioPicker = ({
   activeCustomId: string | null;
   onPickCustom: (id: string) => void;
   onSaveCustom: (name: string, cards: CardId[], id?: string) => void;
-  onPickScenario: (scenario: SandboxScenario, storyMight?: number) => void;
+  onPickScenario: (scenario: SandboxScenario, storyMight?: number, region?: number) => void;
   onPickDeck: (deckId: SandboxDeckId) => void;
   /** Plays a boss arena's theme from the speaker on its card. */
   themePreview: ThemePreviewControls;
@@ -717,7 +719,7 @@ export const ScenarioPicker = ({
           scenario={pending}
           showMoves={isShowingMoves}
           terrain={bossArenaOf(pending.heroIds)?.image ?? MAP_IMAGES[terrainIndex]}
-          onFight={(might) => { setPending(null); onPickScenario(pending, might); }}
+          onFight={(might, region) => { setPending(null); onPickScenario(pending, might, region); }}
           onBack={() => setPending(null)}
         />
       )}

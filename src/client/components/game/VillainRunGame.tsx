@@ -8,7 +8,8 @@ import { rewardRerollsLeft } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { playSound } from '../../lib/gameAudio';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createBattleMusicContinuity } from '../../lib/mapAudio';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { traitPointsAvailable, xpToNextLevel, type CharacterState } from '../../../shared/game/character';
 import { skillPointsLeft } from '../../../shared/game/skills';
 import { Button } from '../ui/Button';
@@ -71,6 +72,7 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 /** The body for the current phase. */
 const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, respiteActive }: VillainRunGameProps & { mapToolbar?: HTMLElement | null; respiteActive?: boolean }) => {
   const { phase } = run;
+  const musicContinuity = useMemo(createBattleMusicContinuity, [run.attempt, run.stop, run.area?.battle]);
 
   switch (phase.kind) {
     case 'sin-curio':
@@ -100,6 +102,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       return (
         <CombatView
           key={run.stop + ':' + (area?.battle ?? 0) + (storyResets ? ':' + (area?.wave ?? 0) : '')}
+          musicContinuity={musicContinuity}
           combat={phase.combat}
           hasFollowingWave={!!(battle && area && area.wave + 1 < battle.waves.length)}
           wavePending={area?.wavePending === true || !!area?.respite}

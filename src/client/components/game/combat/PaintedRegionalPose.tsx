@@ -14,6 +14,10 @@ const atlases = import.meta.glob('../../../assets/heroes/regions-poses/*.webp', 
 
 function poseOf(id: HeroId, action: HeroAction | null | undefined) {
   if (!action || action.isCharging) return undefined;
+  if (id === 'maren') {
+    if (action.moveName === 'Sanctuary') return 'raise';
+    if (action.moveName === 'Holy Fire' || action.moveName === 'Smite the Wicked') return 'attack';
+  }
   if (id === 'abbess' && (action.moveName === 'Sanctuary' || action.moveName === 'Absolution')) return 'raise';
   if (id === 'valen' && (action.style === 'magic' || action.moveName === 'Brand of Light')) return 'raise';
   if (action.style !== 'support') return 'attack';

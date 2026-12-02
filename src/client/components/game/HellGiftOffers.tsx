@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
-import { HELL_ARTIFACTS, hellGiftOffers, type HellArtifactId } from '../../../shared/game/hellArtifacts';
+import { HELL_ARTIFACTS, hellGiftOffers, legendaryGiftDrawPenalty, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 import type { CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
 import { ArtifactIllustration } from './ArtifactIllustration';
@@ -22,12 +22,13 @@ export function previewFor(offer: Offer, standalone = false): Preview {
 }
 
 /** Only explicit costs and removal conditions are marked as drawbacks. */
-export function GiftEffects({ offer }: { offer: Offer }) {
+export function GiftEffects({ offer, legendaryDrawTrade = false }: { offer: Offer; legendaryDrawTrade?: boolean }) {
   const trade = "price" in offer;
   const conditional = offer.id === "sloth-oath" || offer.id === "lust-blood-toll";
   const parts = trade ? offer.detail.split(/(?<=\.) /, 2)
     : conditional ? offer.detail.split('; ', 2)
-    : 'cards' in offer ? ['Add ' + offer.name + ' to your run deck.'] : [offer.detail];
+    : 'cards' in offer ? ['Add ' + offer.name + ' to your run deck.',
+        ...(legendaryDrawTrade && legendaryGiftDrawPenalty(offer) ? ['1 Draw per turn for this run.'] : [])] : [offer.detail];
   return <span className="hell-gift-effects">
     {parts.map((text, index) => <span key={text} className="hell-gift-effect" data-drawback={index > 0 || undefined}>
       <span className="hell-gift-effect-sign" aria-hidden="true">{index === 0 ? "+" : "−"}</span>
@@ -58,7 +59,8 @@ function GiftPreview({ id, name, preview }: { id: string; name: string; preview:
 }
 
 /** Pointer and keyboard can explore gifts; clicking pins the preview and selects the offer. */
-export function HellGiftOffers({ offers, themed, standalone = false, selected, onSelect }: {
+export function HellGiftOffers({ offers, themed, standalone = false, selected, onSelect, legendaryDrawTrade = false }: {
+  legendaryDrawTrade?: boolean;
   offers: readonly Offer[]; themed: boolean; standalone?: boolean; selected: HellArtifactId | undefined;
   onSelect: (id: HellArtifactId) => void;
 }) {
@@ -114,7 +116,7 @@ export function HellGiftOffers({ offers, themed, standalone = false, selected, o
           }}>
           <span className="sin-artifact-icon" style={{ color: offer.color }}>{object ? <ArtifactIllustration id={offer.id} className="hell-gift-object-thumb" size={29} /> : <HellGiftSeal gift={offer.id} />}</span>
           <span><strong>{name}{themed && <span className="sin-artifact-kind">{curse ? 'Curse' : object ? 'Artifact' : 'Card'}</span>}</strong>
-            <GiftEffects offer={offer} /></span>
+            <GiftEffects offer={offer} legendaryDrawTrade={legendaryDrawTrade} /></span>
         </button>
         {open && <GiftPreview id={id} name={name} preview={preview} />}
       </li>;

@@ -18,7 +18,7 @@ void test('regional training lists contain every unit once, in campaign order', 
 
 void test('unit card labels distinguish race from combat style', () => {
   assert.deepEqual(trainingUnitLabels('elfBladedancer'), { race: 'Elf', style: 'Rogue' });
-  assert.deepEqual(trainingUnitLabels('dwarfMusketeer'), { race: 'Dwarf', style: 'Ranged' });
+  assert.deepEqual(trainingUnitLabels('dwarfMusketeer'), { race: 'Dwarf', style: 'Sniper' });
   assert.deepEqual(trainingUnitLabels('shieldmaiden'), { race: 'Human', style: 'Tank' });
   assert.deepEqual(trainingUnitLabels('hedgeWizard'), { race: 'Human', style: 'Mage' });
   for (const id of ALL_HERO_IDS) {

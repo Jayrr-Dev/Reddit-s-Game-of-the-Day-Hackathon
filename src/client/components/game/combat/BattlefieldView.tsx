@@ -157,6 +157,16 @@ export const BattlefieldView = memo(function BattlefieldView({
   fieldObjects, fieldWindupUids, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
+  // Measure the visible combat field, not the whole page or the sprite.
+  useLayoutEffect(() => {
+    const stage = fieldRef.current;
+    if (!stage) return;
+    const measure = () => stage.style.setProperty('--combat-field-height', stage.clientHeight + 'px');
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
   const tapHeroRef = useRef(onTapHero);
   useLayoutEffect(() => { tapHeroRef.current = onTapHero; }, [onTapHero]);
   // Pointer frames can change aim without replacing every hero's event handler.

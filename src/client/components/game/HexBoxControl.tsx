@@ -11,7 +11,7 @@ import { CardView } from './CardView';
 import './hexBox.css';
 
 export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal }: {
-  runId: string; actions: RunAction[]; deck: CardId[]; blocked: readonly CardId[]; found: boolean;
+  runId: string; actions: RunAction[]; deck: CardId[]; blocked: readonly number[]; found: boolean;
   onSeal: (action: SealHexBoxAction) => void;
 }) {
   const [count, setCount] = useState(0);
@@ -36,7 +36,7 @@ export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal }: 
 
   const close = () => { if (!saving) { setOpen(false); setSelected(undefined); setError(undefined); } };
   const seal = async () => {
-    if (saving || selected === undefined || !deck[selected] || blocked.includes(deck[selected])) return;
+    if (saving || selected === undefined || !deck[selected] || blocked.includes(selected)) return;
     setSaving(true); setError(undefined);
     try {
       const result = await apiClient.openHexBox({ runId, actions, index: selected });
@@ -63,7 +63,7 @@ export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal }: 
       <div className="hex-box-deck">
         {deck.map((cardId, index) => {
           const full = album.filter(card => card.cardId === cardId).length >= ALBUM_COPY_CAP;
-          const gift = blocked.includes(cardId);
+          const gift = blocked.includes(index);
           return <CardView key={index} cardId={cardId} size="offer" selected={selected === index}
             onClick={() => setSelected(index)} isDisabled={saving || full || gift} disabledReason={gift ? 'Gift from Hell: this run only' : full ? 'Album already has two copies' : undefined}
             label={(full ? 'Album is full for ' : 'Seal ') + getCard(cardId).name + ', deck card ' + (index + 1)} />;

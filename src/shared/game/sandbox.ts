@@ -13,8 +13,8 @@ import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
 import { characterBonuses, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
-import { createHeroUnit, drawCards, combatOutcome, endTurn, finishPlayerTurn, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
-import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, unitTypeOf, type HeroId } from './heroes.ts';
+import { createHeroUnit, drawCards, combatOutcome, endTurn, finishPlayerTurn, passivesOf, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
+import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, heroArchetypeOf, unitTypeOf, type HeroId } from './heroes.ts';
 import { move } from './movement.ts';
 import { nextInt, pickWeighted, type RngState } from './rng.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS, PLAYER_MAX_HP } from './rules.ts';
@@ -480,9 +480,9 @@ export const groupUnitsByUnitType = (heroIds: readonly HeroId[] = ALL_HERO_IDS):
  * It starts in its home line, like the scenarios do; the blurb names
  * that line so the Units tab shows where each unit prefers to fight.
  */
-export const soloUnitSummary = (heroId: HeroId, might?: number) => {
+export const soloUnitSummary = (heroId: HeroId, might?: number, region?: number) => {
   const hp = might === undefined ? getHero(heroId).maxHp : createHeroUnit(heroId, 0, might).maxHp;
-  return unitRankLabel(heroId) + ' · ' + hp + ' HP · ' + preferredPositionLabel(heroId);
+  return unitRankLabel(heroId) + ' · ' + hp + ' HP · ' + preferredPositionLabel(heroId, region);
 };
 
 export const soloUnitScenario = (heroId: HeroId): SandboxScenario => {
@@ -508,22 +508,27 @@ const columnsLabel = (size: number): string => size + (size === 1 ? ' column' : 
  * the hero catalog: rank, kind, HP, line, width, speed, armor (when it
  * has any) and one row per built-in trait.
  */
-export const describeUnitStats = (heroId: HeroId, might?: number): UnitStat[] => {
+export const describeUnitStats = (heroId: HeroId, might?: number, region?: number): UnitStat[] => {
   const hero = getHero(heroId);
-  const traits = (hero.passives ?? []).map((passive) => ({
+  const traits = (hero.archetype === 'sniper' ? passivesOf({ heroId, trainingSniper: true }) : hero.passives ?? []).map((passive) => ({
     label: 'Trait',
     value: PASSIVE_INFO[passive].label,
     info: PASSIVE_INFO[passive].description,
   }));
   return [
     { label: 'Rank', value: unitRankLabel(heroId) },
+    ...(heroArchetypeOf(heroId) === 'sniper' ? [{ label: 'Archetype', value: 'Sniper', info: 'Prefers the Backline and fires with Longrange.' }] : []),
     { label: 'Unit type', value: UNIT_TYPE_LABELS[unitTypeOf(heroId)] },
     { label: 'HP', value: String(might === undefined ? hero.maxHp : createHeroUnit(heroId, 0, might).maxHp) },
-    { label: 'Preferred line', value: preferredPositionLabel(heroId) },
+    {
+      label: 'Preferred line', value: preferredPositionLabel(heroId, region),
+      ...(preferredPositionLabel(heroId, region) === 'Midline / Backline' &&
+        { info: 'Equal chance to favor either line when entering the fight.' }),
+    },
     { label: 'Size', value: columnsLabel(hero.size) },
     { label: 'Speed', value: String(hero.speed), info: 'Higher acts **earlier** on the heroes\' turn' },
     ...(hero.armor ? [{ label: 'Armor', value: String(hero.armor) }] : []),
-    { label: 'Moves', value: String(might === undefined ? hero.moves.length + (hero.secondPhase?.moves.length ?? 0) : describeHeroMoveList(heroId, might).length) },
+    { label: 'Moves', value: String(describeHeroMoveList(heroId, might, region).length) },
     ...traits,
   ];
 };
@@ -584,6 +589,7 @@ const sandboxSetup = (
     heroIds,
     might: 1,
     seed,
+    trainingSniper: true,
   };
 };
 
@@ -663,9 +669,11 @@ export const createSandboxWith = (
   skillPicks?: readonly SkillPick[],
   storyMight?: number,
   dummyPractice?: DummyPractice,
+  regionalMoveRegion?: number,
 ): CombatState => {
   const fresh = startCombat({ ...sandboxSetup(heroIds, seed, deckId, traits, equipment, traitNodes, skillPicks),
     ...(storyMight !== undefined && { might: storyMight, campaignRules: true }),
+    ...(regionalMoveRegion !== undefined && { regionalMoveRegion }),
   });
   const isDummyLineup = heroIds.length > 0 && heroIds.every(id => id === 'punchingDummy');
   const placed = isDummyLineup ? { ...fresh, heroes: seatPunchingDummies(fresh.heroes, dummyPractice), waveArrival: false }

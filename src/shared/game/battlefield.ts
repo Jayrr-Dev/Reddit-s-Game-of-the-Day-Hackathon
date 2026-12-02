@@ -28,6 +28,9 @@
 //   - Piercing chains to enemies farther back in the target's column.
 // ===================================================================
 
+import { hashSeed, nextInt } from './rng.ts';
+import { regionalMovesOf } from './regionalHeroMoves.ts';
+import { usesSniperTactics } from './sniperTactics.ts';
 import { getCard, type CardId } from './cards.ts';
 import { isCloaked } from './combatant.ts';
 import { getHero } from './heroes.ts';
@@ -329,7 +332,7 @@ const placeHero = (
     const col = firstOpenColumn(placed, 'front', size, backCols);
     return { ...unit, row: 'front', col: col ?? 0 };
   }
-  for (const candidate of entryRows ?? rowsByNearnessTo(row)) {
+  for (const candidate of entryRows ?? rowsByNearnessTo(preferredRow(unit))) {
     const col = firstOpenColumn(placed, candidate, size, undefined, tier === 'boss');
     if (col !== null) return { ...unit, row: candidate, col };
   }
@@ -341,10 +344,52 @@ const placeHero = (
 export const isMeleeMinded = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
   getHero(unit.heroId).row === 'front';
 
-/** Preferred fighting row, clamped to the rows available in this battle. */
-export const preferredRow = (unit: Pick<HeroUnit, 'heroId' | 'phase'>): HeroRow => {
+/** Non-boss kits with both melee and magic use either close fighting line. */
+export const usesHybridFormation = (unit: Pick<HeroUnit, 'heroId' | 'legacyFormation'>): boolean => {
+  if (unit.legacyFormation) return false;
   const hero = getHero(unit.heroId);
-  const home = unit.phase === 2 ? hero.secondPhase?.row ?? hero.row : hero.row;
+  if (hero.tier === 'boss' || hero.backCols?.length) return false;
+  const attacks = hero.moves.flatMap(move => move.effects.filter(effect => effect.kind === 'attack'));
+  return attacks.some(attack => attack.type === 'melee') && attacks.some(attack => attack.type === 'magic');
+};
+
+/** A mobile Midline unit can hold Backline only if its chosen kit still reaches. */
+export function canHoldBackline(heroId: HeroUnit['heroId'], region?: number): boolean {
+  const def = getHero(heroId);
+  if (!FEATURES.threeRowField || def.row !== 'back' || def.tier === 'boss' || def.tier === 'summon' ||
+      def.trainingOnly || def.secondPhase || def.backCols?.length || def.passives?.includes('anchored') ||
+      (def.archetype !== 'ranged' && def.archetype !== 'mage')) return false;
+  const attacks = regionalMovesOf(heroId, def, region).flatMap(move => move.effects)
+    .filter(effect => effect.kind === 'attack');
+  return attacks.length > 0 && !attacks.some(effect => effect.type === 'melee') &&
+    attacks.some(effect => effect.maxRange === undefined || effect.maxRange > rowDepth('horizon'));
+}
+
+/** The roll never advances the gameplay RNG, and movement does not roll again. */
+/** Recovery/ward-first units should keep their distance, even with a light fallback attack. */
+const BACKLINE_SUPPORTS: ReadonlySet<HeroUnit['heroId']> = new Set([
+  'bard', 'priest', 'hearthPriest', 'druid', 'choirNun', 'runePriest', 'starCleric',
+  'sunPriest', 'dragonTamer', 'angelArcher',
+]);
+
+export function assignRangedHome(unit: UnplacedHero, seed: RngState): UnplacedHero {
+  if (usesSniperTactics(unit, getHero(unit.heroId)) && FEATURES.threeRowField) return { ...unit, rangedHomeRow: 'horizon' };
+  if (unit.regionalMoveRegion === undefined) return unit;
+  if ((unit.heroId === 'wolfCentaur' && unit.regionalMoveRegion === 2) || BACKLINE_SUPPORTS.has(unit.heroId)) {
+    return { ...unit, rangedHomeRow: FEATURES.threeRowField ? 'horizon' : 'back' };
+  }
+  // Longshot lets the Musketeer ignore Out of Range, so it always favors Backline.
+
+  if (!canHoldBackline(unit.heroId, unit.regionalMoveRegion)) return unit;
+  const [roll] = nextInt(hashSeed('ranged-home:' + seed + ':' + unit.uid + ':' + unit.heroId), 2);
+  return { ...unit, rangedHomeRow: roll === 0 ? 'back' : 'horizon' };
+}
+
+/** Preferred fighting row, clamped to the rows available in this battle. */
+export const preferredRow = (unit: Pick<HeroUnit, 'heroId' | 'phase' | 'legacyFormation' | 'rangedHomeRow'> & Partial<Pick<HeroUnit, 'row'>>): HeroRow => {
+  const hero = getHero(unit.heroId);
+  const home = usesHybridFormation(unit) ? (unit.row === 'front' ? 'front' : 'back')
+    : unit.phase === 2 ? hero.secondPhase?.row ?? hero.row : unit.rangedHomeRow ?? hero.row;
   return activeRows()[Math.min(rowDepth(home), lastRowDepth())]!;
 };
 
@@ -388,7 +433,7 @@ const marchInFromAfar = (heroes: HeroUnit[]): HeroUnit[] => {
   const order = [...heroes].sort(
     (a, b) =>
       Number(isAnchored(b)) - Number(isAnchored(a)) ||
-      rowDepth(getHero(b.heroId).row) - rowDepth(getHero(a.heroId).row) ||
+      rowDepth(preferredRow(b)) - rowDepth(preferredRow(a)) ||
       a.uid - b.uid
   );
   let field = heroes;
@@ -941,6 +986,13 @@ export function advanceHeroBy(heroes: readonly HeroUnit[], unit: HeroUnit, rows:
   return field;
 }
 
+/** A Rogue can withdraw one line without moving the villain or breaking Pin. */
+export function retreatHeroToMidline(heroes: HeroUnit[], uid: number): HeroUnit[] {
+  const rogue = heroes.find(unit => unit.uid === uid);
+  if (!rogue || rogue.row !== 'front' || isAnchored(rogue) || isPinned(rogue) || isAloft(rogue)) return heroes;
+  return moveRows(heroes, uid, 1, true);
+}
+
 /** Pull N: the hero steps up to `rows` rows nearer (stops if blocked). */
 export const pullHero = (heroes: HeroUnit[], uid: number, rows = 1) =>
   moveRowsUpTo(heroes, uid, -1, rows);
@@ -972,10 +1024,10 @@ export const pushHero = (
 };
 
 /** After acting, each hero tries one step toward its preferred row. */
-export const advanceHeroes = (heroes: HeroUnit[]): HeroUnit[] => {
+export const advanceHeroes = (heroes: HeroUnit[], hold?: ReadonlySet<number>): HeroUnit[] => {
   let field = heroes;
   for (const unit of heroes) {
-    if (isAnchored(unit) || isPinned(unit) || isAloft(unit) || getHero(unit.heroId).trainingOnly) continue;
+    if (hold?.has(unit.uid) || isAnchored(unit) || isPinned(unit) || isAloft(unit) || getHero(unit.heroId).trainingOnly) continue;
     const direction = -Math.sign(rowsBehindHome(unit));
     if (!direction) continue;
     field = isDeep(unit)

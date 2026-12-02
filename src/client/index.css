@@ -2295,9 +2295,20 @@ textarea,
   transition-duration: 330ms;
 }
 
-/* Aloft also recedes into the sky: the drawing shrinks as it climbs. */
+/* Regular flight rises by about one quarter of the visible battlefield.
+   At the far edge there may not be enough headroom; retain the nameplate. */
 .hero-flight {
-  scale: calc(1 - var(--aloft-progress) * 0.58);
+  --aloft-room: max(0px, calc(var(--combat-field-height, 0px) * var(--aloft-headroom-share, .5) - 18px));
+  --aloft-travel: min(calc(var(--combat-field-height, 0px) * .25), var(--aloft-room));
+  translate: 0 calc((var(--entrance-lift) + var(--move-lift)) * -100% - var(--aloft-progress) * var(--aloft-travel));
+  scale: calc(1 - var(--aloft-progress) * .28);
+}
+/* Mikhael's authored flight, camera cues and shadow use his original coordinate system. */
+[data-mikhael-phase] .hero-flight {
+  translate: 0 calc(var(--unit-lift) * -100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .unit-stage, [data-aloft] > .unit-stage { transition: none; }
 }
 /* Mikhael's distance reads separately from altitude: approach grows the silhouette. */
 [data-mikhael-phase] .hero-flight {

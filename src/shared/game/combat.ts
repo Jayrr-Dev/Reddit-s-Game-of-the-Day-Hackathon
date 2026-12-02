@@ -16,6 +16,8 @@
 //                bursts, Burn and Poison tick, refill energy, draw).
 // ===================================================================
 
+import { assignRangedHome } from './battlefield.ts';
+import { usesSniperTactics } from './sniperTactics.ts';
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, newTaxiarch, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, summonedMightOf } from './heroPhases.ts';
@@ -23,7 +25,9 @@ import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPow
 import { appendCombatHistory, closeTrainingDamageRound, recordEffects } from './combatHistory.ts';
 import {
   advanceHeroes,
+  usesHybridFormation,
   advanceHeroBy,
+  retreatHeroToMidline,
   combatRowOf,
   fallBack,
   stepForward,
@@ -206,12 +210,17 @@ import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 
 // --- SETUP ---
 export type CombatSetup = {
+  trainingSniper?: boolean;
+  legendaryGiftDrawPenalty?: 0 | 1;
+  regionalMoveRegion?: number;
   campaignRules?: boolean;
   legacyInquisitor?: boolean;
+  legacyFormation?: boolean;
   pandoraEffect?: PandoraRunEffect;
   legacyCombatSkills?: boolean;
   legacyArcaneFocus?: boolean;
   legacyElementalScaling?: boolean;
+  legacyChargeMomentum?: boolean;
   /** Retained only to replay already-issued legacy runs. */
   usesSpent?: UsesSpent;
   traits?: import('./character.ts').Traits;
@@ -241,7 +250,8 @@ export const createHeroUnit = (
   uid: number,
   might: number,
   alreadyScaled = false,
-  legacyInquisitor = false
+  legacyInquisitor = false,
+  legacyFormation = false
 ): UnplacedHero => {
   const { maxHp: baseHp, armor = 0, innateMight = 1, trainingOnly } = getHero(heroId);
   if (trainingOnly) might = 1;
@@ -250,6 +260,7 @@ export const createHeroUnit = (
   const unit = createCombatant(maxHp, maxHp);
   const statuses = { ...unit.statuses, armor };
   return { ...unit, statuses, uid, heroId, moveIndex: 0, might,
+    ...(legacyFormation && { legacyFormation: true as const }),
     ...(heroId === 'inquisitor' && legacyInquisitor && { legacyInquisitor: true as const }) };
 };
 
@@ -264,12 +275,14 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   }) : -1;
   const equipmentUsesCard = setup.deck[equipmentUsesCopy];
   const initial: CombatState = {
+    ...(setup.legendaryGiftDrawPenalty && { legendaryGiftDrawPenalty: setup.legendaryGiftDrawPenalty }),
     ...(setup.campaignRules && { campaignRules: true }),
     ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(setup.borrowedStats && { borrowedStats: setup.borrowedStats }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(setup.borrowedStats && { borrowedStats: setup.borrowedStats }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
-        createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor)
+        assignRangedHome({ ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
+          ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation
     ),
@@ -374,6 +387,12 @@ const plannedHeroMoveInFormation = (
   const interrupted = taxiarchInterrupt(unit);
   if (interrupted) return { move: interrupted, index: unit.moveIndex - 1 };
   const moves = unit.taxiarch ? taxiarchMoves(liveMoves, MIKHAEL_FINAL_JUDGMENT) : liveMoves;
+  const isRegional = unit.regionalMoveRegion !== undefined && liveMoves !== definition.moves && unit.phase !== 2;
+  const activeMoves = isRegional && unit.row === 'front' && !isAloft(unit)
+    ? moves.map(move => move.effects.some(effect => effect.kind === 'advanceSelf') &&
+        move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee')
+      ? { ...move, effects: move.effects.filter(effect => effect.kind !== 'advanceSelf') } : move)
+    : moves;
   let scheduledIndex = unit.moveIndex;
   while ((!unit.finalJudgmentCast && moves[scheduledIndex % moves.length]?.name === MIKHAEL_FINAL_JUDGMENT) ||
     (unit.apostlesGateCast && moves[scheduledIndex % moves.length]?.name === APOSTLES_GATE_NAME)) scheduledIndex++;
@@ -397,10 +416,10 @@ const plannedHeroMoveInFormation = (
     const move = moves[scheduledIndex % moves.length];
     if (move) return { move, index: scheduledIndex };
   }
-  const available = moves
+  const available = activeMoves
       .map((_, step) => {
         const index = scheduledIndex + step;
-        const original = moves[index % moves.length];
+        const original = activeMoves[index % activeMoves.length];
         if (original?.name === MIKHAEL_FINAL_JUDGMENT) return { move: undefined, index };
         if (!original || !(unit.statuses.malaise > 0 || unit.statuses.hitLimit > 0)) return { move: original, index };
         const effects = original.effects
@@ -427,6 +446,15 @@ const plannedHeroMoveInFormation = (
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
   const normal = plannedHeroMoveInFormation(unit, heroes);
+  if (usesHybridFormation(unit) && unit.row === 'back' && !isAloft(unit) && normal?.index !== unit.moveIndex) {
+    const field = [...heroes, ...fieldUnitAnchors({ fieldObjects: [...objects] })];
+    const advanced = advanceHeroBy(field, unit, 1).find(hero => hero.uid === unit.uid);
+    if (advanced?.row === 'front') {
+      const close = plannedHeroMoveInFormation(advanced, heroes);
+      if (close?.index === unit.moveIndex && close.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee'))
+        return { ...close, move: { ...close.move, effects: [{ kind: 'advanceSelf', lines: 1 }, ...close.move.effects] } };
+    }
+  }
   const object = blockingFieldObject(unit, objects);
   if (!object || normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type !== 'melee')) return normal;
   const close = plannedHeroMoveInFormation({ ...unit, row: 'front' }, heroes);
@@ -449,11 +477,12 @@ const VIGOR_ACTIONS = 2;
 
 /** A hero's built-in traits (none for most). */
 export const passivesOf = (
-  unit: Pick<HeroUnit, 'heroId'>
-): readonly PassiveId[] =>
-  (getHero(unit.heroId).passives ?? []).filter(
-    (passive) => passive !== 'longRange' || isLongRangeOn()
-  );
+  unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper'>
+): readonly PassiveId[] => {
+  const hero = getHero(unit.heroId);
+  const traits = (hero.passives ?? []).filter(passive => passive !== 'longRange' || isLongRangeOn());
+  return isLongRangeOn() && usesSniperTactics(unit, hero) && !traits.includes('longRange') ? [...traits, 'longRange'] : traits;
+};
 
 /** How many moves a hero makes each heroes' turn: 2 with Vigor, else 1. */
 export const actionsOf = (unit: Pick<HeroUnit, 'heroId'>): number =>
@@ -1744,6 +1773,7 @@ const spendMomentum = (state: CombatState, cardDef: CardDef): CombatState =>
         ...state,
         player: {
           ...state.player,
+          ...(state.player.stackedMomentum && { stackedMomentum: undefined }),
           statuses: { ...state.player.statuses, momentum: 0 },
         },
       }
@@ -3106,7 +3136,7 @@ const summonHeroes = (
   })) : state;
   const summonMight = summonedMightOf(summoner.heroId, effect.heroId, summoner.might, state.campaignRules);
   const summoned = seats.map(({ row, col }, index): HeroUnit => ({
-    ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight),
+    ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight, false, summoner.legacyInquisitor, summoner.legacyFormation),
     row,
     col,
     summonerUid: summoner.uid,
@@ -3142,9 +3172,12 @@ const reviveFallen = (state: CombatState): CombatState => {
       summonerUid !== undefined &&
       heroes.some((unit) => unit.uid === summonerUid);
     const revived: HeroUnit = {
-      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor),
+      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor, ghost.legacyFormation),
       row: ghost.row,
       col: ghost.col,
+      ...(ghost.regionalMoveRegion !== undefined && { regionalMoveRegion: ghost.regionalMoveRegion }),
+      ...(ghost.rangedHomeRow && { rangedHomeRow: ghost.rangedHomeRow }),
+      ...(ghost.trainingSniper && { trainingSniper: true as const }),
       joinedMidFight: true,
       ...(isBound ? { summonerUid } : {}),
     };
@@ -3306,6 +3339,10 @@ const applyHeroEffect = (
       }
       return current;
     }
+    case 'retreatSelf': {
+      const heroes = moveAroundFieldObjects(state, field => retreatHeroToMidline(field, actor.uid));
+      return triggerEnteredTraps(state, { ...state, heroes });
+    }
     case 'knockBack':
     case 'pullPlayer': {
       // A DIVE LANDS BEFORE IT SHOVES: the formation slide skips Aloft units,
@@ -3405,7 +3442,7 @@ const afflictVillain = (
 };
 
 /** True for a hero whose shots ignore Out of Range (Longrange). */
-export const hasLongRangePassive = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
+export const hasLongRangePassive = (unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper'>): boolean =>
   passivesOf(unit).includes('longRange');
 
 /** The chance one enemy attack hit lands, before Guard. */
@@ -3555,7 +3592,8 @@ const heroActs = (
   uid: number,
   isLast: boolean,
   forecast: boolean,
-  recordAttack?: (state: CombatState) => void
+  recordAttack?: (state: CombatState) => void,
+  beforeRetreat?: (state: CombatState) => void
 ): CombatState => {
   const actor = state.heroes.find((unit) => unit.uid === uid);
   if (!actor || isDefeated(state.player)) return state;
@@ -3602,6 +3640,8 @@ const heroActs = (
     const isSkipped = hasAttack && !hasLanded && isOnVillain(effect);
     if (isSkipped) return current;
     const next = flushEquipmentDraw(applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined));
+    if (effect.kind === 'retreatSelf' && next.heroes.find(unit => unit.uid === uid)?.row !== freshActor.row)
+      beforeRetreat?.(current);
     if (effect.kind === 'soar' && actor.taxiarch && name === TAXIARCH_STORM) {
       return updateHeroes(next, [uid], unit => unit.taxiarch ? { ...unit, row: 'horizon', col: 1, taxiarch: { ...unit.taxiarch, landingCol: 1 } } : unit);
     }
@@ -3777,7 +3817,7 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
     ...energized, player: { ...energized.player, fatigueDrawLoss: 0,
       statuses: { ...energized.player.statuses, fatigue: 0 } },
   } : energized;
-  const dealt = applyFatigueAll(drawCards(readyToDraw, Math.max(0, cardsPerTurn + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingDraw') - equipmentValue(state.player.equipment, 'waitReward') : 0) + (opening?.openingDraw ?? 0) + (pendingFieldSupply?.draw ?? 0) - queuedFatigue)));
+  const dealt = applyFatigueAll(drawCards(readyToDraw, Math.max(0, cardsPerTurn + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingDraw') - equipmentValue(state.player.equipment, 'waitReward') : 0) + (opening?.openingDraw ?? 0) + (pendingFieldSupply?.draw ?? 0) - queuedFatigue - (state.legendaryGiftDrawPenalty ?? 0))));
   return autoPlayScrambled(resolveWaitPlays(tickLastingPlays(dealt, reportLastingPulse), reportWaitRelease));
 };
 
@@ -3917,9 +3957,9 @@ const heavenVolleySteps = (state: CombatState, actor: HeroUnit, forecast: boolea
 /** How a hero's planned move attacks from where it stands, if it does. */
 const plannedAttackType = (
   unit: HeroUnit,
-  heroes: readonly HeroUnit[]
+  planned: PlannedMove | null
 ): HeroAttackType | null => {
-  const attack = plannedHeroMove(unit, heroes)?.move.effects.find(
+  const attack = planned?.move.effects.find(
     (effect) => effect.kind === 'attack'
   );
   return attack?.kind === 'attack' ? heroAttackOf(unit, attack).type : null;
@@ -3972,8 +4012,8 @@ const expireStackedBuffs = <T extends Combatant>(unit: T, countProtection = true
 };
 
 /** Resolve tile entries before opening the next player turn. */
-function enterTrapsAfterAdvance(state: CombatState): CombatState {
-  const advanced = { ...state, heroes: moveAroundFieldObjects(state, advanceHeroes) };
+function enterTrapsAfterAdvance(state: CombatState, hold?: ReadonlySet<number>): CombatState {
+  const advanced = { ...state, heroes: moveAroundFieldObjects(state, heroes => advanceHeroes(heroes, hold)) };
   const triggered = triggerEnteredTraps(state, advanced);
   return triggered === advanced ? advanced : removeFallen(triggered);
 }
@@ -4069,6 +4109,7 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   //    ROW (imperative: each step builds on the last, and fallen heroes
   //    or a fallen villain end it early)
   let current = discarded;
+  const holdFormation = new Set<number>();
   for (const { uid, heroId } of heroTurnOrder(discarded.heroes.filter(hero => !hero.taxiarchStar))) {
     const star = fallingTaxiarchStar(current, uid, forecast);
     if (star) {
@@ -4106,13 +4147,19 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
       // Out of moves early, or flying up: this is its last action
       // (upkeep runs now).
       const isLast = action === actions || !hasMove || endsHeroActions(planned.move);
-      const attackType = planned?.fieldTargetUid !== undefined ? 'melee' : plannedAttackType(actor, current.heroes);
+      const attackType = planned?.fieldTargetUid !== undefined ? 'melee' : plannedAttackType(actor, planned);
       const skyCharge = planned?.move.name === MIKHAEL_SKY_CHARGE;
       const taxiarchStorm = !!actor.taxiarch && planned?.move.name === TAXIARCH_STORM;
       const rapture = planned?.move.name === MIKHAEL_FINAL_JUDGMENT;
       const judgment = rapture && attackType !== null;
       const impacts: CombatState[] = [];
-      const acted = heroActs(current, uid, isLast, forecast, (skyCharge || judgment || taxiarchStorm) && !forecast ? beat => impacts.push(beat) : undefined);
+      let beforeRetreat: CombatState | undefined;
+      const acted = heroActs(current, uid, isLast, forecast,
+        (skyCharge || judgment || taxiarchStorm) && !forecast ? beat => impacts.push(beat) : undefined,
+        beat => { beforeRetreat = beat; });
+      if (beforeRetreat || ((heroId === 'rogue' || heroId === 'frostTrapper') &&
+          planned?.move.effects.some(effect => effect.kind === 'advanceSelf') &&
+          actor.row !== acted.heroes.find(unit => unit.uid === uid)?.row)) holdFormation.add(uid);
       if (acted !== current) {
         const next = !forecast && planned && attackType ? {
           ...acted,
@@ -4147,6 +4194,11 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
             actorUid: uid, attackType, move: planned.move, judgmentBeat: index,
             state: index === pulses - 1 ? next : impacts[index] ?? current,
           });
+        } else if (beforeRetreat && !forecast) {
+          // Let the attack land before the figure changes lanes on screen.
+          steps.push({ actorUid: uid, attackType, move: planned?.move ?? null,
+            state: { ...beforeRetreat, player: next.player } },
+          { actorUid: null, attackType: null, move: null, state: next });
         } else steps.push({
           actorUid: hasMove ? uid : null,
           attackType,
@@ -4194,7 +4246,7 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   );
   const advanced = hadForcedMovement
     ? current
-    : enterTrapsAfterAdvance(current);
+    : enterTrapsAfterAdvance(current, holdFormation);
 
   const opened = combatOutcome(advanced) === 'ongoing' ? openPlayerRound(advanced, reportWaitRelease, reportLastingPulse) : advanced;
   steps.push({

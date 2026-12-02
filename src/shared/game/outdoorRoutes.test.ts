@@ -100,6 +100,31 @@ void test('a tactical skirmish commits the lane through combat and its reward', 
   assert.deepEqual(runReducer(resolved, choose(VAULT_CACHE_ROOM)).secretProgress?.vaultCacheStops, [1]);
 });
 
+void test('a cleared Skirmish returns to the area map before opening its Curio', () => {
+  const start = camp(NEW_VERSION);
+  const routes = areaBranches(ROAD, start.area!.battles[0]!, 0,
+    { dailyKey: start.dailyKey, stop: 1, attempt: 0, version: NEW_VERSION });
+  const route = routes.find(candidate => candidate.event.reward)!;
+  const click = { ...choose(route.room), eventLibrary: true, manualCurio: true } as const;
+  const started = runReducer(start, click);
+  assert.equal(started.phase.kind, 'combat');
+  const uid = started.phase.combat.heroes[0]!.uid;
+  const ready: RunState = { ...started, phase: { ...started.phase, combat: { ...started.phase.combat,
+    heroes: [{ ...createHeroUnit('squire', uid, 1), hp: 1, guard: 0, row: 'front', col: 1 }],
+    hand: ['backhand'], energy: 5 } } };
+  const won = runReducer(ready, { type: 'playCard', handIndex: 0, targetUid: uid });
+  assert.equal(won.phase.kind, 'area-camp');
+  assert.equal(won.phase.event, undefined);
+  assert.equal(won.phase.explored, 0);
+  assert.equal(won.area?.branchWon?.room, route.room);
+  assert.equal(runReducer(won, choose(routes.find(candidate => candidate !== route)!.room)), won);
+  const opened = runReducer(won, click);
+  assert.equal(opened.phase.kind, 'area-camp');
+  assert.ok(opened.phase.event);
+  assert.deepEqual(opened.phase.visited, [route.room]);
+  assert.equal(runReducer(opened, click), opened);
+});
+
 void test('the center shrine is a real one-way choice on bridges, woods and highlands', () => {
   for (const map of ['Old Bridge', 'Elven Forest', 'Mountain Pass']) {
     const site = { ...ROAD, map };

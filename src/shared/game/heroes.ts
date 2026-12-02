@@ -644,7 +644,7 @@ export type HeroId = LegacyHeroId | RegionalVariantId;
 export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
   Object.hasOwn(BASE_HEROES, id) ? id as LegacyHeroId : regionalVisualTemplate(id as Exclude<HeroId, LegacyHeroId>);
 
-export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<HeroArchetype, readonly HeroId[]>>[];
+export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[];
 
 const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
   punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
@@ -661,7 +661,7 @@ const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
 };
 
 const WEAPON_BY_ROLE: Readonly<Record<HeroArchetype, HeroWeapon>> = {
-  fighter: 'sharp', tank: 'blunt', ranged: 'bow', mage: 'spell', support: 'none', assassin: 'sharp',
+  fighter: 'sharp', tank: 'blunt', ranged: 'bow', sniper: 'longbow', mage: 'spell', support: 'none', assassin: 'sharp',
 };
 const LEGACY_WEAPON_OVERRIDES: Partial<Record<LegacyHeroId, HeroWeapon>> = {
   rogue: 'thrown', ballista: 'crossbow', lysa: 'longbow', wolfCentaur: 'blunt',

@@ -172,7 +172,7 @@ export const summonTriggerCapacity = (object: FieldObject): number =>
   object.triggerCapacity ?? FIELD_OBJECTS[object.kind].triggerHits;
 
 /** Adapt stationary allies to the existing seat solver, never the enemy roster. */
-export function fieldUnitAnchors(state: CombatState, includeBarrels = true, includeTraps = false): HeroUnit[] {
+export function fieldUnitAnchors(state: Pick<CombatState, 'fieldObjects'>, includeBarrels = true, includeTraps = false): HeroUnit[] {
   return (state.fieldObjects ?? []).flatMap(object => {
     if ((!includeTraps && isTrap(object.kind)) || (!includeBarrels && object.kind === 'explodingBarrel')) return [];
     const slot = fieldSlotOf(object.slot);

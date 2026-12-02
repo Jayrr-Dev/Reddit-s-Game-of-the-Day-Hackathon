@@ -344,7 +344,7 @@ const statusChipsOf = (
         ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%`
         : TURN_VALUE_STATUSES.has(id) && id !== 'vex' ? '' : chipText(id, amount),
       title: id === 'aloft' ? 'Horizon ' + horizon : id === 'sharpshooter' ? 'Attack Bonus'
-        : stacked?.label ?? STATUS_INFO[id].label,
+        : id === 'momentum' && combatant.stackedMomentum === 2 ? 'Momentum 2' : stacked?.label ?? STATUS_INFO[id].label,
       description: id === 'aloft' ? 'Aloft. Pull ' + horizon + ' to bring it down.\n' + STATUS_INFO.aloft.description.split('\n').slice(2).join('\n') : id === 'sharpshooter' ? sharpshooterLines(total).join('\n')
         : id === 'retaliate' && combatant.retaliateModifiers?.length
           ? [STATUS_INFO.retaliate.description, ...combatant.retaliateModifiers.map(mod => {
@@ -361,7 +361,8 @@ const statusChipsOf = (
           ? `Cannot use Buff cards or buff moves for ${total} more ${total === 1 ? 'turn' : 'turns'}.`
           : id === 'cloak'
           ? untargetableDescription(total)
-          : [id === 'momentum' && total >= 2 ? 'Your next **Melee** card this turn deals at least double damage.' : STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : id === 'momentum' ? '' : durationText].filter(Boolean).join('\n'),
+          : [id === 'momentum' && total >= 2 ? (combatant.stackedMomentum === 2
+            ? 'Your next **Melee** card this turn deals **+75%**.' : 'Your next **Melee** card this turn deals at least double damage.') : STATUS_INFO[id].description, !handModifier && owner === 'player' && once === total ? 'Expires after your next card.' : id === 'momentum' ? '' : durationText].filter(Boolean).join('\n'),
       ...afflictionChipOf(id, total, combatant, source, owner === 'player'),
     }];
   });

@@ -51,6 +51,9 @@ import { RogueSprite } from './RogueSprite';
 import { PriestSprite } from './PriestSprite';
 import { regionalSpriteOf } from '../../../content/regionalSprites';
 import { RegionalAttack } from './RegionalAttack';
+import { SerisBattleFigure } from './SerisBattleFigure';
+import { HoltBattleFigure } from './HoltBattleFigure';
+import { BrannocBattleFigure } from './BrannocBattleFigure';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
 import { RegionalMouth } from './RegionalMouth';
 import { GlacierFrameArt } from './GlacierFrameArt';
@@ -1616,6 +1619,9 @@ const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
 const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps }) => {
   const [failed, setFailed] = useState(false);
   if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
+  if (props.heroId === 'seris') return <SerisBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
+  if (props.heroId === 'holt') return <HoltBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
+  if (props.heroId === 'brannoc') return <BrannocBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
   if (props.heroId === 'heroOfTheNorth') return (
     <div className="regional-figure" data-regional-sprite={props.heroId} data-regional-weapon={heroWeaponOf(props.heroId)}>
       <HeroOfTheNorthPose action={props.action} hitId={props.directHitId}>

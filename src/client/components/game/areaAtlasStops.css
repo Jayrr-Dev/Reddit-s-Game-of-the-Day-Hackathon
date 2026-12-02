@@ -79,3 +79,8 @@
 }
 .atlas-city-boss-sprite { display: block; position: relative; height: clamp(46px, 10vh, 100px); width: clamp(60px, 14vh, 150px); }
 .atlas-city-boss-sprite > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+
+/* Khan’s wider idle canvas needs a small lift in scale; keep his feet planted. */
+.atlas-city-boss-sprite[data-city-boss="twinAxeKnight"] > img {
+  transform: scale(1.15); transform-origin: center bottom;
+}

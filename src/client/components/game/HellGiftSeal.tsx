@@ -10,6 +10,7 @@ export const hellGiftArt = {
 
   'pride-edge-medal': ['Pride’s Edge', 'M5 4h14v13l-7 5-7-5z', 'm8 15 8-8m-7 2 6 6m0-1 2 2'],
   'pride-cleareye': ['Crownwatch Seal', 'm12 2 9 5v10l-9 5-9-5V7z', 'M6 12q6-7 12 0-6 7-12 0zm6-3v6'],
+  'pride-jump-attack': ['Jump Attack', 'M3 17 13 5l8 2-2 8-10 7-6-5z', 'm6 17 9-9m-4 0h4v4m-5 6 5-4'],
   'pride-longshot': ['King’s Farshot', 'M4 18q-2-9 10-14l6 6Q16 22 4 18z', 'M6 17 18 6m-5 0h5v5'],
   'pride-champion': ['Champion’s Bearing', 'M3 13l3-5 3 3 3-7 3 7 3-3 3 5-2 5H5z', 'M6 21h12m-8-6 2-2 2 2'],
   'pride-parade': ['The Royal Volley', 'M5 20V4h14v16l-7-4z', 'm8 12 4-5 4 5m-4-5v7'],
@@ -133,7 +134,7 @@ export const hellGiftArt = {
 /** Keep edges readable at inventory size; the filled facets use the host color. */
 export function HellGiftSeal({ gift }: { gift: HellArtifactId }) {
   const [, outline, detail] = hellGiftArt[gift];
-  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+  return <svg className="artifact-silhouette" viewBox="0 0 24 24" aria-hidden="true" focusable="false"
     stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round">
     <path d={outline} fill="currentColor" fillOpacity=".20" />
     <path d={detail} fill="none" />

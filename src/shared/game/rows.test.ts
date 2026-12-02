@@ -1047,7 +1047,7 @@ void test('displaced specialists return one row at a time and respect occupied c
     assert.equal(advanceHeroes(settled)[0]?.row, 'back');
   }
   {
-    const field = fightAt([['valen', 'front', 0]]).heroes;
+    const field = fightAt([['valen', 'front', 0]]).heroes.map(unit => ({ ...unit, legacyFormation: true as const }));
     const step = advanceHeroes(field);
     assert.equal(step[0]?.row, 'back');
     assert.equal(advanceHeroes(step)[0]?.row, 'horizon');

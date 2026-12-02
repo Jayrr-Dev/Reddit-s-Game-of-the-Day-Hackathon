@@ -5,6 +5,7 @@
 // HeroAction a fight would, so the boss animates exactly as in the arena.
 // ===================================================================
 
+import { regionalMovesOf } from '../../shared/game/regionalHeroMoves';
 import { useEffect, useState } from 'react';
 import { describeHeroMoveList, type MoveIntent } from '../../shared/game/describe';
 import { getHero, heroWeaponOf, type HeroId } from '../../shared/game/heroes';
@@ -42,9 +43,9 @@ export const showcaseActionOf = (move: MoveIntent): HeroAction => ({
  * The beat on screen: a move playing, then a rest (action null), cycling
  * through every move. Off (always resting) when isPlaying is false.
  */
-export const useMoveShowcase = (heroId: HeroId, isPlaying: boolean): ShowcaseBeat => {
+export const useMoveShowcase = (heroId: HeroId, isPlaying: boolean, region?: number): ShowcaseBeat => {
   const [step, setStep] = useState(0);
-  const moves = describeHeroMoveList(heroId);
+  const moves = describeHeroMoveList(heroId, undefined, region);
   const isActing = step % 2 === 0;
   const move = moves[Math.floor(step / 2) % Math.max(moves.length, 1)];
 
@@ -60,7 +61,7 @@ export const useMoveShowcase = (heroId: HeroId, isPlaying: boolean): ShowcaseBea
   if (!isActing) return { moveName: move.name, action: null };
   const action = showcaseActionOf(move);
   if (regionalSpriteOf(heroId)) {
-    const source = getHero(heroId).moves.find(candidate => candidate.name === move.name);
+    const source = regionalMovesOf(heroId, getHero(heroId), region).find(candidate => candidate.name === move.name);
     const elementalEffect = source?.effects.find(effect => effect.kind === 'burn' || effect.kind === 'frost' || effect.kind === 'shock');
     const element = source?.element ?? (elementalEffect?.kind === 'burn' ? 'fire'
       : elementalEffect?.kind === 'frost' ? 'ice' : elementalEffect?.kind === 'shock' ? 'lightning' : undefined);

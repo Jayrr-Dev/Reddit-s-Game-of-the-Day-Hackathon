@@ -13,6 +13,8 @@ import { getHero } from '../../../shared/game/heroes';
 import { HeroFigure } from './combat/HeroFigure';
 import { regionalSpriteOf } from '../../content/regionalSprites';
 import cambielMapArt from '../../assets/heroes/grandangel-cambiel.webp';
+import khanMapArt from '../../assets/heroes/archangels/general-khan.webp';
+import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { AreaArrival } from './AreaArrival';
 import { curioDesigns, curioSetting } from '../../../shared/game/curioDesign';
 import { AreaStopLandmark } from './AreaStopLandmark';
@@ -68,6 +70,7 @@ type Props = {
   site: AreaSite; battles: readonly AreaBattle[]; heading?: string;
   branchSeed?: AreaBranchSeed;
   currentRoom?: number | undefined;
+  clearedBranchRoom?: number | undefined;
   restRoom?: number | undefined;
   onBack?: () => void; interaction?: Interaction; branching?: boolean; onApproach?: (approach: AreaApproach) => void; children?: ReactNode; mapHandoff?: MapHandoff;
 };
@@ -235,8 +238,10 @@ function cityBossSprite(battle: AreaBattle | undefined) {
   const id = battle?.waves.flatMap(wave => wave.heroIds).findLast(hero => getHero(hero).tier === "boss");
   if (!id) return undefined;
   const sprite = id === 'grandangelCambiel' ? cambielMapArt : regionalSpriteOf(id);
-  return <span className="atlas-city-boss-sprite" aria-hidden="true">
-    {sprite ? <img src={sprite} alt="" draggable={false} /> : <HeroFigure heroId={id} size={getHero(id).size} />}
+  return <span className="atlas-city-boss-sprite" data-city-boss={id} aria-hidden="true">
+    {id === 'twinAxeKnight'
+      ? <ProgressiveImg src={khanMapArt} alt="" width={450} height={300} draggable={false} />
+      : sprite ? <img src={sprite} alt="" draggable={false} /> : <HeroFigure heroId={id} size={getHero(id).size} />}
   </span>;
 }
 
@@ -277,7 +282,7 @@ function LocalPin({ node, status, selected, diagram, popup, kind, buildingArt, s
 }
 
 /** Before travel this is an inspection map; after a battle its pins are visitable. */
-export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, practiceCleared, restRoom, mapShops, bonusShopRegion }: Props) {
+export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, practiceCleared, restRoom, mapShops, bonusShopRegion }: Props) {
   const [selection, setSelection] = useState<string>();
   const [dismissedRoom, setDismissedRoom] = useState<number>();
   const [details, setDetails] = useState<{ id: string; anchor: HTMLButtonElement }>();
@@ -343,9 +348,13 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     curioSetting(site.map), branchSeed ? region : undefined);
   const selected = nodes.find(node => node.id === selection);
   const detailNode = nodes.find(node => node.id === details?.id);
-  const currentNode = interaction ? nodes.find(node => currentRoom !== undefined && (node.kind === 'curio' || node.kind === 'building') && node.room === currentRoom && node.battle === interaction.battle)
+  const pendingCurio = clearedBranchRoom !== undefined && !interaction?.visited.includes(clearedBranchRoom);
+  const routeVisits = pendingCurio && interaction ? [...interaction.visited, clearedBranchRoom] : interaction?.visited ?? [];
+  const clearedGuard = interaction && pendingCurio ? nodes.find(node => node.kind === 'skirmish' &&
+    node.room === clearedBranchRoom && node.battle === interaction.battle) : undefined;
+  const currentNode = interaction ? clearedGuard ?? nodes.find(node => currentRoom !== undefined && (node.kind === 'curio' || node.kind === 'building') && node.room === currentRoom && node.battle === interaction.battle)
     ?? nodes.find(node => node.kind === 'battle' && node.battle === interaction.battle) : undefined;
-  const pinBesideEncounter = Boolean(graph && currentNode?.kind === 'battle');
+  const pinBesideEncounter = Boolean(graph && (currentNode?.kind === 'battle' || currentNode?.kind === 'skirmish'));
   const waves = selected?.kind === 'battle' ? selected.approach !== undefined ? 1 : battles[selected.battle]?.waves.length : undefined;
   const tier = selected?.kind === 'battle' && selected.approach !== undefined ? 'Skirmish' : waves ? (classified ? storyFightTier(waves) : battleTierName(waves)) : undefined;
   const hasForks = nodes.some(node => node.fork !== undefined);
@@ -376,16 +385,16 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     if (node.approach !== undefined && node.approach !== interaction.approach) return 'Other route';
     if (node.battle < interaction.battle) return 'Passed';
     if (node.battle > interaction.battle) return 'Ahead';
-    if (node.kind === 'battle') return 'Defeated';
+    if (node.kind === 'battle' || (node.kind === 'skirmish' && clearedBranchRoom !== undefined && node.room === clearedBranchRoom)) return 'Defeated';
     if (node.room === REGIONAL_INN_ROOM && interaction.visited.includes(CAMPFIRE_ROOM)) return 'Closed';
-    if (oneWay && node.room !== undefined && node.room !== CAMPFIRE_ROOM && !isSharedServiceRoom(node.room) && outdoorSideRouteClosed(node.room, interaction.visited.filter(room => !isSharedServiceRoom(room)))) return 'Closed';
+    if (oneWay && node.room !== undefined && node.room !== CAMPFIRE_ROOM && !isSharedServiceRoom(node.room) && outdoorSideRouteClosed(node.room, routeVisits.filter(room => !isSharedServiceRoom(room)))) return 'Closed';
     if (classified && visitKind(node,battles) === 'rest' && node.room !== REGIONAL_INN_ROOM && restRoom !== undefined && restRoom !== node.room) return 'Closed';
     if (forwardVillage && interaction.battle === 0) {
       if (node.kind === 'building' && !isSharedServiceRoom(node.room ?? -1) && committedBuilding !== undefined && node.room !== committedBuilding) return 'Closed';
       if (node.fork !== undefined && (committedBuilding === undefined || node.room !== requiredBranch?.room)) return committedBuilding === undefined ? 'Ahead' : 'Closed';
     }
     if (node.fork !== undefined && nodes.some(sibling => sibling.fork === node.fork && sibling.room !== node.room &&
-      sibling.room !== undefined && interaction.visited.includes(sibling.room))) return 'Closed';
+      sibling.room !== undefined && routeVisits.includes(sibling.room))) return 'Closed';
     return node.room !== undefined && interaction.visited.includes(node.room) ? 'Visited' : 'Available';
   };
   // The destination and its guard share one visit. Winning opens the destination.

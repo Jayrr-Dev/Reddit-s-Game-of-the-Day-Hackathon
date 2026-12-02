@@ -20,6 +20,7 @@
 // high, but a unit that is weak at both can't.
 // ===================================================================
 
+import { regionalMovesOf } from '../game/regionalHeroMoves.ts';
 import { foldPerHitAfflictions, getHero, HEROES, type HeroId } from '../game/heroes.ts';
 import { APOSTLES_GATE_COUNT, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from '../game/heavenGates.ts';
 import {
@@ -149,6 +150,7 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
     case 'knockBack':
     case 'pullPlayer':
     case 'advanceSelf':
+    case 'retreatSelf':
       return effect.lines * prices.movePerRow;
     case 'detonate':
       return config.battle.shockOnTarget * SHOCK_BURST_FACTOR;
@@ -231,8 +233,9 @@ export const toughnessOf = (config: CostCurveConfig, def: HeroDef): number => {
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
 /** Scores one unit. */
-export const unitPower = (config: CostCurveConfig, id: HeroId): UnitPower => {
-  const def = getHero(id);
+export const unitPower = (config: CostCurveConfig, id: HeroId, region?: number): UnitPower => {
+  const catalog = getHero(id);
+  const def = { ...catalog, moves: regionalMovesOf(id, catalog, region) };
   const threat = threatOf(config, def);
   const toughness = toughnessOf(config, def);
   const turnsToKill = toughness / villainDamagePerTurn(config);
@@ -257,16 +260,16 @@ export const allUnitPowers = (config: CostCurveConfig): UnitPower[] =>
  * default config's power, rounded. It reads getHero, so admin stat
  * edits (HP, Armor) show up as soon as they are saved.
  */
-export const powerLevelOf = (id: HeroId, encounterMight?: number): number => {
+export const powerLevelOf = (id: HeroId, encounterMight?: number, region?: number): number => {
   const might = encounterMight === undefined ? 1 : encounterMight * (getHero(id).innateMight ?? 1);
-  return Math.round(unitPower(COST_CURVE_CONFIG, id).power * might ** 2);
+  return Math.round(unitPower(COST_CURVE_CONFIG, id, region).power * might ** 2);
 };
 
 /** Estimate pressures from all starting units, including the ones waiting to be defeated. */
-export function scenarioPowerOf(ids: readonly HeroId[], encounterMight?: number) {
-  if (ids.length === 1) return { units: 1, power: powerLevelOf(ids[0]!, encounterMight), overlap: 0 };
+export function scenarioPowerOf(ids: readonly HeroId[], encounterMight?: number, region?: number) {
+  if (ids.length === 1) return { units: 1, power: powerLevelOf(ids[0]!, encounterMight, region), overlap: 0 };
   const lineup = ids.map(id => {
-    const unit = unitPower(COST_CURVE_CONFIG, id);
+    const unit = unitPower(COST_CURVE_CONFIG, id, region);
     const might = encounterMight === undefined ? 1 : encounterMight * (getHero(id).innateMight ?? 1);
     return { threat: unit.threat * might, toughness: unit.toughness * might, power: unit.power * might ** 2 };
   }).sort((a, b) =>

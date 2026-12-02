@@ -12,8 +12,8 @@ const POWER_FORMAT = new Intl.NumberFormat('en-US');
 
 // --- COMPONENT ---
 /** The power level chip; recomputed each render so admin stat edits show. */
-export const UnitPowerBadge = ({ heroId, might, encounter, inFooter = false }: { heroId: HeroId; might: number | undefined; encounter: string | undefined; inFooter?: boolean }) => {
-  const power = powerLevelOf(heroId, might);
+export const UnitPowerBadge = ({ heroId, might, encounter, region, inFooter = false }: { heroId: HeroId; might: number | undefined; encounter: string | undefined; region?: number | undefined; inFooter?: boolean }) => {
+  const power = powerLevelOf(heroId, might, region);
   return (
     <span className={inFooter ? 'training-power-footer' : 'unit-power-badge'} title={encounter ? 'Estimated power · ' + encounter : 'Estimated base power'} aria-label={'Power level ' + power}>
       {inFooter ? <strong>Power {POWER_FORMAT.format(power)}</strong> : POWER_FORMAT.format(power)}
@@ -22,8 +22,8 @@ export const UnitPowerBadge = ({ heroId, might, encounter, inFooter = false }: {
 };
 
 /** Lineup estimate at the stats used when starting the scenario. */
-export const ScenarioPowerBadge = ({ heroIds, might }: { heroIds: readonly HeroId[]; might: number | undefined }) => {
-  const { units, power, overlap } = scenarioPowerOf(heroIds, might);
+export const ScenarioPowerBadge = ({ heroIds, might, region }: { heroIds: readonly HeroId[]; might: number | undefined; region?: number | undefined }) => {
+  const { units, power, overlap } = scenarioPowerOf(heroIds, might, region);
   const number = POWER_FORMAT.format(power);
   return (
     <span className="training-power-footer" title={'Estimated single-target lineup power; ' +

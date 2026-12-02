@@ -66,6 +66,7 @@ type SandboxEvent =
       startsInPlace: boolean;
       storyMight?: number;
       dummyPractice?: DummyPractice;
+      region?: number;
     }
   | { type: 'deck'; seed: number; deckId: SandboxDeckId }
   | { type: 'access'; access: UnlockAccess };
@@ -117,7 +118,7 @@ const reduce = (state: SandboxState, event: SandboxEvent): SandboxState => {
   if (event.type === 'reshuffle' || event.type === 'summon') {
     if (event.type === 'summon' && access !== null && event.heroIds.some(id => getCatalogHero(id).trainingOnly)) return state;
     const combat = event.type === 'reshuffle' ? createSandbox(event.seed, source, character.traits, character.equipment, character.traitNodes, allowed, character.skillPicks)
-      : createSandboxWith(event.seed, event.heroIds, event.startsInPlace, source, character.traits, character.equipment, character.traitNodes, character.skillPicks, event.storyMight, event.dummyPractice);
+      : createSandboxWith(event.seed, event.heroIds, event.startsInPlace, source, character.traits, character.equipment, character.traitNodes, character.skillPicks, event.storyMight, event.dummyPractice, event.region);
     const fight = setTrainingInfiniteEnergy(setTrainingImmortal(combat, state.immortal), state.infiniteEnergy);
     return { ...state, combat: fight, opening: fight, dummyPractice: event.type === 'summon' ? event.dummyPractice : undefined, pendingHorde: null, round: state.combat ? round + 1 : round };
   }
@@ -235,8 +236,8 @@ export const useSandbox = (access: UnlockAccess) => {
    * in as usual or (startsInPlace) already in their home lines.
    */
   const summon = useCallback(
-    (heroIds: readonly HeroId[], startsInPlace = false, storyMight?: number, dummyPractice?: DummyPractice) =>
-      send({ type: 'summon', seed: freshSeed(), heroIds, startsInPlace, ...(storyMight !== undefined && { storyMight }), ...(dummyPractice && { dummyPractice }) }),
+    (heroIds: readonly HeroId[], startsInPlace = false, storyMight?: number, dummyPractice?: DummyPractice, region?: number) =>
+      send({ type: 'summon', seed: freshSeed(), heroIds, startsInPlace, ...(storyMight !== undefined && { storyMight }), ...(dummyPractice && { dummyPractice }), ...(region !== undefined && { region }) }),
     []
   );
 

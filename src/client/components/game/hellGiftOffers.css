@@ -54,3 +54,9 @@
 .hell-gift-effect-sign { font-weight: 850; line-height: .92rem; font-size: .86rem; }
 
 .hell-gift-object-thumb { width: min(100%, 1.8rem); height: min(100%, 1.8rem); object-fit: contain; }
+
+/* Trace the artwork itself, not its transparent click or layout box. */
+.artifact-silhouette {
+  filter: drop-shadow(.75px 0 0 #000) drop-shadow(-.75px 0 0 #000)
+    drop-shadow(0 .75px 0 #000) drop-shadow(0 -.75px 0 #000);
+}

@@ -13,6 +13,7 @@ import {
   BANE_AFFLICTIONS,
   ELEMENTAL_AFFLICTIONS,
   MOMENTUM_DAMAGE_FACTOR,
+  CHARGE_MOMENTUM_DAMAGE_FACTOR,
   RAMPAGE_MOMENTUM_MULTIPLIER,
   SHARPSHOOTER_DAMAGE_FACTOR,
   PHYSICAL_TYPES,
@@ -238,11 +239,11 @@ export const hasSharpshooterFor = (attacker: Combatant, type?: CardType) =>
 
 /** Momentum's multiplier: doubled bonus on a Rampage card. */
 const momentumFactorOf = (attacker: Combatant, isRampage: boolean): number => {
-  // The base bonus (+50%) plus Bull Rush's skill ranks (+5% each).
-  const bonus =
-    MOMENTUM_DAMAGE_FACTOR - 1 + momentumSkillBonusOf(attacker.skillPicks);
+  const upgradedCharge = attacker.statuses.momentum >= 2 && attacker.stackedMomentum === 2;
+  const base = upgradedCharge ? CHARGE_MOMENTUM_DAMAGE_FACTOR : MOMENTUM_DAMAGE_FACTOR;
+  const bonus = base - 1 + momentumSkillBonusOf(attacker.skillPicks);
   const usual = 1 + bonus * (isRampage ? RAMPAGE_MOMENTUM_MULTIPLIER : 1);
-  return attacker.statuses.momentum >= 2 ? Math.max(2, usual) : usual;
+  return attacker.statuses.momentum >= 2 && !upgradedCharge ? Math.max(2, usual) : usual;
 };
 
 /**
@@ -817,6 +818,7 @@ const clearSpentStatus = <T extends Combatant>(
         protectionCast: false,
       }
     : {}),
+  ...(!value && id === 'momentum' && unit.stackedMomentum ? { stackedMomentum: undefined } : {}),
   ...(!value && id === 'instinct' ? { instinctTurns: 0 } : {}),
   ...(!value && id === 'empower' ? { empowerTurns: 0 } : {}),
   ...(!value && id === 'enfeeble' ? { enfeebleTurns: 0 } : {}),
@@ -1104,6 +1106,7 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
   const { weaken, vex } = target.statuses;
   return {
     ...target,
+    ...(target.stackedMomentum && { stackedMomentum: undefined }),
     statuses: {
       ...target.statuses,
       weaken: Math.max(0, weaken - 1),

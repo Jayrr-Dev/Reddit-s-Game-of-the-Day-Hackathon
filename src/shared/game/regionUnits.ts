@@ -30,7 +30,7 @@ const reloadCannon = move('Reload');
 const cannonFire = (lines: 1 | 2) => move(DWARF_CANNON_FIRE, attack('range', 10), { kind: 'knockBack', lines });
 
 export const REGIONAL_VARIANTS = {
-  townCrossbowman: ['Town Crossbowman', 'archer', 'ranged', 'crossbow', 'human'],
+  townCrossbowman: ['Town Crossbowman', 'archer', 'sniper', 'crossbow', 'human'],
   hedgeWizard: ['Hedge Wizard', 'archmage', 'mage', 'spell', 'human', { tier: 'grunt', size: 1, innateMight: 0.5 }],
   frostbornSpearman: ['Frostborn Spearman', 'squire', 'fighter', 'sharp', 'human'],
   glacierWarden: ['Glacier Warden', 'shieldmaiden', 'tank', 'blunt', 'human'],
@@ -41,7 +41,7 @@ export const REGIONAL_VARIANTS = {
   snowRanger: ['Snow Ranger', 'archer', 'ranged', 'bow', 'human', {
     moves: [move('Rime Volley', attack('range', 2, 3), frost(1)), move('Cold Shot', attack('range', 3, 2), frost(1))],
   }],
-  harpoonWhaler: ['Harpoon Whaler', 'archer', 'ranged', 'crossbow', 'human'],
+  harpoonWhaler: ['Harpoon Whaler', 'archer', 'sniper', 'crossbow', 'human'],
   rimeWitch: ['Rime Witch', 'angelMage', 'mage', 'spell', 'human'],
   hearthPriest: ['Hearth Priest', 'priest', 'support', 'none', 'human'],
   entSapling: ['Ent Sapling', 'shieldmaiden', 'tank', 'blunt', 'beast', { maxHp: 28 }],
@@ -61,7 +61,7 @@ export const REGIONAL_VARIANTS = {
   penitentBlade: ['Penitent Blade', 'rogue', 'assassin', 'sharp', 'human', {
     row: 'front', moves: [move('Penance', attack('melee', 3, 2), bleed(1)), move('Vow', guard(4))],
   }],
-  reliquarySister: ['Reliquary Sister', 'archer', 'ranged', 'crossbow', 'human'],
+  reliquarySister: ['Reliquary Sister', 'archer', 'sniper', 'crossbow', 'human'],
   inquisitor: ['Inquisitor', 'swordPrelate', 'support', 'sharp', 'human', {
     tier: 'elite',
     moves: [
@@ -79,8 +79,8 @@ export const REGIONAL_VARIANTS = {
   tunnelCutter: ['Tunnel Cutter', 'rogue', 'assassin', 'sharp', 'demiHuman', {
     row: 'front', moves: [move('Tunnel Ambush', attack('melee', 4, 2), bleed(1)), move('Take Cover', guard(4))],
   }],
-  dwarfCrossbow: ['Dwarf Crossbow', 'archer', 'ranged', 'crossbow', 'demiHuman'],
-  dwarfMusketeer: ['Dwarf Musketeer', 'archer', 'ranged', 'gun', 'demiHuman', {
+  dwarfCrossbow: ['Dwarf Crossbow', 'archer', 'sniper', 'crossbow', 'demiHuman'],
+  dwarfMusketeer: ['Dwarf Musketeer', 'archer', 'sniper', 'gun', 'demiHuman', {
     moves: [move('Musket Fire', attack('range', 5)), move('Reload')],
   }],
   dwarfCannon: ['Dwarf Cannon', 'ballista', 'ranged', 'gun', 'demiHuman', {
@@ -111,7 +111,7 @@ export const REGIONAL_VARIANTS = {
   sandArcher: ['Sand Archer', 'archer', 'ranged', 'bow', 'human', {
     moves: [move('Sundown Volley', attack('range', 2, 3), burn(1)), move('Ember Arrows', attack('range', 3, 2), burn(1))],
   }],
-  princesMarksman: ["Prince's Marksman", 'wingedArcher', 'ranged', 'longbow', 'human'],
+  princesMarksman: ["Prince's Marksman", 'wingedArcher', 'sniper', 'longbow', 'human'],
   sunMage: ['Sun Mage', 'angelMage', 'mage', 'spell', 'human', {
     moves: [move('Sunward', protect('allies'), guard(5, 'allies')), { ...move('Solar Pulse', attack('magic', 6), burn(3)), element: 'fire' }],
   }],
@@ -122,7 +122,7 @@ export const REGIONAL_VARIANTS = {
   wyvernRider: ['Wyvern Rider', 'stormLancer', 'assassin', 'sharp', 'human', {
     moves: [move('Take Wing', soar), move('Thunder Dive', attack('melee', 14), { kind: 'shock', amount: 3 })],
   }],
-  drakeArcher: ['Drake Archer', 'archer', 'ranged', 'crossbow', 'human'],
+  drakeArcher: ['Drake Archer', 'archer', 'sniper', 'crossbow', 'human'],
   eclipseMage: ['Eclipse Mage', 'archmage', 'mage', 'spell', 'human'],
   dragonTamer: ['Dragon Tamer', 'bard', 'support', 'none', 'human'],
   wingedLancer: ['Winged Lancer', 'stormLancer', 'fighter', 'sharp', 'angel'],
@@ -247,7 +247,7 @@ export const REGIONAL_UNIT_IDS = [
   { tank: ['royalGuard'], fighter: ['duneSpearman'], assassin: ['desertBlade', 'sandStriderRider'], ranged: ['sandArcher', 'princesMarksman'], mage: ['sunMage'], support: ['sunPriest'] },
   { tank: ['moonKnight', 'sunKnight'], fighter: ['drakeSquire'], assassin: ['wyvernRider'], ranged: ['drakeArcher'], mage: ['eclipseMage'], support: ['dragonTamer'] },
   { tank: ['hornedSentinel'], fighter: ['wingedLancer'], assassin: ['angelAssassin'], ranged: ['wingedArcher'], mage: ['angelMage', 'apollyonSeraph'], support: ['angelArcher'] },
-] as const satisfies readonly Readonly<Record<HeroArchetype, readonly string[]>>[];
+] as const satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly string[]>>[];
 
 type Attack = Extract<HeroEffect, { kind: 'attack' }>;
 

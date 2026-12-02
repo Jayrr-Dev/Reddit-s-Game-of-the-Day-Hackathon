@@ -1,3 +1,5 @@
+import { assignRangedHome, canHoldBackline } from './battlefield.ts';
+import { movesForHeroPhase } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, iceWardGuard } from './fieldObjects.ts';
@@ -11,7 +13,7 @@ import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, iceW
 import { disruptBonusOf } from './skills.ts';
 import { newTaxiarch, taxiarchMagicFactor, taxiarchMoves } from './mikhaelCampaign.ts';
 import { healingAmount } from './character.ts';
-import { preferredRow, targetRuleOf } from './battlefield.ts';
+import { preferredRow, targetRuleOf, usesHybridFormation } from './battlefield.ts';
 import { bonusUsesOf, isSpellpierceOn, volleyHitsOf } from './skills.ts';
 import { getCard, hitsPerPlay, isKeywordOn, type CardId } from './cards.ts';
 import {
@@ -255,7 +257,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   momentum: {
     label: 'Momentum',
-    description: 'Your next **Melee** card this turn deals **+50%**',
+    description: 'Your next **Melee** card this turn deals **+50%**. Gain Momentum again while it’s active to upgrade to **Momentum 2 (+75%)**.',
   },
   protection: {
     label: 'Protection',
@@ -831,8 +833,13 @@ export const rowLabel = (row: HeroRow): string => ROW_INFO[row].label;
  * The line a hero prefers to fight from, e.g. "Midline": its catalog
  * row, fitted to the rows in play (preferredRow).
  */
-export const preferredPositionLabel = (heroId: HeroId): string =>
-  rowLabel(preferredRow({ heroId }));
+export const preferredPositionLabel = (heroId: HeroId, region?: number): string => {
+  if (usesHybridFormation({ heroId })) return 'Hybrid (Frontline / Midline)';
+  if (region !== undefined && canHoldBackline(heroId, region)) return 'Midline / Backline';
+  const unit = assignRangedHome({ ...createHeroUnit(heroId, 0, 1), trainingSniper: true,
+    ...(region !== undefined && { regionalMoveRegion: region }) }, 0);
+  return rowLabel(preferredRow(unit));
+};
 
 /** Shots from or into the Horizon may miss (see OUT_OF_RANGE_HIT_CHANCE). */
 export const OUT_OF_RANGE_INFO: StatusInfo = {
@@ -1395,6 +1402,7 @@ export type IntentKind =
   | 'soar'
   | 'pullPlayer'
   | 'knockBack'
+  | 'retreatSelf'
   | 'reload'
   | 'advance';
 
@@ -1557,6 +1565,8 @@ const describeHeroEffect = (
       };
     case 'advanceSelf':
       return { kind: 'advance', text: String(effect.lines), label: 'Charges up to ' + effect.lines + ' lanes toward you before striking' };
+    case 'retreatSelf':
+      return { kind: 'retreatSelf', text: String(effect.lines), label: 'Backstep ' + effect.lines + ' after attacking. Stops at Midline.' };
     case 'pullPlayer':
       return { kind: 'pullPlayer', text: String(effect.lines), label: `Pulls you closer by ${effect.lines} line${effect.lines === 1 ? '' : 's'}` };
     case 'knockBack':
@@ -1703,10 +1713,13 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
  * the same describeMove as the battlefield chips, so the Units tab's
  * info can never disagree with a fight.
  */
-export const describeHeroMoveList = (heroId: HeroId, might?: number): MoveIntent[] => {
+export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
-  const unit: HeroUnit = { ...createHeroUnit(heroId, 0, might ?? 1), row: hero.row, col: 0 };
-  const firstPhase = hero.moves.map((heroMove) => describeMove(unit, heroMove));
+  const ready = { ...createHeroUnit(heroId, 0, might ?? 1), trainingSniper: true as const,
+    ...(region !== undefined && { regionalMoveRegion: region }) };
+  const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
+  const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
+  const firstPhase = movesForHeroPhase(unit, hero).map((heroMove) => describeMove(unit, heroMove));
   const taxiarch = might !== undefined && heroId === 'archangelMikhael';
   const phaseMoves = hero.secondPhase?.moves ?? [];
   const secondPhase = (taxiarch ? taxiarchMoves(phaseMoves, MIKHAEL_FINAL_JUDGMENT) : phaseMoves).map((heroMove) => {

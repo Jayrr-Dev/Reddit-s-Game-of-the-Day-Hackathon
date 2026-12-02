@@ -124,6 +124,10 @@ export type Combatant = {
   legacyArcaneFocus?: true;
   /** Preserve damage math when replaying a Story run issued before elemental hit scaling. */
   legacyElementalScaling?: true;
+  /** Old signed runs keep the previous rules for repeated Momentum gains. */
+  legacyChargeMomentum?: true;
+  /** Identifies ordinary Momentum stacks separately from explicit Double Damage. */
+  stackedMomentum?: 1 | 2 | undefined;
   /** Local Illusion Training only; never set by a run or replay. */
   trainingImmortal?: true;
   borrowedStats?: import('./borrowedPowers.ts').BorrowedStats;
@@ -567,7 +571,7 @@ export type HeroEffect =
    * Knocks the villain back `lines` lines: every hero ends up that much
    * farther, as with a Back Step (and nobody walks in that turn).
    */
-  | { kind: 'knockBack' | 'pullPlayer' | 'advanceSelf'; lines: number }
+  | { kind: 'knockBack' | 'pullPlayer' | 'advanceSelf' | 'retreatSelf'; lines: number }
   /** Sets off the villain's Shock now, however many hits it has taken. */
   | { kind: 'detonate' };
 
@@ -589,7 +593,7 @@ export type HeroMove = {
   visual?: 'cervielBladeVolley';
 };
 
-export type HeroArchetype = 'tank' | 'fighter' | 'assassin' | 'ranged' | 'mage' | 'support';
+export type HeroArchetype = 'tank' | 'fighter' | 'assassin' | 'ranged' | 'sniper' | 'mage' | 'support';
 export type HeroWeapon = 'blunt' | 'sharp' | 'thrown' | 'crossbow' | 'bow' | 'longbow' | 'gun' | 'spell' | 'none';
 
 export type HeroTier = 'grunt' | 'elite' | 'officer' | 'boss' | 'summon';
@@ -653,8 +657,16 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** Enables updated Sniper behavior in training. */
+  trainingSniper?: true;
+  /** Region rules at spawn; absent in older replays and unthemed fights. */
+  regionalMoveRegion?: number;
+  /** Rolled once for an eligible Midline unit on entry. */
+  rangedHomeRow?: 'back' | 'horizon';
   /** Retain the old Inquisitor move rotation for already-issued campaigns. */
   legacyInquisitor?: true;
+  /** Preserve pre-v20 enemy positioning and attack kits for issued runs. */
+  legacyFormation?: true;
   /** Temporary allied obstacle for formation geometry, not an enemy turn actor. */
   isFieldObject?: true;
   /** Secret Sins retreat to Hell rather than using a death presentation. */
@@ -754,6 +766,7 @@ export type TrainingDamageLog = {
 };
 
 export type CombatState = {
+  legendaryGiftDrawPenalty?: 1;
   equipmentCounters?: Record<string, number>;
   equipmentResolution?: { damage?: boolean; guard?: boolean; heal?: boolean; shockApplied?: boolean };
   equipmentManualTurn?: number;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getRunArtifact, type RunArtifactId } from '../../../shared/game/hellArtifacts';
+import { getRunArtifact, legendaryGiftDrawPenalty, type RunArtifactId } from '../../../shared/game/hellArtifacts';
 import { Button } from '../ui/Button';
 import { ModalDialog } from '../ui/ModalDialog';
 import { ArtifactIllustration } from './ArtifactIllustration';
@@ -9,7 +9,7 @@ import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import './atlasArtifacts.css';
 
 /** Show the real run-owned gifts, including a selected gift before the first area commits it. */
-export function AtlasArtifacts({ artifacts, standalone = false }: { artifacts?: readonly RunArtifactId[] | undefined; standalone?: boolean }) {
+export function AtlasArtifacts({ artifacts, standalone = false, legendaryDrawTrade = false }: { artifacts?: readonly RunArtifactId[] | undefined; standalone?: boolean; legendaryDrawTrade?: boolean }) {
   const [inspected, setInspected] = useState<RunArtifactId>();
   const artifact = inspected ? getRunArtifact(inspected, standalone) : undefined;
   const preview = artifact ? previewFor(artifact, standalone) : undefined;
@@ -35,7 +35,7 @@ export function AtlasArtifacts({ artifacts, standalone = false }: { artifacts?: 
         {preview && ('gift' in preview
           ? <ArtifactIllustration id={artifact.id} className="hell-gift-preview-art" size={96} />
           : <GiftObject preview={preview} />)}
-        {(!preview || 'gift' in preview || !('cards' in artifact)) && <GiftEffects offer={artifact} />}
+        {(!preview || 'gift' in preview || !('cards' in artifact) || (legendaryDrawTrade && legendaryGiftDrawPenalty(artifact))) && <GiftEffects offer={artifact} legendaryDrawTrade={legendaryDrawTrade} />}
       </div>
     </ModalDialog>}
   </aside>;

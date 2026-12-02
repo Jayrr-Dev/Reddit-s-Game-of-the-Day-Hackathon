@@ -21,6 +21,7 @@ import {
   sizeOf,
 } from '../../../../shared/game/battlefield';
 import { rowLabel } from '../../../../shared/game/describe';
+import { cssVars } from '../../../lib/cssVars';
 import { rowDistanceScale, rowFormationSpan, rowGroundBottom, rowPerspective } from './rowPerspective';
 import { getHero, unitTypeOf } from '../../../../shared/game/heroes';
 import { BATTLEFIELD_COLUMNS, TIERED_MAX_TIER } from '../../../../shared/game/rules';
@@ -232,6 +233,8 @@ const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[]): CSSProperties => 
     left: `${100 * (center - width / 2)}%`,
     width: `${100 * width}%`,
     bottom: rowGroundBottom(unit.row, usesAirRows(unit)),
+    // Farther rows have less room above the nameplate; never let flight clip it off-screen.
+    ...cssVars({ '--aloft-headroom-share': unit.row === 'front' ? .50 : feet * (1 - heightAtFeet * .72) }),
     height: unit.row === 'front' ? `max(0px, calc(${100 * feet * heightAtFeet}% - ${FRONT_DRAW_TRIM_PX}px))` :
       `${100 * feet * heightAtFeet}%`,
   };

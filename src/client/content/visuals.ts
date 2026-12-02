@@ -154,6 +154,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   soar: STATUS_LOOK.aloft,
   pullPlayer: { glyph: 'march', toneClass: 'text-accent' },
   knockBack: { glyph: 'march', toneClass: 'text-guard' },
+  retreatSelf: { glyph: 'backstepDown', toneClass: 'text-range' },
 };
 
 // --- CARDS ---

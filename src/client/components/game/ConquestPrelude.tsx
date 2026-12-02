@@ -1,3 +1,4 @@
+import { LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
@@ -340,7 +341,7 @@ export function ConquestMap({
       }}>World map</button>
     </div>}
     {!readOnly && (isCampaign || runControls) && !showWorld && <AtlasSettings view={mapHandoff} />}
-    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts standalone={standaloneArtifacts} artifacts={visibleArtifacts} />}
+    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts legendaryDrawTrade={(runControls.run.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION} standalone={standaloneArtifacts} artifacts={visibleArtifacts} />}
     {showWorld && <WorldAtlas current={regionIndexOf(runStop)} showBack={!runControls}
       controls={<AtlasSettings view={mapHandoff} />}
       {...(!readOnly && (runControls || isCampaign) && { onEnterCurrent: () => {
@@ -475,7 +476,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   const openingLine = hellOpeningLine(host.id, sceneSeed, host.line, standalone);
   const offers = themed
-    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION)
+    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21)
     : HELL_ARTIFACTS;
   const chosen = offers.find(offer => offer.id === selected);
   const showingLair = !accepted || (accepted !== 'accepted' && !offers.some(offer => offer.id === accepted));
@@ -519,7 +520,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
       <SpeechBubble className="sin-speech-mobile" tail="up-left" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>
       <div className="sin-artifacts">
         <header><h2>Artifacts from Hell</h2><p>Take one in to the world</p></header>
-        <HellGiftOffers offers={offers} themed={Boolean(themed)} standalone={standalone} selected={selected} onSelect={setSelected} />
+        <HellGiftOffers legendaryDrawTrade={(run?.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION} offers={offers} themed={Boolean(themed)} standalone={standalone} selected={selected} onSelect={setSelected} />
         <Button className="sin-artifact-action" variant="menuPrimary" disabled={!chosen} onClick={() => {
           if (!chosen) return;
           try { sessionStorage.setItem(saveKey, chosen.id); } catch { /* storage is optional */ }

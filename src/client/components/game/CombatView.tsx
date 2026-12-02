@@ -25,7 +25,7 @@ import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { didTakeCriticalHit, flamelanceBurnTotal, isCloaked } from '../../../shared/game/combatant';
 import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playKnockbackImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
-import { useMapAudio } from '../../lib/mapAudio';
+import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import { isBoss } from "../../content/heroLooks";
@@ -154,6 +154,7 @@ export type CombatViewProps = {
   trainingSettings?: TrainingSettings | undefined;
   /** Silences this fight's music while the training menu previews a theme. */
   musicMuted?: boolean | undefined;
+  musicContinuity?: ReturnType<typeof createBattleMusicContinuity> | undefined;
   where: string;
   score: number;
   scoreUnit?: string | undefined;
@@ -322,6 +323,7 @@ export const CombatView = ({
   trainingArenaOverride,
   trainingSettings,
   musicMuted = false,
+  musicContinuity,
   where,
   score,
   scoreUnit = 'pts',
@@ -394,6 +396,7 @@ export const CombatView = ({
   const whiteout = combat.lastingPlays?.find(active => active.cardId === 'whiteout');
   useMapAudio({
     mapId: mapName,
+    musicContinuity,
     whiteoutActive: !!whiteout && !respiteActive,
     respiteActive,
     raptureSealActive: raptureBeat === -1 || raptureBeat === MIKHAEL_RAPTURE_STAR_FLARE,
@@ -931,7 +934,7 @@ export const CombatView = ({
           runBuff={combat.borrowedPowers?.length ? <BorrowedPowerBuff powers={combat.borrowedPowers} /> : undefined} />
         {/* BATTLEFIELD (fills the space between the plate and the band) */}
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <AtlasArtifacts artifacts={artifacts} standalone={standaloneArtifacts} />
+          <AtlasArtifacts artifacts={artifacts} standalone={standaloneArtifacts} legendaryDrawTrade={combat.legendaryGiftDrawPenalty === 1} />
           <ScrambleNotice combat={combat} />
           <BattlefieldView
             bossEntrance={bossEntrance}

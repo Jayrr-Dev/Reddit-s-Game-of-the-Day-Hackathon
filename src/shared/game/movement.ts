@@ -286,7 +286,16 @@ const skillGrant = (state: CombatState, moveId: MovementId): CombatState => {
   };
 };
 
-/** Refresh the on/off bonus without adding stacks. */
+/** Build at most two ordinary stacks, without overriding Double Damage. */
+function gainMomentumStack(state: CombatState): CombatState {
+  const { player } = state;
+  if (player.statuses.momentum >= 2) return state;
+  const stackedMomentum = player.statuses.momentum > 0 ? 2 : 1;
+  return { ...state, player: { ...player, stackedMomentum,
+    statuses: { ...player.statuses, momentum: stackedMomentum } } };
+}
+
+/** Refresh ordinary movement bonuses without adding stacks. */
 const grant = (
   state: CombatState,
   grants: MovementDef['grants']
@@ -327,18 +336,20 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
     },
     ...shiftFormation(usesRush ? { ...state, player: spendRush(state.player) } : state, moveId),
   };
-  const moved = skillGrant(grant(paid, def.grants), moveId);
+  const moved = skillGrant(moveId === 'charge' ? grantMomentum(paid) : grant(paid, def.grants), moveId);
   const equipped = equipmentAfterMovement(moved, moveId);
   return recordEffects(state, { ...equipped, player: frostThaw(equipped.player) });
 };
 
-/** Rampage and Momentum cards grant the same non-stacking bonus as Charge. */
+/** Charge and Momentum cards share the capped Momentum stack. */
 export const grantMomentum = (state: CombatState): CombatState =>
-  grant(state, MOVEMENTS.charge.grants);
+  state.player.legacyChargeMomentum ? grant(state, MOVEMENTS.charge.grants) : gainMomentumStack(state);
 
 /** Upgrade existing Momentum without creating a separate, stackable buff. */
-export const empowerMomentum = (state: CombatState): CombatState =>
-  grant(state, { status: 'momentum', amount: 2 });
+export const empowerMomentum = (state: CombatState): CombatState => {
+  const raised = grant(state, { status: 'momentum', amount: 2 });
+  return raised.player.stackedMomentum ? { ...raised, player: { ...raised.player, stackedMomentum: undefined } } : raised;
+};
 
 /** Makes a card's movement at its card cost without touching the button streak. */
 export const moveFromCard = (
@@ -366,7 +377,8 @@ export const moveFree = (
     freeMove: { move: moveId },
     ...shiftFormation(state, moveId, extraRows),
   };
-  return equipmentAfterMovement(skillGrant(grant(moved, def.grants), moveId), moveId);
+  const granted = moveId === 'charge' ? grantMomentum(moved) : grant(moved, def.grants);
+  return equipmentAfterMovement(skillGrant(granted, moveId), moveId);
 };
 
 /** Voluntary Backstep breaks the carried stance, including Backstep cards. */

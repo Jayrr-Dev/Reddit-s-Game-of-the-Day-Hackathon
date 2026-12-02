@@ -20,7 +20,8 @@ type GiftEffect =
   | { effect: 'health'; amount: number }
   | { effect: 'gold'; amount: number }
   | { effect: 'spoils'; bonuses: HellGiftRewardBonuses }
-  | { effect: 'card'; cards: readonly CardId[] };
+  | { effect: 'card'; cards: readonly CardId[] }
+  | { effect: 'runCards'; grantedCards: readonly CardId[] };
 type Gift<ID extends string = string> = { id: ID; name: string; detail: string; icon: GiftIcon; color: string } & GiftEffect;
 type OfferCategory = 'Item' | 'Buff' | 'Card';
 type HellGiftRewardBonuses = { legendaryPoints?: number; battleGoldPercent?: number; cardChoices?: number };
@@ -197,9 +198,15 @@ export const EXPANDED_HELL_GIFT_POOLS = {
 } as const satisfies Record<HellHostId, readonly Gift[]>;
 
 const crimsonBleedGift = expandedCurse('lust-crimson-fixation-bleed', blood);
-type ThemedGift = typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number];
+/** Pride can roll this artifact alongside the original artifact candidates. */
+const prideJumpAttack = {
+  id: 'pride-jump-attack', name: 'Jump Attack', detail: 'Add 2 copies of Jump to your deck for this run only.',
+  color: steel, icon: 'cards', effect: 'runCards', grantedCards: ['jump', 'jump'],
+} as const satisfies Gift;
+
+type ThemedGift = typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number];
 type LegacyGift = (typeof HELL_ARTIFACTS)[number];
-const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), crimsonBleedGift];
+const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), crimsonBleedGift, prideJumpAttack];
 export type HellArtifactId = LegacyGift['id'] | ThemedGift['id'];
 export type RunArtifactId = HellArtifactId;
 export type RunArtifact = (LegacyGift | ThemedGift) & { kind: 'artifact'; duration: 'run' };
@@ -238,7 +245,7 @@ function standaloneGift(gift: ThemedGift): ThemedGift {
 export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RULES, id) ? HELL_RELIC_RULES[id as HellRelicId] : undefined;
 
 /** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false): readonly ThemedGift[] {
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false): readonly ThemedGift[] {
   const host = pickHellHost(seed);
   const pool = standalone && doubledPool ? [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]] : HELL_GIFT_POOLS[host];
   const eligible = (standalone ? pool.map(gift => standaloneGift(crimsonBleed && gift.id === 'lust-crimson-fixation' ? crimsonBleedGift : gift)) : pool).filter(gift =>
@@ -247,7 +254,11 @@ export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [],
     (gift.effect !== 'card' || gift.cards.every(card => !deck.includes(card))));
   const [ordered] = shuffle(hashSeed('conquest-gift:' + seed), eligible);
   if (standalone) {
-    const artifact = ordered.find(gift => gift.effect !== 'card' && !hellCurseRule(gift.id));
+    const artifacts = ordered.filter(gift => gift.effect !== 'card' && !hellCurseRule(gift.id));
+    // Keep Curse/Card rolls and existing artifact order unchanged. Only the artifact slot can roll the addition.
+    const hasJump = prideJump && host === 'pride' &&
+      pickOne(hashSeed('conquest-pride-jump:' + seed), [...artifacts, prideJumpAttack])[0] === prideJumpAttack;
+    const artifact = hasJump ? prideJumpAttack : artifacts[0];
     const curse = ordered.find(gift => hellCurseRule(gift.id));
     const card = ordered.find(gift => gift.effect === 'card');
     const picks = [artifact, curse, card].filter((gift): gift is ThemedGift => Boolean(gift));
@@ -284,4 +295,10 @@ export function hellGiftStats(artifacts: readonly HellArtifactId[] | undefined, 
 export function hellGiftCards(artifacts: readonly HellArtifactId[] | undefined, standalone = false): readonly CardId[] {
   const artifact = artifacts?.[0] ? getRunArtifact(artifacts[0], standalone) : undefined;
   return artifact && 'effect' in artifact && artifact.effect === 'card' ? artifact.cards : [];
+}
+
+/** Taking a Sin card offer with at least one Legendary costs one draw per turn. */
+export function legendaryGiftDrawPenalty(offer: LegacyGift | ThemedGift | undefined): 0 | 1 {
+  return offer && 'effect' in offer && offer.effect === 'card' &&
+    offer.cards.some(card => getCard(card).rarity === 'legendary') ? 1 : 0;
 }

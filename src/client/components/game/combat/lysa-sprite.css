@@ -1,0 +1,52 @@
+/* Five authored cells, with the arrow aimed along the camera axis from cell 2 into cell 3. */
+.lysa-figure {
+  position: absolute;
+  height: 100%;
+  aspect-ratio: 480 / 720;
+  left: 50%;
+  bottom: -4.17%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.lysa-idle, .lysa-pose, .lysa-arrow-origin { position: absolute; pointer-events: none; }
+.lysa-idle {
+  /* The exact approved source, registered to its duplicate in cell 0 without re-encoding. */
+  width: 83%;
+  max-width: none;
+  left: 8.46%;
+  top: 1.94%;
+  user-select: none;
+}
+.lysa-idle[data-lysa-hide] { opacity: 0; }
+.lysa-arrow-origin { width: 1px; height: 1px; top: 31%; left: 49.5%; }
+.lysa-pose {
+  inset: 0;
+  background: 0 0 / 500% 100% no-repeat;
+}
+.lysa-pose[data-lysa-pose='shot'] {
+  animation: lysa-draw var(--lysa-release) steps(1, end) both,
+    lysa-release var(--lysa-settle) var(--lysa-release) steps(1, end) forwards;
+}
+.lysa-pose[data-lysa-pose='snare'] {
+  animation: lysa-snare var(--lysa-duration) steps(1, end) both;
+}
+@keyframes lysa-draw {
+  0% { background-position-x: 0%; }
+  15% { background-position-x: 25%; }
+  56%, 100% { background-position-x: 50%; }
+}
+@keyframes lysa-release {
+  0% { background-position-x: 75%; }
+  43% { background-position-x: 25%; }
+  81%, 100% { background-position-x: 0%; }
+}
+@keyframes lysa-snare {
+  0% { background-position-x: 0%; }
+  21% { background-position-x: 100%; }
+  77%, 100% { background-position-x: 0%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lysa-pose[data-lysa-pose] { animation: none; }
+  .lysa-pose[data-lysa-pose='shot'] { background-position-x: 50%; }
+  .lysa-pose[data-lysa-pose='snare'] { background-position-x: 100%; }
+}

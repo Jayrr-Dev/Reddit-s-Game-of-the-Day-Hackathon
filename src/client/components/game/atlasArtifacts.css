@@ -8,11 +8,10 @@
 .atlas-artifacts button[aria-haspopup="dialog"] {
   display: grid; place-items: center; padding: 0; width: 2.35rem; height: 2.35rem;
   border-radius: .32rem; color: inherit; cursor: pointer;
-  background: radial-gradient(ellipse, #342031e8 10%, #231925b0 68%, #23192550);
+  background: transparent;
 }
-.atlas-artifacts button[aria-haspopup="dialog"]:is(:hover, :focus-visible) { background: #574030; }
 .atlas-artifacts button[aria-haspopup="dialog"]:focus-visible { outline: 2px solid #f5d69a; outline-offset: 1px; }
-.atlas-artifact-object { height: 2rem; width: 2rem; object-fit: contain; filter: drop-shadow(0 1px 2px #120b14); }
+.atlas-artifact-object { height: 2rem; width: 2rem; object-fit: contain; }
 .atlas-artifacts .sin-artifact-icon { height: 1.7rem; width: 1.7rem; flex: none; }
 .atlas-artifact-tooltip {
   position: absolute; inset: calc(100% + .3rem) auto auto 0; width: max-content; max-width: 12rem;

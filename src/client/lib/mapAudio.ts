@@ -11,7 +11,7 @@ import stone from '../assets/audio/ambience-stone.ogg';
 import shopHearth from '../assets/audio/ambience-metatron-shop.ogg';
 import water from '../assets/audio/ambience-water.ogg';
 import highland from '../assets/audio/ambience-highland.ogg';
-import fire from '../assets/audio/ambience-fire.ogg';
+import fire from '../assets/audio/ambience-fire-soft.ogg';
 import wander from '../assets/audio/score-wander.ogg';
 import home from '../assets/audio/score-home.ogg';
 import gatewayOfSouls from '../assets/audio/score-gateway-of-souls.ogg';
@@ -49,6 +49,8 @@ export type MapAudioOptions = {
   alternateBattle?: boolean;
   respiteActive?: boolean;
   musicOverride?: string | undefined;
+  /** Retains the score across views of the same multi-wave battle. */
+  musicContinuity?: BattleMusicContinuity | undefined;
   musicVolume: number;
   sfxVolume: number;
   raptureSealActive?: boolean;
@@ -118,6 +120,11 @@ export const AMBIENCE_TRACKS: readonly AudioTrack[] = Object.entries({ wild, civ
 
 type Playing = { url: string; source: AudioBufferSourceNode; gain: GainNode; targetLevel: number };
 type Layer = { fading: Set<Playing>; playing?: Playing | undefined; pending?: { url: string } | undefined };
+type BattleMusicContinuity = { layer: Layer; owner?: symbol | undefined; readLevel?: (() => number) | undefined };
+
+/** Music belongs to a battle, even when a new wave resets and remounts its UI. */
+export const createBattleMusicContinuity = (): BattleMusicContinuity => ({ layer: { fading: new Set() } });
+
 // Decoded music is much larger than its .ogg. Keep only recent scenes in memory.
 const MAX_CACHED_AUDIO_BUFFERS = 8;
 const buffers = new Map<string, Promise<AudioBuffer>>();
@@ -250,6 +257,7 @@ export function useAtlasAmbience(mapId: string, active = true) {
 }
 
 export function useMapAudio(options: MapAudioOptions) {
+  const musicContinuity = options.musicContinuity;
   const { mapId, active, bossActive, bossAmbience, alternateBattle = false, respiteActive = false, musicOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false } = options;
   const latest = useRef(options);
   const layers = useRef<{ ambience: Layer; music: Layer; seal: Layer; blizzard: Layer }>({
@@ -258,7 +266,10 @@ export function useMapAudio(options: MapAudioOptions) {
   const syncRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const { ambience, music, seal, blizzard } = layers.current;
+    const { ambience, music: localMusic, seal, blizzard } = layers.current;
+    const music = musicContinuity?.layer ?? localMusic;
+    const owner = Symbol();
+    if (musicContinuity) musicContinuity.owner = owner;
     const blizzardLevel = () => latest.current.active && latest.current.whiteoutActive && !document.hidden
       ? volume(latest.current.sfxVolume) * 0.68 : 0;
     const sealLevel = () => latest.current.active && latest.current.raptureSealActive && !document.hidden
@@ -270,14 +281,19 @@ export function useMapAudio(options: MapAudioOptions) {
         ? volume(opts.musicVolume) * (opts.respiteActive ? 0.44 : opts.bossActive ? 1 : 0.65)
         : volume(opts.sfxVolume) * (opts.bossActive ? 0.34 : 0.5) * (opts.whiteoutActive ? 0.28 : 1);
     };
+    if (musicContinuity) musicContinuity.readLevel = () => level('music');
+    const readMusicLevel = () => musicContinuity ? musicContinuity.readLevel?.() ?? 0 : level('music');
     const sync = () => {
       const opts = latest.current;
       const [mapAmbience, mapScore] = scenes[opts.mapId] ?? [wild, wander];
       const ambienceUrl = opts.bossAmbience ? bossAmbiences[opts.bossAmbience] : mapAmbience;
       syncLayer(ambience, ambienceUrl, level('ambience'), () => level('ambience'));
       // Every boss shares the original boss theme (Army of Minotaur).
-      const score = opts.respiteActive ? wander : opts.bossActive ? boss : opts.musicOverride ?? (opts.alternateBattle ? battleOrchestral : mapScore);
-      syncLayer(music, score, level('music'), () => level('music'));
+      const battleScore = opts.bossActive ? boss : opts.musicOverride ?? (opts.alternateBattle ? battleOrchestral : mapScore);
+      const score = opts.respiteActive
+        ? musicContinuity ? music.playing?.url ?? battleScore : wander
+        : battleScore;
+      syncLayer(music, score, readMusicLevel(), readMusicLevel);
       syncLayer(seal, raptureSealLoop, sealLevel(), sealLevel, 0.22);
       syncLayer(blizzard, highland, blizzardLevel(), blizzardLevel, 0.7);
     };
@@ -290,11 +306,18 @@ export function useMapAudio(options: MapAudioOptions) {
       gestureListeners.delete(sync);
       syncRef.current = () => {};
       stop(ambience);
-      stop(music);
+      if (!musicContinuity) stop(music);
+      else queueMicrotask(() => {
+        // Passive unmount and mount share one commit. Only a true exit still owns this lease.
+        if (musicContinuity.owner !== owner) return;
+        musicContinuity.owner = undefined;
+        musicContinuity.readLevel = undefined;
+        stop(music);
+      });
       stop(seal);
       stop(blizzard);
     };
-  }, []);
+  }, [musicContinuity]);
 
   useEffect(() => {
     latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive };
