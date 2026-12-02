@@ -20,7 +20,7 @@ export function AtlasArtifacts({ artifacts }: { artifacts?: readonly RunArtifact
       const object = previewFor(item);
       const [name] = hellGiftArt[id];
       return <li key={id}><button type="button" onClick={() => setInspected(id)} aria-haspopup="dialog" aria-label={'Inspect ' + name}>
-        {object && 'item' in object
+        {'gift' in object
           ? <ArtifactIllustration id={id} className="atlas-artifact-object" size={26} />
           : <span className="sin-artifact-icon" style={{ color: item.color }}><HellGiftSeal gift={id} /></span>}
       </button><span className="atlas-artifact-tooltip" aria-hidden="true">{name}</span></li>;
@@ -29,10 +29,10 @@ export function AtlasArtifacts({ artifacts }: { artifacts?: readonly RunArtifact
       actions={<Button variant="menu" className="col-span-2" onClick={close} autoFocus>Close</Button>}>
       <div className="atlas-artifact-inspection">
         {!preview && <span className="sin-artifact-icon" style={{ color: artifact.color }}><HellGiftSeal gift={artifact.id} /></span>}
-        {preview && ('item' in preview
+        {preview && ('gift' in preview
           ? <ArtifactIllustration id={artifact.id} className="hell-gift-preview-art" size={96} />
           : <GiftObject preview={preview} />)}
-        {(!preview || 'item' in preview || !('cards' in artifact)) && <GiftEffects offer={artifact} />}
+        {(!preview || 'gift' in preview || !('cards' in artifact)) && <GiftEffects offer={artifact} />}
       </div>
     </ModalDialog>}
   </aside>;
