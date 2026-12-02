@@ -701,6 +701,7 @@ export const HeroOnField = memo(function HeroOnField({
                           size={size}
                           phase={unit.phase}
                           action={action ?? entranceAction}
+                          directHitId={lastHitId}
                           mood={mood}
                         />}
                       </div>

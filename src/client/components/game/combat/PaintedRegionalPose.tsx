@@ -4,6 +4,7 @@ import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
 import type { HeroAction } from '../../../content/heroLooks';
 import { paintedPoseManifest } from '../../../content/paintedPoseManifest';
 import { PaintedAngelMouth, paintedMouthAtlasOf } from './RegionalMouth';
+import { northActionCue } from './HeroOfTheNorthPose';
 import './painted-regional-pose.css';
 
 const atlases = import.meta.glob('../../../assets/heroes/regions-poses/*.webp', {
@@ -23,7 +24,7 @@ function atlasFor(id: HeroId) {
 }
 
 export function hasPaintedRegionalPose(id: HeroId, action: HeroAction) {
-  return Boolean(atlasFor(id) && poseOf(id, action));
+  return id === 'heroOfTheNorth' ? Boolean(northActionCue(action)) : Boolean(atlasFor(id) && poseOf(id, action));
 }
 
 /** Show separately painted poses on the original combat clock, without moving the idle art. */

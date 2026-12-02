@@ -43,6 +43,9 @@ export const bossIntroOf = (heroId: HeroId): BossIntro => BOSS_INTROS[bossIntroI
 
 /** Play a single actual character move on the sprite only, not through the combat reducer. */
 export function bossEntranceActionOf(heroId: HeroId): HeroAction | null {
+  if (heroId === 'heroOfTheNorth') return {
+    style: 'support', swing: 'slash', isSignature: false, isTwoHanded: false, moveName: 'Frostwatch Laugh',
+  };
   const hero = getHero(heroId);
   const move = heroId === 'archangelMikhael' ? hero.moves.find(candidate => candidate.name === 'Divide the Earth')
     : hero.moves.find(candidate => candidate.effects.some(effect => effect.kind === 'attack'));

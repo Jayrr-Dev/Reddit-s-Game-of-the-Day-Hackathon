@@ -56,6 +56,7 @@ import { RegionalMouth } from './RegionalMouth';
 import { GlacierFrameArt } from './GlacierFrameArt';
 import { PaintedRegionalPose } from './PaintedRegionalPose';
 import { glacierClipOf } from './glacierClips';
+import { HeroOfTheNorthPose } from './HeroOfTheNorthPose';
 
 // --- TYPES ---
 export type HeroFigureProps = {
@@ -66,6 +67,8 @@ export type HeroFigureProps = {
   action?: HeroAction | null;
   /** How the hero feels right now (shown on a bare face). */
   mood?: HeroMood;
+  /** Unique confirmed direct hit; preserves the normal idle for initial render and misses. */
+  directHitId?: number | null;
 };
 
 type Point = readonly [number, number];
@@ -1612,6 +1615,17 @@ const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
 const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps }) => {
   const [failed, setFailed] = useState(false);
   if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
+  if (props.heroId === 'heroOfTheNorth') return (
+    <div className="regional-figure" data-regional-sprite={props.heroId} data-regional-weapon={heroWeaponOf(props.heroId)}>
+      <HeroOfTheNorthPose action={props.action} hitId={props.directHitId}>
+        <img aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
+          draggable={false} src={src} onError={() => setFailed(true)} />
+      </HeroOfTheNorthPose>
+      {props.action && props.action.moveName !== 'Frostwatch Laugh' && (
+        <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} />
+      )}
+    </div>
+  );
   return (
     <div className="regional-figure" data-regional-sprite={props.heroId} data-regional-weapon={heroWeaponOf(props.heroId)}>
       <PaintedRegionalPose id={props.heroId} action={props.action}>
