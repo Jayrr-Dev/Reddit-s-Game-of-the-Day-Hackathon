@@ -39,7 +39,7 @@ void test('halo rings give guard, break for two turns, then spend one action rec
   assert.equal(state.heroes[0]?.guard, 78);
   assert.equal(state.heroes[0]?.taxiarch?.exposed, 2);
   const hexed = play(state, 'whisperHex');
-  assert.equal(hexed.heroes[0]?.statuses.hex, 3);
+  assert.equal(hexed.heroes[0]?.statuses.hex, 1);
   state = endTurn(state);
   assert.equal(state.heroes[0]?.taxiarch?.exposed, 1);
   state = endTurn(state);

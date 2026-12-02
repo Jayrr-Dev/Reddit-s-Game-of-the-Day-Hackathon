@@ -75,7 +75,7 @@ void test('Every effect on every card in play gets a price', () => {
 
 void test('Known cards land where the benchmark put them', () => {
   assert.equal(scoreCard(CONFIG, 'boneWard').verdict, 'on curve');
-  assert.equal(scoreCard(CONFIG, 'whisperHex').verdict, 'too strong');
+  assert.equal(scoreCard(CONFIG, 'whisperHex').verdict, 'on curve');
   assert.equal(scoreCard(CONFIG, 'dispel').verdict, 'too weak');
   assert.equal(scoreAllCards(CONFIG).length, ALL_CARD_IDS.filter(isCardInPlay).length);
 });
