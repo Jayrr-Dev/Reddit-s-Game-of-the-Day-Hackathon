@@ -81,7 +81,8 @@ const effectLabels = (effect: CardEffect): string[] => {
   if ('target' in effect && effect.target === 'all') labels.push('All targets');
   if (effect.kind === 'damage') {
     if (effect.hits > 1) labels.push('Multi-hit');
-    if (effect.target === 'random') labels.push('Randomly');
+    if (effect.allRandomly) labels.push('All Randomly');
+    else if (effect.target === 'random') labels.push('Randomly');
   }
   return labels;
 };

@@ -224,6 +224,10 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   shock: true,
   bleed: true,
   vex: true,
+  expose: true,
+  blind: true,
+  dampen: true,
+  fracture: true,
   weaken: true,
   enfeeble: true,
   malaise: true,
@@ -257,6 +261,12 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   fatigueAll: true,
   scramble: true,
 };
+
+/** The five stackable status effects that belong to Scorn's Status route. */
+export const SCOURGE_STATUSES: ReadonlySet<StatusId> = new Set(['poison', 'burn', 'frost', 'shock', 'bleed']);
+
+/** Other harmful conditions, including Hex, are Curses. Buffs are never Curses. */
+export const isCurseStatus = (id: StatusId): boolean => STATUS_IS_AFFLICTION[id] && !SCOURGE_STATUSES.has(id);
 
 /**
  * TIERED STATUSES (Protection, Enfeeble): the share of damage each tier

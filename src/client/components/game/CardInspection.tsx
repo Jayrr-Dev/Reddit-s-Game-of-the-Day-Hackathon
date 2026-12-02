@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CARD_POOL_LABELS, getCard, isKeywordOn, type CardId } from '../../../shared/game/cards';
 import { cardConditionOf, describeCardRules, describeCardUse, describeCardWait, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
+import { cardTargetDetailLabel, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
 import { CARD_LOOK, ELEMENT_LOOK, RARITY_LABEL, rarityNameColor } from '../../content/visuals';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
@@ -40,8 +41,9 @@ export const CardInspection = ({ id, onClose, closeLabel = 'Back to deck' }: {
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
   const card = getCard(id);
-  const lines = describeCardRules(id);
-  const terms = cardTerms(id, lines);
+  const printed = describeCardRules(id);
+  const lines = cardTargetRows(printed, card);
+  const terms = cardTerms(id, printed);
   const kind = CARD_LOOK[card.type];
   const element = card.element ? ELEMENT_LOOK[card.element] : undefined;
   const dismiss = () => { ref.current?.close(); onClose(); };
@@ -78,6 +80,9 @@ export const CardInspection = ({ id, onClose, closeLabel = 'Back to deck' }: {
             <p className="card-inspection-meta">Card Pool: {CARD_POOL_LABELS[card.pool]}</p>
             <h3>Effects</h3>
             {lines.map((line, i) => {
+              if (isCardTargetDetail(line)) return <p key={i} className="card-inspection-effect" data-card-target-detail>
+                <span aria-hidden="true">↳</span><i>{cardTargetDetailLabel(line)}</i>
+              </p>;
               const damage = damageRuleOf(line, card);
               const condition = cardConditionOf(line);
               return <p key={i} className="card-inspection-effect stat-ink" data-stat={effectTone(line)}

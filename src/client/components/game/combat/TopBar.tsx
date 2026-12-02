@@ -19,6 +19,8 @@ export type TopBarProps = {
   deckLabel?: string;
   deckDisabled?: boolean;
   onOpenCharacter: () => void;
+  onOpenTestCards?: (() => void) | undefined;
+  testCardsDisabled?: boolean;
   onOpenMenu: () => void;
   directSettings?: { controls: ReactNode; onOpenChange: (open: boolean) => void } | undefined;
   /** When set, an Exit Battle button sits in the top-left corner. */
@@ -46,6 +48,8 @@ export const TopBar = ({
   deckLabel = 'View deck',
   deckDisabled = false,
   onOpenCharacter,
+  onOpenTestCards,
+  testCardsDisabled = false,
   onExitBattle,
 }: TopBarProps) => (
   <header className="table-header relative z-30 shrink-0">
@@ -77,6 +81,8 @@ export const TopBar = ({
           <path d="M2 2q5-2 9 1v14q-5-3-9-1zm20 0q-5-2-9 1v14q5-3 9-1z" />
         </svg>
       </button>
+      {onOpenTestCards && <button type="button" title="Add a test card" aria-label="Add a test card" aria-haspopup="dialog"
+        disabled={testCardsDisabled} onClick={onOpenTestCards}><Glyph name="cards" className="size-3.5" /></button>}
       <span className="font-display font-bold text-accent">{score} {scoreUnit}</span>
       {directSettings ? <SettingsDialog onOpenChange={directSettings.onOpenChange}
         renderTrigger={open => <BattleGear label="Settings" onClick={open} />}>

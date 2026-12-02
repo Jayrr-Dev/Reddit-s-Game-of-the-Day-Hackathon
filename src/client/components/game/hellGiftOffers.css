@@ -2,14 +2,17 @@
 .sin-artifact .sin-artifact-icon { background: transparent; }
 .sin-artifact-icon svg { width: min(1.38rem, 100%); height: min(1.38rem, 100%); }
 .hell-gift-preview {
-  position: absolute;
-  z-index: 5;
-  right: 100%;
-  top: 50%;
-  transform: translateY(-50%);
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
   width: max-content;
-  max-width: min(46cqw, 24rem);
-  padding-right: .65rem;
+  max-width: 24rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: transparent;
+  color: #fff0d2;
 }
 .hell-gift-preview > .hell-gift-preview-item {
   border: 1px solid #b68d60;
@@ -44,10 +47,6 @@
 .hell-gift-preview-item p { margin: .18rem 0 .42rem; color: #e8cfbb; text-transform: capitalize; }
 .hell-gift-preview-art { width: 100%; height: auto; }
 .hell-gift-preview-item .equipment-rules, .hell-gift-preview-item .equipment-rule { color: #fff0d2; }
-@container (max-width: 760px) {
-  .hell-gift-preview { position: static; transform: none; width: auto; max-width: none; padding: .4rem 0 .2rem; }
-  .hell-gift-preview-item { margin-inline: auto; }
-}
 .hell-gift-effects { display: grid; gap: .13rem; margin-top: .06rem; font-size: .72rem; line-height: 1.25; }
 .hell-gift-effect { display: grid; grid-template-columns: .68rem minmax(0, 1fr); gap: .2rem; color: #d7f1c2; }
 .hell-gift-effect[data-drawback] { color: #ffbcb2; }

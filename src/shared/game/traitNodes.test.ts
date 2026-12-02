@@ -6,6 +6,8 @@ import {
   equipItem,
   traitNodeArms,
   traitNodeIds,
+  traitNodeGains,
+  type TraitId,
 } from './character.ts';
 import { combatantBonuses } from './combatant.ts';
 import { replayForScore } from './replayForScore.ts';
@@ -20,7 +22,7 @@ import {
 import { createSandboxWith, retryTrainingFight } from './sandbox.ts';
 
 const chooseNode = (
-  trait: 'strength' | 'vigor' | 'endurance',
+  trait: TraitId,
   node: number,
   owned: boolean
 ) => ({ type: 'setTraitNode', trait, node, owned }) as const;
@@ -65,7 +67,7 @@ void test('live buys start at the paid star, advance one node along a chosen arm
     characterBonuses(
       changed.character.traits,
       changed.character.equipment,
-      changed.character.traitNodes
+      changed.character.traitNodes, false, false, true
     )
   );
   assert.deepEqual(
@@ -77,15 +79,20 @@ void test('live buys start at the paid star, advance one node along a chosen arm
 });
 void test('each arm can reach its final node without spending points in the other arms', () => {
   const arms = traitNodeArms('vigor');
-  for (const arm of Object.values(arms)) {
-    assert.equal(arm.length, 21);
+  assert.equal(arms.mixed.length, 0);
+  for (const [arm, stat] of [[arms.left, 'maxHp'], [arms.right, 'shieldPercent']] as const) {
+    assert.ok(arm.length > 0);
+    for (const id of arm) {
+      assert.deepEqual(Object.keys(traitNodeGains('vigor', id)), [stat]);
+      assert.deepEqual(Object.keys(traitNodeGains('vigor', id, true)), [stat]);
+    }
     let character = { ...createCharacter(), level: 70 };
     for (const id of [1, ...arm])
       character = applyCharacterAction(
         character,
         chooseNode('vigor', id, true)
       );
-    assert.equal(character.traits.vigor, 22);
+    assert.equal(character.traits.vigor, arm.length + 1);
     for (const id of [...arm].reverse())
       character = applyCharacterAction(
         character,
@@ -95,6 +102,40 @@ void test('each arm can reach its final node without spending points in the othe
       traitNodeIds(character.traits, character.traitNodes, 'vigor'),
       [1]
     );
+  }
+});
+
+void test('Strength, Dexterity, and Intelligence have two lines with no mixed rewards', () => {
+  for (const [trait, leftKeys, rightKeys] of [
+    ['strength', ['bluntFlat', 'bluntPercent'], ['sharpFlat', 'sharpPercent']],
+    ['dexterity', ['arrowFlat', 'arrowPercent', 'accuracyPercent'], ['boltFlat', 'boltPercent', 'accuracyPercent']],
+    ['intelligence', ['magicPercent'], ['elementalPercent']],
+    ['scorn', ['statusFlat', 'statusDamagePercent'], ['curseFlat', 'curseDamagePercent', 'cursePotencyPercent']],
+  ] as const) {
+    const arms = traitNodeArms(trait);
+    assert.deepEqual(arms.mixed, []);
+    for (const [side, keys] of [[arms.left, leftKeys], [arms.right, rightKeys]] as const) {
+      let character = { ...createCharacter(), level: 70 };
+      for (const id of [1, ...side]) character = applyCharacterAction(character, chooseNode(trait, id, true));
+      assert.equal(character.traits[trait], 1 + side.length);
+      for (const id of side) {
+        const gain = Object.keys(traitNodeGains(trait, id));
+        assert.equal(gain.length, 1);
+        assert.ok(keys.some(key => key === gain[0]));
+      }
+    }
+  }
+});
+
+void test('Endurance separates Guard, Energy and Healing, and all three tips give Starting Energy', () => {
+  const { left, right, mixed } = traitNodeArms('endurance');
+  for (const [arm, keys] of [[left, ['shieldFlat']], [right, ['retainEnergy', 'maxEnergy']], [mixed, ['healingPercent']]] as const) {
+    for (const id of arm.slice(0, -1)) {
+      const gain = Object.keys(traitNodeGains('endurance', id));
+      assert.equal(gain.length, 1);
+      assert.ok(keys.some(key => key === gain[0]));
+    }
+    assert.deepEqual(traitNodeGains('endurance', arm.at(-1)!), { startingEnergy: 1 });
   }
 });
 

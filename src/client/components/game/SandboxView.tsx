@@ -1,3 +1,4 @@
+import { combatantBonuses } from '../../../shared/game/combatant';
 // --- ILLUSION TRAINING ---
 import { useEffect, useState, type ReactNode } from 'react';
 import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSettings';
@@ -51,7 +52,7 @@ export const SandboxView = ({ onExit, atlasVisit, onVisitCleared }: { onExit: ()
   const canRandomFight = canRollDummies(dummyHeroes(access));
   const {
     combat, pendingHorde, character, round, retry, leaveFight, retries, deckId, deck, activeCustomId,
-    customDecks, saveCustomDeck, pickCustomDeck, act, respec, reshuffle, summon, pickDeck, immortal, setImmortal, infiniteEnergy, setInfiniteEnergy,
+    customDecks, saveCustomDeck, pickCustomDeck, act, respec, reshuffle, summon, pickDeck, grantCard, immortal, setImmortal, infiniteEnergy, setInfiniteEnergy,
   } = useSandbox(access);
   const visit = access === null ? atlasVisit : undefined;
   const trainingSettings = access === null ? {
@@ -147,6 +148,7 @@ export const SandboxView = ({ onExit, atlasVisit, onVisitCleared }: { onExit: ()
               score={0}
               onAction={act}
               trainingSettings={trainingSettings}
+              onTestCard={access === null ? grantCard : undefined}
               onExitBattle={() => setIsConfirmingExit(true)}
             />
           </div>
@@ -168,7 +170,7 @@ export const SandboxView = ({ onExit, atlasVisit, onVisitCleared }: { onExit: ()
         </>
       )}
       {isProfileOpen && <BattleCharacterSheet training deck={deck} character={character}
-        vitals={combat ? { hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy } : undefined}
+        vitals={combat ? { hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy, maxEnergy: combatantBonuses(combat.player).maxEnergy } : undefined}
         onRespec={respec} onAction={act} onClose={() => setIsProfileOpen(false)} />}
     </div>
   );

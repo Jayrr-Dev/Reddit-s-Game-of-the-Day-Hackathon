@@ -12,6 +12,7 @@ import shopHearth from '../assets/audio/ambience-metatron-shop.ogg';
 import water from '../assets/audio/ambience-water.ogg';
 import highland from '../assets/audio/ambience-highland.ogg';
 import fire from '../assets/audio/ambience-fire-soft.ogg';
+import waysideInnScore from '../assets/audio/score-wayside-inn.ogg';
 import wander from '../assets/audio/score-wander.ogg';
 import home from '../assets/audio/score-home.ogg';
 import gatewayOfSouls from '../assets/audio/score-gateway-of-souls.ogg';
@@ -69,6 +70,7 @@ const bossAmbiences: Record<BossArenaAmbience, string> = { stone, highland, civi
 const scenes: Record<string, readonly [ambience: string, score: string]> = {
   Home: [wild, home],
   'Gateway of Souls': [shopHearth, gatewayOfSouls],
+  'Wayside Inn': [fire, waysideInnScore],
   'Village Green': [wild, villageGreenScore],
   "King’s Road": [highland, kingsRoadScore],
   Monastery: [stone, monasteryScore],
@@ -100,7 +102,7 @@ const scenes: Record<string, readonly [ambience: string, score: string]> = {
   "Dragon Roost": [highland, volcanicPassScore],
   "Oasis": [water, duneSeaScore],
   "Desert Palace": [civic, royalCourtScore],
-} satisfies Record<(typeof MAP_NAMES)[number] | "Home" | "Gateway of Souls", readonly [ambience: string, score: string]>;
+} satisfies Record<(typeof MAP_NAMES)[number] | "Home" | "Gateway of Souls" | "Wayside Inn", readonly [ambience: string, score: string]>;
 
 // --- SOUND LIBRARY: MUSIC AND AMBIENCE ---
 /** One named loop the Sounds tab can preview. */
@@ -120,7 +122,8 @@ export const AMBIENCE_TRACKS: readonly AudioTrack[] = Object.entries({ wild, civ
 
 type Playing = { url: string; source: AudioBufferSourceNode; gain: GainNode; targetLevel: number };
 type Layer = { fading: Set<Playing>; playing?: Playing | undefined; pending?: { url: string } | undefined };
-type BattleMusicContinuity = { layer: Layer; owner?: symbol | undefined; readLevel?: (() => number) | undefined };
+type BattleMusicContinuity = { layer: Layer };
+const musicLeases = new WeakMap<BattleMusicContinuity, { owner: symbol; readLevel: () => number }>();
 
 /** Music belongs to a battle, even when a new wave resets and remounts its UI. */
 export const createBattleMusicContinuity = (): BattleMusicContinuity => ({ layer: { fading: new Set() } });
@@ -256,6 +259,13 @@ export function useAtlasAmbience(mapId: string, active = true) {
   useMapAudio({ mapId, active, bossActive: false, musicVolume: 0, sfxVolume: sfxVolume / 100 });
 }
 
+/** Rest-site layers use the player's separate Music and SFX sliders. */
+export function useWaysideInnAudio(active: boolean) {
+  const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
+  const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
+  useMapAudio({ mapId: 'Wayside Inn', active, bossActive: false, musicVolume: musicVolume / 100, sfxVolume: sfxVolume * .72 / 100 });
+}
+
 export function useMapAudio(options: MapAudioOptions) {
   const musicContinuity = options.musicContinuity;
   const { mapId, active, bossActive, bossAmbience, alternateBattle = false, respiteActive = false, musicOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false } = options;
@@ -269,7 +279,6 @@ export function useMapAudio(options: MapAudioOptions) {
     const { ambience, music: localMusic, seal, blizzard } = layers.current;
     const music = musicContinuity?.layer ?? localMusic;
     const owner = Symbol();
-    if (musicContinuity) musicContinuity.owner = owner;
     const blizzardLevel = () => latest.current.active && latest.current.whiteoutActive && !document.hidden
       ? volume(latest.current.sfxVolume) * 0.68 : 0;
     const sealLevel = () => latest.current.active && latest.current.raptureSealActive && !document.hidden
@@ -281,8 +290,8 @@ export function useMapAudio(options: MapAudioOptions) {
         ? volume(opts.musicVolume) * (opts.respiteActive ? 0.44 : opts.bossActive ? 1 : 0.65)
         : volume(opts.sfxVolume) * (opts.bossActive ? 0.34 : 0.5) * (opts.whiteoutActive ? 0.28 : 1);
     };
-    if (musicContinuity) musicContinuity.readLevel = () => level('music');
-    const readMusicLevel = () => musicContinuity ? musicContinuity.readLevel?.() ?? 0 : level('music');
+    if (musicContinuity) musicLeases.set(musicContinuity, { owner, readLevel: () => level('music') });
+    const readMusicLevel = () => musicContinuity ? musicLeases.get(musicContinuity)?.readLevel() ?? 0 : level('music');
     const sync = () => {
       const opts = latest.current;
       const [mapAmbience, mapScore] = scenes[opts.mapId] ?? [wild, wander];
@@ -309,9 +318,8 @@ export function useMapAudio(options: MapAudioOptions) {
       if (!musicContinuity) stop(music);
       else queueMicrotask(() => {
         // Passive unmount and mount share one commit. Only a true exit still owns this lease.
-        if (musicContinuity.owner !== owner) return;
-        musicContinuity.owner = undefined;
-        musicContinuity.readLevel = undefined;
+        if (musicLeases.get(musicContinuity)?.owner !== owner) return;
+        musicLeases.delete(musicContinuity);
         stop(music);
       });
       stop(seal);

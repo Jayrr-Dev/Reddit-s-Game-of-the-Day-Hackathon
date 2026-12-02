@@ -195,7 +195,7 @@ export async function buyRing(id: string, day: string, offerDay: string, ringId:
       const result = await transaction.exec();
       completed = true;
       if (result[0] === 'OK' && result.every(entry => entry === 'OK'))
-        return { status: 'bought', shop: response(stock, earned, decision.next, admin, claimedDay, practice), ...('reward' in decision && { reward: decision.reward }) } as const;
+        return { status: 'bought', paidGold: offer.price, shop: response(stock, earned, decision.next, admin, claimedDay, practice), ...('reward' in decision && { reward: decision.reward }) } as const;
       // A concurrent wallet or victory update aborted the write. Re-quote both.
     } finally {
       if (!completed) {

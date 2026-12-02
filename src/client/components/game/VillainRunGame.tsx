@@ -72,7 +72,7 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 /** The body for the current phase. */
 const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, respiteActive }: VillainRunGameProps & { mapToolbar?: HTMLElement | null; respiteActive?: boolean }) => {
   const { phase } = run;
-  const musicContinuity = useMemo(createBattleMusicContinuity, [run.attempt, run.stop, run.area?.battle]);
+  const musicContinuity = useMemo(() => createBattleMusicContinuity(), [run.attempt, run.stop, run.area?.battle]);
 
   switch (phase.kind) {
     case 'sin-curio':
@@ -224,8 +224,10 @@ function LevelUpDialog({ character, levels, onClose, onOpenCharacter }: {
 export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGameProps) => {
   const [showCharacter, setShowCharacter] = useState<'deck' | 'profile' | false>(false);
   const [openAtlas, setOpenAtlas] = useState<'world'|'region'>();
+  const [areaPreview, setAreaPreview] = useState<{ name: string; back: () => void }>();
+  const closeAtlas = () => { setOpenAtlas(undefined); setAreaPreview(undefined); };
   const [confirmWorldExit, setConfirmWorldExit] = useState(false);
-  const worldBack = () => onMainMenu ? setConfirmWorldExit(true) : setOpenAtlas(undefined);
+  const worldBack = () => onMainMenu ? setConfirmWorldExit(true) : closeAtlas();
   const [mapToolbar, setMapToolbar] = useState<HTMLSpanElement | null>(null);
   const [dismissedLevel, setDismissedLevel] = useState<string>();
   const levelKey = (runId ?? run.dailyKey) + ':' + run.attempt + ':' + run.stop + ':' + run.character.level;
@@ -291,11 +293,14 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       {spoilsArt && <div className="spoils-stage-background" aria-hidden="true"><img src={spoilsArt} alt="" /></div>}
       {run.phase.kind !== 'route' && <RunHud run={run} onOpenCharacter={() => setShowCharacter('deck')} onOpenProfile={() => setShowCharacter('profile')}
         {...(run.phase.kind === 'area-camp' && {
-          location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? regionOfRun(run) : undefined,
-          onMainMenu, onOpenWorldMap: () => setOpenAtlas('world'), onOpenRegionMap: () => setOpenAtlas('region'),
-          onMapBack: openAtlas === 'world' ? worldBack : () => setOpenAtlas(openAtlas === 'region' ? 'world' : 'region'),
-          mapBackLabel: openAtlas === 'world' ? (onMainMenu ? 'Back to main menu' : 'Back to area') : openAtlas === 'region' ? 'Back to world map' : 'Back to region',
-          ...(openAtlas === undefined && { mapToolsRef: setMapToolbar }),
+          location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? areaPreview?.name ?? regionOfRun(run) : undefined,
+          onMainMenu, onOpenWorldMap: () => { setAreaPreview(undefined); setOpenAtlas('world'); },
+          onOpenRegionMap: () => { areaPreview?.back(); setOpenAtlas('region'); },
+          onMapBack: openAtlas === 'world' ? worldBack
+            : openAtlas === 'region' ? areaPreview?.back ?? closeAtlas : () => setOpenAtlas('region'),
+          mapBackLabel: openAtlas === 'world' ? (onMainMenu ? 'Back to main menu' : 'Back to area')
+            : openAtlas === 'region' && !areaPreview ? 'Back to area' : 'Back to region',
+          mapToolsRef: setMapToolbar,
         })}
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}
       <div className="run-map-content">
@@ -307,15 +312,14 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         {run.pandoraEffect === 'half-life' && run.phase.kind === 'reward' && run.goldVictories.length === 1 && (
           <p className="mb-2 text-center text-xs text-accent">Curse cleared: +{PANDORA_CURSE_BOUNTY} Gold</p>
         )}
-        <PhaseBody run={run} runId={runId} onAction={onAction} onMainMenu={onMainMenu} mapToolbar={mapToolbar} />
+        <PhaseBody run={run} runId={runId} onAction={onAction} onMainMenu={onMainMenu} mapToolbar={openAtlas ? null : mapToolbar} />
       </main>
       {openAtlas && <div className="run-world-overlay" onKeyDown={event => {
-        if (event.key === 'Escape' && !event.defaultPrevented) setOpenAtlas(undefined);
+        if (event.key === 'Escape' && !event.defaultPrevented) closeAtlas();
       }}>
         {openAtlas === 'world' ? <WorldAtlas current={index} showBack={false} onBack={worldBack} /> : <>
-          <ConquestMap readOnly runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} worldSeed={run.dailyKey}
+          <ConquestMap readOnly previewToolbar={mapToolbar} onPreviewArea={setAreaPreview} runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} worldSeed={run.dailyKey}
             options={optionsFor(run,run.stop)} atlasOptions={at => optionsFor(run,at)} onChoose={() => {}} />
-          <button type="button" className="run-close-region" onClick={() => setOpenAtlas(undefined)} autoFocus>Back to area</button>
         </>}
       </div>}
       </div>

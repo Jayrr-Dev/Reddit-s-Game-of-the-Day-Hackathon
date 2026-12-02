@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { availableCarryCards, isTestCarryCardId, seededAdminCarryCards } from './carryCards.ts';
+import { albumCopyLimit, availableCarryCards, isTestCarryCardId, seededAdminCarryCards } from './carryCards.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
 import assert from 'node:assert/strict';
 import { ADMIN_SHOP_GOLD, MYSTERY_BOX_PRICE, offerTestShopFruit, testShopFruit, testShopStockKey, assignPandoraEffect, claimPandoraBounty, openedShopBoxes, pandoraStock, shopGoldBalance, TEMP_RING_IDS, goldAfterPurchases, quotePurchase, quoteShopPurchase, readPurchases, readShopWallet, shopCardRarity, shopOffers, shopRingIds, selectCarryCards } from './ringShop.ts';
@@ -249,10 +249,19 @@ void test('Pandora rolls cards about 20% of the time and stores them as reusable
     const alreadyOwn = { ...readShopWallet(), carry: { ['shop:' + day]: {
       id: 'shop:' + day, source: 'shop' as const, cardId: receipt.cardId,
     } } };
-    const dupe = quoteShopPurchase(1000, alreadyOwn, box, day, String(i));
+    const limit = albumCopyLimit(receipt.cardId);
+    if (limit === 2) {
+      const second = quoteShopPurchase(1000, alreadyOwn, box, day, String(i));
+      assert.ok(second.status === 'buy' && 'reward' in second && second.reward.kind === 'card');
+      assert.equal(availableCarryCards(second.next.carry).length, 2);
+    }
+    const full = limit === 1 ? alreadyOwn : { ...alreadyOwn, carry: { ...alreadyOwn.carry,
+      ['shop:2026-11-28']: { id: 'shop:2026-11-28', source: 'shop' as const, cardId: receipt.cardId },
+    } };
+    const dupe = quoteShopPurchase(1000, full, box, day, String(i));
     assert.ok(dupe.status === 'buy' && 'reward' in dupe && dupe.reward?.kind === 'gold');
     assert.equal(dupe.reward.duplicateRarity, shopCardRarity(receipt.cardId));
-    assert.equal(availableCarryCards(dupe.next.carry).length, 1);
+    assert.equal(availableCarryCards(dupe.next.carry).length, limit);
     const practice = quoteShopPurchase(200, readShopWallet(), box, day, String(i), true);
     assert.ok(practice.status === 'buy');
     const [testCard] = availableCarryCards(readShopWallet(JSON.stringify(practice.next)).carry);

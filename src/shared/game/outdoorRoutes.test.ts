@@ -4,7 +4,7 @@ import { areaBranches } from './areaBranches.ts';
 import { buildAreaBattles, isConquestVersion, OUTDOOR_ROUTE_CONQUEST_VERSION, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
 import { createHeroUnit } from './combat.ts';
-import { createRun, runReducer, type RunState } from './run.ts';
+import { areaTrailKey, createRun, currentAreaTrail, runReducer, type RunState } from './run.ts';
 import { CENTER_OUTDOOR_CURIO, roadsideCurios } from './roadsideCurios.ts';
 import { VAULT_CACHE_ROOM } from './vaultCaches.ts';
 
@@ -54,6 +54,8 @@ void test('the first side path closes all other paths but leads to the shared ma
   assert.ok(!outdoorSideRouteClosed(VAULT_CACHE_ROOM, heal.phase.visited ?? []));
   const sharedCache = runReducer(heal, choose(VAULT_CACHE_ROOM));
   assert.deepEqual(sharedCache.secretProgress?.vaultCacheStops, [1]);
+  assert.equal(sharedCache.phase.kind, 'area-camp');
+  assert.doesNotMatch(sharedCache.phase.event?.detail ?? '', /main.path caches opened/i);
   assert.equal(runReducer(runReducer(sharedCache, SKIP), STEP).stop, 2);
 });
 
@@ -65,6 +67,18 @@ void test('going straight through is optional and opening the shared cache canno
   assert.deepEqual(forward.phase.visited, [VAULT_CACHE_ROOM]);
   assert.equal(runReducer(forward, choose(HEAL_ROOM)), forward);
   assert.equal(runReducer(forward, choose(CARD_ROOM)), forward);
+});
+
+void test('the active area trail survives leaving and is only saved for the option travelled', () => {
+  const state = camp(NEW_VERSION);
+  const active: RunState = { ...state, area: { ...state.area!, stop: { ...state.area!.stop, optionIndex: 1 } } };
+  const visited = runReducer(active, choose(HEAL_ROOM));
+  assert.deepEqual(currentAreaTrail(visited)?.rooms, { 0: [HEAL_ROOM] });
+  assert.equal(currentAreaTrail(visited)?.exited, undefined);
+  const atlas = runReducer(visited, STEP);
+  assert.equal(atlas.area, undefined);
+  assert.deepEqual(atlas.areaTrails?.[areaTrailKey(1, 1)], { battle: 0, rooms: { 0: [HEAL_ROOM] }, exited: true });
+  assert.equal(atlas.areaTrails?.[areaTrailKey(1, 0)], undefined);
 });
 
 void test('version 10 replays still allow both roadside curios in a single visit', () => {

@@ -1327,10 +1327,14 @@ void test('afflictions are the harmful statuses, flagged in one table', () => {
     .sort();
   assert.deepEqual(afflictions, [
     'bleed',
+    'blind',
     'burn',
+    'dampen',
     'enfeeble',
+    'expose',
     'fatigue',
     'fatigueAll',
+    'fracture',
     'frost',
     'hex',
     'hitLimit',
@@ -3148,10 +3152,11 @@ void test('Sour Oath applies Vex 2 before Hex 3, triggering existing Hex on both
   const state = withHand(fightWith([]), ['sourOath']);
   const first = state.heroes[0]!;
   const seeded = { ...first, hp: 70, maxHp: 70, statuses: { ...first.statuses, hex: 4 } };
-  assert.deepEqual(describeCard('sourOath'), ['Vex 2', 'Hex 3']);
+  assert.deepEqual(describeCard('sourOath'), ['Vex 2', 'Hex 3', 'Blind 25%']);
   const result = playCard({ ...state, heroes: [seeded, ...state.heroes.slice(1)] }, 0, seeded.uid);
   const target = result.heroes.find(unit => unit.uid === seeded.uid);
   assert.equal(target?.statuses.vex, 2);
+  assert.equal(target?.statuses.blind, 25);
   assert.equal(target?.statuses.hex, 9); // Old 4 + printed 3 + 2 from Vex.
   assert.equal(target?.hexDamageTaken, 13); // Vex bursts at 4, then Hex bursts at 9.
 });
@@ -3687,8 +3692,8 @@ void test('offensive traits scale printed damage before dividing flat bonuses ac
   for (const [id, traits, perHit, hits] of [
     ['stormOfBlades', { strength: 64 }, 13, 4],
     ['spiteBolt', { dexterity: 64 }, 42, 1],
-    ['shadowBarrage', { intelligence: 64 }, 13, 4],
-    ['forkedBolt', { intelligence: 64 }, 23, 2],
+    ['shadowBarrage', { intelligence: 64 }, 6, 4],
+    ['forkedBolt', { intelligence: 64 }, 8, 2],
     ['stormOfBlades', { intelligence: 64 }, 3, 4],
   ] as const) {
     const fight = { ...traitFight(id, traits), energy: 4 };
@@ -3746,15 +3751,17 @@ void test('Endurance sets turn energy, retention and the cap on energy gains', (
   const battle = startCombat({ hp: 60, maxHp: 60, deck: ['bloodPact'], heroIds: ['squire'], might: 1, seed: 1, traits });
   assert.equal(battle.energy, 6);
   assert.equal(battle.bonusEnergyGained, undefined, 'ordinary refill is not a bonus');
-  const capped = playCard({ ...battle, energy: 19 }, 0, -1);
-  assert.equal(capped.energy, 20);
+  const capped = playCard({ ...battle, energy: 14 }, 0, -1);
+  assert.equal(capped.energy, 15);
   assert.equal(capped.bonusEnergyGained, 1, 'only the Energy actually gained at the cap');
-  assert.equal(playCard({ ...battle, energy: 20 }, 0, -1).bonusEnergyGained, undefined);
+  assert.equal(playCard({ ...battle, energy: 15 }, 0, -1).bonusEnergyGained, undefined);
   const finished = finishPlayerTurn(capped);
   assert.equal(finished.reserve, 12);
-  assert.equal(startPlayerTurn(finished).energy, 18);
+  assert.equal(startPlayerTurn(finished).energy, 15);
   assert.equal(startPlayerTurn(finished).bonusEnergyGained, 1, 'reserve and refill do not count');
-  assert.equal(playCard({ ...fightWith(['bloodPact']), energy: 9 }, 0, -1).energy, 10);
+  const base = fightWith(['bloodPact']);
+  assert.equal(playCard({ ...base, energy: 4 }, 0, -1).energy, 5);
+  assert.equal(playCard({ ...base, energy: 9, player: { ...base.player, legacyEnergyAccuracy: true } }, 0, -1).energy, 10);
 });
 void test('an Uncommon Imbue displays only its gift and Destroy', () => {
   assert.deepEqual(describeCard('lastRites'), ['Imbue: Remove', 'Destroy']);
@@ -3775,13 +3782,13 @@ void test('a card previews its numbers on the only hero it can hit', () => {
 void test('Reap previews and deals Intelligence-scaled magic damage based on target Hex', () => {
   const fight = traitFight('reap', { intelligence: 64 });
   const target = addStatus(fight.heroes[0]!, 'hex', 4);
-  assert.ok(describeCard('reap', fight.player, target).includes('Damage 46'));
+  assert.ok(describeCard('reap', fight.player, target).includes('Damage 16'));
   const beats = playCardSteps({ ...fight, heroes: [target] }, 0, target.uid);
-  assert.equal(beats[0]?.heroes[0]?.hp, 454, '46 Reap damage');
+  assert.equal(beats[0]?.heroes[0]?.hp, 484, '16 Reap damage');
   const after = beats.at(-1)!;
-  assert.equal(after.heroes[0]?.hp, 454, 'Reap does not trigger a burst');
+  assert.equal(after.heroes[0]?.hp, 484, 'Reap does not trigger a burst');
   assert.equal(after.heroes[0]?.statuses.hex, 4);
-  assert.equal(startPlayerTurn(after).heroes[0]?.hp, 454, '4 Hex does not burst at the next opening');
+  assert.equal(startPlayerTurn(after).heroes[0]?.hp, 484, '4 Hex does not burst at the next opening');
 });
 void test('Scorn scales Poison and Burn while idle Hex stays put', () => {
   const trigger = (scorn: number, hex: number) => {
@@ -3793,11 +3800,11 @@ void test('Scorn scales Poison and Burn while idle Hex stays put', () => {
   const ordinary = trigger(0, 6);
   const scaled = trigger(64, 6);
   const enemy = scaled.heroes[0]!;
-  const expected = [7, 9].reduce((sum, n) => sum + Math.floor(n * 1.6), 0);
+  const expected = [7, 9].reduce((sum, n) => sum + n * 2, 0);
   assert.equal(500 - enemy.hp, expected);
   assert.deepEqual(enemy.statuses, ordinary.heroes[0]!.statuses);
   assert.equal(scaled.player.hp, ordinary.player.hp);
-  assert.equal(500 - trigger(64, 4).heroes[0]!.hp, 11 + 14);
+  assert.equal(500 - trigger(64, 4).heroes[0]!.hp, 14 + 18);
   const source = traitFight('mend', { scorn: 64 }).player;
   assert.equal(hexBurn(addStatus(createCombatant(50, 50), 'hex', 6), source).hp, 41);
 });
@@ -3809,13 +3816,13 @@ void test('Scorn scales the Bleed bite and Shock burst separately from the melee
   const steps = playCardSteps({ ...battle, heroes: [enemy] }, 0, enemy.uid);
   const burst = steps.find(step => (step.heroes[0]?.shockDamageTaken ?? 0) > 0)?.heroes[0];
   assert.ok(burst);
-  assert.equal(burst.shockDamageTaken, 16);
-  assert.equal(burst.damageTaken, 6 + 16);
+  assert.equal(burst.shockDamageTaken, 20);
+  assert.equal(burst.damageTaken, 6 + 20);
   // A living target also bleeds once per card, independently of the triggering hit.
   const live = playCard({ ...battle, heroes: [{ ...enemy, hp: 500 }] }, 0, enemy.uid).heroes[0]!;
-  assert.equal(live.bleedTaken, 6);
-  assert.equal(live.shockDamageTaken, 16);
-  assert.equal(500 - live.hp, 6 + 16 + 6);
+  assert.equal(live.bleedTaken, 8);
+  assert.equal(live.shockDamageTaken, 20);
+  assert.equal(500 - live.hp, 6 + 20 + 8);
   assert.equal(live.statuses.bleed, 9);
 });
 
@@ -3823,7 +3830,7 @@ void test('Scorn scales only the Hex-derived part of Reap before mitigation, and
   const battle = traitFight('reap', { scorn: 64, intelligence: 64 });
   const enemy = addStatus(battle.heroes[0]!, 'hex', 5);
   const target = { ...enemy, guard: 4, statuses: { ...enemy.statuses, protection: 1 } };
-  const boosted = 16 * 2 + 30;
+  const boosted = 16 * 2;
   assert.ok(describeCard('reap', battle.player, enemy).includes('Damage ' + boosted));
   assert.ok(describeCard('reap', battle.player, target).includes('Damage ' + protectedAmount(target, boosted)));
   const struck = playCard({ ...battle, heroes: [target] }, 0, target.uid).heroes[0]!;
@@ -3851,25 +3858,26 @@ void test('Endurance scales the displayed and actual healing and respects missin
   assert.equal(playCard({ ...fight, player: nearlyFull }, 0, -1).player.hp, nearlyFull.maxHp);
 });
 
-void test('excess accuracy gives Range and Magic double-damage crits but excludes Melee', () => {
+void test('overflow Accuracy does not grant critical hits or double damage', () => {
   for (const id of ['spiteBolt', 'forkedBolt', 'backhand'] as const) {
     const fight = traitFight(id, { dexterity: 64 });
     const target = fight.heroes[0]!;
     const focussed = { ...fight, player: addStatus(fight.player, 'sharpshooter', 1) };
-    const ranged = id !== 'backhand';
-    assert.equal(aimCritChance(fight, 0, target), ranged ? 0.5 : 0);
-    assert.equal(aimCritChance(focussed, 0, target), ranged ? 1 : 0);
+    assert.equal(aimCritChance(fight, 0, target), 0);
+    assert.equal(aimCritChance(focussed, 0, target), 0);
     const base = describeCard(id, focussed.player, target).find(line => line.startsWith('Damage '))!;
     const perHit = Number(base.match(/\d+/)![0]);
     const result = playCard(focussed, 0, target.uid);
     const hits = id === 'forkedBolt' ? 2 : 1;
-    assert.equal(target.hp - result.heroes[0]!.hp, perHit * (ranged ? 2 : 1) * hits);
-    assert.equal(result.heroes[0]!.criticalHitsTaken ?? 0, ranged ? hits : 0);
+    assert.equal(target.hp - result.heroes[0]!.hp, perHit * hits);
+    assert.equal(result.heroes[0]!.criticalHitsTaken ?? 0, 0);
+    assert.equal(result.rng, focussed.rng, 'overflow does not consume a crit roll');
   }
 });
 
-void test('a multi-hit attack records the exact critical rolls on each impact beat', () => {
-  const fight = traitFight('forkedBolt', { dexterity: 64 });
+void test('old replays still record their exact per-impact critical rolls', () => {
+  const base = traitFight('forkedBolt', { dexterity: 64 });
+  const fight = { ...base, player: { ...base.player, legacyEnergyAccuracy: true as const } };
   const target = fight.heroes[0]!;
   let mixed = false;
   for (let rng = 1; rng < 40; rng++) {
@@ -3918,7 +3926,7 @@ void test('Protection reduces all damaging afflictions after source scaling with
   assert.equal(effects[4]!.shockDamageTaken, 5);
   assert.deepEqual(effects.map((x, i) => x.statuses[(['hex','poison','burn','bleed','shock'] as const)[i]!]), [6, 6, 4, 7, 2]);
   const source = { ...unit, traits: { ...createCharacter().traits, scorn: 64 } };
-  assert.equal(100 - poisonTick(base, source).hp, 6);
+  assert.equal(100 - poisonTick(base, source).hp, 7);
   assert.equal(100 - poisonTick({ ...base, statuses: { ...base.statuses, protection: 4 } }).hp, 1);
   assert.equal(hexBurn({ ...base, statuses: { ...base.statuses, hex: 4 } }).hp, 98);
 });

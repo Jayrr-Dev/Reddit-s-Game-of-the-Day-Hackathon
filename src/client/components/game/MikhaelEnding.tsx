@@ -4,6 +4,7 @@ import { BossDropNotice } from './JewelryInfo';
 import { Button } from '../ui/Button';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { bossArenaOf } from '../../content/bossArenas';
+import { AZRAEL_LAST_SEAL } from '../../content/lore';
 import { MikhaelArenaMotion, MikhaelStormSky } from './combat/MikhaelArenaMotion';
 import { HeroFigure } from './combat/HeroFigure';
 import './mikhaelEnding.css';
@@ -36,6 +37,7 @@ export function MikhaelEnding({ gold, bossLoot, onContinue }: { gold?: number | 
       <blockquote>“My sword cannot end thee. I will not send thee back to rise again.”</blockquote>
       {sealed && <div className="mikhael-ending-result">
         <h1>Wraith is sealed</h1>
+        <p className="mikhael-ending-reveal">{AZRAEL_LAST_SEAL}</p>
         <p>To be continued.</p>
         {gold !== undefined && <small>Victory: +{gold} Gold</small>}
         <BossDropNotice id={bossLoot} />

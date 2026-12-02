@@ -53,7 +53,7 @@ void test('Endurance reserve and Iron Ring add independently, including old char
   for (const [fight, reserve] of [[equipped, 12], [naked, 11]] as const) {
     const steps = endTurnSteps({ ...fight, energy: 20 });
     assert.equal(steps[0]?.state.reserve, reserve);
-    assert.equal(steps.at(-1)?.state.energy, 6 + reserve);
+    assert.equal(steps.at(-1)?.state.energy, 15, 'refill plus reserve stops at the trained cap');
   }
 });
 

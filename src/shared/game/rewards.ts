@@ -71,25 +71,25 @@ const REWARD_RARITIES: readonly RewardRarity[] = ['common', 'uncommon', 'rare', 
 /** True when a card lays an affliction on someone (Poison, Bleed, Hex ...). */
 const appliesAffliction = (cardId: CardId): boolean =>
   getCard(cardId).effects.some(
-    (effect) => effect.kind in STATUS_IS_AFFLICTION && STATUS_IS_AFFLICTION[effect.kind as StatusId]
+    (effect) => effect.kind === 'cursePenalty' || (effect.kind in STATUS_IS_AFFLICTION && STATUS_IS_AFFLICTION[effect.kind as StatusId])
   );
 
 /**
  * How much likelier the skill tree makes a card (0.3 = +30%): by its
  * type (Armory, Quiver), or GRIMOIRE for any card that afflicts.
  */
-const offerBonusOf = (cardId: CardId, picks: readonly SkillPick[]): number => {
+const offerBonusOf = (cardId: CardId, picks: readonly SkillPick[], legacyRange = false): number => {
   const type = getCard(cardId).type;
   const afflictionBonus = appliesAffliction(cardId) ? afflictionChanceBonusOf(picks) : 0;
-  return Math.max(cardChanceBonusOf(picks, type), afflictionBonus);
+  return Math.max(legacyRange && type === 'magic' ? 0 : cardChanceBonusOf(picks, type), afflictionBonus);
 };
 
-const offerWeight = (item: CardId, starter: StarterName | undefined, picks: readonly SkillPick[], campaignRegion: number | undefined): number => {
+const offerWeight = (item: CardId, starter: StarterName | undefined, picks: readonly SkillPick[], campaignRegion: number | undefined, legacyRange = false): number => {
   const type = getCard(item).type;
   const regional = campaignRegion !== undefined && CAMPAIGN_CARD_REGIONS[item] !== undefined &&
     campaignRegion - CAMPAIGN_CARD_REGIONS[item]! <= 1;
   return (starter && type === getCard(signatures[starter]).type ? 3 : 1) *
-    (regional ? 2.5 : 1) * (1 + offerBonusOf(item, picks));
+    (regional ? 2.5 : 1) * (1 + offerBonusOf(item, picks, legacyRange));
 };
 
 /** Pick at the same next RNG position regardless of whether bonuses apply. */
@@ -131,7 +131,8 @@ const rollOneOffer = (
   specialImbues = false,
   waves = 0,
   pushes = 0,
-  campaignRegion?: number
+  campaignRegion?: number,
+  legacyRange = false
 ): RngResult<CardId> => {
   const weights = legacyRarityWeights(source, waves, pushes);
   const [rarity, afterRarity] = pickWeighted(state, weights);
@@ -140,7 +141,7 @@ const rollOneOffer = (
   const pool = allowed.length ? allowed : fullPool;
   const fresh = pool.filter((id) => !taken.includes(id));
   const candidates = fresh.length ? fresh : pool;
-  return pickCard(afterRarity, candidates, id => offerWeight(id, starter, skillPicks, campaignRegion));
+  return pickCard(afterRarity, candidates, id => offerWeight(id, starter, skillPicks, campaignRegion, legacyRange));
 };
 
 /**
@@ -160,12 +161,13 @@ export const rollOffers = (
   pushes = 0,
   campaignRegion?: number,
   bonus = 0,
+  legacyRange = false,
 ): CardId[] => {
   const offers: CardId[] = [];
   const barred = deck.filter(isUnique);
   let current = seed;
   for (let slot = 0; slot < OFFER_SIZE; slot += 1) {
-    const [cardId, next] = rollOneOffer(current, source, [...exclude, ...offers], starter, skillPicks, barred, specialImbues, waves, pushes, campaignRegion);
+    const [cardId, next] = rollOneOffer(current, source, [...exclude, ...offers], starter, skillPicks, barred, specialImbues, waves, pushes, campaignRegion, legacyRange);
     offers.push(cardId);
     current = next;
   }
@@ -179,7 +181,7 @@ export const rollOffers = (
       .filter(tier => tier.candidates.length);
     if (!tiers.length) break;
     const [tier, afterRarity] = pickWeighted(current, tiers.map(tier => ({ item: tier, weight: tier.weight })));
-    const [id, next] = pickCard(afterRarity, tier.candidates, card => offerWeight(card, starter, skillPicks, campaignRegion));
+    const [id, next] = pickCard(afterRarity, tier.candidates, card => offerWeight(card, starter, skillPicks, campaignRegion, legacyRange));
     distinct.push(id);
     current = next;
   }

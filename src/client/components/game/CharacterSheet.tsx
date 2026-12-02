@@ -31,7 +31,7 @@ import { RespecDialog, type RespecItem } from './RespecDialog';
 import './characterSheet.css';
 
 // --- TYPES AND PRESENTATION ---
-export type SheetVitals = { hp: number; maxHp: number; guard?: number; energy?: number };
+export type SheetVitals = { hp: number; maxHp: number; guard?: number; energy?: number; maxEnergy?: number };
 type SheetProps = {
   initialPage?: 'deck' | 'profile' | undefined;
   levelGuide?: "spend" | "close" | undefined;
@@ -80,38 +80,56 @@ const STATS: ReadonlyArray<{ key: Stat; label: string; percent?: boolean }> = [
   { key: 'shieldFlat', label: 'Flat shield' },
   { key: 'meleePercent', label: 'Melee bonus', percent: true },
   { key: 'meleeFlat', label: 'Flat melee damage' },
+  { key: 'bluntFlat', label: 'Flat blunt damage' },
+  { key: 'bluntPercent', label: 'Blunt damage', percent: true },
+  { key: 'sharpFlat', label: 'Flat sharp damage' },
+  { key: 'sharpPercent', label: 'Sharp damage', percent: true },
   { key: 'rangePercent', label: 'Ranged bonus', percent: true },
   { key: 'rangeFlat', label: 'Flat ranged damage' },
+  { key: 'arrowFlat', label: 'Flat arrow damage' },
+  { key: 'arrowPercent', label: 'Arrow damage', percent: true },
+  { key: 'boltFlat', label: 'Flat bolt damage' },
+  { key: 'boltPercent', label: 'Bolt damage', percent: true },
   { key: 'accuracyPercent', label: 'Accuracy bonus', percent: true },
   { key: 'magicPercent', label: 'Magic bonus', percent: true },
   { key: 'magicFlat', label: 'Flat magic damage' },
+  { key: 'elementalPercent', label: 'Elemental damage', percent: true },
   { key: 'afflictionDamagePercent', label: 'Affliction damage', percent: true },
   { key: 'afflictionFlat', label: 'Affliction stacks' },
+  { key: 'statusFlat', label: 'Status stacks' },
+  { key: 'statusDamagePercent', label: 'Status damage', percent: true },
+  { key: 'curseFlat', label: 'Curse stacks' },
+  { key: 'curseDamagePercent', label: 'Hex damage', percent: true },
+  { key: 'cursePotencyPercent', label: 'Curse potency', percent: true },
   { key: 'startingEnergy', label: 'Starting energy' },
   { key: 'retainEnergy', label: 'Retained energy' },
   { key: 'maxEnergy', label: 'Max energy' },
 ];
 
-function PlayerStats({ character, vitals, previewRef, onRespec, respecItem }: Pick<SheetProps, 'character' | 'vitals' | 'onRespec' | 'respecItem'> & {
-  previewRef: (element: HTMLDivElement | null) => void;
-}) {
-  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor);
+function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProps, 'character' | 'vitals' | 'onRespec' | 'respecItem'>) {
+  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout);
   const [isAskingRespec, setIsAskingRespec] = useState(false);
   /** Refunds every trait point with the paper sound. */
   const respec = () => { playSound('respec', 1, .72); onRespec?.(); };
   const flatAndPercent = (flat: number, percent: number) => '+' + flat + ' / +' + percent + '%';
-  const rows: { label: string; description: string; ink: string; icon: GlyphName; value: string }[] = [
+  const groups = ['Melee', 'Magic', 'Range', 'Curses', 'Status Effects', 'Defense', 'Utility'] as const;
+  const rows: { label: string; description: string; ink: string; icon: GlyphName; value: string; group?: typeof groups[number] }[] = [
     { label: vitals ? 'HP' : 'Max HP', description: vitals ? 'Your current health and its maximum. At 0 HP the run ends.' : 'The most health you can have. At 0 HP the run ends.', icon: 'heart', ink: 'hp', value: vitals ? vitals.hp + ' / ' + vitals.maxHp : String(stats.maxHp) },
     { label: 'Healing bonus', description: 'Extra healing from every heal.', icon: 'heartbeat', ink: 'heal', value: '+' + stats.healingPercent + '%' },
     { label: 'Shield bonus', description: 'Extra **Guard** from shield cards: a flat amount, then a percent.', icon: 'shield', ink: 'guard', value: flatAndPercent(stats.shieldFlat, stats.shieldPercent) },
-    { label: 'Melee', description: 'Extra **Melee** damage: a flat amount, then a percent.', icon: 'sword', ink: 'melee', value: flatAndPercent(stats.meleeFlat, stats.meleePercent) },
-    { label: 'Ranged', description: 'Extra **Ranged** damage: a flat amount, then a percent.', icon: 'bow', ink: 'range', value: flatAndPercent(stats.rangeFlat, stats.rangePercent) },
-    { label: 'Magic damage', description: 'Boosts Magic hits and direct Fire, Ice, and Lightning hits, even on non-Magic cards. It does not boost affliction ticks or bursts.', icon: 'swirl', ink: 'magic', value: flatAndPercent(stats.magicFlat, stats.magicPercent) },
-    { label: 'Elemental damage', description: 'Arcane Focus gives direct Fire, Ice, and Lightning hits an additional multiplier. These hits also benefit from Magic Damage.', icon: 'snowflake', ink: 'magic', value: '+' + arcaneFocusPercentOf(character.skillPicks) + '%' },
+    { label: 'Blunt damage', description: 'Boosts melee hits from hammers, clubs and other blunt strikes.', icon: 'battleAxe', ink: 'melee', value: flatAndPercent(stats.meleeFlat + stats.bluntFlat, stats.meleePercent + stats.bluntPercent) },
+    { label: 'Sharp damage', description: 'Boosts melee hits from blades and other sharp strikes.', icon: 'sword', ink: 'melee', value: flatAndPercent(stats.meleeFlat + stats.sharpFlat, stats.meleePercent + stats.sharpPercent) },
+    { label: 'Arrow damage', description: 'Boosts arrow attacks.', icon: 'bow', ink: 'range', value: flatAndPercent(stats.rangeFlat + stats.arrowFlat, stats.rangePercent + stats.arrowPercent) },
+    { label: 'Bolt damage', description: 'Boosts bolt attacks, including crossbows, muskets and cannons.', icon: 'targeting', ink: 'range', value: flatAndPercent(stats.rangeFlat + stats.boltFlat, stats.rangePercent + stats.boltPercent) },
+    { label: 'Magic damage', description: 'Boosts non-elemental Magic hits.', icon: 'swirl', ink: 'magic', value: stats.magicFlat ? flatAndPercent(stats.magicFlat, stats.magicPercent) : '+' + stats.magicPercent + '%' },
+    { label: 'Elemental damage', description: 'Boosts direct Fire, Ice, and Lightning hits. It does not increase affliction stacks or damage.', icon: 'bolt', ink: 'magic', value: '+' + stats.elementalPercent + '%' },
+    { label: 'Arcane Focus', description: 'A separate multiplier for direct Fire, Ice, and Lightning hits.', icon: 'snowflake', ink: 'magic', value: '+' + arcaneFocusPercentOf(character.skillPicks) + '%' },
     { label: 'Accuracy', description: 'Raises the chance each shot lands.', icon: 'eye', ink: 'range', value: '+' + stats.accuracyPercent + '%' },
-    { label: 'Affliction damage', description: 'Boosts Burn, Shock, Bleed, Poison, and Hex when the status deals damage. Does not boost direct elemental hits.', icon: 'skull', ink: 'status', value: '+' + stats.afflictionDamagePercent + '%' },
+    { label: 'Status effects', description: 'Boosts Burn, Frost, Shock, Poison and Bleed. Does not boost direct elemental hits.', icon: 'drop', ink: 'status', value: flatAndPercent(stats.afflictionFlat + stats.statusFlat, stats.afflictionDamagePercent + stats.statusDamagePercent) },
+    { group: 'Curses', label: 'Curse potency', description: 'Multiplies the penalty on Expose, Blind, Dampen and Fracture. It does not increase Hex damage.', icon: 'swirl', ink: 'magic', value: '+' + stats.cursePotencyPercent + '%' },
+    { group: 'Curses', label: 'Hex damage and Curse stacks', description: 'Extra stacks on supported Curses and more damage from Hex. Status Effects are separate.', icon: 'swirl', ink: 'magic', value: flatAndPercent(stats.afflictionFlat + stats.curseFlat, stats.afflictionDamagePercent + stats.curseDamagePercent) },
     { label: 'Affliction stacks', description: 'Extra stacks each time you apply an affliction.', icon: 'skull', ink: 'status', value: '+' + stats.afflictionFlat },
-    { label: vitals?.energy === undefined ? 'Max energy' : 'Energy', description: 'The most energy you can hold to play cards.', icon: 'flask', ink: 'energy', value: vitals?.energy === undefined ? String(stats.maxEnergy) : vitals.energy + ' / ' + stats.maxEnergy },
+    { label: vitals?.energy === undefined ? 'Max energy' : 'Energy', description: 'The most energy you can hold to play cards.', icon: 'flask', ink: 'energy', value: vitals?.energy === undefined ? String(stats.maxEnergy) : vitals.energy + ' / ' + (vitals.maxEnergy ?? stats.maxEnergy) },
     { label: 'Cards per turn', description: 'Cards you draw at the start of each turn.', icon: 'cards', ink: 'draw', value: String(stats.cardsPerTurn) },
     { label: 'Starting energy', description: 'Energy you get at the start of each turn.', icon: 'bolt', ink: 'energy', value: String(stats.startingEnergy) },
     { label: 'Retained energy', description: 'Unspent energy you can carry into your next turn.', icon: 'hourglass', ink: 'energy', value: String(stats.retainEnergy) },
@@ -128,12 +146,11 @@ function PlayerStats({ character, vitals, previewRef, onRespec, respecItem }: Pi
           onCancel={() => setIsAskingRespec(false)}
           onConfirm={() => { setIsAskingRespec(false); respec(); }} />}
       </div>
-      <div className="cs-trait-preview-slot" ref={previewRef} />
       <div className="cs-player-stats-list" role="region" aria-label="Stat values" tabIndex={0}>
-        <div className="cs-stat-groups">{(['Offense', 'Defense', 'Utility'] as const).map(group =>
-          <section className="cs-stat-group" key={group} data-group={group.toLowerCase()} aria-label={group}>
+        <div className="cs-stat-groups">{groups.map(group =>
+          <section className="cs-stat-group" key={group} data-group={group.toLowerCase().replace(' ', '-')} aria-label={group}>
             <h4>{group}</h4>
-            <dl>{rows.filter(({ ink }) => group === (['hp', 'heal', 'guard'].includes(ink) ? 'Defense' : ink === 'energy' || ink === 'draw' ? 'Utility' : 'Offense'))
+            <dl>{rows.filter(({ ink, group: explicit }) => group === (explicit ?? (ink === 'melee' ? 'Melee' : ink === 'magic' ? 'Magic' : ink === 'range' ? 'Range' : ink === 'status' ? 'Status Effects' : ['hp', 'heal', 'guard'].includes(ink) ? 'Defense' : 'Utility')))
               .map(({ label, description, ink, icon, value }) => (
           <div className="stat-ink" data-stat={ink} key={label}>
             <dt><Glyph name={icon} /><Tooltip content={{ title: label, description }}><span>{label}</span></Tooltip></dt><dd title={value.replace(' / +', ' flat, +')}>{value}</dd>
@@ -160,7 +177,6 @@ const Traits = ({
   trait: TraitId;
   onSelectTrait: (trait: TraitId) => void;
 }) => {
-  const [previewHost, setPreviewHost] = useState<HTMLDivElement | null>(null);
   return (
     <>
       <div className="cs-trait-grid" aria-label="Choose a trait">
@@ -179,10 +195,10 @@ const Traits = ({
         ))}
       </div>
       <div className="cs-rank-panel">
-        <TraitSpiral key={trait} character={character} trait={trait} stats={STATS} previewHost={previewHost}
+        <TraitSpiral key={trait} character={character} trait={trait} stats={STATS}
           onSetNode={(node, owned) => onSetTraitNode(trait, node, owned)} onSaveTraits={onSaveTraits} />
       </div>
-      <PlayerStats character={character} vitals={vitals} previewRef={setPreviewHost} onRespec={onRespec} respecItem={respecItem} />
+      <PlayerStats character={character} vitals={vitals} onRespec={onRespec} respecItem={respecItem} />
     </>
   );
 };

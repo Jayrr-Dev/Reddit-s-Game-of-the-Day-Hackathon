@@ -45,10 +45,10 @@ void test('Matchbox places on the frontline with Trigger 10 and grants its suppl
   const { pendingFieldSupply: _queued, ...control } = emptied;
   const before = startPlayerTurn(control);
   const after = startPlayerTurn(emptied);
-  assert.equal(after.energy - before.energy, 4);
+  assert.equal(after.energy - before.energy, 2);
   assert.equal(before.bonusEnergyGained, undefined);
-  assert.equal(after.bonusEnergyGained, 4, 'show the Matchbox bonus, not the normal refill');
-  assert.equal(startPlayerTurn({ ...emptied, reserve: 9 - before.energy }).bonusEnergyGained, 1, 'only the bonus that fits above the refill');
+  assert.equal(after.bonusEnergyGained, 2, 'show the portion of the Matchbox bonus that fits');
+  assert.equal(startPlayerTurn({ ...emptied, reserve: 4 - before.energy }).bonusEnergyGained, 1, 'only the bonus that fits above the refill');
   assert.equal(before.drawPile.length - after.drawPile.length, 4);
   assert.equal(after.pendingFieldSupply, undefined);
 });
@@ -589,18 +589,18 @@ void test('one Ice Wall action fills every open front slot without replacing blo
   }
 });
 
-void test('summons use live Magic Damage and the hand previews the same numbers', () => {
+void test('ice summons ignore Magic Damage and the hand previews the same numbers', () => {
   const fight = barrelFight();
   const player = { ...fight.player, borrowedStats: { magicPercent: 50 }, fieldWrath: 3 };
   const base = { ...fight, player, heroes: [fight.heroes[1]!] };
-  for (const [kind, expected] of [['iceBenny', 12], ['iceGolem', 25], ['cryobomb', 25], ['explodingBarrel', 78]] as const) {
+  for (const [kind, expected] of [['iceBenny', 9], ['iceGolem', 18], ['cryobomb', 18], ['explodingBarrel', 78]] as const) {
     const start = { ...base, fieldObjects: [{ uid: 20, kind, slot: 1, hitsRemaining: 1 }] };
     const result = kind === 'iceBenny' || kind === 'iceGolem' ? attackWithFieldGolems(start) : tickFieldTriggers(start);
     assert.equal(fieldObjectDamage(kind, player), expected, kind);
     assert.equal(result.heroes[0]?.hp, 80 - expected, kind);
   }
-  assert.ok(describeCard('iceBenny', player).includes('Ice Slam 12'));
-  assert.match(describeCard('cryobomb', player).join(' '), /Frost 15.*Damage 25/);
+  assert.ok(describeCard('iceBenny', player).includes('Ice Slam 9'));
+  assert.match(describeCard('cryobomb', player).join(' '), /Frost 15.*Damage 18/);
 });
 
 void test('Ice Ward previews scaled Guard, grants it on a hit or end-turn tick, and expires unspent Guard at turn start', () => {

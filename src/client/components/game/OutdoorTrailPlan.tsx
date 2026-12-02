@@ -20,9 +20,9 @@ const rocks = [[71,67],[713,55],[51,282],[720,319],[96,387],[647,370]] as const;
 const trees = [[53,110],[117,65],[680,112],[742,147],[58,326],[752,344],[124,385],[608,392]] as const;
 
 /** Draws the actual outdoor links using the same trails as the village. */
-export function OutdoorTrailPlan({ terrain, nodes, selected, edges, region, map }: {
+export function OutdoorTrailPlan({ terrain, nodes, selected, edges, travelled, region, map }: {
   terrain: Terrain; nodes: readonly TrailNode[]; selected?: AreaMapNode | undefined; edges?: readonly OutdoorEdge[] | undefined;
-  region: number; map: string;
+  travelled?: ReadonlySet<string> | undefined; region: number; map: string;
 }) {
   const ground = useId();
   const sceneryMask = ground + "-shop-clearance";
@@ -66,7 +66,7 @@ export function OutdoorTrailPlan({ terrain, nodes, selected, edges, region, map 
     <g className="village-forward-network outdoor-trail-network">
       {edges ? edges.map(edge => <MapTrail key={edge.id} id={edge.id} path={edge.path}
         closed={edge.room && nodes.find(node => node.id === edge.room?.id)?.closed}
-        active={selected !== undefined && edge.target?.x === selected.x && edge.target?.y === selected.y} />) : <>
+        active={travelled ? travelled.has(edge.id) : selected !== undefined && edge.target?.x === selected.x && edge.target?.y === selected.y} />) : <>
       {last && <MapTrail id="outdoor-exit" path={trail(last, OUTDOOR_AREA_EXIT)} />}
       {[...tracks,...branches].map(({from,to}) => <MapTrail key={to.id} id={to.id} path={trail(from,to)} closed={to.closed}
         active={selected?.id === to.id} />)}

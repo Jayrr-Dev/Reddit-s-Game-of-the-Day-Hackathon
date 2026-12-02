@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RunProfile } from '../types/api.ts';
+import { combatantBonuses } from './combatant.ts';
 import { getCard } from './cards.ts';
 import { cardHitOn, startCombat, targetsFor } from './combat.ts';
 import { ENDLESS_BATTLE_VERSION, createEndless } from './endless.ts';
@@ -62,6 +63,12 @@ void test('older ranked and current Daily modes select their own combat rules', 
   const daily = createEndless('new-daily-rules', undefined, ENDLESS_BATTLE_VERSION);
   assert.equal(daily.phase.kind, 'combat');
   assert.equal(daily.phase.combat.player.legacyCombatSkills, undefined);
+  assert.equal(daily.phase.combat.player.legacyEnergyAccuracy, undefined);
+  assert.equal(combatantBonuses(daily.phase.combat.player).maxEnergy, 5);
+  const earlierDaily = createEndless('new-daily-rules', undefined, 3);
+  assert.equal(earlierDaily.phase.kind, 'combat');
+  assert.equal(earlierDaily.phase.combat.player.legacyEnergyAccuracy, true);
+  assert.equal(combatantBonuses(earlierDaily.phase.combat.player).maxEnergy, 10);
 });
 
 void test('legacy Shield Rush and Lunge keep the original guard, reach and damage', () => {

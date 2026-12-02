@@ -1,4 +1,4 @@
-import { ALBUM_COPY_CAP, albumCardCount } from './carryCards.ts';
+import { albumIsFull } from './carryCards.ts';
 import type { CardId } from './cards.ts';
 import type { ShopWallet } from './ringShop.ts';
 import type { RunAction, SealHexBoxAction } from './run.ts';
@@ -31,7 +31,7 @@ export const hexBoxReceipt = (runId: string) => 'hex-box:' + runId;
 
 export function reserveHexCard(wallet: ShopWallet, runId: string, cardId: CardId): ShopWallet | undefined {
   const id = hexBoxReceipt(runId);
-  if (wallet.carry?.[id] || Object.hasOwn(wallet.unreadCarry ?? {}, id) || albumCardCount(wallet.carry, cardId) >= ALBUM_COPY_CAP) return;
+  if (wallet.carry?.[id] || Object.hasOwn(wallet.unreadCarry ?? {}, id) || albumIsFull(wallet.carry, cardId)) return;
   return { ...wallet, carry: { ...wallet.carry, [id]: { id, cardId, source: 'hex-box', sealed: true } } };
 }
 

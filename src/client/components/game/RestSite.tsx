@@ -5,6 +5,7 @@ import { restHealPercent, REST_MINIMUM_DECK, REST_STASH_CAPACITY } from '../../.
 import { CampfireIllustration } from './CampfireIllustration';
 import { CardView } from './CardView';
 import { EncounterChoice, EncounterScene } from './EncounterScene';
+import { useWaysideInnAudio } from '../../lib/mapAudio';
 import { InnIllustration } from './VillageInterior';
 import './restSite.css';
 
@@ -15,6 +16,7 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
   const { area, phase } = run;
+  useWaysideInnAudio(Boolean(area && phase.kind === 'rest-site' && phase.style === 'inn'));
   if (!area || phase.kind !== 'rest-site') return null;
   const { outcome, style, resume, returned } = phase;
   const inn = style === 'inn';

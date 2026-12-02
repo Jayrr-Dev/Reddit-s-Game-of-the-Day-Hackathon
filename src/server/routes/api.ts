@@ -7,7 +7,7 @@
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { CLASS_SPOILS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { randomUUID } from 'node:crypto';
 import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
@@ -218,8 +218,7 @@ api.post('/profile/album', async (c) => {
     !isCarryCardId(action.id)) return jsonError(c, 400, 'Invalid Album card');
   if ('testVisit' in action) return jsonError(c, 400, 'Edit your cards in the Album');
   if (isTestCarryCardId(action.id)) return jsonError(c, 400, 'Invalid Album card');
-  const selection = action.type === 'trash' ? { type: 'trash' as const, id: action.id }
-    : action.type === 'swap' && 'with' in action && isCarryCardId(action.with) && !isTestCarryCardId(action.with)
+  const selection = action.type === 'swap' && 'with' in action && isCarryCardId(action.with) && !isTestCarryCardId(action.with)
       ? { type: 'swap' as const, id: action.id, with: action.with } : undefined;
   if (!selection) return jsonError(c, 400, 'Invalid Album action');
   const carryCards = await updatePlayerAlbum(id, selection);
@@ -298,7 +297,7 @@ api.post('/run/start', async (c) => {
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: REGIONAL_MOVES_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: ENERGY_ACCURACY_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, testVisit, requested, deck)
       ?? (testVisit && !requested.length ? await bindRunItems(userId, day, profile, undefined, requested, deck) : undefined);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });

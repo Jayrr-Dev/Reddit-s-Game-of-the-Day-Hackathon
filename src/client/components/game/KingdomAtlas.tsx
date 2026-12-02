@@ -6,7 +6,7 @@ import { RegionalEngraving } from './RegionalEngraving';
 
 export type AtlasMark = 'hold' | 'city' | 'village' | 'bridge' | 'depths' | 'forest' | 'peak' | 'road' | 'crossing';
 export type AtlasPoint = { x: number; y: number };
-export type AtlasLink = { from: AtlasPoint; to: AtlasPoint; state: 'open' | 'future' | 'past'; detour?: boolean };
+export type AtlasLink = { from: AtlasPoint; to: AtlasPoint; state: 'open' | 'future' | 'past'; travelled?: boolean; detour?: boolean };
 export const ATLAS_WIDTH = 800;
 export const ATLAS_HEIGHT = 900;
 /** Each regional coastline leaves its own interior travel corridor. */
@@ -106,7 +106,7 @@ function geography(seed: string, terrain: (typeof ATLAS_REGIONS)[number]['terrai
   const wash = take()*55-26;
   return {mountains,trees,wash};
 }
-export function AtlasInk({seed,links,selected,regionIndex}: {seed:string;regionIndex:number;links:readonly AtlasLink[]; selected?:AtlasPoint | undefined}) {
+export function AtlasInk({seed,links,regionIndex}: {seed:string;regionIndex:number;links:readonly AtlasLink[]}) {
   const uid=useId();
   const theme = ATLAS_REGIONS[regionIndex] ?? ATLAS_REGIONS[0]!;
   const { terrain, ink, accent, land, sea } = theme;
@@ -162,14 +162,13 @@ export function AtlasInk({seed,links,selected,regionIndex}: {seed:string;regionI
     <g clipPath={`url(#${uid}-coast)`}>
       <rect width="850" height="900" filter={`url(#${uid}-paper)`} opacity=".14" style={{mixBlendMode:'multiply'}}/>
     </g>
-    {links.toSorted((a, b) => (a.state === 'open' ? 1 : 0) - (b.state === 'open' ? 1 : 0)).map(({from,to,state,detour},i)=>{
+    {links.toSorted((a, b) => Number(!!a.travelled) - Number(!!b.travelled)).map(({from,to,state,detour,travelled},i)=>{
       const dy=(to.y-from.y)*.56;
-      const focus= state==='open' && selected?.x===to.x && selected.y===to.y;
       const routePath = `M${from.x} ${from.y} C${from.x} ${from.y+dy} ${to.x} ${to.y-dy} ${to.x} ${to.y}`;
       return <g key={i} className="atlas-route" data-state={state}>
         <path d={routePath} className="atlas-route-casing" stroke={land[0]} vectorEffect="non-scaling-stroke"/>
         <path d={routePath} className="atlas-branch" style={{color:ink}} data-state={state} data-detour={detour || undefined}
-          data-selected={focus || undefined} vectorEffect="non-scaling-stroke"/>
+          data-travelled={travelled || undefined} vectorEffect="non-scaling-stroke"/>
       </g>;
     })}
   </svg>;

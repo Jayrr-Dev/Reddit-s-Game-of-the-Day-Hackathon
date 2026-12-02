@@ -7,7 +7,7 @@
   height: 100%;
   min-height: 0;
   overflow: auto;
-  container-type: inline-size;
+  container-type: size;
   color: #fff0d2;
   background: #181022;
 }
@@ -157,13 +157,13 @@
 .atlas-branch, .atlas-route-casing { fill: none; stroke-linecap: round; }
 .atlas-route-casing { stroke-width: 5; opacity: .63; }
 .atlas-route[data-state="past"] .atlas-route-casing { opacity: .3; }
-.atlas-route[data-state="open"] .atlas-route-casing { stroke-width: 7; opacity: .88; }
+.atlas-route[data-state="open"] .atlas-route-casing { opacity: .4; }
 .atlas-branch { stroke: currentColor; stroke-width: 2.35; }
 .atlas-branch[data-state="future"] { opacity: .82; }
 .atlas-branch[data-state="past"] { opacity: .5; }
-.atlas-branch[data-state="open"] { stroke: #8b3a22; stroke-width: 3.7; }
-.atlas-branch[data-detour]:not([data-selected]) { stroke: #713e40; stroke-dasharray: 3 5; }
-.atlas-branch[data-selected] { stroke: #542619; stroke-width: 5; }
+.atlas-branch[data-state="open"] { opacity: .72; }
+.atlas-branch[data-detour]:not([data-travelled]) { opacity: .46; stroke-dasharray: 3 5; }
+.atlas-branch[data-travelled] { stroke: #28558f; stroke-width: 4; opacity: 1; }
 .atlas-destination, .atlas-city, .atlas-origin {
   position: absolute; transform: translate(-50%, -65%); display: grid; justify-items: center;
   gap: .08rem; width: 30%; max-width: 13rem; padding: 0; border: 0; background: none;

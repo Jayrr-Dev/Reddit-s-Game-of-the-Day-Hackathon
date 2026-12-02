@@ -6,7 +6,7 @@ import type { CardType, Combatant, MeleeEdge } from './types.ts';
 export const branchNames = [
   'Movement',
   'Melee',
-  'Magic',
+  'Range',
   'Utility and Buffs',
   'Afflictions',
 ] as const;
@@ -86,8 +86,8 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
     description: 'Melee cards are 30% more likely in card offers',
   },
   '2-0-0': {
-    name: 'Quiver',
-    description: 'Range cards are 30% more likely in card offers',
+    name: 'Range',
+    description: 'Bow, bolt, and Magic cards are 30% more likely in card offers',
   },
   '3-0-0': {
     name: 'Apothecary',
@@ -309,7 +309,7 @@ export const cardChanceBonusOf = (
   picks: readonly SkillPick[] = [],
   type: CardType
 ): number => {
-  const branch = CARD_CHANCE_ENTRIES[type];
+  const branch = type === 'magic' ? 2 : CARD_CHANCE_ENTRIES[type];
   return branch !== undefined && hasSkill(picks, branch, 0, 0)
     ? ENTRY_CARD_CHANCE
     : 0;

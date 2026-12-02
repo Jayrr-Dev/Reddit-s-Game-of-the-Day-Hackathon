@@ -12,9 +12,9 @@ import { MapTrail } from './MapTrail';
 import { CurioLandmark } from './CurioLandmark';
 
 /** Fixed village services remain reachable; only the separate side expeditions exclude one another. */
-export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: readonly AreaMapNode[]; name: string; selected?: AreaMapNode | undefined; routeEdges?: ReturnType<typeof villageRouteLayout>['edges'] }) {
+export function VillagePlan({ nodes, name, selected, routeEdges, travelled }: { nodes: readonly AreaMapNode[]; name: string; selected?: AreaMapNode | undefined; routeEdges?: ReturnType<typeof villageRouteLayout>['edges']; travelled?: ReadonlySet<string> | undefined }) {
   const id = useId();
-  const highlighted = routeEdges && villageRouteHighlights(routeEdges, nodes, selected);
+  const highlighted = travelled ?? (routeEdges && villageRouteHighlights(routeEdges, nodes, selected));
   const variant = hashSeed(name) % 3;
   const services = nodes.filter(node => node.kind === 'building');
   const expeditions = nodes.filter(node => node.kind === 'skirmish');

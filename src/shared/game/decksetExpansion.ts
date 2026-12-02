@@ -7,7 +7,7 @@ type Define = (name: string, type: CardType, cost: number, rarity: CardRarity, e
 /** Register cards by their intended set, even when their effects cross themes. */
 export function createDecksetExpansion(define: Define) {
   const archerSet = {
-    emberlessShaft: define('Heavy Bolt', 'range', 1, 'common', [{ kind: 'damage', amount: 10, hits: 1, target: 'one' }, { kind: 'push', rows: 1 }]),
+    emberlessShaft: define('Heavy Bolt', 'range', 1, 'common', [{ kind: 'damage', amount: 10, hits: 1, target: 'one' }, { kind: 'push', rows: 1 }], { projectile: 'bolt' }),
     fletchersMark: define('Fletchers Mark', 'range', 1, 'common', [{ kind: 'buff', buff: 'hone', amount: 3, duration: 'turn' }, { kind: 'damage', amount: 10, hits: 1, target: 'one' }]),
     crowlineShot: define('Crowline Shot', 'range', 1, 'common', [{ kind: 'damage', amount: 6, hits: 1, target: 'one' }, { kind: 'draw', amount: 2 }]),
     ashenSight: define('Ashen Sight', 'range', 2, 'common', [{ kind: 'damage', amount: 12, hits: 1, target: 'one' }], { keywords: ['piercing'], pierceCount: 1 }),
@@ -25,9 +25,9 @@ export function createDecksetExpansion(define: Define) {
     saintsplitterShaft: define('Saintsplitter Shaft', 'range', 3, 'rare', [{ kind: 'damage', amount: 13, hits: 1, target: 'one' }], { keywords: ['piercing'], costReductionPerKill: 1, pierceCount: 2 }),
     blackbriarNeedle: define('Blackbriar Needle', 'range', 1, 'rare', [{ kind: 'damage', amount: 6, hits: 2, target: 'one' }]),
     horizonPuncture: define('Horizon Puncture', 'range', 2, 'rare', [{ kind: 'damage', amount: 12, hits: 1, target: 'one' }, { kind: 'push', rows: 1 }], { keywords: ['penetrate'] }),
-    ballistaThread: define('Ballista Thread', 'range', 2, 'rare', [{ kind: 'buff', buff: 'hone', amount: 1, duration: 'turn' }, { kind: 'damage', amount: 11, hits: 1, target: 'one' }], { keywords: ['piercing'], pierceCount: 1 }),
+    ballistaThread: define('Ballista Thread', 'range', 2, 'rare', [{ kind: 'buff', buff: 'hone', amount: 1, duration: 'turn' }, { kind: 'damage', amount: 11, hits: 1, target: 'one' }], { projectile: 'bolt', keywords: ['piercing'], pierceCount: 1 }),
     noondayCrosshair: define('Noonday Crosshair', 'range', 1, 'rare', [{ kind: 'damage', amount: 9, hits: 1, target: 'one' }, { kind: 'pin', amount: 2, target: 'one' }]),
-    gravewindBallista: define('Gravewind Ballista', 'range', 2, 'epic', [{ kind: 'damage', amount: 13, hits: 1, target: 'one' }, { kind: 'push', rows: 2 }], { keywords: ['piercing'], pierceCount: 2 }),
+    gravewindBallista: define('Gravewind Ballista', 'range', 2, 'epic', [{ kind: 'damage', amount: 13, hits: 1, target: 'one' }, { kind: 'push', rows: 2 }], { projectile: 'bolt', keywords: ['piercing'], pierceCount: 2 }),
     threefoldSight: define('Threefold Sight', 'range', 2, 'epic', [{ kind: 'damage', amount: 8, hits: 1, target: 'one' }, { kind: 'push', rows: 2 }], { keywords: ['piercing'], pierceCount: 1 }),
   };
   const rangerSet = {
@@ -143,11 +143,11 @@ export function createDecksetExpansion(define: Define) {
     blackHour: define('Black Hour', 'magic', 4, 'legendary', [{ kind: 'damage', amount: 13, hits: 3, target: 'all' }], { keywords: ['remove'], waitTurns: 3, hpCost: 6 }),
   };
   const cursedSet = {
-    hollowWord: define('Hollow Word', 'curse', 0, 'common', [{ kind: 'hex', amount: 1, target: 'one' }, { kind: 'pull', rows: 1 }]),
+    hollowWord: define('Hollow Word', 'curse', 0, 'common', [{ kind: 'hex', amount: 1, target: 'one' }, { kind: 'cursePenalty', curse: 'expose', amount: 25, target: 'one' }, { kind: 'pull', rows: 1 }]),
     crookedSeal: define('Crooked Seal', 'curse', 1, 'common', [{ kind: 'hex', amount: 4, target: 'one' }, { kind: 'disrupt', amount: 2, target: 'one' }]),
-    hexThread: define('Hex Thread', 'curse', 2, 'common', [{ kind: 'hex', amount: 5, target: 'one' }, { kind: 'push', rows: 1, noImpactDamage: true }]),
-    graveDebt: define('Grave Debt', 'curse', 1, 'common', [{ kind: 'hex', amount: 5, target: 'one' }], { hpCost: 2 }),
-    sourOath: define('Sour Oath', 'curse', 2, 'common', [{ kind: 'vex', amount: 2, target: 'one' }, { kind: 'hex', amount: 3, target: 'one' }]),
+    hexThread: define('Hex Thread', 'curse', 2, 'common', [{ kind: 'hex', amount: 5, target: 'one' }, { kind: 'cursePenalty', curse: 'fracture', amount: 50, target: 'one' }, { kind: 'push', rows: 1, noImpactDamage: true }]),
+    graveDebt: define('Grave Debt', 'curse', 1, 'common', [{ kind: 'hex', amount: 5, target: 'one' }, { kind: 'cursePenalty', curse: 'dampen', amount: 25, target: 'one' }], { hpCost: 2 }),
+    sourOath: define('Sour Oath', 'curse', 2, 'common', [{ kind: 'vex', amount: 2, target: 'one' }, { kind: 'hex', amount: 3, target: 'one' }, { kind: 'cursePenalty', curse: 'blind', amount: 25, target: 'one' }]),
     crookedFinger: define('Crooked Finger', 'curse', 1, 'common', [{ kind: 'hex', amount: 2, target: 'all' }], { waitTurns: 1 }),
     oathUnmade: define('Oath Unmade', 'curse', 2, 'rare', [{ kind: 'dispel', amount: 1, target: 'one' }, { kind: 'hex', amount: 4, target: 'one' }, { kind: 'pull', rows: 2 }]),
     wraithLure: define('Wraith Lure', 'curse', 2, 'rare', [{ kind: 'hex', amount: 2, target: 'all' }, { kind: 'push', rows: 1, target: 'all', noImpactDamage: true }], { waitTurns: 1 }),
@@ -295,7 +295,7 @@ export function createDecksetExpansion(define: Define) {
     conductorsRod: define('Conductor\'s Rod', 'magic', 3, 'rare', [{ kind: 'shock', amount: 5, target: 'one' }, { kind: 'amplify', status: 'shock', factor: 2, target: 'all' }], { element: 'lightning' }),
     skycoil: define('Skycoil', 'magic', 2, 'rare', [{ kind: 'shock', amount: 3, target: 'all' }, { kind: 'push', rows: 1, target: 'all', noImpactDamage: true }], { element: 'lightning' }),
     stormLink: define('Storm Link', 'magic', 2, 'rare', [{ kind: 'shock', amount: 5, target: 'all' }, { kind: 'energy', amount: 1 }], { element: 'lightning', waitTurns: 1 }),
-    thunderAssembly: define('Thunder Assembly', 'magic', 3, 'epic', [{ kind: 'shock', amount: 1, target: 'all' }, { kind: 'damage', amount: 6, hits: 3, target: 'random' }], { element: 'lightning', waitTurns: 1 }),
+    thunderAssembly: define('Thunder Assembly', 'magic', 3, 'epic', [{ kind: 'damage', amount: 6, hits: 3, target: 'all', allRandomly: true }, { kind: 'shock', amount: 10, target: 'all' }], { element: 'lightning' }),
   };
   const healingSet = {
     stitchFlesh: define('Stitch Flesh', 'magic', 0, 'common', [{ kind: 'heal', amount: 6 }], { element: 'healing' }),

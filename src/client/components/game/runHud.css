@@ -25,7 +25,6 @@
  .run-hud-metric-glyph { width: 22px; height: 22px; flex:none; }
 .run-hud-score { color:#f1ce8b; }
 .run-hud-score small { font-size: .66rem; }
-.run-close-region { position:absolute; z-index: 5; top:.55rem; right:.55rem; padding:.5rem .75rem; border:1px solid #b89960; border-radius:.24rem; background:#251a20; color:#f1d6a0; cursor:pointer; }
 @media(max-width: 510px) {
   .run-hud { padding-inline: .32rem; gap:.2rem; }
   .run-hud .run-hud-world,.run-hud-deck { min-width: 36px; }

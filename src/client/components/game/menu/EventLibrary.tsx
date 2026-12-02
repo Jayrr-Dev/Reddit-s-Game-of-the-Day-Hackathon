@@ -13,7 +13,6 @@ import roadside from '../../../assets/terrain/wayside-road.webp';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 import hell from '../../../assets/npcs/sin-lair-pride.webp';
 import vault from '../../../assets/terrain/boss/secret/gilded-vault.webp';
-import eventGrave from '../../../assets/terrain/event-her-grave.webp';
 import eventAltar from '../../../assets/terrain/event-dark-altar.webp';
 import eventPandora from '../../../assets/terrain/event-pandoras-box.webp';
 import eventCache from '../../../assets/terrain/event-card-cache.webp';
@@ -42,7 +41,7 @@ import './eventLibrary.css';
 const ART: Readonly<Record<string,string>> = { ruins, forge, shrine, cache:crypt, grave, vault, pandora:crypt, bridge, forest, highlands, roadside, hell };
 
 const EVENT_PLATES: Readonly<Record<string,string>> = {
-  grave: eventGrave, altar: eventAltar, pandora: eventPandora, 'vault-cache': eventCache,
+  altar: eventAltar, pandora: eventPandora, 'vault-cache': eventCache,
   'greed-bargain': eventDoorIntoGold, reliquary: eventReliquary, 'pilgrim-hearth': eventPilgrimHearth,
   'druid-seed': eventDruidSeed, 'star-fragment': eventStarFragment,
   'frostbound-benny': eventBenny,

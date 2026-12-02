@@ -121,7 +121,7 @@ void test('Rogue and Assassin specialize in Poison and Bleed with one matching L
     const card = getCard(legendary);
     assert.equal(card.type, 'melee');
     if (set === 'rogueSet') {
-      assert.ok(card.effects.some(effect => effect.kind === 'damage' && effect.hits === 9 && effect.amount === 1));
+      assert.ok(card.effects.some(effect => effect.kind === 'damage' && effect.allRandomly && effect.hits === 9 && effect.amount === 1));
       assert.ok(card.effects.some(effect => effect.kind === affliction));
     } else {
       assert.deepEqual(card.effects, [{ kind: 'damage', amount: 0, hits: 2, target: 'one', fromAfflictions: true, consumeAfflictions: true }]);
@@ -245,7 +245,7 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 // letting them grow unnoticed. The bell curve remains the tuning target.
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
   bluntSet: [22, 1, 4],
-  cursedSet: [17, 1, 5], // Hexfire moved here from Fire.
+  cursedSet: [16, 1, 5], // Includes the priced one-turn Curse penalties.
   fireSet: [9, 2, 8], // Furnace Gust doubles board-wide Burn; Cinder Ward gains Guard.
   movementSet: [23, 3, 0],
 };
@@ -282,8 +282,8 @@ void test('every deckset meets rarity minimums and tracks its live playtest powe
     assert.ok(center > scores.length / 2, id + ' needs a broad center near 150%');
     const minimumWeak = id === 'rangerSet' ? 0 : 1;
     assert.ok(weak.length >= minimumWeak && weak.length <= 2, id + ' should meet its weak-card target');
-    // Saint Ward and Assassinate have exact playtest effects; don't inflate their live scores to meet the profile.
-    const minimumStandouts = id === 'healingSet' || id === 'assassinSet' ? 0 : 1;
+    // Keep exact playtest effects, including Nightshade Dance's nine independent strikes.
+    const minimumStandouts = id === 'healingSet' || id === 'assassinSet' || id === 'rogueSet' ? 0 : 1;
     assert.ok(standouts.length >= minimumStandouts && standouts.length <= 2, id + ' should have one or two standouts outside the current playtest overrides');
   }
 });

@@ -41,7 +41,7 @@ import cinderWardArt from '../../assets/table/regional/cinder-ward.webp';
 import starLanceArt from '../../assets/table/regional/star-lance.webp';
 import crownOfCindersArt from '../../assets/table/regional/crown-of-cinders.webp';
 import sunderingBlowArt from '../../assets/table/regional/sundering-blow.webp';
-import { cardCost, getCard, type CardId } from '../../../shared/game/cards';
+import { cardForCombat, cardCost, getCard, type CardId } from '../../../shared/game/cards';
 import { stackedBuffTurnsOf } from '../../../shared/game/skills';
 import { STACKING_BUFF_TURNS } from '../../../shared/game/rules';
 import { MOVEMENTS } from '../../../shared/game/movement';
@@ -79,6 +79,7 @@ import {
   rarityNameColor,
 } from '../../content/visuals';
 import { Glyph, type GlyphName } from '../ui/Glyph';
+import { cardTargetDetailLabel, cardTargetDetailTerm, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
 import { cardBadgesOf } from '../../content/cardBadges';
 import { Tooltip, TooltipKeyboardAccess } from '../ui/Tooltip';
 import { CardBadges } from './CardBadges';
@@ -284,6 +285,18 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
       </FittedRuleText>
     </span>;
   }
+  if (isCardTargetDetail(text)) {
+    const label = cardTargetDetailLabel(text);
+    const term = cardTargetDetailTerm(label);
+    const description = term === BACKLINE_ALOFT_LABEL ? 'Targets Backline enemies or enemies with Aloft.'
+      : term === ALOFT_TARGET_LABEL ? 'Targets enemies with Aloft.' : GLOSSARY[term]?.description;
+    return <span className="card-rule-line" data-card-target-detail>
+      <span className="card-rule-branch" aria-hidden="true">↳</span>
+      <FittedRuleText text={label} italic>
+        {description ? <Tooltip isInline content={{ title: label, description }}>{label}</Tooltip> : label}
+      </FittedRuleText>
+    </span>;
+  }
   if (isCardModifier(text)) {
     const info = GLOSSARY[text];
     return <span className="card-rule-line" data-card-modifier={text}>
@@ -463,18 +476,22 @@ const TypeRibbon = ({
   typeName,
   element,
   edge,
+  projectile,
   look,
 }: {
   typeName: string;
   element: MagicElement | undefined;
   edge: MeleeEdge | undefined;
+  projectile?: 'arrow' | 'bolt' | 'other';
   look: SizeLook;
 }) => {
   const iconLook = element
     ? ELEMENT_LOOK[element]
     : edge
       ? EDGE_LOOK[edge]
-      : null;
+      : projectile
+        ? { glyph: (projectile === 'bolt' ? 'targeting' : 'arrowhead') as GlyphName, toneClass: '' }
+        : null;
   return (
     <span
       title={typeName === 'Utility' ? 'Utility cards generally grant energy, restore HP, or draw cards.' : undefined}
@@ -624,13 +641,17 @@ export const CardView = ({
   selected,
   label,
 }: CardViewProps) => {
-  const cardDef = getCard(cardId);
+  const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy);
   const typeLook = CARD_LOOK[cardDef.type];
+  const edge = cardDef.type === 'melee' ? cardDef.edge ?? 'sharp' : undefined;
+  const projectile = cardDef.type === 'range' ? cardDef.projectile ?? 'arrow' : undefined;
+  const ribbonName = edge ? (edge === 'blunt' ? 'Blunt' : 'Sharp')
+    : projectile ? (projectile === 'bolt' ? 'Bolt' : projectile === 'other' ? 'Dart' : 'Arrow') : typeLook.typeName;
   // The card as printed (no statuses), to colour numbers that changed.
   const compactModifiers = cardDef.effects.some(effect => effect.kind === 'strained' && !!effect.turns);
   const protection = cardDef.effects.find(effect => effect.kind === 'protect');
-  const rules = cardRuleRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, boardBurn), groupRulesOf(cardDef));
-  const printedLines = printedRulesFor(cardRuleRows(describeCard(cardId), groupRulesOf(cardDef)), rules);
+  const rules = cardRuleRows(cardTargetRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, boardBurn), cardDef), groupRulesOf(cardDef));
+  const printedLines = printedRulesFor(cardRuleRows(cardTargetRows(describeCard(cardId), cardDef), groupRulesOf(cardDef)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
   const look = SIZE_LOOK[size];
   const glow = glowOf(typeLook.glowVar, isSelected, isImbueTarget);
@@ -644,6 +665,7 @@ export const CardView = ({
       data-card-id={cardId}
       data-card-rarity={cardDef.rarity}
       data-dense-rules={rules.length > 3 || undefined}
+      data-dense-target-rules={rules.length >= 6 && rules.some(isCardTargetDetail) ? (rules.length >= 7 ? 'extra' : 'dense') : undefined}
       data-card-size={size}
       data-compact-modifiers={compactModifiers || undefined}
       data-timed-protection={!!protection?.turns || undefined}
@@ -676,7 +698,7 @@ export const CardView = ({
         {rules.map(
           (line, index) => (
             <RulesLine
-              key={line}
+              key={line + ':' + index}
               text={line}
               printed={printedLines[index] ?? line}
               useInfo={useInfo}
@@ -687,9 +709,10 @@ export const CardView = ({
         )}
       </span>
       <TypeRibbon
-        typeName={typeLook.typeName}
+        typeName={ribbonName}
         element={cardDef.element}
-        edge={cardDef.edge}
+        edge={edge}
+        {...(projectile && { projectile })}
         look={look}
       />
     </Surface>

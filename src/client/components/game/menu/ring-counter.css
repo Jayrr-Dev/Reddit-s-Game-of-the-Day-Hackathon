@@ -228,10 +228,6 @@
   overflow: hidden; background: radial-gradient(ellipse at 50% 72%, #422b3d, #1a1022 63%, #100c19);
 }
 .shop-mystery[data-opening] .shop-mystery-label { z-index: 6; font-size: clamp(.72rem, 2.1vw, 1rem); }
-.shop-mystery[data-opening]:not([data-daily]) {
-  background: radial-gradient(ellipse at center, #21132448 10%, #150e1bdd 100%),
-    linear-gradient(90deg, #1d12267a, #1d12266d), var(--pandora-room) 44% center / cover no-repeat;
-}
 .shop-mystery[data-opening] .shop-mystery-wait { z-index: 6; }
 .shop-mystery[data-opening] .shop-mystery-opening { min-height: 0; place-items: unset; container-type: size; overflow: hidden; }
 .pandora-seal, .pandora-floor, .pandora-chest-anchor { position: absolute; left: 50%; transform: translate(-50%, -50%); pointer-events: none; }

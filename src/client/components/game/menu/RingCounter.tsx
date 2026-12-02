@@ -2,7 +2,7 @@ import '../../ui/fantasyFrame.css';
 import { FantasyOrnament } from '../../ui/FantasyOrnament';
 import { JewelryInfo } from '../JewelryInfo';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { playSound } from '../../../lib/gameAudio';
+import { playShopCoinDrop, playSound } from '../../../lib/gameAudio';
 import { apiClient } from '../../../lib/apiClient';
 import { useAccountId } from '../../../lib/accountId';
 import { ShopAppleIcon } from './ShopAppleIcon';
@@ -88,6 +88,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onTestInventory 
         ...(shop.testVisit && { testVisit: shop.testVisit }), ...(expectedFree && { expectedFree: true as const }) });
       setShop(result.shop);
       if (result.shop.testVisit) onTestInventory?.(result.shop.owned, result.shop.testVisit, result.shop.carryCards ?? []);
+      if (result.status === 'bought' && (result.paidGold ?? offer?.price ?? 0) > 0) playShopCoinDrop();
       if (result.status === 'bought' && !result.reward) onSale(offer);
       if (result.reward) { revealing = true; setReward(result.reward); }
       setNote(result.status === 'bought' ? (offer?.slot === 'card' ? (result.shop.testVisit ? 'Check your Album.' : 'Added to Album.') : result.reward ? expectedFree ? 'Daily opening claimed.' : 'Opening paid.' : result.shop.testVisit ? '' : 'Bought. Equip it in Profile.') :

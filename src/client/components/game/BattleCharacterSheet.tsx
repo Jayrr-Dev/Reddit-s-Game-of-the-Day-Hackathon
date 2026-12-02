@@ -27,7 +27,7 @@ type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' |
 /** Run character sheet plus the Profile and Inventory tabs. */
 export const BattleCharacterSheet = ({ deck, artifacts, standaloneArtifacts = false, training = false, runStats, ...sheet }: Props) => {
   const username = useContext(PlayerName);
-  const { items, discard, layout, setLayout, carryCards, setCarryCards, wins, gold, lifetimeStats } = useSavedBag();
+  const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats } = useSavedBag();
   const { character, onAction } = sheet;
 
   /** Jewelry is dropped from the character; consumables from the saved bag. */
@@ -50,7 +50,7 @@ export const BattleCharacterSheet = ({ deck, artifacts, standaloneArtifacts = fa
         <ProfileDeck compact title={training ? 'Training deck' : 'Deck in this fight'}
           note={training ? 'The cards in your current practice deck.' : 'Every card you carry into this battle.'} cards={deck} />
       }
-      album={<AlbumPanel cards={carryCards} onChange={setCarryCards} />}
+      album={<AlbumPanel cards={carryCards} />}
       inventory={
         <InventoryPanel
           owner={{ character, bag: items }}

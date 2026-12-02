@@ -1,6 +1,6 @@
 import { EQUIPMENT_CATALOG, implementedEquipment, equipmentItem, type ProductionEquipmentId } from './equipmentCatalog.ts';
 import { readBossRecovery, type BossRecoveryHistory } from './bossRecovery.ts';
-import { ALBUM_COPY_CAP, albumCardCount, availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
+import { albumIsFull, availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { hashSeed, nextInt, pickDistinct, pickOne, pickWeighted, type RngState } from './rng.ts';
 import { LEGACY_TEST_RING_IDS, TRAINING_JEWELRY } from './trainingJewelry.ts';
@@ -324,7 +324,7 @@ export function claimPandoraBounty(wallet: ShopWallet, runId: string): ShopWalle
 export function shopCarryUnavailable(wallet: ShopWallet, stock: string, cardId?: CardId, practice = false): boolean {
   const receipt = shopCardReceipt(stock, practice);
   return !!wallet.carry?.[receipt] || Object.hasOwn(wallet.unreadCarry ?? {}, receipt) ||
-    (cardId !== undefined && albumCardCount(wallet.carry, cardId) >= ALBUM_COPY_CAP);
+    (cardId !== undefined && albumIsFull(wallet.carry, cardId));
 }
 
 /** At most one Pandora box can be purchased per stock refresh. */
@@ -352,8 +352,7 @@ export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: Sho
   const kindRoll = nextInt(seed('kind'), 100)[0];
   if (kindRoll < PANDORA_CARD_CHANCE) {
     const cardId = drawPandoraCard(seed('card-rarity'), seed('card'));
-    const owned = availableCarryCards(wallet.carry);
-    if (owned.some(card => card.cardId === cardId) || albumCardCount(wallet.carry, cardId) >= ALBUM_COPY_CAP) {
+    if (albumIsFull(wallet.carry, cardId)) {
       const rarity = shopCardRarity(cardId);
       const reward = pandoraGoldReward(level, rarity);
       return { status: 'buy', reward,
@@ -409,7 +408,7 @@ export function selectCarryCards(wallet: ShopWallet, receipts: readonly string[]
 export function recoverCardFromHell(wallet: ShopWallet, runId: string, cardId: CardId): ShopWallet | undefined {
   const id = 'hell:' + runId;
   if (wallet.carry?.[id] || Object.hasOwn(wallet.unreadCarry ?? {}, id) ||
-    albumCardCount(wallet.carry, cardId) >= ALBUM_COPY_CAP) return undefined;
+    albumIsFull(wallet.carry, cardId)) return undefined;
   return { ...wallet, carry: { ...wallet.carry, [id]: { id, cardId, source: 'ferryman' } } };
 }
 

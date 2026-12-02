@@ -21,6 +21,7 @@ export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onActio
     battle: area.battle,
     ...(area.approach !== undefined && { approach: area.approach }),
     visited: areaVisitedRooms(explored, phase.visited),
+    travelledRooms: area.travelledRooms,
     onVisit: room => onAction({ type: 'areaCamp', choice: 'explore', room, chooseReward:true, eventLibrary:true, shopMap:true, worldStock:true, curatedEvents:true, manualCurio:true }),
   }} roomEvent={event} roomCard={roomCard} onRoomCardChoice={take => onAction({type:'roomReward',take})} passage={{ label: continuing, kind: area.battle + 1 < area.battles.length ? 'next' : 'exit',
     onProceed: () => onAction({ type: 'areaCamp', choice: 'continue', shopMap:true }) }} branchSeed={{ dailyKey: run.dailyKey, stop: run.stop, attempt: run.attempt, version: area.branchRules ?? run.conquestVersion }} currentRoom={areaVisitedRooms(explored, phase.visited).at(-1)}>

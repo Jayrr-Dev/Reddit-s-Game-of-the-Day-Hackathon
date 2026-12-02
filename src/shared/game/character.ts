@@ -71,6 +71,7 @@ export type CharacterState = {
   highestVigorHp?: number;
   highestEquipmentHpBonus?: number;
   legacyVigor?: true;
+  legacyTraitLayout?: true;
   /** Highest Vigor already credited to current HP, including refunded ranks. */
   highestVigor?: number;
   ringProgress: RingProgress;
@@ -125,13 +126,15 @@ function withNodes(character: CharacterState, trait: TraitId, ids: number[]): Ch
     if (!Object.keys(next.traitPaths).length) delete next.traitPaths;
   }
   if (trait === 'vigor') {
-    const before = characterBonuses(character.traits, undefined, character.traitNodes, character.legacyVigor).maxHp;
-    const after = characterBonuses(next.traits, undefined, next.traitNodes, character.legacyVigor).maxHp;
+    const before = characterBonuses(character.traits, undefined, character.traitNodes, character.legacyVigor, character.legacyTraitLayout).maxHp;
+    const after = characterBonuses(next.traits, undefined, next.traitNodes, character.legacyVigor, character.legacyTraitLayout).maxHp;
     next.highestVigor = Math.max(character.highestVigor ?? character.traits.vigor, ids.length);
-    next.highestVigorHp = Math.max(character.highestVigorHp ?? characterBonuses({ vigor: character.highestVigor ?? 0 }, undefined, undefined, character.legacyVigor).maxHp, before, after);
+    next.highestVigorHp = Math.max(character.highestVigorHp ?? characterBonuses({ vigor: character.highestVigor ?? 0 }, undefined, undefined, character.legacyVigor, character.legacyTraitLayout).maxHp, before, after);
   }
   return next;
 }
+
+export const isTwoPathTrait = (trait: TraitId) => trait === 'vigor' || trait === 'strength' || trait === 'dexterity' || trait === 'intelligence' || trait === 'scorn';
 
 export type TraitArm = 'left' | 'right' | 'mixed';
 type BoardArms = Record<TraitArm, number[]>;
@@ -143,20 +146,30 @@ const enduranceArms: BoardArms = {
   mixed: [63, 10, 61, 56, 26, 27, 44, 59, 11, 6, 47, 33, 17, 54, 37, 19, 40, 46, 20, 32, 64],
 };
 const enduranceTips = Object.values(enduranceArms).map(arm => arm[arm.length - 1]!);
-const boards = new Map<TraitId, BoardArms>();
+const boards = new Map<string, BoardArms>();
 
 /** Node IDs in purchase order, from the shared junction to each curl's tip. */
-export function traitNodeArms(trait: TraitId): Readonly<Record<TraitArm, readonly number[]>> {
+export function traitNodeArms(trait: TraitId, legacy = false): Readonly<Record<TraitArm, readonly number[]>> {
 
-  const cached = boards.get(trait);
+  const key = trait + ':' + legacy;
+  const cached = boards.get(key);
   if (cached) return cached;
   const arms = trait === 'endurance'
     ? { left: [...enduranceArms.left], right: [...enduranceArms.right], mixed: [...enduranceArms.mixed] }
-    : distributeTraitNodes(trait);
+    : distributeTraitNodes(trait, legacy);
   for (const arm of armNames) {
-    arms[arm].sort((a, b) => baseRewardShare(trait, a) - baseRewardShare(trait, b) || a - b);
+    arms[arm].sort((a, b) => baseRewardShare(trait, a, legacy) - baseRewardShare(trait, b, legacy) || a - b);
   }
-  boards.set(trait, arms);
+  if (!legacy && isTwoPathTrait(trait)) {
+    // Keep the side-arm IDs and purchase order. Reuse the old hybrid IDs as extensions.
+    const retired = arms.mixed.splice(0);
+    const leftCount = 11;
+    retired.forEach((id, i) => {
+      const goesLeft = Math.floor((i + 1) * leftCount / retired.length) > Math.floor(i * leftCount / retired.length);
+      arms[goesLeft ? 'left' : 'right'].push(id);
+    });
+  }
+  boards.set(key, arms);
   return arms;
 }
 
@@ -164,20 +177,21 @@ export function traitNodeArms(trait: TraitId): Readonly<Record<TraitArm, readonl
 const shareOf = (curves: [StatKey, number[]][], id: number) =>
   curves.reduce((sum, [, curve]) => sum + (curve[id]! - curve[id - 1]!) / curve[TRAIT_CAP]!, 0);
 /** The share under the original schedule; it fixes each arm's purchase order. */
-const baseRewardShare = (trait: TraitId, id: number) => shareOf(baseCurves[trait], id);
+const baseRewardShare = (trait: TraitId, id: number, legacy: boolean) => shareOf(baseCurvesFor(trait, legacy || trait === 'strength' || trait === 'scorn' || trait === 'dexterity'), id);
 /** The share a node pays now (after the arm reward pattern). */
 export function traitRewardShare(trait: TraitId, id: number): number {
   return shareOf(rewardCurves(trait), id);
 }
 
-function distributeTraitNodes(trait: TraitId): BoardArms {
+function distributeTraitNodes(trait: TraitId, legacy: boolean): BoardArms {
   const arms: BoardArms = { left: [], right: [], mixed: [] };
   const families = { left: [] as number[], right: [] as number[] };
   const blank: number[] = [];
-  const leftStat = baseCurves[trait][0]![0];
+  const base = baseCurvesFor(trait, legacy || trait === 'strength' || trait === 'scorn' || trait === 'dexterity');
+  const leftStat = base[0]![0];
   // The shared reward is paid once. Keep the last original reward on the mixed path.
   for (const id of nodeIds.slice(1, -1)) {
-    const gain = nodeGainsFrom(baseCurves[trait], id);
+    const gain = nodeGainsFrom(base, id);
     if (gain[leftStat]) families.left.push(id);
     else if (Object.keys(gain).length) families.right.push(id);
     else blank.push(id);
@@ -210,10 +224,10 @@ function distributeTraitNodes(trait: TraitId): BoardArms {
 }
 
 /** Preserve each curl's purchased length when importing independently chosen nodes. */
-export function normalizeTraitNodeIds(trait: TraitId, ids: readonly number[]): number[] {
+export function normalizeTraitNodeIds(trait: TraitId, ids: readonly number[], legacy = false): number[] {
   const owned = new Set(ids.filter(isTraitNode));
   if (!owned.size) return [];
-  const arms = Object.values(traitNodeArms(trait));
+  const arms = Object.values(traitNodeArms(trait, legacy));
   const counts = arms.map(arm => arm.filter(id => owned.has(id)).length);
   if (!owned.has(1)) {
     const mostInvested = counts.indexOf(Math.max(...counts));
@@ -248,8 +262,9 @@ function restoreSavedTraitNodes(saved: unknown, traits: Traits, owned: TraitNode
   if (!saved || typeof saved !== 'object') return undefined;
   const kept: TraitNodes = {};
   for (const trait of TRAITS) {
-    const ids = (saved as TraitNodes)[trait];
-    if (!Array.isArray(ids)) continue;
+    const raw = (saved as TraitNodes)[trait];
+    if (!Array.isArray(raw)) continue;
+    const ids = isTwoPathTrait(trait) ? normalizeTraitNodeIds(trait, raw) : raw;
     const have = traitNodeIds(traits, owned, trait);
     const valid = ids.filter(id => isTraitNode(id) && have.includes(id));
     if (valid.length) kept[trait] = valid;
@@ -269,7 +284,7 @@ export function traitNodeBlocker(character: CharacterState, trait: TraitId, node
     return owned && traitPointsAvailable(character) < 1 ? { kind: 'points' } : undefined;
   }
   if (owned && !selected.includes(1)) return { kind: 'prerequisite', node: 1 };
-  const arm = Object.values(traitNodeArms(trait)).find(ids => ids.includes(node))!;
+  const arm = Object.values(traitNodeArms(trait, character.legacyTraitLayout)).find(ids => ids.includes(node))!;
   const index = arm.indexOf(node);
   const previous = arm[index - 1];
   const next = arm[index + 1];
@@ -296,7 +311,7 @@ export function setTraitPathRank(character: CharacterState, trait: TraitId, path
   const allocation = { ...previous, [path]: rank };
   const count = allocation.left + allocation.hybrid + allocation.right;
   if (rank === previous[path] || count > TRAIT_CAP || count - character.traits[trait] > traitPointsAvailable(character)) return character;
-  const next = withNodes(character, trait, normalizeTraitNodeIds(trait, migratePathNodes(trait, allocation)));
+  const next = withNodes(character, trait, normalizeTraitNodeIds(trait, migratePathNodes(trait, allocation, character.legacyTraitLayout), character.legacyTraitLayout));
   if (allocation.left || allocation.right) next.traitPaths = { ...next.traitPaths, [trait]: allocation };
   return next;
 }
@@ -552,22 +567,32 @@ const healingCurve = [0];
 for (const id of nodeIds) healingCurve.push(healingCurve[id - 1]! + (healingRewards.get(id) ?? 0));
 const startingEnergyCurve = Array.from({ length: TRAIT_CAP + 1 }, (_, rank) => enduranceTips.filter(id => id <= rank).length);
 const baseStats = {
-  maxHp: PLAYER_MAX_HP, shieldPercent: 0, meleePercent: 0, meleeFlat: 0, rangePercent: 0,
-  rangeFlat: 0, accuracyPercent: 0, magicPercent: 0, magicFlat: 0, afflictionFlat: 0,
-  afflictionDamagePercent: 0, shieldFlat: 0, healingPercent: 0, startingEnergy: 3, retainEnergy: RESERVE_ENERGY_SLOTS,
-  cardsPerTurn: CARDS_PER_TURN, maxEnergy: 10,
+  maxHp: PLAYER_MAX_HP, shieldPercent: 0, meleePercent: 0, meleeFlat: 0, bluntPercent: 0, bluntFlat: 0, sharpPercent: 0, sharpFlat: 0, rangePercent: 0,
+  rangeFlat: 0, arrowFlat: 0, arrowPercent: 0, boltFlat: 0, boltPercent: 0, accuracyPercent: 0, magicPercent: 0, magicFlat: 0, elementalPercent: 0, afflictionFlat: 0,
+  afflictionDamagePercent: 0, statusDamagePercent: 0, statusFlat: 0, curseDamagePercent: 0, curseFlat: 0, cursePotencyPercent: 0, shieldFlat: 0, healingPercent: 0, startingEnergy: 3, retainEnergy: RESERVE_ENERGY_SLOTS,
+  cardsPerTurn: CARDS_PER_TURN, maxEnergy: 5,
 };
 type StatKey = keyof typeof baseStats;
 type NodeGain = Partial<Record<StatKey, number>>;
 /** The original per-rank schedules; each arm's totals come from these. */
 const baseCurves: Record<TraitId, [StatKey, number[]][]> = {
   vigor: [['maxHp', hpCurve], ['shieldPercent', shieldPercentCurve]],
-  strength: [['meleeFlat', attackFlatCurve], ['meleePercent', attackPercentCurve]],
-  dexterity: [['rangeFlat', attackFlatCurve], ['rangePercent', rangedPercentCurve], ['accuracyPercent', accuracyCurve]],
-  intelligence: [['magicFlat', attackFlatCurve], ['magicPercent', attackPercentCurve]],
-  scorn: [['afflictionFlat', afflictionCurve], ['afflictionDamagePercent', afflictionDamageCurve]],
+  strength: [['bluntFlat', rankCurve(30, rank => rank > 1 && rank % 4 === 0)],
+     ['bluntPercent', rankCurve(100, rank => rank % 4 === 2)], ['sharpFlat', attackFlatCurve],
+     ['sharpPercent', rankCurve(100, rank => rank > 1 && rank % 2 === 1)]],
+  dexterity: [['arrowFlat', rankCurve(30, rank => rank > 1)], ['arrowPercent', rankCurve(100, rank => rank > 1)],
+    ['boltFlat', rankCurve(30, rank => rank > 1)], ['boltPercent', rankCurve(100, rank => rank > 1)], ['accuracyPercent', accuracyCurve]],
+  intelligence: [['magicPercent', rankCurve(100, rank => rank % 2 === 1)], ['elementalPercent', rankCurve(100, rank => rank % 2 === 0)]],
+  scorn: [['statusFlat', afflictionCurve], ['statusDamagePercent', rankCurve(100, rank => rank > 1)],
+    ['curseFlat', afflictionCurve], ['curseDamagePercent', afflictionDamageCurve], ['cursePotencyPercent', rankCurve(100, rank => rank > 1)]],
   endurance: [['shieldFlat', guardCurve], ['startingEnergy', startingEnergyCurve], ['retainEnergy', reserveCurve], ['maxEnergy', capacityCurve], ['healingPercent', healingCurve]],
 };
+
+const baseCurvesFor = (trait: TraitId, legacy: boolean): [StatKey, number[]][] =>
+  legacy && trait === 'intelligence' ? [['magicFlat', attackFlatCurve], ['magicPercent', attackPercentCurve]]
+    : legacy && trait === 'strength' ? [['meleeFlat', attackFlatCurve], ['meleePercent', attackPercentCurve]]
+    : legacy && trait === 'scorn' ? [['afflictionFlat', afflictionCurve], ['afflictionDamagePercent', afflictionDamageCurve]]
+    : legacy && trait === 'dexterity' ? [['rangeFlat', attackFlatCurve], ['rangePercent', rangedPercentCurve], ['accuracyPercent', accuracyCurve]] : baseCurves[trait];
 
 // --- ARM REWARD PATTERN ---
 // Along each arm, from the junction out: three small circles, then one
@@ -629,17 +654,63 @@ function packArm(units: RewardUnit[], weights: readonly number[]): RewardUnit[][
   return bins;
 }
 
-const rewardCurveCache = new Map<TraitId, [StatKey, number[]][]>();
+const rewardCurveCache = new Map<string, [StatKey, number[]][]>();
 /** The live curves: each arm's base totals re-spread by the arm reward pattern. */
-function rewardCurves(trait: TraitId): [StatKey, number[]][] {
-  const cached = rewardCurveCache.get(trait);
+function rewardCurves(trait: TraitId, legacy = false): [StatKey, number[]][] {
+  const cacheKey = trait + ':' + legacy;
+  const cached = rewardCurveCache.get(cacheKey);
   if (cached) return cached;
-  const base = baseCurves[trait];
+  const base = baseCurvesFor(trait, legacy);
   const delta = (curve: number[], id: number) => curve[id]! - curve[id - 1]!;
   // The junction (and any node outside the arms) keeps its base reward.
   const deltas = new Map<StatKey, number[]>(base.map(([key, curve]) =>
     [key, Array.from({ length: TRAIT_CAP + 1 }, (_, id) => (id ? delta(curve, id) : 0))]));
-  for (const arm of Object.values(traitNodeArms(trait))) {
+  const arms = traitNodeArms(trait, legacy);
+  if (!legacy && (isTwoPathTrait(trait) || trait === 'endurance')) {
+    const splitDamage = (arm: readonly number[]) => {
+      const flat = arm.filter((_, i) => i % 3 === 1 || (trait === 'strength' && i === arm.length - 1));
+      return [flat, arm.filter(id => !flat.includes(id))];
+    };
+    const splitAffliction = (arm: readonly number[]) => {
+      const stacks = arm.filter((_, i) => i % 3 === 1).slice(0, 10);
+      return [stacks, arm.filter(id => !stacks.includes(id))];
+    };
+    const curseRewardGroups = (arm: readonly number[]) => {
+      const [stacks, rest] = splitAffliction(arm) as [number[], number[]];
+      return [stacks, rest.filter((_, i) => i % 2 === 0 && i < rest.length - 1), rest.filter((_, i) => i % 2 === 1 || i === rest.length - 1)];
+    };
+    const dexGroups = (arm: readonly number[]) => {
+      const flat = arm.filter((_, i) => i % 4 === 1 || i === arm.length - 1);
+      const accuracy = arm.filter((id, i) => i % 4 === 2 && !flat.includes(id));
+      return { flat, accuracy, damage: arm.filter(id => !flat.includes(id) && !accuracy.includes(id)) };
+    };
+    const arrows = dexGroups(arms.left);
+    const bolts = dexGroups(arms.right);
+    const energy = arms.right.slice(0, -1);
+    const groups = trait === 'endurance' ? [
+      arms.left.slice(0, -1), [arms.left.at(-1)!, arms.right.at(-1)!, arms.mixed.at(-1)!],
+      energy.filter((_, i) => i % 2 === 0), energy.filter((_, i) => i % 2 === 1), arms.mixed.slice(0, -1),
+    ] : trait === 'strength' ? [...splitDamage(arms.left), ...splitDamage(arms.right)]
+      : trait === 'scorn' ? [...splitAffliction(arms.left), ...curseRewardGroups(arms.right)]
+      : trait === 'dexterity' ? [arrows.flat, arrows.damage, bolts.flat, bolts.damage, [...arrows.accuracy, ...bolts.accuracy]] : [arms.left, arms.right];
+    base.forEach(([key, curve], i) => {
+      const group = groups[i]!;
+      const total = curve[TRAIT_CAP]! - curve[1]!;
+      const side = arms.right.includes(group[0]!) ? arms.right : arms.mixed.includes(group[0]!) ? arms.mixed : arms.left;
+      if (trait === 'dexterity' && key === 'accuracyPercent') {
+        for (const id of nodeIds.slice(1)) deltas.get(key)![id] = 0;
+        for (const path of [arrows.accuracy, bolts.accuracy]) {
+          const gain = packArm(Array.from({ length: total / 2 }, () => ({ key, share: 1 })), path.map(() => 1));
+          path.forEach((id, j) => { deltas.get(key)![id] = gain[j]!.length; });
+        }
+        return;
+      }
+      const bins = packArm(Array.from({ length: total }, () => ({ key, share: 1 })),
+        group.map(id => key === 'startingEnergy' ? 1 : armRewardWeight(side.indexOf(id), side.length)));
+      for (const id of nodeIds.slice(1)) deltas.get(key)![id] = 0;
+      group.forEach((id, index) => { deltas.get(key)![id] = bins[index]!.length; });
+    });
+  } else for (const arm of Object.values(arms)) {
     const units: RewardUnit[] = base.flatMap(([key, curve]) => {
       const total = arm.reduce((sum, id) => sum + delta(curve, id), 0);
       const share = 1 / (curve[TRAIT_CAP]! - curve[0]!);
@@ -655,26 +726,33 @@ function rewardCurves(trait: TraitId): [StatKey, number[]][] {
     for (let id = 1; id <= TRAIT_CAP; id++) live.push(live[id - 1]! + deltas.get(key)![id]!);
     return [key, live];
   });
-  rewardCurveCache.set(trait, curves);
+  rewardCurveCache.set(cacheKey, curves);
   return curves;
 }
 
 /** Scale only HP from the established Vigor reward pattern; shield gains stay identical. */
-const expandedVigorCurves = rewardCurves('vigor').map(([key, curve]): [StatKey, number[]] => [key,
-  key === 'maxHp' ? curve.map(hp => Math.round(hp * (PLAYER_HP_CAP - PLAYER_MAX_HP) / (LEGACY_PLAYER_HP_CAP - PLAYER_MAX_HP))) : curve,
-]);
+const expandedVigorByLayout = new Map<boolean, [StatKey, number[]][]>();
+function expandedVigorCurves(legacy: boolean): [StatKey, number[]][] {
+  const cached = expandedVigorByLayout.get(legacy);
+  if (cached) return cached;
+  const curves = rewardCurves('vigor', legacy).map(([key, curve]): [StatKey, number[]] => [key,
+    key === 'maxHp' ? curve.map(hp => Math.round(hp * (PLAYER_HP_CAP - PLAYER_MAX_HP) / (LEGACY_PLAYER_HP_CAP - PLAYER_MAX_HP))) : curve,
+  ]);
+  expandedVigorByLayout.set(legacy, curves);
+  return curves;
+}
 
 /** The 333-HP curve stays available to already-issued runs. */
 export const playerHpCap = (legacyVigor?: boolean) => legacyVigor ? LEGACY_PLAYER_HP_CAP : PLAYER_HP_CAP;
 
 /** What one board node grants under the arm reward pattern. */
-export function traitNodeGains(trait: TraitId, node: number, legacyVigor = false): NodeGain {
-  return nodeGainsFrom(trait === 'vigor' && !legacyVigor ? expandedVigorCurves : rewardCurves(trait), node);
+export function traitNodeGains(trait: TraitId, node: number, legacyVigor = false, legacy = false): NodeGain {
+  return nodeGainsFrom(trait === 'vigor' && !legacyVigor ? expandedVigorCurves(legacy) : rewardCurves(trait, legacy), node);
 }
 
 /** The pattern weight of a node (1, 5 or 10); the junction has none. */
-export function traitNodeWeight(trait: TraitId, node: number): number | undefined {
-  for (const arm of Object.values(traitNodeArms(trait))) {
+export function traitNodeWeight(trait: TraitId, node: number, legacy = false): number | undefined {
+  for (const arm of Object.values(traitNodeArms(trait, legacy))) {
     const position = arm.indexOf(node);
     if (position >= 0) return armRewardWeight(position, arm.length);
   }
@@ -682,10 +760,10 @@ export function traitNodeWeight(trait: TraitId, node: number): number | undefine
 }
 
 /** Keep hybrid prefixes, then allocate distinct nodes matching the old preferred stats. */
-export function migratePathNodes(trait: TraitId, allocation: PathRanks): number[] {
+export function migratePathNodes(trait: TraitId, allocation: PathRanks, legacy = false): number[] {
   const selected = new Set(prefixes[allocation.hybrid]);
   const categories = nodeIds.map(node => {
-    const curves = baseCurves[trait];
+    const curves = baseCurvesFor(trait, legacy);
     const group = curves.findIndex(([, curve]) => curve[node]! > curve[node - 1]!);
     return { node, side: group < 0 ? undefined : group === 0 ? 'left' : 'right' };
   });
@@ -736,11 +814,11 @@ function isBorrowedStat(key: string, bonuses: BorrowedStats): key is keyof Borro
   return Object.hasOwn(bonuses, key);
 }
 
-export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equipment, nodes?: TraitNodes, legacyVigor = false) {
-  const stats = { ...baseStats };
+export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equipment, nodes?: TraitNodes, legacyVigor = false, legacy = false, legacyEnergyAccuracy = false) {
+  const stats = { ...baseStats, maxEnergy: legacyEnergyAccuracy ? 10 : baseStats.maxEnergy };
   for (const trait of TRAITS) {
     const selected = nodes?.[trait];
-    for (const [key, curve] of trait === 'vigor' && !legacyVigor ? expandedVigorCurves : rewardCurves(trait)) {
+    for (const [key, curve] of trait === 'vigor' && !legacyVigor ? expandedVigorCurves(legacy) : rewardCurves(trait, legacy)) {
       stats[key] += selected
         ? selected.reduce((total, id) => total + curve[id]! - curve[id - 1]!, 0)
         : curve[traits[trait] ?? 0]!;
@@ -765,12 +843,12 @@ export const traitHealth = (
   character: CharacterState, creditedVigor = oldTraits?.vigor ?? 0,
   baseHp?: number, oldNodes?: TraitNodes, creditedHpBonus?: number, borrowedHp = 0, equipmentHpCredit = 0, previousEquipmentHp = 0, previousBossHpPercent = 0,
 ) => {
-  const oldHp = characterBonuses(oldTraits, undefined, oldNodes, character.legacyVigor).maxHp;
+  const oldHp = characterBonuses(oldTraits, undefined, oldNodes, character.legacyVigor, character.legacyTraitLayout).maxHp;
   const base = baseHp ?? Math.round(maxHp * 100 / (100 - previousBossHpPercent)) - borrowedHp - oldHp - previousEquipmentHp + PLAYER_MAX_HP;
   const equipmentHp = equipmentValue(character.equipment, 'maxHp');
   const normalMax = Math.min(playerHpCap(character.legacyVigor), base +
-    characterBonuses(character.traits, undefined, character.traitNodes, character.legacyVigor).maxHp - PLAYER_MAX_HP) + borrowedHp + equipmentHp;
-  const credited = Math.min(playerHpCap(character.legacyVigor), base + (creditedHpBonus ?? Math.max(oldHp, characterBonuses({ vigor: creditedVigor }, undefined, undefined, character.legacyVigor).maxHp)) - PLAYER_MAX_HP) + borrowedHp + equipmentHpCredit;
+    characterBonuses(character.traits, undefined, character.traitNodes, character.legacyVigor, character.legacyTraitLayout).maxHp - PLAYER_MAX_HP) + borrowedHp + equipmentHp;
+  const credited = Math.min(playerHpCap(character.legacyVigor), base + (creditedHpBonus ?? Math.max(oldHp, characterBonuses({ vigor: creditedVigor }, undefined, undefined, character.legacyVigor, character.legacyTraitLayout).maxHp)) - PLAYER_MAX_HP) + borrowedHp + equipmentHpCredit;
   const rate = 100 - bossPassiveTrade(character.equipment, 'maxHpPercent');
   const nextMax = Math.max(1, Math.floor(normalMax * rate / 100));
   return { maxHp: nextMax, hp: hp <= 0 ? 0 : Math.min(nextMax, hp + Math.max(0, normalMax - credited)) };
@@ -780,7 +858,7 @@ export const traitHealth = (
 export const syncCharacterCombat = (
   combat: CombatState, character: CharacterState, creditedVigor = combat.player.traits?.vigor ?? 0, baseHp?: number, creditedHpBonus?: number, borrowedHp = 0
 ): CombatState => {
-  const { maxEnergy, retainEnergy } = withBorrowedStats(characterBonuses(character.traits, character.equipment, character.traitNodes), combat.player.borrowedStats);
+  const { maxEnergy, retainEnergy } = withBorrowedStats(characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, combat.player.legacyEnergyAccuracy), combat.player.borrowedStats);
   const player = { ...combat.player, highestEquipmentHpBonus: character.highestEquipmentHpBonus ?? 0, traits: character.traits, equipment: character.equipment };
   if (character.traitNodes) player.traitNodes = character.traitNodes;
   else delete player.traitNodes;

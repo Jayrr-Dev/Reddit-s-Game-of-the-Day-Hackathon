@@ -103,7 +103,7 @@ void test('opening resources and capacity stay distinct; damage Amulet applies w
   const opening = startCombat({...setup,equipment:{rings:[],amulet:'vr-a013'}});
   assert.equal(opening.energy,base.energy+1);
   assert.equal(startPlayerTurn(opening).energy,startPlayerTurn(base).energy);
-  assert.equal(characterBonuses({}, {rings:[],amulet:'vr-a015'}).maxEnergy,11);
+  assert.equal(characterBonuses({}, {rings:[],amulet:'vr-a015'}).maxEnergy,6);
   const bare=fight(), boosted=fight([], 'vr-a003');
   assert.equal(playCard(bare,0,1).heroes[0]!.hp-playCard(boosted,0,1).heroes[0]!.hp,1);
 });

@@ -1,3 +1,4 @@
+import { describeHeroMoveList } from './describe.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHeroUnit, endTurn, plannedHeroMove, startCombat } from './combat.ts';
@@ -49,6 +50,17 @@ void test('guns bypass Guard and visibly alternate shots and reloads', () => {
   const reloaded = endTurn(shot);
   assert.equal(reloaded.player.hp, shot.player.hp);
   assert.equal(plannedHeroMove(reloaded.heroes[0]!, reloaded.heroes)?.move.name, 'Musket Fire');
+});
+
+void test('range intents distinguish arrows from bolts without changing shot ranges', () => {
+  for (const id of ['archer', 'lysa', 'cervielBow'] as const) {
+    const labels = describeHeroMoveList(id).flatMap(move => move.intents.filter(intent => intent.kind === 'range'));
+    assert.ok(labels.length > 0 && labels.every(intent => intent.label.startsWith('Arrow Damage ')), id);
+  }
+  for (const id of ['townCrossbowman', 'dwarfCrossbow', 'dwarfMusketeer', 'dwarfCannon', 'ballista'] as const) {
+    const labels = describeHeroMoveList(id, undefined, 4).flatMap(move => move.intents.filter(intent => intent.kind === 'range'));
+    assert.ok(labels.length > 0 && labels.every(intent => intent.label.startsWith('Bolt Damage ')), id);
+  }
 });
 
 void test('crossbows have one bolt and range 2, longbows fire volleys from horizon', () => {

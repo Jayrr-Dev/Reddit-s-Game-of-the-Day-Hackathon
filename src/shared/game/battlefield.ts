@@ -1220,6 +1220,10 @@ export const areaTargets = (
       canReach(unit, type) && (!isMelee || rowDepth(unit.row) <= meleeDepth)
   );
 
+/** All Randomly ignores lane depth, but respects normal target immunity. */
+export const allRandomTargets = (heroes: readonly HeroUnit[], type: CardType): HeroUnit[] =>
+  heroes.filter(unit => unit.hp > 0 && !unit.inReserve && !isCloaked(unit) && canReach(unit, type));
+
 /**
  * Every hero an area card would hit: hex and weaken to ALL reach every
  * hero, damage to ALL reaches the front row only unless the card has
@@ -1233,6 +1237,7 @@ export const cardAreaTargets = (
   const card = getCard(cardId);
   const { effects, reach, type } = card;
   const restriction = cardTargetRestriction(card);
+  if (effects.some(effect => effect.kind === 'damage' && effect.allRandomly)) return allRandomTargets(heroes, type);
   if (restriction && effects.some(effect => effect.kind === 'damage' && effect.target !== 'one'))
     return legalTargets(heroes, restriction, type);
   const areaEffects = effects.filter(

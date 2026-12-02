@@ -253,6 +253,11 @@ const priceHostile = (
       return (enfeebleValue(config, effect.times ?? 1, STACKING_BUFF_TURNS) + hexTriggerBonus(config)) * area;
     case 'vex':
       return (vexValue(config, effect.amount) + hexTriggerBonus(config)) * area;
+    case 'cursePenalty': {
+      // A one-turn penalty's value depends on how often that enemy can use the affected stat.
+      const likelihood = { expose: .25, blind: 1, dampen: .4, fracture: .55 }[effect.curse];
+      return config.battle.incomingPerTurn * effect.amount / 100 * likelihood * area;
+    }
     case 'malaise':
       return effect.amount * config.prices.malaisePerTurn * area;
     case 'pin':
@@ -484,8 +489,9 @@ const cardDamageOf = (card: CardDef): number =>
 
 /** Prices every effect, element and keyword on a card. */
 export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: Combatant): ValuePart[] => {
+  const shuffledStrike = card.effects.find(effect => effect.kind === 'damage' && effect.allRandomly);
   const context: EffectContext = {
-    reach: card.reach,
+    reach: card.reach || shuffledStrike !== undefined,
     afflictionHits: Math.max(1, hitsPerPlay(card)),
     damageScale: card.targets,
     cardDamage: cardDamageOf(card),
@@ -500,6 +506,24 @@ export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: C
       effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'burn' ||
       effect.kind === 'frost' || effect.kind === 'bleed' || effect.kind === 'shock'
     );
+    if (shuffledStrike?.kind === 'damage' && (effect === shuffledStrike ||
+      ((effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'burn' || effect.kind === 'frost' ||
+        effect.kind === 'bleed' || effect.kind === 'shock' || effect.kind === 'vex' || effect.kind === 'weaken') && effect.target === 'all'))) {
+      // Total direct damage is fixed; expected affliction value accounts for repeat hits.
+      let points: number;
+      if (effect.kind === 'damage') points = priceBaseEffect(config, { ...effect, target: 'one' }, context, owner);
+      else {
+        const count = Math.max(1, Math.round(areaSize(config, true)));
+        let distribution = [1];
+        for (let i = 0; i < shuffledStrike.hits; i += 1) {
+          distribution = Array.from({ length: distribution.length + 1 }, (_, n) =>
+            (distribution[n] ?? 0) * (1 - 1 / count) + (distribution[n - 1] ?? 0) / count);
+        }
+        points = count * distribution.reduce((sum, chance, n) => n === 0 || chance === 0 ? sum :
+          sum + chance * priceBaseEffect(config, { ...effect, target: 'one' }, { ...context, afflictionHits: n }, owner), 0);
+      }
+      return { label: effectLabel(effect), points: points * pulses };
+    }
     const priced = sameTargetAffliction && singleTargetVex > 0
       ? { ...effect, amount: effect.amount + singleTargetVex } : effect;
     if (!hasAttack && effect.kind === 'vex' && effect.target === 'one') singleTargetVex += effect.amount;

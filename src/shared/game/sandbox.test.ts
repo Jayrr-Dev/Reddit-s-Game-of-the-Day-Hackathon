@@ -6,6 +6,25 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+void test('admin training adds a fresh hand copy without changing the draw or original combat', () => {
+  const opening = createSandboxWith(101, ['squire'], true, ['backhand', 'arcaneBolt']);
+  const fight = { ...opening, handFatigue: opening.hand.map(() => 2) };
+  assert.equal(grantTrainingCard(fight, 'nightshadeDance', false, 0), fight);
+  const first = grantTrainingCard(fight, 'nightshadeDance', true, 0);
+  const second = grantTrainingCard(first, 'nightshadeDance', true, 1);
+  assert.deepEqual(second.hand.slice(-2), ['nightshadeDance', 'nightshadeDance']);
+  assert.equal(second.hand.length, opening.hand.length + 2);
+  assert.equal(second.drawPile, opening.drawPile);
+  assert.equal(second.discardPile, opening.discardPile);
+  assert.equal(second.energy, opening.energy);
+  assert.deepEqual(second.handImbues.slice(-2), [[], []]);
+  assert.deepEqual(second.handFatigue?.slice(-2), [0, 0]);
+  if (second.copies) assert.deepEqual(second.copies.hand.slice(-2), [-1, -2]);
+  const full = { ...fight, hand: Array<typeof fight.hand[number]>(30).fill('backhand') };
+  assert.equal(grantTrainingCard(full, 'nightshadeDance', true, 0), full);
+  assert.equal(grantTrainingCard({ ...fight, heroes: [] }, 'nightshadeDance', true, 0).hand.length, fight.hand.length);
+});
+
 import { FEATURES } from './features.ts';
 import { trainingTurnDamage } from './combatHistory.ts';
 import { characterBonuses, createCharacter } from './character.ts';
@@ -17,7 +36,7 @@ import {
   rollDummies,
   sandboxReducer,
   SANDBOX_HP,
-  stepSandbox, retryTrainingFight, setTrainingImmortal, setTrainingInfiniteEnergy, syncTrainingSkills,
+  grantTrainingCard, stepSandbox, retryTrainingFight, setTrainingImmortal, setTrainingInfiniteEnergy, syncTrainingSkills,
   groupScenariosByUnitType,
   scenarioTier,
   ALL_HERO_IDS,

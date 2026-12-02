@@ -500,8 +500,6 @@
 }
 :is(.cs-player-stats, .trait-spiral) .cs-respec:disabled { opacity: .5; cursor: default; }
 /* Let every preview row fit before the stat groups. */
-.cs-trait-preview-slot { margin: .2rem 0 .35rem; min-width: 0; }
-.cs-trait-preview-slot:empty { display: none; }
 .cs-player-stats-list::-webkit-scrollbar { display: none; }
 .cs-player-stats-list {
   max-height: clamp(7rem, 31cqh, 16rem);
@@ -537,20 +535,42 @@
 .cs-level-hint { text-align: center; margin: .15rem 0 0; font-size: .76rem; color: var(--color-ink-muted); }
 
 /* Place the trait controls beside the diagram when the game frame has room. */
-@container character-frame (min-width: 38rem) {
+.trait-compact { display: none; }
+@container character-frame (min-width: 38rem) and (min-height: 30rem) {
   .cs-body[data-page='traits'] {
     display: grid;
     grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
-    grid-template-rows: max-content minmax(min-content, 1fr);
+    grid-template-rows: max-content minmax(0, 1fr);
     gap: .5rem .8rem;
-    align-items: start;
+    align-items: stretch;
   }
   .cs-body[data-page='traits'] > :is(.cs-trait-grid,.cs-player-stats) { grid-column: 1; margin: 0; min-width: 0; }
-  .cs-body[data-page='traits'] > .cs-rank-panel { grid-column: 2; grid-row: 1 / 3; align-self: start; min-width: 0; }
-  .cs-body[data-page='traits'] > .cs-player-stats { grid-row: 2; }
+  .cs-body[data-page='traits'] > .cs-rank-panel {
+    grid-column: 2; grid-row: 1 / 3; min-width: 0; min-height: 0;
+    container-type: size;
+  }
+  .cs-body[data-page='traits'] .trait-spiral {
+    box-sizing: border-box;
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .cs-body[data-page='traits'] > .cs-player-stats {
+    grid-row: 2;
+    align-self: stretch;
+    contain: size;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .cs-body[data-page='traits'] > .cs-player-stats .cs-player-stats-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
   .cs-body[data-page='traits'] > .cs-trait-grid { grid-row: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cs-body[data-page='traits'] .trait-spiral-chart {
-    width: min(100%, clamp(17.5rem, calc(86cqh - 13rem), 37rem));
+    width: min(100%, max(0px, calc(100cqh - 3.4rem)), 37rem);
   }
   .cs-skill-tree [data-skill-map] {
     height: clamp(14rem, calc(86cqh - 16.75rem), 35rem);
@@ -559,13 +579,37 @@
   .cs-branch-picker button { font-size: clamp(.8rem, 1.32cqw, 1rem); }
 
 }
-@container character-frame (max-width: 37.99rem) {
+@container character-frame (width < 38rem) or (height < 30rem) {
   .cs-body[data-page='traits'] { display: flex; flex-direction: column; }
   .cs-body[data-page='traits'] > :is(.cs-trait-grid,.cs-player-stats,.cs-rank-panel) { flex: none; }
   .cs-body[data-page='traits'] > .cs-player-stats { order: 1; }
-  .cs-body[data-page='traits'] > .cs-rank-panel { order: 2; margin-block: .25rem; min-width: 0; }
-  .cs-body[data-page='traits'] .trait-spiral-chart { width: min(100%, clamp(13rem, 78cqw, 25rem)); }
-  .cs-player-stats-list { max-height: clamp(5rem,21cqh,8rem); }
+  .cs-body[data-page='traits'] > .cs-rank-panel { margin-block: 0 .25rem; min-width: 0; }
+  .cs-body[data-page='traits'] .cs-player-stats-list { max-height: clamp(7rem, 40cqh, 19rem); }
+  .cs-body[data-page='traits'] :is(.trait-spiral-chart, .trait-desktop-hint) { display: none; }
+  .trait-spiral .trait-compact { display: grid; gap: .25rem; margin-top: .65rem; }
+  .trait-compact-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.75rem auto 2.75rem;
+    gap: .35rem;
+    align-items: center;
+    padding: .15rem .35rem;
+    border-top: 1px solid #bda06a;
+  }
+  .trait-compact-row > strong { font: 700 .92rem/1.15 var(--font-display); }
+  .trait-compact-row > button {
+    min-height: 2.75rem;
+    border: 1px solid #957341;
+    border-radius: .28rem;
+    background: #f4e1b3;
+    color: #452e1b;
+    font-size: 1.22rem;
+    cursor: pointer;
+  }
+  .trait-compact-row > button:disabled { opacity: .5; cursor: default; }
+  .trait-compact-rank { text-align: center; min-width: 2.3rem; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  .trait-compact > small { text-align: center; font-size: .68rem; }
+  .trait-spiral .trait-arm-hint:has(.trait-desktop-hint) { display: none; }
+  .trait-spiral:has(.trait-save) .trait-spiral-title { min-height: 30px; padding-inline: 4rem .2rem; }
 }
 @container character-frame (max-width: 23rem) {
   .cs-body[data-page='traits'] .cs-trait-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .2rem; margin-bottom: .35rem; }
@@ -896,10 +940,13 @@
 /* EQUIPMENT ART: ink assets retain contrast on the walnut interface. */
 img.cs-jewelry { background: var(--color-parchment); border-radius: 4px; padding: 2px; }
 .field-detonate { pointer-events: auto; position: absolute; bottom: -1.1rem; left: 50%; transform: translateX(-50%); z-index: 8; border: 1px solid var(--color-accent); border-radius: 3px; background: var(--color-surface); color: var(--color-ink); padding: .15rem .3rem; font-size: .6rem; }
-.cs-player-stats-list { max-height: min(52cqh, 27rem); scrollbar-width: thin; scrollbar-color: #a78450 #eed9a9; }
+.cs-player-stats-list { max-height: min(66cqh, 34rem); scrollbar-width: thin; scrollbar-color: #a78450 #eed9a9; }
 .cs-stat-groups { display: grid; gap: .38rem; padding-block: .12rem; }
 .cs-stat-group { border: 1px solid #66432138; border-radius: .24rem; padding: .22rem .36rem .3rem; background: #fff4cf75; }
 .cs-stat-group h4 { margin: 0 0 .2rem; font: 750 .92rem/1.16 var(--font-display); color: #703d2c; }
+.cs-stat-group[data-group="magic"] h4, .cs-stat-group[data-group="curses"] h4 { color: #684581; }
+.cs-stat-group[data-group="range"] h4 { color: #385c45; }
+.cs-stat-group[data-group="status-effects"] h4 { color: #6b3b66; }
 .cs-stat-group[data-group="defense"] h4 { color: #23556e; }
 .cs-stat-group[data-group="utility"] h4 { color: #595023; }
 .cs-player-stats-list .cs-stat-group dl { grid-template-columns: minmax(0, 1fr); }

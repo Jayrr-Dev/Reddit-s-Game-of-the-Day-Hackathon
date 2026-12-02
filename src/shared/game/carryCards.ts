@@ -1,9 +1,9 @@
-import { isUniqueInDeck } from './unique.ts';
+import { isUniqueCard, isUniqueInDeck } from './unique.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 
 export const SHOP_IMBUE_ID = 'imbue-card';
 export const IMBUE_PRICE = 85;
-export const ALBUM_COPY_CAP = 2;
+export const albumCopyLimit = (cardId: CardId) => isUniqueCard(cardId) ? 1 : 2;
 export const ALBUM_SLOTS = 4;
 export const MAX_CARRY_CARDS = ALBUM_SLOTS;
 export const IMBUE_CARDS = ALL_CARD_IDS.filter(id => getCard(id).type === 'imbue' && isCardInPlay(id) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
@@ -27,7 +27,7 @@ export function grantAdminAlbumCards(owned: CarryCards, visit?: CarryCards): Car
     if (!card || !isTestCarryCardId(card.id)) continue;
     const id = 'grant:' + card.cardId;
     if (next[id]) continue;
-    const discarded = card.discarded || alreadyOwned.has(card.cardId) || albumCardCount(next, card.cardId) >= ALBUM_COPY_CAP;
+    const discarded = card.discarded || alreadyOwned.has(card.cardId) || albumIsFull(next, card.cardId);
     next = { ...next, [id]: { id, cardId: card.cardId, source: 'grant', ...(discarded && { discarded: true }) } };
     if (!discarded) alreadyOwned.add(card.cardId);
   }
@@ -97,12 +97,23 @@ export function readCarryCards(value: unknown, onUnread?: (id: string, row: unkn
   return cards;
 }
 
-/** Owned cards are reusable; old spend markers no longer hide the originals. */
-export const availableCarryCards = (owned?: CarryCards): CarryCard[] =>
-  Object.values(owned ?? {}).flatMap(card => card && !card.discarded && !card.sealed ? [{ id: card.id, cardId: card.cardId, source: card.source }] : []);
+/** Keep historical receipts intact; only in-limit copies appear in the usable Album. */
+export function availableCarryCards(owned?: CarryCards): CarryCard[] {
+  const counts = new Map<CardId, number>();
+  return Object.values(owned ?? {}).flatMap(card => {
+    if (!card || card.discarded || card.sealed) return [];
+    const count = counts.get(card.cardId) ?? 0;
+    if (count >= albumCopyLimit(card.cardId)) return [];
+    counts.set(card.cardId, count + 1);
+    return [{ id: card.id, cardId: card.cardId, source: card.source }];
+  });
+}
 
 export const albumCardCount = (owned: CarryCards | undefined, cardId: CardId): number =>
   Object.values(owned ?? {}).filter(card => card?.cardId === cardId && !card.discarded).length;
+
+export const albumIsFull = (owned: CarryCards | undefined, cardId: CardId): boolean =>
+  albumCardCount(owned, cardId) >= albumCopyLimit(cardId);
 
 export type AlbumAction = { type: 'trash'; id: string } | { type: 'swap'; id: string; with: string };
 
@@ -118,6 +129,6 @@ export function changeAlbum(owned: CarryCards, action: AlbumAction): CarryCards 
   [active[index], active[other]] = [active[other]!, active[index]!];
   return Object.fromEntries([
     ...active.map(({ id }) => [id, owned[id]] as const),
-    ...Object.entries(owned).filter(([, entry]) => entry?.discarded || entry?.sealed),
+    ...Object.entries(owned).filter(([id]) => !active.some(card => card.id === id)),
   ]);
 }

@@ -674,6 +674,12 @@ export const heroWeaponOf = (id: HeroId): HeroWeapon =>
   getCatalogHero(id).weapon ?? WEAPON_BY_ROLE[heroArchetypeOf(id)];
 
 
+/** Classify physical ranged damage without changing accuracy, range, or the projectile art. */
+export const rangedProjectileOf = (weapon: HeroWeapon | undefined): 'arrow' | 'bolt' | undefined =>
+  weapon === 'bow' || weapon === 'longbow' ? 'arrow'
+    : weapon === 'crossbow' || weapon === 'gun' ? 'bolt'
+      : undefined;
+
 const legacyWithRoles = Object.fromEntries(
   (Object.keys(BASE_HEROES) as LegacyHeroId[]).map(id => {
     const archetype = LEGACY_ARCHETYPES[id];

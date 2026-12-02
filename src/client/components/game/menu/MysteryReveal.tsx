@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import pandoraRoom from '../../../assets/terrain/event-pandoras-box.webp';
 import { borrowedBenefit, borrowedPrice, type BorrowedPower, type PowerRarity } from '../../../../shared/game/borrowedPowers';
 import { PANDORA_RUN_COPY, pandoraGoldBreakdown } from '../../../../shared/game/pandora';
 import { GoldCoins } from '../profileParts';
@@ -136,10 +135,7 @@ export function MysteryReveal({ reward, onClose }: { reward: RevealReward; onClo
     return () => { [seal, crack, timer].forEach(id => window.clearTimeout(id)); playing.forEach(stop => stop?.()); };
   }, [shown, rarity, bad]);
 
-  return <dialog ref={dialog} className="shop-mystery" aria-label={PANDORA_BOX_NAME + ' reward'} data-daily={reward.kind === 'dailyPower' || undefined} data-rarity={rarity} data-curse={bad || undefined} data-opening={!shown || undefined} style={{
-    '--opening-time': REVEAL_MS[rarity] + 'ms',
-    '--pandora-room': `url("${pandoraRoom}")`,
-  } as CSSProperties}
+  return <dialog ref={dialog} className="shop-mystery" aria-label={PANDORA_BOX_NAME + ' reward'} data-daily={reward.kind === 'dailyPower' || undefined} data-rarity={rarity} data-curse={bad || undefined} data-opening={!shown || undefined} style={{ '--opening-time': REVEAL_MS[rarity] + 'ms' } as CSSProperties}
     onCancel={event => { event.preventDefault(); if (shown) onClose(); }}>
     {shown && <TreasureRewardFrame />}
     <p className="shop-mystery-label">{shown ? reward.kind === 'jewelry' || reward.kind === 'card' ? 'You found' : 'The box has spoken' : PANDORA_BOX_NAME}</p>

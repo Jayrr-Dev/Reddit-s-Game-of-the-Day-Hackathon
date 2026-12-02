@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
-import { ALBUM_COPY_CAP, type CarryCard } from '../../../shared/game/carryCards';
+import { albumCopyLimit, type CarryCard } from '../../../shared/game/carryCards';
 import { HEX_BOX, itemQuantity } from '../../../shared/game/items';
 import type { RunAction, SealHexBoxAction } from '../../../shared/game/run';
 import { apiClient } from '../../lib/apiClient';
@@ -62,7 +62,7 @@ export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal }: 
       </>}>
       <div className="hex-box-deck">
         {deck.map((cardId, index) => {
-          const full = album.filter(card => card.cardId === cardId).length >= ALBUM_COPY_CAP;
+          const full = album.filter(card => card.cardId === cardId).length >= albumCopyLimit(cardId);
           const gift = blocked.includes(index);
           return <CardView key={index} cardId={cardId} size="offer" selected={selected === index}
             onClick={() => setSelected(index)} isDisabled={saving || full || gift} disabledReason={gift ? 'Gift from Hell: this run only' : full ? 'Album already has two copies' : undefined}

@@ -65,7 +65,9 @@ export type BuffId =
   | 'retaliate'
   | 'instinct'
   | 'empower';
+export type CursePenaltyId = 'expose' | 'blind' | 'dampen' | 'fracture';
 export type StatusId =
+  | CursePenaltyId
   | 'hex'
   | 'poison'
   | 'burn'
@@ -124,8 +126,11 @@ export type Combatant = {
   legacyArcaneFocus?: true;
   /** Preserve damage math when replaying a Story run issued before elemental hit scaling. */
   legacyElementalScaling?: true;
+  legacyTraitLayout?: true;
   /** Old signed runs keep the previous rules for repeated Momentum gains. */
   legacyChargeMomentum?: true;
+  /** Existing run logs keep their original Energy cap and accuracy crit rolls. */
+  legacyEnergyAccuracy?: true;
   /** Identifies ordinary Momentum stacks separately from explicit Double Damage. */
   stackedMomentum?: 1 | 2 | undefined;
   /** Local Illusion Training only; never set by a run or replay. */
@@ -237,6 +242,8 @@ export type BaseCardEffect =
       amount: number;
       hits: number;
       target: CardTarget | 'random';
+      /** Roll each strike independently across all eligible enemies. */
+      allRandomly?: true;
       /** Add the defender's current Affliction stacks to base damage. */
       fromAfflictions?: true;
       /** Consume the remaining Afflictions on units hit after all strikes. */
@@ -247,6 +254,7 @@ export type BaseCardEffect =
   | { kind: 'repair'; amount: number }
   | { kind: 'hex'; amount: number; target: CardTarget | 'random'; hits?: number }
   | { kind: 'vex'; amount: number; target: CardTarget }
+  | { kind: 'cursePenalty'; curse: CursePenaltyId; amount: number; target: CardTarget }
   /** The next `amount` movements this turn cost 0 (see Rush). */
   | { kind: 'move'; amount: number }
   | { kind: 'rush'; amount: number }
@@ -352,7 +360,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =
@@ -411,7 +419,10 @@ export type CardType =
 /** Acquisition category, independent of how the card plays. */
 export type CardPool = 'player' | 'neutral' | 'unit';
 
+export type RangedProjectile = 'arrow' | 'bolt' | 'other';
+
 export type CardDef = {
+  projectile?: RangedProjectile;
   equipmentAccuracyBonus?: number;
   /** The shot can only be aimed at units in the Backline. */
   backlineOnly?: true;
@@ -505,6 +516,7 @@ export type HeroEffect =
       longshot?: boolean;
       /** Immediate affliction damage without adding stacks. */
       damageKind?: 'burn';
+      element?: MagicElement;
       /** Special rules of the attack's equipped weapon. */
       weapon?: HeroWeapon;
       /** Farthest lane this attack reaches, including the front lane. */

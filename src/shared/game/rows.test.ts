@@ -696,10 +696,10 @@ void test('aim reticle range penalty tracks distance and Longrange, not dodge', 
   const longRange = { ...state, handImbues: [[{ gift: { kind: 'keyword', keyword: 'longRange' } as const }]] };
   assert.equal(aimHasRangePenalty(longRange, 0, target), false);
 });
-void test('card Accuracy offsets dodge and can crit in range', () => {
+void test('card Accuracy offsets dodge without granting crit', () => {
   const state = fightAt([['priest', 'back', 1]], ['soulLance']);
   const target = state.heroes[0]!;
-  assert.equal(aimCritChance(state, 0, target), .5);
+  assert.equal(aimCritChance(state, 0, target), 0);
   assert.equal(aimCritChance(state, 0, { ...target, row: 'horizon' }), 0);
   assert.equal(aimHitChance(state, 0, { ...target, statuses: { ...target.statuses, reflex: 1 } }), 1);
 });

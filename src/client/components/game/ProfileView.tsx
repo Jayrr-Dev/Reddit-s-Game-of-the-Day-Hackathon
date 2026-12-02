@@ -200,7 +200,7 @@ export function ProfileView({
       onAction={changeCharacter}
       onRespec={() => void respec()}
       respecItem={respecItem}
-      album={<AlbumPanel cards={carry} onChange={setCarry} />}
+      album={<AlbumPanel cards={carry} />}
       inventory={
         <InventoryPanel
           owner={{ character, bag: items }}

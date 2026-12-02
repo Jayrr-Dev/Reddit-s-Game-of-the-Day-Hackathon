@@ -11,8 +11,8 @@ const STONES = [[120,224,11],[139,228,6],[237,325,8],[531,206,7],[651,326,13],[6
 const TREES = [[54,156],[84,137],[54,365],[113,380],[727,129],[752,145],[675,370],[723,383]] as const;
 
 /** Draw a stone crossing, with each branch running through its actual map pins. */
-export function RiverBridgePlan({ nodes, edges, active, region, map }: {
-  nodes: readonly AreaMapNode[]; edges?: readonly OutdoorEdge[] | undefined; active?: AreaMapNode | undefined; region: number; map: string;
+export function RiverBridgePlan({ nodes, edges, active, travelled, region, map }: {
+  travelled?: ReadonlySet<string> | undefined; nodes: readonly AreaMapNode[]; edges?: readonly OutdoorEdge[] | undefined; active?: AreaMapNode | undefined; region: number; map: string;
 }) {
   const id = useId();
   const rooms = nodes.filter(node => node.kind === 'curio' || node.kind === 'building');
@@ -51,9 +51,9 @@ export function RiverBridgePlan({ nodes, edges, active, region, map }: {
     </g>)}
     <RegionalLocalArt region={region} map={map} terrain="bridge"/>
     <g className="village-forward-network bridge-forward-network">
-      {edges ? edges.map(edge => <MapTrail key={edge.id} id={edge.id} path={edge.path}
+      {edges ? edges.filter(edge => !travelled?.has(edge.id)).map(edge => <MapTrail key={edge.id} id={edge.id} path={edge.path}
         closed={edge.room && nodes.find(node => node.id === edge.room?.id)?.closed}
-        active={active !== undefined && edge.target?.x === active.x && edge.target?.y === active.y} />)
+        active={!travelled && active !== undefined && edge.target?.x === active.x && edge.target?.y === active.y} />)
         : <><MapTrail id="bridge-approach" path={'M400 430V'+OUTDOOR_AREA_EXIT.y*4.2}/>
           {rooms.map(node => <MapTrail key={node.id} id={'bridge-'+node.id} path={route(node)} closed={node.closed} />)}</>}
     </g>
@@ -62,7 +62,8 @@ export function RiverBridgePlan({ nodes, edges, active, region, map }: {
     <path d="M367 360l8-17V216l-8-13h66l-8 13v127l8 17Z" fill={'url(#'+id+'stone)'} stroke="#4d4135" strokeWidth="2"/>
     <path d="M376 209h48v146h-48z" fill={'url(#'+id+'masonry)'}/>
     <path d="M369 204l7 13v126l-7 15m62-154-7 13v126l7 15" fill="none" stroke="#e0ceaa" strokeWidth="3"/>
-    <path className="bridge-deck-route" d="M400 359V203"/>
+    {!travelled?.size && <path className="bridge-deck-route" d="M400 359V203"/>}
+    {travelled && <g className="village-forward-network bridge-forward-network">{edges?.filter(edge => travelled.has(edge.id)).map(edge => <MapTrail key={edge.id} id={edge.id} path={edge.path} active />)}</g>}
     {[212,248,282,316,351].map(y => <g key={y} fill="#b8a88a" stroke="#625443" strokeWidth="1"><rect x="370" y={y} width="8" height="6" rx="1"/><rect x="422" y={y} width="8" height="6" rx="1"/></g>)}
   </svg>;
 }

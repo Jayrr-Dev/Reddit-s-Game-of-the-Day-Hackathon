@@ -3,8 +3,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { drawCurioEvent, EVENT_LIBRARY, LEGACY_CURIO_EVENTS, recordCurioEvent } from './eventLibrary.ts';
 import { buildAreaBattles, MAP_VISITS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { conquestStops, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CENTER_OUTDOOR_CURIO } from './roadsideCurios.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
+
+void test('Her Grave is retired from the event library and current Story routes', () => {
+  assert.ok(EVENT_LIBRARY.every(event => event.id !== 'grave'));
+  for (let stop = 1; stop <= 100; stop++) {
+    assert.ok(conquestStops('retired-grave', stop, undefined, REGIONAL_MOVES_CONQUEST_VERSION).every(event => event.kind !== 'grave'));
+  }
+});
 
 const site = (name: string): AreaSite => ({name,map:name,kind:'field',flavour:''});
 

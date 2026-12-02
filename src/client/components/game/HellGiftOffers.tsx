@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { HELL_ARTIFACTS, hellGiftOffers, legendaryGiftDrawPenalty, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 import type { CardId } from '../../../shared/game/cards';
@@ -53,7 +53,50 @@ export function GiftObject({ preview }: { preview: Preview }) {
 }
 
 function GiftPreview({ id, name, preview }: { id: string; name: string; preview: Preview }) {
-  return <div className="hell-gift-preview" id={id} role="region" aria-label={name + " preview"}>
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = panel.current;
+    const anchor = node?.parentElement?.querySelector('button');
+    if (!node || !anchor) return;
+    const scene = anchor.closest('.sin-prelude');
+    node.showPopover();
+    const clamp = (min: number, value: number, max: number) => Math.max(min, Math.min(value, max));
+    const place = () => {
+      const bounds = scene?.getBoundingClientRect();
+      const spot = anchor.getBoundingClientRect();
+      const left = Math.max(8, (bounds?.left ?? 0) + 8);
+      const right = Math.min(window.innerWidth - 8, (bounds?.right ?? window.innerWidth) - 8);
+      const top = Math.max(8, (bounds?.top ?? 0) + 8);
+      const bottom = Math.min(window.innerHeight - 8, (bounds?.bottom ?? window.innerHeight) - 8);
+      const gap = 8;
+      node.style.maxWidth = Math.min(384, Math.max(0, right - left)) + 'px';
+      node.style.maxHeight = Math.max(0, bottom - top) + 'px';
+      const width = node.offsetWidth;
+      const height = node.offsetHeight;
+      const beside = spot.left - gap - width;
+      const above = spot.top - gap - height;
+      const below = spot.bottom + gap;
+      const x = beside >= left ? beside : spot.left + (spot.width - width) / 2;
+      const y = beside >= left ? spot.top + (spot.height - height) / 2
+        : above >= top || below + height > bottom ? above : below;
+      node.style.left = clamp(left, x, right - width) + 'px';
+      node.style.top = clamp(top, y, bottom - height) + 'px';
+    };
+    place();
+    const resize = new ResizeObserver(place);
+    resize.observe(node);
+    resize.observe(anchor);
+    if (scene) resize.observe(scene);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      resize.disconnect();
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+      if (node.matches(':popover-open')) node.hidePopover();
+    };
+  }, []);
+  return <div ref={panel} popover="manual" className="hell-gift-preview" id={id} role="region" aria-label={name + " preview"}>
     <GiftObject preview={preview} />
   </div>;
 }

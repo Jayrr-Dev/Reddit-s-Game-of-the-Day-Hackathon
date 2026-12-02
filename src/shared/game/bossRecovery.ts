@@ -1,4 +1,4 @@
-import { albumCardCount, type CarryCard } from './carryCards.ts';
+import { albumIsFull, type CarryCard } from './carryCards.ts';
 import { isCardId, isCardInPlay, type CardId } from './cards.ts';
 import { getHero } from './heroes.ts';
 import type { ShopWallet } from './ringShop.ts';
@@ -45,7 +45,7 @@ export function bossRecoveryDeck(run: RunState): readonly CardId[] | undefined {
 }
 
 export function prepareBossRecovery(wallet: ShopWallet, runId: string, deck: readonly CardId[], entropy: string) {
-  const owned = (id: CardId) => albumCardCount(wallet.carry, id) > 0;
+  const owned = (id: CardId) => albumIsFull(wallet.carry, id);
   const saved = wallet.bossRecovery?.[runId];
   if (saved) {
     const cards = saved.cards.filter(id => !owned(id));
@@ -66,7 +66,7 @@ export function selectBossRecovery(wallet: ShopWallet, runId: string, cardId: Ca
   if (!offer?.cards.length || (cardId !== null && !offer.cards.includes(cardId))) return;
   if (offer.selection !== undefined) return offer.selection === cardId ? { cardId } : undefined;
   const id = 'boss-recovery:' + runId;
-  if (cardId !== null && (albumCardCount(wallet.carry, cardId) > 0 ||
+  if (cardId !== null && (albumIsFull(wallet.carry, cardId) ||
     wallet.carry?.[id] || Object.hasOwn(wallet.unreadCarry ?? {}, id))) return;
   const card: CarryCard | undefined = cardId === null ? undefined : { id, cardId, source: 'ferryman' };
   const next: ShopWallet = {

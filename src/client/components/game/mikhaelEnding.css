@@ -9,6 +9,7 @@
 .mikhael-ending-copy blockquote { font:italic clamp(.95rem, 3.4vw, 1.25rem)/1.25 var(--font-display); max-width:33rem; margin:.5rem auto; }
 .mikhael-ending-result { display:grid; justify-items:center; gap:.35rem; }
 .mikhael-ending-result h1 { font:800 clamp(1.25rem,4vw,1.85rem) / 1.05 var(--font-display); }
+.mikhael-ending-reveal { max-width:32rem; color:var(--color-ink); font:clamp(.875rem,2.1vw,1.075rem)/1.35 var(--font-display); text-wrap:pretty; }
 .mikhael-ending-result small { color:var(--color-accent-hover); }
 .mikhael-ending[data-sealed] .mikhael-ending-mikhael { opacity:.5; transition:opacity .35s; }
 @keyframes mikhael-seal-close {

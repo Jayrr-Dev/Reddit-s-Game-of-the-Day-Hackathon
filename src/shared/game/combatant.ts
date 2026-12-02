@@ -26,6 +26,7 @@ import {
   STACKING_BUFF_TURNS,
   empowerPercent,
   STATUS_IS_AFFLICTION,
+  isCurseStatus,
   ROUND_BUFFS,
 } from './rules.ts';
 import { equipmentValue, breakEquipment } from './equipmentCatalog.ts';
@@ -48,7 +49,9 @@ import type {
   CardType,
   MeleeEdge,
   MagicElement,
+  RangedProjectile,
   Combatant,
+  CursePenaltyId,
   HeroUnit,
   StatusId,
   Statuses,
@@ -68,6 +71,10 @@ export const NO_STATUSES: Statuses = {
   shock: 0,
   bleed: 0,
   vex: 0,
+  expose: 0,
+  blind: 0,
+  dampen: 0,
+  fracture: 0,
   weaken: 0,
   wrath: 0,
   might: 0,
@@ -165,7 +172,7 @@ export const elementalStacks = (amount: number, status: StatusId, attacker?: Com
 export const isDamageElement = (element?: MagicElement): boolean => !!element && element !== 'healing';
 
 export const elementalDamageFactor = (attacker: Combatant | undefined, element?: MagicElement): number =>
-  isDamageElement(element) && !usesLegacyArcaneFocus(attacker) ? (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100 : 1;
+  isDamageElement(element) ? curseMultiplier(attacker, 'dampen') * (usesLegacyArcaneFocus(attacker) ? 1 : (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100) : 1;
 
 /**
  * How many stacks of `status` land: the base, plus the attacker's Bane
@@ -188,21 +195,34 @@ export const afflictionAmount = (
 
 /** Resolve live equipment and trait paths together for combat and previews. */
 export const combatantBonuses = (unit: Combatant) =>
-  withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes), unit.borrowedStats);
+  withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes, false, unit.legacyTraitLayout, unit.legacyEnergyAccuracy), unit.borrowedStats);
 
-export const scornBonus = (attacker: Combatant, status: StatusId): number =>
-  (attacker.traits || attacker.borrowedStats || attacker.equipment) && STATUS_IS_AFFLICTION[status]
-    ? combatantBonuses(attacker).afflictionFlat
-    : 0;
+export const curseMultiplier = (unit: Combatant | undefined, curse: CursePenaltyId): number =>
+  1 - Math.min(100, Math.max(0, unit?.statuses[curse] ?? 0)) / 100;
 
-export const offensiveBonus = (attacker: Combatant, type?: CardType) => {
+export const scaledCursePenalty = (base: number, caster?: Combatant): number =>
+  Math.min(100, Math.round(base * (100 + (caster ? combatantBonuses(caster).cursePotencyPercent : 0)) / 100));
+
+export const cursedHitCount = (hits: number, attacker?: Combatant): number =>
+  hits <= 1 ? hits : Math.max(1, Math.ceil(hits * curseMultiplier(attacker, 'fracture')));
+
+export const scornBonus = (attacker: Combatant, status: StatusId): number => {
+  if (!STATUS_IS_AFFLICTION[status] || !(attacker.traits || attacker.borrowedStats || attacker.equipment)) return 0;
+  const stats = combatantBonuses(attacker);
+  return stats.afflictionFlat + (isCurseStatus(status) ? stats.curseFlat : stats.statusFlat);
+};
+
+export const offensiveBonus = (attacker: Combatant, type?: CardType, edge?: MeleeEdge, projectile?: RangedProjectile) => {
   if (!attacker.traits && !attacker.borrowedStats && !attacker.equipment) return { percent: 0, flat: 0 };
   const stats = combatantBonuses(attacker);
   switch (type) {
     case 'melee':
-      return { percent: stats.meleePercent, flat: stats.meleeFlat };
+      return edge === 'blunt'
+        ? { percent: stats.meleePercent + stats.bluntPercent, flat: stats.meleeFlat + stats.bluntFlat }
+        : { percent: stats.meleePercent + stats.sharpPercent, flat: stats.meleeFlat + stats.sharpFlat };
     case 'range':
-      return { percent: stats.rangePercent, flat: stats.rangeFlat };
+      return { percent: stats.rangePercent + (projectile === 'bolt' ? stats.boltPercent : projectile === 'other' ? 0 : stats.arrowPercent),
+        flat: stats.rangeFlat + (projectile === 'bolt' ? stats.boltFlat : projectile === 'other' ? 0 : stats.arrowFlat) };
     case 'magic':
       return { percent: stats.magicPercent, flat: stats.magicFlat };
     default:
@@ -210,12 +230,17 @@ export const offensiveBonus = (attacker: Combatant, type?: CardType) => {
   }
 };
 
-/** A direct elemental hit also gets Magic Damage, without counting it twice on spells. */
-export const directHitBonus = (attacker: Combatant, type?: CardType, element?: MagicElement) => {
-  const native = offensiveBonus(attacker, type);
-  if (type === 'magic' || !isDamageElement(element) || attacker.legacyElementalScaling) return native;
-  const magic = offensiveBonus(attacker, 'magic');
-  return { percent: native.percent + magic.percent, flat: native.flat + magic.flat };
+/** Fire, Ice and Lightning scale with Elemental Damage, never Magic Damage. */
+export const directHitBonus = (attacker: Combatant, type?: CardType, element?: MagicElement, edge?: MeleeEdge, projectile?: RangedProjectile) => {
+  if (!isDamageElement(element)) return offensiveBonus(attacker, type, edge, projectile);
+  if (attacker.legacyTraitLayout) {
+    const native = offensiveBonus(attacker, type, edge, projectile);
+    if (type === 'magic' || attacker.legacyElementalScaling) return native;
+    const magic = offensiveBonus(attacker, 'magic');
+    return { percent: native.percent + magic.percent, flat: native.flat + magic.flat };
+  }
+  const native = type === 'magic' ? { percent: 0, flat: 0 } : offensiveBonus(attacker, type, edge, projectile);
+  return { percent: native.percent + combatantBonuses(attacker).elementalPercent, flat: native.flat };
 };
 
 export const directHitTraitDamage = (
@@ -224,8 +249,10 @@ export const directHitTraitDamage = (
   type: CardType | undefined,
   hits: number,
   element?: MagicElement,
+  edge?: MeleeEdge,
+  projectile?: RangedProjectile,
 ) => {
-  const { percent, flat } = directHitBonus(attacker, type, element);
+  const { percent, flat } = directHitBonus(attacker, type, element, edge, projectile);
   return (base * (100 + percent)) / 100 + Math.floor(flat / Math.max(1, hits));
 };
 
@@ -272,7 +299,7 @@ export const damageFactorOf = (
   type?: CardType,
   isRampage = false,
   edge?: MeleeEdge,
-  debuffBonus = 0
+  debuffBonus = 0,
 ): number => {
   const boost = boostFactorOf(attacker, type, isRampage, edge);
   // DEBILITATE: the villain's skill adds its share to each cut (additive).
@@ -302,10 +329,9 @@ export const damageFactorOf = (
  * it is aimed (attackDamage, then cardHitOn).
  */
 /** A damaging affliction resolves once with its source's Malevolence bonus. */
-export const afflictionDamage = (base: number, source?: Combatant, specificPercent = 0): number => {
-  const traitPercent = source && (source.traits || source.borrowedStats || source.equipment)
-    ? combatantBonuses(source).afflictionDamagePercent
-    : 0;
+export const afflictionDamage = (base: number, source?: Combatant, specificPercent = 0, status?: StatusId): number => {
+  const stats = source && (source.traits || source.borrowedStats || source.equipment) ? combatantBonuses(source) : undefined;
+  const traitPercent = stats ? stats.afflictionDamagePercent + (status && isCurseStatus(status) ? stats.curseDamagePercent : stats.statusDamagePercent) : 0;
   // MALEDICTION (skill tree) adds its percent on top of the traits'.
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
@@ -322,12 +348,12 @@ const REAP_SCALING_TYPE: CardType = 'magic';
 /** Sum every harmful status value, excluding buffs and Guard. */
 export const totalAfflictionStacks = (target: Combatant): number =>
   (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).reduce((total, id) =>
-    total + (STATUS_IS_AFFLICTION[id] ? Math.max(0, target.statuses[id]) : 0), 0);
+    total + (STATUS_IS_AFFLICTION[id] ? (id === 'expose' || id === 'blind' || id === 'dampen' || id === 'fracture' ? Number((target.statuses[id] ?? 0) > 0) : Math.max(0, target.statuses[id])) : 0), 0);
 
 /** Reap intentionally converts boosted Hex into a spell hit; ordinary hits never do. */
 export const reapDamage = (hex: number, multiplier: number, attacker: Combatant) =>
   Math.floor(
-    directHitTraitDamage(afflictionDamage(hex * multiplier, attacker), attacker, REAP_SCALING_TYPE, 1)
+    directHitTraitDamage(afflictionDamage(hex * multiplier, attacker, 0, 'hex'), attacker, REAP_SCALING_TYPE, 1)
   ) + typeBonus(attacker, REAP_SCALING_TYPE);
 
 export const buffedAttackDamage = (
@@ -338,9 +364,10 @@ export const buffedAttackDamage = (
   hits = 1,
   edge?: MeleeEdge,
   element?: MagicElement,
+  projectile?: RangedProjectile,
 ): number => {
   const withBuffs =
-    directHitTraitDamage(base, attacker, type, hits, element) +
+    directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
   return Math.max(0, Math.floor(withBuffs * boost * elementalDamageFactor(attacker, element)));
@@ -354,10 +381,11 @@ export const attackDamage = (
   hits = 1,
   edge?: MeleeEdge,
   element?: MagicElement,
-  debuffBonus = 0
+  debuffBonus = 0,
+  projectile?: RangedProjectile,
 ): number => {
   const withWrath =
-    directHitTraitDamage(base, attacker, type, hits, element) +
+    directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
   const scaled = withWrath * factor * elementalDamageFactor(attacker, element);
@@ -612,13 +640,14 @@ export const incomingAfflictionDamage = (
   target: Combatant,
   amount: number,
   source?: Combatant,
-  specificPercent = 0
+  specificPercent = 0,
+  status?: StatusId
 ): number =>
   protectedAmount(
     target,
     // TOLERANCE: the target's own skill cuts what reaches it.
     Math.round(
-      afflictionDamage(amount, source, specificPercent) *
+      afflictionDamage(amount, source, specificPercent, status) *
         (1 - afflictionResistOf(target.skillPicks))
     )
   );
@@ -968,7 +997,7 @@ export const hexBurnAmount = (hex: number, source?: HexSource): number =>
 export const hexBurstDamage = (target: Combatant, hex: number, source?: Combatant): number => {
   if (hex <= 0) return 0;
   const baseDamage = hex * HEX_BURST_FACTOR;
-  return (hexBurnAmount(hex, source) / baseDamage) * incomingAfflictionDamage(target, baseDamage, source);
+  return (hexBurnAmount(hex, source) / baseDamage) * incomingAfflictionDamage(target, baseDamage, source, 0, 'hex');
 };
 
 /** Resolve exactly one triggered burst without consuming Hex. */
@@ -1111,6 +1140,10 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
       ...target.statuses,
       weaken: Math.max(0, weaken - 1),
       vex: Math.max(0, vex - 1),
+      expose: 0,
+      blind: 0,
+      dampen: 0,
+      fracture: 0,
       // SHARPSHOOTER N lasts N turns: one comes off as each turn ends.
       sharpshooter: Math.max(0, target.statuses.sharpshooter - 1),
       malaise: Math.max(0, (target.statuses.malaise ?? 0) - 1),

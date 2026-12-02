@@ -48,21 +48,35 @@ void test('full traits keep every endpoint after the 1-1-1-5 arm payout', () => 
   assert.deepEqual(characterBonuses(max), {
     maxHp: PLAYER_HP_CAP,
     shieldPercent: 100,
-    meleePercent: 100,
-    meleeFlat: 30,
-    rangePercent: 100,
-    rangeFlat: 30,
+    meleePercent: 0,
+    meleeFlat: 0,
+    bluntPercent: 100,
+    bluntFlat: 30,
+    sharpPercent: 100,
+    sharpFlat: 30,
+    rangePercent: 0,
+    rangeFlat: 0,
+    arrowFlat: 30,
+    arrowPercent: 100,
+    boltFlat: 30,
+    boltPercent: 100,
     accuracyPercent: 50,
     magicPercent: 100,
-    magicFlat: 30,
-    afflictionFlat: 10,
-    afflictionDamagePercent: 60,
+    magicFlat: 0,
+    elementalPercent: 100,
+    afflictionFlat: 0,
+    afflictionDamagePercent: 0,
+    statusFlat: 10,
+    statusDamagePercent: 100,
+    curseFlat: 10,
+    curseDamagePercent: 60,
+    cursePotencyPercent: 100,
     healingPercent: 50,
     shieldFlat: 30,
     startingEnergy: 6,
     retainEnergy: 11,
     cardsPerTurn: 5,
-    maxEnergy: 20,
+    maxEnergy: 15,
   });
 });
 
@@ -192,7 +206,7 @@ void test('lower Endurance clamps active and reserved energy; dead players stay 
   const combat = createSandbox(8, undefined, high.traits);
   const low = setTraitRank(high, 'endurance', 0);
   const changed = syncCharacterCombat({ ...combat, energy: 20, reserve: 12, player: { ...combat.player, hp: 0 } }, low);
-  assert.equal(changed.energy, 10);
+  assert.equal(changed.energy, 5);
   assert.equal(changed.reserve, 1);
   assert.equal(changed.player.hp, 0);
 });
@@ -210,8 +224,9 @@ void test('all six traits grow across 64 ranks without changing equipment bonuse
       previous = current;
     }
   }
-  // Full traits keep the totals of the original schedule.
-  assert.equal(characterBonuses({ scorn: 64 }).afflictionFlat, 10);
+  // Each Scorn family keeps the original stack ceiling.
+  assert.equal(characterBonuses({ scorn: 64 }).statusFlat, 10);
+  assert.equal(characterBonuses({ scorn: 64 }).curseFlat, 10);
   assert.equal(characterBonuses({ endurance: 64 }).startingEnergy, 6);
   assert.equal(characterBonuses().afflictionDamagePercent, 0);
 });
@@ -248,13 +263,13 @@ void test('legacy builds within budget keep their rank, level and valid XP', () 
   assert.equal(traitPointsAvailable(restored), 76);
   assert.equal(restoreCharacter({ ...saved, level: 70, xp: 200 }).xp, 200);
 });
-void test('all three curls preserve each of the 64 original node gains', () => {
+void test('each board preserves its 64 rewards and full trait totals', () => {
   const fresh = { ...createCharacter(), level: LEVEL_CAP };
   for (const trait of TRAITS) {
     let character = fresh;
-    const arms = Object.values(traitNodeArms(trait));
-    assert.ok(arms.every(arm => arm.length === 21));
-    const sequence = [1, ...Array.from({ length: 21 }, (_, step) => arms.map(arm => arm[step]!)).flat()];
+    const arms = Object.values(traitNodeArms(trait)).filter(arm => arm.length);
+    assert.deepEqual(arms.map(arm => arm.length), ['vigor', 'strength', 'dexterity', 'intelligence', 'scorn'].includes(trait) ? [32, 31] : [21, 21, 21]);
+    const sequence = [1, ...arms.flat()];
     assert.equal(new Set(sequence).size, 64);
     for (const node of sequence) {
       const before = characterBonuses(character.traits, undefined, character.traitNodes);
@@ -270,19 +285,20 @@ void test('all three curls preserve each of the 64 original node gains', () => {
       assert.equal(setTraitNode(character, trait, node, true), character);
     }
     assert.deepEqual(characterBonuses(character.traits, undefined, character.traitNodes), characterBonuses({ [trait]: 64 }));
-    const refund = setTraitNode(character, trait, 64, false);
+    const tip = arms.at(-1)!.at(-1)!;
+    const refund = setTraitNode(character, trait, tip, false);
     assert.equal(traitNodeIds(refund.traits, refund.traitNodes, trait).length, 63);
-    assert.equal(traitNodeIds(refund.traits, refund.traitNodes, trait).includes(64), false);
-    assert.equal(setTraitNode(refund, trait, 64, false), refund);
+    assert.equal(traitNodeIds(refund.traits, refund.traitNodes, trait).includes(tip), false);
+    assert.equal(setTraitNode(refund, trait, tip, false), refund);
     assert.equal(traitPointsAvailable(refund), 137);
   }
 });
 
 void test('sparse board saves round-trip and reject invalid or overbudget purchases', () => {
   let character = { ...createCharacter(), level: 2 };
-  const { left, mixed } = traitNodeArms('vigor');
-  for (const id of [1, left[0]!, mixed[0]!]) character = setTraitNode(character, 'vigor', id, true);
-  assert.deepEqual(traitNodeIds(character.traits, character.traitNodes, 'vigor'), [1, left[0]!, mixed[0]!].sort((a,b) => a-b));
+  const { left, right } = traitNodeArms('vigor');
+  for (const id of [1, left[0]!, right[0]!]) character = setTraitNode(character, 'vigor', id, true);
+  assert.deepEqual(traitNodeIds(character.traits, character.traitNodes, 'vigor'), [1, left[0]!, right[0]!].sort((a,b) => a-b));
   assert.notEqual(setTraitNode(character, 'strength', 1, true), character);
   for (const id of [-1,0,65,1.2,NaN]) assert.equal(setTraitNode(character, 'vigor', id, false), character);
   assert.deepEqual(restoreCharacter(JSON.parse(JSON.stringify(character))), character);
@@ -318,16 +334,16 @@ void test('refunding a chosen HP node and purchasing it again does not heal woun
 });
 void test('buy the shared starter, progress curls independently, and refund only their tips', () => {
   const fresh = { ...createCharacter(), level: LEVEL_CAP };
-  const { left, right, mixed } = traitNodeArms('vigor');
+  const { left, right } = traitNodeArms('vigor');
   assert.equal(setTraitNode(fresh, 'vigor', left[0]!, true), fresh);
   let character = setTraitNode(fresh, 'vigor', 1, true);
-  for (const id of [left[0]!, right[0]!, right[1]!, mixed[0]!])
+  for (const id of [left[0]!, right[0]!, right[1]!])
     character = setTraitNode(character, 'vigor', id, true);
-  assert.equal(character.traits.vigor, 5);
+  assert.equal(character.traits.vigor, 4);
   assert.equal(setTraitNode(character, 'vigor', 1, false), character);
   assert.deepEqual(traitNodeBlocker(character, 'vigor', right[0]!, false), { kind: 'dependent', node: right[1] });
-  assert.deepEqual(traitNodeBlocker(character, 'vigor', mixed[2]!, true), { kind: 'prerequisite', node: mixed[1] });
-  for (const id of [mixed[0]!, right[1]!, left[0]!, right[0]!, 1])
+  assert.deepEqual(traitNodeBlocker(character, 'vigor', left[2]!, true), { kind: 'prerequisite', node: left[1] });
+  for (const id of [right[1]!, left[0]!, right[0]!, 1])
     character = setTraitNode(character, 'vigor', id, false);
   assert.equal(character.traits.vigor, 0);
   assert.equal(traitPointsAvailable(character), 200);
@@ -345,7 +361,7 @@ void test('sparse saves receive the shared star and contiguous rewards on the in
   assert.deepEqual(restoreCharacter(migrated), migrated);
   assert.deepEqual(normalizeTraitNodeIds('vigor', [64]), [1]);
 });
-void test('all 18 curls pay small circles, bigger 5x circles, and the biggest at the tip', () => {
+void test('all available curls pay small circles, bigger 5x circles, and the biggest at the tip', () => {
   const base = characterBonuses();
   // WHOLE-NUMBER LIMIT: an arm paid only in +1% units can't make a 5x circle
   // bigger without raising its total, so only most arms must step up.
@@ -353,6 +369,7 @@ void test('all 18 curls pay small circles, bigger 5x circles, and the biggest at
   for (const trait of TRAITS) {
     const full = characterBonuses({ [trait]: 64 });
     for (const [arm, ids] of Object.entries(traitNodeArms(trait))) {
+      if (!ids.length) continue;
       const shares = ids.map(id => Object.entries(traitNodeGains(trait, id)).reduce((sum, [key, delta]) =>
         sum + delta / (full[key as keyof typeof full] - base[key as keyof typeof base]), 0));
       const label = trait + '/' + arm;
@@ -367,7 +384,7 @@ void test('all 18 curls pay small circles, bigger 5x circles, and the biggest at
       assert.ok(shares.slice(0, -1).every(share => share <= shares.at(-1)!), label + ' tip');
     }
   }
-  assert.ok(stepped.length >= 17, 'stepped arms ' + stepped.join(' '));
+  assert.ok(stepped.length >= 11, 'stepped arms ' + stepped.join(' '));
 });
 
 void test('arm reward weights run 1-1-1-5 and end on a 10x tip', () => {

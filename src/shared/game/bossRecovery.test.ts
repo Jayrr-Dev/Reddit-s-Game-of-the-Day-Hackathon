@@ -12,8 +12,9 @@ import { createRun, runReducer, type RunState } from './run.ts';
 const runId = (index: number) => '00000000-0000-4000-8000-' + String(index).padStart(12, '0');
 const deck: CardId[] = ['arcaneBolt', 'arrowShot', 'ruin', 'wardingBolt', 'keenEdge', 'emberRune', 'darkCloak', 'ruin'];
 
-void test('first eligible boss death offers up to five shuffled unique, unowned cards from the active deck', () => {
-  const initial = recoverCardFromHell(readShopWallet(), runId(5), 'arcaneBolt')!;
+void test('first eligible boss death offers up to five different cards below the Album cap from the active deck', () => {
+  const first = recoverCardFromHell(readShopWallet(), runId(5), 'arcaneBolt')!;
+  const initial = recoverCardFromHell(first, runId(6), 'arcaneBolt')!;
   assert.deepEqual(prepareBossRecovery(initial, runId(0), ['arcaneBolt'], 'x'), {});
   const prepared = prepareBossRecovery(initial, runId(1), deck, 'x');
   assert.equal(prepared.offer?.cards.length, 5);
@@ -47,7 +48,9 @@ void test('only the offered choice is accepted, retry is idempotent and skip is 
   const wallet = prepareBossRecovery(readShopWallet(), id, ['ruin', 'keenEdge'], 'x').next!;
   assert.equal(bossRecoveryRequest({ runId: 'other', cardId: 'ruin' }), undefined);
   assert.equal(selectBossRecovery(wallet, id, 'arcaneBolt'), undefined);
-  const differentRun = recoverCardFromHell(wallet, runId(2), 'keenEdge')!;
+  const first = recoverCardFromHell(wallet, runId(2), 'keenEdge')!;
+  assert.ok(selectBossRecovery(first, id, 'keenEdge')?.next);
+  const differentRun = recoverCardFromHell(first, runId(3), 'keenEdge')!;
   assert.deepEqual(prepareBossRecovery(differentRun, id, deck, 'y').offer?.cards, ['ruin']);
   assert.equal(selectBossRecovery(differentRun, id, 'keenEdge'), undefined);
   const selected = selectBossRecovery(wallet, id, 'ruin');
@@ -87,5 +90,13 @@ void test('Album grants stop at two copies without deleting legacy copies', () =
   assert.equal(quoteShopPurchase(200, two, offer, stock, 'test').status, 'owned');
   const extraId = 'hell:' + runId(3);
   const legacy: ShopWallet = { ...two, carry: { ...two.carry, [extraId]: { id: extraId, cardId: 'keenEdge', source: 'ferryman' } } };
-  assert.equal(availableCarryCards(readShopWallet(JSON.stringify(legacy)).carry).length, 3);
+  const restored = readShopWallet(JSON.stringify(legacy));
+  assert.ok(restored.carry?.[extraId], 'the excess receipt is not deleted');
+  assert.equal(availableCarryCards(restored.carry).length, 2);
+  assert.equal(selectCarryCards(restored, [extraId]), undefined);
+
+  const unique = recoverCardFromHell(readShopWallet(), runId(4), 'arcaneCascade')!;
+  assert.equal(recoverCardFromHell(unique, runId(5), 'arcaneCascade'), undefined);
+  assert.deepEqual(prepareBossRecovery(unique, runId(6), ['arcaneCascade'], 'test'), {});
+  assert.equal(quoteShopPurchase(200, unique, { ...offer, cardId: 'arcaneCascade' }, stock, 'test').status, 'owned');
 });

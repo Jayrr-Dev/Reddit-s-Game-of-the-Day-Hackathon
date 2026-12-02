@@ -1,5 +1,6 @@
 import { bonusShop, isSharedServiceRoom, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
 import { createPortal } from 'react-dom';
+import type { AreaTrail } from '../../../shared/game/run';
 import type { CardId } from '../../../shared/game/cards';
 import { useAtlasAmbience } from '../../lib/mapAudio';
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -54,14 +55,16 @@ import { OUTDOOR_AREA_EXIT, roadsideCurios } from '../../../shared/game/roadside
 import { MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFightTier, type MapVisitKind } from '../../../shared/game/mapVisits';
 import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle } from '../../../shared/game/restSites';
 import { MapVisitIcon } from './MapVisitIcon';
+import { routeSoFar } from '../../../shared/game/routeSoFar';
 import { BLACKSMITH_BOX_NAME } from '../../../shared/game/sinCurios';
 
-type Interaction = { battle: number; approach?: AreaApproach; visited: readonly number[]; onVisit: (room: number) => void };
+type Interaction = { battle: number; approach?: AreaApproach; visited: readonly number[]; travelledRooms?: Readonly<Record<number, readonly number[]>> | undefined; onVisit: (room: number) => void };
 type Passage = { label: string; kind: 'enter' | 'next' | 'exit'; onProceed: () => void };
 type Props = {
   mapShops?: boolean; bonusShopRegion?: number | undefined;
   passage?: Passage;
   clearedThrough?: number | undefined;
+  trail?: AreaTrail | undefined;
   practiceCleared?: boolean;
   mapToolbar?: HTMLElement | null | undefined;
   roomEvent?: (RoomEvent & {result?:string;cardOffer?:CardId}) | undefined;
@@ -124,9 +127,9 @@ function chamberHalfHeight(node: AreaMapNode, nodes: readonly AreaMapNode[], hei
   return Math.max(11, Math.min(height / 2, ...gaps.map(gap => gap / 2 - 3)));
 }
 /** Draws connected cutaway rooms beneath the unchanged encounter controls. */
-function ChamberPlan({ nodes, terrain, region, map, edges, selected, exit }: {
+function ChamberPlan({ nodes, terrain, region, map, edges, selected, travelled, exit }: {
   nodes: readonly AreaMapNode[]; terrain: AreaTerrain; region: number; map: string;
-  edges?: readonly OutdoorEdge[] | undefined; selected?: AreaMapNode | undefined; exit: { x: number; y: number };
+  edges?: readonly OutdoorEdge[] | undefined; selected?: AreaMapNode | undefined; travelled?: ReadonlySet<string> | undefined; exit: { x: number; y: number };
 }) {
   const stoneId = useId();
   const urban = terrain === "city" || terrain === "citadel";
@@ -168,7 +171,7 @@ function ChamberPlan({ nodes, terrain, region, map, edges, selected, exit }: {
     {(['wall', 'floor', 'guide'] as const).map(layer => <Fragment key={layer}>
       {(edges ?? links).map(edge => {
         const lane = edge.room && nodes.find(node => node.id === edge.room?.id);
-        const active = selected !== undefined && (urban ? lane !== undefined && lane.room === selected.room && lane.battle === selected.battle
+        const active = travelled ? travelled.has(edge.id) : selected !== undefined && (urban ? lane !== undefined && lane.room === selected.room && lane.battle === selected.battle
           : edge.target?.x === selected.x && edge.target?.y === selected.y);
         return <g key={edge.id} className="chamber-path" data-edge={edge.id} data-closed={lane?.closed || undefined} data-active={active || undefined}>
           <path className={'local-area-passage-' + layer} d={edge.path} vectorEffect={layer === 'guide' ? 'non-scaling-stroke' : undefined}/>
@@ -207,16 +210,17 @@ function ChamberPlan({ nodes, terrain, region, map, edges, selected, exit }: {
 }
 
 /** Map art follows the terrain without moving any of the encounter controls. */
-function MapInk({ terrain, nodes, name, selected, edges, region, map, exit }: {
+function MapInk({ terrain, nodes, name, selected, edges, travelled, region, map, exit }: {
   terrain: AreaTerrain; nodes: readonly AreaMapNode[]; name: string; selected?: AreaMapNode | undefined;
   edges?: readonly OutdoorEdge[] | undefined;
+  travelled?: ReadonlySet<string> | undefined;
   region: number; map: string; exit: { x: number; y: number };
 }) {
-  if (terrain === 'bridge') return <RiverBridgePlan nodes={nodes} edges={edges} active={selected} region={region} map={map} />;
+  if (terrain === 'bridge') return <RiverBridgePlan nodes={nodes} edges={edges} active={selected} travelled={travelled} region={region} map={map} />;
   if (terrain === 'village') return <VillagePlan nodes={nodes} name={name} selected={selected} />;
-  if (terrain === 'road' || terrain === 'woods' || terrain === 'peak') return <OutdoorTrailPlan terrain={terrain} nodes={nodes} selected={selected} edges={edges} region={region} map={map} />;
+  if (terrain === 'road' || terrain === 'woods' || terrain === 'peak') return <OutdoorTrailPlan terrain={terrain} nodes={nodes} selected={selected} edges={edges} travelled={travelled} region={region} map={map} />;
   return <>
-    <ChamberPlan terrain={terrain} nodes={nodes} region={region} map={map} edges={edges} selected={selected} exit={exit} />
+    <ChamberPlan terrain={terrain} nodes={nodes} region={region} map={map} edges={edges} selected={selected} travelled={travelled} exit={exit} />
     <svg className="local-area-ink" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
       {nodes.filter(node => node.closed).map(node => <g key={node.id} transform={'translate(' + nodePoint(node).replace(' ', ',') + ')'}>
         <path className="local-area-shut-door" d="M-12-33h24m-21-6 18 12m0-12-18 12" />
@@ -282,7 +286,7 @@ function LocalPin({ node, status, selected, diagram, popup, kind, buildingArt, s
 }
 
 /** Before travel this is an inspection map; after a battle its pins are visitable. */
-export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, practiceCleared, restRoom, mapShops, bonusShopRegion }: Props) {
+export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion }: Props) {
   const [selection, setSelection] = useState<string>();
   const [dismissedRoom, setDismissedRoom] = useState<number>();
   const [details, setDetails] = useState<{ id: string; anchor: HTMLButtonElement }>();
@@ -303,9 +307,12 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const restBattle = classified ? sharedRestBattle(site, battles) : undefined;
   const serviceSeed = branchSeed && { ...branchSeed, authoredVillage: true };
   const service = mapShops && serviceSeed ? regionalService(site, battles, serviceSeed) : undefined;
+  const route = interaction ?? (trail && {
+    battle: trail.battle, approach: trail.approach, visited: trail.rooms[trail.battle] ?? [], travelledRooms: trail.rooms,
+  });
   const showSharedRest = restBattle !== undefined && restRoom !== 0 &&
     !(service?.room === REGIONAL_INN_ROOM && service.battle === restBattle) &&
-    (terrain !== 'village' || interaction?.battle === restBattle);
+    (terrain !== 'village' || route?.battle === restBattle);
   const extraShop = mapShops && serviceSeed ? bonusShop(site, battles, serviceSeed, bonusShopRegion) : undefined;
   const generated = [...branches.map(node => mainCache && node.fork !== undefined && node.destination?.reward && node.kind === 'curio'
     ? { ...node, label:'Side cache' } : node), ...roadsideCurios(site, battles, branchSeed?.version), ...(mainCache && !forwardVillage ? [mainCache] : []), ...(service ? [service] : []),
@@ -397,6 +404,23 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       sibling.room !== undefined && routeVisits.includes(sibling.room))) return 'Closed';
     return node.room !== undefined && interaction.visited.includes(node.room) ? 'Visited' : 'Available';
   };
+  const checkpoints = route ? Array.from({ length: route.battle + 1 }, (_, battle) => {
+    const fight = nodes.find(node => node.kind === 'battle' && node.battle === battle &&
+      (node.approach === undefined || node.approach === route.approach));
+    const visits = battle === route.battle ? route.visited : route.travelledRooms?.[battle] ?? [];
+    const stops = visits.flatMap(room => {
+      const node = nodes.find(node => (node.kind === 'curio' || node.kind === 'building') && node.battle === battle && node.room === room);
+      return node ? [node] : [];
+    });
+    const guard = battle === route.battle ? clearedGuard ?? (trail?.clearedGuard !== undefined
+      ? nodes.find(node => node.kind === 'skirmish' && node.battle === battle && node.room === trail.clearedGuard) : undefined) : undefined;
+    // A guard is a travelled stop even if its Curio reward was never opened.
+    return [...(fight ? [fight] : []), ...stops, ...(guard ? [guard] : [])];
+  }).flat() : [];
+  const trailStops = trail?.exited ? [...checkpoints, permanentExit] : checkpoints;
+  const activeTrail = graph
+    ? routeSoFar(graph.edges.map(edge => ({...edge, target: edge.to})), VILLAGE_ROUTE_ENTRY, trailStops)
+    : outdoorLayout ? routeSoFar(outdoorLayout.edges, {x:50,y:93}, trailStops) : undefined;
   // The destination and its guard share one visit. Winning opens the destination.
   const isCurioStop = (node: AreaMapNode) => node.kind === 'curio' && node.label === 'Curio';
   const isCurioRoute = (node: AreaMapNode) => isCurioStop(node) || (node.kind === 'skirmish' &&
@@ -467,11 +491,11 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       </ItemInfoPopover>}
     <div className="local-area-chart">
       {village && <AtlasCompass />}
-      {graph ? <VillagePlan name={site.name} selected={selected} routeEdges={graph.edges}
+      {graph ? <VillagePlan name={site.name} selected={selected} routeEdges={graph.edges} travelled={activeTrail || undefined}
         nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed', visited: status(node) === 'Visited' }))} />
         : gildedVault ? <GildedVaultPlan nodes={nodes} exit={permanentExit} selected={selected} />
           : <MapInk name={site.name} region={region} map={site.map} terrain={terrain} selected={selected ?? (oneWay ? nodes.find(node => node.room !== undefined && node.id !== VAULT_CACHE_ID && status(node) === 'Visited') : undefined)}
-            edges={outdoorLayout?.edges} exit={permanentExit} nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed' }))} />}
+            edges={outdoorLayout?.edges} travelled={activeTrail || undefined} exit={permanentExit} nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed' }))} />}
       {showPermanentExit && door?.kind !== 'exit' && <button type="button" className="local-area-door-button village-locked-exit"
         aria-haspopup="dialog" aria-expanded={!!exitAnchor} aria-label={exitCleared ? 'Exit, cleared' : previewExit ? 'Exit information' : 'Exit, locked'} style={{ left: permanentExit.x+'%', top: permanentExit.y+'%' }}
         onClick={event => { closePanels(); setExitAnchor(exitAnchor ? undefined : event.currentTarget); }}>

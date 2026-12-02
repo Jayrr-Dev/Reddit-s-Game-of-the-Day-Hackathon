@@ -23,7 +23,7 @@ import { AtlasArtifacts } from './AtlasArtifacts';
 import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game/combat';
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
-import { didTakeCriticalHit, flamelanceBurnTotal, isCloaked } from '../../../shared/game/combatant';
+import { combatantBonuses, didTakeCriticalHit, flamelanceBurnTotal, isCloaked } from '../../../shared/game/combatant';
 import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playKnockbackImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
@@ -107,6 +107,8 @@ import { FanHand } from './combat/FanHand';
 import { KillBanner } from './combat/KillBanner';
 import { HitNumbers } from './combat/HitNumbers';
 import { SkyLightningLayer } from './combat/SkyLightningLayer';
+import { TestCardDialog } from './combat/TestCardDialog';
+import { useIsAdmin } from '../../lib/adminRole';
 import { PileDialog, type CardBrowserView, type PileId } from './combat/PileDialog';
 import { PileStack } from './combat/PileStack';
 import { PlayerCorner } from './combat/PlayerCorner';
@@ -146,6 +148,7 @@ export type CombatViewProps = {
   combat: CombatState;
   deck: readonly CardId[];
   onChangeDeck?: () => void;
+  onTestCard?: ((card: CardId) => void) | undefined;
   /** Terrain for this region or practice round. */
   terrainIndex: number;
   campaignLocation?: string;
@@ -317,6 +320,7 @@ export const CombatView = ({
   onRespec,
   deck,
   onChangeDeck,
+  onTestCard,
   terrainIndex,
   campaignLocation,
   runStats,
@@ -789,10 +793,13 @@ export const CombatView = ({
   const [isPaused, setIsPaused] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [showCharacter, setShowCharacter] = useState(false);
+  const [testCardsOpen, setTestCardsOpen] = useState(false);
+  const admin = useIsAdmin();
+  const testCardAction = admin ? onTestCard : undefined;
   // Out of plays: the turn ends itself after a beat (see useAutoEndTurn).
   useAutoEndTurn(
     realCombat,
-    !!manualTurns || !autoEnd || !!bossEntrance.entering || isAnimating || isShooting || isPaused || isSettingsOpen || showCharacter,
+    !!manualTurns || !autoEnd || !!bossEntrance.entering || isAnimating || isShooting || isPaused || isSettingsOpen || showCharacter || (testCardsOpen && !!testCardAction),
     controls.endTurn
   );
   // The pile whose cards are open in the dialog, if any.
@@ -927,6 +934,8 @@ export const CombatView = ({
           deckLabel={onChangeDeck ? 'Change Deck' : 'View deck'}
           deckDisabled={!!onChangeDeck && (isAnimating || isShooting)}
           onOpenDeck={onChangeDeck ?? (() => setOpenPile('deck'))}
+          onOpenTestCards={testCardAction ? () => setTestCardsOpen(true) : undefined}
+          testCardsDisabled={isAnimating || isShooting || wavePending || realCombat.player.hp <= 0}
           onOpenCharacter={() => { setShowCharacter(true); onCharacterOpened?.(); }}
         />
         <StatusRow combatant={combat.player} timedBuffs={combat.timedBuffs}
@@ -1092,8 +1101,12 @@ export const CombatView = ({
           : tutorialCue)} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet deck={deck} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} standaloneArtifacts={standaloneArtifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
+        <BattleCharacterSheet deck={deck} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} standaloneArtifacts={standaloneArtifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy, maxEnergy: combatantBonuses(combat.player).maxEnergy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
       )}
+      {testCardsOpen && testCardAction && <TestCardDialog
+        handCount={realCombat.hand.length} handLimit={handCapacity(realCombat.player)}
+        onPick={card => { testCardAction(card); setTestCardsOpen(false); }}
+        onClose={() => setTestCardsOpen(false)} />}
       {openPile && (
         <PileDialog
           pile={openPile}

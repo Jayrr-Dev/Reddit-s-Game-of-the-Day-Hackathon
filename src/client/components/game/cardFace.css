@@ -228,6 +228,10 @@
 .card-face[data-charge-combo] .card-rules { line-height: 1; }
 .card-face[data-charge-combo='tight'][data-card-size='fan'] .card-rules { font-size: 7px; }
 .card-face[data-charge-combo='tight'][data-card-size='fan'] .card-window { height: 23px; }
+.card-face[data-dense-target-rules] .card-rules { line-height: 1; }
+.card-face[data-dense-target-rules][data-card-size='fan'] .card-rules { font-size: 7px; }
+.card-face[data-dense-target-rules][data-card-size='fan'] .card-window { height: 23px; }
+.card-face[data-dense-target-rules='extra'][data-card-size='fan'] .card-window { height: 18px; }
 
 /* The fixed icon slot keeps every glyph on the same left edge. */
 .card-rule-line {
@@ -259,6 +263,14 @@
   paint-order: stroke fill;
 }
 .card-rule-text { min-inline-size: 0; }
+.card-rule-line[data-card-target-detail] {
+  align-items: baseline;
+  padding-inline-start: 1.16em;
+  gap: .22em;
+  line-height: 1.05;
+  color: color-mix(in srgb, var(--color-on-parchment) 86%, #856243);
+}
+.card-rule-branch { flex: none; font-style: normal; }
 .card-rule-line:is([data-card-modifier], [data-card-condition]) {
   justify-content: center;
   text-align: center;

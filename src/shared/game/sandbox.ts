@@ -13,7 +13,7 @@ import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
 import { characterBonuses, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
-import { createHeroUnit, drawCards, combatOutcome, endTurn, finishPlayerTurn, passivesOf, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
+import { createHeroUnit, drawCards, combatOutcome, handCapacity, endTurn, finishPlayerTurn, passivesOf, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
 import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, heroArchetypeOf, unitTypeOf, type HeroId } from './heroes.ts';
 import { move } from './movement.ts';
 import { nextInt, pickWeighted, type RngState } from './rng.ts';
@@ -21,7 +21,8 @@ import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS, PLAYER_MAX_HP } from './rules.ts
 import { describeHeroMoveList, PASSIVE_INFO, preferredPositionLabel } from './describe.ts';
 import { disarmTrap } from './fieldObjects.ts';
 import type { DisarmTrapAction, MoveAction, PlayCardAction, SkipWaitAction } from './run.ts';
-import type { CardId } from './cards.ts';
+import { isCardId, isCardInPlay, type CardId } from './cards.ts';
+import { addToHand } from './imbue.ts';
 import { isCustomDeckList, trainingDeckCards, type SandboxDeckId } from './sandboxDecks.ts';
 import type { SkillPick } from './skills.ts';
 import type { CombatState, HeroRow, HeroTier, HeroUnit, UnitType } from './types.ts';
@@ -721,6 +722,18 @@ export const stepSandbox = (
   const finished = action.type === 'endTurn' ? acted : finishPlayerTurn(acted);
   return { combat: startPlayerTurn(nextHorde(finished, finished.nextUid - 1, allowed)), victory: true, cleared: acted };
 };
+
+/** Add a temporary copy without changing the saved deck or firing on-draw effects. */
+export function grantTrainingCard(combat: CombatState, card: CardId, admin: boolean, sequence: number): CombatState {
+  if (!admin || !isCardId(card) || !isCardInPlay(card) || combatOutcome(combat) !== 'ongoing' ||
+      combat.hand.length >= handCapacity(combat.player)) return combat;
+  // Real copies use nonnegative deck indexes. Temporary copies get their own IDs.
+  const next = combat.copies ? addToHand(combat, card, -1 - sequence) : {
+    ...combat, hand: [...combat.hand, card],
+    handImbues: [...combat.hand.map((_, i) => combat.handImbues[i] ?? []), []],
+  };
+  return combat.handFatigue ? { ...next, handFatigue: [...combat.hand.map((_, i) => combat.handFatigue?.[i] ?? 0), 0] } : next;
+}
 
 /** Toggle local training immunity without changing the player's current HP. */
 export const setTrainingImmortal = (combat: CombatState, enabled: boolean): CombatState => {

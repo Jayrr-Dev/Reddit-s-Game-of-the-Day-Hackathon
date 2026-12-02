@@ -120,6 +120,7 @@ export const push = (rows: number, target?: 'all'): CardEffect => ({
  * (default none) and Target N (default 1).
  */
 export type CardTraits = {
+  projectile?: CardDef['projectile'];
   /** Explicit acquisition category for future neutral and unit reward cards. */
   pool?: CardPool;
   requiredKillsInOneHit?: number;
@@ -180,7 +181,7 @@ const card = (
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, edge, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
@@ -201,6 +202,7 @@ const card = (
   ...(repeatAfterPlay && { repeatAfterPlay }),
   ...(element ? { element } : {}),
   ...(edge ? { edge } : {}),
+  ...(projectile ? { projectile } : {}),
   ...(requiredKillsInOneHit ? { requiredKillsInOneHit } : {}),
   ...(costReductionPerKill ? { costReductionPerKill } : {}),
   ...(uses ? { uses } : {}),
@@ -299,7 +301,7 @@ export const CARDS = {
     ...RAMPAGES,
     ...SHARP,
   }),
-  spiteBolt: card('Spite Bolt', 'range', 0, 'common', [hit(6)], DISTANCES),
+  spiteBolt: card('Spite Bolt', 'range', 0, 'common', [hit(6)], { ...DISTANCES, projectile: 'bolt' }),
   hurlAside: card('Hurl Aside', 'melee', 0, 'common', [hit(3), knockback(1)], {
     ...RAMPAGES,
     ...BLUNT,
@@ -414,7 +416,7 @@ export const CARDS = {
   sap: card('Sap', 'curse', 2, 'uncommon', [
     { kind: 'enfeeble', target: 'one', times: 3 },
   ]),
-  venomDart: card('Poison Dart', 'range', 1, 'common', [hit(3), poison(4)]),
+  venomDart: card('Poison Dart', 'range', 1, 'common', [hit(3), poison(4)], { projectile: 'other' }),
   frostBolt: card('Frost Bolt', 'magic', 0, 'common', [hit(3, 2)], ICE),
   // HEALING SPELLS: reusable Magic heals (unlike the Exhaust potions)
   mend: card('Mend', 'magic', 1, 'common', [{ kind: 'heal', amount: 10, percentMaxHp: true }], HEALING),
@@ -692,12 +694,14 @@ export const CARDS = {
   sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(68), knockback(2)], { ...BLUNT, keywords: ['charge'] }),
   // CARD SET FINISHERS: each answers a distinct fight pattern.
   sunspike: card('Angelkiller Bolt', 'range', 4, 'legendary', [hit(100), { kind: 'strained', amount: 2 }], {
+    projectile: 'bolt',
     pierceCount: 2, keywords: ['piercing', 'longRange'], waitTurns: 1,
   }),
   winterbindArrow: card('Demon Army Volley', 'range', 3, 'legendary', [hitRandomly(9, 9)], {
     waitTurns: 2, lastingTurns: 3,
   }),
   fulgurHarpoon: card('Fulgur Harpoon', 'range', 3, 'epic', [pull(2), hit(18)], {
+    projectile: 'bolt',
     ...LIGHTNING, keywords: ['unique', 'distance'],
   }),
   glacierSeal: card('Glacier Seal', 'defend', 2, 'epic', [guard(7), protect], {
@@ -758,7 +762,7 @@ export const CARDS = {
   foldingGuard: card('Folding Guard', 'defend', 1, 'common', [guard(6), draw(1)]),
   threadTheNeedle: card('Thread the Needle', 'range', 0, 'common', [hit(3), draw(1)]),
   hookAndFade: card('Hook and Fade', 'movement', 1, 'uncommon', [{ kind: 'backStep' }, guard(10)]),
-  groundedBolt: card('Grounded Bolt', 'range', 2, 'uncommon', [hit(9), knockback(1), { kind: 'pin', amount: 1, target: 'one' }]),
+  groundedBolt: card('Grounded Bolt', 'range', 2, 'uncommon', [hit(9), knockback(1), { kind: 'pin', amount: 1, target: 'one' }], { projectile: 'bolt' }),
   unweave: card('Unweave', 'magic', 0, 'uncommon', [{ kind: 'dispel', amount: 1, target: 'one' }, draw(1)]),
   clearMind: card('Clear Mind', 'utility', 0, 'common', [cleanse, draw(1)]),
 
@@ -800,7 +804,7 @@ export const CARDS = {
   rimePrism: card('Rime Prism', 'magic', 2, 'legendary', [hit(3, 4)], { ...PIERCES, pierceCount: 2, retired: true }),
   whiteout: card('Whiteout', 'magic', 2, 'legendary', [{ kind: 'frost', amount: 5, target: 'all', fieldWide: true }], { element: 'ice', lastingTurns: 3 }),
   redRefrain: card('Assassinate', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 0, hits: 2, target: 'one', fromAfflictions: true, consumeAfflictions: true }], SHARP),
-  nightshadeDance: card('Nightshade Dance', 'melee', 3, 'legendary', [hitRandomly(1, 9), poison(2)], { ...SHARP, keywords: ['penetrate'] }),
+  nightshadeDance: card('Nightshade Dance', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 1, hits: 9, target: 'all', allRandomly: true }, poison(2, 'all')], { ...SHARP, keywords: ['penetrate'] }),
   adderJabs: card('Adder Jabs', 'melee', 0, 'common', [hit(2), poison(1)], { ...SHARP, targets: 2 }),
   shallowCuts: card('Shallow Cuts', 'melee', 0, 'common', [hit(2, 3), bleed(1)], SHARP),
   venomFeint: card('Venom Feint', 'melee', 1, 'uncommon', [hitAll(1), poison(1, 'all'), guard(3)], SHARP),
@@ -882,6 +886,20 @@ export const hitsPerPlay = (cardDef: CardDef): number =>
   );
 
 export const getCard = (id: CardId): CardDef => CARDS[id];
+
+/** Preserve cards already issued in pre-v23 Story and pre-v4 Endless action logs. */
+export function cardForCombat(id: CardId, previousRules?: boolean): CardDef {
+  const definition = getCard(id);
+  if (!previousRules) return definition;
+  if (id === 'nightshadeDance') return { ...definition, effects: [hitRandomly(1, 9), poison(2)] };
+  if (id === 'thunderAssembly') return { ...definition, waitTurns: 1, keywords: [...definition.keywords, 'wait'], effects: [
+    { kind: 'shock', amount: 1, target: 'all' },
+    { kind: 'damage', amount: 6, hits: 3, target: 'random' },
+  ] };
+  if (id === 'hollowWord' || id === 'hexThread' || id === 'graveDebt' || id === 'sourOath')
+    return { ...definition, effects: definition.effects.filter(effect => effect.kind !== 'cursePenalty') };
+  return definition;
+}
 
 /** Total upfront health payment; both flat and percentage costs bypass Guard. */
 export const cardHpPayment = (card: CardDef, maxHp: number): number =>

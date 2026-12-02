@@ -32,11 +32,10 @@ export function SerisBattleFigure({ action, onIdleError }: {
   const [pose, setPose] = useState<{ move: string; frame: number | null }>();
   useEffect(() => {
     if (!move || !track || reduceMotion || atlasFailed) {
-      setPose(undefined);
-      return;
+      const reset = window.setTimeout(() => setPose(undefined), 0);
+      return () => window.clearTimeout(reset);
     }
-    setPose({ move, frame: track[0][1] });
-    const timers = track.slice(1).map(([ms, frame]) => window.setTimeout(() => setPose({ move, frame }), ms));
+    const timers = track.map(([ms, frame]) => window.setTimeout(() => setPose({ move, frame }), ms));
     return () => timers.forEach(timer => window.clearTimeout(timer));
   }, [move, track, reduceMotion, atlasFailed]);
 

@@ -5,7 +5,7 @@ import { CENTER_OUTDOOR_CURIO, OUTDOOR_AREA_EXIT } from './roadsideCurios.ts';
 import { VAULT_CACHE_ID } from './vaultCaches.ts';
 import { CAMPFIRE_ROOM } from './restSites.ts';
 
-export type OutdoorEdge = { id: string; path: string; target?: AreaPoint; arrow?: string | undefined; room?: AreaMapNode | undefined };
+export type OutdoorEdge = { id: string; path: string; from?: AreaPoint; target?: AreaPoint; arrow?: string | undefined; room?: AreaMapNode | undefined };
 export type OutdoorLayout = { nodes: AreaMapNode[]; edges: OutdoorEdge[] };
 
 const point = ({x,y}: AreaPoint) => (x * 8) + ' ' + (y * 4.2);
@@ -37,7 +37,7 @@ export function outdoorRouteLayout(originals: readonly AreaMapNode[], bridge: bo
   const placed = new Map<string, AreaMapNode>();
   const entry = {x:50,y:93};
   const add = (id: string, a: AreaPoint, z: AreaPoint, room?: AreaMapNode) =>
-    edges.push({id,path:trail(a,z),target:z,arrow:trailArrow(a,z),room});
+    edges.push({id,path:trail(a,z),from:a,target:z,arrow:trailArrow(a,z),room});
   if (battles[0]) add('arrival', entry, battles[0]);
   for (const [i, battle] of battles.entries()) {
     const next = battles[i+1] ?? exit;

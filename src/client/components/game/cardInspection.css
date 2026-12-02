@@ -53,6 +53,7 @@
 .card-inspection-energy.stat-ink { align-items: center; gap: .4rem; margin-bottom: .35rem; }
 .card-inspection-meta { margin: 0 0 .25rem; color: #503c2a; text-transform: capitalize; overflow-wrap: anywhere; }
 .card-inspection-energy, .card-inspection-effect { display: flex; align-items: flex-start; gap: .27rem; margin: .18rem 0; font-weight: 700; }
+.card-inspection-effect[data-card-target-detail] { padding-inline-start: 1.25rem; font-weight: 500; }
 .card-inspection-energy svg, .card-inspection-effect svg { flex: none; width: .93rem; height: .93rem; margin-top: .15rem; }
 .card-inspection h3, .card-inspection dt { font: 750 .89rem/1.3 var(--font-display); color: #573714; }
 .card-inspection h3 { margin: .55rem 0 .22rem; }

@@ -17,7 +17,7 @@ Each trait has one 64-node board. Buy the shared star first for one point, then 
 | Scorn | +10 affliction stacks and +60% player-caused affliction damage |
 | Endurance | +50% healing, +30 flat shield, 6 starting energy, 11 reserve and 20 maximum energy |
 
-The Iron Ring adds one reserve slot. Range and Magic attacks convert accuracy above 100% into critical chance after distance and evasion. Each hit rolls separately and a critical deals double damage before defenses. Vigor grants healing only when the build reaches a new high for Vigor HP. Refunding and repurchasing HP nodes preserves existing wounds.
+The Iron Ring adds one reserve slot. Accuracy offsets range and evasion penalties; exceeding 100% does not grant critical chance. Base max Energy is 5 before capacity bonuses. Vigor grants healing only when the build reaches a new high for Vigor HP. Refunding and repurchasing HP nodes preserves existing wounds.
 
 ## Node rewards
 

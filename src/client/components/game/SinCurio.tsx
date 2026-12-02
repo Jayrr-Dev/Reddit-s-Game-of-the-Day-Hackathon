@@ -1,8 +1,9 @@
 import { getItem } from '../../../shared/game/items';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { canBuySinCurio, imbueBoxTargets, sinCurioGold, type RunAction, type RunState } from '../../../shared/game/run';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { describeCard } from '../../../shared/game/describe';
+import { playShopCoinDrop } from '../../lib/gameAudio';
 import { SIN_SCENES } from '../../content/sinScenes';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
 import { SinShop, sinMerchant } from './SinShop';
@@ -37,6 +38,14 @@ function ImbueBoxChoice({ run, cardId, onAction }: { run: RunState; cardId: Card
 
 export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: RunAction) => void }) {
   const { phase } = run;
+  const spent = run.sinCurioSpent ?? 0;
+  const previousSpent = useRef(spent);
+  useEffect(() => {
+    // An actual debit confirms a sale; opening a saved shop stays silent.
+    const purchased = spent > previousSpent.current;
+    previousSpent.current = spent;
+    if (purchased) playShopCoinDrop();
+  }, [spent]);
   if (phase.kind !== 'sin-curio') return null;
   const scene = SIN_SCENES[phase.sin];
   const smith = phase.blacksmith;

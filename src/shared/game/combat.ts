@@ -34,6 +34,7 @@ import {
   affectsSelf,
   areaTargets,
   canReach,
+  allRandomTargets,
   cardAreaTargets,
   cardTargetRestriction,
   formUp,
@@ -64,7 +65,7 @@ import { bossCardProcs } from './bossEquipmentRules.ts';
 import { equipmentValue, breakEquipment } from './equipmentCatalog.ts';
 import { equipmentReady, spendEquipmentRule, equipmentDamageBonus, equipmentOpeningDamageBonus, equipmentEffect, equipmentEffects, recordEquipmentPlay, equipmentSignatureKinds, equipmentDirectPercent } from './equipmentRules.ts';
 import { healEffectBase, starterEquipment } from './character.ts';
-import { cardCost, cardHpPayment, hitsPerPlay, getCard, type CardId } from './cards.ts';
+import { cardForCombat, cardCost, cardHpPayment, hitsPerPlay, getCard, type CardId } from './cards.ts';
 import {
   addGuard,
   addResolvedGuard,
@@ -76,6 +77,9 @@ import {
   scornBonus,
   directHitBonus,
   elementalDamageFactor,
+  cursedHitCount,
+  curseMultiplier,
+  scaledCursePenalty,
   castProtection,
   castRankedProtection,
   castTimedProtection,
@@ -220,7 +224,9 @@ export type CombatSetup = {
   legacyCombatSkills?: boolean;
   legacyArcaneFocus?: boolean;
   legacyElementalScaling?: boolean;
+  legacyTraitLayout?: boolean;
   legacyChargeMomentum?: boolean;
+  legacyEnergyAccuracy?: boolean;
   /** Retained only to replay already-issued legacy runs. */
   usesSpent?: UsesSpent;
   traits?: import('./character.ts').Traits;
@@ -278,7 +284,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     ...(setup.legendaryGiftDrawPenalty && { legendaryGiftDrawPenalty: setup.legendaryGiftDrawPenalty }),
     ...(setup.campaignRules && { campaignRules: true }),
     ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(setup.borrowedStats && { borrowedStats: setup.borrowedStats }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(setup.borrowedStats && { borrowedStats: setup.borrowedStats }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
@@ -574,7 +580,7 @@ export const heroAttackOf = (
   debuffBonus = 0
 ): { type: HeroAttackType; perHit: number; original: number } => {
   const perHit = attackDamage(
-    scaleByMight(effect.amount, unit.might), unit, effect.type === 'melee' && unit.statuses.might > 0 ? 'melee' : undefined, false, 1, undefined, undefined, debuffBonus
+    scaleByMight(effect.amount, unit.might), unit, effect.type === 'melee' && unit.statuses.might > 0 ? 'melee' : undefined, false, 1, undefined, effect.damageKind ? undefined : effect.element, debuffBonus
   );
   const isLongRange = effect.type === 'range' && rowDepth(unit.row) > 0;
   const { original, amount } = heroOutput(unit, isLongRange ? longRangeHit(perHit) : perHit);
@@ -975,22 +981,23 @@ const shotAccuracy = (
   type: CardType,
   unit: HeroUnit,
   hasLongRange: boolean,
-  accuracyBonus = 0
+  accuracyBonus = 0,
+  accuracyFactor = 1
 ): number => {
   const rangeChance = isOutOfRangeShot(type, combatRowOf(unit), hasLongRange)
     ? OUT_OF_RANGE_HIT_CHANCE
     : 1;
   const isEvaded = isAloft(unit) && ALOFT_EVADING_TYPES.has(type);
   const chance = rangeChance * (isEvaded ? 1 - ALOFT_EVASION : 1);
-  return chance + accuracyBonus;
+  return (chance + accuracyBonus) * accuracyFactor;
 };
 
-export const shotHitChance = (type: CardType, unit: HeroUnit, longRange: boolean, bonus = 0) =>
-  Math.min(1, shotAccuracy(type, unit, longRange, bonus)) * (1 - dodgeChanceAgainst(unit, bonus));
+export const shotHitChance = (type: CardType, unit: HeroUnit, longRange: boolean, bonus = 0, factor = 1) =>
+  Math.min(1, shotAccuracy(type, unit, longRange, bonus, factor)) * (1 - dodgeChanceAgainst(unit, bonus));
 
-const canCrit = (type: CardType) => type === 'range' || type === 'magic';
-const critChance = (type: CardType, accuracy: number) =>
-  canCrit(type) ? Math.min(1, Math.max(0, accuracy - 1)) : 0;
+const usesBonusAccuracy = (type: CardType) => type === 'range' || type === 'magic';
+const legacyCritChance = (player: Combatant, type: CardType, accuracy: number) =>
+  player.legacyEnergyAccuracy && usesBonusAccuracy(type) ? Math.min(1, Math.max(0, accuracy - 1)) : 0;
 /**
  * Rolls one shot on the fight's seeded rng (so the server's replay
  * rolls the same): true when it lands.
@@ -1042,7 +1049,7 @@ const shootHeroes = (
       return updateHeroes({ ...current, player }, [uid], () => returned.defender);
     };
     const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (cardDef.equipmentAccuracyBonus ?? 0) + (hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0);
-    const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy);
+    const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy, curseMultiplier(current.player, 'blind'));
     let grazed = false;
     if (chance < 1) {
       const [roll, rng] = nextFloat(current.rng);
@@ -1050,7 +1057,7 @@ const shootHeroes = (
       // Losing range alone is still a clean miss. Only the accuracy lost
       // to Aloft can be converted to a graze.
       const withoutFlight = isAloft(unit) && ALOFT_EVADING_TYPES.has(cardDef.type)
-        ? Math.min(1, (isOutOfRangeShot(cardDef.type, combatRowOf(unit), false) ? OUT_OF_RANGE_HIT_CHANCE : 1) + bonusAccuracy)
+        ? Math.min(1, ((isOutOfRangeShot(cardDef.type, combatRowOf(unit), false) ? OUT_OF_RANGE_HIT_CHANCE : 1) + bonusAccuracy) * curseMultiplier(current.player, 'blind'))
         : chance;
       grazed = roll >= chance && roll < chance + (withoutFlight - chance) * GRAZE_SHARE_OF_EVASIONS;
       if (roll >= chance && !grazed) {
@@ -1069,7 +1076,7 @@ const shootHeroes = (
       current = landShot(unit, markGraze(land(unit, GRAZE_DAMAGE_FACTOR)));
       continue;
     }
-    const crit = critChance(cardDef.type, chance);
+    const crit = legacyCritChance(current.player, cardDef.type, chance);
     let critical = crit >= 1;
     if (crit > 0 && crit < 1) [critical, current] = rollShot(current, crit);
     current = landShot(unit, markCriticalHit(land(unit, critical ? 2 : 1), critical));
@@ -1137,7 +1144,7 @@ export const playDamageFactor = (
   isRampage = cardDef.keywords.includes('rampage')
 ): number => {
   const factor =
-    (1 + directHitBonus(attacker, cardDef.type, cardDef.element).percent / 100) * elementalDamageFactor(attacker, cardDef.element) *
+    (1 + directHitBonus(attacker, cardDef.type, cardDef.element, cardDef.edge, cardDef.projectile).percent / 100) * elementalDamageFactor(attacker, cardDef.element) *
     damageFactorOf(attacker, cardDef.type, isRampage, cardDef.edge) *
     targetDamageFactor(unit, cardDef, attacker.skillPicks, attacker.legacyCombatSkills) * taxiarchMagicFactor(unit, cardDef.type);
   return Math.round(factor * 100) / 100;
@@ -1185,7 +1192,7 @@ function strikeAlliedUnit(state: CombatState, uid: number, cardId: CardId, effec
   if (!target || effect.amount <= 0) return state;
   const { type } = getCard(cardId);
   const bonus = accuracyBonusOf(state.player, type) + (hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0);
-  const accuracy = shotAccuracy(type, target, false, bonus);
+  const accuracy = shotAccuracy(type, target, false, bonus, curseMultiplier(state.player, 'blind'));
   let current = state;
   const hits = volleyHitsOf(effect.hits, type, state.player);
   for (let i = 0; i < hits; i += 1) {
@@ -1214,15 +1221,17 @@ const villainAttack = (
     hitsPerPlay(cardDef),
     cardDef.edge,
     cardDef.element,
+    0,
+    cardDef.projectile,
   ), play.directDamagePercent) * equipmentDirectPercent(state, cardDef) / 100);
   // SHOCKWAVE (skill tree): with Momentum, a Melee strike Cleaves.
   const isCleave =
-    isMelee &&
+    isMelee && !effect.allRandomly &&
     effect.target === 'one' &&
     hasMomentumFor(state.player, cardDef.type) &&
     hasMomentumCleave(state.player.skillPicks);
   const isLine = effect.target === 'one' && cardDef.keywords.includes('line');
-  const isFollowThrough = effect.target === 'one' && !isCleave && !isLine;
+  const isFollowThrough = effect.target === 'one' && !effect.allRandomly && !isCleave && !isLine;
   const perHit = damageFor();
   // SPELLPIERCE (skill tree): Magic ignores Guard and Armor like Piercing.
   const isSpellpierce = isSpellpierceOn(state.player, cardDef.type);
@@ -1260,7 +1269,7 @@ const villainAttack = (
     if (equipmentBonusUsed && cardDef.effects.some(effect => effect.kind === 'charge')) struck = spendEquipmentRule(struck, 'chargeDamage');
     if (equipmentBonusUsed && cardDef.effects.some(effect => effect.kind === 'rush')) struck = spendEquipmentRule(struck, 'rushDamage');
     observeHit?.(rolled, struck);
-    const afterHit = !isLine && play.pierceCount > 0 && aim.target === 'one' && hitsInReach.includes(aim.uid)
+    const afterHit = !isLine && !effect.allRandomly && play.pierceCount > 0 && aim.target === 'one' && hitsInReach.includes(aim.uid)
       ? pierceBehind(struck, aim.uid, Math.floor(pierceBase * PIERCE_DAMAGE_FACTOR), cardDef, play.hasAccuracyBonus, play.pierceCount, play.reflected)
       : struck;
     if (afterHit !== struck) observeHit?.(struck, afterHit);
@@ -1371,7 +1380,7 @@ const reapStacks = (
       if (!effect.consumeBleed) return takeHit(unit, Math.round(reapDamage(unit.statuses.hex, effect.multiplier, state.player) * factor), cardDef.type);
       const stacks = unit.statuses.bleed;
       if (!stacks) return unit;
-      const damage = attackDamage(stacks * effect.multiplier, state.player, cardDef.type, false, 1, cardDef.edge, cardDef.element);
+      const damage = attackDamage(stacks * effect.multiplier, state.player, cardDef.type, false, 1, cardDef.edge, cardDef.element, 0, cardDef.projectile);
       const struck = taxiarchAwareHit(unit, cardHitOn(unit, damage, cardDef, state.player.skillPicks, state.player.legacyCombatSkills) * factor, cardDef, false, state.player);
       return { ...struck, statuses: { ...struck.statuses, bleed: 0 } };
     },
@@ -1407,8 +1416,8 @@ const applyOnPortrait = (
     case 'reap': {
       const amount = effect.kind === 'reap'
         ? reapDamage(player.statuses.hex, effect.multiplier, player)
-        : attackDamage(cardDamageWithGuard(effect.amount, player.guard, effect.guardBonus), player, cardDef.type, play.isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element);
-      const criticalChance = critChance(cardDef.type, 1 + accuracyBonusOf(player, cardDef.type) + (play.hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0));
+        : attackDamage(cardDamageWithGuard(effect.amount, player.guard, effect.guardBonus), player, cardDef.type, play.isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, 0, cardDef.projectile);
+      const criticalChance = legacyCritChance(player, cardDef.type, (1 + accuracyBonusOf(player, cardDef.type) + (play.hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0)) * curseMultiplier(player, 'blind'));
       const [critical, current] = criticalChance > 0 && criticalChance < 1 ? rollShot(state, criticalChance)
         : [criticalChance >= 1, state];
       const damage = (effect.kind === 'damage' ? imbuedDirectDamage(amount, play.directDamagePercent) : amount) * (critical ? 2 : 1);
@@ -1553,6 +1562,11 @@ const applyCardEffect = (
     case 'hex':
       return updateHeroes(state, standaloneAfflictionTargets(state, effect.target === 'random' ? 'one' : effect.target, targetUid, cardDef, play), unit =>
         haloWardsCurses(unit) ? unit : applyHex(unit, afflictionAmount(effect.amount, state.player, 'hex', unit), state.player));
+    case 'cursePenalty': {
+      const penalty = scaledCursePenalty(effect.amount, state.player);
+      return updateHeroes(state, resolveTargets(state, effect.target, targetUid, 'curse'), unit =>
+        haloWardsCurses(unit) ? unit : { ...unit, statuses: { ...unit.statuses, [effect.curse]: Math.max(unit.statuses[effect.curse] ?? 0, penalty) } });
+    }
     case 'vex':
       return updateHeroes(state, standaloneAfflictionTargets(state, effect.target, targetUid, cardDef, play), unit =>
         haloWardsCurses(unit) ? unit : applyVex(unit, afflictionAmount(effect.amount, state.player, 'vex', unit), state.player));
@@ -2055,7 +2069,7 @@ const cardBeats = (
   onDisplacementStep?: (beatIndex: number) => void
 ): { states: CombatState[]; lastChargeSlain: number | undefined } => {
   paid = { ...paid, ...(plan.equipmentShockTarget !== undefined ? { equipmentShockTarget: plan.equipmentShockTarget } : {}) };
-  const printed = getCard(cardId);
+  const printed = cardForCombat(cardId, paid.player.legacyEnergyAccuracy);
   const cardDef = equipmentSignatureKinds(paid, printed).includes('sightline') ? { ...printed, equipmentAccuracyBonus: .1 } : printed;
   const bonusTargets = paid.equipmentResolvingManual && cardDef.targets >= 2 && equipmentReady(paid, 'target');
   if (bonusTargets) paid = spendEquipmentRule(paid, 'target');
@@ -2078,8 +2092,11 @@ const cardBeats = (
     isProcPerHit && isAfflictionEffect(effect) && !isSelfEffect(effect);
   const splitHits = (effect: CardEffect): CardEffect[] =>
     effect.kind === 'random'
-      ? Array.from({ length: paid.player.statuses.hitLimit > 0 ? 1 : effect.hits }, () => effect)
-      : paid.player.statuses.hitLimit > 0 && effect.kind === 'damage' ? [{ ...effect, hits: 1 }] : oneHitAtATime(effect);
+      ? Array.from({ length: paid.player.statuses.hitLimit > 0 ? 1 : cursedHitCount(effect.hits, paid.player) }, () => effect)
+      : effect.kind === 'damage'
+        ? (effect.allRandomly ? [{ ...effect, hits: paid.player.statuses.hitLimit > 0 ? 1 : cursedHitCount(effect.hits, paid.player) }]
+          : oneHitAtATime({ ...effect, hits: paid.player.statuses.hitLimit > 0 ? 1 : cursedHitCount(effect.hits, paid.player) }))
+        : oneHitAtATime(effect);
   const beats = own.filter((effect) => !isOnHitOwn(effect)).flatMap(splitHits);
   // Resource spikes and their tradeoffs happen once per played card, not per hit.
   const isOneShot = (effect: ImbuableEffect) => effect.kind === 'strained' || effect.kind === 'fatigue' ||
@@ -2253,6 +2270,28 @@ const cardBeats = (
       }
     };
     for (const [index, effect] of stages.entries()) {
+      if (effect.kind === 'damage' && effect.allRandomly) {
+        // Roll again from every eligible enemy for each strike, including repeats.
+        for (let strike = 0; strike < effect.hits && !isDefeated(current.player); strike += 1) {
+          const eligible = allRandomTargets(current.heroes, cardDef.type);
+          if (!eligible.length) break;
+          const [old, rng] = pickOne(current.rng, eligible);
+          current = { ...current, rng };
+          const uid = old.uid;
+          apply({ ...effect, hits: 1, target: 'one' }, uid);
+          const hit = current.heroes.find(unit => unit.uid === uid);
+          if (!hit || !villainWasHit(old, hit)) continue;
+          hasConnected = true;
+          hasLanded = true;
+          for (const rider of imbuedBeats) {
+            const local = rider.kind === 'poison' || rider.kind === 'hex' || rider.kind === 'burn' ||
+              rider.kind === 'bleed' || rider.kind === 'shock' || rider.kind === 'vex' || rider.kind === 'weaken' ||
+              (rider.kind === 'frost' && !rider.fieldWide);
+            apply(local && rider.target === 'all' ? { ...rider, target: 'one' } : rider, uid);
+          }
+        }
+        continue;
+      }
       // Self drawbacks belong to the play, not each selected target.
       if (pick > 0 && (effect.kind === 'strained' || effect.kind === 'fatigue')) continue;
       if (effect.kind === 'random') {
@@ -2413,7 +2452,7 @@ export const aimHasRangePenalty = (state: CombatState, handIndex: number, unit: 
   if (id === undefined) return false;
   const card = getCard(id);
   if (!isOutOfRangeShot(card.type, combatRowOf(unit), false) || card.effects.every(effect => effect.kind === 'dispel' || effect.kind === 'disrupt')) return false;
-  return shotAccuracy(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type)) < 1;
+  return shotAccuracy(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type), curseMultiplier(state.player, 'blind')) < 1;
 };
 
 /** The villain's bonus to each shot's chance to land (Sharpshooter). */
@@ -2422,7 +2461,7 @@ const accuracyBonusOf = (villain: Combatant, type: CardType): number =>
   (type === 'magic' && usesLegacyArcaneFocus(villain) ? legacyArcaneAccuracyOf(villain.skillPicks) : 0) +
   // STEADY AIM (skill tree): Range shots land more often.
   (type === 'range' ? rangeAccuracyBonusOf(villain.skillPicks) : 0) +
-  (canCrit(type) && (villain.traits || villain.equipment) ? combatantBonuses(villain).accuracyPercent / 100 : 0);
+  (usesBonusAccuracy(type) && (villain.traits || villain.equipment) ? combatantBonuses(villain).accuracyPercent / 100 : 0);
 
 /** Accuracy from the player plus the printed or imbued card bonus. */
 const totalCardAccuracy = (state: CombatState, index: number, type: CardType): number =>
@@ -2437,8 +2476,8 @@ export const aimCritChance = (state: CombatState, index: number, unit: HeroUnit)
   const id = state.hand[index];
   if (id === undefined) return 0;
   const card = getCard(id);
-  if (!canCrit(card.type) || ![...card.effects, ...imbuedEffects(imbuesAt(state, index))].some(e => e.kind === 'damage' || e.kind === 'reap')) return 0;
-  return critChance(card.type, shotAccuracy(card.type, unit, false, totalCardAccuracy(state, index, card.type)));
+  if (!state.player.legacyEnergyAccuracy || !usesBonusAccuracy(card.type) || ![...card.effects, ...imbuedEffects(imbuesAt(state, index))].some(e => e.kind === 'damage' || e.kind === 'reap')) return 0;
+  return legacyCritChance(state.player, card.type, shotAccuracy(card.type, unit, false, totalCardAccuracy(state, index, card.type), curseMultiplier(state.player, 'blind')));
 };
 export const aimHitChance = (
   state: CombatState,
@@ -2456,7 +2495,7 @@ export const aimHitChance = (
     const moved = pullHero(state.heroes, unit.uid, pull?.rows ?? 1).find(hero => hero.uid === unit.uid);
     if (!moved || isAloft(moved) || rowDepth(moved.row) > meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills)) return 0;
   }
-  return shotHitChance(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type));
+  return shotHitChance(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type), curseMultiplier(state.player, 'blind'));
 };
 
 /**
@@ -2588,7 +2627,7 @@ export const playCard = (
   const cardId = state.hand[handIndex];
   const plan = planPlay(state, handIndex, targetUid, targetUids, imbueIndex);
   if (cardId === undefined || !plan) return state;
-  const wait = getCard(cardId).waitTurns ?? 0;
+  const wait = cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns ?? 0;
   const paid = payForCard(state, handIndex, wait === 0);
   const imbues = cardImbuesAt(state, handIndex);
   const copy = state.copies?.hand[handIndex];
@@ -2794,7 +2833,7 @@ function resolvePaidCard(
   // BATTLE RUSH (skill): a kill made with Momentum gives energy back.
   const isMomentumKill = outcome.hasKilled && hasMomentumFor(state.player, cardDef.type);
   const raged = isMomentumKill
-    ? gainEnergy(cleared, rageEnergyOf(cleared.player.skillPicks))
+    ? gainEnergy(cleared, rageEnergyOf(cleared.player.skillPicks), cleared.player.legacyEnergyAccuracy ? Infinity : combatantBonuses(cleared.player).maxEnergy)
     : cleared;
   // Do not repeat a Charge for the same kill at the end of Cyclone Cleave.
   const moveOutcome = lastChargeSlain !== undefined ? { ...outcome, hasKilled: cleared.slain > lastChargeSlain } : outcome;
@@ -2856,8 +2895,8 @@ type LastingPulseBeat = { cardId: CardId; before: CombatState; impacts: readonly
 type ReportLastingPulse = (beat: LastingPulseBeat) => void;
 
 /** Repeated strikes on a sealed or Lasting spell need real impact frames. */
-export const hasStaggeredSpellHits = (id: CardId): boolean => {
-  const card = getCard(id);
+export const hasStaggeredSpellHits = (id: CardId, previousRules?: boolean): boolean => {
+  const card = cardForCombat(id, previousRules);
   if (!card.waitTurns && !card.lastingTurns) return false;
   return card.effects.some(effect =>
     (effect.kind === 'damage' && effect.hits > 1) ||
@@ -2917,7 +2956,7 @@ function resolveWaitPlays(state: CombatState, report?: ReportWaitRelease): Comba
     if (combatOutcome(current) !== 'ongoing') break;
     if (queued.resolvesOnTurn > current.turn) continue;
     let impacts: readonly CombatState[] | undefined;
-    const capture = report && hasStaggeredSpellHits(queued.cardId) ? (states: readonly CombatState[]) => { impacts = states; } : undefined;
+    const capture = report && hasStaggeredSpellHits(queued.cardId, state.player.legacyEnergyAccuracy) ? (states: readonly CombatState[]) => { impacts = states; } : undefined;
     let resolved = releaseWaitPlay(current, queued, 0, undefined, capture, true);
     if (resolved !== current && equipmentReady(resolved, 'waitReward')) {
       resolved = drawCards(gainEnergy(spendEquipmentRule(resolved, 'waitReward'), 1, combatantBonuses(resolved.player).maxEnergy), 1);
@@ -2991,7 +3030,7 @@ export const felledByPlay = (
 ): ReadonlySet<number> => {
   const felled = new Set<number>();
   const cardId = state.hand[handIndex];
-  if (cardId === undefined || getCard(cardId).waitTurns || !canPlayCard(state, handIndex)) return felled;
+  if (cardId === undefined || cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns || !canPlayCard(state, handIndex)) return felled;
   const plan = {
     picks,
     imbueAim: imbueAimOf(state, handIndex),
@@ -3103,7 +3142,7 @@ export const playCardSteps = (
   const cardId = state.hand[handIndex];
   const plan = planPlay(state, handIndex, targetUid, targetUids, imbueIndex);
   if (cardId === undefined || !plan) return [];
-  if (getCard(cardId).waitTurns) return [playCard(state, handIndex, targetUid, targetUids, imbueIndex)];
+  if (cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns) return [playCard(state, handIndex, targetUid, targetUids, imbueIndex)];
   const { states: beats } = cardBeats(payForCard(state, handIndex), cardId, plan, onKnockbackImpact, onDisplacementStep);
   return [
     ...beats,
@@ -3408,7 +3447,7 @@ const markDispel = <T extends Combatant>(target: T): T => ({
 /** Bonus Accuracy subtracts percentage points before bounding the probability. */
 export const dodgeChanceAgainst = (target: Combatant, bonusAccuracy = 0): number => {
   const dodge = dodgeChanceOf(target.statuses.instinct) + equipmentValue(target.equipment, 'dodgePercent') / 100 + (target.statuses.reflex > 0 ? reflexDodgeOf(target) : 0);
-  return Math.min(1, Math.max(0, dodge - Math.max(0, bonusAccuracy)));
+  return Math.min(1, Math.max(0, dodge * curseMultiplier(target, 'expose') - Math.max(0, bonusAccuracy)));
 };
 
 /** No chance to dodge means no RNG roll. */
@@ -3454,7 +3493,7 @@ export const heroAttackHitChance = (
   const rangeChance = isOutOfRangeShot(effect.type, actor.row, !!effect.longshot || hasLongRangePassive(actor))
     ? OUT_OF_RANGE_HIT_CHANCE : 1;
   const dodge = effect.isHoming ? 0 : dodgeChanceAgainst(target, accuracyBonusOf(actor, effect.type));
-  return rangeChance * (1 - dodge);
+  return rangeChance * curseMultiplier(actor, 'blind') * (1 - dodge);
 };
 
 /**
@@ -3476,7 +3515,7 @@ const heroShoots = (
     ? heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks))
     : { type: 'magic' as const, perHit: gateHit.amount };
   const perHit = Math.round(baseHit * (100 + (pandoraTrade(state.pandoraEffect).enemyAttackPercent ?? 0)) / 100);
-  const mayMiss = gateHit === undefined && isOutOfRangeShot(type, actor.row, !!effect.longshot || hasLongRangePassive(actor));
+  const shotChance = gateHit === undefined ? curseMultiplier(actor, 'blind') * (isOutOfRangeShot(type, actor.row, !!effect.longshot || hasLongRangePassive(actor)) ? OUT_OF_RANGE_HIT_CHANCE : 1) : 1;
   const isBurn = effect.damageKind === 'burn';
   const dealHit = (player: Combatant, amount: number): Combatant =>
     isBurn ? hurtByBurn(player, amount, actor) : takeHit(player, amount, type, false,
@@ -3493,12 +3532,12 @@ const heroShoots = (
   const retaliateAgainstBlocked = (ready: CombatState) =>
     counterAttacker(ready, ready.player, retaliationOnHit(ready.player, ready.player));
   let current = state;
-  for (let hit = 0; hit < effect.hits; hit += 1) {
+  for (let hit = 0; hit < cursedHitCount(effect.hits, actor); hit += 1) {
     const attacker = current.heroes.find(unit => unit.uid === actor.uid);
     if (attacker && isDefeated(attacker)) { recordPulse?.(current); continue; }
     if (recordPulse && isDefeated(current.player)) { recordPulse(current); continue; }
-    const [lands, rolled] = mayMiss && !forecast
-      ? rollShot(current, OUT_OF_RANGE_HIT_CHANCE)
+    const [lands, rolled] = shotChance < 1 && !forecast
+      ? rollShot(current, shotChance)
       : [true, current];
     const wall = lands && type === 'range' && perHit > 0 && !isBurn ? interceptingFieldObject(rolled, actor) : undefined;
     if (wall) {
@@ -3639,6 +3678,7 @@ const heroActs = (
     }
     const isSkipped = hasAttack && !hasLanded && isOnVillain(effect);
     if (isSkipped) return current;
+    if (effect.kind === 'attack' && planned?.move.element) effect = { ...effect, element: planned.move.element };
     const next = flushEquipmentDraw(applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined));
     if (effect.kind === 'retreatSelf' && next.heroes.find(unit => unit.uid === uid)?.row !== freshActor.row)
       beforeRetreat?.(current);
@@ -3698,7 +3738,7 @@ function hitBlockingBarrel(state: CombatState, actor: HeroUnit, plan: PlannedMov
     }
     if (effect.kind !== 'attack' || heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks)).perHit <= 0) continue;
     const edge = effect.weapon === 'blunt' ? 'blunt' : effect.type === 'melee' ? 'sharp' : undefined;
-    for (let i = 0; i < effect.hits; i += 1) current = hitFieldObject(current, target, { kind: 'enemy', type: effect.type, edge });
+    for (let i = 0; i < cursedHitCount(effect.hits, actor); i += 1) current = hitFieldObject(current, target, { kind: 'enemy', type: effect.type, edge });
   }
   current = updateHeroes(current, [actor.uid], unit => ({
     ...(isLast ? endOfTurnUpkeep(afterAction(unit)) : afterAction(unit)),

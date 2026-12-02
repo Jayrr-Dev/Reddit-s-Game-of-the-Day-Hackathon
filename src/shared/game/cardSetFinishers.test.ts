@@ -18,6 +18,20 @@ function loadHand(hand: CardId[]) {
   return { ...state, hand, energy: 10, heroes: state.heroes.map(unit => ({ ...unit, row: 'front' as const, hp: 100, maxHp: 100 })) };
 }
 
+void test('previous run versions retain the issued Nightshade and Thunder Assembly behavior', () => {
+  const ready = loadHand(['nightshadeDance', 'thunderAssembly']);
+  const front = ready.heroes[0]!;
+  const back = { ...front, uid: front.uid + 1, row: 'back' as const };
+  const old: CombatState = { ...ready, heroes: [front, back], player: { ...ready.player, legacyEnergyAccuracy: true } };
+  const danced = playCard(old, 0, -1);
+  assert.equal(danced.heroes.find(hero => hero.uid === front.uid)?.hp, 91);
+  assert.equal(danced.heroes.find(hero => hero.uid === back.uid)?.hp, 100);
+  const queued = playCard(old, 1, -1);
+  assert.equal(queued.pendingWaitPlays?.[0]?.resolvesOnTurn, old.turn + 1);
+  assert.equal(queued.heroes[0]?.hp, 100);
+  assert.ok(describeCard('thunderAssembly', old.player).includes('Wait 1'));
+});
+
 void test('the new rarity group is issued once and neutral Imbues remain neutral', () => {
   assert.ok(isReleaseOrderComplete());
   assert.ok(keepsUniqueLimit(['sunspike', 'lifeThread']));
@@ -866,19 +880,79 @@ void test('Demon Army Volley and Land of Storms retain ordered impacts on releas
   }
 });
 
-void test('Nightshade Dance keeps its Poison and strikes nine times at random', () => {
-  assert.deepEqual(getCard('nightshadeDance').effects, [
-    { kind: 'damage', amount: 1, hits: 9, target: 'random' },
-    { kind: 'poison', amount: 2, target: 'one' },
-  ]);
-  assert.deepEqual(describeCard('nightshadeDance'), ['Damage 1', 'Poison 2', 'Target 9', 'Randomly', 'Penetrate']);
+void test('Thunder Assembly rolls three strikes independently and applies Shock 10 only to struck enemies', () => {
+  const ready = loadHand(['thunderAssembly']);
+  const solo = playCard(ready, 0, -1);
+  assert.equal(solo.heroes[0]?.hp, 82);
+  assert.equal(solo.heroes[0]?.statuses.shock, 30);
+  assert.equal(solo.pendingWaitPlays?.length ?? 0, 0);
+  const front = ready.heroes[0]!;
+  const partner = { ...front, uid: front.uid + 1 };
+  const outcomes = Array.from({ length: 32 }, (_, i) => playCard({ ...ready, rng: i * 7919 + 1, heroes: [front, partner] }, 0, -1));
+  for (const result of outcomes) {
+    assert.equal(result.heroes.reduce((sum, h) => sum + 100 - h.hp, 0), 18);
+    for (const h of result.heroes) assert.equal(h.statuses.shock, (100 - h.hp) / 6 * 10);
+  }
+  assert.ok(outcomes.some(result => result.heroes.some(h => h.statuses.shock === 30)), 'may roll all three strikes onto one enemy');
+});
+
+void test('Nightshade Dance rolls each of nine strikes independently across all eligible enemies', () => {
+  assert.deepEqual(describeCard('nightshadeDance'), ['Damage 1', 'Target 9', 'All Randomly', 'Poison 2', 'Penetrate']);
+  assert.equal(targetRuleOf('nightshadeDance'), 'none');
+  assert.equal(GLOSSARY['All Randomly']?.category, 'modifier');
   const ready = loadHand(['nightshadeDance']);
-  const target = ready.heroes[0]!;
-  const after = playCard({ ...ready, heroes: [{ ...target, guard: 20, statuses: { ...target.statuses, armor: 5 } }] }, 0, target.uid);
-  assert.equal(after.heroes[0]?.hp, target.hp - 9);
+  const unit = ready.heroes[0]!;
+  const front = { ...unit, guard: 20, statuses: { ...unit.statuses, armor: 5 } };
+  const mid = { ...unit, uid: unit.uid + 1, row: 'back' as const };
+  const back = { ...unit, uid: unit.uid + 2, row: 'horizon' as const };
+  const hidden = { ...unit, uid: unit.uid + 3, statuses: { ...unit.statuses, cloak: 1 } };
+  const reserve = { ...unit, uid: unit.uid + 4, inReserve: true as const };
+  const battle = { ...ready, heroes: [front, mid, back, hidden, reserve] };
+  const after = playCard(battle, 0, -1);
+  const distribute = (state: CombatState) => [front, mid, back].map(unit => unit.hp - state.heroes.find(h => h.uid === unit.uid)!.hp);
+  const hits = distribute(after);
+  assert.equal(hits.reduce((total, count) => total + count, 0), 9);
+  assert.deepEqual(after.heroes.slice(0, 3).map(h => h.statuses.poison), hits.map(n => n * 2));
+  const patterns = Array.from({ length: 40 }, (_, i) => distribute(playCard({ ...battle, rng: i * 7919 + 1 }, 0, -1)));
+  assert.ok(patterns.some(counts => counts.includes(0) && counts.some(n => n >= 3)), 'may skip enemies and concentrate strikes');
+  for (const index of [0, 1, 2]) assert.ok(patterns.some(counts => counts[index]! > 0), 'every eligible lane is in the pool');
   assert.equal(after.heroes[0]?.guard, 20);
   assert.equal(after.heroes[0]?.statuses.armor, 5);
-  assert.equal(after.heroes[0]?.statuses.poison, 18);
+  for (const target of [hidden, reserve]) {
+    const unchanged = after.heroes.find(h => h.uid === target.uid)!;
+    assert.equal(unchanged.hp, target.hp);
+    assert.equal(unchanged.statuses.poison, 0);
+  }
+  assert.equal(canPlayCard({ ...battle, heroes: [hidden, reserve] }, 0), false);
+  const impacts = (rng: number) => {
+    const seen = new Set<number>();
+    return playCardSteps({ ...battle, rng }, 0, -1).flatMap(step => step.heroes.filter(h => {
+      if (!h.damageTaken || seen.has(h.uid)) return false;
+      seen.add(h.uid);
+      return true;
+    }).map(h => h.uid)).join(',');
+  };
+  assert.equal(impacts(11), impacts(11));
+  assert.ok(new Set(Array.from({ length: 20 }, (_, i) => impacts(i + 1))).size > 1);
+
+  const solo = playCard({ ...ready, heroes: [front] }, 0, -1).heroes[0]!;
+  assert.equal(solo.hp, front.hp - 9);
+  assert.equal(solo.statuses.poison, 18);
+  const fragile = { ...mid, hp: 1 };
+  const afterKill = playCard({ ...ready, heroes: [front, fragile] }, 0, -1);
+  assert.equal(afterKill.heroes[0]?.hp, front.hp - 8);
+  const crowd = Array.from({ length: 11 }, (_, i) => ({ ...front, uid: front.uid + i }));
+  const capped = playCard({ ...ready, heroes: crowd }, 0, -1);
+  assert.equal(capped.heroes.reduce((sum, h) => sum + front.hp - h.hp, 0), 9);
+  assert.ok(capped.heroes.filter(h => h.hp === front.hp && h.statuses.poison === 0).length >= 2);
+  assert.ok(capped.heroes.every(h => h.statuses.poison === (front.hp - h.hp) * 2));
+  const dodger = { ...back, statuses: { ...back.statuses, reflex: 1 } };
+  const againstDodge = Array.from({ length: 80 }, (_, i) => playCard({ ...ready, rng: i * 7919 + 1, heroes: [front, dodger] }, 0, -1));
+  assert.ok(againstDodge.some(state => state.heroes.reduce((sum, h) => sum + 100 - h.hp, 0) < 9), 'the fixture includes a confirmed evade');
+  for (const state of againstDodge) {
+    const struck = state.heroes.find(h => h.uid === dodger.uid)!;
+    assert.equal(struck.statuses.poison, (dodger.hp - struck.hp) * 2, 'missed strikes do not apply Poison');
+  }
 });
 
 void test('Imbue can exceed three Legendaries, each with two or three effects', () => {
@@ -1004,7 +1078,7 @@ void test('Overdraw Heart gains Energy and applies Strained once per upgraded pl
   assert.equal(installed.player.statuses.strained, 0);
   assert.equal(installed.handImbues[0]?.length, 3);
   const played = playCard(installed, 0, ready.heroes[0]!.uid);
-  assert.equal(played.energy, 7);
+  assert.equal(played.energy, 5, 'the Energy gain stops at capacity');
   assert.equal(played.player.statuses.strained, 2);
 });
 

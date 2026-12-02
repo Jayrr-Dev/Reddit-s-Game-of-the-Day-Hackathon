@@ -1,7 +1,7 @@
 import { assignRangedHome } from './battlefield.ts';
 import { LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
-import { REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
+import { ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CAMPAIGN_CARD_REGIONS } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { HEX_BOX } from './items.ts';
@@ -107,17 +107,31 @@ type AreaProgress = {
   separateBossWave?: true;
   restAmbush?: { area: AreaProgress; phase: RestPhase };
   restRoom?: number;
+  travelledRooms?: Readonly<Record<number, readonly number[]>>;
   branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
   site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean; approach?: AreaApproach;
   waveRefillPending?: boolean;
   waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
 };
 
+export type AreaTrail = {
+  battle: number;
+  approach?: AreaApproach;
+  rooms: Readonly<Record<number, readonly number[]>>;
+  clearedGuard?: number;
+  exited?: true;
+  branchRules?: AreaProgress['branchRules'];
+  restRoom?: number;
+};
+
 export type RunState = {
   localMaps?: true;
   spoilsFive?: true;
+  currentEndlessEnergyAccuracy?: true;
   localRouteStops?: readonly number[];
   mapLocation?: { stop: number; option: number };
+  mapHistory?: Readonly<Record<number, number>>;
+  areaTrails?: Readonly<Record<string, AreaTrail>>;
   borrowedHp?: number;
   artifacts?: readonly RunArtifactId[];
   hellGiftKey?: string;
@@ -273,7 +287,8 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   ...(pandoraEffect && { pandoraEffect, baseMaxHp: maxHp }),
   dailyKey,
   stop: 1,
-  character: { ...character, ...(legacyVigor && { legacyVigor: true }) },
+  character: { ...character, ...(legacyVigor && { legacyVigor: true }),
+    ...((conquestVersion === 2 || conquestVersion === 3) && { legacyTraitLayout: true }) },
   hp: (pandoraEffect === 'half-life' || pandoraEffect === 'half-life-double-gold') ? Math.ceil(maxHp / 2) : maxHp,
   maxHp,
   deck: appendCarriedCards(STARTER_DECK, carriedCards),
@@ -339,6 +354,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const first = battle.waves[area.wave]!;
   const combat = startCombat({
     hp: state.hp, maxHp: state.maxHp, deck: state.deck,
+    legacyEnergyAccuracy: !state.currentEndlessEnergyAccuracy && (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,
     legacyInquisitor: (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     legacyFormation: (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
@@ -352,6 +368,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...((state.conquestVersion ?? 0) >= 4 && { campaignRules: true }),
     ...((state.conquestVersion ?? 0) < 4 && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyCombatSkills: true }),
     ...(!state.spoilsFive && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyArcaneFocus: true }),
+    legacyTraitLayout: state.character.legacyTraitLayout === true,
     legacyElementalScaling: area.battles[area.battle]?.finish !== 'endless-boss' && (state.conquestVersion ?? 0) < ELEMENTAL_HIT_CONQUEST_VERSION,
     seed: stopSeed(state.dailyKey, 'area-battle:' + area.stop.optionIndex + ':' + area.battle +
       ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && area.wave > 0 ? ':wave:' + area.wave : ''), state.stop),
@@ -383,11 +400,12 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
       [],
       undefined,
       state.character.skillPicks,
-      runOwnedCards(state), undefined, !!state.deckImbues, undefined, undefined, undefined, cardOfferBonus(state.character.equipment)
+      runOwnedCards(state), undefined, !!state.deckImbues, undefined, undefined, undefined, cardOfferBonus(state.character.equipment), state.character.legacyTraitLayout
     );
     return { ...state, phase: { kind: 'altar', offers } };
   }
   const combat = startCombat({
+    legacyEnergyAccuracy: (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
     legacyInquisitor: (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     legacyFormation: (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
@@ -395,6 +413,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
     legendaryGiftDrawPenalty: acceptedLegendaryGiftDraw(state),
     legacyArcaneFocus: !state.spoilsFive,
+    legacyTraitLayout: state.character.legacyTraitLayout === true,
     legacyElementalScaling: (state.conquestVersion ?? 0) < ELEMENTAL_HIT_CONQUEST_VERSION,
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     traits: state.character.traits,
@@ -551,7 +570,7 @@ const settleCombat = (
         offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
       })
     : rollOffers(rewardSeed, source, [], state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes,
-        (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus);
+        (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout);
   let rewardOffers = rare ? [rare, ...offers.filter(id => id !== rare)].slice(0, offers.length) : offers;
   if (rare && classMatch && !rewardOffers.some(id => matchesStoryRewardClass(id, classMatch))) {
     const classCard = offers.find(id => matchesStoryRewardClass(id, classMatch));
@@ -674,7 +693,7 @@ function respiteFind(state: RunState, area: AreaProgress): CardId | undefined {
   const seed = stopSeed(state.dailyKey, 'respite:' + area.battle + ':' + area.wave, state.stop);
   if (nextInt(seed, 3)[0] !== 0) return undefined;
   const deck = [...state.deck, ...(area.finds ?? [])];
-  return rollOffers(seed, 'horde', [], state.rewardStarter, state.character.skillPicks, deck, undefined, true)
+  return rollOffers(seed, 'horde', [], state.rewardStarter, state.character.skillPicks, deck, undefined, true, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
     .find(id => !isUniqueInDeck(deck, id));
 }
 
@@ -754,7 +773,7 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   if (endless && choice === 'fight') {
     const wave = (area.waveBase ?? 0) + area.wave + 1;
     const cards = rollOffers(stopSeed(state.dailyKey, 'endless-spoils', wave), 'champion', [], state.rewardStarter,
-      state.character.skillPicks, state.deck, undefined, true, wave, 1, undefined, cardOfferBonus(state.character.equipment));
+      state.character.skillPicks, state.deck, undefined, true, wave, 1, undefined, cardOfferBonus(state.character.equipment), state.character.legacyTraitLayout);
     return { ...state, area: { ...area, respite: { offers: cards } } };
   }
   const fraction = choice === 'rest' ? REST_FRACTION : choice === 'explore' ? EXPLORE_RESUPPLY_FRACTION : 0;
@@ -867,16 +886,46 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
   if (!draw) return outcome('Nothing found', 'Continue when ready.');
   const curio = draw.room;
   const hp = Math.min(state.maxHp, state.hp + (curio.heal ? healingAmount(Math.ceil(state.maxHp * curio.heal), state.character) : 0));
-  const cardOffer = curio.reward && rollOffers(eventSeed, curio.reward, [], state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues)
+  const cardOffer = curio.reward && rollOffers(eventSeed, curio.reward, [], state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
     .find(id => !runOwnsUnique(state, state.deck, id));
   return { ...state, hp, curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], draw.id), phase: { ...phase, outcome: { title: curio.title,
     detail: curio.detail + (hp > state.hp ? ' Recovered ' + (hp - state.hp) + ' HP.' : ''), ...(cardOffer && { cardOffer }) } } };
 }
 
+export const areaTrailKey = (stop: number, option: number) => stop + ':' + option;
+
+/** Use actual camp actions, not marker selection, to reconstruct the trail. */
+export function currentAreaTrail(state: RunState): AreaTrail | undefined {
+  const { area, phase } = state;
+  if (!area) return undefined;
+  const camp = phase.kind === 'rest-site' ? phase.resume : area.branchCombat?.camp ?? phase;
+  const visits = camp?.kind === 'area-camp' || camp?.kind === 'sin-curio'
+    ? areaVisitedRooms(camp.explored, camp.visited)
+    : camp?.kind === 'greed-bargain' && camp.explored !== undefined ? areaVisitedRooms(camp.explored, camp.visited) : [];
+  const guard = area.branchWon?.battle === area.battle && area.branchWon.visitManually ? area.branchWon.room : undefined;
+  return {
+    battle: area.battle,
+    ...(area.approach !== undefined && { approach: area.approach }),
+    rooms: { ...area.travelledRooms, [area.battle]: visits },
+    ...(guard !== undefined && !visits.includes(guard) && { clearedGuard: guard }),
+    ...(area.branchRules !== undefined && { branchRules: area.branchRules }),
+    ...(area.restRoom !== undefined && { restRoom: area.restRoom }),
+  };
+}
+
 /** Continue deeper into this site, leave for the map, or complete the campaign. */
 function leaveCamp(state: RunState, area: AreaProgress): RunState {
   const { pushes: _pushes, finds: _finds, separateBossWave: _separateBossWave, ...progress } = area;
-  if (area.battle + 1 < area.battles.length) return beginAreaBattle(state, { ...progress, battle: area.battle + 1, wave: 0 });
+  if (area.battle + 1 < area.battles.length) {
+    const visited = state.phase.kind === 'area-camp' ? areaVisitedRooms(state.phase.explored, state.phase.visited) : [];
+    const travelledRooms = visited.length ? { ...area.travelledRooms, [area.battle]: visited } : area.travelledRooms;
+    return beginAreaBattle(state, { ...progress, ...(travelledRooms && { travelledRooms }), battle: area.battle + 1, wave: 0 });
+  }
+  const trail = currentAreaTrail(state);
+  if (trail && area.stop.optionIndex !== undefined) {
+    state = { ...state, areaTrails: { ...state.areaTrails,
+      [areaTrailKey(state.stop, area.stop.optionIndex)]: { ...trail, exited: true } } };
+  }
   if (area.site.kind === 'secret') return { ...state, area: undefined, phase: { kind: 'route', options: optionsFor(state, state.stop) } };
   const region = regionIndexOf(state.stop);
   const progressState = state.secretProgress;
@@ -989,7 +1038,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         && (pickedRoom !== undefined || eventLibraryRules);
     const generated = mainCache && vaultCacheStops ? {
         ...mainCache, detail: keyFound ? 'Beneath the card lies a brass key to the Gilded Vault.' :
-            mainCache.detail + ' Main-path caches opened: ' + vaultCacheStops.length + '/' + VAULT_CACHE_GOAL + '.',
+            mainCache.detail,
         ...(keyFound && { vaultKey: true as const }),
     } : roadside ?? branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle, { ...battle, rooms: originalCount }, roomIndex, !!state.deckImbues && !state.promisedToGreed, authoredBuilding);
     const region = regionIndexOf(state.stop);
@@ -1013,7 +1062,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const heal = event.heal ? healingAmount(Math.ceil(state.maxHp * event.heal), state.character) : 0;
     const hp = Math.min(state.maxHp, state.hp + heal);
     const seed = stopSeed(state.dailyKey, 'room-card:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
-    const card = event.fixedCard ? (!runOwnedCards(state).includes(event.fixedCard) ? event.fixedCard : undefined) : event.reward ? rollOffers(seed, event.reward, [], state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues)
+    const card = event.fixedCard ? (!runOwnedCards(state).includes(event.fixedCard) ? event.fixedCard : undefined) : event.reward ? rollOffers(seed, event.reward, [], state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
         .find(id => !runOwnsUnique(state, state.deck, id)) : undefined;
     const result = card ? 'Found: ' + getCard(card).name : event.heal ? 'Recovered ' + (hp - state.hp) + ' HP' : undefined;
     const room = { ...event, ...(result && { result }), ...(card && chooseReward && { cardOffer: card }) };
@@ -1111,7 +1160,7 @@ const visitGrave = (state: RunState, choice: GraveChoice): RunState => {
   }
   return advanceToNextStop({
     ...state,
-    baseMaxHp: (state.baseMaxHp ?? state.maxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor).maxHp + PLAYER_MAX_HP)
+    baseMaxHp: (state.baseMaxHp ?? state.maxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP)
       + Math.min(playerHpCap(state.character.legacyVigor) - state.maxHp, GRAVE_VOW_MAX_HP),
     maxHp: Math.min(playerHpCap(state.character.legacyVigor), state.maxHp + GRAVE_VOW_MAX_HP),
     hp: state.hp + Math.min(playerHpCap(state.character.legacyVigor) - state.maxHp, GRAVE_VOW_MAX_HP),
@@ -1209,7 +1258,7 @@ function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
   const amount = 'effect' in artifact ? artifact.amount : 10;
   const bonus = Math.max(0, Math.min(amount, playerHpCap(state.character.legacyVigor) - state.maxHp));
   const baseMaxHp = state.baseMaxHp ??
-    state.maxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor).maxHp + PLAYER_MAX_HP;
+    state.maxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP;
   return { ...state, artifacts, baseMaxHp: baseMaxHp + bonus, hp: state.hp + bonus, maxHp: state.maxHp + bonus };
 }
 
@@ -1257,7 +1306,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       const character = applyCharacterAction(state.character, action);
       if (character === state.character) return state;
       const credited = state.character.highestVigor ?? state.character.traits.vigor;
-      const baseHp = state.baseMaxHp ?? Math.round(state.maxHp * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor).maxHp + PLAYER_MAX_HP;
+      const baseHp = state.baseMaxHp ?? Math.round(state.maxHp * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP;
       const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp, state.character.highestEquipmentHpBonus ?? 0, equipmentValue(state.character.equipment, 'maxHp'), bossPassiveTrade(state.character.equipment, 'maxHpPercent'));
       return { ...state, character, baseMaxHp: baseHp, ...health,
         phase: phase.kind === 'combat' ? { ...phase, combat: syncCharacterCombat(phase.combat, character, credited, baseHp, state.character.highestVigorHp, state.borrowedHp) } : phase };
@@ -1283,7 +1332,8 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }
       const prepared = state.stop === 1 && action.hellArtifact ? bringHellArtifact(state, action.hellArtifact) : state;
-      const entered = { ...enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach), mapLocation: { stop: state.stop, option: action.option } };
+      const entered = { ...enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach),
+        mapLocation: { stop: state.stop, option: action.option }, mapHistory: { ...state.mapHistory, [state.stop]: action.option } };
       if (!action.localBranches || !state.localMaps || !entered.area) return entered;
       const version = (state.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION ? MAP_VISITS_CONQUEST_VERSION : state.conquestVersion;
       const branchRules = version === MAP_VISITS_CONQUEST_VERSION || version === ELEMENTAL_HIT_CONQUEST_VERSION || version === OUTDOOR_ROUTE_CONQUEST_VERSION || version === VAULT_CACHE_CONQUEST_VERSION ||
@@ -1361,7 +1411,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
             offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
           })
         : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
-            !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus);
+            !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout);
       return { ...state, phase: { ...phase, offers, rerolled: true,
         ...(phase.rerollLimit !== undefined && { rerollsUsed: rerollsUsed + 1, previousOffers: excluded }) } };
     }

@@ -12,13 +12,6 @@
 .album-slot { display: grid; place-items: center; width: 100%; min-height: 10.5rem; }
 .album-slot[data-selected] .card-face { outline: 2px solid var(--color-card-trim-dark); outline-offset: 3px; }
 .album-empty { padding: 0 .55rem .55rem; }
-.album-actions { padding: .55rem; }
-.album-actions button {
-  display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem;
-  padding: .25rem .55rem; border: 1px solid var(--line); border-radius: .3rem;
-  color: var(--color-ink); background: var(--color-surface-sunken); font-size: .73rem;
-}
-.album-actions button:disabled { opacity: .52; }
 @container character-frame (max-width: 32rem) {
   .album-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
