@@ -48,6 +48,7 @@ import { ArcherSprite } from './ArcherSprite';
 import { ShieldmaidenSprite } from './ShieldmaidenSprite';
 import { TownCrossbowmanSprite } from './TownCrossbowmanSprite';
 import { RogueSprite } from './RogueSprite';
+import { PriestSprite } from './PriestSprite';
 import { regionalSpriteOf } from '../../../content/regionalSprites';
 import { RegionalAttack } from './RegionalAttack';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
@@ -1622,6 +1623,7 @@ export const HeroFigure = (props: HeroFigureProps) => {
   if (props.heroId === 'squire') return <div className="relative size-full"><SquireSprite action={props.action} /></div>;
   if (props.heroId === 'shieldmaiden') return <div className="relative size-full"><ShieldmaidenSprite action={props.action} /></div>;
   if (props.heroId === 'rogue') return <div className="relative size-full"><RogueSprite action={props.action} /></div>;
+  if (props.heroId === 'priest') return <div className="relative size-full"><PriestSprite action={props.action} /></div>;
   if (props.heroId === 'townCrossbowman') return <TownCrossbowmanSprite action={props.action} />;
   const src = regionalSpriteOf(props.heroId);
   return src
