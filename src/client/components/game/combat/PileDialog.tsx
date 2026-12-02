@@ -34,6 +34,7 @@ export type PileDialogProps = {
   groupByRarity?: boolean | undefined;
   preserveOrder?: boolean | undefined;
   focusCloseOnOpen?: boolean;
+  compact?: boolean;
   pile: CardBrowserView;
   /** The pile's cards, top of the pile last (engine order). */
   cards: readonly CardId[];
@@ -105,6 +106,7 @@ export const PileDialog = ({
   showCardPower = false,
   groupByRarity = false,
   focusCloseOnOpen = false,
+  compact = false,
   killsThisTurn,
   usesSpent,
   followUpReady,
@@ -164,6 +166,7 @@ export const PileDialog = ({
         role="dialog"
         inert={inspected !== null}
         aria-modal="true"
+        data-compact={compact || undefined}
         aria-label={title}
         className="pile-dialog flex max-h-full w-full flex-col rounded-lg bg-surface ring-1 ring-edge shadow-[0_10px_30px_rgb(0_0_0/0.6)]"
         onClick={(event) => event.stopPropagation()}
@@ -229,7 +232,7 @@ export const PileDialog = ({
           className="pile-inspector absolute inset-0 flex flex-col items-center justify-center gap-4 overflow-auto bg-black/90 p-4"
           onClick={event => { event.stopPropagation(); setInspected(null); }}>
           <div className="pile-inspector-card" onClick={event => event.stopPropagation()}>
-            <CardView cardId={inspected} size="offer" usesSpent={spentFor(inspected)}
+            <CardView cardId={inspected} isPreview size="offer" usesSpent={spentFor(inspected)}
               attacker={attacker} killsThisTurn={killsThisTurn} followUpReady={followUpReady} />
           </div>
           <button ref={backButton} type="button" className="rounded-full bg-surface-raised px-5 py-2 text-sm font-bold text-ink ring-1 ring-edge">

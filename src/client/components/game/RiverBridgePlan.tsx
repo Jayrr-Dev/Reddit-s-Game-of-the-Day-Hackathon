@@ -2,9 +2,8 @@
 import { useId } from 'react';
 import type { AreaMapNode } from '../../../shared/game/areaMap';
 import { MapTrail } from './MapTrail';
-import { CurioLandmark } from './CurioLandmark';
 import { RegionalLocalArt } from './RegionalLocalArt';
-import type { OutdoorEdge } from './outdoorRouteLayout';
+import type { OutdoorEdge } from '../../../shared/game/outdoorRouteLayout';
 import { OUTDOOR_AREA_EXIT } from '../../../shared/game/roadsideCurios';
 
 const BANK = 'M-30 225C126 191 256 235 395 220S661 172 830 213L830 342C692 307 565 363 402 337S141 313-30 353Z';
@@ -54,7 +53,7 @@ export function RiverBridgePlan({ nodes, edges, active, region, map }: {
     <g className="village-forward-network bridge-forward-network">
       {edges ? edges.map(edge => <MapTrail key={edge.id} id={edge.id} path={edge.path}
         closed={edge.room && nodes.find(node => node.id === edge.room?.id)?.closed}
-        active={edge.room !== undefined && active !== undefined && edge.room.room === active.room && edge.room.battle === active.battle} />)
+        active={active !== undefined && edge.target?.x === active.x && edge.target?.y === active.y} />)
         : <><MapTrail id="bridge-approach" path={'M400 430V'+OUTDOOR_AREA_EXIT.y*4.2}/>
           {rooms.map(node => <MapTrail key={node.id} id={'bridge-'+node.id} path={route(node)} closed={node.closed} />)}</>}
     </g>
@@ -65,13 +64,5 @@ export function RiverBridgePlan({ nodes, edges, active, region, map }: {
     <path d="M369 204l7 13v126l-7 15m62-154-7 13v126l7 15" fill="none" stroke="#e0ceaa" strokeWidth="3"/>
     <path className="bridge-deck-route" d="M400 359V203"/>
     {[212,248,282,316,351].map(y => <g key={y} fill="#b8a88a" stroke="#625443" strokeWidth="1"><rect x="370" y={y} width="8" height="6" rx="1"/><rect x="422" y={y} width="8" height="6" rx="1"/></g>)}
-    {rooms.filter(node => node.label !== 'Curio' && node.id.startsWith('roadside-')).map(node => <CurioLandmark key={node.id} type="healer"
-      x={node.x * 8 + 29} y={node.y * 4.2 - 1} closed={node.closed}/>)}
-    {rooms.filter(node => node.label !== 'Curio' && node.fork !== undefined).map(node => <g key={node.id} data-closed={node.closed || undefined}
-      transform={'translate('+node.x*8+' '+(node.y*4.2-19)+')'} className="bridge-landmark">
-      <ellipse cx="3" cy="6" rx="22" ry="6"/>
-      {node.destination?.heal ? <><path fill="#8f8066" d="M-18 2h36l-3 5h-30Z"/><path fill="#c7b397" d="M-13 2v-14L0-24l13 12V2Z"/><path fill="#66614a" d="M-16-12 0-27l16 15-3 2L0-21l-13 11Z"/><path fill="#514438" d="M-4 2v-7a4 4 0 0 1 8 0v7Z"/><path fill="none" stroke="#e2c47a" d="M0-18v5m-2-3h4"/></>
-        : <><path fill="#a48b65" d="M-18-12h36V4h-36Z"/><path fill="#635444" d="M-22-12l7-12h30l7 12-4 2h-36Z"/><path fill="none" d="M-13-15h26m-26 9h26m-21 0V2m16-8v8"/><path fill="#684933" d="M-4 4v-9h8v9Z"/></>}
-    </g>)}
   </svg>;
 }

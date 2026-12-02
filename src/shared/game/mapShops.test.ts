@@ -9,15 +9,21 @@ const version = MAP_VISITS_CONQUEST_VERSION;
 const dailyKey = 'sin-shop-regression';
 const visit = (room: number) => ({ type: 'areaCamp', choice: 'explore', room, chooseReward: true, eventLibrary: true, shopMap: true } as const);
 
-void test('either first main route in every region has an optional shared shop before the boss', () => {
+void test('first main routes offer an optional shop except the authored village patrol route', () => {
   for (const [region] of REGION_NAMES.entries()) {
     const stop = region * STOPS_PER_REGION + 1;
-    const seed = { dailyKey, stop, attempt: 0, version };
+    const seed = { dailyKey, stop, attempt: 0, version, authoredVillage: true };
     for (const route of [0, 1] as const) {
       for (const [option, entry] of conquestStops(dailyKey, stop, route, version).entries()) {
         const site = entry.site!;
         const battles = buildAreaBattles(site, dailyKey, stop, option, version);
         const shop = guaranteedShop(site, battles, seed);
+        if (battles.some(battle => battle.villageStage === 'patrol')) {
+          assert.equal(guaranteedShop(site, battles, { ...seed, authoredVillage: false })?.room, GUARANTEED_SHOP_ROOM);
+          assert.equal(shop, undefined, site.name);
+          assert.equal(bonusShop(site, battles, seed), undefined, site.name);
+          continue;
+        }
         assert.equal(shop?.room, GUARANTEED_SHOP_ROOM, site.name);
         assert.equal(shop?.battle, battles.length - 1, site.name);
         assert.equal(bonusShop(site, battles, seed), undefined, site.name);

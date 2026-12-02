@@ -4,8 +4,8 @@ import './fantasyFrame.css';
 import './itemInfoPopover.css';
 
 /** Nearby item details, with native light-dismiss and Escape. */
-export function ItemInfoPopover({ anchor, title, children, onDismiss }: {
-  anchor: HTMLElement; title: string; children: ReactNode; onDismiss: () => void;
+export function ItemInfoPopover({ anchor, title, children, onDismiss, preferAbove = false }: {
+  anchor: HTMLElement; title: string; children: ReactNode; onDismiss: () => void; preferAbove?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -26,7 +26,10 @@ export function ItemInfoPopover({ anchor, title, children, onDismiss }: {
       const below = spot.bottom + 8;
       const above = spot.top - height - 8;
       node.style.left = Math.max(left, Math.min(right - width, spot.right - width / 2)) + 'px';
-      node.style.top = Math.max(top, Math.min(bottom - height, below + height <= bottom || above < top ? below : above)) + 'px';
+      const fitsAbove = above >= top;
+      const fitsBelow = below + height <= bottom;
+      const useAbove = fitsAbove && (preferAbove || !fitsBelow);
+      node.style.top = Math.max(top, Math.min(bottom - height, useAbove ? above : below)) + 'px';
     };
     place();
     window.addEventListener('resize', place);
@@ -36,7 +39,7 @@ export function ItemInfoPopover({ anchor, title, children, onDismiss }: {
       window.removeEventListener('scroll', place, true);
       if (node.matches(':popover-open')) node.hidePopover();
     };
-  }, [anchor]);
+  }, [anchor, preferAbove]);
   useEffect(() => {
     const node = panel.current;
     const close = (event: Event) => {

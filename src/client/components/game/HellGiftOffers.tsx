@@ -1,0 +1,121 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { equipmentItem } from '../../../shared/game/equipmentCatalog';
+import { HELL_ARTIFACTS, hellGiftCategory, hellGiftOffers, type HellArtifactId } from '../../../shared/game/hellArtifacts';
+import type { CardId } from '../../../shared/game/cards';
+import { CardView } from './CardView';
+import { ArtifactIllustration } from './ArtifactIllustration';
+import { EquipmentRules } from './EquipmentRules';
+import { hellGiftArt, HellGiftSeal } from './HellGiftSeal';
+import './hellGiftOffers.css';
+
+type Offer = (typeof HELL_ARTIFACTS)[number] | ReturnType<typeof hellGiftOffers>[number];
+type Item = NonNullable<ReturnType<typeof equipmentItem>>;
+type Preview = { cards: readonly CardId[] } | { item: Item; gift: HellArtifactId };
+
+/** Read the same card or equipment definition the player will actually receive. */
+export function previewFor(offer: Offer): Preview | undefined {
+  if ('cards' in offer) return { cards: offer.cards };
+  if ('card' in offer) return { cards: [offer.card] };
+  const item = 'item' in offer ? equipmentItem(offer.item) : undefined;
+  return item ? { item, gift: offer.id } : undefined;
+}
+
+/** Only explicit costs and removal conditions are marked as drawbacks. */
+export function GiftEffects({ offer }: { offer: Offer }) {
+  const trade = "price" in offer;
+  const conditional = offer.id === "sloth-oath" || offer.id === "lust-blood-toll";
+  const parts = trade ? offer.detail.split(/(?<=\.) /, 2)
+    : conditional ? offer.detail.split('; ', 2)
+    : 'cards' in offer ? ['Add ' + offer.name + ' to your run deck.'] : [offer.detail];
+  return <span className="hell-gift-effects">
+    {parts.map((text, index) => <span key={text} className="hell-gift-effect" data-drawback={index > 0 || undefined}>
+      <span className="hell-gift-effect-sign" aria-hidden="true">{index === 0 ? "+" : "−"}</span>
+      <span><span className="sr-only">{index === 0 ? "Benefit: " : "Drawback: "}</span>
+        {text.replace(/^[-+−](?=\d)/, "").replace(/^Guard gained -1\.$/, "1 less Guard gained.")}</span>
+    </span>)}
+  </span>;
+}
+
+/** Reuse the real object in both the chooser and the run artifact dialog. */
+export function GiftObject({ preview }: { preview: Preview }) {
+  return 'cards' in preview ? <div className="hell-gift-preview-cards">
+      {preview.cards.map(card => <CardView key={card} cardId={card} size="offer" isPreview />)}
+    </div> : <div className="hell-gift-preview-item">
+      <ArtifactIllustration id={preview.gift} className="hell-gift-preview-art" size={96} />
+      <div>
+        <strong>{hellGiftArt[preview.gift][0]}</strong>
+        <p>{preview.item.rarity} Artifact</p>
+        <EquipmentRules id={preview.item.id} sectioned />
+      </div>
+    </div>;
+}
+
+function GiftPreview({ id, name, preview }: { id: string; name: string; preview: Preview }) {
+  return <div className="hell-gift-preview" id={id} role="region" aria-label={name + " preview"}>
+    <GiftObject preview={preview} />
+  </div>;
+}
+
+/** Pointer and keyboard can explore gifts; clicking pins the preview and selects the offer. */
+export function HellGiftOffers({ offers, themed, selected, onSelect }: {
+  offers: readonly Offer[]; themed: boolean; selected: HellArtifactId | undefined;
+  onSelect: (id: HellArtifactId) => void;
+}) {
+  const prefix = useId();
+  const list = useRef<HTMLUListElement>(null);
+  const [temporary, setTemporary] = useState<HellArtifactId>();
+  const [pinned, setPinned] = useState<HellArtifactId>();
+  const active = temporary ?? pinned;
+
+  useEffect(() => {
+    if (!active) return;
+    const dismiss = () => { setTemporary(undefined); setPinned(undefined); };
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !list.current?.contains(event.target)) dismiss();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) dismiss();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [active]);
+
+  return <ul className="sin-artifact-list" ref={list}>
+    {offers.map(offer => {
+      const category = hellGiftCategory(offer);
+      const [name] = hellGiftArt[offer.id];
+      const preview = previewFor(offer);
+      const open = Boolean(preview && active === offer.id);
+      const id = prefix + '-' + offer.id;
+      const clearTemporary = () => setTemporary(current => current === offer.id ? undefined : current);
+      return <li className="hell-gift-option" key={offer.id}
+        onPointerEnter={event => {
+          if (event.pointerType === 'mouse') setTemporary(preview ? offer.id : undefined);
+        }}
+        onPointerLeave={clearTemporary}
+        onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) clearTemporary();
+        }}>
+        <button type="button" className="sin-artifact" aria-pressed={selected === offer.id}
+          aria-expanded={preview ? open : undefined} aria-controls={open ? id : undefined}
+          onFocus={event => {
+            if (preview && event.currentTarget.matches(':focus-visible')) setTemporary(offer.id);
+          }}
+          onClick={() => {
+            onSelect(offer.id);
+            setTemporary(undefined);
+            setPinned(current => preview && current !== offer.id ? offer.id : undefined);
+          }}>
+          <span className="sin-artifact-icon" style={{ color: offer.color }}>{category === "Item" ? <ArtifactIllustration id={offer.id} className="hell-gift-object-thumb" size={29} /> : <HellGiftSeal gift={offer.id} />}</span>
+          <span><strong>{name}{themed && <span className="sin-artifact-kind">{category === "Item" ? "Artifact" : category}</span>}</strong>
+            <GiftEffects offer={offer} /></span>
+        </button>
+        {open && preview && <GiftPreview id={id} name={name} preview={preview} />}
+      </li>;
+    })}
+  </ul>;
+}

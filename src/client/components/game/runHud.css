@@ -7,6 +7,7 @@
 .run-map-content { position: relative; flex: 1; display: flex; min-height: 0; width: 100%; isolation: isolate; }
 .run-map-content > * { flex: 1; min-height: 0; }
 .run-map-content > .run-world-overlay { z-index: 3; }
+.run-world-overlay > .conquest-map { flex: 1; min-width: 0; min-height: 0; }
 .run-map-content .local-area-map { min-width: 0; }
 .run-hud .run-hud-progress { display: inline-flex; gap: .42rem; align-items: center; }
 .run-hud-progress > span { display:inline-flex; align-items:center; gap:.17rem; font-weight:750; }
@@ -39,3 +40,9 @@
   .run-hud-progress svg { width:14px; height:14px; }
 }
 @media(max-width: 380px) { .run-hud-progress .run-hud-stop { display:none; } .run-hud .run-hud-vitals { gap:.16rem; } }
+
+/* Keep the admin reset within the game viewport, outside the combat controls. */
+button.admin-run-reset {
+  position: fixed; bottom: max(.5rem, env(safe-area-inset-bottom)); right: max(.5rem, env(safe-area-inset-right)); z-index: 95;
+  width: auto; min-height: 44px; padding-inline: .65rem;
+}

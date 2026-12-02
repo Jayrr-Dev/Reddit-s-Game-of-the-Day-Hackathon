@@ -89,10 +89,10 @@
 }
 
 
-/* One continuous lair behind a two-thirds stage and one-third chooser. */
+/* Align the host and chooser to the first and second third lines. */
 .sin-prelude-content:has(> .sin-opening-layer) {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   min-height: 100%;
   padding: 0;
@@ -112,17 +112,24 @@
   --sin-foot: calc(var(--sin-floor) - 1.2cqh);
 }
 .sin-prelude-content:has(> .sin-opening-layer) > .sin-artifacts {
-  grid-column: 2;
+  grid-column: 2 / -1;
   justify-self: center;
   align-self: center;
-  width: min(28rem, calc(100% - 2rem));
+  width: min(28rem, 31cqw);
   margin: 1rem 0;
   padding: 0;
 }
 .sin-prelude .sin-opening-voice.game-speech-bubble {
   left: calc(var(--sin-layout-x) + clamp(4.75rem, 11cqw, 13rem));
-  bottom: clamp(3rem, calc(var(--sin-foot) + var(--sin-host-height) * var(--voice-y, .71)), calc(100% - 4rem));
-  max-width: min(17rem, calc(33.3333cqw - clamp(4.75rem, 11cqw, 13rem) - 1rem));
+  /* Keep the dialogue above the chooser when their horizontal space overlaps. */
+  bottom: min(calc(100% - 5rem), max(
+    calc(50% + clamp(8.5rem, 16rem - 8cqw, 10rem)),
+    calc(var(--sin-foot) + var(--sin-host-height) * var(--voice-y, .71) - 2rem)
+  ));
+  transform: none;
+  --sin-opening-voice-limit: min(19rem, calc(39.3333cqw - clamp(4.75rem, 11cqw, 13rem) - 1rem));
+  min-width: min(14.625rem, var(--sin-opening-voice-limit));
+  max-width: var(--sin-opening-voice-limit);
 }
 
 @container (max-width: 760px) {

@@ -80,7 +80,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
         onClick={() => { setSelected(null); onRefresh(); }}>Refresh ({refreshes})</Button>}
     </div>
     {count > 0 && <DraftedCardRow cards={draft.cards} />}
-    {count === 0 && inspect && <PileDialog pile="deck" titleOverride={inspect.name + ' starting cards'}
+    {count === 0 && inspect && <PileDialog compact pile="deck" titleOverride={inspect.name + ' starting cards'}
       cards={[...inspect.cards]} attacker={attacker} killsThisTurn={0} usesSpent={{}} onClose={() => setInspect(null)} />}
   </main>;
 }

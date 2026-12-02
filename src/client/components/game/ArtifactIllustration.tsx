@@ -1,0 +1,8 @@
+import type { HellArtifactId } from '../../../shared/game/hellArtifacts';
+
+const images = import.meta.glob('../../assets/artifacts/*.svg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+/** The relic artwork is separate from the permanent equipment art it borrows rules from. */
+export function ArtifactIllustration({ id, className, size }: { id: HellArtifactId; className: string; size: number }) {
+  return <img src={images['../../assets/artifacts/' + id + '.svg']} alt='' className={className} width={size} height={size} />;
+}

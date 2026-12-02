@@ -14,30 +14,7 @@
   background: #1c3028; color: #e4d4ad; font: 700 .72rem var(--font-display);
   white-space: nowrap; pointer-events: none;
 }
-.village-market-label {
-  position: absolute; z-index: 2; transform: translate(-50%,-50%); white-space: nowrap;
-  color: #382719; font: 750 .8rem var(--font-display); text-shadow: 0 1px #eddbac;
-}
-.village-market-button {
-  position: absolute; left: calc(100% + 2px); top: 50%; transform: translateY(-50%);
-  width: 44px; height: 44px; display: grid; place-items: center start; cursor: pointer;
-  color: #513621; padding-left: .17rem;
-}
-.village-market-button > span {
-  display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 50%;
-  font: italic 750 .72rem/1 Georgia, serif; background: #ebd3a0;
-}
-.village-market-button:hover > span, .village-market-button[aria-expanded='true'] > span { background: #fbdfaa; }
-.village-market-button:focus-visible { outline: 2px solid #f0cb8a; outline-offset: 3px; }
-.village-market-options { display: grid; gap: .2rem; padding: .25rem 0; }
-.village-market-options button {
-  min-height: 38px; display: flex; align-items: center; justify-content: space-between;
-  gap: .45rem; text-align: left; border: 1px solid #a383535c; border-radius: .25rem;
-  background: #30242d; color: #f8e1b5; padding: .25rem .4rem; cursor: pointer;
-}
-.village-market-options button:hover { background: #49372e; }
-.village-market-options button small { color: #e4ba7d; }
-.local-area-map[data-village-forward] .local-area-chart { min-height: min(425px, 66dvh); }
+.local-area-map[data-village-forward][data-terrain='village'] .local-area-chart { min-height: min(425px, 66dvh); }
 .village-forward-network [data-active] .village-trail-guide { stroke: #743b23; stroke-width: 2px; opacity: 1; }
 .village-forward-network [data-closed] .village-trail-guide { opacity: .23; }
 .local-area-map[data-village-forward] .local-area-pin[data-status='Closed'] > small { display: none; }
@@ -111,12 +88,12 @@
 .local-area-map[data-route-diagram] .wraith-map-pin img { width: 29px; height: 29px; }
 @media (max-width: 440px) { .local-area-header > button.local-area-help > span:last-child { display: none; } }
 
+.local-area-map[data-terrain='village'] { --village-active-trail: #28558f; --village-active-glow: #a1d8ff; }
+
 /* The village is a close-up of the world atlas, not a separate board style. */
 .local-area-map[data-terrain='village'] .local-area-chart {
   container-type: size; isolation: isolate; margin: 0; border: 0; border-radius: 0;
 }
-.village-plan .village-grass { stroke: #815c3c; opacity: .23; stroke-width: .45; }
-.village-atlas-contours { fill: none; stroke: #755b43; stroke-width: .9; opacity: .52; }
 .village-atlas-neatline { fill: none; stroke: #674b36; stroke-width: .75; opacity: .65; }
 .village-plan .village-stream-bank { stroke: #f3d6a0; stroke-width: 24; }
 .village-plan .village-stream { stroke: #507977; stroke-width: 19; }
@@ -135,7 +112,7 @@
 .local-area-map[data-terrain='village'] .local-area-pin:is(:hover, [aria-pressed='true']) .local-area-pin-icon {
   outline: 2px solid #ffe3a1; outline-offset: 1px;
 }
-.local-area-map[data-terrain='village'] :is(.local-area-pin > span:last-of-type, .local-area-door-button > span:last-child, .village-market-label, .village-route-terminal) {
+.local-area-map[data-terrain='village'] :is(.local-area-pin > span:last-of-type, .local-area-door-button > span:last-child, .village-route-terminal) {
   background: none; padding: 0; border: 0; color: #fff0d0;
   font: 780 clamp(.58rem, 1.8cqw, 1rem)/1.08 var(--font-display, Georgia, serif);
   -webkit-text-stroke: 2px #21160e; paint-order: stroke fill;
@@ -148,16 +125,16 @@
   bottom: 5%; left: 4%; color: #644632; z-index: 1; width: clamp(1.25rem, 5.4cqw, 3.2rem);
 }
 
-/* Only ink dots mark the village routes; keep state and graph geometry intact. */
+/* Use one borderless ink stroke for each village route. */
 .village-plan :is(.village-side-path-edge, .village-side-path, .village-street-shadow, .village-street, .village-route-emphasis) { display: none; }
 .village-plan :is(.village-trail-guide, .village-forward-network .village-trail-guide) {
-  stroke: #674b36; stroke-width: 3.7px; stroke-dasharray: 1 6; stroke-linecap: round; opacity: .86;
+  stroke: #674b36; stroke-width: 4.5px; stroke-dasharray: none; stroke-linecap: round; opacity: .86;
 }
-.village-plan [data-active] .village-trail-guide { stroke: #854523; stroke-width: 4.3px; opacity: 1; }
+.village-plan [data-active] .village-trail-guide { stroke: var(--village-active-trail); stroke-width: 5.5px; opacity: 1; filter: none; }
 .village-plan [data-closed] .village-trail-guide { opacity: .35; }
 .local-area-map[data-terrain='village'] .local-area-door-trail path:first-child { display: none; }
 .local-area-map[data-terrain='village'] .local-area-door-trail path:last-child {
-  stroke: #674b36; stroke-width: 3.7px; stroke-dasharray: 1 6; vector-effect: non-scaling-stroke;
+  stroke: #674b36; stroke-width: 4.5px; stroke-dasharray: none; stroke-linecap: round; vector-effect: non-scaling-stroke;
 }
 
 .local-area-map[data-terrain='village'] :is(.local-area-pin, .local-area-door-button) {
@@ -181,7 +158,7 @@
 .local-area-map[data-terrain='village'] :is(.local-area-pin-icon, .local-area-door-icon) svg {
   width: 57%; height: 57%; stroke-width: 1.4;
 }
-.local-area-map[data-terrain='village'] :is(.local-area-pin > span:last-of-type, .local-area-door-button > span:last-child, .village-market-label, .village-route-terminal) {
+.local-area-map[data-terrain='village'] :is(.local-area-pin > span:last-of-type, .local-area-door-button > span:last-child, .village-route-terminal) {
   font: 780 clamp(.62rem, 2cqw, 1.09rem)/1.06 var(--font-display, Georgia, serif);
   -webkit-text-stroke: 2.5px #140e0b;
   text-shadow: 0 2px 2px #140e0b, 1px 1px 0 #140e0b, -1px 1px 0 #140e0b;
@@ -192,3 +169,42 @@
 .local-area-map[data-terrain='village'] .local-area-door-button > span:last-child {
   top: calc(50% + var(--village-seal-size) / 2 + 3px);
 }
+
+/* The illustration is the map pin; the label does not shift the trail anchor. */
+.local-area-map[data-village-forward][data-terrain='village'] .local-area-pin[data-building-art] {
+  transform: translate(-50%, -50%); width: max-content; padding: 0;
+}
+.village-stop-art { display: block; width: clamp(34px, 5.3cqw, 90px); height: auto; }
+.local-area-pin[data-fork] .village-stop-art { width: clamp(31px, 3.2cqw, 55px); }
+.local-area-map[data-village-forward][data-terrain='village'] .local-area-pin[data-building-art] > span:last-of-type {
+  position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: none;
+}
+.local-area-map[data-village-forward][data-terrain='village'] .local-area-pin[data-building-art][data-kind='curio'] > span:last-of-type {
+  top: calc(50% + clamp(11px, 1.15cqw, 20px) + 2px);
+}
+.local-area-pin[data-building-art]:is(:hover, [aria-pressed='true']) .village-stop-art {
+  filter: drop-shadow(0 0 3px var(--village-active-glow));
+}
+
+/* Keep the encounter and exit glyphs, without the round village medallions. */
+.local-area-map[data-village-forward][data-terrain='village'] .local-area-chart :is(.local-area-pin-icon, .local-area-door-icon) {
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+  color: #513420; outline: none;
+}
+.local-area-map[data-village-forward][data-terrain='village'] .local-area-chart :is(.local-area-pin-icon, .local-area-door-icon) svg {
+  width: 80%; height: 80%; filter: drop-shadow(0 0 1px #fff0cc);
+}
+.local-area-map[data-village-forward][data-terrain='village'] .local-area-chart :is(.local-area-pin, .local-area-door-button):is(:hover, [aria-pressed='true']) :is(.local-area-pin-icon, .local-area-door-icon) {
+  color: var(--village-active-trail); outline: none; filter: drop-shadow(0 0 3px var(--village-active-glow));
+}
+
+/* Highlight the stop itself on keyboard focus, not the button's bounds. */
+.local-area-map[data-village-forward] .local-area-chart :is(.local-area-pin, .local-area-door-button):focus-visible {
+  outline: none;
+}
+.local-area-map[data-village-forward] .local-area-chart :is(.local-area-pin, .local-area-door-button):focus-visible :is(.village-stop-art, .local-area-pin-icon, .local-area-door-icon) {
+  filter: drop-shadow(0 0 2px var(--village-active-glow)) drop-shadow(0 0 3px var(--village-active-glow));
+}
+
+.local-area-map[data-village-forward] .local-area-door-button[data-passage='next'] > span:last-child { white-space: nowrap; max-width: none; }

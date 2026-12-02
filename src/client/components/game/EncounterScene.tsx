@@ -2,11 +2,11 @@ import { useId, type ReactNode } from 'react';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import './encounterScene.css';
 
-export function EncounterScene({ title, kicker = 'Encounter', art, description, result, children }: {
-  title:string; kicker?:string; art:ReactNode; description?:ReactNode; result?:ReactNode; children?:ReactNode;
+export function EncounterScene({ title, kicker = 'Encounter', art, description, result, children, fullBleed = false }: {
+  title:string; kicker?:string; art:ReactNode; description?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean;
 }) {
   const titleId = useId();
-  return <section className="encounter-scene" aria-labelledby={titleId}>
+  return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} aria-labelledby={titleId}>
     <div className="encounter-illustration">{art}</div>
     <div className="encounter-side">
       <div className="encounter-copy">

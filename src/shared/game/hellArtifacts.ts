@@ -18,9 +18,11 @@ type GiftEffect =
   | { effect: 'buff'; stat: BorrowedStat; amount: number }
   | { effect: 'health'; amount: number }
   | { effect: 'gold'; amount: number }
+  | { effect: 'spoils'; bonuses: HellGiftRewardBonuses }
   | { effect: 'card'; cards: readonly CardId[] };
 type Gift<ID extends string = string> = { id: ID; name: string; detail: string; icon: GiftIcon; color: string } & GiftEffect;
 type OfferCategory = 'Item' | 'Buff' | 'Card';
+type HellGiftRewardBonuses = { legendaryPoints?: number; battleGoldPercent?: number; cardChoices?: number };
 
 const steel = '#e4c58f', venom = '#b4d58d', blood = '#f29a9b', spell = '#d1b2ec', frost = '#a9d1ea', gold = '#efd080';
 const item = <ID extends string>(id: ID, gear: ProductionEquipmentId, detail: string, icon: GiftIcon, color: string) =>
@@ -38,7 +40,10 @@ const cards = <ID extends string>(id: ID, ids: readonly [CardId, ...CardId[]], c
     detail: ids.length === 1 ? 'Add this card to your run deck.' : 'Add both cards to your run deck.',
     icon: 'cards', color, effect: 'card', cards: ids } as const);
 
-/** Three items, three blessings, and three Rare-or-better card gifts per host. */
+const spoils = <ID extends string>(id: ID, name: string, detail: string, bonuses: HellGiftRewardBonuses, icon: GiftIcon) =>
+  ({ id, name, detail, bonuses, icon, color: gold, effect: 'spoils' } as const);
+
+/** Items, blessings and Rare-or-better card gifts, with extra reward blessings from Greed. */
 export const HELL_GIFT_POOLS = {
   pride: [
     item('pride-edge-medal', 'vr-a017', 'Equip for +15% Sharp damage.', 'sword', steel),
@@ -61,6 +66,9 @@ export const HELL_GIFT_POOLS = {
     cards('greed-rations', ['fieldRation'], gold),
     cards('greed-hand', ['steadyHand'], gold),
     cards('greed-stock', ['blackwoodSalvo', 'ridgeburst'], gold),
+    spoils('greed-collector-eye', "Collector's Eye", '+5 percentage points to Legendary odds in rolled battle card rewards.', { legendaryPoints: 5 }, 'eye'),
+    spoils('greed-gilded-dividend', 'Gilded Dividend', 'Earn 30% more Gold from battle victories.', { battleGoldPercent: 30 }, 'crown'),
+    spoils('greed-house-advantage', 'House Advantage', 'See 1 extra card to choose from at battle rewards.', { cardChoices: 1 }, 'cards'),
   ],
   lust: [
     item('lust-blood-band', 'vr-r009', 'Equip for +2 Bleed on existing applications.', 'drop', blood),
@@ -136,8 +144,9 @@ export function hellGiftCategory(artifact: LegacyGift | ThemedGift): OfferCatego
 }
 
 /** Roll distinct, eligible gifts from the host’s nine options. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = []): readonly ThemedGift[] {
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true): readonly ThemedGift[] {
   const eligible = HELL_GIFT_POOLS[pickHellHost(seed)].filter(gift =>
+    (expandedGreed || gift.effect !== 'spoils') &&
     (gift.effect !== 'item' || !ownedItems.includes(gift.item)) &&
     (gift.effect !== 'card' || gift.cards.every(card => !deck.includes(card))));
   const [ordered] = shuffle(hashSeed('conquest-gift:' + seed), eligible);
@@ -149,6 +158,12 @@ export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [],
 /** Use the same seed on the chooser and on action replay, never a client-provided run ID. */
 export const hellGiftSeed = (run: { dailyKey: string; attempt: number; hellGiftKey?: string }) =>
   run.dailyKey + ':' + (run.hellGiftKey ?? run.attempt);
+
+/** Greed's reward blessings are read from the accepted run artifact, not equipment. */
+export function hellGiftRewardBonuses(artifacts: readonly HellArtifactId[] | undefined): HellGiftRewardBonuses {
+  const artifact = artifacts?.[0] ? getRunArtifact(artifacts[0]) : undefined;
+  return artifact && 'effect' in artifact && artifact.effect === 'spoils' ? artifact.bonuses : {};
+}
 
 /** Supply the opening blessing to each new combat as part of the normal stat pipeline. */
 export function hellGiftStats(artifacts: readonly HellArtifactId[] | undefined): BorrowedStats | undefined {

@@ -54,3 +54,23 @@
   .encounter-illustration::after { background: linear-gradient(transparent 63%,#191319 100%); }
   .encounter-side { gap: .88rem; padding: .75rem max(.8rem,4vw) 1.1rem; justify-content: start; }
 }
+
+/* Area arrival uses the whole scene rather than a split illustration panel. */
+.encounter-scene[data-full-bleed] {
+  position: relative; isolation: isolate; display: grid;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+.encounter-scene[data-full-bleed] .encounter-illustration { position: absolute; inset: 0; z-index: -1; }
+.encounter-scene[data-full-bleed] .encounter-illustration::after {
+  background: linear-gradient(0deg, #191319 0%, #191319dd 20%, #19131980 52%, transparent 78%);
+}
+.encounter-scene[data-full-bleed] .encounter-side {
+  grid-row: 2 / -1; place-self: center; width: 100%; padding: 1rem; gap: 1rem;
+}
+.encounter-scene[data-full-bleed] .encounter-copy h1 { font-size: clamp(1.9rem, 5vw, 4rem); }
+.area-arrival-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .65rem; }
+
+@media (max-height: 425px) {
+  .encounter-scene[data-full-bleed] { grid-template-rows: minmax(0, 1fr); }
+  .encounter-scene[data-full-bleed] .encounter-side { grid-row: 1; }
+}

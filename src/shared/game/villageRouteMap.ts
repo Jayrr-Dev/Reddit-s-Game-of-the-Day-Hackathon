@@ -51,3 +51,15 @@ export function villageRouteLayout(input: readonly AreaMapNode[]): { nodes: Area
   }
   return {nodes, edges};
 }
+
+const samePoint = (a: AreaPoint, b: AreaPoint) => a.x === b.x && a.y === b.y;
+
+/** A preview highlights only the road entering that stop, never the road beyond it. */
+export function villageRouteHighlights(edges: readonly RouteEdge[], nodes: readonly AreaMapNode[], selected?: AreaMapNode): Set<string> {
+  const visited = nodes.filter(node => node.visited);
+  if (!selected) return new Set(edges.filter(edge => visited.some(node => samePoint(edge.to, node))).map(edge => edge.id));
+  const incoming = edges.filter(edge => samePoint(edge.to, selected));
+  const approach = incoming.find(edge => visited.some(node => samePoint(edge.from, node)))
+    ?? incoming.find(edge => edge.building === 1) ?? incoming[0];
+  return new Set(approach ? [approach.id] : []);
+}

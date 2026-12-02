@@ -1,8 +1,8 @@
 /** Small map vignettes: stronger silhouettes with details that still read at map scale. */
-export function CurioLandmark({ type, x, y, closed }: {
-  type: 'healer' | 'cache' | 'cairn'; x: number; y: number; closed?: boolean | undefined;
+export function CurioLandmark({ type, x, y, scale = 1, closed }: {
+  type: 'healer' | 'cache' | 'cairn'; x: number; y: number; scale?: number; closed?: boolean | undefined;
 }) {
-  return <g className="village-payoff" data-closed={closed || undefined} transform={`translate(${x} ${y})`}
+  return <g className="village-payoff" data-closed={closed || undefined} transform={`translate(${x} ${y}) scale(${scale})`}
     fill="none" stroke="#4b382a" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round">
     <ellipse cx="2" cy="0" rx={type === 'cairn' ? 18 : 27} ry="5" fill="#4f5840" opacity=".36" stroke="none" />
     {type === 'cache' ? <>

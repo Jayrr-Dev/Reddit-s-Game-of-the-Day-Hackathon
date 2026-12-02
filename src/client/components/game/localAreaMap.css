@@ -263,7 +263,6 @@
   stroke: #7f3d24; stroke-width: 2.4; opacity: 1;
 }
 .village-route-emphasis { fill: none; stroke: #f4d8a8; stroke-width: 6; opacity: .9; }
-.village-doorstep { fill: #bd9259; stroke: #6a4a32; stroke-width: 1.1; }
 .local-area-popover-content { padding: .6rem .7rem; }
 .local-area-popover-content > small { color: #deb47c; font-size: .73rem; }
 .local-area-popover-content > p { font-size: .83rem; line-height: 1.4; margin-block: .45rem; }
@@ -277,15 +276,6 @@
 .village-payoff .village-grass { opacity: 1; stroke-width: 2; }
 .local-area-map[data-terrain='village'] .local-area-pin .atlas-landmark { visibility: hidden; }
 .local-area-map[data-terrain='village'] .local-area-square { top: 63%; font-size: .7rem; }
-.local-area-map:is([data-terrain='village'], [data-terrain='bridge']) .local-area-pin[data-fork] .local-area-pin-icon,
-.local-area-map:is([data-terrain='road'], [data-terrain='woods'], [data-terrain='peak']) .local-area-pin[data-kind='skirmish'] .local-area-pin-icon {
-  width: clamp(31px, 5vw, 36px);
-  height: clamp(31px, 5vw, 36px);
-  border: 1.5px solid #68432e;
-  box-shadow: 0 1px 3px #3526177a;
-}
-.local-area-map:is([data-terrain='village'], [data-terrain='bridge']) .local-area-pin[data-fork] .local-area-pin-icon svg,
-.local-area-map:is([data-terrain='road'], [data-terrain='woods'], [data-terrain='peak']) .local-area-pin[data-kind='skirmish'] .local-area-pin-icon svg { width: 21px; height: 21px; }
 .local-area-map[data-terrain='village'] .local-area-pin[data-fork] { min-width: 48px; min-height: 48px; }
 .local-area-map[data-terrain='village'] .local-area-pin[data-fork][data-kind='curio'] {
   transform: translate(-50%, calc(-50% + 27px));
@@ -341,3 +331,17 @@
 .local-area-pin[data-visit='shop'] .local-area-pin-icon svg {
   width: 80%; height: 80%;
 }
+
+/* Full-color transparent art for local map markers. */
+:is(.local-area-pin-icon, .local-area-door-icon) > .map-marker-art {
+  display: block; width: 92%; height: 92%; pointer-events: none;
+}
+.local-area-map[data-village-forward] :is(.local-area-pin-icon, .local-area-door-icon) > .map-marker-art {
+  width: 100%; height: 100%;
+}
+
+.local-area-stop-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: .12rem .5rem; }
+.local-area-stop-heading > strong { margin-bottom: 0; }
+.local-area-stop-heading > small { flex: none; color: #deb47c; font-size: .73rem; }
+
+.region-boss-label svg { color: #16110d; stroke-width: 1.9; }

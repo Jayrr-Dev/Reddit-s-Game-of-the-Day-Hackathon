@@ -3,7 +3,7 @@ import { getCard, type CardId } from '../../../../shared/game/cards';
 import { SIN_QUEST_DRAFTS } from '../../../../shared/game/sinQuests';
 import { SIN_CURIO_NAMES, SIN_CURIO_SCENES } from '../../../../shared/game/sinCurios';
 import { CardView } from '../CardView';
-import { CardInspection } from '../CardInspection';
+import { CardZoom } from '../CardZoom';
 import './questLibrary.css';
 
 export function QuestLibrary() {
@@ -49,6 +49,6 @@ export function QuestLibrary() {
         </figure>
       </article>;
     })}
-    {inspected && <CardInspection id={inspected} closeLabel="Back to quests" onClose={() => setInspected(undefined)} />}
+    {inspected && <CardZoom id={inspected} onClose={() => setInspected(undefined)} />}
   </section>;
 }

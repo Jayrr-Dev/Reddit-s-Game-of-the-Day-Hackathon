@@ -42,9 +42,6 @@
 .local-area-floorplan .chamber-path[data-active]:not([data-closed]) .local-area-passage-guide {
   stroke: #633823; stroke-width: 2.4; opacity: 1;
 }
-.village-forward-network [data-edge]:not([data-active], [data-closed]) .village-trail-guide {
-  stroke: var(--atlas-ink, #60432e); stroke-width: 1.8; opacity: .9;
-}
 /* The regional floor plans preserve doorway geometry while changing the architecture. */
 .local-area-floorplan .regional-chamber .local-area-chamber,
 .local-area-floorplan .regional-chamber-inset,

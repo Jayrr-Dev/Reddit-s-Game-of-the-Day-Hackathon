@@ -1,0 +1,16 @@
+.card-zoom {
+  position: fixed; inset: 0; margin: auto; padding: 0; overflow: visible;
+  width: max-content; height: max-content; max-width: none; max-height: none;
+  border: 0; background: transparent;
+}
+.card-zoom::backdrop { background: rgb(12 8 13 / 80%); }
+.card-zoom-face > .card-face {
+  zoom: 2;
+  zoom: max(1, min(2.75, calc((100dvh - 2.75rem) / 10rem), calc((100vw - 2.5rem) / 6.5rem)));
+}
+.card-zoom-dismiss {
+  position: absolute; left: 50%; bottom: calc(100% + .4rem); transform: translateX(-50%); z-index: 1;
+  white-space: nowrap; padding: .25rem .55rem; border-radius: .3rem;
+  background: var(--color-surface); color: var(--color-ink);
+}
+.card-zoom-dismiss:not(:focus-visible) { clip-path: inset(50%); }

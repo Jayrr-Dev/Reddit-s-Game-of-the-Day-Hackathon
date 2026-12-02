@@ -193,6 +193,7 @@ type StoryPreviewOptions = {
   isUnique?: UniqueCheck;
   specialImbues?: boolean;
   offerCount?: number;
+  legendaryPoints?: number;
 };
 
 export type BossCardRarity = Extract<CardRarity, 'epic' | 'legendary'>;
@@ -230,7 +231,7 @@ export function rollStoryPreviewOffers(
   seed: RngState,
   source: StoryRewardSource,
   campaignRegion: number,
-  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount }: StoryPreviewOptions = {}
+  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount, legendaryPoints = 0 }: StoryPreviewOptions = {}
 ): CardId[] {
   const odds = STORY_PREVIEW_CARD_ODDS[source];
   const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
@@ -246,6 +247,13 @@ export function rollStoryPreviewOffers(
   for (let slot = 0; slot < (offerCount ?? OFFER_SIZE); slot += 1) {
     const choices = tiers.filter(({ available }) => available.length).map(item => ({ item, weight: odds[item.rarity] }));
     if (!choices.length) break;
+    const legendary = choices.find(entry => entry.item.rarity === 'legendary');
+    if (legendary && choices.length > 1 && legendaryPoints > 0) {
+      const ordinaryWeight = choices.reduce((sum, entry) => sum + entry.weight, 0) - legendary.weight;
+      const shift = Math.min(ordinaryWeight, (ordinaryWeight + legendary.weight) * legendaryPoints / 100);
+      legendary.weight += shift;
+      for (const entry of choices) if (entry !== legendary) entry.weight *= 1 - shift / ordinaryWeight;
+    }
     const [tier, next] = pickWeighted(current, choices);
     const [id, afterCard] = pickCard(next, tier.available, card => offerWeight(card, starter, skillPicks, campaignRegion));
     offers.push(id);

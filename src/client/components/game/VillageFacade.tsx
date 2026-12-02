@@ -1,6 +1,13 @@
+import { REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
+
 // Three distinct landmarks inspired by vernacular British buildings. These are
 // original map drawings; historical research informed the shapes and materials.
-type Props = { kind: number; x: number; y: number; small?: boolean; closed?: boolean | undefined };
+type Props = { kind: number; x: number; y: number; small?: boolean; scale?: number; closed?: boolean | undefined };
+/** Map both village and regional service rooms to the same facade art. */
+export function villageFacadeKind(room?: number) {
+  return room === REGIONAL_INN_ROOM ? 0 : room === REGIONAL_SMITH_ROOM ? 1 : room ?? 0;
+}
+
 const ink = '#493527';
 const warmGlass = '#b38b54';
 
@@ -38,13 +45,13 @@ function Smithy() {
     <path d="M39-16l13-7V11l-13 8Z" fill="#684a36"/>
     <path d="M14-6v-52h13v50Z" fill="#8d5b49"/>
     <path d="M12-57h17v5H12Zm4 14h8m-8 6h9m-7-13v7" fill="none" stroke="#bd8b6c" strokeWidth="1.1" />
-    <path d="M18-60q-7-6 1-11t-4-10" fill="none" stroke="#d2bdae" strokeOpacity=".6" strokeWidth="2" />
+    <path d="M18-60c-10-6 5-8 0-14s-7-5-4-10m10 17c7-4 2-9 7-13" fill="none" stroke="#d2bdae" strokeOpacity=".85" strokeWidth="3" />
     <path d="M-47-15l17-25 67 2 21 14-18 9Z" fill="#5e4b44" />
     <path d="M-31-37 39-35m-74 4 85 1m-91 5 95 1m-98 6h82" fill="none" stroke="#94735c" strokeWidth="1.05" />
     <path d="M-35-10h68m-68 6h68m-68 6h68m-68 6h68m-68 6h68" fill="none" stroke="#664831" strokeWidth=".9" />
     <path d="M-15 19V-9H18v28Z" fill="#4e352a" />
-    <path d="M-8 15v-10q10-12 18 0v10Z" fill="#c67846" />
-    <path d="M-4 14V7q7-7 10 0v7Z" fill="#efaa55" stroke="none" />
+    <path d="M-8 15v-10q10-12 18 0v10Z" fill="#6c5242" />
+    <path d="M-2 2v13m6-14v14m-10-5h14" fill="none" stroke="#9a775a" strokeWidth=".9" />
     <Window x={-35} y={-3} w={12} h={10}/>
     <path d="M29 18h20l5-4-1 7-10 1-1 6h-9l1-6-5-1Z" fill="#685b50" />
   </>;
@@ -79,8 +86,8 @@ function Cottage({ variant }: { variant: number }) {
   </>;
 }
 
-export function VillageFacade({ kind, x, y, small = false, closed }: Props) {
-  return <g className="village-building" data-closed={closed || undefined} transform={`translate(${x} ${y}) scale(${small ? .39 : .67})`}
+export function VillageFacade({ kind, x, y, small = false, scale = 1, closed }: Props) {
+  return <g className="village-building" data-closed={closed || undefined} transform={`translate(${x} ${y}) scale(${(small ? .39 : .67) * scale})`}
     stroke={ink} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
     {small ? <Cottage variant={Math.floor(x)} /> : kind === 0 ? <Inn /> : kind === 1 ? <Smithy /> : <Shrine />}
   </g>;

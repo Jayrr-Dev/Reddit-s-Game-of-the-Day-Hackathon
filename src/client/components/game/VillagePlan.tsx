@@ -1,31 +1,20 @@
-import { REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
 // --- HAND-INKED VILLAGES ---
 import { useId } from 'react';
 import { hashSeed } from '../../../shared/game/rng';
 import type { villageRouteLayout } from '../../../shared/game/villageRouteMap';
-import { VILLAGE_ROUTE_MARKET } from '../../../shared/game/villageRouteMap';
+import { VILLAGE_ROUTE_MARKET, villageRouteHighlights } from '../../../shared/game/villageRouteMap';
 import type { AreaMapNode } from '../../../shared/game/areaMap';
 
-import { VillageFacade } from './VillageFacade';
+import { VillageFacade, villageFacadeKind } from './VillageFacade';
 import { VillageMarket } from './VillageMarket';
 import { VillageFields } from './VillageFields';
 import { MapTrail } from './MapTrail';
 import { CurioLandmark } from './CurioLandmark';
-import { VAULT_CACHE_ID } from '../../../shared/game/vaultCaches';
-
-/** Paint buildings beside their route stops; the authored pin coordinates never move. */
-function roadsideFacade(node: AreaMapNode, forward: boolean) {
-  const kind = node.room === REGIONAL_INN_ROOM ? 0 : node.room === REGIONAL_SMITH_ROOM ? 1 : node.room ?? 0;
-  const x = node.x * 8;
-  const y = node.y * 4.2;
-  if (!forward) return { kind, x, y: y - 10 };
-  const side = kind === 2 ? -1 : 1;
-  return { kind, x: Math.max(48, Math.min(749, x + side * 59)), y: y - 13 };
-}
 
 /** Fixed village services remain reachable; only the separate side expeditions exclude one another. */
 export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: readonly AreaMapNode[]; name: string; selected?: AreaMapNode | undefined; routeEdges?: ReturnType<typeof villageRouteLayout>['edges'] }) {
   const id = useId();
+  const highlighted = routeEdges && villageRouteHighlights(routeEdges, nodes, selected);
   const variant = hashSeed(name) % 3;
   const services = nodes.filter(node => node.kind === 'building');
   const expeditions = nodes.filter(node => node.kind === 'skirmish');
@@ -54,18 +43,12 @@ export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: read
       : `M${smithy.x} ${smithy.y + 15} ${road.right}`);
   return <svg className="local-area-ink village-plan" data-variant={variant} viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
     <defs>
-      <radialGradient id={id + '-paper'} cx="51%" cy="43%" r="75%">
-        <stop stopColor="#f3dfb5"/><stop offset=".62" stopColor="#e1bd88"/><stop offset="1" stopColor="#ad8055"/>
-      </radialGradient>
-      <pattern id={id} width="29" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(8)">
-        <path d="M0 2h8m7 0h11M6 8h13m6 0h4" className="village-grass"/>
+      <pattern id={id} width="22" height="17" patternUnits="userSpaceOnUse">
+        <path d="m3 9 2-4 2 4m8 5 2-4 2 4" className="village-grass"/>
       </pattern>
     </defs>
-    <path fill={'url(#' + id + '-paper)'} d="M0 0h800v420H0Z"/>
+    <path className="village-ground" d="M0 0h800v420H0Z"/>
     <path fill={'url(#' + id + ')'} d="M0 0h800v420H0Z"/>
-    <g className="village-atlas-contours">
-      <path d="M82 47q49-22 91-20t72 11m-130 18q37-15 78-12m-72 22q27-9 51-7M488 44q63-25 127-21t98 18m-188 14q46-15 104-10m-85 19q32-10 60-8M58 300q60-26 121-13m-103 27q45-17 79-12M631 298q53-19 110-15m-87 27q33-11 79-11M110 389q60-18 131-11m327 10q66-18 118-6"/>
-    </g>
     <path className="village-stream-bank" d={stream}/><path className="village-stream" d={stream}/>
     <path className="village-water-ink" d="M2 69q30 8 16 52M16 208q-7 34 8 55m-1 83q9 29-6 52"/>
     <rect className="village-atlas-neatline" x="5" y="5" width="790" height="410" rx="3"/>
@@ -74,8 +57,7 @@ export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: read
       {routeEdges.map(edge => {
         const closed = nodes.some(node => node.closed && ((node.kind === 'building' && node.room === edge.building)
           || (edge.room !== undefined && node.room === edge.room && node.fork === edge.fork)));
-        const active = !closed && (selected?.id === edge.id || (edge.fork !== undefined && selected?.fork === edge.fork && selected.room === edge.room)
-          || nodes.some(node => node.kind === 'building' && node.room === edge.building && node.visited));
+        const active = !closed && highlighted?.has(edge.id);
         const a = {x:edge.from.x*8,y:edge.from.y*4.2};
         const b = {x:edge.to.x*8,y:edge.to.y*4.2};
         const midX = (a.x+b.x)/2;
@@ -94,7 +76,7 @@ export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: read
         <path className="village-trail-guide" d={`${approach} ${highlight}`} vectorEffect="non-scaling-stroke" />
       </g>}
     </g>}
-    <g transform={routeEdges ? `translate(0 ${VILLAGE_ROUTE_MARKET.y*4.2-241})` : undefined}><VillageMarket /></g>
+    <g transform={routeEdges ? `translate(0 ${VILLAGE_ROUTE_MARKET.y*4.2-241})` : undefined}><g transform="translate(400 241) scale(.5) translate(-400 -241)"><VillageMarket /></g></g>
     {variant === 0 && <g className="village-windmill" transform="translate(635 362)"><path className="village-wall" d="M-13 14l5-45h15l8 45Z"/><path className="village-roof" d="m-15-31 15-17 15 17Z"/><path className="village-timber" d="m-25-48 50 36m-50 0 50-36"/><path className="village-sign" d="m-25-48 8-4 16 19-7 4Zm50 36-8 4L1-27l7-4Zm0-36 4 8L9-24l-4-7ZM-25-12l-4-8 20-16 4 7Z"/></g>}
     {variant === 1 && <g className="village-orchard">{[625,655,685].map(x => <g key={x} transform={'translate(' + x + ' 360)'}><path className="village-timber" d="M0 17V-4"/><circle className="village-orchard-crown" cy="-7" r="16"/><circle className="village-sign" cx="-6" cy="-7" r="3"/><circle className="village-sign" cx="6" cy="-2" r="3"/></g>)}</g>}
     {variant === 2 && <g className="village-gate-fences" fill="none" strokeLinecap="round">
@@ -117,12 +99,9 @@ export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: read
       const path = `M${startX} ${startY} C${startX + side * 100} ${startY - 1} ${x - side * 37} ${y + 35} ${x} ${y} Q${bend} ${(y + endY)/2} ${endX} ${endY}`;
       return <g className="village-expedition" key={node.id} data-active={selected?.fork === node.fork && selected?.room === node.room || undefined} data-closed={node.closed || undefined}><path className="village-side-path-edge" d={path}/><path className="village-side-path" d={path}/><path className="village-trail-guide" d={path} vectorEffect="non-scaling-stroke" /></g>;
     })}
-    {steps.map(({ node, x, y }) => <circle key={node.id} className="village-doorstep" cx={x} cy={y} r="3.7" />)}
-    {services.map(node => <VillageFacade key={node.id} {...roadsideFacade(node, !!routeEdges)} closed={routeEdges ? node.closed : undefined} />)}
-    {nodes.filter(node => node.kind === 'curio' && (node.fork !== undefined || node.id === VAULT_CACHE_ID)).map(node => <CurioLandmark key={node.id}
-      type={node.destination?.heal ? 'healer' : 'cache'} x={node.x * 8 + (!routeEdges ? 0 : node.id === VAULT_CACHE_ID ? 43 : node.x < 50 ? -43 : 43)}
-      y={node.y * 4.2 + (routeEdges && node.id === VAULT_CACHE_ID ? 100 : -12)} closed={node.closed} />)}
-    {(routeEdges ? [{x:96,y:224},{x:709,y:219},{x:269,y:357},{x:541,y:350}] : [{x:267,y:106},{x:573,y:111},{x:269,y:358},{x:551,y:348}]).map((point,index) => <VillageFacade key={index} {...point} kind={0} small/>)}
+    {!routeEdges && services.map(node => <VillageFacade key={node.id} kind={villageFacadeKind(node.room)} x={node.x * 8} y={node.y * 4.2 - 10} scale={.5} />)}
+    {!routeEdges && nodes.filter(node => node.kind === 'curio' && node.fork !== undefined).map(node => <CurioLandmark key={node.id}
+      type={node.destination?.heal ? 'healer' : 'cache'} x={node.x * 8} y={node.y * 4.2 - 12} scale={.5} closed={node.closed} />)}
     {[{x:76,y:392},{x:778,y:171},{x:740,y:376},{x:331,y:67},{x:528,y:73},{x:771,y:274}]
       .filter(({x,y}) => !nodes.some(node => node.kind === 'curio' && Math.abs(node.x * 8 - x) < 56 && Math.abs(node.y * 4.2 - y) < 55))
       .map(({x,y}) => <g key={x} className="village-tree" transform={'translate(' + x + ' ' + y + ') scale(.72)'}><ellipse cx="7" cy="16" rx="29" ry="12"/><path d="M0 14v-36"/><path d="M-28-5q-9-20 8-29-2-22 24-21 24-6 26 18 19 12 4 31L12 1-7-2Z"/><path d="m-13-17 10-9 10 8m3-18 9 10"/></g>)}

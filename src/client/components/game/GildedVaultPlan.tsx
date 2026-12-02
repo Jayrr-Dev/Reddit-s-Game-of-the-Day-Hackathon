@@ -8,7 +8,7 @@ const PILLARS = [-155, -103, 103, 155];
 const HOARDS = [[-140,-31,1],[-111,18,.86],[128,-24,1.08],[142,19,.84]] as const;
 
 /** Draw Greed’s underground vault around the real encounter and exit markers. */
-export function GildedVaultPlan({ nodes, exit }: { nodes: readonly AreaMapNode[]; exit: AreaPoint }) {
+export function GildedVaultPlan({ nodes, exit, selected }: { nodes: readonly AreaMapNode[]; exit: AreaPoint; selected?: AreaMapNode | undefined }) {
   const id = useId();
   const boss = nodes.find(node => node.id === 'battle-1') ?? nodes.find(node => node.kind === 'battle');
   const guards = nodes.find(node => node.kind === 'battle' && node !== boss);
@@ -28,9 +28,6 @@ export function GildedVaultPlan({ nodes, exit }: { nodes: readonly AreaMapNode[]
     <path d="M0 0h800v420H0Z" fill={'url(#'+id+'cave)'}/>
     <path d="M0 0h258l-52 73-30 81-50 44 22 84-15 55 71 83H0Zm800 0H542l52 73 30 81 50 44-22 84 15 55-71 83h204Z" fill="#191519" stroke="#2a2020" strokeWidth="1.5"/>
     <path d="M57 0 38 102l55 89-20 88 58 74 11 67M93 0 72 99l62 86-35 95 64 72 24 68M743 0l19 102-55 89 20 88-58 74-11 67M707 0l21 99-62 86 35 95-64 72-24 68" fill="none" stroke="#4e3930" strokeWidth="1" opacity=".55"/>
-    <path d={'M400 432V'+exitY} fill="none" stroke="#130f13" strokeWidth="79"/>
-    <path d={'M400 432V'+exitY} fill="none" stroke="#775536" strokeWidth="68"/>
-    <path d={'M400 432V'+exitY} fill="none" stroke="#302421" strokeWidth="59"/>
     <g transform={'translate(400 '+guardsY+')'}>
       <path d="M-83-23h166l16 16v31L78 41H-78l-21-17V-7Z" fill="#150f12" stroke="#8d683d" strokeWidth="3"/>
       <path d="M-77-19H77l15 13v26L75 34H-75l-17-14V-6Z" fill={'url(#'+id+'floor)'}/>
@@ -58,7 +55,13 @@ export function GildedVaultPlan({ nodes, exit }: { nodes: readonly AreaMapNode[]
         <path d="M-10-8h22m-16-8v13m11-13v13" fill="none" stroke="#ca9b53" strokeWidth="1"/>
       </g>)}
     </g>
-    <path d={'M400 417V'+exitY} fill="none" stroke="#d1a365" opacity=".66" strokeWidth="1.35" strokeDasharray="2.5 4.5"/>
+    <g data-active={guards !== undefined && selected?.id === guards.id || undefined}>
+      <path className="vault-map-route" d={`M400 390.6V${guards ? guardsY : bossY}`}/>
+    </g>
+    {guards && <g data-active={boss !== undefined && selected?.id === boss.id || undefined}>
+      <path className="vault-map-route" d={`M400 ${guardsY}V${bossY}`}/>
+    </g>}
+    <path className="vault-map-route" d={`M400 ${bossY}V${exitY}`}/>
     <g transform={'translate(400 '+exitY+')'}>
       <path d="M-48 11v-18l12-14H36L48-7v18l-7 6h-82Z" fill="#30231e" stroke="#9a723e" strokeWidth="2.5"/>
       <path d="M-31 11V-3l8-9h46l8 9v14M-35 15h70" fill="none" stroke="#dbb775" strokeWidth="1.6"/>

@@ -1,4 +1,4 @@
-import { HELL_GIFTS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
@@ -13,9 +13,10 @@ import { useSinOpeningAmbience } from '../../lib/sinOpeningAmbience';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { Button } from '../ui/Button';
-import { Glyph } from '../ui/Glyph';
+import { AtlasArtifacts } from './AtlasArtifacts';
+import { HellGiftOffers } from './HellGiftOffers';
 import { SpeechBubble } from '../ui/SpeechBubble';
-import { HELL_ARTIFACTS, hellGiftCategory, hellGiftOffers, hellGiftSeed, isHellArtifact, pickHellHost, type HellArtifactId } from '../../../shared/game/hellArtifacts';
+import { HELL_ARTIFACTS, hellGiftOffers, hellGiftSeed, isHellArtifact, pickHellHost, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 import { HELL_HOSTS as HOSTS, openingLairPlate } from '../../content/sinScenes';
 import { AtlasInk, AtlasLandmark, landmarkOf, ATLAS_HEIGHT, ATLAS_WIDTH, type AtlasLink, type AtlasPoint } from './KingdomAtlas';
 import { ATLAS_REGIONS } from './AtlasRegions';
@@ -177,8 +178,10 @@ export function ConquestMap({
     const center = { x: (leftCity.point.x + rightCity.point.x) / 2, y: (leftCity.point.y + rightCity.point.y) / 2 };
     secret.marker.point = center;
     const state: AtlasLink['state'] = secret.marker.node.site?.secretLocked || secret.at > stop ? 'future' : secret.at < stop ? 'past' : 'open';
-    secretRoutedLinks.push(...approaches.map(({ point }): AtlasLink => ({ from: point, to: center, state, detour: true })));
-    for (const { point } of [leftCity, rightCity]) secretRoutedLinks.push({ from: center, to: point, state, detour: true });
+    if (!secret.marker.node.site?.secretLocked) {
+      secretRoutedLinks.push(...approaches.map(({ point }): AtlasLink => ({ from: point, to: center, state, detour: true })));
+      for (const { point } of [leftCity, rightCity]) secretRoutedLinks.push({ from: center, to: point, state, detour: true });
+    }
   }
   const links = rows.flatMap((row, i): AtlasLink[] => {
     const previous = i === 0 ? [origin] : rows[i - 1]!.nodes.filter(({node}) => node.site?.kind !== 'secret').map(node => node.point);
@@ -187,7 +190,7 @@ export function ConquestMap({
       ...previous.map(from => ({from, to: summitGate, state})),
       ...row.nodes.map(({point:to}) => ({from: summitGate, to, state})),
     ];
-    const destinations = hasSecretDetour ? row.nodes.filter(({ node }) => node.site?.kind !== 'secret') : row.nodes;
+    const destinations = row.nodes.filter(({ node }) => node.site?.kind !== 'secret' || (!hasSecretDetour && !node.site.secretLocked));
     return previous.flatMap(from => destinations.map(({point:to}) => ({from,to,state})));
   });
   links.push(...secretRoutedLinks);
@@ -328,6 +331,9 @@ export function ConquestMap({
       }}>World map</button>
     </div>}
     {!readOnly && (isCampaign || runControls) && !showWorld && <AtlasSettings view={mapHandoff} />}
+    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts artifacts={
+      runControls.run.artifacts?.length ? runControls.run.artifacts : isHellArtifact(gift) ? [gift] : []
+    } />}
     {showWorld && <WorldAtlas current={regionIndexOf(runStop)} showBack={!runControls}
       controls={<AtlasSettings view={mapHandoff} />}
       {...(isAdmin && { onVisit: (index: number) => {
@@ -454,7 +460,10 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const sceneSeed = themed ? hellGiftSeed(run) : seed;
   const host = HOSTS.find(entry => entry.id === pickHellHost(sceneSeed))!;
   useSinOpeningAmbience(host.id, !accepted);
-  const offers = themed ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck) : HELL_ARTIFACTS;
+  const expandedGreed = (run?.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION;
+  const offers = themed
+    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed)
+    : HELL_ARTIFACTS;
   const chosen = offers.find(offer => offer.id === selected);
   if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
     onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;
@@ -472,15 +481,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
       <SpeechBubble className="sin-speech-mobile" tail="up-left">{host.line}</SpeechBubble>
       <div className="sin-artifacts">
         <header><h2>Artifacts from Hell</h2><p>Take one to Earth. This run only.</p></header>
-        <ul className="sin-artifact-list">
-          {offers.map(artifact => <li key={artifact.id}>
-            <button type="button" className="sin-artifact" aria-pressed={selected === artifact.id}
-              onClick={() => setSelected(artifact.id)}>
-              <span className="sin-artifact-icon" style={{ color: artifact.color }}><Glyph name={artifact.icon} /></span>
-              <span><strong>{artifact.name}{themed && <span className="sin-artifact-kind">{hellGiftCategory(artifact)}</span>}</strong><small>{artifact.detail}</small></span>
-            </button>
-          </li>)}
-        </ul>
+        <HellGiftOffers offers={offers} themed={Boolean(themed)} selected={selected} onSelect={setSelected} />
         <Button className="sin-artifact-action" variant="menuPrimary" disabled={!chosen} onClick={() => {
           if (!chosen) return;
           try { sessionStorage.setItem(saveKey, chosen.id); } catch { /* storage is optional */ }

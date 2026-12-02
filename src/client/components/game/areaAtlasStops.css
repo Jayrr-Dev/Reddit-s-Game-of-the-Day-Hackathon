@@ -1,0 +1,81 @@
+
+/* Common local cartography: one ink stroke, with the artwork as the stop. */
+.local-area-map[data-atlas-stops] {
+  --area-road: var(--atlas-ink, #634b37);
+  --area-road-active: #28558f;
+  --area-road-active-bright: #77b7f3;
+}
+.local-area-map[data-atlas-stops] .local-area-chart {
+  container-type: size; isolation: isolate; margin: 0; border: 0; border-radius: 0; box-shadow: none;
+}
+.local-area-map[data-atlas-stops] :is(.village-side-path-edge, .village-side-path, .local-area-passage-wall, .local-area-passage-floor, .local-area-route-arrow, .local-area-shut-door, .river-contour, .local-area-door-trail path:first-child) {
+  display: none;
+}
+.local-area-map[data-atlas-stops] :is(.village-trail-guide, .local-area-floorplan .chamber-path .local-area-passage-guide, .local-area-door-trail path:last-child, .bridge-deck-route, .vault-map-route) {
+  fill: none; stroke: var(--area-road); stroke-width: 4.5px; stroke-dasharray: none;
+  stroke-linecap: round; stroke-linejoin: round; opacity: .86; vector-effect: non-scaling-stroke;
+}
+.local-area-map[data-atlas-stops] [data-closed] :is(.village-trail-guide, .local-area-passage-guide) { opacity: .36; }
+.local-area-map[data-atlas-stops] [data-active]:not([data-closed]) :is(.village-trail-guide, .local-area-passage-guide, .vault-map-route) {
+  stroke: var(--area-road-active); stroke-width: 5.5px; opacity: 1;
+}
+.local-area-map[data-atlas-stops][data-gilded-vault] {
+  --area-road: #bd975c; --area-road-active: var(--area-road-active-bright);
+}
+.local-area-map[data-atlas-stops] :is(.local-area-pin, .local-area-door-button) {
+  transform: translate(-50%, -50%); display: grid; justify-items: center; align-content: center;
+  width: max-content; min-width: 44px; min-height: 44px; padding: 0; gap: 0;
+  text-decoration: none;
+}
+.local-area-map[data-atlas-stops] .local-area-pin[data-building-art] { min-height: 0; min-width: 44px; }
+.local-area-map[data-atlas-stops] :is(.local-area-pin > span:last-of-type, .local-area-door-button > span:last-child) {
+  position: absolute; top: calc(50% + clamp(12px, 2.05cqh, 22px)); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: min(13rem, 26cqw); padding: 0; border: 0; background: none;
+  white-space: normal; text-wrap: balance; text-align: center; color: #fff0d0;
+  font: 780 clamp(.68rem, 1.65cqw, 1.04rem)/1.08 var(--font-display, Georgia, serif);
+  -webkit-text-stroke: 2.25px #21160e; paint-order: stroke fill;
+  text-shadow: 0 1px 2px #21160e; text-decoration: none;
+}
+.local-area-map[data-atlas-stops] .local-area-pin[data-building-art] > span:last-of-type { top: calc(100% + 1px); }
+.local-area-map[data-atlas-stops] :is(.local-area-pin-icon, .local-area-door-icon) {
+  display: grid; place-items: center; width: clamp(26px, 4.4cqh, 44px); height: clamp(26px, 4.4cqh, 44px);
+  color: #513420; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none;
+}
+.local-area-map[data-atlas-stops] :is(.local-area-pin-icon, .local-area-door-icon) :is(.map-marker-art, svg) {
+  width: 86%; height: 86%; filter: drop-shadow(0 0 1px #fff0cc);
+}
+.local-area-map[data-atlas-stops] .local-area-pin > small { display: none; }
+.local-area-map[data-atlas-stops] :is(.local-area-pin, .local-area-door-button):focus-visible { outline: none; }
+.local-area-map[data-atlas-stops] :is(.local-area-pin, .local-area-door-button):is(:focus-visible, :hover, [aria-pressed='true'], [aria-expanded='true']) :is(.area-stop-landmark, .local-area-pin-icon, .local-area-door-icon) {
+  filter: drop-shadow(0 0 2px #d4edff) drop-shadow(0 0 4px #4da5ee);
+}
+.area-stop-landmark { width: clamp(30px, min(6.9cqw, 8cqh), 72px); height: auto; display: block; overflow: visible; }
+.local-area-map[data-atlas-stops] .local-area-pin[data-status='Closed'] :is(.area-stop-landmark,.local-area-pin-icon) { opacity: .54; }
+
+
+.local-area-map[data-atlas-stops] .local-area-door-button[data-passage='enter'] > span:last-child,
+.local-area-map[data-atlas-stops] .local-area-passive-entry > span:last-child { top: calc(50% + clamp(8px, 1.85cqh, 20px)); }
+
+.local-area-map[data-atlas-stops] .local-area-pin .local-area-pin-icon::after { content: none; }
+.local-area-map[data-atlas-stops] .local-area-pin[data-kind="skirmish"] { background: none; border: 0; box-shadow: none; }
+.local-area-map[data-urban-stops] .local-area-pin { background: none; border: 0; box-shadow: none; }
+.local-area-map[data-urban-stops] .local-area-pin .local-area-pin-icon {
+  width: clamp(25px, 4vh, 40px); height: clamp(25px, 4vh, 40px);
+  background: none; border: 0; border-radius: 0; box-shadow: none;
+}
+.local-area-map[data-urban-stops] .local-area-pin .local-area-pin-icon::after { content: none; }
+.local-area-map[data-urban-stops] .local-area-pin > span:last-of-type {
+  padding: 0; border: 0; background: none; color: #fff0d0;
+  -webkit-text-stroke: 2px #21160e; paint-order: stroke fill; text-shadow: 0 1px 2px #21160e;
+}
+.local-area-map[data-urban-stops] .local-area-pin:focus-visible { outline: none; }
+.local-area-map[data-urban-stops] .local-area-pin:is(:focus-visible, :hover, [aria-pressed='true'])
+  :is(.local-area-pin-icon, .atlas-city-boss-sprite, .area-stop-landmark) {
+  filter: drop-shadow(0 0 2px #d4edff) drop-shadow(0 0 4px #4da5ee);
+}
+.local-area-map[data-urban-stops] .area-stop-landmark { width: clamp(36px, 6.5vh, 68px); }
+.local-area-map[data-urban-stops] .local-area-pin > .atlas-city-boss-sprite + span {
+  position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+}
+.atlas-city-boss-sprite { display: block; position: relative; height: clamp(46px, 10vh, 100px); width: clamp(60px, 14vh, 150px); }
+.atlas-city-boss-sprite > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }

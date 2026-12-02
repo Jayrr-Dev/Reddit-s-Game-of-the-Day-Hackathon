@@ -4,7 +4,7 @@ import { areaMapNodes, areaVisitCount, type AreaPoint } from './areaMap.ts';
 import { areaBranches, branchMapNodes } from './areaBranches.ts';
 import { buildAreaBattles, type AreaSite } from './conquestAreas.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
-import { villageRouteLayout } from './villageRouteMap.ts';
+import { villageRouteHighlights, villageRouteLayout } from './villageRouteMap.ts';
 
 const site: AreaSite = {kind:'field', map:'Village Green', name:'Border Village', flavour:''};
 const day = 'village-routes';
@@ -71,4 +71,18 @@ void test('a village diagram has one connected fork and no crossing paths', () =
         orientation(b.from,b.to,a.from)*orientation(b.from,b.to,a.to)<0), a.id+' crosses '+b.id);
     }
   }
+});
+
+void test('selecting a village stop highlights only its incoming road', () => {
+  const battles = buildAreaBattles(site,day,1,0,9);
+  const input = branchMapNodes(areaMapNodes(site,battles),site,battles,{dailyKey:day,stop:1,attempt:0,version:9});
+  const {nodes,edges} = villageRouteLayout(input);
+  const curio = nodes.find(node => node.kind === 'curio' && node.x > 50)!;
+  const skirmish = nodes.find(node => node.kind === 'skirmish' && node.room === curio.room)!;
+  const patrol = nodes.find(node => node.kind === 'battle' && node.battle === 1)!;
+  const visited = nodes.map(node => node.id === curio.id ? {...node,visited:true} : node);
+  assert.deepEqual([...villageRouteHighlights(edges,nodes,skirmish)], [skirmish.id]);
+  assert.deepEqual([...villageRouteHighlights(edges,nodes,curio)], [curio.id]);
+  assert.deepEqual([...villageRouteHighlights(edges,visited,patrol)], [curio.id + '-merge']);
+  assert.deepEqual([...villageRouteHighlights(edges,visited)], [curio.id]);
 });

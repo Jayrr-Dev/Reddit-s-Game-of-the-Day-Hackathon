@@ -23,8 +23,8 @@ import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, all
 // ===================================================================
 
 import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
-import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGiftSeed, hellGiftStats, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
-import { HELL_GIFTS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
+import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { combatantBonuses } from './combatant.ts';
@@ -492,7 +492,8 @@ const settleCombat = (
   const bossCardRarity = (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION
     ? battle?.finish === 'region-boss' ? 'legendary' : battle?.finish === 'location-boss' ? 'epic' : undefined
     : undefined;
-  const offerBonus = cardOfferBonus(character.equipment);
+  const spoils = hellGiftRewardBonuses(state.artifacts);
+  const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0);
   const offers = bossCardRarity
     ? rollBossCardOffers(rewardSeed, bossCardRarity, regionIndexOf(state.stop), {
         starter: state.rewardStarter, skillPicks: state.character.skillPicks, deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies,
@@ -501,7 +502,8 @@ const settleCombat = (
     : storyPreview
     ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
         exclude: rare ? [rare] : [], starter: state.rewardStarter, skillPicks: state.character.skillPicks,
-        deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, offerCount: (state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
+        deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
+        offerCount: (state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
       })
     : rollOffers(rewardSeed, source, [], state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes,
         (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus);
@@ -522,7 +524,8 @@ const settleCombat = (
     stats,
     goldVictories: [...state.goldVictories, { stop: state.stop, encounter: source, ...(area && { battle: area.battle }),
       ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }),
-      ...(campaignXp !== undefined && { xp: campaignXp }), ...(bossGoldPenalty && { bossGoldPenalty }) }],
+      ...(campaignXp !== undefined && { xp: campaignXp }), ...(bossGoldPenalty && { bossGoldPenalty }),
+      ...(spoils.battleGoldPercent && { artifactGoldPercent: spoils.battleGoldPercent }) }],
     phase: isFinale && !bossCardRarity ? { kind: 'sealing', source: 'champion', ...(bossLoot && { bossLoot: bossLoot.id }) }
       : { kind: 'reward', offers: rare ? [rare, ...offers.filter(id => id !== rare)].slice(0, offers.length) : offers,
         ...(aftermath && { secretAftermath: aftermath, rerolled: true }),
@@ -829,7 +832,8 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const { phase, area } = state;
     if (phase.kind !== 'area-camp' || !area || phase.event?.cardOffer)
         return state;
-    const shopSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion };
+    const shopSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion,
+      authoredVillage: (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION };
     const extraShop = shopMap ? bonusShop(area.site, area.battles, shopSeed, state.bonusShopRegion) : undefined;
     if (choice === 'continue' && area.battles[area.battle]?.villageStage !== 'approach') {
         const departing = extraShop && area.battle + 1 === area.battles.length
@@ -976,8 +980,8 @@ const runOwnedCards = (state: RunState, active = state.deck): CardId[] =>
 /** Local conquest shop gold is earned by this run; it never debits the account wallet. */
 export function sinCurioGold(state: RunState): number {
   const seed = localRunGoldSeed(state);
-  return Math.max(0, (state.hellGiftGold ?? 0) + state.goldVictories.reduce((sum, { stop, encounter, battle, waves, pushes, bossGoldPenalty }) =>
-    sum + goldRewardFor(seed, stop, encounter, state.pandoraEffect, battle, waves, pushes, bossGoldPenalty), 0) - (state.sinCurioSpent ?? 0));
+  return Math.max(0, (state.hellGiftGold ?? 0) + state.goldVictories.reduce((sum, { stop, encounter, battle, waves, pushes, bossGoldPenalty, artifactGoldPercent }) =>
+    sum + goldRewardFor(seed, stop, encounter, state.pandoraEffect, battle, waves, pushes, bossGoldPenalty, artifactGoldPercent), 0) - (state.sinCurioSpent ?? 0));
 }
 
 export function canBuySinCurio(state: RunState, offer: SinCurioOffer): boolean {
@@ -1100,7 +1104,7 @@ function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
         inventory: [...state.character.inventory, ...ringInventory([artifact.item])] } };
     }
     if (artifact.effect === 'gold') return { ...state, artifacts, hellGiftGold: artifact.amount };
-    if (artifact.effect === 'buff') return { ...state, artifacts };
+    if (artifact.effect === 'buff' || artifact.effect === 'spoils') return { ...state, artifacts };
   }
   if ('card' in artifact) return { ...state, artifacts, deck: [...state.deck, artifact.card] };
 
@@ -1173,14 +1177,15 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         ((state.conquestVersion ?? 0) < 3 || !isAreaApproach(action.approach) || !chosen.site || !hasAreaApproaches(chosen.site)))) return state;
       if (action.hellArtifact) {
         const themed = (state.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION;
-        if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck)
+        if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck,
+          (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION)
           .some(gift => gift.id === action.hellArtifact))) return state;
         if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }
       const prepared = state.stop === 1 && action.hellArtifact ? bringHellArtifact(state, action.hellArtifact) : state;
       const entered = { ...enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach), mapLocation: { stop: state.stop, option: action.option } };
       if (!action.localBranches || !state.localMaps || !entered.area) return entered;
-      const version = state.conquestVersion === HELL_GIFTS_CONQUEST_VERSION ? MAP_VISITS_CONQUEST_VERSION : state.conquestVersion;
+      const version = (state.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION ? MAP_VISITS_CONQUEST_VERSION : state.conquestVersion;
       const branchRules = version === MAP_VISITS_CONQUEST_VERSION || version === ELEMENTAL_HIT_CONQUEST_VERSION || version === OUTDOOR_ROUTE_CONQUEST_VERSION || version === VAULT_CACHE_CONQUEST_VERSION ||
         version === LOCAL_VILLAGE_CONQUEST_VERSION || version === LOCAL_TACTICS_CONQUEST_VERSION ? version : LOCAL_ROUTE_CONQUEST_VERSION;
       return { ...entered, localRouteStops: [...new Set([...(state.localRouteStops ?? []), state.stop])], area: { ...entered.area, branchRules } };
@@ -1242,11 +1247,13 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       const battle = state.area?.battles[state.area.battle];
       const rewardSeed = stopSeed(state.dailyKey, state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll', state.stop);
       const source = phase.source ?? 'horde';
-      const offerBonus = cardOfferBonus(state.character.equipment);
+      const spoils = hellGiftRewardBonuses(state.artifacts);
+      const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0);
       const offers = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
         ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
             exclude: phase.offers, starter: state.rewardStarter, skillPicks: state.character.skillPicks,
-            deck: runOwnedCards(state), specialImbues: !!state.deckImbues, offerCount: (state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
+            deck: runOwnedCards(state), specialImbues: !!state.deckImbues, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
+            offerCount: (state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
           })
         : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
             !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus);

@@ -1756,3 +1756,9 @@
 
 .history-thumbnail[data-event='hexDamage'] { position:relative; color:var(--color-hex,#cd9cff); border-color:currentColor; }
 .history-hex-damage { position:absolute; right:0; bottom:0; padding:.05em .18em; border-radius:3px 0 0 0; background:#241431; color:#f0d5ff; font:800 10px/1 var(--font-ui,system-ui); font-variant-numeric:tabular-nums; }
+
+/* Short starter previews stay centered and wrap on narrow screens. */
+.pile-dialog[data-compact] { width: 29rem; min-width: min(100%, 17rem); max-width: min(100%, 31rem); }
+.pile-dialog[data-compact] .pile-dialog-scroll { scrollbar-gutter: stable both-edges; }
+.pile-dialog[data-compact] .pile-dialog-cards { display: flex; justify-content: center; flex-wrap: wrap; }
+.pile-dialog[data-compact] .pile-dialog-cards > .card-face { flex-basis: min(100%, 7rem); }

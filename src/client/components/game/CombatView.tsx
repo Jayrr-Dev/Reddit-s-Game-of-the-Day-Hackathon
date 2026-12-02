@@ -1,3 +1,4 @@
+import { AtlasArtifacts } from './AtlasArtifacts';
 // ===================================================================
 // COMBAT VIEW
 // One fight, laid out like a mobile card battler and sized to the
@@ -922,6 +923,7 @@ export const CombatView = ({
           runBuff={combat.borrowedPowers?.length ? <BorrowedPowerBuff powers={combat.borrowedPowers} /> : undefined} />
         {/* BATTLEFIELD (fills the space between the plate and the band) */}
         <div className="relative flex min-h-0 flex-1 flex-col">
+          <AtlasArtifacts artifacts={artifacts} />
           <ScrambleNotice combat={combat} />
           <BattlefieldView
             bossEntrance={bossEntrance}

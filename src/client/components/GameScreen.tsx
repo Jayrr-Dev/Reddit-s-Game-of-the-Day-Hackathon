@@ -39,6 +39,8 @@ import { HexBoxControl } from './game/HexBoxControl';
 import { ResultsView } from './game/ResultsView';
 import { SandboxView } from './game/SandboxView';
 import { StoryDefeat, VillainRunGame } from './game/VillainRunGame';
+import { Button } from './ui/Button';
+import { ConfirmDialog } from './ui/ConfirmDialog';
 import { Screen } from './ui/Screen';
 
 // --- TYPES ---
@@ -66,8 +68,15 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     if (!mayRecover) return false;
     try { return !window.sessionStorage.getItem(resultsKey); } catch { return true; }
   });
+  const [confirmReset, setConfirmReset] = useState(false);
   const withMapScope = (content: ReactNode) => <MapExpansionScope.Provider value={mapScope}>
     {content}
+    {data.isAdmin && <Button variant="menu" className="admin-run-reset" disabled={isStarting}
+      onClick={() => setConfirmReset(true)}>Reset run</Button>}
+    {data.isAdmin && confirmReset && <ConfirmDialog title="Reset this run?" confirmLabel="Reset run" cancelLabel="Keep playing"
+      onCancel={() => setConfirmReset(false)} onConfirm={() => { setConfirmReset(false); void handleStart(undefined, undefined, true); }}>
+      <p>The current run will be replaced. Your profile and earned rewards will be kept.</p>
+    </ConfirmDialog>}
     {profile?.id && canOpenHexBox(run) && <HexBoxControl runId={profile.id} actions={actions} deck={run.deck}
       blocked={hellGiftCards(run.artifacts)} found={run.foundHexBox === true} onSeal={act} />}
   </MapExpansionScope.Provider>;
@@ -127,9 +136,9 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   useRunJourney(run, isPlaying);
 
   /** Claims the run with the server (ranked or practice), then plays. */
-  const handleStart = async (build?: PlayerBuild, bringCards?: string[]) => {
-    if (!conquestEnabled) return;
-    if (!canResume && !build) {
+  const handleStart = async (build?: PlayerBuild, bringCards?: string[], resetCurrent = false) => {
+    if (!conquestEnabled || isStarting || (resetCurrent && !data.isAdmin)) return;
+    if (!resetCurrent && !canResume && !build) {
       playSound('conquestOpen', 1, .8);
       setChoosing(true);
       return;
@@ -137,7 +146,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     setIsStarting(true);
     setViewedDefeat(false);
     try {
-      if (!canResume || canBindOldPrep) {
+      if (resetCurrent || !canResume || canBindOldPrep) {
         const started = await startRun(data.isAdmin ? shopTestVisit.current : undefined, bringCards, build?.selected ?? run.rewardStarter);
         if (data.accountId && !started.profile) throw new Error('Could not load your saved character. Try again before starting.');
         restart(started.profile, build ?? started.build);
@@ -192,7 +201,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   }
   if (run.phase.kind === 'sealing') {
     const goldSeed = id ?? ((run.conquestVersion ?? 0) >= 5 ? localRunGoldSeed(run) : undefined);
-    const gold = goldSeed ? goldRewardFor(goldSeed, run.stop, 'champion', run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty) : undefined;
+    const gold = goldSeed ? goldRewardFor(goldSeed, run.stop, 'champion', run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent) : undefined;
     return <MikhaelEnding gold={gold} bossLoot={run.phase.bossLoot}
       onContinue={() => act({ type: 'finishSealing' })} />;
   }
