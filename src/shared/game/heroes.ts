@@ -210,7 +210,7 @@ const BASE_HEROES = {
   ]),
   shieldmaiden: hero('Shieldmaiden', 'grunt', 18, 190, 3, FRONT, [
     move('Brace', guard(7)),
-    move('Shield Bash', strike(6)),
+    move('Hammer Swing', strike(6)),
   ]),
   rogue: hero('Rogue', 'grunt', 12, 140, 9, BACK, [
     move('Poisoned Dart', poison(2), shoot(3)),
