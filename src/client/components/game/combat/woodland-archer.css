@@ -97,8 +97,8 @@
 }
 
 .woodland-archer[data-archer-sprite='archer'] .woodland-arrow-origin {
-  left: 82%;
-  top: 33%;
+  left: 52%;
+  top: 34%;
 }
 
 @keyframes lowlands-archer-shot {
