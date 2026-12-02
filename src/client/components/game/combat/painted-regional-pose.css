@@ -1,0 +1,47 @@
+.painted-pose-stage, .painted-pose-idle {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.painted-pose-stage { container-type: size; }
+.painted-pose-atlas {
+  --pose-anchor-height: min(100cqh, calc(100cqw / var(--painted-idle-ratio)));
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--pose-anchor-height) * var(--painted-cell-width));
+  height: calc(var(--pose-anchor-height) * var(--painted-cell-height));
+  translate: -50% 0;
+  background: var(--painted-atlas) 0 0 / 300% 100% no-repeat;
+  pointer-events: none;
+}
+.painted-pose-atlas[data-painted-pose='attack'] { animation: painted-attack var(--painted-pose-time) steps(1, end) both; }
+.painted-pose-atlas[data-painted-pose='raise'] { animation: painted-raise var(--painted-pose-time) steps(1, end) both; }
+.painted-pose-idle[data-painted-hide='attack'] { animation: painted-idle-attack var(--painted-pose-time) steps(1, end) both; }
+.painted-pose-idle[data-painted-hide='raise'] { animation: painted-idle-raise var(--painted-pose-time) steps(1, end) both; }
+
+@keyframes painted-attack {
+  0% { opacity: 0; background-position-x: 0%; }
+  16% { opacity: 1; background-position-x: 0%; }
+  57% { opacity: 1; background-position-x: 50%; }
+  87%, 100% { opacity: 0; background-position-x: 50%; }
+}
+@keyframes painted-idle-attack {
+  0% { opacity: 1; }
+  16% { opacity: 0; }
+  87%, 100% { opacity: 1; }
+}
+@keyframes painted-raise {
+  0% { opacity: 0; background-position-x: 100%; }
+  21% { opacity: 1; background-position-x: 100%; }
+  82%, 100% { opacity: 0; background-position-x: 100%; }
+}
+@keyframes painted-idle-raise {
+  0% { opacity: 1; }
+  21% { opacity: 0; }
+  82%, 100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .painted-pose-atlas { display: none; }
+  .painted-pose-stage > .painted-pose-idle[data-painted-hide] { animation: none; }
+}

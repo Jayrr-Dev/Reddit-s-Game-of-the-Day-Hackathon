@@ -1,0 +1,64 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import type { HeroId } from '../../../../shared/game/heroes';
+import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
+import type { HeroAction } from '../../../content/heroLooks';
+import { paintedPoseManifest } from '../../../content/paintedPoseManifest';
+import './painted-regional-pose.css';
+
+const atlases = import.meta.glob('../../../assets/heroes/regions-poses/*.webp', {
+  eager: true, query: '?url', import: 'default',
+}) as Record<string, string>;
+
+function poseOf(action: HeroAction | null | undefined) {
+  if (!action || action.isCharging) return undefined;
+  if (action.style !== 'support') return 'attack';
+  if (action.isBuffing || action.isHealing || action.isSummoning) return 'raise';
+}
+
+function atlasFor(id: HeroId) {
+  const clip = paintedPoseManifest[id];
+  return clip && atlases[`../../../assets/heroes/regions-poses/${clip.asset}.webp`];
+}
+
+export function hasPaintedRegionalPose(id: HeroId, action: HeroAction) {
+  return Boolean(atlasFor(id) && poseOf(action));
+}
+
+/** Show separately painted poses on the original combat clock, without moving the idle art. */
+export function PaintedRegionalPose({ id, action, children }: {
+  id: HeroId;
+  action: HeroAction | null | undefined;
+  children: ReactNode;
+}) {
+  const clip = paintedPoseManifest[id];
+  const url = atlasFor(id);
+  const [ready, setReady] = useState<string>();
+  useEffect(() => {
+    if (!url) return;
+    let current = true;
+    const img = new Image();
+    img.src = url;
+    void img.decode().then(() => { if (current) setReady(url); }).catch(() => {});
+    return () => { current = false; };
+  }, [url]);
+
+  if (!url || !clip) return children;
+  const cue = ready === url ? poseOf(action) : undefined;
+  return (
+    <div className="painted-pose-stage"
+      style={{ '--painted-pose-time': `${HERO_ATTACK_MS}ms` } as CSSProperties}>
+      <div className="painted-pose-idle" data-painted-hide={cue}>{children}</div>
+      {cue && (
+        <div key={action?.moveName ?? cue} className="painted-pose-atlas"
+          data-painted-pose={cue} data-painted-unit={id} data-painted-move={action?.moveName} aria-hidden="true"
+          style={{
+            '--painted-atlas': `url("${url}")`,
+            '--painted-idle-ratio': clip.idleWidth / clip.idleHeight,
+            '--painted-cell-width': clip.cellWidth / clip.idleHeight,
+            '--painted-cell-height': clip.cellHeight / clip.idleHeight,
+          } as CSSProperties}
+        />
+      )}
+    </div>
+  );
+}

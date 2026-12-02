@@ -1,4 +1,5 @@
 import type { HeroId } from '../../shared/game/heroes';
+import { paintedPoseManifest } from './paintedPoseManifest';
 
 const regionalSprites = import.meta.glob('../assets/heroes/regions/*.webp', {
   eager: true,
@@ -79,4 +80,7 @@ const ASPECT_BY_ART: Readonly<Record<string, number>> = {
   'wyvern-rider': 0.873
 };
 
-export const regionalAspectOf = (id: HeroId): number | undefined => ASPECT_BY_ART[artNameOf(id)];
+export const regionalAspectOf = (id: HeroId): number | undefined => {
+  const pose = paintedPoseManifest[id];
+  return pose ? pose.idleWidth / pose.idleHeight : ASPECT_BY_ART[artNameOf(id)];
+};

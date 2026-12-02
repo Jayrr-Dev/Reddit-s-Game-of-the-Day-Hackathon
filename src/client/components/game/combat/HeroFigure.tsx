@@ -54,6 +54,7 @@ import { RegionalAttack } from './RegionalAttack';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
 import { RegionalMouth } from './RegionalMouth';
 import { GlacierFrameArt } from './GlacierFrameArt';
+import { PaintedRegionalPose } from './PaintedRegionalPose';
 import { glacierClipOf } from './glacierClips';
 
 // --- TYPES ---
@@ -1613,12 +1614,14 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
   if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
   return (
     <div className="regional-figure" data-regional-sprite={props.heroId} data-regional-weapon={heroWeaponOf(props.heroId)}>
-      <GlacierFrameArt id={props.heroId} action={props.action}>
-        <img aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
-          draggable={false} src={src} onError={() => setFailed(true)} />
-        {!glacierClipOf(props.heroId) && <RegionalWeaponRig id={props.heroId} src={src} action={props.action} />}
-        <RegionalMouth id={props.heroId} />
-      </GlacierFrameArt>
+      <PaintedRegionalPose id={props.heroId} action={props.action}>
+        <GlacierFrameArt id={props.heroId} action={props.action}>
+          <img aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
+            draggable={false} src={src} onError={() => setFailed(true)} />
+          {!glacierClipOf(props.heroId) && <RegionalWeaponRig id={props.heroId} src={src} action={props.action} />}
+          <RegionalMouth id={props.heroId} />
+        </GlacierFrameArt>
+      </PaintedRegionalPose>
       {props.action && !(props.heroId === 'mammothRider' && props.action.style === 'melee') && (
         <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} thrust={props.heroId === 'frostbornSpearman'} />
       )}
