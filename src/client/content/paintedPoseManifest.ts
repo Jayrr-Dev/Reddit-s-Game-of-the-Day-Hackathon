@@ -33,7 +33,7 @@ export const paintedPoseManifest: Readonly<Partial<Record<HeroId, PaintedPose>>>
   dwarfShieldbearer: { asset: 'dwarf-shieldbearer', idleWidth: 357, idleHeight: 480, cellWidth: 455, cellHeight: 528 },
   eclipseMage: { asset: 'eclipse-mage', idleWidth: 295, idleHeight: 480, cellWidth: 383, cellHeight: 528 },
   elfArcher: { asset: 'elf-archer', idleWidth: 265, idleHeight: 480, cellWidth: 375, cellHeight: 528 },
-  elfBladedancer: { asset: 'elf-bladedancer', idleWidth: 275, idleHeight: 480, cellWidth: 406, cellHeight: 528 },
+  elfBladedancer: { asset: 'elf-bladedancer', idleWidth: 352, idleHeight: 620, cellWidth: 576, cellHeight: 652, attackFrames: 3 },
   entSapling: { asset: 'ent-sapling', idleWidth: 397, idleHeight: 480, cellWidth: 464, cellHeight: 528 },
   griffonKnight: { asset: 'griffon-knight', idleWidth: 341, idleHeight: 480, cellWidth: 434, cellHeight: 528 },
   groveWarden: { asset: 'grove-warden', idleWidth: 308, idleHeight: 480, cellWidth: 398, cellHeight: 528, attackFrames: 3 },
