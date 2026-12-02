@@ -29,6 +29,8 @@
 .dev-event-preview .dev-event-review-bar { position:absolute; z-index:2; inset:.65rem .75rem auto; margin:0; pointer-events:none; }
 .dev-event-preview .dev-event-review-bar button,.dev-event-preview .dev-event-review-bar span { background:#1b1419dd; color:#ffdd9a; pointer-events:auto; }
 .dev-event-preview .dev-event-review-bar span { padding:.25rem .4rem; border-radius:.2rem; }
+/* Leave clearance for the preview toolbar without changing the shared event layout. */
+.dev-event-preview .encounter-scene { --encounter-panel-top: 4.4rem; }
 .dev-event-preview .encounter-scene { isolation:isolate; position:relative; display:flex; justify-content:flex-end;
   border:0; border-radius:0; min-height:0; flex:1; }
 .dev-event-preview .encounter-illustration { position:absolute; inset:0; min-height:0; z-index:-1; }

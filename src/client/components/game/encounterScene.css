@@ -55,6 +55,44 @@
   .encounter-side { gap: .88rem; padding: .75rem max(.8rem,4vw) 1.1rem; justify-content: start; }
 }
 
+/* Standard events put a compact, readable overlay on one full-screen painting. */
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) {
+  position: relative; isolation: isolate; display: grid;
+  grid-template: minmax(100%, auto) / minmax(0, 1fr);
+  overflow-x: hidden;
+  background: #080608;
+}
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-illustration {
+  position: absolute; inset: 0; min-height: 0; z-index: -1;
+}
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-illustration::after {
+  background: linear-gradient(to left, rgb(0 0 0 / 40%), rgb(0 0 0 / 32%) 28%, transparent 62%);
+}
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-side {
+  grid-area: 1 / 1; place-self: center end;
+  width: clamp(19rem, 34%, 37rem); max-width: calc(100% - 2rem);
+  min-height: 0;
+  margin: var(--encounter-panel-top, 1rem) clamp(1rem, 3vw, 3.5rem) 1rem 0;
+  padding: clamp(.9rem, 2vw, 2rem);
+  gap: clamp(.75rem, 2vh, 1.3rem);
+  position: relative; isolation: isolate;
+}
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-prop {
+  left: 32%;
+}
+@media (max-width: 680px) {
+  .encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-side {
+    place-self: end center; width: min(32rem, calc(100% - 1.5rem)); max-width: none;
+    margin: clamp(5rem, 29dvh, 15rem) 0 .75rem;
+  }
+  .encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-image {
+    object-position: 27% center;
+  }
+  .encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-prop {
+    left: 50%; top: 18%;
+  }
+}
+
 /* Area arrival uses the whole scene rather than a split illustration panel. */
 .encounter-scene[data-full-bleed] {
   position: relative; isolation: isolate; display: grid;
