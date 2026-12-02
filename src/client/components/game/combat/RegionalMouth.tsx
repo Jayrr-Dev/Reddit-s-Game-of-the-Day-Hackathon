@@ -59,6 +59,13 @@ const faces: Partial<Record<HeroId, {
     shade: '#86563c',
     light: '#b77a55',
   },
+  mammothRider: {
+    view: '0 0 446 614',
+    upper: 'M212.5 86.6l3.8-1.4 2 .5 2-.5 3.3 1.3-5.3 1.1Z',
+    lower: 'M213 87l5.3.6 4.8-.7-3.4 2.2-3.1-.1Z',
+    shade: '#8f5148',
+    light: '#bd756b',
+  },
   rimeWitch: {
     view: '0 0 321 505',
     upper: 'M154 105l4.5-1.7 2.5.5 2.6-.7 4.4 1.9-6.7 1.1Z',
