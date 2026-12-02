@@ -215,6 +215,7 @@ const PreviewFigure = ({ heroId, isLead, action }: { heroId: HeroId; isLead: boo
   return (
     <span
       className={bounds ? 'training-portrait' : isLead ? 'training-figure training-figure-lead' : 'training-figure'}
+      data-training-inquisitor={heroId === 'inquisitor' || undefined}
       style={bounds ? portraitStyle(bounds) : cssVars({ '--training-aspect': figureAspect(size) })}
     >
       {action === undefined ? figure : (

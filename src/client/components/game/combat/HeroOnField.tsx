@@ -500,7 +500,7 @@ const bodyStyleOf = (unit: HeroUnit, size: HeroSize): CSSProperties => {
     const width = isBoss(unit) ? 145 : size > 1 ? 112 : 84;
     const tall = isBoss(unit) ? 1.11 : size > 1 ? 1.05 : 0.92;
     const mammoth = unit.heroId === 'mammothRider';
-    const boost = mammoth ? 2 : 1;
+    const boost = mammoth ? 2 : unit.heroId === 'inquisitor' ? 1.7 : 1;
     // A visual-only boost. The narrow viewport cap keeps the tusks in frame.
     const mobileCap = mammoth ? `, ${30 / regionalAspect}vw` : '';
     return {

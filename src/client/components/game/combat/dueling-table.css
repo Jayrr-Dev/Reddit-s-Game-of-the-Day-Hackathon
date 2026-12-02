@@ -1543,6 +1543,12 @@
 .training-figure-lead { bottom: 5%; }
 .training-figure ~ .training-figure { left: 23%; bottom: 8px; height: 70%; z-index: 0; }
 .training-figure ~ .training-figure:last-child { left: 77%; }
+/* Use the available tile height without cropping the taller Inquisitor. */
+.training-figure[data-training-inquisitor] {
+  aspect-ratio: 660 / 910;
+  height: calc(100% - 6px);
+  bottom: 3px;
+}
 /* A measured boss (content/figureBounds.ts) scaled so its visible
    drawing fills the card by the same margin, centred both ways. --scale
    is the length of one viewBox unit: the larger scale that keeps the
