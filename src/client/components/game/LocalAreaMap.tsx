@@ -14,6 +14,7 @@ import { HeroFigure } from './combat/HeroFigure';
 import { regionalSpriteOf } from '../../content/regionalSprites';
 import cambielMapArt from '../../assets/heroes/grandangel-cambiel.webp';
 import { AreaArrival } from './AreaArrival';
+import { curioDesigns } from '../../../shared/game/curioDesign';
 import { AreaStopLandmark } from './AreaStopLandmark';
 import { AtlasLandmark } from './KingdomAtlas';
 import { VillageFacade, villageFacadeKind } from './VillageFacade';
@@ -337,6 +338,8 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const nodes = !classified ? baseNodes : [...baseNodes, ...baseNodes.flatMap((node): AreaMapNode[] =>
     visitKind(node, battles) !== 'boss' ? [] : [{ id: 'boss-rest-' + node.battle, label: 'Rest Site', kind: 'building',
       battle: node.battle, x: node.x, y: Math.min(93, node.y + (approachCity ? 18 : 15)) }])];
+  const curioArt = curioDesigns(JSON.stringify([branchSeed?.dailyKey, branchSeed?.stop, branchSeed?.attempt, site.name, site.map]),
+    nodes.filter(node => visitKind(node, battles) === 'curio' && node.id !== VAULT_CACHE_ID && !node.destination?.secret).map(node => node.id));
   const selected = nodes.find(node => node.id === selection);
   const detailNode = nodes.find(node => node.id === details?.id);
   const currentNode = interaction ? nodes.find(node => currentRoom !== undefined && (node.kind === 'curio' || node.kind === 'building') && node.room === currentRoom && node.battle === interaction.battle)
@@ -506,8 +509,8 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       {nodes.filter(node => !village || door?.kind !== 'next' || node !== nextEncounter).map(node => <LocalPin key={node.id} node={node} status={status(node)} popup={village || !!onApproach}
         fightArt={encounterArt(node, battles[node.battle])}
         stopArt={cityScene && visitKind(node, battles) === "boss" ? cityBossSprite(battles[node.battle])
-          : (atlasStops && (node.kind === "building" || node.kind === "curio") || cityScene && usesServiceArt(node) || village && node.kind === "curio" && (usesServiceArt(node) || visitKind(node, battles) === "rest"))
-            ? <AreaStopLandmark terrain={terrain} location={site.name} map={site.map} node={node} visit={visitKind(node, battles)} /> : undefined}
+          : (curioArt.has(node.id) || atlasStops && (node.kind === "building" || node.kind === "curio") || cityScene && usesServiceArt(node) || village && node.kind === "curio" && (usesServiceArt(node) || visitKind(node, battles) === "rest"))
+            ? <AreaStopLandmark terrain={terrain} location={site.name} map={site.map} node={node} visit={visitKind(node, battles)} curioDesign={curioArt.get(node.id)} /> : undefined}
         buildingArt={forwardVillage && (node.kind === 'building' || (node.kind === 'curio' && node.fork !== undefined))} selected={node.id === selection}
         {...(classified && { kind:visitKind(node,battles) })}
         onClick={anchor => showDetail(node, anchor)} />)}

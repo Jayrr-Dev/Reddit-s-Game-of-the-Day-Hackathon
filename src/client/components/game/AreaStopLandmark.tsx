@@ -1,7 +1,9 @@
 import type { AreaMapNode, AreaTerrain } from '../../../shared/game/areaMap';
+import type { CurioDesign } from '../../../shared/game/curioDesign';
+import { CurioStructure } from './CurioStructure';
 import type { MapVisitKind } from '../../../shared/game/mapVisits';
 
-type Props = { terrain: AreaTerrain; location: string; map: string; node: AreaMapNode; visit: MapVisitKind };
+type Props = { terrain: AreaTerrain; location: string; map: string; node: AreaMapNode; visit: MapVisitKind; curioDesign?: CurioDesign | undefined };
 type Palette = readonly [wall: string, side: string, roof: string, light: string];
 const tones: Record<AreaTerrain, Palette> = {
   village: ['#e0c6a0', '#968367', '#936454', '#f4debb'],
@@ -197,7 +199,7 @@ function Wharf({ palette: [wall, side, roof, light] }: { palette: Palette }) {
 }
 
 /** Render the clickable stop's artwork without adding another interaction target. */
-export function AreaStopLandmark({ terrain, location, map, node, visit }: Props) {
+export function AreaStopLandmark({ terrain, location, map, node, visit, curioDesign }: Props) {
   const look = sceneLooks.find(([pattern]) => pattern.test(location + " " + map));
   const motif = look?.[1] ?? "timber";
   const palette = look?.[2] ?? tones[terrain];
@@ -205,9 +207,10 @@ export function AreaStopLandmark({ terrain, location, map, node, visit }: Props)
   const inn = /\binn\b/i.test(node.label);
   const smithy = /\bblacksmith\b/i.test(node.label);
   const urban = terrain === 'city' || terrain === 'citadel';
-  return <svg className="area-stop-landmark" data-local-motif={motif} data-landmark-kind={smithy ? "forge" : inn ? "inn" : shop ? "shop" : undefined} data-shop-design={shop ? shopVariant(location, map, node.id) : undefined} viewBox={smithy ? "-45 -58 90 84" : inn ? "-44 -44 88 68" : "-42 -37 84 63"} aria-hidden="true" focusable="false" fill="none"
+  return <svg className="area-stop-landmark" data-local-motif={motif} data-curio-design={curioDesign} data-landmark-kind={smithy ? "forge" : inn ? "inn" : shop ? "shop" : undefined} data-shop-design={shop ? shopVariant(location, map, node.id) : undefined} viewBox={smithy ? "-45 -58 90 84" : inn ? "-44 -44 88 68" : "-42 -37 84 63"} aria-hidden="true" focusable="false" fill="none"
     stroke={ink} strokeWidth="1.35" strokeLinejoin="round" strokeLinecap="round">
-    {smithy ? <Forge palette={palette} />
+    {curioDesign ? <CurioStructure design={curioDesign} palette={palette} />
+      : smithy ? <Forge palette={palette} />
       : inn ? <WaysideInn palette={palette} />
       : visit === 'rest' ? <Campsite palette={palette} crossing={terrain === 'bridge'}/>
       : shop ? <ShopBuilding palette={palette} variant={shopVariant(location, map, node.id)} />
@@ -215,6 +218,6 @@ export function AreaStopLandmark({ terrain, location, map, node, visit }: Props)
       : (urban && !shop) ? <Keep palette={palette} citadel={terrain === 'citadel'}/>
       : (terrain === 'bridge' && !shop) ? <Wharf palette={palette}/>
       : <Lodge palette={palette} shop={shop} high={terrain === 'peak' || motif === "snow"}/>}
-    <LocalDetails motif={motif} light={palette[3]} />
+    {!curioDesign && <LocalDetails motif={motif} light={palette[3]} />}
   </svg>;
 }

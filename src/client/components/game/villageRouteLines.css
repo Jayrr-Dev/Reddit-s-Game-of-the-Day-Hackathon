@@ -208,3 +208,7 @@
 }
 
 .local-area-map[data-village-forward] .local-area-door-button[data-passage='next'] > span:last-child { white-space: nowrap; max-width: none; }
+
+.local-area-map[data-village-forward] .local-area-pin[data-building-art] > .area-stop-landmark[data-curio-design] { width: clamp(31px, 3.4cqw, 55px); }
+.local-area-map[data-village-forward] .local-area-pin[data-building-art]:has(> [data-curio-design]) > span:last-of-type { top: calc(50% + clamp(13px, 1.35cqw, 24px)); }
+.local-area-map[data-village-forward] .local-area-pin:is(:hover, :focus-visible, [aria-pressed='true']) > .area-stop-landmark[data-curio-design] { filter: drop-shadow(0 0 3px var(--village-active-glow)); }
