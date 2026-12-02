@@ -11,6 +11,7 @@ import wrath from '../../assets/heroes/regions/previous-lord-of-wrath.webp';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { CreatureFigure } from './combat/CreatureFigure';
 import { SpeechBubble } from '../ui/SpeechBubble';
+import { TypedSpeechText } from '../ui/TypedSpeechText';
 import './sinRoomArt.css';
 import './sinOpeningAtmosphere.css';
 
@@ -39,8 +40,8 @@ const OPENING_FLOOR = { greed: 36, sloth: 42.25, envy: 42, lust: 37, pride: 41, 
 const OPENING_X = { greed: 29, sloth: 32, envy: 31, lust: 35, pride: 33, gluttony: 29, wrath: 31 } satisfies Record<SinCurioScene, number>;
 
 /** Composites the unit's actual idle rig over its character-free room. */
-export function SinRoomArt({ sin, tile = false, backdrop, opening = false, openingLine }: {
-  sin: SinCurioScene; tile?: boolean; backdrop?: string; opening?: boolean; openingLine?: string;
+export function SinRoomArt({ sin, tile = false, backdrop, opening = false, openingLine, openingLeaving }: {
+  sin: SinCurioScene; tile?: boolean; backdrop?: string; opening?: boolean; openingLine?: string; openingLeaving?: boolean | undefined;
 }) {
   const regional = !opening && !backdrop ? regionalSinPlate(sin) : undefined;
   const room = opening ? openingLairPlate(sin) : backdrop ?? regional?.art ?? ROOMS[`../../assets/npcs/sin-room-empty-${sin}.webp`];
@@ -69,6 +70,6 @@ export function SinRoomArt({ sin, tile = false, backdrop, opening = false, openi
         : <CreatureFigure heroId={sin} size={3} />}
     </span>
     {opening && !tile && <span className="sin-opening-dust" aria-hidden="true"><span /></span>}
-    {opening && openingLine && <SpeechBubble className="sin-opening-voice">{openingLine}</SpeechBubble>}
+    {opening && openingLine && <SpeechBubble className="sin-opening-voice" data-speech-leaving={openingLeaving || undefined} aria-hidden={openingLeaving || undefined}><TypedSpeechText key={openingLine} text={openingLine} /></SpeechBubble>}
   </div>;
 }

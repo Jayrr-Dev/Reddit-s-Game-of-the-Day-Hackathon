@@ -7,6 +7,7 @@ import { METATRON_ANGEL_LORE } from '../../../content/metatronAngelLore';
 import { playSound } from '../../../lib/gameAudio';
 import { MenuBackButton } from '../../ui/MenuBackButton';
 import { SpeechBubble } from '../../ui/SpeechBubble';
+import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../../ui/TypedSpeechText';
 import { ProgressiveImg, ProgressiveSvgImage } from '../../ui/ProgressiveImage';
 import { RingCounter } from './RingCounter';
 import './metatron-shop.css';
@@ -70,9 +71,6 @@ const IDLE_LORE = [
 const FIRST_IDLE_MS = 25_000;
 const NEXT_IDLE_MS = 42_000;
 const GREETING_DELAY_MS = 2000;
-const LETTER_START_MS = 200;
-const LETTER_STEP_MS = 42;
-const LETTER_FADE_MS = 220;
 const METATRON_VOICES = ['metatronBreath', 'metatronMurmur', 'metatronUndertone'] as const;
 type MetatronVoice = (typeof METATRON_VOICES)[number];
 
@@ -126,11 +124,9 @@ function MetatronIdle() {
 function ShopSpeech({ text, isReply, lastVoice, excited }: { text: string; isReply: boolean; lastVoice: RefObject<MetatronVoice | undefined>; excited: boolean }) {
   const [leaving, setLeaving] = useState(false);
   const [hidden, setHidden] = useState(false);
-  let index = 0;
   useEffect(() => {
-    const characters = text.replace(/\s/g, '').length;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const typeMs = reducedMotion ? 0 : LETTER_START_MS + Math.max(0, characters - 1) * LETTER_STEP_MS + LETTER_FADE_MS;
+    const typeMs = reducedMotion ? 0 : typedSpeechDuration(text);
     const readMs = typeMs + (text.length >= 65 ? 8400 : 6800);
     let stopVoice: (() => void) | undefined;
     const voice = window.setTimeout(() => {
@@ -148,14 +144,12 @@ function ShopSpeech({ text, isReply, lastVoice, excited }: { text: string; isRep
       stopVoice = playSound(take, rate, gain);
     }, 220);
     const fade = window.setTimeout(() => setLeaving(true), readMs);
-    const remove = window.setTimeout(() => setHidden(true), readMs + 360);
+    const remove = window.setTimeout(() => setHidden(true), readMs + SPEECH_EXIT_MS);
     return () => { window.clearTimeout(voice); window.clearTimeout(fade); window.clearTimeout(remove); stopVoice?.(); };
   }, [text, lastVoice, excited]);
   if (hidden) return null;
-  return <SpeechBubble className="metatron-greeting" data-purchase={isReply || undefined} data-leaving={leaving || undefined} aria-label={text} aria-hidden={leaving || undefined}>
-    <span aria-hidden="true">{text.split(/(\s+)/).map((word, position) => /^\s+$/.test(word) ? word : <span key={position} className="metatron-word">
-      {Array.from(word, (letter, local) => <span key={local} className="metatron-letter" style={{ animationDelay: LETTER_START_MS + index++ * LETTER_STEP_MS + 'ms' }}>{letter}</span>)}
-    </span>)}</span>
+  return <SpeechBubble className="metatron-greeting" data-purchase={isReply || undefined} data-speech-leaving={leaving || undefined} aria-label={text} aria-hidden={leaving || undefined}>
+    <TypedSpeechText text={text} accessible={false} />
   </SpeechBubble>;
 }
 

@@ -1,0 +1,9 @@
+.typed-speech-word { display: inline-block; white-space: nowrap; }
+.typed-speech-letter { animation: typed-speech-letter-in ease-out both; }
+@keyframes typed-speech-letter-in { from { opacity: 0; } to { opacity: 1; } }
+.game-speech-bubble[data-speech-leaving] { animation: typed-speech-out 360ms ease-in both; }
+@keyframes typed-speech-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .typed-speech-letter, .game-speech-bubble[data-speech-leaving] { animation: none; }
+  .game-speech-bubble[data-speech-leaving] { opacity: 0; }
+}

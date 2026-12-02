@@ -1,5 +1,5 @@
-import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
 import { areaVisitCount } from '../../../shared/game/areaMap';
@@ -15,9 +15,12 @@ import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { Button } from '../ui/Button';
 import { AtlasArtifacts } from './AtlasArtifacts';
 import { HellGiftOffers } from './HellGiftOffers';
+import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import { SpeechBubble } from '../ui/SpeechBubble';
+import { SPEECH_EXIT_MS, TypedSpeechText } from '../ui/TypedSpeechText';
 import { HELL_ARTIFACTS, hellGiftOffers, hellGiftSeed, isHellArtifact, pickHellHost, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 import { HELL_HOSTS as HOSTS, openingLairPlate } from '../../content/sinScenes';
+import { hellOpeningFollowUp, hellOpeningImpatientLine, hellOpeningLine } from '../../../shared/game/sinOpeningDialogue';
 import { AtlasInk, AtlasLandmark, landmarkOf, ATLAS_HEIGHT, ATLAS_WIDTH, type AtlasLink, type AtlasPoint } from './KingdomAtlas';
 import { ATLAS_REGIONS } from './AtlasRegions';
 import { WorldAtlas } from './WorldAtlas';
@@ -331,7 +334,7 @@ export function ConquestMap({
       }}>World map</button>
     </div>}
     {!readOnly && (isCampaign || runControls) && !showWorld && <AtlasSettings view={mapHandoff} />}
-    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts artifacts={
+    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts standalone={(runControls.run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} artifacts={
       runControls.run.artifacts?.length ? runControls.run.artifacts : isHellArtifact(gift) ? [gift] : []
     } />}
     {showWorld && <WorldAtlas current={regionIndexOf(runStop)} showBack={!runControls}
@@ -461,32 +464,51 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const host = HOSTS.find(entry => entry.id === pickHellHost(sceneSeed))!;
   useSinOpeningAmbience(host.id, !accepted);
   const expandedGreed = (run?.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION;
+  const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
+  const openingLine = hellOpeningLine(host.id, sceneSeed, host.line, standalone);
   const offers = themed
-    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed)
+    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone)
     : HELL_ARTIFACTS;
   const chosen = offers.find(offer => offer.id === selected);
+  const showingLair = !accepted || (accepted !== 'accepted' && !offers.some(offer => offer.id === accepted));
+  const sceneKey = host.id + ':' + sceneSeed;
+  const [linger, setLinger] = useState<{ scene: string; beat: 0 | 1 | 2; leaving?: boolean }>();
+  useEffect(() => {
+    if (!showingLair) return;
+    const exitMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SPEECH_EXIT_MS;
+    const transitions = [[10_000, 0, 1], [23_000, 1, 2]] as const;
+    const timers = transitions.flatMap(([at, previous, next]) => [
+      window.setTimeout(() => setLinger({ scene: sceneKey, beat: previous, leaving: true }), at),
+      window.setTimeout(() => setLinger({ scene: sceneKey, beat: next }), at + exitMs + (exitMs > 0 ? 180 : 0)),
+    ]);
+    return () => timers.forEach(timer => window.clearTimeout(timer));
+  }, [sceneKey, showingLair]);
+  const leavingSpeech = linger?.scene === sceneKey && linger.leaving;
+  const visibleSpeech = linger?.scene !== sceneKey || linger.beat === 0 ? openingLine : linger.beat === 1
+    ? hellOpeningFollowUp(host.id)
+    : hellOpeningImpatientLine(host.id, sceneSeed);
   if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
     onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;
   return <section className="sin-prelude prelude-enter" aria-label="A meeting before revival"
     data-label-side="right" data-source-side={host.side} style={{ '--sin-lair': 'url("' + host.backdrop + '")', '--sin-focus': host.focus } as CSSProperties}>
     <div className="sin-prelude-content">
       {openingLairPlate(host.id)
-        ? <div className="sin-opening-layer"><SinRoomArt sin={host.id} opening openingLine={host.line} /></div>
+        ? <div className="sin-opening-layer"><SinRoomArt sin={host.id} opening openingLine={visibleSpeech} openingLeaving={leavingSpeech} /></div>
         : <SinLairMotion host={host.name} art={host.backdrop} />}
       <div className="sin-lair-art" aria-hidden="true" />
       <div className="sin-host-voice">
         <header className="sin-host-name"><h1>{host.name}</h1><p>{host.lair}</p></header>
-        {!openingLairPlate(host.id) && <SpeechBubble className="sin-line sin-speech-desktop" tail="left">{host.line}</SpeechBubble>}
+        {!openingLairPlate(host.id) && <SpeechBubble className="sin-line sin-speech-desktop" tail="left" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>}
       </div>
-      <SpeechBubble className="sin-speech-mobile" tail="up-left">{host.line}</SpeechBubble>
+      <SpeechBubble className="sin-speech-mobile" tail="up-left" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>
       <div className="sin-artifacts">
         <header><h2>Artifacts from Hell</h2><p>Take one in to the world</p></header>
-        <HellGiftOffers offers={offers} themed={Boolean(themed)} selected={selected} onSelect={setSelected} />
+        <HellGiftOffers offers={offers} themed={Boolean(themed)} standalone={standalone} selected={selected} onSelect={setSelected} />
         <Button className="sin-artifact-action" variant="menuPrimary" disabled={!chosen} onClick={() => {
           if (!chosen) return;
           try { sessionStorage.setItem(saveKey, chosen.id); } catch { /* storage is optional */ }
           setAccepted(chosen.id);
-        }}>Bring artifact</Button>
+        }}>{standalone && chosen && hellCurseRule(chosen.id) ? 'Bring curse' : standalone && chosen && ('cards' in chosen || 'card' in chosen) ? 'Bring card' : 'Bring artifact'}</Button>
       </div>
     </div>
   </section>;
