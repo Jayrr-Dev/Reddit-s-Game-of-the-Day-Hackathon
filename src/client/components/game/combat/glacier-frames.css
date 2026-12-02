@@ -1,0 +1,35 @@
+.glacier-frame-stage, .glacier-frame-idle {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.glacier-frame-stage { container-type: size; }
+.glacier-frame-reel {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: min(100cqh, calc(100cqw / var(--glacier-source-ratio)));
+  width: calc(min(100cqh, 100cqw / var(--glacier-source-ratio)) * var(--glacier-cell-ratio));
+  translate: -50% 0;
+  background: var(--glacier-atlas) 0 0 / 300% 100% no-repeat;
+  animation: glacier-frames var(--glacier-pose-time) steps(1, end) both;
+}
+.glacier-frame-stage:has(.glacier-frame-reel) .glacier-frame-idle[data-clip-playing] {
+  animation: glacier-idle var(--glacier-pose-time, 560ms) steps(1, end) both;
+}
+@keyframes glacier-frames {
+  0% { opacity: 0; background-position-x: 0%; }
+  16% { opacity: 1; background-position-x: 0%; }
+  57% { opacity: 1; background-position-x: 50%; }
+  74% { opacity: 1; background-position-x: 100%; }
+  95%, 100% { opacity: 0; background-position-x: 100%; }
+}
+@keyframes glacier-idle {
+  0% { opacity: 1; }
+  16% { opacity: 0; }
+  95%, 100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glacier-frame-reel { display: none; }
+  .glacier-frame-stage .glacier-frame-idle[data-clip-playing] { animation: none !important; }
+}
