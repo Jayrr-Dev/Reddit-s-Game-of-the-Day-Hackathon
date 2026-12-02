@@ -58,8 +58,8 @@ export const HELL_GIFT_POOLS = {
   ],
   greed: [
     item('greed-hoard-ember', 'vr-a014', 'Equip for +1 Energy Reserve capacity.', 'bolt', gold),
-    item('greed-open-scripture', 'vr-a020', 'Equip to draw +1 card at the start of each battle.', 'cards', gold),
-    item('greed-fateweaver', 'vr-a035', 'Equip to see +1 card choice at rewards.', 'cards', gold),
+    item('greed-open-scripture', 'vr-a020', 'Draw +1 card at the start of each battle.', 'cards', gold),
+    item('greed-fateweaver', 'vr-a035', 'See +1 card choice at rewards.', 'cards', gold),
     coins('greed-purse', 'Vault Purse', 75),
     buff('greed-deep-pockets', 'Deep Pockets', '+1 Energy Reserve capacity.', 'retainEnergy', 1, 'bolt', gold),
     trade(buff('greed-credit', 'Line of Credit', '+2 maximum Energy.', 'maxEnergy', 2, 'bolt', gold), '−5 percentage points of Accuracy.', 'accuracyPercent', -5),
@@ -106,7 +106,7 @@ export const HELL_GIFT_POOLS = {
   sloth: [
     item('sloth-shieldseal', 'vr-a002', 'Equip for +10% Guard gained.', 'aegis', frost),
     item('sloth-stone', 'vr-a012', 'Equip for +2 Guard on cards that grant Guard.', 'aegis', frost),
-    item('sloth-oath', 'vr-a030', 'Equip to keep up to 12 expiring Guard; Backstep clears it.', 'hourglass', frost),
+    item('sloth-oath', 'vr-a030', 'Keep up to 12 expiring Guard; Backstep clears it.', 'hourglass', frost),
     trade(buff('sloth-stillness', 'Stillstone Skin', '+2 Guard when you gain Guard.', 'shieldFlat', 2, 'aegis', frost), '−10% Melee damage.', 'meleePercent', -10),
     buff('sloth-slowblood', 'Slowblood', '+15% Healing in battle.', 'healingPercent', 15, 'heart', frost),
     buff('sloth-patience', 'Patient Flame', '+1 Energy Reserve capacity.', 'retainEnergy', 1, 'hourglass', frost),

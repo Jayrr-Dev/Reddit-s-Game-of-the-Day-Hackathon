@@ -1,4 +1,5 @@
 .hell-gift-option { position: relative; }
+.sin-artifact .sin-artifact-icon { background: transparent; }
 .sin-artifact-icon svg { width: min(1.38rem, 100%); height: min(1.38rem, 100%); }
 .hell-gift-preview {
   position: absolute;
