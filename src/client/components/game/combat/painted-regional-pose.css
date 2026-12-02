@@ -45,3 +45,10 @@
   .painted-pose-atlas { display: none; }
   .painted-pose-stage > .painted-pose-idle[data-painted-hide] { animation: none; }
 }
+
+/* The Angel Mage's facial overlay swaps with the atlas contact cell. */
+.painted-angel-mouth { display: block; width: 100%; height: 100%; }
+.painted-angel-mouth-ready { animation: angel-mouth-ready var(--painted-pose-time) steps(1, end) both; }
+.painted-angel-mouth-contact { animation: angel-mouth-contact var(--painted-pose-time) steps(1, end) both; }
+@keyframes angel-mouth-ready { 0% { opacity: 1; } 57%, 100% { opacity: 0; } }
+@keyframes angel-mouth-contact { 0% { opacity: 0; } 57%, 100% { opacity: 1; } }

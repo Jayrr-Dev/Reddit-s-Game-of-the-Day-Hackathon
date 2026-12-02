@@ -3,6 +3,7 @@ import type { HeroId } from '../../../../shared/game/heroes';
 import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
 import type { HeroAction } from '../../../content/heroLooks';
 import { paintedPoseManifest } from '../../../content/paintedPoseManifest';
+import { PaintedAngelMouth } from './RegionalMouth';
 import './painted-regional-pose.css';
 
 const atlases = import.meta.glob('../../../assets/heroes/regions-poses/*.webp', {
@@ -57,7 +58,9 @@ export function PaintedRegionalPose({ id, action, children }: {
             '--painted-cell-width': clip.cellWidth / clip.idleHeight,
             '--painted-cell-height': clip.cellHeight / clip.idleHeight,
           } as CSSProperties}
-        />
+        >
+          {id === 'angelMage' && <PaintedAngelMouth pose={cue} />}
+        </div>
       )}
     </div>
   );

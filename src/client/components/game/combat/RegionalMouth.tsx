@@ -1,5 +1,14 @@
 import type { HeroId } from '../../../../shared/game/heroes';
 
+
+const angelMageFace = {
+  view: '0 0 606 700',
+  upper: 'M294 241 300 238.5 304 239.25 308 238.5 314 241 304 242.3Z',
+  lower: 'M294 241 304 242.3 314 241 308 245 301 245Z',
+  shade: '#805742',
+  light: '#aa735b',
+};
+
 const faces: Partial<Record<HeroId, {
   view: string;
   upper: string;
@@ -7,6 +16,7 @@ const faces: Partial<Record<HeroId, {
   shade: string;
   light: string;
 }>> = {
+  angelMage: angelMageFace,
   snowRanger: {
     view: '0 0 280 491',
     upper: 'M132 111l4.5-2 2.5.7 2.4-.8 4.6 2.3-7.1 1.1Z',
@@ -51,6 +61,26 @@ export function RegionalMouth({ id }: { id: HeroId }) {
     >
       <path d={face.lower} fill={face.light} />
       <path d={face.upper} fill={face.shade} />
+    </svg>
+  );
+}
+
+/** The action atlas has three separately painted positions for the same mouth. */
+export function PaintedAngelMouth({ pose }: { pose: 'attack' | 'raise' }) {
+  const face = angelMageFace;
+  const mouth = (x: number, y: number, className?: string) => (
+    <g transform={'translate(' + (x - 304) + ' ' + (y - 241) + ')'} className={className}>
+      <path d={face.lower} fill={face.light} />
+      <path d={face.upper} fill={face.shade} />
+    </g>
+  );
+  return (
+    <svg className="painted-angel-mouth" data-regional-mouth="angelMage" aria-hidden="true"
+      viewBox="0 0 616 770">
+      {pose === 'raise' ? mouth(299, 287) : <>
+        {mouth(312, 313, 'painted-angel-mouth-ready')}
+        {mouth(309, 312, 'painted-angel-mouth-contact')}
+      </>}
     </svg>
   );
 }
