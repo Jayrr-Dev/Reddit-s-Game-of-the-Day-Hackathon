@@ -95,6 +95,7 @@
 .sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-sloth-paw-shadows { display: none; }
 .sin-room-art[data-sin-room='envy'][data-sin-backdrop='opening'] .sin-room-host {
   transform: translateX(-50%) scaleX(-1);
+  translate: 0 clamp(5px, 1.7cqh, 11px);
 }
 .sin-room-art[data-sin-room='gluttony'][data-sin-backdrop='opening'] {
   --sin-foot: calc(var(--sin-floor) + 3cqh);
