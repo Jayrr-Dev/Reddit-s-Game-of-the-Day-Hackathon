@@ -233,8 +233,7 @@ const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[]): CSSProperties => 
     left: `${100 * (center - width / 2)}%`,
     width: `${100 * width}%`,
     bottom: rowGroundBottom(unit.row, usesAirRows(unit)),
-    // Farther rows have less room above the nameplate; never let flight clip it off-screen.
-    ...cssVars({ '--aloft-headroom-share': unit.row === 'front' ? .50 : feet * (1 - heightAtFeet * .72) }),
+    ...cssVars({ '--aloft-feet-depth': feet, '--aloft-front-row': Number(unit.row === 'front') }),
     height: unit.row === 'front' ? `max(0px, calc(${100 * feet * heightAtFeet}% - ${FRONT_DRAW_TRIM_PX}px))` :
       `${100 * feet * heightAtFeet}%`,
   };
@@ -703,6 +702,7 @@ export const HeroOnField = memo(function HeroOnField({
                           heroId={unit.heroId}
                           size={size}
                           phase={unit.phase}
+                          aloft={isAloft(unit)}
                           action={action ?? entranceAction}
                           directHitId={lastHitId}
                           mood={mood}

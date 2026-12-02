@@ -21,7 +21,7 @@
 // ===================================================================
 
 import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
-import { APOSTLES_SPEARS_PER_VOLLEY, HEAVEN_GATES_COUNT, gateLaunchMs } from '../../../../shared/game/heavenGates';
+import { APOSTLES_SPEARS_PER_VOLLEY, HEAVEN_GATES_PROJECTILE_COUNT, gateLaunchMs } from '../../../../shared/game/heavenGates';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { popScale } from '../../../lib/popSize';
 import { prefersReducedMotion } from '../../../lib/motion';
@@ -302,7 +302,7 @@ export const PovImpact = ({
     >
       {raptureFiring && <div className="rapture-screen-light" data-rapture-screen-light data-closing={raptureClosing || undefined} />}
       {gateVolley && <div key={`${gateVolley.seed}:${gateVolley.sealOffset ?? 0}`} className="heaven-volley-pressure" data-heaven-volley-pressure
-        style={{ animationDuration: gateLaunchMs((apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_COUNT) - 1, apostles) + 810 + 'ms' }} />}
+        style={{ animationDuration: gateLaunchMs((apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_PROJECTILE_COUNT) - 1, apostles) + 810 + 'ms' }} />}
       {damage.map(pop => <PovDamageOverlay key={pop.id} pop={pop} />)}
       <PovBurning stage={burnStacks > 0 ? effectTierOf(burnStacks) : undefined} />
       {burnFlare && <PovBurn key={burnFlare.id} id={burnFlare.id} strength={Math.min(2.2, Math.max(burnStacks > 0 ? .3 + effectTierOf(burnStacks) * .32 : .3, (burnFlare.hpLossFraction ?? 0) * 7))} />}

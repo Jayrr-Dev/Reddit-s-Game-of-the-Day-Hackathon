@@ -61,12 +61,14 @@ import { DwarfCannonMuzzle } from './DwarfCannonMuzzle';
 import { PaintedRegionalPose } from './PaintedRegionalPose';
 import { glacierClipOf } from './glacierClips';
 import { HeroOfTheNorthPose } from './HeroOfTheNorthPose';
+import wyvernFlightAtlas from '../../../assets/heroes/regions/wyvern-flight-atlas.webp';
 
 // --- TYPES ---
 export type HeroFigureProps = {
   heroId: HeroId;
   size: HeroSize;
   phase?: 2 | undefined;
+  aloft?: boolean;
   /** The attack playing right now, if any. */
   action?: HeroAction | null;
   /** How the hero feels right now (shown on a bare face). */
@@ -1635,14 +1637,16 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
   );
   return (
     <div className="regional-figure" data-regional-sprite={props.heroId} data-regional-weapon={heroWeaponOf(props.heroId)}>
-      <PaintedRegionalPose id={props.heroId} action={props.action}>
+      {props.heroId === 'wyvernRider' && props.aloft && props.action?.style !== 'melee' ? (
+        <div data-wyvern-flight="" aria-hidden="true" style={{ backgroundImage: 'url("' + wyvernFlightAtlas + '")' }} />
+      ) : <PaintedRegionalPose id={props.heroId} action={props.action}>
         <GlacierFrameArt id={props.heroId} action={props.action}>
           <img aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
             draggable={false} src={src} onError={() => setFailed(true)} />
           {!glacierClipOf(props.heroId) && <RegionalWeaponRig id={props.heroId} src={src} action={props.action} />}
           <RegionalMouth id={props.heroId} />
         </GlacierFrameArt>
-      </PaintedRegionalPose>
+      </PaintedRegionalPose>}
       {props.heroId === 'dwarfCannon' && <DwarfCannonMuzzle action={props.action} />}
       {props.action && props.heroId !== 'dwarfCannon' && !(props.heroId === 'mammothRider' && props.action.style === 'melee') && (
         <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} thrust={props.heroId === 'frostbornSpearman'} />

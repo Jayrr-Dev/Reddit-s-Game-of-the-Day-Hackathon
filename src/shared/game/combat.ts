@@ -158,7 +158,7 @@ import {
 } from './imbue.ts';
 import { hashSeed, nextFloat, nextInt, pickOne, shuffle, type RngState } from './rng.ts';
 import { randomOutcomeCard, randomOutcomes } from './randomEffects.ts';
-import { APOSTLES_GATE_COUNT, APOSTLES_GATE_NAME, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_ELEMENT, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE, HEAVEN_GATES_NAME, type HeavenVolley } from './heavenGates.ts';
+import { APOSTLES_GATE_COUNT, APOSTLES_GATE_NAME, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_ELEMENT, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE, HEAVEN_GATES_NAME, type HeavenVolley } from './heavenGates.ts';
 import {
   BATTLEFIELD_COLUMNS,
   ELEMENT_ON_HIT,
@@ -359,7 +359,7 @@ const canMakeMove = (
     }
     if (effect.kind === 'summon') return summonSpots(heroes, unit, effect).length > 0;
     if (effect.kind === 'apostlesGate') return unit.phase === 2 && !unit.apostlesGateCast;
-    if (effect.kind === 'heavenGates') return isAloft(unit) || unit.row === 'horizon';
+    if (effect.kind === 'heavenGates') return isAloft(unit);
     if (effect.kind === 'attack' && effect.maxRange !== undefined && rowDepth(unit.row) >= effect.maxRange) return false;
     return (
       unit.row === 'front' ||
@@ -1969,7 +1969,7 @@ function respondToKnockback(before: CombatState, after: CombatState): CombatStat
   // A reaction roll is reproducible without changing the normal combat roll stream.
   const [roll] = nextFloat(hashSeed(`gates-reaction:${after.rng}:${after.turn}:${unit.uid}:${origin.row}:${unit.row}`));
   if (roll >= .8) return after;
-  const canCast = isAloft(unit) || unit.row === 'horizon';
+  const canCast = isAloft(unit);
   const moves = movesForHeroPhase(unit, getHero(unit.heroId));
   const moveIndex = moves.findIndex(move => canCast
     ? move.effects.some(effect => effect.kind === 'heavenGates')
@@ -3316,7 +3316,7 @@ const applyHeroEffect = (
           seed: hashSeed(`apostles:${state.rng}:${actor.uid}:${state.turn}`) },
       }, [actor.uid], unit => ({ ...unit, apostlesGateCast: true }));
     case 'heavenGates':
-      return state.heavenGates || (!isAloft(actor) && actor.row !== 'horizon') ? state : {
+      return state.heavenGates || !isAloft(actor) ? state : {
         ...state,
         heavenGates: { actorUid: actor.uid, firesOnTurn: state.turn + HEAVEN_GATES_DELAY,
           seed: hashSeed(`heaven:${state.rng}:${actor.uid}:${state.turn}`) },
@@ -3915,8 +3915,8 @@ const heavenVolleySteps = (state: CombatState, actor: HeroUnit, forecast: boolea
   const gate = apostles ? state.apostlesGate : state.heavenGates;
   if (!gate) return [];
   const { seed } = gate;
-  const remaining = apostles ? state.apostlesGate?.remaining ?? 0 : HEAVEN_GATES_COUNT;
-  const count = apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_COUNT;
+  const remaining = apostles ? state.apostlesGate?.remaining ?? 0 : HEAVEN_GATES_PROJECTILE_COUNT;
+  const count = apostles ? APOSTLES_SPEARS_PER_VOLLEY : HEAVEN_GATES_PROJECTILE_COUNT;
   const volley = (index: number): HeavenVolley => ({
     seed, index, ...(apostles && { sealOffset: APOSTLES_GATE_COUNT - remaining }),
   });

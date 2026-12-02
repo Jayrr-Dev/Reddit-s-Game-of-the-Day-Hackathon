@@ -77,7 +77,7 @@ import {
 import { useSmoothPoint } from '../../hooks/useSmoothPoint';
 import { HitHistory } from '../../lib/popSize';
 import { MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../../shared/game/heroes';
-import { APOSTLES_GATE_COUNT, HEAVEN_GATES_COUNT } from '../../../shared/game/heavenGates';
+import { APOSTLES_GATE_COUNT, HEAVEN_GATES_PROJECTILE_COUNT } from '../../../shared/game/heavenGates';
 import { HeavenGatesLayer, useGateAfterglow } from './combat/HeavenGatesLayer';
 import { AimArrow, PiercingLinks } from './combat/AimArrow';
 import { AutoAimPreview } from './combat/AutoAimPreview';
@@ -368,7 +368,7 @@ export const CombatView = ({
   const apostlesVolley = volley?.sealOffset !== undefined ? volley : undefined;
   const gateImpactIndex = useRef(-1);
   useLayoutEffect(() => { gateImpactIndex.current = volley?.index ?? -1; }, [volley]);
-  const afterglow = useGateAfterglow(heavenVolley?.index === HEAVEN_GATES_COUNT - 1 ? heavenVolley.seed : undefined);
+  const afterglow = useGateAfterglow(heavenVolley?.sealOffset === undefined && heavenVolley?.index === HEAVEN_GATES_PROJECTILE_COUNT - 1 ? heavenVolley.seed : undefined);
   const activeGates = combat.heavenGates && combat.heroes.some(unit => unit.uid === combat.heavenGates?.actorUid && unit.hp > 0)
     ? combat.heavenGates : undefined;
   const gateSeed = heavenVolley?.seed ?? activeGates?.seed ?? afterglow;
