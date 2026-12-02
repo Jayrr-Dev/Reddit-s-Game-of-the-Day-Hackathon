@@ -12,6 +12,7 @@ import { endlessDraftSize, endlessDraftOffers, isSavedEndlessDraft, pendingDraft
 import { isRunAction, isRunOver, type RunAction, type RunState } from '../../../shared/game/run';
 import { MAX_RUN_ACTIONS } from '../../../shared/game/rules';
 import { Button } from '../ui/Button';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { MenuBackButton } from '../ui/MenuBackButton';
 import { StatTile } from '../ui/StatTile';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
@@ -27,11 +28,11 @@ import { PANDORA_BOX_NAME } from '../../../shared/game/ringShop';
 import { MysteryChest, MysteryReveal } from './menu/MysteryReveal';
 
 type Session = { day: string; run: RunState; actions: RunAction[]; best: number; started: boolean; draft: EndlessDraft | null;
-  profile?: EndlessProfile; battleVersion?: EndlessBattleVersion };
+  lastDraftNumber?: number; profile?: EndlessProfile; battleVersion?: EndlessBattleVersion };
 type Event = { type: 'act'; action: RunAction } | { type: 'newDraft'; cardChoiceBonus?: 1 } |
   { type: 'pick'; index: number; at: number } | { type: 'begin'; profile: EndlessProfile } |
   { type: 'draftPandora'; choice: 'reveal' | 'defer' | 'continue' } |
-  { type: 'refresh' } | { type: 'draftPower'; stage: DraftPowerStage; index: number };
+  { type: 'discardDraft' } | { type: 'refresh' } | { type: 'draftPower'; stage: DraftPowerStage; index: number };
 type Page = 'menu' | 'draft' | 'profile' | 'battle';
 
 /** Restore only this account's Endless log for the date. */
@@ -43,6 +44,8 @@ function restore(day: string, key: string): Session {
       const actions = value.actions;
       const best = 'best' in value && typeof value.best === 'number' && Number.isSafeInteger(value.best) && value.best > 0 ? value.best : 0;
       const draft = 'draft' in value && isSavedEndlessDraft(value.draft) ? value.draft : null;
+      const lastDraftNumber = 'lastDraftNumber' in value && typeof value.lastDraftNumber === 'number' &&
+        Number.isSafeInteger(value.lastDraftNumber) && value.lastDraftNumber > 0 ? value.lastDraftNumber : undefined;
       const started = actions.length > 0 || ('started' in value && value.started === true);
       const deck = started && draft && draft.cards.length === endlessDraftSize(draft) ? draft.cards : undefined;
       const battleVersion = 'battleVersion' in value && isEndlessBattleVersion(value.battleVersion)
@@ -51,7 +54,7 @@ function restore(day: string, key: string): Session {
       const initial = createEndless(day, deck, battleVersion, profile, draft?.starter);
       const prepared = deck ? withDraftBorrowedPowers(initial, day, draft) : initial;
       return { day, run: actions.reduce(reduceEndless, prepared), actions, best, started, draft,
-        ...(battleVersion && { battleVersion }), ...(profile && { profile }) };
+        ...(lastDraftNumber && { lastDraftNumber }), ...(battleVersion && { battleVersion }), ...(profile && { profile }) };
     }
   } catch { /* A local save is optional. */ }
   return { day, run: createEndless(day), actions: [], best: 0, started: false, draft: null };
@@ -60,9 +63,13 @@ function restore(day: string, key: string): Session {
 /** Keep score and saved actions together so returning to the title never spends a conquest. */
 function update(session: Session, event: Event): Session {
   const { draft, started } = session;
+  if (event.type === 'discardDraft') {
+    if (started || !draft) return session;
+    return { ...session, draft: null, lastDraftNumber: draft.number };
+  }
   if (event.type === 'newDraft') {
     if (started && !isRunOver(session.run)) return session;
-    return { ...session, actions: [], started: false, draft: { number: (draft?.number ?? 0) + 1, cards: [],
+    return { ...session, actions: [], started: false, draft: { number: (draft?.number ?? session.lastDraftNumber ?? 0) + 1, cards: [],
       ...(event.cardChoiceBonus && { cardChoiceBonus: event.cardChoiceBonus }) } };
   }
   if (event.type === 'draftPandora') {
@@ -131,9 +138,10 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
   const [page, setPage] = useState<Page>('menu');
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [previewClass, setPreviewClass] = useState<StarterName>();
   const [profileLevel, setProfileLevel] = useState(() => progressionFromWins(data.lifetimeWins ?? 0, false, data.xpStartWins, data.bonusXp).level);
-  const { run, actions, best, started, draft, battleVersion, profile } = session;
+  const { run, actions, best, started, draft, battleVersion, profile, lastDraftNumber } = session;
   const draftClass = page === 'draft' || page === 'profile' ? draft?.starter ?? previewClass : undefined;
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   const { introMusicUrl, introMusicMuted } = useGameSettings();
@@ -150,8 +158,8 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
     return () => { current = false; };
   }, [page, accountId]);
   useEffect(() => {
-    try { localStorage.setItem(key, JSON.stringify({ actions, best, started, draft, battleVersion, profile })); } catch { /* Play on without saving. */ }
-  }, [key, actions, best, started, draft, battleVersion, profile]);
+    try { localStorage.setItem(key, JSON.stringify({ actions, best, started, draft, battleVersion, profile, lastDraftNumber })); } catch { /* Play on without saving. */ }
+  }, [key, actions, best, started, draft, battleVersion, profile, lastDraftNumber]);
   const act = useCallback((action: RunAction) => send({ type: 'act', action }), []);
   const openMenu = () => setPage('menu');
   /** Read the saved build so the draft uses the actual equipped amulet. */
@@ -210,7 +218,17 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
         onRefresh={() => send({ type: 'refresh' })}
         onPreviewClass={setPreviewClass}
         onBegin={() => void begin()} />}
-    <EndlessDraftTools cards={draft.cards} level={profileLevel} busy={loading} onExit={openMenu} onProfile={() => setPage('profile')} />
+    <EndlessDraftTools cards={draft.cards} level={profileLevel} busy={loading} onExit={openMenu}
+      onDiscard={() => setConfirmDiscard(true)} onProfile={() => setPage('profile')} />
+    {confirmDiscard && <ConfirmDialog title="Discard this draft?" confirmLabel="Discard draft" cancelLabel="Keep drafting" autoFocusCancel
+      onConfirm={() => {
+        send({ type: 'discardDraft' });
+        setConfirmDiscard(false);
+        setPreviewClass(undefined);
+        openMenu();
+      }} onCancel={() => setConfirmDiscard(false)}>
+      Your current picks will be lost. Your Daily Run best score stays.
+    </ConfirmDialog>}
   </div>;
   if (page !== 'battle') return <main className="daily-landing" aria-labelledby="endless-title">
     <MenuBackButton onClick={onBack} />

@@ -22,6 +22,8 @@ type ConfirmDialogProps = {
   isConfirmDisabled?: boolean;
   /** Widens to keep short content and both button labels on one line. */
   fitsContent?: boolean;
+  /** Preserve work by default when confirmation would discard it. */
+  autoFocusCancel?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -36,6 +38,7 @@ export const ConfirmDialog = ({
   cancelLabel,
   isConfirmDisabled = false,
   fitsContent = false,
+  autoFocusCancel = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) => (
@@ -45,8 +48,8 @@ export const ConfirmDialog = ({
     onDismiss={onCancel}
     fitsContent={fitsContent}
     actions={<>
-      <Button variant="menu" className="whitespace-nowrap" onClick={onCancel}>{cancelLabel}</Button>
-      <Button variant="menuPrimary" className="whitespace-nowrap" onClick={onConfirm} disabled={isConfirmDisabled} autoFocus>{confirmLabel}</Button>
+      <Button variant="menu" className="whitespace-nowrap" onClick={onCancel} autoFocus={autoFocusCancel}>{cancelLabel}</Button>
+      <Button variant="menuPrimary" className="whitespace-nowrap" onClick={onConfirm} disabled={isConfirmDisabled} autoFocus={!autoFocusCancel}>{confirmLabel}</Button>
     </>}
   >
     {children}

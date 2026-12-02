@@ -9,8 +9,8 @@ import { PileDialog } from './combat/PileDialog';
 const PREVIEW = createCombatant(66, 66);
 
 /** Keep draft navigation outside the card list so it never takes a pick's space. */
-export function EndlessDraftTools({ cards, level, busy, onExit, onProfile }: {
-  cards: readonly CardId[]; level: number; busy: boolean; onExit: () => void; onProfile: () => void;
+export function EndlessDraftTools({ cards, level, busy, onExit, onDiscard, onProfile }: {
+  cards: readonly CardId[]; level: number; busy: boolean; onExit: () => void; onDiscard: () => void; onProfile: () => void;
 }) {
   const [deckOpen, setDeckOpen] = useState(false);
   return <>
@@ -22,14 +22,14 @@ export function EndlessDraftTools({ cards, level, busy, onExit, onProfile }: {
         <button type="button" className="draft-tool draft-profile" title="Profile" aria-label={'Profile, Level ' + level}
           disabled={busy} onClick={onProfile}><Glyph name="breastplate" className="size-4" /> Lv {level}</button>
         <span className="draft-exit-group">
-          <button type="button" className="draft-tool draft-exit disabled:opacity-45" aria-label="Exit draft"
-            disabled={busy} onClick={onExit}>
+          <button type="button" className="draft-tool draft-exit disabled:opacity-45" aria-label="Discard draft" aria-haspopup="dialog"
+            disabled={busy} onClick={onDiscard}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
               strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden="true">
               <path d="M12 4H5v16h7m-2-8h10m-4-4 4 4-4 4" />
             </svg>
           </button>
-          <span className="draft-exit-tooltip" role="tooltip" aria-hidden="true">Exit draft</span>
+          <span className="draft-exit-tooltip" role="tooltip" aria-hidden="true">Discard draft</span>
         </span>
       </nav>
     </div>
