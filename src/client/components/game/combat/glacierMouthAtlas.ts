@@ -1,3 +1,4 @@
+import { mammothEyePaint, mammothEyes, mammothEyeTransform } from './mammothFace';
 import type { HeroId } from '../../../../shared/game/heroes';
 
 const LIP_UPPER = 'M-6 .3 -2.5-1.15 0-.7 2-1.25 6 .2 0 1.1Z';
@@ -25,5 +26,9 @@ export function glacierMouthAtlasOf(id: HeroId, width: number, height: number) {
     '<g transform="translate(' + (x + i * width) + ' ' + y + ') rotate(' + tilt + ') scale(' + span + ' 1)">' +
     '<path d="' + LIP_LOWER + '" fill="' + face.light + '"/><path d="' + LIP_UPPER + '" fill="' + face.shade + '"/></g>'
   ).join('');
-  return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + width * 3 + '" height="' + height + '">' + layers + '</svg>');
+  const eyes = id === 'mammothRider' ? mammothEyes.slice(1).map((pair, frame) =>
+    pair.map(eye => '<g transform="' + mammothEyeTransform(eye, frame * width) + '">' +
+      mammothEyePaint.map(plane => '<path d="' + plane.d + '" fill="' + plane.fill + '"/>').join('') + '</g>').join('')
+  ).join('') : '';
+  return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + width * 3 + '" height="' + height + '">' + layers + eyes + '</svg>');
 }

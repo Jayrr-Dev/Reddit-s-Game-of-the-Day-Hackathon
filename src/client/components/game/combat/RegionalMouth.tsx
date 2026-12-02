@@ -1,3 +1,4 @@
+import { mammothEyePaint, mammothEyes, mammothEyeTransform } from './mammothFace';
 import type { HeroId } from '../../../../shared/game/heroes';
 import { paintedPoseManifest } from '../../../content/paintedPoseManifest';
 
@@ -99,6 +100,11 @@ export function RegionalMouth({ id }: { id: HeroId }) {
       viewBox={face.view}
       preserveAspectRatio="xMidYMax meet"
     >
+      {id === 'mammothRider' && mammothEyes[0].map(eye => (
+        <g key={eye[0]} data-mammoth-drawn-eye="" transform={mammothEyeTransform(eye)}>
+          {mammothEyePaint.map(plane => <path key={plane.fill} d={plane.d} fill={plane.fill} />)}
+        </g>
+      ))}
       <path d={face.lower} fill={face.light} />
       <path d={face.upper} fill={face.shade} />
     </svg>
