@@ -21,3 +21,24 @@
 .atlas-artifacts button:is(:hover, :focus-visible) + .atlas-artifact-tooltip { display: block; }
 .atlas-artifact-inspection { display: grid; justify-items: center; gap: .6rem; }
 .atlas-artifact-inspection > .hell-gift-effects { text-align: start; }
+/* Inspect art without making its information or Close button scroll away. */
+.atlas-artifact-inspection > .hell-gift-preview-art {
+  width: clamp(3.5rem, 17svh, 7.5rem);
+  max-width: 100%;
+  height: auto;
+  max-height: clamp(3.5rem, 17svh, 7.5rem);
+  object-fit: contain;
+}
+.atlas-artifact-inspection > .hell-gift-effects {
+  font-size: 1.04rem;
+  line-height: 1.4;
+  gap: .25rem;
+  text-align: start;
+}
+.atlas-artifact-inspection > .hell-gift-effects .hell-gift-effect {
+  grid-template-columns: .9rem minmax(0, 1fr);
+}
+.atlas-artifact-inspection > .hell-gift-effects .hell-gift-effect-sign {
+  font-size: 1.08rem;
+  line-height: inherit;
+}
