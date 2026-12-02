@@ -479,9 +479,9 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
     if (!showingLair) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const exitMs = reducedMotion ? 0 : SPEECH_EXIT_MS;
-    const quietMs = 3_500;
+    const quietMs = 7_000;
     const readableMs = (line: string) => (reducedMotion ? 0 : typedSpeechDuration(line))
-      + 13_000 + Math.max(0, line.length - 65) * 38;
+      + 26_000 + Math.max(0, line.length - 65) * 76;
     const firstFadeAt = readableMs(openingLine);
     const loreAt = firstFadeAt + exitMs + quietMs;
     const loreFadeAt = loreAt + readableMs(followUpLine);
