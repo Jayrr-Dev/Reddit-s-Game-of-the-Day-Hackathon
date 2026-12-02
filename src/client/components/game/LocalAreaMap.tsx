@@ -345,6 +345,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const detailNode = nodes.find(node => node.id === details?.id);
   const currentNode = interaction ? nodes.find(node => currentRoom !== undefined && (node.kind === 'curio' || node.kind === 'building') && node.room === currentRoom && node.battle === interaction.battle)
     ?? nodes.find(node => node.kind === 'battle' && node.battle === interaction.battle) : undefined;
+  const pinBesideEncounter = Boolean(graph && currentNode?.kind === 'battle');
   const waves = selected?.kind === 'battle' ? selected.approach !== undefined ? 1 : battles[selected.battle]?.waves.length : undefined;
   const tier = selected?.kind === 'battle' && selected.approach !== undefined ? 'Skirmish' : waves ? (classified ? storyFightTier(waves) : battleTierName(waves)) : undefined;
   const hasForks = nodes.some(node => node.fork !== undefined);
@@ -506,7 +507,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
           {door && !lockedPatrol && <Button variant="menuPrimary" onClick={() => { setDoorAnchor(undefined); door.onProceed(); }}>{door.label}</Button>}
         </div>
       </ItemInfoPopover>}
-      {currentNode && <WraithMapPin x={currentNode.x + (graph && currentNode.kind === 'building' ? currentNode.x > 65 ? -4 : 4 : 0)} y={currentNode.y + (graph ? 5 : 8)} label={currentNode.label}/>}
+      {currentNode && <WraithMapPin x={currentNode.x + (graph && currentNode.kind === 'building' ? currentNode.x > 65 ? -4 : 4 : 0)} y={pinBesideEncounter ? currentNode.y : currentNode.y + (graph ? 5 : 8)} label={currentNode.label} beside={pinBesideEncounter}/>}
       {nodes.filter(node => !village || door?.kind !== 'next' || node !== nextEncounter).map(node => <LocalPin key={node.id} node={node} status={status(node)} popup={village || !!onApproach}
         fightArt={encounterArt(node, battles[node.battle])}
         stopArt={cityScene && visitKind(node, battles) === "boss" ? cityBossSprite(battles[node.battle])

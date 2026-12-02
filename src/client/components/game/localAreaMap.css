@@ -228,6 +228,12 @@
 .local-area-pin > small { font-size: .6rem; color: var(--color-on-parchment); background: var(--color-parchment); }
 /* --- WRAITH'S ANCHORED LOCATION --- */
 .wraith-map-pin { position: absolute; z-index: 3; transform: translate(-50%, -100%); pointer-events: none; display: grid; justify-items: center; width: 42px; filter: drop-shadow(0 2px 2px var(--color-map-shadow)); }
+/* Keep Wraith beside the encounter icon and above its caption. */
+.wraith-map-pin[data-beside] { transform: translate(calc(-50% + clamp(72px, 7cqw, 84px)), calc(-100% + 10px)); }
+@media (max-width: 680px) {
+  .wraith-map-pin[data-beside] { transform: translate(calc(-50% + 53px), calc(-100% + 10px)); }
+  .wraith-map-pin[data-beside] img { width: 32px; height: 32px; }
+}
 .wraith-map-pin img { width: 40px; height: 40px; object-fit: cover; border: 2px solid var(--color-parchment); border-radius: 50%; background: var(--color-surface); }
 .wraith-map-pin > span { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid var(--color-parchment); margin-top: -1px; }
 /* --- ANGLED ROOFS AND WINDING VILLAGE STREETS --- */
