@@ -3,10 +3,10 @@ import { equipmentValue } from './equipmentCatalog.ts';
 import { addGuard, guardAmount } from './combatant.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HELL_GIFT_POOLS, HELL_HOST_IDS, hellGiftCards, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, pickHellHost } from './hellArtifacts.ts';
+import { EXPANDED_HELL_GIFT_POOLS, HELL_GIFT_POOLS, HELL_HOST_IDS, hellGiftCards, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, pickHellHost } from './hellArtifacts.ts';
 import { getCard, isCardInPlay } from './cards.ts';
 import { canOpenHexBox, createRun, greedCanTake, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
-import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
+import { GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
 import { isShopRingId } from './ringShop.ts';
 import { goldRewardFor } from './gold.ts';
@@ -174,7 +174,7 @@ void test('new runs show independent Artifacts, one two-sided Curse and untouche
       [artifact.id, curse.id, card.id]);
     sampled.add(curse.id);
   }
-  assert.deepEqual(sampled, new Set(Object.keys(HELL_CURSE_RULES)));
+  assert.deepEqual(sampled, new Set(Object.keys(HELL_CURSE_RULES).filter(id => Object.values(HELL_GIFT_POOLS).some(pool => pool.some(gift => gift.id === id)))));
 });
 
 void test('standalone relics bind their own rules without inventory or slot changes', () => {
@@ -236,4 +236,62 @@ void test('Sloth rolls varied Frost or direct Guard card choices and protects th
   assert.deepEqual(sampled, new Set(['iceBenny','keepTheGate','cryobomb','steelReprisal']));
   assert.deepEqual(hellGiftCards(['sloth-cloak']), ['oathOfStone']);
   assert.deepEqual(hellGiftCards(['sloth-cloak'], true), ['steelReprisal']);
+});
+
+void test('v17 doubles every reward lane for every Sin without expanding the visible chooser', () => {
+  const seen = new Set<string>();
+  const classify = (gift: { id: string; effect: string }) => gift.effect === 'card' ? 'card' : hellCurseRule(gift.id) ? 'curse' : 'artifact';
+  for (const host of HELL_HOST_IDS) {
+    const prior = HELL_GIFT_POOLS[host];
+    const additions = EXPANDED_HELL_GIFT_POOLS[host];
+    for (const lane of ['artifact', 'curse', 'card'])
+      assert.equal(additions.filter(gift => classify(gift) === lane).length,
+        prior.filter(gift => classify(gift) === lane).length, host + ' ' + lane);
+    for (const gift of [...prior, ...additions]) {
+      assert.ok(!seen.has(gift.id), gift.id);
+      seen.add(gift.id);
+    }
+    for (const gift of additions) if (gift.effect === 'card') {
+      assert.ok(gift.cards.every(isCardInPlay), gift.id);
+      assert.ok(gift.cards.some(id => ['rare', 'epic', 'legendary'].includes(getCard(id).rarity)), gift.id);
+      if (host === 'sloth') for (const id of gift.cards) {
+        const card = getCard(id);
+        assert.ok(card.element === 'ice' || card.effects.some(effect => effect.kind === 'frost' || effect.kind === 'guard'), id);
+      }
+    }
+  }
+  assert.equal(seen.size, 114);
+  const additionsSeen = new Set<string>();
+  for (let i = 0; i < 1200; i++) {
+    const seed = 'hell-double:' + i;
+    const host = pickHellHost(seed);
+    const latest = hellGiftOffers(seed, [], [], true, true, true);
+    assert.deepEqual(latest.map(classify), ['artifact', 'curse', 'card']);
+    assert.deepEqual(hellGiftOffers(seed, [], [], true, true, true), latest);
+    const v16 = hellGiftOffers(seed, [], [], true, true);
+    for (const gift of EXPANDED_HELL_GIFT_POOLS[host]) {
+      if (latest.some(offer => offer.id === gift.id)) additionsSeen.add(gift.id);
+      assert.ok(v16.every(offer => offer.id !== gift.id));
+    }
+  }
+  assert.equal(additionsSeen.size, 57);
+});
+
+void test('v17 opening choice validates new offers and applies the actual curse, while v16 rejects it', () => {
+  const wanted = 'greed-borrowed-fortune';
+  let found = false;
+  for (let i = 0; i < 160 && !found; i++) {
+    const profile = 'double-pool-' + i;
+    const action = { type: 'chooseStop', option: 0, hellArtifact: wanted } as const;
+    const run = create(profile, 0, HELL_DOUBLE_POOL_CONQUEST_VERSION);
+    if (!hellGiftOffers(hellGiftSeed(run), [], run.deck, true, true, true).some(offer => offer.id === wanted)) continue;
+    const chosen = runReducer(run, action);
+    assert.deepEqual(chosen.artifacts, [wanted]);
+    assert.equal(chosen.phase.kind, 'combat');
+    assert.deepEqual(chosen.phase.combat.player.borrowedStats, { startingEnergy: 1, shieldPercent: -19 });
+    const legacy = create(profile, 0, HELL_RELICS_CONQUEST_VERSION);
+    assert.equal(runReducer(legacy, action), legacy);
+    found = true;
+  }
+  assert.ok(found);
 });

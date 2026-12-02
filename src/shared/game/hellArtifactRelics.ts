@@ -46,6 +46,18 @@ export const HELL_CURSE_RULES = {
     drawback: { stat: 'shieldPercent', amount: -25 }, detail: '+25% Affliction damage. -25% Guard gained.' },
   'sloth-stillness': { name: 'Stillstone Skin', benefit: { stat: 'shieldPercent', amount: 35 },
     drawback: { stat: 'meleePercent', amount: -30 }, detail: '+35% Guard gained. -30% Melee damage.' },
+  'pride-ivory-arrogance': { name: "Ivory Arrogance", benefit: { stat: 'magicPercent', amount: 25 },
+    drawback: { stat: 'meleePercent', amount: -22 }, detail: "+25% Magic damage. -22% Melee damage." },
+  'greed-borrowed-fortune': { name: "Borrowed Fortune", benefit: { stat: 'startingEnergy', amount: 1 },
+    drawback: { stat: 'shieldPercent', amount: -19 }, detail: "+1 Energy per turn. -19% Guard gained." },
+  'lust-crimson-fixation': { name: "Crimson Fixation", benefit: { stat: 'meleePercent', amount: 25 },
+    drawback: { stat: 'healingPercent', amount: -24 }, detail: "+25% Melee damage. -24% Healing in battle." },
+  'envy-pilfered-sight': { name: "Pilfered Sight", benefit: { stat: 'accuracyPercent', amount: 15 },
+    drawback: { stat: 'shieldPercent', amount: -22 }, detail: "+15 percentage points of Accuracy. -22% Guard gained." },
+  'gluttony-hollow-feast': { name: "Hollow Feast", benefit: { stat: 'healingPercent', amount: 30 },
+    drawback: { stat: 'rangePercent', amount: -20 }, detail: "+30% Healing in battle. -20% Ranged damage." },
+  'sloth-stone-sleep': { name: "Stone Sleep", benefit: { stat: 'shieldFlat', amount: 5 },
+    drawback: { stat: 'healingPercent', amount: -24 }, detail: "Guard +5 on cards. -24% Healing in battle." },
 } as const satisfies Record<string, Curse>;
 
 export type HellCurseId = keyof typeof HELL_CURSE_RULES;

@@ -2,7 +2,7 @@ import { getCard, type CardId } from './cards.ts';
 import { equipmentItem, type ProductionEquipmentId } from './equipmentCatalog.ts';
 import { hashSeed, pickOne, shuffle } from './rng.ts';
 import type { BorrowedStat, BorrowedStats } from './borrowedPowers.ts';
-import { hellCurseRule, HELL_RELIC_RULES, type HellRelicId } from './hellArtifactRelics.ts';
+import { hellCurseRule, HELL_CURSE_RULES, HELL_RELIC_RULES, type HellCurseId, type HellRelicId } from './hellArtifactRelics.ts';
 
 export const HELL_ARTIFACTS = [
   { id: 'ember-heart', name: 'Ember Heart', detail: '+10 max HP, up to the health cap.', icon: 'heart', color: '#ee9174' },
@@ -117,9 +117,88 @@ export const HELL_GIFT_POOLS = {
   ],
 } as const satisfies Record<HellHostId, readonly Gift[]>;
 
-type ThemedGift = (typeof HELL_GIFT_POOLS)[HellHostId][number];
+/** Additive v17 choices. Older signed runs never shuffle these into their offers. */
+function expandedCurse<ID extends Exclude<HellCurseId, 'greed-credit'>>(id: ID, color: string) {
+  const curse = HELL_CURSE_RULES[id];
+  const gift = buff(id, curse.name, curse.detail, curse.benefit.stat, curse.benefit.amount, 'swirl', color);
+  return { ...gift, price: curse.drawback };
+}
+
+export const EXPANDED_HELL_GIFT_POOLS = {
+  pride: [
+    buff('pride-crown-shard', "Crown Shard", "+10% Melee damage.", 'meleePercent', 10, 'crown', steel),
+    buff('pride-eagle-shaft', "Eagle Shaft", "+10% Ranged damage.", 'rangePercent', 10, 'sword', steel),
+    buff('pride-royal-aegis', "Lion Aegis", "+2 Guard when you gain Guard.", 'shieldFlat', 2, 'aegis', steel),
+    buff('pride-court-prism', "Court Prism", "+12% Magic damage.", 'magicPercent', 12, 'bolt', steel),
+    buff('pride-first-banner', "First Banner", "+2 maximum Energy.", 'maxEnergy', 2, 'bolt', steel),
+    expandedCurse('pride-ivory-arrogance', steel),
+    cards('pride-crimson-salute', ["hookAndSever"], steel),
+    cards('pride-crown-volleys', ["threefoldSight"], steel),
+    cards('pride-marching-vow', ["warpathEdge"], steel),
+  ],
+  greed: [
+    buff('greed-vault-spark', "Vault Spark", "+1 Energy each turn.", 'startingEnergy', 1, 'bolt', gold),
+    spoils('greed-merchant-scale', "Merchant Scale", "Earn 20% more Gold from battle victories.", { battleGoldPercent: 20 }, 'crown'),
+    spoils('greed-prospectors-coin', "Prospector\u2019s Coin", "+3 percentage points to Legendary odds in rolled battle card rewards.", { legendaryPoints: 3 }, 'eye'),
+    buff('greed-scrip-case', "Scrip Case", "+2 maximum Energy.", 'maxEnergy', 2, 'cards', gold),
+    buff('greed-underwriters-key', "Underwriter\u2019s Key", "+2 Guard when you gain Guard.", 'shieldFlat', 2, 'bolt', gold),
+    buff('greed-market-chime', "Market Chime", "Draw 1 extra card each turn.", 'cardsPerTurn', 1, 'cards', gold),
+    buff('greed-locksmoke', "Locksmoke Flask", "+10% Ranged damage.", 'rangePercent', 10, 'flask', gold),
+    buff('greed-changers-cup', "Changer\u2019s Cup", "+15% Healing in battle.", 'healingPercent', 15, 'flask', gold),
+    expandedCurse('greed-borrowed-fortune', gold),
+    cards('greed-silver-draft', ["breachRelay"], gold),
+    cards('greed-copper-bounty', ["lastFooting"], gold),
+    cards('greed-ransom-move', ["graveCompass"], gold),
+  ],
+  lust: [
+    buff('lust-rose-knife', "Rose Knife", "+10% Melee damage.", 'meleePercent', 10, 'sword', blood),
+    buff('lust-heart-chalice', "Heart Chalice", "+15% Healing in battle.", 'healingPercent', 15, 'flask', blood),
+    buff('lust-red-brooch', "Red Brooch", "+12% Affliction damage.", 'afflictionDamagePercent', 12, 'bolt', blood),
+    buff('lust-kiss-mirror', "Kiss Mirror", "+6 percentage points of Accuracy.", 'accuracyPercent', 6, 'eye', blood),
+    buff('lust-silk-fan', "Silk Fan", "+1 Energy Reserve capacity.", 'retainEnergy', 1, 'bolt', blood),
+    expandedCurse('lust-crimson-fixation', blood),
+    cards('lust-velvet-reprisal', ["returnToTheWound"], blood),
+    cards('lust-lover-cut', ["thornstepMassacre"], blood),
+    cards('lust-thorn-covenant', ["gallowsReversal"], blood),
+  ],
+  envy: [
+    buff('envy-venom-vial', "Green Widow", "+1 Energy Reserve capacity.", 'retainEnergy', 1, 'flask', venom),
+    buff('envy-mask-splinter', "Mask Splinter", "+10% Magic damage.", 'magicPercent', 10, 'bolt', venom),
+    buff('envy-second-shadow', "Second Shadow", "+2 Guard when you gain Guard.", 'shieldFlat', 2, 'aegis', venom),
+    buff('envy-mimic-lens', "Mimic Lens", "+6 percentage points of Accuracy.", 'accuracyPercent', 6, 'eye', venom),
+    buff('envy-serpent-buckle', "Serpent Buckle", "+2 maximum Energy.", 'maxEnergy', 2, 'bolt', venom),
+    expandedCurse('envy-pilfered-sight', venom),
+    cards('envy-stolen-toxin', ["venomLoom"], venom),
+    cards('envy-shadow-spill', ["nightMarketSpill"], venom),
+    cards('envy-poached-ink', ["blackbriarNeedle"], venom),
+  ],
+  gluttony: [
+    buff('gluttony-devourer-fork', "Devourer\u2019s Fork", "+10% Affliction damage.", 'afflictionDamagePercent', 10, 'sword', spell),
+    buff('gluttony-tallow-jar', "Tallow Jar", "+2 maximum Energy.", 'maxEnergy', 2, 'flask', spell),
+    buff('gluttony-grease-stone', "Grease Stone", "+2 Guard when you gain Guard.", 'shieldFlat', 2, 'aegis', spell),
+    buff('gluttony-second-serving', "Second Serving", "Draw 1 extra card each turn.", 'cardsPerTurn', 1, 'cards', spell),
+    buff('gluttony-maw-spindle', "Maw Spindle", "+10% Melee damage.", 'meleePercent', 10, 'bolt', spell),
+    expandedCurse('gluttony-hollow-feast', spell),
+    cards('gluttony-feast-in-cinders', ["furnaceGust"], spell),
+    cards('gluttony-devouring-hour', ["blackHour"], spell),
+    cards('gluttony-scarred-banquet', ["chainOfMisfortune"], spell),
+  ],
+  sloth: [
+    buff('sloth-hush-cloak', "Hush Mantle", "+15% Guard gained on cards.", 'shieldPercent', 15, 'aegis', frost),
+    buff('sloth-dream-pillow', "Dream Pillow", "+10% Healing in battle.", 'healingPercent', 10, 'heart', frost),
+    buff('sloth-slow-sigil', "Slow Sigil", "+3 Guard when you gain Guard.", 'shieldFlat', 3, 'aegis', frost),
+    buff('sloth-cool-coal', "Cool Coal", "+2 maximum Energy.", 'maxEnergy', 2, 'bolt', frost),
+    buff('sloth-glacier-pin', "Glacier Pin", "+6 percentage points of Accuracy.", 'accuracyPercent', 6, 'sword', frost),
+    expandedCurse('sloth-stone-sleep', frost),
+    cards('sloth-frost-spire', ["glacierLance"], frost),
+    cards('sloth-last-shelter', ["ruinShelter"], frost),
+    cards('sloth-snow-watch', ["pillarHold"], frost),
+  ],
+} as const satisfies Record<HellHostId, readonly Gift[]>;
+
+type ThemedGift = (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number];
 type LegacyGift = (typeof HELL_ARTIFACTS)[number];
-const ALL_THEMED_GIFTS: readonly ThemedGift[] = Object.values(HELL_GIFT_POOLS).flat();
+const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat()];
 export type HellArtifactId = LegacyGift['id'] | ThemedGift['id'];
 export type RunArtifactId = HellArtifactId;
 export type RunArtifact = (LegacyGift | ThemedGift) & { kind: 'artifact'; duration: 'run' };
@@ -158,8 +237,9 @@ function standaloneGift(gift: ThemedGift): ThemedGift {
 export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RULES, id) ? HELL_RELIC_RULES[id as HellRelicId] : undefined;
 
 /** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false): readonly ThemedGift[] {
-  const pool = HELL_GIFT_POOLS[pickHellHost(seed)];
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false): readonly ThemedGift[] {
+  const host = pickHellHost(seed);
+  const pool = standalone && doubledPool ? [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]] : HELL_GIFT_POOLS[host];
   const eligible = (standalone ? pool.map(standaloneGift) : pool).filter(gift =>
     (expandedGreed || gift.effect !== 'spoils') &&
     (standalone || gift.effect !== 'item' || !ownedItems.includes(gift.item)) &&

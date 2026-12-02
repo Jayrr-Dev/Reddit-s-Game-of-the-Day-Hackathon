@@ -1,4 +1,4 @@
-import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
@@ -468,7 +468,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   const openingLine = hellOpeningLine(host.id, sceneSeed, host.line, standalone);
   const offers = themed
-    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone)
+    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION)
     : HELL_ARTIFACTS;
   const chosen = offers.find(offer => offer.id === selected);
   const showingLair = !accepted || (accepted !== 'accepted' && !offers.some(offer => offer.id === accepted));
