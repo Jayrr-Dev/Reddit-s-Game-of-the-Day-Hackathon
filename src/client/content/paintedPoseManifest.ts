@@ -16,7 +16,7 @@ export const paintedPoseManifest: Readonly<Partial<Record<HeroId, PaintedPose>>>
   archmage: { asset: 'archmage', idleWidth: 350, idleHeight: 700, cellWidth: 368, cellHeight: 770 },
   astralMage: { asset: 'astral-mage', idleWidth: 335, idleHeight: 480, cellWidth: 472, cellHeight: 528 },
   battleNun: { asset: 'battle-nun', idleWidth: 327, idleHeight: 480, cellWidth: 461, cellHeight: 536 },
-  brannoc: { asset: 'brannoc', idleWidth: 330, idleHeight: 480, cellWidth: 494, cellHeight: 537 },
+  brannoc: { asset: 'brannoc', idleWidth: 1145, idleHeight: 1374, cellWidth: 1155, cellHeight: 1511 },
   choirNun: { asset: 'choir-nun', idleWidth: 250, idleHeight: 480, cellWidth: 369, cellHeight: 528 },
   constellationGuard: { asset: 'constellation-guard', idleWidth: 293, idleHeight: 480, cellWidth: 408, cellHeight: 543 },
   desertBlade: { asset: 'desert-blade', idleWidth: 455, idleHeight: 480, cellWidth: 473, cellHeight: 528 },
