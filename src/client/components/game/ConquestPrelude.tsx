@@ -480,7 +480,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
       </div>
       <SpeechBubble className="sin-speech-mobile" tail="up-left">{host.line}</SpeechBubble>
       <div className="sin-artifacts">
-        <header><h2>Artifacts from Hell</h2><p>Take one to Earth. This run only.</p></header>
+        <header><h2>Artifacts from Hell</h2><p>Take one in to the world</p></header>
         <HellGiftOffers offers={offers} themed={Boolean(themed)} selected={selected} onSelect={setSelected} />
         <Button className="sin-artifact-action" variant="menuPrimary" disabled={!chosen} onClick={() => {
           if (!chosen) return;
