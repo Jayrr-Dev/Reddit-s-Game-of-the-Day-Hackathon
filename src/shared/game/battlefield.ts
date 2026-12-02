@@ -207,19 +207,25 @@ export const heroesPiercedPast = (
   heroes: readonly HeroUnit[],
   unit: HeroUnit
 ): HeroUnit[] => {
-  const lane = pierceLaneOf(unit);
-  const nearestDepthInLane = (other: HeroUnit): number =>
-    Math.min(
-      ...cellsOf(other)
-        .filter((cell) => cell.col === lane)
-        .map((cell) => rowDepth(cell.row))
-    );
+  const preferredLane = pierceLaneOf(unit);
   const targetDepth = rowDepth(unit.row);
-  return heroes.flatMap(other => {
-    if (other.uid === unit.uid || isAloft(other)) return [];
-    const depth = nearestDepthInLane(other);
-    return depth > targetDepth && Number.isFinite(depth) ? [{ unit: other, depth }] : [];
-  }).sort((a, b) => a.depth - b.depth).map(entry => entry.unit);
+  const cellsByEnemy = heroes.flatMap(other =>
+    other.uid === unit.uid || other.hp <= 0 || other.inReserve || isCloaked(other) || isAloft(other)
+      ? [] : [{ unit: other, cells: cellsOf(other) }]
+  );
+  // Keep the preferred lane when occupied. A wide target can expose an adjacent
+  // ray through its own silhouette, but Piercing must never branch into two lanes.
+  const fallbackLanes = spanOf(unit.col, sizeOf(unit))
+    .filter(lane => lane !== preferredLane)
+    .sort((a, b) => Math.abs(a - preferredLane) - Math.abs(b - preferredLane));
+  for (const lane of [preferredLane, ...fallbackLanes]) {
+    const targets = cellsByEnemy.flatMap(other => {
+      const depth = Math.min(...other.cells.filter(cell => cell.col === lane).map(cell => rowDepth(cell.row)));
+      return depth > targetDepth && Number.isFinite(depth) ? [{ unit: other.unit, depth }] : [];
+    });
+    if (targets.length) return targets.sort((a, b) => a.depth - b.depth).map(entry => entry.unit);
+  }
+  return [];
 };
 
 /** The rows a hero stands in: its own, plus the one behind for a deep one. */
