@@ -13,6 +13,7 @@ export function AtlasArtifacts({ artifacts, standalone = false }: { artifacts?: 
   const [inspected, setInspected] = useState<RunArtifactId>();
   const artifact = inspected ? getRunArtifact(inspected, standalone) : undefined;
   const preview = artifact ? previewFor(artifact, standalone) : undefined;
+  const curse = standalone && artifact && hellCurseRule(artifact.id);
   const close = () => setInspected(undefined);
   if (!artifacts?.length) return null;
   return <aside className="atlas-artifacts" aria-label="Run-only artifacts">
@@ -26,9 +27,10 @@ export function AtlasArtifacts({ artifacts, standalone = false }: { artifacts?: 
           : <span className="sin-artifact-icon" style={{ color: item.color }}><HellGiftSeal gift={id} /></span>}
       </button><span className="atlas-artifact-tooltip" aria-hidden="true">{name}</span></li>;
     })}</ul>
-    {artifact && <ModalDialog title={standalone && hellCurseRule(artifact.id) ? artifact.name : hellGiftArt[artifact.id][0]} onDismiss={close}
+    {artifact && <ModalDialog title={curse ? artifact.name : hellGiftArt[artifact.id][0]} onDismiss={close}
       actions={<Button variant="menu" className="col-span-2" onClick={close} autoFocus>Close</Button>}>
       <div className="atlas-artifact-inspection">
+        {curse && <span className="sin-artifact-kind m-0">Curse</span>}
         {!preview && <span className="sin-artifact-icon" style={{ color: artifact.color }}><HellGiftSeal gift={artifact.id} /></span>}
         {preview && ('gift' in preview
           ? <ArtifactIllustration id={artifact.id} className="hell-gift-preview-art" size={96} />
