@@ -36,7 +36,7 @@ export const paintedPoseManifest: Readonly<Partial<Record<HeroId, PaintedPose>>>
   elfBladedancer: { asset: 'elf-bladedancer', idleWidth: 275, idleHeight: 480, cellWidth: 406, cellHeight: 528 },
   entSapling: { asset: 'ent-sapling', idleWidth: 397, idleHeight: 480, cellWidth: 464, cellHeight: 528 },
   griffonKnight: { asset: 'griffon-knight', idleWidth: 341, idleHeight: 480, cellWidth: 434, cellHeight: 528 },
-  groveWarden: { asset: 'grove-warden', idleWidth: 309, idleHeight: 480, cellWidth: 479, cellHeight: 528 },
+  groveWarden: { asset: 'grove-warden', idleWidth: 308, idleHeight: 480, cellWidth: 398, cellHeight: 528, attackFrames: 3 },
   holt: { asset: 'holt', idleWidth: 248, idleHeight: 480, cellWidth: 317, cellHeight: 528 },
   hornedSentinel: { asset: 'horned-sentinel', idleWidth: 512, idleHeight: 520, cellWidth: 512, cellHeight: 520 },
   inquisitor: { asset: 'inquisitor', idleWidth: 318, idleHeight: 480, cellWidth: 427, cellHeight: 528 },
