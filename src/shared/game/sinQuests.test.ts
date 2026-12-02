@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { cardsOfRarity, getCard, isCardInPlay } from './cards.ts';
 import { SIN_CARD_SET, SIN_QUEST_DRAFTS } from './sinQuests.ts';
 
-test('the Sin Card Set has a unique Epic and Legendary per Sin, never ordinary random loot', () => {
+void test('the Sin Card Set has a unique Epic and Legendary per Sin, never ordinary random loot', () => {
   assert.equal(Object.keys(SIN_QUEST_DRAFTS).length, 7);
   assert.equal(new Set(SIN_CARD_SET).size, 14);
   for (const line of Object.values(SIN_QUEST_DRAFTS)) {

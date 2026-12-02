@@ -147,7 +147,9 @@ type CurioDraw = { id: string; room: RoomEvent };
 
 /** Draw an unseen eligible event first, then draw uniformly from the full eligible pool. */
 export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState): CurioDraw;
+// eslint-disable-next-line no-redeclare -- Overload preserves the guaranteed legacy result.
 export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState, curated: boolean): CurioDraw | undefined;
+// eslint-disable-next-line no-redeclare -- Implementation of the overloads above.
 export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState, curated = false): CurioDraw | undefined {
   const terrain = areaTerrain(context.site);
   const eligible = (curated ? EVENT_LIBRARY : LEGACY_CURIO_EVENTS).flatMap(entry => {

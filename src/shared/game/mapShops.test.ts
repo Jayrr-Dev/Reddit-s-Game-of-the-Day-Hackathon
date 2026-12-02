@@ -9,7 +9,7 @@ const version = MAP_VISITS_CONQUEST_VERSION;
 const dailyKey = 'sin-shop-regression';
 const visit = (room: number) => ({ type: 'areaCamp', choice: 'explore', room, chooseReward: true, eventLibrary: true, shopMap: true } as const);
 
-test('either first main route in every region has an optional shared shop before the boss', () => {
+void test('either first main route in every region has an optional shared shop before the boss', () => {
   for (const [region] of REGION_NAMES.entries()) {
     const stop = region * STOPS_PER_REGION + 1;
     const seed = { dailyKey, stop, attempt: 0, version };
@@ -28,7 +28,7 @@ test('either first main route in every region has an optional shared shop before
   }
 });
 
-test('the map shop is visitable after choosing a side route and always has one of the six merchants', () => {
+void test('the map shop is visitable after choosing a side route and always has one of the six merchants', () => {
   const site: AreaSite = { name: 'Old Road', map: 'Wayside Road', kind: 'field', flavour: '' };
   const state = createRun(dailyKey, undefined, 0, 0, [], undefined, 1, undefined, false, version);
   const battles = buildAreaBattles(site, dailyKey, 1, 0, version);
@@ -45,7 +45,7 @@ test('the map shop is visitable after choosing a side route and always has one o
   assert.equal(runReducer(camp, { type: 'areaCamp', choice: 'explore', room: GUARANTEED_SHOP_ROOM, chooseReward: true }), camp);
 });
 
-test('the bonus shop is repeatable from the seed, reserves at most one extra, and can roll all six merchants', () => {
+void test('the bonus shop is repeatable from the seed, reserves at most one extra, and can roll all six merchants', () => {
   const site: AreaSite = { name: 'Old Road', map: 'Wayside Road', kind: 'field', flavour: '' };
   const stop = 2;
   const battles = buildAreaBattles(site, dailyKey, stop, 0, version);
@@ -74,7 +74,7 @@ test('the bonus shop is repeatable from the seed, reserves at most one extra, an
   assert.equal(runReducer(camp, { type: 'areaCamp', choice: 'continue' }).bonusShopRegion, undefined);
 });
 
-test('both main routes across all regions offer the Inn and Blacksmith before the boss', () => {
+void test('both main routes across all regions offer the Inn and Blacksmith before the boss', () => {
   for (const [region] of REGION_NAMES.entries()) {
     for (const [step, room] of [[2, REGIONAL_INN_ROOM], [3, REGIONAL_SMITH_ROOM]]) {
       const stop = region * STOPS_PER_REGION + step!;
@@ -91,7 +91,7 @@ test('both main routes across all regions offer the Inn and Blacksmith before th
   }
 });
 
-test('the guaranteed Inn and forge are usable after a side choice, once per visit', () => {
+void test('the guaranteed Inn and forge are usable after a side choice, once per visit', () => {
   const site: AreaSite = { name: 'Old Road', map: 'Wayside Road', kind: 'field', flavour: '' };
   const start = createRun(dailyKey, undefined, 0, 0, [], undefined, 1, undefined, false, version);
   for (const [stop, room] of [[2, REGIONAL_INN_ROOM], [3, REGIONAL_SMITH_ROOM]] as const) {
