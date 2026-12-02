@@ -58,3 +58,21 @@ void test('the apple preview hides its reward and reveals separate trade and the
   assert.match(villainChoiceOutcome(id, 0) ?? '', /Realm Apple/);
   assert.match(villainChoiceOutcome(id, 1) ?? '', /ink will not come off/);
 });
+
+void test('six villain previews keep the exit and reveal the sinister result only after selection', () => {
+  const labels = [
+    'Ring his bell', 'Feed the star its keeper', 'Turn him over to Heaven',
+    'Bind the halo to his shadow', "Lay down the teller's coin", 'Steal her reflection',
+  ];
+  for (const label of labels) {
+    const event = EVENT_REVIEW_DRAFTS.find(candidate => candidate.choices.some(choice => choice.label === label));
+    assert.ok(event, label);
+    assert.equal(event.choices.length, 4, label);
+    assert.equal(event.choices[2]?.label, label);
+    assert.match(event.choices[3]?.label ?? '', /^(Leave|Walk away)$/);
+    const outcome = villainChoiceOutcome(event.id, 2);
+    assert.ok(outcome, label);
+    assert.ok(!JSON.stringify(event).includes(outcome), label);
+    assert.notEqual(outcome, villainChoiceOutcome(event.id, 3), label);
+  }
+});
