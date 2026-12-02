@@ -26,6 +26,7 @@ export function OutdoorTrailPlan({ terrain, nodes, selected, edges, travelled, r
 }) {
   const ground = useId();
   const sceneryMask = ground + "-shop-clearance";
+  const showDecorations = map !== 'Snowfield';
   const shops = nodes.filter(node => node.label === "Shop");
   const battles = nodes.filter(node => node.kind === 'battle');
   const tracks = battles.map((node, index) => ({ from:battles[index - 1] ?? {x:50,y:93}, to:node }));
@@ -44,7 +45,7 @@ export function OutdoorTrailPlan({ terrain, nodes, selected, edges, travelled, r
     <defs><pattern id={ground} width="28" height="18" patternUnits="userSpaceOnUse">
       <path d="m3 10 2-4 2 4m11-5 2-3m3 14 2-2" className="outdoor-trail-texture" />
     </pattern>
-      {shops.length > 0 && <mask id={sceneryMask} maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="420">
+      {showDecorations && shops.length > 0 && <mask id={sceneryMask} maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="420">
         <path d="M0 0h800v420H0Z" fill="white" />
         {shops.map(shop => <rect key={shop.id} x={shop.x * 8 - 37} y={shop.y * 4.2 - 22} width="74" height="47" rx="13" fill="black" />)}
       </mask>}
@@ -52,7 +53,7 @@ export function OutdoorTrailPlan({ terrain, nodes, selected, edges, travelled, r
     <path className="outdoor-trail-ground" d="M0 0h800v420H0Z" />
     <path fill={'url(#' + ground + ')'} d="M0 0h800v420H0Z" />
     <path className="outdoor-trail-verge" d="M0 0h237Q156 50 162 101T90 218Q42 246 0 240ZM800 0H620q-9 67 61 118t119 90ZM0 313q74-31 122 27t131 80H0Zm800 1q-92-44-132 23t-115 83h247Z" />
-    <g mask={shops.length ? "url(#" + sceneryMask + ")" : undefined}>
+    {showDecorations && <g mask={shops.length ? "url(#" + sceneryMask + ")" : undefined}>
     {region === 0 && (terrain === 'peak'
       ? <path className="outdoor-trail-ridge" d="M0 121 56 48 88 75l51-61 69 103m377-8 62-62 31 29 53-61 69 95M0 352l57-37 54 104m582 1 43-72 64 34" />
       : trees.map(([x,y],i) => <g className="outdoor-trail-tree" key={x} transform={`translate(${x} ${y}) scale(${i % 3 === 0 ? 1.16 : .86})`}>
@@ -62,7 +63,7 @@ export function OutdoorTrailPlan({ terrain, nodes, selected, edges, travelled, r
         </g>))}
     {rocks.map(([x,y]) => <path key={x} className="outdoor-trail-rock" transform={`translate(${x} ${y})`} d="m-7 3 3-7 9-1 5 8Z" />)}
     <RegionalLocalArt region={region} map={map} terrain={terrain}/>
-    </g>
+    </g>}
     <g className="village-forward-network outdoor-trail-network">
       {edges ? edges.map(edge => <MapTrail key={edge.id} id={edge.id} path={edge.path}
         closed={edge.room && nodes.find(node => node.id === edge.room?.id)?.closed}

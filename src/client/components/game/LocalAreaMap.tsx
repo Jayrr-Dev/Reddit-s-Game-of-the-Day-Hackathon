@@ -13,6 +13,7 @@ import { ItemInfoPopover } from '../ui/ItemInfoPopover';
 import { getHero } from '../../../shared/game/heroes';
 import { HeroFigure } from './combat/HeroFigure';
 import { regionalSpriteOf } from '../../content/regionalSprites';
+import geonosisMapArt from '../../assets/heroes/grandangel-geonosis.webp';
 import cambielMapArt from '../../assets/heroes/grandangel-cambiel.webp';
 import khanMapArt from '../../assets/heroes/archangels/general-khan.webp';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
@@ -241,7 +242,8 @@ function VillageStopArt({ node }: { node: AreaMapNode }) {
 function cityBossSprite(battle: AreaBattle | undefined) {
   const id = battle?.waves.flatMap(wave => wave.heroIds).findLast(hero => getHero(hero).tier === "boss");
   if (!id) return undefined;
-  const sprite = id === 'grandangelCambiel' ? cambielMapArt : regionalSpriteOf(id);
+  const sprite = id === 'grandangelCambiel' ? cambielMapArt
+    : id === 'grandangelGeonosis' ? geonosisMapArt : regionalSpriteOf(id);
   return <span className="atlas-city-boss-sprite" data-city-boss={id} aria-hidden="true">
     {id === 'twinAxeKnight'
       ? <ProgressiveImg src={khanMapArt} alt="" width={450} height={300} draggable={false} />
