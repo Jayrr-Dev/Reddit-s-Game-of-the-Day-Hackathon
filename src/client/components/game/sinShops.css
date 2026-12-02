@@ -8,7 +8,12 @@
 .sin-shop .sin-room-art { --sin-layout-width: 60cqw; }
 .sin-shop .sin-room-art[data-sin-region] { --sin-layout-x: var(--sin-x); }
 .sin-shop .sin-room-art::before { display: none; }
-.sin-shop-portrait::after { background: linear-gradient(0deg, var(--shop-floor), color-mix(in srgb, var(--shop-floor) 32%, transparent) 21%, transparent 46%); }
+.sin-shop .sin-shop-portrait { mask: none; }
+.sin-shop-portrait::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, #0b080c9e, transparent 36%);
+}
 .sin-shop .ring-counter-shelf { inset: auto var(--shelf-end) var(--shelf-bottom) var(--shelf-start); }
 .sin-shop .ring-counter-stock { row-gap: .55rem; }
 .sin-shop .ring-counter-name {
@@ -40,9 +45,6 @@
   .sin-shop .ring-counter-disc { width: min(100%, clamp(2.4rem, 13cqh, 5.3rem)); }
 }
 
-/* Keep the low, wide Sloth silhouette above the stock rather than behind it. */
-.sin-shop .metatron-scene-frame:has([data-sin-room='sloth'][data-sin-region]) { translate: 0 -5cqh; }
-
 /* Put the same shelf on the clear side of each painting. Palette colors are
    sampled from the room's floor/shadows so the image can fade into the UI. */
 .sin-shop[data-merchant='greed'] { --shop-floor:#221914; --shop-edge:#503323; --shelf-start:5%; --shelf-end:56%; --shelf-bottom:10%; }
@@ -66,33 +68,35 @@
 .sin-shop > .ring-counter-gold { top: 4.35rem; }
 .sin-shop > .ring-counter-gold .profile-gold-icon { width: 1.1em; height: 1.1em; }
 
-@media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .sin-shop { overflow: auto; }
-  .sin-shop .sin-shop-header { order: 0; margin-bottom: 0; }
-  .sin-shop .metatron-scene-layer {
-    position: relative; inset: auto; order: 1; flex: none; width: 100%;
-    height: min(56.25vw, 44dvh); margin-top: .5rem;
+/* Shop art and the developer toolbar share the same full-bleed stage. */
+.sin-shop .metatron-scene-frame {
+  inset: 0; width: 100%; height: 100%;
+  aspect-ratio: auto; transform: none;
+}
+.dev-event-preview:has(> .sin-shop) > .dev-event-review-bar {
+  position: absolute; inset: 0 0 auto; z-index: 3;
+  background: transparent; border: 0;
+}
+.dev-event-preview:has(> .sin-shop) { container-type: size; }
+
+@container (width <= 760px) or (aspect-ratio <= 1/1) {
+  .sin-shop .ring-counter-frame { inset: 0; width: auto; aspect-ratio: auto; transform: none; }
+  .sin-shop .ring-counter-shelf { inset: auto 4% max(.75rem, 5cqh); }
+  .sin-shop .sin-room-art[data-sin-region] {
+    --sin-floor: max(21cqh, calc(var(--sin-floor-depth) * max(100cqh, var(--sin-cover-depth))));
   }
-  .sin-shop .metatron-scene-frame, .sin-shop .metatron-scene-frame:has([data-sin-room='sloth'][data-sin-region]) {
-    inset: 0; width: 100%; height: 100%; transform: none; translate: none;
-  }
-  .sin-shop .metatron-scene-art { border-radius: 0; mask: none; }
-  .sin-shop .sin-shop-stock-area {
-    position: relative; inset: auto; order: 2; min-height: 0; flex: 1; padding: .4rem 4% 1rem;
-  }
-  .sin-shop .ring-counter-layer, .sin-shop .ring-counter-frame, .sin-shop .ring-counter-shelf {
-    position: static; width: 100%; aspect-ratio: auto; transform: none; container-type: normal;
-  }
-  .sin-shop .ring-counter-stock { container-type: inline-size; }
-  .sin-shop .ring-counter-disc { width: min(100%, clamp(2.2rem, 11cqw, 4.5rem)); }
+  .sin-shop .ring-counter-disc { width: min(100%, clamp(2.2rem, 11cqw, 4.5rem), 12cqh); }
   .sin-shop .ring-counter-name { font-size: clamp(.58rem, 1.55cqw, .75rem); }
   .sin-shop .ring-counter-price { min-height: 1.75rem; }
-  .sin-shop .ring-counter-readout { position: static; margin-block: .4rem; }
   .sin-shop > .ring-counter-gold { top: 3.65rem; font-size: .85rem; }
-  .sin-shop:has(> .ring-counter-gold) .metatron-scene-layer { margin-top: 1.5rem; }
-  .sin-shop .sin-shop-imbue { position: static; width: 100%; max-height: none; }
-  .sin-shop .shop-full-card { max-height: min(43dvh, 15rem); overflow: auto; }
+  .sin-shop .shop-full-card { max-height: min(43cqh, 15rem); overflow: auto; }
 }
-@media (max-width: 480px) {
-  .sin-shop[data-preview] .sin-shop-header { margin-top: 3.8rem; }
+
+@container (width < 480px) {
+  .sin-shop[data-preview] .sin-shop-header { margin-top: 5.1rem; }
+  .sin-shop .sin-room-art[data-sin-region] {
+    --sin-layout-x: 50cqw;
+    --sin-layout-width: 79cqw;
+    --sin-stage-width: 100cqw;
+  }
 }

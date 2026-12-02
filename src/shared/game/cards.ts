@@ -278,7 +278,7 @@ export const CARDS = {
   ),
   twinDaggers: card('Twin Daggers', 'melee', 0, 'common', [hit(4, 2)], SHARP),
   boneWard: card('Bone Ward', 'defend', 1, 'common', [guard(8)]),
-  whisperHex: card('Whisper Hex', 'curse', 0, 'common', [hex(3)]),
+  whisperHex: card('Whisper Hex', 'curse', 0, 'common', [hex(1)]),
   lesserHex: card('Lesser Hex', 'curse', 0, 'common', [hex(1)]),
   vexingWord: card('Vexing Word', 'curse', 1, 'common', [
     { kind: 'vex', amount: 1, target: 'one' },

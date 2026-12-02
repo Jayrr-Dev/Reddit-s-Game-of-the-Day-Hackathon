@@ -226,10 +226,9 @@ export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void
   <section
     role="dialog"
     aria-label="Shop"
-    className="absolute inset-0 z-40 isolate flex flex-col justify-between overflow-hidden bg-[#17121e] p-3 animate-rise motion-reduce:animate-none sm:p-4"
+    className="metatron-shop absolute inset-0 z-40 isolate flex flex-col justify-between overflow-hidden bg-[#17121e] p-3 animate-rise motion-reduce:animate-none sm:p-4"
   >
     <div className="metatron-scene-layer">
-      <ProgressiveImg src={shopFrame} className="metatron-scene-fill" alt="" />
       <div className="metatron-scene-frame">
         <div className="metatron-scene-art">
           <ProgressiveImg
@@ -248,7 +247,6 @@ export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void
         </div>
         {!buying && (greetingReady || reaction.serial > 0 || showWait) && <ShopSpeech key={showWait ? 'wait-' + idleCount : reaction.serial} isReply={reaction.serial > 0 || showWait} text={speech ?? ''} lastVoice={lastVoice} excited={!showWait && !!reaction.appleLine} />}
       </div>
-      <MetatronCaveFrame />
     </div>
 
     <MenuBackButton onClick={onClose} disabled={buying} />
@@ -263,14 +261,3 @@ export const MetatronShop = ({ onClose, onTestInventory }: { onClose: () => void
   </section>
   );
 };
-
-/** Keep the cave mouth independent of the painting so only the rocks stretch. */
-function MetatronCaveFrame() {
-  return (
-    <svg className="metatron-cave-frame" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
-      <path className="metatron-cave-edge" fillRule="evenodd" d="M0 0H1000V600H0Z M83 113 121 91 151 63 202 62 247 42 302 40 363 24 422 29 478 15 545 21 594 13 661 27 722 25 772 41 829 45 868 70 909 85 929 117 955 143 947 188 968 220 957 272 973 321 959 366 966 411 944 449 942 478 912 508 875 519 835 544 778 551 726 569 671 568 608 582 546 574 487 583 422 575 365 582 302 567 246 568 197 551 147 546 107 523 71 512 59 479 39 454 45 417 25 380 38 339 24 302 39 261 29 231 47 198 43 161 67 142Z" />
-      <path className="metatron-cave-plane" d="M0 0H242L202 62 151 63 121 91 83 113 67 142 43 161 47 198 29 231 18 174 43 112 80 75 132 47 168 16Z M1000 0H788L829 45 868 70 909 85 929 117 955 143 947 188 968 220 983 170 956 100 923 63 870 45 845 17Z M0 600H229L197 551 147 546 107 523 71 512 59 479 39 454 45 417 25 380 13 445 30 502 68 552 123 571 153 600Z M1000 600H778L835 544 875 519 912 508 942 478 944 449 966 411 982 452 967 500 927 550 873 571 839 600Z" />
-      <path className="metatron-cave-facet" d="M0 0H170L132 47 80 75 43 112 18 174 0 186Z M1000 0H845L870 45 923 63 956 100 983 170 1000 210Z M0 600H153L123 571 68 552 30 502 13 445 0 434Z M1000 600H839L873 571 927 550 967 500 982 452 1000 423Z" />
-    </svg>
-  );
-}

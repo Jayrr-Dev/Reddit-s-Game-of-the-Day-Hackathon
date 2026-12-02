@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { getCard } from '../../../../shared/game/cards';
+import { getCard, type CardId } from '../../../../shared/game/cards';
 import { SIN_QUEST_DRAFTS } from '../../../../shared/game/sinQuests';
 import { SIN_CURIO_NAMES, SIN_CURIO_SCENES } from '../../../../shared/game/sinCurios';
 import { CardView } from '../CardView';
+import { CardInspection } from '../CardInspection';
 import './questLibrary.css';
 
 export function QuestLibrary() {
   const [sin, setSin] = useState<(typeof SIN_CURIO_SCENES)[number]>('greed');
+  const [inspected, setInspected] = useState<CardId>();
   return <section className="dev-quest-library" aria-label="Sin quests">
     <header>
       <h2>Sin Card Set</h2>
@@ -42,10 +44,11 @@ export function QuestLibrary() {
           </dl>
         </div>
         <figure aria-label={card.name + ' reward'}>
-          <CardView cardId={quest.card}/>
+          <CardView cardId={quest.card} label={'Inspect ' + card.name} onClick={() => setInspected(quest.card)} />
           <figcaption>Quest reward</figcaption>
         </figure>
       </article>;
     })}
+    {inspected && <CardInspection id={inspected} closeLabel="Back to quests" onClose={() => setInspected(undefined)} />}
   </section>;
 }

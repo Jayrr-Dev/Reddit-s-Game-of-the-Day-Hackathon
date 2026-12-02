@@ -35,7 +35,9 @@ const effectTone = (line: string) => {
   return 'status';
 };
 
-export const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => void }) => {
+export const CardInspection = ({ id, onClose, closeLabel = 'Back to deck' }: {
+  id: CardId; onClose: () => void; closeLabel?: string;
+}) => {
   const ref = useRef<HTMLDialogElement>(null);
   const card = getCard(id);
   const lines = describeCardRules(id);
@@ -57,7 +59,7 @@ export const CardInspection = ({ id, onClose }: { id: CardId; onClose: () => voi
           <span>Card details</span>
           <h2 style={{ color: rarityNameColor(card.rarity) }}>{card.name}</h2>
         </div>
-        <button type="button" onClick={dismiss} autoFocus>Back to deck</button>
+        <button type="button" onClick={dismiss} autoFocus>{closeLabel}</button>
       </header>
       <div className="card-inspection-body">
         <div className="card-inspection-summary">

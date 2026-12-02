@@ -24,3 +24,9 @@
 @media (max-width: 570px) {
   .dev-quest-entry { grid-template-columns: minmax(0,1fr); gap: .65rem; }
 }
+
+.dev-quest-entry figure button { cursor: zoom-in; }
+.dev-quest-entry figure button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
+@media (min-width: 440px) {
+  .dev-quest-library .card-inspection-preview { zoom: 1.2; }
+}

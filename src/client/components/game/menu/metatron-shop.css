@@ -20,8 +20,7 @@
   50% { transform: translateY(-2.8px) scaleX(1.009); }
 }
 
-/* The animation, shop art and speech share their original picture coordinates.
-   A full-bleed underpainting fills the extra room without stretching the face. */
+/* Keep the painted room, idle rig and candles on the same cover-sized plane. */
 .metatron-scene-layer {
   position: absolute;
   inset: 0;
@@ -31,50 +30,21 @@
   pointer-events: none;
   background: #17121e;
 }
-.metatron-scene-fill {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 58%;
-  filter: blur(clamp(9px, 2.6cqw, 22px)) brightness(.51) saturate(.85);
-  transform: scale(1.085);
-}
 .metatron-scene-frame {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(100cqw, calc(100cqh * 16 / 9));
+  width: max(100cqw, calc(100cqh * 16 / 9));
   aspect-ratio: 16 / 9;
   transform: translate(-50%, -50%);
 }
-.metatron-scene-art {
+.metatron-scene-art { position: absolute; inset: 0; isolation: isolate; }
+.metatron-shop .metatron-scene-layer::after {
+  content: '';
   position: absolute;
   inset: 0;
-  isolation: isolate;
-  --scene-feather: clamp(10px, 4.5cqh, 37px);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--scene-feather),
-    #000 calc(100% - var(--scene-feather)), transparent 100%);
-}
-.metatron-cave-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 1px 3px #100b18cc);
-}
-.metatron-cave-edge { fill: #130f1c; fill-opacity: .92; }
-.metatron-cave-plane { fill: #241b2b; }
-.metatron-cave-facet { fill: #302439; }
-@container (min-aspect-ratio: 16/9) and (max-aspect-ratio: 43/20) {
-  .metatron-scene-frame {
-    width: 100cqw;
-    top: calc(50% + min(1cqh, (100cqw * 9 / 16 - 100cqh) / 2));
-  }
-}
-@container (width < 490px) {
-  .metatron-scene-art { --scene-feather: clamp(9px, 4cqw, 20px); }
+  box-shadow: inset 0 0 clamp(24px, 8cqw, 100px) #160d20a8;
+  pointer-events: none;
 }
 .metatron-candlelight {
   position: absolute;
@@ -130,4 +100,17 @@
 @media (prefers-reduced-motion: reduce) {
   .metatron-letter, .metatron-greeting[data-leaving] { animation: none; }
   .metatron-greeting[data-leaving] { opacity: 0; }
+}
+
+@container (max-aspect-ratio: 4/5) {
+  .metatron-shop .metatron-greeting {
+    left: calc(50% - 32cqw);
+    top: 49%;
+    max-width: 64cqw;
+    text-align: center;
+  }
+  .metatron-shop .ring-counter-frame {
+    inset: 0; width: auto; aspect-ratio: auto; transform: none;
+  }
+  .metatron-shop .ring-counter-shelf { bottom: max(.75rem, 8cqh); }
 }
