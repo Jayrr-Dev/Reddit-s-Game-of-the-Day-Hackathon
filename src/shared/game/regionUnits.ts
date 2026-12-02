@@ -23,6 +23,12 @@ const soar: HeroEffect = { kind: 'soar' };
 /** Existing signed runs retain the old Sword Prelate combat rotation. */
 export const INQUISITOR_KIT_CONQUEST_VERSION = 19;
 
+export const DWARF_CANNON_FIRE = 'Cannon Fire';
+export const DWARF_CANNON_GRAPESHOT = 'Grapeshot';
+export const DWARF_CANNON_PELLETS = 4;
+const reloadCannon = move('Reload');
+const cannonFire = (lines: 1 | 2) => move(DWARF_CANNON_FIRE, attack('range', 10), { kind: 'knockBack', lines });
+
 export const REGIONAL_VARIANTS = {
   townCrossbowman: ['Town Crossbowman', 'archer', 'ranged', 'crossbow', 'human'],
   hedgeWizard: ['Hedge Wizard', 'archmage', 'mage', 'spell', 'human', { tier: 'grunt', size: 1, innateMight: 0.5 }],
@@ -79,7 +85,7 @@ export const REGIONAL_VARIANTS = {
   }],
   dwarfCannon: ['Dwarf Cannon', 'ballista', 'ranged', 'gun', 'demiHuman', {
     passives: ['anchored', 'longRange'], moves: [
-      move('Cannon Fire', attack('range', 10), { kind: 'knockBack', lines: 1 }), move('Reload'),
+      cannonFire(2), reloadCannon, move(DWARF_CANNON_GRAPESHOT, attack('range', 3, DWARF_CANNON_PELLETS)), reloadCannon,
     ],
   }],
   runesmith: ['Runesmith', 'archmage', 'mage', 'spell', 'demiHuman', {
@@ -245,17 +251,26 @@ export const REGIONAL_UNIT_IDS = [
 
 type Attack = Extract<HeroEffect, { kind: 'attack' }>;
 
-const weaponize = (effect: Attack, weapon: HeroWeapon): Attack => {
+const weaponize = (effect: Attack, weapon: HeroWeapon, pellets = false): Attack => {
   if (effect.type === 'melee' && (weapon === 'sharp' || weapon === 'blunt')) return { ...effect, weapon };
   if (effect.type !== 'range') return effect;
   switch (weapon) {
     case 'thrown': return { ...effect, maxRange: 2 };
     case 'crossbow': return { ...effect, amount: Math.round(effect.amount * 1.5), hits: 1, maxRange: 2 };
     case 'longbow': return { ...effect, amount: Math.round(effect.amount * 0.75), hits: Math.min(3, Math.max(2, effect.hits)), longshot: true };
-    case 'gun': return { ...effect, amount: effect.amount * 2, hits: 1, maxRange: 3, weapon, longshot: true };
+    case 'gun': return { ...effect, amount: effect.amount * (pellets ? 1 : 2), hits: pellets ? effect.hits : 1, maxRange: 3, weapon, longshot: true };
     default: return effect;
   }
 };
+
+const withWeapon = (item: HeroMove, weapon: HeroWeapon): HeroMove => ({
+  ...item, effects: item.effects.map(effect => effect.kind === 'attack'
+    ? weaponize(effect, weapon, item.name === DWARF_CANNON_GRAPESHOT)
+    : effect),
+});
+
+/** Maintain the same gun damage, traits, and two-beat rotation on old Story replays. */
+export const LEGACY_DWARF_CANNON_MOVES = [cannonFire(1), reloadCannon].map(item => withWeapon(item, 'gun'));
 
 export function buildRegionalUnits(
   base: Readonly<Record<(typeof REGIONAL_VARIANTS)[RegionalVariantId][1], HeroDef>>,
@@ -268,9 +283,7 @@ export function buildRegionalUnits(
     const sourceMoves = id === 'previousLordOfWrath'
       ? [...def.moves, move('Wrath Unbound', wrath(3), attack('melee', 14), bleed(2))]
       : def.moves;
-    definitions[id] = { ...def, moves: sourceMoves.map(item => ({
-      ...item, effects: item.effects.map(effect => effect.kind === 'attack' ? weaponize(effect, weapon) : effect),
-    })) };
+    definitions[id] = { ...def, moves: sourceMoves.map(item => withWeapon(item, weapon)) };
   }
   return definitions;
 }

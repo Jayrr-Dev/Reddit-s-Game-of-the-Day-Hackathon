@@ -18,7 +18,7 @@ import { FIREBALL_FALL_MS } from '../../../lib/combatFx';
 import './projectile.css';
 
 // --- TYPES ---
-export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw' | 'demonArrow';
+export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw' | 'cannonball' | 'grapeshot' | 'demonArrow';
 
 export type ProjectileFlight = {
   id: number;
@@ -131,6 +131,14 @@ const RegionalMissile = ({ kind }: { kind: 'quarrel' | 'musket' | 'throw' }) => 
   </svg>
 );
 
+const CannonShot = ({ pellet }: { pellet: boolean }) => (
+  <svg viewBox="0 0 38 14" aria-hidden="true"
+    className="h-3.5 w-[38px] -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)]">
+    <path d={pellet ? 'M7 7 31 4v6Z' : 'M0 7 27 2v10Z'} fill="#fee0a0" opacity={pellet ? .58 : .5}/>
+    <circle cx={pellet ? 33 : 31} cy="7" r={pellet ? '2.65' : '6'} fill={pellet ? '#ffe1a0' : '#282527'} stroke="#f6ac60" strokeWidth={pellet ? '.7' : '1'}/>
+  </svg>
+);
+
 // --- COMPONENT ---
 /** Renders one shot in flight (place it on a fixed, full-screen layer). */
 export const Projectile = ({
@@ -151,6 +159,6 @@ export const Projectile = ({
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );

@@ -54,6 +54,7 @@ import { RegionalAttack } from './RegionalAttack';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
 import { RegionalMouth } from './RegionalMouth';
 import { GlacierFrameArt } from './GlacierFrameArt';
+import { DwarfCannonMuzzle } from './DwarfCannonMuzzle';
 import { PaintedRegionalPose } from './PaintedRegionalPose';
 import { glacierClipOf } from './glacierClips';
 import { HeroOfTheNorthPose } from './HeroOfTheNorthPose';
@@ -1636,7 +1637,8 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
           <RegionalMouth id={props.heroId} />
         </GlacierFrameArt>
       </PaintedRegionalPose>
-      {props.action && !(props.heroId === 'mammothRider' && props.action.style === 'melee') && (
+      {props.heroId === 'dwarfCannon' && <DwarfCannonMuzzle action={props.action} />}
+      {props.action && props.heroId !== 'dwarfCannon' && !(props.heroId === 'mammothRider' && props.action.style === 'melee') && (
         <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} thrust={props.heroId === 'frostbornSpearman'} />
       )}
     </div>

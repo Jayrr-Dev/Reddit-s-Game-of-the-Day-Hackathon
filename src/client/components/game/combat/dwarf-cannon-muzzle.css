@@ -1,0 +1,61 @@
+.dwarf-cannon-fx-layer {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+}
+/* Anchor to the muzzle in the contact cel, not the center of the artillery crew. */
+.dwarf-cannon-muzzle {
+  --cannon-height: min(100cqh, calc(100cqw * 480 / 525));
+  position: absolute;
+  left: calc(50% + var(--cannon-height) * .069);
+  bottom: calc(var(--cannon-height) * .515);
+  width: 0;
+  height: 0;
+}
+.dwarf-cannon-blast {
+  position: absolute;
+  width: clamp(33px, calc(var(--cannon-height) * 1.05), 108px);
+  max-width: none;
+  aspect-ratio: 1;
+  overflow: visible;
+  translate: -50% -50%;
+}
+.dwarf-cannon-blast[data-dwarf-cannon-blast='Grapeshot'] {
+  width: clamp(30px, calc(var(--cannon-height) * .87), 92px);
+}
+.dwarf-cannon-smoke, .dwarf-cannon-flame {
+  transform-origin: 60px 60px;
+  opacity: 0;
+}
+.dwarf-cannon-flame {
+  animation: dwarf-cannon-flash 150ms var(--dwarf-cannon-release) ease-out both;
+}
+.dwarf-cannon-smoke {
+  animation: dwarf-cannon-smoke 226ms var(--dwarf-cannon-release) ease-out both;
+}
+@keyframes dwarf-cannon-flash {
+  0% { opacity: 1; transform: scale(.68); }
+  25% { opacity: .94; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+@keyframes dwarf-cannon-smoke {
+  0% { opacity: .52; transform: scale(.46); }
+  35% { opacity: .49; transform: scale(.94); }
+  100% { opacity: 0; transform: translateY(-13%) scale(1.18); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dwarf-cannon-muzzle {
+    /* The still pose places the muzzle slightly lower and left. */
+    left: calc(50% + var(--cannon-height) * .043);
+    bottom: calc(var(--cannon-height) * .464);
+  }
+  .dwarf-cannon-smoke { display: none; }
+  .dwarf-cannon-flame {
+    animation: dwarf-cannon-still 170ms var(--dwarf-cannon-release) ease-out both;
+  }
+  @keyframes dwarf-cannon-still {
+    0% { opacity: .48; }
+    100% { opacity: 0; }
+  }
+}

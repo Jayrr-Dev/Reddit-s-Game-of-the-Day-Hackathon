@@ -55,6 +55,7 @@ import { useAutoEndTurn } from '../../hooks/useAutoEndTurn';
 import { useCombatControls } from '../../hooks/useCombatControls';
 import { useCardFlights } from '../../hooks/useCardFlights';
 import { useCardHits } from '../../hooks/useCardHits';
+import { DWARF_CANNON_GRAPESHOT } from '../../../shared/game/regionUnits';
 import { beatCueOf, GRIFFON_DIVE_LAND_MS, HERO_SHOT_FLIGHT_MS, HERO_SHOT_RELEASE_MS, useHeroTurn } from '../../hooks/useHeroTurn';
 import { useEnemyDustTrail } from '../../hooks/useEnemyDustTrail';
 import { useMoveFailPops } from '../../hooks/useMoveFailPops';
@@ -435,8 +436,11 @@ export const CombatView = ({
     if (heroTurn.bladeStep) playSound('blade', 1.12, .82);
     if (heroTurn.arrowStep) {
       const shooter = combat.heroes.find(unit => unit.uid === heroTurn.arrowStep?.actorUid);
-      after(HERO_SHOT_RELEASE_MS, () =>
-        playSound(shooter?.heroId === 'archangelMikhael' ? 'tempestSpear' : shooter?.heroId === 'ballista' ? 'siegeArrow' : 'arrow', .99, .84));
+      const grapeshot = heroTurn.arrowStep.move?.name === DWARF_CANNON_GRAPESHOT;
+      after(HERO_SHOT_RELEASE_MS, () => {
+        if (shooter?.heroId === 'dwarfCannon') playSound('barrelExplosion', grapeshot ? 1.08 : .77, grapeshot ? .72 : 1);
+        else playSound(shooter?.heroId === 'archangelMikhael' ? 'tempestSpear' : shooter?.heroId === 'ballista' ? 'siegeArrow' : 'arrow', .99, .84);
+      });
     }
     // Sound the moment a visible unit vanishes, not while Cloak ticks down.
     if ((!isCloaked(before.player) && isCloaked(combat.player)) ||
