@@ -174,3 +174,14 @@
     margin: 0 0 1rem;
   }
 }
+/* Tuck the exposed highlight on Sloth's ledge into the shadow beneath his paws. */
+.sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-room-shadow::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 2.05cqh);
+  height: 2.5cqh;
+  transform: translateY(-50%);
+  background: radial-gradient(ellipse 47% 50% at center, #1d131ce0 0%, #1d131cc0 58%, #1d131c70 80%, transparent);
+}
