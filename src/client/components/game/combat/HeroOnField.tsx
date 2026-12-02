@@ -62,6 +62,7 @@ import { ScrambleScribble } from './ScrambleScribble';
 import { FrostTintFilter } from './FrostTintFilter';
 import { useReplayOnHit } from '../../../hooks/useReplayOnHit';
 import { HeroFigure } from './HeroFigure';
+import { glacierActionOf } from './glacierAction';
 import type { FieldObject } from '../../../../shared/game/fieldObjects';
 import { HeroPlate } from './HeroPlate';
 import { EnemyHealthShield } from './EnemyHealthShield';
@@ -623,7 +624,7 @@ export const HeroOnField = memo(function HeroOnField({
       data-row-label={rowLabel(combatRowOf(unit))}
       data-ground-plane-actor={usesAirRows(unit) ? undefined : true}
       aria-label={`${hero.name}, ${unit.hp} of ${unit.maxHp} HP, ${rowLabel(combatRowOf(unit))}`}
-      className={`${beforeDeath ? 'pointer-events-none' : 'pointer-events-auto'} absolute transition-[left,bottom,width,height,scale,opacity,filter] duration-500 ease-in-out motion-reduce:transition-none ${AIM_CLASS[aim]} ${action && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
+      className={`${beforeDeath ? 'pointer-events-none' : 'pointer-events-auto'} absolute transition-[left,bottom,width,height,scale,opacity,filter] duration-500 ease-in-out motion-reduce:transition-none ${AIM_CLASS[aim]} ${action && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !glacierActionOf(unit.heroId, action.style) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
       style={slot}
       data-aloft={isAloft(unit) ? unit.statuses.aloft : undefined}
       data-mikhael-horizon={isMikhael && isAloft(unit) ? aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) : undefined}
@@ -655,7 +656,7 @@ export const HeroOnField = memo(function HeroOnField({
         >
           {entrance && <BossLanding effect={entrance.effect} />}
           <div
-            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && action.skyChargeBeat === undefined && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
+            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !glacierActionOf(unit.heroId, action.style) && action.skyChargeBeat === undefined && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
             style={bodyStyle}
           >
             <div

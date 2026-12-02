@@ -1,0 +1,174 @@
+.glacier-action-art, .glacier-action-body {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.glacier-action-body {
+  transform-origin: center bottom;
+  animation: var(--glacier-body-motion) var(--glacier-action-time) both;
+}
+.glacier-action-body:has(.glacier-painted-parts) > img { opacity: 0; }
+.glacier-painted-parts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.glacier-painted-parts [data-glacier-part] {
+  transform-box: view-box;
+  animation: var(--glacier-part-motion) var(--glacier-action-time) both;
+}
+.glacier-action-body > [data-regional-mouth] { z-index: 1; }
+
+[data-glacier-action="spear"] { --glacier-body-motion: glacier-spear-push; }
+[data-glacier-action="warden"] { --glacier-body-motion: glacier-warden-hit; }
+[data-glacier-action="mammoth"] { --glacier-body-motion: glacier-mammoth-charge; }
+[data-glacier-action="trapper"] { --glacier-body-motion: glacier-trapper-throw; }
+[data-glacier-action="bow"] { --glacier-body-motion: glacier-archer-draw; }
+[data-glacier-action="harpoon"] { --glacier-body-motion: glacier-harpoon-fire; }
+[data-glacier-action="witch"] { --glacier-body-motion: glacier-witch-cast; }
+[data-glacier-action="censer"] { --glacier-body-motion: glacier-priest-cast; }
+[data-glacier-action="brace"] { --glacier-body-motion: glacier-brace; }
+
+[data-glacier-part="mace"] { --glacier-part-motion: glacier-mace; }
+[data-glacier-part="rider-mace"] { --glacier-part-motion: glacier-rider-mace; }
+[data-glacier-part="hatchet-first"] { --glacier-part-motion: glacier-hatchet-first; }
+[data-glacier-part="hatchet-second"] { --glacier-part-motion: glacier-hatchet-second; }
+[data-glacier-part="bow-limb"] { --glacier-part-motion: glacier-bow-limb; }
+[data-glacier-part="harpoon-prod"] { --glacier-part-motion: glacier-harpoon-prod; }
+[data-glacier-part="censer-lantern"] { --glacier-part-motion: glacier-censer; }
+
+@keyframes glacier-spear-push {
+  0%, 100% { transform: none; }
+  26% { transform: translate(-2%, 1%) rotate(-3deg) scale(.96, .98); }
+  56% { transform: translate(3%, 2%) rotate(3deg) scale(1.10, 1.08); }
+  76% { transform: translate(1%, 1%) scale(1.04); }
+}
+@keyframes glacier-warden-hit {
+  0%, 100% { transform: none; }
+  30% { transform: rotate(5deg) scale(.97, .94); }
+  56% { transform: translate(-3%, 2%) rotate(-5deg) scale(1.09, 1.05); }
+  76% { transform: rotate(-2deg) scale(1.03); }
+}
+@keyframes glacier-mammoth-charge {
+  0%, 100% { transform: none; }
+  21% { transform: translateY(2%) scale(1.04, .94); }
+  38% { transform: translateY(-4%) rotate(-3deg) scale(.98, 1.06); }
+  57% { transform: translateY(7%) rotate(1deg) scale(1.23, 1.19); }
+  66% { transform: translateY(4%) rotate(-2deg) scale(1.24, 1.08); }
+  82% { transform: translateY(1%) scale(1.07, 1.04); }
+}
+@keyframes glacier-trapper-throw {
+  0%, 100% { transform: none; }
+  32% { transform: rotate(4deg) scale(.97, .96); }
+  57% { transform: rotate(-5deg) translate(-2%, 0) scale(1.07, 1.04); }
+  72% { transform: rotate(2deg) scale(1.02); }
+}
+@keyframes glacier-archer-draw {
+  0%, 100% { transform: none; }
+  48% { transform: translate(-2%, 0) rotate(-3deg) scale(1.03, 1.01); }
+  57% { transform: rotate(2deg) scale(1.02); }
+  68% { transform: rotate(-.8deg); }
+}
+@keyframes glacier-harpoon-fire {
+  0%, 100% { transform: none; }
+  43% { transform: translate(1%, 0) rotate(3deg) scale(1.03); }
+  57% { transform: translate(-4%, 0) rotate(-6deg) scale(.98, 1.01); }
+  73% { transform: translate(-1%, 0) rotate(-2deg); }
+}
+@keyframes glacier-witch-cast {
+  0%, 100% { transform: none; }
+  28% { transform: rotate(4deg) scale(.98, .97); }
+  56% { transform: translateY(-3%) rotate(-3deg) scale(1.04, 1.07); }
+  76% { transform: translateY(-1%) scale(1.02, 1.02); }
+}
+@keyframes glacier-priest-cast {
+  0%, 100% { transform: none; }
+  30% { transform: rotate(3deg) scale(.98, .97); }
+  56% { transform: rotate(-3deg) translateY(-1%) scale(1.02, 1.04); }
+  75% { transform: rotate(-1deg); }
+}
+@keyframes glacier-brace {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(2%) scale(1.03, .94); }
+  56% { transform: scale(1.06, 1.01); }
+  78% { transform: scale(1.02, .99); }
+}
+@keyframes glacier-mace {
+  0%, 100% { transform: none; }
+  31% { transform: rotate(29deg) translate(0, -3px); }
+  57% { transform: rotate(-29deg) scale(1.10); }
+  77% { transform: rotate(-12deg); }
+}
+@keyframes glacier-rider-mace {
+  0%, 100% { transform: none; }
+  34% { transform: rotate(-19deg); }
+  58% { transform: rotate(26deg) scale(1.12); }
+  76% { transform: rotate(9deg); }
+}
+@keyframes glacier-hatchet-first {
+  0%, 100% { transform: none; }
+  35% { transform: rotate(19deg); }
+  56% { transform: rotate(-23deg) scale(1.10); }
+  76% { transform: rotate(-5deg); }
+}
+@keyframes glacier-hatchet-second {
+  0%, 100% { transform: none; }
+  44% { transform: rotate(-12deg); }
+  68% { transform: rotate(22deg) scale(1.06); }
+  83% { transform: rotate(7deg); }
+}
+@keyframes glacier-bow-limb {
+  0%, 100% { transform: none; }
+  48% { transform: rotate(-10deg) scale(.88, 1.01); }
+  57% { transform: rotate(4deg); }
+  68% { transform: rotate(-2deg); }
+}
+.glacier-bow-draw { animation: glacier-bow-draw var(--glacier-action-time) both; }
+@keyframes glacier-bow-draw {
+  0%, 16% { opacity: 0; transform: translateX(16px); }
+  43%, 54% { opacity: .9; transform: translateX(0); }
+  57%, 100% { opacity: 0; transform: translateX(12px); }
+}
+@keyframes glacier-harpoon-prod {
+  0%, 100% { transform: none; }
+  42% { transform: rotate(-8deg); }
+  57% { transform: translateX(-12px) rotate(9deg); }
+  72% { transform: rotate(-3deg); }
+}
+@keyframes glacier-censer {
+  0%, 100% { transform: none; }
+  28% { transform: rotate(-14deg); }
+  56% { transform: rotate(31deg) translateY(-3px); }
+  80% { transform: rotate(-9deg); }
+}
+
+.glacier-mammoth-snow { position: absolute; inset: 0; }
+.glacier-mammoth-snow i {
+  position: absolute;
+  left: var(--snow-left);
+  bottom: 4%;
+  width: 4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #d9edf2;
+  filter: blur(1px);
+  animation: glacier-snow-burst var(--glacier-action-time) both;
+}
+.glacier-mammoth-snow i:nth-child(1) { --snow-left: 23%; --snow-drift: -24px; --snow-rise: -9px; }
+.glacier-mammoth-snow i:nth-child(2) { --snow-left: 33%; --snow-drift: -18px; --snow-rise: -18px; }
+.glacier-mammoth-snow i:nth-child(3) { --snow-left: 47%; --snow-drift: -3px; --snow-rise: -10px; }
+.glacier-mammoth-snow i:nth-child(4) { --snow-left: 61%; --snow-drift: 22px; --snow-rise: -13px; }
+.glacier-mammoth-snow i:nth-child(5) { --snow-left: 74%; --snow-drift: 29px; --snow-rise: -8px; }
+@keyframes glacier-snow-burst {
+  0%, 55% { transform: scale(.25); opacity: 0; }
+  60% { opacity: .82; }
+  100% { transform: translate(var(--snow-drift), var(--snow-rise)) scale(1.9); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glacier-action-body { animation: none; }
+  .glacier-action-body:has(.glacier-painted-parts) > img { opacity: 1; }
+  .glacier-painted-parts, .glacier-mammoth-snow { display: none; }
+}

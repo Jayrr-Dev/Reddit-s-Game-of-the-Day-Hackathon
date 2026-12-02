@@ -44,7 +44,8 @@
 .regional-painted-rig { position: absolute; inset: 0; display: grid; place-items: end center; pointer-events: none; }
 .regional-painted-rig img { grid-area: 1/1; display: block; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
 .regional-painted-rig .regional-rig-rest { visibility: hidden; }
-.regional-figure:has(.regional-painted-rig) > img { opacity: 0; }
+.regional-figure:has(> .regional-painted-rig) > img,
+.glacier-action-body:has(> .regional-painted-rig) > img { opacity: 0; }
 .regional-rig-weapon { transform-origin: var(--rig-pivot); }
 [data-regional-rig='staff'] .regional-rig-weapon { animation: regional-staff 520ms ease-in-out both; }
 [data-regional-rig='thrust'] .regional-rig-weapon { animation: regional-thrust 455ms ease-in-out both; }
