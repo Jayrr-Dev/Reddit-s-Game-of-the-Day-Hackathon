@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCharacter, equipItem, restoreCharacter } from './character.ts';
+import { createCharacter, restoreCharacter } from './character.ts';
 import { endTurnSteps, startCombat } from './combat.ts';
 import { equipmentItem, equipmentValue, implementedEquipment } from './equipmentCatalog.ts';
 import { CARDS_PER_TURN, ENERGY_PER_TURN } from './rules.ts';
