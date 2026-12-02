@@ -1,4 +1,4 @@
-import { ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
+import { BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
 import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { getRequestListener } from '@hono/node-server';
@@ -25,7 +25,7 @@ import { getDailyKey } from '../src/shared/utils/dailyKey';
 
 const ACCOUNT = 'local-preview';
 const STREAK = { current: 0, best: 0 };
-const BRANCH_RUN_PREFIX = 'local-tactics-v23:';
+const BRANCH_RUN_PREFIX = 'local-tactics-v24:';
 const PRE_REGIONAL_MOVES_RUN_PREFIX = 'local-tactics-v21:';
 const actionDigest = (actions: readonly RunAction[]) => createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
@@ -122,14 +122,15 @@ export function localPreview(): Plugin {
     if (effect) wallet = effect.wallet;
     const carriedCards = selection.every(isCardId) ? selection : (selectCarryCards(wallet, selection) ?? []);
     const baseline: RunProfile = {
-      id, wins: profile.wins, cardRules: 1, progressionVersion: 2, conquestVersion: ENERGY_ACCURACY_CONQUEST_VERSION,
+      id, wins: profile.wins, cardRules: 1, progressionVersion: 2, conquestVersion: BASE_UNIT_STATS_CONQUEST_VERSION,
       vigorVersion: 1, shopRings: snapshot().owned, carriedCards, ...(effect && { pandoraEffect: effect.effect }),
     };
     localBaselines.set(id, baseline);
     return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, build: profile.build, profile: baseline });
   });
   const localRun = (runId: string, actions: readonly RunAction[]) => {
-    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? ENERGY_ACCURACY_CONQUEST_VERSION
+    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? BASE_UNIT_STATS_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v23:') ? ENERGY_ACCURACY_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v22:') ? REGIONAL_MOVES_CONQUEST_VERSION
       : runId.startsWith(PRE_REGIONAL_MOVES_RUN_PREFIX) ? MOMENTUM_STACK_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v20:') ? HYBRID_FORMATION_CONQUEST_VERSION

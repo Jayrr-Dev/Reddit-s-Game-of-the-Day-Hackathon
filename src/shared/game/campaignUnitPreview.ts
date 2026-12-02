@@ -1,4 +1,4 @@
-import { buildAreaBattles, conquestStops } from './conquestAreas.ts';
+import { BASE_UNIT_STATS_CONQUEST_VERSION, buildAreaBattles, conquestStops, storyWaveMight } from './conquestAreas.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { STOPS_PER_REGION } from './rules.ts';
@@ -60,7 +60,7 @@ function buildPreviews() {
             }
             for (const id of new Set(wave.heroIds)) {
               const values = sample.get(id) ?? [];
-              values.push(wave.might);
+              values.push(storyWaveMight(plan, index, capital, BASE_UNIT_STATS_CONQUEST_VERSION));
               sample.set(id, values);
             }
           }

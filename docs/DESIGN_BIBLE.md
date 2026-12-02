@@ -56,6 +56,8 @@ Aim for a meaningful decision roughly every 30 to 90 seconds, not a timer or a q
 
 ## Keep enemies simple
 
+Balance a unit by editing its own base stats or moves. Ordinary Story enemies keep those stats across regions, routes, and waves rather than being scaled by encounter or player level. Named boss finales keep their bespoke tuning. Combat buffs and debuffs still apply normally.
+
 Give each enemy a clear role and readable intent. Start by making simple enemies interesting in combination or through their formation. Bosses can introduce exceptions, but telegraph them so the player knows what changed and can respond.
 
 ## Review questions

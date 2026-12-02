@@ -34,11 +34,12 @@ export const MOMENTUM_STACK_CONQUEST_VERSION = 21;
 export const REGIONAL_MOVES_CONQUEST_VERSION = 22;
 export const LEGENDARY_GIFT_DRAW_CONQUEST_VERSION = REGIONAL_MOVES_CONQUEST_VERSION;
 export const ENERGY_ACCURACY_CONQUEST_VERSION = 23;
-export type ConquestVersion = typeof ENERGY_ACCURACY_CONQUEST_VERSION | typeof REGIONAL_MOVES_CONQUEST_VERSION | typeof MOMENTUM_STACK_CONQUEST_VERSION | typeof HYBRID_FORMATION_CONQUEST_VERSION | typeof CRIMSON_BLEED_CONQUEST_VERSION | typeof CLASS_SPOILS_CONQUEST_VERSION | 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION | typeof OUTDOOR_ROUTE_CONQUEST_VERSION | typeof ELEMENTAL_HIT_CONQUEST_VERSION | typeof MAP_VISITS_CONQUEST_VERSION | typeof HELL_GIFTS_CONQUEST_VERSION | typeof GREED_REWARDS_CONQUEST_VERSION | typeof HELL_RELICS_CONQUEST_VERSION | typeof HELL_DOUBLE_POOL_CONQUEST_VERSION;
+export const BASE_UNIT_STATS_CONQUEST_VERSION = 24;
+export type ConquestVersion = typeof BASE_UNIT_STATS_CONQUEST_VERSION | typeof ENERGY_ACCURACY_CONQUEST_VERSION | typeof REGIONAL_MOVES_CONQUEST_VERSION | typeof MOMENTUM_STACK_CONQUEST_VERSION | typeof HYBRID_FORMATION_CONQUEST_VERSION | typeof CRIMSON_BLEED_CONQUEST_VERSION | typeof CLASS_SPOILS_CONQUEST_VERSION | 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION | typeof OUTDOOR_ROUTE_CONQUEST_VERSION | typeof ELEMENTAL_HIT_CONQUEST_VERSION | typeof MAP_VISITS_CONQUEST_VERSION | typeof HELL_GIFTS_CONQUEST_VERSION | typeof GREED_REWARDS_CONQUEST_VERSION | typeof HELL_RELICS_CONQUEST_VERSION | typeof HELL_DOUBLE_POOL_CONQUEST_VERSION;
 
 /** Old issued runs retain their original encounter generation. */
 export function isConquestVersion(value: unknown): value is ConquestVersion {
-  return value === ENERGY_ACCURACY_CONQUEST_VERSION || value === REGIONAL_MOVES_CONQUEST_VERSION || value === MOMENTUM_STACK_CONQUEST_VERSION || value === HYBRID_FORMATION_CONQUEST_VERSION || value === CRIMSON_BLEED_CONQUEST_VERSION || value === CLASS_SPOILS_CONQUEST_VERSION || value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION || value === OUTDOOR_ROUTE_CONQUEST_VERSION || value === ELEMENTAL_HIT_CONQUEST_VERSION || value === MAP_VISITS_CONQUEST_VERSION || value === HELL_GIFTS_CONQUEST_VERSION || value === GREED_REWARDS_CONQUEST_VERSION || value === HELL_RELICS_CONQUEST_VERSION || value === HELL_DOUBLE_POOL_CONQUEST_VERSION;
+  return value === BASE_UNIT_STATS_CONQUEST_VERSION || value === ENERGY_ACCURACY_CONQUEST_VERSION || value === REGIONAL_MOVES_CONQUEST_VERSION || value === MOMENTUM_STACK_CONQUEST_VERSION || value === HYBRID_FORMATION_CONQUEST_VERSION || value === CRIMSON_BLEED_CONQUEST_VERSION || value === CLASS_SPOILS_CONQUEST_VERSION || value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION || value === OUTDOOR_ROUTE_CONQUEST_VERSION || value === ELEMENTAL_HIT_CONQUEST_VERSION || value === MAP_VISITS_CONQUEST_VERSION || value === HELL_GIFTS_CONQUEST_VERSION || value === GREED_REWARDS_CONQUEST_VERSION || value === HELL_RELICS_CONQUEST_VERSION || value === HELL_DOUBLE_POOL_CONQUEST_VERSION;
 }
 export const PURGATORY_ARENA_TITLE = 'The End of the World';
 export const PURGATORY_ARENA_LORE = 'The Sin rose from the ashes of this city. Mikhael waits amid what remains.';
@@ -216,6 +217,13 @@ export const isAreaApproach = (value: unknown): value is AreaApproach => value =
 export const hasAreaApproaches = (site: AreaSite) => site.kind === 'capital' || (site.kind === 'city' && !!site.cityBoss);
 export const areaApproaches = (site: AreaSite) => hasAreaApproaches(site) ? AREA_APPROACHES : [];
 
+/** Use base stats in ordinary Story waves, retaining bespoke boss finales and legacy replays. */
+export function storyWaveMight(battle: AreaBattle, wave: number, stop: number, version?: ConquestVersion): number {
+  if ((version ?? 0) >= BASE_UNIT_STATS_CONQUEST_VERSION && battle.finish !== 'endless-boss'
+      && (battle.finish === 'elite' || wave < battle.waves.length - 1)) return 1;
+  return battle.waves[wave]?.might ?? conquestMightAt(stop);
+}
+
 /** Builds a site's ordered sequence once; all its battles use the same map. */
 export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach, playerLevel?: number): AreaBattle[] {
   const index = regionIndexOf(stop);
@@ -372,7 +380,8 @@ function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, op
   const warmup = stop <= 2;
   const progress = 0.4 + (0.6 * step) / (STOPS_PER_REGION - 1);
   const expectedLevel = arrival + Math.round((challenge - arrival) * step / (STOPS_PER_REGION - 1));
-  const levelGap = playerLevel === undefined ? 0 : playerLevel - expectedLevel;
+  // Keep historical formations for replay, but no longer adapt new runs to player level.
+  const levelGap = version >= BASE_UNIT_STATS_CONQUEST_VERSION || playerLevel === undefined ? 0 : playerLevel - expectedLevel;
   const tactics = version >= LOCAL_TACTICS_CONQUEST_VERSION && !warmup
     && !site.cityBoss && !site.dragon && ['field', 'depths', 'city'].includes(site.kind);
   return LAYOUTS[site.kind].map((layout, battle) => {

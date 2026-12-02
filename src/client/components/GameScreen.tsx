@@ -85,6 +85,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const [isStarting, setIsStarting] = useState(false);
   const [isPracticing, setIsPracticing] = useState(false);
   const [endlessOpen, setEndlessOpen] = useState(false);
+  const [openDevOnReturn, setOpenDevOnReturn] = useState(false);
   const [viewedDefeat, setViewedDefeat] = useState(false);
   const isFallen = run.phase.kind === 'fallen';
   const isFinished = isRunOver(run);
@@ -156,7 +157,12 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
       <IntroView
         key={data.isAdmin ? "admin" : "player"}
         {...(onEnterPlayerView && { onEnterPlayerView })}
-        {...(onExitPlayerView && { onExitPlayerView })}
+        {...(onExitPlayerView && { onExitPlayerView: (openDev = false) => {
+          setOpenDevOnReturn(openDev);
+          onExitPlayerView();
+        } })}
+        openDevOnReturn={data.isAdmin && openDevOnReturn}
+        onDevClosed={() => setOpenDevOnReturn(false)}
         profileRings={run.character.ringProgress}
         data={data}
         entries={entries}

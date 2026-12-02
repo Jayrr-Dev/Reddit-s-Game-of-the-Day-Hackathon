@@ -1,6 +1,6 @@
 # Villain Run Story Notes
 
-Writer-facing notes. Contains a protagonist spoiler.
+Writer-facing notes. Contains protagonist and ending spoilers.
 
 ## The Great Seer's prophecy
 
@@ -8,7 +8,7 @@ Writer-facing notes. Contains a protagonist spoiler.
 
 **Writer note:** The Great Seer was speaking about the player, the city's sole survivor and the new Lord of Wrath. The prophecy leaves him unnamed.
 
-**The End of the World** is the ash-covered ruin of Wraith’s home, the city in the prophecy. Wraith was its only survivor. The mortal lived there; the Sin was born in its ashes. The final road through the Gate to Purgatory leads back to those ruins, where Mikhael awaits. Let the return to the city pay off the prophecy without spelling out the full story of his revenge.
+**The End of the World** is the ash-covered ruin of Wraith’s home, the city in the prophecy. Wraith was its only survivor. He lived there as a mortal and was reborn as Wraith in its ashes. The final road through the Gate to Purgatory leads back to those ruins, where Mikhael awaits. Let the return to the city pay off the prophecy without spelling out the full story of his revenge.
 
 ## The Seven Sins
 
@@ -30,7 +30,21 @@ His lover was accused of heresy and witchcraft and burned at the stake. He march
 
 Keep the ultimate target implicit. As the player faces angels, let their oaths, allegiances, and reactions hint that his vengeance reaches higher than the throne. No angel should say outright that he intends to kill God.
 
-People in the world know what happened and understand why he is furious. The player learns the truth in fragments. Keep the full circumstances of her execution, and what made his grief rise to such wrath, unrevealed at first.
+People in the world know about the accusation and the burning. The player learns the truth in fragments. Keep the full circumstances of her execution, and what made his grief rise to such wrath, unrevealed at first.
+
+### The Last Seal: Grand Angel Azrael
+
+Wraith's lover was Grand Angel Azrael. She loved him while he was still mortal, before he was reborn as Wraith. Heaven strictly forbids relationships between angels and mortals. The mortal court burned her as a witch; Archangel Mikhael condemned her to damnation for loving Wraith. These are two judgments, not two explanations for the same sentence. Losing Azrael is the source of Wraith's wrath. Azrael's relationship and sentence were known throughout Heaven. That is why all of Heaven knew him as a mortal, before his rebirth as Wraith. Earlier angels can recognize him without saying how or naming Azrael.
+
+The player learns Azrael's name, rank, and true sentence at The Last Seal after defeating Mikhael. Keep these details out of early dialogue, training, the codex, and promotional copy. The ending conveys the truth as narration, not as a new line for Mikhael or Wraith. The ending does not reveal where Azrael is now or how to reach her.
+
+**Dialogue to save for later (not in the game):**
+
+> By the mandate of Heaven. She is CONDEMNED.
+>
+> And you as well.
+>
+> Forgive us for what we must do.
 
 ### Writing reference: Castlevania
 
@@ -38,7 +52,7 @@ In [Castlevania (TV series)](https://en.wikipedia.org/wiki/Castlevania_%28TV_ser
 
 ### Raziel and Purgatory
 
-Heaven entrusted Grandangel Raziel with keeping the way into Purgatory secret. The knowledge is in the library at the Veiled Scriptorium. Wraith comes to reach Purgatory and is willing to fight for the way in. What opens the passage remains unrevealed.
+Heaven entrusted Grandangel Raziel with keeping the way into Purgatory secret. The knowledge is in the library at the Veiled Scriptorium. Despite Mikhael's sentence, Azrael's soul is in Purgatory, not Heaven or Hell. Purgatory will not release her while Heaven's wrongful verdict stands. That is why Wraith seeks the passage: he means to defy the verdict and take revenge. He is willing to fight Raziel for the way in. What opens the passage remains unrevealed.
 
 Raziel's entrance: “You cannot save her, you know? Your vengeance has no purpose but destruction. You can still turn back. Or I WILL MAKE YOU!”
 

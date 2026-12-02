@@ -42,7 +42,9 @@ import { useIsAdmin } from '../../lib/adminRole';
 // --- TYPES ---
 export type IntroViewProps = {
   onEnterPlayerView?: () => void;
-  onExitPlayerView?: () => void;
+  onExitPlayerView?: (openDev?: boolean) => void;
+  openDevOnReturn?: boolean;
+  onDevClosed?: () => void;
   profileRings?: RingProgress | undefined;
   data: InitResponse;
   entries: LeaderboardEntry[];
@@ -85,7 +87,7 @@ const STAT_BADGE_INFO = {
 const rankedNote = (data: InitResponse, canResume: boolean): string | null => {
   if (!data.username) return 'Log in to put your run on the board.';
   if (canResume)
-    return 'Your march was interrupted. Pick up where you left off.';
+    return 'Pick up where you left off.';
   if (data.localPreview) return 'Local preview. Runs are unranked.';
   return data.hasStartedRankedRun
     ? null
@@ -184,8 +186,11 @@ export const IntroView = ({
   onPractice,
   onEnterPlayerView,
   onExitPlayerView,
+  openDevOnReturn,
+  onDevClosed,
 }: IntroViewProps) => {
-  const [sheet, setSheet] = useState<Sheet>('none');
+  const isAdmin = useIsAdmin();
+  const [sheet, setSheet] = useState<Sheet>(() => isAdmin && openDevOnReturn ? 'dev' : 'none');
   const [playerTotals, setPlayerTotals] = useState({ wins: data.lifetimeWins ?? 0, xpStartWins: data.xpStartWins, bonusXp: data.bonusXp ?? 0, gold: data.gold ?? 0, pandoraFreeDay: data.pandoraFreeDay });
   const level = progressionFromWins(playerTotals.wins, false, playerTotals.xpStartWins, playerTotals.bonusXp).level;
   useEffect(() => {
@@ -219,8 +224,10 @@ export const IntroView = ({
     musicVolume: !inShop && settings.introMusicMuted ? 0 : musicVolume / 100,
     sfxVolume: inShop ? sfxVolume / 100 : 0,
   });
-  const isAdmin = useIsAdmin();
-  const closeSheet = () => setSheet('none');
+  const closeSheet = () => {
+    if (sheet === 'dev') onDevClosed?.();
+    setSheet('none');
+  };
   const freePandora = playerTotals.pandoraFreeDay === getDailyKey();
   const note = activeRunLevel !== undefined && activeRunLevel !== level
     ? 'Saved run: Lv ' + activeRunLevel + ' · Profile: Lv ' + level
@@ -268,9 +275,10 @@ export const IntroView = ({
         </button>
         <SettingsDialog>{settings.controls}
           {onExitPlayerView && <button type="button" className="mt-2 border-t border-edge pt-2 text-left text-xs text-accent"
-            onClick={onExitPlayerView}>Return to Admin View</button>}
+            onClick={() => onExitPlayerView()}>Return to Admin View</button>}
         </SettingsDialog>
-        {isAdmin && <button type="button" className="home-utility-icon" aria-label="Developer tools" title="Developer tools" onClick={() => setSheet('dev')}>
+        {(isAdmin || onExitPlayerView) && <button type="button" className="home-utility-icon" aria-label="Developer tools" title={isAdmin ? 'Developer tools' : 'Return to Admin View and open Developer tools'}
+          onClick={() => { if (isAdmin) setSheet('dev'); else onExitPlayerView?.(true); }}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M20.5 4.8 17 8.3l-1.5-1.5L19 3.3a5.2 5.2 0 0 0-6.7 6.7l-8.2 8.2a1.7 1.7 0 0 0 2.4 2.4l8.2-8.2a5.2 5.2 0 0 0 5.8-7.6Z"/>
           </svg>

@@ -148,7 +148,7 @@
 .cs-body::-webkit-scrollbar { display: none; }
 .cs-trait-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.35rem;
   margin-bottom: 0.65rem;
 }
@@ -568,7 +568,7 @@
     min-height: 0;
     max-height: none;
   }
-  .cs-body[data-page='traits'] > .cs-trait-grid { grid-row: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cs-body[data-page='traits'] > .cs-trait-grid { grid-row: 1; }
   .cs-body[data-page='traits'] .trait-spiral-chart {
     width: min(100%, max(0px, calc(100cqh - 3.4rem)), 37rem);
   }
@@ -611,10 +611,13 @@
   .trait-spiral .trait-arm-hint:has(.trait-desktop-hint) { display: none; }
   .trait-spiral:has(.trait-save) .trait-spiral-title { min-height: 30px; padding-inline: 4rem .2rem; }
 }
+@container character-frame (width >= 54rem) and (height >= 30rem) {
+  .cs-body[data-page='traits'] > .cs-trait-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @container character-frame (max-width: 23rem) {
-  .cs-body[data-page='traits'] .cs-trait-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: .2rem; margin-bottom: .35rem; }
-  .cs-body[data-page='traits'] .cs-trait-grid button { min-height: 1.85rem; gap: .12rem; padding: .2rem; font-size: .69rem; }
-  .cs-body[data-page='traits'] .cs-trait-grid svg { display: none; }
+  .cs-body[data-page='traits'] .cs-trait-grid { margin-bottom: .35rem; }
+  .cs-body[data-page='traits'] .cs-trait-grid button { min-height: 2.5rem; gap: .25rem; padding: .25rem .32rem; }
+  .cs-body[data-page='traits'] .cs-trait-grid .cs-name { overflow-wrap: anywhere; }
 }
 .cs-topline {
   display: grid;

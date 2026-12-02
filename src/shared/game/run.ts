@@ -36,7 +36,7 @@ import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type Borrowe
 import { combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, conquestMightAt, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
@@ -364,7 +364,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     traits: state.character.traits, equipment: state.character.equipment,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
-    heroIds: first.heroIds, formation: 'furthest', ...campaignMoveRegion(state, battle), might: first.might ?? conquestMightAt(state.stop),
+    heroIds: first.heroIds, formation: 'furthest', ...campaignMoveRegion(state, battle), might: storyWaveMight(battle, area.wave, state.stop, state.conquestVersion),
     ...((state.conquestVersion ?? 0) >= 4 && { campaignRules: true }),
     ...((state.conquestVersion ?? 0) < 4 && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyCombatSkills: true }),
     ...(!state.spoilsFive && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyArcaneFocus: true }),
@@ -671,11 +671,12 @@ function acceptNextWave(state: RunState): RunState {
 /** Preserve the current turn unless the last wave ended before its next refill. */
 /** Spawn fresh units at range without resetting cards, afflictions, or the clock. */
 function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>, index: number): RunState {
-  const wave = area.battles[area.battle]?.waves[index];
-  if (!wave) return state;
+  const battle = area.battles[area.battle];
+  const wave = battle?.waves[index];
+  if (!battle || !wave) return state;
   const combat = phase.combat;
-  const might = wave.might ?? conquestMightAt(state.stop);
-  const regionMoves = campaignMoveRegion(state, area.battles[area.battle]);
+  const might = storyWaveMight(battle, index, state.stop, state.conquestVersion);
+  const regionMoves = campaignMoveRegion(state, battle);
   const heroes = formUp(wave.heroIds.map((id, index) =>
     assignRangedHome({ ...createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might,
     false, (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,

@@ -76,7 +76,7 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, onEnterPl
             Enable Story Mode for all players
           </label>
           {onEnterPlayerView && <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-edge px-3 py-2 text-sm text-ink">
-            <span>Hide admin tools and use normal player rules in this tab.</span>
+            <span>Use normal player rules in this tab. The Dev shortcut returns you to Admin View.</span>
             <button type="button" className="rounded border border-accent/50 px-3 py-1.5 text-accent hover:bg-accent/10"
               disabled={saving} onClick={onEnterPlayerView}>Enter Player View</button>
           </div>}

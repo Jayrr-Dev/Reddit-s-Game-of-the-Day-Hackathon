@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildAreaBattles, buildBranchSkirmish, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { BASE_UNIT_STATS_CONQUEST_VERSION, buildAreaBattles, buildBranchSkirmish, storyWaveMight, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { beginAreaBattle, createRun } from './run.ts';
 import { REGIONAL_UNIT_IDS } from './heroes.ts';
 import { REGIONAL_SCENARIOS, REGIONAL_SCENARIO_POOLS, pickRegionalScenario } from './regionalScenarios.ts';
 import { SANDBOX_SCENARIOS } from './sandbox.ts';
@@ -80,6 +81,37 @@ void test('local tactical waves use Wraith’s power band, not a stat bump for s
     }
     assert.ok(paths.size > 2, 'reinforcements should vary by seed in region ' + region);
   }
+});
+
+void test('new Story skirmishes spawn at base strength while old saved rules retain their stats', () => {
+  const battle = buildBranchSkirmish(0, 1, 0, true);
+  const site: AreaSite = { name: 'Village Green', map: 'Village Green', flavour: '', kind: 'field' };
+  const spawn = (version: 23 | typeof BASE_UNIT_STATS_CONQUEST_VERSION) => {
+    const run = createRun('village-base-stats', undefined, 0, 0, [], undefined, 1, undefined, false, version);
+    assert.equal(run.phase.kind, 'route');
+    const fought = beginAreaBattle(run, { site, stop: { ...run.phase.options[0]!, site }, battles: [battle], battle: 0, wave: 0 });
+    assert.equal(fought.phase.kind, 'combat');
+    return fought.phase.combat.heroes.map(hero => [hero.heroId, hero.hp, hero.maxHp, hero.might]).sort();
+  };
+  assert.deepEqual(spawn(23), [['rogue', 4, 4, .3], ['squire', 4, 4, .3]]);
+  assert.deepEqual(spawn(BASE_UNIT_STATS_CONQUEST_VERSION), [['rogue', 12, 12, 1], ['squire', 14, 14, 1]]);
+});
+
+void test('ordinary waves no longer respond to player level; boss finales and Endless retain tuning', () => {
+  const version = BASE_UNIT_STATS_CONQUEST_VERSION;
+  const site: AreaSite = { name: 'Test junction', map: "King's Road", flavour: '', kind: 'field' };
+  const stop = 3 * STOPS_PER_REGION + 4;
+  const plans = (level: number) => buildAreaBattles(site, 'base-stats', stop, 0, version, undefined, level);
+  assert.deepEqual(plans(1), plans(70));
+  for (const battle of plans(1)) {
+    assert.ok(battle.waves.every((_, i) => storyWaveMight(battle, i, stop, version) === 1));
+  }
+  const capital = buildAreaBattles({ ...site, kind: 'capital' }, 'base-stats', 4 * STOPS_PER_REGION, 0, version)
+    .find(battle => battle.finish === 'region-boss')!;
+  assert.equal(storyWaveMight(capital, 0, stop, version), 1);
+  assert.equal(storyWaveMight(capital, capital.waves.length - 1, stop, version), regionBalanceOf(3).bossMight);
+  const endless = { ...capital, finish: 'endless-boss' as const };
+  assert.equal(storyWaveMight(endless, 0, stop, version), endless.waves[0]!.might);
 });
 
 void test('later tactical cache forks are tougher while balm and old forks keep two enemies', () => {
