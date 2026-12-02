@@ -10,25 +10,35 @@ const atlasUrls = import.meta.glob('../../../assets/heroes/regions-attacks/*-att
   eager: true, query: '?url', import: 'default',
 }) as Record<string, string>;
 
+const clipUrl = (clip: ReturnType<typeof glacierClipOf>) =>
+  clip && atlasUrls[`../../../assets/heroes/regions-attacks/${clip.asset}-attack.webp`];
+
 export function GlacierFrameArt({ id, action, children }: {
   id: HeroId;
   action: HeroAction | null | undefined;
   children: ReactNode;
 }) {
-  const clip = glacierClipOf(id);
-  const url = clip && atlasUrls[`../../../assets/heroes/regions-attacks/${clip.asset}-attack.webp`];
-  const [loaded, setLoaded] = useState<string>();
+  const clip = glacierClipOf(id, action?.style);
+  const url = clipUrl(clip);
+  const attackUrl = clipUrl(glacierClipOf(id));
+  const supportUrl = clipUrl(glacierClipOf(id, 'support'));
+  const [loaded, setLoaded] = useState<string[]>([]);
   useEffect(() => {
-    if (!url) return;
-    const atlas = new Image();
-    atlas.onload = () => setLoaded(url);
-    atlas.src = url;
-    return () => { atlas.onload = null; };
-  }, [url]);
+    const images = [...new Set([attackUrl, supportUrl])].flatMap(src => {
+      if (!src) return [];
+      const atlas = new Image();
+      atlas.onload = () => setLoaded(prev => prev.includes(src) ? prev : [...prev, src]);
+      atlas.src = src;
+      return [atlas];
+    });
+    return () => { images.forEach(atlas => { atlas.onload = null; }); };
+  }, [attackUrl, supportUrl]);
 
   if (!clip || !url) return children;
-  const mouth = glacierMouthAtlasOf(id, clip.cellWidth, clip.cellHeight ?? 560);
-  const playing = loaded === url && action && clip.styles.some(style => style === action.style);
+  const mouth = clip.asset === 'glacier-warden-brace'
+    ? undefined
+    : glacierMouthAtlasOf(id, clip.cellWidth, clip.cellHeight ?? 560);
+  const playing = loaded.includes(url) && action && clip.styles.includes(action.style);
   return (
     <div className="glacier-frame-stage" style={{ '--glacier-pose-time': `${HERO_ATTACK_MS}ms` } as CSSProperties}>
       <div className="glacier-frame-idle" data-clip-playing={playing ? '' : undefined}>{children}</div>

@@ -14,7 +14,12 @@ const CLIPS: Partial<Record<HeroId, GlacierClip>> = {
   hearthPriest: { asset: 'hearth-priest', sourceWidth: 342, sourceHeight: 490, cellWidth: 547, styles: ["magic","support"] },
 };
 
-export const glacierClipOf = (id: HeroId) => CLIPS[id];
+const WARDEN_BRACE: GlacierClip = {
+  asset: 'glacier-warden-brace', sourceWidth: 380, sourceHeight: 480, cellWidth: 621, styles: ['support'],
+};
+
+export const glacierClipOf = (id: HeroId, style?: HeroActionStyle) =>
+  id === 'glacierWarden' && style === 'support' ? WARDEN_BRACE : CLIPS[id];
 
 export const hasGlacierClip = (id: HeroId, style: HeroActionStyle) =>
-  CLIPS[id]?.styles.includes(style) ?? false;
+  glacierClipOf(id, style)?.styles.includes(style) ?? false;
