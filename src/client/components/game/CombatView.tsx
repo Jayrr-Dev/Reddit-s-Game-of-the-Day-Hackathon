@@ -187,10 +187,12 @@ function useCurrentEvent<Args extends unknown[], Result>(handler: (...args: Args
   return useCallback((...args: Args) => latest.current(...args), []);
 }
 
-const lastHitIdsOf = (pops: readonly HitPop[], tick?: HitPop['tick']): ReadonlyMap<number, number> =>
+const lastHitIdsOf = (pops: readonly HitPop[], tick: 'direct' | NonNullable<HitPop['tick']>): ReadonlyMap<number, number> =>
   new Map(
     pops
-      .filter((pop) => pop.kind === 'hit' && pop.amount > 0 && (tick === undefined || pop.tick === tick))
+      .filter((pop) => pop.kind === 'hit' && (tick === 'direct'
+        ? pop.tick === undefined && pop.amount + pop.blocked > 0
+        : pop.tick === tick && pop.amount > 0))
       .map((pop) => [pop.uid, pop.id])
   );
 
@@ -884,7 +886,7 @@ export const CombatView = ({
   const onSkipWait = useCurrentEvent(tapWait);
   const onPressCard = useCurrentEvent(pressCard);
   const hitIds = useMemo(() => ({
-    normal: lastHitIdsOf(pops),
+    normal: lastHitIdsOf(pops, 'direct'),
     burn: lastHitIdsOf(pops, 'burn'),
     hex: lastHitIdsOf(pops, 'hex'),
   }), [pops]);

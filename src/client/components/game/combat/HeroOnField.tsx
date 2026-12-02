@@ -9,7 +9,7 @@
 
 import './secret-retreat.css';
 import { CervielSecondPhase } from './CervielSecondPhase';
-import { memo, useState, type CSSProperties } from 'react';
+import { memo, useLayoutEffect, useState, type CSSProperties } from 'react';
 import {
   aloftApproachOf,
   aloftDistance,
@@ -83,7 +83,7 @@ export type HeroOnFieldProps = {
   entering?: boolean;
   entranceAction?: HeroAction | null;
   /**
-   * The newest hit whose number still floats over this hero, or null.
+   * The newest direct hit whose number still floats over this hero, or null.
    * The hero winces while it floats and flinches once per new hit.
    */
   lastHitId: number | null;
@@ -568,6 +568,14 @@ export const HeroOnField = memo(function HeroOnField({
 }: HeroOnFieldProps) {
   const [arrivalDelay] = useState(() => marchDelayMs(unit));
   const flinchRef = useReplayOnHit<HTMLDivElement>(lastHitId);
+  useLayoutEffect(() => {
+    const art = flinchRef.current;
+    if (lastHitId === null || !art) return;
+    art.dataset.enemyFaceWince = '';
+    const clearWince = () => { delete art.dataset.enemyFaceWince; };
+    const timer = window.setTimeout(clearWince, 180);
+    return () => { window.clearTimeout(timer); clearWince(); };
+  }, [flinchRef, lastHitId]);
   if (unit.taxiarchStar && !isDying) return (
     <button type="button" aria-label="Sealed star. Hit it with a Range card to deflect it."
       onClick={() => onTap(unit.uid)} onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(unit.uid); }}
@@ -673,7 +681,8 @@ export const HeroOnField = memo(function HeroOnField({
                     <div
                       ref={flinchRef}
                       key={secondPhase ? 'cerviel-phase-two' : 'body'}
-                      className={`h-full w-full origin-bottom ${lastHitId === null ? '' : 'animate-flinch'} ${unit.statuses.cloak > 0 ? 'opacity-45' : ''}`}
+                      data-enemy-flinch={lastHitId ?? undefined}
+                      className={`h-full w-full ${unit.statuses.cloak > 0 ? 'opacity-45' : ''}`}
                     >
                       {/* FROST: the sprite turns bluer per stack (FrostTintFilter) */}
                       <FrostTintFilter uid={unit.uid} stacks={unit.statuses.frost} />

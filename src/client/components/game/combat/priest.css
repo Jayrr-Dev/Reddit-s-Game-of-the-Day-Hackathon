@@ -1,0 +1,46 @@
+.priest-sprite {
+  position: absolute;
+  left: 50%;
+  bottom: 1%;
+  height: 98%;
+  aspect-ratio: 420 / 600;
+  transform: translateX(-50%);
+  background: 0 0 / 400% 100% no-repeat;
+  pointer-events: none;
+}
+
+.priest-sprite[data-casting] {
+  animation: priest-cast var(--priest-cast-time) steps(1, end) both;
+}
+
+@keyframes priest-cast {
+  0% { background-position-x: 0%; }
+  14% { background-position-x: calc(100% / 3); }
+  44% { background-position-x: calc(200% / 3); }
+  66% { background-position-x: 100%; }
+  96%, 100% { background-position-x: 0%; }
+}
+
+/* The palm reaches its raised pose at 44% of the shared cast animation. */
+.priest-palm-seal {
+  position: absolute;
+  left: 80%;
+  top: 35%;
+  width: 47%;
+  transform: translate(-50%, -50%) scale(.68);
+  pointer-events: none;
+  opacity: 0;
+  animation: priest-palm-cast var(--priest-cast-time) linear both;
+}
+
+@keyframes priest-palm-cast {
+  0%, 43.9% { opacity: 0; transform: translate(-50%, -50%) scale(.68); }
+  48% { opacity: 1; transform: translate(-50%, -50%) scale(.92); }
+  57% { opacity: .88; transform: translate(-50%, -50%) scale(1); }
+  66%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .priest-palm-seal { display: none; }
+  .priest-sprite[data-casting] { animation: none; }
+}

@@ -1,3 +1,4 @@
+import { SpriteHitFace } from './SpriteHitFace';
 import type { CSSProperties } from 'react';
 import type { HeroAction } from '../../../content/heroLooks';
 import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
@@ -25,6 +26,7 @@ export function ArcherSprite({ heroId, action }: {
         '--archer-shot-time': `${HERO_ATTACK_MS}ms`,
       } as CSSProperties}
     >
+      {heroId === 'archer' && <SpriteHitFace unit="archer" attacking={shooting} />}
       {/* Approximate full-draw nock location; the flight effect owns the arrow after release. */}
       <span data-archer-arrow-origin className="woodland-arrow-origin" />
     </div>
