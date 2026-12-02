@@ -1,18 +1,17 @@
 /** Gates of Heaven: one delayed hazard and its deterministic volley. */
 export const HEAVEN_GATES_NAME = 'Gates of Heaven';
 export const HEAVEN_GATES_SIGIL_COUNT = 50;
-export const HEAVEN_GATES_PROJECTILE_COUNT = 20;
+export const HEAVEN_GATES_PROJECTILE_COUNT = 50;
 export const HEAVEN_GATES_DELAY = 3;
-export const HEAVEN_GATES_MIN_DAMAGE = 3;
-export const HEAVEN_GATES_MAX_DAMAGE = 7;
+export const HEAVEN_GATES_MIN_DAMAGE = 1;
+export const HEAVEN_GATES_MAX_DAMAGE = 3;
 export const HEAVEN_GATES_ELEMENT = 'fire';
-export const HEAVEN_GATES_MIN_BURN = 2;
-export const HEAVEN_GATES_MAX_BURN = 3;
-export const heavenGateBurn = (index: number) => index % 2 === 0 ? HEAVEN_GATES_MIN_BURN : HEAVEN_GATES_MAX_BURN;
+export const HEAVEN_GATES_BURN_PER_HIT = 1;
 export const HEAVEN_GATE_FLIGHT_MS = 340;
-const GATE_BEAT_MS = 58;
+// A 340ms flight at 120ms spacing keeps at most three bolts in the air.
+const GATE_BEAT_MS = 120;
 const GATE_BURST_SIZE = 5;
-const GATE_BREATH_MS = 36;
+const GATE_BREATH_MS = 40;
 
 /** Short volleys have a short pause between firing groups. */
 export const heavenGateLaunchMs = (index: number) =>

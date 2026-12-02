@@ -31,7 +31,7 @@ import {
   cardDamageWithGuard,
 } from './combatant.ts';
 import { foldPerHitAfflictions, getHero, MIKHAEL_FINAL_JUDGMENT, type HeroId } from './heroes.ts';
-import { APOSTLES_GATE_COUNT, APOSTLES_GATE_VOLLEYS, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_MIN_BURN, HEAVEN_GATES_MAX_BURN, HEAVEN_GATES_SIGIL_COUNT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
+import { APOSTLES_GATE_COUNT, APOSTLES_GATE_VOLLEYS, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_SIGIL_COUNT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
 import { cardHasKeyword, foldImbuedDamage, guardApplications, imbuedEffects, imbueDamageTrade, imbuedDirectDamage, piercingCountOf } from './imbue.ts';
 import {
   ELEMENT_ON_HIT,
@@ -1580,7 +1580,7 @@ const describeHeroEffect = (
     case 'apostlesGate':
       return { kind: 'summon', text: String(APOSTLES_GATE_COUNT), label: `${APOSTLES_SPEARS_PER_VOLLEY} holy spears after each of his next ${APOSTLES_GATE_VOLLEYS} attacks. ${APOSTLES_SPEAR_DAMAGE} Magic damage each.` };
     case 'heavenGates':
-      return { kind: 'summon', text: String(HEAVEN_GATES_SIGIL_COUNT), label: `Aloft only. Opens ${HEAVEN_GATES_SIGIL_COUNT} gold sigils. After ${HEAVEN_GATES_DELAY} turns, ${HEAVEN_GATES_PROJECTILE_COUNT} firebolts each deal ${HEAVEN_GATES_MIN_DAMAGE}–${HEAVEN_GATES_MAX_DAMAGE} Fire damage and apply Burn ${HEAVEN_GATES_MIN_BURN}–${HEAVEN_GATES_MAX_BURN} on hit.` };
+      return { kind: 'summon', text: String(HEAVEN_GATES_SIGIL_COUNT), label: `Aloft only. Opens ${HEAVEN_GATES_SIGIL_COUNT} gold sigils. After ${HEAVEN_GATES_DELAY} turns, ${HEAVEN_GATES_PROJECTILE_COUNT} firebolts each deal ${HEAVEN_GATES_MIN_DAMAGE}–${HEAVEN_GATES_MAX_DAMAGE} Fire damage and apply Burn ${HEAVEN_GATES_BURN_PER_HIT} on hit.` };
     case 'summon':
       return {
         kind: 'summon',

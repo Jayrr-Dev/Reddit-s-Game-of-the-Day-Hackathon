@@ -10,13 +10,14 @@ import { APOSTLES_GATE_NAME, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATE_FLIGHT_MS, HEAVE
 import { ALOFT_HORIZON_LEVEL } from './rules.ts';
 import type { HeroUnit } from './types.ts';
 
-void test('Gates of Heaven keeps 20 launches and impacts on the same burst cadence', () => {
+void test('Gates of Heaven limits the 50-shot volley to three simultaneous flights', () => {
   const launches = Array.from({ length: HEAVEN_GATES_PROJECTILE_COUNT }, (_, i) => heavenGateLaunchMs(i));
   assert.equal(launches[0], 0);
-  assert.equal(new Set(launches).size, 20);
+  assert.equal(new Set(launches).size, 50);
   launches.forEach((launch, index) => {
     assert.equal(heavenGateImpactMs(index) - launch, HEAVEN_GATE_FLIGHT_MS);
-    if (index > 0) assert.equal(launch - launches[index - 1]!, heavenGateAccented(index) ? 94 : 58);
+    if (index > 0) assert.equal(launch - launches[index - 1]!, heavenGateAccented(index) ? 160 : 120);
+    assert.ok(launches.filter(time => time <= launch && time + HEAVEN_GATE_FLIGHT_MS > launch).length <= 3);
   });
 });
 
@@ -250,7 +251,7 @@ void test("Marshal's Ward protects Mikhael for three full player turns without c
   assert.equal(expired?.statuses.protection, 0);
 });
 
-void test('Gates of Heaven lingers three full turns and fires 20 stronger seeded fire hits', () => {
+void test('Gates of Heaven lingers three full turns and fires 50 seeded fire hits', () => {
   const start = startCombat({ hp: 1000, maxHp: 1000, deck: ['backhand'],
     heroIds: ['archangelMikhael'], might: 1, seed: 9 });
   const castIndex = getHero('archangelMikhael').moves.findIndex(move => move.name === HEAVEN_GATES_NAME);
@@ -262,7 +263,7 @@ void test('Gates of Heaven lingers three full turns and fires 20 stronger seeded
   }
   const aloft = { ...caster, row: 'horizon' as const, statuses: { ...caster.statuses, aloft: 1 } };
   const ready = { ...start, heroes: [aloft] };
-  assert.match(describeHeroIntent(aloft, [aloft]).intents.find(intent => intent.kind === 'summon')?.label ?? '', /^Aloft only\. Opens 50 gold sigils\. After 3 turns, 20 firebolts/);
+  assert.match(describeHeroIntent(aloft, [aloft]).intents.find(intent => intent.kind === 'summon')?.label ?? '', /^Aloft only\. Opens 50 gold sigils\. After 3 turns, 50 firebolts/);
   const grounded = playCard({ ...ready, hand: ['beckon'], energy: 5 }, 0, aloft.uid);
   assert.equal(grounded.heroes[0]?.statuses.aloft, 0);
   assert.equal(grounded.heroes[0]?.row, 'horizon', 'pulling him down leaves him in the far lane');
@@ -287,18 +288,17 @@ void test('Gates of Heaven lingers three full turns and fires 20 stronger seeded
   assert.equal(launch[0]?.heavenVolley?.index, -1);
   assert.equal(launch[0]?.state.heavenGates, undefined);
   assert.equal(launch.at(-1)!.state.player.statuses.burn - launch[0]!.state.player.statuses.burn, 50);
-  const indexBurn = (i: number) => i % 2 === 0 ? 2 : 3;
   const rolls = launch.slice(1).map((step, i) => {
     assert.equal(step.heavenVolley?.index, i);
     assert.equal(step.attackType, 'magic');
     const before = launch[i]!.state.player;
     const after = step.state.player;
-    assert.equal(after.statuses.burn - before.statuses.burn, indexBurn(i));
+    assert.equal(after.statuses.burn - before.statuses.burn, 1);
     const burnDamage = (after.burnDamageTaken ?? 0) - (before.burnDamageTaken ?? 0);
-    assert.equal(burnDamage, indexBurn(i));
+    assert.equal(burnDamage, 1);
     return before.hp - after.hp - burnDamage;
   });
-  assert.ok(rolls.every(damage => damage >= 3 && damage <= 7));
+  assert.ok(rolls.every(damage => damage >= 1 && damage <= 3));
   assert.ok(new Set(rolls).size > 1);
   const next = launch.at(-1)!.state;
   const mikhael = { ...next.heroes[0]!, row: 'horizon' as const };

@@ -158,7 +158,7 @@ import {
 } from './imbue.ts';
 import { hashSeed, nextFloat, nextInt, pickOne, shuffle, type RngState } from './rng.ts';
 import { randomOutcomeCard, randomOutcomes } from './randomEffects.ts';
-import { APOSTLES_GATE_COUNT, APOSTLES_GATE_NAME, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, heavenGateBurn, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_ELEMENT, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE, HEAVEN_GATES_NAME, type HeavenVolley } from './heavenGates.ts';
+import { APOSTLES_GATE_COUNT, APOSTLES_GATE_NAME, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_ELEMENT, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE, HEAVEN_GATES_NAME, type HeavenVolley } from './heavenGates.ts';
 import {
   BATTLEFIELD_COLUMNS,
   ELEMENT_ON_HIT,
@@ -3931,7 +3931,7 @@ const heavenVolleySteps = (state: CombatState, actor: HeroUnit, forecast: boolea
       const damage = apostles ? APOSTLES_SPEAR_DAMAGE : forecast ? HEAVEN_GATES_MAX_DAMAGE : HEAVEN_GATES_MIN_DAMAGE + roll;
       current = heroShoots({ ...current, rng }, actor,
         { kind: 'attack', type: 'magic', amount: damage, hits: 1 }, defense, forecast,
-        { amount: damage, burn: apostles ? 0 : heavenGateBurn(index) });
+        { amount: damage, burn: apostles ? 0 : HEAVEN_GATES_BURN_PER_HIT });
     }
     if (!apostles && index === count - 1 && actor.heroId === 'archangelMikhael' && actor.phase !== 2) {
       current = updateHeroes(current, [actor.uid], unit => ({ ...unit, moveIndex: 0 }));
