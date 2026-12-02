@@ -1,3 +1,4 @@
+import { HELL_CURSE_RULES, type HellCurseId } from './hellArtifactRelics.ts';
 import { equipmentItem, EQUIPMENT_CATALOG } from './equipmentCatalog.ts';
 import { IRON_RING_RESERVE, TRAVELERS_AMULET_DRAW, type EquipmentSlot } from './character.ts';
 import { shopAmuletBonus } from './amuletBonuses.ts';
@@ -115,4 +116,22 @@ export function equipmentPowerOf(id: string): EquipmentPower | undefined {
   const { slot, unavailable, ...estimate } = value;
   const percent = Math.round((estimate.benefit - estimate.cost) * 100 / baseline[slot]);
   return { ...estimate, percent, ...(unavailable && { unavailable }) };
+}
+
+type CurseTerm = (typeof HELL_CURSE_RULES)[HellCurseId]['benefit' | 'drawback'];
+const curseWeights = {
+  afflictionDamagePercent: modifierWeights.afflictionDamagePercent,
+  meleePercent: modifierWeights.meleePercent,
+  shieldPercent: modifierWeights.shieldPercent,
+  healingPercent: modifierWeights.healingPercent,
+  accuracyPercent: modifierWeights.accuracyPercent,
+  battleGoldPercent: tradeValue.gold,
+} satisfies Record<CurseTerm['stat'], number>;
+
+/** Use the equipment calculator's compatible-build weights for both sides of a run curse. */
+export function hellCursePowerOf(id: HellCurseId): EquipmentPower {
+  const rule = HELL_CURSE_RULES[id];
+  const benefit = rule.benefit.amount * curseWeights[rule.benefit.stat];
+  const cost = -rule.drawback.amount * curseWeights[rule.drawback.stat];
+  return { benefit, cost, percent: Math.round((benefit - cost) * 100 / baseline.amulet) };
 }
