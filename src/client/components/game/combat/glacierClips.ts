@@ -1,12 +1,12 @@
 import type { HeroId } from '../../../../shared/game/heroes';
 import type { HeroActionStyle } from '../../../content/heroLooks';
 
-type GlacierClip = { asset: string; sourceWidth: number; sourceHeight: number; cellWidth: number; styles: readonly HeroActionStyle[] };
+type GlacierClip = { asset: string; sourceWidth: number; sourceHeight: number; cellWidth: number; cellHeight?: number; styles: readonly HeroActionStyle[] };
 
 const CLIPS: Partial<Record<HeroId, GlacierClip>> = {
   frostbornSpearman: { asset: 'frostborn-spearman', sourceWidth: 292, sourceHeight: 501, cellWidth: 457, styles: ["melee"] },
   glacierWarden: { asset: 'glacier-warden', sourceWidth: 380, sourceHeight: 480, cellWidth: 621, styles: ["melee"] },
-  mammothRider: { asset: 'mammoth-rider', sourceWidth: 373, sourceHeight: 513, cellWidth: 570, styles: ["melee"] },
+  mammothRider: { asset: 'mammoth-rider', sourceWidth: 446, sourceHeight: 614, cellWidth: 664, cellHeight: 630, styles: ["melee"] },
   frostTrapper: { asset: 'frost-trapper', sourceWidth: 411, sourceHeight: 469, cellWidth: 687, styles: ["range"] },
   snowRanger: { asset: 'snow-ranger', sourceWidth: 280, sourceHeight: 491, cellWidth: 447, styles: ["range"] },
   harpoonWhaler: { asset: 'harpoon-whaler', sourceWidth: 405, sourceHeight: 484, cellWidth: 656, styles: ["range"] },

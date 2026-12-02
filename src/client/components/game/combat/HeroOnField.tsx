@@ -499,8 +499,12 @@ const bodyStyleOf = (unit: HeroUnit, size: HeroSize): CSSProperties => {
     // wide boss box, or a mounted unit to a narrow humanoid box.
     const width = isBoss(unit) ? 145 : size > 1 ? 112 : 84;
     const tall = isBoss(unit) ? 1.11 : size > 1 ? 1.05 : 0.92;
+    const mammoth = unit.heroId === 'mammothRider';
+    const boost = mammoth ? 2 : 1;
+    // A visual-only boost. The narrow viewport cap keeps the tusks in frame.
+    const mobileCap = mammoth ? `, ${30 / regionalAspect}vw` : '';
     return {
-      height: `min(${100 * scale * tall}cqh, ${width / regionalAspect}cqw)`,
+      height: `min(${100 * scale * tall * boost}cqh, ${width * boost / regionalAspect}cqw${mobileCap})`,
       aspectRatio: regionalAspect,
     };
   }

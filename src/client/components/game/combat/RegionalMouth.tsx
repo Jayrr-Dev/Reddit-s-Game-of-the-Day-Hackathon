@@ -66,13 +66,6 @@ const faces: Partial<Record<HeroId, {
     shade: '#8a625e',
     light: '#bf8f89',
   },
-  mammothRider: {
-    view: '0 0 373 513',
-    upper: 'M180 62l4.2-1.8 2.5.5 2.3-.6 4.5 2-6.7 1Z',
-    lower: 'M181 62.3l5.8.6 5.7-.6-4.7 2.4-3-.1Z',
-    shade: '#8a6050',
-    light: '#bf8c74',
-  },
 };
 
 /** Register the lips to the source canvas, including the Rime Witch's layered cast. */

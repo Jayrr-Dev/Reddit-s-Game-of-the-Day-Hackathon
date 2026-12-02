@@ -36,7 +36,7 @@ export function GlacierFrameArt({ id, action, children }: {
           style={{
             '--glacier-atlas': `url("${url}")`,
             '--glacier-source-ratio': clip.sourceWidth / clip.sourceHeight,
-            '--glacier-cell-ratio': clip.cellWidth / 560,
+            '--glacier-cell-ratio': clip.cellWidth / (clip.cellHeight ?? 560),
           } as CSSProperties} />
       )}
     </div>
