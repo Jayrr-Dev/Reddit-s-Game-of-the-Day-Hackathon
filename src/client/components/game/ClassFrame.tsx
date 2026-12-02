@@ -1,4 +1,3 @@
-import { getCard, type CardId } from '../../../shared/game/cards';
 import type { StarterName } from '../../../shared/game/starters';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
@@ -22,14 +21,11 @@ export function ClassFrame({ name }: { name: StarterName }) {
 }
 
 /** Show the same illustrated class summary for campaign and Daily Run choices. */
-export function ClassPresentation({ name, focus, cards, selected }: {
+export function ClassPresentation({ name, focus, selected }: {
   name: StarterName;
   focus: readonly string[];
-  cards: readonly CardId[];
   selected: boolean;
 }) {
-  const counts = new Map<CardId, number>();
-  for (const id of cards) counts.set(id, (counts.get(id) ?? 0) + 1);
   return <>
     <ClassFrame name={name} />
     <span className="starter-art" data-style={name} aria-hidden="true" />
@@ -37,10 +33,6 @@ export function ClassPresentation({ name, focus, cards, selected }: {
       <strong>{name}</strong>
       <span className="class-pick-focus">{focus.join(' · ')}</span>
       <span className="class-pick-blurb">{CLASS_PLAYSTYLE[name].line}</span>
-      <span className="class-pick-pack">
-        <span className="class-pick-pack-label">Starting cards</span>
-        {[...counts].map(([id, count]) => <span key={id}>{getCard(id).name}{count > 1 && <small> ×{count}</small>}</span>)}
-      </span>
     </span>
     {selected && <ClassSelectionCheck />}
   </>;

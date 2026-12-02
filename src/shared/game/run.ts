@@ -23,7 +23,8 @@ import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, all
 // ===================================================================
 
 import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
-import { getRunArtifact, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
+import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGiftSeed, hellGiftStats, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
+import { HELL_GIFTS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { combatantBonuses } from './combatant.ts';
@@ -113,6 +114,7 @@ export type RunState = {
   mapLocation?: { stop: number; option: number };
   borrowedHp?: number;
   artifacts?: readonly RunArtifactId[];
+  hellGiftKey?: string;
   conquestVersion?: ConquestVersion;
   secretProgress?: SecretProgress;
   area?: AreaProgress | undefined;
@@ -142,6 +144,7 @@ export type RunState = {
   stats: RunStats;
   goldVictories: GoldVictory[];
   sinCurioSpent?: number;
+  hellGiftGold?: number;
   worldShopPurchases?: readonly SinWorldItemId[];
   bonusShopRegion?: number;
   phase: RunPhase;
@@ -242,7 +245,7 @@ const initialCharacter = (ringProgress: RingProgress | undefined, wins: number, 
 
 /** The start of the day's run: full HP, starter deck, first crossroads. */
 export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt = 0, wins = 0,
-  shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = [], localMaps = false, spoilsFive = false): RunState => {
+  shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = [], localMaps = false, spoilsFive = false, hellGiftKey?: string): RunState => {
   const carriedCards = typeof carried === 'string' ? [carried] : carried ? [...carried] : [];
   const maxHp = PLAYER_MAX_HP + (pandoraEffect === 'lasting-vigor' ? PANDORA_MAX_HP_GAIN : pandoraEffect === 'brittle-blood' ? -PANDORA_MAX_HP_LOSS : 0);
   return {
@@ -250,6 +253,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   ...(localMaps && { localMaps: true }),
   ...((spoilsFive || (conquestVersion ?? 0) >= LOCAL_VILLAGE_CONQUEST_VERSION) && { spoilsFive: true }),
   ...(conquestVersion && { conquestVersion }),
+  ...((conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION && hellGiftKey && { hellGiftKey }),
   ...((conquestVersion ?? 0) >= 4 && { secretProgress: { defeatedSins } }),
   ...(pandoraEffect && { pandoraEffect, baseMaxHp: maxHp }),
   dailyKey,
@@ -308,6 +312,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const first = battle.waves[area.wave]!;
   const combat = startCombat({
     hp: state.hp, maxHp: state.maxHp, deck: state.deck,
+    borrowedStats: hellGiftStats(state.artifacts),
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     traits: state.character.traits, equipment: state.character.equipment,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
@@ -353,6 +358,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
   }
   const combat = startCombat({
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
+    borrowedStats: hellGiftStats(state.artifacts),
     legacyArcaneFocus: !state.spoilsFive,
     legacyElementalScaling: (state.conquestVersion ?? 0) < ELEMENTAL_HIT_CONQUEST_VERSION,
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
@@ -970,7 +976,7 @@ const runOwnedCards = (state: RunState, active = state.deck): CardId[] =>
 /** Local conquest shop gold is earned by this run; it never debits the account wallet. */
 export function sinCurioGold(state: RunState): number {
   const seed = localRunGoldSeed(state);
-  return Math.max(0, state.goldVictories.reduce((sum, { stop, encounter, battle, waves, pushes, bossGoldPenalty }) =>
+  return Math.max(0, (state.hellGiftGold ?? 0) + state.goldVictories.reduce((sum, { stop, encounter, battle, waves, pushes, bossGoldPenalty }) =>
     sum + goldRewardFor(seed, stop, encounter, state.pandoraEffect, battle, waves, pushes, bossGoldPenalty), 0) - (state.sinCurioSpent ?? 0));
 }
 
@@ -1051,12 +1057,15 @@ function remapImbues(imbues: CopyImbues, kept: readonly number[]): CopyImbues {
 export function greedCanTake(state: RunState, index: number): boolean {
   const card = state.deck[index];
   return state.phase.kind === 'greed-bargain' && !state.promisedToGreed && !!card &&
-    state.deck.length > 1 && !state.carriedCards?.includes(card);
+    state.deck.length > 1 && !state.carriedCards?.includes(card) && !hellGiftCards(state.artifacts).includes(card);
 }
 
 /** Keep the deck playable and only seal cards outside combat. */
-export function canOpenHexBox(state: RunState): boolean {
-  return !state.sealedHexCard && state.deck.length > 1 && (state.phase.kind === 'route' || state.phase.kind === 'area-camp');
+export function canOpenHexBox(state: RunState, index?: number): boolean {
+  const giftCards = hellGiftCards(state.artifacts);
+  return !state.sealedHexCard && state.deck.length > 1 && (state.phase.kind === 'route' || state.phase.kind === 'area-camp') &&
+    (index === undefined ? state.deck.some(card => !giftCards.includes(card))
+      : state.deck[index] !== undefined && !giftCards.includes(state.deck[index]));
 }
 
 // --- REDUCER ---
@@ -1079,14 +1088,24 @@ export const applyCharacterAction = (
   }
 };
 
-/** Carry one artifact's effect into this run, never into the permanent inventory. */
+/** Treat the selected starter gift as a seeded, run-only reward. */
 function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
-  if (!isHellArtifact(id) || state.artifacts?.includes(id)) return state;
+  if (!isHellArtifact(id) || state.artifacts?.length) return state;
   const artifact = getRunArtifact(id);
   const artifacts = [...(state.artifacts ?? []), id];
+  if ('effect' in artifact) {
+    if (artifact.effect === 'card') return { ...state, artifacts, deck: [...state.deck, ...artifact.cards] };
+    if (artifact.effect === 'item') {
+      return { ...state, artifacts, character: { ...state.character,
+        inventory: [...state.character.inventory, ...ringInventory([artifact.item])] } };
+    }
+    if (artifact.effect === 'gold') return { ...state, artifacts, hellGiftGold: artifact.amount };
+    if (artifact.effect === 'buff') return { ...state, artifacts };
+  }
   if ('card' in artifact) return { ...state, artifacts, deck: [...state.deck, artifact.card] };
 
-  const bonus = Math.max(0, Math.min(10, playerHpCap(state.character.legacyVigor) - state.maxHp));
+  const amount = 'effect' in artifact ? artifact.amount : 10;
+  const bonus = Math.max(0, Math.min(amount, playerHpCap(state.character.legacyVigor) - state.maxHp));
   const baseMaxHp = state.baseMaxHp ??
     state.maxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor).maxHp + PLAYER_MAX_HP;
   return { ...state, artifacts, baseMaxHp: baseMaxHp + bonus, hp: state.hp + bonus, maxHp: state.maxHp + bonus };
@@ -1152,10 +1171,16 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         phase.kind === 'route' ? phase.options[action.option] : undefined;
       if (!chosen || chosen.site?.secretLocked || (action.approach !== undefined &&
         ((state.conquestVersion ?? 0) < 3 || !isAreaApproach(action.approach) || !chosen.site || !hasAreaApproaches(chosen.site)))) return state;
+      if (action.hellArtifact) {
+        const themed = (state.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION;
+        if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck)
+          .some(gift => gift.id === action.hellArtifact))) return state;
+        if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
+      }
       const prepared = state.stop === 1 && action.hellArtifact ? bringHellArtifact(state, action.hellArtifact) : state;
       const entered = { ...enterStop(prepared, { ...chosen, optionIndex: action.option }, action.approach), mapLocation: { stop: state.stop, option: action.option } };
       if (!action.localBranches || !state.localMaps || !entered.area) return entered;
-      const version = state.conquestVersion;
+      const version = state.conquestVersion === HELL_GIFTS_CONQUEST_VERSION ? MAP_VISITS_CONQUEST_VERSION : state.conquestVersion;
       const branchRules = version === MAP_VISITS_CONQUEST_VERSION || version === ELEMENTAL_HIT_CONQUEST_VERSION || version === OUTDOOR_ROUTE_CONQUEST_VERSION || version === VAULT_CACHE_CONQUEST_VERSION ||
         version === LOCAL_VILLAGE_CONQUEST_VERSION || version === LOCAL_TACTICS_CONQUEST_VERSION ? version : LOCAL_ROUTE_CONQUEST_VERSION;
       return { ...entered, localRouteStops: [...new Set([...(state.localRouteStops ?? []), state.stop])], area: { ...entered.area, branchRules } };
@@ -1240,7 +1265,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         ...(phase.visited && { visited: phase.visited }) } };
     case 'sealHexBox': {
       const card = state.deck[action.index];
-      if (!canOpenHexBox(state) || !card) return state;
+      if (!canOpenHexBox(state, action.index) || !card) return state;
       const kept = state.deck.map((_, index) => index).filter(index => index !== action.index);
       return { ...state, sealedHexCard: card, deck: kept.map(index => state.deck[index]!),
         ...(state.deckImbues && { deckImbues: remapImbues(state.deckImbues, kept) }) };
@@ -1273,8 +1298,8 @@ export const replayRun = (
   dailyKey: string,
   actions: readonly RunAction[],
   ringProgress?: RingProgress,
-  attempt = 0, wins = 0, shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = [], localMaps = false, spoilsFive = false
-): RunState => actions.reduce(runReducer, createRun(dailyKey, ringProgress, attempt, wins, shopRings, pandoraEffect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, localMaps, spoilsFive));
+  attempt = 0, wins = 0, shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = [], localMaps = false, spoilsFive = false, hellGiftKey?: string
+): RunState => actions.reduce(runReducer, createRun(dailyKey, ringProgress, attempt, wins, shopRings, pandoraEffect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, localMaps, spoilsFive, hellGiftKey));
 
 /** True once the heroes have stopped the villain. */
 export const isRunOver = (state: RunState): boolean =>

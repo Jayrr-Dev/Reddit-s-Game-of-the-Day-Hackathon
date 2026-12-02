@@ -12,6 +12,7 @@ import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED } from '../../shared/game/features';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
 import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
+import { hellGiftCards } from '../../shared/game/hellArtifacts';
 import type { FinishRunResponse, InitResponse, RingShopResponse, StartRunResponse } from '../../shared/types/api';
 import { useDailyGame } from '../hooks/useDailyGame';
 import { useLeaderboard } from '../hooks/useLeaderboard';
@@ -68,7 +69,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const withMapScope = (content: ReactNode) => <MapExpansionScope.Provider value={mapScope}>
     {content}
     {profile?.id && canOpenHexBox(run) && <HexBoxControl runId={profile.id} actions={actions} deck={run.deck}
-      found={run.foundHexBox === true} onSeal={act} />}
+      blocked={hellGiftCards(run.artifacts)} found={run.foundHexBox === true} onSeal={act} />}
   </MapExpansionScope.Provider>;
   const onMainMenu = () => setIsPlaying(false);
   const [choosing, setChoosing] = useState(false);

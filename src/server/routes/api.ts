@@ -7,7 +7,7 @@
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { MAP_VISITS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { HELL_GIFTS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { randomUUID } from 'node:crypto';
 import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
@@ -298,7 +298,7 @@ api.post('/run/start', async (c) => {
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, cardRules: 1, progressionVersion: 2, conquestVersion: MAP_VISITS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, cardRules: 1, progressionVersion: 2, conquestVersion: HELL_GIFTS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, testVisit, requested, deck)
       ?? (testVisit && !requested.length ? await bindRunItems(userId, day, profile, undefined, requested, deck) : undefined);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
@@ -338,7 +338,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     typeof saved.bonusXp === 'number' && Number.isSafeInteger(saved.bonusXp) ? saved.bonusXp : 0;
   const defeatedSins = saved && typeof saved === 'object' && 'defeatedSins' in saved ? readDefeatedSins(saved.defeatedSins) : [];
   const spoilsFive = saved && typeof saved === 'object' && 'spoilsFive' in saved && saved.spoilsFive === true;
-  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive);
+  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId);
   if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed) await bankHellCard(userId, body.runId, run.promisedToGreed, testVisit);
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
   if (testVisit) return { run, testVisit };
@@ -375,8 +375,8 @@ api.post('/run/hex-box', async c => {
   const day = getCurrentPostDailyKey();
   const verified = await verifyProgress(day, body, userId);
   const card = verified?.run.deck[body.index];
-  if (!verified || verified.testVisit || !card || !canOpenHexBox(verified.run))
-    return jsonError(c, 400, 'You can only seal one card, from the story map or camp.');
+  if (!verified || verified.testVisit || !card || !canOpenHexBox(verified.run, body.index))
+    return jsonError(c, 400, 'Seal one eligible card from the story map or camp. Gifts from Hell stay in this run.');
   const result = await payHexBox(userId, day, body.runId, card, {
     index: body.index, actionCount: body.actions.length, digest: hexBoxActionDigest(body.actions),
   });

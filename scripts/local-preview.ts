@@ -5,7 +5,7 @@ import { Hono, type Context } from 'hono';
 import type { Plugin } from 'vite';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../src/shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../src/shared/game/playerBuild';
-import { CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, LOCAL_BRANCH_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
+import { CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, LOCAL_BRANCH_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
 import { trainingRingProgress } from '../src/shared/game/character';
 import { hexBoxLogAllowed, pendingHexSeal, releaseHexCard, reserveHexCard, type HexBoxApproval } from '../src/shared/game/hexBox';
 import { HEX_BOX, itemQuantity, spendItem } from '../src/shared/game/items';
@@ -23,7 +23,7 @@ import { getDailyKey } from '../src/shared/utils/dailyKey';
 
 const ACCOUNT = 'local-preview';
 const STREAK = { current: 0, best: 0 };
-const BRANCH_RUN_PREFIX = 'local-tactics-v13:';
+const BRANCH_RUN_PREFIX = 'local-tactics-v14:';
 const actionDigest = (actions: readonly RunAction[]) => createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
 /** Serve an isolated test profile while keeping production Devvit routes out of the preview. */
@@ -119,14 +119,15 @@ export function localPreview(): Plugin {
     if (effect) wallet = effect.wallet;
     const carriedCards = selection.every(isCardId) ? selection : (selectCarryCards(wallet, selection) ?? []);
     const baseline: RunProfile = {
-      id, wins: profile.wins, cardRules: 1, progressionVersion: 2, conquestVersion: MAP_VISITS_CONQUEST_VERSION,
+      id, wins: profile.wins, cardRules: 1, progressionVersion: 2, conquestVersion: HELL_GIFTS_CONQUEST_VERSION,
       vigorVersion: 1, shopRings: snapshot().owned, carriedCards, ...(effect && { pandoraEffect: effect.effect }),
     };
     localBaselines.set(id, baseline);
     return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, build: profile.build, profile: baseline });
   });
   const localRun = (runId: string, actions: readonly RunAction[]) => {
-    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? MAP_VISITS_CONQUEST_VERSION
+    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? HELL_GIFTS_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v13:') ? MAP_VISITS_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v12:') ? ELEMENTAL_HIT_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v11:') ? OUTDOOR_ROUTE_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v10:') ? VAULT_CACHE_CONQUEST_VERSION
@@ -136,7 +137,7 @@ export function localPreview(): Plugin {
       : runId.startsWith('local-branches-v6:') ? LOCAL_BRANCH_CONQUEST_VERSION : CONQUEST_VERSION;
     const baseline = localBaselines.get(runId);
     return replayRun(day, actions, trainingRingProgress(), 0, baseline?.wins ?? profile.wins,
-      baseline?.shopRings ?? [], baseline?.pandoraEffect, 1, baseline?.carriedCards, false, version, 0, false, 0, [], true);
+      baseline?.shopRings ?? [], baseline?.pandoraEffect, 1, baseline?.carriedCards, false, version, 0, false, 0, [], true, false, runId);
   };
   const localLog = (data: unknown) => data && typeof data === 'object' &&
     'actions' in data && Array.isArray(data.actions) && data.actions.every(isRunAction)
@@ -172,8 +173,8 @@ export function localPreview(): Plugin {
     const run = localRun(log.runId, log.actions);
     const card = run.deck[index];
     const receipt = log.runId.slice(log.runId.indexOf(':') + 1);
-    if (!card || !canOpenHexBox(run) || !isBossRecoveryRunId(receipt))
-      return c.json({ status: 'error', message: 'You can only seal one card, from the story map or camp.' }, 400);
+    if (!card || !canOpenHexBox(run, index) || !isBossRecoveryRunId(receipt))
+      return c.json({ status: 'error', message: 'Seal one eligible card from the story map or camp. Gifts from Hell stay in this run.' }, 400);
     creditWorldItems(log.runId, run);
     const action = { type: 'sealHexBox', index } as const;
     const approval = { index, actionCount: log.actions.length, digest: actionDigest(log.actions) };

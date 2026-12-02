@@ -10,7 +10,9 @@ import gluttony from '../../assets/heroes/gluttony.webp';
 import wrath from '../../assets/heroes/regions/previous-lord-of-wrath.webp';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { CreatureFigure } from './combat/CreatureFigure';
+import { SpeechBubble } from '../ui/SpeechBubble';
 import './sinRoomArt.css';
+import './sinOpeningAtmosphere.css';
 
 // --- LAYERS ---
 const ROOMS = import.meta.glob<string>('../../assets/npcs/sin-room-empty-*.webp', {
@@ -37,8 +39,8 @@ const OPENING_FLOOR = { greed: 36, sloth: 42.25, envy: 42, lust: 37, pride: 41, 
 const OPENING_X = { greed: 29, sloth: 32, envy: 31, lust: 35, pride: 33, gluttony: 29, wrath: 31 } satisfies Record<SinCurioScene, number>;
 
 /** Composites the unit's actual idle rig over its character-free room. */
-export function SinRoomArt({ sin, tile = false, backdrop, opening = false }: {
-  sin: SinCurioScene; tile?: boolean; backdrop?: string; opening?: boolean;
+export function SinRoomArt({ sin, tile = false, backdrop, opening = false, openingLine }: {
+  sin: SinCurioScene; tile?: boolean; backdrop?: string; opening?: boolean; openingLine?: string;
 }) {
   const regional = !opening && !backdrop ? regionalSinPlate(sin) : undefined;
   const room = opening ? openingLairPlate(sin) : backdrop ?? regional?.art ?? ROOMS[`../../assets/npcs/sin-room-empty-${sin}.webp`];
@@ -55,8 +57,8 @@ export function SinRoomArt({ sin, tile = false, backdrop, opening = false }: {
     '--sin-alpha-padding': ALPHA_PADDING[sin][rig ? 1 : 0] + '',
     ...(regional && { '--sin-cover-depth': regional.cover + 'cqw', '--sin-stage-width': 2 * (100 - regional.x) + 'cqw' }),
   };
-  return <span className="sin-room-art" data-sin-room={sin} data-sin-tile={tile || undefined}
-    data-sin-region={!!regional || undefined} data-sin-backdrop={opening ? 'opening' : backdrop ? 'forge' : undefined} style={style} aria-hidden="true">
+  return <div className="sin-room-art" data-sin-room={sin} data-sin-tile={tile || undefined}
+    data-sin-region={!!regional || undefined} data-sin-backdrop={opening ? 'opening' : backdrop ? 'forge' : undefined} style={style} aria-hidden={openingLine ? undefined : true}>
     <ProgressiveImg src={room} alt="" className="sin-room-plate" loading={tile ? 'lazy' : 'eager'} decoding="async" />
     {shadow > 0 && <span className="sin-room-shadow" />}
     {sin === 'sloth' && !tile && !backdrop &&
@@ -66,5 +68,7 @@ export function SinRoomArt({ sin, tile = false, backdrop, opening = false }: {
         data-sin-staged-idle={!tile || undefined} loading={tile ? 'lazy' : 'eager'} decoding="async" />
         : <CreatureFigure heroId={sin} size={3} />}
     </span>
-  </span>;
+    {opening && !tile && <span className="sin-opening-dust" aria-hidden="true" />}
+    {opening && openingLine && <SpeechBubble className="sin-opening-voice">{openingLine}</SpeechBubble>}
+  </div>;
 }

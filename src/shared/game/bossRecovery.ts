@@ -4,6 +4,7 @@ import { getHero } from './heroes.ts';
 import type { ShopWallet } from './ringShop.ts';
 import { hashSeed, nextInt, pickDistinct } from './rng.ts';
 import type { RunState } from './run.ts';
+import { hellGiftCards } from './hellArtifacts.ts';
 
 const CHANCES = [100, 60, 40, 25, 15, 10, 5] as const;
 export const BOSS_RECOVERY_SIZE = 5;
@@ -41,7 +42,7 @@ export function bossRecoveryDeck(run: RunState): readonly CardId[] | undefined {
   const areaBattle = run.area?.battles[run.area.battle];
   if (areaBattle ? areaBattle.finish === 'elite' : field.stop.kind !== 'champion') return;
   if (field.combat.heroes.some(hero => hero.hp > 0 && getHero(hero.heroId).tier === 'boss'))
-    return run.deck.filter((_, index) => !field.combat.copies?.destroyed.includes(index));
+    return run.deck.filter((card, index) => !field.combat.copies?.destroyed.includes(index) && !hellGiftCards(run.artifacts).includes(card));
 }
 
 export function prepareBossRecovery(wallet: ShopWallet, runId: string, deck: readonly CardId[], entropy: string) {

@@ -1,5 +1,6 @@
 // --- DEV EVENTS TAB ---
 import { useLayoutEffect, useRef, useState } from 'react';
+import { HELL_GIFT_POOLS, hellGiftCategory } from '../../../../shared/game/hellArtifacts';
 import ruins from '../../../assets/terrain/ancient-ruins.webp';
 import forge from '../../../assets/terrain/blacksmith-interior.webp';
 import shrine from '../../../assets/terrain/monastery.webp';
@@ -32,6 +33,7 @@ import { SinShop, sinMerchant } from '../SinShop';
 import { isWorldStockMerchant, rollSinCurioStock } from '../../../../shared/game/sinCurios';
 import { hashSeed } from '../../../../shared/game/rng';
 import { HELL_HOSTS, openingLairPlate, sinFromRoomArt } from '../../../content/sinScenes';
+import { useSinOpeningAmbience } from '../../../lib/sinOpeningAmbience';
 import { DEV_EVENTS, EVENT_RARITIES, EVENT_TYPES, EVENT_TYPE_COPY, type DevEvent } from './devEvents';
 import { EventDemoThumb, EventMiniGame, type EventDemo } from './EventMiniGame';
 import { EventIcon } from './EventIcon';
@@ -109,6 +111,10 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
   const merchant = sinMerchant(sinFromRoomArt(event.art));
   const previewStock = merchant ? previewShopStock(merchant) : undefined;
   const host = event.id === 'hell-artifacts' ? HELL_HOSTS[hostIndex] : undefined;
+  useSinOpeningAmbience(host?.id);
+  const choices = host ? HELL_GIFT_POOLS[host.id].map(gift => ({
+    label: gift.name + ' · ' + hellGiftCategory(gift), detail: gift.detail,
+  })) : event.choices;
   return <dialog ref={dialog} className="dev-event-preview" data-event-art={event.art}
     data-event-plate={EVENT_PLATES[event.id] ? 'left-subject' : undefined}
     aria-label={event.title + ' event preview'}
@@ -120,7 +126,7 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
     </div>
     {merchant && previewStock ? <SinShop merchant={merchant} title={event.title} preview art={<SinRoomArt sin={merchant}/>}
       offers={previewStock}/> : <EncounterScene title={event.title} kicker={event.rarity}
-      art={host ? openingLairPlate(host.id) ? <SinRoomArt sin={host.id} opening />
+      art={host ? openingLairPlate(host.id) ? <SinRoomArt sin={host.id} opening openingLine={host.line} />
         : <ProgressiveImg className="encounter-image sin-opening-art" data-source-side={host.side}
           src={host.backdrop} alt="" style={{objectPosition: host.focus + ' center'}}/>
         : <EventArt event={event}/>}
@@ -128,7 +134,7 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
         <p>{event.description}</p>
         {host ? <>
           <p><strong>{host.lair}</strong></p>
-          <p>{host.line}</p>
+          <p className={openingLairPlate(host.id) ? "sin-opening-fallback" : undefined}>{host.line}</p>
           <label className="dev-event-host">Preview host
             <select value={hostIndex} onChange={change => { setHostIndex(Number(change.currentTarget.value)); setResult(undefined); }}>
               {HELL_HOSTS.map((entry,index) => <option key={entry.name} value={index}>{entry.name}</option>)}
@@ -138,7 +144,7 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
       </>}
       result={result && <span>Preview: {result}</span>}>
       {event.curio?.room.fixedCard && <div className="encounter-reward-card" aria-label="Card found"><CardView cardId={event.curio.room.fixedCard} size="offer" isPreview /></div>}
-      {event.choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail}
+      {choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail}
         icon={event.id === 'village-1' ? <SmithChoiceIcon kind={index === 0 ? 'cards' : index === 1 ? 'box' : 'door'}/> : undefined}
         onClick={() => setResult(choice.detail)}/>)}
     </EncounterScene>}

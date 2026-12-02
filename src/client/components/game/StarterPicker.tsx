@@ -69,9 +69,9 @@ export function StarterPicker({ accountId, starting, onBack, onConfirm, loadTest
       const selected=build.selected===name;
       return <article key={name} className="starter-option class-pick" data-class={name} data-selected={selected}>
         <button type="button" className="starter-select" aria-pressed={selected} aria-label={'Select '+name} disabled={starting} onClick={()=>setBuild({...build,selected:name})}>
-          <ClassPresentation name={name} focus={ENDLESS_CLASS_TYPES[name]} cards={build.decks[name] ?? starterDeck(name)} selected={selected} />
+          <ClassPresentation name={name} focus={ENDLESS_CLASS_TYPES[name]} selected={selected} />
         </button>
-        <Button variant="menu" disabled={starting} aria-label={'Inspect '+name+' deck'} onClick={()=>setInspect(name)}>Inspect</Button>
+        <Button variant="menu" disabled={starting} aria-haspopup="dialog" aria-label={'Inspect '+name+' deck'} onClick={()=>setInspect(name)}>Inspect</Button>
       </article>;
     })}</div>}
     <footer className="starter-footer">

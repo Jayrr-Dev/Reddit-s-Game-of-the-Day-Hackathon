@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getCard } from '../../../shared/game/cards';
+import { getCard, type CardId } from '../../../shared/game/cards';
 import { ALBUM_COPY_CAP, type CarryCard } from '../../../shared/game/carryCards';
 import { HEX_BOX, itemQuantity } from '../../../shared/game/items';
 import type { RunAction, SealHexBoxAction } from '../../../shared/game/run';
@@ -10,8 +10,8 @@ import { ModalDialog } from '../ui/ModalDialog';
 import { CardView } from './CardView';
 import './hexBox.css';
 
-export function HexBoxControl({ runId, actions, deck, found, onSeal }: {
-  runId: string; actions: RunAction[]; deck: import('../../../shared/game/cards').CardId[]; found: boolean;
+export function HexBoxControl({ runId, actions, deck, blocked, found, onSeal }: {
+  runId: string; actions: RunAction[]; deck: CardId[]; blocked: readonly CardId[]; found: boolean;
   onSeal: (action: SealHexBoxAction) => void;
 }) {
   const [count, setCount] = useState(0);
@@ -36,7 +36,7 @@ export function HexBoxControl({ runId, actions, deck, found, onSeal }: {
 
   const close = () => { if (!saving) { setOpen(false); setSelected(undefined); setError(undefined); } };
   const seal = async () => {
-    if (saving || selected === undefined) return;
+    if (saving || selected === undefined || !deck[selected] || blocked.includes(deck[selected])) return;
     setSaving(true); setError(undefined);
     try {
       const result = await apiClient.openHexBox({ runId, actions, index: selected });
@@ -63,8 +63,9 @@ export function HexBoxControl({ runId, actions, deck, found, onSeal }: {
       <div className="hex-box-deck">
         {deck.map((cardId, index) => {
           const full = album.filter(card => card.cardId === cardId).length >= ALBUM_COPY_CAP;
+          const gift = blocked.includes(cardId);
           return <CardView key={index} cardId={cardId} size="offer" selected={selected === index}
-            onClick={() => setSelected(index)} isDisabled={saving || full} disabledReason={full ? 'Album already has two copies' : undefined}
+            onClick={() => setSelected(index)} isDisabled={saving || full || gift} disabledReason={gift ? 'Gift from Hell: this run only' : full ? 'Album already has two copies' : undefined}
             label={(full ? 'Album is full for ' : 'Seal ') + getCard(cardId).name + ', deck card ' + (index + 1)} />;
         })}
       </div>
