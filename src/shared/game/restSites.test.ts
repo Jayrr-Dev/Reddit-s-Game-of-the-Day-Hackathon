@@ -3,12 +3,14 @@ import { test } from 'node:test';
 import type { CardId } from './cards.ts';
 import { equipItem } from './character.ts';
 import { createHeroUnit } from './combat.ts';
-import { MAP_VISITS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
+import { buildAreaBattles, conquestStops, MAP_VISITS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { nextInt } from './rng.ts';
 import { stopSeed } from './kingdom.ts';
 import { beginAreaBattle, createRun, isRunAction, runReducer, type RunState } from './run.ts';
-import { CAMPFIRE_ROOM, PILGRIM_HEARTH, REST_AMBUSH_PERCENT, REST_AMULET_FIND_PERCENT } from './restSites.ts';
+import { CAMPFIRE_ROOM, PILGRIM_HEARTH, REST_AMBUSH_PERCENT, REST_AMULET_FIND_PERCENT, sharedRestBattle, battleNeedsRest } from './restSites.ts';
 import type { Imbue } from './types.ts';
+import { REGION_NAMES, STOPS_PER_REGION } from './rules.ts';
+import { areaMapNodes, areaTerrain } from './areaMap.ts';
 
 const ROAD: AreaSite = { name: 'Old Road', kind: 'field', map: 'Wayside Road', flavour: '' };
 const VILLAGE: AreaSite = { name: 'Village Green', kind: 'field', map: 'Village', flavour: '' };
@@ -25,8 +27,8 @@ const runAt = (site = ROAD, version: ConquestVersion = MAP_VISITS_CONQUEST_VERSI
 };
 
 const visit = (run: RunState, room: number) => runReducer(run, { type: 'areaCamp', choice: 'explore', room, chooseReward: true });
-const restCamp = (run = runAt()) => visit(run, CAMPFIRE_ROOM);
-const restInn = (run = runAt(VILLAGE)) => visit(run, 0);
+const restCamp = (run: RunState = runAt()) => visit(run, CAMPFIRE_ROOM);
+const restInn = (run: RunState = runAt(VILLAGE)) => visit(run, 0);
 
 function winOneHit(run: RunState): RunState {
   assert.equal(run.phase.kind, 'combat');
@@ -153,4 +155,77 @@ void test('inn exploration can trigger a Hex Box only after the early stops and 
   assert.equal(alreadyFound.phase.kind, 'rest-site');
   assert.notEqual(alreadyFound.phase.outcome?.title, 'The Unclaimed Reliquary');
   assert.equal(runReducer(restInn({ ...run, stop: 2 }), EXPLORE).foundHexBox, undefined);
+});
+
+void test('every playable Story area generates a shared rest or a mandatory boss rest', () => {
+  const seed = 'all-story-area-rests';
+  let checked = 0;
+  for (const regionChoice of [0, 1] as const) {
+    for (let stop = 1; stop <= REGION_NAMES.length * STOPS_PER_REGION; stop++) {
+      const stops = conquestStops(seed, stop, regionChoice, MAP_VISITS_CONQUEST_VERSION, true);
+      for (const [option, route] of stops.entries()) {
+        if (!route.site || route.site.secretLocked) continue;
+        const battles = buildAreaBattles(route.site, seed, stop, option, MAP_VISITS_CONQUEST_VERSION);
+        const shared = sharedRestBattle(route.site, battles);
+        if (battles.some(battleNeedsRest)) {
+          assert.equal(shared, undefined, route.site.name + ' must not duplicate its boss rest');
+        } else if (battles.length === 1 && areaTerrain(route.site) === 'village') {
+          assert.equal(shared, undefined, route.site.name + ' already has an unlocked inn');
+          assert.ok(areaMapNodes(route.site, battles).some(node => node.kind === 'building' && node.room === 0));
+        } else {
+          assert.equal(typeof shared, 'number', route.site.name);
+          assert.equal(battles[shared!]?.finish, 'elite', route.site.name);
+        }
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 100);
+});
+
+void test('Ice Cave opens its shared rest between encounters even after a side choice', () => {
+  const site: AreaSite = { name: 'Ice Cave', map: 'Ice Cave', kind: 'depths', flavour: '' };
+  const base = runAt(site);
+  const battles = buildAreaBattles(site, base.dailyKey, 8, 0, MAP_VISITS_CONQUEST_VERSION);
+  assert.equal(battles.length, 2);
+  assert.equal(sharedRestBattle(site, battles), 0);
+  const run: RunState = { ...base, stop: 8, area: { ...base.area, battles }, phase: { kind: 'area-camp', explored: 1, visited: [0] } };
+  const rest = restCamp(run);
+  assert.equal(rest.phase.kind, 'rest-site');
+  assert.equal(rest.phase.style, 'campfire');
+  const onward = runReducer(runReducer(rest, CALL_CAMP), LEAVE);
+  assert.equal(onward.hp, 55);
+  assert.equal(onward.phase.kind, 'area-camp');
+  assert.deepEqual(onward.phase.visited, [0, CAMPFIRE_ROOM]);
+  assert.equal(restCamp(onward), onward);
+  const nextFight = runReducer(onward, { type: 'areaCamp', choice: 'continue' });
+  assert.equal(nextFight.phase.kind, 'combat');
+  assert.equal(nextFight.area?.battle, 1);
+  assert.equal(nextFight.phase.combat.player.hp, 55);
+});
+
+void test('a previous shrine, fork or cache cannot close the shared campfire', () => {
+  for (const priorRoom of [0, 40, 42, 43]) {
+    const run: RunState = { ...runAt(), phase: { kind: 'area-camp', explored: 1, visited: [priorRoom] } };
+    const rest = restCamp(run);
+    assert.equal(rest.phase.kind, 'rest-site');
+    assert.equal(rest.area?.restRoom, CAMPFIRE_ROOM);
+  }
+});
+
+void test('the inn counts once, or a village offers a campfire after the patrol on another route', () => {
+  const base = runAt(VILLAGE);
+  const battles: AreaBattle[] = [{ ...ELITE, villageStage: 'approach' }, { ...ELITE, villageStage: 'patrol', rooms: 0 }];
+  const route = { ...base, area: { ...base.area, battles } };
+  assert.equal(restCamp(route), route);
+  const inn = restInn(route);
+  assert.equal(inn.phase.kind, 'rest-site');
+  const prepared = runReducer(runReducer(inn, CALL_CAMP), LEAVE);
+  assert.equal(prepared.area?.restRoom, 0);
+  assert.equal(prepared.hp, 70);
+  const bypassed: RunState = { ...route, area: { ...route.area, battle: 1 }, phase: { kind:'area-camp', explored: 0 } };
+  const fallback = restCamp(bypassed);
+  assert.equal(fallback.phase.kind, 'rest-site');
+  const alreadyRested = { ...bypassed, area: { ...bypassed.area!, restRoom: prepared.area!.restRoom! } };
+  assert.equal(restCamp(alreadyRested), alreadyRested);
 });

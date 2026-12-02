@@ -1,8 +1,18 @@
 import { BOSS_EQUIPMENT, type BossEquipmentId } from './bossEquipment.ts';
 import type { Equipment } from './character.ts';
+
+export const FATEWEAVER = 'vr-a035';
 // --- APPROVED EQUIPMENT CATALOG ---
 // Stable IDs are additive; existing starter and shop IDs remain readable.
 export const EQUIPMENT_CATALOG = [
+  {
+    id: 'travelers-amulet', name: "Traveler's Amulet", slot: 'amulet', rarity: 'Rare', family: 'Draw per Turn',
+    description: 'Draw one extra card at the start of each turn.',
+    bullets: ['Draw 1 extra card per turn.'],
+    art: 'starter-travelers-amulet.svg', implemented: true,
+    flavor: 'The clasp is worn smooth where a traveler rubbed it at every crossroads.',
+    modifier: { kind: 'cardsPerTurn', value: 1 },
+  },
   {
     "id": "vr-r001",
     "name": "Iron Vow",
@@ -1789,6 +1799,13 @@ export const EQUIPMENT_CATALOG = [
     bullets: ['Resting restores an extra 10% of max HP.'],
     art: 'vr-a034-pilgrim-hearth.svg', implemented: true, lootEligible: false,
     modifier: { kind: 'restHealPercent', value: 10 },
+  },
+  {
+    id: FATEWEAVER, name: 'Fateweaver', slot: 'amulet', rarity: 'Rare', family: 'Card choices',
+    description: 'See one extra card option when choosing a card. Still take only one.',
+    bullets: ['Card choices +1', 'Still take only one.'],
+    art: 'vr-a035-fateweaver.svg', implemented: true,
+    modifier: { kind: 'cardOfferBonus', value: 1 },
   },
 ] as const;
 export type ProductionEquipmentId = (typeof EQUIPMENT_CATALOG)[number]['id'] | BossEquipmentId;

@@ -1,0 +1,83 @@
+.results-layout.battle-respite {
+  position: relative;
+  isolation: isolate;
+  gap: clamp(13px, 3vh, 24px);
+  padding-inline: 10px;
+  background: #17120e;
+}
+.battle-respite__scene,
+.battle-respite__backdrop,
+.battle-respite__shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.battle-respite__scene { z-index: -1; overflow: clip; }
+.battle-respite__backdrop {
+  object-fit: cover;
+  filter: blur(5px);
+  transform: scale(1.025);
+}
+.battle-respite__shade {
+  background: radial-gradient(ellipse at 50% 44%, #1d140e1c, #0b080782 76%),
+              linear-gradient(#140d0830, #140d0850);
+}
+.battle-respite header h1 { font-size: clamp(23px, 4.1vw, 42px); text-shadow: 0 2px 12px #130b05; }
+.battle-respite__choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 650px);
+  gap: clamp(5px, 1.7vw, 14px);
+}
+.battle-respite-card {
+  --respite-metal: #c69e5f;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  height: clamp(154px, 42vh, 292px);
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--respite-metal);
+  border-radius: 9px;
+  background: #130e0a;
+  color: #f4e4c5;
+  box-shadow: 0 5px 18px #080504aa;
+  cursor: pointer;
+}
+.battle-respite-card[data-tone='explore'] { --respite-metal: #8ea374; }
+.battle-respite-card[data-tone='fight'] { --respite-metal: #bb7560; }
+.battle-respite-card::after {
+  content: '';
+  position:absolute;
+  z-index:3;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--respite-metal) 65%, transparent);
+  border-radius: 5px;
+  pointer-events: none;
+}
+.battle-respite-card__art,
+.battle-respite-card__wash { position:absolute; inset:0; width:100%; height:100%; }
+.battle-respite-card__art { object-fit:cover; object-position:center; }
+.battle-respite-card__wash { background: linear-gradient(transparent 34%, #130e0a26 47%, #130e0ae8 74%, #130e0a 100%); }
+.battle-respite-card__copy {
+  position:absolute;
+  inset: auto 6px 11px;
+  display:grid;
+  justify-items:center;
+  gap:4px;
+  text-wrap:balance;
+}
+.battle-respite-card__copy strong {
+  color:#f5d89e;
+  font: 700 clamp(12px, 2.45vw, 24px)/1.07 var(--font-display);
+  text-shadow: 0 2px 4px #080504;
+}
+.battle-respite-card__copy small { color:#f4e4c5; font-size:clamp(10px, 1.65vw, 14px); line-height:1.25; min-height:2.5em; }
+.battle-respite-card:focus-visible { outline:2px solid #ffedc3; outline-offset:2px; }
+.battle-respite-card:hover:not(:disabled) { border-color:#ffedc3; box-shadow:0 5px 23px #080504, 0 0 10px #ffd79755; }
+.battle-respite-card:disabled { cursor:not-allowed; filter:saturate(.55); }
+@media (max-height: 520px) {
+  .results-layout.battle-respite { padding-block: 14px; }
+}

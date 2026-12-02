@@ -136,6 +136,7 @@ export type CombatViewProps = {
   onCharacterClosed?: () => void;
   manualTurns?: boolean;
   hasFollowingWave?: boolean;
+  respiteActive?: boolean;
   wavePending?: boolean;
   character: CharacterState;
   onRespec?: (() => void) | undefined;
@@ -323,6 +324,7 @@ export const CombatView = ({
   onExitBattle,
   manualTurns,
   hasFollowingWave = false,
+  respiteActive = false,
   wavePending = false,
   tutorialCue, levelGuide, onPileClosed, onCharacterOpened, onCharacterClosed, allowCombatAction,
 }: CombatViewProps) => {
@@ -386,7 +388,8 @@ export const CombatView = ({
   const whiteout = combat.lastingPlays?.find(active => active.cardId === 'whiteout');
   useMapAudio({
     mapId: mapName,
-    whiteoutActive: !!whiteout,
+    whiteoutActive: !!whiteout && !respiteActive,
+    respiteActive,
     raptureSealActive: raptureBeat === -1 || raptureBeat === MIKHAEL_RAPTURE_STAR_FLARE,
     active: realCombat.player.hp > 0 && !musicMuted,
     bossActive: hasBoss || trainingArenaOverride != null,

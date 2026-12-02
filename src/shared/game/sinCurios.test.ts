@@ -27,7 +27,7 @@ void test('Greed has five distinct offers and swaps to Rare through Legendary st
         if (offer.kind === 'item') {
           assert.equal(offer.slot, 'amulet');
           assert.ok(equipmentItem(offer.id)?.implemented);
-        } else assert.equal(getCard(offer.id).type, 'utility');
+        } else if (offer.kind === 'card') assert.equal(getCard(offer.id).type, 'utility');
         if (gold > 1000 && (offer.rarity === 'Epic' || offer.rarity === 'Legendary')) premium[offer.rarity]++;
       }
     }
@@ -42,14 +42,14 @@ void test('Sloth sells a five-offer defensive mix; story-only scenes do not inve
     assert.ok(offers.some(offer => offer.kind === 'item') && offers.some(offer => offer.kind === 'card'));
     for (const offer of offers) {
       if (offer.kind === 'item') assert.ok(/guard|brace|protection|shield|armor|emergency survival/i.test(equipmentItem(offer.id)!.family));
-      else {
+      else if (offer.kind === 'card') {
         const card = getCard(offer.id);
         assert.ok(card.type === 'defend' || card.effects.some(e => ['guard','brace','armor'].includes(e.kind) || e.kind === 'buff' && /protect|guard|fortif/i.test(e.buff)));
       }
     }
   }
   assert.deepEqual(rollSinCurioStock('envy', 2000, 1, false), []);
-  assert.deepEqual(rollSinCurioStock('pride', 2000, 1), []);
+  assert.deepEqual(rollSinCurioStock('wrath', 2000, 1), []);
 });
 
 void test('buying a Curio offer debits once, adds the real item or card, and returns to the visited Curio map', () => {
@@ -123,4 +123,110 @@ void test('Envy has ten distinct bargains, all categories, and much lower Rare+ 
   const bought = runReducer(state, action);
   assert.ok(bought.phase.kind === 'sin-curio' && bought.phase.offers[9] === null);
   assert.equal(sinCurioGold(state) - sinCurioGold(bought), offers[9]!.price);
+});
+
+void test('Pride, Lust and Gluttony stock only their assigned goods without changing older shops', () => {
+  for (const sin of ['pride', 'lust', 'gluttony'] as const) {
+    assert.deepEqual(rollSinCurioStock(sin, 500, 1, true, false), []);
+    for (let index = 0; index < 30; index++) {
+      const offers = rollSinCurioStock(sin, 500, hashSeed(sin + ':' + index));
+      assert.equal(offers.length, 5);
+      assert.equal(new Set(offers.map(offer => offer.id)).size, 5);
+      assert.ok(offers.some(offer => offer.kind === 'item' && offer.slot === 'amulet'));
+      assert.ok(offers.some(offer => offer.kind === 'card'));
+      for (const offer of offers) {
+        if (offer.kind === 'card') {
+          const card = getCard(offer.id);
+          assert.ok(sin === 'pride' ? ['melee', 'range'].includes(card.type)
+            : sin === 'lust' ? card.type === 'magic' || card.effects.some(effect => effect.kind === 'bleed')
+              : card.effects.some(effect => effect.kind === 'hex'));
+        } else if (offer.kind === 'item' && sin === 'gluttony') assert.equal(offer.slot, 'amulet');
+      }
+      if (sin === 'pride') {
+        assert.ok(offers.some(offer => offer.kind === 'card' && getCard(offer.id).type === 'melee'));
+        assert.ok(offers.some(offer => offer.kind === 'card' && getCard(offer.id).type === 'range'));
+      }
+    }
+  }
+});
+void test('Pride reflects the current deck rather than always rolling a fixed weapon mix', () => {
+  const seed = hashSeed('pride:equipment-test');
+  const onOffer = (deck: Parameters<typeof rollSinCurioStock>[5]) =>
+    rollSinCurioStock('pride', 500, seed, true, true, deck).flatMap(offer =>
+      offer.kind === 'card' ? [getCard(offer.id).type] : []);
+  const ranged = 'arrowShot';
+  const melee = 'backhand';
+  assert.equal(getCard(melee).type, 'melee');
+  assert.equal(getCard(ranged).type, 'range');
+  assert.deepEqual(onOffer([melee, melee, ranged, 'darkCloak']), ['melee', 'melee', 'range']);
+  assert.deepEqual(onOffer([ranged, ranged, melee]), ['melee', 'range', 'range']);
+  assert.deepEqual(onOffer([ranged]), ['range', 'range', 'range']);
+});
+void test('only designated Sin shops roll rare world items and never change their offer count', () => {
+  const expected = { sloth: 'hex-box', greed: 'realm-apple', envy: 'tome-of-regret', gluttony: 'metatrons-apple' } as const;
+  for (const merchant of ['greed', 'sloth', 'envy', 'gluttony', 'lust', 'pride'] as const) {
+    let rareVisits = 0;
+    for (let visit = 0; visit < 600; visit++) {
+      const seed = hashSeed('world-shop:' + merchant + ':' + visit);
+      const legacy = rollSinCurioStock(merchant, 400, seed);
+      const stock = rollSinCurioStock(merchant, 400, seed, true, true, [], {});
+      const last = stock.at(-1);
+      assert.equal(stock.length, legacy.length);
+      assert.deepEqual(stock.slice(0, -1), legacy.slice(0, -1));
+      if (last?.kind !== 'world') continue;
+      rareVisits++;
+      assert.ok(merchant !== 'lust' && merchant !== 'pride');
+      assert.equal(last.id, expected[merchant]);
+      assert.equal(last.rarity, 'Rare');
+      if (merchant === 'sloth') assert.deepEqual(rollSinCurioStock(merchant, 400, seed, true, true, [], { hexBoxFound: true }), legacy);
+    }
+    assert.ok(merchant === 'lust' || merchant === 'pride' ? rareVisits === 0 : rareVisits > 15 && rareVisits < 90);
+  }
+});
+
+void test('buying a world item spends run Gold and records the reward only once', () => {
+  const started = createRun('shop-world-item', undefined, 0);
+  const stock = { kind:'world', id:'metatrons-apple', name:'Apple', rarity:'Rare', price:1 } as const;
+  const shop: RunState = { ...started, goldVictories: [{ stop: 3, encounter: 'champion' }],
+    phase: { kind:'sin-curio', sin:'gluttony', explored:1, offers:[stock] } };
+  const action = { type:'sinCurioBuy', index:0 } as const;
+  const purchased = runReducer(shop, action);
+  assert.deepEqual(purchased.worldShopPurchases, ['metatrons-apple']);
+  assert.equal(purchased.sinCurioSpent, 1);
+  assert.equal(runReducer(purchased, action), purchased);
+  const empty: RunState = { ...shop, goldVictories: [] };
+  assert.equal(runReducer(empty, action), empty);
+});
+
+void test('Envy favors Poison while Lust favors Bleed and retains Magic stock', () => {
+  let envyPoison = 0;
+  let earlierPoison = 0;
+  let lustBleed = 0;
+  let lustMagic = 0;
+  for (let visit = 0; visit < 200; visit++) {
+    const seed = hashSeed('affliction-shop:' + visit);
+    const envy = rollSinCurioStock('envy', 400, seed);
+    const earlier = rollSinCurioStock('envy', 400, seed, true, false);
+    const lust = rollSinCurioStock('lust', 400, seed);
+    const applies = (stock: typeof envy, kind: 'poison' | 'bleed') => stock.filter(offer =>
+      offer.kind === 'card' && getCard(offer.id).effects.some(effect => effect.kind === kind)).length;
+    envyPoison += applies(envy, 'poison');
+    earlierPoison += applies(earlier, 'poison');
+    lustBleed += applies(lust, 'bleed');
+    lustMagic += lust.filter(offer => offer.kind === 'card' && getCard(offer.id).type === 'magic').length;
+  }
+  assert.ok(envyPoison > earlierPoison * 2, 'Poison count ' + envyPoison + ' vs legacy ' + earlierPoison);
+  assert.ok(lustBleed >= 90 && lustMagic >= 90, 'Bleed ' + lustBleed + ', Magic ' + lustMagic);
+});
+
+void test('Envy and Lust quest rewards match their affliction, keeping rarity and broad legendary targeting', () => {
+  for (const [epic, legendary, kind] of [
+    ['sinEnvyEpic', 'sinEnvyLegendary', 'poison'],
+    ['sinLustEpic', 'sinLustLegendary', 'bleed'],
+  ] as const) {
+    assert.equal(getCard(epic).rarity, 'epic');
+    assert.ok(getCard(epic).effects.some(effect => effect.kind === kind && effect.target === 'one'));
+    assert.equal(getCard(legendary).rarity, 'legendary');
+    assert.ok(getCard(legendary).effects.some(effect => effect.kind === kind && effect.target === 'all'));
+  }
 });

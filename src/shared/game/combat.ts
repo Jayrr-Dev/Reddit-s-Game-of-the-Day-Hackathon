@@ -2632,7 +2632,7 @@ function bossAfterCard(before: CombatState, after: CombatState, card: CardDef, p
     const kind = item.trade?.[0];
     const cost = item.trade?.[1] ?? 0;
     const target = current.heroes.find(unit => unit.uid === uid && unit.hp > 0);
-    if (bossBoonNeedsTarget(item.boon) && (!target || ((item.boon === 'hex' || item.boon === 'vex') && haloWardsCurses(target)))) continue;
+    if (bossBoonNeedsTarget(item.boon) && (!target || (item.boon === 'hex' && haloWardsCurses(target)))) continue;
     switch (kind) {
       case 'hpPercent': {
         const payment = bossHpPayment(current.player.maxHp, cost);
@@ -2702,7 +2702,7 @@ function bossAfterCard(before: CombatState, after: CombatState, card: CardDef, p
       current = { ...current, player: markCleanse(player), rng };
     };
     switch (item.boon) {
-      case 'shock': case 'frost': case 'pin': case 'hex': case 'burn': case 'bleed': case 'vex': foe(item.boon); break;
+      case 'shock': case 'frost': case 'pin': case 'hex': case 'burn': case 'bleed': foe(item.boon); break;
       case 'poisonHeal': foe('poison'); hp(4); break;
       case 'guard': guard(); break;
       case 'guardEnergy': guard(); energy(1); break;

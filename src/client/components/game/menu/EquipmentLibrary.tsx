@@ -12,7 +12,7 @@ import { SectionHeading } from '../SectionHeading';
 const rarityOf = (id: string) => equipmentItem(id)?.rarity ?? (isShopRingId(id) ? shopRarity(id) : undefined);
 const visibleJewelry = TRAINING_JEWELRY.filter(item => !isRetiredJewelry(item.id));
 const equipmentGroups = [
-  { label: 'Starter', items: STARTER_ITEMS },
+  { label: 'Starter', items: STARTER_ITEMS.filter(item => !rarityOf(item.id)) },
   ...RING_RARITIES.map(label => ({
     label,
     items: visibleJewelry.filter(item => rarityOf(item.id) === label),

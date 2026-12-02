@@ -13,6 +13,13 @@ import { isUniqueCard, type UniqueCheck } from './unique.ts';
 import { afflictionChanceBonusOf, cardChanceBonusOf, type SkillPick } from './skills.ts';
 import type { CardRarity, StatusId } from './types.ts';
 import { BATTLE_WAVES } from './battleTiers.ts';
+import { equipmentValue } from './equipmentCatalog.ts';
+import type { Equipment } from './character.ts';
+
+/** Extra options come only from the currently equipped amulet. */
+export function cardOfferBonus(equipment: Equipment | undefined): number {
+  return equipmentValue(equipment, 'cardOfferBonus');
+}
 
 // --- ODDS ---
 type RarityWeights = { item: Exclude<CardRarity, 'basic'>; weight: number }[];
@@ -92,6 +99,22 @@ const pickCard = (rng: RngState, pool: readonly CardId[], weightOf: (item: CardI
 
 // --- ROLLS ---
 
+/** Find the currently eligible cards within one legacy reward tier. */
+function legacyTierCards(rarity: RewardRarity, specialImbues: boolean, campaignRegion?: number): CardId[] {
+  return cardsOfRarity(rarity).filter(id =>
+    (!specialImbues || getCard(id).type !== 'imbue') &&
+    (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= (campaignRegion ?? -1) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
+}
+
+/** Apply the same reinforcement and pressure weights to every option. */
+function legacyRarityWeights(source: Exclude<StopKind, 'grave' | 'greed-bargain'>, waves: number, pushes: number): RarityWeights {
+  const odds = waves >= BATTLE_WAVES.grand ? GRAND_BATTLE_ODDS
+    : waves >= BATTLE_WAVES.regimental ? REGIMENTAL_ODDS : RARITY_ODDS[source];
+  return pushes > 0 ? odds.map(entry => ({
+    ...entry, weight: entry.weight * (1 + pushes * (entry.item === 'legendary' ? 0.75 : entry.item === 'rare' ? 0.35 : 0)),
+  })) : odds;
+}
+
 /**
  * Rolls one card not already offered (falls back to any card of the
  * rarity). Cards in `barred` (Unique cards the deck already holds) are
@@ -109,15 +132,9 @@ const rollOneOffer = (
   pushes = 0,
   campaignRegion?: number
 ): RngResult<CardId> => {
-  const odds = waves >= BATTLE_WAVES.grand ? GRAND_BATTLE_ODDS
-    : waves >= BATTLE_WAVES.regimental ? REGIMENTAL_ODDS : RARITY_ODDS[source];
-  const weights = pushes > 0 ? odds.map(entry => ({
-    ...entry, weight: entry.weight * (1 + pushes * (entry.item === 'legendary' ? 0.75 : entry.item === 'rare' ? 0.35 : 0)),
-  })) : odds;
+  const weights = legacyRarityWeights(source, waves, pushes);
   const [rarity, afterRarity] = pickWeighted(state, weights);
-  const fullPool = cardsOfRarity(rarity).filter(id =>
-    (!specialImbues || getCard(id).type !== 'imbue') &&
-    (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= (campaignRegion ?? -1) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
+  const fullPool = legacyTierCards(rarity, specialImbues, campaignRegion);
   const allowed = fullPool.filter((id) => !barred.includes(id));
   const pool = allowed.length ? allowed : fullPool;
   const fresh = pool.filter((id) => !taken.includes(id));
@@ -140,7 +157,8 @@ export const rollOffers = (
   specialImbues = false,
   waves = 0,
   pushes = 0,
-  campaignRegion?: number
+  campaignRegion?: number,
+  bonus = 0,
 ): CardId[] => {
   const offers: CardId[] = [];
   const barred = deck.filter(isUnique);
@@ -150,7 +168,21 @@ export const rollOffers = (
     offers.push(cardId);
     current = next;
   }
-  return offers;
+  if (!bonus) return offers;
+  // Preserve the usual first three choices when possible; the expansion never duplicates a card.
+  const distinct = [...new Set(offers.filter(id => !barred.includes(id) && !exclude.includes(id)))];
+  const tierPools = legacyRarityWeights(source, waves, pushes).map(({ item, weight }) =>
+    ({ item, weight, cards: legacyTierCards(item, specialImbues, campaignRegion).filter(id => !barred.includes(id) && !exclude.includes(id)) }));
+  while (distinct.length < OFFER_SIZE + bonus) {
+    const tiers = tierPools.map(({ cards, ...tier }) => ({ ...tier, candidates: cards.filter(id => !distinct.includes(id)) }))
+      .filter(tier => tier.candidates.length);
+    if (!tiers.length) break;
+    const [tier, afterRarity] = pickWeighted(current, tiers.map(tier => ({ item: tier, weight: tier.weight })));
+    const [id, next] = pickCard(afterRarity, tier.candidates, card => offerWeight(card, starter, skillPicks, campaignRegion));
+    distinct.push(id);
+    current = next;
+  }
+  return distinct;
 };
 
 type StoryPreviewOptions = {
@@ -160,24 +192,24 @@ type StoryPreviewOptions = {
   deck?: readonly CardId[];
   isUnique?: UniqueCheck;
   specialImbues?: boolean;
-  offerCount?: 5;
+  offerCount?: number;
 };
 
 export type BossCardRarity = Extract<CardRarity, 'epic' | 'legendary'>;
 
-/** Pick three distinct cards of the boss's tier, favoring cards unlocked in this region. */
+/** Pick distinct cards of the boss's tier, favoring cards unlocked in this region. */
 export function rollBossCardOffers(
   seed: RngState,
   rarity: BossCardRarity,
   campaignRegion: number,
-  { starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false }: StoryPreviewOptions = {},
+  { starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount = OFFER_SIZE }: StoryPreviewOptions = {},
 ): CardId[] {
   const blocked = new Set(deck.filter(isUnique));
   let candidates = cardsOfRarity(rarity).filter(id => !blocked.has(id) &&
     (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id)));
   const offers: CardId[] = [];
   let current = seed;
-  while (offers.length < OFFER_SIZE && candidates.length) {
+  while (offers.length < offerCount && candidates.length) {
     const regional = candidates.filter(id => (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= campaignRegion);
     const [id, next] = pickCard(current, regional.length ? regional : candidates,
       card => offerWeight(card, starter, skillPicks, campaignRegion));

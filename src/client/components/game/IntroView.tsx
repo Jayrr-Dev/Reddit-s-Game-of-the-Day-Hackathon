@@ -42,6 +42,8 @@ import { useIsAdmin } from '../../lib/adminRole';
 
 // --- TYPES ---
 export type IntroViewProps = {
+  onEnterPlayerView?: () => void;
+  onExitPlayerView?: () => void;
   profileRings?: RingProgress | undefined;
   data: InitResponse;
   entries: LeaderboardEntry[];
@@ -185,6 +187,8 @@ export const IntroView = ({
   onPractice,
   onShopTestVisit,
   loadTestShop,
+  onEnterPlayerView,
+  onExitPlayerView,
 }: IntroViewProps) => {
   const [sheet, setSheet] = useState<Sheet>('none');
   const [playerTotals, setPlayerTotals] = useState({ wins: data.lifetimeWins ?? 0, xpStartWins: data.xpStartWins, bonusXp: data.bonusXp ?? 0, gold: data.gold ?? 0, pandoraFreeDay: data.pandoraFreeDay });
@@ -280,7 +284,10 @@ export const IntroView = ({
             <path d="M6 3h12a1 1 0 0 1 1 1v15H7a2 2 0 0 0-2 2V5a2 2 0 0 1 2-2Zm13 16v2H7a2 2 0 0 1 0-4h12M10 8a2 2 0 1 1 3 1.73c-.68.4-1 .82-1 1.52m0 2h.01"/>
           </svg>
         </button>
-        <SettingsDialog>{settings.controls}</SettingsDialog>
+        <SettingsDialog>{settings.controls}
+          {onExitPlayerView && <button type="button" className="mt-2 border-t border-edge pt-2 text-left text-xs text-accent"
+            onClick={onExitPlayerView}>Return to Admin View</button>}
+        </SettingsDialog>
         {isAdmin && <button type="button" className="home-utility-icon" aria-label="Developer tools" title="Developer tools" onClick={() => setSheet('dev')}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M20.5 4.8 17 8.3l-1.5-1.5L19 3.3a5.2 5.2 0 0 0-6.7 6.7l-8.2 8.2a1.7 1.7 0 0 0 2.4 2.4l8.2-8.2a5.2 5.2 0 0 0 5.8-7.6Z"/>
@@ -293,7 +300,7 @@ export const IntroView = ({
         <span className="home-player-gold"><GoldCoins /> <span>{playerTotals.gold.toLocaleString()} Gold</span></span>
       </aside>}
       {sheet === 'shop' && <MetatronShop onClose={closeSheet} onTestInventory={receiveTestInventory} />}
-      {sheet === 'dev' && isAdmin && <DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} />}
+      {sheet === 'dev' && isAdmin && <DevPanel onClose={closeSheet} conquestEnabled={publicStoryEnabled} onConquestChange={onConquestChange} {...(onEnterPlayerView && { onEnterPlayerView })} />}
       {sheet === 'rules' && (
         <MenuPanel title="Combat Rules" backLabel="Back to How to Play" onClose={() => setSheet('tutorial')} wide>
           <CombatRulesSlides />

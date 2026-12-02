@@ -452,9 +452,9 @@ const BASE_HEROES = {
 
   envy: hero('Envy', 'boss', 195, 125, 4, FRONT, [
     move('Venom Spit', spell(6), poison(3)),
-    move('Goo Lash', strike(13), weaken(2)),
+    move('Toxic Lash', strike(10), poison(2), weaken(1)),
     move('Reform', heal(12, 'self')),
-    signature(move('Viridian Flood', spell(14), poison(5))),
+    signature(move('Viridian Flood', spell(5, 2), poison(6))),
   ]),
 
   sloth: armored(hero('Sloth', 'boss', 245, 25, 2, FRONT, [
@@ -472,10 +472,10 @@ const BASE_HEROES = {
   ]),
 
   lust: hero('Lust', 'boss', 190, 350, 6, BACK, [
-    move('Beckon', spell(7), hex(3)),
+    move('Silken Beckon', spell(6), bleed(3)),
     move('Veiled Favor', guard(11), protect('self')),
-    move('Unwanted Gift', spell(10), dispel()),
-    signature(move('Velvet Thrall', spell(13), { kind: 'malaise', amount: 1 })),
+    move('Crimson Thread', spell(4, 2), bleed(3)),
+    signature(move('Velvet Thrall', spell(10), bleed(6))),
   ]),
 
   gluttony: hero('Gluttony', 'boss', 245, 16, 4, FRONT, [

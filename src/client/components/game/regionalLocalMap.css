@@ -30,3 +30,40 @@
 .local-area-floorplan .local-area-passage-floor { stroke-width:12.5; stroke-linecap:round; stroke-linejoin:round; }
 .local-area-floorplan .local-area-passage-guide { stroke-width:1; stroke-linecap:round; }
 .local-area-floorplan .local-area-chamber { stroke-width:2.5; }
+
+/* Keep navigation ink distinct from the illustrated stonework. */
+.local-area-floorplan .chamber-path:not([data-closed]) .local-area-passage-guide {
+  stroke: var(--atlas-ink, #58412d); stroke-width: 1.9; stroke-dasharray: 4 5; opacity: .78;
+  stroke-linecap: round;
+}
+.local-area-floorplan .local-area-route-arrow {
+  fill: none; stroke: var(--atlas-wall, #58412d); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.local-area-floorplan .chamber-path[data-active]:not([data-closed]) .local-area-passage-guide {
+  stroke: #633823; stroke-width: 2.4; opacity: 1;
+}
+.village-forward-network [data-edge]:not([data-active], [data-closed]) .village-trail-guide {
+  stroke: var(--atlas-ink, #60432e); stroke-width: 1.8; opacity: .9;
+}
+/* The regional floor plans preserve doorway geometry while changing the architecture. */
+.local-area-floorplan .regional-chamber .local-area-chamber,
+.local-area-floorplan .regional-chamber-inset,
+.local-area-floorplan .regional-chamber .local-area-room-detail { stroke-linecap:round; }
+.local-area-floorplan .regional-chamber-shadow { fill:var(--atlas-wall,#493018); opacity:.24; stroke:none; }
+.local-area-floorplan .regional-chamber-inset { fill:none; stroke:var(--atlas-paving,#ead9af); stroke-width:2.15; opacity:.73; }
+.local-area-floorplan .regional-chamber .local-area-room-detail { stroke-width:1.35; opacity:.8; }
+.local-area-map .regional-chamber[data-chamber-role='fight'] .local-area-chamber {
+  fill:color-mix(in srgb,var(--atlas-room,#dcca9c) 91%,var(--atlas-wall,#684f3b));
+}
+.local-area-map .regional-chamber[data-chamber-role='curio'] .local-area-chamber {
+  fill:color-mix(in srgb,var(--atlas-room,#dcca9c) 82%,var(--atlas-paving,#eedbb2));
+}
+.local-area-map .regional-chamber[data-chamber-role='rest'] .local-area-chamber {
+  fill:color-mix(in srgb,var(--atlas-room,#dcca9c) 70%,#efbf79);
+}
+.local-area-map .regional-chamber[data-chamber-role='boss'] .local-area-chamber {
+  fill:color-mix(in srgb,var(--atlas-room,#dcca9c) 76%,var(--atlas-wall,#684f3b));
+  stroke-width:3.1;
+}
+.local-area-floorplan .regional-chamber[data-closed] .regional-chamber-inset,
+.local-area-floorplan .regional-chamber[data-closed] .local-area-room-detail { opacity:.35; }

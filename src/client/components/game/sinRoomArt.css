@@ -71,9 +71,9 @@
     radial-gradient(ellipse 10% 54% at var(--sloth-right-paw,84%) 50%, #120c12d9, #120c1275 52%, transparent 100%);
 }
 .sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) .sin-sloth-paw-shadows::after {
-  content: ''; position: absolute; inset: 0; transform: translateY(-245%); opacity: .64;
-  background: radial-gradient(ellipse 8% 50% at 43% 50%, #120c12b0, transparent),
-    radial-gradient(ellipse 8% 50% at 65% 50%, #120c12b0, transparent);
+  content: ''; position: absolute; inset: 0; transform: translateY(-222%); opacity: .9;
+  background: radial-gradient(ellipse 7% 36% at 40% 50%, #120c12c7, #120c1260 44%, transparent),
+    radial-gradient(ellipse 7% 36% at 62% 64%, #120c12c7, #120c1260 44%, transparent);
 }
 .sin-room-art[data-sin-room='sloth']:not([data-sin-backdrop], [data-sin-tile]) .sin-sloth-paw-shadows {
   bottom: calc(var(--sin-floor) + .7cqh);
@@ -82,15 +82,15 @@
 .sin-room-art[data-sin-backdrop='forge'] { --sin-floor: 7cqh; }
 .sin-room-art[data-sin-backdrop='opening'] { --sin-floor: calc(var(--sin-floor-depth) * max(100cqh, 56.28cqw)); }
 .sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] {
-  --sloth-shadow-span: calc(var(--sin-host-height) * 1.34);
-  --sloth-platform: calc(.46 * max(100cqh, 56.28cqw));
-  --sloth-left-paw: 37%; --sloth-right-paw: 57%;
+  --sloth-shadow-span: min(var(--sin-host-width), calc(var(--sin-host-height) * 1.48));
+  --sloth-platform: calc(var(--sin-floor) + 4.45cqh);
+  --sloth-left-paw: 40%; --sloth-right-paw: 59%;
 }
 .sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-room-shadow {
-  bottom: var(--sloth-platform); width: var(--sloth-shadow-span); height: 3.6%;
+  bottom: var(--sloth-platform); width: var(--sloth-shadow-span); height: 2.9%; opacity: .43;
 }
 .sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-sloth-paw-shadows {
-  bottom: calc(var(--sloth-platform) + .4cqh); height: 2.8%;
+  bottom: var(--sloth-platform); height: 1.6%;
 }
 .sin-room-art[data-sin-room='envy'][data-sin-backdrop='opening'] .sin-room-host {
   transform: translateX(-50%) scaleX(-1);
@@ -112,6 +112,9 @@
 }
 .dev-event-preview .sin-room-art { --sin-layout-x: 69%; --sin-layout-width: 60cqw; }
 .dev-event-preview .encounter-scene:has([data-sin-backdrop='opening']) { justify-content: flex-end; }
+@media (min-width:681px) {
+  .dev-event-preview .encounter-scene:has([data-sin-backdrop='opening']) .encounter-side { width: 50%; }
+}
 .dev-event-preview .sin-room-art[data-sin-backdrop='opening'] { --sin-layout-x: var(--sin-x); }
 .dev-event-preview .sin-room-art[data-sin-original] .sin-room-plate { object-position: right center; }
 .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-illustration::before { z-index: -1; }
@@ -159,4 +162,32 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .sin-room-sprite[data-sin-staged-idle], .sin-room-host .angel-hover { animation: none; }
+}
+
+/* Earthside merchant plates keep their authored floor contact through cover cropping. */
+.sin-room-art[data-sin-region] {
+  --sin-layout-x: var(--sin-x);
+  --sin-host-width: min(var(--sin-layout-width,93cqw),var(--sin-stage-width));
+  --sin-floor: calc(var(--sin-floor-depth) * max(100cqh,var(--sin-cover-depth)));
+}
+.sin-room-art[data-sin-region] .sin-room-plate { object-position: var(--sin-x) bottom; }
+.sin-room-art[data-sin-region][data-sin-room='sloth']:not([data-sin-tile]) {
+  --sloth-room-enlarge: 1;
+  --sloth-shadow-span: min(var(--sin-host-width),calc(var(--sin-host-height) * 1.55));
+}
+.sin-room-art[data-sin-region][data-sin-room='sloth']:not([data-sin-tile]) .sin-room-shadow { display: none; }
+.sin-room-art[data-sin-region][data-sin-room='sloth']:not([data-sin-tile]) .sin-room-host { filter: none; }
+.sin-room-art[data-sin-region][data-sin-room='sloth']:not([data-sin-tile]) .sin-sloth-paw-shadows {
+  bottom: var(--sin-floor);
+  height: auto;
+  aspect-ratio: 26 / 1;
+  background:
+    radial-gradient(ellipse 8.4% 45% at 17% 45%, #100d15b8, #100d154d 59%, transparent),
+    radial-gradient(ellipse 8.4% 45% at 81% 46%, #100d15b8, #100d154d 59%, transparent);
+}
+.sin-room-art[data-sin-region][data-sin-room='sloth']:not([data-sin-tile]) .sin-sloth-paw-shadows::after {
+  transform: translateY(-150%);
+  background:
+    radial-gradient(ellipse 4.7% 36% at 41% 50%, #100d15a8, #100d1547 55%, transparent),
+    radial-gradient(ellipse 4.7% 36% at 60% 57%, #100d15a8, #100d1547 55%, transparent);
 }

@@ -182,3 +182,19 @@ void test('Greed’s activated tithe discounts battle Gold, and the Halo reduces
   const used = playCard({ ...ready, energy: 4, hand: ['glacierSeal'] }, 0, -1);
   assert.equal(used.equipmentCounters?.bossGoldPenalty, 25);
 });
+
+void test('Lust’s Velvet Thrall rings once after a real Bleed application and pays current HP', () => {
+  const combat = startCombat({ hp: 100, maxHp: 100, seed: 678, deck: ['reapingCuts', 'reapingCuts'], heroIds: ['squire'], might: 1,
+    equipment: { rings: ['vr-boss-velvet-thrall'], amulet: null } });
+  const target = { ...combat.heroes[0]!, hp: 500, maxHp: 500, guard: 0, row: 'front' as const, col: 1 };
+  const hand: typeof combat.hand = ['reapingCuts', 'reapingCuts'];
+  const setup = { ...combat, energy: 5, hand, heroes: [target] };
+  const first = playCard(setup, 0, target.uid);
+  assert.equal(first.player.hp, 95);
+  assert.equal(first.player.maxHp, 100);
+  const unringed = playCard({ ...setup, player: { ...setup.player, equipment: { rings: [], amulet: null } } }, 0, target.uid);
+  assert.equal(first.heroes[0]!.statuses.bleed, unringed.heroes[0]!.statuses.bleed + 5);
+  const second = playCard(first, 0, target.uid);
+  assert.equal(second.player.hp, 95);
+  assert.equal(second.equipmentCounters?.['vr-boss-velvet-thrall'], first.turn);
+});

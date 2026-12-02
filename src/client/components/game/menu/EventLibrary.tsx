@@ -1,7 +1,7 @@
 // --- DEV EVENTS TAB ---
 import { useLayoutEffect, useRef, useState } from 'react';
 import ruins from '../../../assets/terrain/ancient-ruins.webp';
-import forge from '../../../assets/terrain/dwarf-forge-hall.webp';
+import forge from '../../../assets/terrain/blacksmith-interior.webp';
 import shrine from '../../../assets/terrain/monastery.webp';
 import crypt from '../../../assets/terrain/dungeon.webp';
 import grave from '../../../assets/terrain/birch-grove.webp';
@@ -12,40 +12,114 @@ import roadside from '../../../assets/terrain/wayside-road.webp';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 import hell from '../../../assets/npcs/sin-lair-pride.webp';
 import vault from '../../../assets/terrain/boss/secret/gilded-vault.webp';
+import eventGrave from '../../../assets/terrain/event-her-grave.webp';
+import eventAltar from '../../../assets/terrain/event-dark-altar.webp';
+import eventPandora from '../../../assets/terrain/event-pandoras-box.webp';
+import eventCache from '../../../assets/terrain/event-card-cache.webp';
+import eventDoorIntoGold from '../../../assets/terrain/event-door-into-gold.webp';
+import eventReliquary from '../../../assets/terrain/event-unclaimed-reliquary.webp';
+import eventPilgrimHearth from '../../../assets/terrain/event-pilgrim-hearth.webp';
+import eventDruidSeed from '../../../assets/terrain/event-druid-seed.webp';
+import eventStarFragment from '../../../assets/terrain/event-star-fragment.webp';
+import eventBenny from '../../../assets/terrain/event-frostbound-benny.webp';
 import { EncounterChoice, EncounterImage, EncounterScene } from '../EncounterScene';
+import { CardView } from '../CardView';
 import { InnIllustration } from '../VillageInterior';
+import { CampfireIllustration } from '../CampfireIllustration';
 import { SectionHeading } from '../SectionHeading';
 import { SinRoomArt } from '../SinRoomArt';
+import { SinShop, sinMerchant } from '../SinShop';
+import { isWorldStockMerchant, rollSinCurioStock } from '../../../../shared/game/sinCurios';
+import { hashSeed } from '../../../../shared/game/rng';
 import { HELL_HOSTS, openingLairPlate, sinFromRoomArt } from '../../../content/sinScenes';
 import { DEV_EVENTS, EVENT_RARITIES, EVENT_TYPES, EVENT_TYPE_COPY, type DevEvent } from './devEvents';
+import { EventDemoThumb, EventMiniGame, type EventDemo } from './EventMiniGame';
+import { EventIcon } from './EventIcon';
 import './eventLibrary.css';
 
 const ART: Readonly<Record<string,string>> = { ruins, forge, shrine, cache:crypt, grave, vault, pandora:crypt, bridge, forest, highlands, roadside, hell };
 
+const EVENT_PLATES: Readonly<Record<string,string>> = {
+  grave: eventGrave, altar: eventAltar, pandora: eventPandora, 'vault-cache': eventCache,
+  'greed-bargain': eventDoorIntoGold, reliquary: eventReliquary, 'pilgrim-hearth': eventPilgrimHearth,
+  'druid-seed': eventDruidSeed, 'star-fragment': eventStarFragment,
+  'frostbound-benny': eventBenny,
+};
+
+const DEMOS = [
+  {id:'wheel',title:'Wheel of Fortune'},
+  {id:'reels',title:'Three-Reel Slot Machine'},
+  {id:'card-reels',title:'Card Slot Machine'},
+  {id:'card-grid',title:'3×3 Card Slot Machine'},
+  {id:'coin',title:'Coin Flip'},
+  {id:'card-altar',title:'Card Altar'},
+] as const;
+
+/** Decorative smithy glyphs, kept apart from the encounter copy. */
+function SmithChoiceIcon({ kind }: { kind: 'cards' | 'box' | 'door' }) {
+  return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.45"
+    strokeLinecap="round" strokeLinejoin="round" focusable="false">
+    {kind === 'cards' && <>
+      <path d="M10 6 4 8l4 20 6-1" fill="#77492f"/>
+      <path d="M11 4h14v23H11z" fill="#674433"/>
+      <path d="M18 9l1.5 4.2 4.2 1.8-4.2 1.8L18 21l-1.5-4.2-4.2-1.8 4.2-1.8L18 9Z" fill="#eec27e" stroke="none"/>
+    </>}
+    {kind === 'box' && <>
+      <path d="m5 13 5-6h12l5 6v12H5z" fill="#754d36"/>
+      <path d="M5 13h22M9 7v6m14-6v6M9 17v8m14-8v8"/>
+      <path d="m16 14 3 3-3 3-3-3z" fill="#edbc78"/>
+    </>}
+    {kind === 'door' && <>
+      <path d="M7 26h18M9 26V13l3-5 4-3 4 3 3 5v13" fill="#674433"/>
+      <path d="M16 16h13m-4-4 4 4-4 4" />
+    </>}
+  </svg>;
+}
+
 /** Selects the same scene for the thumbnail and the full-screen preview. */
 function EventArt({ event, tile=false }: { event: DevEvent; tile?: boolean }) {
-  if (event.art === 'inn') return <InnIllustration/>;
+  const plate = EVENT_PLATES[event.id];
+  if (!plate && event.art === 'inn') return <InnIllustration/>;
+  if (!plate && event.art === 'campfire') return <CampfireIllustration tile={tile}/>;
   const sin = sinFromRoomArt(event.art);
   if (sin) return <SinRoomArt sin={sin} tile={tile}/>;
-  const src = ART[event.art] ?? event.art;
+  const src = plate ?? ART[event.art] ?? event.art;
   return tile ? <ProgressiveImg src={src} alt="" loading="lazy" decoding="async"/> : <EncounterImage src={src}/>;
 }
 
 /** Preview choices explain their outcomes without changing a game, unlock, or save. */
+function previewShopStock(merchant: NonNullable<ReturnType<typeof sinMerchant>>) {
+  let stock = rollSinCurioStock(merchant, 400, hashSeed('dev-shop-preview:' + merchant));
+  if (!isWorldStockMerchant(merchant)) return stock;
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const candidate = rollSinCurioStock(merchant, 400, hashSeed('dev-rare-stock:' + merchant + ':' + attempt), true, true, [], {});
+    if (candidate.some(offer => offer.kind === 'world')) {
+      stock = candidate;
+      break;
+    }
+  }
+  return stock;
+}
+
 function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void }) {
   const [result, setResult] = useState<string>();
   const [hostIndex, setHostIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
+  const merchant = sinMerchant(sinFromRoomArt(event.art));
+  const previewStock = merchant ? previewShopStock(merchant) : undefined;
   const host = event.id === 'hell-artifacts' ? HELL_HOSTS[hostIndex] : undefined;
-  return <dialog ref={dialog} className="dev-event-preview" aria-label={event.title + ' event preview'}
+  return <dialog ref={dialog} className="dev-event-preview" data-event-art={event.art}
+    data-event-plate={EVENT_PLATES[event.id] ? 'left-subject' : undefined}
+    aria-label={event.title + ' event preview'}
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="dev-event-review-bar">
       <button type="button" onClick={onClose} autoFocus>Back to events</button>
-      <span>Dev preview · No run changes</span>
+      <span>Dev preview · No run changes{previewStock?.some(offer => offer.kind === 'world') && ' · Sample rare stock'}</span>
       {result && <button type="button" onClick={() => setResult(undefined)}>Reset preview</button>}
     </div>
-    <EncounterScene title={event.title} kicker={event.rarity}
+    {merchant && previewStock ? <SinShop merchant={merchant} title={event.title} preview art={<SinRoomArt sin={merchant}/>}
+      offers={previewStock}/> : <EncounterScene title={event.title} kicker={event.rarity}
       art={host ? openingLairPlate(host.id) ? <SinRoomArt sin={host.id} opening />
         : <ProgressiveImg className="encounter-image sin-opening-art" data-source-side={host.side}
           src={host.backdrop} alt="" style={{objectPosition: host.focus + ' center'}}/>
@@ -63,21 +137,38 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
         </> : null}
       </>}
       result={result && <span>Preview: {result}</span>}>
-      {event.choices.map(choice => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail}
+      {event.curio?.room.fixedCard && <div className="encounter-reward-card" aria-label="Card found"><CardView cardId={event.curio.room.fixedCard} size="offer" isPreview /></div>}
+      {event.choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail}
+        icon={event.id === 'village-1' ? <SmithChoiceIcon kind={index === 0 ? 'cards' : index === 1 ? 'box' : 'door'}/> : undefined}
         onClick={() => setResult(choice.detail)}/>)}
-    </EncounterScene>
+    </EncounterScene>}
+  </dialog>;
+}
+
+/** Isolate a free demo in the same full-screen dialog as other event previews. */
+function DemoPreview({ kind, onClose }: { kind: EventDemo; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const name = DEMOS.find(entry => entry.id === kind)?.title;
+  useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
+  return <dialog ref={dialog} className="dev-event-preview" aria-label={name + ' demo'}
+    onCancel={event => { event.preventDefault(); onClose(); }}>
+    <div className="dev-event-review-bar"><button type="button" onClick={onClose} autoFocus>Back to events</button></div>
+    <EventMiniGame kind={kind}/>
   </dialog>;
 }
 
 /** A read-only roster of currently implemented encounters and their review rarity. */
 export function EventLibrary() {
   const [active, setActive] = useState<DevEvent>();
+  const [demo, setDemo] = useState<EventDemo>();
   const [query, setQuery] = useState('');
   const [tier, setTier] = useState('All');
+  if (demo) return <DemoPreview kind={demo} onClose={() => setDemo(undefined)}/>;
   if (active) return <EventPreview key={active.id} event={active} onClose={() => setActive(undefined)}/>;
   const needle = query.trim().toLowerCase();
   const rows = DEV_EVENTS.filter(event => (tier === 'All' || event.rarity === tier)
     && [event.title,event.character,event.location,event.type].some(value => value?.toLowerCase().includes(needle)));
+  const demos = tier === 'All' ? DEMOS.filter(entry => entry.title.toLowerCase().includes(needle)) : [];
   return <section className="dev-event-library" aria-label="Event library">
     <header>
       <h2>Event library</h2>
@@ -89,7 +180,16 @@ export function EventLibrary() {
         </select></label>
       </div>
     </header>
-    {rows.length === 0 && <p>No events match those filters.</p>}
+    {demos.length > 0 && <section className="dev-event-group" aria-label="Playable demos">
+      <SectionHeading>Playable demos</SectionHeading>
+      <ul>{demos.map(entry => <li key={entry.id}>
+        <button type="button" aria-label={'Play ' + entry.title} onClick={() => setDemo(entry.id)}>
+          <span className="dev-event-thumb"><EventDemoThumb kind={entry.id}/></span>
+          <span className="dev-event-card-copy"><span className="dev-event-rarity">Free demo</span><strong>{entry.title}</strong></span>
+        </button>
+      </li>)}</ul>
+    </section>}
+    {rows.length === 0 && demos.length === 0 && <p>No events match those filters.</p>}
     {EVENT_TYPES.map(type => {
       const group = rows.filter(event => event.type === type);
       if (!group.length && (needle || tier !== 'All')) return null;
@@ -98,7 +198,9 @@ export function EventLibrary() {
         <p>{EVENT_TYPE_COPY[type]}</p>
         <ul>{group.map(event => <li key={event.id}>
           <button type="button" aria-label={'Preview ' + event.title} onClick={() => setActive(event)}>
-            <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/></span>
+            <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/>
+              <EventIcon eventId={event.id}/>
+            </span>
             <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}</span>
               <strong>{event.title}</strong>
               {event.location && <small>{event.location}</small>}

@@ -335,3 +335,9 @@
   .local-area-map[data-outdoor-forward] .local-area-pin-icon { width: 20px; height: 20px; }
   .local-area-map[data-outdoor-forward] .local-area-pin[data-kind='skirmish'] > span:last-of-type { display: none; }
 }
+.local-area-pin[data-visit='shop'] .local-area-pin-icon {
+  color: #f9e2b1; background: #365c50; border-color: #bb9661;
+}
+.local-area-pin[data-visit='shop'] .local-area-pin-icon svg {
+  width: 80%; height: 80%;
+}

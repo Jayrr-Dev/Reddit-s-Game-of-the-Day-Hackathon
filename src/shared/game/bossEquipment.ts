@@ -3,8 +3,8 @@ import type { AreaBattle } from './conquestAreas.ts';
 import { nextInt } from './rng.ts';
 
 export type BossDropSource = 'city' | 'region' | 'secret' | 'dragon';
-type Trigger = 'multi' | 'multiMagic' | 'range' | 'sharp' | 'guard' | 'heal' | 'knockback' | 'wait' | 'hex' | 'summon' | 'charge' | 'fire' | 'frost' | 'shock' | 'trinity' | 'protection' | 'poison' | 'kill';
-type Boon = 'guard' | 'protection' | 'frost' | 'shock' | 'pin' | 'cleanse' | 'armor' | 'draw' | 'hex' | 'sharpBuff' | 'energy' | 'burn' | 'guardEnergy' | 'ward' | 'brace' | 'poisonHeal' | 'bleed' | 'vex' | 'heal' | 'guardHeal' | 'wrath';
+type Trigger = 'multi' | 'multiMagic' | 'range' | 'sharp' | 'guard' | 'heal' | 'knockback' | 'wait' | 'hex' | 'summon' | 'charge' | 'fire' | 'frost' | 'shock' | 'trinity' | 'protection' | 'poison' | 'bleed' | 'kill';
+type Boon = 'guard' | 'protection' | 'frost' | 'shock' | 'pin' | 'cleanse' | 'armor' | 'draw' | 'hex' | 'sharpBuff' | 'energy' | 'burn' | 'guardEnergy' | 'ward' | 'brace' | 'poisonHeal' | 'bleed' | 'heal' | 'guardHeal' | 'wrath';
 type BossDropRow = readonly [BossDropSource, HeroId, string, string, 'ring' | 'amulet', Trigger, Boon, number, string, string];
 
 // One named heirloom per boss appearance tier; Sol and Fulgur can have distinct encounters.
@@ -36,7 +36,7 @@ const rows = [
   ["secret","sloth","basalt-sleep","Basalt Sleep","amulet","guard","brace",2,"stone","Ice grew over the stone in the Frozen Hall. Sloth did not stir."],
   ["secret","envy","viridian-mirror","Viridian Mirror","ring","poison","poisonHeal",6,"green","In the Heart of the Marsh, the reflection always follows late."],
   ["secret","pride","sovereigns-cut","Sovereign’s Cut","ring","sharp","bleed",8,"ruby","Pride left the Fallen Chapel without bowing."],
-  ["secret","lust","velvet-thrall","Velvet Thrall","ring","hex","vex",2,"violet","At the Star Garden, even the gifts came with strings."],
+  ["secret","lust","velvet-thrall","Velvet Thrall","ring","bleed","bleed",5,"ruby","At the Star Garden, every crimson thread was tied at both ends."],
   ["secret","gluttony","devourers-coil","Devourer’s Coil","amulet","kill","heal",12,"green","The Feast Hall was quiet only between courses."],
   ["secret","holyDragon","halo-of-sol","Halo of Sol","amulet","fire","guardHeal",12,"gold","They say the light went out before the fire at Sunspire Aerie."],
   ["secret","fulgurDragonknight","skybreaker-spur","Skybreaker Spur","ring","shock","guardEnergy",10,"ice","Thunderbreak Roost shook long after the last rider fell."],
@@ -55,7 +55,8 @@ const triggerText: Record<Trigger, string> = {
   charge: 'First landed Charge attack each turn', fire: 'First offensive Fire or Burn card each turn',
   frost: 'First offensive Ice or Frost card each turn', shock: 'First offensive Lightning or Shock card each turn',
   trinity: 'After playing a Melee, Projectile and Magic card in one turn', protection: 'First card that gives you Protection each turn',
-  poison: 'First card that targets an enemy with Poison each turn', kill: 'First enemy you defeat with a card each turn',
+  poison: 'First card that targets an enemy with Poison each turn',
+  bleed: 'First card that applies Bleed each turn', kill: 'First enemy you defeat with a card each turn',
 };
 const boonText: Record<Boon, (n: number) => string> = {
   guard: n => 'Guard ' + n, protection: n => 'Protection ' + n, frost: n => 'Frost ' + n,
@@ -64,7 +65,7 @@ const boonText: Record<Boon, (n: number) => string> = {
   sharpBuff: n => 'Hone ' + n + ' this turn', energy: n => 'Energy ' + n, burn: n => 'Burn ' + n,
   guardEnergy: n => 'Guard ' + n + ', Energy 1', ward: n => 'Guard ' + n + ', Cleanse 1',
   brace: n => 'Brace ' + n, poisonHeal: n => 'Poison ' + n + ', Heal 4',
-  bleed: n => 'Bleed ' + n, vex: n => 'Vex ' + n, heal: n => 'Heal ' + n,
+  bleed: n => 'Bleed ' + n, heal: n => 'Heal ' + n,
   guardHeal: n => 'Guard ' + n + ', Heal 5', wrath: n => 'Wrath ' + n,
 };
 type TradeKind = 'hpPercent' | 'maxHpPercent' | 'guard' | 'targetHex' | 'targetShock' | 'selfPin' | 'selfPoison' | 'selfWeaken' | 'selfBurn' | 'selfHex' | 'selfShock' | 'drawPerTurn' | 'fatigue' | 'noReserve' | 'gold' | 'dropOdds' | 'summonTrigger' | 'once';
@@ -83,7 +84,7 @@ const trades: Readonly<Partial<Record<(typeof rows)[number][2], Tradeoff>>> = {
   'basalt-sleep': ['noReserve', 1],
   'viridian-mirror': ['selfPoison', 3],
   'sovereigns-cut': ['hpPercent', 10],
-  'velvet-thrall': ['selfHex', 2],
+  'velvet-thrall': ['hpPercent', 5],
   'devourers-coil': ['once', 1],
   'halo-of-sol': ['dropOdds', 10],
   'skybreaker-spur': ['fatigue', 1],
@@ -134,7 +135,7 @@ export function bossPassiveTrade(equipment: { rings: readonly (string | null)[];
 }
 export const bossHpPayment = (maxHp: number, percent: number) => Math.ceil(maxHp * percent / 100);
 export function bossBoonNeedsTarget(boon: Boon) {
-  return ['bleed','burn','frost','hex','pin','poisonHeal','shock','vex'].includes(boon);
+  return ['bleed','burn','frost','hex','pin','poisonHeal','shock'].includes(boon);
 }
 
 export const BOSS_DROP_CHANCE = { city: 20, region: 25, secret: 25, dragon: 25 } as const;

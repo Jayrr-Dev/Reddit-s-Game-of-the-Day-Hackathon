@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { getCard } from '../../../shared/game/cards';
 import type { RunAction, RunState } from '../../../shared/game/run';
 import { restHealPercent, REST_MINIMUM_DECK, REST_STASH_CAPACITY } from '../../../shared/game/restSites';
-import meadow from '../../assets/terrain/forest.webp';
+import { CampfireIllustration } from './CampfireIllustration';
 import { CardView } from './CardView';
-import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
+import { EncounterChoice, EncounterScene } from './EncounterScene';
 import { InnIllustration } from './VillageInterior';
 import './restSite.css';
 
@@ -20,15 +20,7 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const inn = style === 'inn';
   const capacity = Math.max(0, Math.min(run.deck.length - REST_MINIMUM_DECK, REST_STASH_CAPACITY));
   const heal = restHealPercent(run, style);
-  const art = inn ? <InnIllustration /> : <div className="rest-site-glade">
-    <EncounterImage src={meadow} />
-    <svg className="rest-site-campfire" viewBox="0 0 80 80" aria-hidden="true">
-      <ellipse cx="41" cy="65" rx="32" ry="9" fill="#252126" stroke="#6c5954" strokeWidth="4" />
-      <path d="m23 68 36-15m-3 15L22 54" fill="none" stroke="#4b221b" strokeWidth="9" strokeLinecap="round" />
-      <path d="M40 59C19 59 18 40 28 27c0 8 3 10 6 13 1-18 8-23 12-34-1 16 15 23 15 39 0 9-9 14-21 14Z" fill="#ef713d" />
-      <path d="M40 58c-9 0-11-10-5-18 0 5 3 7 5 7 4-6 6-13 7-17 7 10 12 28-7 28Z" fill="#ffca71" />
-    </svg>
-  </div>;
+  const art = inn ? <InnIllustration /> : <CampfireIllustration />;
   const toggleCard = (index: number) => setSelected(previous => previous.includes(index)
     ? previous.filter(card => card !== index) : previous.length < capacity ? [...previous, index] : previous);
   return <EncounterScene title={outcome?.title ?? (inn ? 'Wayside Inn' : 'Campfire')} kicker="Rest site" art={art}
@@ -60,7 +52,7 @@ export function RestSite({ run, onAction }: RestSiteProps) {
         </div>
       </div> : <>
         <EncounterChoice label="Rest" detail={'Heal ' + heal + '% of max HP'} onClick={() => onAction({ type: 'restSite', choice: 'rest' })} />
-        <EncounterChoice label="Explore" detail="Find an event or risk an ambush" onClick={() => onAction({ type: 'restSite', choice: 'explore' })} />
+        <EncounterChoice label="Explore" detail="Find an event or risk an ambush" onClick={() => onAction({ type: 'restSite', choice: 'explore', curatedEvents:true })} />
         <EncounterChoice label="Manage stash" detail={capacity ? 'Put aside up to ' + capacity + (capacity === 1 ? ' card' : ' cards')
           : 'Requires more than ' + REST_MINIMUM_DECK + ' cards'} disabled={!capacity} onClick={() => setEditing(true)} />
       </>}

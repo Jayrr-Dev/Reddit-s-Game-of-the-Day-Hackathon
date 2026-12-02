@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { SinCurioScene } from '../../../shared/game/sinCurios';
-import { openingLairPlate, SIN_SCENES } from '../../content/sinScenes';
+import { openingLairPlate, regionalSinPlate, SIN_SCENES } from '../../content/sinScenes';
 import greed from '../../assets/heroes/greed.webp';
 import sloth from '../../assets/heroes/sloth.webp';
 import envy from '../../assets/heroes/envy.webp';
@@ -33,14 +33,15 @@ const PLACEMENT = {
   gluttony: { x: 53, floor: 7, lift: 6, scale: 59, shadow: 40 },
   wrath: { x: 53, floor: 7, lift: 0, scale: 67, shadow: 26 },
 } satisfies Record<SinCurioScene, { x: number; floor: number; lift: number; scale: number; shadow: number }>;
-const OPENING_FLOOR = { greed: 36, sloth: 43.5, envy: 42, lust: 37, pride: 41, gluttony: 48, wrath: 0 } satisfies Record<SinCurioScene, number>;
+const OPENING_FLOOR = { greed: 36, sloth: 42.25, envy: 42, lust: 37, pride: 41, gluttony: 48, wrath: 0 } satisfies Record<SinCurioScene, number>;
 const OPENING_X = { greed: 29, sloth: 32, envy: 31, lust: 35, pride: 33, gluttony: 29, wrath: 31 } satisfies Record<SinCurioScene, number>;
 
 /** Composites the unit's actual idle rig over its character-free room. */
 export function SinRoomArt({ sin, tile = false, backdrop, opening = false }: {
   sin: SinCurioScene; tile?: boolean; backdrop?: string; opening?: boolean;
 }) {
-  const room = opening ? openingLairPlate(sin) : backdrop ?? ROOMS[`../../assets/npcs/sin-room-empty-${sin}.webp`];
+  const regional = !opening && !backdrop ? regionalSinPlate(sin) : undefined;
+  const room = opening ? openingLairPlate(sin) : backdrop ?? regional?.art ?? ROOMS[`../../assets/npcs/sin-room-empty-${sin}.webp`];
   if (!room) return <span className="sin-room-art" data-sin-room={sin}
     data-sin-tile={tile || undefined} data-sin-original="" aria-hidden="true">
     <ProgressiveImg src={SIN_SCENES[sin].art} alt="" className="sin-room-plate"
@@ -49,12 +50,13 @@ export function SinRoomArt({ sin, tile = false, backdrop, opening = false }: {
   const { x, floor, lift, scale, shadow } = PLACEMENT[sin];
   const rig = !tile && sin !== 'greed' && sin !== 'wrath';
   const style: CSSProperties & Record<`--sin-${string}`, string> = {
-    '--sin-x': (opening ? OPENING_X[sin] : x) + '%', '--sin-floor-depth': (opening ? OPENING_FLOOR[sin] : floor) / 100 + '', '--sin-lift': lift + 'cqh',
+    '--sin-x': (opening ? OPENING_X[sin] : regional?.x ?? x) + '%', '--sin-floor-depth': (opening ? OPENING_FLOOR[sin] : regional ? 100 - regional.y : floor) / 100 + '', '--sin-lift': lift + 'cqh',
     '--sin-scale': scale * SCALE_UP + '%', '--sin-shadow-size': shadow + 'cqh',
     '--sin-alpha-padding': ALPHA_PADDING[sin][rig ? 1 : 0] + '',
+    ...(regional && { '--sin-cover-depth': regional.cover + 'cqw', '--sin-stage-width': 2 * (100 - regional.x) + 'cqw' }),
   };
   return <span className="sin-room-art" data-sin-room={sin} data-sin-tile={tile || undefined}
-    data-sin-backdrop={opening ? 'opening' : backdrop ? 'forge' : undefined} style={style} aria-hidden="true">
+    data-sin-region={!!regional || undefined} data-sin-backdrop={opening ? 'opening' : backdrop ? 'forge' : undefined} style={style} aria-hidden="true">
     <ProgressiveImg src={room} alt="" className="sin-room-plate" loading={tile ? 'lazy' : 'eager'} decoding="async" />
     {shadow > 0 && <span className="sin-room-shadow" />}
     {sin === 'sloth' && !tile && !backdrop &&

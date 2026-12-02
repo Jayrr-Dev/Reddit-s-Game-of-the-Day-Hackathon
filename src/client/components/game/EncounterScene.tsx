@@ -22,10 +22,12 @@ export function EncounterScene({ title, kicker = 'Encounter', art, description, 
 export function EncounterImage({ src, alt = '' }: {src:string;alt?:string}) {
   return <ProgressiveImg src={src} alt={alt} className="encounter-image" />;
 }
-export function EncounterChoice({ label, detail, onClick, disabled, autoFocus }: {
-  label:string; detail?:string; onClick:()=>void; disabled?:boolean; autoFocus?:boolean;
+export function EncounterChoice({ label, detail, icon, onClick, disabled, autoFocus }: {
+  label:string; detail?:string; icon?:ReactNode; onClick:()=>void; disabled?:boolean; autoFocus?:boolean;
 }) {
-  return <button type="button" className="encounter-choice" onClick={onClick} disabled={disabled} autoFocus={autoFocus}>
+  return <button type="button" className="encounter-choice" data-choice-icon={icon ? '' : undefined}
+    onClick={onClick} disabled={disabled} autoFocus={autoFocus}>
+    {icon && <span className="encounter-choice-icon" aria-hidden="true">{icon}</span>}
     <strong>{label}</strong>{detail && <span>{detail}</span>}
   </button>;
 }

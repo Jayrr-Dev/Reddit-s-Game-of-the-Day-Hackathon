@@ -2,10 +2,10 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { PANDORA_RUN_COPY, type PandoraRunEffect } from '../../../shared/game/pandora';
 import { MAX_CARRY_CARDS, type CarryCard } from '../../../shared/game/carryCards';
 import { isUniqueInDeck } from '../../../shared/game/unique';
-import { getCard } from '../../../shared/game/cards';
+import { ENDLESS_CLASS_TYPES } from '../../../shared/game/endlessDraft';
 import { createCombatant } from '../../../shared/game/combatant';
 import type { PlayerBuild } from '../../../shared/game/playerBuild';
-import { starterNames, starterDeck, signatures, type StarterName } from '../../../shared/game/starters';
+import { starterNames, starterDeck, type StarterName } from '../../../shared/game/starters';
 import type { RingShopResponse } from '../../../shared/types/api';
 import { apiClient } from '../../lib/apiClient';
 import { getVolume, subscribeVolume } from '../../lib/gameAudio';
@@ -14,7 +14,7 @@ import { localBuild } from '../../lib/playerBuild';
 import { Button } from '../ui/Button';
 import { MenuBackButton } from '../ui/MenuBackButton';
 import { CarryBagDialog } from './CarryBagDialog';
-import { ClassFrame, ClassSelectionCheck } from './ClassFrame';
+import { ClassPresentation } from './ClassFrame';
 import './classPicker.css';
 import { PileDialog } from './combat/PileDialog';
 
@@ -61,18 +61,15 @@ export function StarterPicker({ accountId, starting, onBack, onConfirm, loadTest
   },[accountId,retry,loadTestShop]);
   return <main className="starter-picker">
     <MenuBackButton onClick={onBack} disabled={starting} />
-    <header className="starter-header"><h1>Choose your starter deck</h1>
+    <header className="starter-header"><h1>Choose your class</h1>
     {!loading && cursed && <p className="starter-curse" role="status"><strong>Cursed: {PANDORA_RUN_COPY[pending].title}</strong><span>{PANDORA_RUN_COPY[pending].detail.replace('your next conquest', 'this run')}</span></p>}
   </header>
     {loading ? <p>Loading decks…</p> : error ? <div role="alert">Could not load your saved decks. <Button variant="menu" onClick={()=>setRetry(retry+1)}>Retry</Button></div> :
-    <div className="starter-grid">{starterNames.map(name=>{
+    <div className="starter-grid" aria-label="Campaign classes">{starterNames.map(name=>{
       const selected=build.selected===name;
       return <article key={name} className="starter-option class-pick" data-class={name} data-selected={selected}>
         <button type="button" className="starter-select" aria-pressed={selected} aria-label={'Select '+name} disabled={starting} onClick={()=>setBuild({...build,selected:name})}>
-          <ClassFrame name={name} />
-          <span className="starter-art" data-style={name} aria-hidden="true"/>
-          <span className="starter-copy"><strong>{name}</strong><small>{getCard(signatures[name]).name}</small></span>
-          {selected && <ClassSelectionCheck />}
+          <ClassPresentation name={name} focus={ENDLESS_CLASS_TYPES[name]} cards={build.decks[name] ?? starterDeck(name)} selected={selected} />
         </button>
         <Button variant="menu" disabled={starting} aria-label={'Inspect '+name+' deck'} onClick={()=>setInspect(name)}>Inspect</Button>
       </article>;

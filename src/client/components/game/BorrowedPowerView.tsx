@@ -3,6 +3,7 @@ import { borrowedBenefit, borrowedPrice, type BorrowedPower } from '../../../sha
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
 import { ModalDialog } from '../ui/ModalDialog';
+import { BorrowedPowerArt, powerPlate } from './BorrowedPowerArt';
 import './borrowedPower.css';
 
 /** Show the full benefit and price before the player commits a choice. */
@@ -12,13 +13,22 @@ export function BorrowedPowerChoices({ powers, caption, onPick, onBack }: {
   const [selected, setSelected] = useState<number>();
   return <main className="run-results results-layout borrowed-power-view" aria-label="Choose a Borrowed Power">
     <header><h1>Borrowed Power</h1><p className="mt-2 text-sm text-ink-muted">{caption}</p></header>
-    <div className="borrowed-options">
-      {powers.map((power, index) => <button className="borrowed-option" key={index} type="button"
-        aria-pressed={selected === index} data-power-rarity={power.rarity} onClick={() => setSelected(index)}>
-        <span>{power.rarity}</span>
-        <strong>{borrowedBenefit(power)}</strong>
-        {borrowedPrice(power) && <small>{borrowedPrice(power)}</small>}
-      </button>)}
+    <div className="borrowed-power-cards" aria-label="Available powers">
+      {powers.map((power, index) => {
+        const plate = powerPlate(power);
+        const price = borrowedPrice(power);
+        return <button className="borrowed-power-card" key={index} type="button"
+          aria-pressed={selected === index} data-power-rarity={power.rarity} data-frame={plate.frame}
+          onClick={() => setSelected(index)}>
+          <span className="borrowed-power-card-top">{power.rarity}</span>
+          <BorrowedPowerArt plate={plate}/>
+          <span className="borrowed-power-copy">
+            <span>{plate.name}</span>
+            <strong>{borrowedBenefit(power)}</strong>
+            {price && <small>{price}</small>}
+          </span>
+        </button>;
+      })}
     </div>
     <div className={'results-actions' + (onBack ? '' : ' draft-primary')}>
       <Button variant="menuPrimary" disabled={selected === undefined}

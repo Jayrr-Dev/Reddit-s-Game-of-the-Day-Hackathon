@@ -16,13 +16,13 @@ export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onActio
   const continuing = area.battle + 1 < area.battles.length ? area.approach !== undefined ? 'Face boss' : area.battles[area.battle + 1]?.villageStage === 'patrol' ? 'Village Patrol' : 'Next battle'
     : area.site.kind === 'capital' && isLastRegion(run.stop) ? 'Finish conquest' : 'Leave area';
   const finalArea = area.site.kind === 'capital' && isLastRegion(run.stop);
-  return <LocalAreaMap key={area.battle} mapToolbar={mapToolbar} site={area.site} heading={finalArea ? PURGATORY_ARENA_TITLE : area.site.name} battles={area.battles} interaction={{
+  return <LocalAreaMap key={area.battle} mapToolbar={mapToolbar} restRoom={area.restRoom} mapShops bonusShopRegion={run.bonusShopRegion} site={area.site} heading={finalArea ? PURGATORY_ARENA_TITLE : area.site.name} battles={area.battles} interaction={{
     battle: area.battle,
     ...(area.approach !== undefined && { approach: area.approach }),
     visited: areaVisitedRooms(explored, phase.visited),
-    onVisit: room => onAction({ type: 'areaCamp', choice: 'explore', room, chooseReward:true, eventLibrary:true }),
+    onVisit: room => onAction({ type: 'areaCamp', choice: 'explore', room, chooseReward:true, eventLibrary:true, shopMap:true, worldStock:true, curatedEvents:true }),
   }} roomEvent={event} roomCard={roomCard} onRoomCardChoice={take => onAction({type:'roomReward',take})} passage={{ label: continuing, kind: area.battle + 1 < area.battles.length ? 'next' : 'exit',
-    onProceed: () => onAction({ type: 'areaCamp', choice: 'continue' }) }} branchSeed={{ dailyKey: run.dailyKey, stop: run.stop, attempt: run.attempt, version: area.branchRules ?? run.conquestVersion }} currentRoom={areaVisitedRooms(explored, phase.visited).at(-1)}>
+    onProceed: () => onAction({ type: 'areaCamp', choice: 'continue', shopMap:true }) }} branchSeed={{ dailyKey: run.dailyKey, stop: run.stop, attempt: run.attempt, version: area.branchRules ?? run.conquestVersion }} currentRoom={areaVisitedRooms(explored, phase.visited).at(-1)}>
     {run.localMaps && !area.branchRules && (run.conquestVersion ?? 0) < 7 && <small className="local-area-fork-hint">
       New skirmish routes start at the next area. This area's saved paths stay fixed.
     </small>}

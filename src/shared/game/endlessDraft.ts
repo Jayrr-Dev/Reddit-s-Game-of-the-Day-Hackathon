@@ -29,6 +29,7 @@ export const ENDLESS_CLASS_TYPES: Record<StarterName, readonly [CardType, CardTy
 };
 export type DraftOffer = { name?: StarterName; cards: readonly CardId[] };
 export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterName;
+  cardChoiceBonus?: 1;
   pandora?: 'revealing' | 'opened' | 'deferred';
   refreshesUsed?: number; roundRefresh?: number; powerPicks?: Partial<Record<DraftPowerStage, number>> };
 
@@ -76,6 +77,7 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
       (value.pandora === 'revealing' || value.pandora === 'opened' || value.pandora === 'deferred'))) &&
     (!('refreshesUsed' in value) || validCounter(value.refreshesUsed, ENDLESS_DRAFT_REFRESHES)) &&
     (!('roundRefresh' in value) || validCounter(value.roundRefresh, ENDLESS_DRAFT_REFRESHES)) &&
+    (!('cardChoiceBonus' in value) || value.cardChoiceBonus === 1) &&
     (!('powerPicks' in value) || validPowerPicks(value.powerPicks)) &&
     (value.cards.length === 0 || (value.cards.length >= ENDLESS_DRAFT_PACK_SIZE &&
       value.cards.length <= ('starter' in value ? CLASS_DRAFT_SIZE : LEGACY_DRAFT_SIZE))) &&
@@ -89,6 +91,7 @@ export function endlessDraftOffers(day: string, draft: EndlessDraft): DraftOffer
   if (count >= size) return [];
   const seed = hashSeed(day + ':endless-draft:v1:' + draft.number + ':' + count);
   if (!count) return [...OPENERS];
+  const offerCount = OFFER_COUNT + (draft.cardChoiceBonus ?? 0);
 
   // Count cards, including the three-card class pack. Refreshes stay in the same pool.
   const rarePick = (count + 1) % RARE_PICK_INTERVAL === 0 || (!draft.starter && count === size - 1);
@@ -101,27 +104,27 @@ export function endlessDraftOffers(day: string, draft: EndlessDraft): DraftOffer
     return card.rarity === 'common' || card.rarity === 'uncommon';
   });
   const available = rarePick || pool.length >= OFFER_COUNT ? pool : eligible;
-  let offers = weightedDraftCards(seed, available, draft.starter);
+  let offers = weightedDraftCards(seed, available, offerCount, draft.starter);
   for (let refresh = 1; refresh <= (draft.roundRefresh ?? 0); refresh++) {
     const fresh = available.filter(id => !offers.includes(id));
     if (!fresh.length) break;
-    const changed = weightedDraftCards(hashSeed(seed + ':refresh:' + refresh), fresh, draft.starter);
-    const unchanged = weightedDraftCards(hashSeed(seed + ':fill:' + refresh), offers, draft.starter);
-    offers = [...changed, ...unchanged].slice(0, OFFER_COUNT);
+    const changed = weightedDraftCards(hashSeed(seed + ':refresh:' + refresh), fresh, offerCount, draft.starter);
+    const unchanged = weightedDraftCards(hashSeed(seed + ':fill:' + refresh), offers, offerCount, draft.starter);
+    offers = [...changed, ...unchanged].slice(0, offerCount);
   }
   return offers.map(id => ({ cards: [id] }));
 }
 
 /** Each offer is distinct; lower-priority card types remain possible. */
-function weightedDraftCards(seed: number, available: CardId[], starter?: StarterName): CardId[] {
-  if (!starter) return pickDistinct(seed, available, OFFER_COUNT)[0];
+function weightedDraftCards(seed: number, available: CardId[], offerCount: number, starter?: StarterName): CardId[] {
+  if (!starter) return pickDistinct(seed, available, offerCount)[0];
   const [main, secondary] = ENDLESS_CLASS_TYPES[starter];
   let weighted = available.map(id => {
     const type = getCard(id).type;
     return { item: id, weight: type === main ? 3 : type === secondary ? 1.5 : 1 };
   });
   let current = seed;
-  return Array.from({ length: Math.min(weighted.length, OFFER_COUNT) }, () => {
+  return Array.from({ length: Math.min(weighted.length, offerCount) }, () => {
     const [id, next] = pickWeighted(current, weighted);
     current = next;
     weighted = weighted.filter(entry => entry.item !== id);

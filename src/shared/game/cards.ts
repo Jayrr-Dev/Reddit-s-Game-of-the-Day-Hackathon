@@ -58,10 +58,10 @@ const poison = (amount: number, target: 'one' | 'all' = 'one'): CardEffect => ({
   amount,
   target,
 });
-const bleed = (amount: number): CardEffect => ({
+const bleed = (amount: number, target: 'one' | 'all' = 'one'): CardEffect => ({
   kind: 'bleed',
   amount,
-  target: 'one',
+  target,
 });
 const shock = (amount: number, target: 'one' | 'all' = 'one'): CardEffect => ({
   kind: 'shock',
@@ -144,6 +144,7 @@ export type CardTraits = {
   /** Out of the pool (see CardDef.retired). */
   retired?: boolean;
   trainingOnly?: true;
+  questOnly?: true;
 };
 const REMOVES: CardTraits = { keywords: ['remove'] };
 /** Limited uses per fight; the last play removes the card from that battle. */
@@ -178,7 +179,7 @@ const card = (
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, edge, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, hpCost, hpCostPercent, momentumBonus, repeatAfterPlay, retired, trainingOnly }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, edge, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, hpCost, hpCostPercent, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
@@ -203,10 +204,14 @@ const card = (
   ...(uses ? { uses } : {}),
   ...(fixedUses && { fixedUses }),
   ...(trainingOnly && { trainingOnly }),
+  ...(questOnly && { questOnly }),
   ...(retired ? { retired } : {}),
   reach: REACHING_TYPES.has(type),
   targets,
 });
+
+const SIN_REWARD: CardTraits = { questOnly: true, keywords: ['unique'] };
+const SIN_ONE_USE: CardTraits = { ...SIN_REWARD, ...ONE_USE, keywords: ['unique', 'exhaust'] };
 
 const decksetExpansion = createDecksetExpansion(card);
 
@@ -800,6 +805,25 @@ export const CARDS = {
   improvisedShot: card('Improvised Shot', 'range', 1, 'uncommon', [hit(9), draw(1)]),
   shiverVolley: card('Shiver Volley', 'range', 2, 'legendary', [hit(3, 5), { kind: 'frost', amount: 6, target: 'one' }], { retired: true }),
 
+  // SIN CARD SET: one Epic and one Legendary per quest line.
+  sinGreedEpic: card('Gilded Advance', 'utility', 1, 'epic', [guard(7), energy(1)], SIN_ONE_USE),
+  sinGreedLegendary: card("King's Ransom", 'utility', 1, 'legendary', [energy(3), { kind: 'strained', amount: 2 }], SIN_ONE_USE),
+  sinSlothEpic: card('Stone Sleep', 'defend', 2, 'epic', [guard(13), { kind: 'protect', tier: 1, turns: 2 }], SIN_REWARD),
+  sinSlothLegendary: card('Still as Stone', 'defend', 3, 'legendary', [guard(12)], { ...SIN_ONE_USE, lastingTurns: 3 }),
+  sinEnvyEpic: card('Green Hunger', 'curse', 2, 'epic', [poison(9)], SIN_REWARD),
+  sinEnvyLegendary: card('Mirror of Want', 'curse', 3, 'legendary', [poison(8, 'all')], SIN_ONE_USE),
+  sinPrideEpic: card("King's Challenge", 'melee', 2, 'epic', [hit(14), guard(8)], { ...SIN_REWARD, ...SHARP }),
+  sinPrideLegendary: card('Above All', 'melee', 4, 'legendary', [hitAll(10, 3)], { ...SIN_ONE_USE, ...SHARP }),
+  sinLustEpic: card('Silken Hex', 'curse', 2, 'epic', [bleed(7), weaken(2)], SIN_REWARD),
+  sinLustLegendary: card('Scarlet Promise', 'curse', 3, 'legendary', [bleed(8, 'all')], SIN_ONE_USE),
+  sinGluttonyEpic: card('Hungry Maw', 'curse', 2, 'epic', [hex(6), { kind: 'heal', amount: 8, percentMaxHp: true }], SIN_REWARD),
+  sinGluttonyLegendary: card('Devour the Feast', 'magic', 3, 'legendary', [
+    { kind: 'damage', amount: 8, hits: 1, target: 'one', fromAfflictions: true, consumeAfflictions: true },
+    { kind: 'heal', amount: 15, percentMaxHp: true },
+  ], SIN_ONE_USE),
+  sinWrathEpic: card('Red Verdict', 'melee', 2, 'epic', [hit(15), bleed(5)], { ...SIN_REWARD, ...SHARP }),
+  sinWrathLegendary: card('Ruin Unbound', 'magic', 4, 'legendary', [hitAll(16), burn(8, 'all')], { ...SIN_ONE_USE, ...FIRE }),
+
   ...decksetExpansion.cards,
 } as const satisfies Record<string, CardDef>;
 
@@ -902,7 +926,7 @@ export const hasKeyword = (id: CardId, keyword: CardKeyword): boolean =>
  * three-row flag off).
  */
 export const isCardInPlay = (id: CardId): boolean =>
-  !getCard(id).retired &&
+  !getCard(id).retired && !getCard(id).questOnly &&
   CARDS[id].effects.every(
     (effect) =>
       effect.kind !== 'imbue' ||

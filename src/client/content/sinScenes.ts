@@ -44,3 +44,25 @@ const LAIRS = import.meta.glob<string>('../assets/npcs/sin-lair-empty-*.webp', {
 export function openingLairPlate(sin: SinCurioScene): string | undefined {
   return LAIRS[`../assets/npcs/sin-lair-empty-${sin}.webp`];
 }
+
+// --- EARTHSIDE CURIO SHOPS ---
+const REGIONAL_PLATES = import.meta.glob<string>('../assets/npcs/sin-region-*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
+
+// Stage coordinates are measured from the generated art, with y measured from its top edge.
+const REGIONAL_STAGE = {
+  greed: { x: 73, y: 89, cover: 56.28 },
+  sloth: { x: 73, y: 91, cover: 56.28 },
+  envy: { x: 73, y: 88, cover: 56.28 },
+  pride: { x: 72, y: 88, cover: 56.28 },
+  gluttony: { x: 67, y: 84, cover: 40 },
+  lust: { x: 68, y: 83, cover: 40 },
+} satisfies Record<Exclude<SinCurioScene, 'wrath'>, { x: number; y: number; cover: number }>;
+
+/** Resolve an Earthside shop without changing the opening lair or secret arena. */
+export function regionalSinPlate(sin: SinCurioScene) {
+  if (sin === 'wrath') return undefined;
+  const art = REGIONAL_PLATES[`../assets/npcs/sin-region-${sin}.webp`];
+  return art ? { art, ...REGIONAL_STAGE[sin] } : undefined;
+}

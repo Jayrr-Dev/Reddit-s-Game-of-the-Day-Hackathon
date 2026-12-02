@@ -22,9 +22,9 @@
 .class-pick .starter-tick { z-index: 3; inset: .42rem .42rem auto auto; width: 1.42rem; height: 1.42rem; background: none; border: 0; color: var(--class-ink); filter: drop-shadow(0 1px 2px #100912); pointer-events: none; }
 .endless-draft .endless-packs { width: min(100%, 70rem); max-width: none; gap: clamp(.45rem, 1.35vw, 1.05rem); }
 .endless-draft .endless-pack { display: flex; flex-direction: column; text-align: left; min-width: 0; }
-.endless-draft .endless-pack .starter-art { width: 100%; height: auto; aspect-ratio: 1.28; min-height: 0; max-height: min(26vh, 15rem); border-bottom: 1px solid var(--class-ink); }
-.endless-draft .endless-pack .starter-copy { padding: .65rem .72rem .8rem; align-content: start; gap: .24rem; width: 100%; }
-.endless-draft .endless-pack .starter-copy > strong { font-size: clamp(1.14rem, 2.45vw, 1.8rem); line-height: 1.13; }
+:is(.endless-draft .endless-pack, .starter-picker .starter-select) .starter-art { width: 100%; height: auto; aspect-ratio: 1.28; min-height: 0; max-height: min(26vh, 15rem); border-bottom: 1px solid var(--class-ink); }
+:is(.endless-draft .endless-pack, .starter-picker .starter-select) .starter-copy { padding: .65rem .72rem .8rem; align-content: start; gap: .24rem; width: 100%; }
+:is(.endless-draft .endless-pack, .starter-picker .starter-select) .starter-copy > strong { font-size: clamp(1.14rem, 2.45vw, 1.8rem); line-height: 1.13; }
 .class-pick-focus { color: var(--class-ink); font-size: .69rem; font-weight: 775; letter-spacing: .05em; text-transform: uppercase; }
 .class-pick-blurb { margin: .12rem 0 .3rem; color: #ebdcca; font-size: .81rem; line-height: 1.33; }
 .class-pick-pack { display: grid; gap: .15rem; padding-top: .4rem; border-top: 1px solid #e4bd8e49; color: #efdfc7; font-size: .72rem; line-height: 1.3; }
@@ -33,8 +33,23 @@
 .endless-draft .draft-primary .oak-menu-button { white-space: nowrap; }
 @media (max-width: 635px) {
   .endless-draft .endless-packs { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .endless-draft .endless-pack .starter-art { max-height: 108px; }
-  .endless-draft .endless-pack .starter-copy { padding: .43rem .5rem .55rem; }
+  :is(.endless-draft .endless-pack, .starter-picker .starter-select) .starter-art { max-height: 108px; }
+  :is(.endless-draft .endless-pack, .starter-picker .starter-select) .starter-copy { padding: .43rem .5rem .55rem; }
   .class-pick-blurb { font-size: .72rem; }
   .class-pick-emblem { width: 1.55rem; height: 1.55rem; }
+}
+
+/* Keep the campaign's Inspect action independent from choosing a class. */
+.starter-picker .starter-grid {
+  justify-self: center;
+  width: min(100%, 70rem);
+  gap: clamp(.45rem, 1.35vw, 1.05rem);
+  align-items: stretch;
+  padding: .2rem;
+}
+.starter-picker .starter-select { flex: 1; text-align: left; display: flex; flex-direction: column; min-width: 0; }
+.class-pick-pack > span > small { font-size: inherit; color: var(--class-ink); }
+.starter-picker footer.starter-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+@media (max-width: 635px) {
+  .starter-picker .starter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
 }

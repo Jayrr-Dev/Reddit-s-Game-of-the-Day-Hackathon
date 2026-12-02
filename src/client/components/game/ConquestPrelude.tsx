@@ -288,7 +288,7 @@ export function ConquestMap({
     onEnter={() => onChoose(active.option)}
     onLeave={() => { setVaultArrival(false); setLocalOpen(false); setSelected(undefined); }} />;
   if (localOpen && active && site && localBattles) return withHud(<LocalAreaMap site={site} battles={currentArea?.battles ?? localBattles}
-    clearedThrough={lastWin} practiceCleared={practiceCleared}
+    clearedThrough={lastWin} practiceCleared={practiceCleared} mapShops bonusShopRegion={runControls?.run.bonusShopRegion}
     mapToolbar={mapToolbar}
     {...(selected && { branchSeed: { dailyKey: runControls && !exploring ? runControls.run.dailyKey : worldSeed, stop: selected.at,
       attempt: runControls && !exploring ? runControls.run.attempt : 0,

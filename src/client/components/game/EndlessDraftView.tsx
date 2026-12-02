@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { getCard } from '../../../shared/game/cards';
 import { ENDLESS_CLASS_TYPES, ENDLESS_DRAFT_REFRESHES, endlessDraftOffers, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { playSound } from '../../lib/gameAudio';
 import type { StarterName } from '../../../shared/game/starters';
 import { Button } from '../ui/Button';
 import { CardView } from './CardView';
 import { DraftedCardRow } from './DraftedCardRow';
-import { CLASS_PLAYSTYLE, ClassFrame, ClassSelectionCheck } from './ClassFrame';
+import { ClassPresentation } from './ClassFrame';
 import './endlessDraft.css';
 import './classPicker.css';
 
@@ -27,15 +26,7 @@ function OpeningPack({ offer, chosen, onSelect }: { offer: DraftOffer; chosen: b
   const types = ENDLESS_CLASS_TYPES[offer.name];
   return <button type="button" className="starter-option starter-select class-pick endless-pack" data-class={offer.name} data-selected={chosen}
     aria-pressed={chosen} aria-label={offer.name + ' class'} onClick={onSelect}>
-    <ClassFrame name={offer.name} />
-    <span className="starter-art" data-style={offer.name} aria-hidden="true" />
-    <span className="starter-copy">
-      <strong>{offer.name}</strong>
-      <span className="class-pick-focus">{types.join(' · ')}</span>
-      <span className="class-pick-blurb">{CLASS_PLAYSTYLE[offer.name].line}</span>
-      <span className="class-pick-pack"><span className="class-pick-pack-label">Starting cards</span>{offer.cards.map(id => <span key={id}>{getCard(id).name}</span>)}</span>
-    </span>
-    {chosen && <ClassSelectionCheck />}
+    <ClassPresentation name={offer.name} focus={types} cards={offer.cards} selected={chosen} />
   </button>;
 }
 
@@ -66,7 +57,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     {count === 0 ? <div className="endless-packs" aria-label="Daily Run classes">
       {offers.map((offer, index) => <OpeningPack key={offer.name} offer={offer}
         chosen={index === selected} onSelect={() => { setSelected(index); if (offer.name) onPreviewClass(offer.name); }} />)}
-    </div> : !complete && <div className="endless-draft-offers" data-tooltip-size="large" aria-label="Card choices">
+    </div> : !complete && <div className="endless-draft-offers" data-expanded={offers.length > 3 || undefined} data-tooltip-size="large" aria-label="Card choices">
       {offers.map((offer, index) => {
         const id = offer.cards[0];
         return id && <CardView key={id} cardId={id} selected={index === selected}
