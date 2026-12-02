@@ -13,6 +13,16 @@ import { MapTrail } from './MapTrail';
 import { CurioLandmark } from './CurioLandmark';
 import { VAULT_CACHE_ID } from '../../../shared/game/vaultCaches';
 
+/** Paint buildings beside their route stops; the authored pin coordinates never move. */
+function roadsideFacade(node: AreaMapNode, forward: boolean) {
+  const kind = node.room === REGIONAL_INN_ROOM ? 0 : node.room === REGIONAL_SMITH_ROOM ? 1 : node.room ?? 0;
+  const x = node.x * 8;
+  const y = node.y * 4.2;
+  if (!forward) return { kind, x, y: y - 10 };
+  const side = kind === 2 ? -1 : 1;
+  return { kind, x: Math.max(48, Math.min(749, x + side * 59)), y: y - 13 };
+}
+
 /** Fixed village services remain reachable; only the separate side expeditions exclude one another. */
 export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: readonly AreaMapNode[]; name: string; selected?: AreaMapNode | undefined; routeEdges?: ReturnType<typeof villageRouteLayout>['edges'] }) {
   const id = useId();
@@ -108,9 +118,10 @@ export function VillagePlan({ nodes, name, selected, routeEdges }: { nodes: read
       return <g className="village-expedition" key={node.id} data-active={selected?.fork === node.fork && selected?.room === node.room || undefined} data-closed={node.closed || undefined}><path className="village-side-path-edge" d={path}/><path className="village-side-path" d={path}/><path className="village-trail-guide" d={path} vectorEffect="non-scaling-stroke" /></g>;
     })}
     {steps.map(({ node, x, y }) => <circle key={node.id} className="village-doorstep" cx={x} cy={y} r="3.7" />)}
-    {services.map(node => <VillageFacade key={node.id} kind={node.room === REGIONAL_INN_ROOM ? 0 : node.room === REGIONAL_SMITH_ROOM ? 1 : node.room ?? 0} closed={routeEdges ? node.closed : undefined} x={node.x*8 - (routeEdges && node.room === 1 ? 2 : 0)} y={node.y*4.2-10}/>)}
+    {services.map(node => <VillageFacade key={node.id} {...roadsideFacade(node, !!routeEdges)} closed={routeEdges ? node.closed : undefined} />)}
     {nodes.filter(node => node.kind === 'curio' && (node.fork !== undefined || node.id === VAULT_CACHE_ID)).map(node => <CurioLandmark key={node.id}
-      type={node.destination?.heal ? 'healer' : 'cache'} x={node.x*8} y={node.y*4.2-(node.id === VAULT_CACHE_ID ? 0 : 12)} closed={node.closed} />)}
+      type={node.destination?.heal ? 'healer' : 'cache'} x={node.x * 8 + (!routeEdges ? 0 : node.id === VAULT_CACHE_ID ? 43 : node.x < 50 ? -43 : 43)}
+      y={node.y * 4.2 + (routeEdges && node.id === VAULT_CACHE_ID ? 100 : -12)} closed={node.closed} />)}
     {(routeEdges ? [{x:96,y:224},{x:709,y:219},{x:269,y:357},{x:541,y:350}] : [{x:267,y:106},{x:573,y:111},{x:269,y:358},{x:551,y:348}]).map((point,index) => <VillageFacade key={index} {...point} kind={0} small/>)}
     {[{x:76,y:392},{x:778,y:171},{x:740,y:376},{x:331,y:67},{x:528,y:73},{x:771,y:274}]
       .filter(({x,y}) => !nodes.some(node => node.kind === 'curio' && Math.abs(node.x * 8 - x) < 56 && Math.abs(node.y * 4.2 - y) < 55))
