@@ -129,6 +129,7 @@ import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSetti
 // --- TYPES ---
 export type CombatViewProps = {
   artifacts?: readonly import('../../../shared/game/hellArtifacts').RunArtifactId[] | undefined;
+  standaloneArtifacts?: boolean;
   tutorialCue?: { selector: string; label: string };
   allowCombatAction?: (action: RunAction) => boolean;
   onPileClosed?: (pile: CardBrowserView) => void;
@@ -308,6 +309,7 @@ const PlayerBar = ({
 /** Renders one fight. */
 export const CombatView = ({
   artifacts,
+  standaloneArtifacts = false,
   combat: realCombat,
   character,
   onRespec,
@@ -925,7 +927,7 @@ export const CombatView = ({
           runBuff={combat.borrowedPowers?.length ? <BorrowedPowerBuff powers={combat.borrowedPowers} /> : undefined} />
         {/* BATTLEFIELD (fills the space between the plate and the band) */}
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <AtlasArtifacts artifacts={artifacts} />
+          <AtlasArtifacts artifacts={artifacts} standalone={standaloneArtifacts} />
           <ScrambleNotice combat={combat} />
           <BattlefieldView
             bossEntrance={bossEntrance}
@@ -1083,7 +1085,7 @@ export const CombatView = ({
           : tutorialCue)} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet deck={deck} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
+        <BattleCharacterSheet deck={deck} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} standaloneArtifacts={standaloneArtifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
       )}
       {openPile && (
         <PileDialog

@@ -1,9 +1,12 @@
+import { HELL_CURSE_RULES, HELL_RELIC_RULES, hellCurseRule } from './hellArtifactRelics.ts';
+import { equipmentValue } from './equipmentCatalog.ts';
+import { addGuard, guardAmount } from './combatant.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HELL_GIFT_POOLS, HELL_HOST_IDS, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, pickHellHost } from './hellArtifacts.ts';
+import { HELL_GIFT_POOLS, HELL_HOST_IDS, hellGiftCards, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, pickHellHost } from './hellArtifacts.ts';
 import { getCard, isCardInPlay } from './cards.ts';
 import { canOpenHexBox, createRun, greedCanTake, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
-import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
+import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
 import { isShopRingId } from './ringShop.ts';
 import { goldRewardFor } from './gold.ts';
@@ -152,4 +155,85 @@ void test("Gilded Dividend boosts earned Gold and House Advantage keeps one extr
   assert.equal(extra.phase.kind, "reward");
   assert.equal(extra.phase.offers.length, normal.phase.offers.length + 1);
   assert.deepEqual(extra.phase.offers.slice(0, -1), normal.phase.offers);
+});
+
+/** Current starts opt into the three new lanes; old profiles keep their old rolls. */
+const currentRun = (id: string) => create(id, 0, HELL_RELICS_CONQUEST_VERSION);
+
+void test('new runs show independent Artifacts, one two-sided Curse and untouched card lane', () => {
+  const sampled = new Set<string>();
+  for (let i = 0; i < 180; i++) {
+    const seed = 'hell-curserules:' + i;
+    const [artifact, curse, card] = hellGiftOffers(seed, [], [], true, true);
+    assert.ok(artifact && artifact.effect !== 'card' && !hellCurseRule(artifact.id));
+    assert.ok(curse && hellCurseRule(curse.id));
+    assert.ok(card?.effect === 'card');
+    assert.ok(!isShopRingId(artifact.id));
+    assert.deepEqual(hellGiftOffers(seed, ['vr-a017','vr-a007','vr-r047','vr-a014','vr-a020','vr-a035','vr-r009','vr-r053','vr-a029',
+      'vr-r010','vr-a010','vr-a011','vr-a001','vr-a026','vr-a002','vr-a012','vr-a030'], [], true, true).map(gift => gift.id),
+      [artifact.id, curse.id, card.id]);
+    sampled.add(curse.id);
+  }
+  assert.deepEqual(sampled, new Set(Object.keys(HELL_CURSE_RULES)));
+});
+
+void test('standalone relics bind their own rules without inventory or slot changes', () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 1200 && seen.size < Object.keys(HELL_RELIC_RULES).length; i++) {
+    const profile = 'standalone-relic-' + i;
+    const gift = hellGiftOffers(DAY + ':' + profile, [], [], true, true)[0];
+    const rule = gift && hellRelicRule(gift.id);
+    if (!gift || !rule || seen.has(gift.id)) continue;
+    const run = currentRun(profile);
+    const result = runReducer(run, { type: 'chooseStop', option: 0, hellArtifact: gift.id });
+    assert.deepEqual(result.artifacts, [gift.id]);
+    assert.deepEqual(result.character.inventory, run.character.inventory);
+    assert.deepEqual(result.character.equipment.rings, run.character.equipment.rings);
+    assert.equal(result.character.equipment.amulet, run.character.equipment.amulet);
+    assert.deepEqual(result.character.equipment.artifactRule, { kind: rule.kind, value: rule.value });
+    assert.equal(equipmentValue(result.character.equipment, rule.kind), equipmentValue(run.character.equipment, rule.kind) + rule.value);
+    if (rule.kind === 'maxHp') {
+      assert.equal(result.maxHp, run.maxHp + rule.value);
+      assert.equal(result.hp, run.hp + rule.value);
+    }
+    seen.add(gift.id);
+  }
+  assert.deepEqual(seen, new Set(Object.keys(HELL_RELIC_RULES)));
+});
+
+void test('Ravenous Curse multiplies all positive final Guard gains by 0.75 without affecting v15', () => {
+  const current = hellGiftStats(['gluttony-appetite'], true);
+  assert.deepEqual(current, { shieldPercent: -25, afflictionDamagePercent: 25 });
+  assert.deepEqual(hellGiftStats(['gluttony-appetite']), { shieldFlat: -1, afflictionDamagePercent: 25 });
+  assert.deepEqual(hellGiftStats(['greed-credit'], true), { accuracyPercent: -5 });
+  assert.deepEqual(hellGiftRewardBonuses(['greed-credit'], true), { battleGoldPercent: 50 });
+  const run = currentRun('guard-curse');
+  const battle = runReducer(run, { type: 'chooseStop', option: 0 });
+  assert.equal(battle.phase.kind, 'combat');
+  const base = battle.phase.combat.player;
+  const ordinary = { ...base, equipment: { ...battle.character.equipment, amulet: 'vr-a002' },
+    statuses: { ...base.statuses, reinforce: 3 } };
+  const cursed = { ...ordinary, borrowedStats: current! };
+  assert.ok(guardAmount(12, ordinary) > 12);
+  assert.equal(guardAmount(12, cursed), Math.floor(guardAmount(12, ordinary) * .75));
+  assert.equal(addGuard(cursed, 8).guard - cursed.guard, 6);
+});
+
+void test('Sloth rolls varied Frost or direct Guard card choices and protects them for the run', () => {
+  const sampled = new Set<string>();
+  for (let i = 0; i < 160; i++) {
+    const seed = 'sloth-card-' + i;
+    if (pickHellHost(seed) !== 'sloth') continue;
+    const gift = hellGiftOffers(seed, [], [], true, true)[2];
+    assert.ok(gift?.effect === 'card' && gift.cards.length);
+    assert.ok(gift.cards.some(id => ['rare', 'epic', 'legendary'].includes(getCard(id).rarity)));
+    for (const id of gift.cards) {
+      const card = getCard(id);
+      assert.ok(card.element === 'ice' || card.effects.some(effect => effect.kind === 'guard' || effect.kind === 'frost'));
+      sampled.add(id);
+    }
+  }
+  assert.deepEqual(sampled, new Set(['iceBenny','keepTheGate','cryobomb','steelReprisal']));
+  assert.deepEqual(hellGiftCards(['sloth-cloak']), ['oathOfStone']);
+  assert.deepEqual(hellGiftCards(['sloth-cloak'], true), ['steelReprisal']);
 });

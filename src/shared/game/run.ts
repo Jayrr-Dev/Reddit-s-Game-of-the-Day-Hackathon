@@ -23,8 +23,8 @@ import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, all
 // ===================================================================
 
 import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
-import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
-import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
+import { GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { combatantBonuses } from './combatant.ts';
@@ -312,7 +312,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const first = battle.waves[area.wave]!;
   const combat = startCombat({
     hp: state.hp, maxHp: state.maxHp, deck: state.deck,
-    borrowedStats: hellGiftStats(state.artifacts),
+    borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     traits: state.character.traits, equipment: state.character.equipment,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
@@ -358,7 +358,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
   }
   const combat = startCombat({
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
-    borrowedStats: hellGiftStats(state.artifacts),
+    borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
     legacyArcaneFocus: !state.spoilsFive,
     legacyElementalScaling: (state.conquestVersion ?? 0) < ELEMENTAL_HIT_CONQUEST_VERSION,
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
@@ -492,7 +492,7 @@ const settleCombat = (
   const bossCardRarity = (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION
     ? battle?.finish === 'region-boss' ? 'legendary' : battle?.finish === 'location-boss' ? 'epic' : undefined
     : undefined;
-  const spoils = hellGiftRewardBonuses(state.artifacts);
+  const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
   const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0);
   const offers = bossCardRarity
     ? rollBossCardOffers(rewardSeed, bossCardRarity, regionIndexOf(state.stop), {
@@ -1061,12 +1061,12 @@ function remapImbues(imbues: CopyImbues, kept: readonly number[]): CopyImbues {
 export function greedCanTake(state: RunState, index: number): boolean {
   const card = state.deck[index];
   return state.phase.kind === 'greed-bargain' && !state.promisedToGreed && !!card &&
-    state.deck.length > 1 && !state.carriedCards?.includes(card) && !hellGiftCards(state.artifacts).includes(card);
+    state.deck.length > 1 && !state.carriedCards?.includes(card) && !hellGiftCards(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION).includes(card);
 }
 
 /** Keep the deck playable and only seal cards outside combat. */
 export function canOpenHexBox(state: RunState, index?: number): boolean {
-  const giftCards = hellGiftCards(state.artifacts);
+  const giftCards = hellGiftCards(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
   return !state.sealedHexCard && state.deck.length > 1 && (state.phase.kind === 'route' || state.phase.kind === 'area-camp') &&
     (index === undefined ? state.deck.some(card => !giftCards.includes(card))
       : state.deck[index] !== undefined && !giftCards.includes(state.deck[index]));
@@ -1092,14 +1092,32 @@ export const applyCharacterAction = (
   }
 };
 
+/** Apply the standalone rule without adding equipment or consuming a slot. */
+function bindHellRelic(state: RunState, rule: NonNullable<ReturnType<typeof hellRelicRule>>): RunState {
+  const { kind, value } = rule;
+  const previous = state.character;
+  const equipment = { ...previous.equipment, artifactRule: { kind, value } };
+  const character = { ...previous, equipment };
+  if (kind !== 'maxHp') return { ...state, character };
+  const health = traitHealth(state.hp, state.maxHp, previous.traits, character,
+    previous.highestVigor ?? previous.traits.vigor, state.baseMaxHp, previous.traitNodes, previous.highestVigorHp,
+    state.borrowedHp, previous.highestEquipmentHpBonus, equipmentValue(previous.equipment, 'maxHp'),
+    bossPassiveTrade(previous.equipment, 'maxHpPercent'));
+  character.highestEquipmentHpBonus = Math.max(previous.highestEquipmentHpBonus ?? 0, equipmentValue(equipment, 'maxHp'));
+  return { ...state, character, ...health };
+}
+
 /** Treat the selected starter gift as a seeded, run-only reward. */
 function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
   if (!isHellArtifact(id) || state.artifacts?.length) return state;
-  const artifact = getRunArtifact(id);
+  const standalone = (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
+  const artifact = getRunArtifact(id, standalone);
   const artifacts = [...(state.artifacts ?? []), id];
   if ('effect' in artifact) {
     if (artifact.effect === 'card') return { ...state, artifacts, deck: [...state.deck, ...artifact.cards] };
     if (artifact.effect === 'item') {
+      const relic = hellRelicRule(id);
+      if (relic && standalone) return bindHellRelic({ ...state, artifacts }, relic);
       return { ...state, artifacts, character: { ...state.character,
         inventory: [...state.character.inventory, ...ringInventory([artifact.item])] } };
     }
@@ -1178,7 +1196,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       if (action.hellArtifact) {
         const themed = (state.conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION;
         if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck,
-          (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION)
+          (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION)
           .some(gift => gift.id === action.hellArtifact))) return state;
         if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }
@@ -1247,7 +1265,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       const battle = state.area?.battles[state.area.battle];
       const rewardSeed = stopSeed(state.dailyKey, state.area ? 'reward-reroll:area:' + state.area.battle : 'reward-reroll', state.stop);
       const source = phase.source ?? 'horde';
-      const spoils = hellGiftRewardBonuses(state.artifacts);
+      const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
       const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0);
       const offers = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
         ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {

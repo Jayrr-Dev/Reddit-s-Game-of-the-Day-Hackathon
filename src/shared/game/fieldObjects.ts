@@ -2,7 +2,7 @@ import { equipmentValue } from './equipmentCatalog.ts';
 import type { CardDef, Combatant, CombatState, HeroAttackType, HeroUnit, MeleeEdge } from './types.ts';
 import type { CardId } from './cards.ts';
 import { activeRows, cellsOf, combatRowOf, drawColumnOf, isAloft, isAnchored, isCellOpen, isPinned, preferredRow, rowDepth, rowShifted, type Cell } from './battlefield.ts';
-import { addGuard, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, takeHit } from './combatant.ts';
+import { addResolvedGuard, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, takeHit } from './combatant.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
@@ -480,7 +480,7 @@ function inCryobombBlast(unit: HeroUnit, bands: readonly CryobombBlastBand[]) {
 function pulseIceWard(state: CombatState, object: FieldObject): CombatState {
   const triggerLeft = object.hitsRemaining - 1;
   const guardGranted = iceWardGuard(state.player);
-  const player = guardGranted > 0 ? addGuard(state.player, guardGranted) : state.player;
+  const player = guardGranted > 0 ? addResolvedGuard(state.player, guardGranted) : state.player;
   return { ...state, player, fieldExplosions: [...(state.fieldExplosions ?? []).slice(-9), {
     uid: object.uid, slot: object.slot, kind: triggerLeft === 0 ? 'iceWard' : 'iceWardPulse', triggerLeft,
     ...(guardGranted > 0 && { guardGranted }),

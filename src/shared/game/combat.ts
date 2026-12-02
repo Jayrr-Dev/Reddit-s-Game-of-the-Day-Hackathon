@@ -63,6 +63,7 @@ import { healEffectBase, starterEquipment } from './character.ts';
 import { cardCost, cardHpPayment, hitsPerPlay, getCard, type CardId } from './cards.ts';
 import {
   addGuard,
+  addResolvedGuard,
   addStatus,
   afflictionAmount,
   elementalStacks,
@@ -1567,7 +1568,7 @@ const applyCardEffect = (
     case 'guard': {
       const flat = (state.equipmentResolution?.guard ? 0 : equipmentValue(state.player.equipment, 'guard')) - (equipmentSignatureKinds(state, cardDef).includes('bulwark') ? 2 : 0);
       const amount = guardAmount(effect.amount + flat, state.player, guardRepeats);
-      return { ...state, equipmentResolution: { ...state.equipmentResolution, guard: true }, player: addGuard(state.player, amount) };
+      return { ...state, equipmentResolution: { ...state.equipmentResolution, guard: true }, player: addResolvedGuard(state.player, amount) };
     }
     case 'protect':
       return { ...state, player: castCardProtection(state.player, 0, effect.tier, effect.turns) };

@@ -13,6 +13,7 @@ const STATS = {
   afflictionDamagePercent: ['Affliction damage', '%'],
   accuracyPercent: ['Accuracy', '%'],
   shieldFlat: ['Guard gained', ''],
+  shieldPercent: ['Guard gained', '%'],
   healingPercent: ['Healing', '%'],
   startingEnergy: ['Energy per turn', ''],
   cardsPerTurn: ['Draw per turn', ''],

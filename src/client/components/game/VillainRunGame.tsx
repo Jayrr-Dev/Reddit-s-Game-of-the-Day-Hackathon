@@ -4,6 +4,7 @@
 // input as a RunAction; this component never changes game state itself.
 // ===================================================================
 
+import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { playSound } from '../../lib/gameAudio';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -101,6 +102,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           hasFollowingWave={!!(battle && area && area.wave + 1 < battle.waves.length)}
           wavePending={area?.wavePending === true || !!area?.respite}
           artifacts={run.artifacts}
+          standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION}
           character={run.character}
           runStats={run.stats}
           deck={run.deck}
@@ -316,7 +318,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           onOpenCharacter={() => { setDismissedLevel(levelKey); setShowCharacter('deck'); }} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet initialPage={showCharacter} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
+        <BattleCharacterSheet initialPage={showCharacter} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
       )}
     </div>
   );

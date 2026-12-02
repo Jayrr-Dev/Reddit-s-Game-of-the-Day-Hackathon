@@ -75,7 +75,8 @@ export type CharacterState = {
   highestVigor?: number;
   ringProgress: RingProgress;
   inventory: Item[];
-  equipment: { rings: (string | null)[]; amulet: string | null; broken?: string[]; charges?: Record<string, number> };
+  equipment: { rings: (string | null)[]; amulet: string | null; broken?: string[]; charges?: Record<string, number>;
+    artifactRule?: import('./hellArtifactRelics.ts').HellRelicRule };
 };
 
 export type Equipment = CharacterState['equipment'];
@@ -720,7 +721,7 @@ export function healingAmount(
 export function withBorrowedStats(stats: ReturnType<typeof characterBonuses>, bonuses?: BorrowedStats) {
   if (!bonuses) return stats;
   for (const key of Object.keys(bonuses)) {
-    if (!isBorrowedStat(key, bonuses)) continue;
+    if (!isBorrowedStat(key, bonuses) || key === 'shieldPercent') continue; // Applied to final Guard gains.
     const bonus = bonuses[key] ?? 0;
     stats[key] += bonus;
   }

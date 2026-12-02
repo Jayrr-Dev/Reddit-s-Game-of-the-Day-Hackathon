@@ -1,23 +1,24 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
-import { HELL_ARTIFACTS, getRunArtifact, hellGiftOffers, type HellArtifactId } from '../../../shared/game/hellArtifacts';
+import { HELL_ARTIFACTS, hellGiftOffers, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 import type { CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
 import { ArtifactIllustration } from './ArtifactIllustration';
 import { EquipmentRules } from './EquipmentRules';
 import { hellGiftArt, HellGiftSeal } from './HellGiftSeal';
+import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import './hellGiftOffers.css';
 
 type Offer = (typeof HELL_ARTIFACTS)[number] | ReturnType<typeof hellGiftOffers>[number];
 type Item = NonNullable<ReturnType<typeof equipmentItem>>;
-type Preview = { cards: readonly CardId[] } | { gift: HellArtifactId; item?: Item | undefined };
+type Preview = { cards: readonly CardId[] } | { gift: HellArtifactId; item?: Item | undefined; offer: Offer; curse?: true };
 
 /** Read the same card or equipment definition the player will actually receive. */
-export function previewFor(offer: Offer): Preview {
+export function previewFor(offer: Offer, standalone = false): Preview {
   if ('cards' in offer) return { cards: offer.cards };
   if ('card' in offer) return { cards: [offer.card] };
-  const item = 'item' in offer ? equipmentItem(offer.item) : undefined;
-  return { gift: offer.id, item };
+  const item = !standalone && 'item' in offer ? equipmentItem(offer.item) : undefined;
+  return { gift: offer.id, item, offer, ...(standalone && hellCurseRule(offer.id) && { curse: true }) };
 }
 
 /** Only explicit costs and removal conditions are marked as drawbacks. */
@@ -43,9 +44,9 @@ export function GiftObject({ preview }: { preview: Preview }) {
     </div> : <div className="hell-gift-preview-item">
       <ArtifactIllustration id={preview.gift} className="hell-gift-preview-art" size={96} />
       <div>
-        <strong>{hellGiftArt[preview.gift][0]}</strong>
-        <p>{preview.item ? preview.item.rarity + ' ' : ''}Artifact</p>
-        {preview.item ? <EquipmentRules id={preview.item.id} sectioned /> : <GiftEffects offer={getRunArtifact(preview.gift)} />}
+        <strong>{preview.curse ? preview.offer.name : hellGiftArt[preview.gift][0]}</strong>
+        <p>{preview.curse ? 'Curse' : preview.item ? preview.item.rarity + ' Artifact' : 'Artifact'}</p>
+        {preview.item ? <EquipmentRules id={preview.item.id} sectioned /> : <GiftEffects offer={preview.offer} />}
       </div>
     </div>;
 }
@@ -57,8 +58,8 @@ function GiftPreview({ id, name, preview }: { id: string; name: string; preview:
 }
 
 /** Pointer and keyboard can explore gifts; clicking pins the preview and selects the offer. */
-export function HellGiftOffers({ offers, themed, selected, onSelect }: {
-  offers: readonly Offer[]; themed: boolean; selected: HellArtifactId | undefined;
+export function HellGiftOffers({ offers, themed, standalone = false, selected, onSelect }: {
+  offers: readonly Offer[]; themed: boolean; standalone?: boolean; selected: HellArtifactId | undefined;
   onSelect: (id: HellArtifactId) => void;
 }) {
   const prefix = useId();
@@ -86,8 +87,9 @@ export function HellGiftOffers({ offers, themed, selected, onSelect }: {
 
   return <ul className="sin-artifact-list" ref={list}>
     {offers.map(offer => {
-      const [name] = hellGiftArt[offer.id];
-      const preview = previewFor(offer);
+      const curse = standalone && hellCurseRule(offer.id);
+      const name = curse ? offer.name : hellGiftArt[offer.id][0];
+      const preview = previewFor(offer, standalone);
       const object = 'gift' in preview;
       const open = active === offer.id;
       const id = prefix + '-' + offer.id;
@@ -111,7 +113,7 @@ export function HellGiftOffers({ offers, themed, selected, onSelect }: {
             setPinned(current => current !== offer.id ? offer.id : undefined);
           }}>
           <span className="sin-artifact-icon" style={{ color: offer.color }}>{object ? <ArtifactIllustration id={offer.id} className="hell-gift-object-thumb" size={29} /> : <HellGiftSeal gift={offer.id} />}</span>
-          <span><strong>{name}{themed && <span className="sin-artifact-kind">{object ? "Artifact" : "Card"}</span>}</strong>
+          <span><strong>{name}{themed && <span className="sin-artifact-kind">{curse ? 'Curse' : object ? 'Artifact' : 'Card'}</span>}</strong>
             <GiftEffects offer={offer} /></span>
         </button>
         {open && <GiftPreview id={id} name={name} preview={preview} />}

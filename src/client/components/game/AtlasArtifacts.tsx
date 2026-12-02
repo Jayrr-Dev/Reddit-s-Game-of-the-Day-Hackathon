@@ -5,27 +5,28 @@ import { ModalDialog } from '../ui/ModalDialog';
 import { ArtifactIllustration } from './ArtifactIllustration';
 import { GiftEffects, GiftObject, previewFor } from './HellGiftOffers';
 import { HellGiftSeal, hellGiftArt } from './HellGiftSeal';
+import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import './atlasArtifacts.css';
 
 /** Show the real run-owned gifts, including a selected gift before the first area commits it. */
-export function AtlasArtifacts({ artifacts }: { artifacts?: readonly RunArtifactId[] | undefined }) {
+export function AtlasArtifacts({ artifacts, standalone = false }: { artifacts?: readonly RunArtifactId[] | undefined; standalone?: boolean }) {
   const [inspected, setInspected] = useState<RunArtifactId>();
-  const artifact = inspected ? getRunArtifact(inspected) : undefined;
-  const preview = artifact ? previewFor(artifact) : undefined;
+  const artifact = inspected ? getRunArtifact(inspected, standalone) : undefined;
+  const preview = artifact ? previewFor(artifact, standalone) : undefined;
   const close = () => setInspected(undefined);
   if (!artifacts?.length) return null;
   return <aside className="atlas-artifacts" aria-label="Run-only artifacts">
     <ul>{artifacts.map(id => {
-      const item = getRunArtifact(id);
-      const object = previewFor(item);
-      const [name] = hellGiftArt[id];
+      const item = getRunArtifact(id, standalone);
+      const object = previewFor(item, standalone);
+      const name = standalone && hellCurseRule(id) ? item.name : hellGiftArt[id][0];
       return <li key={id}><button type="button" onClick={() => setInspected(id)} aria-haspopup="dialog" aria-label={'Inspect ' + name}>
         {'gift' in object
           ? <ArtifactIllustration id={id} className="atlas-artifact-object" size={26} />
           : <span className="sin-artifact-icon" style={{ color: item.color }}><HellGiftSeal gift={id} /></span>}
       </button><span className="atlas-artifact-tooltip" aria-hidden="true">{name}</span></li>;
     })}</ul>
-    {artifact && <ModalDialog title={hellGiftArt[artifact.id][0]} onDismiss={close}
+    {artifact && <ModalDialog title={standalone && hellCurseRule(artifact.id) ? artifact.name : hellGiftArt[artifact.id][0]} onDismiss={close}
       actions={<Button variant="menu" className="col-span-2" onClick={close} autoFocus>Close</Button>}>
       <div className="atlas-artifact-inspection">
         {!preview && <span className="sin-artifact-icon" style={{ color: artifact.color }}><HellGiftSeal gift={artifact.id} /></span>}

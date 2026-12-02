@@ -896,21 +896,29 @@ export const guardAmount = (
   applications = 1
 ): number => {
   const { shieldPercent, shieldFlat } = combatantBonuses(owner);
-  return Math.max(0,
-    Math.floor((base * (100 + shieldPercent)) / 100) +
-    Math.floor(shieldFlat / applications) +
-    buffedAmount(owner, owner.statuses.reinforce)
-  );
+  const ordinary = Math.max(0, Math.floor((base * (100 + shieldPercent)) / 100) +
+    Math.floor(shieldFlat / applications) + buffedAmount(owner, owner.statuses.reinforce));
+  return scaleGuardGain(owner, ordinary);
 };
 
-/** Adds guard. */
-export const addGuard = <T extends Combatant>(
+/** The run curse scales all positive gains after ordinary Guard bonuses. */
+const scaleGuardGain = (target: Combatant, amount: number): number => {
+  const percent = target.borrowedStats?.shieldPercent ?? 0;
+  return percent && amount > 0 ? Math.floor(amount * Math.max(0, 100 + percent) / 100) : amount;
+};
+
+/** Apply an amount already scaled by guardAmount. */
+export const addResolvedGuard = <T extends Combatant>(
   target: T,
   amount: number
 ): T => ({
   ...target,
   guard: target.guard + amount,
 });
+
+/** Grant a non-card amount without replaying ordinary Guard bonuses. */
+export const addGuard = <T extends Combatant>(target: T, amount: number): T =>
+  addResolvedGuard(target, scaleGuardGain(target, amount));
 
 /** Adds stacks of a status. */
 export const addStatus = <T extends Combatant>(

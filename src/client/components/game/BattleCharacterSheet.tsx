@@ -21,10 +21,11 @@ type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' |
   training?: boolean;
   runStats?: RunStats | undefined;
   artifacts?: readonly RunArtifactId[] | undefined;
+  standaloneArtifacts?: boolean;
 };
 
 /** Run character sheet plus the Profile and Inventory tabs. */
-export const BattleCharacterSheet = ({ deck, artifacts, training = false, runStats, ...sheet }: Props) => {
+export const BattleCharacterSheet = ({ deck, artifacts, standaloneArtifacts = false, training = false, runStats, ...sheet }: Props) => {
   const username = useContext(PlayerName);
   const { items, discard, layout, setLayout, carryCards, setCarryCards, wins, gold, lifetimeStats } = useSavedBag();
   const { character, onAction } = sheet;
@@ -42,7 +43,7 @@ export const BattleCharacterSheet = ({ deck, artifacts, training = false, runSta
         <>
           <ProfileStrip username={username} wins={wins} gold={gold} />
           <ProfileStats level={character.level} vitals={sheet.vitals} cards={deck.length} run={runStats} totals={lifetimeStats} practice={training} />
-          <RunArtifacts artifacts={artifacts} />
+          <RunArtifacts artifacts={artifacts} standalone={standaloneArtifacts} />
         </>
       }
       deck={

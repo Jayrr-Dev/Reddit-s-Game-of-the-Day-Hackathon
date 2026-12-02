@@ -2,6 +2,7 @@ import { getCard, type CardId } from './cards.ts';
 import { equipmentItem, type ProductionEquipmentId } from './equipmentCatalog.ts';
 import { hashSeed, pickOne, shuffle } from './rng.ts';
 import type { BorrowedStat, BorrowedStats } from './borrowedPowers.ts';
+import { hellCurseRule, HELL_RELIC_RULES, type HellRelicId } from './hellArtifactRelics.ts';
 
 export const HELL_ARTIFACTS = [
   { id: 'ember-heart', name: 'Ember Heart', detail: '+10 max HP, up to the health cap.', icon: 'heart', color: '#ee9174' },
@@ -124,9 +125,9 @@ export type RunArtifactId = HellArtifactId;
 export type RunArtifact = (LegacyGift | ThemedGift) & { kind: 'artifact'; duration: 'run' };
 
 /** Artifact definitions live outside permanent items and the Album. */
-export function getRunArtifact(id: RunArtifactId): RunArtifact {
+export function getRunArtifact(id: RunArtifactId, standalone = false): RunArtifact {
   const artifact = ALL_THEMED_GIFTS.find(entry => entry.id === id) ?? HELL_ARTIFACTS.find(entry => entry.id === id)!;
-  return { ...artifact, kind: 'artifact', duration: 'run' };
+  return { ...(standalone && 'effect' in artifact ? standaloneGift(artifact) : artifact), kind: 'artifact', duration: 'run' };
 }
 
 export const isHellArtifact = (value: unknown): value is HellArtifactId =>
@@ -144,12 +145,33 @@ export function hellGiftCategory(artifact: LegacyGift | ThemedGift): OfferCatego
 }
 
 /** Roll distinct, eligible gifts from the host’s nine options. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true): readonly ThemedGift[] {
-  const eligible = HELL_GIFT_POOLS[pickHellHost(seed)].filter(gift =>
+/** Update UI text while retaining each gift's stable ID and legacy effect shape. */
+function standaloneGift(gift: ThemedGift): ThemedGift {
+  const curse = hellCurseRule(gift.id);
+  if (curse && gift.effect === 'buff') return { ...gift, name: curse.name, detail: curse.detail };
+  if (gift.id === 'sloth-cloak') return { ...gift, name: getCard('steelReprisal').name, cards: ['steelReprisal'] };
+  if (gift.effect === 'item') return { ...gift, detail: gift.detail.replace(/^Equip for /, '').replace(/^Equip: every /, 'Every ') };
+  return gift;
+}
+
+/** The relic effect is drawn from the independent pool, not permanent gear. */
+export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RULES, id) ? HELL_RELIC_RULES[id as HellRelicId] : undefined;
+
+/** Roll three distinct gifts without changing legacy order or eligibility. */
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false): readonly ThemedGift[] {
+  const pool = HELL_GIFT_POOLS[pickHellHost(seed)];
+  const eligible = (standalone ? pool.map(standaloneGift) : pool).filter(gift =>
     (expandedGreed || gift.effect !== 'spoils') &&
-    (gift.effect !== 'item' || !ownedItems.includes(gift.item)) &&
+    (standalone || gift.effect !== 'item' || !ownedItems.includes(gift.item)) &&
     (gift.effect !== 'card' || gift.cards.every(card => !deck.includes(card))));
   const [ordered] = shuffle(hashSeed('conquest-gift:' + seed), eligible);
+  if (standalone) {
+    const artifact = ordered.find(gift => gift.effect !== 'card' && !hellCurseRule(gift.id));
+    const curse = ordered.find(gift => hellCurseRule(gift.id));
+    const card = ordered.find(gift => gift.effect === 'card');
+    const picks = [artifact, curse, card].filter((gift): gift is ThemedGift => Boolean(gift));
+    return [...picks, ...ordered.filter(gift => !picks.includes(gift))].slice(0, HELL_GIFT_OFFER_COUNT);
+  }
   const visible = (['Item', 'Buff', 'Card'] as const)
     .flatMap(category => ordered.find(gift => hellGiftCategory(gift) === category) ?? []);
   return [...visible, ...ordered.filter(gift => !visible.includes(gift))].slice(0, HELL_GIFT_OFFER_COUNT);
@@ -160,20 +182,25 @@ export const hellGiftSeed = (run: { dailyKey: string; attempt: number; hellGiftK
   run.dailyKey + ':' + (run.hellGiftKey ?? run.attempt);
 
 /** Greed's reward blessings are read from the accepted run artifact, not equipment. */
-export function hellGiftRewardBonuses(artifacts: readonly HellArtifactId[] | undefined): HellGiftRewardBonuses {
+export function hellGiftRewardBonuses(artifacts: readonly HellArtifactId[] | undefined, standalone = false): HellGiftRewardBonuses {
+  const curse = standalone && artifacts?.[0] ? hellCurseRule(artifacts[0]) : undefined;
+  if (curse?.benefit.stat === 'battleGoldPercent') return { battleGoldPercent: curse.benefit.amount };
   const artifact = artifacts?.[0] ? getRunArtifact(artifacts[0]) : undefined;
   return artifact && 'effect' in artifact && artifact.effect === 'spoils' ? artifact.bonuses : {};
 }
 
 /** Supply the opening blessing to each new combat as part of the normal stat pipeline. */
-export function hellGiftStats(artifacts: readonly HellArtifactId[] | undefined): BorrowedStats | undefined {
+export function hellGiftStats(artifacts: readonly HellArtifactId[] | undefined, standalone = false): BorrowedStats | undefined {
+  const curse = standalone && artifacts?.[0] ? hellCurseRule(artifacts[0]) : undefined;
+  if (curse) return { [curse.drawback.stat]: curse.drawback.amount,
+    ...(curse.benefit.stat !== 'battleGoldPercent' && { [curse.benefit.stat]: curse.benefit.amount }) };
   const artifact = artifacts?.[0] ? getRunArtifact(artifacts[0]) : undefined;
   return artifact && 'effect' in artifact && artifact.effect === 'buff'
     ? { [artifact.stat]: artifact.amount, ...('price' in artifact && { [artifact.price.stat]: artifact.price.amount }) } : undefined;
 }
 
 /** Cards granted by the new opening gifts are restricted to the run. */
-export function hellGiftCards(artifacts: readonly HellArtifactId[] | undefined): readonly CardId[] {
-  const artifact = artifacts?.[0] ? getRunArtifact(artifacts[0]) : undefined;
+export function hellGiftCards(artifacts: readonly HellArtifactId[] | undefined, standalone = false): readonly CardId[] {
+  const artifact = artifacts?.[0] ? getRunArtifact(artifacts[0], standalone) : undefined;
   return artifact && 'effect' in artifact && artifact.effect === 'card' ? artifact.cards : [];
 }

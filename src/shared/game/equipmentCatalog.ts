@@ -1815,12 +1815,12 @@ export const isProductionEquipmentId = (id: unknown): id is ProductionEquipmentI
 const PENDING_RULES = new Set<string>();
 export const implementedEquipment = EQUIPMENT_CATALOG.filter(item => item.implemented && !('lootEligible' in item && item.lootEligible === false) && (!('modifier' in item) || !PENDING_RULES.has(item.modifier.kind)));
 /** Sum one named rule over equipped items, ignoring designs that are not live yet. */
-export function equipmentValue(equipment: { rings: readonly (string | null)[]; amulet: string | null } | undefined, kind: string): number {
+export function equipmentValue(equipment: Pick<Equipment, 'amulet' | 'artifactRule'> & { rings: readonly (string | null)[] } | undefined, kind: string): number {
   return equipment ? [...equipment.rings, equipment.amulet].reduce<number>((sum,id) => {
     const item = equipmentItem(id);
     if (item && 'modifiers' in item) return sum + item.modifiers.reduce<number>((part, modifier) => part + (modifier.kind === kind ? modifier.value : 0), 0);
     return sum + (item && 'modifier' in item && item.modifier?.kind === kind ? item.modifier.value : 0);
-  },0) : 0;
+  }, equipment.artifactRule?.kind === kind ? equipment.artifactRule.value : 0) : 0;
 }
 
 /** Spend exceptional gear for this run and free its slot after its effect. */

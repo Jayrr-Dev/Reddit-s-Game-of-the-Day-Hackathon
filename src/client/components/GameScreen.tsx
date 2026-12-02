@@ -1,3 +1,4 @@
+import { HELL_RELICS_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 // ===================================================================
 // GAME SCREEN (INLINE IN THE POST)
 // Loads the day, then hands off to the session: title screen -> run ->
@@ -78,7 +79,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
       <p>The current run will be replaced. Your profile and earned rewards will be kept.</p>
     </ConfirmDialog>}
     {profile?.id && canOpenHexBox(run) && <HexBoxControl runId={profile.id} actions={actions} deck={run.deck}
-      blocked={hellGiftCards(run.artifacts)} found={run.foundHexBox === true} onSeal={act} />}
+      blocked={hellGiftCards(run.artifacts, (run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION)} found={run.foundHexBox === true} onSeal={act} />}
   </MapExpansionScope.Provider>;
   const onMainMenu = () => setIsPlaying(false);
   const [choosing, setChoosing] = useState(false);
