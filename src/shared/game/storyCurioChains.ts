@@ -1,4 +1,6 @@
 import { SEVENTH_BREATH_CHAIN } from './storyCurioSeventhBreath.ts';
+import { WINTER_STOREHOUSE_CHAIN } from './storyCurioWinterStorehouse.ts';
+import { STOPS_PER_REGION } from './rules.ts';
 import type { AreaSite } from './conquestAreas.ts';
 import type { StoryCurio } from './storyCurios.ts';
 import { SECOND_BASIN_CHAIN } from './storyCurioChainSecondBasin.ts';
@@ -8,7 +10,7 @@ export const STORY_CURIO_CHAIN_MIN_VERSION = 52;
 
 export type StoryCurioChainChoice = 0 | 1 | 2;
 type ChainEdge = { kind: 'end' } | { kind: 'pending'; stageId: string; stops?: number };
-type ChainStage = { event: StoryCurio; sites?: readonly string[]; siteKinds?: readonly AreaSite['kind'][]; choices: Readonly<Partial<Record<StoryCurioChainChoice, ChainEdge>>> };
+type ChainStage = { event: StoryCurio; sites?: readonly string[]; siteKinds?: readonly AreaSite['kind'][]; regionStep?: number; choices: Readonly<Partial<Record<StoryCurioChainChoice, ChainEdge>>> };
 export type ChainDefinition = {
   id: string;
   expireOnRegionExit?: true;
@@ -25,7 +27,7 @@ export type StoryCurioChains = {
 };
 
 // --- AUTHORING ---
-const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN];
+const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN, WINTER_STOREHOUSE_CHAIN];
 export const STORY_CURIO_CHAIN_ENTRIES = definitions.map(chain => chain.entry.event);
 const entries = new Map<string, StoryCurioChainRef>();
 const stages = new Map<string, ChainStage>();
@@ -77,9 +79,10 @@ export function storyCurioChainEntry(id: string, state: StoryCurioChains | undef
 }
 
 /** Only registered chain stages may narrow normal Curio eligibility by authored site name or map. */
-export function storyCurioChainPermitsSite(id: string, site: Pick<AreaSite, 'name' | 'map' | 'kind'>): boolean {
+export function storyCurioChainPermitsSite(id: string, site: Pick<AreaSite, 'name' | 'map' | 'kind'>, stop?: number): boolean {
   const stage = stages.get(id);
-  return (!stage?.siteKinds || stage.siteKinds.includes(site.kind)) &&
+  return (stage?.regionStep === undefined || (stop !== undefined && (stop - 1) % STOPS_PER_REGION === stage.regionStep)) &&
+    (!stage?.siteKinds || stage.siteKinds.includes(site.kind)) &&
     (!stage?.sites || stage.sites.includes(site.name) || stage.sites.includes(site.map));
 }
 
@@ -101,7 +104,7 @@ export function pendingStoryCurioChain(state: StoryCurioChains | undefined, stop
     const event = storyCurioChainStageEvent(ref.stageId);
     return !!event && stageOwners.get(ref.stageId) === ref.chainId && !state.closed.includes(ref.chainId) &&
       stop >= ref.earliestStop && version >= (event.since ?? 0) && (!event.region || event.region === regionName) &&
-      (ref.lockedRegion === undefined || ref.lockedRegion === region) && storyCurioChainPermitsSite(ref.stageId, site);
+      (ref.lockedRegion === undefined || ref.lockedRegion === region) && storyCurioChainPermitsSite(ref.stageId, site, stop);
   });
   return next && { chainId: next.chainId, stageId: next.stageId };
 }

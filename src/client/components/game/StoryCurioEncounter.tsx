@@ -78,7 +78,7 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
     if (action.type === 'storyCurioChoice' && action.choice === 'continue') {
       const current = run.phase.kind === 'area-camp' && run.phase.storyCurio;
       const next = current && run.storyCurioChains?.pending.find(pending => pending.chainId === current.chain?.chainId);
-      if (!current || !current.result || !next) { onClose(); return; }
+      if (!current || !current.result || !next || run.hp <= 0) { onClose(); return; }
       // Simulate arrival at the next eligible Curio in this temporary Dev run only.
       setRun(state => ({ ...state, stop: next.earliestStop, phase: { kind: 'area-camp', explored: 1,
         storyCurio: { id: next.stageId, chain: { chainId: next.chainId, stageId: next.stageId } } } }));

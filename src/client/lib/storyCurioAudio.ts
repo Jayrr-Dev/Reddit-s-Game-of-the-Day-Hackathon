@@ -34,6 +34,9 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'plan-world-summit-the-seventh-breath': ['cervielSeal'],
+  'plan-glacier-march-the-winter-storehouse': ['frostShatter', 'magicIce'],
+  'curio-the-winter-storehouse-thawed': ['bucketSplash'],
+  'curio-the-winter-storehouse-unstable': ['frostShatter'],
   'curio-the-seventh-breath-skywalk': ['cleansePowerUp', 'buffMajor'],
   'curio-wet-mortar-verdict': ['remove'], 'curio-the-unfiled-footprint': ['remove'],
   'uncommon-gilded-lowlands-a-rent-for-the-rain': [undefined, 'remove'],

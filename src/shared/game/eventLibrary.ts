@@ -191,7 +191,7 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
   })),
 ];
 
-type CurioContext = { site: AreaSite; finaleSite?: boolean; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true;
+type CurioContext = { site: AreaSite; stop?: number; finaleSite?: boolean; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true;
   /** Rising odds: weighted draws favor rarities that have been missed. */
   rarityMisses?: RarityMisses };
 type CurioDraw = { id: string; room: RoomEvent; rarity: EventRarity };
@@ -206,7 +206,7 @@ function eligibleCurios(context: CurioContext, seen: readonly string[], curated:
   return (curated ? EVENT_LIBRARY : LEGACY_CURIO_EVENTS).flatMap(entry => {
     const curio = entry.curio;
     const legacyMatchGirl = entry.id === MATCH_GIRL_ID && (context.version ?? 0) < GLACIER_MATCH_GIRL_CONQUEST_VERSION;
-    if (!curio || !storyCurioChainPermitsSite(entry.id, context.site) || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
+    if (!curio || !storyCurioChainPermitsSite(entry.id, context.site, context.stop) || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
       || (curio.siteName && curio.siteName !== context.site.name) || (curio.outsideFinale && context.finaleSite)
       || (!legacyMatchGirl && curio.region && curio.region !== context.regionName && curio.alternateRegion !== context.regionName) || ((cooldown || curio.once) && visited.has(entry.id))
       || (curio.source === 'curio' && context.fromRest)) return [];

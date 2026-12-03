@@ -1278,7 +1278,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const risingRarity = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION;
     const rarityMisses = state.eventRarityMisses ?? NO_RARITY_MISSES;
     const curioContext = {
-        site: area.site, finaleSite: area.site.kind === 'capital' && isLastRegion(state.stop), ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true as const }),
+        site: area.site, stop: state.stop, finaleSite: area.site.kind === 'capital' && isLastRegion(state.stop), ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true as const }),
         regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region),
         ...(state.conquestVersion && { version: state.conquestVersion }),
         ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true as const }),
@@ -1454,7 +1454,7 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
       ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
        eligibleStoryCurioCardRewards(storyCurioUtilityFilter(state, option.effect.rarity)).length === 0)) return false;
   if (option.cost?.kind === 'gold') return sinCurioGold(state) >= option.cost.amount;
-  if (option.cost?.kind === 'hp') return state.hp > storyCurioHpCost(state.maxHp, option.cost.amount);
+  if (option.cost?.kind === 'hp') return option.cost.lethal ? state.hp > 0 : state.hp > storyCurioHpCost(state.maxHp, option.cost.amount);
   return true;
 }
 
@@ -1470,7 +1470,7 @@ export function resolveStoryCurio(
   const { phase } = state;
   if (phase.kind !== 'area-camp' || !phase.storyCurio) return state;
   const { storyCurio, ...back } = phase;
-  if (storyCurio.result) return choice === 'continue' ? { ...state, phase: back } : state;
+  if (storyCurio.result) return choice === 'continue' ? (state.hp <= 0 ? finishRun(state) : { ...state, phase: back }) : state;
   if (choice === 'continue') return state;
   const chain = storyCurio.chain;
   if (chain && chain.stageId !== storyCurio.id) return state;
@@ -1518,7 +1518,7 @@ export function resolveStoryCurio(
   const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
   const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse)?.maxHpPercent ?? 0)) / 100));
   const maxHp = Math.max(1, state.maxHp + baseMaxHp - oldBase);
-  const hp = Math.min(maxHp, state.hp - hpCost + heal);
+  const hp = effect.kind === 'healFull' ? maxHp : Math.max(0, Math.min(maxHp, state.hp - hpCost + heal));
   const goldWager = effect.kind === 'goldWager' ? { stake: goldCost, gross: nextInt(
     stopSeed(state.dailyKey, 'story-curio-gold-wager-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), 100,
   )[0] < effect.chance ? effect.gross : 0 } : undefined;
