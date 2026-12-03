@@ -1,5 +1,5 @@
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from './conquestAreas.ts';
-import { finishStoryCurioFight, grantStoryCurioModifier, snapshotStoryCurioFight, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
+import { finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, snapshotStoryCurioFight, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
@@ -52,7 +52,7 @@ import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_F
 import type { HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
-import { combatantBonuses } from './combatant.ts';
+import { addResolvedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { disarmTrap, fieldWithObjects } from './fieldObjects.ts';
 import { MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
@@ -114,7 +114,7 @@ export type DraftPick = 0 | 1 | 2;
 /** A Mile Marker waiting for the player to pick one of its drafted event ids. */
 type CurioDraftScene = { room: number; options: readonly string[] };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
-export type StoryCurioScene = { id: string; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
+export type StoryCurioScene = { id: string; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; goldWager?: { stake: number; gross: number }; openingGuard?: { amount: number; fights: number }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
 export type RunPhase =
@@ -497,7 +497,9 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const secretTrial = area.site.kind === 'secret' && area.battle === 0 && !area.restAmbush;
   const heroes = area.site.kind === 'secret' && !area.restAmbush ? combat.heroes.map(markSecretRetreat) : combat.heroes;
   const sunTrial = secretTrial && area.site.secretBoss === 'holyDragon';
-  const player = secretTrial && area.site.secretBoss === 'sloth' ? shrineFrost(combat.player) : combat.player;
+  const unblessed = secretTrial && area.site.secretBoss === 'sloth' ? shrineFrost(combat.player) : combat.player;
+  const openingGuard = area.wave === 0 ? storyCurioOpeningGuardAmount(combat.player.storyCurioFight) : 0;
+  const player = openingGuard ? addResolvedGuard(unblessed, openingGuard) : unblessed;
   return { ...state, ...(battle.finish === 'region-boss' && area.wave === battle.waves.length - 1 && { facedRegionBoss: true as const }),
     area, phase: { kind: 'combat', stop: area.stop, combat: {
     ...combat, player: state.shrineBlessedFights ? { ...player, shrineDamagePercent: SHRINE_DAMAGE_BONUS } : player, heroes, waveArrival: !sunTrial,
@@ -1414,6 +1416,9 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.effect.kind === 'worldItem' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect))) return false;
   if (option.curseFamily && !storyCurioCursePool(state, option).length) return false;
+  if (option.effect.kind === 'goldWager' && (option.cost?.kind !== 'gold' || option.cost.amount <= 0 ||
+      !Number.isSafeInteger(option.effect.chance) || option.effect.chance < 1 || option.effect.chance > 100 ||
+      !Number.isSafeInteger(option.effect.gross) || option.effect.gross <= 0)) return false;
   if (option.effect.kind === 'card' && runOwnedCards(state).includes(option.effect.card)) return false;
   if (option.effect.kind === 'filteredCard' &&
       ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
@@ -1458,6 +1463,9 @@ export function resolveStoryCurio(
   const modified = effect.kind === 'timedModifier'
     ? grantRunStoryCurioModifier(state, storyCurio.id, effect.stat, effect.percent, effect.duration) : state;
   const timedModifier = effect.kind === 'timedModifier' && modified !== state ? effect : undefined;
+  const openingGuardLedger = effect.kind === 'openingGuard' ? grantStoryCurioOpeningGuard(state.storyCurioModifiers, storyCurio.id, effect.amount, effect.fights) : undefined;
+  if (effect.kind === 'openingGuard' && (!openingGuardLedger || openingGuardLedger === state.storyCurioModifiers || !openingGuardLedger.grantedSources.includes(storyCurio.id))) return state;
+  const openingGuard = effect.kind === 'openingGuard' ? { amount: effect.amount, fights: effect.fights } : undefined;
   const rewardCard = effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
     ? pickStoryCurioCardRewards(
       stopSeed(state.dailyKey, 'story-curio-utility-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
@@ -1479,16 +1487,20 @@ export function resolveStoryCurio(
   const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse)?.maxHpPercent ?? 0)) / 100));
   const maxHp = Math.max(1, state.maxHp + baseMaxHp - oldBase);
   const hp = Math.min(maxHp, state.hp - hpCost + heal);
-  const gold = effect.kind === 'gold' ? effect.amount : 0;
+  const goldWager = effect.kind === 'goldWager' ? { stake: goldCost, gross: nextInt(
+    stopSeed(state.dailyKey, 'story-curio-gold-wager-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), 100,
+  )[0] < effect.chance ? effect.gross : 0 } : undefined;
+  const gold = effect.kind === 'gold' ? effect.amount : goldWager?.gross ?? 0;
   return { ...state, ...destruction, hp, ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
     ...(gold && { storyCurioGold: (state.storyCurioGold ?? 0) + gold }),
     ...(rewardCard && { deck: [...(destruction?.deck ?? state.deck), rewardCard] }),
     ...(worldItem && { storyCurioWorldItems: [...(state.storyCurioWorldItems ?? []), { eventId: storyCurio.id, ...worldItem }] }),
     ...(timedModifier && modified.storyCurioModifiers && { storyCurioModifiers: modified.storyCurioModifiers }),
     ...(effect.kind === 'lethalRevive' && { storyCurioRevive: true as const }),
+    ...(openingGuardLedger && { storyCurioModifiers: openingGuardLedger }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
     phase: { ...back, storyCurio: { ...storyCurio, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
-      ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(worldItem && { worldItem }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
+       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(worldItem && { worldItem }), ...(goldWager && { goldWager }), ...(openingGuard && { openingGuard }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
 }
 
 function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leave' | 'continue'): RunState {

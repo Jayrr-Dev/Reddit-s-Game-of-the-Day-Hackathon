@@ -116,6 +116,9 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const worldItem = result?.worldItem;
   const item = worldItem && getItem(worldItem.item);
   const timed = result?.timedModifier;
+  const finishedChoice = result && choices[result.choice];
+  const wagerNarration = finishedChoice && finishedChoice.effect.kind === 'goldWager' && result?.goldWager?.gross === 0
+    ? finishedChoice.effect.miss : finishedChoice && finishedChoice.outcome;
   const timedReadout = timed && TIMED_REWARD_READOUT[timed.stat];
   const selection = !result && picker?.id === scene.id ? picker : undefined;
   const selecting = selection && choices[selection.choice];
@@ -129,12 +132,14 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
-      <span>{selection ? (selectCount === 1 ? 'Choose one card to destroy. This cannot be undone.' : 'Choose two cards to destroy. This cannot be undone.') : result ? choices[result.choice]?.outcome : event.speaker?.opening
+      <span>{selection ? (selectCount === 1 ? 'Choose one card to destroy. This cannot be undone.' : 'Choose two cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : event.description}
         {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
-        {result && result.gold > 0 && <> You gain <em><GoldAmount amount={result.gold}/></em>.</>}
-        {result && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
+        {result?.goldWager && <> You stake <em><GoldAmount amount={result.goldWager.stake}/></em>. {result.goldWager.gross > 0 && <>You receive <em><GoldAmount amount={result.goldWager.gross}/></em>.</>}</>}
+        {result?.openingGuard && <> <em className="encounter-readout-guard">+{result.openingGuard.amount} Guard</em> on turn one {result.openingGuard.fights === 1 ? 'of the next fight' : 'of the next ' + result.openingGuard.fights + ' fights'}.</>}
+        {result && !result.goldWager && result.gold > 0 && <> You gain <em><GoldAmount amount={result.gold}/></em>.</>}
+        {result && !result.goldWager && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
         {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
         {timed && timedReadout && <> <em className={timedReadout.className}>+{timed.percent}% {timedReadout.label}</em>{timed.duration.kind === 'run' ? ' for this run' : timed.duration.count === 1 ? ' in the next fight' : ' for the next ' + timed.duration.count + ' fights'}.</>}
@@ -170,6 +175,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     </>}
     {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
     {result && result.hp < 0 && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
+    {result?.openingGuard && <EventGainOverlay kind="guard" amount={result.openingGuard.amount} flat/>}
     {timed && timedReadout && <EventGainOverlay kind={timedReadout.kind} amount={timed.percent}/>}
     {result?.blessed && <EventGainOverlay kind="damage" amount={SHRINE_DAMAGE_BONUS}/>}
   </EncounterScene>;

@@ -2,10 +2,10 @@
 export type StoryCurioModifierStat = 'outgoingDamage' | 'magicDamage' | 'guardGained' | 'healingReceived' | 'damageAfterMovement';
 export type StoryCurioModifierDuration = { readonly kind: 'run' } |
   { readonly kind: 'fights'; readonly count: number };
-export type StoryCurioTimedModifier = {
+type StoryCurioModifierPayload = { readonly stat: StoryCurioModifierStat; readonly percent: number } |
+  { readonly stat: 'openingGuard'; readonly amount: number };
+export type StoryCurioTimedModifier = StoryCurioModifierPayload & {
   readonly sourceId: string;
-  readonly stat: StoryCurioModifierStat;
-  readonly percent: number;
   readonly expiresAtCompletedFights: number | null;
 };
 export type StoryCurioTimedModifiers = {
@@ -28,14 +28,23 @@ export function grantStoryCurioModifier(
   percent: number,
   duration: StoryCurioModifierDuration,
 ): StoryCurioTimedModifiers {
+  return grantStoryCurioModifierPayload(state, sourceId, { stat, percent }, duration);
+}
+
+export function grantStoryCurioOpeningGuard(state: StoryCurioTimedModifiers | undefined, sourceId: string, amount: number, fights: number) {
+  return grantStoryCurioModifierPayload(state, sourceId, { stat: 'openingGuard', amount }, { kind: 'fights', count: fights });
+}
+
+function grantStoryCurioModifierPayload(state: StoryCurioTimedModifiers | undefined, sourceId: string, payload: StoryCurioModifierPayload, duration: StoryCurioModifierDuration): StoryCurioTimedModifiers {
   const current = state ?? EMPTY_STORY_CURIO_MODIFIERS;
-  if (!sourceId.trim() || !Number.isSafeInteger(percent) || percent <= 0 || current.grantedSources.includes(sourceId)) return current;
+  const amount = payload.stat === 'openingGuard' ? payload.amount : payload.percent;
+  if (!sourceId.trim() || !Number.isSafeInteger(amount) || amount <= 0 || current.grantedSources.includes(sourceId)) return current;
   const expiry = duration.kind === 'run' ? null : current.completedFights + duration.count;
   if (expiry !== null && (!Number.isSafeInteger(expiry) || expiry <= current.completedFights)) return current;
   return {
     ...current,
     grantedSources: [...current.grantedSources, sourceId],
-    active: [...current.active, { sourceId, stat, percent, expiresAtCompletedFights: expiry }],
+    active: [...current.active, { sourceId, ...payload, expiresAtCompletedFights: expiry }],
   };
 }
 
@@ -61,6 +70,10 @@ export function finishStoryCurioFight(state: StoryCurioTimedModifiers, fight: St
 export function storyCurioModifierPercent(fight: StoryCurioFight | undefined, stat: StoryCurioModifierStat): number {
   return fight?.modifiers.reduce((sum, modifier) => sum + (modifier.stat === stat ? modifier.percent : 0), 0) ?? 0;
 }
+export function storyCurioOpeningGuardAmount(fight?: StoryCurioFight): number {
+  return fight?.modifiers.reduce((sum, modifier) => sum + (modifier.stat === 'openingGuard' ? modifier.amount : 0), 0) ?? 0;
+}
+
 export function scaleStoryCurioAmount(amount: number, percent: number): number {
   return percent ? amount * (100 + percent) / 100 : amount;
 }
