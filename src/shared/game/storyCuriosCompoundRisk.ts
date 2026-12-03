@@ -32,7 +32,7 @@ export const COMPOUND_RISK_CURIOS = [
         cost: { kind: 'gold', amount: 30 }, effect: { kind: 'curioRisk', outcomes: [
           { weight: 45, narration: 'The line comes up through the ice. Something heavy is tied where bait ought to be.', result: { kind: 'gold', amount: 100 } },
           { weight: 35, narration: 'The line comes back bare. Nothing rises to meet it.', result: { kind: 'none' } },
-          { weight: 20, narration: 'The line snaps taut. The ice takes a little skin before you can let go.', result: { kind: 'loseHp', maxHpPercent: 8 } },
+          { weight: 20, narration: 'The line snaps taut. The ice takes a little skin before you can let go.', result: { kind: 'loseHp', maxHpPercent: 8, nonlethal: true } },
         ] },
         outcome: 'The line vanishes into the blue.',
       },
@@ -70,6 +70,21 @@ export const COMPOUND_RISK_CURIOS = [
         ] }, outcome: 'The crucible shifts in its cradle.' },
       { label: 'Sell the Cold Scrap', detail: 'The unused offcuts have gone cold.',
         effect: { kind: 'gold', amount: 50 }, outcome: 'Smithing tokens rattle between the offcuts.' },
+    ],
+  },
+  {
+    id: 'rare-global-pale-dealers-wheel', title: "Pale Dealer's Wheel", rarity: 'Rare', since, outsideFinale: true,
+    art: 'roadside',
+    description: 'The spokes keep moving after the wheel has stopped. The board reads: no stake returned.',
+    choices: [
+      { label: 'Turn the wheel', detail: 'Once it spins, the stake stays in the tray.',
+        cost: { kind: 'gold', amount: 30 }, effect: { kind: 'curioRisk', outcomes: [
+          { weight: 1, narration: 'The spokes settle. An old coin chute springs open.', result: { kind: 'gold', amount: 75 } },
+          { weight: 1, narration: 'The last spoke points to a card. The empty stall waits for you to take it or walk on.', result: { kind: 'cardOffer', group: 'ordinaryRare' } },
+          { weight: 1, narration: 'One spoke refuses to stop. A shard snaps off as you reach for the brake.', result: { kind: 'loseHp', maxHpPercent: 8 } },
+        ] }, outcome: 'The spokes make one more turn.' },
+      { label: 'Pocket the stray coin', detail: 'Leave the wheel stopped.',
+        effect: { kind: 'gold', amount: 15 }, outcome: 'The coin hides a sleeve of smaller ones. You take them without touching the wheel.' },
     ],
   },
 ] as const satisfies readonly StoryCurio[];

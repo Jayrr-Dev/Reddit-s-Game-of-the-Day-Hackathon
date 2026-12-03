@@ -113,8 +113,9 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   useEffect(() => {
     if (!result) { previousItem.current = undefined; return; }
     if (playedResult.current === result) return;
+    const claimedPrize = !!playedResult.current?.riskCardOffer && !!result.card;
     playedResult.current = result;
-    playStoryCurioActionCue(scene.id, result.choice);
+    if (!claimedPrize) playStoryCurioActionCue(scene.id, result.choice);
     const itemGained = !!result.worldItem && !previousItem.current;
     previousItem.current = result.worldItem;
     if (result.equipment) playAcquisitionSound('Rare');
@@ -184,7 +185,13 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     {result?.card && <div className="encounter-reward-card" role="group" aria-label="Card gained">
       <CardView cardId={result.card} size="offer" isPreview/>
     </div>}
-    {result ? <EncounterChoice label="Continue" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> :
+    {result?.riskCardOffer && <div className="encounter-reward-card" role="group" aria-label="Revealed card offer">
+      <CardView cardId={result.riskCardOffer} size="offer" isPreview/>
+    </div>}
+    {result?.riskCardOffer ? <>
+      <EncounterChoice label="Take the Card" onClick={() => act('takeRiskCard')}/>
+      <EncounterChoice label="Leave" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/>
+    </> : result ? <EncounterChoice label="Continue" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> :
       drawSelection && drawEffect?.kind === 'drawOrder' ? <>
         <div className="encounter-reward-card curio-wager-cards" role="group" aria-label="Cards for the next opening draw">
           {drawCandidates.map(copy => {
