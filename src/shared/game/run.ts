@@ -1384,12 +1384,13 @@ const storyCurioUtilityFilter = (state: RunState, rarity: 'common' | 'uncommon')
 
 /** Block unavailable costs and already-owned offers before changing the run. */
 const CURIO_STARTER_CARDS = new Set(starterNames.flatMap(starterPool));
-const curioCanDestroyCopy = (state: RunState, card: CardId, index: number) =>
-  !CURIO_STARTER_CARDS.has(card) && !getCard(card).questOnly && !isRunOnlyGiftCopy(state, index);
+const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligibility: NonNullable<StoryCurioChoice['destroyCopies']>['eligibility']) =>
+  (eligibility === 'eligible' || !CURIO_STARTER_CARDS.has(card)) && !getCard(card).questOnly && !isRunOnlyGiftCopy(state, index);
 
 export function storyCurioDeckWagerTargets(state: RunState, option: StoryCurioChoice): CurioDeckCopy[] {
-  if (!option.destroyCopies || state.deck.length - option.destroyCopies.count < restStashDeckFloor(state)) return [];
-  return state.deck.flatMap((card, index) => curioCanDestroyCopy(state, card, index) ? [{ card, index }] : []);
+  const wager = option.destroyCopies;
+  if (!wager || state.deck.length - wager.count < restStashDeckFloor(state)) return [];
+  return state.deck.flatMap((card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility) ? [{ card, index }] : []);
 }
 
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
@@ -1429,7 +1430,7 @@ export function resolveStoryCurio(
   if (!option || !canChooseStoryCurio(state, option)) return state;
   const destruction = option.destroyCopies && deckCopies
     ? prepareCurioDeckDestruction(state, deckCopies, option.destroyCopies.count,
-      (card, index) => curioCanDestroyCopy(state, card, index))
+      (card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility))
     : undefined;
   if (option.destroyCopies ? !destruction : deckCopies !== undefined) return state;
   const effect = option.effect;

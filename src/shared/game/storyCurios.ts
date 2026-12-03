@@ -28,7 +28,7 @@ import type { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 
 type CurioArt = 'snow' | 'forest' | 'highlands' | 'roadside' | 'starfall' | 'summit' | 'cathedral' | 'ruins' | 'dunes';
 export type CurioCost = { kind: 'gold' | 'hp'; amount: number };
-export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 'none' } | ({ kind: 'worldItem' } & CurioWorldItemGrant) | { kind: 'timedModifier'; stat: Exclude<StoryCurioModifierStat, 'damageAfterMovement'>; percent: number; duration: StoryCurioModifierDuration } | { kind: 'card'; card: CardId } | { kind: 'utilityCard'; rarity: 'common' | 'uncommon' } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; destroyCopies?: { count: 1; eligibility: 'nonstarter' }; cost?: CurioCost; curseFamily?: WorldCurseType };
+export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 'none' } | ({ kind: 'worldItem' } & CurioWorldItemGrant) | { kind: 'timedModifier'; stat: Exclude<StoryCurioModifierStat, 'damageAfterMovement'>; percent: number; duration: StoryCurioModifierDuration } | { kind: 'card'; card: CardId } | { kind: 'utilityCard'; rarity: 'common' | 'uncommon' } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; destroyCopies?: { count: 1; eligibility: 'nonstarter' | 'eligible' }; cost?: CurioCost; curseFamily?: WorldCurseType };
 /** Center only the UI group on the selected horizontal guide. Omit for center. */
 export type StoryCurioUiPosition = 'left' | 'center' | 'right';
 export type StoryCurioSpeaker = { name: string; opening?: string };
