@@ -5,10 +5,12 @@ import { redis } from '@devvit/web/server';
 import { progressionFromWins } from '../../shared/game/character';
 import { AZRAELS_REMEMBRANCE } from '../../shared/game/equipmentCatalog';
 import { bonusXpFromVictoryScore, goldFromVictoryScore } from '../../shared/game/gold';
+import { creditBattleJewelry, type BattleJewelryDrop } from '../../shared/game/battleJewelry';
 import { prepareBossRecovery, selectBossRecovery } from '../../shared/game/bossRecovery';
 import { BASE_CARRY_CAPACITY } from '../../shared/game/capacityUpgrades';
 import { readEndlessEarnings } from './endlessEarnings';
 import { getItems } from './playerItems';
+import { soldOutJewelry } from '../../shared/game/ringShop';
 import { type AppleQuestStage, creditTome, rollMetatronAppleQuest, completeMetatronAppleQuest, ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, quoteShopPurchase, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
 import { metatronActiveQuestlines } from '../../shared/game/activeQuestlines';
 import type { RingShopResponse, RunProfile } from '../../shared/types/api';
@@ -71,7 +73,7 @@ function response(offerDay: string, earned: number, wallet: ShopWallet, claimDay
   return {
     ...(nextEffect && { nextEffect }),
     ...(wallet.appleQuest && { appleQuest: wallet.appleQuest }),
-    offerDay, gold: shopGoldBalance(earned, wallet), owned: shopRingIds(Object.keys(wallet.items)),
+    offerDay, gold: shopGoldBalance(earned, wallet), owned: shopRingIds(Object.keys(wallet.items)), soldOut: soldOutJewelry(wallet, offerDay, offers),
     offers, opened, collectedAll: allShopJewelryOwned(wallet.items),
     tomeBought: wallet.tomePurchases?.[offerDay] !== undefined,
     carryCards: availableCarryCards(wallet.carry), imbueBought: shopCarryUnavailable(wallet, offerDay, card?.cardId),
@@ -238,15 +240,15 @@ export async function updatePlayerAlbum(id: string, action: AlbumAction) {
   throw new Error('Could not update the Album. Try again.');
 }
 
-/** A verified first battle credits the bound curse run, at most once. */
-export async function creditPandoraBounty(id: string, runId: string, testVisit?: string) {
+/** Applies one change to a shop wallet under a Redis watch; a change that returns undefined writes nothing. */
+async function changeShopWallet(id: string, testVisit: string | undefined, change: (wallet: ShopWallet) => ShopWallet | undefined, failure: string) {
   const key = testVisit ? redisKeys.adminShopVisit(id, testVisit) : redisKeys.ringPurchases(id);
   for (let i = 0; i < 6; i++) {
     const transaction = await redis.watch(key);
     let inMulti = false;
     let completed = false;
     try {
-      const wallet = claimPandoraBounty(readShopWallet(await redis.get(key), !!testVisit), runId);
+      const wallet = change(readShopWallet(await redis.get(key), !!testVisit));
       if (!wallet) return;
       await transaction.multi();
       inMulti = true;
@@ -262,8 +264,16 @@ export async function creditPandoraBounty(id: string, runId: string, testVisit?:
       }
     }
   }
-  throw new Error('Could not credit the Pandora bounty. Try saving again.');
+  throw new Error(failure);
 }
+
+/** A verified first battle credits the bound curse run, at most once. */
+export const creditPandoraBounty = (id: string, runId: string, testVisit?: string) =>
+  changeShopWallet(id, testVisit, wallet => claimPandoraBounty(wallet, runId), 'Could not credit the Pandora bounty. Try saving again.');
+
+/** Jewelry dropped by verified battles joins the collection once per receipt. */
+export const creditBattleJewelryDrops = (id: string, drops: readonly BattleJewelryDrop[], testVisit?: string) =>
+  drops.length ? changeShopWallet(id, testVisit, wallet => creditBattleJewelry(wallet, drops), 'Could not save battle jewelry. Try saving again.') : Promise.resolve();
 
 /** Deposit a card once, and only after the trusted replay verified Greed's bargain and death. */
 export async function bankHellCard(id: string, runId: string, card: CardId, testVisit?: string) {

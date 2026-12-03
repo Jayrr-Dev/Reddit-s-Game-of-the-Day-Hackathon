@@ -1,6 +1,6 @@
 import { shinigamiAppleReceipt } from '../src/shared/game/shinigami';
 import { AZRAELS_REMEMBRANCE } from '../src/shared/game/equipmentCatalog';
-import { PR_BATCH_CONQUEST_VERSION, NEXT_REGIONAL_CURIOS_CONQUEST_VERSION, REGIONAL_SLATE_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION, MORAL_CURIOS_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION, CURIO_COOLDOWN_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, GILTGATE_GRIFFON_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
+import { BATTLE_DROPS_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, NEXT_REGIONAL_CURIOS_CONQUEST_VERSION, REGIONAL_SLATE_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION, MORAL_CURIOS_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION, CURIO_COOLDOWN_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, GILTGATE_GRIFFON_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
 import { capacityTiersForBag, carrySlotsForBag } from '../src/shared/game/capacityUpgrades';
 import { capacityQuestDrops } from '../src/shared/game/capacityQuests';
 import { endlessDraftCardChoiceBonus } from '../src/shared/game/endless';
@@ -19,10 +19,11 @@ import { hexBoxLogAllowed, pendingHexSeal, releaseHexCard, reserveHexCard, type 
 import { HEX_BOX, itemQuantity, RESPEC_ITEM, spendItem, startingBag } from '../src/shared/game/items';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId, prepareBossRecovery, selectBossRecovery } from '../src/shared/game/bossRecovery';
 import { isCardId } from '../src/shared/game/cards';
-import { creditTome, isAppleQuestStage, rollMetatronAppleQuest, completeMetatronAppleQuest, allShopJewelryOwned, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
+import { creditTome, isAppleQuestStage, rollMetatronAppleQuest, completeMetatronAppleQuest, allShopJewelryOwned, soldOutJewelry, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
 import { metatronActiveQuestlines } from '../src/shared/game/activeQuestlines';
 import { availableCarryCards, consumeAlbumUtilities } from '../src/shared/game/carryCards';
 import { canOpenHexBox, computeScore, createRun, isRunAction, isRunOver, replayRun, runReducer, type RunAction } from '../src/shared/game/run';
+import { creditBattleJewelry, victoryJewelryDrops } from '../src/shared/game/battleJewelry';
 import { victoryItemReceipts } from '../src/shared/game/gold';
 import { addStoryRunToLifetimeStats, countsForLifetimeStats } from '../src/shared/game/lifetimeStats';
 import { EMPTY_UNLOCKS } from '../src/shared/game/unlocks';
@@ -81,7 +82,7 @@ export function localPreview(): Plugin {
       offerDay: day, gold: shopGoldBalance(localGold, wallet), offers, opened,
       collectedAll: allShopJewelryOwned(wallet.items), carryCards: availableCarryCards(wallet.carry),
       tomeBought: wallet.tomePurchases?.[day] !== undefined,
-      imbueBought: shopCarryUnavailable(wallet, day, card?.cardId), owned: shopRingIds([...Object.keys(wallet.items), ...(localRemembrance ? [AZRAELS_REMEMBRANCE] : [])]),
+      imbueBought: shopCarryUnavailable(wallet, day, card?.cardId), owned: shopRingIds([...Object.keys(wallet.items), ...(localRemembrance ? [AZRAELS_REMEMBRANCE] : [])]), soldOut: soldOutJewelry(wallet, day, offers),
       ...(nextEffect && { nextEffect }),
     };
   };
@@ -269,8 +270,10 @@ export function localPreview(): Plugin {
     }
     const carry = consumeAlbumUtilities(wallet.carry, baseline.albumReceipts ?? [], run.consumedAlbumUtilitySlots ?? [], (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);
     if (carry && carry !== wallet.carry) wallet = { ...wallet, carry };
+    const risingBattleDrops = (run.conquestVersion ?? 0) >= BATTLE_DROPS_CONQUEST_VERSION;
+    if (risingBattleDrops) wallet = creditBattleJewelry(wallet, victoryJewelryDrops(runId, run.goldVictories)) ?? wallet;
     const grants = [
-      ...victoryItemReceipts(runId, run.goldVictories),
+      ...victoryItemReceipts(runId, run.goldVictories, risingBattleDrops),
       ...(run.shinigamiTradedApple ? [shinigamiAppleReceipt(runId)] : []),
       ...capacityQuestDrops(run),
       ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),

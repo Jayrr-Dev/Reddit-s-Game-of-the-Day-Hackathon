@@ -14,7 +14,21 @@ import { GoldCoins } from './profileParts';
 import { Button } from '../ui/Button';
 import { CardView } from './CardView';
 import { BossDropNotice } from './JewelryInfo';
+import { ShopJewelryArt } from './menu/ShopJewelryArt';
+import { ringInventory, type ShopRingId } from '../../../shared/game/ringShop';
 import { RingUnlockNotice } from './RingUnlockNotice';
+
+/** A piece of jewelry won in battle; it joins the collection when the run is saved. */
+function FoundJewelry({ id }: { id: ShopRingId }) {
+  const [piece] = ringInventory([id]);
+  if (!piece) return null;
+  return <aside className="spoils-world-item" aria-label="Equipment found">
+    <h3>Equipment Found</h3>
+    <div className="spoils-item-art"><ShopJewelryArt offer={piece} /></div>
+    <strong>{piece.name}</strong>
+    <p>Added to your jewelry collection. Pieces you already own are not added again.</p>
+  </aside>;
+}
 
 export type OfferViewProps = {
   title: string;
@@ -25,7 +39,8 @@ export type OfferViewProps = {
   xpReward?: number | undefined;
   unlockedRingSlot?: number | undefined;
   bossLoot?: string | undefined;
-  foundItem?: ItemId | undefined;
+  /** What this victory dropped: a bag item or a piece of jewelry. */
+  foundDrop?: { item?: ItemId; jewelry?: ShopRingId } | undefined;
   questReward?: CardId | undefined;
   onAction: (action: RunAction) => void;
 };
@@ -53,7 +68,7 @@ export const OfferView = ({
   xpReward,
   unlockedRingSlot,
   bossLoot,
-  foundItem,
+  foundDrop,
   questReward,
   onAction,
 }: OfferViewProps) => {
@@ -75,7 +90,8 @@ export const OfferView = ({
     </div>}
     {unlockedRingSlot !== undefined && <RingUnlockNotice slots={[unlockedRingSlot]} />}
     <div className={rerolls === undefined ? 'flex flex-wrap justify-center gap-3' : 'spoils-content'}>
-      {foundItem && <FoundWorldItem id={foundItem} />}
+      {foundDrop?.item && <FoundWorldItem id={foundDrop.item} />}
+      {foundDrop?.jewelry && <FoundJewelry id={foundDrop.jewelry} />}
       <div className={rerolls === undefined ? 'contents' : 'spoils-cards'}>
       {offers.map((cardId, offerIndex) => (
         <CardView

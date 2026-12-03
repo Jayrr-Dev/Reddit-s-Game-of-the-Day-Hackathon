@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { drawPandoraEvent, PANDORA_CURSE_POOL_CHANCE, PANDORA_BLESSING_POOL_CHANCE, PANDORA_EVENT_TICKETS } from './pandora.ts';
 import { HEX_BOX, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE } from './items.ts';
-import { BATTLE_DROP_BASE_PERCENT, BATTLE_DROP_STEP_PERCENT, BATTLE_DROP_WEIGHTS, battleDropChance, itemAtVictory, victoryItemDrops, victoryItemReceipts, bonusXpFromVictoryScore, GOLD_RANGES, goldFromVictoryScore, goldRewardFor, scoreForVictory } from './gold.ts';
+import { appleAtVictory, BATTLE_DROP_BASE_PERCENT, BATTLE_DROP_STEP_PERCENT, BATTLE_DROP_WEIGHTS, battleDropChance, itemAtVictory, victoryItemDrops, victoryItemReceipts, bonusXpFromVictoryScore, GOLD_RANGES, goldFromVictoryScore, goldRewardFor, scoreForVictory } from './gold.ts';
 
 void test('a displayed Realm Apple uses the same account receipt on every replay', () => {
   const victory = { stop: 3, encounter: 'elite', battle: 1 } as const;
@@ -12,6 +12,19 @@ void test('a displayed Realm Apple uses the same account receipt on every replay
   const expected = [{ id: runId + ':3:1', item: REALM_APPLE }];
   assert.deepEqual(victoryItemReceipts(runId, [victory]), expected);
   assert.deepEqual(victoryItemReceipts(runId, [victory, { stop: 4, encounter: 'champion' }]), expected);
+});
+
+void test('original Apple receipts keep their seeds and never turn into new loot', () => {
+  const victories = Array.from({ length: 60 }, (_, stop) => ({ stop, encounter: stop % 3 === 0 ? 'champion' : 'elite', battle: stop % 2 + 1 } as const));
+  const runId = 'legacy-receipt-seeds';
+  const old = victoryItemReceipts(runId, victories, false);
+  assert.ok(old.length > 0);
+  assert.ok(old.every(({ item }) => item === SHOP_APPLE || item === REALM_APPLE));
+  assert.deepEqual(old, victories.flatMap(({ stop, encounter, battle }) => {
+    const item = appleAtVictory(runId, stop, encounter, battle);
+    return item ? [{ id: `${runId}:${stop}:${battle}`, item }] : [];
+  }));
+  assert.deepEqual(victoryItemReceipts(runId, victories, false), old);
 });
 
 void test('Horde and Elite wins drop items on a rising chance that averages about 15%', () => {

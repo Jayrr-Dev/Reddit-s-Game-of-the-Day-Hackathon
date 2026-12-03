@@ -59,43 +59,49 @@ export function bonusXpFromVictoryScore(score: number): number {
 export const BATTLE_DROP_BASE_PERCENT = 10;
 /** Added for each Horde or Elite win in a row without a drop. 1.15 makes the long-run average about 15%. */
 export const BATTLE_DROP_STEP_PERCENT = 1.15;
+/** A drop that is a piece of jewelry for the collection, not a bag item. */
+export const BATTLE_JEWELRY = 'equipment';
+/** One battle drop: a bag item or a piece of jewelry. */
+export type BattleDrop = ItemId | typeof BATTLE_JEWELRY;
 /** Which item a drop is. Relative weights: half of the old flat odds, so the old ratios hold. */
 export const BATTLE_DROP_WEIGHTS = {
   [REALM_APPLE]: 1,
   [SHOP_APPLE]: 4.9,
   [RESPEC_ITEM]: 2,
   [HEX_BOX]: 1,
+  [BATTLE_JEWELRY]: 2,
 } as const;
 
 // Weights and chances are counted in tenths and hundredths so the seeded
 // integer rolls land on exact values.
 const CHANCE_BASIS = 10_000;
-const WEIGHT_TABLE = Object.entries(BATTLE_DROP_WEIGHTS).map(([item, weight]) => ({ item: item as ItemId, tenths: Math.round(weight * 10) }));
+const WEIGHT_TABLE = Object.entries(BATTLE_DROP_WEIGHTS).map(([item, weight]) => ({ item: item as BattleDrop, tenths: Math.round(weight * 10) }));
 const WEIGHT_TOTAL = WEIGHT_TABLE.reduce((sum, { tenths }) => sum + tenths, 0);
 
 /** The drop chance, in percent, after this many Horde or Elite wins in a row without a drop. */
 export const battleDropChance = (misses: number) => Math.min(100, BATTLE_DROP_BASE_PERCENT + BATTLE_DROP_STEP_PERCENT * misses);
 
 // --- ROLLS ---
-const battleKey = (runId: string, stop: number, battle?: number) => `${runId}:${stop}${battle ? ':' + battle : ''}`;
+/** The stable receipt id of one battle's drop. */
+export const battleReceiptId = (runId: string, stop: number, battle?: number) => `${runId}:${stop}${battle ? ':' + battle : ''}`;
 
 /** Picks which item a drop is, by weight. */
-function pickDropItem(key: string): ItemId {
+function pickDropItem(key: string): BattleDrop {
   let [roll] = nextInt(hashSeed(`villain-run:item-pick:${key}`), WEIGHT_TOTAL);
   const pick = WEIGHT_TABLE.find(({ tenths }) => (roll -= tenths) < 0);
   return pick?.item ?? SHOP_APPLE;
 }
 
 /** The World Item one Horde or Elite victory drops, given the dry wins before it. */
-export function itemAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number, misses = 0): ItemId | undefined {
+export function itemAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number, misses = 0): BattleDrop | undefined {
   if (encounter === 'champion') return undefined;
-  const key = battleKey(runId, stop, battle);
+  const key = battleReceiptId(runId, stop, battle);
   const [roll] = nextInt(hashSeed(`villain-run:item-roll:${key}`), CHANCE_BASIS);
   return roll < Math.round(battleDropChance(misses) * 100) ? pickDropItem(key) : undefined;
 }
 
 /** Every victory's drop in order, carrying the miss count from one win to the next. */
-export function victoryItemDrops(runId: string, victories: readonly GoldVictory[]): (ItemId | undefined)[] {
+export function victoryItemDrops(runId: string, victories: readonly GoldVictory[]): (BattleDrop | undefined)[] {
   let misses = 0;
   return victories.map(({ stop, encounter, battle }) => {
     if (encounter === 'champion') return undefined;
@@ -105,13 +111,31 @@ export function victoryItemDrops(runId: string, victories: readonly GoldVictory[
   });
 }
 
-/** The Spoils screen and account ledger use the same seeded battle drops. */
-export function victoryItemReceipts(runId: string, victories: readonly GoldVictory[]) {
+/** Each victory's drop with its stable receipt id, for the drops that happened. */
+export function victoryDropReceipts(runId: string, victories: readonly GoldVictory[]) {
   const drops = victoryItemDrops(runId, victories);
   return victories.flatMap(({ stop, battle }, index) => {
-    const item = drops[index];
-    return item ? [{ id: battleKey(runId, stop, battle), item }] : [];
+    const drop = drops[index];
+    return drop ? [{ id: battleReceiptId(runId, stop, battle), drop }] : [];
   });
+}
+
+/** Replay the original Apple-only roll for runs started before the battle-drop update. */
+export function appleAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number): ItemId | undefined {
+  if (encounter === 'champion') return undefined;
+  const key = battleReceiptId(runId, stop, battle);
+  const [realm] = nextInt(hashSeed(`villain-run:realm-apple:${key}`), 100);
+  if (realm < 2) return REALM_APPLE;
+  return nextInt(hashSeed(`villain-run:apple:${key}`), 100)[0] < 10 ? SHOP_APPLE : undefined;
+}
+
+/** The bag-item drops; the Spoils screen and account ledger use the same seeded rolls. Jewelry is credited separately. */
+export function victoryItemReceipts(runId: string, victories: readonly GoldVictory[], rising = true) {
+  if (!rising) return victories.flatMap(({ stop, encounter, battle }) => {
+    const item = appleAtVictory(runId, stop, encounter, battle);
+    return item ? [{ id: battleReceiptId(runId, stop, battle), item }] : [];
+  });
+  return victoryDropReceipts(runId, victories).flatMap(({ id, drop }) => drop === BATTLE_JEWELRY ? [] : [{ id, item: drop }]);
 }
 
 // Older victory records stored a nonnegative wave index and paid a flat 10 Gold.

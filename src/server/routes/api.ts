@@ -8,7 +8,7 @@ import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerV
 import { isPlayerBuild } from '../../shared/game/playerBuild';
 import { getBuild, writePlayerBuild } from '../core/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, BATTLE_DROPS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { capacityTiersForBag, carrySlotsForBag, isCapacityUpgrade, readCapacityTiers } from '../../shared/game/capacityUpgrades';
 import { capacityQuestDrops } from '../../shared/game/capacityQuests';
 import { trainingRingProgress } from '../../shared/game/character';
@@ -31,10 +31,11 @@ import { isStarterName, starterDeck } from '../../shared/game/starters';
 import { isCarryCardId, isCarrySelection, isCarriedDeck, isShopStockKey, isTestCarryCardId } from '../../shared/game/carryCards';
 import { turnInMetatronApples, updatePlayerAlbum } from '../core/playerRingShop';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId } from '../../shared/game/bossRecovery';
-import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories, retireUsedAlbumUtilities } from '../core/playerRingShop';
+import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditBattleJewelryDrops, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories, retireUsedAlbumUtilities } from '../core/playerRingShop';
 import { isPandoraRunEffect } from '../../shared/game/pandora';
 import { isAppleQuestStage, isShopOfferId, shopRingIds } from '../../shared/game/ringShop';
 import { goldRewardFor, scoreForVictory, victoryItemReceipts } from '../../shared/game/gold';
+import { victoryJewelryDrops } from '../../shared/game/battleJewelry';
 import { MAX_RUN_ACTIONS } from '../../shared/game/rules';
 import {
   canOpenHexBox,
@@ -355,13 +356,15 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed) await bankHellCard(userId, body.runId, run.promisedToGreed, testVisit);
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
   const runId = body.runId;
+  const risingBattleDrops = (run.conquestVersion ?? 0) >= BATTLE_DROPS_CONQUEST_VERSION;
   await recordAppleFinds(userId, [
-    ...victoryItemReceipts(runId, run.goldVictories),
+    ...(!testVisit || !risingBattleDrops ? victoryItemReceipts(runId, run.goldVictories, risingBattleDrops) : []),
     ...(!testVisit && run.shinigamiTradedApple ? [shinigamiAppleReceipt(runId)] : []),
     ...(!testVisit ? capacityQuestDrops(run) : []),
     ...(run.worldShopPurchases ?? []).map((item, index) => ({ id: runId + ':world-shop:' + index, item })),
     ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
   ]);
+  if (risingBattleDrops) await creditBattleJewelryDrops(userId, victoryJewelryDrops(runId, run.goldVictories), testVisit);
   if (testVisit) return { run, testVisit };
   if (saved && typeof saved === 'object' && 'albumReceipts' in saved && isCarrySelection(saved.albumReceipts)) {
     await retireUsedAlbumUtilities(userId, saved.albumReceipts, run.consumedAlbumUtilitySlots ?? [], (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);

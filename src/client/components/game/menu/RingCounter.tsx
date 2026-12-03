@@ -285,7 +285,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
           <ul className="ring-counter-stock" data-stock-motion={stockMotion} aria-busy={stockMotion !== undefined}>
             {shop.offers.map((offer, slot) => {
               const box = offer.slot === 'box';
-              const owned = offer.slot === 'box' ? shop.opened.includes(offer.id) : offer.slot === 'card' ? shop.imbueBought : offer.slot === 'world' ? shop.tomeBought : shop.owned.includes(offer.id);
+              const owned = offer.slot === 'box' ? shop.opened.includes(offer.id) : offer.slot === 'card' ? shop.imbueBought : offer.slot === 'world' ? shop.tomeBought : shop.soldOut.includes(offer.id);
               const inspecting = selected === offer.id;
               const detailsId = 'shop-details-' + offer.id;
               const short = shop.gold < offer.price;

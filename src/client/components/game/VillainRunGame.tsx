@@ -19,7 +19,9 @@ import { regionIndexOf } from '../../../shared/game/kingdom';
 import { chosenRegion, regionChoices, regionOfRun } from '../../../shared/game/regionRoutes';
 import { PANDORA_CURSE_BOUNTY, pandoraRunCopy } from '../../../shared/game/pandora';
 import { localRunGoldSeed } from '../../../shared/game/run';
-import { goldRewardFor, victoryItemDrops } from '../../../shared/game/gold';
+import { appleAtVictory, goldRewardFor } from '../../../shared/game/gold';
+import { BATTLE_DROPS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { latestVictoryDrop } from '../../../shared/game/battleJewelry';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
 import {
   computeScore,
@@ -174,11 +176,16 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       return <AreaCamp run={run} onAction={onAction} mapToolbar={mapToolbar} />;
     case 'reward': {
       const goldSeed = runId ?? ((run.conquestVersion ?? 0) >= 5 ? localRunGoldSeed(run) : undefined);
+      const legacyApple = runId && phase.source && (run.conquestVersion ?? 0) < BATTLE_DROPS_CONQUEST_VERSION
+        ? appleAtVictory(runId, run.stop, phase.source, run.area?.battle) : undefined;
       return (
         <OfferView
           title="Spoils of war"
           questReward={phase.foundCards?.includes('sinWrathLegendary') ? 'sinWrathLegendary' : undefined}
-          foundItem={runId && phase.source ? victoryItemDrops(runId, run.goldVictories).at(-1) : undefined}
+          foundDrop={runId && phase.source ? (run.conquestVersion ?? 0) >= BATTLE_DROPS_CONQUEST_VERSION
+            ? latestVictoryDrop(runId, run.goldVictories)
+            : legacyApple ? { item: legacyApple } : undefined
+            : undefined}
           goldReward={goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent) : undefined}
           xpReward={run.goldVictories.at(-1)?.waves ? XP_PER_VICTORY * battleRewardMultiplier(run.goldVictories.at(-1)?.waves) : undefined}
           rerolls={rewardRerollsLeft(phase)}
