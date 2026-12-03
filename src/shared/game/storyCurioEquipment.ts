@@ -15,11 +15,14 @@ const RARE_RINGS_V52 = [
 ] as const;
 
 export type CurioEquipmentStake = { minimumRarity?: 'Rare' | 'Epic'; allowEquipped?: true };
-export type CurioSalvagePool = 'court' | 'glassworkers' | 'roost' | 'ivenAmulets' | 'differentSlot' | 'uncondemned';
+export type CurioSalvagePool = 'court' | 'glassworkers' | 'roost' | 'ivenAmulets' | 'differentSlot' | 'uncondemned' | 'poisonEquipment';
 export type CurioEquipmentSalvage = { kind: 'equipmentSalvage'; pool: CurioSalvagePool; wager?: { chance: 55; miss: string } };
 
 // Seeded tables contain regular, obtainable catalog items only. Keep authored membership fixed.
 const SALVAGE_POOLS_V52 = {
+  // Ordinary Rare jewelry that boosts Poison application or damage. Dedicated
+  // quest and secret-boss jewelry stays exclusive to its original encounter.
+  poisonEquipment: ['vr-a010', 'vr-a011'],
   ivenAmulets: ['vr-a021', 'vr-a023', 'vr-a025', 'vr-a026', 'vr-a029', 'vr-a031'],
   uncondemned: [...RARE_RINGS_V52, 'vr-r057', 'vr-r064', 'vr-r066', 'vr-r067', 'vr-a021', 'vr-a023', 'vr-a025', 'vr-a026', 'vr-a029', 'vr-a030', 'vr-a031', 'vr-a032'],
   court: ['vr-r057', 'vr-r060', 'vr-r064', 'vr-r067', 'vr-a030', 'vr-a031'],
@@ -31,7 +34,7 @@ const SALVAGE_POOLS_V52 = {
 const isRarePlus = (rarity: string) => rarity === 'Rare' || rarity === 'Epic' || rarity === 'Legendary';
 
 function salvageCandidates(effect: CurioEquipmentSalvage, surrendered?: string, run?: RunState) {
-  const held = effect.pool === 'uncondemned' && run ? new Set(run.character.inventory.map(item => equipmentItem(item.id)?.id)) : undefined;
+  const held = (effect.pool === 'uncondemned' || effect.pool === 'poisonEquipment') && run ? new Set(run.character.inventory.map(item => equipmentItem(item.id)?.id)) : undefined;
   const stake = equipmentItem(surrendered);
   const ids: readonly string[] = SALVAGE_POOLS_V52[effect.pool];
   return ids.flatMap(id => {
@@ -54,6 +57,7 @@ export function storyCurioEquipmentStakeChoices(run: RunState, option: StoryCuri
       (option.effect.kind !== 'equipmentSalvage' || salvageCandidates(option.effect, item.id, run).length > 0);
   });
 }
+
 
 export function canGrantCurioEquipmentSalvage(run: RunState, effect: CurioEquipmentSalvage, hasStake: boolean) {
   return (hasStake && !effect.wager || curioBagCanFitNewStack(run)) &&
