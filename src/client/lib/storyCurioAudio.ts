@@ -10,6 +10,7 @@ const DEFAULT_SCENES: Record<StoryCurio['art'], string> = {
   ruins: 'Ancient Ruins', dunes: 'Dune Sea',
 };
 const EVENT_SCENES: Partial<Record<string, string>> = {
+  'curio-wet-mortar-verdict': 'Cathedral Nave', 'curio-the-unfiled-footprint': 'Cathedral Nave',
   'rare-glacier-march-cargo-without-waking': 'Frozen Lake',
   'epic-glacier-march-the-thaw-below': 'Frozen Lake',
   'rare-dawnfire-basin-the-pilgrims-receipt': 'Dune Sea',
@@ -34,6 +35,7 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'plan-world-summit-the-seventh-breath': ['cervielSeal'],
   'curio-the-seventh-breath-skywalk': ['cleansePowerUp', 'buffMajor'],
+  'curio-wet-mortar-verdict': ['remove'], 'curio-the-unfiled-footprint': ['remove'],
   'uncommon-gilded-lowlands-a-rent-for-the-rain': [undefined, 'remove'],
   'uncommon-gilded-lowlands-one-dry-sleeve': [undefined, 'remove'],
   'uncommon-glacier-march-the-empty-yoke': [undefined, 'burnTickA'],

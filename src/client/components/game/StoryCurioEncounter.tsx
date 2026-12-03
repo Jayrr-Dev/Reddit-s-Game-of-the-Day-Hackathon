@@ -6,7 +6,7 @@ import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from '../../../shared/ga
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { storyCurioChainEntry, storyCurioChainPreviewStages } from '../../../shared/game/storyCurioChains';
-import { createRun, canChooseStoryCurio, storyCurioDeckWagerTargets, storyCurioRevealedOffers, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
+import { createRun, canChooseStoryCurio, storyCurioDeckWagerTargets, storyCurioDeckWagerLimits, storyCurioRevealedOffers, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import type { CurioDeckCopy } from '../../../shared/game/storyCurioDeckOperations';
 import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL, type StoryCurio } from '../../../shared/game/storyCurios';
@@ -132,8 +132,11 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const pickedOffer = revealed.find(id => id === offer?.picked) ?? (revealed.length === 1 ? revealed[0] : undefined);
   const selecting = selection && choices[selection.choice];
   const candidates = selecting ? storyCurioDeckWagerTargets(run, selecting) : [];
-  const selectCount = selecting?.destroyCopies?.count ?? 1;
+  const limits = selecting && storyCurioDeckWagerLimits(run, selecting);
+  const minCount = limits ? limits.min : 1;
+  const maxCount = limits ? limits.max : 1;
   const selected = (selection?.picked ?? []).filter(chosen => candidates.some(copy => copy.index === chosen.index && copy.card === chosen.card));
+  const canConfirmSelection = selected.length >= minCount && selected.length <= maxCount;
   const isSelected = (copy: CurioDeckCopy) => selected.some(chosen => chosen.index === copy.index && chosen.card === copy.card);
   const act = (choice: Choice, deckCopies?: readonly CurioDeckCopy[], offeredCard?: CardId) =>
     onAction({ type: 'storyCurioChoice', choice, ...(deckCopies && { deckCopies }), ...(offeredCard && { offeredCard }) });
@@ -141,7 +144,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
-      <span>{offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selection ? (selectCount === 1 ? 'Choose one card to destroy. This cannot be undone.' : 'Choose two cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
+      <span>{offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selection ? (minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : event.description}
         {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
@@ -179,10 +182,10 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
             imbues={run.deckImbues?.[copy.index] ?? []} selected={isSelected(copy)}
             label={'Select ' + getCard(copy.card).name + ', deck position ' + (copy.index + 1)}
             onClick={() => setPicker({ ...selection, picked: isSelected(copy) ? selected.filter(chosen => chosen.index !== copy.index)
-              : selectCount === 1 ? [copy] : selected.length < selectCount ? [...selected, copy] : selected })}/>)}
+              : maxCount === 1 ? [copy] : selected.length < maxCount ? [...selected, copy] : selected })}/>)}
         </div>
-        <EncounterChoice label={selectCount === 1 ? "Destroy the Card" : "Destroy the Cards"} disabled={selected.length !== selectCount}
-          onClick={() => selected.length === selectCount && act(selection.choice, selected)}/>
+        <EncounterChoice label={(selected.length || maxCount) === 1 ? "Destroy the Card" : "Destroy the Cards"} disabled={!canConfirmSelection}
+          onClick={() => canConfirmSelection && act(selection.choice, selected)}/>
         <EncounterChoice label="Back" detail="Keep every card." onClick={() => setPicker(undefined)}/>
         <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
       </> : <>

@@ -1405,13 +1405,19 @@ const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligi
   if (def.questOnly || isRunOnlyGiftCopy(state, index)) return false;
   if (eligibility === 'nonstarter') return !CURIO_STARTER_CARDS.has(card);
   if (eligibility === 'epicPlus') return def.rarity === 'epic' || def.rarity === 'legendary';
-  return eligibility === 'eligible';
+  return eligibility === 'eligible' || (eligibility === 'runOnly' && state.albumUtilitySlots?.[index] === undefined);
 };
 
 export function storyCurioDeckWagerTargets(state: RunState, option: StoryCurioChoice): CurioDeckCopy[] {
   const wager = option.destroyCopies;
-  if (!wager || state.deck.length - wager.count < restStashDeckFloor(state)) return [];
+  if (!wager || state.deck.length - (wager.minimum ?? wager.count) < restStashDeckFloor(state)) return [];
   return state.deck.flatMap((card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility) ? [{ card, index }] : []);
+}
+
+export function storyCurioDeckWagerLimits(state: RunState, option: StoryCurioChoice) {
+  const wager = option.destroyCopies;
+  return wager ? { min: wager.minimum ?? wager.count,
+    max: Math.min(wager.count, state.deck.length - restStashDeckFloor(state), storyCurioDeckWagerTargets(state, option).length) } : undefined;
 }
 
 /** Recompute from replay state, never from a submitted list or browser selection. */
@@ -1429,7 +1435,8 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.effect.kind === 'lethalRevive' &&
       (state.storyCurioRevive || equipmentValue(state.character.equipment, 'lastBreath') ||
        combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.survive)) return false;
-  if (option.destroyCopies && storyCurioDeckWagerTargets(state, option).length < option.destroyCopies.count) return false;
+  const limits = storyCurioDeckWagerLimits(state, option);
+  if (limits && limits.max < limits.min) return false;
   if (option.effect.kind === 'worldItem' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect))) return false;
   if (option.curseFamily && !storyCurioCursePool(state, option).length) return false;
@@ -1474,8 +1481,9 @@ export function resolveStoryCurio(
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || !canChooseStoryCurio(state, option)) return state;
   const wager = option.destroyCopies;
-  const destruction = wager && deckCopies
-    ? prepareCurioDeckDestruction(state, deckCopies, wager.count,
+  const limits = storyCurioDeckWagerLimits(state, option);
+  const destruction = wager && limits && deckCopies && deckCopies.length >= limits.min && deckCopies.length <= limits.max
+    ? prepareCurioDeckDestruction(state, deckCopies, deckCopies.length,
       (card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility))
     : undefined;
   if (wager ? !destruction : deckCopies !== undefined) return state;
