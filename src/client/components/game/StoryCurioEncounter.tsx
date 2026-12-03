@@ -37,9 +37,12 @@ import { eventIllustration } from './menu/eventIllustrations';
 const TIMED_REWARD_READOUT = {
   outgoingDamage: { kind: 'damage', label: 'damage', className: 'encounter-readout-damage' },
   magicDamage: { kind: 'damage', label: 'Magic Damage', className: 'encounter-readout-damage' },
+  rangedDamage: { kind: 'damage', label: 'Ranged Damage', className: 'encounter-readout-damage' },
+  accuracy: { kind: null, label: 'Accuracy', className: 'encounter-readout-guard' },
+  magicAccuracy: { kind: null, label: 'Magic Accuracy', className: 'encounter-readout-guard' },
   guardGained: { kind: 'guard', label: 'Guard gained', className: 'encounter-readout-guard' },
   healingReceived: { kind: 'healing', label: 'healing received', className: 'encounter-readout-heal' },
-} satisfies Record<NonNullable<NonNullable<StoryCurioScene['result']>['timedModifier']>['stat'], { kind: EventGain['kind']; label: string; className: string }>;
+} satisfies Record<NonNullable<NonNullable<StoryCurioScene['result']>['timedModifier']>['stat'], { kind: EventGain['kind'] | null; label: string; className: string }>;
 
 const terrainArt: Record<StoryCurio['art'], string> = { snow, forest, highlands, roadside, starfall, summit, cathedral, ruins, dunes };
 const CURIO_DEPARTURE: Record<StoryCurio['art'], string> = {
@@ -142,7 +145,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         {result && !result.goldWager && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
         {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
-        {timed && timedReadout && <> <em className={timedReadout.className}>+{timed.percent}% {timedReadout.label}</em>{timed.duration.kind === 'run' ? ' for this run' : timed.duration.count === 1 ? ' in the next fight' : ' for the next ' + timed.duration.count + ' fights'}.</>}
+        {timed && timedReadout && <> <em className={timedReadout.className}>+{timed.percent}{timedReadout.kind ? '% ' : ' percentage points of '}{timedReadout.label}</em>{timed.duration.kind === 'run' ? ' for this run' : timed.duration.count === 1 ? ' in the next fight' : ' for the next ' + timed.duration.count + ' fights'}.</>}
         {result?.lethalRevive && <> <em className="encounter-readout-heal">Revive once at 50% HP</em> on a lethal hit this run.</>}
         {result?.blessed && <> You deal <em className="encounter-readout-damage">{SHRINE_DAMAGE_BONUS}% more damage</em>{blessedFights > 0 ? ' for '+blessedFights+' '+(blessedFights === 1 ? 'battle' : 'battles') : ''}.</>}
       </span>
@@ -176,7 +179,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
     {result && result.hp < 0 && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
     {result?.openingGuard && <EventGainOverlay kind="guard" amount={result.openingGuard.amount} flat/>}
-    {timed && timedReadout && <EventGainOverlay kind={timedReadout.kind} amount={timed.percent}/>}
+    {timed && timedReadout?.kind && <EventGainOverlay kind={timedReadout.kind} amount={timed.percent}/>}
     {result?.blessed && <EventGainOverlay kind="damage" amount={SHRINE_DAMAGE_BONUS}/>}
   </EncounterScene>;
 }

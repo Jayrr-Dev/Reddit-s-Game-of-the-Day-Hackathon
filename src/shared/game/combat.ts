@@ -1,3 +1,4 @@
+import { storyCurioModifierPercent } from './storyCurioTimedModifiers.ts';
 // ===================================================================
 // COMBAT ENGINE
 // One fight between the villain and a horde of heroes, as pure
@@ -2539,7 +2540,9 @@ const accuracyBonusOf = (villain: Combatant, type: CardType): number =>
   (type === 'magic' && usesLegacyArcaneFocus(villain) ? legacyArcaneAccuracyOf(villain.skillPicks) : 0) +
   // STEADY AIM (skill tree): Range shots land more often.
   (type === 'range' ? rangeAccuracyBonusOf(villain.skillPicks) : 0) +
-  (usesBonusAccuracy(type) && (villain.traits || villain.equipment) ? combatantBonuses(villain).accuracyPercent / 100 : 0);
+  (usesBonusAccuracy(type) && (villain.traits || villain.equipment) ? combatantBonuses(villain).accuracyPercent / 100 : 0) +
+  (usesBonusAccuracy(type) ? storyCurioModifierPercent(villain.storyCurioFight, 'accuracy') / 100 : 0) +
+  (type === 'magic' ? storyCurioModifierPercent(villain.storyCurioFight, 'magicAccuracy') / 100 : 0);
 
 /** Accuracy from the player plus the printed or imbued card bonus. */
 const totalCardAccuracy = (state: CombatState, index: number, type: CardType): number =>

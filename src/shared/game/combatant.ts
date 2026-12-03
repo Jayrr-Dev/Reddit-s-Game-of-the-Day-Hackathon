@@ -361,7 +361,8 @@ export const reapDamage = (hex: number, multiplier: number, attacker: Combatant)
 function storyCurioDirectDamagePercent(attacker: Combatant, type?: CardType, element?: MagicElement): number {
   const fight = attacker.storyCurioFight;
   const magic = type === 'magic' && !isDamageElement(element) ? storyCurioModifierPercent(fight, 'magicDamage') : 0;
-  return storyCurioModifierPercent(fight, 'outgoingDamage') + magic;
+  const ranged = type === 'range' ? storyCurioModifierPercent(fight, 'rangedDamage') : 0;
+  return storyCurioModifierPercent(fight, 'outgoingDamage') + magic + ranged;
 }
 
 export const buffedAttackDamage = (
