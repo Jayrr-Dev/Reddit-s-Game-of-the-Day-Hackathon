@@ -12,6 +12,7 @@ const DEFAULT_SCENES: Record<StoryCurio['art'], string> = {
 const EVENT_SCENES: Partial<Record<string, string>> = {
   'curio-trade-a-few-words': 'Marsh', 'curio-a-deck-for-the-defendant': 'Cathedral Nave',
   'curio-a-porters-last-pack': 'Mountain Pass',
+  'plan-gilded-lowlands-the-debt-beneath-the-toll': 'River Bridge',
   'plan-gilded-lowlands-the-granary-under-the-river': 'Old Aqueduct',
   'curio-the-granary-under-the-river-bridge': 'River Bridge',
   'rare-dominion-escarpment-the-one-honest-lever': 'Mines',
@@ -44,6 +45,7 @@ const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'plan-global-the-black-auction': ['wellCoin', 'cervielSeal', 'remove'],
   'curio-trade-a-few-words': [undefined, 'remove'], 'curio-a-deck-for-the-defendant': ['remove'],
   'plan-astral-highlands-under-the-falling-star': ['meteorExplosion', 'magicArcaneHit', 'remove'],
+  'plan-gilded-lowlands-the-debt-beneath-the-toll': ['shopBuy', 'hex', 'remove'],
   'plan-gilded-lowlands-the-granary-under-the-river': ['pushSlide'],
   'curio-the-granary-under-the-river-bridge': ['bucketSplash', 'pushSlide'],
   'plan-dawnfire-basin-the-cistern-has-two-mouths': ['pushSlide'],
