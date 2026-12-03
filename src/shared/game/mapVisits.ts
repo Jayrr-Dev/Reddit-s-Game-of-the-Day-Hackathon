@@ -7,6 +7,11 @@ export const MAP_VISIT_LABELS = {
 } as const;
 export type MapVisitKind = keyof typeof MAP_VISIT_LABELS;
 
+// --- MILE MARKER ---
+/** A Mile Marker lets the player pick one event out of this many rarity rolls. */
+export const MILE_MARKER_EVENT_CHOICES = 3;
+export const MILE_MARKER_DRAFT_CONQUEST_VERSION = 51;
+
 /** Story fights have three non-overlapping difficulty bands. */
 export function storyFightTier(waves: number): string {
   return waves > 10 ? 'Grand Battle' : waves > 5 ? 'Regimental' : 'Skirmish';

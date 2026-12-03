@@ -11,6 +11,7 @@ import { SIN_CURIO_NAMES } from './sinCurios.ts';
 import { areaTerrain, type AreaTerrain } from './areaMap.ts';
 import { nextFloat, pickOne, type RngState } from './rng.ts';
 import { risingRarityOdds, rollRatedEvent, type EventRarity, type RarityMisses } from './eventRarity.ts';
+import { MILE_MARKER_EVENT_CHOICES } from './mapVisits.ts';
 import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, INN_OPTION_DETAILS, INN_ARRIVAL_FLAVOR } from './restSites.ts';
 import type { AreaSite, ConquestVersion } from './conquestAreas.ts';
 
@@ -194,16 +195,14 @@ type CurioContext = { site: AreaSite; regionName?: string; fromRest?: true; weig
   rarityMisses?: RarityMisses };
 type CurioDraw = { id: string; room: RoomEvent; rarity: EventRarity };
 
-/** New runs never repeat a rolled event; older versions preserve their saved draw behavior. */
-export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState): CurioDraw;
-// eslint-disable-next-line no-redeclare -- Overload preserves the guaranteed legacy result.
-export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState, curated: boolean): CurioDraw | undefined;
-// eslint-disable-next-line no-redeclare -- Implementation of the overloads above.
-export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState, curated = false): CurioDraw | undefined {
+
+
+/** Every catalog event this site, region and run history may still roll. */
+function eligibleCurios(context: CurioContext, seen: readonly string[], curated: boolean): CurioDraw[] {
   const terrain = areaTerrain(context.site);
   const cooldown = (context.version ?? 0) >= CURIO_COOLDOWN_CONQUEST_VERSION;
   const visited = new Set(seen);
-  const eligible = (curated ? EVENT_LIBRARY : LEGACY_CURIO_EVENTS).flatMap(entry => {
+  return (curated ? EVENT_LIBRARY : LEGACY_CURIO_EVENTS).flatMap(entry => {
     const curio = entry.curio;
     const legacyMatchGirl = entry.id === MATCH_GIRL_ID && (context.version ?? 0) < GLACIER_MATCH_GIRL_CONQUEST_VERSION;
     if (!curio || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
@@ -214,6 +213,16 @@ export function drawCurioEvent(context: CurioContext, seen: readonly string[], s
       : curio.room;
     return [{ id: entry.id, room, rarity: entry.rarity }];
   });
+}
+
+/** New runs never repeat a rolled event; older versions preserve their saved draw behavior. */
+export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState): CurioDraw;
+// eslint-disable-next-line no-redeclare -- Overload preserves the guaranteed legacy result.
+export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState, curated: boolean): CurioDraw | undefined;
+// eslint-disable-next-line no-redeclare -- Implementation of the overloads above.
+export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState, curated = false): CurioDraw | undefined {
+  const visited = new Set(seen);
+  const eligible = eligibleCurios(context, seen, curated);
   if (!eligible.length) return undefined;
   if (context.weightedRarity) {
     const [tierRoll, next] = nextFloat(seed);
@@ -224,6 +233,30 @@ export function drawCurioEvent(context: CurioContext, seen: readonly string[], s
   }
   const unseen = eligible.filter(event => !visited.has(event.id));
   return pickOne(seed, unseen.length ? unseen : eligible)[0];
+}
+
+/**
+ * Mile Marker draft. Each slot rolls its own rarity tier (same odds as a single Curio),
+ * then removes its pick from the pool so the player always sees different events.
+ * Fewer slots come back only when the pool runs dry.
+ */
+export function draftCurioEvents(context: CurioContext, seen: readonly string[], seed: RngState, curated: boolean,
+  count = MILE_MARKER_EVENT_CHOICES): CurioDraw[] {
+  const visited = new Set(seen);
+  let pool = eligibleCurios(context, seen, curated);
+  let state = seed;
+  const picks: CurioDraw[] = [];
+  while (picks.length < count && pool.length) {
+    const [tierRoll, afterTier] = nextFloat(state);
+    const [eventRoll, afterEvent] = nextFloat(afterTier);
+    state = afterEvent;
+    const odds = context.rarityMisses && risingRarityOdds(context.rarityMisses);
+    const selected = rollRatedEvent(pool, tierRoll, eventRoll, entry => !visited.has(entry.id), odds).event;
+    if (!selected) break;
+    picks.push(selected);
+    pool = pool.filter(entry => entry.id !== selected.id);
+  }
+  return picks;
 }
 
 /** Store coverage once, not a growing log of duplicate rolls. */

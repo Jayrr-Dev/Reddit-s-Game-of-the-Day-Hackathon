@@ -50,7 +50,7 @@ import { combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { disarmTrap, fieldWithObjects } from './fieldObjects.ts';
 import { MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
-import { areaTerrain, areaVisitCount, areaVisitedRooms } from './areaMap.ts';
+import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
 import { mainRouteVaultCache, VAULT_CACHE_GOAL } from './vaultCaches.ts';
@@ -88,7 +88,8 @@ import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts'
 import { deckWithout, runUsesSpent } from './uses.ts';
 import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
-import { drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
+import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
+import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from './mapVisits.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
 import { NO_RARITY_MISSES, nextRarityMisses, type RarityMisses } from './eventRarity.ts';
 import { curioMissesIn, nextCurioOdds, rollCurioOutcome, type CurioOdds } from './curioOdds.ts';
@@ -101,7 +102,11 @@ export type RunStats = {
   turns: number;
 };
 
-type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene };
+/** Slot index of a Mile Marker event draft. */
+export type DraftPick = 0 | 1 | 2;
+/** A Mile Marker waiting for the player to pick one of its drafted event ids. */
+type CurioDraftScene = { room: number; options: readonly string[] };
+type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
 export type StoryCurioScene = { id: string; result?: { choice: 0 | 1 | 2; hp: number; gold: number; blessed?: true; card?: CardId; curse?: WorldCurseId } };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
@@ -286,7 +291,7 @@ export type RunAction =
   | { type: 'closeBorrowedPowers' }
   | { type: 'finishSealing' }
   | { type: 'mindStoneChoice'; choice: MindStoneChoice }
-  | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true }
+  | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true; eventDraft?: true; draftPick?: DraftPick }
   | { type: 'restSite'; choice: 'rest' | 'explore' | 'drink' | 'continue' | 'takeCard' | 'leaveCard'; curatedEvents?: true }
   | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
   | { type: 'roomReward'; take: boolean }
@@ -1101,9 +1106,12 @@ function leaveCamp(state: RunState, area: AreaProgress): RunState {
 }
 
 /** A chosen room resolves once. Rest skips unexplored rooms. */
-function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary, shopMap, worldStock, curatedEvents, manualCurio, currentShopStock, discountLimitedUses }:  Extract<RunAction, { type: 'areaCamp' }>): RunState {
+function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary, shopMap, worldStock, curatedEvents, manualCurio, currentShopStock, discountLimitedUses, eventDraft, draftPick }:  Extract<RunAction, { type: 'areaCamp' }>): RunState {
     const { phase, area } = state;
     if (phase.kind !== 'area-camp' || !area || phase.event?.cardOffer || (phase.matchGirlScene && !phase.matchGirlScene.result) || phase.shinigamiScene || phase.storyCurio)
+        return state;
+    // An open Mile Marker draft only accepts a pick for that same stop.
+    if (phase.curioDraft ? draftPick === undefined || pickedRoom !== phase.curioDraft.room : draftPick !== undefined)
         return state;
     const shopSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion,
       authoredVillage: (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION };
@@ -1216,6 +1224,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const slothEligible = specialCurio && area.site.kind === 'field' && !area.site.cityBoss;
     // Rising odds: one roll on the Sloth seed picks Sloth, an ambush, or the normal event draw.
     const risingOdds = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION && specialCurio && !branch?.skirmish;
+    const beforeCurioRoll = state;
     const misses = curioMissesIn(state.curioOdds, region);
     const outcome = risingOdds ? rollCurioOutcome(nextInt(slothSeed, 100)[0], misses, slothEligible) : undefined;
     if (outcome) state = { ...state, curioOdds: { region, ...nextCurioOdds(misses, outcome, slothEligible) } };
@@ -1234,8 +1243,25 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     }
     const risingRarity = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION;
     const rarityMisses = state.eventRarityMisses ?? NO_RARITY_MISSES;
-    const randomCurio = eligibleCurio ? drawCurioEvent({ site: area.site, ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true }), regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region), ...(state.conquestVersion && { version: state.conquestVersion }), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }), ...(risingRarity && { rarityMisses }) }, state.curioEventsSeen ?? [], stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), curatedEvents === true)
-        : undefined;
+    const curioContext = {
+        site: area.site, ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true as const }),
+        regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region),
+        ...(state.conquestVersion && { version: state.conquestVersion }),
+        ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true as const }),
+        ...(risingRarity && { rarityMisses }),
+    };
+    const curioSeed = stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
+    // A draft is a preview: neither rarity nor encounter odds advance until a slot is picked.
+    const drafting = (state.conquestVersion ?? 0) >= MILE_MARKER_DRAFT_CONQUEST_VERSION &&
+        eventDraft === true && curatedEvents === true && eligibleCurio && !generated.fixedCard &&
+        state.matchGirl?.status !== 'following' && isMileMarkerRoom(area.site, roomIndex);
+    const draft = drafting ? draftCurioEvents(curioContext, state.curioEventsSeen ?? [], curioSeed, true) : [];
+    if (draft.length && draftPick === undefined)
+        return { ...beforeCurioRoll, phase: { ...phase, curioDraft: { room: roomIndex, options: draft.map(option => option.id) } } };
+    const selected = draftPick === undefined ? undefined : draft[draftPick];
+    if (draftPick !== undefined && (!selected || phase.curioDraft?.options[draftPick] !== selected.id))
+        return beforeCurioRoll;
+    const randomCurio = selected ?? (eligibleCurio ? drawCurioEvent(curioContext, state.curioEventsSeen ?? [], curioSeed, curatedEvents === true) : undefined);
     if (risingRarity && eligibleCurio) state = { ...state, eventRarityMisses: nextRarityMisses(rarityMisses, randomCurio?.rarity) };
     if ((state.conquestVersion ?? 0) >= MATCH_GIRL_CONQUEST_VERSION && eligibleCurio && !generated.fixedCard &&
         (randomCurio?.id === MATCH_GIRL_ID || (state.matchGirl?.status === 'following' && !randomCurio?.room.fixedCard))) {
@@ -1907,6 +1933,8 @@ export const computeScore = (stats: RunStats): number =>
 // --- INPUT VALIDATION ---
 
 /** True for a non-negative whole number (hand slots, offers, uids). */
+/** A Mile Marker pick is one of its three drafted slots. */
+const isDraftPick = (value: unknown): value is DraftPick => value === 0 || value === 1 || value === 2;
 const isIndex = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0;
 
@@ -1979,7 +2007,9 @@ export const isRunAction = (value: unknown): value is RunAction => {
             (!('currentShopStock' in value) || (value.currentShopStock === true && value.choice === 'explore' && 'shopMap' in value && value.shopMap === true)) &&
             (!('discountLimitedUses' in value) || (value.discountLimitedUses === true && 'currentShopStock' in value && value.currentShopStock === true)) &&
             (!('worldStock' in value) || (value.worldStock === true && value.choice === 'explore' && 'shopMap' in value && value.shopMap === true)) &&
-            (!('curatedEvents' in value) || (value.curatedEvents === true && value.choice === 'explore' && 'eventLibrary' in value && value.eventLibrary === true));
+            (!('curatedEvents' in value) || (value.curatedEvents === true && value.choice === 'explore' && 'eventLibrary' in value && value.eventLibrary === true)) &&
+            (!('eventDraft' in value) || (value.eventDraft === true && 'curatedEvents' in value && value.curatedEvents === true)) &&
+            (!('draftPick' in value) || (isDraftPick(value.draftPick) && 'eventDraft' in value && value.eventDraft === true));
     case 'restSite':
         return 'choice' in value && (!('finishVisit' in value) || (value.choice === 'stash' && value.finishVisit === true)) && (!('curatedEvents' in value) || (value.curatedEvents === true && value.choice === 'explore')) && (value.choice === 'stash'
             ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= MAX_STASH_CAPACITY && value.indices.every(isIndex)

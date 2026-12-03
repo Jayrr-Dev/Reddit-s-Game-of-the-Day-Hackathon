@@ -420,17 +420,24 @@ function regionalEventGroups(events: readonly DevEvent[]) {
   ].filter(group => group.events.length);
 }
 
+/** Illustrated event tile (art, rarity, title, region), shared by the catalog and the Mile Marker draft. */
+export function EventTile({ event, reviewTag = false }: { event: DevEvent; reviewTag?: boolean }) {
+  return <>
+    <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/>
+      <EventIcon eventId={event.id}/>
+    </span>
+    <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}{reviewTag && isEventDraft(event.id) && ' · Draft'}</span>
+      <strong>{event.title}</strong>
+      {event.location && <small>{event.location}</small>}
+    </span>
+  </>;
+}
+
 /** Show the same event tiles within each group and retain the full-screen preview. */
 function EventCards({ events, onOpen }: { events: readonly DevEvent[]; onOpen: (event: DevEvent) => void }) {
   return <ul>{events.map(event => <li key={event.id}>
     <button type="button" aria-label={'Preview ' + event.title} onClick={() => onOpen(event)}>
-      <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/>
-        <EventIcon eventId={event.id}/>
-      </span>
-      <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}{isEventDraft(event.id) && ' · Draft'}</span>
-        <strong>{event.title}</strong>
-        {event.location && <small>{event.location}</small>}
-      </span>
+      <EventTile event={event} reviewTag/>
     </button>
   </li>)}</ul>;
 }
