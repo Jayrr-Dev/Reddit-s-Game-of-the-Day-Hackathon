@@ -1,0 +1,117 @@
+import type { StoryCurio } from './storyCurios.ts';
+
+/** No authored chains are active until their full reward and eligibility contracts are supported. */
+export const STORY_CURIO_CHAIN_MIN_VERSION = 52;
+
+export type StoryCurioChainChoice = 0 | 1 | 2;
+type ChainEdge = { kind: 'end' } | { kind: 'pending'; stageId: string; stops?: number };
+type ChainStage = { event: StoryCurio; sites?: readonly string[]; choices: Readonly<Partial<Record<StoryCurioChainChoice, ChainEdge>>> };
+type ChainDefinition = {
+  id: string;
+  expireOnRegionExit?: true;
+  entry: ChainStage;
+  /** In progression order: branches may skip ahead, never go backward. */
+  followUps: readonly ChainStage[];
+};
+
+export type StoryCurioChainRef = { chainId: string; stageId: string };
+type PendingChainStage = StoryCurioChainRef & { earliestStop: number; lockedRegion?: number };
+export type StoryCurioChains = {
+  readonly pending: readonly PendingChainStage[];
+  readonly closed: readonly string[];
+};
+
+// --- AUTHORING ---
+const definitions: readonly ChainDefinition[] = [];
+export const STORY_CURIO_CHAIN_ENTRIES = definitions.map(chain => chain.entry.event);
+const entries = new Map<string, StoryCurioChainRef>();
+const stages = new Map<string, ChainStage>();
+const stageOwners = new Map<string, string>();
+const regionLockedChains = new Set<string>();
+
+for (const chain of definitions) {
+  const ordered = [chain.entry, ...chain.followUps];
+  if (!chain.id || !chain.followUps.length || [...entries.values()].some(ref => ref.chainId === chain.id))
+    throw new Error('Invalid Story Curio chain: ' + chain.id);
+  if (chain.expireOnRegionExit) regionLockedChains.add(chain.id);
+  entries.set(chain.entry.event.id, { chainId: chain.id, stageId: chain.entry.event.id });
+  ordered.forEach((stage, index) => {
+    const id = stage.event.id;
+    if (!id || stages.has(id) || (stage.event.since ?? 0) < STORY_CURIO_CHAIN_MIN_VERSION)
+      throw new Error('Invalid or ungated chain stage: ' + id);
+    const edges = Object.values(stage.choices);
+    if (edges.length !== stage.event.choices.length || stage.event.choices.some((_, slot) => !(slot in stage.choices)))
+      throw new Error('Chain stage needs one progression edge per choice: ' + id);
+    for (const edge of edges) {
+      if (edge.kind === 'end') continue;
+      if (ordered.findIndex(next => next.event.id === edge.stageId) <= index ||
+          !Number.isSafeInteger(edge.stops ?? 1) || (edge.stops ?? 1) < 1)
+        throw new Error('Chain stages must move forward between stops: ' + id);
+    }
+    stages.set(id, stage);
+    stageOwners.set(id, chain.id);
+  });
+}
+
+/** Look up a defined stage without automatically making it a normal Curio draw. */
+export function storyCurioChainStageEvent(id: string): StoryCurio | undefined {
+  const stage = stages.get(id);
+  return stage?.event;
+}
+
+/** Fresh chain entries only; a completed or already pending chain cannot start again. */
+export function storyCurioChainEntry(id: string, state: StoryCurioChains | undefined, version: number): StoryCurioChainRef | undefined {
+  if (version < STORY_CURIO_CHAIN_MIN_VERSION) return undefined;
+  const ref = entries.get(id);
+  if (!ref || state?.closed.includes(ref.chainId) || state?.pending.some(stage => stage.chainId === ref.chainId)) return undefined;
+  return ref;
+}
+
+/** Only registered chain stages may narrow normal Curio eligibility by authored site name or map. */
+export function storyCurioChainPermitsSite(id: string, site: { name: string; map: string }): boolean {
+  const allowed = stages.get(id)?.sites;
+  return !allowed || allowed.includes(site.name) || allowed.includes(site.map);
+}
+
+/** On a real region transition, close only the chains flagged as region-locked. */
+export function closeStoryCurioChainsOutsideRegion(state: StoryCurioChains | undefined, region: number): StoryCurioChains | undefined {
+  if (!state) return state;
+  const expired = state.pending.filter(stage => stage.lockedRegion !== undefined && stage.lockedRegion !== region);
+  if (!expired.length) return state;
+  return {
+    pending: state.pending.filter(stage => !expired.includes(stage)),
+    closed: [...state.closed, ...expired.map(stage => stage.chainId)],
+  };
+}
+
+/** Oldest eligible follow-up wins. A wrong site/region or too-early stop leaves it pending. */
+export function pendingStoryCurioChain(state: StoryCurioChains | undefined, stop: number, regionName: string, region: number, site: { name: string; map: string }, version: number): StoryCurioChainRef | undefined {
+  if (version < STORY_CURIO_CHAIN_MIN_VERSION) return undefined;
+  const next = state?.pending.find(ref => {
+    const event = storyCurioChainStageEvent(ref.stageId);
+    return !!event && stageOwners.get(ref.stageId) === ref.chainId && !state.closed.includes(ref.chainId) &&
+      stop >= ref.earliestStop && version >= (event.since ?? 0) && (!event.region || event.region === regionName) &&
+      (ref.lockedRegion === undefined || ref.lockedRegion === region) && storyCurioChainPermitsSite(ref.stageId, site);
+  });
+  return next && { chainId: next.chainId, stageId: next.stageId };
+}
+
+/** Commit an authored transition only once and only from the actually offered stage. */
+export function advanceStoryCurioChain(state: StoryCurioChains | undefined, ref: StoryCurioChainRef,
+    choice: StoryCurioChainChoice | 'leave', stop: number, region: number, version: number): StoryCurioChains | undefined {
+  if (version < STORY_CURIO_CHAIN_MIN_VERSION || stageOwners.get(ref.stageId) !== ref.chainId ||
+      state?.closed.includes(ref.chainId)) return undefined;
+  const stage = stages.get(ref.stageId);
+  if (!stage || version < (stage.event.since ?? 0)) return undefined;
+  const pending = state?.pending ?? [];
+  const other = pending.filter(item => item.chainId !== ref.chainId);
+  const scheduled = pending.find(item => item.chainId === ref.chainId);
+  const entry = entries.get(ref.stageId);
+  if (entry ? !!scheduled : !scheduled || scheduled.stageId !== ref.stageId || stop < scheduled.earliestStop || (scheduled.lockedRegion !== undefined && scheduled.lockedRegion !== region)) return undefined;
+  const edge = choice === 'leave' ? { kind: 'end' } as const : stage.choices[choice];
+  if (!edge) return undefined;
+  const closed = state?.closed ?? [];
+  return edge.kind === 'end'
+    ? { pending: other, closed: [...closed, ref.chainId] }
+    : { pending: [...other, { chainId: ref.chainId, stageId: edge.stageId, earliestStop: stop + (edge.stops ?? 1), ...(regionLockedChains.has(ref.chainId) && { lockedRegion: region }) }], closed };
+}

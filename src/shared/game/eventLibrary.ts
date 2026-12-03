@@ -12,6 +12,7 @@ import { areaTerrain, type AreaTerrain } from './areaMap.ts';
 import { nextFloat, pickOne, type RngState } from './rng.ts';
 import { risingRarityOdds, rollRatedEvent, type EventRarity, type RarityMisses } from './eventRarity.ts';
 import { MILE_MARKER_EVENT_CHOICES } from './mapVisits.ts';
+import { storyCurioChainPermitsSite } from './storyCurioChains.ts';
 import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, INN_OPTION_DETAILS, INN_ARRIVAL_FLAVOR } from './restSites.ts';
 import type { AreaSite, ConquestVersion } from './conquestAreas.ts';
 
@@ -205,7 +206,7 @@ function eligibleCurios(context: CurioContext, seen: readonly string[], curated:
   return (curated ? EVENT_LIBRARY : LEGACY_CURIO_EVENTS).flatMap(entry => {
     const curio = entry.curio;
     const legacyMatchGirl = entry.id === MATCH_GIRL_ID && (context.version ?? 0) < GLACIER_MATCH_GIRL_CONQUEST_VERSION;
-    if (!curio || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
+    if (!curio || !storyCurioChainPermitsSite(entry.id, context.site) || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
       || (!legacyMatchGirl && curio.region && curio.region !== context.regionName && curio.alternateRegion !== context.regionName) || ((cooldown || curio.once) && visited.has(entry.id))
       || (curio.source === 'curio' && context.fromRest)) return [];
     const room = entry.id === 'frostbound-benny' && context.regionName === 'Gilded Lowlands'

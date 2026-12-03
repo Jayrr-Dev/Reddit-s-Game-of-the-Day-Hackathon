@@ -94,6 +94,7 @@ import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST
 import { buildBranchSkirmish } from './conquestAreas.ts';
 import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from './mapVisits.ts';
+import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
 import { NO_RARITY_MISSES, nextRarityMisses, type RarityMisses } from './eventRarity.ts';
 import { curioMissesIn, nextCurioOdds, rollCurioOutcome, type CurioOdds } from './curioOdds.ts';
@@ -111,7 +112,7 @@ export type DraftPick = 0 | 1 | 2;
 /** A Mile Marker waiting for the player to pick one of its drafted event ids. */
 type CurioDraftScene = { room: number; options: readonly string[] };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
-export type StoryCurioScene = { id: string; result?: { choice: 0 | 1 | 2; hp: number; gold: number; blessed?: true; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
+export type StoryCurioScene = { id: string; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; blessed?: true; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
 export type RunPhase =
@@ -187,6 +188,7 @@ export type RunState = {
   shrineExplored?: string;
   shrineBlessedFights?: number;
   storyCurioModifiers?: StoryCurioTimedModifiers;
+  storyCurioChains?: StoryCurioChains;
   facedRegionBoss?: true;
   area?: AreaProgress | undefined;
   regionPath?: Partial<Record<number, RegionChoice>>;
@@ -415,8 +417,10 @@ export function optionsFor(state: RunState, stop: number): Stop[] {
 /** Moves on to the crossroads of the next stop. */
 const advanceToNextStop = (state: RunState): RunState => {
   const stop = state.stop + 1;
+  const chainState = closeStoryCurioChainsOutsideRegion(state.storyCurioChains, regionIndexOf(stop));
   return {
     ...state,
+    ...(chainState && chainState !== state.storyCurioChains && { storyCurioChains: chainState }),
     stop,
     storyRingUnlocked: undefined,
     area: undefined,
@@ -1268,6 +1272,14 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         ...(risingRarity && { rarityMisses }),
     };
     const curioSeed = stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
+    // Follow-ups use fixed, authored progression, not a rarity roll. Authored treasure,
+    // ambush/Sloth and an existing Match Girl trail retain their original priorities.
+    const nextStage = draftPick === undefined && curatedEvents && eligibleCurio && !generated.fixedCard && state.matchGirl?.status !== 'following' &&
+        pendingStoryCurioChain(state.storyCurioChains, state.stop, curioContext.regionName, region, area.site, state.conquestVersion ?? 0);
+    if (nextStage) return {
+        ...state, phase: { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex],
+          storyCurio: { id: nextStage.stageId, chain: nextStage } },
+    };
     // A draft is a preview: neither rarity nor encounter odds advance until a slot is picked.
     const drafting = (state.conquestVersion ?? 0) >= MILE_MARKER_DRAFT_CONQUEST_VERSION &&
         eventDraft === true && curatedEvents === true && eligibleCurio && !generated.fixedCard &&
@@ -1295,10 +1307,14 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         ...state, curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], SHINIGAMI_ID),
         phase: { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex], shinigamiScene: 'offer' },
     };
-    if (randomCurio && !generated.fixedCard && !findsSeed && !findsFragment && storyCurioFor(randomCurio.id)) return {
-      ...state, curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], randomCurio.id),
-      phase: { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex], storyCurio: { id: randomCurio.id } },
-    };
+    if (randomCurio && !generated.fixedCard && !findsSeed && !findsFragment && storyCurioFor(randomCurio.id)) {
+      const chain = storyCurioChainEntry(randomCurio.id, state.storyCurioChains, state.conquestVersion ?? 0);
+      return {
+        ...state, curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], randomCurio.id),
+        phase: { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex],
+          storyCurio: { id: randomCurio.id, ...(chain && { chain }) } },
+      };
+    }
     const event: RoomEvent = findsSeed ? { title: 'Druid’s Seed', detail: 'A living seed lies buried under the floor.', secret: true }
         : findsFragment ? { title: 'Star Fragment', detail: 'A sliver of starlight cuts through the dark.', secret: true }
             : randomCurio?.room ?? (curatedEvents && eligibleCurio ? { title: 'Nothing found', detail: 'Continue when ready.' } : generated);
@@ -1385,8 +1401,12 @@ export function resolveStoryCurio(
   if (phase.kind !== 'area-camp' || !phase.storyCurio) return state;
   const { storyCurio, ...back } = phase;
   if (storyCurio.result) return choice === 'continue' ? { ...state, phase: back } : state;
-  if (choice === 'leave') return { ...state, phase: back };
   if (choice === 'continue') return state;
+  const chain = storyCurio.chain;
+  if (chain && chain.stageId !== storyCurio.id) return state;
+  const chainState = chain && advanceStoryCurioChain(state.storyCurioChains, chain, choice, state.stop, regionIndexOf(state.stop), state.conquestVersion ?? 0);
+  if (chain && !chainState) return state;
+  if (choice === 'leave') return { ...state, ...(chainState && { storyCurioChains: chainState }), phase: back };
   const event = lookup(storyCurio.id);
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || !canChooseStoryCurio(state, option)) return state;
@@ -1412,12 +1432,12 @@ export function resolveStoryCurio(
   const maxHp = Math.max(1, state.maxHp + baseMaxHp - oldBase);
   const hp = Math.min(maxHp, state.hp - hpCost + heal);
   const gold = effect.kind === 'gold' ? effect.amount : 0;
-  return { ...state, hp, ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
+  return { ...state, hp, ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
     ...(gold && { storyCurioGold: (state.storyCurioGold ?? 0) + gold }),
     ...(rewardCard && { deck: [...state.deck, rewardCard] }),
     ...(timedModifier && modified.storyCurioModifiers && { storyCurioModifiers: modified.storyCurioModifiers }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
-    phase: { ...back, storyCurio: { id: storyCurio.id, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
+    phase: { ...back, storyCurio: { ...storyCurio, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
       ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
 }
 
