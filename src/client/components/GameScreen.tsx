@@ -66,11 +66,13 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
   const showHellReturn = !!profile?.id && (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION &&
     run.phase.kind === 'fallen' && !!run.phase.battlefield && run.phase.battlefield.combat.player.hp <= 0;
-  const mayRecover = !!profile?.id && (!!bossRecoveryDeck(run) || !!run.sealedHexCard);
+  const mayRecover = !!profile?.id && !run.earnedNextStashBoon && (!!bossRecoveryDeck(run) || !!run.sealedHexCard);
+  const mustSaveRetreat = !!profile?.id && !!run.earnedNextStashBoon;
   const resultsKey = 'villain-run:results-closed:' + profile?.id;
   const [isPlaying, setIsPlaying] = useState(() => {
     if (!conquestEnabled || !hasProgress) return false;
     if (!isRunOver(run)) return !!readMapHandoff(mapScope);
+    if (mustSaveRetreat) return true;
     if (!mayRecover && !showHellReturn) return false;
     try { return !window.sessionStorage.getItem(resultsKey); } catch { return true; }
   });
@@ -149,6 +151,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   /** Claims the run with the server (ranked or practice), then plays. */
   const handleStart = async (build?: PlayerBuild, bringCards?: string[], resetCurrent = false) => {
     if (!conquestEnabled || isStarting || (resetCurrent && !data.isAdmin)) return;
+    if (mustSaveRetreat && submission.status !== 'saved') { showToast('Save this retreat before starting again.'); return; }
     if (!resetCurrent && !canResume && !build) {
       playSound('conquestOpen', 1, .8);
       setChoosing(true);
@@ -235,6 +238,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     return (
       <ResultsView
         stats={run.stats}
+        stashRetreat={mustSaveRetreat}
         mayRecover={mayRecover}
         showHellReturn={showHellReturn}
         onRetrySave={retry}
@@ -244,6 +248,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         entries={entries}
         onPlayAgain={() => void handleStart()}
         onBackToMenu={() => {
+          if (mustSaveRetreat && submission.status !== 'saved') { showToast('Save this retreat before leaving.'); return; }
           try { if (mayRecover || showHellReturn) window.sessionStorage.setItem(resultsKey, '1'); } catch { /* optional */ }
           setIsPlaying(false);
         }}

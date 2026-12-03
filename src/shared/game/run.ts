@@ -188,6 +188,8 @@ export type RunState = {
   envyQuest?: EnvyQuestProgress;
   startingTomes?: number;
   startingCapacity?: CapacityTiers;
+  startingStashBoon?: true;
+  earnedNextStashBoon?: true;
   capacityQuestClaims?: readonly CapacityUpgradeId[];
   capacityQuestStarted?: Partial<Record<CapacityUpgradeId, number>>;
   capacityQuestVisits?: readonly string[];
@@ -328,7 +330,7 @@ export type RunAction =
   | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
   | { type: 'roomReward'; take: boolean }
   | { type: 'matchGirlChoice'; choice: MatchGirlChoice }
-  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' | 'takeRiskCard'; deckCopies?: readonly CurioDeckCopy[]; offeredCard?: CardId; curioEquipmentOfferIndex?: CurioEquipmentOfferIndex; curioRewardClass?: StarterName; curioImbueIndex?: number; curioEquipmentCopy?: string }
+  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' | 'takeRiskCard'; deckCopies?: readonly CurioDeckCopy[]; offeredCard?: CardId; curioEquipmentOfferIndex?: CurioEquipmentOfferIndex; curioRewardClass?: StarterName; curioImbueIndex?: number; curioEquipmentCopy?: string; confirmRetreat?: true }
   | { type: 'shinigamiChoice'; choice: 'handApple' | 'steal' | 'leave' | 'continue' }
   | PlayCardAction
   | SkipWaitAction
@@ -383,7 +385,7 @@ const initialCharacter = (ringProgress: RingProgress | undefined, wins: number, 
 
 /** The start of the day's run: full HP, starter deck, first crossroads. */
 export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt = 0, wins = 0,
-  shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = [], localMaps = false, spoilsFive = false, hellGiftKey?: string, startingTomes?: number, startingCapacity?: CapacityTiers): RunState => {
+  shopRings: readonly ShopRingId[] = [], pandoraEffect?: PandoraRunEffect, cardRules?: 1, carried?: CardId | readonly CardId[], legacyProgression = false, conquestVersion?: ConquestVersion, xpStartWins?: number, legacyVigor = false, bonusXp = 0, defeatedSins: readonly SinId[] = [], localMaps = false, spoilsFive = false, hellGiftKey?: string, startingTomes?: number, startingCapacity?: CapacityTiers, startingStashBoon?: true): RunState => {
   const character = initialCharacter(ringProgress, wins, shopRings, legacyProgression, xpStartWins, bonusXp);
   if ((conquestVersion ?? 0) < CLASS_SPOILS_CONQUEST_VERSION) character.equipment.legacyTravelersDraw = true;
   const carriedCards = typeof carried === 'string' ? [carried] : carried ? [...carried] : [];
@@ -396,6 +398,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   ...((conquestVersion ?? 0) >= RARE_PITY_CONQUEST_VERSION && { rareOffset: RARE_OFFSET.start }),
   ...(startingTomes !== undefined && { startingTomes }),
   ...(startingCapacity && { startingCapacity }),
+  ...(startingStashBoon && (conquestVersion ?? 0) >= STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION && { startingStashBoon }),
   ...((conquestVersion ?? 0) >= RUN_GEAR_QUEST_CONQUEST_VERSION && { startingGearIds: character.inventory.map(item => item.id) }),
   ...((conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION && hellGiftKey && { hellGiftKey }),
   ...((conquestVersion ?? 0) >= 4 && { secretProgress: { defeatedSins } }),
@@ -1701,6 +1704,7 @@ export function resolveStoryCurio(
   curioRewardClass?: StarterName,
   curioImbueIndex?: number,
   curioEquipmentCopy?: string,
+  confirmRetreat?: true,
 ): RunState {
   if ((deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined || curioRewardClass !== undefined || curioImbueIndex !== undefined || curioEquipmentCopy !== undefined) && typeof choice !== 'number') return state;
   const { phase } = state;
@@ -1746,6 +1750,13 @@ export function resolveStoryCurio(
   if (event?.siteMap && state.area?.site.map !== event.siteMap && state.area?.site.name !== event.siteMap) return state;
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || option.effect.kind === 'albumTransfer' || !canChooseStoryCurio(state, option)) return state;
+  if (option.effect.kind === 'retreatForStash') {
+    if (!confirmRetreat || chain || deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined ||
+        curioRewardClass !== undefined || curioImbueIndex !== undefined || curioEquipmentCopy !== undefined) return state;
+    // Voluntary retreat grants no victory or recovery payout; existing completed victories remain earned.
+    return finishRun({ ...state, earnedNextStashBoon: true });
+  }
+  if (confirmRetreat) return state;
   const wager = option.destroyCopies;
   const limits = storyCurioDeckWagerLimits(state, option);
   const transfer = option.effect.kind === 'imbueTransfer';
@@ -2304,7 +2315,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'curioAlbumTransfer':
       return applyCurioAlbumTransfer(state, action);
     case 'storyCurioChoice':
-      return resolveStoryCurio(state, action.choice, undefined, action.deckCopies, action.offeredCard, action.curioEquipmentOfferIndex, action.curioRewardClass, action.curioImbueIndex, action.curioEquipmentCopy);
+      return resolveStoryCurio(state, action.choice, undefined, action.deckCopies, action.offeredCard, action.curioEquipmentOfferIndex, action.curioRewardClass, action.curioImbueIndex, action.curioEquipmentCopy, action.confirmRetreat);
     case 'shinigamiChoice':
       return resolveShinigami(state, action.choice);
     case 'roomReward': {
@@ -2529,11 +2540,14 @@ export const isRunAction = (value: unknown): value is RunAction => {
             (!('draftPick' in value) || (isDraftPick(value.draftPick) && 'eventDraft' in value && value.eventDraft === true));
     case 'restSite':
         return 'choice' in value && (!('finishVisit' in value) || (value.choice === 'stash' && value.finishVisit === true)) && (!('curatedEvents' in value) || (value.curatedEvents === true && value.choice === 'explore')) && (value.choice === 'stash'
-            ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= MAX_STASH_CAPACITY && value.indices.every(isIndex)
+            ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= MAX_STASH_CAPACITY * 2 && value.indices.every(isIndex)
             : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard');
     case 'curioAlbumTransfer': return isCurioAlbumTransferAction(value);
     case 'storyCurioChoice':
       return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue' || value.choice === 'takeRiskCard') &&
+        (!('confirmRetreat' in value) || (typeof value.choice === 'number' && value.confirmRetreat === true &&
+          !('deckCopies' in value) && !('curioImbueIndex' in value) && !('curioEquipmentCopy' in value) &&
+          !('offeredCard' in value) && !('curioRewardClass' in value) && !('curioEquipmentOfferIndex' in value))) &&
         (!('curioImbueIndex' in value) || (typeof value.choice === 'number' && isIndex(value.curioImbueIndex) &&
           'deckCopies' in value && Array.isArray(value.deckCopies) && value.deckCopies.length === 2 &&
           !('curioEquipmentCopy' in value) && !('offeredCard' in value) && !('curioRewardClass' in value) && !('curioEquipmentOfferIndex' in value))) &&

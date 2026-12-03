@@ -127,6 +127,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const [offerPicker, setOfferPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: CardId; donors?: readonly CurioDeckCopy[] }>();
   const [ringPicker, setRingPicker] = useState<{ id: string; choice: 0 | 1 | 2 }>();
   const [classPicker, setClassPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: StarterName }>();
+  const [retreatPicker, setRetreatPicker] = useState<{ id: string; choice: 0 | 1 | 2 }>();
   const [imbuePicker, setImbuePicker] = useState<{ id: string; choice: 0 | 1 | 2 }>();
   const [drawPicker, setDrawPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked: readonly CurioDeckCopy[] }>();
   const result = scene.result;
@@ -182,6 +183,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const drawSelection = !result && drawPicker?.id === scene.id ? drawPicker : undefined;
   const drawEffect = drawSelection ? choices[drawSelection.choice]?.effect : undefined;
   const drawCandidates = drawEffect?.kind === 'drawOrder' ? storyCurioDrawOrderTargets(run, scene.id, drawEffect) : [];
+  const retreatSelection = !result && retreatPicker?.id === scene.id ? retreatPicker : undefined;
   const imbueSelection = !result && imbuePicker?.id === scene.id ? imbuePicker : undefined;
   const selection = !result && picker?.id === scene.id ? picker : undefined;
   const offer = !result && offerPicker?.id === scene.id ? offerPicker : undefined;
@@ -204,7 +206,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
-      <span>{classSelection ? 'The clay still holds the marks of other roads.' : holyRelicReveal ? 'One thing may leave this stair. Leave the other to keep its post.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : imbueSelection ? 'Dorr steadies both pieces against the anvil.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? (pellaRingSelection ? 'Pella opens her hand. Only one ring leaves it.' : 'Two rings lie where the silver clasp was. Only one comes loose.') : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selection ? (selectingAlbum ? 'Choose one card to send to the Album. It will leave this run.' : minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
+      <span>{retreatSelection ? 'Turn back and end this run without a victory reward?' : classSelection ? 'The clay still holds the marks of other roads.' : holyRelicReveal ? 'One thing may leave this stair. Leave the other to keep its post.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : imbueSelection ? 'Dorr steadies both pieces against the anvil.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? (pellaRingSelection ? 'Pella opens her hand. Only one ring leaves it.' : 'Two rings lie where the silver clasp was. Only one comes loose.') : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selection ? (selectingAlbum ? 'Choose one card to send to the Album. It will leave this run.' : minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : event.description}
         {holyRelicReveal && HEAVEN_SERVICE_RELICS.map(id => <span key={id}><br/><strong>{STORY_CURIO_RELICS[id].name}:</strong>{' '}{STORY_CURIO_RELICS[id].summary}</span>)}
@@ -238,7 +240,11 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       <EncounterChoice label="Take the Card" onClick={() => act('takeRiskCard')}/>
       <EncounterChoice label="Leave" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/>
     </> : result ? <EncounterChoice label="Continue" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> :
-      imbueSelection ? <CurioImbueTransferPicker key={scene.id} run={run} price={choices[imbueSelection.choice]?.cost?.amount ?? 75}
+      retreatSelection ? <>
+        <EncounterChoice label="Confirm Retreat" onClick={() => onAction({ type: 'storyCurioChoice', choice: retreatSelection.choice, confirmRetreat: true })}/>
+        <EncounterChoice label="Back" onClick={() => setRetreatPicker(undefined)}/>
+        <EncounterChoice label="Leave" onClick={() => act('leave')}/>
+      </> : imbueSelection ? <CurioImbueTransferPicker key={scene.id} run={run} price={choices[imbueSelection.choice]?.cost?.amount ?? 75}
         onBack={() => setImbuePicker(undefined)} onLeave={() => act('leave')}
         onConfirm={(donor, recipient, curioImbueIndex) => onAction({ type: 'storyCurioChoice', choice: imbueSelection.choice, deckCopies: [donor, recipient], curioImbueIndex })}/> :
       stakeSelection ? <>
@@ -344,7 +350,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       </> : <>
       {([0, 1, 2] as const).flatMap(index => {
         const option = choices[index];
-        return option && isStoryCurioChoiceVisible(run, option) ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.effect.kind === 'imbueTransfer' ? setImbuePicker({ id: scene.id, choice: index }) : option.equipmentStake ? setStakePicker({ id: scene.id, choice: index }) : option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : (option.effect.kind === 'rareRingOffer' || option.effect.kind === 'pellaRingOffer') ? setRingPicker({ id: scene.id, choice: index }) : (option.destroyCopies || option.effect.kind === 'albumTransfer') ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
+        return option && isStoryCurioChoiceVisible(run, option) ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.effect.kind === 'retreatForStash' ? setRetreatPicker({ id: scene.id, choice: index }) : option.effect.kind === 'imbueTransfer' ? setImbuePicker({ id: scene.id, choice: index }) : option.equipmentStake ? setStakePicker({ id: scene.id, choice: index }) : option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : (option.effect.kind === 'rareRingOffer' || option.effect.kind === 'pellaRingOffer') ? setRingPicker({ id: scene.id, choice: index }) : (option.destroyCopies || option.effect.kind === 'albumTransfer') ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
       })}
       <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}

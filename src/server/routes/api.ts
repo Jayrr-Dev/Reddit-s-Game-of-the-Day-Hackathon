@@ -72,6 +72,7 @@ import {
   recordScore,
 } from '../core/leaderboard';
 import { beginRun, completeRun, hasStartedRankedRun } from '../core/rankedRun';
+import { recordNextStoryStashBoon } from '../core/storyStashBoon';
 import { getStreak, recordPlay } from '../core/streaks';
 import { jsonError, toErrorMessage } from '../http/errors';
 import { isAdminUsername, isCurrentUserAdmin } from '../core/admins';
@@ -311,7 +312,10 @@ api.post('/run/start', async (c) => {
     const deck = build.decks[starter] ?? starterDeck(starter);
     const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits, curioBagSnapshot(bag, carryCards, build.bag)), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
-    if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
+    if (withItems) {
+      const isRanked = !withItems.pandoraEffect && !withItems.carriedCards?.length && await beginRun(day, userId);
+      return c.json<StartRunResponse>({ type: 'runStart', isRanked, profile: withItems, build });
+    }
     if (requested.length) return jsonError(c, 400, 'One or more packed cards are unavailable or do not fit this deck. Pick again.');
     const isRanked = await beginRun(day, userId);
     await redis.set(redisKeys.runBaseline(userId, day, profile.id), JSON.stringify(profile));
@@ -361,7 +365,8 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   const startingTomes = saved && typeof saved === 'object' && 'startingTomes' in saved &&
     typeof saved.startingTomes === 'number' && Number.isSafeInteger(saved.startingTomes) && saved.startingTomes >= 0 ? saved.startingTomes : undefined;
   const startingCapacity = saved && typeof saved === 'object' && 'startingCapacity' in saved ? readCapacityTiers(saved.startingCapacity) : undefined;
-  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId, startingTomes, startingCapacity);
+  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId, startingTomes, startingCapacity,
+    !testVisit && saved && typeof saved === 'object' && 'startingStashBoon' in saved && saved.startingStashBoon === true ? true : undefined);
   const sealAction = pendingHexSeal(body.actions, hexBoxApproval, hexBoxActionDigest);
   if (checkedBaseline || dryRun || albumLog.pending) return { run, testVisit, sealAction, albumAction: albumLog.pending };
   if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed) await bankHellCard(userId, body.runId, run.promisedToGreed, testVisit);
@@ -452,13 +457,16 @@ api.post('/run/finish', async (c) => {
     if (body.runId && !verified.testVisit && !await closeHexBoxRun(userId, dailyKey, body.runId, finalState.sealedHexCard, body.actions))
       return jsonError(c, 400, 'The run has a pending card commitment. Resume the accepted action before finishing.');
     if (!await verifyProgress(dailyKey, body, userId, true)) return jsonError(c, 400, 'Unknown run');
+    if (finalState.earnedNextStashBoon && !verified.testVisit && isBossRecoveryRunId(body.runId))
+      await recordNextStoryStashBoon(userId, body.runId);
     if (body.runId && finalState.goldVictories.some(win => win.encounter === 'champion'))
       await recordShopBossClear(userId, body.runId);
 
     if (!verified.testVisit && isBossRecoveryRunId(body.runId) && countsForLifetimeStats(finalState))
       await recordLifetimeStoryRun(userId, body.runId, finalState.stats, getDailyKey());
 
-    const isRanked = !finalState.pandoraEffect && !finalState.carriedCards?.length && await completeRun(dailyKey, userId);
+    const completedRanked = !finalState.pandoraEffect && !finalState.carriedCards?.length && await completeRun(dailyKey, userId);
+    const isRanked = !finalState.earnedNextStashBoon && completedRanked;
     const [board, streak] = await Promise.all([
       isRanked
         ? recordRankedScore(dailyKey, username, score)
@@ -470,7 +478,7 @@ api.post('/run/finish', async (c) => {
       recordPlay(userId, getDailyKey()),
     ]);
 
-    const deck = !verified.testVisit && bossRecoveryDeck(finalState);
+    const deck = !verified.testVisit && !finalState.earnedNextStashBoon && bossRecoveryDeck(finalState);
     const bossRecovery = deck && isBossRecoveryRunId(body.runId) ? await offerBossRecovery(userId, body.runId, deck, (finalState.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) : undefined;
     return c.json<FinishRunResponse>({
       ...(bossRecovery && { bossRecovery }),
