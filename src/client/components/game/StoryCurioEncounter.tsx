@@ -41,6 +41,7 @@ const TIMED_REWARD_READOUT = {
   outgoingDamage: { kind: 'damage', label: 'damage', className: 'encounter-readout-damage' },
   magicDamage: { kind: 'damage', label: 'Magic Damage', className: 'encounter-readout-damage' },
   rangedDamage: { kind: 'damage', label: 'Ranged Damage', className: 'encounter-readout-damage' },
+  damageAfterMovement: { kind: 'damage', label: 'damage on the first attack after Movement each turn', className: 'encounter-readout-damage' },
   accuracy: { kind: null, label: 'Accuracy', className: 'encounter-readout-guard' },
   magicAccuracy: { kind: null, label: 'Magic Accuracy', className: 'encounter-readout-guard' },
   guardGained: { kind: 'guard', label: 'Guard gained', className: 'encounter-readout-guard' },

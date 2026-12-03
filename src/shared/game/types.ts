@@ -6,7 +6,7 @@ import type { Equipment, TraitNodes, Traits } from './character.ts';
 // ===================================================================
 
 import type { CardId } from './cards.ts';
-import type { StoryCurioFight } from './storyCurioTimedModifiers.ts';
+import type { StoryCurioFight, StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { HeroId } from './heroes.ts';
 import type { RngState } from './rng.ts';
 import type { SkillPick } from './skills.ts';
@@ -798,6 +798,7 @@ export type TrainingDamageLog = {
 };
 
 export type CombatState = {
+  storyCurioMovementWindow?: StoryCurioMovementWindow;
   albumUtilitySlots?: Record<number, number> | undefined;
   consumedAlbumUtilitySlots?: number[];
   legendaryGiftDrawPenalty?: 1;

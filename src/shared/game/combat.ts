@@ -1,4 +1,4 @@
-import { storyCurioModifierPercent } from './storyCurioTimedModifiers.ts';
+import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 // ===================================================================
 // COMBAT ENGINE
 // One fight between the villain and a horde of heroes, as pure
@@ -1984,6 +1984,7 @@ const requestedPicks = (
  * the hand after the card itself has left it.
  */
 type PlayPlan = PlayContext & {
+  curioMovement?: { window: StoryCurioMovementWindow; percent: number };
   equipmentChoir?: boolean;
   equipmentShockTarget?: number;
   picks: readonly number[];
@@ -2153,7 +2154,7 @@ const cardBeats = (
   const attack = cardDef.effects.some(effect => (effect.kind === 'damage' || effect.kind === 'reap' || effect.kind === 'random') && !isSelfEffect(effect));
   const march = attack && flags?.movedTurn === opening.turn && flags?.marchTurn !== opening.turn ? world?.marchPercent ?? 0 : 0;
   const firstAttack = attack && !flags?.attacked ? world?.firstAttackPercent ?? 0 : 0;
-  const worldAttackPercent = march + firstAttack + (opening.player.shrineDamagePercent ?? 0);
+  const worldAttackPercent = march + firstAttack + (opening.player.shrineDamagePercent ?? 0) + (plan.curioMovement?.percent ?? 0);
   if (march || firstAttack) opening = { ...opening, worldCurseFlags: { ...flags, ...(march && { marchTurn: opening.turn }), ...(firstAttack && { attacked: true as const }) } };
   const bonus = cardDef.momentumBonus && hasMomentumFor(opening.player, cardDef.type) ? cardDef.momentumBonus : undefined;
   const effects = bonus ? [...equipment.effects, bonus] : equipment.effects;
@@ -2633,7 +2634,14 @@ const planPlay = (
     return null;
   // The played card leaves the hand first, so later slots shift down.
   const asked = imbueIndex ?? -1;
+  const window = state.storyCurioMovementWindow ?? 'unarmed';
+  const curioMovement = advanceStoryCurioMovementWindow(window,
+    card.type === 'movement' ? 'movement' : !self && card.effects.some(effect =>
+      (effect.kind === 'damage' || effect.kind === 'reap' || effect.kind === 'random') && !isSelfEffect(effect))
+      ? 'attack' : 'other',
+    state.player.storyCurioFight);
   return {
+    ...(curioMovement.window !== window && { curioMovement }),
     picks,
     imbueAim,
     imbued: imbuedEffects(imbuesAt(state, handIndex)),
@@ -2712,7 +2720,8 @@ export const playCard = (
   const plan = planPlay(state, handIndex, targetUid, targetUids, imbueIndex);
   if (cardId === undefined || !plan) return state;
   const wait = cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns ?? 0;
-  const paid = payForCard(state, handIndex, wait === 0);
+  const payment = payForCard(state, handIndex, wait === 0);
+  const paid = plan.curioMovement ? { ...payment, storyCurioMovementWindow: plan.curioMovement.window } : payment;
   const imbues = cardImbuesAt(state, handIndex);
   const copy = state.copies?.hand[handIndex];
   const entry = {
@@ -2743,7 +2752,7 @@ export const playCard = (
     const picks = targetRuleOf(cardId) === 'none' ? plan.picks : plan.picks.filter(uid => legal.has(uid));
     if (targetRuleOf(cardId) === 'none' || picks.length) {
       const automatic = { ...result, equipmentAutomatic: true, equipmentResolvingManual: false };
-      result = removeFallen(cardBeats(automatic, cardId, { ...plan, picks }).states.at(-1) ?? automatic);
+      result = removeFallen(cardBeats(automatic, cardId, { ...plan, picks, ...(plan.curioMovement && { curioMovement: { ...plan.curioMovement, percent: 0 } }) }).states.at(-1) ?? automatic);
     }
   }
   return { ...equipmentAfterManual({ ...result, equipmentAutomatic: state.equipmentAutomatic ?? false }), equipmentResolvingManual: false };
@@ -2928,7 +2937,7 @@ function resolvePaidCard(
   const choirPulse = cardDef.lastingTurns && plan.equipmentChoir ? equipmentValue(state.player.equipment, 'choir') : 0;
   const lastingPlays = cardDef.lastingTurns ? [
     ...(cycled.lastingPlays ?? []).filter(active => active.cardId !== cardId),
-    { cardId, expiresOnTurn: state.turn + cardDef.lastingTurns + extraLasting + choirPulse, plan: { ...plan, hasCharge: false, imbued: [] }, imbues,
+    { cardId, expiresOnTurn: state.turn + cardDef.lastingTurns + extraLasting + choirPulse, plan: { ...plan, hasCharge: false, imbued: [], ...(plan.curioMovement && { curioMovement: { ...plan.curioMovement, percent: 0 } }) }, imbues,
       ...(copy !== undefined && { copy }) },
   ] : cycled.lastingPlays;
   return recordEffects(state, {
@@ -3943,6 +3952,7 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
     energy: Math.min(maxEnergy, state.reserve),
     reserve: 0,
     turn: state.turn + 1,
+    ...(state.storyCurioMovementWindow && { storyCurioMovementWindow: 'unarmed' as const }),
     killsThisTurn: 0,
     followUpReady: false,
   };
