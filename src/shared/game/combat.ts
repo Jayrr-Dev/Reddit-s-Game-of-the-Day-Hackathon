@@ -136,6 +136,8 @@ import {
 } from './combatant.ts';
 import { FIELD_OBJECTS, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, type FieldObject } from './fieldObjects.ts';
 import { retaliationOnHit } from './retaliation.ts';
+import type { CurioDeckCopy } from './storyCurioDeckOperations.ts';
+import { orderCurioOpeningDraw } from './storyCurioDrawOrder.ts';
 import { isLongRangeOn } from './features.ts';
 import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_JUDGMENT_HP, MIKHAEL_JUDGMENT_PULSES, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE, type HeroId } from './heroes.ts';
 // A cycle (movement.ts reads combatOutcome) is safe: both sides only
@@ -218,6 +220,7 @@ import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 export type CombatSetup = {
   storyCurioFight?: Combatant['storyCurioFight'];
   storyCurioRevive?: true;
+  curioDrawOrder?: readonly CurioDeckCopy[];
   albumUtilitySlots?: Record<number, number> | undefined;
   trainingSniper?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
@@ -284,8 +287,7 @@ export const createHeroUnit = (
 export const startCombat = (setup: CombatSetup): CombatState => {
   const [shuffled, rng] = shuffle(setup.seed, setup.deck.map((_, index) => index));
   const startsInHand = (index: number) => cardHasKeyword(setup.deck[index]!, setup.copyImbues?.[index] ?? [], 'opening');
-  const openingCopies = shuffled.filter(startsInHand);
-  const order = openingCopies.length ? [...openingCopies, ...shuffled.filter(index => !startsInHand(index))] : shuffled;
+  const { order, openingCount } = orderCurioOpeningDraw(shuffled, setup.deck, startsInHand, setup.curioDrawOrder);
   const drawPile = order.map(index => setup.deck[index]!);
   const copies = setup.copyImbues ?? (setup.albumUtilitySlots || (!setup.legacyCombatSkills && setup.deck.some(id => getCard(id).repeatAfterPlay)) || equipmentValue(setup.equipment, 'uses') ? {} : undefined);
   const equipmentUsesCopy = equipmentValue(setup.equipment, 'uses') ? setup.deck.findIndex(id => {
@@ -333,7 +335,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     nextUid: setup.heroIds.length + 1,
     fallen: [],
   };
-  return startPlayerTurn(initial, undefined, undefined, openingCopies.length);
+  return startPlayerTurn(initial, undefined, undefined, openingCount);
 };
 
 // --- QUERIES ---

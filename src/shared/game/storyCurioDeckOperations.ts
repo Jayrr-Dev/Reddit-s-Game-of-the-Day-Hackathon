@@ -1,5 +1,6 @@
 import { CAPACITY_GOALS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { getCard, type CardId } from './cards.ts';
+import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
 import type { RunState } from './run.ts';
 
 /** An index identifies the exact copy, even when several cards share the same ID. */
@@ -8,7 +9,7 @@ export type CurioDeckCopy = Readonly<{ index: number; card: CardId }>;
 export type CurioDeckDestruction = Pick<
   RunState,
   'deck' | 'deckImbues' | 'giftedRunCopies' | 'albumUtilitySlots' |
-  'consumedAlbumUtilitySlots' | 'capacityCardWork' | 'capacityCardsDestroyed'
+  'consumedAlbumUtilitySlots' | 'curioDrawOrder' | 'capacityCardWork' | 'capacityCardsDestroyed'
 >;
 
 /**
@@ -47,6 +48,7 @@ export function prepareCurioDeckDestruction(
 
   return {
     deck: kept.map(index => state.deck[index]!),
+    ...(state.curioDrawOrder && { curioDrawOrder: remapCurioDrawOrder(state.curioDrawOrder, kept) }),
     ...(state.deckImbues && { deckImbues: remap(state.deckImbues) }),
     ...(state.giftedRunCopies && { giftedRunCopies: kept.flatMap((old, next) =>
       state.giftedRunCopies?.includes(old) ? [next] : []) }),

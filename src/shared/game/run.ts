@@ -1,6 +1,8 @@
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, snapshotStoryCurioFight, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
+import { cardHasKeyword } from './imbue.ts';
+import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
 import { selectedCurioRareRing, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
@@ -115,7 +117,7 @@ export type DraftPick = 0 | 1 | 2;
 /** A Mile Marker waiting for the player to pick one of its drafted event ids. */
 type CurioDraftScene = { room: number; options: readonly string[] };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
-export type StoryCurioScene = { id: string; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; equipment?: string; goldWager?: { stake: number; gross: number }; openingGuard?: { amount: number; fights: number }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
+export type StoryCurioScene = { id: string; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; equipment?: string; goldWager?: { stake: number; gross: number }; openingGuard?: { amount: number; fights: number }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
 export type RunPhase =
@@ -192,6 +194,7 @@ export type RunState = {
   shrineBlessedFights?: number;
   storyCurioModifiers?: StoryCurioTimedModifiers;
   storyCurioRevive?: true;
+  curioDrawOrder?: readonly CurioDeckCopy[];
   storyCurioChains?: StoryCurioChains;
   facedRegionBoss?: true;
   area?: AreaProgress | undefined;
@@ -462,7 +465,9 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   }
   const first = battle.waves[area.wave]!;
   const previous = state.phase.kind === 'combat' && area.wave > 0 && state.area?.battle === area.battle && !area.separateBossWave ? state.phase.combat : undefined;
+  const orderForFight = area.wave === 0 && battle.finish !== 'endless-boss' && state.curioDrawOrder?.length ? state.curioDrawOrder : undefined;
   const combat = startCombat({
+    ...(orderForFight && { curioDrawOrder: orderForFight }),
     worldCursePreviousWave: previous,
     ...(battle.finish !== 'endless-boss' && state.storyCurioRevive &&
       ((state.phase.kind === 'combat' && previous) ? previous.player.storyCurioRevive === 'armed'
@@ -501,7 +506,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const unblessed = secretTrial && area.site.secretBoss === 'sloth' ? shrineFrost(combat.player) : combat.player;
   const openingGuard = area.wave === 0 ? storyCurioOpeningGuardAmount(combat.player.storyCurioFight) : 0;
   const player = openingGuard ? addResolvedGuard(unblessed, openingGuard) : unblessed;
-  return { ...state, ...(battle.finish === 'region-boss' && area.wave === battle.waves.length - 1 && { facedRegionBoss: true as const }),
+  return { ...state, ...(orderForFight && { curioDrawOrder: [] }), ...(battle.finish === 'region-boss' && area.wave === battle.waves.length - 1 && { facedRegionBoss: true as const }),
     area, phase: { kind: 'combat', stop: area.stop, combat: {
     ...combat, player: state.shrineBlessedFights ? { ...player, shrineDamagePercent: SHRINE_DAMAGE_BONUS } : player, heroes, waveArrival: !sunTrial,
     ...(sunTrial && { surviveUntilTurn: combat.turn + SUN_TRIAL_TURNS }),
@@ -551,6 +556,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     hp: state.hp,
     maxHp: state.maxHp,
     deck: state.deck,
+    ...(state.curioDrawOrder?.length && { curioDrawOrder: state.curioDrawOrder }),
     heroIds: stop.heroIds,
     ...campaignMoveRegion(state),
     might: mightAt(state.stop),
@@ -559,7 +565,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     ...(state.deckImbues && { copyImbues: state.deckImbues }),
     ...(state.albumUtilitySlots && { albumUtilitySlots: state.albumUtilitySlots }),
   });
-  return { ...state, phase: { kind: 'combat', stop, combat } };
+  return { ...state, ...(state.curioDrawOrder?.length && { curioDrawOrder: [] }), phase: { kind: 'combat', stop, combat } };
 };
 
 /** Which reward odds a won fight uses (elites and champions pay better). */
@@ -1432,12 +1438,23 @@ export function storyCurioRevealedOffers(state: RunState, eventId: string, choic
   )[0];
 }
 
+export function storyCurioDrawOrderTargets(state: RunState, eventId: string, effect: Extract<StoryCurioChoice['effect'], { kind: 'drawOrder' }>): CurioDeckCopy[] {
+  if (state.curioDrawOrder?.length) return [];
+  const candidates = state.deck.flatMap((card, index) => !getCard(card).questOnly &&
+    (!effect.nonStarter || !CURIO_STARTER_CARDS.has(card)) &&
+    !cardHasKeyword(card, state.deckImbues?.[index] ?? [], 'opening') ? [{ index, card }] : []);
+  return effect.offered ? pickDistinct(stopSeed(state.dailyKey, 'story-curio-draw-order-v52:' + state.attempt + ':' + eventId, state.stop),
+    candidates, effect.offered)[0] : candidates;
+}
+
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.effect.kind === 'lethalRevive' &&
       (state.storyCurioRevive || equipmentValue(state.character.equipment, 'lastBreath') ||
        combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.survive)) return false;
   const limits = storyCurioDeckWagerLimits(state, option);
   if (limits && limits.max < limits.min) return false;
+  if (option.effect.kind === 'drawOrder' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
+      !storyCurioDrawOrderTargets(state, state.phase.storyCurio.id, option.effect).length)) return false;
   if (option.effect.kind === 'worldItem' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect))) return false;
   if (option.curseFamily && !storyCurioCursePool(state, option).length) return false;
@@ -1490,11 +1507,18 @@ export function resolveStoryCurio(
     ? prepareCurioDeckDestruction(state, deckCopies, deckCopies.length,
       (card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility))
     : undefined;
-  if (wager ? !destruction : deckCopies !== undefined) return state;
   const effect = option.effect;
+  if (wager ? !destruction : deckCopies !== undefined && effect.kind !== 'drawOrder') return state;
   if (effect.kind === 'revealedCard'
     ? offeredCard === undefined || !storyCurioRevealedOffers(state, storyCurio.id, choice, option).includes(offeredCard)
     : offeredCard !== undefined) return state;
+  let ordered: readonly CurioDeckCopy[] | undefined;
+  if (effect.kind === 'drawOrder') {
+    if (!deckCopies?.length || deckCopies.length > effect.max || new Set(deckCopies.map(copy => copy.index)).size !== deckCopies.length) return state;
+    const allowed = storyCurioDrawOrderTargets(state, storyCurio.id, effect);
+    if (!deckCopies.every(copy => allowed.some(candidate => candidate.index === copy.index && candidate.card === copy.card))) return state;
+    ordered = deckCopies.map(({ index, card }) => ({ index, card }));
+  }
   const curioEquipment = effect.kind === 'rareRingOffer' && curioEquipmentOfferIndex !== undefined
     ? selectedCurioRareRing(state, storyCurio.id, curioEquipmentOfferIndex) : undefined;
   if (effect.kind === 'rareRingOffer' ? !curioEquipment : curioEquipmentOfferIndex !== undefined) return state;
@@ -1532,6 +1556,7 @@ export function resolveStoryCurio(
   const gold = effect.kind === 'gold' ? effect.amount : goldWager?.gross ?? 0;
   return { ...state, ...destruction, hp, ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
     ...(gold && { storyCurioGold: (state.storyCurioGold ?? 0) + gold }),
+    ...(ordered && { curioDrawOrder: ordered }),
     ...(curioEquipment && { character: { ...state.character, inventory: [...state.character.inventory, curioEquipment] } }),
     ...(rewardCard && { deck: [...(destruction?.deck ?? state.deck), rewardCard] }),
     ...(worldItem && { storyCurioWorldItems: [...(state.storyCurioWorldItems ?? []), { eventId: storyCurio.id, ...worldItem }] }),
@@ -1540,7 +1565,7 @@ export function resolveStoryCurio(
     ...(openingGuardLedger && { storyCurioModifiers: openingGuardLedger }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
     phase: { ...back, storyCurio: { ...storyCurio, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
-       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(goldWager && { goldWager }), ...(openingGuard && { openingGuard }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
+       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(goldWager && { goldWager }), ...(openingGuard && { openingGuard }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
 }
 
 function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leave' | 'continue'): RunState {
@@ -1758,8 +1783,9 @@ const visitGrave = (state: RunState, choice: GraveChoice): RunState => {
 };
 
 /** Compact the deck positions after a card leaves the run. */
-function remapGiftedCopies(state: RunState, kept: readonly number[]): Pick<RunState, 'giftedRunCopies' | 'albumUtilitySlots'> {
+function remapGiftedCopies(state: RunState, kept: readonly number[]): Pick<RunState, 'giftedRunCopies' | 'albumUtilitySlots' | 'curioDrawOrder'> {
   return {
+    ...(state.curioDrawOrder && { curioDrawOrder: remapCurioDrawOrder(state.curioDrawOrder, kept) }),
     ...(state.giftedRunCopies && { giftedRunCopies: kept.flatMap((old, next) => state.giftedRunCopies!.includes(old) ? [next] : []) }),
     ...(state.albumUtilitySlots && { albumUtilitySlots: Object.fromEntries(kept.flatMap((old, next) => {
       const slot = state.albumUtilitySlots?.[old];
