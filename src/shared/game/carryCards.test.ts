@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { canHoldCopies } from './jewelryCopies.ts';
 import assert from 'node:assert/strict';
 import { availableCarryCards, changeAlbum, grantAdminAlbumCards, isCarryCardId, isCarrySelection, isTestCarryCardId, seededAdminCarryCards, shopStockKey } from './carryCards.ts';
 import { itemAtVictory } from './gold.ts';
@@ -185,7 +186,7 @@ void test('all four bag cards are reusable and survive starter selection, save r
   assert.deepEqual(restoreLoggedRun(day, storage).run.deck, run.deck);
 });
 
-void test('a duplicate Pandora jewelry roll pays its rarity in Gold without adding another copy', () => {
+void test('a duplicate Pandora roll adds a copy of Common to Rare jewelry and pays Gold for Epic or Legendary', () => {
   const stock = shopStockKey(new Date('2026-11-27T03:00:00Z'), 0);
   const box = shopOffers(stock, true).find(offer => offer.slot === 'box');
   assert.ok(box);
@@ -198,14 +199,20 @@ void test('a duplicate Pandora jewelry roll pays its rarity in Gold without addi
     const wallet = { ...make, items: draw.next.items };
     const duplicate = quoteShopPurchase(1000, wallet, box, stock, String(i));
     if (duplicate.status !== 'buy' || !('reward' in duplicate)) throw new Error('Missing duplicate payout');
+    seen.add(rarity);
+    if (slot === 'amulet') seen.add('amulet');
+    if (canHoldCopies(draw.reward.id)) {
+      // Common, Uncommon and Rare pieces stack as numbered copies.
+      assert.equal(duplicate.reward.kind, 'jewelry');
+      assert.equal(duplicate.reward.kind === 'jewelry' && duplicate.reward.id, draw.reward.id + '#2');
+      continue;
+    }
     const amt = PANDORA_DUPLICATE_GOLD[rarity];
     assert.deepEqual(duplicate.reward, { kind: 'gold', change: amt, duplicateRarity: rarity });
     assert.deepEqual(duplicate.next.items, wallet.items);
     const restored = readShopWallet(JSON.stringify(duplicate.next));
     assert.equal(shopGoldBalance(1000, restored), shopGoldBalance(1000, wallet) - box.price + amt);
     assert.equal(quoteShopPurchase(1000, restored, box, stock, 'retry').status, 'owned');
-    seen.add(rarity);
-    if (slot === 'amulet') seen.add('amulet');
   }
   assert.deepEqual(seen, new Set([...Object.keys(PANDORA_DUPLICATE_GOLD), 'amulet']));
 });

@@ -118,6 +118,8 @@ export type RingShopResponse = {
   imbueBought: boolean;
   tomeBought?: boolean;
   owned: ShopRingId[];
+  /** Jewelry offers that can't be bought this stock; Common to Rare pieces can be bought again as copies. */
+  soldOut: ShopRingId[];
 };
 export type BuyRingRequest = { ringId: ShopOfferId; offerDay: string; testVisit?: string; expectedFree?: true };
 export type { ShopReward } from '../game/ringShop.ts';

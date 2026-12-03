@@ -1821,7 +1821,16 @@ export const EQUIPMENT_CATALOG = [
 ] as const;
 export type ProductionEquipmentId = (typeof EQUIPMENT_CATALOG)[number]['id'] | BossEquipmentId;
 export const ALL_EQUIPMENT = [...EQUIPMENT_CATALOG, ...BOSS_EQUIPMENT] as const;
-export const equipmentItem = (id: string | null | undefined) => ALL_EQUIPMENT.find(item => item.id === id);
+/** Separates a jewelry copy's number from its original id, as in `vr-r001#2`. */
+export const COPY_MARK = '#';
+/** The original piece a jewelry id (or copy id) refers to. */
+export const baseEquipmentId = (id: string): string => id.split(COPY_MARK)[0]!;
+/** The catalog entry for a piece of equipment; a copy reads as its original. */
+export const equipmentItem = (id: string | null | undefined) => {
+  if (!id) return undefined;
+  const base = baseEquipmentId(id);
+  return ALL_EQUIPMENT.find(item => item.id === base);
+};
 export const isProductionEquipmentId = (id: unknown): id is ProductionEquipmentId => typeof id === 'string' && ALL_EQUIPMENT.some(item => item.id === id);
 const PENDING_RULES = new Set<string>();
 export const implementedEquipment = EQUIPMENT_CATALOG.filter(item => item.implemented && !('lootEligible' in item && item.lootEligible === false) && (!('modifier' in item) || !PENDING_RULES.has(item.modifier.kind)));

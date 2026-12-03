@@ -1,4 +1,5 @@
-import { EQUIPMENT_CATALOG, implementedEquipment, equipmentItem, type ProductionEquipmentId } from './equipmentCatalog.ts';
+import { baseEquipmentId, EQUIPMENT_CATALOG, implementedEquipment, equipmentItem, type ProductionEquipmentId } from './equipmentCatalog.ts';
+import { copyNumber, isJewelryCopyId, nextJewelryId, type JewelryCopyId } from './jewelryCopies.ts';
 import { BASE_CARRY_CAPACITY } from './capacityUpgrades.ts';
 import { readBossRecovery, type BossRecoveryHistory } from './bossRecovery.ts';
 import { albumIsFull, availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, isShopCardReceiptPrice, limitedUseShopPrice, EPIC_SHOP_CARD_PRICE, LEGENDARY_SHOP_CARD_PRICE, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
@@ -61,7 +62,7 @@ const AMULET_RARITY = {
 const AMULET_IDS = ['ferryman-token', 'vesper-locket', 'last-lantern'] as const satisfies readonly ShopAmuletId[];
 const ACTIVE_AMULET_IDS = ['ferryman-token', 'vesper-locket'] as const satisfies readonly ShopAmuletId[];
 // The wallet and replay fields keep their original names for existing saves and clients.
-export type ShopRingId = (typeof TEMP_RING_IDS)[number] | ShopAmuletId | ProductionEquipmentId;
+export type ShopRingId = (typeof TEMP_RING_IDS)[number] | ShopAmuletId | ProductionEquipmentId | JewelryCopyId;
 const PANDORA_JEWELRY = [{ item: 'ring', weight: 35 }, { item: 'amulet', weight: 15 }] as const;
 
 /** Split jewelry by slot first, keeping the existing rarity mix within each slot. */
@@ -91,7 +92,7 @@ export const creditTome = (bag: ItemBag): ItemBag => ({ ...bag, [RESPEC_ITEM]: i
 export type AppleQuestStage = 'offered' | 'realm';
 export type AppleQuestStatus = AppleQuestStage | 'first-completed' | 'completed';
 export const isAppleQuestStage = (value: unknown): value is AppleQuestStage => value === 'offered' || value === 'realm';
-export type ShopWallet = { tomePurchases?: Record<string, number>; appleQuest?: AppleQuestStatus; items: RingPurchases; boxes: Partial<Record<string, ShopRingId>>; events?: Partial<Record<string, PandoraEvent>>; freeBoxes?: Partial<Record<string, true>>; battleJewelry?: Partial<Record<string, ShopRingId>>; carry?: CarryCards; unreadCarry?: Record<string, unknown>; bossRecovery?: BossRecoveryHistory; testFruit?: { items: ItemBag; stock: string } };
+export type ShopWallet = { tomePurchases?: Record<string, number>; appleQuest?: AppleQuestStatus; items: RingPurchases; boxes: Partial<Record<string, ShopRingId>>; events?: Partial<Record<string, PandoraEvent>>; freeBoxes?: Partial<Record<string, true>>; battleJewelry?: Partial<Record<string, ShopRingId>>; jewelryPurchases?: Partial<Record<string, ShopRingId>>; carry?: CarryCards; unreadCarry?: Record<string, unknown>; bossRecovery?: BossRecoveryHistory; testFruit?: { items: ItemBag; stock: string } };
 export type ShopReward =
   | { kind: 'jewelry'; id: ShopRingId; name: string; slot: EquipmentSlot; rarity: RingRarity }
   | PandoraEvent;
@@ -138,10 +139,12 @@ const rareRings = rings.filter(({ rarity }) => rarity === 'Rare');
 type StockItem = { id: ShopRingId; rarity: RingRarity };
 
 /** Validate an item ID for the existing shop wire format. */
-export const isShopRingId = (id: unknown): id is ShopRingId => SHOP_IDS.some(known => known === id);
+export const isShopRingId = (id: unknown): id is ShopRingId => SHOP_IDS.some(known => known === id) || isJewelryCopyId(id);
+/** Catalog order for any jewelry id; copies sort right after their original. */
+const shopOrder = (id: ShopRingId) => SHOP_IDS.findIndex(known => known === baseEquipmentId(id)) * 10_000 + copyNumber(id);
 /** Return canonical, unique IDs for persisted purchases and replay. */
 export const shopRingIds = (value: unknown): ShopRingId[] =>
-  Array.isArray(value) ? SHOP_IDS.filter(id => value.includes(id)) : [];
+  Array.isArray(value) ? [...new Set(value.filter(isShopRingId))].sort((a, b) => shopOrder(a) - shopOrder(b)) : [];
 
 /** Five offers, with at most one Pandora box. An amulet can only appear in slot five. */
 export function shopOffers(day: string, admin = false, ensurePandora = false): ShopOffer[] {
@@ -191,8 +194,8 @@ export function shopOffers(day: string, admin = false, ensurePandora = false): S
 
 /** Restore purchases into their actual equipment slots. */
 export const ringInventory = (ids: readonly ShopRingId[]) =>
-  SHOP_IDS.filter(id => ids.includes(id)).map(id => {
-    const { name, slot } = catalog.get(id)!;
+  shopRingIds(ids).map(id => {
+    const { name, slot } = catalog.get(baseEquipmentId(id))!;
     return { id, name, slot };
   });
 
@@ -207,8 +210,11 @@ export function readPurchases(raw?: string, freeJewelry: ReadonlySet<string> = n
   return data as RingPurchases;
 }
 
+/** Gold paid for every saved piece of jewelry; free pieces count 0. */
+const jewelrySpent = (items: RingPurchases): number => Object.values(items).reduce<number>((sum, price) => sum + (price ?? 0), 0);
+
 export const goldAfterPurchases = (earned: number, purchases: RingPurchases): number =>
-  Math.max(0, earned - Object.values(purchases).reduce((sum, price) => sum + price, 0));
+  Math.max(0, earned - jewelrySpent(purchases));
 
 export function quotePurchase(earned: number, purchases: RingPurchases, offer: RingOffer) {
   if (purchases[offer.id] !== undefined) return { status: 'owned' } as const;
@@ -254,6 +260,16 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
     }
     const items = readPurchases(JSON.stringify(data.items), freeJewelry);
     if (Object.values(battleJewelry).some(id => id && items[id] !== 0)) throw new Error('Invalid battle jewelry price');
+    // Which piece each shop offer sold, so an offer sells only once per stock.
+    const jewelryPurchases: NonNullable<ShopWallet['jewelryPurchases']> = {};
+    if ('jewelryPurchases' in data) {
+      if (!data.jewelryPurchases || typeof data.jewelryPurchases !== 'object' || Array.isArray(data.jewelryPurchases))
+        throw new Error('Invalid jewelry purchases');
+      for (const [receipt, id] of Object.entries(data.jewelryPurchases)) {
+        if (!receipt || !isShopRingId(id) || items[id] === undefined) throw new Error('Invalid jewelry purchase receipt');
+        jewelryPurchases[receipt] = id;
+      }
+    }
     for (const [receipt, id] of Object.entries(boxes)) {
       if (id && items[id] !== (freeBoxes[receipt] ? 0 : MYSTERY_BOX_PRICE)) throw new Error('Invalid mystery box price');
     }
@@ -302,14 +318,14 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
         tomePurchases[stock] = price;
       }
     }
-    return { items, boxes, ...(Object.keys(battleJewelry).length && { battleJewelry }), ...(Object.keys(tomePurchases).length && { tomePurchases }), ...(appleQuest && { appleQuest }), ...(bossRecovery && { bossRecovery }), ...(Object.keys(events).length && { events }), ...(Object.keys(freeBoxes).length && { freeBoxes }), ...(carry && { carry }), ...(unread.length && { unreadCarry: Object.fromEntries(unread) }), ...(testFruit && { testFruit }) };
+    return { items, boxes, ...(Object.keys(battleJewelry).length && { battleJewelry }), ...(Object.keys(jewelryPurchases).length && { jewelryPurchases }), ...(Object.keys(tomePurchases).length && { tomePurchases }), ...(appleQuest && { appleQuest }), ...(bossRecovery && { bossRecovery }), ...(Object.keys(events).length && { events }), ...(Object.keys(freeBoxes).length && { freeBoxes }), ...(carry && { carry }), ...(unread.length && { unreadCarry: Object.fromEntries(unread) }), ...(testFruit && { testFruit }) };
   }
   return { items: readPurchases(raw), boxes: {} };
 }
 
 /** Include box tickets, Gold outcomes and cleared curse bounties in the balance. */
 export function shopGoldBalance(earned: number, wallet: ShopWallet): number {
-  const purchases = Object.values(wallet.items).reduce((sum, price) => sum + price, 0);
+  const purchases = jewelrySpent(wallet.items);
   const events = Object.entries(wallet.events ?? {}).reduce((sum, [receipt, event]) =>
     sum - (wallet.freeBoxes?.[receipt] ? 0 : MYSTERY_BOX_PRICE) + (event?.kind === 'gold' ? event.change : event?.kind === 'run' && event.claimed ? PANDORA_CURSE_BOUNTY : 0), 0);
   const knownCharges = Object.values(wallet.carry ?? {}).reduce((sum, card) => sum + (card?.source === 'shop' ? card.pricePaid ?? IMBUE_PRICE : 0), 0);
@@ -333,7 +349,7 @@ const receivedCardPrice = (row: unknown) => row && typeof row === 'object' && 'p
 
 /** Lifetime paid receipts, excluding free openings and Gold payouts. */
 export function metatronGoldSpent(wallet: ShopWallet) {
-  return Object.values(wallet.items).reduce((sum, price) => sum + price, 0) + tomeGoldSpent(wallet)
+  return jewelrySpent(wallet.items) + tomeGoldSpent(wallet)
     + Object.keys(wallet.events ?? {}).filter(receipt => !wallet.freeBoxes?.[receipt]).length * MYSTERY_BOX_PRICE
     + Object.values(wallet.carry ?? {}).filter(card => card?.source === 'shop' && card.id.startsWith('shop:')).reduce((sum, row) => sum + receivedCardPrice(row), 0)
     + Object.entries(wallet.unreadCarry ?? {}).filter(([id, row]) => id.startsWith('shop:') &&
@@ -428,9 +444,12 @@ export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: Sho
     return { status: 'buy', next: { ...wallet, carry: { ...wallet.carry, [id]: { id, cardId: offer.cardId, source: 'shop', ...(offer.price !== IMBUE_PRICE && { pricePaid: offer.price }) } } } } as const;
   }
   if (offer.slot !== 'box') {
-    if (wallet.items[offer.id] !== undefined) return { status: 'owned' } as const;
+    // Each offer sells once per stock; a piece that allows copies can be bought again in a later stock.
+    const receipt = day + ':' + offer.id;
+    const id = nextJewelryId(wallet.items, offer.id);
+    if (!id || wallet.jewelryPurchases?.[receipt]) return { status: 'owned' } as const;
     if (balance < offer.price) return { status: 'short' } as const;
-    return { status: 'buy', next: { ...wallet, items: { ...wallet.items, [offer.id]: offer.price } } } as const;
+    return { status: 'buy', next: { ...wallet, items: { ...wallet.items, [id]: offer.price }, jewelryPurchases: { ...wallet.jewelryPurchases, [receipt]: id } } } as const;
   }
   const receipt = day + ':' + offer.id;
   if (openedShopBoxes(day, wallet).length) return { status: 'owned' } as const;
@@ -467,20 +486,22 @@ export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: Sho
   }
   const id = drawPandoraJewelry(seed('jewelry-slot'), seed('tier'), seed('reward'));
   const rarity = shopRarity(id);
-  if (wallet.items[id] !== undefined) {
+  const saveAs = nextJewelryId(wallet.items, id);
+  if (!saveAs) {
     const reward = pandoraGoldReward(level, rarity);
     return { status: 'buy', reward, next: { ...wallet, events: { ...wallet.events, [receipt]: reward } } } as const;
   }
   const item = catalog.get(id)!;
   return {
     status: 'buy',
-    reward: { kind: 'jewelry', id, name: item.name, slot: item.slot, rarity },
-    next: { ...wallet, items: { ...wallet.items, [id]: offer.price }, boxes: { ...wallet.boxes, [receipt]: id } },
+    reward: { kind: 'jewelry', id: saveAs, name: item.name, slot: item.slot, rarity },
+    next: { ...wallet, items: { ...wallet.items, [saveAs]: offer.price }, boxes: { ...wallet.boxes, [receipt]: saveAs } },
   } as const;
 }
 
 /** Look up the actual item tier, not the box's presentation tier. */
-export function shopRarity(id: ShopRingId): RingRarity {
+export function shopRarity(copyId: ShopRingId): RingRarity {
+  const id = baseEquipmentId(copyId) as ShopRingId;
   const production = equipmentItem(id);
   if (production) return production.rarity;
   const legacyIndex = TEMP_RING_IDS.findIndex(known => known === id);
@@ -511,4 +532,9 @@ export function recoverCardFromHell(wallet: ShopWallet, runId: string, cardId: C
 }
 
 /** When every item is owned the box can still give a non-jewelry outcome. */
+/** Jewelry offers this stock can no longer sell: already sold this stock, or an owned one-of-a-kind piece. */
+export const soldOutJewelry = (wallet: ShopWallet, stock: string, offers: readonly ShopOffer[]): ShopRingId[] =>
+  offers.flatMap(offer => offer.slot === 'box' || offer.slot === 'card' || offer.slot === 'world' ? []
+    : wallet.jewelryPurchases?.[stock + ':' + offer.id] || !nextJewelryId(wallet.items, offer.id) ? [offer.id] : []);
+
 export const allShopJewelryOwned = (items: RingPurchases): boolean => SHOP_IDS.every(id => items[id] !== undefined);
