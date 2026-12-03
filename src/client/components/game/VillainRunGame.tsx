@@ -17,7 +17,7 @@ import { FantasyOrnament } from '../ui/FantasyOrnament';
 import '../ui/fantasyFrame.css';
 import { regionIndexOf } from '../../../shared/game/kingdom';
 import { chosenRegion, regionChoices, regionOfRun } from '../../../shared/game/regionRoutes';
-import { PANDORA_CURSE_BOUNTY, PANDORA_RUN_COPY } from '../../../shared/game/pandora';
+import { PANDORA_CURSE_BOUNTY, pandoraRunCopy } from '../../../shared/game/pandora';
 import { localRunGoldSeed } from '../../../shared/game/run';
 import { appleAtVictory, goldRewardFor } from '../../../shared/game/gold';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
@@ -35,6 +35,8 @@ import { OfferView } from './OfferView';
 import { routeLocation } from './routeLocation';
 import { GreedBargain } from './GreedBargain';
 import { SinCurio } from './SinCurio';
+import { RedTrailScene } from './RedTrailScene';
+import { redTrailVisit } from '../../../shared/game/redTrail';
 import { getCard } from '../../../shared/game/cards';
 import { ConquestMap } from './ConquestPrelude';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
@@ -72,8 +74,18 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 /** The body for the current phase. */
 const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, respiteActive }: VillainRunGameProps & { mapToolbar?: HTMLElement | null; respiteActive?: boolean }) => {
   const { phase } = run;
+  const [redTrailReveal, setRedTrailReveal] = useState(false);
   const musicContinuity = useMemo(() => createBattleMusicContinuity(), [run.attempt, run.stop, run.area?.battle]);
 
+  const visit = redTrailVisit(run);
+  if (visit || (redTrailReveal && run.redTrail?.key && (phase.kind === 'rest-site' || phase.kind === 'sin-curio'))) {
+    return <RedTrailScene visit={visit} revealed={!visit} service={phase.kind === 'rest-site' ? 'inn' : 'shop'}
+      onChoose={accept => {
+        if (!visit) return setRedTrailReveal(false);
+        if (accept && visit.kind === 'turnIn') setRedTrailReveal(true);
+        onAction({ type: 'redTrailVisit', accept });
+      }} />;
+  }
   switch (phase.kind) {
     case 'sin-curio':
       return <SinCurio run={run} onAction={onAction} />;
@@ -137,6 +149,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       return (
         <OfferView
           title="Spoils of war"
+          questReward={phase.foundCards?.includes('sinWrathLegendary') ? 'sinWrathLegendary' : undefined}
           foundItem={runId && phase.source ? appleAtVictory(runId, run.stop, phase.source, run.area?.battle) : undefined}
           goldReward={goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent) : undefined}
           xpReward={run.goldVictories.at(-1)?.waves ? XP_PER_VICTORY * battleRewardMultiplier(run.goldVictories.at(-1)?.waves) : undefined}
@@ -307,7 +320,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       <main inert={!!openAtlas} data-route-board={run.phase.kind === 'route' || undefined} className={['area-camp','rest-site','sin-curio','greed-bargain'].includes(run.phase.kind)
         ? 'flex min-h-0 flex-1' : 'flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto p-3'}>
         {run.pandoraEffect && run.stop === 1 && run.phase.kind === 'route' && (
-          <p className="mb-2 text-center text-xs text-ink"><strong>{PANDORA_RUN_COPY[run.pandoraEffect].title}:</strong> {PANDORA_RUN_COPY[run.pandoraEffect].detail.replace('your next conquest', 'this conquest')} This run is unranked.</p>
+          <p className="mb-2 text-center text-xs text-ink"><strong>{pandoraRunCopy(run.pandoraEffect).title}:</strong> {pandoraRunCopy(run.pandoraEffect).detail.replace('your next conquest', 'this conquest')} This run is unranked.</p>
         )}
         {run.pandoraEffect === 'half-life' && run.phase.kind === 'reward' && run.goldVictories.length === 1 && (
           <p className="mb-2 text-center text-xs text-accent">Curse cleared: +{PANDORA_CURSE_BOUNTY} Gold</p>

@@ -4,25 +4,42 @@ import { JewelryInfo } from '../JewelryInfo';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { playShopCoinDrop, playSound } from '../../../lib/gameAudio';
 import { apiClient } from '../../../lib/apiClient';
+import { useIsAdmin } from '../../../lib/adminRole';
 import { useAccountId } from '../../../lib/accountId';
+import { ModalDialog } from '../../ui/ModalDialog';
+import { Button } from '../../ui/Button';
 import { ShopAppleIcon } from './ShopAppleIcon';
 import { GoldCoins } from '../profileParts';
 import type { RingShopResponse, ShopReward } from '../../../../shared/types/api';
 import { getItem, itemQuantity, REALM_APPLE, SHOP_APPLE, type ItemBag, type ShopApple } from '../../../../shared/game/items';
 import { CardView } from '../CardView';
-import { PANDORA_BOX_FLAVOR, type ShopOffer, type ShopOfferId } from '../../../../shared/game/ringShop';
+import { APPLE_QUEST_COUNT, REALM_APPLE_QUEST_COUNT, completeMetatronAppleQuest, isAppleQuestStage, PANDORA_BOX_FLAVOR, type AppleQuestStage, type AppleQuestStatus, type ShopOffer, type ShopOfferId } from '../../../../shared/game/ringShop';
 import { MysteryChest, MysteryReveal } from './MysteryReveal';
 import { ShopJewelryArt } from './ShopJewelryArt';
 
 import { ShopCardBack } from './ShopCardBack';
 
-export function RingCounter({ onSale, onReroll, onBuyingChange }: { onSale: (purchase?: Pick<ShopOffer, 'slot' | 'rarity'>) => void; onReroll: (item: ShopApple) => void; onBuyingChange: (buying: boolean) => void }) {
+export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, onQuestComplete, onQuestTest, onQuestOffered }: { onSale: (purchase?: Pick<ShopOffer, 'slot' | 'rarity'>) => void; onReroll: (item: ShopApple) => void; onBuyingChange: (buying: boolean) => void; onEntryQuest: (status?: AppleQuestStatus) => void; onQuestComplete: (stage: AppleQuestStage) => void; onQuestTest: (stage?: AppleQuestStage) => void; onQuestOffered: (stage: AppleQuestStage) => void }) {
   const account = useAccountId();
+  const admin = useIsAdmin();
+  const [testStage, setTestStage] = useState<AppleQuestStage>();
+  const [appleReward, setAppleReward] = useState<{ id: 'goldenApple' | 'enchantedGoldenApple'; stage: AppleQuestStage; practice: boolean }>();
   const busyRef = useRef(false);
+  const questAfterReward = useRef<AppleQuestStage | undefined>(undefined);
+  const entered = useRef(false);
+  const [quest, setQuest] = useState<AppleQuestStatus>();
+  const testing = admin && !!testStage;
+  const questStage = testing ? testStage : isAppleQuestStage(quest) ? quest : undefined;
+  const questFruit = questStage === 'realm' ? REALM_APPLE : SHOP_APPLE;
+  const questCount = questStage === 'realm' ? REALM_APPLE_QUEST_COUNT : APPLE_QUEST_COUNT;
+  const questLabel = questStage === 'realm' ? 'Realm Apples' : 'Apples';
+  const [turningIn, setTurningIn] = useState(false);
+  const [handInOpen, setHandInOpen] = useState(false);
   const [shop, setShop] = useState<RingShopResponse>();
   const [busy, setBusy] = useState<ShopOfferId>();
   const [selected, setSelected] = useState<ShopOfferId | ShopApple>();
   const [apples, setApples] = useState<ItemBag>({});
+  const questApples = testing ? questCount : itemQuantity(apples, questFruit);
   const [offeringApple, setOfferingApple] = useState<ShopApple>();
   const [stockMotion, setStockMotion] = useState<'gather' | 'deal'>();
   const [reward, setReward] = useState<ShopReward>();
@@ -37,11 +54,16 @@ export function RingCounter({ onSale, onReroll, onBuyingChange }: { onSale: (pur
     apiClient.ringShop().then(result => {
       if (!active) return;
       setShop(result);
+      if (!entered.current) {
+        entered.current = true;
+        setQuest(result.appleQuest);
+        onEntryQuest(result.appleQuest);
+      } else if (result.appleQuest === 'completed' || result.appleQuest === 'first-completed') setQuest(result.appleQuest);
     }).catch(() => {
       if (active) setError(true);
     });
     return () => { active = false; };
-  }, [account, retry]);
+  }, [account, retry, onEntryQuest]);
 
   useEffect(() => {
     if (!selected) return;
@@ -82,7 +104,14 @@ export function RingCounter({ onSale, onReroll, onBuyingChange }: { onSale: (pur
         ...(expectedFree && { expectedFree: true as const }) });
       setShop(result.shop);
       if (result.status === 'bought' && (result.paidGold ?? offer?.price ?? 0) > 0) playShopCoinDrop();
-      if (result.status === 'bought' && !result.reward) onSale(offer);
+      const incoming = result.shop.appleQuest;
+      const newQuest = result.status === 'bought' && (result.paidGold ?? offer?.price ?? 0) > 0 &&
+        isAppleQuestStage(incoming) && incoming !== shop.appleQuest ? incoming : undefined;
+      if (newQuest) {
+        setQuest(newQuest);
+        if (result.reward) questAfterReward.current = newQuest;
+        else onQuestOffered(newQuest);
+      } else if (result.status === 'bought' && !result.reward) onSale(offer);
       if (result.reward) { revealing = true; setReward(result.reward); }
       setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Album.' : result.reward ? expectedFree ? 'Daily opening claimed.' : 'Opening paid.' : 'Bought. Equip it in Profile.') :
         result.status === 'owned' ? 'This offer is no longer available.' :
@@ -141,12 +170,90 @@ export function RingCounter({ onSale, onReroll, onBuyingChange }: { onSale: (pur
     }
   }
 
+  function startQuestTest(stage: AppleQuestStage) {
+    if (!admin || busyRef.current) return;
+    setHandInOpen(false);
+    setTestStage(stage);
+    setNote('');
+    onQuestTest(stage);
+  }
+
+  function stopQuestTest() {
+    setTestStage(undefined);
+    setHandInOpen(false);
+    onQuestTest();
+  }
+
+  /** Confirm the hand-in explicitly; ordinary Apple gifts still refresh stock. */
+  async function turnInApples() {
+    if (!questStage || busyRef.current || questApples < questCount) return;
+    busyRef.current = true;
+    setHandInOpen(false);
+    setTurningIn(true);
+    onBuyingChange(true);
+    setNote('');
+    let revealing = false;
+    try {
+      if (testing) {
+        const sample = completeMetatronAppleQuest({ items: {}, boxes: {}, appleQuest: questStage }, { [questFruit]: questCount }, questStage);
+        if (!sample) throw new Error('Invalid Apple quest preview');
+        setTestStage(undefined);
+        setAppleReward({ id: sample.cardId, stage: questStage, practice: true });
+      } else {
+        const result = await apiClient.completeAppleQuest(questStage);
+        setApples(result.items);
+        setQuest(questStage === 'realm' ? 'completed' : 'first-completed');
+        setAppleReward({ id: result.cardId, stage: questStage, practice: false });
+      }
+      revealing = true;
+      playSound('reward');
+    } catch {
+      setNote('Could not hand in the Apples. Check your Inventory.');
+      setRetry(value => value + 1);
+    } finally {
+      busyRef.current = false;
+      setTurningIn(false);
+      if (!revealing) onBuyingChange(false);
+    }
+  }
+
+  function continueFromAppleReward() {
+    if (!appleReward) return;
+    setAppleReward(undefined);
+    onQuestComplete(appleReward.stage);
+    onBuyingChange(false);
+  }
+
   if (!account) return <p className="ring-counter-state">Sign in to buy jewelry with Gold.</p>;
   if (error) return <div className="ring-counter-state">Could not load the shop. <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button></div>;
   if (!shop) return <p className="ring-counter-state" role="status">Loading stock.</p>;
   return <section className="ring-counter" aria-label="Metatron's stock">
     <span className="ring-counter-gold end-3 sm:end-4" aria-label={shop.gold + ' Gold available'}><GoldCoins /> {shop.gold.toLocaleString()} Gold</span>
+    {appleReward && <ModalDialog title="Quest Reward"
+      onDismiss={() => undefined}
+      actions={<Button variant="menuPrimary" className="col-span-2 justify-self-center" autoFocus onClick={continueFromAppleReward}>Continue</Button>}>
+      <div className="shop-apple-quest-reward"><div inert><CardView cardId={appleReward.id}/></div>
+        <p>{appleReward.practice ? 'Test only. Nothing was spent or added.' : 'Added to your Album.'}</p>
+      </div>
+    </ModalDialog>}
+    {handInOpen && <ModalDialog title="An Offering" onDismiss={() => setHandInOpen(false)}
+      actions={<><Button variant="menu" autoFocus onClick={() => setHandInOpen(false)}>Keep them</Button>
+        <Button variant="menuPrimary" onClick={() => void turnInApples()}>Offer Apples</Button></>}>
+      <p>Give Metatron {questCount} {questLabel}?</p>
+    </ModalDialog>}
+    {admin && <div className="shop-apple-admin" aria-label="Admin quest tests">
+      <Button variant="menu" disabled={!!busy || turningIn || !!reward} onClick={() => startQuestTest('offered')}>Test Apple Quest</Button>
+      <Button variant="menu" disabled={!!busy || turningIn || !!reward} onClick={() => startQuestTest('realm')}>Test Realm Quest</Button>
+      {testing && <Button variant="menu" onClick={stopQuestTest}>Exit Test</Button>}
+    </div>}
     <div className="shop-apple-offer">
+      {questStage && <div className="shop-apple-quest">
+        <span>{testing && 'Test: '}{Math.min(questApples, questCount)}/{questCount} {questLabel} for Metatron</span>
+        {questApples >= questCount && <button type="button" className="ring-counter-price"
+          disabled={turningIn || busy !== undefined || offeringApple !== undefined} onClick={() => setHandInOpen(true)}>
+          {turningIn ? 'Giving…' : 'Hand in ' + questLabel}
+        </button>}
+      </div>}
       {([SHOP_APPLE, REALM_APPLE] as const).map(item => {
         const count = itemQuantity(apples, item);
         const name = item === SHOP_APPLE ? 'Apple' : getItem(item).name;
@@ -213,6 +320,11 @@ export function RingCounter({ onSale, onReroll, onBuyingChange }: { onSale: (pur
         </div>
       </div>
     </div>
-    {reward && <MysteryReveal reward={reward} onClose={() => { setReward(undefined); onSale(); onBuyingChange(false); }} />}
+    {reward && <MysteryReveal reward={reward} onClose={() => { setReward(undefined);
+      const pendingQuest = questAfterReward.current;
+      questAfterReward.current = undefined;
+      if (pendingQuest) onQuestOffered(pendingQuest);
+      else onSale();
+      onBuyingChange(false); }} />}
   </section>;
 }

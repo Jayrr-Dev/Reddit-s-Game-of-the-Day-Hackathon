@@ -36,11 +36,16 @@ export const LEGENDARY_GIFT_DRAW_CONQUEST_VERSION = REGIONAL_MOVES_CONQUEST_VERS
 export const ENERGY_ACCURACY_CONQUEST_VERSION = 23;
 export const BASE_UNIT_STATS_CONQUEST_VERSION = 24;
 export const EVENT_RARITY_CONQUEST_VERSION = 25;
-export type ConquestVersion = typeof EVENT_RARITY_CONQUEST_VERSION | typeof BASE_UNIT_STATS_CONQUEST_VERSION | typeof ENERGY_ACCURACY_CONQUEST_VERSION | typeof REGIONAL_MOVES_CONQUEST_VERSION | typeof MOMENTUM_STACK_CONQUEST_VERSION | typeof HYBRID_FORMATION_CONQUEST_VERSION | typeof CRIMSON_BLEED_CONQUEST_VERSION | typeof CLASS_SPOILS_CONQUEST_VERSION | 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION | typeof OUTDOOR_ROUTE_CONQUEST_VERSION | typeof ELEMENTAL_HIT_CONQUEST_VERSION | typeof MAP_VISITS_CONQUEST_VERSION | typeof HELL_GIFTS_CONQUEST_VERSION | typeof GREED_REWARDS_CONQUEST_VERSION | typeof HELL_RELICS_CONQUEST_VERSION | typeof HELL_DOUBLE_POOL_CONQUEST_VERSION;
+export const EMBER_HEART_CONQUEST_VERSION = 26;
+export const RED_TRAIL_CONQUEST_VERSION = 27;
+export const DAWNFIRE_PRIDE_CONQUEST_VERSION = 28;
+export const GILTGATE_GRIFFON_CONQUEST_VERSION = 29;
+export const VACANT_CITY_BOSSES_CONQUEST_VERSION = 30;
+export type ConquestVersion = typeof VACANT_CITY_BOSSES_CONQUEST_VERSION | typeof GILTGATE_GRIFFON_CONQUEST_VERSION | typeof DAWNFIRE_PRIDE_CONQUEST_VERSION | typeof RED_TRAIL_CONQUEST_VERSION | typeof EMBER_HEART_CONQUEST_VERSION | typeof EVENT_RARITY_CONQUEST_VERSION | typeof BASE_UNIT_STATS_CONQUEST_VERSION | typeof ENERGY_ACCURACY_CONQUEST_VERSION | typeof REGIONAL_MOVES_CONQUEST_VERSION | typeof MOMENTUM_STACK_CONQUEST_VERSION | typeof HYBRID_FORMATION_CONQUEST_VERSION | typeof CRIMSON_BLEED_CONQUEST_VERSION | typeof CLASS_SPOILS_CONQUEST_VERSION | 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION | typeof OUTDOOR_ROUTE_CONQUEST_VERSION | typeof ELEMENTAL_HIT_CONQUEST_VERSION | typeof MAP_VISITS_CONQUEST_VERSION | typeof HELL_GIFTS_CONQUEST_VERSION | typeof GREED_REWARDS_CONQUEST_VERSION | typeof HELL_RELICS_CONQUEST_VERSION | typeof HELL_DOUBLE_POOL_CONQUEST_VERSION;
 
 /** Old issued runs retain their original encounter generation. */
 export function isConquestVersion(value: unknown): value is ConquestVersion {
-  return value === EVENT_RARITY_CONQUEST_VERSION || value === BASE_UNIT_STATS_CONQUEST_VERSION || value === ENERGY_ACCURACY_CONQUEST_VERSION || value === REGIONAL_MOVES_CONQUEST_VERSION || value === MOMENTUM_STACK_CONQUEST_VERSION || value === HYBRID_FORMATION_CONQUEST_VERSION || value === CRIMSON_BLEED_CONQUEST_VERSION || value === CLASS_SPOILS_CONQUEST_VERSION || value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION || value === OUTDOOR_ROUTE_CONQUEST_VERSION || value === ELEMENTAL_HIT_CONQUEST_VERSION || value === MAP_VISITS_CONQUEST_VERSION || value === HELL_GIFTS_CONQUEST_VERSION || value === GREED_REWARDS_CONQUEST_VERSION || value === HELL_RELICS_CONQUEST_VERSION || value === HELL_DOUBLE_POOL_CONQUEST_VERSION;
+  return value === VACANT_CITY_BOSSES_CONQUEST_VERSION || value === GILTGATE_GRIFFON_CONQUEST_VERSION || value === DAWNFIRE_PRIDE_CONQUEST_VERSION || value === RED_TRAIL_CONQUEST_VERSION || value === EMBER_HEART_CONQUEST_VERSION || value === EVENT_RARITY_CONQUEST_VERSION || value === BASE_UNIT_STATS_CONQUEST_VERSION || value === ENERGY_ACCURACY_CONQUEST_VERSION || value === REGIONAL_MOVES_CONQUEST_VERSION || value === MOMENTUM_STACK_CONQUEST_VERSION || value === HYBRID_FORMATION_CONQUEST_VERSION || value === CRIMSON_BLEED_CONQUEST_VERSION || value === CLASS_SPOILS_CONQUEST_VERSION || value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION || value === OUTDOOR_ROUTE_CONQUEST_VERSION || value === ELEMENTAL_HIT_CONQUEST_VERSION || value === MAP_VISITS_CONQUEST_VERSION || value === HELL_GIFTS_CONQUEST_VERSION || value === GREED_REWARDS_CONQUEST_VERSION || value === HELL_RELICS_CONQUEST_VERSION || value === HELL_DOUBLE_POOL_CONQUEST_VERSION;
 }
 export const PURGATORY_ARENA_TITLE = 'The End of the World';
 export const PURGATORY_ARENA_LORE = 'Ash lies undisturbed beyond the gate. The road is still visible beneath it.';
@@ -174,12 +179,14 @@ const CAMPAIGN_GUARDED_CITIES = [
   [{ ...BOSS_LOCATIONS[8][0], might: 3.95 }, BOSS_LOCATIONS[8][1]],
 ] as const satisfies readonly (readonly [GuardedCity, GuardedCity])[];
 
+const VACANT_CITY_BOSS_SLOTS = new Set(["Griffon's Watch", 'Starvault', 'Two-Sun Keep', "Pilgrim's Crown", 'High Vigil']);
+
 /** New routes converge at the capital. Legacy runs retain the old route roll. */
 export function conquestStops(key: string, stop: number, region?: RegionChoice, version: ConquestVersion = CONQUEST_VERSION, includeSecret = false, secretCompleted = false): Stop[] {
   const index = regionIndexOf(stop);
   const dayStop = stop % STOPS_PER_REGION;
   const secret = version >= 4 && !secretCompleted && (dayStop === 3 || (includeSecret && (dayStop === 4 || dayStop === 0)))
-    ? makeSecretSite(index, includeSecret) : undefined;
+    ? makeSecretSite(index, includeSecret, version >= DAWNFIRE_PRIDE_CONQUEST_VERSION) : undefined;
   const secretStop: Stop | undefined = secret && { kind: 'horde', heroIds: [], site: secret };
   if (isChampionStop(stop)) {
     const name = CAPITAL_NAMES[index]?.[region ?? 0] ?? 'The Last Citadel';
@@ -198,8 +205,12 @@ export function conquestStops(key: string, stop: number, region?: RegionChoice, 
     const guardedCities: readonly (readonly [GuardedCity, GuardedCity])[] = version >= 4 ? CAMPAIGN_GUARDED_CITIES : BOSS_LOCATIONS;
     const bossSite = hasGuardedCity && dayStop === STOPS_PER_REGION - 1 ? guardedCities[index]?.[option] : undefined;
     if (bossSite) {
-      const { might, ...place } = bossSite;
-      return { kind: 'horde', heroIds: [], site: { ...place, kind: 'city',
+      const { might, cityBoss: scheduledBoss, ...place } = bossSite;
+      const vacant = version >= VACANT_CITY_BOSSES_CONQUEST_VERSION && VACANT_CITY_BOSS_SLOTS.has(place.name);
+      if (vacant) return { kind: 'horde', heroIds: [], site: { ...place, kind: 'city', flavour: 'The road runs through its gates.' } };
+      const cityBoss = version >= GILTGATE_GRIFFON_CONQUEST_VERSION && index === 0 && option === 0
+        ? 'grandGriffon' : scheduledBoss;
+      return { kind: 'horde', heroIds: [], site: { ...place, cityBoss, kind: 'city',
         ...(might !== undefined && { guardianMight: might }), flavour: 'A named guardian holds this location.' } };
     }
     const map = lateMap
@@ -228,7 +239,7 @@ export function storyWaveMight(battle: AreaBattle, wave: number, stop: number, v
 /** Builds a site's ordered sequence once; all its battles use the same map. */
 export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach, playerLevel?: number): AreaBattle[] {
   const index = regionIndexOf(stop);
-  if (version >= 4 && site.kind === 'secret') return buildSecretBattles(index);
+  if (version >= 4 && site.kind === 'secret') return buildSecretBattles(index, version >= DAWNFIRE_PRIDE_CONQUEST_VERSION);
   if (version >= 4) {
     const battles = buildRegionalBattles(site, dailyKey, stop, option, version, approach, playerLevel);
     const opening = battles[0];

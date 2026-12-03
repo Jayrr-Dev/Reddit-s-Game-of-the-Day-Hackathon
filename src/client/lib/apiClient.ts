@@ -6,6 +6,7 @@ import { isPlayerViewEnabled, playerViewRequest } from './playerView';
 // ===================================================================
 
 import type { ConquestFlag } from '../../shared/game/features';
+import type { AppleQuestStage } from '../../shared/game/ringShop';
 import type { ShopApple } from '../../shared/game/items';
 import type {
   BuyRingRequest,
@@ -69,6 +70,7 @@ function albumProfilePath(accountId: string): string {
 // --- ROUTES ---
 export const apiClient = {
   ringShop: (testVisit?: string) => request<RingShopResponse>('/api/shop/rings' + (testVisit ? '?testVisit=' + encodeURIComponent(testVisit) : ''), { cache: 'no-store' }),
+  completeAppleQuest: (stage: AppleQuestStage) => postJson<Pick<ProfileResponse, 'items'> & { cardId: 'goldenApple' | 'enchantedGoldenApple' }>('/api/shop/apple-quest/complete', { stage }),
   offerApple: (itemId: ShopApple, testVisit?: string) => postJson<Pick<ProfileResponse, 'items'> & { shop?: RingShopResponse }>('/api/shop/apple', { itemId, ...(testVisit && { testVisit }) }),
   buyRing: (payload: BuyRingRequest) => postJson<BuyRingResponse>('/api/shop/rings/buy', payload),
   profile: (albumAccountId?: string) => request<ProfileResponse>(albumAccountId ? albumProfilePath(albumAccountId) : '/api/profile', { cache: 'no-store' }),

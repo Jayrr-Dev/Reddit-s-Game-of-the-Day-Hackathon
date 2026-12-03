@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { PANDORA_RUN_COPY, type PandoraRunEffect } from '../../../shared/game/pandora';
+import { pandoraRunCopy, type PandoraRunEffect } from '../../../shared/game/pandora';
 import { MAX_CARRY_CARDS, type CarryCard } from '../../../shared/game/carryCards';
 import { isUniqueInDeck } from '../../../shared/game/unique';
 import { ENDLESS_CLASS_TYPES } from '../../../shared/game/endlessDraft';
@@ -60,7 +60,7 @@ export function StarterPicker({ accountId, starting, onBack, onConfirm }: {
   return <main className="starter-picker">
     <MenuBackButton onClick={onBack} disabled={starting} />
     <header className="starter-header"><h1>Choose your class</h1>
-    {!loading && cursed && <p className="starter-curse" role="status"><strong>Cursed: {PANDORA_RUN_COPY[pending].title}</strong><span>{PANDORA_RUN_COPY[pending].detail.replace('your next conquest', 'this run')}</span></p>}
+    {!loading && cursed && <p className="starter-curse" role="status"><strong>Cursed: {pandoraRunCopy(pending).title}</strong><span>{pandoraRunCopy(pending).detail.replace('your next conquest', 'this run')}</span></p>}
   </header>
     {loading ? <p>Loading decks…</p> : error ? <div role="alert">Could not load your saved decks. <Button variant="menu" onClick={()=>setRetry(retry+1)}>Retry</Button></div> :
     <div className="starter-grid" aria-label="Campaign classes">{starterNames.map(name=>{

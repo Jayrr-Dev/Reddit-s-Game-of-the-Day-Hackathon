@@ -1,4 +1,4 @@
-import { BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
+import { BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, GILTGATE_GRIFFON_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
 import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { getRequestListener } from '@hono/node-server';
@@ -12,8 +12,9 @@ import { hexBoxLogAllowed, pendingHexSeal, releaseHexCard, reserveHexCard, type 
 import { HEX_BOX, itemQuantity, spendItem } from '../src/shared/game/items';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId, prepareBossRecovery, selectBossRecovery } from '../src/shared/game/bossRecovery';
 import { isCardId } from '../src/shared/game/cards';
-import { allShopJewelryOwned, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
-import { availableCarryCards } from '../src/shared/game/carryCards';
+import { isAppleQuestStage, rollMetatronAppleQuest, completeMetatronAppleQuest, allShopJewelryOwned, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
+import { metatronActiveQuestlines } from '../src/shared/game/activeQuestlines';
+import { availableCarryCards, consumeAlbumUtilities } from '../src/shared/game/carryCards';
 import { canOpenHexBox, computeScore, isRunAction, isRunOver, replayRun, type RunAction } from '../src/shared/game/run';
 import { victoryAppleReceipts } from '../src/shared/game/gold';
 import { addStoryRunToLifetimeStats, countsForLifetimeStats } from '../src/shared/game/lifetimeStats';
@@ -25,7 +26,7 @@ import { getDailyKey } from '../src/shared/utils/dailyKey';
 
 const ACCOUNT = 'local-preview';
 const STREAK = { current: 0, best: 0 };
-const BRANCH_RUN_PREFIX = 'local-tactics-v25:';
+const BRANCH_RUN_PREFIX = 'local-tactics-v30:';
 const PRE_REGIONAL_MOVES_RUN_PREFIX = 'local-tactics-v21:';
 const actionDigest = (actions: readonly RunAction[]) => createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
@@ -45,18 +46,27 @@ export function localPreview(): Plugin {
     items: {},
     unlocks: EMPTY_UNLOCKS,
   };
-  let wallet = readShopWallet();
-  const localBaselines = new Map<string, RunProfile>();
+  // Opt-in isolated checkout fixture for exercising the real purchase response in a browser.
+  const questFixture = process.env.VILLAIN_RUN_PREVIEW_QUEST_PURCHASE;
+  const fixtureSpend = questFixture === 'realm' ? 2000 : questFixture === 'apple' ? 1000 : 0;
+  let wallet = fixtureSpend ? readShopWallet(JSON.stringify({
+    items: {}, boxes: {}, ...(questFixture === 'realm' && { appleQuest: 'first-completed' }),
+    events: Object.fromEntries(Array.from({ length: fixtureSpend / 100 }, (_, i) => [
+      '2026-01-' + String(i + 1).padStart(2, '0') + ':mystery-box-5', { kind: 'gold', change: 0 },
+    ])),
+  })) : readShopWallet();
+  const localBaselines = new Map<string, RunProfile & { albumReceipts?: string[] }>();
   const hexBoxApprovals = new Map<string, HexBoxApproval>();
   const worldPrizes = new Set<string>();
   const finishedRuns = new Set<string>();
   const countedLifetimeRuns = new Set<string>();
-  const localGold = 1000;
+  const localGold = 1000 + fixtureSpend;
   const snapshot = (): RingShopResponse => {
     const nextEffect = pendingPandoraEffect(wallet);
     const { offers, opened } = pandoraStock(day, wallet, true, day);
     const card = offers.find(offer => offer.slot === 'card');
     return {
+      ...(wallet.appleQuest && { appleQuest: wallet.appleQuest }),
       offerDay: day, gold: shopGoldBalance(localGold, wallet), offers, opened,
       collectedAll: allShopJewelryOwned(wallet.items), carryCards: availableCarryCards(wallet.carry),
       imbueBought: shopCarryUnavailable(wallet, day, card?.cardId), owned: shopRingIds(Object.keys(wallet.items)),
@@ -81,7 +91,7 @@ export function localPreview(): Plugin {
   api.get('/leaderboard', c => c.json<LeaderboardResponse>({ type: 'leaderboard', dailyKey: day, entries: [] }));
   api.get('/profile', c => {
     const { gold, owned: shopRings, carryCards, nextEffect } = snapshot();
-    return c.json<ProfileResponse>({ ...profile, gold, shopRings, carryCards, ...(nextEffect && { nextEffect }) });
+    return c.json<ProfileResponse>({ ...profile, gold, shopRings, carryCards, activeQuestlines: metatronActiveQuestlines(wallet.appleQuest), ...(nextEffect && { nextEffect }) });
   });
   api.post('/profile', async c => {
     const build: unknown = await c.req.json();
@@ -90,6 +100,16 @@ export function localPreview(): Plugin {
     return c.json({ saved: true });
   });
   api.get('/shop/rings', c => c.json(snapshot()));
+  api.post('/shop/apple-quest/complete', async c => {
+    const body: unknown = await c.req.json().catch(() => null);
+    if (!body || typeof body !== 'object' || !('stage' in body) || !isAppleQuestStage(body.stage))
+      return c.json({ error: 'Choose an active Apple quest.' }, 400);
+    const result = completeMetatronAppleQuest(wallet, profile.items ?? {}, body.stage);
+    if (!result) return c.json({ error: 'No active quest or not enough Apples.' }, 400);
+    wallet = result.wallet;
+    profile = { ...profile, items: result.items };
+    return c.json({ items: result.items, cardId: result.cardId });
+  });
   api.post('/shop/rings/buy', async c => {
     const data: unknown = await c.req.json().catch(() => null);
     if (!data || typeof data !== 'object' || !('ringId' in data) || !isShopOfferId(data.ringId))
@@ -98,9 +118,12 @@ export function localPreview(): Plugin {
     if (!('offerDay' in data) || data.offerDay !== day) return c.json<BuyRingResponse>({ status: 'stale', shop });
     const offer = shop.offers.find(entry => entry.id === data.ringId);
     if (!offer) return c.json<BuyRingResponse>({ status: 'stale', shop });
-    const purchase = quoteShopPurchase(localGold, wallet, offer, day, crypto.randomUUID());
+    const entropy = fixtureSpend && offer.price > 0 ?
+      Array.from({ length: 100 }, (_, i) => 'apple-quest-fixture-' + i)
+        .find(seed => rollMetatronAppleQuest(wallet, offer.price, seed).appleQuest !== wallet.appleQuest) ?? crypto.randomUUID() : crypto.randomUUID();
+    const purchase = quoteShopPurchase(localGold, wallet, offer, day, entropy);
     if (purchase.status !== 'buy') return c.json<BuyRingResponse>({ status: purchase.status, shop });
-    wallet = purchase.next;
+    wallet = rollMetatronAppleQuest(purchase.next, offer.price, entropy);
     return c.json<BuyRingResponse>({
       status: 'bought', paidGold: offer.price, shop: snapshot(), ...('reward' in purchase && purchase.reward && { reward: purchase.reward }),
     });
@@ -122,14 +145,19 @@ export function localPreview(): Plugin {
     if (effect) wallet = effect.wallet;
     const carriedCards = selection.every(isCardId) ? selection : (selectCarryCards(wallet, selection) ?? []);
     const baseline: RunProfile = {
-      id, wins: profile.wins, cardRules: 1, progressionVersion: 2, conquestVersion: EVENT_RARITY_CONQUEST_VERSION,
+      id, wins: profile.wins, cardRules: 1, progressionVersion: 2, conquestVersion: VACANT_CITY_BOSSES_CONQUEST_VERSION,
       vigorVersion: 1, shopRings: snapshot().owned, carriedCards, ...(effect && { pandoraEffect: effect.effect }),
     };
-    localBaselines.set(id, baseline);
+    localBaselines.set(id, { ...baseline, ...(!selection.every(isCardId) && carriedCards.length === selection.length && { albumReceipts: selection }) });
     return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, build: profile.build, profile: baseline });
   });
   const localRun = (runId: string, actions: readonly RunAction[]) => {
-    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? EVENT_RARITY_CONQUEST_VERSION
+    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? VACANT_CITY_BOSSES_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v29:') ? GILTGATE_GRIFFON_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v28:') ? DAWNFIRE_PRIDE_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v27:') ? RED_TRAIL_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v26:') ? EMBER_HEART_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v25:') ? EVENT_RARITY_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v24:') ? BASE_UNIT_STATS_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v23:') ? ENERGY_ACCURACY_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v22:') ? REGIONAL_MOVES_CONQUEST_VERSION
@@ -157,7 +185,10 @@ export function localPreview(): Plugin {
     'actions' in data && Array.isArray(data.actions) && data.actions.every(isRunAction)
     ? { runId: 'runId' in data && typeof data.runId === 'string' ? data.runId : '', actions: data.actions as RunAction[] } : undefined;
   const creditWorldItems = (runId: string, run: ReturnType<typeof localRun>) => {
-    if (!localBaselines.has(runId)) return;
+    const baseline = localBaselines.get(runId);
+    if (!baseline) return;
+    const carry = consumeAlbumUtilities(wallet.carry, baseline.albumReceipts ?? [], run.consumedAlbumUtilitySlots ?? []);
+    if (carry && carry !== wallet.carry) wallet = { ...wallet, carry };
     const grants = [
       ...victoryAppleReceipts(runId, run.goldVictories),
       ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),

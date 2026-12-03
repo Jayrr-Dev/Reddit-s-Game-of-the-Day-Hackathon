@@ -204,12 +204,20 @@ const prideJumpAttack = {
   color: steel, icon: 'cards', effect: 'runCards', grantedCards: ['jump', 'jump'],
 } as const satisfies Gift;
 
-type ThemedGift = typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number];
+// Same ID, art and health cap as the original gift; only its offer slot is new.
+const gluttonyEmberHeart = { ...HELL_ARTIFACTS[0], effect: 'health', amount: 10 } as const satisfies Gift;
+
+type ThemedGift = typeof gluttonyEmberHeart | typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number];
 type LegacyGift = (typeof HELL_ARTIFACTS)[number];
 const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), crimsonBleedGift, prideJumpAttack];
 export type HellArtifactId = LegacyGift['id'] | ThemedGift['id'];
 export type RunArtifactId = HellArtifactId;
 export type RunArtifact = (LegacyGift | ThemedGift) & { kind: 'artifact'; duration: 'run' };
+
+/** Stable, deduplicated catalog of run gifts, including versioned variants. */
+export function listRunArtifactIds(): readonly RunArtifactId[] {
+  return [...new Set<RunArtifactId>([...HELL_ARTIFACTS, ...ALL_THEMED_GIFTS].map(gift => gift.id))];
+}
 
 /** Artifact definitions live outside permanent items and the Album. */
 export function getRunArtifact(id: RunArtifactId, standalone = false): RunArtifact {
@@ -245,7 +253,7 @@ function standaloneGift(gift: ThemedGift): ThemedGift {
 export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RULES, id) ? HELL_RELIC_RULES[id as HellRelicId] : undefined;
 
 /** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false): readonly ThemedGift[] {
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false): readonly ThemedGift[] {
   const host = pickHellHost(seed);
   const pool = standalone && doubledPool ? [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]] : HELL_GIFT_POOLS[host];
   const eligible = (standalone ? pool.map(gift => standaloneGift(crimsonBleed && gift.id === 'lust-crimson-fixation' ? crimsonBleedGift : gift)) : pool).filter(gift =>
@@ -258,7 +266,9 @@ export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [],
     // Keep Curse/Card rolls and existing artifact order unchanged. Only the artifact slot can roll the addition.
     const hasJump = prideJump && host === 'pride' &&
       pickOne(hashSeed('conquest-pride-jump:' + seed), [...artifacts, prideJumpAttack])[0] === prideJumpAttack;
-    const artifact = hasJump ? prideJumpAttack : artifacts[0];
+    const hasHeart = gluttonyHeart && host === 'gluttony' &&
+      pickOne(hashSeed('conquest-gluttony-ember:' + seed), [...artifacts, gluttonyEmberHeart])[0] === gluttonyEmberHeart;
+    const artifact = hasJump ? prideJumpAttack : hasHeart ? gluttonyEmberHeart : artifacts[0];
     const curse = ordered.find(gift => hellCurseRule(gift.id));
     const card = ordered.find(gift => gift.effect === 'card');
     const picks = [artifact, curse, card].filter((gift): gift is ThemedGift => Boolean(gift));
@@ -283,6 +293,18 @@ export function hellGiftRewardBonuses(artifacts: readonly HellArtifactId[] | und
 
 /** Supply the opening blessing to each new combat as part of the normal stat pipeline. */
 export function hellGiftStats(artifacts: readonly HellArtifactId[] | undefined, standalone = false): BorrowedStats | undefined {
+  if (standalone && artifacts && artifacts.length > 1) {
+    const stats: BorrowedStats = { ...hellGiftStats(artifacts.slice(0, 1), standalone) };
+    for (const id of new Set(artifacts.slice(1))) {
+      const rule = hellCurseRule(id);
+      if (!rule) continue;
+      const { stat, amount } = rule.drawback;
+      stats[stat] = (stats[stat] ?? 0) + amount;
+      const benefit = rule.benefit;
+      if (benefit.stat !== 'battleGoldPercent') stats[benefit.stat] = (stats[benefit.stat] ?? 0) + benefit.amount;
+    }
+    return stats;
+  }
   const curse = standalone && artifacts?.[0] ? hellCurseRule(artifacts[0]) : undefined;
   if (curse) return { [curse.drawback.stat]: curse.drawback.amount,
     ...(curse.benefit.stat !== 'battleGoldPercent' && { [curse.benefit.stat]: curse.benefit.amount }) };

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { EXPANDED_HELL_GIFT_POOLS, HELL_GIFT_POOLS, HELL_HOST_IDS, hellGiftCards, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, pickHellHost } from './hellArtifacts.ts';
 import { getCard, isCardInPlay } from './cards.ts';
 import { canOpenHexBox, createRun, greedCanTake, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
-import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
+import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
 import { isShopRingId } from './ringShop.ts';
 import { goldRewardFor } from './gold.ts';
@@ -330,4 +330,32 @@ void test('Crimson Fixation only boosts outgoing Bleed for newly issued runs', (
   const poisoned = addStatus(base, 'poison', 20);
   assert.equal(poisonTick(poisoned, player).hp, poisonTick(poisoned, unbuffed).hp);
   assert.equal(attackDamage(20, player), attackDamage(20, unbuffed));
+});
+
+void test('Gluttony can offer Ember Heart without shifting the curse or card slot in v26', () => {
+  const wanted = 'ember-heart';
+  const action = { type: 'chooseStop', option: 0, hellArtifact: wanted } as const;
+  let found = false;
+  for (let i = 0; i < 320; i++) {
+    const profile = 'gluttony-heart-' + i;
+    const run = create(profile, 0, EMBER_HEART_CONQUEST_VERSION);
+    const seed = hellGiftSeed(run);
+    const before = hellGiftOffers(seed, [], run.deck, true, true, true, true, true);
+    const after = hellGiftOffers(seed, [], run.deck, true, true, true, true, true, true);
+    assert.deepEqual(after.slice(1), before.slice(1));
+    assert.ok(!before.some(offer => offer.id === wanted));
+    if (!after.some(offer => offer.id === wanted)) continue;
+    assert.equal(pickHellHost(seed), 'gluttony');
+    assert.equal(after[0]?.id, wanted);
+    if (!found) {
+      const chosen = runReducer(run, action);
+      assert.deepEqual(chosen.artifacts, [wanted]);
+      assert.equal(chosen.maxHp, run.maxHp + 10);
+      assert.equal(chosen.hp, run.hp + 10);
+      const oldRun = create(profile, 0, EVENT_RARITY_CONQUEST_VERSION);
+      assert.equal(runReducer(oldRun, action), oldRun);
+      found = true;
+    }
+  }
+  assert.ok(found, 'expected Ember Heart to be reachable in Gluttony’s offer pool');
 });

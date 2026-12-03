@@ -1,5 +1,6 @@
 import type { CardId } from './cards.ts';
 import type { SinCurioScene } from './sinCurios.ts';
+import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 
 type QuestDraft = {
   title: string;
@@ -11,7 +12,11 @@ type QuestDraft = {
 };
 type QuestLine = readonly [epic: QuestDraft, legendary: QuestDraft];
 
-/** Review only. The encounter engine does not read or activate this catalogue. */
+export const WRATH_SECRET_KEY = 'Wraith’s Secret Boss Key';
+
+export const WRATH_MEETING_REQUIREMENT = 'Have at least 3 active Curses, including at least 1 Conquest Curse.';
+
+/** Quest Library copy. Red Trail's live progression is handled in redTrail.ts. */
 export const SIN_QUEST_DRAFTS = {
   greed: [
     { title: 'Good for Gold', trigger: 'Enter an Inn or Shop with at least 200 unspent run Gold.',
@@ -44,13 +49,13 @@ export const SIN_QUEST_DRAFTS = {
       card: 'sinEnvyLegendary' },
   ],
   pride: [
-    { title: 'A Worthy Name', trigger: 'Enter an Inn or Shop after defeating a city boss in this run.',
-      objective: 'Defeat a different city boss after accepting.',
-      offer: 'One victory is a rumor. Give them a second.', turnIn: 'Now they have a name worth remembering.',
+    { title: 'A Worthy Name', trigger: 'Enter an Inn or Shop after defeating a secret boss in this run.',
+      objective: 'Defeat a different secret boss after accepting.',
+      offer: 'Anyone can take a city and call himself a king. Go where no banners fly. Let me see what thou canst best there.', turnIn: 'No crowd to cheer thee, and still thou went. That is worth something.',
       card: 'sinPrideEpic' },
-    { title: 'None Above', trigger: 'Claim King’s Challenge and clear four region bosses, then enter an Inn or Shop.',
-      objective: 'Land the killing blow on the next region boss with direct Melee or Ranged card damage. Affliction ticks do not count.',
-      offer: 'No poison. No waiting. Let thy own hand end it.', turnIn: 'That is how a champion falls.',
+    { title: 'None Above', trigger: 'Claim King’s Challenge and defeat four region bosses and four secret bosses in this run, then enter an Inn or Shop.',
+      objective: 'After accepting, Charge and trigger Rampage on at least two killing plays, then clear the enemy wave that turn. This earns the right to challenge Pride. Defeat him to claim Above All.',
+      offer: 'Take one step, then another. Let each who falls carry thee to the next. When none are left standing, thou mayst knock at my door.', turnIn: 'I watched the last one fall. Then I learned what it was to stand where he stood.',
       card: 'sinPrideLegendary' },
   ],
   lust: [
@@ -64,23 +69,23 @@ export const SIN_QUEST_DRAFTS = {
       card: 'sinLustLegendary' },
   ],
   gluttony: [
-    { title: 'An Acquired Taste', trigger: 'Enter an Inn or Shop with two cards in your deck that apply an Affliction.',
+    { title: 'An Acquired Taste', trigger: 'Enter an Inn or Shop with at least 41 cards in your run deck.',
       objective: 'Defeat six enemies that have at least one Affliction when they die.',
-      offer: 'Season them first. I refuse to eat plain.', turnIn: 'Better. Bring more next time.',
+      offer: 'Your pack groans louder than your belly. Come. I refuse to eat plain.', turnIn: 'Better. Bring more next time.',
       card: 'sinGluttonyEpic' },
-    { title: 'No Scraps', trigger: 'Claim Hungry Maw, then enter an Inn or Shop after restoring HP in three different battles.',
+    { title: 'Green of Another Sort', trigger: 'After claiming Hungry Maw, use the Inventory trash 3 times, then enter an Inn or Shop with a full inventory.',
       objective: 'Consume at least 20 Affliction stacks with card effects after accepting. Natural decay does not count.',
-      offer: 'All of it. Leave nothing on the plate.', turnIn: 'Empty. At last.',
+      offer: 'Even the scraps you leave behind could feed a lesser thing. Yet here you are, eyeing my plate.', turnIn: 'Empty. At last.',
       card: 'sinGluttonyLegendary' },
   ],
   wrath: [
-    { title: 'Red Trail', trigger: 'Enter an Inn or Shop after defeating ten enemies in this run.',
-      objective: 'Defeat ten more enemies after accepting, including one in a skirmish.',
-      offer: 'Ten more. Let them hear you coming.', turnIn: 'Keep going.',
+    { title: 'Red Trail', trigger: WRATH_MEETING_REQUIREMENT + ' Then enter an Inn or Shop after defeating ten enemies in this run.',
+      objective: 'Obtain two additional Curses after accepting this quest.',
+      offer: WRATH_DIALOGUE.offer, turnIn: WRATH_DIALOGUE.turnIn,
       card: 'sinWrathEpic' },
-    { title: 'Ashes to Ashes', trigger: 'Claim Red Verdict and clear two region bosses, then enter an Inn or Shop.',
-      objective: 'Defeat a Guardian Angel after accepting. No extra restriction on how it dies.',
-      offer: 'Take the fight to Heaven.', turnIn: 'One less gate between us.',
+    { title: 'Ashes to Ashes', trigger: 'Use the key from Red Trail at the World Summit.',
+      objective: 'Defeat the Previous Lord of Wrath at The Seventh Seal.',
+      offer: WRATH_DIALOGUE.challenge, turnIn: WRATH_DIALOGUE.victory,
       card: 'sinWrathLegendary' },
   ],
 } as const satisfies Record<SinCurioScene, QuestLine>;

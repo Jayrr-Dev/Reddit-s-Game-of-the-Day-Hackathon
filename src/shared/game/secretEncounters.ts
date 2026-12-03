@@ -1,5 +1,6 @@
 import type { AreaBattle, AreaSite } from './conquestAreas.ts';
 import type { HeroId } from './heroes.ts';
+import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 
 export const SIN_IDS = ['greed', 'sloth', 'envy', 'pride', 'gluttony', 'lust'] as const;
 export type SinId = (typeof SIN_IDS)[number];
@@ -56,27 +57,32 @@ const SECRETS: readonly Secret[] = [
     aftermath: 'The storm moves on, leaving broken stone alive with sparks.', might: 4.80, trialMight: 3.10,
     groups: [['wyvernRider'], ['wyvernRider', 'drakeArcher'], ['wyvernRider', 'wyvernRider']] },
   { boss: 'previousLordOfWrath', title: 'The Seventh Seal', map: 'Fallen City', unlock: 'Defeat the other six Sins across runs.',
-    trial: 'Seven Seals', lore: '“Seven hundred years. Thou hast my throne. Let us see if thou hast learned to hold it.”',
-    aftermath: 'The former Lord of Wrath returns to Hell. The title remains yours.', might: 8.60, trialMight: 3.60,
+    trial: 'Seven Seals', lore: '“' + WRATH_DIALOGUE.challenge + '”',
+    aftermath: 'The former Lord goes to one knee. “' + WRATH_DIALOGUE.victory + '” He returns to Hell.', might: 8.60, trialMight: 3.60,
     groups: SIN_IDS.map(id => [id]) },
 ];
 
-export function makeSecretSite(index: number, unlocked = false): AreaSite | undefined {
-  const encounter = SECRETS[index];
-  return encounter && { name: encounter.title, map: encounter.map, kind: 'secret', secretBoss: encounter.boss,
-    secretLocked: !unlocked, flavour: unlocked ? encounter.lore : encounter.unlock };
+function secretAt(index: number, swapped: boolean) {
+  return SECRETS[swapped ? index === 3 ? 6 : index === 6 ? 3 : index : index];
 }
 
-export function buildSecretBattles(index: number): AreaBattle[] {
-  const encounter = SECRETS[index];
+export function makeSecretSite(index: number, unlocked = false, swapped = false): AreaSite | undefined {
+  const encounter = secretAt(index, swapped);
+  const requirement = swapped && (index === 3 || index === 6) ? SECRETS[index]?.unlock : encounter?.unlock;
+  return encounter && { name: encounter.title, map: encounter.map, kind: 'secret', secretBoss: encounter.boss,
+    secretLocked: !unlocked, flavour: unlocked ? encounter.lore : requirement ?? encounter.unlock };
+}
+
+export function buildSecretBattles(index: number, swapped = false): AreaBattle[] {
+  const encounter = secretAt(index, swapped);
   if (!encounter) return [];
   const waves: TrialWave[] = encounter.groups.map(heroIds => ({ name: encounter.trial, heroIds, might: encounter.trialMight }));
   return [{ waves, finish: 'elite', rooms: 0, secrets: 0 },
     { waves: [{ name: encounter.title, heroIds: [encounter.boss], might: encounter.might }], finish: 'secret-boss', rooms: 0, secrets: 0 }];
 }
 
-export function secretAftermath(index: number): string | undefined {
-  return SECRETS[index]?.aftermath;
+export function secretAftermath(index: number, swapped = false): string | undefined {
+  return secretAt(index, swapped)?.aftermath;
 }
 
 export type SecretProgress = {

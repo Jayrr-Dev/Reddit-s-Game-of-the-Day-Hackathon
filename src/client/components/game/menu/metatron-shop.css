@@ -105,3 +105,5 @@
   }
   .metatron-shop .ring-counter-shelf { bottom: max(.75rem, 8cqh); }
 }
+
+.metatron-quest-continue { display: flex; margin: .45rem auto 0; pointer-events: auto; }

@@ -4,7 +4,6 @@ import type { AreaMapNode, AreaPoint } from '../../../shared/game/areaMap';
 
 const WIDTH = 800;
 const HEIGHT = 420;
-const PILLARS = [-155, -103, 103, 155];
 const HOARDS = [[-140,-31,1],[-111,18,.86],[128,-24,1.08],[142,19,.84]] as const;
 
 /** Draw Greed’s underground vault around the real encounter and exit markers. */
@@ -43,10 +42,6 @@ export function GildedVaultPlan({ nodes, exit, selected }: { nodes: readonly Are
       <path d="M-75-32H75l29 32-29 32H-75L-104 0Z" fill="none" stroke="#b9864e" strokeWidth="1" opacity=".7"/>
       <circle r="25" fill="#302322" stroke="#a97b46" strokeWidth="1.5"/>
       <path d="M0-21 21 0 0 21-21 0Zm-28 0h-30m0 0 10-6m-10 6 10 6m76-6h30m0 0-10-6m10 6-10 6" fill="none" stroke="#c39955" strokeWidth="1.15"/>
-      {PILLARS.flatMap(x => [-51,51].map(y => <g key={x+':'+y} transform={'translate('+x+' '+y+')'}>
-        <path d="M-13-10H13l4 5v10l-4 5h-26l-4-5V-5Z" fill="#221819" stroke="#86613b" strokeWidth="1.4"/>
-        <circle r="6" fill="#57402d" stroke="#b6874e"/><path d="M-2 3Q-5 0 1-6q0 3 3 5l-1 4Z" fill="#ebbc68"/>
-      </g>))}
       {HOARDS.map(([x,y,s]) => <g key={x} transform={'translate('+x+' '+y+') scale('+s+')'}>
         <ellipse cy="10" rx="24" ry="8" fill="#201618"/>
         <path d="m-22 10 6-8 7 1 3-8 7 2 4-4 5 5 7 1 7 11-12 4h-26Z" fill={'url(#'+id+'gold)'} stroke="#79532d" strokeWidth="1"/>

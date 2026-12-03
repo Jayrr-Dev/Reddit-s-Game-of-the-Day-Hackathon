@@ -1183,7 +1183,7 @@ void test('Mirror of Want boosts affliction damage immediately for exactly three
   const start = withHand(fightWith(['backhand']), ['sinEnvyLegendary']);
   const cast = playCard({ ...start, energy: 9 }, 0, -1);
   assert.equal(cast.lastingPlays?.[0]?.cardId, 'sinEnvyLegendary');
-  assert.deepEqual(describeCard('sinEnvyLegendary'), ['+50% Affliction Damage', 'Unique, Lasting 3, Uses 3/3']);
+  assert.deepEqual(describeCard('sinEnvyLegendary'), ['+50% Affliction Damage', 'Lasting 3']);
   const target = createCombatant(100, 100);
   const rounds = [cast, startPlayerTurn(cast), startPlayerTurn(startPlayerTurn(cast))];
   for (const { player } of rounds) {
@@ -1198,7 +1198,7 @@ void test('Mirror of Want boosts affliction damage immediately for exactly three
   const expired = startPlayerTurn(rounds[2]!);
   assert.equal(expired.player.lastingAfflictionDamagePercent, undefined);
   assert.equal(afflictionDamage(20, expired.player), 20);
-  assert.equal(expired.usesSpent.sinEnvyLegendary, 1);
+  assert.equal(expired.usesSpent.sinEnvyLegendary, undefined);
 });
 
 void test('Instinct is discarded and can be drawn again instead of being removed', () => {

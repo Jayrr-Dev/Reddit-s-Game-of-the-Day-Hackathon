@@ -211,7 +211,7 @@ export const CARD_RELEASE_ORDER = [
   'sinGreedEpic', 'sinGreedLegendary', 'sinSlothEpic', 'sinSlothLegendary',
   'sinEnvyEpic', 'sinEnvyLegendary', 'sinPrideEpic', 'sinPrideLegendary',
   'sinLustEpic', 'sinLustLegendary', 'sinGluttonyEpic', 'sinGluttonyLegendary',
-  'sinWrathEpic', 'sinWrathLegendary',
+  'sinWrathEpic', 'sinWrathLegendary', 'goldenApple', 'enchantedGoldenApple',
   'whiteout',
   'chaosBarrage',
 ] as const satisfies readonly CardId[];

@@ -3,7 +3,7 @@ import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { HELL_ARTIFACTS, hellGiftOffers, legendaryGiftDrawPenalty, type HellArtifactId } from '../../../shared/game/hellArtifacts';
 import type { CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
-import { ArtifactIllustration } from './ArtifactIllustration';
+import { ArtifactIllustration, hasArtifactIllustration } from './ArtifactIllustration';
 import { EquipmentRules } from './EquipmentRules';
 import { hellGiftArt, HellGiftSeal } from './HellGiftSeal';
 import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
@@ -43,7 +43,8 @@ export function GiftObject({ preview }: { preview: Preview }) {
   return 'cards' in preview ? <div className="hell-gift-preview-cards">
       {preview.cards.map(card => <CardView key={card} cardId={card} size="offer" isPreview />)}
     </div> : <div className="hell-gift-preview-item">
-      <ArtifactIllustration id={preview.gift} className="hell-gift-preview-art" size={96} />
+      {hasArtifactIllustration(preview.gift) ? <ArtifactIllustration id={preview.gift} className="hell-gift-preview-art" size={96} />
+        : <span className="sin-artifact-icon" style={{ color: preview.offer.color }}><HellGiftSeal gift={preview.gift} /></span>}
       <div>
         <strong>{preview.curse ? preview.offer.name : hellGiftArt[preview.gift][0]}</strong>
         <p>{preview.curse ? 'Curse' : preview.item ? preview.item.rarity + ' Artifact' : 'Artifact'}</p>
@@ -157,7 +158,7 @@ export function HellGiftOffers({ offers, themed, standalone = false, selected, o
             setTemporary(undefined);
             setPinned(current => current !== offer.id ? offer.id : undefined);
           }}>
-          <span className="sin-artifact-icon" style={{ color: offer.color }}>{object ? <ArtifactIllustration id={offer.id} className="hell-gift-object-thumb" size={29} /> : <HellGiftSeal gift={offer.id} />}</span>
+          <span className="sin-artifact-icon" style={{ color: offer.color }}>{hasArtifactIllustration(offer.id) ? <ArtifactIllustration id={offer.id} className="hell-gift-object-thumb" size={29} /> : <HellGiftSeal gift={offer.id} />}</span>
           <span><strong>{name}{themed && <span className="sin-artifact-kind">{curse ? 'Curse' : object ? 'Artifact' : 'Card'}</span>}</strong>
             <GiftEffects offer={offer} legendaryDrawTrade={legendaryDrawTrade} /></span>
         </button>

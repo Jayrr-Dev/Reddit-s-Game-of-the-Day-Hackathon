@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { borrowedBenefit, borrowedPrice, type BorrowedPower, type PowerRarity } from '../../../../shared/game/borrowedPowers';
-import { PANDORA_RUN_COPY, pandoraGoldBreakdown } from '../../../../shared/game/pandora';
+import { worldCurseFor } from '../../../../shared/game/worldCurses';
+import { WorldCurseEffects, WorldSeal } from './WorldCurseShowcase';
+import { pandoraRunCopy, pandoraGoldBreakdown } from '../../../../shared/game/pandora';
 import { GoldCoins } from '../profileParts';
 import { getCard } from '../../../../shared/game/cards';
 import { CardView } from '../CardView';
@@ -160,8 +162,13 @@ export function MysteryReveal({ reward, onClose }: { reward: RevealReward; onClo
             <span>{reward.duplicateRarity ? 'Already owned: ' + reward.duplicateRarity + ' reward exchanged for Gold.' : reward.change > 0 ? 'A purse left for the next hand.' : reward.change < 0 ? 'The box took more than its price.' : 'No Gold left for the box to take.'}</span>
           </> : <>
             <div className="shop-reward-sigil"><MysteryChest /></div>
-            <strong>{PANDORA_RUN_COPY[reward.effect].title}</strong>
-            <span>{PANDORA_RUN_COPY[reward.effect].detail}</span>
+            <strong>{pandoraRunCopy(reward.effect).title}</strong>
+            {(() => {
+              const curse = worldCurseFor(reward.effect);
+              return curse ? <div className="artifact-library-inspection world-curse-inspect" data-curse-family={curse.family}>
+                <WorldSeal curse={curse}/><WorldCurseEffects curse={curse}/>
+              </div> : <span>{pandoraRunCopy(reward.effect).detail}</span>;
+            })()}
           </>}
         </div>
       : <div className="shop-mystery-opening" aria-hidden="true">

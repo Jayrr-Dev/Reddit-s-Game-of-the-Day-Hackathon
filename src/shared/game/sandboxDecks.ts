@@ -28,6 +28,8 @@ export type SandboxDeckId =
   | 'all'
   | 'starterSet'
   | 'newCards'
+  | 'metatronAppleTest'
+  | 'questRewardsPlaytest'
   | 'legendaryPlaytest'
   | 'epicPlaytest'
   | 'barrelKnockback'
@@ -110,6 +112,10 @@ export const TRAP_TEST_DECK: SandboxDeck = {
 
 export const PLAYTEST_DECKS: readonly SandboxDeck[] = [
   NEW_PREVIEW_DECK,
+  { id: 'metatronAppleTest', name: 'Metatron’s Apples', blurb: 'Try both Legendary Apples without unlocking either quest.', copies: 1,
+    fits: (_card, id) => id === 'goldenApple' || id === 'enchantedGoldenApple' || id === 'backhand' || id === 'bulwark' },
+  { id: 'questRewardsPlaytest', name: 'Quest Rewards', blurb: 'Try every quest reward card without unlocking its quest.', copies: 1,
+    fits: card => card.questOnly === true },
   { id: 'legendaryPlaytest', name: 'Legendary Deck', blurb: 'Every playable Legendary.', copies: 1, fits: card => card.rarity === 'legendary' },
   { id: 'epicPlaytest', name: 'Epic Deck', blurb: 'Every playable Epic.', copies: 1, fits: card => card.rarity === 'epic' },
   ICE_WALL_TEST_DECK, ICE_SUPPORT_TEST_DECK, CRYOBOMB_TEST_DECK, TRAP_TEST_DECK, BARREL_KNOCKBACK_DECK,
@@ -341,7 +347,12 @@ export const sandboxDeckCards = (id: SandboxDeckId): CardId[] => {
   const deck = deckOf(id);
   const copies = deck.copies ?? (deck.id === 'all' ? 1 : DECK_COPIES);
   // A Unique card gets one copy whatever the deck's copy count.
-  const eligible = ALL_CARD_IDS.filter(isCardInPlay).filter(cardId => deck.fits(getCard(cardId), cardId));
+  const eligible = ALL_CARD_IDS.filter(cardId => {
+    const card = getCard(cardId);
+    const allowsQuestReward = id === 'questRewardsPlaytest' ? card.questOnly === true
+      : id === 'metatronAppleTest' && (cardId === 'goldenApple' || cardId === 'enchantedGoldenApple');
+    return (isCardInPlay(cardId) || allowsQuestReward) && deck.fits(card, cardId);
+  });
   return eligible.flatMap(cardId => Array<CardId>(isUniqueCard(cardId) ? 1 : copies).fill(cardId));
 };
 

@@ -258,6 +258,7 @@ const shiftFormation = (state: CombatState, moveId: MovementId, extraRows = 0) =
     heroes,
     ...(fieldObjects && { fieldObjects }),
     travelRows,
+    ...(state.player.worldCurse?.marchPercent && { worldCurseFlags: { ...state.worldCurseFlags, movedTurn: state.turn } }),
     ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? 1 : extraRows ? -Math.max(1, distance) : -1))) }),
     player: {
       ...state.player,

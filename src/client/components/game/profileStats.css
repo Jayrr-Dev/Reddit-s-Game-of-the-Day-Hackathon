@@ -12,5 +12,8 @@
 .profile-stat-panel dl { margin:0; }
 .profile-stat-panel dl > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.45rem; padding:.23rem 0; border-top:1px solid #b189534a; }
 .profile-stat-panel dt { display:flex; align-items:center; gap:.34rem; min-width:0; }
+.profile-stat-panel dt.profile-quest-objective { display:grid; gap:.12rem; }
+.profile-quest-objective + dd { text-align:right; }
+.profile-quest-objective + dd small { display:block; }
 .profile-stat-panel dt svg { width:1rem; height:1rem; flex:none; }
 .profile-stat-panel dd { margin:0; font-weight:750; font-variant-numeric:tabular-nums; }

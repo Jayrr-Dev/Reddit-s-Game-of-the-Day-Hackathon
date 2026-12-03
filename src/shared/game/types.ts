@@ -136,6 +136,8 @@ export type Combatant = {
   /** Local Illusion Training only; never set by a run or replay. */
   trainingImmortal?: true;
   borrowedStats?: import('./borrowedPowers.ts').BorrowedStats;
+  worldCurse?: import('./worldCurses.ts').WorldCurseRules;
+  worldCurseSavedLife?: true;
   traits?: Traits;
   traitNodes?: TraitNodes;
   /** The villain's skill tree ranks (see skills.ts SKILL_EFFECTS). */
@@ -248,6 +250,8 @@ export type BaseCardEffect =
       fromAfflictions?: true;
       /** Consume the remaining Afflictions on units hit after all strikes. */
       consumeAfflictions?: true;
+      /** Heal the player for the chosen enemy’s max HP if this hit kills it. */
+      healTargetMaxHpOnKill?: true;
       /** Optional bonus based on the attacker's Guard, before damage modifiers. */
       guardBonus?: { percent: number; max: number };
     }
@@ -778,6 +782,8 @@ export type TrainingDamageLog = {
 };
 
 export type CombatState = {
+  albumUtilitySlots?: Record<number, number> | undefined;
+  consumedAlbumUtilitySlots?: number[];
   legendaryGiftDrawPenalty?: 1;
   equipmentCounters?: Record<string, number>;
   equipmentResolution?: { damage?: boolean; guard?: boolean; heal?: boolean; shockApplied?: boolean };
@@ -803,6 +809,8 @@ export type CombatState = {
   surviveUntilTurn?: number;
   campaignRules?: boolean;
   pandoraEffect?: import('./pandora.ts').PandoraRunEffect;
+  worldCurseContinuation?: true;
+  worldCurseFlags?: import('./worldCurses.ts').WorldCurseFlags;
   /** Tracks the player's periodic Burn tick, separate from damage when Burn is applied. */
   playerBurnTickTurn?: number;
   playerBurnFallbackTurn?: number;

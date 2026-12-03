@@ -297,6 +297,19 @@
   background: var(--card-picture) center / cover;
   pointer-events: none;
 }
+.card-window[data-art-framing]::before {
+  /* Fit the whole apple in the shallow opening, blending the sides into the scene. */
+  --apple-position: 52%;
+  --apple-size: 135%;
+  background:
+    linear-gradient(90deg, #21182b 0%, transparent 36%, transparent 64%, #21182b 100%),
+    var(--card-picture) center var(--apple-position) / auto var(--apple-size) no-repeat,
+    #21182b;
+}
+.card-window[data-art-framing='enchanted']::before {
+  --apple-position: 44%;
+  --apple-size: 153%;
+}
 .card-window[data-art-tone='blue']::before {
   filter: grayscale(1) sepia(1) hue-rotate(168deg) saturate(1.45);
 }

@@ -113,7 +113,7 @@ void test('clearing the field brings a new horde with higher uids', () => {
   const start = createSandbox(11);
   const oneLeft = {
     ...start,
-    hand: ['dispel' as const],
+    hand: ['dispel' as const, 'backhand' as const],
     heroes: start.heroes
       .slice(0, 1)
       .map((unit) => ({ ...unit, hp: 1, guard: 0 })),
@@ -129,8 +129,9 @@ void test('clearing the field brings a new horde with higher uids', () => {
   assert.equal(cleared?.turn, start.turn);
   assert.equal(stepSandbox(next, { type: 'playCard', handIndex: -1, targetUid: next.heroes[0]!.uid }).victory, false);
   assert.ok(next.heroes.length >= 2);
-  assert.equal(next.turn, start.turn + 1);
-  assert.equal(next.hand.length, CARDS_PER_TURN);
+  assert.equal(next.turn, start.turn);
+  assert.deepEqual(next.hand, ['backhand']);
+  assert.equal(next.energy, cleared?.energy);
   assert.equal(next.player.hp, start.player.hp);
   assert.ok(next.heroes.every((unit) => unit.moveIndex === 0));
   const oldUid = oneLeft.heroes[0]!.uid;
@@ -140,6 +141,26 @@ void test('clearing the field brings a new horde with higher uids', () => {
   assert.equal(arrived.turn, next.turn + 1);
   assert.equal(arrived.player.hp, next.player.hp);
   assert.ok(arrived.heroes.every(unit => unit.moveIndex === 0));
+});
+
+void test('Rampage can clear consecutive training waves without spending another turn', () => {
+  let fight = { ...createSandboxWith(32, ['squire'], true, ['cleave', 'cleave', 'cleave']), energy: 6 };
+  const turn = fight.turn;
+  for (let clear = 0; clear < 2; clear++) {
+    // Keep this test about handoff, not how enemies are arranged on arrival.
+    const enemies = fight.heroes.map((hero, col) => ({ ...hero, row: 'front' as const, col, hp: 1, guard: 0 }));
+    const { combat, cleared, victory } = stepSandbox({ ...fight, heroes: enemies }, {
+      type: 'playCard', handIndex: 0, targetUid: enemies[0]!.uid,
+    }, ['squire']);
+    assert.equal(victory, true);
+    assert.equal(combat.turn, turn);
+    assert.equal(combat.hand.length, 2 - clear);
+    assert.equal(combat.energy, cleared?.energy);
+    assert.ok(combat.slain > fight.slain);
+    assert.ok(combat.player.statuses.momentum > 0);
+    assert.ok(combat.heroes.every(hero => hero.uid >= fight.nextUid));
+    fight = combat;
+  }
 });
 
 void test('a poison clear during the enemy turn deals a fresh hand before the new wave acts', () => {
@@ -315,7 +336,13 @@ void test('test decks hold at least 4 cards in play, except the focused three-ca
     const cards = sandboxDeckCards(deck.id);
     if (deck.id === 'barrelKnockback') assert.deepEqual(new Set(cards), new Set(['bloodPact', 'explodingBarrel', 'ruin']));
     else assert.ok(new Set(cards).size >= 4, deck.id);
-    assert.ok(cards.every(isCardInPlay), deck.id);
+    const questOnly = cards.filter(card => !isCardInPlay(card));
+    if (deck.id === 'metatronAppleTest') assert.deepEqual(new Set(questOnly), new Set(['goldenApple', 'enchantedGoldenApple']));
+    else if (deck.id === 'questRewardsPlaytest') {
+      assert.deepEqual(cards, ALL_CARD_IDS.filter(id => getCard(id).questOnly));
+      assert.ok(cards.includes('sinWrathEpic') && cards.includes('sinWrathLegendary'));
+      assert.ok(cards.includes('goldenApple') && cards.includes('enchantedGoldenApple'));
+    } else assert.deepEqual(questOnly, [], deck.id);
   }
 });
 

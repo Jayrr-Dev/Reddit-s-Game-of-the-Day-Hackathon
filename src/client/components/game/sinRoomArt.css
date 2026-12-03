@@ -136,27 +136,28 @@
 .dev-event-preview .sin-room-shadow, .dev-event-preview .sin-room-host { z-index: 2; }
 .sin-room-sprite[data-sin-staged-idle] { transform-origin: 50% 97%; animation: sin-room-stage-idle 4.8s ease-in-out infinite; }
 @keyframes sin-room-stage-idle { 50% { transform: scale(1.008,1.018); } }
-@media(min-width:681px) {
-  .encounter-scene:has(.sin-room-art) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
-  .encounter-scene:has(.sin-room-art) .encounter-illustration { grid-area: 1 / 2; }
-  .encounter-scene:has(.sin-room-art) .encounter-side { grid-area: 1 / 1; }
-  .encounter-scene:has(.sin-room-art) .encounter-illustration::after {
-    background: linear-gradient(270deg,transparent 82%,#191319 100%);
-  }
+/* Sin encounters keep the host staged opposite the controls, without splitting the canvas. */
+.encounter-scene:has(.sin-room-art) {
+  position: relative; isolation: isolate; display: flex; justify-content: flex-start;
+}
+.encounter-scene:has(.sin-room-art) .encounter-illustration {
+  position: absolute; inset: 0; min-height: 0; z-index: -1;
+}
+.encounter-scene:has(.sin-room-art) .encounter-side {
+  position: relative; width: min(50%, 40rem); min-height: max-content;
+}
+.encounter-scene:has(.sin-room-art) .encounter-illustration::after {
+  background: linear-gradient(90deg, rgb(0 0 0 / 80%), rgb(0 0 0 / 40%) 33%, transparent 58%);
 }
 @media(max-width:680px) {
   .sin-room-art[data-sin-room='sloth'] { --sloth-room-enlarge: 1.05; }
-  .dev-event-preview .encounter-scene:has(.sin-room-art) {
-    display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(11rem, 38dvh) auto;
-  }
-  .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-illustration {
-    position: relative; inset: auto; isolation: isolate; z-index: 0;
-  }
+  .encounter-scene:has(.sin-room-art) .encounter-side,
   .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-side {
-    width: 100%; padding: .85rem max(.8rem,4vw) 1.1rem; justify-content: start;
+    width: 100%; padding: max(4.4rem, 35dvh) max(.8rem,4vw) 1.1rem; justify-content: start;
   }
+  .encounter-scene:has(.sin-room-art) .encounter-illustration::after,
   .dev-event-preview .encounter-scene:has(.sin-room-art) .encounter-illustration::after {
-    background: linear-gradient(transparent 82%,#191319 100%);
+    background: linear-gradient(transparent 25%, rgb(0 0 0 / 50%) 57%, rgb(0 0 0 / 85%) 100%);
   }
   .dev-event-preview .sin-room-art { --sin-layout-x: 50%; --sin-layout-width: 94cqw; }
   .dev-event-preview .sin-room-art[data-sin-backdrop='opening'] { --sin-layout-x: 42%; --sin-layout-width: 82cqw; }

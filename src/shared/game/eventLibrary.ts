@@ -94,7 +94,7 @@ const fixed: readonly DevEvent[] = [
   {id:'altar',title:'Dark Altar',type:'Global',rarity:'Uncommon',art:'ruins',
     description:'The altar offers a card for the journey.',choices:claim},
   {id:'pandora',title:"Pandora's Box",type:'Global',rarity:'Epic',art:'pandora',
-    description:'It held all the evils of the world. But, now only sometimes.',
+    description:'It once held the evils of the world.',
     choices:[{label:'Open the box',detail:'Pay once. Roll an unknown outcome.'},leave]},
   {id:'vault-cache',title:'Main-path Card Cache',type:'Region',rarity:'Uncommon',art:'cache',location:'Gilded Lowlands',
     description:'Open one cache at each of the first three stops. The third holds the Vault Key.',choices:claim},

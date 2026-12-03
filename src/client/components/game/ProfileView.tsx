@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ActiveQuestline } from '../../../shared/game/activeQuestlines';
 import type { CarryCard } from '../../../shared/game/carryCards';
 import { ringInventory, type ShopRingId } from '../../../shared/game/ringShop';
 import type { BagLayout } from '../../../shared/game/bagLayout';
@@ -23,7 +24,7 @@ import { usePlayerItems } from '../../hooks/usePlayerItems';
 import { apiClient } from '../../lib/apiClient';
 import { localBuild, storeBuild } from '../../lib/playerBuild';
 import { Button } from '../ui/Button';
-import { ProfileDeck, ProfileStrip, ProfileStats, type StoryTotals } from './profileParts';
+import { ProfileDeck, ProfileStrip, ProfileStats, ProfileQuestlines, type StoryTotals } from './profileParts';
 import { AlbumPanel } from './inventory/AlbumPanel';
 import { InventoryPanel } from './inventory/InventoryPanel';
 import type { InventorySlot } from '../../../shared/game/inventory';
@@ -45,6 +46,7 @@ export function ProfileView({
     localBuild(data.accountId)
   );
   const [wins, setWins] = useState(data.lifetimeWins ?? 0);
+  const [activeQuestlines, setActiveQuestlines] = useState<ActiveQuestline[]>([]);
   const [lifetimeStats, setLifetimeStats] = useState<StoryTotals>();
   const [xpStartWins, setXpStartWins] = useState(data.xpStartWins);
   const [bonusXp, setBonusXp] = useState(data.bonusXp);
@@ -72,6 +74,7 @@ export function ProfileView({
           setBuild(result.build);
           setWins(result.wins);
           setLifetimeStats(result.lifetimeStats);
+          setActiveQuestlines(result.activeQuestlines ?? []);
           setXpStartWins(result.xpStartWins);
           setBonusXp(result.bonusXp);
           setGold(result.gold);
@@ -215,6 +218,7 @@ export function ProfileView({
           {temporary.length > 0 && <p className="text-xs text-ink-muted">Test jewelry does not transfer to Story Mode. Reopen the Shop to reset.</p>}
           <ProfileStrip username={data.username} wins={wins} gold={gold} bestScore={data.bestScoreToday ?? 0} />
           <ProfileStats level={character.level} cards={cards.length} totals={lifetimeStats} />
+          <ProfileQuestlines quests={activeQuestlines} items={items} />
           <ProfileDeck title="Starter deck" note="Choose the deck for your next story run." cards={cards}>
             <div className="profile-classes">
               {starterNames.map((style) => (

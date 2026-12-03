@@ -1240,6 +1240,7 @@ export const describeCardRules = (
     }
     if (effect.kind === 'protect' && effect.turns && !cardDef.lastingTurns) return [line, `Last ${effect.turns} ${effect.turns === 1 ? 'turn' : 'turns'}`];
     if (effect.kind === 'damage') {
+      if (effect.healTargetMaxHpOnKill) return [line, 'On Kill: Heal target’s max HP'];
       const hits = hitsOf(effect.hits);
       if (effect.allRandomly) return [line, `Target ${hits}`, ALL_RANDOMLY_INFO.label];
       if (hits === 1 && effect.hits === 1) return effect.guardBonus
@@ -1368,6 +1369,7 @@ export const describeCard = (
   if (cardDef.backlineOnly) return [...lines, keywordLabels.slice(0, 2).join(', '), keywordLabels.slice(2).join(', '), ROW_LABEL.horizon].filter(Boolean);
   const keywordLine = keywordLabels.join(', ');
   if (!keywordLine) return lines;
+  if (cardId === 'sinWrathEpic') return [...lines, ...keywordLabels.filter(label => label.startsWith('Lasting ')), ...keywordLabels.filter(label => !label.startsWith('Lasting '))];
   if (cardId === 'winterbindArrow' || cardId === 'nightshadeDance') return [...lines, keywordLine];
   if (cardDef.waitTurns && cardDef.effects[0]?.kind === 'charge' && lines.includes(ROW_LABEL.front)) return [...lines, keywordLine];
   // Keep Remove visible without forcing a fourth line onto the small card face.

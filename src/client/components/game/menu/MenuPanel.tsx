@@ -16,13 +16,14 @@ export type MenuPanelProps = {
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  roomy?: boolean;
   hideTitle?: boolean;
   backLabel?: string;
 };
 
 // --- COMPONENT ---
 /** Renders the sheet with a title, its content and a close button. */
-export const MenuPanel = ({ title, onClose, children, wide = false, hideTitle = false, backLabel }: MenuPanelProps) => (
+export const MenuPanel = ({ title, onClose, children, wide = false, roomy = false, hideTitle = false, backLabel }: MenuPanelProps) => (
   <section
     role="dialog"
     aria-label={title}
@@ -34,7 +35,7 @@ export const MenuPanel = ({ title, onClose, children, wide = false, hideTitle = 
       {title}
     </h2>}
     <div
-      className={`flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-y-auto overscroll-contain px-1 py-3 ${wide ? 'max-w-3xl' : 'max-w-xs'}`}
+      className={`flex min-h-0 w-full flex-1 flex-col items-center gap-3 overflow-y-auto overscroll-contain px-1 py-3 ${roomy ? 'max-w-6xl' : wide ? 'max-w-3xl' : 'max-w-xs'}`}
       style={wide ? undefined : SCROLL_FADE_STYLE}
     >
       {children}

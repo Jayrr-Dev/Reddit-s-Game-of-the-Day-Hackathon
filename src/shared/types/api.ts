@@ -70,6 +70,7 @@ export type SaveUnitStatsResponse = {
 // --- GET /api/profile ---
 // The player's saved build, wins, and item bag.
 export type ProfileResponse = {
+  activeQuestlines?: import('../game/activeQuestlines.ts').ActiveQuestline[];
   /** Verified completed Story totals. No complete historical totals were available. */
   lifetimeStats?: import('../game/lifetimeStats.ts').LifetimeStats;
   build: import('../game/playerBuild.ts').PlayerBuild;
@@ -104,6 +105,7 @@ export type DiscardItemResponse = { items: import('../game/items.ts').ItemBag };
 // Called when the player begins a run. The first run of the day is the
 // ranked one; any later run is practice and never touches the board.
 export type RingShopResponse = {
+  appleQuest?: import('../game/ringShop.ts').AppleQuestStatus;
   offerDay: string;
   gold: number;
   offers: ShopOffer[];

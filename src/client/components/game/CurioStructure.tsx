@@ -18,6 +18,18 @@ function hasDesign<T extends CurioDesign>(pool: readonly T[], design: CurioDesig
   return pool.some(candidate => candidate === design);
 }
 export function CurioStructure({ design, palette }: Props) {
+  const [stone, shade, wood, light] = palette;
+  if (design === 'stone-cross') return <>
+    <path d="M-21 16h42l4 5h-50Zm6-6h30l4 6h-38Z" fill={shade} />
+    <path d="M-4 10V-7h-11v-8h11v-9h8v9h11v8H4v17Z" fill={stone} />
+    <path d="M-2 8V-9h-11v-4h11v-9M-12 13h24" stroke={light} strokeWidth="1.6" />
+  </>;
+  if (design === 'stacked-boxes') return <>
+    <path d="m-23 1 15-4 13 6v16h-28Z" fill={wood} />
+    <path d="m5 6 14-4 8 5v12H5Z" fill={shade} />
+    <path d="M-12-15H9l7 5v14h-28Z" fill={wood} />
+    <path d="M-10-10h24M-7-10V2M7-10V2M-19 5h20m-16 0v12m12-12v12m11-6h16m-7 0v6" stroke={light} />
+  </>;
   if (hasDesign(indoorDesigns, design)) return <CurioIndoor design={design} palette={palette} />;
   if (hasDesign(earlyDesigns, design)) return <CurioRegionalEarly design={design} palette={palette} />;
   if (hasDesign(middleDesigns, design)) return <CurioRegionalMiddle design={design} palette={palette} />;

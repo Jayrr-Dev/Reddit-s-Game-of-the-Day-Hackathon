@@ -24,6 +24,7 @@ import antidoteArt from '../../assets/table/antidote.webp';
 import curseArt from '../../assets/table/beckon.webp';
 import buffArt from '../../assets/table/vanish.webp';
 import defendArt from '../../assets/table/defend.webp';
+import goldenAppleArt from '../../assets/table/golden-apple.svg';
 import healingArt from '../../assets/table/healing-potion.webp';
 import imbueArt from '../../assets/table/imbue.webp';
 import meleeArt from '../../assets/table/melee.webp';
@@ -377,6 +378,7 @@ const ArtWindow = ({
   look,
   picture,
   blueArt = false,
+  appleFraming,
   showGlyph = true,
   icon,
 }: {
@@ -385,6 +387,7 @@ const ArtWindow = ({
   look: SizeLook;
   picture?: string | undefined;
   blueArt?: boolean;
+  appleFraming?: 'golden' | 'enchanted' | undefined;
   showGlyph?: boolean;
   icon?: ReactNode;
 }) => (
@@ -392,6 +395,7 @@ const ArtWindow = ({
     className={`card-window grid ${look.art} w-full shrink-0 place-items-center rounded-t-full bg-surface-sunken`}
     data-card-illustrated={picture ? '' : undefined}
     data-art-tone={blueArt ? 'blue' : undefined}
+    data-art-framing={appleFraming}
     style={{
       backgroundImage: `radial-gradient(circle at 50% 70%, color-mix(in srgb, ${glowVar} 55%, transparent), transparent 70%)`,
       ...(picture && { '--card-picture': `url("${picture}")` }),
@@ -432,6 +436,7 @@ const ILLUSTRATIONS = import.meta.glob<string>('../../assets/table/illustrations
 
 /** Keep Basic starter art; unfinished cards fall back to their current art. */
 const illustrationOf = (id: CardId): string | undefined => {
+  if (id === 'goldenApple') return goldenAppleArt;
   if (getCard(id).rarity === 'basic') return undefined;
   const stem = id === 'bloodTithe' ? 'cursed-doll' : id === 'winterTithe' ? 'panic'
     : id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
@@ -467,6 +472,7 @@ export const CardArtwork = ({ cardId, size = 'offer', showGlyph = true }: {
     look={SIZE_LOOK[size]}
     picture={customArt ?? decksetPictureOf(cardId) ?? CARD_PICTURES[cardId] ?? TYPE_PICTURES[card.type]}
     blueArt={cardId === 'foldingGuard'}
+    appleFraming={cardId === 'goldenApple' ? 'golden' : cardId === 'enchantedGoldenApple' ? 'enchanted' : undefined}
     showGlyph={showGlyph}
   />;
 };

@@ -1,11 +1,13 @@
-import { appendCarriedCards, availableCarryCards, changeAlbum, isTestCarryCardId, shopStockKey, type AlbumAction } from '../../shared/game/carryCards';
+import { appendCarriedCards, availableCarryCards, changeAlbum, consumeAlbumUtilities, isTestCarryCardId, shopStockKey, type AlbumAction } from '../../shared/game/carryCards';
 import type { CardId } from '../../shared/game/cards';
 import { randomUUID } from 'node:crypto';
 import { redis } from '@devvit/web/server';
 import { progressionFromWins } from '../../shared/game/character';
 import { bonusXpFromVictoryScore, goldFromVictoryScore } from '../../shared/game/gold';
 import { prepareBossRecovery, selectBossRecovery } from '../../shared/game/bossRecovery';
-import { ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, quoteShopPurchase, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
+import { getItems } from './playerItems';
+import { type AppleQuestStage, rollMetatronAppleQuest, completeMetatronAppleQuest, ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, quoteShopPurchase, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
+import { metatronActiveQuestlines } from '../../shared/game/activeQuestlines';
 import type { RingShopResponse, RunProfile } from '../../shared/types/api';
 import { redisKeys } from './redisKeys';
 import { getDailyKey } from '../../shared/utils/dailyKey';
@@ -56,7 +58,7 @@ export async function readPlayerProgress(id: string) {
   const today = getDailyKey();
   const nextEffect = pendingPandoraEffect(wallet);
   const xpStartWins = await readLevelCurveStart(id, wins);
-  return { ...(nextEffect && { nextEffect }), ...(claimDay !== today && { pandoraFreeDay: today }), wins, xpStartWins, bonusXp, gold: shopGoldBalance(earned, wallet), shopRings: shopRingIds(Object.keys(wallet.items)), carryCards: availableCarryCards(wallet.carry) };
+  return { activeQuestlines: metatronActiveQuestlines(wallet.appleQuest), ...(nextEffect && { nextEffect }), ...(claimDay !== today && { pandoraFreeDay: today }), wins, xpStartWins, bonusXp, gold: shopGoldBalance(earned, wallet), shopRings: shopRingIds(Object.keys(wallet.items)), carryCards: availableCarryCards(wallet.carry) };
 }
 
 function response(offerDay: string, earned: number, wallet: ShopWallet, claimDay?: string): RingShopResponse {
@@ -65,6 +67,7 @@ function response(offerDay: string, earned: number, wallet: ShopWallet, claimDay
   const card = offers.find(offer => offer.slot === 'card');
   return {
     ...(nextEffect && { nextEffect }),
+    ...(wallet.appleQuest && { appleQuest: wallet.appleQuest }),
     offerDay, gold: shopGoldBalance(earned, wallet), owned: shopRingIds(Object.keys(wallet.items)),
     offers, opened, collectedAll: allShopJewelryOwned(wallet.items),
     carryCards: availableCarryCards(wallet.carry), imbueBought: shopCarryUnavailable(wallet, offerDay, card?.cardId),
@@ -103,13 +106,14 @@ export async function buyRing(id: string, offerDay: string, ringId: ShopOfferId,
 
       await transaction.multi();
       inMulti = true;
-      await transaction.set(key, JSON.stringify(decision.next));
+      const nextWallet = rollMetatronAppleQuest(decision.next, offer.price, entropy);
+      await transaction.set(key, JSON.stringify(nextWallet));
       const claimedDay = free ? stock.slice(0, 10) : claimDay;
       if (free) await transaction.set(claimKey, stock.slice(0, 10));
       const result = await transaction.exec();
       completed = true;
       if (result.length === (free ? 2 : 1) && result.every(entry => entry === 'OK'))
-        return { status: 'bought', paidGold: offer.price, shop: response(stock, earned, decision.next, claimedDay), ...('reward' in decision && { reward: decision.reward }) } as const;
+        return { status: 'bought', paidGold: offer.price, shop: response(stock, earned, nextWallet, claimedDay), ...('reward' in decision && { reward: decision.reward }) } as const;
     } finally {
       if (!completed) {
         if (inMulti) await transaction.discard().catch(() => {});
@@ -118,6 +122,35 @@ export async function buyRing(id: string, offerDay: string, ringId: ShopOfferId,
     }
   }
   return { status: 'retry', shop: await readCheckout() } as const;
+}
+
+/** Hand in ordinary Apples and award the quest card in one transaction. */
+export async function turnInMetatronApples(id: string, stage: AppleQuestStage) {
+  const walletKey = redisKeys.ringPurchases(id);
+  const bagKey = redisKeys.playerItems(id);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const tx = await redis.watch(walletKey, bagKey);
+    let active = false;
+    let committed = false;
+    try {
+      const [raw, bag] = await Promise.all([redis.get(walletKey), getItems(id)]);
+      const result = completeMetatronAppleQuest(readShopWallet(raw), bag, stage);
+      if (!result) return undefined;
+      await tx.multi();
+      active = true;
+      await tx.set(walletKey, JSON.stringify(result.wallet));
+      await tx.set(bagKey, JSON.stringify(result.items));
+      const written = await tx.exec();
+      committed = true;
+      if (written.length === 2 && written.every(entry => entry === 'OK')) return { items: result.items, cardId: result.cardId };
+    } finally {
+      if (!committed) {
+        if (active) await tx.discard().catch(() => {});
+        else await tx.unwatch().catch(() => {});
+      }
+    }
+  }
+  throw new Error('Could not hand in the Apples.');
 }
 
 /** Bind reusable cards and any queued effect to the server-owned replay baseline. */
@@ -154,7 +187,7 @@ export async function bindRunItems(id: string, day: string, profile: RunProfile,
       inMulti = true;
       if (testKey) await transaction.set(testKey, JSON.stringify(assigned?.wallet ?? testWallet), { expiration: testExpiry() });
       if (!testKey && assigned) await transaction.set(realKey, JSON.stringify(assigned.wallet));
-      await transaction.set(redisKeys.runBaseline(id, day, profile.id), JSON.stringify({ ...next, ...(testKey && { testVisit }) }));
+      await transaction.set(redisKeys.runBaseline(id, day, profile.id), JSON.stringify({ ...next, ...(receipts.length && { albumReceipts: receipts }), ...(testKey && { testVisit }) }));
       const result = await transaction.exec();
       completed = true;
       if (result.length === (testKey || assigned ? 2 : 1) && result.every(entry => entry === 'OK')) return next;
@@ -253,7 +286,7 @@ export async function bankHellCard(id: string, runId: string, card: CardId, test
 }
 
 /** Serialize offer rolls and selection with the same wallet writes used by shops and Greed. */
-async function updateBossRecovery<T extends { next?: ShopWallet }>(id: string, update: (wallet: ShopWallet) => T) {
+async function updateShopWallet<T extends { next?: ShopWallet }>(id: string, update: (wallet: ShopWallet) => T) {
   const key = redisKeys.ringPurchases(id);
   for (let i = 0; i < 6; i++) {
     const transaction = await redis.watch(key);
@@ -275,16 +308,25 @@ async function updateBossRecovery<T extends { next?: ShopWallet }>(id: string, u
       }
     }
   }
-  throw new Error('Could not update the boss recovery offer.');
+  throw new Error('Could not update the shop wallet.');
+}
+
+/** Retire Utility copies after a verified Story replay, never on selection or practice. */
+export async function retireUsedAlbumUtilities(id: string, receipts: readonly string[], slots: readonly number[]) {
+  if (!slots.length || !receipts.length) return;
+  await updateShopWallet(id, wallet => {
+    const carry = consumeAlbumUtilities(wallet.carry, receipts, slots);
+    return carry && carry !== wallet.carry ? { next: { ...wallet, carry } } : {};
+  });
 }
 
 export async function offerBossRecovery(id: string, runId: string, deck: readonly CardId[]) {
   const entropy = randomUUID();
-  return (await updateBossRecovery(id, wallet => prepareBossRecovery(wallet, runId, deck, entropy))).offer;
+  return (await updateShopWallet(id, wallet => prepareBossRecovery(wallet, runId, deck, entropy))).offer;
 }
 
 export async function claimBossRecovery(id: string, runId: string, cardId: CardId | null) {
-  const result = await updateBossRecovery(id, wallet => selectBossRecovery(wallet, runId, cardId) ?? {});
+  const result = await updateShopWallet(id, wallet => selectBossRecovery(wallet, runId, cardId) ?? {});
   return 'cardId' in result ? { cardId: result.cardId } : undefined;
 }
 

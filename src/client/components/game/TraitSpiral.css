@@ -170,7 +170,6 @@
 }
 .trait-spiral-stat b { font-variant-numeric: tabular-nums; }
 .trait-spiral-inspect svg { width: 12px; height: 12px; flex-shrink: 0; }
-.trait-spiral-node[data-blocked=true] { cursor: default; }
 .trait-spiral-node[data-blocked=true] .trait-spiral-disc { border-style: dashed; }
 .trait-spiral-node[data-preview=spend] .trait-spiral-disc { background: #ffe5a4; }
 .trait-spiral-node[data-preview=refund] .trait-spiral-disc { background: #f6cbb8; border-color: #853e35; }

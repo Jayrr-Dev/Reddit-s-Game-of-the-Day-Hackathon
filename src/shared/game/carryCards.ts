@@ -71,6 +71,31 @@ export function appendCarriedCards(starter: readonly CardId[], carried: readonly
   return deck;
 }
 
+/** Map run deck positions to the selected Album slot, tracking Utility cards only. */
+export function albumUtilitySlotsFor(starter: readonly CardId[], carried: readonly CardId[]): Record<number, number> | undefined {
+  let deck = [...starter];
+  const slots: Record<number, number> = {};
+  carried.forEach((cardId, slot) => {
+    const next = appendCarriedCards(deck, [cardId]);
+    if (next.length > deck.length && getCard(cardId).type === 'utility') slots[deck.length] = slot;
+    deck = next;
+  });
+  return Object.keys(slots).length ? slots : undefined;
+}
+
+/** Idempotently retire only the recorded Utility receipts, without erasing purchases. */
+export function consumeAlbumUtilities(owned: CarryCards | undefined, receipts: readonly string[], slots: readonly number[]): CarryCards | undefined {
+  if (!owned) return owned;
+  let next = owned;
+  for (const slot of slots) {
+    const id = receipts[slot];
+    const card = id === undefined ? undefined : next[id];
+    if (!card || card.discarded || getCard(card.cardId).type !== 'utility') continue;
+    next = { ...next, [card.id]: { ...card, discarded: true } };
+  }
+  return next;
+}
+
 /** Restore paid and recovered cards without trusting an arbitrary catalog key. */
 export function readCarryCards(value: unknown, onUnread?: (id: string, row: unknown) => void): CarryCards {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid carry cards');

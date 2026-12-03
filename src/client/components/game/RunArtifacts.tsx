@@ -1,8 +1,7 @@
 import { getRunArtifact, type RunArtifactId } from '../../../shared/game/hellArtifacts';
-import { ArtifactIllustration } from './ArtifactIllustration';
+import { ArtifactIllustration, hasArtifactIllustration } from './ArtifactIllustration';
 import { HellGiftSeal, hellGiftArt } from './HellGiftSeal';
 import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
-import { previewFor } from './HellGiftOffers';
 
 /** Keeps a run's temporary artifacts visible without putting them in permanent storage. */
 export function RunArtifacts({ artifacts, standalone = false }: { artifacts?: readonly RunArtifactId[] | undefined; standalone?: boolean }) {
@@ -14,9 +13,8 @@ export function RunArtifacts({ artifacts, standalone = false }: { artifacts?: re
         const artifact = getRunArtifact(id, standalone);
         const curse = standalone && hellCurseRule(id);
         const name = curse ? artifact.name : hellGiftArt[id][0];
-        const preview = previewFor(artifact, standalone);
         return <li key={id} className="flex items-center gap-2">
-          {'gift' in preview ? <ArtifactIllustration id={id} className="size-6 shrink-0 object-contain" size={24} />
+          {hasArtifactIllustration(id) ? <ArtifactIllustration id={id} className="size-6 shrink-0 object-contain" size={24} />
             : <span className="size-5 shrink-0" style={{ color: artifact.color }}><HellGiftSeal gift={id} /></span>}
           <span><strong>{name}</strong> {curse && <span className="cs-inventory-count">Curse</span>} <small>{artifact.detail}</small></span>
         </li>;

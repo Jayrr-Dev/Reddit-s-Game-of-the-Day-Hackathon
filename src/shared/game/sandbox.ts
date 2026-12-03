@@ -13,7 +13,7 @@ import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { activeRows, advanceHeroes, cellCountOf, isAnchored } from './battlefield.ts';
 import { characterBonuses, syncCharacterCombat, type CharacterState, type Equipment, type TraitNodes, type Traits } from './character.ts';
-import { createHeroUnit, drawCards, combatOutcome, handCapacity, endTurn, finishPlayerTurn, passivesOf, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
+import { createHeroUnit, drawCards, combatOutcome, handCapacity, endTurn, passivesOf, playCard, skipWait, startCombat, startPlayerTurn } from './combat.ts';
 import { CHAMPION_IDS, ELITE_IDS, getHero, GRUNT_IDS, HEROES, UNIT_TYPE_LABELS, UNIT_TYPES, heroArchetypeOf, unitTypeOf, type HeroId } from './heroes.ts';
 import { move } from './movement.ts';
 import { nextInt, pickWeighted, type RngState } from './rng.ts';
@@ -718,9 +718,10 @@ export const stepSandbox = (
   const isCleared = combatOutcome(acted) === 'won';
   // Every uid so far (summons included) is below nextUid.
   if (!isCleared || !canRollDummies(allowed)) return { combat: acted, victory: isCleared };
-  // A status kill during the heroes' turn has already closed the player's turn.
-  const finished = action.type === 'endTurn' ? acted : finishPlayerTurn(acted);
-  return { combat: startPlayerTurn(nextHorde(finished, finished.nextUid - 1, allowed)), victory: true, cleared: acted };
+  const horde = nextHorde(acted, acted.nextUid - 1, allowed);
+  // A clear on the player's turn continues in-place: keep the hand, energy and Rampage Momentum.
+  // A clear during End Turn still opens the next player turn normally.
+  return { combat: action.type === 'endTurn' ? startPlayerTurn(horde) : horde, victory: true, cleared: acted };
 };
 
 /** Add a temporary copy without changing the saved deck or firing on-draw effects. */

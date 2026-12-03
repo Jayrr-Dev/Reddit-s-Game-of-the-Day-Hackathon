@@ -1,11 +1,13 @@
 import { isCardId, type CardId } from './cards.ts';
 import { LEVEL_CAP } from './character.ts';
+import { worldCurseAt, worldCurseFor, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 
 // --- PANDORA OUTCOMES ---
 export const PANDORA_DUPLICATE_GOLD = { Common: 35, Uncommon: 65, Rare: 110, Epic: 175, Legendary: 275 } as const;
 export type PandoraDuplicateRarity = keyof typeof PANDORA_DUPLICATE_GOLD;
 export const PANDORA_RUN_EFFECTS = ['lasting-vigor', 'brittle-blood', 'half-life', 'half-life-double-gold', 'relic-fever', 'gilded-shackles', 'reckless-opening'] as const;
-export type PandoraRunEffect = (typeof PANDORA_RUN_EFFECTS)[number];
+type LegacyPandoraRunEffect = (typeof PANDORA_RUN_EFFECTS)[number];
+export type PandoraRunEffect = LegacyPandoraRunEffect | WorldCurseId;
 export type PandoraEvent =
   | { kind: 'gold'; change: number; duplicateRarity?: PandoraDuplicateRarity; rewardLevel?: number }
   | { kind: 'card'; cardId: CardId }
@@ -45,7 +47,7 @@ const PANDORA_TRADES: Partial<Record<PandoraRunEffect, PandoraTrade>> = {
   'reckless-opening': { openingEnergy: 2, openingDraw: -1 },
 };
 const NO_TRADE: PandoraTrade = {};
-export const pandoraTrade = (effect?: PandoraRunEffect): PandoraTrade => (effect && PANDORA_TRADES[effect]) || NO_TRADE;
+export const pandoraTrade = (effect?: PandoraRunEffect): PandoraTrade => worldCurseRules(effect) ?? (effect && PANDORA_TRADES[effect]) ?? NO_TRADE;
 
 export const PANDORA_RUN_COPY = {
   'lasting-vigor': { title: 'Borrowed Vitality', detail: 'Start your next conquest with +12 max HP.' },
@@ -55,11 +57,19 @@ export const PANDORA_RUN_COPY = {
   'relic-fever': { title: 'Relic Fever', detail: 'Boss relic drop chance increases by 15 percentage points. Enemy attacks deal 20% more damage.' },
   'gilded-shackles': { title: 'Gilded Shackles', detail: 'Earn 50% more Gold from battle victories. You cannot reserve Energy between turns.' },
   'reckless-opening': { title: 'Reckless Opening', detail: 'Start each battle with 2 extra Energy. Draw 1 fewer card on the opening turn.' },
-} as const satisfies Record<PandoraRunEffect, { title: string; detail: string }>;
+} as const satisfies Record<LegacyPandoraRunEffect, { title: string; detail: string }>;
+
+export function pandoraRunCopy(effect: PandoraRunEffect): { title: string; detail: string } {
+  const world = worldCurseFor(effect);
+  return world ? {
+    title: world.name,
+    detail: [...world.benefits.map(text => '+' + text), ...world.drawbacks.map(text => '−' + text)].join(' · '),
+  } : PANDORA_RUN_COPY[effect as LegacyPandoraRunEffect];
+}
 
 /** Parse a trusted run modifier from a stored baseline. */
 export const isPandoraRunEffect = (value: unknown): value is PandoraRunEffect =>
-  PANDORA_RUN_EFFECTS.some(effect => effect === value);
+  PANDORA_RUN_EFFECTS.some(effect => effect === value) || worldCurseFor(value) !== undefined;
 
 /** Read an outcome stored alongside the box's receipt. */
 export function readPandoraEvent(value: unknown): PandoraEvent {
@@ -89,12 +99,13 @@ export function readPandoraEvent(value: unknown): PandoraEvent {
 }
 
 /** Split the non-card, non-jewelry outcomes into the Curse and Blessing pools. */
-export function drawPandoraEvent(roll: number, balanceAfterPrice: number, level = 1): PandoraEvent {
+export function drawPandoraEvent(roll: number, balanceAfterPrice: number, level = 1, worldRoll?: { pool: number; family: number; slot: number }): PandoraEvent {
   const curseLimit = 2 * PANDORA_CURSE_POOL_CHANCE;
   const curseStep = curseLimit / 3;
   if (roll < curseStep) return pandoraGoldReward(level);
   if (roll < 2 * curseStep) return { kind: 'gold', change: -Math.min(PANDORA_GOLD_LOSS_CAP, balanceAfterPrice) };
   if (roll < curseLimit) {
+    if (worldRoll?.pool === 0) return { kind: 'run', effect: worldCurseAt(worldRoll.family, worldRoll.slot) };
     const slot = roll - 2 * curseStep;
     const effect = slot < 3 ? 'brittle-blood' : slot < 6 ? 'relic-fever' : slot < 8 ? 'gilded-shackles' : 'reckless-opening';
     return { kind: 'run', effect };

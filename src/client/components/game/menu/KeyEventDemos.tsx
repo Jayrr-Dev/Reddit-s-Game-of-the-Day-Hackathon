@@ -13,7 +13,8 @@ const bossKeys = [
   { region: 'Gilded Lowlands', boss: 'Greed', seal: 'Find the Door into Gold' },
   { region: 'Glacier March', boss: 'Sloth', seal: 'Clear three route stops' },
   { region: 'Veiled Wilds', boss: 'Envy', seal: "Find the Druid's Seed" },
-  { region: 'Threefold Reach', boss: 'Pride', seal: 'Defeat the Abbess' },
+  { region: 'Threefold Reach', boss: 'the Holy Dragon', seal: 'Defeat the Abbess' },
+  { region: 'Dawnfire Basin', boss: 'Pride', seal: 'Reach the Oasis' },
 ] as const;
 
 export function MysteriousKeyDemo({ onClose }: DemoProps) {

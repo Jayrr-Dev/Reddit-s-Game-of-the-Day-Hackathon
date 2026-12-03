@@ -77,7 +77,28 @@
 .event-prototype { padding-inline: clamp(.65rem, 3vw, 2rem); }
 .event-prototype :is(.demo-table-heading,.demo-table__title) { max-width: 38rem; }
 .event-prototype .demo-table__title h1 { margin:.18rem 0; color:#ffe2a5; font:800 clamp(1.3rem,4vw,2rem)/1.1 var(--font-display); }
-.event-prototype-plate { width:min(100%,27rem); height:clamp(5rem,23dvh,12rem); object-fit:cover; border-radius:.4rem; border:1px solid #b3865875; }
+/* One stage painting behind the complete UI, even while the controls scroll. */
+.dev-event-preview:has(.event-prototype-plate) { isolation:isolate; }
+.dev-event-preview:has(.event-prototype-plate)::before {
+  content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(to bottom, rgb(0 0 0 / 10%), transparent 23%, rgb(0 0 0 / 35%) 53%, rgb(0 0 0 / 82%) 100%);
+}
+.dev-event-preview .event-prototype-plate {
+  position:absolute; inset:0; width:100%; height:100%; max-width:none;
+  object-fit:cover; object-position:var(--event-art-position, center);
+  z-index:-2; pointer-events:none;
+}
+.dev-event-preview:has(.event-prototype-plate) .demo-table {
+  position:static; background:transparent;
+  padding-block:3.8rem clamp(.75rem, 4vh, 2.5rem);
+  justify-content:safe end;
+}
+.dev-event-preview:has(.event-prototype-plate) .demo-table > :not(.event-prototype-plate) { flex-shrink:0; }
+.dev-event-preview:has(.event-prototype-plate) .demo-table-heading,
+.dev-event-preview:has(.event-prototype-plate) .demo-table__title { text-shadow:0 2px 6px #080608; }
+@media(max-width:550px) {
+  .dev-event-preview .event-prototype-plate { object-position:var(--event-art-position, 36% center); }
+}
 .event-prototype-actions,.event-prototype-choices { width:min(100%,58rem); display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.55rem; }
 .event-prototype :is(button,select):focus-visible { outline:2px solid #fff1af; outline-offset:3px; }
 .event-prototype :is(button,select):disabled { cursor:not-allowed; opacity:.55; }
@@ -89,6 +110,32 @@
 .event-prototype :is(.event-prototype-actions,.event-prototype-choices) > button[aria-pressed="true"] { color:#211411; background:#f2ca87; }
 .event-prototype-result { width:min(100%,32rem); padding:.5rem .8rem; border:1px solid #ac83554f; border-radius:.32rem; background:#1a1219b0; color:#ffdf9b; }
 .event-prototype-result p { margin:.25rem 0 0; color:#f8e1b9; font-size:.85rem; }
+/* Wishing Well uses the same selectable rows and gold action as Hell's gifts. */
+.well-offering-panel { width:min(100%, 32rem); }
+.well-offering-panel .sin-artifact { min-height:44px; }
+.well-offering-panel .sin-artifact-icon { color:#edc67c; }
+.well-actions { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:.45rem; }
+.well-actions[data-single] { grid-template-columns:minmax(0, 1fr); }
+.well-actions > button { min-height:44px; }
+.well-purse { position:absolute; z-index:2; inset:.65rem .75rem auto auto; display:grid;
+  grid-template-columns:1.15rem auto; align-items:center; gap:.1rem .28rem; margin:0;
+  padding:.34rem .54rem; border-radius:.24rem; background:#1b1419dd; color:#ffe4b0;
+  text-align:start; }
+.well-purse svg { grid-row:1 / span 2; width:1.15rem; }
+.well-purse strong { font-size:.8rem; line-height:1.15; }
+.well-purse span { font-size:.63rem; line-height:1; }
+.wishing-well .demo-table-heading { margin-bottom:.55rem; }
+@media(max-width:460px) {
+  .dev-event-preview:has(.wishing-well) .dev-event-review-bar { right:7.1rem; }
+  .dev-event-preview:has(.wishing-well) .dev-event-review-bar > span { display:none; }
+}
+.well-outcome:not(:empty) { margin:0 0 .6rem; padding:.6rem .75rem; border-radius:.28rem; background:#211727df; }
+.well-outcome span { color:#e4ba7a; font-size:.72rem; }
+.well-outcome p { margin:.15rem 0 0; }
+.well-footer { display:flex; flex-wrap:wrap; justify-content:center; gap:.25rem .85rem; margin-top:.35rem; }
+.well-footer button { min-height:44px; padding:.25rem .45rem; color:#f7d59b; font-size:.8rem; text-shadow:0 1px 4px #080608; }
+.well-footer button:hover { text-decoration:underline; }
+
 .hex-vault-stock { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); width:min(100%,45rem); align-items:stretch; }
 .hex-vault-stock > button { display:grid; gap:.2rem; align-content:center; }
 .hex-vault-stock > button small { font-weight:500; }

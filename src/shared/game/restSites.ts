@@ -15,7 +15,7 @@ export const PILGRIM_HEARTH = 'vr-a034';
 export const REST_AMULET_FIND_PERCENT = 20;
 
 export type RestSiteStyle = 'campfire' | 'inn';
-export type StashedCard = { id: CardId; imbues?: Imbue[]; giftedRunOnly?: true };
+export type StashedCard = { id: CardId; imbues?: Imbue[]; giftedRunOnly?: true; albumUtilitySlot?: number };
 
 /** A shared rest follows encounter one, or the patrol if a village offers an earlier inn. */
 export function sharedRestBattle(site: AreaSite, battles: readonly AreaBattle[]): number | undefined {

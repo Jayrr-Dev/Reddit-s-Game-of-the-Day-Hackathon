@@ -336,7 +336,7 @@ export const afflictionDamage = (base: number, source?: Combatant, specificPerce
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
   );
-  return Math.floor((base * (100 + traitPercent + specificPercent + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0))) / 100);
+  return Math.floor((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0))) / 100);
 };
 
 /**
@@ -388,7 +388,7 @@ export const attackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
-  const scaled = withWrath * factor * elementalDamageFactor(attacker, element);
+  const scaled = withWrath * factor * elementalDamageFactor(attacker, element) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100);
   const factored =
     attacker.statuses.enfeeble > 0 ? ceilHitDamage(scaled) : Math.floor(scaled);
   const frost = attacker.statuses.frost * FROST_DAMAGE_PER_STACK;
@@ -401,6 +401,9 @@ const DIVINE_INTERVENTION_MARKS = [0.75, 0.5, 0.25] as const;
 
 /** Spend each crossed health gate once. Sword-phase overkill cannot spend the spear-phase gate. */
 function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {
+  if (before.hp > 0 && after.hp <= 0 && before.worldCurse?.survive && !before.worldCurseSavedLife) {
+    return { ...after, hp: 1, worldCurseSavedLife: true };
+  }
   if (before.hp > 0 && after.hp <= 0 && before.equipment && equipmentValue(before.equipment, 'lastBreath')) {
     return { ...after, hp: 1, equipment: breakEquipment(before.equipment, 'vr-a032'), equipmentDrawPending: (after.equipmentDrawPending ?? 0) + 2 };
   }
@@ -1046,7 +1049,7 @@ export const afterActionLeft = (stacks: number): number =>
 
 /** Apply Burn damage without counting it as a direct hit. */
 export const hurtByBurn = <T extends Combatant>(target: T, amount: number, source?: Combatant): T => {
-  const loss = Math.min(target.hp, incomingAfflictionDamage(target, amount, source));
+  const loss = Math.min(target.hp, incomingAfflictionDamage(target, amount, source, 0, 'burn'));
   return { ...loseHp(target, loss), burnDamageTaken: (target.burnDamageTaken ?? 0) + loss };
 };
 
@@ -1117,7 +1120,7 @@ export const poisonTick = <T extends Combatant>(
 ): T => {
   const { poison } = target.statuses;
   if (poison <= 0 || target.hp <= 0) return target;
-  const loss = Math.min(target.hp, incomingAfflictionDamage(target, poison, source));
+  const loss = Math.min(target.hp, incomingAfflictionDamage(target, poison, source, 0, 'poison'));
   const poisoned = loseHp(target, loss);
   return {
     ...poisoned,

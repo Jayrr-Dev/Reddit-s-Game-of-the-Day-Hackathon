@@ -7,7 +7,7 @@
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { CLASS_SPOILS_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { randomUUID } from 'node:crypto';
 import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
@@ -23,11 +23,11 @@ import { getUnlocks, recordUnlocks } from '../core/playerUnlocks';
 import { isCardId } from '../../shared/game/cards';
 import { isStarterName, starterDeck } from '../../shared/game/starters';
 import { isCarryCardId, isCarrySelection, isCarriedDeck, isShopStockKey, isTestCarryCardId } from '../../shared/game/carryCards';
-import { updatePlayerAlbum } from '../core/playerRingShop';
+import { turnInMetatronApples, updatePlayerAlbum } from '../core/playerRingShop';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId } from '../../shared/game/bossRecovery';
-import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories } from '../core/playerRingShop';
+import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories, retireUsedAlbumUtilities } from '../core/playerRingShop';
 import { isPandoraRunEffect } from '../../shared/game/pandora';
-import { isShopOfferId, shopRingIds } from '../../shared/game/ringShop';
+import { isAppleQuestStage, isShopOfferId, shopRingIds } from '../../shared/game/ringShop';
 import { goldRewardFor, scoreForVictory, victoryAppleReceipts } from '../../shared/game/gold';
 import { MAX_RUN_ACTIONS } from '../../shared/game/rules';
 import {
@@ -151,6 +151,16 @@ api.post('/shop/apple', async c => {
   const items = await offerApple(id, choice);
   if (!items) return jsonError(c, 400, 'You do not have an Apple.');
   return c.json({ items });
+});
+api.post('/shop/apple-quest/complete', async c => {
+  const id = context.userId;
+  if (!id) return jsonError(c, 401, 'Sign in to offer the Apples.');
+  const body: unknown = await c.req.json().catch(() => null);
+  if (!body || typeof body !== 'object' || !('stage' in body) || !isAppleQuestStage(body.stage))
+    return jsonError(c, 400, 'Choose an active Apple quest.');
+  const result = await turnInMetatronApples(id, body.stage);
+  if (!result) return jsonError(c, 400, 'No active quest or not enough Apples.');
+  return c.json(result);
 });
 api.post('/shop/rings/buy', async c => {
   const id = context.userId;
@@ -282,7 +292,7 @@ api.post('/run/start', async (c) => {
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: EVENT_RARITY_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: VACANT_CITY_BOSSES_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
     if (requested.length) return jsonError(c, 400, 'One or more packed cards are unavailable or do not fit this deck. Pick again.');
@@ -336,6 +346,9 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
   ]);
   if (testVisit) return { run, testVisit };
+  if (saved && typeof saved === 'object' && 'albumReceipts' in saved && isCarrySelection(saved.albumReceipts)) {
+    await retireUsedAlbumUtilities(userId, saved.albumReceipts, run.consumedAlbumUtilitySlots ?? []);
+  }
   await recordUnlocks(userId, unlocks);
   const awards = run.goldVictories.map(({ stop, encounter, battle, waves, pushes, xp, artifactGoldPercent }, index) => ({
     member: runId + ':' + index, score: scoreForVictory(goldRewardFor(runId, stop, encounter, effect, battle, waves, pushes, undefined, artifactGoldPercent), waves, xp)

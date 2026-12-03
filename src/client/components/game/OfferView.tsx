@@ -26,6 +26,7 @@ export type OfferViewProps = {
   unlockedRingSlot?: number | undefined;
   bossLoot?: string | undefined;
   foundItem?: ItemId | undefined;
+  questReward?: CardId | undefined;
   onAction: (action: RunAction) => void;
 };
 
@@ -53,6 +54,7 @@ export const OfferView = ({
   unlockedRingSlot,
   bossLoot,
   foundItem,
+  questReward,
   onAction,
 }: OfferViewProps) => {
   const [selected, setSelected] = useState<number | null>(null);
@@ -62,6 +64,10 @@ export const OfferView = ({
       <h2 className="font-display text-xl font-bold">{title}</h2>
       <p className="text-sm text-ink-muted" aria-live="polite">{selected === null ? subtitle : 'Select the highlighted card again to add it.'}</p>
     </header>
+    {questReward && <figure className="flex flex-col items-center gap-2">
+      <CardView cardId={questReward} isPreview />
+      <figcaption>Added to your deck</figcaption>
+    </figure>}
     <BossDropNotice id={bossLoot} />
     {(goldReward !== undefined || xpReward !== undefined) && <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-accent font-display font-bold">
       {goldReward !== undefined && <span className="flex items-center gap-1.5" aria-label={goldReward + ' Gold earned'}><GoldCoins />+{goldReward} Gold</span>}

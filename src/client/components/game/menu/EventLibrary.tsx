@@ -100,7 +100,7 @@ const EVENT_PLATES: Readonly<Record<string,string>> = {
 const PROTOTYPES = {
   'little-match-girl': { title: 'The Little Match Girl', Component: LittleMatchGirlDemo, art: eventIllustration('little-match-girl-clue') ?? snowfield },
   'lust-angel-heart': { title: 'Lust’s Angel Heart', Component: LustElixirChainDemo, art: lustLair },
-  'caskwright': { title: 'The Caskwright', Component: CaskwrightDemo, art: eventIllustration('caskwright') ?? forge },
+  'caskwright': { title: 'The Caskwright', Component: CaskwrightDemo, art: eventIllustration('caskwright-devilman') ?? eventIllustration('caskwright') ?? forge },
   'wishing-well': { title: 'Wishing Well', Component: WishingWellDemo, art: eventIllustration('wishing-well') ?? shrine },
   'dire-coinflip': { title: 'Dire Coinflip', Component: DireCoinflipDemo, art: eventIllustration('dire-coinflip') ?? eventDoorIntoGold },
   'ancient-forge': { title: 'Ancient Forge', Component: AncientForgeDemo, art: eventIllustration('ancient-forge') ?? forge },
@@ -236,7 +236,12 @@ function DemoPreview({ kind, onClose }: { kind: DemoId; onClose: () => void }) {
   return <dialog ref={dialog} className="dev-event-preview" aria-label={name + ' demo'}
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="dev-event-review-bar"><button type="button" onClick={onClose} autoFocus>Back to events</button>{Prototype && <span>Sample run only · No saved changes</span>}</div>
-    {Prototype ? <Prototype onClose={onClose}/> : <EventMiniGame kind={kind as EventDemo}/>}
+    {Prototype ? <Prototype onClose={onClose}/> : <>
+      <ProgressiveImg className="event-prototype-plate" src={kind === 'card-altar' ? eventAltar
+        : kind === 'coin' ? eventIllustration('dire-coinflip') ?? eventDoorIntoGold
+        : eventIllustration('greeds-gaming-hall') ?? eventDoorIntoGold} alt="" />
+      <EventMiniGame kind={kind as EventDemo}/>
+    </>}
   </dialog>;
 }
 

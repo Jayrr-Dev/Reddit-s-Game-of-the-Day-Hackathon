@@ -12,6 +12,7 @@ import { MenuPanel } from './MenuPanel';
 import { SoundLibrary } from './SoundLibrary';
 import { AssetLibrary } from './AssetLibrary';
 import { EquipmentLibrary } from './EquipmentLibrary';
+import { ArtifactLibrary } from './ArtifactLibrary';
 import { EventLibrary } from './EventLibrary';
 import { QuestLibrary } from './QuestLibrary';
 import { MagicCircleLab } from './MagicCircleLab';
@@ -19,7 +20,7 @@ import { TabBar } from '../../ui/TabBar';
 import { SectionHeading } from '../SectionHeading';
 
 // --- TYPES ---
-type LibraryTab = 'sounds' | 'assets' | 'equipment' | 'events' | 'quests' | 'circle';
+type LibraryTab = 'sounds' | 'assets' | 'equipment' | 'artifacts' | 'events' | 'quests' | 'circle';
 type DevTab = LibraryTab | 'flags';
 type DevPanelProps = {
   onClose: () => void;
@@ -29,14 +30,15 @@ type DevPanelProps = {
 };
 
 // --- CONSTANTS ---
-const DEV_TABS: readonly DevTab[] = ['sounds', 'assets', 'equipment', 'events', 'quests', 'circle', 'flags'];
-const DEV_TAB_LABELS: Record<DevTab, string> = { sounds: 'Sounds', assets: 'Assets', equipment: 'Equipment', events: 'Events', quests: 'Quests', circle: 'Magic Circle', flags: 'Feature Flags' };
+const DEV_TABS: readonly DevTab[] = ['sounds', 'assets', 'equipment', 'artifacts', 'events', 'quests', 'circle', 'flags'];
+const DEV_TAB_LABELS: Record<DevTab, string> = { sounds: 'Sounds', assets: 'Assets', equipment: 'Equipment', artifacts: 'Artifacts', events: 'Events', quests: 'Quests', circle: 'Magic Circle', flags: 'Feature Flags' };
 
 /** Each tab's content. */
 const DEV_TAB_VIEWS: Record<LibraryTab, () => ReactNode> = {
   sounds: () => <SoundLibrary renderHeading={renderHeading} />,
   assets: () => <AssetLibrary renderHeading={renderHeading} />,
   equipment: () => <EquipmentLibrary />,
+  artifacts: () => <ArtifactLibrary />,
   events: () => <EventLibrary />,
   quests: () => <QuestLibrary />,
   circle: () => <MagicCircleLab renderHeading={renderHeading} />,
@@ -66,8 +68,8 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, onEnterPl
     }
   };
   return (
-    <MenuPanel title="Developer tools" onClose={onClose} hideTitle wide>
-      <TabBar ids={DEV_TABS} labels={DEV_TAB_LABELS} tab={tab} onTab={setTab} className="w-full max-[420px]:flex! max-[420px]:flex-wrap max-[420px]:[&>button]:min-w-[68px] max-[420px]:[&>button]:flex-1" />
+    <MenuPanel title="Developer tools" onClose={onClose} hideTitle wide roomy>
+      <TabBar ids={DEV_TABS} labels={DEV_TAB_LABELS} tab={tab} onTab={setTab} className="w-full max-[640px]:flex! max-[640px]:flex-wrap max-[640px]:[&>button]:min-w-[68px] max-[640px]:[&>button]:flex-1" />
       <div key={tab} className="training-entries w-full" role="tabpanel" aria-label={DEV_TAB_LABELS[tab]}>
         {tab === 'flags' ? <>
           <label className="flex items-center gap-2 rounded border border-edge px-3 py-2 text-sm text-ink">

@@ -34,6 +34,7 @@ export function GreedGamingHallPreview({ onClose }: { onClose: () => void }) {
       <span>{game ? 'Demo ticket: 0 remaining' : 'Dev preview · No saved changes'}</span>
       {game && <button type="button" onClick={() => setGame(undefined)}>Reset visit</button>}
     </div>
+    <ProgressiveImg className="event-prototype-plate" src={eventIllustration('greeds-gaming-hall') ?? fallback} alt="" />
     {game ? <EventMiniGame kind={game} singlePlay /> :
       <section className="demo-table event-prototype" aria-label="Choose a machine">
         <header className="demo-table-heading">
@@ -42,7 +43,6 @@ export function GreedGamingHallPreview({ onClose }: { onClose: () => void }) {
           <p>A brass wheel ticks beside three restless cabinets. A single ticket waits on the counter.</p>
           <p>Choose one machine for one spin, or leave. Prizes stay in this preview.</p>
         </header>
-        <ProgressiveImg className="event-prototype-plate" src={eventIllustration('greeds-gaming-hall') ?? fallback} alt="" />
         <div className="dev-event-group" style={{ width: 'min(100%, 40rem)' }}>
           <ul>{MACHINES.map(machine => <li key={machine.kind}>
             <button type="button" onClick={() => setGame(machine.kind)}>

@@ -1,5 +1,5 @@
-import { LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
-import { CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { EMBER_HEART_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
@@ -93,7 +93,9 @@ export function ConquestMap({
   const [practiced, setPracticed] = useState<ReadonlySet<string>>(() => new Set());
   const exploring = isAdmin && browseRegion !== undefined;
   const stop = exploring ? browseRegion * STOPS_PER_REGION + 1 : runStop;
-  const options = exploring ? conquestStops(worldSeed, stop, route) : runOptions;
+  const mapVersion = exploring ? VACANT_CITY_BOSSES_CONQUEST_VERSION
+    : runControls?.run.conquestVersion ?? VACANT_CITY_BOSSES_CONQUEST_VERSION;
+  const options = exploring ? conquestStops(worldSeed, stop, route, mapVersion) : runOptions;
   const map = useRef<HTMLDivElement>(null);
   const returnScroll = useRef<number | undefined>(undefined);
   const [localOpen, setLocalOpen] = useState(opened?.local === true);
@@ -157,7 +159,7 @@ export function ConquestMap({
   const rows = Array.from({ length: STOPS_PER_REGION }, (_, index) => {
     const at = firstStop + index;
     const nodes = at === stop ? options : (exploring ? undefined : atlasOptions?.(at)) ??
-      (isCampaign ? conquestStops(worldSeed, at, route) : routeOptions(worldSeed, at));
+      (isCampaign ? conquestStops(worldSeed, at, route, mapVersion) : routeOptions(worldSeed, at));
     const mainOptions = nodes.filter(entry => entry.site?.kind !== 'secret').length;
     return {
       at,
@@ -220,7 +222,7 @@ export function ConquestMap({
   const practiceAt = () => {
     const site = active?.node.site;
     if (!canPractice || !site || !selected) return;
-    const wave = buildAreaBattles(site, worldSeed, selected.at, selected.option, runControls?.run.conquestVersion).at(-1)?.waves.at(-1);
+    const wave = buildAreaBattles(site, worldSeed, selected.at, selected.option, mapVersion).at(-1)?.waves.at(-1);
     if (!wave) return;
     setPractice({ at: selected.at, option: selected.option, name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name,
       map: site.map, heroes: wave.heroIds, bossArena: site.kind === 'capital' || site.kind === 'dragon' });
@@ -233,7 +235,7 @@ export function ConquestMap({
   useAtlasAmbience(showWorld ? 'River Bridge' : ATLAS_AMBIENCE_SCENES[regionIndex] ?? 'Village Green',
     !practice && !vaultArrival && !(localOpen && site && selected));
   const localBattles = site && selected ? buildAreaBattles(site, worldSeed, selected.at, selected.option,
-    exploring ? MAP_VISITS_CONQUEST_VERSION : runControls?.run.conquestVersion ?? MAP_VISITS_CONQUEST_VERSION) : undefined;
+    mapVersion) : undefined;
   const currentArea = currentLocation?.stop === selected?.at && currentLocation?.option === selected?.option
     && runControls?.run.area?.site.name === site?.name ? runControls?.run.area : undefined;
   const history = selected && !exploring && runControls
@@ -325,7 +327,7 @@ export function ConquestMap({
           ? runControls.run.conquestVersion === undefined || runControls.run.conquestVersion < LOCAL_ROUTE_CONQUEST_VERSION
             ? LOCAL_ROUTE_CONQUEST_VERSION : runControls.run.conquestVersion
           : runControls.run.conquestVersion
-        : MAP_VISITS_CONQUEST_VERSION) } })}
+        : mapVersion) } })}
     mapHandoff={mapHandoff} branching={branching}
     {...(canTravel && branching && { onApproach: (approach: AreaApproach) => onChoose(active.option, approach) })}
     {...(canTravel && !branching && { passage: { label: 'Enter area', kind: 'enter', onProceed: () => {
@@ -494,7 +496,7 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   const openingLine = hellOpeningLine(host.id, sceneSeed, host.line, standalone);
   const offers = themed
-    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21)
+    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21, (run.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION)
     : HELL_ARTIFACTS;
   const chosen = offers.find(offer => offer.id === selected);
   const showingLair = !accepted || (accepted !== 'accepted' && !offers.some(offer => offer.id === accepted));

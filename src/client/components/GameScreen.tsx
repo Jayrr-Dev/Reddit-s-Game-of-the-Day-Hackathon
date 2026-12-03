@@ -12,7 +12,6 @@ import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED } from '../../shared/game/features';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
 import { canOpenHexBox, isRunOver, type RunAction } from '../../shared/game/run';
-import { isRunOnlyGiftCopy } from '../../shared/game/run';
 import type { FinishRunResponse, InitResponse, StartRunResponse } from '../../shared/types/api';
 import { useDailyGame } from '../hooks/useDailyGame';
 import { useLeaderboard } from '../hooks/useLeaderboard';
@@ -78,7 +77,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
       <p>The current run will be replaced. Your profile and earned rewards will be kept.</p>
     </ConfirmDialog>}
     {profile?.id && canOpenHexBox(run) && <HexBoxControl runId={profile.id} actions={actions} deck={run.deck}
-      blocked={run.deck.flatMap((_, index) => isRunOnlyGiftCopy(run, index) ? [index] : [])} found={run.foundHexBox === true} onSeal={act} />}
+      blocked={run.deck.flatMap((_, index) => !canOpenHexBox(run, index) ? [index] : [])} found={run.foundHexBox === true} onSeal={act} />}
   </MapExpansionScope.Provider>;
   const onMainMenu = () => setIsPlaying(false);
   const [choosing, setChoosing] = useState(false);
@@ -97,7 +96,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   useEffect(() => { latest.current = actions; }, [actions]);
   const id = profile?.id;
   useEffect(() => {
-    if (!id || !run.goldVictories.length) return;
+    if (!id || (!run.goldVictories.length && !run.consumedAlbumUtilitySlots?.length)) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const save = () => apiClient.progress({ runId: id, actions: latest.current }).catch(() => {
@@ -105,7 +104,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     });
     void save();
     return () => { active = false; clearTimeout(timer); };
-  }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.foundHexBox]);
+  }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.foundHexBox, run.consumedAlbumUtilitySlots?.length]);
   const submit = useCallback((log: RunAction[]) => finishRun(log, id), [finishRun, id]);
   const onSaved = useCallback(() => void refresh(), [refresh]);
   const { submission, reset, retry } = useRunSubmission({

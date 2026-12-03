@@ -17,6 +17,8 @@
 .dev-quest-entry dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .38rem .65rem; margin-top: .55rem; font-size: .82rem; }
 .dev-quest-entry dt { color: var(--color-accent); font-weight: 700; }
 .dev-quest-entry dd { margin: 0; overflow-wrap: anywhere; }
+.dev-quest-dialogue { margin: 0; padding: 0; list-style: none; }
+.dev-quest-dialogue li + li { margin-top: .25rem; }
 .dev-quest-entry figure { margin: 0; display: grid; justify-items: center; gap: .3rem; }
 .dev-quest-entry figcaption { font-size: .72rem; color: var(--color-ink-muted); }
 .dev-quest-rarity { margin: 0 0 .18rem; font-size: .7rem; color: #dfb8fc; }

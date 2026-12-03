@@ -1,5 +1,7 @@
 import { assignRangedHome } from './battlefield.ts';
-import { EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from './conquestAreas.ts';
+import { resolveRedTrail, type RedTrailProgress } from './redTrail.ts';
+import { WRATH_DIALOGUE } from './wrathDialogue.ts';
+import { DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CAMPAIGN_CARD_REGIONS } from './cards.ts';
@@ -52,9 +54,10 @@ import { isSinId, secretAftermath, secretUnlocked, SHRINE_WAVE_FROST, SUN_TRIAL_
 import { goldRewardFor, type GoldVictory } from './gold.ts';
 import { ENVY_SHOP_SLOTS, isSlothAtBlacksmith, rollBlacksmithStock, rollSinCurio, rollSinCurioStock, type SinCurioOffer, type SinCurioScene, type SinWorldItemId } from './sinCurios.ts';
 import { canImbueOnto, imbueEffectsOf } from './imbue.ts';
+import { worldCurseRules } from './worldCurses.ts';
 import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 import { ringInventory, type ShopRingId } from './ringShop.ts';
-import { appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
+import { albumUtilitySlotsFor, appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
 import { nextInt, pickDistinct, pickOne } from './rng.ts';
 import { cardOfferBonus, rollBossCardOffers, rollOffers, rollStoryPreviewOffers, isStorySpoilsImbue, matchesStoryRewardClass, type BossCardRarity } from './rewards.ts';
 import { isUniqueCard, isUniqueInDeck } from './unique.ts';
@@ -137,6 +140,7 @@ export type RunState = {
   hellGiftKey?: string;
   conquestVersion?: ConquestVersion;
   secretProgress?: SecretProgress;
+  redTrail?: RedTrailProgress;
   area?: AreaProgress | undefined;
   regionPath?: Partial<Record<number, RegionChoice>>;
   attempt: number;
@@ -144,10 +148,14 @@ export type RunState = {
   ringDrops?: number[];
   baseMaxHp?: number;
   pandoraEffect?: PandoraRunEffect;
+  worldCurseRerollRegions?: number[];
+  worldCurseFirstRerollApplied?: true;
   deckImbues?: CopyImbues;
   restStash?: StashedCard[];
   giftedRunCopies?: number[];
   carriedCards?: CardId[];
+  albumUtilitySlots?: Record<number, number> | undefined;
+  consumedAlbumUtilitySlots?: number[];
   promisedToGreed?: CardId;
   foundHexBox?: true;
   curioEventsSeen?: readonly string[];
@@ -243,6 +251,7 @@ export type RunAction =
   | { type: 'graveChoice'; choice: GraveChoice }
   | { type: 'sinCurioBuy'; index: number }
   | { type: 'applyImbueBox'; index: number }
+  | { type: 'redTrailVisit'; accept: boolean }
   | { type: 'sinCurioExit' }
   | { type: 'greedChoice'; cardIndex: number | null }
   /** Gives up the march; the score so far stands. */
@@ -276,7 +285,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   const character = initialCharacter(ringProgress, wins, shopRings, legacyProgression, xpStartWins, bonusXp);
   if ((conquestVersion ?? 0) < CLASS_SPOILS_CONQUEST_VERSION) character.equipment.legacyTravelersDraw = true;
   const carriedCards = typeof carried === 'string' ? [carried] : carried ? [...carried] : [];
-  const maxHp = PLAYER_MAX_HP + (pandoraEffect === 'lasting-vigor' ? PANDORA_MAX_HP_GAIN : pandoraEffect === 'brittle-blood' ? -PANDORA_MAX_HP_LOSS : 0);
+  const maxHp = Math.round(PLAYER_MAX_HP * (100 + (worldCurseRules(pandoraEffect)?.maxHpPercent ?? 0)) / 100) + (pandoraEffect === 'lasting-vigor' ? PANDORA_MAX_HP_GAIN : pandoraEffect === 'brittle-blood' ? -PANDORA_MAX_HP_LOSS : 0);
   return {
   attempt,
   ...(localMaps && { localMaps: true }),
@@ -293,7 +302,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   maxHp,
   deck: appendCarriedCards(STARTER_DECK, carriedCards),
   ...(cardRules && { deckImbues: {} }),
-  ...(carriedCards.length && { carriedCards }),
+  ...(carriedCards.length && { carriedCards, albumUtilitySlots: albumUtilitySlotsFor(STARTER_DECK, carriedCards) }),
   usesSpent: {},
   stats: EMPTY_STATS,
   goldVictories: [],
@@ -315,9 +324,13 @@ export function optionsFor(state: RunState, stop: number): Stop[] {
   const key = regionRouteKey(state, stop);
   const index = regionIndexOf(stop);
   const progress = state.secretProgress;
-  return state.conquestVersion ? conquestStops(key, stop, state.regionPath?.[index], state.conquestVersion,
-    secretUnlocked(index, progress, state.conquestVersion >= VAULT_CACHE_CONQUEST_VERSION), progress?.completed?.includes(index))
-    : routeOptions(key, stop, !!state.deckImbues && !state.promisedToGreed);
+  if (!state.conquestVersion) return routeOptions(key, stop, !!state.deckImbues && !state.promisedToGreed);
+  const redTrailGate = index === 8 && state.conquestVersion >= RED_TRAIL_CONQUEST_VERSION;
+  const completed = progress?.completed?.includes(index);
+  const unlocked = redTrailGate ? state.redTrail?.key === true && !completed
+    : secretUnlocked(index, progress, state.conquestVersion >= VAULT_CACHE_CONQUEST_VERSION);
+  return conquestStops(key, stop, state.regionPath?.[index], state.conquestVersion, unlocked, completed)
+    .map(option => redTrailGate && option.site?.secretLocked ? { ...option, site: { ...option.site, flavour: WRATH_DIALOGUE.gate } } : option);
 }
 
 /** Moves on to the crossroads of the next stop. */
@@ -352,7 +365,9 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     return openRestSite({ ...state, area: { ...area, separateBossWave: true } }, { kind: 'rest-site', style: 'campfire' });
   }
   const first = battle.waves[area.wave]!;
+  const previous = state.phase.kind === 'combat' && area.wave > 0 && state.area?.battle === area.battle && !area.separateBossWave ? state.phase.combat : undefined;
   const combat = startCombat({
+    worldCursePreviousWave: previous,
     hp: state.hp, maxHp: state.maxHp, deck: state.deck,
     legacyEnergyAccuracy: !state.currentEndlessEnergyAccuracy && (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,
     legacyInquisitor: (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
@@ -374,6 +389,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
       ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && area.wave > 0 ? ':wave:' + area.wave : ''), state.stop),
     usesSpent: state.usesSpent,
     ...(state.deckImbues && { copyImbues: state.deckImbues }),
+    ...(state.albumUtilitySlots && { albumUtilitySlots: state.albumUtilitySlots }),
   });
   const secretTrial = area.site.kind === 'secret' && area.battle === 0 && !area.restAmbush;
   const heroes = area.site.kind === 'secret' && !area.restAmbush ? combat.heroes.map(markSecretRetreat) : combat.heroes;
@@ -388,7 +404,9 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
 /** Enters the chosen stop: starts a fight, or opens the grave or altar. */
 const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunState => {
   if (stop.site) {
-    const battles = buildAreaBattles(stop.site, state.dailyKey, state.stop, stop.optionIndex ?? 0, state.conquestVersion, approach, state.character.level);
+    const route = buildAreaBattles(stop.site, state.dailyKey, state.stop, stop.optionIndex ?? 0, state.conquestVersion, approach, state.character.level);
+    const battles = stop.site.secretBoss === 'previousLordOfWrath' && state.redTrail?.key
+      ? route.filter(battle => battle.finish === 'secret-boss') : route;
     return beginAreaBattle(state, { site: stop.site, stop, battles, battle: 0, wave: 0, ...(approach !== undefined && { approach }) });
   }
   if (stop.kind === 'greed-bargain') return { ...state, phase: { kind: 'greed-bargain' } };
@@ -429,6 +447,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     seed: stopSeed(state.dailyKey, 'combat', state.stop),
     usesSpent: state.usesSpent,
     ...(state.deckImbues && { copyImbues: state.deckImbues }),
+    ...(state.albumUtilitySlots && { albumUtilitySlots: state.albumUtilitySlots }),
   });
   return { ...state, phase: { kind: 'combat', stop, combat } };
 };
@@ -475,6 +494,15 @@ const settleCombat = (
   const battle = area?.battles[area.battle];
   const outcome = combatOutcome(combat);
   if (!afterRespite && state.phase.kind === 'combat' && combat === state.phase.combat) return state;
+  const lost = (combat.copies?.destroyed ?? []).flatMap(copy => {
+    const slot = state.albumUtilitySlots?.[copy];
+    return slot === undefined ? [] : [slot];
+  });
+  if (combat.consumedAlbumUtilitySlots?.length || lost.length) {
+    state = { ...state, consumedAlbumUtilitySlots: [...new Set([
+      ...(state.consumedAlbumUtilitySlots ?? []), ...(combat.consumedAlbumUtilitySlots ?? []), ...lost,
+    ])] };
+  }
   if (outcome === 'ongoing') return { ...state, phase: { kind: 'combat', stop, combat } };
   const won = outcome === 'won';
   const resets = area && battle && storyWaveResets(state, area, battle);
@@ -508,7 +536,9 @@ const settleCombat = (
   const copies = combat.copies;
   const survivors = state.deck.map((_, index) => index).filter(index => !copies?.destroyed.includes(index));
   const deck = copies ? survivors.map(index => state.deck[index]!) : deckWithout(state.deck, combat.exhausted);
+  const redTrailVictory = battle?.finish === 'secret-boss' && area?.site.secretBoss === 'previousLordOfWrath' && state.redTrail?.key && !state.redTrail.won;
   const foundCards = area?.finds?.filter(id => !runOwnsUnique(state, deck, id)) ?? [];
+  if (redTrailVictory) foundCards.push('sinWrathLegendary');
   const rewardedDeck = [...deck, ...foundCards];
   const deckImbues = copies ? remapImbues(copies.gifts, survivors) : undefined;
   if (area?.restAmbush) {
@@ -543,7 +573,7 @@ const settleCombat = (
   const rare = secretVictory && pickDistinct(stopSeed(state.dailyKey, 'secret-reward', state.stop),
     cardsOfRarity('rare').filter(id => !isUniqueInDeck(rewardedDeck, id) && (!classSpoils ||
       (!isStorySpoilsImbue(id) && (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= secretIndex))), 1)[0][0];
-  const aftermath = secretVictory && secretAftermath(secretIndex);
+  const aftermath = secretVictory && secretAftermath(secretIndex, (state.conquestVersion ?? 0) >= DAWNFIRE_PRIDE_CONQUEST_VERSION);
   if (area?.site.kind === 'secret' && battle?.finish !== 'secret-boss' && area.battle + 1 < area.battles.length) {
     return beginAreaBattle({ ...state, hp: combat.player.hp, deck: rewardedDeck, stats, ...remapGiftedCopies(state, survivors),
       ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : {},
@@ -555,7 +585,7 @@ const settleCombat = (
     ? battle?.finish === 'region-boss' ? 'legendary' : battle?.finish === 'location-boss' ? 'epic' : undefined
     : undefined;
   const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
-  const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0);
+  const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0) + (worldCurseRules(state.pandoraEffect)?.cardChoices ?? 0);
   const classMatch = classSpoils ? state.rewardStarter : undefined;
   const offers = bossCardRarity
     ? rollBossCardOffers(rewardSeed, bossCardRarity, regionIndexOf(state.stop), {
@@ -579,10 +609,16 @@ const settleCombat = (
   const isFinale = area?.site.kind === 'capital' && isRegionBoss && isLastRegion(state.stop);
   const bossLoot = (state.conquestVersion ?? 0) >= 5 ? rollBossEquipment(battle,
     stopSeed(state.dailyKey, 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
+  const curseRules = worldCurseRules(state.pandoraEffect);
+  const canReroll = classSpoils && storyPreview && !bossCardRarity && !aftermath;
+  const hasRegionReroll = !!curseRules?.regionReroll && !state.worldCurseRerollRegions?.includes(regionIndexOf(state.stop));
+  const takesFirstReroll = !!curseRules?.firstRerollPenalty && !state.worldCurseFirstRerollApplied;
   const bossGoldPenalty = (state.conquestVersion ?? 0) >= 5 ? combat.equipmentCounters?.bossGoldPenalty : undefined;
   return {
     ...state,
     ...(secretProgress && { secretProgress }),
+    ...(redTrailVictory && { redTrail: { ...state.redTrail, won: true as const } }),
+    ...(canReroll && takesFirstReroll && { worldCurseFirstRerollApplied: true as const }),
     hp: Math.min(state.maxHp, combat.player.hp + healingAmount(victoryHeal, character)),
     character: { ...character, ringProgress: { ...character.ringProgress, bossWins },
       ...(bossLoot && { inventory: [...character.inventory, { id: bossLoot.id, name: bossLoot.name, slot: bossLoot.slot }] }) },
@@ -598,7 +634,7 @@ const settleCombat = (
       ...(spoils.battleGoldPercent && { artifactGoldPercent: spoils.battleGoldPercent }) }],
     phase: isFinale && !bossCardRarity ? { kind: 'sealing', source: 'champion', ...(bossLoot && { bossLoot: bossLoot.id }) }
       : { kind: 'reward', offers: rewardOffers,
-        ...(classSpoils && storyPreview && !bossCardRarity && !aftermath && { rerollLimit: 1 + equipmentValue(character.equipment, 'rewardRerolls') }),
+        ...(canReroll && { rerollLimit: Math.max(0, 1 + equipmentValue(character.equipment, 'rewardRerolls') + Number(hasRegionReroll) - Number(takesFirstReroll)) }),
         ...(aftermath && { secretAftermath: aftermath, rerolled: true }),
         ...(bossCardRarity && { bossCardRarity }),
         ...(isFinale && { sealsKingdom: true }),
@@ -805,6 +841,10 @@ function openRestSite(state: RunState, phase: RestPhase): RunState {
   });
   return { ...run, phase: { ...phase, returned: restStash.length }, deck: [...run.deck, ...restStash.map(card => card.id)],
     ...(run.deckImbues && { deckImbues }),
+    ...(restStash.some(card => card.albumUtilitySlot !== undefined) && { albumUtilitySlots: {
+      ...run.albumUtilitySlots, ...Object.fromEntries(restStash.flatMap((card, index) =>
+        card.albumUtilitySlot === undefined ? [] : [[run.deck.length + index, card.albumUtilitySlot]])),
+    } }),
     ...((run.giftedRunCopies || restStash.some(card => card.giftedRunOnly)) && { giftedRunCopies: [
       ...(run.giftedRunCopies ?? []), ...restStash.flatMap((card, index) => card.giftedRunOnly ? [run.deck.length + index] : []),
     ] }) };
@@ -853,7 +893,8 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
     const kept = state.deck.map((_, index) => index).filter(index => !selected.has(index));
     const restStash = action.indices.map(index => {
       const imbues = state.deckImbues?.[index];
-      return { id: state.deck[index]!, ...(imbues && { imbues }),
+      const albumUtilitySlot = state.albumUtilitySlots?.[index];
+      return { id: state.deck[index]!, ...(albumUtilitySlot !== undefined && { albumUtilitySlot }), ...(imbues && { imbues }),
         ...(state.giftedRunCopies?.includes(index) && { giftedRunOnly: true as const }) };
     });
     return outcome('Deck prepared', 'Stashed ' + selected.size + (selected.size === 1 ? ' card' : ' cards') + ' until the next rest site.',
@@ -1169,9 +1210,14 @@ const visitGrave = (state: RunState, choice: GraveChoice): RunState => {
 };
 
 /** Compact the deck positions after a card leaves the run. */
-function remapGiftedCopies(state: RunState, kept: readonly number[]): Pick<RunState, 'giftedRunCopies'> {
-  if (!state.giftedRunCopies) return {};
-  return { giftedRunCopies: kept.flatMap((old, next) => state.giftedRunCopies!.includes(old) ? [next] : []) };
+function remapGiftedCopies(state: RunState, kept: readonly number[]): Pick<RunState, 'giftedRunCopies' | 'albumUtilitySlots'> {
+  return {
+    ...(state.giftedRunCopies && { giftedRunCopies: kept.flatMap((old, next) => state.giftedRunCopies!.includes(old) ? [next] : []) }),
+    ...(state.albumUtilitySlots && { albumUtilitySlots: Object.fromEntries(kept.flatMap((old, next) => {
+      const slot = state.albumUtilitySlots?.[old];
+      return slot === undefined ? [] : [[next, slot]];
+    })) }),
+  };
 }
 
 /** Older opening card gifts retain their existing ID-wide restriction. */
@@ -1193,9 +1239,10 @@ export function greedCanTake(state: RunState, index: number): boolean {
 
 /** Keep the deck playable and only seal cards outside combat. */
 export function canOpenHexBox(state: RunState, index?: number): boolean {
+  const canSeal = (card: CardId, i: number) => !getCard(card).questOnly && !isRunOnlyGiftCopy(state, i);
+  const card = index === undefined ? undefined : state.deck[index];
   return !state.sealedHexCard && state.deck.length > 1 && (state.phase.kind === 'route' || state.phase.kind === 'area-camp') &&
-    (index === undefined ? state.deck.some((_, i) => !isRunOnlyGiftCopy(state, i))
-      : state.deck[index] !== undefined && !isRunOnlyGiftCopy(state, index));
+    (index === undefined ? state.deck.some(canSeal) : !!card && canSeal(card, index));
 }
 
 // --- REDUCER ---
@@ -1285,11 +1332,13 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
   if (phase.kind === 'combat' && state.area?.respite && action.type !== 'abandon')
     return resolveRespite(state, state.area, phase, action);
   switch (action.type) {
+    case 'redTrailVisit':
+      return resolveRedTrail(state, action.accept);
     case 'finishSealing':
       return state;
     case 'starterDeck':
       return state.stop === 1 && phase.kind === 'route' && !state.sealedHexCard && !state.giftedRunCopies && validStarter(action.name, action.cards)
-        ? { ...state, ...((action.favorStarter || (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION) && { rewardStarter: action.name }), deck: appendCarriedCards(action.cards, state.carriedCards ?? []) } : state;
+        ? { ...state, ...((action.favorStarter || (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION) && { rewardStarter: action.name }), deck: appendCarriedCards(action.cards, state.carriedCards ?? []), ...(state.carriedCards?.length && { albumUtilitySlots: albumUtilitySlotsFor(action.cards, state.carriedCards) }) } : state;
     case 'skillPath':
     case 'buySkill':
     case 'saveTraits': {
@@ -1328,7 +1377,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck,
           (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION,
           (state.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION,
-          (state.conquestVersion ?? 0) >= 21)
+          (state.conquestVersion ?? 0) >= 21, (state.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION)
           .some(gift => gift.id === action.hellArtifact))) return state;
         if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }
@@ -1402,7 +1451,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       const excluded = [...(phase.previousOffers ?? []), ...phase.offers];
       const source = phase.source ?? 'horde';
       const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
-      const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0);
+      const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0) + (worldCurseRules(state.pandoraEffect)?.cardChoices ?? 0);
       const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
       const classMatch = classSpoils ? state.rewardStarter : undefined;
       const offers = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
@@ -1413,7 +1462,10 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
           })
         : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
             !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout);
-      return { ...state, phase: { ...phase, offers, rerolled: true,
+      const region = regionIndexOf(state.stop);
+      const spendsRegional = worldCurseRules(state.pandoraEffect)?.regionReroll && phase.rerollLimit === rerollsUsed + 1 && !state.worldCurseRerollRegions?.includes(region);
+      return { ...state, ...(spendsRegional && { worldCurseRerollRegions: [...(state.worldCurseRerollRegions ?? []), region] }),
+        phase: { ...phase, offers, rerolled: true,
         ...(phase.rerollLimit !== undefined && { rerollsUsed: rerollsUsed + 1, previousOffers: excluded }) } };
     }
     case 'pickCard':
@@ -1498,6 +1550,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
   if (typeof value !== 'object' || value === null || !('type' in value))
     return false;
   switch (value.type) {
+    case 'redTrailVisit': return 'accept' in value && typeof value.accept === 'boolean';
     case 'starterDeck': return (!('favorStarter' in value) || value.favorStarter === true) && 'name' in value && isStarterName(value.name) && 'cards' in value && validStarter(value.name,value.cards);
     case 'setTraitNode':
       return 'trait' in value && isTrait(value.trait) && 'node' in value &&

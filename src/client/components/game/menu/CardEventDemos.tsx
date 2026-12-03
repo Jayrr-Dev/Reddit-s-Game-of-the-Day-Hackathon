@@ -195,8 +195,8 @@ export function CaskwrightDemo({ onClose }: DemoProps) {
     setPurchase(selected);
   };
   const reset = () => { setStock(dealCaskwrightStock()); setSelected(null); setPurchase(null); };
-  return <CardDemoFrame onClose={onClose} title="The Caskwright" art={eventIllustration('caskwright') ?? forgePlate}
-    detail={'A trader waves you over to a cart full of barrels and traps. “Gold first. Then tell me where you want it delivered.”'}>
+  return <CardDemoFrame onClose={onClose} title="The Caskwright" art={eventIllustration('caskwright-devilman') ?? eventIllustration('caskwright') ?? forgePlate}
+    detail={'A horned devilman waves you over to a cart full of barrels and traps. “Gold first. Then tell me where you want it delivered.”'}>
     <div className="event-prototype-result" role="status">
       <p>Demo purse: <strong>{gold} Gold</strong> · Sample run deck: <strong>{SAMPLE_DECK.length + (purchase ? 1 : 0)} cards</strong></p>
       {purchase && <p>Bought <strong>{getCard(purchase).name}</strong> for {CASKWRIGHT_GOLD[purchase]} Gold. It was added to the sample run deck.</p>}

@@ -66,3 +66,7 @@ Give each enemy a clear role and readable intent. Start by making simple enemies
 - Can I read enemy intent, compare routes, and choose an event option at a glance?
 - Does the run offer useful pieces early and build complexity through their interactions?
 - Is the harder version asking me to make better decisions, or just making me wait, read, or draw more filler?
+
+## Event Screen Layout
+
+Every event screen uses a full-bleed scene image across the game viewport. Place titles, narrative, choices, rewards, and navigation over the art, never in a separate panel that shrinks the image. Use a soft, localized dark gradient for readability. Keep the artwork behind the UI when the controls scroll. Chained events swap the scene image per stage without changing the layout. Event Library thumbnails are not event screens. Use in-world flavor for the scene copy instead of instructions or advance reward reveals; keep costs and confirmations clear in the controls.
