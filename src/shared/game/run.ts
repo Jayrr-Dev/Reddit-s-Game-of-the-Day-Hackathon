@@ -1021,7 +1021,7 @@ function restAfterBossApproach(state: RunState, area: AreaProgress, combat: Comb
   const survivors = state.deck.map((_, index) => index).filter(index => !copies?.destroyed.includes(index));
   const deck = copies ? survivors.map(index => state.deck[index]!) : deckWithout(state.deck, combat.exhausted);
   const { wavePending: _wavePending, waveRefillPending: _waveRefillPending, ...progress } = area;
-  return openRestSite({ ...state, area: { ...progress, wave, separateBossWave: true, storyCurioRushTurnsOpened: combat.storyCurioRushTurnsOpened }, hp: combat.player.hp, deck,
+  return openRestSite({ ...state, area: { ...progress, wave, separateBossWave: true, ...(combat.storyCurioRushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: combat.storyCurioRushTurnsOpened }) }, hp: combat.player.hp, deck,
     ...remapGiftedCopies(state, survivors),
     ...(copies && { deckImbues: remapImbues(copies.gifts, survivors) }),
     usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent),
