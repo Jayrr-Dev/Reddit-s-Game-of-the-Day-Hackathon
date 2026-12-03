@@ -78,7 +78,7 @@ export const ADDITIONAL_DECK_WAGER_CURIOS: readonly StoryCurio[] = [
     ],
   },
   {
-    id: "curio-the-empty-peg", title: "The Empty Peg", rarity: 'Uncommon', since, art: "roadside",
+    id: "curio-the-empty-peg", title: "The Empty Peg", rarity: 'Uncommon', since, outsideFinale: true, art: "roadside",
     description: "There are marks in the wood where a longer shadow used to hang.",
     choices: [
       { label: "Hang a card", detail: "Give the peg something to hold.",
@@ -88,7 +88,7 @@ export const ADDITIONAL_DECK_WAGER_CURIOS: readonly StoryCurio[] = [
     ],
   },
   {
-    id: "curio-the-empty-scabbard", title: "The Empty Scabbard", rarity: 'Uncommon', since, art: "ruins",
+    id: "curio-the-empty-scabbard", title: "The Empty Scabbard", rarity: 'Uncommon', since, outsideFinale: true, art: "ruins",
     description: "Someone drew the blade, then stopped halfway through a prayer.",
     choices: [
       { label: "Slide a chosen card inside", detail: "Slip one card past the mouth.",
