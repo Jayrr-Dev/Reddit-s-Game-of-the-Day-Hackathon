@@ -3,7 +3,7 @@ import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { cardHasKeyword } from './imbue.ts';
 import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
-import { fixedCurioEquipment, selectedCurioRareRing, storyCurioLegendaryEquipmentOffers, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
+import { fixedCurioEquipment, selectedCurioRareRing, selectedCurioPellaRing, storyCurioLegendaryEquipmentOffers, storyCurioPellaRingOffers, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
 import { curioRiskWeightTotal, hasValidCurioRiskWeights, pickCurioRiskOutcome } from './storyCurioRisk.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
@@ -1486,6 +1486,7 @@ function storyCurioHasFilteredReward(state: RunState, group: Parameters<typeof s
 
 /** Hide only explicitly optional, empty reward branches; never renumber choices. */
 export function isStoryCurioChoiceVisible(state: RunState, option: StoryCurioChoice): boolean {
+  if (option.effect.kind === 'pellaRingOffer' && state.pellaReceipt !== 'held') return false;
   if (option.hideWithoutCurse && option.curseFamily && !storyCurioCursePool(state, option.curseFamily).length) return false;
   if (option.hideIfNoWorldItemRoom && option.effect.kind === 'worldItem') return state.phase.kind === 'area-camp' && !!state.phase.storyCurio && canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect);
   return option.effect.kind !== 'filteredCard' || !option.effect.hideIfUnavailable ||
@@ -1513,6 +1514,8 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
   if (option.effect.kind === 'legendaryEquipmentOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       storyCurioLegendaryEquipmentOffers(state, state.phase.storyCurio.id).length !== 2)) return false;
+  if (option.effect.kind === 'pellaRingOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
+      storyCurioPellaRingOffers(state, state.phase.storyCurio.id).length !== 3)) return false;
   if (option.effect.kind === 'rareRingOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       storyCurioRareRingOffers(state, state.phase.storyCurio.id).length !== 2)) return false;
   if (option.effect.kind === 'curioRisk' && (!hasValidCurioRiskWeights(option.effect) ||
@@ -1618,11 +1621,13 @@ export function resolveStoryCurio(
     if (!deckCopies.every(copy => allowed.some(candidate => candidate.index === copy.index && candidate.card === copy.card))) return state;
     ordered = deckCopies.map(({ index, card }) => ({ index, card }));
   }
-  const curioEquipment = effect.kind === 'rareRingOffer' && curioEquipmentOfferIndex !== undefined
+  const curioEquipment = effect.kind === 'pellaRingOffer' && curioEquipmentOfferIndex !== undefined
+    ? selectedCurioPellaRing(state, storyCurio.id, curioEquipmentOfferIndex)
+    : effect.kind === 'rareRingOffer' && curioEquipmentOfferIndex !== undefined
     ? selectedCurioRareRing(state, storyCurio.id, curioEquipmentOfferIndex)
     : effect.kind === 'fixedEquipment' ? fixedCurioEquipment(state, effect.id) : undefined;
-  if ((effect.kind === 'rareRingOffer' || effect.kind === 'fixedEquipment') && !curioEquipment) return state;
-  if (effect.kind !== 'rareRingOffer' && curioEquipmentOfferIndex !== undefined) return state;
+  if ((effect.kind === 'rareRingOffer' || effect.kind === 'pellaRingOffer' || effect.kind === 'fixedEquipment') && !curioEquipment) return state;
+  if (effect.kind !== 'rareRingOffer' && effect.kind !== 'pellaRingOffer' && curioEquipmentOfferIndex !== undefined) return state;
   const worldItem = effect.kind === 'worldItem' ? { item: effect.item, quantity: effect.quantity } : undefined;
   const modified = effect.kind === 'timedModifier'
     ? grantRunStoryCurioModifier(state, storyCurio.id, effect.stat, effect.percent, effect.duration) : state;
@@ -1644,7 +1649,9 @@ export function resolveStoryCurio(
   const emptyRiskNarration = !riskCard && !option.cost && (rolled?.kind === 'card' || rolled?.kind === 'cardOffer') ? rolled.withoutEligible : undefined;
   if ((rolled?.kind === 'card' || rolled?.kind === 'cardOffer') && !riskCard && !emptyRiskNarration) return state;
   const riskCardOffer = rolled?.kind === 'cardOffer' ? riskCard : undefined;
-  const rewardCard = (rolled?.kind === 'card' ? riskCard : undefined) ?? (effect.kind === 'revealedCard' ? offeredCard : effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
+  const tieredCard = effect.kind === 'tieredCard' ? chooseTieredCurioCard(state, storyCurio.id, choice, effect) : undefined;
+  if (effect.kind === 'tieredCard' && !tieredCard) return state;
+  const rewardCard = tieredCard ?? (rolled?.kind === 'card' ? riskCard : undefined) ?? (effect.kind === 'revealedCard' ? offeredCard : effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
     ? pickStoryCurioCardRewards(
       stopSeed(state.dailyKey, 'story-curio-utility-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
       storyCurioUtilityFilter(state, effect.rarity),
@@ -2354,7 +2361,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
           !('deckCopies' in value) && !('offeredCard' in value) && !('curioEquipmentOfferIndex' in value))) &&
         (!('offeredCard' in value) || (typeof value.choice === 'number' && isCardId(value.offeredCard))) &&
         (!('curioEquipmentOfferIndex' in value) || (typeof value.choice === 'number' &&
-          (value.curioEquipmentOfferIndex === 0 || value.curioEquipmentOfferIndex === 1) && !('deckCopies' in value) && !('offeredCard' in value))) &&
+          (value.curioEquipmentOfferIndex === 0 || value.curioEquipmentOfferIndex === 1 || value.curioEquipmentOfferIndex === 2) && !('deckCopies' in value) && !('offeredCard' in value))) &&
         (!('deckCopies' in value) || (typeof value.choice === 'number' && Array.isArray(value.deckCopies) &&
           value.deckCopies.length > 0 && value.deckCopies.length <= 3 && value.deckCopies.every(copy =>
             copy && typeof copy === 'object' && isIndex(copy.index) && isCardId(copy.card))));

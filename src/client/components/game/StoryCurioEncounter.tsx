@@ -31,7 +31,7 @@ import { Glyph } from '../ui/Glyph';
 import { GoldAmount } from './GoldAmount';
 import { JewelryInfo } from './JewelryInfo';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
-import { storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from '../../../shared/game/storyCurioEquipment';
+import { storyCurioPellaRingOffers, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from '../../../shared/game/storyCurioEquipment';
 import { CardView } from './CardView';
 import { worldCurseFor } from '../../../shared/game/worldCurses';
 import { WorldCurseEffects, WorldSeal } from './menu/WorldCurseShowcase';
@@ -148,7 +148,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const classSelection = !result && classPicker?.id === scene.id ? classPicker : undefined;
   const ringSelection = !result && ringPicker?.id === scene.id ? ringPicker : undefined;
   const equipmentReveal = !result ? scene.equipmentReveal : undefined;
-  const ringOptions = ringSelection ? storyCurioRareRingOffers(run, scene.id) : [];
+  const pellaRingSelection = ringSelection && choices[ringSelection.choice]?.effect.kind === 'pellaRingOffer';
+  const ringOptions = !ringSelection ? [] : pellaRingSelection ? storyCurioPellaRingOffers(run, scene.id) : storyCurioRareRingOffers(run, scene.id);
   const awardedRing = equipmentItem(result?.equipment);
   const drawSelection = !result && drawPicker?.id === scene.id ? drawPicker : undefined;
   const drawEffect = drawSelection ? choices[drawSelection.choice]?.effect : undefined;
@@ -172,7 +173,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
-      <span>{classSelection ? 'The clay still holds the marks of other roads.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? 'Two rings lie where the silver clasp was. Only one comes loose.' : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selection ? (minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
+      <span>{classSelection ? 'The clay still holds the marks of other roads.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? (pellaRingSelection ? 'Pella opens her hand. Only one ring leaves it.' : 'Two rings lie where the silver clasp was. Only one comes loose.') : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selection ? (minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : event.description}
         {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
@@ -243,7 +244,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
       </> : ringSelection ? <>
         <div className="encounter-reward-card curio-equipment-offers" role="group" aria-label="Ring offers">
-          {([0, 1] as const).map(index => {
+          {([0, 1, 2] as const).map(index => {
             const item = equipmentItem(ringOptions[index]);
             return item && <div key={item.id}>
               <JewelryInfo id={item.id} name={item.name} slot={item.slot} compact/>
@@ -280,7 +281,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       </> : <>
       {([0, 1, 2] as const).flatMap(index => {
         const option = choices[index];
-        return option && isStoryCurioChoiceVisible(run, option) ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : option.effect.kind === 'rareRingOffer' ? setRingPicker({ id: scene.id, choice: index }) : option.destroyCopies ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
+        return option && isStoryCurioChoiceVisible(run, option) ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : (option.effect.kind === 'rareRingOffer' || option.effect.kind === 'pellaRingOffer') ? setRingPicker({ id: scene.id, choice: index }) : option.destroyCopies ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
       })}
       <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}
