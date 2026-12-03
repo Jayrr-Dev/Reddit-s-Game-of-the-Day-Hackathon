@@ -205,6 +205,8 @@ export type RunState = {
   storyCurioRevive?: true;
   /** This civic receipt is run-only; a successful redemption cannot mint another. */
   pellaReceipt?: 'held' | 'spent';
+  /** Iven's unopened bottle is a one-use story token, not general shop loot. */
+  ivenBottle?: 'held' | 'spent';
   curioDrawOrder?: readonly CurioDeckCopy[];
   storyCurioChains?: StoryCurioChains;
   facedRegionBoss?: true;
@@ -1523,6 +1525,8 @@ function storyCurioHasFilteredReward(state: RunState, group: Parameters<typeof s
 
 /** Hide only explicitly optional, empty reward branches; never renumber choices. */
 export function isStoryCurioChoiceVisible(state: RunState, option: StoryCurioChoice): boolean {
+  if (option.ivenBottle === 'consume' && (state.ivenBottle !== 'held' || option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, false))) return false;
+  if (option.ivenBottle === 'grant' && (state.ivenBottle || state.curioEventsSeen?.includes('epic-veiled-wilds-the-bottle-in-the-floor'))) return false;
   if (option.effect.kind === 'pellaRingOffer' && state.pellaReceipt !== 'held') return false;
   if (option.hideWithoutCurse && option.curseFamily && !storyCurioCursePool(state, option.curseFamily).length) return false;
   if (option.hideIfNoWorldItemRoom && option.effect.kind === 'worldItem') return state.phase.kind === 'area-camp' && !!state.phase.storyCurio && canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect);
@@ -1535,6 +1539,7 @@ export function storyCurioRewardClasses(state: RunState): readonly StarterName[]
 }
 
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
+  if (option.ivenBottle && !isStoryCurioChoiceVisible(state, option)) return false;
   if (option.equipmentStake && !storyCurioEquipmentStakeChoices(state, option).length) return false;
   if (option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, !!option.equipmentStake)) return false;
   if (option.effect.kind === 'albumTransfer' && !storyCurioAlbumCandidates(state).length) return false;
@@ -1826,6 +1831,7 @@ export function resolveStoryCurio(
   const gold = effect.kind === 'gold' ? effect.amount : goldWager?.gross ?? rolledGold;
   const stake = goldWager ?? (risk && goldCost > 0 ? { stake: goldCost, gross: rolledGold } : undefined);
   return { ...settledStake, ...destruction, hp, ...(maxHpGrowth && { maxHp, storyCurioMaxHp: { sourceId: storyCurio.id, percent: maxHpGrowth } }),
+    ...(option.ivenBottle && { ivenBottle: option.ivenBottle === 'grant' ? 'held' as const : 'spent' as const }),
     ...(option.pellaReceipt === 'consume' && { pellaReceipt: 'spent' as const }),
     ...(option.pellaReceipt === 'grant' && !state.pellaReceipt && { pellaReceipt: 'held' as const }),
     ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),

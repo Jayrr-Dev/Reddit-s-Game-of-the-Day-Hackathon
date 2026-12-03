@@ -261,4 +261,26 @@ export const RARE_BRANCH_CURIOS = [
         outcome: 'You hold the buckle down while the beast breathes. The patch bears its weight.' },
     ],
   },
+  {
+    id: 'support-veiled-wilds-ivens-spare-bottle', title: 'A Bottle for the Road', rarity: 'Uncommon', since,
+    region: 'Veiled Wilds', art: 'forest',
+    description: 'Iven folds a strip of linen around a green bottle before setting it on the sill.',
+    speaker: { name: 'Iven Moth', opening: 'If anyone asks, it is for rats. Not a word about which ones.' },
+    choices: [{ label: 'Keep the Bottle Sealed', detail: '', ivenBottle: 'grant', effect: { kind: 'none' },
+      outcome: 'Iven tucks the label under the twine, where only the edge shows.' }],
+  },
+  {
+    id: 'epic-veiled-wilds-the-bottle-in-the-floor', title: 'The Bottle in the Floor', rarity: 'Epic', since,
+    region: 'Veiled Wilds', art: 'forest',
+    description: 'Iven pries a turquoise bottle from between the floorboards.',
+    speaker: { name: 'Iven Moth', opening: "The label says it's for rats. Tell me if it starts speaking." },
+    choices: [
+      { label: 'Pull the Stopper', detail: '', curseFamily: 'Conquest', effect: { kind: 'gold', amount: 72 },
+        outcome: 'The cork lifts. Something scratches the underside of the boards while Iven counts.' },
+      { label: 'Give Back the Bottle', detail: '', ivenBottle: 'consume', effect: { kind: 'equipmentSalvage', pool: 'ivenAmulets' },
+        outcome: 'Iven checks the knot without reading the label, then takes a small parcel from a nail.' },
+      { label: 'Drink the Kitchen Tonic', detail: '', effect: { kind: 'heal', amount: 17 },
+        outcome: 'This one tastes of nettles. Iven takes the cup back before you can thank him.' },
+    ],
+  },
 ] as const satisfies readonly StoryCurio[];

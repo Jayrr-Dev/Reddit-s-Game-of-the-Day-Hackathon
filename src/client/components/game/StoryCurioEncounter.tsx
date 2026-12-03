@@ -96,6 +96,7 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
     const chain = storyCurioChainEntry(id, undefined, base.conquestVersion ?? 0);
     const region = event?.region ? CAMPAIGN_REGION_NAMES.indexOf(event.region) : 0;
     return { ...base, stop: region >= 0 && (chain || previewChoices.some(choice => choice.effect.kind === 'revealedCard')) ? region * STOPS_PER_REGION + 1 : base.stop,
+      ...(previewChoices.some(choice => choice.ivenBottle === 'consume') && { ivenBottle: 'held' as const }),
       character: { ...base.character, inventory: [...base.character.inventory, ...gearSamples] },
       deck: [...base.deck, ...samples, ...(albumSample ? (['purge', 'clearMind'] as const) : [])],
       ...(isTransfer && { deckImbues: { ...base.deckImbues, [base.deck.length]: [{ gift: { kind: 'keyword', keyword: 'hold' } }] } }),

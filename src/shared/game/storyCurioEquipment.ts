@@ -15,11 +15,12 @@ const RARE_RINGS_V52 = [
 ] as const;
 
 export type CurioEquipmentStake = { minimumRarity?: 'Rare'; allowEquipped?: true };
-export type CurioSalvagePool = 'court' | 'glassworkers' | 'roost' | 'differentSlot';
+export type CurioSalvagePool = 'court' | 'glassworkers' | 'roost' | 'ivenAmulets' | 'differentSlot';
 export type CurioEquipmentSalvage = { kind: 'equipmentSalvage'; pool: CurioSalvagePool; wager?: { chance: 55; miss: string } };
 
 // Seeded tables contain regular, obtainable catalog items only. Keep authored membership fixed.
 const SALVAGE_POOLS_V52 = {
+  ivenAmulets: ['vr-a021', 'vr-a023', 'vr-a025', 'vr-a026', 'vr-a029', 'vr-a031'],
   court: ['vr-r057', 'vr-r060', 'vr-r064', 'vr-r067', 'vr-a030', 'vr-a031'],
   glassworkers: ['vr-r051', 'vr-r056', 'vr-r057', 'vr-r061', 'vr-r066', 'vr-a022', 'vr-a030'],
   roost: ['vr-r040', 'vr-r056', 'vr-r058', 'vr-r065', 'vr-r068', 'vr-a022', 'vr-a023', 'vr-a031'],
