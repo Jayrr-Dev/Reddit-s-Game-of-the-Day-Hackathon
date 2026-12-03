@@ -3,6 +3,9 @@ import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { playAcquisitionSound } from '../../lib/acquisitionAudio';
 import { playShopCoinDrop } from '../../lib/gameAudio';
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { STOPS_PER_REGION } from '../../../shared/game/rules';
+import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
+import { storyCurioChainEntry, storyCurioChainPreviewStages } from '../../../shared/game/storyCurioChains';
 import { createRun, canChooseStoryCurio, storyCurioDeckWagerTargets, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import { getCard } from '../../../shared/game/cards';
 import type { CurioDeckCopy } from '../../../shared/game/storyCurioDeckOperations';
@@ -51,16 +54,30 @@ type Choice = Extract<RunAction, { type: 'storyCurioChoice' }>['choice'];
 export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => void }) {
   const [run, setRun] = useState<RunState>(() => {
     const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION);
-    const wagers = storyCurioFor(id)?.choices.flatMap(choice => choice.destroyCopies ? [choice.destroyCopies] : []) ?? [];
+    const event = storyCurioFor(id);
+    const previewChoices = [...(event?.choices ?? []), ...storyCurioChainPreviewStages(id).flatMap(stage => stage.choices)];
+    const wagers = previewChoices.flatMap(choice => choice.destroyCopies ? [choice.destroyCopies] : []);
     const samples = wagers.some(wager => wager.eligibility === 'epicPlus') ? (['rimePassage', 'thunderheadArrow'] as const)
       : wagers.length ? (['purge', 'clearMind'] as const) : [];
     const bag = startingBag();
-    return { ...base, deck: [...base.deck, ...samples], startingCapacity: capacityTiersForBag(bag, 0, [], curioBagSnapshot(bag)), hp: Math.ceil(base.hp * .55), storyCurioGold: 100, phase: { kind: 'area-camp', explored: 1, storyCurio: { id } } };
+    const chain = storyCurioChainEntry(id, undefined, base.conquestVersion ?? 0);
+    const region = event?.region ? CAMPAIGN_REGION_NAMES.indexOf(event.region) : 0;
+    return { ...base, stop: chain && region >= 0 ? region * STOPS_PER_REGION + 1 : base.stop,
+      deck: [...base.deck, ...samples], startingCapacity: capacityTiersForBag(bag, 0, [], curioBagSnapshot(bag)),
+      hp: Math.ceil(base.hp * .55), storyCurioGold: chain ? 600 : 100,
+      phase: { kind: 'area-camp', explored: 1, storyCurio: { id, ...(chain && { chain }) } } };
   });
   if (run.phase.kind !== 'area-camp' || !run.phase.storyCurio) return null;
   return <StoryCurioEncounter run={run} scene={run.phase.storyCurio} onAction={action => {
-    if (action.type === 'storyCurioChoice' && (action.choice === 'leave' || action.choice === 'continue')) onClose();
-    else setRun(state => runReducer(state, action));
+    if (action.type === 'storyCurioChoice' && action.choice === 'leave') { onClose(); return; }
+    if (action.type === 'storyCurioChoice' && action.choice === 'continue') {
+      const current = run.phase.kind === 'area-camp' && run.phase.storyCurio;
+      const next = current && run.storyCurioChains?.pending.find(pending => pending.chainId === current.chain?.chainId);
+      if (!current || !current.result || !next) { onClose(); return; }
+      // Simulate arrival at the next eligible Curio in this temporary Dev run only.
+      setRun(state => ({ ...state, stop: next.earliestStop, phase: { kind: 'area-camp', explored: 1,
+        storyCurio: { id: next.stageId, chain: { chainId: next.chainId, stageId: next.stageId } } } }));
+    } else setRun(state => runReducer(state, action));
   }}/>;
 }
 

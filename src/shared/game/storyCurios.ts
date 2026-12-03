@@ -32,7 +32,7 @@ export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 
 /** Center only the UI group on the selected horizontal guide. Omit for center. */
 export type StoryCurioUiPosition = 'left' | 'center' | 'right';
 export type StoryCurioSpeaker = { name: string; opening?: string };
-export type StoryCurio = { uiPosition?: StoryCurioUiPosition; speaker?: StoryCurioSpeaker; id: string; title: string; rarity: EventRarity; art: CurioArt; description: string; since?: ConquestVersion; region?: typeof CAMPAIGN_REGION_NAMES[number]; choices: readonly [StoryCurioChoice] | readonly [StoryCurioChoice, StoryCurioChoice] };
+export type StoryCurio = { uiPosition?: StoryCurioUiPosition; speaker?: StoryCurioSpeaker; id: string; title: string; rarity: EventRarity; art: CurioArt; description: string; since?: ConquestVersion; region?: typeof CAMPAIGN_REGION_NAMES[number]; choices: readonly [StoryCurioChoice] | readonly [StoryCurioChoice, StoryCurioChoice] | readonly [StoryCurioChoice, StoryCurioChoice, StoryCurioChoice] };
 const rows = new Map<string, StoryCurio>();
 
 /** Known stakes are public; outcomes appear after commitment. */

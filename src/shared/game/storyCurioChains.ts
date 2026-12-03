@@ -1,6 +1,7 @@
 import type { StoryCurio } from './storyCurios.ts';
+import { SECOND_BASIN_CHAIN } from './storyCurioChainSecondBasin.ts';
 
-/** No authored chains are active until their full reward and eligibility contracts are supported. */
+/** Chains are available only to newly issued runs. */
 export const STORY_CURIO_CHAIN_MIN_VERSION = 52;
 
 export type StoryCurioChainChoice = 0 | 1 | 2;
@@ -22,7 +23,7 @@ export type StoryCurioChains = {
 };
 
 // --- AUTHORING ---
-const definitions: readonly ChainDefinition[] = [];
+const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN];
 export const STORY_CURIO_CHAIN_ENTRIES = definitions.map(chain => chain.entry.event);
 const entries = new Map<string, StoryCurioChainRef>();
 const stages = new Map<string, ChainStage>();
@@ -51,6 +52,12 @@ for (const chain of definitions) {
     stages.set(id, stage);
     stageOwners.set(id, chain.id);
   });
+}
+
+/** Dev-only discovery of choices in the authored scene family, with no run mutations. */
+export function storyCurioChainPreviewStages(entryId: string): readonly StoryCurio[] {
+  const chain = definitions.find(item => item.entry.event.id === entryId);
+  return chain ? chain.followUps.map(stage => stage.event) : [];
 }
 
 /** Look up a defined stage without automatically making it a normal Curio draw. */
