@@ -47,6 +47,8 @@ const TIMED_REWARD_READOUT = {
   bluntDamage: { kind: 'damage', label: 'Blunt Damage', className: 'encounter-readout-damage' },
   bleedDamage: { kind: 'damage', label: 'Bleed damage', className: 'encounter-readout-damage' },
   damageAfterMovement: { kind: 'damage', label: 'damage on the first attack after Movement each turn', className: 'encounter-readout-damage' },
+  iceDamage: { kind: 'damage', label: 'Ice damage', className: 'encounter-readout-damage' },
+  poisonDamage: { kind: 'damage', label: 'Poison damage', className: 'encounter-readout-damage' },
   poisonApplied: { kind: null, label: 'Poison applied', className: 'encounter-readout-guard' },
   accuracy: { kind: null, label: 'Accuracy', className: 'encounter-readout-guard' },
   magicAccuracy: { kind: null, label: 'Magic Accuracy', className: 'encounter-readout-guard' },

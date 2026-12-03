@@ -339,7 +339,7 @@ export const afflictionDamage = (base: number, source?: Combatant, specificPerce
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
   );
-  return Math.floor(scaleStoryCurioAmount((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100, storyCurioModifierPercent(source?.storyCurioFight, 'outgoingDamage')));
+  return Math.floor(scaleStoryCurioAmount((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100, storyCurioModifierPercent(source?.storyCurioFight, 'outgoingDamage') + (status === 'poison' ? storyCurioModifierPercent(source?.storyCurioFight, 'poisonDamage') : 0)));
 };
 
 /**
@@ -371,7 +371,8 @@ function storyCurioDirectDamagePercent(attacker: Combatant, type?: CardType, ele
   const ranged = type === 'range' ? storyCurioModifierPercent(fight, 'rangedDamage') : 0;
   const blunt = type === 'melee' && edge === 'blunt' ? storyCurioModifierPercent(fight, 'bluntDamage') : 0;
   const melee = type === 'melee' ? storyCurioModifierPercent(fight, 'meleeDamage') : 0;
-  return storyCurioModifierPercent(fight, 'outgoingDamage') + magic + ranged + blunt + melee;
+  return storyCurioModifierPercent(fight, 'outgoingDamage') + magic + ranged + blunt + melee +
+    (element === 'ice' ? storyCurioModifierPercent(fight, 'iceDamage') : 0);
 }
 
 export const buffedAttackDamage = (
