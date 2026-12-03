@@ -5,12 +5,21 @@ export const AZRAELS_REMEMBRANCE = 'azraels-remembrance';
 export const FATEWEAVER = 'vr-a035';
 export const UNNAMED_RING = 'unnamed-ring';
 export const FERRYMAN_DUE = 'ferrymans-due';
+export const BELL_OF_THE_UNBOUND = 'bell-of-the-unbound';
 export const SUNCLAY_RING = 'sunclay-ring';
 export const STARTER_AMULET_NAME = "Strung Rabbit's Foot";
 export const STARTER_AMULET_FLAVOR = 'It reeks of hell. Not so lucky for the rabbit.';
 // --- APPROVED EQUIPMENT CATALOG ---
 // Stable IDs are additive; existing starter and shop IDs remain readable.
 export const EQUIPMENT_CATALOG = [
+  {
+    id: BELL_OF_THE_UNBOUND, name: 'Bell of the Unbound', slot: 'amulet', rarity: 'Epic', family: 'Guard',
+    description: 'Start the first turn of each fight with 16 Guard. Reserve Energy capacity reduced by 1 (minimum 0).',
+    bullets: ['Turn 1: 16 Guard', 'Reserve Energy -1'],
+    art: 'starter-strung-rabbits-foot.svg', implemented: true, lootEligible: false,
+    flavor: 'Its clapper has gone. The cage still answers it.',
+    modifiers: [{ kind: 'fightOpeningGuard', value: 16 }, { kind: 'reserveReduction', value: 1 }],
+  },
   {
     id: UNNAMED_RING, name: 'Unnamed Ring', slot: 'ring', rarity: 'Legendary', family: 'Poison',
     description: 'First Poison application each fight adds 5 stacks. Guard received reduced by 20% while worn.',

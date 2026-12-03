@@ -804,7 +804,7 @@ export function healingAmount(
 
 /** Merge run-scoped adjustments on top of equipment and trait values. */
 export function withBorrowedStats(stats: ReturnType<typeof characterBonuses>, bonuses?: BorrowedStats) {
-  if (!bonuses) return stats;
+  if (!bonuses) return { ...stats, retainEnergy: Math.max(0, stats.retainEnergy) };
   for (const key of Object.keys(bonuses)) {
     if (!isBorrowedStat(key, bonuses) || key === 'shieldPercent' || key === 'bleedDamagePercent' || key === 'rushPerTurn' || key === 'movementToll') continue; // Applied only by their individual resolvers.
     const bonus = bonuses[key] ?? 0;
@@ -839,6 +839,7 @@ export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equip
   stats.maxHp += equipmentValue(equipment, 'maxHp');
   stats.startingEnergy = Math.max(0, stats.startingEnergy - equipmentValue(equipment, 'echoFirst'));
   for (const key of ['shieldPercent','meleePercent','meleeFlat','rangePercent','rangeFlat','accuracyPercent','magicPercent','magicFlat','afflictionFlat','afflictionDamagePercent','shieldFlat','healingPercent','startingEnergy','retainEnergy','cardsPerTurn','maxEnergy'] as const) stats[key] += equipmentValue(equipment, key);
+  stats.retainEnergy -= equipmentValue(equipment, 'reserveReduction');
   stats.cardsPerTurn = Math.max(0, stats.cardsPerTurn - bossPassiveTrade(equipment, 'drawPerTurn'));
   return stats;
 }

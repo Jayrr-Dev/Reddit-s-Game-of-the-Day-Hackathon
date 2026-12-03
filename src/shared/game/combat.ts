@@ -70,6 +70,7 @@ import { cardForCombat, cardCost, cardHpPayment, hitsPerPlay, getCard, type Card
 import {
   addGuard,
   addResolvedGuard,
+  addFixedGuard,
   addStatus,
   afflictionAmount,
   elementalStacks,
@@ -221,6 +222,7 @@ import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 // --- SETUP ---
 export type CombatSetup = {
   storyCurioFight?: Combatant['storyCurioFight'];
+  continuationWave?: true;
   storyCurioRushTurnsOpened?: number;
   storyCurioRevive?: true;
   curioDrawOrder?: readonly CurioDeckCopy[];
@@ -342,7 +344,9 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     nextUid: setup.heroIds.length + 1,
     fallen: [],
   };
-  return startPlayerTurn(initial, undefined, undefined, openingCount, !setup.worldCursePreviousWave);
+  const turnOne = startPlayerTurn(initial, undefined, undefined, openingCount, !setup.worldCursePreviousWave);
+  const guard = setup.continuationWave || setup.worldCursePreviousWave ? 0 : equipmentValue(turnOne.player.equipment, 'fightOpeningGuard');
+  return guard && turnOne.player.hp > 0 ? { ...turnOne, player: addFixedGuard(turnOne.player, guard) } : turnOne;
 };
 
 // --- QUERIES ---

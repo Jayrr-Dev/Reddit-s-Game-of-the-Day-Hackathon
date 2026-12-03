@@ -487,6 +487,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(rushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: rushTurnsOpened }),
     ...(orderForFight && { curioDrawOrder: orderForFight }),
     worldCursePreviousWave: previous,
+    ...(area.wave > 0 && { continuationWave: true as const }),
     ...(state.storyCurioRelics?.length && { storyCurioRelics: state.storyCurioRelics }),
     ...(guardReviveSource && { storyCurioGuardReviveSource: guardReviveSource }),
     ...(battle.finish !== 'endless-boss' && state.storyCurioRevive &&

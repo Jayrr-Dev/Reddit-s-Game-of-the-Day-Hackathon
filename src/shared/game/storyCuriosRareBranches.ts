@@ -1,4 +1,5 @@
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION as since } from './conquestAreas.ts';
+import { BELL_OF_THE_UNBOUND } from './equipmentCatalog.ts';
 import type { StoryCurio } from './storyCurios.ts';
 
 export const RARE_BRANCH_CURIOS = [
@@ -201,6 +202,18 @@ export const RARE_BRANCH_CURIOS = [
         outcome: 'The seam opens. Water falls upward for a breath before it finds the dry basin.' },
       { label: 'Plug the Leak', detail: '', effect: { kind: 'heal', amount: 25 },
         outcome: 'The leak slows to a bead. You wet your lips before you press the last stone into place.' },
+    ],
+  },
+  {
+    id: 'epic-global-the-mercy-of-iron', title: 'The Mercy of Iron', rarity: 'Epic', since,
+    art: 'road',
+    description: 'The old cage is open. Someone inside is holding it closed.',
+    choices: [
+      { label: 'Cut the Latch', detail: '', cost: { kind: 'hp', amount: 15 },
+        effect: { kind: 'fixedEquipment', id: BELL_OF_THE_UNBOUND },
+        outcome: 'A bar opens your palm. The hand inside lets go of the cage at last.' },
+      { label: 'Brace the Door', detail: '', effect: { kind: 'heal', amount: 23 },
+        outcome: 'You drive a stone under the door. Nothing stirs until you have bound your hand.' },
     ],
   },
 ] as const satisfies readonly StoryCurio[];
