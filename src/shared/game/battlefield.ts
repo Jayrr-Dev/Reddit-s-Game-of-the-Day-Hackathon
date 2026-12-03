@@ -1081,7 +1081,7 @@ const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
   (effect.kind === 'random' && (effect.baseDamage ?? 0) > 0) ||
   (effect.kind === 'pull' && effect.target !== 'all') ||
   (effect.kind === 'push' && effect.target !== 'all') ||
-  (effect.kind === 'displacement' && effect.target === 'one') ||
+  ((effect.kind === 'displacement' || effect.kind === 'freeze') && effect.target === 'one') ||
   ((effect.kind === 'damage' ||
     effect.kind === 'hex' ||
     effect.kind === 'poison' ||
@@ -1134,6 +1134,7 @@ const SELF_EFFECT_KINDS: ReadonlySet<CardDef['effects'][number]['kind']> =
     'fatigue',
     'heal',
     'cleanse',
+    'removePoison',
     'protect',
     'brace',
     'move',

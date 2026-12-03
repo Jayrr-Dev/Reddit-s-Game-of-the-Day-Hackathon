@@ -18,8 +18,12 @@ export const EVENT_COMMON_UTILITY_CARDS = {
   glasswingFlask: eventUtility('Glasswing Flask', 0, { kind: 'heal', amount: 5, percentMaxHp: true }),
   roostTongs: eventUtility('Roost Tongs', 0, { kind: 'guard', amount: 4 }),
   whiteEmberFlask: eventUtility('White Ember Flask', 0, { kind: 'burn', target: 'one', amount: 3 }),
+  marshCounterdose: eventUtility('Marsh Counterdose', 0, { kind: 'removePoison', amount: 2 }),
+  hailkeepersKnuckle: { ...eventUtility("Hailkeeper's Knuckle", 2, { kind: 'freeze', target: 'one', amount: 1 }), rarity: 'epic', element: 'ice', uses: 3 },
+  foldStar: { ...eventUtility('Fold Star', 1, { kind: 'guard', amount: 16 }), rarity: 'epic', uses: 2, effects: [{ kind: 'guard', amount: 16 }, { kind: 'draw', amount: 1 }] },
 } satisfies Record<string, CardDef>;
 
 export const EVENT_COMMON_UTILITY_CARD_IDS = [
   'reedSickle', 'reedWick', 'thornHusk', 'clayShell', 'glasswingFlask', 'roostTongs', 'whiteEmberFlask',
+  'marshCounterdose', 'hailkeepersKnuckle', 'foldStar',
 ] as const satisfies readonly (keyof typeof EVENT_COMMON_UTILITY_CARDS)[];

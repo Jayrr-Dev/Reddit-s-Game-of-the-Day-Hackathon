@@ -465,7 +465,9 @@ export const describeCardEffect = (
     case 'weaken':
       return describeStatusLine(effect, attacker, target);
     case 'freeze':
-      return 'Freeze ' + effect.amount + ' to all enemies';
+      return 'Freeze ' + effect.amount + (effect.target === 'all' ? ' to all enemies' : '');
+    case 'removePoison':
+      return 'Remove up to ' + effect.amount + ' Poison from yourself';
     case 'frost':
       return effect.fieldWide ? `Frost ${elementalStacks(effect.amount, 'frost', attacker)} to every unit` : describeStatusLine(effect, attacker, target);
     case 'malaise':

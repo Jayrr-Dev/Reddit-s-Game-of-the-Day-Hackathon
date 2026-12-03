@@ -653,7 +653,10 @@ const targetsInPosition = (state: CombatState, cardId: CardId): HeroUnit[] => {
   if (card.effects.some(effect => effect.kind === 'repair')) return [];
   if (hasShuffle(card)) return shuffleTargets(state);
   if (namesLowerHpEnemy(card)) return state.heroes.filter(unit => canNameLowerHpEnemy(state, unit));
-  const heroes = card.keywords.includes('line') ? state.heroes.filter(unit => !isAloft(unit)) : state.heroes;
+  const freezeOne = card.effects.some(effect => effect.kind === 'freeze' && effect.target === 'one');
+  const heroes = state.heroes.filter(unit =>
+    (!card.keywords.includes('line') || !isAloft(unit)) &&
+    (!freezeOne || (unit.hp > 0 && !unit.inReserve && !unit.taxiarchStar)));
   return legalTargets(heroes, targetRuleOf(cardId), card.type,
     card.effects.find(effect => effect.kind === 'push')?.rows ?? 1,
     meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills),
@@ -1581,8 +1584,9 @@ const applyCardEffect = (
     return aim.uid < 0 ? rolled : applyCardEffect(rolled, { ...effect, target: 'one' }, aim.uid, cardDef, play, guardRepeats);
   }
   effect = equipmentEffect(state, effect, cardDef);
-  if (effect.kind === 'freeze') return updateHeroes(state, livingBoardEnemies(state).filter(unit => !unit.taxiarchStar).map(unit => unit.uid),
-    unit => ({ ...unit, frozenTurns: Math.max(unit.frozenTurns ?? 0, effect.amount) }));
+  if (effect.kind === 'freeze') return updateHeroes(state, livingBoardEnemies(state)
+    .filter(unit => !unit.taxiarchStar && (effect.target === 'all' || (unit.uid === targetUid && !isCloaked(unit))))
+    .map(unit => unit.uid), unit => ({ ...unit, frozenTurns: Math.max(unit.frozenTurns ?? 0, effect.amount) }));
   // Snow, like Cryobomb's frost, applies directly without an attack roll.
   if (effect.kind === 'frost' && effect.fieldWide) return {
     ...state,
@@ -1724,6 +1728,11 @@ const applyCardEffect = (
     case 'heal': {
       const flat = state.equipmentResolution?.heal ? 0 : equipmentValue(state.player.equipment, 'heal');
       return { ...state, equipmentResolution: { ...state.equipmentResolution, heal: true }, player: heal(state.player, Math.floor((healEffectBase(effect, state.player.maxHp) + flat) * (equipmentSignatureKinds(state, cardDef).includes('mercySeat') ? .8 : 1))) };
+    }
+    case 'removePoison': {
+      const poison = Math.max(0, state.player.statuses.poison - effect.amount);
+      if (poison === state.player.statuses.poison) return state;
+      return { ...state, player: { ...state.player, statuses: { ...state.player.statuses, poison } } };
     }
     case 'cleanse': {
       const [cleansed, rng] = cleanseOne(state.player, state.rng);

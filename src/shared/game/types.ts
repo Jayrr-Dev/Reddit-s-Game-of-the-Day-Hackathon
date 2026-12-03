@@ -281,7 +281,8 @@ export type BaseCardEffect =
   | { kind: 'cloak'; amount: number }
   | { kind: 'poison'; amount: number; target: CardTarget }
   | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true }
-  | { kind: 'freeze'; amount: number; target: 'all' }
+  | { kind: 'freeze'; amount: number; target: 'all' | 'one' }
+  | { kind: 'removePoison'; amount: number }
   | { kind: 'frost'; amount: number; target: CardTarget; fieldWide?: true }
   | { kind: 'shock'; amount: number; target: CardTarget | 'random'; hits?: number }
   | { kind: 'bleed'; amount: number; target: CardTarget }
@@ -375,7 +376,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'freeze' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'freeze' | 'removePoison' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =
