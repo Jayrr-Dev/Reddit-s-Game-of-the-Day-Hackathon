@@ -2,9 +2,12 @@ import { albumIsFull, isCurioCarryCardId } from './carryCards.ts';
 import { isCardId, isCardInPlay, type CardId } from './cards.ts';
 import type { ShopWallet } from './ringShop.ts';
 
-export type CurioAlbumTransferAction = {
-  type: 'curioAlbumTransfer'; eventId: string; index: number; card: CardId;
-};
+export type CurioAlbumCopy = Readonly<{ index: number; card: CardId }>;
+export type CurioAlbumTransferAction = { type: 'curioAlbumTransfer'; eventId: string } &
+  (CurioAlbumCopy | { copies: readonly CurioAlbumCopy[] });
+
+export const curioAlbumSelectedCopies = (action: CurioAlbumTransferAction): readonly CurioAlbumCopy[] =>
+  'copies' in action ? action.copies : [{ card: action.card, index: action.index }];
 export type CurioAlbumTransferAnchor = {
   action: CurioAlbumTransferAction;
   at: number;
@@ -19,7 +22,14 @@ function object(value: unknown): value is Record<string, unknown> {
 export function isCurioAlbumTransferAction(value: unknown): value is CurioAlbumTransferAction {
   return object(value) && value.type === 'curioAlbumTransfer' &&
     typeof value.eventId === 'string' && /^[a-z0-9-]{1,96}$/.test(value.eventId) &&
-    typeof value.index === 'number' && Number.isSafeInteger(value.index) && value.index >= 0 && isCardId(value.card);
+    ('copies' in value ? !('index' in value) && !('card' in value) && Array.isArray(value.copies) &&
+      value.copies.length >= 1 && value.copies.length <= 3 && value.copies.every(isCurioAlbumCopy) &&
+      new Set(value.copies.map(copy => copy.index)).size === value.copies.length : isCurioAlbumCopy(value));
+}
+
+function isCurioAlbumCopy(value: unknown): value is CurioAlbumCopy {
+  return object(value) && typeof value.index === 'number' && Number.isSafeInteger(value.index) &&
+    value.index >= 0 && isCardId(value.card);
 }
 
 export function readCurioAlbumTransferAnchors(value: unknown): readonly CurioAlbumTransferAnchor[] | undefined {
@@ -38,8 +48,12 @@ export function readCurioAlbumTransferAnchors(value: unknown): readonly CurioAlb
   return anchors;
 }
 
-const sameAction = (left: CurioAlbumTransferAction, right: CurioAlbumTransferAction) =>
-  left.eventId === right.eventId && left.index === right.index && left.card === right.card;
+export function sameCurioAlbumAction(left: CurioAlbumTransferAction, right: CurioAlbumTransferAction) {
+  const leftCopies = curioAlbumSelectedCopies(left);
+  const rightCopies = curioAlbumSelectedCopies(right);
+  return left.eventId === right.eventId && leftCopies.length === rightCopies.length &&
+    leftCopies.every((copy, index) => rightCopies[index]?.index === copy.index && rightCopies[index]?.card === copy.card);
+}
 
 /** No unapproved transfer and no replay fork around a deposit. Recover only the exact last missing action. */
 export function verifyCurioAlbumTransferLog(
@@ -54,7 +68,7 @@ export function verifyCurioAlbumTransferLog(
     if (anchor?.at === i) {
       if (digest(actions.slice(0, i)) !== anchor.digest) return;
       if (i === actions.length && !ending && authorized === anchors.length - 1) return { pending: anchor.action };
-      if (!isCurioAlbumTransferAction(action) || !sameAction(anchor.action, action)) return;
+      if (!isCurioAlbumTransferAction(action) || !sameCurioAlbumAction(anchor.action, action)) return;
       authorized++;
     } else {
       if (object(action) && action.type === 'curioAlbumTransfer') return;
@@ -63,7 +77,8 @@ export function verifyCurioAlbumTransferLog(
   }
 }
 
-export const curioAlbumTransferReceipt = (runId: string, eventId: string) => 'curio-album:' + runId + ':' + eventId;
+export const curioAlbumTransferReceipt = (runId: string, eventId: string, copy = 0) =>
+  'curio-album:' + runId + ':' + eventId + (copy ? ':' + (copy + 1) : '');
 
 /** Append a new receipt only. Existing Album entries are never overwritten, retired, or unsealed here. */
 export function depositCurioAlbumTransfer(

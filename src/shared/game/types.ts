@@ -325,6 +325,8 @@ export type BaseCardEffect =
   /** Reduces what the target does on its next turn. */
   | {
       kind: 'disrupt';
+      /** Draw after this disruption only if the target had a planned move before it. */
+      drawIfIntent?: number;
       amount: number;
       hits?: number;
       target: CardTarget;

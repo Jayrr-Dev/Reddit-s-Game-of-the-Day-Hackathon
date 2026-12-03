@@ -13,4 +13,17 @@ export const ALBUM_CURIOS: readonly StoryCurio[] = [{
       effect: { kind: 'openingGuard', amount: 50, fights: 3 },
       outcome: 'The paper folds into itself. A thin line of ash settles on your shoulders.' },
   ],
+}, {
+  id: 'curio-the-card-altar', title: 'The Card Altar', rarity: 'Epic',
+  since, art: 'ruins',
+  description: 'The grooves in the slab are narrower than the cards.',
+  choices: [
+    { label: 'Make an Offering', detail: 'Choose two cards to lay in the grooves.',
+      destroyCopies: { count: 2, eligibility: 'runOnly' },
+      effect: { kind: 'offeringCard', cards: ['graveGlass', 'paperOath', 'cinderMirror'] },
+      outcome: 'The first leaves turn to ash. Three others rise through the grooves.' },
+    { label: 'Put a Card in the Album', detail: 'Choose a card to keep beyond this run.',
+      cost: { kind: 'gold', amount: 45 }, effect: { kind: 'albumTransfer' },
+      outcome: 'The stone closes around the card, leaving its outline in the dust.' },
+  ],
 }];

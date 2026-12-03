@@ -10,6 +10,7 @@ const DEFAULT_SCENES: Record<StoryCurio['art'], string> = {
   ruins: 'Ancient Ruins', dunes: 'Dune Sea', bridge: 'River Bridge',
 };
 const EVENT_SCENES: Partial<Record<string, string>> = {
+  'curio-the-card-altar': 'Ancient Ruins', 'curio-court-of-empty-chairs': 'Cathedral Nave',
   'curio-a-petition-without-witnesses': 'Cathedral Nave', 'curio-the-blank-docket': 'Mountain Pass',
   'curio-the-blank-docket-service-stair': 'Cathedral Nave',
   'curio-trade-a-few-words': 'Marsh', 'curio-a-deck-for-the-defendant': 'Cathedral Nave',
@@ -46,6 +47,7 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
   'uncommon-gilded-lowlands-sedge-under-glass': 'Marsh',
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
+  'curio-the-card-altar': ['burnTickA', 'remove'],
   'curio-a-petition-without-witnesses': ['remove', 'guardSet'], 'curio-the-blank-docket-service-stair': ['remove'],
   'plan-dominion-escarpment-faultline-crown': ['cervielSeal', 'wellCoin', 'bluntImpact'],
   'plan-dawnfire-basin-the-pyre-that-refused-dawn': ['magicFire', 'remove', 'fireCrashA'],

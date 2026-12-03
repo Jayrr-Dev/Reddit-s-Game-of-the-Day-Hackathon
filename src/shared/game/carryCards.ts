@@ -68,7 +68,7 @@ const isTestShopReceipt = (id: string) => id.startsWith('test-shop:') && isShopS
 export const isTestCarryCardId = (id: string): boolean => /^test:[0-3]$/.test(id) || isTestShopReceipt(id) || isPandoraCarryId(id, 'test-pandora');
 
 export const isCurioCarryCardId = (value: unknown): boolean => typeof value === 'string' &&
-  /^curio-album:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}:[a-z0-9-]{1,96}$/.test(value);
+  /^curio-album:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}:[a-z0-9-]{1,96}(?::[23])?$/.test(value);
 
 export const isCarryCardId = (value: unknown): value is string => typeof value === 'string' &&
   ((value.startsWith('shop:') && isShopStockKey(value.slice(5))) || /^(?:hell|boss-recovery|hex-box):[a-f0-9-]{36}$/.test(value) ||

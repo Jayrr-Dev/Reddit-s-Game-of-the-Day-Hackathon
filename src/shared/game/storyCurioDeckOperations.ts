@@ -61,12 +61,12 @@ export function prepareCurioDeckDestruction(
 }
 
 /** A transfer is not a destruction or an Album retirement. Never transfer an existing Album copy. */
-export function prepareCurioAlbumDeckRemoval(state: RunState, copy: CurioDeckCopy, minimumDeck: number,
+export function prepareCurioAlbumDeckRemoval(state: RunState, copies: readonly CurioDeckCopy[], minimumDeck: number,
   isProtected: (card: CardId, index: number) => boolean): Omit<CurioDeckDestruction,
     'consumedAlbumUtilitySlots' | 'capacityCardWork' | 'capacityCardsDestroyed'> | undefined {
-  if (!Number.isSafeInteger(minimumDeck) || minimumDeck < 1 || state.deck.length - 1 < minimumDeck ||
-      state.albumUtilitySlots?.[copy.index] !== undefined || !isCardInPlay(copy.card)) return;
-  const prepared = prepareCurioDeckDestruction(state, [copy], 1, (card, index) => !isProtected(card, index));
+  if (!Number.isSafeInteger(minimumDeck) || minimumDeck < 1 || state.deck.length - copies.length < minimumDeck ||
+      copies.some(copy => state.albumUtilitySlots?.[copy.index] !== undefined || !isCardInPlay(copy.card))) return;
+  const prepared = prepareCurioDeckDestruction(state, copies, copies.length, (card, index) => !isProtected(card, index));
   if (!prepared) return;
   const { consumedAlbumUtilitySlots: _slots, capacityCardWork: _work, capacityCardsDestroyed: _destroyed, ...moving } = prepared;
   return moving;

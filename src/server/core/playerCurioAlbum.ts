@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { redis } from '@devvit/web/server';
-import { curioAlbumTransferReceipt, depositCurioAlbumTransfer, readCurioAlbumTransferAnchors,
+import { curioAlbumSelectedCopies, sameCurioAlbumAction, curioAlbumTransferReceipt, depositCurioAlbumTransfer, readCurioAlbumTransferAnchors,
   verifyCurioAlbumTransferLog, isCurioAlbumTransferAction, type CurioAlbumTransferAction } from '../../shared/game/storyCurioAlbumTransfer';
 import { MAX_RUN_ACTIONS } from '../../shared/game/rules';
 import { readShopWallet } from '../../shared/game/ringShop';
@@ -41,13 +41,15 @@ export async function commitCurioAlbumTransfer(
       if (!anchors) return;
       const verified = verifyCurioAlbumTransferLog(actions, anchors, curioAlbumActionDigest);
       if (!verified) return;
-      if (verified.pending) return verified.pending.eventId === requested.eventId &&
-        verified.pending.index === requested.index && verified.pending.card === requested.card ? verified.pending : undefined;
+      if (verified.pending) return sameCurioAlbumAction(verified.pending, requested) ? verified.pending : undefined;
       if (anchors.length >= 64 || anchors.some(anchor => anchor.action.eventId === requested.eventId) ||
           !await authorize(trusted)) return;
-      const next = depositCurioAlbumTransfer(readShopWallet(rawWallet),
-        curioAlbumTransferReceipt(runId, requested.eventId), requested.card);
-      if (!next) return;
+      let next = readShopWallet(rawWallet);
+      for (const [index, copy] of curioAlbumSelectedCopies(requested).entries()) {
+        const appended = depositCurioAlbumTransfer(next, curioAlbumTransferReceipt(runId, requested.eventId, index), copy.card);
+        if (!appended) return;
+        next = appended;
+      }
       await tx.multi();
       active = true;
       await tx.set(shop, JSON.stringify(next));

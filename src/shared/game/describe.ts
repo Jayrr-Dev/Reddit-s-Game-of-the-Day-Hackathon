@@ -519,7 +519,7 @@ export const describeCardEffect = (
     case 'dispel':
       return `Dispel ${effect.amount}${areaWord(effect.target)}`;
     case 'disrupt':
-      return `Disrupt ${effect.amount + (attacker?.legacyCombatSkills ? 0 : disruptBonusOf(attacker?.skillPicks))}${areaWord(effect.target)}`;
+      return `Disrupt ${effect.amount + (attacker?.legacyCombatSkills ? 0 : disruptBonusOf(attacker?.skillPicks))}${areaWord(effect.target)}` + (effect.drawIfIntent ? `\nDraw ${effect.drawIfIntent} if the target had an active intent.` : '');
     case 'protect':
       return `Protection ${tierNumeral(effect.tier ?? (attacker?.statuses.protection ?? 0) + 1)}`;
     case 'buff':

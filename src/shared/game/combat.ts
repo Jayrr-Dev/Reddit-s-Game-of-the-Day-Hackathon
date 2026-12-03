@@ -1789,6 +1789,8 @@ const applyCardEffect = (
     case 'dispel':
     case 'disrupt': {
       const targets = new Set(resolveTargets(state, effect.target, targetUid, cardDef.type));
+      const drawIfIntent = effect.kind === 'disrupt' && effect.drawIfIntent && state.heroes.some(unit =>
+        targets.has(unit.uid) && unit.hp > 0 && plannedHeroMove(unit, state.heroes, state.fieldObjects)) ? effect.drawIfIntent : 0;
       let rng = state.rng;
       const heroes = state.heroes.map(unit => {
         if (!targets.has(unit.uid)) return unit;
@@ -1803,7 +1805,8 @@ const applyCardEffect = (
         rng = next;
         return markDispel(reduced);
       });
-      return { ...state, heroes, rng };
+      const resolved = { ...state, heroes, rng };
+      return drawIfIntent ? drawCards(resolved, drawIfIntent) : resolved;
     }
     case 'shuffle':
       return state; // The selected pair is handled together in cardBeats.
