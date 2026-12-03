@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { playShopCoinDrop } from '../../lib/gameAudio';
-import { REGIONAL_SLATE_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { NEXT_REGIONAL_CURIOS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { createRun, canChooseStoryCurio, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL, type StoryCurio } from '../../../shared/game/storyCurios';
 import { SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
@@ -37,7 +37,7 @@ type Choice = Extract<RunAction, { type: 'storyCurioChoice' }>['choice'];
 /** Dev sees the same presentation and real reducer, but never touches a saved run. */
 export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => void }) {
   const [run, setRun] = useState<RunState>(() => {
-    const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, REGIONAL_SLATE_CONQUEST_VERSION);
+    const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, NEXT_REGIONAL_CURIOS_CONQUEST_VERSION);
     return { ...base, hp: Math.ceil(base.hp * .55), storyCurioGold: 100, phase: { kind: 'area-camp', explored: 1, storyCurio: { id } } };
   });
   if (run.phase.kind !== 'area-camp' || !run.phase.storyCurio) return null;

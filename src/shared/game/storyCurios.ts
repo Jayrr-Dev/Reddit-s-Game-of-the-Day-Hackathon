@@ -5,8 +5,10 @@ import { STORY_CURIO_GROUP_4 } from './storyCuriosData4.ts';
 import { STORY_CURIO_GROUP_5 } from './storyCuriosData5.ts';
 import { MORAL_CURIOS } from './storyCuriosMoral.ts';
 import { REGIONAL_SLATE_CURIOS } from './storyCuriosRegionalRollout.ts';
+import { REGIONAL_COMMON_NEXT_CURIOS } from './storyCuriosRegionalCommonNext.ts';
+import { REGIONAL_UNCOMMON_NEXT_CURIOS } from './storyCuriosRegionalUncommonNext.ts';
 import type { CardId } from './cards.ts';
-import { REGIONAL_SLATE_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
+import { NEXT_REGIONAL_CURIOS_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import type { WorldCurseType } from './worldCurses.ts';
 import type { EventRarity } from './eventRarity.ts';
 import type { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
@@ -61,7 +63,7 @@ const CURSED_CHOICES: Readonly<Partial<Record<string, StoryCurioChoice>>> = {
 };
 
 /** Existing replays retain their original two option indices. */
-export function storyCurioChoices(event: StoryCurio, version: number = REGIONAL_SLATE_CONQUEST_VERSION): readonly StoryCurioChoice[] {
+export function storyCurioChoices(event: StoryCurio, version: number = NEXT_REGIONAL_CURIOS_CONQUEST_VERSION): readonly StoryCurioChoice[] {
   if (event.since !== undefined && version < event.since) return [];
   const added = version >= STORY_CURIO_PACT_CONQUEST_VERSION ? CURSED_CHOICES[event.id] : undefined;
   return added ? [...event.choices, added] : event.choices;
@@ -70,7 +72,7 @@ export function storyCurioChoices(event: StoryCurio, version: number = REGIONAL_
 /** Round HP costs consistently for preview and Story. */
 export const storyCurioHpCost = (maxHp: number, amount: number) => Math.max(1, Math.ceil(maxHp * amount / 100));
 
-export const STORY_CURIOS: readonly StoryCurio[] = [...STORY_CURIO_GROUP_1, ...STORY_CURIO_GROUP_2, ...STORY_CURIO_GROUP_3, ...STORY_CURIO_GROUP_4, ...STORY_CURIO_GROUP_5, ...MORAL_CURIOS, ...REGIONAL_SLATE_CURIOS];
+export const STORY_CURIOS: readonly StoryCurio[] = [...STORY_CURIO_GROUP_1, ...STORY_CURIO_GROUP_2, ...STORY_CURIO_GROUP_3, ...STORY_CURIO_GROUP_4, ...STORY_CURIO_GROUP_5, ...MORAL_CURIOS, ...REGIONAL_SLATE_CURIOS, ...REGIONAL_COMMON_NEXT_CURIOS, ...REGIONAL_UNCOMMON_NEXT_CURIOS];
 for (const entry of STORY_CURIOS) rows.set(entry.id, entry);
 /** Look up an encounter by stable ID. */
 export const storyCurioFor = (id: string) => rows.get(id);

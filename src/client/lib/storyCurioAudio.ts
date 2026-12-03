@@ -12,6 +12,10 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
   'curio-the-water-vein': 'Oasis', 'curio-the-porters-rest': 'Mountain Pass',
   'curio-alms-below-the-gate': 'Cathedral Nave', 'curio-rain-at-the-petition-door': 'Monastery',
   'curio-the-still-kiln': 'Dwarf Forge Hall', 'curio-the-folded-fleece': 'Starfall Plateau',
+  'curio-the-lock-tenders-supper': 'Old Aqueduct', 'curio-the-mittens-are-fighting': 'Snowfield',
+  'curio-the-eels-trial': 'Marsh', 'uncommon-threefold-reach-the-third-witness': 'Cathedral Nave',
+  'uncommon-threefold-reach-a-bench-for-the-unnamed': 'Monastery',
+  'uncommon-astral-highlands-wool-on-the-north-wind': 'Starfall Plateau',
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'curio-the-stone-brake': ['forgeHammer', undefined],
