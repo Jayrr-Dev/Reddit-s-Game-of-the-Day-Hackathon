@@ -21,13 +21,14 @@ import { REGIONAL_SIMPLE_BATCH6_CURIOS } from './storyCuriosRegionalSimpleBatch6
 import { REGIONAL_NPC_NEXT_CURIOS } from './storyCuriosRegionalNpcNext.ts';
 import type { StoryCurioModifierDuration, StoryCurioModifierStat } from './storyCurioTimedModifiers.ts';
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
+import type { CurioWorldItemGrant } from './storyCurioWorldItems.ts';
 import type { WorldCurseType } from './worldCurses.ts';
 import type { EventRarity } from './eventRarity.ts';
 import type { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 
 type CurioArt = 'snow' | 'forest' | 'highlands' | 'roadside' | 'starfall' | 'summit' | 'cathedral' | 'ruins' | 'dunes';
 export type CurioCost = { kind: 'gold' | 'hp'; amount: number };
-export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 'none' } | { kind: 'timedModifier'; stat: Exclude<StoryCurioModifierStat, 'damageAfterMovement'>; percent: number; duration: StoryCurioModifierDuration } | { kind: 'card'; card: CardId } | { kind: 'utilityCard'; rarity: 'common' | 'uncommon' } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; destroyCopies?: { count: 1; eligibility: 'nonstarter' }; cost?: CurioCost; curseFamily?: WorldCurseType };
+export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 'none' } | ({ kind: 'worldItem' } & CurioWorldItemGrant) | { kind: 'timedModifier'; stat: Exclude<StoryCurioModifierStat, 'damageAfterMovement'>; percent: number; duration: StoryCurioModifierDuration } | { kind: 'card'; card: CardId } | { kind: 'utilityCard'; rarity: 'common' | 'uncommon' } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; destroyCopies?: { count: 1; eligibility: 'nonstarter' }; cost?: CurioCost; curseFamily?: WorldCurseType };
 /** Center only the UI group on the selected horizontal guide. Omit for center. */
 export type StoryCurioUiPosition = 'left' | 'center' | 'right';
 export type StoryCurioSpeaker = { name: string; opening?: string };

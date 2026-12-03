@@ -30,7 +30,8 @@ export function envyQuestVisit(run: RunState): EnvyVisit | undefined {
     if (poisonCards(run).filter(id => !envyQuest.acceptedWith?.includes(id)).length >= 2) return { kind: 'turnIn', visit };
     return;
   }
-  const tomes = (run.startingTomes ?? 0) + (run.worldShopPurchases ?? []).filter(id => id === RESPEC_ITEM).length;
+  const tomes = (run.startingTomes ?? 0) + (run.worldShopPurchases ?? []).filter(id => id === RESPEC_ITEM).length +
+    (run.storyCurioWorldItems ?? []).reduce((sum, find) => sum + (find.item === RESPEC_ITEM ? find.quantity : 0), 0);
   if (tomes >= ENVY_TOME_REQUIREMENT) return { kind: 'offer', visit };
 }
 

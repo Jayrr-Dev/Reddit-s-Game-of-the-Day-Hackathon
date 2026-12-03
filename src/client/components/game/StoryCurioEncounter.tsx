@@ -20,6 +20,9 @@ import dunes from '../../assets/terrain/dune-sea.webp';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
 import { EventCurseSeal, EventGainOverlay, type EventGain } from './EventGainOverlay';
 import { playStoryCurioActionCue, useStoryCurioAudio } from '../../lib/storyCurioAudio';
+import { capacityTiersForBag, curioBagSnapshot } from '../../../shared/game/capacityUpgrades';
+import { getItem, startingBag } from '../../../shared/game/items';
+import { Glyph } from '../ui/Glyph';
 import { GoldAmount } from './GoldAmount';
 import { CardView } from './CardView';
 import { worldCurseFor } from '../../../shared/game/worldCurses';
@@ -49,7 +52,8 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
   const [run, setRun] = useState<RunState>(() => {
     const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION);
     const samples = storyCurioFor(id)?.choices.some(choice => choice.destroyCopies) ? (['purge', 'clearMind'] as const) : [];
-    return { ...base, deck: [...base.deck, ...samples], hp: Math.ceil(base.hp * .55), storyCurioGold: 100, phase: { kind: 'area-camp', explored: 1, storyCurio: { id } } };
+    const bag = startingBag();
+    return { ...base, deck: [...base.deck, ...samples], startingCapacity: capacityTiersForBag(bag, 0, [], curioBagSnapshot(bag)), hp: Math.ceil(base.hp * .55), storyCurioGold: 100, phase: { kind: 'area-camp', explored: 1, storyCurio: { id } } };
   });
   if (run.phase.kind !== 'area-camp' || !run.phase.storyCurio) return null;
   return <StoryCurioEncounter run={run} scene={run.phase.storyCurio} onAction={action => {
@@ -64,6 +68,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const result = scene.result;
   const goldGained = result?.gold ?? 0;
   const previousGold = useRef(goldGained);
+  const previousItem = useRef(result?.worldItem);
   useEffect(() => {
     const gained = previousGold.current <= 0 && goldGained > 0;
     previousGold.current = goldGained;
@@ -73,10 +78,13 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   useStoryCurioAudio(event);
   const playedResult = useRef<typeof result | null>(null);
   useEffect(() => {
-    if (!result || playedResult.current === result) return;
+    if (!result) { previousItem.current = undefined; return; }
+    if (playedResult.current === result) return;
     playedResult.current = result;
     playStoryCurioActionCue(scene.id, result.choice);
-    if (result.card && event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind === 'utilityCard') {
+    const itemGained = !!result.worldItem && !previousItem.current;
+    previousItem.current = result.worldItem;
+    if (itemGained || (result.card && event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind === 'utilityCard')) {
       playAcquisitionSound();
     }
   }, [event, result, run.conquestVersion, scene.id]);
@@ -84,6 +92,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const choices = storyCurioChoices(event, run.conquestVersion ?? 0);
   const curse = worldCurseFor(result?.curse);
   const blessedFights = run.shrineBlessedFights ?? 0;
+  const worldItem = result?.worldItem;
+  const item = worldItem && getItem(worldItem.item);
   const timed = result?.timedModifier;
   const timedReadout = timed && TIMED_REWARD_READOUT[timed.stat];
   const selection = !result && picker?.id === scene.id ? picker : undefined;
@@ -99,6 +109,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       <span>{selection ? 'Choose one card to destroy. This cannot be undone.' : result ? choices[result.choice]?.outcome : event.speaker?.opening
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : event.description}
+        {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
         {result && result.gold > 0 && <> You gain <em><GoldAmount amount={result.gold}/></em>.</>}
         {result && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}

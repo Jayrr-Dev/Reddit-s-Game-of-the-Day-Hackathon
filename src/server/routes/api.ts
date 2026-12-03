@@ -9,7 +9,7 @@ import { isPlayerBuild } from '../../shared/game/playerBuild';
 import { getBuild, writePlayerBuild } from '../core/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
 import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, BATTLE_DROPS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
-import { capacityTiersForBag, carrySlotsForBag, isCapacityUpgrade, readCapacityTiers } from '../../shared/game/capacityUpgrades';
+import { capacityTiersForBag, curioBagSnapshot, carrySlotsForBag, isCapacityUpgrade, readCapacityTiers } from '../../shared/game/capacityUpgrades';
 import { capacityQuestDrops } from '../../shared/game/capacityQuests';
 import { trainingRingProgress } from '../../shared/game/character';
 import { creditEndlessEarnings, startEndlessRewards } from '../core/endlessEarnings';
@@ -21,6 +21,7 @@ import { discardPlayerItem, getItems, offerApple, recordAppleFinds, spendPlayerI
 import { closeHexBoxRun, hexBoxActionDigest, payHexBox } from '../core/playerHexBox';
 import { hexBoxLogAllowed, isHexBoxApproval, pendingHexSeal } from '../../shared/game/hexBox';
 import { shinigamiAppleReceipt } from '../../shared/game/shinigami';
+import { storyCurioWorldItemReceipts } from '../../shared/game/storyCurioWorldItems';
 import { getItem, HEX_BOX, isItemId, isShopApple, isWorldKey, itemQuantity, RESPEC_ITEM, SHOP_APPLE } from '../../shared/game/items';
 import { Hono, type Context } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
@@ -298,14 +299,14 @@ api.post('/run/start', async (c) => {
     if (!userId) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false });
     const body: unknown = await c.req.json().catch(() => null);
     const day = getCurrentPostDailyKey();
-    const [{ wins, xpStartWins, bonusXp, shopRings, activeQuestlines }, build, unlocks, bag] = await Promise.all([readPlayerProgress(userId), getBuild(userId), getUnlocks(userId), getItems(userId)]);
+    const [{ wins, xpStartWins, bonusXp, shopRings, activeQuestlines, carryCards }, build, unlocks, bag] = await Promise.all([readPlayerProgress(userId), getBuild(userId), getUnlocks(userId), getItems(userId)]);
     const record = body && typeof body === 'object' ? body as Record<string, unknown> : {};
     const requested = record.bringCards ?? (record.bringCard === undefined ? [] : [record.bringCard]);
     if (!isCarrySelection(requested) || requested.length > carrySlotsForBag(bag)) return jsonError(c, 400, 'Invalid card selection');
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits, curioBagSnapshot(bag, carryCards, build.bag)), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
     if (requested.length) return jsonError(c, 400, 'One or more packed cards are unavailable or do not fit this deck. Pick again.');
@@ -361,6 +362,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     ...(!testVisit || !risingBattleDrops ? victoryItemReceipts(runId, run.goldVictories, risingBattleDrops) : []),
     ...(!testVisit && run.shinigamiTradedApple ? [shinigamiAppleReceipt(runId)] : []),
     ...(!testVisit ? capacityQuestDrops(run) : []),
+    ...(!testVisit ? storyCurioWorldItemReceipts(runId, run) : []),
     ...(run.worldShopPurchases ?? []).map((item, index) => ({ id: runId + ':world-shop:' + index, item })),
     ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
   ]);
