@@ -8,6 +8,10 @@ const DEFAULT_SCENES: Record<StoryCurio['art'], string> = {
   ruins: 'Ancient Ruins', dunes: 'Dune Sea',
 };
 const EVENT_SCENES: Partial<Record<string, string>> = {
+  'rare-glacier-march-cargo-without-waking': 'Frozen Lake',
+  'rare-dawnfire-basin-the-pilgrims-receipt': 'Dune Sea',
+  'rare-twin-eclipse-range-the-stair-is-optional': 'Mountain Pass',
+  'rare-global-the-toll-of-names': 'River Bridge',
   'uncommon-gilded-lowlands-a-rent-for-the-rain': 'Old Aqueduct',
   'uncommon-gilded-lowlands-one-dry-sleeve': 'Marsh',
   'uncommon-glacier-march-the-empty-yoke': 'Snowfield',

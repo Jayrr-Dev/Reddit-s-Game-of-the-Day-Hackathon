@@ -9,6 +9,7 @@ import { REGIONAL_COMMON_NEXT_CURIOS } from './storyCuriosRegionalCommonNext.ts'
 import { REGIONAL_UNCOMMON_NEXT_CURIOS } from './storyCuriosRegionalUncommonNext.ts';
 import { FILTERED_LOWLANDS_CURIOS, SEDGE_UNDER_GLASS } from './storyCuriosFilteredLowlands.ts';
 import { DECK_WAGER_CURIOS } from './storyCuriosDeckWagers.ts';
+import { RARE_BRANCH_CURIOS } from './storyCuriosRareBranches.ts';
 import type { CardId } from './cards.ts';
 import { STORY_CURIO_CHAIN_ENTRIES, storyCurioChainStageEvent } from './storyCurioChains.ts';
 import { STORY_CURIO_TIMED_WAVE } from './storyCuriosTimedWave.ts';
@@ -32,7 +33,7 @@ export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 
 /** Center only the UI group on the selected horizontal guide. Omit for center. */
 export type StoryCurioUiPosition = 'left' | 'center' | 'right';
 export type StoryCurioSpeaker = { name: string; opening?: string };
-export type StoryCurio = { uiPosition?: StoryCurioUiPosition; speaker?: StoryCurioSpeaker; id: string; title: string; rarity: EventRarity; art: CurioArt; description: string; since?: ConquestVersion; region?: typeof CAMPAIGN_REGION_NAMES[number]; choices: readonly [StoryCurioChoice] | readonly [StoryCurioChoice, StoryCurioChoice] | readonly [StoryCurioChoice, StoryCurioChoice, StoryCurioChoice] };
+export type StoryCurio = { siteName?: string; outsideFinale?: true; uiPosition?: StoryCurioUiPosition; speaker?: StoryCurioSpeaker; id: string; title: string; rarity: EventRarity; art: CurioArt; description: string; since?: ConquestVersion; region?: typeof CAMPAIGN_REGION_NAMES[number]; choices: readonly [StoryCurioChoice] | readonly [StoryCurioChoice, StoryCurioChoice] | readonly [StoryCurioChoice, StoryCurioChoice, StoryCurioChoice] };
 const rows = new Map<string, StoryCurio>();
 
 /** Known stakes are public; outcomes appear after commitment. */
@@ -88,7 +89,7 @@ export function storyCurioChoices(event: StoryCurio, version: number = STORY_CUR
 /** Round HP costs consistently for preview and Story. */
 export const storyCurioHpCost = (maxHp: number, amount: number) => Math.max(1, Math.ceil(maxHp * amount / 100));
 
-export const STORY_CURIOS: readonly StoryCurio[] = [...STORY_CURIO_GROUP_1, ...STORY_CURIO_GROUP_2, ...STORY_CURIO_GROUP_3, ...STORY_CURIO_GROUP_4, ...STORY_CURIO_GROUP_5, ...MORAL_CURIOS, ...REGIONAL_SLATE_CURIOS, ...REGIONAL_COMMON_NEXT_CURIOS, ...REGIONAL_UNCOMMON_NEXT_CURIOS, ...STORY_CURIO_TIMED_WAVE, ...FILTERED_LOWLANDS_CURIOS, SEDGE_UNDER_GLASS, ...REGIONAL_SIMPLE_NEXT_CURIOS, ...REGIONAL_SIMPLE_BATCH2_CURIOS, ...REGIONAL_SIMPLE_BATCH3_CURIOS, ...REGIONAL_SIMPLE_BATCH4_CURIOS, ...REGIONAL_SIMPLE_BATCH5_CURIOS, ...REGIONAL_SIMPLE_BATCH6_CURIOS, ...REGIONAL_NPC_NEXT_CURIOS, ...DECK_WAGER_CURIOS, ...STORY_CURIO_CHAIN_ENTRIES];
+export const STORY_CURIOS: readonly StoryCurio[] = [...STORY_CURIO_GROUP_1, ...STORY_CURIO_GROUP_2, ...STORY_CURIO_GROUP_3, ...STORY_CURIO_GROUP_4, ...STORY_CURIO_GROUP_5, ...MORAL_CURIOS, ...REGIONAL_SLATE_CURIOS, ...REGIONAL_COMMON_NEXT_CURIOS, ...REGIONAL_UNCOMMON_NEXT_CURIOS, ...STORY_CURIO_TIMED_WAVE, ...FILTERED_LOWLANDS_CURIOS, SEDGE_UNDER_GLASS, ...REGIONAL_SIMPLE_NEXT_CURIOS, ...REGIONAL_SIMPLE_BATCH2_CURIOS, ...REGIONAL_SIMPLE_BATCH3_CURIOS, ...REGIONAL_SIMPLE_BATCH4_CURIOS, ...REGIONAL_SIMPLE_BATCH5_CURIOS, ...REGIONAL_SIMPLE_BATCH6_CURIOS, ...REGIONAL_NPC_NEXT_CURIOS, ...DECK_WAGER_CURIOS, ...RARE_BRANCH_CURIOS, ...STORY_CURIO_CHAIN_ENTRIES];
 for (const entry of STORY_CURIOS) rows.set(entry.id, entry);
 /** Look up an encounter by stable ID. */
 export const storyCurioFor = (id: string) => rows.get(id) ?? storyCurioChainStageEvent(id);

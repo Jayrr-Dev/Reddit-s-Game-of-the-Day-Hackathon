@@ -1268,7 +1268,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const risingRarity = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION;
     const rarityMisses = state.eventRarityMisses ?? NO_RARITY_MISSES;
     const curioContext = {
-        site: area.site, ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true as const }),
+        site: area.site, finaleSite: area.site.kind === 'capital' && isLastRegion(state.stop), ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true as const }),
         regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region),
         ...(state.conquestVersion && { version: state.conquestVersion }),
         ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true as const }),
