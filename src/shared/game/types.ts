@@ -139,6 +139,8 @@ export type Combatant = {
   borrowedStats?: import('./borrowedPowers.ts').BorrowedStats;
   worldCurse?: import('./worldCurses.ts').WorldCurseRules;
   worldCurseSavedLife?: true;
+  /** Active for a Story Curio's one-use 50% lethal-hit blessing. */
+  storyCurioRevive?: 'armed' | 'spent';
   traits?: Traits;
   traitNodes?: TraitNodes;
   /** The villain's skill tree ranks (see skills.ts SKILL_EFFECTS). */

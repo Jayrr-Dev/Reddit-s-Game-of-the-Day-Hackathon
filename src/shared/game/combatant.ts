@@ -415,6 +415,9 @@ function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {
   if (before.hp > 0 && after.hp <= 0 && before.equipment && equipmentValue(before.equipment, 'lastBreath')) {
     return { ...after, hp: 1, equipment: breakEquipment(before.equipment, 'vr-a032'), equipmentDrawPending: (after.equipmentDrawPending ?? 0) + 2 };
   }
+  if (before.hp > 0 && after.hp <= 0 && before.storyCurioRevive === 'armed' && !before.worldCurse?.survive) {
+    return { ...after, hp: Math.max(1, Math.ceil(after.maxHp / 2)), storyCurioRevive: 'spent' };
+  }
   if (after.hp >= before.hp || !('heroId' in before) || before.heroId !== 'archangelMikhael') return after;
   const spearPhase = 'phase' in before && before.phase === 2;
   if (spearPhase && after.hp === 0) return after;
