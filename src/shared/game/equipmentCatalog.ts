@@ -3,12 +3,21 @@ import type { Equipment } from './character.ts';
 
 export const AZRAELS_REMEMBRANCE = 'azraels-remembrance';
 export const FATEWEAVER = 'vr-a035';
+export const FERRYMAN_DUE = 'ferrymans-due';
 export const SUNCLAY_RING = 'sunclay-ring';
 export const STARTER_AMULET_NAME = "Strung Rabbit's Foot";
 export const STARTER_AMULET_FLAVOR = 'It reeks of hell. Not so lucky for the rabbit.';
 // --- APPROVED EQUIPMENT CATALOG ---
 // Stable IDs are additive; existing starter and shop IDs remain readable.
 export const EQUIPMENT_CATALOG = [
+  {
+    id: FERRYMAN_DUE, name: "Ferryman's Due", slot: 'ring', rarity: 'Legendary', family: 'Reserve Energy',
+    description: 'Begin turn one of each fight with 1 Reserve Energy. Healing received reduced by 20% while worn.',
+    bullets: ['Turn 1: Reserve Energy +1', 'Healing Received -20%'],
+    art: 'vr-r065-pilgrims-turn.svg', implemented: true, lootEligible: false,
+    flavor: 'The inside of the ring is stamped PAID. No name follows.',
+    modifiers: [{ kind: 'fightOpeningReserve', value: 1 }, { kind: 'healingReductionPercent', value: 20 }],
+  },
   {
     id: SUNCLAY_RING, name: 'Sunclay Ring', slot: 'ring', rarity: 'Legendary', family: 'Guard',
     description: 'After the first HP damage you take each fight, gain 25 Guard. Direct attack damage reduced by 20%.',

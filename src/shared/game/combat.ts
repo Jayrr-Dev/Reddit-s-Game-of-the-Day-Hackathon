@@ -318,7 +318,8 @@ export const startCombat = (setup: CombatSetup): CombatState => {
       setup.formation
     ),
     energy: 0,
-    reserve: 0,
+    // Opening reserve is available before the first refill; it is not a refill bonus.
+    reserve: setup.worldCursePreviousWave ? 0 : equipmentValue(setup.equipment, 'fightOpeningReserve'),
     hand: [],
     drawPile,
     discardPile: [],
