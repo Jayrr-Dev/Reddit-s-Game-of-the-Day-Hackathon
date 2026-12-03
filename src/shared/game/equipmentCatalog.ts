@@ -7,6 +7,7 @@ export const UNNAMED_RING = 'unnamed-ring';
 export const FERRYMAN_DUE = 'ferrymans-due';
 export const BELL_OF_THE_UNBOUND = 'bell-of-the-unbound';
 export const SUNCLAY_RING = 'sunclay-ring';
+export const CRUCIBLE_MITT = 'crucible-mitt';
 export const STARTER_AMULET_NAME = "Strung Rabbit's Foot";
 export const STARTER_AMULET_FLAVOR = 'It reeks of hell. Not so lucky for the rabbit.';
 // --- APPROVED EQUIPMENT CATALOG ---
@@ -19,6 +20,13 @@ export const EQUIPMENT_CATALOG = [
     art: 'starter-strung-rabbits-foot.svg', implemented: true, lootEligible: false,
     flavor: 'Its clapper has gone. The cage still answers it.',
     modifiers: [{ kind: 'fightOpeningGuard', value: 16 }, { kind: 'reserveReduction', value: 1 }],
+  }, {
+    id: CRUCIBLE_MITT, name: 'Crucible Mitt', slot: 'amulet', rarity: 'Epic', family: 'Blunt',
+    description: 'First successful Blunt hit each fight grants 18 Guard. Healing received during combat is reduced by 10% while equipped.',
+    bullets: ['First successful Blunt hit each fight: Guard +18', 'Combat Healing Received -10%'],
+    art: 'vr-r023-rivet.svg', implemented: true, lootEligible: false,
+    flavor: 'The glove holds a handprint that never cools.',
+    modifiers: [{ kind: 'crucibleFirstBluntGuard', value: 18 }, { kind: 'combatHealingReductionPercent', value: 10 }],
   },
   {
     id: UNNAMED_RING, name: 'Unnamed Ring', slot: 'ring', rarity: 'Legendary', family: 'Poison',

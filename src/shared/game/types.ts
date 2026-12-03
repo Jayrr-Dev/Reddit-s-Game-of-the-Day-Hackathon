@@ -145,6 +145,9 @@ export type Combatant = {
   coalOathSpent?: true;
   sunclayGuardSpent?: true;
   unnamedRingSpent?: true;
+  crucibleMittSpent?: true;
+  /** Scope equipped combat-only healing modifiers to combat recipient calculations. */
+  combatHealingScope?: true;
   /** Active for a Story Curio's one-use 50% lethal-hit blessing. */
   storyCurioRevive?: 'armed' | 'spent';
   /** Source ID of a timed opening Guard bundle which ends if it revives you. */

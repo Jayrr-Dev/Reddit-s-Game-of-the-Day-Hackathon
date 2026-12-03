@@ -788,7 +788,7 @@ export function healEffectBase(effect: { amount: number; percentMaxHp?: true }, 
 
 export function healingAmount(
   base: number,
-  owner?: { traits?: Traits; traitNodes?: TraitNodes; skillPicks?: readonly SkillPick[]; borrowedStats?: BorrowedStats; equipment?: Equipment; storyCurioFight?: StoryCurioFight; storyCurioRelics?: readonly StoryCurioRelicId[] | undefined }
+  owner?: { traits?: Traits; traitNodes?: TraitNodes; skillPicks?: readonly SkillPick[]; borrowedStats?: BorrowedStats; equipment?: Equipment; storyCurioFight?: StoryCurioFight; storyCurioRelics?: readonly StoryCurioRelicId[] | undefined; combatHealingScope?: true }
 ) {
   // MENDER (skill tree) adds its percent on top of the traits' healing.
   const skillPercent = Math.round(healingSkillBonusOf(owner?.skillPicks) * 100);
@@ -799,7 +799,9 @@ export function healingAmount(
   const ordinary = base * Math.max(0, 100 + traitPercent + skillPercent + (owner?.borrowedStats?.healingPercent ?? 0)) * Math.max(0, 100 - reduction) / 10_000;
   const timed = scaleStoryCurioAmount(ordinary, storyCurioModifierPercent(owner?.storyCurioFight, 'healingReceived'));
   const relicReduction = storyCurioRelicHealingReduction(owner?.storyCurioRelics);
-  return Math.floor(relicReduction ? timed * (100 - relicReduction) / 100 : timed);
+  const combatReduction = owner?.combatHealingScope ? equipmentValue(owner.equipment, 'combatHealingReductionPercent') : 0;
+  const afterRelic = relicReduction ? timed * (100 - relicReduction) / 100 : timed;
+  return Math.floor(combatReduction ? afterRelic * Math.max(0, 100 - combatReduction) / 100 : afterRelic);
 }
 
 /** Merge run-scoped adjustments on top of equipment and trait values. */
