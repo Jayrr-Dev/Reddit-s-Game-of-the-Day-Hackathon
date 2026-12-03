@@ -198,7 +198,7 @@ export type RunState = {
   shrineBlessedFights?: number;
   storyCurioModifiers?: StoryCurioTimedModifiers;
   storyCurioRelics?: readonly StoryCurioRelicId[];
-  falseNorthAtVictoryCount?: number;
+  falseNorthWins?: number;
   bentMercySpent?: true;
   storyCurioRevive?: true;
   /** This civic receipt is run-only; a successful redemption cannot mint another. */
@@ -685,6 +685,18 @@ const settleCombat = (
   const stats = tallyFight(state.stats, combat, won, isRegionBoss, (area?.waveBase ?? 0) + (area?.separateBossWave || resets ? 0 : area?.wave ?? 0) + Number(won));
   if (!won) return finishRun({ ...state, hp: 0, stats }, { stop, combat });
 
+  const victoriesToWake = STORY_CURIO_RELICS.falseNorth.wakeAfterVictories;
+  const falseNorthActive = state.falseNorthWins !== undefined && state.falseNorthWins >= victoriesToWake;
+  // Count every completed Story battle win, including goldless ambushes and side battles.
+  if (state.falseNorthWins !== undefined && !falseNorthActive) state = { ...state, falseNorthWins: state.falseNorthWins + 1 };
+  const bentMercy = STORY_CURIO_RELICS.bentMercy;
+  if (!state.bentMercySpent && state.storyCurioRelics?.includes('bentMercy') &&
+      combat.player.hp > 0 && combat.player.hp * 100 < state.maxHp * bentMercy.onlyBelowHpPercent) {
+    const restore = Math.ceil(state.maxHp * bentMercy.restoreHpPercent / 100);
+    state = { ...state, bentMercySpent: true };
+    combat = { ...combat, player: { ...combat.player, hp: Math.min(state.maxHp, combat.player.hp + restore) } };
+  }
+
   if (state.storyCurioModifiers && combat.player.storyCurioFight && (state.conquestVersion ?? 0) >= STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION) {
     state = { ...state, storyCurioModifiers: finishStoryCurioFight(state.storyCurioModifiers, combat.player.storyCurioFight) };
   }
@@ -781,12 +793,6 @@ const settleCombat = (
   const bossLoot = (state.conquestVersion ?? 0) >= 5 ? rollBossEquipment(battle,
     stopSeed(state.dailyKey, 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
   const curseRules = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []));
-  const bentMercy = STORY_CURIO_RELICS.bentMercy;
-  const bentMercyTriggered = !state.bentMercySpent && !!state.storyCurioRelics?.includes('bentMercy') &&
-    combat.player.hp > 0 && combat.player.hp * 100 < state.maxHp * bentMercy.onlyBelowHpPercent;
-  const bentMercyHeal = bentMercyTriggered ? Math.ceil(state.maxHp * bentMercy.restoreHpPercent / 100) : 0;
-  const falseNorthActive = state.falseNorthAtVictoryCount !== undefined &&
-    state.goldVictories.length >= state.falseNorthAtVictoryCount + STORY_CURIO_RELICS.falseNorth.wakeAfterVictories;
   // Freeze effective artifact math on each receipt; three subsequently logged wins stay untouched.
   const artifactGoldPercent = falseNorthActive
     ? ((spoils.battleGoldPercent ?? 0) + 100) * STORY_CURIO_RELICS.falseNorth.battleGoldMultiplier - 100
@@ -802,8 +808,7 @@ const settleCombat = (
     ...(redTrailVictory && { redTrail: { ...state.redTrail, won: true as const } }),
     ...(canReroll && takesFirstReroll && { worldCurseFirstRerollApplied: true as const }),
     ...(storySpoils?.rareOffset !== undefined && { rareOffset: storySpoils.rareOffset }),
-    ...(bentMercyTriggered && { bentMercySpent: true as const }),
-    hp: Math.min(state.maxHp, combat.player.hp + bentMercyHeal + healInStoryRun(state, victoryHeal, character)),
+    hp: Math.min(state.maxHp, combat.player.hp + healInStoryRun(state, victoryHeal, character)),
     character: { ...character, ringProgress: { ...character.ringProgress, bossWins },
       ...(bossLoot && { inventory: [...character.inventory, { id: bossLoot.id, name: bossLoot.name, slot: bossLoot.slot }] }) },
     storyRingUnlocked: isRegionBoss && bossWins <= 5 ? bossWins : undefined,
@@ -1760,7 +1765,7 @@ export function resolveStoryCurio(
     ...(curioEquipment && { character: { ...state.character, inventory: [...state.character.inventory, curioEquipment] } }),
     ...(rewardCard && { deck: [...(destruction?.deck ?? state.deck), rewardCard] }),
     ...(effect.kind === 'runRelic' && { storyCurioRelics: [...(state.storyCurioRelics ?? []), effect.relic],
-      ...(effect.relic === 'falseNorth' && { falseNorthAtVictoryCount: state.goldVictories.length }) }),
+      ...(effect.relic === 'falseNorth' && { falseNorthWins: 0 }) }),
     ...(worldItem && { storyCurioWorldItems: [...(state.storyCurioWorldItems ?? []), { eventId: storyCurio.id, ...worldItem }] }),
     ...(timedModifier && modified.storyCurioModifiers && { storyCurioModifiers: modified.storyCurioModifiers }),
     ...(effect.kind === 'lethalRevive' && { storyCurioRevive: true as const }),
