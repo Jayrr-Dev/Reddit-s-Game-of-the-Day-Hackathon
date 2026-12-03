@@ -14,13 +14,14 @@ const RARE_RINGS_V52 = [
   'vr-r049', 'vr-r051', 'vr-r056', 'vr-r058', 'vr-r063', 'vr-r065',
 ] as const;
 
-export type CurioEquipmentStake = { minimumRarity?: 'Rare'; allowEquipped?: true };
-export type CurioSalvagePool = 'court' | 'glassworkers' | 'roost' | 'ivenAmulets' | 'differentSlot';
+export type CurioEquipmentStake = { minimumRarity?: 'Rare' | 'Epic'; allowEquipped?: true };
+export type CurioSalvagePool = 'court' | 'glassworkers' | 'roost' | 'ivenAmulets' | 'differentSlot' | 'uncondemned';
 export type CurioEquipmentSalvage = { kind: 'equipmentSalvage'; pool: CurioSalvagePool; wager?: { chance: 55; miss: string } };
 
 // Seeded tables contain regular, obtainable catalog items only. Keep authored membership fixed.
 const SALVAGE_POOLS_V52 = {
   ivenAmulets: ['vr-a021', 'vr-a023', 'vr-a025', 'vr-a026', 'vr-a029', 'vr-a031'],
+  uncondemned: [...RARE_RINGS_V52, 'vr-r057', 'vr-r064', 'vr-r066', 'vr-r067', 'vr-a021', 'vr-a023', 'vr-a025', 'vr-a026', 'vr-a029', 'vr-a030', 'vr-a031', 'vr-a032'],
   court: ['vr-r057', 'vr-r060', 'vr-r064', 'vr-r067', 'vr-a030', 'vr-a031'],
   glassworkers: ['vr-r051', 'vr-r056', 'vr-r057', 'vr-r061', 'vr-r066', 'vr-a022', 'vr-a030'],
   roost: ['vr-r040', 'vr-r056', 'vr-r058', 'vr-r065', 'vr-r068', 'vr-a022', 'vr-a023', 'vr-a031'],
@@ -29,12 +30,13 @@ const SALVAGE_POOLS_V52 = {
 } as const;
 const isRarePlus = (rarity: string) => rarity === 'Rare' || rarity === 'Epic' || rarity === 'Legendary';
 
-function salvageCandidates(effect: CurioEquipmentSalvage, surrendered?: string) {
+function salvageCandidates(effect: CurioEquipmentSalvage, surrendered?: string, run?: RunState) {
+  const held = effect.pool === 'uncondemned' && run ? new Set(run.character.inventory.map(item => equipmentItem(item.id)?.id)) : undefined;
   const stake = equipmentItem(surrendered);
   const ids: readonly string[] = SALVAGE_POOLS_V52[effect.pool];
   return ids.flatMap(id => {
     const def = implementedEquipment.find(candidate => candidate.id === id);
-    return def && isRarePlus(def.rarity) && (effect.pool !== 'court' || def.rarity === 'Epic') &&
+    return def && !held?.has(def.id) && isRarePlus(def.rarity) && (effect.pool !== 'court' || def.rarity === 'Epic') &&
       def.id !== stake?.id && (effect.pool !== 'differentSlot' || !!stake && def.slot !== stake.slot) ? [def] : [];
   });
 }
@@ -47,15 +49,15 @@ export function storyCurioEquipmentStakeChoices(run: RunState, option: StoryCuri
   return inventory.filter(item => {
     const def = equipmentItem(item.id);
     return def?.implemented && !(equipment.broken ?? []).includes(item.id) &&
-      (!stake.minimumRarity || isRarePlus(def.rarity)) &&
+      (!stake.minimumRarity || (stake.minimumRarity === 'Epic' ? ['Epic', 'Legendary'].includes(def.rarity) : isRarePlus(def.rarity))) &&
       (stake.allowEquipped || equipment.amulet !== item.id && !equipment.rings.includes(item.id)) &&
-      (option.effect.kind !== 'equipmentSalvage' || salvageCandidates(option.effect, item.id).length > 0);
+      (option.effect.kind !== 'equipmentSalvage' || salvageCandidates(option.effect, item.id, run).length > 0);
   });
 }
 
 export function canGrantCurioEquipmentSalvage(run: RunState, effect: CurioEquipmentSalvage, hasStake: boolean) {
   return (hasStake && !effect.wager || curioBagCanFitNewStack(run)) &&
-    (effect.pool === 'differentSlot' ? hasStake : salvageCandidates(effect).length > 0);
+    (effect.pool === 'differentSlot' ? hasStake : salvageCandidates(effect, undefined, run).length > 0);
 }
 
 /** Draw and coin-flip use separate deterministic streams; the caller commits both in one reducer step. */
@@ -64,7 +66,7 @@ export function resolveCurioEquipmentSalvage(run: RunState, effect: CurioEquipme
   if (effect.wager && nextInt(stopSeed(run.dailyKey, 'curio-equipment-stake-v52' + source, run.stop), 100)[0] >= effect.wager.chance) {
     return { miss: effect.wager.miss };
   }
-  const pool = salvageCandidates(effect, surrendered);
+  const pool = salvageCandidates(effect, surrendered, run);
   if (!pool.length) return;
   const [def] = pickOne(stopSeed(run.dailyKey, 'curio-equipment-salvage-v52' + source, run.stop), pool);
   const owned = Object.fromEntries(run.character.inventory.map(({ id }) => [id, 0]));

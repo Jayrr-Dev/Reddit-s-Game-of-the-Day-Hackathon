@@ -283,4 +283,19 @@ export const RARE_BRANCH_CURIOS = [
         outcome: 'This one tastes of nettles. Iven takes the cup back before you can thank him.' },
     ],
   },
+  {
+    id: 'epic-threefold-reach-weights-of-the-uncondemned', title: 'Weights of the Uncondemned', rarity: 'Epic', since,
+    region: 'Threefold Reach', siteName: 'The Reliquary', art: 'cathedral',
+    description: 'The scales balance. One pan is empty.',
+    choices: [
+      { label: 'Set Your Hand on the Pan', detail: '', cost: { kind: 'hp', amount: 35, lethal: true }, effect: { kind: 'scornRanks', amount: 5 },
+        outcome: 'The pan falls. Your hand does not leave it until it has learned the weight.' },
+      { label: 'Lay Down the Signet', detail: '', equipmentStake: { minimumRarity: 'Epic', allowEquipped: true },
+        effect: { kind: 'equipmentSalvage', pool: 'uncondemned' },
+        outcome: 'The old mark lifts cleanly from the pan. A different seal answers it from the dark.' },
+      { label: 'Snap the Chain', detail: '', curseFamily: 'War',
+        effect: { kind: 'timedModifier', stat: 'guardGained', percent: 75, duration: { kind: 'fights', count: 1 } },
+        outcome: 'The loose chain whips around your forearm. You pull it tight with your teeth.' },
+    ],
+  },
 ] as const satisfies readonly StoryCurio[];

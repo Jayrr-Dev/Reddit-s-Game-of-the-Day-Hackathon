@@ -91,7 +91,7 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
       : wagers.some(wager => wager.eligibility === 'epicPlus') ? (['rimePassage', 'thunderheadArrow'] as const)
       : wagers.some(wager => wager.eligibility === 'nonstarterAttack') ? (['ruin', 'scramble'] as const)
       : wagers.length ? (['purge', 'clearMind'] as const) : [];
-    const gearSamples = previewChoices.some(choice => choice.equipmentStake) ? ['vr-r065', 'vr-a021'].flatMap(id => {
+    const gearSamples = previewChoices.some(choice => choice.equipmentStake) ? ['vr-r065', 'vr-a021', 'vr-r064'].flatMap(id => {
       const item = equipmentItem(id);
       return item ? [{ id: item.id, name: item.name, slot: item.slot }] : [];
     }) : [];
@@ -222,6 +222,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         {result?.openingGuard && <> <em className="encounter-readout-guard">+{result.openingGuard.amount} Guard</em> on turn one {result.openingGuard.fights === 1 ? 'of the next fight' : 'of the next ' + result.openingGuard.fights + ' fights'}.</>}
         {result && !result.goldWager && result.gold > 0 && <> You gain <em><GoldAmount amount={result.gold}/></em>.</>}
         {result && !result.goldWager && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
+        {result?.scornRanks && <> <strong>+{result.scornRanks} Scorn</strong> for this run.</>}
         {result?.maxHpGrowth && <> <em className="encounter-readout-heal">+{result.maxHpGrowth}% Max HP</em> for this run.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
         {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}

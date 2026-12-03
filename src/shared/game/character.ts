@@ -822,14 +822,21 @@ function isBorrowedStat(key: string, bonuses: BorrowedStats): key is keyof Borro
   return Object.hasOwn(bonuses, key);
 }
 
-export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equipment, nodes?: TraitNodes, legacyVigor = false, legacy = false, legacyEnergyAccuracy = false) {
+/** Effective Scorn ranks only. Purchased trait nodes/points are never changed. */
+export const effectiveRunScornRank = (rank: number, bonus: number): number => Math.min(TRAIT_CAP, rank + Math.max(0, bonus));
+
+export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equipment, nodes?: TraitNodes, legacyVigor = false, legacy = false, legacyEnergyAccuracy = false, runScornRanks = 0) {
   const stats = { ...baseStats, maxEnergy: legacyEnergyAccuracy ? 10 : baseStats.maxEnergy };
   for (const trait of TRAITS) {
     const selected = nodes?.[trait];
     for (const [key, curve] of trait === 'vigor' && !legacyVigor ? expandedVigorCurves(legacy) : rewardCurves(trait, legacy)) {
-      stats[key] += selected
+      const rank = traits[trait] ?? 0;
+      const granted = selected
         ? selected.reduce((total, id) => total + curve[id]! - curve[id - 1]!, 0)
-        : curve[traits[trait] ?? 0]!;
+        : curve[rank]!;
+      // Retain the actual path awards. Temporary ranks add the native curve's marginal span only.
+      const effective = trait === 'scorn' ? effectiveRunScornRank(rank, runScornRanks) : rank;
+      stats[key] += granted + (effective === rank ? 0 : Math.max(0, Math.min(curve[effective]! - curve[rank]!, curve[TRAIT_CAP]! - granted)));
     }
   }
   if (equipment?.rings.includes('iron-ring')) stats.retainEnergy += IRON_RING_RESERVE;

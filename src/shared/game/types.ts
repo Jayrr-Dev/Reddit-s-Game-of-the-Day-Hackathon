@@ -140,6 +140,7 @@ export type Combatant = {
   worldCurse?: import('./worldCurses.ts').WorldCurseRules;
   worldCurseSavedLife?: true;
   /** Sunclay Ring grants Guard only after the first real HP damage of a fight. */
+  storyCurioScornRanks?: number;
   storyCurioRelics?: readonly import('./storyCurioRelics.ts').StoryCurioRelicId[];
   faultlineCrownSpent?: true;
   coalOathSpent?: true;
