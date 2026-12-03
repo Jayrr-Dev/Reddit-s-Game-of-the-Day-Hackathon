@@ -1,4 +1,5 @@
 import { DECK_WAGER_CURIO_AUDIO } from './storyCurioDeckWagerAudio';
+import { TIMED_CURIO_REWARD_AUDIO } from './storyCurioTimedRewardAudio';
 import type { StoryCurio } from '../../shared/game/storyCurios';
 import { playSound, type Sound } from './gameAudio';
 import { useLocalAreaAudio } from './mapAudio';
@@ -42,7 +43,7 @@ const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
 
 /** Scene-fit exploration score and bed use the existing independent volume sliders. */
 export function useStoryCurioAudio(event: StoryCurio | undefined) {
-  const map = event ? EVENT_SCENES[event.id] ?? DECK_WAGER_CURIO_AUDIO[event.id]?.map ?? DEFAULT_SCENES[event.art] : 'Wayside Road';
+  const map = event ? EVENT_SCENES[event.id] ?? DECK_WAGER_CURIO_AUDIO[event.id]?.map ?? TIMED_CURIO_REWARD_AUDIO[event.id] ?? DEFAULT_SCENES[event.art] : 'Wayside Road';
   useLocalAreaAudio(map, event !== undefined);
 }
 
