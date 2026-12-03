@@ -760,7 +760,7 @@ const settleCombat = (
     ...(redTrailVictory && { redTrail: { ...state.redTrail, won: true as const } }),
     ...(canReroll && takesFirstReroll && { worldCurseFirstRerollApplied: true as const }),
     ...(storySpoils?.rareOffset !== undefined && { rareOffset: storySpoils.rareOffset }),
-    hp: Math.min(state.maxHp, combat.player.hp + healingAmount(victoryHeal, character)),
+    hp: Math.min(state.maxHp, combat.player.hp + healInStoryRun(state, victoryHeal, character)),
     character: { ...character, ringProgress: { ...character.ringProgress, bossWins },
       ...(bossLoot && { inventory: [...character.inventory, { id: bossLoot.id, name: bossLoot.name, slot: bossLoot.slot }] }) },
     storyRingUnlocked: isRegionBoss && bossWins <= 5 ? bossWins : undefined,
@@ -957,7 +957,7 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
     return { ...state, area: { ...area, respite: { offers: cards } } };
   }
   const fraction = choice === 'rest' ? REST_FRACTION : choice === 'explore' ? EXPLORE_RESUPPLY_FRACTION : 0;
-  const hp = Math.min(state.maxHp, combat.player.hp + healingAmount(Math.ceil(state.maxHp * fraction),
+  const hp = Math.min(state.maxHp, combat.player.hp + healInStoryRun(state, Math.ceil(state.maxHp * fraction),
     { ...state.character, ...(combat.player.borrowedStats && { borrowedStats: combat.player.borrowedStats }) }));
   const healed = { ...combat, player: { ...combat.player, hp } };
   if (endless) return continueOnslaught(state, area, { ...phase, combat: choice === 'explore' ? drawCards(healed, 1) : healed });
@@ -1085,7 +1085,7 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
   const draw = drawCurioEvent({ site: area.site, regionName: action.curatedEvents ? CAMPAIGN_REGION_NAMES[regionIndexOf(state.stop)] ?? regionName(regionIndexOf(state.stop)) : regionName(regionIndexOf(state.stop)), fromRest: true, ...((state.conquestVersion ?? 0) >= CURIO_COOLDOWN_CONQUEST_VERSION && { version: state.conquestVersion! }), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], eventSeed, action.curatedEvents === true);
   if (!draw) return outcome('Nothing found', 'Continue when ready.');
   const curio = draw.room;
-  const hp = Math.min(state.maxHp, state.hp + (curio.heal ? healingAmount(Math.ceil(state.maxHp * curio.heal), state.character) : 0));
+  const hp = Math.min(state.maxHp, state.hp + (curio.heal ? healInStoryRun(state, Math.ceil(state.maxHp * curio.heal), state.character) : 0));
   const cardOffer = curio.reward && rollOffers(eventSeed, curio.reward, [], state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
     .find(id => !runOwnsUnique(state, state.deck, id));
   return { ...state, hp, curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], draw.id), phase: { ...phase, outcome: { title: curio.title,
@@ -1158,7 +1158,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     if (choice === 'rest') {
         if (phase.explored > 0 || (state.conquestVersion ?? 0) >= 3)
             return state;
-        const hp = Math.min(state.maxHp, state.hp + healingAmount(Math.ceil(state.maxHp * REST_FRACTION), state.character));
+        const hp = Math.min(state.maxHp, state.hp + healInStoryRun(state, Math.ceil(state.maxHp * REST_FRACTION), state.character));
         return leaveCamp({ ...state, hp }, area);
     }
     const battle = area.battles[area.battle]!;
@@ -1338,7 +1338,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         ...(findsSeed && { seed: true as const }),
         ...(findsFragment && { fragments: (progress.fragments ?? 0) + 1 }),
     };
-    const heal = event.heal ? healingAmount(Math.ceil(state.maxHp * event.heal), state.character) : 0;
+    const heal = event.heal ? healInStoryRun(state, Math.ceil(state.maxHp * event.heal), state.character) : 0;
     const hp = Math.min(state.maxHp, state.hp + heal);
     const seed = stopSeed(state.dailyKey, 'room-card:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
     const card = event.fixedCard ? (!runOwnedCards(state).includes(event.fixedCard) ? event.fixedCard : undefined) : event.reward ? rollOffers(seed, event.reward, [], state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
@@ -1372,6 +1372,12 @@ const runOwnedCards = (state: RunState, active = state.deck): CardId[] =>
   state.restStash?.length ? [...active, ...state.restStash.map(card => card.id)] : active;
 
 export const hasMatchbox = (state: RunState): boolean => runOwnedCards(state).includes('finalMatch');
+
+/** Only run-long healing effects apply to camp and event healing. Fight-only buffs are snapshot into actual combat. */
+function healInStoryRun(state: RunState, base: number, owner: NonNullable<Parameters<typeof healingAmount>[1]>): number {
+  const modifiers = state.storyCurioModifiers?.active.filter(modifier => modifier.stat === 'healingReceived' && modifier.expiresAtCompletedFights === null);
+  return healingAmount(base, modifiers?.length ? { ...owner, storyCurioFight: { ordinal: 0, modifiers } } : owner);
+}
 
 const storyCurioCursePool = (state: RunState, option: StoryCurioChoice) => WORLD_CURSES.filter(curse =>
   curse.family === option.curseFamily && (option.effect.kind !== 'lethalRevive' || !('survive' in curse.rules)) && curse.id !== state.pandoraEffect && curse.id !== state.matchGirlCurse &&
@@ -1480,7 +1486,7 @@ export function resolveStoryCurio(
   if ((effect.kind === 'utilityCard' || effect.kind === 'filteredCard') && !rewardCard) return state;
   const hpCost = option.cost?.kind === 'hp' ? storyCurioHpCost(state.maxHp, option.cost.amount) : 0;
   const goldCost = option.cost?.kind === 'gold' ? option.cost.amount : 0;
-  const heal = effect.kind === 'heal' ? healingAmount(Math.ceil(state.maxHp * effect.amount / 100), state.character) : 0;
+  const heal = effect.kind === 'heal' ? healInStoryRun(state, Math.ceil(state.maxHp * effect.amount / 100), state.character) : 0;
   const cursePool = option.curseFamily ? storyCurioCursePool(state, option) : [];
   const curse = cursePool.length ? pickOne(stopSeed(state.dailyKey, 'story-curio-pact:' + storyCurio.id + ':' + state.attempt, state.stop), cursePool)[0].id : undefined;
   const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
@@ -1599,7 +1605,7 @@ export function makeTownWish(state: RunState, amount: WellOffering): RunState {
     }
   }
   if (variant === 2) return { ...resolved, worldShopPurchases: [...(state.worldShopPurchases ?? []), RESPEC_ITEM] };
-  if (variant === 4) return { ...resolved, hp: Math.min(state.maxHp, state.hp + healingAmount(4 + quality * 3, state.character)) };
+  if (variant === 4) return { ...resolved, hp: Math.min(state.maxHp, state.hp + healInStoryRun(state, 4 + quality * 3, state.character)) };
   return { ...resolved, townWellGold: (state.townWellGold ?? 0) + (WELL_GOLD[quality] ?? 0) };
 }
 
@@ -1702,7 +1708,7 @@ function buySinCurio(state: RunState, index: number): RunState {
 /** Applies the grave choice: heal now, or grow stronger for later. */
 const visitGrave = (state: RunState, choice: GraveChoice): RunState => {
   if (choice === 'mourn') {
-    const healed = healingAmount(Math.round(state.maxHp * GRAVE_HEAL_FRACTION), state.character);
+    const healed = healInStoryRun(state, Math.round(state.maxHp * GRAVE_HEAL_FRACTION), state.character);
     return advanceToNextStop({
       ...state,
       hp: Math.min(state.maxHp, state.hp + healed),
