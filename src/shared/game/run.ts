@@ -1648,6 +1648,7 @@ export function resolveStoryCurio(
     if (choice === 'leave') return { ...state, phase: back };
     const { holyRelicReveal: reveal, ...scene } = storyCurio;
     if (choice !== reveal.choice || deckCopies || offeredCard || curioEquipmentOfferIndex === undefined) return state;
+    if (curioEquipmentOfferIndex !== 0 && curioEquipmentOfferIndex !== 1) return state;
     const relic = HEAVEN_SERVICE_RELICS[curioEquipmentOfferIndex];
     if (!relic || HEAVEN_SERVICE_RELICS.some(id => state.storyCurioRelics?.includes(id))) return state;
     return { ...state, storyCurioRelics: [...(state.storyCurioRelics ?? []), relic],
