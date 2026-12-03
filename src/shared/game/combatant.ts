@@ -365,11 +365,12 @@ export const reapDamage = (hex: number, multiplier: number, attacker: Combatant)
 const directEquipmentDamageFactor = (attacker: Combatant) =>
   Math.max(0, 1 - equipmentValue(attacker.equipment, 'sunclayDirectDamageReduction') / 100);
 
-function storyCurioDirectDamagePercent(attacker: Combatant, type?: CardType, element?: MagicElement): number {
+function storyCurioDirectDamagePercent(attacker: Combatant, type?: CardType, element?: MagicElement, edge?: MeleeEdge): number {
   const fight = attacker.storyCurioFight;
   const magic = type === 'magic' && !isDamageElement(element) ? storyCurioModifierPercent(fight, 'magicDamage') : 0;
   const ranged = type === 'range' ? storyCurioModifierPercent(fight, 'rangedDamage') : 0;
-  return storyCurioModifierPercent(fight, 'outgoingDamage') + magic + ranged;
+  const blunt = type === 'melee' && edge === 'blunt' ? storyCurioModifierPercent(fight, 'bluntDamage') : 0;
+  return storyCurioModifierPercent(fight, 'outgoingDamage') + magic + ranged + blunt;
 }
 
 export const buffedAttackDamage = (
@@ -386,7 +387,7 @@ export const buffedAttackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
-  return Math.max(0, Math.floor(scaleStoryCurioAmount(withBuffs * boost * elementalDamageFactor(attacker, element) * directEquipmentDamageFactor(attacker), storyCurioDirectDamagePercent(attacker, type, element))));
+  return Math.max(0, Math.floor(scaleStoryCurioAmount(withBuffs * boost * elementalDamageFactor(attacker, element) * directEquipmentDamageFactor(attacker), storyCurioDirectDamagePercent(attacker, type, element, edge))));
 };
 
 export const attackDamage = (
@@ -404,7 +405,7 @@ export const attackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
-  const scaled = scaleStoryCurioAmount(withWrath * factor * elementalDamageFactor(attacker, element) * directEquipmentDamageFactor(attacker) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100), storyCurioDirectDamagePercent(attacker, type, element) +
+  const scaled = scaleStoryCurioAmount(withWrath * factor * elementalDamageFactor(attacker, element) * directEquipmentDamageFactor(attacker) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100), storyCurioDirectDamagePercent(attacker, type, element, edge) +
     storyCurioModifierPercent(attacker.storyCurioFight, 'directAttackDamage'));
   const factored =
     attacker.statuses.enfeeble > 0 ? ceilHitDamage(scaled) : Math.floor(scaled);
@@ -550,7 +551,7 @@ export const bleedOnAttack = <T extends Combatant>(
   if (priorBleed <= 0 || bleed <= 0 || landedHits <= 0) return target;
   const bite = incomingAfflictionDamage(
     target,
-    bleedBiteOf(priorBleed),
+    scaleStoryCurioAmount(bleedBiteOf(priorBleed), storyCurioModifierPercent(source?.storyCurioFight, 'bleedDamage')),
     source,
     source?.borrowedStats?.bleedDamagePercent
   ) * landedHits;

@@ -23,6 +23,7 @@ export type StoryCurioCardFilter = CardRewardSource & {
   ownedCards: readonly CardId[];
   excludeStarter?: boolean;
   requireSingleUseHealing?: true;
+  requireBlunt?: true;
 };
 
 /** Candidates must be authored or come from the caller's version-appropriate pool. */
@@ -34,6 +35,7 @@ export function eligibleStoryCurioCardRewards(filter: StoryCurioCardFilter): Car
     const card = getCard(id);
     if (card.trainingOnly || card.retired || card.rarity === 'basic' || card.pool === 'unit' ||
         !filter.rarities.includes(card.rarity) || !filter.types.includes(card.type)) return false;
+    if (filter.requireBlunt && card.edge !== 'blunt') return false;
     if (filter.requireSingleUseHealing && (card.uses !== 1 ||
         !card.effects.some(effect => effect.kind === 'heal' && effect.amount > 0))) return false;
     if (filter.pool === 'event') return card.questOnly === true && CURIO_ONLY_CARDS.has(id);
@@ -68,6 +70,7 @@ const STORY_CURIO_FILTERED_CARD_GROUPS = {
   rarePoison: ['greenChoir', 'streetsOfFangs', 'venomLoom'],
   ordinaryRare: ['ascendance', 'ashenCrossing', 'ballistaThread', 'bastionDraught', 'blackbriarNeedle', 'blackwoodSalvo', 'bloodmossTonic', 'breachRelay', 'breakTheCircle', 'broadheadFan', 'candleWard', 'conductorsRod', 'convergence', 'crimsonLedger', 'darkRenewal', 'divergence', 'emberCask', 'furnaceGust', 'furnacePsalm', 'galeTonic', 'glacierLance', 'gravePact', 'gravebladePursuit', 'gravestoneStamp', 'greenChoir', 'guardbreakerStance', 'hammerPursuit', 'hookAndSever', 'horizonPuncture', 'keepTheGate', 'lastFooting', 'lastIncision', 'massDisrupt', 'noondayCrosshair', 'oathUnmade', 'pillarHold', 'rainOfCoals', 'restoreBreath', 'returnOfTheScythe', 'returnToTheWound', 'ridgeburst', 'rimeGlobe', 'saintsplitterShaft', 'siegeBlast', 'siegeChoir', 'skirmishersArc', 'skyAnchor', 'skycoil', 'sootcapCenser', 'starlessAperture', 'steelReprisal', 'stormLantern', 'stormLink', 'streetsOfFangs', 'suturePsalm', 'thornMail', 'threefoldEdict', 'turnTheCorner', 'undyingHatred', 'veilbreakerCut', 'vengeance', 'venomLoom', 'wardbreaker', 'wayfarersReserve', 'wraithLure'],
   rareSupport: ['ascendance', 'ashenCrossing', 'bastionDraught', 'bloodmossTonic', 'breachRelay', 'breakTheCircle', 'candleWard', 'darkRenewal', 'galeTonic', 'gravePact', 'guardbreakerStance', 'keepTheGate', 'lastFooting', 'pillarHold', 'restoreBreath', 'returnToTheWound', 'suturePsalm', 'thornMail', 'turnTheCorner'],
+  rareBlunt: ['gravestoneStamp', 'hammerPursuit', 'siegeBlast', 'siegeChoir', 'steelReprisal', 'undyingHatred'],
   rareMelee: ['crimsonLedger', 'gravebladePursuit', 'gravestoneStamp', 'greenChoir', 'hammerPursuit', 'hookAndSever', 'lastIncision', 'returnOfTheScythe', 'siegeBlast', 'siegeChoir', 'steelReprisal', 'streetsOfFangs', 'undyingHatred', 'veilbreakerCut', 'venomLoom', 'wardbreaker'],
   rareGuard: ['ashenCrossing', 'bastionDraught', 'breakTheCircle', 'gravestoneStamp', 'guardbreakerStance', 'keepTheGate', 'pillarHold', 'restoreBreath', 'steelReprisal', 'thornMail', 'threefoldEdict', 'turnTheCorner', 'veilbreakerCut'],
   rareMagic: ['candleWard', 'conductorsRod', 'darkRenewal', 'furnaceGust', 'furnacePsalm', 'glacierLance', 'rainOfCoals', 'restoreBreath', 'skyAnchor', 'skycoil', 'starlessAperture', 'stormLink', 'suturePsalm', 'threefoldEdict'],
@@ -86,6 +89,7 @@ export function storyCurioFilteredCardFilter(group: StoryCurioFilteredCardGroup,
   const candidates = STORY_CURIO_FILTERED_CARD_GROUPS[group];
   if (group === 'looseRivetOrdinaryCommonToRare') return { pool: 'standard', candidates, regionIndex, ownedCards,
     rarities: ['common', 'uncommon', 'rare'], types: candidates.map(id => getCard(id).type) };
+  if (group === 'rareBlunt') return { pool: 'standard', candidates, regionIndex, ownedCards, rarities: ['rare'], types: ['melee'], requireBlunt: true };
   if (group === 'commonSingleUseHealingUtility') return { pool: 'standard', candidates, regionIndex, ownedCards,
     rarities: ['common'], types: ['utility'], requireSingleUseHealing: true };
   return { pool: 'standard', candidates, regionIndex, ownedCards,
