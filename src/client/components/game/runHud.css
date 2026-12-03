@@ -15,6 +15,8 @@
 .run-hud .run-hud-glyph { width: 27px; height: 27px; flex: none; }
 .run-hud .run-hud-world,.run-hud-deck { display: inline-flex; align-items: center; justify-content: center; gap: .22rem;
   color:#edc888; min-width: 44px; min-height: 44px; padding: .2rem; cursor: pointer; }
+.run-hud-region-label { display: none; font-weight: 800; }
+@media (min-width: 600px) { .run-hud-region-label { display: inline; } }
 .run-hud-deck > span { font: 800 .86rem var(--font-display); color: #f7e2b8; }
 .run-hud .run-hud-world:hover,.run-hud-deck:hover { color: #fff0bf; }
 .run-hud .run-hud-world:focus-visible,.run-hud-deck:focus-visible { outline: 2px solid #f2c780; outline-offset: -2px; border-radius:.24rem; }

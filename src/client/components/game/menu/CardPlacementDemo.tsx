@@ -1,7 +1,7 @@
 // --- CARD PLACEMENT DEMO ---
 import { useRef, useState, type PointerEvent } from 'react';
 import { CardView } from '../CardView';
-import { getCard } from '../../../../shared/game/cards';
+import { getCard, type CardId } from '../../../../shared/game/cards';
 import './cardPlacementDemo.css';
 
 const CARD = 'emberRune';
@@ -18,12 +18,10 @@ export function AltarSigil() {
 }
 
 /** Preview-only drag surface; a regular button provides equal access without dragging. */
-export function CardPlacementDemo() {
-  const [placed, setPlaced] = useState(false);
+export function CardPlacementSurface({ card, placed, onPlace }: { card: CardId; placed: boolean; onPlace: () => void }) {
   const [over, setOver] = useState(false);
   const recess = useRef<HTMLDivElement>(null);
   const drag = useRef<DragSession>(null);
-  const name = getCard(CARD).name;
 
   /** Remember the target geometry before moving the card. */
   const start = (event: PointerEvent<HTMLDivElement>) => {
@@ -59,29 +57,36 @@ export function CardPlacementDemo() {
     delete event.currentTarget.dataset.dragging;
     event.currentTarget.style.removeProperty('transform');
     setOver(false);
-    if (event.type === 'pointerup' && session.moved && inside(event, session.bounds)) setPlaced(true);
+    if (event.type === 'pointerup' && session.moved && inside(event, session.bounds)) onPlace();
   };
 
-  return <section className="demo-table placement-demo" aria-label="Card Altar">
-    <header className="demo-table-heading">
-      <span>Free demo</span><h1>Card Altar</h1>
-      <p>Drag the card into the altar's center or choose Place card.</p>
-    </header>
-    <div className="placement-board">
+  return <div className="placement-board">
       <div className="placement-altar" data-charged={placed || over || undefined}>
         <div className="placement-etching"><AltarSigil/></div>
         <div className="placement-recess" ref={recess}>
-          {placed ? <div className="placement-locked"><CardView cardId={CARD} size="offer" isPreview/></div>
+          {placed ? <div className="placement-locked"><CardView cardId={card} size="offer" isPreview/></div>
             : <span>Place here</span>}
         </div>
       </div>
       <div className="placement-tray" aria-label="Card tray">
         {!placed ? <div className="placement-card" onPointerDown={start} onPointerMove={move}
           onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
-          <CardView cardId={CARD} size="offer" isPreview/>
+          <CardView cardId={card} size="offer" isPreview/>
         </div> : <span>Card offered</span>}
       </div>
-    </div>
+    </div>;
+}
+
+/** Free demo uses the same placement surface as offering events. */
+export function CardPlacementDemo() {
+  const [placed, setPlaced] = useState(false);
+  const name = getCard(CARD).name;
+  return <section className="demo-table placement-demo" aria-label="Card Altar">
+    <header className="demo-table-heading">
+      <span>Free demo</span><h1>Card Altar</h1>
+      <p>Drag the card into the altar's center or choose Place card.</p>
+    </header>
+    <CardPlacementSurface card={CARD} placed={placed} onPlace={() => setPlaced(true)} />
     <div className="demo-table-actions placement-actions">
       <button type="button" onClick={() => setPlaced(!placed)}>{placed ? 'Reset altar' : 'Place card'}</button>
       <p role="status">{placed ? name + ' placed.' : 'No run changes.'}</p>

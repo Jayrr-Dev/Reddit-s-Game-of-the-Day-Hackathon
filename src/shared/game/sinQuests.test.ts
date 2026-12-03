@@ -17,3 +17,17 @@ void test('the Sin Card Set has a unique Epic and Legendary per Sin, never ordin
     }
   }
 });
+
+void test('Red Verdict is Blunt with unchanged damage, Bleed and quest rules', () => {
+  const verdict = getCard('sinWrathEpic');
+  assert.equal(verdict.edge, 'blunt');
+  assert.equal(verdict.cost, 2);
+  assert.equal(verdict.rarity, 'epic');
+  assert.deepEqual(verdict.effects, [
+    { kind: 'damage', amount: 15, hits: 1, target: 'one' },
+    { kind: 'bleed', amount: 5, target: 'one' },
+  ]);
+  assert.ok(verdict.keywords.includes('unique'));
+  assert.equal(verdict.questOnly, true);
+  assert.equal(getCard('sinWrathLegendary').type, 'magic');
+});

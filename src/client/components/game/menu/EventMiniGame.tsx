@@ -166,7 +166,7 @@ function cardGridResult(board: readonly number[][]) {
 }
 
 /** Show the whole 3×3 board, with a visible middle-row payline. */
-function CardGridDemo() {
+function CardGridDemo({ singlePlay }: { singlePlay: boolean }) {
   const [board,setBoard] = useState(() => cardBoard((column,row) => (column + 2 * row) % REEL_CARDS.length));
   const [previous,setPrevious] = useState<number[][]>();
   const [moving,setMoving] = useState(false);
@@ -174,7 +174,7 @@ function CardGridDemo() {
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const spin = () => {
-    if (timer.current !== undefined) return;
+    if (timer.current !== undefined || (singlePlay && result)) return;
     const next = cardBoard(samplePrize);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setPrevious(reduced ? undefined : board);
@@ -189,11 +189,11 @@ function CardGridDemo() {
     }, reduced ? 30 : 4250);
   };
   return <section className="demo-table demo-grid-table" aria-label="3×3 Card Slot Machine">
-    <header className="demo-table-heading"><span>Free demo</span><h1>3×3 Card Slot Machine</h1>
+    <header className="demo-table-heading"><span>{singlePlay ? "Greed’s Gaming Hall" : "Free demo"}</span><h1>3×3 Card Slot Machine</h1>
       <p>Match all three cards on the highlighted middle row.</p>
     </header>
     <div className="demo-table-actions">
-      <button type="button" onClick={spin} disabled={moving}>{moving ? 'Spinning…' : result ? 'Spin again' : 'Spin 3×3'}</button>
+      <button type="button" onClick={spin} disabled={moving || (singlePlay && Boolean(result))}>{moving ? 'Spinning…' : result ? singlePlay ? 'Ticket used' : 'Spin again' : 'Spin 3×3'}</button>
       <p role="status">{result || 'Prizes are for this preview only.'}</p>
     </div>
     <div className="demo-card-grid-scroll" tabIndex={0} aria-label="Scrollable 3 by 3 board">
@@ -219,12 +219,12 @@ export function EventDemoThumb({ kind }: { kind: EventDemo }) {
 }
 
 /** Run a free Dev-only spin, cancelling timers if this preview is closed. */
-export function EventMiniGame({ kind }: { kind: EventDemo }) {
-  return kind === 'card-altar' ? <CardPlacementDemo/> : kind === 'coin' ? <CoinFlipDemo/> : kind === 'card-grid' ? <CardGridDemo/> : <SpinDemo kind={kind}/>;
+export function EventMiniGame({ kind, singlePlay = false }: { kind: EventDemo; singlePlay?: boolean }) {
+  return kind === 'card-altar' ? <CardPlacementDemo/> : kind === 'coin' ? <CoinFlipDemo/> : kind === 'card-grid' ? <CardGridDemo singlePlay={singlePlay}/> : <SpinDemo kind={kind} singlePlay={singlePlay}/>;
 }
 
 /** Share the spin lifecycle between the wheel and the matching reels. */
-function SpinDemo({ kind }: { kind: 'wheel' | 'reels' | 'card-reels' }) {
+function SpinDemo({ kind, singlePlay }: { kind: 'wheel' | 'reels' | 'card-reels'; singlePlay: boolean }) {
   const [moving,setMoving] = useState(false);
   const [angle,setAngle] = useState(0);
   const [reels,setReels] = useState([0,2,4]);
@@ -236,7 +236,7 @@ function SpinDemo({ kind }: { kind: 'wheel' | 'reels' | 'card-reels' }) {
   const cardReels = kind === 'card-reels';
   const title = wheel ? 'Wheel of Fortune' : cardReels ? 'Card Slot Machine' : 'Three-Reel Slot Machine';
   const spin = () => {
-    if (timer.current !== undefined) return;
+    if (timer.current !== undefined || (singlePlay && result)) return;
     setResult('');
     setMoving(true);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -265,13 +265,13 @@ function SpinDemo({ kind }: { kind: 'wheel' | 'reels' | 'card-reels' }) {
   };
   return <section className="demo-table" aria-label={title}>
     <header className="demo-table-heading">
-      <span>Free demo</span>
+      <span>{singlePlay ? "Greed’s Gaming Hall" : "Free demo"}</span>
       <h1>{title}</h1>
       <p>{wheel ? 'Spin the wheel and see where the pointer lands.' : cardReels ? 'Match two or three cards to win a demo copy.' : 'Match two or three symbols to win a demo prize.'}</p>
     </header>
     {wheel ? <FortuneWheel angle={angle}/> : cardReels ? <CardReels values={reels} previous={previous} moving={moving}/> : <FortuneReels reels={reels} previous={previous} moving={moving}/>}
     <div className="demo-table-actions">
-      <button type="button" onClick={spin} disabled={moving}>{moving ? 'Spinning…' : result ? 'Spin again' : wheel ? 'Spin free' : 'Spin reels'}</button>
+      <button type="button" onClick={spin} disabled={moving || (singlePlay && Boolean(result))}>{moving ? 'Spinning…' : result ? singlePlay ? 'Ticket used' : 'Spin again' : wheel ? singlePlay ? 'Spin the wheel' : 'Spin free' : 'Spin reels'}</button>
       <p role="status">{result || 'Prizes are for this preview only.'}</p>
     </div>
   </section>;

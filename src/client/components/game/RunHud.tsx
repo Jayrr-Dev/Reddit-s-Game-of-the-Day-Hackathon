@@ -51,10 +51,11 @@ export const RunHud = ({ run, onOpenCharacter, onOpenProfile, onReturnFromEndles
             <path d="M3.5 12h17M5.5 7.5h13m-13 9h13"/>
           </svg>
         </button>}
-        {onOpenRegionMap && <button type="button" className="run-hud-world" aria-label="Region map" title="Region map" onClick={onOpenRegionMap}>
+        {onOpenRegionMap && <button type="button" className="run-hud-world run-hud-region" aria-label="Region map" title="Region map" onClick={onOpenRegionMap}>
           <svg viewBox="0 0 24 24" className="run-hud-glyph" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
             <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2Zm6-2v16m6-14v16"/><path d="m5 15 3-4 4 3 5-5 2 1"/>
           </svg>
+          {location === 'World map' && <span className="run-hud-region-label" aria-hidden="true">Region</span>}
         </button>}
         <button type="button" aria-label={'Character sheet, ' + run.deck.length + ' cards'} title="Character sheet" className="run-hud-deck" onClick={onOpenCharacter}>
           <Glyph name="cards" className="run-hud-glyph" />

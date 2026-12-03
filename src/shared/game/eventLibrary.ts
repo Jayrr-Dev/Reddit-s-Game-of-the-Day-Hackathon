@@ -5,14 +5,15 @@ import { BLACKSMITH_BOX_NAME, SIN_CURIO_SCENES } from './sinCurios.ts';
 import { HELL_ARTIFACTS } from './hellArtifacts.ts';
 import { SIN_CURIO_NAMES } from './sinCurios.ts';
 import { areaTerrain, type AreaTerrain } from './areaMap.ts';
-import { pickOne, type RngState } from './rng.ts';
+import { nextFloat, pickOne, type RngState } from './rng.ts';
+import { rollRatedEvent, type EventRarity } from './eventRarity.ts';
 import { CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, REST_STASH_CAPACITY } from './restSites.ts';
 import type { AreaSite } from './conquestAreas.ts';
 
 export const EVENT_TYPES = ['Area', 'Region', 'Global', 'Triggered'] as const;
 export const EVENT_RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
 type EventType = typeof EVENT_TYPES[number];
-type EventRarity = typeof EVENT_RARITIES[number];
+
 type EventChoice = { label: string; detail: string };
 export type DevEvent = {
   id: string; title: string; type: EventType; rarity: EventRarity; description: string;
@@ -139,7 +140,7 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
   ...sins,
 ];
 
-type CurioContext = { site: AreaSite; regionName?: string; fromRest?: true };
+type CurioContext = { site: AreaSite; regionName?: string; fromRest?: true; weightedRarity?: true };
 type CurioDraw = { id: string; room: RoomEvent };
 
 /** Draw an unseen eligible event first, then draw uniformly from the full eligible pool. */
@@ -157,12 +158,19 @@ export function drawCurioEvent(context: CurioContext, seen: readonly string[], s
     const room = entry.id === 'frostbound-benny' && context.regionName === 'Gilded Lowlands'
       ? { ...curio.room, detail: 'A crate bound south split on the road. A tiny northern waymarker taps from inside the ice. When you free him, he lights the path at your feet.' }
       : curio.room;
-    return [{ id: entry.id, room }];
+    return [{ id: entry.id, room, rarity: entry.rarity }];
   });
   if (!eligible.length) return undefined;
   const visited = new Set(seen);
+  if (context.weightedRarity) {
+    const [tierRoll, next] = nextFloat(seed);
+    const [eventRoll] = nextFloat(next);
+    const selected = rollRatedEvent(eligible, tierRoll, eventRoll, entry => !visited.has(entry.id)).event;
+    return selected ? { id: selected.id, room: selected.room } : undefined;
+  }
   const unseen = eligible.filter(event => !visited.has(event.id));
-  return pickOne(seed, unseen.length ? unseen : eligible)[0];
+  const selected = pickOne(seed, unseen.length ? unseen : eligible)[0];
+  return { id: selected.id, room: selected.room };
 }
 
 /** Store coverage once, not a growing log of duplicate rolls. */

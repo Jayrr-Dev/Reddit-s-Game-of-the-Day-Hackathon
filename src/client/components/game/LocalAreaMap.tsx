@@ -84,17 +84,6 @@ const TERRAIN_LABEL: Record<AreaTerrain, string> = {
   bridge: 'Crossing', woods: 'Woodland', peak: 'Highlands',
 };
 
-const TERRAIN_ART: Record<AreaTerrain, string> = {
-  road: 'M2 14q61 26 148-4M650 65q60-27 148-4M0 295q104-43 196 5M592 284q106-40 208 2M0 374q156-49 214 12M641 351q75-32 159-16',
-  village: 'M205 202h390v127H205ZM328 202v-79m143 79v-79M362 330v66m76-66v66M205 241H89m506 0h110',
-  city: 'M123 56H677V391H123ZM123 144h554M123 316h554M302 56v335m196-335v335',
-  citadel: 'M141 17H659V389H141ZM245 39H555V238H245ZM141 281h518M303 281v109m194-109v109',
-  tunnels: 'M40 71 103 33 273 44 308 101 498 126 696 61 766 123 728 218 585 259 574 345 461 383 245 394 117 335 57 198Z',
-  bridge: 'M0 132q200-52 400 0t400 0M0 167q200-52 400 0t400 0M0 279q200-52 400 0t400 0M0 314q200-52 400 0t400 0',
-  woods: 'M7 228Q168-6 350 42T795 80M6 302Q202 459 433 380T799 324M0 185q134-115 208-103m329 261q149-99 263-80',
-  peak: 'M2 342 146 128 216 196 339 42 471 243 572 91 798 345M0 383 124 252 182 315 303 194 370 287 467 248 544 317 632 211 799 393',
-};
-
 const pointLinkId = (a: {x: number; y: number}, b: {x: number; y: number}) => [a.x,a.y,b.x,b.y].join(":");
 const nodePoint = (node: { x: number; y: number }) => (node.x * 8) + ' ' + (node.y * 4.2);
 
@@ -166,9 +155,8 @@ function ChamberPlan({ nodes, terrain, region, map, edges, selected, travelled, 
     <defs><pattern id={stoneId} width="56" height="32" patternUnits="userSpaceOnUse">
       <path className="chamber-masonry" d="M0 0h56m0 16H0m17-16v16m26 0v16"/>
     </pattern></defs>
-    <path d="M0 0h800v420H0Z" fill={'url(#'+stoneId+')'} />
-    <path className="local-area-terrain" d={TERRAIN_ART[terrain]} />
-    <RegionalLocalArt region={region} map={map} terrain={terrain}/>
+    {urban && <path d="M0 0h800v420H0Z" fill={'url(#'+stoneId+')'} />}
+    <RegionalLocalArt map={map} terrain={terrain}/>
     {(['wall', 'floor', 'guide'] as const).map(layer => <Fragment key={layer}>
       {(edges ?? links).map(edge => {
         const lane = edge.room && nodes.find(node => node.id === edge.room?.id);
@@ -217,9 +205,9 @@ function MapInk({ terrain, nodes, name, selected, edges, travelled, region, map,
   travelled?: ReadonlySet<string> | undefined;
   region: number; map: string; exit: { x: number; y: number };
 }) {
-  if (terrain === 'bridge') return <RiverBridgePlan nodes={nodes} edges={edges} active={selected} travelled={travelled} region={region} map={map} />;
+  if (terrain === 'bridge') return <RiverBridgePlan nodes={nodes} edges={edges} active={selected} travelled={travelled} />;
   if (terrain === 'village') return <VillagePlan nodes={nodes} name={name} selected={selected} />;
-  if (terrain === 'road' || terrain === 'woods' || terrain === 'peak') return <OutdoorTrailPlan terrain={terrain} nodes={nodes} selected={selected} edges={edges} travelled={travelled} region={region} map={map} />;
+  if (terrain === 'road' || terrain === 'woods' || terrain === 'peak') return <OutdoorTrailPlan terrain={terrain} nodes={nodes} selected={selected} edges={edges} travelled={travelled} map={map} />;
   return <>
     <ChamberPlan terrain={terrain} nodes={nodes} region={region} map={map} edges={edges} selected={selected} travelled={travelled} exit={exit} />
     <svg className="local-area-ink" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">

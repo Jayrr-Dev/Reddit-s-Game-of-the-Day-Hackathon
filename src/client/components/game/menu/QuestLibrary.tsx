@@ -19,17 +19,17 @@ export function QuestLibrary() {
       <ul>
         <li>Nothing shows before the requirements are met at an Inn or Shop. The Sin offers the quest there.</li>
         <li>Objectives count after acceptance, unless the requirement explicitly measures progress already made. Claim the Epic before the Legendary quest can unlock.</li>
-        <li>The next Shop after completion guarantees a visit from the assigning Sin. The guest can hand over the reward without changing that Shop’s stock. Wraith is a guest, not a merchant.</li>
+        <li>The next Shop after completion guarantees a visit from the assigning Sin. The guest can hand over the reward without changing that Shop’s stock. The previous Lord of Wrath is a guest, not a merchant.</li>
         <li>If several rewards are ready, resolve the oldest first, one per Shop visit. Rewards are unique quest cards, not ordinary shop stock, loot, or draft picks.</li>
         <li>These thresholds are for one Story run. Gold means unspent run Gold, and the campaign has nine region bosses.</li>
       </ul>
     </details>
     <nav className="dev-quest-sins" aria-label="Choose a Sin">
       {SIN_CURIO_SCENES.map(value => <button key={value} type="button" aria-pressed={value === sin} onClick={() => setSin(value)}>
-        {value === 'wrath' ? 'Wraith' : value[0]!.toUpperCase() + value.slice(1)}
+        {value === 'wrath' ? 'Previous Lord of Wrath' : value[0]!.toUpperCase() + value.slice(1)}
       </button>)}
     </nav>
-    <h3>{sin === 'wrath' ? 'Wraith' : SIN_CURIO_NAMES[sin]}</h3>
+    <h3>{sin === 'wrath' ? 'Previous Lord of Wrath' : SIN_CURIO_NAMES[sin]}</h3>
     {SIN_QUEST_DRAFTS[sin].map(quest => {
       const card = getCard(quest.card);
       return <article key={quest.card} className="dev-quest-entry" data-rarity={card.rarity}>
@@ -41,6 +41,9 @@ export function QuestLibrary() {
             <dt>Objective</dt><dd>{quest.objective}</dd>
             <dt>Offer</dt><dd>“{quest.offer}”</dd>
             <dt>Turn-in</dt><dd>“{quest.turnIn}”</dd>
+            {sin === 'wrath' && card.rarity === 'legendary' && <>
+              <dt>Triggered event</dt><dd>Claim Ruin Unbound to receive the invitation to The Seventh Seal.</dd>
+            </>}
           </dl>
         </div>
         <figure aria-label={card.name + ' reward'}>

@@ -3,7 +3,7 @@
 .outdoor-trail-plan[data-land='peak'] { --trail-ground:#bbb2a2; --trail-verge:#a09383; --trail-ink:#655b50; }
 .outdoor-trail-ground { fill:var(--trail-ground); }
 .outdoor-trail-verge { fill:var(--trail-verge); opacity:.34; }
-.outdoor-trail-texture, .outdoor-trail-ridge { fill:none; stroke:var(--trail-ink); opacity:.22; }
+.outdoor-trail-texture { fill:none; stroke:var(--trail-ink); opacity:.10; }
 .outdoor-trail-ridge { stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .outdoor-trail-rock { fill:#b4aa8c; stroke:var(--trail-ink); opacity:.65; }
 .outdoor-trail-tree ellipse { fill:var(--trail-ink); opacity:.33; }

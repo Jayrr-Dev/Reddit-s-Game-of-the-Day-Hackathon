@@ -2,9 +2,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { drawCurioEvent, EVENT_LIBRARY, LEGACY_CURIO_EVENTS, recordCurioEvent } from './eventLibrary.ts';
-import { buildAreaBattles, MAP_VISITS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { BASE_UNIT_STATS_CONQUEST_VERSION, buildAreaBattles, EVENT_RARITY_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { conquestStops, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CENTER_OUTDOOR_CURIO } from './roadsideCurios.ts';
+import { stopSeed } from './kingdom.ts';
+import { nextFloat, nextInt } from './rng.ts';
+import { REST_AMBUSH_PERCENT } from './restSites.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
 
 void test('Her Grave is retired from the event library and current Story routes', () => {
@@ -110,5 +113,82 @@ void test('Ice Benny is offered exactly once in either opening region, not at an
     assert.equal(offered.deck.includes('iceBenny'), false);
     assert.equal(runReducer(offered, { type:'roomReward', take:true }).deck.at(-1), 'iceBenny');
     assert.equal(runReducer(offered, { type:'roomReward', take:false }).deck.includes('iceBenny'), false);
+  }
+});
+
+void test('seeded weighted Curios honor eligible rarity, region, source and once-only', () => {
+  const context = { site: site('River Bridge'), regionName: 'Gilded Lowlands', weightedRarity: true } as const;
+  let offered = 0;
+  for (let seed = 0; seed < 200; seed++) {
+    const result = drawCurioEvent(context, [], seed, true);
+    assert.deepEqual(result, drawCurioEvent(context, [], seed, true));
+    if (nextFloat(seed)[0] < .58) assert.equal(result, undefined);
+    else {
+      assert.equal(result?.id, 'frostbound-benny');
+      assert.equal(result.room.fixedCard, 'iceBenny');
+      offered++;
+    }
+    assert.equal(drawCurioEvent(context, ['frostbound-benny'], seed, true), undefined);
+    assert.equal(drawCurioEvent({ ...context, fromRest: true }, [], seed, true), undefined);
+    assert.equal(drawCurioEvent({ ...context, regionName: 'World Summit' }, [], seed, true), undefined);
+  }
+  assert.ok(offered > 0 && offered < 200);
+});
+
+void test('area camp uses rarity only for newly issued v25 Story runs', () => {
+  const bridge = site('River Bridge');
+  const visit = { type: 'areaCamp', choice: 'explore', room: CENTER_OUTDOOR_CURIO, chooseReward: true,
+    eventLibrary: true, curatedEvents: true } as const;
+  let skips = 0;
+  let discoveries = 0;
+  for (let i = 0; i < 32; i++) {
+    const start = createRun('curio-version-' + i, undefined, 0, 0, [], undefined, 1, undefined, false, BASE_UNIT_STATS_CONQUEST_VERSION);
+    const battles = buildAreaBattles(bridge, start.dailyKey, 1, 0, BASE_UNIT_STATS_CONQUEST_VERSION);
+    const camp: RunState = { ...start, foundHexBox: true, phase: { kind: 'area-camp', explored: 0 },
+      area: { site: bridge, stop: { kind: 'horde', heroIds: [], site: bridge }, battles, battle: battles.length - 1, wave: 0 } };
+    const old = runReducer(camp, visit);
+    assert.equal(old.phase.kind, 'area-camp');
+    assert.equal(old.phase.event?.cardOffer, 'iceBenny');
+    const current: RunState = { ...camp, conquestVersion: EVENT_RARITY_CONQUEST_VERSION };
+    const result = runReducer(current, visit);
+    assert.deepEqual(result, runReducer(current, visit));
+    assert.equal(result.phase.kind, 'area-camp');
+    if (result.phase.event?.cardOffer) {
+      assert.equal(result.phase.event.cardOffer, 'iceBenny');
+      discoveries++;
+    } else {
+      assert.equal(result.phase.event?.title, 'Nothing found');
+      assert.equal(result.curioEventsSeen, undefined);
+      skips++;
+    }
+  }
+  assert.ok(skips > 0 && discoveries > 0);
+});
+
+void test('rest exploration keeps fixed ambush separate and does not roll Curio-only Benny', () => {
+  const bridge = site('River Bridge');
+  for (let i = 0; i < 32; i++) {
+    const previewKey = 'rest-version-' + i;
+    const version = EVENT_RARITY_CONQUEST_VERSION;
+    const start = createRun(previewKey, undefined, 0, 0, [], undefined, 1, undefined, false, version);
+    const battles = buildAreaBattles(bridge, previewKey, 1, 0, version);
+    const rest: RunState = { ...start, phase: { kind: 'rest-site', style: 'campfire' },
+      area: { site: bridge, stop: { kind: 'horde', heroIds: [], site: bridge }, battles, battle: 0, wave: 0 } };
+    const [risk, eventSeed] = nextInt(stopSeed(previewKey, 'rest-site:River Bridge:0:boss', 1), 100);
+    const curated = runReducer(rest, { type: 'restSite', choice: 'explore', curatedEvents: true });
+    if (risk < REST_AMBUSH_PERCENT) {
+      assert.notEqual(curated.phase.kind, 'rest-site');
+      assert.equal(curated.area?.restAmbush?.phase.outcome?.title, 'Ambush survived');
+      continue;
+    }
+    assert.equal(curated.phase.kind, 'rest-site');
+    assert.equal(curated.phase.outcome?.title, 'Nothing found');
+    const weightedLegacy = drawCurioEvent({ site: bridge, fromRest: true, weightedRarity: true }, [], eventSeed)?.room;
+    const legacy = runReducer(rest, { type: 'restSite', choice: 'explore' });
+    assert.equal(legacy.phase.kind, 'rest-site');
+    assert.equal(legacy.phase.outcome?.title, weightedLegacy?.title ?? 'Nothing found');
+    const old = runReducer({ ...rest, conquestVersion: BASE_UNIT_STATS_CONQUEST_VERSION }, { type: 'restSite', choice: 'explore' });
+    assert.equal(old.phase.kind, 'rest-site');
+    assert.equal(old.phase.outcome?.title, drawCurioEvent({ site: bridge, fromRest: true }, [], eventSeed).room.title);
   }
 });
