@@ -69,4 +69,20 @@ export const EXPANDED_CARD_REWARD_CURIOS = [
       {label: "Buy the unmarked slate",detail: "The slate is still blank on both sides.",outcome: "You pay for the slate and take the card you chose.",cost: {kind: "gold",amount: 22},effect: {kind: "revealedCard",group: "ordinaryUncommonToRare",offerCount: 2}},
     ],
   },
+  {
+    id: 'curio-threefold-reach-wax-without-witness',
+    title: 'Wax Without Witness',
+    region: 'Threefold Reach',
+    rarity: 'Rare',
+    art: 'roadside',
+    description: "The clerk's bench is empty. The wax is still warm.",
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      { label: 'Press Your Own Seal', detail: 'The brass stamp sinks into the warm wax.',
+        outcome: 'You lift the stamp. Your mark stays in the wax.',
+        cost: { kind: 'gold', amount: 50 }, effect: { kind: 'revealedCard', group: 'ordinaryRare', offerCount: 3, classCompatible: true } },
+      { label: 'Sweep the Bench', detail: 'Something catches on a loose board.',
+        outcome: 'A purse drops from behind the bench.', effect: { kind: 'gold', amount: 50 } },
+    ],
+  },
 ] satisfies readonly StoryCurio[];

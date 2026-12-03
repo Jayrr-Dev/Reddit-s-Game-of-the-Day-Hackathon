@@ -1438,6 +1438,14 @@ export function storyCurioDeckWagerLimits(state: RunState, option: StoryCurioCho
 }
 
 /** Recompute from replay state, never from a submitted list or browser selection. */
+function curioRevealedFilter(state: RunState, effect: Extract<StoryCurioChoice['effect'], { kind: 'revealedCard' }>) {
+  const filter = storyCurioFilteredCardFilter(effect.group, regionIndexOf(state.stop), runOwnedCards(state));
+  const starter = state.rewardStarter;
+  return effect.classCompatible && starter
+    ? { ...filter, candidates: filter.candidates.filter(id => matchesStoryRewardClass(id, starter)) }
+    : filter;
+}
+
 export function storyCurioRevealedOffers(state: RunState, eventId: string, choice: number, option: StoryCurioChoice): readonly CardId[] {
   const effect = option.effect;
   if (effect.kind !== 'revealedCard' || (state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION) return [];
@@ -1494,7 +1502,7 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.effect.kind === 'card' && runOwnedCards(state).includes(option.effect.card)) return false;
   if (option.effect.kind === 'revealedCard' &&
       ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
-       eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(option.effect.group, regionIndexOf(state.stop), runOwnedCards(state))).length < option.effect.offerCount)) return false;
+       eligibleStoryCurioCardRewards(curioRevealedFilter(state, option.effect)).length < option.effect.offerCount)) return false;
   if (option.effect.kind === 'filteredCard' &&
       ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
        !eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(option.effect.group, regionIndexOf(state.stop), runOwnedCards(state))).length)) return false;
