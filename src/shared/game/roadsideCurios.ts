@@ -3,8 +3,8 @@ import { LOCAL_VILLAGE_CONQUEST_VERSION, type AreaBattle, type AreaSite, type Ro
 
 /** Reserved explicit room IDs keep existing seeded routes and older replays unchanged. */
 const roadside = [
-  { room:40, x:33, y:23, title:'Pilgrim Cairn', detail:'Pilgrims left a sealed vial beneath the stones.', heal:.06 },
-  { room:41, x:67, y:23, title:'Abandoned Tollhouse', detail:'A travel-worn card lies under the old toll ledger.', reward:'horde' },
+  { room:40, x:33, y:23, title:'Pilgrim Cairn', detail:'Every stone in the cairn has been turned to face the road.', heal:.06 },
+  { room:41, x:67, y:23, title:'Abandoned Tollhouse', detail:'The ledger is open, but the last name has been rubbed away.', reward:'horde' },
 ] as const;
 
 export const CENTER_OUTDOOR_CURIO = 43;
@@ -19,7 +19,7 @@ export function roadsideCurios(site: AreaSite, battles: readonly AreaBattle[], v
     if (!['bridge', 'woods', 'peak'].includes(terrain) || battles[battle]?.finish !== 'elite') return [];
     const title = terrain === 'bridge' ? 'River Shrine' : terrain === 'woods' ? 'Woodland Shrine' : 'Wayfarer Shrine';
     return [{id:'roadside-' + CENTER_OUTDOOR_CURIO, battle, kind:'curio', room:CENTER_OUTDOOR_CURIO, x:50, y:24, label:title,
-      destination:{title, detail:'Someone left a small vial of balm beside the shrine.', heal:.05}}];
+      destination:{title, detail:'Rain has worn the face from the little shrine.', heal:.05}}];
   }
   if ((version ?? 0) < LOCAL_VILLAGE_CONQUEST_VERSION || battles.length !== 1 || battles[0]?.finish !== 'elite') return [];
   return roadside.map(({room,x,y,title,detail,...effect}) => ({

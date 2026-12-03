@@ -1,21 +1,29 @@
 import { getItem } from '../../../shared/game/items';
 import type { capacityQuestVisit } from '../../../shared/game/capacityQuests';
-import { SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
+import { SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS, SHRINE_EXPLORE_FLAVOR } from '../../../shared/game/shrineBlessing';
+import { eventIllustration } from './menu/eventIllustrations';
 import chapelArt from '../../assets/terrain/cathedral-nave.webp';
 import { InnIllustration } from './VillageInterior';
-import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
+import { EncounterChoice, EncounterDialogue, EncounterImage, EncounterScene } from './EncounterScene';
 import { WorldItemArt } from './WorldItemArt';
+
+const TURN_IN_DIALOGUE = {
+  stash: "Not everything you burn is a loss. Here. You'll find a use for it.",
+  backpack: "That's good iron. Here, take this. Those seams will hold.",
+  carry: "I heard the portraits whispering your name. I thought I ought to make room.",
+} as const;
 
 export function CapacityQuestScene({ quest, onChoose }: {
   quest: NonNullable<ReturnType<typeof capacityQuestVisit>>;
   onChoose: (take: boolean) => void;
 }) {
   const done = quest.stage === 'turnIn';
-  return <EncounterScene title={quest.title} kicker="Quest Event"
-    art={quest.place === 'inn' ? <InnIllustration /> : <EncounterImage src={chapelArt} />}
-    description={<p>{done ? 'The keeper recognizes you and sets a parcel on the table.' : quest.line}</p>}>
+  const art = eventIllustration(quest.host.art);
+  return <EncounterScene title={quest.title} kicker={quest.host.name}
+    art={art ? <EncounterImage src={art} /> : quest.place === 'inn' ? <InnIllustration /> : <EncounterImage src={chapelArt} />}
+    description={<EncounterDialogue text={done ? TURN_IN_DIALOGUE[quest.item.upgrade] : quest.host.greeting.replace(/^"|"$/g, '')} />}>
     {done && <div className="encounter-reward-card"><WorldItemArt item={getItem(quest.item.id)} className="size-24" /></div>}
-    <EncounterChoice label={done ? 'Claim ' + quest.item.name : 'Accept quest'} detail={done ? quest.item.description : 'Win a battle, then visit an inn or chapel.'}
+    <EncounterChoice label={done ? 'Claim ' + quest.item.name : 'Accept quest'} detail={done ? quest.item.description : quest.objective}
       onClick={() => onChoose(true)} />
     <EncounterChoice label="Not now" onClick={() => onChoose(false)} />
   </EncounterScene>;
@@ -24,7 +32,7 @@ export function CapacityQuestScene({ quest, onChoose }: {
 export function ShrineVisitScene({ onChoose }: { onChoose: (choice: 'explore' | 'bless') => void }) {
   return <EncounterScene title="The Shrine" art={<EncounterImage src={chapelArt} />}
     description={<p>One lamp still burns. Behind it, the passage disappears into shadow.</p>}>
-    <EncounterChoice label="Explore" onClick={() => onChoose('explore')} />
+    <EncounterChoice label="Explore" detail={SHRINE_EXPLORE_FLAVOR} onClick={() => onChoose('explore')} />
     <EncounterChoice label="Take the blessing" detail={'+' + SHRINE_DAMAGE_BONUS + '% damage for the next ' + SHRINE_BLESSED_FIGHTS + ' fights.'}
       onClick={() => onChoose('bless')} />
   </EncounterScene>;

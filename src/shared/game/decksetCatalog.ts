@@ -48,7 +48,7 @@ const OWNERS: Readonly<Partial<Record<CardId, FeaturedDecksetId>>> = {
   doom: 'cursedSet', winterTithe: 'cursedSet', bane: 'cursedSet',
   thunderBulwark: 'guardSet', oathOfStone: 'guardSet',
   lifeThread: 'imbueSet', wardScript: 'imbueSet',
-  keenEdge: 'imbueSet', wardRune: 'imbueSet', purifyingRune: 'imbueSet',
+  firstLightSigil: 'imbueSet', keenEdge: 'imbueSet', wardRune: 'imbueSet', purifyingRune: 'imbueSet',
   steadyHand: 'otherSet', crosswindStep: 'movementSet', antidote: 'otherSet',
   wardingBolt: 'guardSet', repulse: 'movementSet',
   hexfire: 'cursedSet',

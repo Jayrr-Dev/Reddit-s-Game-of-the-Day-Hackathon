@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { drawCurioEvent, EVENT_LIBRARY, LEGACY_CURIO_EVENTS, recordCurioEvent } from './eventLibrary.ts';
-import { BASE_UNIT_STATS_CONQUEST_VERSION, buildAreaBattles, EVENT_RARITY_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
-import { conquestStops, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
+import { CURIO_COOLDOWN_CONQUEST_VERSION, BLACK_NOTE_CONQUEST_VERSION, BASE_UNIT_STATS_CONQUEST_VERSION, buildAreaBattles, EVENT_RARITY_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { BLACKSMITH_EVENT_CONQUEST_VERSION, conquestStops, HOLLOW_WATCH_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CENTER_OUTDOOR_CURIO } from './roadsideCurios.ts';
 import { stopSeed } from './kingdom.ts';
 import { nextFloat, nextInt } from './rng.ts';
@@ -33,6 +33,21 @@ void test('curios draw every eligible event once before repeating', () => {
   const repeated = drawCurioEvent(context,seen,2);
   assert.ok(seen.includes(repeated.id));
   assert.equal(recordCurioEvent(seen,repeated.id),seen);
+});
+
+void test('new-run Curio cooldown never repeats seen events, even after pool exhaustion or region change', () => {
+  const context = { site: site('River Bridge'), regionName: 'Gilded Lowlands', version: CURIO_COOLDOWN_CONQUEST_VERSION } as const;
+  const seen = LEGACY_CURIO_EVENTS.filter(event => event.curio).map(event => event.id);
+  const curatedSeen = EVENT_LIBRARY.filter(event => event.curio).map(event => event.id);
+  for (const weightedRarity of [true, undefined] as const) {
+    const base = { ...context, ...(weightedRarity && { weightedRarity }) };
+    for (let seed = 0; seed < 24; seed++) {
+      assert.equal(drawCurioEvent(base, seen, seed, false), undefined);
+      assert.equal(drawCurioEvent({ ...base, site: site('Mountain Pass'), fromRest: true }, seen, seed, false), undefined);
+      assert.equal(drawCurioEvent({ ...base, site: site('Mountain Pass'), regionName: 'Glacier March' }, curatedSeen, seed, true), undefined);
+      assert.ok(drawCurioEvent({ ...base, version: BLACK_NOTE_CONQUEST_VERSION }, seen, seed, false));
+    }
+  }
 });
 
 void test('scope changes unlock unseen terrain entries without replaying global events first', () => {
@@ -100,7 +115,12 @@ void test('Ice Benny is offered exactly once in either opening region, not at an
   assert.equal(drawCurioEvent(glacier, [event.id], 34, true), undefined);
   assert.equal(drawCurioEvent({ ...glacier, fromRest: true }, [], 33, true), undefined);
   const lowlands = { ...glacier, regionName: 'Gilded Lowlands' };
-  assert.match(drawCurioEvent(lowlands, [], 33, true)?.room.detail ?? '', /crate bound south/);
+  const well = drawCurioEvent(lowlands, [], 33, true);
+  assert.equal(well?.id, event.id);
+  assert.equal(well.room.scene, 'benny-in-the-well');
+  assert.equal(well.room.fixedCard, 'iceBenny');
+  assert.match(well.room.detail, /bucket knocks/);
+  assert.equal(event.room.scene, 'frostbound-benny');
   assert.equal(drawCurioEvent(lowlands, [event.id], 33, true), undefined);
   const start = createRun('curio-benny-test', undefined, 0, 0, [], undefined, 1, undefined, false, MAP_VISITS_CONQUEST_VERSION);
   for (const stop of [1, 6]) {
@@ -110,10 +130,50 @@ void test('Ice Benny is offered exactly once in either opening region, not at an
     const offered = runReducer(camp, { type:'areaCamp', choice:'explore', room:CENTER_OUTDOOR_CURIO, chooseReward:true, eventLibrary:true, curatedEvents:true });
     assert.equal(offered.phase.kind, 'area-camp');
     assert.equal(offered.phase.event?.cardOffer, 'iceBenny');
+    assert.equal(offered.phase.event.scene, stop === 1 ? 'benny-in-the-well' : 'frostbound-benny');
     assert.equal(offered.deck.includes('iceBenny'), false);
     assert.equal(runReducer(offered, { type:'roomReward', take:true }).deck.at(-1), 'iceBenny');
     assert.equal(runReducer(offered, { type:'roomReward', take:false }).deck.includes('iceBenny'), false);
   }
+});
+
+void test('Hollow Watch is an Epic Glacier March Curio, once per run and never in older replays', () => {
+  const bridge = site('River Bridge');
+  const version = HOLLOW_WATCH_CONQUEST_VERSION;
+  const context = { site: bridge, regionName: 'Glacier March', weightedRarity: true, version } as const;
+  const entry = EVENT_LIBRARY.find(event => event.id === 'hollow-watch');
+  assert.equal(entry?.rarity, 'Epic');
+  assert.equal(entry.curio?.room.fixedCard, 'iceGolem');
+  const seed = Array.from({ length: 256 }, (_, i) => i)
+    .find(i => drawCurioEvent(context, ['frostbound-benny'], i, true)?.id === 'hollow-watch');
+  assert.notEqual(seed, undefined);
+  assert.equal(drawCurioEvent(context, ['frostbound-benny', 'hollow-watch'], seed!, true), undefined);
+  assert.equal(drawCurioEvent({ ...context, fromRest: true }, [], seed!, true), undefined);
+  assert.equal(drawCurioEvent({ ...context, regionName: 'Veiled Wilds' }, [], seed!, true), undefined);
+  assert.equal(drawCurioEvent({ ...context, version: BLACKSMITH_EVENT_CONQUEST_VERSION }, ['frostbound-benny'], seed!, true), undefined);
+
+  const visit = { type: 'areaCamp', choice: 'explore', room: CENTER_OUTDOOR_CURIO, chooseReward: true,
+    eventLibrary: true, curatedEvents: true } as const;
+  const stop = 6;
+  let visited: RunState | undefined;
+  for (let i = 0; i < 256; i++) {
+    const start = createRun('hollow-watch-' + i, undefined, 0, 0, [], undefined, 1, undefined, false, version);
+    const battles = buildAreaBattles(bridge, start.dailyKey, stop, 0, version);
+    const camp: RunState = { ...start, stop, foundHexBox: true, curioEventsSeen: ['frostbound-benny'],
+      phase: { kind: 'area-camp', explored: 0 },
+      area: { site: bridge, stop: { kind: 'horde', heroIds: [], site: bridge }, battles, battle: battles.length - 1, wave: 0 } };
+    const result = runReducer(camp, visit);
+    if (result.phase.kind === 'area-camp' && result.phase.event?.cardOffer === 'iceGolem') {
+      assert.deepEqual(runReducer(camp, visit), result);
+      assert.deepEqual(result.curioEventsSeen, ['frostbound-benny', 'hollow-watch']);
+      visited = result;
+      break;
+    }
+  }
+  assert.ok(visited);
+  assert.equal(visited.deck.includes('iceGolem'), false);
+  assert.equal(runReducer(visited, { type: 'roomReward', take: true }).deck.at(-1), 'iceGolem');
+  assert.equal(runReducer(visited, { type: 'roomReward', take: false }).deck.includes('iceGolem'), false);
 });
 
 void test('seeded weighted Curios honor eligible rarity, region, source and once-only', () => {

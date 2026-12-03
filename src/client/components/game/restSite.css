@@ -1,3 +1,5 @@
+.rest-site-choice-art { display: block; width: 100%; height: 100%; object-fit: contain; }
+
 .rest-site-stash { display: grid; gap: .44rem; color: #f2dfbc; }
 .rest-site-stash > strong { font-family: var(--font-display); color: #f5c982; }
 .rest-site-stash > small { color: #d7b998; }

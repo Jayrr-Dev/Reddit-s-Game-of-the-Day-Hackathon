@@ -1,14 +1,16 @@
 import inn from '../../assets/terrain/wayside-inn-interior.webp';
 import benny from '../../assets/terrain/event-frostbound-benny.webp';
+import hollowWatch from '../../assets/terrain/event-plates/hollow-watch.webp';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import forge from '../../assets/terrain/dwarf-forge-hall.webp';
 import shrine from '../../assets/terrain/monastery.webp';
 import ruins from '../../assets/terrain/ancient-ruins.webp';
 import crypt from '../../assets/terrain/dungeon.webp';
+import { eventIllustration } from './menu/eventIllustrations';
 import { Glyph } from '../ui/Glyph';
-import { EncounterScene, EncounterImage, EncounterChoice } from './EncounterScene';
+import { BENNY_GREETING, BENNY_TAKE_DETAIL, BENNY_LEAVE_DETAIL, BENNY_WELL_GREETING, BENNY_WELL_TAKE, HOLLOW_WATCH_GREETING, HOLLOW_WATCH_REVIVE_LABEL, HOLLOW_WATCH_TAKE_DETAIL, HOLLOW_WATCH_LEAVE_DETAIL } from '../../../shared/game/eventLibrary';
+import { EncounterScene, EncounterImage, EncounterChoice, EncounterDialogue } from './EncounterScene';
 import type { CardId } from '../../../shared/game/cards';
-import { CardView } from './CardView';
 import type { RoomEvent } from '../../../shared/game/conquestAreas';
 
 /** Shared Wayside Inn backdrop for the village, rest site, and Events preview. */
@@ -25,17 +27,23 @@ const rooms = [
 export function RoomEncounter({ building, event, card, onChoice, onContinue, sceneArt }: {
   building?: number | undefined; sceneArt?: string | undefined; event: RoomEvent & {result?:string}; card?: CardId | undefined; onChoice?: ((take:boolean)=>void) | undefined; onContinue:()=>void;
 }) {
+  const wellBenny = event.scene === 'benny-in-the-well';
+  const bennyChoice = event.scene === 'frostbound-benny' || wellBenny;
+  const hollowWatchChoice = event.scene === 'hollow-watch';
   const place = building === undefined ? undefined : rooms[building];
   const hex = event.result === 'Found: Hex Box';
-  const customArt = event.scene === 'frostbound-benny' ? benny : sceneArt;
+  const customArt = wellBenny ? eventIllustration('benny-in-the-well') ?? benny : bennyChoice ? benny : event.scene === 'hollow-watch' ? hollowWatch : sceneArt;
+  const dialogue = wellBenny ? BENNY_WELL_GREETING : bennyChoice ? BENNY_GREETING : event.scene === 'hollow-watch' ? HOLLOW_WATCH_GREETING : undefined;
   const art = customArt ? <EncounterImage src={customArt}/> : place ? place.image ? <EncounterImage src={place.image} /> : <InnIllustration />
     : <><EncounterImage src={event.heal ? shrine : event.reward || hex ? crypt : ruins} />
         {(event.reward || hex) && <Glyph name={hex ? 'hexBox' : 'cards'} className="encounter-prop" />}</>;
-  return <EncounterScene title={place?.heading ?? event.title} kicker={place ? 'Village stop' : event.secret ? 'Secret encounter' : event.reward ? 'Card cache' : 'Encounter'}
-    art={art} description={<><p>{event.detail}</p>{event.vaultKey && <strong className="text-accent">Vault Key acquired</strong>}{place && event.title !== place.heading && <p>{event.title}</p>}</>} result={event.result?.startsWith('Found: ') ? <strong className="encounter-found">FOUND</strong> : event.result}>
-    {card && <div className="encounter-reward-card" aria-label="Card found"><CardView cardId={card} size="offer" isPreview /></div>}
-    {onChoice ? <div className="encounter-card-actions">
-      <EncounterChoice label={event.fixedCard === 'iceBenny' ? 'Take Benny' : 'Take card'} onClick={() => onChoice(true)} />
+  return <EncounterScene title={place?.heading ?? event.title} kicker={bennyChoice ? 'Rare' : hollowWatchChoice ? 'Epic' : place ? 'Village stop' : event.secret ? 'Secret encounter' : event.reward ? 'Card cache' : 'Encounter'}
+    art={art} offerCard={bennyChoice || hollowWatchChoice ? undefined : card} description={dialogue ? <EncounterDialogue text={dialogue}/> : <><p>{event.detail}</p>{event.vaultKey && <strong className="text-accent">Vault Key acquired</strong>}{place && event.title !== place.heading && <p>{event.title}</p>}</>} result={(bennyChoice || hollowWatchChoice) && onChoice ? undefined : event.result?.startsWith('Found: ') ? <strong className="encounter-found">FOUND</strong> : event.result}>
+    {onChoice ? bennyChoice || hollowWatchChoice ? <>
+      <EncounterChoice label={wellBenny ? BENNY_WELL_TAKE.label : bennyChoice ? 'Take Benny' : HOLLOW_WATCH_REVIVE_LABEL} detail={wellBenny ? BENNY_WELL_TAKE.detail : bennyChoice ? BENNY_TAKE_DETAIL : HOLLOW_WATCH_TAKE_DETAIL} onClick={() => onChoice(true)} />
+      <EncounterChoice label="Leave" detail={bennyChoice ? BENNY_LEAVE_DETAIL : HOLLOW_WATCH_LEAVE_DETAIL} onClick={() => onChoice(false)} />
+    </> : <div className="encounter-card-actions">
+      <EncounterChoice label="Take card" onClick={() => onChoice(true)} />
       <EncounterChoice label="Skip" onClick={() => onChoice(false)} />
     </div> : <EncounterChoice autoFocus label="Continue" onClick={onContinue} />}
   </EncounterScene>;

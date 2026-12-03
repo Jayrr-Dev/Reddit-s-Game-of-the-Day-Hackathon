@@ -12,7 +12,7 @@ import {
   isReleaseOrderComplete,
   newestCardIds,
 } from './cardReleases.ts';
-import { ALL_CARD_IDS, isCardId } from './cards.ts';
+import { ALL_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
 import { NEW_CARDS_COUNT, sandboxDeckCards } from './sandboxDecks.ts';
 
 // --- TESTS ---
@@ -24,10 +24,9 @@ void test('every card is in the release order exactly once', () => {
 });
 
 void test('newest cards come from the end of the release order, newest first', () => {
-  assert.deepEqual(newestCardIds(2), [
-    CARD_RELEASE_ORDER.at(-1),
-    CARD_RELEASE_ORDER.at(-2),
-  ]);
+  const inPlay = CARD_RELEASE_ORDER.filter(isCardInPlay);
+  assert.deepEqual(newestCardIds(2), [inPlay.at(-1), inPlay.at(-2)]);
+  assert.ok(CARD_RELEASE_ORDER.includes('blackNote') && !newestCardIds(CARD_RELEASE_ORDER.length).includes('blackNote'));
 });
 
 void test('New includes the newest 20 releases and puts active reworks first without duplicates', () => {

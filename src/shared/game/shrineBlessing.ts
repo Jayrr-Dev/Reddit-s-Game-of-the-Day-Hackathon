@@ -1,6 +1,7 @@
 import { WORLD_CAPACITY_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { RunState } from './run.ts';
 
+export const SHRINE_EXPLORE_FLAVOR = 'Follow the candlelight into the side aisles.';
 export const SHRINE_DAMAGE_BONUS = 25;
 export const SHRINE_BLESSED_FIGHTS = 2;
 

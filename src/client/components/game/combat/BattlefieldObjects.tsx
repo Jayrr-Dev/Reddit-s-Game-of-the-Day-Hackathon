@@ -1,3 +1,5 @@
+import { bombArtOf } from '../../../content/bombArt';
+import { placedBombOf } from '../../../../shared/game/bombCards';
 import { equipmentValue } from '../../../../shared/game/equipmentCatalog';
 import cryobombImage from '../../../assets/table/cryobomb.svg';
 import { CRYOBOMB_WINDUP_MS } from '../../../lib/cryobombMotion';
@@ -359,6 +361,7 @@ function GolemDeath({ mini }: { mini?: true | undefined }) {
 function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate, player }: { onDetonate?: (() => void) | undefined; player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
   const { name, onDeath } = FIELD_OBJECTS[object.kind];
   const triggerHits = summonTriggerCapacity(object);
+  const bomb = placedBombOf(object.kind);
   const isCryobomb = object.kind === 'cryobomb';
   const isWall = object.kind === 'iceWall';
   const isGolem = isIceGolem(object.kind);
@@ -366,8 +369,8 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const isBeacon = object.kind === 'iceBeacon';
   const isWard = object.kind === 'iceWard';
   const isMatchbox = object.kind === 'matchbox';
-  const isIce = object.kind !== 'explodingBarrel' && !isMatchbox;
-  const art = isMatchbox ? matchboxImage : isCryobomb ? cryobombImage : isBeacon ? iceBeaconImage : isWard ? iceWardImage : isWall ? iceWallImage : barrelImage;
+  const isIce = bomb ? bomb.status === 'frost' : object.kind !== 'explodingBarrel' && !isMatchbox;
+  const art = bombArtOf(object.kind) ?? (isMatchbox ? matchboxImage : isCryobomb ? cryobombImage : isBeacon ? iceBeaconImage : isWard ? iceWardImage : isWall ? iceWallImage : barrelImage);
   const support = isBeacon ? FIELD_OBJECTS.iceBeacon.wrathAura : isWard ? iceWardGuard(player) : 0;
   const countdown = 'Loses **1 Trigger** per hit and at the end of your turn.';
   const damage = fieldObjectDamage(object.kind, player);
@@ -376,13 +379,14 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
     : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' + (object.kind === 'iceBenny' ? 'the nearest adjacent enemy.' : 'adjacent enemies.') + '\n' + countdown
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown
     : isWard ? 'Grants **' + support + ' Guard** whenever Trigger ticks down.\nUnused Guard expires when your next turn starts.\n' + countdown
+    : bomb ? 'At 0 Trigger: ' + (damage > 0 ? 'deals **' + damage + ' damage** and ' : '') + 'applies **' + elementalStacks(bomb.stacks, bomb.status, player) + ' ' + bomb.status[0]!.toUpperCase() + bomb.status.slice(1) + '** to ' + (bomb.onDeath.target === 'line' ? 'grounded enemies on this line.' : 'nearby grounded enemies.') + '\n' + countdown
     : onDeath ? 'Deals **' + damage + ' damage** to enemies on this unit’s line.\n' + countdown
     : 'Intercepts ranged attacks in its path. Melts at 0 without dealing damage.\n' + countdown;
   return <div className="field-barrel" data-field-unit={object.uid} data-field-object-kind={object.kind}>
     <div className="field-barrel-intent">
       <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isIce ? 'text-ice' : 'text-hp'} fill={isIce ? '#ace8ff' : '#f08080'}
-        info={{ title: isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isGolem ? 'Ice Slam' : 'On Death · Line', description }} />
+        info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isGolem ? 'Ice Slam' : 'On Death · Line', description }} />
     </div>
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}
@@ -453,7 +457,7 @@ export function BattlefieldObjects({
         return <div key={object.uid} className="field-object-lane field-object-moving"
           data-object-row={tile.row} style={{ ...tilePoint(tile.row, tile.col),
             ...(isIceGolem(object.kind) && cssVars({ '--field-step-ms': GOLEM_STEP_MS, '--golem-windup-ms': GOLEM_WINDUP_MS })) }}>
-          {isIceGolem(object.kind) ? <GolemSummon /> : <SummonSeal warm={object.kind === 'explodingBarrel' || object.kind === 'matchbox'} />}
+          {isIceGolem(object.kind) ? <GolemSummon /> : <SummonSeal warm={object.kind === 'explodingBarrel' || object.kind === 'matchbox' || (!!placedBombOf(object.kind) && object.kind !== 'rimeGlobe')} />}
           <PlacedUnit onDetonate={onDisarmTrap && equipmentValue(player?.equipment, 'detonate') && !player?.equipmentDetonated && (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox') ? () => onDisarmTrap(object.uid) : undefined} player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
         </div>;
       })}

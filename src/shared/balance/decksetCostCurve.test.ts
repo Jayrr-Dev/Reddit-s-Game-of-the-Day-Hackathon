@@ -18,9 +18,9 @@ void test('rarity does not count as a play cost', () => {
 void test('a zero-energy card still takes a slot and removal adds a separate cost', () => {
   const score = scoreDecksetCard('bloodPact');
   assert.deepEqual(score.costParts, [{ label: 'card slot', points: 5 }, { label: 'remove', points: 0.5 }]);
-  assert.equal(score.benefit, 7);
+  assert.equal(score.benefit, 12);
   assert.equal(score.cost, 5.5);
-  assert.equal(score.delta, 1.5);
+  assert.equal(score.delta, 6.5);
 });
 
 void test('free replays price the extra Bleed, but paid replays still price flexible access', () => {

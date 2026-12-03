@@ -13,7 +13,7 @@ export const ITEMS = [
     pluralName: 'Tomes of Regret',
     /** A Glyph name; the client type-checks it against the icon set. */
     icon: 'regretTome',
-    description: 'Each page undoes a choice. Reading one returns every trait point so you can spend them again.',
+    description: 'Spend one to refund all trait points or all skill points. Choose Respec in the tab you want to reset.',
     startingQuantity: 3,
   },
   {
@@ -29,7 +29,7 @@ export const ITEMS = [
     name: 'Realm Apple',
     pluralName: 'Realm Apples',
     icon: 'heart',
-    description: 'Withered and dry. It tastes of sand. Metatron will show at least one Legendary offer for it.',
+    description: 'Withered and dry. It tastes of sand.\nBut the favorite of angels.',
     startingQuantity: 0,
   },
   { id: 'wayfarer-cache', name: 'Wayfarer Cache', pluralName: 'Wayfarer Caches', icon: 'padlock', description: 'Tier I: Raises rest-site stash capacity to 2 cards.', startingQuantity: 0, kind: 'capacity', upgrade: 'stash', tier: 1 },

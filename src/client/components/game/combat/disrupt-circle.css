@@ -8,6 +8,8 @@
   animation: disrupt-circle-linger 1370ms cubic-bezier(.16,.62,.27,1) both;
 }
 .disrupt-circle-edge { stroke: #b1a3ba; opacity: .68; }
+.disrupt-circle[data-disrupt-stamp] { animation: none; }
+.disrupt-circle[data-disrupt-stamp] .disrupt-circle-edge { stroke: var(--ink-seal-edge, #b1a3ba); opacity: 1; }
 @keyframes disrupt-circle-linger {
   0% { opacity: 0; transform: scale(.63) rotate(-12deg); }
   16%, 69% { opacity: 1; }

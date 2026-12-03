@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rollWishingWell, WELL_OFFERINGS } from './wishingWell.ts';
+import { rollWishingWell, WELL_OFFERINGS } from '../../../../shared/game/wishingWell.ts';
 
 void test('higher offerings improve the odds at every reward threshold without guaranteeing a reward', () => {
   const rolls = WELL_OFFERINGS.map(amount =>

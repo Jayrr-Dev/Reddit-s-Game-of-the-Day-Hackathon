@@ -246,8 +246,9 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
   bluntSet: [22, 1, 4],
   cursedSet: [16, 1, 5], // Includes the priced one-turn Curse penalties.
-  fireSet: [9, 2, 8], // Furnace Gust doubles board-wide Burn; Cinder Ward gains Guard.
-  movementSet: [23, 2, 0], // Rush Potion now has Hold.
+  fireSet: [10, 2, 8], // Includes the newly priced Ember Cask payload.
+  movementSet: [23, 3, 0], // Includes Gale Tonic, which trades immediate Rush for three smaller pulses.
+  otherSet: [21, 3, 3], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
 };
 
 void test('every deckset meets rarity minimums and tracks its live playtest power spread', () => {
@@ -258,13 +259,11 @@ void test('every deckset meets rarity minimums and tracks its live playtest powe
     assert.ok(legendCount > 0);
     for (const [rarity, target] of DECKSET_RARITY_TARGETS[legendCount as 1 | 2 | 3]) {
       const count = pool.filter(card => getCard(card).rarity === rarity).length;
-      // Steady Hand is an Epic playtest override; its former Legendary slot is unfilled.
-      const unfilled = id === 'otherSet' && rarity === 'legendary';
       // Eagle Eye moved to Imbue; its Uncommon Archer slot is vacant for now.
       const archerSlotVacant = id === 'archerSet' && rarity === 'uncommon';
       // Ember Parry fills one of the Common slots vacated by Hexfire and Twin Coals.
       const fireVacancies = id === 'fireSet' && rarity === 'common' ? 1 : 0;
-      const expected = target - (unfilled || archerSlotVacant ? 1 : 0) - fireVacancies;
+      const expected = target - (archerSlotVacant ? 1 : 0) - fireVacancies;
       assert.ok(rarity === 'legendary' ? count === expected : count >= expected, id + ' ' + rarity + ': ' + count + '/' + expected);
     }
     const scores = pool.map(card => scoreDecksetCard(card).percent);

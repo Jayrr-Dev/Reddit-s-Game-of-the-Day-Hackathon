@@ -96,7 +96,8 @@ import { FuneralStarImpact } from './combat/FuneralStarImpact';
 import { DragonfireLayer, dragonfireFlames } from './combat/DragonfireLayer';
 import { DRAGONFIRE_CARD, dragonfireContact, dragonfireLanes } from '../../lib/dragonfire';
 import { WaitRelease, type WaitFlight } from './combat/WaitRelease';
-import { DEMON_ARROW_FALL_MS, demonArrowTarget, LASTING_IMPACT_MS, waitMotion, waitReleaseHoldMs } from '../../lib/waitMotion';
+import { BlackNoteCast } from './combat/BlackNoteCast';
+import { DEMON_ARROW_FALL_MS, demonArrowTarget, isBlackNoteCard, LASTING_IMPACT_MS, waitMotion, waitReleaseHoldMs } from '../../lib/waitMotion';
 import { isBurnMeteorShower, meteorDelayOf, meteorImpactBeats } from '../../lib/meteorShower';
 import { DraggedCard } from './combat/DraggedCard';
 import { EnergyTray } from './combat/EnergyTray';
@@ -629,7 +630,7 @@ export const CombatView = ({
   useEffect(() => {
     const previous = seenWaits.current;
     seenWaits.current = realCombat.pendingWaitPlays;
-    if (realCombat.pendingWaitPlays?.some(spell => !previous?.some(old => old.id === spell.id))
+    if (realCombat.pendingWaitPlays?.some(spell => !isBlackNoteCard(spell.cardId) && !previous?.some(old => old.id === spell.id))
       && !viewRef.current?.closest('[inert]')) playSound('mikhaelSealReveal', 1.06, .62);
   }, [realCombat.pendingWaitPlays]);
 
@@ -1114,6 +1115,7 @@ export const CombatView = ({
       <CardFlights flights={cardFlights} />
       {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} />}
       {dragonfire && dragonfire.cast === waitFlight && <DragonfireLayer flames={dragonfire.flames} />}
+      <BlackNoteCast pending={realCombat.pendingWaitPlays} viewRef={viewRef}/>
       {waitFlight && <WaitRelease key={waitFlight.spell.id} cast={waitFlight} combat={combat} viewRef={viewRef} onLaunch={fireWaitShots} />}
       {/* A TURN OR A CARD'S HITS ARE PLAYING: SWALLOW TAPS UNTIL DONE */}
       {/* HITS ON YOU LAND ON THE WHOLE SCREEN */}
@@ -1126,7 +1128,7 @@ export const CombatView = ({
           : tutorialCue)} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet deck={visibleDeck} usesSpent={combat.usesSpent} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} standaloneArtifacts={standaloneArtifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy, maxEnergy: combatantBonuses(combat.player).maxEnergy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
+        <BattleCharacterSheet training={!!onRespec} deck={visibleDeck} usesSpent={combat.usesSpent} runStats={runStats ? { ...runStats, heroesSlain: runStats.heroesSlain + combat.slain, turns: runStats.turns + combat.turn } : undefined} artifacts={artifacts} standaloneArtifacts={standaloneArtifacts} levelGuide={levelGuide} vitals={{ hp: combat.player.hp, maxHp: combat.player.maxHp, guard: combat.player.guard, energy: combat.energy, maxEnergy: combatantBonuses(combat.player).maxEnergy }} onRespec={onRespec} character={character} onAction={onAction} onClose={() => { setShowCharacter(false); onCharacterClosed?.(); }} />
       )}
       {testCardsOpen && testCardAction && <TestCardDialog
         handCount={realCombat.hand.length} handLimit={handCapacity(realCombat.player)}

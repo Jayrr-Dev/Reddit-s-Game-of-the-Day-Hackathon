@@ -1,3 +1,4 @@
+import { PLACED_BOMBS, placedBombOf, type PlacedBombId } from './bombCards.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import type { CardDef, Combatant, CombatState, HeroAttackType, HeroUnit, MeleeEdge } from './types.ts';
 import type { CardId } from './cards.ts';
@@ -7,15 +8,16 @@ import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
 export type OnDeathEffect = { kind: 'damage'; amount: number; target: 'line' | 'adjacent' };
-export type PlaceEffect = { kind: 'place'; count: number; object: 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' };
+export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' };
 export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; frostBonus?: number; triggerCapacity?: number };
 export type TrapFx = 'spikes' | 'fire' | 'snare';
-export type FieldExplosion = { uid: number; slot: number; targets?: readonly number[]; kind?: 'matchbox' | 'iceWall' | 'iceGolem' | 'iceGolemDeath' | 'iceBeacon' | 'iceWard' | 'iceWardPulse' | 'cryobomb' | 'trap'; turn?: number; mini?: true; guardGranted?: number; triggerLeft?: number; trapFx?: TrapFx };
+export type FieldExplosion = { uid: number; slot: number; targets?: readonly number[]; kind?: 'matchbox' | 'iceWall' | 'iceGolem' | 'iceGolemDeath' | 'iceBeacon' | 'iceWard' | 'iceWardPulse' | 'cryobomb' | 'trap'; turn?: number; mini?: true; guardGranted?: number; triggerLeft?: number; trapFx?: TrapFx; bombKind?: PlacedBombId };
 export type FieldImpact = { kind: 'card'; cardId: CardId } | { kind: 'enemy'; type: HeroAttackType; edge?: MeleeEdge | undefined; shooterUid?: number } | { kind: 'knockback' } | { kind: 'turnEnd' };
 export type FieldHit = { id: number; uid: number; slot: number; impact?: FieldImpact; noTrigger?: true };
 const FIELD_HIT_HISTORY_LIMIT = 24;
 
 export const FIELD_OBJECTS = {
+  ...PLACED_BOMBS,
   cryobomb: { name: 'Cryobomb', triggerHits: 4, onDeath: { kind: 'damage', amount: 15, target: 'adjacent' }, frost: 15 },
   matchbox: { name: 'Matchbox', triggerHits: 10, onDeath: null, supplyOnEmpty: { energy: 4, draw: 4 } },
   explodingBarrel: { name: 'Exploding Barrel', triggerHits: 3, onDeath: { kind: 'damage', amount: 50, target: 'line' } },
@@ -422,7 +424,9 @@ export function advanceFieldGolems(state: CombatState) {
 export function fieldObjectDamage(kind: FieldObject['kind'], player?: Combatant): number {
   const definition = FIELD_OBJECTS[kind];
   const base = 'turnAttack' in definition ? definition.turnAttack.amount : definition.onDeath?.amount ?? 0;
-  return base > 0 && player ? buffedAttackDamage(base, player, 'magic', false, 1, undefined, kind === 'cryobomb' || isIceGolem(kind) ? 'ice' : undefined) : base;
+  const bomb = placedBombOf(kind);
+  const element = kind === 'cryobomb' || isIceGolem(kind) ? 'ice' : bomb && 'element' in bomb ? bomb.element : undefined;
+  return base > 0 && player ? buffedAttackDamage(base, player, 'magic', false, 1, undefined, element) : base;
 }
 
 /** Ice Ward uses the same Guard bonuses as a one-time Guard card. */
@@ -505,20 +509,24 @@ function detonateFieldObject(state: CombatState, object: FieldObject): CombatSta
       { uid: object.uid, slot: object.slot, kind: object.kind }] }, (state.fieldObjects ?? []).filter(item => item.uid !== object.uid));
   }
   const effect = FIELD_OBJECTS[object.kind].onDeath;
+  const bomb = placedBombOf(object.kind);
   const tile = fieldSlotOf(object.slot);
   const blastBands = tile && object.kind === 'cryobomb' ? cryobombBlastBands(tile) : undefined;
   const targets: number[] = [];
   const damage = fieldObjectDamage(object.kind, state.player);
   const heroes = state.heroes.map(unit => {
-    if (!effect || !tile || unit.hp <= 0 || isAloft(unit) || !(blastBands ? inCryobombBlast(unit, blastBands) : inFieldAttack(unit, tile, effect))) return unit;
+    if (!effect || !tile || unit.hp <= 0 || isAloft(unit) || (bomb && unit.inReserve) || !(blastBands ? inCryobombBlast(unit, blastBands) : inFieldAttack(unit, tile, effect))) return unit;
     targets.push(unit.uid);
     if (object.kind === 'cryobomb') return addStatus(takeHit(unit, damage, 'magic'), 'frost', elementalStacks(FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0), 'frost', state.player));
-    return takeHit(unit, damage, 'utility');
+    const hit = damage > 0 ? takeHit(unit, damage, 'utility') : unit;
+    if (!bomb || hit.hp <= 0) return hit;
+    return addStatus(hit, bomb.status, elementalStacks(bomb.stacks, bomb.status, state.player));
   });
   return {
     ...state,
     fieldObjects: (state.fieldObjects ?? []).filter(item => item.uid !== object.uid),
-    fieldExplosions: [...(state.fieldExplosions ?? []).slice(-5), { uid: object.uid, slot: object.slot, ...(targets.length > 0 && { targets }), ...(object.kind !== 'explodingBarrel' && { kind: object.kind }) }],
+    fieldExplosions: [...(state.fieldExplosions ?? []).slice(-5), { uid: object.uid, slot: object.slot, ...(targets.length > 0 && { targets }), ...(object.kind === 'emberCask' || object.kind === 'rimeGlobe' || object.kind === 'stormLantern' || object.kind === 'sootcapCenser'
+        ? { bombKind: object.kind } : object.kind !== 'explodingBarrel' ? { kind: object.kind } : {}) }],
     heroes,
   };
 }

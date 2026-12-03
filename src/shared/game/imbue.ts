@@ -258,6 +258,7 @@ export function imbueAimOf(state: CombatState, slot: number | undefined): 'rando
 
 const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {
   hold: () => true,
+  opening: () => true,
   lasting: () => false,
   wait: () => false, // Delays and battle-wide grants are printed only.
   enchant: () => false,
@@ -279,6 +280,14 @@ const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {
   unique: () => false,
 };
 
+/** The target card's rarity sets its available Imbue slots. */
+export function imbueLimitFor(cardId: CardId): number {
+  const { type, rarity } = getCard(cardId);
+  if (type === 'buff' || type === 'imbue') return 0;
+  if (rarity === 'epic' || rarity === 'legendary') return 1;
+  return rarity === 'rare' ? 2 : MAX_IMBUES_PER_CARD;
+}
+
 /**
  * True when `gift` may go on `cardId` (already imbued with `imbues`).
  * A keyword goes on a card that lacks it and fits it (KEYWORD_FITS). An
@@ -293,7 +302,7 @@ export const canImbueOnto = (
   imbues: readonly Imbue[] = []
 ): boolean => {
   const { type } = getCard(cardId);
-  if (type === 'buff' || type === 'imbue' || imbues.length >= MAX_IMBUES_PER_CARD) return false;
+  if (imbues.length >= imbueLimitFor(cardId)) return false;
   if (gift.kind === 'keyword') {
     const autoAimKeys: readonly CardKeyword[] = ['randomAim', 'allEnemyAim'];
     if ((autoAimKeys.includes(gift.keyword) && cardHasKeyword(cardId, imbues, 'piercing')) ||

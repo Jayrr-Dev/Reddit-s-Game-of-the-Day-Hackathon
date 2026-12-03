@@ -3,6 +3,7 @@ import { getCard, type CardId } from '../../../../shared/game/cards';
 import type { CardRarity } from '../../../../shared/game/types';
 import { CardPlacementSurface } from './CardPlacementDemo';
 
+import { EventRuleText } from '../EventRuleText';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 import altar from '../../../assets/terrain/event-dark-altar.webp';
 import { eventIllustration } from './eventIllustrations';
@@ -38,10 +39,10 @@ export function CardOfferingPreview({ onClose }: { onClose: () => void }) {
       <p>The altar returns more Gold for rarer cards. An offering is final only after you confirm.</p>
     </header>
     <ProgressiveImg className="event-prototype-plate" src={eventIllustration('card-offering') ?? altar} alt="" />
-    <p>Sample run deck: <strong>{deck.length} cards</strong> · Gold gained: <strong>{result ? payout(result) : 0}</strong></p>
+    <p>Sample run deck: <strong>{deck.length} cards</strong> · <EventRuleText text="Gold gained:"/> <strong>{result ? payout(result) : 0}</strong></p>
     {result
       ? <div className="event-prototype-result" role="status">
-        <p><strong>{getCard(result).name}</strong> left the sample deck. You gained {payout(result)} Gold.</p>
+        <p><strong>{getCard(result).name}</strong> left the sample deck. <EventRuleText text={'You gained ' + payout(result) + ' Gold.'}/></p>
       </div>
       : <>
         <div className="event-prototype-actions">
@@ -56,7 +57,7 @@ export function CardOfferingPreview({ onClose }: { onClose: () => void }) {
         <CardPlacementSurface card={selected} placed={placed}
           onPlace={() => setOffering(current => ({ ...current, placed: true }))} />
         <p role="status">{placed
-          ? getCard(selected).name + ' is on the altar. Confirm to gain ' + payout(selected) + ' Gold.'
+          ? getCard(selected).name + ' rests on the altar. The stone grows warm.'
           : 'Drag the card into the altar or choose Place card.'}</p>
       </>}
     <div className="event-prototype-actions">

@@ -1,6 +1,5 @@
 import { SIN_QUEST_DRAFTS } from '../../../shared/game/sinQuests';
-import { CardView } from './CardView';
-import { EncounterChoice, EncounterScene } from './EncounterScene';
+import { EncounterChoice, EncounterDialogue, EncounterScene } from './EncounterScene';
 import { SinRoomArt } from './SinRoomArt';
 
 const quest = SIN_QUEST_DRAFTS.envy[0];
@@ -11,10 +10,10 @@ export function EnvyQuestScene({ stage, onChoose }: {
   onChoose: (accept: boolean) => void;
 }) {
   return <EncounterScene fullBleed title={quest.title} kicker="Envy"
-    art={<SinRoomArt sin="envy" />}
-    description={<p>{stage === 'offer' ? quest.offer : quest.turnIn}</p>}
+    art={<SinRoomArt sin="envy" />} offerCard={stage === 'reward' ? quest.card : undefined}
+    description={<EncounterDialogue text={stage === 'offer' ? quest.offer : quest.turnIn} />}
     result={stage === 'reward' ? 'Green Hunger was added to your deck.' : undefined}>
-    {stage === 'reward' ? <CardView cardId={quest.card} isPreview /> :
+    {stage !== 'reward' &&
       <EncounterChoice label={stage === 'offer' ? 'Accept' : 'Take what he offers'} onClick={() => onChoose(true)} />}
     <EncounterChoice label="Continue" onClick={() => onChoose(false)} />
   </EncounterScene>;

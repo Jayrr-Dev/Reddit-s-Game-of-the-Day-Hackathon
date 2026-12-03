@@ -170,6 +170,19 @@
   top: calc(50% + var(--village-seal-size) / 2 + 3px);
 }
 
+.local-area-map[data-terrain='village'] :is(.village-locked-exit, [data-passage='exit'], [data-village-patrol]) {
+  align-content: center;
+}
+.local-area-map[data-terrain='village'] :is(.village-locked-exit, [data-passage='exit']) > span:last-child {
+  top: auto;
+  bottom: calc(50% + var(--village-seal-size) / 2 + 2px);
+}
+.local-area-map[data-terrain='village'] [data-village-patrol] > span:last-of-type {
+  position: absolute;
+  top: calc(50% + var(--village-seal-size) / 2 + 6px);
+  width: max-content;
+}
+
 /* The illustration is the map pin; the label does not shift the trail anchor. */
 .local-area-map[data-village-forward][data-terrain='village'] .local-area-pin[data-building-art] {
   transform: translate(-50%, -50%); width: max-content; padding: 0;

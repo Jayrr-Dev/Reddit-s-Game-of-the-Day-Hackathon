@@ -1,0 +1,12 @@
+.grumble-hall .demo-table-heading .grumble-title {
+  color: #fff;
+  -webkit-text-stroke: 3px #000;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 3px #000;
+}
+
+.grumble-hall .grumble-dialogue {
+  max-width: min(100%, 38ch);
+  padding: .55rem .85rem;
+  line-height: 1.4;
+}

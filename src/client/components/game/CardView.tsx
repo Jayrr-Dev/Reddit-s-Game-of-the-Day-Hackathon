@@ -321,6 +321,7 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
   ) : <Fragment key={index}>{part}</Fragment>);
   return (
     <span className="card-rule-line"
+      data-protection-duration={/^Lasts \d+ turns?$/.test(ruleText) || undefined}
       data-card-shock={/^(?:Double )?Shock\b/.test(ruleText) || undefined}
       data-card-hex={/^Hex\b/.test(ruleText) || undefined}
       data-damage-type={isDamageBuff ? undefined : damage?.kind}>
@@ -440,7 +441,7 @@ const illustrationOf = (id: CardId): string | undefined => {
   if (getCard(id).rarity === 'basic') return undefined;
   const stem = id === 'bloodTithe' ? 'cursed-doll' : id === 'winterTithe' ? 'panic'
     : id.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase());
-  const replacement = id === 'sinWrathEpic' ? 'old-wrath-red-verdict'
+  const replacement = id === 'tyrantsStance' ? 'tyrants-draught' : id === 'sinWrathEpic' ? 'old-wrath-red-verdict'
     : id === 'sinWrathLegendary' ? 'old-wrath-ruin-unbound' : undefined;
   const picture = (key: string) => ILLUSTRATIONS['../../assets/table/illustrations/card-illustration-' + key + '.webp'];
   return (replacement ? picture(replacement) : undefined) ?? picture(stem);

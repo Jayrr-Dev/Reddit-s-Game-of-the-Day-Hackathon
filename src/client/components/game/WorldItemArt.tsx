@@ -1,7 +1,10 @@
 import { isCapacityUpgrade } from '../../../shared/game/capacityUpgrades';
 import { isShopApple, isWorldKey, type ItemDef, type WorldKeyId } from '../../../shared/game/items';
+import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { Glyph } from '../ui/Glyph';
 import { ShopAppleIcon } from './menu/ShopAppleIcon';
+
+const UPGRADE_ART = import.meta.glob<string>('../../assets/artifacts/world-upgrade-*.webp', { eager: true, import: 'default', query: '?url' });
 
 const KEY_COLORS: Record<WorldKeyId, readonly [string, string, string]> = {
   'iron-key': ['#d2d9d9', '#909b9e', '#535d65'],
@@ -12,6 +15,8 @@ const KEY_COLORS: Record<WorldKeyId, readonly [string, string, string]> = {
 
 export function WorldItemArt({ item, className }: { item: ItemDef; className?: string }) {
   if (isCapacityUpgrade(item)) {
+    const art = UPGRADE_ART['../../assets/artifacts/world-upgrade-' + item.id + '.webp'];
+    if (art) return <ProgressiveImg src={art} alt="" className={(className ?? '') + ' object-contain'} />;
     const metal = ['#c68e5e', '#bed7db', '#f0cc77'][item.tier - 1];
     const leather = ['#76403a', '#48576d', '#644057'][item.tier - 1];
     return <svg className={className} aria-hidden="true" viewBox="0 0 42 42" strokeLinejoin="round" strokeLinecap="round">

@@ -1,5 +1,7 @@
 // --- SHARED EVENT CATALOG ---
-import { ELEMENTAL_HIT_CONQUEST_VERSION, ROOM_EVENTS, VILLAGE_EVENTS, type RoomEvent } from './conquestAreas.ts';
+import { MATCH_GIRL_ID, MATCH_GIRL_TITLE, MATCH_GIRL_CLUES } from './matchGirl.ts';
+import { SHINIGAMI_ID, SHINIGAMI_TITLE, SHINIGAMI_RARITY, SHINIGAMI_LEAVE, SHINIGAMI_FLAVOR, SHINIGAMI_STEAL, SHINIGAMI_HAND_APPLE, SHINIGAMI_APPLE_FLAVOR, SHINIGAMI_STEAL_FLAVOR } from './shinigami.ts';
+import { CURIO_COOLDOWN_CONQUEST_VERSION, BLACK_NOTE_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, ROOM_EVENTS, VILLAGE_EVENTS, type RoomEvent } from './conquestAreas.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { BLACKSMITH_BOX_NAME, SIN_CURIO_SCENES } from './sinCurios.ts';
 import { HELL_ARTIFACTS } from './hellArtifacts.ts';
@@ -7,8 +9,8 @@ import { SIN_CURIO_NAMES } from './sinCurios.ts';
 import { areaTerrain, type AreaTerrain } from './areaMap.ts';
 import { nextFloat, pickOne, type RngState } from './rng.ts';
 import { rollRatedEvent, type EventRarity } from './eventRarity.ts';
-import { BASE_STASH_CAPACITY, CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT } from './restSites.ts';
-import type { AreaSite } from './conquestAreas.ts';
+import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, INN_OPTION_DETAILS } from './restSites.ts';
+import type { AreaSite, ConquestVersion } from './conquestAreas.ts';
 
 export const EVENT_TYPES = ['Area', 'Region', 'Global', 'Triggered', 'Quest Events'] as const;
 export const EVENT_RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
@@ -19,7 +21,7 @@ export type DevEvent = {
   id: string; title: string; type: EventType; rarity: EventRarity; description: string;
   choices: readonly EventChoice[]; art: 'shrine' | 'ruins' | 'cache' | 'forge' | 'vault' | 'grave' | 'pandora' | string;
   character?: string; trigger?: string; location?: string;
-  curio?: { room: RoomEvent; terrain?: AreaTerrain; region?: string; alternateRegion?: string; once?: true; source?: 'curio' };
+  curio?: { room: RoomEvent; terrain?: AreaTerrain; region?: string; alternateRegion?: string; once?: true; source?: 'curio'; since?: ConquestVersion };
   /** Reserved for later triggered quest events; this catalog does not advance quests. */
   quest?: { name: string; stage: string };
 };
@@ -40,7 +42,7 @@ const rarityOf = (room: RoomEvent): EventRarity => room.secret ? 'Rare' : room.r
 /** The room entries read their copy and reward types from the live tables. */
 function roomRow(room: RoomEvent, type: EventType, id: string, location?: string, terrain?: AreaTerrain): DevEvent {
   const art = room.title === 'Wayside Inn' ? 'inn' : room.title === 'Blacksmith' ? 'forge' : room.heal ? 'shrine' : room.reward ? 'cache' : 'ruins';
-  const result = room.heal ? {label:'Continue',detail:'After the encounter restores up to ' + Math.round(room.heal * 100) + '% max HP.'} : next;
+  const result = room.heal ? {label:'Continue',detail:'Take a breath before moving on.'} : next;
   return {id,title:room.title,type,rarity:rarityOf(room),description:room.detail,art,
     choices:room.reward ? claim : [result], ...(location && {location}),
     ...((type === 'Global' || terrain) && {curio: {room, ...(terrain && {terrain})}})};
@@ -73,6 +75,18 @@ const sins: DevEvent[] = SIN_CURIO_SCENES.map(id => {
     description:sinDetails[id],choices:shop ? [{label:'Browse stock',detail:'View items and cards offered on this visit.'},leave] : [leave]};
 });
 
+export const BENNY_TAKE_DETAIL = 'Take his little hand.';
+export const BENNY_LEAVE_DETAIL = 'Keep walking.';
+export const BENNY_GREETING = "Benny was cold. Now Benny's only a little cold. Can Benny come?";
+export const BENNY_WELL_GREETING = "Benny climbed in. The wall got taller. Can you reach?";
+export const BENNY_WELL_TAKE = { label: 'Lower the Bucket', detail: 'Hold it steady while he climbs in.' } as const;
+export const BENNY_WELL_ROOM: RoomEvent = {
+  title: 'Benny in the Well',
+  detail: 'A bucket knocks against old stone. A small blue hand reaches up from below.',
+  fixedCard: 'iceBenny',
+  scene: 'benny-in-the-well',
+};
+
 const bennyRoom: RoomEvent = {
   title: 'Frostbound Benny',
   detail: 'Something taps from beneath the ice. A tiny golem brushes snow from his head and reaches for your hand.',
@@ -80,40 +94,64 @@ const bennyRoom: RoomEvent = {
   scene: 'frostbound-benny',
 };
 
+const hollowWatchRoom: RoomEvent = {
+  title: 'The Hollow Watch',
+  detail: 'A bell stirs over an abandoned pass. Beneath it, a shape in the glacier lifts its head.',
+  fixedCard: 'iceGolem',
+  scene: 'hollow-watch',
+};
+
+export const HOLLOW_WATCH_REVIVE_LABEL = 'Revive the Golem';
+export const HOLLOW_WATCH_TAKE_DETAIL = 'Trace the old rune in the ice.';
+export const HOLLOW_WATCH_LEAVE_DETAIL = 'Leave the watch undisturbed.';
+export const HOLLOW_WATCH_GREETING = 'The bell has rung. Is there still a gate to keep?';
+
 const fixed: readonly DevEvent[] = [
+  { id: SHINIGAMI_ID, title: SHINIGAMI_TITLE, type: 'Global', rarity: SHINIGAMI_RARITY, art: 'shinigamis-apple', character: 'Shinigami',
+    description: SHINIGAMI_FLAVOR,
+    curio: { room: { title: SHINIGAMI_TITLE, detail: SHINIGAMI_FLAVOR }, once: true, source: 'curio', since: BLACK_NOTE_CONQUEST_VERSION },
+    choices: [{ label: SHINIGAMI_HAND_APPLE, detail: SHINIGAMI_APPLE_FLAVOR }, { label: SHINIGAMI_STEAL, detail: SHINIGAMI_STEAL_FLAVOR }, { label: SHINIGAMI_LEAVE, detail: '' }] },
+  { id: MATCH_GIRL_ID, title: MATCH_GIRL_TITLE, type: 'Global', rarity: 'Legendary', art: MATCH_GIRL_CLUES[0].art,
+    description: MATCH_GIRL_CLUES[0].text,
+    curio: { room: { title: MATCH_GIRL_TITLE, detail: MATCH_GIRL_CLUES[0].text, scene: MATCH_GIRL_ID }, once: true, source: 'curio', since: MATCH_GIRL_CONQUEST_VERSION },
+    choices: [{ label: 'Follow the tracks', detail: '' }, { label: 'Stop Following', detail: '' }] },
+  { id: 'hollow-watch', title: hollowWatchRoom.title, type: 'Region', rarity: 'Epic', location: 'Glacier March', art: 'hollow-watch',
+    description: hollowWatchRoom.detail, character: 'Ice Golem',
+    curio: { room: hollowWatchRoom, region: 'Glacier March', once: true, source: 'curio', since: HOLLOW_WATCH_CONQUEST_VERSION },
+    choices: [{ label: HOLLOW_WATCH_REVIVE_LABEL, detail: HOLLOW_WATCH_TAKE_DETAIL }, { label: 'Leave', detail: HOLLOW_WATCH_LEAVE_DETAIL }] },
   { id: 'frostbound-benny', title: bennyRoom.title, type: 'Region', rarity: 'Rare', location: 'Gilded Lowlands or Glacier March', art: 'frostbound-benny',
-    description: bennyRoom.detail, curio: { room: bennyRoom, region: 'Glacier March', alternateRegion: 'Gilded Lowlands', once: true, source: 'curio' },
-    choices: [{ label: 'Take Benny', detail: 'Add Ice Benny to your run deck. He hits the nearest adjacent enemy.' }, leave] },
+    description: bennyRoom.detail, character: 'Benny', curio: { room: bennyRoom, region: 'Glacier March', alternateRegion: 'Gilded Lowlands', once: true, source: 'curio' },
+    choices: [{ label: 'Take Benny', detail: BENNY_TAKE_DETAIL }, { label: 'Leave', detail: BENNY_LEAVE_DETAIL }] },
   {id:'campfire',title:'Campfire',type:'Area',rarity:'Common',art:'campfire',location:'Roadside and boss approaches',
-    description:'Choose one action before leaving.',
+    description:CAMPFIRE_FLAVOR,
     choices:[{label:'Rest',detail:'Heal ' + CAMPFIRE_HEAL_PERCENT + '% of max HP.'},
-      {label:'Explore',detail:'Find an event or risk an ambush.'},
-      {label:'Manage stash',detail:'Set cards aside until the next rest site. Starts with ' + BASE_STASH_CAPACITY + ' slot.'}]},
+      {label:'Explore',detail:CAMPFIRE_EXPLORE_FLAVOR},
+      {label:'Manage stash',detail:'Set cards aside until the next rest site.'}]},
   {id:'hell-artifacts',title:'Artifacts from Hell',type:'Triggered',rarity:'Common',art:'hell',location:'Hell',
     character:'One of the six Sins',trigger:'Begin a new Story run.',description:'Take one artifact to Earth. This run only.',
     choices:HELL_ARTIFACTS.map(item => ({label:item.name,detail:item.detail}))},
   {id:'altar',title:'Dark Altar',type:'Global',rarity:'Uncommon',art:'ruins',
-    description:'The altar offers a card for the journey.',choices:claim},
+    description:'Old wax has hardened in the grooves of the altar.',choices:claim},
   {id:'pandora',title:"Pandora's Box",type:'Global',rarity:'Epic',art:'pandora',
     description:'It once held the evils of the world.',
-    choices:[{label:'Open the box',detail:'Pay once. Roll an unknown outcome.'},leave]},
+    choices:[{label:'Open the box',detail:'Break the seal and lift the lid.'},leave]},
   {id:'vault-cache',title:'Main-path Card Cache',type:'Region',rarity:'Uncommon',art:'cache',location:'Gilded Lowlands',
-    description:'Open one cache at each of the first three stops. The third holds the Vault Key.',choices:claim},
+    description:'The crate has been wedged where passing eyes wouldn’t find it.',choices:claim},
   {id:'vault',title:'The Gilded Vault',type:'Triggered',rarity:'Legendary',art:'vault',location:'Gilded Lowlands',
     character:'Greed the Gold Glutton',trigger:'Open all three main-path card caches.',
     description:'Beyond a half-open door, torchlight glints off heaps of gold. You hear someone counting.',
     choices:[{label:'Go inside',detail:'Enter the vault.'},{label:'Walk away',detail:'Return to the region without entering.'}]},
   {id:'greed-bargain',title:'A Door into Gold',type:'Triggered',rarity:'Rare',art:'vault',location:'Gilded Lowlands',
-    character:'Greed the Gold Glutton',trigger:'Find a room where Greed offers his bargain.',description:'Greed offers to hold onto one of your cards.',
-    choices:[{label:'Surrender card',detail:'Recover the selected card in Hell if this run ends in death.'},leave]},
+    character:'Greed the Gold Glutton',trigger:'Find a room where Greed offers his bargain.',description:'The Sin Lord weighs your card in his hand without turning it over.',
+    choices:[{label:'Surrender card',detail:'Trust him to keep it safe.'},leave]},
   {id:'reliquary',title:'The Unclaimed Reliquary',type:'Triggered',rarity:'Epic',art:'cache',
     trigger:'An eligible Curio or Inn exploration rolls the Hex Box after the opening stops, if not yet found.',
     description:'An iron box lies under a broken seal. A red hex still burns on the lid.',
-    choices:[{label:'Continue',detail:'The Hex Box is awarded as a World Item.'}]},
+    choices:[{label:'Continue',detail:'The seal is cold to the touch.'}]},
   {id:'pilgrim-hearth',title:'Pilgrim Hearth',type:'Triggered',rarity:'Uncommon',art:'inn',location:'Wayside Inn',
     trigger:'Explore an Inn and roll the keepsake while you do not own the amulet.',
     description:'A small amulet hangs beside the hearth.',
-    choices:[{label:'Continue',detail:'Pilgrim Hearth adds 10% max HP to Rest healing when equipped.'}]},
+    choices:[{label:'Continue',detail:'It’s still warm from the fire.'}]},
   {id:'druid-seed',title:"Druid's Seed",type:'Triggered',rarity:'Rare',art:'shrine',location:'Veiled Wilds',
     trigger:'Explore the clue room before finding the seed.',description:'A living seed lies buried under the floor.',choices:[next]},
   {id:'star-fragment',title:'Star Fragment',type:'Triggered',rarity:'Rare',art:'ruins',location:'Astral Highlands',
@@ -130,39 +168,41 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
   ...VILLAGE_EVENTS.slice(0, 2).map((room,i): DevEvent => {
     if (i === 0) return {...roomRow(room,'Area','village-0','Village'), description:'A fire burns inside the wayside inn.',
       choices:[{label:'Rest',detail:'Heal ' + INN_HEAL_PERCENT + '% of max HP.'},
-        {label:'Explore',detail:'Look around. You could find the Pilgrim Hearth amulet.'},
-        {label:'Manage stash',detail:'Set cards aside until the next rest site.'}]};
+        {label:'Explore',detail:INN_OPTION_DETAILS.explore},
+        {label:'Drink',detail:INN_OPTION_DETAILS.drink},
+        {label:'Manage stash',detail:INN_OPTION_DETAILS.stash}]};
     if (i === 1) return {...roomRow(room,'Area','village-1','Village'), description:'An Imbue merchant tends the forge.',
-      choices:[{label:'Browse Imbues',detail:'Buy a card with run gold.'},
-        {label:'Buy ' + BLACKSMITH_BOX_NAME,detail:'Reveal a random Imbue and apply it to one compatible deck card here.'},leave]};
+      choices:[{label:'Browse Imbues',detail:'See what’s laid out by the anvil.'},
+        {label:'Buy ' + BLACKSMITH_BOX_NAME,detail:'Offer a card to the forge.'},leave]};
     return roomRow(room,'Area','village-'+i,'Village');
   }),
   ...fixed,
   ...sins,
 ];
 
-type CurioContext = { site: AreaSite; regionName?: string; fromRest?: true; weightedRarity?: true };
+type CurioContext = { site: AreaSite; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true };
 type CurioDraw = { id: string; room: RoomEvent };
 
-/** Draw an unseen eligible event first, then draw uniformly from the full eligible pool. */
+/** New runs never repeat a rolled event; older versions preserve their saved draw behavior. */
 export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState): CurioDraw;
 // eslint-disable-next-line no-redeclare -- Overload preserves the guaranteed legacy result.
 export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState, curated: boolean): CurioDraw | undefined;
 // eslint-disable-next-line no-redeclare -- Implementation of the overloads above.
 export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState, curated = false): CurioDraw | undefined {
   const terrain = areaTerrain(context.site);
+  const cooldown = (context.version ?? 0) >= CURIO_COOLDOWN_CONQUEST_VERSION;
+  const visited = new Set(seen);
   const eligible = (curated ? EVENT_LIBRARY : LEGACY_CURIO_EVENTS).flatMap(entry => {
     const curio = entry.curio;
-    if (!curio || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
-      || (curio.region && curio.region !== context.regionName && curio.alternateRegion !== context.regionName) || (curio.once && seen.includes(entry.id))
+    if (!curio || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
+      || (curio.region && curio.region !== context.regionName && curio.alternateRegion !== context.regionName) || ((cooldown || curio.once) && visited.has(entry.id))
       || (curio.source === 'curio' && context.fromRest)) return [];
     const room = entry.id === 'frostbound-benny' && context.regionName === 'Gilded Lowlands'
-      ? { ...curio.room, detail: 'A crate bound south split on the road. A tiny northern waymarker taps from inside the ice. When you free him, he lights the path at your feet.' }
+      ? BENNY_WELL_ROOM
       : curio.room;
     return [{ id: entry.id, room, rarity: entry.rarity }];
   });
   if (!eligible.length) return undefined;
-  const visited = new Set(seen);
   if (context.weightedRarity) {
     const [tierRoll, next] = nextFloat(seed);
     const [eventRoll] = nextFloat(next);

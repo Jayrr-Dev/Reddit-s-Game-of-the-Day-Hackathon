@@ -4,13 +4,15 @@ import { resolveRedTrail, type RedTrailProgress } from './redTrail.ts';
 import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.ts';
 import { resolveShrine, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
-import { resolveCapacityQuest } from './capacityQuests.ts';
-import { WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from './conquestAreas.ts';
+import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
+import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
-import { CAMPAIGN_CARD_REGIONS } from './cards.ts';
+import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
-import { HEX_BOX } from './items.ts';
+import { implementedEquipment } from './equipmentCatalog.ts';
+import { isWellOffering, rollWishingWell, type WellOffering, type WellFortune } from './wishingWell.ts';
+import { HEX_BOX, RESPEC_ITEM } from './items.ts';
 import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { isStarterName, validStarter, type StarterName } from './starters.ts';
 import { planSkillPath, buySkill, isSkillPick, type SkillPick } from './skills.ts';
@@ -37,6 +39,7 @@ import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
 import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
 import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
+import type { HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { combatantBonuses } from './combatant.ts';
@@ -56,9 +59,11 @@ import { regionIndexOf, regionName, mightAt, routeOptions, stopSeed, type Stop }
 import { isMovementId, move } from './movement.ts';
 import { isSinId, secretAftermath, secretUnlocked, SHRINE_WAVE_FROST, SUN_TRIAL_TURNS, type SecretProgress, type SinId } from './secretEncounters.ts';
 import { goldRewardFor, type GoldVictory } from './gold.ts';
-import { ENVY_SHOP_SLOTS, isSlothAtBlacksmith, rollBlacksmithStock, rollRoamingSlothStock, rollsRoamingSloth, rollSinCurio, rollSinCurioStock, type SinCurioOffer, type SinCurioScene, type SinWorldItemId } from './sinCurios.ts';
+import { BLACKSMITH_BOX_PRICE, BLACKSMITH_IMBUES, type BlacksmithPath, ENVY_SHOP_SLOTS, isSlothAtBlacksmith, rollBlacksmithStock, rollRoamingSlothStock, rollsRoamingSloth, rollSinCurio, rollSinCurioStock, type SinCurioOffer, type SinCurioScene, type SinWorldItemId } from './sinCurios.ts';
 import { canImbueOnto, imbueEffectsOf } from './imbue.ts';
-import { worldCurseRules } from './worldCurses.ts';
+import { SHINIGAMI_ID } from './shinigami.ts';
+import { MATCH_GIRL_ID, type MatchGirlChoice, type MatchGirlTrail } from './matchGirl.ts';
+import { WORLD_CURSES, combineWorldCurseRules, type WorldCurseId, worldCurseRules } from './worldCurses.ts';
 import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 import { ringInventory, type ShopRingId } from './ringShop.ts';
 import { albumUtilitySlotsFor, appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
@@ -89,8 +94,8 @@ export type RunStats = {
   turns: number;
 };
 
-type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[] };
-type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
+type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded' };
+type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
 export type RunPhase =
   | { kind: 'route'; options: Stop[] }
@@ -99,7 +104,7 @@ export type RunPhase =
   | { kind: 'grave' }
   | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[];
       worldPurchase?: SinWorldItemId;
-      blacksmith?: { sloth: boolean; revealed?: CardId; applied?: CardId } }
+      blacksmith?: { sloth: boolean; revealed?: CardId; applied?: CardId; path?: BlacksmithPath; fulfilled?: true; forged?: CardId } }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
   | { kind: 'altar'; offers: CardId[] }
   | CampPhase
@@ -152,6 +157,11 @@ export type RunState = {
   capacityQuestClaims?: readonly CapacityUpgradeId[];
   capacityQuestStarted?: Partial<Record<CapacityUpgradeId, number>>;
   capacityQuestVisits?: readonly string[];
+  capacityGearFound?: readonly string[];
+  startingGearIds?: readonly string[];
+  capacityCardWork?: number;
+  capacityCardsDestroyed?: number;
+  capacitySeenUnits?: readonly HeroId[];
   shrineVisits?: readonly string[];
   shrineExplored?: string;
   shrineBlessedFights?: number;
@@ -174,6 +184,10 @@ export type RunState = {
   promisedToGreed?: CardId;
   foundHexBox?: true;
   curioEventsSeen?: readonly string[];
+  matchGirl?: MatchGirlTrail;
+  matchGirlCurse?: WorldCurseId;
+  blackNoteCurse?: WorldCurseId;
+  shinigamiTradedApple?: true;
   sealedHexCard?: CardId;
   storyRingUnlocked?: number | undefined;
   character: CharacterState;
@@ -189,6 +203,8 @@ export type RunState = {
   goldVictories: GoldVictory[];
   sinCurioSpent?: number;
   hellGiftGold?: number;
+  townWellVisits?: Readonly<Record<string, WellFortune>>;
+  townWellGold?: number;
   worldShopPurchases?: readonly SinWorldItemId[];
   bonusShopRegion?: number;
   phase: RunPhase;
@@ -251,9 +267,11 @@ export type RunAction =
   | { type: 'closeBorrowedPowers' }
   | { type: 'finishSealing' }
   | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true }
-  | { type: 'restSite'; choice: 'rest' | 'explore' | 'continue' | 'takeCard' | 'leaveCard'; curatedEvents?: true }
+  | { type: 'restSite'; choice: 'rest' | 'explore' | 'drink' | 'continue' | 'takeCard' | 'leaveCard'; curatedEvents?: true }
   | { type: 'restSite'; choice: 'stash'; indices: number[] }
   | { type: 'roomReward'; take: boolean }
+  | { type: 'matchGirlChoice'; choice: MatchGirlChoice }
+  | { type: 'shinigamiChoice'; choice: 'handApple' | 'steal' | 'leave' | 'continue' }
   | PlayCardAction
   | SkipWaitAction
   | DisarmTrapAction
@@ -266,9 +284,12 @@ export type RunAction =
   | { type: 'graveChoice'; choice: GraveChoice }
   | { type: 'sinCurioBuy'; index: number }
   | { type: 'applyImbueBox'; index: number }
+  | { type: 'blacksmithPath'; path: BlacksmithPath }
+  | { type: 'blacksmithForge'; index: number }
   | { type: 'redTrailVisit'; accept: boolean }
   | { type: 'envyQuestVisit'; accept: boolean }
   | { type: 'capacityQuest'; accept: boolean }
+  | { type: 'townWish'; amount: WellOffering }
   | { type: 'shrineChoice'; choice: 'explore' | 'bless' }
   | { type: 'sinCurioExit' }
   | { type: 'greedChoice'; cardIndex: number | null }
@@ -292,6 +313,10 @@ export function rewardRerollsLeft(phase: Extract<RunState['phase'], { kind: 'rew
 // --- CREATION ---
 
 /** Owned shop rings are part of the trusted run baseline, not a player action. */
+/** Preserve the reward and merchant seed pools of runs issued before the Utility release. */
+const legacyUtilityExclusions = (state: Pick<RunState, 'conquestVersion'>): readonly CardId[] =>
+  (state.conquestVersion ?? 0) < HOLLOW_WATCH_CONQUEST_VERSION ? NEW_STORY_UTILITY_CARD_IDS : [];
+
 const initialCharacter = (ringProgress: RingProgress | undefined, wins: number, shopRings: readonly ShopRingId[], legacyProgression: boolean, xpStartWins?: number, bonusXp = 0) => {
   const character = createCharacter(ringProgress);
   return { ...character, ...progressionFromWins(wins, legacyProgression, xpStartWins, bonusXp), ...(xpStartWins !== undefined && { scaledExperience: true as const }), ...(legacyProgression && { legacyProgression: true as const }), inventory: [...character.inventory, ...ringInventory(shopRings)] };
@@ -311,6 +336,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   ...(conquestVersion && { conquestVersion }),
   ...(startingTomes !== undefined && { startingTomes }),
   ...(startingCapacity && { startingCapacity }),
+  ...((conquestVersion ?? 0) >= RUN_GEAR_QUEST_CONQUEST_VERSION && { startingGearIds: character.inventory.map(item => item.id) }),
   ...((conquestVersion ?? 0) >= HELL_GIFTS_CONQUEST_VERSION && hellGiftKey && { hellGiftKey }),
   ...((conquestVersion ?? 0) >= 4 && { secretProgress: { defeatedSins } }),
   ...(pandoraEffect && { pandoraEffect, baseMaxHp: maxHp }),
@@ -397,6 +423,8 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
     legendaryGiftDrawPenalty: acceptedLegendaryGiftDraw(state),
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
+    ...(state.matchGirlCurse && { additionalWorldCurse: state.matchGirlCurse }),
+  ...(state.blackNoteCurse && { blackNoteCurse: state.blackNoteCurse }),
     traits: state.character.traits, equipment: state.character.equipment,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
@@ -456,6 +484,8 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyTraitLayout: state.character.legacyTraitLayout === true,
     legacyElementalScaling: (state.conquestVersion ?? 0) < ELEMENTAL_HIT_CONQUEST_VERSION,
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
+    ...(state.matchGirlCurse && { additionalWorldCurse: state.matchGirlCurse }),
+  ...(state.blackNoteCurse && { blackNoteCurse: state.blackNoteCurse }),
     traits: state.character.traits,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
@@ -509,13 +539,25 @@ const settleCombat = (
   state: RunState,
   stop: Stop,
   combat: CombatState,
-  afterRespite = false
+  afterRespite = false,
+  playedUtility = false
 ): RunState => {
   if (combat.player.equipment && combat.player.equipment !== state.character.equipment) state = { ...state, character: { ...state.character, equipment: combat.player.equipment } };
   const area = state.area;
   const battle = area?.battles[area.battle];
   const outcome = combatOutcome(combat);
   if (!afterRespite && state.phase.kind === 'combat' && combat === state.phase.combat) return state;
+  if ((state.conquestVersion ?? 0) >= CAPACITY_GOALS_CONQUEST_VERSION) {
+    const previous = state.phase.kind === 'combat' ? state.phase.combat : undefined;
+    const destroyed = (combat.copies?.destroyed.length ?? combat.exhausted.length) -
+      (previous?.copies?.destroyed.length ?? previous?.exhausted.length ?? 0);
+    const work = Math.max(Number(playedUtility), destroyed, 0);
+    if (work || combat.fallen.length > 0) state = {
+      ...state, capacityCardWork: (state.capacityCardWork ?? 0) + work,
+      capacityCardsDestroyed: (state.capacityCardsDestroyed ?? 0) + Math.max(destroyed, 0),
+      capacitySeenUnits: [...new Set([...(state.capacitySeenUnits ?? []), ...combat.fallen.map(unit => unit.heroId)])],
+    };
+  }
   const lost = (combat.copies?.destroyed ?? []).flatMap(copy => {
     const slot = state.albumUtilitySlots?.[copy];
     return slot === undefined ? [] : [slot];
@@ -593,8 +635,9 @@ const settleCombat = (
     completed: [...(secretVictory.completed ?? []), secretIndex],
     ...(isSinId(finalSin) && { defeatedSins: [...new Set([...(secretVictory.defeatedSins ?? []), finalSin])] }),
   } : state.secretProgress;
+  const releaseExclusions = legacyUtilityExclusions(state);
   const rare = secretVictory && pickDistinct(stopSeed(state.dailyKey, 'secret-reward', state.stop),
-    cardsOfRarity('rare').filter(id => !isUniqueInDeck(rewardedDeck, id) && (!classSpoils ||
+    cardsOfRarity('rare').filter(id => !releaseExclusions.includes(id) && !isUniqueInDeck(rewardedDeck, id) && (!classSpoils ||
       (!isStorySpoilsImbue(id) && (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= secretIndex))), 1)[0][0];
   const aftermath = secretVictory && secretAftermath(secretIndex, (state.conquestVersion ?? 0) >= DAWNFIRE_PRIDE_CONQUEST_VERSION);
   if (area?.site.kind === 'secret' && battle?.finish !== 'secret-boss' && area.battle + 1 < area.battles.length) {
@@ -608,17 +651,17 @@ const settleCombat = (
     ? battle?.finish === 'region-boss' ? 'legendary' : battle?.finish === 'location-boss' ? 'epic' : undefined
     : undefined;
   const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
-  const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0) + (worldCurseRules(state.pandoraEffect)?.cardChoices ?? 0);
+  const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse)?.cardChoices ?? 0);
   const classMatch = classSpoils ? state.rewardStarter : undefined;
   const offers = bossCardRarity
     ? rollBossCardOffers(rewardSeed, bossCardRarity, regionIndexOf(state.stop), {
         starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
-        deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, ...(classMatch && rare && { exclude: [rare] }),
+        deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, exclude: classMatch && rare ? [...releaseExclusions, rare] : releaseExclusions,
       offerCount: OFFER_SIZE + offerBonus,
       })
     : storyPreview
     ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
-        exclude: rare ? [rare] : [], starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
+        exclude: rare ? [...releaseExclusions, rare] : releaseExclusions, starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
         deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
         offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
         regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION,
@@ -633,7 +676,8 @@ const settleCombat = (
   const isFinale = area?.site.kind === 'capital' && isRegionBoss && isLastRegion(state.stop);
   const bossLoot = (state.conquestVersion ?? 0) >= 5 ? rollBossEquipment(battle,
     stopSeed(state.dailyKey, 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
-  const curseRules = worldCurseRules(state.pandoraEffect);
+  const curseRules = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse);
+  const worldCurseGoldPercent = combineWorldCurseRules(state.matchGirlCurse, state.blackNoteCurse)?.battleGoldPercent;
   const canReroll = classSpoils && storyPreview && !bossCardRarity && !aftermath;
   const hasRegionReroll = !!curseRules?.regionReroll && !state.worldCurseRerollRegions?.includes(regionIndexOf(state.stop));
   const takesFirstReroll = !!curseRules?.firstRerollPenalty && !state.worldCurseFirstRerollApplied;
@@ -655,7 +699,8 @@ const settleCombat = (
     goldVictories: [...state.goldVictories, { stop: state.stop, encounter: source, ...(area && { battle: area.battle }),
       ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }),
       ...(campaignXp !== undefined && { xp: campaignXp }), ...(bossGoldPenalty && { bossGoldPenalty }),
-      ...(spoils.battleGoldPercent && { artifactGoldPercent: spoils.battleGoldPercent }) }],
+      ...(spoils.battleGoldPercent && { artifactGoldPercent: spoils.battleGoldPercent }),
+      ...(worldCurseGoldPercent && { worldCurseGoldPercent }) }],
     phase: isFinale && !bossCardRarity ? { kind: 'sealing', source: 'champion', ...(bossLoot && { bossLoot: bossLoot.id }) }
       : { kind: 'reward', offers: rewardOffers,
         ...(canReroll && { rerollLimit: Math.max(0, 1 + equipmentValue(character.equipment, 'rewardRerolls') + Number(hasRegionReroll) - Number(takesFirstReroll)) }),
@@ -889,6 +934,12 @@ function restAfterBossApproach(state: RunState, area: AreaProgress, combat: Comb
   }, { kind: 'rest-site', style: 'campfire' });
 }
 
+/** New campaign campfires commit one preparation action and then move on. */
+export function campfireStashEndsVisit(state: Pick<RunState, 'conquestVersion' | 'phase'>): boolean {
+  return (state.conquestVersion ?? 0) >= HOLLOW_WATCH_CONQUEST_VERSION &&
+    state.phase.kind === 'rest-site' && state.phase.style === 'campfire';
+}
+
 /** Resolve exactly one preparation action; a display-only outcome can then be dismissed. */
 function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'restSite' }>): RunState {
   const { phase, area } = state;
@@ -906,6 +957,13 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
   }
   const outcome = (title: string, detail: string, change: Partial<RunState> = {}): RunState =>
     ({ ...state, ...change, phase: { ...phase, outcome: { title, detail } } });
+  if (phase.questApproach) return state;
+  if ((action.choice === 'explore' || action.choice === 'drink') &&
+      phase.style === 'inn' && (state.conquestVersion ?? 0) >= INN_DRINK_CONQUEST_VERSION) {
+    const checked: RunState = { ...state, phase: { ...phase, questApproach: action.choice } };
+    if (capacityQuestVisit(checked)?.stage === 'offer') return checked;
+    if (action.choice === 'drink') return outcome('A Quiet Drink', 'The room goes quiet when the last mug is set down.');
+  }
   if (action.choice === 'rest') {
     const hp = Math.min(state.maxHp, state.hp + Math.ceil(state.maxHp * restHealPercent(state, phase.style) / 100));
     return outcome('Rested', 'Recovered ' + (hp - state.hp) + ' HP.', { hp });
@@ -922,10 +980,12 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
       return { id: state.deck[index]!, ...(albumUtilitySlot !== undefined && { albumUtilitySlot }), ...(imbues && { imbues }),
         ...(state.giftedRunCopies?.includes(index) && { giftedRunOnly: true as const }) };
     });
-    return outcome('Deck prepared', 'Stashed ' + selected.size + (selected.size === 1 ? ' card' : ' cards') + ' until the next rest site.',
-      { deck: kept.map(index => state.deck[index]!), restStash,
-        ...remapGiftedCopies(state, kept),
-        ...(state.deckImbues && { deckImbues: remapImbues(state.deckImbues, kept) }) });
+    const prepared = { deck: kept.map(index => state.deck[index]!), restStash,
+      ...remapGiftedCopies(state, kept),
+      ...(state.deckImbues && { deckImbues: remapImbues(state.deckImbues, kept) }) };
+    return campfireStashEndsVisit(state)
+      ? finish({ ...state, ...prepared })
+      : outcome('Deck prepared', 'Stashed ' + selected.size + (selected.size === 1 ? ' card' : ' cards') + ' until the next rest site.', prepared);
   }
   if (action.choice !== 'explore') return state;
   const seed = stopSeed(state.dailyKey, 'rest-site:' + area.site.name + ':' + area.battle + ':' + (phase.resume?.visited?.at(-1) ?? 'boss'), state.stop);
@@ -949,7 +1009,7 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
   }
   if (triggered === 'hex-box') return outcome('The Unclaimed Reliquary',
     'Behind a loose stone you find a Hex Box, still held shut by a red seal.', { foundHexBox: true });
-  const draw = drawCurioEvent({ site: area.site, regionName: action.curatedEvents ? CAMPAIGN_REGION_NAMES[regionIndexOf(state.stop)] ?? regionName(regionIndexOf(state.stop)) : regionName(regionIndexOf(state.stop)), fromRest: true, ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], eventSeed, action.curatedEvents === true);
+  const draw = drawCurioEvent({ site: area.site, regionName: action.curatedEvents ? CAMPAIGN_REGION_NAMES[regionIndexOf(state.stop)] ?? regionName(regionIndexOf(state.stop)) : regionName(regionIndexOf(state.stop)), fromRest: true, ...((state.conquestVersion ?? 0) >= CURIO_COOLDOWN_CONQUEST_VERSION && { version: state.conquestVersion! }), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], eventSeed, action.curatedEvents === true);
   if (!draw) return outcome('Nothing found', 'Continue when ready.');
   const curio = draw.room;
   const hp = Math.min(state.maxHp, state.hp + (curio.heal ? healingAmount(Math.ceil(state.maxHp * curio.heal), state.character) : 0));
@@ -1009,7 +1069,7 @@ function leaveCamp(state: RunState, area: AreaProgress): RunState {
 /** A chosen room resolves once. Rest skips unexplored rooms. */
 function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary, shopMap, worldStock, curatedEvents, manualCurio }: Extract<RunAction, { type: 'areaCamp' }>): RunState {
     const { phase, area } = state;
-    if (phase.kind !== 'area-camp' || !area || phase.event?.cardOffer)
+    if (phase.kind !== 'area-camp' || !area || phase.event?.cardOffer || (phase.matchGirlScene && !phase.matchGirlScene.result) || phase.shinigamiScene)
         return state;
     const shopSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion,
       authoredVillage: (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION };
@@ -1097,7 +1157,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         const sin = mapSinMerchant({ ...shopSeed, version: state.conquestVersion ?? shopSeed.version }, area.site, area.battle, roomIndex);
         const seed = stopSeed(state.dailyKey, 'map-shop-stock:' + state.attempt + ':' + area.site.name + ':' + roomIndex, state.stop);
         return { ...state, phase: { kind: 'sin-curio', sin, explored: phase.explored + 1, visited: [...visited, roomIndex],
-                offers: rollSinCurioStock(sin, sinCurioGold(state), seed, true, true, state.deck, specialStock) } };
+                offers: rollSinCurioStock(sin, sinCurioGold(state), seed, true, true, state.deck, specialStock, legacyUtilityExclusions(state)) } };
     }
     const progress = state.secretProgress;
     const vaultCacheStops = mainCache ? [...new Set([...(progress?.vaultCacheStops ?? []), state.stop])] : undefined;
@@ -1117,14 +1177,29 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const eligibleCurio = eventLibraryRules
         && !authoredBuilding && !mainCache && !generated.secret && !generated.greed && !findsSeed && !findsFragment;
     const slothSeed = stopSeed(state.dailyKey, 'roaming-sloth:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
-    if ((state.conquestVersion ?? 0) >= ROAMING_SLOTH_CONQUEST_VERSION && eligibleCurio &&
+    if ((state.conquestVersion ?? 0) >= ROAMING_SLOTH_CONQUEST_VERSION && eligibleCurio && state.matchGirl?.status !== 'following' &&
         area.site.kind === 'field' && !area.site.cityBoss && !generated.fixedCard && rollsRoamingSloth(slothSeed)) {
         return { ...state, phase: { kind: 'sin-curio', sin: 'sloth', explored: phase.explored + 1,
                 visited: [...visited, roomIndex], offers: rollRoamingSlothStock(sinCurioGold(state), slothSeed, state.deck,
-                  specialStock) } };
+                  specialStock, legacyUtilityExclusions(state)) } };
     }
-    const randomCurio = eligibleCurio ? drawCurioEvent({ site: area.site, regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), curatedEvents === true)
+    const randomCurio = eligibleCurio ? drawCurioEvent({ site: area.site, ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true }), regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region), ...(state.conquestVersion && { version: state.conquestVersion }), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), curatedEvents === true)
         : undefined;
+    if ((state.conquestVersion ?? 0) >= MATCH_GIRL_CONQUEST_VERSION && eligibleCurio && !generated.fixedCard &&
+        (randomCurio?.id === MATCH_GIRL_ID || (state.matchGirl?.status === 'following' && !randomCurio?.room.fixedCard))) {
+        const trailSeed = stopSeed(state.dailyKey, 'match-girl:' + state.attempt, 1);
+        const [lengthRoll] = nextInt(trailSeed, 3);
+        const trail = state.matchGirl ?? { visit: 0, length: lengthRoll + 4, status: 'following' as const };
+        if (trail.status === 'following') {
+            return { ...state, matchGirl: { ...trail, visit: trail.visit + 1 },
+                curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], MATCH_GIRL_ID),
+                phase: { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex], matchGirlScene: {} } };
+        }
+    }
+    if (randomCurio?.id === SHINIGAMI_ID && !generated.fixedCard) return {
+        ...state, curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], SHINIGAMI_ID),
+        phase: { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex], shinigamiScene: 'offer' },
+    };
     const event: RoomEvent = findsSeed ? { title: 'Druid’s Seed', detail: 'A living seed lies buried under the floor.', secret: true }
         : findsFragment ? { title: 'Star Fragment', detail: 'A sliver of starlight cuts through the dark.', secret: true }
             : randomCurio?.room ?? (curatedEvents && eligibleCurio ? { title: 'Nothing found', detail: 'Continue when ready.' } : generated);
@@ -1151,7 +1226,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         : undefined;
     if (sin && (sin !== 'sloth' || (state.conquestVersion ?? 0) < ROAMING_SLOTH_CONQUEST_VERSION))
         return { ...state, phase: { kind: 'sin-curio', sin, explored: visits.explored,
-                ...(visits.visited && { visited: visits.visited }), offers: rollSinCurioStock(sin, sinCurioGold(state), seed, (state.conquestVersion ?? 0) >= 7, (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION, state.deck, tomes ? specialStock : undefined) } };
+                ...(visits.visited && { visited: visits.visited }), offers: rollSinCurioStock(sin, sinCurioGold(state), seed, (state.conquestVersion ?? 0) >= 7, (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION, state.deck, tomes ? specialStock : undefined, legacyUtilityExclusions(state)) } };
     const foundHexBox = !state.foundHexBox && state.stop >= 3 && !event.secret && !event.greed && !event.heal && !event.reward && !event.fixedCard &&
         nextInt(stopSeed(state.dailyKey, 'hex-box:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), 100)[0] < 8;
     const finalVisits = foundHexBox ? { ...visits, event: {
@@ -1168,14 +1243,112 @@ export const localRunGoldSeed = (state: Pick<RunState, 'dailyKey' | 'attempt'>) 
 const runOwnedCards = (state: RunState, active = state.deck): CardId[] =>
   state.restStash?.length ? [...active, ...state.restStash.map(card => card.id)] : active;
 
+export const hasMatchbox = (state: RunState): boolean => runOwnedCards(state).includes('finalMatch');
+
+function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leave' | 'continue'): RunState {
+  const { phase } = state;
+  if (phase.kind !== 'area-camp' || !phase.shinigamiScene) return state;
+  const { shinigamiScene, ...back } = phase;
+  if (shinigamiScene === 'stolen' || shinigamiScene === 'traded') return choice === 'continue' ? { ...state, phase: back } : state;
+  if (choice === 'leave') return { ...state, phase: back };
+  if (choice === 'handApple') return state.shinigamiTradedApple ? state : {
+    ...state, shinigamiTradedApple: true, phase: { ...back, shinigamiScene: 'traded' },
+  };
+  if (choice !== 'steal' || state.blackNoteCurse || runOwnedCards(state).includes('blackNote')) return state;
+  const seed = stopSeed(state.dailyKey, 'shinigami-curse:' + state.attempt, state.stop);
+  const [curse] = pickOne(seed, WORLD_CURSES.filter(entry =>
+    entry.family === 'Death' && entry.id !== state.pandoraEffect && entry.id !== state.matchGirlCurse));
+  const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
+  const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse.id)?.maxHpPercent ?? 0)) / 100));
+  const maxHp = Math.max(1, state.maxHp + baseMaxHp - oldBase);
+  return { ...state, blackNoteCurse: curse.id, baseMaxHp, maxHp, hp: Math.min(state.hp, maxHp),
+    deck: [...state.deck, 'blackNote'], phase: { ...back, shinigamiScene: 'stolen' } };
+}
+
+function resolveMatchGirl(state: RunState, choice: MatchGirlChoice): RunState {
+  const { phase, matchGirl: trail } = state;
+  if (phase.kind !== 'area-camp' || !phase.matchGirlScene) return state;
+  const { matchGirlScene: _scene, ...back } = phase;
+  if (phase.matchGirlScene.result) return choice === 'dismiss' ? { ...state, phase: back } : state;
+  if (trail?.status !== 'following') return state;
+  if (trail.visit < trail.length) {
+    if (choice === 'stop') return { ...state, matchGirl: { ...trail, status: 'stopped' }, phase: back };
+    return choice === 'follow' ? { ...state, phase: back } : state;
+  }
+  if (!trail.ending) {
+    if (choice !== 'hold' && choice !== 'steal') return state;
+    return { ...state, matchGirl: { ...trail, ending: choice === 'hold' ? 'awake' : 'asleep' } };
+  }
+  const complete = { ...trail, status: 'completed' as const };
+  if (choice === 'take' && !hasMatchbox(state)) {
+    const usesSpent = { ...state.usesSpent };
+    if (trail.ending === 'asleep') usesSpent.finalMatch = 2;
+    else delete usesSpent.finalMatch;
+    return { ...state, matchGirl: complete, usesSpent, deck: [...state.deck, 'finalMatch'],
+      phase: { ...back, matchGirlScene: { card: 'finalMatch', result: trail.ending === 'awake' ? 'Found: Matchbox (3/3 uses)' : 'Found: Matchbox (1/3 use)' } } };
+  }
+  if (choice !== 'seal' || state.matchGirlCurse) return state;
+  const seed = stopSeed(state.dailyKey, 'match-girl-seal:' + state.attempt, 1);
+  const [curse] = pickOne(seed, WORLD_CURSES.filter(entry => entry.id !== state.pandoraEffect && entry.id !== state.blackNoteCurse));
+  const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
+  const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse.id)?.maxHpPercent ?? 0)) / 100));
+  const difference = baseMaxHp - oldBase;
+  const maxHp = Math.max(1, state.maxHp + difference);
+  return { ...state, matchGirl: complete, matchGirlCurse: curse.id,
+    ...(difference !== 0 && { baseMaxHp, maxHp, hp: Math.max(1, Math.min(state.hp, maxHp)) }),
+    phase: { ...back, matchGirlScene: { result: 'Bound: ' + curse.name } } };
+}
+
 /** Local conquest shop gold is earned by this run; it never debits the account wallet. */
 export function sinCurioGold(state: RunState): number {
   const seed = localRunGoldSeed(state);
-  return Math.max(0, (state.hellGiftGold ?? 0) + state.goldVictories.reduce((sum, { stop, encounter, battle, waves, pushes, bossGoldPenalty, artifactGoldPercent }) =>
-    sum + goldRewardFor(seed, stop, encounter, state.pandoraEffect, battle, waves, pushes, bossGoldPenalty, artifactGoldPercent), 0) - (state.sinCurioSpent ?? 0));
+  return Math.max(0, (state.hellGiftGold ?? 0) + (state.townWellGold ?? 0) + state.goldVictories.reduce((sum, { stop, encounter, battle, waves, pushes, bossGoldPenalty, artifactGoldPercent, worldCurseGoldPercent }) =>
+    sum + goldRewardFor(seed, stop, encounter, state.pandoraEffect, battle, waves, pushes, bossGoldPenalty, artifactGoldPercent, worldCurseGoldPercent), 0) - (state.sinCurioSpent ?? 0));
+}
+
+/** The well belongs to the town, not to its battle or random Curio pool. */
+export const townWellId = (state: RunState) => state.area && state.phase.kind === 'area-camp' &&
+  areaTerrain(state.area.site) === 'village' ? state.stop + ':' + state.area.site.name : undefined;
+
+const WELL_RARITIES = ['uncommon', 'rare', 'epic', 'legendary'] as const;
+const WELL_GEAR_TIERS = ['Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
+const WELL_GOLD = [0, 5, 20, 50, 110] as const;
+
+/** A server-replayable throw spends only this run's Gold, once per town. */
+export function makeTownWish(state: RunState, amount: WellOffering): RunState {
+  const id = townWellId(state);
+  if (!id || state.townWellVisits?.[id] || !isWellOffering(amount) || sinCurioGold(state) < amount) return state;
+  const seed = stopSeed(state.dailyKey, 'town-well:' + state.attempt + ':' + id, state.stop);
+  const [qualityRoll, next] = nextInt(seed, 10000);
+  const [outcomeRoll, lootSeed] = nextInt(next, 10000);
+  const { quality, variant } = rollWishingWell(amount, qualityRoll / 10000, outcomeRoll / 10000);
+  const resolved = { ...state, townWellVisits: { ...state.townWellVisits, [id]: { quality } },
+    sinCurioSpent: (state.sinCurioSpent ?? 0) + amount };
+  if (!quality) return resolved;
+  const tier = quality - 1;
+  if (variant === 0) {
+    const rarity = WELL_RARITIES[tier]!;
+    const excluded = legacyUtilityExclusions(state);
+    const options = cardsOfRarity(rarity).filter(card => !excluded.includes(card) && getCard(card).type !== 'imbue' && !isUniqueInDeck(runOwnedCards(state), card));
+    if (options.length > 0) return { ...resolved, deck: [...state.deck, pickOne(lootSeed, options)[0]] };
+  }
+  if (variant === 1) {
+    const gear = implementedEquipment.filter(item => item.rarity === WELL_GEAR_TIERS[tier] &&
+      !state.character.inventory.some(owned => owned.id === item.id));
+    if (gear.length > 0) {
+      const { id, name, slot } = pickOne(lootSeed, gear)[0];
+      return { ...resolved, character: { ...state.character, inventory: [...state.character.inventory, { id, name, slot }] } };
+    }
+  }
+  if (variant === 2) return { ...resolved, worldShopPurchases: [...(state.worldShopPurchases ?? []), RESPEC_ITEM] };
+  if (variant === 4) return { ...resolved, hp: Math.min(state.maxHp, state.hp + healingAmount(4 + quality * 3, state.character)) };
+  return { ...resolved, townWellGold: (state.townWellGold ?? 0) + (WELL_GOLD[quality] ?? 0) };
 }
 
 export function canBuySinCurio(state: RunState, offer: SinCurioOffer): boolean {
+  const smith = state.phase.kind === 'sin-curio' ? state.phase.blacksmith : undefined;
+  if (smith && (state.conquestVersion ?? 0) >= BLACKSMITH_EVENT_CONQUEST_VERSION &&
+    (smith.path !== 'cards' || smith.fulfilled || (offer.kind === 'card' && offer.mystery))) return false;
   if (state.phase.kind === 'sin-curio' && state.phase.blacksmith?.revealed) return false;
   if (offer.kind === 'world') return sinCurioGold(state) >= offer.price && (offer.id !== HEX_BOX || !state.foundHexBox);
   return sinCurioGold(state) >= offer.price && (offer.kind === 'card'
@@ -1191,6 +1364,47 @@ export function imbueBoxTargets(state: Pick<RunState, 'deck' | 'deckImbues'>, im
     const installed = state.deckImbues?.[index] ?? [];
     return bundle.every(({ gift }, offset) => canImbueOnto(gift, target, [...installed, ...bundle.slice(0, offset)])) ? [index] : [];
   });
+}
+
+/** A target is offered only when an available Imbue fits that exact copy. */
+function forgeOptions(state: RunState, index: number): CardId[] {
+  const card = state.deck[index];
+  if (!card) return [];
+  const applied = state.deckImbues?.[index] ?? [];
+  return BLACKSMITH_IMBUES.filter(id => {
+    const bundle = imbueEffectsOf(id).map(({ gift }) => ({ gift }));
+    return bundle.length > 0 && bundle.every(({ gift }, i) => canImbueOnto(gift, card, [...applied, ...bundle.slice(0, i)]));
+  });
+}
+
+export function blacksmithForgeTargets(state: RunState) {
+  return state.deck.flatMap((_, index) => forgeOptions(state, index).length ? [index] : []);
+}
+
+/** Lock this visit to one of the two screens; leaving is always allowed. */
+function chooseBlacksmithPath(state: RunState, path: BlacksmithPath): RunState {
+  const { phase } = state;
+  if ((state.conquestVersion ?? 0) < BLACKSMITH_EVENT_CONQUEST_VERSION || phase.kind !== 'sin-curio' ||
+      !phase.blacksmith || phase.blacksmith.path) return state;
+  if (path === 'forge' && (sinCurioGold(state) < BLACKSMITH_BOX_PRICE || !blacksmithForgeTargets(state).length)) return state;
+  return { ...state, phase: { ...phase, blacksmith: { ...phase.blacksmith, path } } };
+}
+
+/** Spend only on a valid drop and roll against that copy's compatible Imbues. */
+function forgeBlacksmithCard(state: RunState, index: number): RunState {
+  const { phase } = state;
+  if ((state.conquestVersion ?? 0) < BLACKSMITH_EVENT_CONQUEST_VERSION || phase.kind !== 'sin-curio' ||
+      phase.blacksmith?.path !== 'forge' || phase.blacksmith.fulfilled || !isIndex(index) ||
+      sinCurioGold(state) < BLACKSMITH_BOX_PRICE) return state;
+  const target = state.deck[index];
+  const pool = forgeOptions(state, index);
+  if (!target || !pool.length) return state;
+  const seed = stopSeed(state.dailyKey, 'forge:' + state.attempt + ':' + state.area?.site.name + ':' + phase.visited?.at(-1), state.stop);
+  const forged = pickOne(seed, pool)[0];
+  const imbues = imbueEffectsOf(forged).map(({ gift }) => ({ gift }));
+  return { ...state, sinCurioSpent: (state.sinCurioSpent ?? 0) + BLACKSMITH_BOX_PRICE,
+    deckImbues: { ...state.deckImbues, [index]: [...(state.deckImbues?.[index] ?? []), ...imbues] },
+    phase: { ...phase, blacksmith: { ...phase.blacksmith, fulfilled: true, applied: target, forged } } };
 }
 
 /** Resolve a purchased box once, without adding the imbue card to the deck. */
@@ -1220,6 +1434,7 @@ function buySinCurio(state: RunState, index: number): RunState {
     ...(item && { character: { ...state.character, inventory: [...state.character.inventory,
       { id: item.id, name: item.name, slot: item.slot }] } }),
     phase: { ...phase, ...(offer.kind === 'world' && { worldPurchase: offer.id }), offers: phase.offers.map((value, i) => i === index ? null : value),
+      ...(phase.blacksmith?.path === 'cards' && { blacksmith: { ...phase.blacksmith, fulfilled: true } }),
       ...(phase.blacksmith && offer.kind === 'card' && offer.mystery &&
         { blacksmith: { ...phase.blacksmith, revealed: offer.id } }) },
   };
@@ -1357,7 +1572,7 @@ function settleEndTurn(state: RunState, phase: Extract<RunPhase, { kind: 'combat
 }
 
 /** Applies one action. Actions that don't fit the current phase are ignored. */
-export const runReducer = (state: RunState, action: RunAction): RunState => {
+const reduceRunAction = (state: RunState, action: RunAction): RunState => {
   const { phase } = state;
   if (phase.kind === 'conquered') return state;
   if (phase.kind === 'sealing') return action.type === 'finishSealing'
@@ -1368,6 +1583,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
   switch (action.type) {
     case 'shrineChoice':
       return resolveShrine(state, action.choice);
+    case 'townWish': return makeTownWish(state, action.amount);
     case 'capacityQuest':
       return resolveCapacityQuest(state, action.accept);
     case 'envyQuestVisit':
@@ -1441,6 +1657,10 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       return visitAreaCamp(state, action);
     case 'restSite':
       return visitRestSite(state, action);
+    case 'matchGirlChoice':
+      return resolveMatchGirl(state, action.choice);
+    case 'shinigamiChoice':
+      return resolveShinigami(state, action.choice);
     case 'roomReward': {
       if (phase.kind !== 'area-camp' || !phase.event?.cardOffer) return state;
       const { cardOffer, ...event } = phase.event;
@@ -1448,20 +1668,12 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       return { ...state, deck: take ? [...state.deck,cardOffer] : state.deck,
         phase: { ...phase, event: { ...event, result: take ? 'Found: ' + getCard(cardOffer).name : 'Left behind.' } } };
     }
-    case 'playCard':
-      return phase.kind === 'combat'
-        ? settleCombat(
-            state,
-            phase.stop,
-            playCard(
-              phase.combat,
-              action.handIndex,
-              action.targetUid,
-              action.targetUids,
-              action.imbueIndex
-            )
-          )
-        : state;
+    case 'playCard': {
+      if (phase.kind !== 'combat') return state;
+      const card = phase.combat.hand[action.handIndex];
+      const combat = playCard(phase.combat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex);
+      return settleCombat(state, phase.stop, combat, false, card !== undefined && getCard(card).type === 'utility');
+    }
     case 'disarmTrap': {
       if (phase.kind !== 'combat' || state.area?.wavePending) return state;
       const next = disarmTrap(phase.combat, action.uid);
@@ -1491,12 +1703,12 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       const excluded = [...(phase.previousOffers ?? []), ...phase.offers];
       const source = phase.source ?? 'horde';
       const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
-      const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0) + (worldCurseRules(state.pandoraEffect)?.cardChoices ?? 0);
+      const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse)?.cardChoices ?? 0);
       const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
       const classMatch = classSpoils ? state.rewardStarter : undefined;
       const offers = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
         ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
-            exclude: excluded, starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
+            exclude: [...excluded, ...legacyUtilityExclusions(state)], starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
             deck: runOwnedCards(state), specialImbues: !!state.deckImbues, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
             offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
             regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION,
@@ -1505,7 +1717,7 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
             !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout);
       const region = regionIndexOf(state.stop);
-      const spendsRegional = worldCurseRules(state.pandoraEffect)?.regionReroll && phase.rerollLimit === rerollsUsed + 1 && !state.worldCurseRerollRegions?.includes(region);
+      const spendsRegional = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse)?.regionReroll && phase.rerollLimit === rerollsUsed + 1 && !state.worldCurseRerollRegions?.includes(region);
       return { ...state, ...(spendsRegional && { worldCurseRerollRegions: [...(state.worldCurseRerollRegions ?? []), region] }),
         phase: { ...phase, offers, rerolled: true,
         ...(phase.rerollLimit !== undefined && { rerollsUsed: rerollsUsed + 1, previousOffers: excluded }) } };
@@ -1514,6 +1726,10 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
       return phase.kind === 'reward' || phase.kind === 'altar'
         ? takeOffer(state, phase.offers, action.offerIndex)
         : state;
+    case 'blacksmithPath':
+      return chooseBlacksmithPath(state, action.path);
+    case 'blacksmithForge':
+      return forgeBlacksmithCard(state, action.index);
     case 'sinCurioBuy':
       return buySinCurio(state, action.index);
     case 'applyImbueBox':
@@ -1549,6 +1765,16 @@ export const runReducer = (state: RunState, action: RunAction): RunState => {
         ? state
         : finishRun(state);
   }
+};
+
+/** Count gear found, not gear still owned; equipping or discarding does not undo progress. */
+export const runReducer = (state: RunState, action: RunAction): RunState => {
+  const next = reduceRunAction(state, action);
+  if ((state.conquestVersion ?? 0) < CAPACITY_GOALS_CONQUEST_VERSION || next.character.inventory === state.character.inventory)
+    return next;
+  const newlyFound = next.character.inventory.filter(item =>
+    !state.startingGearIds?.includes(item.id) && !state.character.inventory.some(old => old.id === item.id));
+  return newlyFound.length ? { ...next, capacityGearFound: [...new Set([...(state.capacityGearFound ?? []), ...newlyFound.map(item => item.id)])] } : next;
 };
 
 // --- REPLAY AND SCORE ---
@@ -1592,6 +1818,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
   if (typeof value !== 'object' || value === null || !('type' in value))
     return false;
   switch (value.type) {
+    case 'townWish': return 'amount' in value && isWellOffering(value.amount);
     case 'shrineChoice': return 'choice' in value && (value.choice === 'explore' || value.choice === 'bless');
     case 'capacityQuest':
     case 'envyQuestVisit':
@@ -1647,7 +1874,11 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'restSite':
         return 'choice' in value && (!('curatedEvents' in value) || (value.curatedEvents === true && value.choice === 'explore')) && (value.choice === 'stash'
             ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= REST_STASH_CAPACITY && value.indices.every(isIndex)
-            : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'takeCard' || value.choice === 'leaveCard');
+            : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard');
+    case 'shinigamiChoice':
+      return 'choice' in value && (value.choice === 'handApple' || value.choice === 'steal' || value.choice === 'leave' || value.choice === 'continue');
+    case 'matchGirlChoice':
+      return 'choice' in value && (value.choice === 'follow' || value.choice === 'stop' || value.choice === 'hold' || value.choice === 'steal' || value.choice === 'take' || value.choice === 'seal' || value.choice === 'dismiss');
     case 'roomReward':
       return 'take' in value && typeof value.take === 'boolean';
     case 'nextBattleWave':
@@ -1674,6 +1905,9 @@ export const isRunAction = (value: unknown): value is RunAction => {
         'offerIndex' in value &&
         (value.offerIndex === null || isIndex(value.offerIndex))
       );
+    case 'blacksmithPath':
+      return 'path' in value && (value.path === 'cards' || value.path === 'forge');
+    case 'blacksmithForge':
     case 'sinCurioBuy':
     case 'applyImbueBox':
       return 'index' in value && isIndex(value.index) && value.index < ENVY_SHOP_SLOTS;

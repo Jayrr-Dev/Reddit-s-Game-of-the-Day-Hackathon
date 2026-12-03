@@ -87,6 +87,34 @@
   .demo-card-strip[data-moving] { animation:none; transform:translateY(-85.7142857%); }
 }
 .demo-grid-table { justify-content:safe center; }
+.fortune-grid-title { display:flex; align-items:center; justify-content:center; gap:.46rem; position:relative; z-index:3; }
+.fortune-grid-help > button { display:grid; place-items:center; width:2.35rem; height:2.35rem;
+  border:1px solid #c39356; border-radius:50%; background:#261b21; color:#ffe2a5; font:italic 800 1.1rem var(--font-display); cursor:pointer; }
+.fortune-grid-help-panel { position:absolute; top:100%; right:0; width:min(19rem, calc(100vw - 2rem)); text-align:left; padding:.6rem .7rem;
+  border:1px solid #c39356; border-radius:.32rem; color:#f9e1ba; background:#261b21; box-shadow:0 3px 12px #160f13a8; }
+.fortune-grid-flavour { margin:0; font:italic .88rem/1.3 var(--font-display); color:#f4d5a1; text-wrap:balance; }
+.fortune-grid-machine .demo-card-grid-scroll { width:min(100%,30rem); background:linear-gradient(#210f14,#593a2a,#210f14);
+  padding:3px; border:1px solid #ad7747; box-shadow:0 7px 24px #160b0caa,inset 0 0 0 1px #ecbe8b40; }
+.fortune-grid-machine .demo-card-grid { --grid-card-row:clamp(3.8rem,13.35dvh,6.25rem); }
+.fortune-grid-machine .demo-card-grid-reel { background:#210f16; }
+.fortune-grid-tile { position:relative; width:89%; height:89%; overflow:hidden; border:1px solid #8f603a; border-radius:.3rem; background:#2c1c24; }
+.fortune-grid-tile .card-window { height:100%; border-radius:0; }
+.fortune-grid-tile[data-tier='rare'] { border-color:#a77b52; }
+.fortune-grid-tile[data-tier='epic'] { border-color:#b887c0; }
+.fortune-grid-tile[data-tier='legendary'] { border-color:#f2c682; }
+.fortune-grid-machine .demo-card-grid-payline { border-width:1px; box-shadow:inset 0 0 12px #f7a84b40; }
+.fortune-grid-machine .demo-card-grid-payline[data-match] { border-color:#ffe28c; box-shadow:inset 0 0 16px #f7a84b96; }
+.fortune-grid-machine .demo-card-grid-strip[data-moving] { animation-name:fortune-grid-long-roll; }
+@keyframes fortune-grid-long-roll {
+  0% { transform:translateY(0); filter:blur(0); }
+  10% { filter:blur(1px); }
+  72% { filter:blur(1px); }
+  100% { transform:translateY(-83.333333%); filter:blur(0); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .fortune-grid-machine .demo-card-grid-strip[data-moving] { animation:none; transform:translateY(-83.333333%); }
+}
+
 .demo-card-grid-scroll { flex:none; width:min(100%,32rem); overflow:clip; border:1px solid #c39157;
   border-radius:.45rem; background:#21171c; scrollbar-color:#9c734e #21171c; }
 .demo-card-grid { --grid-card-row:9.55rem; --grid-card-zoom:.85; position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr));

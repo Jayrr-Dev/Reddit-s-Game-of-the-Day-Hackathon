@@ -1636,7 +1636,7 @@ void test('every card text fits on the card face', () => {
     const hasRampageStrain = getCard(cardId).keywords.includes('rampage') && lines.some(line => line.startsWith('Strained '));
     const hasProtectionDuration = getCard(cardId).effects.some(effect => effect.kind === 'protect' && effect.turns);
     const hasRandomBackline = !!getCard(cardId).backlineOnly && lines.includes('Randomly');
-    assert.ok(lines.length <= MAX_CARD_LINES + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue' || cardId === 'finalMatch'), `${cardId}: ${text}`);
+    assert.ok(lines.length <= MAX_CARD_LINES + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + (cardId === 'finalMatch' ? 2 : 0), `${cardId}: ${text}`);
     // Momentum's follow-up and each keyword render on their own fitted rows.
     const hasFollowUp = lines.some(line => line.startsWith('Momentum: '));
     const hasTimedStrain = getCard(cardId).effects.some(effect => effect.kind === 'strained' && effect.turns);
@@ -2286,18 +2286,19 @@ void test('an imbue on a multi-hit card lands once per hit', () => {
   assert.equal(hero?.statuses.poison, 6);
 });
 
-void test("imbued damage adds to the card's own Damage (Keen Edge on Backhand: 6 + 3)", () => {
+void test("imbued damage adds to the card's own Damage (Keen Edge on Backhand: 6 + 2)", () => {
   const state = cloakFight(['keenEdge', 'backhand']);
   const uid = state.heroes[0]?.uid ?? -1;
   const imbued = playCard(state, 0, uid, undefined, 1);
   const keen = imbued.handImbues[0] ?? [];
+  assert.deepEqual(describeCard('keenEdge'), ['Keen +2 Damage', 'Destroy']);
   assert.deepEqual(describeCard('backhand', undefined, undefined, 0, keen), [
-    'Damage 9',
+    'Damage 8',
   ]);
   const hpBefore = imbued.heroes.find((unit) => unit.uid === uid)?.hp ?? 0;
   const after = playCard(imbued, 0, uid);
   const hero = after.heroes.find((unit) => unit.uid === uid);
-  assert.equal(hpBefore - (hero?.hp ?? 0), 9, 'one hit of 9');
+  assert.equal(hpBefore - (hero?.hp ?? 0), 8, 'one hit of 8');
 });
 
 void test('the Hit keyword separates per-hit damage, count, and random targeting', () => {
@@ -2312,7 +2313,7 @@ void test('imbued damage adds to every hit of a multi-hit card', () => {
   const imbued = playCard(state, 0, 0, undefined, 1);
   const keen = imbued.handImbues[0] ?? [];
   assert.deepEqual(describeCard('flurry', undefined, undefined, 0, keen), [
-    'Damage 6',
+    'Damage 5',
     'Hit 3',
   ]);
 });

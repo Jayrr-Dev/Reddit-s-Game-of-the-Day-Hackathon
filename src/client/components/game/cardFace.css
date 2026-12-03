@@ -244,6 +244,7 @@
   inline-size: 1em;
 }
 .card-rule-icon:empty { display: none; }
+.card-rule-line[data-protection-duration] { padding-inline-start: 1.16em; }
 .card-rule-icon > svg {
   display: block;
   margin: .06em 0 0;

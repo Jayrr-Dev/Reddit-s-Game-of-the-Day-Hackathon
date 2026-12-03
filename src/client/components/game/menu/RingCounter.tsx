@@ -11,6 +11,7 @@ import { Button } from '../../ui/Button';
 import { WorldItemArt } from '../WorldItemArt';
 import { ShopAppleIcon } from './ShopAppleIcon';
 import { GoldCoins } from '../profileParts';
+import { ShopBalance } from './ShopChrome';
 import type { RingShopResponse, ShopReward } from '../../../../shared/types/api';
 import { getItem, itemQuantity, REALM_APPLE, SHOP_APPLE, type ItemBag, type ShopApple } from '../../../../shared/game/items';
 import { CardView } from '../CardView';
@@ -230,7 +231,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
   if (error) return <div className="ring-counter-state">Could not load the shop. <button type="button" onClick={() => setRetry(value => value + 1)}>Retry</button></div>;
   if (!shop) return <p className="ring-counter-state" role="status">Loading stock.</p>;
   return <section className="ring-counter" aria-label="Metatron's stock">
-    <span className="ring-counter-gold end-3 sm:end-4" aria-label={shop.gold + ' Gold available'}><GoldCoins /> {shop.gold.toLocaleString()} Gold</span>
+    <ShopBalance gold={shop.gold} />
     {appleReward && <ModalDialog title="Quest Reward"
       onDismiss={() => undefined}
       actions={<Button variant="menuPrimary" className="col-span-2 justify-self-center" autoFocus onClick={continueFromAppleReward}>Continue</Button>}>
@@ -269,7 +270,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
           {inspected && <div className="shop-apple-popover fantasy-float">
             <FantasyOrnament />
             <strong>{name}</strong>
-            <p>{description}</p>
+            <p className="whitespace-pre-line">{description}</p>
             <button type="button" className="ring-counter-price" disabled={busy !== undefined || offeringApple !== undefined}
               onClick={() => void giftApple(item)}>{offeringApple === item ? 'Giving…' : 'Give ' + name}</button>
           </div>}
@@ -307,7 +308,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
                     <p>{PANDORA_BOX_FLAVOR}</p>
                     <span>{free ? 'Your daily opening costs no Gold. The box can still grant a reward or a curse.' : 'Pay once to open. Care to try? Anything can happen.'}</span>
                   </> : offer.slot === 'world' ? <>
-                    <FantasyOrnament /><strong>{offer.name}</strong><small>Rare world item</small><p>{getItem(offer.id).description}</p>
+                    <FantasyOrnament /><strong>{offer.name}</strong><small>Rare world item</small><p className="whitespace-pre-line">{getItem(offer.id).description}</p>
                   </> : <JewelryInfo id={offer.id} name={offer.name} slot={offer.slot} givenRarity={offer.rarity} flavor={offer.flavor} effect={offer.effect} />}
                 </div>}
                 <button type="button" className="ring-counter-price" disabled={owned || short || busy !== undefined || offeringApple !== undefined}

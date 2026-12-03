@@ -1,33 +1,50 @@
 import { useId, type ReactNode } from 'react';
+import type { CardId } from '../../../shared/game/cards';
+import { CardView } from './CardView';
+import { EventRuleText } from './EventRuleText';
+import { EventOptionIcon } from './EventOptionIcon';
+import { SpeechBubble } from '../ui/SpeechBubble';
+import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import './encounterScene.css';
 
-export function EncounterScene({ title, kicker = 'Encounter', art, description, result, children, fullBleed = false }: {
-  title:string; kicker?:string; art:ReactNode; description?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean;
+export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, description, result, children, fullBleed = false, choiceLayout, plainHeading = false }: {
+  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; description?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; plainHeading?: boolean;
 }) {
   const titleId = useId();
-  return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} aria-labelledby={titleId}>
+  return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} data-card-offer={offerCard ? '' : undefined} data-plain-heading={plainHeading || undefined} aria-labelledby={titleId}>
     <div className="encounter-illustration">{art}</div>
     <div className="encounter-side">
       <div className="encounter-copy">
-        <small>{kicker}</small>
+        {offerCard && <div className="encounter-reward-card" role="group" aria-label="Card offer">
+          <CardView cardId={offerCard} size="offer" isPreview />
+        </div>}
+        {kicker.trim() && <small>{kicker}</small>}
         <h1 id={titleId}>{title}</h1>
         {description && <div className="encounter-description">{description}</div>}
-        {result && <div className="encounter-result" aria-live="polite">{result}</div>}
+        {result && <div className="encounter-result" aria-live="polite">{typeof result === 'string' ? <EventRuleText text={result}/> : result}</div>}
       </div>
-      {children && <div className="encounter-options">{children}</div>}
+      {children && <div className="encounter-options" data-choice-layout={choiceLayout}>{children}</div>}
     </div>
   </section>;
 }
 export function EncounterImage({ src, alt = '' }: {src:string;alt?:string}) {
   return <ProgressiveImg src={src} alt={alt} className="encounter-image" />;
 }
+/** Use the same typed fade as the game's shop dialogue. */
+export function EncounterDialogue({ text }: { text: string }) {
+  const line = text.replace(/^["“]|["”]$/g, '');
+  return <SpeechBubble className="encounter-dialogue" tail="left">
+    <TypedSpeechText key={line} text={line} />
+  </SpeechBubble>;
+}
+
 export function EncounterChoice({ label, detail, icon, onClick, disabled, autoFocus }: {
   label:string; detail?:string; icon?:ReactNode; onClick:()=>void; disabled?:boolean; autoFocus?:boolean;
 }) {
-  return <button type="button" className="encounter-choice" data-choice-icon={icon ? '' : undefined}
+  return <button type="button" className="encounter-choice" data-choice-icon
     onClick={onClick} disabled={disabled} autoFocus={autoFocus}>
-    {icon && <span className="encounter-choice-icon" aria-hidden="true">{icon}</span>}
-    <strong>{label}</strong>{detail && <span>{detail}</span>}
+    <span className="encounter-choice-icon" aria-hidden="true">{icon ?? <EventOptionIcon label={label} {...(detail && { detail })}/>}</span>
+    <strong><EventRuleText text={label}/></strong>{detail && <span className="encounter-choice-detail"><EventRuleText text={detail}/></span>}
   </button>;
 }

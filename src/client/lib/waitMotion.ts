@@ -8,6 +8,9 @@ import { isBurnMeteorShower, meteorDelayOf } from './meteorShower';
 /** Enough time for one Lasting impact to read before the next lands. */
 export const LASTING_IMPACT_MS = 245;
 export const DEMON_ARROW_FALL_MS = 180;
+export const BLACK_NOTE_SEAL_MS = 620;
+
+export const isBlackNoteCard = (cardId: string) => cardId === 'blackNote';
 
 /** Look up the enemy that was rolled for an individual arrow, including a miss. */
 export function demonArrowTarget(before: CombatState, impact: CombatState): number | undefined {
@@ -29,6 +32,7 @@ export const waitMotion = (cardId: CardId) => {
 /** The card disappears at the first impact; keep the combat beat until the volley lands. */
 export const waitReleaseHoldMs = (cardId: CardId, targetCount: number) => {
   const motion = waitMotion(cardId);
+  if (targetCount > 0 && isBlackNoteCard(cardId)) return motion.total + BLACK_NOTE_SEAL_MS;
   return motion.total + (!motion.reduced && cardId !== 'funeralStar' && targetCount > 1 && isBurnMeteorShower(getCard(cardId))
     ? meteorDelayOf(targetCount - 1) + 90 : 0);
 };

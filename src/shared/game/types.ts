@@ -236,6 +236,7 @@ export type CardTarget = 'one' | 'all';
 
 /** One step of a card (everything but Imbue, which grants these). */
 export type BaseCardEffect =
+  | { kind: 'killLowerHp'; target: 'one' }
   /**
    * Damage. `random` (Randomly): no aim; each hit lands on a random hero
    * it can reach, picked anew per hit on the fight's seeded rng.
@@ -344,6 +345,7 @@ export type TimedBuff = {
 export type CardKeyword =
   | 'charge'
   | 'hold'
+  | 'opening'
   | 'wait'
   | 'lasting'
   | 'enchant'
@@ -365,7 +367,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =

@@ -1,4 +1,4 @@
-import { EXPLORE_RESUPPLY_FRACTION, KEEP_FIGHTING_GOLD_RATE } from '../../../shared/game/battleTiers';
+import { KEEP_FIGHTING_GOLD_RATE } from '../../../shared/game/battleTiers';
 import { REST_FRACTION } from '../../../shared/game/conquestAreas';
 import { healingAmount } from '../../../shared/game/character';
 import type { RunAction, RunState } from '../../../shared/game/run';
@@ -46,7 +46,7 @@ export function BattleRespite({ run, endless, onAction, onExit }: {
       <RespiteChoice title="Rest" tone="rest" art={respiteRest}
         detail={'Recover ' + recover(REST_FRACTION) + ' HP'} onClick={() => onAction({ type: 'battleRespite', choice: 'rest' })} />
       <RespiteChoice title="Explore" tone="explore" art={respiteExplore} disabled={endless}
-        detail={endless ? 'Events coming later' : 'Recover ' + recover(EXPLORE_RESUPPLY_FRACTION) + ' HP; chance to find a card'}
+        detail="Search where the fighting has fallen quiet."
         onClick={() => onAction({ type: 'battleRespite', choice: 'explore' })} />
       <RespiteChoice title={endless ? 'Borrowed Power' : 'Keep Fighting'} tone="fight" art={respiteFight}
         detail={endless ? 'Choose one of three run-only powers' : '+' + KEEP_FIGHTING_GOLD_RATE * 100 + '% battle Gold; better card odds'}

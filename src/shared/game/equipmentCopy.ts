@@ -36,7 +36,6 @@ const special: Readonly<Record<string, readonly EquipmentRule[]>> = {
   crookedLitany: rules('Displacement +1', '>Hex before Pull or Push on the same card; once per turn'),
   bulwark: rules('Damage +4', '>First attack with Guard each turn; first hit', 'Guard −2', '>Same card; minimum 0'),
   pilgrim: rules('Damage +4', '>Next Rush after Backstep, once per turn; first hit'),
-  choir: rules('Burn +3, Lasting +1', '>First Burn-only spell each turn; existing Lasting only', 'Energy Cost +1', '>Same spell'),
   frostSacristan: rules('Frost +2', '>First Frost summon each turn', 'Frost Shatter +20%', 'Trigger −1', '>Affected summons; minimum 1'),
   stormRosary: rules('Shock 2', '>Adjacent enemy after applying Shock, once per turn', 'Damage −15%', '>Same card'),
   mercySeat: rules('Protection +2', '>First Heal card each turn', 'Healing −20%', '>Same card'),
@@ -69,6 +68,7 @@ export function equipmentRuleLines(id: string): readonly EquipmentRule[] | undef
   if (!item.implemented) return rules('Design pending. Not in loot.');
   if (!('modifier' in item) || !item.modifier) return item.bullets.map(text => readLine(text));
   const { kind, value } = item.modifier;
+  if (kind === 'choir') return rules('Burn +3, Lasting +' + value, '>First Burn-only spell each turn; existing Lasting only', 'Energy Cost +1', '>Same spell');
   if (special[kind]) return special[kind];
   if (item.slot === 'amulet') {
     const label = amuletStats[kind];

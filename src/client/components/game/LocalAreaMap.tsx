@@ -52,7 +52,7 @@ import { VillagePlan } from './VillagePlan';
 import { OutdoorTrailPlan } from './OutdoorTrailPlan';
 import { WraithMapPin } from './WraithMapPin';
 import { bridgeMapNodes } from '../../../shared/game/bridgeMapGeometry';
-import { VILLAGE_ROUTE_ENTRY, VILLAGE_ROUTE_EXIT, villageRouteLayout } from '../../../shared/game/villageRouteMap';
+import { VILLAGE_ROUTE_ENTRY, VILLAGE_ROUTE_EXIT, VILLAGE_ROUTE_MARKET, villageRouteLayout } from '../../../shared/game/villageRouteMap';
 import { RoomEncounter } from './VillageInterior';
 import { mainRouteVaultCache, VAULT_CACHE_ID, VAULT_CACHE_ROOM } from '../../../shared/game/vaultCaches';
 import { OUTDOOR_AREA_EXIT, roadsideCurios } from '../../../shared/game/roadsideCurios';
@@ -65,6 +65,7 @@ import { BLACKSMITH_BOX_NAME } from '../../../shared/game/sinCurios';
 type Interaction = { battle: number; approach?: AreaApproach; visited: readonly number[]; travelledRooms?: Readonly<Record<number, readonly number[]>> | undefined; onVisit: (room: number) => void };
 type Passage = { label: string; kind: 'enter' | 'next' | 'exit'; onProceed: () => void };
 type Props = {
+  onTownWell?: () => void;
   mapShops?: boolean; bonusShopRegion?: number | undefined;
   passage?: Passage;
   clearedThrough?: number | undefined;
@@ -278,8 +279,8 @@ function encounterArt(node: AreaMapNode, battle: AreaBattle | undefined) {
 function LocalPin({ node, status, selected, diagram, popup, kind, buildingArt, stopArt, fightArt, onClick }: {
   node: AreaMapNode; status: string; selected: boolean; diagram?: boolean; popup?: boolean; kind?: MapVisitKind; buildingArt?: boolean; stopArt?: ReactNode; fightArt?: string | undefined; onClick: (button: HTMLButtonElement) => void;
 }) {
-  return <button type="button" className="local-area-pin" data-node-id={node.id} data-building-art={buildingArt || Boolean(stopArt) || undefined} style={{ left: node.x + '%', top: node.y + '%' }}
-    data-kind={node.kind} data-visit={kind} data-status={status} data-fork={node.fork !== undefined || undefined} aria-disabled={status === 'Closed' || undefined}
+  return <button type="button" className="local-area-pin" data-node-id={node.id} data-building-art={buildingArt || Boolean(stopArt) || undefined} style={{ left: node.x + '%', top: node.label === 'Village Patrol' ? `max(${node.y}%, 78px)` : node.y + '%' }}
+    data-village-patrol={node.label === 'Village Patrol' || undefined} data-kind={node.kind} data-visit={kind} data-status={status} data-fork={node.fork !== undefined || undefined} aria-disabled={status === 'Closed' || undefined}
     aria-label={node.label + ', ' + (kind && MAP_VISIT_LABELS[kind] !== node.label ? MAP_VISIT_LABELS[kind] + ', ' : '') + status + (node.fork !== undefined ? ', choose one path; the other closes' : '')} aria-pressed={selected} aria-haspopup={popup ? 'dialog' : undefined} onClick={event => onClick(event.currentTarget)}>
     {stopArt ?? (buildingArt ? <VillageStopArt node={node} />
       : fightArt ? <span className="local-area-pin-icon" aria-hidden="true"><img className="map-marker-art local-fight-art" src={fightArt} alt="" /></span>
@@ -300,7 +301,7 @@ function LocalPin({ node, status, selected, diagram, popup, kind, buildingArt, s
 }
 
 /** Before travel this is an inspection map; after a battle its pins are visitable. */
-export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion }: Props) {
+export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion, onTownWell }: Props) {
   const [selection, setSelection] = useState<string>();
   const [dismissedRoom, setDismissedRoom] = useState<number>();
   const [details, setDetails] = useState<{ id: string; anchor: HTMLButtonElement }>();
@@ -511,8 +512,10 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
         : gildedVault ? <GildedVaultPlan nodes={nodes} exit={permanentExit} selected={selected} />
           : <MapInk name={site.name} region={region} map={site.map} terrain={terrain} selected={selected ?? (oneWay ? nodes.find(node => node.room !== undefined && node.id !== VAULT_CACHE_ID && status(node) === 'Visited') : undefined)}
             edges={outdoorLayout?.edges} travelled={activeTrail || undefined} exit={permanentExit} nodes={nodes.map(node => ({ ...node, closed: status(node) === 'Closed' }))} />}
+      {terrain === 'village' && onTownWell && <button type="button" className="town-well-target" title="Wishing Well"
+        aria-label="Visit Wishing Well" style={{ top: (graph ? VILLAGE_ROUTE_MARKET.y - 2 : 55) + '%' }} onClick={onTownWell}/>}
       {showPermanentExit && door?.kind !== 'exit' && <button type="button" className="local-area-door-button village-locked-exit"
-        aria-haspopup="dialog" aria-expanded={!!exitAnchor} aria-label={exitCleared ? 'Exit, cleared' : previewExit ? 'Exit information' : 'Exit, locked'} style={{ left: permanentExit.x+'%', top: permanentExit.y+'%' }}
+        aria-haspopup="dialog" aria-expanded={!!exitAnchor} aria-label={exitCleared ? 'Exit, cleared' : previewExit ? 'Exit information' : 'Exit, locked'} style={{ left: permanentExit.x+'%', top: village ? `max(${permanentExit.y}%, 42px)` : permanentExit.y+'%' }}
         onClick={event => { closePanels(); setExitAnchor(exitAnchor ? undefined : event.currentTarget); }}>
         <span className="local-area-door-icon">{exitCleared ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="m5 12 5 5L19 7" /></svg> : <img className="map-marker-art" src={lockedDoorArt} alt="" />}</span><span>{exitCleared ? 'Cleared' : 'Exit'}</span>
       </button>}
@@ -535,9 +538,9 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
         <path d={doorTrail} vectorEffect="non-scaling-stroke" />
         <path d={doorTrail} vectorEffect="non-scaling-stroke" />
       </svg>}
-      {(door || onApproach) && <button type="button" className="local-area-door-button" data-passage={door?.kind} aria-haspopup="dialog"
+      {(door || onApproach) && <button type="button" className="local-area-door-button" data-passage={door?.kind} data-village-patrol={door?.kind === 'next' && nextEncounter?.label === 'Village Patrol' || undefined} aria-haspopup="dialog"
         aria-label={'Door: ' + (door?.label ?? (cityScene ? 'Choose a route' : 'Enter area'))} aria-expanded={!!doorAnchor}
-        style={{ left: doorPoint.x + '%', top: doorPoint.y + '%' }} onClick={event => {
+        style={{ left: doorPoint.x + '%', top: village && door?.kind === 'exit' ? `max(${doorPoint.y}%, 42px)` : village && door?.kind === 'next' && nextEncounter?.label === 'Village Patrol' ? `max(${doorPoint.y}%, 78px)` : doorPoint.y + '%' }} onClick={event => {
           const anchor = event.currentTarget;
           closePanels();
           if (door?.kind === 'enter') enterArea(door);

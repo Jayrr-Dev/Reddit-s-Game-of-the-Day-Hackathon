@@ -1132,16 +1132,16 @@ export const EQUIPMENT_CATALOG = [
     "slot": "ring",
     "rarity": "Legendary",
     "family": "Fire",
-    "description": "First Burn-only spell you manually play each turn gets Burn +3 and, if already Lasting, +1 pulse. That spell costs +1 Energy.",
+    "description": "First Burn-only spell you manually play each turn gets Burn +3 and, if already Lasting, +2 pulses. That spell costs +1 Energy.",
     "bullets": [
-      "Your first Burn-only spell each turn gains Burn +3 and, if already Lasting, +1 pulse.",
+      "Your first Burn-only spell each turn gains Burn +3 and, if already Lasting, +2 pulses.",
       "That spell costs +1 Energy."
     ],
     "art": "vr-r066-choir-of-cinders.svg",
     "implemented": true,
     "modifier": {
       "kind": "choir",
-      "value": 1
+      "value": 2
     }
   },
   {

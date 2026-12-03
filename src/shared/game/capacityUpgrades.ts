@@ -16,9 +16,10 @@ export function ownedCapacityTier(bag: ItemBag, kind: CapacityUpgrade['upgrade']
   return CAPACITY_UPGRADES.reduce((best, item) => item.upgrade === kind && itemQuantity(bag, item.id) > 0 ? Math.max(best, item.tier) : best, 0);
 }
 
-export type CapacityTiers = Record<CapacityUpgrade['upgrade'], number> & { externalActive?: number };
+export type CapacityTiers = Record<CapacityUpgrade['upgrade'], number> & { externalActive?: number; trainingUnits?: readonly string[] };
 export type CapacityUpgradeId = CapacityUpgrade['id'];
-export const capacityTiersForBag = (bag: ItemBag, externalActive = 0): CapacityTiers => ({
+export const capacityTiersForBag = (bag: ItemBag, externalActive = 0, trainingUnits: readonly string[] = []): CapacityTiers => ({
+  ...(trainingUnits.length && { trainingUnits: [...new Set(trainingUnits)] }),
   ...(externalActive > 0 && { externalActive }), stash: ownedCapacityTier(bag, 'stash'), carry: ownedCapacityTier(bag, 'carry'), backpack: ownedCapacityTier(bag, 'backpack'),
 });
 
@@ -27,6 +28,8 @@ export function readCapacityTiers(value: unknown): CapacityTiers | undefined {
   const isTier = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MAX_CAPACITY_TIER;
   if (!isTier(value.stash) || !isTier(value.carry) || !isTier(value.backpack)) return;
   return { stash: value.stash, carry: value.carry, backpack: value.backpack,
+    ...('trainingUnits' in value && Array.isArray(value.trainingUnits) && value.trainingUnits.length <= 512 &&
+      value.trainingUnits.every(unit => typeof unit === 'string' && /^[A-Za-z0-9-]{1,70}$/.test(unit)) && { trainingUnits: [...new Set(value.trainingUnits)] }),
     ...('externalActive' in value && typeof value.externalActive === 'number' && Number.isSafeInteger(value.externalActive) && value.externalActive > 0 && { externalActive: value.externalActive }) };
 }
 

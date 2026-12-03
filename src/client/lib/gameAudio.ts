@@ -315,6 +315,11 @@ export function playHeavenGateCue(moment: 'launch' | 'impact', index: number, ap
 
 export const playShopCoinDrop = () => playSound('shopCoinDrop', 1, .58);
 
+/** Black Note keeps Hex's recordings but lowers the pitch, with a heavier final strike. */
+export const playBlackNoteCue = (moment: 'cast' | 'kill') => moment === 'cast'
+  ? playSound('curse', .78, .76)
+  : playSound('hexTrigger', .7, .7);
+
 export const playDraw = () => playSound('draw');
 
 // --- FIRE CUES ---
@@ -378,6 +383,7 @@ export function playCardSound(id: CardId) {
   switch (id) {
     case 'rainOfCoals': return playSound('dragonfire', 1, .86);
     case 'reap': return; // Hex damage gets its cue at contact.
+    case 'blackNote': return; // Its accepted cast and confirmed kill own both cues.
     case 'arrowShot': case 'venomDart': return playSound('swiftArrow', 1.12, .85);
     case 'healingPotion': case 'rushPotion': case 'swiftTonic': case 'antidote': return playSound('potion');
   }

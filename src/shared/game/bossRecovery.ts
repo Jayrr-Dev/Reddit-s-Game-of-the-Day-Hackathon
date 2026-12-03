@@ -1,6 +1,7 @@
 import { HELL_RETURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { albumIsFull, type CarryCard } from './carryCards.ts';
 import { isCardId, isCardInPlay, type CardId } from './cards.ts';
+import { starterNames, starterPool } from './starters.ts';
 import { getHero } from './heroes.ts';
 import type { ShopWallet } from './ringShop.ts';
 import { hashSeed, nextInt, pickDistinct } from './rng.ts';
@@ -8,6 +9,7 @@ import { isRunOnlyGiftCopy, type RunState } from './run.ts';
 
 const CHANCES = [100, 60, 40, 25, 15, 10, 5] as const;
 export const BOSS_RECOVERY_SIZE = 5;
+const RECOVERY_STARTERS = new Set(starterNames.flatMap(starterPool));
 export const isBossRecoveryRunId = (id: unknown): id is string =>
   typeof id === 'string' && /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/.test(id);
 
@@ -40,7 +42,7 @@ export function bossRecoveryDeck(run: RunState): readonly CardId[] | undefined {
   const field = run.phase.battlefield;
   if (!field || field.combat.player.hp > 0) return;
   if ((run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION)
-    return run.facedRegionBoss ? run.deck.filter((_, index) => !field.combat.copies?.destroyed.includes(index) && !isRunOnlyGiftCopy(run, index)) : undefined;
+    return run.facedRegionBoss ? run.deck.filter((card, index) => !RECOVERY_STARTERS.has(card) && !field.combat.copies?.destroyed.includes(index) && !isRunOnlyGiftCopy(run, index)) : undefined;
   const areaBattle = run.area?.battles[run.area.battle];
   if (areaBattle ? areaBattle.finish === 'elite' : field.stop.kind !== 'champion') return;
   if (field.combat.heroes.some(hero => hero.hp > 0 && getHero(hero.heroId).tier === 'boss'))

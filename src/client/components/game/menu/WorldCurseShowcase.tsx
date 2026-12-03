@@ -1,31 +1,18 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '../../ui/Button';
+import { InkCurseSeal } from './InkCurseSeal';
 import { ModalDialog } from '../../ui/ModalDialog';
 import { WORLD_CURSES, WORLD_CURSE_TYPES, type WorldCurse, type WorldCurseType } from './worldCurseCatalog';
 import './worldCurseShowcase.css';
 
-const RIMS: Record<WorldCurseType, string> = {
-  Conquest: 'M48 3 75 15 92 39 88 68 70 89 48 94 26 89 8 68 4 39 21 15Z',
-  War: 'M48 4 62 13 79 10 83 28 94 39 87 55 91 72 73 78 62 92 48 87 34 92 23 78 5 72 9 55 2 39 13 28 17 10 34 13Z',
-  Famine: 'M48 4 70 10 87 27 92 51 80 77 61 92 35 92 16 77 4 51 9 27 26 10Z',
-  Death: 'M48 3 69 14 88 28 91 54 76 77 48 94 20 77 5 54 8 28 27 14Z',
-};
+const FAMILY_HUE: Record<WorldCurseType, number> = { Conquest: 39, War: 356, Famine: 82, Death: 269 };
+const HUE_SHIFTS = [-11, -7, -3, 0, 4, 8, 13, 19] as const;
 
-/** Fractured wax and an engraved motif, with a silhouette shared by the curse family. */
+/** All curse presentations share the black Disrupt rings without sharing a stamp or glow. */
 export function WorldSeal({ curse }: { curse: WorldCurse }) {
-  const fill = useId();
-  return <svg className="world-curse-seal" viewBox="-4 -4 104 104" data-curse-family={curse.family} aria-hidden="true">
-    <defs><radialGradient id={fill} cx=".34" cy=".28" r=".77">
-      <stop stopColor="var(--curse-wax-light)"/><stop offset="1" stopColor="var(--curse-wax-dark)"/>
-    </radialGradient></defs>
-    <path d={RIMS[curse.family]} fill={'url(#' + fill + ')'} stroke="var(--curse-rim)" strokeWidth="2"/>
-    <path d={RIMS[curse.family]} transform="translate(6 6) scale(.875)" fill="none" stroke="var(--curse-rim)" strokeOpacity=".58" strokeWidth="1.3"/>
-    <circle cx="48" cy="48" r="27" fill="var(--curse-wax-dark)" fillOpacity=".69" stroke="var(--curse-rim)" strokeOpacity=".34"/>
-    <path d="M48 10v6m0 64v6M10 48h6m64 0h6" stroke="var(--curse-rim)" strokeWidth="2" strokeLinecap="round"/>
-    <path d="M23 38l-5 7 3 5-4 6m60 6-4 5 2 4-7 5" stroke="var(--curse-wax-dark)" strokeWidth="1.75" fill="none"/>
-    <path d={curse.glyph} transform="translate(28 30) scale(1.65)" stroke="var(--curse-stamp)" strokeWidth="1.5" fill="none"
-      strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>;
+  const slot = WORLD_CURSES.filter(entry => entry.family === curse.family).findIndex(entry => entry.id === curse.id);
+  const hue = FAMILY_HUE[curse.family] + (HUE_SHIFTS[slot] ?? 0);
+  return <InkCurseSeal className="world-curse-seal" stamp={curse.glyph} hue={hue} variation={Math.max(slot, 0)}/>;
 }
 
 /** Read the terms of a curse without granting it or changing the run. */

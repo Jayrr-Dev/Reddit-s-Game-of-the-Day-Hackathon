@@ -209,11 +209,13 @@ export const GainLine = ({
   amount,
   typical,
   sizeMultiplier = 1,
+  unit,
 }: {
   kind: PopKind;
   amount: number;
   typical: number;
   sizeMultiplier?: number;
+  unit?: 'HP';
 }) => {
   if (kind === 'hit') return null;
   const look = POP_LOOK[kind];
@@ -227,7 +229,8 @@ export const GainLine = ({
     >
       {isAffliction && icon}
       {kind === 'momentum' ? 'Momentum' : kind === 'protection' || kind === 'enfeeble' ? tierNumeral(amount) : `+${amount}`}
-      {!isAffliction && icon}
+      {unit && <span>{unit}</span>}
+      {!unit && !isAffliction && icon}
     </div>
   );
 };

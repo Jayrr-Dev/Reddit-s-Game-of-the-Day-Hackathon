@@ -5,6 +5,7 @@
 // source of truth for both the rules and the UI.
 // ===================================================================
 
+import { BOMB_CARDS } from './bombCards.ts';
 import { isLongRangeOn } from './features.ts';
 import { createDecksetExpansion } from './decksetExpansion.ts';
 import type {
@@ -220,6 +221,9 @@ const decksetExpansion = createDecksetExpansion(card);
 
 // --- CATALOG ---
 export const CARDS = {
+  blackNote: card('Black Note', 'utility', 0, 'legendary', [
+    { kind: 'killLowerHp', target: 'one' },
+  ], { ...ONE_USE, uses: 3, waitTurns: 8, questOnly: true }),
   goldenApple: card('Golden Apple', 'utility', 0, 'legendary', [
     { kind: 'heal', amount: 5, percentMaxHp: true },
     { kind: 'protect', tier: 1 },
@@ -263,6 +267,10 @@ export const CARDS = {
     [cleanse, heal(6)],
     EXHAUSTS
   ),
+  bloodmossTonic: card('Bloodmoss Tonic', 'utility', 1, 'rare', [heal(4)], { ...ONE_USE, lastingTurns: 3 }),
+  galeTonic: card('Gale Tonic', 'utility', 1, 'rare', [{ kind: 'rush', amount: 1 }], { ...ONE_USE, lastingTurns: 3 }),
+  bastionDraught: card('Bastion Draught', 'utility', 2, 'rare', [guard(6)], { ...ONE_USE, lastingTurns: 3 }),
+  starheartElixir: card('Starheart Elixir', 'utility', 2, 'legendary', [energy(2)], { ...ONE_USE, lastingTurns: 3 }),
   swiftTonic: card(
     'Swift Tonic',
     'utility',
@@ -398,6 +406,7 @@ export const CARDS = {
     LIGHTNING
   ),
   // IMBUE: grant another card in hand a keyword or an effect
+  firstLightSigil: card('First Light Sigil', 'imbue', 1, 'rare', [imbue({ kind: 'keyword', keyword: 'opening' })]),
   holdFast: card('Hold Fast', 'imbue', 0, 'common', [imbue(giftHold)]),
   barbedTip: card('Barbed Tip', 'imbue', 2, 'rare', [
     imbue({ kind: 'keyword', keyword: 'piercing', pierceCount: 1 }),
@@ -406,7 +415,7 @@ export const CARDS = {
     imbue(giftOf({ kind: 'burn', amount: 3, target: 'one' })),
   ]),
   keenEdge: card('Keen Edge', 'imbue', 1, 'common', [
-    imbue(giftOf({ kind: 'damage', amount: 3, hits: 1, target: 'one' })),
+    imbue(giftOf({ kind: 'damage', amount: 2, hits: 1, target: 'one' })),
   ]),
   // BLEED with no blow: opens wounds that every later hit tears at.
   hemorrhage: card('Call Banshees', 'curse', 0, 'uncommon', [{ kind: 'hex', amount: 1, target: 'random', hits: 3 }], { waitTurns: 2 }),
@@ -594,7 +603,7 @@ export const CARDS = {
     hex(1, 'all'),
     draw(1),
   ]),
-  bloodPact: card('Blood Pact', 'utility', 0, 'uncommon', [energy(2)], ONE_USE),
+  bloodPact: card('Blood Pact', 'utility', 0, 'uncommon', [energy(2), buff('might', 1)], ONE_USE),
   stormOfBlades: card(
     'Storm of Blades',
     'melee',
@@ -622,7 +631,7 @@ export const CARDS = {
     keywords: ['hold', 'longRange'],
   }),
   tyrantsStance: card(
-    "Tyrant's Stance",
+    "Tyrant's Draught",
     'utility',
     1,
     'uncommon',
@@ -649,7 +658,7 @@ export const CARDS = {
       lastingTurns: 2,
     }
   ),
-  vengeance: card('Vengeance', 'utility', 2, 'rare', [wrath(3)], ONE_USE),
+  vengeance: card('Brittle Vengeance', 'utility', 2, 'rare', [wrath(3)], ONE_USE),
   gravePact: card('Grave Pact', 'buff', 2, 'rare', [heal(8)], REMOVES),
   // LEGENDARY: the rarest offers (see RARITY_ODDS)
   cycloneCleave: card('Cyclone Cleave', 'melee', 3, 'legendary', [hitAll(12, 5), { kind: 'strained', amount: 2 }], {
@@ -689,7 +698,7 @@ export const CARDS = {
   stormArrow: card('Storm Arrow', 'range', 0, 'common', [hit(4), shock(2)], LIGHTNING),
   siphonArrow: card('Siphon Arrow', 'range', 0, 'uncommon', [hit(4), heal(3)], HEALING),
   // Campaign answers have a first region; older issued reward logs keep their original pools.
-  thawingSalve: card('Thawing Salve', 'utility', 0, 'uncommon', [cleanse, guard(5)]),
+  thawingSalve: card('Thawing Salve', 'utility', 0, 'uncommon', [cleanse, guard(5)], ONE_USE),
   witherTheRoots: card('Wither the Roots', 'curse', 1, 'uncommon', [hex(1, 'all')]),
   wardbreaker: card('Wardbreaker', 'melee', 2, 'rare', [{ kind: 'dispel', amount: 1, target: 'one' }, hit(18)], { ...SHARP, keywords: ['charge'] }),
   siegeHook: card('Siege Hook', 'range', 2, 'uncommon', [pull(2), hit(8)], { ...PIERCES, pierceCount: 1 }),
@@ -758,8 +767,8 @@ export const CARDS = {
   steadyHand: card('Steady Hand', 'utility', 1, 'epic', [draw(3)], {
     ...ONE_USE, uses: 2, keywords: ['unique', 'hold', 'exhaust'],
   }),
-  fieldRation: card('Field Ration', 'utility', 0, 'epic', [energy(2), draw(1)], {
-    keywords: ['unique', 'remove'],
+  fieldRation: card('Field Ration', 'utility', 0, 'epic', [energy(2), draw(1), heal(8)], {
+    ...ONE_USE, keywords: ['unique', 'exhaust'],
   }),
 
   // DRAFT GLUE: low-cost answers that do not depend on landing a Legendary.
@@ -770,7 +779,7 @@ export const CARDS = {
   hookAndFade: card('Hook and Fade', 'movement', 1, 'uncommon', [{ kind: 'backStep' }, guard(10)]),
   groundedBolt: card('Grounded Bolt', 'range', 2, 'uncommon', [hit(9), knockback(1), { kind: 'pin', amount: 1, target: 'one' }], { projectile: 'bolt' }),
   unweave: card('Unweave', 'magic', 0, 'uncommon', [{ kind: 'dispel', amount: 1, target: 'one' }, draw(1)]),
-  clearMind: card('Clear Mind', 'utility', 0, 'common', [cleanse, draw(1)]),
+  clearMind: card('Clear Mind', 'utility', 0, 'common', [cleanse, draw(1)], ONE_USE),
 
   // EPIC: mid-campaign counter tools, not raw-stat upgrades to basic attacks.
   emberParry: card('Ember Parry', 'defend', 2, 'common', [guard(12), { kind: 'buff', buff: 'retaliate', amount: 3, retaliateWith: 'burn' }]),
@@ -784,7 +793,7 @@ export const CARDS = {
 
   whisperblade: card('Whisperblade', 'melee', 0, 'common', [hit(1), bleed(3), draw(1)], { ...SHARP, repeatAfterPlay: { name: 'Return', count: 1 } }),
 
-  cutpursesBreath: card("Cutpurse's Breath", 'utility', 0, 'uncommon', [energy(2)], REMOVES),
+  cutpursesBreath: card("Cutpurse's Breath", 'utility', 0, 'uncommon', [energy(2)], { ...ONE_USE, uses: 2 }),
   crimsonSever: card('Blood Burst', 'melee', 2, 'epic', [{ kind: 'reap', multiplier: 2, consumeBleed: true }], { ...SHARP, repeatAfterPlay: { name: 'Return', count: 1 } }),
 
   // MELEE SETUPS AND PAYOFFS
@@ -819,8 +828,8 @@ export const CARDS = {
   shiverVolley: card('Shiver Volley', 'range', 2, 'legendary', [hit(3, 5), { kind: 'frost', amount: 6, target: 'one' }], { retired: true }),
 
   // SIN CARD SET: one Epic and one Legendary per quest line.
-  sinGreedEpic: card('Gilded Advance', 'utility', 1, 'epic', [guard(7), energy(1)], SIN_REWARD),
-  sinGreedLegendary: card("King's Ransom", 'utility', 1, 'legendary', [energy(3), { kind: 'strained', amount: 2 }], SIN_REWARD),
+  sinGreedEpic: card('Gilded Advance', 'utility', 1, 'epic', [guard(7), energy(1)], { ...SIN_REWARD, ...ONE_USE }),
+  sinGreedLegendary: card("King's Ransom", 'utility', 1, 'legendary', [energy(3), { kind: 'strained', amount: 2 }], { ...SIN_REWARD, ...ONE_USE }),
   sinSlothEpic: card('Stone Sleep', 'defend', 2, 'epic', [guard(13), { kind: 'protect', tier: 1, turns: 2 }], SIN_REWARD),
   sinSlothLegendary: card('Still as Stone', 'defend', 3, 'legendary', [guard(12)], { ...SIN_REWARD, lastingTurns: 3 }),
   sinEnvyEpic: card('Green Hunger', 'curse', 2, 'epic', [poison(9), { kind: 'disrupt', amount: 4, target: 'one' }], SIN_REWARD),
@@ -837,6 +846,7 @@ export const CARDS = {
   sinWrathLegendary: card('Wraith Ender', 'melee', 5, 'legendary', [hit(30), burn(10, 'all'), { kind: 'push', rows: 2, target: 'all' }], { ...SIN_REWARD, ...BLUNT }),
 
   ...decksetExpansion.cards,
+  ...BOMB_CARDS,
 } as const satisfies Record<string, CardDef>;
 
 // --- DERIVED DATA ---
@@ -844,6 +854,12 @@ export type CardId = keyof typeof CARDS;
 
 export const DECKSET_EXPANSION_CARD_IDS = Object.keys(decksetExpansion.cards) as (keyof typeof decksetExpansion.cards)[];
 export const decksetExpansionOwner = (id: CardId) => decksetExpansion.owners.get(id);
+
+/** Utility releases on the current Story ruleset; never seed them into issued older runs. */
+export const NEW_STORY_UTILITY_CARD_IDS: readonly CardId[] = [
+  ...(Object.keys(BOMB_CARDS) as (keyof typeof BOMB_CARDS)[]),
+  'bloodmossTonic', 'galeTonic', 'bastionDraught', 'starheartElixir',
+];
 
 /** New preview-era cards excluded from legacy reward tables. */
 export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
@@ -857,6 +873,7 @@ export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
   ...DECKSET_EXPANSION_CARD_IDS,
   'threadTheNeedle', 'hookAndFade', 'groundedBolt', 'unweave', 'clearMind', 'emberParry',
   'rimePassage', 'mendingWax', 'thunderheadArrow', 'sunderSigil', 'rampartRend',
+  ...NEW_STORY_UTILITY_CARD_IDS,
 ];
 
 /** Earliest zero-based region in which a campaign counter can be offered. */
@@ -896,6 +913,8 @@ export const getCard = (id: CardId): CardDef => CARDS[id];
 export function cardForCombat(id: CardId, previousRules?: boolean): CardDef {
   const definition = getCard(id);
   if (!previousRules) return definition;
+  if (id === 'bloodPact') return { ...definition, effects: [energy(2)] };
+  if (id === 'fieldRation') return { ...definition, effects: [energy(2), draw(1)] };
   if (id === 'nightshadeDance') return { ...definition, effects: [hitRandomly(1, 9), poison(2)] };
   if (id === 'thunderAssembly') return { ...definition, waitTurns: 1, keywords: [...definition.keywords, 'wait'], effects: [
     { kind: 'shock', amount: 1, target: 'all' },

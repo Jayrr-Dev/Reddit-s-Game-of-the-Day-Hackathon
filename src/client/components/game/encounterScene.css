@@ -13,8 +13,12 @@
 .encounter-copy { text-align: center; width: min(100%,31rem); align-self: center; }
 .encounter-copy > small { color: #c5a076; font: 750 .68rem var(--font-body); text-transform: uppercase; letter-spacing: .14em; }
 .encounter-copy h1 { margin: .28rem 0 .45rem; color: #ffda92; font: 750 clamp(1.55rem,3.1vw,2.6rem)/1.12 var(--font-display); }
+.encounter-scene[data-plain-heading] .encounter-copy h1 {
+  color: #fff; text-shadow: 0 1px 2px #000, 0 2px 5px #000;
+}
 .encounter-description { color: #efdec3; font: 450 clamp(.92rem,1.25vw,1.1rem)/1.52 var(--font-body); }
 .encounter-description p { margin: .28rem auto; max-width: 45ch; }
+.encounter-description .encounter-dialogue { width: fit-content; max-width: 100%; padding: .5rem .75rem; margin: .5rem auto 0; }
 .encounter-result { width: fit-content; max-width: 100%; margin: .85rem auto 0; padding: .32rem .72rem; color: #f2c36e;
   border: 1px solid #b08d57; border-radius: .25rem; background: #3a2b24; font: 750 .86rem var(--font-body); }
 .encounter-options { display: grid; gap: .55rem; min-width: 0; width: min(100%,31rem); align-self: center; }
@@ -24,14 +28,22 @@
   background: linear-gradient(120deg,#40312e,#2c232d); box-shadow: inset 0 0 0 2px #170f16;
 }
 .encounter-reward-card { display: flex; justify-content: center; padding: .35rem .25rem .65rem; }
-.encounter-choice:not(:has(>span)) {
+.encounter-scene[data-card-offer] .encounter-reward-card { padding-block: .55rem .65rem; }
+.encounter-scene[data-card-offer][data-full-bleed] .encounter-side {
+  grid-row: 1 / -1; align-self: safe center; gap: .8rem;
+}
+@media (max-width: 680px) {
+  .encounter-scene[data-card-offer] { --encounter-panel-top: 3.25rem; }
+}
+.encounter-choice:not(:has(>.encounter-choice-detail)) {
   justify-self: center; place-content: center; text-align: center; width: auto; min-width: 7rem; min-height: 44px;
   padding: .44rem .75rem; background: #33262a; box-shadow: none;
 }
-.encounter-choice:not(:has(>span)):hover { background: #543d32; }
+.encounter-choice:not(:has(>.encounter-choice-detail)):hover { background: #543d32; }
 .encounter-card-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .55rem; }
 .encounter-result:has(.encounter-found) { padding: .12rem 0 0; border: 0; background: none; color: #fff; }
 .encounter-found { font: 850 clamp(1.45rem,3vw,2rem)/1.15 var(--font-display); color: #fff; letter-spacing: .07em; }
+.encounter-choice[data-choice-icon]:not(:has(>.encounter-choice-detail)) { gap:.42rem; }
 .encounter-choice strong { font: 750 1rem/1.12 var(--font-display); color: #f5c982; }
 .encounter-choice span { font: .85rem/1.3 var(--font-body); }
 .encounter-choice[data-choice-icon] { grid-template-columns: auto minmax(0, 1fr); column-gap: .72rem; align-items: center; }
@@ -39,13 +51,36 @@
 .encounter-choice > .encounter-choice-icon {
   display: grid; place-items: center; grid-row: 1 / span 2;
   width: 2.45rem; height: 2.45rem; color: #edbc78;
-  background: linear-gradient(145deg, #4f382c, #221a23);
-  border: 1px solid #806044; border-radius: .38rem; box-shadow: inset 0 0 0 1px #2b2025;
+  background: none; border: 0; box-shadow: none;
 }
 .encounter-choice-icon svg { width: 1.8rem; height: 1.8rem; filter: drop-shadow(0 1px 1px #180e13); }
 .encounter-choice:hover { background: #554035; }
 .encounter-choice:focus-visible { outline: 2px solid #ecd09c; outline-offset: 2px; }
 .encounter-choice:disabled { opacity: .58; cursor: not-allowed; }
+.encounter-options:is([data-choice-layout='stack'], :has(> .encounter-choice ~ .encounter-choice)) { width: min(100%, 24rem); grid-auto-rows: 1fr; }
+.encounter-options:is([data-choice-layout='stack'], :has(> .encounter-choice ~ .encounter-choice)) > .encounter-choice[data-choice-icon] {
+  width: 100%; min-height: 3.65rem; padding: .44rem .72rem;
+  grid-template-columns: 2rem minmax(0, 1fr); align-content: center;
+  column-gap: .6rem; row-gap: .14rem; text-align: left; justify-self: stretch;
+}
+.encounter-options:is([data-choice-layout='stack'], :has(> .encounter-choice ~ .encounter-choice)) .encounter-choice-icon { width: 2rem; height: 2rem; }
+.encounter-gain-overlay {
+  position:fixed; z-index:8; inset:0; display:grid; place-items:center;
+  pointer-events:none; color:#8defa0;
+}
+.encounter-gain-overlay[data-gain='damage'] { color:#ff956d; }
+.encounter-gain-overlay > * { grid-area:1 / 1; }
+.encounter-gain-seal { width:clamp(7.5rem,32vmin,14rem); animation:encounter-gain-seal 1.24s ease-out both; }
+.encounter-gain-damage { font:900 clamp(1.2rem,4vw,2rem) var(--font-display); text-shadow:0 2px 2px #190b0b; }
+@keyframes encounter-gain-seal {
+  0% { opacity:0; transform:scale(.8); }
+  18% { opacity:.83; }
+  65% { opacity:.6; }
+  100% { opacity:0; transform:scale(1.14); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .encounter-gain-overlay .encounter-gain-seal, .encounter-gain-overlay .animate-hit-pop { animation:none; }
+}
 .encounter-prop { position: absolute; left: 50%; top: 54%; transform: translate(-50%,-50%); width: min(55%,23rem); height: auto;
   color: #e7ae68; filter: drop-shadow(0 1rem 1.5rem #100812); }
 @media (max-width: 680px) {
@@ -77,7 +112,24 @@
   gap: clamp(.75rem, 2vh, 1.3rem);
   position: relative; isolation: isolate;
 }
-.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-prop {
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-gain-overlay {
+  position:fixed; z-index:8; inset:0; display:grid; place-items:center;
+  pointer-events:none; color:#8defa0;
+}
+.encounter-gain-overlay[data-gain='damage'] { color:#ff956d; }
+.encounter-gain-overlay > * { grid-area:1 / 1; }
+.encounter-gain-seal { width:clamp(7.5rem,32vmin,14rem); animation:encounter-gain-seal 1.24s ease-out both; }
+.encounter-gain-damage { font:900 clamp(1.2rem,4vw,2rem) var(--font-display); text-shadow:0 2px 2px #190b0b; }
+@keyframes encounter-gain-seal {
+  0% { opacity:0; transform:scale(.8); }
+  18% { opacity:.83; }
+  65% { opacity:.6; }
+  100% { opacity:0; transform:scale(1.14); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .encounter-gain-overlay .encounter-gain-seal, .encounter-gain-overlay .animate-hit-pop { animation:none; }
+}
+.encounter-prop {
   left: 32%;
 }
 @media (max-width: 680px) {
@@ -88,9 +140,37 @@
   .encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-image {
     object-position: 27% center;
   }
-  .encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-prop {
+  .encounter-scene:not([data-full-bleed], :has(.sin-room-art)) .encounter-gain-overlay {
+  position:fixed; z-index:8; inset:0; display:grid; place-items:center;
+  pointer-events:none; color:#8defa0;
+}
+.encounter-gain-overlay[data-gain='damage'] { color:#ff956d; }
+.encounter-gain-overlay > * { grid-area:1 / 1; }
+.encounter-gain-seal { width:clamp(7.5rem,32vmin,14rem); animation:encounter-gain-seal 1.24s ease-out both; }
+.encounter-gain-damage { font:900 clamp(1.2rem,4vw,2rem) var(--font-display); text-shadow:0 2px 2px #190b0b; }
+@keyframes encounter-gain-seal {
+  0% { opacity:0; transform:scale(.8); }
+  18% { opacity:.83; }
+  65% { opacity:.6; }
+  100% { opacity:0; transform:scale(1.14); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .encounter-gain-overlay .encounter-gain-seal, .encounter-gain-overlay .animate-hit-pop { animation:none; }
+}
+.encounter-prop {
     left: 50%; top: 18%;
   }
+}
+
+/* Events without a speaker center their complete interaction over the artwork. */
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art, .encounter-dialogue)) .encounter-side {
+  place-self: center; width: min(100%, 34rem); max-width: calc(100% - 1.5rem);
+  margin: auto; min-height: 0;
+  padding-block: var(--encounter-centered-clearance, 1rem);
+}
+.dev-event-preview .encounter-scene { --encounter-centered-clearance: 3.5rem; }
+.encounter-scene:not([data-full-bleed], :has(.sin-room-art, .encounter-dialogue)) .encounter-illustration::after {
+  background: radial-gradient(ellipse at center, rgb(10 7 13 / 70%) 0%, rgb(10 7 13 / 46%) 52%, rgb(10 7 13 / 18%) 100%);
 }
 
 /* Area arrival uses the whole scene rather than a split illustration panel. */

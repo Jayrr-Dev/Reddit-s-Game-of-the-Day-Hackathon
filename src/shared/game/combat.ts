@@ -210,7 +210,7 @@ import type {
   UsesSpent,
 } from './types.ts';
 import { hasRunUses, runUsesSpent, spendUse } from './uses.ts';
-import { mergeWorldCurseStats, worldCurseRules } from './worldCurses.ts';
+import { combineWorldCurseRules, mergeWorldCurseStats, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 
 // --- SETUP ---
@@ -224,6 +224,8 @@ export type CombatSetup = {
   legacyInquisitor?: boolean;
   legacyFormation?: boolean;
   pandoraEffect?: PandoraRunEffect;
+  additionalWorldCurse?: WorldCurseId;
+  blackNoteCurse?: WorldCurseId;
   worldCursePreviousWave?: CombatState | undefined;
   legacyCombatSkills?: boolean;
   legacyArcaneFocus?: boolean;
@@ -276,7 +278,10 @@ export const createHeroUnit = (
 
 /** Starts a fight: shuffles the deck and deals the first hand. */
 export const startCombat = (setup: CombatSetup): CombatState => {
-  const [order, rng] = shuffle(setup.seed, setup.deck.map((_, index) => index));
+  const [shuffled, rng] = shuffle(setup.seed, setup.deck.map((_, index) => index));
+  const startsInHand = (index: number) => cardHasKeyword(setup.deck[index]!, setup.copyImbues?.[index] ?? [], 'opening');
+  const openingCopies = shuffled.filter(startsInHand);
+  const order = openingCopies.length ? [...openingCopies, ...shuffled.filter(index => !startsInHand(index))] : shuffled;
   const drawPile = order.map(index => setup.deck[index]!);
   const copies = setup.copyImbues ?? (setup.albumUtilitySlots || (!setup.legacyCombatSkills && setup.deck.some(id => getCard(id).repeatAfterPlay)) || equipmentValue(setup.equipment, 'uses') ? {} : undefined);
   const equipmentUsesCopy = equipmentValue(setup.equipment, 'uses') ? setup.deck.findIndex(id => {
@@ -284,8 +289,9 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     return !hasRunUses(id) && (card.uses ?? 0) >= 2 && card.keywords.includes('exhaust') && !card.keywords.includes('unique') && !card.keywords.includes('remove');
   }) : -1;
   const equipmentUsesCard = setup.deck[equipmentUsesCopy];
-  const rules = worldCurseRules(setup.pandoraEffect);
-  const stats = mergeWorldCurseStats(setup.borrowedStats, setup.pandoraEffect);
+  const ids = [...new Set([setup.pandoraEffect, setup.additionalWorldCurse, setup.blackNoteCurse])];
+    const rules = combineWorldCurseRules(...ids);
+  const stats = ids.reduce<ReturnType<typeof mergeWorldCurseStats>>((merged, id) => mergeWorldCurseStats(merged, id), setup.borrowedStats);
   const previous = rules ? setup.worldCursePreviousWave : undefined;
   const flags = previous?.worldCurseFlags;
   const initial: CombatState = {
@@ -323,7 +329,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     nextUid: setup.heroIds.length + 1,
     fallen: [],
   };
-  return startPlayerTurn(initial);
+  return startPlayerTurn(initial, undefined, undefined, openingCopies.length);
 };
 
 // --- QUERIES ---
@@ -630,11 +636,16 @@ function shuffleTargets(state: CombatState, firstUid?: number): HeroUnit[] {
   return units.filter((unit, i) => units.some((other, j) => i !== j && !!shufflePair(field, unit, other)));
 }
 
+const namesLowerHpEnemy = (card: CardDef): boolean => card.effects.some(effect => effect.kind === 'killLowerHp');
+const canNameLowerHpEnemy = (state: CombatState, unit: HeroUnit): boolean =>
+  unit.hp > 0 && !unit.inReserve && !unit.taxiarchStar && !isCloaked(unit) && unit.hp < state.player.hp;
+
 /** Heroes this card may be aimed at now (every hero for untargeted cards). */
 const targetsInPosition = (state: CombatState, cardId: CardId): HeroUnit[] => {
   const card = getCard(cardId);
   if (card.effects.some(effect => effect.kind === 'repair')) return [];
   if (hasShuffle(card)) return shuffleTargets(state);
+  if (namesLowerHpEnemy(card)) return state.heroes.filter(unit => canNameLowerHpEnemy(state, unit));
   const heroes = card.keywords.includes('line') ? state.heroes.filter(unit => !isAloft(unit)) : state.heroes;
   return legalTargets(heroes, targetRuleOf(cardId), card.type,
     card.effects.find(effect => effect.kind === 'push')?.rows ?? 1,
@@ -837,14 +848,14 @@ export const handCapacity = (player: CombatState['player']): number =>
   MAX_HAND_SIZE + handSizeBonusOf(player.skillPicks) + (player.borrowedStats?.cardsPerTurn ?? 0);
 
 /** Draws one card; with a full hand the card is discarded instead. */
-const drawOne = (state: CombatState): CombatState => {
+const drawOne = (state: CombatState, forceOpening = false): CombatState => {
   const ready = state.drawPile.length === 0 ? reshuffleDiscard(state) : state;
   const [top, ...rest] = ready.drawPile;
   if (top === undefined) return ready;
   const copy = ready.copies?.draw[0];
   const next = { ...ready, drawPile: rest, ...(ready.copies && { copies: { ...ready.copies, draw: ready.copies.draw.slice(1) } }) };
   // DEEP POCKETS (skill tree) raises the hand limit.
-  if (ready.hand.length >= handCapacity(ready.player))
+  if (!forceOpening && ready.hand.length >= handCapacity(ready.player))
     return { ...next, discardPile: [...ready.discardPile, top],
       ...(next.copies && copy !== undefined && { copies: { ...next.copies, discard: [...next.copies.discard, copy] } }) };
   return addToHand(next, top, copy);
@@ -863,7 +874,7 @@ export const drawCards = (state: CombatState, count: number): CombatState => {
   const ready = prevented ? {
     ...state, player: { ...state.player, fatigueDrawLoss: (state.player.fatigueDrawLoss ?? 0) - prevented },
   } : state;
-  return Array.from({ length: count - prevented }).reduce<CombatState>(drawOne, ready);
+  return Array.from({ length: count - prevented }).reduce<CombatState>(current => drawOne(current), ready);
 };
 
 // --- HERO HELPERS ---
@@ -1576,6 +1587,8 @@ const applyCardEffect = (
       return state; // Random rolls resolve as separate beats in cardBeats.
     case 'place':
       return state; // Placement is resolved as a batch in cardBeats.
+    case 'killLowerHp':
+      return updateHeroes(state, [targetUid], unit => canNameLowerHpEnemy(state, unit) ? { ...unit, hp: 0 } : unit);
     case 'repair':
       return repairFieldSummon(state, targetUid, effect.amount);
     case 'damage':
@@ -2203,7 +2216,7 @@ const cardBeats = (
     if (plan.imbueAim && !targetsInPosition(current, cardId).some(unit => unit.uid === requested)) return;
     if (pursuit && targetRuleOf(cardId) !== 'none' && !targetsInPosition(current, cardId).some(unit => unit.uid === requested)) return;
     const allied = !placement && paid.fieldObjects?.some(unit => unit.uid === requested);
-    const aimed = requested === SELF_TARGET_UID || allied || placement || pursuit ? requested : aimCard(current, cardId, requested);
+    const aimed = requested === SELF_TARGET_UID || allied || placement || pursuit || namesLowerHpEnemy(cardDef) ? requested : aimCard(current, cardId, requested);
     // A HIT FOR 0 PROCS NOTHING: until one of this pick's hits lands
     // (HP or Guard lost), its effects on heroes (Burn, Knockback ...)
     // are skipped; effects on the villain (Guard, Draw) still apply.
@@ -2598,7 +2611,7 @@ const planPlay = (
   if (imbueAim && !targetsInPosition(positioned, cardId).length) return null;
   if (shuffles && (picks.length !== cardPicksRequired(positioned, cardId) || picks[0] !== targetUid ||
       !shuffleTargets(positioned, picks.length === 2 ? picks[0] : undefined).some(unit => unit.uid === picks.at(-1)))) return null;
-  if ((cardTargetRestriction(card) || card.keywords.includes('line')) && targetRuleOf(cardId) !== 'none' && picks.some(uid => !targetsInPosition(positioned, cardId).some(unit => unit.uid === uid))) return null;
+  if ((cardTargetRestriction(card) || card.keywords.includes('line') || namesLowerHpEnemy(card)) && targetRuleOf(cardId) !== 'none' && picks.some(uid => !targetsInPosition(positioned, cardId).some(unit => unit.uid === uid))) return null;
   const legalAllies = alliedTargetsInPosition(positioned, cardId);
   if (card.effects.some(effect => effect.kind === 'repair') && picks.some(uid => !legalAllies.some(unit => unit.uid === uid))) return null;
   if (!placement && picks.some(uid => state.fieldObjects?.some(unit => unit.uid === uid) &&
@@ -2903,7 +2916,7 @@ function resolvePaidCard(
   const previous = cardDef.lastingTurns ? moved.lastingPlays?.find(active => active.cardId === cardId) : undefined;
   const cycled = previous ? finishLastingPlay(moved, previous) : moved;
   const extraLasting = cardDef.lastingTurns && equipmentValue(state.player.equipment, 'lasting') && cycled.equipmentCounters?.lastingFight !== 1 ? 1 : 0;
-  const choirPulse = cardDef.lastingTurns && plan.equipmentChoir ? 1 : 0;
+  const choirPulse = cardDef.lastingTurns && plan.equipmentChoir ? equipmentValue(state.player.equipment, 'choir') : 0;
   const lastingPlays = cardDef.lastingTurns ? [
     ...(cycled.lastingPlays ?? []).filter(active => active.cardId !== cardId),
     { cardId, expiresOnTurn: state.turn + cardDef.lastingTurns + extraLasting + choirPulse, plan: { ...plan, hasCharge: false, imbued: [] }, imbues,
@@ -2938,12 +2951,14 @@ export function waitSkipCost(state: CombatState, spell: PendingWaitPlay): number
 
 /** The same legal preview used for a manually aimed, already-paid spell. */
 export function waitTargetsFor(state: CombatState, spell: PendingWaitPlay): HeroUnit[] {
-  return aimedTargetsInPosition(positionAfterCharges(state, spell.cardId, spell.plan.hasCharge), spell.cardId);
+  const targets = aimedTargetsInPosition(positionAfterCharges(state, spell.cardId, spell.plan.hasCharge), spell.cardId);
+  return namesLowerHpEnemy(getCard(spell.cardId)) ? targets.filter(unit => unit.uid === spell.plan.picks[0]) : targets;
 }
 
 /** Select the landing point(s) for presentation, including an engine fallback aim. */
 export function waitLandingTargets(state: CombatState, spell: PendingWaitPlay, override?: number): number[] {
   if (placeEffectOf(getCard(spell.cardId))) return [];
+  if (namesLowerHpEnemy(getCard(spell.cardId))) return waitTargetsFor(state, spell).map(unit => unit.uid);
   const positioned = positionAfterCharges(state, spell.cardId, spell.plan.hasCharge);
   if (targetRuleOf(spell.cardId) === 'none') {
     return cardAreaTargets(positioned.heroes, spell.cardId).map(unit => unit.uid);
@@ -2980,7 +2995,7 @@ function waitPlacementPicks(state: CombatState, spell: PendingWaitPlay): readonl
 
 /** Used by the UI and engine before a sealed card can release. */
 export function canReleaseWaitPlay(state: CombatState, spell: PendingWaitPlay): boolean {
-  return waitPlacementPicks(state, spell) !== null;
+  return waitPlacementPicks(state, spell) !== null && (!namesLowerHpEnemy(getCard(spell.cardId)) || waitTargetsFor(state, spell).length > 0);
 }
 
 /** Take a queued spell out of the seal and resolve it without charging its original cost again. */
@@ -3005,6 +3020,7 @@ export function skipWait(state: CombatState, waitId: string, targetUid?: number,
   if (combatOutcome(state) !== 'ongoing') return state;
   const spell = state.pendingWaitPlays?.find(queued => queued.id === waitId);
   if (!spell || (spell.resolvesOnTurn <= state.turn && !placeEffectOf(getCard(spell.cardId)))) return state;
+  if (namesLowerHpEnemy(getCard(spell.cardId)) && !waitTargetsFor(state, spell).length) return state;
   if (targetUid !== undefined && (targetRuleOf(spell.cardId) === 'none' ||
     !waitTargetsFor(state, spell).some(unit => unit.uid === targetUid))) return state;
   const cost = waitSkipCost(state, spell);
@@ -3897,9 +3913,10 @@ function tickLastingPlays(state: CombatState, report?: ReportLastingPulse): Comb
   }, settled);
 }
 
-export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWaitRelease, reportLastingPulse?: ReportLastingPulse): CombatState => {
+export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWaitRelease, reportLastingPulse?: ReportLastingPulse, openingCount = 0): CombatState => {
   const { startingEnergy, maxEnergy, cardsPerTurn } = combatantBonuses(state.player);
-  const opening = state.turn === 0 && !state.worldCurseContinuation ? pandoraTrade(state.pandoraEffect) : undefined;
+  const opening = state.turn === 0 && !state.worldCurseContinuation ? state.player.worldCurse : undefined;
+  const legacyOpening = state.turn === 0 && !state.worldCurseContinuation && !worldCurseRules(state.pandoraEffect) ? pandoraTrade(state.pandoraEffect) : undefined;
   const trial = state.surviveUntilTurn !== undefined;
   const strained = advanceStrain(state.player);
   const upkeep = beforePlayerUpkeep(trial ? applyBurn(strained, SUN_TRIAL_BURN) : strained);
@@ -3923,13 +3940,16 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
   const rush = openedRaw.player.borrowedStats?.rushPerTurn ?? 0;
   const opened = flushEquipmentDraw(rush ? { ...openedRaw, player: addStatus(openedRaw.player, 'rush', rush) } : openedRaw);
   const { pendingFieldSupply, ...withoutSupply } = opened;
-  const energized = gainEnergy(pendingFieldSupply ? withoutSupply : opened, startingEnergy + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingEnergy') : 0) + (opening?.openingEnergy ?? 0) + (pendingFieldSupply?.energy ?? 0), maxEnergy, startingEnergy);
+  const energized = gainEnergy(pendingFieldSupply ? withoutSupply : opened, startingEnergy + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingEnergy') : 0) + (opening?.openingEnergy ?? 0) + (legacyOpening?.openingEnergy ?? 0) + (pendingFieldSupply?.energy ?? 0), maxEnergy, startingEnergy);
   const queuedFatigue = energized.player.statuses.fatigue;
   const readyToDraw = queuedFatigue || energized.player.fatigueDrawLoss ? {
     ...energized, player: { ...energized.player, fatigueDrawLoss: 0,
       statuses: { ...energized.player.statuses, fatigue: 0 } },
   } : energized;
-  const dealt = applyFatigueAll(drawCards(readyToDraw, Math.max(0, cardsPerTurn + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingDraw') - equipmentValue(state.player.equipment, 'waitReward') : 0) + (opening?.openingDraw ?? 0) + (pendingFieldSupply?.draw ?? 0) - queuedFatigue - (state.legendaryGiftDrawPenalty ?? 0))));
+  const guaranteed = Array.from({ length: openingCount }).reduce<CombatState>(current => drawOne(current, true), readyToDraw);
+  const drawCount = cardsPerTurn + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingDraw') - equipmentValue(state.player.equipment, 'waitReward') : 0)
+    + (opening?.openingDraw ?? 0) + (legacyOpening?.openingDraw ?? 0) + (pendingFieldSupply?.draw ?? 0) - queuedFatigue - (state.legendaryGiftDrawPenalty ?? 0);
+  const dealt = applyFatigueAll(drawCards(guaranteed, Math.max(0, drawCount - openingCount)));
   return autoPlayScrambled(resolveWaitPlays(tickLastingPlays(dealt, reportLastingPulse), reportWaitRelease));
 };
 

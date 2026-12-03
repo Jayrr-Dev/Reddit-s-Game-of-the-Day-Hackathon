@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAMPAIGN_CARD_REGIONS, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard } from './cards.ts';
+import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard } from './cards.ts';
 import { IMBUE_CARDS } from './carryCards.ts';
 import { ROAMING_SLOTH_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, conquestStops, buildAreaBattles } from './conquestAreas.ts';
 import { starterDeck, starterNames } from './starters.ts';
@@ -182,7 +182,7 @@ void test('Clearing an actual V4 skirmish uses Normal preview odds from its vict
     assert.equal(next.phase.offers.length, spoilsFive ? 5 : 3);
     const seed = stopSeed(day, 'reward:area:0', stopNumber);
     assert.deepEqual(next.phase.offers,
-      rollStoryPreviewOffers(seed, 'horde', regionIndexOf(stopNumber), { deck: initial.deck, ...(spoilsFive && { offerCount: 5 }) }));
+      rollStoryPreviewOffers(seed, 'horde', regionIndexOf(stopNumber), { deck: initial.deck, exclude: NEW_STORY_UTILITY_CARD_IDS, ...(spoilsFive && { offerCount: 5 }) }));
   }
 });
 

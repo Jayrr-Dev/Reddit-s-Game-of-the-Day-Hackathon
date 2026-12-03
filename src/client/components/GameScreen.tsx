@@ -99,7 +99,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   useEffect(() => { latest.current = actions; }, [actions]);
   const id = profile?.id;
   useEffect(() => {
-    if (!id || (!run.goldVictories.length && !run.worldShopPurchases?.length && !run.foundHexBox && !run.consumedAlbumUtilitySlots?.length && !run.capacityQuestClaims?.length)) return;
+    if (!id || (!run.goldVictories.length && !run.worldShopPurchases?.length && !run.shinigamiTradedApple && !run.foundHexBox && !run.consumedAlbumUtilitySlots?.length && !run.capacityQuestClaims?.length)) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const save = () => apiClient.progress({ runId: id, actions: latest.current }).catch(() => {
@@ -107,7 +107,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     });
     void save();
     return () => { active = false; clearTimeout(timer); };
-  }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.foundHexBox, run.consumedAlbumUtilitySlots?.length, run.capacityQuestClaims?.length]);
+  }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.shinigamiTradedApple, run.foundHexBox, run.consumedAlbumUtilitySlots?.length, run.capacityQuestClaims?.length]);
   const submit = useCallback((log: RunAction[]) => finishRun(log, id), [finishRun, id]);
   const onSaved = useCallback(() => void refresh(), [refresh]);
   const { submission, reset, retry } = useRunSubmission({
@@ -188,7 +188,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   }
   if (run.phase.kind === 'sealing') {
     const goldSeed = id ?? ((run.conquestVersion ?? 0) >= 5 ? localRunGoldSeed(run) : undefined);
-    const gold = goldSeed ? goldRewardFor(goldSeed, run.stop, 'champion', run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent) : undefined;
+    const gold = goldSeed ? goldRewardFor(goldSeed, run.stop, 'champion', run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent) : undefined;
     return <MikhaelEnding gold={gold} bossLoot={run.phase.bossLoot}
       onContinue={() => act({ type: 'finishSealing' })} />;
   }

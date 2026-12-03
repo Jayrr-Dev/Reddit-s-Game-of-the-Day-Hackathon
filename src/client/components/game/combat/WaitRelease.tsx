@@ -4,11 +4,12 @@ import { SELF_TARGET_UID } from '../../../../shared/game/combat';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
 import { FIELD_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, VILLAIN_ANCHOR_ATTR, type CardBox, type Point } from '../../../hooks/useCardDrag';
-import { playCardSound, playSound } from '../../../lib/gameAudio';
-import { waitMotion } from '../../../lib/waitMotion';
+import { playBlackNoteCue, playCardSound, playSound } from '../../../lib/gameAudio';
+import { BLACK_NOTE_SEAL_MS, isBlackNoteCard, waitMotion } from '../../../lib/waitMotion';
 import { CardView } from '../CardView';
 import { LIFT_SCALE } from './DraggedCard';
 import { WaitSeal } from './WaitSeal';
+import { BlackNoteSeal, blackNoteSealPoint } from './BlackNoteSeal';
 
 export type WaitFlight = {
   spell: PendingWaitPlay;
@@ -43,16 +44,31 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
   onLaunch: (cast: WaitFlight, origin: Point) => void;
 }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const note = useRef<HTMLDivElement>(null);
+  const soundedKill = useRef<string | undefined>(undefined);
   const { spell, targets, origin } = cast;
+  const blackNote = isBlackNoteCard(spell.cardId);
+  const sealedTarget = blackNote ? targets.find(uid => uid >= 0 &&
+    cast.before.heroes.some(hero => hero.uid === uid && hero.hp > 0) &&
+    (cast.resolved.fallen.some(hero => hero.uid === uid) || cast.resolved.heroes.some(hero => hero.uid === uid && hero.hp <= 0))) : undefined;
   const { spin, flight, total, reduced } = waitMotion(spell.cardId);
   useLayoutEffect(() => {
     const view = viewRef.current;
     const face = ref.current;
     if (!face || !view) return;
+    if (note.current && sealedTarget !== undefined) {
+      const spot = blackNoteSealPoint(view, sealedTarget);
+      if (spot) Object.assign(note.current.style, { left: spot.x + 'px', top: spot.y + 'px', visibility: 'visible' });
+    }
     const slot = view.querySelector(`[data-wait-slot="${spell.id}"]`)?.getBoundingClientRect();
     const from = origin ?? (slot && { center: centerOf(slot), width: slot.width, height: slot.height });
     const to = targetCenter(view, targets) ?? from?.center;
-    if (!from || !to) return;
+    const landing = sealedTarget === undefined ? undefined : window.setTimeout(() => {
+      if (soundedKill.current === spell.id || view.closest('[inert]')) return;
+      soundedKill.current = spell.id;
+      playBlackNoteCue('kill');
+    }, total);
+    if (!from || !to) return () => window.clearTimeout(landing);
     const left = from.center.x - from.width / 2;
     const top = from.center.y - from.height / 2;
     Object.assign(face.style, { left: left + 'px', top: top + 'px', width: from.width + 'px', height: from.height + 'px', visibility: 'visible' });
@@ -70,20 +86,25 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
       { opacity: .58, transform: pose(.78, .56), offset: (spin + flight * .68) / total },
       { opacity: 0, transform: pose(1, .22) },
     ], { duration: total, fill: 'forwards' });
-    if (!view.closest('[inert]')) playSound('mikhaelSealReveal', 1.28, .68);
+    if (!blackNote && !view.closest('[inert]')) playSound('mikhaelSealReveal', 1.28, .68);
     const launch = window.setTimeout(() => {
       if (view.closest('[inert]')) return;
-      playCardSound(spell.cardId);
+      if (!blackNote) playCardSound(spell.cardId);
       if (!reduced || spell.cardId === 'funeralStar') onLaunch(cast, from.center);
     }, spin);
-    return () => { animation.cancel(); window.clearTimeout(launch); };
-  }, [cast, flight, onLaunch, origin, reduced, spin, spell, targets, total, viewRef]);
-  return (
+    return () => { animation.cancel(); window.clearTimeout(launch); window.clearTimeout(landing); };
+  }, [blackNote, cast, flight, onLaunch, origin, reduced, spin, sealedTarget, spell, targets, total, viewRef]);
+  return (<>
+    {sealedTarget !== undefined && <div ref={note} className="black-note-landing" aria-hidden="true"
+      data-black-note-target={sealedTarget}
+      style={{ '--black-note-delay': total + 'ms', '--black-note-duration': BLACK_NOTE_SEAL_MS + 'ms' } as CSSProperties}>
+      <BlackNoteSeal/>
+    </div>}
     <div ref={ref} aria-hidden="true" data-wait-release={spell.id}
       className="pointer-events-none invisible fixed z-[55]"
       style={{ '--wait-spin-ms': spin + 'ms' } as CSSProperties} inert>
       <CardView cardId={spell.cardId} imbues={spell.imbues} attacker={combat.player} size="fan" hideEnergy />
       <WaitSeal element={getCard(spell.cardId).element} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
     </div>
-  );
+  </>);
 };

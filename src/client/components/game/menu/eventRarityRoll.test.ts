@@ -49,14 +49,8 @@ void test('each regional review pool rolls its Legendary preview 10% of the time
   }
 });
 
-void test('the apple preview hides its reward and reveals separate trade and theft outcomes', () => {
-  const id = 'global-draft-shinigamis-apple';
-  const event = EVENT_REVIEW_DRAFTS.find(candidate => candidate.id === id);
-  assert.ok(event);
-  assert.doesNotMatch(JSON.stringify(event), /Realm Apple/);
-  assert.deepEqual(event.choices.map(choice => choice.label), ['Offer the apple', 'Steal the notebook', 'Leave']);
-  assert.match(villainChoiceOutcome(id, 0) ?? '', /Realm Apple/);
-  assert.match(villainChoiceOutcome(id, 1) ?? '', /ink will not come off/);
+void test('Forbidden Fruit replaces the obsolete Shinigami draft', () => {
+  assert.ok(!EVENT_REVIEW_DRAFTS.some(candidate => candidate.id === 'global-draft-shinigamis-apple'));
 });
 
 void test('six villain previews keep the exit and reveal the sinister result only after selection', () => {
@@ -74,5 +68,24 @@ void test('six villain previews keep the exit and reveal the sinister result onl
     assert.ok(outcome, label);
     assert.ok(!JSON.stringify(event).includes(outcome), label);
     assert.notEqual(outcome, villainChoiceOutcome(event.id, 3), label);
+  }
+});
+
+void test('draft previews hide payoffs until a choice is made and keep known costs visible', () => {
+  const draft = (slug: string) => EVENT_REVIEW_DRAFTS.find(event => event.id.endsWith(slug))!;
+  assert.equal(draft("the-copper-hare").choices[0]?.detail, "Its copper ears are warm.");
+  assert.match(villainChoiceOutcome(draft("the-copper-hare").id, 0) ?? "", /Gold/);
+  assert.equal(draft("the-wind-harp").choices[1]?.detail, "The wind catches the hem of your coat.");
+  assert.match(villainChoiceOutcome(draft("the-wind-harp").id, 1) ?? "", /Movement card/);
+  assert.match(draft("cracked-halo").choices[1]?.detail ?? "", /Spend 10% of max HP \(nonlethal\)\.$/);
+  assert.doesNotMatch(JSON.stringify(draft("cracked-halo")), /Halo Ash|Mended Halo|Guard|Might/);
+  assert.match(draft("two-fortunes").choices[0]?.detail ?? "", /Pay 15 Gold\.$/);
+  assert.doesNotMatch(JSON.stringify(draft("two-fortunes")), /extra draw|extra Energy/);
+  assert.match(draft("the-pilgrim-who-turned-back").choices[0]?.detail ?? "", /Spend 10 Gold on supplies\.$/);
+  assert.doesNotMatch(JSON.stringify(draft("the-pilgrim-who-turned-back")), /compass|Artifact|reroll/);
+  for (const event of EVENT_REVIEW_DRAFTS) for (const [index, choice] of event.choices.entries()) {
+    assert.ok(choice.detail?.trim(), event.id + ": " + choice.label);
+    assert.doesNotMatch(choice.detail, /\b(?:gain|receive|earn|recover|unlock|extra|reward|run-only|artifact)\b/i, event.id);
+    assert.equal(typeof villainChoiceOutcome(event.id, index), "string", event.id);
   }
 });

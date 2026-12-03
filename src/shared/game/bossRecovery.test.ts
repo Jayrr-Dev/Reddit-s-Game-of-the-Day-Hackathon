@@ -86,7 +86,7 @@ void test('new deaths require a fought region boss and always keep fixed options
   const run: RunState = { ...createRun('death-test'), conquestVersion: HELL_RETURN_CONQUEST_VERSION, deck,
     phase: { kind: 'fallen', battlefield: { stop: { kind: 'horde', heroIds: ['squire'] }, combat: { ...combat, player: { ...combat.player, hp: 0 } } } } };
   assert.equal(bossRecoveryDeck(run), undefined);
-  assert.deepEqual(bossRecoveryDeck({ ...run, facedRegionBoss: true }), deck);
+  assert.deepEqual(bossRecoveryDeck({ ...run, facedRegionBoss: true }), ['ruin', 'wardingBolt', 'keenEdge', 'emberRune', 'ruin']);
   const wallet = { ...readShopWallet(), bossRecovery: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [runId(i), { cards: [] }])) };
   const issue = prepareBossRecovery(wallet, runId(9), deck, 'yes', true);
   assert.equal(issue.offer?.cards.length, 5);

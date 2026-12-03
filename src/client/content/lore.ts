@@ -15,7 +15,7 @@ export const STORY_LINES = [
 ] as const;
 
 /** The short line under the logo on the title screen. */
-export const LOGO_SUBTITLE = 'A daily deckbuilder of revenge';
+export const LOGO_SUBTITLE = 'Lord of Sin';
 
 export const TAGLINE =
   'An endless march of vengeance. Same horde for everyone, every day.';

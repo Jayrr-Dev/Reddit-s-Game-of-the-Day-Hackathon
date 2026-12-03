@@ -5,6 +5,7 @@
 // in scripts/card-balance.ts prints what these return.
 // ===================================================================
 
+import { placedBombOf } from '../game/bombCards.ts';
 import { FIELD_OBJECTS, fieldObjectDamage, iceWardGuard } from '../game/fieldObjects.ts';
 import { healEffectBase, healingAmount } from '../game/character.ts';
 import { afflictionAmount, buffedAttackDamage, guardAmount } from '../game/combatant.ts';
@@ -319,7 +320,11 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Comb
       // The blast is delayed, needs landed hits, and does not provide general cover.
       const reach = object.onDeath.target === 'adjacent' ? Math.min(2, targetScale(config, 'all', false)) : targetScale(config, 'all', false);
       const frost = 'frost' in object ? frostPreventionValue(config, object.frost) : 0;
-      return effect.count * (fieldObjectDamage(effect.object, owner) + frost) * reach * PLACE_EXPLOSION_REALIZATION;
+      const bomb = placedBombOf(effect.object);
+      const status = !bomb ? 0 : bomb.status === 'burn' ? burnValue(bomb.stacks)
+        : bomb.status === 'frost' ? frostPreventionValue(config, bomb.stacks)
+        : bomb.status === 'shock' ? shockValue(config, bomb.stacks) : weakenValue(config, bomb.stacks);
+      return effect.count * (fieldObjectDamage(effect.object, owner) + frost + status) * reach * PLACE_EXPLOSION_REALIZATION;
     }
     case 'guard':
       return effect.amount * prices.guard;
@@ -430,6 +435,8 @@ export const keywordValue = (
       return keywords.piercingShare * damage + keywords.piercingFlat;
     case 'longRange':
       return keywords.longRangeShare * damage + keywords.longRangeFlat;
+    case 'opening':
+      return keywords.hold; // Draw consistency, not extra damage or another draw.
     case 'hold':
       return keywords.hold;
     case 'enchant':

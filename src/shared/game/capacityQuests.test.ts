@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { arrangeBag } from './bagLayout.ts';
-import { CAPACITY_QUESTS, capacityOfferChance, capacityQuestDrops, capacityQuestVisit } from './capacityQuests.ts';
+import { CAPACITY_QUESTS, backpackRunProgress, capacityQuestMetric, capacityQuestObjective, illusionQuestTarget, capacityOfferChance, capacityQuestDrops, capacityQuestVisit } from './capacityQuests.ts';
 import { backpackSlotsForBag, capacityTiersForBag, carrySlotsForBag } from './capacityUpgrades.ts';
-import { WORLD_CAPACITY_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { CAPACITY_GOALS_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { implementedEquipment } from './equipmentCatalog.ts';
 import { restStashCapacity, restStashDeckFloor } from './restSites.ts';
 import { beginAreaBattle, createRun, isRunAction, runReducer, type RunState } from './run.ts';
 import { shrineChoiceVisit, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
@@ -15,6 +16,83 @@ const initial = (day = '2026-12-03'): RunState => ({
   ...createRun(day, undefined, 0, 0, [], undefined, 1, undefined, false, WORLD_CAPACITY_CONQUEST_VERSION,
     undefined, false, 0, [], false, false, undefined, undefined, capacityTiersForBag({})), area,
   phase: { kind: 'area-camp', explored: 1, event: { title: 'Village Shrine', detail: 'A lamp burns.' }, visited: [2] },
+});
+
+void test('inventory, stash and bag quests read different progress and preserve v35 progress', () => {
+  const old = initial();
+  const run: RunState = { ...old, conquestVersion: CAPACITY_GOALS_CONQUEST_VERSION,
+    capacityGearFound: ['ring-one'], capacityCardWork: 6, capacitySeenUnits: ['archer', 'squire'],
+    startingCapacity: capacityTiersForBag({}, 0, ['squire']) };
+  assert.equal(capacityQuestMetric(run, 'backpack'), 1);
+  assert.equal(capacityQuestMetric(run, 'stash'), 0, 'utility plays alone never count');
+  assert.equal(capacityQuestMetric({ ...run, capacityCardsDestroyed: 10 }, 'stash'), 10);
+  const stash = CAPACITY_QUESTS.filter(q => q.item.upgrade === 'stash');
+  assert.deepEqual(stash.map(q => capacityQuestObjective(q.item)), [10, 15, 20].map(n => 'Destroy ' + n + ' cards in one run.'));
+  const pack = CAPACITY_QUESTS.find(q => q.item.upgrade === 'backpack' && q.item.tier === 1)!;
+  assert.equal(capacityQuestObjective(pack.item, false, 0, false), 'Find 3 pieces of equipment, then return.');
+  assert.equal(capacityQuestMetric(run, 'carry'), 2);
+  assert.equal(capacityQuestMetric({ ...run, conquestVersion: WORLD_CAPACITY_CONQUEST_VERSION }, 'stash'), 0);
+  assert.deepEqual(new Set(CAPACITY_QUESTS.map(entry => entry.host.name)).size, 3);
+  assert.ok(CAPACITY_QUESTS.every(entry => !capacityQuestObjective(entry.item).includes('Win a battle')));
+});
+
+void test('backpack milestones count 5 new pieces, then 2 Epic+, then 3 Legendary in a single run', () => {
+  const ids = (rarity: string) => implementedEquipment.filter(item => item.rarity === rarity).map(item => item.id);
+  const commons = ids('Common');
+  const epics = ids('Epic');
+  const legends = ids('Legendary');
+  const packs = CAPACITY_QUESTS.filter(quest => quest.item.upgrade === 'backpack');
+  const scenarios = [
+    { partial: commons.slice(0, 4), next: commons[4]!, text: 'Obtain 5 new pieces of equipment in a single run.' },
+    { partial: [epics[0]!, ...commons], next: legends[0]!, text: 'Obtain 2 Epic or higher pieces of equipment in a single run.' },
+    { partial: [...legends.slice(0, 2), ...epics], next: legends[2]!, text: 'Obtain 3 Legendary pieces of equipment in a single run.' },
+  ];
+  for (const [index, { partial, next, text }] of scenarios.entries()) {
+    const pack = packs[index]!;
+    const bag = index ? { [packs[index - 1]!.item.id]: 1 } : {};
+    const run: RunState = {
+      ...initial(), conquestVersion: RUN_GEAR_QUEST_CONQUEST_VERSION,
+      phase: { kind: 'rest-site', style: 'inn' }, startingCapacity: capacityTiersForBag(bag),
+      capacityQuestStarted: { [pack.item.id]: partial.length },
+      capacityGearFound: [...partial, partial[0]!],
+    };
+    assert.equal(capacityQuestObjective(pack.item), text);
+    assert.equal(backpackRunProgress(run, pack.item.tier).found, [4, 1, 2][index]);
+    assert.notEqual(capacityQuestVisit(run)?.stage, 'turnIn');
+    const ready = { ...run, capacityGearFound: [...partial, next] };
+    assert.equal(capacityQuestVisit(ready)?.stage, 'turnIn');
+    assert.equal(capacityQuestDrops(runReducer(ready, { type: 'capacityQuest', accept: true }))[0]?.item, pack.item.id);
+    assert.equal(backpackRunProgress({ ...ready, capacityGearFound: [] }, pack.item.tier).found, 0);
+  }
+});
+
+void test('only new in-run purchases count, and discarding or rebuying gear cannot change the count', () => {
+  const stock = [
+    { kind: 'item', id: 'vr-r001', name: 'Iron Vow', rarity: 'Common', price: 28, slot: 'ring', description: 'Melee damage +1' },
+    { kind: 'item', id: 'vr-r002', name: 'Edge Signet', rarity: 'Common', price: 28, slot: 'ring', description: 'Sharp damage +1' },
+  ] as const;
+  const run = createRun('gear-quest', undefined, 0, 0, ['vr-r001'], undefined, 1, undefined, false, RUN_GEAR_QUEST_CONQUEST_VERSION);
+  assert.equal(backpackRunProgress(run, 1).found, 0);
+  const reopen = (state: RunState): RunState => ({ ...state, hellGiftGold: 200,
+    phase: { kind: 'sin-curio', sin: 'envy', explored: 1, offers: [...stock] } });
+  const discard = (state: RunState, itemId: string) => runReducer(state, { type: 'discardItem', itemId });
+  const shop = reopen(discard(run, 'vr-r001'));
+  const reboughtStarter = runReducer(shop, { type: 'sinCurioBuy', index: 0 });
+  assert.ok(reboughtStarter.character.inventory.some(item => item.id === 'vr-r001'));
+  assert.equal(backpackRunProgress(reboughtStarter, 1).found, 0);
+  const acquired = runReducer(reboughtStarter, { type: 'sinCurioBuy', index: 1 });
+  const discarded = discard(acquired, 'vr-r002');
+  assert.equal(backpackRunProgress(discarded, 1).found, 1);
+  const duplicate = runReducer(reopen(discarded), { type: 'sinCurioBuy', index: 1 });
+  assert.deepEqual(duplicate.capacityGearFound, ['vr-r002']);
+});
+
+void test('the Illusion Room target grows with accepted progress but stays reachable late in the campaign', () => {
+  assert.equal(illusionQuestTarget(1, 0), 16);
+  assert.equal(illusionQuestTarget(1, 20), 28);
+  assert.equal(illusionQuestTarget(2, 43), 53);
+  assert.equal(illusionQuestTarget(3, 62), 74);
+  assert.equal(illusionQuestTarget(3, 88), 90);
 });
 
 void test('the nine quests unlock separate tiers and do not reduce existing inventory access', () => {
@@ -45,6 +123,35 @@ void test('shrine exploration has better quest odds, unfinished quests lower the
   assert.deepEqual(capacityQuestDrops(claimed), [{ id: 'capacity:wayfarer-cache', item: 'wayfarer-cache' }]);
   const newRun = { ...initial(), startingCapacity: capacityTiersForBag({ 'wayfarer-cache': 1 }) };
   assert.equal(capacityQuestVisit(runReducer(newRun, { type: 'shrineChoice', choice: 'explore' })), undefined);
+});
+
+void test('inn drinks use a higher quest threshold, respect active quests, and consume the visit', () => {
+  assert.equal(capacityOfferChance('inn', 0), 50);
+  assert.equal(capacityOfferChance('drink', 0), 75);
+  assert.ok(capacityOfferChance('drink', 2) < capacityOfferChance('drink', 0));
+  assert.ok(capacityOfferChance('drink', 2) > capacityOfferChance('inn', 2));
+  const newerInn = (day: string): RunState => ({
+    ...initial(day), conquestVersion: INN_DRINK_CONQUEST_VERSION,
+    phase: { kind: 'rest-site', style: 'inn' },
+  });
+  const drink = { type: 'restSite', choice: 'drink' } as const;
+  const explore = { type: 'restSite', choice: 'explore', curatedEvents: true } as const;
+  assert.ok(isRunAction(drink));
+  const sample = Array.from({ length: 80 }, (_, index) => newerInn('round-' + index)).find(run =>
+    capacityQuestVisit(runReducer(run, drink))?.stage === 'offer' && !capacityQuestVisit(runReducer(run, explore)));
+  assert.ok(sample);
+  assert.equal(capacityQuestVisit(sample), undefined);
+  const offered = runReducer(sample, drink);
+  assert.equal(runReducer(offered, drink), offered);
+  assert.equal(runReducer(offered, explore), offered);
+  const accepted = runReducer(offered, { type: 'capacityQuest', accept: true });
+  assert.equal(accepted.capacityQuestStarted?.['wayfarer-cache'], 0);
+  assert.equal(accepted.phase.kind === 'rest-site' && accepted.phase.outcome?.title, 'Quest accepted');
+  assert.equal(runReducer(accepted, drink), accepted);
+  const campfire: RunState = { ...sample, phase: { kind: 'rest-site', style: 'campfire' } };
+  assert.equal(runReducer(campfire, drink), campfire);
+  const completed = { ...sample, startingCapacity: capacityTiersForBag({ 'wayfarer-cache': 1 }) };
+  assert.equal(capacityQuestVisit(runReducer(completed, drink)), undefined);
 });
 
 void test('the blessing skips exploration and applies a non-stacking 25% combat buff', () => {

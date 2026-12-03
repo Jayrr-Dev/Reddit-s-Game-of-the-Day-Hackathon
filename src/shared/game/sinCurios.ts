@@ -14,6 +14,7 @@ export const GREED_PREMIUM_GOLD = 1000;
 const CURIO_CHANCE = 18;
 export const ENVY_SHOP_SLOTS = 10;
 export const SLOTH_ROADSIDE_SLOTS = 5;
+export const PRIDE_MOVEMENT_SLOTS = 5;
 const SLOTH_TRAP_STOCK = ['spikeTrap', 'snareTrap', 'emberTrap', 'lanternMine'] as const satisfies readonly CardId[];
 
 /** A seeded Curio chance, separate from guaranteed map merchants. */
@@ -57,7 +58,9 @@ const ENVY = [{ item: 'Common', weight: 66 }, { item: 'Uncommon', weight: 28 }, 
 const PREMIUM = [{ item: 'Rare', weight: 45 }, { item: 'Epic', weight: 40 }, { item: 'Legendary', weight: 15 }] as const;
 const SLOTH = [...STANDARD, ...PREMIUM.slice(1).map(({ item, weight }) => ({ item, weight: weight / 5 }))];
 const playable = ALL_CARD_IDS.filter(id => isCardInPlay(id) && !getCard(id).trainingOnly && getCard(id).rarity !== 'basic');
-const BLACKSMITH_BOX_PRICE = 75;
+export const BLACKSMITH_BOX_PRICE = 75;
+export const BLACKSMITH_IMBUES = playable.filter(id => getCard(id).type === 'imbue');
+export type BlacksmithPath = 'cards' | 'forge';
 export const BLACKSMITH_BOX_NAME = 'Imbue Box';
 
 /** Reserve one flexible spot for a Tome without replacing other world stock or the Imbue Box. */
@@ -70,7 +73,7 @@ function stockTome(offers: SinCurioOffer[], seed: RngState, guaranteed = false) 
 
 /** The Blacksmith stocks Imbues and occasionally a Tome. */
 export function rollBlacksmithStock(seed: RngState, compatible: (id: CardId) => boolean = () => true, tomes = false): SinCurioOffer[] {
-  const pool = playable.filter(id => getCard(id).type === 'imbue');
+  const pool = [...BLACKSMITH_IMBUES];
   const eligible = pool.filter(compatible);
   const boxTiers = SLOTH.filter(tier => eligible.some(card => shopCardRarity(card) === tier.item));
   const [boxRarity, boxSeed] = boxTiers.length ? pickWeighted(seed, boxTiers) : [undefined, seed] as const;
@@ -141,14 +144,15 @@ function stockFor(merchant: Merchant, revisedAmulets: boolean): Candidate[] {
   ];
 }
 
-export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean }): SinCurioOffer[] {
+export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
   const stockSeed = seed;
   const special = worldStock && !(worldStock.tomes && merchant === 'envy') && isWorldStockMerchant(merchant) &&
     nextInt(seed + 7331, 100)[0] < WORLD_STOCK_CHANCE ? WORLD_STOCK[merchant] : undefined;
   const newMerchant = merchant === 'pride' || merchant === 'lust' || merchant === 'gluttony';
   if (merchant === 'wrath' || (merchant === 'envy' && !envyShop) || (newMerchant && !revisedAmulets)) return [];
   const tiers = merchant === 'envy' ? ENVY : merchant === 'sloth' || newMerchant ? SLOTH : gold > GREED_PREMIUM_GOLD ? PREMIUM : STANDARD;
-  const available = stockFor(merchant, revisedAmulets).filter(offer => tiers.some(({ item }) => item === offer.rarity));
+  const available = stockFor(merchant, revisedAmulets).filter(offer => tiers.some(({ item }) => item === offer.rarity) &&
+    (offer.kind !== 'card' || !excludedCards.includes(offer.id)));
   const result: SinCurioOffer[] = [];
   const melee = merchant === 'pride' ? deck.filter(id => getCard(id).type === 'melee').length : 0;
   const ranged = merchant === 'pride' ? deck.filter(id => getCard(id).type === 'range').length : 0;
@@ -181,15 +185,30 @@ export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: R
   if (special && result.length > 2 && !(special.id === HEX_BOX && worldStock?.hexBoxFound))
     result[result.length - 1] = { ...special, kind: 'world', name: getItem(special.id).name, rarity: 'Rare' };
   if (worldStock?.tomes) stockTome(result, stockSeed, merchant === 'envy');
+  if (merchant === 'pride') result.push(...rollPrideMovementStock(seed, excludedCards));
   return result;
 }
 
+/** A separate shelf leaves the original Pride offers, prices, and indices intact. */
+function rollPrideMovementStock(seed: RngState, excludedCards: readonly CardId[]): SinCurioOffer[] {
+  const pool = playable.filter(id => getCard(id).type === 'movement' && !excludedCards.includes(id));
+  const row: SinCurioOffer[] = [];
+  while (pool.length && row.length < PRIDE_MOVEMENT_SLOTS) {
+    const [rarity, next] = pickWeighted(seed, SLOTH.filter(({ item }) => pool.some(id => shopCardRarity(id) === item)));
+    const [id, after] = pickOne(next, pool.filter(card => shopCardRarity(card) === rarity));
+    row.push({ kind: 'card', id, name: getCard(id).name, rarity, price: SLOT_PRICE[rarity] });
+    pool.splice(pool.indexOf(id), 1);
+    seed = after;
+  }
+  return row;
+}
+
 /** Sloth puts his road supplies on the top row and keeps the defensive stock below. */
-export function rollRoamingSlothStock(gold: number, seed: RngState, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean }): SinCurioOffer[] {
-  const base = rollSinCurioStock('sloth', gold, seed, true, true, deck, worldStock);
+export function rollRoamingSlothStock(gold: number, seed: RngState, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
+  const base = rollSinCurioStock('sloth', gold, seed, true, true, deck, worldStock, excludedCards);
   const stocked = new Set(base.map(offer => offer.id));
   const traps = SLOTH_TRAP_STOCK.filter(id => !stocked.has(id));
-  const supply = playable.filter(id => !stocked.has(id) && getCard(id).type === 'utility' &&
+  const supply = playable.filter(id => !stocked.has(id) && !excludedCards.includes(id) && getCard(id).type === 'utility' &&
     !SLOTH_TRAP_STOCK.some(trap => trap === id));
   const row: SinCurioOffer[] = [];
   let rng = seed + 1619;

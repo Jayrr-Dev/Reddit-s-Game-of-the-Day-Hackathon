@@ -94,8 +94,8 @@ export const WORLD_CURSES = [
     benefits: ["50% Affliction damage"], drawbacks: ["1 opening Draw","20% Melee damage","15% max HP"],
     glyph: "M5 11a7 7 0 1 1 14 0l-3 4v4H8v-4zm3 0h2m4 0h2m-4 1-1 2m4 2-1 3", rules: {"openingDraw":-1,"maxHpPercent":-15,"stats":{"afflictionDamagePercent":50,"meleePercent":-20}} },
   { id: "the-unburied", family: "Death", name: "The Unburied",
-    benefits: ["Your first lethal hit each battle leaves you at 1 HP"], drawbacks: ["30% healing in battle","25% victory Gold","20% Guard gained"],
-    glyph: "m8 3-4 6 2 10 6 3 6-3 2-10-4-6zM12 5l-1 7 2 2-1 7M5 7l13-3", rules: {"survive":true,"battleGoldPercent":-25,"stats":{"healingPercent":-30,"shieldPercent":-20}} },
+    benefits: ["Your first lethal hit each battle leaves you at 1 HP"], drawbacks: ["15% max HP","30% healing in battle","20% Guard gained"],
+    glyph: "m8 3-4 6 2 10 6 3 6-3 2-10-4-6zM12 5l-1 7 2 2-1 7M5 7l13-3", rules: {"survive":true,"maxHpPercent":-15,"stats":{"healingPercent":-30,"shieldPercent":-20}} },
   { id: "the-last-breath-hex", family: "Death", name: "The Last-Breath Hex",
     benefits: ["50% damage on your first attack each battle"], drawbacks: ["1 opening Energy","20% healing in battle","15% max HP"],
     glyph: "M8 20h8m-4 0v-7m-3 0h6m-1-2c-3-1-4-3-1-7 0 3 3 4 2 6m-9 2H3m18-2h-3", rules: {"firstAttackPercent":50,"openingEnergy":-1,"maxHpPercent":-15,"stats":{"healingPercent":-20}} },
@@ -136,5 +136,25 @@ export function mergeWorldCurseStats(base: BorrowedStats | undefined, effect: un
   if (!stats) return base;
   const merged = { ...base };
   for (const key of Object.keys(stats) as BorrowedStat[]) merged[key] = (merged[key] ?? 0) + (stats[key] ?? 0);
+  return merged;
+}
+
+/** Independently earned curses apply alongside the original Pandora curse. */
+export function combineWorldCurseRules(...ids: unknown[]): WorldCurseRules | undefined {
+  return [...new Set(ids)].map(worldCurseRules).reduce(mergeWorldCurseRules, undefined);
+}
+
+function mergeWorldCurseRules(a: WorldCurseRules | undefined, b: WorldCurseRules | undefined): WorldCurseRules | undefined {
+  if (!a || !b) return a ?? b;
+  const merged: WorldCurseRules = { ...a, ...b };
+  const numeric = ['openingEnergy', 'openingDraw', 'maxHpPercent', 'battleGoldPercent', 'cardChoices', 'bluntPercent',
+    'marchPercent', 'firstAttackPercent', 'killEnergy'] as const;
+  for (const key of numeric) if (a[key] !== undefined && b[key] !== undefined) merged[key] = a[key] + b[key];
+  const afflictions = ['burn', 'poison', 'hex'] as const;
+  if (a.affliction && b.affliction) {
+    merged.affliction = { ...a.affliction, ...b.affliction };
+    for (const key of afflictions) if (a.affliction[key] !== undefined && b.affliction[key] !== undefined)
+      merged.affliction[key] = a.affliction[key] + b.affliction[key];
+  }
   return merged;
 }

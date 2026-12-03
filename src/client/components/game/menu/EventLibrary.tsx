@@ -1,6 +1,7 @@
 // --- DEV EVENTS TAB ---
 import { useLayoutEffect, useRef, useState } from 'react';
-import { HELL_GIFT_POOLS, hellGiftCategory } from '../../../../shared/game/hellArtifacts';
+import { hellGiftOffers, pickHellHost, type HellArtifactId } from '../../../../shared/game/hellArtifacts';
+import { HellGiftScene } from '../HellGiftScene';
 import ruins from '../../../assets/terrain/ancient-ruins.webp';
 import forge from '../../../assets/terrain/blacksmith-interior.webp';
 import shrine from '../../../assets/terrain/monastery.webp';
@@ -10,6 +11,9 @@ import bridge from '../../../assets/terrain/river-bridge.webp';
 import forest from '../../../assets/terrain/elven-forest.webp';
 import highlands from '../../../assets/terrain/mountain-pass.webp';
 import roadside from '../../../assets/terrain/wayside-road.webp';
+import { BENNY_GREETING, BENNY_WELL_GREETING, BENNY_WELL_ROOM, BENNY_WELL_TAKE, BENNY_LEAVE_DETAIL, HOLLOW_WATCH_GREETING } from '../../../../shared/game/eventLibrary';
+import { TabBar } from '../../ui/TabBar';
+import { CAMPAIGN_REGION_NAMES } from '../../../../shared/game/regionBalance';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 import hell from '../../../assets/npcs/sin-lair-pride.webp';
 import vault from '../../../assets/terrain/boss/secret/gilded-vault.webp';
@@ -22,10 +26,17 @@ import eventPilgrimHearth from '../../../assets/terrain/event-pilgrim-hearth.web
 import eventDruidSeed from '../../../assets/terrain/event-druid-seed.webp';
 import eventStarFragment from '../../../assets/terrain/event-star-fragment.webp';
 import eventBenny from '../../../assets/terrain/event-frostbound-benny.webp';
-import { EncounterChoice, EncounterImage, EncounterScene } from '../EncounterScene';
+import eventHollowWatch from '../../../assets/terrain/event-plates/hollow-watch.webp';
+import { useExplorationFade } from '../useExplorationFade';
+import { EventGainOverlay } from '../EventGainOverlay';
+import { MysteryChest, MysteryReveal } from './MysteryReveal';
+import { shopOffers, quoteShopPurchase } from '../../../../shared/game/ringShop';
+import type { ShopReward } from '../../../../shared/types/api';
+import { BlacksmithEventPreview } from './BlacksmithEventPreview';
+import { EventRuleText } from '../EventRuleText';
+import { EncounterChoice, EncounterDialogue, EncounterImage, EncounterScene } from '../EncounterScene';
 import hellFallArt from '../../../assets/terrain/event-plates/fall-back-to-hell.webp';
 import { FallToHellPreview } from './FallToHellPreview';
-import { CardView } from '../CardView';
 import { InnIllustration } from '../VillageInterior';
 import { CampfireIllustration } from '../CampfireIllustration';
 import { SectionHeading } from '../SectionHeading';
@@ -33,15 +44,17 @@ import { SinRoomArt } from '../SinRoomArt';
 import { SinShop, sinMerchant } from '../SinShop';
 import { isWorldStockMerchant, rollRoamingSlothStock, rollSinCurioStock } from '../../../../shared/game/sinCurios';
 import { hashSeed } from '../../../../shared/game/rng';
-import { HELL_HOSTS, openingLairPlate, sinFromRoomArt } from '../../../content/sinScenes';
+import { HELL_HOSTS, sinFromRoomArt } from '../../../content/sinScenes';
 import { useSinOpeningAmbience } from '../../../lib/sinOpeningAmbience';
-import { DEV_EVENTS, EVENT_RARITIES, EVENT_TYPES, EVENT_TYPE_COPY, isEventDraft, type DevEvent } from './devEvents';
+import { LIVE_DEV_EVENTS, UNRELEASED_DEV_EVENTS, EVENT_RARITIES, EVENT_TYPES, EVENT_TYPE_COPY, isEventDraft, type DevEvent } from './devEvents';
 import { EventDemoThumb, EventMiniGame, type EventDemo } from './EventMiniGame';
 import { EventIcon } from './EventIcon';
 import { WishingWellDemo, DireCoinflipDemo } from './FortuneEventDemos';
 import { AncientForgeDemo, HellHoleDemo, CaskwrightDemo } from './CardEventDemos';
 import { MysteriousKeyDemo, HexVaultKeyDemo } from './KeyEventDemos';
 import { LittleMatchGirlDemo, LustElixirChainDemo } from './ChainedEventDemos';
+import { ShinigamiPreview } from '../ShinigamiEncounter';
+import { SHINIGAMI_ID } from '../../../../shared/game/shinigami';
 import snowfield from '../../../assets/terrain/snowfield.webp';
 import frozenLake from '../../../assets/terrain/frozen-lake.webp';
 import iceCave from '../../../assets/terrain/ice-cave.webp';
@@ -54,22 +67,29 @@ import dunes from '../../../assets/terrain/dune-sea.webp';
 import oasis from '../../../assets/terrain/oasis.webp';
 import roost from '../../../assets/terrain/dragon-roost.webp';
 import { WrathQuestPreview } from './WrathQuestPreview';
-import { GreedGamingHallPreview } from './GreedGamingHallPreview';
+import { GrumblesGamblePreview } from './GreedGamingHallPreview';
 import { CardOfferingPreview } from './CardOfferingPreview';
 import lustLair from '../../../assets/npcs/sin-lair-lust.webp';
 import { EVENT_RARITY_ODDS, rollEventRarity, type EventRarityRoll } from './eventRarityRoll';
 import { draftEventIllustration, eventIllustration } from './eventIllustrations';
+import { CAPACITY_QUESTS, capacityOfferChance, capacityQuestObjective } from '../../../../shared/game/capacityQuests';
+import { eventCharacterDialogue } from './eventCharacterDialogue';
+import { starterDeck } from '../../../../shared/game/starters';
+import { BASE_STASH_CAPACITY } from '../../../../shared/game/capacityUpgrades';
+import { CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, REST_AMBUSH_PERCENT } from '../../../../shared/game/restSites';
+import { RestStashDialog } from '../RestStashDialog';
+import { RestSiteChoiceIcon } from '../RestSiteChoiceIcon';
 import { villainChoiceOutcome } from './eventReviewDrafts';
 import './eventLibrary.css';
 
-const ROLL_REGIONS = [...new Set(DEV_EVENTS.flatMap(event =>
+const ROLL_REGIONS = [...new Set(UNRELEASED_DEV_EVENTS.flatMap(event =>
   isEventDraft(event.id) && event.type === 'Region' && event.location ? [event.location] : []))];
 
 function EventRarityPreview({ onOpen }: { onOpen: (event: DevEvent) => void }) {
   const [region, setRegion] = useState(ROLL_REGIONS[0] ?? '');
   const [result, setResult] = useState<EventRarityRoll>();
   const roll = () => {
-    const pool = DEV_EVENTS.filter(event => isEventDraft(event.id) &&
+    const pool = UNRELEASED_DEV_EVENTS.filter(event => isEventDraft(event.id) &&
       (event.type === 'Global' || (event.type === 'Region' && event.location === region)));
     setResult(rollEventRarity(pool, Math.random(), Math.random()));
   };
@@ -93,10 +113,10 @@ function EventRarityPreview({ onOpen }: { onOpen: (event: DevEvent) => void }) {
 const ART: Readonly<Record<string,string>> = { ruins, forge, shrine, cache:crypt, grave, vault, pandora:crypt, bridge, forest, highlands, roadside, hell, snow:snowfield, frozenLake, iceCave, marsh, cathedral, mine, dwarfForge, starfall, dunes, oasis, roost, summit:highlands };
 
 const EVENT_PLATES: Readonly<Record<string,string>> = {
-  altar: eventAltar, pandora: eventPandora, 'vault-cache': eventCache,
+  altar: eventAltar, pandora: eventIllustration('pandora-box') ?? eventPandora, 'vault-cache': eventCache,
   'greed-bargain': eventDoorIntoGold, reliquary: eventReliquary, 'pilgrim-hearth': eventPilgrimHearth,
   'druid-seed': eventDruidSeed, 'star-fragment': eventStarFragment,
-  'frostbound-benny': eventBenny, 'fall-back-to-hell': hellFallArt,
+  'frostbound-benny': eventBenny, 'benny-in-the-well': eventIllustration('benny-in-the-well') ?? eventBenny, 'hollow-watch': eventHollowWatch, 'fall-back-to-hell': hellFallArt,
 };
 
 const PROTOTYPES = {
@@ -118,7 +138,8 @@ type DemoId = EventDemo | PrototypeId;
 const prototypeFor = (id: DemoId) => Object.hasOwn(PROTOTYPES, id) ? PROTOTYPES[id as PrototypeId] : undefined;
 
 const DEMOS: readonly { id: DemoId; title: string }[] = [
-  ...Object.entries(PROTOTYPES).map(([id, event]) => ({ id: id as PrototypeId, title: event.title })),
+  ...Object.entries(PROTOTYPES).filter(([id]) => id !== 'fall-back-to-hell' && id !== 'wishing-well')
+    .map(([id, event]) => ({ id: id as PrototypeId, title: event.title })),
   {id:'wheel',title:'Wheel of Fortune'},
   {id:'reels',title:'Three-Reel Slot Machine'},
   {id:'card-reels',title:'Card Slot Machine'},
@@ -150,10 +171,13 @@ function SmithChoiceIcon({ kind }: { kind: 'cards' | 'box' | 'door' }) {
 
 /** Revised cast drafts get their own plate; the old cast remains archived. */
 function plateForEvent(event: DevEvent): string | undefined {
+  const quest = CAPACITY_QUESTS.find(entry => 'quest-' + entry.item.id === event.id);
+  if (quest) return eventIllustration(quest.host.art);
   if (event.id.startsWith('regional-draft-') && event.character) {
     const stem = event.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    return eventIllustration(stem + '-cast');
+    return eventIllustration(stem + '-cast') ?? draftEventIllustration(event.id);
   }
+  if (event.id === SHINIGAMI_ID) return eventIllustration(event.art) ?? ruins;
   return draftEventIllustration(event.id) ?? EVENT_PLATES[event.id];
 }
 
@@ -183,18 +207,36 @@ function previewShopStock(merchant: NonNullable<ReturnType<typeof sinMerchant>>)
   return stock;
 }
 
+/** A deterministic sample that uses the same host roll and offer rules as a live run. */
+function hellPreviewSeed(host: (typeof HELL_HOSTS)[number]['id']): string {
+  for (let sample = 0; ; sample++) {
+    const seed = 'dev-hell-gifts:' + sample;
+    if (pickHellHost(seed) === host) return seed;
+  }
+}
+
 function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void }) {
+  const explorationFade = useExplorationFade();
+  const [pandoraReward, setPandoraReward] = useState<ShopReward>();
+  const [exploration, setExploration] = useState<'event' | 'ambush'>();
   const [result, setResult] = useState<string>();
+  const [healPop, setHealPop] = useState<{ number: number; amount: number }>();
+  const [stashOpen, setStashOpen] = useState(false);
+  const [drinkQuest, setDrinkQuest] = useState<(typeof CAPACITY_QUESTS)[number]>();
+  const apple = event.id === 'regional-draft-the-apple-tree';
   const [hostIndex, setHostIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
   const merchant = sinMerchant(sinFromRoomArt(event.art));
   const previewStock = merchant ? previewShopStock(merchant) : undefined;
   const host = event.id === 'hell-artifacts' ? HELL_HOSTS[hostIndex] : undefined;
+  const previewSeed = host ? hellPreviewSeed(host.id) : '';
+  const [selectedGift, setSelectedGift] = useState<HellArtifactId>();
   useSinOpeningAmbience(host?.id);
-  const choices = host ? HELL_GIFT_POOLS[host.id].map(gift => ({
-    label: gift.name + ' · ' + hellGiftCategory(gift), detail: gift.detail,
-  })) : event.choices;
+  const choices = drinkQuest ? [{ label: 'Accept quest', detail: capacityQuestObjective(drinkQuest.item) }, { label: 'Not now', detail: '' }] : event.choices;
+  const wellBenny = event.id === 'benny-in-the-well';
+  const dialogue = wellBenny ? BENNY_WELL_GREETING : event.id === 'frostbound-benny' ? BENNY_GREETING : event.id === 'hollow-watch' ? HOLLOW_WATCH_GREETING
+    : eventCharacterDialogue(event) ?? (event.id.startsWith('quest-') ? event.description : undefined);
   return <dialog ref={dialog} className="dev-event-preview" data-event-art={event.art}
     data-event-plate={(plateForEvent(event)) ? 'left-subject' : undefined}
     aria-label={event.title + ' event preview'}
@@ -202,32 +244,99 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
     <div className="dev-event-review-bar">
       <button type="button" onClick={onClose} autoFocus>Back to events</button>
       <span>Dev preview · No run changes{previewStock?.some(offer => offer.kind === 'world') && ' · Sample rare stock'}</span>
+      {host && <label className="dev-event-host">Preview host
+        <select value={hostIndex} onChange={change => {
+          setHostIndex(Number(change.currentTarget.value));
+          setSelectedGift(undefined);
+          setResult(undefined);
+        }}>
+          {HELL_HOSTS.map((entry, index) => <option key={entry.id} value={index}>{entry.name}</option>)}
+        </select>
+      </label>}
       {result && <button type="button" onClick={() => setResult(undefined)}>Reset preview</button>}
     </div>
-    {merchant && previewStock ? <SinShop merchant={merchant} title={event.title} preview roaming={merchant === 'sloth'} art={<SinRoomArt sin={merchant} roaming={merchant === 'sloth'}/>}
-      offers={previewStock}/> : <EncounterScene title={event.title} kicker={event.rarity}
-      art={host ? openingLairPlate(host.id) ? <SinRoomArt sin={host.id} opening openingLine={host.line} />
-        : <ProgressiveImg className="encounter-image sin-opening-art" data-source-side={host.side}
-          src={host.backdrop} alt="" style={{objectPosition: host.focus + ' center'}}/>
-        : <EventArt event={event}/>}
-      description={<>
-        <p>{event.description}</p>
-        {host ? <>
-          <p><strong>{host.lair}</strong></p>
-          <p className={openingLairPlate(host.id) ? "sin-opening-fallback" : undefined}>{host.line}</p>
-          <label className="dev-event-host">Preview host
-            <select value={hostIndex} onChange={change => { setHostIndex(Number(change.currentTarget.value)); setResult(undefined); }}>
-              {HELL_HOSTS.map((entry,index) => <option key={entry.name} value={index}>{entry.name}</option>)}
-            </select>
-          </label>
-        </> : null}
-      </>}
-      result={result && <span>Preview: {result}</span>}>
-      {event.curio?.room.fixedCard && <div className="encounter-reward-card" aria-label="Card found"><CardView cardId={event.curio.room.fixedCard} size="offer" isPreview /></div>}
-      {choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail}
-        icon={event.id === 'village-1' ? <SmithChoiceIcon kind={index === 0 ? 'cards' : index === 1 ? 'box' : 'door'}/> : undefined}
-        onClick={() => setResult(villainChoiceOutcome(event.id, index) ?? choice.detail)}/>)}
+    {event.id === SHINIGAMI_ID ? <ShinigamiPreview onClose={onClose}/> : exploration ? <EncounterScene title={exploration === 'ambush' ? 'Ambush' : 'A Mark in the Stone'} kicker=""
+      art={<EncounterImage src={exploration === 'ambush' ? forest : ruins}/>} description={exploration === 'ambush'
+        ? 'The branches go still. A blade catches the firelight.' : 'A weathered road marker bears a fresh carving.'}>
+      <EncounterChoice label="Back to camp" disabled={explorationFade.busy} onClick={() => setExploration(undefined)}/>
+    </EncounterScene> : host ? <HellGiftScene key={host.id} host={host} sceneSeed={previewSeed}
+      offers={hellGiftOffers(previewSeed, [], [], true, true, true, true, true, true, true)}
+      themed standalone legendaryDrawTrade selected={selectedGift} onSelect={setSelectedGift}
+      onAccept={() => onClose()} /> : merchant && previewStock ? <SinShop merchant={merchant} title={event.title}
+      preview roaming={merchant === 'sloth'} art={<SinRoomArt sin={merchant} roaming={merchant === 'sloth'}/>}
+      offers={previewStock} {...(dialogue && { greeting: dialogue })}/> : <EncounterScene title={drinkQuest?.title ?? event.title} kicker={drinkQuest?.host.name ?? (event.id === 'village-0' || event.id === 'campfire' ? '' : event.rarity)} plainHeading={event.id === 'campfire'}
+      {...(!drinkQuest && (event.id === 'village-0' || event.id === 'campfire') && { choiceLayout: 'stack' as const })}
+      art={<EventArt event={event}/>} offerCard={wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? undefined : event.curio?.room.fixedCard} description={drinkQuest ? <EncounterDialogue text={drinkQuest.host.greeting}/> : dialogue ? <EncounterDialogue text={dialogue}/> : <p>{event.description}</p>}
+      result={result && (apple || wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? result : <span>Preview: <EventRuleText text={result}/></span>)}>
+      {healPop && <EventGainOverlay key={healPop.number} kind="heal" amount={healPop.amount}/>}
+      {choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail} disabled={explorationFade.busy}
+        icon={event.id === 'pandora' && index === 0 ? <MysteryChest/> : event.id === 'village-1' ? <SmithChoiceIcon kind={index === 0 ? 'cards' : index === 1 ? 'box' : 'door'}/>
+          : (event.id === 'village-0' || event.id === 'campfire') && !drinkQuest && choice.label !== 'Drink'
+            ? <RestSiteChoiceIcon choice={choice.label === 'Rest' ? 'rest' : choice.label === 'Explore' ? 'explore' : 'stash'}/> : undefined}
+        onClick={() => {
+          if (drinkQuest) {
+            setResult(choice.label === 'Accept quest' ? 'Quest accepted.' : 'The stranger leaves without another word.');
+            setDrinkQuest(undefined);
+            return;
+          }
+          if (event.id === 'pandora' && index === 0) {
+            const sampleDay = '2026-01-01';
+            const box = shopOffers(sampleDay, false, true).find(offer => offer.slot === 'box');
+            if (!box) return;
+            const draw = quoteShopPurchase(150, { items: {}, boxes: {} }, box, sampleDay, String(Math.random()), true);
+            if (draw.status === 'buy' && 'reward' in draw) setPandoraReward(draw.reward);
+            return;
+          }
+          if (event.id === 'pandora' && index === 1) { onClose(); return; }
+          if (wellBenny) {
+            setResult(index === 0 ? 'Benny clambers over the rim, dripping.' : 'The bucket knocks once more as you leave.');
+            return;
+          }
+          if (event.id === 'frostbound-benny') {
+            setResult(index === 0 ? 'Benny pads along in your footsteps.' : 'Benny pulls his hand back into the snow.');
+            return;
+          }
+          if (event.id === 'hollow-watch') {
+            setResult(index === 0 ? 'The rune wakes. Stone grinds against ice.' : 'The bell falls quiet behind you.');
+            return;
+          }
+          if (choice.label === 'Drink') {
+            if (Math.random() * 100 < capacityOfferChance('drink', 0)) {
+              setDrinkQuest(CAPACITY_QUESTS[0]);
+              setResult(undefined);
+            } else setResult('The room goes quiet when the last mug is set down.');
+            return;
+          }
+          if (choice.label === 'Explore' && (event.id === 'campfire' || event.id === 'village-0')) {
+            explorationFade.play(() => {
+              setResult(undefined);
+              setExploration(Math.random() * 100 < REST_AMBUSH_PERCENT ? 'ambush' : 'event');
+            });
+            return;
+          }
+          if (choice.label === 'Rest' && (event.id === 'campfire' || event.id === 'village-0')) {
+            setResult(undefined);
+            setHealPop(previous => ({ number: (previous?.number ?? 0) + 1, amount: event.id === 'campfire' ? CAMPFIRE_HEAL_PERCENT : INN_HEAL_PERCENT }));
+            return;
+          }
+          if (choice.label === 'Manage stash' && (event.id === 'campfire' || event.id === 'village-0')) {
+            setStashOpen(true);
+            return;
+          }
+          if (!apple) { setResult(villainChoiceOutcome(event.id, index) ?? choice.detail); return; }
+          if (index === 2) { onClose(); return; }
+          setResult(index === 1 ? 'The apple leaves a little warmth in your pocket.' : undefined);
+          setHealPop(previous => index === 0 ? { number: (previous?.number ?? 0) + 1, amount: 5 } : undefined);
+        }}/>)}
     </EncounterScene>}
+    {explorationFade.curtain}
+    {pandoraReward && <MysteryReveal reward={pandoraReward} onClose={onClose} preview/>}
+    {stashOpen && <RestStashDialog deck={starterDeck('Warrior')} capacity={BASE_STASH_CAPACITY} endsVisit={event.id === 'campfire'}
+      onCancel={() => setStashOpen(false)} onConfirm={indices => {
+        setStashOpen(false);
+        if (event.id === 'campfire') onClose();
+        else setResult(indices.length === 1 ? '1 card stashed.' : indices.length + ' cards stashed.');
+      }}/>}
   </dialog>;
 }
 
@@ -235,7 +344,7 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
 function DemoPreview({ kind, onClose }: { kind: DemoId; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const Prototype = prototypeFor(kind)?.Component;
-  const name = DEMOS.find(entry => entry.id === kind)?.title;
+  const name = prototypeFor(kind)?.title ?? DEMOS.find(entry => entry.id === kind)?.title;
   useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
   return <dialog ref={dialog} className="dev-event-preview" aria-label={name + ' demo'}
     onCancel={event => { event.preventDefault(); onClose(); }}>
@@ -249,25 +358,74 @@ function DemoPreview({ kind, onClose }: { kind: DemoId; onClose: () => void }) {
   </dialog>;
 }
 
-/** A read-only roster of currently implemented encounters and their review rarity. */
+const EVENT_STATUS_TABS = ['live', 'not-live'] as const;
+const EVENT_STATUS_LABELS = { live: 'Live', 'not-live': 'Not Live' };
+type EventStatusTab = typeof EVENT_STATUS_TABS[number];
+
+/** List the different regional presentations without adding a second roll or reward. */
+function bennyPreviewVariants(event: DevEvent): DevEvent[] {
+  if (event.id !== 'frostbound-benny' || !event.curio) return [event];
+  const { alternateRegion, ...curio } = event.curio;
+  if (!alternateRegion) return [event];
+  return [
+    { ...event, location: curio.region ?? 'Glacier March', curio },
+    { ...event, id: 'benny-in-the-well', art: 'benny-in-the-well', title: BENNY_WELL_ROOM.title,
+      description: BENNY_WELL_ROOM.detail, location: alternateRegion,
+      choices: [BENNY_WELL_TAKE, { label: 'Leave', detail: BENNY_LEAVE_DETAIL }],
+      curio: { ...curio, room: BENNY_WELL_ROOM, region: alternateRegion } },
+  ];
+}
+
+/** Collect the illustrated event cards under their actual campaign region. */
+function regionalEventGroups(events: readonly DevEvent[]) {
+  const locations = (event: DevEvent) => event.curio?.region
+    ? [event.curio.region, event.curio.alternateRegion] : [event.location];
+  const remaining = events.filter(event => !CAMPAIGN_REGION_NAMES.some(region => locations(event).includes(region)));
+  return [
+    ...CAMPAIGN_REGION_NAMES.map(region => ({ region, events: events.filter(event => locations(event).includes(region)) })),
+    { region: 'Other regions', events: remaining },
+  ].filter(group => group.events.length);
+}
+
+/** Show the same event tiles within each group and retain the full-screen preview. */
+function EventCards({ events, onOpen }: { events: readonly DevEvent[]; onOpen: (event: DevEvent) => void }) {
+  return <ul>{events.map(event => <li key={event.id}>
+    <button type="button" aria-label={'Preview ' + event.title} onClick={() => onOpen(event)}>
+      <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/>
+        <EventIcon eventId={event.id}/>
+      </span>
+      <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}{isEventDraft(event.id) && ' · Draft'}</span>
+        <strong>{event.title}</strong>
+        {event.location && <small>{event.location}</small>}
+      </span>
+    </button>
+  </li>)}</ul>;
+}
+
+/** A read-only roster of live events and unreleased prototypes. */
 export function EventLibrary() {
   const [active, setActive] = useState<DevEvent>();
   const [demo, setDemo] = useState<DemoId>();
+  const [status, setStatus] = useState<EventStatusTab>('live');
   const [query, setQuery] = useState('');
   const [tier, setTier] = useState('All');
   if (demo) return <DemoPreview kind={demo} onClose={() => setDemo(undefined)}/>;
-  if (active?.id === 'global-draft-greeds-gaming-hall') return <GreedGamingHallPreview onClose={() => setActive(undefined)}/>;
-  if (active?.id === 'fall-back-to-hell') return <DemoPreview kind="fall-back-to-hell" onClose={() => setActive(undefined)} />;
+  if (active?.id === 'global-draft-greeds-gaming-hall') return <GrumblesGamblePreview onClose={() => setActive(undefined)}/>;
+  if (active?.id === 'fall-back-to-hell' || active?.id === 'wishing-well') {
+    return <DemoPreview kind={active.id} onClose={() => setActive(undefined)}/>;
+  }
+  if (active?.id === 'village-1') return <BlacksmithEventPreview onClose={() => setActive(undefined)}/>;
   if (active?.id === 'sin-wrath') return <WrathQuestPreview onClose={() => setActive(undefined)}/>;
   if (active) return <EventPreview key={active.id} event={active} onClose={() => setActive(undefined)}/>;
   const needle = query.trim().toLowerCase();
-  const rows = DEV_EVENTS.filter(event => (tier === 'All' || event.rarity === tier)
+  const notLive = status === 'not-live';
+  const rows = (notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants).filter(event => (tier === 'All' || event.rarity === tier)
     && [event.title,event.character,event.location,event.type].some(value => value?.toLowerCase().includes(needle)));
-  const demos = tier === 'All' ? DEMOS.filter(entry => entry.title.toLowerCase().includes(needle)) : [];
+  const demos = notLive && tier === 'All' ? DEMOS.filter(entry => entry.title.toLowerCase().includes(needle)) : [];
   return <section className="dev-event-library" aria-label="Event library">
     <header>
       <h2>Event library</h2>
-      <p>Preview the scene, its choices, and what each one does. Rarities here are review tiers; they don’t change encounter odds.</p>
+      <TabBar className="dev-event-status-tabs" ids={EVENT_STATUS_TABS} labels={EVENT_STATUS_LABELS} tab={status} onTab={setStatus}/>
       <div className="dev-event-filters">
         <label>Search events<input value={query} onChange={event => setQuery(event.currentTarget.value)} placeholder="Title, character, or location"/></label>
         <label>Rarity<select value={tier} onChange={event => setTier(event.currentTarget.value)}>
@@ -275,7 +433,7 @@ export function EventLibrary() {
         </select></label>
       </div>
     </header>
-    <EventRarityPreview onOpen={setActive}/>
+    {notLive && <EventRarityPreview onOpen={setActive}/>}
     {demos.length > 0 && <section className="dev-event-group" aria-label="Playable demos">
       <SectionHeading>Playable demos</SectionHeading>
       <ul>{demos.map(entry => <li key={entry.id}>
@@ -288,21 +446,16 @@ export function EventLibrary() {
     {rows.length === 0 && demos.length === 0 && <p>No events match those filters.</p>}
     {EVENT_TYPES.map(type => {
       const group = rows.filter(event => event.type === type);
-      if (!group.length && (needle || tier !== 'All')) return null;
+      if (!group.length) return null;
       return <section key={type} className="dev-event-group" aria-label={type + ' events'}>
         <SectionHeading>{type} ({group.length})</SectionHeading>
         <p>{EVENT_TYPE_COPY[type]}</p>
-        <ul>{group.map(event => <li key={event.id}>
-          <button type="button" aria-label={'Preview ' + event.title} onClick={() => setActive(event)}>
-            <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/>
-              <EventIcon eventId={event.id}/>
-            </span>
-            <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}{isEventDraft(event.id) && ' · Draft'}</span>
-              <strong>{event.title}</strong>
-              {event.location && <small>{event.location}</small>}
-            </span>
-          </button>
-        </li>)}</ul>
+        {type === 'Region' ? regionalEventGroups(group).map(({ region, events }) => (
+          <section className="dev-event-region" key={region} aria-label={region + ' events'}>
+            <h4>{region} <small>({events.length})</small></h4>
+            <EventCards events={events} onOpen={setActive}/>
+          </section>
+        )) : <EventCards events={group} onOpen={setActive}/>}
       </section>;
     })}
   </section>;

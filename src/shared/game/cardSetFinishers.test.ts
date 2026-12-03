@@ -9,14 +9,46 @@ import { randomOutcomes } from './randomEffects.ts';
 import type { CombatState, HeroUnit } from './types.ts';
 import { flamelanceBurnTotal, tickProtection } from './combatant.ts';
 import { keepsUniqueLimit } from './unique.ts';
+import { usesOf } from './uses.ts';
 import { decksetPoolOf } from './decksetCatalog.ts';
 import { imbueSlotsFor, piercingCountOf } from './imbue.ts';
+import { openPlacementSlots } from './fieldObjects.ts';
 
 /** Fixed hand and generous enemy HP keep each card test isolated. */
 function loadHand(hand: CardId[]) {
   const state = startCombat({ hp: 52, maxHp: 70, deck: [], heroIds: ['squire'], might: 1, seed: 6 });
   return { ...state, hand, energy: 10, heroes: state.heroes.map(unit => ({ ...unit, row: 'front' as const, hp: 100, maxHp: 100 })) };
 }
+
+void test('the weaker Utility offers gain distinct bonuses without changing price or uses', () => {
+  const entries = [
+    ['bloodPact', 'Might 1', 0],
+    ['fieldRation', 'Heal 8', 0],
+    ['lanternMine', 'Guard 4', 2],
+  ] as const;
+  for (const [id, rule, cost] of entries) {
+    assert.equal(getCard(id).cost, cost);
+    assert.equal(usesOf(id), 1);
+    assert.ok(describeCard(id).some(line => line.includes(rule)), `${id} should show ${rule}`);
+  }
+
+  const ration = { ...loadHand(['fieldRation']), energy: 0, drawPile: ['ruin'] as CardId[] };
+  const afterRation = playCard(ration, 0, -1);
+  assert.equal(afterRation.player.hp, ration.player.hp + 8);
+  assert.equal(afterRation.energy, 2);
+  assert.ok(afterRation.hand.includes('ruin'));
+
+  const pact = { ...loadHand(['bloodPact']), energy: 0 };
+  const afterPact = playCard(pact, 0, -1);
+  assert.equal(afterPact.energy, 2);
+  assert.equal(afterPact.player.statuses.might, pact.player.statuses.might + 1);
+
+  const mine = loadHand(['lanternMine']);
+  const tile = openPlacementSlots(mine, { kind: 'place', object: 'emberTrap', count: 1 })[0]!;
+  const afterMine = playCard(mine, 0, tile, [tile]);
+  assert.equal(afterMine.player.guard, mine.player.guard + 4);
+  assert.equal(afterMine.fieldObjects?.[0]?.hitsRemaining, 2);
+});
 
 void test('previous run versions retain the issued Nightshade and Thunder Assembly behavior', () => {
   const ready = loadHand(['nightshadeDance', 'thunderAssembly']);
@@ -1265,14 +1297,38 @@ void test('Funeral Star costs 5 and lands Burn 30 only after three turns', () =>
   assert.deepEqual(next.removedPile, ['funeralStar']);
 });
 
-void test('Cutpurse’s Breath refills Energy without a kill and leaves the fight', () => {
-  const fight = { ...loadHand(['cutpursesBreath']), energy: 0, drawPile: ['backhand'] satisfies CardId[] };
-  const played = playCard(fight, 0, 0);
-  assert.equal(played.slain, fight.slain);
-  assert.equal(played.energy, 2);
-  assert.deepEqual(played.hand, []);
-  assert.deepEqual(played.drawPile, ['backhand']);
-  assert.deepEqual(played.removedPile, ['cutpursesBreath']);
+void test('Cutpurse’s Breath grants Energy 2 twice before leaving the fight', () => {
+  const id = 'cutpursesBreath';
+  const fight = { ...loadHand([id]), energy: 0, drawPile: ['backhand'] satisfies CardId[] };
+  assert.match(describeCard(id).join(' '), /Uses 2\/2/);
+  const first = playCard(fight, 0, 0);
+  assert.equal(first.slain, fight.slain);
+  assert.equal(first.energy, 2);
+  assert.deepEqual(first.hand, []);
+  assert.deepEqual(first.drawPile, ['backhand']);
+  assert.ok(first.discardPile.includes(id));
+  assert.ok(!first.removedPile.includes(id));
+  assert.match(describeCard(id, undefined, undefined, first.usesSpent[id]).join(' '), /Uses 1\/2/);
+  const second = playCard({ ...first, hand: [id] }, 0, 0);
+  assert.equal(second.energy, 4);
+  assert.deepEqual(second.removedPile, [id]);
+  assert.ok(!second.exhausted.includes(id));
+});
+
+void test('all Utility cards show Uses, and the five added single-use items leave only the current fight', () => {
+  const ids = ALL_CARD_IDS.filter(id => getCard(id).type === 'utility' && !getCard(id).retired);
+  for (const id of ids) {
+    assert.ok((usesOf(id) ?? 0) > 0, id);
+    assert.match(describeCard(id).join(' '), /Uses? [1-9]\d*\/[1-9]\d*/, id);
+  }
+  const newlyLimited = ['thawingSalve', 'fieldRation', 'clearMind', 'sinGreedEpic', 'sinGreedLegendary'] as const;
+  for (const id of newlyLimited) {
+    assert.equal(usesOf(id, 3), 1, id);
+    const played = playCard(loadHand([id]), 0, -1);
+    assert.deepEqual(played.removedPile, [id]);
+    assert.deepEqual(played.exhausted, []);
+  }
+  assert.ok(getCard('fieldRation').keywords.includes('unique'));
 });
 
 void test('Whisperblade sets up Bleed and draws a follow-up at zero Energy', () => {

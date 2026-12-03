@@ -5,11 +5,14 @@ import { getCard, type CardId } from '../../../../shared/game/cards';
 import { IMBUE_CARDS } from '../../../../shared/game/carryCards';
 import { canImbueOnto, imbueEffectsOf } from '../../../../shared/game/imbue';
 import type { CardRarity, Imbue } from '../../../../shared/game/types';
+import { EventRuleText } from '../EventRuleText';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 import forgePlate from '../../../assets/terrain/blacksmith-interior.webp';
 import hell from '../../../assets/npcs/sin-lair-pride.webp';
 import { eventIllustration } from './eventIllustrations';
 import { CardView } from '../CardView';
+import { SinShop } from '../SinShop';
+import { shopCardRarity } from '../../../../shared/game/ringShop';
 
 type DemoProps = { onClose: () => void };
 const SAMPLE_DECK = [
@@ -32,7 +35,7 @@ function CardDemoFrame({ onClose, title, detail, children, art }: DemoProps & {
     <header className="demo-table-heading">
       <span>Free demo</span>
       <h1>{title}</h1>
-      <p>{detail}</p>
+      <p><EventRuleText text={detail}/></p>
     </header>
     {art && <ProgressiveImg className="event-prototype-plate" src={art} alt="" />}
     {children}
@@ -51,7 +54,7 @@ function CardChoices({ cards, active, onSelect, hints }: {
   return <div className="event-prototype-choices">
     {cards.map(id => <div key={id} className="event-prototype-card-option" data-selected={active === id || undefined}>
       <CardView cardId={id} size="offer" selected={active === id} onClick={() => onSelect(id)} />
-      {hints && <p>{hints(id)}</p>}
+      {hints && <p><EventRuleText text={hints(id)}/></p>}
     </div>)}
   </div>;
 }
@@ -156,10 +159,10 @@ export function CardSacrificeDemo({ onClose }: DemoProps) {
   };
   return <CardDemoFrame onClose={onClose} title="Card Sacrifice"
     detail="Give up one card for the rest of the run. The rarer it is, the greater the reward.">
-    <p>Sample run deck: <strong>{deck.length} cards</strong> · Reward: <strong>{offered ? SACRIFICE_GOLD[getCard(offered).rarity] : 0} Gold</strong></p>
+    <p>Sample run deck: <strong>{deck.length} cards</strong> · Reward: <strong><EventRuleText text={(offered ? SACRIFICE_GOLD[getCard(offered).rarity] : 0) + ' Gold'}/></strong></p>
     {offered
       ? <div className="event-prototype-result" role="status">
-        <p><strong>{getCard(offered).name}</strong> was removed from the sample deck. You gained {SACRIFICE_GOLD[getCard(offered).rarity]} Gold.</p>
+        <p><strong>{getCard(offered).name}</strong> was removed from the sample deck. <EventRuleText text={'You gained ' + SACRIFICE_GOLD[getCard(offered).rarity] + ' Gold.'}/></p>
       </div>
       : <CardChoices cards={deck} active={selected} onSelect={setSelected}
         hints={id => formatRarity(id) + ' · ' + SACRIFICE_GOLD[getCard(id).rarity] + ' Gold'} />}
@@ -177,6 +180,17 @@ const CASKWRIGHT_GOLD: Record<CaskwrightCard, number> = {
   explodingBarrel: 45, spikeTrap: 25, snareTrap: 25, emberTrap: 35,
 };
 const CASKWRIGHT_PURSE = 60;
+const CASKWRIGHT_GREETINGS = [
+  'Gold first. Then tell me where you want it delivered.',
+  'You look like you need a problem that fits in a barrel.',
+  'See the red mark? Keep that end away from your boots.',
+] as const;
+const CASKWRIGHT_REPLIES: Record<CaskwrightCard, string> = {
+  explodingBarrel: 'Carry it upright. If it starts ticking, set it down gently.',
+  spikeTrap: 'Bury it level with the dirt. Nothing gives it away faster than a lump.',
+  snareTrap: 'Pull from the long end. Unless you meant to catch yourself.',
+  emberTrap: 'That one keeps a coal through rain. Don’t store it near the straw.',
+};
 
 function dealCaskwrightStock(): CaskwrightCard[] {
   const remaining = CASKWRIGHT_STOCK.slice(1);
@@ -184,35 +198,27 @@ function dealCaskwrightStock(): CaskwrightCard[] {
     remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0]!)];
 }
 
+/** Uses the Story shop counter with face-up stock and a temporary purse. */
 export function CaskwrightDemo({ onClose }: DemoProps) {
-  const [stock, setStock] = useState(dealCaskwrightStock);
-  const [selected, setSelected] = useState<CaskwrightCard | null>(null);
-  const [purchase, setPurchase] = useState<CaskwrightCard | null>(null);
-  const cost = selected ? CASKWRIGHT_GOLD[selected] : 0;
-  const gold = CASKWRIGHT_PURSE - (purchase ? CASKWRIGHT_GOLD[purchase] : 0);
-  const buy = () => {
-    if (!selected || purchase || cost > gold) return;
-    setPurchase(selected);
-  };
-  const reset = () => { setStock(dealCaskwrightStock()); setSelected(null); setPurchase(null); };
-  return <CardDemoFrame onClose={onClose} title="The Caskwright" art={eventIllustration('caskwright-devilman') ?? eventIllustration('caskwright') ?? forgePlate}
-    detail={'A horned devilman waves you over to a cart full of barrels and traps. “Gold first. Then tell me where you want it delivered.”'}>
-    <div className="event-prototype-result" role="status">
-      <p>Demo purse: <strong>{gold} Gold</strong> · Sample run deck: <strong>{SAMPLE_DECK.length + (purchase ? 1 : 0)} cards</strong></p>
-      {purchase && <p>Bought <strong>{getCard(purchase).name}</strong> for {CASKWRIGHT_GOLD[purchase]} Gold. It was added to the sample run deck.</p>}
-    </div>
-    {purchase
-      ? <CardView cardId={purchase} size="offer" isPreview />
-      : <CardChoices cards={stock} active={selected} onSelect={id => {
-        const entry = stock.find(candidate => candidate === id);
-        if (entry) setSelected(entry);
-      }} hints={id => { const entry = stock.find(candidate => candidate === id); return entry ? CASKWRIGHT_GOLD[entry] + ' Gold' : ''; }} />}
-    <div className="event-prototype-actions">
-      {purchase
-        ? <button type="button" onClick={reset}>Reset trader</button>
-        : <><button type="button" onClick={buy} disabled={!selected || cost > gold}>
-          {selected ? 'Buy for ' + cost + ' Gold' : 'Choose a Utility card'}</button>
-          <button type="button" onClick={onClose}>Leave</button></>}
-    </div>
-  </CardDemoFrame>;
+  const [stock] = useState(dealCaskwrightStock);
+  const [greeting] = useState(() => CASKWRIGHT_GREETINGS[Math.floor(Math.random() * CASKWRIGHT_GREETINGS.length)]!);
+  const [purchases, setPurchases] = useState<readonly CaskwrightCard[]>([]);
+  const gold = CASKWRIGHT_PURSE - purchases.reduce((sum, card) => sum + CASKWRIGHT_GOLD[card], 0);
+  const art = eventIllustration('caskwright-devilman') ?? eventIllustration('caskwright') ?? forgePlate;
+  const last = purchases.at(-1);
+  function buy(index: number) {
+    const entry = stock[index];
+    if (!entry) return;
+    setPurchases(current => {
+      const balance = CASKWRIGHT_PURSE - current.reduce((sum, card) => sum + CASKWRIGHT_GOLD[card], 0);
+      return current.includes(entry) || CASKWRIGHT_GOLD[entry] > balance ? current : [...current, entry];
+    });
+  }
+  return <SinShop merchant="sloth" skin="caskwright" title="The Caskwright" displayCards
+    greeting={last ? CASKWRIGHT_REPLIES[last] : greeting}
+    art={<ProgressiveImg className="sin-shop-source" src={art} alt="" />} gold={gold}
+    offers={stock.map(id => purchases.includes(id) ? null : { kind: 'card', id, name: getCard(id).name,
+      rarity: shopCardRarity(id), price: CASKWRIGHT_GOLD[id] })}
+    canBuy={offer => offer.price <= gold} onBuy={buy} onLeave={onClose}
+    result={last && getCard(last).name + ' bought.'}/>;
 }

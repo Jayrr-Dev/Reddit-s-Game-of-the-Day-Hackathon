@@ -14,6 +14,14 @@ Play one impact cue per landed hit in volleys, meteor showers, and multi-hit att
 
 Keep the board, frames, and decoration muted. Save strong color and motion for playable cards, valid targets, and threats. Use a clean, curved targeting arrow with an obvious endpoint. Enemy intent must be easy to see against any arena. Color reinforces meaning; icons and labels still carry it on their own.
 
+## Event UI
+
+Do not add unsolicited headings, subtitles, or explanatory panels. Short subtext on a button is welcome when it adds in-world flavor or explains the immediate action, cost, or known effect. Never spoil a hidden reward, outcome, requirement, or reveal. Name choices for the action the player takes in the scene, not for the loot they might receive. Keep character dialogue in dialogue bubbles.
+
+Use a typed, fading dialogue bubble when a character speaks. Give each character their own voice. Center the whole interaction for events without a character. Keep environmental events free of dialogue bubbles. Use the same option stack across comparable screens: equal widths and heights, a fixed icon column, aligned labels, and a consistent place for its second line. A missing second line must never shrink a row. Use the same layout in Story and Dev previews. Event icons are standalone art: no frame, border, or background behind them. Bold gameplay keywords in event choices, costs, and results, even when written in lowercase (for example, event and ambush). Use the existing mechanic colors for important terms such as Heal and HP.
+
+For new event gains, reuse the battle-style overlay: a brief magic circle and the actual amount gained above the scene. Use green for healing and warm red-orange for damage increases; label the number (+HP or +% Damage) so color is not the only cue. Trigger only after the effect resolves, never as a spoiler. Leave controls usable, respect reduced motion, and skip the effect if nothing was gained.
+
 ## Text is short enough to scan
 
 A card usually does one thing, sometimes two. Use consistent keywords and put exceptions or definitions in tooltips. In an event, players should be able to make the choice from color-coded options of roughly five to eight words. Put the cost and reward in or beside the option; reading the flavor text should be optional.

@@ -55,10 +55,15 @@ void test('the Sin Card Set has distinct Epic and Legendary rewards that do not 
   for (const line of Object.values(SIN_QUEST_DRAFTS)) {
     assert.deepEqual(line.map(draft => getCard(draft.card).rarity), ['epic', 'legendary']);
     for (const draft of line) {
-      assert.equal(getCard(draft.card).questOnly, true);
-      assert.ok(!getCard(draft.card).keywords.includes('unique'));
-      assert.ok(!getCard(draft.card).keywords.includes('exhaust'));
-      assert.equal(getCard(draft.card).uses, undefined);
+      const card = getCard(draft.card);
+      const utility = card.type === 'utility';
+      assert.equal(card.questOnly, true);
+      assert.ok(!card.keywords.includes('unique'));
+      assert.equal(card.keywords.includes('exhaust'), utility, draft.card);
+      assert.equal(card.uses, utility ? 1 : undefined, draft.card);
+      const rules = describeCard(draft.card).join(' ');
+      if (utility) assert.match(rules, /Uses? 1\/1/, draft.card);
+      else assert.doesNotMatch(rules, /Uses? \d+\/\d+/, draft.card);
       assert.equal(isCardInPlay(draft.card), false);
       assert.ok(!cardsOfRarity(getCard(draft.card).rarity).includes(draft.card));
       assert.ok(draft.trigger && draft.objective && draft.offer && draft.turnIn);

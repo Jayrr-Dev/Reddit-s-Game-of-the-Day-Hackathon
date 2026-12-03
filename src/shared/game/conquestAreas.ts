@@ -46,12 +46,20 @@ export const ROAMING_SLOTH_CONQUEST_VERSION = 32;
 export const TOME_SHOPS_CONQUEST_VERSION = 33;
 export const HELL_RETURN_CONQUEST_VERSION = 34;
 export const WORLD_CAPACITY_CONQUEST_VERSION = 35;
+export const CAPACITY_GOALS_CONQUEST_VERSION = 36;
+export const RUN_GEAR_QUEST_CONQUEST_VERSION = 37;
+export const INN_DRINK_CONQUEST_VERSION = 38;
+export const BLACKSMITH_EVENT_CONQUEST_VERSION = 39;
+export const HOLLOW_WATCH_CONQUEST_VERSION = 40;
+export const MATCH_GIRL_CONQUEST_VERSION = 41;
+export const BLACK_NOTE_CONQUEST_VERSION = 42;
+export const CURIO_COOLDOWN_CONQUEST_VERSION = 43;
 export const REGIONAL_SPOILS_CONQUEST_VERSION = ROAMING_SLOTH_CONQUEST_VERSION;
-export type ConquestVersion = typeof WORLD_CAPACITY_CONQUEST_VERSION | typeof HELL_RETURN_CONQUEST_VERSION | typeof TOME_SHOPS_CONQUEST_VERSION | typeof ROAMING_SLOTH_CONQUEST_VERSION | typeof PRIDE_RUSH_CONQUEST_VERSION | typeof VACANT_CITY_BOSSES_CONQUEST_VERSION | typeof GILTGATE_GRIFFON_CONQUEST_VERSION | typeof DAWNFIRE_PRIDE_CONQUEST_VERSION | typeof RED_TRAIL_CONQUEST_VERSION | typeof EMBER_HEART_CONQUEST_VERSION | typeof EVENT_RARITY_CONQUEST_VERSION | typeof BASE_UNIT_STATS_CONQUEST_VERSION | typeof ENERGY_ACCURACY_CONQUEST_VERSION | typeof REGIONAL_MOVES_CONQUEST_VERSION | typeof MOMENTUM_STACK_CONQUEST_VERSION | typeof HYBRID_FORMATION_CONQUEST_VERSION | typeof CRIMSON_BLEED_CONQUEST_VERSION | typeof CLASS_SPOILS_CONQUEST_VERSION | 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION | typeof OUTDOOR_ROUTE_CONQUEST_VERSION | typeof ELEMENTAL_HIT_CONQUEST_VERSION | typeof MAP_VISITS_CONQUEST_VERSION | typeof HELL_GIFTS_CONQUEST_VERSION | typeof GREED_REWARDS_CONQUEST_VERSION | typeof HELL_RELICS_CONQUEST_VERSION | typeof HELL_DOUBLE_POOL_CONQUEST_VERSION;
+export type ConquestVersion = typeof CURIO_COOLDOWN_CONQUEST_VERSION | typeof BLACK_NOTE_CONQUEST_VERSION | typeof MATCH_GIRL_CONQUEST_VERSION | typeof HOLLOW_WATCH_CONQUEST_VERSION | typeof BLACKSMITH_EVENT_CONQUEST_VERSION | typeof INN_DRINK_CONQUEST_VERSION | typeof RUN_GEAR_QUEST_CONQUEST_VERSION | typeof CAPACITY_GOALS_CONQUEST_VERSION | typeof WORLD_CAPACITY_CONQUEST_VERSION | typeof HELL_RETURN_CONQUEST_VERSION | typeof TOME_SHOPS_CONQUEST_VERSION | typeof ROAMING_SLOTH_CONQUEST_VERSION | typeof PRIDE_RUSH_CONQUEST_VERSION | typeof VACANT_CITY_BOSSES_CONQUEST_VERSION | typeof GILTGATE_GRIFFON_CONQUEST_VERSION | typeof DAWNFIRE_PRIDE_CONQUEST_VERSION | typeof RED_TRAIL_CONQUEST_VERSION | typeof EMBER_HEART_CONQUEST_VERSION | typeof EVENT_RARITY_CONQUEST_VERSION | typeof BASE_UNIT_STATS_CONQUEST_VERSION | typeof ENERGY_ACCURACY_CONQUEST_VERSION | typeof REGIONAL_MOVES_CONQUEST_VERSION | typeof MOMENTUM_STACK_CONQUEST_VERSION | typeof HYBRID_FORMATION_CONQUEST_VERSION | typeof CRIMSON_BLEED_CONQUEST_VERSION | typeof CLASS_SPOILS_CONQUEST_VERSION | 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION | typeof OUTDOOR_ROUTE_CONQUEST_VERSION | typeof ELEMENTAL_HIT_CONQUEST_VERSION | typeof MAP_VISITS_CONQUEST_VERSION | typeof HELL_GIFTS_CONQUEST_VERSION | typeof GREED_REWARDS_CONQUEST_VERSION | typeof HELL_RELICS_CONQUEST_VERSION | typeof HELL_DOUBLE_POOL_CONQUEST_VERSION;
 
 /** Old issued runs retain their original encounter generation. */
 export function isConquestVersion(value: unknown): value is ConquestVersion {
-  return value === WORLD_CAPACITY_CONQUEST_VERSION || value === HELL_RETURN_CONQUEST_VERSION || value === TOME_SHOPS_CONQUEST_VERSION || value === ROAMING_SLOTH_CONQUEST_VERSION || value === PRIDE_RUSH_CONQUEST_VERSION || value === VACANT_CITY_BOSSES_CONQUEST_VERSION || value === GILTGATE_GRIFFON_CONQUEST_VERSION || value === DAWNFIRE_PRIDE_CONQUEST_VERSION || value === RED_TRAIL_CONQUEST_VERSION || value === EMBER_HEART_CONQUEST_VERSION || value === EVENT_RARITY_CONQUEST_VERSION || value === BASE_UNIT_STATS_CONQUEST_VERSION || value === ENERGY_ACCURACY_CONQUEST_VERSION || value === REGIONAL_MOVES_CONQUEST_VERSION || value === MOMENTUM_STACK_CONQUEST_VERSION || value === HYBRID_FORMATION_CONQUEST_VERSION || value === CRIMSON_BLEED_CONQUEST_VERSION || value === CLASS_SPOILS_CONQUEST_VERSION || value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION || value === OUTDOOR_ROUTE_CONQUEST_VERSION || value === ELEMENTAL_HIT_CONQUEST_VERSION || value === MAP_VISITS_CONQUEST_VERSION || value === HELL_GIFTS_CONQUEST_VERSION || value === GREED_REWARDS_CONQUEST_VERSION || value === HELL_RELICS_CONQUEST_VERSION || value === HELL_DOUBLE_POOL_CONQUEST_VERSION;
+  return value === CURIO_COOLDOWN_CONQUEST_VERSION || value === BLACK_NOTE_CONQUEST_VERSION || value === MATCH_GIRL_CONQUEST_VERSION || value === HOLLOW_WATCH_CONQUEST_VERSION || value === BLACKSMITH_EVENT_CONQUEST_VERSION || value === INN_DRINK_CONQUEST_VERSION || value === RUN_GEAR_QUEST_CONQUEST_VERSION || value === CAPACITY_GOALS_CONQUEST_VERSION || value === WORLD_CAPACITY_CONQUEST_VERSION || value === HELL_RETURN_CONQUEST_VERSION || value === TOME_SHOPS_CONQUEST_VERSION || value === ROAMING_SLOTH_CONQUEST_VERSION || value === PRIDE_RUSH_CONQUEST_VERSION || value === VACANT_CITY_BOSSES_CONQUEST_VERSION || value === GILTGATE_GRIFFON_CONQUEST_VERSION || value === DAWNFIRE_PRIDE_CONQUEST_VERSION || value === RED_TRAIL_CONQUEST_VERSION || value === EMBER_HEART_CONQUEST_VERSION || value === EVENT_RARITY_CONQUEST_VERSION || value === BASE_UNIT_STATS_CONQUEST_VERSION || value === ENERGY_ACCURACY_CONQUEST_VERSION || value === REGIONAL_MOVES_CONQUEST_VERSION || value === MOMENTUM_STACK_CONQUEST_VERSION || value === HYBRID_FORMATION_CONQUEST_VERSION || value === CRIMSON_BLEED_CONQUEST_VERSION || value === CLASS_SPOILS_CONQUEST_VERSION || value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION || value === OUTDOOR_ROUTE_CONQUEST_VERSION || value === ELEMENTAL_HIT_CONQUEST_VERSION || value === MAP_VISITS_CONQUEST_VERSION || value === HELL_GIFTS_CONQUEST_VERSION || value === GREED_REWARDS_CONQUEST_VERSION || value === HELL_RELICS_CONQUEST_VERSION || value === HELL_DOUBLE_POOL_CONQUEST_VERSION;
 }
 export const PURGATORY_ARENA_TITLE = 'The End of the World';
 export const PURGATORY_ARENA_LORE = 'Ash lies undisturbed beyond the gate. The road is still visible beneath it.';
@@ -467,24 +475,24 @@ function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, op
   });
 }
 
-export type RoomEvent = { title: string; detail: string; heal?: number; reward?: 'horde' | 'elite'; fixedCard?: CardId; scene?: 'frostbound-benny'; secret?: true; greed?: true; vaultKey?: true };
+export type RoomEvent = { title: string; detail: string; heal?: number; reward?: 'horde' | 'elite'; fixedCard?: CardId; scene?: 'frostbound-benny' | 'benny-in-the-well' | 'hollow-watch' | 'little-match-girl'; secret?: true; greed?: true; vaultKey?: true };
 
 export const ROOM_EVENTS: readonly RoomEvent[] = [
   { title: 'Abandoned Infirmary', detail: 'A sealed flask survived the looting.', heal: 0.12 },
-  { title: 'Quartermaster’s Cache', detail: 'Someone left a card inside a false-bottom crate.', reward: 'horde' },
+  { title: 'Quartermaster’s Cache', detail: 'The bottom of an old crate sounds hollow.', reward: 'horde' },
   { title: 'Cold Hearth', detail: 'The last occupants left in a hurry. Nothing remains but ash.' },
-  { title: 'Forgotten Shrine', detail: 'The candles are still warm. There is enough balm for your wounds.', heal: 0.08 },
+  { title: 'Forgotten Shrine', detail: 'The candles are still warm, though no one is here.', heal: 0.08 },
   { title: 'Marked Door', detail: 'Six names have been scratched away. A seventh was never written.' },
 ];
 
 export const ROOM_SECRET_EVENTS: readonly RoomEvent[] = [
-  { title: 'Hidden Reliquary', detail: 'A loose stone conceals a sealed card.', reward: 'elite', secret: true },
+  { title: 'Hidden Reliquary', detail: 'A loose stone shifts beneath your fingers.', reward: 'elite', secret: true },
   { title: 'The Buried Spring', detail: 'The water beneath the floor is still warm.', heal: 0.25, secret: true },
 ];
 
 export const VILLAGE_EVENTS: readonly RoomEvent[] = [
-  { title: 'Wayside Inn', detail: 'The innkeeper left a tonic beside the cold hearth.', heal: 0.08 },
-  { title: 'Blacksmith', detail: 'A card lies hidden beneath the forge bellows.', reward: 'horde' },
+  { title: 'Wayside Inn', detail: 'A kettle ticks softly beside the cold hearth.', heal: 0.08 },
+  { title: 'Blacksmith', detail: 'Something catches the light beneath the forge bellows.', reward: 'horde' },
   { title: 'Village Shrine', detail: 'Every candle bears the same name. Someone has scratched it off the altar.' },
 ];
 

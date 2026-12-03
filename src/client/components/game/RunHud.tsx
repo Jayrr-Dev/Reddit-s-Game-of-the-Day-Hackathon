@@ -13,15 +13,15 @@ import portrait from '../../assets/table/portrait.webp';
 import './runHud.css';
 
 /** Shows region, progress through it, HP, deck and score. */
-export const RunHud = ({ run, onOpenCharacter, onOpenProfile, onReturnFromEndless, onOpenWorldMap, onOpenRegionMap, mapToolsRef, onMainMenu, onMapBack, mapBackLabel = 'Back', location }: {
-  run: RunState; onOpenCharacter: () => void; onOpenProfile?: () => void; onReturnFromEndless?: () => void;
+export const RunHud = ({ run, onOpenCharacter, onOpenProfile, onReturnFromEndless, onOpenWorldMap, onOpenRegionMap, mapToolsRef, onMainMenu, onMapBack, mapBackLabel = 'Back', location, inert }:  {
+  run: RunState; inert?: boolean; onOpenCharacter: () => void; onOpenProfile?: () => void; onReturnFromEndless?: () => void;
   onMainMenu?: (() => void) | undefined; onMapBack?: () => void; mapBackLabel?: string; location?: string | undefined;
   onOpenWorldMap?: () => void; onOpenRegionMap?: () => void; mapToolsRef?: (el: HTMLSpanElement | null) => void;
 }) => {
   const stepInRegion = ((run.stop - 1) % STOPS_PER_REGION) + 1;
   const hp = run.phase.kind === 'combat' ? run.phase.combat.player.hp : run.hp;
   return (
-    <header className="run-hud flex w-full items-center justify-between gap-2 border-b border-edge px-3 py-1 text-xs">
+    <header inert={inert} className="run-hud flex w-full items-center justify-between gap-2 border-b border-edge px-3 py-1 text-xs">
       <div className="run-hud-location flex min-w-0 items-center gap-2">
         {onMapBack && <button type="button" className="run-hud-back" aria-label={mapBackLabel} title={mapBackLabel} onClick={onMapBack}><Glyph name="back" /></button>}
         <span className="truncate font-display text-sm font-bold text-accent">

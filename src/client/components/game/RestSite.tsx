@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { getCard } from '../../../shared/game/cards';
-import type { RunAction, RunState } from '../../../shared/game/run';
-import { restHealPercent, restStashDeckFloor, restStashCapacity } from '../../../shared/game/restSites';
+import { INN_DRINK_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { campfireStashEndsVisit, type RunAction, type RunState } from '../../../shared/game/run';
+import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, INN_OPTION_DETAILS, restHealPercent, restStashDeckFloor, restStashCapacity } from '../../../shared/game/restSites';
 import { CampfireIllustration } from './CampfireIllustration';
-import { CardView } from './CardView';
 import { EncounterChoice, EncounterScene } from './EncounterScene';
 import { useWaysideInnAudio } from '../../lib/mapAudio';
 import { InnIllustration } from './VillageInterior';
+import { EventGainOverlay } from './EventGainOverlay';
+import { RestStashDialog } from './RestStashDialog';
+import { RestSiteChoiceIcon } from './RestSiteChoiceIcon';
 import './restSite.css';
 
 type RestSiteProps = { run: RunState; onAction: (action: RunAction) => void };
@@ -14,7 +16,7 @@ type RestSiteProps = { run: RunState; onAction: (action: RunAction) => void };
 /** The map pause before a boss, at a roadside campfire, or at the Wayside Inn. */
 export function RestSite({ run, onAction }: RestSiteProps) {
   const [editing, setEditing] = useState(false);
-  const [selected, setSelected] = useState<number[]>([]);
+  const [restStartHp, setRestStartHp] = useState<number>();
   const { area, phase } = run;
   useWaysideInnAudio(Boolean(area && phase.kind === 'rest-site' && phase.style === 'inn'));
   if (!area || phase.kind !== 'rest-site') return null;
@@ -25,40 +27,28 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const capacity = Math.max(0, Math.min(run.deck.length - deckFloor, stashLimit));
   const heal = restHealPercent(run, style);
   const art = inn ? <InnIllustration /> : <CampfireIllustration />;
-  const toggleCard = (index: number) => setSelected(previous => previous.includes(index)
-    ? previous.filter(card => card !== index) : previous.length < capacity ? [...previous, index] : previous);
-  return <EncounterScene title={outcome?.title ?? (inn ? 'Wayside Inn' : 'Campfire')} kicker="Rest site" art={art}
-    description={outcome?.detail ?? (resume ? 'Choose one action before leaving.' : 'A last chance to prepare before the boss.')}
+  const healed = outcome?.title === 'Rested' && restStartHp !== undefined ? Math.max(0, run.hp - restStartHp) : 0;
+  return <><EncounterScene title={outcome?.title ?? (inn ? 'Wayside Inn' : 'Campfire')} kicker="" plainHeading={!inn} art={art} offerCard={outcome?.cardOffer} {...(!outcome && { choiceLayout: 'stack' as const })}
+    description={(outcome?.title === 'Rested' ? 'The fire has done its work.' : outcome?.detail) ?? (inn ? 'A fire burns inside the wayside inn.' : CAMPFIRE_FLAVOR)}
     result={!outcome && returned ? (returned === 1 ? '1 stashed card returned' : returned + ' stashed cards returned') : undefined}>
-    {outcome ? (outcome.cardOffer ? <>
-      <div className="encounter-reward-card"><CardView cardId={outcome.cardOffer} size="offer" isPreview /></div>
-      <div className="encounter-card-actions">
+    {outcome ? (outcome.cardOffer ? <div className="encounter-card-actions">
         <EncounterChoice label="Take card" onClick={() => onAction({ type: 'restSite', choice: 'takeCard' })} />
         <EncounterChoice label="Skip" onClick={() => onAction({ type: 'restSite', choice: 'leaveCard' })} />
-      </div>
-    </> : <EncounterChoice label={resume ? 'Return to map' : 'Face boss'} autoFocus onClick={() => onAction({ type: 'restSite', choice: 'continue' })} />)
-      : editing ? <div className="rest-site-stash">
-        <strong>Stash {selected.length}/{stashLimit}</strong>
-        <small>Returns at the next rest site. Keep at least {deckFloor} {deckFloor === 1 ? 'card' : 'cards'} in your deck.</small>
-        <ul aria-label="Cards available to stash">
-          {run.deck.map((id, index) => {
-            const chosen = selected.includes(index);
-            const imbues = run.deckImbues?.[index]?.length ?? 0;
-            return <li key={id + ':' + index}><button type="button" aria-pressed={chosen}
-              disabled={!chosen && selected.length >= capacity} onClick={() => toggleCard(index)}>
-              {getCard(id).name}{imbues > 0 && <small>{imbues} {imbues === 1 ? 'Imbue' : 'Imbues'}</small>}
-            </button></li>;
-          })}
-        </ul>
-        <div className="encounter-card-actions">
-          <EncounterChoice label="Back" onClick={() => { setEditing(false); setSelected([]); }} />
-          <EncounterChoice label="Confirm stash" disabled={!selected.length} onClick={() => onAction({ type: 'restSite', choice: 'stash', indices: selected })} />
-        </div>
-      </div> : <>
-        <EncounterChoice label="Rest" detail={'Heal ' + heal + '% of max HP'} onClick={() => onAction({ type: 'restSite', choice: 'rest' })} />
-        <EncounterChoice label="Explore" detail="Find an event or risk an ambush" onClick={() => onAction({ type: 'restSite', choice: 'explore', curatedEvents:true })} />
-        <EncounterChoice label="Manage stash" detail={capacity ? 'Put aside up to ' + capacity + (capacity === 1 ? ' card' : ' cards')
+    </div> : <EncounterChoice label={resume ? 'Return to map' : 'Face boss'} autoFocus onClick={() => onAction({ type: 'restSite', choice: 'continue' })} />)
+      : <>
+        <EncounterChoice label="Rest" icon={<RestSiteChoiceIcon choice="rest" />} detail={'Heal ' + heal + '% of max HP'} onClick={() => { setRestStartHp(run.hp); onAction({ type: 'restSite', choice: 'rest' }); }} />
+        <EncounterChoice label="Explore" icon={<RestSiteChoiceIcon choice="explore" />} detail={inn ? INN_OPTION_DETAILS.explore : CAMPFIRE_EXPLORE_FLAVOR} onClick={() => onAction({ type: 'restSite', choice: 'explore', curatedEvents:true })} />
+        {inn && (run.conquestVersion ?? 0) >= INN_DRINK_CONQUEST_VERSION &&
+          <EncounterChoice label="Drink" detail={INN_OPTION_DETAILS.drink} onClick={() => onAction({ type: 'restSite', choice: 'drink' })}/>}
+        <EncounterChoice label="Manage stash" icon={<RestSiteChoiceIcon choice="stash" />} detail={capacity ? inn ? INN_OPTION_DETAILS.stash : 'Put aside up to ' + capacity + (capacity === 1 ? ' card' : ' cards')
           : 'Keep at least ' + deckFloor + (deckFloor === 1 ? ' card in your deck' : ' cards in your deck')} disabled={!capacity} onClick={() => setEditing(true)} />
       </>}
-  </EncounterScene>;
+  </EncounterScene>
+  {healed > 0 && <EventGainOverlay kind="heal" amount={healed}/>}
+  {editing && !outcome && <RestStashDialog deck={run.deck} capacity={capacity} endsVisit={campfireStashEndsVisit(run)} {...(run.deckImbues && { imbues: run.deckImbues })}
+    onCancel={() => setEditing(false)} onConfirm={indices => {
+      setEditing(false);
+      onAction({ type: 'restSite', choice: 'stash', indices });
+    }}/>}
+  </>;
 }

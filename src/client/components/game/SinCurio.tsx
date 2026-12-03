@@ -1,3 +1,6 @@
+import { BLACKSMITH_EVENT_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { BlacksmithEvent } from './BlacksmithEvent';
+import { BLACKSMITH_GREETING, SIN_SHOP_GREETINGS } from '../../../shared/game/sinShopDialogue';
 import { getItem } from '../../../shared/game/items';
 import { useEffect, useRef, useState } from 'react';
 import { canBuySinCurio, imbueBoxTargets, sinCurioGold, type RunAction, type RunState } from '../../../shared/game/run';
@@ -48,6 +51,7 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   if (phase.kind !== 'sin-curio') return null;
   const scene = SIN_SCENES[phase.sin];
   const smith = phase.blacksmith;
+  if (smith && (run.conquestVersion ?? 0) >= BLACKSMITH_EVENT_CONQUEST_VERSION) return <BlacksmithEvent run={run} onAction={onAction}/>;
   const merchant = smith ? 'sloth' : sinMerchant(phase.sin);
   const leave = () => onAction({ type: 'sinCurioExit' });
   if (!merchant) return <EncounterScene title={scene.name} kicker="Sin curio" art={<SinRoomArt sin={phase.sin}/>}>
@@ -56,6 +60,7 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   const roaming = !smith && merchant === 'sloth';
   return <SinShop merchant={merchant}
     title={smith ? 'Blacksmith' : scene.name}
+    greeting={smith ? BLACKSMITH_GREETING : SIN_SHOP_GREETINGS[merchant]}
     smith={!!smith} roaming={roaming} art={smith ? <EncounterImage src={forge}/> : <SinRoomArt sin={phase.sin} roaming={roaming}/>}
     offers={phase.offers} gold={phase.offers.length ? sinCurioGold(run) : undefined}
     result={smith?.revealed ? 'Revealed: ' + getCard(smith.revealed).name : smith?.applied ? 'Imbued: ' + getCard(smith.applied).name : phase.worldPurchase ? 'Bought: ' + getItem(phase.worldPurchase).name : undefined}

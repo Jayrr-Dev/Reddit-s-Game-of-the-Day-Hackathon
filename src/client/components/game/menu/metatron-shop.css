@@ -66,7 +66,10 @@
 .metatron-greeting {
   position: absolute;
   top: 37.5%;
-  left: 53%;
+  right: 57%;
+  left: auto;
+  width: max-content;
+  max-width: min(40%, 17rem);
   animation: metatron-greeting-in 380ms 170ms ease-out both;
 }
 .metatron-greeting[data-purchase] { width: max-content; max-width: min(39%, 13rem); }
@@ -88,17 +91,16 @@
 
 /* On narrow placements keep Metatron's line above the stock, not behind it. */
 @container (width < 490px) {
-  .metatron-greeting { top: 34%; left: 54%; max-width: 43%; }
-  .metatron-greeting[data-purchase] { top: 19%; max-width: 43%; }
+  .metatron-greeting { top: 34%; right: 58%; max-width: 39%; }
+  .metatron-greeting[data-purchase] { top: 24%; max-width: 39%; }
 }
 
 
 @container (max-aspect-ratio: 4/5) {
   .metatron-shop .metatron-greeting {
-    left: calc(50% - 32cqw);
-    top: 49%;
-    max-width: 64cqw;
-    text-align: center;
+    right: 59%;
+    top: 37%;
+    max-width: 38cqw;
   }
   .metatron-shop .ring-counter-frame {
     inset: 0; width: auto; aspect-ratio: auto; transform: none;

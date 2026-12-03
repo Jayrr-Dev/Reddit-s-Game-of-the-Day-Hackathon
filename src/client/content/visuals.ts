@@ -88,6 +88,7 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
 // --- KEYWORDS ---
 /** Each keyword's icon (its words come from KEYWORD_INFO). */
 export const KEYWORD_LOOK: Record<CardKeyword, Look> = {
+  opening: { glyph: 'book', toneClass: 'text-accent' },
   hold: { glyph: 'padlock', toneClass: 'text-accent' },
   lasting: { glyph: 'hourglass', toneClass: 'text-magic' },
   wait: { glyph: 'hourglass', toneClass: 'text-magic' },

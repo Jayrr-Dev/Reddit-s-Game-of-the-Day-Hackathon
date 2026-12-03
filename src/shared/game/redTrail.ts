@@ -19,7 +19,7 @@ type RedTrailVisit = { visit: string } & (
 export function redTrailVisit(run: RunState): RedTrailVisit | undefined {
   const { phase, redTrail } = run;
   if ((run.conquestVersion ?? 0) < RED_TRAIL_CONQUEST_VERSION || !run.area || redTrail?.key ||
-      worldCurseFor(run.pandoraEffect)?.family !== 'Conquest' ||
+      (worldCurseFor(run.pandoraEffect)?.family !== 'Conquest' && worldCurseFor(run.matchGirlCurse)?.family !== 'Conquest') ||
       !((phase.kind === 'rest-site' && phase.style === 'inn') ||
         (phase.kind === 'sin-curio' && !phase.blacksmith))) return;
   const visit = [run.stop, run.area.site.name, run.area.battle, phase.kind,

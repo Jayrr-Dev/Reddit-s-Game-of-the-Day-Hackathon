@@ -2,6 +2,12 @@
 .dev-event-library { display:grid; gap:.9rem; padding:.35rem; }
 .dev-event-library h2 { margin:0 0 .25rem; font:750 1.28rem var(--font-display); color:var(--color-accent); }
 .dev-event-library p,.dev-event-review-bar span { color:var(--color-ink-muted); font-size:.76rem; }
+.dev-event-status-tabs { width:min(100%, 17rem); margin:.55rem 0 .4rem; }
+.dev-event-status-tabs button { min-height:2rem; cursor:pointer; }
+.dev-event-status-tabs button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
+.dev-event-region { margin-top:.8rem; padding-top:.55rem; border-top:1px solid var(--color-edge); }
+.dev-event-region h4 { display:flex; gap:.4rem; align-items:baseline; margin:0; color:var(--color-ink); font:700 .95rem var(--font-display); }
+.dev-event-region h4 small { display:inline; font-weight:400; }
 .dev-event-filters { display:flex; align-items:end; gap:.65rem; flex-wrap:wrap; margin-top:.6rem; }
 .dev-event-filters label { display:grid; gap:.23rem; font-size:.75rem; }
 .dev-event-filters input,.dev-event-filters select { padding:.35rem .55rem; color:var(--color-ink); background:var(--color-surface-raised); border:1px solid var(--color-edge); border-radius:.25rem; min-height:36px; }
@@ -65,8 +71,7 @@
 .dev-event-preview[data-event-art="forge"] .encounter-image { object-position: 66% center; }
 .dev-event-icon {
   position:absolute; z-index:2; left:.32rem; bottom:.28rem; display:grid; place-items:center;
-  width:1.8rem; aspect-ratio:1; border:1px solid currentColor; border-radius:.42rem;
-  background:linear-gradient(150deg,#412d22,#1b1418); box-shadow:0 2px 7px #10090cb0,inset 0 0 0 2px #1b1317;
+  width:1.8rem; aspect-ratio:1; background:none; border:0; filter:drop-shadow(0 1px 2px #10090c);
 }
 .dev-event-icon svg { width:74%; aspect-ratio:1; }
 @media(max-width:650px) {
@@ -90,8 +95,8 @@
 }
 .dev-event-preview:has(.event-prototype-plate) .demo-table {
   position:static; background:transparent;
-  padding-block:3.8rem clamp(.75rem, 4vh, 2.5rem);
-  justify-content:safe end;
+  padding-block:3.6rem;
+  justify-content:safe center;
 }
 .dev-event-preview:has(.event-prototype-plate) .demo-table > :not(.event-prototype-plate) { flex-shrink:0; }
 .dev-event-preview:has(.event-prototype-plate) .demo-table-heading,
@@ -112,7 +117,9 @@
 .event-prototype-result p { margin:.25rem 0 0; color:#f8e1b9; font-size:.85rem; }
 /* Wishing Well uses the same selectable rows and gold action as Hell's gifts. */
 .well-offering-panel { width:min(100%, 32rem); }
-.well-offering-panel .sin-artifact { min-height:44px; }
+.well-offering-panel .sin-artifact { min-height:3.6rem; }
+.well-offering-copy { min-width:0; }
+.well-offering-copy small { margin-top:.18rem; }
 .well-offering-panel .sin-artifact-icon { color:#edc67c; }
 .well-actions { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:.45rem; }
 .well-actions[data-single] { grid-template-columns:minmax(0, 1fr); }
@@ -132,9 +139,107 @@
 .well-outcome:not(:empty) { margin:0 0 .6rem; padding:.6rem .75rem; border-radius:.28rem; background:#211727df; }
 .well-outcome span { color:#e4ba7a; font-size:.72rem; }
 .well-outcome p { margin:.15rem 0 0; }
-.well-footer { display:flex; flex-wrap:wrap; justify-content:center; gap:.25rem .85rem; margin-top:.35rem; }
-.well-footer button { min-height:44px; padding:.25rem .45rem; color:#f7d59b; font-size:.8rem; text-shadow:0 1px 4px #080608; }
-.well-footer button:hover { text-decoration:underline; }
+
+/* Wishing Well is the visual reference: one centered interaction, art behind it. */
+.dev-event-preview:has(.event-prototype-plate) :is(.fortune-stage,.fortune-chain) {
+  padding: 3.15rem .75rem .75rem; justify-content:safe center; gap:clamp(.4rem,1.35dvh,.85rem);
+}
+.fortune-stage > .demo-table-heading { flex:none; }
+.fortune-stage > button { max-width:14rem; }
+.grumble-machines { width:min(100%,40rem); }
+.grumble-machines > ul { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.grumble-balance { margin-inline-start:auto; padding:.3rem .55rem; background:#231722e8; color:#ffdf9b; border:1px solid #90683d; border-radius:.3rem; }
+@media(max-width:590px) { .grumble-machines > ul { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.fortune-machine { display:grid; place-items:center; width:100%; }
+.fortune-machine .demo-wheel-shell { width:min(38dvh, 72vw, 20rem); margin:0; }
+.fortune-machine .demo-reels { margin:0; width:min(100%, 30rem); --demo-symbol-cell:clamp(3.75rem,16dvh,7rem); }
+.fortune-machine .demo-card-reels { --card-reel-zoom:1; --card-reel-cell:11rem; }
+.fortune-health { margin:0; font-size:.8rem; color:#f6d9a7; }
+.fortune-slip { position:relative; isolation:isolate; width:min(100%,31rem); padding:.6rem 1rem;
+  border:1px solid #b48b57; box-shadow:inset 0 0 0 2px #160f17;
+  border-radius:.29rem; background:#241927ec; color:#ffe8bf; text-align:center; }
+.well-offering-panel > .fortune-slip { margin:0 auto .75rem; }
+.well-offering-panel > .fortune-slip[data-ornate] {
+  width:100%; padding:1.15rem clamp(1.55rem, 6vw, 2.5rem); border-color:#bd955c;
+  background:linear-gradient(140deg,#2a202bf5,#211726f5);
+  box-shadow:inset 0 0 0 3px #160f17, inset 0 0 0 4px #8e71435c, 0 5px 15px #0d090b62;
+  font:600 clamp(.93rem,2.8vw,1.06rem)/1.42 var(--font-display);
+}
+.well-offering-panel > .fortune-slip[data-ornate] .fantasy-ornament { inset:4px; color:#e7b876; opacity:.85; }
+.fortune-slip p { margin:0; text-wrap:balance; }
+.fortune-slip[data-tone='loss'] { border-color:#b57766; }
+.fortune-slip[data-tone='win'] { border-color:#edbe6d; animation:fortune-gold .95s ease-out; }
+.fortune-machine[data-win] { animation:fortune-machine-win .85s ease-out; }
+.fortune-sparks { position:absolute; inset:0; pointer-events:none; color:#fff0a9; }
+.fortune-sparks i { position:absolute; bottom:30%; font-style:normal; opacity:0; animation:fortune-spark .78s ease-out both; }
+.fortune-sparks i:nth-child(1) { left:13%; --spark-x:-1.1rem; }
+.fortune-sparks i:nth-child(2) { left:30%; --spark-x:-.4rem; animation-delay:.13s; }
+.fortune-sparks i:nth-child(3) { left:54%; --spark-x:.4rem; animation-delay:.04s; }
+.fortune-sparks i:nth-child(4) { left:73%; --spark-x:.7rem; animation-delay:.17s; }
+.fortune-sparks i:nth-child(5) { left:89%; --spark-x:1rem; animation-delay:.08s; }
+@keyframes fortune-gold { 24% { box-shadow:inset 0 0 14px #ffbf5266,0 0 24px #ffb9307c; } }
+
+/* Keep the reward on the device, not in a separate dialog or taller layout. */
+.fortune-machine { isolation:isolate; }
+.fortune-machine > * { grid-area:1 / 1; }
+.fortune-machine[data-reveal] > :first-child { opacity:.27; }
+.demo-wheel .fortune-icon { color:#fbe2a6; filter:drop-shadow(0 1px 1px #22130e); }
+.demo-reel-face .fortune-icon { width:1em; height:1em; --fortune-icon-metal:#e7cb96; }
+.fortune-reveal { position:relative; z-index:1; display:grid; justify-items:center; gap:.35rem;
+  color:#ffdb83; text-shadow:0 2px 4px #221009, 0 0 1rem #381b0f; animation:fortune-reward-pop .42s cubic-bezier(.2,.7,.3,1.2) both; }
+.fortune-reveal > strong { font:900 clamp(1.12rem,4.5vw,1.85rem)/1.15 var(--font-display); letter-spacing:.04em; }
+.fortune-medallion { display:grid; place-items:center; width:4.7rem; aspect-ratio:1; border:1px solid currentColor; border-radius:50%;
+  background:radial-gradient(circle,#674121,#281b15 78%); box-shadow:0 0 1.2rem #f9bb373c,inset 0 0 0 3px #291e17; }
+.fortune-reveal[data-kind='hazard'],.fortune-reveal[data-kind='curse'] { color:#ff9f8d; }
+.fortune-reveal-card > .card-face { box-shadow:0 0 1.25rem #ffc26378; zoom:.91; }
+.fortune-coin-burst { position:absolute; left:50%; top:42%; pointer-events:none; }
+.fortune-coin-burst .fortune-icon { position:absolute; opacity:0; animation:fortune-coin-flight .72s ease-out; }
+.fortune-coin-burst .fortune-icon:nth-child(1) { --coin-x:-4.3rem; --coin-y:-3rem; }
+.fortune-coin-burst .fortune-icon:nth-child(2) { --coin-x:2.8rem; --coin-y:-4.1rem; animation-delay:.06s; }
+.fortune-coin-burst .fortune-icon:nth-child(3) { --coin-x:4.5rem; --coin-y:.75rem; animation-delay:.11s; }
+@keyframes fortune-reward-pop { from { transform:translateY(.75rem) scale(.78); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes fortune-coin-flight { 15% { opacity:1; } to { opacity:0; transform:translate(var(--coin-x),var(--coin-y)) rotate(100deg); } }
+@media(max-height:470px) { .fortune-reveal-card > .card-face { zoom:.76; } }
+@media(prefers-reduced-motion:reduce) { .fortune-reveal { animation:none; } .fortune-coin-burst { display:none; } }
+
+@keyframes fortune-machine-win { 20% { filter:drop-shadow(0 0 19px #f1bf62); } }
+@keyframes fortune-spark { 15% { opacity:1; } to { transform:translate(var(--spark-x,0),-2.4rem) scale(.45); opacity:0; } }
+.fortune-coin-pick { display:flex; flex-wrap:wrap; justify-content:center; gap:.38rem; }
+.fortune-coin-pick > button { min-height:44px; }
+.fortune-coin-pick > button[aria-pressed='true'] { outline:2px solid #edbe6d; outline-offset:-2px; }
+.fortune-coin .demo-coin-shell { width:min(23dvh, 49vw, 12rem); }
+.dire-coin-summary,.dire-coin-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; width:min(100%,26rem); margin:0; }
+.dire-coin-summary > div { padding:.4rem .45rem; border:1px solid #af814e; border-radius:.32rem; background:#241927ec; text-align:left; }
+.dire-coin-summary > div[data-side='stake'] { border-color:#976c6b; }
+.dire-coin-summary dt { font:750 .67rem var(--font-display); letter-spacing:.08em; text-transform:uppercase; color:#e7bc79; }
+.dire-coin-summary [data-side='stake'] dt { color:#ffc3b5; }
+.dire-coin-summary dd { margin:.14rem 0 0; color:#fff0cf; font:800 .94rem/1.2 var(--font-display); }
+.dire-coin-summary small,.dire-coin-stake-type { display:block; margin-top:.15rem; font:.7rem/1.2 var(--font-display); color:#e8cfa7; }
+.dire-coin-row > button { width:100%; min-width:0; }
+.fortune-chain .demo-table-heading p { max-width:42ch; margin-inline:auto; }
+.match-girl-curse-reveal {
+  display: grid; justify-items: center; gap: .2rem; width: min(100%, 25rem);
+}
+.match-girl-curse-reveal .world-curse-seal { width: clamp(2rem, 11dvh, 4rem); }
+.match-girl-curse-reveal .world-curse-effects { font-size: .75rem; }
+
+.dev-event-preview:has(.fortune-chain) .dev-event-review-bar > span,
+.dev-event-preview:has(.fortune-stage) .dev-event-review-bar > span,
+.dev-event-preview:has(.wishing-well) .dev-event-review-bar > span { display:none; }
+.dev-event-preview.wrath-quest-preview .encounter-scene { display:flex; align-items:center; justify-content:safe center; }
+.dev-event-preview.wrath-quest-preview .encounter-scene .encounter-side {
+  width:min(32rem,100%); min-width:0; min-height:auto; max-width:100%; margin:0; padding:3.4rem .8rem 1rem;
+  align-self:center; gap:.75rem;
+}
+.dev-event-preview.wrath-quest-preview .encounter-options:has(> button:nth-child(2)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.dev-event-preview.wrath-quest-preview .encounter-options > button { width:100%; min-width:0; }
+@media(max-width:415px) {
+  .fortune-machine .demo-card-reels { --card-reel-zoom:.73; --card-reel-cell:8.15rem; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .fortune-slip[data-tone='win'], .fortune-machine[data-win] { animation:none; }
+  .fortune-sparks { display:none; }
+}
 
 .hex-vault-stock { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); width:min(100%,45rem); align-items:stretch; }
 .hex-vault-stock > button { display:grid; gap:.2rem; align-content:center; }
@@ -146,3 +251,19 @@
 .dev-event-roll p { margin:.4rem 0; }
 .dev-event-roll button { min-height:36px; padding:.3rem .65rem; border:1px solid var(--color-edge); border-radius:.25rem; color:var(--color-ink); cursor:pointer; }
 .dev-event-roll button:hover { border-color:var(--color-accent); }
+
+
+.dev-event-preview .dev-event-review-bar .dev-event-host {
+  position: static;
+  gap: .4rem;
+  margin: 0;
+  pointer-events: auto;
+  color: #ffdd9a;
+  background: #1b1419dd;
+  border-radius: .25rem;
+  padding-inline: .45rem;
+}
+@media (max-width: 680px) {
+  .dev-event-preview:has(.sin-prelude) .dev-event-review-bar > span { display: none; }
+  .dev-event-preview:has(.sin-prelude) .sin-host-voice { inset-block-start: 3.7rem; }
+}

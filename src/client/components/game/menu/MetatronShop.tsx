@@ -11,6 +11,7 @@ import { SpeechBubble } from '../../ui/SpeechBubble';
 import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../../ui/TypedSpeechText';
 import { ProgressiveImg, ProgressiveSvgImage } from '../../ui/ProgressiveImage';
 import { RingCounter } from './RingCounter';
+import { ShopHeading } from './ShopChrome';
 import './metatron-shop.css';
 
 const GREETINGS = [
@@ -164,7 +165,7 @@ function ShopSpeech({ text, isReply, lastVoice, excited, onContinue, actionLabel
     return () => { window.clearTimeout(voice); window.clearTimeout(fade); window.clearTimeout(remove); stopVoice?.(); };
   }, [text, lastVoice, excited, onContinue]);
   if (hidden) return null;
-  return <SpeechBubble className="metatron-greeting" data-purchase={isReply || undefined} data-speech-leaving={leaving || undefined} aria-label={text} aria-hidden={leaving || undefined}>
+  return <SpeechBubble className="metatron-greeting" tail="right" data-purchase={isReply || undefined} data-speech-leaving={leaving || undefined} aria-label={text} aria-hidden={leaving || undefined}>
     <TypedSpeechText text={text} accessible={false} />
     {onContinue && <Button variant="menu" className="metatron-quest-continue" onClick={onContinue}>{actionLabel}</Button>}
   </SpeechBubble>;
@@ -284,12 +285,7 @@ export const MetatronShop = ({ onClose }: { onClose: () => void }) => {
     </div>
 
     <MenuBackButton onClick={onClose} disabled={buying} />
-    <header className="metatron-shop-heading w-fit self-end rounded-md bg-[#17111d]/90 px-3 py-2 text-right">
-      <h2 className="font-display text-sm font-black uppercase tracking-widest text-accent">
-        Shop
-      </h2>
-      <p className="text-xs text-ink">Metatron the Fallen Angel</p>
-    </header>
+    <ShopHeading name="Metatron the Fallen Angel" />
 
     <RingCounter onSale={greetPurchase} onReroll={greetReroll} onBuyingChange={setBuying} onEntryQuest={setEntryQuest} onQuestComplete={thankForQuest} onQuestTest={previewQuest} onQuestOffered={startQuestOffer} />
   </section>

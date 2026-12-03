@@ -1,30 +1,29 @@
-import { useEffect, useRef, useState } from 'react';
-import { CardView } from '../CardView';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Button } from '../../ui/Button';
+import { FortuneIcon } from './FortuneIcon';
+import { FortuneRewardReveal, fortuneVisual, type FortuneVisual } from './FortuneRewardReveal';
+import { EventRuleText } from '../EventRuleText';
+import { FortuneSlip } from './FortuneSlip';
+import { FORTUNE_REWARDS as prizes, FORTUNE_SECTOR, FORTUNE_PREVIEW_HP, resolveFortuneSpin, fortuneHealthAfter } from './fortuneRewards';
+import { GRID_PRIZES, GRID_STOP_TIMES, GRID_STRIP_FILL, fortuneGrid, fortuneGridPrize } from './fortuneGrid';
+import { CardArtwork, CardView } from '../CardView';
 import { getCard, type CardId } from '../../../../shared/game/cards';
 import './eventMiniGames.css';
 import { AltarSigil, CardPlacementDemo } from './CardPlacementDemo';
 
 export type EventDemo = 'wheel' | 'reels' | 'coin' | 'card-reels' | 'card-grid' | 'card-altar';
-const prizes = [
-  { name:'Gold', mark:'◉', reward:'30 demo gold', color:'#69382e' },
-  { name:'Balm', mark:'✚', reward:'a demo healing balm', color:'#71411d' },
-  { name:'Imbue Card', mark:'', reward:'a demo Imbue Card', color:'#523166' },
-  { name:'Ward', mark:'◆', reward:'a demo ward', color:'#4f315b' },
-  { name:'Key', mark:'⚿', reward:'a demo vault key', color:'#405333' },
-  { name:'Ash', mark:'✧', reward:'a handful of demo ash', color:'#522e38' },
-] as const;
 const REEL_COUNT = 3;
+type Wager = { price: number; affordable: boolean; onSpin: () => boolean; onCoins: (amount: number) => void };
+
+function spinLabel(moving: boolean, hasResult: boolean, wager?: Wager) {
+  if (moving) return 'Spinning…';
+  if (!wager) return hasResult ? 'Spin again' : 'Spin';
+  if (!wager.affordable) return 'Need ' + wager.price + ' coins';
+  return wager.price === 0 ? 'Spin free' : 'Spin · ' + wager.price + ' coins';
+}
 
 /** Choose a display-only outcome. No run RNG or saved game is consulted. */
 const samplePrize = () => Math.floor(Math.random() * prizes.length);
-
-/** The Imbue reel uses a card silhouette with an enchantment mark. */
-function ImbueMark({ transform }: { transform?: string }) {
-  return <g transform={transform} stroke="currentColor" fill="none" strokeWidth="1.35">
-    <rect x="3.5" y="1.6" width="13" height="16.8" rx="1.5"/>
-    <path d="M10 4.4c.8 3.5 1.8 4.5 5.1 5.3-3.3.8-4.3 1.8-5.1 5.3-.8-3.5-1.8-4.5-5.1-5.3 3.3-.8 4.3-1.8 5.1-5.3Z" fill="currentColor" stroke="none"/>
-  </g>;
-}
 
 const COIN_FACES = ['Heads', 'Tails'] as const;
 type CoinFace = typeof COIN_FACES[number];
@@ -81,15 +80,13 @@ function CoinFlipDemo() {
 function FortuneWheel({ angle=0 }: { angle?: number }) {
   return <div className="demo-wheel-shell" aria-hidden="true">
     <svg className="demo-wheel" viewBox="0 0 220 220" style={{transform:'rotate(' + angle + 'deg)'}}>
-      {prizes.map((prize,index) => <g key={prize.name} transform={'rotate(' + index * 60 + ' 110 110)'}>
+      {prizes.map((prize,index) => <g key={prize.name} transform={'rotate(' + index * FORTUNE_SECTOR + ' 110 110)'}>
         <path d="M110 110 L61 25.13 A98 98 0 0 1 159 25.13 Z" fill={prize.color} stroke="#edc287" strokeWidth="1.4"/>
-        {prize.mark ? <text x="110" y="49" textAnchor="middle" className="demo-wheel-mark">{prize.mark}</text>
-          : <ImbueMark transform="translate(100 30)"/>}
-        <text x="110" y="66" textAnchor="middle" className="demo-wheel-label">{prize.name}</text>
+        <FortuneIcon x={91} y={33} size={38} kind={prize.kind === 'hazard' ? 'blank' : prize.kind} />
       </g>)}
       <circle cx="110" cy="110" r="100" fill="none" stroke="#e0b570" strokeWidth="7"/>
       <circle cx="110" cy="110" r="106" fill="none" stroke="#7b4d2a" strokeWidth="2"/>
-      {prizes.map((prize,index) => <circle key={prize.name} cx="110" cy="10" r="2.5" fill="#fff0ba" transform={'rotate(' + (index*60+30) + ' 110 110)'}/>)}
+      {prizes.map((prize,index) => <circle key={prize.name} cx="110" cy="10" r="2.5" fill="#fff0ba" transform={'rotate(' + (index * FORTUNE_SECTOR + FORTUNE_SECTOR / 2) + ' 110 110)'}/>)}
       <circle cx="110" cy="110" r="15" fill="#2d2020" stroke="#dbad6a" strokeWidth="3"/>
       <path d="m110 100 2.5 7.5 7.5 2.5-7.5 2.5-2.5 7.5-2.5-7.5-7.5-2.5 7.5-2.5z" fill="#ead197"/>
     </svg>
@@ -106,12 +103,12 @@ function FortuneReels({ reels=[0,2,4], previous=reels, moving=false }: {
       const prize = prizes[value]!;
       const first = previous[index] ?? value;
       const strip = moving ? [first, ...Array.from({length:11}, (_, step) => (first + 1 + step + index) % prizes.length), value] : [value];
-      return <div className="demo-reel" key={index} data-moving={moving} data-imbue={!prize.mark && !moving || undefined}
+      return <div className="demo-reel" key={index} data-moving={moving}
         aria-label={'Reel ' + (index+1) + ': ' + (moving ? 'spinning' : prize.name)}>
         <div className="demo-symbol-strip" aria-hidden="true">{strip.map((entry,position) => {
           const item = prizes[entry]!;
-          return <div className="demo-reel-face" key={position} data-symbol-imbue={!item.mark || undefined}>
-            <strong>{item.mark || <svg viewBox="0 0 20 20" aria-hidden="true"><ImbueMark/></svg>}</strong><span>{item.name}</span>
+          return <div className="demo-reel-face" key={position} data-symbol={item.kind}>
+            <strong><FortuneIcon kind={item.kind} /></strong><span>{item.name}</span>
           </div>;
         })}</div>
       </div>;
@@ -141,74 +138,69 @@ function CardReels({values, previous=values, moving=false}: {
   </div>;
 }
 
-const GRID_SIDE = 3;
-const MIDDLE_ROW = Math.floor(GRID_SIDE / 2);
-
-/** Create three independent columns of three card positions. */
-function cardBoard(choose: (column:number, row:number) => number) {
-  return Array.from({length:GRID_SIDE}, (_, column) => Array.from({length:GRID_SIDE}, (_, row) => choose(column,row)));
-}
-
-/** The payline matches adjacent copies across the middle row only. */
-function cardGridResult(board: readonly number[][]) {
-  let matched: number | undefined;
-  let best = 2;
-  let streak = 0;
-  let last: number | undefined;
-  for (const column of board) {
-    const cardIndex = column[MIDDLE_ROW]!;
-    streak = cardIndex === last ? streak + 1 : 1;
-    if (streak > best) { best = streak; matched = cardIndex; }
-    last = cardIndex;
-  }
-  return matched === undefined ? 'No match on the middle row.'
-    : best + ' in a row! Demo prize: ' + getCard(REEL_CARDS[matched]!).name + '.';
-}
-
-/** Show the whole 3×3 board, with a visible middle-row payline. */
-function CardGridDemo({ singlePlay }: { singlePlay: boolean }) {
-  const [board,setBoard] = useState(() => cardBoard((column,row) => (column + 2 * row) % REEL_CARDS.length));
-  const [previous,setPrevious] = useState<number[][]>();
+/** Only the landing cells get a rare-or-better card; the strip shows art, not rules. */
+function CardGridDemo({ singlePlay, wager }: { singlePlay: boolean; wager?: Wager }) {
+  const helpId = useId();
+  const [helpOpen,setHelpOpen] = useState(false);
+  const [board,setBoard] = useState(() => fortuneGrid((column,row) => (column + 2 * row) % GRID_PRIZES.length));
+  const [strips,setStrips] = useState<number[][]>();
   const [moving,setMoving] = useState(false);
-  const [result,setResult] = useState('');
+  const [result,setResult] = useState<{ card?: CardId }>();
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const spin = () => {
-    if (timer.current !== undefined || (singlePlay && result)) return;
-    const next = cardBoard(samplePrize);
+
+  function spin() {
+    if (timer.current !== undefined || (singlePlay && result) || (wager && !wager.onSpin())) return;
+    const next = fortuneGrid(() => Math.floor(Math.random() * GRID_PRIZES.length));
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setPrevious(reduced ? undefined : board);
+    setStrips(reduced ? undefined : next.map((column,i) => [
+      ...board[i]!, ...Array.from({ length: GRID_STRIP_FILL }, () => Math.floor(Math.random() * GRID_PRIZES.length)), ...column,
+    ]));
     setBoard(next);
     setMoving(true);
-    setResult('');
+    setResult(undefined);
     timer.current = window.setTimeout(() => {
       timer.current = undefined;
-      setPrevious(undefined);
+      setStrips(undefined);
       setMoving(false);
-      setResult(cardGridResult(next));
-    }, reduced ? 30 : 4250);
-  };
-  return <section className="demo-table demo-grid-table" aria-label="3×3 Card Slot Machine">
-    <header className="demo-table-heading"><span>{singlePlay ? "Greed’s Gaming Hall" : "Free demo"}</span><h1>3×3 Card Slot Machine</h1>
-      <p>Match all three cards on the highlighted middle row.</p>
-    </header>
-    <div className="demo-table-actions">
-      <button type="button" onClick={spin} disabled={moving || (singlePlay && Boolean(result))}>{moving ? 'Spinning…' : result ? singlePlay ? 'Ticket used' : 'Spin again' : 'Spin 3×3'}</button>
-      <p role="status">{result || 'Prizes are for this preview only.'}</p>
-    </div>
-    <div className="demo-card-grid-scroll" tabIndex={0} aria-label="Scrollable 3 by 3 board">
-      <div className="demo-card-grid">
-        {board.map((column,index) => <div key={index} className="demo-card-grid-reel">
-          <div className="demo-card-grid-strip" data-moving={previous ? true : undefined}
-            style={{animationDuration: (3150 + 125 * index) + 'ms'}} inert>
-            {[...(previous?.[index] ?? []), ...column].map((entry,row) =>
-              <div key={row} className="demo-card-grid-cell"><CardView cardId={REEL_CARDS[entry]!} size="offer" isPreview/></div>)}
-          </div>
-        </div>)}
-        <span className="demo-card-grid-payline" aria-hidden="true"/>
+      const card = fortuneGridPrize(next);
+      setResult(card ? { card } : {});
+    }, reduced ? 30 : GRID_STOP_TIMES.at(-1)! + 80);
+  }
+
+  return <section className="demo-table event-prototype fortune-stage demo-grid-table" aria-label="3x3 Card Slot Machine">
+    <header className="demo-table-heading fortune-grid-title">
+      <h1>3×3 Card Slot Machine</h1>
+      <div className="fortune-grid-help" onKeyDown={event => {
+        if (event.key === 'Escape' && helpOpen) { event.preventDefault(); event.stopPropagation(); setHelpOpen(false); }
+      }}>
+        <button type="button" aria-label="How to play" aria-expanded={helpOpen} aria-controls={helpId}
+          onClick={() => setHelpOpen(open => !open)}>i</button>
+        {helpOpen && <p id={helpId} className="fortune-grid-help-panel">Match all three cards on the gold middle row. <EventRuleText text="Wins reveal a Rare, Epic, or Legendary Imbue."/> This demo does not add cards to your collection.</p>}
       </div>
+    </header>
+    <p className="fortune-grid-flavour">Greed oils the gears with candle wax. Something inside is hungry.</p>
+    <div className="fortune-machine fortune-grid-machine" data-reveal={!!result?.card || undefined}>
+      <div className="demo-card-grid-scroll" data-spinning={moving || undefined} aria-hidden="true">
+        <div className="demo-card-grid">
+          {board.map((column,index) => <div key={index} className="demo-card-grid-reel">
+            <div className="demo-card-grid-strip" data-moving={!!strips || undefined}
+              style={{animationDuration: GRID_STOP_TIMES[index] + 'ms'}} inert>
+              {(strips?.[index] ?? column).map((entry,row) => {
+                const card = GRID_PRIZES[entry]!;
+                return <div key={row} className="demo-card-grid-cell">
+                  <div className="fortune-grid-tile" data-tier={getCard(card).rarity}><CardArtwork cardId={card} showGlyph={false}/></div>
+                </div>;
+              })}
+            </div>
+          </div>)}
+          <span className="demo-card-grid-payline" data-match={!!result?.card || undefined}/>
+        </div>
+      </div>
+      {result?.card && <FortuneRewardReveal result={{ kind: 'card', card: result.card }} />}
     </div>
-    <p className="demo-grid-help">Gold border = middle-row payline</p>
+    {result && !result.card && <p className="fortune-grid-flavour" role="status">The cabinet swallows its grin.</p>}
+    {(!singlePlay || !result) && <Button variant="menuPrimary" disabled={moving || wager?.affordable === false} onClick={spin}><EventRuleText text={spinLabel(moving, !!result, wager)}/></Button>}
   </section>;
 }
 
@@ -219,31 +211,31 @@ export function EventDemoThumb({ kind }: { kind: EventDemo }) {
 }
 
 /** Run a free Dev-only spin, cancelling timers if this preview is closed. */
-export function EventMiniGame({ kind, singlePlay = false }: { kind: EventDemo; singlePlay?: boolean }) {
-  return kind === 'card-altar' ? <CardPlacementDemo/> : kind === 'coin' ? <CoinFlipDemo/> : kind === 'card-grid' ? <CardGridDemo singlePlay={singlePlay}/> : <SpinDemo kind={kind} singlePlay={singlePlay}/>;
+export function EventMiniGame({ kind, singlePlay = false, wager }: { kind: EventDemo; singlePlay?: boolean; wager?: Wager }) {
+  return kind === 'card-altar' ? <CardPlacementDemo/> : kind === 'coin' ? <CoinFlipDemo/> : kind === 'card-grid' ? <CardGridDemo singlePlay={singlePlay} {...(wager && { wager })}/> : <SpinDemo kind={kind} singlePlay={singlePlay} {...(wager && { wager })}/>;
 }
 
 /** Share the spin lifecycle between the wheel and the matching reels. */
-function SpinDemo({ kind, singlePlay }: { kind: 'wheel' | 'reels' | 'card-reels'; singlePlay: boolean }) {
+function SpinDemo({ kind, singlePlay, wager }: { kind: 'wheel' | 'reels' | 'card-reels'; singlePlay: boolean; wager?: Wager }) {
   const [moving,setMoving] = useState(false);
   const [angle,setAngle] = useState(0);
   const [reels,setReels] = useState([0,2,4]);
   const [previous,setPrevious] = useState(reels);
-  const [result,setResult] = useState('');
+  const [result,setResult] = useState<{ text: string; tone: 'quiet' | 'win' | 'loss'; visual?: FortuneVisual }>();
+  const [hp,setHp] = useState(FORTUNE_PREVIEW_HP);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const wheel = kind === 'wheel';
   const cardReels = kind === 'card-reels';
   const title = wheel ? 'Wheel of Fortune' : cardReels ? 'Card Slot Machine' : 'Three-Reel Slot Machine';
   const spin = () => {
-    if (timer.current !== undefined || (singlePlay && result)) return;
-    setResult('');
+    if (timer.current !== undefined || (singlePlay && result) || hp === 0 || (wager && !wager.onSpin())) return;
+    setResult(undefined);
     setMoving(true);
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const values = Array.from({length:wheel ? 1 : REEL_COUNT}, samplePrize);
-    const prize = prizes[values[0]!]!;
     if (wheel) {
-      const target = (360 - values[0]! * 60) % 360;
+      const target = (360 - values[0]! * FORTUNE_SECTOR) % 360;
       setAngle(current => current + 1800 + (360 + target - current % 360) % 360);
     } else {
       setPrevious(reels);
@@ -252,27 +244,30 @@ function SpinDemo({ kind, singlePlay }: { kind: 'wheel' | 'reels' | 'card-reels'
     timer.current = window.setTimeout(() => {
       timer.current = undefined;
       setMoving(false);
-      const matches = new Set(values).size;
-      const imbueMatch = values.filter(value => !prizes[value]!.mark).length >= 2;
-      const pair = values.find(value => values.filter(candidate => candidate === value).length >= 2);
-      setResult(cardReels
-        ? pair === undefined ? 'No matching cards this time.'
-          : (matches === 1 ? 'Three of a kind! ' : 'A pair! ') + 'Demo prize: ' + getCard(REEL_CARDS[pair]!).name + '.'
-        : wheel ? 'You won ' + prize.reward + '.' : imbueMatch ? 'Imbue Card match. You won a demo Imbue Card!' : matches === 1
-        ? 'Three of a kind. You won a demo treasure chest!' : matches === 2
-          ? 'A pair. You won 15 demo gold!' : 'No match this time.');
+      if (cardReels) {
+        const pair = values.find(value => values.filter(candidate => candidate === value).length >= 2);
+        setResult(pair === undefined ? { tone: 'quiet', text: 'The cards turn their backs.' }
+          : { tone: 'win', text: getCard(REEL_CARDS[pair]!).name + ' falls into your hand.', visual: { kind: 'card', card: REEL_CARDS[pair]! } });
+        return;
+      }
+      const reward = resolveFortuneSpin(wheel ? 'wheel' : 'reels', values);
+      setHp(current => fortuneHealthAfter(current, reward));
+      if (reward?.kind === 'gold') wager?.onCoins(wheel ? reward.wheelAmount : reward.amount);
+      const tone = !reward ? 'quiet' : reward.kind === 'hazard' || reward.kind === 'curse' ? 'loss' : 'win';
+      setResult({ tone, text: reward?.fortune ?? 'The house keeps its silence.', ...(reward && { visual: fortuneVisual(reward, wheel, hp) }) });
     },reduced ? 30 : wheel ? 4450 : cardReels ? 3650 : 2750);
   };
-  return <section className="demo-table" aria-label={title}>
-    <header className="demo-table-heading">
-      <span>{singlePlay ? "Greed’s Gaming Hall" : "Free demo"}</span>
-      <h1>{title}</h1>
-      <p>{wheel ? 'Spin the wheel and see where the pointer lands.' : cardReels ? 'Match two or three cards to win a demo copy.' : 'Match two or three symbols to win a demo prize.'}</p>
-    </header>
-    {wheel ? <FortuneWheel angle={angle}/> : cardReels ? <CardReels values={reels} previous={previous} moving={moving}/> : <FortuneReels reels={reels} previous={previous} moving={moving}/>}
-    <div className="demo-table-actions">
-      <button type="button" onClick={spin} disabled={moving || (singlePlay && Boolean(result))}>{moving ? 'Spinning…' : result ? singlePlay ? 'Ticket used' : 'Spin again' : wheel ? singlePlay ? 'Spin the wheel' : 'Spin free' : 'Spin reels'}</button>
-      <p role="status">{result || 'Prizes are for this preview only.'}</p>
+  return <section className="demo-table event-prototype fortune-stage" aria-label={title} data-game={kind}>
+    <header className="demo-table-heading"><h1>{title}</h1></header>
+    {kind === 'reels' && <p className="fortune-health" aria-label={'Preview health: ' + hp + ' of ' + FORTUNE_PREVIEW_HP}><EventRuleText text={hp + ' / ' + FORTUNE_PREVIEW_HP + ' HP'}/></p>}
+    <div className="fortune-machine" data-reveal={!!result?.visual || undefined} data-win={result?.tone === 'win' || undefined}>
+      {wheel ? <FortuneWheel angle={angle}/> : cardReels
+        ? <CardReels values={reels} previous={previous} moving={moving}/>
+        : <FortuneReels reels={reels} previous={previous} moving={moving}/>}
+      {result?.visual && <FortuneRewardReveal result={result.visual} />}
     </div>
+    {result && <FortuneSlip text={result.text} tone={result.tone}/>}
+    {(!singlePlay || !result) && hp > 0 &&
+      <Button variant="menuPrimary" onClick={spin} disabled={moving || wager?.affordable === false}><EventRuleText text={spinLabel(moving, !!result, wager)}/></Button>}
   </section>;
 }

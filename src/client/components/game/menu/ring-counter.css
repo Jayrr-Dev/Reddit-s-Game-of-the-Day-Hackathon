@@ -13,7 +13,7 @@
   color: #ffda8d; font-size: clamp(1.05rem, 2.8cqw, 1.38rem); font-weight: 800;
   text-shadow: 0 1px 4px #140b0b;
 }
-.ring-counter .ring-counter-gold .profile-gold-icon { width: 1.2em; height: 1.2em; }
+.ring-counter .ring-counter-gold .profile-gold-icon, .shop-chrome-gold .profile-gold-icon { width: 1.2em; height: 1.2em; }
 .ring-counter .profile-gold-icon { width: .9rem; height: .9rem; flex-shrink: 0; }
 /* Anchor notices to the real shelf height rather than guessing from the item art. */
 .ring-counter-shelf { position: absolute; inset: auto 10% 8%; }

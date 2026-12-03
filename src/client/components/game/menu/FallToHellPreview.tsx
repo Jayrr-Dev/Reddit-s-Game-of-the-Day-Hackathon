@@ -3,7 +3,7 @@ import { getCard, type CardId } from '../../../../shared/game/cards';
 import { Button } from '../../ui/Button';
 import { FallToHellScene } from '../BossRecoveryPicker';
 
-const sample = ['ruin', 'keenEdge', 'emberRune', 'wardingBolt', 'darkCloak'] as const;
+const sample = ['ruin', 'keenEdge', 'emberRune', 'wardingBolt', 'thornMail'] as const;
 
 /** The preview exercises the live picker without granting a real Album card. */
 export function FallToHellPreview({ onClose }: { onClose: () => void }) {

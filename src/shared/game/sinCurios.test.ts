@@ -131,7 +131,7 @@ void test('Pride, Lust and Gluttony stock only their assigned goods without chan
   for (const sin of ['pride', 'lust', 'gluttony'] as const) {
     assert.deepEqual(rollSinCurioStock(sin, 500, 1, true, false), []);
     for (let index = 0; index < 30; index++) {
-      const offers = rollSinCurioStock(sin, 500, hashSeed(sin + ':' + index));
+      const offers = rollSinCurioStock(sin, 500, hashSeed(sin + ':' + index)).slice(0, 5);
       assert.equal(offers.length, 5);
       assert.equal(new Set(offers.map(offer => offer.id)).size, 5);
       assert.ok(offers.some(offer => offer.kind === 'item' && offer.slot === 'amulet'));
@@ -154,7 +154,7 @@ void test('Pride, Lust and Gluttony stock only their assigned goods without chan
 void test('Pride reflects the current deck rather than always rolling a fixed weapon mix', () => {
   const seed = hashSeed('pride:equipment-test');
   const onOffer = (deck: Parameters<typeof rollSinCurioStock>[5]) =>
-    rollSinCurioStock('pride', 500, seed, true, true, deck).flatMap(offer =>
+    rollSinCurioStock('pride', 500, seed, true, true, deck).slice(0, 5).flatMap(offer =>
       offer.kind === 'card' ? [getCard(offer.id).type] : []);
   const ranged = 'arrowShot';
   const melee = 'backhand';
@@ -164,6 +164,42 @@ void test('Pride reflects the current deck rather than always rolling a fixed we
   assert.deepEqual(onOffer([ranged, ranged, melee]), ['melee', 'range', 'range']);
   assert.deepEqual(onOffer([ranged]), ['range', 'range', 'range']);
 });
+void test('Pride adds five distinct Movement cards after the unchanged gear and weapon shelf', () => {
+  for (let index = 0; index < 40; index++) {
+    const seed = hashSeed('pride-movement:' + index);
+    const stock = (excluded = [] as Parameters<typeof rollSinCurioStock>[7]) =>
+      rollSinCurioStock('pride', 500, seed, true, true, ['backhand', 'arrowShot'], undefined, excluded);
+    const offers = stock();
+    assert.equal(offers.length, 10);
+    assert.deepEqual(offers, stock());
+    const movement = offers.slice(5);
+    const ids = movement.flatMap(offer => offer.kind === 'card' ? [offer.id] : []);
+    assert.equal(ids.length, 5);
+    assert.equal(new Set(ids).size, 5);
+    assert.ok(ids.every(id => getCard(id).type === 'movement' && getCard(id).rarity !== 'basic' && !getCard(id).trainingOnly));
+    const rerolled = stock(ids);
+    assert.deepEqual(rerolled.slice(0, 5), offers.slice(0, 5));
+    assert.ok(rerolled.slice(5).every(offer => !movement.some(previous => previous.id === offer.id)));
+  }
+});
+
+void test('buying from Pride’s Movement shelf leaves existing stock untouched', () => {
+  const start = createRun('pride-movement-buy', undefined, 0, 0, [], undefined, 1, undefined, false, LOCAL_CURIO_CONQUEST_VERSION);
+  const offers = rollSinCurioStock('pride', 0, 17);
+  const picked = offers[5]!;
+  assert.equal(picked.kind, 'card');
+  const state: RunState = { ...start, goldVictories: Array.from({ length: 15 }, (_, i) => ({ stop: i + 1, encounter: 'champion' as const })),
+    phase: { kind: 'sin-curio', sin: 'pride', offers, explored: 1, visited: [0] } };
+  const action = { type: 'sinCurioBuy', index: 5 } as const;
+  assert.ok(isRunAction(action));
+  const bought = runReducer(state, action);
+  assert.equal(bought.deck.at(-1), picked.id);
+  assert.equal(sinCurioGold(bought), sinCurioGold(state) - picked.price);
+  assert.equal(bought.phase.kind, 'sin-curio');
+  assert.deepEqual(bought.phase.offers.slice(0, 5), offers.slice(0, 5));
+  assert.equal(runReducer(bought, action), bought);
+});
+
 void test('only designated Sin shops roll rare world items and never change their offer count', () => {
   const expected = { sloth: 'hex-box', greed: 'realm-apple', envy: 'tome-of-regret', gluttony: 'metatrons-apple' } as const;
   for (const merchant of ['greed', 'sloth', 'envy', 'gluttony', 'lust', 'pride'] as const) {
@@ -238,8 +274,17 @@ void test('Envy and Lust quest rewards match their affliction themes', () => {
 });
 
 
-void test('Sin quest rewards do not limit the number of plays per fight', () => {
+void test('only Utility Sin quest rewards limit plays per fight', () => {
+  const limited = [];
   for (const line of Object.values(SIN_QUEST_DRAFTS)) {
-    for (const { card } of line) assert.equal(usesOf(card), null);
+    for (const { card } of line) {
+      if (getCard(card).type === 'utility') {
+        assert.equal(usesOf(card), 1);
+        limited.push(card);
+      } else {
+        assert.equal(usesOf(card), null);
+      }
+    }
   }
+  assert.equal(limited.length, 2);
 });

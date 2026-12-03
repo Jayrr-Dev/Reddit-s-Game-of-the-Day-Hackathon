@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EventRuleText } from '../EventRuleText';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 import gildedVault from '../../../assets/terrain/boss/secret/gilded-vault.webp';
 import reliquary from '../../../assets/terrain/event-unclaimed-reliquary.webp';
@@ -21,7 +22,7 @@ export function MysteriousKeyDemo({ onClose }: DemoProps) {
   const [index, setIndex] = useState<number>();
   const [stage, setStage] = useState<'find' | 'carry' | 'lock' | 'opened'>('find');
   const key = index === undefined ? undefined : bossKeys[index];
-  return <section className="demo-table event-prototype" aria-label="Mysterious Key">
+  return <section className="demo-table event-prototype fortune-stage mysterious-key-stage" aria-label="Mysterious Key">
     <header className="demo-table-heading">
       <span>Playable prototype</span><h1>Mysterious Key</h1>
       <p>A heavy iron key lies in the dust. Its teeth are still warm.</p>
@@ -31,7 +32,7 @@ export function MysteriousKeyDemo({ onClose }: DemoProps) {
       : stage === 'find' ? eventIllustration('mysterious-key') ?? ruins : road} alt="" />
     {stage !== 'find' && <div className="event-prototype-result" role="status">
       <strong>{stage === 'opened' ? 'The gate opens' : stage === 'lock' ? 'An unmarked gate' : 'Mysterious Key found'}</strong>
-      <p>{stage === 'opened' && key ? 'The path to ' + key.boss + ' in ' + key.region + ' is open.'
+      <p>{stage === 'opened' && key ? 'Beyond the gate, you hear something stir.'
         : stage === 'lock' ? 'The key fits a lock in the gate.' : 'There is no mark to say who it belonged to.'}</p>
     </div>}
     <div className="event-prototype-actions">
@@ -86,7 +87,7 @@ export function HexVaultKeyDemo({ onClose }: DemoProps) {
     {stage === 'vault' && <>
       <div className="event-prototype-result" role="status">
         <strong>{purchased ? `${purchased} added to demo inventory` : 'The Hidden Vault'}</strong>
-        <p>Demo HP: {hp} / {maxHp}{purchased ? ' · Purchase used' : ' · One purchase available'}</p>
+        <p><EventRuleText text={'Demo HP: ' + hp + ' / ' + maxHp}/>{purchased ? ' · Purchase used' : ' · One purchase available'}</p>
       </div>
       <div className="event-prototype-choices hex-vault-stock">
         {vaultStock.map(item => {
@@ -95,8 +96,8 @@ export function HexVaultKeyDemo({ onClose }: DemoProps) {
             if (purchased || hp <= cost) return;
             setHp(hp - cost); setPurchased(item.name);
           }}>
-            <strong>{item.name}</strong><small>{item.detail}</small>
-            <span>{item.percent}% max HP ({cost} HP){hp <= cost && !purchased ? ' · Not enough HP' : ''}</span>
+            <strong>{item.name}</strong><small><EventRuleText text={item.detail}/></small>
+            <span><EventRuleText text={item.percent + '% max HP (' + cost + ' HP)'}/>{hp <= cost && !purchased ? ' · Not enough HP' : ''}</span>
           </button>;
         })}
       </div>
@@ -104,7 +105,7 @@ export function HexVaultKeyDemo({ onClose }: DemoProps) {
     <div className="event-prototype-actions">
       {stage === 'key' && <button type="button" onClick={() => {
         setDoor(Math.floor(Math.random() * curios.length)); setStage('curio');
-      }}>Take key and enter next region</button>}
+      }}>Pocket the key</button>}
       {stage === 'door' && <button type="button" onClick={() => setStage('vault')}>Try the key</button>}
       {stage !== 'key' && <button type="button" onClick={reset}>Reset demo</button>}
       <button type="button" onClick={onClose}>Leave</button>

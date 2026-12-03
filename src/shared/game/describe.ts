@@ -2,6 +2,7 @@ import { assignRangedHome, canHoldBackline } from './battlefield.ts';
 import { movesForHeroPhase } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
+import { placedBombOf } from './bombCards.ts';
 import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, iceWardGuard } from './fieldObjects.ts';
 // ===================================================================
 // DESCRIPTIONS
@@ -439,6 +440,7 @@ export const describeCardEffect = (
 ): string => {
   const isMelee = !cardDef.reach;
   switch (effect.kind) {
+    case 'killLowerHp': return 'Kill if foe HP is below yours.';
     case 'cursePenalty': return STATUS_INFO[effect.curse].label + ' ' + scaledCursePenalty(effect.amount, attacker) + '%' + areaWord(effect.target);
     case 'damage': {
       // In hand (no target) only the villain's own buffs count; Weaken
@@ -547,8 +549,8 @@ export const describeCardEffect = (
     case 'amplify':
       return amplifyLabel(effect.factor, STATUS_INFO[effect.status].label) + areaWord(effect.target, isMelee);
     case 'imbue':
-      return effect.gift.kind === 'keyword' && effect.gift.keyword === 'remove' && cardDef.type === 'imbue'
-        ? 'Imbue: Remove' : imbueTag(effect.gift);
+      return effect.gift.kind === 'keyword' && (effect.gift.keyword === 'remove' || effect.gift.keyword === 'opening') && cardDef.type === 'imbue'
+        ? 'Imbue: ' + KEYWORD_LABEL(effect.gift.keyword) : imbueTag(effect.gift);
   }
 };
 
@@ -565,13 +567,22 @@ const TRIGGER_INFO: StatusInfo = { label: 'Trigger', description: 'Loses 1 per l
 const REPEAT_INFO: StatusInfo = { label: 'Repeat', description: 'Returns this card to your hand after play so you can pay to play it again. The number is the remaining repeats this fight.' };
 const REPEAT_COST_INFO: StatusInfo = { label: 'Repeat Cost', description: 'Returns to your hand once per fight. The number is the Energy cost to play it again.' };
 const RETURN_INFO: StatusInfo = { label: 'Return', description: 'Comes back to your hand after it resolves. The number shows how many returns this copy has left this battle.' };
-const TRAP_INFO: StatusInfo = { label: 'Trap', description: 'Place on an open Frontline or Midline tile. Fires when a grounded enemy enters. Spends 1 charge per entry. Does not block enemies or lose charges at turn end. Frontline traps block your Charge until you disarm or move them.' };
+const TRAP_INFO: StatusInfo = {
+  label: 'Trap',
+  description: [
+    'Place on an open **Frontline** or **Midline** tile.',
+    'A **grounded enemy** passing through triggers it and spends **1 charge**.',
+    'Charges last between turns.',
+    'A **Frontline** trap blocks your **Charge** until moved or disarmed.',
+  ].join('\n'),
+};
 const REPAIR_INFO: StatusInfo = { label: 'Repair', description: 'Add the listed number of Triggers to a targeted allied summon.' };
 const PLACE_INFO: StatusInfo = { label: 'Place', description: 'Choose an open Frontline tile for each object. Pick all the tiles to play the card.' };
 
 const WAIT_TOOLTIP_END = 'Stays in hand while counting down.\nHaste with Energy';
 
 export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
+  opening: { label: 'Opening', description: 'Starts in your hand on **turn one**. Uses a normal opening draw slot.' },
   hold: {
     label: 'Hold',
     description: 'Stays in your hand at the end of the turn',
@@ -689,7 +700,7 @@ const durationSuffix = (duration: Duration | undefined): string =>
 export const IMBUE_INFO: StatusInfo = {
   label: 'Imbue',
   description:
-    'Upgrades a card in your hand for this run.\nCards have 3 upgrade slots. Each gift takes 1 slot.\nThen **Destroy** this Imbue card.',
+    'Upgrades a card in your hand for this run.\nEach gift takes **1 slot**.\n**Legendary / Epic**: 1 · **Rare**: 2 · **Other**: 3.\nThen **Destroy** this Imbue card.',
 };
 /** Random forced movement across the field. */
 export const DISPLACEMENT_INFO: StatusInfo = {
@@ -962,6 +973,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         TRIGGER_INFO,
         REPAIR_INFO,
         TRAP_INFO,
+        { label: 'Keen', description: 'The imbued card deals this much more **Damage** per hit.' },
         RETURN_INFO,
         REPEAT_COST_INFO,
         REPEAT_INFO,
@@ -1239,7 +1251,7 @@ export const describeCardRules = (
       const damage = effect.baseDamage && describeCardEffect({ kind: 'damage', amount: effect.baseDamage, hits: 1, target: 'one' }, cardDef, attacker, target);
       return [...(damage ? [damage] : []), line, `Hit ${cursedHitCount(effect.hits, attacker)}`];
     }
-    if (effect.kind === 'protect' && effect.turns && !cardDef.lastingTurns) return [line, `Last ${effect.turns} ${effect.turns === 1 ? 'turn' : 'turns'}`];
+    if (effect.kind === 'protect' && effect.turns && !cardDef.lastingTurns) return [line, `Lasts ${effect.turns} ${effect.turns === 1 ? 'turn' : 'turns'}`];
     if (effect.kind === 'damage') {
       if (effect.healTargetMaxHpOnKill) return [line, 'On Kill: Heal target’s max HP'];
       const hits = hitsOf(effect.hits);
@@ -1256,6 +1268,8 @@ export const describeCardRules = (
       trailingHitLines.push(hitLine);
       return damageLines;
     }
+    if (cardId === 'keenEdge' && effect.kind === 'imbue' && effect.gift.kind === 'effect' && effect.gift.effect.kind === 'damage')
+      return ['Keen +' + effect.gift.effect.amount + ' Damage'];
     if (effect.kind === 'imbue' && effect.gift.kind === 'damageTrade') return describeImbueGift(effect.gift, cardDef).split('\n');
     if (effect.kind === 'burn' && effect.recastBurn)
       return ['Consume All Burn', `Burn ${boardBurn === undefined ? 'X' : elementalStacks(boardBurn, 'burn', attacker)}`, '& Total Burn'];
@@ -1322,15 +1336,23 @@ export const describeCard = (
   if (placement) {
     const item = FIELD_OBJECTS[placement.object];
     const uses = cardDef.keywords.includes('exhaust') ? [useCountLabel(cardId, usesSpent, attacker)] : [];
+    const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
     if ('onEntry' in item) return [
       `${TRAP_INFO.label} ${item.triggerHits}`,
-      'pin' in item.onEntry ? 'Pin ' + item.onEntry.pin : 'Damage ' + item.onEntry.damage + ('burn' in item.onEntry ? ' · Burn ' + item.onEntry.burn : ''), ...uses,
+      'pin' in item.onEntry ? 'Pin ' + item.onEntry.pin : 'Damage ' + item.onEntry.damage + ('burn' in item.onEntry ? ' · Burn ' + item.onEntry.burn : ''), ...additional.map(rule => `& ${rule}`), ...uses,
     ];
-    const support = 'supplyOnEmpty' in item ? [`Energy ${item.supplyOnEmpty.energy}, Draw ${item.supplyOnEmpty.draw}`]
+    const support = 'supplyOnEmpty' in item ? [`Draw ${item.supplyOnEmpty.draw}`, `Energy ${item.supplyOnEmpty.energy}`]
       : 'wrathAura' in item ? ['Wrath ' + item.wrathAura + ' while active']
       : 'triggeredGuard' in item ? ['Guard ' + iceWardGuard(attacker) + ' per Trigger']
       : 'frost' in item ? ['Frost ' + elementalStacks(item.frost, 'frost', attacker) + ' · Damage ' + fieldObjectDamage(placement.object, attacker)]
       : placement.object === 'iceBenny' ? ['Ice Slam ' + fieldObjectDamage(placement.object, attacker)] : [];
+    const bomb = placedBombOf(placement.object);
+    if (bomb) {
+      const status = bomb.status[0]!.toUpperCase() + bomb.status.slice(1) + ' ' + elementalStacks(bomb.stacks, bomb.status, attacker);
+      const blast = bomb.onDeath.amount > 0 ? 'Damage ' + fieldObjectDamage(placement.object, attacker) + ', ' + status : status;
+      return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`, blast,
+        bomb.onDeath.target === 'line' ? '& This line' : '& Nearby', ...uses];
+    }
     const wait = cardDef.waitTurns ? ['Wait ' + cardDef.waitTurns] : [];
     return [`${PLACE_INFO.label} ${placement.count}`, `${TRIGGER_INFO.label} ${item.triggerHits}`, ...support, ...wait, ...uses];
   }
@@ -1370,6 +1392,10 @@ export const describeCard = (
   if (cardDef.backlineOnly) return [...lines, keywordLabels.slice(0, 2).join(', '), keywordLabels.slice(2).join(', '), ROW_LABEL.horizon].filter(Boolean);
   const keywordLine = keywordLabels.join(', ');
   if (!keywordLine) return lines;
+  if (cardId === 'fieldRation' && lines.length === 3) {
+    const [gain, draw, recovery] = lines;
+    return [`${gain} · ${draw}`, recovery!, keywordLine];
+  }
   if (cardId === 'sinWrathEpic') return [...lines, ...keywordLabels.filter(label => label.startsWith('Lasting ')), ...keywordLabels.filter(label => !label.startsWith('Lasting '))];
   if (cardId === 'winterbindArrow' || cardId === 'nightshadeDance') return [...lines, keywordLine];
   if (cardDef.waitTurns && cardDef.effects[0]?.kind === 'charge' && lines.includes(ROW_LABEL.front)) return [...lines, keywordLine];

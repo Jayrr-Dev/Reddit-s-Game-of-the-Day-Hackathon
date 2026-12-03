@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { CardId } from './cards.ts';
 import { equipItem } from './character.ts';
 import { createHeroUnit } from './combat.ts';
-import { buildAreaBattles, conquestStops, MAP_VISITS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
+import { buildAreaBattles, conquestStops, HOLLOW_WATCH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { nextInt } from './rng.ts';
 import { stopSeed } from './kingdom.ts';
 import { beginAreaBattle, createRun, isRunAction, runReducer, type RunState } from './run.ts';
@@ -40,8 +40,8 @@ function winOneHit(run: RunState): RunState {
   return runReducer(ready, { type: 'playCard', handIndex: 0, targetUid: hero.uid });
 }
 
-void test('rest sites heal 35% and inns heal 50% of max HP, once before moving on', () => {
-  for (const [site, expected] of [[restCamp(), 55], [restInn(), 70]] as const) {
+void test('campfires heal 33% and inns heal 50% of max HP, once before moving on', () => {
+  for (const [site, expected] of [[restCamp(), 53], [restInn(), 70]] as const) {
     assert.equal(site.phase.kind, 'rest-site');
     assert.equal(runReducer(site, LEAVE), site);
     const rested = runReducer(site, CALL_CAMP);
@@ -88,6 +88,33 @@ void test('stash is one choice, caps at five cards, retains a 20-card deck and r
   assert.ok(!isRunAction({ type: 'restSite', choice: 'stash', indices: ['3'] }));
 });
 
+void test('confirming a current campfire stash immediately returns to its map or starts its boss', () => {
+  const run = runAt(ROAD, HOLLOW_WATCH_CONQUEST_VERSION);
+  const card = 'arrowShot';
+  const equipped: Imbue = { gift: { kind: 'keyword', keyword: 'piercing', pierceCount: 2 } };
+  run.deck[0] = card;
+  run.deckImbues = { 0: [equipped] };
+  const stash = { type: 'restSite' as const, choice: 'stash' as const, indices: [0] };
+  const camp = restCamp(run);
+  assert.equal(runReducer(camp, { ...stash, indices: [] }), camp);
+  const map = runReducer(camp, stash);
+  assert.equal(map.phase.kind, 'area-camp');
+  assert.ok(!map.deck.includes(card));
+  assert.deepEqual(map.restStash, [{ id: card, imbues: [equipped] }]);
+
+  const rest = beginAreaBattle(run, { ...run.area, battles: [{ ...ELITE, finish: 'location-boss' }] });
+  assert.equal(rest.phase.kind, 'rest-site');
+  const boss = runReducer(rest, stash);
+  assert.equal(boss.phase.kind, 'combat');
+  assert.ok(!boss.deck.includes(card));
+  assert.deepEqual(boss.restStash, map.restStash);
+  assert.equal(runReducer(boss, LEAVE), boss);
+
+  const inn = runReducer(restInn(runAt(VILLAGE, HOLLOW_WATCH_CONQUEST_VERSION)), stash);
+  assert.equal(inn.phase.kind, 'rest-site');
+  assert.equal(inn.phase.outcome?.title, 'Deck prepared');
+});
+
 void test('mandatory rest precedes every named boss final wave, including standalone secret and dragon bosses', () => {
   for (const finish of ['location-boss', 'region-boss', 'dragon-boss', 'secret-boss'] as const) {
     for (const waves of [[WAVE], [WAVE, WAVE]] as const) {
@@ -100,7 +127,7 @@ void test('mandatory rest precedes every named boss final wave, including standa
       assert.equal(stage.stats.wavesCleared, waves.length - 1);
       const boss = runReducer(runReducer(stage, CALL_CAMP), LEAVE);
       assert.equal(boss.phase.kind, 'combat');
-      assert.equal(boss.phase.combat.player.hp, 55);
+      assert.equal(boss.phase.combat.player.hp, 53);
       assert.equal(boss.area?.wave, waves.length - 1);
       const won = winOneHit(boss);
       assert.equal(won.stats.wavesCleared, waves.length);
@@ -194,14 +221,14 @@ void test('Ice Cave opens its shared rest between encounters even after a side c
   assert.equal(rest.phase.kind, 'rest-site');
   assert.equal(rest.phase.style, 'campfire');
   const onward = runReducer(runReducer(rest, CALL_CAMP), LEAVE);
-  assert.equal(onward.hp, 55);
+  assert.equal(onward.hp, 53);
   assert.equal(onward.phase.kind, 'area-camp');
   assert.deepEqual(onward.phase.visited, [0, CAMPFIRE_ROOM]);
   assert.equal(restCamp(onward), onward);
   const nextFight = runReducer(onward, { type: 'areaCamp', choice: 'continue' });
   assert.equal(nextFight.phase.kind, 'combat');
   assert.equal(nextFight.area?.battle, 1);
-  assert.equal(nextFight.phase.combat.player.hp, 55);
+  assert.equal(nextFight.phase.combat.player.hp, 53);
 });
 
 void test('a previous shrine, fork or cache cannot close the shared campfire', () => {

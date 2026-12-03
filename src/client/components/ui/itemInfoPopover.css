@@ -9,3 +9,10 @@
 .item-info-popover-copy { padding: .35rem .52rem; font-size: .78rem; }
 .item-info-popover-copy strong { display: block; margin-bottom: .23rem; font: 750 .92rem var(--font-display); color: #ffdc9d; }
 .item-info-popover-copy p { margin: .25rem 0; }
+.item-info-popover-copy .cs-item-lore {
+  color: #fff0d8;
+  font-size: .83rem;
+  font-style: normal;
+  line-height: 1.45;
+  white-space: pre-line;
+}

@@ -1077,7 +1077,7 @@ export const fallBack = (
 
 /** True for effects that are aimed at one chosen hero. */
 const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
-  effect.kind === 'reap' || (effect.kind === 'shuffle' && effect.target !== 'all') ||
+  effect.kind === 'reap' || effect.kind === 'killLowerHp' || (effect.kind === 'shuffle' && effect.target !== 'all') ||
   (effect.kind === 'random' && (effect.baseDamage ?? 0) > 0) ||
   (effect.kind === 'pull' && effect.target !== 'all') ||
   (effect.kind === 'push' && effect.target !== 'all') ||

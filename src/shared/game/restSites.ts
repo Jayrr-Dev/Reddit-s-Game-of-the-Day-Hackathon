@@ -14,8 +14,15 @@ export const restStashCapacity = (run: RunState) => (run.conquestVersion ?? 0) <
   ? REST_STASH_CAPACITY : stashSlotsForTier(capacityTierInRun(run, 'stash'));
 export const restStashDeckFloor = (run: RunState) => (run.conquestVersion ?? 0) < WORLD_CAPACITY_CONQUEST_VERSION ? REST_MINIMUM_DECK : 1;
 export { BASE_STASH_CAPACITY };
-export const CAMPFIRE_HEAL_PERCENT = 35;
+export const CAMPFIRE_HEAL_PERCENT = 33;
+export const CAMPFIRE_FLAVOR = 'Embers glow beneath the ash.';
+export const CAMPFIRE_EXPLORE_FLAVOR = 'Listen past the edge of the firelight.';
 export const INN_HEAL_PERCENT = 50;
+export const INN_OPTION_DETAILS = {
+  explore: 'Follow the low voices past the hearth.',
+  drink: 'Listen for rumors at the bar.',
+  stash: 'Set cards aside until the next rest.',
+} as const;
 export const REST_AMBUSH_PERCENT = 20;
 export const CAMPFIRE_ROOM = 44;
 export const PILGRIM_HEARTH = 'vr-a034';

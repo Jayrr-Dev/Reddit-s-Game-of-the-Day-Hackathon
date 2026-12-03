@@ -1,15 +1,22 @@
 import { isLastRegion, PURGATORY_ARENA_TITLE, REST_FRACTION } from '../../../shared/game/conquestAreas';
 import { areaVisitedRooms } from '../../../shared/game/areaMap';
 import { healingAmount } from '../../../shared/game/character';
-import type { RunAction, RunState } from '../../../shared/game/run';
+import { useState } from 'react';
+import { sinCurioGold, townWellId, type RunAction, type RunState } from '../../../shared/game/run';
 import { Button } from '../ui/Button';
 import { getCard } from '../../../shared/game/cards';
+import { TownWellDialog } from './menu/FortuneEventDemos';
 import { LocalAreaMap } from './LocalAreaMap';
+import { MatchGirlEncounter } from './MatchGirlEncounter';
+import { ShinigamiEncounter } from './ShinigamiEncounter';
 
 /** Returns to the same map after battle and opens its optional visit points. */
 export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onAction: (action: RunAction) => void; mapToolbar?: HTMLElement | null | undefined }) {
+  const [wellOpen, setWellOpen] = useState(false);
   const { area, phase } = run;
   if (!area || phase.kind !== 'area-camp') return null;
+  if (phase.matchGirlScene) return <MatchGirlEncounter key={run.matchGirl?.visit} run={run} onAction={onAction}/>;
+  if (phase.shinigamiScene) return <ShinigamiEncounter run={run} onAction={onAction}/>;
   const { explored, event } = phase;
   const clearedBranchRoom = area.branchWon?.visitManually && area.branchWon.battle === area.battle ? area.branchWon.room : undefined;
   const roomCard = event?.cardOffer ?? (event?.reward ? [...run.deck].reverse().find(id => 'Found: ' + getCard(id).name === event.result) : undefined);
@@ -17,7 +24,8 @@ export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onActio
   const continuing = area.battle + 1 < area.battles.length ? area.approach !== undefined ? 'Face boss' : area.battles[area.battle + 1]?.villageStage === 'patrol' ? 'Village Patrol' : 'Next battle'
     : area.site.kind === 'capital' && isLastRegion(run.stop) ? 'Finish conquest' : 'Leave area';
   const finalArea = area.site.kind === 'capital' && isLastRegion(run.stop);
-  return <LocalAreaMap key={area.battle} mapToolbar={mapToolbar} restRoom={area.restRoom} mapShops bonusShopRegion={run.bonusShopRegion} site={area.site} heading={finalArea ? PURGATORY_ARENA_TITLE : area.site.name} battles={area.battles} clearedBranchRoom={clearedBranchRoom} interaction={{
+  const well = townWellId(run);
+  return <><LocalAreaMap {...(well && { onTownWell: () => setWellOpen(true) })} key={area.battle} mapToolbar={mapToolbar} restRoom={area.restRoom} mapShops bonusShopRegion={run.bonusShopRegion} site={area.site} heading={finalArea ? PURGATORY_ARENA_TITLE : area.site.name} battles={area.battles} clearedBranchRoom={clearedBranchRoom} interaction={{
     battle: area.battle,
     ...(area.approach !== undefined && { approach: area.approach }),
     visited: areaVisitedRooms(explored, phase.visited),
@@ -31,5 +39,6 @@ export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onActio
     {(run.conquestVersion ?? 0) < 3 && !explored && !!heal && <Button variant="menu" onClick={() => onAction({ type: 'areaCamp', choice: 'rest' })}>
       Rest (+{heal} HP)
     </Button>}
-  </LocalAreaMap>;
+  </LocalAreaMap>{well && wellOpen && <TownWellDialog gold={sinCurioGold(run)} result={run.townWellVisits?.[well]}
+    onWish={amount => onAction({ type: 'townWish', amount })} onClose={() => setWellOpen(false)}/>}</>;
 }

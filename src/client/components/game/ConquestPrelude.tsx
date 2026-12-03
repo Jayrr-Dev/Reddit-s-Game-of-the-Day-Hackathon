@@ -1,6 +1,6 @@
 import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
 import { areaTrailKey, currentAreaTrail } from '../../../shared/game/run';
@@ -17,13 +17,9 @@ import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { Button } from '../ui/Button';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { AtlasArtifacts } from './AtlasArtifacts';
-import { HellGiftOffers } from './HellGiftOffers';
-import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
-import { SpeechBubble } from '../ui/SpeechBubble';
-import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../ui/TypedSpeechText';
+import { HellGiftScene } from './HellGiftScene';
 import { HELL_ARTIFACTS, hellGiftOffers, hellGiftSeed, isHellArtifact, pickHellHost, type HellArtifactId } from '../../../shared/game/hellArtifacts';
-import { HELL_HOSTS as HOSTS, openingLairPlate } from '../../content/sinScenes';
-import { hellOpeningFollowUp, hellOpeningImpatientLine, hellOpeningLine } from '../../../shared/game/sinOpeningDialogue';
+import { HELL_HOSTS as HOSTS } from '../../content/sinScenes';
 import { AtlasInk, AtlasLandmark, landmarkOf, ATLAS_HEIGHT, ATLAS_WIDTH, type AtlasLink, type AtlasPoint } from './KingdomAtlas';
 import { ATLAS_REGIONS } from './AtlasRegions';
 import { WorldAtlas } from './WorldAtlas';
@@ -35,8 +31,6 @@ import { SandboxView, type AtlasTrainingVisit } from './SandboxView';
 import { useIsAdmin } from '../../lib/adminRole';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { MapVisitIcon } from './MapVisitIcon';
-import { SinLairMotion } from './SinLairMotion';
-import { SinRoomArt } from './SinRoomArt';
 import './conquestPrelude.css';
 import { WraithMapPin } from './WraithMapPin';
 import { RunHud } from './RunHud';
@@ -498,59 +492,16 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   useSinOpeningAmbience(host.id, !accepted);
   const expandedGreed = (run?.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION;
   const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
-  const openingLine = hellOpeningLine(host.id, sceneSeed, host.line, standalone);
   const offers = themed
     ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21, (run.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION)
     : HELL_ARTIFACTS;
-  const chosen = offers.find(offer => offer.id === selected);
-  const showingLair = !accepted || (accepted !== 'accepted' && !offers.some(offer => offer.id === accepted));
-  const sceneKey = host.id + ':' + sceneSeed;
-  const followUpLine = hellOpeningFollowUp(host.id);
-  const [linger, setLinger] = useState<{ scene: string; beat: 0 | 1 | 2; leaving?: boolean }>();
-  useEffect(() => {
-    if (!showingLair) return;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const exitMs = reducedMotion ? 0 : SPEECH_EXIT_MS;
-    const quietMs = 7_000;
-    const readableMs = (line: string) => (reducedMotion ? 0 : typedSpeechDuration(line))
-      + 26_000 + Math.max(0, line.length - 65) * 76;
-    const firstFadeAt = readableMs(openingLine);
-    const loreAt = firstFadeAt + exitMs + quietMs;
-    const loreFadeAt = loreAt + readableMs(followUpLine);
-    const transitions = [[firstFadeAt, 0, 1], [loreFadeAt, 1, 2]] as const;
-    const timers = transitions.flatMap(([at, previous, next]) => [
-      window.setTimeout(() => setLinger({ scene: sceneKey, beat: previous, leaving: true }), at),
-      window.setTimeout(() => setLinger({ scene: sceneKey, beat: next }), at + exitMs + quietMs),
-    ]);
-    return () => timers.forEach(timer => window.clearTimeout(timer));
-  }, [sceneKey, showingLair, openingLine, followUpLine]);
-  const leavingSpeech = linger?.scene === sceneKey && linger.leaving;
-  const visibleSpeech = linger?.scene !== sceneKey || linger.beat === 0 ? openingLine : linger.beat === 1
-    ? followUpLine
-    : hellOpeningImpatientLine(host.id, sceneSeed);
   if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
     onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;
-  return <section className="sin-prelude prelude-enter" aria-label="A meeting before revival"
-    data-opening-host={host.id} data-label-side="right" data-source-side={host.side} style={{ '--sin-lair': 'url("' + host.backdrop + '")', '--sin-focus': host.focus } as CSSProperties}>
-    <div className="sin-prelude-content">
-      {openingLairPlate(host.id)
-        ? <div className="sin-opening-layer"><SinRoomArt sin={host.id} opening openingVoiceSide="left" openingLine={visibleSpeech} openingLeaving={leavingSpeech} /></div>
-        : <SinLairMotion host={host.name} art={host.backdrop} />}
-      <div className="sin-lair-art" aria-hidden="true" />
-      <div className="sin-host-voice">
-        <header className="sin-host-name"><h1>{host.name}</h1><p>{host.lair}</p></header>
-        {!openingLairPlate(host.id) && <SpeechBubble className="sin-line sin-speech-desktop" tail="left" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>}
-      </div>
-      {!openingLairPlate(host.id) && <SpeechBubble className="sin-speech-mobile" tail="right" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>}
-      <div className="sin-artifacts">
-        <header><h2>Artifacts from Hell</h2><p>Take one in to the world</p></header>
-        <HellGiftOffers legendaryDrawTrade={(run?.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION} offers={offers} themed={Boolean(themed)} standalone={standalone} selected={selected} onSelect={setSelected} />
-        <Button className="sin-artifact-action" variant="menuPrimary" disabled={!chosen} onClick={() => {
-          if (!chosen) return;
-          try { sessionStorage.setItem(saveKey, chosen.id); } catch { /* storage is optional */ }
-          setAccepted(chosen.id);
-        }}>{standalone && chosen && hellCurseRule(chosen.id) ? 'Bring curse' : standalone && chosen && ('cards' in chosen || 'card' in chosen) ? 'Bring card' : 'Bring artifact'}</Button>
-      </div>
-    </div>
-  </section>;
+  return <HellGiftScene host={host} sceneSeed={sceneSeed} offers={offers} themed={Boolean(themed)}
+    standalone={standalone} selected={selected} onSelect={setSelected}
+    legendaryDrawTrade={(run?.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION}
+    onAccept={id => {
+      try { sessionStorage.setItem(saveKey, id); } catch { /* storage is optional */ }
+      setAccepted(id);
+    }} />;
 }

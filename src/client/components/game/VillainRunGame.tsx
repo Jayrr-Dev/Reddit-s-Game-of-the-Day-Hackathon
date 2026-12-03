@@ -4,7 +4,7 @@
 // input as a RunAction; this component never changes game state itself.
 // ===================================================================
 
-import { rewardRerollsLeft } from '../../../shared/game/run';
+import { rewardRerollsLeft, runReducer } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { playSound } from '../../lib/gameAudio';
@@ -47,6 +47,7 @@ import { ConquestMap } from './ConquestPrelude';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
 import { AreaCamp } from './AreaCamp';
 import { RestSite } from './RestSite';
+import { useExplorationFade } from './useExplorationFade';
 import { WorldAtlas } from './WorldAtlas';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { RunHud } from './RunHud';
@@ -169,7 +170,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           title="Spoils of war"
           questReward={phase.foundCards?.includes('sinWrathLegendary') ? 'sinWrathLegendary' : undefined}
           foundItem={runId && phase.source ? appleAtVictory(runId, run.stop, phase.source, run.area?.battle) : undefined}
-          goldReward={goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent) : undefined}
+          goldReward={goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent) : undefined}
           xpReward={run.goldVictories.at(-1)?.waves ? XP_PER_VICTORY * battleRewardMultiplier(run.goldVictories.at(-1)?.waves) : undefined}
           rerolls={rewardRerollsLeft(phase)}
           subtitle={phase.bossCardRarity && phase.offers.every(id => getCard(id).rarity === phase.bossCardRarity)
@@ -253,6 +254,7 @@ function LevelUpDialog({ character, levels, onClose, onOpenCharacter }: {
  * the whole box; the other phases get the run HUD on top.
  */
 export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGameProps) => {
+  const explorationFade = useExplorationFade();
   const [showCharacter, setShowCharacter] = useState<'deck' | 'profile' | false>(false);
   const [openAtlas, setOpenAtlas] = useState<'world'|'region'>();
   const [areaPreview, setAreaPreview] = useState<{ name: string; back: () => void }>();
@@ -306,15 +308,29 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const rewardMap = run.area ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === run.area?.site.map)] : undefined;
   const spoilsArt = run.phase.kind === 'reward' ? bossArenaOf(rewardArena?.waves.at(-1)?.heroIds ?? [])?.image ?? rewardMap ?? regionArt.src : undefined;
 
+  function actWithExplorationFade(action: RunAction) {
+    if (explorationFade.busy) return;
+    if ((action.type === 'restSite' || action.type === 'areaCamp') && action.choice === 'explore') {
+      // Preview the deterministic action locally; only commit/log it once, under black.
+      const next = runReducer(run, action);
+      const found = next !== run && (next.phase.kind === 'combat' || next.phase.kind === 'sin-curio'
+        || (next.phase.kind === 'area-camp' && !!next.phase.event)
+        || (next.phase.kind === 'rest-site' && (!!next.phase.questApproach || (!!next.phase.outcome && next.phase.outcome.title !== 'Nothing found'))));
+      if (found) { explorationFade.play(() => onAction(action)); return; }
+    }
+    onAction(action);
+  }
+
   if (run.phase.kind === 'combat')
     return (
       <div className="relative h-full w-full overflow-hidden">
-        <div className="h-full" inert={showRespite}>
+        <div className="h-full" inert={showRespite || explorationFade.busy}>
           <PhaseBody run={run} runId={runId} onAction={onAction} onMainMenu={onMainMenu} endless={endless} respiteActive={showRespite} />
         </div>
         {showRespite && <div className="absolute inset-0 z-[90]">
           <BattleRespite run={run} endless={!!endless} onAction={onAction} onExit={onMainMenu} />
         </div>}
+        {explorationFade.curtain}
       </div>
     );
   return (
@@ -322,7 +338,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       : eventArt ? { backgroundImage: `linear-gradient(90deg, #140d0926, #140d0990 45%, #140d09b5), url("${landscape.src}")`, backgroundPosition: '30% center' }
       : { backgroundImage: `linear-gradient(#140e0bbc, #140d09e8), url("${regionArt.src}")` }}>
       {spoilsArt && <div className="spoils-stage-background" aria-hidden="true"><img src={spoilsArt} alt="" /></div>}
-      {run.phase.kind !== 'route' && <RunHud run={run} onOpenCharacter={() => setShowCharacter('deck')} onOpenProfile={() => setShowCharacter('profile')}
+      {run.phase.kind !== 'route' && <RunHud inert={explorationFade.busy} run={run} onOpenCharacter={() => setShowCharacter('deck')} onOpenProfile={() => setShowCharacter('profile')}
         {...(run.phase.kind === 'area-camp' && {
           location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? areaPreview?.name ?? regionOfRun(run) : undefined,
           onMainMenu, onOpenWorldMap: () => { setAreaPreview(undefined); setOpenAtlas('world'); },
@@ -335,7 +351,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         })}
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}
       <div className="run-map-content">
-      <main inert={!!openAtlas} data-route-board={run.phase.kind === 'route' || undefined} className={['area-camp','rest-site','sin-curio','greed-bargain'].includes(run.phase.kind)
+      <main inert={!!openAtlas || explorationFade.busy} data-route-board={run.phase.kind === 'route' || undefined} className={['area-camp','rest-site','sin-curio','greed-bargain'].includes(run.phase.kind)
         ? 'flex min-h-0 flex-1' : 'flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto p-3'}>
         {run.pandoraEffect && run.stop === 1 && run.phase.kind === 'route' && (
           <p className="mb-2 text-center text-xs text-ink"><strong>{pandoraRunCopy(run.pandoraEffect).title}:</strong> {pandoraRunCopy(run.pandoraEffect).detail.replace('your next conquest', 'this conquest')} This run is unranked.</p>
@@ -343,7 +359,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         {run.pandoraEffect === 'half-life' && run.phase.kind === 'reward' && run.goldVictories.length === 1 && (
           <p className="mb-2 text-center text-xs text-accent">Curse cleared: +{PANDORA_CURSE_BOUNTY} Gold</p>
         )}
-        <PhaseBody run={run} runId={runId} onAction={onAction} onMainMenu={onMainMenu} mapToolbar={openAtlas ? null : mapToolbar} />
+        <PhaseBody run={run} runId={runId} onAction={actWithExplorationFade} onMainMenu={onMainMenu} mapToolbar={openAtlas ? null : mapToolbar} />
       </main>
       {openAtlas && <div className="run-world-overlay" onKeyDown={event => {
         if (event.key === 'Escape' && !event.defaultPrevented) closeAtlas();
@@ -354,6 +370,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         </>}
       </div>}
       </div>
+      {explorationFade.curtain}
       {confirmWorldExit && onMainMenu && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={onMainMenu} />}
       {run.phase.kind === 'reward' && leveledAtReward && dismissedLevel !== levelKey && !showCharacter && (
         <LevelUpDialog key={levelKey} character={run.character} levels={run.phase.levelsGained ?? 1}
