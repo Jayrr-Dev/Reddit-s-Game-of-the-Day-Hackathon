@@ -11,10 +11,6 @@
 .world-curse-count > :last-child { color:#ffbcb2; }
 .world-curse-grid button { min-height:7.65rem; }
 .world-curse-grid .world-curse-seal { width:4.65rem; max-width:100%; }
-.curse-ink-seal {
-  display:block; position:relative; width:6rem; aspect-ratio:1; flex:none;
-  overflow:visible; filter:drop-shadow(0 0 .42rem var(--ink-seal-glow));
-}
 .shop-mystery-reward > .curse-ink-seal { width:6.2rem; margin:.18rem auto .45rem; }
 .world-curse-inspect .world-curse-seal { width:min(9rem, 29svh); }
 .world-curse-effects { padding:0; margin:.15rem 0 0; list-style:none; }

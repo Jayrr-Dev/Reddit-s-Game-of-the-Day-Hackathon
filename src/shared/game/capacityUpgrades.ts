@@ -3,9 +3,9 @@ import { ITEMS, itemQuantity, type ItemBag, type ItemDef } from './items.ts';
 
 export const BASE_STASH_CAPACITY = 1;
 export const BASE_CARRY_CAPACITY = 4;
-const STASH_SLOTS_PER_TIER = 1;
+const STASH_CAPACITY_BY_TIER = [BASE_STASH_CAPACITY, 4, 8, 16] as const;
 export const MAX_CAPACITY_TIER = 3;
-export const MAX_STASH_CAPACITY = BASE_STASH_CAPACITY + MAX_CAPACITY_TIER * STASH_SLOTS_PER_TIER;
+export const MAX_STASH_CAPACITY = STASH_CAPACITY_BY_TIER[MAX_CAPACITY_TIER];
 
 export type CapacityUpgrade = Extract<ItemDef, { kind: 'capacity' }>;
 export const isCapacityUpgrade = (item: ItemDef): item is CapacityUpgrade => 'kind' in item && item.kind === 'capacity';
@@ -34,5 +34,5 @@ export function readCapacityTiers(value: unknown): CapacityTiers | undefined {
 }
 
 export const carrySlotsForBag = (bag: ItemBag) => BASE_CARRY_CAPACITY + ownedCapacityTier(bag, 'carry');
-export const stashSlotsForTier = (tier: number) => BASE_STASH_CAPACITY + tier * STASH_SLOTS_PER_TIER;
+export const stashSlotsForTier = (tier: number) => STASH_CAPACITY_BY_TIER[tier] ?? BASE_STASH_CAPACITY;
 export const backpackSlotsForBag = (bag: ItemBag) => BACKPACK_SLOTS + BACKPACK_COLUMNS * ownedCapacityTier(bag, 'backpack');

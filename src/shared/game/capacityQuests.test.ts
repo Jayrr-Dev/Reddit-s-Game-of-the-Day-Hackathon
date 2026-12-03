@@ -105,7 +105,9 @@ void test('the nine quests unlock separate tiers and do not reduce existing inve
   assert.equal(arrangeBag(undefined, [], 24).backpack.length, 24);
   assert.equal(restStashCapacity(initial()), 1);
   assert.equal(restStashDeckFloor(initial()), 1);
-  assert.equal(restStashCapacity({ ...initial(), capacityQuestClaims: ['vault-of-embers'] }), 4);
+  assert.equal(restStashCapacity({ ...initial(), capacityQuestClaims: ['wayfarer-cache'] }), 4);
+  assert.equal(restStashCapacity({ ...initial(), capacityQuestClaims: ['hollow-lockbox'] }), 8);
+  assert.equal(restStashCapacity({ ...initial(), capacityQuestClaims: ['vault-of-embers'] }), 16);
 });
 
 void test('shrine exploration has better quest odds, unfinished quests lower the roll, and a turn-in is one-time', () => {
@@ -172,4 +174,17 @@ void test('a new run can stash from a small deck but cannot stash its last card'
   assert.equal(runReducer(camp, { ...action, indices: [0] }).deck.length, 1);
   const single = { ...camp, deck: camp.deck.slice(0, 1) };
   assert.equal(runReducer(single, { ...action, indices: [0] }), single);
+});
+
+void test('rest-site stash accepts 16 cards at tier III and rejects 17', () => {
+  const base = initial();
+  const run: RunState = { ...base, phase: { kind: 'rest-site', style: 'inn' },
+    deck: Array.from({ length: 20 }, () => base.deck[0]!),
+    capacityQuestClaims: ['vault-of-embers'] };
+  const action = { type: 'restSite', choice: 'stash', indices: Array.from({ length: 16 }, (_, index) => index) } as const;
+  assert.equal(isRunAction(action), true);
+  assert.equal(runReducer(run, action).restStash?.length, 16);
+  const tooMany = { ...action, indices: [...action.indices, 16] };
+  assert.equal(isRunAction(tooMany), false);
+  assert.equal(runReducer(run, tooMany), run);
 });

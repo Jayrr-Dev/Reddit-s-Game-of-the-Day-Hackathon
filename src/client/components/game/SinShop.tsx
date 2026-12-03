@@ -86,7 +86,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, roaming, pr
       </p>}
     </header>}
     {skin && gold !== undefined && <ShopBalance gold={gold} />}
-    {greeting && !greetingOverStock && <SpeechBubble className="sin-shop-greeting" tail={skin === 'caskwright' ? 'left' : 'right'}><TypedSpeechText key={greeting} text={greeting}/></SpeechBubble>}
+    {greeting && !greetingOverStock && <SpeechBubble className="sin-shop-greeting" tail={smith || skin === 'caskwright' ? 'left' : 'right'}><TypedSpeechText key={greeting} text={greeting}/></SpeechBubble>}
 
       {!skin && gold !== undefined && <span className="ring-counter-gold end-3 sm:end-4" aria-live="polite">
         <GoldCoins/> {gold.toLocaleString()} Run Gold

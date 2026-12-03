@@ -6,6 +6,7 @@ import { ModalDialog } from '../../ui/ModalDialog';
 import { ArtifactIllustration, hasArtifactIllustration } from '../ArtifactIllustration';
 import { GiftEffects, GiftObject, previewFor } from '../HellGiftOffers';
 import { hellGiftArt, HellGiftSeal } from '../HellGiftSeal';
+import { SinCurseSeal } from '../SinCurseSeal';
 import { WorldCurseShowcase } from './WorldCurseShowcase';
 import { WORLD_CURSES } from './worldCurseCatalog';
 import './artifactLibrary.css';
@@ -50,10 +51,10 @@ export function ArtifactLibrary() {
     <ul className="artifact-library-grid">
       {visible.map(({ id, offer, name, source, variant }) => <li key={id}>
         <button type="button" aria-haspopup="dialog" onClick={() => setInspected(id)} aria-label={'Inspect ' + name + (variant ? ', ' + variant : '')}>
-          <span className="artifact-library-plate" style={{ color: offer.color }}>
+          {group === 'Sin Curses' ? <SinCurseSeal gift={id}/> : <span className="artifact-library-plate" style={{ color: offer.color }}>
             {hasArtifactIllustration(id) ? <ArtifactIllustration id={id} size={76} className="artifact-library-object" />
               : <HellGiftSeal gift={id} />}
-          </span>
+          </span>}
           <span className="artifact-library-caption"><small>{source}{variant ? ' · ' + variant : ''}</small><strong>{name}</strong>
             {group === 'Sin Curses' && <GiftEffects offer={offer} />}
           </span>
@@ -64,9 +65,9 @@ export function ArtifactLibrary() {
     {details && <ModalDialog title={details.name} subtitle={details.source} onDismiss={close} isWide
       actions={<Button className="col-span-2" variant="menu" onClick={close} autoFocus>Close</Button>}>
       <div className="artifact-library-inspection">
-        {hasArtifactIllustration(details.id) && <ArtifactIllustration id={details.id} size={128} className="artifact-library-object" />}
-        {!hasArtifactIllustration(details.id) && 'gift' in details.preview &&
-          <span className="artifact-library-plate" style={{ color: details.offer.color }}><HellGiftSeal gift={details.id} /></span>}
+        {details.category === 'Sin Curses' ? <SinCurseSeal gift={details.id}/> : hasArtifactIllustration(details.id)
+          ? <ArtifactIllustration id={details.id} size={128} className="artifact-library-object" />
+          : 'gift' in details.preview && <span className="artifact-library-plate" style={{ color: details.offer.color }}><HellGiftSeal gift={details.id} /></span>}
         {'cards' in details.preview ? <GiftObject preview={details.preview} /> : <GiftEffects offer={details.offer} />}
       </div>
     </ModalDialog>}

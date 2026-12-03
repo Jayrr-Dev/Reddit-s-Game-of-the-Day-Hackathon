@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { DisruptCircle } from '../combat/DisruptCircle';
+import './inkCurseSeal.css';
 
 export function InkCurseSeal({ stamp, hue, variation = 0, className = '' }: {
   stamp: string; hue: number; variation?: number; className?: string;

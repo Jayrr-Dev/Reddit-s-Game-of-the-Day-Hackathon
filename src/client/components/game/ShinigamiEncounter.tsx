@@ -10,6 +10,7 @@ import { Glyph } from '../ui/Glyph';
 import { getItem, REALM_APPLE, SHOP_APPLE } from '../../../shared/game/items';
 import { WorldItemArt } from './WorldItemArt';
 import { WorldCurseEffects, WorldSeal } from './menu/WorldCurseShowcase';
+import { EventSealSound } from './EventGainOverlay';
 import './shinigamiEncounter.css';
 
 export function ShinigamiPreview({ onClose }: { onClose: () => void }) {
@@ -34,7 +35,7 @@ export function ShinigamiEncounter({ run, onAction }: { run: RunState; onAction:
     offerCard={taken ? 'blackNote' : undefined}
     description={<p>{taken ? "The notebook opens to your name. The ink won’t come off your fingers." : traded ? 'He bites once, seeds and all. When he opens his hand, a withered apple rests in it.' : SHINIGAMI_FLAVOR}</p>}
     result={curse ? <div className="shinigami-curse-reveal">
-      <WorldSeal curse={curse}/><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
+      <EventSealSound key={curse.id} kind="curse"/><WorldSeal curse={curse}/><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
     </div> : traded ? <div className="shinigami-curse-reveal"><WorldItemArt item={getItem(REALM_APPLE)} className="size-9 shrink-0"/><strong>Realm Apple</strong></div> : undefined}>
     {taken || traded ? <EncounterChoice label="Continue" onClick={() => act('continue')}/> : <>
       <EncounterChoice label={SHINIGAMI_HAND_APPLE} detail={SHINIGAMI_APPLE_FLAVOR} icon={<WorldItemArt item={getItem(SHOP_APPLE)}/>} onClick={() => act('handApple')}/>

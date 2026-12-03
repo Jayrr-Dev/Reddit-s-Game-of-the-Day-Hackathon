@@ -4,6 +4,7 @@ import { ModalDialog } from '../ui/ModalDialog';
 import { ArtifactIllustration, hasArtifactIllustration } from './ArtifactIllustration';
 import { GiftEffects, GiftObject, previewFor } from './HellGiftOffers';
 import { HellGiftSeal, hellGiftArt } from './HellGiftSeal';
+import { SinCurseSeal } from './SinCurseSeal';
 import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import './atlasArtifacts.css';
 
@@ -20,7 +21,7 @@ export function AtlasArtifacts({ artifacts, standalone = false, legendaryDrawTra
       const item = getRunArtifact(id, standalone);
       const name = standalone && hellCurseRule(id) ? item.name : hellGiftArt[id][0];
       return <li key={id}><button type="button" onClick={() => setInspected(id)} aria-haspopup="dialog" aria-label={'Inspect ' + name}>
-        {hasArtifactIllustration(id)
+        {standalone && hellCurseRule(id) ? <SinCurseSeal gift={id}/> : hasArtifactIllustration(id)
           ? <ArtifactIllustration id={id} className="atlas-artifact-object" size={26} />
           : <span className="sin-artifact-icon" style={{ color: item.color }}><HellGiftSeal gift={id} /></span>}
       </button><span className="atlas-artifact-tooltip" aria-hidden="true">{name}</span></li>;
@@ -30,7 +31,7 @@ export function AtlasArtifacts({ artifacts, standalone = false, legendaryDrawTra
         {curse && <span className="sin-artifact-kind m-0">Curse</span>}
         {preview && 'cards' in preview && hasArtifactIllustration(artifact.id) &&
           <ArtifactIllustration id={artifact.id} className="hell-gift-preview-art" size={96} />}
-        {preview && ('gift' in preview && hasArtifactIllustration(artifact.id)
+        {curse ? <SinCurseSeal gift={artifact.id}/> : preview && ('gift' in preview && hasArtifactIllustration(artifact.id)
           ? <ArtifactIllustration id={artifact.id} className="hell-gift-preview-art" size={96} />
           : 'cards' in preview ? <GiftObject preview={preview} />
             : <span className="sin-artifact-icon" style={{ color: artifact.color }}><HellGiftSeal gift={artifact.id} /></span>)}

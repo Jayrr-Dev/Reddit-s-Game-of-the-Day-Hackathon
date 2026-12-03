@@ -29,7 +29,7 @@ export function RedTrailScene({ visit, revealed, service, onChoose }: {
   const turnIn = visit?.kind === 'turnIn';
   return <EncounterScene fullBleed title="Red Trail" kicker="A stranger" art={<SinRoomArt sin="wrath" />}
     description={<EncounterDialogue text={turnIn ? WRATH_DIALOGUE.turnIn : WRATH_DIALOGUE.offer} />}>
-    <EncounterChoice label={turnIn ? 'Take what he offers' : 'Accept his challenge'}
+    <EncounterChoice questAccept={!turnIn} label={turnIn ? 'Take what he offers' : 'Accept his challenge'}
       onClick={() => onChoose(true)} />
     <EncounterChoice label={leave} onClick={() => onChoose(false)} />
   </EncounterScene>;

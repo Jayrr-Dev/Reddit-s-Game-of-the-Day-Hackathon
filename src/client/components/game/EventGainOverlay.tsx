@@ -1,13 +1,37 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { playSound, type Sound } from '../../lib/gameAudio';
 import { MagicCircle } from './fx/MagicCircle';
 
-export type EventGain = { kind: 'heal' | 'damage'; amount: number };
+export type EventGain = { kind: 'heal' | 'damage' | 'hurt'; amount: number };
+type EventSealKind = EventGain['kind'] | 'curse';
+const EVENT_SEAL_CUES = {
+  heal: ['heal', 1, .82],
+  damage: ['buffMajor', 1, .75],
+  hurt: ['bluntImpact', 1, .7],
+  curse: ['curse', .7, .6],
+} as const satisfies Record<EventSealKind, readonly [Sound, number, number]>;
+
+function useEventSealSound(kind: EventSealKind | undefined) {
+  const sounded = useRef(false);
+  useEffect(() => {
+    if (!kind || sounded.current) return;
+    sounded.current = true;
+    const [name, rate, gain] = EVENT_SEAL_CUES[kind];
+    playSound(name, rate, gain);
+  }, [kind]);
+}
+
+export function EventSealSound({ kind }: { kind: EventSealKind }) {
+  useEventSealSound(kind);
+  return null;
+}
 
 const GAIN_DURATION_MS = 2800;
 
 /** Event rewards stay still and readable before fading; combat feedback is separate. */
 export function EventGainOverlay({ kind, amount }: EventGain) {
   const [visible, setVisible] = useState(true);
+  useEventSealSound(amount ? kind : undefined);
   useEffect(() => {
     const timer = window.setTimeout(() => setVisible(false), GAIN_DURATION_MS);
     return () => window.clearTimeout(timer);
@@ -15,7 +39,7 @@ export function EventGainOverlay({ kind, amount }: EventGain) {
   if (!amount || !visible) return null;
   return <div className="encounter-gain-overlay" data-gain={kind} role="status"
     style={{ '--event-gain-duration': GAIN_DURATION_MS + 'ms' } as CSSProperties}>
-    <div className="encounter-gain-seal" aria-hidden="true"><MagicCircle complexity="large" seed={45} color="currentColor" isSpinning={false}/></div>
-    <strong className="encounter-gain-label">+{amount}{kind === 'heal' ? ' HP' : '% Damage'}</strong>
+    <div className="encounter-gain-seal" aria-hidden="true"><MagicCircle complexity="large" seed={45} color="currentColor" spinSpeed={.82}/></div>
+    <strong className="encounter-gain-label">{kind === 'hurt' ? '−' : '+'}{amount}{kind === 'damage' ? '% Damage' : ' HP'}</strong>
   </div>;
 }

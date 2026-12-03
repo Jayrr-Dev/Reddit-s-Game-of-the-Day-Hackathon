@@ -287,3 +287,9 @@
   .dev-event-preview .dev-preview-approve { pointer-events:auto; }
   .dev-event-preview .encounter-scene { --encounter-centered-clearance: 4.5rem; }
 }
+
+.dev-event-preview[open], dialog:has(> .wishing-well)[open] { animation: encounter-initial-fade 460ms ease-out backwards; }
+.dev-event-preview .encounter-scene { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .dev-event-preview[open], dialog:has(> .wishing-well)[open] { animation: none; }
+}

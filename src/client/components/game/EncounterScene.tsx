@@ -1,3 +1,4 @@
+import { playSound } from '../../lib/gameAudio';
 import { useId, type ReactNode } from 'react';
 import type { CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
@@ -44,11 +45,11 @@ export function EncounterDialogue({ text }: { text: string }) {
   </SpeechBubble>;
 }
 
-export function EncounterChoice({ label, detail, icon, onClick, disabled, autoFocus }: {
-  label:string; detail?:string; icon?:ReactNode; onClick:()=>void; disabled?:boolean; autoFocus?:boolean;
+export function EncounterChoice({ label, detail, icon, onClick, disabled, autoFocus, questAccept = /^accept quest$/i.test(label) }: {
+  label:string; detail?:string; icon?:ReactNode; onClick:()=>void; disabled?:boolean; autoFocus?:boolean; questAccept?:boolean;
 }) {
-  return <button type="button" className="encounter-choice" data-choice-icon
-    onClick={onClick} disabled={disabled} autoFocus={autoFocus}>
+  return <button type="button" className="encounter-choice" data-choice-icon data-own-sound={questAccept || undefined}
+    onClick={() => { if (questAccept) playSound('buffMinor', 1.15, .64); onClick(); }} disabled={disabled} autoFocus={autoFocus}>
     <span className="encounter-choice-icon" aria-hidden="true">{icon ?? <EventOptionIcon label={label} {...(detail && { detail })}/>}</span>
     <strong><EventRuleText text={label}/></strong>{detail && <span className="encounter-choice-detail"><EventRuleText text={detail}/></span>}
   </button>;

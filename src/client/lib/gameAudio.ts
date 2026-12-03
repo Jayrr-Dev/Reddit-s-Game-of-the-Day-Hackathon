@@ -1,3 +1,4 @@
+import { uiClickMix } from './uiClickMix';
 import barrelExplosionUrl from '../assets/audio/exploding-barrel-user.ogg';
 import mikhaelAttackDescentUrl from '../assets/audio/mikhael-attack-descent-user.ogg';
 import mikhaelSwordLightUrl from '../assets/audio/mikhael-sword-light-user.ogg';
@@ -242,15 +243,20 @@ export function installGameAudio(root: HTMLElement) {
     if (!button || !root.contains(button) || button.closest('[inert], :disabled, [aria-disabled="true"]')) return;
     if (button.closest('.carry-bag-source')) return;
     if (button.hasAttribute('data-card-size')) {
-      playSound('cardClick', 1, 0.48);
+      const { rate, gain } = uiClickMix(.48, false);
+      playSound('cardClick', rate, gain);
       return;
     }
     if (button.matches('[data-move], [data-hero-uid], .table-end, [data-own-sound]')) return;
-    if (button.closest('.trait-spiral, .cs-skill-tree, .cs-pages')) {
-      playSound('runeClick', 1, .68);
+    const label = (button.getAttribute('aria-label') ?? button.getAttribute('title') ?? button.textContent ?? '').trim();
+    const closes = button.getAttribute('data-ui-audio') === 'close' || /^(?:close|dismiss|cancel|leave|back|exit)(?:$|\b)/i.test(label);
+    if (button.closest('.trait-spiral, .cs-skill-tree, .cs-pages') && !closes) {
+      const { rate, gain } = uiClickMix(.68, false);
+      playSound('runeClick', rate, gain);
       return;
     }
-    playSound('menu', 1, 0.65);
+    const { rate, gain } = uiClickMix(.65, closes);
+    playSound('menu', rate, gain);
   }, true);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { for (const sound of voices.keys()) sound.pause(); voices.clear(); }

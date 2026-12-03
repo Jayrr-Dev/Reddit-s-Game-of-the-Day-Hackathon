@@ -6,6 +6,7 @@ import { CardView } from './CardView';
 import { EncounterChoice, EncounterDialogue, EncounterImage, EncounterScene } from './EncounterScene';
 import { eventIllustration } from './menu/eventIllustrations';
 import { WorldCurseEffects, WorldSeal } from './menu/WorldCurseShowcase';
+import { EventSealSound } from './EventGainOverlay';
 import './matchGirlEncounter.css';
 
 export function MatchGirlEncounter({ run, onAction }: { run: RunState; onAction: (action: RunAction) => void }) {
@@ -23,7 +24,7 @@ export function MatchGirlEncounter({ run, onAction }: { run: RunState; onAction:
     result={matchGirlScene.result && <div className="match-girl-reveal">
       <strong>{matchGirlScene.result}</strong>
       {matchGirlScene.card && <CardView cardId={matchGirlScene.card} size="offer" isPreview usesSpent={run.usesSpent.finalMatch ?? 0}/>}
-      {curse && <><WorldSeal curse={curse}/><WorldCurseEffects curse={curse}/></>}
+      {curse && <><EventSealSound key={curse.id} kind="curse"/><WorldSeal curse={curse}/><WorldCurseEffects curse={curse}/></>}
     </div>}>
     {matchGirlScene.result ? <EncounterChoice label="Continue" onClick={() => choose('dismiss')}/> : <>
       {finale ? trail.ending ? <>

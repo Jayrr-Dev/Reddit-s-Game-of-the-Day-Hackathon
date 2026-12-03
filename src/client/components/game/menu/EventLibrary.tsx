@@ -1,3 +1,4 @@
+import { useWaysideInnAudio } from '../../../lib/mapAudio';
 // --- DEV EVENTS TAB ---
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { hellGiftOffers, pickHellHost, type HellArtifactId } from '../../../../shared/game/hellArtifacts';
@@ -219,6 +220,7 @@ function hellPreviewSeed(host: (typeof HELL_HOSTS)[number]['id']): string {
 }
 
 function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: () => void; review: ReactNode }) {
+  useWaysideInnAudio(event.id === 'village-0');
   const explorationFade = useExplorationFade();
   const [pandoraReward, setPandoraReward] = useState<ShopReward>();
   const [exploration, setExploration] = useState<'event' | 'ambush'>();

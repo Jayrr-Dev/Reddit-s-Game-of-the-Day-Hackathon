@@ -13,7 +13,7 @@ import cathedral from '../../assets/terrain/cathedral-nave.webp';
 import ruins from '../../assets/terrain/ancient-ruins.webp';
 import dunes from '../../assets/terrain/dune-sea.webp';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
-import { EventGainOverlay } from './EventGainOverlay';
+import { EventGainOverlay, EventSealSound } from './EventGainOverlay';
 import { GoldCoins } from './profileParts';
 import { worldCurseFor } from '../../../shared/game/worldCurses';
 import { WorldCurseEffects, WorldSeal } from './menu/WorldCurseShowcase';
@@ -52,6 +52,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     narration={result && choices[result.choice]?.outcome}
     result={result && (curse || result.gold !== 0 || result.hp !== 0 || result.blessed) ? <div className="story-curio-reveal">
       {curse && <div className="shinigami-curse-reveal">
+        <EventSealSound key={curse.id} kind="curse"/>
         <WorldSeal curse={curse}/><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
       </div>}
       {(result.gold !== 0 || result.hp !== 0 || result.blessed) && <span className="flex items-center justify-center gap-3">
@@ -61,6 +62,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       </span>}
     </div> : undefined}>
     {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
+    {result && result.hp < 0 && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
     {result?.blessed && <EventGainOverlay kind="damage" amount={SHRINE_DAMAGE_BONUS}/>}
     <div className="story-curio-options" data-pact={choices.length === 3 || undefined}>
       {result ? <EncounterChoice label="Continue" onClick={() => act('continue')}/> : <>

@@ -1,4 +1,37 @@
 .blacksmith-portrait { position:absolute; inset:auto 7% 7% auto; width:min(40%,28rem); height:auto; max-height:75%; object-fit:contain; filter:drop-shadow(0 .6rem .7rem #120a0a); }
+/* The forge painting stays full-bleed; reserve a clear left lane for the portrait. */
+.sin-shop[data-merchant='forge'] .blacksmith-portrait {
+  inset: auto auto 7% 5%;
+  width: min(25%, 28rem);
+}
+.sin-shop[data-merchant='forge'] > .sin-shop-greeting {
+  inset: 41% auto auto 31%;
+  max-width: min(19rem, 18%);
+}
+@container (width <= 1050px) or (aspect-ratio <= 1/1) {
+  .sin-shop[data-merchant='forge'] .blacksmith-portrait {
+    inset: 10% auto auto 4%;
+    width: min(37%, 18rem);
+    max-height: 39%;
+  }
+  .sin-shop[data-merchant='forge'] > .sin-shop-greeting {
+    inset: calc(10% + min(4.5rem, 10%)) auto auto 42%;
+    max-width: min(19rem, 53%);
+  }
+  .sin-shop[data-merchant='forge'][data-readable-stock] .ring-counter-shelf {
+    inset: auto .55rem 5%;
+    width: auto;
+    padding-block-start: .5rem;
+  }
+}
+@container (width <= 1050px) and (height <= 800px) {
+  .sin-shop[data-merchant='forge'][data-readable-stock] .ring-counter-shelf {
+    max-height: 48cqh;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 .blacksmith-forge-screen { isolation:isolate; position:relative; display:grid; flex:1; min-height:0; overflow:auto; align-content:safe center; justify-items:center; gap:.75rem; padding:3.35rem .85rem 1.1rem; }
 .blacksmith-forge-art { position:absolute; inset:0; z-index:-1; pointer-events:none; }
 .blacksmith-forge-art::after { content:''; position:absolute; inset:0; background:#1b1018a6; }
