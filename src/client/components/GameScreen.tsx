@@ -21,6 +21,7 @@ import { useRunJourney } from '../hooks/useRunJourney';
 import { useRunSubmission } from '../hooks/useRunSubmission';
 import { playSound } from '../lib/gameAudio';
 import { playAcquisitionSound } from '../lib/acquisitionAudio';
+import { storyCurioFor } from '../../shared/game/storyCurios';
 import { apiClient } from '../lib/apiClient';
 import { PlayerName } from '../lib/playerName';
 import { AccountId } from '../lib/accountId';
@@ -102,6 +103,28 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const latest = useRef(actions);
   useEffect(() => { latest.current = actions; }, [actions]);
   const id = profile?.id;
+  const albumPending = useRef(false);
+  const storyAction = useCallback((action: RunAction) => {
+    if (albumPending.current) return;
+    if (action.type !== 'curioAlbumTransfer') { act(action); return; }
+    if (!id || data.localPreview) { showToast('Transfers require a signed-in Story run.'); return; }
+    albumPending.current = true;
+    void apiClient.transferCurioAlbum({ runId: id, actions: latest.current, transfer: action }).then(result => act(result.action),
+      failure => showToast(failure instanceof Error ? failure.message : 'Could not transfer the card. Try again.'))
+      .finally(() => { albumPending.current = false; });
+  }, [act, data.localPreview, id]);
+  const curio = run.phase.kind === 'area-camp' ? run.phase.storyCurio : undefined;
+  const albumScene = curio && !curio.result && storyCurioFor(curio.id)?.choices.some(option => option.effect.kind === 'albumTransfer') ? curio.id : undefined;
+  useEffect(() => {
+    if (!id || !isPlaying || !albumScene || albumPending.current || data.localPreview) return;
+    const prefix = latest.current;
+    let active = true;
+    albumPending.current = true;
+    void apiClient.progress({ runId: id, actions: prefix }).then(result => {
+      if (active && result.albumAction && latest.current === prefix) act(result.albumAction);
+    }).catch(() => {}).finally(() => { albumPending.current = false; });
+    return () => { active = false; };
+  }, [act, albumScene, data.localPreview, id, isPlaying]);
   useEffect(() => {
     if (!id || (!run.goldVictories.length && !run.worldShopPurchases?.length && !run.storyCurioWorldItems?.length && !run.shinigamiTradedApple && !run.foundHexBox && !run.consumedAlbumUtilitySlots?.length && !run.capacityQuestClaims?.length)) return;
     let active = true;
@@ -231,7 +254,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     return withMapScope(<RegionCrossroads key={run.stop} stop={run.stop} campaign={run.conquestVersion ?? false}
       conquered={regionOfRun({ ...run, stop: run.stop - 1 })}
       onChoose={option => act({ type: 'chooseRegion', option })} />);
-  return withMapScope(<VillainRunGame run={run} runId={id} onAction={act} onMainMenu={onMainMenu} />);
+  return withMapScope(<VillainRunGame run={run} runId={id} onAction={storyAction} onMainMenu={onMainMenu} />);
 };
 
 // --- COMPONENT ---

@@ -67,7 +67,7 @@ export const shopCardReceipt = (stock: string, practice = false): string => (pra
 const isTestShopReceipt = (id: string) => id.startsWith('test-shop:') && isShopStockKey(id.slice('test-shop:'.length));
 export const isTestCarryCardId = (id: string): boolean => /^test:[0-3]$/.test(id) || isTestShopReceipt(id) || isPandoraCarryId(id, 'test-pandora');
 
-export const isCurioCarryCardId = (value: unknown): value is string => typeof value === 'string' &&
+export const isCurioCarryCardId = (value: unknown): boolean => typeof value === 'string' &&
   /^curio-album:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}:[a-z0-9-]{1,96}$/.test(value);
 
 export const isCarryCardId = (value: unknown): value is string => typeof value === 'string' &&

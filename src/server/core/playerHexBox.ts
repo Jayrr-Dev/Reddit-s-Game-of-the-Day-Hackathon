@@ -14,7 +14,7 @@ export const hexBoxActionDigest = (actions: readonly RunAction[]) =>
   createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
 /** Reserve the Album copy and spend the actual item in the same transaction as the signed replay position. */
-export async function payHexBox(userId: string, day: string, runId: string, cardId: CardId, approval: HexBoxApproval): Promise<HexBoxResponse | undefined> {
+export async function payHexBox(userId: string, day: string, runId: string, cardId: CardId, approval: HexBoxApproval, actions?: readonly RunAction[]): Promise<HexBoxResponse | undefined> {
   const baseline = redisKeys.runBaseline(userId, day, runId);
   const bag = redisKeys.playerItems(userId);
   const shop = redisKeys.ringPurchases(userId);
@@ -34,6 +34,10 @@ export async function payHexBox(userId: string, day: string, runId: string, card
         return;
       }
       if ('hexBoxRunClosed' in saved) return;
+      if ('curioAlbumTransfers' in saved) {
+        const anchors = readCurioAlbumTransferAnchors(saved.curioAlbumTransfers);
+        if (!actions || !anchors || !verifyCurioAlbumTransferLog(actions, anchors, curioAlbumActionDigest, true)) return;
+      }
       const nextBag = spendItem(items, HEX_BOX);
       const nextWallet = reserveHexCard(readShopWallet(rawWallet), runId, cardId);
       if (!nextBag || !nextWallet) return;

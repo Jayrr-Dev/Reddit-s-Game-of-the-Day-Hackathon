@@ -1,4 +1,5 @@
 import { STAR_HEAVEN_CHAIN } from './storyCurioStarHeaven.ts';
+import { BLANK_DOCKET_CHAIN } from './storyCurioBlankDocket.ts';
 import { ROOT_DRINKS_NAMES_CHAIN } from './storyCurioRootDrinksNames.ts';
 import { GRANARY_UNDER_RIVER_CHAIN } from './storyCurioGranaryUnderRiver.ts';
 import { CISTERN_TWO_MOUTHS_CHAIN } from './storyCurioCisternTwoMouths.ts';
@@ -31,7 +32,7 @@ export type StoryCurioChains = {
 };
 
 // --- AUTHORING ---
-const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN, WINTER_STOREHOUSE_CHAIN, CISTERN_TWO_MOUTHS_CHAIN, GRANARY_UNDER_RIVER_CHAIN, ROOT_DRINKS_NAMES_CHAIN, STAR_HEAVEN_CHAIN];
+const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN, WINTER_STOREHOUSE_CHAIN, CISTERN_TWO_MOUTHS_CHAIN, GRANARY_UNDER_RIVER_CHAIN, ROOT_DRINKS_NAMES_CHAIN, STAR_HEAVEN_CHAIN, BLANK_DOCKET_CHAIN];
 export const STORY_CURIO_CHAIN_ENTRIES = definitions.map(chain => chain.entry.event);
 const entries = new Map<string, StoryCurioChainRef>();
 const stages = new Map<string, ChainStage>();

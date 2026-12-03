@@ -27,11 +27,13 @@ export function readCurioAlbumTransferAnchors(value: unknown): readonly CurioAlb
   if (!Array.isArray(value) || value.length > 64) return;
   const anchors: CurioAlbumTransferAnchor[] = [];
   for (const entry of value) {
-    if (!object(entry) || !isCurioAlbumTransferAction(entry.action) || typeof entry.at !== 'number' ||
+    if (!object(entry)) return;
+    const action = entry.action;
+    if (!isCurioAlbumTransferAction(action) || typeof entry.at !== 'number' ||
         !Number.isSafeInteger(entry.at) || entry.at <= (anchors.at(-1)?.at ?? -1) ||
         typeof entry.digest !== 'string' || !/^[a-f0-9]{64}$/.test(entry.digest) ||
-        anchors.some(previous => previous.action.eventId === entry.action.eventId)) return;
-    anchors.push({ action: entry.action, at: entry.at, digest: entry.digest });
+        anchors.some(previous => previous.action.eventId === action.eventId)) return;
+    anchors.push({ action, at: entry.at, digest: entry.digest });
   }
   return anchors;
 }

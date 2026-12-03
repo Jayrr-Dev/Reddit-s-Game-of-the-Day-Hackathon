@@ -12,7 +12,9 @@ import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.ts';
 import { FILTERED_CURIO_REWARDS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { eligibleStoryCurioCardRewards, isStoryCurioAttackCard, pickStoryCurioCardRewards, storyCurioFilteredCardFilter, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
-import { prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
+import { isCurioAlbumTransferAction, type CurioAlbumTransferAction } from './storyCurioAlbumTransfer.ts';
+import { isCardInPlay } from './cards.ts';
+import { prepareCurioAlbumDeckRemoval, prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
@@ -295,6 +297,7 @@ const moveIdOf = (action: MoveAction | LegacyMoveAction): MovementId =>
 /** Every input a player can give. Logged and replayed by the server. */
 export type SealHexBoxAction = { type: 'sealHexBox'; index: number };
 export type RunAction =
+  | CurioAlbumTransferAction
   | SealHexBoxAction
   | { type: 'starterDeck'; name: StarterName; cards: CardId[]; favorStarter?: true }
   | { type: 'setTraitRank'; trait: TraitId; rank: number }
@@ -1534,6 +1537,7 @@ export function storyCurioRewardClasses(state: RunState): readonly StarterName[]
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.equipmentStake && !storyCurioEquipmentStakeChoices(state, option).length) return false;
   if (option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, !!option.equipmentStake)) return false;
+  if (option.effect.kind === 'albumTransfer' && !storyCurioAlbumCandidates(state).length) return false;
   if (option.pellaReceipt === 'consume' && state.pellaReceipt !== 'held') return false;
   if (option.effect.kind === 'holyRelicChoice' && HEAVEN_SERVICE_RELICS.some(relic => state.storyCurioRelics?.includes(relic))) return false;
   if (option.effect.kind === 'runRelic' && state.storyCurioRelics?.includes(option.effect.relic)) return false;
@@ -1617,6 +1621,40 @@ function prepareStoryCurioImbueTransfer(state: RunState, copies: readonly CurioD
   const index = recipient.index - (donor.index < recipient.index ? 1 : 0);
   const deckImbues = { ...destruction.deckImbues, [index]: [...(destruction.deckImbues?.[index] ?? []), gift] };
   return { ...destruction, deckImbues };
+/** Transfers are not destruction; existing Album-origin and bound copies stay protected. */
+export function storyCurioAlbumCandidates(state: RunState): CurioDeckCopy[] {
+  if (!state.facedRegionBoss || state.deck.length <= restStashDeckFloor(state)) return [];
+  return state.deck.flatMap((card, index) => curioAlbumProtectedCopy(state, card, index) ? [] : [{ card, index }]);
+}
+
+function curioAlbumProtectedCopy(state: RunState, card: CardId, index: number) {
+  return !isCardInPlay(card) || CURIO_STARTER_CARDS.has(card) || getCard(card).questOnly ||
+    getCard(card).judgement === true || isRunOnlyGiftCopy(state, index) || state.albumUtilitySlots?.[index] !== undefined;
+}
+
+/** Only server-authorized copies reach persistence; this function is deterministic for replay. */
+export function applyCurioAlbumTransfer(state: RunState, action: CurioAlbumTransferAction): RunState {
+  const { phase } = state;
+  if (!state.facedRegionBoss || phase.kind !== 'area-camp' || !phase.storyCurio ||
+      phase.storyCurio.id !== action.eventId || phase.storyCurio.result || phase.storyCurio.equipmentReveal) return state;
+  const event = storyCurioFor(action.eventId);
+  if (!event) return state;
+  const choices = storyCurioChoices(event, state.conquestVersion ?? 0);
+  const choice = ([0, 1, 2] as const).find(index => choices[index]?.effect.kind === 'albumTransfer');
+  if (choice === undefined) return state;
+  const option = choices[choice];
+  const price = option?.cost?.kind === 'gold' ? option.cost.amount : 0;
+  if (!Number.isSafeInteger(price) || price < 1 || sinCurioGold(state) < price) return state;
+  const moving = prepareCurioAlbumDeckRemoval(state, action, restStashDeckFloor(state),
+    (card, index) => curioAlbumProtectedCopy(state, card, index));
+  if (!moving) return state;
+  const chain = phase.storyCurio.chain;
+  const storyCurioChains = chain && advanceStoryCurioChain(state.storyCurioChains, chain, choice,
+    state.stop, regionIndexOf(state.stop), state.conquestVersion ?? 0);
+  if (chain && !storyCurioChains) return state;
+  return { ...state, ...moving, ...(storyCurioChains && { storyCurioChains }),
+    sinCurioSpent: (state.sinCurioSpent ?? 0) + price,
+    phase: { ...phase, storyCurio: { ...phase.storyCurio, result: { choice, hp: 0, gold: -price } } } };
 }
 
 /** Resolve exactly one logged choice. Exiting grants nothing. */
@@ -1674,7 +1712,7 @@ export function resolveStoryCurio(
   if (event?.requiresPellaReceipt && state.pellaReceipt !== 'held') return state;
   if (event?.siteMap && state.area?.site.map !== event.siteMap && state.area?.site.name !== event.siteMap) return state;
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
-  if (!option || !canChooseStoryCurio(state, option)) return state;
+  if (!option || option.effect.kind === 'albumTransfer' || !canChooseStoryCurio(state, option)) return state;
   const wager = option.destroyCopies;
   const limits = storyCurioDeckWagerLimits(state, option);
   const transfer = option.effect.kind === 'imbueTransfer';
@@ -2229,6 +2267,8 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       return visitRestSite(state, action);
     case 'matchGirlChoice':
       return resolveMatchGirl(state, action.choice);
+    case 'curioAlbumTransfer':
+      return applyCurioAlbumTransfer(state, action);
     case 'storyCurioChoice':
       return resolveStoryCurio(state, action.choice, undefined, action.deckCopies, action.offeredCard, action.curioEquipmentOfferIndex, action.curioRewardClass, action.curioImbueIndex, action.curioEquipmentCopy);
     case 'shinigamiChoice':
@@ -2457,6 +2497,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
         return 'choice' in value && (!('finishVisit' in value) || (value.choice === 'stash' && value.finishVisit === true)) && (!('curatedEvents' in value) || (value.curatedEvents === true && value.choice === 'explore')) && (value.choice === 'stash'
             ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= MAX_STASH_CAPACITY && value.indices.every(isIndex)
             : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard');
+    case 'curioAlbumTransfer': return isCurioAlbumTransferAction(value);
     case 'storyCurioChoice':
       return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue' || value.choice === 'takeRiskCard') &&
         (!('curioImbueIndex' in value) || (typeof value.choice === 'number' && isIndex(value.curioImbueIndex) &&

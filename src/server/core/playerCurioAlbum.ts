@@ -21,7 +21,7 @@ export async function commitCurioAlbumTransfer(
   runId: string,
   actions: readonly unknown[],
   requested: CurioAlbumTransferAction,
-  authorize: (saved: Readonly<Record<string, unknown>>) => boolean,
+  authorize: (saved: Readonly<Record<string, unknown>>) => boolean | Promise<boolean>,
 ): Promise<CurioAlbumTransferAction | undefined> {
   if (!isCurioAlbumTransferAction(requested) || actions.length >= MAX_RUN_ACTIONS) return;
   const baseline = redisKeys.runBaseline(userId, day, runId);
@@ -44,7 +44,7 @@ export async function commitCurioAlbumTransfer(
       if (verified.pending) return verified.pending.eventId === requested.eventId &&
         verified.pending.index === requested.index && verified.pending.card === requested.card ? verified.pending : undefined;
       if (anchors.length >= 64 || anchors.some(anchor => anchor.action.eventId === requested.eventId) ||
-          !authorize(trusted)) return;
+          !await authorize(trusted)) return;
       const next = depositCurioAlbumTransfer(readShopWallet(rawWallet),
         curioAlbumTransferReceipt(runId, requested.eventId), requested.card);
       if (!next) return;
