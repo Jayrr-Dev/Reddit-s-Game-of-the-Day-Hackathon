@@ -10,6 +10,7 @@ const DEFAULT_SCENES: Record<StoryCurio['art'], string> = {
   ruins: 'Ancient Ruins', dunes: 'Dune Sea',
 };
 const EVENT_SCENES: Partial<Record<string, string>> = {
+  'curio-trade-a-few-words': 'Marsh', 'curio-a-deck-for-the-defendant': 'Cathedral Nave',
   'curio-a-porters-last-pack': 'Mountain Pass',
   'plan-gilded-lowlands-the-granary-under-the-river': 'Old Aqueduct',
   'curio-the-granary-under-the-river-bridge': 'River Bridge',
@@ -41,6 +42,7 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'plan-global-the-black-auction': ['wellCoin', 'cervielSeal', 'remove'],
+  'curio-trade-a-few-words': [undefined, 'remove'], 'curio-a-deck-for-the-defendant': ['remove'],
   'plan-astral-highlands-under-the-falling-star': ['meteorExplosion', 'magicArcaneHit', 'remove'],
   'plan-gilded-lowlands-the-granary-under-the-river': ['pushSlide'],
   'curio-the-granary-under-the-river-bridge': ['bucketSplash', 'pushSlide'],

@@ -444,6 +444,8 @@ export type CardPool = 'player' | 'neutral' | 'unit';
 export type RangedProjectile = 'arrow' | 'bolt' | 'other';
 
 export type CardDef = {
+  /** A sentence imposed by Heaven; not eligible as ordinary deck-wager material. */
+  judgement?: true;
   projectile?: RangedProjectile;
   equipmentAccuracyBonus?: number;
   /** The shot can only be aimed at units in the Backline. */

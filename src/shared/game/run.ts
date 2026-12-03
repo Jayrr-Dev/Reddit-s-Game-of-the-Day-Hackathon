@@ -1421,6 +1421,7 @@ const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligi
   const def = getCard(card);
   if (def.questOnly || isRunOnlyGiftCopy(state, index)) return false;
   if (eligibility === 'nonstarter') return !CURIO_STARTER_CARDS.has(card);
+  if (eligibility === 'nonstarterNonJudgement') return !CURIO_STARTER_CARDS.has(card) && !def.judgement;
   if (eligibility === 'epicPlus') return def.rarity === 'epic' || def.rarity === 'legendary';
   return eligibility === 'eligible' || (eligibility === 'runOnly' && state.albumUtilitySlots?.[index] === undefined);
 };
