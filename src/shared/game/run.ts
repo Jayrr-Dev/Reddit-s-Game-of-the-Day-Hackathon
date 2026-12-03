@@ -1380,7 +1380,7 @@ function healInStoryRun(state: RunState, base: number, owner: NonNullable<Parame
 }
 
 const storyCurioCursePool = (state: RunState, option: StoryCurioChoice) => WORLD_CURSES.filter(curse =>
-  curse.family === option.curseFamily && (option.effect.kind !== 'lethalRevive' || !('survive' in curse.rules)) && curse.id !== state.pandoraEffect && curse.id !== state.matchGirlCurse &&
+  curse.family === option.curseFamily && (option.effect.kind !== 'lethalRevive' || !worldCurseRules(curse.id)?.survive) && curse.id !== state.pandoraEffect && curse.id !== state.matchGirlCurse &&
   curse.id !== state.blackNoteCurse && !state.storyCurioCurses?.includes(curse.id));
 
 // Fixed v52 candidate IDs: catalogue additions must not change an issued run.

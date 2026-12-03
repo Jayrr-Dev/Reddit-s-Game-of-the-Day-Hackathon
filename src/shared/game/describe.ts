@@ -960,6 +960,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         DESTROY_INFO,
         DAMAGE_INFO,
         HEAL_INFO,
+        { label: 'Freeze', description: 'Frozen enemies lose their next turn and cannot advance that round.' },
         DRAW_INFO,
         TURN_INFO,
         HIT_INFO,
