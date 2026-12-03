@@ -1,4 +1,5 @@
 import { PRICE_OF_GOING_BACK_CHAIN } from './storyCurioPriceOfGoingBack.ts';
+import { FALLEN_MERIDIAN_CHAIN } from './storyCurioFallenMeridian.ts';
 import { FOURTH_SHADOW_CHAIN } from './storyCurioFourthShadow.ts';
 import { STAR_HEAVEN_CHAIN } from './storyCurioStarHeaven.ts';
 import { COURT_EMPTY_CHAIRS_CHAIN } from './storyCurioCourtEmptyChairs.ts';
@@ -36,7 +37,7 @@ export type StoryCurioChains = {
 };
 
 // --- AUTHORING ---
-const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN, WINTER_STOREHOUSE_CHAIN, CISTERN_TWO_MOUTHS_CHAIN, GRANARY_UNDER_RIVER_CHAIN, ROOT_DRINKS_NAMES_CHAIN, STAR_HEAVEN_CHAIN, BLANK_DOCKET_CHAIN, DARK_SUN_NEST_CHAIN, FOURTH_SHADOW_CHAIN, PRICE_OF_GOING_BACK_CHAIN, COURT_EMPTY_CHAIRS_CHAIN];
+const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN, WINTER_STOREHOUSE_CHAIN, CISTERN_TWO_MOUTHS_CHAIN, GRANARY_UNDER_RIVER_CHAIN, ROOT_DRINKS_NAMES_CHAIN, STAR_HEAVEN_CHAIN, BLANK_DOCKET_CHAIN, DARK_SUN_NEST_CHAIN, FOURTH_SHADOW_CHAIN, PRICE_OF_GOING_BACK_CHAIN, COURT_EMPTY_CHAIRS_CHAIN, FALLEN_MERIDIAN_CHAIN];
 export const STORY_CURIO_CHAIN_ENTRIES = definitions.map(chain => chain.entry.event);
 const entries = new Map<string, StoryCurioChainRef>();
 const stages = new Map<string, ChainStage>();

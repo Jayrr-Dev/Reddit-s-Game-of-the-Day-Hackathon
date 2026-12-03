@@ -12,6 +12,7 @@ import { resolveRedTrail, type RedTrailProgress } from './redTrail.ts';
 import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.ts';
 import { FILTERED_CURIO_REWARDS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { isCurioSkillCard } from './storyCurioSkillCards.ts';
 import { eligibleStoryCurioCardRewards, isStoryCurioAttackCard, pickStoryCurioCardRewards, storyCurioFilteredCardFilter, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
 import { curioAlbumSelectedCopies, isCurioAlbumTransferAction, type CurioAlbumTransferAction } from './storyCurioAlbumTransfer.ts';
 import { prepareCurioAlbumDeckRemoval, prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
@@ -1490,6 +1491,7 @@ const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligi
   if (def.questOnly || isRunOnlyGiftCopy(state, index)) return false;
   if (eligibility === 'commonPlusNonBound') return def.rarity !== 'basic' && !def.judgement &&
     state.albumUtilitySlots?.[index] === undefined;
+  if (eligibility === 'skillNonBound') return state.albumUtilitySlots?.[index] === undefined && isCurioSkillCard(card);
   if (eligibility === 'nonstarterAttack') return def.rarity !== 'basic' && !CURIO_STARTER_CARDS.has(card) &&
     state.albumUtilitySlots?.[index] === undefined && isStoryCurioAttackCard(card);
   if (eligibility === 'expendableUtility') return def.type === 'utility' && (def.uses ?? 0) > 0 && state.albumUtilitySlots?.[index] === undefined;
