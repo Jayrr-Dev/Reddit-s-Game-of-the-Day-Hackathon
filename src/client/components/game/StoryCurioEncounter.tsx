@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TypedSpeechText } from '../ui/TypedSpeechText';
-import { STORY_CURIO_RELICS } from '../../../shared/game/storyCurioRelics';
+import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS } from '../../../shared/game/storyCurioRelics';
 import { playAcquisitionSound } from '../../lib/acquisitionAudio';
 import { playShopCoinDrop } from '../../lib/gameAudio';
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
@@ -171,6 +171,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const classSelection = !result && classPicker?.id === scene.id ? classPicker : undefined;
   const ringSelection = !result && ringPicker?.id === scene.id ? ringPicker : undefined;
   const equipmentReveal = !result ? scene.equipmentReveal : undefined;
+  const holyRelicReveal = !result ? scene.holyRelicReveal : undefined;
   const pellaRingSelection = ringSelection && choices[ringSelection.choice]?.effect.kind === 'pellaRingOffer';
   const ringOptions = !ringSelection ? [] : pellaRingSelection ? storyCurioPellaRingOffers(run, scene.id) : storyCurioRareRingOffers(run, scene.id);
   const awardedRing = equipmentItem(result?.equipment);
@@ -198,7 +199,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
-      <span>{classSelection ? 'The clay still holds the marks of other roads.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : imbueSelection ? 'Dorr steadies both pieces against the anvil.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? (pellaRingSelection ? 'Pella opens her hand. Only one ring leaves it.' : 'Two rings lie where the silver clasp was. Only one comes loose.') : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selection ? (minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
+      <span>{classSelection ? 'The clay still holds the marks of other roads.' : holyRelicReveal ? 'One thing may leave this stair. Leave the other to keep its post.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : imbueSelection ? 'Dorr steadies both pieces against the anvil.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? (pellaRingSelection ? 'Pella opens her hand. Only one ring leaves it.' : 'Two rings lie where the silver clasp was. Only one comes loose.') : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selection ? (minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : event.description}
         {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
@@ -254,6 +255,12 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
           goldCost={choices[classSelection.choice]?.cost?.amount ?? 0}
           onClick={() => act(classSelection.choice, undefined, undefined, undefined, classSelection.picked)}/>}
         <EncounterChoice label="Back" onClick={() => setClassPicker(undefined)}/>
+        <EncounterChoice label="Leave" onClick={() => act('leave')}/>
+      </> : holyRelicReveal ? <>
+        {HEAVEN_SERVICE_RELICS.map((id, index) => <EncounterChoice key={id}
+          label={STORY_CURIO_RELICS[id].name}
+          detail={STORY_CURIO_RELICS[id].summary}
+          onClick={() => act(holyRelicReveal.choice, undefined, undefined, index === 0 ? 0 : 1)}/>)}
         <EncounterChoice label="Leave" onClick={() => act('leave')}/>
       </> : equipmentReveal ? <>
         <div className="encounter-reward-card curio-equipment-offers" role="group" aria-label="Legendary equipment offers">

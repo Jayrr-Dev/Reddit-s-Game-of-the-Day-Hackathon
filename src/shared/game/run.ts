@@ -98,7 +98,7 @@ import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts'
 import { deckWithout, runUsesSpent } from './uses.ts';
 import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
-import { STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
+import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
 import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from './mapVisits.ts';
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
@@ -119,7 +119,7 @@ export type DraftPick = 0 | 1 | 2;
 /** A Mile Marker waiting for the player to pick one of its drafted event ids. */
 type CurioDraftScene = { room: number; options: readonly string[] };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
-export type StoryCurioScene = { id: string; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
+export type StoryCurioScene = { id: string; holyRelicReveal?: { choice: 0 | 1 | 2; hp: number; curse: WorldCurseId }; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
 export type RunPhase =
@@ -1535,6 +1535,7 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.equipmentStake && !storyCurioEquipmentStakeChoices(state, option).length) return false;
   if (option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, !!option.equipmentStake)) return false;
   if (option.pellaReceipt === 'consume' && state.pellaReceipt !== 'held') return false;
+  if (option.effect.kind === 'holyRelicChoice' && HEAVEN_SERVICE_RELICS.some(relic => state.storyCurioRelics?.includes(relic))) return false;
   if (option.effect.kind === 'runRelic' && state.storyCurioRelics?.includes(option.effect.relic)) return false;
   if ((option.effect.kind === 'lethalRevive' || option.effect.kind === 'openingGuard' && option.effect.revive) &&
       (state.storyCurioRevive || storyCurioOpeningGuardReviveSource(snapshotStoryCurioFight(state.storyCurioModifiers)) || equipmentValue(state.character.equipment, 'lastBreath') ||
@@ -1643,6 +1644,15 @@ export function resolveStoryCurio(
     return choice === 'continue' ? (state.hp <= 0 ? finishRun(state) : { ...state, phase: back }) : state;
   }
   if (choice === 'continue' || choice === 'takeRiskCard') return state;
+  if (storyCurio.holyRelicReveal) {
+    if (choice === 'leave') return { ...state, phase: back };
+    const { holyRelicReveal: reveal, ...scene } = storyCurio;
+    if (choice !== reveal.choice || deckCopies || offeredCard || curioEquipmentOfferIndex === undefined) return state;
+    const relic = HEAVEN_SERVICE_RELICS[curioEquipmentOfferIndex];
+    if (!relic || HEAVEN_SERVICE_RELICS.some(id => state.storyCurioRelics?.includes(id))) return state;
+    return { ...state, storyCurioRelics: [...(state.storyCurioRelics ?? []), relic],
+      phase: { ...back, storyCurio: { ...scene, result: { choice, hp: reveal.hp, gold: 0, curse: reveal.curse, relic } } } };
+  }
   if (storyCurio.equipmentReveal) {
     if (choice === 'leave') return { ...state, phase: back };
     const reveal = storyCurio.equipmentReveal;
@@ -1766,6 +1776,11 @@ export function resolveStoryCurio(
   if (spendsEquipment && settledStake.character.inventory.some(item => item.id === curioEquipmentCopy)) return state;
   const finalMaxHp = settledStake === state ? maxHp : Math.max(1, settledStake.maxHp + maxHp - state.maxHp);
   const hp = effect.kind === 'healFull' ? finalMaxHp : Math.max(0, Math.min(finalMaxHp, settledStake.hp - hpCost - riskHpCost + heal));
+  if (effect.kind === 'holyRelicChoice') {
+    if (!curse) return state;
+    return { ...state, hp, baseMaxHp, maxHp: finalMaxHp, storyCurioCurses: [...(state.storyCurioCurses ?? []), curse],
+      phase: { ...back, storyCurio: { ...storyCurio, holyRelicReveal: { choice, hp: hp - state.hp, curse } } } };
+  }
   const rolledGold = rolled?.kind === 'gold' ? rolled.amount : 0;
   const gold = effect.kind === 'gold' ? effect.amount : goldWager?.gross ?? rolledGold;
   const stake = goldWager ?? (risk && goldCost > 0 ? { stake: goldCost, gross: rolledGold } : undefined);
