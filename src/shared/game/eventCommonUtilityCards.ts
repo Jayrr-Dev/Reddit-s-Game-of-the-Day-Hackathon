@@ -10,7 +10,12 @@ function eventUtility(name: string, cost: number, effect: CardEffect, frontlineO
   };
 }
 
+// Keep the two shelter traps separate from the training examples and every standard drop/shop table.
+export const WOLF_AT_THE_WINDOW_TRAP_IDS = ['sillSpike', 'pineLoop'] as const;
+
 export const EVENT_COMMON_UTILITY_CARDS = {
+  sillSpike: { ...eventUtility('Sill Spike', 1, { kind: 'place', count: 1, object: 'sillSpike' }), rarity: 'uncommon' },
+  pineLoop: { ...eventUtility('Pine Loop', 1, { kind: 'place', count: 1, object: 'pineLoop' }), rarity: 'uncommon' },
   reedSickle: eventUtility('Reed Sickle', 1, { kind: 'damage', target: 'one', amount: 5, hits: 1 }, true),
   reedWick: eventUtility('Reed Wick', 0, { kind: 'heal', amount: 3 }),
   thornHusk: eventUtility('Thorn Husk', 1, { kind: 'poison', target: 'one', amount: 2 }),
@@ -30,5 +35,5 @@ export const EVENT_COMMON_UTILITY_CARDS = {
 export const EVENT_COMMON_UTILITY_CARD_IDS = [
   'reedSickle', 'reedWick', 'thornHusk', 'clayShell', 'glasswingFlask', 'roostTongs', 'whiteEmberFlask',
   'marshCounterdose', 'hailkeepersKnuckle', 'foldStar', 'snowSlits',
-  'offcutBandage', 'spareWedge', 'woundThread',
+  'offcutBandage', 'spareWedge', 'woundThread', ...WOLF_AT_THE_WINDOW_TRAP_IDS,
 ] as const satisfies readonly (keyof typeof EVENT_COMMON_UTILITY_CARDS)[];

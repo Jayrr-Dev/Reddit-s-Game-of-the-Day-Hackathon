@@ -1,5 +1,7 @@
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { pickDistinct, type RngState } from './rng.ts';
+import { WOLF_AT_THE_WINDOW_TRAP_IDS } from './eventCommonUtilityCards.ts';
+import { isTrap } from './fieldObjects.ts';
 import { starterNames, starterPool } from './starters.ts';
 import type { CardRarity, CardType } from './types.ts';
 import { LOOSE_RIVET_REWARD_CARDS } from './storyCurioLooseRivetRewardCards.ts';
@@ -8,6 +10,7 @@ import { LOOSE_RIVET_REWARD_CARDS } from './storyCurioLooseRivetRewardCards.ts';
 // Story Curio prizes are eligible for authored event-only offers. Keep bespoke
 // anchors (Gravenote and Matches), Apple quests, and Sin prizes out of both pools.
 const CURIO_ONLY_CARDS: ReadonlySet<CardId> = new Set([
+  ...WOLF_AT_THE_WINDOW_TRAP_IDS,
   'brambleFamiliar', 'lanternWhelp', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask', 'starhook',
 ]);
 const STARTER_CARDS: ReadonlySet<CardId> = new Set(starterNames.flatMap(starterPool));
@@ -23,6 +26,7 @@ export type StoryCurioCardFilter = CardRewardSource & {
   ownedCards: readonly CardId[];
   excludeStarter?: boolean;
   requireSingleUseHealing?: true;
+  requireTrap?: true;
   requireBlunt?: true;
 };
 
@@ -38,6 +42,7 @@ export function eligibleStoryCurioCardRewards(filter: StoryCurioCardFilter): Car
     if (filter.requireBlunt && card.edge !== 'blunt') return false;
     if (filter.requireSingleUseHealing && (card.uses !== 1 ||
         !card.effects.some(effect => effect.kind === 'heal' && effect.amount > 0))) return false;
+    if (filter.requireTrap && !card.effects.some(effect => effect.kind === 'place' && isTrap(effect.object))) return false;
     if (filter.pool === 'event') return card.questOnly === true && CURIO_ONLY_CARDS.has(id);
     return isCardInPlay(id) && (CAMPAIGN_CARD_REGIONS[id] ?? 0) <= filter.regionIndex;
   // Sort by stable card ID, independent of catalogue or caller order.
@@ -58,6 +63,7 @@ export function pickStoryCurioCardRewards(
 // Stable authored sampling universes, deliberately separate from older utilityCard choices.
 // Future catalogue additions do not join these groups automatically (run replay stability).
 const STORY_CURIO_FILTERED_CARD_GROUPS = {
+  wolfShelterTrap: WOLF_AT_THE_WINDOW_TRAP_IDS,
   looseRivetOrdinaryCommonToRare: LOOSE_RIVET_REWARD_CARDS,
   commonUtility: ['antidote', 'clearMind', 'purge', 'rushPotion'],
   uncommonUtility: ['bloodPact', 'cinderPip', 'cutpursesBreath', 'duskAmpoule', 'frostBead', 'seethe', 'swiftTonic', 'thawingSalve', 'tyrantsStance'],
@@ -87,6 +93,8 @@ export type StoryCurioFilteredCardGroup = keyof typeof STORY_CURIO_FILTERED_CARD
 export function storyCurioFilteredCardFilter(group: StoryCurioFilteredCardGroup, regionIndex: number,
   ownedCards: readonly CardId[]): StoryCurioCardFilter {
   const candidates = STORY_CURIO_FILTERED_CARD_GROUPS[group];
+  if (group === 'wolfShelterTrap') return { pool: 'event', candidates, ownedCards,
+    rarities: ['uncommon'], types: ['utility'], requireTrap: true };
   if (group === 'looseRivetOrdinaryCommonToRare') return { pool: 'standard', candidates, regionIndex, ownedCards,
     rarities: ['common', 'uncommon', 'rare'], types: candidates.map(id => getCard(id).type) };
   if (group === 'rareBlunt') return { pool: 'standard', candidates, regionIndex, ownedCards, rarities: ['rare'], types: ['melee'], requireBlunt: true };

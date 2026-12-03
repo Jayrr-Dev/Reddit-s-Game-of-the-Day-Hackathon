@@ -9,7 +9,7 @@ import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
 export type OnDeathEffect = { kind: 'damage'; amount: number; target: 'line' | 'adjacent' };
-export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound' | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' };
+export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound' | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' | 'sillSpike' | 'pineLoop' };
 export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; frostBonus?: number; triggerCapacity?: number };
 export type TrapFx = 'spikes' | 'fire' | 'snare';
 export type StorySummonArt = 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound';
@@ -35,6 +35,8 @@ export const FIELD_OBJECTS = {
   spikeTrap: { name: 'Spike Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 12, fx: 'spikes' } },
   emberTrap: { name: 'Ember Trap', triggerHits: 2, onDeath: null, onEntry: { damage: 5, burn: 3, fx: 'fire' } },
   snareTrap: { name: 'Snare Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 0, pin: 2, fx: 'snare' } },
+  sillSpike: { name: 'Sill Spike', triggerHits: 1, onDeath: null, onEntry: { damage: 8, fx: 'spikes' } },
+  pineLoop: { name: 'Pine Loop', triggerHits: 1, onDeath: null, onEntry: { damage: 0, pin: 2, fx: 'snare' } },
 } as const satisfies Record<PlaceEffect['object'], { name: string; triggerHits: number; onDeath: OnDeathEffect | null; interceptsRange?: true; turnAttack?: OnDeathEffect; wrathAura?: number; triggeredGuard?: number; allyHealPercent?: number; burn?: number; supplyOnEmpty?: { energy: number; draw: number }; frost?: number; onEntry?: { damage: number; burn?: number; pin?: number; fx: TrapFx } }>;
 
 /** The full-size golem and Benny share locomotion, placement and timing. */
@@ -46,7 +48,7 @@ export const eventSummonArt = (kind: FieldObject['kind']): StorySummonArt | unde
   kind === 'brambleFamiliar' || kind === 'lanternWhelp' || kind === 'cinderHound' || kind === 'chapelSentinel' ? kind : undefined;
 
 /** Traps are grounded hazards, not units or obstructions. */
-export const isTrap = (kind: FieldObject['kind']): kind is 'spikeTrap' | 'emberTrap' | 'snareTrap' => 'onEntry' in FIELD_OBJECTS[kind];
+export const isTrap = (kind: FieldObject['kind']): kind is 'spikeTrap' | 'emberTrap' | 'snareTrap' | 'sillSpike' | 'pineLoop' => 'onEntry' in FIELD_OBJECTS[kind];
 
 /** Return a trap's effect, if this placement is a trap. */
 export function trapPayload(kind: FieldObject['kind'], player?: Combatant): { damage: number; burn?: number; pin?: number; fx: TrapFx } | undefined {
