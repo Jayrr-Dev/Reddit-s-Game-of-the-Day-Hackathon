@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { drawPandoraEvent, PANDORA_CURSE_POOL_CHANCE, PANDORA_BLESSING_POOL_CHANCE, PANDORA_EVENT_TICKETS } from './pandora.ts';
 import { HEX_BOX, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE } from './items.ts';
-import { BATTLE_DROP_PERCENT, itemAtVictory, victoryItemReceipts, bonusXpFromVictoryScore, GOLD_RANGES, goldFromVictoryScore, goldRewardFor, scoreForVictory } from './gold.ts';
+import { BATTLE_DROP_BASE_PERCENT, BATTLE_DROP_STEP_PERCENT, BATTLE_DROP_WEIGHTS, battleDropChance, itemAtVictory, victoryItemDrops, victoryItemReceipts, bonusXpFromVictoryScore, GOLD_RANGES, goldFromVictoryScore, goldRewardFor, scoreForVictory } from './gold.ts';
 
 void test('a displayed Realm Apple uses the same account receipt on every replay', () => {
   const victory = { stop: 3, encounter: 'elite', battle: 1 } as const;
@@ -14,24 +14,41 @@ void test('a displayed Realm Apple uses the same account receipt on every replay
   assert.deepEqual(victoryItemReceipts(runId, [victory, { stop: 4, encounter: 'champion' }]), expected);
 });
 
-void test('Story Horde and Elite wins drop Tomes of Regret and Hex Boxes at the listed odds', () => {
-  // The listed odds must add up to a whole battle.
-  const listed = Object.values(BATTLE_DROP_PERCENT).reduce((sum, percent) => sum + percent, 0);
-  assert.equal(Math.round(listed * 1000) / 1000, 100);
-  assert.equal(BATTLE_DROP_PERCENT[HEX_BOX], BATTLE_DROP_PERCENT[REALM_APPLE]);
-  const battles = 20000;
+void test('Horde and Elite wins drop items on a rising chance that averages about 15%', () => {
+  // Each dry win raises the chance by one step; a drop resets it to the base.
+  assert.equal(battleDropChance(0), BATTLE_DROP_BASE_PERCENT);
+  assert.equal(battleDropChance(2), BATTLE_DROP_BASE_PERCENT + 2 * BATTLE_DROP_STEP_PERCENT);
+  assert.equal(BATTLE_DROP_WEIGHTS[HEX_BOX], BATTLE_DROP_WEIGHTS[REALM_APPLE]);
   const counts = new Map<string, number>();
-  for (let i = 0; i < battles; i++) {
-    const item = itemAtVictory('drop-' + i, 3, i % 2 ? 'horde' : 'elite') ?? 'nothing';
-    counts.set(item, (counts.get(item) ?? 0) + 1);
+  let wins = 0;
+  for (let run = 0; run < 400; run++) {
+    const victories = Array.from({ length: 60 }, (_, stop) => ({ stop, encounter: stop % 2 ? 'horde' : 'elite' } as const));
+    const drops = victoryItemDrops('drop-' + run, victories);
+    let misses = 0;
+    drops.forEach((item, index) => {
+      const victory = victories[index]!;
+      assert.equal(item, itemAtVictory('drop-' + run, victory.stop, victory.encounter, undefined, misses));
+      misses = item ? 0 : misses + 1;
+      counts.set(item ?? 'nothing', (counts.get(item ?? 'nothing') ?? 0) + 1);
+    });
+    wins += drops.length;
   }
+  const dropRate = (1 - (counts.get('nothing') ?? 0) / wins) * 100;
+  assert.ok(Math.abs(dropRate - 15) < 0.8, 'drop rate ' + dropRate + '%');
+  const totalWeight = Object.values(BATTLE_DROP_WEIGHTS).reduce((sum, weight) => sum + weight, 0);
+  const dropped = wins - (counts.get('nothing') ?? 0);
   for (const item of [REALM_APPLE, SHOP_APPLE, HEX_BOX, RESPEC_ITEM] as const) {
-    const seen = ((counts.get(item) ?? 0) / battles) * 100;
-    assert.ok(Math.abs(seen - BATTLE_DROP_PERCENT[item]) < 0.6, item + ' dropped ' + seen + '%');
+    const share = ((counts.get(item) ?? 0) / dropped) * 100;
+    assert.ok(Math.abs(share - (BATTLE_DROP_WEIGHTS[item] / totalWeight) * 100) < 4, item + ' share ' + share + '%');
   }
-  // Champions still skip the roll, and the same battle always gives the same drop.
+});
+
+void test('Champion wins skip the drop roll and do not raise the chance', () => {
+  const champion = { stop: 5, encounter: 'champion' } as const;
   assert.ok(Array.from({ length: 500 }, (_, i) => itemAtVictory('drop-' + i, 5, 'champion')).every(item => item === undefined));
-  assert.equal(itemAtVictory('drop-7', 3, 'elite', 2), itemAtVictory('drop-7', 3, 'elite', 2));
+  const horde = { stop: 6, encounter: 'horde' } as const;
+  for (let i = 0; i < 200; i++)
+    assert.deepEqual(victoryItemDrops('c-' + i, [champion, horde]), [undefined, itemAtVictory('c-' + i, 6, 'horde')]);
 });
 
 void test('Gold rolls vary by run and stay within the encounter tier', () => {
