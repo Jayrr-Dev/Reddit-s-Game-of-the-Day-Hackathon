@@ -11,24 +11,25 @@ export const NO_RARITY_MISSES: RarityMisses = { rare: 0, epic: 0, legendary: 0 }
 /** Percent added to a rarity for each Curio draw that missed it. */
 export const RARITY_STEP_PERCENT = { Rare: 2, Epic: 1, Legendary: 0.5 } as const;
 
-const baseWeight = (tier: EventRarity) => EVENT_RARITY_ODDS.find(([name]) => name === tier)![1];
-
 /**
  * Raise Rare, Epic and Legendary by their misses. Common and Uncommon split what is left
- * in their original 35:23 ratio, so the table always totals 100. If the boosted tiers
- * alone pass 100 they are scaled down together, leaving Common and Uncommon at 0.
+ * in their original ratio, so the table keeps its original total. If the boosted tiers
+ * alone pass that total they are scaled down together, leaving Common and Uncommon at 0.
+ * The base table defaults to Curio events; Pandora's jewelry passes its own.
  */
-export function risingRarityOdds(misses: RarityMisses): RarityOdds {
+export function risingRarityOdds(misses: RarityMisses, base: RarityOdds = EVENT_RARITY_ODDS): RarityOdds {
+  const baseWeight = (tier: EventRarity) => base.find(([name]) => name === tier)?.[1] ?? 0;
+  const total = base.reduce((sum, [, weight]) => sum + weight, 0);
   const boosted = {
     Rare: baseWeight('Rare') + RARITY_STEP_PERCENT.Rare * misses.rare,
     Epic: baseWeight('Epic') + RARITY_STEP_PERCENT.Epic * misses.epic,
     Legendary: baseWeight('Legendary') + RARITY_STEP_PERCENT.Legendary * misses.legendary,
   };
   const boostedTotal = boosted.Rare + boosted.Epic + boosted.Legendary;
-  const shrink = Math.min(1, 100 / boostedTotal);
-  const left = Math.max(0, 100 - boostedTotal);
+  const shrink = Math.min(1, total / boostedTotal);
+  const left = Math.max(0, total - boostedTotal);
   const commonShare = baseWeight('Common') / (baseWeight('Common') + baseWeight('Uncommon'));
-  return EVENT_RARITY_ODDS.map(([tier, weight]) => [tier,
+  return base.map(([tier, weight]) => [tier,
     tier === 'Common' ? left * commonShare : tier === 'Uncommon' ? left * (1 - commonShare)
       : tier === 'Rare' || tier === 'Epic' || tier === 'Legendary' ? boosted[tier] * shrink : weight] as const);
 }
