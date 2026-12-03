@@ -143,6 +143,7 @@ export type Combatant = {
   storyCurioRelics?: readonly import('./storyCurioRelics.ts').StoryCurioRelicId[];
   faultlineCrownSpent?: true;
   coalOathSpent?: true;
+  censerOfPassageSpent?: true;
   sunclayGuardSpent?: true;
   unnamedRingSpent?: true;
   crucibleMittSpent?: true;
