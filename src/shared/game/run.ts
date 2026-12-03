@@ -42,7 +42,7 @@ import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, all
 import { cardsOfRarity, getCard, STARTER_DECK, type CardId } from './cards.ts';
 import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, isHellArtifact, type HellArtifactId, type RunArtifactId } from './hellArtifacts.ts';
 import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
-import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { HeroId } from './heroes.ts';
 import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
@@ -1723,7 +1723,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
         if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck,
           (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION,
           (state.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION,
-          (state.conquestVersion ?? 0) >= 21, (state.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION)
+          (state.conquestVersion ?? 0) >= 21, (state.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION)
           .some(gift => gift.id === action.hellArtifact))) return state;
         if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }

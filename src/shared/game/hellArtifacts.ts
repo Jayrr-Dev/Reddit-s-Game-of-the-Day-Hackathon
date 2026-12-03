@@ -198,6 +198,59 @@ export const EXPANDED_HELL_GIFT_POOLS = {
   ],
 } as const satisfies Record<HellHostId, readonly Gift[]>;
 
+// --- V47 SIN CARD GIFTS ---
+/** Additive v47 card gifts: one more card lane per Sin, split between combos that set each other up and strong singles. */
+export const SIN_CARD_GIFT_POOLS = {
+  pride: [
+    cards('pride-hunters-pose', ['nockAndBreathe', 'ballistaThread'], steel),
+    cards('pride-shield-boast', ['stonewardVow', 'wardplateRetort'], steel),
+    cards('pride-demon-charge', ['ironAdvance', 'undyingHatred'], steel),
+    cards('pride-decimate', ['decimate'], steel),
+    cards('pride-angelkiller', ['sunspike'], steel),
+    cards('pride-cyclone', ['cycloneCleave'], steel),
+  ],
+  greed: [
+    cards('greed-smugglers-haul', ['sootPrism', 'ghostMarket'], gold),
+    cards('greed-energy-hoard', ['kindlyDarkness', 'cutpursesBreath'], gold),
+    cards('greed-double-dip', ['echoEdge', 'hunterLacquer'], gold),
+    cards('greed-starheart', ['starheartElixir'], gold),
+    cards('greed-hollow-discount', ['hollowEdge'], gold),
+    cards('greed-reversal', ['pilgrimsReversal'], gold),
+  ],
+  lust: [
+    cards('lust-open-vein', ['secondIncision', 'redRefrain'], blood),
+    cards('lust-vampire-kiss', ['bloodwell', 'drain'], blood),
+    cards('lust-reaping-hook', ['bloodglassEdge', 'returnOfTheScythe'], blood),
+    cards('lust-scourge', ['scourgeFiligree'], blood),
+    cards('lust-eviscerate', ['processionOfKnives'], blood),
+    cards('lust-new-flesh', ['regenerateFlesh'], blood),
+  ],
+  envy: [
+    cards('envy-widows-web', ['widowsInk', 'widowsQuiver'], venom),
+    cards('envy-thorn-gallery', ['rainOfThorns', 'eightRookVolley'], venom),
+    cards('envy-evil-eye', ['weakeningGaze', 'massDisrupt'], venom),
+    cards('envy-malaise', ['malaiseSpore'], venom),
+    cards('envy-panic', ['winterTithe'], venom),
+    cards('envy-legion', ['legionStamp'], venom),
+  ],
+  gluttony: [
+    cards('gluttony-second-helping', ['rainOfCoals', 'wraithFlamelance'], spell),
+    cards('gluttony-set-the-table', ['convergence', 'cataclysm'], spell),
+    cards('gluttony-storm-feast', ['stormLink', 'conductorsRod'], spell),
+    cards('gluttony-funeral-star', ['funeralStar'], spell),
+    cards('gluttony-calamity', ['sunderSigil'], spell),
+    cards('gluttony-chaos', ['chaosBarrage'], spell),
+  ],
+  sloth: [
+    cards('sloth-long-rest', ['glacierSeal', 'lastBastion'], frost),
+    cards('sloth-frozen-keep', ['iceWall', 'iceBeacon'], frost),
+    cards('sloth-hibernate', ['rimePassage', 'thunderBulwark'], frost),
+    cards('sloth-whiteout', ['whiteout'], frost),
+    cards('sloth-ice-golem', ['iceGolem'], frost),
+    cards('sloth-stand-down', ['guardbreakerStance'], frost),
+  ],
+} as const satisfies Record<HellHostId, readonly Gift[]>;
+
 const crimsonBleedGift = expandedCurse('lust-crimson-fixation-bleed', blood);
 /** Pride can roll this artifact alongside the original artifact candidates. */
 const prideJumpAttack = {
@@ -213,9 +266,9 @@ const prideRushToll = {
 // Same ID, art and health cap as the original gift; only its offer slot is new.
 const gluttonyEmberHeart = { ...HELL_ARTIFACTS[0], effect: 'health', amount: 10 } as const satisfies Gift;
 
-type ThemedGift = typeof gluttonyEmberHeart | typeof prideRushToll | typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number];
+type ThemedGift = typeof gluttonyEmberHeart | typeof prideRushToll | typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number] | (typeof SIN_CARD_GIFT_POOLS)[HellHostId][number];
 type LegacyGift = (typeof HELL_ARTIFACTS)[number];
-const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), crimsonBleedGift, prideJumpAttack, prideRushToll];
+const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), ...Object.values(SIN_CARD_GIFT_POOLS).flat(), crimsonBleedGift, prideJumpAttack, prideRushToll];
 export type HellArtifactId = LegacyGift['id'] | ThemedGift['id'];
 export type RunArtifactId = HellArtifactId;
 export type RunArtifact = (LegacyGift | ThemedGift) & { kind: 'artifact'; duration: 'run' };
@@ -259,9 +312,11 @@ function standaloneGift(gift: ThemedGift): ThemedGift {
 export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RULES, id) ? HELL_RELIC_RULES[id as HellRelicId] : undefined;
 
 /** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false): readonly ThemedGift[] {
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false): readonly ThemedGift[] {
   const host = pickHellHost(seed);
-  const pool = standalone && doubledPool ? [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]] : HELL_GIFT_POOLS[host];
+  const doubled = [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]];
+  // v47 appends its card gifts after the v17 pool, so older seeds keep their exact offers.
+  const pool = standalone && doubledPool ? (sinCardPool ? [...doubled, ...SIN_CARD_GIFT_POOLS[host]] : doubled) : HELL_GIFT_POOLS[host];
   const eligible = (standalone ? pool.map(gift => standaloneGift(crimsonBleed && gift.id === 'lust-crimson-fixation' ? crimsonBleedGift : gift)) : pool).filter(gift =>
     (expandedGreed || gift.effect !== 'spoils') &&
     (standalone || gift.effect !== 'item' || !ownedItems.includes(gift.item)) &&
