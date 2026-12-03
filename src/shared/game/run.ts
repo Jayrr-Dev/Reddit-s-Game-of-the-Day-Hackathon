@@ -199,6 +199,7 @@ export type RunState = {
   storyCurioModifiers?: StoryCurioTimedModifiers;
   storyCurioRelics?: readonly StoryCurioRelicId[];
   falseNorthAtVictoryCount?: number;
+  bentMercySpent?: true;
   storyCurioRevive?: true;
   /** This civic receipt is run-only; a successful redemption cannot mint another. */
   pellaReceipt?: 'held' | 'spent';
@@ -780,6 +781,10 @@ const settleCombat = (
   const bossLoot = (state.conquestVersion ?? 0) >= 5 ? rollBossEquipment(battle,
     stopSeed(state.dailyKey, 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
   const curseRules = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []));
+  const bentMercy = STORY_CURIO_RELICS.bentMercy;
+  const bentMercyTriggered = !state.bentMercySpent && !!state.storyCurioRelics?.includes('bentMercy') &&
+    combat.player.hp > 0 && combat.player.hp * 100 < state.maxHp * bentMercy.onlyBelowHpPercent;
+  const bentMercyHeal = bentMercyTriggered ? Math.ceil(state.maxHp * bentMercy.restoreHpPercent / 100) : 0;
   const falseNorthActive = state.falseNorthAtVictoryCount !== undefined &&
     state.goldVictories.length >= state.falseNorthAtVictoryCount + STORY_CURIO_RELICS.falseNorth.wakeAfterVictories;
   // Freeze effective artifact math on each receipt; three subsequently logged wins stay untouched.
@@ -797,7 +802,8 @@ const settleCombat = (
     ...(redTrailVictory && { redTrail: { ...state.redTrail, won: true as const } }),
     ...(canReroll && takesFirstReroll && { worldCurseFirstRerollApplied: true as const }),
     ...(storySpoils?.rareOffset !== undefined && { rareOffset: storySpoils.rareOffset }),
-    hp: Math.min(state.maxHp, combat.player.hp + healInStoryRun(state, victoryHeal, character)),
+    ...(bentMercyTriggered && { bentMercySpent: true as const }),
+    hp: Math.min(state.maxHp, combat.player.hp + bentMercyHeal + healInStoryRun(state, victoryHeal, character)),
     character: { ...character, ringProgress: { ...character.ringProgress, bossWins },
       ...(bossLoot && { inventory: [...character.inventory, { id: bossLoot.id, name: bossLoot.name, slot: bossLoot.slot }] }) },
     storyRingUnlocked: isRegionBoss && bossWins <= 5 ? bossWins : undefined,

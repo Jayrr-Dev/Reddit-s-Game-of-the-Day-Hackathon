@@ -1,5 +1,6 @@
 /** Run-only, unique Curio relics. Carried effects never use equipment slots or shop loot. */
 export const STORY_CURIO_RELICS = {
+  bentMercy: { name: 'Bent Mercy', rarity: 'Legendary', onlyBelowHpPercent: 25, restoreHpPercent: 40 },
   coalOath: { name: 'Coal Oath', rarity: 'Legendary', firstAttackBurn: 10, healingReductionPercent: 25 },
   falseNorth: { name: 'False North', rarity: 'Legendary', wakeAfterVictories: 3, battleGoldMultiplier: 2 },
   faultlineCrown: {
