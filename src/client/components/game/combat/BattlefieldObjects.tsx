@@ -382,6 +382,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const damage = fieldObjectDamage(object.kind, player);
   const description = isMatchbox ? 'At 0 Trigger, gain **4 Energy** (up to your cap) and draw **4 cards** at the start of your next turn.\n' + countdown
     : isCryobomb ? 'Deals **' + damage + ' Ice damage** and applies **' + elementalStacks(FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0), 'frost', player) + ' Frost** within two tiles in a diamond around the bomb when Trigger reaches 0.\n' + countdown
+    : object.kind === 'shadeclutch' ? 'An ally with **18 HP**. Grants **Guard 8** when summoned. Strikes the nearest grounded enemy for **' + damage + ' Damage** and applies **Disrupt 1** on its first attack.'
     : object.kind === 'sedgeSaint' ? 'An ally with **18 HP**. Moves toward grounded enemies and strikes the nearest one. Its first hit applies **Poison 5**.'
     : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage**' + summonExtra + '.\n' + countdown
     : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' + (object.kind === 'iceBenny' ? 'the nearest adjacent enemy.' : 'adjacent enemies.') + '\n' + countdown

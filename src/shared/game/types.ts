@@ -841,6 +841,7 @@ export type CombatState = {
   repeatsSpent?: Readonly<Record<string, number>>;
   /** Player-side objects and recent one-shot field effects, retained across waves. */
   sedgeSaintSummoned?: true;
+  shadeclutchSummoned?: true;
   fieldObjects?: readonly import('./fieldObjects.ts').FieldObject[];
   fieldExplosions?: readonly import('./fieldObjects.ts').FieldExplosion[];
   fieldHits?: readonly import('./fieldObjects.ts').FieldHit[];

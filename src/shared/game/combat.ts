@@ -310,6 +310,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   const initial: CombatState = {
     ...(setup.albumUtilitySlots && { albumUtilitySlots: setup.albumUtilitySlots }),
     ...(previous && { worldCurseContinuation: true as const }),
+    ...(setup.worldCursePreviousWave?.shadeclutchSummoned && { shadeclutchSummoned: true as const }),
     ...(flags && { worldCurseFlags: { attacked: flags.attacked, knockback: flags.knockback, kill: flags.kill } }),
     ...(setup.legendaryGiftDrawPenalty && { legendaryGiftDrawPenalty: setup.legendaryGiftDrawPenalty }),
     ...(setup.campaignRules && { campaignRules: true }),

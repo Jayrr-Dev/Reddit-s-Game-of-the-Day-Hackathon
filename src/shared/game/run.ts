@@ -1462,6 +1462,7 @@ const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligi
     state.albumUtilitySlots?.[index] === undefined;
   if (eligibility === 'nonstarterAttack') return def.rarity !== 'basic' && !CURIO_STARTER_CARDS.has(card) &&
     state.albumUtilitySlots?.[index] === undefined && isStoryCurioAttackCard(card);
+  if (eligibility === 'expendableUtility') return def.type === 'utility' && (def.uses ?? 0) > 0 && state.albumUtilitySlots?.[index] === undefined;
   if (eligibility === 'nonstarter') return !CURIO_STARTER_CARDS.has(card);
   if (eligibility === 'nonstarterNonJudgement') return !CURIO_STARTER_CARDS.has(card) && !def.judgement;
   if (eligibility === 'attackRunOnly') return state.albumUtilitySlots?.[index] === undefined && def.type !== 'movement' && def.effects.some(effect => effect.kind === 'damage' || effect.kind === 'random' || effect.kind === 'reap');
