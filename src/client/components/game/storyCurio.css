@@ -42,3 +42,9 @@
     padding-block-start: max(3.6rem, var(--encounter-centered-clearance, 0rem));
   }
 }
+
+/* The earned curse uses the same responsive track as the narration and choices. */
+.encounter-options[data-choice-layout='stack'] > .encounter-result:has(.story-curio-reveal.shinigami-curse-reveal) {
+  box-sizing: border-box; width: 100%; min-width: 0;
+}
+.story-curio-reveal.shinigami-curse-reveal > div { min-width: 0; }

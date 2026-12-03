@@ -47,7 +47,7 @@ export function RoomEncounter({ building, event, card, onChoice, onContinue, sce
     const claimed = !onChoice && !!card;
     const brass = event.vaultKey ? ' Something brass catches the light beneath the lid.' : '';
     const left = event.result === 'Left behind.';
-    return <EncounterScene title={event.title} kicker="" art={art} fullBleed plainHeading choiceLayout="stack">
+    return <EncounterScene title={event.title} kicker="Uncommon" art={art} fullBleed plainHeading choiceLayout="stack">
       <SpeechBubble className="encounter-cache-dialogue" aria-live="polite">
         {claimed ? 'The seal crumbles as you lift the card.' : left ? 'You press the lid shut. The gold goes dark.' : 'Gold leaf catches the light along the lid.'}{brass}
       </SpeechBubble>

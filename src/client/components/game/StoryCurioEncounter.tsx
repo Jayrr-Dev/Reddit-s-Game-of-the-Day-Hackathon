@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { playShopCoinDrop } from '../../lib/gameAudio';
 import { STORY_CURIO_PACT_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { createRun, canChooseStoryCurio, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL, type StoryCurio } from '../../../shared/game/storyCurios';
@@ -47,9 +48,16 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
 
 /** Reveal flavor first; use actual granted values and reward art only after acceptance. */
 export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; scene: StoryCurioScene; onAction: (action: RunAction) => void }) {
+  const result = scene.result;
+  const goldGained = result?.gold ?? 0;
+  const previousGold = useRef(goldGained);
+  useEffect(() => {
+    const gained = previousGold.current <= 0 && goldGained > 0;
+    previousGold.current = goldGained;
+    if (gained) playShopCoinDrop();
+  }, [goldGained]);
   const event = storyCurioFor(scene.id);
   if (!event) return null;
-  const result = scene.result;
   const choices = storyCurioChoices(event, run.conquestVersion ?? 0);
   const curse = worldCurseFor(result?.curse);
   const blessedFights = run.shrineBlessedFights ?? 0;

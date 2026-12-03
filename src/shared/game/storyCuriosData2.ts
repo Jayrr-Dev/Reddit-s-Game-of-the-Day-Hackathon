@@ -25,7 +25,7 @@ export const STORY_CURIO_GROUP_2 = [
     {"label":"Tilt the gutter","detail":"One end sags against a rusted hook.","effect":{"kind":"gold","amount":12},"outcome":"The last drops fall heavy into your hand."},
     {"label":"Drink from the lip","detail":"The metal rim smells of rain.","effect":{"kind":"heal","amount":8},"outcome":"The water tastes of clean stone."},
   ]},
-  {"id":"curio-the-toll-snail","title":"The Toll Snail","rarity":"Uncommon","art":"roadside","description":"A snail wears a tollhouse for a shell. The sign still reads EXACT CHANGE.","region":"Gilded Lowlands", choices: [
+  {"id":"curio-the-toll-snail","title":"The Toll Snail","rarity":"Uncommon","art":"roadside","description":"A snail wears a tollhouse for a shell. A brass coin slot gleams beside its door.","region":"Gilded Lowlands", choices: [
     {"label":"Pay the toll","detail":"The little slot is polished at the edges.","effect":{"kind":"bless","amount":25},"outcome":"It stamps your shadow instead of your hand.","cost":{"kind":"gold","amount":15}},
     {"label":"Follow its trail","detail":"Slime beads on the cobbles.","effect":{"kind":"gold","amount":8},"outcome":"A coin caught in the slime has never been spent."},
   ]},

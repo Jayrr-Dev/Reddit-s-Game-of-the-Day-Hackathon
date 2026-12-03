@@ -39,7 +39,7 @@ import { EventRuleText } from '../EventRuleText';
 import { EncounterChoice, EncounterDialogue, EncounterImage, EncounterScene } from '../EncounterScene';
 import hellFallArt from '../../../assets/terrain/event-plates/fall-back-to-hell.webp';
 import { FallToHellPreview } from './FallToHellPreview';
-import { BENNY_FROSTBOUND_LEAVE_RESULT, BENNY_FROSTBOUND_TAKE_RESULT, BENNY_WELL_RESULT, BennyWellReward, InnIllustration } from '../VillageInterior';
+import { BENNY_FROSTBOUND_LEAVE_RESULT, BENNY_FROSTBOUND_TAKE_RESULT, BENNY_WELL_RESULT, BennyWellReward, InnIllustration, RoomEncounter } from '../VillageInterior';
 import { playAcquisitionSound } from '../../../lib/acquisitionAudio';
 import { CampfireIllustration } from '../CampfireIllustration';
 import { SectionHeading } from '../SectionHeading';
@@ -227,6 +227,7 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
   const [pandoraReward, setPandoraReward] = useState<ShopReward>();
   const [exploration, setExploration] = useState<'event' | 'ambush'>();
   const [result, setResult] = useState<string>();
+  const [cacheChoice, setCacheChoice] = useState<boolean>();
   const [gainPop, setGainPop] = useState<EventGain & { number: number }>();
   const [stashOpen, setStashOpen] = useState(false);
   const [innRested, setInnRested] = useState(false);
@@ -267,7 +268,10 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
         </select>
       </label>}
     </div>
-    {event.id === SHINIGAMI_ID ? <ShinigamiPreview onClose={onClose}/> : storyCurioFor(event.id) ? <StoryCurioPreview id={event.id} onClose={onClose}/> : exploration ? <EncounterScene title={exploration === 'ambush' ? 'Ambush' : 'A Mark in the Stone'} kicker=""
+    {event.id === 'vault-cache' ? <RoomEncounter mainPathCache sceneArt={eventIllustration('vault-cache') ?? eventCache}
+      event={{ title: event.title, detail: event.description, reward: 'horde', ...(cacheChoice !== undefined && { result: cacheChoice ? 'Found: Ruin' : 'Left behind.' }) }}
+      card={cacheChoice ? 'ruin' : undefined} onChoice={cacheChoice === undefined ? setCacheChoice : undefined} onContinue={onClose}/>
+      : event.id === SHINIGAMI_ID ? <ShinigamiPreview onClose={onClose}/> : storyCurioFor(event.id) ? <StoryCurioPreview id={event.id} onClose={onClose}/> : exploration ? <EncounterScene title={exploration === 'ambush' ? 'Ambush' : 'A Mark in the Stone'} kicker=""
       art={<EncounterImage src={exploration === 'ambush' ? forest : ruins}/>} description={exploration === 'ambush'
         ? 'The branches go still. A blade catches the firelight.' : 'A weathered road marker bears a fresh carving.'}>
       <EncounterChoice label="Back to camp" detail="Follow the firelight back." disabled={explorationFade.busy} onClick={() => setExploration(undefined)}/>
