@@ -1427,6 +1427,7 @@ const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligi
   if (def.questOnly || isRunOnlyGiftCopy(state, index)) return false;
   if (eligibility === 'nonstarter') return !CURIO_STARTER_CARDS.has(card);
   if (eligibility === 'nonstarterNonJudgement') return !CURIO_STARTER_CARDS.has(card) && !def.judgement;
+  if (eligibility === 'attackRunOnly') return state.albumUtilitySlots?.[index] === undefined && def.type !== 'movement' && def.effects.some(effect => effect.kind === 'damage' || effect.kind === 'random' || effect.kind === 'reap');
   if (eligibility === 'epicPlus') return def.rarity === 'epic' || def.rarity === 'legendary';
   return eligibility === 'eligible' || (eligibility === 'runOnly' && state.albumUtilitySlots?.[index] === undefined);
 };
@@ -1478,6 +1479,8 @@ function storyCurioHasFilteredReward(state: RunState, group: Parameters<typeof s
 
 /** Hide only explicitly optional, empty reward branches; never renumber choices. */
 export function isStoryCurioChoiceVisible(state: RunState, option: StoryCurioChoice): boolean {
+  if (option.hideWithoutCurse && option.curseFamily && !storyCurioCursePool(state, option.curseFamily).length) return false;
+  if (option.hideIfNoWorldItemRoom && option.effect.kind === 'worldItem') return state.phase.kind === 'area-camp' && !!state.phase.storyCurio && canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect);
   return option.effect.kind !== 'filteredCard' || !option.effect.hideIfUnavailable ||
     storyCurioHasFilteredReward(state, option.effect.group);
 }
