@@ -221,6 +221,7 @@ const decksetExpansion = createDecksetExpansion(card);
 
 // --- CATALOG ---
 export const CARDS = {
+  hoarfrostFlask: card('Hoarfrost Flask', 'utility', 2, 'legendary', [{ kind: 'freeze', amount: 1, target: 'all' }, guard(30)], { ...ONE_USE, ...ICE, questOnly: true }),
   brambleFamiliar: card('Bramble Familiar', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'brambleFamiliar' }], { ...ONE_USE, uses: 3, questOnly: true }),
   lanternWhelp: card('Lantern Whelp', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'lanternWhelp' }], { ...ONE_USE, questOnly: true }),
   chapelSentinel: card('Chapel Sentinel', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'chapelSentinel' }], { ...ONE_USE, questOnly: true }),

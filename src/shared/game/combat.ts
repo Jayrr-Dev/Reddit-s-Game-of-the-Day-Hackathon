@@ -473,6 +473,7 @@ const plannedHeroMoveInFormation = (
 
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
+  if ((unit.frozenTurns ?? 0) > 0) return null;
   const normal = plannedHeroMoveInFormation(unit, heroes);
   if (usesHybridFormation(unit) && unit.row === 'back' && !isAloft(unit) && normal?.index !== unit.moveIndex) {
     const field = [...heroes, ...fieldUnitAnchors({ fieldObjects: [...objects] })];
@@ -1578,6 +1579,8 @@ const applyCardEffect = (
     return aim.uid < 0 ? rolled : applyCardEffect(rolled, { ...effect, target: 'one' }, aim.uid, cardDef, play, guardRepeats);
   }
   effect = equipmentEffect(state, effect, cardDef);
+  if (effect.kind === 'freeze') return updateHeroes(state, livingBoardEnemies(state).filter(unit => !unit.taxiarchStar).map(unit => unit.uid),
+    unit => ({ ...unit, frozenTurns: Math.max(unit.frozenTurns ?? 0, effect.amount) }));
   // Snow, like Cryobomb's frost, applies directly without an attack roll.
   if (effect.kind === 'frost' && effect.fieldWide) return {
     ...state,
@@ -4249,6 +4252,18 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   let current = discarded;
   const holdFormation = new Set<number>();
   for (const { uid, heroId } of heroTurnOrder(discarded.heroes.filter(hero => !hero.taxiarchStar))) {
+    if (current.heroes.some(unit => unit.uid === uid && (unit.frozenTurns ?? 0) > 0)) {
+      const burn = burnStep(current, uid);
+      if (burn) { burnedHeroes.add(uid); steps.push(burn); current = burn.state; }
+      if (combatOutcome(current) !== 'ongoing') return steps;
+      const poison = poisonStep(current, uid);
+      if (poison) { steps.push(poison); current = poison.state; }
+      if (combatOutcome(current) !== 'ongoing') return steps;
+      current = updateHeroes(current, [uid], unit => ({ ...endOfTurnUpkeep(unit), frozenTurns: Math.max(0, (unit.frozenTurns ?? 1) - 1) }));
+      holdFormation.add(uid);
+      steps.push({ actorUid: uid, attackType: null, move: { name: 'Frozen', effects: [] }, state: current });
+      continue;
+    }
     const star = fallingTaxiarchStar(current, uid, forecast);
     if (star) {
       steps.push(star);

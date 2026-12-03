@@ -217,7 +217,7 @@ export const CARD_RELEASE_ORDER = [
   'firstLightSigil',
   'emberCask', 'rimeGlobe', 'stormLantern', 'sootcapCenser', 'cinderPip', 'frostBead', 'duskAmpoule',
   'bloodmossTonic', 'galeTonic', 'bastionDraught', 'starheartElixir', 'blackNote',
-  'brambleFamiliar', 'lanternWhelp', 'chapelSentinel', 'cinderHound', 'cinderSutures',
+  'brambleFamiliar', 'lanternWhelp', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask',
 ] as const satisfies readonly CardId[];
 
 // --- RECENT REWORKS ---

@@ -279,6 +279,7 @@ export type BaseCardEffect =
   | { kind: 'cloak'; amount: number }
   | { kind: 'poison'; amount: number; target: CardTarget }
   | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true }
+  | { kind: 'freeze'; amount: number; target: 'all' }
   | { kind: 'frost'; amount: number; target: CardTarget; fieldWide?: true }
   | { kind: 'shock'; amount: number; target: CardTarget | 'random'; hits?: number }
   | { kind: 'bleed'; amount: number; target: CardTarget }
@@ -683,6 +684,8 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** Full enemy turns lost to an explicit Freeze; separate from Frost damage reduction. */
+  frozenTurns?: number;
   /** Enables updated Sniper behavior in training. */
   trainingSniper?: true;
   /** Region rules at spawn; absent in older replays and unthemed fights. */
