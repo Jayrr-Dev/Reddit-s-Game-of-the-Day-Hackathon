@@ -5,9 +5,10 @@
 // ===================================================================
 
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
-import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
+import { isPlayerBuild } from '../../shared/game/playerBuild';
+import { getBuild, writePlayerBuild } from '../core/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { capacityTiersForBag, carrySlotsForBag, isCapacityUpgrade, readCapacityTiers } from '../../shared/game/capacityUpgrades';
 import { capacityQuestDrops } from '../../shared/game/capacityQuests';
 import { trainingRingProgress } from '../../shared/game/character';
@@ -120,12 +121,6 @@ const recordRankedScore = async (
   return { bestScoreToday, rank };
 };
 
-async function getBuild(id:string) {
-  const raw = await redis.get(redisKeys.playerBuild(id));
-  const data:unknown = raw ? JSON.parse(raw) : null;
-  return isPlayerBuild(data) ? data : defaultBuild();
-}
-
 api.get('/profile',async c => {
   const id=context.userId;
   if(!id)return jsonError(c,401,'Sign in to load your profile');
@@ -185,9 +180,21 @@ api.post('/profile',async c => {
   if(!id)return jsonError(c,401,'Sign in to save your profile');
   const build:unknown=await c.req.json();
   if(!isPlayerBuild(build))return jsonError(c,400,'Invalid character or starter deck');
-  await redis.set(redisKeys.playerBuild(id),JSON.stringify(build));
-  return c.json({saved:true});
+  const result = await writePlayerBuild(id, build);
+  return result.status === 'saved' ? c.json({saved:true}) : jsonError(c,400,'Reopen Profile to load your current skills.');
 });
+api.post('/profile/respec-skills', async c => {
+  const id = context.userId;
+  if (!id) return jsonError(c,401,'Sign in to respec your skills.');
+  const build: unknown = await c.req.json().catch(() => null);
+  if (!isPlayerBuild(build)) return jsonError(c,400,'Invalid character or starter deck.');
+  const result = await writePlayerBuild(id, build, await readPlayerProgress(id));
+  if (result.status === 'respec') return c.json({ build: result.build, items: result.items });
+  if (result.status === 'stale') return jsonError(c,400,'Reopen Profile to load your current skills.');
+  if (result.status === 'empty') return jsonError(c,400,'There are no skills to refund.');
+  return jsonError(c,400,'A Tome of Regret is required.');
+});
+
 // --- POST /api/profile/use-item ---
 // Spends one item from the player's bag; admins (checked here) spend none.
 api.post('/profile/use-item', async (c) => {
@@ -297,7 +304,7 @@ api.post('/run/start', async (c) => {
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: STORY_CURIOS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: STORY_CURIO_PACT_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
     if (requested.length) return jsonError(c, 400, 'One or more packed cards are unavailable or do not fit this deck. Pick again.');

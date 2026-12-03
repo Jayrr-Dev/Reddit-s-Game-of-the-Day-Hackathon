@@ -6,13 +6,15 @@ import { CharacterSheet, type SheetVitals } from './CharacterSheet';
 import type { RespecItem } from './RespecDialog';
 
 /** Routes sheet controls through the active run or practice reducer. */
-export const RunCharacterSheet = ({ character, vitals, onAction, onClose, onRespec, levelGuide, profile, deck, inventory, album, respecItem, initialPage }: {
+export const RunCharacterSheet = ({ character, vitals, onAction, onClose, onRespec, levelGuide, profile, deck, inventory, album, respecItem, skillRespec, allowFreeSkillRefund = false, initialPage }: {
   initialPage?: 'deck' | 'profile' | undefined;
   profile?: ReactNode;
   deck?: ReactNode;
   inventory?: ReactNode;
   album?: ReactNode;
   respecItem?: RespecItem | undefined;
+  skillRespec?: Parameters<typeof CharacterSheet>[0]['skillRespec'];
+  allowFreeSkillRefund?: boolean | undefined;
   levelGuide?: "spend" | "close" | undefined;
   character: CharacterState;
   vitals?: SheetVitals | undefined;
@@ -21,6 +23,7 @@ export const RunCharacterSheet = ({ character, vitals, onAction, onClose, onResp
   onClose: () => void;
 }) => (
   <CharacterSheet initialPage={initialPage} levelGuide={levelGuide} profile={profile} deck={deck} inventory={inventory} album={album} respecItem={respecItem}
+    skillRespec={skillRespec} allowFreeSkillRefund={allowFreeSkillRefund}
     onSkill={(pick, rankUp) => onAction({ type: rankUp ? 'buySkill' : 'skillPath', pick })}
     onRespec={onRespec}
     character={character} vitals={vitals}

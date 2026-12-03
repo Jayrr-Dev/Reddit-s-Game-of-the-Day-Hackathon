@@ -19,6 +19,7 @@ import {
   validStarter,
 } from '../../../shared/game/starters';
 import type { InitResponse } from '../../../shared/types/api';
+import { respecBuildSkills } from '../../../shared/game/skillRespec';
 import { getItem, itemQuantity, RESPEC_ITEM } from '../../../shared/game/items';
 import { usePlayerItems } from '../../hooks/usePlayerItems';
 import { apiClient } from '../../lib/apiClient';
@@ -57,6 +58,7 @@ export function ProfileView({
   const [gold, setGold] = useState(data.gold ?? 0);
   const [loading, setLoading] = useState(!!data.accountId);
   const [saving, setSaving] = useState(false);
+  const [respeccingSkills, setRespeccingSkills] = useState(false);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -112,7 +114,7 @@ export function ProfileView({
     starterNames.some((style) => style === key && validStarter(style, deck))
   );
   async function save() {
-    if (!valid || saving) return;
+    if (!valid || saving || respeccingSkills) return;
     setSaving(true);
     setError('');
     try {
@@ -126,7 +128,7 @@ export function ProfileView({
     }
   }
   function changeCharacter(action: RunAction) {
-    if (!characterEdit(action)) return;
+    if (!characterEdit(action) || action.type === 'skillPath' || respeccingSkills) return;
     if (temporary.length && (action.type === 'equipItem' || (action.type === 'discardItem' && temporary.some(item => item.id === action.itemId)))) {
       setTestActions(previous => [...previous, action]);
       return;
@@ -152,6 +154,27 @@ export function ProfileView({
       character: previous.character.filter((a) => a.type !== 'setTraitNode' && a.type !== 'saveTraits'),
     }));
   }
+  async function respecSkills() {
+    if (respeccingSkills || saving || !valid || !decksValid) return;
+    setRespeccingSkills(true);
+    setError('');
+    try {
+      const result = data.accountId
+        ? await apiClient.respecSkills(build)
+        : respecBuildSkills(build, items, character);
+      if (!result.build || !result.items) {
+        setError('A Tome of Regret and allocated skills are required.');
+        return;
+      }
+      if (!data.accountId) storeBuild(result.build, undefined, result.items);
+      setBuild(result.build);
+      setItems(result.items);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not respec skills. Try again.');
+    } finally {
+      setRespeccingSkills(false);
+    }
+  }
   /** Destroys a trashed stack: consumables on the server, jewelry through the saved build. */
   async function trash(stack: InventorySlot) {
     setError('');
@@ -169,6 +192,7 @@ export function ProfileView({
   };
   /** Saves the build when it is valid, then leaves; a failed save keeps the sheet open. */
   async function leave() {
+    if (respeccingSkills) return;
     if (!valid || !decksValid) return onClose();
     await save();
   }
@@ -203,6 +227,7 @@ export function ProfileView({
       onAction={changeCharacter}
       onRespec={() => void respec()}
       respecItem={respecItem}
+      skillRespec={{ item: { ...respecItem, isFree: false }, pending: respeccingSkills || saving || !valid || !decksValid, onConfirm: () => void respecSkills() }}
       album={<AlbumPanel cards={carry} />}
       inventory={
         <InventoryPanel

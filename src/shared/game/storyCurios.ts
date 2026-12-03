@@ -4,12 +4,14 @@ import { STORY_CURIO_GROUP_3 } from './storyCuriosData3.ts';
 import { STORY_CURIO_GROUP_4 } from './storyCuriosData4.ts';
 import { STORY_CURIO_GROUP_5 } from './storyCuriosData5.ts';
 import type { CardId } from './cards.ts';
+import { STORY_CURIO_PACT_CONQUEST_VERSION } from './conquestAreas.ts';
+import type { WorldCurseType } from './worldCurses.ts';
 import type { EventRarity } from './eventRarity.ts';
 import type { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 
 type CurioArt = 'snow' | 'forest' | 'highlands' | 'roadside' | 'starfall' | 'summit' | 'cathedral' | 'ruins' | 'dunes';
 export type CurioCost = { kind: 'gold' | 'hp'; amount: number };
-export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 'card'; card: CardId } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; cost?: CurioCost };
+export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 'card'; card: CardId } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; cost?: CurioCost; curseFamily?: WorldCurseType };
 export type StoryCurio = { id: string; title: string; rarity: EventRarity; art: CurioArt; description: string; region?: typeof CAMPAIGN_REGION_NAMES[number]; choices: readonly [StoryCurioChoice, StoryCurioChoice] };
 const rows = new Map<string, StoryCurio>();
 
@@ -17,6 +19,49 @@ const rows = new Map<string, StoryCurio>();
 export function storyCurioChoiceDetail(choice: StoryCurioChoice) {
   const cost = choice.cost;
   return [choice.detail, cost ? 'Spend ' + cost.amount + (cost.kind === 'gold' ? ' Gold.' : '% of max HP.') : ''].filter(Boolean).join(' ');
+}
+
+export const STORY_CURIO_LEAVE_DETAIL = 'Leave it as you found it.';
+
+const CURSED_CHOICES: Readonly<Partial<Record<string, StoryCurioChoice>>> = {
+  'curio-the-icebound-oath': {
+    label: 'Swear the oath', detail: 'The ice clears a place for your reflection.',
+    outcome: 'Your shadow kneels. You do not.', curseFamily: 'War', effect: { kind: 'bless', amount: 25 },
+  },
+  'curio-grave-orchard': {
+    label: 'Feed the deepest root', detail: 'It straightens before you touch it.',
+    outcome: 'The orchard exhales. One branch folds itself into the shape of a paw.', curseFamily: 'Death', effect: { kind: 'card', card: 'brambleFamiliar' },
+  },
+  'curio-the-red-doors-witness': {
+    label: 'Scratch out the wings', detail: 'Your nail catches at the first feather.',
+    outcome: 'The stone blanches. A hot line follows your nail across the door.', curseFamily: 'War', effect: { kind: 'card', card: 'crimsonSever' },
+  },
+  'curio-a-crown-for-the-mud': {
+    label: 'Wear the little crown', detail: 'Its rim is wide enough for your shadow.',
+    outcome: 'The mud takes a knee. Something heavy gathers at your feet.', curseFamily: 'Famine', effect: { kind: 'gold', amount: 68 },
+  },
+  'curio-moons-spare-key': {
+    label: 'Lock away your shadow', detail: 'The key goes cold when you turn toward the light.',
+    outcome: 'The key breaks. You hear it hit the floor on the other side.', curseFamily: 'War', effect: { kind: 'bless', amount: 25 },
+  },
+  'curio-the-empty-throne': {
+    label: 'Claim the name beneath the seat', detail: 'The letters turn toward you one at a time.',
+    outcome: 'The frost goes black in the shape of a kneeling sentinel.', curseFamily: 'Death', effect: { kind: 'card', card: 'chapelSentinel' },
+  },
+  'curio-the-relic-that-blinks': {
+    label: 'Let the relic borrow an eye', detail: 'It blinks on the same beat as you.',
+    outcome: 'The relic closes its eye. Something cold slips into your palm.', curseFamily: 'Famine', effect: { kind: 'gold', amount: 72 },
+  },
+  'curio-the-page-that-eats-ink': {
+    label: 'Write the missing letters', detail: 'The quill moves before your hand does.',
+    outcome: 'The ink dries on your palm instead of the paper.', curseFamily: 'Conquest', effect: { kind: 'card', card: 'cinderSutures' },
+  },
+};
+
+/** Existing replays retain their original two option indices. */
+export function storyCurioChoices(event: StoryCurio, version = STORY_CURIO_PACT_CONQUEST_VERSION): readonly StoryCurioChoice[] {
+  const added = version >= STORY_CURIO_PACT_CONQUEST_VERSION ? CURSED_CHOICES[event.id] : undefined;
+  return added ? [...event.choices, added] : event.choices;
 }
 
 /** Round HP costs consistently for preview and Story. */

@@ -75,6 +75,8 @@ export const apiClient = {
   buyRing: (payload: BuyRingRequest) => postJson<BuyRingResponse>('/api/shop/rings/buy', payload),
   profile: (albumAccountId?: string) => request<ProfileResponse>(albumAccountId ? albumProfilePath(albumAccountId) : '/api/profile', { cache: 'no-store' }),
   saveProfile: (build: import('../../shared/game/playerBuild').PlayerBuild) => postJson<{saved:boolean}>('/api/profile',build),
+  respecSkills: (build: import('../../shared/game/playerBuild').PlayerBuild) =>
+    postJson<{ build: import('../../shared/game/playerBuild').PlayerBuild; items: import('../../shared/game/items').ItemBag }>('/api/profile/respec-skills', build),
   useItem: (payload: UseItemRequest) => postJson<UseItemResponse>('/api/profile/use-item', payload),
   discardItem: (payload: UseItemRequest) => postJson<DiscardItemResponse>('/api/profile/discard-item', payload),
   init: () => request<InitResponse>('/api/init'),

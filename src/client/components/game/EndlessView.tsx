@@ -10,7 +10,7 @@ import { useGameSettings } from '../../hooks/useGameSettings';
 import type { StarterName } from '../../../shared/game/starters';
 import { endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, DRAFT_PANDORA_STAGE, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { isRunAction, isRunOver, type RunAction, type RunState } from '../../../shared/game/run';
-import { ENDLESS_GOLD_CAP, ENDLESS_XP_CAP, endlessDraftMove, isEndlessDraftMove, type EndlessDraftMove, type EndlessPayout, type EndlessRewardStart } from '../../../shared/game/endlessPayout';
+import { ENDLESS_GOLD_CAP, ENDLESS_XP_CAP, endlessDraftMove, isEndlessDraftMove, readEndlessXpCap, type EndlessDraftMove, type EndlessPayout, type EndlessRewardStart } from '../../../shared/game/endlessPayout';
 import { MAX_RUN_ACTIONS } from '../../../shared/game/rules';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -29,7 +29,7 @@ import { PANDORA_BOX_NAME } from '../../../shared/game/ringShop';
 import { MysteryChest, MysteryReveal } from './menu/MysteryReveal';
 
 type Session = { day: string; run: RunState; actions: RunAction[]; best: number; started: boolean; draft: EndlessDraft | null;
-  lastDraftNumber?: number; profile?: EndlessProfile; battleVersion?: EndlessBattleVersion; rewardRunId?: string; draftMoves?: EndlessDraftMove[] };
+  lastDraftNumber?: number; profile?: EndlessProfile; battleVersion?: EndlessBattleVersion; rewardRunId?: string; rewardXpCap?: number; draftMoves?: EndlessDraftMove[] };
 type Event = EndlessDraftMove | { type: 'act'; action: RunAction } | { type: 'newDraft'; cardChoiceBonus?: 1; start?: EndlessRewardStart } |
   { type: 'begin'; profile: EndlessProfile } | { type: 'discardDraft' };
 type Page = 'menu' | 'draft' | 'profile' | 'battle';
@@ -50,12 +50,13 @@ function restore(day: string, key: string): Session {
       const battleVersion = 'battleVersion' in value && isEndlessBattleVersion(value.battleVersion)
         ? value.battleVersion : undefined;
       const rewardRunId = 'rewardRunId' in value && typeof value.rewardRunId === 'string' ? value.rewardRunId : undefined;
+      const rewardXpCap = 'rewardXpCap' in value ? readEndlessXpCap(value.rewardXpCap) : undefined;
       const draftMoves = 'draftMoves' in value && Array.isArray(value.draftMoves) && value.draftMoves.every(isEndlessDraftMove) ? value.draftMoves : undefined;
       const profile = 'profile' in value ? restoreEndlessProfile(value.profile) : undefined;
       const initial = createEndless(day, deck, battleVersion, profile, draft?.starter);
       const prepared = deck ? withDraftBorrowedPowers(initial, day, draft) : initial;
       return { day, run: actions.reduce(reduceEndless, prepared), actions, best, started, draft,
-        ...(rewardRunId && { rewardRunId }), ...(draftMoves && { draftMoves }), ...(lastDraftNumber && { lastDraftNumber }), ...(battleVersion && { battleVersion }), ...(profile && { profile }) };
+        ...(rewardRunId && { rewardRunId }), ...(rewardXpCap !== undefined && { rewardXpCap }), ...(draftMoves && { draftMoves }), ...(lastDraftNumber && { lastDraftNumber }), ...(battleVersion && { battleVersion }), ...(profile && { profile }) };
     }
   } catch { /* A local save is optional. */ }
   return { day, run: createEndless(day), actions: [], best: 0, started: false, draft: null };
@@ -66,16 +67,17 @@ function update(session: Session, event: Event): Session {
   const { draft, started } = session;
   if (event.type === 'discardDraft') {
     if (started || !draft) return session;
-    const { rewardRunId: _rewardRunId, draftMoves: _draftMoves, ...rest } = session;
+    const { rewardRunId: _rewardRunId, rewardXpCap: _rewardXpCap, draftMoves: _draftMoves, ...rest } = session;
     return { ...rest, draft: null, lastDraftNumber: draft.number };
   }
   if (event.type === 'newDraft') {
     if (started && !isRunOver(session.run)) return session;
-    const { rewardRunId: _rewardRunId, draftMoves: _draftMoves, ...rest } = session;
+    const { rewardRunId: _rewardRunId, rewardXpCap: _rewardXpCap, draftMoves: _draftMoves, ...rest } = session;
     const { start } = event;
     return { ...rest, actions: [], started: false, draft: { number: start?.number ?? (draft?.number ?? session.lastDraftNumber ?? 0) + 1, cards: [],
       ...(event.cardChoiceBonus && { cardChoiceBonus: event.cardChoiceBonus }) },
-      ...(start && { rewardRunId: start.runId, profile: start.profile, draftMoves: [] }) };
+      ...(start && { rewardRunId: start.runId, profile: start.profile, draftMoves: [] }),
+      ...(start?.xpCap !== undefined && { rewardXpCap: start.xpCap }) };
   }
   if (event.type !== 'act' && event.type !== 'begin') {
     if (!draft || started) return session;
@@ -127,7 +129,7 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [previewClass, setPreviewClass] = useState<StarterName>();
   const [profileLevel, setProfileLevel] = useState(() => progressionFromWins(data.lifetimeWins ?? 0, false, data.xpStartWins, data.bonusXp).level);
-  const { run, actions, best, started, draft, battleVersion, profile, lastDraftNumber, rewardRunId, draftMoves } = session;
+  const { run, actions, best, started, draft, battleVersion, profile, lastDraftNumber, rewardRunId, rewardXpCap, draftMoves } = session;
   const [banked, setBanked] = useState<{ id: string; waves: number; reward: EndlessPayout }>();
   const [syncError, setSyncError] = useState(false);
   const [syncRetry, setSyncRetry] = useState(0);
@@ -135,7 +137,7 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
   const bankedReward = banked?.id === rewardRunId ? banked?.reward : undefined;
   const latest = useRef({ actions, draftMoves });
   useEffect(() => { latest.current = { actions, draftMoves }; }, [actions, draftMoves]);
-  const capped = bankedReward?.gold === ENDLESS_GOLD_CAP && bankedReward.xp === ENDLESS_XP_CAP;
+  const capped = bankedReward?.gold === ENDLESS_GOLD_CAP && bankedReward.xp === (rewardXpCap ?? ENDLESS_XP_CAP);
   useEffect(() => {
     if (!rewardRunId || !started || cleared <= 0 || capped) return;
     let active = true;
@@ -162,8 +164,8 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
     return () => { current = false; };
   }, [page, accountId]);
   useEffect(() => {
-    try { localStorage.setItem(key, JSON.stringify({ actions, best, started, draft, battleVersion, profile, lastDraftNumber, rewardRunId, draftMoves })); } catch { /* Play on without saving. */ }
-  }, [key, actions, best, started, draft, battleVersion, profile, lastDraftNumber, rewardRunId, draftMoves]);
+    try { localStorage.setItem(key, JSON.stringify({ actions, best, started, draft, battleVersion, profile, lastDraftNumber, rewardRunId, rewardXpCap, draftMoves })); } catch { /* Play on without saving. */ }
+  }, [key, actions, best, started, draft, battleVersion, profile, lastDraftNumber, rewardRunId, rewardXpCap, draftMoves]);
   const act = useCallback((action: RunAction) => send({ type: 'act', action }), []);
   const openMenu = () => setPage('menu');
   /** Read the saved build so the draft uses the actual equipped amulet. */
@@ -251,7 +253,6 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
             <span className="daily-landing-kicker">The Endless Trial</span>
             <h1 id="endless-title">Daily Run</h1>
             <p>Draft a deck. Survive as many waves as you can.</p>
-            <p>Keep half-rate rewards, up to {ENDLESS_GOLD_CAP} Gold and {ENDLESS_XP_CAP} XP per run.</p>
           </header>
           <div className="results-stats" style={{ gridTemplateColumns: resumable || hasDraft ? 'repeat(2, minmax(0, 1fr))' : '1fr' }}>
             <StatTile label="Best today" value={best + ' cleared'} />

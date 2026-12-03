@@ -3,7 +3,7 @@ import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
 import { resolveRedTrail, type RedTrailProgress } from './redTrail.ts';
 import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.ts';
-import { storyCurioFor, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
+import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from './conquestAreas.ts';
@@ -96,7 +96,7 @@ export type RunStats = {
 };
 
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene };
-export type StoryCurioScene = { id: string; result?: { choice: 0 | 1; hp: number; gold: number; blessed?: true; card?: CardId } };
+export type StoryCurioScene = { id: string; result?: { choice: 0 | 1 | 2; hp: number; gold: number; blessed?: true; card?: CardId; curse?: WorldCurseId } };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
 export type RunPhase =
@@ -189,6 +189,7 @@ export type RunState = {
   matchGirl?: MatchGirlTrail;
   matchGirlCurse?: WorldCurseId;
   blackNoteCurse?: WorldCurseId;
+  storyCurioCurses?: readonly WorldCurseId[];
   shinigamiTradedApple?: true;
   sealedHexCard?: CardId;
   storyRingUnlocked?: number | undefined;
@@ -274,7 +275,7 @@ export type RunAction =
   | { type: 'restSite'; choice: 'stash'; indices: number[] }
   | { type: 'roomReward'; take: boolean }
   | { type: 'matchGirlChoice'; choice: MatchGirlChoice }
-  | { type: 'storyCurioChoice'; choice: 0 | 1 | 'leave' | 'continue' }
+  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' }
   | { type: 'shinigamiChoice'; choice: 'handApple' | 'steal' | 'leave' | 'continue' }
   | PlayCardAction
   | SkipWaitAction
@@ -429,6 +430,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     ...(state.matchGirlCurse && { additionalWorldCurse: state.matchGirlCurse }),
   ...(state.blackNoteCurse && { blackNoteCurse: state.blackNoteCurse }),
+  ...(state.storyCurioCurses && { storyCurioCurses: state.storyCurioCurses }),
     traits: state.character.traits, equipment: state.character.equipment,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
@@ -490,6 +492,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     ...(state.matchGirlCurse && { additionalWorldCurse: state.matchGirlCurse }),
   ...(state.blackNoteCurse && { blackNoteCurse: state.blackNoteCurse }),
+  ...(state.storyCurioCurses && { storyCurioCurses: state.storyCurioCurses }),
     traits: state.character.traits,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
@@ -655,7 +658,7 @@ const settleCombat = (
     ? battle?.finish === 'region-boss' ? 'legendary' : battle?.finish === 'location-boss' ? 'epic' : undefined
     : undefined;
   const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
-  const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse)?.cardChoices ?? 0);
+  const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.cardChoices ?? 0);
   const classMatch = classSpoils ? state.rewardStarter : undefined;
   const offers = bossCardRarity
     ? rollBossCardOffers(rewardSeed, bossCardRarity, regionIndexOf(state.stop), {
@@ -680,8 +683,8 @@ const settleCombat = (
   const isFinale = area?.site.kind === 'capital' && isRegionBoss && isLastRegion(state.stop);
   const bossLoot = (state.conquestVersion ?? 0) >= 5 ? rollBossEquipment(battle,
     stopSeed(state.dailyKey, 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
-  const curseRules = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse);
-  const worldCurseGoldPercent = combineWorldCurseRules(state.matchGirlCurse, state.blackNoteCurse)?.battleGoldPercent;
+  const curseRules = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []));
+  const worldCurseGoldPercent = combineWorldCurseRules(state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.battleGoldPercent;
   const canReroll = classSpoils && storyPreview && !bossCardRarity && !aftermath;
   const hasRegionReroll = !!curseRules?.regionReroll && !state.worldCurseRerollRegions?.includes(regionIndexOf(state.stop));
   const takesFirstReroll = !!curseRules?.firstRerollPenalty && !state.worldCurseFirstRerollApplied;
@@ -1253,8 +1256,13 @@ const runOwnedCards = (state: RunState, active = state.deck): CardId[] =>
 
 export const hasMatchbox = (state: RunState): boolean => runOwnedCards(state).includes('finalMatch');
 
+const storyCurioCursePool = (state: RunState, option: StoryCurioChoice) => WORLD_CURSES.filter(curse =>
+  curse.family === option.curseFamily && curse.id !== state.pandoraEffect && curse.id !== state.matchGirlCurse &&
+  curse.id !== state.blackNoteCurse && !state.storyCurioCurses?.includes(curse.id));
+
 /** Block unavailable costs and already-owned offers before changing the run. */
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
+  if (option.curseFamily && !storyCurioCursePool(state, option).length) return false;
   if (option.effect.kind === 'card' && runOwnedCards(state).includes(option.effect.card)) return false;
   if (option.cost?.kind === 'gold') return sinCurioGold(state) >= option.cost.amount;
   if (option.cost?.kind === 'hp') return state.hp > storyCurioHpCost(state.maxHp, option.cost.amount);
@@ -1262,26 +1270,32 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
 }
 
 /** Resolve exactly one logged choice. Exiting grants nothing. */
-function resolveStoryCurio(state: RunState, choice: 0 | 1 | 'leave' | 'continue'): RunState {
+function resolveStoryCurio(state: RunState, choice: 0 | 1 | 2 | 'leave' | 'continue'): RunState {
   const { phase } = state;
   if (phase.kind !== 'area-camp' || !phase.storyCurio) return state;
   const { storyCurio, ...back } = phase;
   if (storyCurio.result) return choice === 'continue' ? { ...state, phase: back } : state;
   if (choice === 'leave') return { ...state, phase: back };
   if (choice === 'continue') return state;
-  const option = storyCurioFor(storyCurio.id)?.choices[choice];
+  const event = storyCurioFor(storyCurio.id);
+  const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || !canChooseStoryCurio(state, option)) return state;
   const effect = option.effect;
   const hpCost = option.cost?.kind === 'hp' ? storyCurioHpCost(state.maxHp, option.cost.amount) : 0;
   const goldCost = option.cost?.kind === 'gold' ? option.cost.amount : 0;
   const heal = effect.kind === 'heal' ? healingAmount(Math.ceil(state.maxHp * effect.amount / 100), state.character) : 0;
-  const hp = Math.min(state.maxHp, state.hp - hpCost + heal);
+  const cursePool = option.curseFamily ? storyCurioCursePool(state, option) : [];
+  const curse = cursePool.length ? pickOne(stopSeed(state.dailyKey, 'story-curio-pact:' + storyCurio.id + ':' + state.attempt, state.stop), cursePool)[0].id : undefined;
+  const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
+  const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse)?.maxHpPercent ?? 0)) / 100));
+  const maxHp = Math.max(1, state.maxHp + baseMaxHp - oldBase);
+  const hp = Math.min(maxHp, state.hp - hpCost + heal);
   const gold = effect.kind === 'gold' ? effect.amount : 0;
-  return { ...state, hp, ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
+  return { ...state, hp, ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
     ...(gold && { storyCurioGold: (state.storyCurioGold ?? 0) + gold }),
     ...(effect.kind === 'card' && { deck: [...state.deck, effect.card] }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
-    phase: { ...back, storyCurio: { id: storyCurio.id, result: { choice, hp: hp - state.hp, gold: gold - goldCost,
+    phase: { ...back, storyCurio: { id: storyCurio.id, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
       ...(effect.kind === 'bless' && { blessed: true }), ...(effect.kind === 'card' && { card: effect.card }) } } } };
 }
 
@@ -1297,7 +1311,7 @@ function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leav
   if (choice !== 'steal' || state.blackNoteCurse || runOwnedCards(state).includes('blackNote')) return state;
   const seed = stopSeed(state.dailyKey, 'shinigami-curse:' + state.attempt, state.stop);
   const [curse] = pickOne(seed, WORLD_CURSES.filter(entry =>
-    entry.family === 'Death' && entry.id !== state.pandoraEffect && entry.id !== state.matchGirlCurse));
+    entry.family === 'Death' && entry.id !== state.pandoraEffect && entry.id !== state.matchGirlCurse && !state.storyCurioCurses?.includes(entry.id)));
   const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
   const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse.id)?.maxHpPercent ?? 0)) / 100));
   const maxHp = Math.max(1, state.maxHp + baseMaxHp - oldBase);
@@ -1329,7 +1343,7 @@ function resolveMatchGirl(state: RunState, choice: MatchGirlChoice): RunState {
   }
   if (choice !== 'seal' || state.matchGirlCurse) return state;
   const seed = stopSeed(state.dailyKey, 'match-girl-seal:' + state.attempt, 1);
-  const [curse] = pickOne(seed, WORLD_CURSES.filter(entry => entry.id !== state.pandoraEffect && entry.id !== state.blackNoteCurse));
+  const [curse] = pickOne(seed, WORLD_CURSES.filter(entry => entry.id !== state.pandoraEffect && entry.id !== state.blackNoteCurse && !state.storyCurioCurses?.includes(entry.id)));
   const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
   const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse.id)?.maxHpPercent ?? 0)) / 100));
   const difference = baseMaxHp - oldBase;
@@ -1745,7 +1759,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       const excluded = [...(phase.previousOffers ?? []), ...phase.offers];
       const source = phase.source ?? 'horde';
       const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
-      const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse)?.cardChoices ?? 0);
+      const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.cardChoices ?? 0);
       const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
       const classMatch = classSpoils ? state.rewardStarter : undefined;
       const offers = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
@@ -1759,7 +1773,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
         : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
             !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout);
       const region = regionIndexOf(state.stop);
-      const spendsRegional = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse)?.regionReroll && phase.rerollLimit === rerollsUsed + 1 && !state.worldCurseRerollRegions?.includes(region);
+      const spendsRegional = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.regionReroll && phase.rerollLimit === rerollsUsed + 1 && !state.worldCurseRerollRegions?.includes(region);
       return { ...state, ...(spendsRegional && { worldCurseRerollRegions: [...(state.worldCurseRerollRegions ?? []), region] }),
         phase: { ...phase, offers, rerolled: true,
         ...(phase.rerollLimit !== undefined && { rerollsUsed: rerollsUsed + 1, previousOffers: excluded }) } };
@@ -1918,7 +1932,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
             ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= REST_STASH_CAPACITY && value.indices.every(isIndex)
             : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard');
     case 'storyCurioChoice':
-      return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 'leave' || value.choice === 'continue');
+      return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue');
     case 'shinigamiChoice':
       return 'choice' in value && (value.choice === 'handApple' || value.choice === 'steal' || value.choice === 'leave' || value.choice === 'continue');
     case 'matchGirlChoice':

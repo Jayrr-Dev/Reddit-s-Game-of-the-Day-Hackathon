@@ -1,5 +1,5 @@
 // --- SHARED EVENT CATALOG ---
-import { STORY_CURIOS, storyCurioChoiceDetail } from './storyCurios.ts';
+import { STORY_CURIOS, STORY_CURIO_LEAVE_DETAIL, storyCurioChoiceDetail, storyCurioChoices } from './storyCurios.ts';
 import { STORY_CURIOS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { MATCH_GIRL_ID, MATCH_GIRL_TITLE, MATCH_GIRL_CLUES } from './matchGirl.ts';
 import { SHINIGAMI_ID, SHINIGAMI_TITLE, SHINIGAMI_RARITY, SHINIGAMI_LEAVE, SHINIGAMI_FLAVOR, SHINIGAMI_STEAL, SHINIGAMI_HAND_APPLE, SHINIGAMI_APPLE_FLAVOR, SHINIGAMI_STEAL_FLAVOR } from './shinigami.ts';
@@ -183,7 +183,7 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
   ...STORY_CURIOS.map((entry): DevEvent => ({
     id: entry.id, title: entry.title, type: entry.region ? 'Region' : 'Global', rarity: entry.rarity, art: entry.art,
     description: entry.description, ...(entry.region && { location: entry.region }),
-    choices: [...entry.choices.map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice) })), { label: 'Leave', detail: '' }],
+    choices: [...storyCurioChoices(entry).map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice) })), { label: 'Leave', detail: STORY_CURIO_LEAVE_DETAIL }],
     curio: { room: { title: entry.title, detail: entry.description }, ...(entry.region && { region: entry.region }),
       source: 'curio', once: true, since: STORY_CURIOS_CONQUEST_VERSION },
   })),

@@ -1,6 +1,7 @@
 import { playSound } from '../../lib/gameAudio';
 // --- SKILL TREE ---
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { RespecDialog, type RespecItem } from './RespecDialog';
 import { SkillGlyph } from './SkillGlyph';
 import { RichText } from '../ui/RichText';
 import { Glyph } from '../ui/Glyph';
@@ -32,10 +33,15 @@ type Detail = {
 export function SkillTree({
   character,
   onSkill,
+  skillRespec,
+  allowFreeRefund = true,
 }: {
   character: CharacterState;
+  skillRespec?: { item: RespecItem; pending: boolean; onConfirm: () => void } | undefined;
+  allowFreeRefund?: boolean | undefined;
   onSkill: (pick: SkillPick, rankUp?: boolean) => void;
 }) {
+  const [confirmRespec, setConfirmRespec] = useState(false);
   const [branch, setBranch] = useState<number | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [hover, setHover] = useState<Detail | null>(null);
@@ -115,7 +121,7 @@ export function SkillTree({
         onSkill(step, true);
     } else if (ownedRank < skillCap(pick.tier) && canRankUp) {
       onSkill(pick, true);
-    } else {
+    } else if (allowFreeRefund) {
       // DOUBLE-CLICK REFUND: an owned circle that can't rank up refunds on
       // the second click, same as its Refund button.
       onSkill(pick);
@@ -125,6 +131,13 @@ export function SkillTree({
 
   return (
     <section className="cs-skill-tree cs-paper" aria-label="Skill tree">
+      {skillRespec && <div className="cs-skill-respec-bar">
+        <button type="button" className="cs-respec" disabled={picks.length === 0 || skillRespec.pending}
+          onClick={() => { setDetail(null); setHover(null); setConfirmRespec(true); }}>Respec</button>
+        {confirmRespec && <RespecDialog target="skill" item={skillRespec.item}
+          onCancel={() => setConfirmRespec(false)}
+          onConfirm={() => { setConfirmRespec(false); skillRespec.onConfirm(); }} />}
+      </div>}
       <div className="cs-branch-picker" role="group" aria-label="Path view">
         {[null, ...branchNames.keys()].map((b) => (
           <button
@@ -350,7 +363,7 @@ export function SkillTree({
                       Rank up
                     </button>
                   )}
-                  <button
+                  {allowFreeRefund && <button
                     className="cs-refund"
                     type="button"
                     title={planSkillPath(character, active).message}
@@ -361,7 +374,7 @@ export function SkillTree({
                     }}
                   >
                     Refund
-                  </button>
+                  </button>}
                 </div>
               )}
             </div>

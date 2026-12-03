@@ -226,6 +226,7 @@ export type CombatSetup = {
   pandoraEffect?: PandoraRunEffect;
   additionalWorldCurse?: WorldCurseId;
   blackNoteCurse?: WorldCurseId;
+  storyCurioCurses?: readonly WorldCurseId[];
   worldCursePreviousWave?: CombatState | undefined;
   legacyCombatSkills?: boolean;
   legacyArcaneFocus?: boolean;
@@ -289,7 +290,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     return !hasRunUses(id) && (card.uses ?? 0) >= 2 && card.keywords.includes('exhaust') && !card.keywords.includes('unique') && !card.keywords.includes('remove');
   }) : -1;
   const equipmentUsesCard = setup.deck[equipmentUsesCopy];
-  const ids = [...new Set([setup.pandoraEffect, setup.additionalWorldCurse, setup.blackNoteCurse])];
+  const ids = [...new Set([setup.pandoraEffect, setup.additionalWorldCurse, setup.blackNoteCurse, ...(setup.storyCurioCurses ?? [])])];
     const rules = combineWorldCurseRules(...ids);
   const stats = ids.reduce<ReturnType<typeof mergeWorldCurseStats>>((merged, id) => mergeWorldCurseStats(merged, id), setup.borrowedStats);
   const previous = rules ? setup.worldCursePreviousWave : undefined;

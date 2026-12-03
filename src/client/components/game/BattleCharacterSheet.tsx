@@ -40,6 +40,7 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, standaloneArt
   return (
     <RunCharacterSheet
       {...sheet}
+      allowFreeSkillRefund={training}
       profile={
         <>
           <ProfileStrip username={username} wins={wins} gold={gold} />

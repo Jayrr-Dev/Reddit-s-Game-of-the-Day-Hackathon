@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cardsOfRarity, getCard, isCardInPlay } from './cards.ts';
 import { createRun, canChooseStoryCurio, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
-import { CURIO_COOLDOWN_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION, buildAreaBattles, type AreaSite } from './conquestAreas.ts';
+import { CURIO_COOLDOWN_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, buildAreaBattles, type AreaSite } from './conquestAreas.ts';
 import { EVENT_LIBRARY, drawCurioEvent } from './eventLibrary.ts';
 import { FIELD_OBJECTS, FIELD_SLOTS, attackWithFieldGolems, tickFieldTriggers, interceptingFieldObject, openPlacementSlots } from './fieldObjects.ts';
 import { playCard, startCombat } from './combat.ts';
 import { describeCard } from './describe.ts';
+import { worldCurseFor } from './worldCurses.ts';
 import { CENTER_OUTDOOR_CURIO } from './roadsideCurios.ts';
-import { STORY_CURIOS, storyCurioFor, storyCurioHpCost } from './storyCurios.ts';
+import { STORY_CURIOS, storyCurioFor, storyCurioChoices, storyCurioHpCost } from './storyCurios.ts';
 
 const site: AreaSite = { name: 'River Bridge', map: 'River Bridge', kind: 'field', flavour: '' };
 const version = STORY_CURIOS_CONQUEST_VERSION;
@@ -64,7 +65,7 @@ void test('all 100 choice branches apply only after commitment; Leave is free an
       assert.ok(continued.phase.kind === 'area-camp' && !continued.phase.storyCurio);
     }
   }
-  assert.ok(!isRunAction({ type: 'storyCurioChoice', choice: 2 }));
+  assert.ok(!isRunAction({ type: 'storyCurioChoice', choice: 3 }));
 });
 
 void test('a real new Story Curio opens the event, and bad costs cannot grant the card', () => {
@@ -83,6 +84,34 @@ void test('a real new Story Curio opens the event, and bad costs cannot grant th
   assert.equal(runReducer(noHp, { type: 'storyCurioChoice', choice: 0 }), noHp);
   const noGold = { ...atEvent('curio-the-ashen-kennel'), storyCurioGold: 0 };
   assert.equal(runReducer(noGold, { type: 'storyCurioChoice', choice: 0 }), noGold);
+});
+
+void test('all original options have unique flavor, and eight optional pacts grant a curse once without changing v44', () => {
+  const flavors = STORY_CURIOS.flatMap(event => event.choices.map(option => option.detail));
+  assert.equal(flavors.length, 100);
+  assert.equal(new Set(flavors).size, 100);
+  for (const detail of flavors) assert.ok(detail.length > 0 && detail.length <= 72);
+  const cursed = STORY_CURIOS.filter(event => storyCurioChoices(event).length === 3);
+  assert.equal(cursed.length, 8);
+  const action = { type: 'storyCurioChoice', choice: 2 } as const;
+  assert.ok(isRunAction(action));
+  for (const event of cursed) {
+    const old = atEvent(event.id);
+    const current: RunState = { ...old, conquestVersion: STORY_CURIO_PACT_CONQUEST_VERSION };
+    assert.equal(runReducer(old, action), old);
+    const chosen = runReducer(current, action);
+    assert.equal(chosen.storyCurioCurses?.length, 1);
+    const curse = worldCurseFor(chosen.storyCurioCurses?.[0]);
+    assert.equal(curse?.family, storyCurioChoices(event)[2]?.curseFamily);
+    assert.ok(chosen.phase.kind === 'area-camp' && chosen.phase.storyCurio?.result?.curse === curse?.id);
+    assert.deepEqual(runReducer(current, action), chosen);
+    assert.equal(runReducer(chosen, action), chosen);
+    assert.equal(runReducer(current, { type: 'storyCurioChoice', choice: 'leave' }).storyCurioCurses, undefined);
+    const withOwnedCurse: RunState = { ...current, storyCurioCurses: [curse!.id] };
+    const second = runReducer(withOwnedCurse, action);
+    assert.equal(second.storyCurioCurses?.length, 2);
+    assert.notEqual(second.storyCurioCurses?.[0], second.storyCurioCurses?.[1]);
+  }
 });
 
 void test('special summon cards only have event sources and produce named new field objects', () => {

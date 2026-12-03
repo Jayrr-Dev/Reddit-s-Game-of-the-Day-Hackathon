@@ -20,6 +20,9 @@ import type { InitResponse, LeaderboardEntry } from '../../../shared/types/api';
 import {
   LOGO_SUBTITLE,
 } from '../../content/lore';
+import titleWordmark from '../../assets/ui/villain-run-lord-of-sin.png';
+import fireWordmark from '../../assets/ui/lord-of-sin-fire.webp';
+import './introWordmark.css';
 import { CombatRulesSlides } from './CombatRulesSlides';
 import { LeaderboardList } from '../LeaderboardList';
 import { Button } from '../ui/Button';
@@ -117,21 +120,12 @@ const StatBadge = ({
   </Tooltip>
 );
 
-/**
- * The game's name over the art, with the tagline beneath. Sizes follow
- * the hero box's width (cqw), clamped, so the name wraps to two lines on
- * a phone and stays on one line on desktop, and neither line can run
- * past the edges. The tagline never wraps. A soft dark halo keeps both
- * readable over the castle.
- */
+/** The transparent wordmark is decorative; keep the name and subtitle as real text for assistive tech. */
 const Logo = () => (
-  <div className="flex max-w-full flex-col items-center px-4 text-center">
-    <h1 className="text-balance font-display text-[clamp(2.25rem,12cqw,3.5rem)] font-black uppercase leading-[0.95] tracking-wide text-accent [text-shadow:0_3px_0_var(--color-surface-sunken),0_0_18px_rgb(0_0_0/0.8),0_0_36px_rgb(0_0_0/0.6)]">
-      {GAME_TITLE}
-    </h1>
-    <p className="mt-2 whitespace-nowrap rounded-full bg-surface-sunken/70 px-3 py-0.5 text-[clamp(7px,2.6cqw,10px)] font-semibold uppercase tracking-[0.18em] text-ink">
-      {LOGO_SUBTITLE}
-    </p>
+  <div className="intro-wordmark">
+    <h1><span className="sr-only">{GAME_TITLE}</span><img data-title-wordmark src={titleWordmark} alt="" fetchPriority="high" /></h1>
+    <p className="intro-wordmark-subtitle"><span className="sr-only">{LOGO_SUBTITLE}</span><img src={fireWordmark} alt="" /></p>
+    <span className="intro-wordmark-embers" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></span>
   </div>
 );
 

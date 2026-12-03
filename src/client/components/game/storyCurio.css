@@ -1,0 +1,16 @@
+.story-curio-options {
+  display: grid; gap: .38rem;
+}
+.encounter-scene:has(.story-curio-options[data-pact]) .encounter-side {
+  grid-row: 1 / -1; align-self: safe center; gap: .65rem;
+}
+.story-curio-options .encounter-choice { min-height: 2.6rem; padding-block: .32rem; }
+.story-curio-options .encounter-choice[data-choice-icon] { grid-template-columns: 1.55rem minmax(0, 1fr); }
+.story-curio-options .encounter-choice-icon { width: 1.5rem; height: 1.5rem; }
+.story-curio-options .encounter-choice:has(.encounter-choice-detail) > strong,
+.story-curio-options .encounter-choice-detail { grid-column: 2; }
+.story-curio-options .encounter-choice:has(.encounter-choice-detail) .encounter-choice-icon { grid-row: 1 / span 2; }
+.story-curio-reveal { display: grid; gap: .55rem; }
+@media (max-height: 540px) {
+  .encounter-scene:has(.story-curio-options[data-pact]) .encounter-copy h1 { font-size: clamp(1.35rem, 5vw, 2.25rem); }
+}

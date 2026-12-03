@@ -1,11 +1,29 @@
 import { endlessDraftOffers, endlessDraftSize, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
 import { createEndless, draftBorrowedOffers, ENDLESS_BATTLE_VERSION, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
+import { LEVEL_CAP, progressionFromWins, xpToNextLevel } from './character.ts';
 import { goldRewardFor } from './gold.ts';
 import { MAX_RUN_ACTIONS, XP_PER_VICTORY } from './rules.ts';
 import { isRunAction } from './run.ts';
 
 export const ENDLESS_GOLD_CAP = 150;
 export const ENDLESS_XP_CAP = 300;
+const XP_PER_ENDLESS_WAVE = XP_PER_VICTORY / 2;
+
+/** Keep the cap worth about the same share of a level across the existing XP curve. */
+export function endlessXpCapAtLevel(level: number): number {
+  const step = Math.min(LEVEL_CAP - 1, Math.max(1, Math.floor(level)));
+  return Math.round(ENDLESS_XP_CAP * xpToNextLevel(step, false, true) / xpToNextLevel(1, false, true));
+}
+
+/** Snapshot the actual saved account level at the beginning of a draft. */
+export function endlessXpCapForProfile(profile: EndlessProfile): number {
+  return endlessXpCapAtLevel(progressionFromWins(profile.wins, false, profile.xpStartWins, profile.bonusXp).level);
+}
+
+/** Older baselines and local saves used the fixed Level 1 limit. */
+export function readEndlessXpCap(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= ENDLESS_XP_CAP ? value : undefined;
+}
 
 export type EndlessDraftMove =
   | { type: 'pick'; index: number; at: number }
@@ -16,7 +34,7 @@ export type EndlessDraftMove =
 export type EndlessPayout = { gold: number; xp: number };
 export const totalEndlessPayout = (awards: readonly EndlessPayout[]): EndlessPayout =>
   awards.reduce((total, award) => ({ gold: total.gold + award.gold, xp: total.xp + award.xp }), { gold: 0, xp: 0 });
-export type EndlessRewardStart = { runId: string; day: string; number: number; profile: EndlessProfile; cardChoiceBonus?: 1 };
+export type EndlessRewardStart = { runId: string; day: string; number: number; profile: EndlessProfile; cardChoiceBonus?: 1; xpCap?: number };
 
 const counter = (n: unknown, max: number): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= max;
 
@@ -63,12 +81,12 @@ export function endlessRewardRequest(body: unknown) {
 }
 
 /** Apply half normal awards and cap each resource independently. */
-export function endlessPayout(runId: string, cleared: number) {
+export function endlessPayout(runId: string, cleared: number, xpCap = ENDLESS_XP_CAP) {
   let gold = 0;
   const awards: { wave: number; gold: number; xp: number }[] = [];
-  for (let wave = 1; wave <= cleared && (gold < ENDLESS_GOLD_CAP || wave <= ENDLESS_XP_CAP / (XP_PER_VICTORY / 2)); wave++) {
+  for (let wave = 1; wave <= cleared && (gold < ENDLESS_GOLD_CAP || (wave - 1) * XP_PER_ENDLESS_WAVE < xpCap); wave++) {
     const amount = Math.min(ENDLESS_GOLD_CAP - gold, Math.floor(goldRewardFor(runId, wave, wave % 5 === 0 ? 'champion' : 'horde') / 2));
-    const xp = Math.max(0, Math.min(XP_PER_VICTORY / 2, ENDLESS_XP_CAP - (wave - 1) * XP_PER_VICTORY / 2));
+    const xp = Math.max(0, Math.min(XP_PER_ENDLESS_WAVE, xpCap - (wave - 1) * XP_PER_ENDLESS_WAVE));
     awards.push({ wave, gold: amount, xp });
     gold += amount;
   }
@@ -90,5 +108,5 @@ export function verifiedEndlessPayout(start: EndlessRewardStart, claim: NonNulla
     if (next === run) return;
     run = next;
   }
-  return endlessPayout(start.runId, endlessClearedWaves(run));
+  return endlessPayout(start.runId, endlessClearedWaves(run), readEndlessXpCap(start.xpCap));
 }

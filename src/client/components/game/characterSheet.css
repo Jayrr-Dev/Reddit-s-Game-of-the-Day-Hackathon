@@ -202,6 +202,7 @@
 }
 
 /* --- SKILL TREE --- */
+.cs-skill-respec-bar { display: flex; justify-content: flex-end; }
 .cs-skill-tree {
   padding: 0.5rem;
   color: var(--color-on-parchment);
@@ -489,7 +490,7 @@
   margin-bottom: .18rem;
 }
 /* A small oak button, like the sheet's other controls. */
-:is(.cs-player-stats, .trait-spiral) .cs-respec {
+:is(.cs-player-stats, .trait-spiral, .cs-skill-respec-bar) .cs-respec {
   min-height: 1.4rem;
   padding: .08rem .45rem;
   border: 1px solid #795732;
@@ -498,7 +499,7 @@
   color: #eee0c4;
   font: 700 .68rem/1.2 var(--font-body);
 }
-:is(.cs-player-stats, .trait-spiral) .cs-respec:disabled { opacity: .5; cursor: default; }
+:is(.cs-player-stats, .trait-spiral, .cs-skill-respec-bar) .cs-respec:disabled { opacity: .5; cursor: default; }
 /* Let every preview row fit before the stat groups. */
 .cs-player-stats-list::-webkit-scrollbar { display: none; }
 .cs-player-stats-list {
@@ -768,6 +769,7 @@
    Stride-art palette: a deep brown silhouette on a warm amber plate. A
    learned circle lights its plate; an unlearned one stays on bare paper
    with a faded mark. The rim keeps the path's own colour. */
+.cs-skill-respec-bar { display: flex; justify-content: flex-end; }
 .cs-skill-tree {
   --skill-ink: var(--color-card-trim-dark);
   --skill-ink-faded: color-mix(in srgb, var(--color-card-trim-dark) 78%, var(--paper));

@@ -53,6 +53,8 @@ type SheetProps = {
   album?: ReactNode;
   /** When given, Respec asks first and shows the item it spends. */
   respecItem?: RespecItem | undefined;
+  skillRespec?: Parameters<typeof SkillTree>[0]['skillRespec'];
+  allowFreeSkillRefund?: boolean | undefined;
 };
 type SheetPage = 'profile' | 'deck' | 'inventory' | 'traits' | 'equipment' | 'skills';
 /** Optional panes are shown only when the sheet receives their content. */
@@ -399,6 +401,8 @@ export const CharacterSheet = ({
   inventory,
   album,
   respecItem,
+  skillRespec,
+  allowFreeSkillRefund,
 }: SheetProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState<SheetPage>(initialPage === 'profile' && profile ? 'profile' : deck ? 'deck' : profile ? 'profile' : 'traits');
@@ -516,7 +520,7 @@ export const CharacterSheet = ({
             onSaveTraits={onSaveTraits}
           />
         ) : page === 'skills' ? (
-          <SkillTree character={character} onSkill={onSkill} />
+          <SkillTree character={character} onSkill={onSkill} skillRespec={skillRespec} allowFreeRefund={allowFreeSkillRefund} />
         ) : (
           <Equipment character={character} onEquip={onEquip} />
         )}

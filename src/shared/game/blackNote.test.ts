@@ -92,3 +92,4 @@ void test('Black Note does not jump to another enemy when the named target dies,
     assert.equal(resolved.pendingWaitPlays?.length, 0);
   }
 });
+
