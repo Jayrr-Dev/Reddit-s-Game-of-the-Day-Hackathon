@@ -17,10 +17,11 @@ const settle = (state: CombatState, turns: number) => {
   return state;
 };
 
-void test('Black Note names just one strictly lower current-HP enemy, never compares max HP, and never enters ordinary loot', () => {
+void test('Gravenote names just one strictly lower current-HP enemy, never compares max HP, and never enters ordinary loot', () => {
   const state = fixture();
   const [named, equal, larger, other] = state.heroes;
   assert.ok(named && equal && larger && other);
+  assert.equal(getCard('blackNote').name, 'Gravenote');
   assert.equal(getCard('blackNote').questOnly, true);
   assert.equal(getCard('blackNote').waitTurns, 8);
   assert.deepEqual(describeCard('blackNote'), ['Kill if foe HP is below yours.', 'Uses 3/3, Wait 8']);
@@ -33,7 +34,7 @@ void test('Black Note names just one strictly lower current-HP enemy, never comp
   assert.ok(!canPlayCard({ ...state, heroes: [equal, larger] }, 0));
 });
 
-void test('Black Note waits eight turns then kills through Guard and Protection with normal fallen accounting', () => {
+void test('Gravenote waits eight turns then kills through Guard and Protection with normal fallen accounting', () => {
   const state = fixture();
   const uid = state.heroes[0]!.uid;
   const queued = playCard(state, 0, uid);
@@ -52,7 +53,7 @@ void test('Black Note waits eight turns then kills through Guard and Protection 
   assert.deepEqual(six.heroes.map(unit => unit.uid), state.heroes.slice(1).map(unit => unit.uid));
 });
 
-void test('Black Note returns to the deck twice and only enters Remove on its third use', () => {
+void test('Gravenote returns to the deck twice and only enters Remove on its third use', () => {
   const start = fixture();
   let current: CombatState = { ...start, heroes: start.heroes.map(unit => ({ ...unit, hp: 40 })) };
   for (let uses = 1; uses <= 3; uses++) {
@@ -70,7 +71,7 @@ void test('Black Note returns to the deck twice and only enters Remove on its th
   }
 });
 
-void test('Black Note does not jump to another enemy when the named target dies, reaches your current HP, or cannot be aimed at', () => {
+void test('Gravenote does not jump to another enemy when the named target dies, reaches your current HP, or cannot be aimed at', () => {
   const state = fixture();
   const uid = state.heroes[0]!.uid;
   const other = state.heroes[3]!.uid;
