@@ -1,6 +1,6 @@
 import { shinigamiAppleReceipt } from '../src/shared/game/shinigami';
 import { AZRAELS_REMEMBRANCE } from '../src/shared/game/equipmentCatalog';
-import { MORAL_CURIOS_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION, CURIO_COOLDOWN_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, GILTGATE_GRIFFON_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
+import { RARE_PITY_CONQUEST_VERSION, MORAL_CURIOS_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION, CURIO_COOLDOWN_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, GILTGATE_GRIFFON_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
 import { capacityTiersForBag, carrySlotsForBag } from '../src/shared/game/capacityUpgrades';
 import { capacityQuestDrops } from '../src/shared/game/capacityQuests';
 import { endlessDraftCardChoiceBonus } from '../src/shared/game/endless';
@@ -33,7 +33,7 @@ import { getDailyKey } from '../src/shared/utils/dailyKey';
 
 const ACCOUNT = 'local-preview';
 const STREAK = { current: 0, best: 0 };
-const BRANCH_RUN_PREFIX = 'local-tactics-v47:';
+const BRANCH_RUN_PREFIX = 'local-tactics-v48:';
 const PRE_REGIONAL_MOVES_RUN_PREFIX = 'local-tactics-v21:';
 const actionDigest = (actions: readonly RunAction[]) => createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
@@ -201,14 +201,15 @@ export function localPreview(): Plugin {
     if (effect) wallet = effect.wallet;
     const carriedCards = selection.every(isCardId) ? selection : (selectCarryCards(wallet, selection, carrySlotsForBag(profile.items ?? startingBag())) ?? []);
     const baseline: RunProfile = {
-      id, wins: profile.wins, ...(profile.bonusXp !== undefined && { bonusXp: profile.bonusXp }), startingTomes: itemQuantity(profile.items ?? startingBag(), RESPEC_ITEM), startingCapacity: capacityTiersForBag(profile.items ?? startingBag(), metatronActiveQuestlines(wallet.appleQuest).length, profile.unlocks?.killedUnits), cardRules: 1, progressionVersion: 2, conquestVersion: MORAL_CURIOS_CONQUEST_VERSION,
+      id, wins: profile.wins, ...(profile.bonusXp !== undefined && { bonusXp: profile.bonusXp }), startingTomes: itemQuantity(profile.items ?? startingBag(), RESPEC_ITEM), startingCapacity: capacityTiersForBag(profile.items ?? startingBag(), metatronActiveQuestlines(wallet.appleQuest).length, profile.unlocks?.killedUnits), cardRules: 1, progressionVersion: 2, conquestVersion: RARE_PITY_CONQUEST_VERSION,
       vigorVersion: 1, shopRings: snapshot().owned, carriedCards, ...(effect && { pandoraEffect: effect.effect }),
     };
     localBaselines.set(id, { ...baseline, ...(!selection.every(isCardId) && carriedCards.length === selection.length && { albumReceipts: selection }) });
     return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, build: profile.build, profile: baseline });
   });
   const localRun = (runId: string, actions: readonly RunAction[]) => {
-    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? MORAL_CURIOS_CONQUEST_VERSION
+    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? RARE_PITY_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v47:') ? MORAL_CURIOS_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v46:') ? GLACIER_MATCH_GIRL_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v45:') ? STORY_CURIO_PACT_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v44:') ? STORY_CURIOS_CONQUEST_VERSION

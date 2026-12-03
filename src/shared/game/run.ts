@@ -7,7 +7,7 @@ import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.t
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
-import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from './conquestAreas.ts';
+import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS } from './cards.ts';
@@ -72,7 +72,7 @@ import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, pandoraTrade, type PandoraRun
 import { ringInventory, type ShopRingId } from './ringShop.ts';
 import { albumUtilitySlotsFor, appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
 import { nextInt, pickDistinct, pickOne } from './rng.ts';
-import { cardOfferBonus, rollBossCardOffers, rollOffers, rollStoryPreviewOffers, isStorySpoilsImbue, matchesStoryRewardClass, type BossCardRarity } from './rewards.ts';
+import { cardOfferBonus, RARE_OFFSET, rollBossCardOffers, rollOffers, rollStoryPreviewSpoils, isStorySpoilsImbue, matchesStoryRewardClass, type BossCardRarity } from './rewards.ts';
 import { isUniqueCard, isUniqueInDeck } from './unique.ts';
 import {
   CHAMPION_VICTORY_HEAL,
@@ -144,6 +144,8 @@ export type AreaTrail = {
 export type RunState = {
   localMaps?: true;
   spoilsFive?: true;
+  /** Running Rare-or-better Spoils offset (see RARE_OFFSET); v48+ runs only. */
+  rareOffset?: number;
   currentEndlessEnergyAccuracy?: true;
   currentMountedTactics?: true;
   localRouteStops?: readonly number[];
@@ -345,6 +347,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   ...(localMaps && { localMaps: true }),
   ...((spoilsFive || (conquestVersion ?? 0) >= LOCAL_VILLAGE_CONQUEST_VERSION) && { spoilsFive: true }),
   ...(conquestVersion && { conquestVersion }),
+  ...((conquestVersion ?? 0) >= RARE_PITY_CONQUEST_VERSION && { rareOffset: RARE_OFFSET.start }),
   ...(startingTomes !== undefined && { startingTomes }),
   ...(startingCapacity && { startingCapacity }),
   ...((conquestVersion ?? 0) >= RUN_GEAR_QUEST_CONQUEST_VERSION && { startingGearIds: character.inventory.map(item => item.id) }),
@@ -544,6 +547,10 @@ const finishRun = (state: RunState, battlefield?: { stop: Stop; combat: CombatSt
   return { ...state, ringDrops: [], phase: { kind: 'fallen', ...(battlefield && { battlefield }) } };
 };
 
+/** The run's Rare-or-better offset, or undefined for runs older than the pity rule. */
+const rareOffsetOf = (state: RunState): number | undefined =>
+  (state.conquestVersion ?? 0) >= RARE_PITY_CONQUEST_VERSION ? state.rareOffset ?? RARE_OFFSET.start : undefined;
+
 /** 1–5 wave regular fights use Normal odds, 10+ waves use Elite, actual bosses always use Boss. */
 const previewRewardSource = (source: 'horde' | 'elite' | 'champion', battle: AreaBattle | undefined) =>
   source === 'elite' && battle && battle.waves.length < BATTLE_WAVES.regimental ? 'horde' : source;
@@ -666,19 +673,22 @@ const settleCombat = (
   const spoils = hellGiftRewardBonuses(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
   const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.cardChoices ?? 0);
   const classMatch = classSpoils ? state.rewardStarter : undefined;
+  const storySpoils = !bossCardRarity && storyPreview
+    ? rollStoryPreviewSpoils(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
+        exclude: rare ? [...releaseExclusions, rare] : releaseExclusions, starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
+        deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
+        offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
+        regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION,
+        rareOffset: rareOffsetOf(state),
+      })
+    : undefined;
   const offers = bossCardRarity
     ? rollBossCardOffers(rewardSeed, bossCardRarity, regionIndexOf(state.stop), {
         starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
         deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, exclude: classMatch && rare ? [...releaseExclusions, rare] : releaseExclusions,
       offerCount: OFFER_SIZE + offerBonus,
       })
-    : storyPreview
-    ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
-        exclude: rare ? [...releaseExclusions, rare] : releaseExclusions, starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
-        deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
-        offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
-        regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION,
-      })
+    : storySpoils ? storySpoils.offers
     : rollOffers(rewardSeed, source, [], state.rewardStarter, state.character.skillPicks, rewardedDeck, undefined, !!copies, waves, area?.pushes,
         (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout);
   let rewardOffers = rare ? [rare, ...offers.filter(id => id !== rare)].slice(0, offers.length) : offers;
@@ -700,6 +710,7 @@ const settleCombat = (
     ...(secretProgress && { secretProgress }),
     ...(redTrailVictory && { redTrail: { ...state.redTrail, won: true as const } }),
     ...(canReroll && takesFirstReroll && { worldCurseFirstRerollApplied: true as const }),
+    ...(storySpoils?.rareOffset !== undefined && { rareOffset: storySpoils.rareOffset }),
     hp: Math.min(state.maxHp, combat.player.hp + healingAmount(victoryHeal, character)),
     character: { ...character, ringProgress: { ...character.ringProgress, bossWins },
       ...(bossLoot && { inventory: [...character.inventory, { id: bossLoot.id, name: bossLoot.name, slot: bossLoot.slot }] }) },
@@ -1771,19 +1782,23 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       const offerBonus = cardOfferBonus(state.character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.cardChoices ?? 0);
       const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
       const classMatch = classSpoils ? state.rewardStarter : undefined;
-      const offers = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
-        ? rollStoryPreviewOffers(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
+      const storySpoils = (state.conquestVersion ?? 0) >= 4 && battle?.finish !== 'endless-boss'
+        ? rollStoryPreviewSpoils(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
             exclude: [...excluded, ...legacyUtilityExclusions(state)], starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
             deck: runOwnedCards(state), specialImbues: !!state.deckImbues, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
             offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
             regionalRarity: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION,
             guaranteeDamage: (state.conquestVersion ?? 0) >= REGIONAL_SPOILS_CONQUEST_VERSION && rerollsUsed === 0 && !phase.rerolled,
+            rareOffset: rareOffsetOf(state),
           })
+        : undefined;
+      const offers = storySpoils ? storySpoils.offers
         : rollOffers(rewardSeed, source, phase.offers, state.rewardStarter, state.character.skillPicks, state.deck, undefined,
             !!state.deckImbues, battle?.waves.length, state.area?.pushes, (state.conquestVersion ?? 0) >= 4 ? regionIndexOf(state.stop) : undefined, offerBonus, state.character.legacyTraitLayout);
       const region = regionIndexOf(state.stop);
       const spendsRegional = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.regionReroll && phase.rerollLimit === rerollsUsed + 1 && !state.worldCurseRerollRegions?.includes(region);
       return { ...state, ...(spendsRegional && { worldCurseRerollRegions: [...(state.worldCurseRerollRegions ?? []), region] }),
+        ...(storySpoils?.rareOffset !== undefined && { rareOffset: storySpoils.rareOffset }),
         phase: { ...phase, offers, rerolled: true,
         ...(phase.rerollLimit !== undefined && { rerollsUsed: rerollsUsed + 1, previousOffers: excluded }) } };
     }

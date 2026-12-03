@@ -79,6 +79,40 @@ export function regionalStoryRewardOdds(source: StoryRewardSource, regionIndex: 
 
 const REWARD_RARITIES: readonly RewardRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
+// --- RARE OFFSET ---
+/**
+ * Slay the Spire style pity for Rare-or-better Spoils, in percentage points.
+ * Each run starts on the table odds; every Common rolled raises the
+ * Rare-or-better chance by `perCommon`, and rolling Rare or better resets it.
+ * Slay the Spire's own numbers (-5, +1) left our average odds unchanged,
+ * so the step is doubled and the start is the table itself.
+ */
+export const RARE_OFFSET = { start: 0, perCommon: 2, cap: 40 } as const;
+
+type RarityOdds = Readonly<Record<RewardRarity, number>>;
+const RARE_PLUS: readonly RewardRarity[] = ['rare', 'epic', 'legendary'];
+const isRarePlus = (rarity: RewardRarity) => RARE_PLUS.includes(rarity);
+
+/**
+ * Moves `offset` points into Rare, Epic and Legendary (keeping their ratio),
+ * taking them from Common first and then Uncommon. A negative offset
+ * hands the points back to Common. The total stays the same.
+ */
+export function applyRareOffset(odds: RarityOdds, offset: number): RarityOdds {
+  const rarePlus = RARE_PLUS.reduce((sum, rarity) => sum + odds[rarity], 0);
+  if (!offset || !rarePlus) return odds;
+  const shift = Math.max(-rarePlus, Math.min(offset, odds.common + odds.uncommon));
+  const fromCommon = shift > 0 ? Math.min(shift, odds.common) : shift;
+  const scale = (rarePlus + shift) / rarePlus;
+  return { common: odds.common - fromCommon, uncommon: odds.uncommon - (shift - fromCommon),
+    rare: odds.rare * scale, epic: odds.epic * scale, legendary: odds.legendary * scale };
+}
+
+/** The offset after one rolled card: Commons build it up, Rare or better resets it. */
+const nextRareOffset = (offset: number, rarity: RewardRarity): number =>
+  isRarePlus(rarity) ? RARE_OFFSET.start
+    : rarity === 'common' ? Math.min(RARE_OFFSET.cap, offset + RARE_OFFSET.perCommon) : offset;
+
 // --- SKILL TREE ODDS ---
 /** True when a card lays an affliction on someone (Poison, Bleed, Hex ...). */
 const appliesAffliction = (cardId: CardId): boolean =>
@@ -213,6 +247,8 @@ type StoryPreviewOptions = {
   omitImbues?: boolean;
   guaranteeDamage?: boolean;
   regionalRarity?: boolean;
+  /** Running Rare-or-better offset; omitted for champions and older runs. */
+  rareOffset?: number | undefined;
 };
 
 export const isStorySpoilsImbue = (id: CardId): boolean => getCard(id).type === 'imbue' || decksetOwnerOf(id) === 'imbueSet';
@@ -286,12 +322,22 @@ export function rollBossCardOffers(
  * Excluded and owned Unique cards never re-enter; a depleted pool returns
  * fewer offers rather than duplicates. Legacy stop RNG stays independent.
  */
-export function rollStoryPreviewOffers(
+export function rollStoryPreviewOffers(seed: RngState, source: StoryRewardSource, campaignRegion: number, options: StoryPreviewOptions = {}): CardId[] {
+  return rollStoryPreviewSpoils(seed, source, campaignRegion, options).offers;
+}
+
+/**
+ * Same roll as rollStoryPreviewOffers, plus the Rare offset after it.
+ * Champions ignore the offset because their table is already Rare or better.
+ */
+export function rollStoryPreviewSpoils(
   seed: RngState,
   source: StoryRewardSource,
   campaignRegion: number,
-  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount, legendaryPoints = 0, classMatch, omitImbues = false, guaranteeDamage = false, regionalRarity = false }: StoryPreviewOptions = {}
-): CardId[] {
+  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount, legendaryPoints = 0, classMatch, omitImbues = false, guaranteeDamage = false, regionalRarity = false, rareOffset }: StoryPreviewOptions = {}
+): { offers: CardId[]; rareOffset: number | undefined } {
+  const tracksOffset = rareOffset !== undefined && source !== 'champion';
+  let offset = tracksOffset ? rareOffset : 0;
   const odds = regionalRarity ? regionalStoryRewardOdds(source, campaignRegion) : STORY_PREVIEW_CARD_ODDS[source];
   const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
   const tiers = REWARD_RARITIES.filter(rarity => odds[rarity] > 0).map(rarity => ({
@@ -305,7 +351,8 @@ export function rollStoryPreviewOffers(
   const offers: CardId[] = [];
   let current = seed;
   for (let slot = 0; slot < (offerCount ?? OFFER_SIZE); slot += 1) {
-    const choices = tiers.filter(({ available }) => available.length).map(item => ({ item, weight: odds[item.rarity] }));
+    const slotOdds = tracksOffset ? applyRareOffset(odds, offset) : odds;
+    const choices = tiers.filter(({ available }) => available.length).map(item => ({ item, weight: slotOdds[item.rarity] }));
     if (!choices.length) break;
     const legendary = choices.find(entry => entry.item.rarity === 'legendary');
     if (legendary && choices.length > 1 && legendaryPoints > 0) {
@@ -318,6 +365,7 @@ export function rollStoryPreviewOffers(
     const [id, afterCard] = pickCard(next, tier.available, card => offerWeight(card, classMatch ? undefined : starter, skillPicks, campaignRegion));
     offers.push(id);
     tier.available = tier.available.filter(card => card !== id);
+    if (tracksOffset) offset = nextRareOffset(offset, tier.rarity);
     current = afterCard;
   }
   reserveStoryClassCard(offers, current, campaignRegion, blocked, classMatch, skillPicks, specialImbues, omitImbues);
@@ -340,7 +388,7 @@ export function rollStoryPreviewOffers(
         id => offerWeight(id, classMatch ? undefined : starter, skillPicks, campaignRegion))[0];
     }
   }
-  return offers;
+  return { offers, rareOffset: tracksOffset ? offset : rareOffset };
 }
 
 /** Damage options must actually hit, not merely apply a damaging affliction. */

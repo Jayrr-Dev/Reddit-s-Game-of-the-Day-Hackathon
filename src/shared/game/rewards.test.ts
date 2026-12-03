@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard } from './cards.ts';
+import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, type CardId, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard } from './cards.ts';
 import { IMBUE_CARDS } from './carryCards.ts';
-import { ROAMING_SLOTH_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, conquestStops, buildAreaBattles } from './conquestAreas.ts';
+import { ROAMING_SLOTH_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, MORAL_CURIOS_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, type ConquestVersion, conquestStops, buildAreaBattles } from './conquestAreas.ts';
 import { starterDeck, starterNames } from './starters.ts';
 import { decksetOwnerOf } from './decksetCatalog.ts';
 import { createHeroUnit } from './combat.ts';
 import { drawPandoraCard, PANDORA_CARD_TIERS, shopCardRarity } from './ringShop.ts';
-import { createRun, rewardRerollsLeft, runReducer } from './run.ts';
+import { createRun, rewardRerollsLeft, runReducer, type RunState } from './run.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
-import { regionalStoryRewardOdds, isStoryDamageCard, isStorySpoilsImbue, matchesStoryRewardClass, rollBossCardOffers, rollOffers, rollStoryPreviewOffers, STORY_PREVIEW_CARD_ODDS } from './rewards.ts';
+import { regionalStoryRewardOdds, isStoryDamageCard, isStorySpoilsImbue, matchesStoryRewardClass, rollBossCardOffers, rollOffers, rollStoryPreviewOffers, rollStoryPreviewSpoils, RARE_OFFSET, STORY_PREVIEW_CARD_ODDS } from './rewards.ts';
 
 void test('Story preview uses the proposed five-tier odds when all tiers have eligible cards', () => {
   assert.deepEqual(Object.values(STORY_PREVIEW_CARD_ODDS), [
@@ -250,4 +250,58 @@ void test('v18 live victory preserves the chosen class through both Traveler rer
       else next = runReducer(next, { type: 'rerollReward' });
     }
   }
+});
+
+// ===================================================================
+// RARE OFFSET (Slay the Spire style pity for Rare-or-better cards)
+// ===================================================================
+
+/** Replays the offset rule over the rarities a roll produced. */
+const expectedOffsetAfter = (start: number, offers: readonly CardId[]) => offers.reduce((offset, id) => {
+  const rarity = getCard(id).rarity;
+  if (rarity === 'common') return Math.min(RARE_OFFSET.cap, offset + RARE_OFFSET.perCommon);
+  return rarity === 'uncommon' ? offset : RARE_OFFSET.start;
+}, start);
+
+void test('Rare offset climbs by one step per Common and resets after any Rare-or-better roll', () => {
+  for (let seed = 0; seed < 300; seed++) for (const source of ['horde', 'elite'] as const) {
+    const start = RARE_OFFSET.start + (seed % 12);
+    const { offers, rareOffset } = rollStoryPreviewSpoils(seed, source, seed % 9, { rareOffset: start, regionalRarity: true });
+    assert.equal(rareOffset, expectedOffsetAfter(start, offers), source + ':' + seed);
+  }
+  // Without an offset the roll is the unchanged legacy roll and nothing is tracked.
+  const plain = rollStoryPreviewSpoils(4, 'horde', 2);
+  assert.deepEqual(plain.offers, rollStoryPreviewOffers(4, 'horde', 2));
+  assert.equal(plain.rareOffset, undefined);
+});
+
+void test('Rare offset shifts Rare-or-better odds out of Common and never touches champion odds', () => {
+  const rarePlusRate = (rareOffset: number) => {
+    let hits = 0;
+    for (let seed = 0; seed < 2000; seed++) {
+      const rarity = getCard(rollStoryPreviewSpoils(seed, 'horde', 7, { rareOffset, offerCount: 1 }).offers[0]!).rarity;
+      if (rarity !== 'common' && rarity !== 'uncommon') hits++;
+    }
+    return 100 * hits / 2000;
+  };
+  // Region 8 Skirmish tables give Rare or better 10% of the time before the offset.
+  assert.ok(Math.abs(rarePlusRate(RARE_OFFSET.start) - (10 + RARE_OFFSET.start)) < 2.5);
+  assert.ok(Math.abs(rarePlusRate(RARE_OFFSET.cap) - (10 + RARE_OFFSET.cap)) < 4);
+  assert.deepEqual(rollStoryPreviewSpoils(9, 'champion', 3, { rareOffset: RARE_OFFSET.cap }).offers, rollStoryPreviewOffers(9, 'champion', 3));
+});
+
+void test('Rare pity runs keep the offset across Spoils rolls while older runs replay unchanged', () => {
+  const initial = createRun('rare-pity', undefined, 0, 0, [], undefined, 1, undefined, false, RARE_PITY_CONQUEST_VERSION);
+  const atReward = (version: ConquestVersion, source: 'horde' | 'champion'): RunState =>
+    ({ ...initial, conquestVersion: version, rareOffset: 12, phase: { kind: 'reward', source, offers: ['backhand', 'arcaneBolt', 'arrowShot'], rerollLimit: 2 } });
+  const pity = runReducer(atReward(RARE_PITY_CONQUEST_VERSION, 'horde'), { type: 'rerollReward' });
+  const older = runReducer(atReward(MORAL_CURIOS_CONQUEST_VERSION, 'horde'), { type: 'rerollReward' });
+  const champion = runReducer(atReward(RARE_PITY_CONQUEST_VERSION, 'champion'), { type: 'rerollReward' });
+  if (pity.phase.kind !== 'reward' || older.phase.kind !== 'reward') throw new Error('Expected reward');
+  // The reroll rolled at least three slots: either a Rare-or-better reset it, or Commons pushed it up.
+  const offset = pity.rareOffset ?? Number.NaN;
+  assert.ok(offset === RARE_OFFSET.start || (offset >= 12 && offset <= 12 + pity.phase.offers.length * RARE_OFFSET.perCommon), String(offset));
+  assert.equal(older.rareOffset, 12);
+  assert.equal(champion.rareOffset, 12);
+  assert.equal(initial.rareOffset, RARE_OFFSET.start);
 });
