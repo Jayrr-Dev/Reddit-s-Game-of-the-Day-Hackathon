@@ -10,7 +10,7 @@ import { HELL_ARTIFACTS } from './hellArtifacts.ts';
 import { SIN_CURIO_NAMES } from './sinCurios.ts';
 import { areaTerrain, type AreaTerrain } from './areaMap.ts';
 import { nextFloat, pickOne, type RngState } from './rng.ts';
-import { rollRatedEvent, type EventRarity } from './eventRarity.ts';
+import { risingRarityOdds, rollRatedEvent, type EventRarity, type RarityMisses } from './eventRarity.ts';
 import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, INN_OPTION_DETAILS, INN_ARRIVAL_FLAVOR } from './restSites.ts';
 import type { AreaSite, ConquestVersion } from './conquestAreas.ts';
 
@@ -189,8 +189,10 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
   })),
 ];
 
-type CurioContext = { site: AreaSite; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true };
-type CurioDraw = { id: string; room: RoomEvent };
+type CurioContext = { site: AreaSite; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true;
+  /** Rising odds: weighted draws favor rarities that have been missed. */
+  rarityMisses?: RarityMisses };
+type CurioDraw = { id: string; room: RoomEvent; rarity: EventRarity };
 
 /** New runs never repeat a rolled event; older versions preserve their saved draw behavior. */
 export function drawCurioEvent(context: CurioContext, seen: readonly string[], seed: RngState): CurioDraw;
@@ -216,12 +218,12 @@ export function drawCurioEvent(context: CurioContext, seen: readonly string[], s
   if (context.weightedRarity) {
     const [tierRoll, next] = nextFloat(seed);
     const [eventRoll] = nextFloat(next);
-    const selected = rollRatedEvent(eligible, tierRoll, eventRoll, entry => !visited.has(entry.id)).event;
-    return selected ? { id: selected.id, room: selected.room } : undefined;
+    const odds = context.rarityMisses && risingRarityOdds(context.rarityMisses);
+    const selected = rollRatedEvent(eligible, tierRoll, eventRoll, entry => !visited.has(entry.id), odds).event;
+    return selected;
   }
   const unseen = eligible.filter(event => !visited.has(event.id));
-  const selected = pickOne(seed, unseen.length ? unseen : eligible)[0];
-  return { id: selected.id, room: selected.room };
+  return pickOne(seed, unseen.length ? unseen : eligible)[0];
 }
 
 /** Store coverage once, not a growing log of duplicate rolls. */
