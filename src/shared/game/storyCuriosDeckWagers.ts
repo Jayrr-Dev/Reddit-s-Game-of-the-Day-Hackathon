@@ -6,7 +6,7 @@ const destroyCopies = { count: 1, eligibility: 'nonstarter' } as const;
 
 export const DECK_WAGER_CURIOS: readonly StoryCurio[] = [
   {
-    id: 'uncommon-gilded-lowlands-a-rent-for-the-rain', title: 'A Rent for the Rain', rarity: 'uncommon',
+    id: 'uncommon-gilded-lowlands-a-rent-for-the-rain', title: 'A Rent for the Rain', rarity: 'Uncommon',
     since, region: 'Gilded Lowlands', art: 'ruins',
     description: 'A drop falls past Pella’s nose and lands on the same name. It falls again.',
 
@@ -19,7 +19,7 @@ export const DECK_WAGER_CURIOS: readonly StoryCurio[] = [
     ],
   },
   {
-    id: 'uncommon-gilded-lowlands-one-dry-sleeve', title: 'One Dry Sleeve', rarity: 'uncommon',
+    id: 'uncommon-gilded-lowlands-one-dry-sleeve', title: 'One Dry Sleeve', rarity: 'Uncommon',
     since, region: 'Gilded Lowlands', art: 'roadside',
     description: 'The scarecrow has a coat, a hat, and a boot for one very particular foot.',
     choices: [
@@ -30,7 +30,7 @@ export const DECK_WAGER_CURIOS: readonly StoryCurio[] = [
     ],
   },
   {
-    id: 'uncommon-glacier-march-the-empty-yoke', title: 'The Empty Yoke', rarity: 'uncommon',
+    id: 'uncommon-glacier-march-the-empty-yoke', title: 'The Empty Yoke', rarity: 'Uncommon',
     since, region: 'Glacier March', art: 'snow',
     description: 'The sled hasn’t moved. All the tracks walk away from it.',
     choices: [
