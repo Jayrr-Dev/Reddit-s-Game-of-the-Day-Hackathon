@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { playAcquisitionSound } from '../../lib/acquisitionAudio';
 import { playShopCoinDrop } from '../../lib/gameAudio';
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
@@ -86,7 +87,9 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
-      <span>{result ? choices[result.choice]?.outcome : event.description}
+      <span>{result ? choices[result.choice]?.outcome : event.speaker?.opening
+        ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
+        : event.description}
         {result && result.gold > 0 && <> You gain <em><GoldAmount amount={result.gold}/></em>.</>}
         {result && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
