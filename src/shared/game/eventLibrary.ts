@@ -185,7 +185,7 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
     description: entry.description, ...(entry.region && { location: entry.region }),
     choices: [...storyCurioChoices(entry).map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice) })), { label: 'Leave', detail: STORY_CURIO_LEAVE_DETAIL }],
     curio: { room: { title: entry.title, detail: entry.description }, ...(entry.region && { region: entry.region }),
-      source: 'curio', once: true, since: STORY_CURIOS_CONQUEST_VERSION },
+      source: 'curio', once: true, since: entry.since ?? STORY_CURIOS_CONQUEST_VERSION },
   })),
 ];
 

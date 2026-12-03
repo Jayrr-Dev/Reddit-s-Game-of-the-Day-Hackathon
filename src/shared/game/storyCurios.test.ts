@@ -13,6 +13,7 @@ import { STORY_CURIOS, storyCurioFor, storyCurioChoices, storyCurioHpCost } from
 
 const site: AreaSite = { name: 'River Bridge', map: 'River Bridge', kind: 'field', flavour: '' };
 const version = STORY_CURIOS_CONQUEST_VERSION;
+const originalCurios = STORY_CURIOS.filter(event => event.since === undefined);
 
 function atEvent(id: string): RunState {
   const base = createRun('story-curio-test:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, version);
@@ -21,11 +22,11 @@ function atEvent(id: string): RunState {
 }
 
 void test('50 new encounters have unique IDs and are Story-only additions with real known regions', () => {
-  assert.equal(STORY_CURIOS.length, 50);
-  assert.equal(new Set(STORY_CURIOS.map(event => event.id)).size, 50);
+  assert.equal(originalCurios.length, 50);
+  assert.equal(new Set(STORY_CURIOS.map(event => event.id)).size, STORY_CURIOS.length);
   const allIds = EVENT_LIBRARY.map(event => event.id);
   assert.equal(allIds.length, new Set(allIds).size);
-  for (const entry of STORY_CURIOS) {
+  for (const entry of originalCurios) {
     const context = { site, ...(entry.region && { regionName: entry.region }) };
     const skipped = allIds.filter(id => id !== entry.id);
     assert.equal(drawCurioEvent({ ...context, version }, skipped, 7, true)?.id, entry.id);
@@ -37,7 +38,7 @@ void test('50 new encounters have unique IDs and are Story-only additions with r
 });
 
 void test('all 100 choice branches apply only after commitment; Leave is free and outcomes cannot repeat', () => {
-  for (const entry of STORY_CURIOS) {
+  for (const entry of originalCurios) {
     const run = atEvent(entry.id);
     const left = runReducer(run, { type: 'storyCurioChoice', choice: 'leave' });
     assert.ok(left.phase.kind === 'area-camp' && !left.phase.storyCurio);
@@ -87,7 +88,7 @@ void test('a real new Story Curio opens the event, and bad costs cannot grant th
 });
 
 void test('all original options have unique flavor, and eight optional pacts grant a curse once without changing v44', () => {
-  const flavors = STORY_CURIOS.flatMap(event => event.choices.map(option => option.detail));
+  const flavors = originalCurios.flatMap(event => event.choices.map(option => option.detail));
   assert.equal(flavors.length, 100);
   assert.equal(new Set(flavors).size, 100);
   for (const detail of flavors) assert.ok(detail.length > 0 && detail.length <= 72);

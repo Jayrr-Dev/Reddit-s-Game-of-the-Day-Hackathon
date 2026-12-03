@@ -9,6 +9,13 @@
 - **Temporary boosts:** State the duration in the design. A next-fight buff, a multi-fight blessing, and a rest-of-run boost are different rewards.
 - **Presentation:** Follow `docs/EVENT_UI_SPEC.md` and `ART_STYLE.md`. Use full-screen splash art with UI overlaid, action-first choices, and the persistent dialogue bar for what happens after a choice. Show costs and immediate instructions where appropriate, but keep hidden rewards and outcomes out of the setup.
 
+## Moral choices
+
+- Aim for moral tension in roughly 30% of authored events, not 30% of event rolls. Leave simple curios, comedy, and homages room to breathe.
+- Wraith is the demon and villain. Sparing someone need not redeem him or earn a prize. Sometimes he gives up power; sometimes he simply refuses to do Heaven's work for it.
+- Give a selected act of deliberate cruelty a real immediate reward and exactly one eligible random World Curse. Hint at the price before the action; reveal the seal afterward. Reserve white Judgement cards for an angelic sentence instead of stacking both penalties by default.
+- The first wave is The Stone Brake (Dominion Escarpment) and Bread for Tomorrow (Gilded Lowlands). These are new-run Story Curios and do not change rarity weights.
+
 ## Common · 35%
 
 - **Choices:** Take gold, heal, or get nothing. Keep the interaction simple.
