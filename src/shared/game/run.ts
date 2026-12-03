@@ -24,7 +24,7 @@ import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { isWellOffering, rollWishingWell, type WellOffering, type WellFortune } from './wishingWell.ts';
 import { HEX_BOX, RESPEC_ITEM } from './items.ts';
-import { canGrantCurioWorldItem, type CurioWorldItemFind, type CurioWorldItemGrant } from './storyCurioWorldItems.ts';
+import { curioBagCanFitNewStack, canGrantCurioWorldItem, type CurioWorldItemFind, type CurioWorldItemGrant } from './storyCurioWorldItems.ts';
 import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { isStarterName, starterNames, starterPool, validStarter, type StarterName } from './starters.ts';
 import { planSkillPath, buySkill, isSkillPick, type SkillPick } from './skills.ts';
@@ -1533,7 +1533,7 @@ export function resolveStoryCurio(
     const reveal = storyCurio.equipmentReveal;
     if (choice !== reveal.choice || deckCopies || offeredCard || curioEquipmentOfferIndex === undefined) return state;
     const def = equipmentItem(reveal.offers[curioEquipmentOfferIndex]);
-    if (!def || def.rarity !== 'Legendary' || state.character.inventory.some(item => equipmentItem(item.id)?.id === def.id)) return state;
+    if (!def || def.rarity !== 'Legendary' || !curioBagCanFitNewStack(state) || state.character.inventory.some(item => equipmentItem(item.id)?.id === def.id)) return state;
     const item = { id: def.id, name: def.name, slot: def.slot };
     const { equipmentReveal: _picked, ...scene } = storyCurio;
     return { ...state, character: { ...state.character, inventory: [...state.character.inventory, item] },
