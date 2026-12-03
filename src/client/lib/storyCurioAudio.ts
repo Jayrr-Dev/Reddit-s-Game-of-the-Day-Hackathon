@@ -31,6 +31,8 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
   'uncommon-gilded-lowlands-sedge-under-glass': 'Marsh',
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
+  'plan-world-summit-the-seventh-breath': ['cervielSeal'],
+  'curio-the-seventh-breath-skywalk': ['cleansePowerUp', 'buffMajor'],
   'uncommon-gilded-lowlands-a-rent-for-the-rain': [undefined, 'remove'],
   'uncommon-gilded-lowlands-one-dry-sleeve': [undefined, 'remove'],
   'uncommon-glacier-march-the-empty-yoke': [undefined, 'burnTickA'],

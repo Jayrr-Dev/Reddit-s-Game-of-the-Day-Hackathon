@@ -1,3 +1,5 @@
+import { SEVENTH_BREATH_CHAIN } from './storyCurioSeventhBreath.ts';
+import type { AreaSite } from './conquestAreas.ts';
 import type { StoryCurio } from './storyCurios.ts';
 import { SECOND_BASIN_CHAIN } from './storyCurioChainSecondBasin.ts';
 
@@ -6,8 +8,8 @@ export const STORY_CURIO_CHAIN_MIN_VERSION = 52;
 
 export type StoryCurioChainChoice = 0 | 1 | 2;
 type ChainEdge = { kind: 'end' } | { kind: 'pending'; stageId: string; stops?: number };
-type ChainStage = { event: StoryCurio; sites?: readonly string[]; choices: Readonly<Partial<Record<StoryCurioChainChoice, ChainEdge>>> };
-type ChainDefinition = {
+type ChainStage = { event: StoryCurio; sites?: readonly string[]; siteKinds?: readonly AreaSite['kind'][]; choices: Readonly<Partial<Record<StoryCurioChainChoice, ChainEdge>>> };
+export type ChainDefinition = {
   id: string;
   expireOnRegionExit?: true;
   entry: ChainStage;
@@ -23,7 +25,7 @@ export type StoryCurioChains = {
 };
 
 // --- AUTHORING ---
-const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN];
+const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN];
 export const STORY_CURIO_CHAIN_ENTRIES = definitions.map(chain => chain.entry.event);
 const entries = new Map<string, StoryCurioChainRef>();
 const stages = new Map<string, ChainStage>();
@@ -75,9 +77,10 @@ export function storyCurioChainEntry(id: string, state: StoryCurioChains | undef
 }
 
 /** Only registered chain stages may narrow normal Curio eligibility by authored site name or map. */
-export function storyCurioChainPermitsSite(id: string, site: { name: string; map: string }): boolean {
-  const allowed = stages.get(id)?.sites;
-  return !allowed || allowed.includes(site.name) || allowed.includes(site.map);
+export function storyCurioChainPermitsSite(id: string, site: Pick<AreaSite, 'name' | 'map' | 'kind'>): boolean {
+  const stage = stages.get(id);
+  return (!stage?.siteKinds || stage.siteKinds.includes(site.kind)) &&
+    (!stage?.sites || stage.sites.includes(site.name) || stage.sites.includes(site.map));
 }
 
 /** On a real region transition, close only the chains flagged as region-locked. */
@@ -92,7 +95,7 @@ export function closeStoryCurioChainsOutsideRegion(state: StoryCurioChains | und
 }
 
 /** Oldest eligible follow-up wins. A wrong site/region or too-early stop leaves it pending. */
-export function pendingStoryCurioChain(state: StoryCurioChains | undefined, stop: number, regionName: string, region: number, site: { name: string; map: string }, version: number): StoryCurioChainRef | undefined {
+export function pendingStoryCurioChain(state: StoryCurioChains | undefined, stop: number, regionName: string, region: number, site: Pick<AreaSite, 'name' | 'map' | 'kind'>, version: number): StoryCurioChainRef | undefined {
   if (version < STORY_CURIO_CHAIN_MIN_VERSION) return undefined;
   const next = state?.pending.find(ref => {
     const event = storyCurioChainStageEvent(ref.stageId);

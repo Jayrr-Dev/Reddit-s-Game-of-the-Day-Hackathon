@@ -463,7 +463,9 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const previous = state.phase.kind === 'combat' && area.wave > 0 && state.area?.battle === area.battle && !area.separateBossWave ? state.phase.combat : undefined;
   const combat = startCombat({
     worldCursePreviousWave: previous,
-    ...(battle.finish !== 'endless-boss' && state.storyCurioRevive && { storyCurioRevive: true as const }),
+    ...(battle.finish !== 'endless-boss' && state.storyCurioRevive &&
+      ((state.phase.kind === 'combat' && previous) ? previous.player.storyCurioRevive === 'armed'
+        : !equipmentValue(state.character.equipment, 'lastBreath')) && { storyCurioRevive: true as const }),
     ...((state.conquestVersion ?? 0) >= STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION && state.storyCurioModifiers?.active.length
       && battle.finish !== 'endless-boss' && { storyCurioFight: previous?.player.storyCurioFight ?? snapshotStoryCurioFight(state.storyCurioModifiers) }),
     hp: state.hp, maxHp: state.maxHp, deck: state.deck,
