@@ -59,9 +59,9 @@
 
 /* Illustrated cards in the catalogue; the whole card opens its preview. */
 .dev-event-group ul { grid-template-columns:repeat(auto-fill,minmax(min(9rem,100%),1fr)); gap:.65rem; }
-.dev-event-group li > button { height:100%; display:flex; flex-direction:column; align-items:stretch; gap:0; padding:0;
+.dev-event-group li > button,.mile-marker-options li > button { height:100%; display:flex; flex-direction:column; align-items:stretch; gap:0; padding:0;
   overflow:hidden; text-align:left; background:#2d211c; box-shadow:inset 0 0 0 1px #ac855335; }
-.dev-event-group li > button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
+.dev-event-group li > button:focus-visible,.mile-marker-options li > button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
 .dev-event-thumb { position:relative; display:block; width:100%; aspect-ratio:1.72; overflow:hidden; border-bottom:1px solid #99724880; background:#221a1e; }
 .dev-event-thumb > img,.dev-event-thumb > svg { display:block; width:100%; height:100%; object-fit:cover; }
 .dev-event-card-copy { display:grid; align-content:start; gap:.13rem; padding:.5rem .57rem .66rem; }

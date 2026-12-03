@@ -9,7 +9,8 @@ export type AreaMapNode = AreaPoint & {
 };
 
 const BUILDINGS = ['Wayside Inn', 'Blacksmith', 'Village Shrine'] as const;
-const ROAD_CURIOS = ['Mile Marker', 'Wayside Shrine'] as const;
+export const MILE_MARKER_LABEL = 'Mile Marker';
+const ROAD_CURIOS = [MILE_MARKER_LABEL, 'Wayside Shrine'] as const;
 
 /** A site may be guarded like a city without sharing its physical layout. */
 export function areaTerrain(site: AreaSite): AreaTerrain {
@@ -21,6 +22,11 @@ export function areaTerrain(site: AreaSite): AreaTerrain {
   if (/forest|grove/i.test(site.map)) return 'woods';
   if (site.kind === 'dragon' || /pass|dune|snowfield|plateau|dragon roost|frozen lake|oasis/i.test(site.map)) return 'peak';
   return site.kind === 'city' || /monastery|cathedral|palace|forge hall/i.test(site.map) ? 'city' : 'road';
+}
+
+/** The Mile Marker is the road stop that drafts an event instead of rolling one. */
+export function isMileMarkerRoom(site: AreaSite, room: number): boolean {
+  return areaTerrain(site) === 'road' && ROAD_CURIOS[room] === MILE_MARKER_LABEL;
 }
 
 /** Extra visit slots do not change old, unindexed room actions during replay. */
