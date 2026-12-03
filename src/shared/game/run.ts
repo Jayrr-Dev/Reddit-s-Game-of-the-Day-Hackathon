@@ -307,7 +307,7 @@ export type RunAction =
   | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
   | { type: 'roomReward'; take: boolean }
   | { type: 'matchGirlChoice'; choice: MatchGirlChoice }
-  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue'; deckCopies?: readonly CurioDeckCopy[] }
+  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue'; deckCopies?: readonly CurioDeckCopy[]; offeredCard?: CardId }
   | { type: 'shinigamiChoice'; choice: 'handApple' | 'steal' | 'leave' | 'continue' }
   | PlayCardAction
   | SkipWaitAction
@@ -1414,6 +1414,17 @@ export function storyCurioDeckWagerTargets(state: RunState, option: StoryCurioCh
   return state.deck.flatMap((card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility) ? [{ card, index }] : []);
 }
 
+/** Recompute from replay state, never from a submitted list or browser selection. */
+export function storyCurioRevealedOffers(state: RunState, eventId: string, choice: number, option: StoryCurioChoice): readonly CardId[] {
+  const effect = option.effect;
+  if (effect.kind !== 'revealedCard' || (state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION) return [];
+  return pickStoryCurioCardRewards(
+    stopSeed(state.dailyKey, 'story-curio-revealed:' + state.attempt + ':' + eventId + ':' + choice, state.stop),
+    storyCurioFilteredCardFilter(effect.group, regionIndexOf(state.stop), runOwnedCards(state)),
+    effect.offerCount,
+  )[0];
+}
+
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.effect.kind === 'lethalRevive' &&
       (state.storyCurioRevive || equipmentValue(state.character.equipment, 'lastBreath') ||
@@ -1426,6 +1437,9 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
       !Number.isSafeInteger(option.effect.chance) || option.effect.chance < 1 || option.effect.chance > 100 ||
       !Number.isSafeInteger(option.effect.gross) || option.effect.gross <= 0)) return false;
   if (option.effect.kind === 'card' && runOwnedCards(state).includes(option.effect.card)) return false;
+  if (option.effect.kind === 'revealedCard' &&
+      ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
+       eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(option.effect.group, regionIndexOf(state.stop), runOwnedCards(state))).length < option.effect.offerCount)) return false;
   if (option.effect.kind === 'filteredCard' &&
       ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
        !eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(option.effect.group, regionIndexOf(state.stop), runOwnedCards(state))).length)) return false;
@@ -1443,8 +1457,9 @@ export function resolveStoryCurio(
   choice: 0 | 1 | 2 | 'leave' | 'continue',
   lookup: typeof storyCurioFor = storyCurioFor,
   deckCopies?: readonly CurioDeckCopy[],
+  offeredCard?: CardId,
 ): RunState {
-  if (deckCopies && typeof choice !== 'number') return state;
+  if ((deckCopies || offeredCard !== undefined) && typeof choice !== 'number') return state;
   const { phase } = state;
   if (phase.kind !== 'area-camp' || !phase.storyCurio) return state;
   const { storyCurio, ...back } = phase;
@@ -1465,6 +1480,9 @@ export function resolveStoryCurio(
     : undefined;
   if (wager ? !destruction : deckCopies !== undefined) return state;
   const effect = option.effect;
+  if (effect.kind === 'revealedCard'
+    ? offeredCard === undefined || !storyCurioRevealedOffers(state, storyCurio.id, choice, option).includes(offeredCard)
+    : offeredCard !== undefined) return state;
   const worldItem = effect.kind === 'worldItem' ? { item: effect.item, quantity: effect.quantity } : undefined;
   const modified = effect.kind === 'timedModifier'
     ? grantRunStoryCurioModifier(state, storyCurio.id, effect.stat, effect.percent, effect.duration) : state;
@@ -1472,7 +1490,7 @@ export function resolveStoryCurio(
   const openingGuardLedger = effect.kind === 'openingGuard' ? grantStoryCurioOpeningGuard(state.storyCurioModifiers, storyCurio.id, effect.amount, effect.fights) : undefined;
   if (effect.kind === 'openingGuard' && (!openingGuardLedger || openingGuardLedger === state.storyCurioModifiers || !openingGuardLedger.grantedSources.includes(storyCurio.id))) return state;
   const openingGuard = effect.kind === 'openingGuard' ? { amount: effect.amount, fights: effect.fights } : undefined;
-  const rewardCard = effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
+  const rewardCard = effect.kind === 'revealedCard' ? offeredCard : effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
     ? pickStoryCurioCardRewards(
       stopSeed(state.dailyKey, 'story-curio-utility-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
       storyCurioUtilityFilter(state, effect.rarity),
@@ -1926,7 +1944,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'matchGirlChoice':
       return resolveMatchGirl(state, action.choice);
     case 'storyCurioChoice':
-      return resolveStoryCurio(state, action.choice, undefined, action.deckCopies);
+      return resolveStoryCurio(state, action.choice, undefined, action.deckCopies, action.offeredCard);
     case 'shinigamiChoice':
       return resolveShinigami(state, action.choice);
     case 'roomReward': {
@@ -2155,6 +2173,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
             : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard');
     case 'storyCurioChoice':
       return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue') &&
+        (!('offeredCard' in value) || (typeof value.choice === 'number' && isCardId(value.offeredCard))) &&
         (!('deckCopies' in value) || (typeof value.choice === 'number' && Array.isArray(value.deckCopies) &&
           value.deckCopies.length > 0 && value.deckCopies.length <= 3 && value.deckCopies.every(copy =>
             copy && typeof copy === 'object' && isIndex(copy.index) && isCardId(copy.card))));

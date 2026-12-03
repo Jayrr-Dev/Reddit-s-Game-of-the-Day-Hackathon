@@ -6,8 +6,8 @@ import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from '../../../shared/ga
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { storyCurioChainEntry, storyCurioChainPreviewStages } from '../../../shared/game/storyCurioChains';
-import { createRun, canChooseStoryCurio, storyCurioDeckWagerTargets, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
-import { getCard } from '../../../shared/game/cards';
+import { createRun, canChooseStoryCurio, storyCurioDeckWagerTargets, storyCurioRevealedOffers, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
+import { getCard, type CardId } from '../../../shared/game/cards';
 import type { CurioDeckCopy } from '../../../shared/game/storyCurioDeckOperations';
 import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL, type StoryCurio } from '../../../shared/game/storyCurios';
 import { SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
@@ -57,8 +57,9 @@ type Choice = Extract<RunAction, { type: 'storyCurioChoice' }>['choice'];
 /** Dev sees the same presentation and real reducer, but never touches a saved run. */
 export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => void }) {
   const [run, setRun] = useState<RunState>(() => {
-    const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION);
     const event = storyCurioFor(id);
+    const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false,
+      event?.since && event.since > STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION ? event.since : STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION);
     const previewChoices = [...(event?.choices ?? []), ...storyCurioChainPreviewStages(id).flatMap(stage => stage.choices)];
     const wagers = previewChoices.flatMap(choice => choice.destroyCopies ? [choice.destroyCopies] : []);
     const samples = wagers.some(wager => wager.eligibility === 'epicPlus') ? (['rimePassage', 'thunderheadArrow'] as const)
@@ -66,7 +67,7 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
     const bag = startingBag();
     const chain = storyCurioChainEntry(id, undefined, base.conquestVersion ?? 0);
     const region = event?.region ? CAMPAIGN_REGION_NAMES.indexOf(event.region) : 0;
-    return { ...base, stop: chain && region >= 0 ? region * STOPS_PER_REGION + 1 : base.stop,
+    return { ...base, stop: region >= 0 && (chain || previewChoices.some(choice => choice.effect.kind === 'revealedCard')) ? region * STOPS_PER_REGION + 1 : base.stop,
       deck: [...base.deck, ...samples], startingCapacity: capacityTiersForBag(bag, 0, [], curioBagSnapshot(bag)),
       hp: Math.ceil(base.hp * .55), storyCurioGold: chain ? 600 : 100,
       phase: { kind: 'area-camp', explored: 1, storyCurio: { id, ...(chain && { chain }) } } };
@@ -88,6 +89,7 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
 /** Reveal flavor first; use actual granted values and reward art only after acceptance. */
 export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; scene: StoryCurioScene; onAction: (action: RunAction) => void }) {
   const [picker, setPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: readonly CurioDeckCopy[] }>();
+  const [offerPicker, setOfferPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: CardId }>();
   const result = scene.result;
   const goldGained = result?.gold ?? 0;
   const previousGold = useRef(goldGained);
@@ -108,7 +110,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     const itemGained = !!result.worldItem && !previousItem.current;
     previousItem.current = result.worldItem;
     const rewardKind = event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind;
-    if (itemGained || (result.card && (rewardKind === 'utilityCard' || rewardKind === 'filteredCard'))) {
+    if (itemGained || (result.card && (rewardKind === 'utilityCard' || rewardKind === 'filteredCard' || rewardKind === 'revealedCard'))) {
       playAcquisitionSound();
     }
   }, [event, result, run.conquestVersion, scene.id]);
@@ -124,18 +126,22 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     ? finishedChoice.effect.miss : finishedChoice && finishedChoice.outcome;
   const timedReadout = timed && TIMED_REWARD_READOUT[timed.stat];
   const selection = !result && picker?.id === scene.id ? picker : undefined;
+  const offer = !result && offerPicker?.id === scene.id ? offerPicker : undefined;
+  const offerOption = offer && choices[offer.choice];
+  const revealed = offer && offerOption ? storyCurioRevealedOffers(run, scene.id, offer.choice, offerOption) : [];
+  const pickedOffer = revealed.find(id => id === offer?.picked) ?? (revealed.length === 1 ? revealed[0] : undefined);
   const selecting = selection && choices[selection.choice];
   const candidates = selecting ? storyCurioDeckWagerTargets(run, selecting) : [];
   const selectCount = selecting?.destroyCopies?.count ?? 1;
   const selected = (selection?.picked ?? []).filter(chosen => candidates.some(copy => copy.index === chosen.index && copy.card === chosen.card));
   const isSelected = (copy: CurioDeckCopy) => selected.some(chosen => chosen.index === copy.index && chosen.card === copy.card);
-  const act = (choice: Choice, deckCopies?: readonly CurioDeckCopy[]) =>
-    onAction({ type: 'storyCurioChoice', choice, ...(deckCopies && { deckCopies }) });
+  const act = (choice: Choice, deckCopies?: readonly CurioDeckCopy[], offeredCard?: CardId) =>
+    onAction({ type: 'storyCurioChoice', choice, ...(deckCopies && { deckCopies }), ...(offeredCard && { offeredCard }) });
   return <EncounterScene title={event.title} kicker={event.rarity} fullBleed plainHeading choiceLayout="stack" uiPosition={event.uiPosition}
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
-      <span>{selection ? (selectCount === 1 ? 'Choose one card to destroy. This cannot be undone.' : 'Choose two cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
+      <span>{offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selection ? (selectCount === 1 ? 'Choose one card to destroy. This cannot be undone.' : 'Choose two cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : event.description}
         {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
@@ -157,7 +163,17 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       <CardView cardId={result.card} size="offer" isPreview/>
     </div>}
     {result ? <EncounterChoice label="Continue" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> :
-      selection ? <>
+      offer && offerOption ? <>
+        <div className="encounter-reward-card curio-wager-cards" role="group" aria-label="Cards offered">
+          {revealed.map(card => <CardView key={card} cardId={card} size="offer" selected={pickedOffer === card}
+            label={'Select ' + getCard(card).name} onClick={() => setOfferPicker({ ...offer, picked: card })}/>)}
+        </div>
+        <EncounterChoice label="Buy the Card" {...(offerOption.cost?.kind === 'gold' ? { goldCost: offerOption.cost.amount } : { detail: 'Seal the trade.' })}
+          disabled={!pickedOffer || !canChooseStoryCurio(run, offerOption)}
+          onClick={() => pickedOffer && act(offer.choice, undefined, pickedOffer)}/>
+        <EncounterChoice label="Back" detail="Keep your coin for now." onClick={() => setOfferPicker(undefined)}/>
+        <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
+      </> : selection ? <>
         <div className="encounter-reward-card curio-wager-cards" role="group" aria-label="Cards you can destroy">
           {candidates.map(copy => <CardView key={copy.index} cardId={copy.card} size="offer"
             imbues={run.deckImbues?.[copy.index] ?? []} selected={isSelected(copy)}
@@ -172,7 +188,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       </> : <>
       {([0, 1, 2] as const).flatMap(index => {
         const option = choices[index];
-        return option ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.destroyCopies ? setPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
+        return option ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.destroyCopies ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
       })}
       <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}
