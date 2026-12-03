@@ -1498,10 +1498,20 @@ const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligi
   return eligibility === 'eligible' || (eligibility === 'runOnly' && state.albumUtilitySlots?.[index] === undefined);
 };
 
+const isDamagingMovement = (card: CardId): boolean => {
+  const definition = getCard(card);
+  return definition.type === 'movement' && definition.effects.some(effect => effect.kind === 'damage' && effect.amount > 0);
+};
+const requiresMovementDamageDeck = (option: StoryCurioChoice) =>
+  option.effect.kind === 'timedModifier' && option.effect.stat === 'movementDamage';
+
 export function storyCurioDeckWagerTargets(state: RunState, option: StoryCurioChoice): CurioDeckCopy[] {
   const wager = option.destroyCopies;
   if (!wager || state.deck.length - (wager.minimum ?? wager.count) < restStashDeckFloor(state)) return [];
-  return state.deck.flatMap((card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility) ? [{ card, index }] : []);
+  const damageDeck = requiresMovementDamageDeck(option);
+  const damagingMovementCount = damageDeck ? state.deck.filter(isDamagingMovement).length : 0;
+  return state.deck.flatMap((card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility) &&
+    (!damageDeck || damagingMovementCount > 1 || damagingMovementCount === 1 && !isDamagingMovement(card)) ? [{ card, index }] : []);
 }
 
 export function storyCurioDeckWagerLimits(state: RunState, option: StoryCurioChoice) {
@@ -1556,6 +1566,7 @@ function storyCurioHasFilteredReward(state: RunState, group: Parameters<typeof s
 export function isStoryCurioChoiceVisible(state: RunState, option: StoryCurioChoice): boolean {
   if (option.ivenBottle === 'consume' && (state.ivenBottle !== 'held' || option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, false))) return false;
   if (option.ivenBottle === 'grant' && (state.ivenBottle || state.curioEventsSeen?.includes('epic-veiled-wilds-the-bottle-in-the-floor'))) return false;
+  if (requiresMovementDamageDeck(option) && !storyCurioDeckWagerTargets(state, option).length) return false;
   if (option.effect.kind === 'pellaRingOffer' && state.pellaReceipt !== 'held') return false;
   if (option.hideWithoutCurse && option.curseFamily && !storyCurioCursePool(state, option.curseFamily).length) return false;
   if (option.hideIfNoWorldItemRoom && option.effect.kind === 'worldItem') return state.phase.kind === 'area-camp' && !!state.phase.storyCurio && canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect);
@@ -1765,6 +1776,7 @@ export function resolveStoryCurio(
     ? prepareCurioDeckDestruction(state, deckCopies, deckCopies.length,
       (card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility))
     : undefined;
+  if (requiresMovementDamageDeck(option) && deckCopies && !destruction?.deck.some(isDamagingMovement)) return state;
   const effect = option.effect;
   if (option.equipmentStake ? !curioEquipmentCopy || !storyCurioEquipmentStakeChoices(state, option).some(item => item.id === curioEquipmentCopy) : curioEquipmentCopy !== undefined) return state;
   const salvage = effect.kind === 'equipmentSalvage' ? resolveCurioEquipmentSalvage(state, effect, storyCurio.id, curioEquipmentCopy) : undefined;

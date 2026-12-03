@@ -53,6 +53,7 @@ const TIMED_REWARD_READOUT = {
   dodge: { kind: null, label: 'Dodge', className: 'encounter-readout-guard' },
   bluntDamage: { kind: 'damage', label: 'Blunt Damage', className: 'encounter-readout-damage' },
   bleedDamage: { kind: 'damage', label: 'Bleed damage', className: 'encounter-readout-damage' },
+  movementDamage: { kind: 'damage', label: 'Movement-card damage', className: 'encounter-readout-damage' },
   damageAfterMovement: { kind: 'damage', label: 'damage on the first attack after Movement each turn', className: 'encounter-readout-damage' },
   fireDamage: { kind: 'damage', label: 'Fire damage', className: 'encounter-readout-damage' },
   iceDamage: { kind: 'damage', label: 'Ice damage', className: 'encounter-readout-damage' },
@@ -210,6 +211,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : event.description}
         {holyRelicReveal && HEAVEN_SERVICE_RELICS.map(id => <span key={id}><br/><strong>{STORY_CURIO_RELICS[id].name}:</strong>{' '}{STORY_CURIO_RELICS[id].summary}</span>)}
+        {!result && scene.id === 'plan-twin-eclipse-range-bridge-between-shadows' && <> A lost wager costs <strong className='text-hp'>35% Max HP</strong> and can kill you.</>}
         {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
         {result?.relic && <> <strong>{STORY_CURIO_RELICS[result.relic].name}</strong> joins your relics for this run.</>}{result?.orderedCopies && <> {result.orderedCopies === 1 ? 'Your chosen card leads' : 'Your chosen cards lead'} the next normal opening draw.</>}
         {result?.goldWager && <> You stake <em><GoldAmount amount={result.goldWager.stake}/></em>. {result.goldWager.gross > 0 && <>You receive <em><GoldAmount amount={result.goldWager.gross}/></em>.</>}</>}

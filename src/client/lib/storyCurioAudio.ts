@@ -53,6 +53,7 @@ const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'curio-the-star-heaven-miscounted-exposure': ['cervielSeal', 'remove'],
   'plan-veiled-wilds-the-grove-of-the-broken-halo': ['cleansePowerUp', 'cervielCrack'],
   'plan-world-summit-the-last-unmarked-door': ['cervielSeal', 'cleansePowerUp'],
+  'plan-twin-eclipse-range-bridge-between-shadows': ['cloakVanish', 'pushSlide', 'remove'],
   'plan-global-the-black-auction': ['wellCoin', 'cervielSeal', 'remove'],
   'curio-trade-a-few-words': [undefined, 'remove'], 'curio-a-deck-for-the-defendant': ['remove'],
   'plan-astral-highlands-under-the-falling-star': ['meteorExplosion', 'magicArcaneHit', 'remove'],
