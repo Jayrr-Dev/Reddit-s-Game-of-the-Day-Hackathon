@@ -8,6 +8,7 @@ import { describeCard, GLOSSARY } from './describe.ts';
 import { FIELD_OBJECTS, FIELD_SLOTS, advanceFieldGolems, attackWithFieldGolems, fieldObjectDamage, fieldSlotOf, iceWardGuard, hitFieldObject, isTrap, newBlastTargets, newCryobombs, openFieldSlots, openPlacementSlots, placeFieldObjects, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps } from './fieldObjects.ts';
 import { decksetOwnerOf } from './decksetCatalog.ts';
 import { isRunAction } from './run.ts';
+import { runUsesSpent } from './uses.ts';
 import { sandboxReducer } from './sandbox.ts';
 import type { CombatState } from './types.ts';
 
@@ -25,12 +26,13 @@ function barrelFight(): CombatState {
 // --- TESTS ---
 void test('Matchbox places on the frontline with Trigger 10 and grants its supplies once', () => {
   const fight = barrelFight();
-  const start: CombatState = { ...fight, hand: ['finalMatch'], drawPile: Array(14).fill('backhand') };
+  const start: CombatState = { ...fight, hand: ['finalMatch'], usesSpent: { finalMatch: 2 }, drawPile: Array(14).fill('backhand') };
   const slot = openPlacementSlots(start)[0]!;
-  assert.deepEqual(describeCard('finalMatch'), ['Place 1', 'Trigger 10', 'Energy 4, Draw 4', 'Uses 1/1']);
+  assert.deepEqual(describeCard('finalMatch'), ['Place 1', 'Trigger 10', 'Energy 4, Draw 4', 'Uses 3/3']);
   const placed = playCard(start, 0, slot, [slot]);
   assert.equal(placed.energy, start.energy - 3);
   assert.deepEqual(placed.removedPile, ['finalMatch']);
+  assert.deepEqual(placed.exhausted, ['finalMatch']);
   assert.equal(placed.fieldObjects?.[0]?.kind, 'matchbox');
   assert.equal(placed.fieldObjects?.[0]?.hitsRemaining, 10);
   const aged = tickFieldTriggers(placed);
@@ -52,6 +54,21 @@ void test('Matchbox places on the frontline with Trigger 10 and grants its suppl
   assert.equal(before.drawPile.length - after.drawPile.length, 4);
   assert.equal(after.pendingFieldSupply, undefined);
 });
+void test('Matchbox carries spent uses into new fights and destroys its exact copy on the third', () => {
+  let spent = {};
+  for (let use = 1; use <= 3; use++) {
+    const fight = startCombat({ hp: 90, maxHp: 90, deck: ['finalMatch'], heroIds: ['squire'],
+      might: 1, seed: 4, copyImbues: {}, usesSpent: spent });
+    const slot = openPlacementSlots(fight)[0]!;
+    const after = playCard({ ...fight, energy: 3 }, 0, slot, [slot]);
+    assert.ok(after.fieldObjects?.some(object => object.kind === 'matchbox'));
+    assert.deepEqual(after.copies?.destroyed, use === 3 ? [0] : []);
+    assert.deepEqual(after.removedPile, use === 3 ? ['finalMatch'] : []);
+    spent = runUsesSpent(after.usesSpent);
+    assert.deepEqual(spent, use === 3 ? {} : { finalMatch: use });
+  }
+});
+
 void test('Repair 1 adds a Trigger to exactly the chosen summon and cannot target traps or enemies', () => {
   assert.equal(GLOSSARY.Repair?.category, 'keyword');
   const original = CARDS.iceWard;

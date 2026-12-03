@@ -16,6 +16,7 @@ import { ArtifactLibrary } from './ArtifactLibrary';
 import { EventLibrary } from './EventLibrary';
 import { QuestLibrary } from './QuestLibrary';
 import { MagicCircleLab } from './MagicCircleLab';
+import { IconButton } from '../../ui/IconButton';
 import { TabBar } from '../../ui/TabBar';
 import { SectionHeading } from '../SectionHeading';
 
@@ -68,8 +69,11 @@ export const DevPanel = ({ onClose, conquestEnabled, onConquestChange, onEnterPl
     }
   };
   return (
-    <MenuPanel title="Developer tools" onClose={onClose} hideTitle wide roomy>
-      <TabBar ids={DEV_TABS} labels={DEV_TAB_LABELS} tab={tab} onTab={setTab} className="w-full max-[640px]:flex! max-[640px]:flex-wrap max-[640px]:[&>button]:min-w-[68px] max-[640px]:[&>button]:flex-1" />
+    <MenuPanel title="Developer tools" onClose={onClose} hideTitle wide roomy inlineBack>
+      <div className="flex w-full shrink-0 items-start gap-2 sm:items-center">
+        <IconButton icon="back" label="Back to main menu" onClick={onClose} />
+        <TabBar ids={DEV_TABS} labels={DEV_TAB_LABELS} tab={tab} onTab={setTab} className="min-w-0 flex-1 max-[640px]:flex! max-[640px]:flex-wrap max-[640px]:[&>button]:min-w-[56px] max-[640px]:[&>button]:flex-1" />
+      </div>
       <div key={tab} className="training-entries w-full" role="tabpanel" aria-label={DEV_TAB_LABELS[tab]}>
         {tab === 'flags' ? <>
           <label className="flex items-center gap-2 rounded border border-edge px-3 py-2 text-sm text-ink">

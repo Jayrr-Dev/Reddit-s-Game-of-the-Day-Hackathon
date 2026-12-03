@@ -11,7 +11,7 @@
 [data-sin-room='greed'][data-sin-backdrop='opening'] { --voice-x: .15; --voice-y: .73; }
 [data-sin-room='lust'][data-sin-backdrop='opening'] { --voice-x: .09; --voice-y: .76; }
 [data-sin-room='envy'][data-sin-backdrop='opening'] { --voice-x: .19; --voice-y: .25; }
-[data-sin-room='gluttony'][data-sin-backdrop='opening'] { --voice-x: .28; --voice-y: .40; }
+[data-sin-room='gluttony'][data-sin-backdrop='opening'] { --voice-x: .28; --voice-right: .60; --voice-left: .51; --voice-y: .63; }
 
 .sin-opening-dust {
   position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none;
@@ -100,7 +100,13 @@
   aspect-ratio: auto;
   --sin-layout-width: 65cqw;
 }
-.sin-prelude-content:has(> .sin-opening-layer)::after {
+.sin-prelude-content:has(> .sin-opening-layer)::after { display: none; }
+.sin-prelude .sin-opening-layer .sin-room-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
   background: linear-gradient(90deg, transparent 45%, #100b1760 66%, #100b17bd);
 }
 .sin-prelude .sin-room-art[data-sin-backdrop='opening'] { --sin-layout-x: 33.3333cqw; }
@@ -117,11 +123,12 @@
   padding: 0;
 }
 .sin-prelude .sin-opening-voice.game-speech-bubble {
-  left: clamp(.65rem, 3cqw, 1.4rem);
-  top: clamp(.65rem, 18cqh, 8rem);
-  bottom: auto;
-  transform: none;
-  width: min(18rem, calc(var(--sin-layout-x) - clamp(4.75rem, 9cqw, 13rem) - 1rem));
+  --sin-speech-width: min(18rem, 25cqw);
+  --voice-anchor-x: calc(var(--sin-layout-x, var(--sin-x)) + var(--sin-host-height) * var(--voice-right, .44));
+  --voice-anchor-y: calc(var(--sin-foot) + var(--sin-host-height) * var(--voice-y, .71));
+  left: clamp(.65rem, calc(var(--voice-anchor-x) + .65rem), calc(100% - var(--sin-speech-width) - .65rem));
+  bottom: clamp(2.35rem, var(--voice-anchor-y), calc(100% - 2.35rem));
+  width: var(--sin-speech-width);
   max-width: none;
 }
 
@@ -149,12 +156,13 @@
     height: var(--opening-stage);
     aspect-ratio: auto;
   }
-  .sin-prelude-content:has(> .sin-opening-layer)::after {
+  .sin-prelude .sin-opening-layer .sin-room-art::after {
     background: linear-gradient(180deg, #110a1860, transparent 22%, #110a1890 54%, #110a18e0);
   }
   .sin-prelude .sin-opening-voice.game-speech-bubble {
-    width: min(17rem, calc(63cqw - clamp(3rem, 13cqw, 6rem) - 1.2rem));
-    top: clamp(.55rem, 12cqh, 2.4rem);
+    --sin-speech-width: min(17rem, 36cqw);
+    --voice-anchor-x: calc(var(--sin-layout-x, var(--sin-x)) - var(--sin-host-height) * var(--voice-left, .34));
+    left: clamp(.55rem, calc(var(--voice-anchor-x) - var(--sin-speech-width) - .55rem), calc(100% - var(--sin-speech-width) - .55rem));
     font-size: clamp(.77rem, 1.9cqw, .9rem);
     overflow-wrap: anywhere;
   }
@@ -165,11 +173,6 @@
 }
 /* Wide play uses the open space on the right; compact panes keep the bubble left of the host. */
 @container (width > 820px) and (height > 470px) {
-  .sin-prelude .sin-opening-voice.game-speech-bubble {
-    left: auto;
-    right: clamp(1rem, 4cqw, 4rem);
-    width: min(18rem, 26cqw);
-  }
   .sin-prelude .sin-opening-voice.game-speech-bubble[data-tail='right']::before {
     left: 0;
     right: auto;
@@ -190,6 +193,32 @@
     mask-image: linear-gradient(to top, #000 20%, transparent 100%);
   }
 }
+/* Keep both speakers on the left in the compact Reddit stage. */
+@container (width <= 820px) or (height <= 470px) {
+  .sin-prelude[data-opening-host='greed'] .sin-room-art[data-sin-backdrop='opening'],
+  .sin-prelude[data-opening-host='envy'] .sin-room-art[data-sin-backdrop='opening'] {
+    --sin-layout-x: 31cqw;
+  }
+  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy']) .sin-opening-voice.game-speech-bubble {
+    --sin-speech-width: min(18rem, 43cqw);
+    --voice-anchor-x: calc(var(--sin-layout-x) + var(--sin-host-height) * .40);
+    left: clamp(51cqw, calc(var(--voice-anchor-x) + .55rem), calc(100% - var(--sin-speech-width) - .55rem));
+  }
+  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy']) .sin-opening-voice.game-speech-bubble[data-tail='right']::before {
+    left: 0;
+    right: auto;
+    transform: translate(-60%, -50%) rotate(45deg);
+  }
+  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy'])[data-label-side='right'] .sin-host-voice {
+    inset-inline-start: clamp(.65rem, 3cqw, 1.4rem);
+    inset-inline-end: auto;
+    justify-items: start;
+  }
+  .sin-prelude:is([data-opening-host='greed'], [data-opening-host='envy'])[data-label-side='right'] .sin-host-name {
+    text-align: start;
+  }
+}
+
 /* Tuck the exposed highlight on Sloth's ledge into the shadow beneath his paws. */
 .sin-room-art[data-sin-room='sloth'][data-sin-backdrop='opening'] .sin-room-shadow::after {
   content: '';

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bossRecoveryDeck, bossRecoveryRequest, prepareBossRecovery, selectBossRecovery } from './bossRecovery.ts';
 import { availableCarryCards } from './carryCards.ts';
+import { HELL_RETURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { CardId } from './cards.ts';
 import { startCombat } from './combat.ts';
 import type { Stop } from './kingdom.ts';
@@ -78,6 +79,18 @@ void test('only actual boss deaths count, excluding destroyed cards and pre-boss
   assert.equal(bossRecoveryDeck({ ...death, phase: { kind: 'fallen', battlefield: { stop: champion,
     combat: { ...fallen, heroes: fallen.heroes.map(hero => ({ ...hero, hp: 0 })) } } } }), undefined);
   assert.equal(bossRecoveryDeck({ ...death, phase: { kind: 'fallen', battlefield: { stop: { kind: 'horde', heroIds: ['holyKing'] }, combat: fallen } } }), undefined);
+});
+
+void test('new deaths require a fought region boss and always keep fixed options after that', () => {
+  const combat = startCombat({ hp: 66, maxHp: 66, deck, heroIds: ['squire'], seed: 23, might: 1 });
+  const run: RunState = { ...createRun('death-test'), conquestVersion: HELL_RETURN_CONQUEST_VERSION, deck,
+    phase: { kind: 'fallen', battlefield: { stop: { kind: 'horde', heroIds: ['squire'] }, combat: { ...combat, player: { ...combat.player, hp: 0 } } } } };
+  assert.equal(bossRecoveryDeck(run), undefined);
+  assert.deepEqual(bossRecoveryDeck({ ...run, facedRegionBoss: true }), deck);
+  const wallet = { ...readShopWallet(), bossRecovery: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [runId(i), { cards: [] }])) };
+  const issue = prepareBossRecovery(wallet, runId(9), deck, 'yes', true);
+  assert.equal(issue.offer?.cards.length, 5);
+  assert.deepEqual(prepareBossRecovery(issue.next!, runId(9), deck, 'refresh', true).offer, issue.offer);
 });
 
 void test('Album grants stop at two copies without deleting legacy copies', () => {

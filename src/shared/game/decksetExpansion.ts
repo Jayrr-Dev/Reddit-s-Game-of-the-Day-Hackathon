@@ -256,7 +256,7 @@ export function createDecksetExpansion(define: Define) {
     rooksBlackbox: define('Rook\'s Blackbox', 'utility', 1, 'epic', [{ kind: 'buff', buff: 'reflect', amount: 2 }, { kind: 'guard', amount: 9 }], { keywords: ['exhaust'], uses: 1, fixedUses: true, trainingOnly: true }),
     sootPrism: define('Soot Prism', 'utility', 1, 'epic', [{ kind: 'draw', amount: 4 }], { keywords: ['exhaust'], uses: 1, fixedUses: true, hpCost: 4, trainingOnly: true }),
     graveCompass: define('Grave Compass', 'utility', 1, 'epic', [{ kind: 'rush', amount: 1 }, { kind: 'draw', amount: 4 }], { keywords: ['exhaust'], uses: 1, fixedUses: true, trainingOnly: true }),
-    finalMatch: define('Matchbox', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'matchbox' }], { keywords: ['exhaust'], uses: 1, fixedUses: true, trainingOnly: true }),
+    finalMatch: define('Matchbox', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'matchbox' }], { keywords: ['exhaust'], uses: 3, fixedUses: true, trainingOnly: true }),
   };
   const fireSet = {
     looseSpark: define('Fire Spear', 'magic', 2, 'common', [{ kind: 'burn', amount: 7, target: 'one' }], { element: 'fire', keywords: ['piercing'], pierceCount: 1 }),

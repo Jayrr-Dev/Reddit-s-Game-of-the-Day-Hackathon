@@ -42,7 +42,7 @@ const playRemovalSound = (event: FieldExplosion) => {
   if (event.kind === 'trap') {
     playSound('barrelExplosion', event.trapFx === 'fire' ? .93 : 1.15, event.trapFx === 'fire' ? .94 : .82);
   }
-  else if (event.kind === 'matchbox') playSound('runeClick', .9, .85);
+  else if (event.kind === 'matchbox') playSound('burnTickA', .94, .75);
   else if (event.kind === 'cryobomb') {
     playSound('magicIceHit', .91, .92);
     playSound('barrelExplosion', 1.07, .65);
@@ -371,7 +371,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const support = isBeacon ? FIELD_OBJECTS.iceBeacon.wrathAura : isWard ? iceWardGuard(player) : 0;
   const countdown = 'Loses **1 Trigger** per hit and at the end of your turn.';
   const damage = fieldObjectDamage(object.kind, player);
-  const description = isMatchbox ? 'At 0 Trigger, gain **4 Energy** and draw **4 cards** at the start of your next turn.\n' + countdown
+  const description = isMatchbox ? 'At 0 Trigger, gain **4 Energy** (up to your cap) and draw **4 cards** at the start of your next turn.\n' + countdown
     : isCryobomb ? 'Deals **' + damage + ' Ice damage** and applies **' + elementalStacks(FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0), 'frost', player) + ' Frost** within two tiles in a diamond around the bomb when Trigger reaches 0.\n' + countdown
     : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' + (object.kind === 'iceBenny' ? 'the nearest adjacent enemy.' : 'adjacent enemies.') + '\n' + countdown
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown
@@ -380,13 +380,13 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
     : 'Intercepts ranged attacks in its path. Melts at 0 without dealing damage.\n' + countdown;
   return <div className="field-barrel" data-field-unit={object.uid} data-field-object-kind={object.kind}>
     <div className="field-barrel-intent">
-      <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={support ? String(support) : isGolem || onDeath ? String(damage) : ''}
+      <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isIce ? 'text-ice' : 'text-hp'} fill={isIce ? '#ace8ff' : '#f08080'}
         info={{ title: isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isGolem ? 'Ice Slam' : 'On Death · Line', description }} />
     </div>
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}
-      aria-label={`${name}, ${object.hitsRemaining} of ${triggerHits} HP, allied unit`}>
+      aria-label={`${name}, ${object.hitsRemaining} of ${triggerHits} ${isMatchbox ? 'Trigger' : 'HP'}, allied unit`}>
       {isGolem ? <span className="field-golem-enter"><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
         : <img src={art} alt="" draggable={false} data-hero-visual-box="" />}
     </button>
@@ -398,6 +398,25 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
 }
 
 /** Overlay the same projected tile centers used by the enemy formation. */
+/** A match lights when the box pays out, once at Trigger 0. */
+export function MatchboxIgnition() {
+  return <div className="field-matchbox-ignition" data-matchbox-ignition="" role="status" aria-label="Matchbox supplies ready">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <g fill="none" stroke="#f5bc64" strokeWidth="1.7">
+        <circle cx="50" cy="50" r="37" />
+        <circle cx="50" cy="50" r="32" opacity=".64" />
+        <path d="M50 8v9m0 66v9M8 50h9m66 0h9" />
+      </g>
+      <path d="m40 72 16-25" stroke="#d8a878" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="57" cy="47" r="4" fill="#ff9c4c" />
+      <g className="field-matchbox-flame">
+        <path d="M56 49c-10-2-10-11-3-17l6-7c-1 7 8 10 7 16-1 6-4 9-10 8Z" fill="#ff6a28" />
+        <path d="M57 47c-4-1-5-5-2-9l4-5c0 4 4 6 3 9-1 4-2 5-5 5Z" fill="#ffe3a0" />
+      </g>
+    </svg>
+  </div>;
+}
+
 export function BattlefieldObjects({
   player, objects = EMPTY_OBJECTS, windupUids, cryobombsPriming = EMPTY_EXPLOSIONS, explosions = EMPTY_EXPLOSIONS, hits = EMPTY_HITS, placementKind = 'explodingBarrel', placementSlots, pickedSlots, activeSlot, onPlace, aimOf, onTapUnit, onDisarmTrap,
 }: {
@@ -462,7 +481,8 @@ export function BattlefieldObjects({
             {picked > 0 && <span className="field-place-spot field-place-picked" role="img"
               aria-label={`Selected placement ${picked}: ${rowLabel(row)} tile ${position}`}>{picked}</span>}
             {blasts.filter(event => event.kind !== 'iceGolem' && event.kind !== 'iceWardPulse' && event.kind !== 'trap').map(event =>
-              <SummonSeal key={fieldBurstId(event) + '-seal'} ending warm={!event.kind || event.kind === 'matchbox'} />)}
+              event.kind === 'matchbox' ? <MatchboxIgnition key={fieldBurstId(event)} />
+                : <SummonSeal key={fieldBurstId(event) + '-seal'} ending warm={!event.kind} />)}
             {blasts.filter(event => event.kind !== 'iceWardPulse' && event.kind !== 'matchbox').map(event => event.kind === 'iceWall'
               ? <img key={event.uid} src={iceWallImage} className="field-wall-melt" data-field-wall-melt="" alt="" />
               : event.kind === 'cryobomb' ? <CryobombBlast key={fieldBurstId(event)} />

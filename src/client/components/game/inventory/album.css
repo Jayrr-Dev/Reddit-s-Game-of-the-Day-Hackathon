@@ -4,7 +4,7 @@
 .album-info:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
 .album-slots {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .7rem;
   justify-items: center;
   padding: .55rem;
@@ -12,8 +12,5 @@
 .album-slot { display: grid; place-items: center; width: 100%; min-height: 10.5rem; }
 .album-slot[data-selected] .card-face { outline: 2px solid var(--color-card-trim-dark); outline-offset: 3px; }
 .album-empty { padding: 0 .55rem .55rem; }
-@container character-frame (max-width: 32rem) {
-  .album-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.cs-collection .album-slots { grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.3rem), 1fr)); }
+.album-pagination { display: flex; align-items: center; justify-content: center; gap: .55rem; padding-bottom: .55rem; }
 .cs-collection .album-slots:empty { padding-block: 0; }

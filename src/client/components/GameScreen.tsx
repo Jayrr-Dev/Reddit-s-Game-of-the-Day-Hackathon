@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useState, useRef, type ReactNode } from 'react';
 import { showToast } from '@devvit/web/client';
+import { HELL_RETURN_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { bossRecoveryDeck } from '../../shared/game/bossRecovery';
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED } from '../../shared/game/features';
 import { canChooseRegion, regionOfRun } from '../../shared/game/regionRoutes';
@@ -59,12 +60,14 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const mapScope = mapExpansionScope(data.accountId, data.dailyKey, run.attempt, profile?.id);
   const [publicStoryEnabled, setPublicStoryEnabled] = useState(data.conquestEnabled ?? DEFAULT_CONQUEST_ENABLED);
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
+  const showHellReturn = !!profile?.id && (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION &&
+    run.phase.kind === 'fallen' && !!run.phase.battlefield && run.phase.battlefield.combat.player.hp <= 0;
   const mayRecover = !!profile?.id && (!!bossRecoveryDeck(run) || !!run.sealedHexCard);
   const resultsKey = 'villain-run:results-closed:' + profile?.id;
   const [isPlaying, setIsPlaying] = useState(() => {
     if (!conquestEnabled || !hasProgress) return false;
     if (!isRunOver(run)) return !!readMapHandoff(mapScope);
-    if (!mayRecover) return false;
+    if (!mayRecover && !showHellReturn) return false;
     try { return !window.sessionStorage.getItem(resultsKey); } catch { return true; }
   });
   const [confirmReset, setConfirmReset] = useState(false);
@@ -96,7 +99,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   useEffect(() => { latest.current = actions; }, [actions]);
   const id = profile?.id;
   useEffect(() => {
-    if (!id || (!run.goldVictories.length && !run.consumedAlbumUtilitySlots?.length)) return;
+    if (!id || (!run.goldVictories.length && !run.worldShopPurchases?.length && !run.foundHexBox && !run.consumedAlbumUtilitySlots?.length && !run.capacityQuestClaims?.length)) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const save = () => apiClient.progress({ runId: id, actions: latest.current }).catch(() => {
@@ -104,7 +107,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     });
     void save();
     return () => { active = false; clearTimeout(timer); };
-  }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.foundHexBox, run.consumedAlbumUtilitySlots?.length]);
+  }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.foundHexBox, run.consumedAlbumUtilitySlots?.length, run.capacityQuestClaims?.length]);
   const submit = useCallback((log: RunAction[]) => finishRun(log, id), [finishRun, id]);
   const onSaved = useCallback(() => void refresh(), [refresh]);
   const { submission, reset, retry } = useRunSubmission({
@@ -196,6 +199,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
       <ResultsView
         stats={run.stats}
         mayRecover={mayRecover}
+        showHellReturn={showHellReturn}
         onRetrySave={retry}
         conquered={!isFallen}
         ringDrops={run.ringDrops}
@@ -203,7 +207,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         entries={entries}
         onPlayAgain={() => void handleStart()}
         onBackToMenu={() => {
-          try { if (mayRecover) window.sessionStorage.setItem(resultsKey, '1'); } catch { /* optional */ }
+          try { if (mayRecover || showHellReturn) window.sessionStorage.setItem(resultsKey, '1'); } catch { /* optional */ }
           setIsPlaying(false);
         }}
       />

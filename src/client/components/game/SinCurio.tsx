@@ -8,7 +8,6 @@ import { SIN_SCENES } from '../../content/sinScenes';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
 import { SinShop, sinMerchant } from './SinShop';
 import forge from '../../assets/terrain/blacksmith-interior.webp';
-import slothForge from '../../assets/terrain/blacksmith-interior-sloth.webp';
 import { SinRoomArt } from './SinRoomArt';
 
 /** A bought box targets a visible deck copy, rather than waiting to draw an Imbue. */
@@ -54,10 +53,10 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   if (!merchant) return <EncounterScene title={scene.name} kicker="Sin curio" art={<SinRoomArt sin={phase.sin}/>}>
     <EncounterChoice label="Leave" onClick={leave}/>
   </EncounterScene>;
+  const roaming = !smith && merchant === 'sloth';
   return <SinShop merchant={merchant}
-    title={smith ? smith.sloth ? 'Sloth, the Blacksmith' : 'Blacksmith' : scene.name}
-    smith={!!smith} art={smith ? smith.sloth ? <SinRoomArt sin="sloth" backdrop={slothForge}/>
-      : <EncounterImage src={forge}/> : <SinRoomArt sin={phase.sin}/>}
+    title={smith ? 'Blacksmith' : scene.name}
+    smith={!!smith} roaming={roaming} art={smith ? <EncounterImage src={forge}/> : <SinRoomArt sin={phase.sin} roaming={roaming}/>}
     offers={phase.offers} gold={phase.offers.length ? sinCurioGold(run) : undefined}
     result={smith?.revealed ? 'Revealed: ' + getCard(smith.revealed).name : smith?.applied ? 'Imbued: ' + getCard(smith.applied).name : phase.worldPurchase ? 'Bought: ' + getItem(phase.worldPurchase).name : undefined}
     canBuy={offer => canBuySinCurio(run, offer)} onBuy={index => onAction({ type: 'sinCurioBuy', index })}

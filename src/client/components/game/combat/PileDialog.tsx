@@ -12,7 +12,8 @@ import { useEffect, useRef, useState } from 'react';
 import { DECKSET_SCALING_RANK, scoreDecksetCard, scoreDecksetScaling } from '../../../../shared/balance/decksetCostCurve';
 import { useIsAdmin } from '../../../lib/adminRole';
 import { getCard, type CardId } from '../../../../shared/game/cards';
-import { usesOf, usesSpentOn } from '../../../../shared/game/uses';
+import { usesSpentOn } from '../../../../shared/game/uses';
+import { usesForCard } from '../../../../shared/game/describe';
 import type { CardRarity, Combatant, UsesSpent } from '../../../../shared/game/types';
 import { TabBar } from '../../ui/TabBar';
 import { DecksetPowerGraph } from './DecksetPowerGraph';
@@ -131,7 +132,7 @@ export const PileDialog = ({
     if (inspected) backButton.current?.focus();
     else opener.current?.focus({ preventScroll: true });
   }, [inspected]);
-  const spentFor = (id: CardId) => pile === 'removed' ? (usesOf(id) ?? 1) - 1 : usesSpentOn(usesSpent, id);
+  const spentFor = (id: CardId) => pile === 'removed' ? usesForCard(id, attacker) ?? 0 : usesSpentOn(usesSpent, id);
   const renderCards = (list: readonly CardId[]) => (
     <div className="pile-dialog-cards">
       {list.map((cardId, index) => {

@@ -21,7 +21,8 @@ type GiftEffect =
   | { effect: 'gold'; amount: number }
   | { effect: 'spoils'; bonuses: HellGiftRewardBonuses }
   | { effect: 'card'; cards: readonly CardId[] }
-  | { effect: 'runCards'; grantedCards: readonly CardId[] };
+  | { effect: 'runCards'; grantedCards: readonly CardId[] }
+  | { effect: 'runRush'; amount: number; toll: number; rarity: 'Legendary' };
 type Gift<ID extends string = string> = { id: ID; name: string; detail: string; icon: GiftIcon; color: string } & GiftEffect;
 type OfferCategory = 'Item' | 'Buff' | 'Card';
 type HellGiftRewardBonuses = { legendaryPoints?: number; battleGoldPercent?: number; cardChoices?: number };
@@ -204,12 +205,17 @@ const prideJumpAttack = {
   color: steel, icon: 'cards', effect: 'runCards', grantedCards: ['jump', 'jump'],
 } as const satisfies Gift;
 
+const prideRushToll = {
+  id: 'pride-rush-toll', name: 'The Gilded Spur', detail: 'Gain Rush 1 at the start of your turn. Movement costs 1 more.',
+  color: gold, icon: 'bolt', effect: 'runRush', amount: 1, toll: 1, rarity: 'Legendary',
+} as const satisfies Gift;
+
 // Same ID, art and health cap as the original gift; only its offer slot is new.
 const gluttonyEmberHeart = { ...HELL_ARTIFACTS[0], effect: 'health', amount: 10 } as const satisfies Gift;
 
-type ThemedGift = typeof gluttonyEmberHeart | typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number];
+type ThemedGift = typeof gluttonyEmberHeart | typeof prideRushToll | typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number];
 type LegacyGift = (typeof HELL_ARTIFACTS)[number];
-const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), crimsonBleedGift, prideJumpAttack];
+const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), crimsonBleedGift, prideJumpAttack, prideRushToll];
 export type HellArtifactId = LegacyGift['id'] | ThemedGift['id'];
 export type RunArtifactId = HellArtifactId;
 export type RunArtifact = (LegacyGift | ThemedGift) & { kind: 'artifact'; duration: 'run' };
@@ -253,7 +259,7 @@ function standaloneGift(gift: ThemedGift): ThemedGift {
 export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RULES, id) ? HELL_RELIC_RULES[id as HellRelicId] : undefined;
 
 /** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false): readonly ThemedGift[] {
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false): readonly ThemedGift[] {
   const host = pickHellHost(seed);
   const pool = standalone && doubledPool ? [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]] : HELL_GIFT_POOLS[host];
   const eligible = (standalone ? pool.map(gift => standaloneGift(crimsonBleed && gift.id === 'lust-crimson-fixation' ? crimsonBleedGift : gift)) : pool).filter(gift =>
@@ -268,7 +274,9 @@ export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [],
       pickOne(hashSeed('conquest-pride-jump:' + seed), [...artifacts, prideJumpAttack])[0] === prideJumpAttack;
     const hasHeart = gluttonyHeart && host === 'gluttony' &&
       pickOne(hashSeed('conquest-gluttony-ember:' + seed), [...artifacts, gluttonyEmberHeart])[0] === gluttonyEmberHeart;
-    const artifact = hasJump ? prideJumpAttack : hasHeart ? gluttonyEmberHeart : artifacts[0];
+    const hasRush = prideRush && host === 'pride' && !hasJump &&
+      pickOne(hashSeed('conquest-pride-rush:' + seed), [...artifacts, ...artifacts, prideRushToll])[0] === prideRushToll;
+    const artifact = hasRush ? prideRushToll : hasJump ? prideJumpAttack : hasHeart ? gluttonyEmberHeart : artifacts[0];
     const curse = ordered.find(gift => hellCurseRule(gift.id));
     const card = ordered.find(gift => gift.effect === 'card');
     const picks = [artifact, curse, card].filter((gift): gift is ThemedGift => Boolean(gift));
@@ -309,6 +317,9 @@ export function hellGiftStats(artifacts: readonly HellArtifactId[] | undefined, 
   if (curse) return { [curse.drawback.stat]: curse.drawback.amount,
     ...(curse.benefit.stat !== 'battleGoldPercent' && { [curse.benefit.stat]: curse.benefit.amount }) };
   const artifact = artifacts?.[0] ? getRunArtifact(artifacts[0]) : undefined;
+  if (artifact && 'effect' in artifact && artifact.effect === 'runRush') {
+    return { rushPerTurn: artifact.amount, movementToll: artifact.toll };
+  }
   return artifact && 'effect' in artifact && artifact.effect === 'buff'
     ? { [artifact.stat]: artifact.amount, ...('price' in artifact && { [artifact.price.stat]: artifact.price.amount }) } : undefined;
 }

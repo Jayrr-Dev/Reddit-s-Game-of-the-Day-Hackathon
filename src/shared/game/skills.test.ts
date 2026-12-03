@@ -468,12 +468,12 @@ void test('Overflow gives Utility cards Hold', () => {
     });
     const held = {
       ...state,
-      hand: ['rushPotion' as const],
+      hand: ['antidote' as const],
       handImbues: [[]],
       drawPile: Array.from({ length: 12 }, () => 'backhand' as const),
       discardPile: [],
     };
-    return !endTurn(held).discardPile.includes('rushPotion');
+    return !endTurn(held).discardPile.includes('antidote');
   };
   assert.equal(potionKept([]), false);
   assert.equal(potionKept([{ branch: 3, tier: 3, slot: 1 }]), true);

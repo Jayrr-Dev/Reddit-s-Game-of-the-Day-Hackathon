@@ -336,7 +336,7 @@ export const afflictionDamage = (base: number, source?: Combatant, specificPerce
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
   );
-  return Math.floor((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0))) / 100);
+  return Math.floor((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100);
 };
 
 /**
@@ -1156,6 +1156,7 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
       // SCRAMBLE N lasts N of its bearer's turns.
       scramble: Math.max(0, (target.statuses.scramble ?? 0) - 1),
       momentum: 0,
+      rush: 0,
       // Card Protection has a separate countdown through the enemy turns.
       protection: renewedTier(
         target.statuses.protection,

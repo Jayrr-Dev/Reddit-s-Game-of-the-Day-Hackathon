@@ -36,6 +36,7 @@ import { GoldCoins } from './profileParts';
 import { apiClient } from '../../lib/apiClient';
 import { progressionFromWins } from '../../../shared/game/character';
 import type { RingProgress } from '../../../shared/game/character';
+import { MapExpandButton } from './MapExpandButton';
 import { FirstFight } from './FirstFight';
 import { useIsAdmin } from '../../lib/adminRole';
 
@@ -263,6 +264,7 @@ export const IntroView = ({
         </nav>
       </div>
       <aside aria-label="Menu shortcuts" className="absolute bottom-2 right-2 z-10 flex flex-col gap-1">
+        <MapExpandButton iconOnly />
         <button type="button" className="home-utility-icon" aria-label="Leaderboard" title="Leaderboard" onClick={() => setSheet('board')}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 3h8v7a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 3v5m-4 2h8m-6-2h4"/>

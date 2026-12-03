@@ -350,7 +350,8 @@ const isSplitPop = (pop: Hit): boolean => SPLIT_POPS.has(pop.kind) || (pop.kind 
  */
 const debuffsBetween = (before: DebuffLook, after: DebuffLook): Hit[] => {
   const poisonDamage = after.poisonDamageTaken - before.poisonDamageTaken;
-  const laid: Hit[] = DEBUFFS.filter(kind => kind !== 'poison' || poisonDamage <= 0).map((kind) => ({
+  const laid: Hit[] = DEBUFFS.filter(kind => (kind !== 'poison' || poisonDamage <= 0) &&
+    (kind !== 'hex' || before.hex === 0)).map((kind) => ({
     kind,
     amount: after[kind] - before[kind],
     blocked: 0,

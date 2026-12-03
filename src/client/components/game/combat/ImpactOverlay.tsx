@@ -32,6 +32,7 @@ import { Puncture } from './Puncture';
 import { Slice } from './Slice';
 import { ShockApplication } from './ShockAura';
 import { ShockStrike, StatusFx } from './StatusFx';
+import { HexSigil } from './HexSigil';
 import { Thud } from './Thud';
 import type { PlayerHitPop } from '../../../hooks/useHitPops';
 import { CombatFx } from './CombatFx';
@@ -139,6 +140,7 @@ const Glow = ({ tone }: { tone: string }) => (
 
 /** The effect for one hit: the ticking status's, else by the card's type. */
 const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
+  if (pop.tick === 'hex') return null;
   if (pop.tick) return <StatusFx kind={pop.tick} id={pop.id} />;
   if (pop.source === 'range') return <Hole id={pop.id} />;
   if (isDirectFireHit(pop)) return <FireImpact damage={pop.amount} id={pop.id} />;
@@ -172,6 +174,8 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
 
 /** The effect for one pop: a hit's mark, or the status's own effect. */
 const Impact = ({ pop }: { pop: PlayerHitPop }) => {
+  // Hex application pops are emitted only when the target had no Hex.
+  if (pop.kind === 'hex') return <svg className="hex-application-flash" viewBox="0 0 10 10" aria-hidden="true"><HexSigil /></svg>;
   if (pop.tick === 'burn' && pop.amount > 0) return <BurnEffect />;
   if (pop.kind === 'burn' || pop.kind === 'cleanse' || pop.kind === 'frostShatter') return null;
   if (pop.kind === 'shockBurst') return <ShockStrike id={pop.id} stacks={pop.shockStacks ?? pop.amount} />;

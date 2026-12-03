@@ -62,7 +62,6 @@ export type BattlefieldViewProps = {
   /** The newest hit still floating over each hurt hero, by uid. */
   lastHitIds: ReadonlyMap<number, number>;
   burnHitIds: ReadonlyMap<number, number>;
-  hexHitIds: ReadonlyMap<number, number>;
   onTapHero: (uid: number) => void;
   fieldObjects?: readonly FieldObject[] | undefined;
   fieldWindupUids?: readonly number[] | undefined;
@@ -152,7 +151,6 @@ export const BattlefieldView = memo(function BattlefieldView({
   acting,
   lastHitIds,
   burnHitIds,
-  hexHitIds,
   onTapHero,
   fieldObjects, fieldWindupUids, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
@@ -247,7 +245,6 @@ export const BattlefieldView = memo(function BattlefieldView({
               action={isDying ? null : acting.get(unit.uid) ?? null}
               lastHitId={isDying ? null : lastHitIds.get(unit.uid) ?? null}
               burnHitId={burnHitIds.get(unit.uid) ?? null}
-              hexHitId={hexHitIds.get(unit.uid) ?? null}
               field={heroes} onTap={tapHero} onHover={setHoveredUid} />
           </RowLayer>
         ))}

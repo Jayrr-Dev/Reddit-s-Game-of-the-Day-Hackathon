@@ -4,6 +4,8 @@ import { worldCurseFor } from '../../../../shared/game/worldCurses';
 import { WorldCurseEffects, WorldSeal } from './WorldCurseShowcase';
 import { pandoraRunCopy, pandoraGoldBreakdown } from '../../../../shared/game/pandora';
 import { GoldCoins } from '../profileParts';
+import { getItem } from '../../../../shared/game/items';
+import { WorldItemArt } from '../WorldItemArt';
 import { getCard } from '../../../../shared/game/cards';
 import { CardView } from '../CardView';
 import { PANDORA_BOX_NAME, shopCardRarity } from '../../../../shared/game/ringShop';
@@ -140,7 +142,7 @@ export function MysteryReveal({ reward, onClose }: { reward: RevealReward; onClo
   return <dialog ref={dialog} className="shop-mystery" aria-label={PANDORA_BOX_NAME + ' reward'} data-daily={reward.kind === 'dailyPower' || undefined} data-rarity={rarity} data-curse={bad || undefined} data-opening={!shown || undefined} style={{ '--opening-time': REVEAL_MS[rarity] + 'ms' } as CSSProperties}
     onCancel={event => { event.preventDefault(); if (shown) onClose(); }}>
     {shown && <TreasureRewardFrame />}
-    <p className="shop-mystery-label">{shown ? reward.kind === 'jewelry' || reward.kind === 'card' ? 'You found' : 'The box has spoken' : PANDORA_BOX_NAME}</p>
+    <p className="shop-mystery-label">{shown ? reward.kind === 'jewelry' || reward.kind === 'card' || reward.kind === 'world' ? 'You found' : 'The box has spoken' : PANDORA_BOX_NAME}</p>
     {shown
       ? <div className="shop-mystery-reward" role="status">
           {reward.kind === 'dailyPower' ? <>
@@ -155,6 +157,10 @@ export function MysteryReveal({ reward, onClose }: { reward: RevealReward; onClo
             <div className="shop-reward-card" aria-hidden="true" inert><CardView cardId={reward.cardId} /></div>
             <strong>{getCard(reward.cardId).name}</strong>
             <span>{shopCardRarity(reward.cardId)} Card · Added to Album</span>
+          </> : reward.kind === 'world' ? <>
+            <div className="shop-reward-sigil"><WorldItemArt item={getItem(reward.item)} className="size-full" /></div>
+            <strong>{getItem(reward.item).name}</strong>
+            <span>Added to Inventory</span>
           </> : reward.kind === 'gold' ? <>
             <div className="shop-reward-sigil"><GoldCoins /></div>
             <strong>{reward.change > 0 ? '+' : ''}{reward.change} Gold</strong>

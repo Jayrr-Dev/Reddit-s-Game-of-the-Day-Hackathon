@@ -1,4 +1,8 @@
-import { BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, GILTGATE_GRIFFON_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
+import { WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, GILTGATE_GRIFFON_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
+import { capacityTiersForBag, carrySlotsForBag } from '../src/shared/game/capacityUpgrades';
+import { capacityQuestDrops } from '../src/shared/game/capacityQuests';
+import { endlessDraftCardChoiceBonus } from '../src/shared/game/endless';
+import { endlessRewardRequest, verifiedEndlessPayout, totalEndlessPayout, type EndlessRewardStart, type EndlessPayout } from '../src/shared/game/endlessPayout';
 import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { getRequestListener } from '@hono/node-server';
@@ -9,10 +13,10 @@ import { defaultBuild, isPlayerBuild } from '../src/shared/game/playerBuild';
 import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, LOCAL_BRANCH_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
 import { trainingRingProgress } from '../src/shared/game/character';
 import { hexBoxLogAllowed, pendingHexSeal, releaseHexCard, reserveHexCard, type HexBoxApproval } from '../src/shared/game/hexBox';
-import { HEX_BOX, itemQuantity, spendItem } from '../src/shared/game/items';
+import { HEX_BOX, itemQuantity, RESPEC_ITEM, spendItem, startingBag } from '../src/shared/game/items';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId, prepareBossRecovery, selectBossRecovery } from '../src/shared/game/bossRecovery';
 import { isCardId } from '../src/shared/game/cards';
-import { isAppleQuestStage, rollMetatronAppleQuest, completeMetatronAppleQuest, allShopJewelryOwned, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
+import { creditTome, isAppleQuestStage, rollMetatronAppleQuest, completeMetatronAppleQuest, allShopJewelryOwned, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
 import { metatronActiveQuestlines } from '../src/shared/game/activeQuestlines';
 import { availableCarryCards, consumeAlbumUtilities } from '../src/shared/game/carryCards';
 import { canOpenHexBox, computeScore, isRunAction, isRunOver, replayRun, type RunAction } from '../src/shared/game/run';
@@ -26,7 +30,7 @@ import { getDailyKey } from '../src/shared/utils/dailyKey';
 
 const ACCOUNT = 'local-preview';
 const STREAK = { current: 0, best: 0 };
-const BRANCH_RUN_PREFIX = 'local-tactics-v30:';
+const BRANCH_RUN_PREFIX = 'local-tactics-v35:';
 const PRE_REGIONAL_MOVES_RUN_PREFIX = 'local-tactics-v21:';
 const actionDigest = (actions: readonly RunAction[]) => createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
@@ -43,7 +47,7 @@ export function localPreview(): Plugin {
     gold: 1000,
     shopRings: [],
     carryCards: [],
-    items: {},
+    items: startingBag(),
     unlocks: EMPTY_UNLOCKS,
   };
   // Opt-in isolated checkout fixture for exercising the real purchase response in a browser.
@@ -60,7 +64,9 @@ export function localPreview(): Plugin {
   const worldPrizes = new Set<string>();
   const finishedRuns = new Set<string>();
   const countedLifetimeRuns = new Set<string>();
-  const localGold = 1000 + fixtureSpend;
+  let localGold = 1000 + fixtureSpend;
+  const endlessRuns = new Map<string, EndlessRewardStart>();
+  const endlessPaid = new Map<string, EndlessPayout>();
   const snapshot = (): RingShopResponse => {
     const nextEffect = pendingPandoraEffect(wallet);
     const { offers, opened } = pandoraStock(day, wallet, true, day);
@@ -69,6 +75,7 @@ export function localPreview(): Plugin {
       ...(wallet.appleQuest && { appleQuest: wallet.appleQuest }),
       offerDay: day, gold: shopGoldBalance(localGold, wallet), offers, opened,
       collectedAll: allShopJewelryOwned(wallet.items), carryCards: availableCarryCards(wallet.carry),
+      tomeBought: wallet.tomePurchases?.[day] !== undefined,
       imbueBought: shopCarryUnavailable(wallet, day, card?.cardId), owned: shopRingIds(Object.keys(wallet.items)),
       ...(nextEffect && { nextEffect }),
     };
@@ -124,8 +131,11 @@ export function localPreview(): Plugin {
     const purchase = quoteShopPurchase(localGold, wallet, offer, day, entropy);
     if (purchase.status !== 'buy') return c.json<BuyRingResponse>({ status: purchase.status, shop });
     wallet = rollMetatronAppleQuest(purchase.next, offer.price, entropy);
+    const items = offer.slot === 'world' || ('reward' in purchase && purchase.reward?.kind === 'world')
+      ? creditTome(profile.items ?? startingBag()) : undefined;
+    if (items) profile = { ...profile, items };
     return c.json<BuyRingResponse>({
-      status: 'bought', paidGold: offer.price, shop: snapshot(), ...('reward' in purchase && purchase.reward && { reward: purchase.reward }),
+      status: 'bought', paidGold: offer.price, ...(items && { items }), shop: snapshot(), ...('reward' in purchase && purchase.reward && { reward: purchase.reward }),
     });
   });
   api.post('/admin/feature-flags', async c => {
@@ -135,24 +145,57 @@ export function localPreview(): Plugin {
     conquestEnabled = flags.conquestEnabled;
     return c.json({ conquestEnabled });
   });
+  api.post('/endless/start', async c => {
+    const input: unknown = await c.req.json().catch(() => null);
+    if (!input || typeof input !== 'object' || !('number' in input) || typeof input.number !== 'number' ||
+        !Number.isSafeInteger(input.number) || input.number < 1)
+      return c.json({ status: 'error', message: 'Invalid Endless draft.' }, 400);
+    const base = { wins: profile.wins, xpStartWins: profile.xpStartWins, bonusXp: profile.bonusXp,
+      shopRings: snapshot().owned, rings: trainingRingProgress(), edits: profile.build.character };
+    const cardChoiceBonus = endlessDraftCardChoiceBonus(day, base);
+    const start: EndlessRewardStart = { runId: crypto.randomUUID(), day, number: input.number, profile: base,
+      ...(cardChoiceBonus && { cardChoiceBonus }) };
+    endlessRuns.set(start.runId, start);
+    return c.json(start);
+  });
+  api.post('/endless/progress', async c => {
+    const claim = endlessRewardRequest(await c.req.json().catch(() => null));
+    const start = claim && endlessRuns.get(claim.runId);
+    const awards = claim && start && verifiedEndlessPayout(start, claim);
+    if (!start || !awards) return c.json({ status: 'error', message: 'Could not verify Endless progress.' }, 400);
+    const total = totalEndlessPayout(awards);
+    const previous = endlessPaid.get(start.runId) ?? { gold: 0, xp: 0 };
+    localGold += Math.max(0, total.gold - previous.gold);
+    profile = { ...profile, bonusXp: (profile.bonusXp ?? 0) + Math.max(0, total.xp - previous.xp) };
+    const paid = { gold: Math.max(total.gold, previous.gold), xp: Math.max(total.xp, previous.xp) };
+    endlessPaid.set(start.runId, paid);
+    return c.json(paid);
+  });
   api.post('/run/start', async c => {
     if (!canAccessStoryMode(conquestEnabled, hasAdminTools(c))) return c.json({ status: 'error', message: 'Story Mode is locked.' }, 403);
     const data: unknown = await c.req.json();
     const selection = data && typeof data === 'object' && 'bringCards' in data && Array.isArray(data.bringCards)
       ? data.bringCards.filter((id): id is string => typeof id === 'string') : [];
+    if (selection.length > carrySlotsForBag(profile.items ?? startingBag()))
+      return c.json({ status: 'error', message: 'Too many cards for this Bag.' }, 400);
     const id = BRANCH_RUN_PREFIX + crypto.randomUUID();
     const effect = assignPandoraEffect(wallet, id);
     if (effect) wallet = effect.wallet;
-    const carriedCards = selection.every(isCardId) ? selection : (selectCarryCards(wallet, selection) ?? []);
+    const carriedCards = selection.every(isCardId) ? selection : (selectCarryCards(wallet, selection, carrySlotsForBag(profile.items ?? startingBag())) ?? []);
     const baseline: RunProfile = {
-      id, wins: profile.wins, cardRules: 1, progressionVersion: 2, conquestVersion: VACANT_CITY_BOSSES_CONQUEST_VERSION,
+      id, wins: profile.wins, ...(profile.bonusXp !== undefined && { bonusXp: profile.bonusXp }), startingTomes: itemQuantity(profile.items ?? startingBag(), RESPEC_ITEM), startingCapacity: capacityTiersForBag(profile.items ?? startingBag(), metatronActiveQuestlines(wallet.appleQuest).length), cardRules: 1, progressionVersion: 2, conquestVersion: WORLD_CAPACITY_CONQUEST_VERSION,
       vigorVersion: 1, shopRings: snapshot().owned, carriedCards, ...(effect && { pandoraEffect: effect.effect }),
     };
     localBaselines.set(id, { ...baseline, ...(!selection.every(isCardId) && carriedCards.length === selection.length && { albumReceipts: selection }) });
     return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, build: profile.build, profile: baseline });
   });
   const localRun = (runId: string, actions: readonly RunAction[]) => {
-    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? VACANT_CITY_BOSSES_CONQUEST_VERSION
+    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? WORLD_CAPACITY_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v34:') ? HELL_RETURN_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v33:') ? TOME_SHOPS_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v32:') ? ROAMING_SLOTH_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v31:') ? PRIDE_RUSH_CONQUEST_VERSION
+      : runId.startsWith('local-tactics-v30:') ? VACANT_CITY_BOSSES_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v29:') ? GILTGATE_GRIFFON_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v28:') ? DAWNFIRE_PRIDE_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v27:') ? RED_TRAIL_CONQUEST_VERSION
@@ -179,7 +222,7 @@ export function localPreview(): Plugin {
       : runId.startsWith('local-branches-v6:') ? LOCAL_BRANCH_CONQUEST_VERSION : CONQUEST_VERSION;
     const baseline = localBaselines.get(runId);
     return replayRun(day, actions, trainingRingProgress(), 0, baseline?.wins ?? profile.wins,
-      baseline?.shopRings ?? [], baseline?.pandoraEffect, 1, baseline?.carriedCards, false, version, 0, false, 0, [], true, false, runId);
+      baseline?.shopRings ?? [], baseline?.pandoraEffect, 1, baseline?.carriedCards, false, version, 0, false, baseline?.bonusXp ?? 0, [], true, false, runId, baseline?.startingTomes, baseline?.startingCapacity);
   };
   const localLog = (data: unknown) => data && typeof data === 'object' &&
     'actions' in data && Array.isArray(data.actions) && data.actions.every(isRunAction)
@@ -187,10 +230,11 @@ export function localPreview(): Plugin {
   const creditWorldItems = (runId: string, run: ReturnType<typeof localRun>) => {
     const baseline = localBaselines.get(runId);
     if (!baseline) return;
-    const carry = consumeAlbumUtilities(wallet.carry, baseline.albumReceipts ?? [], run.consumedAlbumUtilitySlots ?? []);
+    const carry = consumeAlbumUtilities(wallet.carry, baseline.albumReceipts ?? [], run.consumedAlbumUtilitySlots ?? [], (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);
     if (carry && carry !== wallet.carry) wallet = { ...wallet, carry };
     const grants = [
       ...victoryAppleReceipts(runId, run.goldVictories),
+      ...capacityQuestDrops(run),
       ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
       ...(run.worldShopPurchases ?? []).map((item, index) => ({ id: runId + ':world-shop:' + index, item })),
     ];
@@ -261,7 +305,7 @@ export function localPreview(): Plugin {
         wallet = recoverCardFromHell(wallet, receipt, run.promisedToGreed) ?? wallet;
       const deck = bossRecoveryDeck(run);
       if (deck) {
-        const result = prepareBossRecovery(wallet, receipt, deck, crypto.randomUUID());
+        const result = prepareBossRecovery(wallet, receipt, deck, crypto.randomUUID(), (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);
         wallet = result.next ?? wallet;
         bossRecovery = result.offer;
       }

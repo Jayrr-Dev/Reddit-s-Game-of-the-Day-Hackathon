@@ -7,6 +7,7 @@ import envy from '../../assets/heroes/envy.webp';
 import lust from '../../assets/heroes/lust.webp';
 import pride from '../../assets/heroes/pride.webp';
 import gluttony from '../../assets/heroes/gluttony.webp';
+import waysideRoad from '../../assets/terrain/wayside-road.webp';
 import wrath from '../../assets/heroes/regions/previous-lord-of-wrath.webp';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { CreatureFigure } from './combat/CreatureFigure';
@@ -40,11 +41,11 @@ const OPENING_FLOOR = { greed: 36, sloth: 42.25, envy: 42, lust: 37, pride: 41, 
 const OPENING_X = { greed: 29, sloth: 32, envy: 31, lust: 35, pride: 33, gluttony: 29, wrath: 31 } satisfies Record<SinCurioScene, number>;
 
 /** Composites the unit's actual idle rig over its character-free room. */
-export function SinRoomArt({ sin, tile = false, backdrop, opening = false, openingLine, openingLeaving, openingVoiceSide }: {
-  sin: SinCurioScene; tile?: boolean; backdrop?: string; opening?: boolean; openingLine?: string; openingLeaving?: boolean | undefined; openingVoiceSide?: 'left' | 'right';
+export function SinRoomArt({ sin, tile = false, backdrop, opening = false, roaming = false, openingLine, openingLeaving, openingVoiceSide }: {
+  sin: SinCurioScene; tile?: boolean; backdrop?: string; opening?: boolean; roaming?: boolean; openingLine?: string; openingLeaving?: boolean | undefined; openingVoiceSide?: 'left' | 'right';
 }) {
   const regional = !opening && !backdrop ? regionalSinPlate(sin) : undefined;
-  const room = opening ? openingLairPlate(sin) : backdrop ?? regional?.art ?? ROOMS[`../../assets/npcs/sin-room-empty-${sin}.webp`];
+  const room = opening ? openingLairPlate(sin) : roaming ? waysideRoad : backdrop ?? regional?.art ?? ROOMS[`../../assets/npcs/sin-room-empty-${sin}.webp`];
   if (!room) return <span className="sin-room-art" data-sin-room={sin}
     data-sin-tile={tile || undefined} data-sin-original="" aria-hidden="true">
     <ProgressiveImg src={SIN_SCENES[sin].art} alt="" className="sin-room-plate"

@@ -44,7 +44,7 @@ export function isBagLayout(data: unknown): data is BagLayout {
  * were, gone ones leave their cell empty, and new ones fill the first free
  * backpack cells (adding rows when the backpack is full).
  */
-export function arrangeBag(saved: BagLayout | undefined, ownedKeys: readonly string[]): BagLayout {
+export function arrangeBag(saved: BagLayout | undefined, ownedKeys: readonly string[], minimum = BACKPACK_SLOTS): BagLayout {
   const owned = new Set(ownedKeys);
   const placed = new Set<string>();
   /** Keeps a key only if it is owned and not already placed. */
@@ -56,11 +56,11 @@ export function arrangeBag(saved: BagLayout | undefined, ownedKeys: readonly str
   const belt = emptyCells(BELT_SLOTS).map((_, i) => keep(saved?.belt[i] ?? null));
   const backpack = (saved?.backpack ?? []).map(keep);
   const unplaced = ownedKeys.filter((key) => !placed.has(key));
-  const size = Math.max(BACKPACK_SLOTS, wholeRows(backpack.filter((k) => k !== null).length + unplaced.length));
+  const size = Math.max(minimum, wholeRows(backpack.filter((k) => k !== null).length + unplaced.length));
   const cells = [...backpack, ...emptyCells(size)].slice(0, Math.max(size, backpack.length));
   for (const key of unplaced) cells[cells.indexOf(null)] = key;
   // Trim trailing empty rows beyond the minimum size.
-  while (cells.length > BACKPACK_SLOTS && cells.slice(-BACKPACK_COLUMNS).every((k) => k === null))
+  while (cells.length > minimum && cells.slice(-BACKPACK_COLUMNS).every((k) => k === null))
     cells.splice(-BACKPACK_COLUMNS);
   return { backpack: cells, belt };
 }

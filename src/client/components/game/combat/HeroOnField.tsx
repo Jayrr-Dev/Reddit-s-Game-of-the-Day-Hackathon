@@ -91,7 +91,6 @@ export type HeroOnFieldProps = {
    */
   lastHitId: number | null;
   burnHitId: number | null;
-  hexHitId: number | null;
   /** True for a fallen hero playing its death (display only). */
   isDying?: boolean;
   /** A lethal barrel hit has landed; hold the model until its damage number reads. */
@@ -334,7 +333,7 @@ const EMBERS: readonly (readonly [number, number, number])[] = [
  * then it slumps and burns away while embers rise. No uid, so nothing
  * can target or tap it.
  */
-type DeathProps = { compactBurn: boolean; unit: HeroUnit; field: readonly HeroUnit[]; burnHitId: number | null; hexHitId: number | null };
+type DeathProps = { compactBurn: boolean; unit: HeroUnit; field: readonly HeroUnit[]; burnHitId: number | null };
 
 const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = false, compactBurn = false }: {
   unit: HeroUnit; size: HeroSize; secondPhase?: boolean; burnHitId: number | null; dying?: boolean; compactBurn?: boolean;
@@ -352,7 +351,7 @@ const HeroAfflictions = ({ unit, size, secondPhase = false, burnHitId, dying = f
     </div>
   </div>;
 };
-const DyingHero = ({ unit, field, burnHitId, hexHitId, compactBurn }: DeathProps) => {
+const DyingHero = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
     <div
@@ -367,7 +366,6 @@ const DyingHero = ({ unit, field, burnHitId, hexHitId, compactBurn }: DeathProps
         >
           <HeroFigure heroId={unit.heroId} size={size} mood="wince" />
           <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} compactBurn={compactBurn} dying />
-          <HexAura hex={0} hitId={hexHitId} />
         </div>
         <div className="defeated-health-shield"><EnemyHealthShield hp={0} maxHp={unit.maxHp} /></div>
         {EMBERS.map(([left, delay, drift]) => (
@@ -436,7 +434,7 @@ const ReturningSin = ({ unit, field }: Pick<DeathProps, 'unit' | 'field'>) => {
   </div>;
 };
 
-const BossDeath = ({ unit, field, burnHitId, hexHitId, compactBurn }: DeathProps) => {
+const BossDeath = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
   const size = drawSizeOf(unit);
   return (
     <div
@@ -453,7 +451,6 @@ const BossDeath = ({ unit, field, burnHitId, hexHitId, compactBurn }: DeathProps
           <HeroFigure heroId={unit.heroId} size={size} mood="fierce" />
           <HeroAfflictions unit={unit} size={size} burnHitId={burnHitId} compactBurn={compactBurn}
             secondPhase={unit.phase === 2 && getHero(unit.heroId).secondPhase?.visual === 'cervielBladeVolley'} dying />
-          <HexAura hex={0} hitId={hexHitId} />
         </div>
         <div className="defeated-health-shield"><EnemyHealthShield hp={0} maxHp={unit.maxHp} /></div>
         {BOSS_MOTES.map(([left, bottom, delay, drift]) => (
@@ -565,7 +562,6 @@ export const HeroOnField = memo(function HeroOnField({
   entranceAction = null,
   lastHitId,
   burnHitId,
-  hexHitId,
   isDying = false,
   beforeDeath = false,
   compactBurn,
@@ -595,7 +591,7 @@ export const HeroOnField = memo(function HeroOnField({
   );
   if (isDying || (unit.hp <= 0 && !beforeDeath)) {
     if (unit.secretRetreat) return <ReturningSin unit={unit} field={field} />;
-    return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} hexHitId={hexHitId} compactBurn={compactBurn} />;
+    return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} compactBurn={compactBurn} />;
   }
   const hero = getHero(unit.heroId);
   const entrance = entering ? bossIntroOf(unit.heroId) : null;
@@ -712,7 +708,7 @@ export const HeroOnField = memo(function HeroOnField({
                     </div>
                   </div>
                   <HeroAfflictions unit={unit} size={size} secondPhase={secondPhase} burnHitId={burnHitId} compactBurn={compactBurn} />
-                  <HexAura hex={unit.statuses.hex} hitId={hexHitId} />
+                  <HexAura hex={unit.statuses.hex} />
                   <FrostAura frost={unit.statuses.frost} />
                   {unit.statuses.scramble > 0 && <ScrambleScribble />}
                   {pickMarker && <PickMark marker={pickMarker} />}

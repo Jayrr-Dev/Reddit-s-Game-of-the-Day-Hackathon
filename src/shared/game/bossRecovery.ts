@@ -1,3 +1,4 @@
+import { HELL_RETURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { albumIsFull, type CarryCard } from './carryCards.ts';
 import { isCardId, isCardInPlay, type CardId } from './cards.ts';
 import { getHero } from './heroes.ts';
@@ -33,18 +34,20 @@ export function readBossRecovery(value: unknown): BossRecoveryHistory {
   return entries;
 }
 
-/** A real death with a boss still on the field, not an abandoned run or a normal wave. */
+/** New runs must face a region boss before a real battle death can recover a card. */
 export function bossRecoveryDeck(run: RunState): readonly CardId[] | undefined {
   if (run.phase.kind !== 'fallen') return;
   const field = run.phase.battlefield;
   if (!field || field.combat.player.hp > 0) return;
+  if ((run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION)
+    return run.facedRegionBoss ? run.deck.filter((_, index) => !field.combat.copies?.destroyed.includes(index) && !isRunOnlyGiftCopy(run, index)) : undefined;
   const areaBattle = run.area?.battles[run.area.battle];
   if (areaBattle ? areaBattle.finish === 'elite' : field.stop.kind !== 'champion') return;
   if (field.combat.heroes.some(hero => hero.hp > 0 && getHero(hero.heroId).tier === 'boss'))
     return run.deck.filter((_, index) => !field.combat.copies?.destroyed.includes(index) && !isRunOnlyGiftCopy(run, index));
 }
 
-export function prepareBossRecovery(wallet: ShopWallet, runId: string, deck: readonly CardId[], entropy: string) {
+export function prepareBossRecovery(wallet: ShopWallet, runId: string, deck: readonly CardId[], entropy: string, guaranteed = false) {
   const owned = (id: CardId) => albumIsFull(wallet.carry, id);
   const saved = wallet.bossRecovery?.[runId];
   if (saved) {
@@ -56,7 +59,7 @@ export function prepareBossRecovery(wallet: ShopWallet, runId: string, deck: rea
   const previous = Object.keys(wallet.bossRecovery ?? {}).length;
   const chance = CHANCES[Math.min(previous, CHANCES.length - 1)]!;
   const [roll, rng] = nextInt(hashSeed('boss-recovery:' + entropy + ':' + runId), 100);
-  const cards = roll < chance ? pickDistinct(rng, eligible, BOSS_RECOVERY_SIZE)[0] : [];
+  const cards = (guaranteed || roll < chance) ? pickDistinct(rng, eligible, BOSS_RECOVERY_SIZE)[0] : [];
   const next: ShopWallet = { ...wallet, bossRecovery: { ...wallet.bossRecovery, [runId]: { cards } } };
   return { next, offer: cards.length ? { runId, cards } : undefined };
 }

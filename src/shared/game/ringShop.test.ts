@@ -314,7 +314,7 @@ void test('daily Pandora is guaranteed even on boxless stock and never repeats o
   assert.ok(pandoraStock('2026-11-28T00.0', restored, false, day).offers.some(offer => offer.slot === 'box' && offer.price === 0));
 });
 
-void test('free Pandora jewelry, cards and event Gold survive serialization without a ticket debit', () => {
+void test('free Pandora rewards survive serialization without a ticket debit', () => {
   const stock = day + 'T09.0';
   const box = pandoraStock(stock, readShopWallet(), false).offers.find(offer => offer.slot === 'box');
   assert.ok(box);
@@ -330,7 +330,7 @@ void test('free Pandora jewelry, cards and event Gold survive serialization with
     if (reward.kind === 'jewelry') assert.equal(restored.items[reward.id], 0);
     if (reward.kind === 'card') assert.deepEqual(selectCarryCards(restored, ['pandora:' + stock + ':' + box.id]), [reward.cardId]);
   }
-  assert.deepEqual(kinds, new Set(['gold', 'card', 'run', 'jewelry']));
+  assert.deepEqual(kinds, new Set(['gold', 'card', 'run', 'jewelry', 'world']));
 });
 
 void test('a shop purchase and a distinct Pandora reward still add cards to a full-looking Album', () => {

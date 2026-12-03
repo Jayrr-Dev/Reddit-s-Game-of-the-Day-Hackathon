@@ -1,3 +1,4 @@
+import { isCapacityUpgrade } from '../../../shared/game/capacityUpgrades';
 import { isShopApple, isWorldKey, type ItemDef, type WorldKeyId } from '../../../shared/game/items';
 import { Glyph } from '../ui/Glyph';
 import { ShopAppleIcon } from './menu/ShopAppleIcon';
@@ -10,6 +11,22 @@ const KEY_COLORS: Record<WorldKeyId, readonly [string, string, string]> = {
 };
 
 export function WorldItemArt({ item, className }: { item: ItemDef; className?: string }) {
+  if (isCapacityUpgrade(item)) {
+    const metal = ['#c68e5e', '#bed7db', '#f0cc77'][item.tier - 1];
+    const leather = ['#76403a', '#48576d', '#644057'][item.tier - 1];
+    return <svg className={className} aria-hidden="true" viewBox="0 0 42 42" strokeLinejoin="round" strokeLinecap="round">
+      {item.upgrade !== 'stash' ? <>
+        <path d="M16 9V6q0-3 5-3t5 3v3M11 18Q3 26 7 35m24-17q8 8 4 17" fill="none" stroke={metal} strokeWidth="2.5" />
+        <path d="M10 15q0-7 11-7t11 7l3 19q0 4-4 4H11q-4 0-4-4Z" fill={leather} stroke="#211620" strokeWidth="2" />
+        <path d="M11 15q0-6 10-6t10 6l-4 8H15Z" fill={metal} stroke="#3d2931" strokeWidth="1.4" />
+        <path d="M20 20h4v6h-4zM13 28h16v7H13z" fill="none" stroke="#372430" strokeWidth="1.4" />
+      </> : <>
+        <path d="M4 17q0-9 8-9h18q8 0 8 9v16l-4 4H8l-4-4Z" fill={leather} stroke="#20151f" strokeWidth="2" />
+        <path d="M10 9v27m22-27v27M5 18h32M18 17v7l3 3 3-3v-7Z" fill="none" stroke={metal} strokeWidth="2" />
+      </>}
+      {Array.from({ length: item.tier }, (_, i) => <circle key={i} cx={21 + (i - (item.tier - 1) / 2) * 4.8} cy="32" r="1.55" fill={metal} />)}
+    </svg>;
+  }
   if (isShopApple(item.id)) return <ShopAppleIcon item={item.id} {...(className && { className })} />;
   if (!isWorldKey(item.id)) return <Glyph name={item.icon} className={className ?? ''} />;
   const [light, metal, shade] = KEY_COLORS[item.id];

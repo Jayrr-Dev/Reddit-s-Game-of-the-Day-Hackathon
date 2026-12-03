@@ -1,13 +1,14 @@
 import { EQUIPMENT_CATALOG, implementedEquipment, equipmentItem, type ProductionEquipmentId } from './equipmentCatalog.ts';
+import { BASE_CARRY_CAPACITY } from './capacityUpgrades.ts';
 import { readBossRecovery, type BossRecoveryHistory } from './bossRecovery.ts';
 import { albumIsFull, availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { hashSeed, nextInt, pickDistinct, pickOne, pickWeighted, type RngState } from './rng.ts';
 import { LEGACY_TEST_RING_IDS, TRAINING_JEWELRY } from './trainingJewelry.ts';
 import { shopAmuletSummary, type ShopAmuletId } from './amuletBonuses.ts';
-import { drawPandoraEvent, readPandoraEvent, PANDORA_CURSE_BOUNTY, PANDORA_EVENT_CHANCE, PANDORA_EVENT_TICKETS, pandoraGoldReward, type PandoraEvent, type PandoraRunEffect } from './pandora.ts';
+import { drawPandoraEvent, readPandoraEvent, PANDORA_CURSE_BOUNTY, PANDORA_EVENT_CHANCE, PANDORA_EVENT_TICKETS, PANDORA_TOME_CHANCE, pandoraGoldReward, type PandoraEvent, type PandoraRunEffect } from './pandora.ts';
 import type { EquipmentSlot } from './character.ts';
-import { isItemBag, itemQuantity, REALM_APPLE, SHOP_APPLE, spendItem, type ItemBag, type ShopApple } from './items.ts';
+import { getItem, isItemBag, itemQuantity, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, TOME_STOCK_CHANCE, TOME_STOCK_PRICE, spendItem, type ItemBag, type ShopApple } from './items.ts';
 
 // --- STOCK AND PRICES ---
 export const RING_RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
@@ -72,14 +73,18 @@ export type RingPurchases = Partial<Record<ShopRingId, number>>;
 
 export const MYSTERY_BOX_IDS = ['mystery-box-1', 'mystery-box-2', 'mystery-box-3', 'mystery-box-4', 'mystery-box-5'] as const;
 export type MysteryBoxId = (typeof MYSTERY_BOX_IDS)[number];
-export type ShopOfferId = ShopRingId | MysteryBoxId | typeof SHOP_IMBUE_ID;
+export type ShopOfferId = ShopRingId | MysteryBoxId | typeof SHOP_IMBUE_ID | typeof RESPEC_ITEM;
 type MysteryOffer = { id: MysteryBoxId; name: string; flavor: string; slot: 'box'; rarity: RingRarity; price: number };
 type CardOffer = { id: typeof SHOP_IMBUE_ID; name: string; flavor: string; slot: 'card'; cardId: CardId; rarity: RingRarity; price: number };
-export type ShopOffer = RingOffer | MysteryOffer | CardOffer;
+type TomeOffer = { id: typeof RESPEC_ITEM; name: string; slot: 'world'; rarity: 'Rare'; price: number };
+export type ShopOffer = RingOffer | MysteryOffer | CardOffer | TomeOffer;
+
+/** Credit the same account item for a shop purchase or a box find. */
+export const creditTome = (bag: ItemBag): ItemBag => ({ ...bag, [RESPEC_ITEM]: itemQuantity(bag, RESPEC_ITEM) + 1 });
 export type AppleQuestStage = 'offered' | 'realm';
 export type AppleQuestStatus = AppleQuestStage | 'first-completed' | 'completed';
 export const isAppleQuestStage = (value: unknown): value is AppleQuestStage => value === 'offered' || value === 'realm';
-export type ShopWallet = { appleQuest?: AppleQuestStatus; items: RingPurchases; boxes: Partial<Record<string, ShopRingId>>; events?: Partial<Record<string, PandoraEvent>>; freeBoxes?: Partial<Record<string, true>>; carry?: CarryCards; unreadCarry?: Record<string, unknown>; bossRecovery?: BossRecoveryHistory; testFruit?: { items: ItemBag; stock: string } };
+export type ShopWallet = { tomePurchases?: Record<string, number>; appleQuest?: AppleQuestStatus; items: RingPurchases; boxes: Partial<Record<string, ShopRingId>>; events?: Partial<Record<string, PandoraEvent>>; freeBoxes?: Partial<Record<string, true>>; carry?: CarryCards; unreadCarry?: Record<string, unknown>; bossRecovery?: BossRecoveryHistory; testFruit?: { items: ItemBag; stock: string } };
 export type ShopReward =
   | { kind: 'jewelry'; id: ShopRingId; name: string; slot: EquipmentSlot; rarity: RingRarity }
   | PandoraEvent;
@@ -114,7 +119,7 @@ const boxOffer = (id: MysteryBoxId): MysteryOffer => ({
   flavor: PANDORA_BOX_FLAVOR,
 });
 export const isShopOfferId = (id: unknown): id is ShopOfferId =>
-  id === SHOP_IMBUE_ID || isShopRingId(id) || MYSTERY_BOX_IDS.some(known => known === id);
+  id === RESPEC_ITEM || id === SHOP_IMBUE_ID || isShopRingId(id) || MYSTERY_BOX_IDS.some(known => known === id);
 
 const SHOP_IDS: readonly ShopRingId[] = [...TEMP_RING_IDS, ...AMULET_IDS, ...EQUIPMENT_CATALOG.map(item => item.id)];
 const catalog = new Map(TRAINING_JEWELRY.map(item => [item.id, item]));
@@ -267,7 +272,17 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
     }
     const bossRecovery = 'bossRecovery' in data ? readBossRecovery(data.bossRecovery) : undefined;
     const appleQuest = 'appleQuest' in data && (isAppleQuestStage(data.appleQuest) || data.appleQuest === 'first-completed' || data.appleQuest === 'completed') ? data.appleQuest : undefined;
-    return { items, boxes, ...(appleQuest && { appleQuest }), ...(bossRecovery && { bossRecovery }), ...(Object.keys(events).length && { events }), ...(Object.keys(freeBoxes).length && { freeBoxes }), ...(carry && { carry }), ...(unread.length && { unreadCarry: Object.fromEntries(unread) }), ...(testFruit && { testFruit }) };
+    const tomePurchases: Record<string, number> = {};
+    if ('tomePurchases' in data) {
+      if (!data.tomePurchases || typeof data.tomePurchases !== 'object' || Array.isArray(data.tomePurchases))
+        throw new Error('Invalid Tome purchases');
+      for (const [stock, price] of Object.entries(data.tomePurchases)) {
+        if (!isShopStockKey(stock) || typeof price !== 'number' || !Number.isSafeInteger(price) || price <= 0)
+          throw new Error('Invalid Tome receipt');
+        tomePurchases[stock] = price;
+      }
+    }
+    return { items, boxes, ...(Object.keys(tomePurchases).length && { tomePurchases }), ...(appleQuest && { appleQuest }), ...(bossRecovery && { bossRecovery }), ...(Object.keys(events).length && { events }), ...(Object.keys(freeBoxes).length && { freeBoxes }), ...(carry && { carry }), ...(unread.length && { unreadCarry: Object.fromEntries(unread) }), ...(testFruit && { testFruit }) };
   }
   return { items: readPurchases(raw), boxes: {} };
 }
@@ -282,7 +297,7 @@ export function shopGoldBalance(earned: number, wallet: ShopWallet): number {
     (id.startsWith('shop:') || id.startsWith('test-shop:')) && isShopStockKey(id.slice(id.indexOf(':') + 1)) &&
     row && typeof row === 'object' && 'source' in row && row.source === 'shop').length;
   const runeCost = (knownCharges + unreadCharges) * IMBUE_PRICE;
-  return Math.max(0, earned - purchases + events - runeCost);
+  return Math.max(0, earned - purchases + events - runeCost - tomeGoldSpent(wallet));
 }
 
 export const APPLE_QUEST_SPEND = 1000;
@@ -291,9 +306,12 @@ export const APPLE_QUEST_COUNT = 33;
 export const REALM_APPLE_QUEST_SPEND = 2000;
 export const REALM_APPLE_QUEST_COUNT = 16;
 
+/** Total paid to Metatron for Tomes, including earlier stock refreshes. */
+const tomeGoldSpent = (wallet: ShopWallet) => Object.values(wallet.tomePurchases ?? {}).reduce((sum, price) => sum + price, 0);
+
 /** Lifetime paid receipts, excluding free openings and Gold payouts. */
 export function metatronGoldSpent(wallet: ShopWallet) {
-  return Object.values(wallet.items).reduce((sum, price) => sum + price, 0)
+  return Object.values(wallet.items).reduce((sum, price) => sum + price, 0) + tomeGoldSpent(wallet)
     + Object.keys(wallet.events ?? {}).filter(receipt => !wallet.freeBoxes?.[receipt]).length * MYSTERY_BOX_PRICE
     + Object.values(wallet.carry ?? {}).filter(card => card?.source === 'shop' && card.id.startsWith('shop:')).length * IMBUE_PRICE
     + Object.entries(wallet.unreadCarry ?? {}).filter(([id, row]) => id.startsWith('shop:') &&
@@ -334,6 +352,10 @@ export function pandoraStock(stock: string, wallet: ShopWallet, admin: boolean, 
   const hasFreeReceipt = opened.some(id => wallet.freeBoxes?.[stock + ':' + id]);
   const offers = shopOffers(stock, admin, free || hasFreeReceipt).map(offer =>
     offer.slot === 'box' && free ? { ...offer, price: 0 } : offer);
+  if (nextInt(hashSeed('metatron:tome-stock:' + stock), 100)[0] < TOME_STOCK_CHANCE) {
+    const index = offers.findIndex((offer, i) => i < RING_SLOTS && offer.slot === 'ring');
+    if (index >= 0) offers[index] = { id: RESPEC_ITEM, name: getItem(RESPEC_ITEM).name, slot: 'world', rarity: 'Rare', price: TOME_STOCK_PRICE };
+  }
   return { offers, opened: opened.length ? offers.flatMap(offer => offer.slot === 'box' ? [offer.id] : []) : [] };
 }
 
@@ -372,6 +394,11 @@ export function shopCarryUnavailable(wallet: ShopWallet, stock: string, cardId?:
 /** At most one Pandora box can be purchased per stock refresh. */
 export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: ShopOffer, day: string, entropy: string, practice = false, level = 1) {
   const balance = shopGoldBalance(earned, wallet);
+  if (offer.slot === 'world') {
+    if (wallet.tomePurchases?.[day] !== undefined) return { status: 'owned' } as const;
+    if (balance < offer.price) return { status: 'short' } as const;
+    return { status: 'buy', next: { ...wallet, tomePurchases: { ...wallet.tomePurchases, [day]: offer.price } } } as const;
+  }
   if (offer.slot === 'card') {
     const id = shopCardReceipt(day, practice);
     if (shopCarryUnavailable(wallet, day, offer.cardId, practice)) return { status: 'owned' } as const;
@@ -412,6 +439,10 @@ export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: Sho
     });
     return { status: 'buy', reward: event, next: { ...wallet, events: { ...wallet.events, [receipt]: event } } } as const;
   }
+  if (kindRoll >= 100 - PANDORA_TOME_CHANCE) {
+    const reward = { kind: 'world', item: RESPEC_ITEM } as const;
+    return { status: 'buy', reward, next: { ...wallet, events: { ...wallet.events, [receipt]: reward } } } as const;
+  }
   const id = drawPandoraJewelry(seed('jewelry-slot'), seed('tier'), seed('reward'));
   const rarity = shopRarity(id);
   if (wallet.items[id] !== undefined) {
@@ -436,8 +467,8 @@ export function shopRarity(id: ShopRingId): RingRarity {
 }
 
 /** Resolve an entire ordered selection of owned receipts without consuming them. */
-export function selectCarryCards(wallet: ShopWallet, receipts: readonly string[]) {
-  if (!isCarrySelection(receipts)) return undefined;
+export function selectCarryCards(wallet: ShopWallet, receipts: readonly string[], capacity = BASE_CARRY_CAPACITY) {
+  if (!isCarrySelection(receipts) || receipts.length > capacity) return undefined;
   const owned = availableCarryCards(wallet.carry);
   const active = new Map(owned.map(card => [card.id, card.cardId]));
   const cards: CardId[] = [];

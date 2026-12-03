@@ -224,6 +224,7 @@ export type Combatant = {
   /** Remaining turns of the stacking affliction-damage buff. */
   empowerTurns?: number;
   /** Outgoing affliction damage granted by active Lasting cards. */
+  shrineDamagePercent?: number;
   lastingAfflictionDamagePercent?: number;
   /** Enemy turns remaining for Enfeeble. */
   enfeebleTurns?: number;
@@ -444,6 +445,7 @@ export type CardDef = {
   /** Number of turns this card's effect stays active, including the cast turn. */
   lastingTurns?: number;
   /** Increases outgoing affliction damage only while this Lasting card is active. */
+  shrineDamagePercent?: number;
   lastingAfflictionDamagePercent?: number;
   /** Extra targets behind the primary when this card has Piercing. */
   pierceCount?: number;
@@ -587,7 +589,8 @@ export type HeroEffect =
    * Knocks the villain back `lines` lines: every hero ends up that much
    * farther, as with a Back Step (and nobody walks in that turn).
    */
-  | { kind: 'knockBack' | 'pullPlayer' | 'advanceSelf' | 'retreatSelf'; lines: number }
+  | { kind: 'knockBack' | 'pullPlayer' | 'retreatSelf'; lines: number }
+  | { kind: 'advanceSelf'; lines: number; mountedCharge?: true }
   /** Sets off the villain's Shock now, however many hits it has taken. */
   | { kind: 'detonate' };
 
@@ -677,6 +680,7 @@ export type HeroUnit = Combatant & {
   trainingSniper?: true;
   /** Region rules at spawn; absent in older replays and unthemed fights. */
   regionalMoveRegion?: number;
+  mountedTactics?: true;
   /** Rolled once for an eligible Midline unit on entry. */
   rangedHomeRow?: 'back' | 'horizon';
   /** Retain the old Inquisitor move rotation for already-issued campaigns. */

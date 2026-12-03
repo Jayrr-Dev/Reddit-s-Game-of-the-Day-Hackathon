@@ -8,6 +8,7 @@ import { useIsAdmin } from '../../../lib/adminRole';
 import { useAccountId } from '../../../lib/accountId';
 import { ModalDialog } from '../../ui/ModalDialog';
 import { Button } from '../../ui/Button';
+import { WorldItemArt } from '../WorldItemArt';
 import { ShopAppleIcon } from './ShopAppleIcon';
 import { GoldCoins } from '../profileParts';
 import type { RingShopResponse, ShopReward } from '../../../../shared/types/api';
@@ -103,6 +104,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
       const result = await apiClient.buyRing({ ringId: id, offerDay: shop.offerDay,
         ...(expectedFree && { expectedFree: true as const }) });
       setShop(result.shop);
+      if (result.items) setApples(result.items);
       if (result.status === 'bought' && (result.paidGold ?? offer?.price ?? 0) > 0) playShopCoinDrop();
       const incoming = result.shop.appleQuest;
       const newQuest = result.status === 'bought' && (result.paidGold ?? offer?.price ?? 0) > 0 &&
@@ -113,7 +115,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
         else onQuestOffered(newQuest);
       } else if (result.status === 'bought' && !result.reward) onSale(offer);
       if (result.reward) { revealing = true; setReward(result.reward); }
-      setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Album.' : result.reward ? expectedFree ? 'Daily opening claimed.' : 'Opening paid.' : 'Bought. Equip it in Profile.') :
+      setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Album.' : result.reward ? expectedFree ? 'Daily opening claimed.' : 'Opening paid.' : offer?.slot === 'world' ? 'Added to Inventory.' : 'Bought. Equip it in Profile.') :
         result.status === 'owned' ? 'This offer is no longer available.' :
         result.status === 'short' ? 'Not enough Gold.' :
         result.status === 'stale' ? (expectedFree ? 'Free opening no longer available. No Gold was charged.' : 'Stock changed. Check the new offers.') :
@@ -280,7 +282,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
           <ul className="ring-counter-stock" data-stock-motion={stockMotion} aria-busy={stockMotion !== undefined}>
             {shop.offers.map((offer, slot) => {
               const box = offer.slot === 'box';
-              const owned = offer.slot === 'box' ? shop.opened.includes(offer.id) : offer.slot === 'card' ? shop.imbueBought : shop.owned.includes(offer.id);
+              const owned = offer.slot === 'box' ? shop.opened.includes(offer.id) : offer.slot === 'card' ? shop.imbueBought : offer.slot === 'world' ? shop.tomeBought : shop.owned.includes(offer.id);
               const inspecting = selected === offer.id;
               const detailsId = 'shop-details-' + offer.id;
               const short = shop.gold < offer.price;
@@ -292,18 +294,20 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
                 <button type="button" className="ring-counter-disc" data-card={offer.slot === 'card' || undefined} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined} data-shop-inspect
                   aria-label={'Inspect ' + offer.name} onClick={() => { setNote(''); setSelected(previous => previous === offer.id ? undefined : offer.id); }}>
                   {free && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
-                  {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'card' ? <ShopCardBack /> : <ShopJewelryArt offer={offer} />}
+                  {offer.slot === 'box' ? <MysteryChest /> : offer.slot === 'card' ? <ShopCardBack /> : offer.slot === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art" /> : <ShopJewelryArt offer={offer} />}
                 </button>
                 {inspecting && offer.slot === 'card' && <div className="shop-full-card fantasy-float" id={detailsId} data-shop-inspect>
                   <FantasyOrnament />
                   <CardView cardId={offer.cardId} label={'Close ' + offer.name + ' card preview'} onClick={() => setSelected(undefined)} />
                 </div>}
-                {inspecting && offer.slot !== 'card' && <div className="ring-counter-popover fantasy-float" id={detailsId} data-shop-inspect data-jewelry={!box || undefined}>
+                {inspecting && offer.slot !== 'card' && <div className="ring-counter-popover fantasy-float" id={detailsId} data-shop-inspect data-jewelry={(!box && offer.slot !== 'world') || undefined}>
                   {offer.slot === 'box' ? <>
                     <FantasyOrnament />
                     <strong>{offer.name}</strong>
                     <p>{PANDORA_BOX_FLAVOR}</p>
                     <span>{free ? 'Your daily opening costs no Gold. The box can still grant a reward or a curse.' : 'Pay once to open. Care to try? Anything can happen.'}</span>
+                  </> : offer.slot === 'world' ? <>
+                    <FantasyOrnament /><strong>{offer.name}</strong><small>Rare world item</small><p>{getItem(offer.id).description}</p>
                   </> : <JewelryInfo id={offer.id} name={offer.name} slot={offer.slot} givenRarity={offer.rarity} flavor={offer.flavor} effect={offer.effect} />}
                 </div>}
                 <button type="button" className="ring-counter-price" disabled={owned || short || busy !== undefined || offeringApple !== undefined}

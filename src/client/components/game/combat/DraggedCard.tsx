@@ -19,8 +19,8 @@ export type DraggedCardProps = {
   children?: ReactNode;
   attacker: Combatant;
   killsThisTurn: number;
-  /** Fatigue's extra cost on the dragged card. */
-  fatigue?: number;
+  /** The current cost, including any discounts or Fatigue. */
+  paidCost?: number | undefined;
   usesSpent: number;
   followUpReady?: boolean | undefined;
   /** The hero the drag is locked onto, so the numbers fit that hero. */
@@ -46,7 +46,7 @@ export const DraggedCard = ({
   children,
   attacker,
   killsThisTurn,
-  fatigue = 0,
+  paidCost,
   usesSpent,
   followUpReady,
   target,
@@ -71,7 +71,7 @@ export const DraggedCard = ({
     {children ?? (cardId && <DragCardFace
       cardId={cardId}
       usesSpent={usesSpent}
-      attacker={attacker} killsThisTurn={killsThisTurn} followUpReady={followUpReady} fatigue={fatigue}
+      attacker={attacker} killsThisTurn={killsThisTurn} followUpReady={followUpReady} paidCost={paidCost}
       target={target}
       boardBurn={boardBurn}
       imbues={imbues}

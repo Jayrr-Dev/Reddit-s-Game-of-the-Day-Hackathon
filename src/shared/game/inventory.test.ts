@@ -10,7 +10,7 @@ void test('the inventory lists consumables and owned jewelry, and no unowned car
   assert.equal(rest.length, 0);
   assert.deepEqual(
     items.slots.map((slot) => [slot.id, slot.quantity, slot.kind === 'jewelry' && slot.equipped]),
-    [['tome-of-regret', 5, false], ['iron-ring', 1, true], ['travelers-amulet', 1, false]]
+    [['tome-of-regret', 3, false], ['iron-ring', 1, true], ['travelers-amulet', 1, false]]
   );
   assert.ok(items.slots.every((slot) => slot.isTrashable));
 });

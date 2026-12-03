@@ -62,7 +62,7 @@ import {
   MALAISE_TURNS,
   REFLEX_DODGE,
 } from './rules.ts';
-import { usesOf } from './uses.ts';
+import { hasRunUses, usesOf } from './uses.ts';
 import {
   cardHitOn,
   createHeroUnit,
@@ -376,7 +376,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   rush: {
     label: 'Rush',
     description:
-      '1 stack makes a paid move free. Stacks carry over.',
+      'Sets **Movement** cards to 0 per stack.',
   },
 };
 
@@ -953,6 +953,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         RANDOM_INFO,
         TARGET_INFO,
         { label: 'Charge', description: `Move forward when the ${ROW_LABEL.front} is empty and gain **Momentum**` },
+        { label: 'Movement', description: 'Movement cards, and the basic Charge and Backstep actions.' },
         { label: 'Forward', description: 'Move this many lines closer.' },
         { label: 'Back', description: 'Move this many lines farther away.' },
         { label: 'Energy', description: 'Gain this much energy immediately to spend on cards or movement.' },
@@ -1000,7 +1001,7 @@ const KEYWORD_LABEL = (keyword: CardKeyword, pierceCount = DEFAULT_PIERCE_COUNT)
     : keyword === 'longRange' ? `Accuracy +${Math.round(CARD_ACCURACY_BONUS * 100)}%` : KEYWORD_INFO[keyword].label;
 
 /** Limited uses including any bonus granted by the player's traits. */
-const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks' | 'equipmentUsesCard'>) =>
+export const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks' | 'equipmentUsesCard'>) =>
   usesOf(cardId, bonusUsesOf(getCard(cardId).type, attacker?.skillPicks), attacker?.equipmentUsesCard === cardId ? 1 : 0);
 
 const useLabel = (id: CardId, uses: number): string => uses === 1 && getCard(id).lastingTurns ? 'Use' : CARD_USE_INFO.label;
@@ -1021,10 +1022,10 @@ export const describeCardUse = (
   const uses = usesForCard(cardId, attacker);
   if (uses === null) return null;
   const left = remainingUses(uses, usesSpent);
-  const legacy = attacker?.legacyCombatSkills && !getCard(cardId).fixedUses;
+  const runLimited = hasRunUses(cardId) || (attacker?.legacyCombatSkills && !getCard(cardId).fixedUses);
   return {
     label: useLabel(cardId, uses),
-    description: legacy
+    description: runLimited
       ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nDestroy after use (after the final use, for the rest of the run).`
       : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nDestroy after use (after the final use, for this fight only).`,
   };
@@ -1742,7 +1743,7 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
  */
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
-  const ready = { ...createHeroUnit(heroId, 0, might ?? 1), trainingSniper: true as const,
+  const ready = { ...createHeroUnit(heroId, 0, might ?? 1), trainingSniper: true as const, mountedTactics: true as const,
     ...(region !== undefined && { regionalMoveRegion: region }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };

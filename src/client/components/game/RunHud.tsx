@@ -63,6 +63,9 @@ export const RunHud = ({ run, onOpenCharacter, onOpenProfile, onReturnFromEndles
         {onOpenProfile && <button type="button" className="run-hud-profile" aria-label="Open profile" title="Profile" onClick={onOpenProfile}>
           <img src={portrait} alt="" />
         </button>}
+        {!!run.shrineBlessedFights && <span className="run-hud-stat text-accent" title={'+25% damage for ' + run.shrineBlessedFights + ' more fights'} aria-label={'+25% damage for ' + run.shrineBlessedFights + ' more fights'}>
+          <Glyph name="sword" className="run-hud-metric-glyph" />{run.shrineBlessedFights}
+        </span>}
         <span className="run-hud-stat text-hp" aria-label={'Health: ' + hp + ' of ' + run.maxHp}>
           <Glyph name="heart" className="run-hud-metric-glyph" />
           {hp}/{run.maxHp}

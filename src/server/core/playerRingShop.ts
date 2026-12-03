@@ -5,8 +5,10 @@ import { redis } from '@devvit/web/server';
 import { progressionFromWins } from '../../shared/game/character';
 import { bonusXpFromVictoryScore, goldFromVictoryScore } from '../../shared/game/gold';
 import { prepareBossRecovery, selectBossRecovery } from '../../shared/game/bossRecovery';
+import { BASE_CARRY_CAPACITY } from '../../shared/game/capacityUpgrades';
+import { readEndlessEarnings } from './endlessEarnings';
 import { getItems } from './playerItems';
-import { type AppleQuestStage, rollMetatronAppleQuest, completeMetatronAppleQuest, ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, quoteShopPurchase, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
+import { type AppleQuestStage, creditTome, rollMetatronAppleQuest, completeMetatronAppleQuest, ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, quoteShopPurchase, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
 import { metatronActiveQuestlines } from '../../shared/game/activeQuestlines';
 import type { RingShopResponse, RunProfile } from '../../shared/types/api';
 import { redisKeys } from './redisKeys';
@@ -29,14 +31,14 @@ export async function grantAdminShopGold(id: string) {
 }
 
 async function earnings(id: string) {
-  const [rows, grant] = await Promise.all([
+  const [rows, grant, endless] = await Promise.all([
     redis.zRange(redisKeys.victories(id), 0, -1, { by: 'rank' }),
-    redis.get(redisKeys.adminShopGold(id)),
+    redis.get(redisKeys.adminShopGold(id)), readEndlessEarnings(id),
   ]);
   const allowance = Number(grant ?? 0);
   return { wins: rows.length, earned: rows.reduce((sum, { score }) => sum + goldFromVictoryScore(score),
-    Number.isSafeInteger(allowance) && allowance > 0 ? allowance : 0),
-    bonusXp: rows.reduce((sum, { score }) => sum + bonusXpFromVictoryScore(score), 0) };
+    endless.gold + (Number.isSafeInteger(allowance) && allowance > 0 ? allowance : 0)),
+    bonusXp: rows.reduce((sum, { score }) => sum + bonusXpFromVictoryScore(score), endless.xp) };
 }
 
 /** Fix the migration point at the first read, preserving the old level and XP bar. */
@@ -70,6 +72,7 @@ function response(offerDay: string, earned: number, wallet: ShopWallet, claimDay
     ...(wallet.appleQuest && { appleQuest: wallet.appleQuest }),
     offerDay, gold: shopGoldBalance(earned, wallet), owned: shopRingIds(Object.keys(wallet.items)),
     offers, opened, collectedAll: allShopJewelryOwned(wallet.items),
+    tomeBought: wallet.tomePurchases?.[offerDay] !== undefined,
     carryCards: availableCarryCards(wallet.carry), imbueBought: shopCarryUnavailable(wallet, offerDay, card?.cardId),
   };
 }
@@ -84,10 +87,11 @@ const testExpiry = () => new Date(Date.now() + 60 * 60 * 1000);
 export async function buyRing(id: string, offerDay: string, ringId: ShopOfferId, expectedFree = false) {
   const key = redisKeys.ringPurchases(id);
   const claimKey = redisKeys.pandoraDailyClaim(id);
+  const bagKey = redisKeys.playerItems(id);
   const readCheckout = async () => getRingShop(id, await currentShopStock(id));
   const entropy = randomUUID();
   for (let attempt = 0; attempt < 6; attempt++) {
-    const transaction = await redis.watch(key, claimKey, redisKeys.shopBossClears(id), redisKeys.premiumShopRefresh(id), redisKeys.victories(id), redisKeys.adminShopGold(id));
+    const transaction = await redis.watch(key, claimKey, bagKey, redisKeys.shopBossClears(id), redisKeys.premiumShopRefresh(id), redisKeys.victories(id), redisKeys.adminShopGold(id));
     let inMulti = false;
     let completed = false;
     try {
@@ -104,16 +108,19 @@ export async function buyRing(id: string, offerDay: string, ringId: ShopOfferId,
       const decision = quoteShopPurchase(earned, wallet, offer, stock, entropy, false, progressionFromWins(wins, false, xpStartWins, bonusXp).level);
       if (decision.status !== 'buy') return { status: decision.status, shop } as const;
 
+      const getsTome = offer.slot === 'world' || ('reward' in decision && decision.reward?.kind === 'world');
+      const items = getsTome ? creditTome(await getItems(id)) : undefined;
       await transaction.multi();
       inMulti = true;
+      if (items) await transaction.set(bagKey, JSON.stringify(items));
       const nextWallet = rollMetatronAppleQuest(decision.next, offer.price, entropy);
       await transaction.set(key, JSON.stringify(nextWallet));
       const claimedDay = free ? stock.slice(0, 10) : claimDay;
       if (free) await transaction.set(claimKey, stock.slice(0, 10));
       const result = await transaction.exec();
       completed = true;
-      if (result.length === (free ? 2 : 1) && result.every(entry => entry === 'OK'))
-        return { status: 'bought', paidGold: offer.price, shop: response(stock, earned, nextWallet, claimedDay), ...('reward' in decision && { reward: decision.reward }) } as const;
+      if (result.length === 1 + Number(free) + Number(getsTome) && result.every(entry => entry === 'OK'))
+        return { status: 'bought', paidGold: offer.price, ...(items && { items }), shop: response(stock, earned, nextWallet, claimedDay), ...('reward' in decision && { reward: decision.reward }) } as const;
     } finally {
       if (!completed) {
         if (inMulti) await transaction.discard().catch(() => {});
@@ -173,8 +180,9 @@ export async function bindRunItems(id: string, day: string, profile: RunProfile,
       if (testKey && !testRaw) return undefined;
       const testWallet = readShopWallet(testRaw ?? undefined, true);
       const realWallet = readShopWallet(realRaw ?? undefined);
-      const test = selectCarryCards(testWallet, testIds);
-      const real = selectCarryCards(realWallet, realIds);
+      const capacity = BASE_CARRY_CAPACITY + (profile.startingCapacity?.carry ?? 0);
+      const test = selectCarryCards(testWallet, testIds, capacity);
+      const real = selectCarryCards(realWallet, realIds, capacity);
       if (!test || !real) return undefined;
       const cardsByReceipt = new Map([...testIds.map((receipt, index) => [receipt, test[index]!] as const),
         ...realIds.map((receipt, index) => [receipt, real[index]!] as const)]);
@@ -312,17 +320,17 @@ async function updateShopWallet<T extends { next?: ShopWallet }>(id: string, upd
 }
 
 /** Retire Utility copies after a verified Story replay, never on selection or practice. */
-export async function retireUsedAlbumUtilities(id: string, receipts: readonly string[], slots: readonly number[]) {
+export async function retireUsedAlbumUtilities(id: string, receipts: readonly string[], slots: readonly number[], all = false) {
   if (!slots.length || !receipts.length) return;
   await updateShopWallet(id, wallet => {
-    const carry = consumeAlbumUtilities(wallet.carry, receipts, slots);
+    const carry = consumeAlbumUtilities(wallet.carry, receipts, slots, all);
     return carry && carry !== wallet.carry ? { next: { ...wallet, carry } } : {};
   });
 }
 
-export async function offerBossRecovery(id: string, runId: string, deck: readonly CardId[]) {
+export async function offerBossRecovery(id: string, runId: string, deck: readonly CardId[], guaranteed = false) {
   const entropy = randomUUID();
-  return (await updateShopWallet(id, wallet => prepareBossRecovery(wallet, runId, deck, entropy))).offer;
+  return (await updateShopWallet(id, wallet => prepareBossRecovery(wallet, runId, deck, entropy, guaranteed))).offer;
 }
 
 export async function claimBossRecovery(id: string, runId: string, cardId: CardId | null) {

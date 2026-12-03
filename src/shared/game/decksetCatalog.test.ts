@@ -247,7 +247,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   bluntSet: [22, 1, 4],
   cursedSet: [16, 1, 5], // Includes the priced one-turn Curse penalties.
   fireSet: [9, 2, 8], // Furnace Gust doubles board-wide Burn; Cinder Ward gains Guard.
-  movementSet: [23, 3, 0],
+  movementSet: [23, 2, 0], // Rush Potion now has Hold.
 };
 
 void test('every deckset meets rarity minimums and tracks its live playtest power spread', () => {

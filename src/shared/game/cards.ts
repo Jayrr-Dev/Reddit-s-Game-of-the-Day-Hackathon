@@ -252,7 +252,7 @@ export const CARDS = {
     0,
     'common',
     [{ kind: 'rush', amount: 2 }],
-    EXHAUSTS
+    { keywords: ['exhaust', 'hold'] }
   ),
   // Utility generally grants energy, restores HP, or draws cards. These tonics also Exhaust.
   antidote: card(
@@ -834,7 +834,7 @@ export const CARDS = {
     { kind: 'damage', amount: 6, hits: 1, target: 'one', healTargetMaxHpOnKill: true },
   ], { ...SIN_REWARD, ...SHARP, keywords: ['charge'] }),
   sinWrathEpic: card('Tantrum', 'melee', 2, 'epic', [hitAll(15), { kind: 'push', rows: 1, target: 'all' }], { ...SIN_REWARD, ...BLUNT, lastingTurns: 3 }),
-  sinWrathLegendary: card('Wraith Ender', 'melee', 5, 'legendary', [hitAll(60), burn(10, 'all'), { kind: 'push', rows: 2, target: 'all' }], { ...SIN_REWARD, ...BLUNT }),
+  sinWrathLegendary: card('Wraith Ender', 'melee', 5, 'legendary', [hit(30), burn(10, 'all'), { kind: 'push', rows: 2, target: 'all' }], { ...SIN_REWARD, ...BLUNT }),
 
   ...decksetExpansion.cards,
 } as const satisfies Record<string, CardDef>;

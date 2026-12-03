@@ -55,6 +55,7 @@ export type GlyphName =
   | 'braceShield'
   | 'padlock'
   | 'hexBox'
+  | 'regretTome'
   | 'arrowhead'
   | 'ghost'
   | 'cards'
@@ -104,7 +105,24 @@ const FatigueOrb = ({ className }: Pick<GlyphProps, 'className'>) => {
 };
 
 /** Renders one icon from the set, filled with the current text colour. */
-export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'hexBox' ? (
+export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'regretTome' ? (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden="true" data-glyph="regretTome"
+      strokeLinejoin="round" strokeLinecap="round">
+      <g transform="rotate(-12 24 24)">
+        <path d="M11 8 36 8q4 0 4 4v27q0 3-3 3H12q-6 0-6-5V13q0-5 5-5Z" fill="#321820" stroke="#180f16" strokeWidth="2" />
+        <path d="M12 30h24l1 9H12q-3 0-3-3v-3q0-3 3-3Z" fill="#e3bc86" />
+        <path d="M12 35h24m-23 2h23" fill="none" stroke="#a57350" strokeWidth=".9" />
+        <path d="M12 5h25q2 0 2 2v25q0 2-2 2H12q-4 0-6 3V11q0-6 6-6Z" fill="#72343e" stroke="#24131d" strokeWidth="2" />
+        <path d="M12 6h4v27h-4q-3 0-5 2V11q0-5 5-5Z" fill="#442131" />
+        <path d="M17 8h18v23H17M11 7v26" fill="none" stroke="#d6a868" strokeWidth="1.1" />
+        <path d="M33 6h5v5l-2.5-1L33 6ZM33 33h5v-5l-2.5 1Z" fill="#f3d293" />
+        <path d="M7 11h6v3H7zm0 15h6v3H7z" fill="#b17c51" />
+        <path d="m26 12 6.5 7.5-6.5 7.5-6.5-7.5Z" fill="#3e263e" stroke="#e5b987" strokeWidth="1.4" />
+        <path d="M25.2 16.6 23 19l2.2 2.1M23 19h4.5a1.7 1.7 0 0 1 0 3.4h-1" fill="none" stroke="#f5cde7" strokeWidth="1.4" />
+        <path d="M24 35h4v11l-2-1.8-2 1.8Z" fill="#a44753" stroke="#482331" strokeWidth=".8" />
+      </g>
+    </svg>
+  ) : name === 'hexBox' ? (
   <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
     <path d="m3 10 9-6h16l2 6-2 15H3Z" fill="#272328" stroke="#ba9c83" strokeWidth="1.4" strokeLinejoin="round" />
     <path d="M3 10h27M11 5 7 10v14m18-19 2 5-1 14M4 24h24" fill="none" stroke="#6e5b54" strokeWidth="1.3" />

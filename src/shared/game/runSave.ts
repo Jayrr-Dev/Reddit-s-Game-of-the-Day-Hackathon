@@ -1,3 +1,4 @@
+import { readCapacityTiers } from './capacityUpgrades.ts';
 import { readDefeatedSins } from './secretEncounters.ts';
 import {
   createRun,
@@ -225,10 +226,12 @@ export const restoreLoggedRun = (
         if ('profile' in saved && saved.profile && typeof saved.profile === 'object' &&
           'id' in saved.profile && typeof saved.profile.id === 'string' &&
           'wins' in saved.profile && typeof saved.profile.wins === 'number' && Number.isSafeInteger(saved.profile.wins)) {
-          const profile = { id: saved.profile.id, wins: saved.profile.wins, ...('shopRings' in saved.profile && { shopRings: shopRingIds(saved.profile.shopRings) }),
+          const startingCapacity = 'startingCapacity' in saved.profile ? readCapacityTiers(saved.profile.startingCapacity) : undefined;
+          const profile = { ...(startingCapacity && { startingCapacity }), id: saved.profile.id, wins: saved.profile.wins, ...('shopRings' in saved.profile && { shopRings: shopRingIds(saved.profile.shopRings) }),
             ...('pandoraEffect' in saved.profile && isPandoraRunEffect(saved.profile.pandoraEffect) && { pandoraEffect: saved.profile.pandoraEffect }),
             ...('progressionVersion' in saved.profile && saved.profile.progressionVersion === 2 && { progressionVersion: 2 as const }),
             ...('vigorVersion' in saved.profile && saved.profile.vigorVersion === 1 && { vigorVersion: 1 as const }),
+            ...('startingTomes' in saved.profile && isWinBaseline(saved.profile.startingTomes) && { startingTomes: saved.profile.startingTomes }),
             ...('spoilsFive' in saved.profile && saved.profile.spoilsFive === true && { spoilsFive: true as const }),
             ...('xpStartWins' in saved.profile && isWinBaseline(saved.profile.xpStartWins) && { xpStartWins: saved.profile.xpStartWins }),
             ...('defeatedSins' in saved.profile && { defeatedSins: readDefeatedSins(saved.profile.defeatedSins) }),
@@ -238,7 +241,7 @@ export const restoreLoggedRun = (
             ...('carriedCards' in saved.profile && isCarriedDeck(saved.profile.carriedCards) && { carriedCards: saved.profile.carriedCards }),
             ...('carriedCard' in saved.profile && isCardId(saved.profile.carriedCard) && { carriedCard: saved.profile.carriedCard }) };
           const actions = saved.actions.filter(isRunAction);
-          const initialRun = createRun(day, initialRings, saved.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id);
+          const initialRun = createRun(day, initialRings, saved.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id, profile.startingTomes, profile.startingCapacity);
           const traitVersion = 'traitRuleVersion' in saved && typeof saved.traitRuleVersion === 'number' ? saved.traitRuleVersion : 0;
           return { ...restoreActions(day, actions, initialRings, saved.attempt, true, false, undefined, undefined, false, localMaps, traitVersion, initialRun), profile };
         }

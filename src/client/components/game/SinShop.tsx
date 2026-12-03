@@ -19,9 +19,9 @@ export function sinMerchant(sin: SinCurioScene | undefined) {
   return sin === 'wrath' ? undefined : sin;
 }
 
-export function SinShop({ merchant, title, art, offers, gold, smith, preview, result, children, canBuy, onBuy, onLeave }: {
+export function SinShop({ merchant, title, art, offers, gold, smith, roaming, preview, result, children, canBuy, onBuy, onLeave }: {
   merchant: Merchant; title: string; art: ReactNode; offers: readonly (SinCurioOffer | null)[];
-  gold?: number | undefined; smith?: boolean; preview?: boolean; result?: string | undefined; children?: ReactNode;
+  gold?: number | undefined; smith?: boolean; roaming?: boolean; preview?: boolean; result?: string | undefined; children?: ReactNode;
   canBuy?: (offer: SinCurioOffer) => boolean; onBuy?: (index: number) => void; onLeave?: (() => void) | undefined;
 }) {
   const headingId = useId();
@@ -50,9 +50,9 @@ export function SinShop({ merchant, title, art, offers, gold, smith, preview, re
     <div className="metatron-scene-layer"><div className="metatron-scene-frame">
       <div className="metatron-scene-art sin-shop-portrait">{art}</div>
     </div></div>
-    {!preview && onLeave && <MenuBackButton label="Leave shop" onClick={onLeave}/>}
+    {!preview && onLeave && <MenuBackButton label={roaming ? 'Leave encounter' : 'Leave shop'} onClick={onLeave}/>}
     <header className="metatron-shop-heading sin-shop-header w-fit self-end rounded-md bg-[#17111d]/90 px-3 py-2 text-right">
-      <h2 id={headingId} className="font-display text-sm font-black uppercase tracking-widest text-accent">{smith ? 'Blacksmith' : 'Shop'}</h2>
+      <h2 id={headingId} className="font-display text-sm font-black uppercase tracking-widest text-accent">{smith ? 'Blacksmith' : roaming ? 'Roadside encounter' : 'Shop'}</h2>
       <p className="text-xs text-ink">{title}</p>
       {!smith && (merchant === 'envy' || merchant === 'lust') && <p className="text-[10px] text-ink/80">
         {merchant === 'envy' ? 'Poison and mixed goods' : 'Bleed, Magic and magical gear'}

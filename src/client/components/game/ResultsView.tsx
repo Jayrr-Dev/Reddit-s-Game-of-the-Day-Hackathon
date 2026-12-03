@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
-import { BossRecoveryPicker } from './BossRecoveryPicker';
+import { BossRecoveryPicker, FallToHellScene } from './BossRecoveryPicker';
 import { LEADERBOARD_PREVIEW_ROWS } from '../../../shared/constants/game';
 import { computeScore, type RunStats } from '../../../shared/game/run';
 import type { LeaderboardEntry } from '../../../shared/types/api';
@@ -24,6 +24,7 @@ export type ResultsViewProps = {
   submission: RunSubmission;
   entries: LeaderboardEntry[];
   mayRecover?: boolean;
+  showHellReturn?: boolean;
   onRetrySave?: () => void;
   onPlayAgain: () => void;
   /** Returns to the title screen. */
@@ -56,6 +57,7 @@ export const ResultsView = ({
   submission,
   entries,
   mayRecover,
+  showHellReturn,
   onRetrySave,
   onPlayAgain,
   onBackToMenu,
@@ -63,7 +65,11 @@ export const ResultsView = ({
   const note = submissionNote(submission);
   const [selection, setSelection] = useState<CardId | null>();
   const offer = selection === undefined && submission.status === 'saved' ? submission.result.bossRecovery : undefined;
-  const awaitingOffer = mayRecover && (submission.status === 'idle' || submission.status === 'saving');
+  const awaitingOffer = (mayRecover || showHellReturn) && (submission.status === 'idle' || submission.status === 'saving');
+
+  if (offer) return <BossRecoveryPicker offer={offer} onResolve={setSelection} />;
+  if (showHellReturn && selection === undefined && submission.status === 'saved')
+    return <FallToHellScene cards={[]} onClaim={async () => setSelection(null)} />;
 
   return (
     <main className="run-results results-layout">
@@ -82,10 +88,9 @@ export const ResultsView = ({
       {submission.status === 'saved' && submission.result.sealedHexCard && <p role="status">
         The Hex Box returned {getCard(submission.result.sealedHexCard).name} to your Album.
       </p>}
-      {offer && <BossRecoveryPicker offer={offer} onResolve={setSelection} />}
       {selection && <p role="status">{getCard(selection).name} was added to your Album.</p>}
       {!offer && !awaitingOffer && <div className="results-actions">
-        {mayRecover && submission.status === 'error' && <Button variant="menuPrimary" onClick={onRetrySave}>Retry saving run</Button>}
+        {(mayRecover || showHellReturn) && submission.status === 'error' && <Button variant="menuPrimary" onClick={onRetrySave}>Retry saving run</Button>}
         <Button variant="menuPrimary" onClick={onPlayAgain}>Start new story run</Button>
         <Button variant="menu" onClick={onBackToMenu}>Main menu</Button>
       </div>}

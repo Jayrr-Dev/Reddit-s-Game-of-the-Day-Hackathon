@@ -67,6 +67,7 @@ import { groupTrainingUnitsByRegion, trainingUnitLabels, trainingUnitRegion } fr
 import { groupTrainingScenariosByRegion } from '../../../shared/game/trainingScenarioCatalog';
 import { useIsAdmin } from '../../lib/adminRole';
 import { decksetKeywordsOf } from '../../../shared/game/decksetKeywords';
+import { FEATURES } from '../../../shared/game/features';
 import { DecksetPowerSummary } from './combat/DecksetPowerGraph';
 import { LockedPreview } from '../ui/LockedPreview';
 
@@ -556,7 +557,7 @@ const TrainingDeckEntries = ({
               }}
               preview={<DeckPreview cards={DECK_EXAMPLES[deck.id] ?? cards.slice(0, 3)} />}
               details={<>
-                <DecksetKeywordBadges cards={cards} />
+                {FEATURES.decksetKeywordBadges && <DecksetKeywordBadges cards={cards} />}
                 {isAdmin && (legendaryTarget !== 0 || deck.id === 'imbueSet') && <DecksetRarityCounts cards={cards} legendaryTarget={legendaryTarget} />}
               </>}
               footer={isAdmin ? <DecksetPowerSummary cards={cards} /> : undefined}

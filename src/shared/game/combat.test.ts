@@ -2384,9 +2384,9 @@ void test('the last use removes a card from the fight rather than destroying it'
 });
 
 void test('a limited-use card keeps its numbered counter as uses are spent', () => {
-  assert.ok(describeCard('rushPotion').includes(`Uses ${EXHAUST_USES}/${EXHAUST_USES}`));
-  assert.ok(describeCard('rushPotion', undefined, undefined, 1).includes(`Uses ${EXHAUST_USES - 1}/${EXHAUST_USES}`));
-  assert.ok(describeCard('rushPotion', undefined, undefined, EXHAUST_USES - 1).includes(`Uses 1/${EXHAUST_USES}`));
+  assert.ok(describeCard('rushPotion').some(line => line.includes(`Uses ${EXHAUST_USES}/${EXHAUST_USES}`)));
+  assert.ok(describeCard('rushPotion', undefined, undefined, 1).some(line => line.includes(`Uses ${EXHAUST_USES - 1}/${EXHAUST_USES}`)));
+  assert.ok(describeCard('rushPotion', undefined, undefined, EXHAUST_USES - 1).some(line => line.includes(`Uses 1/${EXHAUST_USES}`)));
 });
 
 void test('consumable potions and tonics Exhaust', () => {
@@ -3199,12 +3199,27 @@ void test('Rush spends a stack only when it covers a paid movement', () => {
   assert.equal(moveFree(triple, 'backStep').player.statuses.rush, 3, 'card-granted moves do not consume Rush');
 });
 
-void test('unused Rush persists across turns', () => {
+void test('paid Movement cards cost zero and use one Rush stack', () => {
+  const state = withHand(fightWith([]), ['jump', 'darkCloak', 'adrenaline']);
+  const rushed = { ...state, player: { ...state.player, statuses: { ...state.player.statuses, rush: 2 } } };
+  const movement = playCard(rushed, 0, 0);
+  assert.equal(movement.hand.includes('jump'), false);
+  assert.equal(movement.energy, rushed.energy);
+  assert.equal(movement.player.statuses.rush, 1);
+  const nonMovement = playCard(rushed, 1, 0);
+  assert.equal(nonMovement.energy, rushed.energy - 1);
+  assert.equal(nonMovement.player.statuses.rush, 2);
+  const freeMovement = playCard(rushed, 2, 0);
+  assert.equal(freeMovement.player.statuses.rush, 4, 'a naturally free card does not spend a stack');
+  assert.ok(getCard('rushPotion').keywords.includes('hold'));
+});
+
+void test('unused Rush expires at the end of the turn', () => {
   const rushed = {
     ...createCombatant(20, 20),
     statuses: { ...NO_STATUSES, rush: 2 },
   };
-  assert.equal(endOfTurnUpkeep(rushed).statuses.rush, 2);
+  assert.equal(endOfTurnUpkeep(rushed).statuses.rush, 0);
 });
 
 // --- ARMOR ---

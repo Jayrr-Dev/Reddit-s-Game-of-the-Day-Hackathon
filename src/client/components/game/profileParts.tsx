@@ -111,10 +111,11 @@ export function ProfileQuestlines({ quests, items }: { quests: readonly ActiveQu
 
 // --- DECK LIST ---
 /** A titled deck shown as real cards, one per name, with an xN count. */
-export const ProfileDeck = ({ title, note, cards, children, compact = false }: {
+export const ProfileDeck = ({ title, note, cards, usesSpent, children, compact = false }: {
   title: string;
   note: string;
   cards: readonly CardId[];
+  usesSpent?: import('../../../shared/game/types').UsesSpent | undefined;
   compact?: boolean;
   /** Controls between the note and the cards (the starter picker). */
   children?: ReactNode;
@@ -126,7 +127,7 @@ export const ProfileDeck = ({ title, note, cards, children, compact = false }: {
     <div className={`profile-decklist${compact ? ' profile-decklist--compact' : ''}`}>
       {stackDeck(cards).map(({ id, count }) => (
         <div key={id} className="profile-deck-card" role={compact ? 'group' : 'img'} aria-label={`${getCard(id).name} x${count}`}>
-          {compact ? <CardView cardId={id} size="offer" isPreview /> : (
+          {compact ? <CardView cardId={id} size="offer" usesSpent={usesSpent?.[id] ?? 0} isPreview /> : (
             <div inert aria-hidden="true"><CardView cardId={id} size="offer" /></div>
           )}
           <b className="profile-deck-count">x{count}</b>

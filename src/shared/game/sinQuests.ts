@@ -16,7 +16,9 @@ export const WRATH_SECRET_KEY = 'Wraith’s Secret Boss Key';
 
 export const WRATH_MEETING_REQUIREMENT = 'Have at least 3 active Curses, including at least 1 Conquest Curse.';
 
-/** Quest Library copy. Red Trail's live progression is handled in redTrail.ts. */
+export const ENVY_TOME_REQUIREMENT = 10;
+
+/** Quest Library copy, also shared by live quest encounters. */
 export const SIN_QUEST_DRAFTS = {
   greed: [
     { title: 'Good for Gold', trigger: 'Enter an Inn or Shop with at least 200 unspent run Gold.',
@@ -39,9 +41,10 @@ export const SIN_QUEST_DRAFTS = {
       card: 'sinSlothLegendary' },
   ],
   envy: [
-    { title: 'What They Have', trigger: 'Enter an Inn or Shop with at least three distinct, non-Basic card names in your run deck.',
+    { title: 'What They Have', trigger: 'Enter an Inn or Shop with at least ' + ENVY_TOME_REQUIREMENT + ' Tomes of Regret in your inventory.',
       objective: 'Acquire two different cards that apply Poison. Cards already in the deck when you accepted do not count.',
-      offer: 'Look what they have. Bring me their venoms.', turnIn: 'Let me see. No, keep it. I have one already.',
+      offer: 'All those pages, and still you want what they have. Bring me two different venoms. I wonder which one suits you.',
+      turnIn: 'Keep your books. You cannot undo a taste. This one is yours.',
       card: 'sinEnvyEpic' },
     { title: 'Borrowed Splendor', trigger: 'Claim Green Hunger and clear three of the nine region bosses (33%), then enter an Inn or Shop.',
       objective: 'Apply Poison to five different enemies after accepting. Reapplying to the same enemy does not count.',

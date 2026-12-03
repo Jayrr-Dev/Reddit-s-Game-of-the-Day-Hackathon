@@ -12,9 +12,9 @@ export const ITEMS = [
     name: 'Tome of Regret',
     pluralName: 'Tomes of Regret',
     /** A Glyph name; the client type-checks it against the icon set. */
-    icon: 'book',
+    icon: 'regretTome',
     description: 'Each page undoes a choice. Reading one returns every trait point so you can spend them again.',
-    startingQuantity: 5,
+    startingQuantity: 3,
   },
   {
     id: 'metatrons-apple',
@@ -32,6 +32,15 @@ export const ITEMS = [
     description: 'Withered and dry. It tastes of sand. Metatron will show at least one Legendary offer for it.',
     startingQuantity: 0,
   },
+  { id: 'wayfarer-cache', name: 'Wayfarer Cache', pluralName: 'Wayfarer Caches', icon: 'padlock', description: 'Tier I: Raises rest-site stash capacity to 2 cards.', startingQuantity: 0, kind: 'capacity', upgrade: 'stash', tier: 1 },
+  { id: 'hollow-lockbox', name: 'Hollow Lockbox', pluralName: 'Hollow Lockboxes', icon: 'padlock', description: 'Tier II: Raises rest-site stash capacity to 3 cards.', startingQuantity: 0, kind: 'capacity', upgrade: 'stash', tier: 2 },
+  { id: 'vault-of-embers', name: 'Vault of Embers', pluralName: 'Vaults of Embers', icon: 'padlock', description: 'Tier III: Raises rest-site stash capacity to 4 cards.', startingQuantity: 0, kind: 'capacity', upgrade: 'stash', tier: 3 },
+  { id: 'wayfarer-pack', name: 'Wayfarer Pack', pluralName: 'Wayfarer Packs', icon: 'padlock', description: 'Tier I: Expands the backpack to 16 slots.', startingQuantity: 0, kind: 'capacity', upgrade: 'backpack', tier: 1 },
+  { id: 'hollow-satchel', name: 'Hollow Satchel', pluralName: 'Hollow Satchels', icon: 'padlock', description: 'Tier II: Expands the backpack to 20 slots.', startingQuantity: 0, kind: 'capacity', upgrade: 'backpack', tier: 2 },
+  { id: 'endless-knapsack', name: 'Endless Knapsack', pluralName: 'Endless Knapsacks', icon: 'padlock', description: 'Tier III: Expands the backpack to 24 slots.', startingQuantity: 0, kind: 'capacity', upgrade: 'backpack', tier: 3 },
+  { id: 'pilgrim-sling', name: 'Pilgrim Sling', pluralName: 'Pilgrim Slings', icon: 'padlock', description: 'Tier I: Pack up to 5 Album cards for a Story run.', startingQuantity: 0, kind: 'capacity', upgrade: 'carry', tier: 1 },
+  { id: 'veil-satchel', name: 'Veil Satchel', pluralName: 'Veil Satchels', icon: 'padlock', description: 'Tier II: Pack up to 6 Album cards for a Story run.', startingQuantity: 0, kind: 'capacity', upgrade: 'carry', tier: 2 },
+  { id: 'hellbound-reliquary', name: 'Hellbound Reliquary', pluralName: 'Hellbound Reliquaries', icon: 'padlock', description: 'Tier III: Pack up to 7 Album cards for a Story run.', startingQuantity: 0, kind: 'capacity', upgrade: 'carry', tier: 3 },
   { id: 'hex-box', name: 'Hex Box', pluralName: 'Hex Boxes', icon: 'hexBox', description: 'Open from the story map or camp to seal one card. It leaves your deck now and reaches your Album when the run ends. One box per run.', startingQuantity: 0 },
   { id: 'iron-key', name: 'Iron Key', pluralName: 'Iron Keys', icon: 'padlock', description: 'A plain iron key. Reserved for a future unlock.', startingQuantity: 0, kind: 'key' },
   { id: 'vault-key', name: 'Vault Key', pluralName: 'Vault Keys', icon: 'padlock', description: 'Heavy brass with a double-cut tooth. Reserved for a future unlock.', startingQuantity: 0, kind: 'key' },
@@ -43,7 +52,7 @@ export const ITEMS = [
 export type ItemDef = (typeof ITEMS)[number];
 export type ItemId = ItemDef['id'];
 export type WorldKeyId = Extract<ItemDef, { kind: 'key' }>['id'];
-export const isWorldKey = (id: unknown): id is WorldKeyId => ITEMS.some(item => 'kind' in item && item.id === id);
+export const isWorldKey = (id: unknown): id is WorldKeyId => ITEMS.some(item => 'kind' in item && item.kind === 'key' && item.id === id);
 /** How many of each item one player owns. A missing id means none. */
 export type ItemBag = Partial<Record<ItemId, number>>;
 
@@ -54,7 +63,9 @@ export const SHOP_APPLE = 'metatrons-apple';
 export const REALM_APPLE = 'realm-apple';
 export type ShopApple = typeof SHOP_APPLE | typeof REALM_APPLE;
 export const isShopApple = (value: unknown): value is ShopApple => value === SHOP_APPLE || value === REALM_APPLE;
-export const RESPEC_ITEM: ItemId = 'tome-of-regret';
+export const RESPEC_ITEM = 'tome-of-regret';
+export const TOME_STOCK_CHANCE = 10;
+export const TOME_STOCK_PRICE = 95;
 
 // --- LOOKUPS ---
 /** True for an id from the item list. */

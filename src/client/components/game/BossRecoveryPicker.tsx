@@ -1,41 +1,63 @@
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { BossRecoveryOffer } from '../../../shared/game/bossRecovery';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { apiClient } from '../../lib/apiClient';
 import { Button } from '../ui/Button';
+import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { CardView } from './CardView';
+import { CardZoom } from './CardZoom';
+import hellFallArt from '../../assets/terrain/event-plates/fall-back-to-hell.webp';
+import './hellReturn.css';
 
-export function BossRecoveryPicker({ offer, onResolve }: { offer: BossRecoveryOffer; onResolve: (cardId: CardId | null) => void }) {
+/** The same death scene is used in Story and the non-persistent Event Library demo. */
+export function FallToHellScene({ cards, onClaim }: {
+  cards: readonly CardId[];
+  onClaim: (cardId: CardId | null) => Promise<void>;
+}) {
+  const headingId = useId();
+  const pending = useRef(false);
   const [selected, setSelected] = useState<CardId>();
+  const [inspect, setInspect] = useState<CardId>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const claim = async (cardId: CardId | null) => {
+  async function claim(cardId: CardId | null) {
+    if (pending.current) return;
+    pending.current = true;
     setSaving(true);
     setError(undefined);
-    try {
-      const result = await apiClient.claimBossRecovery({ runId: offer.runId, cardId });
-      onResolve(result.cardId);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not save your selection.');
+    try { await onClaim(cardId); }
+    catch {
+      setError('Could not save your choice. Try again.');
+      pending.current = false;
       setSaving(false);
     }
-  };
-  return (
-    <section className="flex w-full flex-col items-center gap-3" aria-labelledby="boss-recovery-heading">
-      <div className="text-center">
-        <h2 id="boss-recovery-heading">Bring a card back to Hell</h2>
-        <p>Choose one card from this run to keep in your Album.</p>
-      </div>
-      <div className="flex max-w-full flex-wrap justify-center gap-2">
-        {offer.cards.map(cardId =>
-          <CardView key={cardId} cardId={cardId} size="offer" selected={selected === cardId}
-            onClick={() => setSelected(cardId)} isDisabled={saving} label={'Choose ' + getCard(cardId).name} />)}
-      </div>
+  }
+  return <section className="hell-return" aria-labelledby={headingId}>
+    <ProgressiveImg src={hellFallArt} alt="" className="hell-return-art" />
+    <div className="hell-return-content">
+      <header>
+        <h1 id={headingId}>Fall Back to Hell</h1>
+        <p>{cards.length ? 'One card can follow you into the abyss.' : 'Nothing remains to carry through the fire.'}</p>
+      </header>
+      {cards.length > 0 && <div className="hell-return-cards" aria-label="Cards you can save">
+        {cards.map(cardId => <CardView key={cardId} cardId={cardId} size="offer" selected={selected === cardId}
+          onClick={() => selected === cardId ? setInspect(cardId) : setSelected(cardId)} isDisabled={saving}
+          label={'Choose ' + getCard(cardId).name} />)}
+      </div>}
       {error && <p role="alert">{error}</p>}
-      <div className="results-actions">
-        <Button variant="menuPrimary" disabled={!selected || saving} onClick={() => selected && void claim(selected)}>Keep selected card</Button>
-        <Button variant="menu" disabled={saving} onClick={() => void claim(null)}>Skip</Button>
+      <div className="hell-return-actions">
+        {cards.length > 0 && <Button variant="menuPrimary" disabled={!selected || saving}
+          onClick={() => selected && void claim(selected)}>Keep selected card</Button>}
+        <Button variant="menu" disabled={saving} onClick={() => void claim(null)}>{cards.length ? 'Skip' : 'Continue'}</Button>
       </div>
-    </section>
-  );
+    </div>
+    {inspect && <CardZoom id={inspect} onClose={() => setInspect(undefined)} />}
+  </section>;
+}
+
+export function BossRecoveryPicker({ offer, onResolve }: { offer: BossRecoveryOffer; onResolve: (cardId: CardId | null) => void }) {
+  return <FallToHellScene cards={offer.cards} onClaim={async cardId => {
+    const result = await apiClient.claimBossRecovery({ runId: offer.runId, cardId });
+    onResolve(result.cardId);
+  }} />;
 }

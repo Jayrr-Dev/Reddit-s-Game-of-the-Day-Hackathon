@@ -7,7 +7,11 @@
 import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerViewRequest, PLAYER_VIEW_HEADER } from '../../shared/game/features';
 import { defaultBuild, isPlayerBuild } from '../../shared/game/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { CLASS_SPOILS_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { capacityTiersForBag, carrySlotsForBag, isCapacityUpgrade, readCapacityTiers } from '../../shared/game/capacityUpgrades';
+import { capacityQuestDrops } from '../../shared/game/capacityQuests';
+import { trainingRingProgress } from '../../shared/game/character';
+import { creditEndlessEarnings, startEndlessRewards } from '../core/endlessEarnings';
 import { randomUUID } from 'node:crypto';
 import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
@@ -15,7 +19,7 @@ import { redisKeys } from '../core/redisKeys';
 import { discardPlayerItem, getItems, offerApple, recordAppleFinds, spendPlayerItem } from '../core/playerItems';
 import { closeHexBoxRun, hexBoxActionDigest, payHexBox } from '../core/playerHexBox';
 import { hexBoxLogAllowed, isHexBoxApproval, pendingHexSeal } from '../../shared/game/hexBox';
-import { HEX_BOX, isItemId, isShopApple, isWorldKey, SHOP_APPLE } from '../../shared/game/items';
+import { getItem, HEX_BOX, isItemId, isShopApple, isWorldKey, itemQuantity, RESPEC_ITEM, SHOP_APPLE } from '../../shared/game/items';
 import { Hono, type Context } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
 import { replayForScore, replayForScoreAndUnlocks } from '../../shared/game/replayForScore';
@@ -189,7 +193,7 @@ api.post('/profile/use-item', async (c) => {
   const id = context.userId;
   if (!id) return jsonError(c, 401, 'Sign in to use items');
   const { itemId } = await c.req.json<Partial<UseItemRequest>>();
-  if (!isItemId(itemId)) return jsonError(c, 400, 'Unknown item');
+  if (!isItemId(itemId) || isCapacityUpgrade(getItem(itemId))) return jsonError(c, 400, 'That item cannot be spent or trashed.');
   if (itemId === HEX_BOX) return jsonError(c, 400, 'Open the Hex Box on the story map.');
   if (isShopApple(itemId)) return jsonError(c, 400, 'Offer the Apple at Metatron’s shop.');
   if (isWorldKey(itemId)) return jsonError(c, 400, 'This key has no unlock yet.');
@@ -203,7 +207,7 @@ api.post('/profile/discard-item', async (c) => {
   const id = context.userId;
   if (!id) return jsonError(c, 401, 'Sign in to trash items');
   const { itemId } = await c.req.json<Partial<UseItemRequest>>();
-  if (!isItemId(itemId)) return jsonError(c, 400, 'Unknown item');
+  if (!isItemId(itemId) || isCapacityUpgrade(getItem(itemId))) return jsonError(c, 400, 'That item cannot be spent or trashed.');
   return c.json<DiscardItemResponse>({ items: await discardPlayerItem(id, itemId) });
 });
 // --- POST /api/profile/album ---
@@ -285,14 +289,14 @@ api.post('/run/start', async (c) => {
     if (!userId) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false });
     const body: unknown = await c.req.json().catch(() => null);
     const day = getCurrentPostDailyKey();
-    const [{ wins, xpStartWins, bonusXp, shopRings }, build, unlocks] = await Promise.all([readPlayerProgress(userId), getBuild(userId), getUnlocks(userId)]);
+    const [{ wins, xpStartWins, bonusXp, shopRings, activeQuestlines }, build, unlocks, bag] = await Promise.all([readPlayerProgress(userId), getBuild(userId), getUnlocks(userId), getItems(userId)]);
     const record = body && typeof body === 'object' ? body as Record<string, unknown> : {};
     const requested = record.bringCards ?? (record.bringCard === undefined ? [] : [record.bringCard]);
-    if (!isCarrySelection(requested)) return jsonError(c, 400, 'Invalid card selection');
+    if (!isCarrySelection(requested) || requested.length > carrySlotsForBag(bag)) return jsonError(c, 400, 'Invalid card selection');
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: VACANT_CITY_BOSSES_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: WORLD_CAPACITY_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
     if (requested.length) return jsonError(c, 400, 'One or more packed cards are unavailable or do not fit this deck. Pick again.');
@@ -336,18 +340,22 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     typeof saved.bonusXp === 'number' && Number.isSafeInteger(saved.bonusXp) ? saved.bonusXp : 0;
   const defeatedSins = saved && typeof saved === 'object' && 'defeatedSins' in saved ? readDefeatedSins(saved.defeatedSins) : [];
   const spoilsFive = saved && typeof saved === 'object' && 'spoilsFive' in saved && saved.spoilsFive === true;
-  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId);
+  const startingTomes = saved && typeof saved === 'object' && 'startingTomes' in saved &&
+    typeof saved.startingTomes === 'number' && Number.isSafeInteger(saved.startingTomes) && saved.startingTomes >= 0 ? saved.startingTomes : undefined;
+  const startingCapacity = saved && typeof saved === 'object' && 'startingCapacity' in saved ? readCapacityTiers(saved.startingCapacity) : undefined;
+  const { state: run, unlocks } = replayForScoreAndUnlocks(day, body.actions, wins, shopRings, effect, cardRules, carried, legacyProgression, conquestVersion, xpStartWins, legacyVigor, bonusXp, defeatedSins, !!spoilsFive, body.runId, startingTomes, startingCapacity);
   if (run.phase.kind === 'fallen' && run.phase.battlefield && run.promisedToGreed) await bankHellCard(userId, body.runId, run.promisedToGreed, testVisit);
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
   const runId = body.runId;
   await recordAppleFinds(userId, [
     ...victoryAppleReceipts(runId, run.goldVictories),
+    ...(!testVisit ? capacityQuestDrops(run) : []),
     ...(run.worldShopPurchases ?? []).map((item, index) => ({ id: runId + ':world-shop:' + index, item })),
     ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
   ]);
   if (testVisit) return { run, testVisit };
   if (saved && typeof saved === 'object' && 'albumReceipts' in saved && isCarrySelection(saved.albumReceipts)) {
-    await retireUsedAlbumUtilities(userId, saved.albumReceipts, run.consumedAlbumUtilitySlots ?? []);
+    await retireUsedAlbumUtilities(userId, saved.albumReceipts, run.consumedAlbumUtilitySlots ?? [], (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);
   }
   await recordUnlocks(userId, unlocks);
   const awards = run.goldVictories.map(({ stop, encounter, battle, waves, pushes, xp, artifactGoldPercent }, index) => ({
@@ -420,7 +428,7 @@ api.post('/run/finish', async (c) => {
     ]);
 
     const deck = !verified.testVisit && bossRecoveryDeck(finalState);
-    const bossRecovery = deck && isBossRecoveryRunId(body.runId) ? await offerBossRecovery(userId, body.runId, deck) : undefined;
+    const bossRecovery = deck && isBossRecoveryRunId(body.runId) ? await offerBossRecovery(userId, body.runId, deck, (finalState.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) : undefined;
     return c.json<FinishRunResponse>({
       ...(bossRecovery && { bossRecovery }),
       ...(finalState.sealedHexCard && { sealedHexCard: finalState.sealedHexCard }),
@@ -436,6 +444,26 @@ api.post('/run/finish', async (c) => {
     console.error('api/run/finish failed', error);
     return jsonError(c, 500, toErrorMessage(error));
   }
+});
+
+api.post('/endless/start', async c => {
+  const { userId } = context;
+  if (!userId) return jsonError(c, 401, 'Sign in to earn Endless rewards.');
+  const input: unknown = await c.req.json().catch(() => null);
+  if (!input || typeof input !== 'object' || !('number' in input) || typeof input.number !== 'number' ||
+      !Number.isSafeInteger(input.number) || input.number < 1) return jsonError(c, 400, 'Invalid Endless draft.');
+  const [progress, build] = await Promise.all([readPlayerProgress(userId), getBuild(userId)]);
+  const { wins, xpStartWins, bonusXp, shopRings } = progress;
+  return c.json(await startEndlessRewards(userId, getCurrentPostDailyKey(), input.number, {
+    wins, xpStartWins, bonusXp, shopRings, rings: trainingRingProgress(), edits: build.character,
+  }));
+});
+
+api.post('/endless/progress', async c => {
+  const { userId } = context;
+  if (!userId) return jsonError(c, 401, 'Sign in to earn Endless rewards.');
+  const earned = await creditEndlessEarnings(userId, await c.req.json().catch(() => null));
+  return earned ? c.json(earned) : jsonError(c, 400, 'Could not verify Endless progress.');
 });
 
 api.post('/run/recovery', async c => {

@@ -22,7 +22,7 @@ const STATS = {
   retainEnergy: ['Energy reserve', ''],
 } as const;
 export type BorrowedStat = keyof typeof STATS;
-export type BorrowedStats = Partial<Record<BorrowedStat, number>>;
+export type BorrowedStats = Partial<Record<BorrowedStat | 'rushPerTurn' | 'movementToll', number>>;
 type Family = BorrowedStat | 'hpFlat' | 'hpPercent' | 'imbue';
 type Benefit = { kind: 'curse' } | { kind: 'stat'; stat: BorrowedStat; amount: number }
   | { kind: 'hp'; amount: number; percent: boolean }

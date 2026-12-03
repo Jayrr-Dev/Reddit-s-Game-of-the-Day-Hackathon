@@ -19,18 +19,19 @@ export type MenuPanelProps = {
   roomy?: boolean;
   hideTitle?: boolean;
   backLabel?: string;
+  inlineBack?: boolean;
 };
 
 // --- COMPONENT ---
 /** Renders the sheet with a title, its content and a close button. */
-export const MenuPanel = ({ title, onClose, children, wide = false, roomy = false, hideTitle = false, backLabel }: MenuPanelProps) => (
+export const MenuPanel = ({ title, onClose, children, wide = false, roomy = false, hideTitle = false, backLabel, inlineBack = false }: MenuPanelProps) => (
   <section
     role="dialog"
     aria-label={title}
     className="run-menu-panel page-menu-panel absolute inset-0 z-40 flex flex-col items-center gap-3 overflow-hidden bg-surface p-4 animate-rise"
-    data-hide-title={hideTitle || undefined}
+    data-hide-title={hideTitle || undefined} data-inline-back={inlineBack || undefined}
   >
-    <MenuBackButton label={backLabel ?? 'Back to main menu'} onClick={onClose} />
+    {!inlineBack && <MenuBackButton label={backLabel ?? 'Back to main menu'} onClick={onClose} />}
     {!hideTitle && <h2 className="page-menu-title font-display text-xl font-black uppercase tracking-widest text-accent">
       {title}
     </h2>}

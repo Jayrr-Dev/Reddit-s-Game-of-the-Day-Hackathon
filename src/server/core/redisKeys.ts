@@ -14,6 +14,8 @@ export const redisKeys = {
   pandoraDailyClaim: (userId: string) => `profile:pandora-daily:v1:${userId}`,
   ringPurchases: (userId: string) => `profile:ring-purchases:v1:${userId}`,
   levelCurveStartWins: (userId: string) => 'progress:v2:xp-start-wins:' + userId,
+  endlessBaseline: (userId: string, runId: string) => `endless:v1:baseline:${userId}:${runId}`,
+  endlessEarnings: (userId: string) => `endless:v1:earnings:${userId}`,
   victories: (userId: string) => `progress:v1:${userId}:wins`,
   runBaseline: (userId: string, day: string, id: string) => `progress:v1:${userId}:${day}:${id}`,
   /** Sorted set: username -> best score for one day. */

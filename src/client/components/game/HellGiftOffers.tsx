@@ -23,7 +23,7 @@ export function previewFor(offer: Offer, standalone = false): Preview {
 
 /** Only explicit costs and removal conditions are marked as drawbacks. */
 export function GiftEffects({ offer, legendaryDrawTrade = false }: { offer: Offer; legendaryDrawTrade?: boolean }) {
-  const trade = "price" in offer;
+  const trade = "price" in offer || ('effect' in offer && offer.effect === 'runRush');
   const conditional = offer.id === "sloth-oath" || offer.id === "lust-blood-toll";
   const parts = trade ? offer.detail.split(/(?<=\.) /, 2)
     : conditional ? offer.detail.split('; ', 2)
@@ -47,7 +47,7 @@ export function GiftObject({ preview }: { preview: Preview }) {
         : <span className="sin-artifact-icon" style={{ color: preview.offer.color }}><HellGiftSeal gift={preview.gift} /></span>}
       <div>
         <strong>{preview.curse ? preview.offer.name : hellGiftArt[preview.gift][0]}</strong>
-        <p>{preview.curse ? 'Curse' : preview.item ? preview.item.rarity + ' Artifact' : 'Artifact'}</p>
+        <p>{preview.curse ? 'Curse' : preview.item ? preview.item.rarity + ' Artifact' : 'rarity' in preview.offer ? preview.offer.rarity + ' Artifact' : 'Artifact'}</p>
         {preview.item ? <EquipmentRules id={preview.item.id} sectioned /> : <GiftEffects offer={preview.offer} />}
       </div>
     </div>;

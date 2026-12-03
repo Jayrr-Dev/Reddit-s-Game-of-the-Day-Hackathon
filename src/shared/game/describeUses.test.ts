@@ -18,9 +18,9 @@ void test('Uses tooltip matches one-use potions, three-use potions, and spent us
   assert.equal(describeCardUse('healingPotion')?.label, 'Uses');
   assert.match(describeCardUse('healingPotion')?.description ?? '', /Destroy after use/);
   assert.match(describeCardUse('healingPotion')?.description ?? '', /\*\*1\*\* play left/);
-  assert.ok(describeCard('rushPotion').includes('Uses 3/3'));
+  assert.ok(describeCard('rushPotion').some(line => line.includes('Uses 3/3')));
   assert.match(describeCardUse('rushPotion')?.description ?? '', /\*\*3\*\* plays left/);
-  assert.ok(describeCard('rushPotion', undefined, undefined, 1).includes('Uses 2/3'));
+  assert.ok(describeCard('rushPotion', undefined, undefined, 1).some(line => line.includes('Uses 2/3')));
   assert.match(describeCardUse('rushPotion', 1)?.description ?? '', /\*\*2\*\* plays left/);
   assert.match(describeCardUse('rushPotion', 2)?.description ?? '', /\*\*1\*\* play left/);
   assert.equal(describeCardUse('arcaneBolt'), null);

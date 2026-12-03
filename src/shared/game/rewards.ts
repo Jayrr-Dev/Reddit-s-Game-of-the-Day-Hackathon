@@ -65,6 +65,18 @@ export const STORY_PREVIEW_CARD_ODDS: Readonly<Record<StoryRewardSource, Readonl
   elite: { common: 45, uncommon: 35, rare: 13, epic: 5, legendary: 2 },
   champion: { common: 0, uncommon: 0, rare: 55, epic: 30, legendary: 15 },
 };
+/** Move some Common/Uncommon weight into each higher rarity as Story progresses. */
+export function regionalStoryRewardOdds(source: StoryRewardSource, regionIndex: number) {
+  const base = STORY_PREVIEW_CARD_ODDS[source];
+  const steps = Math.max(0, Math.min(8, regionIndex));
+  const lowerTotal = base.common + base.uncommon;
+  if (!steps || !lowerTotal) return base;
+  const rare = 1.5 * steps, epic = .75 * steps, legendary = .5 * steps;
+  const scale = 1 - (rare + epic + legendary) / lowerTotal;
+  return { common: base.common * scale, uncommon: base.uncommon * scale,
+    rare: base.rare + rare, epic: base.epic + epic, legendary: base.legendary + legendary };
+}
+
 const REWARD_RARITIES: readonly RewardRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
 // --- SKILL TREE ODDS ---
@@ -199,6 +211,8 @@ type StoryPreviewOptions = {
   legendaryPoints?: number;
   classMatch?: StarterName | undefined;
   omitImbues?: boolean;
+  guaranteeDamage?: boolean;
+  regionalRarity?: boolean;
 };
 
 export const isStorySpoilsImbue = (id: CardId): boolean => getCard(id).type === 'imbue' || decksetOwnerOf(id) === 'imbueSet';
@@ -276,18 +290,18 @@ export function rollStoryPreviewOffers(
   seed: RngState,
   source: StoryRewardSource,
   campaignRegion: number,
-  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount, legendaryPoints = 0, classMatch, omitImbues = false }: StoryPreviewOptions = {}
+  { exclude = [], starter, skillPicks = [], deck = [], isUnique = isUniqueCard, specialImbues = false, offerCount, legendaryPoints = 0, classMatch, omitImbues = false, guaranteeDamage = false, regionalRarity = false }: StoryPreviewOptions = {}
 ): CardId[] {
-  const odds = STORY_PREVIEW_CARD_ODDS[source];
+  const odds = regionalRarity ? regionalStoryRewardOdds(source, campaignRegion) : STORY_PREVIEW_CARD_ODDS[source];
   const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
   const tiers = REWARD_RARITIES.filter(rarity => odds[rarity] > 0).map(rarity => ({
     rarity,
     available: cardsOfRarity(rarity).filter(id =>
       !blocked.has(id) && (CAMPAIGN_CARD_REGIONS[id] ?? -1) <= campaignRegion &&
       (!omitImbues || !isStorySpoilsImbue(id)) &&
-    (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id))
-    ),
+      (!specialImbues || getCard(id).type !== 'imbue' || STORY_PREVIEW_DECKSET_CARD_IDS.includes(id))),
   }));
+  const damagePool = guaranteeDamage ? tiers.flatMap(tier => tier.available.filter(isStoryDamageCard)) : [];
   const offers: CardId[] = [];
   let current = seed;
   for (let slot = 0; slot < (offerCount ?? OFFER_SIZE); slot += 1) {
@@ -306,5 +320,29 @@ export function rollStoryPreviewOffers(
     tier.available = tier.available.filter(card => card !== id);
     current = afterCard;
   }
-  return reserveStoryClassCard(offers, current, campaignRegion, blocked, classMatch, skillPicks, specialImbues, omitImbues);
+  reserveStoryClassCard(offers, current, campaignRegion, blocked, classMatch, skillPicks, specialImbues, omitImbues);
+  if (damagePool.length && offers.length && !offers.some(isStoryDamageCard)) {
+    const classCount = classMatch ? offers.filter(card => matchesStoryRewardClass(card, classMatch)).length : 0;
+    const preservesClass = (id: CardId, replaced: CardId) => !classMatch || classCount !== 1 ||
+      !matchesStoryRewardClass(replaced, classMatch) || matchesStoryRewardClass(id, classMatch);
+    const fresh = damagePool.filter(id => !offers.includes(id));
+    // Prefer the exact rolled rarity without removing the sole class option.
+    const eligible = offers.map(card => fresh.filter(id => preservesClass(id, card)));
+    const sameRarity = offers.map((card, slot) => eligible[slot]!.filter(id => getCard(id).rarity === getCard(card).rarity));
+    const exact = sameRarity.findLastIndex(pool => pool.length > 0);
+    const slot = exact >= 0 ? exact : eligible.findLastIndex(pool => pool.length > 0);
+    if (slot >= 0) {
+      const pool = exact >= 0 ? sameRarity[slot]! : eligible[slot]!;
+      const wanted = REWARD_RARITIES.indexOf(getCard(offers[slot]!).rarity as RewardRarity);
+      const distance = (id: CardId) => Math.abs(REWARD_RARITIES.indexOf(getCard(id).rarity as RewardRarity) - wanted);
+      const closest = Math.min(...pool.map(distance));
+      offers[slot] = pickCard(current, pool.filter(id => distance(id) === closest),
+        id => offerWeight(id, classMatch ? undefined : starter, skillPicks, campaignRegion))[0];
+    }
+  }
+  return offers;
 }
+
+/** Damage options must actually hit, not merely apply a damaging affliction. */
+export const isStoryDamageCard = (id: CardId): boolean =>
+  getCard(id).effects.some(effect => effect.kind === 'damage' && effect.amount > 0);

@@ -2532,13 +2532,26 @@ textarea,
 .status-aura[data-state='primed'] .status-aura-rest {
   opacity: 0.6;
 }
-.hex-aura-burst {
-  color: var(--color-blood);
-  animation: hex-aura-burst 520ms ease-out both;
+.text-hex .status-aura[data-state='primed'] .status-aura-rest {
+  opacity: 0.1;
 }
-@keyframes hex-aura-burst {
-  0%, 30% { opacity: 1; }
+.hex-application-flash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54.6%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  color: var(--color-blood);
+  overflow: visible;
+  animation: hex-application-flash 500ms ease-out both;
+}
+@keyframes hex-application-flash {
+  0%, 22% { opacity: .95; }
   100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hex-application-flash { display: none; }
 }
 .status-aura-spin {
   animation: status-aura-spin 9s linear infinite;
@@ -3513,6 +3526,7 @@ textarea,
   pointer-events: none;
 }
 .results-layout.endless-menu, .lesson-book, .page-menu-panel[data-hide-title] { padding-top: 58px; }
+.page-menu-panel[data-inline-back] { padding-top: .7rem; }
 .page-menu-title, .starter-header { padding-inline: 3.2rem; text-align: center; }
 .endless-menu .results-actions { width: min(100%, 205px); grid-template-columns: minmax(0, 1fr); }
 .results-layout header h1 { color:#e7bf78; font: bold 20px/1.2 var(--font-display); }
@@ -3882,8 +3896,8 @@ textarea,
 }
 .carry-bag-icon { width: 1.45rem; height: 1.45rem; }
 .carry-bag-dialog .carry-bag-cards {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: .45rem .15rem;
-  align-content: start; min-height: 7.45rem; max-height: 42dvh; overflow: auto;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem .15rem;
+  align-content: start; min-height: 7.45rem; max-height: min(8.85rem, 42dvh); overflow: auto;
   list-style: none; margin: 0; padding: .88rem .27rem .25rem;
 }
 .carry-bag-card { display: grid; grid-template-rows: auto 1fr; justify-items: center; align-items: start; gap: .18rem; }

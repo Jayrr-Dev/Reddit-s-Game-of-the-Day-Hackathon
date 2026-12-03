@@ -35,7 +35,7 @@ export function QuestLibrary() {
   return <section className="dev-quest-library" aria-label="Quest library">
     <header>
       <h2>Quest Library</h2>
-      <p>{isMetatron ? 'Metatron’s two Apple quests are active in Story. This admin preview shows the hidden rewards.' : 'Red Trail is active in new Story runs. The other Sin questlines are drafts.'}</p>
+      <p>{isMetatron ? 'Metatron’s two Apple quests are active in Story. This admin preview shows the hidden rewards.' : 'Red Trail and What They Have are active in new Story runs. The remaining Sin questlines are drafts.'}</p>
     </header>
     {isMetatron ? <details className="dev-quest-rules" open>
       <summary>Metatron’s quest rules</summary>
@@ -50,7 +50,7 @@ export function QuestLibrary() {
         <li>Objectives count after acceptance, unless the requirement explicitly measures progress already made. Claim the Epic before the Legendary quest can unlock.</li>
         <li>The next Shop after completion guarantees a visit from the assigning Sin. The guest can hand over the reward without changing that Shop’s stock. The previous Lord of Wrath is a guest, not a merchant.</li>
         <li>If several rewards are ready, resolve the oldest first, one per Shop visit. Rewards are unique quest cards, not ordinary shop stock, loot, or draft picks.</li>
-        <li>These thresholds are for one Story run. Gold means unspent run Gold, and the campaign has nine region bosses.</li>
+        <li>Gold means unspent run Gold. Envy counts Tomes in the account inventory, including Tomes purchased in this run. The campaign has nine region bosses.</li>
       </ul>
     </details>}
     <nav className="dev-quest-sins" aria-label="Choose a quest giver">

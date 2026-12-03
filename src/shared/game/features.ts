@@ -16,6 +16,8 @@ export const FEATURES = {
    * printed or offered). On for the playtest (Sam, 2026-11-24).
    */
   threeRowField: true,
+  /** Show the keyword badge cloud on deckset previews in Illusion Training. */
+  decksetKeywordBadges: false,
 };
 
 // --- RUNTIME FLAGS ---

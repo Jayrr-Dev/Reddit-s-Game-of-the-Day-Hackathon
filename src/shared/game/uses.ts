@@ -23,6 +23,14 @@ export const usesOf = (cardId: CardId, bonusUses = 0, equipmentUses = 0): number
 export const usesSpentOn = (usesSpent: UsesSpent, cardId: CardId): number =>
   usesSpent[cardId] ?? 0;
 
+/** These limited-use cards run out across the whole run, not just a fight. */
+export const hasRunUses = (id: CardId): boolean => id === 'finalMatch';
+
+export function runUsesSpent(spent: UsesSpent): UsesSpent {
+  const matchbox = spent.finalMatch;
+  return matchbox ? { finalMatch: matchbox } : {};
+}
+
 // --- SPENDING ---
 /**
  * Counts one play of `cardId`. Its last use removes it from the fight, and the count

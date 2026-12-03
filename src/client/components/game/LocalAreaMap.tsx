@@ -12,6 +12,9 @@ import { Glyph } from '../ui/Glyph';
 import { ItemInfoPopover } from '../ui/ItemInfoPopover';
 import { getHero } from '../../../shared/game/heroes';
 import { HeroFigure } from './combat/HeroFigure';
+import { FIGURE_BOUNDS } from '../../content/figureBounds';
+import { BODY_HEIGHT, BODY_WIDTH } from '../../lib/heroFigure';
+import { drawSizeOf } from '../../content/heroLooks';
 import { regionalSpriteOf } from '../../content/regionalSprites';
 import geonosisMapArt from '../../assets/heroes/grandangel-geonosis.webp';
 import cambielMapArt from '../../assets/heroes/grandangel-cambiel.webp';
@@ -244,10 +247,19 @@ function cityBossSprite(battle: AreaBattle | undefined) {
   if (!id) return undefined;
   const sprite = id === 'grandangelCambiel' ? cambielMapArt
     : id === 'grandangelGeonosis' ? geonosisMapArt : regionalSpriteOf(id);
+  const bounds = FIGURE_BOUNDS[id];
+  const size = bounds?.size ?? drawSizeOf({ heroId: id });
+  const width = BODY_WIDTH[size];
+  const fittedFigure = bounds ? <span style={{
+    inset: '50% auto auto 50%',
+    width: 'auto',
+    aspectRatio: width / BODY_HEIGHT,
+    transform: `translate(${-100 * (bounds.x + bounds.width / 2) / width}%, ${-100 * (bounds.y + bounds.height / 2) / BODY_HEIGHT}%)`,
+  }}><HeroFigure heroId={id} size={size} /></span> : <HeroFigure heroId={id} size={size} />;
   return <span className="atlas-city-boss-sprite" data-city-boss={id} aria-hidden="true">
     {id === 'twinAxeKnight'
       ? <ProgressiveImg src={khanMapArt} alt="" width={450} height={300} draggable={false} />
-      : sprite ? <img src={sprite} alt="" draggable={false} /> : <HeroFigure heroId={id} size={getHero(id).size} />}
+      : sprite ? <img src={sprite} alt="" draggable={false} /> : fittedFigure}
   </span>;
 }
 

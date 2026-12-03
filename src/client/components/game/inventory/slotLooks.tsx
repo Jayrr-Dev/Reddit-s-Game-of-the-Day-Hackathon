@@ -9,10 +9,9 @@ import { carrySourceLabel } from '../../../../shared/game/carryCards';
 import { describeCard } from '../../../../shared/game/describe';
 import { CardView } from '../CardView';
 import type { InventorySlot } from '../../../../shared/game/inventory';
-import { getItem, isShopApple, isWorldKey } from '../../../../shared/game/items';
-import { ShopAppleIcon } from '../menu/ShopAppleIcon';
+import { isCapacityUpgrade } from '../../../../shared/game/capacityUpgrades';
+import { getItem } from '../../../../shared/game/items';
 import { WorldItemArt } from '../WorldItemArt';
-import { Glyph } from '../../ui/Glyph';
 import { JewelryIcon } from '../jewelry';
 import { itemBonusSummary } from '../jewelryCopy';
 import { JewelryInfo } from '../JewelryInfo';
@@ -37,15 +36,13 @@ export const slotLook = (slot: InventorySlot): SlotLook => {
         subtitle: 'Card · ' + carrySourceLabel(slot.source),
         details: <>
           <ul className="inv-card-rules">{describeCard(slot.cardId).map(line => <li key={line}>{line.replace(/\*\*/g, '')}</li>)}</ul>
-          <p className="cs-item-lore">Use Bring a Card before starting a story run. The original stays in your backpack.</p>
+          <p className="cs-item-lore">Use Bring a Card before starting a story run. Permanently Destroyed cards are lost from your collection.</p>
         </>,
       };
     case 'item':
       return {
-        icon: isShopApple(slot.id)
-          ? <ShopAppleIcon item={slot.id} className="inv-glyph" />
-          : isWorldKey(slot.id) ? <WorldItemArt item={getItem(slot.id)} className="inv-glyph" /> : <Glyph name={slot.icon} className="inv-glyph" />,
-        subtitle: `Consumable · ${slot.quantity} owned`,
+        icon: <WorldItemArt item={getItem(slot.id)} className="inv-glyph" />,
+        subtitle: isCapacityUpgrade(getItem(slot.id)) ? 'Permanent upgrade' : `Consumable · ${slot.quantity} owned`,
         details: <p className="cs-item-lore">{slot.description}</p>,
       };
     case 'jewelry':

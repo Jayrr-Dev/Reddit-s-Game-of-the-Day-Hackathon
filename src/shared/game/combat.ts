@@ -139,7 +139,7 @@ import { isLongRangeOn } from './features.ts';
 import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_JUDGMENT_HP, MIKHAEL_JUDGMENT_PULSES, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE, type HeroId } from './heroes.ts';
 // A cycle (movement.ts reads combatOutcome) is safe: both sides only
 // call each other inside functions, never while loading.
-import { empowerMomentum, grantMomentum, hasRoomFor, moveFree, moveFromCard } from './movement.ts';
+import { empowerMomentum, grantMomentum, hasRoomFor, moveFree, moveFromCard, spendRush } from './movement.ts';
 import {
   addToHand,
   cardHasKeyword,
@@ -209,7 +209,7 @@ import type {
   TimedBuff,
   UsesSpent,
 } from './types.ts';
-import { spendUse } from './uses.ts';
+import { hasRunUses, runUsesSpent, spendUse } from './uses.ts';
 import { mergeWorldCurseStats, worldCurseRules } from './worldCurses.ts';
 import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 
@@ -219,6 +219,7 @@ export type CombatSetup = {
   trainingSniper?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
   regionalMoveRegion?: number;
+  mountedTactics?: true;
   campaignRules?: boolean;
   legacyInquisitor?: boolean;
   legacyFormation?: boolean;
@@ -280,7 +281,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   const copies = setup.copyImbues ?? (setup.albumUtilitySlots || (!setup.legacyCombatSkills && setup.deck.some(id => getCard(id).repeatAfterPlay)) || equipmentValue(setup.equipment, 'uses') ? {} : undefined);
   const equipmentUsesCopy = equipmentValue(setup.equipment, 'uses') ? setup.deck.findIndex(id => {
     const card = getCard(id);
-    return (card.uses ?? 0) >= 2 && card.keywords.includes('exhaust') && !card.keywords.includes('unique') && !card.keywords.includes('remove');
+    return !hasRunUses(id) && (card.uses ?? 0) >= 2 && card.keywords.includes('exhaust') && !card.keywords.includes('unique') && !card.keywords.includes('remove');
   }) : -1;
   const equipmentUsesCard = setup.deck[equipmentUsesCopy];
   const rules = worldCurseRules(setup.pandoraEffect);
@@ -298,7 +299,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation
     ),
@@ -309,7 +310,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     discardPile: [],
     removedPile: [],
     exhausted: [],
-    usesSpent: setup.legacyCombatSkills ? setup.usesSpent ?? {} : {},
+    usesSpent: setup.legacyCombatSkills ? setup.usesSpent ?? {} : runUsesSpent(setup.usesSpent ?? {}),
     handImbues: [],
     stowedImbues: [],
     ...(copies && { copies: { hand: [], draw: order, discard: [], destroyed: [], gifts: copies } }),
@@ -365,7 +366,8 @@ const canMakeMove = (
   heroMove.effects.every((effect) => {
     const charge = heroMove.effects.find(part => part.kind === 'advanceSelf');
     if (effect.kind === 'advanceSelf') {
-      if (unit.row === 'front') return isAloft(unit) && unit.statuses.pin <= 0;
+      if (unit.row === 'front') return !!effect.mountedCharge || (isAloft(unit) && unit.statuses.pin <= 0);
+      if (effect.mountedCharge && isAloft(unit) && !isPinned(unit)) return true;
       return advanceHeroBy(heroes, withAloft(unit, 0), effect.lines).some(foe => foe.uid === unit.uid && foe.row === 'front');
     }
     if (charge && effect.kind === 'attack' && effect.type === 'melee') return true;
@@ -407,7 +409,7 @@ const plannedHeroMoveInFormation = (
   const activeMoves = isRegional && unit.row === 'front' && !isAloft(unit)
     ? moves.map(move => move.effects.some(effect => effect.kind === 'advanceSelf') &&
         move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee')
-      ? { ...move, effects: move.effects.filter(effect => effect.kind !== 'advanceSelf') } : move)
+      ? { ...move, effects: move.effects.filter(effect => effect.kind !== 'advanceSelf' || effect.mountedCharge) } : move)
     : moves;
   let scheduledIndex = unit.moveIndex;
   while ((!unit.finalJudgmentCast && moves[scheduledIndex % moves.length]?.name === MIKHAEL_FINAL_JUDGMENT) ||
@@ -590,7 +592,7 @@ export const heroAttackOf = (
   debuffBonus = 0
 ): { type: HeroAttackType; perHit: number; original: number } => {
   const perHit = attackDamage(
-    scaleByMight(effect.amount, unit.might), unit, effect.type === 'melee' && unit.statuses.might > 0 ? 'melee' : undefined, false, 1, undefined, effect.damageKind ? undefined : effect.element, debuffBonus
+    scaleByMight(effect.amount, unit.might), unit, effect.type === 'melee' && (unit.statuses.might > 0 || unit.statuses.momentum > 0) ? 'melee' : undefined, false, 1, undefined, effect.damageKind ? undefined : effect.element, debuffBonus
   );
   const isLongRange = effect.type === 'range' && rowDepth(unit.row) > 0;
   const { original, amount } = heroOutput(unit, isLongRange ? longRangeHit(perHit) : perHit);
@@ -753,12 +755,22 @@ function equipmentChoirEligible(state: CombatState, card: CardDef): boolean {
     !card.effects.some(effect => ['damage','frost','shock','poison','hex','bleed','reap'].includes(effect.kind)) && equipmentReady(state, 'choir');
 }
 
-export const handCardCost = (state: CombatState, index: number): number => {
+const handCardCostBeforeRush = (state: CombatState, index: number): number => {
   const cardId = state.hand[index];
   if (cardId === undefined) return 0;
-  return imbuedEnergyCost(cardCost(cardId, state.killsThisTurn ?? 0, state.followUpReady, state.player.legacyCombatSkills), imbuesAt(state, index)) + fatigueAt(state, index) + (equipmentChoirEligible(state, getCard(cardId)) ? 1 : 0);
+  const movementToll = getCard(cardId).type === 'movement' ? state.player.borrowedStats?.movementToll ?? 0 : 0;
+  return movementToll + imbuedEnergyCost(cardCost(cardId, state.killsThisTurn ?? 0, state.followUpReady, state.player.legacyCombatSkills), imbuesAt(state, index)) + fatigueAt(state, index) + (equipmentChoirEligible(state, getCard(cardId)) ? 1 : 0);
 };
 
+
+export const handCardUsesRush = (state: CombatState, index: number): boolean => {
+  const id = state.hand[index];
+  return !state.trainingInfiniteEnergy && state.player.statuses.rush > 0 &&
+    id !== undefined && getCard(id).type === 'movement' && handCardCostBeforeRush(state, index) > 0;
+};
+
+export const handCardCost = (state: CombatState, index: number): number =>
+  handCardUsesRush(state, index) ? 0 : handCardCostBeforeRush(state, index);
 
 /**
  * FATIGUE ALL N: once the new hand is drawn, every card in it (only
@@ -1840,10 +1852,11 @@ const payForCard = (state: CombatState, handIndex: number, resolvingNow = true):
       .some(effect => effect.kind === 'damage' || effect.kind === 'reap');
   const hpCost = cardId === undefined ? 0 : cardHpPayment(getCard(cardId), state.player.maxHp) + (state.equipmentAutomatic ? 0 : equipmentValue(state.player.equipment, 'bloodToll'));
   const paid = hpCost > 0 ? { ...loseHp(state.player, hpCost), hpPaid: (state.player.hpPaid ?? 0) + hpCost } : state.player;
-  const player = attacking && resolvingNow ? revealCloak(paid) : paid;
+  const rushed = handCardUsesRush(state, handIndex) ? spendRush(paid) : paid;
+  const player = attacking && resolvingNow ? revealCloak(rushed) : rushed;
   const equipmentPaid = cardId !== undefined && equipmentChoirEligible(state, getCard(cardId)) ? spendEquipmentRule(state, 'choir') : state;
   const copy = state.copies?.hand[handIndex];
-  const albumSlot = copy === undefined ? undefined : state.albumUtilitySlots?.[copy];
+  const albumSlot = copy === undefined || cardId === undefined || getCard(cardId).type !== 'utility' ? undefined : state.albumUtilitySlots?.[copy];
   const used = state.consumedAlbumUtilitySlots ?? [];
   return removeFromHand({ ...recordEquipmentPlay(equipmentPaid),
     ...(albumSlot !== undefined && !used.includes(albumSlot) && { consumedAlbumUtilitySlots: [...used, albumSlot] }), equipmentResolvingManual: !state.equipmentAutomatic, equipmentPaidEnergy: cost, equipmentRepeatPlay: cardId !== undefined && (state.repeatsSpent?.[repeatKey(cardId, state.copies?.hand[handIndex])] ?? 0) > 0, player, energy: state.energy - cost, ...(cardId === 'followUp' && { followUpReady: false }) }, handIndex);
@@ -2120,8 +2133,8 @@ const cardBeats = (
   const attack = cardDef.effects.some(effect => (effect.kind === 'damage' || effect.kind === 'reap' || effect.kind === 'random') && !isSelfEffect(effect));
   const march = attack && flags?.movedTurn === opening.turn && flags?.marchTurn !== opening.turn ? world?.marchPercent ?? 0 : 0;
   const firstAttack = attack && !flags?.attacked ? world?.firstAttackPercent ?? 0 : 0;
-  const worldAttackPercent = march + firstAttack;
-  if (worldAttackPercent) opening = { ...opening, worldCurseFlags: { ...flags, ...(march && { marchTurn: opening.turn }), ...(firstAttack && { attacked: true as const }) } };
+  const worldAttackPercent = march + firstAttack + (opening.player.shrineDamagePercent ?? 0);
+  if (march || firstAttack) opening = { ...opening, worldCurseFlags: { ...flags, ...(march && { marchTurn: opening.turn }), ...(firstAttack && { attacked: true as const }) } };
   const bonus = cardDef.momentumBonus && hasMomentumFor(opening.player, cardDef.type) ? cardDef.momentumBonus : undefined;
   const effects = bonus ? [...equipment.effects, bonus] : equipment.effects;
   // Imbued damage joins the card's own Damage; the rest proc per hit.
@@ -2641,7 +2654,7 @@ const pileThePlayed = (
   const usesSpent = enhancedCopy ? state.usesSpent : nextUses;
   const isImbue = imbueEffectOf(cardId) !== undefined;
   const legacyConsumable = state.player.legacyCombatSkills && !getCard(cardId).fixedUses;
-  const destroyed = (isExhausted && legacyConsumable) || (state.copies !== undefined && isImbue);
+  const destroyed = (isExhausted && (legacyConsumable || hasRunUses(cardId))) || (state.copies !== undefined && isImbue);
   const isRemoved = isExhausted || cardHasKeyword(cardId, imbues, 'remove') || isImbue;
   const spent = {
     ...state,
@@ -3414,9 +3427,16 @@ const applyHeroEffect = (
     case 'soar':
       return updateHeroes(state, [actor.uid], (unit) => withAloft(unit, ALOFT_HORIZON_LEVEL));
     case 'advanceSelf': {
-      if (actor.row === 'front') return state;
+      const withMomentum = (next: CombatState) => {
+        const unit = next.heroes.find(hero => hero.uid === actor.uid);
+        if (!effect.mountedCharge || !unit || isDefeated(unit) || isPinned(actor) ||
+            (actor.row !== 'front' && actor.row === unit.row && !isAloft(actor))) return next;
+        const stacks = unit.statuses.momentum > 0 ? 2 : 1;
+        return updateHeroes(next, [unit.uid], hero => ({ ...addStatus(hero, 'momentum', stacks - hero.statuses.momentum), stackedMomentum: stacks }));
+      };
+      if (actor.row === 'front') return withMomentum(state);
       if (!state.fieldObjects?.some(object => isTrap(object.kind))) {
-        return { ...state, heroes: moveAroundFieldObjects(state, field => advanceHeroBy(field, withAloft(actor, 0), effect.lines)) };
+        return withMomentum({ ...state, heroes: moveAroundFieldObjects(state, field => advanceHeroBy(field, withAloft(actor, 0), effect.lines)) });
       }
       let current = state;
       for (let step = 0; step < effect.lines; step++) {
@@ -3425,7 +3445,7 @@ const applyHeroEffect = (
         const heroes = moveAroundFieldObjects(current, field => advanceHeroBy(field, withAloft(unit, 0), 1));
         current = triggerEnteredTraps(current, { ...current, heroes });
       }
-      return current;
+      return withMomentum(current);
     }
     case 'retreatSelf': {
       const heroes = moveAroundFieldObjects(state, field => retreatHeroToMidline(field, actor.uid));
@@ -3745,7 +3765,9 @@ const heroActs = (
   const isDiving = planned !== null && isAloft(actor) && !effects.some(effect => effect.kind === 'heavenGates' || effect.kind === 'raptureWindup');
   const settled = updateHeroes({ ...acted, player: afterBleed }, [uid], (unit) => {
     // FROST AND SHOCK RUN AFTER EVERY ACTION, UPKEEP AFTER THE LAST ONE
-    const landed = afterAction(isDiving ? withAloft(unit, 0) : unit);
+    const moved = isDiving ? withAloft(unit, 0) : unit;
+    const usedMomentum = moved.mountedTactics && moved.statuses.momentum > 0 && effects.some(effect => effect.kind === 'attack' && effect.type === 'melee');
+    const landed = afterAction(usedMomentum ? { ...moved, stackedMomentum: undefined, statuses: { ...moved.statuses, momentum: 0 } } : moved);
     const updated: HeroUnit = {
       ...(isLast ? endOfTurnUpkeep(landed) : landed),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
@@ -3898,7 +3920,8 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
     killsThisTurn: 0,
     followUpReady: false,
   };
-  const opened = flushEquipmentDraw(openedRaw);
+  const rush = openedRaw.player.borrowedStats?.rushPerTurn ?? 0;
+  const opened = flushEquipmentDraw(rush ? { ...openedRaw, player: addStatus(openedRaw.player, 'rush', rush) } : openedRaw);
   const { pendingFieldSupply, ...withoutSupply } = opened;
   const energized = gainEnergy(pendingFieldSupply ? withoutSupply : opened, startingEnergy + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingEnergy') : 0) + (opening?.openingEnergy ?? 0) + (pendingFieldSupply?.energy ?? 0), maxEnergy, startingEnergy);
   const queuedFatigue = energized.player.statuses.fatigue;

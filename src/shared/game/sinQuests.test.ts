@@ -87,24 +87,24 @@ void test('Wraith Ender is a 5-Energy Legendary Blunt quest reward', () => {
   assert.equal(card.type, 'melee');
   assert.equal(card.edge, 'blunt');
   assert.equal(card.cost, 5);
-  assert.deepEqual(describeCard('sinWrathLegendary'), ['Damage 60', 'Burn ALL 10', 'Knockback 2', 'Frontline']);
+  assert.deepEqual(describeCard('sinWrathLegendary'), ['Damage 30', 'Burn ALL 10', 'Knockback 2']);
   assert.deepEqual(card.effects, [
-    { kind: 'damage', amount: 60, hits: 1, target: 'all' },
+    { kind: 'damage', amount: 30, hits: 1, target: 'one' },
     { kind: 'burn', amount: 10, target: 'all' },
     { kind: 'push', rows: 2, target: 'all' },
   ]);
 });
 
-void test('Wraith Ender knocks back the front and preserves its all-enemy Burn', () => {
-  const base = startCombat({ hp: 100, maxHp: 100, deck: ['sinWrathLegendary'], heroIds: ['squire', 'archer'], seed: 5, might: 1 });
+void test('Wraith Ender strikes one frontline enemy and burns every enemy and knocks back the frontline', () => {
+  const base = startCombat({ hp: 100, maxHp: 100, deck: ['sinWrathLegendary'], heroIds: ['squire', 'squire', 'archer'], seed: 5, might: 1 });
   const heroes = base.heroes.map((hero, i) => ({
-    ...hero, hp: 250, maxHp: 250, guard: 0, row: i === 0 ? 'front' as const : 'horizon' as const, col: i,
+    ...hero, hp: 250, maxHp: 250, guard: 0, row: i < 2 ? 'front' as const : 'horizon' as const, col: i,
   }));
   const cast = playCard({ ...base, energy: 5, hand: ['sinWrathLegendary'], heroes }, 0, heroes[0]!.uid);
-  assert.equal(cast.heroes[0]?.row, 'horizon');
-  assert.equal(cast.heroes[0]?.statuses.burn, 10);
-  assert.equal(cast.heroes[1]?.row, 'horizon');
-  assert.equal(cast.heroes[1]?.statuses.burn, 10);
+  // Existing Knockback damage bonus adds 15 to the 30-point direct hit.
+  assert.deepEqual(cast.heroes.map(hero => 250 - hero.hp - (hero.burnDamageTaken ?? 0)), [45, 0, 0]);
+  assert.deepEqual(cast.heroes.map(hero => hero.row), ['horizon', 'horizon', 'horizon']);
+  assert.ok(cast.heroes.every(hero => hero.statuses.burn === 10));
 });
 
 void test('Scarlet Promise reapplies its board-wide Bleed with Lasting 3', () => {

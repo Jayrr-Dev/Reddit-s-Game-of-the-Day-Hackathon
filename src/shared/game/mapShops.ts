@@ -1,6 +1,6 @@
 import { areaBranches, type AreaBranchSeed } from './areaBranches.ts';
 import { areaTerrain, areaVisitCount, type AreaMapNode } from './areaMap.ts';
-import { areaRoomEvent, type AreaBattle, type AreaSite } from './conquestAreas.ts';
+import { ROAMING_SLOTH_CONQUEST_VERSION, areaRoomEvent, type AreaBattle, type AreaSite } from './conquestAreas.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { MAP_VISITS_CONQUEST_VERSION } from './mapVisits.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
@@ -70,5 +70,6 @@ export function bonusShop(site: AreaSite, battles: readonly AreaBattle[], seed: 
 
 const MERCHANTS = ['greed', 'sloth', 'envy', 'lust', 'pride', 'gluttony'] as const;
 export function mapSinMerchant(seed: AreaBranchSeed, site: AreaSite, battle: number, room: number) {
-  return pickOne(stopSeed(seed.dailyKey, 'map-merchant:' + seed.attempt + ':' + site.name + ':' + battle + ':' + room, seed.stop), MERCHANTS)[0];
+  return pickOne(stopSeed(seed.dailyKey, 'map-merchant:' + seed.attempt + ':' + site.name + ':' + battle + ':' + room, seed.stop),
+    (seed.version ?? 0) >= ROAMING_SLOTH_CONQUEST_VERSION ? MERCHANTS.filter(merchant => merchant !== 'sloth') : MERCHANTS)[0];
 }

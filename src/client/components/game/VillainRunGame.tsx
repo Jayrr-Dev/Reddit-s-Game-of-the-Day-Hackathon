@@ -35,6 +35,11 @@ import { OfferView } from './OfferView';
 import { routeLocation } from './routeLocation';
 import { GreedBargain } from './GreedBargain';
 import { SinCurio } from './SinCurio';
+import { CapacityQuestScene, ShrineVisitScene } from './CapacityQuestScene';
+import { capacityQuestVisit } from '../../../shared/game/capacityQuests';
+import { shrineChoiceVisit } from '../../../shared/game/shrineBlessing';
+import { EnvyQuestScene } from './EnvyQuestScene';
+import { envyQuestVisit } from '../../../shared/game/envyQuest';
 import { RedTrailScene } from './RedTrailScene';
 import { redTrailVisit } from '../../../shared/game/redTrail';
 import { getCard } from '../../../shared/game/cards';
@@ -74,6 +79,7 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 /** The body for the current phase. */
 const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, respiteActive }: VillainRunGameProps & { mapToolbar?: HTMLElement | null; respiteActive?: boolean }) => {
   const { phase } = run;
+  const [envyReveal, setEnvyReveal] = useState(false);
   const [redTrailReveal, setRedTrailReveal] = useState(false);
   const musicContinuity = useMemo(() => createBattleMusicContinuity(), [run.attempt, run.stop, run.area?.battle]);
 
@@ -86,6 +92,18 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
         onAction({ type: 'redTrailVisit', accept });
       }} />;
   }
+  const envyVisit = envyQuestVisit(run);
+  if (envyVisit || (envyReveal && run.envyQuest?.completed && (phase.kind === 'rest-site' || phase.kind === 'sin-curio'))) {
+    return <EnvyQuestScene stage={envyVisit?.kind ?? 'reward'}
+      onChoose={accept => {
+        if (!envyVisit) return setEnvyReveal(false);
+        if (accept && envyVisit.kind === 'turnIn') setEnvyReveal(true);
+        onAction({ type: 'envyQuestVisit', accept });
+      }} />;
+  }
+  if (shrineChoiceVisit(run)) return <ShrineVisitScene onChoose={choice => onAction({ type: 'shrineChoice', choice })} />;
+  const capacityQuest = capacityQuestVisit(run);
+  if (capacityQuest) return <CapacityQuestScene quest={capacityQuest} onChoose={accept => onAction({ type: 'capacityQuest', accept })} />;
   switch (phase.kind) {
     case 'sin-curio':
       return <SinCurio run={run} onAction={onAction} />;

@@ -95,7 +95,7 @@ export const InventoryPanel = ({ owner, ...handlers }: PanelProps) => {
   return (
     <div className="inv-panel" style={{ '--inv-rows': bagRows } as CSSProperties}>
       <section className="cs-paper inv-bag" aria-label="Backpack">
-        <h3>Backpack <span className="cs-inventory-count">{used}/{actions.bag.backpack.length}</span></h3>
+        <h3>Backpack <span className="cs-inventory-count">{used}/{actions.capacity}</span></h3>
         <div className="cs-compartment inv-layout">
           <BagGrid area="backpack" actions={actions} dnd={dnd} onInfo={inspect} className="inv-backpack" />
           <BagGrid area="belt" actions={actions} dnd={dnd} onInfo={inspect} className="inv-belt">
@@ -105,7 +105,7 @@ export const InventoryPanel = ({ owner, ...handlers }: PanelProps) => {
             <button type="button" onClick={actions.sort}>Sort backpack</button>
             <button type="button" onClick={actions.clear}>Clear</button>
           </div>
-          <p className="inv-bag-hint">Use i for details. Drag to rearrange.</p>
+          {used > actions.capacity && <p className="inv-bag-hint">Extra stacks are in overflow rows.</p>}
           {actions.notice && <p className="inv-notice inv-bag-hint" role="status">{actions.notice}</p>}
         </div>
       </section>

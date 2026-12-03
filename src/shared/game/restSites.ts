@@ -1,3 +1,6 @@
+import { WORLD_CAPACITY_CONQUEST_VERSION } from './conquestAreas.ts';
+import { BASE_STASH_CAPACITY, stashSlotsForTier } from './capacityUpgrades.ts';
+import { capacityTierInRun } from './capacityQuests.ts';
 import type { AreaBattle, AreaSite } from './conquestAreas.ts';
 import { areaTerrain } from './areaMap.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
@@ -7,6 +10,10 @@ import type { CardId } from './cards.ts';
 
 export const REST_STASH_CAPACITY = 5;
 export const REST_MINIMUM_DECK = 20;
+export const restStashCapacity = (run: RunState) => (run.conquestVersion ?? 0) < WORLD_CAPACITY_CONQUEST_VERSION
+  ? REST_STASH_CAPACITY : stashSlotsForTier(capacityTierInRun(run, 'stash'));
+export const restStashDeckFloor = (run: RunState) => (run.conquestVersion ?? 0) < WORLD_CAPACITY_CONQUEST_VERSION ? REST_MINIMUM_DECK : 1;
+export { BASE_STASH_CAPACITY };
 export const CAMPFIRE_HEAL_PERCENT = 35;
 export const INN_HEAL_PERCENT = 50;
 export const REST_AMBUSH_PERCENT = 20;

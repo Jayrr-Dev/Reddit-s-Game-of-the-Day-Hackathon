@@ -7,10 +7,10 @@ import { SIN_CURIO_NAMES } from './sinCurios.ts';
 import { areaTerrain, type AreaTerrain } from './areaMap.ts';
 import { nextFloat, pickOne, type RngState } from './rng.ts';
 import { rollRatedEvent, type EventRarity } from './eventRarity.ts';
-import { CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, REST_STASH_CAPACITY } from './restSites.ts';
+import { BASE_STASH_CAPACITY, CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT } from './restSites.ts';
 import type { AreaSite } from './conquestAreas.ts';
 
-export const EVENT_TYPES = ['Area', 'Region', 'Global', 'Triggered'] as const;
+export const EVENT_TYPES = ['Area', 'Region', 'Global', 'Triggered', 'Quest Events'] as const;
 export const EVENT_RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
 type EventType = typeof EVENT_TYPES[number];
 
@@ -28,7 +28,8 @@ export const EVENT_TYPE_COPY: Record<EventType, string> = {
   Area: 'Tied to a specific map or place.',
   Region: 'Can appear within its named region.',
   Global: 'Not tied to a particular area or region.',
-  Triggered: 'Appears when a condition is met. Future quest steps belong here.',
+  Triggered: 'Appears when a condition is met.',
+  'Quest Events': 'One-time quests found at inns and chapels. Completed quests leave the pool.',
 };
 
 const next = {label:'Continue',detail:'Return to the route.'};
@@ -87,7 +88,7 @@ const fixed: readonly DevEvent[] = [
     description:'Choose one action before leaving.',
     choices:[{label:'Rest',detail:'Heal ' + CAMPFIRE_HEAL_PERCENT + '% of max HP.'},
       {label:'Explore',detail:'Find an event or risk an ambush.'},
-      {label:'Manage stash',detail:'Set aside up to ' + REST_STASH_CAPACITY + ' cards until the next rest site.'}]},
+      {label:'Manage stash',detail:'Set cards aside until the next rest site. Starts with ' + BASE_STASH_CAPACITY + ' slot.'}]},
   {id:'hell-artifacts',title:'Artifacts from Hell',type:'Triggered',rarity:'Common',art:'hell',location:'Hell',
     character:'One of the six Sins',trigger:'Begin a new Story run.',description:'Take one artifact to Earth. This run only.',
     choices:HELL_ARTIFACTS.map(item => ({label:item.name,detail:item.detail}))},
@@ -152,7 +153,7 @@ export function drawCurioEvent(context: CurioContext, seen: readonly string[], s
   const terrain = areaTerrain(context.site);
   const eligible = (curated ? EVENT_LIBRARY : LEGACY_CURIO_EVENTS).flatMap(entry => {
     const curio = entry.curio;
-    if (!curio || entry.type === 'Triggered' || (curio.terrain && curio.terrain !== terrain)
+    if (!curio || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
       || (curio.region && curio.region !== context.regionName && curio.alternateRegion !== context.regionName) || (curio.once && seen.includes(entry.id))
       || (curio.source === 'curio' && context.fromRest)) return [];
     const room = entry.id === 'frostbound-benny' && context.regionName === 'Gilded Lowlands'

@@ -32,11 +32,30 @@ const CITY_ESCORTS: Readonly<Partial<Record<number, RegionalPack>>> = {
 const MOVES: Readonly<Partial<Record<number, RegionalPack>>> = {
   ...REGION_MOVES_EARLY, ...REGION_MOVES_MIDDLE, ...REGION_MOVES_LATE,
 };
+/** Units whose art shows an actual rider and mount. Wandering beasts are not riders. */
+export const MOUNTED_CHARGES = {
+  mammothRider: { lines: 1, attacks: ['Judgment'] },
+  sandStriderRider: { lines: 2, attacks: ['Staff Strike'] },
+  griffonKnight: { lines: 2, attacks: ['Starfall Dive'] },
+  wyvernRider: { lines: 2, attacks: ['Thunder Dive'] },
+  dragonRiderCaptain: { lines: 1, attacks: ['Sky Rend', 'Dragonfall'] },
+  fulgurDragonknight: { lines: 1, attacks: ['Thunderclaw'] },
+} as const satisfies Partial<Record<HeroId, { lines: 1 | 2; attacks: readonly string[] }>>;
+const MOUNTED_KITS: Partial<Record<HeroId, { lines: 1 | 2; attacks: readonly string[] }>> = MOUNTED_CHARGES;
+
+function withMountedCharge(heroId: HeroId, moves: readonly HeroMove[]): readonly HeroMove[] {
+  const mount = MOUNTED_KITS[heroId];
+  if (!mount) return moves;
+  return moves.map(move => mount.attacks.includes(move.name) &&
+    move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee') ? {
+      ...move, effects: [{ kind: 'advanceSelf', lines: mount.lines, mountedCharge: true }, ...move.effects.filter(effect => effect.kind !== 'advanceSelf')],
+    } : move);
+}
 const AUTHORED_KITS = new Set<HeroId>(['apollyonSeraph', 'inquisitor', 'dwarfCannon']);
 
-export const regionalMovesOf = (heroId: HeroId, definition: HeroDef, region?: number): readonly HeroMove[] => {
-  // Use the original reference for protected units, replay/legacy and generic training.
-  if (region === undefined || definition.trainingOnly || definition.tier === 'boss' ||
-      definition.tier === 'summon' || AUTHORED_KITS.has(heroId)) return definition.moves;
-  return CITY_ESCORTS[region]?.[heroId] ?? MOVES[region]?.[heroId] ?? definition.moves;
+export const regionalMovesOf = (heroId: HeroId, definition: HeroDef, region?: number, mounted = true): readonly HeroMove[] => {
+  const protectedKit = region === undefined || definition.trainingOnly || definition.tier === 'boss' ||
+      definition.tier === 'summon' || AUTHORED_KITS.has(heroId);
+  const moves = protectedKit ? definition.moves : CITY_ESCORTS[region]?.[heroId] ?? MOVES[region]?.[heroId] ?? definition.moves;
+  return mounted ? withMountedCharge(heroId, moves) : moves;
 };

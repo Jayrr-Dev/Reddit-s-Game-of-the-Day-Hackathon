@@ -18,6 +18,7 @@ import type { RunStats } from '../../../shared/game/run';
 type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' | 'inventory' | 'album'> & {
   /** The deck in this fight, listed on the Deck tab. */
   deck: readonly CardId[];
+  usesSpent?: import('../../../shared/game/types').UsesSpent | undefined;
   training?: boolean;
   runStats?: RunStats | undefined;
   artifacts?: readonly RunArtifactId[] | undefined;
@@ -25,7 +26,7 @@ type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' |
 };
 
 /** Run character sheet plus the Profile and Inventory tabs. */
-export const BattleCharacterSheet = ({ deck, artifacts, standaloneArtifacts = false, training = false, runStats, ...sheet }: Props) => {
+export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, standaloneArtifacts = false, training = false, runStats, ...sheet }: Props) => {
   const username = useContext(PlayerName);
   const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats } = useSavedBag();
   const { character, onAction } = sheet;
@@ -48,7 +49,7 @@ export const BattleCharacterSheet = ({ deck, artifacts, standaloneArtifacts = fa
       }
       deck={
         <ProfileDeck compact title={training ? 'Training deck' : 'Deck in this fight'}
-          note={training ? 'The cards in your current practice deck.' : 'Every card you carry into this battle.'} cards={deck} />
+          note={training ? 'The cards in your current practice deck.' : 'Every card you carry into this battle.'} cards={deck} usesSpent={usesSpent} />
       }
       album={<AlbumPanel cards={carryCards} />}
       inventory={

@@ -1,0 +1,84 @@
+.card-ash {
+  position: fixed;
+  translate: -50% -50%;
+  z-index: 50;
+  pointer-events: none;
+}
+.card-ash-card {
+  width: 100%;
+  height: 100%;
+  animation: card-ash-consume 1500ms linear both;
+}
+.card-ash-card > [data-card-size] {
+  width: 100%;
+  height: 100%;
+  animation: none;
+  opacity: 1;
+}
+
+/* A flame front travels with the eaten edge, leaving the unburned art readable. */
+.card-ash-flame {
+  position: absolute;
+  left: -3%;
+  right: -3%;
+  height: 25%;
+  translate: 0 -83%;
+  background: radial-gradient(ellipse at 50% 83%, #ffd47865, #ff541933 48%, transparent 70%);
+  filter: drop-shadow(0 0 6px #ff5b11) drop-shadow(0 0 3px #ffad42);
+  animation: card-ash-front 1560ms linear both;
+}
+.card-ash-flame::before,
+.card-ash-flame::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 12%;
+  background: linear-gradient(0deg, #fff4ba 4%, #ffab43 24%, #ff4f14 49%, #9a27097a 78%, transparent);
+  clip-path: polygon(0 97%, 3% 66%, 7% 81%, 12% 42%, 17% 60%, 22% 20%, 26% 0, 27% 48%, 32% 73%, 39% 35%, 44% 68%, 52% 37%, 56% 56%, 62% 14%, 62% 0, 68% 33%, 70% 70%, 76% 53%, 79% 19%, 84% 46%, 91% 64%, 95% 35%, 100% 94%, 98% 100%, 0 100%);
+  transform-origin: center bottom;
+  animation: card-ash-flicker 160ms ease-in-out infinite alternate;
+}
+.card-ash-flame::after {
+  inset: 27% 7% 4%;
+  background: linear-gradient(0deg, #fffce1 12%, #ffd580 33%, #ff5510 70%, transparent);
+  animation-delay: -80ms;
+  scale: 1 .82;
+}
+.card-ash i {
+  position: absolute;
+  left: var(--ash-x);
+  top: var(--ash-y);
+  width: var(--ash-size);
+  aspect-ratio: .75;
+  background: #ffbc54;
+  box-shadow: 0 0 6px #f76e1d;
+  animation: card-ash-drift 540ms ease-out var(--ash-delay) both;
+}
+@keyframes card-ash-consume {
+  0% { filter: saturate(1.05) brightness(.98); clip-path: inset(0 0 0 0); }
+  16% { filter: sepia(.35) brightness(.85); clip-path: inset(0 0 0 0); }
+  82% { filter: sepia(.75) saturate(1.3) brightness(.68); clip-path: inset(0 0 86% 0); }
+  100% { filter: grayscale(1) brightness(.35); clip-path: inset(0 0 100% 0); }
+}
+@keyframes card-ash-front {
+  0% { top: 100%; opacity: 0; }
+  8% { top: 100%; opacity: .92; }
+  15% { top: 100%; opacity: 1; }
+  79% { top: 14%; opacity: 1; }
+  93% { top: 0; opacity: 1; }
+  100% { top: -3%; opacity: 0; }
+}
+@keyframes card-ash-flicker { from { transform: scaleY(.65) skewX(-7deg); } to { transform: scaleY(1.1) skewX(8deg); } }
+@keyframes card-ash-drift {
+  0% { opacity: 0; }
+  16% { opacity: 1; }
+  54% { box-shadow: none; background: #7a5038; opacity: .92; }
+  100% { translate: var(--ash-drift) -52px; rotate: 115deg; opacity: 0; background: #302623; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-ash-card { animation: card-ash-reduced 360ms ease-out both; }
+  .card-ash-flame, .card-ash i { display: none; }
+}
+@keyframes card-ash-reduced {
+  0%, 45% { opacity: 1; filter: sepia(.6) brightness(.65); }
+  100% { opacity: 0; filter: grayscale(1) brightness(.35); }
+}

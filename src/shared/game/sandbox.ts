@@ -591,6 +591,7 @@ const sandboxSetup = (
     might: 1,
     seed,
     trainingSniper: true,
+    mountedTactics: true as const,
   };
 };
 

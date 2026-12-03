@@ -1,3 +1,4 @@
+import { BASE_CARRY_CAPACITY, MAX_CAPACITY_TIER } from './capacityUpgrades.ts';
 import { isUniqueCard, isUniqueInDeck } from './unique.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 
@@ -5,7 +6,7 @@ export const SHOP_IMBUE_ID = 'imbue-card';
 export const IMBUE_PRICE = 85;
 export const albumCopyLimit = (cardId: CardId) => isUniqueCard(cardId) ? 1 : 2;
 export const ALBUM_SLOTS = 4;
-export const MAX_CARRY_CARDS = ALBUM_SLOTS;
+export const MAX_CARRY_CARDS = BASE_CARRY_CAPACITY + MAX_CAPACITY_TIER;
 export const IMBUE_CARDS = ALL_CARD_IDS.filter(id => getCard(id).type === 'imbue' && isCardInPlay(id) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
 export type CarryCard = { id: string; cardId: CardId; source: 'shop' | 'ferryman' | 'pandora' | 'test' | 'grant' | 'hex-box'; spent?: string; discarded?: true; sealed?: true };
 export type CarryCards = Partial<Record<string, CarryCard>>;
@@ -71,26 +72,26 @@ export function appendCarriedCards(starter: readonly CardId[], carried: readonly
   return deck;
 }
 
-/** Map run deck positions to the selected Album slot, tracking Utility cards only. */
-export function albumUtilitySlotsFor(starter: readonly CardId[], carried: readonly CardId[]): Record<number, number> | undefined {
+/** Map run deck positions to the selected Album slot, tracking all permanent origins in new runs. */
+export function albumUtilitySlotsFor(starter: readonly CardId[], carried: readonly CardId[], all = false): Record<number, number> | undefined {
   let deck = [...starter];
   const slots: Record<number, number> = {};
   carried.forEach((cardId, slot) => {
     const next = appendCarriedCards(deck, [cardId]);
-    if (next.length > deck.length && getCard(cardId).type === 'utility') slots[deck.length] = slot;
+    if (next.length > deck.length && (all || getCard(cardId).type === 'utility')) slots[deck.length] = slot;
     deck = next;
   });
   return Object.keys(slots).length ? slots : undefined;
 }
 
-/** Idempotently retire only the recorded Utility receipts, without erasing purchases. */
-export function consumeAlbumUtilities(owned: CarryCards | undefined, receipts: readonly string[], slots: readonly number[]): CarryCards | undefined {
+/** Idempotently retire the exact spent receipts without erasing purchase history. */
+export function consumeAlbumUtilities(owned: CarryCards | undefined, receipts: readonly string[], slots: readonly number[], all = false): CarryCards | undefined {
   if (!owned) return owned;
   let next = owned;
   for (const slot of slots) {
     const id = receipts[slot];
     const card = id === undefined ? undefined : next[id];
-    if (!card || card.discarded || getCard(card.cardId).type !== 'utility') continue;
+    if (!card || card.discarded || (!all && getCard(card.cardId).type !== 'utility')) continue;
     next = { ...next, [card.id]: { ...card, discarded: true } };
   }
   return next;

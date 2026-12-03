@@ -117,6 +117,7 @@ const shake = (element: HTMLElement | null, scale: number) => {
 // --- SUBCOMPONENTS ---
 /** One blow's mark, by the kind of attack that struck it. */
 const Mark = ({ pop }: { pop: PlayerHitPop }) => {
+  if (pop.tick === 'hex') return null;
   const seed = seedOf(pop);
   const style = hitPlace(pop);
   if (pop.heavenGate || pop.skyChargeBeat !== undefined) return (

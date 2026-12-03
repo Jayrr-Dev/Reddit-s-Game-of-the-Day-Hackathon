@@ -1,4 +1,4 @@
-import { getItem, HEX_BOX, REALM_APPLE, SHOP_APPLE } from './items.ts';
+import { getItem, HEX_BOX, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, TOME_STOCK_CHANCE, TOME_STOCK_PRICE } from './items.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { FATEWEAVER, implementedEquipment, type ProductionEquipmentId } from './equipmentCatalog.ts';
 import { shopCardRarity, type RingRarity } from './ringShop.ts';
@@ -13,6 +13,11 @@ export const SIN_CURIO_NAMES: Record<SinCurioScene, string> = {
 export const GREED_PREMIUM_GOLD = 1000;
 const CURIO_CHANCE = 18;
 export const ENVY_SHOP_SLOTS = 10;
+export const SLOTH_ROADSIDE_SLOTS = 5;
+const SLOTH_TRAP_STOCK = ['spikeTrap', 'snareTrap', 'emberTrap', 'lanternMine'] as const satisfies readonly CardId[];
+
+/** A seeded Curio chance, separate from guaranteed map merchants. */
+export const rollsRoamingSloth = (seed: RngState) => nextInt(seed, 100)[0] < 8;
 
 export function rollSinCurio(seed: RngState): SinCurioScene | undefined {
   const [roll, next] = nextInt(seed, 100);
@@ -21,7 +26,7 @@ export function rollSinCurio(seed: RngState): SinCurioScene | undefined {
 
 export const WORLD_STOCK_CHANCE = 8;
 const WORLD_STOCK = {
-  envy: { id: 'tome-of-regret', price: 95 },
+  envy: { id: RESPEC_ITEM, price: TOME_STOCK_PRICE },
   gluttony: { id: SHOP_APPLE, price: 75 },
   greed: { id: REALM_APPLE, price: 145 },
   sloth: { id: HEX_BOX, price: 180 },
@@ -55,8 +60,16 @@ const playable = ALL_CARD_IDS.filter(id => isCardInPlay(id) && !getCard(id).trai
 const BLACKSMITH_BOX_PRICE = 75;
 export const BLACKSMITH_BOX_NAME = 'Imbue Box';
 
-/** The Blacksmith only sells Imbues, including the hidden card in his box. */
-export function rollBlacksmithStock(seed: RngState, compatible: (id: CardId) => boolean = () => true): SinCurioOffer[] {
+/** Reserve one flexible spot for a Tome without replacing other world stock or the Imbue Box. */
+function stockTome(offers: SinCurioOffer[], seed: RngState, guaranteed = false) {
+  if (!guaranteed && nextInt(seed + 11843, 100)[0] >= TOME_STOCK_CHANCE) return;
+  const index = offers.findLastIndex((offer, slot) => slot >= 2 && offer.kind !== 'world' && !(offer.kind === 'card' && offer.mystery));
+  if (index < 0) return;
+  offers[index] = { id: RESPEC_ITEM, kind: 'world', name: getItem(RESPEC_ITEM).name, rarity: 'Rare', price: TOME_STOCK_PRICE };
+}
+
+/** The Blacksmith stocks Imbues and occasionally a Tome. */
+export function rollBlacksmithStock(seed: RngState, compatible: (id: CardId) => boolean = () => true, tomes = false): SinCurioOffer[] {
   const pool = playable.filter(id => getCard(id).type === 'imbue');
   const eligible = pool.filter(compatible);
   const boxTiers = SLOTH.filter(tier => eligible.some(card => shopCardRarity(card) === tier.item));
@@ -74,10 +87,11 @@ export function rollBlacksmithStock(seed: RngState, compatible: (id: CardId) => 
     offers.push({ kind: 'card', id, name: getCard(id).name, rarity: cardRarity, price: SLOT_PRICE[cardRarity] });
   }
   if (box) offers.push({ kind: 'card', id: box, name: BLACKSMITH_BOX_NAME, rarity: shopCardRarity(box), price: BLACKSMITH_BOX_PRICE, mystery: true });
+  if (tomes) stockTome(offers, seed);
   return offers;
 }
 
-/** Sloth usually tends the forge; the same goods are available in his absence. */
+/** Retained to replay older runs that recorded Sloth at a forge. */
 export const isSlothAtBlacksmith = (seed: RngState): boolean => nextInt(seed, 100)[0] < 80;
 const defensive = (id: CardId) => {
   const card = getCard(id);
@@ -127,8 +141,9 @@ function stockFor(merchant: Merchant, revisedAmulets: boolean): Candidate[] {
   ];
 }
 
-export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined }): SinCurioOffer[] {
-  const special = worldStock && isWorldStockMerchant(merchant) &&
+export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean }): SinCurioOffer[] {
+  const stockSeed = seed;
+  const special = worldStock && !(worldStock.tomes && merchant === 'envy') && isWorldStockMerchant(merchant) &&
     nextInt(seed + 7331, 100)[0] < WORLD_STOCK_CHANCE ? WORLD_STOCK[merchant] : undefined;
   const newMerchant = merchant === 'pride' || merchant === 'lust' || merchant === 'gluttony';
   if (merchant === 'wrath' || (merchant === 'envy' && !envyShop) || (newMerchant && !revisedAmulets)) return [];
@@ -165,5 +180,27 @@ export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: R
   // Replace a flexible final spot, not the guaranteed gear/card slots.
   if (special && result.length > 2 && !(special.id === HEX_BOX && worldStock?.hexBoxFound))
     result[result.length - 1] = { ...special, kind: 'world', name: getItem(special.id).name, rarity: 'Rare' };
+  if (worldStock?.tomes) stockTome(result, stockSeed, merchant === 'envy');
   return result;
+}
+
+/** Sloth puts his road supplies on the top row and keeps the defensive stock below. */
+export function rollRoamingSlothStock(gold: number, seed: RngState, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean }): SinCurioOffer[] {
+  const base = rollSinCurioStock('sloth', gold, seed, true, true, deck, worldStock);
+  const stocked = new Set(base.map(offer => offer.id));
+  const traps = SLOTH_TRAP_STOCK.filter(id => !stocked.has(id));
+  const supply = playable.filter(id => !stocked.has(id) && getCard(id).type === 'utility' &&
+    !SLOTH_TRAP_STOCK.some(trap => trap === id));
+  const row: SinCurioOffer[] = [];
+  let rng = seed + 1619;
+  for (let slot = 0; slot < SLOTH_ROADSIDE_SLOTS; slot++) {
+    const options: CardId[] = slot < 2 && traps.length ? traps : supply;
+    if (!options.length) break;
+    const [id, next] = pickOne(rng, options);
+    rng = next;
+    options.splice(options.indexOf(id), 1);
+    const rarity = shopCardRarity(id);
+    row.push({ kind: 'card', id, name: getCard(id).name, rarity, price: SLOT_PRICE[rarity] });
+  }
+  return [...row, ...base];
 }

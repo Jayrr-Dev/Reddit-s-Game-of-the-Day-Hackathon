@@ -23,13 +23,15 @@ import eventDruidSeed from '../../../assets/terrain/event-druid-seed.webp';
 import eventStarFragment from '../../../assets/terrain/event-star-fragment.webp';
 import eventBenny from '../../../assets/terrain/event-frostbound-benny.webp';
 import { EncounterChoice, EncounterImage, EncounterScene } from '../EncounterScene';
+import hellFallArt from '../../../assets/terrain/event-plates/fall-back-to-hell.webp';
+import { FallToHellPreview } from './FallToHellPreview';
 import { CardView } from '../CardView';
 import { InnIllustration } from '../VillageInterior';
 import { CampfireIllustration } from '../CampfireIllustration';
 import { SectionHeading } from '../SectionHeading';
 import { SinRoomArt } from '../SinRoomArt';
 import { SinShop, sinMerchant } from '../SinShop';
-import { isWorldStockMerchant, rollSinCurioStock } from '../../../../shared/game/sinCurios';
+import { isWorldStockMerchant, rollRoamingSlothStock, rollSinCurioStock } from '../../../../shared/game/sinCurios';
 import { hashSeed } from '../../../../shared/game/rng';
 import { HELL_HOSTS, openingLairPlate, sinFromRoomArt } from '../../../content/sinScenes';
 import { useSinOpeningAmbience } from '../../../lib/sinOpeningAmbience';
@@ -94,10 +96,11 @@ const EVENT_PLATES: Readonly<Record<string,string>> = {
   altar: eventAltar, pandora: eventPandora, 'vault-cache': eventCache,
   'greed-bargain': eventDoorIntoGold, reliquary: eventReliquary, 'pilgrim-hearth': eventPilgrimHearth,
   'druid-seed': eventDruidSeed, 'star-fragment': eventStarFragment,
-  'frostbound-benny': eventBenny,
+  'frostbound-benny': eventBenny, 'fall-back-to-hell': hellFallArt,
 };
 
 const PROTOTYPES = {
+  'fall-back-to-hell': { title: 'Fall Back to Hell', Component: FallToHellPreview, art: hellFallArt },
   'little-match-girl': { title: 'The Little Match Girl', Component: LittleMatchGirlDemo, art: eventIllustration('little-match-girl-clue') ?? snowfield },
   'lust-angel-heart': { title: 'Lust’s Angel Heart', Component: LustElixirChainDemo, art: lustLair },
   'caskwright': { title: 'The Caskwright', Component: CaskwrightDemo, art: eventIllustration('caskwright-devilman') ?? eventIllustration('caskwright') ?? forge },
@@ -167,6 +170,7 @@ function EventArt({ event, tile=false }: { event: DevEvent; tile?: boolean }) {
 
 /** Preview choices explain their outcomes without changing a game, unlock, or save. */
 function previewShopStock(merchant: NonNullable<ReturnType<typeof sinMerchant>>) {
+  if (merchant === 'sloth') return rollRoamingSlothStock(400, hashSeed('dev-roadside-sloth'));
   let stock = rollSinCurioStock(merchant, 400, hashSeed('dev-shop-preview:' + merchant));
   if (!isWorldStockMerchant(merchant)) return stock;
   for (let attempt = 0; attempt < 80; attempt++) {
@@ -200,7 +204,7 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
       <span>Dev preview · No run changes{previewStock?.some(offer => offer.kind === 'world') && ' · Sample rare stock'}</span>
       {result && <button type="button" onClick={() => setResult(undefined)}>Reset preview</button>}
     </div>
-    {merchant && previewStock ? <SinShop merchant={merchant} title={event.title} preview art={<SinRoomArt sin={merchant}/>}
+    {merchant && previewStock ? <SinShop merchant={merchant} title={event.title} preview roaming={merchant === 'sloth'} art={<SinRoomArt sin={merchant} roaming={merchant === 'sloth'}/>}
       offers={previewStock}/> : <EncounterScene title={event.title} kicker={event.rarity}
       art={host ? openingLairPlate(host.id) ? <SinRoomArt sin={host.id} opening openingLine={host.line} />
         : <ProgressiveImg className="encounter-image sin-opening-art" data-source-side={host.side}
@@ -253,6 +257,7 @@ export function EventLibrary() {
   const [tier, setTier] = useState('All');
   if (demo) return <DemoPreview kind={demo} onClose={() => setDemo(undefined)}/>;
   if (active?.id === 'global-draft-greeds-gaming-hall') return <GreedGamingHallPreview onClose={() => setActive(undefined)}/>;
+  if (active?.id === 'fall-back-to-hell') return <DemoPreview kind="fall-back-to-hell" onClose={() => setActive(undefined)} />;
   if (active?.id === 'sin-wrath') return <WrathQuestPreview onClose={() => setActive(undefined)}/>;
   if (active) return <EventPreview key={active.id} event={active} onClose={() => setActive(undefined)}/>;
   const needle = query.trim().toLowerCase();

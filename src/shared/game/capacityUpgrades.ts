@@ -1,0 +1,35 @@
+import { BACKPACK_COLUMNS, BACKPACK_SLOTS } from '../constants/game.ts';
+import { ITEMS, itemQuantity, type ItemBag, type ItemDef } from './items.ts';
+
+export const BASE_STASH_CAPACITY = 1;
+export const BASE_CARRY_CAPACITY = 4;
+const STASH_SLOTS_PER_TIER = 1;
+export const MAX_CAPACITY_TIER = 3;
+export const MAX_STASH_CAPACITY = BASE_STASH_CAPACITY + MAX_CAPACITY_TIER * STASH_SLOTS_PER_TIER;
+
+export type CapacityUpgrade = Extract<ItemDef, { kind: 'capacity' }>;
+export const isCapacityUpgrade = (item: ItemDef): item is CapacityUpgrade => 'kind' in item && item.kind === 'capacity';
+export const CAPACITY_UPGRADES = ITEMS.filter(isCapacityUpgrade);
+
+/** The highest unlocked tier wins; upgrades never stack with lower copies. */
+export function ownedCapacityTier(bag: ItemBag, kind: CapacityUpgrade['upgrade']): number {
+  return CAPACITY_UPGRADES.reduce((best, item) => item.upgrade === kind && itemQuantity(bag, item.id) > 0 ? Math.max(best, item.tier) : best, 0);
+}
+
+export type CapacityTiers = Record<CapacityUpgrade['upgrade'], number> & { externalActive?: number };
+export type CapacityUpgradeId = CapacityUpgrade['id'];
+export const capacityTiersForBag = (bag: ItemBag, externalActive = 0): CapacityTiers => ({
+  ...(externalActive > 0 && { externalActive }), stash: ownedCapacityTier(bag, 'stash'), carry: ownedCapacityTier(bag, 'carry'), backpack: ownedCapacityTier(bag, 'backpack'),
+});
+
+export function readCapacityTiers(value: unknown): CapacityTiers | undefined {
+  if (!value || typeof value !== 'object' || !('stash' in value) || !('carry' in value) || !('backpack' in value)) return;
+  const isTier = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MAX_CAPACITY_TIER;
+  if (!isTier(value.stash) || !isTier(value.carry) || !isTier(value.backpack)) return;
+  return { stash: value.stash, carry: value.carry, backpack: value.backpack,
+    ...('externalActive' in value && typeof value.externalActive === 'number' && Number.isSafeInteger(value.externalActive) && value.externalActive > 0 && { externalActive: value.externalActive }) };
+}
+
+export const carrySlotsForBag = (bag: ItemBag) => BASE_CARRY_CAPACITY + ownedCapacityTier(bag, 'carry');
+export const stashSlotsForTier = (tier: number) => BASE_STASH_CAPACITY + tier * STASH_SLOTS_PER_TIER;
+export const backpackSlotsForBag = (bag: ItemBag) => BACKPACK_SLOTS + BACKPACK_COLUMNS * ownedCapacityTier(bag, 'backpack');

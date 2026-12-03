@@ -28,6 +28,9 @@ void test('verified consumption preserves unused duplicates and other card types
     b: { id: 'b', cardId: 'healingPotion', source: 'pandora' },
     c: { id: 'c', cardId: 'backhand', source: 'pandora' },
   };
+  const permanent = consumeAlbumUtilities(owned, ['a', 'b', 'c'], [2], true)!;
+  assert.deepEqual(availableCarryCards(permanent).map(card => card.id), ['a', 'b']);
+  assert.deepEqual(albumUtilitySlotsFor(['backhand'], ['keenEdge', 'backhand'], true), { 1: 0, 2: 1 });
   const after = consumeAlbumUtilities(owned, ['a', 'b', 'c'], [1, 2])!;
   assert.deepEqual(availableCarryCards(after).map(card => card.id), ['a', 'c']);
   assert.equal(consumeAlbumUtilities(after, ['a', 'b', 'c'], [1, 2]), after);

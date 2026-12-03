@@ -1,5 +1,5 @@
 import { getHero, heroWeaponOf, unitTypeOf, type HeroId } from '../../shared/game/heroes';
-import type { HeroAction } from './heroLooks.ts';
+import { selectBossEntranceAction } from './bossEntranceAction';
 
 export type BossIntroId = 'crashLanding' | 'groundMarch' | 'beastProwl' | 'manifest' | 'riseFromBelow';
 type EntranceEffect = 'sky' | 'footstep' | 'impact' | 'magic';
@@ -41,23 +41,4 @@ export function bossIntroIdOf(heroId: HeroId): BossIntroId {
 
 export const bossIntroOf = (heroId: HeroId): BossIntro => BOSS_INTROS[bossIntroIdOf(heroId)];
 
-/** Play a single actual character move on the sprite only, not through the combat reducer. */
-export function bossEntranceActionOf(heroId: HeroId): HeroAction | null {
-  if (heroId === 'heroOfTheNorth') return {
-    style: 'support', swing: 'slash', isSignature: false, isTwoHanded: false, moveName: 'Frostwatch Laugh',
-  };
-  const hero = getHero(heroId);
-  const move = heroId === 'archangelMikhael' ? hero.moves.find(candidate => candidate.name === 'Divide the Earth')
-    : hero.moves.find(candidate => candidate.effects.some(effect => effect.kind === 'attack'));
-  const attack = move?.effects.find(effect => effect.kind === 'attack');
-  if (!move || !attack || (attack.type !== 'melee' && attack.type !== 'range' && attack.type !== 'magic')) return null;
-  const elemental = move.effects.find(effect => effect.kind === 'burn' || effect.kind === 'shock' || effect.kind === 'frost');
-  const element = move.element ?? (elemental?.kind === 'burn' ? 'fire'
-    : elemental?.kind === 'shock' ? 'lightning' : elemental?.kind === 'frost' ? 'ice' : undefined);
-  return {
-    style: attack.type, swing: heroWeaponOf(heroId) === 'blunt' ? 'chop' : 'slash',
-    isSignature: false, isTwoHanded: move.isTwoHanded ?? false, moveName: move.name,
-    ...(element && { element }),
-    ...(heroId === 'twinAxeKnight' && { khanAttackPhase: 'cleave' }),
-  };
-}
+export const bossEntranceActionOf = (id: HeroId) => selectBossEntranceAction(id, getHero(id).moves, heroWeaponOf(id));

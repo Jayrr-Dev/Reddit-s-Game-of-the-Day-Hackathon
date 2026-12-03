@@ -19,7 +19,7 @@ import {
 import { useDrawOrder } from '../../../hooks/useDrawOrder';
 import { prefersReducedMotion } from '../../../lib/motion';
 import { hasPlacementRoom, minimumPlacementCount, placeEffectOf } from '../../../../shared/game/fieldObjects';
-import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, fatigueAt, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost } from '../../../../shared/game/combat';
+import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, handCardCost, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost } from '../../../../shared/game/combat';
 import { cardImbuesAt } from '../../../../shared/game/imbue';
 import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovement } from '../../../../shared/game/movement';
 import { flamelanceBurnTotal } from '../../../../shared/game/combatant';
@@ -320,7 +320,7 @@ export const FanHand = memo(function FanHand({
           >
             <CardView
               cardId={cardId}
-              fatigue={fatigueAt(combat, index)}
+              paidCost={handCardCost(combat, index)}
               killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
               attacker={equipmentHandOwner(combat, index, positionForCard(combat, cardId, index).player)}
               target={soleTargetFor(combat, cardId, index)}

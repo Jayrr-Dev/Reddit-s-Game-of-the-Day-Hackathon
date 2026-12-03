@@ -143,7 +143,7 @@ const movementCostWithoutRush = (state: CombatState, move: MovementId): number =
       // ENDURANCE discounts the shared streak surcharge, not Fatigue.
       Math.max(0, streakOf(state) * MOVEMENT_STREAK_COST - movementDiscountOf(state.player.skillPicks)) +
       // FATIGUE ALL Movement: Charge and Back Step cost more this turn.
-      (state.movementFatigue ?? 0);
+      (state.movementFatigue ?? 0) + (state.player.borrowedStats?.movementToll ?? 0);
 
 /** Rush only pays for a move that would otherwise spend energy. */
 export const movementUsesRush = (state: CombatState, move: MovementId): boolean =>
@@ -153,7 +153,7 @@ export const movementCost = (state: CombatState, move: MovementId): number =>
   state.player.statuses.rush > 0 ? 0 : movementCostWithoutRush(state, move);
 
 /** Spends one Rush stack (none left: nothing changes). */
-const spendRush = (player: Combatant): Combatant => ({
+export const spendRush = (player: Combatant): Combatant => ({
   ...player,
   statuses: {
     ...player.statuses,

@@ -1,4 +1,5 @@
 import { isCardId, type CardId } from './cards.ts';
+import { RESPEC_ITEM } from './items.ts';
 import { LEVEL_CAP } from './character.ts';
 import { worldCurseAt, worldCurseFor, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 
@@ -11,8 +12,10 @@ export type PandoraRunEffect = LegacyPandoraRunEffect | WorldCurseId;
 export type PandoraEvent =
   | { kind: 'gold'; change: number; duplicateRarity?: PandoraDuplicateRarity; rewardLevel?: number }
   | { kind: 'card'; cardId: CardId }
+  | { kind: 'world'; item: typeof RESPEC_ITEM }
   | { kind: 'run'; effect: PandoraRunEffect; runId?: string; claimed?: boolean };
 
+export const PANDORA_TOME_CHANCE = 5;
 export const PANDORA_MAX_HP_GAIN = 12;
 export const PANDORA_MAX_HP_LOSS = 10;
 export const PANDORA_CURSE_BOUNTY = 160;
@@ -74,6 +77,7 @@ export const isPandoraRunEffect = (value: unknown): value is PandoraRunEffect =>
 /** Read an outcome stored alongside the box's receipt. */
 export function readPandoraEvent(value: unknown): PandoraEvent {
   if (!value || typeof value !== 'object' || !('kind' in value)) throw new Error('Invalid Pandora event');
+  if (value.kind === 'world' && 'item' in value && value.item === RESPEC_ITEM) return { kind: 'world', item: RESPEC_ITEM };
   if (value.kind === 'card' && 'cardId' in value && isCardId(value.cardId)) return { kind: 'card', cardId: value.cardId };
   if (value.kind === 'gold' && 'change' in value && typeof value.change === 'number' && Number.isSafeInteger(value.change)) {
     const rarity = 'duplicateRarity' in value ? value.duplicateRarity : undefined;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { getCard } from '../../../shared/game/cards';
 import type { RunAction, RunState } from '../../../shared/game/run';
-import { restHealPercent, REST_MINIMUM_DECK, REST_STASH_CAPACITY } from '../../../shared/game/restSites';
+import { restHealPercent, restStashDeckFloor, restStashCapacity } from '../../../shared/game/restSites';
 import { CampfireIllustration } from './CampfireIllustration';
 import { CardView } from './CardView';
 import { EncounterChoice, EncounterScene } from './EncounterScene';
@@ -20,7 +20,9 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   if (!area || phase.kind !== 'rest-site') return null;
   const { outcome, style, resume, returned } = phase;
   const inn = style === 'inn';
-  const capacity = Math.max(0, Math.min(run.deck.length - REST_MINIMUM_DECK, REST_STASH_CAPACITY));
+  const deckFloor = restStashDeckFloor(run);
+  const stashLimit = restStashCapacity(run);
+  const capacity = Math.max(0, Math.min(run.deck.length - deckFloor, stashLimit));
   const heal = restHealPercent(run, style);
   const art = inn ? <InnIllustration /> : <CampfireIllustration />;
   const toggleCard = (index: number) => setSelected(previous => previous.includes(index)
@@ -36,8 +38,8 @@ export function RestSite({ run, onAction }: RestSiteProps) {
       </div>
     </> : <EncounterChoice label={resume ? 'Return to map' : 'Face boss'} autoFocus onClick={() => onAction({ type: 'restSite', choice: 'continue' })} />)
       : editing ? <div className="rest-site-stash">
-        <strong>Stash {selected.length}/{REST_STASH_CAPACITY}</strong>
-        <small>Returns at the next rest site. Keep at least {REST_MINIMUM_DECK} cards in your deck.</small>
+        <strong>Stash {selected.length}/{stashLimit}</strong>
+        <small>Returns at the next rest site. Keep at least {deckFloor} {deckFloor === 1 ? 'card' : 'cards'} in your deck.</small>
         <ul aria-label="Cards available to stash">
           {run.deck.map((id, index) => {
             const chosen = selected.includes(index);
@@ -56,7 +58,7 @@ export function RestSite({ run, onAction }: RestSiteProps) {
         <EncounterChoice label="Rest" detail={'Heal ' + heal + '% of max HP'} onClick={() => onAction({ type: 'restSite', choice: 'rest' })} />
         <EncounterChoice label="Explore" detail="Find an event or risk an ambush" onClick={() => onAction({ type: 'restSite', choice: 'explore', curatedEvents:true })} />
         <EncounterChoice label="Manage stash" detail={capacity ? 'Put aside up to ' + capacity + (capacity === 1 ? ' card' : ' cards')
-          : 'Requires more than ' + REST_MINIMUM_DECK + ' cards'} disabled={!capacity} onClick={() => setEditing(true)} />
+          : 'Keep at least ' + deckFloor + (deckFloor === 1 ? ' card in your deck' : ' cards in your deck')} disabled={!capacity} onClick={() => setEditing(true)} />
       </>}
   </EncounterScene>;
 }

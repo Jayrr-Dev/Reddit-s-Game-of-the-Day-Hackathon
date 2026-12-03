@@ -591,6 +591,7 @@ export const IMAGE_PLACEHOLDERS: Readonly<Record<string, ImagePlaceholder>> = {
   'event-pilgrim-hearth': { src: 'data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAABwAwCdASoUAAsAPu1iqU2ppaOjMAgBMB2JQBdgBER8Z3DWTkAA/uy50zJjhT2gKwef88YF6iRcY1fte9+NKVRcOiFzgDNiKQqekcAA', width: 1672, height: 941 },
   'event-star-fragment': { src: 'data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADQAgCdASoUAAsAPu1iqU2ppaOiMAgBMB2JQBjehg2AAP7vX+QhgC/nBgoZ8rq6Wqi5091WyI2VQL6GgAA=', width: 1672, height: 941 },
   'event-unclaimed-reliquary': { src: 'data:image/webp;base64,UklGRkIAAABXRUJQVlA4IDYAAADwAgCdASoUAAsAPu1iqU2ppaOiMAgBMB2JZwDImC1yAAD+7+kMaq5yw9Nt+WD9l9dNCnmTAAA=', width: 1672, height: 941 },
+  'fall-back-to-hell': { src: 'data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAACQAwCdASoUAAsAPu1iqU2ppaOiMAgBMB2JYgCo9B4+tqWQ7Z5AAP6sJ/3QzhajETHqIEMbltwL7I8XzcilJ0AJ3nEgJwAA', width: 1440, height: 810 },
   'fallen-chapel': { src: 'data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAgCdASoUAAgAPu1iqk2ppaQiMAgBMB2JZwAAg8QBAAD+6HaIs9usB5Nd8gJMxgbj9gE0DsJFmIm53C0bry5oK0L+7vAAAAA=', width: 1920, height: 768 },
   'fallen-city': { src: 'data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAACQAwCdASoUAA0APu1iqk2ppaQiMAgBMB2JYwCdABBFsYodTXeQAP5yVFHKebtZBWU33aJuMRRIzUVtwsgrVdNponpQwnxwpM1EiK4WxrSoAA==', width: 1536, height: 1024 },
   'feast-hall': { src: 'data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAACQAwCdASoUAAgAPu1iqU2ppaOiMAgBMB2JYwC7ACHwzyIdydugAP7o07i0gMMvSBzYTdl7SQccL4CHGZE7EDAA', width: 1920, height: 768 },

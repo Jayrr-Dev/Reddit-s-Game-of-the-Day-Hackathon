@@ -2,14 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CAMPAIGN_CARD_REGIONS, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard } from './cards.ts';
 import { IMBUE_CARDS } from './carryCards.ts';
-import { CLASS_SPOILS_CONQUEST_VERSION, conquestStops, buildAreaBattles } from './conquestAreas.ts';
+import { ROAMING_SLOTH_CONQUEST_VERSION, CLASS_SPOILS_CONQUEST_VERSION, conquestStops, buildAreaBattles } from './conquestAreas.ts';
 import { starterDeck, starterNames } from './starters.ts';
 import { decksetOwnerOf } from './decksetCatalog.ts';
 import { createHeroUnit } from './combat.ts';
 import { drawPandoraCard, PANDORA_CARD_TIERS, shopCardRarity } from './ringShop.ts';
 import { createRun, rewardRerollsLeft, runReducer } from './run.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
-import { isStorySpoilsImbue, matchesStoryRewardClass, rollBossCardOffers, rollOffers, rollStoryPreviewOffers, STORY_PREVIEW_CARD_ODDS } from './rewards.ts';
+import { regionalStoryRewardOdds, isStoryDamageCard, isStorySpoilsImbue, matchesStoryRewardClass, rollBossCardOffers, rollOffers, rollStoryPreviewOffers, STORY_PREVIEW_CARD_ODDS } from './rewards.ts';
 
 void test('Story preview uses the proposed five-tier odds when all tiers have eligible cards', () => {
   assert.deepEqual(Object.values(STORY_PREVIEW_CARD_ODDS), [
@@ -32,6 +32,24 @@ void test('Story preview uses the proposed five-tier odds when all tiers have el
       else assert.ok(Math.abs(observed - target) < 3, source + ':' + key + ' = ' + observed);
     }
   }
+});
+
+void test('Later regions increase Rare, Epic and Legendary Spoils while keeping odds normalized', () => {
+  for (const source of ['horde', 'elite'] as const) {
+    assert.deepEqual(regionalStoryRewardOdds(source, 0), STORY_PREVIEW_CARD_ODDS[source]);
+    for (let region = 1; region <= 8; region++) {
+      const current = regionalStoryRewardOdds(source, region);
+      const previous = regionalStoryRewardOdds(source, region - 1);
+      for (const rarity of ['rare', 'epic', 'legendary'] as const) assert.ok(current[rarity] > previous[rarity]);
+      assert.ok(Object.values(current).every(weight => weight >= 0));
+      assert.ok(Math.abs(Object.values(current).reduce((a, b) => a + b, 0) - 100) < 1e-9);
+    }
+  }
+  assert.deepEqual(regionalStoryRewardOdds('champion', 8), STORY_PREVIEW_CARD_ODDS.champion);
+  assert.notDeepEqual(
+    Array.from({ length: 40 }, (_, seed) => rollStoryPreviewOffers(seed, 'horde', 8)),
+    Array.from({ length: 40 }, (_, seed) => rollStoryPreviewOffers(seed, 'horde', 8, { regionalRarity: true })),
+  );
 });
 
 void test('Early Story rerolls redistribute unavailable Epic odds without mixing tiers, regions, or duplicates', () => {
@@ -93,6 +111,28 @@ void test('Story reducer selects preview versus existing seeded path by rules ve
       ? rollStoryPreviewOffers(seed, 'champion', regionIndexOf(15), { exclude: previous, deck: initial.deck })
       : rollOffers(seed, 'champion', previous, undefined, [], initial.deck));
   }
+});
+
+void test('First Spoils reroll guarantees direct damage without losing the class pick', () => {
+  const firstOffers = ['backhand', 'arcaneBolt', 'arrowShot'] as const;
+  let fixedAnAllSupportRoll = false;
+  for (const starter of starterNames) for (let i = 0; i < 90; i++) {
+    const initial = createRun('reroll-damage-' + i, undefined, 0, 0, [], undefined, 1, undefined, false, ROAMING_SLOTH_CONQUEST_VERSION);
+    const run: ReturnType<typeof createRun> = { ...initial, rewardStarter: starter, phase: { kind: 'reward', source: 'horde', offers: [...firstOffers], rerollLimit: 2 } };
+    const before = runReducer({ ...run, conquestVersion: 31 }, { type: 'rerollReward' });
+    const after = runReducer(run, { type: 'rerollReward' });
+    assert.equal(before.phase.kind, 'reward');
+    assert.equal(after.phase.kind, 'reward');
+    assert.ok(after.phase.offers.some(isStoryDamageCard));
+    assert.ok(after.phase.offers.some(id => matchesStoryRewardClass(id, starter)));
+    assert.ok(after.phase.offers.every(id => !firstOffers.some(old => old === id)));
+    if (!before.phase.offers.some(isStoryDamageCard)) fixedAnAllSupportRoll = true;
+    else assert.deepEqual(after.phase.offers, before.phase.offers);
+    const second = runReducer(after, { type: 'rerollReward' });
+    const oldSecond = runReducer({ ...after, conquestVersion: 31 }, { type: 'rerollReward' });
+    assert.deepEqual(second.phase, oldSecond.phase);
+  }
+  assert.ok(fixedAnAllSupportRoll);
 });
 
 void test('New Spoils rolls five fresh cards on reroll without changing older replays', () => {

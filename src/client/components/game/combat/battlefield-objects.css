@@ -1,4 +1,29 @@
 /* Placement markers and units share a ground anchor at the feet of each row. */
+@keyframes field-matchbox-light {
+  0% { opacity: 0; scale: .64; }
+  18% { opacity: 1; scale: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes field-matchbox-flicker { from { scale: .9 .83; } to { scale: 1.04 1.04; } }
+.field-matchbox-ignition {
+  position: absolute;
+  width: clamp(65px, 11cqw, 120px);
+  aspect-ratio: 1;
+  bottom: .3rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px #f06520);
+  animation: field-matchbox-light 1050ms ease-out both;
+}
+.field-matchbox-ignition svg { display: block; width: 100%; }
+.field-matchbox-flame { transform-origin: 57px 47px; animation: field-matchbox-flicker 140ms ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .field-matchbox-ignition { animation: none; }
+  .field-matchbox-flame { animation: none; }
+}
 .field-object-lanes { position:absolute; inset-inline:8px; z-index:14; pointer-events:none; }
 .field-object-lane { --field-barrel-base:clamp(80px,15.5vh,136px); --field-barrel-size:calc(var(--field-barrel-base) * var(--field-object-scale)); position:absolute; width:0; height:0; }
 .field-place-spot { position:absolute; left:0; bottom:21px; translate:-50% 50%; display:grid; place-items:center; pointer-events:auto; inline-size:46px; block-size:46px; border:1.5px solid #efd8ab; border-radius:50%; color:#fff3d4; background:#241b17b8; box-shadow:0 0 0 1px #241b17a8; font:800 17px/1 var(--font-display, Georgia, serif); font-variant-numeric:tabular-nums; text-shadow:0 1px 2px #170f0b; }
