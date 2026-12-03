@@ -26,7 +26,7 @@ export type DevEvent = {
   id: string; title: string; type: EventType; rarity: EventRarity; description: string;
   choices: readonly EventChoice[]; art: 'shrine' | 'ruins' | 'cache' | 'forge' | 'vault' | 'grave' | 'pandora' | string;
   character?: string; trigger?: string; location?: string;
-  curio?: { room: RoomEvent; terrain?: AreaTerrain; firstRegionIndex?: number; minimumRegionBossWins?: number; siteName?: string; approach?: { map: string; regionStep: number }; outsideFinale?: true; region?: string; alternateRegion?: string; once?: true; source?: 'curio'; since?: ConquestVersion };
+  curio?: { room: RoomEvent; terrain?: AreaTerrain; firstRegionIndex?: number; minimumRegionBossWins?: number; siteName?: string; siteMap?: string; requiresPellaReceipt?: true; approach?: { map: string; regionStep: number }; outsideFinale?: true; region?: string; alternateRegion?: string; once?: true; source?: 'curio'; since?: ConquestVersion };
   /** Reserved for later triggered quest events; this catalog does not advance quests. */
   quest?: { name: string; stage: string };
 };
@@ -190,11 +190,12 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
     curio: { room: { title: entry.title, detail: entry.description }, ...(entry.region && { region: entry.region }), ...(entry.siteName && { siteName: entry.siteName }), ...(entry.approach && { approach: entry.approach }), ...(entry.outsideFinale && { outsideFinale: true }),
       ...(entry.firstRegionIndex !== undefined && { firstRegionIndex: entry.firstRegionIndex }),
       ...(entry.minimumRegionBossWins !== undefined && { minimumRegionBossWins: entry.minimumRegionBossWins }),
+      ...(entry.siteMap && { siteMap: entry.siteMap }), ...(entry.requiresPellaReceipt && { requiresPellaReceipt: true as const }),
       source: 'curio', once: true, since: entry.since ?? STORY_CURIOS_CONQUEST_VERSION },
   })),
 ];
 
-type CurioContext = { site: AreaSite; stop?: number; regionIndex?: number; regionBossWins?: number; finaleSite?: boolean; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true;
+type CurioContext = { site: AreaSite; hasPellaReceipt?: boolean; stop?: number; regionIndex?: number; regionBossWins?: number; finaleSite?: boolean; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true;
   /** Rising odds: weighted draws favor rarities that have been missed. */
   rarityMisses?: RarityMisses };
 type CurioDraw = { id: string; room: RoomEvent; rarity: EventRarity };
@@ -212,6 +213,8 @@ function eligibleCurios(context: CurioContext, seen: readonly string[], curated:
     if (!curio || !storyCurioChainPermitsSite(entry.id, context.site, context.stop) || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
       || (curio.firstRegionIndex !== undefined && (context.regionIndex ?? -1) < curio.firstRegionIndex)
       || (curio.minimumRegionBossWins !== undefined && (context.regionBossWins ?? 0) < curio.minimumRegionBossWins)
+      || (curio.siteMap && curio.siteMap !== context.site.map && curio.siteMap !== context.site.name)
+      || (curio.requiresPellaReceipt && !context.hasPellaReceipt)
       || (curio.approach
         ? context.site.map !== curio.approach.map || context.site.kind !== 'field' || context.stop === undefined ||
           (context.stop - 1) % STOPS_PER_REGION !== curio.approach.regionStep

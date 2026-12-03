@@ -197,6 +197,8 @@ export type RunState = {
   shrineBlessedFights?: number;
   storyCurioModifiers?: StoryCurioTimedModifiers;
   storyCurioRevive?: true;
+  /** This civic receipt is run-only; a successful redemption cannot mint another. */
+  pellaReceipt?: 'held' | 'spent';
   curioDrawOrder?: readonly CurioDeckCopy[];
   storyCurioChains?: StoryCurioChains;
   facedRegionBoss?: true;
@@ -1303,7 +1305,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const risingRarity = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION;
     const rarityMisses = state.eventRarityMisses ?? NO_RARITY_MISSES;
     const curioContext = {
-        site: area.site, stop: state.stop, regionIndex: region, regionBossWins: state.stats.regionsConquered, finaleSite: area.site.kind === 'capital' && isLastRegion(state.stop), ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true as const }),
+        site: area.site, hasPellaReceipt: state.pellaReceipt === 'held', stop: state.stop, regionIndex: region, regionBossWins: state.stats.regionsConquered, finaleSite: area.site.kind === 'capital' && isLastRegion(state.stop), ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true as const }),
         regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region),
         ...(state.conquestVersion && { version: state.conquestVersion }),
         ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true as const }),
@@ -1495,6 +1497,7 @@ export function storyCurioRewardClasses(state: RunState): readonly StarterName[]
 }
 
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
+  if (option.pellaReceipt === 'consume' && state.pellaReceipt !== 'held') return false;
   if ((option.effect.kind === 'lethalRevive' || option.effect.kind === 'openingGuard' && option.effect.revive) &&
       (state.storyCurioRevive || storyCurioOpeningGuardReviveSource(snapshotStoryCurioFight(state.storyCurioModifiers)) || equipmentValue(state.character.equipment, 'lastBreath') ||
        combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.survive)) return false;
@@ -1584,6 +1587,8 @@ export function resolveStoryCurio(
   if (chain && !chainState) return state;
   if (choice === 'leave') return { ...state, ...(chainState && { storyCurioChains: chainState }), phase: back };
   const event = lookup(storyCurio.id);
+  if (event?.requiresPellaReceipt && state.pellaReceipt !== 'held') return state;
+  if (event?.siteMap && state.area?.site.map !== event.siteMap && state.area?.site.name !== event.siteMap) return state;
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || !canChooseStoryCurio(state, option)) return state;
   const wager = option.destroyCopies;
@@ -1673,7 +1678,10 @@ export function resolveStoryCurio(
   const rolledGold = rolled?.kind === 'gold' ? rolled.amount : 0;
   const gold = effect.kind === 'gold' ? effect.amount : goldWager?.gross ?? rolledGold;
   const stake = goldWager ?? (risk && goldCost > 0 ? { stake: goldCost, gross: rolledGold } : undefined);
-  return { ...state, ...destruction, hp, ...(maxHpGrowth && { maxHp, storyCurioMaxHp: { sourceId: storyCurio.id, percent: maxHpGrowth } }), ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
+  return { ...state, ...destruction, hp, ...(maxHpGrowth && { maxHp, storyCurioMaxHp: { sourceId: storyCurio.id, percent: maxHpGrowth } }),
+    ...(option.pellaReceipt === 'consume' && { pellaReceipt: 'spent' as const }),
+    ...(option.pellaReceipt === 'grant' && !state.pellaReceipt && { pellaReceipt: 'held' as const }),
+    ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
     ...(gold && { storyCurioGold: (state.storyCurioGold ?? 0) + gold }),
     ...(ordered && { curioDrawOrder: ordered }),
     ...(curioRewardClass && { rewardStarter: curioRewardClass }),
