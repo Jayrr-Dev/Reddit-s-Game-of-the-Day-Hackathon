@@ -85,4 +85,21 @@ export const EXPANDED_CARD_REWARD_CURIOS = [
         outcome: 'A purse drops from behind the bench.', effect: { kind: 'gold', amount: 50 } },
     ],
   },
+  {
+    id: 'curio-global-the-clay-classmark',
+    title: 'The Clay Classmark',
+    outsideFinale: true,
+    rarity: 'Rare',
+    art: 'ruins',
+    description: 'The fired seal fits a hand you no longer have.',
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      { label: 'Press a New Seal', detail: 'Your hand finds more than one mark in the clay.',
+        outcome: 'The new mark takes. The old one is still warm beneath it.',
+        cost: { kind: 'gold', amount: 60 }, effect: { kind: 'classPreference' } },
+      { label: 'Crush the Seal', detail: 'The fired clay is brittle at the edges.',
+        outcome: 'The clay breaks. Coins spill from its hollow core.',
+        effect: { kind: 'gold', amount: 55 } },
+    ],
+  },
 ] satisfies readonly StoryCurio[];

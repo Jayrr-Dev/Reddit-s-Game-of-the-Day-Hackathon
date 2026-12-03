@@ -312,7 +312,7 @@ export type RunAction =
   | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
   | { type: 'roomReward'; take: boolean }
   | { type: 'matchGirlChoice'; choice: MatchGirlChoice }
-  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' | 'takeRiskCard'; deckCopies?: readonly CurioDeckCopy[]; offeredCard?: CardId; curioEquipmentOfferIndex?: CurioEquipmentOfferIndex }
+  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' | 'takeRiskCard'; deckCopies?: readonly CurioDeckCopy[]; offeredCard?: CardId; curioEquipmentOfferIndex?: CurioEquipmentOfferIndex; curioRewardClass?: StarterName }
   | { type: 'shinigamiChoice'; choice: 'handApple' | 'steal' | 'leave' | 'continue' }
   | PlayCardAction
   | SkipWaitAction
@@ -1476,6 +1476,10 @@ export function isStoryCurioChoiceVisible(state: RunState, option: StoryCurioCho
     storyCurioHasFilteredReward(state, option.effect.group);
 }
 
+export function storyCurioRewardClasses(state: RunState): readonly StarterName[] {
+  return starterNames.filter(name => name !== (state.rewardStarter ?? 'Warrior'));
+}
+
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if ((option.effect.kind === 'lethalRevive' || option.effect.kind === 'openingGuard' && option.effect.revive) &&
       (state.storyCurioRevive || storyCurioOpeningGuardReviveSource(snapshotStoryCurioFight(state.storyCurioModifiers)) || equipmentValue(state.character.equipment, 'lastBreath') ||
@@ -1523,7 +1527,7 @@ export function resolveStoryCurio(
   offeredCard?: CardId,
   curioEquipmentOfferIndex?: CurioEquipmentOfferIndex,
 ): RunState {
-  if ((deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined) && typeof choice !== 'number') return state;
+  if ((deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined || curioRewardClass !== undefined) && typeof choice !== 'number') return state;
   const { phase } = state;
   if (phase.kind !== 'area-camp' || !phase.storyCurio) return state;
   const { storyCurio, ...back } = phase;
@@ -1562,6 +1566,9 @@ export function resolveStoryCurio(
       (card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility))
     : undefined;
   const effect = option.effect;
+  if (effect.kind === 'classPreference'
+    ? !curioRewardClass || !storyCurioRewardClasses(state).includes(curioRewardClass)
+    : curioRewardClass !== undefined) return state;
   if (wager ? !destruction : deckCopies !== undefined && effect.kind !== 'drawOrder') return state;
   if (effect.kind === 'legendaryEquipmentOffer') {
     if (storyCurio.chain || !destruction || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined) return state;
@@ -1636,6 +1643,7 @@ export function resolveStoryCurio(
   return { ...state, ...destruction, hp, ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
     ...(gold && { storyCurioGold: (state.storyCurioGold ?? 0) + gold }),
     ...(ordered && { curioDrawOrder: ordered }),
+    ...(curioRewardClass && { rewardStarter: curioRewardClass }),
     ...(curioEquipment && { character: { ...state.character, inventory: [...state.character.inventory, curioEquipment] } }),
     ...(rewardCard && { deck: [...(destruction?.deck ?? state.deck), rewardCard] }),
     ...(worldItem && { storyCurioWorldItems: [...(state.storyCurioWorldItems ?? []), { eventId: storyCurio.id, ...worldItem }] }),
@@ -2065,7 +2073,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'matchGirlChoice':
       return resolveMatchGirl(state, action.choice);
     case 'storyCurioChoice':
-      return resolveStoryCurio(state, action.choice, undefined, action.deckCopies, action.offeredCard, action.curioEquipmentOfferIndex);
+      return resolveStoryCurio(state, action.choice, undefined, action.deckCopies, action.offeredCard, action.curioEquipmentOfferIndex, action.curioRewardClass);
     case 'shinigamiChoice':
       return resolveShinigami(state, action.choice);
     case 'roomReward': {
@@ -2294,6 +2302,8 @@ export const isRunAction = (value: unknown): value is RunAction => {
             : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard');
     case 'storyCurioChoice':
       return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue' || value.choice === 'takeRiskCard') &&
+        (!('curioRewardClass' in value) || (typeof value.choice === 'number' && isStarterName(value.curioRewardClass) &&
+          !('deckCopies' in value) && !('offeredCard' in value) && !('curioEquipmentOfferIndex' in value))) &&
         (!('offeredCard' in value) || (typeof value.choice === 'number' && isCardId(value.offeredCard))) &&
         (!('curioEquipmentOfferIndex' in value) || (typeof value.choice === 'number' &&
           (value.curioEquipmentOfferIndex === 0 || value.curioEquipmentOfferIndex === 1) && !('deckCopies' in value) && !('offeredCard' in value))) &&
