@@ -1209,10 +1209,11 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const outcome = risingOdds ? rollCurioOutcome(nextInt(slothSeed, 100)[0], misses, slothEligible) : undefined;
     if (outcome) state = { ...state, curioOdds: { region, ...nextCurioOdds(misses, outcome, slothEligible) } };
     if (outcome === 'ambush') {
+        const ambushSeed = stopSeed(state.dailyKey, 'curio-ambush:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
         const camp: CampPhase = { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex],
             event: { title: 'Ambush survived', detail: 'The road is quiet again.' } };
         return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
-            battles: [...area.battles, buildCurioAmbush(slothSeed, state.stop)], curioAmbush: { area, phase: camp } });
+            battles: [...area.battles, buildCurioAmbush(ambushSeed, state.stop)], curioAmbush: { area, phase: camp } });
     }
     const legacySloth = !risingOdds && (state.conquestVersion ?? 0) >= ROAMING_SLOTH_CONQUEST_VERSION && slothEligible && rollsRoamingSloth(slothSeed);
     if (outcome === 'sloth' || legacySloth) {

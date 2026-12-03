@@ -1,24 +1,37 @@
 // --- CURIO AMBUSH ---
-// A Curio that turns into a fight. It reuses the side-route Skirmish builder, so every
-// wave is a real lineup from the region's own roster at the region's power scale.
-import { buildBranchSkirmish, type AreaBattle } from './conquestAreas.ts';
+// A Curio that turns into a fight of 1 to 3 waves. Every wave is one of the scenarios
+// this region already offers, at the same power share as a side-route Skirmish.
+import { tunedRegionalWave, type AreaBattle } from './conquestAreas.ts';
 import { regionIndexOf } from './kingdom.ts';
+import { regionBalanceOf } from './regionBalance.ts';
+import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
+import { nextInt, pickDistinct } from './rng.ts';
 
 // --- CONSTANTS ---
-const AMBUSH_WAVE_NAME = 'Ambush';
-const REGIONS_PER_WAVE_TIER = 3;
-const MAX_AMBUSH_WAVES = 3;
+export const MIN_AMBUSH_WAVES = 1;
+export const MAX_AMBUSH_WAVES = 3;
+/** Same share of the region's scale that a side-route Skirmish wave uses. */
+const AMBUSH_POWER_SHARE = 0.3;
 
-/** Early regions send 1 wave, middle regions 2, late regions 3. */
-export const curioAmbushWaveCount = (region: number) =>
-  Math.min(MAX_AMBUSH_WAVES, 1 + Math.floor(region / REGIONS_PER_WAVE_TIER));
+/** Every scenario offered in a region, base and veteran lineups alike. */
+export const regionScenarios = (region: number) =>
+  REGIONAL_SCENARIOS.filter((scenario) => scenario.region === region);
 
-/** Build the ambush battle for this stop; each wave draws a different lineup. */
+/** Build the ambush: roll 1 to 3 waves, each a different scenario from this region. */
 export function buildCurioAmbush(seed: number, stop: number): AreaBattle {
-  const count = curioAmbushWaveCount(regionIndexOf(stop));
-  const waves = Array.from({ length: count }, (_, wave) => ({
-    ...buildBranchSkirmish(seed, stop, wave, true).waves[0]!,
-    name: AMBUSH_WAVE_NAME,
-  }));
+  const region = regionIndexOf(stop);
+  const [extraWaves, next] = nextInt(
+    seed,
+    MAX_AMBUSH_WAVES - MIN_AMBUSH_WAVES + 1
+  );
+  const [scenarios] = pickDistinct(
+    next,
+    regionScenarios(region),
+    MIN_AMBUSH_WAVES + extraWaves
+  );
+  const power = regionBalanceOf(region).scale * AMBUSH_POWER_SHARE;
+  const waves = scenarios.map((scenario) =>
+    tunedRegionalWave(scenario.name, scenario.heroIds, power)
+  );
   return { finish: 'elite', rooms: 0, secrets: 0, waves };
 }

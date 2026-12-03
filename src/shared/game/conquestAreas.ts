@@ -380,7 +380,7 @@ function regionalWave(lineup: WaveLineup, index: number, seed: number, might: nu
   return tunedRegionalWave(lineup.name, heroIds, might);
 }
 
-function tunedRegionalWave(name: string, heroIds: readonly HeroId[], might: number): Wave {
+export function tunedRegionalWave(name: string, heroIds: readonly HeroId[], might: number): Wave {
   // Wider packs multiply effective HP and actions together. Keep the crowd, not the spike.
   const crowd = [1, 1, 1, .96, .86, .74, .62][heroIds.length] ?? .62;
   const heavy = heroIds.reduce((count, id) => count + Number(REGIONAL_HEAVY_UNITS.has(id)), 0);

@@ -7,7 +7,7 @@ import {
   type AreaSite,
   type ConquestVersion,
 } from './conquestAreas.ts';
-import { buildCurioAmbush } from './curioAmbush.ts';
+import { buildCurioAmbush, regionScenarios } from './curioAmbush.ts';
 import {
   CURIO_FIGHT_BASE_PERCENT,
   ROAMING_SLOTH_PERCENT,
@@ -141,25 +141,30 @@ void test('a fight resets the fight chance, a shop resets the shop chance, off-r
 });
 
 // --- SCENARIOS ---
-void test('each region sends a 1 to 3 wave ambush from its own roster', () => {
-  const waveCounts = Array.from(
-    { length: 9 },
-    (_, region) =>
-      buildCurioAmbush(
-        hashSeed('ambush-waves:' + region),
+void test('an ambush is 1 to 3 waves, each a different scenario offered in that region', () => {
+  for (let region = 0; region < 9; region++) {
+    const offered = regionScenarios(region);
+    const counts = new Set<number>();
+    for (let index = 0; index < 60; index++) {
+      const ambush = buildCurioAmbush(
+        hashSeed('ambush:' + region + ':' + index),
         region * STOPS_PER_REGION + 1
-      ).waves.length
-  );
-  assert.deepEqual(waveCounts, [1, 1, 1, 2, 2, 2, 3, 3, 3]);
-  const late = buildCurioAmbush(
-    hashSeed('ambush-late'),
-    8 * STOPS_PER_REGION + 1
-  );
-  assert.ok(
-    late.waves.every(
-      (wave) => wave.heroIds.length > 0 && wave.name === 'Ambush'
-    )
-  );
+      );
+      counts.add(ambush.waves.length);
+      const picked = ambush.waves.map((wave) =>
+        offered.find((scenario) => scenario.name === wave.name)
+      );
+      assert.ok(
+        picked.every(
+          (scenario, wave) =>
+            scenario &&
+            scenario.heroIds.join() === ambush.waves[wave]!.heroIds.join()
+        )
+      );
+      assert.equal(new Set(picked).size, picked.length);
+    }
+    assert.deepEqual([...counts].sort(), [1, 2, 3]);
+  }
 });
 
 // --- RUN FLOW ---
@@ -223,9 +228,11 @@ void test('misses build both chances on the run, and they reset in a new region'
 });
 
 void test('winning the ambush returns to the map with the Curio spent', () => {
-  const key = keys.find((candidate) =>
-    isAmbush(runReducer(camp(candidate), visit(0)))
-  )!;
+  // A single-wave ambush ends on its first kill; longer ones move on to the next wave.
+  const key = keys.find((candidate) => {
+    const run = runReducer(camp(candidate), visit(0));
+    return isAmbush(run) && run.area?.battles.at(-1)?.waves.length === 1;
+  })!;
   const started = runReducer(camp(key), visit(0));
   assert.equal(started.phase.kind, 'combat');
   const uid = started.phase.combat.heroes[0]!.uid;
