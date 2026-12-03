@@ -3,6 +3,7 @@ import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { FATEWEAVER, implementedEquipment, type ProductionEquipmentId } from './equipmentCatalog.ts';
 import { cardShopPrice, shopCardRarity, type RingRarity } from './ringShop.ts';
 import { nextInt, pickOne, pickWeighted, type RngState } from './rng.ts';
+import { ROAMING_SLOTH_PERCENT } from './curioOdds.ts';
 
 export const SIN_CURIO_SCENES = ['greed', 'sloth', 'envy', 'lust', 'pride', 'gluttony', 'wrath'] as const;
 export type SinCurioScene = (typeof SIN_CURIO_SCENES)[number];
@@ -18,7 +19,7 @@ export const PRIDE_MOVEMENT_SLOTS = 5;
 const SLOTH_TRAP_STOCK = ['spikeTrap', 'snareTrap', 'emberTrap', 'lanternMine'] as const satisfies readonly CardId[];
 
 /** A seeded Curio chance, separate from guaranteed map merchants. */
-export const rollsRoamingSloth = (seed: RngState) => nextInt(seed, 100)[0] < 8;
+export const rollsRoamingSloth = (seed: RngState) => nextInt(seed, 100)[0] < ROAMING_SLOTH_PERCENT;
 
 export function rollSinCurio(seed: RngState): SinCurioScene | undefined {
   const [roll, next] = nextInt(seed, 100);

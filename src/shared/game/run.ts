@@ -7,7 +7,7 @@ import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.t
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
-import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION } from './conquestAreas.ts';
+import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS } from './cards.ts';
@@ -89,6 +89,9 @@ import { deckWithout, runUsesSpent } from './uses.ts';
 import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
 import { drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
+import { buildCurioAmbush } from './curioAmbush.ts';
+import { NO_RARITY_MISSES, nextRarityMisses, type RarityMisses } from './eventRarity.ts';
+import { curioMissesIn, nextCurioOdds, rollCurioOutcome, type CurioOdds } from './curioOdds.ts';
 
 // --- TYPES ---
 export type RunStats = {
@@ -123,6 +126,8 @@ type AreaProgress = {
   branchWon?: { battle: number; room: number; visitManually?: true };
   separateBossWave?: true;
   restAmbush?: { area: AreaProgress; phase: RestPhase };
+  /** A Curio that became a fight: where to return once it is won. */
+  curioAmbush?: { area: AreaProgress; phase: CampPhase };
   restRoom?: number;
   travelledRooms?: Readonly<Record<number, readonly number[]>>;
   branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
@@ -191,6 +196,10 @@ export type RunState = {
   promisedToGreed?: CardId;
   foundHexBox?: true;
   curioEventsSeen?: readonly string[];
+  /** Curios in a row without a fight or a Sloth shop, for rising Curio odds. */
+  curioOdds?: CurioOdds;
+  /** Curio event draws in a row without each boosted rarity. Carries across regions. */
+  eventRarityMisses?: RarityMisses;
   matchGirl?: MatchGirlTrail;
   matchGirlCurse?: WorldCurseId;
   blackNoteCurse?: WorldCurseId;
@@ -626,8 +635,9 @@ const settleCombat = (
   if (redTrailVictory) foundCards.push('sinWrathLegendary');
   const rewardedDeck = [...deck, ...foundCards];
   const deckImbues = copies ? remapImbues(copies.gifts, survivors) : undefined;
-  if (area?.restAmbush) {
-    return { ...state, area: area.restAmbush.area, phase: area.restAmbush.phase, hp: combat.player.hp,
+  const ambush = area?.restAmbush ?? area?.curioAmbush;
+  if (ambush) {
+    return { ...state, area: ambush.area, phase: ambush.phase, hp: combat.player.hp,
       stats, character, deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent) };
   }
   if (area?.branchCombat) {
@@ -1202,14 +1212,31 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const eligibleCurio = eventLibraryRules
         && !authoredBuilding && !mainCache && !generated.secret && !generated.greed && !findsSeed && !findsFragment;
     const slothSeed = stopSeed(state.dailyKey, 'roaming-sloth:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
-    if ((state.conquestVersion ?? 0) >= ROAMING_SLOTH_CONQUEST_VERSION && eligibleCurio && state.matchGirl?.status !== 'following' &&
-        area.site.kind === 'field' && !area.site.cityBoss && !generated.fixedCard && rollsRoamingSloth(slothSeed)) {
+    const specialCurio = eligibleCurio && state.matchGirl?.status !== 'following' && !generated.fixedCard;
+    const slothEligible = specialCurio && area.site.kind === 'field' && !area.site.cityBoss;
+    // Rising odds: one roll on the Sloth seed picks Sloth, an ambush, or the normal event draw.
+    const risingOdds = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION && specialCurio && !branch?.skirmish;
+    const misses = curioMissesIn(state.curioOdds, region);
+    const outcome = risingOdds ? rollCurioOutcome(nextInt(slothSeed, 100)[0], misses, slothEligible) : undefined;
+    if (outcome) state = { ...state, curioOdds: { region, ...nextCurioOdds(misses, outcome, slothEligible) } };
+    if (outcome === 'ambush') {
+        const ambushSeed = stopSeed(state.dailyKey, 'curio-ambush:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
+        const camp: CampPhase = { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex],
+            event: { title: 'Ambush survived', detail: 'The road is quiet again.' } };
+        return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
+            battles: [...area.battles, buildCurioAmbush(ambushSeed, state.stop)], curioAmbush: { area, phase: camp } });
+    }
+    const legacySloth = !risingOdds && (state.conquestVersion ?? 0) >= ROAMING_SLOTH_CONQUEST_VERSION && slothEligible && rollsRoamingSloth(slothSeed);
+    if (outcome === 'sloth' || legacySloth) {
         return { ...state, phase: { kind: 'sin-curio', sin: 'sloth', explored: phase.explored + 1,
                 visited: [...visited, roomIndex], offers: currentPrices(rollRoamingSlothStock(sinCurioGold(state), slothSeed, state.deck,
                   specialStock, legacyUtilityExclusions(state))) } };
     }
-    const randomCurio = eligibleCurio ? drawCurioEvent({ site: area.site, ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true }), regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region), ...(state.conquestVersion && { version: state.conquestVersion }), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), curatedEvents === true)
+    const risingRarity = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION;
+    const rarityMisses = state.eventRarityMisses ?? NO_RARITY_MISSES;
+    const randomCurio = eligibleCurio ? drawCurioEvent({ site: area.site, ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true }), regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region), ...(state.conquestVersion && { version: state.conquestVersion }), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }), ...(risingRarity && { rarityMisses }) }, state.curioEventsSeen ?? [], stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), curatedEvents === true)
         : undefined;
+    if (risingRarity && eligibleCurio) state = { ...state, eventRarityMisses: nextRarityMisses(rarityMisses, randomCurio?.rarity) };
     if ((state.conquestVersion ?? 0) >= MATCH_GIRL_CONQUEST_VERSION && eligibleCurio && !generated.fixedCard &&
         (randomCurio?.id === MATCH_GIRL_ID || (state.matchGirl?.status === 'following' && !randomCurio?.room.fixedCard))) {
         const trailSeed = stopSeed(state.dailyKey, 'match-girl:' + state.attempt, 1);
