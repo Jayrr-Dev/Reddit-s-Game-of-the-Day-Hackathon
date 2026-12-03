@@ -154,7 +154,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   }, [event, result, run.conquestVersion, scene.id]);
   if (!event) return null;
   const choices = storyCurioChoices(event, run.conquestVersion ?? 0);
-  const curse = worldCurseFor(result?.curse);
+  const curse = worldCurseFor(result?.curse ?? scene.holyRelicReveal?.curse);
   const blessedFights = run.shrineBlessedFights ?? 0;
   const worldItem = result?.worldItem;
   const item = worldItem && getItem(worldItem.item);
@@ -202,6 +202,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       <span>{classSelection ? 'The clay still holds the marks of other roads.' : holyRelicReveal ? 'One thing may leave this stair. Leave the other to keep its post.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : imbueSelection ? 'Dorr steadies both pieces against the anvil.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? (pellaRingSelection ? 'Pella opens her hand. Only one ring leaves it.' : 'Two rings lie where the silver clasp was. Only one comes loose.') : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selection ? (minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : event.description}
+        {holyRelicReveal && HEAVEN_SERVICE_RELICS.map(id => <span key={id}><br/><strong>{STORY_CURIO_RELICS[id].name}:</strong>{' '}{STORY_CURIO_RELICS[id].summary}</span>)}
         {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
         {result?.relic && <> <strong>{STORY_CURIO_RELICS[result.relic].name}</strong> joins your relics for this run.</>}{result?.orderedCopies && <> {result.orderedCopies === 1 ? 'Your chosen card leads' : 'Your chosen cards lead'} the next normal opening draw.</>}
         {result?.goldWager && <> You stake <em><GoldAmount amount={result.goldWager.stake}/></em>. {result.goldWager.gross > 0 && <>You receive <em><GoldAmount amount={result.goldWager.gross}/></em>.</>}</>}
@@ -259,7 +260,6 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       </> : holyRelicReveal ? <>
         {HEAVEN_SERVICE_RELICS.map((id, index) => <EncounterChoice key={id}
           label={STORY_CURIO_RELICS[id].name}
-          detail={STORY_CURIO_RELICS[id].summary}
           onClick={() => act(holyRelicReveal.choice, undefined, undefined, index === 0 ? 0 : 1)}/>)}
         <EncounterChoice label="Leave" onClick={() => act('leave')}/>
       </> : equipmentReveal ? <>

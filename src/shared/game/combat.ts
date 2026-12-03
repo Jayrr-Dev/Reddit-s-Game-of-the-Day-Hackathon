@@ -106,7 +106,6 @@ import {
   afterPlayerTurnAfflictions,
   frostThaw,
   burnTick,
-  addFixedGuard,
   applyBurn,
   hurtByBurn,
   endOfTurnUpkeep,
