@@ -14,7 +14,6 @@ import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.t
 import { FILTERED_CURIO_REWARDS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { eligibleStoryCurioCardRewards, isStoryCurioAttackCard, pickStoryCurioCardRewards, storyCurioFilteredCardFilter, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
 import { isCurioAlbumTransferAction, type CurioAlbumTransferAction } from './storyCurioAlbumTransfer.ts';
-import { isCardInPlay } from './cards.ts';
 import { prepareCurioAlbumDeckRemoval, prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
