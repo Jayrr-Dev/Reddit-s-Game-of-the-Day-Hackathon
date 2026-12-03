@@ -9,14 +9,8 @@ export type CurioWorldItem = typeof HEX_BOX | typeof RESPEC_ITEM;
 export type CurioWorldItemGrant = { item: CurioWorldItem; quantity: number };
 export type CurioWorldItemFind = CurioWorldItemGrant & { eventId: string };
 
-/** Capacity is checked against the replayed bag, not a later account read on payout. */
-export function canGrantCurioWorldItem(run: RunState, eventId: string, grant: CurioWorldItemGrant) {
-  const baseline = run.startingCapacity?.worldItemBag;
-  if ((run.conquestVersion ?? 0) < STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION || !baseline ||
-      !eventId || run.storyCurioWorldItems?.some(find => find.eventId === eventId) ||
-      (grant.item !== RESPEC_ITEM && grant.item !== HEX_BOX) ||
-      !Number.isSafeInteger(grant.quantity) || grant.quantity < 1 || grant.quantity > (grant.item === HEX_BOX ? 2 : 3)) return false;
-  const owned = new Set<ItemId>(baseline.items);
+function curioOwnedItems(run: RunState) {
+  const owned = new Set<ItemId>(run.startingCapacity?.worldItemBag?.items);
   for (const item of run.worldShopPurchases ?? []) owned.add(item);
   for (const { item } of run.storyCurioWorldItems ?? []) owned.add(item);
   for (const item of run.capacityQuestClaims ?? []) owned.add(item);
@@ -25,8 +19,23 @@ export function canGrantCurioWorldItem(run: RunState, eventId: string, grant: Cu
   }
   if (run.foundHexBox) owned.add(HEX_BOX);
   if (run.shinigamiTradedApple) owned.add(REALM_APPLE);
-  if (owned.has(grant.item)) return true;
+  return owned;
+}
 
+/** Capacity is checked against the replayed bag, not a later account read on payout. */
+export function canGrantCurioWorldItem(run: RunState, eventId: string, grant: CurioWorldItemGrant) {
+  const baseline = run.startingCapacity?.worldItemBag;
+  if ((run.conquestVersion ?? 0) < STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION || !baseline ||
+      !eventId || run.storyCurioWorldItems?.some(find => find.eventId === eventId) ||
+      (grant.item !== RESPEC_ITEM && grant.item !== HEX_BOX) ||
+      !Number.isSafeInteger(grant.quantity) || grant.quantity < 1 || grant.quantity > (grant.item === HEX_BOX ? 2 : 3)) return false;
+  const owned = curioOwnedItems(run);
+  return owned.has(grant.item) || curioBagCanFitNewStack(run, owned);
+}
+
+export function curioBagCanFitNewStack(run: RunState, owned = curioOwnedItems(run)) {
+  const baseline = run.startingCapacity?.worldItemBag;
+  if (!baseline) return false;
   const worn = new Set([...run.character.equipment.rings, run.character.equipment.amulet]);
   const stacks = new Set([
     ...[...owned].map(item => 'item:' + item),

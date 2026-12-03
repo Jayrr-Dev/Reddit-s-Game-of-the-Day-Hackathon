@@ -1,0 +1,35 @@
+import { equipmentItem } from './equipmentCatalog.ts';
+import { nextJewelryId } from './jewelryCopies.ts';
+import { stopSeed } from './kingdom.ts';
+import { pickDistinct } from './rng.ts';
+import type { RunState } from './run.ts';
+import { curioBagCanFitNewStack } from './storyCurioWorldItems.ts';
+
+// The live general equipment pool's eligible Rare rings at v52. A future
+// catalogue change must not reshuffle offers in an already-issued Story run.
+const RARE_RINGS_V52 = [
+  'vr-r030', 'vr-r033', 'vr-r037', 'vr-r038', 'vr-r039', 'vr-r040',
+  'vr-r041', 'vr-r042', 'vr-r043', 'vr-r044', 'vr-r045', 'vr-r048',
+  'vr-r049', 'vr-r051', 'vr-r056', 'vr-r058', 'vr-r063', 'vr-r065',
+] as const;
+
+export type CurioEquipmentOfferIndex = 0 | 1;
+
+export function storyCurioRareRingOffers(run: RunState, eventId: string) {
+  if (!curioBagCanFitNewStack(run)) return [];
+  return pickDistinct(
+    stopSeed(run.dailyKey, 'story-curio-rare-rings-v52:' + run.attempt + ':' + eventId, run.stop),
+    RARE_RINGS_V52,
+    2,
+  )[0];
+}
+
+export function selectedCurioRareRing(run: RunState, eventId: string, index: CurioEquipmentOfferIndex) {
+  const base = storyCurioRareRingOffers(run, eventId)[index];
+  if (!base) return;
+  const definition = equipmentItem(base);
+  if (!definition || definition.rarity !== 'Rare' || definition.slot !== 'ring') return;
+  const owned = Object.fromEntries(run.character.inventory.map(({ id }) => [id, 0]));
+  const id = nextJewelryId(owned, base);
+  if (id) return { id, name: definition.name, slot: definition.slot };
+}

@@ -166,4 +166,17 @@ export const RARE_BRANCH_CURIOS = [
         outcome: 'Runa ties the line herself. You bring the whole skiff in, including the water it took on.' },
     ],
   },
+  {
+    id: 'rare-astral-highlands-the-eclipse-bridle', title: 'The Eclipse Bridle', rarity: 'Rare', since,
+    region: 'Astral Highlands', art: 'starfall',
+    description: 'The leather has gone to dust. The clasp keeps tugging at an empty lead.',
+    choices: [
+      { label: 'Slip the Clasp Loose', detail: 'Turn the silver gently against the pull.',
+        cost: {kind: 'gold', amount: 55}, effect: {kind: 'rareRingOffer'},
+        outcome: 'The clasp goes slack. The ring you chose still turns toward the dark.' },
+      { label: 'Follow Its Pull', detail: 'The lead is empty. It tugs anyway.',
+        curseFamily: 'Famine', effect: {kind: 'gold', amount: 85},
+        outcome: 'The empty lead takes you to a shepherd\'s hoard. Then it tightens around nothing again.' },
+    ],
+  },
 ] as const satisfies readonly StoryCurio[];
