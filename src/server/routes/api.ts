@@ -31,10 +31,11 @@ import { isStarterName, starterDeck } from '../../shared/game/starters';
 import { isCarryCardId, isCarrySelection, isCarriedDeck, isShopStockKey, isTestCarryCardId } from '../../shared/game/carryCards';
 import { turnInMetatronApples, updatePlayerAlbum } from '../core/playerRingShop';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId } from '../../shared/game/bossRecovery';
-import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories, retireUsedAlbumUtilities } from '../core/playerRingShop';
+import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditBattleJewelryDrops, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories, retireUsedAlbumUtilities } from '../core/playerRingShop';
 import { isPandoraRunEffect } from '../../shared/game/pandora';
 import { isAppleQuestStage, isShopOfferId, shopRingIds } from '../../shared/game/ringShop';
 import { goldRewardFor, scoreForVictory, victoryItemReceipts } from '../../shared/game/gold';
+import { victoryJewelryDrops } from '../../shared/game/battleJewelry';
 import { MAX_RUN_ACTIONS } from '../../shared/game/rules';
 import {
   canOpenHexBox,
@@ -362,6 +363,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
     ...(run.worldShopPurchases ?? []).map((item, index) => ({ id: runId + ':world-shop:' + index, item })),
     ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),
   ]);
+  await creditBattleJewelryDrops(userId, victoryJewelryDrops(runId, run.goldVictories), testVisit);
   if (testVisit) return { run, testVisit };
   if (saved && typeof saved === 'object' && 'albumReceipts' in saved && isCarrySelection(saved.albumReceipts)) {
     await retireUsedAlbumUtilities(userId, saved.albumReceipts, run.consumedAlbumUtilitySlots ?? [], (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);

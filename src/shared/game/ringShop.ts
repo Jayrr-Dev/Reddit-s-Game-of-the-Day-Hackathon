@@ -91,7 +91,7 @@ export const creditTome = (bag: ItemBag): ItemBag => ({ ...bag, [RESPEC_ITEM]: i
 export type AppleQuestStage = 'offered' | 'realm';
 export type AppleQuestStatus = AppleQuestStage | 'first-completed' | 'completed';
 export const isAppleQuestStage = (value: unknown): value is AppleQuestStage => value === 'offered' || value === 'realm';
-export type ShopWallet = { tomePurchases?: Record<string, number>; appleQuest?: AppleQuestStatus; items: RingPurchases; boxes: Partial<Record<string, ShopRingId>>; events?: Partial<Record<string, PandoraEvent>>; freeBoxes?: Partial<Record<string, true>>; carry?: CarryCards; unreadCarry?: Record<string, unknown>; bossRecovery?: BossRecoveryHistory; testFruit?: { items: ItemBag; stock: string } };
+export type ShopWallet = { tomePurchases?: Record<string, number>; appleQuest?: AppleQuestStatus; items: RingPurchases; boxes: Partial<Record<string, ShopRingId>>; events?: Partial<Record<string, PandoraEvent>>; freeBoxes?: Partial<Record<string, true>>; battleJewelry?: Partial<Record<string, ShopRingId>>; carry?: CarryCards; unreadCarry?: Record<string, unknown>; bossRecovery?: BossRecoveryHistory; testFruit?: { items: ItemBag; stock: string } };
 export type ShopReward =
   | { kind: 'jewelry'; id: ShopRingId; name: string; slot: EquipmentSlot; rarity: RingRarity }
   | PandoraEvent;
@@ -240,7 +240,20 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
       boxes[receipt] = id;
       if (freeBoxes[receipt]) freeJewelry.add(id);
     }
+    // Jewelry won in battle is free, and each piece exists once per account.
+    const battleJewelry: NonNullable<ShopWallet['battleJewelry']> = {};
+    if ('battleJewelry' in data) {
+      if (!data.battleJewelry || typeof data.battleJewelry !== 'object' || Array.isArray(data.battleJewelry))
+        throw new Error('Invalid battle jewelry');
+      for (const [receipt, id] of Object.entries(data.battleJewelry)) {
+        if (!receipt || !isShopRingId(id) || Object.values(boxes).includes(id) || Object.values(battleJewelry).includes(id))
+          throw new Error('Invalid battle jewelry receipt');
+        battleJewelry[receipt] = id;
+        freeJewelry.add(id);
+      }
+    }
     const items = readPurchases(JSON.stringify(data.items), freeJewelry);
+    if (Object.values(battleJewelry).some(id => id && items[id] !== 0)) throw new Error('Invalid battle jewelry price');
     for (const [receipt, id] of Object.entries(boxes)) {
       if (id && items[id] !== (freeBoxes[receipt] ? 0 : MYSTERY_BOX_PRICE)) throw new Error('Invalid mystery box price');
     }
@@ -289,7 +302,7 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
         tomePurchases[stock] = price;
       }
     }
-    return { items, boxes, ...(Object.keys(tomePurchases).length && { tomePurchases }), ...(appleQuest && { appleQuest }), ...(bossRecovery && { bossRecovery }), ...(Object.keys(events).length && { events }), ...(Object.keys(freeBoxes).length && { freeBoxes }), ...(carry && { carry }), ...(unread.length && { unreadCarry: Object.fromEntries(unread) }), ...(testFruit && { testFruit }) };
+    return { items, boxes, ...(Object.keys(battleJewelry).length && { battleJewelry }), ...(Object.keys(tomePurchases).length && { tomePurchases }), ...(appleQuest && { appleQuest }), ...(bossRecovery && { bossRecovery }), ...(Object.keys(events).length && { events }), ...(Object.keys(freeBoxes).length && { freeBoxes }), ...(carry && { carry }), ...(unread.length && { unreadCarry: Object.fromEntries(unread) }), ...(testFruit && { testFruit }) };
   }
   return { items: readPurchases(raw), boxes: {} };
 }
