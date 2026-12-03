@@ -4,6 +4,19 @@ import type { StoryCurio } from './storyCurios.ts';
 
 export const MULTI_DECK_WAGER_CURIOS: readonly StoryCurio[] = [
   {
+    id: 'curio-a-porters-last-pack', title: 'A Porter’s Last Pack', rarity: 'Rare',
+    since, region: 'Twin Eclipse Range', art: 'summit',
+    description: 'Too much weight on the trail, not enough left of the trail.',
+    choices: [
+      { label: 'Unbuckle the Extra Load', detail: 'Choose a card to leave with the pack.',
+        destroyCopies: { count: 1, eligibility: 'nonstarter' }, effect: { kind: 'gold', amount: 70 },
+        outcome: 'The buckle falls free. A courier’s sealed deposit drops through the split lining.' },
+      { label: 'Shift the Weight', detail: 'Pay for a shorter strap.',
+        cost: { kind: 'gold', amount: 25 }, effect: { kind: 'timedModifier', stat: 'directAttackDamage', percent: 10, duration: { kind: 'run' } },
+        outcome: 'The load settles closer to your spine. Your hands feel lighter.' },
+    ],
+  },
+  {
     id: 'curio-wet-mortar-verdict', title: 'Wet Mortar Verdict', rarity: 'Epic',
     since, region: 'Threefold Reach', art: 'cathedral',
     description: 'The mortar is still wet. Your mark is older than the wall.',

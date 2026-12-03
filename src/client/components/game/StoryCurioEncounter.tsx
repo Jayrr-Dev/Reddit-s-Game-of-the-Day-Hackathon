@@ -45,6 +45,7 @@ const TIMED_REWARD_READOUT = {
   accuracy: { kind: null, label: 'Accuracy', className: 'encounter-readout-guard' },
   magicAccuracy: { kind: null, label: 'Magic Accuracy', className: 'encounter-readout-guard' },
   guardGained: { kind: 'guard', label: 'Guard gained', className: 'encounter-readout-guard' },
+  directAttackDamage: { kind: 'damage', label: 'attack damage', className: 'encounter-readout-damage' },
   healingReceived: { kind: 'healing', label: 'healing received', className: 'encounter-readout-heal' },
 } satisfies Record<NonNullable<NonNullable<StoryCurioScene['result']>['timedModifier']>['stat'], { kind: EventGain['kind'] | null; label: string; className: string }>;
 
