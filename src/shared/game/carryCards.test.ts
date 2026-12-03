@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { availableCarryCards, changeAlbum, grantAdminAlbumCards, isCarryCardId, isCarrySelection, isTestCarryCardId, seededAdminCarryCards, shopStockKey } from './carryCards.ts';
-import { appleAtVictory } from './gold.ts';
+import { itemAtVictory } from './gold.ts';
 import { PANDORA_DUPLICATE_GOLD } from './pandora.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
 import { restoreLoggedRun, saveLoggedRun } from './runSave.ts';
@@ -154,8 +154,8 @@ void test('new markets reroll hourly and after a boss without admitting Imbues t
   assert.ok(Array.from({ length: 90 }, (_, stop) => routeOptions(day, stop + 3, true))
     .some(options => options.some(option => option.kind === 'greed-bargain')));
   assert.equal(routeOptions(day, 5, true)[0]?.kind, 'champion');
-  assert.equal(appleAtVictory(firstId, 5, 'champion'), undefined);
-  assert.ok(Array.from({ length: 100 }, (_, stop) => appleAtVictory(firstId, stop, 'horde')).some(Boolean));
+  assert.equal(itemAtVictory(firstId, 5, 'champion'), undefined);
+  assert.ok(Array.from({ length: 100 }, (_, stop) => itemAtVictory(firstId, stop, 'horde')).some(Boolean));
 });
 
 void test('all four bag cards are reusable and survive starter selection, save restore, and score replay', () => {

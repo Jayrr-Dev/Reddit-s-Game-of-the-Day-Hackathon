@@ -1,17 +1,54 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { drawPandoraEvent, PANDORA_CURSE_POOL_CHANCE, PANDORA_BLESSING_POOL_CHANCE, PANDORA_EVENT_TICKETS } from './pandora.ts';
-import { REALM_APPLE } from './items.ts';
-import { appleAtVictory, victoryAppleReceipts, bonusXpFromVictoryScore, GOLD_RANGES, goldFromVictoryScore, goldRewardFor, scoreForVictory } from './gold.ts';
+import { HEX_BOX, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE } from './items.ts';
+import { BATTLE_DROP_BASE_PERCENT, BATTLE_DROP_STEP_PERCENT, BATTLE_DROP_WEIGHTS, battleDropChance, itemAtVictory, victoryItemDrops, victoryItemReceipts, bonusXpFromVictoryScore, GOLD_RANGES, goldFromVictoryScore, goldRewardFor, scoreForVictory } from './gold.ts';
 
 void test('a displayed Realm Apple uses the same account receipt on every replay', () => {
   const victory = { stop: 3, encounter: 'elite', battle: 1 } as const;
   const runId = Array.from({ length: 1000 }, (_, i) => 'realm-' + i)
-    .find(id => appleAtVictory(id, victory.stop, victory.encounter, victory.battle) === REALM_APPLE);
+    .find(id => itemAtVictory(id, victory.stop, victory.encounter, victory.battle) === REALM_APPLE);
   assert.ok(runId);
   const expected = [{ id: runId + ':3:1', item: REALM_APPLE }];
-  assert.deepEqual(victoryAppleReceipts(runId, [victory]), expected);
-  assert.deepEqual(victoryAppleReceipts(runId, [victory, { stop: 4, encounter: 'champion' }]), expected);
+  assert.deepEqual(victoryItemReceipts(runId, [victory]), expected);
+  assert.deepEqual(victoryItemReceipts(runId, [victory, { stop: 4, encounter: 'champion' }]), expected);
+});
+
+void test('Horde and Elite wins drop items on a rising chance that averages about 15%', () => {
+  // Each dry win raises the chance by one step; a drop resets it to the base.
+  assert.equal(battleDropChance(0), BATTLE_DROP_BASE_PERCENT);
+  assert.equal(battleDropChance(2), BATTLE_DROP_BASE_PERCENT + 2 * BATTLE_DROP_STEP_PERCENT);
+  assert.equal(BATTLE_DROP_WEIGHTS[HEX_BOX], BATTLE_DROP_WEIGHTS[REALM_APPLE]);
+  const counts = new Map<string, number>();
+  let wins = 0;
+  for (let run = 0; run < 400; run++) {
+    const victories = Array.from({ length: 60 }, (_, stop) => ({ stop, encounter: stop % 2 ? 'horde' : 'elite' } as const));
+    const drops = victoryItemDrops('drop-' + run, victories);
+    let misses = 0;
+    drops.forEach((item, index) => {
+      const victory = victories[index]!;
+      assert.equal(item, itemAtVictory('drop-' + run, victory.stop, victory.encounter, undefined, misses));
+      misses = item ? 0 : misses + 1;
+      counts.set(item ?? 'nothing', (counts.get(item ?? 'nothing') ?? 0) + 1);
+    });
+    wins += drops.length;
+  }
+  const dropRate = (1 - (counts.get('nothing') ?? 0) / wins) * 100;
+  assert.ok(Math.abs(dropRate - 15) < 0.8, 'drop rate ' + dropRate + '%');
+  const totalWeight = Object.values(BATTLE_DROP_WEIGHTS).reduce((sum, weight) => sum + weight, 0);
+  const dropped = wins - (counts.get('nothing') ?? 0);
+  for (const item of [REALM_APPLE, SHOP_APPLE, HEX_BOX, RESPEC_ITEM] as const) {
+    const share = ((counts.get(item) ?? 0) / dropped) * 100;
+    assert.ok(Math.abs(share - (BATTLE_DROP_WEIGHTS[item] / totalWeight) * 100) < 4, item + ' share ' + share + '%');
+  }
+});
+
+void test('Champion wins skip the drop roll and do not raise the chance', () => {
+  const champion = { stop: 5, encounter: 'champion' } as const;
+  assert.ok(Array.from({ length: 500 }, (_, i) => itemAtVictory('drop-' + i, 5, 'champion')).every(item => item === undefined));
+  const horde = { stop: 6, encounter: 'horde' } as const;
+  for (let i = 0; i < 200; i++)
+    assert.deepEqual(victoryItemDrops('c-' + i, [champion, horde]), [undefined, itemAtVictory('c-' + i, 6, 'horde')]);
 });
 
 void test('Gold rolls vary by run and stay within the encounter tier', () => {
