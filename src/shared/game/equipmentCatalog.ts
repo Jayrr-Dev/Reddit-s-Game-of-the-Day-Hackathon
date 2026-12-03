@@ -3,11 +3,20 @@ import type { Equipment } from './character.ts';
 
 export const AZRAELS_REMEMBRANCE = 'azraels-remembrance';
 export const FATEWEAVER = 'vr-a035';
+export const SUNCLAY_RING = 'sunclay-ring';
 export const STARTER_AMULET_NAME = "Strung Rabbit's Foot";
 export const STARTER_AMULET_FLAVOR = 'It reeks of hell. Not so lucky for the rabbit.';
 // --- APPROVED EQUIPMENT CATALOG ---
 // Stable IDs are additive; existing starter and shop IDs remain readable.
 export const EQUIPMENT_CATALOG = [
+  {
+    id: SUNCLAY_RING, name: 'Sunclay Ring', slot: 'ring', rarity: 'Legendary', family: 'Guard',
+    description: 'After the first HP damage you take each fight, gain 25 Guard. Direct attack damage reduced by 20%.',
+    bullets: ['After the first HP damage each fight, gain 25 Guard.', 'Direct attack damage -20%.'],
+    art: 'vr-r065-pilgrims-turn.svg', implemented: true, lootEligible: false,
+    flavor: 'Najet pressed the coin into the clay while the pipes were still dry.',
+    modifiers: [{ kind: 'sunclayFirstDamageGuard', value: 25 }, { kind: 'sunclayDirectDamageReduction', value: 20 }],
+  },
   {
     id: AZRAELS_REMEMBRANCE, name: "Azrael's Remembrance", slot: 'ring', rarity: 'Legendary', family: 'Wrath',
     description: 'Reserve Energy +1. Wrath +3 while worn. All healing reduced by 33%.',

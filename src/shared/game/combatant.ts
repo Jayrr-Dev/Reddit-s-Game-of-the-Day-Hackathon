@@ -360,6 +360,9 @@ export const reapDamage = (hex: number, multiplier: number, attacker: Combatant)
   ));
 
 // Match the direct-hit Magic Damage category, not elemental or affliction damage.
+const directEquipmentDamageFactor = (attacker: Combatant) =>
+  Math.max(0, 1 - equipmentValue(attacker.equipment, 'sunclayDirectDamageReduction') / 100);
+
 function storyCurioDirectDamagePercent(attacker: Combatant, type?: CardType, element?: MagicElement): number {
   const fight = attacker.storyCurioFight;
   const magic = type === 'magic' && !isDamageElement(element) ? storyCurioModifierPercent(fight, 'magicDamage') : 0;
@@ -381,7 +384,7 @@ export const buffedAttackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
-  return Math.max(0, Math.floor(scaleStoryCurioAmount(withBuffs * boost * elementalDamageFactor(attacker, element), storyCurioDirectDamagePercent(attacker, type, element))));
+  return Math.max(0, Math.floor(scaleStoryCurioAmount(withBuffs * boost * elementalDamageFactor(attacker, element) * directEquipmentDamageFactor(attacker), storyCurioDirectDamagePercent(attacker, type, element))));
 };
 
 export const attackDamage = (
@@ -399,7 +402,7 @@ export const attackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
-  const scaled = scaleStoryCurioAmount(withWrath * factor * elementalDamageFactor(attacker, element) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100), storyCurioDirectDamagePercent(attacker, type, element) +
+  const scaled = scaleStoryCurioAmount(withWrath * factor * elementalDamageFactor(attacker, element) * directEquipmentDamageFactor(attacker) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100), storyCurioDirectDamagePercent(attacker, type, element) +
     storyCurioModifierPercent(attacker.storyCurioFight, 'directAttackDamage'));
   const factored =
     attacker.statuses.enfeeble > 0 ? ceilHitDamage(scaled) : Math.floor(scaled);
@@ -445,6 +448,13 @@ function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {
   };
 }
 
+function settleHpDamage<T extends Combatant>(before: T, after: T, payment = false): T {
+  const resolved = interveneAtHealthGate(before, after);
+  if (payment || before.sunclayGuardSpent || after.hp >= before.hp || resolved.hp <= 0) return resolved;
+  const guard = equipmentValue(resolved.equipment, 'sunclayFirstDamageGuard');
+  return guard ? addResolvedGuard({ ...resolved, sunclayGuardSpent: true }, guard) : resolved;
+}
+
 /** Takes a hit: guard absorbs first, the rest comes off HP. */
 export const takeDamage = <T extends Combatant>(
   target: T,
@@ -452,7 +462,7 @@ export const takeDamage = <T extends Combatant>(
 ): T => {
   const absorbed = Math.min(target.guard, amount);
   const dealt = amount - absorbed;
-  return interveneAtHealthGate(target, {
+  return settleHpDamage(target, {
     ...target,
     guard: target.guard - absorbed,
     hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - dealt),
@@ -928,11 +938,11 @@ export const dispelBuffs = <T extends Combatant>(
 };
 
 /** Loses HP directly, ignoring guard (hex, poison and burn). */
-export const loseHp = <T extends Combatant>(target: T, amount: number): T => interveneAtHealthGate(target, {
+export const loseHp = <T extends Combatant>(target: T, amount: number, payment = false): T => settleHpDamage(target, {
   ...target,
   hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - amount),
   damageTaken: target.damageTaken + amount,
-});
+}, payment);
 
 /** Restores HP up to max. */
 export const heal = <T extends Combatant>(target: T, amount: number): T => ({
