@@ -12,6 +12,7 @@ import type { CardId } from './cards.ts';
 import { STORY_CURIO_TIMED_WAVE } from './storyCuriosTimedWave.ts';
 import { REGIONAL_SIMPLE_NEXT_CURIOS } from './storyCuriosRegionalSimpleNext.ts';
 import { REGIONAL_SIMPLE_BATCH2_CURIOS } from './storyCuriosRegionalSimpleBatch2.ts';
+import { REGIONAL_SIMPLE_BATCH3_CURIOS } from './storyCuriosRegionalSimpleBatch3.ts';
 import type { StoryCurioModifierDuration, StoryCurioModifierStat } from './storyCurioTimedModifiers.ts';
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import type { WorldCurseType } from './worldCurses.ts';
@@ -79,7 +80,7 @@ export function storyCurioChoices(event: StoryCurio, version: number = STORY_CUR
 /** Round HP costs consistently for preview and Story. */
 export const storyCurioHpCost = (maxHp: number, amount: number) => Math.max(1, Math.ceil(maxHp * amount / 100));
 
-export const STORY_CURIOS: readonly StoryCurio[] = [...STORY_CURIO_GROUP_1, ...STORY_CURIO_GROUP_2, ...STORY_CURIO_GROUP_3, ...STORY_CURIO_GROUP_4, ...STORY_CURIO_GROUP_5, ...MORAL_CURIOS, ...REGIONAL_SLATE_CURIOS, ...REGIONAL_COMMON_NEXT_CURIOS, ...REGIONAL_UNCOMMON_NEXT_CURIOS, ...STORY_CURIO_TIMED_WAVE, ...FILTERED_LOWLANDS_CURIOS, SEDGE_UNDER_GLASS, ...REGIONAL_SIMPLE_NEXT_CURIOS, ...REGIONAL_SIMPLE_BATCH2_CURIOS];
+export const STORY_CURIOS: readonly StoryCurio[] = [...STORY_CURIO_GROUP_1, ...STORY_CURIO_GROUP_2, ...STORY_CURIO_GROUP_3, ...STORY_CURIO_GROUP_4, ...STORY_CURIO_GROUP_5, ...MORAL_CURIOS, ...REGIONAL_SLATE_CURIOS, ...REGIONAL_COMMON_NEXT_CURIOS, ...REGIONAL_UNCOMMON_NEXT_CURIOS, ...STORY_CURIO_TIMED_WAVE, ...FILTERED_LOWLANDS_CURIOS, SEDGE_UNDER_GLASS, ...REGIONAL_SIMPLE_NEXT_CURIOS, ...REGIONAL_SIMPLE_BATCH2_CURIOS, ...REGIONAL_SIMPLE_BATCH3_CURIOS];
 for (const entry of STORY_CURIOS) rows.set(entry.id, entry);
 /** Look up an encounter by stable ID. */
 export const storyCurioFor = (id: string) => rows.get(id);
