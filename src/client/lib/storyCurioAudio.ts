@@ -34,6 +34,8 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
   'uncommon-gilded-lowlands-sedge-under-glass': 'Marsh',
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
+  'plan-dawnfire-basin-the-cistern-has-two-mouths': ['pushSlide'],
+  'curio-the-cistern-has-two-mouths-sluice': ['bucketSplash', 'bluntImpact'],
   'plan-world-summit-the-seventh-breath': ['cervielSeal'],
   'plan-glacier-march-the-winter-storehouse': ['frostShatter', 'magicIce'],
   'curio-the-winter-storehouse-thawed': ['bucketSplash'],

@@ -1,4 +1,4 @@
-import { equipmentItem } from './equipmentCatalog.ts';
+import { equipmentItem, SUNCLAY_RING } from './equipmentCatalog.ts';
 import { nextJewelryId } from './jewelryCopies.ts';
 import { stopSeed } from './kingdom.ts';
 import { pickDistinct } from './rng.ts';
@@ -14,6 +14,15 @@ const RARE_RINGS_V52 = [
 ] as const;
 
 export type CurioEquipmentOfferIndex = 0 | 1;
+export type FixedCurioEquipment = typeof SUNCLAY_RING;
+
+/** A named one-off reward cannot clone existing equipment or overfill the run bag. */
+export function fixedCurioEquipment(run: RunState, id: FixedCurioEquipment) {
+  if (id !== SUNCLAY_RING || !curioBagCanFitNewStack(run) ||
+      run.character.inventory.some(item => equipmentItem(item.id)?.id === id)) return;
+  const definition = equipmentItem(id);
+  if (definition) return { id: definition.id, name: definition.name, slot: definition.slot };
+}
 
 export function storyCurioRareRingOffers(run: RunState, eventId: string) {
   if (!curioBagCanFitNewStack(run)) return [];

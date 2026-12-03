@@ -1,3 +1,4 @@
+import { CISTERN_TWO_MOUTHS_CHAIN } from './storyCurioCisternTwoMouths.ts';
 import { SEVENTH_BREATH_CHAIN } from './storyCurioSeventhBreath.ts';
 import { WINTER_STOREHOUSE_CHAIN } from './storyCurioWinterStorehouse.ts';
 import { STOPS_PER_REGION } from './rules.ts';
@@ -27,7 +28,7 @@ export type StoryCurioChains = {
 };
 
 // --- AUTHORING ---
-const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN, WINTER_STOREHOUSE_CHAIN];
+const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN, WINTER_STOREHOUSE_CHAIN, CISTERN_TWO_MOUTHS_CHAIN];
 export const STORY_CURIO_CHAIN_ENTRIES = definitions.map(chain => chain.entry.event);
 const entries = new Map<string, StoryCurioChainRef>();
 const stages = new Map<string, ChainStage>();

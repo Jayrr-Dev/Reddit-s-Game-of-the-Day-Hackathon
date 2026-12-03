@@ -3,7 +3,7 @@ import { finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningG
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { cardHasKeyword } from './imbue.ts';
 import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
-import { selectedCurioRareRing, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
+import { fixedCurioEquipment, selectedCurioRareRing, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
 import { resolveRedTrail, type RedTrailProgress } from './redTrail.ts';
@@ -1458,6 +1458,7 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.effect.kind === 'worldItem' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect))) return false;
   if (option.curseFamily && !storyCurioCursePool(state, option).length) return false;
+  if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
   if (option.effect.kind === 'rareRingOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       storyCurioRareRingOffers(state, state.phase.storyCurio.id).length !== 2)) return false;
   if (option.effect.kind === 'goldWager' && (option.cost?.kind !== 'gold' || option.cost.amount <= 0 ||
@@ -1520,8 +1521,10 @@ export function resolveStoryCurio(
     ordered = deckCopies.map(({ index, card }) => ({ index, card }));
   }
   const curioEquipment = effect.kind === 'rareRingOffer' && curioEquipmentOfferIndex !== undefined
-    ? selectedCurioRareRing(state, storyCurio.id, curioEquipmentOfferIndex) : undefined;
-  if (effect.kind === 'rareRingOffer' ? !curioEquipment : curioEquipmentOfferIndex !== undefined) return state;
+    ? selectedCurioRareRing(state, storyCurio.id, curioEquipmentOfferIndex)
+    : effect.kind === 'fixedEquipment' ? fixedCurioEquipment(state, effect.id) : undefined;
+  if ((effect.kind === 'rareRingOffer' || effect.kind === 'fixedEquipment') && !curioEquipment) return state;
+  if (effect.kind !== 'rareRingOffer' && curioEquipmentOfferIndex !== undefined) return state;
   const worldItem = effect.kind === 'worldItem' ? { item: effect.item, quantity: effect.quantity } : undefined;
   const modified = effect.kind === 'timedModifier'
     ? grantRunStoryCurioModifier(state, storyCurio.id, effect.stat, effect.percent, effect.duration) : state;
