@@ -1,3 +1,4 @@
+import { STORY_CURIO_DODGE_MELEE_REWARDS } from './storyCuriosDodgeMeleeRewards.ts';
 import { EVENT_RECOVERY_UTILITY_CURIOS } from './storyCuriosEventRecoveryUtility.ts';
 import { STORY_CURIO_BLEED_BLUNT_REWARDS } from './storyCuriosBleedBluntRewards.ts';
 import { RESONANT_RARE_CURIOS } from './storyCuriosResonantRare.ts';
