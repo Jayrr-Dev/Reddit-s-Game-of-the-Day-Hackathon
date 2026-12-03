@@ -152,4 +152,18 @@ export const RARE_BRANCH_CURIOS = [
         outcome: 'The wind stops at the edge of the shadow. You remember exactly where that edge was.' },
     ],
   },
+  {
+    id: 'epic-glacier-march-the-thaw-below', title: 'The Thaw Below', rarity: 'Epic', since,
+    region: 'Glacier March', art: 'snow',
+    description: 'Runa leans over the ferry. Something knocks below the waterline.',
+    speaker: { name: 'Runa Knots', opening: "I'm not asking you to read the names. I'm asking you not to let them sink." },
+    choices: [
+      { label: 'Ferry the Lockbox', detail: 'Keep one hand on the rail when you reach.',
+        cost: { kind: 'hp', amount: 15 }, effect: { kind: 'worldItem', item: 'hex-box', quantity: 1 },
+        outcome: 'The cold runs up your arm. Runa pulls you in by the wrist. The box stays shut.' },
+      { label: 'Tow the Skiff', detail: 'The spare line must come off the dock.',
+        cost: { kind: 'gold', amount: 45 }, effect: { kind: 'openingGuard', amount: 50, fights: 3 },
+        outcome: 'Runa ties the line herself. You bring the whole skiff in, including the water it took on.' },
+    ],
+  },
 ] as const satisfies readonly StoryCurio[];

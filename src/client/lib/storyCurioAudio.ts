@@ -11,6 +11,7 @@ const DEFAULT_SCENES: Record<StoryCurio['art'], string> = {
 };
 const EVENT_SCENES: Partial<Record<string, string>> = {
   'rare-glacier-march-cargo-without-waking': 'Frozen Lake',
+  'epic-glacier-march-the-thaw-below': 'Frozen Lake',
   'rare-dawnfire-basin-the-pilgrims-receipt': 'Dune Sea',
   'rare-twin-eclipse-range-the-stair-is-optional': 'Mountain Pass',
   'rare-global-the-toll-of-names': 'River Bridge',
