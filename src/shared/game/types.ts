@@ -144,6 +144,8 @@ export type Combatant = {
   faultlineCrownSpent?: true;
   coalOathSpent?: true;
   censerOfPassageSpent?: true;
+  penumbraSpent?: true;
+  cloakUntilAction?: true | undefined;
   sunclayGuardSpent?: true;
   eclipseShellSpent?: true;
   unnamedRingSpent?: true;
@@ -287,12 +289,12 @@ export type BaseCardEffect =
   | { kind: 'rush'; amount: number }
   /** Move as if using the battlefield button, or gain Momentum. */
   | { kind: 'charge'; rows?: number }
-  | { kind: 'backStep' }
+  | { kind: 'backStep'; rows?: number }
   | { kind: 'momentum'; doubleDamage?: true }
   /** Armor N: each physical (Melee, Range) hit on you is N lower. */
   | { kind: 'armor'; amount: number }
   /** Hide the player from direct targeting until this duration or their next attack. */
-  | { kind: 'cloak'; amount: number }
+  | { kind: 'cloak'; amount: number; untilNextAction?: true }
   | { kind: 'poison'; amount: number; target: CardTarget }
   | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true }
   | { kind: 'freeze'; amount: number; target: 'all' | 'one' }

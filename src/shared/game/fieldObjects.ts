@@ -6,7 +6,7 @@ import type { CardDef, Combatant, CombatState, HeroAttackType, HeroUnit, MeleeEd
 import type { CardId } from './cards.ts';
 import { activeRows, cellsOf, combatRowOf, drawColumnOf, isAloft, isAnchored, isCellOpen, isPinned, preferredRow, rowDepth, rowShifted, type Cell } from './battlefield.ts';
 import { applyUnnamedRingPoison } from './unnamedRing.ts';
-import { addFixedGuard, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, heal, hexBurst, takeHit } from './combatant.ts';
+import { addFixedGuard, revealActionCloak, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, heal, hexBurst, takeHit } from './combatant.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
@@ -120,10 +120,10 @@ export function disarmTrap(state: CombatState, uid: number): CombatState {
   if (object && !isTrap(object.kind) && equipmentValue(state.player.equipment, 'detonate') && state.equipmentCounters?.detonate !== state.turn &&
       (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox')) {
     const fired = detonateFieldObject(state, object);
-    return { ...fired, equipmentCounters: { ...fired.equipmentCounters, detonate: state.turn }, player: { ...fired.player, equipmentDetonated: true } };
+    return { ...fired, equipmentCounters: { ...fired.equipmentCounters, detonate: state.turn }, player: { ...revealActionCloak(fired.player), equipmentDetonated: true } };
   }
   const trap = object && isTrap(object.kind) ? object : undefined;
-  return trap ? { ...state, fieldObjects: state.fieldObjects?.filter(unit => unit.uid !== uid) ?? [] } : state;
+  return trap ? { ...state, player: revealActionCloak(state.player), fieldObjects: state.fieldObjects?.filter(unit => unit.uid !== uid) ?? [] } : state;
 }
 
 export type FieldSlot = Cell & { id: number; position: number };

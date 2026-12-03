@@ -135,11 +135,15 @@ export const isCloaked = (unit: Pick<Combatant, 'statuses'>): boolean =>
 
 /** Clears Cloak when the unit commits an attack, even if the attack misses. */
 export const revealCloak = <T extends Combatant>(unit: T): T =>
-  isCloaked(unit) ? { ...unit, statuses: { ...unit.statuses, cloak: 0 } } : unit;
+  isCloaked(unit) || unit.cloakUntilAction ? { ...unit, ...(unit.cloakUntilAction && { cloakUntilAction: undefined }), statuses: { ...unit.statuses, cloak: 0 } } : unit;
+
+/** Penumbra ends even on a non-attacking action; ordinary Cloak does not. */
+export const revealActionCloak = <T extends Combatant>(unit: T): T =>
+  unit.cloakUntilAction ? revealCloak(unit) : unit;
 
 /** Uses one turn of Cloak after the opposing side's targeting window closes. */
 export const tickCloak = <T extends Combatant>(unit: T): T =>
-  isCloaked(unit)
+  unit.cloakUntilAction ? revealCloak(unit) : isCloaked(unit)
     ? { ...unit, statuses: { ...unit.statuses, cloak: unit.statuses.cloak - 1 } }
     : unit;
 

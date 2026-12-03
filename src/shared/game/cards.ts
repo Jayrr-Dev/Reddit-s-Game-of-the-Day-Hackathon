@@ -222,6 +222,7 @@ const decksetExpansion = createDecksetExpansion(card);
 
 // --- CATALOG ---
 export const CARDS = {
+  penumbra: card('Penumbra', 'movement', 2, 'legendary', [{ kind: 'backStep', rows: 2 }, { kind: 'cloak', amount: 1, untilNextAction: true }], { ...ONE_USE, keywords: ['exhaust', 'unique'], questOnly: true }),
   starhook: card('Starhook', 'magic', 3, 'legendary', [pull(2), hit(32)], { ...ONE_USE, questOnly: true }),
   hoarfrostFlask: card('Hoarfrost Flask', 'utility', 2, 'legendary', [{ kind: 'freeze', amount: 1, target: 'all' }, guard(30)], { ...ONE_USE, ...ICE, questOnly: true }),
   ...EVENT_COMMON_UTILITY_CARDS,

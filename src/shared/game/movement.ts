@@ -17,7 +17,7 @@ import { equipmentValue } from './equipmentCatalog.ts';
 import { taxiarchPlayerLine } from './mikhaelCampaign.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
-import { addGuard, frostThaw } from './combatant.ts';
+import { addGuard, frostThaw, revealActionCloak } from './combatant.ts';
 import { hasFrontlineTrap, isTrap, summonTravel, summonsFitFormation, moveAroundFieldObjects, nearestSummonDepth, shiftSummonsWithFormation } from './fieldObjects.ts';
 import { activeRows, aloftApproachOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
 import { canPlayCard, canPlayCardOnSelf, canReleaseWaitPlay, combatOutcome, waitSkipCost } from './combat.ts';
@@ -259,7 +259,7 @@ const shiftFormation = (state: CombatState, moveId: MovementId, extraRows = 0) =
     ...(fieldObjects && { fieldObjects }),
     travelRows,
     ...(state.player.worldCurse?.marchPercent && { worldCurseFlags: { ...state.worldCurseFlags, movedTurn: state.turn } }),
-    ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? 1 : extraRows ? -Math.max(1, distance) : -1))) }),
+    ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? BACK_STEP_ROWS + extraRows : extraRows ? -Math.max(1, distance) : -1))) }),
     player: {
       ...state.player,
       statuses: { ...state.player.statuses, move: 0 },
@@ -339,7 +339,7 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
   };
   const moved = skillGrant(moveId === 'charge' ? grantMomentum(paid) : grant(paid, def.grants), moveId);
   const equipped = equipmentAfterMovement(moved, moveId);
-  return recordEffects(state, { ...equipped, player: frostThaw(equipped.player) });
+  return recordEffects(state, { ...equipped, player: revealActionCloak(frostThaw(equipped.player)) });
 };
 
 /** Charge and Momentum cards share the capped Momentum stack. */
@@ -358,7 +358,8 @@ export const moveFromCard = (
   moveId: MovementId,
   rows?: number,
 ): CombatState => {
-  return moveFree(state, moveId, moveId === 'charge' ? Math.max(0, (rows ?? CHARGE_ROWS) - CHARGE_ROWS) : 0);
+  const baseRows = moveId === 'charge' ? CHARGE_ROWS : BACK_STEP_ROWS;
+  return moveFree(state, moveId, Math.max(0, (rows ?? baseRows) - baseRows));
 };
 
 /**

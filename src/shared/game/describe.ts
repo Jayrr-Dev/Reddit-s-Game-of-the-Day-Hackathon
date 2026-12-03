@@ -477,6 +477,7 @@ export const describeCardEffect = (
     case 'pin':
       return `Pin ${effect.amount}${areaWord(effect.target)}`;
     case 'cloak':
+      if (effect.untilNextAction) return 'Cloak until your next action or 1 turn';
       return `${STATUS_INFO.cloak.label} ${effect.amount}`;
     case 'enfeeble':
       return `Enfeeble ${tierNumeral((target?.statuses.enfeeble ?? 0) + (effect.times ?? 1) + (attacker ? scornBonus(attacker, 'enfeeble') : 0))}${areaWord(effect.target)}`;
@@ -510,7 +511,7 @@ export const describeCardEffect = (
     case 'charge':
       return effect.rows === undefined ? 'Charge' : 'Charge ' + effect.rows;
     case 'backStep':
-      return 'Backstep';
+      return effect.rows === undefined ? 'Backstep' : 'Backstep ' + effect.rows;
     case 'momentum':
       return effect.doubleDamage ? 'Momentum: Double Damage' : STATUS_INFO.momentum.label;
     case 'cleanse':
