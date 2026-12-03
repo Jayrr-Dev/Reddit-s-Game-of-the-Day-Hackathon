@@ -3,10 +3,10 @@ import { equipmentValue } from './equipmentCatalog.ts';
 import { addGuard, addStatus, attackDamage, bleedOnAttack, createCombatant, guardAmount, poisonTick } from './combatant.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EXPANDED_HELL_GIFT_POOLS, HELL_GIFT_POOLS, HELL_HOST_IDS, hellGiftCards, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, pickHellHost } from './hellArtifacts.ts';
+import { EXPANDED_HELL_GIFT_POOLS, HELL_GIFT_POOLS, SIN_CARD_GIFT_POOLS, HELL_HOST_IDS, hellGiftCards, hellGiftCategory, hellGiftOffers, hellGiftRewardBonuses, hellGiftSeed, hellGiftStats, hellRelicRule, pickHellHost } from './hellArtifacts.ts';
 import { getCard, isCardInPlay } from './cards.ts';
 import { canOpenHexBox, createRun, greedCanTake, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
-import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
+import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
 import { isShopRingId } from './ringShop.ts';
 import { goldRewardFor } from './gold.ts';
@@ -358,4 +358,59 @@ void test('Gluttony can offer Ember Heart without shifting the curse or card slo
     }
   }
   assert.ok(found, 'expected Ember Heart to be reachable in Gluttony’s offer pool');
+});
+
+// --- V47 SIN CARD POOL ---
+void test('v47 doubles every Sin card gift lane with combos and singles, while v46 never offers them', () => {
+  const cardGifts = (gifts: readonly { effect: string }[]) => gifts.filter(gift => gift.effect === 'card');
+  const seen = new Set<string>([...HELL_HOST_IDS.flatMap(host => [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]].map(gift => gift.id))]);
+  for (const host of HELL_HOST_IDS) {
+    const prior = cardGifts([...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]]);
+    const additions = SIN_CARD_GIFT_POOLS[host];
+    assert.equal(additions.length, prior.length, host);
+    assert.ok(additions.some(gift => gift.cards.length === 2), host + ' has a combo');
+    assert.ok(additions.some(gift => gift.cards.length === 1), host + ' has a single');
+    for (const gift of additions) {
+      assert.ok(!seen.has(gift.id), gift.id);
+      seen.add(gift.id);
+      assert.ok(gift.cards.every(isCardInPlay), gift.id);
+      assert.ok(gift.cards.some(id => ['rare', 'epic', 'legendary'].includes(getCard(id).rarity)), gift.id);
+      if (host === 'sloth') for (const id of gift.cards) {
+        const card = getCard(id);
+        assert.ok(card.element === 'ice' || card.effects.some(effect => effect.kind === 'frost' || effect.kind === 'guard'), id);
+      }
+    }
+  }
+  const additionsSeen = new Set<string>();
+  for (let i = 0; i < 1500; i++) {
+    const seed = 'sin-cards:' + i;
+    const host = pickHellHost(seed);
+    const latest = hellGiftOffers(seed, [], [], true, true, true, false, false, false, false, true);
+    const v46 = hellGiftOffers(seed, [], [], true, true, true);
+    for (const gift of SIN_CARD_GIFT_POOLS[host]) {
+      if (latest.some(offer => offer.id === gift.id)) additionsSeen.add(gift.id);
+      assert.ok(v46.every(offer => offer.id !== gift.id));
+    }
+  }
+  assert.equal(additionsSeen.size, HELL_HOST_IDS.reduce((sum, host) => sum + SIN_CARD_GIFT_POOLS[host].length, 0));
+});
+
+void test('v47 opening choice accepts a new Sin card gift and adds its cards, while v46 rejects it', () => {
+  let found = false;
+  for (let i = 0; i < 400 && !found; i++) {
+    const profile = 'sin-card-pool-' + i;
+    const run = create(profile, 0, SIN_CARD_POOL_CONQUEST_VERSION);
+    const host = pickHellHost(hellGiftSeed(run));
+    const offer = hellGiftOffers(hellGiftSeed(run), [], run.deck, true, true, true, false, false, false, false, true)
+      .find(gift => SIN_CARD_GIFT_POOLS[host].some(entry => entry.id === gift.id));
+    if (!offer || offer.effect !== 'card') continue;
+    const action = { type: 'chooseStop', option: 0, hellArtifact: offer.id } as const;
+    const chosen = runReducer(run, action);
+    assert.deepEqual(chosen.artifacts, [offer.id]);
+    for (const card of offer.cards) assert.ok(chosen.deck.includes(card), card);
+    const legacy = create(profile, 0, GLACIER_MATCH_GIRL_CONQUEST_VERSION);
+    assert.equal(runReducer(legacy, action), legacy);
+    found = true;
+  }
+  assert.ok(found);
 });
