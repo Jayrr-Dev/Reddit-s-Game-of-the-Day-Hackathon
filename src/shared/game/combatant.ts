@@ -370,7 +370,8 @@ function storyCurioDirectDamagePercent(attacker: Combatant, type?: CardType, ele
   const magic = type === 'magic' && !isDamageElement(element) ? storyCurioModifierPercent(fight, 'magicDamage') : 0;
   const ranged = type === 'range' ? storyCurioModifierPercent(fight, 'rangedDamage') : 0;
   const blunt = type === 'melee' && edge === 'blunt' ? storyCurioModifierPercent(fight, 'bluntDamage') : 0;
-  return storyCurioModifierPercent(fight, 'outgoingDamage') + magic + ranged + blunt;
+  const melee = type === 'melee' ? storyCurioModifierPercent(fight, 'meleeDamage') : 0;
+  return storyCurioModifierPercent(fight, 'outgoingDamage') + magic + ranged + blunt + melee;
 }
 
 export const buffedAttackDamage = (

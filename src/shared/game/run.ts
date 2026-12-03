@@ -1527,6 +1527,7 @@ export function resolveStoryCurio(
   deckCopies?: readonly CurioDeckCopy[],
   offeredCard?: CardId,
   curioEquipmentOfferIndex?: CurioEquipmentOfferIndex,
+  curioRewardClass?: StarterName,
 ): RunState {
   if ((deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined || curioRewardClass !== undefined) && typeof choice !== 'number') return state;
   const { phase } = state;

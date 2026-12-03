@@ -3563,7 +3563,7 @@ const markDispel = <T extends Combatant>(target: T): T => ({
 
 /** Bonus Accuracy subtracts percentage points before bounding the probability. */
 export const dodgeChanceAgainst = (target: Combatant, bonusAccuracy = 0): number => {
-  const dodge = dodgeChanceOf(target.statuses.instinct) + equipmentValue(target.equipment, 'dodgePercent') / 100 + (target.statuses.reflex > 0 ? reflexDodgeOf(target) : 0);
+  const dodge = dodgeChanceOf(target.statuses.instinct) + (equipmentValue(target.equipment, 'dodgePercent') + storyCurioModifierPercent(target.storyCurioFight, 'dodge')) / 100 + (target.statuses.reflex > 0 ? reflexDodgeOf(target) : 0);
   return Math.min(1, Math.max(0, dodge * curseMultiplier(target, 'expose') - Math.max(0, bonusAccuracy)));
 };
 

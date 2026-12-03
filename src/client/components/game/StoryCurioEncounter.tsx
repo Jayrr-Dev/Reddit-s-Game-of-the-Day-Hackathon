@@ -42,6 +42,8 @@ const TIMED_REWARD_READOUT = {
   outgoingDamage: { kind: 'damage', label: 'damage', className: 'encounter-readout-damage' },
   magicDamage: { kind: 'damage', label: 'Magic Damage', className: 'encounter-readout-damage' },
   rangedDamage: { kind: 'damage', label: 'Ranged Damage', className: 'encounter-readout-damage' },
+  meleeDamage: { kind: 'damage', label: 'Melee Damage', className: 'encounter-readout-damage' },
+  dodge: { kind: null, label: 'Dodge', className: 'encounter-readout-guard' },
   bluntDamage: { kind: 'damage', label: 'Blunt Damage', className: 'encounter-readout-damage' },
   bleedDamage: { kind: 'damage', label: 'Bleed damage', className: 'encounter-readout-damage' },
   damageAfterMovement: { kind: 'damage', label: 'damage on the first attack after Movement each turn', className: 'encounter-readout-damage' },
@@ -178,7 +180,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         {result && !result.goldWager && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
         {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
-        {timed && timedReadout && <> <em className={timedReadout.className}>+{timed.percent}{timed.stat === 'accuracy' || timed.stat === 'magicAccuracy' ? ' percentage points of ' : '% '}{timedReadout.label}</em>{timed.duration.kind === 'run' ? ' for this run' : timed.duration.count === 1 ? ' in the next fight' : ' for the next ' + timed.duration.count + ' fights'}.</>}
+        {timed && timedReadout && <> <em className={timedReadout.className}>+{timed.percent}{timed.stat === 'accuracy' || timed.stat === 'magicAccuracy' || timed.stat === 'dodge' ? ' percentage points of ' : '% '}{timedReadout.label}</em>{timed.duration.kind === 'run' ? ' for this run' : timed.duration.count === 1 ? ' in the next fight' : ' for the next ' + timed.duration.count + ' fights'}.</>}
         {result?.openingGuard?.revive && <> A lethal hit during the blessing <em className="encounter-readout-heal">revives you once at 50% HP</em> and ends it.</>}
         {result?.lethalRevive && <> <em className="encounter-readout-heal">Revive once at 50% HP</em> on a lethal hit this run.</>}
         {result?.blessed && <> You deal <em className="encounter-readout-damage">{SHRINE_DAMAGE_BONUS}% more damage</em>{blessedFights > 0 ? ' for '+blessedFights+' '+(blessedFights === 1 ? 'battle' : 'battles') : ''}.</>}
@@ -198,7 +200,15 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       <EncounterChoice label="Take the Card" onClick={() => act('takeRiskCard')}/>
       <EncounterChoice label="Leave" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/>
     </> : result ? <EncounterChoice label="Continue" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> :
-      equipmentReveal ? <>
+      classSelection ? <>
+        {storyCurioRewardClasses(run).map(name => <EncounterChoice key={name} label={name}
+          onClick={() => setClassPicker({ ...classSelection, picked: name })}/>)}
+        {classSelection.picked && <EncounterChoice label={'Choose ' + classSelection.picked}
+          goldCost={choices[classSelection.choice]?.cost?.amount ?? 0}
+          onClick={() => act(classSelection.choice, undefined, undefined, undefined, classSelection.picked)}/>}
+        <EncounterChoice label="Back" onClick={() => setClassPicker(undefined)}/>
+        <EncounterChoice label="Leave" onClick={() => act('leave')}/>
+      </> : equipmentReveal ? <>
         <div className="encounter-reward-card curio-equipment-offers" role="group" aria-label="Legendary equipment offers">
           {([0, 1] as const).map(index => {
             const item = equipmentItem(equipmentReveal.offers[index]);
