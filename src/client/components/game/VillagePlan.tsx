@@ -2,12 +2,10 @@
 import { useId } from 'react';
 import { hashSeed } from '../../../shared/game/rng';
 import type { villageRouteLayout } from '../../../shared/game/villageRouteMap';
-import { VILLAGE_ROUTE_MARKET, villageRouteHighlights } from '../../../shared/game/villageRouteMap';
+import { villageRouteHighlights } from '../../../shared/game/villageRouteMap';
 import type { AreaMapNode } from '../../../shared/game/areaMap';
 
 import { VillageFacade, villageFacadeKind } from './VillageFacade';
-import { VillageMarket } from './VillageMarket';
-import { VillageFields } from './VillageFields';
 import { MapTrail } from './MapTrail';
 import { CurioLandmark } from './CurioLandmark';
 
@@ -52,7 +50,6 @@ export function VillagePlan({ nodes, name, selected, routeEdges, travelled }: { 
     <path className="village-stream-bank" d={stream}/><path className="village-stream" d={stream}/>
     <path className="village-water-ink" d="M2 69q30 8 16 52M16 208q-7 34 8 55m-1 83q9 29-6 52"/>
     <rect className="village-atlas-neatline" x="5" y="5" width="790" height="410" rx="3"/>
-    <VillageFields />
     {routeEdges && <g className="village-forward-network">
       {routeEdges.map(edge => {
         const closed = nodes.some(node => node.closed && ((node.kind === 'building' && node.room === edge.building)
@@ -76,15 +73,6 @@ export function VillagePlan({ nodes, name, selected, routeEdges, travelled }: { 
         <path className="village-trail-guide" d={`${approach} ${highlight}`} vectorEffect="non-scaling-stroke" />
       </g>}
     </g>}
-    <g transform={routeEdges ? `translate(0 ${VILLAGE_ROUTE_MARKET.y*4.2-241})` : undefined}><g transform="translate(400 241) scale(.5) translate(-400 -241)"><VillageMarket /></g></g>
-    {variant === 0 && <g className="village-windmill" transform="translate(635 362)"><path className="village-wall" d="M-13 14l5-45h15l8 45Z"/><path className="village-roof" d="m-15-31 15-17 15 17Z"/><path className="village-timber" d="m-25-48 50 36m-50 0 50-36"/><path className="village-sign" d="m-25-48 8-4 16 19-7 4Zm50 36-8 4L1-27l7-4Zm0-36 4 8L9-24l-4-7ZM-25-12l-4-8 20-16 4 7Z"/></g>}
-    {variant === 1 && <g className="village-orchard">{[625,655,685].map(x => <g key={x} transform={'translate(' + x + ' 360)'}><path className="village-timber" d="M0 17V-4"/><circle className="village-orchard-crown" cy="-7" r="16"/><circle className="village-sign" cx="-6" cy="-7" r="3"/><circle className="village-sign" cx="6" cy="-2" r="3"/></g>)}</g>}
-    {variant === 2 && <g className="village-gate-fences" fill="none" strokeLinecap="round">
-      <path d="M299 402l61-3m88-1 55 2" stroke="#675141" strokeWidth="4" />
-      <path d="M299 399l61-3m88-1 55 2" stroke="#b1946a" strokeWidth="2" />
-      {[299, 318, 338, 360, 448, 467, 486, 503].map(x => <path key={x} d={`M${x} 403v-12`} stroke="#725740" strokeWidth="2.6" />)}
-      <path d="M360 404v-17m88 16v-17" stroke="#533e31" strokeWidth="5" />
-    </g>}
     {!routeEdges && expeditions.map(node => {
       const side = node.x < 50 ? -1 : 1;
       const payoff = nodes.find(candidate => candidate.kind === 'curio' && candidate.room === node.room && candidate.fork === node.fork);
@@ -102,9 +90,5 @@ export function VillagePlan({ nodes, name, selected, routeEdges, travelled }: { 
     {!routeEdges && services.map(node => <VillageFacade key={node.id} kind={villageFacadeKind(node.room)} x={node.x * 8} y={node.y * 4.2 - 10} scale={.5} />)}
     {!routeEdges && nodes.filter(node => node.kind === 'curio' && node.fork !== undefined).map(node => <CurioLandmark key={node.id}
       type={node.destination?.heal ? 'healer' : 'cache'} x={node.x * 8} y={node.y * 4.2 - 12} scale={.5} closed={node.closed} />)}
-    {[{x:76,y:392},{x:778,y:171},{x:740,y:376},{x:331,y:67},{x:528,y:73},{x:771,y:274}]
-      .filter(({x,y}) => !nodes.some(node => node.kind === 'curio' && Math.abs(node.x * 8 - x) < 56 && Math.abs(node.y * 4.2 - y) < 55))
-      .map(({x,y}) => <g key={x} className="village-tree" transform={'translate(' + x + ' ' + y + ') scale(.72)'}><ellipse cx="7" cy="16" rx="29" ry="12"/><path d="M0 14v-36"/><path d="M-28-5q-9-20 8-29-2-22 24-21 24-6 26 18 19 12 4 31L12 1-7-2Z"/><path d="m-13-17 10-9 10 8m3-18 9 10"/></g>)}
-
   </svg>;
 }

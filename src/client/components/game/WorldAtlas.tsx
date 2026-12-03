@@ -7,13 +7,15 @@ import { RegionalEngraving } from './RegionalEngraving';
 import { WorldGeography, WORLD_PLACES } from './WorldGeography';
 import './worldAtlas.css';
 
-export function WorldAtlas({ current, onBack, onVisit, onEnterCurrent, controls, showBack = true, backLabel = 'Back to region' }: {
-  current: number; onBack: () => void; onVisit?: (region: number) => void; onEnterCurrent?: () => void; controls?: ReactNode; backLabel?: string; showBack?: boolean;
+export function WorldAtlas({ current, onBack, onVisit, onEnterCurrent, onPreviewRegion, controls, showBack = true, backLabel = 'Back to region' }: {
+  current: number; onBack: () => void; onVisit?: (region: number) => void; onEnterCurrent?: () => void; onPreviewRegion?: (region: number) => void; controls?: ReactNode; backLabel?: string; showBack?: boolean;
 }) {
   const [selected, setSelected] = useState<number>();
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus({ preventScroll: true }), []);
-  const enter = selected === current ? onEnterCurrent : undefined;
+  const regionAction = (index: number) => index === current && onEnterCurrent
+    ? onEnterCurrent : onVisit ? () => onVisit(index) : onPreviewRegion ? () => onPreviewRegion(index) : undefined;
+  const openRegion = selected === undefined ? undefined : regionAction(selected);
   const entry = selected === undefined ? undefined : ATLAS_REGIONS[selected];
   const point = selected === undefined ? undefined : WORLD_PLACES[selected];
   const boss = selected === undefined ? undefined : [...GRANDANGEL_BOSSES, ...ARCHANGEL_BOSSES][selected];
@@ -37,7 +39,8 @@ export function WorldAtlas({ current, onBack, onVisit, onEnterCurrent, controls,
         style={{left: (x/8)+'%',top: (y/5.2)+'%', '--world-seal': region.land[0], '--world-ink':region.ink} as CSSProperties}
         aria-label={region.name} aria-current={i === current ? 'step' : undefined}
         aria-expanded={selected === i} onClick={() => {
-          if (selected === i && i === current && onEnterCurrent) onEnterCurrent();
+          const open = selected === i ? regionAction(i) : undefined;
+          if (open) open();
           else setSelected(selected === i ? undefined : i);
         }}>
         <span className="world-node-seal"><svg viewBox="619 400 104 104" aria-hidden="true"><RegionalEngraving theme={region}/></svg>
@@ -56,8 +59,7 @@ export function WorldAtlas({ current, onBack, onVisit, onEnterCurrent, controls,
       <strong>{entry.name}</strong>
       <p>{entry.angel} · {entry.landmark}</p>
       {selected === ATLAS_REGIONS.length-1 && <p><b>{PURGATORY_ARENA_TITLE}.</b> {PURGATORY_ARENA_LORE}</p>}
-      {(enter || onVisit) && <button type="button" className="world-visit-button" aria-label={enter ? "Enter region" : "Visit region"} title={enter ? "Enter region" : "Visit region"}
-        onClick={() => enter ? enter() : onVisit?.(selected)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M19 9c0 4.5-7 9-7 9s-7-4.5-7-9a7 7 0 1 1 14 0ZM4 21h16"/><circle cx="12" cy="9" r="2.3"/></svg></button>}
+      {openRegion && <button type="button" className="world-visit-button" onClick={openRegion}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M19 9c0 4.5-7 9-7 9s-7-4.5-7-9a7 7 0 1 1 14 0ZM4 21h16"/><circle cx="12" cy="9" r="2.3"/></svg>{selected === current && onEnterCurrent ? 'Enter region' : onVisit ? 'Visit region' : 'View region'}</button>}
     </aside>}
   </section>;
 }

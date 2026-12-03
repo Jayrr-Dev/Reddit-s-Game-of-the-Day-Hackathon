@@ -49,6 +49,7 @@ import { AreaCamp } from './AreaCamp';
 import { RestSite } from './RestSite';
 import { useExplorationFade } from './useExplorationFade';
 import { WorldAtlas } from './WorldAtlas';
+import { ATLAS_REGIONS } from './AtlasRegions';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { RunHud } from './RunHud';
 import { battleTierName, isLastRegion, MAP_VISITS_CONQUEST_VERSION, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
@@ -258,7 +259,11 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const [showCharacter, setShowCharacter] = useState<'deck' | 'profile' | false>(false);
   const [openAtlas, setOpenAtlas] = useState<'world'|'region'>();
   const [areaPreview, setAreaPreview] = useState<{ name: string; back: () => void }>();
-  const closeAtlas = () => { setOpenAtlas(undefined); setAreaPreview(undefined); };
+  const [previewRegion, setPreviewRegion] = useState<number>();
+  const closeAtlas = () => { setOpenAtlas(undefined); setAreaPreview(undefined); setPreviewRegion(undefined); };
+  const openWorld = () => { setAreaPreview(undefined); setPreviewRegion(undefined); setOpenAtlas('world'); };
+  const openCurrentRegion = () => { areaPreview?.back(); setPreviewRegion(undefined); setOpenAtlas('region'); };
+  const openRegionPreview = (region: number) => { setAreaPreview(undefined); setPreviewRegion(region); setOpenAtlas('region'); };
   const [confirmWorldExit, setConfirmWorldExit] = useState(false);
   const worldBack = () => onMainMenu ? setConfirmWorldExit(true) : closeAtlas();
   const [mapToolbar, setMapToolbar] = useState<HTMLSpanElement | null>(null);
@@ -340,13 +345,13 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       {spoilsArt && <div className="spoils-stage-background" aria-hidden="true"><img src={spoilsArt} alt="" /></div>}
       {run.phase.kind !== 'route' && <RunHud inert={explorationFade.busy} run={run} onOpenCharacter={() => setShowCharacter('deck')} onOpenProfile={() => setShowCharacter('profile')}
         {...(run.phase.kind === 'area-camp' && {
-          location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? areaPreview?.name ?? regionOfRun(run) : undefined,
-          onMainMenu, onOpenWorldMap: () => { setAreaPreview(undefined); setOpenAtlas('world'); },
-          onOpenRegionMap: () => { areaPreview?.back(); setOpenAtlas('region'); },
+          location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? areaPreview?.name ?? (previewRegion === undefined ? undefined : ATLAS_REGIONS[previewRegion]?.name) ?? regionOfRun(run) : undefined,
+          onMainMenu, onOpenWorldMap: openWorld,
+          onOpenRegionMap: openCurrentRegion,
           onMapBack: openAtlas === 'world' ? worldBack
-            : openAtlas === 'region' ? areaPreview?.back ?? closeAtlas : () => setOpenAtlas('region'),
+            : openAtlas === 'region' ? areaPreview?.back ?? (previewRegion === undefined ? closeAtlas : openWorld) : () => setOpenAtlas('region'),
           mapBackLabel: openAtlas === 'world' ? (onMainMenu ? 'Back to main menu' : 'Back to area')
-            : openAtlas === 'region' && !areaPreview ? 'Back to area' : 'Back to region',
+            : openAtlas === 'region' && !areaPreview ? (previewRegion === undefined ? 'Back to area' : 'Back to world map') : 'Back to region',
           mapToolsRef: setMapToolbar,
         })}
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}
@@ -364,8 +369,8 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       {openAtlas && <div className="run-world-overlay" onKeyDown={event => {
         if (event.key === 'Escape' && !event.defaultPrevented) closeAtlas();
       }}>
-        {openAtlas === 'world' ? <WorldAtlas current={index} showBack={false} onBack={worldBack} /> : <>
-          <ConquestMap readOnly previewToolbar={mapToolbar} onPreviewArea={setAreaPreview} runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} worldSeed={run.dailyKey}
+        {openAtlas === 'world' ? <WorldAtlas current={index} showBack={false} onBack={worldBack} onEnterCurrent={openCurrentRegion} onPreviewRegion={openRegionPreview} /> : <>
+          <ConquestMap key={previewRegion ?? 'current'} readOnly previewRegion={previewRegion} previewToolbar={mapToolbar} onPreviewArea={setAreaPreview} runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} worldSeed={run.dailyKey}
             options={optionsFor(run,run.stop)} atlasOptions={at => optionsFor(run,at)} onChoose={() => {}} />
         </>}
       </div>}

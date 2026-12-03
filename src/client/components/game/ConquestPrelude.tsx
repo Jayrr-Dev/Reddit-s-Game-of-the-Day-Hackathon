@@ -66,6 +66,7 @@ export function ConquestMap({
   runControls,
   gift,
   readOnly = false,
+  previewRegion,
   previewToolbar,
   onPreviewArea,
   onChoose,
@@ -75,6 +76,7 @@ export function ConquestMap({
   runControls?: AtlasRunControls | undefined;
   gift?: MapHandoff['artifact'];
   readOnly?: boolean;
+  previewRegion?: number | undefined;
   previewToolbar?: HTMLElement | null | undefined;
   onPreviewArea?: (preview?: { name: string; back: () => void }) => void;
   onChoose: (option: number, approach?: AreaApproach) => void;
@@ -85,11 +87,13 @@ export function ConquestMap({
   const [browseRegion, setBrowseRegion] = useState(opened?.browseRegion);
   const [practice, setPractice] = useState<AtlasTrainingVisit & { at: number; option: number }>();
   const [practiced, setPracticed] = useState<ReadonlySet<string>>(() => new Set());
-  const exploring = isAdmin && browseRegion !== undefined;
-  const stop = exploring ? browseRegion * STOPS_PER_REGION + 1 : runStop;
+  const viewRegion = previewRegion ?? browseRegion;
+  const exploring = viewRegion !== undefined;
+  const stop = exploring ? viewRegion * STOPS_PER_REGION + 1 : runStop;
+  const viewRoute = exploring ? undefined : route;
   const mapVersion = exploring ? VACANT_CITY_BOSSES_CONQUEST_VERSION
     : runControls?.run.conquestVersion ?? VACANT_CITY_BOSSES_CONQUEST_VERSION;
-  const options = exploring ? conquestStops(worldSeed, stop, route, mapVersion) : runOptions;
+  const options = exploring ? conquestStops(worldSeed, stop, viewRoute, mapVersion) : runOptions;
   const map = useRef<HTMLDivElement>(null);
   const returnScroll = useRef<number | undefined>(undefined);
   const [localOpen, setLocalOpen] = useState(opened?.local === true);
@@ -136,24 +140,24 @@ export function ConquestMap({
   const [mapToolbar, setMapToolbar] = useState<HTMLSpanElement | null>(null);
   const [sheet, setSheet] = useState<'profile' | 'deck'>();
   const mapHandoff: MapHandoff = { local: localOpen, world: showWorld,
-    ...(selected && { selected }), ...(gift && { artifact: gift }), ...(exploring && { browseRegion }) };
+    ...(selected && { selected }), ...(gift && { artifact: gift }), ...(browseRegion !== undefined && { browseRegion }) };
   const worldTrigger = useRef<HTMLButtonElement>(null);
   const regionIndex = regionIndexOf(stop);
   const firstStop = regionIndex * STOPS_PER_REGION + 1;
   const isCampaign = options.some(option => option.site);
   const currentSecret = options.some(option => option.site?.kind === 'secret' && !option.site.secretLocked);
-  const atlasSeed = [worldSeed, regionIndex, route ?? 0].join(':');
+  const atlasSeed = [worldSeed, regionIndex, viewRoute ?? 0].join(':');
   const theme = ATLAS_REGIONS[regionIndex] ?? ATLAS_REGIONS[0]!;
   const isSummit = isCampaign && theme.terrain === 'summit';
   const summitGate = { x: 423, y: 196 };
   const origin = { x: 355, y: 825 };
   const locationOf = (node: Stop, at: number, option: number) => node.site ?? (node.kind === 'greed-bargain'
     ? { name: 'The Gilded Vault', flavour: STOP_COPY[node.kind].blurb }
-    : routeLocation(at, option, node.kind, route));
+    : routeLocation(at, option, node.kind, viewRoute));
   const rows = Array.from({ length: STOPS_PER_REGION }, (_, index) => {
     const at = firstStop + index;
     const nodes = at === stop ? options : (exploring ? undefined : atlasOptions?.(at)) ??
-      (isCampaign ? conquestStops(worldSeed, at, route, mapVersion) : routeOptions(worldSeed, at));
+      (isCampaign ? conquestStops(worldSeed, at, viewRoute, mapVersion) : routeOptions(worldSeed, at));
     const mainOptions = nodes.filter(entry => entry.site?.kind !== 'secret').length;
     return {
       at,
@@ -184,7 +188,7 @@ export function ConquestMap({
   const approaches = rows.find(row => cityRow && row.at === cityRow.at - 1)?.nodes
     .filter(({ node }) => node.site?.kind !== 'secret') ?? [];
   const hasSecretDetour = !!(leftCity && rightCity && secret && approaches.length);
-  const mapHistory = runControls?.run.mapHistory;
+  const mapHistory = exploring ? undefined : runControls?.run.mapHistory;
   const secretRoutedLinks: AtlasLink[] = [];
   if (hasSecretDetour && leftCity && rightCity && secret) {
     const center = { x: (leftCity.point.x + rightCity.point.x) / 2, y: (leftCity.point.y + rightCity.point.y) / 2 };
@@ -211,11 +215,14 @@ export function ConquestMap({
   });
   links.push(...secretRoutedLinks);
   const active = selected ? rows[selected.at - firstStop]?.nodes.find(node => node.option === selected.option) : undefined;
-  const currentLocation = runControls?.run.mapLocation;
+  const currentLocation = exploring ? undefined : runControls?.run.mapLocation;
   const currentMarker = currentLocation ? rows.find(row => row.at === currentLocation.stop)?.nodes.find(node => node.option === currentLocation.option) : undefined;
   const lockedSecret = active?.node.site?.secretLocked === true;
   const canTravel = !readOnly && !lockedSecret && !exploring && selected?.at === stop;
-  const canPractice = !readOnly && isAdmin && Boolean(active?.node.site) && !canTravel;
+  // Outside the current region, regular players can see the atlas but not drill into area maps.
+  const canBrowseAreas = !exploring || isAdmin;
+  const canPreviewPractice = !readOnly && isAdmin;
+  const canPractice = canPreviewPractice && Boolean(active?.node.site) && !canTravel;
   /** Visits use the selected site's final encounter, without sending a run action. */
   const practiceAt = () => {
     const site = active?.node.site;
@@ -231,8 +238,8 @@ export function ConquestMap({
   const locationArt = arena?.image ?? MAP_IMAGES[MAP_NAMES.findIndex(name => name === terrainName)];
   const site = active?.node.site;
   useAtlasAmbience(showWorld ? 'River Bridge' : ATLAS_AMBIENCE_SCENES[regionIndex] ?? 'Village Green',
-    !practice && !vaultArrival && !(localOpen && site && selected));
-  const localBattles = site && selected ? buildAreaBattles(site, worldSeed, selected.at, selected.option,
+    !practice && !vaultArrival && !(canBrowseAreas && localOpen && site && selected));
+  const localBattles = canBrowseAreas && site && selected ? buildAreaBattles(site, worldSeed, selected.at, selected.option,
     mapVersion) : undefined;
   const currentArea = currentLocation?.stop === selected?.at && currentLocation?.option === selected?.option
     && runControls?.run.area?.site.name === site?.name ? runControls?.run.area : undefined;
@@ -285,10 +292,20 @@ export function ConquestMap({
     setSelected(undefined);
     setShowWorld(false);
   };
+  const returnToCurrentRegion = () => {
+    setBrowseRegion(undefined);
+    goToRegion();
+  };
   const goToWorld = () => {
+    onPreviewArea?.();
     setLocalOpen(false);
     setSelected(undefined);
     setShowWorld(true);
+  };
+  const browseToRegion = (index: number) => {
+    setBrowseRegion(index);
+    goToRegion();
+    requestAnimationFrame(() => map.current?.focus({ preventScroll: true }));
   };
   const carriedArtifacts = runControls?.run.artifacts;
   const visibleArtifacts = carriedArtifacts?.length ? carriedArtifacts : isHellArtifact(gift) ? [gift] : undefined;
@@ -299,7 +316,7 @@ export function ConquestMap({
         onMapBack={showWorld ? () => setConfirmWorldExit(true) : localOpen ? goToRegion : goToWorld}
         mapBackLabel={showWorld ? 'Back to main menu' : localOpen ? 'Back to region' : 'Back to world map'}
         onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')}
-        onOpenWorldMap={goToWorld} onOpenRegionMap={goToRegion} mapToolsRef={setMapToolbar} />
+        onOpenWorldMap={goToWorld} onOpenRegionMap={returnToCurrentRegion} mapToolsRef={setMapToolbar} />
       <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
       {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}
       {sheet && <BattleCharacterSheet initialPage={sheet} runStats={runControls.run.stats} deck={runControls.run.deck}
@@ -315,7 +332,7 @@ export function ConquestMap({
   if (vaultArrival && canTravel && active && site?.secretBoss === 'greed') return <GildedVaultArrival
     onEnter={() => onChoose(active.option)}
     onLeave={() => { setVaultArrival(false); setLocalOpen(false); setSelected(undefined); }} />;
-  if (localOpen && active && site && localBattles) return withHud(<LocalAreaMap site={site} battles={currentArea?.battles ?? localBattles}
+  if (canBrowseAreas && localOpen && active && site && localBattles) return withHud(<LocalAreaMap site={site} battles={currentArea?.battles ?? localBattles}
     clearedThrough={lastWin} trail={history} restRoom={history?.restRoom} practiceCleared={practiceCleared} mapShops bonusShopRegion={runControls?.run.bonusShopRegion}
     mapToolbar={readOnly ? previewToolbar : mapToolbar}
     {...(selected && { branchSeed: { dailyKey: runControls && !exploring ? runControls.run.dailyKey : worldSeed, stop: selected.at,
@@ -335,9 +352,9 @@ export function ConquestMap({
     heading={isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name}
     onBack={goToRegion}>
     {canTravel ? null : canPractice ? <Button variant="menuPrimary" onClick={practiceAt}>Visit in practice</Button>
-      : <small className="local-area-inspection">{lastWin !== undefined ? 'Story progress' : selected && selected.at < stop ? 'Already passed' : readOnly ? 'Map preview' : 'Not yet reachable'}</small>}
+      : <small className="local-area-inspection">{lastWin !== undefined ? 'Story progress' : selected && selected.at < stop ? 'Already passed' : readOnly || exploring ? 'Map preview' : 'Not yet reachable'}</small>}
   </LocalAreaMap>, isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name);
-  return withHud(<section className="conquest-map map-fullbleed prelude-enter" aria-label={exploring ? theme.name + ' practice map' : region ? region + ' map' : 'Story map'}
+  return withHud(<section className="conquest-map map-fullbleed prelude-enter" aria-label={exploring ? theme.name + (canPreviewPractice ? ' practice map' : ' map preview') : region ? region + ' map' : 'Story map'}
     onPointerDownCapture={event => {
       if (active && event.target instanceof Element && !event.target.closest('.atlas-destination-popover, .atlas-destination, .atlas-inspectable, .atlas-settings-gear, dialog')) setSelected(undefined);
     }}
@@ -347,7 +364,7 @@ export function ConquestMap({
         selectedMarker.current?.focus({ preventScroll: true });
       }
     }}>
-    {exploring && !showWorld && <div className="atlas-ascent atlas-browse-back"><button type="button" onClick={() => { setSelected(undefined); setBrowseRegion(undefined); }}>Back to story map</button></div>}
+    {browseRegion !== undefined && !showWorld && <div className="atlas-ascent atlas-browse-back"><button type="button" onClick={goToWorld}>Back to world map</button></div>}
     {!runControls && !readOnly && isCampaign && <div className="atlas-ascent atlas-map-actions" hidden={showWorld}>
       <button ref={worldTrigger} type="button" aria-controls="full-world-atlas" onClick={() => {
         setSelected(undefined);
@@ -359,15 +376,10 @@ export function ConquestMap({
     {showWorld && <WorldAtlas current={regionIndexOf(runStop)} showBack={!runControls}
       controls={<AtlasSettings view={mapHandoff} />}
       {...(!readOnly && (runControls || isCampaign) && { onEnterCurrent: () => {
-        setBrowseRegion(undefined);
-        goToRegion();
+        returnToCurrentRegion();
         requestAnimationFrame(() => map.current?.focus({ preventScroll: true }));
       } })}
-      {...(!readOnly && isAdmin && { onVisit: (index: number) => {
-        setSelected(undefined);
-        setBrowseRegion(index);
-        setShowWorld(false);
-      } })}
+      {...(!readOnly && (isAdmin ? { onVisit: browseToRegion } : { onPreviewRegion: browseToRegion }))}
       onBack={() => {
       if (runControls && !readOnly) { setConfirmWorldExit(true); return; }
       setShowWorld(false);
@@ -420,7 +432,7 @@ export function ConquestMap({
         <strong>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : active.location.name}</strong>
         <p>{isSummit && active.node.site?.kind === 'capital' ? PURGATORY_ARENA_LORE : active.location.flavour}</p>
         {localBattles && <small>{localBattles.length} {localBattles.length === 1 ? 'battle' : 'battles'} · {visits} {visits === 1 ? 'stop' : 'stops'}</small>}
-        {lockedSecret && !canPractice ? null : site ? <Button variant="menuPrimary" onClick={() => {
+        {lockedSecret && !canPractice ? null : site && !canBrowseAreas ? <span className="atlas-location-state">Area maps are only available in your current region.</span> : site ? <Button variant="menuPrimary" onClick={() => {
           returnScroll.current = map.current?.scrollTop;
           onPreviewArea?.({ name: isSummit && site.kind === 'capital' ? PURGATORY_ARENA_TITLE : site.name, back: goToRegion });
           setLocalOpen(true);

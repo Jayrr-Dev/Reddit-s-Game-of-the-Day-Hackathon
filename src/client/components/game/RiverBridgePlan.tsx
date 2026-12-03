@@ -2,17 +2,14 @@
 import { useId } from 'react';
 import type { AreaMapNode } from '../../../shared/game/areaMap';
 import { MapTrail } from './MapTrail';
-import { RegionalLocalArt } from './RegionalLocalArt';
 import type { OutdoorEdge } from '../../../shared/game/outdoorRouteLayout';
 import { OUTDOOR_AREA_EXIT } from '../../../shared/game/roadsideCurios';
 
 const BANK = 'M-30 225C126 191 256 235 395 220S661 172 830 213L830 342C692 307 565 363 402 337S141 313-30 353Z';
-const STONES = [[120,224,11],[139,228,6],[237,325,8],[531,206,7],[651,326,13],[674,322,8],[737,193,10]] as const;
-const TREES = [[54,156],[84,137],[54,365],[113,380],[727,129],[752,145],[675,370],[723,383]] as const;
 
 /** Draw a stone crossing, with each branch running through its actual map pins. */
-export function RiverBridgePlan({ nodes, edges, active, travelled, region, map }: {
-  travelled?: ReadonlySet<string> | undefined; nodes: readonly AreaMapNode[]; edges?: readonly OutdoorEdge[] | undefined; active?: AreaMapNode | undefined; region: number; map: string;
+export function RiverBridgePlan({ nodes, edges, active, travelled }: {
+  travelled?: ReadonlySet<string> | undefined; nodes: readonly AreaMapNode[]; edges?: readonly OutdoorEdge[] | undefined; active?: AreaMapNode | undefined;
 }) {
   const id = useId();
   const rooms = nodes.filter(node => node.kind === 'curio' || node.kind === 'building');
@@ -30,26 +27,16 @@ export function RiverBridgePlan({ nodes, edges, active, travelled, region, map }
       <radialGradient id={id+'grass'}><stop stopColor="#9e9a6b"/><stop offset="1" stopColor="#525c45"/></radialGradient>
       <linearGradient id={id+'water'} x2="0" y2="1"><stop stopColor="#65817b"/><stop offset=".47" stopColor="#3f6364"/><stop offset="1" stopColor="#294a50"/></linearGradient>
       <linearGradient id={id+'stone'}><stop stopColor="#8f8270"/><stop offset=".22" stopColor="#b7a889"/><stop offset=".7" stopColor="#c5b798"/><stop offset="1" stopColor="#827364"/></linearGradient>
-      <pattern id={id+'grassHatch'} width="49" height="41" patternUnits="userSpaceOnUse"><path d="m7 11 3-5 2 6m23 16 2-4 3 5M18 32h3" className="river-meadow-ink"/></pattern>
       <pattern id={id+'masonry'} width="36" height="18" patternUnits="userSpaceOnUse"><path d="M0 0h36m0 9H0M10 0v9m17 0v9" className="bridge-paver"/></pattern>
       <clipPath id={id+'bank'}><path d={BANK}/></clipPath>
     </defs>
     <path d="M0 0h800v420H0Z" fill={'url(#'+id+'grass)'}/>
-    <path d="M0 0h800v420H0Z" fill={'url(#'+id+'grassHatch)'}/>
-    <path className="river-contour" d="M0 88Q99 66 170 104T320 88M0 176Q116 145 197 187T335 174M504 114q133-54 296-30M507 183q145-57 293-30M0 390q125-56 271-8m256 4q151-64 273-6"/>
     <path d={BANK} fill="none" stroke="#343f33" strokeWidth="21" opacity=".5" transform="translate(0 7)"/>
     <path d={BANK} fill="none" stroke="#ad9d72" strokeWidth="12"/>
     <path d={BANK} fill={'url(#'+id+'water)'}/>
     <g clipPath={'url(#'+id+'bank)'} className="river-current">
       <path d="M-20 229C108 200 257 245 384 232S635 184 822 218M-20 251Q142 220 270 252T541 242Q668 208 816 234M-20 275Q85 243 195 273t246 2q195-49 392-14M-20 308q133-42 255-8t258 9q163-53 320-10M-20 340q130-43 240-19t220 29q179-56 390-22"/>
-      <path d="M95 238q24-20 52-12m62 96q23-16 49-5m280-88q26-19 50-16m48 128q28-22 55-19M71 282q42-9 89 0m87 11 54 7m227-38 65-16m95 40 47 6"/>
     </g>
-    {STONES.map(([x,y,r]) => <g key={x}><ellipse cx={x+3} cy={y+3} rx={r} ry={r*.5} fill="#283c38" opacity=".6"/><path d={'M'+(x-r)+' '+y+'l'+r*.44+' '+(-r*.55)+' '+r+' '+(-r*.1)+' '+r*.5+' '+r*.47+' '+(-r*.52)+' '+r*.33+'h'+(-r*.95)+'Z'} fill="#93927b" stroke="#4a5446" strokeWidth="1"/></g>)}
-    {region === 0 && TREES.map(([x,y]) => <g key={x} transform={'translate('+x+' '+y+')'} className="bridge-tree">
-      <ellipse cx="3" cy="7" rx="17" ry="6"/><path d="M0 7V-15"/><path d="M-16-3q-1-8 5-11 1-8 9-8 6-4 11 3 8 2 10 10L9-4 2-8-7-2Z"/>
-      <path d="m-11-7 7-3m5-7 4 2m3 5 5 1"/>
-    </g>)}
-    <RegionalLocalArt region={region} map={map} terrain="bridge"/>
     <g className="village-forward-network bridge-forward-network">
       {edges ? edges.filter(edge => !travelled?.has(edge.id)).map(edge => <MapTrail key={edge.id} id={edge.id} path={edge.path}
         closed={edge.room && nodes.find(node => node.id === edge.room?.id)?.closed}
