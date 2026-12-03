@@ -1,3 +1,4 @@
+import { OPTIONAL_HEALING_CURIOS } from './storyCuriosOptionalHealing.ts';
 import { EVENT_TARGETED_UTILITY_CURIOS } from './storyCuriosEventTargetedUtility.ts';
 import { EXPANDED_CARD_REWARD_CURIOS } from './storyCuriosExpandedCardRewards.ts';
 import { EVENT_COMMON_UTILITY_CURIOS } from './storyCuriosEventCommonUtility.ts';
