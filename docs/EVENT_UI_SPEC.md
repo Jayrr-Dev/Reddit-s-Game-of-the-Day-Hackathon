@@ -10,10 +10,14 @@
 4. **Choice stack:** center equal-width, equal-height rows as a group. Use the existing shared `EncounterChoice`: dark plum-brown fill, subtle rounded rectangle, thin muted-gold edge, consistent vertical gap. The reference is approximately 384 px wide, 58 px high per row and 8–9 px gap; use responsive sizing where smaller. Each row has a fixed left icon column; the icon has no background or frame. Its text column is left-aligned: bold gold serif action title above a smaller cream line. Preserve the shared shape, padding, hover and disabled styles. Never center the row's internal icon and label when asked to center the group.
 5. **Rewards and exits:** earned cards, seals, and other objects may appear below the dialogue bar after the choice resolves. A curse panel uses the **same responsive outer width and horizontal edges as the dialogue bar and buttons**, even when its text is short. Keep the seal and its text left-aligned inside. Reward cards keep their natural proportions. Keep a single centered Continue or Leave when only that action remains; use the shared button look and a door icon for exits.
 
-The no-subtext rule is for standalone screen copy only. It does not apply to the one approved second line inside an event button.
+## Two different button families
+
+- **Wood-grain and gold menu buttons:** a single action label, with an optional simple icon. Use the existing `Button` variants `menu` and `menuPrimary`: dark wood grain for secondary, flat or softly textured gold for primary, fine gold trim, serif type, and the existing small ornaments. Preserve their one-line alignment. **No subtext, ever**, including flavour, costs, helper text, subtitles, or outcome hints inside the button. Put any needed price in the separately styled offer row or another appropriate place outside the button.
+- **Plum event choices:** `EncounterChoice` keeps its one approved second line of brief in-world flavour, an immediate instruction, or a price. No spoilers. Keep standalone screen subtitles out unless requested.
 
 ## After a choice
 
+- A timed character speech bubble, such as Gar's forge chatter, is separate from the permanent event narration bar. Let each line finish typing, linger, fade completely away, and leave a brief quiet beat before the next line starts. Do not overlap or loop lines.
 - Keep the **same dialogue bar** on screen. Replace its contents with the action response, NPC line, or outcome flavor. Do not append another paragraph, result banner, separate speech box, or duplicated copy underneath.
 - Put Gold or healing feedback in that bar as part of the scene. “The warmth reaches your bones” is flavor, not a tutorial. If the text states a number, use the actual resolved change, not a guess or preview; show Gold as the coin icon followed by its amount. Do not repeat it in a second standalone +Gold/Heal readout. Keep the original rewards, decisions, and functions unchanged.
 - Play the existing coin sound **once when a positive Gold gain resolves**. No gain cue for paying, rolling nothing, reopening a resolved event, or re-rendering. Use the normal SFX volume setting.

@@ -7,7 +7,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import type { SinCurioOffer, SinCurioScene } from '../../../shared/game/sinCurios';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
 import { SpeechBubble } from '../ui/SpeechBubble';
-import { TypedSpeechText, typedSpeechDuration } from '../ui/TypedSpeechText';
+import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../ui/TypedSpeechText';
 import { Button } from '../ui/Button';
 import { EventOptionIcon } from './EventOptionIcon';
 import { CardView } from './CardView';
@@ -33,6 +33,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
 }) {
   const headingId = useId();
   const [speechBeat, setSpeechBeat] = useState(smith ? -1 : 0);
+  const [speechStage, setSpeechStage] = useState<'read' | 'fade' | 'gap'>('read');
   const [smithPair] = useState(() => smith
     ? blacksmithVisitPair(greetingLines ?? [], repeatGreetingFrom)
     : undefined);
@@ -44,7 +45,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
     : speechBeat;
   const speechStepMs = smith ? BLACKSMITH_DIALOGUE_TIMING.step : undefined;
   const spokenLine = smith && smithPair ? smithPair[speechBeat] : greetingLines?.[speechIndex] ?? greeting;
-  const visibleSpeech = impatientLine ?? spokenLine;
+  const visibleSpeech = impatientLine ?? (speechStage === 'gap' ? undefined : spokenLine);
   useEffect(() => {
     if (smith && speechBeat === -1) {
       const timer = window.setTimeout(() => setSpeechBeat(0), BLACKSMITH_DIALOGUE_TIMING.entry);
@@ -53,13 +54,22 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
     if (!spokenLine) return;
     if (smith && smithPair) {
       const read = speechBeat === 0 ? BLACKSMITH_DIALOGUE_TIMING.quickRead : BLACKSMITH_DIALOGUE_TIMING.pairRead;
-      const timer = window.setTimeout(() => setSpeechBeat(beat => beat + 1), typedSpeechDuration(spokenLine, speechStepMs) + read);
+      const delay = speechStage === 'read' ? typedSpeechDuration(spokenLine, speechStepMs) + read
+        : speechStage === 'fade' ? SPEECH_EXIT_MS : BLACKSMITH_DIALOGUE_TIMING.betweenLines;
+      const timer = window.setTimeout(() => {
+        if (speechStage === 'read') setSpeechStage('fade');
+        else if (speechStage === 'fade') setSpeechStage('gap');
+        else {
+          setSpeechBeat(beat => beat + 1);
+          setSpeechStage('read');
+        }
+      }, delay);
       return () => window.clearTimeout(timer);
     }
     if (!greetingLines || (!replayCount && speechBeat + 1 >= greetingLines.length)) return;
     const timer = window.setTimeout(() => setSpeechBeat(beat => beat + 1), Math.max(8500, spokenLine.length * 42 + 4500));
     return () => window.clearTimeout(timer);
-  }, [greetingLines, replayCount, smith, smithPair, speechBeat, speechStepMs, spokenLine]);
+  }, [greetingLines, replayCount, smith, smithPair, speechBeat, speechStage, speechStepMs, spokenLine]);
 
   const sceneRef = useRef<HTMLElement>(null);
   const stockRef = useRef<HTMLUListElement>(null);
@@ -162,7 +172,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
       </p>}
     </header>}
     {skin && gold !== undefined && <ShopBalance gold={gold} />}
-    {visibleSpeech && !greetingOverStock && <SpeechBubble className="sin-shop-greeting" tail={smith || skin === 'caskwright' ? 'left' : 'right'}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
+    {visibleSpeech && !greetingOverStock && <SpeechBubble className="sin-shop-greeting" data-speech-leaving={smith && speechStage === 'fade' ? '' : undefined} tail={smith || skin === 'caskwright' ? 'left' : 'right'}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
 
       {!skin && !smith && gold !== undefined && <span className="ring-counter-gold end-3 sm:end-4" aria-live="polite">
         <GoldAmount amount={gold}/>

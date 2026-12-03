@@ -30,7 +30,7 @@ export function ShinigamiEncounter({ run, onAction }: { run: RunState; onAction:
   const traded = run.phase.shinigamiScene === 'traded';
   const curse = taken ? worldCurseFor(run.blackNoteCurse) : undefined;
   const act = (choice: Extract<RunAction, { type: 'shinigamiChoice' }>['choice']) => onAction({ type: 'shinigamiChoice', choice });
-  return <EncounterScene title={SHINIGAMI_TITLE} kicker={SHINIGAMI_RARITY} fullBleed
+  return <EncounterScene title={SHINIGAMI_TITLE} kicker={SHINIGAMI_RARITY} fullBleed choiceLayout="stack"
     art={<EncounterImage src={eventIllustration('shinigamis-apple') ?? ruins}/>}
     offerCard={taken ? 'blackNote' : undefined}
     description={<p>{taken ? "The notebook opens to your name. The ink won’t come off your fingers." : traded ? 'He bites once, seeds and all. When he opens his hand, a withered apple rests in it.' : SHINIGAMI_FLAVOR}</p>}

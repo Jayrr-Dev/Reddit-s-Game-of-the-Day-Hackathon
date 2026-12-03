@@ -5,7 +5,7 @@ import { WORLD_CURSES, worldCurseFor, type WorldCurseId } from '../../../../shar
 import { WorldSeal, WorldCurseEffects } from './WorldCurseShowcase';
 import { Button } from '../../ui/Button';
 import { CardView } from '../CardView';
-import { EncounterDialogue, EventActionCopy } from '../EncounterScene';
+import { EncounterDialogue } from '../EncounterScene';
 import { EventOptionIcon } from '../EventOptionIcon';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 import snow from '../../../assets/terrain/snowfield.webp';
@@ -18,11 +18,11 @@ type Props = { onClose: () => void };
 type Scene = { where: string; art: string; text: string; spoken?: true; next?: string };
 
 /** Preserve the oak menu layout while giving each action an illustrated cue. */
-function ChainButton({ label, detail, onClick, primary = false, accessibleLabel }: {
-  label: string; detail?: string; onClick: () => void; primary?: boolean; accessibleLabel?: string;
+function ChainButton({ label, onClick, primary = false, accessibleLabel }: {
+  label: string; onClick: () => void; primary?: boolean; accessibleLabel?: string;
 }) {
   return <Button variant={primary ? 'menuPrimary' : 'menu'} className="gap-1.5 [&_svg]:size-5 [&_svg]:shrink-0"
-    onClick={onClick} aria-label={accessibleLabel}><EventOptionIcon label={label} />{detail ? <EventActionCopy title={label} detail={detail}/> : <span>{label}</span>}</Button>;
+    onClick={onClick} aria-label={accessibleLabel}><EventOptionIcon label={label} /><span>{label}</span></Button>;
 }
 
 function ChainDemo({ onClose, title, scene, progress, reward, claimed, advance, claim, claimLabel, reset }: Props & {
@@ -39,9 +39,9 @@ function ChainDemo({ onClose, title, scene, progress, reward, claimed, advance, 
     {claimed && <p role="status">{name} rests in your hand.</p>}
     {claimed && <CardView cardId={reward} size="offer" isPreview />}
     <div className="fortune-coin-pick">
-      <ChainButton label="Leave" detail="Take the road again." onClick={onClose} />
-      {advance && scene.next && <ChainButton label={scene.next} detail={scene.spoken ? 'Take the vial and go quietly.' : 'Keep the glass steady on the way back.'} onClick={advance} primary />}
-      {claim && <ChainButton label={claimLabel} detail="Take it from her waiting hand." onClick={claim} primary />}
+      <ChainButton label="Leave" onClick={onClose} />
+      {advance && scene.next && <ChainButton label={scene.next} onClick={advance} primary />}
+      {claim && <ChainButton label={claimLabel} onClick={claim} primary />}
       {claimed && <ChainButton label="Restart" onClick={reset} accessibleLabel={progress + ', restart'} />}
     </div>
   </section>;
@@ -74,17 +74,17 @@ export function LittleMatchGirlDemo({ onClose }: Props) {
     </div>}
     <div className="fortune-coin-pick">
       {outcome ? <>
-        <ChainButton label="Leave" detail="Take the road again." onClick={onClose} />
+        <ChainButton label="Leave" onClick={onClose} />
         <ChainButton label="Restart" onClick={() => { setVisit(1); setOutcome(undefined); setEnding(undefined); setTarget(rollTarget()); }} />
       </> : !finale ? <>
-        <ChainButton label="Stop Following" detail="Let the snow cover the trail." onClick={() => setOutcome('stopped')} />
-        <ChainButton label="Follow the Trail" detail="Follow before the snow fills the tracks." primary onClick={() => setVisit(current => Math.min(target, current + 1))} />
+        <ChainButton label="Stop Following" onClick={() => setOutcome('stopped')} />
+        <ChainButton label="Follow the Trail" primary onClick={() => setVisit(current => Math.min(target, current + 1))} />
       </> : !ending ? <>
-        <ChainButton label="Hold out your hand" detail="Kneel where she can see you." primary onClick={() => setEnding('awake')} />
-        <ChainButton label="Steal the matches" detail="Reach while her eyes are closed." onClick={() => setEnding('asleep')} />
+        <ChainButton label="Hold out your hand" primary onClick={() => setEnding('awake')} />
+        <ChainButton label="Steal the matches" onClick={() => setEnding('asleep')} />
       </> : <>
-        <ChainButton label="Take the matchbox" detail="Cup the little box in your hands." primary onClick={() => setOutcome('matches')} />
-        <ChainButton label="Seal the Matches" detail="Press the lid shut." onClick={() => setOutcome(WORLD_CURSES[Math.floor(Math.random() * WORLD_CURSES.length)]!.id)} />
+        <ChainButton label="Take the matchbox" primary onClick={() => setOutcome('matches')} />
+        <ChainButton label="Seal the Matches" onClick={() => setOutcome(WORLD_CURSES[Math.floor(Math.random() * WORLD_CURSES.length)]!.id)} />
       </>}
     </div>
   </section>;

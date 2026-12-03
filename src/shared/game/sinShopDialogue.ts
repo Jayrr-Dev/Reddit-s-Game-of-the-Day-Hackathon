@@ -53,4 +53,4 @@ export const BLACKSMITH_IDLE_LINES = [
   "The forge won’t bank itself. Speak up when you’ve made your mind.",
 ] as const;
 
-export const BLACKSMITH_DIALOGUE_TIMING = { entry: 1450, step: 34, quickRead: 1900, pairRead: 2600, quiet: 60000 } as const;
+export const BLACKSMITH_DIALOGUE_TIMING = { entry: 1450, step: 34, quickRead: 1900, pairRead: 2600, betweenLines: 450, quiet: 60000 } as const;
