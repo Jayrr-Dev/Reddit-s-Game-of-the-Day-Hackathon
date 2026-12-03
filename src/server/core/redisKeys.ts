@@ -12,6 +12,7 @@ export const redisKeys = {
   adminShopGold: (userId: string) => `profile:admin-shop-gold:v1:${userId}`,
   adminShopVisit: (userId: string, visit: string) => `profile:test-shop:v1:${userId}:${visit}`,
   pandoraDailyClaim: (userId: string) => `profile:pandora-daily:v1:${userId}`,
+  azraelRemembrance: (userId: string) => 'profile:azrael-remembrance:v1:' + userId,
   ringPurchases: (userId: string) => `profile:ring-purchases:v1:${userId}`,
   levelCurveStartWins: (userId: string) => 'progress:v2:xp-start-wins:' + userId,
   endlessBaseline: (userId: string, runId: string) => `endless:v1:baseline:${userId}:${runId}`,

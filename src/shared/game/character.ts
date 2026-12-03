@@ -1,5 +1,5 @@
 import { bossPassiveTrade } from './bossEquipment.ts';
-import { equipmentValue } from './equipmentCatalog.ts';
+import { AZRAELS_REMEMBRANCE, equipmentValue, STARTER_AMULET_NAME } from './equipmentCatalog.ts';
 import { shopAmuletBonus } from './amuletBonuses.ts';
 import { buySkill, healingSkillBonusOf, isSkillPick, type SkillPick } from './skills.ts';
 import type { CombatState } from './types.ts';
@@ -52,7 +52,7 @@ export const ringSlotUnlocked = (character: CharacterState, index: number): bool
 export const IRON_RING_RESERVE = 1;
 export const TRAVELERS_AMULET_DRAW = 1;
 export const ringSlotAccepts = (character: CharacterState, index: number, itemId: string) =>
-  (index === 0 && itemId === 'iron-ring') || ringSlotUnlocked(character, index);
+  (index === 0 && (itemId === 'iron-ring' || itemId === AZRAELS_REMEMBRANCE)) || ringSlotUnlocked(character, index);
 export type EquipmentSlot = 'ring' | 'amulet';
 type Item = { id: string; name: string; slot: EquipmentSlot };
 export type CharacterState = {
@@ -87,7 +87,7 @@ export const starterEquipment = (): Equipment => ({
 });
 export const STARTER_ITEMS: readonly Item[] = [
   { id: 'iron-ring', name: 'Iron Ring', slot: 'ring' },
-  { id: 'travelers-amulet', name: "Traveler's Amulet", slot: 'amulet' },
+  { id: 'travelers-amulet', name: STARTER_AMULET_NAME, slot: 'amulet' },
 ];
 export const createCharacter = (ringProgress: RingProgress = {bossWins: 0, rareSlots: []}): CharacterState => ({
   ringProgress,
@@ -455,7 +455,7 @@ export const restoreCharacter = (value: unknown, training = false): CharacterSta
           typeof item.name === 'string' &&
           (item.slot === 'ring' || item.slot === 'amulet') &&
           savedItems.findIndex((other) => other?.id === item.id) === index
-      )
+      ).map(item => item.id === 'travelers-amulet' ? { ...item, name: STARTER_AMULET_NAME } : item)
     : fresh.inventory;
   const savedProgress = (value as Partial<CharacterState>).ringProgress;
   const ringProgress = training || !savedProgress ? fresh.ringProgress : {
@@ -793,7 +793,8 @@ export function healingAmount(
   const traitPercent = owner?.traits || owner?.equipment
     ? characterBonuses(owner.traits, owner.equipment, owner.traitNodes).healingPercent
     : 0;
-  return Math.floor(base * Math.max(0, 100 + traitPercent + skillPercent + (owner?.borrowedStats?.healingPercent ?? 0)) / 100);
+  const reduction = equipmentValue(owner?.equipment, 'healingReductionPercent');
+  return Math.floor(base * Math.max(0, 100 + traitPercent + skillPercent + (owner?.borrowedStats?.healingPercent ?? 0)) * Math.max(0, 100 - reduction) / 10_000);
 }
 
 /** Merge run-scoped adjustments on top of equipment and trait values. */

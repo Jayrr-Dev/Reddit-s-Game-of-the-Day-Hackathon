@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { STORY_CURIO_PACT_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import type { ActiveQuestline } from '../../../shared/game/activeQuestlines';
 import type { CarryCard } from '../../../shared/game/carryCards';
 import { ringInventory, type ShopRingId } from '../../../shared/game/ringShop';
@@ -100,7 +101,7 @@ export function ProfileView({
   }, [data.accountId, retry, setItems]);
   const run = build.character.reduce(
     runReducer,
-    createRun(data.dailyKey, rings, 0, wins, shopRings, undefined, undefined, undefined, false, undefined, xpStartWins, false, bonusXp)
+    createRun(data.dailyKey, rings, 0, wins, shopRings, undefined, undefined, undefined, false, STORY_CURIO_PACT_CONQUEST_VERSION, xpStartWins, false, bonusXp)
   );
   const usesTestBag = testJewelry.length > 0;
   const temporary = ringInventory(testJewelry).filter(item => !run.character.inventory.some(real => real.id === item.id));
@@ -136,7 +137,7 @@ export function ProfileView({
     setBuild((previous) => {
       const current = previous.character.reduce(
         runReducer,
-        createRun(data.dailyKey, rings, 0, wins, shopRings, undefined, undefined, undefined, false, undefined, xpStartWins, false, bonusXp)
+        createRun(data.dailyKey, rings, 0, wins, shopRings, undefined, undefined, undefined, false, STORY_CURIO_PACT_CONQUEST_VERSION, xpStartWins, false, bonusXp)
       );
       return runReducer(current, action) === current
         ? previous

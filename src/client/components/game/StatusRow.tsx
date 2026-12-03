@@ -20,6 +20,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { empowerPercent } from '../../../shared/game/rules';
+import { equipmentValue } from '../../../shared/game/equipmentCatalog';
 import {
   tierNumeral,
   sharpshooterLines,
@@ -313,7 +314,7 @@ const statusChipsOf = (
     : STATUS_ORDER;
   const statuses = order.flatMap((id): StatusChip[] => {
     const fatigueNow = id === 'fatigue' ? combatant.fatigueDrawLoss ?? 0 : 0;
-    const total = combatant.statuses[id] + (id === 'wrath' ? combatant.fieldWrath ?? 0 : fatigueNow);
+    const total = combatant.statuses[id] + (id === 'wrath' ? (combatant.fieldWrath ?? 0) + equipmentValue(combatant.equipment, 'passiveWrath') : fatigueNow);
     if (!total) return [];
     const handModifier = id === 'momentum' || id === 'sharpshooter' ||
       id === 'weaken' || id === 'reflex' || isTieredStatus(id);

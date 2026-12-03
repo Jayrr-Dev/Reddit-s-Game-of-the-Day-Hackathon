@@ -368,7 +368,7 @@ export const buffedAttackDamage = (
 ): number => {
   const withBuffs =
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
-    buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
+    buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
   return Math.max(0, Math.floor(withBuffs * boost * elementalDamageFactor(attacker, element)));
 };
@@ -386,7 +386,7 @@ export const attackDamage = (
 ): number => {
   const withWrath =
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
-    buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + typeBonus(attacker, type));
+    buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
   const scaled = withWrath * factor * elementalDamageFactor(attacker, element) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100);
   const factored =

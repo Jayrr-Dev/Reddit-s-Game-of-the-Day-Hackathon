@@ -1,3 +1,4 @@
+import { equipmentValue } from '../../../shared/game/equipmentCatalog';
 import { useState } from 'react';
 import { INN_DRINK_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { campfireStashEndsVisit, type RunAction, type RunState } from '../../../shared/game/run';
@@ -27,7 +28,7 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const deckFloor = restStashDeckFloor(run);
   const stashLimit = restStashCapacity(run);
   const capacity = Math.max(0, Math.min(run.deck.length - deckFloor, stashLimit));
-  const heal = restHealPercent(run, style);
+  const heal = Math.floor(restHealPercent(run, style) * (100 - equipmentValue(run.character.equipment, 'healingReductionPercent')) / 100);
   const art = inn ? <InnIllustration /> : <CampfireIllustration />;
   const healed = outcome?.title === 'Rested' && restStartHp !== undefined ? Math.max(0, run.hp - restStartHp) : 0;
   return <><EncounterScene title={innRested ? 'Wayside Inn' : outcome?.title ?? (inn ? 'Wayside Inn' : 'Campfire')} kicker="" plainHeading={!inn} art={art} offerCard={outcome?.cardOffer} {...(!outcome && { choiceLayout: 'stack' as const })}

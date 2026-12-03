@@ -8,6 +8,8 @@ import { createRun, replayRun, runReducer, type RunAction, type RunState } from 
 import { replayForScore } from './replayForScore.ts';
 import { retryTrainingFight } from './sandbox.ts';
 import type { CardId } from './cards.ts';
+import { defaultBuild, isPlayerBuild } from './playerBuild.ts';
+import { STORY_CURIO_PACT_CONQUEST_VERSION } from './conquestAreas.ts';
 
 const day = '2031-05-14';
 const ring = 'iron-ring';
@@ -105,4 +107,29 @@ void test('the starter amulet gives a Spoils reroll while the Rare Daily Office 
   assert.ok(implementedEquipment.some(item => item.id === 'vr-a021'));
   assert.equal(equipmentValue({ ...equipment, amulet: 'vr-a021' }, 'cardsPerTurn'), 1);
   assert.equal(equipmentValue({ ...equipment, amulet: 'vr-a021' }, 'rewardRerolls'), 0);
+});
+
+
+void test('a new player build starts with one Iron Ring and one Traveler amulet, both equipped', () => {
+  const fresh = createRun(day, undefined, 0, 0, [], undefined, 1, undefined, false, STORY_CURIO_PACT_CONQUEST_VERSION);
+  const build = defaultBuild();
+  assert.ok(isPlayerBuild(build));
+  const equipped = build.character.reduce(runReducer, fresh);
+  assert.equal(equipped.character.equipment.rings[0], ring);
+  assert.equal(equipped.character.equipment.amulet, amulet);
+  assert.equal(equipped.character.inventory.filter(item => item.id === amulet).length, 1);
+  assert.equal(equipped.character.inventory.filter(item => item.id === ring).length, 1);
+  assert.equal(equipmentValue(equipped.character.equipment, 'rewardRerolls'), 1);
+  assert.equal(equipmentValue(equipped.character.equipment, 'cardsPerTurn'), 0);
+  assert.equal([...build.character, equipAmulet(null)].reduce(runReducer, fresh).character.equipment.amulet, null);
+});
+
+void test('old Traveler amulets display the new charm name without changing saved equipment', () => {
+  const original = createCharacter();
+  const restored = restoreCharacter({ ...original, equipment: { ...original.equipment, amulet },
+    inventory: original.inventory.map(item => item.id === amulet ? { ...item, name: "Traveler's Amulet" } : item) });
+  assert.equal(restored.inventory.find(item => item.id === amulet)?.name, "Strung Rabbit's Foot");
+  assert.equal(restored.equipment.amulet, amulet);
+  assert.equal(equipmentItem(amulet)?.art, 'starter-strung-rabbits-foot.svg');
+  assert.equal(equipmentValue(restored.equipment, 'rewardRerolls'), 1);
 });

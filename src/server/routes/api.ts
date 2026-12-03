@@ -8,7 +8,7 @@ import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerV
 import { isPlayerBuild } from '../../shared/game/playerBuild';
 import { getBuild, writePlayerBuild } from '../core/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { capacityTiersForBag, carrySlotsForBag, isCapacityUpgrade, readCapacityTiers } from '../../shared/game/capacityUpgrades';
 import { capacityQuestDrops } from '../../shared/game/capacityQuests';
 import { trainingRingProgress } from '../../shared/game/character';
@@ -304,7 +304,7 @@ api.post('/run/start', async (c) => {
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: STORY_CURIO_PACT_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: GLACIER_MATCH_GIRL_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
     if (withItems) return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, profile: withItems, build });
     if (requested.length) return jsonError(c, 400, 'One or more packed cards are unavailable or do not fit this deck. Pick again.');
@@ -366,6 +366,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   if (saved && typeof saved === 'object' && 'albumReceipts' in saved && isCarrySelection(saved.albumReceipts)) {
     await retireUsedAlbumUtilities(userId, saved.albumReceipts, run.consumedAlbumUtilitySlots ?? [], (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);
   }
+  if (run.transformedIronRing) await redis.set(redisKeys.azraelRemembrance(userId), '1', { nx: true });
   await recordUnlocks(userId, unlocks);
   const awards = run.goldVictories.map(({ stop, encounter, battle, waves, pushes, xp, artifactGoldPercent, worldCurseGoldPercent }, index) => ({
     member: runId + ':' + index, score: scoreForVictory(goldRewardFor(runId, stop, encounter, effect, battle, waves, pushes, undefined, artifactGoldPercent, worldCurseGoldPercent), waves, xp)

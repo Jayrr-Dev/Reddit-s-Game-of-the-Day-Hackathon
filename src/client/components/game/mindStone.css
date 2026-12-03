@@ -1,0 +1,8 @@
+.mind-stone { position:relative; display:flex; flex:1; min-height:0; width:100%; height:100%; }
+.mind-stone .encounter-scene { flex:1; min-height:0; }
+.mind-stone .encounter-image { object-position:40% center; }
+.mind-stone-art { position:absolute; inset:15% auto auto 12%; width:clamp(110px,28vw,290px); filter:drop-shadow(0 0 26px #a988d6a0); }
+.mind-stone .encounter-result { width:100%; }
+@media (max-width:600px) {
+  .mind-stone-art { inset:8% auto auto 15%; width:clamp(95px,30vw,170px); }
+}

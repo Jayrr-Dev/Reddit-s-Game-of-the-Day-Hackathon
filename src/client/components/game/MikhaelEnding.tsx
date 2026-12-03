@@ -12,7 +12,7 @@ import './mikhaelEnding.css';
 const SEAL_HOLD_MS = 3200;
 
 /** Mikhael survives the duel and seals Wraith; no combat death overlay appears. */
-export function MikhaelEnding({ gold, bossLoot, onContinue }: { gold?: number | undefined; bossLoot?: string | undefined; onContinue: () => void }) {
+export function MikhaelEnding({ gold, bossLoot, onContinue, hasMindStone = false }: { gold?: number | undefined; bossLoot?: string | undefined; onContinue: () => void; hasMindStone?: boolean }) {
   const [sealed, setSealed] = useState(false);
   const image = bossArenaOf(['archangelMikhael'])?.image;
   useEffect(() => {
@@ -41,7 +41,7 @@ export function MikhaelEnding({ gold, bossLoot, onContinue }: { gold?: number | 
         <p>To be continued.</p>
         {gold !== undefined && <small>Victory: +{gold} Gold</small>}
         <BossDropNotice id={bossLoot} />
-        <Button variant="menuPrimary" onClick={onContinue}>View story results</Button>
+        <Button variant="menuPrimary" onClick={onContinue}>{hasMindStone ? 'Approach the Stone' : 'View story results'}</Button>
       </div>}
     </div>
   </section>;

@@ -19,11 +19,11 @@ const fight = (rings: string[] = [], amulet: string | null = null, hand: CardId[
 };
 
 void test('all approved IDs and art names are unique, additive and save-restorable', () => {
-  assert.equal(EQUIPMENT_CATALOG.length, 109);
-  assert.equal(EQUIPMENT_CATALOG.filter(item => item.slot === 'ring').length, 73);
-  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.id)).size, 109);
-  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.art)).size, 109);
-  assert.equal(shopRingIds(EQUIPMENT_CATALOG.map(item => item.id)).length, 109);
+  assert.equal(EQUIPMENT_CATALOG.length, 110);
+  assert.equal(EQUIPMENT_CATALOG.filter(item => item.slot === 'ring').length, 74);
+  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.id)).size, 110);
+  assert.equal(new Set(EQUIPMENT_CATALOG.map(item => item.art)).size, 110);
+  assert.equal(shopRingIds(EQUIPMENT_CATALOG.map(item => item.id)).length, 110);
   const character = { ...createCharacter({ bossWins: 5, rareSlots: [] }), inventory: [...createCharacter().inventory, ...ringInventory(['vr-r006'])] };
   const equipped = equipItem(character, 'ring', 'vr-r006', 0);
   assert.equal(restoreCharacter(JSON.parse(JSON.stringify(equipped))).equipment.rings[0], 'vr-r006');
@@ -244,7 +244,7 @@ void test('Frost Sacristan combines with Trigger gear without resetting either o
 });
 
 void test('Keepsake enhances only the selected physical copy and previews its own Uses counter', () => {
-  const id=ALL_CARD_IDS.find(id=>{const c=getCard(id);return (c.uses??0)>=2&&c.keywords.includes('exhaust')&&!c.keywords.includes('unique')&&!c.keywords.includes('remove')&&!c.waitTurns;});
+  const id=ALL_CARD_IDS.find(id=>{const c=getCard(id);return (c.uses??0)>=2&&c.keywords.includes('exhaust')&&!c.effects.some(effect=>effect.kind==='place')&&!c.keywords.includes('unique')&&!c.keywords.includes('remove')&&!c.waitTurns;});
   assert.ok(id);
   const baseUses=getCard(id).uses!;
   const seed=startCombat({hp:100,maxHp:100,heroIds:['squire'],deck:[id,id],might:5,seed:17,equipment:{rings:['vr-r044'],amulet:null}});

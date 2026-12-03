@@ -2,7 +2,7 @@
 // JEWELRY COPY
 // Flavor and one-line effect text for rings and amulets.
 // ===================================================================
-import { equipmentItem } from '../../../shared/game/equipmentCatalog';
+import { equipmentItem, STARTER_AMULET_FLAVOR } from '../../../shared/game/equipmentCatalog';
 import { equipmentRuleSummary } from '../../../shared/game/equipmentCopy';
 import { shopAmuletBonus, shopAmuletSummary } from '../../../shared/game/amuletBonuses';
 import { IRON_RING_RESERVE, TRAVELERS_AMULET_DRAW, type Equipment } from '../../../shared/game/character';
@@ -11,8 +11,8 @@ import { TRAINING_JEWELRY } from '../../../shared/game/trainingJewelry';
 /** Flavor line for every ring and amulet. */
 export const itemFlavor: Record<string, string> = {
   ...Object.fromEntries(TRAINING_JEWELRY.map(item => [item.id, item.flavor])),
-  'iron-ring': 'The smith left a single hammer mark inside the band.',
-  'travelers-amulet': 'The clasp is worn smooth where a traveler rubbed it at every crossroads.',
+  'iron-ring': 'A plain ring. You cannot remember why. But it feels important to you.',
+  'travelers-amulet': STARTER_AMULET_FLAVOR,
 };
 
 /** Short ledger copy uses the same item values as the detailed effect. */

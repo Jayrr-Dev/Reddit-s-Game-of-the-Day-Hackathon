@@ -3,6 +3,7 @@ import type { CardId } from '../../shared/game/cards';
 import { randomUUID } from 'node:crypto';
 import { redis } from '@devvit/web/server';
 import { progressionFromWins } from '../../shared/game/character';
+import { AZRAELS_REMEMBRANCE } from '../../shared/game/equipmentCatalog';
 import { bonusXpFromVictoryScore, goldFromVictoryScore } from '../../shared/game/gold';
 import { prepareBossRecovery, selectBossRecovery } from '../../shared/game/bossRecovery';
 import { BASE_CARRY_CAPACITY } from '../../shared/game/capacityUpgrades';
@@ -53,14 +54,14 @@ async function readLevelCurveStart(id: string, wins: number): Promise<number> {
 }
 
 export async function readPlayerProgress(id: string) {
-  const [{ wins, earned, bonusXp }, raw, claimDay] = await Promise.all([
-    earnings(id), redis.get(redisKeys.ringPurchases(id)), redis.get(redisKeys.pandoraDailyClaim(id)),
+  const [{ wins, earned, bonusXp }, raw, claimDay, transformed] = await Promise.all([
+    earnings(id), redis.get(redisKeys.ringPurchases(id)), redis.get(redisKeys.pandoraDailyClaim(id)), redis.get(redisKeys.azraelRemembrance(id)),
   ]);
   const wallet = readShopWallet(raw);
   const today = getDailyKey();
   const nextEffect = pendingPandoraEffect(wallet);
   const xpStartWins = await readLevelCurveStart(id, wins);
-  return { activeQuestlines: metatronActiveQuestlines(wallet.appleQuest), ...(nextEffect && { nextEffect }), ...(claimDay !== today && { pandoraFreeDay: today }), wins, xpStartWins, bonusXp, gold: shopGoldBalance(earned, wallet), shopRings: shopRingIds(Object.keys(wallet.items)), carryCards: availableCarryCards(wallet.carry) };
+  return { activeQuestlines: metatronActiveQuestlines(wallet.appleQuest), ...(nextEffect && { nextEffect }), ...(claimDay !== today && { pandoraFreeDay: today }), wins, xpStartWins, bonusXp, gold: shopGoldBalance(earned, wallet), shopRings: shopRingIds([...Object.keys(wallet.items), ...(transformed === '1' ? [AZRAELS_REMEMBRANCE] : [])]), carryCards: availableCarryCards(wallet.carry) };
 }
 
 function response(offerDay: string, earned: number, wallet: ShopWallet, claimDay?: string): RingShopResponse {

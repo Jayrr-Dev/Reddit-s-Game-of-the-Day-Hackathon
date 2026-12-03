@@ -1,9 +1,10 @@
 import { PLACED_BOMBS, placedBombOf, type PlacedBombId } from './bombCards.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
+import { healEffectBase } from './character.ts';
 import type { CardDef, Combatant, CombatState, HeroAttackType, HeroUnit, MeleeEdge } from './types.ts';
 import type { CardId } from './cards.ts';
 import { activeRows, cellsOf, combatRowOf, drawColumnOf, isAloft, isAnchored, isCellOpen, isPinned, preferredRow, rowDepth, rowShifted, type Cell } from './battlefield.ts';
-import { addResolvedGuard, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, takeHit } from './combatant.ts';
+import { addResolvedGuard, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, heal, takeHit } from './combatant.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
@@ -19,7 +20,7 @@ const FIELD_HIT_HISTORY_LIMIT = 24;
 
 export const FIELD_OBJECTS = {
   ...PLACED_BOMBS,
-  brambleFamiliar: { name: 'Bramble Familiar', triggerHits: 4, onDeath: null, turnAttack: { kind: 'damage', amount: 8, target: 'adjacent' }, poison: 3 },
+  brambleFamiliar: { name: 'Bramble Familiar', triggerHits: 6, onDeath: null, turnAttack: { kind: 'damage', amount: 8, target: 'adjacent' }, allyHealPercent: 10 },
   lanternWhelp: { name: 'Lantern Whelp', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 9, target: 'adjacent' }, burn: 3 },
   chapelSentinel: { name: 'Chapel Sentinel', triggerHits: 3, onDeath: null, interceptsRange: true, triggeredGuard: 7 },
   cinderHound: { name: 'Cinder Hound', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 13, target: 'adjacent' }, burn: 2 },
@@ -34,7 +35,7 @@ export const FIELD_OBJECTS = {
   spikeTrap: { name: 'Spike Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 12, fx: 'spikes' } },
   emberTrap: { name: 'Ember Trap', triggerHits: 2, onDeath: null, onEntry: { damage: 5, burn: 3, fx: 'fire' } },
   snareTrap: { name: 'Snare Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 0, pin: 2, fx: 'snare' } },
-} as const satisfies Record<PlaceEffect['object'], { name: string; triggerHits: number; onDeath: OnDeathEffect | null; interceptsRange?: true; turnAttack?: OnDeathEffect; wrathAura?: number; triggeredGuard?: number; poison?: number; burn?: number; supplyOnEmpty?: { energy: number; draw: number }; frost?: number; onEntry?: { damage: number; burn?: number; pin?: number; fx: TrapFx } }>;
+} as const satisfies Record<PlaceEffect['object'], { name: string; triggerHits: number; onDeath: OnDeathEffect | null; interceptsRange?: true; turnAttack?: OnDeathEffect; wrathAura?: number; triggeredGuard?: number; allyHealPercent?: number; burn?: number; supplyOnEmpty?: { energy: number; draw: number }; frost?: number; onEntry?: { damage: number; burn?: number; pin?: number; fx: TrapFx } }>;
 
 /** The full-size golem and Benny share locomotion, placement and timing. */
 export const isIceGolem = (kind: FieldObject['kind']): kind is 'iceGolem' | 'iceBenny' | 'brambleFamiliar' | 'lanternWhelp' | 'cinderHound' =>
@@ -462,12 +463,14 @@ export function attackWithFieldGolems(state: CombatState): CombatState {
     const damage = fieldObjectDamage(object.kind, current.player);
     const definition = FIELD_OBJECTS[object.kind];
     const summon = eventSummonArt(object.kind);
-    return { ...current, heroes: current.heroes.map(unit => {
+    const player = 'allyHealPercent' in definition && current.player.hp > 0
+      ? heal(current.player, healEffectBase({ amount: definition.allyHealPercent, percentMaxHp: true }, current.player.maxHp))
+      : current.player;
+    return { ...current, player, heroes: current.heroes.map(unit => {
       if (!targets.includes(unit.uid)) return unit;
       const hit = takeHit(unit, damage, 'magic');
       if (hit.hp <= 0) return hit;
       if ('burn' in definition) return addStatus(hit, 'burn', elementalStacks(definition.burn, 'burn', current.player));
-      if ('poison' in definition) return addStatus(hit, 'poison', elementalStacks(definition.poison, 'poison', current.player));
       return hit;
     }),
       fieldExplosions: [...(current.fieldExplosions ?? []).slice(-9), { uid: object.uid, slot: object.slot, targets, kind: 'iceGolem', turn: state.turn, ...(summon && { summon }), ...(object.kind === 'iceBenny' && { mini: true }) }],

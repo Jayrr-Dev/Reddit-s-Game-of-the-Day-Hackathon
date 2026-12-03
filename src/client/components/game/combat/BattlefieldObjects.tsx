@@ -376,13 +376,13 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const isIce = !summonArt && (bomb ? bomb.status === 'frost' : object.kind !== 'explodingBarrel' && !isMatchbox);
   const art = (summonArt ? eventSummonImage(summonArt) : undefined) ?? bombArtOf(object.kind) ?? (isMatchbox ? matchboxImage : isCryobomb ? cryobombImage : isBeacon ? iceBeaconImage : isWard ? iceWardImage : isWall ? iceWallImage : barrelImage);
   const stats = FIELD_OBJECTS[object.kind];
-  const summonAffliction = 'poison' in stats ? 'Poison ' + elementalStacks(stats.poison, 'poison', player) : 'burn' in stats ? 'Burn ' + elementalStacks(stats.burn, 'burn', player) : '';
+  const summonExtra = 'allyHealPercent' in stats ? ' and heals allies for **' + stats.allyHealPercent + '% of max HP per attack**' : 'burn' in stats ? ' and applies **Burn ' + elementalStacks(stats.burn, 'burn', player) + '**' : '';
   const support = isBeacon ? FIELD_OBJECTS.iceBeacon.wrathAura : isWard ? fieldTriggeredGuard(object.kind, player) : 0;
   const countdown = 'Loses **1 Trigger** per hit and at the end of your turn.';
   const damage = fieldObjectDamage(object.kind, player);
   const description = isMatchbox ? 'At 0 Trigger, gain **4 Energy** (up to your cap) and draw **4 cards** at the start of your next turn.\n' + countdown
     : isCryobomb ? 'Deals **' + damage + ' Ice damage** and applies **' + elementalStacks(FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0), 'frost', player) + ' Frost** within two tiles in a diamond around the bomb when Trigger reaches 0.\n' + countdown
-    : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage** and applies **' + summonAffliction + '**.\n' + countdown
+    : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage**' + summonExtra + '.\n' + countdown
     : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' + (object.kind === 'iceBenny' ? 'the nearest adjacent enemy.' : 'adjacent enemies.') + '\n' + countdown
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown
     : isWard ? 'Grants **' + support + ' Guard** whenever Trigger ticks down.\nUnused Guard expires when your next turn starts.\n' + countdown

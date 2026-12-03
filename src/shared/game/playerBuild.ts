@@ -20,7 +20,7 @@ export type PlayerBuild = {
 export const defaultBuild = (): PlayerBuild => ({
   selected: 'Warrior',
   decks: {},
-  character: [],
+  character: [{ type: 'equipItem', slot: 'amulet', itemId: 'travelers-amulet' }],
 });
 export const characterEdit = (a: RunAction) =>
   ['equipItem', 'discardItem', 'setTraitNode', 'saveTraits', 'skillPath', 'buySkill'].includes(a.type);

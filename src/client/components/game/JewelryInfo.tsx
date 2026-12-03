@@ -17,7 +17,7 @@ export function JewelryInfo({ id, name, slot, equipment, found = false, compact 
   const item = equipmentItem(id);
   const rarity = givenRarity ?? item?.rarity ?? (isShopRingId(id) ? shopRarity(id) : STARTER_ITEMS.some(starter => starter.id === id) ? 'Starter' : 'Training');
   const boss = item && 'boss' in item ? getHero(item.boss).name : undefined;
-  const flavor = compact ? undefined : ownFlavor || itemFlavor[id];
+  const flavor = ownFlavor ?? (compact ? undefined : itemFlavor[id]);
   const summary = effect ?? itemBonusSummary(id, equipment);
   return <div className="equipment-library equipment-library-item" data-rarity={rarity.toLowerCase()} data-inspection={!compact || undefined}>
     <EquipmentFrame slot={slot} />

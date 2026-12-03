@@ -1,16 +1,27 @@
 import { BOSS_EQUIPMENT, type BossEquipmentId } from './bossEquipment.ts';
 import type { Equipment } from './character.ts';
 
+export const AZRAELS_REMEMBRANCE = 'azraels-remembrance';
 export const FATEWEAVER = 'vr-a035';
+export const STARTER_AMULET_NAME = "Strung Rabbit's Foot";
+export const STARTER_AMULET_FLAVOR = 'It reeks of hell. Not so lucky for the rabbit.';
 // --- APPROVED EQUIPMENT CATALOG ---
 // Stable IDs are additive; existing starter and shop IDs remain readable.
 export const EQUIPMENT_CATALOG = [
   {
-    id: 'travelers-amulet', name: "Traveler's Amulet", slot: 'amulet', rarity: 'Rare', family: 'Reward Reroll',
+    id: AZRAELS_REMEMBRANCE, name: "Azrael's Remembrance", slot: 'ring', rarity: 'Legendary', family: 'Wrath',
+    description: 'Reserve Energy +1. Wrath +3 while worn. All healing reduced by 33%.',
+    bullets: ['Reserve Energy +1', 'Wrath +3', 'Healing Received -33%'],
+    art: 'starter-iron-ring.svg', implemented: true, lootEligible: false,
+    flavor: 'Hell hath no fury like an angel scorned. For Azrael, my love.',
+    modifiers: [{ kind: 'retainEnergy', value: 1 }, { kind: 'passiveWrath', value: 3 }, { kind: 'healingReductionPercent', value: 33 }],
+  },
+  {
+    id: 'travelers-amulet', name: STARTER_AMULET_NAME, slot: 'amulet', rarity: 'Rare', family: 'Reward Reroll',
     description: 'One additional card reroll at Spoils of War when rerolls are available.',
     bullets: ['Card reward rerolls +1.'],
-    art: 'starter-travelers-amulet.svg', implemented: true,
-    flavor: 'The clasp is worn smooth where a traveler rubbed it at every crossroads.',
+    art: 'starter-strung-rabbits-foot.svg', implemented: true,
+    flavor: STARTER_AMULET_FLAVOR,
     modifier: { kind: 'rewardRerolls', value: 1 },
   },
   {

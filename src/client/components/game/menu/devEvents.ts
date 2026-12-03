@@ -3,6 +3,8 @@ import { EVENT_LIBRARY, type DevEvent } from '../../../../shared/game/eventLibra
 import { SHRINE_EXPLORE_FLAVOR } from '../../../../shared/game/shrineBlessing';
 import { WRATH_MEETING_REQUIREMENT } from '../../../../shared/game/sinQuests';
 import { EVENT_REVIEW_DRAFTS } from './eventReviewDrafts';
+import { MIND_STONE_CHOICES, MIND_STONE_INTRO, MIND_STONE_TITLE } from '../../../../shared/game/mindStone';
+import { PURGATORY_ARENA_TITLE } from '../../../../shared/game/conquestAreas';
 
 export { EVENT_TYPES, EVENT_RARITIES, EVENT_TYPE_COPY, type DevEvent } from '../../../../shared/game/eventLibrary';
 
@@ -32,6 +34,8 @@ export const LIVE_DEV_EVENTS: readonly DevEvent[] = [
     trigger: 'Lose a Story battle. Card recovery unlocks after facing a region boss in that run.', location: 'Hell',
     description: 'Wraith falls back into Hell. Choose at most one of up to five eligible cards from the fallen run. The choices cannot be rerolled.',
     choices: [{ label: 'Keep one card', detail: 'Save it to the Album.' }, { label: 'Skip', detail: 'Leave the cards behind.' }] },
+  { id: 'mind-stone', title: MIND_STONE_TITLE, type: 'Area', rarity: 'Legendary', art: 'grave', location: PURGATORY_ARENA_TITLE,
+    description: MIND_STONE_INTRO, choices: MIND_STONE_CHOICES.map(({label, flavor}) => ({ label, detail: flavor })) },
   { id: 'wishing-well', title: 'Wishing Well', type: 'Area', rarity: 'Common', art: 'shrine',
     location: 'Towns', description: 'Toss a coin into the town well and see what the water returns.',
     choices: [{ label: 'Make a wish', detail: 'One offering per town.' }, { label: 'Leave', detail: 'Keep your gold.' }] },

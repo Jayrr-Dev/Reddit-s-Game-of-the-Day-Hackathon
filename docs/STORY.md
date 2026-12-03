@@ -16,6 +16,8 @@ World Summit is the place in the world closest to Heaven. It is still on this si
 
 Use celestial motifs throughout World Summit's events, characters, relics, and backdrops. Show Heaven's nearness through what people do there, what they guard, and how the light or sacred objects behave. Keep the motifs legible even when an event is absurd. This regional identity does not move the final confrontation or reveal what happened to Azrael before The Last Seal.
 
+**Angelic naming reference (writer-only):** Use [Hierarchy of angels](https://en.wikipedia.org/wiki/Hierarchy_of_angels) as a starting point for names, titles, orders, and visual motifs. Treat words such as *Seraphim*, *Cherubim*, and *Thrones* as examples of order names, not personal names. Adapt the inspiration to Villain Run; established spellings, characters, and ranks (including Archangels and Grand Angels) take precedence. Keep unpublished story reveals out of player-facing material.
+
 ## The Seven Sins
 
 The Seven Lords of Sin were once mortal. Every 100 years, each title is assigned to whoever embodies that Sin most in the world. Xatan, Sovereign of Hell, grants immortality to the Lords. The titles are not won in duels.
@@ -43,6 +45,12 @@ People in the world know about the accusation and the burning. The player learns
 Wraith's lover was Grand Angel Azrael. She loved him while he was still mortal, before he was reborn as Wraith. Heaven strictly forbids relationships between angels and mortals. The mortal court burned her as a witch; Archangel Mikhael condemned her to damnation for loving Wraith. These are two judgments, not two explanations for the same sentence. Losing Azrael is the source of Wraith's wrath. Azrael's relationship and sentence were known throughout Heaven. That is why all of Heaven knew him as a mortal, before his rebirth as Wraith. Earlier angels can recognize him without saying how or naming Azrael.
 
 The player learns Azrael's name, rank, and true sentence at The Last Seal after defeating Mikhael. Keep these details out of early dialogue, training, the codex, and promotional copy. The ending conveys the truth as narration, not as a new line for Mikhael or Wraith. The ending does not reveal where Azrael is now or how to reach her.
+
+**The Iron Ring (writer-only):** While he was still mortal, Wraith made the plain Iron Ring as an engagement ring for himself and Azrael. When he became a Lord of Sin, he lost most of his mortal memories, including making the ring and what it meant. The few memories he kept were the ones that fed his rage and wrath. He still carries the ring and feels it matters, even though he cannot remember why.
+
+The starter tooltip is only a hint. Do not call it an engagement ring or tie it to Azrael in early dialogue, item descriptions, or the codex. Any explicit reveal belongs at The Last Seal or later.
+
+**Mind Stone (Legendary, final area only):** After The Last Seal in The End of the World, Wraith can approach a stone said to break the haze of the mind. Keep the usual event choices spoiler-free. Only a player who kept the Iron Ring can choose **Remember Me**. He remembers making the ring for Azrael. His rage fuels what the ring can do; the plain iron ring does not physically change. It replaces the Iron Ring as **Azrael's Remembrance**, with **Reserve Energy +1**, **Wrath +3** while worn, and **healing received reduced by 33%**. **Listen to the Echo** and **Leave the Stone** are available whether or not the player kept the ring. Its item flavor is: "Hell hath no fury like an angel scorned. For Azrael, my love."
 
 **Dialogue to save for later (not in the game):**
 

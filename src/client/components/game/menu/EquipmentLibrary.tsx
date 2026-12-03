@@ -4,6 +4,7 @@ import { STARTER_ITEMS } from '../../../../shared/game/character';
 import { isShopRingId, RING_RARITIES, shopRarity } from '../../../../shared/game/ringShop';
 import { TRAINING_JEWELRY, isRetiredJewelry } from '../../../../shared/game/trainingJewelry';
 import { JewelryInfo } from '../JewelryInfo';
+import { itemFlavor } from '../jewelryCopy';
 import { ITEMS, isWorldKey } from '../../../../shared/game/items';
 import { WorldItemArt } from '../WorldItemArt';
 import { FantasyOrnament } from '../../ui/FantasyOrnament';
@@ -43,7 +44,7 @@ export const EquipmentLibrary = () => (
         <SectionHeading><span className="equipment-library-heading">{label}</span></SectionHeading>
         <ul className="equipment-library-grid">
           {items.map(item => <li key={item.id} className="equipment-library-entry">
-            <JewelryInfo id={item.id} name={item.name} slot={item.slot} compact power={equipmentPowerOf(item.id)} />
+            <JewelryInfo id={item.id} name={item.name} slot={item.slot} compact flavor={item.id === 'iron-ring' ? itemFlavor[item.id] : undefined} power={equipmentPowerOf(item.id)} />
           </li>)}
         </ul>
       </section>

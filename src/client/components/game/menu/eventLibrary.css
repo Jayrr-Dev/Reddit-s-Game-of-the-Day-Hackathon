@@ -293,3 +293,12 @@
 @media (prefers-reduced-motion: reduce) {
   .dev-event-preview[open], dialog:has(> .wishing-well)[open] { animation: none; }
 }
+
+
+/* Compact rarity counts, in the same line as each event pool name. */
+.dev-event-count-heading { display:flex; align-items:baseline; gap:.4rem; }
+.dev-event-inline-counts { display:inline-flex; align-items:baseline; flex-shrink:0; gap:.35rem; font-variant-numeric:tabular-nums; }
+.dev-event-inline-counts .dev-event-rarity { font-size:.7rem; }
+
+.dev-event-count-heading > :first-child { min-width:0; }
+@media (max-width:450px) { .dev-event-inline-counts { gap:.25rem; } .dev-event-inline-counts .dev-event-rarity { font-size:.64rem; } }

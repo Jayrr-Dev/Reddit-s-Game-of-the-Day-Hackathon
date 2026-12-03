@@ -19,6 +19,8 @@ import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, r
 import { isStarterName, validStarter, type StarterName } from './starters.ts';
 import { planSkillPath, buySkill, isSkillPick, type SkillPick } from './skills.ts';
 import { bossPassiveTrade, rollBossEquipment, type BossEquipmentId } from './bossEquipment.ts';
+import { AZRAELS_REMEMBRANCE } from './equipmentCatalog.ts';
+import { isMindStoneChoice, resolveMindStone, transformIronRing, type MindStoneChoice } from './mindStone.ts';
 import { equipmentItem, equipmentValue } from './equipmentCatalog.ts';
 import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, characterBonuses, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
 // ===================================================================
@@ -112,7 +114,7 @@ export type RunPhase =
   | { kind: 'altar'; offers: CardId[] }
   | CampPhase
   | RestPhase
-  | { kind: 'sealing'; source: 'champion'; bossLoot?: BossEquipmentId }
+  | { kind: 'sealing'; source: 'champion'; bossLoot?: BossEquipmentId; mindStoneChoice?: MindStoneChoice }
   | { kind: 'conquered' }
   | { kind: 'fallen'; battlefield?: { stop: Stop; combat: CombatState } };
 
@@ -192,6 +194,7 @@ export type RunState = {
   blackNoteCurse?: WorldCurseId;
   storyCurioCurses?: readonly WorldCurseId[];
   shinigamiTradedApple?: true;
+  transformedIronRing?: true;
   sealedHexCard?: CardId;
   storyRingUnlocked?: number | undefined;
   character: CharacterState;
@@ -271,6 +274,7 @@ export type RunAction =
   | { type: 'takeBorrowedPower'; index: number }
   | { type: 'closeBorrowedPowers' }
   | { type: 'finishSealing' }
+  | { type: 'mindStoneChoice'; choice: MindStoneChoice }
   | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true }
   | { type: 'restSite'; choice: 'rest' | 'explore' | 'drink' | 'continue' | 'takeCard' | 'leaveCard'; curatedEvents?: true }
   | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
@@ -324,8 +328,9 @@ const legacyUtilityExclusions = (state: Pick<RunState, 'conquestVersion'>): read
   (state.conquestVersion ?? 0) < HOLLOW_WATCH_CONQUEST_VERSION ? NEW_STORY_UTILITY_CARD_IDS : [];
 
 const initialCharacter = (ringProgress: RingProgress | undefined, wins: number, shopRings: readonly ShopRingId[], legacyProgression: boolean, xpStartWins?: number, bonusXp = 0) => {
-  const character = createCharacter(ringProgress);
-  return { ...character, ...progressionFromWins(wins, legacyProgression, xpStartWins, bonusXp), ...(xpStartWins !== undefined && { scaledExperience: true as const }), ...(legacyProgression && { legacyProgression: true as const }), inventory: [...character.inventory, ...ringInventory(shopRings)] };
+  const base = createCharacter(ringProgress);
+  const character = shopRings.includes(AZRAELS_REMEMBRANCE) ? transformIronRing(base) : base;
+  return { ...character, ...progressionFromWins(wins, legacyProgression, xpStartWins, bonusXp), ...(xpStartWins !== undefined && { scaledExperience: true as const }), ...(legacyProgression && { legacyProgression: true as const }), inventory: [...character.inventory, ...ringInventory(shopRings.filter(id => id !== AZRAELS_REMEMBRANCE))] };
 };
 
 /** The start of the day's run: full HP, starter deck, first crossroads. */
@@ -973,7 +978,7 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
     if (action.choice === 'drink') return outcome('A Quiet Drink', 'The room goes quiet when the last mug is set down.');
   }
   if (action.choice === 'rest') {
-    const hp = Math.min(state.maxHp, state.hp + Math.ceil(state.maxHp * restHealPercent(state, phase.style) / 100));
+    const hp = Math.min(state.maxHp, state.hp + Math.floor(Math.ceil(state.maxHp * restHealPercent(state, phase.style) / 100) * (100 - equipmentValue(state.character.equipment, 'healingReductionPercent')) / 100));
     return outcome('Rested', 'Recovered ' + (hp - state.hp) + ' HP.', { hp });
   }
   if (action.choice === 'stash') {
@@ -1632,6 +1637,7 @@ function settleEndTurn(state: RunState, phase: Extract<RunPhase, { kind: 'combat
 const reduceRunAction = (state: RunState, action: RunAction): RunState => {
   const { phase } = state;
   if (phase.kind === 'conquered') return state;
+  if (action.type === 'mindStoneChoice') return resolveMindStone(state, action.choice);
   if (phase.kind === 'sealing') return action.type === 'finishSealing'
     ? { ...state, area: undefined, phase: { kind: 'conquered' } } : state;
   if (phase.kind === 'reward' && phase.sealsKingdom && action.type === 'abandon') return state;
@@ -1944,6 +1950,8 @@ export const isRunAction = (value: unknown): value is RunAction => {
       return 'choice' in value && (value.choice === 'follow' || value.choice === 'stop' || value.choice === 'hold' || value.choice === 'steal' || value.choice === 'take' || value.choice === 'seal' || value.choice === 'dismiss');
     case 'roomReward':
       return 'take' in value && typeof value.take === 'boolean';
+    case 'mindStoneChoice':
+      return 'choice' in value && isMindStoneChoice(value.choice);
     case 'nextBattleWave':
     case 'finishSealing':
       return true;

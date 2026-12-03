@@ -1346,7 +1346,6 @@ export const describeCard = (
       : 'triggeredGuard' in item ? ['Guard ' + fieldTriggeredGuard(placement.object, attacker) + ' per Trigger']
       : 'frost' in item ? ['Frost ' + elementalStacks(item.frost, 'frost', attacker) + ' · Damage ' + fieldObjectDamage(placement.object, attacker)]
       : 'burn' in item && 'turnAttack' in item ? ['Damage ' + fieldObjectDamage(placement.object, attacker), 'Burn ' + elementalStacks(item.burn, 'burn', attacker)]
-      : 'poison' in item && 'turnAttack' in item ? ['Damage ' + fieldObjectDamage(placement.object, attacker), 'Poison ' + elementalStacks(item.poison, 'poison', attacker)]
       : placement.object === 'iceBenny' ? ['Ice Slam ' + fieldObjectDamage(placement.object, attacker)] : [];
     const bomb = placedBombOf(placement.object);
     if (bomb) {
@@ -1356,6 +1355,8 @@ export const describeCard = (
         bomb.onDeath.target === 'line' ? '& This line' : '& Nearby', ...uses];
     }
     const wait = cardDef.waitTurns ? ['Wait ' + cardDef.waitTurns] : [];
+    if ('allyHealPercent' in item) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`,
+      'Damage ' + fieldObjectDamage(placement.object, attacker), '& Allies Heal ' + item.allyHealPercent + '%/hit', ...wait, ...uses];
     if (eventSummonArt(placement.object)) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`, support.join(' · '), ...wait, ...uses];
     return [`${PLACE_INFO.label} ${placement.count}`, `${TRIGGER_INFO.label} ${item.triggerHits}`, ...support, ...wait, ...uses];
   }

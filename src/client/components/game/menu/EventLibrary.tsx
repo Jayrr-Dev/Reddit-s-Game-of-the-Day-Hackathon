@@ -14,6 +14,7 @@ import highlands from '../../../assets/terrain/mountain-pass.webp';
 import roadside from '../../../assets/terrain/wayside-road.webp';
 import { BENNY_GREETING, BENNY_WELL_GREETING, BENNY_WELL_ROOM, BENNY_WELL_TAKE, BENNY_LEAVE_DETAIL, HOLLOW_WATCH_GREETING } from '../../../../shared/game/eventLibrary';
 import { TabBar } from '../../ui/TabBar';
+import { eventCountRows } from '../../../../shared/game/eventCountTargets';
 import { CAMPAIGN_REGION_NAMES } from '../../../../shared/game/regionBalance';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 import hell from '../../../assets/npcs/sin-lair-pride.webp';
@@ -57,6 +58,7 @@ import { AncientForgeDemo, HellHoleDemo, CaskwrightDemo } from './CardEventDemos
 import { MysteriousKeyDemo, HexVaultKeyDemo } from './KeyEventDemos';
 import { LittleMatchGirlDemo, LustElixirChainDemo } from './ChainedEventDemos';
 import { ShinigamiPreview } from '../ShinigamiEncounter';
+import { MindStonePreview } from '../MindStoneEncounter';
 import { StoryCurioPreview } from '../StoryCurioEncounter';
 import { storyCurioFor } from '../../../../shared/game/storyCurios';
 import { SHINIGAMI_ID } from '../../../../shared/game/shinigami';
@@ -222,6 +224,7 @@ function hellPreviewSeed(host: (typeof HELL_HOSTS)[number]['id']): string {
 
 function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: () => void; review: ReactNode }) {
   const inn = event.id === 'village-0';
+  const [hasMindStoneRing, setHasMindStoneRing] = useState(true);
   useWaysideInnAudio(inn);
   const explorationFade = useExplorationFade();
   const [pandoraReward, setPandoraReward] = useState<ShopReward>();
@@ -257,6 +260,7 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
     <div className="dev-event-review-bar">
       <button type="button" onClick={onClose} autoFocus>Back to events</button>
       {review}
+      {event.id === 'mind-stone' && <label className="dev-preview-approve"><input type="checkbox" checked={hasMindStoneRing} onChange={event => setHasMindStoneRing(event.currentTarget.checked)}/> Iron Ring kept</label>}
       <span>Dev preview · No run changes{previewStock?.some(offer => offer.kind === 'world') && ' · Sample rare stock'}</span>
       {host && <label className="dev-event-host">Preview host
         <select value={hostIndex} onChange={change => {
@@ -268,7 +272,7 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
         </select>
       </label>}
     </div>
-    {event.id === 'vault-cache' ? <RoomEncounter mainPathCache sceneArt={eventIllustration('vault-cache') ?? eventCache}
+    {event.id === 'mind-stone' ? <MindStonePreview key={String(hasMindStoneRing)} hasIronRing={hasMindStoneRing} onContinue={onClose}/> : event.id === 'vault-cache' ? <RoomEncounter mainPathCache sceneArt={eventIllustration('vault-cache') ?? eventCache}
       event={{ title: event.title, detail: event.description, reward: 'horde', ...(cacheChoice !== undefined && { result: cacheChoice ? 'Found: Ruin' : 'Left behind.' }) }}
       card={cacheChoice ? 'ruin' : undefined} onChoice={cacheChoice === undefined ? setCacheChoice : undefined} onContinue={onClose}/>
       : event.id === SHINIGAMI_ID ? <ShinigamiPreview onClose={onClose}/> : storyCurioFor(event.id) ? <StoryCurioPreview id={event.id} onClose={onClose}/> : exploration ? <EncounterScene title={exploration === 'ambush' ? 'Ambush' : 'A Mark in the Stone'} kicker=""
@@ -452,6 +456,22 @@ function orderedPreviewEntries(rows: readonly DevEvent[], demos: readonly { id: 
   return [...new Map(entries.map(entry => [previewKey(entry), entry])).values()];
 }
 
+const eventCountTargets = eventCountRows(LIVE_DEV_EVENTS, UNRELEASED_DEV_EVENTS);
+
+function EventCounts({ scope }: { scope: string }) {
+  const row = eventCountTargets.find(entry => entry.scope === scope);
+  if (!row) return null;
+  return <span className="dev-event-inline-counts" aria-label="Live events by rarity">
+    {row.tiers.toReversed().map(({ rarity, target, live, draft }) => {
+      const label = rarity + ': ' + live + ' of ' + target + ' live' + (draft ? ', ' + draft + ' draft' + (draft === 1 ? '' : 's') : '');
+      return <span className="dev-event-rarity" key={rarity} data-tier={rarity} title={label} role="img" aria-label={label}>
+        <span aria-hidden="true">▲ {live}/{target}</span>
+      </span>;
+    })}
+  </span>;
+}
+
+
 /** Browse and record review decisions without changing gameplay or publishing events. */
 export function EventLibrary() {
   const [active, setActive] = useState<DevEvent>();
@@ -529,11 +549,12 @@ export function EventLibrary() {
       const group = rows.filter(event => event.type === type);
       if (!group.length) return null;
       return <section key={type} className="dev-event-group" aria-label={type + ' events'}>
-        <SectionHeading>{type} ({group.length})</SectionHeading>
+        {type === 'Global' ? <div className="dev-event-count-heading"><SectionHeading>Global</SectionHeading><EventCounts scope="Global"/></div>
+          : <SectionHeading>{type} ({group.length})</SectionHeading>}
         <p>{EVENT_TYPE_COPY[type]}</p>
         {type === 'Region' ? regionalEventGroups(group).map(({ region, events }) => (
           <section className="dev-event-region" key={region} aria-label={region + ' events'}>
-            <h4>{region} <small>({events.length})</small></h4>
+            <div className="dev-event-count-heading"><h4>{region}</h4><EventCounts scope={region}/></div>
             <EventCards events={events} onOpen={setActive}/>
           </section>
         )) : <EventCards events={group} onOpen={setActive}/>}

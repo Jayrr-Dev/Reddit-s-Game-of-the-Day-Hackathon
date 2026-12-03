@@ -14,7 +14,7 @@ import { EquipmentRules } from './EquipmentRules';
 // --- ICON ---
 const starterJewelryArt: Readonly<Partial<Record<string, string>>> = {
   'iron-ring': 'starter-iron-ring.svg',
-  'travelers-amulet': 'starter-travelers-amulet.svg',
+  'travelers-amulet': 'starter-strung-rabbits-foot.svg',
 };
 
 /** Owned gear uses its icon; empty slots and training replicas use the etched silhouettes. */

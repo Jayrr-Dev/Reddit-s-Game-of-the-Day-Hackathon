@@ -20,6 +20,7 @@ import { useRun } from '../hooks/useRun';
 import { useRunJourney } from '../hooks/useRunJourney';
 import { useRunSubmission } from '../hooks/useRunSubmission';
 import { playSound } from '../lib/gameAudio';
+import { playAcquisitionSound } from '../lib/acquisitionAudio';
 import { apiClient } from '../lib/apiClient';
 import { PlayerName } from '../lib/playerName';
 import { AccountId } from '../lib/accountId';
@@ -28,6 +29,8 @@ import { isPlayerViewEnabled, setPlayerViewEnabled } from '../lib/playerView';
 import { journeys } from '../lib/journeys';
 import { MapExpansionScope, mapExpansionScope, readMapHandoff } from '../lib/mapExpansion';
 import { MikhaelEnding } from './game/MikhaelEnding';
+import { MindStoneEncounter } from './game/MindStoneEncounter';
+import { canFindMindStone, canRememberWithIronRing } from '../../shared/game/mindStone';
 import { goldRewardFor } from '../../shared/game/gold';
 import { localRunGoldSeed, optionsFor } from '../../shared/game/run';
 import { ConquestPrelude, RegionCrossroads } from './game/ConquestPrelude';
@@ -89,6 +92,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const [endlessOpen, setEndlessOpen] = useState(false);
   const [openDevOnReturn, setOpenDevOnReturn] = useState(false);
   const [viewedDefeat, setViewedDefeat] = useState(false);
+  const [mindStoneEntry, setMindStoneEntry] = useState<string>();
   const isFallen = run.phase.kind === 'fallen';
   const isFinished = isRunOver(run);
   const canResume = conquestEnabled && hasProgress && !isFinished;
@@ -189,8 +193,18 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   if (run.phase.kind === 'sealing') {
     const goldSeed = id ?? ((run.conquestVersion ?? 0) >= 5 ? localRunGoldSeed(run) : undefined);
     const gold = goldSeed ? goldRewardFor(goldSeed, run.stop, 'champion', run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent) : undefined;
-    return <MikhaelEnding gold={gold} bossLoot={run.phase.bossLoot}
-      onContinue={() => act({ type: 'finishSealing' })} />;
+    const finish = () => act({ type: 'finishSealing' });
+    const stoneKey = id ?? run.dailyKey + ':' + run.attempt;
+    const hasMindStone = canFindMindStone(run);
+    if (hasMindStone && (mindStoneEntry === stoneKey || run.phase.mindStoneChoice)) {
+      return <MindStoneEncounter hasIronRing={canRememberWithIronRing(run.character)} choice={run.phase.mindStoneChoice}
+        onChoice={choice => {
+          if (choice === 'remember') playAcquisitionSound('Legendary');
+          act({ type: 'mindStoneChoice', choice });
+        }} onContinue={finish}/>;
+    }
+    return <MikhaelEnding gold={gold} bossLoot={run.phase.bossLoot} hasMindStone={hasMindStone}
+      onContinue={hasMindStone ? () => setMindStoneEntry(stoneKey) : finish} />;
   }
   if (run.phase.kind === 'fallen' && run.phase.battlefield && !viewedDefeat)
     return <StoryDefeat run={run} onContinue={() => setViewedDefeat(true)} />;

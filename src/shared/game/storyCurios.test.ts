@@ -139,11 +139,30 @@ void test('the Chapel Sentinel intercepts while the offensive summons apply thei
   const shooter = { ...initial.heroes[0]!, row: 'back' as const, col: 0 };
   const guardFight = { ...initial, fieldObjects: [{ uid: 18, slot: tile.id, kind: 'chapelSentinel' as const, hitsRemaining: 3 }] };
   assert.equal(interceptingFieldObject(guardFight, shooter)?.kind, 'chapelSentinel');
-  for (const [kind, status, stacks] of [['brambleFamiliar', 'poison', 3], ['cinderHound', 'burn', 2], ['lanternWhelp', 'burn', 3]] as const) {
+  for (const [kind, status, stacks] of [['cinderHound', 'burn', 2], ['lanternWhelp', 'burn', 3]] as const) {
     const combat = { ...initial, heroes: initial.heroes.map(unit => ({ ...unit, hp: 80, maxHp: 80, row: 'front' as const, col: 0 })),
       fieldObjects: [{ uid: 19, slot: tile.id, kind, hitsRemaining: 3 }] };
     const after = attackWithFieldGolems(combat);
     assert.equal(after.heroes[0]?.statuses[status], stacks, kind);
     assert.ok((after.heroes[0]?.hp ?? 80) < 80);
   }
+});
+
+
+void test('Bramble Familiar has three card uses and heals Wraith once per actual attack, not on an empty turn', () => {
+  const card = getCard('brambleFamiliar');
+  assert.equal(card.uses, 3);
+  assert.equal(card.cost, 3);
+  assert.match(describeCard('brambleFamiliar').join(' '), /Trigger 6.*Damage 8.*Allies Heal 10%\/hit.*Uses 3\/3/);
+  const initial = startCombat({ hp: 60, maxHp: 100, deck: ['brambleFamiliar'], heroIds: ['squire'], might: 1, seed: 4 });
+  const tile = FIELD_SLOTS.find(entry => entry.row === 'front' && entry.col === 0)!;
+  const fields = [{ uid: 19, slot: tile.id, kind: 'brambleFamiliar' as const, hitsRemaining: 6 }];
+  const enemy = { ...initial.heroes[0]!, hp: 8, row: 'front' as const, col: 0 };
+  const combat = { ...initial, heroes: [enemy], fieldObjects: fields };
+  const attacked = attackWithFieldGolems(combat);
+  assert.equal(attacked.player.hp, 70);
+  assert.equal(attacked.heroes[0]?.hp, 0);
+  assert.equal(attacked.heroes[0]?.statuses.poison ?? 0, 0);
+  assert.equal(attackWithFieldGolems({ ...combat, heroes: [] }).player.hp, 60);
+  assert.equal(attackWithFieldGolems({ ...combat, player: { ...combat.player, hp: 99 } }).player.hp, 100);
 });

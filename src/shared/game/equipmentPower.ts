@@ -18,7 +18,7 @@ const modifierWeights = {
   burn: 1.1, frost: .98, shock: 1.16, bleed: .92, poison: .9, hex: 2.3,
   guard: .78, heal: .72, brace: 1.75, armor: 1.85, cleanse: 1.36,
   reflect: 1.65, thorns: 1.65, retaliate: 2.15, hone: 1.57, might: 1.62,
-  wrath: 2.4, reinforce: 1.58, instinct: 2.1, surge: 2.3, empower: 2.15,
+  wrath: 2.4, passiveWrath: 2.4, healingReductionPercent: n => net(0, n * .135), reinforce: 1.58, instinct: 2.1, surge: 2.3, empower: 2.15,
   momentum: 2.1, protection: 2.4, knockback: 1.55, push: 1.4, pin: 1.9, piercing: 2.3,
   chargeDamage: .68, rushDamage: .65, crosswind: 2.55, gravehook: 2.1,
   draw: DRAW * .75, energy: ENERGY * .74, wait: 2.1, lasting: 2.65,

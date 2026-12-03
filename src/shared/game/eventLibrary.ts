@@ -1,6 +1,6 @@
 // --- SHARED EVENT CATALOG ---
 import { STORY_CURIOS, STORY_CURIO_LEAVE_DETAIL, storyCurioChoiceDetail, storyCurioChoices } from './storyCurios.ts';
-import { STORY_CURIOS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { MATCH_GIRL_ID, MATCH_GIRL_TITLE, MATCH_GIRL_CLUES } from './matchGirl.ts';
 import { SHINIGAMI_ID, SHINIGAMI_TITLE, SHINIGAMI_RARITY, SHINIGAMI_LEAVE, SHINIGAMI_FLAVOR, SHINIGAMI_STEAL, SHINIGAMI_HAND_APPLE, SHINIGAMI_APPLE_FLAVOR, SHINIGAMI_STEAL_FLAVOR } from './shinigami.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, BLACK_NOTE_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, ROOM_EVENTS, VILLAGE_EVENTS, type RoomEvent } from './conquestAreas.ts';
@@ -113,9 +113,9 @@ const fixed: readonly DevEvent[] = [
     description: SHINIGAMI_FLAVOR,
     curio: { room: { title: SHINIGAMI_TITLE, detail: SHINIGAMI_FLAVOR }, once: true, source: 'curio', since: BLACK_NOTE_CONQUEST_VERSION },
     choices: [{ label: SHINIGAMI_HAND_APPLE, detail: SHINIGAMI_APPLE_FLAVOR }, { label: SHINIGAMI_STEAL, detail: SHINIGAMI_STEAL_FLAVOR }, { label: SHINIGAMI_LEAVE, detail: 'Pass without a word.' }] },
-  { id: MATCH_GIRL_ID, title: MATCH_GIRL_TITLE, type: 'Global', rarity: 'Legendary', art: MATCH_GIRL_CLUES[0].art,
+  { id: MATCH_GIRL_ID, title: MATCH_GIRL_TITLE, type: 'Region', rarity: 'Legendary', location: 'Glacier March', art: MATCH_GIRL_CLUES[0].art,
     description: MATCH_GIRL_CLUES[0].text,
-    curio: { room: { title: MATCH_GIRL_TITLE, detail: MATCH_GIRL_CLUES[0].text, scene: MATCH_GIRL_ID }, once: true, source: 'curio', since: MATCH_GIRL_CONQUEST_VERSION },
+    curio: { room: { title: MATCH_GIRL_TITLE, detail: MATCH_GIRL_CLUES[0].text, scene: MATCH_GIRL_ID }, region: 'Glacier March', once: true, source: 'curio', since: MATCH_GIRL_CONQUEST_VERSION },
     choices: [{ label: 'Follow the tracks', detail: 'Follow before the snow fills them.' }, { label: 'Stop Following', detail: 'Let the snow cover the trail.' }] },
   { id: 'hollow-watch', title: hollowWatchRoom.title, type: 'Region', rarity: 'Epic', location: 'Glacier March', art: 'hollow-watch',
     description: hollowWatchRoom.detail, character: 'Ice Golem',
@@ -203,8 +203,9 @@ export function drawCurioEvent(context: CurioContext, seen: readonly string[], s
   const visited = new Set(seen);
   const eligible = (curated ? EVENT_LIBRARY : LEGACY_CURIO_EVENTS).flatMap(entry => {
     const curio = entry.curio;
+    const legacyMatchGirl = entry.id === MATCH_GIRL_ID && (context.version ?? 0) < GLACIER_MATCH_GIRL_CONQUEST_VERSION;
     if (!curio || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
-      || (curio.region && curio.region !== context.regionName && curio.alternateRegion !== context.regionName) || ((cooldown || curio.once) && visited.has(entry.id))
+      || (!legacyMatchGirl && curio.region && curio.region !== context.regionName && curio.alternateRegion !== context.regionName) || ((cooldown || curio.once) && visited.has(entry.id))
       || (curio.source === 'curio' && context.fromRest)) return [];
     const room = entry.id === 'frostbound-benny' && context.regionName === 'Gilded Lowlands'
       ? BENNY_WELL_ROOM

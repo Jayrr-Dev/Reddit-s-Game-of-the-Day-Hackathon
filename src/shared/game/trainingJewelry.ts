@@ -1,6 +1,6 @@
 // --- ILLUSION TRAINING JEWELRY ---
 import type { CharacterState, EquipmentSlot } from './character.ts';
-import { ALL_EQUIPMENT } from './equipmentCatalog.ts';
+import { ALL_EQUIPMENT, AZRAELS_REMEMBRANCE } from './equipmentCatalog.ts';
 
 type TrainingItem = { id: string; name: string; slot: EquipmentSlot; flavor: string };
 export const LEGACY_TEST_RING_IDS = [
@@ -34,7 +34,7 @@ export const TRAINING_JEWELRY: readonly TrainingItem[] = [
 /** Add missing replicas to both fresh and previously saved training inventories. */
 export function stockTrainingInventory(character: CharacterState) {
   const owned = new Set(character.inventory.map(item => item.id));
-  const missing = TRAINING_JEWELRY.filter(item => !owned.has(item.id) && !isRetiredJewelry(item.id));
+  const missing = TRAINING_JEWELRY.filter(item => !owned.has(item.id) && !isRetiredJewelry(item.id) && item.id !== AZRAELS_REMEMBRANCE);
   const inventory = character.inventory.map(item => {
     const definition = ALL_EQUIPMENT.find(candidate => candidate.id === item.id);
     return definition ? { ...item, name: definition.name } : item;
