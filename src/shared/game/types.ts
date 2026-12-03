@@ -142,6 +142,7 @@ export type Combatant = {
   /** Sunclay Ring grants Guard only after the first real HP damage of a fight. */
   storyCurioRelics?: readonly import('./storyCurioRelics.ts').StoryCurioRelicId[];
   faultlineCrownSpent?: true;
+  coalOathSpent?: true;
   sunclayGuardSpent?: true;
   unnamedRingSpent?: true;
   /** Active for a Story Curio's one-use 50% lethal-hit blessing. */

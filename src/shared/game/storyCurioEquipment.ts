@@ -43,6 +43,16 @@ export function storyCurioLegendaryEquipmentOffers(run: RunState, eventId: strin
     LEGENDARY_EQUIPMENT_V52.filter(id => !held.has(id)), 2,
   )[0];
 }
+/** Single seeded payment receipt; no offer list, player index, or duplicate base item. */
+export function randomStoryCurioLegendaryEquipment(run: RunState, eventId: string) {
+  if (!curioBagCanFitNewStack(run)) return;
+  const held = new Set(run.character.inventory.map(item => equipmentItem(item.id)?.id));
+  const [picked] = pickDistinct(stopSeed(run.dailyKey, 'story-curio-single-legendary-v52:' + run.attempt + ':' + eventId, run.stop),
+    LEGENDARY_EQUIPMENT_V52.filter(id => !held.has(id)), 1)[0];
+  const item = picked && equipmentItem(picked);
+  if (item) return { id: item.id, name: item.name, slot: item.slot };
+}
+
 export type FixedCurioEquipment = typeof SUNCLAY_RING | typeof FERRYMAN_DUE | typeof UNNAMED_RING;
 
 /** A named one-off reward cannot clone existing equipment or overfill the run bag. */

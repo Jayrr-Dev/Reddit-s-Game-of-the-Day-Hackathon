@@ -3,7 +3,7 @@ import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { cardHasKeyword } from './imbue.ts';
 import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
-import { fixedCurioEquipment, selectedCurioRareRing, selectedCurioPellaRing, storyCurioLegendaryEquipmentOffers, storyCurioPellaRingOffers, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
+import { fixedCurioEquipment, randomStoryCurioLegendaryEquipment, selectedCurioRareRing, selectedCurioPellaRing, storyCurioLegendaryEquipmentOffers, storyCurioPellaRingOffers, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
 import { curioRiskWeightTotal, hasValidCurioRiskWeights, pickCurioRiskOutcome } from './storyCurioRisk.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
@@ -1516,6 +1516,8 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.randomWorldCurse && !storyCurioCursePool(state, 'any').length) return false;
   if (option.effect.kind === 'tieredCard' && !storyCurioHasFilteredReward(state, option.effect.primary) && !storyCurioHasFilteredReward(state, option.effect.fallback)) return false;
   if (option.curseFamily && !storyCurioCursePool(state, option.curseFamily, option.effect.kind === 'lethalRevive').length) return false;
+  if (option.effect.kind === 'randomLegendaryEquipment' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
+      !randomStoryCurioLegendaryEquipment(state, state.phase.storyCurio.id))) return false;
   if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
   if (option.effect.kind === 'legendaryEquipmentOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       storyCurioLegendaryEquipmentOffers(state, state.phase.storyCurio.id).length !== 2)) return false;
@@ -1630,8 +1632,9 @@ export function resolveStoryCurio(
     ? selectedCurioPellaRing(state, storyCurio.id, curioEquipmentOfferIndex)
     : effect.kind === 'rareRingOffer' && curioEquipmentOfferIndex !== undefined
     ? selectedCurioRareRing(state, storyCurio.id, curioEquipmentOfferIndex)
-    : effect.kind === 'fixedEquipment' ? fixedCurioEquipment(state, effect.id) : undefined;
-  if ((effect.kind === 'rareRingOffer' || effect.kind === 'pellaRingOffer' || effect.kind === 'fixedEquipment') && !curioEquipment) return state;
+    : effect.kind === 'fixedEquipment' ? fixedCurioEquipment(state, effect.id)
+    : effect.kind === 'randomLegendaryEquipment' ? randomStoryCurioLegendaryEquipment(state, storyCurio.id) : undefined;
+  if ((effect.kind === 'rareRingOffer' || effect.kind === 'pellaRingOffer' || effect.kind === 'fixedEquipment' || effect.kind === 'randomLegendaryEquipment') && !curioEquipment) return state;
   if (effect.kind !== 'rareRingOffer' && effect.kind !== 'pellaRingOffer' && curioEquipmentOfferIndex !== undefined) return state;
   const worldItem = effect.kind === 'worldItem' ? { item: effect.item, quantity: effect.quantity } : undefined;
   const modified = effect.kind === 'timedModifier'

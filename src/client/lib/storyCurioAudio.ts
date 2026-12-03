@@ -44,6 +44,7 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'plan-dominion-escarpment-faultline-crown': ['cervielSeal', 'wellCoin', 'bluntImpact'],
+  'plan-dawnfire-basin-the-pyre-that-refused-dawn': ['magicFire', 'remove', 'fireCrashA'],
   'plan-global-the-black-auction': ['wellCoin', 'cervielSeal', 'remove'],
   'curio-trade-a-few-words': [undefined, 'remove'], 'curio-a-deck-for-the-defendant': ['remove'],
   'plan-astral-highlands-under-the-falling-star': ['meteorExplosion', 'magicArcaneHit', 'remove'],
