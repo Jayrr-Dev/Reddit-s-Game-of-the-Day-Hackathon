@@ -1,5 +1,5 @@
 // --- DEV EVENTS TAB ---
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { hellGiftOffers, pickHellHost, type HellArtifactId } from '../../../../shared/game/hellArtifacts';
 import { HellGiftScene } from '../HellGiftScene';
 import ruins from '../../../assets/terrain/ancient-ruins.webp';
@@ -28,7 +28,8 @@ import eventStarFragment from '../../../assets/terrain/event-star-fragment.webp'
 import eventBenny from '../../../assets/terrain/event-frostbound-benny.webp';
 import eventHollowWatch from '../../../assets/terrain/event-plates/hollow-watch.webp';
 import { useExplorationFade } from '../useExplorationFade';
-import { EventGainOverlay } from '../EventGainOverlay';
+import { EventGainOverlay, type EventGain } from '../EventGainOverlay';
+import { SHRINE_DAMAGE_BONUS } from '../../../../shared/game/shrineBlessing';
 import { MysteryChest, MysteryReveal } from './MysteryReveal';
 import { shopOffers, quoteShopPurchase } from '../../../../shared/game/ringShop';
 import type { ShopReward } from '../../../../shared/types/api';
@@ -217,12 +218,12 @@ function hellPreviewSeed(host: (typeof HELL_HOSTS)[number]['id']): string {
   }
 }
 
-function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void }) {
+function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: () => void; review: ReactNode }) {
   const explorationFade = useExplorationFade();
   const [pandoraReward, setPandoraReward] = useState<ShopReward>();
   const [exploration, setExploration] = useState<'event' | 'ambush'>();
   const [result, setResult] = useState<string>();
-  const [healPop, setHealPop] = useState<{ number: number; amount: number }>();
+  const [gainPop, setGainPop] = useState<EventGain & { number: number }>();
   const [stashOpen, setStashOpen] = useState(false);
   const [drinkQuest, setDrinkQuest] = useState<(typeof CAPACITY_QUESTS)[number]>();
   const apple = event.id === 'regional-draft-the-apple-tree';
@@ -245,6 +246,7 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="dev-event-review-bar">
       <button type="button" onClick={onClose} autoFocus>Back to events</button>
+      {review}
       <span>Dev preview · No run changes{previewStock?.some(offer => offer.kind === 'world') && ' · Sample rare stock'}</span>
       {host && <label className="dev-event-host">Preview host
         <select value={hostIndex} onChange={change => {
@@ -255,7 +257,6 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
           {HELL_HOSTS.map((entry, index) => <option key={entry.id} value={index}>{entry.name}</option>)}
         </select>
       </label>}
-      {result && <button type="button" onClick={() => setResult(undefined)}>Reset preview</button>}
     </div>
     {event.id === SHINIGAMI_ID ? <ShinigamiPreview onClose={onClose}/> : storyCurioFor(event.id) ? <StoryCurioPreview id={event.id} onClose={onClose}/> : exploration ? <EncounterScene title={exploration === 'ambush' ? 'Ambush' : 'A Mark in the Stone'} kicker=""
       art={<EncounterImage src={exploration === 'ambush' ? forest : ruins}/>} description={exploration === 'ambush'
@@ -269,8 +270,8 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
       offers={previewStock} {...(dialogue && { greeting: dialogue })}/> : <EncounterScene title={drinkQuest?.title ?? event.title} kicker={drinkQuest?.host.name ?? (event.id === 'village-0' || event.id === 'campfire' ? '' : event.rarity)} plainHeading={event.id === 'campfire'}
       {...(!drinkQuest && (event.id === 'village-0' || event.id === 'campfire') && { choiceLayout: 'stack' as const })}
       art={<EventArt event={event}/>} offerCard={wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? undefined : event.curio?.room.fixedCard} description={drinkQuest ? <EncounterDialogue text={drinkQuest.host.greeting}/> : dialogue ? <EncounterDialogue text={dialogue}/> : <p>{event.description}</p>}
-      result={result && (apple || wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? result : <span>Preview: <EventRuleText text={result}/></span>)}>
-      {healPop && <EventGainOverlay key={healPop.number} kind="heal" amount={healPop.amount}/>}
+      narration={result && <EventRuleText text={result}/>}>
+      {gainPop && <EventGainOverlay key={gainPop.number} kind={gainPop.kind} amount={gainPop.amount}/>}
       {choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail} disabled={explorationFade.busy}
         icon={event.id === 'pandora' && index === 0 ? <MysteryChest/> : event.id === 'village-1' ? <SmithChoiceIcon kind={index === 0 ? 'cards' : index === 1 ? 'box' : 'door'}/>
           : (event.id === 'village-0' || event.id === 'campfire') && !drinkQuest && choice.label !== 'Drink'
@@ -318,17 +319,22 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
           }
           if (choice.label === 'Rest' && (event.id === 'campfire' || event.id === 'village-0')) {
             setResult(undefined);
-            setHealPop(previous => ({ number: (previous?.number ?? 0) + 1, amount: event.id === 'campfire' ? CAMPFIRE_HEAL_PERCENT : INN_HEAL_PERCENT }));
+            setGainPop(previous => ({ number: (previous?.number ?? 0) + 1, kind: 'heal', amount: event.id === 'campfire' ? CAMPFIRE_HEAL_PERCENT : INN_HEAL_PERCENT }));
             return;
           }
           if (choice.label === 'Manage stash' && (event.id === 'campfire' || event.id === 'village-0')) {
             setStashOpen(true);
             return;
           }
+          if (choice.label === 'Take the blessing') {
+            setGainPop(previous => ({ number: (previous?.number ?? 0) + 1, kind: 'damage', amount: SHRINE_DAMAGE_BONUS }));
+            setResult('The flame leans toward you. Its heat follows your hand.');
+            return;
+          }
           if (!apple) { setResult(villainChoiceOutcome(event.id, index) ?? choice.detail); return; }
           if (index === 2) { onClose(); return; }
           setResult(index === 1 ? 'The apple leaves a little warmth in your pocket.' : undefined);
-          setHealPop(previous => index === 0 ? { number: (previous?.number ?? 0) + 1, amount: 5 } : undefined);
+          setGainPop(previous => index === 0 ? { number: (previous?.number ?? 0) + 1, kind: 'heal', amount: 5 } : undefined);
         }}/>)}
     </EncounterScene>}
     {explorationFade.curtain}
@@ -343,14 +349,14 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
 }
 
 /** Isolate a free demo in the same full-screen dialog as other event previews. */
-function DemoPreview({ kind, onClose }: { kind: DemoId; onClose: () => void }) {
+function DemoPreview({ kind, onClose, review }: { kind: DemoId; onClose: () => void; review: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const Prototype = prototypeFor(kind)?.Component;
   const name = prototypeFor(kind)?.title ?? DEMOS.find(entry => entry.id === kind)?.title;
   useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
   return <dialog ref={dialog} className="dev-event-preview" aria-label={name + ' demo'}
     onCancel={event => { event.preventDefault(); onClose(); }}>
-    <div className="dev-event-review-bar"><button type="button" onClick={onClose} autoFocus>Back to events</button>{Prototype && <span>Sample run only · No saved changes</span>}</div>
+    <div className="dev-event-review-bar"><button type="button" onClick={onClose} autoFocus>Back to events</button>{review}{Prototype && <span>Sample run only · No saved changes</span>}</div>
     {Prototype ? <Prototype onClose={onClose}/> : <>
       <ProgressiveImg className="event-prototype-plate" src={kind === 'card-altar' ? eventAltar
         : kind === 'coin' ? eventIllustration('dire-coinflip') ?? eventDoorIntoGold
@@ -404,26 +410,78 @@ function EventCards({ events, onOpen }: { events: readonly DevEvent[]; onOpen: (
   </li>)}</ul>;
 }
 
-/** A read-only roster of live events and unreleased prototypes. */
+const APPROVED_EVENTS_KEY = 'villain-run:dev-event-approvals:v1';
+type PreviewEntry = { event: DevEvent } | { demo: DemoId };
+const previewKey = (entry: PreviewEntry) => 'event' in entry ? 'event:' + entry.event.id : 'demo:' + entry.demo;
+
+function restoreApprovals(): Set<string> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(APPROVED_EVENTS_KEY) ?? '[]');
+    if (Array.isArray(value)) return new Set(value.filter((key): key is string => typeof key === 'string'));
+  } catch { /* Keep previews usable without browser storage. */ }
+  return new Set();
+}
+
+function orderedPreviewEntries(rows: readonly DevEvent[], demos: readonly { id: DemoId }[]): PreviewEntry[] {
+  const events = EVENT_TYPES.flatMap(type => {
+    const group = rows.filter(row => row.type === type);
+    return type === 'Region' ? regionalEventGroups(group).flatMap(region => region.events) : group;
+  });
+  const entries: PreviewEntry[] = [...demos.map(({ id }) => ({ demo: id })), ...events.map(event => ({ event }))];
+  return [...new Map(entries.map(entry => [previewKey(entry), entry])).values()];
+}
+
+/** Browse and record review decisions without changing gameplay or publishing events. */
 export function EventLibrary() {
   const [active, setActive] = useState<DevEvent>();
   const [demo, setDemo] = useState<DemoId>();
   const [status, setStatus] = useState<EventStatusTab>('live');
   const [query, setQuery] = useState('');
   const [tier, setTier] = useState('All');
-  if (demo) return <DemoPreview kind={demo} onClose={() => setDemo(undefined)}/>;
-  if (active?.id === 'global-draft-greeds-gaming-hall') return <GrumblesGamblePreview onClose={() => setActive(undefined)}/>;
-  if (active?.id === 'fall-back-to-hell' || active?.id === 'wishing-well') {
-    return <DemoPreview kind={active.id} onClose={() => setActive(undefined)}/>;
-  }
-  if (active?.id === 'village-1') return <BlacksmithEventPreview onClose={() => setActive(undefined)}/>;
-  if (active?.id === 'sin-wrath') return <WrathQuestPreview onClose={() => setActive(undefined)}/>;
-  if (active) return <EventPreview key={active.id} event={active} onClose={() => setActive(undefined)}/>;
+  const [approved, setApproved] = useState(restoreApprovals);
+  const [resetCount, setResetCount] = useState(0);
   const needle = query.trim().toLowerCase();
   const notLive = status === 'not-live';
   const rows = (notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants).filter(event => (tier === 'All' || event.rarity === tier)
     && [event.title,event.character,event.location,event.type].some(value => value?.toLowerCase().includes(needle)));
   const demos = notLive && tier === 'All' ? DEMOS.filter(entry => entry.title.toLowerCase().includes(needle)) : [];
+  const current: PreviewEntry | undefined = demo ? { demo } : active ? { event: active } : undefined;
+  if (current) {
+    const matching = orderedPreviewEntries(rows, demos);
+    const full = orderedPreviewEntries((notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants), notLive ? DEMOS : []);
+    const key = previewKey(current);
+    const queue = matching.length > 1 && matching.some(entry => previewKey(entry) === key) ? matching : full;
+    const index = queue.findIndex(entry => previewKey(entry) === key);
+    const next = queue[index + 1];
+    const onClose = () => { setActive(undefined); setDemo(undefined); };
+    const onNext = () => {
+      if (!next) return;
+      setActive('event' in next ? next.event : undefined);
+      setDemo('demo' in next ? next.demo : undefined);
+    };
+    const review = <div className="dev-preview-review-actions">
+      <label className="dev-preview-approve">
+        <input type="checkbox" checked={approved.has(key)} onChange={change => {
+          const updated = new Set(approved);
+          if (change.currentTarget.checked) updated.add(key); else updated.delete(key);
+          setApproved(updated);
+          try { localStorage.setItem(APPROVED_EVENTS_KEY, JSON.stringify([...updated])); }
+          catch { /* The current session can still be reviewed. */ }
+        }}/> Approve
+      </label>
+      <button type="button" aria-label="Reset event" title="Reset event" onClick={() => setResetCount(count => count + 1)}>Reset</button>
+      <button type="button" disabled={!next} onClick={onNext}>Next event <span aria-hidden="true">›</span></button>
+    </div>;
+    const instanceKey = key + ':' + resetCount;
+    const props = { onClose, review };
+    if ('demo' in current) return <DemoPreview key={instanceKey} {...props} kind={current.demo}/>;
+    const event = current.event;
+    if (event.id === 'global-draft-greeds-gaming-hall') return <GrumblesGamblePreview key={instanceKey} {...props}/>;
+    if (event.id === 'fall-back-to-hell' || event.id === 'wishing-well') return <DemoPreview key={instanceKey} {...props} kind={event.id}/>;
+    if (event.id === 'village-1') return <BlacksmithEventPreview key={instanceKey} {...props}/>;
+    if (event.id === 'sin-wrath') return <WrathQuestPreview key={instanceKey} {...props}/>;
+    return <EventPreview key={instanceKey} {...props} event={event}/>;
+  }
   return <section className="dev-event-library" aria-label="Event library">
     <header>
       <h2>Event library</h2>

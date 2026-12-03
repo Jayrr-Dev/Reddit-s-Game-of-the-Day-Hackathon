@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { getCard } from '../../../../shared/game/cards';
 import { makeSecretSite } from '../../../../shared/game/secretEncounters';
 import { SIN_QUEST_DRAFTS } from '../../../../shared/game/sinQuests';
@@ -22,7 +22,7 @@ const FIRST_STAGE: Stage = { kind: 'quest', step: 'locked' };
 const [redTrail, ashesToAshes] = SIN_QUEST_DRAFTS.wrath;
 
 /** Event Library rehearsal. It never records Story quest progress, clears, or rewards. */
-export function WrathQuestPreview({ onClose }: { onClose: () => void }) {
+export function WrathQuestPreview({ onClose, review }: { onClose: () => void; review?: ReactNode }) {
   const [stage, setStage] = useState<Stage>(FIRST_STAGE);
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
@@ -45,9 +45,9 @@ export function WrathQuestPreview({ onClose }: { onClose: () => void }) {
     {stage.kind === 'fight' ? <SandboxView atlasVisit={WRATH_VISIT} onExit={() => setStage({ kind: 'gate' })}
       onVisitCleared={() => setStage({ kind: 'prize' })} /> : <>
       <div className="dev-event-review-bar">
-        <button type="button" onClick={onClose} autoFocus>Back to events</button>
+        <button type="button" onClick={onClose} autoFocus>Back to events</button>{review}
         <span>Dev preview · No run changes</span>
-        {stage !== FIRST_STAGE && <button type="button" onClick={() => setStage(FIRST_STAGE)}>Reset preview</button>}
+        {!review && stage !== FIRST_STAGE && <button type="button" onClick={() => setStage(FIRST_STAGE)}>Reset preview</button>}
       </div>
       {stage.kind === 'quest' && <EncounterScene title={redTrail.title}
         art={<SinRoomArt sin="wrath" />} offerCard={stage.step === 'reward' ? redTrail.card : undefined}

@@ -8,8 +8,8 @@ import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import './encounterScene.css';
 
-export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, description, result, children, fullBleed = false, choiceLayout, plainHeading = false }: {
-  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; description?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; plainHeading?: boolean;
+export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, description, narration, result, children, fullBleed = false, choiceLayout, plainHeading = false }: {
+  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; plainHeading?: boolean;
 }) {
   const titleId = useId();
   return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} data-card-offer={offerCard ? '' : undefined} data-plain-heading={plainHeading || undefined} aria-labelledby={titleId}>
@@ -22,9 +22,14 @@ export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, de
         {kicker.trim() && <small>{kicker}</small>}
         <h1 id={titleId}>{title}</h1>
         {description && <div className="encounter-description">{description}</div>}
-        {result && <div className="encounter-result" aria-live="polite">{typeof result === 'string' ? <EventRuleText text={result}/> : result}</div>}
       </div>
-      {children && <div className="encounter-options" data-choice-layout={choiceLayout}>{children}</div>}
+      {(narration || result || children) && <div className="encounter-options" data-choice-layout={choiceLayout}>
+        {(narration || typeof result === 'string') && <p className="encounter-narration" aria-live="polite">
+          {narration || <EventRuleText text={result as string}/>}
+        </p>}
+        {result && typeof result !== 'string' && <div className="encounter-result" aria-live="polite">{result}</div>}
+        {children}
+      </div>}
     </div>
   </section>;
 }

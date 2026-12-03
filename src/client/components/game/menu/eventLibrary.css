@@ -267,3 +267,23 @@
   .dev-event-preview:has(.sin-prelude) .dev-event-review-bar > span { display: none; }
   .dev-event-preview:has(.sin-prelude) .sin-host-voice { inset-block-start: 3.7rem; }
 }
+
+/* Review controls live in the developer dialog, never in Story. */
+.dev-preview-review-actions { display:flex; gap:.45rem; align-items:center; pointer-events:auto; }
+.dev-event-preview .dev-preview-review-actions button { display:inline-flex; align-items:center; gap:.28rem; white-space:nowrap; }
+.dev-event-preview .dev-preview-review-actions button > span { padding:0; background:none; font-size:1.15em; }
+.dev-preview-approve { display:inline-flex; align-items:center; gap:.38rem; min-height:44px; padding:.3rem .55rem;
+  color:#ffdd9a; background:#1b1419dd; border:1px solid var(--color-edge); border-radius:.25rem; cursor:pointer; }
+.dev-preview-approve input { accent-color:#e5b760; cursor:pointer; }
+.dev-preview-approve:has(input:checked) { color:#fff1cf; border-color:#e5b760; }
+.dev-event-preview .dev-preview-review-actions button:disabled { opacity:.48; cursor:default; }
+@media (max-width:540px) {
+  .dev-event-preview .dev-event-review-bar:has(.dev-preview-review-actions) { gap:.32rem; }
+  .dev-event-preview .dev-event-review-bar:has(.dev-preview-review-actions) > span { display:none; }
+}
+
+@media (max-width:540px) {
+  .dev-preview-review-actions { display:contents; }
+  .dev-event-preview .dev-preview-approve { pointer-events:auto; }
+  .dev-event-preview .encounter-scene { --encounter-centered-clearance: 4.5rem; }
+}

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { EventDemoThumb, EventMiniGame } from './EventMiniGame';
 import { beginGrumbleVisit, buyGrumbleSpin, GRUMBLE_MACHINES, type GrumbleMachine, type GrumbleVisit } from './grumbleGamble';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
@@ -9,7 +9,7 @@ import fallback from '../../../assets/terrain/event-door-into-gold.webp';
 import { eventIllustration } from './eventIllustrations';
 import './grumblesGamble.css';
 
-export function GrumblesGamblePreview({ onClose }: { onClose: () => void }) {
+export function GrumblesGamblePreview({ onClose, review }: { onClose: () => void; review?: ReactNode }) {
   const [visit, setVisit] = useState<GrumbleVisit>();
   const wallet = useRef<GrumbleVisit | undefined>(undefined);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -43,7 +43,7 @@ export function GrumblesGamblePreview({ onClose }: { onClose: () => void }) {
   return <dialog ref={dialog} className="dev-event-preview grumble-hall" aria-label="Grumble’s Gamble"
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="dev-event-review-bar">
-      <button type="button" onClick={onClose}>Leave</button>
+      <button type="button" onClick={onClose}>Leave</button>{review}
       {visit && <output className="grumble-balance" aria-live="polite">{visit.coins} preview coins</output>}
     </div>
     <ProgressiveImg className="event-prototype-plate" src={eventIllustration('greeds-gaming-hall') ?? fallback} alt="" />

@@ -29,7 +29,12 @@ export function CapacityQuestScene({ quest, onChoose }: {
   </EncounterScene>;
 }
 
-export function ShrineVisitScene({ onChoose }: { onChoose: (choice: 'explore' | 'bless') => void }) {
+export function ShrineVisitScene({ onChoose, onContinue }: { onChoose: (choice: 'explore' | 'bless') => void; onContinue?: () => void }) {
+  if (onContinue) return <EncounterScene title="The Shrine" art={<EncounterImage src={chapelArt} />}
+    narration="The flame leans toward you. Its heat follows your hand."
+    result={<span className="encounter-readout-damage">+{SHRINE_DAMAGE_BONUS}% Damage for {SHRINE_BLESSED_FIGHTS} fights</span>}>
+    <EncounterChoice label="Continue" onClick={onContinue} autoFocus />
+  </EncounterScene>;
   return <EncounterScene title="The Shrine" art={<EncounterImage src={chapelArt} />}
     description={<p>One lamp still burns. Behind it, the passage disappears into shadow.</p>}>
     <EncounterChoice label="Explore" detail={SHRINE_EXPLORE_FLAVOR} onClick={() => onChoose('explore')} />

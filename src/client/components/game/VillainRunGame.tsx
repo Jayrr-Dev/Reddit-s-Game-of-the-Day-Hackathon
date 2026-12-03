@@ -37,7 +37,8 @@ import { GreedBargain } from './GreedBargain';
 import { SinCurio } from './SinCurio';
 import { CapacityQuestScene, ShrineVisitScene } from './CapacityQuestScene';
 import { capacityQuestVisit } from '../../../shared/game/capacityQuests';
-import { shrineChoiceVisit } from '../../../shared/game/shrineBlessing';
+import { shrineChoiceVisit, SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
+import { EventGainOverlay } from './EventGainOverlay';
 import { EnvyQuestScene } from './EnvyQuestScene';
 import { envyQuestVisit } from '../../../shared/game/envyQuest';
 import { RedTrailScene } from './RedTrailScene';
@@ -82,6 +83,7 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, respiteActive }: VillainRunGameProps & { mapToolbar?: HTMLElement | null; respiteActive?: boolean }) => {
   const { phase } = run;
   const [envyReveal, setEnvyReveal] = useState(false);
+  const [blessingReceipt, setBlessingReceipt] = useState(false);
   const [redTrailReveal, setRedTrailReveal] = useState(false);
   const musicContinuity = useMemo(() => createBattleMusicContinuity(), [run.attempt, run.stop, run.area?.battle]);
 
@@ -103,7 +105,12 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
         onAction({ type: 'envyQuestVisit', accept });
       }} />;
   }
-  if (shrineChoiceVisit(run)) return <ShrineVisitScene onChoose={choice => onAction({ type: 'shrineChoice', choice })} />;
+  if (blessingReceipt || shrineChoiceVisit(run)) return <ShrineVisitScene
+    {...(blessingReceipt && { onContinue: () => setBlessingReceipt(false) })}
+    onChoose={choice => {
+      if (choice === 'bless') setBlessingReceipt(true);
+      onAction({ type: 'shrineChoice', choice });
+    }}/>;
   const capacityQuest = capacityQuestVisit(run);
   if (capacityQuest) return <CapacityQuestScene quest={capacityQuest} onChoose={accept => onAction({ type: 'capacityQuest', accept })} />;
   switch (phase.kind) {
@@ -257,6 +264,7 @@ function LevelUpDialog({ character, levels, onClose, onOpenCharacter }: {
 export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGameProps) => {
   const explorationFade = useExplorationFade();
   const [showCharacter, setShowCharacter] = useState<'deck' | 'profile' | false>(false);
+  const [shrineGain, setShrineGain] = useState(0);
   const [openAtlas, setOpenAtlas] = useState<'world'|'region'>();
   const [areaPreview, setAreaPreview] = useState<{ name: string; back: () => void }>();
   const [previewRegion, setPreviewRegion] = useState<number>();
@@ -315,6 +323,9 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
 
   function actWithExplorationFade(action: RunAction) {
     if (explorationFade.busy) return;
+    if (action.type === 'shrineChoice' && action.choice === 'bless' && shrineChoiceVisit(run)) {
+      setShrineGain(previous => previous + 1);
+    }
     if ((action.type === 'restSite' || action.type === 'areaCamp') && action.choice === 'explore') {
       // Preview the deterministic action locally; only commit/log it once, under black.
       const next = runReducer(run, action);
@@ -342,6 +353,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
     <div className="run-board relative flex h-full w-full flex-col overflow-hidden" style={run.phase.kind === 'reward' ? undefined
       : eventArt ? { backgroundImage: `linear-gradient(90deg, #140d0926, #140d0990 45%, #140d09b5), url("${landscape.src}")`, backgroundPosition: '30% center' }
       : { backgroundImage: `linear-gradient(#140e0bbc, #140d09e8), url("${regionArt.src}")` }}>
+      {shrineGain > 0 && <EventGainOverlay key={shrineGain} kind="damage" amount={SHRINE_DAMAGE_BONUS}/>}
       {spoilsArt && <div className="spoils-stage-background" aria-hidden="true"><img src={spoilsArt} alt="" /></div>}
       {run.phase.kind !== 'route' && <RunHud inert={explorationFade.busy} run={run} onOpenCharacter={() => setShowCharacter('deck')} onOpenProfile={() => setShowCharacter('profile')}
         {...(run.phase.kind === 'area-camp' && {

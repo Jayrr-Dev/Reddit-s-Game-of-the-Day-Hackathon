@@ -48,14 +48,16 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   return <EncounterScene title={event.title} kicker={event.rarity} fullBleed plainHeading
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}/>}
     offerCard={result?.card}
-    description={<p>{result ? choices[result.choice]?.outcome : event.description}</p>}
-    result={result && (curse || result.gold !== 0 || result.hp < 0) ? <div className="story-curio-reveal">
+    description={!result && <p>{event.description}</p>}
+    narration={result && choices[result.choice]?.outcome}
+    result={result && (curse || result.gold !== 0 || result.hp !== 0 || result.blessed) ? <div className="story-curio-reveal">
       {curse && <div className="shinigami-curse-reveal">
         <WorldSeal curse={curse}/><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
       </div>}
-      {(result.gold !== 0 || result.hp < 0) && <span className="flex items-center justify-center gap-3">
+      {(result.gold !== 0 || result.hp !== 0 || result.blessed) && <span className="flex items-center justify-center gap-3">
         {result.gold !== 0 && <span className="flex items-center gap-1"><GoldCoins/>{result.gold > 0 ? '+' : ''}{result.gold}</span>}
-        {result.hp < 0 && <span className="text-hp">{result.hp} HP</span>}
+        {result.hp !== 0 && <span className={result.hp > 0 ? 'encounter-readout-heal' : 'text-hp'}>{result.hp > 0 ? '+' : ''}{result.hp} HP</span>}
+        {result.blessed && <span className="encounter-readout-damage">+{SHRINE_DAMAGE_BONUS}% Damage</span>}
       </span>}
     </div> : undefined}>
     {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
