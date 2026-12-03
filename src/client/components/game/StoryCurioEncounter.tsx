@@ -218,10 +218,10 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
           {revealed.map(card => <CardView key={card} cardId={card} size="offer" selected={pickedOffer === card}
             label={'Select ' + getCard(card).name} onClick={() => setOfferPicker({ ...offer, picked: card })}/>)}
         </div>
-        <EncounterChoice label="Buy the Card" {...(offerOption.cost?.kind === 'gold' ? { goldCost: offerOption.cost.amount } : { detail: 'Seal the trade.' })}
+        <EncounterChoice label={offerOption.cost?.kind === 'hp' ? 'Trade for the Card' : 'Buy the Card'} {...(offerOption.cost?.kind === 'gold' ? { goldCost: offerOption.cost.amount } : { detail: offerOption.cost?.kind === 'hp' ? 'Spend ' + offerOption.cost.amount + '% max HP (nonlethal).' : 'Seal the trade.' })}
           disabled={!pickedOffer || !canChooseStoryCurio(run, offerOption)}
           onClick={() => pickedOffer && act(offer.choice, undefined, pickedOffer)}/>
-        <EncounterChoice label="Back" detail="Keep your coin for now." onClick={() => setOfferPicker(undefined)}/>
+        <EncounterChoice label="Back" detail="Leave the trade unsealed." onClick={() => setOfferPicker(undefined)}/>
         <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
       </> : selection ? <>
         <div className="encounter-reward-card curio-wager-cards" role="group" aria-label="Cards you can destroy">
