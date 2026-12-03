@@ -1,6 +1,28 @@
 # Villain Run art style
 
-## Card illustrations
+## Default generation prompt
+
+Use the prompt below as the default for new Villain Run images and backdrops. It replaces previous general style prompts. When extending an existing scene, character, or set, provide the approved original artwork as a reference and retain its identifiable design and composition.
+
+Arcane-inspired stylized digital painting with simplified fantasy splash art aesthetics. Use broad, angular brushstrokes, bold color blocking, clean silhouettes, and simplified geometric forms. Maintain semi-realistic character proportions with expressive facial features and stylized anatomy.
+
+Use low to medium surface detail, minimal textures, selective sharp edges, and smooth shading transitions. Suggest materials through color, shape, and lighting rather than intricate surface details.
+
+Apply cinematic lighting with soft ambient illumination, subtle rim lighting, warm highlights, and cool blue and muted violet shadows. Maintain balanced color saturation and atmospheric depth.
+
+Characters should remain visually distinct and readable, with simplified clothing folds, armor, and accessories. Background environments should use large painted shapes with minimal decorative details.
+
+The final image should resemble hand-painted animated fantasy concept art, combining stylized 3D forms with traditional 2D painting techniques. Prioritize composition, atmosphere, color harmony, and visual clarity over realism and intricate details.
+
+### Negative prompt
+
+Photorealism, hyperrealism, excessive detail, intricate textures, excessive ornamentation, heavy outlines, oversharpening, excessive orange tint, excessive bloom, glossy plastic surfaces, noisy brushwork, exaggerated anatomy, cluttered composition, muddy colors, realistic skin pores, and overly complex material rendering.
+
+If the image tool has no separate negative-prompt field, append the negative prompt as an “Avoid” instruction to the same request.
+
+The sections below document existing asset references and in-game fit, not alternate default generation prompts.
+
+## Existing card references and thumbnail fit
 
 Use **Adrenaline’s runner** as the starting reference for movement cards. Its pose reads from the outer contour alone. A few angular planes describe the body, and tapered amber strokes give the action a direction. The figure has almost no facial detail. The parchment carries the grain, so the silhouette stays sharp even in a small card window. The original illustration is [stride.webp](src/client/assets/table/stride.webp).
 
@@ -20,10 +42,12 @@ Compose for the visible art window. The original runner is a square source cropp
 
 Check the art in a hand at **288 px and 880 px game widths**. The movement window measured roughly **71 × 28 px** on the narrow layout and **71 × 34 px** on the wide layout. At that scale, check the figure’s head and feet, its separation from the upper-left cost orb and lower-right glyph, and whether you can tell the move from its pose with the title covered. Check the same card while dragging. For deck cards, also check the pile view.
 
-## Battlefield, units, and frame
+## Battlefield, unit, and frame integration
 
 Battlefields use painted scenery with an open approach through the middle. In King’s Road, broad angular patches carry the eye up the road. In Elven Forest, the brightest architectural detail sits around the distant clearing. River Bridge uses converging parapets. Let the biome determine the palette, and keep the ground behind combatants quiet enough for their silhouettes to read. When adding a map, give it a display name and record its vanishing point and horizon in source-image percentages. The renderer aligns that horizon to 20% of the game frame. [Terrain artwork](src/client/assets/terrain) and [map registration](src/client/components/game/combat/Backdrop.tsx).
 
-Humanoid units use hard-edged polygons, paired light and shadow planes, small facial marks, and distinctive headgear or props. Preserve those cues at back-row size. For a new humanoid, start with the existing figure geometry and appearance definitions. [Hero figure](src/client/components/game/combat/HeroFigure.tsx) and [hero appearances](src/client/content/heroLooks.ts).
+Existing humanoid units use hard-edged polygons, paired light and shadow planes, small facial marks, and distinctive headgear or props. Preserve identifying cues at back-row size, using the default prompt above for the rendering style of new art. For a new humanoid, start with the existing figure geometry and appearance definitions. [Hero figure](src/client/components/game/combat/HeroFigure.tsx) and [hero appearances](src/client/content/heroLooks.ts).
 
 The interface uses dark walnut and warm brass around the exposed battlefield. The hooded portrait uses a near-black face, two bright eyes, and a crimson hood. For frame work, use the open frame as the fit reference and check all four corners around the live battlefield and hand. [Open frame](src/client/assets/table/open-frame.webp), [walnut](src/client/assets/table/walnut.webp), and [portrait](src/client/assets/table/portrait.webp).
+
+For approved backdrop swaps, use the [backdrop replacement workflow](docs/BACKDROPS.md).

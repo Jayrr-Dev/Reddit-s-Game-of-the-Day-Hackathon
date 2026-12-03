@@ -1,3 +1,4 @@
+import { playAcquisitionSound } from '../../../lib/acquisitionAudio';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { borrowedBenefit, borrowedPrice, type BorrowedPower, type PowerRarity } from '../../../../shared/game/borrowedPowers';
 import { worldCurseFor } from '../../../../shared/game/worldCurses';
@@ -142,7 +143,8 @@ export function MysteryReveal({ reward, onClose, preview = false }: { reward: Re
       continueButton.current?.focus();
       if (!sounded.current) {
         sounded.current = true;
-        playSound(bad ? 'pandoraCurse' : 'pandoraReward', 1, rarity === 'Legendary' ? .88 : .72);
+        if (bad) playSound('pandoraCurse', 1, rarity === 'Legendary' ? .88 : .72);
+        else playAcquisitionSound(rarity);
       }
       return;
     }

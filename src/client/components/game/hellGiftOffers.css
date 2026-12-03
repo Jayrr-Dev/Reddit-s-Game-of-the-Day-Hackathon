@@ -44,6 +44,14 @@
   font-size: .79rem;
 }
 .hell-gift-preview-item strong { color: #f7d59b; font-size: .94rem; }
+.hell-gift-preview[data-gift-curse] > .hell-gift-preview-item {
+  width: 100%;
+  grid-template-columns: clamp(3rem, 18vw, 5.35rem) minmax(0, 1fr);
+  gap: .85rem;
+  padding: .8rem;
+}
+.hell-gift-preview[data-gift-curse] .sin-curse-seal { width: 100%; max-width: 5.35rem; }
+.hell-gift-preview[data-gift-curse] .hell-gift-effects { font-size: .8rem; gap: .25rem; }
 .hell-gift-preview-item p { margin: .18rem 0 .42rem; color: #e8cfbb; text-transform: capitalize; }
 .hell-gift-preview-art { width: 100%; height: auto; }
 .hell-gift-preview-item .equipment-rules, .hell-gift-preview-item .equipment-rule { color: #fff0d2; }

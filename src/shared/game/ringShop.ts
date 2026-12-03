@@ -1,7 +1,7 @@
 import { EQUIPMENT_CATALOG, implementedEquipment, equipmentItem, type ProductionEquipmentId } from './equipmentCatalog.ts';
 import { BASE_CARRY_CAPACITY } from './capacityUpgrades.ts';
 import { readBossRecovery, type BossRecoveryHistory } from './bossRecovery.ts';
-import { albumIsFull, availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
+import { albumIsFull, availableCarryCards, isCarrySelection, IMBUE_CARDS, IMBUE_PRICE, isShopStockKey, readCarryCards, isShopCardReceiptPrice, limitedUseShopPrice, EPIC_SHOP_CARD_PRICE, LEGENDARY_SHOP_CARD_PRICE, shopCardReceipt, SHOP_IMBUE_ID, type CarryCards } from './carryCards.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { hashSeed, nextInt, pickDistinct, pickOne, pickWeighted, type RngState } from './rng.ts';
 import { LEGACY_TEST_RING_IDS, TRAINING_JEWELRY } from './trainingJewelry.ts';
@@ -9,6 +9,8 @@ import { shopAmuletSummary, type ShopAmuletId } from './amuletBonuses.ts';
 import { drawPandoraEvent, readPandoraEvent, PANDORA_CURSE_BOUNTY, PANDORA_EVENT_CHANCE, PANDORA_EVENT_TICKETS, PANDORA_TOME_CHANCE, pandoraGoldReward, type PandoraEvent, type PandoraRunEffect } from './pandora.ts';
 import type { EquipmentSlot } from './character.ts';
 import { getItem, isItemBag, itemQuantity, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, TOME_STOCK_CHANCE, TOME_STOCK_PRICE, spendItem, type ItemBag, type ShopApple } from './items.ts';
+
+import { usesOf } from './uses.ts';
 
 // --- STOCK AND PRICES ---
 export const RING_RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
@@ -29,6 +31,11 @@ const PLAYABLE_CARDS = ALL_CARD_IDS.filter(id => isCardInPlay(id) && !STORY_PREV
 const NON_IMBUE_CARDS = PLAYABLE_CARDS.filter(id => getCard(id).type !== 'imbue');
 
 /** Shop tiers group starter and Common cards under the same display label. */
+export const cardShopPrice = (rarity: RingRarity, base: number, cardId?: CardId): number => {
+  const usual = rarity === 'Legendary' ? LEGENDARY_SHOP_CARD_PRICE : rarity === 'Epic' ? EPIC_SHOP_CARD_PRICE : base;
+  return cardId !== undefined && getCard(cardId).type === 'utility' ? limitedUseShopPrice(usual, usesOf(cardId)) : usual;
+};
+
 export function shopCardRarity(id: CardId): RingRarity {
   const rarity = getCard(id).rarity;
   return rarity === 'legendary' ? 'Legendary' : rarity === 'epic' ? 'Epic' : rarity === 'rare' ? 'Rare' : rarity === 'uncommon' ? 'Uncommon' : 'Common';
@@ -170,7 +177,7 @@ export function shopOffers(day: string, admin = false, ensurePandora = false): S
       const imbue = nextInt(seed('card-family'), 100)[0] < SHOP_IMBUE_CHANCE;
       const pool = imbue ? IMBUE_CARDS : NON_IMBUE_CARDS;
       const [cardId] = pickOne(seed('carry-card'), pool);
-      return { id: SHOP_IMBUE_ID, name: getCard(cardId).name, slot: 'card', cardId, rarity: shopCardRarity(cardId), price: IMBUE_PRICE,
+      return { id: SHOP_IMBUE_ID, name: getCard(cardId).name, slot: 'card', cardId, rarity: shopCardRarity(cardId), price: cardShopPrice(shopCardRarity(cardId), IMBUE_PRICE, cardId),
         flavor: imbue ? 'The mark survives the battle, but not the march.' : 'Someone paid to leave this here. They never came back for it.' };
     }
     const { name, flavor, slot } = catalog.get(id)!;
@@ -292,11 +299,11 @@ export function shopGoldBalance(earned: number, wallet: ShopWallet): number {
   const purchases = Object.values(wallet.items).reduce((sum, price) => sum + price, 0);
   const events = Object.entries(wallet.events ?? {}).reduce((sum, [receipt, event]) =>
     sum - (wallet.freeBoxes?.[receipt] ? 0 : MYSTERY_BOX_PRICE) + (event?.kind === 'gold' ? event.change : event?.kind === 'run' && event.claimed ? PANDORA_CURSE_BOUNTY : 0), 0);
-  const knownCharges = Object.values(wallet.carry ?? {}).filter(card => card?.source === 'shop').length;
+  const knownCharges = Object.values(wallet.carry ?? {}).reduce((sum, card) => sum + (card?.source === 'shop' ? card.pricePaid ?? IMBUE_PRICE : 0), 0);
   const unreadCharges = Object.entries(wallet.unreadCarry ?? {}).filter(([id, row]) =>
     (id.startsWith('shop:') || id.startsWith('test-shop:')) && isShopStockKey(id.slice(id.indexOf(':') + 1)) &&
-    row && typeof row === 'object' && 'source' in row && row.source === 'shop').length;
-  const runeCost = (knownCharges + unreadCharges) * IMBUE_PRICE;
+    row && typeof row === 'object' && 'source' in row && row.source === 'shop').reduce((sum, [, row]) => sum + receivedCardPrice(row), 0);
+  const runeCost = knownCharges + unreadCharges;
   return Math.max(0, earned - purchases + events - runeCost - tomeGoldSpent(wallet));
 }
 
@@ -309,13 +316,15 @@ export const REALM_APPLE_QUEST_COUNT = 16;
 /** Total paid to Metatron for Tomes, including earlier stock refreshes. */
 const tomeGoldSpent = (wallet: ShopWallet) => Object.values(wallet.tomePurchases ?? {}).reduce((sum, price) => sum + price, 0);
 
+const receivedCardPrice = (row: unknown) => row && typeof row === 'object' && 'pricePaid' in row && isShopCardReceiptPrice(row.pricePaid) ? row.pricePaid : IMBUE_PRICE;
+
 /** Lifetime paid receipts, excluding free openings and Gold payouts. */
 export function metatronGoldSpent(wallet: ShopWallet) {
   return Object.values(wallet.items).reduce((sum, price) => sum + price, 0) + tomeGoldSpent(wallet)
     + Object.keys(wallet.events ?? {}).filter(receipt => !wallet.freeBoxes?.[receipt]).length * MYSTERY_BOX_PRICE
-    + Object.values(wallet.carry ?? {}).filter(card => card?.source === 'shop' && card.id.startsWith('shop:')).length * IMBUE_PRICE
+    + Object.values(wallet.carry ?? {}).filter(card => card?.source === 'shop' && card.id.startsWith('shop:')).reduce((sum, row) => sum + receivedCardPrice(row), 0)
     + Object.entries(wallet.unreadCarry ?? {}).filter(([id, row]) => id.startsWith('shop:') &&
-      isShopStockKey(id.slice(5)) && row && typeof row === 'object' && 'source' in row && row.source === 'shop').length * IMBUE_PRICE;
+      isShopStockKey(id.slice(5)) && row && typeof row === 'object' && 'source' in row && row.source === 'shop').reduce((sum, [, row]) => sum + receivedCardPrice(row), 0);
 }
 
 /** Roll only for an eligible paid purchase. Never overwrite an existing quest. */
@@ -403,7 +412,7 @@ export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: Sho
     const id = shopCardReceipt(day, practice);
     if (shopCarryUnavailable(wallet, day, offer.cardId, practice)) return { status: 'owned' } as const;
     if (balance < offer.price) return { status: 'short' } as const;
-    return { status: 'buy', next: { ...wallet, carry: { ...wallet.carry, [id]: { id, cardId: offer.cardId, source: 'shop' } } } } as const;
+    return { status: 'buy', next: { ...wallet, carry: { ...wallet.carry, [id]: { id, cardId: offer.cardId, source: 'shop', ...(offer.price !== IMBUE_PRICE && { pricePaid: offer.price }) } } } } as const;
   }
   if (offer.slot !== 'box') {
     if (wallet.items[offer.id] !== undefined) return { status: 'owned' } as const;

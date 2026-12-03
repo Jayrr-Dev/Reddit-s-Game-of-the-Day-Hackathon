@@ -1,3 +1,4 @@
+import { playAcquisitionSound } from '../../lib/acquisitionAudio';
 import { useId, useRef, useState } from 'react';
 import type { BossRecoveryOffer } from '../../../shared/game/bossRecovery';
 import { getCard, type CardId } from '../../../shared/game/cards';
@@ -58,6 +59,7 @@ export function FallToHellScene({ cards, onClaim }: {
 export function BossRecoveryPicker({ offer, onResolve }: { offer: BossRecoveryOffer; onResolve: (cardId: CardId | null) => void }) {
   return <FallToHellScene cards={offer.cards} onClaim={async cardId => {
     const result = await apiClient.claimBossRecovery({ runId: offer.runId, cardId });
+    if (result.cardId) playAcquisitionSound(getCard(result.cardId).rarity);
     onResolve(result.cardId);
   }} />;
 }

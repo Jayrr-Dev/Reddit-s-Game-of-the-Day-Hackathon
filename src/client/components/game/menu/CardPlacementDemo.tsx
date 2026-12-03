@@ -1,21 +1,12 @@
 // --- CARD PLACEMENT DEMO ---
 import { useRef, useState, type PointerEvent } from 'react';
 import { CardView } from '../CardView';
+import { CardAltar, CardAltarButton } from '../CardAltar';
 import { getCard, type CardId } from '../../../../shared/game/cards';
-import './cardPlacementDemo.css';
 
 const CARD = 'emberRune';
 const THRESHOLD = 5;
 type DragSession = { pointerId: number; x: number; y: number; bounds: DOMRect; moved: boolean };
-
-/** The altar's inlaid brass rosette. */
-export function AltarSigil() {
-  return <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true">
-    <circle cx="50" cy="50" r="47" strokeDasharray="1 3"/>
-    <circle cx="50" cy="50" r="41"/>
-    <path d="m50 9 41 41-41 41L9 50Z M21 21h58v58H21Z M50 30l5 15 15 5-15 5-5 15-5-15-15-5 15-5Z"/>
-  </svg>;
-}
 
 /** Preview-only drag surface; a regular button provides equal access without dragging. */
 export function CardPlacementSurface({ card, placed, onPlace }: { card: CardId; placed: boolean; onPlace: () => void }) {
@@ -61,13 +52,8 @@ export function CardPlacementSurface({ card, placed, onPlace }: { card: CardId; 
   };
 
   return <div className="placement-board">
-      <div className="placement-altar" data-charged={placed || over || undefined}>
-        <div className="placement-etching"><AltarSigil/></div>
-        <div className="placement-recess" ref={recess}>
-          {placed ? <div className="placement-locked"><CardView cardId={card} size="offer" isPreview/></div>
-            : <span>Place here</span>}
-        </div>
-      </div>
+      <CardAltar charged={placed || over} recessRef={recess}
+        card={placed ? <CardView cardId={card} size="offer" isPreview/> : undefined}/>
       <div className="placement-tray" aria-label="Card tray">
         {!placed ? <div className="placement-card" onPointerDown={start} onPointerMove={move}
           onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
@@ -88,7 +74,7 @@ export function CardPlacementDemo() {
     </header>
     <CardPlacementSurface card={CARD} placed={placed} onPlace={() => setPlaced(true)} />
     <div className="demo-table-actions placement-actions">
-      <button type="button" onClick={() => setPlaced(!placed)}>{placed ? 'Reset altar' : 'Place card'}</button>
+      <CardAltarButton onClick={() => setPlaced(!placed)}>{placed ? 'Reset altar' : 'Place card'}</CardAltarButton>
       <p role="status">{placed ? name + ' placed.' : 'No run changes.'}</p>
     </div>
   </section>;

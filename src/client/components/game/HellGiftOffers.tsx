@@ -8,6 +8,7 @@ import { EquipmentRules } from './EquipmentRules';
 import { hellGiftArt, HellGiftSeal } from './HellGiftSeal';
 import { SinCurseSeal } from './SinCurseSeal';
 import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
+import { placeClear, type Box } from './hellGiftPlacement';
 import './hellGiftOffers.css';
 
 type Offer = (typeof HELL_ARTIFACTS)[number] | ReturnType<typeof hellGiftOffers>[number];
@@ -56,13 +57,15 @@ export function GiftObject({ preview }: { preview: Preview }) {
 
 function GiftPreview({ id, name, preview }: { id: string; name: string; preview: Preview }) {
   const panel = useRef<HTMLDivElement>(null);
+  const curse = 'gift' in preview && preview.curse === true;
   useLayoutEffect(() => {
     const node = panel.current;
     const anchor = node?.parentElement?.querySelector('button');
     if (!node || !anchor) return;
     const scene = anchor.closest('.sin-prelude');
+    const rewards = anchor.closest('.sin-artifacts');
+    const speech = Array.from(scene?.querySelectorAll('.game-speech-bubble') ?? []);
     node.showPopover();
-    const clamp = (min: number, value: number, max: number) => Math.max(min, Math.min(value, max));
     const place = () => {
       const bounds = scene?.getBoundingClientRect();
       const spot = anchor.getBoundingClientRect();
@@ -70,25 +73,50 @@ function GiftPreview({ id, name, preview }: { id: string; name: string; preview:
       const right = Math.min(window.innerWidth - 8, (bounds?.right ?? window.innerWidth) - 8);
       const top = Math.max(8, (bounds?.top ?? 0) + 8);
       const bottom = Math.min(window.innerHeight - 8, (bounds?.bottom ?? window.innerHeight) - 8);
-      const gap = 8;
-      node.style.maxWidth = Math.min(384, Math.max(0, right - left)) + 'px';
-      node.style.maxHeight = Math.max(0, bottom - top) + 'px';
-      const width = node.offsetWidth;
-      const height = node.offsetHeight;
-      const beside = spot.left - gap - width;
-      const above = spot.top - gap - height;
-      const below = spot.bottom + gap;
-      const x = beside >= left ? beside : spot.left + (spot.width - width) / 2;
-      const y = beside >= left ? spot.top + (spot.height - height) / 2
-        : above >= top || below + height > bottom ? above : below;
-      node.style.left = clamp(left, x, right - width) + 'px';
-      node.style.top = clamp(top, y, bottom - height) + 'px';
+      const boundsBox = { left, top, right, bottom };
+      const stock = rewards?.getBoundingClientRect() ?? spot;
+      const gap = 10;
+      const targetWidth = Math.min(curse ? 352 : 288, Math.max(0, right - left));
+      const rightWidth = Math.min(right, stock.right + gap);
+      const zones: Box[] = [
+        { ...boundsBox, right: Math.min(right, stock.left - gap) },
+        { ...boundsBox, left: Math.max(left, rightWidth) },
+        { ...boundsBox, bottom: Math.min(bottom, stock.top - gap) },
+        { ...boundsBox, top: Math.max(top, stock.bottom + gap) },
+      ];
+      const voices = speech.map(element => element.getBoundingClientRect())
+        .filter(rect => rect.width && rect.height);
+      // If a tiny embed offers no clear strip, use a viewport-fitted top-layer
+      // preview as the fallback instead of shrinking the text to an unreadable sliver.
+      const usable = zones.map((zone, side) => ({ zone, side }))
+        .filter(({ zone }) => zone.right - zone.left >= Math.min(targetWidth, 236) && zone.bottom - zone.top >= 96);
+      let best: { left: number; top: number; width: number; maxHeight: number; score: number } | undefined;
+      for (const { zone, side } of usable.length ? usable : [{ zone: boundsBox, side: 4 }]) {
+        const width = Math.min(targetWidth, Math.max(0, zone.right - zone.left));
+        const maxHeight = Math.max(0, zone.bottom - zone.top);
+        node.style.width = width + 'px';
+        node.style.maxHeight = 'none';
+        const naturalHeight = node.offsetHeight;
+        const height = Math.min(naturalHeight, maxHeight);
+        const x = side === 0 ? zone.right - width : side === 1 ? zone.left : spot.left + (spot.width - width) / 2;
+        const y = side === 2 ? zone.bottom - height : side === 3 ? zone.top : spot.top + (spot.height - height) / 2;
+        const position = placeClear({ left: x, top: y, right: x + width, bottom: y + height }, zone, voices);
+        const score = (targetWidth - width) ** 2 + (naturalHeight - height) ** 2 + position.overlap * 100 + side;
+        if (!best || score < best.score) best = { ...position, width, maxHeight, score };
+      }
+      if (!best) return;
+      node.style.width = best.width + 'px';
+      node.style.maxHeight = best.maxHeight + 'px';
+      node.style.left = best.left + 'px';
+      node.style.top = best.top + 'px';
     };
     place();
     const resize = new ResizeObserver(place);
     resize.observe(node);
     resize.observe(anchor);
     if (scene) resize.observe(scene);
+    if (rewards) resize.observe(rewards);
+    for (const voice of speech) resize.observe(voice);
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     return () => {
@@ -97,8 +125,8 @@ function GiftPreview({ id, name, preview }: { id: string; name: string; preview:
       window.removeEventListener('scroll', place, true);
       if (node.matches(':popover-open')) node.hidePopover();
     };
-  }, []);
-  return <div ref={panel} popover="manual" className="hell-gift-preview" id={id} role="region" aria-label={name + " preview"}>
+  }, [curse]);
+  return <div ref={panel} popover="manual" className="hell-gift-preview" data-gift-curse={curse || undefined} id={id} role="region" aria-label={name + " preview"}>
     <GiftObject preview={preview} />
   </div>;
 }

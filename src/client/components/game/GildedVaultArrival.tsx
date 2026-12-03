@@ -8,8 +8,8 @@ export function GildedVaultArrival({ onEnter, onLeave }: VaultArrivalProps) {
     description={<p>{ready ? 'The door is ajar. No one has invited you in.'
       : 'You step into a narrow antechamber. Beyond a half-open door, torchlight glints off heaps of gold. You hear someone counting.'}</p>}>
     {ready ? <>
-      <EncounterChoice key="enter" autoFocus label="Go inside" onClick={onEnter} />
-      <EncounterChoice key="not-enter" label="Walk away" onClick={onLeave} />
-    </> : <EncounterChoice autoFocus label="Next" onClick={() => setReady(true)} />}
+      <EncounterChoice key="enter" autoFocus label="Go inside" detail="Step past the brass threshold." onClick={onEnter} />
+      <EncounterChoice key="not-enter" label="Walk away" detail="Leave the door in shadow." onClick={onLeave} />
+    </> : <EncounterChoice autoFocus label="Next" detail="Wait for the dust to settle." onClick={() => setReady(true)} />}
   </EncounterScene>;
 }

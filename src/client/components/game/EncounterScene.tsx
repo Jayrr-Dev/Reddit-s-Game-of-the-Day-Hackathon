@@ -1,4 +1,5 @@
-import { playSound } from '../../lib/gameAudio';
+import { GoldAmount } from './GoldAmount';
+import { playSound, type Sound } from '../../lib/gameAudio';
 import { useId, type ReactNode } from 'react';
 import type { CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
@@ -8,9 +9,10 @@ import { SpeechBubble } from '../ui/SpeechBubble';
 import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import './encounterScene.css';
+import './encounterCenteredChoices.css';
 
-export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, description, narration, result, children, fullBleed = false, choiceLayout, plainHeading = false }: {
-  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; plainHeading?: boolean;
+export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, description, narration, result, children, fullBleed = false, choiceLayout, centerChoices = false, plainHeading = false }: {
+  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; centerChoices?: boolean; plainHeading?: boolean;
 }) {
   const titleId = useId();
   return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} data-card-offer={offerCard ? '' : undefined} data-plain-heading={plainHeading || undefined} aria-labelledby={titleId}>
@@ -24,7 +26,7 @@ export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, de
         <h1 id={titleId}>{title}</h1>
         {description && <div className="encounter-description">{description}</div>}
       </div>
-      {(narration || result || children) && <div className="encounter-options" data-choice-layout={choiceLayout}>
+      {(narration || result || children) && <div className="encounter-options" data-choice-layout={choiceLayout} data-center-choices={centerChoices || undefined}>
         {(narration || typeof result === 'string') && <p className="encounter-narration" aria-live="polite">
           {narration || <EventRuleText text={result as string}/>}
         </p>}
@@ -45,12 +47,34 @@ export function EncounterDialogue({ text }: { text: string }) {
   </SpeechBubble>;
 }
 
-export function EncounterChoice({ label, detail, icon, onClick, disabled, autoFocus, questAccept = /^accept quest$/i.test(label) }: {
-  label:string; detail?:string; icon?:ReactNode; onClick:()=>void; disabled?:boolean; autoFocus?:boolean; questAccept?:boolean;
+/** Second line for a bespoke event action without replacing its button component. */
+export function EventActionCopy({ title, detail }: { title: ReactNode; detail: string }) {
+  return <span className="event-action-copy"><span>{title}</span><small>{detail}</small></span>;
+}
+
+const INN_ACTION_CUES = {
+  campExplore: ['move', .96, .65],
+  explore: ['innExplore', 1, .72],
+  forge: ['forgeHammer', 1, .69],
+  bucket: ['bucketSplash', 1, .82],
+  drink: ['innDrink', 1, .72],
+  stash: ['equip', .79, .55],
+} as const satisfies Record<string, readonly [Sound, number, number] | undefined>;
+export type EncounterActionCue = keyof typeof INN_ACTION_CUES;
+
+export function EncounterChoice({ label, detail, goldCost, icon, onClick, disabled, autoFocus, actionCue, questAccept = /^accept quest$/i.test(label) }: {
+  label:string; detail?:string; goldCost?:number; icon?:ReactNode; onClick:()=>void; disabled?:boolean; autoFocus?:boolean; questAccept?:boolean; actionCue?: EncounterActionCue | undefined;
 }) {
-  return <button type="button" className="encounter-choice" data-choice-icon data-own-sound={questAccept || undefined}
-    onClick={() => { if (questAccept) playSound('buffMinor', 1.15, .64); onClick(); }} disabled={disabled} autoFocus={autoFocus}>
-    <span className="encounter-choice-icon" aria-hidden="true">{icon ?? <EventOptionIcon label={label} {...(detail && { detail })}/>}</span>
-    <strong><EventRuleText text={label}/></strong>{detail && <span className="encounter-choice-detail"><EventRuleText text={detail}/></span>}
+  return <button type="button" className="encounter-choice" data-choice-icon data-own-sound={(questAccept || !!actionCue) || undefined}
+    onClick={() => {
+      if (questAccept) playSound('buffMinor', 1.15, .64);
+      else if (actionCue) {
+        const cue = INN_ACTION_CUES[actionCue];
+        if (cue) playSound(cue[0], cue[1], cue[2]);
+      }
+      onClick();
+    }} disabled={disabled} autoFocus={autoFocus}>
+    <span className="encounter-choice-icon" aria-hidden="true">{/^(leave|exit)\b/i.test(label.trim()) ? <EventOptionIcon label={label}/> : icon ?? <EventOptionIcon label={label} {...(detail && { detail })}/>}</span>
+    <strong><EventRuleText text={label}/></strong>{detail && <span className="encounter-choice-detail"><EventRuleText text={detail}/></span>}{goldCost !== undefined && <span className="encounter-choice-detail"><GoldAmount amount={goldCost}/></span>}
   </button>;
 }

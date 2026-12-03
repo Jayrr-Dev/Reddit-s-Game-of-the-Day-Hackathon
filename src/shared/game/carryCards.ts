@@ -4,11 +4,23 @@ import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardId, isCard
 
 export const SHOP_IMBUE_ID = 'imbue-card';
 export const IMBUE_PRICE = 85;
+export const EPIC_SHOP_CARD_PRICE = 250;
+export const LEGENDARY_SHOP_CARD_PRICE = 350;
+/** Each missing use below three reduces the usual price by twenty percentage points. */
+export const limitedUseShopPrice = (usual: number, uses: number | null): number =>
+  uses === 1 ? Math.round(usual * 0.6) : uses === 2 ? Math.round(usual * 0.8) : usual;
+
+const validShopCardPrices = new Set(
+  [IMBUE_PRICE, EPIC_SHOP_CARD_PRICE, LEGENDARY_SHOP_CARD_PRICE].flatMap(usual =>
+    [1, 2, 3].map(uses => limitedUseShopPrice(usual, uses))),
+);
+export const isShopCardReceiptPrice = (price: unknown): price is number =>
+  typeof price === 'number' && validShopCardPrices.has(price);
 export const albumCopyLimit = (cardId: CardId) => isUniqueCard(cardId) ? 1 : 2;
 export const ALBUM_SLOTS = 4;
 export const MAX_CARRY_CARDS = BASE_CARRY_CAPACITY + MAX_CAPACITY_TIER;
 export const IMBUE_CARDS = ALL_CARD_IDS.filter(id => getCard(id).type === 'imbue' && isCardInPlay(id) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
-export type CarryCard = { id: string; cardId: CardId; source: 'shop' | 'ferryman' | 'pandora' | 'test' | 'grant' | 'hex-box'; spent?: string; discarded?: true; sealed?: true };
+export type CarryCard = { id: string; cardId: CardId; source: 'shop' | 'ferryman' | 'pandora' | 'test' | 'grant' | 'hex-box'; pricePaid?: number; spent?: string; discarded?: true; sealed?: true };
 export type CarryCards = Partial<Record<string, CarryCard>>;
 
 const TEST_CARDS = ['keenEdge', 'emberRune', 'wardingBolt', 'ruin'] as const satisfies readonly CardId[];
@@ -118,6 +130,7 @@ export function readCarryCards(value: unknown, onUnread?: (id: string, row: unkn
       continue;
     }
     cards[id] = { id, cardId: row.cardId, source: row.source,
+      ...(row.source === 'shop' && isShopCardReceiptPrice(row.pricePaid) && { pricePaid: row.pricePaid }),
       ...(row.spent && { spent: row.spent }), ...(row.discarded && { discarded: true }), ...(row.sealed && { sealed: true }) };
   }
   return cards;

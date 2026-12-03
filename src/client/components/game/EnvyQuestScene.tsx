@@ -14,7 +14,7 @@ export function EnvyQuestScene({ stage, onChoose }: {
     description={<EncounterDialogue text={stage === 'offer' ? quest.offer : quest.turnIn} />}
     result={stage === 'reward' ? 'Green Hunger was added to your deck.' : undefined}>
     {stage !== 'reward' &&
-      <EncounterChoice questAccept={stage === 'offer'} label={stage === 'offer' ? 'Accept' : 'Take what he offers'} onClick={() => onChoose(true)} />}
-    <EncounterChoice label="Continue" onClick={() => onChoose(false)} />
+      <EncounterChoice questAccept={stage === 'offer'} label={stage === 'offer' ? 'Accept' : 'Take what he offers'} detail={stage === 'offer' ? 'Give him your word.' : 'Take it before he changes his mind.'} onClick={() => onChoose(true)} />}
+    <EncounterChoice label="Continue" detail="Leave him to count his treasures." onClick={() => onChoose(false)} />
   </EncounterScene>;
 }

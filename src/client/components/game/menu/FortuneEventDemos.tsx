@@ -8,9 +8,12 @@ import { CardInspection } from '../CardInspection';
 import { CardArtwork } from '../CardView';
 import { EquipmentArt } from '../EquipmentArt';
 import './direCoinflip.css';
+import { EventActionCopy } from '../EncounterScene';
 import { EventRuleText } from '../EventRuleText';
 import { FortuneSlip } from './FortuneSlip';
 import { Button } from '../../ui/Button';
+import { playSound } from '../../../lib/gameAudio';
+import { EventOptionIcon } from '../EventOptionIcon';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 import wellFallback from '../../../assets/terrain/monastery.webp';
 import coinFallback from '../../../assets/terrain/event-door-into-gold.webp';
@@ -59,8 +62,9 @@ export function WishingWellDemo({ onClose, town }: DemoProps & { town?: TownWell
 
   function toss() {
     if (paid.current || draw || selected === undefined || gold < selected) return;
-    if (town) { town.onWish(selected); return; }
     paid.current = true;
+    playSound('wellCoin', 1, .85);
+    if (town) { town.onWish(selected); return; }
     setGold(current => current - selected);
     setDraw(rollWishingWell(selected, Math.random(), Math.random()));
   }
@@ -87,8 +91,8 @@ export function WishingWellDemo({ onClose, town }: DemoProps & { town?: TownWell
       {draw && <FortuneSlip text={WELL_FORTUNES[draw.quality] ?? WELL_FORTUNES[0]} tone={draw.quality > 0 ? "win" : "quiet"} ornate />}
       {!draw && !canWish && <FortuneSlip text="No coins left for the well." />}
       <div className="well-actions" data-single={(!canWish || !!draw) || undefined}>
-        <Button variant="menu" onClick={onClose}>Leave</Button>
-        {!draw && canWish && <Button variant="menuPrimary" disabled={selected === undefined} onClick={toss}>Make a wish</Button>}
+        <Button variant="menu" className="gap-1 [&>svg]:size-5" onClick={onClose}><EventOptionIcon label="Leave"/><EventActionCopy title="Leave" detail="Leave the water still."/></Button>
+        {!draw && canWish && <Button variant="menuPrimary" disabled={selected === undefined} data-own-sound onClick={toss}><EventActionCopy title="Make a wish" detail="Let the wish fall with the coin."/></Button>}
       </div>
     </div>
   </section>;
@@ -229,9 +233,9 @@ export function DireCoinflipDemo({ onClose }: DemoProps) {
     </>}
     {result && <FortuneSlip text={result.text} tone={result.won ? 'win' : 'loss'}/>}
     <div className="fortune-coin-pick dire-coin-row">
-      <Button variant="menu" onClick={onClose}>Leave</Button>
-      {result ? <Button variant="menuPrimary" onClick={reset}>Play again</Button>
-        : <Button variant="menuPrimary" onClick={flip} disabled={!stake || !face || moving}>{moving ? 'Flipping…' : 'Flip coin'}</Button>}
+      <Button variant="menu" className="gap-1 [&>svg]:size-5" onClick={onClose}><EventOptionIcon label="Leave"/><EventActionCopy title="Leave" detail="Leave luck to the next traveler."/></Button>
+      {result ? <Button variant="menuPrimary" onClick={reset}><EventActionCopy title="Play again" detail="Call the coin once more."/></Button>
+        : <Button variant="menuPrimary" onClick={flip} disabled={!stake || !face || moving}><EventActionCopy title={moving ? 'Flipping…' : 'Flip coin'} detail="Send it spinning."/></Button>}
     </div>
     {inspected?.kind === 'Card' && <CardInspection id={inspected.id} closeLabel="Close inspection" onClose={() => setInspected(undefined)}/>}
     {inspected?.kind === 'Amulet' && <AmuletInspection item={inspected.item} onClose={() => setInspected(undefined)}/>}

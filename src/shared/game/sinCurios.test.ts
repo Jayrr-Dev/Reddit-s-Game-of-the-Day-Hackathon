@@ -4,10 +4,24 @@ import { getCard } from './cards.ts';
 import { equipmentItem } from './equipmentCatalog.ts';
 import { conquestStops, LOCAL_CURIO_CONQUEST_VERSION } from './conquestAreas.ts';
 import { createRun, isRunAction, runReducer, sinCurioGold, type RunState } from './run.ts';
-import { rollSinCurio, rollSinCurioStock, SIN_CURIO_SCENES } from './sinCurios.ts';
+import { currentStoryStockPrices, type SinCurioOffer, rollSinCurio, rollSinCurioStock, SIN_CURIO_SCENES } from './sinCurios.ts';
 import { hashSeed } from './rng.ts';
 import { SIN_QUEST_DRAFTS } from './sinQuests.ts';
 import { usesOf } from './uses.ts';
+
+void test('new Story prices discount limited-use utilities but preserve old logs and fixed offers', () => {
+  const base: SinCurioOffer[] = [
+    { kind: 'card', id: 'bloodPact', name: 'Blood Pact', rarity: 'Uncommon', price: 52 },
+    { kind: 'card', id: 'cutpursesBreath', name: "Cutpurse's Breath", rarity: 'Uncommon', price: 52 },
+    { kind: 'card', id: 'rushPotion', name: 'Rush Potion', rarity: 'Common', price: 28 },
+    { kind: 'card', id: 'bloodPact', name: 'Mystery', rarity: 'Rare', price: 75, mystery: true },
+    { kind: 'world', id: 'hex-box', name: 'Hex Box', rarity: 'Rare', price: 180 },
+  ];
+  assert.deepEqual(currentStoryStockPrices(base).map(offer => offer.price), [52, 52, 28, 75, 180]);
+  assert.deepEqual(currentStoryStockPrices(base, true).map(offer => offer.price), [31, 42, 28, 75, 180]);
+  assert.ok(isRunAction({ type: 'areaCamp', choice: 'explore', room: 0, chooseReward: true, eventLibrary: true, shopMap: true, currentShopStock: true, discountLimitedUses: true }));
+  assert.ok(!isRunAction({ type: 'areaCamp', choice: 'explore', discountLimitedUses: true }));
+});
 
 void test('Curio rooms can seed all seven Sin scenes without forcing a visit every time', () => {
   const visits = Array.from({length: 1000}, (_, i) => rollSinCurio(hashSeed('curio:' + i)));

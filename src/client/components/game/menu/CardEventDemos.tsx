@@ -1,5 +1,6 @@
 // --- ISOLATED DEVELOPER EVENT PROTOTYPES ---
 // Each demo owns only temporary React state. Never write to a Story run or Album here.
+import { EventActionCopy } from '../EncounterScene';
 import { useState, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../../shared/game/cards';
 import { IMBUE_CARDS } from '../../../../shared/game/carryCards';
@@ -101,7 +102,7 @@ export function AncientForgeDemo({ onClose }: DemoProps) {
     <div className="event-prototype-actions demo-table-actions">
       {result
         ? <button type="button" onClick={() => { setSelected(null); setResult(null); }}>Reset forge</button>
-        : <button type="button" disabled={!selected} onClick={forge}>Roll an Imbue</button>}
+        : <button type="button" disabled={!selected} onClick={forge}><EventActionCopy title="Roll an Imbue" detail="Give the old forge one more spark."/></button>}
     </div>
   </CardDemoFrame>;
 }
@@ -143,7 +144,7 @@ export function HellHoleDemo({ onClose }: DemoProps) {
       : <CardChoices cards={offered} active={selected} onSelect={setSelected} />}
     <div className="event-prototype-actions demo-table-actions">
       <button type="button" onClick={reset}>{transferred ? 'Reset demo' : 'Deal five again'}</button>
-      {!transferred && <button type="button" onClick={transfer} disabled={!selected}>Send to Album</button>}
+      {!transferred && <button type="button" onClick={transfer} disabled={!selected}><EventActionCopy title="Send to Album" detail="Slip it between the waiting pages."/></button>}
     </div>
   </CardDemoFrame>;
 }
@@ -169,7 +170,7 @@ export function CardSacrificeDemo({ onClose }: DemoProps) {
     <div className="event-prototype-actions demo-table-actions">
       {offered
         ? <button type="button" onClick={() => { setSelected(null); setOffered(null); setDeck(SACRIFICE_DECK); }}>Reset sacrifice</button>
-        : <button type="button" onClick={sacrifice} disabled={!selected}>Sacrifice card</button>}
+        : <button type="button" onClick={sacrifice} disabled={!selected}><EventActionCopy title="Sacrifice card" detail="Set it in the hollow of the stone."/></button>}
     </div>
   </CardDemoFrame>;
 }

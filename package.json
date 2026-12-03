@@ -17,6 +17,7 @@
     "type-check": "tsc --build",
     "test": "npm run test:unit",
     "images:placeholders": "node scripts/generate-image-placeholders.mjs",
+    "backdrop:replace": "node scripts/replace-backdrop.mjs",
     "balance": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/card-balance.ts",
     "power": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/unit-power.ts",
     "player": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/player-power.ts",

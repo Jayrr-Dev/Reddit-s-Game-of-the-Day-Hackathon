@@ -9,7 +9,8 @@ import { GRID_PRIZES, GRID_STOP_TIMES, GRID_STRIP_FILL, fortuneGrid, fortuneGrid
 import { CardArtwork, CardView } from '../CardView';
 import { getCard, type CardId } from '../../../../shared/game/cards';
 import './eventMiniGames.css';
-import { AltarSigil, CardPlacementDemo } from './CardPlacementDemo';
+import { CardPlacementDemo } from './CardPlacementDemo';
+import { AltarSigil } from '../AltarSigil';
 
 export type EventDemo = 'wheel' | 'reels' | 'coin' | 'card-reels' | 'card-grid' | 'card-altar';
 const REEL_COUNT = 3;

@@ -2,10 +2,11 @@
 .ring-counter-layer { position: absolute; inset: 0; container-type: size; }
 .ring-counter-frame {
   position: absolute;
-  top: 50%; left: 50%;
+  /* Center by layout, not a translated layer shared by the tooltip text. */
+  top: max(0px, calc((100cqh - 100cqw * 9 / 16) / 2));
+  left: max(0px, calc((100cqw - 100cqh * 16 / 9) / 2));
   width: min(100cqw, calc(100cqh * 16 / 9));
   aspect-ratio: 16 / 9;
-  transform: translate(-50%, -50%);
 }
 .ring-counter-gold, .ring-counter-price { display: inline-flex; align-items: center; justify-content: center; gap: .22rem; white-space: nowrap; }
 .ring-counter-gold {
@@ -101,13 +102,22 @@
 .ring-counter-popover p { font-style: italic; }
 .ring-counter-popover:not([data-jewelry]) > span { color: #f1ca87; }
 .ring-counter-popover[data-jewelry] {
-  width: min(15rem, 62cqw);
-  max-width: min(15rem, calc(100vw - 1.1rem));
+  --jewelry-tooltip-width: min(15rem, 62cqw, calc(100vw - 1.1rem));
+  width: var(--jewelry-tooltip-width);
+  max-width: none;
+  left: calc(50% - var(--jewelry-tooltip-width) / 2);
+  transform: none;
   max-height: min(43dvh, 22rem);
   overflow: auto;
   padding: .12rem;
 }
 .ring-counter-popover[data-jewelry] .equipment-library-item { min-height: 0; }
+.ring-counter-popover[data-jewelry] [data-ring-rarity] { animation: none; filter: none; }
+.ring-counter-popover[data-jewelry] .equipment-library-name { font-size: .98rem; }
+.ring-counter-popover[data-jewelry] :is(.equipment-library-type, .equipment-library-source) { font-size: .75rem; }
+.ring-counter-popover[data-jewelry] .equipment-rule-heading { font-size: .71rem; }
+.ring-counter-popover[data-jewelry] :is(.equipment-rule, .equipment-library-summary, .equipment-library-starter-bonus, .jewelry-info-flavor) { font-size: .84rem; line-height: 1.35; }
+
 .ring-counter-item[data-box] { --item-rim: #e8ba77; }
 .shop-mystery-art { width: 86%; height: 86%; }
 .shop-mystery {

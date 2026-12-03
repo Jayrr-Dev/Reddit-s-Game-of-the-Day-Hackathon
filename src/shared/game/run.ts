@@ -61,7 +61,7 @@ import { regionIndexOf, regionName, mightAt, routeOptions, stopSeed, type Stop }
 import { isMovementId, move } from './movement.ts';
 import { isSinId, secretAftermath, secretUnlocked, SHRINE_WAVE_FROST, SUN_TRIAL_TURNS, type SecretProgress, type SinId } from './secretEncounters.ts';
 import { goldRewardFor, type GoldVictory } from './gold.ts';
-import { BLACKSMITH_BOX_PRICE, BLACKSMITH_IMBUES, type BlacksmithPath, ENVY_SHOP_SLOTS, isSlothAtBlacksmith, rollBlacksmithStock, rollRoamingSlothStock, rollsRoamingSloth, rollSinCurio, rollSinCurioStock, type SinCurioOffer, type SinCurioScene, type SinWorldItemId } from './sinCurios.ts';
+import { BLACKSMITH_BOX_PRICE, CHAOS_SMITH_PRICE, BLACKSMITH_IMBUES, type BlacksmithPath, ENVY_SHOP_SLOTS, isSlothAtBlacksmith, rollBlacksmithStock, currentStoryStockPrices, rollRoamingSlothStock, rollsRoamingSloth, rollSinCurio, rollSinCurioStock, type SinCurioOffer, type SinCurioScene, type SinWorldItemId } from './sinCurios.ts';
 import { canImbueOnto, imbueEffectsOf } from './imbue.ts';
 import { SHINIGAMI_ID } from './shinigami.ts';
 import { MATCH_GIRL_ID, type MatchGirlChoice, type MatchGirlTrail } from './matchGirl.ts';
@@ -107,7 +107,7 @@ export type RunPhase =
   | { kind: 'grave' }
   | { kind: 'sin-curio'; sin: SinCurioScene; offers: (SinCurioOffer | null)[]; explored: number; visited?: readonly number[];
       worldPurchase?: SinWorldItemId;
-      blacksmith?: { sloth: boolean; revealed?: CardId; applied?: CardId; path?: BlacksmithPath; fulfilled?: true; forged?: CardId } }
+      blacksmith?: { sloth: boolean; revealed?: CardId; applied?: CardId; appliedIndex?: number; path?: BlacksmithPath; forgePrice?: typeof CHAOS_SMITH_PRICE; fulfilled?: true; forged?: CardId } }
   | { kind: 'greed-bargain'; explored?: number; event?: RoomEvent; visited?: readonly number[] }
   | { kind: 'altar'; offers: CardId[] }
   | CampPhase
@@ -123,7 +123,7 @@ type AreaProgress = {
   restAmbush?: { area: AreaProgress; phase: RestPhase };
   restRoom?: number;
   travelledRooms?: Readonly<Record<number, readonly number[]>>;
-  branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
+  branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
   site: AreaSite; stop: Stop; battles: AreaBattle[]; battle: number; wave: number; wavePending?: boolean; approach?: AreaApproach;
   waveRefillPending?: boolean;
   waveBase?: number; respite?: { offers?: CardId[]; powers?: BorrowedPower[]; pandora?: BorrowedPower }; pandoraOpened?: true; pushes?: number; finds?: CardId[];
@@ -271,9 +271,9 @@ export type RunAction =
   | { type: 'takeBorrowedPower'; index: number }
   | { type: 'closeBorrowedPowers' }
   | { type: 'finishSealing' }
-  | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true }
+  | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true }
   | { type: 'restSite'; choice: 'rest' | 'explore' | 'drink' | 'continue' | 'takeCard' | 'leaveCard'; curatedEvents?: true }
-  | { type: 'restSite'; choice: 'stash'; indices: number[] }
+  | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
   | { type: 'roomReward'; take: boolean }
   | { type: 'matchGirlChoice'; choice: MatchGirlChoice }
   | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' }
@@ -290,7 +290,7 @@ export type RunAction =
   | { type: 'graveChoice'; choice: GraveChoice }
   | { type: 'sinCurioBuy'; index: number }
   | { type: 'applyImbueBox'; index: number }
-  | { type: 'blacksmithPath'; path: BlacksmithPath }
+  | { type: 'blacksmithPath'; path: BlacksmithPath; currentPrice?: true }
   | { type: 'blacksmithForge'; index: number }
   | { type: 'redTrailVisit'; accept: boolean }
   | { type: 'envyQuestVisit'; accept: boolean }
@@ -630,7 +630,7 @@ const settleCombat = (
       return { ...resumed, phase: map };
     }
     return visitAreaCamp(resumed, { type: 'areaCamp', choice: 'explore', room: branchCombat.room, ...(branchCombat.chooseReward && {chooseReward:true}),
-      ...(branchCombat.eventLibrary && {eventLibrary:true}), ...(branchCombat.shopMap && {shopMap:true}), ...(branchCombat.worldStock && {worldStock:true}), ...(branchCombat.curatedEvents && {curatedEvents:true}) });
+      ...(branchCombat.eventLibrary && {eventLibrary:true}), ...(branchCombat.shopMap && {shopMap:true}), ...(branchCombat.worldStock && {worldStock:true}), ...(branchCombat.curatedEvents && {curatedEvents:true}), ...(branchCombat.currentShopStock && {currentShopStock:true}), ...(branchCombat.discountLimitedUses && {discountLimitedUses:true}) });
   }
   const classSpoils = (state.conquestVersion ?? 0) >= CLASS_SPOILS_CONQUEST_VERSION;
   const bonusImbue = !classSpoils && copies && isChampion && nextInt(stopSeed(state.dailyKey, 'champion-imbue-drop', state.stop), 100)[0] < 35
@@ -991,7 +991,7 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
     const prepared = { deck: kept.map(index => state.deck[index]!), restStash,
       ...remapGiftedCopies(state, kept),
       ...(state.deckImbues && { deckImbues: remapImbues(state.deckImbues, kept) }) };
-    return campfireStashEndsVisit(state)
+    return (campfireStashEndsVisit(state) || (phase.style === 'inn' && action.finishVisit === true))
       ? finish({ ...state, ...prepared })
       : outcome('Deck prepared', 'Stashed ' + selected.size + (selected.size === 1 ? ' card' : ' cards') + ' until the next rest site.', prepared);
   }
@@ -1075,7 +1075,7 @@ function leaveCamp(state: RunState, area: AreaProgress): RunState {
 }
 
 /** A chosen room resolves once. Rest skips unexplored rooms. */
-function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary, shopMap, worldStock, curatedEvents, manualCurio }: Extract<RunAction, { type: 'areaCamp' }>): RunState {
+function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary, shopMap, worldStock, curatedEvents, manualCurio, currentShopStock, discountLimitedUses }:  Extract<RunAction, { type: 'areaCamp' }>): RunState {
     const { phase, area } = state;
     if (phase.kind !== 'area-camp' || !area || phase.event?.cardOffer || (phase.matchGirlScene && !phase.matchGirlScene.result) || phase.shinigamiScene || phase.storyCurio)
         return state;
@@ -1144,13 +1144,14 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
             resume: { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex] } });
     }
     const tomes = (state.conquestVersion ?? 0) >= TOME_SHOPS_CONQUEST_VERSION;
+    const currentPrices = (offers: ReturnType<typeof rollSinCurioStock>) => currentShopStock ? currentStoryStockPrices(offers, discountLimitedUses === true) : offers;
     const specialStock = worldStock || tomes ? { hexBoxFound: state.foundHexBox, tomes } : undefined;
     if ((sharedService && roomIndex === REGIONAL_SMITH_ROOM) ||
         ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && areaTerrain(area.site) === 'village' && roomIndex === 1)) {
         const seed = stopSeed(state.dailyKey, 'blacksmith:' + state.attempt + ':' + area.site.name, state.stop);
         return { ...state, phase: { kind: 'sin-curio', sin: 'sloth', explored: phase.explored + 1, visited: [...visited, roomIndex],
                 blacksmith: { sloth: (state.conquestVersion ?? 0) < ROAMING_SLOTH_CONQUEST_VERSION && isSlothAtBlacksmith(seed + 17) },
-                offers: rollBlacksmithStock(seed, card => imbueBoxTargets(state, card).length > 0, tomes) } };
+                offers: rollBlacksmithStock(seed, card => imbueBoxTargets(state, card).length > 0, tomes, currentShopStock === true) } };
     }
     const branch = branches.find(candidate => candidate.room === roomIndex);
     if (branch?.skirmish && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
@@ -1158,14 +1159,14 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
             battles: [...area.battles, branch.skirmish],
             branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, ...(chooseReward && { chooseReward: true }),
                 ...(manualCurio && !(extraShop?.battle === area.battle && extraShop.room === roomIndex) && { manualCurio: true }),
-                ...(eventLibrary && { eventLibrary: true }), ...(shopMap && { shopMap: true }), ...(worldStock && { worldStock: true }), ...(curatedEvents && { curatedEvents: true }), camp: phase },
+                ...(eventLibrary && { eventLibrary: true }), ...(shopMap && { shopMap: true }), ...(worldStock && { worldStock: true }), ...(curatedEvents && { curatedEvents: true }), ...(currentShopStock && { currentShopStock: true }), ...(discountLimitedUses && { discountLimitedUses: true }), camp: phase },
         });
     }
     if (sharedShop || (extraShop?.battle === area.battle && extraShop.room === roomIndex)) {
         const sin = mapSinMerchant({ ...shopSeed, version: state.conquestVersion ?? shopSeed.version }, area.site, area.battle, roomIndex);
         const seed = stopSeed(state.dailyKey, 'map-shop-stock:' + state.attempt + ':' + area.site.name + ':' + roomIndex, state.stop);
         return { ...state, phase: { kind: 'sin-curio', sin, explored: phase.explored + 1, visited: [...visited, roomIndex],
-                offers: rollSinCurioStock(sin, sinCurioGold(state), seed, true, true, state.deck, specialStock, legacyUtilityExclusions(state)) } };
+                offers: currentPrices(rollSinCurioStock(sin, sinCurioGold(state), seed, true, true, state.deck, specialStock, legacyUtilityExclusions(state))) } };
     }
     const progress = state.secretProgress;
     const vaultCacheStops = mainCache ? [...new Set([...(progress?.vaultCacheStops ?? []), state.stop])] : undefined;
@@ -1188,8 +1189,8 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     if ((state.conquestVersion ?? 0) >= ROAMING_SLOTH_CONQUEST_VERSION && eligibleCurio && state.matchGirl?.status !== 'following' &&
         area.site.kind === 'field' && !area.site.cityBoss && !generated.fixedCard && rollsRoamingSloth(slothSeed)) {
         return { ...state, phase: { kind: 'sin-curio', sin: 'sloth', explored: phase.explored + 1,
-                visited: [...visited, roomIndex], offers: rollRoamingSlothStock(sinCurioGold(state), slothSeed, state.deck,
-                  specialStock, legacyUtilityExclusions(state)) } };
+                visited: [...visited, roomIndex], offers: currentPrices(rollRoamingSlothStock(sinCurioGold(state), slothSeed, state.deck,
+                  specialStock, legacyUtilityExclusions(state))) } };
     }
     const randomCurio = eligibleCurio ? drawCurioEvent({ site: area.site, ...(state.matchGirl && state.matchGirl.status !== 'following' && { excludeMatchGirl: true }), regionName: curatedEvents ? CAMPAIGN_REGION_NAMES[region] ?? regionName(region) : regionName(region), ...(state.conquestVersion && { version: state.conquestVersion }), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], stopSeed(state.dailyKey, 'curio:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), curatedEvents === true)
         : undefined;
@@ -1238,7 +1239,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         : undefined;
     if (sin && (sin !== 'sloth' || (state.conquestVersion ?? 0) < ROAMING_SLOTH_CONQUEST_VERSION))
         return { ...state, phase: { kind: 'sin-curio', sin, explored: visits.explored,
-                ...(visits.visited && { visited: visits.visited }), offers: rollSinCurioStock(sin, sinCurioGold(state), seed, (state.conquestVersion ?? 0) >= 7, (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION, state.deck, tomes ? specialStock : undefined, legacyUtilityExclusions(state)) } };
+                ...(visits.visited && { visited: visits.visited }), offers: currentPrices(rollSinCurioStock(sin, sinCurioGold(state), seed, (state.conquestVersion ?? 0) >= 7, (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION, state.deck, tomes ? specialStock : undefined, legacyUtilityExclusions(state))) } };
     const foundHexBox = !state.foundHexBox && state.stop >= 3 && !event.secret && !event.greed && !event.heal && !event.reward && !event.fixedCard &&
         nextInt(stopSeed(state.dailyKey, 'hex-box:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), 100)[0] < 8;
     const finalVisits = foundHexBox ? { ...visits, event: {
@@ -1437,12 +1438,13 @@ export function blacksmithForgeTargets(state: RunState) {
 }
 
 /** Lock this visit to one of the two screens; leaving is always allowed. */
-function chooseBlacksmithPath(state: RunState, path: BlacksmithPath): RunState {
+function chooseBlacksmithPath(state: RunState, path: BlacksmithPath, currentPrice?: true): RunState {
   const { phase } = state;
   if ((state.conquestVersion ?? 0) < BLACKSMITH_EVENT_CONQUEST_VERSION || phase.kind !== 'sin-curio' ||
       !phase.blacksmith || phase.blacksmith.path) return state;
-  if (path === 'forge' && (sinCurioGold(state) < BLACKSMITH_BOX_PRICE || !blacksmithForgeTargets(state).length)) return state;
-  return { ...state, phase: { ...phase, blacksmith: { ...phase.blacksmith, path } } };
+  const forgePrice = currentPrice ? CHAOS_SMITH_PRICE : BLACKSMITH_BOX_PRICE;
+  if (path === 'forge' && (sinCurioGold(state) < forgePrice || !blacksmithForgeTargets(state).length)) return state;
+  return { ...state, phase: { ...phase, blacksmith: { ...phase.blacksmith, path, ...(path === 'forge' && currentPrice && { forgePrice: CHAOS_SMITH_PRICE }) } } };
 }
 
 /** Spend only on a valid drop and roll against that copy's compatible Imbues. */
@@ -1450,16 +1452,16 @@ function forgeBlacksmithCard(state: RunState, index: number): RunState {
   const { phase } = state;
   if ((state.conquestVersion ?? 0) < BLACKSMITH_EVENT_CONQUEST_VERSION || phase.kind !== 'sin-curio' ||
       phase.blacksmith?.path !== 'forge' || phase.blacksmith.fulfilled || !isIndex(index) ||
-      sinCurioGold(state) < BLACKSMITH_BOX_PRICE) return state;
+      sinCurioGold(state) < (phase.blacksmith.forgePrice ?? BLACKSMITH_BOX_PRICE)) return state;
   const target = state.deck[index];
   const pool = forgeOptions(state, index);
   if (!target || !pool.length) return state;
   const seed = stopSeed(state.dailyKey, 'forge:' + state.attempt + ':' + state.area?.site.name + ':' + phase.visited?.at(-1), state.stop);
   const forged = pickOne(seed, pool)[0];
   const imbues = imbueEffectsOf(forged).map(({ gift }) => ({ gift }));
-  return { ...state, sinCurioSpent: (state.sinCurioSpent ?? 0) + BLACKSMITH_BOX_PRICE,
+  return { ...state, sinCurioSpent: (state.sinCurioSpent ?? 0) + (phase.blacksmith.forgePrice ?? BLACKSMITH_BOX_PRICE),
     deckImbues: { ...state.deckImbues, [index]: [...(state.deckImbues?.[index] ?? []), ...imbues] },
-    phase: { ...phase, blacksmith: { ...phase.blacksmith, fulfilled: true, applied: target, forged } } };
+    phase: { ...phase, blacksmith: { ...phase.blacksmith, fulfilled: true, applied: target, appliedIndex: index, forged } } };
 }
 
 /** Resolve a purchased box once, without adding the imbue card to the deck. */
@@ -1784,7 +1786,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
         ? takeOffer(state, phase.offers, action.offerIndex)
         : state;
     case 'blacksmithPath':
-      return chooseBlacksmithPath(state, action.path);
+      return chooseBlacksmithPath(state, action.path, action.currentPrice);
     case 'blacksmithForge':
       return forgeBlacksmithCard(state, action.index);
     case 'sinCurioBuy':
@@ -1926,10 +1928,12 @@ export const isRunAction = (value: unknown): value is RunAction => {
                 'chooseReward' in value && value.chooseReward === true && 'room' in value && isIndex(value.room))) &&
             (!('shopMap' in value) || (value.shopMap === true && (value.choice === 'continue' || (value.choice === 'explore' && 'eventLibrary' in value && value.eventLibrary === true)))) &&
             (!('manualCurio' in value) || (value.manualCurio === true && value.choice === 'explore' && 'eventLibrary' in value && value.eventLibrary === true)) &&
+            (!('currentShopStock' in value) || (value.currentShopStock === true && value.choice === 'explore' && 'shopMap' in value && value.shopMap === true)) &&
+            (!('discountLimitedUses' in value) || (value.discountLimitedUses === true && 'currentShopStock' in value && value.currentShopStock === true)) &&
             (!('worldStock' in value) || (value.worldStock === true && value.choice === 'explore' && 'shopMap' in value && value.shopMap === true)) &&
             (!('curatedEvents' in value) || (value.curatedEvents === true && value.choice === 'explore' && 'eventLibrary' in value && value.eventLibrary === true));
     case 'restSite':
-        return 'choice' in value && (!('curatedEvents' in value) || (value.curatedEvents === true && value.choice === 'explore')) && (value.choice === 'stash'
+        return 'choice' in value && (!('finishVisit' in value) || (value.choice === 'stash' && value.finishVisit === true)) && (!('curatedEvents' in value) || (value.curatedEvents === true && value.choice === 'explore')) && (value.choice === 'stash'
             ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= MAX_STASH_CAPACITY && value.indices.every(isIndex)
             : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard');
     case 'storyCurioChoice':
@@ -1965,10 +1969,13 @@ export const isRunAction = (value: unknown): value is RunAction => {
         (value.offerIndex === null || isIndex(value.offerIndex))
       );
     case 'blacksmithPath':
-      return 'path' in value && (value.path === 'cards' || value.path === 'forge');
+      return 'path' in value && (value.path === 'cards' || value.path === 'forge') &&
+        (!('currentPrice' in value) || (value.path === 'forge' && value.currentPrice === true));
     case 'blacksmithForge':
-    case 'sinCurioBuy':
     case 'applyImbueBox':
+      // The reducer validates the exact deck copy and is not limited by shop shelf size.
+      return 'index' in value && Number.isSafeInteger(value.index) && isIndex(value.index);
+    case 'sinCurioBuy':
       return 'index' in value && isIndex(value.index) && value.index < ENVY_SHOP_SLOTS;
     case 'sinCurioExit':
       return true;

@@ -154,6 +154,7 @@ export type CombatViewProps = {
   onTestCard?: ((card: CardId) => void) | undefined;
   /** Terrain for this region or practice round. */
   terrainIndex: number;
+  ambushRegion?: number | undefined;
   campaignLocation?: string;
   runStats?: RunStats | undefined;
   trainingArenaOverride?: BossArena | null | undefined;
@@ -325,6 +326,7 @@ export const CombatView = ({
   onChangeDeck,
   onTestCard,
   terrainIndex,
+  ambushRegion,
   campaignLocation,
   runStats,
   trainingArenaOverride,
@@ -980,6 +982,7 @@ export const CombatView = ({
             travelRows={combat.travelRows ?? 0}
             taxiarchLine={combat.taxiarchLine}
             terrainIndex={terrainIndex}
+            ambushRegion={ambushRegion}
             bossArena={bossArena}
             skyChargeBeat={heroTurn.skyChargeBeat}
             judgmentBeat={raptureBeat}

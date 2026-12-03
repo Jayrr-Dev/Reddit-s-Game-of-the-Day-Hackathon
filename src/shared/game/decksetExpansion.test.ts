@@ -7,6 +7,15 @@ import { describeCard } from './describe.ts';
 import { imbueSlotsFor } from './imbue.ts';
 import type { CombatState } from './types.ts';
 
+void test('Green Choir hits twice and no longer generates Energy', () => {
+  const card = getCard('greenChoir');
+  assert.deepEqual(card.effects, [
+    { kind: 'damage', amount: 6, hits: 2, target: 'all' },
+    { kind: 'poison', amount: 1, target: 'one' },
+  ]);
+  assert.equal(card.cost, 2);
+});
+
 const board = startCombat({ hp: 52, maxHp: 70, deck: [], heroIds: ['squire', 'squire', 'squire'], might: 1, seed: 6 });
 
 /** Put enemies and all prerequisites in reach without changing the card's combat rules. */

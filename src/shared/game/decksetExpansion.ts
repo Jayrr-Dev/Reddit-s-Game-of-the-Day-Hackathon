@@ -109,7 +109,7 @@ export function createDecksetExpansion(define: Define) {
     ratsBanquet: define('Rats\' Banquet', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 7, hits: 1, target: 'one' }, { kind: 'poison', amount: 4, target: 'one' }], { edge: 'sharp', costReductionPerKill: 1 }),
     slipskin: define('Slipskin', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 3, hits: 1, target: 'random' }, { kind: 'poison', amount: 2, target: 'all' }, { kind: 'draw', amount: 4 }], { edge: 'sharp' }),
     venomPockets: define('Venom Pockets', 'melee', 1, 'uncommon', [{ kind: 'damage', amount: 5, hits: 1, target: 'all' }, { kind: 'poison', amount: 2, target: 'all' }, { kind: 'backStep' }], { edge: 'sharp' }),
-    greenChoir: define('Green Choir', 'melee', 2, 'rare', [{ kind: 'damage', amount: 6, hits: 1, target: 'all' }, { kind: 'poison', amount: 1, target: 'one' }, { kind: 'energy', amount: 3 }], { edge: 'sharp' }),
+    greenChoir: define('Green Choir', 'melee', 2, 'rare', [{ kind: 'damage', amount: 6, hits: 2, target: 'all' }, { kind: 'poison', amount: 1, target: 'one' }], { edge: 'sharp' }),
     streetsOfFangs: define('Streets of Fangs', 'melee', 3, 'rare', [{ kind: 'poison', amount: 5, target: 'all' }, { kind: 'energy', amount: 2 }], { keywords: ['remove'], edge: 'sharp' }),
     venomLoom: define('Venom Loom', 'melee', 2, 'rare', [{ kind: 'damage', amount: 5, hits: 1, target: 'all' }, { kind: 'poison', amount: 3, target: 'all' }], { edge: 'sharp' }),
     nightMarketSpill: define('Night Market Spill', 'melee', 2, 'epic', [{ kind: 'poison', amount: 4, target: 'all' }, { kind: 'energy', amount: 1 }], { edge: 'sharp' }),

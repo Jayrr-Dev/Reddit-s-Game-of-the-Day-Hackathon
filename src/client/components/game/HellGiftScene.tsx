@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ComponentProps } from 'react';
 import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import type { HellArtifactId } from '../../../shared/game/hellArtifacts';
@@ -8,6 +8,7 @@ import { Button } from '../ui/Button';
 import { SpeechBubble } from '../ui/SpeechBubble';
 import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../ui/TypedSpeechText';
 import { HellGiftOffers } from './HellGiftOffers';
+import { insetBox, placeClear } from './hellGiftPlacement';
 import { SinLairMotion } from './SinLairMotion';
 import { SinRoomArt } from './SinRoomArt';
 import './conquestPrelude.css';
@@ -21,6 +22,7 @@ type GiftSceneProps = ComponentProps<typeof HellGiftOffers> & {
 /** The live opening and its Dev preview share the same stage and gift controls. */
 export function HellGiftScene({ host, sceneSeed, offers, standalone = false, themed, legendaryDrawTrade = false,
   selected, onSelect: setSelected, onAccept }: GiftSceneProps) {
+  const scene = useRef<HTMLElement>(null);
   const openingLine = hellOpeningLine(host.id, sceneSeed, host.line, standalone);
   const chosen = offers.find(offer => offer.id === selected);
   const sceneKey = host.id + ':' + sceneSeed;
@@ -46,7 +48,36 @@ export function HellGiftScene({ host, sceneSeed, offers, standalone = false, the
   const visibleSpeech = linger?.scene !== sceneKey || linger.beat === 0 ? openingLine : linger.beat === 1
     ? followUpLine
     : hellOpeningImpatientLine(host.id, sceneSeed);
-  return <section className="sin-prelude prelude-enter" aria-label="A meeting before revival"
+  useLayoutEffect(() => {
+    const room = scene.current;
+    const speech = room?.querySelector<HTMLElement>('.sin-opening-voice, .sin-speech-desktop');
+    const rewards = room?.querySelector<HTMLElement>('.sin-artifacts');
+    const label = room?.querySelector<HTMLElement>('.sin-host-name');
+    const sceneArt = speech?.closest<HTMLElement>('.sin-opening-layer') ?? room;
+    if (!room || !speech || !rewards || !sceneArt) return;
+    const reviewBar = room.closest('dialog')?.querySelector<HTMLElement>('.dev-event-review-bar');
+    const keepClear = [rewards, label, reviewBar].filter((node): node is HTMLElement => !!node);
+    const place = () => {
+      // Measure the unshifted CSS anchor, not the previously resolved position.
+      speech.style.translate = '';
+      const size = speech.getBoundingClientRect();
+      if (!size.width || !size.height) return;
+      const obstacles = keepClear.map(node => node.getBoundingClientRect())
+        .filter(box => box.width && box.height);
+      const { left, top } = placeClear(size, insetBox(sceneArt.getBoundingClientRect(), 8), obstacles, 10);
+      const dx = left - size.left;
+      const dy = top - size.top;
+      if (Math.abs(dx) > .5 || Math.abs(dy) > .5) speech.style.translate = `${dx}px ${dy}px`;
+    };
+    const observer = new ResizeObserver(place);
+    for (const node of new Set([room, sceneArt, speech, ...keepClear])) observer.observe(node);
+    place();
+    return () => {
+      observer.disconnect();
+      speech.style.translate = '';
+    };
+  }, [host.id, visibleSpeech]);
+  return <section ref={scene} className="sin-prelude prelude-enter" aria-label="A meeting before revival"
     data-opening-host={host.id} data-label-side="right" data-source-side={host.side} style={{ '--sin-lair': 'url("' + host.backdrop + '")', '--sin-focus': host.focus } as CSSProperties}>
     <div className="sin-prelude-content">
       {openingLairPlate(host.id)
@@ -58,6 +89,7 @@ export function HellGiftScene({ host, sceneSeed, offers, standalone = false, the
         {!openingLairPlate(host.id) && <SpeechBubble className="sin-line sin-speech-desktop" tail="left" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>}
       </div>
       {!openingLairPlate(host.id) && <SpeechBubble className="sin-speech-mobile" tail="right" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>}
+      {openingLairPlate(host.id) && <SpeechBubble className="sin-opening-fallback" tail="up-left" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>}
       <div className="sin-artifacts">
         <header><h2>Artifacts from Hell</h2><p>Take one in to the world</p></header>
         <HellGiftOffers legendaryDrawTrade={legendaryDrawTrade} offers={offers} themed={themed} standalone={standalone} selected={selected} onSelect={setSelected} />

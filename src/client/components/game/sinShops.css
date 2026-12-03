@@ -5,6 +5,17 @@
   background: var(--shop-floor); color: var(--color-ink);
 }
 .sin-shop-header { z-index: 1; margin: .75rem; pointer-events: none; }
+.sin-shop[data-merchant='forge'] .sin-smith-gold {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: .25rem;
+  color: #ffdc95;
+  font: 750 .95rem/1.2 var(--font-body);
+}
+.sin-shop[data-merchant='forge'] .sin-smith-gold .profile-gold-icon { width: 1.1em; height: 1.1em; }
+@container (width < 480px) {
+  .dev-event-preview > .sin-shop[data-merchant='forge'] > .sin-shop-header { margin-block-start: 3.25rem; }
+}
 .sin-shop .sin-room-art { --sin-layout-width: 60cqw; }
 .sin-shop .sin-room-art[data-sin-region] { --sin-layout-x: var(--sin-x); }
 .sin-shop .sin-room-art::before { display: none; }
@@ -125,7 +136,7 @@
 .sin-shop[data-readable-stock] .ring-counter-stock { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45rem; }
 .sin-shop[data-readable-stock] .ring-counter-item { width:auto; min-width:0; display:grid; justify-items:center; gap:.45rem; }
 .sin-shop[data-readable-stock] .ring-counter-item > .card-face { zoom:1.14; pointer-events:auto; }
-.sin-shop[data-readable-stock] .ring-counter-item > .ring-counter-price { width:min(90%,6.5rem); min-height:44px; }
+.sin-shop[data-readable-stock]:not([data-merchant="forge"]) .ring-counter-item > .ring-counter-price { width:min(90%,6.5rem); min-height:44px; }
 @media (max-width:480px) {
   .sin-shop[data-readable-stock] .ring-counter-shelf { inset:auto .55rem 6%; width:auto; }
   .sin-shop[data-readable-stock] .ring-counter-item > .card-face { zoom:.84; }

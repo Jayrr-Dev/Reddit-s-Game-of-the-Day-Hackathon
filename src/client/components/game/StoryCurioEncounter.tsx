@@ -13,8 +13,9 @@ import cathedral from '../../assets/terrain/cathedral-nave.webp';
 import ruins from '../../assets/terrain/ancient-ruins.webp';
 import dunes from '../../assets/terrain/dune-sea.webp';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
-import { EventGainOverlay, EventSealSound } from './EventGainOverlay';
-import { GoldCoins } from './profileParts';
+import { EventSealSound } from './EventGainOverlay';
+import { GoldAmount } from './GoldAmount';
+import { CardView } from './CardView';
 import { worldCurseFor } from '../../../shared/game/worldCurses';
 import { WorldCurseEffects, WorldSeal } from './menu/WorldCurseShowcase';
 import './shinigamiEncounter.css';
@@ -22,6 +23,13 @@ import './storyCurio.css';
 import { eventIllustration } from './menu/eventIllustrations';
 
 const terrainArt: Record<StoryCurio['art'], string> = { snow, forest, highlands, roadside, starfall, summit, cathedral, ruins, dunes };
+const CURIO_DEPARTURE: Record<StoryCurio['art'], string> = {
+  snow: 'Follow your tracks back.', forest: 'Slip back beneath the trees.',
+  highlands: 'Leave the heat behind.', roadside: 'Take the road again.',
+  starfall: 'Follow the starlight back.', summit: 'Turn back into the wind.',
+  cathedral: 'Leave the echoes behind.', ruins: 'Step out of the rubble.',
+  dunes: 'Walk on before the wind rises.',
+};
 type Choice = Extract<RunAction, { type: 'storyCurioChoice' }>['choice'];
 
 /** Dev sees the same presentation and real reducer, but never touches a saved run. */
@@ -44,34 +52,35 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const result = scene.result;
   const choices = storyCurioChoices(event, run.conquestVersion ?? 0);
   const curse = worldCurseFor(result?.curse);
+  const blessedFights = run.shrineBlessedFights ?? 0;
   const act = (choice: Choice) => onAction({ type: 'storyCurioChoice', choice });
-  return <EncounterScene title={event.title} kicker={event.rarity} fullBleed plainHeading
+  return <EncounterScene title={event.title} kicker={event.rarity} fullBleed plainHeading choiceLayout="stack"
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}/>}
-    offerCard={result?.card}
-    description={!result && <p>{event.description}</p>}
-    narration={result && choices[result.choice]?.outcome}
-    result={result && (curse || result.gold !== 0 || result.hp !== 0 || result.blessed) ? <div className="story-curio-reveal">
-      {curse && <div className="shinigami-curse-reveal">
-        <EventSealSound key={curse.id} kind="curse"/>
-        <WorldSeal curse={curse}/><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
-      </div>}
-      {(result.gold !== 0 || result.hp !== 0 || result.blessed) && <span className="flex items-center justify-center gap-3">
-        {result.gold !== 0 && <span className="flex items-center gap-1"><GoldCoins/>{result.gold > 0 ? '+' : ''}{result.gold}</span>}
-        {result.hp !== 0 && <span className={result.hp > 0 ? 'encounter-readout-heal' : 'text-hp'}>{result.hp > 0 ? '+' : ''}{result.hp} HP</span>}
-        {result.blessed && <span className="encounter-readout-damage">+{SHRINE_DAMAGE_BONUS}% Damage</span>}
-      </span>}
-    </div> : undefined}>
-    {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
-    {result && result.hp < 0 && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
-    {result?.blessed && <EventGainOverlay kind="damage" amount={SHRINE_DAMAGE_BONUS}/>}
-    <div className="story-curio-options" data-pact={choices.length === 3 || undefined}>
-      {result ? <EncounterChoice label="Continue" onClick={() => act('continue')}/> : <>
-        {([0, 1, 2] as const).flatMap(index => {
-          const option = choices[index];
-          return option ? [<EncounterChoice key={option.label} label={option.label} detail={storyCurioChoiceDetail(option)} disabled={!canChooseStoryCurio(run, option)} onClick={() => act(index)}/>] : [];
-        })}
-        <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
-      </>}
-    </div>
+    description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
+      <span>{result ? choices[result.choice]?.outcome : event.description}
+        {result && result.gold > 0 && <> You gain <em><GoldAmount amount={result.gold}/></em>.</>}
+        {result && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
+        {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
+        {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
+        {result?.blessed && <> You deal <em className="encounter-readout-damage">{SHRINE_DAMAGE_BONUS}% more damage</em>{blessedFights > 0 ? ' for '+blessedFights+' '+(blessedFights === 1 ? 'battle' : 'battles') : ''}.</>}
+      </span>
+    </p>}
+    result={curse && <div className="story-curio-reveal shinigami-curse-reveal">
+      <EventSealSound key={curse.id} kind="curse"/>
+      <WorldSeal curse={curse}/><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
+    </div>}>
+    {result && result.hp > 0 && <EventSealSound kind="heal"/>}
+    {result && result.hp < 0 && !curse && <EventSealSound kind="hurt"/>}
+    {result?.blessed && <EventSealSound kind="damage"/>}
+    {result?.card && <div className="encounter-reward-card" role="group" aria-label="Card gained">
+      <CardView cardId={result.card} size="offer" isPreview/>
+    </div>}
+    {result ? <EncounterChoice label="Continue" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> : <>
+      {([0, 1, 2] as const).flatMap(index => {
+        const option = choices[index];
+        return option ? [<EncounterChoice key={option.label} label={option.label} detail={storyCurioChoiceDetail(option)} disabled={!canChooseStoryCurio(run, option)} onClick={() => act(index)}/>] : [];
+      })}
+      <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
+    </>}
   </EncounterScene>;
 }

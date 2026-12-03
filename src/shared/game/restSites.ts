@@ -18,6 +18,8 @@ export const CAMPFIRE_HEAL_PERCENT = 33;
 export const CAMPFIRE_FLAVOR = 'Embers glow beneath the ash.';
 export const CAMPFIRE_EXPLORE_FLAVOR = 'Listen past the edge of the firelight.';
 export const INN_HEAL_PERCENT = 50;
+export const INN_ARRIVAL_FLAVOR = 'A fire burns inside the wayside inn. You disguise yourself to avoid recognition.';
+export const INN_RESTED_FLAVOR = 'You wake to a low fire. The ache has eased, and for once you feel ready for the road.';
 export const INN_OPTION_DETAILS = {
   explore: 'Follow the low voices past the hearth.',
   drink: 'Listen for rumors at the bar.',

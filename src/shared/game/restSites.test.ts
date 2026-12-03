@@ -256,3 +256,18 @@ void test('the inn counts once, or a village offers a campfire after the patrol 
   const alreadyRested = { ...bypassed, area: { ...bypassed.area!, restRoom: prepared.area!.restRoom! } };
   assert.equal(restCamp(alreadyRested), alreadyRested);
 });
+
+void test('finishing the inn stash commits the selected copy and exits in one replayable action', () => {
+  const inn = restInn();
+  const action = { type: 'restSite', choice: 'stash', indices: [1], finishVisit: true } as const;
+  const saved = { ...action, indices: [...action.indices] };
+  assert.equal(isRunAction(saved), true);
+  assert.equal(isRunAction({ ...saved, finishVisit: false }), false);
+  assert.equal(isRunAction({ type: 'restSite', choice: 'rest', finishVisit: true }), false);
+  const after = runReducer(inn, saved);
+  assert.equal(after.phase.kind, 'area-camp');
+  assert.equal(after.deck.length, inn.deck.length - 1);
+  assert.equal(after.restStash?.[0]?.id, inn.deck[1]);
+  assert.equal(runReducer(inn, { ...saved, indices: [] }), inn);
+  assert.equal(runReducer(inn, { type: 'restSite', choice: 'stash', indices: [1] }).phase.kind, 'rest-site');
+});

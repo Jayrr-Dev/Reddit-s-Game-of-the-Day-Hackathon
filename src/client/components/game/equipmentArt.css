@@ -1,4 +1,4 @@
-/* High-rarity rings catch the light on pointer inspection or keyboard focus. */
+/* Keep the vector silhouette sharp while rare metals catch the light. The shop frame supplies the rarity glow. */
 @media (prefers-reduced-motion: no-preference) {
   :is(li, button, [role="button"]):is(:hover, :focus-within) [data-ring-rarity="rare"],
   [data-ring-rarity="rare"]:hover {
@@ -21,5 +21,5 @@
 }
 @keyframes equipment-ring-sheen {
   0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.22) drop-shadow(0 0 var(--ring-glow-radius) var(--ring-glow)); }
+  50% { filter: brightness(1.10) contrast(1.06); }
 }

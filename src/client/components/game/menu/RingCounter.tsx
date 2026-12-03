@@ -1,3 +1,4 @@
+import { playAcquisitionSound } from '../../../lib/acquisitionAudio';
 import '../../ui/fantasyFrame.css';
 import { FantasyOrnament } from '../../ui/FantasyOrnament';
 import { JewelryInfo } from '../JewelryInfo';
@@ -115,6 +116,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
         if (result.reward) questAfterReward.current = newQuest;
         else onQuestOffered(newQuest);
       } else if (result.status === 'bought' && !result.reward) onSale(offer);
+      if (result.status === 'bought' && offer && offer.slot !== 'box' && !result.reward) playAcquisitionSound(offer.rarity);
       if (result.reward) { revealing = true; setReward(result.reward); }
       setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Album.' : result.reward ? expectedFree ? 'Daily opening claimed.' : 'Opening paid.' : offer?.slot === 'world' ? 'Added to Inventory.' : 'Bought. Equip it in Profile.') :
         result.status === 'owned' ? 'This offer is no longer available.' :
@@ -209,7 +211,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
         setAppleReward({ id: result.cardId, stage: questStage, practice: false });
       }
       revealing = true;
-      playSound('reward');
+      if (!testing) playAcquisitionSound('Legendary');
     } catch {
       setNote('Could not hand in the Apples. Check your Inventory.');
       setRetry(value => value + 1);

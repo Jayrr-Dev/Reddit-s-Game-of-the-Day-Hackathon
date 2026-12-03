@@ -32,7 +32,7 @@ export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onActio
     ...(area.approach !== undefined && { approach: area.approach }),
     visited: areaVisitedRooms(explored, phase.visited),
     travelledRooms: area.travelledRooms,
-    onVisit: room => onAction({ type: 'areaCamp', choice: 'explore', room, chooseReward:true, eventLibrary:true, shopMap:true, worldStock:true, curatedEvents:true, manualCurio:true }),
+    onVisit: room => onAction({ type: 'areaCamp', choice: 'explore', room, chooseReward:true, eventLibrary:true, shopMap:true, worldStock:true, curatedEvents:true, manualCurio:true, currentShopStock:true, discountLimitedUses:true }),
   }} roomEvent={event} roomCard={roomCard} onRoomCardChoice={take => onAction({type:'roomReward',take})} passage={{ label: continuing, kind: area.battle + 1 < area.battles.length ? 'next' : 'exit',
     onProceed: () => onAction({ type: 'areaCamp', choice: 'continue', shopMap:true }) }} branchSeed={{ dailyKey: run.dailyKey, stop: run.stop, attempt: run.attempt, version: area.branchRules ?? run.conquestVersion }} currentRoom={areaVisitedRooms(explored, phase.visited).at(-1)}>
     {run.localMaps && !area.branchRules && (run.conquestVersion ?? 0) < 7 && <small className="local-area-fork-hint">

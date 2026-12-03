@@ -139,10 +139,11 @@ void test('new markets reroll hourly and after a boss without admitting Imbues t
     const offer = shopOffers(stock, true).find(item => item.slot === 'card');
     if (!offer || offer.slot !== 'card') continue;
     kinds.add(getCard(offer.cardId).type);
-    const buy = quoteShopPurchase(200, readShopWallet(), offer, stock, 'entropy');
+    assert.equal(offer.rarity === 'Legendary' ? 350 : offer.rarity === 'Epic' ? 250 : 85, offer.price);
+    const buy = quoteShopPurchase(500, readShopWallet(), offer, stock, 'entropy');
     if (buy.status !== 'buy') throw new Error('Expected shop card');
     const bought = readShopWallet(JSON.stringify(buy.next));
-    assert.equal(shopGoldBalance(200, bought), 200 - offer.price);
+    assert.equal(shopGoldBalance(500, bought), 500 - offer.price);
     assert.deepEqual(openedShopBoxes(stock, bought), []);
     assert.equal(selectCarryCards(bought, ['shop:' + stock])?.[0], offer.cardId);
   }

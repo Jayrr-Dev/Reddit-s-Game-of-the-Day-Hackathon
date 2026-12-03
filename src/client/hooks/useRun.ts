@@ -1,3 +1,5 @@
+import { gainedRunCollectible } from '../lib/acquisition';
+import { useAcquisitionCue } from './useAcquisitionCue';
 import { CLASS_SPOILS_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { useCallback, useEffect, useReducer } from 'react';
 import { localBuild } from '../lib/playerBuild';
@@ -27,7 +29,8 @@ const browserStore = (accountId?: string) => {
 
 type RunEvent =
   { type: 'act'; action: RunAction } | { type: 'restart'; state: LoggedRun } | { type: 'resumeView'; state: LoggedRun };
-const loggedRunReducer = (state: LoggedRun, event: RunEvent): LoggedRun => {
+type AudibleRun = LoggedRun & { acquisitionCue?: object };
+const loggedRunReducer = (state: AudibleRun, event: RunEvent): AudibleRun => {
   if (event.type === 'restart') return event.state;
   if (event.type === 'resumeView') {
     const next = event.state;
@@ -39,13 +42,15 @@ const loggedRunReducer = (state: LoggedRun, event: RunEvent): LoggedRun => {
   const run = runReducer(state.run, event.action);
   return run === state.run
     ? state
-    : { ...state, run, actions: [...state.actions, event.action] };
+    : { ...state, run, actions: [...state.actions, event.action],
+      ...(gainedRunCollectible(state.run, run, event.action) && { acquisitionCue: {} }) };
 };
 
 export const useRun = (dailyKey: string, accountId?: string, localMaps = false) => {
-  const [state, send] = useReducer(loggedRunReducer, dailyKey, (day) =>
+  const [state, send] = useReducer(loggedRunReducer, dailyKey, (day): AudibleRun =>
     restoreLoggedRun(day, browserStore(accountId), localMaps)
   );
+  useAcquisitionCue(state.acquisitionCue);
   useEffect(() => saveLoggedRun(state, browserStore(accountId)), [state, accountId]);
   useEffect(() => {
     // Reddit can recreate the view. On return, take any actions played in the larger view.

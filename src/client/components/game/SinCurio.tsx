@@ -32,9 +32,9 @@ function ImbueBoxChoice({ run, cardId, onAction }: { run: RunState; cardId: Card
         </button></li>;
       })}
     </ul>
-    <EncounterChoice label="Apply Imbue" disabled={selected === undefined || !targets.includes(selected)}
+    <EncounterChoice label="Apply Imbue" detail="Press the mark into the card." disabled={selected === undefined || !targets.includes(selected)}
       onClick={() => selected !== undefined && onAction({ type: 'applyImbueBox', index: selected })} />
-    <EncounterChoice label="Leave without applying" onClick={() => onAction({ type: 'sinCurioExit' })} />
+    <EncounterChoice label="Leave without applying" detail="Leave the mark untouched." onClick={() => onAction({ type: 'sinCurioExit' })} />
   </>;
 }
 
@@ -55,7 +55,7 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   const merchant = smith ? 'sloth' : sinMerchant(phase.sin);
   const leave = () => onAction({ type: 'sinCurioExit' });
   if (!merchant) return <EncounterScene title={scene.name} kicker="Sin curio" art={<SinRoomArt sin={phase.sin}/>}>
-    <EncounterChoice label="Leave" onClick={leave}/>
+    <EncounterChoice label="Leave" detail="Take the road again." onClick={leave}/>
   </EncounterScene>;
   const roaming = !smith && merchant === 'sloth';
   return <SinShop merchant={merchant}

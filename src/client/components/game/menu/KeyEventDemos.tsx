@@ -1,4 +1,6 @@
+import { EventOptionIcon } from '../EventOptionIcon';
 import { useState } from 'react';
+import { EventActionCopy } from '../EncounterScene';
 import { EventRuleText } from '../EventRuleText';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 import gildedVault from '../../../assets/terrain/boss/secret/gilded-vault.webp';
@@ -38,11 +40,11 @@ export function MysteriousKeyDemo({ onClose }: DemoProps) {
     <div className="event-prototype-actions">
       {stage === 'find' && <button type="button" onClick={() => {
         setIndex(Math.floor(Math.random() * bossKeys.length)); setStage('carry');
-      }}>Take the key</button>}
-      {stage === 'carry' && <button type="button" onClick={() => setStage('lock')}>Continue down the road</button>}
-      {stage === 'lock' && <button type="button" onClick={() => setStage('opened')}>Try the key</button>}
+      }}><EventActionCopy title="Take the key" detail="Pick it out of the dust."/></button>}
+      {stage === 'carry' && <button type="button" onClick={() => setStage('lock')}><EventActionCopy title="Continue down the road" detail="Keep the cold brass close."/></button>}
+      {stage === 'lock' && <button type="button" onClick={() => setStage('opened')}><EventActionCopy title="Try the key" detail="Turn it slowly in the lock."/></button>}
       {stage !== 'find' && <button type="button" onClick={() => { setIndex(undefined); setStage('find'); }}>Reset demo</button>}
-      <button type="button" onClick={onClose}>Leave</button>
+      <button type="button" className="inline-flex items-center justify-center gap-1 [&>svg]:size-5" onClick={onClose}><EventOptionIcon label="Leave"/><EventActionCopy title="Leave" detail="Leave the lock to its silence."/></button>
     </div>
   </section>;
 }
@@ -105,10 +107,10 @@ export function HexVaultKeyDemo({ onClose }: DemoProps) {
     <div className="event-prototype-actions">
       {stage === 'key' && <button type="button" onClick={() => {
         setDoor(Math.floor(Math.random() * curios.length)); setStage('curio');
-      }}>Pocket the key</button>}
-      {stage === 'door' && <button type="button" onClick={() => setStage('vault')}>Try the key</button>}
+      }}><EventActionCopy title="Pocket the key" detail="Close your hand around it."/></button>}
+      {stage === 'door' && <button type="button" onClick={() => setStage('vault')}><EventActionCopy title="Try the key" detail="Turn it slowly in the lock."/></button>}
       {stage !== 'key' && <button type="button" onClick={reset}>Reset demo</button>}
-      <button type="button" onClick={onClose}>Leave</button>
+      <button type="button" className="inline-flex items-center justify-center gap-1 [&>svg]:size-5" onClick={onClose}><EventOptionIcon label="Leave"/><EventActionCopy title="Leave" detail="Leave the lock to its silence."/></button>
     </div>
   </section>;
 }

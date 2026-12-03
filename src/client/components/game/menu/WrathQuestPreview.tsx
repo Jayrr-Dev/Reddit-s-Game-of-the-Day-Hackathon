@@ -58,33 +58,34 @@ export function WrathQuestPreview({ onClose, review }: { onClose: () => void; re
           : stage.step === 'offer' ? 'Accept quest'
             : stage.step === 'objective' ? 'Return to the stranger'
               : 'Claim ' + getCard(redTrail.card).name}
+          detail={stage.step === 'locked' ? 'Sit where the firelight fades.' : stage.step === 'offer' ? 'Give him your word.' : stage.step === 'objective' ? 'Follow the road back to him.' : 'Take what he holds out.'}
           onClick={advanceQuest} />
-        <EncounterChoice label="Leave" onClick={onClose} />
+        <EncounterChoice label="Leave" detail="Leave the old fire behind." onClick={onClose} />
       </EncounterScene>}
       {stage.kind === 'key' && <EncounterScene title={redTrail.title} kicker="Quest complete"
         art={<SinRoomArt sin="wrath" />}
         description={<EncounterDialogue text={WRATH_DIALOGUE.key}/>}
         result={getCard(redTrail.card).name + ' and an unmarked key received in preview.'}>
-        <EncounterChoice label="Continue" onClick={() => setStage({ kind: 'gate' })} />
-        <EncounterChoice label="Leave" onClick={onClose} />
+        <EncounterChoice label="Continue" detail="Step away from the fire." onClick={() => setStage({ kind: 'gate' })} />
+        <EncounterChoice label="Leave" detail="Leave the old fire behind." onClick={onClose} />
       </EncounterScene>}
       {stage.kind === 'gate' && <EncounterScene title={WRATH_VISIT.name}
         art={<EncounterImage src={fallenCity} />}
         description={<p>{WRATH_DIALOGUE.gate}</p>}>
-        <EncounterChoice label="Try the key" onClick={() => setStage({ kind: 'challenge' })} />
-        <EncounterChoice label="Leave" onClick={onClose} />
+        <EncounterChoice label="Try the key" detail="Turn it slowly in the lock." onClick={() => setStage({ kind: 'challenge' })} />
+        <EncounterChoice label="Leave" detail="Leave the old fire behind." onClick={onClose} />
       </EncounterScene>}
       {stage.kind === 'challenge' && <EncounterScene title={ashesToAshes.title} kicker="Previous Lord of Wrath"
         art={<SinRoomArt sin="wrath" />}
         description={<EncounterDialogue text={ashesToAshes.offer}/>}>
-        <EncounterChoice label="Accept the challenge" onClick={() => setStage({ kind: 'fight' })} />
-        <EncounterChoice label="Leave" onClick={onClose} />
+        <EncounterChoice label="Accept the challenge" detail="Stand your ground." onClick={() => setStage({ kind: 'fight' })} />
+        <EncounterChoice label="Leave" detail="Leave the old fire behind." onClick={onClose} />
       </EncounterScene>}
       {stage.kind === 'prize' && <EncounterScene title={ashesToAshes.title} kicker="Victory"
         art={<EncounterImage src={fallenCity} />} offerCard={ashesToAshes.card}
         description={<EncounterDialogue text={ashesToAshes.turnIn}/>}
         result={getCard(ashesToAshes.card).name + ' earned in preview.'}>
-        <EncounterChoice label="Continue" onClick={onClose} />
+        <EncounterChoice label="Continue" detail="Walk out of the ashes." onClick={onClose} />
       </EncounterScene>}
     </>}
   </dialog>;

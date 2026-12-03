@@ -12,7 +12,9 @@ import shopHearth from '../assets/audio/ambience-metatron-shop.ogg';
 import water from '../assets/audio/ambience-water.ogg';
 import highland from '../assets/audio/ambience-highland.ogg';
 import fire from '../assets/audio/ambience-fire-soft.ogg';
-import waysideInnScore from '../assets/audio/score-wayside-inn.ogg';
+import forgeFire from '../assets/audio/eleven-ambience/gar-fireforge-fire.ogg';
+import waysideInnScore from '../assets/audio/eleven-ambience/wayside-inn-score.ogg';
+import waysideInnCrowd from '../assets/audio/eleven-ambience/wayside-inn-crowd.ogg';
 import wander from '../assets/audio/score-wander.ogg';
 import home from '../assets/audio/score-home.ogg';
 import gatewayOfSouls from '../assets/audio/score-gateway-of-souls.ogg';
@@ -50,10 +52,13 @@ export type MapAudioOptions = {
   alternateBattle?: boolean;
   respiteActive?: boolean;
   musicOverride?: string | undefined;
+  ambienceOverride?: string | undefined;
   /** Retains the score across views of the same multi-wave battle. */
   musicContinuity?: BattleMusicContinuity | undefined;
   musicVolume: number;
   sfxVolume: number;
+  /** Let scene layers trail briefly into the next screen instead of cutting off. */
+  fadeOnExit?: boolean;
   raptureSealActive?: boolean;
   whiteoutActive?: boolean;
 };
@@ -70,7 +75,7 @@ const bossAmbiences: Record<BossArenaAmbience, string> = { stone, highland, civi
 const scenes: Record<string, readonly [ambience: string, score: string]> = {
   Home: [wild, home],
   'Gateway of Souls': [shopHearth, gatewayOfSouls],
-  'Wayside Inn': [fire, waysideInnScore],
+  'Wayside Inn': [waysideInnCrowd, waysideInnScore],
   'Village Green': [wild, villageGreenScore],
   "King’s Road": [highland, kingsRoadScore],
   Monastery: [stone, monasteryScore],
@@ -104,6 +109,14 @@ const scenes: Record<string, readonly [ambience: string, score: string]> = {
   "Desert Palace": [civic, royalCourtScore],
 } satisfies Record<(typeof MAP_NAMES)[number] | "Home" | "Gateway of Souls" | "Wayside Inn", readonly [ambience: string, score: string]>;
 
+const generatedExplorationTracks = import.meta.glob<string>('../assets/audio/eleven-ambience/map-*.ogg', {
+  eager: true, query: '?url', import: 'default',
+});
+function explorationTrackOf(mapId: string): string | undefined {
+  const slug = mapId.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-');
+  return generatedExplorationTracks['../assets/audio/eleven-ambience/map-' + slug + '.ogg'];
+}
+
 // --- SOUND LIBRARY: MUSIC AND AMBIENCE ---
 /** One named loop the Sounds tab can preview. */
 export type AudioTrack = { name: string; url: string };
@@ -111,13 +124,17 @@ export type AudioTrack = { name: string; url: string };
 /** Every music loop the game plays, scene themes first, battle and boss last. */
 export const MUSIC_TRACKS: readonly AudioTrack[] = [
   ...Object.entries(scenes).map(([name, [, url]]) => ({ name, url })),
+  ...Object.keys(scenes).flatMap(name => {
+    const url = explorationTrackOf(name);
+    return url ? [{ name: name + ' (exploration)', url }] : [];
+  }),
   { name: 'Wandering', url: wander },
   { name: 'Battle (orchestral)', url: battleOrchestral },
   { name: 'Boss: Army of Minotaur', url: boss },
 ];
 
 /** Every ambience bed, one row per sound file. */
-export const AMBIENCE_TRACKS: readonly AudioTrack[] = Object.entries({ wild, civic, stone, water, highland, fire, 'shop hearth': shopHearth })
+export const AMBIENCE_TRACKS: readonly AudioTrack[] = Object.entries({ 'Wayside Inn crowd': waysideInnCrowd, 'Gar Fireforge fire': forgeFire, wild, civic, stone, water, highland, fire, 'shop hearth': shopHearth })
   .map(([name, url]) => ({ name: name[0]?.toUpperCase() + name.slice(1), url }));
 
 type Playing = { url: string; source: AudioBufferSourceNode; gain: GainNode; targetLevel: number };
@@ -259,6 +276,14 @@ export function useAtlasAmbience(mapId: string, active = true) {
   useMapAudio({ mapId, active, bossActive: false, musicVolume: 0, sfxVolume: sfxVolume / 100 });
 }
 
+/** Newly scored areas use a quiet music bed; old maps retain their existing ambience. */
+export function useLocalAreaAudio(mapId: string, active = true) {
+  const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
+  const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
+  const musicOverride = explorationTrackOf(mapId);
+  useMapAudio({ mapId, active, bossActive: false, musicOverride, musicVolume: musicOverride ? musicVolume * .8 / 100 : 0, sfxVolume: sfxVolume / 100 });
+}
+
 /** Rest-site layers use the player's separate Music and SFX sliders. */
 export function useWaysideInnAudio(active: boolean) {
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
@@ -266,9 +291,21 @@ export function useWaysideInnAudio(active: boolean) {
   useMapAudio({ mapId: 'Wayside Inn', active, bossActive: false, musicVolume: musicVolume / 100, sfxVolume: sfxVolume * .72 / 100 });
 }
 
+/** One quiet mix across the blacksmith's entrance, wares, and imbue screens. */
+export function useBlacksmithForgeAudio(active: boolean) {
+  const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
+  const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
+  useMapAudio({
+    mapId: 'Dwarf Forge Hall', active, bossActive: false,
+    musicOverride: explorationTrackOf('Dwarf Forge Hall'), ambienceOverride: forgeFire,
+    musicVolume: musicVolume * 0.72 / 100, sfxVolume: sfxVolume * 0.68 / 100,
+    fadeOnExit: true,
+  });
+}
+
 export function useMapAudio(options: MapAudioOptions) {
-  const musicContinuity = options.musicContinuity;
-  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, respiteActive = false, musicOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false } = options;
+  const { musicContinuity, fadeOnExit } = options;
+  const { mapId, active, bossActive, bossAmbience, alternateBattle = false, respiteActive = false, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive = false, whiteoutActive = false } = options;
   const latest = useRef(options);
   const layers = useRef<{ ambience: Layer; music: Layer; seal: Layer; blizzard: Layer }>({
     ambience: { fading: new Set() }, music: { fading: new Set() }, seal: { fading: new Set() }, blizzard: { fading: new Set() },
@@ -295,7 +332,7 @@ export function useMapAudio(options: MapAudioOptions) {
     const sync = () => {
       const opts = latest.current;
       const [mapAmbience, mapScore] = scenes[opts.mapId] ?? [wild, wander];
-      const ambienceUrl = opts.bossAmbience ? bossAmbiences[opts.bossAmbience] : mapAmbience;
+      const ambienceUrl = opts.bossAmbience ? bossAmbiences[opts.bossAmbience] : opts.ambienceOverride ?? mapAmbience;
       syncLayer(ambience, ambienceUrl, level('ambience'), () => level('ambience'));
       // Every boss shares the original boss theme (Army of Minotaur).
       const battleScore = opts.bossActive ? boss : opts.musicOverride ?? (opts.alternateBattle ? battleOrchestral : mapScore);
@@ -314,8 +351,18 @@ export function useMapAudio(options: MapAudioOptions) {
       document.removeEventListener('visibilitychange', sync);
       gestureListeners.delete(sync);
       syncRef.current = () => {};
-      stop(ambience);
-      if (!musicContinuity) stop(music);
+      const release = (layer: Layer) => {
+        const playing = layer.playing;
+        if (!fadeOnExit || !context || document.hidden || !playing) {
+          stop(layer);
+          return;
+        }
+        layer.playing = undefined;
+        layer.pending = undefined;
+        fadeOut(layer, context, playing, 0.32, 0.08);
+      };
+      release(ambience);
+      if (!musicContinuity) release(music);
       else queueMicrotask(() => {
         // Passive unmount and mount share one commit. Only a true exit still owns this lease.
         if (musicLeases.get(musicContinuity)?.owner !== owner) return;
@@ -325,10 +372,10 @@ export function useMapAudio(options: MapAudioOptions) {
       stop(seal);
       stop(blizzard);
     };
-  }, [musicContinuity]);
+  }, [musicContinuity, fadeOnExit]);
 
   useEffect(() => {
-    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive };
+    latest.current = { mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive };
     syncRef.current();
-  }, [mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive]);
+  }, [mapId, active, bossActive, bossAmbience, alternateBattle, respiteActive, musicOverride, ambienceOverride, musicVolume, sfxVolume, raptureSealActive, whiteoutActive]);
 }

@@ -1,7 +1,7 @@
 import { getItem, HEX_BOX, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, TOME_STOCK_CHANCE, TOME_STOCK_PRICE } from './items.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { FATEWEAVER, implementedEquipment, type ProductionEquipmentId } from './equipmentCatalog.ts';
-import { shopCardRarity, type RingRarity } from './ringShop.ts';
+import { cardShopPrice, shopCardRarity, type RingRarity } from './ringShop.ts';
 import { nextInt, pickOne, pickWeighted, type RngState } from './rng.ts';
 
 export const SIN_CURIO_SCENES = ['greed', 'sloth', 'envy', 'lust', 'pride', 'gluttony', 'wrath'] as const;
@@ -59,6 +59,10 @@ const PREMIUM = [{ item: 'Rare', weight: 45 }, { item: 'Epic', weight: 40 }, { i
 const SLOTH = [...STANDARD, ...PREMIUM.slice(1).map(({ item, weight }) => ({ item, weight: weight / 5 }))];
 const playable = ALL_CARD_IDS.filter(id => isCardInPlay(id) && !getCard(id).trainingOnly && getCard(id).rarity !== 'basic');
 export const BLACKSMITH_BOX_PRICE = 75;
+export const CHAOS_SMITH_PRICE = 150;
+export const BLACKSMITH_VISIBLE_SLOTS = 6;
+export const currentStoryStockPrices = (offers: SinCurioOffer[], discountLimitedUses = false) => offers.map(offer =>
+  offer.kind === 'card' && !offer.mystery ? { ...offer, price: cardShopPrice(offer.rarity, offer.price, discountLimitedUses ? offer.id : undefined) } : offer);
 export const BLACKSMITH_IMBUES = playable.filter(id => getCard(id).type === 'imbue');
 export type BlacksmithPath = 'cards' | 'forge';
 export const BLACKSMITH_BOX_NAME = 'Imbue Box';
@@ -72,7 +76,7 @@ function stockTome(offers: SinCurioOffer[], seed: RngState, guaranteed = false) 
 }
 
 /** The Blacksmith stocks Imbues and occasionally a Tome. */
-export function rollBlacksmithStock(seed: RngState, compatible: (id: CardId) => boolean = () => true, tomes = false): SinCurioOffer[] {
+export function rollBlacksmithStock(seed: RngState, compatible: (id: CardId) => boolean = () => true, tomes = false, expanded = true): SinCurioOffer[] {
   const pool = [...BLACKSMITH_IMBUES];
   const eligible = pool.filter(compatible);
   const boxTiers = SLOTH.filter(tier => eligible.some(card => shopCardRarity(card) === tier.item));
@@ -80,8 +84,8 @@ export function rollBlacksmithStock(seed: RngState, compatible: (id: CardId) => 
   const box = eligible.length ? pickOne(boxSeed, boxRarity ? eligible.filter(card => shopCardRarity(card) === boxRarity) : eligible)[0] : undefined;
   if (box) pool.splice(pool.indexOf(box), 1);
   const offers: SinCurioOffer[] = [];
-  for (let i = 0; i < 4 && pool.length; i++) {
-    const valid = STANDARD.filter(tier => pool.some(id => shopCardRarity(id) === tier.item));
+  for (let i = 0; i < (expanded ? BLACKSMITH_VISIBLE_SLOTS : 4) && pool.length; i++) {
+    const valid = (expanded ? SLOTH : STANDARD).filter(tier => pool.some(id => shopCardRarity(id) === tier.item));
     const [rarity, next] = valid.length ? pickWeighted(seed, valid) : [undefined, seed] as const;
     const [id, after] = pickOne(next, rarity ? pool.filter(card => shopCardRarity(card) === rarity) : pool);
     seed = after;
@@ -91,7 +95,7 @@ export function rollBlacksmithStock(seed: RngState, compatible: (id: CardId) => 
   }
   if (box) offers.push({ kind: 'card', id: box, name: BLACKSMITH_BOX_NAME, rarity: shopCardRarity(box), price: BLACKSMITH_BOX_PRICE, mystery: true });
   if (tomes) stockTome(offers, seed);
-  return offers;
+  return expanded ? currentStoryStockPrices(offers) : offers;
 }
 
 /** Retained to replay older runs that recorded Sloth at a forge. */

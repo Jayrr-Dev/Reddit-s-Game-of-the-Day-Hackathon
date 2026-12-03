@@ -48,7 +48,7 @@ export const SoundLibrary = ({ renderHeading }: { renderHeading: (label: string)
         <div key={section.label} className="contents">
           {renderHeading(section.label + ' (' + section.tracks.length + ')')}
           {section.tracks.map((track) => (
-            <SoundRow key={track.url} track={track} channel={section.channel} preview={preview} />
+            <SoundRow key={track.name + ":" + track.url} track={track} channel={section.channel} preview={preview} />
           ))}
         </div>
       ))}

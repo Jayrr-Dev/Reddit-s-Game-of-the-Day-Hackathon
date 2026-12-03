@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+test('backdrop dry run preserves bytes; install refreshes only its placeholder', async (t) => {
+  const fixture = await mkdtemp(path.join(root, '.backdrop-test-'));
+  t.after(() => rm(fixture, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 }));
+  const terrain = path.join(fixture, 'src/client/assets/terrain');
+  const lib = path.join(fixture, 'src/client/lib');
+  await Promise.all([mkdir(terrain, { recursive: true }), mkdir(lib, { recursive: true }), mkdir(path.join(fixture, 'scripts'))]);
+  for (const name of ['replace-backdrop.mjs', 'generate-image-placeholders.mjs']) {
+    await copyFile(path.join(root, 'scripts', name), path.join(fixture, 'scripts', name));
+  }
+  const active = path.join(terrain, 'wayside-inn-backdrop.webp');
+  const other = path.join(terrain, 'gar-fireforge-backdrop.webp');
+  const registry = path.join(lib, 'imagePlaceholders.generated.ts');
+  const source = path.join(fixture, 'approved.png');
+  const paint = (width, height, background) => sharp({ create: { width, height, background, channels: 3 } });
+  await paint(960, 540, '#774400').webp().toFile(active);
+  await copyFile(active, other);
+  await paint(1920, 1080, '#ff9911').png().toFile(source);
+  const run = (script, ...args) => spawnSync(process.execPath, [script, ...args], { cwd: fixture, encoding: 'utf8' });
+  let result = run('scripts/generate-image-placeholders.mjs');
+  assert.equal(result.status, 0, result.stderr);
+  const [original, originalSource, originalRegistry, otherAsset] = await Promise.all([readFile(active), readFile(source), readFile(registry,'utf8'), readFile(other)]);
+  const replace = (...args) => run('scripts/replace-backdrop.mjs', ...args);
+  result = replace('inn', source, '--dry-run');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(await readFile(active), original);
+  assert.equal(await readFile(registry,'utf8'), originalRegistry);
+  assert.notEqual(replace('unknown', source).status, 0);
+  assert.notEqual(replace('inn', active).status, 0);
+  await writeFile(registry, originalRegistry.replace(/^.*'wayside-inn-backdrop':.*\n/m, ''));
+  assert.notEqual(replace('inn', source).status, 0);
+  assert.deepEqual(await readFile(active), original, 'restores active image if placeholder refresh fails');
+  await writeFile(registry, originalRegistry);
+  result = replace('inn', source);
+  assert.equal(result.status, 0, result.stderr);
+  const { width, height, format } = await sharp(await readFile(active)).metadata();
+  assert.deepEqual({width, height, format}, {width: 1920, height: 1080, format: 'webp'});
+  assert.deepEqual(await readFile(source), originalSource);
+  assert.deepEqual(await readFile(other), otherAsset);
+  const after = await readFile(registry,'utf8');
+  assert.match(after, /'wayside-inn-backdrop': .*width: 1920, height: 1080/);
+  const ignoreInn = (contents) => contents.split('\n').filter((line) => !line.includes("'wayside-inn-backdrop':"));
+  assert.deepEqual(ignoreInn(after), ignoreInn(originalRegistry));
+});

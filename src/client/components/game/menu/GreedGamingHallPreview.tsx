@@ -1,3 +1,4 @@
+import { EventOptionIcon } from '../EventOptionIcon';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { EventDemoThumb, EventMiniGame } from './EventMiniGame';
 import { beginGrumbleVisit, buyGrumbleSpin, GRUMBLE_MACHINES, type GrumbleMachine, type GrumbleVisit } from './grumbleGamble';
@@ -43,7 +44,7 @@ export function GrumblesGamblePreview({ onClose, review }: { onClose: () => void
   return <dialog ref={dialog} className="dev-event-preview grumble-hall" aria-label="Grumble’s Gamble"
     onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="dev-event-review-bar">
-      <button type="button" onClick={onClose}>Leave</button>{review}
+      <button type="button" className="inline-flex items-center justify-center gap-1 [&>svg]:size-5" onClick={onClose}><EventOptionIcon label="Leave"/>Leave</button>{review}
       {visit && <output className="grumble-balance" aria-live="polite">{visit.coins} preview coins</output>}
     </div>
     <ProgressiveImg className="event-prototype-plate" src={eventIllustration('greeds-gaming-hall') ?? fallback} alt="" />

@@ -1,3 +1,5 @@
+import { GoldAmount } from './GoldAmount';
+import { BLACKSMITH_DIALOGUE_TIMING, BLACKSMITH_IDLE_LINES, blacksmithVisitPair } from '../../../shared/game/sinShopDialogue';
 import { EventRuleText } from './EventRuleText';
 import { getItem } from '../../../shared/game/items';
 import { WorldItemArt } from './WorldItemArt';
@@ -5,8 +7,9 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import type { SinCurioOffer, SinCurioScene } from '../../../shared/game/sinCurios';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
 import { SpeechBubble } from '../ui/SpeechBubble';
-import { TypedSpeechText } from '../ui/TypedSpeechText';
-import { MenuBackButton } from '../ui/MenuBackButton';
+import { TypedSpeechText, typedSpeechDuration } from '../ui/TypedSpeechText';
+import { Button } from '../ui/Button';
+import { EventOptionIcon } from './EventOptionIcon';
 import { CardView } from './CardView';
 import { JewelryInfo } from './JewelryInfo';
 import { GoldCoins } from './profileParts';
@@ -23,21 +26,89 @@ export function sinMerchant(sin: SinCurioScene | undefined) {
   return sin === 'wrath' ? undefined : sin;
 }
 
-export function SinShop({ merchant, title, art, offers, gold, smith, roaming, preview, skin, displayCards, greeting, result, children, canBuy, onBuy, onLeave }: {
+export function SinShop({ merchant, title, art, offers, gold, smith, smithName, roaming, preview, skin, displayCards, greeting, greetingLines, repeatGreetingFrom, result, children, canBuy, onBuy, onLeave }: {
   merchant: Merchant; title: string; art: ReactNode; offers: readonly (SinCurioOffer | null)[];
-  gold?: number | undefined; skin?: 'caskwright'; displayCards?: boolean; greeting?: string; smith?: boolean; roaming?: boolean; preview?: boolean; result?: string | undefined; children?: ReactNode;
+  gold?: number | undefined; skin?: 'caskwright'; displayCards?: boolean; greeting?: string; greetingLines?: readonly string[]; repeatGreetingFrom?: number; smith?: boolean; smithName?: string; roaming?: boolean; preview?: boolean; result?: string | undefined; children?: ReactNode;
   canBuy?: (offer: SinCurioOffer) => boolean; onBuy?: (index: number) => void; onLeave?: (() => void) | undefined;
 }) {
   const headingId = useId();
+  const [speechBeat, setSpeechBeat] = useState(smith ? -1 : 0);
+  const [smithPair] = useState(() => smith
+    ? blacksmithVisitPair(greetingLines ?? [], repeatGreetingFrom)
+    : undefined);
+  const [impatientLine, setImpatientLine] = useState<string>();
+  const idlePromptShown = useRef(false);
+  const replayCount = repeatGreetingFrom !== undefined ? (greetingLines?.length ?? 0) - repeatGreetingFrom : 0;
+  const speechIndex = repeatGreetingFrom !== undefined && replayCount > 0 && speechBeat >= repeatGreetingFrom
+    ? repeatGreetingFrom + (speechBeat - repeatGreetingFrom) % replayCount
+    : speechBeat;
+  const speechStepMs = smith ? BLACKSMITH_DIALOGUE_TIMING.step : undefined;
+  const spokenLine = smith && smithPair ? smithPair[speechBeat] : greetingLines?.[speechIndex] ?? greeting;
+  const visibleSpeech = impatientLine ?? spokenLine;
+  useEffect(() => {
+    if (smith && speechBeat === -1) {
+      const timer = window.setTimeout(() => setSpeechBeat(0), BLACKSMITH_DIALOGUE_TIMING.entry);
+      return () => window.clearTimeout(timer);
+    }
+    if (!spokenLine) return;
+    if (smith && smithPair) {
+      const read = speechBeat === 0 ? BLACKSMITH_DIALOGUE_TIMING.quickRead : BLACKSMITH_DIALOGUE_TIMING.pairRead;
+      const timer = window.setTimeout(() => setSpeechBeat(beat => beat + 1), typedSpeechDuration(spokenLine, speechStepMs) + read);
+      return () => window.clearTimeout(timer);
+    }
+    if (!greetingLines || (!replayCount && speechBeat + 1 >= greetingLines.length)) return;
+    const timer = window.setTimeout(() => setSpeechBeat(beat => beat + 1), Math.max(8500, spokenLine.length * 42 + 4500));
+    return () => window.clearTimeout(timer);
+  }, [greetingLines, replayCount, smith, smithPair, speechBeat, speechStepMs, spokenLine]);
+
   const sceneRef = useRef<HTMLElement>(null);
   const stockRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!smith || !scene || speechBeat < 2) return;
+    let idleTimer: number | undefined;
+    let fadeTimer: number | undefined;
+    const reset = () => {
+      if (idleTimer !== undefined) window.clearTimeout(idleTimer);
+      if (fadeTimer !== undefined) window.clearTimeout(fadeTimer);
+      setImpatientLine(undefined);
+      if (idlePromptShown.current) return;
+      idleTimer = window.setTimeout(() => {
+        if (document.hidden) return;
+        idlePromptShown.current = true;
+        const line = BLACKSMITH_IDLE_LINES[Math.floor(Math.random() * BLACKSMITH_IDLE_LINES.length)]!;
+        setImpatientLine(line);
+        fadeTimer = window.setTimeout(() => setImpatientLine(undefined), typedSpeechDuration(line, speechStepMs) + 3500);
+      }, BLACKSMITH_DIALOGUE_TIMING.quiet);
+    };
+    reset();
+    scene.addEventListener('pointerdown', reset);
+    scene.addEventListener('keydown', reset);
+    scene.addEventListener('scroll', reset, true);
+    document.addEventListener('visibilitychange', reset);
+    return () => {
+      if (idleTimer !== undefined) window.clearTimeout(idleTimer);
+      if (fadeTimer !== undefined) window.clearTimeout(fadeTimer);
+      scene.removeEventListener('pointerdown', reset);
+      scene.removeEventListener('keydown', reset);
+      scene.removeEventListener('scroll', reset, true);
+      document.removeEventListener('visibilitychange', reset);
+    };
+  }, [smith, speechBeat, speechStepMs]);
+
   useLayoutEffect(() => {
-    if (merchant !== 'sloth' || !roaming || !sceneRef.current || !stockRef.current) return;
+    if ((!smith && (merchant !== 'sloth' || !roaming)) || !sceneRef.current || !stockRef.current) return;
     const scene = sceneRef.current;
     const stock = stockRef.current;
     const update = () => {
-      const depth = scene.getBoundingClientRect().bottom - stock.getBoundingClientRect().top;
-      scene.style.setProperty('--sloth-stock-depth', Math.ceil(depth) + 'px');
+      const sceneBounds = scene.getBoundingClientRect();
+      const stockBounds = stock.getBoundingClientRect();
+      if (smith) {
+        scene.style.setProperty('--gar-stock-center', (stockBounds.left - sceneBounds.left + stockBounds.width / 2) + 'px');
+        scene.style.setProperty('--gar-stock-top', (stockBounds.top - sceneBounds.top) + 'px');
+      } else {
+        scene.style.setProperty('--sloth-stock-depth', Math.ceil(sceneBounds.bottom - stockBounds.top) + 'px');
+      }
     };
     update();
     const observer = new ResizeObserver(update);
@@ -46,8 +117,10 @@ export function SinShop({ merchant, title, art, offers, gold, smith, roaming, pr
     return () => {
       observer.disconnect();
       scene.style.removeProperty('--sloth-stock-depth');
+      scene.style.removeProperty('--gar-stock-center');
+      scene.style.removeProperty('--gar-stock-top');
     };
-  }, [merchant, roaming, children]);
+  }, [merchant, roaming, smith, children]);
   const detailsId = useId();
   const [selected, setSelected] = useState<number>();
   const inspected = selected === undefined || children ? undefined : offers[selected];
@@ -74,22 +147,25 @@ export function SinShop({ merchant, title, art, offers, gold, smith, roaming, pr
     <div className="metatron-scene-layer"><div className="metatron-scene-frame">
       <div className="metatron-scene-art sin-shop-portrait">{art}</div>
     </div></div>
-    {!preview && onLeave && <MenuBackButton label={roaming ? 'Leave encounter' : 'Leave shop'} onClick={onLeave}/>}
+    {!preview && onLeave && (smith
+      ? <Button variant="menu" className="gar-leave-shop absolute z-10" aria-label="Leave shop" onClick={onLeave}><EventOptionIcon label="Leave"/> Leave</Button>
+      : <button type="button" aria-label={roaming ? 'Leave encounter' : 'Leave shop'} title={roaming ? 'Leave encounter' : 'Leave shop'} className="absolute left-3 top-3 z-10 grid size-10 place-items-center rounded-full border border-accent/35 bg-surface-sunken/85 hover:border-accent [&>svg]:size-5" onClick={onLeave}><EventOptionIcon label="Leave"/></button>)}
     {skin ? <ShopHeading name={title} id={headingId} /> : <header className="metatron-shop-heading sin-shop-header w-fit self-end rounded-md bg-[#17111d]/90 px-3 py-2 text-right">
-      {!roaming && <h2 id={headingId} className="font-display text-sm font-black uppercase tracking-widest text-accent">{smith ? 'Blacksmith' : 'Shop'}</h2>}
+      {!roaming && <h2 id={headingId} className="font-display text-sm font-black uppercase tracking-widest text-accent">{smithName ?? (smith ? 'Blacksmith' : 'Shop')}</h2>}
       {roaming ? <>
         <p className="sin-shop-roaming-label">Roadside encounter</p>
         <h2 id={headingId} className="sin-shop-roaming-title">{title}</h2>
       </> : <p className="text-xs text-ink">{title}</p>}
+      {smith && gold !== undefined && <div className="sin-smith-gold" aria-live="polite"><GoldAmount amount={gold}/></div>}
       {!smith && (merchant === 'envy' || merchant === 'lust') && <p className="text-[10px] text-ink/80">
         {merchant === 'envy' ? 'Poison and mixed goods' : 'Bleed, Magic and magical gear'}
       </p>}
     </header>}
     {skin && gold !== undefined && <ShopBalance gold={gold} />}
-    {greeting && !greetingOverStock && <SpeechBubble className="sin-shop-greeting" tail={smith || skin === 'caskwright' ? 'left' : 'right'}><TypedSpeechText key={greeting} text={greeting}/></SpeechBubble>}
+    {visibleSpeech && !greetingOverStock && <SpeechBubble className="sin-shop-greeting" tail={smith || skin === 'caskwright' ? 'left' : 'right'}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
 
-      {!skin && gold !== undefined && <span className="ring-counter-gold end-3 sm:end-4" aria-live="polite">
-        <GoldCoins/> {gold.toLocaleString()} Run Gold
+      {!skin && !smith && gold !== undefined && <span className="ring-counter-gold end-3 sm:end-4" aria-live="polite">
+        <GoldAmount amount={gold}/>
       </span>}
     <div className="ring-counter sin-shop-stock-area" aria-label={title + ' stock'}>
       {children ? <div className="sin-shop-imbue fantasy-float">
@@ -98,7 +174,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, roaming, pr
         {children}
       </div> : <>
         <div className="ring-counter-layer"><div className="ring-counter-frame"><div className="ring-counter-shelf">
-          {greeting && greetingOverStock && <SpeechBubble className="sin-shop-shelf-greeting" tail="right"><TypedSpeechText key={greeting} text={greeting}/></SpeechBubble>}
+          {visibleSpeech && greetingOverStock && <SpeechBubble className="sin-shop-shelf-greeting" tail="right"><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
           <ul ref={stockRef} className="ring-counter-stock" aria-label="Shop stock">
             {offers.map((offer, index) => {
               if (!offer) return <li className="ring-counter-item" key={index}><span className="ring-counter-name">Sold</span></li>;

@@ -14,13 +14,29 @@ Play one impact cue per landed hit in volleys, meteor showers, and multi-hit att
 
 Keep the board, frames, and decoration muted. Save strong color and motion for playable cards, valid targets, and threats. Use a clean, curved targeting arrow with an obvious endpoint. Enemy intent must be easy to see against any arena. Color reinforces meaning; icons and labels still carry it on their own.
 
+## Currency display
+
+Display every Gold balance, price, cost, and gain as the shared coin icon followed by the formatted amount. Do not append visible Gold text next to the amount. Keep Gold in accessible labels so the icon is not the only currency cue. Reuse GoldAmount when adding or updating these displays.
+
 ## Event UI
 
-Do not add unsolicited headings, subtitles, or explanatory panels. Short subtext on a button is welcome when it adds in-world flavor or explains the immediate action, cost, or known effect. Never spoil a hidden reward, outcome, requirement, or reveal. Name choices for the action the player takes in the scene, not for the loot they might receive. Keep character dialogue in dialogue bubbles.
+Use the [locked event UI spec](EVENT_UI_SPEC.md) for the exact reference layout, button anatomy, dialogue updates, and the Story/Dev review gate.
+
+Do not add unsolicited headings, subtitles, or explanatory panels. Inspect every narrative event button in Story and Dev, including Continue and Leave on resolved screens. If a button has no second line, add one short flavor line written for that scene and action. An existing cost or immediate-action explanation can fill that slot; do not add a second extra line or generic filler. Do not apply this default to shop controls, navigation, or other non-event buttons. Never spoil a hidden reward, outcome, requirement, or reveal. Name choices for the action the player takes in the scene, not for the loot they might receive. Keep character dialogue in dialogue bubbles. Every quest needs its own in-world flavor line, separate from the objective, without revealing a hidden reward. Use the same quest copy in Story and Dev. Leave and Exit use the shared door icon, including when finishing an action also exits the encounter.
 
 Use a typed, fading dialogue bubble when a character speaks. Give each character their own voice. Center the whole interaction for events without a character. Keep environmental events free of dialogue bubbles. Use the same option stack across comparable screens: equal widths and heights, a fixed icon column, aligned labels, and a consistent place for its second line. A missing second line must never shrink a row. Use the same layout in Story and Dev previews. Event icons are standalone art: no frame, border, or background behind them. Bold gameplay keywords in event choices, costs, and results, even when written in lowercase (for example, event and ambush). Use the existing mechanic colors for important terms such as Heal and HP.
 
 For new event gains, reuse the battle-style overlay: a brief magic circle and the actual amount gained above the scene. Use green for healing and warm red-orange for damage increases; label the number (+HP or +% Damage) so color is not the only cue. Trigger only after the effect resolves, never as a spoiler. Leave controls usable, respect reduced motion, and skip the effect if nothing was gained.
+
+### Locked narrative event button style
+
+The Frostbound Benny “Take Benny” / “Leave” choices are the visual reference. Reuse the shared `EncounterChoice` instead of restyling its internals.
+
+- Center the **stack as one block**, not its content. Use equal-width, equal-height rows with a small even gap (the reference is about 384 px wide, 58 px per row, and 8–9 px between rows). On narrow screens, fit the stack to the available width.
+- Use a dark plum-brown panel, subtly rounded rectangular corners, and a thin muted-gold frame. Keep the existing shared finish, padding, hover, focus, and disabled states; do not turn rows into pills or full-screen bars.
+- Place a small borderless, background-free icon in the same fixed left column on every row. Leave/Exit uses the door icon. Center the icon vertically within its row, not horizontally inside the button.
+- Use one left-aligned text column beside the icon. The action is a bold gold serif title; the second line is smaller cream text for brief scene-specific flavor or an immediate cost. Keep both lines on the same left edge. Don't move the icon inline, center the labels, or put flavor across the whole width.
+- Placement-only requests may move or center the group or a lone button underneath a reward. They must not change the button's component, internal alignment, typography, fill, border, or icon treatment. Check Story and Dev on wide and narrow screens against this reference.
 
 ## Text is short enough to scan
 

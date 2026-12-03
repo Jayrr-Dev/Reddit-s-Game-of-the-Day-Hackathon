@@ -1,94 +1,134 @@
 import { useRef, useState } from 'react';
-import { BLACKSMITH_BOX_PRICE } from '../../../shared/game/sinCurios';
-import { BLACKSMITH_GREETING } from '../../../shared/game/sinShopDialogue';
+import { BLACKSMITH_BOX_PRICE, CHAOS_SMITH_PRICE } from '../../../shared/game/sinCurios';
+import { BLACKSMITH_DIALOGUE, BLACKSMITH_LORE } from '../../../shared/game/sinShopDialogue';
 import { blacksmithForgeTargets, canBuySinCurio, sinCurioGold, type RunAction, type RunState } from '../../../shared/game/run';
 import { getCard } from '../../../shared/game/cards';
 import forge from '../../assets/terrain/blacksmith-interior.webp';
-import smithArt from '../../assets/heroes/regions/runesmith.webp';
-import { ProgressiveImg } from '../ui/ProgressiveImage';
+import forgeSplash from '../../assets/terrain/gar-fireforge-backdrop.webp';
 import { Button } from '../ui/Button';
 import { CardView } from './CardView';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
-import { EventRuleText } from './EventRuleText';
+import { GoldAmount } from './GoldAmount';
 import { SinShop } from './SinShop';
+import { CardAltar, CardAltarButton } from './CardAltar';
+import { EventOptionIcon } from './EventOptionIcon';
+import { playSound } from '../../lib/gameAudio';
+import { useBlacksmithForgeAudio } from '../../lib/mapAudio';
+import './restStashDialog.css';
 import './blacksmithEvent.css';
+import './blacksmithAmberDrift.css';
 
 type Props = { run: RunState; onAction: (action: RunAction) => void };
 type Smith = NonNullable<Extract<RunState['phase'], { kind: 'sin-curio' }>['blacksmith']>;
 
+const BLACKSMITH_NAME = 'Gar Fireforge';
+
 function forgePaint(withSmith = false) {
-  return <><EncounterImage src={forge}/>
-    {withSmith && <ProgressiveImg src={smithArt} className="blacksmith-portrait" alt="The Blacksmith"/>}</>;
+  if (!withSmith) return <EncounterImage src={forge}/>;
+  return <div className="blacksmith-full-paint">
+    <EncounterImage src={forgeSplash} alt={BLACKSMITH_NAME + ' at his forge'}/>
+    <div className="blacksmith-amber-drift" aria-hidden="true">
+      {Array.from({ length: 15 }, (_, dot) => <span key={dot}/>)}
+    </div>
+    <div className="blacksmith-forge-vignette" aria-hidden="true"/>
+  </div>;
 }
 
-/** Pick a deck copy or drop it on the forge; only the reducer rolls and charges for the Imbue. */
+/** A drop stages the exact copy; only pressing Imbue commits Gold. */
 function BlacksmithForge({ run, onAction, smith }: Props & { smith: Smith }) {
   const [selected, setSelected] = useState<number>();
+  const [over, setOver] = useState(false);
+  const [lastTargets, setLastTargets] = useState<readonly number[]>();
   const drag = useRef<number | undefined>(undefined);
-  const targets = smith.fulfilled ? [] : blacksmithForgeTargets(run);
+  const result = Boolean(smith.fulfilled && smith.forged);
+  const targets = result ? lastTargets ?? [] : blacksmithForgeTargets(run);
   const gold = sinCurioGold(run);
-  const apply = (index: number | undefined) => {
-    if (index !== undefined && targets.includes(index) && gold >= BLACKSMITH_BOX_PRICE) {
-      onAction({ type: 'blacksmithForge', index });
-      setSelected(index);
+  const index = result ? smith.appliedIndex ?? selected : selected;
+  const card = index === undefined ? smith.applied : run.deck[index];
+  const forgePrice = smith.forgePrice ?? BLACKSMITH_BOX_PRICE;
+  const valid = !result && selected !== undefined && targets.includes(selected) && gold >= forgePrice;
+
+  function stage(copy: number) {
+    if (targets.includes(copy) && copy !== selected) {
+      setSelected(copy);
+      playSound('discard', 1.13, .65);
     }
-  };
-  const result = smith.applied && smith.forged;
+  }
+
   return <section className="blacksmith-forge-screen" aria-label="Imbue Forge">
     <div className="blacksmith-forge-art">{forgePaint()}</div>
-    <header className="blacksmith-forge-header"><h1>Imbue Forge</h1><EventRuleText text={gold + ' Gold'}/></header>
-    {result && smith.applied && smith.forged ?
-      <div className="blacksmith-forge-result" role="status">
-        <CardView cardId={smith.forged} isPreview size="offer"/>
-        <p><EventRuleText text={getCard(smith.forged).name + ' applied to ' + getCard(smith.applied).name + '.'}/></p>
-      </div>
-      : <div className="blacksmith-forge-layout">
-        <ul aria-label="Compatible cards" className="blacksmith-forge-cards">
-          {targets.map(index => <li key={index}><button type="button" className="blacksmith-forge-card"
-            aria-pressed={index === selected} aria-label={'Select ' + getCard(run.deck[index]!).name + ', copy ' + (index + 1)}
-            draggable onDragStart={event => {
-              drag.current = index;
+    <header className="blacksmith-forge-header"><h1>Imbue Forge</h1><GoldAmount amount={gold}/></header>
+    <div className="blacksmith-forge-layout" data-forged={result || undefined}>
+      <section inert={result || undefined} aria-hidden={result || undefined} className="stash-side stash-side--bag blacksmith-card-picker" aria-label="Compatible cards">
+        <header className="stash-side-heading"><h3>Choose a card</h3><output>{targets.length}</output></header>
+        <ul className="stash-bag-cards" aria-label="Compatible cards">
+          {targets.map(copy => <li key={copy}><button type="button" className="stash-card blacksmith-forge-card"
+            aria-pressed={copy === selected} aria-label={'Select ' + getCard(run.deck[copy]!).name + ', copy ' + (copy + 1)}
+            data-own-sound draggable onDragStart={event => {
+              drag.current = copy;
               event.dataTransfer.effectAllowed = 'move';
-              event.dataTransfer.setData('application/x-villain-forge-card', String(index));
-            }}
-            onDragEnd={() => { drag.current = undefined; }} onClick={() => setSelected(index)}>
-            <span inert aria-hidden="true"><CardView cardId={run.deck[index]!} size="offer" isPreview
-              imbues={run.deckImbues?.[index] ?? []}/></span>
+              event.dataTransfer.setData('application/x-villain-forge-card', String(copy));
+              playSound('cardClick', 1.06, .65);
+            }} onDragEnd={() => { drag.current = undefined; setOver(false); }} onClick={() => stage(copy)}>
+            <span className="stash-card-face" inert aria-hidden="true">
+              <CardView cardId={run.deck[copy]!} size="offer" isPreview imbues={run.deckImbues?.[copy] ?? []}/>
+            </span>
           </button></li>)}
         </ul>
-        <div className="blacksmith-forge-target" aria-label="Forge drop zone"
-          onDragOver={event => { if (drag.current !== undefined) event.preventDefault(); }}
-          onDrop={event => { event.preventDefault(); apply(drag.current); drag.current = undefined; }}>
-          {selected !== undefined && run.deck[selected] ? <span inert aria-hidden="true">
-            <CardView cardId={run.deck[selected]} isPreview size="offer" imbues={run.deckImbues?.[selected] ?? []}/>
-          </span> : <span className="blacksmith-empty-slot">Drop a card</span>}
-          <Button variant="menuPrimary" disabled={selected === undefined || gold < BLACKSMITH_BOX_PRICE}
-            onClick={() => apply(selected)}><EventRuleText text={'Imbue · ' + BLACKSMITH_BOX_PRICE + ' Gold'}/></Button>
+      </section>
+      <div className="blacksmith-forge-target">
+        <CardAltar charged={over || result} imbued={result} animateEntry={false}
+          aria-label={result ? 'Imbued card on the altar' : 'Forge drop zone'}
+          card={card && <CardView cardId={card} isPreview size="offer" imbues={index === undefined ? [] : run.deckImbues?.[index] ?? []}/>}
+          onDragOver={event => { if (drag.current !== undefined) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOver(true); } }}
+          onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false); }}
+          onDrop={event => {
+            event.preventDefault();
+            if (drag.current !== undefined) stage(drag.current);
+            drag.current = undefined;
+            setOver(false);
+          }}/>
+        <div className="blacksmith-forge-control">
+          {result && smith.forged ? <p className="blacksmith-forge-result" role="status">{getCard(smith.forged).name} applied</p>
+          : <CardAltarButton className="blacksmith-random-imbue" data-own-sound disabled={!valid} onClick={() => {
+              if (!valid || selected === undefined) return;
+              playSound('forgeHammer', 1, .72);
+              playSound('imbue', 1.08, .42);
+              setLastTargets(targets);
+              onAction({ type: 'blacksmithForge', index: selected });
+            }}><span>Random Imbue</span><GoldAmount amount={forgePrice}/></CardAltarButton>}
         </div>
-      </div>}
-    <Button variant="menu" className="blacksmith-close" onClick={() => onAction({ type: 'sinCurioExit' })}>{result ? 'Continue' : 'Leave'}</Button>
+      </div>
+    </div>
+    <Button variant="menu" className="blacksmith-close" onClick={() => onAction({ type: 'sinCurioExit' })}>
+      <EventOptionIcon label="Leave"/> Leave
+    </Button>
   </section>;
 }
 
 /** One forge visit, with a separate screen for each choice. */
 export function BlacksmithEvent({ run, onAction }: Props) {
   const { phase } = run;
+  useBlacksmithForgeAudio(phase.kind === 'sin-curio' && Boolean(phase.blacksmith));
   if (phase.kind !== 'sin-curio' || !phase.blacksmith) return null;
   const smith = phase.blacksmith;
   const leave = () => onAction({ type: 'sinCurioExit' });
   if (smith.path === 'forge') return <BlacksmithForge run={run} onAction={onAction} smith={smith}/>;
-  if (smith.path === 'cards' && !smith.fulfilled) return <SinShop merchant="sloth" title="The Blacksmith"
-    art={forgePaint(true)} greeting={BLACKSMITH_GREETING} smith displayCards gold={sinCurioGold(run)}
-    offers={phase.offers.map(offer => offer?.kind === 'card' && offer.mystery ? null : offer)}
-    canBuy={offer => canBuySinCurio(run, offer)} onBuy={index => onAction({ type: 'sinCurioBuy', index })} onLeave={leave}/>;
-  if (smith.fulfilled) return <EncounterScene title="Blacksmith" art={forgePaint(true)} kicker=" ">
-    <EncounterChoice label="Continue" onClick={leave}/>
+  if (smith.path === 'cards' && !smith.fulfilled) {
+    const stock = phase.offers.flatMap((offer, index) => offer?.kind === 'card' && offer.mystery ? [] : [{ offer, index }]);
+    return <SinShop merchant="sloth" title="The Blacksmith" smithName={BLACKSMITH_NAME}
+    art={forgePaint(true)} greetingLines={BLACKSMITH_DIALOGUE} repeatGreetingFrom={BLACKSMITH_LORE.length} smith displayCards gold={sinCurioGold(run)}
+    offers={stock.map(entry => entry.offer)}
+    canBuy={offer => canBuySinCurio(run, offer)} onBuy={index => { playSound('forgeHammer', 1, .69); onAction({ type: 'sinCurioBuy', index: stock[index]!.index }); }} onLeave={leave}/>;
+  }
+  if (smith.fulfilled) return <EncounterScene title={BLACKSMITH_NAME} art={forgePaint(true)} kicker=" ">
+    <EncounterChoice label="Continue" detail="Leave him to the fire." onClick={leave}/>
   </EncounterScene>;
   return <EncounterScene title="Blacksmith" art={forgePaint()} kicker="" choiceLayout="stack">
-    <EncounterChoice label="Look for the Blacksmith" icon={<BlacksmithCardsIcon/>} detail="Browse the forge's Imbues."
+    <EncounterChoice label="Look for the Blacksmith" actionCue="forge" icon={<BlacksmithCardsIcon/>} detail="Browse the forge's Imbues."
       onClick={() => onAction({ type: 'blacksmithPath', path: 'cards' })}/>
-    <EncounterChoice label="Imbue Box" disabled={sinCurioGold(run) < BLACKSMITH_BOX_PRICE || !blacksmithForgeTargets(run).length}
-      detail={BLACKSMITH_BOX_PRICE + ' Gold'} onClick={() => onAction({ type: 'blacksmithPath', path: 'forge' })}/>
+    <EncounterChoice label="Chaos Smith" actionCue="forge" icon={<EventOptionIcon label="Chaos Smith" icon="forge"/>} disabled={sinCurioGold(run) < CHAOS_SMITH_PRICE || !blacksmithForgeTargets(run).length}
+      goldCost={CHAOS_SMITH_PRICE} onClick={() => onAction({ type: 'blacksmithPath', path: 'forge', currentPrice: true })}/>
     <EncounterChoice label="Leave" detail="Back to the road." onClick={leave}/>
   </EncounterScene>;
 }

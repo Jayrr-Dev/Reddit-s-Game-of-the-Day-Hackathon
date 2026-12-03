@@ -82,7 +82,7 @@ export const OfferView = ({
           key={`${cardId}-${offerIndex}`}
           cardId={cardId}
           selected={selected === offerIndex}
-          onClick={() => { if (selected === offerIndex) { playSound('reward', 1.15, .68); onAction({ type: 'pickCard', offerIndex }); } else setSelected(offerIndex); }}
+          onClick={() => { if (selected === offerIndex) { onAction({ type: 'pickCard', offerIndex }); } else setSelected(offerIndex); }}
         />
       ))}
       </div>

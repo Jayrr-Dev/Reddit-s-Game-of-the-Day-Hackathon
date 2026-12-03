@@ -2,7 +2,7 @@ import test from 'node:test';
 import { albumCopyLimit, availableCarryCards, isTestCarryCardId, seededAdminCarryCards } from './carryCards.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
 import assert from 'node:assert/strict';
-import { ADMIN_SHOP_GOLD, MYSTERY_BOX_PRICE, offerTestShopFruit, testShopFruit, testShopStockKey, assignPandoraEffect, claimPandoraBounty, openedShopBoxes, pandoraStock, shopGoldBalance, TEMP_RING_IDS, goldAfterPurchases, quotePurchase, quoteShopPurchase, readPurchases, readShopWallet, shopCardRarity, shopOffers, shopRingIds, selectCarryCards } from './ringShop.ts';
+import { ADMIN_SHOP_GOLD, MYSTERY_BOX_PRICE, cardShopPrice, metatronGoldSpent, offerTestShopFruit, testShopFruit, testShopStockKey, assignPandoraEffect, claimPandoraBounty, openedShopBoxes, pandoraStock, shopGoldBalance, TEMP_RING_IDS, goldAfterPurchases, quotePurchase, quoteShopPurchase, readPurchases, readShopWallet, shopCardRarity, shopOffers, shopRingIds, selectCarryCards } from './ringShop.ts';
 import { createRun, replayRun, runReducer } from './run.ts';
 import { characterBonuses, trainingRingProgress } from './character.ts';
 import { drawPandoraEvent, pandoraGoldBreakdown, readPandoraEvent } from './pandora.ts';
@@ -12,6 +12,27 @@ import { hashSeed } from './rng.ts';
 import { EQUIPMENT_CATALOG, equipmentItem } from './equipmentCatalog.ts';
 
 const day = '2026-11-27';
+
+void test('utility prices are discounted by twenty percentage points per missing use below three', () => {
+  assert.equal(cardShopPrice('Uncommon', 85, 'bloodPact'), 51);
+  assert.equal(cardShopPrice('Uncommon', 85, 'cutpursesBreath'), 68);
+  assert.equal(cardShopPrice('Common', 85, 'rushPotion'), 85);
+  assert.equal(cardShopPrice('Epic', 85, 'bloodPact'), 150);
+  assert.equal(cardShopPrice('Legendary', 85, 'cutpursesBreath'), 280);
+  assert.equal(cardShopPrice('Uncommon', 85, 'ruin'), 85);
+});
+
+void test('discounted Metatron purchases keep the charged price after reload', () => {
+  const offer = { id: 'imbue-card', name: 'Blood Pact', flavor: '', slot: 'card', cardId: 'bloodPact', rarity: 'Uncommon', price: cardShopPrice('Uncommon', 85, 'bloodPact') } as const;
+  const wallet = { items: {}, boxes: {} };
+  assert.equal(quoteShopPurchase(50, wallet, offer, day, 'discount').status, 'short');
+  const quote = quoteShopPurchase(100, wallet, offer, day, 'discount');
+  assert.equal(quote.status, 'buy');
+  if (quote.status !== 'buy') return;
+  const reloaded = readShopWallet(JSON.stringify(quote.next));
+  assert.equal(shopGoldBalance(100, reloaded), 49);
+  assert.equal(metatronGoldSpent(reloaded), 51);
+});
 
 void test('Pandora jewelry splits into 70% rings and 30% amulets', () => {
   let amulets = 0;

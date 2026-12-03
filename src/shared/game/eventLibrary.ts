@@ -11,7 +11,7 @@ import { SIN_CURIO_NAMES } from './sinCurios.ts';
 import { areaTerrain, type AreaTerrain } from './areaMap.ts';
 import { nextFloat, pickOne, type RngState } from './rng.ts';
 import { rollRatedEvent, type EventRarity } from './eventRarity.ts';
-import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, INN_OPTION_DETAILS } from './restSites.ts';
+import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, INN_OPTION_DETAILS, INN_ARRIVAL_FLAVOR } from './restSites.ts';
 import type { AreaSite, ConquestVersion } from './conquestAreas.ts';
 
 export const EVENT_TYPES = ['Area', 'Region', 'Global', 'Triggered', 'Quest Events'] as const;
@@ -38,7 +38,7 @@ export const EVENT_TYPE_COPY: Record<EventType, string> = {
 
 const next = {label:'Continue',detail:'Return to the route.'};
 const leave = {label:'Leave',detail:'Continue without taking anything.'};
-const claim = [{label:'Take card',detail:'Add the revealed card to your run deck.'}, {label:'Skip',detail:'Leave it behind.'}];
+const claim = [{label:'Take card',detail:'Break the seal.'}, {label:'Skip',detail:'Leave the seal intact.'}];
 const rarityOf = (room: RoomEvent): EventRarity => room.secret ? 'Rare' : room.reward ? 'Uncommon' : 'Common';
 
 /** The room entries read their copy and reward types from the live tables. */
@@ -112,11 +112,11 @@ const fixed: readonly DevEvent[] = [
   { id: SHINIGAMI_ID, title: SHINIGAMI_TITLE, type: 'Global', rarity: SHINIGAMI_RARITY, art: 'shinigamis-apple', character: 'Shinigami',
     description: SHINIGAMI_FLAVOR,
     curio: { room: { title: SHINIGAMI_TITLE, detail: SHINIGAMI_FLAVOR }, once: true, source: 'curio', since: BLACK_NOTE_CONQUEST_VERSION },
-    choices: [{ label: SHINIGAMI_HAND_APPLE, detail: SHINIGAMI_APPLE_FLAVOR }, { label: SHINIGAMI_STEAL, detail: SHINIGAMI_STEAL_FLAVOR }, { label: SHINIGAMI_LEAVE, detail: '' }] },
+    choices: [{ label: SHINIGAMI_HAND_APPLE, detail: SHINIGAMI_APPLE_FLAVOR }, { label: SHINIGAMI_STEAL, detail: SHINIGAMI_STEAL_FLAVOR }, { label: SHINIGAMI_LEAVE, detail: 'Pass without a word.' }] },
   { id: MATCH_GIRL_ID, title: MATCH_GIRL_TITLE, type: 'Global', rarity: 'Legendary', art: MATCH_GIRL_CLUES[0].art,
     description: MATCH_GIRL_CLUES[0].text,
     curio: { room: { title: MATCH_GIRL_TITLE, detail: MATCH_GIRL_CLUES[0].text, scene: MATCH_GIRL_ID }, once: true, source: 'curio', since: MATCH_GIRL_CONQUEST_VERSION },
-    choices: [{ label: 'Follow the tracks', detail: '' }, { label: 'Stop Following', detail: '' }] },
+    choices: [{ label: 'Follow the tracks', detail: 'Follow before the snow fills them.' }, { label: 'Stop Following', detail: 'Let the snow cover the trail.' }] },
   { id: 'hollow-watch', title: hollowWatchRoom.title, type: 'Region', rarity: 'Epic', location: 'Glacier March', art: 'hollow-watch',
     description: hollowWatchRoom.detail, character: 'Ice Golem',
     curio: { room: hollowWatchRoom, region: 'Glacier March', once: true, source: 'curio', since: HOLLOW_WATCH_CONQUEST_VERSION },
@@ -168,7 +168,7 @@ export const LEGACY_CURIO_EVENTS: readonly DevEvent[] = [
 
 export const EVENT_LIBRARY: readonly DevEvent[] = [
   ...VILLAGE_EVENTS.slice(0, 2).map((room,i): DevEvent => {
-    if (i === 0) return {...roomRow(room,'Area','village-0','Village'), description:'A fire burns inside the wayside inn.',
+    if (i === 0) return {...roomRow(room,'Area','village-0','Village'), description:INN_ARRIVAL_FLAVOR,
       choices:[{label:'Rest',detail:'Heal ' + INN_HEAL_PERCENT + '% of max HP.'},
         {label:'Explore',detail:INN_OPTION_DETAILS.explore},
         {label:'Drink',detail:INN_OPTION_DETAILS.drink},

@@ -51,7 +51,7 @@ void test('new fight wave resets combat without healing or losing its permanent 
 });
 
 void test('the Blacksmith box imbues only one exact copy outside combat and charges gold once', () => {
-  const stock = rollBlacksmithStock(21);
+  const stock = rollBlacksmithStock(21, () => true, false, false);
   assert.equal(stock.length, 5);
   assert.equal(new Set(stock.map(offer => offer.id)).size, 5);
   for (const offer of stock) { assert.equal(offer.kind, 'card'); assert.equal(getCard(offer.id).type, 'imbue'); }

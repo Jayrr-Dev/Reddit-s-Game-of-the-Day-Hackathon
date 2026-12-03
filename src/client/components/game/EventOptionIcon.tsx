@@ -18,6 +18,7 @@ const motifs = {
   heal: <><path fill={red} d="M20 35 7 23C-1 15 7 5 15 9l5 4 5-4c8-4 16 6 8 14z"/><path fill="#db7771" d="M20 29 10 20c-5-5 0-10 5-7l5 4 5-4c2-2 6 0 7 3z" stroke="none"/><path fill={highlight} d="M18 17h4v5h5v4h-5v5h-4v-5h-5v-4h5z"/></>,
   door: <><path fill={shadowSteel} d="M8 35V16C8 8 15 4 20 4s12 4 12 12v19z"/><path fill="#6f4237" d="M13 34V17c0-6 3-9 7-9s7 3 7 9v17z"/><path fill={amber} d="M27 11l-11 3v24l11-5z"/><path stroke={highlight} d="M24 22v2m-10 11h-4"/><path d="m21 15-1 17" fill="none"/></>,
   explore: <><path fill={amber} d="M22 26l4-5 12 11-4 5z"/><circle cx="17" cy="16" r="12" fill={gold}/><circle cx="17" cy="16" r="8.5" fill={shadowSteel}/><path fill={steel} d="M10 18c-1-6 5-10 10-8l4 3-3-1c-6 0-8 2-11 6z" stroke="none"/><path fill={highlight} d="m18 12 1 3 3 1-3 1-1 3-1-3-3-1 3-1z" stroke="none"/></>,
+  forge: <><path fill={shadowSteel} d="M4 14h33v4l-8 3-5 6v4h7v4H9v-4h7v-4l-4-6L4 18z"/><path fill={steel} d="m4 14 5-4h25l3 4z"/><path d="M13 16h20m-8 16h4" stroke={highlight}/></>,
   magic: <><path fill={amber} d="m10 32 3-7 12-9 5 5-10 12-7 4z"/><path fill="#936cb1" d="m23 6 7-3 7 7-1 8-8 7-8-8z"/><path fill="#e3bcf4" d="m29 7-4 3-2 7 5 4 2-7 4-3z" stroke="none"/><path fill={highlight} d="m9 8 2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/></>,
   card: <><path fill={amber} d="M7 10l19-6 8 27-19 5z"/><rect x="12" y="9" width="23" height="28" rx="3" fill={parchment}/><path fill="#7a4c44" d="M16 13h15v12H16z"/><path fill={gold} d="m24 15 4 4-4 4-4-4z" stroke="none"/><path d="M17 29h12M17 33h8" stroke={amber}/></>,
   stash: <><path fill="#653b35" d="M5 18c0-5 4-9 9-9h12c5 0 9 4 9 9v16H5z"/><path fill={amber} d="M5 18c0-5 4-9 9-9h12c5 0 9 4 9 9v5H5z"/><path d="M10 12v22m20-22v22M6 29h28" stroke={gold}/><path fill={gold} d="M16 19h8v8h-8z"/><path d="M20 22v2"/></>,
@@ -55,8 +56,8 @@ function optionMotif(label: string, detail?: string): Motif {
 }
 
 /** Compact, decorative parchment-and-metal artwork for encounter options. */
-export function EventOptionIcon({ label, detail }: { label: string; detail?: string | undefined }) {
-  const motif = optionMotif(label, detail);
+export function EventOptionIcon({ label, detail, icon }: { label: string; detail?: string | undefined; icon?: Motif }) {
+  const motif = icon ?? optionMotif(label, detail);
   return <svg data-event-icon={motif} viewBox="0 0 40 40" width="32" height="32" fill="none" stroke={ink} strokeWidth="1.6"
     strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" focusable="false">
     {motifs[motif]}

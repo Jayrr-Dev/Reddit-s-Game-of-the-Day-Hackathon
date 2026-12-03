@@ -136,7 +136,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       const guardian = battle?.finish === 'region-boss' || battle?.finish === 'location-boss' || battle?.finish === 'secret-boss';
       const guardianArena = isNewCampaign && battle?.finish === 'secret-boss' && area?.site.secretBoss
         ? secretBossArenaOf(area.site.secretBoss) : isNewCampaign && guardian ? bossArenaOf(battle?.waves.at(-1)?.heroIds ?? []) : undefined;
-      const arena = endless && battle ? bossArenaOf(battle.waves.at(-1)?.heroIds ?? [])
+      const arena = area?.restAmbush ? undefined : endless && battle ? bossArenaOf(battle.waves.at(-1)?.heroIds ?? [])
         : area?.site.dragon ? bossArenaOf([area.site.dragon]) : guardianArena ?? finalArena;
       return (
         <CombatView
@@ -151,6 +151,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           runStats={run.stats}
           deck={run.deck}
           terrainIndex={mapIndex}
+          {...(area?.restAmbush && { ambushRegion: regionIndexOf(run.stop) })}
           {...(respiteActive && { respiteActive: true })}
           {...(area && { trainingArenaOverride: arena ?? null })}
           {...(area && { campaignLocation: area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : area.site.name })}

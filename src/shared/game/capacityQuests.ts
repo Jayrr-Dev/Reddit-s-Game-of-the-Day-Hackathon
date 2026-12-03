@@ -7,15 +7,15 @@ import { shrineVisit } from './shrineBlessing.ts';
 import type { RunState } from './run.ts';
 
 const QUEST_COPY = {
-  'wayfarer-cache': ['A Place to Rest', 'The innkeeper has kept a chest empty for the traveler who never came back. “A burden need not outlive its bearer.”'],
-  'hollow-lockbox': ['The Empty Compartment', 'The keeper turns a small key. Everything else in the room is gathering dust.'],
-  'vault-of-embers': ['The Last Hearth', 'The embers stir. Beneath them, a lock waits for someone the fire cannot keep.'],
-  'wayfarer-pack': ['A Pilgrim’s Load', 'A pilgrim leaves a pack at the door. “I have carried it far enough.”'],
-  'hollow-satchel': ['The Long Road', 'The keeper hands you a patched satchel. Every patch is a place that no longer exists.'],
-  'endless-knapsack': ['More Than It Holds', 'A traveling mendicant sets down a bag that lands as softly as an empty one. Its seams do not touch.'],
-  'pilgrim-sling': ['A Knot for the Road', 'A cord hangs from a nail. “Tie it tight. The road remembers what falls from it.”'],
-  'veil-satchel': ['Across the Veil', 'A keeper retrieves a bag from behind a screen. For a moment, your shadow reaches for it first.'],
-  'hellbound-reliquary': ['What the Fire Leaves', 'A reliquary sits where the candles refuse to burn. The keeper leaves the room before you touch it.'],
+  'wayfarer-cache': ["A Place to Rest","There's a traveler I never saw again. Kept his chest empty all these years. Show me you know what to let go of."],
+  'hollow-lockbox': ["The Empty Compartment","Hear that rattle? There's nothing in the compartment. Hasn't been for years. Something still won't let go."],
+  'vault-of-embers': ["The Last Hearth","I know every ember by name. They won't tell me what's under them. Perhaps they'll talk to you."],
+  'wayfarer-pack': ["A Pilgrim's Load","A pilgrim left his gear here. Said the road had worn it out. The stitching was fine. It was the pilgrim who'd had enough."],
+  'hollow-satchel': ["The Long Road","Every patch on this satchel is a place I've been. Half those places aren't there anymore. Bring me iron that still remembers where it came from."],
+  'endless-knapsack': ["More Than It Holds","This thing lands like it weighs nothing. Saw a devil stuff a crown in it once. The crown never hit bottom."],
+  'pilgrim-sling': ["A Knot for the Road","Tie it tight. The road remembers what falls from it. My portraits have rather the same habit."],
+  'veil-satchel': ["Across the Veil","Keep your shadow on this side of the screen. It reached for something last time and took me all night to get it back."],
+  'hellbound-reliquary': ["What the Fire Leaves","The candles will not burn by that reliquary. I've decided to take the hint. If you hear someone call your name, it isn't me."],
 } as const satisfies Record<CapacityUpgradeId, readonly [string, string]>;
 
 export const CAPACITY_QUEST_HOSTS = {

@@ -16,9 +16,9 @@ export const LIVE_DEV_EVENTS: readonly DevEvent[] = [
     description: WRATH_MEETING_REQUIREMENT + ' Red Trail grants the key. Defeat the Previous Lord of Wrath to earn Wraith Ender.',
   } : event),
   ...CAPACITY_QUESTS.map((quest): DevEvent => ({
-    id: 'quest-' + quest.item.id, title: quest.title, type: 'Quest Events', art: 'shrine',
+    id: 'quest-' + quest.item.id, title: quest.title, type: 'Quest Events', art: quest.host.art,
     rarity: quest.item.tier === 1 ? 'Uncommon' : quest.item.tier === 2 ? 'Rare' : 'Epic',
-    location: 'Inns and chapels', character: quest.host.name, description: quest.host.greeting,
+    location: 'Inns and chapels', character: quest.host.name, description: quest.line,
     trigger: quest.requires ? 'After clearing ' + quest.requires + ' region bosses.' : 'Available from the first region.',
     choices: [{ label: 'Accept quest', detail: capacityQuestObjective(quest.item) },
       { label: 'Claim ' + quest.item.name, detail: quest.item.description }],

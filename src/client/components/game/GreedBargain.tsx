@@ -15,8 +15,8 @@ export function GreedBargain({ run, onAction }: { run: RunState; onAction: (acti
         {choices.map(({ card, index }) => <option key={index} value={index}>{getCard(card).name}{run.deckImbues?.[index]?.length ? ' (Imbued)' : ''}</option>)}
       </select>
     </div>
-    <EncounterChoice label="Surrender card" disabled={cardIndex === undefined}
+    <EncounterChoice label="Surrender card" detail="Place it in his open palm." disabled={cardIndex === undefined}
       onClick={() => cardIndex !== undefined && onAction({ type: 'greedChoice', cardIndex })} />
-    <EncounterChoice label="Walk away" onClick={() => onAction({ type: 'greedChoice', cardIndex: null })} />
+    <EncounterChoice label="Walk away" detail="Keep your hand close." onClick={() => onAction({ type: 'greedChoice', cardIndex: null })} />
   </EncounterScene>;
 }

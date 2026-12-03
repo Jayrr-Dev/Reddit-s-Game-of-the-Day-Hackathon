@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ENDLESS_CLASS_TYPES, ENDLESS_DRAFT_REFRESHES, endlessDraftOffers, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { createCombatant } from '../../../shared/game/combatant';
 import { PileDialog } from './combat/PileDialog';
-import { playSound } from '../../lib/gameAudio';
 import type { StarterName } from '../../../shared/game/starters';
 import { Button } from '../ui/Button';
 import { CardView } from './CardView';
@@ -48,7 +47,6 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
   const refreshes = ENDLESS_DRAFT_REFRESHES - (draft.refreshesUsed ?? 0);
   const pick = (index: number | null) => {
     if (index === null || loading || !offers[index]) return;
-    playSound('reward', 1.15, .68);
     onPick(index);
     setSelected(null);
   };

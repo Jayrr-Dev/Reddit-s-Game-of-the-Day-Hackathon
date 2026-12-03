@@ -10,8 +10,25 @@ for (const [file, url] of Object.entries(plates)) {
   if (!byStem.has(stem) || file.endsWith('.webp')) byStem.set(stem, url);
 }
 
+/** Keep approved originals as fallbacks while sharing replacements across live scenes and previews. */
+const lowlandPlates = import.meta.glob<string>('../../../assets/terrain/lowlands-*-v2.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+});
+const lowlandStems: Readonly<Record<string, string>> = {
+  'benny-in-the-well': 'lowlands-benny-well-v2',
+  'vault-cache': 'lowlands-main-cache-v2',
+  'curio-copper-rain': 'lowlands-copper-rain-v2',
+  'curio-the-toll-snail': 'lowlands-toll-snail-v2',
+  'curio-the-bakers-bell': 'lowlands-bakers-bell-v2',
+  'curio-the-borrowed-dawn': 'lowlands-borrowed-dawn-v2',
+  'curio-a-crown-for-the-mud': 'lowlands-crown-mud-v2',
+};
+
 export function eventIllustration(stem: string): string | undefined {
-  return byStem.get(stem);
+  const replacement = lowlandStems[stem];
+  return (replacement ? lowlandPlates['../../../assets/terrain/' + replacement + '.webp'] : undefined) ?? byStem.get(stem);
 }
 
 export function draftEventIllustration(id: string): string | undefined {

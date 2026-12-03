@@ -7,6 +7,8 @@ import { ProgressiveImg } from '../ui/ProgressiveImage';
 import bagArt from '../../assets/artifacts/world-upgrade-wayfarer-pack.webp';
 import stoneArt from '../../assets/artifacts/world-upgrade-vault-of-embers.webp';
 import { CardView } from './CardView';
+import { playSound } from '../../lib/gameAudio';
+import { EventOptionIcon } from './EventOptionIcon';
 import './restStashDialog.css';
 
 type RestStashDialogProps = {
@@ -14,6 +16,7 @@ type RestStashDialogProps = {
   imbues?: Readonly<Partial<Record<number, readonly Imbue[]>>>;
   capacity: number;
   endsVisit?: boolean;
+  leaveSite?: 'inn' | 'campfire';
   onCancel: () => void;
   onConfirm: (indices: number[]) => void;
 };
@@ -22,7 +25,7 @@ const DRAG_KIND = 'application/x-villain-stash-card';
 const selectedCards = (slots: readonly (number | null)[]) => slots.filter(index => index !== null);
 
 /** Organize exact deck copies before committing the rest-site action. */
-export function RestStashDialog({ deck, imbues, capacity, endsVisit = false, onCancel, onConfirm }: RestStashDialogProps) {
+export function RestStashDialog({ deck, imbues, capacity, endsVisit = false, leaveSite = 'campfire', onCancel, onConfirm }: RestStashDialogProps) {
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const dragging = useRef<number | null>(null);
@@ -32,22 +35,28 @@ export function RestStashDialog({ deck, imbues, capacity, endsVisit = false, onC
 
   function move(index: number, target: 'bag' | 'stash', targetSlot?: number) {
     if (!deck[index]) return;
-    setSlots(current => {
-      const from = current.indexOf(index);
-      if (target === 'bag') return from < 0 ? current : current.map(copy => copy === index ? null : copy);
+    const current = slots;
+    const from = current.indexOf(index);
+    let next: (number | null)[];
+    if (target === 'bag') {
+      if (from < 0) return;
+      next = current.map(copy => copy === index ? null : copy);
+    } else {
       const to = targetSlot ?? current.indexOf(null);
-      if (to < 0 || to >= current.length || to === from || (targetSlot === undefined && from >= 0)) return current;
-      const next = [...current];
+      if (to < 0 || to >= current.length || to === from || (targetSlot === undefined && from >= 0)) return;
+      next = [...current];
       next[to] = index;
       if (from >= 0) next[from] = current[to] ?? null;
-      return next;
-    });
+    }
+    setSlots(next);
+    playSound('discard', 1.13, .68);
   }
 
   function startDrag(event: DragEvent, index: number) {
     dragging.current = index;
     event.dataTransfer.setData(DRAG_KIND, String(index));
     event.dataTransfer.effectAllowed = 'move';
+    playSound('cardClick', 1.06, .68);
   }
 
   function allowDrop(event: DragEvent) {
@@ -70,7 +79,7 @@ export function RestStashDialog({ deck, imbues, capacity, endsVisit = false, onC
     const upgrades = imbues?.[index];
     const label = (from === 'bag' ? 'Stash ' : 'Return to bag: ') + name + ', copy ' + (index + 1) + (upgrades?.length ? ', ' + upgrades.length + ' Imbues' : '');
     return <button type="button" className="stash-card" aria-label={label} title={name}
-      draggable onDragStart={event => startDrag(event, index)} onDragEnd={() => { dragging.current = null; }}
+      data-own-sound draggable onDragStart={event => startDrag(event, index)} onDragEnd={() => { dragging.current = null; }}
       onClick={() => move(index, from === 'bag' ? 'stash' : 'bag')}>
       <span className="stash-card-face" aria-hidden="true" inert>
         <CardView cardId={id} size="offer" isPreview {...(upgrades && { imbues: [...upgrades] })}/>
@@ -97,7 +106,7 @@ export function RestStashDialog({ deck, imbues, capacity, endsVisit = false, onC
         <header className="stash-side-heading">
           <ProgressiveImg src={stoneArt} alt=""/><h3>Stash</h3>
           <Tooltip opensOn="click" content={{ title: 'Stash', description: 'Cards stay out of your deck until the next rest site.' +
-            (endsVisit ? '\nConfirming ends this campfire visit.' : '') }}>
+            (endsVisit ? '\nFinishing ends this ' + leaveSite + ' visit.' : '') }}>
             <button className="stash-info" type="button" aria-label="How stashing works">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                 <circle cx="12" cy="12" r="9"/><path d="M12 10.5v5.75" strokeLinecap="round"/><circle cx="12" cy="7.6" r=".7" fill="currentColor" stroke="none"/>
@@ -116,7 +125,12 @@ export function RestStashDialog({ deck, imbues, capacity, endsVisit = false, onC
     </div>
     <footer className="stash-dialog-actions">
       <Button variant="ghost" onClick={onCancel}>Cancel</Button>
-      <Button variant="primary" disabled={!selected.length} onClick={() => onConfirm(selected)}>Confirm stash</Button>
+      <Button variant="primary" className="gap-1.5" data-own-sound disabled={!selected.length} onClick={() => {
+        playSound('equip', .8, .75);
+        onConfirm(selected);
+      }}>{endsVisit && <span className="inline-flex [&>svg]:size-5" aria-hidden="true"><EventOptionIcon label="Leave"/></span>}
+        {endsVisit ? 'Finish' : 'Confirm stash'}
+      </Button>
     </footer>
   </dialog>;
 }

@@ -44,6 +44,7 @@ export type BattlefieldViewProps = {
   heroes: readonly HeroUnit[];
   player: Combatant;
   terrainIndex: number;
+  ambushRegion?: number | undefined;
   bossArena?: BossArena | undefined;
   skyChargeBeat?: HeroAction['skyChargeBeat'];
   skyTorn?: boolean;
@@ -137,6 +138,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   heroes,
   player,
   terrainIndex,
+  ambushRegion,
   bossArena,
   skyChargeBeat,
   skyTorn,
@@ -209,7 +211,7 @@ export const BattlefieldView = memo(function BattlefieldView({
     >
       <div className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: '50% var(--horizon)' }}>
-          <Backdrop terrainIndex={terrainIndex} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
+          <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
             judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />
           {taxiarch?.taxiarch && <TaxiarchTactics unit={taxiarch} playerLine={taxiarchLine ?? Math.max(0, Math.min(2, -travelRows))} />}
           <div aria-hidden="true" data-cerviel-dark={cervielDark ? '' : undefined}

@@ -190,7 +190,7 @@ const card = (
   cost: type !== 'imbue' ? cost : rarity === 'legendary' ? 4 : rarity === 'epic' ? 3 : rarity === 'rare' ? 2 : 1,
   rarity,
   effects,
-  keywords: keywords.concat(waitTurns ? ['wait'] : [], lastingTurns ? ['lasting'] : []),
+  keywords: (type === 'imbue' ? keywords.filter(keyword => keyword !== 'unique') : keywords).concat(waitTurns ? ['wait'] : [], lastingTurns ? ['lasting'] : []),
   ...(pierceCount !== undefined ? { pierceCount } : {}),
   ...(backlineOnly && { backlineOnly }),
   ...(targetsAloft && { targetsAloft }),
@@ -711,7 +711,7 @@ export const CARDS = {
   cinderWard: card('Cinder Ward', 'buff', 0, 'common', [cleanse, guard(7)]),
   starLance: card('Star Lance', 'magic', 3, 'uncommon', [hit(36)], { ...PIERCES, pierceCount: 1, waitTurns: 1 }),
   crownOfCinders: card('Crown of Cinders', 'buff', 3, 'epic', [buff('empower', 1)], { lastingTurns: 4, keywords: ['remove'] }),
-  sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(68), knockback(2)], { ...BLUNT, keywords: ['charge'] }),
+  sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(45), knockback(2)], { ...BLUNT, keywords: ['charge'] }),
   // CARD SET FINISHERS: each answers a distinct fight pattern.
   sunspike: card('Angelkiller Bolt', 'range', 4, 'legendary', [hit(100), { kind: 'strained', amount: 2 }], {
     projectile: 'bolt',
@@ -756,19 +756,13 @@ export const CARDS = {
   }),
   lifeThread: card('Life Thread', 'imbue', 1, 'legendary', [
     imbue(giftOf({ kind: 'heal', amount: 13 })), imbue({ kind: 'keyword', keyword: 'hold' }),
-  ], {
-    keywords: ['unique'],
-  }),
+  ]),
   crownEtching: card('Crown Etching', 'imbue', 2, 'legendary', [
     imbue(giftOf({ kind: 'damage', amount: 5, hits: 1, target: 'one' })), imbue({ kind: 'keyword', keyword: 'piercing', pierceCount: 2 }),
-  ], {
-    keywords: ['unique'],
-  }),
+  ]),
   wardScript: card('Ward Script', 'imbue', 1, 'legendary', [
     imbue(giftOf({ kind: 'guard', amount: 12 })), imbue(giftOf({ kind: 'brace', amount: 2 })),
-  ], {
-    keywords: ['unique'],
-  }),
+  ]),
   steadyHand: card('Steady Hand', 'utility', 1, 'epic', [draw(3)], {
     ...ONE_USE, uses: 2, keywords: ['unique', 'hold', 'exhaust'],
   }),

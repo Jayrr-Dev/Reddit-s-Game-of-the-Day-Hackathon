@@ -37,10 +37,10 @@ export function ShinigamiEncounter({ run, onAction }: { run: RunState; onAction:
     result={curse ? <div className="shinigami-curse-reveal">
       <EventSealSound key={curse.id} kind="curse"/><WorldSeal curse={curse}/><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
     </div> : traded ? <div className="shinigami-curse-reveal"><WorldItemArt item={getItem(REALM_APPLE)} className="size-9 shrink-0"/><strong>Realm Apple</strong></div> : undefined}>
-    {taken || traded ? <EncounterChoice label="Continue" onClick={() => act('continue')}/> : <>
+    {taken || traded ? <EncounterChoice label="Continue" detail="Leave the stranger to the silence." onClick={() => act('continue')}/> : <>
       <EncounterChoice label={SHINIGAMI_HAND_APPLE} detail={SHINIGAMI_APPLE_FLAVOR} icon={<WorldItemArt item={getItem(SHOP_APPLE)}/>} onClick={() => act('handApple')}/>
       <EncounterChoice label={SHINIGAMI_STEAL} detail={SHINIGAMI_STEAL_FLAVOR} icon={<Glyph name="book"/>} onClick={() => act('steal')} disabled={!!run.blackNoteCurse || run.deck.includes('blackNote') || run.restStash?.some(card => card.id === 'blackNote') === true}/>
-      <EncounterChoice label={SHINIGAMI_LEAVE} onClick={() => act('leave')}/>
+      <EncounterChoice label={SHINIGAMI_LEAVE} detail="Pass without a word." onClick={() => act('leave')}/>
     </>}
   </EncounterScene>;
 }

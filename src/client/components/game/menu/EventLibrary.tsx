@@ -39,12 +39,13 @@ import { EventRuleText } from '../EventRuleText';
 import { EncounterChoice, EncounterDialogue, EncounterImage, EncounterScene } from '../EncounterScene';
 import hellFallArt from '../../../assets/terrain/event-plates/fall-back-to-hell.webp';
 import { FallToHellPreview } from './FallToHellPreview';
-import { InnIllustration } from '../VillageInterior';
+import { BENNY_FROSTBOUND_LEAVE_RESULT, BENNY_FROSTBOUND_TAKE_RESULT, BENNY_WELL_RESULT, BennyWellReward, InnIllustration } from '../VillageInterior';
+import { playAcquisitionSound } from '../../../lib/acquisitionAudio';
 import { CampfireIllustration } from '../CampfireIllustration';
 import { SectionHeading } from '../SectionHeading';
 import { SinRoomArt } from '../SinRoomArt';
 import { SinShop, sinMerchant } from '../SinShop';
-import { isWorldStockMerchant, rollRoamingSlothStock, rollSinCurioStock } from '../../../../shared/game/sinCurios';
+import { currentStoryStockPrices, isWorldStockMerchant, rollRoamingSlothStock, rollSinCurioStock } from '../../../../shared/game/sinCurios';
 import { hashSeed } from '../../../../shared/game/rng';
 import { HELL_HOSTS, sinFromRoomArt } from '../../../content/sinScenes';
 import { useSinOpeningAmbience } from '../../../lib/sinOpeningAmbience';
@@ -80,7 +81,7 @@ import { CAPACITY_QUESTS, capacityOfferChance, capacityQuestObjective } from '..
 import { eventCharacterDialogue } from './eventCharacterDialogue';
 import { starterDeck } from '../../../../shared/game/starters';
 import { BASE_STASH_CAPACITY } from '../../../../shared/game/capacityUpgrades';
-import { CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, REST_AMBUSH_PERCENT } from '../../../../shared/game/restSites';
+import { CAMPFIRE_HEAL_PERCENT, INN_HEAL_PERCENT, INN_RESTED_FLAVOR, REST_AMBUSH_PERCENT } from '../../../../shared/game/restSites';
 import { RestStashDialog } from '../RestStashDialog';
 import { RestSiteChoiceIcon } from '../RestSiteChoiceIcon';
 import { villainChoiceOutcome } from './eventReviewDrafts';
@@ -198,9 +199,9 @@ function EventArt({ event, tile=false }: { event: DevEvent; tile?: boolean }) {
 
 /** Preview choices explain their outcomes without changing a game, unlock, or save. */
 function previewShopStock(merchant: NonNullable<ReturnType<typeof sinMerchant>>) {
-  if (merchant === 'sloth') return rollRoamingSlothStock(400, hashSeed('dev-roadside-sloth'));
+  if (merchant === 'sloth') return currentStoryStockPrices(rollRoamingSlothStock(400, hashSeed('dev-roadside-sloth')), true);
   let stock = rollSinCurioStock(merchant, 400, hashSeed('dev-shop-preview:' + merchant));
-  if (!isWorldStockMerchant(merchant)) return stock;
+  if (!isWorldStockMerchant(merchant)) return currentStoryStockPrices(stock, true);
   for (let attempt = 0; attempt < 80; attempt++) {
     const candidate = rollSinCurioStock(merchant, 400, hashSeed('dev-rare-stock:' + merchant + ':' + attempt), true, true, [], {});
     if (candidate.some(offer => offer.kind === 'world')) {
@@ -208,7 +209,7 @@ function previewShopStock(merchant: NonNullable<ReturnType<typeof sinMerchant>>)
       break;
     }
   }
-  return stock;
+  return currentStoryStockPrices(stock, true);
 }
 
 /** A deterministic sample that uses the same host roll and offer rules as a live run. */
@@ -220,14 +221,17 @@ function hellPreviewSeed(host: (typeof HELL_HOSTS)[number]['id']): string {
 }
 
 function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: () => void; review: ReactNode }) {
-  useWaysideInnAudio(event.id === 'village-0');
+  const inn = event.id === 'village-0';
+  useWaysideInnAudio(inn);
   const explorationFade = useExplorationFade();
   const [pandoraReward, setPandoraReward] = useState<ShopReward>();
   const [exploration, setExploration] = useState<'event' | 'ambush'>();
   const [result, setResult] = useState<string>();
   const [gainPop, setGainPop] = useState<EventGain & { number: number }>();
   const [stashOpen, setStashOpen] = useState(false);
+  const [innRested, setInnRested] = useState(false);
   const [drinkQuest, setDrinkQuest] = useState<(typeof CAPACITY_QUESTS)[number]>();
+  const [drinkFlavor, setDrinkFlavor] = useState<string>();
   const apple = event.id === 'regional-draft-the-apple-tree';
   const [hostIndex, setHostIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -238,9 +242,12 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
   const previewSeed = host ? hellPreviewSeed(host.id) : '';
   const [selectedGift, setSelectedGift] = useState<HellArtifactId>();
   useSinOpeningAmbience(host?.id);
-  const choices = drinkQuest ? [{ label: 'Accept quest', detail: capacityQuestObjective(drinkQuest.item) }, { label: 'Not now', detail: '' }] : event.choices;
+  const choices = drinkQuest ? [{ label: 'Accept quest', detail: capacityQuestObjective(drinkQuest.item) }, { label: 'Not now', detail: 'Stay by the hearth a while longer.' }] : event.choices;
   const wellBenny = event.id === 'benny-in-the-well';
-  const dialogue = wellBenny ? BENNY_WELL_GREETING : event.id === 'frostbound-benny' ? BENNY_GREETING : event.id === 'hollow-watch' ? HOLLOW_WATCH_GREETING
+  const frostboundBenny = event.id === 'frostbound-benny';
+  const bennyEvent = wellBenny || frostboundBenny;
+  const bennyPrize = wellBenny && result === BENNY_WELL_RESULT ? BENNY_WELL_ROOM.fixedCard : undefined;
+  const dialogue = bennyEvent ? result ?? (wellBenny ? BENNY_WELL_GREETING : BENNY_GREETING) : event.id === 'hollow-watch' ? HOLLOW_WATCH_GREETING
     : eventCharacterDialogue(event) ?? (event.id.startsWith('quest-') ? event.description : undefined);
   return <dialog ref={dialog} className="dev-event-preview" data-event-art={event.art}
     data-event-plate={(plateForEvent(event)) ? 'left-subject' : undefined}
@@ -263,7 +270,7 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
     {event.id === SHINIGAMI_ID ? <ShinigamiPreview onClose={onClose}/> : storyCurioFor(event.id) ? <StoryCurioPreview id={event.id} onClose={onClose}/> : exploration ? <EncounterScene title={exploration === 'ambush' ? 'Ambush' : 'A Mark in the Stone'} kicker=""
       art={<EncounterImage src={exploration === 'ambush' ? forest : ruins}/>} description={exploration === 'ambush'
         ? 'The branches go still. A blade catches the firelight.' : 'A weathered road marker bears a fresh carving.'}>
-      <EncounterChoice label="Back to camp" disabled={explorationFade.busy} onClick={() => setExploration(undefined)}/>
+      <EncounterChoice label="Back to camp" detail="Follow the firelight back." disabled={explorationFade.busy} onClick={() => setExploration(undefined)}/>
     </EncounterScene> : host ? <HellGiftScene key={host.id} host={host} sceneSeed={previewSeed}
       offers={hellGiftOffers(previewSeed, [], [], true, true, true, true, true, true, true)}
       themed standalone legendaryDrawTrade selected={selectedGift} onSelect={setSelectedGift}
@@ -271,16 +278,20 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
       preview roaming={merchant === 'sloth'} art={<SinRoomArt sin={merchant} roaming={merchant === 'sloth'}/>}
       offers={previewStock} {...(dialogue && { greeting: dialogue })}/> : <EncounterScene title={drinkQuest?.title ?? event.title} kicker={drinkQuest?.host.name ?? (event.id === 'village-0' || event.id === 'campfire' ? '' : event.rarity)} plainHeading={event.id === 'campfire'}
       {...(!drinkQuest && (event.id === 'village-0' || event.id === 'campfire') && { choiceLayout: 'stack' as const })}
-      art={<EventArt event={event}/>} offerCard={wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? undefined : event.curio?.room.fixedCard} description={drinkQuest ? <EncounterDialogue text={drinkQuest.host.greeting}/> : dialogue ? <EncounterDialogue text={dialogue}/> : <p>{event.description}</p>}
-      narration={result && <EventRuleText text={result}/>}>
+      centerChoices={wellBenny || event.id === 'frostbound-benny'}
+      art={<EventArt event={event}/>} offerCard={wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? undefined : event.curio?.room.fixedCard} description={innRested ? <p>{INN_RESTED_FLAVOR}</p> : drinkQuest ? <EncounterDialogue text={drinkQuest.line}/> : dialogue ? <EncounterDialogue text={dialogue}/> : <p>{drinkFlavor ?? event.description}</p>}
+      narration={!bennyEvent && result && <EventRuleText text={result}/> }>
       {gainPop && <EventGainOverlay key={gainPop.number} kind={gainPop.kind} amount={gainPop.amount}/>}
-      {choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label} detail={choice.detail} disabled={explorationFade.busy}
+      {bennyPrize && <BennyWellReward card={bennyPrize}/>}
+      {innRested || bennyPrize ? <EncounterChoice label="Leave" detail={bennyPrize ? "Leave the well behind." : "Leave the hearth behind."} onClick={onClose} autoFocus/> : choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label}
+          actionCue={wellBenny && index === 0 ? 'bucket' : (event.id === 'village-0' || event.id === 'campfire') && !drinkQuest
+            ? choice.label === 'Explore' ? (event.id === 'campfire' ? 'campExplore' : 'explore') : choice.label === 'Drink' ? 'drink' : choice.label === 'Manage stash' ? 'stash' : undefined : undefined} detail={choice.detail} disabled={explorationFade.busy}
         icon={event.id === 'pandora' && index === 0 ? <MysteryChest/> : event.id === 'village-1' ? <SmithChoiceIcon kind={index === 0 ? 'cards' : index === 1 ? 'box' : 'door'}/>
           : (event.id === 'village-0' || event.id === 'campfire') && !drinkQuest && choice.label !== 'Drink'
             ? <RestSiteChoiceIcon choice={choice.label === 'Rest' ? 'rest' : choice.label === 'Explore' ? 'explore' : 'stash'}/> : undefined}
         onClick={() => {
           if (drinkQuest) {
-            setResult(choice.label === 'Accept quest' ? 'Quest accepted.' : 'The stranger leaves without another word.');
+            setDrinkFlavor(choice.label === 'Accept quest' ? 'Quest accepted.' : 'The stranger leaves without another word.');
             setDrinkQuest(undefined);
             return;
           }
@@ -294,32 +305,37 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
           }
           if (event.id === 'pandora' && index === 1) { onClose(); return; }
           if (wellBenny) {
-            setResult(index === 0 ? 'Benny clambers over the rim, dripping.' : 'The bucket knocks once more as you leave.');
+            if (index !== 0) { onClose(); return; }
+            setResult(BENNY_WELL_RESULT);
+            playAcquisitionSound();
             return;
           }
-          if (event.id === 'frostbound-benny') {
-            setResult(index === 0 ? 'Benny pads along in your footsteps.' : 'Benny pulls his hand back into the snow.');
+          if (frostboundBenny) {
+            setResult(index === 0 ? BENNY_FROSTBOUND_TAKE_RESULT : BENNY_FROSTBOUND_LEAVE_RESULT);
             return;
           }
           if (event.id === 'hollow-watch') {
             setResult(index === 0 ? 'The rune wakes. Stone grinds against ice.' : 'The bell falls quiet behind you.');
             return;
           }
-          if (choice.label === 'Drink') {
+          if (inn && choice.label === 'Drink') {
+            setResult(undefined);
             if (Math.random() * 100 < capacityOfferChance('drink', 0)) {
               setDrinkQuest(CAPACITY_QUESTS[0]);
-              setResult(undefined);
-            } else setResult('The room goes quiet when the last mug is set down.');
+              setDrinkFlavor(undefined);
+            } else setDrinkFlavor('The room goes quiet when the last mug is set down.');
             return;
           }
           if (choice.label === 'Explore' && (event.id === 'campfire' || event.id === 'village-0')) {
             explorationFade.play(() => {
               setResult(undefined);
+              setDrinkFlavor(undefined);
               setExploration(Math.random() * 100 < REST_AMBUSH_PERCENT ? 'ambush' : 'event');
             });
             return;
           }
           if (choice.label === 'Rest' && (event.id === 'campfire' || event.id === 'village-0')) {
+            if (event.id === 'village-0') setInnRested(true);
             setResult(undefined);
             setGainPop(previous => ({ number: (previous?.number ?? 0) + 1, kind: 'heal', amount: event.id === 'campfire' ? CAMPFIRE_HEAL_PERCENT : INN_HEAL_PERCENT }));
             return;
@@ -341,11 +357,10 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
     </EncounterScene>}
     {explorationFade.curtain}
     {pandoraReward && <MysteryReveal reward={pandoraReward} onClose={onClose} preview/>}
-    {stashOpen && <RestStashDialog deck={starterDeck('Warrior')} capacity={BASE_STASH_CAPACITY} endsVisit={event.id === 'campfire'}
-      onCancel={() => setStashOpen(false)} onConfirm={indices => {
+    {stashOpen && <RestStashDialog deck={starterDeck('Warrior')} capacity={BASE_STASH_CAPACITY} endsVisit leaveSite={event.id === 'campfire' ? 'campfire' : 'inn'}
+      onCancel={() => setStashOpen(false)} onConfirm={() => {
         setStashOpen(false);
-        if (event.id === 'campfire') onClose();
-        else setResult(indices.length === 1 ? '1 card stashed.' : indices.length + ' cards stashed.');
+        onClose();
       }}/>}
   </dialog>;
 }

@@ -21,11 +21,11 @@ export function CapacityQuestScene({ quest, onChoose }: {
   const art = eventIllustration(quest.host.art);
   return <EncounterScene title={quest.title} kicker={quest.host.name}
     art={art ? <EncounterImage src={art} /> : quest.place === 'inn' ? <InnIllustration /> : <EncounterImage src={chapelArt} />}
-    description={<EncounterDialogue text={done ? TURN_IN_DIALOGUE[quest.item.upgrade] : quest.host.greeting.replace(/^"|"$/g, '')} />}>
+    description={<EncounterDialogue text={done ? TURN_IN_DIALOGUE[quest.item.upgrade] : quest.line} />}>
     {done && <div className="encounter-reward-card"><WorldItemArt item={getItem(quest.item.id)} className="size-24" /></div>}
-    <EncounterChoice label={done ? 'Claim ' + quest.item.name : 'Accept quest'} detail={done ? quest.item.description : quest.objective}
+    <EncounterChoice label={done ? 'Claim ' + quest.item.name : 'Accept quest'} detail={done ? 'Take what the keeper has set aside.' : quest.objective}
       onClick={() => onChoose(true)} />
-    <EncounterChoice label="Not now" onClick={() => onChoose(false)} />
+    <EncounterChoice label="Not now" detail="Let the keeper finish their work." onClick={() => onChoose(false)} />
   </EncounterScene>;
 }
 
@@ -33,7 +33,7 @@ export function ShrineVisitScene({ onChoose, onContinue }: { onChoose: (choice: 
   if (onContinue) return <EncounterScene title="The Shrine" art={<EncounterImage src={chapelArt} />}
     narration="The flame leans toward you. Its heat follows your hand."
     result={<span className="encounter-readout-damage">+{SHRINE_DAMAGE_BONUS}% Damage for {SHRINE_BLESSED_FIGHTS} fights</span>}>
-    <EncounterChoice label="Continue" onClick={onContinue} autoFocus />
+    <EncounterChoice label="Continue" detail="Leave the candles burning." onClick={onContinue} autoFocus />
   </EncounterScene>;
   return <EncounterScene title="The Shrine" art={<EncounterImage src={chapelArt} />}
     description={<p>One lamp still burns. Behind it, the passage disappears into shadow.</p>}>

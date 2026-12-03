@@ -26,16 +26,16 @@ export function MatchGirlEncounter({ run, onAction }: { run: RunState; onAction:
       {matchGirlScene.card && <CardView cardId={matchGirlScene.card} size="offer" isPreview usesSpent={run.usesSpent.finalMatch ?? 0}/>}
       {curse && <><EventSealSound key={curse.id} kind="curse"/><WorldSeal curse={curse}/><WorldCurseEffects curse={curse}/></>}
     </div>}>
-    {matchGirlScene.result ? <EncounterChoice label="Continue" onClick={() => choose('dismiss')}/> : <>
+    {matchGirlScene.result ? <EncounterChoice label="Continue" detail="Walk on through the snowfall." onClick={() => choose('dismiss')}/> : <>
       {finale ? trail.ending ? <>
-        {!hasMatchbox(run) && <EncounterChoice label={trail.ending === 'awake' ? 'Take the matches' : 'Lift the box from the snow'} onClick={() => choose('take')}/>}
-        <EncounterChoice label="Seal the Matches" onClick={() => choose('seal')}/>
+        {!hasMatchbox(run) && <EncounterChoice label={trail.ending === 'awake' ? 'Take the matches' : 'Lift the box from the snow'} detail={trail.ending === 'awake' ? 'Cup the little box in your hands.' : 'Brush the snow from the lid.'} onClick={() => choose('take')}/>}
+        <EncounterChoice label="Seal the Matches" detail="Press the lid shut." onClick={() => choose('seal')}/>
       </> : <>
-        <EncounterChoice label="Hold out your hand" onClick={() => choose('hold')}/>
-        <EncounterChoice label="Steal the matches" onClick={() => choose('steal')}/>
+        <EncounterChoice label="Hold out your hand" detail="Kneel where she can see you." onClick={() => choose('hold')}/>
+        <EncounterChoice label="Steal the matches" detail="Reach while her eyes are closed." onClick={() => choose('steal')}/>
       </> : <>
-        <EncounterChoice label="Follow the tracks" onClick={() => choose('follow')}/>
-        <EncounterChoice label="Stop Following" onClick={() => choose('stop')}/>
+        <EncounterChoice label="Follow the tracks" detail="Follow before the snow fills them." onClick={() => choose('follow')}/>
+        <EncounterChoice label="Stop Following" detail="Let the snow cover the trail." onClick={() => choose('stop')}/>
       </>}
     </>}
   </EncounterScene></div>;
