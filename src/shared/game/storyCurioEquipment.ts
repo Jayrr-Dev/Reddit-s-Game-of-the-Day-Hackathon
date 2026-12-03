@@ -1,7 +1,8 @@
-import { equipmentItem, CRUCIBLE_MITT, BELL_OF_THE_UNBOUND, FERRYMAN_DUE, SUNCLAY_RING, UNNAMED_RING } from './equipmentCatalog.ts';
+import { equipmentItem, implementedEquipment, CRUCIBLE_MITT, BELL_OF_THE_UNBOUND, FERRYMAN_DUE, SUNCLAY_RING, UNNAMED_RING } from './equipmentCatalog.ts';
 import { nextJewelryId } from './jewelryCopies.ts';
 import { stopSeed } from './kingdom.ts';
-import { pickDistinct } from './rng.ts';
+import { nextInt, pickDistinct, pickOne } from './rng.ts';
+import type { StoryCurioChoice } from './storyCurios.ts';
 import type { RunState } from './run.ts';
 import { curioBagCanFitNewStack } from './storyCurioWorldItems.ts';
 
@@ -12,6 +13,63 @@ const RARE_RINGS_V52 = [
   'vr-r041', 'vr-r042', 'vr-r043', 'vr-r044', 'vr-r045', 'vr-r048',
   'vr-r049', 'vr-r051', 'vr-r056', 'vr-r058', 'vr-r063', 'vr-r065',
 ] as const;
+
+export type CurioEquipmentStake = { minimumRarity?: 'Rare'; allowEquipped?: true };
+export type CurioSalvagePool = 'court' | 'glassworkers' | 'roost' | 'differentSlot';
+export type CurioEquipmentSalvage = { kind: 'equipmentSalvage'; pool: CurioSalvagePool; wager?: { chance: 55; miss: string } };
+
+// Seeded tables contain regular, obtainable catalog items only. Keep authored membership fixed.
+const SALVAGE_POOLS_V52 = {
+  court: ['vr-r057', 'vr-r060', 'vr-r064', 'vr-r067', 'vr-a030', 'vr-a031'],
+  glassworkers: ['vr-r051', 'vr-r056', 'vr-r057', 'vr-r061', 'vr-r066', 'vr-a022', 'vr-a030'],
+  roost: ['vr-r040', 'vr-r056', 'vr-r058', 'vr-r065', 'vr-r068', 'vr-a022', 'vr-a023', 'vr-a031'],
+  differentSlot: [...RARE_RINGS_V52, 'vr-r057', 'vr-r060', 'vr-r064', 'vr-r066', 'vr-a021', 'vr-a022',
+    'vr-a023', 'vr-a024', 'vr-a025', 'vr-a026', 'vr-a027', 'vr-a030', 'vr-a031', 'vr-a028', 'vr-a029'],
+} as const;
+const isRarePlus = (rarity: string) => rarity === 'Rare' || rarity === 'Epic' || rarity === 'Legendary';
+
+function salvageCandidates(effect: CurioEquipmentSalvage, surrendered?: string) {
+  const stake = equipmentItem(surrendered);
+  const ids: readonly string[] = SALVAGE_POOLS_V52[effect.pool];
+  return ids.flatMap(id => {
+    const def = implementedEquipment.find(candidate => candidate.id === id);
+    return def && isRarePlus(def.rarity) && (effect.pool !== 'court' || def.rarity === 'Epic') &&
+      def.id !== stake?.id && (effect.pool !== 'differentSlot' || !!stake && def.slot !== stake.slot) ? [def] : [];
+  });
+}
+
+/** The picker and signed action resolve against the same exact copy IDs. */
+export function storyCurioEquipmentStakeChoices(run: RunState, option: StoryCurioChoice) {
+  const stake = option.equipmentStake;
+  if (!stake) return [];
+  const { inventory, equipment } = run.character;
+  return inventory.filter(item => {
+    const def = equipmentItem(item.id);
+    return def?.implemented && !(equipment.broken ?? []).includes(item.id) &&
+      (!stake.minimumRarity || isRarePlus(def.rarity)) &&
+      (stake.allowEquipped || equipment.amulet !== item.id && !equipment.rings.includes(item.id)) &&
+      (option.effect.kind !== 'equipmentSalvage' || salvageCandidates(option.effect, item.id).length > 0);
+  });
+}
+
+export function canGrantCurioEquipmentSalvage(run: RunState, effect: CurioEquipmentSalvage, hasStake: boolean) {
+  return (hasStake && !effect.wager || curioBagCanFitNewStack(run)) &&
+    (effect.pool === 'differentSlot' ? hasStake : salvageCandidates(effect).length > 0);
+}
+
+/** Draw and coin-flip use separate deterministic streams; the caller commits both in one reducer step. */
+export function resolveCurioEquipmentSalvage(run: RunState, effect: CurioEquipmentSalvage, eventId: string, surrendered?: string) {
+  const source = ':' + run.attempt + ':' + eventId;
+  if (effect.wager && nextInt(stopSeed(run.dailyKey, 'curio-equipment-stake-v52' + source, run.stop), 100)[0] >= effect.wager.chance) {
+    return { miss: effect.wager.miss };
+  }
+  const pool = salvageCandidates(effect, surrendered);
+  if (!pool.length) return;
+  const [def] = pickOne(stopSeed(run.dailyKey, 'curio-equipment-salvage-v52' + source, run.stop), pool);
+  const owned = Object.fromEntries(run.character.inventory.map(({ id }) => [id, 0]));
+  const id = nextJewelryId(owned, def.id);
+  if (id) return { item: { id, name: def.name, slot: def.slot } };
+}
 
 export type CurioEquipmentOfferIndex = 0 | 1 | 2;
 const PELLA_EPIC_RINGS_V52 = ['vr-r057', 'vr-r059', 'vr-r060', 'vr-r061', 'vr-r064', 'vr-r067', 'vr-r068', 'vr-r069'] as const;

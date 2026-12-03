@@ -10,6 +10,7 @@ import { storyCurioChainEntry, storyCurioChainPreviewStages } from '../../../sha
 import { createRun, canChooseStoryCurio, isStoryCurioChoiceVisible, storyCurioDeckWagerTargets, storyCurioDeckWagerLimits, storyCurioRevealedOffers, storyCurioDrawOrderTargets, storyCurioRewardClasses, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import type { StarterName } from '../../../shared/game/starters';
 import { getCard, type CardId } from '../../../shared/game/cards';
+import { storyCurioEquipmentStakeChoices } from '../../../shared/game/storyCurioEquipment';
 import type { CurioDeckCopy } from '../../../shared/game/storyCurioDeckOperations';
 import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL, type StoryCurio } from '../../../shared/game/storyCurios';
 import { SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
@@ -86,10 +87,15 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
     const samples = isTransfer ? (['clearMind', 'quickJab'] as const) : wagers.some(wager => wager.eligibility === 'epicPlus') ? (['rimePassage', 'thunderheadArrow'] as const)
       : wagers.some(wager => wager.eligibility === 'nonstarterAttack') ? (['ruin', 'scramble'] as const)
       : wagers.length ? (['purge', 'clearMind'] as const) : [];
+    const gearSamples = previewChoices.some(choice => choice.equipmentStake) ? ['vr-r065', 'vr-a021'].flatMap(id => {
+      const item = equipmentItem(id);
+      return item ? [{ id: item.id, name: item.name, slot: item.slot }] : [];
+    }) : [];
     const bag = startingBag();
     const chain = storyCurioChainEntry(id, undefined, base.conquestVersion ?? 0);
     const region = event?.region ? CAMPAIGN_REGION_NAMES.indexOf(event.region) : 0;
     return { ...base, stop: region >= 0 && (chain || previewChoices.some(choice => choice.effect.kind === 'revealedCard')) ? region * STOPS_PER_REGION + 1 : base.stop,
+      character: { ...base.character, inventory: [...base.character.inventory, ...gearSamples] },
       deck: [...base.deck, ...samples],
       ...(isTransfer && { deckImbues: { ...base.deckImbues, [base.deck.length]: [{ gift: { kind: 'keyword', keyword: 'hold' } }] } }),
       startingCapacity: capacityTiersForBag(bag, 0, [], curioBagSnapshot(bag)),
@@ -112,6 +118,7 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
 
 /** Reveal flavor first; use actual granted values and reward art only after acceptance. */
 export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; scene: StoryCurioScene; onAction: (action: RunAction) => void }) {
+  const [stakePicker, setStakePicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: string }>();
   const [picker, setPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: readonly CurioDeckCopy[] }>();
   const [offerPicker, setOfferPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: CardId; donors?: readonly CurioDeckCopy[] }>();
   const [ringPicker, setRingPicker] = useState<{ id: string; choice: 0 | 1 | 2 }>();
@@ -156,6 +163,11 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const wagerNarration = result?.riskNarration ?? (finishedChoice && finishedChoice.effect.kind === 'goldWager' && result?.goldWager?.gross === 0
     ? finishedChoice.effect.miss : finishedChoice && finishedChoice.outcome);
   const timedReadout = timed && TIMED_REWARD_READOUT[timed.stat];
+  const stakeSelection = !result && stakePicker?.id === scene.id ? stakePicker : undefined;
+  const stakeOption = stakeSelection && choices[stakeSelection.choice];
+  const stakeCandidates = stakeOption ? storyCurioEquipmentStakeChoices(run, stakeOption) : [];
+  const pickedStake = stakeCandidates.find(item => item.id === stakeSelection?.picked);
+  const stakeWager = stakeOption?.effect.kind === 'equipmentSalvage' && stakeOption.effect.wager;
   const classSelection = !result && classPicker?.id === scene.id ? classPicker : undefined;
   const ringSelection = !result && ringPicker?.id === scene.id ? ringPicker : undefined;
   const equipmentReveal = !result ? scene.equipmentReveal : undefined;
@@ -180,8 +192,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const selected = (selection?.picked ?? []).filter(chosen => candidates.some(copy => copy.index === chosen.index && copy.card === chosen.card));
   const canConfirmSelection = selected.length >= minCount && selected.length <= maxCount;
   const isSelected = (copy: CurioDeckCopy) => selected.some(chosen => chosen.index === copy.index && chosen.card === copy.card);
-  const act = (choice: Choice, deckCopies?: readonly CurioDeckCopy[], offeredCard?: CardId, curioEquipmentOfferIndex?: CurioEquipmentOfferIndex, curioRewardClass?: StarterName) =>
-    onAction({ type: 'storyCurioChoice', choice, ...(deckCopies && { deckCopies }), ...(offeredCard && { offeredCard }), ...(curioEquipmentOfferIndex !== undefined && { curioEquipmentOfferIndex }), ...(curioRewardClass && { curioRewardClass }) });
+  const act = (choice: Choice, deckCopies?: readonly CurioDeckCopy[], offeredCard?: CardId, curioEquipmentOfferIndex?: CurioEquipmentOfferIndex, curioRewardClass?: StarterName, curioEquipmentCopy?: string) =>
+    onAction({ type: 'storyCurioChoice', choice, ...(deckCopies && { deckCopies }), ...(offeredCard && { offeredCard }), ...(curioEquipmentOfferIndex !== undefined && { curioEquipmentOfferIndex }), ...(curioRewardClass && { curioRewardClass }), ...(curioEquipmentCopy && { curioEquipmentCopy }) });
   return <EncounterScene title={event.title} kicker={event.rarity} fullBleed plainHeading choiceLayout="stack" uiPosition={event.uiPosition}
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
@@ -221,7 +233,21 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     </> : result ? <EncounterChoice label="Continue" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> :
       imbueSelection ? <CurioImbueTransferPicker key={scene.id} run={run} price={choices[imbueSelection.choice]?.cost?.amount ?? 75}
         onBack={() => setImbuePicker(undefined)} onLeave={() => act('leave')}
-        onConfirm={(donor, recipient, curioImbueIndex) => onAction({ type: 'storyCurioChoice', choice: imbueSelection.choice, deckCopies: [donor, recipient], curioImbueIndex })}/> : classSelection ? <>
+        onConfirm={(donor, recipient, curioImbueIndex) => onAction({ type: 'storyCurioChoice', choice: imbueSelection.choice, deckCopies: [donor, recipient], curioImbueIndex })}/> :
+      stakeSelection ? <>
+        <div className="encounter-reward-card curio-equipment-offers" role="group" aria-label="Choose the equipment to put at stake">
+          {stakeCandidates.map(item => <div key={item.id}>
+            <JewelryInfo id={item.id} name={item.name} slot={item.slot} compact/>
+            <EncounterChoice label={pickedStake?.id === item.id ? 'Selected: ' + item.name : 'Select ' + item.name}
+              onClick={() => setStakePicker({ ...stakeSelection, picked: item.id })}/>
+          </div>)}
+        </div>
+        <EncounterChoice label={stakeWager ? 'Wager This Gear' : 'Surrender This Gear'} disabled={!pickedStake}
+          goldCost={stakeOption?.cost?.kind === 'gold' ? stakeOption.cost.amount : undefined}
+          onClick={() => pickedStake && act(stakeSelection.choice, undefined, undefined, undefined, undefined, pickedStake.id)}/>
+        <EncounterChoice label="Back" onClick={() => setStakePicker(undefined)}/>
+        <EncounterChoice label="Leave" onClick={() => act('leave')}/>
+      </> : classSelection ? <>
         {storyCurioRewardClasses(run).map(name => <EncounterChoice key={name} label={name}
           onClick={() => setClassPicker({ ...classSelection, picked: name })}/>)}
         {classSelection.picked && <EncounterChoice label={'Choose ' + classSelection.picked}
@@ -304,7 +330,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       </> : <>
       {([0, 1, 2] as const).flatMap(index => {
         const option = choices[index];
-        return option && isStoryCurioChoiceVisible(run, option) ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.effect.kind === 'imbueTransfer' ? setImbuePicker({ id: scene.id, choice: index }) : option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : (option.effect.kind === 'rareRingOffer' || option.effect.kind === 'pellaRingOffer') ? setRingPicker({ id: scene.id, choice: index }) : option.destroyCopies ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
+        return option && isStoryCurioChoiceVisible(run, option) ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.effect.kind === 'imbueTransfer' ? setImbuePicker({ id: scene.id, choice: index }) : option.equipmentStake ? setStakePicker({ id: scene.id, choice: index }) : option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : (option.effect.kind === 'rareRingOffer' || option.effect.kind === 'pellaRingOffer') ? setRingPicker({ id: scene.id, choice: index }) : option.destroyCopies ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
       })}
       <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}

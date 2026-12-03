@@ -216,4 +216,49 @@ export const RARE_BRANCH_CURIOS = [
         outcome: 'You drive a stone under the door. Nothing stirs until you have bound your hand.' },
     ],
   },
+  {
+    id: 'epic-threefold-reach-forfeit-the-evidence', title: 'Forfeit the Evidence', rarity: 'Epic', since,
+    region: 'Threefold Reach', art: 'cathedral', description: 'A bolt slides. Neither door has opened.',
+    choices: [
+      { label: 'Set the Case on the Scale', detail: '', equipmentStake: { minimumRarity: 'Rare' },
+        effect: { kind: 'equipmentSalvage', pool: 'court', wager: { chance: 55, miss: 'The scale drops. A slit in the stone swallows your offering.' } },
+        outcome: 'Both doors open. You take back your gear and something from the chamber behind it.' },
+      { label: 'Tip the Empty Scale', detail: '', effect: { kind: 'timedModifier', stat: 'guardGained', percent: 50, duration: { kind: 'fights', count: 1 } },
+        outcome: 'The scale holds against your hand. You remember the angle of its brace.' },
+    ],
+  },
+  {
+    id: 'epic-dominion-escarpment-the-chain-that-owed-a-link', title: 'The Chain That Owed a Link', rarity: 'Epic', since,
+    region: 'Dominion Escarpment', art: 'bridge', description: 'The hoist rises a little each time the rope frays.',
+    choices: [
+      { label: 'Hook Your Gear to the Chain', detail: '', equipmentStake: { minimumRarity: 'Rare' },
+        effect: { kind: 'equipmentSalvage', pool: 'differentSlot' },
+        outcome: 'The hooks pass in the middle. What comes back has a different shape.' },
+      { label: 'Shoulder the Weight', detail: '', cost: { kind: 'hp', amount: 12 }, effect: { kind: 'timedModifier', stat: 'bluntDamage', percent: 50, duration: { kind: 'fights', count: 1 } },
+        outcome: 'The chain stamps a row of links across your shoulder. You brace hard and move the weight.' },
+    ],
+  },
+  {
+    id: 'epic-dawnfire-basin-the-long-way-round', title: 'The Long Way Round', rarity: 'Epic', since,
+    region: 'Dawnfire Basin', art: 'dunes', description: 'From the cistern lip, a glass dune bends the longer road into the shade.',
+    speaker: { name: 'Najet Sunclay', opening: 'The straight road belongs to the sun. It can have it.' },
+    choices: [
+      { label: 'Slide Down the Glass Dune', detail: '', cost: { kind: 'hp', amount: 12 }, effect: { kind: 'equipmentSalvage', pool: 'glassworkers' },
+        outcome: 'The shards cut through your sleeve. Najet brushes the grit from something the glassworkers left behind.' },
+      { label: 'Take the Shaded Path', detail: '', effect: { kind: 'heal', amount: 22 },
+        outcome: 'Najet keeps to the wall where it sweats. She leaves the dipper on the sill.' },
+    ],
+  },
+  {
+    id: 'epic-twin-eclipse-range-the-roost-ledger', title: 'The Roost Ledger', rarity: 'Epic', since,
+    region: 'Twin Eclipse Range', art: 'highlands', description: 'A dragon shifts under a split buckle while the roostkeeper works the leather.',
+    speaker: { name: 'Tovin Ashwing', opening: "I don't need another pretty buckle. Can the beast wear yours?" },
+    choices: [
+      { label: 'Trade a Piece of Gear', detail: '', equipmentStake: {},
+        effect: { kind: 'equipmentSalvage', pool: 'roost' },
+        outcome: 'Tovin tests the fit with his thumb and opens the salvage chest without a word.' },
+      { label: 'Patch the Harness', detail: '', effect: { kind: 'timedModifier', stat: 'guardGained', percent: 50, duration: { kind: 'fights', count: 1 } },
+        outcome: 'You hold the buckle down while the beast breathes. The patch bears its weight.' },
+    ],
+  },
 ] as const satisfies readonly StoryCurio[];
