@@ -140,6 +140,8 @@ export type Combatant = {
   worldCurse?: import('./worldCurses.ts').WorldCurseRules;
   worldCurseSavedLife?: true;
   /** Sunclay Ring grants Guard only after the first real HP damage of a fight. */
+  storyCurioRelics?: readonly import('./storyCurioRelics.ts').StoryCurioRelicId[];
+  faultlineCrownSpent?: true;
   sunclayGuardSpent?: true;
   /** Active for a Story Curio's one-use 50% lethal-hit blessing. */
   storyCurioRevive?: 'armed' | 'spent';

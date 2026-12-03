@@ -98,6 +98,7 @@ import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts'
 import { deckWithout, runUsesSpent } from './uses.ts';
 import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
+import type { StoryCurioRelicId } from './storyCurioRelics.ts';
 import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from './mapVisits.ts';
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
@@ -118,7 +119,7 @@ export type DraftPick = 0 | 1 | 2;
 /** A Mile Marker waiting for the player to pick one of its drafted event ids. */
 type CurioDraftScene = { room: number; options: readonly string[] };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
-export type StoryCurioScene = { id: string; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; equipment?: string; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
+export type StoryCurioScene = { id: string; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
 export type RunPhase =
@@ -196,6 +197,7 @@ export type RunState = {
   shrineExplored?: string;
   shrineBlessedFights?: number;
   storyCurioModifiers?: StoryCurioTimedModifiers;
+  storyCurioRelics?: readonly StoryCurioRelicId[];
   storyCurioRevive?: true;
   /** This civic receipt is run-only; a successful redemption cannot mint another. */
   pellaReceipt?: 'held' | 'spent';
@@ -484,6 +486,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(rushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: rushTurnsOpened }),
     ...(orderForFight && { curioDrawOrder: orderForFight }),
     worldCursePreviousWave: previous,
+    ...(state.storyCurioRelics?.length && { storyCurioRelics: state.storyCurioRelics }),
     ...(guardReviveSource && { storyCurioGuardReviveSource: guardReviveSource }),
     ...(battle.finish !== 'endless-boss' && state.storyCurioRevive &&
       ((state.phase.kind === 'combat' && previous) ? previous.player.storyCurioRevive === 'armed'
@@ -1403,7 +1406,8 @@ export const hasMatchbox = (state: RunState): boolean => runOwnedCards(state).in
 /** Only run-long healing effects apply to camp and event healing. Fight-only buffs are snapshot into actual combat. */
 function healInStoryRun(state: RunState, base: number, owner: NonNullable<Parameters<typeof healingAmount>[1]>): number {
   const modifiers = state.storyCurioModifiers?.active.filter(modifier => modifier.stat === 'healingReceived' && modifier.expiresAtCompletedFights === null);
-  return healingAmount(base, modifiers?.length ? { ...owner, storyCurioFight: { ordinal: 0, modifiers } } : owner);
+  return healingAmount(base, { ...owner, storyCurioRelics: state.storyCurioRelics,
+    ...(modifiers?.length && { storyCurioFight: { ordinal: 0, modifiers } }) });
 }
 
 const storyCurioCursePool = (state: RunState, family: StoryCurioChoice['curseFamily'] | 'any', excludeSurvive = false) => WORLD_CURSES.filter(curse =>
@@ -1499,6 +1503,7 @@ export function storyCurioRewardClasses(state: RunState): readonly StarterName[]
 
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.pellaReceipt === 'consume' && state.pellaReceipt !== 'held') return false;
+  if (option.effect.kind === 'runRelic' && state.storyCurioRelics?.includes(option.effect.relic)) return false;
   if ((option.effect.kind === 'lethalRevive' || option.effect.kind === 'openingGuard' && option.effect.revive) &&
       (state.storyCurioRevive || storyCurioOpeningGuardReviveSource(snapshotStoryCurioFight(state.storyCurioModifiers)) || equipmentValue(state.character.equipment, 'lastBreath') ||
        combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.survive)) return false;
@@ -1694,6 +1699,7 @@ export function resolveStoryCurio(
     ...(curioRewardClass && { rewardStarter: curioRewardClass }),
     ...(curioEquipment && { character: { ...state.character, inventory: [...state.character.inventory, curioEquipment] } }),
     ...(rewardCard && { deck: [...(destruction?.deck ?? state.deck), rewardCard] }),
+    ...(effect.kind === 'runRelic' && { storyCurioRelics: [...(state.storyCurioRelics ?? []), effect.relic] }),
     ...(worldItem && { storyCurioWorldItems: [...(state.storyCurioWorldItems ?? []), { eventId: storyCurio.id, ...worldItem }] }),
     ...(timedModifier && modified.storyCurioModifiers && { storyCurioModifiers: modified.storyCurioModifiers }),
     ...(effect.kind === 'lethalRevive' && { storyCurioRevive: true as const }),
@@ -1701,7 +1707,7 @@ export function resolveStoryCurio(
     ...(openingGuardLedger && { storyCurioModifiers: openingGuardLedger }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
     phase: { ...back, storyCurio: { ...storyCurio, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
-       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(maxHpGrowth && { maxHpGrowth }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(stake && { goldWager: stake }), ...(risk && { riskNarration: emptyRiskNarration ?? risk.narration }), ...(riskCardOffer && { riskCardOffer }), ...(openingGuard && { openingGuard }), ...(openingRush && { openingRush }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
+       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(maxHpGrowth && { maxHpGrowth }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(effect.kind === 'runRelic' && { relic: effect.relic }), ...(stake && { goldWager: stake }), ...(risk && { riskNarration: emptyRiskNarration ?? risk.narration }), ...(riskCardOffer && { riskCardOffer }), ...(openingGuard && { openingGuard }), ...(openingRush && { openingRush }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
 }
 
 function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leave' | 'continue'): RunState {

@@ -134,6 +134,7 @@ import {
   consumeAllAfflictions,
   cardDamageWithGuard,
 } from './combatant.ts';
+import { faultlineCrown } from './storyCurioRelics.ts';
 import { FIELD_OBJECTS, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, type FieldObject } from './fieldObjects.ts';
 import { retaliationOnHit } from './retaliation.ts';
 import type { CurioDeckCopy } from './storyCurioDeckOperations.ts';
@@ -236,6 +237,7 @@ export type CombatSetup = {
   blackNoteCurse?: WorldCurseId;
   storyCurioCurses?: readonly WorldCurseId[];
   worldCursePreviousWave?: CombatState | undefined;
+  storyCurioRelics?: readonly import('./storyCurioRelics.ts').StoryCurioRelicId[];
   legacyCombatSkills?: boolean;
   legacyArcaneFocus?: boolean;
   legacyElementalScaling?: boolean;
@@ -309,7 +311,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     ...(setup.legendaryGiftDrawPenalty && { legendaryGiftDrawPenalty: setup.legendaryGiftDrawPenalty }),
     ...(setup.campaignRules && { campaignRules: true }),
     ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
@@ -1784,7 +1786,12 @@ const applyCardEffect = (
     }
     case 'push': {
       const bonus = state.player.worldCurse?.knockback && !state.worldCurseFlags?.knockback && !effect.noImpactDamage;
-      const rows = effect.rows + Number(!!bonus);
+      const crown = !effect.noImpactDamage && !state.player.faultlineCrownSpent && state.player.storyCurioRelics?.includes('faultlineCrown');
+      const rows = effect.rows + Number(!!bonus) + (crown ? faultlineCrown.firstKnockbackExtraRows : 0);
+      const crownSpent = (next: CombatState, heroes: HeroUnit[]) => crown && heroes.some(unit => {
+        const old = next.heroes.find(other => other.uid === unit.uid);
+        return old && (old.row !== unit.row || old.col !== unit.col);
+      }) ? { player: { ...next.player, faultlineCrownSpent: true as const } } : {};
       const record = (next: CombatState, heroes: HeroUnit[]) => {
         const moved = bonus && heroes.some(unit => {
           const old = next.heroes.find(other => other.uid === unit.uid);
@@ -1798,12 +1805,12 @@ const applyCardEffect = (
         const shove = (field: HeroUnit[]) => fallBack(field, rows, new Set(targets));
         const heroes = moveAroundFieldObjects(living, shove, effect.noImpactDamage === true);
         const moved = heroes.some((hero, index) => hero.row !== living.heroes[index]?.row);
-        return { ...living, heroes, ...(bonus && { worldCurseFlags: record(living, heroes) }), followUpReady: moved || !!living.followUpReady };
+        return { ...living, heroes, ...crownSpent(living, heroes), ...(bonus && { worldCurseFlags: record(living, heroes) }), followUpReady: moved || !!living.followUpReady };
       }
       const shove = (field: HeroUnit[]) => pushHero(field, targetUid, rows);
       const heroes = moveAroundFieldObjects(state, shove, effect.noImpactDamage === true);
       const moved = heroes !== state.heroes && heroes.some(hero => hero.uid === targetUid && hero.hp > 0);
-      return { ...state, heroes, ...(bonus && { worldCurseFlags: record(state, heroes) }), followUpReady: moved || !!state.followUpReady };
+      return { ...state, heroes, ...crownSpent(state, heroes), ...(bonus && { worldCurseFlags: record(state, heroes) }), followUpReady: moved || !!state.followUpReady };
     }
     case 'amplify':
       // Multiply only existing stacks; this does not apply or trigger the status.

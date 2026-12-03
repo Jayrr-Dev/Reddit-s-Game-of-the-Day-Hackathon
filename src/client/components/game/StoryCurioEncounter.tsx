@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TypedSpeechText } from '../ui/TypedSpeechText';
+import { STORY_CURIO_RELICS } from '../../../shared/game/storyCurioRelics';
 import { playAcquisitionSound } from '../../lib/acquisitionAudio';
 import { playShopCoinDrop } from '../../lib/gameAudio';
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
@@ -129,7 +130,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     if (!claimedPrize) playStoryCurioActionCue(scene.id, result.choice);
     const itemGained = !!result.worldItem && !previousItem.current;
     previousItem.current = result.worldItem;
-    if (result.equipment) playAcquisitionSound(equipmentItem(result.equipment)?.rarity);
+    if (result.equipment) playAcquisitionSound(equipmentItem(result.equipment)?.rarity); if (result.relic) playAcquisitionSound(STORY_CURIO_RELICS[result.relic].rarity);
     const rewardKind = event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind;
     if (result.card && result.riskNarration) playAcquisitionSound('Rare');
     if (itemGained || (result.card && (rewardKind === 'tieredCard' || rewardKind === 'utilityCard' || rewardKind === 'filteredCard' || rewardKind === 'revealedCard'))) {
@@ -179,7 +180,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
         : event.description}
         {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
-        {result?.orderedCopies && <> {result.orderedCopies === 1 ? 'Your chosen card leads' : 'Your chosen cards lead'} the next normal opening draw.</>}
+        {result?.relic && <> <strong>{STORY_CURIO_RELICS[result.relic].name}</strong> joins your relics for this run.</>}{result?.orderedCopies && <> {result.orderedCopies === 1 ? 'Your chosen card leads' : 'Your chosen cards lead'} the next normal opening draw.</>}
         {result?.goldWager && <> You stake <em><GoldAmount amount={result.goldWager.stake}/></em>. {result.goldWager.gross > 0 && <>You receive <em><GoldAmount amount={result.goldWager.gross}/></em>.</>}</>}
         {result?.openingRush && <> <strong>+{result.openingRush.amount} Rush</strong> at the start of each of the next battle's first {result.openingRush.turns} turns.</>}
         {result?.openingGuard && <> <em className="encounter-readout-guard">+{result.openingGuard.amount} Guard</em> on turn one {result.openingGuard.fights === 1 ? 'of the next fight' : 'of the next ' + result.openingGuard.fights + ' fights'}.</>}
