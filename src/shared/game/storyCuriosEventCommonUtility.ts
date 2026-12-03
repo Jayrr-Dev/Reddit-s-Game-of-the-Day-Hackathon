@@ -7,6 +7,14 @@ const since = STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION;
 // Exact fixed rewards; Leave is provided by the common story encounter.
 export const EVENT_COMMON_UTILITY_CURIOS = [
   {
+    id: 'plan-glacier-march-snow-blind',
+    title: 'Snow Blind', region: 'Glacier March', rarity: 'Common', art: 'snow', since,
+    description: 'Behind the split antler, the white stops hurting.',
+    choices: [
+      { label: 'Take the Antler Slits', detail: '', outcome: 'Through the narrow slits, even the far ridge has an edge again.', effect: { kind: 'card', card: 'snowSlits' } },
+    ],
+  },
+  {
     id: 'plan-gilded-lowlands-scythe-in-the-thatch',
     title: 'Scythe in the Thatch', region: 'Gilded Lowlands', rarity: 'Common', art: 'roadside', since,
     description: 'The little blade has put in an honest season. It has one more cut in it.',

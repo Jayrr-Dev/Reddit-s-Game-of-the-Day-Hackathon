@@ -1135,6 +1135,7 @@ const SELF_EFFECT_KINDS: ReadonlySet<CardDef['effects'][number]['kind']> =
     'heal',
     'cleanse',
     'removePoison',
+    'turnAccuracy',
     'protect',
     'brace',
     'move',

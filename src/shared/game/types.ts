@@ -234,6 +234,8 @@ export type Combatant = {
   shrineDamagePercent?: number;
   /** Stats captured when a version-gated Story fight entered. */
   storyCurioFight?: StoryCurioFight;
+  /** Flat Accuracy in percentage points; not a run modifier or a card's printed keyword. */
+  turnAccuracy?: number;
   lastingAfflictionDamagePercent?: number;
   /** Enemy turns remaining for Enfeeble. */
   enfeebleTurns?: number;
@@ -285,6 +287,8 @@ export type BaseCardEffect =
   | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true }
   | { kind: 'freeze'; amount: number; target: 'all' | 'one' }
   | { kind: 'removePoison'; amount: number }
+  /** Add Accuracy percentage points through the end of the player's current turn. */
+  | { kind: 'turnAccuracy'; amount: number }
   | { kind: 'frost'; amount: number; target: CardTarget; fieldWide?: true }
   | { kind: 'shock'; amount: number; target: CardTarget | 'random'; hits?: number }
   | { kind: 'bleed'; amount: number; target: CardTarget }
@@ -378,7 +382,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'freeze' | 'removePoison' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'freeze' | 'removePoison' | 'turnAccuracy' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =

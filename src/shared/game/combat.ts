@@ -1730,6 +1730,8 @@ const applyCardEffect = (
       const flat = state.equipmentResolution?.heal ? 0 : equipmentValue(state.player.equipment, 'heal');
       return { ...state, equipmentResolution: { ...state.equipmentResolution, heal: true }, player: heal(state.player, Math.floor((healEffectBase(effect, state.player.maxHp) + flat) * (equipmentSignatureKinds(state, cardDef).includes('mercySeat') ? .8 : 1))) };
     }
+    case 'turnAccuracy':
+      return { ...state, player: { ...state.player, turnAccuracy: (state.player.turnAccuracy ?? 0) + effect.amount } };
     case 'removePoison': {
       const poison = Math.max(0, state.player.statuses.poison - effect.amount);
       if (poison === state.player.statuses.poison) return state;
@@ -2557,7 +2559,7 @@ const accuracyBonusOf = (villain: Combatant, type: CardType): number =>
   // STEADY AIM (skill tree): Range shots land more often.
   (type === 'range' ? rangeAccuracyBonusOf(villain.skillPicks) : 0) +
   (usesBonusAccuracy(type) && (villain.traits || villain.equipment) ? combatantBonuses(villain).accuracyPercent / 100 : 0) +
-  (usesBonusAccuracy(type) ? storyCurioModifierPercent(villain.storyCurioFight, 'accuracy') / 100 : 0) +
+  (usesBonusAccuracy(type) ? ((villain.turnAccuracy ?? 0) + storyCurioModifierPercent(villain.storyCurioFight, 'accuracy')) / 100 : 0) +
   (type === 'magic' ? storyCurioModifierPercent(villain.storyCurioFight, 'magicAccuracy') / 100 : 0);
 
 /** Accuracy from the player plus the printed or imbued card bonus. */
@@ -3985,8 +3987,12 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
 };
 
 /** Expire temporary buffs before end-of-turn afflictions tick. */
-const playerAfterTimedBuffs = (state: Pick<CombatState, 'player' | 'timedBuffs'>) =>
-  takeBackBuffs(state.player, state.timedBuffs);
+const playerAfterTimedBuffs = (state: Pick<CombatState, 'player' | 'timedBuffs'>) => {
+  const player = takeBackBuffs(state.player, state.timedBuffs);
+  if (player.turnAccuracy === undefined) return player;
+  const { turnAccuracy: _expired, ...rest } = player;
+  return rest;
+};
 
 /** Whether the current player turn needs its fallback periodic tick. */
 const playerBurnFallsBack = (state: Pick<CombatState, 'player' | 'turn' | 'playerBurnTickTurn' | 'surviveUntilTurn'>): boolean =>

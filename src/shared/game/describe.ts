@@ -466,6 +466,8 @@ export const describeCardEffect = (
       return describeStatusLine(effect, attacker, target);
     case 'freeze':
       return 'Freeze ' + effect.amount + (effect.target === 'all' ? ' to all enemies' : '');
+    case 'turnAccuracy':
+      return 'Accuracy +' + effect.amount + '% this turn';
     case 'removePoison':
       return 'Remove up to ' + effect.amount + ' Poison from yourself';
     case 'frost':
