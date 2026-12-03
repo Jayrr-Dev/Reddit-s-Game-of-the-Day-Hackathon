@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { playAcquisitionSound } from '../../lib/acquisitionAudio';
 import { playShopCoinDrop } from '../../lib/gameAudio';
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { createRun, canChooseStoryCurio, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
@@ -70,7 +71,10 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     if (!result || playedResult.current === result) return;
     playedResult.current = result;
     playStoryCurioActionCue(scene.id, result.choice);
-  }, [result, scene.id]);
+    if (result.card && event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind === 'utilityCard') {
+      playAcquisitionSound();
+    }
+  }, [event, result, run.conquestVersion, scene.id]);
   if (!event) return null;
   const choices = storyCurioChoices(event, run.conquestVersion ?? 0);
   const curse = worldCurseFor(result?.curse);

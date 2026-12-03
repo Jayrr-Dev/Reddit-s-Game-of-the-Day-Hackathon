@@ -16,6 +16,10 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
   'curio-the-eels-trial': 'Marsh', 'uncommon-threefold-reach-the-third-witness': 'Cathedral Nave',
   'uncommon-threefold-reach-a-bench-for-the-unnamed': 'Monastery',
   'uncommon-astral-highlands-wool-on-the-north-wind': 'Starfall Plateau',
+  'uncommon-gilded-lowlands-a-dry-square-of-earth': 'Marsh',
+  'uncommon-gilded-lowlands-the-unmoored-toll': 'Old Aqueduct',
+  'uncommon-gilded-lowlands-the-barge-oven': 'Old Aqueduct',
+  'uncommon-gilded-lowlands-sedge-under-glass': 'Marsh',
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'curio-the-stone-brake': ['forgeHammer', undefined],

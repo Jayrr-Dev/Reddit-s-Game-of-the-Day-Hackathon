@@ -7,6 +7,7 @@ import { MORAL_CURIOS } from './storyCuriosMoral.ts';
 import { REGIONAL_SLATE_CURIOS } from './storyCuriosRegionalRollout.ts';
 import { REGIONAL_COMMON_NEXT_CURIOS } from './storyCuriosRegionalCommonNext.ts';
 import { REGIONAL_UNCOMMON_NEXT_CURIOS } from './storyCuriosRegionalUncommonNext.ts';
+import { FILTERED_LOWLANDS_CURIOS, SEDGE_UNDER_GLASS } from './storyCuriosFilteredLowlands.ts';
 import type { CardId } from './cards.ts';
 import { STORY_CURIO_TIMED_WAVE } from './storyCuriosTimedWave.ts';
 import type { StoryCurioModifierDuration, StoryCurioModifierStat } from './storyCurioTimedModifiers.ts';
@@ -17,7 +18,7 @@ import type { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 
 type CurioArt = 'snow' | 'forest' | 'highlands' | 'roadside' | 'starfall' | 'summit' | 'cathedral' | 'ruins' | 'dunes';
 export type CurioCost = { kind: 'gold' | 'hp'; amount: number };
-export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 'none' } | { kind: 'timedModifier'; stat: Exclude<StoryCurioModifierStat, 'damageAfterMovement'>; percent: number; duration: StoryCurioModifierDuration } | { kind: 'card'; card: CardId } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; cost?: CurioCost; curseFamily?: WorldCurseType };
+export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 'none' } | { kind: 'timedModifier'; stat: Exclude<StoryCurioModifierStat, 'damageAfterMovement'>; percent: number; duration: StoryCurioModifierDuration } | { kind: 'card'; card: CardId } | { kind: 'utilityCard'; rarity: 'common' | 'uncommon' } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; cost?: CurioCost; curseFamily?: WorldCurseType };
 export type StoryCurio = { id: string; title: string; rarity: EventRarity; art: CurioArt; description: string; since?: ConquestVersion; region?: typeof CAMPAIGN_REGION_NAMES[number]; choices: readonly [StoryCurioChoice] | readonly [StoryCurioChoice, StoryCurioChoice] };
 const rows = new Map<string, StoryCurio>();
 
@@ -74,7 +75,7 @@ export function storyCurioChoices(event: StoryCurio, version: number = STORY_CUR
 /** Round HP costs consistently for preview and Story. */
 export const storyCurioHpCost = (maxHp: number, amount: number) => Math.max(1, Math.ceil(maxHp * amount / 100));
 
-export const STORY_CURIOS: readonly StoryCurio[] = [...STORY_CURIO_GROUP_1, ...STORY_CURIO_GROUP_2, ...STORY_CURIO_GROUP_3, ...STORY_CURIO_GROUP_4, ...STORY_CURIO_GROUP_5, ...MORAL_CURIOS, ...REGIONAL_SLATE_CURIOS, ...REGIONAL_COMMON_NEXT_CURIOS, ...REGIONAL_UNCOMMON_NEXT_CURIOS, ...STORY_CURIO_TIMED_WAVE];
+export const STORY_CURIOS: readonly StoryCurio[] = [...STORY_CURIO_GROUP_1, ...STORY_CURIO_GROUP_2, ...STORY_CURIO_GROUP_3, ...STORY_CURIO_GROUP_4, ...STORY_CURIO_GROUP_5, ...MORAL_CURIOS, ...REGIONAL_SLATE_CURIOS, ...REGIONAL_COMMON_NEXT_CURIOS, ...REGIONAL_UNCOMMON_NEXT_CURIOS, ...STORY_CURIO_TIMED_WAVE, ...FILTERED_LOWLANDS_CURIOS, SEDGE_UNDER_GLASS];
 for (const entry of STORY_CURIOS) rows.set(entry.id, entry);
 /** Look up an encounter by stable ID. */
 export const storyCurioFor = (id: string) => rows.get(id);

@@ -6,6 +6,8 @@ import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
 import { resolveRedTrail, type RedTrailProgress } from './redTrail.ts';
 import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.ts';
+import { FILTERED_CURIO_REWARDS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { eligibleStoryCurioCardRewards, pickStoryCurioCardRewards, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
@@ -1346,30 +1348,60 @@ const storyCurioCursePool = (state: RunState, option: StoryCurioChoice) => WORLD
   curse.family === option.curseFamily && curse.id !== state.pandoraEffect && curse.id !== state.matchGirlCurse &&
   curse.id !== state.blackNoteCurse && !state.storyCurioCurses?.includes(curse.id));
 
+// Fixed v52 candidate IDs: catalogue additions must not change an issued run.
+const STORY_CURIO_UTILITY_CARDS_V52 = {
+  common: ['purge', 'clearMind'],
+  uncommon: ['seethe', 'bloodPact', 'thawingSalve', 'cutpursesBreath'],
+} as const satisfies Record<'common' | 'uncommon', readonly CardId[]>;
+
+const storyCurioUtilityFilter = (state: RunState, rarity: 'common' | 'uncommon'): StoryCurioCardFilter => ({
+  pool: 'standard',
+  candidates: STORY_CURIO_UTILITY_CARDS_V52[rarity],
+  regionIndex: regionIndexOf(state.stop),
+  rarities: [rarity],
+  types: ['utility'],
+  ownedCards: runOwnedCards(state),
+});
+
 /** Block unavailable costs and already-owned offers before changing the run. */
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.curseFamily && !storyCurioCursePool(state, option).length) return false;
   if (option.effect.kind === 'card' && runOwnedCards(state).includes(option.effect.card)) return false;
+  if (option.effect.kind === 'utilityCard' &&
+      ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
+       eligibleStoryCurioCardRewards(storyCurioUtilityFilter(state, option.effect.rarity)).length === 0)) return false;
   if (option.cost?.kind === 'gold') return sinCurioGold(state) >= option.cost.amount;
   if (option.cost?.kind === 'hp') return state.hp > storyCurioHpCost(state.maxHp, option.cost.amount);
   return true;
 }
 
 /** Resolve exactly one logged choice. Exiting grants nothing. */
-function resolveStoryCurio(state: RunState, choice: 0 | 1 | 2 | 'leave' | 'continue'): RunState {
+export function resolveStoryCurio(
+  state: RunState,
+  choice: 0 | 1 | 2 | 'leave' | 'continue',
+  lookup: typeof storyCurioFor = storyCurioFor,
+): RunState {
   const { phase } = state;
   if (phase.kind !== 'area-camp' || !phase.storyCurio) return state;
   const { storyCurio, ...back } = phase;
   if (storyCurio.result) return choice === 'continue' ? { ...state, phase: back } : state;
   if (choice === 'leave') return { ...state, phase: back };
   if (choice === 'continue') return state;
-  const event = storyCurioFor(storyCurio.id);
+  const event = lookup(storyCurio.id);
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || !canChooseStoryCurio(state, option)) return state;
   const effect = option.effect;
   const modified = effect.kind === 'timedModifier'
     ? grantRunStoryCurioModifier(state, storyCurio.id, effect.stat, effect.percent, effect.duration) : state;
   const timedModifier = effect.kind === 'timedModifier' && modified !== state ? effect : undefined;
+  const rewardCard = effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
+    ? pickStoryCurioCardRewards(
+      stopSeed(state.dailyKey, 'story-curio-utility-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
+      storyCurioUtilityFilter(state, effect.rarity),
+      1,
+    )[0][0]
+    : undefined;
+  if (effect.kind === 'utilityCard' && !rewardCard) return state;
   const hpCost = option.cost?.kind === 'hp' ? storyCurioHpCost(state.maxHp, option.cost.amount) : 0;
   const goldCost = option.cost?.kind === 'gold' ? option.cost.amount : 0;
   const heal = effect.kind === 'heal' ? healingAmount(Math.ceil(state.maxHp * effect.amount / 100), state.character) : 0;
@@ -1382,11 +1414,11 @@ function resolveStoryCurio(state: RunState, choice: 0 | 1 | 2 | 'leave' | 'conti
   const gold = effect.kind === 'gold' ? effect.amount : 0;
   return { ...state, hp, ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
     ...(gold && { storyCurioGold: (state.storyCurioGold ?? 0) + gold }),
-    ...(effect.kind === 'card' && { deck: [...state.deck, effect.card] }),
+    ...(rewardCard && { deck: [...state.deck, rewardCard] }),
     ...(timedModifier && modified.storyCurioModifiers && { storyCurioModifiers: modified.storyCurioModifiers }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
     phase: { ...back, storyCurio: { id: storyCurio.id, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
-      ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(effect.kind === 'card' && { card: effect.card }) } } } };
+      ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
 }
 
 function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leave' | 'continue'): RunState {
