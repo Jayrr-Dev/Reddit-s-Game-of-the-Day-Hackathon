@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MORAL_CURIOS_CONQUEST_VERSION, REGIONAL_SLATE_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { CURIO_AMBUSH_CONQUEST_VERSION, REGIONAL_SLATE_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { drawCurioEvent, EVENT_LIBRARY } from './eventLibrary.ts';
 import { canChooseStoryCurio, createRun, runReducer, sinCurioGold, type RunState } from './run.ts';
 import { storyCurioChoices } from './storyCurios.ts';
@@ -14,7 +14,7 @@ void test('the regional rollout keeps old seeds stable and only draws events onc
     const seen = EVENT_LIBRARY.filter(row => row.id !== event.id).map(row => row.id);
     const context = { site,regionName:event.region,version } as const;
     assert.equal(drawCurioEvent(context, seen, 9, true)?.id, event.id);
-    assert.equal(drawCurioEvent({ ...context,version:MORAL_CURIOS_CONQUEST_VERSION }, seen, 9, true), undefined);
+    assert.equal(drawCurioEvent({ ...context,version:CURIO_AMBUSH_CONQUEST_VERSION }, seen, 9, true), undefined);
     assert.equal(drawCurioEvent({ ...context,regionName:'Never This Region' }, seen, 9, true), undefined);
     assert.equal(drawCurioEvent(context, [...seen,event.id], 9, true), undefined);
   }
