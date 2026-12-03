@@ -225,6 +225,7 @@ export const CARDS = {
   starhook: card('Starhook', 'magic', 3, 'legendary', [pull(2), hit(32)], { ...ONE_USE, questOnly: true }),
   hoarfrostFlask: card('Hoarfrost Flask', 'utility', 2, 'legendary', [{ kind: 'freeze', amount: 1, target: 'all' }, guard(30)], { ...ONE_USE, ...ICE, questOnly: true }),
   ...EVENT_COMMON_UTILITY_CARDS,
+  sedgeSaint: card('Sedge Saint', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'sedgeSaint' }], { ...ONE_USE, questOnly: true }),
   brambleFamiliar: card('Bramble Familiar', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'brambleFamiliar' }], { ...ONE_USE, uses: 3, questOnly: true }),
   lanternWhelp: card('Lantern Whelp', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'lanternWhelp' }], { ...ONE_USE, questOnly: true }),
   chapelSentinel: card('Chapel Sentinel', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'chapelSentinel' }], { ...ONE_USE, questOnly: true }),

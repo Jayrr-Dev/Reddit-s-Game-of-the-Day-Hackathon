@@ -1428,6 +1428,8 @@ const CURIO_STARTER_CARDS = new Set(starterNames.flatMap(starterPool));
 const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligibility: NonNullable<StoryCurioChoice['destroyCopies']>['eligibility']) => {
   const def = getCard(card);
   if (def.questOnly || isRunOnlyGiftCopy(state, index)) return false;
+  if (eligibility === 'commonPlusNonBound') return def.rarity !== 'basic' && !def.judgement &&
+    state.albumUtilitySlots?.[index] === undefined;
   if (eligibility === 'nonstarter') return !CURIO_STARTER_CARDS.has(card);
   if (eligibility === 'nonstarterNonJudgement') return !CURIO_STARTER_CARDS.has(card) && !def.judgement;
   if (eligibility === 'attackRunOnly') return state.albumUtilitySlots?.[index] === undefined && def.type !== 'movement' && def.effects.some(effect => effect.kind === 'damage' || effect.kind === 'random' || effect.kind === 'reap');

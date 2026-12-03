@@ -830,6 +830,7 @@ export type CombatState = {
   /** Spent per-fight Return/Reload charges, keyed by physical card copy when available. */
   repeatsSpent?: Readonly<Record<string, number>>;
   /** Player-side objects and recent one-shot field effects, retained across waves. */
+  sedgeSaintSummoned?: true;
   fieldObjects?: readonly import('./fieldObjects.ts').FieldObject[];
   fieldExplosions?: readonly import('./fieldObjects.ts').FieldExplosion[];
   fieldHits?: readonly import('./fieldObjects.ts').FieldHit[];

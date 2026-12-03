@@ -1249,7 +1249,7 @@ function strikeAlliedUnit(state: CombatState, uid: number, cardId: CardId, effec
   for (let i = 0; i < hits; i += 1) {
     if (!current.fieldObjects?.some(unit => unit.uid === uid)) break;
     const [lands, rolled] = accuracy >= 1 ? [true, current] : rollShot(current, accuracy);
-    current = lands ? hitFieldObject(rolled, uid, { kind: 'card', cardId }) : rolled;
+    current = lands ? hitFieldObject(rolled, uid, { kind: 'card', cardId }, effect.amount) : rolled;
   }
   return current;
 }
@@ -3858,9 +3858,11 @@ function hitBlockingBarrel(state: CombatState, actor: HeroUnit, plan: PlannedMov
       current = knockSummonFromEnemy(current, target, effect.lines);
       continue;
     }
-    if (effect.kind !== 'attack' || heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks)).perHit <= 0) continue;
+    if (effect.kind !== 'attack') continue;
+    const perHit = heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks)).perHit;
+    if (perHit <= 0) continue;
     const edge = effect.weapon === 'blunt' ? 'blunt' : effect.type === 'melee' ? 'sharp' : undefined;
-    for (let i = 0; i < cursedHitCount(effect.hits, actor); i += 1) current = hitFieldObject(current, target, { kind: 'enemy', type: effect.type, edge });
+    for (let i = 0; i < cursedHitCount(effect.hits, actor); i += 1) current = hitFieldObject(current, target, { kind: 'enemy', type: effect.type, edge }, perHit);
   }
   current = updateHeroes(current, [actor.uid], unit => ({
     ...(isLast ? endOfTurnUpkeep(afterAction(unit)) : afterAction(unit)),

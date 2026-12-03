@@ -1344,6 +1344,8 @@ export const describeCard = (
     const item = FIELD_OBJECTS[placement.object];
     const uses = cardDef.keywords.includes('exhaust') ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
+    if (placement.object === 'sedgeSaint') return ['Summon Sedge Saint', '18 HP',
+      'Poison 5 on its first hit', ...uses];
     if ('onEntry' in item) return [
       `${TRAP_INFO.label} ${item.triggerHits}`,
       'pin' in item.onEntry ? 'Pin ' + item.onEntry.pin : 'Damage ' + item.onEntry.damage + ('burn' in item.onEntry ? ' · Burn ' + item.onEntry.burn : ''), ...additional.map(rule => `& ${rule}`), ...uses,

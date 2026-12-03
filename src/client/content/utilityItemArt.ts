@@ -23,6 +23,7 @@ const paint = (body: string): string =>
 
 /** Item portraits for the Utility Deckset; other cards retain their existing artwork. */
 const ART: Partial<Record<CardId, string>> = {
+  sedgeSaint: paint(eventSummonSvg('brambleFamiliar', 'x="103" y="12" width="114" height="106"')),
   brambleFamiliar: paint(eventSummonSvg('brambleFamiliar', 'x="103" y="12" width="114" height="106"')),
   lanternWhelp: paint(eventSummonSvg('lanternWhelp', 'x="103" y="12" width="114" height="106"')),
   chapelSentinel: paint(eventSummonSvg('chapelSentinel', 'x="103" y="12" width="114" height="106"')),
