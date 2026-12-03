@@ -314,7 +314,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     ...(setup.legendaryGiftDrawPenalty && { legendaryGiftDrawPenalty: setup.legendaryGiftDrawPenalty }),
     ...(setup.campaignRules && { campaignRules: true }),
     ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
@@ -3707,10 +3707,11 @@ const heroShoots = (
     }
     // A hit that would land may still be dodged, unless Homing.
     const mayDodge = lands && !effect.isHoming;
-    const [evasion, ready] = mayDodge
+    const [naturalEvasion, evasive] = mayDodge
       ? rollAttackEvasion(rolled, dodgeChanceAgainst(rolled.player, bonusAccuracy), forecast)
       : ['hit', rolled] as const;
-    const isStruck = lands && evasion !== 'miss';
+    const isStruck = lands && naturalEvasion !== 'miss';
+    let ready = evasive;
     if (isStruck && perHit > 0 && !isBurn) {
       if (attackBlock.invincible) {
         current = retaliateAgainstBlocked(ready);
@@ -3723,6 +3724,15 @@ const heroShoots = (
         recordPulse?.(current);
         continue;
       }
+    }
+    let evasion = naturalEvasion;
+    const eclipseChance = equipmentValue(ready.player.equipment, 'eclipseShellGraze') / 100;
+    if (isStruck && !isBurn && perHit > 0 && eclipseChance > 0 && !ready.player.eclipseShellSpent) {
+      // A miss, intercept, or invincible block never spends the first hit taken.
+      const [shellGrazes, spent] = naturalEvasion === 'hit' && !forecast
+        ? rollShot(ready, Math.min(1, eclipseChance)) : [false, ready];
+      ready = { ...spent, player: { ...spent.player, eclipseShellSpent: true } };
+      if (shellGrazes) evasion = 'graze';
     }
     const struck = {
       ...ready,

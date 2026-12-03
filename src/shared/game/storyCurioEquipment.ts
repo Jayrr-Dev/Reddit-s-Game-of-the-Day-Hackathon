@@ -1,4 +1,4 @@
-import { equipmentItem, implementedEquipment, CRUCIBLE_MITT, BELL_OF_THE_UNBOUND, FERRYMAN_DUE, SUNCLAY_RING, UNNAMED_RING } from './equipmentCatalog.ts';
+import { equipmentItem, ECLIPSE_SHELL, implementedEquipment, CRUCIBLE_MITT, BELL_OF_THE_UNBOUND, FERRYMAN_DUE, SUNCLAY_RING, UNNAMED_RING } from './equipmentCatalog.ts';
 import { nextJewelryId } from './jewelryCopies.ts';
 import { stopSeed } from './kingdom.ts';
 import { nextInt, pickDistinct, pickOne } from './rng.ts';
@@ -112,7 +112,7 @@ export function randomStoryCurioLegendaryEquipment(run: RunState, eventId: strin
   if (item) return { id: item.id, name: item.name, slot: item.slot };
 }
 
-export type FixedCurioEquipment = typeof BELL_OF_THE_UNBOUND | typeof SUNCLAY_RING | typeof FERRYMAN_DUE | typeof UNNAMED_RING | typeof CRUCIBLE_MITT;
+export type FixedCurioEquipment = typeof BELL_OF_THE_UNBOUND | typeof SUNCLAY_RING | typeof FERRYMAN_DUE | typeof UNNAMED_RING | typeof CRUCIBLE_MITT | typeof ECLIPSE_SHELL;
 
 /** A named one-off reward cannot clone existing equipment or overfill the run bag. */
 export function fixedCurioEquipment(run: RunState, id: FixedCurioEquipment) {

@@ -145,6 +145,7 @@ export type Combatant = {
   coalOathSpent?: true;
   censerOfPassageSpent?: true;
   sunclayGuardSpent?: true;
+  eclipseShellSpent?: true;
   unnamedRingSpent?: true;
   crucibleMittSpent?: true;
   /** Scope equipped combat-only healing modifiers to combat recipient calculations. */

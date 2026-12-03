@@ -45,6 +45,7 @@ const modifierWeights = {
   guardCarry: (n: number) => net(n * .37, .73),
   waitReward: () => net((ENERGY + DRAW) * .68, DRAW / FOUR_TURNS),
   firstPoisonStacks: n => net(n * 1.35 / FOUR_TURNS), guardReductionPercent: n => net(0, n * .14), sunclayFirstDamageGuard: n => net(n * .78 * .9 / FOUR_TURNS),
+  eclipseShellGraze: n => net(n * .5 * .16 / FOUR_TURNS),
   sunclayDirectDamageReduction: n => net(0, n * .16),
   crucibleFirstBluntGuard: n => net(n * .78 * .72 / FOUR_TURNS), combatHealingReductionPercent: n => net(0, n * .07),
   lastBreath: () => net(5.35), // Includes one-use lifetime and the chance to actually prevent a loss.

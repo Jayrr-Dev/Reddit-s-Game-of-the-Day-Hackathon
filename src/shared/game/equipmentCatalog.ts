@@ -3,6 +3,7 @@ import type { Equipment } from './character.ts';
 
 export const AZRAELS_REMEMBRANCE = 'azraels-remembrance';
 export const FATEWEAVER = 'vr-a035';
+export const ECLIPSE_SHELL = 'eclipse-shell';
 export const UNNAMED_RING = 'unnamed-ring';
 export const FERRYMAN_DUE = 'ferrymans-due';
 export const BELL_OF_THE_UNBOUND = 'bell-of-the-unbound';
@@ -27,6 +28,13 @@ export const EQUIPMENT_CATALOG = [
     art: 'vr-r023-rivet.svg', implemented: true, lootEligible: false,
     flavor: 'The glove holds a handprint that never cools.',
     modifiers: [{ kind: 'crucibleFirstBluntGuard', value: 18 }, { kind: 'combatHealingReductionPercent', value: 10 }],
+  }, {
+    id: ECLIPSE_SHELL, name: 'Eclipse Shell', slot: 'ring', rarity: 'Legendary', family: 'Graze',
+    description: 'The first direct hit you take each fight has a 50% chance to Graze. Healing received reduced by 20% while worn.',
+    bullets: ['First direct hit each fight: 50% Graze chance.', 'Healing Received -20%'],
+    art: 'vr-r065-pilgrims-turn.svg', implemented: true, lootEligible: false,
+    flavor: 'Look through the break. The sun is still dark.',
+    modifiers: [{ kind: 'eclipseShellGraze', value: 50 }, { kind: 'healingReductionPercent', value: 20 }],
   },
   {
     id: UNNAMED_RING, name: 'Unnamed Ring', slot: 'ring', rarity: 'Legendary', family: 'Poison',
