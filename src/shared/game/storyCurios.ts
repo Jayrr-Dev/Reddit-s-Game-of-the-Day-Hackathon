@@ -3,16 +3,17 @@ import { STORY_CURIO_GROUP_2 } from './storyCuriosData2.ts';
 import { STORY_CURIO_GROUP_3 } from './storyCuriosData3.ts';
 import { STORY_CURIO_GROUP_4 } from './storyCuriosData4.ts';
 import { STORY_CURIO_GROUP_5 } from './storyCuriosData5.ts';
+import { MORAL_CURIOS } from './storyCuriosMoral.ts';
 import type { CardId } from './cards.ts';
-import { STORY_CURIO_PACT_CONQUEST_VERSION } from './conquestAreas.ts';
+import { MORAL_CURIOS_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, type ConquestVersion } from './conquestAreas.ts';
 import type { WorldCurseType } from './worldCurses.ts';
 import type { EventRarity } from './eventRarity.ts';
 import type { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 
 type CurioArt = 'snow' | 'forest' | 'highlands' | 'roadside' | 'starfall' | 'summit' | 'cathedral' | 'ruins' | 'dunes';
 export type CurioCost = { kind: 'gold' | 'hp'; amount: number };
-export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 'card'; card: CardId } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; cost?: CurioCost; curseFamily?: WorldCurseType };
-export type StoryCurio = { id: string; title: string; rarity: EventRarity; art: CurioArt; description: string; region?: typeof CAMPAIGN_REGION_NAMES[number]; choices: readonly [StoryCurioChoice, StoryCurioChoice] };
+export type StoryCurioChoice = { label: string; detail: string; effect: { kind: 'none' } | { kind: 'card'; card: CardId } | { kind: 'heal' | 'gold' | 'bless'; amount: number }; outcome: string; cost?: CurioCost; curseFamily?: WorldCurseType };
+export type StoryCurio = { id: string; title: string; rarity: EventRarity; art: CurioArt; description: string; since?: ConquestVersion; region?: typeof CAMPAIGN_REGION_NAMES[number]; choices: readonly [StoryCurioChoice, StoryCurioChoice] };
 const rows = new Map<string, StoryCurio>();
 
 /** Known stakes are public; outcomes appear after commitment. */
@@ -59,7 +60,8 @@ const CURSED_CHOICES: Readonly<Partial<Record<string, StoryCurioChoice>>> = {
 };
 
 /** Existing replays retain their original two option indices. */
-export function storyCurioChoices(event: StoryCurio, version = STORY_CURIO_PACT_CONQUEST_VERSION): readonly StoryCurioChoice[] {
+export function storyCurioChoices(event: StoryCurio, version: number = MORAL_CURIOS_CONQUEST_VERSION): readonly StoryCurioChoice[] {
+  if (event.since !== undefined && version < event.since) return [];
   const added = version >= STORY_CURIO_PACT_CONQUEST_VERSION ? CURSED_CHOICES[event.id] : undefined;
   return added ? [...event.choices, added] : event.choices;
 }
@@ -67,7 +69,7 @@ export function storyCurioChoices(event: StoryCurio, version = STORY_CURIO_PACT_
 /** Round HP costs consistently for preview and Story. */
 export const storyCurioHpCost = (maxHp: number, amount: number) => Math.max(1, Math.ceil(maxHp * amount / 100));
 
-export const STORY_CURIOS: readonly StoryCurio[] = [...STORY_CURIO_GROUP_1, ...STORY_CURIO_GROUP_2, ...STORY_CURIO_GROUP_3, ...STORY_CURIO_GROUP_4, ...STORY_CURIO_GROUP_5];
+export const STORY_CURIOS: readonly StoryCurio[] = [...STORY_CURIO_GROUP_1, ...STORY_CURIO_GROUP_2, ...STORY_CURIO_GROUP_3, ...STORY_CURIO_GROUP_4, ...STORY_CURIO_GROUP_5, ...MORAL_CURIOS];
 for (const entry of STORY_CURIOS) rows.set(entry.id, entry);
 /** Look up an encounter by stable ID. */
 export const storyCurioFor = (id: string) => rows.get(id);
