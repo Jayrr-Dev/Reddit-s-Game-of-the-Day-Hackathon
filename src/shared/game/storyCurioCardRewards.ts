@@ -7,7 +7,7 @@ import type { CardRarity, CardType } from './types.ts';
 // Story Curio prizes are eligible for authored event-only offers. Keep bespoke
 // anchors (Gravenote and Matches), Apple quests, and Sin prizes out of both pools.
 const CURIO_ONLY_CARDS: ReadonlySet<CardId> = new Set([
-  'brambleFamiliar', 'lanternWhelp', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask',
+  'brambleFamiliar', 'lanternWhelp', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask', 'starhook',
 ]);
 const STARTER_CARDS: ReadonlySet<CardId> = new Set(starterNames.flatMap(starterPool));
 
