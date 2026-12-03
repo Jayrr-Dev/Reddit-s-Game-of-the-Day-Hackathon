@@ -1,6 +1,7 @@
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
+import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
 import { cardHasKeyword } from './imbue.ts';
 import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
 import { canGrantCurioEquipmentSalvage, resolveCurioEquipmentSalvage, storyCurioEquipmentStakeChoices, fixedCurioEquipment, randomStoryCurioLegendaryEquipment, selectedCurioRareRing, selectedCurioPellaRing, storyCurioLegendaryEquipmentOffers, storyCurioPellaRingOffers, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
@@ -21,7 +22,7 @@ import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
-import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId } from './cards.ts';
+import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { isWellOffering, rollWishingWell, type WellOffering, type WellFortune } from './wishingWell.ts';
@@ -1504,8 +1505,21 @@ const isDamagingMovement = (card: CardId): boolean => {
 };
 const requiresMovementDamageDeck = (option: StoryCurioChoice) =>
   option.effect.kind === 'timedModifier' && option.effect.stat === 'movementDamage';
+/** Mirror transformations never consume an Album-linked, Judgement, quest, or borrowed gift copy. */
+const mirrorEligible = (state: RunState, card: CardId, index: number) =>
+  curioCanDestroyCopy(state, card, index, 'eligible') && !getCard(card).judgement &&
+  state.albumUtilitySlots?.[index] === undefined && !state.carriedCards?.includes(card);
+
+const mirrorCanKeepFive = (state: RunState) =>
+  !state.restStash?.length && state.deck.length >= 5 && state.deck.every((card, index) => mirrorEligible(state, card, index));
 
 export function storyCurioDeckWagerTargets(state: RunState, option: StoryCurioChoice): CurioDeckCopy[] {
+  if (option.effect.kind === 'keepFive') return mirrorCanKeepFive(state) ? state.deck.map((card, index) => ({ card, index })) : [];
+  if (option.effect.kind === 'mirrorRebirth') {
+    if (state.deck.filter((card, index) => mirrorEligible(state, card, index)).length < 4) return [];
+    return state.deck.flatMap((card, index) => mirrorEligible(state, card, index) &&
+      ['epic', 'legendary'].includes(getCard(card).rarity) ? [{ card, index }] : []);
+  }
   const wager = option.destroyCopies;
   if (!wager || state.deck.length - (wager.minimum ?? wager.count) < restStashDeckFloor(state)) return [];
   const damageDeck = requiresMovementDamageDeck(option);
@@ -1515,6 +1529,7 @@ export function storyCurioDeckWagerTargets(state: RunState, option: StoryCurioCh
 }
 
 export function storyCurioDeckWagerLimits(state: RunState, option: StoryCurioChoice) {
+  if (option.effect.kind === 'keepFive') return { min: 5, max: mirrorCanKeepFive(state) ? 5 : 0 };
   const wager = option.destroyCopies;
   return wager ? { min: wager.minimum ?? wager.count,
     max: Math.min(wager.count, state.deck.length - restStashDeckFloor(state), storyCurioDeckWagerTargets(state, option).length) } : undefined;
@@ -1704,6 +1719,46 @@ export function applyCurioAlbumTransfer(state: RunState, action: CurioAlbumTrans
     phase: { ...phase, storyCurio: { ...phase.storyCurio, result: { choice, hp: 0, gold: -price } } } };
 }
 
+function prepareMirrorDeck(state: RunState, eventId: string, option: StoryCurioChoice, selected?: readonly CurioDeckCopy[]) {
+  const keep = option.effect.kind === 'keepFive';
+  if (!selected || selected.length !== (keep ? 5 : 3)) return;
+  const candidates = storyCurioDeckWagerTargets(state, option);
+  const indices = new Set(selected.map(copy => copy.index));
+  if (indices.size !== selected.length ||
+      !selected.every(copy => candidates.some(target => target.index === copy.index && target.card === copy.card))) return;
+  if (keep) {
+    const discarded = state.deck.flatMap((card, index) => indices.has(index) ? [] : [{ card, index }]);
+    return discarded.length ? prepareCurioDeckDestruction(state, discarded, discarded.length,
+      (card, index) => mirrorEligible(state, card, index)) : { deck: [...state.deck] };
+  }
+
+  const destruction = prepareCurioDeckDestruction(state, selected, 3, (card, index) => mirrorEligible(state, card, index));
+  if (!destruction) return;
+  const survivors = state.deck.flatMap((card, index) => indices.has(index) ? [] : [{ card, index }]);
+  const replace = new Set(survivors.flatMap(({ card, index }, offset) => mirrorEligible(state, card, index) ? [offset] : []));
+  if (!replace.size) return;
+  const region = regionIndexOf(state.stop);
+  const pool = MIRROR_REBIRTH_POOL.filter(id => isCardInPlay(id) && !getCard(id).trainingOnly &&
+    (CAMPAIGN_CARD_REGIONS[id] ?? 0) <= region);
+  const occupied = new Set([...survivors.flatMap(({ card }, index) => replace.has(index) ? [] : [card]), ...(state.restStash?.map(copy => copy.id) ?? [])]);
+  let seed = stopSeed(state.dailyKey, 'story-curio-mirror-rebirth-v52:' + state.attempt + ':' + eventId, state.stop);
+  const deck: CardId[] = [];
+  for (const [index, original] of destruction.deck.entries()) {
+    if (!replace.has(index)) { deck.push(original); continue; }
+    const choices = pool.filter(id => id !== original && (!isUniqueCard(id) || !occupied.has(id)));
+    if (!choices.length) return;
+    const [next, rng] = pickOne(seed, choices);
+    seed = rng;
+    occupied.add(next);
+    deck.push(next);
+  }
+  return { ...destruction, deck,
+    ...(destruction.deckImbues && { deckImbues: Object.fromEntries(Object.entries(destruction.deckImbues)
+      .filter(([index]) => !replace.has(Number(index)))) }),
+    ...(destruction.curioDrawOrder && { curioDrawOrder: destruction.curioDrawOrder.filter(copy => !replace.has(copy.index)) }),
+  };
+}
+
 /** Resolve exactly one logged choice. Exiting grants nothing. */
 export function resolveStoryCurio(
   state: RunState,
@@ -1771,8 +1826,10 @@ export function resolveStoryCurio(
   const wager = option.destroyCopies;
   const limits = storyCurioDeckWagerLimits(state, option);
   const transfer = option.effect.kind === 'imbueTransfer';
+  const mirror = option.effect.kind === 'keepFive' || option.effect.kind === 'mirrorRebirth';
   if (!transfer && curioImbueIndex !== undefined) return state;
-  const destruction = transfer ? prepareStoryCurioImbueTransfer(state, deckCopies, curioImbueIndex) : wager && limits && deckCopies && deckCopies.length >= limits.min && deckCopies.length <= limits.max
+  const destruction = mirror ? prepareMirrorDeck(state, storyCurio.id, option, deckCopies) :
+    transfer ? prepareStoryCurioImbueTransfer(state, deckCopies, curioImbueIndex) : wager && limits && deckCopies && deckCopies.length >= limits.min && deckCopies.length <= limits.max
     ? prepareCurioDeckDestruction(state, deckCopies, deckCopies.length,
       (card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility))
     : undefined;
@@ -1784,7 +1841,7 @@ export function resolveStoryCurio(
   if (effect.kind === 'classPreference'
     ? !curioRewardClass || !storyCurioRewardClasses(state).includes(curioRewardClass)
     : curioRewardClass !== undefined) return state;
-  if (wager || transfer ? !destruction : deckCopies !== undefined && effect.kind !== 'drawOrder') return state;
+  if (wager || transfer || mirror ? !destruction : deckCopies !== undefined && effect.kind !== 'drawOrder') return state;
   if (effect.kind === 'legendaryEquipmentOffer') {
     if (storyCurio.chain || !destruction || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined) return state;
     const offers = storyCurioLegendaryEquipmentOffers(state, storyCurio.id);
@@ -2570,7 +2627,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
         (!('curioEquipmentOfferIndex' in value) || (typeof value.choice === 'number' &&
           (value.curioEquipmentOfferIndex === 0 || value.curioEquipmentOfferIndex === 1 || value.curioEquipmentOfferIndex === 2) && !('deckCopies' in value) && !('offeredCard' in value))) &&
         (!('deckCopies' in value) || (typeof value.choice === 'number' && Array.isArray(value.deckCopies) &&
-          value.deckCopies.length > 0 && value.deckCopies.length <= 3 && value.deckCopies.every(copy =>
+          value.deckCopies.length > 0 && value.deckCopies.length <= 5 && value.deckCopies.every(copy =>
             copy && typeof copy === 'object' && isIndex(copy.index) && isCardId(copy.card))));
     case 'shinigamiChoice':
       return 'choice' in value && (value.choice === 'handApple' || value.choice === 'steal' || value.choice === 'leave' || value.choice === 'continue');

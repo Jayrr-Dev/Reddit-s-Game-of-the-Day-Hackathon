@@ -36,8 +36,8 @@ export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, de
     </div>
   </section>;
 }
-export function EncounterImage({ src, alt = '', objectPosition }: {src:string;alt?:string;objectPosition?:string | undefined}) {
-  return <ProgressiveImg src={src} alt={alt} className="encounter-image" style={objectPosition ? { objectPosition } : undefined} />;
+export function EncounterImage({ src, alt = '', objectPosition, lighting }: {src:string;alt?:string;objectPosition?:string | undefined;lighting?:'dusk' | undefined}) {
+  return <ProgressiveImg src={src} alt={alt} className="encounter-image" style={objectPosition || lighting ? { objectPosition, ...(lighting === 'dusk' && { filter: 'brightness(.66) saturate(.76) hue-rotate(14deg)' }) } : undefined} />;
 }
 /** Use the same typed fade as the game's shop dialogue. */
 export function EncounterDialogue({ text }: { text: string }) {

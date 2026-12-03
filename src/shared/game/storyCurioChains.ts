@@ -1,3 +1,4 @@
+import { PRICE_OF_GOING_BACK_CHAIN } from './storyCurioPriceOfGoingBack.ts';
 import { FOURTH_SHADOW_CHAIN } from './storyCurioFourthShadow.ts';
 import { STAR_HEAVEN_CHAIN } from './storyCurioStarHeaven.ts';
 import { BLANK_DOCKET_CHAIN } from './storyCurioBlankDocket.ts';
@@ -17,7 +18,7 @@ export const STORY_CURIO_CHAIN_MIN_VERSION = 52;
 
 export type StoryCurioChainChoice = 0 | 1 | 2;
 type ChainEdge = { kind: 'end' } | { kind: 'pending'; stageId: string; stops?: number };
-type ChainStage = { event: StoryCurio; sites?: readonly string[]; siteKinds?: readonly AreaSite['kind'][]; regionStep?: number; choices: Readonly<Partial<Record<StoryCurioChainChoice, ChainEdge>>> };
+type ChainStage = { event: StoryCurio; sites?: readonly string[]; siteKinds?: readonly AreaSite['kind'][]; regionStep?: number; duskOnly?: true; ordinaryOnly?: true; choices: Readonly<Partial<Record<StoryCurioChainChoice, ChainEdge>>> };
 export type ChainDefinition = {
   id: string;
   expireOnRegionExit?: true;
@@ -34,7 +35,7 @@ export type StoryCurioChains = {
 };
 
 // --- AUTHORING ---
-const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN, WINTER_STOREHOUSE_CHAIN, CISTERN_TWO_MOUTHS_CHAIN, GRANARY_UNDER_RIVER_CHAIN, ROOT_DRINKS_NAMES_CHAIN, STAR_HEAVEN_CHAIN, BLANK_DOCKET_CHAIN, DARK_SUN_NEST_CHAIN, FOURTH_SHADOW_CHAIN];
+const definitions: readonly ChainDefinition[] = [SECOND_BASIN_CHAIN, SEVENTH_BREATH_CHAIN, WINTER_STOREHOUSE_CHAIN, CISTERN_TWO_MOUTHS_CHAIN, GRANARY_UNDER_RIVER_CHAIN, ROOT_DRINKS_NAMES_CHAIN, STAR_HEAVEN_CHAIN, BLANK_DOCKET_CHAIN, DARK_SUN_NEST_CHAIN, FOURTH_SHADOW_CHAIN, PRICE_OF_GOING_BACK_CHAIN];
 export const STORY_CURIO_CHAIN_ENTRIES = definitions.map(chain => chain.entry.event);
 const entries = new Map<string, StoryCurioChainRef>();
 const stages = new Map<string, ChainStage>();
@@ -85,10 +86,15 @@ export function storyCurioChainEntry(id: string, state: StoryCurioChains | undef
   return ref;
 }
 
+/** Dusk is local story pacing: the last ordinary regional leg before the capital, not a new clock. */
+export const isLateRegionalCurioDusk = (stop: number) => (stop - 1) % STOPS_PER_REGION === STOPS_PER_REGION - 2;
+
 /** Only registered chain stages may narrow normal Curio eligibility by authored site name or map. */
-export function storyCurioChainPermitsSite(id: string, site: Pick<AreaSite, 'name' | 'map' | 'kind'>, stop?: number): boolean {
+export function storyCurioChainPermitsSite(id: string, site: Pick<AreaSite, 'name' | 'map' | 'kind' | 'cityBoss' | 'secretBoss' | 'dragon'>, stop?: number): boolean {
   const stage = stages.get(id);
-  return (stage?.regionStep === undefined || (stop !== undefined && (stop - 1) % STOPS_PER_REGION === stage.regionStep)) &&
+  return (!stage?.duskOnly || (stop !== undefined && isLateRegionalCurioDusk(stop))) &&
+    (!stage?.ordinaryOnly || ((site.kind === 'field' || site.kind === 'depths' || site.kind === 'city') && !site.cityBoss && !site.secretBoss && !site.dragon)) &&
+    (stage?.regionStep === undefined || (stop !== undefined && (stop - 1) % STOPS_PER_REGION === stage.regionStep)) &&
     (!stage?.siteKinds || stage.siteKinds.includes(site.kind)) &&
     (!stage?.sites || stage.sites.includes(site.name) || stage.sites.includes(site.map));
 }
@@ -105,7 +111,7 @@ export function closeStoryCurioChainsOutsideRegion(state: StoryCurioChains | und
 }
 
 /** Oldest eligible follow-up wins. A wrong site/region or too-early stop leaves it pending. */
-export function pendingStoryCurioChain(state: StoryCurioChains | undefined, stop: number, regionName: string, region: number, site: Pick<AreaSite, 'name' | 'map' | 'kind'>, version: number): StoryCurioChainRef | undefined {
+export function pendingStoryCurioChain(state: StoryCurioChains | undefined, stop: number, regionName: string, region: number, site: Pick<AreaSite, 'name' | 'map' | 'kind' | 'cityBoss' | 'secretBoss' | 'dragon'>, version: number): StoryCurioChainRef | undefined {
   if (version < STORY_CURIO_CHAIN_MIN_VERSION) return undefined;
   const next = state?.pending.find(ref => {
     const event = storyCurioChainStageEvent(ref.stageId);
