@@ -12,6 +12,7 @@ import { decksetBattleDeck } from './decksetProfiles.ts';
 export { decksetBattleDeck } from './decksetProfiles.ts';
 export { isFeaturedDeckset } from './decksetCatalog.ts';
 import { previewCardIds } from './cardReleases.ts';
+import { EVENT_COMMON_UTILITY_CARD_IDS } from './eventCommonUtilityCards.ts';
 import { ALL_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 import type { CardDef, CardEffect, MagicElement } from './types.ts';
 import { isUniqueCard, keepsUniqueLimit, withoutExtraUniques } from './unique.ts';
@@ -30,6 +31,7 @@ export type SandboxDeckId =
   | 'newCards'
   | 'metatronAppleTest'
   | 'questRewardsPlaytest'
+  | 'eventDeckset'
   | 'legendaryPlaytest'
   | 'epicPlaytest'
   | 'barrelKnockback'
@@ -62,6 +64,15 @@ export type SandboxDeck = {
 // --- CONSTANTS ---
 /** Copies of each fitting card in a themed deck (the full deck has 1). */
 const DECK_COPIES = 2;
+
+const EVENT_DECKSET_CARDS: ReadonlySet<CardId> = new Set([
+  ...EVENT_COMMON_UTILITY_CARD_IDS, 'brambleFamiliar', 'lanternWhelp', 'chapelSentinel', 'cinderHound', 'cinderSutures',
+  'blackNote', 'finalMatch', 'iceBenny', 'iceGolem',
+]);
+const EVENT_DECKSET: SandboxDeck = {
+  id: 'eventDeckset', name: 'Event Deckset', blurb: 'Cards earned through Story events.', copies: 1,
+  fits: (_card, id) => EVENT_DECKSET_CARDS.has(id),
+};
 
 /** Keep this many new releases alongside the recent reworks. */
 export const NEW_CARDS_COUNT = 20;
@@ -221,7 +232,7 @@ const NAMED_SETS = [...SANDBOX_DECKSETS, ...SANDBOX_ELEMENTAL_DECKSETS];
 export const SANDBOX_DECKSET_GROUPS = [
   { label: 'Generalized Decksets', decks: NAMED_SETS.filter(deck => GENERALIZED_SETS.has(deck.id)) },
   { label: 'Specialized Decksets', decks: NAMED_SETS.filter(deck => !GENERALIZED_SETS.has(deck.id) && !SPECIAL_POOLS.has(deck.id)) },
-  { label: 'Special Card Pools', decks: NAMED_SETS.filter(deck => SPECIAL_POOLS.has(deck.id)) },
+  { label: 'Special Card Pools', decks: [...NAMED_SETS.filter(deck => SPECIAL_POOLS.has(deck.id)), EVENT_DECKSET] },
 ] as const;
 
 export const SANDBOX_DECKS: readonly SandboxDeck[] = [
@@ -342,6 +353,7 @@ const deckOf = (id: SandboxDeckId): SandboxDeck =>
 
 /** The cards of a test deck: every fitting card in play, DECK_COPIES each. */
 export const sandboxDeckCards = (id: SandboxDeckId): CardId[] => {
+  if (id === 'eventDeckset') return [...EVENT_DECKSET_CARDS];
   if (id === 'newCards') return [...NEW_PREVIEW_CARD_IDS];
   if (isFeaturedDeckset(id)) return decksetPoolOf(id);
   const deck = deckOf(id);

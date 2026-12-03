@@ -439,6 +439,8 @@ export type CardDef = {
   equipmentAccuracyBonus?: number;
   /** The shot can only be aimed at units in the Backline. */
   backlineOnly?: true;
+  /** Explicit Frontline target; unlike a standard Melee edge, Lunge cannot widen it. */
+  frontlineOnly?: true;
   /** Can target enemies with Aloft. Combined with Backline, either qualifies. */
   targetsAloft?: true;
   /** HP paid up front, bypassing Guard. A payment cannot be lethal. */

@@ -1,0 +1,25 @@
+import type { CardDef, CardEffect } from './types.ts';
+
+// --- FIXED EVENT DECKSET UTILITIES ---
+/** World encounter rewards only: one fixed use and no campaign/shop/starter pool. */
+function eventUtility(name: string, cost: number, effect: CardEffect, frontlineOnly?: true): CardDef {
+  return {
+    name, cost, type: 'utility', pool: 'player', rarity: 'common', effects: [effect],
+    keywords: ['exhaust'], uses: 1, fixedUses: true, questOnly: true,
+    targets: 1, reach: false, ...(frontlineOnly && { frontlineOnly }),
+  };
+}
+
+export const EVENT_COMMON_UTILITY_CARDS = {
+  reedSickle: eventUtility('Reed Sickle', 1, { kind: 'damage', target: 'one', amount: 5, hits: 1 }, true),
+  reedWick: eventUtility('Reed Wick', 0, { kind: 'heal', amount: 3 }),
+  thornHusk: eventUtility('Thorn Husk', 1, { kind: 'poison', target: 'one', amount: 2 }),
+  clayShell: eventUtility('Clay Shell', 0, { kind: 'guard', amount: 5 }),
+  glasswingFlask: eventUtility('Glasswing Flask', 0, { kind: 'heal', amount: 5, percentMaxHp: true }),
+  roostTongs: eventUtility('Roost Tongs', 0, { kind: 'guard', amount: 4 }),
+  whiteEmberFlask: eventUtility('White Ember Flask', 0, { kind: 'burn', target: 'one', amount: 3 }),
+} satisfies Record<string, CardDef>;
+
+export const EVENT_COMMON_UTILITY_CARD_IDS = [
+  'reedSickle', 'reedWick', 'thornHusk', 'clayShell', 'glasswingFlask', 'roostTongs', 'whiteEmberFlask',
+] as const satisfies readonly (keyof typeof EVENT_COMMON_UTILITY_CARDS)[];
