@@ -12,7 +12,7 @@ import { resolveRedTrail, type RedTrailProgress } from './redTrail.ts';
 import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.ts';
 import { FILTERED_CURIO_REWARDS_CONQUEST_VERSION } from './conquestAreas.ts';
-import { isCurioSkillCard } from './storyCurioSkillCards.ts';
+import { curioSkillGenerationPool, isCurioSkillCard } from './storyCurioSkillCards.ts';
 import { eligibleStoryCurioCardRewards, isStoryCurioAttackCard, pickStoryCurioCardRewards, storyCurioFilteredCardFilter, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
 import { curioAlbumSelectedCopies, isCurioAlbumTransferAction, type CurioAlbumTransferAction } from './storyCurioAlbumTransfer.ts';
 import { prepareCurioAlbumDeckRemoval, prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
@@ -332,7 +332,7 @@ export type RunAction =
   | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
   | { type: 'roomReward'; take: boolean }
   | { type: 'matchGirlChoice'; choice: MatchGirlChoice }
-  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' | 'takeRiskCard'; deckCopies?: readonly CurioDeckCopy[]; offeredCard?: CardId; curioEquipmentOfferIndex?: CurioEquipmentOfferIndex; curioRewardClass?: StarterName; curioImbueIndex?: number; curioEquipmentCopy?: string; confirmRetreat?: true }
+  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' | 'takeRiskCard'; deckCopies?: readonly CurioDeckCopy[]; offeredCard?: CardId; curioEquipmentOfferIndex?: CurioEquipmentOfferIndex; curioRewardClass?: StarterName; curioImbueIndex?: number; curioEquipmentCopy?: string; confirmRetreat?: true; confirmSkillReshape?: number }
   | { type: 'shinigamiChoice'; choice: 'handApple' | 'steal' | 'leave' | 'continue' }
   | PlayCardAction
   | SkipWaitAction
@@ -1597,6 +1597,7 @@ export function storyCurioRewardClasses(state: RunState): readonly StarterName[]
 }
 
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
+  if (option.effect.kind === 'skillReshape' && !storyCurioSkillReshapeCount(state)) return false;
   if (option.ivenBottle && !isStoryCurioChoiceVisible(state, option)) return false;
   if (option.equipmentStake && !storyCurioEquipmentStakeChoices(state, option).length) return false;
   if (option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, !!option.equipmentStake)) return false;
@@ -1647,6 +1648,34 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.cost?.kind === 'gold') return sinCurioGold(state) >= option.cost.amount;
   if (option.cost?.kind === 'hp') return option.cost.lethal ? state.hp > 0 : state.hp > storyCurioHpCost(state.maxHp, option.cost.amount);
   return true;
+}
+
+/** Keep the existing deck floor and at least one Attack. Replacements are replay-generated, never client-submitted. */
+function storyCurioSkillReshape(state: RunState, eventId: string) {
+  if (state.deck.length < restStashDeckFloor(state)) return undefined;
+  const original = state.deck;
+  const deck = [...original];
+  const deckImbues = { ...state.deckImbues };
+  let attacks = original.filter(isStoryCurioAttackCard).length;
+  let count = 0;
+  for (const [index, id] of original.entries()) {
+    if (attacks <= 1) break;
+    if (!isStoryCurioAttackCard(id) || curioAlbumProtectedCopy(state, id, index)) continue;
+    const options = curioSkillGenerationPool(getCard(id).rarity, regionIndexOf(state.stop))
+      .filter(card => !runOwnsUnique(state, deck, card));
+    if (!options.length) continue;
+    const seed = stopSeed(state.dailyKey, 'curio-skill-reshape-v52:' + state.attempt + ':' + eventId + ':' + index, state.stop);
+    deck[index] = pickOne(seed, options)[0];
+    delete deckImbues[index];
+    count++;
+    attacks--;
+  }
+  return count ? { deck, count, ...(state.deckImbues && { deckImbues }) } : undefined;
+}
+
+export function storyCurioSkillReshapeCount(state: RunState): number {
+  return state.phase.kind === 'area-camp' && state.phase.storyCurio
+    ? storyCurioSkillReshape(state, state.phase.storyCurio.id)?.count ?? 0 : 0;
 }
 
 function chooseTieredCurioCard(state: RunState, id: string, choice: number, effect: Extract<StoryCurioChoice['effect'], { kind: 'tieredCard' }>): CardId | undefined {
@@ -1777,11 +1806,13 @@ export function resolveStoryCurio(
   curioImbueIndex?: number,
   curioEquipmentCopy?: string,
   confirmRetreat?: true,
+  confirmSkillReshape?: number,
 ): RunState {
   if ((deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined || curioRewardClass !== undefined || curioImbueIndex !== undefined || curioEquipmentCopy !== undefined) && typeof choice !== 'number') return state;
   const { phase } = state;
   if (phase.kind !== 'area-camp' || !phase.storyCurio) return state;
   const { storyCurio, ...back } = phase;
+  if (confirmSkillReshape !== undefined && (typeof choice !== 'number' || storyCurio.result || storyCurio.holyRelicReveal || storyCurio.equipmentReveal)) return state;
   const resolved = storyCurio.result;
   if (resolved) {
     if (resolved.offeringCards) {
@@ -1828,6 +1859,17 @@ export function resolveStoryCurio(
   if (event?.siteMap && state.area?.site.map !== event.siteMap && state.area?.site.name !== event.siteMap) return state;
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || option.effect.kind === 'albumTransfer' || !canChooseStoryCurio(state, option)) return state;
+  if (option.effect.kind === 'skillReshape') {
+    if (chain || typeof confirmSkillReshape !== 'number' || deckCopies || offeredCard !== undefined ||
+        curioEquipmentOfferIndex !== undefined || curioRewardClass !== undefined || curioImbueIndex !== undefined ||
+        curioEquipmentCopy !== undefined || confirmRetreat) return state;
+    const reshape = storyCurioSkillReshape(state, storyCurio.id);
+    if (!reshape || reshape.count !== confirmSkillReshape) return state;
+    const { count: _count, ...replacement } = reshape;
+    return { ...state, ...replacement, phase: { ...back,
+      storyCurio: { ...storyCurio, result: { choice, hp: 0, gold: 0 } } } };
+  }
+  if (confirmSkillReshape !== undefined) return state;
   if (option.effect.kind === 'retreatForStash') {
     if (!confirmRetreat || chain || deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined ||
         curioRewardClass !== undefined || curioImbueIndex !== undefined || curioEquipmentCopy !== undefined) return state;
@@ -2399,7 +2441,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'curioAlbumTransfer':
       return applyCurioAlbumTransfer(state, action);
     case 'storyCurioChoice':
-      return resolveStoryCurio(state, action.choice, undefined, action.deckCopies, action.offeredCard, action.curioEquipmentOfferIndex, action.curioRewardClass, action.curioImbueIndex, action.curioEquipmentCopy, action.confirmRetreat);
+      return resolveStoryCurio(state, action.choice, undefined, action.deckCopies, action.offeredCard, action.curioEquipmentOfferIndex, action.curioRewardClass, action.curioImbueIndex, action.curioEquipmentCopy, action.confirmRetreat, action.confirmSkillReshape);
     case 'shinigamiChoice':
       return resolveShinigami(state, action.choice);
     case 'roomReward': {
@@ -2629,6 +2671,10 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'curioAlbumTransfer': return isCurioAlbumTransferAction(value);
     case 'storyCurioChoice':
       return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue' || value.choice === 'takeRiskCard') &&
+        (!('confirmSkillReshape' in value) || (typeof value.choice === 'number' && isIndex(value.confirmSkillReshape) &&
+          value.confirmSkillReshape > 0 && !('confirmRetreat' in value) && !('deckCopies' in value) &&
+          !('offeredCard' in value) && !('curioEquipmentCopy' in value) && !('curioEquipmentOfferIndex' in value) &&
+          !('curioRewardClass' in value) && !('curioImbueIndex' in value))) &&
         (!('confirmRetreat' in value) || (typeof value.choice === 'number' && value.confirmRetreat === true &&
           !('deckCopies' in value) && !('curioImbueIndex' in value) && !('curioEquipmentCopy' in value) &&
           !('offeredCard' in value) && !('curioRewardClass' in value) && !('curioEquipmentOfferIndex' in value))) &&

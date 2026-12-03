@@ -120,4 +120,17 @@ export const EXPANDED_CARD_REWARD_CURIOS = [
         outcome: 'Steam shuts over the mold. A thread of heat follows you out.' },
     ],
   },
+  {
+    id: 'curio-global-a-pair-of-empty-sleeves',
+    title: 'A Pair of Empty Sleeves', rarity: 'Epic', art: 'roadside',
+    description: 'The coat hangs straight, but something underneath keeps breathing.',
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      { label: 'Wear the Coat Inside Out', detail: '', effect: { kind: 'skillReshape' },
+        outcome: 'The seams tighten around a shape they have never held before.' },
+      { label: 'Fold It Over Your Arm', detail: '',
+        effect: { kind: 'timedModifier', stat: 'guardGained', percent: 50, duration: { kind: 'fights', count: 1 } },
+        outcome: 'The cloth falls heavy over your forearm, like a second skin.' },
+    ],
+  },
 ] satisfies readonly StoryCurio[];
