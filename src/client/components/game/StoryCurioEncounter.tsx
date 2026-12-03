@@ -104,7 +104,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     playStoryCurioActionCue(scene.id, result.choice);
     const itemGained = !!result.worldItem && !previousItem.current;
     previousItem.current = result.worldItem;
-    if (itemGained || (result.card && event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind === 'utilityCard')) {
+    const rewardKind = event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind;
+    if (itemGained || (result.card && (rewardKind === 'utilityCard' || rewardKind === 'filteredCard'))) {
       playAcquisitionSound();
     }
   }, [event, result, run.conquestVersion, scene.id]);

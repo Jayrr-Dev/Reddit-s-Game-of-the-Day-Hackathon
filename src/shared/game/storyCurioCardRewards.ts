@@ -48,3 +48,26 @@ export function pickStoryCurioCardRewards(
   const eligible = eligibleStoryCurioCardRewards(filter);
   return eligible.length < count ? [[], seed] : pickDistinct(seed, eligible, count);
 }
+
+// Stable authored sampling universes, deliberately separate from older utilityCard choices.
+// Future catalogue additions do not join these groups automatically (run replay stability).
+const STORY_CURIO_FILTERED_CARD_GROUPS = {
+  commonUtility: ['antidote', 'clearMind', 'purge', 'rushPotion'],
+  uncommonUtility: ['bloodPact', 'cinderPip', 'cutpursesBreath', 'duskAmpoule', 'frostBead', 'seethe', 'swiftTonic', 'thawingSalve', 'tyrantsStance'],
+  commonPotion: ['antidote', 'rushPotion'],
+  commonHealingUtility: ['antidote'],
+  uncommonGuard: ['anvilBrace', 'ashBloom', 'bladeRecoil', 'braceTheHammer', 'coffinStep', 'coldResolve', 'counterweight', 'crowPath', 'darkBulwark', 'fenceOfSpears', 'gutterShield', 'hookAndFade', 'lastStitch', 'mirrorWard', 'nightVigil', 'quickFootwork', 'retreatingGuard', 'rimeBrace', 'ringOfRivets', 'rooksStride', 'sidewind', 'stonewardVow', 'thawingSalve', 'thinCut', 'venomFeint', 'wardensStep'],
+  uncommonFrost: ['frostBead', 'iceFlurry'],
+  uncommonMovement: ['backtrail', 'coffinStep', 'crowPath', 'graveRoad', 'hookAndFade', 'quickFootwork', 'retreatingGuard', 'rooksStride', 'sidewind'],
+  rarePoison: ['greenChoir', 'streetsOfFangs', 'venomLoom'],
+  ordinaryRare: ['ascendance', 'ashenCrossing', 'ballistaThread', 'bastionDraught', 'blackbriarNeedle', 'blackwoodSalvo', 'bloodmossTonic', 'breachRelay', 'breakTheCircle', 'broadheadFan', 'candleWard', 'conductorsRod', 'convergence', 'crimsonLedger', 'darkRenewal', 'divergence', 'emberCask', 'furnaceGust', 'furnacePsalm', 'galeTonic', 'glacierLance', 'gravePact', 'gravebladePursuit', 'gravestoneStamp', 'greenChoir', 'guardbreakerStance', 'hammerPursuit', 'hookAndSever', 'horizonPuncture', 'keepTheGate', 'lastFooting', 'lastIncision', 'massDisrupt', 'noondayCrosshair', 'oathUnmade', 'pillarHold', 'rainOfCoals', 'restoreBreath', 'returnOfTheScythe', 'returnToTheWound', 'ridgeburst', 'rimeGlobe', 'saintsplitterShaft', 'siegeBlast', 'siegeChoir', 'skirmishersArc', 'skyAnchor', 'skycoil', 'sootcapCenser', 'starlessAperture', 'steelReprisal', 'stormLantern', 'stormLink', 'streetsOfFangs', 'suturePsalm', 'thornMail', 'threefoldEdict', 'turnTheCorner', 'undyingHatred', 'veilbreakerCut', 'vengeance', 'venomLoom', 'wardbreaker', 'wayfarersReserve', 'wraithLure'],
+} as const satisfies Record<string, readonly CardId[]>;
+export type StoryCurioFilteredCardGroup = keyof typeof STORY_CURIO_FILTERED_CARD_GROUPS;
+
+/** Return a frozen, exact group for the existing eligibility and seeded roll pipeline. */
+export function storyCurioFilteredCardFilter(group: StoryCurioFilteredCardGroup, regionIndex: number,
+  ownedCards: readonly CardId[]): StoryCurioCardFilter {
+  const candidates = STORY_CURIO_FILTERED_CARD_GROUPS[group];
+  return { pool: 'standard', candidates, regionIndex, ownedCards,
+    rarities: candidates.map(id => getCard(id).rarity), types: candidates.map(id => getCard(id).type) };
+}

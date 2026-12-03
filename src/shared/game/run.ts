@@ -7,7 +7,7 @@ import { resolveRedTrail, type RedTrailProgress } from './redTrail.ts';
 import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.ts';
 import { FILTERED_CURIO_REWARDS_CONQUEST_VERSION } from './conquestAreas.ts';
-import { eligibleStoryCurioCardRewards, pickStoryCurioCardRewards, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
+import { eligibleStoryCurioCardRewards, pickStoryCurioCardRewards, storyCurioFilteredCardFilter, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
 import { prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
@@ -1404,6 +1404,9 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
       !canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect))) return false;
   if (option.curseFamily && !storyCurioCursePool(state, option).length) return false;
   if (option.effect.kind === 'card' && runOwnedCards(state).includes(option.effect.card)) return false;
+  if (option.effect.kind === 'filteredCard' &&
+      ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
+       !eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(option.effect.group, regionIndexOf(state.stop), runOwnedCards(state))).length)) return false;
   if (option.effect.kind === 'utilityCard' &&
       ((state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION ||
        eligibleStoryCurioCardRewards(storyCurioUtilityFilter(state, option.effect.rarity)).length === 0)) return false;
@@ -1450,8 +1453,12 @@ export function resolveStoryCurio(
       storyCurioUtilityFilter(state, effect.rarity),
       1,
     )[0][0]
-    : undefined;
-  if (effect.kind === 'utilityCard' && !rewardCard) return state;
+    : effect.kind === 'filteredCard' ? pickStoryCurioCardRewards(
+      stopSeed(state.dailyKey, 'story-curio-filtered:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
+      storyCurioFilteredCardFilter(effect.group, regionIndexOf(state.stop), runOwnedCards(state)),
+      1,
+    )[0][0] : undefined;
+  if ((effect.kind === 'utilityCard' || effect.kind === 'filteredCard') && !rewardCard) return state;
   const hpCost = option.cost?.kind === 'hp' ? storyCurioHpCost(state.maxHp, option.cost.amount) : 0;
   const goldCost = option.cost?.kind === 'gold' ? option.cost.amount : 0;
   const heal = effect.kind === 'heal' ? healingAmount(Math.ceil(state.maxHp * effect.amount / 100), state.character) : 0;
