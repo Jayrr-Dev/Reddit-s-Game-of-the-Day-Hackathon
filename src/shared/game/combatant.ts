@@ -189,9 +189,11 @@ export const afflictionAmount = (
   if (!BANE_AFFLICTIONS.has(status)) return amount;
   const boosted = amount + attacker.statuses.bane + (target?.statuses.vex ?? 0);
   // VIRULENCE skips Hex: Hex belongs to the Curses line.
-  return status === 'hex'
-    ? boosted
-    : elementalStacks(virulentStacks(boosted, attacker.skillPicks), status, attacker);
+  if (status === 'hex') return boosted;
+  const stacks = elementalStacks(virulentStacks(boosted, attacker.skillPicks), status, attacker);
+  if (status !== 'poison') return stacks;
+  const curioPercent = storyCurioModifierPercent(attacker.storyCurioFight, 'poisonApplied');
+  return curioPercent ? Math.round(scaleStoryCurioAmount(stacks, curioPercent)) : stacks;
 };
 
 /** Resolve live equipment and trait paths together for combat and previews. */
