@@ -41,7 +41,8 @@ import { eventIllustration } from './menu/eventIllustrations';
 
 const TIMED_REWARD_READOUT = {
   outgoingDamage: { kind: 'damage', label: 'damage', className: 'encounter-readout-damage' },
-  openingTurnDamage: { kind: 'damage', label: 'damage', className: 'encounter-readout-damage' },
+  chargeAttackDamage: { kind: 'damage', label: 'Charge Damage', className: 'encounter-readout-damage' },
+  openingTurnDamage: { kind: 'damage', label: 'Opening-Turn Damage', className: 'encounter-readout-damage' },
   magicDamage: { kind: 'damage', label: 'Magic Damage', className: 'encounter-readout-damage' },
   rangedDamage: { kind: 'damage', label: 'Ranged Damage', className: 'encounter-readout-damage' },
   meleeDamage: { kind: 'damage', label: 'Melee Damage', className: 'encounter-readout-damage' },

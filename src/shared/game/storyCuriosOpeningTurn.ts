@@ -34,4 +34,20 @@ export const STORY_CURIO_OPENING_TURN: readonly CurioDraft[] = [
       },
     ],
   },
+  {
+    id: 'curio-a-shadow-with-teeth', title: 'A Shadow With Teeth', region: 'Twin Eclipse Range',
+    rarity: 'Epic', art: 'summit', description: 'The far shadow moves before the mountain does.',
+    choices: [
+      {
+        label: 'Hold Your Ground', detail: '', curseFamily: 'Conquest', hideWithoutCurse: true,
+        effect: { kind: 'heal', amount: 18 },
+        outcome: 'The shadow passes through you. The cold it leaves is almost a comfort.',
+      },
+      {
+        label: 'Follow the Sunline', detail: '',
+        effect: { kind: 'timedModifier', stat: 'chargeAttackDamage', percent: 50, duration: { kind: 'fights', count: 1 } },
+        outcome: 'A thin line of sun catches the cliff. You follow it before the shadow can turn.',
+      },
+    ],
+  },
 ];

@@ -2171,7 +2171,9 @@ const cardBeats = (
   const attack = cardDef.effects.some(effect => (effect.kind === 'damage' || effect.kind === 'reap' || effect.kind === 'random') && !isSelfEffect(effect));
   const march = attack && flags?.movedTurn === opening.turn && flags?.marchTurn !== opening.turn ? world?.marchPercent ?? 0 : 0;
   const firstAttack = attack && !flags?.attacked ? world?.firstAttackPercent ?? 0 : 0;
-  const worldAttackPercent = march + firstAttack + (opening.player.shrineDamagePercent ?? 0) + (plan.curioMovement?.percent ?? 0);
+  const chargeAttackPercent = attack && plan.hasCharge
+    ? storyCurioModifierPercent(opening.player.storyCurioFight, 'chargeAttackDamage') : 0;
+  const worldAttackPercent = march + firstAttack + chargeAttackPercent + (opening.player.shrineDamagePercent ?? 0) + (plan.curioMovement?.percent ?? 0);
   if (march || firstAttack) opening = { ...opening, worldCurseFlags: { ...flags, ...(march && { marchTurn: opening.turn }), ...(firstAttack && { attacked: true as const }) } };
   const bonus = cardDef.momentumBonus && hasMomentumFor(opening.player, cardDef.type) ? cardDef.momentumBonus : undefined;
   const effects = bonus ? [...equipment.effects, bonus] : equipment.effects;
