@@ -339,7 +339,7 @@ export const afflictionDamage = (base: number, source?: Combatant, specificPerce
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
   );
-  return Math.floor(scaleStoryCurioAmount((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100, storyCurioOutgoingDamagePercent(source) + (status === 'poison' ? storyCurioModifierPercent(source?.storyCurioFight, 'poisonDamage') : 0)));
+  return Math.floor(scaleStoryCurioAmount((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100, storyCurioOutgoingDamagePercent(source) + storyCurioModifierPercent(source?.storyCurioFight, 'afflictionDamage') + (status === 'poison' ? storyCurioModifierPercent(source?.storyCurioFight, 'poisonDamage') : 0)));
 };
 
 /**
@@ -463,7 +463,7 @@ function settleHpDamage<T extends Combatant>(before: T, after: T, payment = fals
   const resolved = interveneAtHealthGate(before, after);
   if (payment || before.sunclayGuardSpent || after.hp >= before.hp || resolved.hp <= 0) return resolved;
   const guard = equipmentValue(resolved.equipment, 'sunclayFirstDamageGuard');
-  return guard ? addResolvedGuard({ ...resolved, sunclayGuardSpent: true }, guard) : resolved;
+  return guard ? addFixedGuard({ ...resolved, sunclayGuardSpent: true }, guard) : resolved;
 }
 
 /** Takes a hit: guard absorbs first, the rest comes off HP. */
@@ -979,8 +979,18 @@ const scaleGuardGain = (target: Combatant, amount: number): number => {
   if (amount <= 0) return amount;
   const curseScaled = percent ? amount * Math.max(0, 100 + percent) / 100 : amount;
   const curioPercent = storyCurioModifierPercent(target.storyCurioFight, 'guardGained');
-  return percent || curioPercent ? Math.floor(scaleStoryCurioAmount(curseScaled, curioPercent)) : amount;
+  const reduced = restrictGuardReceived(target, scaleStoryCurioAmount(curseScaled, curioPercent));
+  return percent || curioPercent ? Math.floor(reduced) : reduced;
 };
+
+const restrictGuardReceived = (target: Combatant, amount: number): number => {
+  const reduction = equipmentValue(target.equipment, 'guardReductionPercent');
+  return reduction && amount > 0 ? Math.floor(amount * Math.max(0, 100 - reduction) / 100) : amount;
+};
+
+/** Fixed awards bypass bonuses, but still obey the ring's Guard-received drawback. */
+export const addFixedGuard = <T extends Combatant>(target: T, amount: number): T =>
+  addResolvedGuard(target, restrictGuardReceived(target, amount));
 
 /** Apply an amount already scaled by guardAmount. */
 export const addResolvedGuard = <T extends Combatant>(
@@ -1060,7 +1070,7 @@ export const applyVex = <T extends Combatant>(target: T, amount: number, source?
 export const hexBurn = hexBurst;
 
 export const frostShatterDamage = (stacks: number, source?: Combatant, bonusPercent = 0): number =>
-  Math.floor(stacks * 2 * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent + (source?.lastingAfflictionDamagePercent ?? 0)) / 100);
+  Math.floor(scaleStoryCurioAmount(stacks * 2 * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent + (source?.lastingAfflictionDamagePercent ?? 0)) / 100, storyCurioModifierPercent(source?.storyCurioFight, 'afflictionDamage')));
 
 /** A landed Knockback consumes Frost and deals twice its stacks, even when movement is blocked. */
 export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant, bonusPercent = 0): T => {

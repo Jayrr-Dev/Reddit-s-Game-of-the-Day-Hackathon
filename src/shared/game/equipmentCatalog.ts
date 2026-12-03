@@ -3,6 +3,7 @@ import type { Equipment } from './character.ts';
 
 export const AZRAELS_REMEMBRANCE = 'azraels-remembrance';
 export const FATEWEAVER = 'vr-a035';
+export const UNNAMED_RING = 'unnamed-ring';
 export const FERRYMAN_DUE = 'ferrymans-due';
 export const SUNCLAY_RING = 'sunclay-ring';
 export const STARTER_AMULET_NAME = "Strung Rabbit's Foot";
@@ -10,6 +11,14 @@ export const STARTER_AMULET_FLAVOR = 'It reeks of hell. Not so lucky for the rab
 // --- APPROVED EQUIPMENT CATALOG ---
 // Stable IDs are additive; existing starter and shop IDs remain readable.
 export const EQUIPMENT_CATALOG = [
+  {
+    id: UNNAMED_RING, name: 'Unnamed Ring', slot: 'ring', rarity: 'Legendary', family: 'Poison',
+    description: 'First Poison application each fight adds 5 stacks. Guard received reduced by 20% while worn.',
+    bullets: ['First Poison application each fight: +5 stacks', 'Guard Received -20%'],
+    art: 'vr-r065-pilgrims-turn.svg', implemented: true, lootEligible: false,
+    flavor: 'The root removed the name, leaving the outline of each letter.',
+    modifiers: [{ kind: 'firstPoisonStacks', value: 5 }, { kind: 'guardReductionPercent', value: 20 }],
+  },
   {
     id: FERRYMAN_DUE, name: "Ferryman's Due", slot: 'ring', rarity: 'Legendary', family: 'Reserve Energy',
     description: 'Begin turn one of each fight with 1 Reserve Energy. Healing received reduced by 20% while worn.',

@@ -4,7 +4,8 @@ import { healEffectBase } from './character.ts';
 import type { CardDef, Combatant, CombatState, HeroAttackType, HeroUnit, MeleeEdge } from './types.ts';
 import type { CardId } from './cards.ts';
 import { activeRows, cellsOf, combatRowOf, drawColumnOf, isAloft, isAnchored, isCellOpen, isPinned, preferredRow, rowDepth, rowShifted, type Cell } from './battlefield.ts';
-import { addResolvedGuard, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, heal, takeHit } from './combatant.ts';
+import { applyUnnamedRingPoison } from './unnamedRing.ts';
+import { addFixedGuard, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, heal, takeHit } from './combatant.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
@@ -478,7 +479,7 @@ export function attackWithFieldGolems(state: CombatState): CombatState {
     const player = 'allyHealPercent' in definition && current.player.hp > 0
       ? heal(current.player, healEffectBase({ amount: definition.allyHealPercent, percentMaxHp: true }, current.player.maxHp))
       : current.player;
-    return { ...current, player, ...(firstHitPoison && { fieldObjects: current.fieldObjects?.map(item =>
+    const afterSummonHit: CombatState = { ...current, player, ...(firstHitPoison && { fieldObjects: current.fieldObjects?.map(item =>
       item.uid === object.uid ? { ...item, firstHitSpent: true as const } : item) ?? [] }), heroes: current.heroes.map(unit => {
       if (!targets.includes(unit.uid)) return unit;
       const hit = takeHit(unit, damage, 'magic');
@@ -489,6 +490,7 @@ export function attackWithFieldGolems(state: CombatState): CombatState {
     }),
       fieldExplosions: [...(current.fieldExplosions ?? []).slice(-9), { uid: object.uid, slot: object.slot, targets, kind: 'iceGolem', turn: state.turn, ...(summon && { summon }), ...(object.kind === 'iceBenny' && { mini: true }) }],
     };
+    return firstHitPoison ? applyUnnamedRingPoison(current, afterSummonHit, targets[0]) : afterSummonHit;
   }, state);
 }
 
@@ -523,7 +525,7 @@ function pulseIceWard(state: CombatState, object: FieldObject): CombatState {
   const triggerLeft = object.hitsRemaining - 1;
   const guardGranted = fieldTriggeredGuard(object.kind, state.player);
   const summon = eventSummonArt(object.kind);
-  const player = guardGranted > 0 ? addResolvedGuard(state.player, guardGranted) : state.player;
+  const player = guardGranted > 0 ? addFixedGuard(state.player, guardGranted) : state.player;
   return { ...state, player, fieldExplosions: [...(state.fieldExplosions ?? []).slice(-9), {
     uid: object.uid, slot: object.slot, kind: triggerLeft === 0 ? 'iceWard' : 'iceWardPulse', triggerLeft, ...(summon && { summon }),
     ...(guardGranted > 0 && { guardGranted }),
@@ -563,13 +565,14 @@ function detonateFieldObject(state: CombatState, object: FieldObject): CombatSta
     if (!bomb || hit.hp <= 0) return hit;
     return addStatus(hit, bomb.status, elementalStacks(bomb.stacks, bomb.status, state.player));
   });
-  return {
+  const afterBlast: CombatState = {
     ...state,
     fieldObjects: (state.fieldObjects ?? []).filter(item => item.uid !== object.uid),
     fieldExplosions: [...(state.fieldExplosions ?? []).slice(-5), { uid: object.uid, slot: object.slot, ...(targets.length > 0 && { targets }), ...(object.kind === 'emberCask' || object.kind === 'rimeGlobe' || object.kind === 'stormLantern' || object.kind === 'sootcapCenser'
         ? { bombKind: object.kind } : object.kind !== 'explodingBarrel' ? { kind: object.kind } : {}) }],
     heroes,
   };
+  return applyUnnamedRingPoison(state, afterBlast);
 }
 
 /** A Knockback can land on an allied barrel instead of being blocked by it. */

@@ -143,6 +143,7 @@ export type Combatant = {
   storyCurioRelics?: readonly import('./storyCurioRelics.ts').StoryCurioRelicId[];
   faultlineCrownSpent?: true;
   sunclayGuardSpent?: true;
+  unnamedRingSpent?: true;
   /** Active for a Story Curio's one-use 50% lethal-hit blessing. */
   storyCurioRevive?: 'armed' | 'spent';
   /** Source ID of a timed opening Guard bundle which ends if it revives you. */
