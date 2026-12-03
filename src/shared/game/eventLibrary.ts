@@ -1,4 +1,6 @@
 // --- SHARED EVENT CATALOG ---
+import { STORY_CURIOS, storyCurioChoiceDetail } from './storyCurios.ts';
+import { STORY_CURIOS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { MATCH_GIRL_ID, MATCH_GIRL_TITLE, MATCH_GIRL_CLUES } from './matchGirl.ts';
 import { SHINIGAMI_ID, SHINIGAMI_TITLE, SHINIGAMI_RARITY, SHINIGAMI_LEAVE, SHINIGAMI_FLAVOR, SHINIGAMI_STEAL, SHINIGAMI_HAND_APPLE, SHINIGAMI_APPLE_FLAVOR, SHINIGAMI_STEAL_FLAVOR } from './shinigami.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, BLACK_NOTE_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, ROOM_EVENTS, VILLAGE_EVENTS, type RoomEvent } from './conquestAreas.ts';
@@ -178,6 +180,13 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
   }),
   ...fixed,
   ...sins,
+  ...STORY_CURIOS.map((entry): DevEvent => ({
+    id: entry.id, title: entry.title, type: entry.region ? 'Region' : 'Global', rarity: entry.rarity, art: entry.art,
+    description: entry.description, ...(entry.region && { location: entry.region }),
+    choices: [...entry.choices.map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice) })), { label: 'Leave', detail: '' }],
+    curio: { room: { title: entry.title, detail: entry.description }, ...(entry.region && { region: entry.region }),
+      source: 'curio', once: true, since: STORY_CURIOS_CONQUEST_VERSION },
+  })),
 ];
 
 type CurioContext = { site: AreaSite; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true };

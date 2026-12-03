@@ -54,6 +54,8 @@ import { AncientForgeDemo, HellHoleDemo, CaskwrightDemo } from './CardEventDemos
 import { MysteriousKeyDemo, HexVaultKeyDemo } from './KeyEventDemos';
 import { LittleMatchGirlDemo, LustElixirChainDemo } from './ChainedEventDemos';
 import { ShinigamiPreview } from '../ShinigamiEncounter';
+import { StoryCurioPreview } from '../StoryCurioEncounter';
+import { storyCurioFor } from '../../../../shared/game/storyCurios';
 import { SHINIGAMI_ID } from '../../../../shared/game/shinigami';
 import snowfield from '../../../assets/terrain/snowfield.webp';
 import frozenLake from '../../../assets/terrain/frozen-lake.webp';
@@ -255,7 +257,7 @@ function EventPreview({ event, onClose }: { event: DevEvent; onClose: () => void
       </label>}
       {result && <button type="button" onClick={() => setResult(undefined)}>Reset preview</button>}
     </div>
-    {event.id === SHINIGAMI_ID ? <ShinigamiPreview onClose={onClose}/> : exploration ? <EncounterScene title={exploration === 'ambush' ? 'Ambush' : 'A Mark in the Stone'} kicker=""
+    {event.id === SHINIGAMI_ID ? <ShinigamiPreview onClose={onClose}/> : storyCurioFor(event.id) ? <StoryCurioPreview id={event.id} onClose={onClose}/> : exploration ? <EncounterScene title={exploration === 'ambush' ? 'Ambush' : 'A Mark in the Stone'} kicker=""
       art={<EncounterImage src={exploration === 'ambush' ? forest : ruins}/>} description={exploration === 'ambush'
         ? 'The branches go still. A blade catches the firelight.' : 'A weathered road marker bears a fresh carving.'}>
       <EncounterChoice label="Back to camp" disabled={explorationFade.busy} onClick={() => setExploration(undefined)}/>

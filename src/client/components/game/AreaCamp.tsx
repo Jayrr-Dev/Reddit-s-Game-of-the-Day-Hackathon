@@ -9,6 +9,7 @@ import { TownWellDialog } from './menu/FortuneEventDemos';
 import { LocalAreaMap } from './LocalAreaMap';
 import { MatchGirlEncounter } from './MatchGirlEncounter';
 import { ShinigamiEncounter } from './ShinigamiEncounter';
+import { StoryCurioEncounter } from './StoryCurioEncounter';
 
 /** Returns to the same map after battle and opens its optional visit points. */
 export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onAction: (action: RunAction) => void; mapToolbar?: HTMLElement | null | undefined }) {
@@ -17,6 +18,7 @@ export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onActio
   if (!area || phase.kind !== 'area-camp') return null;
   if (phase.matchGirlScene) return <MatchGirlEncounter key={run.matchGirl?.visit} run={run} onAction={onAction}/>;
   if (phase.shinigamiScene) return <ShinigamiEncounter run={run} onAction={onAction}/>;
+  if (phase.storyCurio) return <StoryCurioEncounter run={run} scene={phase.storyCurio} onAction={onAction}/>;
   const { explored, event } = phase;
   const clearedBranchRoom = area.branchWon?.visitManually && area.branchWon.battle === area.battle ? area.branchWon.room : undefined;
   const roomCard = event?.cardOffer ?? (event?.reward ? [...run.deck].reverse().find(id => 'Found: ' + getCard(id).name === event.result) : undefined);

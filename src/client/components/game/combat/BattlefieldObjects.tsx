@@ -1,3 +1,6 @@
+import { eventSummonImage } from '../../../content/eventSummonArt';
+import './storySummon.css';
+import { eventSummonArt, fieldTriggeredGuard, isChapelSentinel } from '../../../../shared/game/fieldObjects';
 import { bombArtOf } from '../../../content/bombArt';
 import { placedBombOf } from '../../../../shared/game/bombCards';
 import { equipmentValue } from '../../../../shared/game/equipmentCatalog';
@@ -11,7 +14,7 @@ import { HERO_ROW_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { Combatant, HeroRow } from '../../../../shared/game/types';
 import { useEffect, useId, useRef, useState } from 'react';
 import { elementalStacks } from '../../../../shared/game/combatant';
-import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldSlotOf, iceWardGuard, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
+import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldSlotOf, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
 import iceBeaconImage from '../../../assets/table/ice-beacon.svg';
 import iceWardImage from '../../../assets/table/ice-ward.svg';
 import iceWallImage from '../../../assets/table/ice-wall.svg';
@@ -351,9 +354,9 @@ function GolemSummon() {
 }
 
 /** A defeated golem collapses and sheds its ice at the exact tile it occupied. */
-function GolemDeath({ mini }: { mini?: true | undefined }) {
+function GolemDeath({ mini, summon }: { mini?: true | undefined; summon?: FieldExplosion['summon'] }) {
   return <span className="field-golem-death" data-mini-golem={mini} data-golem-death="" aria-hidden="true">
-    {mini ? <IceBennyFigure phase="idle" /> : <IceGolemFigure phase="idle" />}<i /><i /><i /><i /><b />
+    {summon ? <img src={eventSummonImage(summon)} alt="" /> : mini ? <IceBennyFigure phase="idle" /> : <IceGolemFigure phase="idle" />}<i /><i /><i /><i /><b />
   </span>;
 }
 
@@ -367,15 +370,19 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const isGolem = isIceGolem(object.kind);
   const GolemFigure = object.kind === 'iceBenny' ? IceBennyFigure : IceGolemFigure;
   const isBeacon = object.kind === 'iceBeacon';
-  const isWard = object.kind === 'iceWard';
+  const isWard = object.kind === 'iceWard' || isChapelSentinel(object.kind);
+  const summonArt = eventSummonArt(object.kind);
   const isMatchbox = object.kind === 'matchbox';
-  const isIce = bomb ? bomb.status === 'frost' : object.kind !== 'explodingBarrel' && !isMatchbox;
-  const art = bombArtOf(object.kind) ?? (isMatchbox ? matchboxImage : isCryobomb ? cryobombImage : isBeacon ? iceBeaconImage : isWard ? iceWardImage : isWall ? iceWallImage : barrelImage);
-  const support = isBeacon ? FIELD_OBJECTS.iceBeacon.wrathAura : isWard ? iceWardGuard(player) : 0;
+  const isIce = !summonArt && (bomb ? bomb.status === 'frost' : object.kind !== 'explodingBarrel' && !isMatchbox);
+  const art = (summonArt ? eventSummonImage(summonArt) : undefined) ?? bombArtOf(object.kind) ?? (isMatchbox ? matchboxImage : isCryobomb ? cryobombImage : isBeacon ? iceBeaconImage : isWard ? iceWardImage : isWall ? iceWallImage : barrelImage);
+  const stats = FIELD_OBJECTS[object.kind];
+  const summonAffliction = 'poison' in stats ? 'Poison ' + elementalStacks(stats.poison, 'poison', player) : 'burn' in stats ? 'Burn ' + elementalStacks(stats.burn, 'burn', player) : '';
+  const support = isBeacon ? FIELD_OBJECTS.iceBeacon.wrathAura : isWard ? fieldTriggeredGuard(object.kind, player) : 0;
   const countdown = 'Loses **1 Trigger** per hit and at the end of your turn.';
   const damage = fieldObjectDamage(object.kind, player);
   const description = isMatchbox ? 'At 0 Trigger, gain **4 Energy** (up to your cap) and draw **4 cards** at the start of your next turn.\n' + countdown
     : isCryobomb ? 'Deals **' + damage + ' Ice damage** and applies **' + elementalStacks(FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0), 'frost', player) + ' Frost** within two tiles in a diamond around the bomb when Trigger reaches 0.\n' + countdown
+    : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage** and applies **' + summonAffliction + '**.\n' + countdown
     : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' + (object.kind === 'iceBenny' ? 'the nearest adjacent enemy.' : 'adjacent enemies.') + '\n' + countdown
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown
     : isWard ? 'Grants **' + support + ' Guard** whenever Trigger ticks down.\nUnused Guard expires when your next turn starts.\n' + countdown
@@ -386,12 +393,12 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
     <div className="field-barrel-intent">
       <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isIce ? 'text-ice' : 'text-hp'} fill={isIce ? '#ace8ff' : '#f08080'}
-        info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isGolem ? 'Ice Slam' : 'On Death · Line', description }} />
+        info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />
     </div>
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}
       aria-label={`${name}, ${object.hitsRemaining} of ${triggerHits} ${isMatchbox ? 'Trigger' : 'HP'}, allied unit`}>
-      {isGolem ? <span className="field-golem-enter"><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
+      {isGolem && !summonArt ? <span className="field-golem-enter"><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
         : <img src={art} alt="" draggable={false} data-hero-visual-box="" />}
     </button>
     {onDetonate && <button type="button" className="field-detonate" onClick={onDetonate} aria-label={'Detonate ' + name} title={'Resolve ' + name + "'s final Trigger at its current tile, then remove it."}>Detonate</button>}
@@ -457,7 +464,7 @@ export function BattlefieldObjects({
         return <div key={object.uid} className="field-object-lane field-object-moving"
           data-object-row={tile.row} style={{ ...tilePoint(tile.row, tile.col),
             ...(isIceGolem(object.kind) && cssVars({ '--field-step-ms': GOLEM_STEP_MS, '--golem-windup-ms': GOLEM_WINDUP_MS })) }}>
-          {isIceGolem(object.kind) ? <GolemSummon /> : <SummonSeal warm={object.kind === 'explodingBarrel' || object.kind === 'matchbox' || (!!placedBombOf(object.kind) && object.kind !== 'rimeGlobe')} />}
+          {isIceGolem(object.kind) ? (eventSummonArt(object.kind) ? <SummonSeal warm /> : <GolemSummon />) : <SummonSeal warm={object.kind === 'explodingBarrel' || object.kind === 'matchbox' || (!!placedBombOf(object.kind) && object.kind !== 'rimeGlobe')} />}
           <PlacedUnit onDetonate={onDisarmTrap && equipmentValue(player?.equipment, 'detonate') && !player?.equipmentDetonated && (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox') ? () => onDisarmTrap(object.uid) : undefined} player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
         </div>;
       })}
@@ -486,14 +493,14 @@ export function BattlefieldObjects({
               aria-label={`Selected placement ${picked}: ${rowLabel(row)} tile ${position}`}>{picked}</span>}
             {blasts.filter(event => event.kind !== 'iceGolem' && event.kind !== 'iceWardPulse' && event.kind !== 'trap').map(event =>
               event.kind === 'matchbox' ? <MatchboxIgnition key={fieldBurstId(event)} />
-                : <SummonSeal key={fieldBurstId(event) + '-seal'} ending warm={!event.kind} />)}
+                : <SummonSeal key={fieldBurstId(event) + '-seal'} ending warm={!!event.summon || !event.kind} />)}
             {blasts.filter(event => event.kind !== 'iceWardPulse' && event.kind !== 'matchbox').map(event => event.kind === 'iceWall'
               ? <img key={event.uid} src={iceWallImage} className="field-wall-melt" data-field-wall-melt="" alt="" />
               : event.kind === 'cryobomb' ? <CryobombBlast key={fieldBurstId(event)} />
-                : event.kind === 'iceGolem' ? <span key={fieldBurstId(event)} className="field-ice-slam" data-mini-golem={event.mini} data-ice-slam="" aria-hidden="true"><i /><b /><em /></span>
-                : event.kind === 'iceGolemDeath' ? <GolemDeath key={fieldBurstId(event)} mini={event.mini} />
+                : event.kind === 'iceGolem' ? <span key={fieldBurstId(event)} className="field-ice-slam" data-story-summon={event.summon} data-mini-golem={event.mini} data-ice-slam="" aria-hidden="true"><i /><b /><em /></span>
+                : event.kind === 'iceGolemDeath' ? <GolemDeath key={fieldBurstId(event)} mini={event.mini} summon={event.summon} />
                   : event.kind === 'iceBeacon' || event.kind === 'iceWard'
-                    ? <img key={fieldBurstId(event)} src={event.kind === 'iceBeacon' ? iceBeaconImage : iceWardImage} className="field-wall-melt" alt="" />
+                    ? <img key={fieldBurstId(event)} src={event.summon ? eventSummonImage(event.summon) : event.kind === 'iceBeacon' ? iceBeaconImage : iceWardImage} className="field-wall-melt" alt="" />
                     : <BarrelBlast key={event.uid} uid={event.uid} />)}
             {blasts.map(event => !!event.guardGranted && <span key={fieldBurstId(event) + '-guard'}
               className="field-ward-guard-pop" data-field-ward-guard={event.guardGranted} role="status">

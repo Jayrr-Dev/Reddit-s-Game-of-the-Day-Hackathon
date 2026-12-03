@@ -1,4 +1,5 @@
 import { bombArtOf } from './bombArt';
+import { eventSummonSvg } from './eventSummonArt';
 import { ICE_BENNY_SVG } from './iceBennyArt';
 import cryobombImage from '../assets/table/cryobomb.svg?raw';
 import iceBeaconImage from '../assets/table/ice-beacon.svg?raw';
@@ -22,6 +23,11 @@ const paint = (body: string): string =>
 
 /** Item portraits for the Utility Deckset; other cards retain their existing artwork. */
 const ART: Partial<Record<CardId, string>> = {
+  brambleFamiliar: paint(eventSummonSvg('brambleFamiliar', 'x="103" y="12" width="114" height="106"')),
+  lanternWhelp: paint(eventSummonSvg('lanternWhelp', 'x="103" y="12" width="114" height="106"')),
+  chapelSentinel: paint(eventSummonSvg('chapelSentinel', 'x="103" y="12" width="114" height="106"')),
+  cinderHound: paint(eventSummonSvg('cinderHound', 'x="103" y="12" width="114" height="106"')),
+  cinderSutures: paint(eventSummonSvg('cinderSutures', 'x="103" y="12" width="114" height="106"')),
   cryobomb: paint(cryobombImage.replace('<svg ', '<svg x="105" y="10" width="110" height="110" ')),
   iceBeacon: paint(iceBeaconImage.replace('<svg ', '<svg x="105" y="10" width="110" height="110" ')),
   iceWard: paint(iceWardImage.replace('<svg ', '<svg x="105" y="10" width="110" height="110" ')),

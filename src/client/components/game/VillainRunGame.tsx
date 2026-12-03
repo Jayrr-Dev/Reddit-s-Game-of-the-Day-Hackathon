@@ -314,7 +314,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       // Preview the deterministic action locally; only commit/log it once, under black.
       const next = runReducer(run, action);
       const found = next !== run && (next.phase.kind === 'combat' || next.phase.kind === 'sin-curio'
-        || (next.phase.kind === 'area-camp' && !!next.phase.event)
+        || (next.phase.kind === 'area-camp' && !!(next.phase.event || next.phase.storyCurio || next.phase.matchGirlScene || next.phase.shinigamiScene))
         || (next.phase.kind === 'rest-site' && (!!next.phase.questApproach || (!!next.phase.outcome && next.phase.outcome.title !== 'Nothing found'))));
       if (found) { explorationFade.play(() => onAction(action)); return; }
     }

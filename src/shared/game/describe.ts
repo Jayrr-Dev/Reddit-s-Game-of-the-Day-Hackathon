@@ -3,7 +3,7 @@ import { movesForHeroPhase } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { placedBombOf } from './bombCards.ts';
-import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, iceWardGuard } from './fieldObjects.ts';
+import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldTriggeredGuard, eventSummonArt } from './fieldObjects.ts';
 // ===================================================================
 // DESCRIPTIONS
 // Turns game data into words and numbers for the screen. Card text and
@@ -1343,8 +1343,10 @@ export const describeCard = (
     ];
     const support = 'supplyOnEmpty' in item ? [`Draw ${item.supplyOnEmpty.draw}`, `Energy ${item.supplyOnEmpty.energy}`]
       : 'wrathAura' in item ? ['Wrath ' + item.wrathAura + ' while active']
-      : 'triggeredGuard' in item ? ['Guard ' + iceWardGuard(attacker) + ' per Trigger']
+      : 'triggeredGuard' in item ? ['Guard ' + fieldTriggeredGuard(placement.object, attacker) + ' per Trigger']
       : 'frost' in item ? ['Frost ' + elementalStacks(item.frost, 'frost', attacker) + ' · Damage ' + fieldObjectDamage(placement.object, attacker)]
+      : 'burn' in item && 'turnAttack' in item ? ['Damage ' + fieldObjectDamage(placement.object, attacker), 'Burn ' + elementalStacks(item.burn, 'burn', attacker)]
+      : 'poison' in item && 'turnAttack' in item ? ['Damage ' + fieldObjectDamage(placement.object, attacker), 'Poison ' + elementalStacks(item.poison, 'poison', attacker)]
       : placement.object === 'iceBenny' ? ['Ice Slam ' + fieldObjectDamage(placement.object, attacker)] : [];
     const bomb = placedBombOf(placement.object);
     if (bomb) {
@@ -1354,6 +1356,7 @@ export const describeCard = (
         bomb.onDeath.target === 'line' ? '& This line' : '& Nearby', ...uses];
     }
     const wait = cardDef.waitTurns ? ['Wait ' + cardDef.waitTurns] : [];
+    if (eventSummonArt(placement.object)) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`, support.join(' · '), ...wait, ...uses];
     return [`${PLACE_INFO.label} ${placement.count}`, `${TRIGGER_INFO.label} ${item.triggerHits}`, ...support, ...wait, ...uses];
   }
   const lines = describeCardRules(cardId, attacker, target, imbues, boardBurn);
