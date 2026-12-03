@@ -347,7 +347,17 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     nextUid: setup.heroIds.length + 1,
     fallen: [],
   };
-  const turnOne = startPlayerTurn(initial, undefined, undefined, openingCount, !setup.worldCursePreviousWave);
+  // A fresh wave can redraw the deck, but does not reset this summon’s lifetime or cast lock.
+  const priorWave = setup.worldCursePreviousWave;
+  const priorWitness = priorWave?.fieldObjects?.find(object => object.kind === 'kilnWitness');
+  const remaining = priorWitness && (priorWitness.expiresAtTurn ?? 0) - (priorWave?.turn ?? 0);
+  const open = remaining && remaining > 1 ? openPlacementSlots(initial) : [];
+  const witnessSlot = priorWitness && (open.includes(priorWitness.slot) ? priorWitness.slot : open[0]);
+  const withWitness = priorWitness && remaining && remaining > 1 && witnessSlot !== undefined
+    ? { ...initial, fieldObjects: [{ ...priorWitness, uid: initial.nextUid, slot: witnessSlot, expiresAtTurn: remaining }],
+        nextUid: initial.nextUid + 1 }
+    : initial;
+  const turnOne = startPlayerTurn(withWitness, undefined, undefined, openingCount, !setup.worldCursePreviousWave);
   const guard = setup.continuationWave || setup.worldCursePreviousWave ? 0 : equipmentValue(turnOne.player.equipment, 'fightOpeningGuard');
   return guard && turnOne.player.hp > 0 ? { ...turnOne, player: addFixedGuard(turnOne.player, guard) } : turnOne;
 };
