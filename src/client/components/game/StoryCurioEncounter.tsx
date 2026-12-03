@@ -6,7 +6,7 @@ import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from '../../../shared/ga
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { storyCurioChainEntry, storyCurioChainPreviewStages } from '../../../shared/game/storyCurioChains';
-import { createRun, canChooseStoryCurio, storyCurioDeckWagerTargets, storyCurioDeckWagerLimits, storyCurioRevealedOffers, storyCurioDrawOrderTargets, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
+import { createRun, canChooseStoryCurio, isStoryCurioChoiceVisible, storyCurioDeckWagerTargets, storyCurioDeckWagerLimits, storyCurioRevealedOffers, storyCurioDrawOrderTargets, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import type { CurioDeckCopy } from '../../../shared/game/storyCurioDeckOperations';
 import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL, type StoryCurio } from '../../../shared/game/storyCurios';
@@ -240,7 +240,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       </> : <>
       {([0, 1, 2] as const).flatMap(index => {
         const option = choices[index];
-        return option ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : option.effect.kind === 'rareRingOffer' ? setRingPicker({ id: scene.id, choice: index }) : option.destroyCopies ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
+        return option && isStoryCurioChoiceVisible(run, option) ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : option.effect.kind === 'rareRingOffer' ? setRingPicker({ id: scene.id, choice: index }) : option.destroyCopies ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
       })}
       <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}

@@ -21,6 +21,7 @@ export type StoryCurioCardFilter = CardRewardSource & {
   /** Use the full run-owned set (current deck, stash, and other owned run cards). */
   ownedCards: readonly CardId[];
   excludeStarter?: boolean;
+  requireSingleUseHealing?: true;
 };
 
 /** Candidates must be authored or come from the caller's version-appropriate pool. */
@@ -32,6 +33,8 @@ export function eligibleStoryCurioCardRewards(filter: StoryCurioCardFilter): Car
     const card = getCard(id);
     if (card.trainingOnly || card.retired || card.rarity === 'basic' || card.pool === 'unit' ||
         !filter.rarities.includes(card.rarity) || !filter.types.includes(card.type)) return false;
+    if (filter.requireSingleUseHealing && (card.uses !== 1 ||
+        !card.effects.some(effect => effect.kind === 'heal' && effect.amount > 0))) return false;
     if (filter.pool === 'event') return card.questOnly === true && CURIO_ONLY_CARDS.has(id);
     return isCardInPlay(id) && (CAMPAIGN_CARD_REGIONS[id] ?? 0) <= filter.regionIndex;
   // Sort by stable card ID, independent of catalogue or caller order.
@@ -56,6 +59,7 @@ const STORY_CURIO_FILTERED_CARD_GROUPS = {
   uncommonUtility: ['bloodPact', 'cinderPip', 'cutpursesBreath', 'duskAmpoule', 'frostBead', 'seethe', 'swiftTonic', 'thawingSalve', 'tyrantsStance'],
   commonPotion: ['antidote', 'rushPotion'],
   commonHealingUtility: ['antidote'],
+  commonSingleUseHealingUtility: ['antidote'],
   uncommonGuard: ['anvilBrace', 'ashBloom', 'bladeRecoil', 'braceTheHammer', 'coffinStep', 'coldResolve', 'counterweight', 'crowPath', 'darkBulwark', 'fenceOfSpears', 'gutterShield', 'hookAndFade', 'lastStitch', 'mirrorWard', 'nightVigil', 'quickFootwork', 'retreatingGuard', 'rimeBrace', 'ringOfRivets', 'rooksStride', 'sidewind', 'stonewardVow', 'thawingSalve', 'thinCut', 'venomFeint', 'wardensStep'],
   uncommonFrost: ['frostBead', 'iceFlurry'],
   uncommonMovement: ['backtrail', 'coffinStep', 'crowPath', 'graveRoad', 'hookAndFade', 'quickFootwork', 'retreatingGuard', 'rooksStride', 'sidewind'],
@@ -78,6 +82,8 @@ export type StoryCurioFilteredCardGroup = keyof typeof STORY_CURIO_FILTERED_CARD
 export function storyCurioFilteredCardFilter(group: StoryCurioFilteredCardGroup, regionIndex: number,
   ownedCards: readonly CardId[]): StoryCurioCardFilter {
   const candidates = STORY_CURIO_FILTERED_CARD_GROUPS[group];
+  if (group === 'commonSingleUseHealingUtility') return { pool: 'standard', candidates, regionIndex, ownedCards,
+    rarities: ['common'], types: ['utility'], requireSingleUseHealing: true };
   return { pool: 'standard', candidates, regionIndex, ownedCards,
     rarities: candidates.map(id => getCard(id).rarity), types: candidates.map(id => getCard(id).type) };
 }

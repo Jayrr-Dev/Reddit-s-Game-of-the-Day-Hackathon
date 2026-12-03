@@ -1456,6 +1456,17 @@ export function storyCurioDrawOrderTargets(state: RunState, eventId: string, eff
     candidates, effect.offered)[0] : candidates;
 }
 
+function storyCurioHasFilteredReward(state: RunState, group: Parameters<typeof storyCurioFilteredCardFilter>[0]): boolean {
+  return (state.conquestVersion ?? 0) >= FILTERED_CURIO_REWARDS_CONQUEST_VERSION &&
+    eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(group, regionIndexOf(state.stop), runOwnedCards(state))).length > 0;
+}
+
+/** Hide only explicitly optional, empty reward branches; never renumber choices. */
+export function isStoryCurioChoiceVisible(state: RunState, option: StoryCurioChoice): boolean {
+  return option.effect.kind !== 'filteredCard' || !option.effect.hideIfUnavailable ||
+    storyCurioHasFilteredReward(state, option.effect.group);
+}
+
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if ((option.effect.kind === 'lethalRevive' || option.effect.kind === 'openingGuard' && option.effect.revive) &&
       (state.storyCurioRevive || storyCurioOpeningGuardReviveSource(snapshotStoryCurioFight(state.storyCurioModifiers)) || equipmentValue(state.character.equipment, 'lastBreath') ||
