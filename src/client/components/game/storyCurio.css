@@ -69,3 +69,15 @@
   block-size: clamp(6rem, 32vmin, 13.5rem);
 }
 .encounter-scene:has(.story-curio-narration) .encounter-gain-seal { width: clamp(6rem, 31vmin, 13rem); }
+
+/* Native card offers maintain their size and scroll within the center choice track. */
+.encounter-options > .curio-wager-cards {
+  display: flex;
+  align-items: start;
+  justify-content: safe center;
+  gap: 10px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+.curio-wager-cards > * { flex: 0 0 auto; }

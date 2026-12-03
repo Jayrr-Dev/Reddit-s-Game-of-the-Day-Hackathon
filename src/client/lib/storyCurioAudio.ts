@@ -8,6 +8,9 @@ const DEFAULT_SCENES: Record<StoryCurio['art'], string> = {
   ruins: 'Ancient Ruins', dunes: 'Dune Sea',
 };
 const EVENT_SCENES: Partial<Record<string, string>> = {
+  'uncommon-gilded-lowlands-a-rent-for-the-rain': 'Old Aqueduct',
+  'uncommon-gilded-lowlands-one-dry-sleeve': 'Marsh',
+  'uncommon-glacier-march-the-empty-yoke': 'Snowfield',
   'curio-the-stone-brake': 'Mines', 'curio-bread-for-tomorrow': 'Old Aqueduct',
   'curio-the-water-vein': 'Oasis', 'curio-the-porters-rest': 'Mountain Pass',
   'curio-alms-below-the-gate': 'Cathedral Nave', 'curio-rain-at-the-petition-door': 'Monastery',
@@ -22,6 +25,9 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
   'uncommon-gilded-lowlands-sedge-under-glass': 'Marsh',
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
+  'uncommon-gilded-lowlands-a-rent-for-the-rain': [undefined, 'remove'],
+  'uncommon-gilded-lowlands-one-dry-sleeve': [undefined, 'remove'],
+  'uncommon-glacier-march-the-empty-yoke': [undefined, 'burnTickA'],
   'curio-the-stone-brake': ['forgeHammer', undefined],
   'curio-bread-for-tomorrow': [undefined, 'cervielCrack'],
   'curio-the-water-vein': ['bucketSplash', undefined],

@@ -8,19 +8,20 @@ import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.ts';
 import { FILTERED_CURIO_REWARDS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { eligibleStoryCurioCardRewards, pickStoryCurioCardRewards, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
+import { prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
-import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS } from './cards.ts';
+import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { isWellOffering, rollWishingWell, type WellOffering, type WellFortune } from './wishingWell.ts';
 import { HEX_BOX, RESPEC_ITEM } from './items.ts';
 import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
-import { isStarterName, validStarter, type StarterName } from './starters.ts';
+import { isStarterName, starterNames, starterPool, validStarter, type StarterName } from './starters.ts';
 import { planSkillPath, buySkill, isSkillPick, type SkillPick } from './skills.ts';
 import { bossPassiveTrade, rollBossEquipment, type BossEquipmentId } from './bossEquipment.ts';
 import { AZRAELS_REMEMBRANCE } from './equipmentCatalog.ts';
@@ -303,7 +304,7 @@ export type RunAction =
   | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
   | { type: 'roomReward'; take: boolean }
   | { type: 'matchGirlChoice'; choice: MatchGirlChoice }
-  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue' }
+  | { type: 'storyCurioChoice'; choice: 0 | 1 | 2 | 'leave' | 'continue'; deckCopies?: readonly CurioDeckCopy[] }
   | { type: 'shinigamiChoice'; choice: 'handApple' | 'steal' | 'leave' | 'continue' }
   | PlayCardAction
   | SkipWaitAction
@@ -1380,7 +1381,17 @@ const storyCurioUtilityFilter = (state: RunState, rarity: 'common' | 'uncommon')
 });
 
 /** Block unavailable costs and already-owned offers before changing the run. */
+const CURIO_STARTER_CARDS = new Set(starterNames.flatMap(starterPool));
+const curioCanDestroyCopy = (state: RunState, card: CardId, index: number) =>
+  !CURIO_STARTER_CARDS.has(card) && !getCard(card).questOnly && !isRunOnlyGiftCopy(state, index);
+
+export function storyCurioDeckWagerTargets(state: RunState, option: StoryCurioChoice): CurioDeckCopy[] {
+  if (!option.destroyCopies || state.deck.length - option.destroyCopies.count < restStashDeckFloor(state)) return [];
+  return state.deck.flatMap((card, index) => curioCanDestroyCopy(state, card, index) ? [{ card, index }] : []);
+}
+
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
+  if (option.destroyCopies && storyCurioDeckWagerTargets(state, option).length < option.destroyCopies.count) return false;
   if (option.curseFamily && !storyCurioCursePool(state, option).length) return false;
   if (option.effect.kind === 'card' && runOwnedCards(state).includes(option.effect.card)) return false;
   if (option.effect.kind === 'utilityCard' &&
@@ -1396,7 +1407,9 @@ export function resolveStoryCurio(
   state: RunState,
   choice: 0 | 1 | 2 | 'leave' | 'continue',
   lookup: typeof storyCurioFor = storyCurioFor,
+  deckCopies?: readonly CurioDeckCopy[],
 ): RunState {
+  if (deckCopies && typeof choice !== 'number') return state;
   const { phase } = state;
   if (phase.kind !== 'area-camp' || !phase.storyCurio) return state;
   const { storyCurio, ...back } = phase;
@@ -1410,6 +1423,11 @@ export function resolveStoryCurio(
   const event = lookup(storyCurio.id);
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || !canChooseStoryCurio(state, option)) return state;
+  const destruction = option.destroyCopies && deckCopies
+    ? prepareCurioDeckDestruction(state, deckCopies, option.destroyCopies.count,
+      (card, index) => curioCanDestroyCopy(state, card, index))
+    : undefined;
+  if (option.destroyCopies ? !destruction : deckCopies !== undefined) return state;
   const effect = option.effect;
   const modified = effect.kind === 'timedModifier'
     ? grantRunStoryCurioModifier(state, storyCurio.id, effect.stat, effect.percent, effect.duration) : state;
@@ -1432,9 +1450,9 @@ export function resolveStoryCurio(
   const maxHp = Math.max(1, state.maxHp + baseMaxHp - oldBase);
   const hp = Math.min(maxHp, state.hp - hpCost + heal);
   const gold = effect.kind === 'gold' ? effect.amount : 0;
-  return { ...state, hp, ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
+  return { ...state, ...destruction, hp, ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
     ...(gold && { storyCurioGold: (state.storyCurioGold ?? 0) + gold }),
-    ...(rewardCard && { deck: [...state.deck, rewardCard] }),
+    ...(rewardCard && { deck: [...(destruction?.deck ?? state.deck), rewardCard] }),
     ...(timedModifier && modified.storyCurioModifiers && { storyCurioModifiers: modified.storyCurioModifiers }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
     phase: { ...back, storyCurio: { ...storyCurio, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
@@ -1858,7 +1876,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
     case 'matchGirlChoice':
       return resolveMatchGirl(state, action.choice);
     case 'storyCurioChoice':
-      return resolveStoryCurio(state, action.choice);
+      return resolveStoryCurio(state, action.choice, undefined, action.deckCopies);
     case 'shinigamiChoice':
       return resolveShinigami(state, action.choice);
     case 'roomReward': {
@@ -2086,7 +2104,10 @@ export const isRunAction = (value: unknown): value is RunAction => {
             ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= MAX_STASH_CAPACITY && value.indices.every(isIndex)
             : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard');
     case 'storyCurioChoice':
-      return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue');
+      return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue') &&
+        (!('deckCopies' in value) || (typeof value.choice === 'number' && Array.isArray(value.deckCopies) &&
+          value.deckCopies.length > 0 && value.deckCopies.length <= 3 && value.deckCopies.every(copy =>
+            copy && typeof copy === 'object' && isIndex(copy.index) && isCardId(copy.card))));
     case 'shinigamiChoice':
       return 'choice' in value && (value.choice === 'handApple' || value.choice === 'steal' || value.choice === 'leave' || value.choice === 'continue');
     case 'matchGirlChoice':
