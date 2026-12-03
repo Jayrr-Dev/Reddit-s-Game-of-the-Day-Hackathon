@@ -63,6 +63,8 @@ export function pickStoryCurioCardRewards(
 // Stable authored sampling universes, deliberately separate from older utilityCard choices.
 // Future catalogue additions do not join these groups automatically (run replay stability).
 const STORY_CURIO_FILTERED_CARD_GROUPS = {
+  poisonRare: ['greenChoir', 'streetsOfFangs', 'venomLoom'],
+  poisonEpic: ['nightMarketSpill', 'daggerOrchard'],
   epicMovement: ['rimePassage', 'pilgrimsReversal', 'hellroadRush'],
   epicMovementOrGuard: ['glacierSeal', 'rimePassage', 'rampartRend', 'lastBastion', 'ruinShelter', 'pilgrimsReversal', 'hellroadRush'],
   wolfShelterTrap: WOLF_AT_THE_WINDOW_TRAP_IDS,

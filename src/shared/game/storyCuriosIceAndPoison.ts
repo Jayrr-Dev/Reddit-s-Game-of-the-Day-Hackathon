@@ -24,4 +24,15 @@ export const ICE_AND_POISON_CURIOS: readonly StoryCurio[] = [
         outcome: 'The raft tilts and a fine green film runs off the wood, against the current.' },
     ],
   },
+  {
+    id: 'rare-veiled-wilds-a-seed-behind-glass', title: 'A Seed Behind Glass', region: 'Veiled Wilds', rarity: 'Rare', art: 'forest', since,
+    description: 'A root has grown around the lock from the inside.',
+    choices: [
+      { label: 'Set the Case in Water', detail: '', effect: { kind: 'timedModifier', stat: 'poisonDamage', percent: 15, duration: { kind: 'fights', count: 1 } },
+        outcome: 'The glass sweats green. A single thread of color runs from the case into the water.' },
+      { label: 'Take the Black Seed', detail: 'The root twists around your wrist before the lock opens.', randomWorldCurse: true,
+        effect: { kind: 'tieredCard', primary: 'poisonRare', fallback: 'poisonEpic', primaryChance: 85 },
+        outcome: 'You lift the seed free. Something else comes loose with it, folded where the root had been.' },
+    ],
+  },
 ];

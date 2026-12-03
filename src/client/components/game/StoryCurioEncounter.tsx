@@ -130,7 +130,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     if (result.equipment) playAcquisitionSound(equipmentItem(result.equipment)?.rarity);
     const rewardKind = event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind;
     if (result.card && result.riskNarration) playAcquisitionSound('Rare');
-    if (itemGained || (result.card && (rewardKind === 'utilityCard' || rewardKind === 'filteredCard' || rewardKind === 'revealedCard'))) {
+    if (itemGained || (result.card && (rewardKind === 'tieredCard' || rewardKind === 'utilityCard' || rewardKind === 'filteredCard' || rewardKind === 'revealedCard'))) {
       playAcquisitionSound();
     }
   }, [event, result, run.conquestVersion, scene.id]);

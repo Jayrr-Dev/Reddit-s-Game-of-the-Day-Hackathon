@@ -1404,8 +1404,8 @@ function healInStoryRun(state: RunState, base: number, owner: NonNullable<Parame
   return healingAmount(base, modifiers?.length ? { ...owner, storyCurioFight: { ordinal: 0, modifiers } } : owner);
 }
 
-const storyCurioCursePool = (state: RunState, family: StoryCurioChoice['curseFamily'], excludeSurvive = false) => WORLD_CURSES.filter(curse =>
-  curse.family === family && (!excludeSurvive || !worldCurseRules(curse.id)?.survive) && curse.id !== state.pandoraEffect && curse.id !== state.matchGirlCurse &&
+const storyCurioCursePool = (state: RunState, family: StoryCurioChoice['curseFamily'] | 'any', excludeSurvive = false) => WORLD_CURSES.filter(curse =>
+  (family === 'any' || curse.family === family) && (!excludeSurvive || !worldCurseRules(curse.id)?.survive) && curse.id !== state.pandoraEffect && curse.id !== state.matchGirlCurse &&
   curse.id !== state.blackNoteCurse && !state.storyCurioCurses?.includes(curse.id));
 
 // Fixed v52 candidate IDs: catalogue additions must not change an issued run.
@@ -1504,6 +1504,8 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
       !storyCurioDrawOrderTargets(state, state.phase.storyCurio.id, option.effect).length)) return false;
   if (option.effect.kind === 'worldItem' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect))) return false;
+  if (option.randomWorldCurse && !storyCurioCursePool(state, 'any').length) return false;
+  if (option.effect.kind === 'tieredCard' && !storyCurioHasFilteredReward(state, option.effect.primary) && !storyCurioHasFilteredReward(state, option.effect.fallback)) return false;
   if (option.curseFamily && !storyCurioCursePool(state, option.curseFamily, option.effect.kind === 'lethalRevive').length) return false;
   if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
   if (option.effect.kind === 'legendaryEquipmentOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
@@ -1530,6 +1532,16 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.cost?.kind === 'gold') return sinCurioGold(state) >= option.cost.amount;
   if (option.cost?.kind === 'hp') return option.cost.lethal ? state.hp > 0 : state.hp > storyCurioHpCost(state.maxHp, option.cost.amount);
   return true;
+}
+
+function chooseTieredCurioCard(state: RunState, id: string, choice: number, effect: Extract<StoryCurioChoice['effect'], { kind: 'tieredCard' }>): CardId | undefined {
+  const seed = stopSeed(state.dailyKey, 'story-curio-tiered-v52:' + state.attempt + ':' + id + ':' + choice, state.stop);
+  const [roll, afterRoll] = nextInt(seed, 100);
+  const order = roll < effect.primaryChance ? [effect.primary, effect.fallback] : [effect.fallback, effect.primary];
+  for (const group of order) {
+    const card = pickStoryCurioCardRewards(afterRoll, storyCurioFilteredCardFilter(group, regionIndexOf(state.stop), runOwnedCards(state)), 1)[0][0];
+    if (card) return card;
+  }
 }
 
 /** Resolve exactly one logged choice. Exiting grants nothing. */
@@ -1646,7 +1658,7 @@ export function resolveStoryCurio(
   const goldWager = effect.kind === 'goldWager' ? { stake: goldCost, gross: nextInt(
     stopSeed(state.dailyKey, 'story-curio-gold-wager-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), 100,
   )[0] < effect.chance ? effect.gross : 0 } : undefined;
-  const curseFamily = rolled?.kind === 'curse' ? rolled.family : option.curseFamily ?? (effect.kind === 'goldWager' && goldWager?.gross === 0 ? effect.missCurse : undefined);
+  const curseFamily = rolled?.kind === 'curse' ? rolled.family : (option.randomWorldCurse ? 'any' : option.curseFamily) ?? (effect.kind === 'goldWager' && goldWager?.gross === 0 ? effect.missCurse : undefined);
   const cursePool = curseFamily ? storyCurioCursePool(state, curseFamily, effect.kind === 'lethalRevive') : [];
   const curse = cursePool.length ? pickOne(stopSeed(state.dailyKey, 'story-curio-pact:' + storyCurio.id + ':' + state.attempt, state.stop), cursePool)[0].id : undefined;
   const maxHpGrowth = effect.kind === 'maxHpGrowth' ? effect.percent : undefined;
