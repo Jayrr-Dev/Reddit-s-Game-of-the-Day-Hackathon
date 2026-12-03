@@ -137,7 +137,7 @@ import {
 } from './combatant.ts';
 import { faultlineCrown, STORY_CURIO_RELICS } from './storyCurioRelics.ts';
 import { applyUnnamedRingPoison } from './unnamedRing.ts';
-import { FIELD_OBJECTS, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, type FieldObject } from './fieldObjects.ts';
+import { FIELD_OBJECTS, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, type FieldObject } from './fieldObjects.ts';
 import { retaliationOnHit } from './retaliation.ts';
 import type { CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { orderCurioOpeningDraw } from './storyCurioDrawOrder.ts';
@@ -308,6 +308,8 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   const previous = rules ? setup.worldCursePreviousWave : undefined;
   const flags = previous?.worldCurseFlags;
   const initial: CombatState = {
+    ...(setup.worldCursePreviousWave?.kilnWitnessSummoned && { kilnWitnessSummoned: true as const }),
+    ...(setup.worldCursePreviousWave?.sedgeSaintSummoned && { sedgeSaintSummoned: true as const }),
     ...(setup.albumUtilitySlots && { albumUtilitySlots: setup.albumUtilitySlots }),
     ...(previous && { worldCurseContinuation: true as const }),
     ...(setup.worldCursePreviousWave?.shadeclutchSummoned && { shadeclutchSummoned: true as const }),
@@ -3702,7 +3704,7 @@ const heroShoots = (
     const wall = lands && type === 'range' && perHit > 0 && !isBurn ? interceptingFieldObject(rolled, actor) : undefined;
     if (wall) {
       attackBlock.interceptedUid = wall.uid;
-      current = hitFieldObject(rolled, wall.uid, { kind: 'enemy', type: 'range', shooterUid: actor.uid });
+      current = hitFieldObject(rolled, wall.uid, { kind: 'enemy', type: 'range', shooterUid: actor.uid }, perHit);
       recordPulse?.(current);
       continue;
     }
@@ -4036,7 +4038,7 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
     followUpReady: false,
   };
   const rush = (openedRaw.player.borrowedStats?.rushPerTurn ?? 0) + (curioRushTurn === undefined || openedRaw.player.hp <= 0 ? 0 : storyCurioOpeningRushAmount(openedRaw.player.storyCurioFight, curioRushTurn));
-  const opened = flushEquipmentDraw(rush ? { ...openedRaw, player: addStatus(openedRaw.player, 'rush', rush) } : openedRaw);
+  const opened = flushEquipmentDraw(openFieldGuardTurn(rush ? { ...openedRaw, player: addStatus(openedRaw.player, 'rush', rush) } : openedRaw));
   const { pendingFieldSupply, ...withoutSupply } = opened;
   const energized = gainEnergy(pendingFieldSupply ? withoutSupply : opened, startingEnergy + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingEnergy') : 0) + (opening?.openingEnergy ?? 0) + (legacyOpening?.openingEnergy ?? 0) + (pendingFieldSupply?.energy ?? 0), maxEnergy, startingEnergy);
   const queuedFatigue = energized.player.statuses.fatigue;

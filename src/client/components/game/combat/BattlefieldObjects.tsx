@@ -370,6 +370,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const isGolem = isIceGolem(object.kind);
   const GolemFigure = object.kind === 'iceBenny' ? IceBennyFigure : IceGolemFigure;
   const isBeacon = object.kind === 'iceBeacon';
+  const isKilnWitness = object.kind === 'kilnWitness';
   const isWard = object.kind === 'iceWard' || isChapelSentinel(object.kind);
   const summonArt = eventSummonArt(object.kind);
   const isMatchbox = object.kind === 'matchbox';
@@ -382,6 +383,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const damage = fieldObjectDamage(object.kind, player);
   const description = isMatchbox ? 'At 0 Trigger, gain **4 Energy** (up to your cap) and draw **4 cards** at the start of your next turn.\n' + countdown
     : isCryobomb ? 'Deals **' + damage + ' Ice damage** and applies **' + elementalStacks(FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0), 'frost', player) + ' Frost** within two tiles in a diamond around the bomb when Trigger reaches 0.\n' + countdown
+    : isKilnWitness ? 'A guard ally with **24 HP**. Gains **8 Guard** at your turn start. Vanishes after **3 turns**.'
     : object.kind === 'shadeclutch' ? 'An ally with **18 HP**. Grants **Guard 8** when summoned. Strikes the nearest grounded enemy for **' + damage + ' Damage** and applies **Disrupt 1** on its first attack.'
     : object.kind === 'sedgeSaint' ? 'An ally with **18 HP**. Moves toward grounded enemies and strikes the nearest one. Its first hit applies **Poison 5**.'
     : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage**' + summonExtra + '.\n' + countdown
@@ -393,9 +395,9 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
     : 'Intercepts ranged attacks in its path. Melts at 0 without dealing damage.\n' + countdown;
   return <div className="field-barrel" data-field-unit={object.uid} data-field-object-kind={object.kind}>
     <div className="field-barrel-intent">
-      <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
+      <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall || isKilnWitness ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : isKilnWitness ? String(object.guard ?? 0) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isIce ? 'text-ice' : 'text-hp'} fill={isIce ? '#ace8ff' : '#f08080'}
-        info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />
+        info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall || isKilnWitness ? 'Intercept' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />
     </div>
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}

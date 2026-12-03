@@ -3,7 +3,8 @@ import { areaVisitedRooms } from '../../../shared/game/areaMap';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from '../../../shared/game/mapVisits';
 import { healingAmount } from '../../../shared/game/character';
 import { useState } from 'react';
-import { sinCurioGold, townWellId, type DraftPick, type RunAction, type RunState } from '../../../shared/game/run';
+import { FORGE_LIFT_ROOM, FORGE_LIFT_NAME } from '../../../shared/game/storyCurioFourthShadow';
+import { fourthShadowLiftRef, sinCurioGold, townWellId, type DraftPick, type RunAction, type RunState } from '../../../shared/game/run';
 import { Button } from '../ui/Button';
 import { getCard } from '../../../shared/game/cards';
 import { TownWellDialog } from './menu/FortuneEventDemos';
@@ -37,13 +38,14 @@ export function AreaCamp({ run, onAction, mapToolbar }: { run: RunState; onActio
     : area.site.kind === 'capital' && isLastRegion(run.stop) ? 'Finish conquest' : 'Leave area';
   const finalArea = area.site.kind === 'capital' && isLastRegion(run.stop);
   const well = townWellId(run);
+  const lift = fourthShadowLiftRef(run);
   return <><LocalAreaMap {...(well && { onTownWell: () => setWellOpen(true) })} key={area.battle} mapToolbar={mapToolbar} restRoom={area.restRoom} mapShops bonusShopRegion={run.bonusShopRegion} site={area.site} heading={finalArea ? PURGATORY_ARENA_TITLE : area.site.name} battles={area.battles} clearedBranchRoom={clearedBranchRoom} interaction={{
     battle: area.battle,
     ...(area.approach !== undefined && { approach: area.approach }),
     visited: areaVisitedRooms(explored, phase.visited),
     travelledRooms: area.travelledRooms,
     onVisit: room => onAction(exploreRoom(room, (run.conquestVersion ?? 0) >= MILE_MARKER_DRAFT_CONQUEST_VERSION)),
-  }} roomEvent={event} roomCard={roomCard} onRoomCardChoice={take => onAction({type:'roomReward',take})} passage={{ label: continuing, kind: area.battle + 1 < area.battles.length ? 'next' : 'exit',
+  }} specialCurio={lift ? { id: lift.stageId, room: FORGE_LIFT_ROOM, label: FORGE_LIFT_NAME } : undefined} roomEvent={event} roomCard={roomCard} onRoomCardChoice={take => onAction({type:'roomReward',take})} passage={{ label: continuing, kind: area.battle + 1 < area.battles.length ? 'next' : 'exit',
     onProceed: () => onAction({ type: 'areaCamp', choice: 'continue', shopMap:true }) }} branchSeed={{ dailyKey: run.dailyKey, stop: run.stop, attempt: run.attempt, version: area.branchRules ?? run.conquestVersion }} currentRoom={areaVisitedRooms(explored, phase.visited).at(-1)}>
     {run.localMaps && !area.branchRules && (run.conquestVersion ?? 0) < 7 && <small className="local-area-fork-hint">
       New skirmish routes start at the next area. This area's saved paths stay fixed.

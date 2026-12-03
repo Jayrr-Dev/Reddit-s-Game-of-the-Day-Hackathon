@@ -1344,6 +1344,7 @@ export const describeCard = (
     const item = FIELD_OBJECTS[placement.object];
     const uses = cardDef.keywords.includes('exhaust') ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
+    if (placement.object === 'kilnWitness') return ['Summon Kiln Witness', '24 HP', '8 Guard each turn', 'Lasting 3', ...uses];
     if (placement.object === 'shadeclutch') return ['Summon Shadeclutch', '18 HP', 'Guard 8 on summon', 'Disrupt 1 on its first attack', ...uses];
     if (placement.object === 'sedgeSaint') return ['Summon Sedge Saint', '18 HP',
       'Poison 5 on its first hit', ...uses];

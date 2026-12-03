@@ -68,6 +68,7 @@ type Interaction = { battle: number; approach?: AreaApproach; visited: readonly 
 type Passage = { label: string; kind: 'enter' | 'next' | 'exit'; onProceed: () => void };
 type Props = {
   onTownWell?: () => void;
+  specialCurio?: { id: string; room: number; label: string } | undefined;
   mapShops?: boolean; bonusShopRegion?: number | undefined;
   passage?: Passage;
   clearedThrough?: number | undefined;
@@ -291,7 +292,7 @@ function LocalPin({ node, status, selected, diagram, popup, kind, buildingArt, s
 }
 
 /** Before travel this is an inspection map; after a battle its pins are visitable. */
-export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion, onTownWell }: Props) {
+export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion, onTownWell, specialCurio }: Props) {
   const [selection, setSelection] = useState<string>();
   const [dismissedRoom, setDismissedRoom] = useState<number>();
   const [details, setDetails] = useState<{ id: string; anchor: HTMLButtonElement }>();
@@ -352,7 +353,10 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       : node.id === 'battle-1' ? { ...node, y: 41 }
         : node.kind === 'curio' && node.battle === 0 ? { ...node, y: 59 }
           : node) : positions);
-  const nodes = !classified ? baseNodes : [...baseNodes, ...baseNodes.flatMap((node): AreaMapNode[] =>
+  const visibleNodes: AreaMapNode[] = specialCurio && interaction ? [...baseNodes, {
+    ...specialCurio, kind: 'curio', battle: interaction.battle, x: 82, y: 44,
+  }] : [...baseNodes];
+  const nodes = !classified ? visibleNodes : [...visibleNodes, ...visibleNodes.flatMap((node): AreaMapNode[] =>
     visitKind(node, battles) !== 'boss' ? [] : [{ id: 'boss-rest-' + node.battle, label: 'Rest Site', kind: 'building',
       battle: node.battle, x: node.x, y: Math.min(93, node.y + (approachCity ? 18 : 15)) }])];
   const curioArtSetting = curioSetting(site.map, site.kind === 'city' || site.kind === 'capital' || terrain === 'tunnels');

@@ -103,6 +103,7 @@ import { buildBranchSkirmish } from './conquestAreas.ts';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
 import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from './mapVisits.ts';
+import { FOURTH_SHADOW_ID, FOURTH_SHADOW_LIFT_ID, FORGE_LIFT_ROOM, FORGE_LIFT_NAME } from './storyCurioFourthShadow.ts';
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
 import { NO_RARITY_MISSES, nextRarityMisses, type RarityMisses } from './eventRarity.ts';
@@ -1175,6 +1176,11 @@ function leaveCamp(state: RunState, area: AreaProgress): RunState {
     const travelledRooms = visited.length ? { ...area.travelledRooms, [area.battle]: visited } : area.travelledRooms;
     return beginAreaBattle(state, { ...progress, ...(travelledRooms && { travelledRooms }), battle: area.battle + 1, wave: 0 });
   }
+  const waitingForLift = state.storyCurioChains?.pending.find(ref => ref.chainId === FOURTH_SHADOW_ID);
+  if (waitingForLift) {
+    const closed = advanceStoryCurioChain(state.storyCurioChains, waitingForLift, 'leave', state.stop, regionIndexOf(state.stop), state.conquestVersion ?? 0);
+    if (closed) state = { ...state, storyCurioChains: closed };
+  }
   const trail = currentAreaTrail(state);
   if (trail && area.stop.optionIndex !== undefined) {
     state = { ...state, areaTrails: { ...state.areaTrails,
@@ -1193,6 +1199,18 @@ function leaveCamp(state: RunState, area: AreaProgress): RunState {
   return advanceToNextStop(secretProgress ? { ...state, secretProgress } : state);
 }
 
+/** The hoist token opens a real, separately visited Deep Forge chamber. */
+export function fourthShadowLiftRef(state: RunState): StoryCurioChainRef | undefined {
+  const area = state.area;
+  if (state.phase.kind !== 'area-camp' || !area || area.site.kind !== 'depths' ||
+      area.site.map !== 'Dwarf Forge Hall' || state.phase.visited?.includes(FORGE_LIFT_ROOM)) return undefined;
+  const version = state.conquestVersion ?? 0;
+  const region = regionIndexOf(state.stop);
+  const ref = pendingStoryCurioChain(state.storyCurioChains, state.stop, CAMPAIGN_REGION_NAMES[region] ?? '', region,
+    { ...area.site, name: FORGE_LIFT_NAME }, version);
+  return ref?.stageId === FOURTH_SHADOW_LIFT_ID ? ref : undefined;
+}
+
 /** A chosen room resolves once. Rest skips unexplored rooms. */
 function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary, shopMap, worldStock, curatedEvents, manualCurio, currentShopStock, discountLimitedUses, eventDraft, draftPick }:  Extract<RunAction, { type: 'areaCamp' }>): RunState {
     const { phase, area } = state;
@@ -1201,6 +1219,13 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     // An open Mile Marker draft only accepts a pick for that same stop.
     if (phase.curioDraft ? draftPick === undefined || pickedRoom !== phase.curioDraft.room : draftPick !== undefined)
         return state;
+    if (choice === 'explore' && pickedRoom === FORGE_LIFT_ROOM) {
+        const lift = curatedEvents && draftPick === undefined && fourthShadowLiftRef(state);
+        if (!lift) return state;
+        const visited = areaVisitedRooms(phase.explored, phase.visited);
+        return { ...state, phase: { kind: 'area-camp', explored: phase.explored + 1,
+          visited: [...visited, FORGE_LIFT_ROOM], storyCurio: { id: lift.stageId, chain: lift } } };
+    }
     const shopSeed = { dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion,
       authoredVillage: (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION };
     const extraShop = shopMap ? bonusShop(area.site, area.battles, shopSeed, state.bonusShopRegion) : undefined;
