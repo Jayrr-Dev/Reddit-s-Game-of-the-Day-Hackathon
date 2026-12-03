@@ -243,7 +243,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
           </div>)}
         </div>
         <EncounterChoice label={stakeWager ? 'Wager This Gear' : 'Surrender This Gear'} disabled={!pickedStake}
-          goldCost={stakeOption?.cost?.kind === 'gold' ? stakeOption.cost.amount : undefined}
+          {...(stakeOption?.cost?.kind === 'gold' ? { goldCost: stakeOption.cost.amount } : {})}
           onClick={() => pickedStake && act(stakeSelection.choice, undefined, undefined, undefined, undefined, pickedStake.id)}/>
         <EncounterChoice label="Back" onClick={() => setStakePicker(undefined)}/>
         <EncounterChoice label="Leave" onClick={() => act('leave')}/>
