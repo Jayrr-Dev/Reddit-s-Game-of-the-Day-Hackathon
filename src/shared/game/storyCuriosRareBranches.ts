@@ -206,7 +206,7 @@ export const RARE_BRANCH_CURIOS = [
   },
   {
     id: 'epic-global-the-mercy-of-iron', title: 'The Mercy of Iron', rarity: 'Epic', since,
-    art: 'road',
+    art: 'roadside',
     description: 'The old cage is open. Someone inside is holding it closed.',
     choices: [
       { label: 'Cut the Latch', detail: '', cost: { kind: 'hp', amount: 15 },
