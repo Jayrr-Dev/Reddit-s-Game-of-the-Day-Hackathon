@@ -1384,8 +1384,13 @@ const storyCurioUtilityFilter = (state: RunState, rarity: 'common' | 'uncommon')
 
 /** Block unavailable costs and already-owned offers before changing the run. */
 const CURIO_STARTER_CARDS = new Set(starterNames.flatMap(starterPool));
-const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligibility: NonNullable<StoryCurioChoice['destroyCopies']>['eligibility']) =>
-  (eligibility === 'eligible' || !CURIO_STARTER_CARDS.has(card)) && !getCard(card).questOnly && !isRunOnlyGiftCopy(state, index);
+const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligibility: NonNullable<StoryCurioChoice['destroyCopies']>['eligibility']) => {
+  const def = getCard(card);
+  if (def.questOnly || isRunOnlyGiftCopy(state, index)) return false;
+  if (eligibility === 'nonstarter') return !CURIO_STARTER_CARDS.has(card);
+  if (eligibility === 'epicPlus') return def.rarity === 'epic' || def.rarity === 'legendary';
+  return eligibility === 'eligible';
+};
 
 export function storyCurioDeckWagerTargets(state: RunState, option: StoryCurioChoice): CurioDeckCopy[] {
   const wager = option.destroyCopies;
@@ -1428,11 +1433,12 @@ export function resolveStoryCurio(
   const event = lookup(storyCurio.id);
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || !canChooseStoryCurio(state, option)) return state;
-  const destruction = option.destroyCopies && deckCopies
-    ? prepareCurioDeckDestruction(state, deckCopies, option.destroyCopies.count,
+  const wager = option.destroyCopies;
+  const destruction = wager && deckCopies
+    ? prepareCurioDeckDestruction(state, deckCopies, wager.count,
       (card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility))
     : undefined;
-  if (option.destroyCopies ? !destruction : deckCopies !== undefined) return state;
+  if (wager ? !destruction : deckCopies !== undefined) return state;
   const effect = option.effect;
   const worldItem = effect.kind === 'worldItem' ? { item: effect.item, quantity: effect.quantity } : undefined;
   const modified = effect.kind === 'timedModifier'
