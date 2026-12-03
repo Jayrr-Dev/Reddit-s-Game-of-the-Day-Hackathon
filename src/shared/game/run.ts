@@ -1621,6 +1621,8 @@ function prepareStoryCurioImbueTransfer(state: RunState, copies: readonly CurioD
   const index = recipient.index - (donor.index < recipient.index ? 1 : 0);
   const deckImbues = { ...destruction.deckImbues, [index]: [...(destruction.deckImbues?.[index] ?? []), gift] };
   return { ...destruction, deckImbues };
+}
+
 /** Transfers are not destruction; existing Album-origin and bound copies stay protected. */
 export function storyCurioAlbumCandidates(state: RunState): CurioDeckCopy[] {
   if (!state.facedRegionBoss || state.deck.length <= restStashDeckFloor(state)) return [];
