@@ -1,4 +1,4 @@
-import { REALM_APPLE, SHOP_APPLE, type ShopApple } from './items.ts';
+import { HEX_BOX, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, type ItemId } from './items.ts';
 import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 import type { StopKind } from './kingdom.ts';
 import { hashSeed, nextInt } from './rng.ts';
@@ -44,19 +44,50 @@ export function bonusXpFromVictoryScore(score: number): number {
     : fraction * 4 * XP_PER_VICTORY;
 }
 
-/** A verified ordinary victory occasionally drops an Apple for Metatron. */
-export function appleAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number): ShopApple | undefined {
+// ===================================================================
+// BATTLE DROPS
+// Each Story Horde or Elite victory rolls for one World Item. Champions
+// skip the roll. Every roll is seeded by run, stop and battle, so
+// refreshing or rerolling cards never changes the drop.
+// ===================================================================
+
+// --- ODDS ---
+/** Chance per Horde or Elite victory, in percent. The values add up to 100. */
+export const BATTLE_DROP_PERCENT = {
+  [REALM_APPLE]: 2,
+  [SHOP_APPLE]: 9.8,
+  [RESPEC_ITEM]: 4,
+  [HEX_BOX]: 2,
+  nothing: 82.2,
+} as const;
+
+// Why three rolls: the two Apple rolls are older than the other drops, and
+// keeping their seeds means every battle that already dropped an Apple still
+// does. The new roll only splits the old "nothing" share (88.2%, written as
+// 882 out of 1000) so each new item lands on an exact overall percent.
+const NOTHING_SHARE = 882;
+const HEX_BOX_SHARE = BATTLE_DROP_PERCENT[HEX_BOX] * 10;
+const TOME_SHARE = BATTLE_DROP_PERCENT[RESPEC_ITEM] * 10;
+
+// --- ROLLS ---
+const battleKey = (runId: string, stop: number, battle?: number) => `${runId}:${stop}${battle ? ':' + battle : ''}`;
+
+/** The World Item a verified Horde or Elite victory drops, if any. */
+export function itemAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number): ItemId | undefined {
   if (encounter === 'champion') return undefined;
-  const [realm] = nextInt(hashSeed(`villain-run:realm-apple:${runId}:${stop}${battle ? ':' + battle : ''}`), 100);
-  if (realm < 2) return REALM_APPLE;
-  return nextInt(hashSeed(`villain-run:apple:${runId}:${stop}${battle ? ':' + battle : ''}`), 100)[0] < 10 ? SHOP_APPLE : undefined;
+  const key = battleKey(runId, stop, battle);
+  if (nextInt(hashSeed(`villain-run:realm-apple:${key}`), 100)[0] < 2) return REALM_APPLE;
+  if (nextInt(hashSeed(`villain-run:apple:${key}`), 100)[0] < 10) return SHOP_APPLE;
+  const [roll] = nextInt(hashSeed(`villain-run:world-item:${key}`), NOTHING_SHARE);
+  if (roll < HEX_BOX_SHARE) return HEX_BOX;
+  return roll < HEX_BOX_SHARE + TOME_SHARE ? RESPEC_ITEM : undefined;
 }
 
 /** The Spoils screen and account ledger use the same seeded battle drops. */
-export function victoryAppleReceipts(runId: string, victories: readonly GoldVictory[]) {
+export function victoryItemReceipts(runId: string, victories: readonly GoldVictory[]) {
   return victories.flatMap(({ stop, encounter, battle }) => {
-    const item = appleAtVictory(runId, stop, encounter, battle);
-    return item ? [{ id: runId + ':' + stop + (battle ? ':' + battle : ''), item }] : [];
+    const item = itemAtVictory(runId, stop, encounter, battle);
+    return item ? [{ id: battleKey(runId, stop, battle), item }] : [];
   });
 }
 

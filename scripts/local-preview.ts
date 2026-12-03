@@ -23,7 +23,7 @@ import { creditTome, isAppleQuestStage, rollMetatronAppleQuest, completeMetatron
 import { metatronActiveQuestlines } from '../src/shared/game/activeQuestlines';
 import { availableCarryCards, consumeAlbumUtilities } from '../src/shared/game/carryCards';
 import { canOpenHexBox, computeScore, createRun, isRunAction, isRunOver, replayRun, runReducer, type RunAction } from '../src/shared/game/run';
-import { victoryAppleReceipts } from '../src/shared/game/gold';
+import { victoryItemReceipts } from '../src/shared/game/gold';
 import { addStoryRunToLifetimeStats, countsForLifetimeStats } from '../src/shared/game/lifetimeStats';
 import { EMPTY_UNLOCKS } from '../src/shared/game/unlocks';
 import type { BuyRingResponse, RunProfile, FinishRunResponse, InitResponse, LeaderboardResponse, ProfileResponse, RingShopResponse, StartRunResponse } from '../src/shared/types/api';
@@ -267,7 +267,7 @@ export function localPreview(): Plugin {
     const carry = consumeAlbumUtilities(wallet.carry, baseline.albumReceipts ?? [], run.consumedAlbumUtilitySlots ?? [], (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION);
     if (carry && carry !== wallet.carry) wallet = { ...wallet, carry };
     const grants = [
-      ...victoryAppleReceipts(runId, run.goldVictories),
+      ...victoryItemReceipts(runId, run.goldVictories),
       ...(run.shinigamiTradedApple ? [shinigamiAppleReceipt(runId)] : []),
       ...capacityQuestDrops(run),
       ...(run.foundHexBox ? [{ id: runId + ':hex-box-event', item: HEX_BOX } as const] : []),

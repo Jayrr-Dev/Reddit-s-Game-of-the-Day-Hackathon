@@ -34,7 +34,7 @@ import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId } from '../.
 import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories, retireUsedAlbumUtilities } from '../core/playerRingShop';
 import { isPandoraRunEffect } from '../../shared/game/pandora';
 import { isAppleQuestStage, isShopOfferId, shopRingIds } from '../../shared/game/ringShop';
-import { goldRewardFor, scoreForVictory, victoryAppleReceipts } from '../../shared/game/gold';
+import { goldRewardFor, scoreForVictory, victoryItemReceipts } from '../../shared/game/gold';
 import { MAX_RUN_ACTIONS } from '../../shared/game/rules';
 import {
   canOpenHexBox,
@@ -356,7 +356,7 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   if (effect === 'half-life' && run.goldVictories.length > 0) await creditPandoraBounty(userId, body.runId, testVisit);
   const runId = body.runId;
   await recordAppleFinds(userId, [
-    ...victoryAppleReceipts(runId, run.goldVictories),
+    ...victoryItemReceipts(runId, run.goldVictories),
     ...(!testVisit && run.shinigamiTradedApple ? [shinigamiAppleReceipt(runId)] : []),
     ...(!testVisit ? capacityQuestDrops(run) : []),
     ...(run.worldShopPurchases ?? []).map((item, index) => ({ id: runId + ':world-shop:' + index, item })),
