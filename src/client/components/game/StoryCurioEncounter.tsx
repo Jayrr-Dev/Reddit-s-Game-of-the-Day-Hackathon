@@ -119,6 +119,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     previousItem.current = result.worldItem;
     if (result.equipment) playAcquisitionSound('Rare');
     const rewardKind = event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind;
+    if (result.card && result.riskNarration) playAcquisitionSound('Rare');
     if (itemGained || (result.card && (rewardKind === 'utilityCard' || rewardKind === 'filteredCard' || rewardKind === 'revealedCard'))) {
       playAcquisitionSound();
     }
@@ -131,8 +132,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const item = worldItem && getItem(worldItem.item);
   const timed = result?.timedModifier;
   const finishedChoice = result && choices[result.choice];
-  const wagerNarration = finishedChoice && finishedChoice.effect.kind === 'goldWager' && result?.goldWager?.gross === 0
-    ? finishedChoice.effect.miss : finishedChoice && finishedChoice.outcome;
+  const wagerNarration = result?.riskNarration ?? (finishedChoice && finishedChoice.effect.kind === 'goldWager' && result?.goldWager?.gross === 0
+    ? finishedChoice.effect.miss : finishedChoice && finishedChoice.outcome);
   const timedReadout = timed && TIMED_REWARD_READOUT[timed.stat];
   const ringSelection = !result && ringPicker?.id === scene.id ? ringPicker : undefined;
   const ringOptions = ringSelection ? storyCurioRareRingOffers(run, scene.id) : [];

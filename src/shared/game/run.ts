@@ -4,6 +4,7 @@ import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { cardHasKeyword } from './imbue.ts';
 import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
 import { fixedCurioEquipment, selectedCurioRareRing, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
+import { hasValidCurioRiskWeights, pickCurioRiskOutcome } from './storyCurioRisk.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
 import { resolveRedTrail, type RedTrailProgress } from './redTrail.ts';
@@ -117,7 +118,7 @@ export type DraftPick = 0 | 1 | 2;
 /** A Mile Marker waiting for the player to pick one of its drafted event ids. */
 type CurioDraftScene = { room: number; options: readonly string[] };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
-export type StoryCurioScene = { id: string; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; equipment?: string; goldWager?: { stake: number; gross: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
+export type StoryCurioScene = { id: string; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; riskNarration?: string; equipment?: string; goldWager?: { stake: number; gross: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
 export type RunPhase =
@@ -1395,8 +1396,8 @@ function healInStoryRun(state: RunState, base: number, owner: NonNullable<Parame
   return healingAmount(base, modifiers?.length ? { ...owner, storyCurioFight: { ordinal: 0, modifiers } } : owner);
 }
 
-const storyCurioCursePool = (state: RunState, option: StoryCurioChoice) => WORLD_CURSES.filter(curse =>
-  curse.family === option.curseFamily && (option.effect.kind !== 'lethalRevive' || !worldCurseRules(curse.id)?.survive) && curse.id !== state.pandoraEffect && curse.id !== state.matchGirlCurse &&
+const storyCurioCursePool = (state: RunState, family: StoryCurioChoice['curseFamily'], excludeSurvive = false) => WORLD_CURSES.filter(curse =>
+  curse.family === family && (!excludeSurvive || !worldCurseRules(curse.id)?.survive) && curse.id !== state.pandoraEffect && curse.id !== state.matchGirlCurse &&
   curse.id !== state.blackNoteCurse && !state.storyCurioCurses?.includes(curse.id));
 
 // Fixed v52 candidate IDs: catalogue additions must not change an issued run.
@@ -1477,10 +1478,13 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
       !storyCurioDrawOrderTargets(state, state.phase.storyCurio.id, option.effect).length)) return false;
   if (option.effect.kind === 'worldItem' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !canGrantCurioWorldItem(state, state.phase.storyCurio.id, option.effect))) return false;
-  if (option.curseFamily && !storyCurioCursePool(state, option).length) return false;
+  if (option.curseFamily && !storyCurioCursePool(state, option.curseFamily, option.effect.kind === 'lethalRevive').length) return false;
   if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
   if (option.effect.kind === 'rareRingOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       storyCurioRareRingOffers(state, state.phase.storyCurio.id).length !== 2)) return false;
+  if (option.effect.kind === 'curioRisk' && (!hasValidCurioRiskWeights(option.effect) ||
+      option.effect.outcomes.some(({ result }) => result.kind === 'curse' ? !storyCurioCursePool(state, result.family).length :
+        result.kind === 'card' && !eligibleStoryCurioCardRewards(storyCurioFilteredCardFilter(result.group, regionIndexOf(state.stop), runOwnedCards(state))).length))) return false;
   if (option.effect.kind === 'goldWager' && (option.cost?.kind !== 'gold' || option.cost.amount <= 0 ||
       !Number.isSafeInteger(option.effect.chance) || option.effect.chance < 1 || option.effect.chance > 100 ||
       !Number.isSafeInteger(option.effect.gross) || option.effect.gross <= 0)) return false;
@@ -1552,7 +1556,16 @@ export function resolveStoryCurio(
   const openingGuardLedger = effect.kind === 'openingGuard' ? grantStoryCurioOpeningGuard(state.storyCurioModifiers, storyCurio.id, effect.amount, effect.fights, effect.revive) : undefined;
   if (effect.kind === 'openingGuard' && (!openingGuardLedger || openingGuardLedger === state.storyCurioModifiers || !openingGuardLedger.grantedSources.includes(storyCurio.id))) return state;
   const openingGuard = effect.kind === 'openingGuard' ? { amount: effect.amount, fights: effect.fights, ...(effect.revive && { revive: effect.revive }) } : undefined;
-  const rewardCard = effect.kind === 'revealedCard' ? offeredCard : effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
+  const risk = effect.kind === 'curioRisk' ? pickCurioRiskOutcome(effect, nextInt(
+    stopSeed(state.dailyKey, 'story-curio-risk-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), 100,
+  )[0]) : undefined;
+  const rolled = risk?.result;
+  const riskCard = rolled?.kind === 'card' ? pickStoryCurioCardRewards(
+    stopSeed(state.dailyKey, 'story-curio-risk-card-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
+    storyCurioFilteredCardFilter(rolled.group, regionIndexOf(state.stop), runOwnedCards(state)), 1,
+  )[0][0] : undefined;
+  if (rolled?.kind === 'card' && !riskCard) return state;
+  const rewardCard = riskCard ?? (effect.kind === 'revealedCard' ? offeredCard : effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
     ? pickStoryCurioCardRewards(
       stopSeed(state.dailyKey, 'story-curio-utility-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
       storyCurioUtilityFilter(state, effect.rarity),
@@ -1562,21 +1575,26 @@ export function resolveStoryCurio(
       stopSeed(state.dailyKey, 'story-curio-filtered:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
       storyCurioFilteredCardFilter(effect.group, regionIndexOf(state.stop), runOwnedCards(state)),
       1,
-    )[0][0] : undefined;
+    )[0][0] : undefined);
   if ((effect.kind === 'utilityCard' || effect.kind === 'filteredCard') && !rewardCard) return state;
   const hpCost = option.cost?.kind === 'hp' ? storyCurioHpCost(state.maxHp, option.cost.amount) : 0;
   const goldCost = option.cost?.kind === 'gold' ? option.cost.amount : 0;
-  const heal = effect.kind === 'heal' ? healInStoryRun(state, Math.ceil(state.maxHp * effect.amount / 100), state.character) : 0;
-  const cursePool = option.curseFamily ? storyCurioCursePool(state, option) : [];
+  const healingPercent = effect.kind === 'heal' ? effect.amount : rolled?.kind === 'heal' ? rolled.amount : 0;
+  const heal = healingPercent ? healInStoryRun(state, Math.ceil(state.maxHp * healingPercent / 100), state.character) : 0;
+  const curseFamily = rolled?.kind === 'curse' ? rolled.family : option.curseFamily;
+  const cursePool = curseFamily ? storyCurioCursePool(state, curseFamily, effect.kind === 'lethalRevive') : [];
   const curse = cursePool.length ? pickOne(stopSeed(state.dailyKey, 'story-curio-pact:' + storyCurio.id + ':' + state.attempt, state.stop), cursePool)[0].id : undefined;
   const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
   const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse)?.maxHpPercent ?? 0)) / 100));
   const maxHp = Math.max(1, state.maxHp + baseMaxHp - oldBase);
-  const hp = effect.kind === 'healFull' ? maxHp : Math.max(0, Math.min(maxHp, state.hp - hpCost + heal));
+  const riskHpCost = rolled?.kind === 'loseHp' ? Math.min(Math.max(0, state.hp - hpCost - 1), storyCurioHpCost(state.maxHp, rolled.maxHpPercent)) : 0;
+  const hp = effect.kind === 'healFull' ? maxHp : Math.max(0, Math.min(maxHp, state.hp - hpCost - riskHpCost + heal));
   const goldWager = effect.kind === 'goldWager' ? { stake: goldCost, gross: nextInt(
     stopSeed(state.dailyKey, 'story-curio-gold-wager-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop), 100,
   )[0] < effect.chance ? effect.gross : 0 } : undefined;
-  const gold = effect.kind === 'gold' ? effect.amount : goldWager?.gross ?? 0;
+  const rolledGold = rolled?.kind === 'gold' ? rolled.amount : 0;
+  const gold = effect.kind === 'gold' ? effect.amount : goldWager?.gross ?? rolledGold;
+  const stake = goldWager ?? (risk && goldCost > 0 ? { stake: goldCost, gross: rolledGold } : undefined);
   return { ...state, ...destruction, hp, ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
     ...(gold && { storyCurioGold: (state.storyCurioGold ?? 0) + gold }),
     ...(ordered && { curioDrawOrder: ordered }),
@@ -1588,7 +1606,7 @@ export function resolveStoryCurio(
     ...(openingGuardLedger && { storyCurioModifiers: openingGuardLedger }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
     phase: { ...back, storyCurio: { ...storyCurio, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
-       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(goldWager && { goldWager }), ...(openingGuard && { openingGuard }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
+       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(stake && { goldWager: stake }), ...(risk && { riskNarration: risk.narration }), ...(openingGuard && { openingGuard }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
 }
 
 function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leave' | 'continue'): RunState {
