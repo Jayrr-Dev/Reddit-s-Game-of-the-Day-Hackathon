@@ -841,25 +841,29 @@ export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equip
 }
 
 /** Only newly reached Vigor ranks grant HP, so refunds cannot be cycled for healing. */
+export const scaleRunMaxHp = (maxHp: number, percent = 0): number => Math.floor(maxHp * (100 + percent) / 100);
+// Inverse of the integer bonus, for rebasing old effective caps without counting the event twice.
+export const unscaleRunMaxHp = (maxHp: number, percent = 0): number => Math.ceil(maxHp * 100 / (100 + percent));
+
 export const traitHealth = (
   hp: number, maxHp: number, oldTraits: Partial<Traits> | undefined,
   character: CharacterState, creditedVigor = oldTraits?.vigor ?? 0,
-  baseHp?: number, oldNodes?: TraitNodes, creditedHpBonus?: number, borrowedHp = 0, equipmentHpCredit = 0, previousEquipmentHp = 0, previousBossHpPercent = 0,
+  baseHp?: number, oldNodes?: TraitNodes, creditedHpBonus?: number, borrowedHp = 0, equipmentHpCredit = 0, previousEquipmentHp = 0, previousBossHpPercent = 0, runMaxHpPercent = 0,
 ) => {
   const oldHp = characterBonuses(oldTraits, undefined, oldNodes, character.legacyVigor, character.legacyTraitLayout).maxHp;
-  const base = baseHp ?? Math.round(maxHp * 100 / (100 - previousBossHpPercent)) - borrowedHp - oldHp - previousEquipmentHp + PLAYER_MAX_HP;
+  const base = baseHp ?? Math.round(unscaleRunMaxHp(maxHp, runMaxHpPercent) * 100 / (100 - previousBossHpPercent)) - borrowedHp - oldHp - previousEquipmentHp + PLAYER_MAX_HP;
   const equipmentHp = equipmentValue(character.equipment, 'maxHp');
   const normalMax = Math.min(playerHpCap(character.legacyVigor), base +
     characterBonuses(character.traits, undefined, character.traitNodes, character.legacyVigor, character.legacyTraitLayout).maxHp - PLAYER_MAX_HP) + borrowedHp + equipmentHp;
   const credited = Math.min(playerHpCap(character.legacyVigor), base + (creditedHpBonus ?? Math.max(oldHp, characterBonuses({ vigor: creditedVigor }, undefined, undefined, character.legacyVigor, character.legacyTraitLayout).maxHp)) - PLAYER_MAX_HP) + borrowedHp + equipmentHpCredit;
   const rate = 100 - bossPassiveTrade(character.equipment, 'maxHpPercent');
-  const nextMax = Math.max(1, Math.floor(normalMax * rate / 100));
+  const nextMax = scaleRunMaxHp(Math.max(1, Math.floor(normalMax * rate / 100)), runMaxHpPercent);
   return { maxHp: nextMax, hp: hp <= 0 ? 0 : Math.min(nextMax, hp + Math.max(0, normalMax - credited)) };
 };
 
 /** Apply live trait and resource limits without refilling energy. */
 export const syncCharacterCombat = (
-  combat: CombatState, character: CharacterState, creditedVigor = combat.player.traits?.vigor ?? 0, baseHp?: number, creditedHpBonus?: number, borrowedHp = 0
+  combat: CombatState, character: CharacterState, creditedVigor = combat.player.traits?.vigor ?? 0, baseHp?: number, creditedHpBonus?: number, borrowedHp = 0, runMaxHpPercent = 0
 ): CombatState => {
   const { maxEnergy, retainEnergy } = withBorrowedStats(characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, combat.player.legacyEnergyAccuracy), combat.player.borrowedStats);
   const player = { ...combat.player, highestEquipmentHpBonus: character.highestEquipmentHpBonus ?? 0, traits: character.traits, equipment: character.equipment };
@@ -867,5 +871,5 @@ export const syncCharacterCombat = (
   else delete player.traitNodes;
   return { ...combat, energy: Math.min(combat.energy, maxEnergy), reserve: Math.min(combat.reserve, retainEnergy),
     player: { ...player,
-      ...traitHealth(combat.player.hp, combat.player.maxHp, combat.player.traits, character, creditedVigor, baseHp, combat.player.traitNodes, creditedHpBonus, borrowedHp, combat.player.highestEquipmentHpBonus ?? equipmentValue(combat.player.equipment, 'maxHp'), equipmentValue(combat.player.equipment, 'maxHp'), bossPassiveTrade(combat.player.equipment, 'maxHpPercent')) } };
+      ...traitHealth(combat.player.hp, combat.player.maxHp, combat.player.traits, character, creditedVigor, baseHp, combat.player.traitNodes, creditedHpBonus, borrowedHp, combat.player.highestEquipmentHpBonus ?? equipmentValue(combat.player.equipment, 'maxHp'), equipmentValue(combat.player.equipment, 'maxHp'), bossPassiveTrade(combat.player.equipment, 'maxHpPercent'), runMaxHpPercent) } };
 };

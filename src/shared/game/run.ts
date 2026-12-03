@@ -32,7 +32,7 @@ import { bossPassiveTrade, rollBossEquipment, type BossEquipmentId } from './bos
 import { AZRAELS_REMEMBRANCE } from './equipmentCatalog.ts';
 import { isMindStoneChoice, resolveMindStone, transformIronRing, type MindStoneChoice } from './mindStone.ts';
 import { equipmentItem, equipmentValue } from './equipmentCatalog.ts';
-import { playerHpCap, progressionFromWins, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, characterBonuses, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
+import { scaleRunMaxHp, unscaleRunMaxHp, playerHpCap, progressionFromWins, healingAmount, type RingProgress, allocateTrait, awardCharacterVictory, characterBonuses, createCharacter, discardItem, equipItem, isRingIndex, saveTraits, isTrait, isTraitRank, isTraitNode, isTraitPath, traitPathCap, type TraitPath, setTraitNode, setTraitPathRank, setTraitRank, traitHealth, syncCharacterCombat, type CharacterState, type TraitId, type EquipmentSlot } from './character.ts';
 // ===================================================================
 // RUN (THE CONQUEST)
 // A whole day's run as one pure reducer: runReducer(state, action).
@@ -118,7 +118,7 @@ export type DraftPick = 0 | 1 | 2;
 /** A Mile Marker waiting for the player to pick one of its drafted event ids. */
 type CurioDraftScene = { room: number; options: readonly string[] };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
-export type StoryCurioScene = { id: string; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; riskNarration?: string; riskCardOffer?: CardId; equipment?: string; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
+export type StoryCurioScene = { id: string; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; equipment?: string; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
 export type RunPhase =
@@ -206,6 +206,8 @@ export type RunState = {
   rewardStarter?: StarterName;
   ringDrops?: number[];
   baseMaxHp?: number;
+  /** A signed Story Curio raises the final run HP cap, never the profile or current HP. */
+  storyCurioMaxHp?: { readonly sourceId: string; readonly percent: number };
   pandoraEffect?: PandoraRunEffect;
   worldCurseRerollRegions?: number[];
   worldCurseFirstRerollApplied?: true;
@@ -921,7 +923,8 @@ export function applyBorrowedPower(state: RunState, power: BorrowedPower): RunSt
   if (benefit.kind === 'stat') stats[benefit.stat] = (stats[benefit.stat] ?? 0) + benefit.amount;
   if (price?.kind === 'stat') stats[price.stat] = (stats[price.stat] ?? 0) - price.amount;
   const hpGain = benefit.kind === 'hp' ? (benefit.percent ? Math.ceil(combat.player.maxHp * benefit.amount / 100) : benefit.amount) : 0;
-  const maxHp = combat.player.maxHp + hpGain;
+  const runMaxHpPercent = state.storyCurioMaxHp?.percent;
+  const maxHp = scaleRunMaxHp(unscaleRunMaxHp(combat.player.maxHp, runMaxHpPercent) + hpGain, runMaxHpPercent);
   const blood = price?.kind === 'blood' ? Math.ceil(combat.player.maxHp * price.percent / 100) : 0;
   const hp = Math.max(1, Math.min(maxHp, combat.player.hp + hpGain - blood));
   const player = { ...combat.player, hp, maxHp, borrowedStats: stats };
@@ -1644,16 +1647,19 @@ export function resolveStoryCurio(
   const curseFamily = rolled?.kind === 'curse' ? rolled.family : option.curseFamily ?? (effect.kind === 'goldWager' && goldWager?.gross === 0 ? effect.missCurse : undefined);
   const cursePool = curseFamily ? storyCurioCursePool(state, curseFamily, effect.kind === 'lethalRevive') : [];
   const curse = cursePool.length ? pickOne(stopSeed(state.dailyKey, 'story-curio-pact:' + storyCurio.id + ':' + state.attempt, state.stop), cursePool)[0].id : undefined;
+  const maxHpGrowth = effect.kind === 'maxHpGrowth' ? effect.percent : undefined;
+  if (maxHpGrowth && state.storyCurioMaxHp) return state;
+  const runMaxHpPercent = state.storyCurioMaxHp?.percent;
   const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
   const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse)?.maxHpPercent ?? 0)) / 100));
-  const maxHp = Math.max(1, state.maxHp + baseMaxHp - oldBase);
+  const maxHp = scaleRunMaxHp(Math.max(1, unscaleRunMaxHp(state.maxHp, runMaxHpPercent) + baseMaxHp - oldBase), maxHpGrowth ?? runMaxHpPercent);
   const rawRiskHpCost = rolled?.kind === 'loseHp' ? storyCurioHpCost(state.maxHp, rolled.maxHpPercent) : 0;
   const riskHpCost = rolled?.kind === 'loseHp' && rolled.nonlethal ? Math.min(Math.max(0, state.hp - hpCost - 1), rawRiskHpCost) : rawRiskHpCost;
   const hp = effect.kind === 'healFull' ? maxHp : Math.max(0, Math.min(maxHp, state.hp - hpCost - riskHpCost + heal));
   const rolledGold = rolled?.kind === 'gold' ? rolled.amount : 0;
   const gold = effect.kind === 'gold' ? effect.amount : goldWager?.gross ?? rolledGold;
   const stake = goldWager ?? (risk && goldCost > 0 ? { stake: goldCost, gross: rolledGold } : undefined);
-  return { ...state, ...destruction, hp, ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
+  return { ...state, ...destruction, hp, ...(maxHpGrowth && { maxHp, storyCurioMaxHp: { sourceId: storyCurio.id, percent: maxHpGrowth } }), ...(chainState && { storyCurioChains: chainState }), ...(curse && { storyCurioCurses: [...(state.storyCurioCurses ?? []), curse], baseMaxHp, maxHp }), ...(goldCost && { sinCurioSpent: (state.sinCurioSpent ?? 0) + goldCost }),
     ...(gold && { storyCurioGold: (state.storyCurioGold ?? 0) + gold }),
     ...(ordered && { curioDrawOrder: ordered }),
     ...(curioRewardClass && { rewardStarter: curioRewardClass }),
@@ -1666,7 +1672,7 @@ export function resolveStoryCurio(
     ...(openingGuardLedger && { storyCurioModifiers: openingGuardLedger }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
     phase: { ...back, storyCurio: { ...storyCurio, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
-       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(stake && { goldWager: stake }), ...(risk && { riskNarration: emptyRiskNarration ?? risk.narration }), ...(riskCardOffer && { riskCardOffer }), ...(openingGuard && { openingGuard }), ...(openingRush && { openingRush }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
+       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(maxHpGrowth && { maxHpGrowth }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(stake && { goldWager: stake }), ...(risk && { riskNarration: emptyRiskNarration ?? risk.narration }), ...(riskCardOffer && { riskCardOffer }), ...(openingGuard && { openingGuard }), ...(openingRush && { openingRush }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
 }
 
 function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leave' | 'continue'): RunState {
@@ -1684,7 +1690,8 @@ function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leav
     entry.family === 'Death' && entry.id !== state.pandoraEffect && entry.id !== state.matchGirlCurse && !state.storyCurioCurses?.includes(entry.id)));
   const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
   const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse.id)?.maxHpPercent ?? 0)) / 100));
-  const maxHp = Math.max(1, state.maxHp + baseMaxHp - oldBase);
+  const runMaxHpPercent = state.storyCurioMaxHp?.percent;
+  const maxHp = scaleRunMaxHp(Math.max(1, unscaleRunMaxHp(state.maxHp, runMaxHpPercent) + baseMaxHp - oldBase), runMaxHpPercent);
   return { ...state, blackNoteCurse: curse.id, baseMaxHp, maxHp, hp: Math.min(state.hp, maxHp),
     deck: [...state.deck, 'blackNote'], phase: { ...back, shinigamiScene: 'stolen' } };
 }
@@ -1717,7 +1724,8 @@ function resolveMatchGirl(state: RunState, choice: MatchGirlChoice): RunState {
   const oldBase = state.baseMaxHp ?? PLAYER_MAX_HP;
   const baseMaxHp = Math.max(1, Math.round(oldBase * (100 + (worldCurseRules(curse.id)?.maxHpPercent ?? 0)) / 100));
   const difference = baseMaxHp - oldBase;
-  const maxHp = Math.max(1, state.maxHp + difference);
+  const runMaxHpPercent = state.storyCurioMaxHp?.percent;
+  const maxHp = scaleRunMaxHp(Math.max(1, unscaleRunMaxHp(state.maxHp, runMaxHpPercent) + difference), runMaxHpPercent);
   return { ...state, matchGirl: complete, matchGirlCurse: curse.id,
     ...(difference !== 0 && { baseMaxHp, maxHp, hp: Math.max(1, Math.min(state.hp, maxHp)) }),
     phase: { ...back, matchGirlScene: { result: 'Bound: ' + curse.name } } };
@@ -1874,12 +1882,14 @@ const visitGrave = (state: RunState, choice: GraveChoice): RunState => {
       hp: Math.min(state.maxHp, state.hp + healed),
     });
   }
+  const runMaxHpPercent = state.storyCurioMaxHp?.percent;
+  const normalMaxHp = unscaleRunMaxHp(state.maxHp, runMaxHpPercent);
   return advanceToNextStop({
     ...state,
-    baseMaxHp: (state.baseMaxHp ?? state.maxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP)
-      + Math.min(playerHpCap(state.character.legacyVigor) - state.maxHp, GRAVE_VOW_MAX_HP),
-    maxHp: Math.min(playerHpCap(state.character.legacyVigor), state.maxHp + GRAVE_VOW_MAX_HP),
-    hp: state.hp + Math.min(playerHpCap(state.character.legacyVigor) - state.maxHp, GRAVE_VOW_MAX_HP),
+    baseMaxHp: (state.baseMaxHp ?? normalMaxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP)
+      + Math.min(playerHpCap(state.character.legacyVigor) - normalMaxHp, GRAVE_VOW_MAX_HP),
+    maxHp: scaleRunMaxHp(Math.min(playerHpCap(state.character.legacyVigor), normalMaxHp + GRAVE_VOW_MAX_HP), runMaxHpPercent),
+    hp: state.hp + Math.min(playerHpCap(state.character.legacyVigor) - normalMaxHp, GRAVE_VOW_MAX_HP),
   });
 };
 
@@ -1950,7 +1960,7 @@ function bindHellRelic(state: RunState, rule: NonNullable<ReturnType<typeof hell
   const health = traitHealth(state.hp, state.maxHp, previous.traits, character,
     previous.highestVigor ?? previous.traits.vigor, state.baseMaxHp, previous.traitNodes, previous.highestVigorHp,
     state.borrowedHp, previous.highestEquipmentHpBonus, equipmentValue(previous.equipment, 'maxHp'),
-    bossPassiveTrade(previous.equipment, 'maxHpPercent'));
+    bossPassiveTrade(previous.equipment, 'maxHpPercent'), state.storyCurioMaxHp?.percent);
   character.highestEquipmentHpBonus = Math.max(previous.highestEquipmentHpBonus ?? 0, equipmentValue(equipment, 'maxHp'));
   return { ...state, character, ...health };
 }
@@ -1979,10 +1989,12 @@ function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
   if ('card' in artifact) return { ...state, artifacts, deck: [...state.deck, artifact.card] };
 
   const amount = 'effect' in artifact ? artifact.amount : 10;
-  const bonus = Math.max(0, Math.min(amount, playerHpCap(state.character.legacyVigor) - state.maxHp));
+  const runMaxHpPercent = state.storyCurioMaxHp?.percent;
+  const normalMaxHp = unscaleRunMaxHp(state.maxHp, runMaxHpPercent);
+  const bonus = Math.max(0, Math.min(amount, playerHpCap(state.character.legacyVigor) - normalMaxHp));
   const baseMaxHp = state.baseMaxHp ??
-    state.maxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP;
-  return { ...state, artifacts, baseMaxHp: baseMaxHp + bonus, hp: state.hp + bonus, maxHp: state.maxHp + bonus };
+    normalMaxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP;
+  return { ...state, artifacts, baseMaxHp: baseMaxHp + bonus, hp: state.hp + bonus, maxHp: scaleRunMaxHp(normalMaxHp + bonus, runMaxHpPercent) };
 }
 
 /** Remember a cancelled turn opening when an affliction ends the wave during End Turn. */
@@ -2039,10 +2051,10 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       const character = applyCharacterAction(state.character, action);
       if (character === state.character) return state;
       const credited = state.character.highestVigor ?? state.character.traits.vigor;
-      const baseHp = state.baseMaxHp ?? Math.round(state.maxHp * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP;
-      const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp, state.character.highestEquipmentHpBonus ?? 0, equipmentValue(state.character.equipment, 'maxHp'), bossPassiveTrade(state.character.equipment, 'maxHpPercent'));
+      const baseHp = state.baseMaxHp ?? Math.round(unscaleRunMaxHp(state.maxHp, state.storyCurioMaxHp?.percent) * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP;
+      const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp, state.character.highestEquipmentHpBonus ?? 0, equipmentValue(state.character.equipment, 'maxHp'), bossPassiveTrade(state.character.equipment, 'maxHpPercent'), state.storyCurioMaxHp?.percent);
       return { ...state, character, baseMaxHp: baseHp, ...health,
-        phase: phase.kind === 'combat' ? { ...phase, combat: syncCharacterCombat(phase.combat, character, credited, baseHp, state.character.highestVigorHp, state.borrowedHp) } : phase };
+        phase: phase.kind === 'combat' ? { ...phase, combat: syncCharacterCombat(phase.combat, character, credited, baseHp, state.character.highestVigorHp, state.borrowedHp, state.storyCurioMaxHp?.percent) } : phase };
     }
     case 'chooseRegion': {
       if (!isRegionChoice(action.option) || !canChooseRegion(state)) return state;

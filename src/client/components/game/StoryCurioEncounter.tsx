@@ -182,6 +182,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         {result?.openingGuard && <> <em className="encounter-readout-guard">+{result.openingGuard.amount} Guard</em> on turn one {result.openingGuard.fights === 1 ? 'of the next fight' : 'of the next ' + result.openingGuard.fights + ' fights'}.</>}
         {result && !result.goldWager && result.gold > 0 && <> You gain <em><GoldAmount amount={result.gold}/></em>.</>}
         {result && !result.goldWager && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
+        {result?.maxHpGrowth && <> <em className="encounter-readout-heal">+{result.maxHpGrowth}% Max HP</em> for this run.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
         {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
         {timed && timedReadout && <> <em className={timedReadout.className}>+{timed.percent}{timed.stat === 'accuracy' || timed.stat === 'magicAccuracy' || timed.stat === 'dodge' ? ' percentage points of ' : '% '}{timedReadout.label}</em>{timed.duration.kind === 'run' ? ' for this run' : timed.duration.count === 1 ? ' in the next fight' : ' for the next ' + timed.duration.count + ' fights'}.</>}

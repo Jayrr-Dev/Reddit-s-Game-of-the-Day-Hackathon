@@ -191,4 +191,16 @@ export const RARE_BRANCH_CURIOS = [
         outcome: 'The lower cairn has a stone loose at its foot. Something clinks when you lift it.' },
     ],
   },
+  {
+    id: 'epic-dawnfire-basin-the-stone-under-the-stone', title: 'The Stone Under the Stone', rarity: 'Epic', since,
+    region: 'Dawnfire Basin', art: 'dunes',
+    description: 'There is water on only one side of the hammer.',
+    choices: [
+      { label: 'Wake the Spring', detail: '', cost: { kind: 'hp', amount: 12 },
+        effect: { kind: 'maxHpGrowth', percent: 20 },
+        outcome: 'The seam opens. Water falls upward for a breath before it finds the dry basin.' },
+      { label: 'Plug the Leak', detail: '', effect: { kind: 'heal', amount: 25 },
+        outcome: 'The leak slows to a bead. You wet your lips before you press the last stone into place.' },
+    ],
+  },
 ] as const satisfies readonly StoryCurio[];
