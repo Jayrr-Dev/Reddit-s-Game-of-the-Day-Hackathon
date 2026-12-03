@@ -48,6 +48,7 @@ const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'plan-dawnfire-basin-the-pyre-that-refused-dawn': ['magicFire', 'remove', 'fireCrashA'],
   'plan-astral-highlands-the-star-heaven-miscounted': ['cervielCrack'],
   'curio-the-star-heaven-miscounted-exposure': ['cervielSeal', 'remove'],
+  'plan-veiled-wilds-the-grove-of-the-broken-halo': ['cleansePowerUp', 'cervielCrack'],
   'plan-global-the-black-auction': ['wellCoin', 'cervielSeal', 'remove'],
   'curio-trade-a-few-words': [undefined, 'remove'], 'curio-a-deck-for-the-defendant': ['remove'],
   'plan-astral-highlands-under-the-falling-star': ['meteorExplosion', 'magicArcaneHit', 'remove'],
