@@ -10,6 +10,7 @@ import { BATTLE_JEWELRY, battleReceiptId, victoryDropReceipts, victoryItemDrops,
 import type { ItemId } from './items.ts';
 import { drawPandoraJewelry, type ShopRingId, type ShopWallet } from './ringShop.ts';
 import { hashSeed } from './rng.ts';
+import { nextJewelryId } from './jewelryCopies.ts';
 
 export { BATTLE_JEWELRY };
 
@@ -32,15 +33,16 @@ export function victoryJewelryDrops(runId: string, victories: readonly GoldVicto
 
 // --- CREDIT ---
 /**
- * Adds new jewelry drops to a wallet at no cost. A receipt already credited,
- * or a piece the player already owns, is skipped, because each piece of
- * jewelry exists once per account. Returns undefined when nothing changes.
+ * Adds new jewelry drops to a wallet at no cost. A receipt already credited is
+ * skipped. A Common, Uncommon or Rare piece already owned becomes another copy;
+ * an owned Epic or Legendary is skipped. Returns undefined when nothing changes.
  */
 export function creditBattleJewelry(wallet: ShopWallet, drops: readonly BattleJewelryDrop[]): ShopWallet | undefined {
   let next = wallet;
   for (const { id, jewelry } of drops) {
-    if (next.battleJewelry?.[id] || next.items[jewelry] !== undefined) continue;
-    next = { ...next, items: { ...next.items, [jewelry]: 0 }, battleJewelry: { ...next.battleJewelry, [id]: jewelry } };
+    const saveAs = next.battleJewelry?.[id] ? undefined : nextJewelryId(next.items, jewelry);
+    if (!saveAs) continue;
+    next = { ...next, items: { ...next.items, [saveAs]: 0 }, battleJewelry: { ...next.battleJewelry, [id]: saveAs } };
   }
   return next === wallet ? undefined : next;
 }

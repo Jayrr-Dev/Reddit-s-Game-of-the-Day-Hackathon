@@ -33,12 +33,6 @@ void test('battle jewelry joins the collection for free, once, and survives a sa
   assert.equal(creditBattleJewelry(credited, [drop!]), undefined);
 });
 
-void test('a battle drop of a piece already owned is skipped', () => {
-  const [drop] = victoryJewelryDrops(runWithJewelry, victories);
-  const owned: ShopWallet = { items: { [drop!.jewelry]: 150 }, boxes: {} };
-  assert.equal(creditBattleJewelry(owned, [drop!]), undefined);
-});
-
 void test('the Spoils screen shows the same jewelry the server credits', () => {
   const index = victoryItemDrops(runWithJewelry, victories).indexOf(BATTLE_JEWELRY);
   const [first] = victoryJewelryDrops(runWithJewelry, victories);

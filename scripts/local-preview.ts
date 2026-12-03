@@ -19,7 +19,7 @@ import { hexBoxLogAllowed, pendingHexSeal, releaseHexCard, reserveHexCard, type 
 import { HEX_BOX, itemQuantity, RESPEC_ITEM, spendItem, startingBag } from '../src/shared/game/items';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId, prepareBossRecovery, selectBossRecovery } from '../src/shared/game/bossRecovery';
 import { isCardId } from '../src/shared/game/cards';
-import { creditTome, isAppleQuestStage, rollMetatronAppleQuest, completeMetatronAppleQuest, allShopJewelryOwned, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
+import { creditTome, isAppleQuestStage, rollMetatronAppleQuest, completeMetatronAppleQuest, allShopJewelryOwned, soldOutJewelry, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
 import { metatronActiveQuestlines } from '../src/shared/game/activeQuestlines';
 import { availableCarryCards, consumeAlbumUtilities } from '../src/shared/game/carryCards';
 import { canOpenHexBox, computeScore, createRun, isRunAction, isRunOver, replayRun, runReducer, type RunAction } from '../src/shared/game/run';
@@ -81,7 +81,7 @@ export function localPreview(): Plugin {
       offerDay: day, gold: shopGoldBalance(localGold, wallet), offers, opened,
       collectedAll: allShopJewelryOwned(wallet.items), carryCards: availableCarryCards(wallet.carry),
       tomeBought: wallet.tomePurchases?.[day] !== undefined,
-      imbueBought: shopCarryUnavailable(wallet, day, card?.cardId), owned: shopRingIds([...Object.keys(wallet.items), ...(localRemembrance ? [AZRAELS_REMEMBRANCE] : [])]),
+      imbueBought: shopCarryUnavailable(wallet, day, card?.cardId), owned: shopRingIds([...Object.keys(wallet.items), ...(localRemembrance ? [AZRAELS_REMEMBRANCE] : [])]), soldOut: soldOutJewelry(wallet, day, offers),
       ...(nextEffect && { nextEffect }),
     };
   };

@@ -10,6 +10,7 @@ import { prepareBossRecovery, selectBossRecovery } from '../../shared/game/bossR
 import { BASE_CARRY_CAPACITY } from '../../shared/game/capacityUpgrades';
 import { readEndlessEarnings } from './endlessEarnings';
 import { getItems } from './playerItems';
+import { soldOutJewelry } from '../../shared/game/ringShop';
 import { type AppleQuestStage, creditTome, rollMetatronAppleQuest, completeMetatronAppleQuest, ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, quoteShopPurchase, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
 import { metatronActiveQuestlines } from '../../shared/game/activeQuestlines';
 import type { RingShopResponse, RunProfile } from '../../shared/types/api';
@@ -72,7 +73,7 @@ function response(offerDay: string, earned: number, wallet: ShopWallet, claimDay
   return {
     ...(nextEffect && { nextEffect }),
     ...(wallet.appleQuest && { appleQuest: wallet.appleQuest }),
-    offerDay, gold: shopGoldBalance(earned, wallet), owned: shopRingIds(Object.keys(wallet.items)),
+    offerDay, gold: shopGoldBalance(earned, wallet), owned: shopRingIds(Object.keys(wallet.items)), soldOut: soldOutJewelry(wallet, offerDay, offers),
     offers, opened, collectedAll: allShopJewelryOwned(wallet.items),
     tomeBought: wallet.tomePurchases?.[offerDay] !== undefined,
     carryCards: availableCarryCards(wallet.carry), imbueBought: shopCarryUnavailable(wallet, offerDay, card?.cardId),
