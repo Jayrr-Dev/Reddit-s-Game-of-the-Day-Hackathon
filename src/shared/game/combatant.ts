@@ -173,7 +173,8 @@ export const elementalStacks = (amount: number, status: StatusId, attacker?: Com
 export const isDamageElement = (element?: MagicElement): boolean => !!element && element !== 'healing';
 
 export const elementalDamageFactor = (attacker: Combatant | undefined, element?: MagicElement): number =>
-  isDamageElement(element) ? curseMultiplier(attacker, 'dampen') * (usesLegacyArcaneFocus(attacker) ? 1 : (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100) : 1;
+  isDamageElement(element) ? curseMultiplier(attacker, 'dampen') * (usesLegacyArcaneFocus(attacker) ? 1 : (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100) *
+    (element === 'fire' ? (100 + storyCurioModifierPercent(attacker?.storyCurioFight, 'fireDamage')) / 100 : 1) : 1;
 
 /**
  * How many stacks of `status` land: the base, plus the attacker's Bane

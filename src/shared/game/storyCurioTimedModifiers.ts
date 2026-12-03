@@ -1,6 +1,6 @@
 /** Serializable run-side effects for event rewards; shrine blessings remain a separate system. */
 export type StoryCurioModifierStat = 'outgoingDamage'
-  | 'openingTurnDamage' | 'chargeAttackDamage' | 'directAttackDamage' | 'magicDamage' | 'rangedDamage' | 'bluntDamage' | 'bleedDamage' | 'meleeDamage' | 'dodge' | 'accuracy' | 'magicAccuracy' | 'guardGained' | 'healingReceived' | 'iceDamage' | 'poisonDamage' | 'afflictionDamage' | 'poisonApplied' | 'damageAfterMovement';
+  | 'openingTurnDamage' | 'chargeAttackDamage' | 'directAttackDamage' | 'magicDamage' | 'rangedDamage' | 'bluntDamage' | 'bleedDamage' | 'meleeDamage' | 'dodge' | 'accuracy' | 'magicAccuracy' | 'guardGained' | 'healingReceived' | 'iceDamage' | 'fireDamage' | 'poisonDamage' | 'afflictionDamage' | 'poisonApplied' | 'damageAfterMovement';
 export type StoryCurioModifierDuration = { readonly kind: 'run' } |
   { readonly kind: 'fights'; readonly count: number };
 type StoryCurioModifierPayload = { readonly stat: StoryCurioModifierStat; readonly percent: number } |

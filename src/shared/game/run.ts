@@ -11,7 +11,7 @@ import { resolveRedTrail, type RedTrailProgress } from './redTrail.ts';
 import { WRATH_DIALOGUE } from './wrathDialogue.ts';
 import { type CapacityTiers, type CapacityUpgradeId } from './capacityUpgrades.ts';
 import { FILTERED_CURIO_REWARDS_CONQUEST_VERSION } from './conquestAreas.ts';
-import { eligibleStoryCurioCardRewards, pickStoryCurioCardRewards, storyCurioFilteredCardFilter, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
+import { eligibleStoryCurioCardRewards, isStoryCurioAttackCard, pickStoryCurioCardRewards, storyCurioFilteredCardFilter, type StoryCurioCardFilter } from './storyCurioCardRewards.ts';
 import { prepareCurioDeckDestruction, type CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoice } from './storyCurios.ts';
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
@@ -1444,6 +1444,8 @@ const curioCanDestroyCopy = (state: RunState, card: CardId, index: number, eligi
   if (def.questOnly || isRunOnlyGiftCopy(state, index)) return false;
   if (eligibility === 'commonPlusNonBound') return def.rarity !== 'basic' && !def.judgement &&
     state.albumUtilitySlots?.[index] === undefined;
+  if (eligibility === 'nonstarterAttack') return def.rarity !== 'basic' && !CURIO_STARTER_CARDS.has(card) &&
+    state.albumUtilitySlots?.[index] === undefined && isStoryCurioAttackCard(card);
   if (eligibility === 'nonstarter') return !CURIO_STARTER_CARDS.has(card);
   if (eligibility === 'nonstarterNonJudgement') return !CURIO_STARTER_CARDS.has(card) && !def.judgement;
   if (eligibility === 'attackRunOnly') return state.albumUtilitySlots?.[index] === undefined && def.type !== 'movement' && def.effects.some(effect => effect.kind === 'damage' || effect.kind === 'random' || effect.kind === 'reap');
@@ -1467,17 +1469,26 @@ export function storyCurioDeckWagerLimits(state: RunState, option: StoryCurioCho
 function curioRevealedFilter(state: RunState, effect: Extract<StoryCurioChoice['effect'], { kind: 'revealedCard' }>) {
   const filter = storyCurioFilteredCardFilter(effect.group, regionIndexOf(state.stop), runOwnedCards(state));
   const starter = state.rewardStarter;
-  return effect.classCompatible && starter
-    ? { ...filter, candidates: filter.candidates.filter(id => matchesStoryRewardClass(id, starter)) }
-    : filter;
+  const compatible = effect.classCompatible && starter
+    ? filter.candidates.filter(id => matchesStoryRewardClass(id, starter))
+    : filter.candidates;
+  return effect.excludeWageredCards ? { ...filter, candidates: compatible.filter(isStoryCurioAttackCard) }
+    : { ...filter, candidates: compatible };
 }
 
-export function storyCurioRevealedOffers(state: RunState, eventId: string, choice: number, option: StoryCurioChoice): readonly CardId[] {
+export function storyCurioRevealedOffers(state: RunState, eventId: string, choice: number, option: StoryCurioChoice, deckCopies?: readonly CurioDeckCopy[]): readonly CardId[] {
   const effect = option.effect;
   if (effect.kind !== 'revealedCard' || (state.conquestVersion ?? 0) < FILTERED_CURIO_REWARDS_CONQUEST_VERSION) return [];
+  const filter = curioRevealedFilter(state, effect);
+  if (effect.excludeWageredCards) {
+    const donor = deckCopies?.[0];
+    if (deckCopies?.length !== 1 || !donor || !storyCurioDeckWagerTargets(state, option)
+      .some(copy => copy.index === donor.index && copy.card === donor.card)) return [];
+    // The pre-trade owned set already includes the sacrificed definition (and any other copies).
+  }
   return pickStoryCurioCardRewards(
     stopSeed(state.dailyKey, 'story-curio-revealed:' + state.attempt + ':' + eventId + ':' + choice, state.stop),
-    storyCurioFilteredCardFilter(effect.group, regionIndexOf(state.stop), runOwnedCards(state)),
+    filter,
     effect.offerCount,
   )[0];
 }
@@ -1627,7 +1638,7 @@ export function resolveStoryCurio(
     return { ...state, ...destruction, phase: { ...back, storyCurio: { ...storyCurio, equipmentReveal: { choice, offers } } } };
   }
   if (effect.kind === 'revealedCard'
-    ? offeredCard === undefined || !storyCurioRevealedOffers(state, storyCurio.id, choice, option).includes(offeredCard)
+    ? offeredCard === undefined || !storyCurioRevealedOffers(state, storyCurio.id, choice, option, deckCopies).includes(offeredCard)
     : offeredCard !== undefined) return state;
   let ordered: readonly CurioDeckCopy[] | undefined;
   if (effect.kind === 'drawOrder') {

@@ -15,6 +15,11 @@ const CURIO_ONLY_CARDS: ReadonlySet<CardId> = new Set([
 ]);
 const STARTER_CARDS: ReadonlySet<CardId> = new Set(starterNames.flatMap(starterPool));
 
+export const isStoryCurioAttackCard = (id: CardId): boolean => {
+  const card = getCard(id);
+  return card.type !== 'movement' && card.effects.some(effect => effect.kind === 'damage' || effect.kind === 'random' || effect.kind === 'reap');
+};
+
 type CardRewardSource =
   | { pool: 'standard'; candidates: readonly CardId[]; regionIndex: number }
   | { pool: 'event'; candidates: readonly CardId[] };

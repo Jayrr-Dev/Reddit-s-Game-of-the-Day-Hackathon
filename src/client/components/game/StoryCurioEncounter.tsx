@@ -51,6 +51,7 @@ const TIMED_REWARD_READOUT = {
   bluntDamage: { kind: 'damage', label: 'Blunt Damage', className: 'encounter-readout-damage' },
   bleedDamage: { kind: 'damage', label: 'Bleed damage', className: 'encounter-readout-damage' },
   damageAfterMovement: { kind: 'damage', label: 'damage on the first attack after Movement each turn', className: 'encounter-readout-damage' },
+  fireDamage: { kind: 'damage', label: 'Fire damage', className: 'encounter-readout-damage' },
   iceDamage: { kind: 'damage', label: 'Ice damage', className: 'encounter-readout-damage' },
   afflictionDamage: { kind: 'damage', label: 'Affliction Damage', className: 'encounter-readout-damage' },
   poisonDamage: { kind: 'damage', label: 'Poison damage', className: 'encounter-readout-damage' },
@@ -81,6 +82,7 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
     const previewChoices = [...(event?.choices ?? []), ...storyCurioChainPreviewStages(id).flatMap(stage => stage.choices)];
     const wagers = previewChoices.flatMap(choice => choice.destroyCopies ? [choice.destroyCopies] : []);
     const samples = wagers.some(wager => wager.eligibility === 'epicPlus') ? (['rimePassage', 'thunderheadArrow'] as const)
+      : wagers.some(wager => wager.eligibility === 'nonstarterAttack') ? (['ruin', 'scramble'] as const)
       : wagers.length ? (['purge', 'clearMind'] as const) : [];
     const bag = startingBag();
     const chain = storyCurioChainEntry(id, undefined, base.conquestVersion ?? 0);
@@ -107,7 +109,7 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
 /** Reveal flavor first; use actual granted values and reward art only after acceptance. */
 export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; scene: StoryCurioScene; onAction: (action: RunAction) => void }) {
   const [picker, setPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: readonly CurioDeckCopy[] }>();
-  const [offerPicker, setOfferPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: CardId }>();
+  const [offerPicker, setOfferPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: CardId; donors?: readonly CurioDeckCopy[] }>();
   const [ringPicker, setRingPicker] = useState<{ id: string; choice: 0 | 1 | 2 }>();
   const [classPicker, setClassPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked?: StarterName }>();
   const [drawPicker, setDrawPicker] = useState<{ id: string; choice: 0 | 1 | 2; picked: readonly CurioDeckCopy[] }>();
@@ -161,9 +163,10 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const selection = !result && picker?.id === scene.id ? picker : undefined;
   const offer = !result && offerPicker?.id === scene.id ? offerPicker : undefined;
   const offerOption = offer && choices[offer.choice];
-  const revealed = offer && offerOption ? storyCurioRevealedOffers(run, scene.id, offer.choice, offerOption) : [];
+  const revealed = offer && offerOption ? storyCurioRevealedOffers(run, scene.id, offer.choice, offerOption, offer.donors) : [];
   const pickedOffer = revealed.find(id => id === offer?.picked) ?? (revealed.length === 1 ? revealed[0] : undefined);
   const selecting = selection && choices[selection.choice];
+  const stagedWager = selecting?.effect.kind === 'revealedCard' && selecting.effect.excludeWageredCards;
   const candidates = selecting ? storyCurioDeckWagerTargets(run, selecting) : [];
   const limits = selecting && storyCurioDeckWagerLimits(run, selecting);
   const minCount = limits ? limits.min : 1;
@@ -265,10 +268,13 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
           {revealed.map(card => <CardView key={card} cardId={card} size="offer" selected={pickedOffer === card}
             label={'Select ' + getCard(card).name} onClick={() => setOfferPicker({ ...offer, picked: card })}/>)}
         </div>
-        <EncounterChoice label={offerOption.cost?.kind === 'hp' ? 'Trade for the Card' : 'Buy the Card'} {...(offerOption.cost?.kind === 'gold' ? { goldCost: offerOption.cost.amount } : { detail: offerOption.cost?.kind === 'hp' ? 'Spend ' + offerOption.cost.amount + '% max HP (nonlethal).' : 'Seal the trade.' })}
+        <EncounterChoice label={offer.donors ? 'Destroy and Take the Card' : offerOption.cost?.kind === 'hp' ? 'Trade for the Card' : 'Buy the Card'} {...(offerOption.cost?.kind === 'gold' ? { goldCost: offerOption.cost.amount } : { detail: offerOption.cost?.kind === 'hp' ? 'Spend ' + offerOption.cost.amount + '% max HP (nonlethal).' : 'Seal the trade.' })}
           disabled={!pickedOffer || !canChooseStoryCurio(run, offerOption)}
-          onClick={() => pickedOffer && act(offer.choice, undefined, pickedOffer)}/>
-        <EncounterChoice label="Back" detail="Leave the trade unsealed." onClick={() => setOfferPicker(undefined)}/>
+          onClick={() => pickedOffer && act(offer.choice, offer.donors, pickedOffer)}/>
+        <EncounterChoice label="Back" detail="Leave the trade unsealed." onClick={() => {
+          if (offer.donors) setPicker({ id: scene.id, choice: offer.choice, picked: offer.donors });
+          setOfferPicker(undefined);
+        }}/>
         <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
       </> : selection ? <>
         <div className="encounter-reward-card curio-wager-cards" role="group" aria-label="Cards you can destroy">
@@ -278,8 +284,13 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
             onClick={() => setPicker({ ...selection, picked: isSelected(copy) ? selected.filter(chosen => chosen.index !== copy.index)
               : maxCount === 1 ? [copy] : selected.length < maxCount ? [...selected, copy] : selected })}/>)}
         </div>
-        <EncounterChoice label={(selected.length || maxCount) === 1 ? "Destroy the Card" : "Destroy the Cards"} disabled={!canConfirmSelection}
-          onClick={() => canConfirmSelection && act(selection.choice, selected)}/>
+        <EncounterChoice label={stagedWager ? "Choose the Offering" : (selected.length || maxCount) === 1 ? "Destroy the Card" : "Destroy the Cards"} disabled={!canConfirmSelection}
+          onClick={() => {
+            if (!canConfirmSelection) return;
+            if (!stagedWager) { act(selection.choice, selected); return; }
+            setOfferPicker({ id: scene.id, choice: selection.choice, donors: selected });
+            setPicker(undefined);
+          }}/>
         <EncounterChoice label="Back" detail="Keep every card." onClick={() => setPicker(undefined)}/>
         <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
       </> : <>

@@ -102,4 +102,22 @@ export const EXPANDED_CARD_REWARD_CURIOS = [
         effect: { kind: 'gold', amount: 55 } },
     ],
   },
+  {
+    id: 'curio-dawnfire-basin-the-saltglass-mold',
+    title: 'The Saltglass Mold',
+    region: 'Dawnfire Basin',
+    rarity: 'Rare',
+    art: 'highlands',
+    description: 'The glass remembers the shape of whatever it swallowed last.',
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      { label: 'Feed the Mold', detail: 'The mold opens along a seam of white salt.',
+        destroyCopies: { count: 1, eligibility: 'nonstarterAttack' },
+        effect: { kind: 'revealedCard', group: 'ordinaryRare', offerCount: 3, excludeWageredCards: true },
+        outcome: 'The glass swallows the offering. Only the shape you chose comes back.' },
+      { label: 'Quench the Glass', detail: 'The trough reflects a red slit from the furnace.',
+        cost: { kind: 'gold', amount: 35 }, effect: { kind: 'timedModifier', stat: 'fireDamage', percent: 10, duration: { kind: 'run' } },
+        outcome: 'Steam shuts over the mold. A thread of heat follows you out.' },
+    ],
+  },
 ] satisfies readonly StoryCurio[];
