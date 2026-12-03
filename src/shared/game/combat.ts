@@ -1,4 +1,4 @@
-import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
+import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 // ===================================================================
 // COMBAT ENGINE
 // One fight between the villain and a horde of heroes, as pure
@@ -219,6 +219,7 @@ import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 // --- SETUP ---
 export type CombatSetup = {
   storyCurioFight?: Combatant['storyCurioFight'];
+  storyCurioRushTurnsOpened?: number;
   storyCurioRevive?: true;
   curioDrawOrder?: readonly CurioDeckCopy[];
   storyCurioGuardReviveSource?: string;
@@ -328,6 +329,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     stowedImbues: [],
     ...(copies && { copies: { hand: [], draw: order, discard: [], destroyed: [], gifts: copies } }),
     timedBuffs: [],
+    ...(setup.storyCurioRushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: setup.storyCurioRushTurnsOpened }),
     turn: 0,
     slain: 0,
     rng,
@@ -3958,8 +3960,10 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
   // immediately halve the same Burn twice before the player can act.
   const burnsOnOpen = ready.hp > 0 && ready.statuses.burn > 0 &&
     (trial || state.playerBurnFallbackTurn !== state.turn);
+  const curioRushTurn = state.storyCurioRushTurnsOpened === undefined ? undefined : state.storyCurioRushTurnsOpened + 1;
   const openedRaw: CombatState = {
     ...state,
+    ...(curioRushTurn !== undefined && { storyCurioRushTurnsOpened: curioRushTurn }),
     ...(burnsOnOpen && { playerBurnTickTurn: state.turn + 1 }),
     player: { ...poisonTick(burnsOnOpen ? burnTick(ready) : ready), equipmentDetonated: false },
     ...(state.trainingDamage && { trainingDamage: closeTrainingDamageRound(state) }),
@@ -3970,7 +3974,7 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
     killsThisTurn: 0,
     followUpReady: false,
   };
-  const rush = openedRaw.player.borrowedStats?.rushPerTurn ?? 0;
+  const rush = (openedRaw.player.borrowedStats?.rushPerTurn ?? 0) + (curioRushTurn === undefined || openedRaw.player.hp <= 0 ? 0 : storyCurioOpeningRushAmount(openedRaw.player.storyCurioFight, curioRushTurn));
   const opened = flushEquipmentDraw(rush ? { ...openedRaw, player: addStatus(openedRaw.player, 'rush', rush) } : openedRaw);
   const { pendingFieldSupply, ...withoutSupply } = opened;
   const energized = gainEnergy(pendingFieldSupply ? withoutSupply : opened, startingEnergy + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingEnergy') : 0) + (opening?.openingEnergy ?? 0) + (legacyOpening?.openingEnergy ?? 0) + (pendingFieldSupply?.energy ?? 0), maxEnergy, startingEnergy);

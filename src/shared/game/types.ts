@@ -810,6 +810,7 @@ export type TrainingDamageLog = {
 
 export type CombatState = {
   storyCurioMovementWindow?: StoryCurioMovementWindow;
+  storyCurioRushTurnsOpened?: number;
   albumUtilitySlots?: Record<number, number> | undefined;
   consumedAlbumUtilitySlots?: number[];
   legendaryGiftDrawPenalty?: 1;

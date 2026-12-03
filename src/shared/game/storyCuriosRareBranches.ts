@@ -179,4 +179,16 @@ export const RARE_BRANCH_CURIOS = [
         outcome: 'The empty lead takes you to a shepherd\'s hoard. Then it tightens around nothing again.' },
     ],
   },
+  {
+    id: 'rare-astral-highlands-the-same-hill-twice', title: 'The Same Hill Twice', rarity: 'Rare', since,
+    region: 'Astral Highlands', art: 'starfall',
+    description: 'The higher cairn has the same broken stone as the lower. The footprints disagree.',
+    choices: [
+      { label: 'Climb the Mirrored Trail', detail: '', cost: { kind: 'hp', amount: 8 },
+        effect: { kind: 'openingRush', amount: 1, turns: 3 },
+        outcome: 'Your legs burn at the summit. For a few steps, even the wind has trouble keeping up.' },
+      { label: 'Take the Lower Path', detail: '', effect: { kind: 'gold', amount: 55 },
+        outcome: 'The lower cairn has a stone loose at its foot. Something clinks when you lift it.' },
+    ],
+  },
 ] as const satisfies readonly StoryCurio[];

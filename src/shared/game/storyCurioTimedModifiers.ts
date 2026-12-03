@@ -3,7 +3,8 @@ export type StoryCurioModifierStat = 'outgoingDamage' | 'directAttackDamage' | '
 export type StoryCurioModifierDuration = { readonly kind: 'run' } |
   { readonly kind: 'fights'; readonly count: number };
 type StoryCurioModifierPayload = { readonly stat: StoryCurioModifierStat; readonly percent: number } |
-  { readonly stat: 'openingGuard'; readonly amount: number; readonly revive?: true };
+  { readonly stat: 'openingGuard'; readonly amount: number; readonly revive?: true } |
+  { readonly stat: 'openingRush'; readonly amount: number; readonly turns: number };
 export type StoryCurioTimedModifier = StoryCurioModifierPayload & {
   readonly sourceId: string;
   readonly expiresAtCompletedFights: number | null;
@@ -35,9 +36,18 @@ export function grantStoryCurioOpeningGuard(state: StoryCurioTimedModifiers | un
   return grantStoryCurioModifierPayload(state, sourceId, { stat: 'openingGuard', amount, ...(revive && { revive }) }, { kind: 'fights', count: fights });
 }
 
+export function grantStoryCurioOpeningRush(state: StoryCurioTimedModifiers | undefined, sourceId: string, amount: number, turns: number) {
+  if (!Number.isSafeInteger(turns) || turns <= 0) return state ?? EMPTY_STORY_CURIO_MODIFIERS;
+  return grantStoryCurioModifierPayload(state, sourceId, { stat: 'openingRush', amount, turns }, { kind: 'fights', count: 1 });
+}
+
+export function storyCurioOpeningRushAmount(fight: StoryCurioFight | undefined, ordinal: number): number {
+  return fight?.modifiers.reduce((sum, modifier) => sum + (modifier.stat === 'openingRush' && ordinal <= modifier.turns ? modifier.amount : 0), 0) ?? 0;
+}
+
 function grantStoryCurioModifierPayload(state: StoryCurioTimedModifiers | undefined, sourceId: string, payload: StoryCurioModifierPayload, duration: StoryCurioModifierDuration): StoryCurioTimedModifiers {
   const current = state ?? EMPTY_STORY_CURIO_MODIFIERS;
-  const amount = payload.stat === 'openingGuard' ? payload.amount : payload.percent;
+  const amount = 'amount' in payload ? payload.amount : payload.percent;
   if (!sourceId.trim() || !Number.isSafeInteger(amount) || amount <= 0 || current.grantedSources.includes(sourceId)) return current;
   const expiry = duration.kind === 'run' ? null : current.completedFights + duration.count;
   if (expiry !== null && (!Number.isSafeInteger(expiry) || expiry <= current.completedFights)) return current;
