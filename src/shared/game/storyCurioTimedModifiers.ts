@@ -3,7 +3,7 @@ export type StoryCurioModifierStat = 'outgoingDamage' | 'directAttackDamage' | '
 export type StoryCurioModifierDuration = { readonly kind: 'run' } |
   { readonly kind: 'fights'; readonly count: number };
 type StoryCurioModifierPayload = { readonly stat: StoryCurioModifierStat; readonly percent: number } |
-  { readonly stat: 'openingGuard'; readonly amount: number };
+  { readonly stat: 'openingGuard'; readonly amount: number; readonly revive?: true };
 export type StoryCurioTimedModifier = StoryCurioModifierPayload & {
   readonly sourceId: string;
   readonly expiresAtCompletedFights: number | null;
@@ -31,8 +31,8 @@ export function grantStoryCurioModifier(
   return grantStoryCurioModifierPayload(state, sourceId, { stat, percent }, duration);
 }
 
-export function grantStoryCurioOpeningGuard(state: StoryCurioTimedModifiers | undefined, sourceId: string, amount: number, fights: number) {
-  return grantStoryCurioModifierPayload(state, sourceId, { stat: 'openingGuard', amount }, { kind: 'fights', count: fights });
+export function grantStoryCurioOpeningGuard(state: StoryCurioTimedModifiers | undefined, sourceId: string, amount: number, fights: number, revive?: true) {
+  return grantStoryCurioModifierPayload(state, sourceId, { stat: 'openingGuard', amount, ...(revive && { revive }) }, { kind: 'fights', count: fights });
 }
 
 function grantStoryCurioModifierPayload(state: StoryCurioTimedModifiers | undefined, sourceId: string, payload: StoryCurioModifierPayload, duration: StoryCurioModifierDuration): StoryCurioTimedModifiers {
@@ -72,6 +72,15 @@ export function storyCurioModifierPercent(fight: StoryCurioFight | undefined, st
 }
 export function storyCurioOpeningGuardAmount(fight?: StoryCurioFight): number {
   return fight?.modifiers.reduce((sum, modifier) => sum + (modifier.stat === 'openingGuard' ? modifier.amount : 0), 0) ?? 0;
+}
+
+export function storyCurioOpeningGuardReviveSource(fight?: StoryCurioFight): string | undefined {
+  return fight?.modifiers.find(modifier => modifier.stat === 'openingGuard' && modifier.revive)?.sourceId;
+}
+
+export function consumeStoryCurioOpeningGuardRevive(state: StoryCurioTimedModifiers, sourceId: string): StoryCurioTimedModifiers {
+  const active = state.active.filter(modifier => modifier.sourceId !== sourceId || modifier.stat !== 'openingGuard' || !modifier.revive);
+  return active.length < state.active.length ? { ...state, active } : state;
 }
 
 export function scaleStoryCurioAmount(amount: number, percent: number): number {

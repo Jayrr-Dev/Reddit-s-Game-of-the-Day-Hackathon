@@ -11,6 +11,8 @@ const DEFAULT_SCENES: Record<StoryCurio['art'], string> = {
 };
 const EVENT_SCENES: Partial<Record<string, string>> = {
   'curio-a-porters-last-pack': 'Mountain Pass',
+  'plan-gilded-lowlands-the-granary-under-the-river': 'Old Aqueduct',
+  'curio-the-granary-under-the-river-bridge': 'River Bridge',
   'curio-wet-mortar-verdict': 'Cathedral Nave', 'curio-the-unfiled-footprint': 'Cathedral Nave',
   'rare-glacier-march-cargo-without-waking': 'Frozen Lake',
   'epic-glacier-march-the-thaw-below': 'Frozen Lake',
@@ -34,6 +36,8 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
   'uncommon-gilded-lowlands-sedge-under-glass': 'Marsh',
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
+  'plan-gilded-lowlands-the-granary-under-the-river': ['pushSlide'],
+  'curio-the-granary-under-the-river-bridge': ['bucketSplash', 'pushSlide'],
   'plan-dawnfire-basin-the-cistern-has-two-mouths': ['pushSlide'],
   'curio-the-cistern-has-two-mouths-sluice': ['bucketSplash', 'bluntImpact'],
   'plan-world-summit-the-seventh-breath': ['cervielSeal'],

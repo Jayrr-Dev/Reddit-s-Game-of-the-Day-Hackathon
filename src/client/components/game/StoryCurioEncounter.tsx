@@ -171,6 +171,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
         {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
         {timed && timedReadout && <> <em className={timedReadout.className}>+{timed.percent}{timed.stat === 'accuracy' || timed.stat === 'magicAccuracy' ? ' percentage points of ' : '% '}{timedReadout.label}</em>{timed.duration.kind === 'run' ? ' for this run' : timed.duration.count === 1 ? ' in the next fight' : ' for the next ' + timed.duration.count + ' fights'}.</>}
+        {result?.openingGuard?.revive && <> A lethal hit during the blessing <em className="encounter-readout-heal">revives you once at 50% HP</em> and ends it.</>}
         {result?.lethalRevive && <> <em className="encounter-readout-heal">Revive once at 50% HP</em> on a lethal hit this run.</>}
         {result?.blessed && <> You deal <em className="encounter-readout-damage">{SHRINE_DAMAGE_BONUS}% more damage</em>{blessedFights > 0 ? ' for '+blessedFights+' '+(blessedFights === 1 ? 'battle' : 'battles') : ''}.</>}
       </span>

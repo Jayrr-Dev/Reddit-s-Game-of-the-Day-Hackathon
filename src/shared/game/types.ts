@@ -143,6 +143,8 @@ export type Combatant = {
   sunclayGuardSpent?: true;
   /** Active for a Story Curio's one-use 50% lethal-hit blessing. */
   storyCurioRevive?: 'armed' | 'spent';
+  /** Source ID of a timed opening Guard bundle which ends if it revives you. */
+  storyCurioGuardReviveSource?: string;
   traits?: Traits;
   traitNodes?: TraitNodes;
   /** The villain's skill tree ranks (see skills.ts SKILL_EFFECTS). */

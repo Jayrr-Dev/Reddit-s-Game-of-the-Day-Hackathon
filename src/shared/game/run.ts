@@ -1,5 +1,5 @@
 import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from './conquestAreas.ts';
-import { finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, snapshotStoryCurioFight, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
+import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, snapshotStoryCurioFight, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { cardHasKeyword } from './imbue.ts';
 import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
@@ -117,7 +117,7 @@ export type DraftPick = 0 | 1 | 2;
 /** A Mile Marker waiting for the player to pick one of its drafted event ids. */
 type CurioDraftScene = { room: number; options: readonly string[] };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
-export type StoryCurioScene = { id: string; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; equipment?: string; goldWager?: { stake: number; gross: number }; openingGuard?: { amount: number; fights: number }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
+export type StoryCurioScene = { id: string; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; equipment?: string; goldWager?: { stake: number; gross: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
 
 export type RunPhase =
@@ -466,14 +466,19 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const first = battle.waves[area.wave]!;
   const previous = state.phase.kind === 'combat' && area.wave > 0 && state.area?.battle === area.battle && !area.separateBossWave ? state.phase.combat : undefined;
   const orderForFight = area.wave === 0 && battle.finish !== 'endless-boss' && state.curioDrawOrder?.length ? state.curioDrawOrder : undefined;
+  const storyCurioFight = (state.conquestVersion ?? 0) >= STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION &&
+    state.storyCurioModifiers?.active.length && battle.finish !== 'endless-boss'
+    ? previous?.player.storyCurioFight ?? snapshotStoryCurioFight(state.storyCurioModifiers) : undefined;
+  const guardReviveSource = previous ? previous.player.storyCurioRevive === 'armed' ? previous.player.storyCurioGuardReviveSource : undefined
+    : !equipmentValue(state.character.equipment, 'lastBreath') ? storyCurioOpeningGuardReviveSource(storyCurioFight) : undefined;
   const combat = startCombat({
     ...(orderForFight && { curioDrawOrder: orderForFight }),
     worldCursePreviousWave: previous,
+    ...(guardReviveSource && { storyCurioGuardReviveSource: guardReviveSource }),
     ...(battle.finish !== 'endless-boss' && state.storyCurioRevive &&
       ((state.phase.kind === 'combat' && previous) ? previous.player.storyCurioRevive === 'armed'
         : !equipmentValue(state.character.equipment, 'lastBreath')) && { storyCurioRevive: true as const }),
-    ...((state.conquestVersion ?? 0) >= STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION && state.storyCurioModifiers?.active.length
-      && battle.finish !== 'endless-boss' && { storyCurioFight: previous?.player.storyCurioFight ?? snapshotStoryCurioFight(state.storyCurioModifiers) }),
+    ...(storyCurioFight && { storyCurioFight }),
     hp: state.hp, maxHp: state.maxHp, deck: state.deck,
     legacyEnergyAccuracy: !state.currentEndlessEnergyAccuracy && (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,
     legacyInquisitor: (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
@@ -614,7 +619,11 @@ const settleCombat = (
   const area = state.area;
   const battle = area?.battles[area.battle];
   const outcome = combatOutcome(combat);
-  if (state.storyCurioRevive && combat.player.storyCurioRevive === 'spent') {
+  if (state.storyCurioModifiers && combat.player.storyCurioRevive === 'spent' && combat.player.storyCurioGuardReviveSource) {
+    const storyCurioModifiers = consumeStoryCurioOpeningGuardRevive(state.storyCurioModifiers, combat.player.storyCurioGuardReviveSource);
+    if (storyCurioModifiers !== state.storyCurioModifiers) state = { ...state, storyCurioModifiers };
+  }
+  if (state.storyCurioRevive && combat.player.storyCurioRevive === 'spent' && !combat.player.storyCurioGuardReviveSource) {
     const { storyCurioRevive: _spent, ...rest } = state;
     state = rest;
   }
@@ -1448,8 +1457,8 @@ export function storyCurioDrawOrderTargets(state: RunState, eventId: string, eff
 }
 
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
-  if (option.effect.kind === 'lethalRevive' &&
-      (state.storyCurioRevive || equipmentValue(state.character.equipment, 'lastBreath') ||
+  if ((option.effect.kind === 'lethalRevive' || option.effect.kind === 'openingGuard' && option.effect.revive) &&
+      (state.storyCurioRevive || storyCurioOpeningGuardReviveSource(snapshotStoryCurioFight(state.storyCurioModifiers)) || equipmentValue(state.character.equipment, 'lastBreath') ||
        combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.survive)) return false;
   const limits = storyCurioDeckWagerLimits(state, option);
   if (limits && limits.max < limits.min) return false;
@@ -1529,9 +1538,9 @@ export function resolveStoryCurio(
   const modified = effect.kind === 'timedModifier'
     ? grantRunStoryCurioModifier(state, storyCurio.id, effect.stat, effect.percent, effect.duration) : state;
   const timedModifier = effect.kind === 'timedModifier' && modified !== state ? effect : undefined;
-  const openingGuardLedger = effect.kind === 'openingGuard' ? grantStoryCurioOpeningGuard(state.storyCurioModifiers, storyCurio.id, effect.amount, effect.fights) : undefined;
+  const openingGuardLedger = effect.kind === 'openingGuard' ? grantStoryCurioOpeningGuard(state.storyCurioModifiers, storyCurio.id, effect.amount, effect.fights, effect.revive) : undefined;
   if (effect.kind === 'openingGuard' && (!openingGuardLedger || openingGuardLedger === state.storyCurioModifiers || !openingGuardLedger.grantedSources.includes(storyCurio.id))) return state;
-  const openingGuard = effect.kind === 'openingGuard' ? { amount: effect.amount, fights: effect.fights } : undefined;
+  const openingGuard = effect.kind === 'openingGuard' ? { amount: effect.amount, fights: effect.fights, ...(effect.revive && { revive: effect.revive }) } : undefined;
   const rewardCard = effect.kind === 'revealedCard' ? offeredCard : effect.kind === 'card' ? effect.card : effect.kind === 'utilityCard'
     ? pickStoryCurioCardRewards(
       stopSeed(state.dailyKey, 'story-curio-utility-v52:' + state.attempt + ':' + storyCurio.id + ':' + choice, state.stop),
