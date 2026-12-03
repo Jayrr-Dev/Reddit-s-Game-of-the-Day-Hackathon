@@ -18,6 +18,8 @@ import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
 import { redisKeys } from '../core/redisKeys';
 import { discardPlayerItem, getItems, offerApple, recordAppleFinds, spendPlayerItem } from '../core/playerItems';
+import { curioAlbumActionDigest } from '../core/playerCurioAlbum';
+import { readCurioAlbumTransferAnchors, verifyCurioAlbumTransferLog } from '../../shared/game/storyCurioAlbumTransfer';
 import { closeHexBoxRun, hexBoxActionDigest, payHexBox } from '../core/playerHexBox';
 import { hexBoxLogAllowed, isHexBoxApproval, pendingHexSeal } from '../../shared/game/hexBox';
 import { shinigamiAppleReceipt } from '../../shared/game/shinigami';
@@ -329,6 +331,9 @@ async function verifyProgress(day: string, body: FinishRunRequest, userId: strin
   const hexBoxApproval = saved && typeof saved === 'object' && 'hexBoxApproval' in saved && isHexBoxApproval(saved.hexBoxApproval)
     ? saved.hexBoxApproval : undefined;
   if (!hexBoxLogAllowed(body.actions, hexBoxApproval, hexBoxActionDigest, ending)) return null;
+  const storedAlbumTransfers = saved && typeof saved === 'object' && 'curioAlbumTransfers' in saved ? saved.curioAlbumTransfers : undefined;
+  const albumAnchors = readCurioAlbumTransferAnchors(storedAlbumTransfers);
+  if (!albumAnchors || !verifyCurioAlbumTransferLog(body.actions, albumAnchors, curioAlbumActionDigest, ending)) return null;
   const wins = typeof saved === 'number' ? saved :
     saved && typeof saved === 'object' && 'wins' in saved && typeof saved.wins === 'number' ? saved.wins : 0;
   const shopRings = saved && typeof saved === 'object' && 'shopRings' in saved ? shopRingIds(saved.shopRings) : [];
@@ -422,8 +427,8 @@ api.post('/run/finish', async (c) => {
     const score = computeScore(finalState.stats);
     const username = await reddit.getCurrentUsername();
     if (!userId || !username) return jsonError(c, 401, 'Log in to save scores');
-    if (body.runId && !verified.testVisit && !await closeHexBoxRun(userId, dailyKey, body.runId, finalState.sealedHexCard))
-      return jsonError(c, 400, 'The run has a pending Hex Box seal. Resume and include the sealed card before finishing.');
+    if (body.runId && !verified.testVisit && !await closeHexBoxRun(userId, dailyKey, body.runId, finalState.sealedHexCard, body.actions))
+      return jsonError(c, 400, 'The run has a pending card commitment. Resume the accepted action before finishing.');
     if (body.runId && finalState.goldVictories.some(win => win.encounter === 'champion'))
       await recordShopBossClear(userId, body.runId);
 

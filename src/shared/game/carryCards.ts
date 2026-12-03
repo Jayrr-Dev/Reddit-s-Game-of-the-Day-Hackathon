@@ -20,7 +20,7 @@ export const albumCopyLimit = (cardId: CardId) => isUniqueCard(cardId) ? 1 : 2;
 export const ALBUM_SLOTS = 4;
 export const MAX_CARRY_CARDS = BASE_CARRY_CAPACITY + MAX_CAPACITY_TIER;
 export const IMBUE_CARDS = ALL_CARD_IDS.filter(id => getCard(id).type === 'imbue' && isCardInPlay(id) && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
-export type CarryCard = { id: string; cardId: CardId; source: 'shop' | 'ferryman' | 'pandora' | 'test' | 'grant' | 'hex-box'; pricePaid?: number; spent?: string; discarded?: true; sealed?: true };
+export type CarryCard = { id: string; cardId: CardId; source: 'shop' | 'ferryman' | 'pandora' | 'test' | 'grant' | 'hex-box' | 'curio'; pricePaid?: number; spent?: string; discarded?: true; sealed?: true };
 export type CarryCards = Partial<Record<string, CarryCard>>;
 
 const TEST_CARDS = ['keenEdge', 'emberRune', 'wardingBolt', 'ruin'] as const satisfies readonly CardId[];
@@ -48,7 +48,7 @@ export function grantAdminAlbumCards(owned: CarryCards, visit?: CarryCards): Car
 }
 
 export function carrySourceLabel(source: CarryCard['source']): string {
-  return source === 'hex-box' ? 'Hex Box' : source === 'shop' ? 'Shop' : source === 'test' ? 'Admin test' : source === 'pandora' ? 'Pandora' : source === 'grant' ? 'Album' : 'From Hell';
+  return source === 'hex-box' ? 'Hex Box' : source === 'shop' ? 'Shop' : source === 'test' ? 'Admin test' : source === 'pandora' ? 'Pandora' : source === 'curio' ? 'Curio' : source === 'grant' ? 'Album' : 'From Hell';
 }
 
 export const isShopStockKey = (value: unknown): value is string => typeof value === 'string' &&
@@ -67,9 +67,12 @@ export const shopCardReceipt = (stock: string, practice = false): string => (pra
 const isTestShopReceipt = (id: string) => id.startsWith('test-shop:') && isShopStockKey(id.slice('test-shop:'.length));
 export const isTestCarryCardId = (id: string): boolean => /^test:[0-3]$/.test(id) || isTestShopReceipt(id) || isPandoraCarryId(id, 'test-pandora');
 
+export const isCurioCarryCardId = (value: unknown): value is string => typeof value === 'string' &&
+  /^curio-album:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}:[a-z0-9-]{1,96}$/.test(value);
+
 export const isCarryCardId = (value: unknown): value is string => typeof value === 'string' &&
   ((value.startsWith('shop:') && isShopStockKey(value.slice(5))) || /^(?:hell|boss-recovery|hex-box):[a-f0-9-]{36}$/.test(value) ||
-    isTestCarryCardId(value) || isPandoraCarryId(value, 'pandora') || (value.startsWith('grant:') && isCardId(value.slice(6))));
+    isTestCarryCardId(value) || isCurioCarryCardId(value) || isPandoraCarryId(value, 'pandora') || (value.startsWith('grant:') && isCardId(value.slice(6))));
 
 /** Validate the selected inventory receipts, not client-supplied catalog IDs. */
 export const isCarrySelection = (value: unknown): value is string[] => Array.isArray(value) &&
@@ -115,13 +118,14 @@ export function readCarryCards(value: unknown, onUnread?: (id: string, row: unkn
   const cards: CarryCards = {};
   for (const [id, row] of Object.entries(value)) {
     if (!isCarryCardId(id) || !row || typeof row !== 'object' || !isCardId(row.cardId) ||
-      (row.source !== 'shop' && row.source !== 'ferryman' && row.source !== 'pandora' && row.source !== 'test' && row.source !== 'grant' && row.source !== 'hex-box') ||
+      (row.source !== 'shop' && row.source !== 'ferryman' && row.source !== 'pandora' && row.source !== 'test' && row.source !== 'grant' && row.source !== 'hex-box' && row.source !== 'curio') ||
       (row.source === 'shop' && !id.startsWith('shop:') && !isTestShopReceipt(id)) ||
       (row.source === 'ferryman' && !id.startsWith('hell:') && !id.startsWith('boss-recovery:')) ||
       (row.source === 'pandora' && !isPandoraCarryId(id, 'pandora')) ||
       (row.source === 'hex-box' && (!id.startsWith('hex-box:') || (row.sealed !== undefined && row.sealed !== true))) ||
       (row.source !== 'hex-box' && (id.startsWith('hex-box:') || row.sealed !== undefined)) ||
       (row.source === 'grant' && id !== 'grant:' + row.cardId) ||
+      ((row.source === 'curio') !== isCurioCarryCardId(id)) ||
       (row.source === 'test' && (!isTestCarryCardId(id) || (id.startsWith('test:') && row.cardId !== TEST_CARDS[Number(id.slice(5))]))) ||
       (row.spent !== undefined && (typeof row.spent !== 'string' || !/^[a-f0-9-]{36}$/.test(row.spent))) ||
       (row.discarded !== undefined && row.discarded !== true && row.discarded !== false)) {

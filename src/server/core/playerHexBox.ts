@@ -7,6 +7,8 @@ import { readShopWallet } from '../../shared/game/ringShop';
 import type { RunAction } from '../../shared/game/run';
 import { getItems } from './playerItems';
 import { redisKeys } from './redisKeys';
+import { curioAlbumActionDigest } from './playerCurioAlbum';
+import { readCurioAlbumTransferAnchors, verifyCurioAlbumTransferLog } from '../../shared/game/storyCurioAlbumTransfer';
 
 export const hexBoxActionDigest = (actions: readonly RunAction[]) =>
   createHash('sha256').update(JSON.stringify(actions)).digest('hex');
@@ -51,7 +53,7 @@ export async function payHexBox(userId: string, day: string, runId: string, card
   throw new Error('Could not seal your card. Please try again.');
 }
 
-export async function closeHexBoxRun(userId: string, day: string, runId: string, cardId?: CardId) {
+export async function closeHexBoxRun(userId: string, day: string, runId: string, cardId?: CardId, actions?: readonly RunAction[]) {
   const key = redisKeys.ringPurchases(userId);
   const baseline = redisKeys.runBaseline(userId, day, runId);
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -62,6 +64,10 @@ export async function closeHexBoxRun(userId: string, day: string, runId: string,
       const raw = await redis.get(baseline);
       const saved: unknown = raw ? JSON.parse(raw) : undefined;
       if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return true;
+      if ('curioAlbumTransfers' in saved) {
+        const anchors = readCurioAlbumTransferAnchors(saved.curioAlbumTransfers);
+        if (!anchors || !actions || !verifyCurioAlbumTransferLog(actions, anchors, curioAlbumActionDigest, true)) return false;
+      }
       if ('hexBoxRunClosed' in saved) return true;
       if ('hexBoxApproval' in saved && !cardId) return false;
       const next = cardId ? releaseHexCard(readShopWallet(await redis.get(key)), runId, cardId) : undefined;
