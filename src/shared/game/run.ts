@@ -98,7 +98,7 @@ import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts'
 import { deckWithout, runUsesSpent } from './uses.ts';
 import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
-import type { StoryCurioRelicId } from './storyCurioRelics.ts';
+import { STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
 import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from './mapVisits.ts';
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
@@ -198,6 +198,7 @@ export type RunState = {
   shrineBlessedFights?: number;
   storyCurioModifiers?: StoryCurioTimedModifiers;
   storyCurioRelics?: readonly StoryCurioRelicId[];
+  falseNorthAtVictoryCount?: number;
   storyCurioRevive?: true;
   /** This civic receipt is run-only; a successful redemption cannot mint another. */
   pellaReceipt?: 'held' | 'spent';
@@ -778,6 +779,12 @@ const settleCombat = (
   const bossLoot = (state.conquestVersion ?? 0) >= 5 ? rollBossEquipment(battle,
     stopSeed(state.dailyKey, 'boss-gear:' + state.attempt + ':' + area?.site.name + ':' + area?.battle, state.stop), character.inventory, combat.equipmentCounters?.bossDropPenalty, pandoraTrade(state.pandoraEffect).bossDropPoints) : undefined;
   const curseRules = combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []));
+  const falseNorthActive = state.falseNorthAtVictoryCount !== undefined &&
+    state.goldVictories.length >= state.falseNorthAtVictoryCount + STORY_CURIO_RELICS.falseNorth.wakeAfterVictories;
+  // Freeze effective artifact math on each receipt; three subsequently logged wins stay untouched.
+  const artifactGoldPercent = falseNorthActive
+    ? ((spoils.battleGoldPercent ?? 0) + 100) * STORY_CURIO_RELICS.falseNorth.battleGoldMultiplier - 100
+    : spoils.battleGoldPercent;
   const worldCurseGoldPercent = combineWorldCurseRules(state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.battleGoldPercent;
   const canReroll = classSpoils && storyPreview && !bossCardRarity && !aftermath;
   const hasRegionReroll = !!curseRules?.regionReroll && !state.worldCurseRerollRegions?.includes(regionIndexOf(state.stop));
@@ -801,7 +808,7 @@ const settleCombat = (
     goldVictories: [...state.goldVictories, { stop: state.stop, encounter: source, ...(area && { battle: area.battle }),
       ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }),
       ...(campaignXp !== undefined && { xp: campaignXp }), ...(bossGoldPenalty && { bossGoldPenalty }),
-      ...(spoils.battleGoldPercent && { artifactGoldPercent: spoils.battleGoldPercent }),
+      ...(artifactGoldPercent && { artifactGoldPercent }),
       ...(worldCurseGoldPercent && { worldCurseGoldPercent }) }],
     phase: isFinale && !bossCardRarity ? { kind: 'sealing', source: 'champion', ...(bossLoot && { bossLoot: bossLoot.id }) }
       : { kind: 'reward', offers: rewardOffers,
@@ -1702,7 +1709,8 @@ export function resolveStoryCurio(
     ...(curioRewardClass && { rewardStarter: curioRewardClass }),
     ...(curioEquipment && { character: { ...state.character, inventory: [...state.character.inventory, curioEquipment] } }),
     ...(rewardCard && { deck: [...(destruction?.deck ?? state.deck), rewardCard] }),
-    ...(effect.kind === 'runRelic' && { storyCurioRelics: [...(state.storyCurioRelics ?? []), effect.relic] }),
+    ...(effect.kind === 'runRelic' && { storyCurioRelics: [...(state.storyCurioRelics ?? []), effect.relic],
+      ...(effect.relic === 'falseNorth' && { falseNorthAtVictoryCount: state.goldVictories.length }) }),
     ...(worldItem && { storyCurioWorldItems: [...(state.storyCurioWorldItems ?? []), { eventId: storyCurio.id, ...worldItem }] }),
     ...(timedModifier && modified.storyCurioModifiers && { storyCurioModifiers: modified.storyCurioModifiers }),
     ...(effect.kind === 'lethalRevive' && { storyCurioRevive: true as const }),

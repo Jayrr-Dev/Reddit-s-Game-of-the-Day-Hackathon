@@ -15,6 +15,7 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
   'plan-gilded-lowlands-the-debt-beneath-the-toll': 'River Bridge',
   'plan-gilded-lowlands-the-granary-under-the-river': 'Old Aqueduct',
   'curio-the-granary-under-the-river-bridge': 'River Bridge',
+  'curio-the-star-heaven-miscounted-exposure': 'Starfall Plateau',
   'curio-root-that-drinks-names-cistern': 'Marsh',
   'rare-dominion-escarpment-the-one-honest-lever': 'Mines',
   'rare-dominion-escarpment-the-cold-slag-lottery': 'Dwarf Forge Hall',
@@ -45,6 +46,8 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'plan-dominion-escarpment-faultline-crown': ['cervielSeal', 'wellCoin', 'bluntImpact'],
   'plan-dawnfire-basin-the-pyre-that-refused-dawn': ['magicFire', 'remove', 'fireCrashA'],
+  'plan-astral-highlands-the-star-heaven-miscounted': ['cervielCrack'],
+  'curio-the-star-heaven-miscounted-exposure': ['cervielSeal', 'remove'],
   'plan-global-the-black-auction': ['wellCoin', 'cervielSeal', 'remove'],
   'curio-trade-a-few-words': [undefined, 'remove'], 'curio-a-deck-for-the-defendant': ['remove'],
   'plan-astral-highlands-under-the-falling-star': ['meteorExplosion', 'magicArcaneHit', 'remove'],
