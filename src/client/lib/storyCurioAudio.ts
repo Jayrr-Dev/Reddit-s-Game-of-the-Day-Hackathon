@@ -7,7 +7,7 @@ import { useLocalAreaAudio } from './mapAudio';
 const DEFAULT_SCENES: Record<StoryCurio['art'], string> = {
   snow: 'Snowfield', forest: 'Deep Forest', highlands: 'Volcanic Pass', roadside: 'Wayside Road',
   starfall: 'Starfall Plateau', summit: 'Mountain Pass', cathedral: 'Cathedral Nave',
-  ruins: 'Ancient Ruins', dunes: 'Dune Sea',
+  ruins: 'Ancient Ruins', dunes: 'Dune Sea', bridge: 'River Bridge',
 };
 const EVENT_SCENES: Partial<Record<string, string>> = {
   'curio-trade-a-few-words': 'Marsh', 'curio-a-deck-for-the-defendant': 'Cathedral Nave',
@@ -45,7 +45,7 @@ const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
   'plan-global-the-black-auction': ['wellCoin', 'cervielSeal', 'remove'],
   'curio-trade-a-few-words': [undefined, 'remove'], 'curio-a-deck-for-the-defendant': ['remove'],
   'plan-astral-highlands-under-the-falling-star': ['meteorExplosion', 'magicArcaneHit', 'remove'],
-  'plan-gilded-lowlands-the-debt-beneath-the-toll': ['shopBuy', 'hex', 'remove'],
+  'plan-gilded-lowlands-the-debt-beneath-the-toll': ['wellCoin', 'cervielSeal', 'remove'],
   'plan-gilded-lowlands-the-granary-under-the-river': ['pushSlide'],
   'curio-the-granary-under-the-river-bridge': ['bucketSplash', 'pushSlide'],
   'plan-dawnfire-basin-the-cistern-has-two-mouths': ['pushSlide'],

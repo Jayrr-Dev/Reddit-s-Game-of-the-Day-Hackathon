@@ -9,7 +9,7 @@ export const DEBT_BENEATH_TOLL_CURIO = {
   region: 'Gilded Lowlands',
   siteName: 'Late Toll Bridge',
   approach: { map: 'Old Aqueduct', regionStep: 2 },
-  art: 'roadside',
+  art: 'bridge',
   since: STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION,
   description: 'A path under the last aqueduct arch leads to a toll bridge. Someone paid for the next traveler. Someone wrote it down.',
   speaker: { name: 'Pella Reed', opening: "I'm from the Reedbank mills. We count flour by the sack. The tollman counted the same child twice." },

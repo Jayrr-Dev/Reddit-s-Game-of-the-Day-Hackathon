@@ -57,7 +57,7 @@ import type { WorldCurseType } from './worldCurses.ts';
 import type { EventRarity } from './eventRarity.ts';
 import type { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 
-type CurioArt = 'snow' | 'forest' | 'highlands' | 'roadside' | 'starfall' | 'summit' | 'cathedral' | 'ruins' | 'dunes';
+type CurioArt = 'snow' | 'forest' | 'highlands' | 'roadside' | 'starfall' | 'summit' | 'cathedral' | 'ruins' | 'dunes' | 'bridge';
 import type { FixedCurioEquipment } from './storyCurioEquipment.ts';
 
 export type CurioCost = { kind: 'gold'; amount: number } | { kind: 'hp'; amount: number; lethal?: true };

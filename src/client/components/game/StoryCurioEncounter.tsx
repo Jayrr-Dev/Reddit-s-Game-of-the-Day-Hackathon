@@ -16,6 +16,7 @@ import snow from '../../assets/terrain/snowfield.webp';
 import forest from '../../assets/terrain/elven-forest.webp';
 import highlands from '../../assets/terrain/volcanic-pass.webp';
 import roadside from '../../assets/terrain/wayside-road.webp';
+import bridge from '../../assets/terrain/river-bridge.webp';
 import starfall from '../../assets/terrain/starfall-plateau.webp';
 import summit from '../../assets/terrain/mountain-pass.webp';
 import cathedral from '../../assets/terrain/cathedral-nave.webp';
@@ -57,13 +58,13 @@ const TIMED_REWARD_READOUT = {
   healingReceived: { kind: 'healing', label: 'healing received', className: 'encounter-readout-heal' },
 } satisfies Record<NonNullable<NonNullable<StoryCurioScene['result']>['timedModifier']>['stat'], { kind: EventGain['kind'] | null; label: string; className: string }>;
 
-const terrainArt: Record<StoryCurio['art'], string> = { snow, forest, highlands, roadside, starfall, summit, cathedral, ruins, dunes };
+const terrainArt: Record<StoryCurio['art'], string> = { snow, forest, highlands, roadside, starfall, summit, cathedral, ruins, dunes, bridge };
 const CURIO_DEPARTURE: Record<StoryCurio['art'], string> = {
   snow: 'Follow your tracks back.', forest: 'Slip back beneath the trees.',
   highlands: 'Leave the heat behind.', roadside: 'Take the road again.',
   starfall: 'Follow the starlight back.', summit: 'Turn back into the wind.',
   cathedral: 'Leave the echoes behind.', ruins: 'Step out of the rubble.',
-  dunes: 'Walk on before the wind rises.',
+  dunes: 'Walk on before the wind rises.', bridge: 'Leave the toll bell behind.',
 };
 type Choice = Extract<RunAction, { type: 'storyCurioChoice' }>['choice'];
 
