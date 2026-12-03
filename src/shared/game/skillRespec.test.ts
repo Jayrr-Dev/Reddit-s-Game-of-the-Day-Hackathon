@@ -13,7 +13,7 @@ const build: PlayerBuild = {
   character: [{ type: 'setTraitNode', trait: 'vigor', node: 1, owned: true }, { type: 'buySkill', pick }, { type: 'saveTraits' }],
 };
 
-test('respec costs exactly one Tome and refunds only Skills', () => {
+void test('respec costs exactly one Tome and refunds only Skills', () => {
   const result = respecBuildSkills(build, { [RESPEC_ITEM]: 2 }, owner);
   assert.equal(result.status, 'respec');
   if (result.status !== 'respec') return;
@@ -25,12 +25,12 @@ test('respec costs exactly one Tome and refunds only Skills', () => {
   assert.equal(allowsSkillEdits(result.build, build), false);
 });
 
-test('no Tome is used for zero skills; no skill changes are returned without a Tome', () => {
+void test('no Tome is used for zero skills; no skill changes are returned without a Tome', () => {
   assert.deepEqual(respecBuildSkills(build, { [RESPEC_ITEM]: 2 }, { skillPicks: [] }), { status: 'empty' });
   assert.deepEqual(respecBuildSkills(build, {}, owner), { status: 'unaffordable' });
 });
 
-test('ordinary profile saves keep prior skills and may only append purchases', () => {
+void test('ordinary profile saves keep prior skills and may only append purchases', () => {
   const blank = defaultBuild();
   assert.equal(allowsSkillEdits(blank, build), true);
   assert.equal(allowsSkillEdits(build, blank), false);

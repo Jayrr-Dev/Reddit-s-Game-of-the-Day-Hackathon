@@ -18,7 +18,7 @@ const stop = { heroIds: ['archangelMikhael' as const], site, kind: 'champion' as
 const finalArea: RunState = { ...fresh, stop: CAMPAIGN_LENGTH * STOPS_PER_REGION, phase,
   area: { site, stop, battles: [], battle: 0, wave: 0 } };
 
-test('Remember Me is final-area-only, rejects missing Iron Rings, and upgrades rather than duplicates', () => {
+void test('Remember Me is final-area-only, rejects missing Iron Rings, and upgrades rather than duplicates', () => {
   const remember = { type: 'mindStoneChoice', choice: 'remember' } as const;
   assert.ok(isRunAction(remember));
   assert.equal(isRunAction({ ...remember, choice: 'claim' }), false);
@@ -46,7 +46,7 @@ test('Remember Me is final-area-only, rejects missing Iron Rings, and upgrades r
   assert.equal(runReducer(stowed, remember).character.equipment.rings[0], null);
 });
 
-test('the unlocked ring replaces Iron in future profiles with its original appearance and applies its stats once', () => {
+void test('the unlocked ring replaces Iron in future profiles with its original appearance and applies its stats once', () => {
   const veteran = createRun('earned', undefined, 0, 0, [AZRAELS_REMEMBRANCE], undefined, 1, undefined, false, GLACIER_MATCH_GIRL_CONQUEST_VERSION);
   const { character } = veteran;
   const ring = equipmentItem(AZRAELS_REMEMBRANCE);
@@ -64,7 +64,7 @@ test('the unlocked ring replaces Iron in future profiles with its original appea
   assert.equal(healingAmount(100, bare), 100);
 });
 
-test('new runs first find The Little Match Girl only in Glacier March; legacy rolls stay global', () => {
+void test('new runs first find The Little Match Girl only in Glacier March; legacy rolls stay global', () => {
   const tries = Array.from({ length: 256 }, (_, n) => hashSeed('match-girl-' + n));
   const canDraw = (regionName: string, version: 45 | 46) => tries.some(seed =>
     drawCurioEvent({ site, regionName, version, weightedRarity: true }, [], seed, true)?.id === MATCH_GIRL_ID);

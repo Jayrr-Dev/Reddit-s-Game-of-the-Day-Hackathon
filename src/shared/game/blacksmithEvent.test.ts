@@ -11,7 +11,7 @@ const atForge = (gold = 200): RunState => ({
   phase: { kind: 'sin-curio', sin: 'sloth', offers: stock, explored: 1, blacksmith: { sloth: false } },
 });
 
-test('buying an Imbue uses one choice and cannot charge twice', () => {
+void test('buying an Imbue uses one choice and cannot charge twice', () => {
   const visit = atForge();
   const buy = { type: 'sinCurioBuy', index: 0 } as const;
   assert.equal(runReducer(visit, buy), visit);
@@ -23,7 +23,7 @@ test('buying an Imbue uses one choice and cannot charge twice', () => {
   assert.equal(runReducer(bought, { type: 'sinCurioBuy', index: 1 }), bought);
 });
 
-test('a valid forge drop rolls one deterministic compatible Imbue with no refund or reroll', () => {
+void test('a valid forge drop rolls one deterministic compatible Imbue with no refund or reroll', () => {
   const visit = atForge();
   const choose = { type: 'blacksmithPath', path: 'forge' } as const;
   const broke = atForge(BLACKSMITH_BOX_PRICE - 1);
@@ -42,7 +42,7 @@ test('a valid forge drop rolls one deterministic compatible Imbue with no refund
   assert.equal(runReducer(forged, action), forged);
 });
 
-test('Chaos Smith requires 150 Gold and charges only on a successful forge', () => {
+void test('Chaos Smith requires 150 Gold and charges only on a successful forge', () => {
   const choose = { type: 'blacksmithPath', path: 'forge', currentPrice: true } as const;
   const short = atForge(149);
   assert.equal(runReducer(short, choose), short);
@@ -56,7 +56,7 @@ test('Chaos Smith requires 150 Gold and charges only on a successful forge', () 
   assert.equal(isRunAction(choose), true);
 });
 
-test('the forge stocks six real shelf entries for every seed and leaves the legacy stock layout intact', () => {
+void test('the forge stocks six real shelf entries for every seed and leaves the legacy stock layout intact', () => {
   for (let seed = 0; seed < 100; seed++) {
     const latest = rollBlacksmithStock(seed);
     const shelf = latest.filter(offer => offer.kind === 'card' && !offer.mystery);
@@ -68,7 +68,7 @@ test('the forge stocks six real shelf entries for every seed and leaves the lega
   }
 });
 
-test("forge validation allows later deck copies without expanding buy slots", () => {
+void test("forge validation allows later deck copies without expanding buy slots", () => {
   assert.equal(isRunAction({ type: "blacksmithForge", index: 19 }), true);
   assert.equal(isRunAction({ type: "blacksmithForge", index: -1 }), false);
   assert.equal(isRunAction({ type: "sinCurioBuy", index: 19 }), false);
