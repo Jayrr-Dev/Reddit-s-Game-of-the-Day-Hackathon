@@ -82,7 +82,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const timed = result?.timedModifier;
   const timedReadout = timed && TIMED_REWARD_READOUT[timed.stat];
   const act = (choice: Choice) => onAction({ type: 'storyCurioChoice', choice });
-  return <EncounterScene title={event.title} kicker={event.rarity} fullBleed plainHeading choiceLayout="stack"
+  return <EncounterScene title={event.title} kicker={event.rarity} fullBleed plainHeading choiceLayout="stack" uiPosition={event.uiPosition}
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">

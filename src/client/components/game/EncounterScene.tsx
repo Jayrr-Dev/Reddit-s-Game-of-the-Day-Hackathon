@@ -11,11 +11,11 @@ import { ProgressiveImg } from '../ui/ProgressiveImage';
 import './encounterScene.css';
 import './encounterCenteredChoices.css';
 
-export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, description, narration, result, children, fullBleed = false, choiceLayout, centerChoices = false, plainHeading = false }: {
-  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; centerChoices?: boolean; plainHeading?: boolean;
+export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, description, narration, result, children, fullBleed = false, choiceLayout, centerChoices = false, plainHeading = false, uiPosition }: {
+  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; centerChoices?: boolean; plainHeading?: boolean; uiPosition?: 'left' | 'center' | 'right' | undefined;
 }) {
   const titleId = useId();
-  return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} data-card-offer={offerCard ? '' : undefined} data-plain-heading={plainHeading || undefined} aria-labelledby={titleId}>
+  return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} data-ui-position={uiPosition} data-card-offer={offerCard ? '' : undefined} data-plain-heading={plainHeading || undefined} aria-labelledby={titleId}>
     <div className="encounter-illustration">{art}</div>
     <div className="encounter-side">
       <div className="encounter-copy">
