@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { playShopCoinDrop } from '../../lib/gameAudio';
-import { MORAL_CURIOS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { REGIONAL_SLATE_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { createRun, canChooseStoryCurio, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL, type StoryCurio } from '../../../shared/game/storyCurios';
 import { SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
@@ -14,7 +14,8 @@ import cathedral from '../../assets/terrain/cathedral-nave.webp';
 import ruins from '../../assets/terrain/ancient-ruins.webp';
 import dunes from '../../assets/terrain/dune-sea.webp';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
-import { EventSealSound } from './EventGainOverlay';
+import { EventCurseSeal, EventGainOverlay } from './EventGainOverlay';
+import { playStoryCurioActionCue, useStoryCurioAudio } from '../../lib/storyCurioAudio';
 import { GoldAmount } from './GoldAmount';
 import { CardView } from './CardView';
 import { worldCurseFor } from '../../../shared/game/worldCurses';
@@ -36,7 +37,7 @@ type Choice = Extract<RunAction, { type: 'storyCurioChoice' }>['choice'];
 /** Dev sees the same presentation and real reducer, but never touches a saved run. */
 export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => void }) {
   const [run, setRun] = useState<RunState>(() => {
-    const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, MORAL_CURIOS_CONQUEST_VERSION);
+    const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, REGIONAL_SLATE_CONQUEST_VERSION);
     return { ...base, hp: Math.ceil(base.hp * .55), storyCurioGold: 100, phase: { kind: 'area-camp', explored: 1, storyCurio: { id } } };
   });
   if (run.phase.kind !== 'area-camp' || !run.phase.storyCurio) return null;
@@ -57,6 +58,13 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     if (gained) playShopCoinDrop();
   }, [goldGained]);
   const event = storyCurioFor(scene.id);
+  useStoryCurioAudio(event);
+  const playedResult = useRef<typeof result | null>(null);
+  useEffect(() => {
+    if (!result || playedResult.current === result) return;
+    playedResult.current = result;
+    playStoryCurioActionCue(scene.id, result.choice);
+  }, [result, scene.id]);
   if (!event) return null;
   const choices = storyCurioChoices(event, run.conquestVersion ?? 0);
   const curse = worldCurseFor(result?.curse);
@@ -75,21 +83,20 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       </span>
     </p>}
     result={curse && <div className="story-curio-reveal shinigami-curse-reveal">
-      <EventSealSound key={curse.id} kind="curse"/>
-      <WorldSeal curse={curse}/><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
+      <EventCurseSeal key={curse.id} family={curse.family}><WorldSeal curse={curse}/></EventCurseSeal><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
     </div>}>
-    {result && result.hp > 0 && <EventSealSound kind="heal"/>}
-    {result && result.hp < 0 && !curse && <EventSealSound kind="hurt"/>}
-    {result?.blessed && <EventSealSound kind="damage"/>}
     {result?.card && <div className="encounter-reward-card" role="group" aria-label="Card gained">
       <CardView cardId={result.card} size="offer" isPreview/>
     </div>}
     {result ? <EncounterChoice label="Continue" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> : <>
       {([0, 1, 2] as const).flatMap(index => {
         const option = choices[index];
-        return option ? [<EncounterChoice key={option.label} label={option.label} detail={storyCurioChoiceDetail(option)} disabled={!canChooseStoryCurio(run, option)} onClick={() => act(index)}/>] : [];
+        return option ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => act(index)}/>] : [];
       })}
       <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}
+    {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
+    {result && result.hp < 0 && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
+    {result?.blessed && <EventGainOverlay kind="damage" amount={SHRINE_DAMAGE_BONUS}/>}
   </EncounterScene>;
 }

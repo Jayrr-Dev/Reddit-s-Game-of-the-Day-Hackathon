@@ -48,3 +48,10 @@
   box-sizing: border-box; width: 100%; min-width: 0;
 }
 .shinigami-curse-reveal > div { min-width: 0; }
+
+/* Put the timed readout in the free space below Continue, never over the story copy. */
+.encounter-scene:has(.story-curio-narration) .encounter-gain-overlay {
+  position: relative; inset: auto; justify-self: center; inline-size: min(100%, 15rem);
+  block-size: clamp(6rem, 32vmin, 13.5rem);
+}
+.encounter-scene:has(.story-curio-narration) .encounter-gain-seal { width: clamp(6rem, 31vmin, 13rem); }

@@ -77,6 +77,8 @@ void test('the mill grants a seeded Famine curse exactly once, and exhausted poo
   assert.equal(runReducer(stolen, take), stolen);
   const exhausted = { ...run, storyCurioCurses: WORLD_CURSES.filter(curse => curse.family === 'Famine').map(curse => curse.id) };
   const event = storyCurioFor(id)!;
-  assert.equal(canChooseStoryCurio(exhausted, event.choices[1]), false);
+  const option = event.choices[1];
+  assert.ok(option);
+  assert.equal(canChooseStoryCurio(exhausted, option), false);
   assert.equal(runReducer(exhausted, take), exhausted);
 });

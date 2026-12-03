@@ -48,6 +48,7 @@ void test('all 100 choice branches apply only after commitment; Leave is free an
     assert.equal(sinCurioGold(left), 100);
     for (const i of [0, 1] as const) {
       const option = entry.choices[i];
+      assert.ok(option);
       assert.ok(canChooseStoryCurio(run, option), entry.title);
       const action = { type: 'storyCurioChoice', choice: i } as const;
       const next = runReducer(run, action);
