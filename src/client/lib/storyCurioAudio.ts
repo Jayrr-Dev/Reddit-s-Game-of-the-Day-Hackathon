@@ -1,0 +1,34 @@
+import type { StoryCurio } from '../../shared/game/storyCurios';
+import { playSound, type Sound } from './gameAudio';
+import { useLocalAreaAudio } from './mapAudio';
+
+const DEFAULT_SCENES: Record<StoryCurio['art'], string> = {
+  snow: 'Snowfield', forest: 'Deep Forest', highlands: 'Volcanic Pass', roadside: 'Wayside Road',
+  starfall: 'Starfall Plateau', summit: 'Mountain Pass', cathedral: 'Cathedral Nave',
+  ruins: 'Ancient Ruins', dunes: 'Dune Sea',
+};
+const EVENT_SCENES: Partial<Record<string, string>> = {
+  'curio-the-stone-brake': 'Mines', 'curio-bread-for-tomorrow': 'Old Aqueduct',
+  'curio-the-water-vein': 'Oasis', 'curio-the-porters-rest': 'Mountain Pass',
+  'curio-alms-below-the-gate': 'Cathedral Nave', 'curio-rain-at-the-petition-door': 'Monastery',
+  'curio-the-still-kiln': 'Dwarf Forge Hall', 'curio-the-folded-fleece': 'Starfall Plateau',
+};
+const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
+  'curio-the-stone-brake': ['forgeHammer', undefined],
+  'curio-bread-for-tomorrow': [undefined, 'cervielCrack'],
+  'curio-the-water-vein': ['bucketSplash', undefined],
+  'curio-rain-at-the-petition-door': [undefined, 'bucketSplash'],
+  'curio-alms-below-the-gate': ['wellCoin', undefined],
+};
+
+/** Scene-fit exploration score and bed use the existing independent volume sliders. */
+export function useStoryCurioAudio(event: StoryCurio | undefined) {
+  const map = event ? EVENT_SCENES[event.id] ?? DEFAULT_SCENES[event.art] : 'Wayside Road';
+  useLocalAreaAudio(map, event !== undefined);
+}
+
+/** Use existing recorded cues for distinct actions rather than generic impact on every click. */
+export function playStoryCurioActionCue(id: string, choice: number) {
+  const cue = ACTION_CUES[id]?.[choice];
+  if (cue) playSound(cue, 1, .42);
+}

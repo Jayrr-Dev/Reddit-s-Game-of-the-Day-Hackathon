@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { playSound, type Sound } from '../../lib/gameAudio';
 import { MagicCircle } from './fx/MagicCircle';
+import type { WorldCurseType } from '../../../shared/game/worldCurses';
 
 export type EventGain = { kind: 'heal' | 'damage' | 'hurt'; amount: number };
 type EventSealKind = EventGain['kind'] | 'curse';
@@ -27,6 +28,16 @@ export function EventSealSound({ kind }: { kind: EventSealKind }) {
 }
 
 const GAIN_DURATION_MS = 2800;
+const CURSE_CIRCLE_COLORS = { Conquest:'#ffc978', War:'#ff838d', Famine:'#cddd87', Death:'#cd9cf8' } satisfies Record<WorldCurseType, string>;
+
+/** Keep the earned seal readable; family light stays behind it, never over dialogue. */
+export function EventCurseSeal({ family, children }: { family: WorldCurseType; children: ReactNode }) {
+  useEventSealSound('curse');
+  return <span className="event-curse-seal" data-family={family}>
+    <span className="event-curse-seal-circle" aria-hidden="true"><MagicCircle complexity="small" seed={19} color={CURSE_CIRCLE_COLORS[family]} spinSpeed={.62}/></span>
+    {children}
+  </span>;
+}
 
 /** Event rewards stay still and readable before fading; combat feedback is separate. */
 export function EventGainOverlay({ kind, amount }: EventGain) {

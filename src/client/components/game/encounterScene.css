@@ -85,6 +85,8 @@
 }
 .encounter-options:is([data-choice-layout='stack'], :has(> .encounter-choice ~ .encounter-choice)) .encounter-choice-icon { width: 2rem; height: 2rem; }
 
+.event-curse-seal { position: relative; display: grid; place-items: center; isolation: isolate; flex: none; }
+.event-curse-seal-circle { position: absolute; inset: -16%; opacity: .57; z-index: -1; pointer-events: none; }
 .encounter-gain-overlay {
   --event-gain-seal: #a2fbb5;
   --event-gain-label: #66db89;
