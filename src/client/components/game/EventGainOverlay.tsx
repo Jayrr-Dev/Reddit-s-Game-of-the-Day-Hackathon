@@ -3,10 +3,12 @@ import { playSound, type Sound } from '../../lib/gameAudio';
 import { MagicCircle } from './fx/MagicCircle';
 import type { WorldCurseType } from '../../../shared/game/worldCurses';
 
-export type EventGain = { kind: 'heal' | 'damage' | 'hurt'; amount: number };
+export type EventGain = { kind: 'heal' | 'damage' | 'hurt' | 'guard' | 'healing'; amount: number };
 type EventSealKind = EventGain['kind'] | 'curse';
 const EVENT_SEAL_CUES = {
   heal: ['heal', 1, .82],
+  healing: ['heal', 1, .82],
+  guard: ['guardSet', 1, .82],
   damage: ['buffMajor', 1, .75],
   hurt: ['bluntImpact', 1, .7],
   curse: ['curse', .7, .6],
@@ -51,6 +53,6 @@ export function EventGainOverlay({ kind, amount }: EventGain) {
   return <div className="encounter-gain-overlay" data-gain={kind} role="status"
     style={{ '--event-gain-duration': GAIN_DURATION_MS + 'ms' } as CSSProperties}>
     <div className="encounter-gain-seal" aria-hidden="true"><MagicCircle complexity="large" seed={45} color="currentColor" spinSpeed={.82}/></div>
-    <strong className="encounter-gain-label">{kind === 'hurt' ? '−' : '+'}{amount}{kind === 'damage' ? '% Damage' : ' HP'}</strong>
+    <strong className="encounter-gain-label">{kind === 'hurt' ? '−' : '+'}{amount}{kind === 'damage' ? '% Damage' : kind === 'guard' ? '% Guard' : kind === 'healing' ? '% Healing' : ' HP'}</strong>
   </div>;
 }

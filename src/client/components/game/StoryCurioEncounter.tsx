@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { playShopCoinDrop } from '../../lib/gameAudio';
-import { NEXT_REGIONAL_CURIOS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { createRun, canChooseStoryCurio, runReducer, type RunAction, type RunState, type StoryCurioScene } from '../../../shared/game/run';
 import { storyCurioFor, storyCurioChoices, storyCurioChoiceDetail, STORY_CURIO_LEAVE_DETAIL, type StoryCurio } from '../../../shared/game/storyCurios';
 import { SHRINE_DAMAGE_BONUS } from '../../../shared/game/shrineBlessing';
@@ -14,7 +14,7 @@ import cathedral from '../../assets/terrain/cathedral-nave.webp';
 import ruins from '../../assets/terrain/ancient-ruins.webp';
 import dunes from '../../assets/terrain/dune-sea.webp';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
-import { EventCurseSeal, EventGainOverlay } from './EventGainOverlay';
+import { EventCurseSeal, EventGainOverlay, type EventGain } from './EventGainOverlay';
 import { playStoryCurioActionCue, useStoryCurioAudio } from '../../lib/storyCurioAudio';
 import { GoldAmount } from './GoldAmount';
 import { CardView } from './CardView';
@@ -23,6 +23,12 @@ import { WorldCurseEffects, WorldSeal } from './menu/WorldCurseShowcase';
 import './shinigamiEncounter.css';
 import './storyCurio.css';
 import { eventIllustration } from './menu/eventIllustrations';
+
+const TIMED_REWARD_READOUT = {
+  outgoingDamage: { kind: 'damage', label: 'damage', className: 'encounter-readout-damage' },
+  guardGained: { kind: 'guard', label: 'Guard gained', className: 'encounter-readout-guard' },
+  healingReceived: { kind: 'healing', label: 'healing received', className: 'encounter-readout-heal' },
+} satisfies Record<NonNullable<NonNullable<StoryCurioScene['result']>['timedModifier']>['stat'], { kind: EventGain['kind']; label: string; className: string }>;
 
 const terrainArt: Record<StoryCurio['art'], string> = { snow, forest, highlands, roadside, starfall, summit, cathedral, ruins, dunes };
 const CURIO_DEPARTURE: Record<StoryCurio['art'], string> = {
@@ -37,7 +43,7 @@ type Choice = Extract<RunAction, { type: 'storyCurioChoice' }>['choice'];
 /** Dev sees the same presentation and real reducer, but never touches a saved run. */
 export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => void }) {
   const [run, setRun] = useState<RunState>(() => {
-    const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, NEXT_REGIONAL_CURIOS_CONQUEST_VERSION);
+    const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION);
     return { ...base, hp: Math.ceil(base.hp * .55), storyCurioGold: 100, phase: { kind: 'area-camp', explored: 1, storyCurio: { id } } };
   });
   if (run.phase.kind !== 'area-camp' || !run.phase.storyCurio) return null;
@@ -69,6 +75,8 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const choices = storyCurioChoices(event, run.conquestVersion ?? 0);
   const curse = worldCurseFor(result?.curse);
   const blessedFights = run.shrineBlessedFights ?? 0;
+  const timed = result?.timedModifier;
+  const timedReadout = timed && TIMED_REWARD_READOUT[timed.stat];
   const act = (choice: Choice) => onAction({ type: 'storyCurioChoice', choice });
   return <EncounterScene title={event.title} kicker={event.rarity} fullBleed plainHeading choiceLayout="stack"
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]}
@@ -79,6 +87,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         {result && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
         {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
+        {timed && timedReadout && <> <em className={timedReadout.className}>+{timed.percent}% {timedReadout.label}</em>{timed.duration.kind === 'run' ? ' for this run' : timed.duration.count === 1 ? ' in the next fight' : ' for the next ' + timed.duration.count + ' fights'}.</>}
         {result?.blessed && <> You deal <em className="encounter-readout-damage">{SHRINE_DAMAGE_BONUS}% more damage</em>{blessedFights > 0 ? ' for '+blessedFights+' '+(blessedFights === 1 ? 'battle' : 'battles') : ''}.</>}
       </span>
     </p>}
@@ -97,6 +106,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     </>}
     {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
     {result && result.hp < 0 && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
+    {timed && timedReadout && <EventGainOverlay kind={timedReadout.kind} amount={timed.percent}/>}
     {result?.blessed && <EventGainOverlay kind="damage" amount={SHRINE_DAMAGE_BONUS}/>}
   </EncounterScene>;
 }

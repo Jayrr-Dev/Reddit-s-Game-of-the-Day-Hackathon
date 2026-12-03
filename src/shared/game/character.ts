@@ -1,3 +1,4 @@
+import { scaleStoryCurioAmount, storyCurioModifierPercent, type StoryCurioFight } from './storyCurioTimedModifiers.ts';
 import { bossPassiveTrade } from './bossEquipment.ts';
 import { AZRAELS_REMEMBRANCE, equipmentValue, STARTER_AMULET_NAME } from './equipmentCatalog.ts';
 import { shopAmuletBonus } from './amuletBonuses.ts';
@@ -786,7 +787,7 @@ export function healEffectBase(effect: { amount: number; percentMaxHp?: true }, 
 
 export function healingAmount(
   base: number,
-  owner?: { traits?: Traits; traitNodes?: TraitNodes; skillPicks?: readonly SkillPick[]; borrowedStats?: BorrowedStats; equipment?: Equipment }
+  owner?: { traits?: Traits; traitNodes?: TraitNodes; skillPicks?: readonly SkillPick[]; borrowedStats?: BorrowedStats; equipment?: Equipment; storyCurioFight?: StoryCurioFight }
 ) {
   // MENDER (skill tree) adds its percent on top of the traits' healing.
   const skillPercent = Math.round(healingSkillBonusOf(owner?.skillPicks) * 100);
@@ -794,7 +795,8 @@ export function healingAmount(
     ? characterBonuses(owner.traits, owner.equipment, owner.traitNodes).healingPercent
     : 0;
   const reduction = equipmentValue(owner?.equipment, 'healingReductionPercent');
-  return Math.floor(base * Math.max(0, 100 + traitPercent + skillPercent + (owner?.borrowedStats?.healingPercent ?? 0)) * Math.max(0, 100 - reduction) / 10_000);
+  const ordinary = base * Math.max(0, 100 + traitPercent + skillPercent + (owner?.borrowedStats?.healingPercent ?? 0)) * Math.max(0, 100 - reduction) / 10_000;
+  return Math.floor(scaleStoryCurioAmount(ordinary, storyCurioModifierPercent(owner?.storyCurioFight, 'healingReceived')));
 }
 
 /** Merge run-scoped adjustments on top of equipment and trait values. */

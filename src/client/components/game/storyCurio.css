@@ -31,6 +31,7 @@
 }
 .story-curio-narration em { color: #f9ce86; font-style: normal; font-weight: 800; }
 .story-curio-narration em.encounter-readout-heal { color: #8defa0; }
+.story-curio-narration em.encounter-readout-guard { color: #8fc7ff; }
 .story-curio-narration em:is(.text-hp, .encounter-readout-damage) { color: #ff8076; }
 @media (max-height: 720px), (max-width: 520px) {
   .encounter-scene[data-full-bleed]:has(.story-curio-narration) .encounter-side {

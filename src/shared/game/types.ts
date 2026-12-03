@@ -6,6 +6,7 @@ import type { Equipment, TraitNodes, Traits } from './character.ts';
 // ===================================================================
 
 import type { CardId } from './cards.ts';
+import type { StoryCurioFight } from './storyCurioTimedModifiers.ts';
 import type { HeroId } from './heroes.ts';
 import type { RngState } from './rng.ts';
 import type { SkillPick } from './skills.ts';
@@ -225,6 +226,8 @@ export type Combatant = {
   empowerTurns?: number;
   /** Outgoing affliction damage granted by active Lasting cards. */
   shrineDamagePercent?: number;
+  /** Stats captured when a version-gated Story fight entered. */
+  storyCurioFight?: StoryCurioFight;
   lastingAfflictionDamagePercent?: number;
   /** Enemy turns remaining for Enfeeble. */
   enfeebleTurns?: number;

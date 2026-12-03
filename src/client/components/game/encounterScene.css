@@ -40,6 +40,11 @@
 }
 .encounter-options > .encounter-cache-dialogue::before { content: none; }
 .encounter-readout-heal { color: #8defa0; }
+.encounter-readout-guard { color: #8fc7ff; }
+.encounter-gain-overlay[data-gain='guard'] {
+  --event-gain-seal: #acd4ff;
+  --event-gain-label: #6aaceb;
+}
 .encounter-readout-damage { color: #ff8076; }
 .encounter-choice {
   display: grid; gap: .27rem; width: 100%; min-inline-size: min(100%, var(--encounter-choice-min));

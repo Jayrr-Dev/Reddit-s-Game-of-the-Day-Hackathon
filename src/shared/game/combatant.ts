@@ -4,6 +4,7 @@
 // heroes are Combatants, so one set of rules covers both sides.
 // ===================================================================
 
+import { scaleStoryCurioAmount, storyCurioModifierPercent } from './storyCurioTimedModifiers.ts';
 import {
   AFTER_ACTION_DIVISOR,
   SHOCK_BURST_FACTOR,
@@ -336,7 +337,7 @@ export const afflictionDamage = (base: number, source?: Combatant, specificPerce
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
   );
-  return Math.floor((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100);
+  return Math.floor(scaleStoryCurioAmount((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100, storyCurioModifierPercent(source?.storyCurioFight, 'outgoingDamage')));
 };
 
 /**
@@ -370,7 +371,7 @@ export const buffedAttackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
-  return Math.max(0, Math.floor(withBuffs * boost * elementalDamageFactor(attacker, element)));
+  return Math.max(0, Math.floor(scaleStoryCurioAmount(withBuffs * boost * elementalDamageFactor(attacker, element), storyCurioModifierPercent(attacker.storyCurioFight, 'outgoingDamage'))));
 };
 
 export const attackDamage = (
@@ -388,7 +389,7 @@ export const attackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
-  const scaled = withWrath * factor * elementalDamageFactor(attacker, element) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100);
+  const scaled = scaleStoryCurioAmount(withWrath * factor * elementalDamageFactor(attacker, element) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100), storyCurioModifierPercent(attacker.storyCurioFight, 'outgoingDamage'));
   const factored =
     attacker.statuses.enfeeble > 0 ? ceilHitDamage(scaled) : Math.floor(scaled);
   const frost = attacker.statuses.frost * FROST_DAMAGE_PER_STACK;
@@ -940,7 +941,10 @@ export const guardAmount = (
 /** The run curse scales all positive gains after ordinary Guard bonuses. */
 const scaleGuardGain = (target: Combatant, amount: number): number => {
   const percent = target.borrowedStats?.shieldPercent ?? 0;
-  return percent && amount > 0 ? Math.floor(amount * Math.max(0, 100 + percent) / 100) : amount;
+  if (amount <= 0) return amount;
+  const curseScaled = percent ? amount * Math.max(0, 100 + percent) / 100 : amount;
+  const curioPercent = storyCurioModifierPercent(target.storyCurioFight, 'guardGained');
+  return percent || curioPercent ? Math.floor(scaleStoryCurioAmount(curseScaled, curioPercent)) : amount;
 };
 
 /** Apply an amount already scaled by guardAmount. */
