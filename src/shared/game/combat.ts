@@ -339,7 +339,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     nextUid: setup.heroIds.length + 1,
     fallen: [],
   };
-  return startPlayerTurn(initial, undefined, undefined, openingCount);
+  return startPlayerTurn(initial, undefined, undefined, openingCount, !setup.worldCursePreviousWave);
 };
 
 // --- QUERIES ---
@@ -3950,7 +3950,7 @@ function tickLastingPlays(state: CombatState, report?: ReportLastingPulse): Comb
   }, settled);
 }
 
-export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWaitRelease, reportLastingPulse?: ReportLastingPulse, openingCount = 0): CombatState => {
+export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWaitRelease, reportLastingPulse?: ReportLastingPulse, openingCount = 0, storyCurioFightOpening = false): CombatState => {
   const { startingEnergy, maxEnergy, cardsPerTurn } = combatantBonuses(state.player);
   const opening = state.turn === 0 && !state.worldCurseContinuation ? state.player.worldCurse : undefined;
   const legacyOpening = state.turn === 0 && !state.worldCurseContinuation && !worldCurseRules(state.pandoraEffect) ? pandoraTrade(state.pandoraEffect) : undefined;
@@ -3968,7 +3968,11 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
     ...state,
     ...(curioRushTurn !== undefined && { storyCurioRushTurnsOpened: curioRushTurn }),
     ...(burnsOnOpen && { playerBurnTickTurn: state.turn + 1 }),
-    player: { ...poisonTick(burnsOnOpen ? burnTick(ready) : ready), equipmentDetonated: false },
+    player: { ...poisonTick(burnsOnOpen ? burnTick(ready) : ready), equipmentDetonated: false,
+      // Wave restarts are not the first player turn of the encounter.
+      ...(state.turn === 0 && storyCurioFightOpening &&
+        storyCurioModifierPercent(state.player.storyCurioFight, 'openingTurnDamage') > 0 &&
+        { storyCurioOpeningTurn: true as const }) },
     ...(state.trainingDamage && { trainingDamage: closeTrainingDamageRound(state) }),
     energy: Math.min(maxEnergy, state.reserve),
     reserve: 0,
@@ -3996,8 +4000,8 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
 /** Expire temporary buffs before end-of-turn afflictions tick. */
 const playerAfterTimedBuffs = (state: Pick<CombatState, 'player' | 'timedBuffs'>) => {
   const player = takeBackBuffs(state.player, state.timedBuffs);
-  if (player.turnAccuracy === undefined) return player;
-  const { turnAccuracy: _expired, ...rest } = player;
+  if (player.turnAccuracy === undefined && !player.storyCurioOpeningTurn) return player;
+  const { turnAccuracy: _expired, storyCurioOpeningTurn: _openingTurnExpired, ...rest } = player;
   return rest;
 };
 

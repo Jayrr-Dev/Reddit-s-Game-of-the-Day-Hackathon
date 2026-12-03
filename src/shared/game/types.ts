@@ -234,6 +234,7 @@ export type Combatant = {
   shrineDamagePercent?: number;
   /** Stats captured when a version-gated Story fight entered. */
   storyCurioFight?: StoryCurioFight;
+  storyCurioOpeningTurn?: true;
   /** Flat Accuracy in percentage points; not a run modifier or a card's printed keyword. */
   turnAccuracy?: number;
   lastingAfflictionDamagePercent?: number;

@@ -339,7 +339,7 @@ export const afflictionDamage = (base: number, source?: Combatant, specificPerce
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
   );
-  return Math.floor(scaleStoryCurioAmount((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100, storyCurioModifierPercent(source?.storyCurioFight, 'outgoingDamage') + (status === 'poison' ? storyCurioModifierPercent(source?.storyCurioFight, 'poisonDamage') : 0)));
+  return Math.floor(scaleStoryCurioAmount((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100, storyCurioOutgoingDamagePercent(source) + (status === 'poison' ? storyCurioModifierPercent(source?.storyCurioFight, 'poisonDamage') : 0)));
 };
 
 /**
@@ -365,13 +365,19 @@ export const reapDamage = (hex: number, multiplier: number, attacker: Combatant)
 const directEquipmentDamageFactor = (attacker: Combatant) =>
   Math.max(0, 1 - equipmentValue(attacker.equipment, 'sunclayDirectDamageReduction') / 100);
 
+function storyCurioOutgoingDamagePercent(attacker?: Combatant): number {
+  const fight = attacker?.storyCurioFight;
+  return storyCurioModifierPercent(fight, 'outgoingDamage') +
+    (attacker?.storyCurioOpeningTurn ? storyCurioModifierPercent(fight, 'openingTurnDamage') : 0);
+}
+
 function storyCurioDirectDamagePercent(attacker: Combatant, type?: CardType, element?: MagicElement, edge?: MeleeEdge): number {
   const fight = attacker.storyCurioFight;
   const magic = type === 'magic' && !isDamageElement(element) ? storyCurioModifierPercent(fight, 'magicDamage') : 0;
   const ranged = type === 'range' ? storyCurioModifierPercent(fight, 'rangedDamage') : 0;
   const blunt = type === 'melee' && edge === 'blunt' ? storyCurioModifierPercent(fight, 'bluntDamage') : 0;
   const melee = type === 'melee' ? storyCurioModifierPercent(fight, 'meleeDamage') : 0;
-  return storyCurioModifierPercent(fight, 'outgoingDamage') + magic + ranged + blunt + melee +
+  return storyCurioOutgoingDamagePercent(attacker) + magic + ranged + blunt + melee +
     (element === 'ice' ? storyCurioModifierPercent(fight, 'iceDamage') : 0);
 }
 
