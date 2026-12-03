@@ -10,6 +10,12 @@ Writer-facing notes. Contains protagonist and ending spoilers.
 
 **The End of the World** is the ash-covered ruin of Wraith’s home, the city in the prophecy. Wraith was its only survivor. He lived there as a mortal and was reborn as Wraith in its ashes. The final road through the Gate to Purgatory leads back to those ruins, where Mikhael awaits. Let the return to the city pay off the prophecy without spelling out the full story of his revenge.
 
+## World Summit: The approach to Heaven
+
+World Summit is the place in the world closest to Heaven. It is still on this side of the threshold. Heaven's presence is felt in trumpet calls from above the cloud, angelic figures and emblems, shafts of white-gold light, and holy items set into gates, shrines, and watchposts. Sometimes angels can be seen flying overhead, briefly visible between banks of cloud. Treat these sightings as distant and occasional; they do not imply an encounter with Wraith.
+
+Use celestial motifs throughout World Summit's events, characters, relics, and backdrops. Show Heaven's nearness through what people do there, what they guard, and how the light or sacred objects behave. Keep the motifs legible even when an event is absurd. This regional identity does not move the final confrontation or reveal what happened to Azrael before The Last Seal.
+
 ## The Seven Sins
 
 The Seven Lords of Sin were once mortal. Every 100 years, each title is assigned to whoever embodies that Sin most in the world. Xatan, Sovereign of Hell, grants immortality to the Lords. The titles are not won in duels.
