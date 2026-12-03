@@ -40,6 +40,7 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
   'uncommon-gilded-lowlands-sedge-under-glass': 'Marsh',
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
+  'plan-global-the-black-auction': ['wellCoin', 'cervielSeal', 'remove'],
   'plan-astral-highlands-under-the-falling-star': ['meteorExplosion', 'magicArcaneHit', 'remove'],
   'plan-gilded-lowlands-the-granary-under-the-river': ['pushSlide'],
   'curio-the-granary-under-the-river-bridge': ['bucketSplash', 'pushSlide'],

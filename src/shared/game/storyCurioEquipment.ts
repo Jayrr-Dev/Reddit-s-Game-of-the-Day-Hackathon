@@ -14,6 +14,16 @@ const RARE_RINGS_V52 = [
 ] as const;
 
 export type CurioEquipmentOfferIndex = 0 | 1;
+const LEGENDARY_EQUIPMENT_V52 = ['vr-r066', 'vr-a028', 'vr-a029', 'vr-a032', 'vr-a033'] as const;
+
+export function storyCurioLegendaryEquipmentOffers(run: RunState, eventId: string) {
+  if (!curioBagCanFitNewStack(run)) return [];
+  const held = new Set(run.character.inventory.map(item => equipmentItem(item.id)?.id));
+  return pickDistinct(
+    stopSeed(run.dailyKey, 'story-curio-legendary-equipment-v52:' + run.attempt + ':' + eventId, run.stop),
+    LEGENDARY_EQUIPMENT_V52.filter(id => !held.has(id)), 2,
+  )[0];
+}
 export type FixedCurioEquipment = typeof SUNCLAY_RING;
 
 /** A named one-off reward cannot clone existing equipment or overfill the run bag. */

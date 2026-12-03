@@ -25,7 +25,7 @@ export type DevEvent = {
   id: string; title: string; type: EventType; rarity: EventRarity; description: string;
   choices: readonly EventChoice[]; art: 'shrine' | 'ruins' | 'cache' | 'forge' | 'vault' | 'grave' | 'pandora' | string;
   character?: string; trigger?: string; location?: string;
-  curio?: { room: RoomEvent; terrain?: AreaTerrain; siteName?: string; outsideFinale?: true; region?: string; alternateRegion?: string; once?: true; source?: 'curio'; since?: ConquestVersion };
+  curio?: { room: RoomEvent; terrain?: AreaTerrain; firstRegionIndex?: number; minimumRegionBossWins?: number; siteName?: string; outsideFinale?: true; region?: string; alternateRegion?: string; once?: true; source?: 'curio'; since?: ConquestVersion };
   /** Reserved for later triggered quest events; this catalog does not advance quests. */
   quest?: { name: string; stage: string };
 };
@@ -187,11 +187,13 @@ export const EVENT_LIBRARY: readonly DevEvent[] = [
     description: entry.description, ...((entry.siteName || entry.region) && { location: entry.siteName || entry.region }),
     choices: [...storyCurioChoices(entry).map(choice => ({ label: choice.label, detail: storyCurioChoiceDetail(choice) })), { label: 'Leave', detail: STORY_CURIO_LEAVE_DETAIL }],
     curio: { room: { title: entry.title, detail: entry.description }, ...(entry.region && { region: entry.region }), ...(entry.siteName && { siteName: entry.siteName }), ...(entry.outsideFinale && { outsideFinale: true }),
+      ...(entry.firstRegionIndex !== undefined && { firstRegionIndex: entry.firstRegionIndex }),
+      ...(entry.minimumRegionBossWins !== undefined && { minimumRegionBossWins: entry.minimumRegionBossWins }),
       source: 'curio', once: true, since: entry.since ?? STORY_CURIOS_CONQUEST_VERSION },
   })),
 ];
 
-type CurioContext = { site: AreaSite; stop?: number; finaleSite?: boolean; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true;
+type CurioContext = { site: AreaSite; stop?: number; regionIndex?: number; regionBossWins?: number; finaleSite?: boolean; regionName?: string; fromRest?: true; weightedRarity?: true; version?: ConquestVersion; excludeMatchGirl?: true;
   /** Rising odds: weighted draws favor rarities that have been missed. */
   rarityMisses?: RarityMisses };
 type CurioDraw = { id: string; room: RoomEvent; rarity: EventRarity };
@@ -207,6 +209,8 @@ function eligibleCurios(context: CurioContext, seen: readonly string[], curated:
     const curio = entry.curio;
     const legacyMatchGirl = entry.id === MATCH_GIRL_ID && (context.version ?? 0) < GLACIER_MATCH_GIRL_CONQUEST_VERSION;
     if (!curio || !storyCurioChainPermitsSite(entry.id, context.site, context.stop) || (context.excludeMatchGirl && entry.id === MATCH_GIRL_ID) || (curio.since !== undefined && (context.version ?? 0) < curio.since) || (entry.type === 'Triggered' || entry.type === 'Quest Events') || (curio.terrain && curio.terrain !== terrain)
+      || (curio.firstRegionIndex !== undefined && (context.regionIndex ?? -1) < curio.firstRegionIndex)
+      || (curio.minimumRegionBossWins !== undefined && (context.regionBossWins ?? 0) < curio.minimumRegionBossWins)
       || (curio.siteName && curio.siteName !== context.site.name) || (curio.outsideFinale && context.finaleSite)
       || (!legacyMatchGirl && curio.region && curio.region !== context.regionName && curio.alternateRegion !== context.regionName) || ((cooldown || curio.once) && visited.has(entry.id))
       || (curio.source === 'curio' && context.fromRest)) return [];
