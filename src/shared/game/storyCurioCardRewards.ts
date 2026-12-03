@@ -2,6 +2,7 @@ import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, getCard, isCardInPlay, type CardId
 import { pickDistinct, type RngState } from './rng.ts';
 import { starterNames, starterPool } from './starters.ts';
 import type { CardRarity, CardType } from './types.ts';
+import { LOOSE_RIVET_REWARD_CARDS } from './storyCurioLooseRivetRewardCards.ts';
 
 // Quest-only also includes Sin and story quest rewards. Only these existing fixed
 // Story Curio prizes are eligible for authored event-only offers. Keep bespoke
@@ -55,6 +56,7 @@ export function pickStoryCurioCardRewards(
 // Stable authored sampling universes, deliberately separate from older utilityCard choices.
 // Future catalogue additions do not join these groups automatically (run replay stability).
 const STORY_CURIO_FILTERED_CARD_GROUPS = {
+  looseRivetOrdinaryCommonToRare: LOOSE_RIVET_REWARD_CARDS,
   commonUtility: ['antidote', 'clearMind', 'purge', 'rushPotion'],
   uncommonUtility: ['bloodPact', 'cinderPip', 'cutpursesBreath', 'duskAmpoule', 'frostBead', 'seethe', 'swiftTonic', 'thawingSalve', 'tyrantsStance'],
   commonPotion: ['antidote', 'rushPotion'],
@@ -82,6 +84,8 @@ export type StoryCurioFilteredCardGroup = keyof typeof STORY_CURIO_FILTERED_CARD
 export function storyCurioFilteredCardFilter(group: StoryCurioFilteredCardGroup, regionIndex: number,
   ownedCards: readonly CardId[]): StoryCurioCardFilter {
   const candidates = STORY_CURIO_FILTERED_CARD_GROUPS[group];
+  if (group === 'looseRivetOrdinaryCommonToRare') return { pool: 'standard', candidates, regionIndex, ownedCards,
+    rarities: ['common', 'uncommon', 'rare'], types: candidates.map(id => getCard(id).type) };
   if (group === 'commonSingleUseHealingUtility') return { pool: 'standard', candidates, regionIndex, ownedCards,
     rarities: ['common'], types: ['utility'], requireSingleUseHealing: true };
   return { pool: 'standard', candidates, regionIndex, ownedCards,
