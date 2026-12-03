@@ -357,6 +357,13 @@ export const reapDamage = (hex: number, multiplier: number, attacker: Combatant)
     directHitTraitDamage(afflictionDamage(hex * multiplier, attacker, 0, 'hex'), attacker, REAP_SCALING_TYPE, 1)
   ) + typeBonus(attacker, REAP_SCALING_TYPE);
 
+// Match the direct-hit Magic Damage category, not elemental or affliction damage.
+function storyCurioDirectDamagePercent(attacker: Combatant, type?: CardType, element?: MagicElement): number {
+  const fight = attacker.storyCurioFight;
+  const magic = type === 'magic' && !isDamageElement(element) ? storyCurioModifierPercent(fight, 'magicDamage') : 0;
+  return storyCurioModifierPercent(fight, 'outgoingDamage') + magic;
+}
+
 export const buffedAttackDamage = (
   base: number,
   attacker: Combatant,
@@ -371,7 +378,7 @@ export const buffedAttackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
-  return Math.max(0, Math.floor(scaleStoryCurioAmount(withBuffs * boost * elementalDamageFactor(attacker, element), storyCurioModifierPercent(attacker.storyCurioFight, 'outgoingDamage'))));
+  return Math.max(0, Math.floor(scaleStoryCurioAmount(withBuffs * boost * elementalDamageFactor(attacker, element), storyCurioDirectDamagePercent(attacker, type, element))));
 };
 
 export const attackDamage = (
@@ -389,7 +396,7 @@ export const attackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
-  const scaled = scaleStoryCurioAmount(withWrath * factor * elementalDamageFactor(attacker, element) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100), storyCurioModifierPercent(attacker.storyCurioFight, 'outgoingDamage'));
+  const scaled = scaleStoryCurioAmount(withWrath * factor * elementalDamageFactor(attacker, element) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100), storyCurioDirectDamagePercent(attacker, type, element));
   const factored =
     attacker.statuses.enfeeble > 0 ? ceilHitDamage(scaled) : Math.floor(scaled);
   const frost = attacker.statuses.frost * FROST_DAMAGE_PER_STACK;

@@ -36,6 +36,7 @@ import { eventIllustration } from './menu/eventIllustrations';
 
 const TIMED_REWARD_READOUT = {
   outgoingDamage: { kind: 'damage', label: 'damage', className: 'encounter-readout-damage' },
+  magicDamage: { kind: 'damage', label: 'Magic Damage', className: 'encounter-readout-damage' },
   guardGained: { kind: 'guard', label: 'Guard gained', className: 'encounter-readout-guard' },
   healingReceived: { kind: 'healing', label: 'healing received', className: 'encounter-readout-heal' },
 } satisfies Record<NonNullable<NonNullable<StoryCurioScene['result']>['timedModifier']>['stat'], { kind: EventGain['kind']; label: string; className: string }>;
