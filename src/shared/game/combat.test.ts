@@ -2812,8 +2812,9 @@ void test('Epic Cataclysm deals only Burn 15 to every enemy after Wait 2', () =>
   const waiting = startPlayerTurn(finishPlayerTurn(queued));
   assert.deepEqual(waiting.heroes.map(unit => unit.hp), [100, 100]);
   const resolved = startPlayerTurn(finishPlayerTurn(waiting));
-  assert.deepEqual(resolved.heroes.map(unit => unit.statuses.burn), [15, 15]);
-  assert.deepEqual(resolved.heroes.map(unit => unit.hp), [85, 85]);
+  // Channel 2 grows Burn 15 by 50% (23).
+  assert.deepEqual(resolved.heroes.map(unit => unit.statuses.burn), [23, 23]);
+  assert.deepEqual(resolved.heroes.map(unit => unit.hp), [77, 77]);
 });
 
 

@@ -24,7 +24,7 @@ export const usesSpentOn = (usesSpent: UsesSpent, cardId: CardId): number =>
   usesSpent[cardId] ?? 0;
 
 /** These limited-use cards run out across the whole run, not just a fight. */
-const RUN_CONSUMABLES = ['finalMatch', 'goldenApple', 'enchantedGoldenApple'] as const satisfies readonly CardId[];
+const RUN_CONSUMABLES = ['finalMatch', 'healingPotion', 'goldenApple', 'enchantedGoldenApple'] as const satisfies readonly CardId[];
 export const hasRunUses = (id: CardId, legacyStoryPolish = false): boolean =>
   id === 'finalMatch' || (!legacyStoryPolish && RUN_CONSUMABLES.some(card => card === id));
 

@@ -2342,7 +2342,7 @@ const cardBeats = (
   onDisplacementStep?: (beatIndex: number) => void
 ): { states: CombatState[]; lastChargeSlain: number | undefined } => {
   paid = { ...paid, ...(plan.equipmentShockTarget !== undefined ? { equipmentShockTarget: plan.equipmentShockTarget } : {}) };
-  const printed = cardForCombat(cardId, paid.player.legacyEnergyAccuracy);
+  const printed = channelBoostedCard(cardForCombat(cardId, paid.player.legacyEnergyAccuracy), plan.channelPercent);
   const cardDef = equipmentSignatureKinds(paid, printed).includes('sightline') ? { ...printed, equipmentAccuracyBonus: .1 } : printed;
   const bonusTargets = paid.equipmentResolvingManual && cardDef.targets >= 2 && equipmentReady(paid, 'target');
   if (bonusTargets) paid = spendEquipmentRule(paid, 'target');
@@ -3226,6 +3226,28 @@ export function canReleaseWaitPlay(state: CombatState, spell: PendingWaitPlay): 
  * CHANNEL: +25% damage for each turn a Magic spell actually spent channeling.
  * Turns skipped with Haste add nothing, so Haste trades the bonus for speed.
  */
+/** The elemental afflictions a Channel bonus grows: the stacks a spell lays, not its damage. */
+const CHANNEL_ELEMENTAL_KINDS: ReadonlySet<CardEffect['kind']> = new Set(['burn', 'frost', 'shock']);
+
+/** Elemental stacks grown by a Channel bonus, rounded to the nearest stack. */
+const channelStacks = (amount: number, percent: number): number => Math.round(amount * (1 + percent / 100));
+
+/**
+ * A channeled spell as it fires: its Burn, Frost and Shock (and its elemental
+ * on-hit stacks) grow by the same percent as its damage. Damage itself is
+ * boosted separately through the attack percent.
+ */
+export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
+  if (!percent) return card;
+  const onHit = cardElementOnHit(card);
+  return {
+    ...card,
+    effects: card.effects.map(effect => CHANNEL_ELEMENTAL_KINDS.has(effect.kind) && 'amount' in effect
+      ? { ...effect, amount: channelStacks(effect.amount, percent) } : effect),
+    ...(onHit && { elementOnHitAmount: channelStacks(onHit.amount, percent) }),
+  };
+};
+
 export function channelPercentOf(spell: PendingWaitPlay, turn: number): number {
   if (!getCard(spell.cardId).keywords.includes('channel')) return 0;
   return sealedTurnsOf(spell, turn) * CHANNEL_DAMAGE_PERCENT_PER_TURN;

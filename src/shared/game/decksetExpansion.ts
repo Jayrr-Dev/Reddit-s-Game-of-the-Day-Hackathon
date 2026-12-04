@@ -270,7 +270,7 @@ export function createDecksetExpansion(define: Define) {
     hearthThief: define('Cauterize', 'magic', 2, 'uncommon', [{ kind: 'burn', amount: 5, target: 'one', self: true }, { kind: 'heal', amount: 20, percentMaxHp: true }], { keywords: ['remove'], element: 'fire' }),
     scorchline: define('Scorchline', 'magic', 2, 'uncommon', [{ kind: 'burn', amount: 4, target: 'all' }], { element: 'fire', waitTurns: 1 }),
     rainOfCoals: define('Dragonfire', 'magic', 3, 'rare', [{ kind: 'burn', amount: 20, target: 'one' }], { element: 'fire', targets: 2, keywords: ['piercing'], waitTurns: 1 }),
-    wraithFlamelance: define("Wraith's Flamelance", 'magic', 5, 'legendary', [{ kind: 'burn', amount: 0, target: 'one', recastBurn: true }], { element: 'fire', keywords: ['piercing'], pierceCount: 2 }),
+    wraithFlamelance: define("Wraith's Flamelance", 'magic', 5, 'legendary', [{ kind: 'burn', amount: 0, target: 'one', recastBurn: true }], { element: 'fire', keywords: ['piercing'], pierceCount: 2, waitTurns: 3 }),
     furnacePsalm: define('Burndown', 'magic', 3, 'rare', [{ kind: 'burn', amount: 3, target: 'all' }], { element: 'fire', lastingTurns: 3 }),
   };
   const frostSet = {

@@ -19,7 +19,7 @@ void test('Uses tooltip matches one-use Apples, three-use potions, and spent use
   assert.match(describeCardUse('goldenApple')?.description ?? '', /destroys\*\* this copy for the run/);
   assert.match(describeCardUse('goldenApple')?.description ?? '', /\*\*1\*\* play left/);
   assert.ok(describeCard('healingPotion').some(line => line.includes('Uses 3/3')));
-  assert.match(describeCardUse('healingPotion')?.description ?? '', /removes\*\* this copy for the fight/);
+  assert.match(describeCardUse('healingPotion')?.description ?? '', /destroys\*\* this copy for the run/);
   assert.ok(describeCard('rushPotion').some(line => line.includes('Uses 3/3')));
   assert.match(describeCardUse('rushPotion')?.description ?? '', /\*\*3\*\* plays left/);
   assert.ok(describeCard('rushPotion', undefined, undefined, 1).some(line => line.includes('Uses 2/3')));

@@ -700,11 +700,11 @@ void test('Fire Spear costs 2 and applies Burn 7 to its target and one enemy beh
   assert.deepEqual(after.heroes.map(unit => unit.statuses.burn), [7, 7, 0, 0]);
 });
 
-void test("Wraith's Flamelance costs 5 and immediately applies enemy-wide Burn down its column", () => {
+void test("Wraith's Flamelance costs 5, channels 3, and applies Burn down its column when released", () => {
   const id = 'wraithFlamelance';
   const card = getCard(id);
   assert.equal(card.rarity, 'legendary');
-  assert.deepEqual(describeCard(id), ['Consume All Burn', 'Burn X', '& Total Burn', 'Piercing 2']);
+  assert.deepEqual(describeCard(id), ['Consume All Burn', 'Burn X', '& Total Burn', 'Piercing 2, Channel 3']);
   const ready = loadHand([id]);
   const front = { ...ready.heroes[0]!, col: 1, statuses: { ...ready.heroes[0]!.statuses, burn: 8 } };
   const mid = { ...front, uid: front.uid + 1, row: 'back' as const, statuses: { ...front.statuses, burn: 2 } };
@@ -717,9 +717,11 @@ void test("Wraith's Flamelance costs 5 and immediately applies enemy-wide Burn d
   assert.equal(describeCard(id, ready.player, undefined, 0, [], undefined, 0)[1], 'Burn 0');
   const played = playCard(formation, 0, front.uid);
   assert.equal(played.energy, ready.energy - 5);
-  assert.equal(played.pendingWaitPlays?.length ?? 0, 0);
-  assert.deepEqual(played.heroes.map(unit => unit.statuses.burn), [18, 18, 18, 0, 8]);
-  assert.deepEqual(played.heroes.map(unit => unit.hp), [82, 82, 82, 100, 100]);
+  assert.equal(played.pendingWaitPlays?.length, 1);
+  // Accelerated at once: no Channel bonus, the plain recast.
+  const fired = skipWait({ ...played, energy: 10 }, played.pendingWaitPlays![0]!.id);
+  assert.deepEqual(fired.heroes.map(unit => unit.statuses.burn), [18, 18, 18, 0, 8]);
+  assert.deepEqual(fired.heroes.map(unit => unit.hp), [82, 82, 82, 100, 100]);
 });
 
 void test('Thunderhead Arrow costs 2 and deals 9 damage with Shock 5 and Piercing 1', () => {
@@ -857,7 +859,8 @@ void test('Land of Storms applies three Shock charges that can trigger a burst',
   const sealed = playCard(ready, 0, 0);
   assert.equal(sealed.heroes[0]?.statuses.shock, 0);
   let after = startPlayerTurn(sealed);
-  for (const [index, [shock, hp]] of [[15, 940], [22, 850], [26, 746], [26, 746]].entries()) {
+  // Channel 1 grows each Shock 10 by 25% (13).
+  for (const [index, [shock, hp]] of [[19, 922], [29, 806], [34, 670], [34, 670]].entries()) {
     if (index > 0) after = startPlayerTurn(after);
     assert.equal(after.heroes[0]?.hp, hp);
     assert.equal(after.heroes[0]?.statuses.shock, shock);
@@ -907,7 +910,7 @@ void test('Demon Army Volley and Land of Storms retain ordered impacts on releas
       const before: CombatState = pulses[index - 1] ?? pulse.before;
       const targets = impact.heroes.filter(enemy => value(enemy) > value(before.heroes.find(previous => previous.uid === enemy.uid)!));
       assert.equal(targets.length, 1);
-      if (id === 'stormBrand') assert.equal(targets[0]!.statuses.shock - before.heroes.find(enemy => enemy.uid === targets[0]!.uid)!.statuses.shock, 10);
+      if (id === 'stormBrand') assert.equal(targets[0]!.statuses.shock - before.heroes.find(enemy => enemy.uid === targets[0]!.uid)!.statuses.shock, 13);
     }
   }
 });
@@ -1275,7 +1278,7 @@ void test('Cursed Doll pays HP once through Guard and pulses Hex 3 across three 
   assert.equal(playCard(lethal, 0, target.uid), lethal);
 });
 
-void test('Funeral Star costs 5 and lands Burn 30 only after three turns', () => {
+void test('Funeral Star costs 5 and lands Burn 30 (+75% from Channel 3) only after three turns', () => {
   const fight = loadHand(['funeralStar']);
   let next = playCard(fight, 0, 0);
   assert.equal(next.energy, fight.energy - 5);
@@ -1285,7 +1288,7 @@ void test('Funeral Star costs 5 and lands Burn 30 only after three turns', () =>
   assert.equal(next.heroes[0]?.statuses.burn, 0);
   assert.equal(next.pendingWaitPlays?.length, 1);
   next = endTurn(next);
-  assert.equal(next.heroes[0]?.statuses.burn, 30);
+  assert.equal(next.heroes[0]?.statuses.burn, 53);
   assert.deepEqual(next.removedPile, ['funeralStar']);
 });
 

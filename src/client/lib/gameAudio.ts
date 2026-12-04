@@ -429,7 +429,8 @@ export function playCardSound(id: CardId) {
     case 'range': return playSound('arrow');
     case 'magic':
       if (card.element === 'healing') return; // Sound follows restored HP.
-      return playSound(card.element === 'fire' ? 'magicFire' : card.element === 'ice' ? 'magicIce' : card.element === 'lightning' ? 'magicLightning' : 'arcane');
+      // Fire casts with the regular spell sound; its crash plays on impact.
+      return playSound(card.element === 'ice' ? 'magicIce' : card.element === 'lightning' ? 'magicLightning' : 'arcane');
     case 'curse': return playSound('curse', 1, .83);
     case 'defend':
       // The Guard gain itself is sounded in CombatView.

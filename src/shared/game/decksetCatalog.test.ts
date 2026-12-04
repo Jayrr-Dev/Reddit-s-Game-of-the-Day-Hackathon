@@ -251,7 +251,7 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
   bluntSet: [22, 1, 4],
   cursedSet: [16, 1, 5], // Includes the priced one-turn Curse penalties.
-  fireSet: [10, 2, 8], // Includes the newly priced Ember Cask payload.
+  fireSet: [11, 2, 7], // Includes the newly priced Ember Cask payload.
   movementSet: [23, 4, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold.
   otherSet: [21, 3, 3], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;

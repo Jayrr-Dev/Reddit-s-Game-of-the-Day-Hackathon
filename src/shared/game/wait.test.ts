@@ -39,7 +39,7 @@ void test('Wait 1 is playable when drawn, charges Energy immediately, and lands 
   assert.deepEqual(opened.discardPile, ['stormPiercer']);
 });
 
-void test('Dragonfire waits, then applies Burn 20 along each targeted column', () => {
+void test('Dragonfire channels, then applies Burn 25 (20 +25%) along each targeted column', () => {
   const base = fight();
   const enemy = base.heroes[0]!;
   const setup: CombatState = { ...base, energy: 3, hand: ['rainOfCoals'], heroes: [
@@ -51,7 +51,7 @@ void test('Dragonfire waits, then applies Burn 20 along each targeted column', (
   assert.equal(cast.energy, 0);
   assert.deepEqual(cast.heroes.map(unit => unit.statuses.burn), [0, 0, 0, 0, 0]);
   const resolved = nextTurn(cast);
-  assert.deepEqual(resolved.heroes.map(unit => unit.statuses.burn), [20, 20, 20, 20, 0]);
+  assert.deepEqual(resolved.heroes.map(unit => unit.statuses.burn), [25, 25, 25, 25, 0]);
   assert.ok(resolved.heroes.every(unit => unit.statuses.vex === 0));
 });
 
@@ -173,13 +173,14 @@ void test('Cataclysm records one Burn on activation and lasts for one more turn'
   const waiting = endTurn(cast);
   assert.equal(waiting.heroes[0]?.statuses.burn, 0);
   const opened = endTurn(waiting);
-  assert.equal(opened.heroes[0]?.statuses.burn, 15);
+  // Two turns channeled: the opening Burn 15 grows 50% (rounded).
+  assert.equal(opened.heroes[0]?.statuses.burn, 23);
   const entries = opened.playHistory?.filter(entry => 'event' in entry && entry.event === 'status' && entry.status === 'burn');
   assert.equal(entries?.length, 1);
   assert.equal(entries?.[0]?.turn, cast.turn + 2);
   const secondPulse = nextTurn(opened);
-  assert.equal(secondPulse.heroes[0]?.statuses.burn, 30);
-  assert.equal(nextTurn(secondPulse).heroes[0]?.statuses.burn, 30);
+  assert.equal(secondPulse.heroes[0]?.statuses.burn, 46);
+  assert.equal(nextTurn(secondPulse).heroes[0]?.statuses.burn, 46);
   assert.equal(nextTurn(secondPulse).lastingPlays?.length, 0);
 });
 
@@ -207,4 +208,15 @@ void test('Channel adds 25% damage per turn channeled; Haste adds none for skipp
   assert.equal(channelPercentOf(spell, cast.turn + 2), 50);
   assert.ok(hastedNow < hastedLater && hastedLater < full, `${hastedNow} < ${hastedLater} < ${full}`);
   assert.equal(Math.round(full / hastedNow * 100), 150);
+});
+
+void test('Channel also grows the elemental stacks a spell applies, 25% per turn channeled', () => {
+  const ready = { ...fight(), energy: 20, hand: ['funeralStar' as const] };
+  const cast = playCard(ready, 0, ready.heroes[0]!.uid);
+  const spell = cast.pendingWaitPlays![0]!;
+  const burnOf = (state: CombatState) => state.heroes[0]?.statuses.burn ?? 0;
+  const base = burnOf(skipWait(cast, spell.id));
+  const oneTurn = burnOf(skipWait(nextTurn(cast), spell.id));
+  assert.equal(base, 30);
+  assert.equal(oneTurn, Math.round(30 * 1.25));
 });
