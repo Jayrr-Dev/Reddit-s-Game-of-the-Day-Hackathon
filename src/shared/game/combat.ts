@@ -3214,9 +3214,14 @@ export function canReleaseWaitPlay(state: CombatState, spell: PendingWaitPlay): 
  */
 export function channelPercentOf(spell: PendingWaitPlay, turn: number): number {
   if (!getCard(spell.cardId).keywords.includes('channel')) return 0;
+  return sealedTurnsOf(spell, turn) * CHANNEL_DAMAGE_PERCENT_PER_TURN;
+}
+
+/** Turns a sealed Wait or Channel spell has counted down so far, capped at its full delay. */
+export function sealedTurnsOf(spell: PendingWaitPlay, turn: number): number {
   const castTurn = spell.castTurn ?? Number(spell.id.split(':')[0]);
-  const channeled = Math.min(turn, spell.resolvesOnTurn) - castTurn;
-  return Number.isFinite(channeled) ? Math.max(0, channeled) * CHANNEL_DAMAGE_PERCENT_PER_TURN : 0;
+  const sealed = Math.min(turn, spell.resolvesOnTurn) - castTurn;
+  return Number.isFinite(sealed) ? Math.max(0, sealed) : 0;
 }
 
 /** Take a queued spell out of the seal and resolve it without charging its original cost again. */

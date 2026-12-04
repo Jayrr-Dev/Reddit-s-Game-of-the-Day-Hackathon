@@ -35,7 +35,7 @@ import { isAreaFireSpell } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { channelPercentOf, endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
+import { channelPercentOf, sealedTurnsOf, endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
 import { cardHasKeyword, cardImbuesAt, imbueEffectOf } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { RunAction, RunStats } from '../../../shared/game/run';
@@ -657,13 +657,17 @@ export const CombatView = ({
     return () => { active = false; };
   }, [waitFlight]);
 
-  // COUNTDOWN TICK: each new turn, a soft chime while any Wait or Channel seal is still counting down.
+  // COUNTDOWN TICK: each new turn, a magic chime while any Wait or Channel seal is still counting down.
+  // It grows with the longest-held seal: louder and deeper each turn, with a seal hum from the second.
   const seenTurn = useRef(realCombat.turn);
   useEffect(() => {
     const previous = seenTurn.current;
     seenTurn.current = realCombat.turn;
-    if (realCombat.turn > previous && realCombat.pendingWaitPlays?.length && !viewRef.current?.closest('[inert]'))
-      playSound('arcane', 1.2, .32);
+    const pending = realCombat.pendingWaitPlays ?? [];
+    if (realCombat.turn <= previous || !pending.length || viewRef.current?.closest('[inert]')) return;
+    const level = Math.min(3, Math.max(1, ...pending.map(spell => sealedTurnsOf(spell, realCombat.turn))));
+    playSound('arcane', 1.25 - level * .15, .25 + level * .15);
+    if (level >= 2) playSound('mikhaelSealReveal', 1.05 - level * .12, .2 + (level - 2) * .2);
   }, [realCombat.turn, realCombat.pendingWaitPlays]);
 
   // A newly paid spell sounds as its seal grows over its slot.

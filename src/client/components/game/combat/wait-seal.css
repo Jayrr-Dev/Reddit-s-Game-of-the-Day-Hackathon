@@ -79,11 +79,15 @@
   -webkit-text-stroke: 4px #10131a;
 }
 [data-wait-spinning-up] [data-channel-count] { opacity: 0; transition: opacity .2s; }
-/* The boosted Damage: big and green, so the growth reads at a glance. */
+/* The spell's Damage: white when first cast, then big and green once Channel boosts it. */
 [data-channel-bonus] {
-  color: #7dff8a;
+  color: #fff;
   paint-order: stroke fill;
-  -webkit-text-stroke: 4px #0b2a10;
+  -webkit-text-stroke: 4px #10131a;
+}
+[data-channel-bonus][data-boosted] {
+  color: #7dff8a;
+  -webkit-text-stroke-color: #0b2a10;
   text-shadow: 0 0 8px rgb(80 255 110 / 70%);
 }
 

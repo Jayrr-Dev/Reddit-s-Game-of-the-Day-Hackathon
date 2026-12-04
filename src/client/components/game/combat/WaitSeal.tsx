@@ -60,7 +60,7 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
         : <WaitHourglass turns={turns} />}
       {channel && !lasting && <span data-channel-count="" className="absolute font-display font-black tabular-nums leading-none">{turns}</span>}
       {channel && !lasting && channelDamage !== undefined && (
-        <span data-channel-bonus="" aria-label={`Damage ${channelDamage} with Channel`} className="absolute bottom-[12%] font-display text-[20px] font-black tabular-nums leading-none">{channelDamage}</span>
+        <span data-channel-bonus="" data-boosted={channelBonusPercent > 0 || undefined} aria-label={`Damage ${channelDamage} with Channel`} className="absolute bottom-[12%] font-display text-[20px] font-black tabular-nums leading-none">{channelDamage}</span>
       )}
     </div>
     {lasting && (
