@@ -57,7 +57,15 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
   // HOVER TOOLTIP: the choice a channeling spell offers, Haste now or keep channeling.
   const channelTip: TooltipContent | undefined = isChanneling && !blockedByPlacement && channelDamage !== undefined && channelFullDamage !== undefined ? {
     title: 'Channel',
-    description: [`Pay **${cost}** Energy to Accelerate`, `Deal **${channelDamage}** Damage`, 'or Wait', `Deal **${channelFullDamage}** Damage`].join('\n'),
+    description: [`Pay ${cost} Energy to Accelerate`, `Deal ${channelDamage} Damage`, 'or Wait', `Deal ${channelFullDamage} Damage`].join('\n'),
+    body: (
+      <div className="flex flex-col">
+        <span>Pay <b className="font-bold text-energy">{cost} Energy</b> to <b className="font-bold text-white">Accelerate</b></span>
+        <span>Deal <b className="font-bold">{channelDamage}</b> Damage</span>
+        <span className="mt-1">or <b className="font-bold text-white">Wait</b></span>
+        <span>Deal <b className="font-bold text-heal">{channelFullDamage}</b> Damage</span>
+      </div>
+    ),
   } : undefined;
   return (
   <div className={`wait-seal-overlay pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
