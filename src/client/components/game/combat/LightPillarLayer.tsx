@@ -61,7 +61,11 @@ const boardOf = (arena: Element, field: DOMRect) => {
 
 // --- COMPONENT ---
 /** Watches new Magic hits and calls down the light for the spell that dealt them. */
-export const LightPillarLayer = ({ pops, mode, element }: { pops: readonly HitPop[]; mode: LightPillarMode | undefined; element?: MagicElement | undefined }) => {
+export const LightPillarLayer = ({ pops, mode, element, tone: channelTone }: {
+  pops: readonly HitPop[]; mode: LightPillarMode | undefined; element?: MagicElement | undefined;
+  /** A Channel spell's seal colour at fire time: overrides the element tone. */
+  tone?: string | undefined;
+}) => {
   const layer = useRef<HTMLDivElement>(null);
   const seen = useRef(new Set<number>());
   const timers = useRef<number[]>([]);
@@ -84,10 +88,10 @@ export const LightPillarLayer = ({ pops, mode, element }: { pops: readonly HitPo
       : targets.map((pop, i) => ({ key: 'pillar-' + pop.id, ...placed(groundOf(arena, pop, field)), delay: i * PILLAR_STAGGER_MS, area: false }));
     if (mode === 'area') areaUntil.current = performance.now() + PILLAR_MS;
     setPillars(previous => [...previous, ...next]);
-    // SOUND: a deep circle hum as each circle opens, a sonic boom as its laser lands.
+    // SOUND: a deep circle hum as each circle opens, your bomb blast as its laser lands.
     if (!arena.closest('[inert]')) for (const pillar of next) {
       timers.current.push(window.setTimeout(() => playSound('mikhaelSealReveal', pillar.area ? .62 : .72, .8), pillar.delay));
-      timers.current.push(window.setTimeout(() => playSound('bossTouchdown', pillar.area ? .7 : .85, pillar.area ? 1 : .8), pillar.delay + PILLAR_STRIKE_MS));
+      timers.current.push(window.setTimeout(() => playSound('barrelExplosion', pillar.area ? .85 : 1, pillar.area ? 1 : .85), pillar.delay + PILLAR_STRIKE_MS));
     }
     const lifetime = PILLAR_MS + Math.max(...next.map(pillar => pillar.delay));
     timers.current.push(window.setTimeout(() => setPillars(previous => previous.filter(pillar => !next.some(done => done.key === pillar.key))), lifetime));
@@ -96,7 +100,7 @@ export const LightPillarLayer = ({ pops, mode, element }: { pops: readonly HitPo
   // UNMOUNT -> CLEAR TIMERS
   useEffect(() => () => timers.current.forEach(timer => window.clearTimeout(timer)), []);
 
-  const tone = element ? ELEMENT_LOOK[element].energy : ARCANE_TONE;
+  const tone = channelTone ?? (element ? ELEMENT_LOOK[element].energy : ARCANE_TONE);
   return (
     <div ref={layer} className="light-pillar-layer" aria-hidden="true" style={{ '--pillar-tone': tone } as CSSProperties}>
       {pillars.map(pillar => (

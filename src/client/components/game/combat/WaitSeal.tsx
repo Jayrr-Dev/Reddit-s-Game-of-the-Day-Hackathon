@@ -1,7 +1,7 @@
 import type { MagicElement } from '../../../../shared/game/types';
 import { Glyph } from '../../ui/Glyph';
 import { Tooltip, type TooltipContent } from '../../ui/Tooltip';
-import { CHANNEL_DAMAGE_PERCENT_PER_TURN } from '../../../../shared/game/rules';
+import { channelColorOf, channelComplexityOf, channelHeatOf } from '../../../lib/channelHeat';
 import { MagicCircle } from '../fx/MagicCircle';
 import { CARD_LOOK } from '../../../content/visuals';
 import { WaitHourglass } from './WaitHourglass';
@@ -11,19 +11,8 @@ import './wait-seal.css';
 const WAIT_CIRCLE_SEED = 5;
 const LASTING_SEAL_SPEED = 10;
 
-// --- CHANNEL HEAT ---
-// A Channel circle starts dark blue and simple, then shifts one step per
-// channeled turn through violet and crimson to red-black at +100%: more rings
-// and a faster spin each step.
-const CHANNEL_HEAT_COLORS = ['#2f55d6', '#4a2fa8', '#7a1d6a', '#9a1028', '#3a0408'] as const;
-const CHANNEL_HEAT_COMPLEXITY = ['small', 'large', 'large', 'complex', 'complex'] as const;
+/** Extra spin per channeled turn. */
 const CHANNEL_SPIN_PER_TURN = .9;
-/** Turns of bonus earned so far (each turn channeled adds one step). */
-const channelHeatOf = (bonusPercent: number) => Math.max(0, Math.round(bonusPercent / CHANNEL_DAMAGE_PERCENT_PER_TURN));
-/** The circle's colour for that many channeled turns, capped at white. */
-const channelColorOf = (heat: number): string => CHANNEL_HEAT_COLORS[Math.min(heat, CHANNEL_HEAT_COLORS.length - 1)] ?? CHANNEL_HEAT_COLORS[0];
-/** The circle's ring count for that many channeled turns, capped at the most complex. */
-const channelComplexityOf = (heat: number) => CHANNEL_HEAT_COMPLEXITY[Math.min(heat, CHANNEL_HEAT_COMPLEXITY.length - 1)] ?? 'small';
 
 type WaitSealProps = {
   element?: MagicElement | undefined;
