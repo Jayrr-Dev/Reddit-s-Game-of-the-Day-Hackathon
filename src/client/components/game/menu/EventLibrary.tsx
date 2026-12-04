@@ -50,7 +50,8 @@ import { currentStoryStockPrices, isWorldStockMerchant, rollRoamingSlothStock, r
 import { hashSeed } from '../../../../shared/game/rng';
 import { HELL_HOSTS, sinFromRoomArt } from '../../../content/sinScenes';
 import { useSinOpeningAmbience } from '../../../lib/sinOpeningAmbience';
-import { LIVE_DEV_EVENTS, UNRELEASED_DEV_EVENTS, EVENT_RARITIES, EVENT_TYPES, EVENT_TYPE_COPY, isEventDraft, type DevEvent } from './devEvents';
+import { LIVE_DEV_EVENTS, UNRELEASED_DEV_EVENTS, EVENT_TYPES, EVENT_TYPE_COPY, isEventDraft, type DevEvent } from './devEvents';
+import { DEV_EVENT_RARITY_ORDER, orderDevEventsByRarity } from './devEventOrder';
 import { EventDemoThumb, EventMiniGame, type EventDemo } from './EventMiniGame';
 import { EventIcon } from './EventIcon';
 import { WishingWellDemo, DireCoinflipDemo } from './FortuneEventDemos';
@@ -471,7 +472,7 @@ function EventCounts({ scope }: { scope: string }) {
   const row = eventCountTargets.find(entry => entry.scope === scope);
   if (!row) return null;
   return <span className="dev-event-inline-counts" aria-label="Live events by rarity">
-    {row.tiers.toReversed().map(({ rarity, target, live, draft }) => {
+    {row.tiers.map(({ rarity, target, live, draft }) => {
       const label = rarity + ': ' + live + ' of ' + target + ' live' + (draft ? ', ' + draft + ' draft' + (draft === 1 ? '' : 's') : '');
       return <span className="dev-event-rarity" key={rarity} data-tier={rarity} title={label} role="img" aria-label={label}>
         <span aria-hidden="true">▲ {live}/{target}</span>
@@ -492,13 +493,14 @@ export function EventLibrary() {
   const [resetCount, setResetCount] = useState(0);
   const needle = query.trim().toLowerCase();
   const notLive = status === 'not-live';
-  const rows = (notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants).filter(event => (tier === 'All' || event.rarity === tier)
+  const catalog = orderDevEventsByRarity((notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants));
+  const rows = catalog.filter(event => (tier === 'All' || event.rarity === tier)
     && [event.title,event.character,event.location,event.type].some(value => value?.toLowerCase().includes(needle)));
   const demos = notLive && tier === 'All' ? DEMOS.filter(entry => entry.title.toLowerCase().includes(needle)) : [];
   const current: PreviewEntry | undefined = demo ? { demo } : active ? { event: active } : undefined;
   if (current) {
     const matching = orderedPreviewEntries(rows, demos);
-    const full = orderedPreviewEntries((notLive ? UNRELEASED_DEV_EVENTS : LIVE_DEV_EVENTS).flatMap(bennyPreviewVariants), notLive ? DEMOS : []);
+    const full = orderedPreviewEntries(catalog, notLive ? DEMOS : []);
     const key = previewKey(current);
     const queue = matching.length > 1 && matching.some(entry => previewKey(entry) === key) ? matching : full;
     const index = queue.findIndex(entry => previewKey(entry) === key);
@@ -539,7 +541,7 @@ export function EventLibrary() {
       <div className="dev-event-filters">
         <label>Search events<input value={query} onChange={event => setQuery(event.currentTarget.value)} placeholder="Title, character, or location"/></label>
         <label>Rarity<select value={tier} onChange={event => setTier(event.currentTarget.value)}>
-          {['All', ...EVENT_RARITIES].map(value => <option key={value}>{value}</option>)}
+          {['All', ...DEV_EVENT_RARITY_ORDER].map(value => <option key={value}>{value}</option>)}
         </select></label>
       </div>
     </header>
