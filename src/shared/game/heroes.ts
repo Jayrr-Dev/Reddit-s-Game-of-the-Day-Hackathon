@@ -244,7 +244,7 @@ const BASE_HEROES = {
   ]),
 
   // A one-cell siege engine resists forced movement. Its bolts never fall short
-  // (Longrange: it hits from Backline too).
+  // (Longrange: it hits from Backline too). Every attack is one bolt: no volleys.
   ballista: hero(
     'Ballista',
     'elite',
@@ -254,7 +254,7 @@ const BASE_HEROES = {
     { row: 'horizon', size: 1 },
     [
       move('Heavy Bolt', shoot(9), knockBack(1)),
-      move('Arrow Volley', shoot(4, 3)),
+      move('Pinning Bolt', shoot(5), pin(2)),
       move('Fire Bolt', shoot(7), burn(4)),
       move('Winch Back', guard(6), { kind: 'pullPlayer', lines: 1 }),
       move('Barbed Bolt', shoot(7), bleed(4)),

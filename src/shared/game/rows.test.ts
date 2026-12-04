@@ -913,6 +913,18 @@ void test('the Ballista also looses plain arrows, fire and barbed bolts', () => 
   );
 });
 
+void test('every Ballista attack is a single bolt, and a weaker one Pins 2', () => {
+  const { moves } = getHero('ballista');
+  const attacks = moves.flatMap((move) => move.effects.filter((effect) => effect.kind === 'attack'));
+  assert.ok(attacks.every((attack) => (attack.hits ?? 1) === 1), 'no volleys');
+  const heavy = moves.find((move) => move.name === 'Heavy Bolt');
+  const pinning = moves.find((move) => move.effects.some((effect) => effect.kind === 'pin' && effect.amount === 2));
+  const damageOf = (move: (typeof moves)[number] | undefined) =>
+    move?.effects.find((effect) => effect.kind === 'attack')?.amount ?? 0;
+  assert.ok(pinning, 'a Pin 2 bolt');
+  assert.ok(damageOf(pinning) > 0 && damageOf(pinning) < damageOf(heavy), 'weaker than Heavy Bolt');
+});
+
 void test('the Ballista scenario: tanks in front, archers, 2 Ballistas', () => {
   const scenario = SANDBOX_SCENARIOS.find((entry) => entry.id === 'ballista');
   assert.ok(scenario?.startsInPlace);
