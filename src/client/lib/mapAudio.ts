@@ -49,6 +49,7 @@ import prideTheme from '../assets/audio/score-pride-theme.ogg';
 import lustTheme from '../assets/audio/score-lust-theme.ogg';
 import wrathTheme from '../assets/audio/score-wrath-theme.ogg';
 import gluttonyTheme from '../assets/audio/score-gluttony-theme.ogg';
+import slothTheme from '../assets/audio/score-sloth-theme.ogg';
 
 export type MapAudioOptions = {
   mapId: string;
@@ -292,7 +293,7 @@ export function useLocalAreaAudio(mapId: string, active = true) {
 
 // SIN THEMES: a sin with its own song plays it in every scene where you meet them
 // (lair, Hell gift, shop, bargain). Files are pre-mixed to sit at our score level
-// (Greed 12, Pride 13, Wrath 14 and Gluttony 12 dB down, Lust 4 dB up from the source). mapId picks the ambience bed under it.
+// (Greed 12, Pride 13, Wrath 14, Gluttony 12 and Sloth 9 dB down, Lust 4 dB up from the source). mapId picks the ambience bed under it.
 const SIN_THEMES: Readonly<Record<string, { score: string; mapId: string }>> = {
   greed: { score: greedTheme, mapId: 'Royal Court' },
   envy: { score: envyTheme, mapId: 'Marsh' },
@@ -300,6 +301,7 @@ const SIN_THEMES: Readonly<Record<string, { score: string; mapId: string }>> = {
   lust: { score: lustTheme, mapId: 'Ancient Ruins' },
   wrath: { score: wrathTheme, mapId: 'Home' },
   gluttony: { score: gluttonyTheme, mapId: 'Mines' },
+  sloth: { score: slothTheme, mapId: 'Ancient Ruins' },
 };
 
 /** Whether this sin has a theme song of their own. */
