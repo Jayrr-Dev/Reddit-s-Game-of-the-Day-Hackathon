@@ -68,7 +68,7 @@ import { bossCardProcs } from './bossEquipmentRules.ts';
 import { equipmentValue, breakEquipment } from './equipmentCatalog.ts';
 import { equipmentReady, spendEquipmentRule, equipmentDamageBonus, equipmentOpeningDamageBonus, equipmentEffect, equipmentEffects, recordEquipmentPlay, equipmentSignatureKinds, equipmentDirectPercent } from './equipmentRules.ts';
 import { enduranceHandReward, healEffectBase, starterEquipment } from './character.ts';
-import { cardForCombat, cardCost, cardHpPayment, hitsPerPlay, getCard, type CardId } from './cards.ts';
+import { cardForCombat, cardCost, cardHpPayment, hitsPerPlay, getCard, isKeywordOn, type CardId } from './cards.ts';
 import {
   addGuard,
   addResolvedGuard,
@@ -196,6 +196,7 @@ import {
   GRAZE_SHARE_OF_EVASIONS,
   SHARPSHOOTER_ACCURACY_BONUS,
   CARD_ACCURACY_BONUS,
+  LONGRANGE_DAMAGE_BONUS,
   OUT_OF_RANGE_ROW,
   OUT_OF_RANGE_TYPES,
   PHYSICAL_TYPES,
@@ -1233,7 +1234,7 @@ const shootHeroes = (
       current = landShot(unit, markGraze(land(unit, GRAZE_DAMAGE_FACTOR)));
       return true;
     };
-    const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (cardDef.equipmentAccuracyBonus ?? 0) + (hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0);
+    const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (cardDef.equipmentAccuracyBonus ?? 0) + longRangeAccuracyOn(hasAccuracyBonus, unit);
     const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy, curseMultiplier(current.player, 'blind'), current.player.legacyRangeRules);
     let grazed = false;
     if (chance < 1) {
@@ -1306,7 +1307,20 @@ export const targetDamageFactor = (
   legacyRangeRules = false
 ): number =>
   playerRangeFactor(unit, cardDef, picks, legacyRangeRules) *
-  skillTargetFactor(unit, cardDef, picks, legacyCombatSkills);
+  skillTargetFactor(unit, cardDef, picks, legacyCombatSkills) *
+  longRangeDamageFactor(unit, cardDef);
+
+// --- LONGRANGE ---
+/** True when a hero stands in the Backline (the farthest line). */
+const isBacklineTarget = (unit: HeroUnit): boolean => combatRowOf(unit) === OUT_OF_RANGE_ROW;
+
+/** Longrange's Accuracy bonus: only when the card targets a hero in the Backline. */
+const longRangeAccuracyOn = (hasLongRange: boolean, unit: HeroUnit): number =>
+  hasLongRange && isBacklineTarget(unit) ? CARD_ACCURACY_BONUS : 0;
+
+/** Longrange's flat +25% damage against a hero in the Backline. */
+const longRangeDamageFactor = (unit: HeroUnit, cardDef: CardDef): number =>
+  cardDef.keywords.includes('longRange') && isKeywordOn('longRange') && isBacklineTarget(unit) ? 1 + LONGRANGE_DAMAGE_BONUS : 1;
 
 /**
  * GUARD BREAK / FLESH WOUND (skill tree): a Blunt Melee card hits a hero
@@ -1383,7 +1397,7 @@ function strikeAlliedUnit(state: CombatState, uid: number, cardId: CardId, effec
   const target = alliedTargetsInPosition(state, cardId).find(unit => unit.uid === uid);
   if (!target || effect.amount <= 0) return state;
   const { type } = getCard(cardId);
-  const bonus = accuracyBonusOf(state.player, type) + (hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0);
+  const bonus = accuracyBonusOf(state.player, type) + longRangeAccuracyOn(hasAccuracyBonus, target);
   const accuracy = shotAccuracy(type, target, false, bonus, curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules);
   let current = state;
   const hits = volleyHitsOf(effect.hits, type, state.player);
@@ -2723,7 +2737,7 @@ export const aimHasRangePenalty = (state: CombatState, handIndex: number, unit: 
   if (unit.taxiarchStar && card.type === 'range') return false;
   if (!state.player.legacyRangeRules) return false;
   if (!isOutOfRangeShot(card.type, combatRowOf(unit), false) || card.effects.every(effect => effect.kind === 'dispel' || effect.kind === 'disrupt')) return false;
-  return shotAccuracy(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type), curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules) < 1;
+  return shotAccuracy(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type, unit), curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules) < 1;
 };
 
 /** The villain's bonus to each shot's chance to land (Sharpshooter). */
@@ -2736,9 +2750,9 @@ const accuracyBonusOf = (villain: Combatant, type: CardType): number =>
   (usesBonusAccuracy(type) ? ((villain.turnAccuracy ?? 0) + storyCurioModifierPercent(villain.storyCurioFight, 'accuracy')) / 100 : 0) +
   (type === 'magic' ? storyCurioModifierPercent(villain.storyCurioFight, 'magicAccuracy') / 100 : 0);
 
-/** Accuracy from the player plus the printed or imbued card bonus. */
-const totalCardAccuracy = (state: CombatState, index: number, type: CardType): number =>
-  accuracyBonusOf(state.player, type) + (hasCardAccuracy(state, index) ? CARD_ACCURACY_BONUS : 0);
+/** Accuracy from the player plus the printed or imbued Longrange bonus (Backline targets only). */
+const totalCardAccuracy = (state: CombatState, index: number, type: CardType, unit: HeroUnit): number =>
+  accuracyBonusOf(state.player, type) + longRangeAccuracyOn(hasCardAccuracy(state, index), unit);
 
 /**
  * The chance (0..1) that each shot of the card in `handIndex` lands on
@@ -2750,7 +2764,7 @@ export const aimCritChance = (state: CombatState, index: number, unit: HeroUnit)
   if (id === undefined) return 0;
   const card = getCard(id);
   if (!state.player.legacyEnergyAccuracy || !usesBonusAccuracy(card.type) || ![...card.effects, ...imbuedEffects(imbuesAt(state, index))].some(e => e.kind === 'damage' || e.kind === 'reap')) return 0;
-  return legacyCritChance(state.player, card.type, shotAccuracy(card.type, unit, false, totalCardAccuracy(state, index, card.type), curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules));
+  return legacyCritChance(state.player, card.type, shotAccuracy(card.type, unit, false, totalCardAccuracy(state, index, card.type, unit), curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules));
 };
 export const aimHitChance = (
   state: CombatState,
@@ -2768,7 +2782,7 @@ export const aimHitChance = (
     const moved = pullHero(state.heroes, unit.uid, pull?.rows ?? 1).find(hero => hero.uid === unit.uid);
     if (!moved || isAloft(moved) || rowDepth(moved.row) > meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills)) return 0;
   }
-  return shotHitChance(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type), curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules);
+  return shotHitChance(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type, unit), curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules);
 };
 
 /**

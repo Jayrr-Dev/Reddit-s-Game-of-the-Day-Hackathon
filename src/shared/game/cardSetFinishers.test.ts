@@ -1005,7 +1005,7 @@ void test('Thin Edge and Hollow Edge trade printed Energy for lower direct damag
   for (const [id, rarity, price, discount, percent, expected] of [
     ['thinEdge', 'epic', 3, 1, 10, 9], ['hollowEdge', 'legendary', 4, 2, 20, 8],
   ] as const) {
-    const ready = loadHand([id, 'backhand', 'backhand', 'boneWard']);
+    const ready = loadHand([id, 'strike', 'strike', 'boneWard']);
     const start = { ...ready, player: { ...ready.player, statuses: { ...ready.player.statuses, wrath: 4 } } };
     assert.equal(getCard(id).rarity, rarity);
     assert.deepEqual(describeCard(id), [`Energy Cost -${discount}`, `Direct Damage -${percent}%`, 'Destroy']);
@@ -1015,7 +1015,7 @@ void test('Thin Edge and Hollow Edge trade printed Energy for lower direct damag
     assert.deepEqual(installed.removedPile, [id]);
     assert.equal(handCardCost(installed, 0), 0);
     assert.equal(handCardCost(installed, 1), 1);
-    assert.deepEqual(describeCard('backhand', installed.player, undefined, 0, installed.handImbues[0]), [`Damage ${expected}`]);
+    assert.deepEqual(describeCard('strike', installed.player, undefined, 0, installed.handImbues[0]), [`Damage ${expected}`]);
     const hit = playCard(installed, 0, start.heroes[0]!.uid);
     assert.equal(hit.energy, installed.energy);
     assert.equal(hit.heroes[0]!.hp, 100 - expected);

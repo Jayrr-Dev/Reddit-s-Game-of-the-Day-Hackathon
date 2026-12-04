@@ -716,7 +716,8 @@ void test('card Accuracy offsets dodge without granting crit', () => {
   const target = state.heroes[0]!;
   assert.equal(aimCritChance(state, 0, target), 0);
   assert.equal(aimCritChance(state, 0, { ...target, row: 'horizon' }), 0);
-  assert.equal(aimHitChance(state, 0, { ...target, statuses: { ...target.statuses, reflex: 1 } }), 1);
+  // Longrange Accuracy only counts against the Backline.
+  assert.equal(aimHitChance(state, 0, { ...target, row: 'horizon', statuses: { ...target.statuses, reflex: 1 } }), 1);
 });
 
 void test('Eagle Eye goes on Range and Magic damage cards only', () => {

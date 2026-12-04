@@ -72,7 +72,8 @@ export const legacyReplayFixtures = [
         {"type":"nextBattleWave"},
       ],
     },
-    expected: {"stop":1,"wave":1,"level":71,"turn":1,"hp":601,"guard":0,"energy":1,"hand":["darkCloak","darkCloak","backhand"],"drawPile":["mourningCurse","darkCloak","darkCloak","healingPotion","mourningCurse","mourningCurse"],"rng":1628834849,"heroes":[["holt","horizon",26,0]]},
+    // Re-captured 2026-12-04 after the starter card reworks (Arcane Bolt Channel 2, Repelling Curse, Bash Rampage).
+    expected: {"stop":1,"wave":1,"level":71,"turn":1,"hp":601,"guard":0,"energy":2,"hand":["darkCloak","darkCloak","backhand","mourningCurse"],"drawPile":["mourningCurse","darkCloak","darkCloak","healingPotion","mourningCurse","mourningCurse"],"rng":1628834849,"heroes":[["holt","horizon",26,0]]},
   },
   {
     day: "2026-11-26",
@@ -294,7 +295,7 @@ export const legacyReplayFixtures = [
         {"type":"endTurn"},
       ],
     },
-    // Re-captured 2026-12-04: Arcane Bolt became Cost 0, Channel 2, Deal 9, so this Mage log now plays out differently.
-    expected: {"stop":2,"wave":4,"level":49,"turn":15,"hp":406,"guard":0,"energy":4,"hand":["backhand","arcaneBolt","reapingCuts","arcaneBolt","darkCloak"],"drawPile":["arcaneBolt","darkCloak","darkCloak","darkCloak","arcaneBolt"],"rng":1545849877,"heroes":[]},
+    // Re-captured 2026-12-04 after the starter card reworks (Arcane Bolt Channel 2, Repelling Curse, Bash Rampage).
+    expected: {"stop":2,"wave":4,"level":49,"turn":12,"hp":414,"guard":0,"energy":4,"hand":["darkCloak","darkCloak","arcaneBolt","arcaneBolt","arcaneBolt"],"drawPile":["darkCloak","backhand","reapingCuts","darkCloak","arcaneBolt"],"rng":3505298084,"heroes":[]},
   },
 ] satisfies { day: string; record: { profile: RunProfile; actions: RunAction[]; initialRings: { bossWins: number; rareSlots: number[] }; [field: string]: unknown }; expected: unknown }[];

@@ -49,6 +49,7 @@ import {
   ALOFT_HORIZON_LEVEL,
   SHARPSHOOTER_ACCURACY_BONUS,
   CARD_ACCURACY_BONUS,
+  LONGRANGE_DAMAGE_BONUS,
   DEFAULT_PIERCE_COUNT,
   SHARPSHOOTER_DAMAGE_FACTOR,
   OUT_OF_RANGE_ROW,
@@ -672,8 +673,8 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
     description: 'Move back one line if there is room and gain **Reflex**. As an attack keyword, triggers for free on hit.'
   },
   longRange: {
-    label: 'Accuracy',
-    description: `Adds **${Math.round(CARD_ACCURACY_BONUS * 100)} percentage points** to this card’s Accuracy.`,
+    label: 'Longrange',
+    description: `Against a hero in the **Backline**: **+${Math.round(LONGRANGE_DAMAGE_BONUS * 100)}%** Damage and **+${Math.round(CARD_ACCURACY_BONUS * 100)}%** Accuracy.`,
   },
   unique: {
     label: 'Unique',
@@ -1065,7 +1066,7 @@ const KEYWORD_LABEL = (keyword: CardKeyword, pierceCount = DEFAULT_PIERCE_COUNT)
     : keyword === 'piercing' ? `Piercing ${pierceCount}`
     : keyword === 'randomAim' ? 'Randomly'
     : keyword === 'allEnemyAim' ? 'All Units'
-    : keyword === 'longRange' ? `Accuracy +${Math.round(CARD_ACCURACY_BONUS * 100)}%` : KEYWORD_INFO[keyword].label;
+    : KEYWORD_INFO[keyword].label;
 
 /** Limited uses including any bonus granted by the player's traits. */
 export const usesForCard = (cardId: CardId, attacker?: Pick<Combatant, 'skillPicks' | 'equipmentUsesCard'>) =>

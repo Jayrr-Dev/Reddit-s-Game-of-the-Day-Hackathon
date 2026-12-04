@@ -255,8 +255,12 @@ export const CARDS = {
     { kind: 'damage', amount: 5, target: 'one', hits: 1 },
   ]),
   massDisrupt: card('Mass Disrupt', 'curse', 2, 'rare', [{ kind: 'disrupt', amount: 5, target: 'all' }]),
-  arrowShot: card('Arrow Shot', 'range', 1, 'basic', [hit(6)]),
-  backhand: card('Bash', 'melee', 1, 'basic', [hit(6)], BLUNT),
+  arrowShot: card('Arrow Shot', 'range', 1, 'basic', [hit(3, 2)]),
+  boltShot: card('Bolt Shot', 'range', 2, 'basic', [hit(12)], LONG_RANGES),
+  backhand: card('Bash', 'melee', 1, 'basic', [hit(6)], { ...BLUNT, ...RAMPAGES }),
+  // The old plain Bash (no Rampage), kept retired as the plain Melee hit the engine tests aim with.
+  strike: card('Strike', 'melee', 1, 'basic', [hit(6)], { ...BLUNT, retired: true }),
+  chargingBash: card('Charging Bash', 'melee', 1, 'basic', [hit(4)], { ...BLUNT, keywords: ['rampage', 'charge'] }),
   darkCloak: card('Dark Cloak', 'defend', 1, 'basic', [guard(5)]),
   healingPotion: card(
     'Healing Potion',
@@ -264,7 +268,7 @@ export const CARDS = {
     0,
     'basic',
     [heal(10)],
-    { ...EXHAUSTS, uses: 1 }
+    { ...EXHAUSTS, uses: 3 }
   ),
   rushPotion: card(
     'Rush Potion',
@@ -296,7 +300,9 @@ export const CARDS = {
     EXHAUSTS
   ),
   // Hex triggers on reapplication, Disrupt, or forced displacement without consuming stacks.
-  mourningCurse: card('Mourning Curse', 'curse', 1, 'basic', [hex(3)]),
+  mourningCurse: card('Repelling Curse', 'curse', 1, 'basic', [hex(1), push(2)]),
+  // The old Mourning Curse, kept retired as the plain Hex 3 curse the engine tests aim with.
+  mourningHex: card('Mourning Hex', 'curse', 1, 'basic', [hex(3)], { retired: true }),
   chainsOfGrief: card('Chains of Grief', 'curse', 1, 'basic', [
     hex(2),
     pull(1),
@@ -313,7 +319,7 @@ export const CARDS = {
   ),
   twinDaggers: card('Twin Daggers', 'melee', 0, 'common', [hit(4, 2)], SHARP),
   boneWard: card('Bone Ward', 'defend', 1, 'common', [guard(8)]),
-  whisperHex: card('Whisper Hex', 'curse', 0, 'common', [hex(1)]),
+  whisperHex: card('Whisper Hex', 'curse', 0, 'common', [{ kind: 'disrupt', amount: 3, target: 'one' }]),
   lesserHex: card('Lesser Hex', 'curse', 0, 'common', [hex(1)]),
   vexingWord: card('Vexing Word', 'curse', 1, 'common', [
     { kind: 'vex', amount: 1, target: 'one' },
@@ -997,12 +1003,12 @@ export const STARTER_DECK: readonly CardId[] = [
   'backhand',
   'backhand',
   'backhand',
-  'backhand',
+  'chargingBash',
+  'chargingBash',
   'chainsOfGrief',
   'darkCloak',
   'darkCloak',
   'darkCloak',
   'darkCloak',
-  'mourningCurse',
   'healingPotion',
 ];

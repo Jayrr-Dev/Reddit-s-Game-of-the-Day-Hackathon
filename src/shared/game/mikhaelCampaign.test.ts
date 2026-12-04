@@ -29,9 +29,9 @@ void test('Story Mikhael keeps a 1,300 HP spear phase with no halo and his liste
   const spearMoves = getHero('archangelMikhael').secondPhase!.moves.map(move => move.name);
   assert.ok(spearMoves.includes(plannedHeroMove(story.heroes[0]!, story.heroes)!.move.name));
   // Magic and curses land at full strength, the same as outside Story.
-  assert.ok(play(story, 'whisperHex').heroes[0]!.statuses.hex > 0);
-  const magicHit = story.heroes[0]!.hp - play(story, 'arcaneBolt').heroes[0]!.hp;
-  assert.equal(magicHit, training.heroes[0]!.hp - play(training, 'arcaneBolt').heroes[0]!.hp);
+  assert.ok(play(story, 'mourningHex').heroes[0]!.statuses.hex > 0);
+  const magicHit = story.heroes[0]!.hp - play(story, 'manaDart').heroes[0]!.hp;
+  assert.equal(magicHit, training.heroes[0]!.hp - play(training, 'manaDart').heroes[0]!.hp);
 });
 
 void test('Heaven’s Rapture still winds up and fires in the Story spear phase', () => {

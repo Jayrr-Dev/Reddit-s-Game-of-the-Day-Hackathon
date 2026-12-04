@@ -157,7 +157,7 @@ void test('Range, Magic and Curse reach across rows', () => {
     assert.equal(reach, !isShort, `${cardId} (${type})`);
   }
   assert.equal(targetRuleOf('cruelSlash'), 'front');
-  assert.equal(targetRuleOf('mourningCurse'), 'any');
+  assert.equal(targetRuleOf('mourningHex'), 'any');
 });
 
 void test('a melee play aimed at the back row lands on the front instead', () => {
@@ -268,7 +268,7 @@ void test('Charge is free unless it continues a movement streak; the front line 
 
 void test('charging gives Momentum: the next Melee card hits 50% harder, once', () => {
   const felled = playCard(
-    fight(['squire', 'priest'], ['ruin', 'twinDaggers', 'backhand']),
+    fight(['squire', 'priest'], ['ruin', 'twinDaggers', 'strike']),
     0,
     unitOf(fight(['squire', 'priest'], []), 'squire').uid
   );

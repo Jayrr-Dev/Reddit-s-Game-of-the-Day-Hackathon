@@ -196,7 +196,7 @@ void test('movement cards follow formation rules and Jump grants Momentum', () =
 });
 
 void test('Jump boosts the next Melee card, then the boost is spent', () => {
-  const front = withHand(fightWith(['jump', 'backhand', 'backhand']), ['jump', 'backhand', 'backhand']);
+  const front = withHand(fightWith(['jump', 'strike', 'strike']), ['jump', 'strike', 'strike']);
   const target = { ...front.heroes[0]!, hp: 60, maxHp: 60, guard: 0, armor: 0 };
   const ready = {
     ...front,
@@ -207,7 +207,7 @@ void test('Jump boosts the next Melee card, then the boost is spent', () => {
   const jumped = playCard(ready, 0, 0);
   assert.equal(jumped.player.statuses.momentum, 1);
   assert.equal(jumped.heroes[0]?.hp, 60);
-  assert.ok(describeCard('backhand', jumped.player).includes('Damage 9'));
+  assert.ok(describeCard('strike', jumped.player).includes('Damage 9'));
 
   const boosted = playCard(jumped, 0, target.uid);
   assert.equal(boosted.heroes[0]?.hp, 51, 'first Bash gets +50%');
@@ -361,7 +361,7 @@ void test('ordinary cards and movement leave active Hex unchanged on both sides'
 });
 
 void test('Hex primes only its target, with no global growth or turn-start burst', () => {
-  const fight = squireAndArcher(['mourningCurse']);
+  const fight = squireAndArcher(['mourningHex']);
   const [first, second] = fight.heroes;
   assert.ok(first && second);
   const state = { ...fight, heroes: [addStatus({ ...first, hp: 50, maxHp: 50 }, 'hex', 9), { ...second, hp: 50, maxHp: 50 }] };
@@ -374,7 +374,7 @@ void test('Hex primes only its target, with no global growth or turn-start burst
 });
 
 void test('reapplying Hex can kill its recipient without affecting other Hexed units', () => {
-  const fight = squireAndArcher(['mourningCurse']);
+  const fight = squireAndArcher(['mourningHex']);
   const [first, second] = fight.heroes;
   assert.ok(first && second);
   const state = { ...fight, heroes: [addStatus({ ...first, hp: 3 }, 'hex', 2), addStatus(second, 'hex', 3)] };
@@ -1719,7 +1719,7 @@ void test('playDamageFactor combines Charge, Weaken and the target bonus', () =>
   const [squire] = startCombat({
     hp: 60,
     maxHp: 60,
-    deck: ['backhand'],
+    deck: ['strike'],
     heroIds: ['squire'],
     might: 1,
     seed: 3,
@@ -1730,7 +1730,7 @@ void test('playDamageFactor combines Charge, Weaken and the target bonus', () =>
     ...villain,
     statuses: { ...villain.statuses, momentum: 1 },
   };
-  const melee = getCard('backhand');
+  const melee = getCard('strike');
   assert.equal(playDamageFactor(villain, squire, melee), 1);
   assert.equal(playDamageFactor(charged, squire, melee), 1.5);
   const chargedAndWeakened = {
@@ -1982,7 +1982,7 @@ void test('Pull lowers Horizon 3 to 1, grounds on the third step, then moves on 
 void test('a Curse always lands on a hero Aloft', () => {
   const aloft = griffonAloft();
   const griffon = griffonOf(aloft);
-  const state = { ...aloft, hand: ['mourningCurse' as CardId], energy: 3 };
+  const state = { ...aloft, hand: ['mourningHex' as CardId], energy: 3 };
   assert.equal(canPlayCard(state, 0), true);
   assert.equal(aimHitChance(state, 0, griffon), 1);
   const cursed = playCard(state, 0, griffon.uid);
@@ -2318,12 +2318,12 @@ void test('an imbue on a multi-hit card lands once per hit', () => {
 });
 
 void test("imbued damage adds to the card's own Damage (Keen Edge on Backhand: 6 + 2)", () => {
-  const state = cloakFight(['keenEdge', 'backhand']);
+  const state = cloakFight(['keenEdge', 'strike']);
   const uid = state.heroes[0]?.uid ?? -1;
   const imbued = playCard(state, 0, uid, undefined, 1);
   const keen = imbued.handImbues[0] ?? [];
   assert.deepEqual(describeCard('keenEdge'), ['Keen +2 Damage', 'Destroy']);
-  assert.deepEqual(describeCard('backhand', undefined, undefined, 0, keen), [
+  assert.deepEqual(describeCard('strike', undefined, undefined, 0, keen), [
     'Damage 8',
   ]);
   const hpBefore = imbued.heroes.find((unit) => unit.uid === uid)?.hp ?? 0;
@@ -2394,8 +2394,8 @@ void test('an imbued effect on a multi-hit card reads per hit', () => {
 });
 
 // --- UTILITY AND EXHAUST ---
-void test('Potions and quest Apples leave the run on final use, but signed legacy runs only remove them for the fight', () => {
-  for (const id of ['healingPotion', 'goldenApple', 'enchantedGoldenApple'] as const) {
+void test('quest Apples leave the run on final use, but signed legacy runs only remove them for the fight', () => {
+  for (const id of ['goldenApple', 'enchantedGoldenApple'] as const) {
     const state = startCombat({ hp: 30, maxHp: 70, deck: [id, id], heroIds: ['squire'], might: 1, seed: 4, albumUtilitySlots: { 1: 4 } });
     const copy = state.copies?.hand.indexOf(1) ?? -1;
     assert.ok(copy >= 0);
@@ -2403,7 +2403,7 @@ void test('Potions and quest Apples leave the run on final use, but signed legac
     assert.ok(after.player.hp > 30, id);
     assert.deepEqual(after.removedPile, []);
     assert.deepEqual(after.exhausted, [id]);
-    if (id !== 'healingPotion') {
+    {
       assert.equal(after.lastingPlays?.[0]?.consumedAtCast, true, 'the buff remains after the Apple is consumed');
       const expiring = { ...after, turn: after.lastingPlays![0]!.expiresOnTurn };
       assert.deepEqual(startPlayerTurn(expiring).exhausted, [id], 'expiry must not destroy an extra copy');
@@ -2653,7 +2653,7 @@ void test('each status reads as its name and number, one per line', () => {
   assert.deepEqual(describeCard('forcePull'), ['Hex 2', 'Pull 2']);
   assert.deepEqual(describeCard('forcePush'), ['Knockback 2', 'Hex 2']);
   assert.deepEqual(describeCard('plague'), ['Hex 4', 'ALL units']);
-  assert.deepEqual(describeCard('rainOfThorns'), ['Damage 5', 'Poison 2', 'Accuracy +50%', 'ALL units']);
+  assert.deepEqual(describeCard('rainOfThorns'), ['Damage 5', 'Poison 2', 'Longrange', 'ALL units']);
   assert.deepEqual(describeCard('cleave'), ['Damage 6', 'Rampage', 'Frontline']);
   assert.deepEqual(describeCard('siegeBlast'), ['Damage 12', 'Knockback 2', 'Rampage', 'Frontline']);
   for (const id of ALL_CARD_IDS)
@@ -2932,12 +2932,12 @@ void test('Rampage grants Momentum on kill even when Charge is blocked', () => {
   assert.equal(blocked.player.statuses.momentum, 1);
   assert.equal(playCard(tough, 0, tough.heroes[0]!.uid).player.statuses.momentum, 0);
   // A plain card kills without charging.
-  const plain = rampageFight(['backhand']);
+  const plain = rampageFight(['strike']);
   assert.equal(playCard(plain, 0, plain.heroes[0]?.uid ?? -1).freeMove, null);
 });
 
 void test('Rampage can be imbued onto an attack', () => {
-  const state = rampageFight(['redMist', 'backhand']);
+  const state = rampageFight(['redMist', 'strike']);
   const imbued = playCard(state, 0, 0, undefined, 1);
   const after = playCard(imbued, 0, imbued.heroes[0]?.uid ?? -1);
   assert.equal(after.freeMove?.move, 'charge', 'the imbued Backhand charged');
@@ -3121,7 +3121,7 @@ void test('Sharpshooter: Range hits deal 20% more, other types are unchanged', (
   assert.deepEqual(describeCard('blackArrow', after.player).slice(0, 1), [
     'Damage 8',
   ]);
-  assert.deepEqual(describeCard('backhand', after.player), ['Damage 6']);
+  assert.deepEqual(describeCard('strike', after.player), ['Damage 6']);
   assert.deepEqual(describeCard('sharpshooter'), ['Accuracy +50%', 'Projectile Damage +20%', 'Turn 3 · Remove']);
   // +50% accuracy, added to each shot's chance (capped at 100%).
   const hero = after.heroes[0]!;

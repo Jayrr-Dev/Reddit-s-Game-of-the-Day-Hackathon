@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { canHoldCopies } from './jewelryCopies.ts';
 import assert from 'node:assert/strict';
-import { availableCarryCards, changeAlbum, grantAdminAlbumCards, isCarryCardId, isCarrySelection, isTestCarryCardId, seededAdminCarryCards, shopStockKey } from './carryCards.ts';
+import { IMBUE_PRICE, availableCarryCards, changeAlbum, grantAdminAlbumCards, isCarryCardId, isCarrySelection, isTestCarryCardId, seededAdminCarryCards, shopStockKey } from './carryCards.ts';
 import { itemAtVictory } from './gold.ts';
 import { PANDORA_DUPLICATE_GOLD } from './pandora.ts';
 import { replayForScoreAndUnlocks } from './replayForScore.ts';
@@ -12,7 +12,7 @@ import { startCombat } from './combat.ts';
 import { createRun, runReducer, greedCanTake, type RunState } from './run.ts';
 import { routeOptions } from './kingdom.ts';
 import { rollOffers } from './rewards.ts';
-import { openedShopBoxes, quoteShopPurchase, recoverCardFromHell, readShopWallet, shopGoldBalance, shopOffers, selectCarryCards } from './ringShop.ts';
+import { cardShopPrice, openedShopBoxes, quoteShopPurchase, recoverCardFromHell, readShopWallet, shopGoldBalance, shopOffers, selectCarryCards } from './ringShop.ts';
 
 const day = '2026-11-27';
 const firstId = 'b4879658-3fed-485f-8039-600f1045a9f8';
@@ -140,7 +140,7 @@ void test('new markets reroll hourly and after a boss without admitting Imbues t
     const offer = shopOffers(stock, true).find(item => item.slot === 'card');
     if (!offer || offer.slot !== 'card') continue;
     kinds.add(getCard(offer.cardId).type);
-    assert.equal(offer.rarity === 'Legendary' ? 350 : offer.rarity === 'Epic' ? 250 : 85, offer.price);
+    assert.equal(cardShopPrice(offer.rarity, IMBUE_PRICE, offer.cardId), offer.price);
     const buy = quoteShopPurchase(500, readShopWallet(), offer, stock, 'entropy');
     if (buy.status !== 'buy') throw new Error('Expected shop card');
     const bought = readShopWallet(JSON.stringify(buy.next));

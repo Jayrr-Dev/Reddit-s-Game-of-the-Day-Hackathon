@@ -50,8 +50,10 @@ export const RAMPAGE_MOMENTUM_MULTIPLIER = 2;
 export const SHARPSHOOTER_DAMAGE_FACTOR = 1.2;
 /** Sharpshooter adds this to every shot's chance to land (capped at 1). */
 export const SHARPSHOOTER_ACCURACY_BONUS = 0.5;
-/** The printed or imbued card bonus formerly called Longrange. */
+/** Longrange: added to a card's Accuracy when it targets a hero in the Backline. */
 export const CARD_ACCURACY_BONUS = 0.5;
+/** Longrange: extra damage a card deals to a hero in the Backline. */
+export const LONGRANGE_DAMAGE_BONUS = 0.25;
 /**
  * The afflictions Bane strengthens: those counted in stacks. (Weaken
  * counts turns and Enfeeble tiers, so Bane leaves them alone.)
