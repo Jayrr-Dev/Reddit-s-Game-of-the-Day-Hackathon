@@ -7,7 +7,7 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | 1 | Gilded Lowlands | Existing pass double-checked; unchanged |
 | 2 | Glacier March | HP, damage and skill pass in PR #32; manual playtest pending |
 | 3 | Veiled Wilds | HP, damage and skill pass in this PR; manual playtest pending |
-| 4 | Threefold Reach | Not started |
+| 4 | Threefold Reach | Tuned; manual playtest pending |
 | 5 | Dominion Escarpment | Not started |
 | 6 | Astral Highlands | Not started |
 | 7 | Dawnfire Basin | Not started |
@@ -38,6 +38,29 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 - [x] Boss starting HP: Lisan 174, Azula 230, Raziel 382, Envy 361. Lisan's summoned saplings use the forest kit at 45 HP, not the full road-unit stats.
 - [x] New Story rules are version 67. Previous versions and Glacier's tuned numbers are preserved, and the Dev Training readouts match the new Act 3 kit. No changes to route layout, loot, or Daily/Endless rules.
 - [ ] Play both city routes and the optional Envy trial. Check that Poison pressure leaves time to respond, and that Lisan's saplings don't obscure her attack tells.
+
+## Act 4: Threefold Reach
+
+- [x] Matched the locked power bands with separate HP and direct-damage tuning. Vows, healing, Dispel and telegraphed Hex, with distinct sword, staff and bow phases.
+- [x] Story version 68 only; older saves retain their original region, roster and moves. Attack ceilings apply to a named move’s base direct damage, not buffs, statuses or scripted specials.
+- [ ] Manual playtest: Check Abbey sustain, Reliquary reload, and Cerviel’s staff/bow calls and phase-two opening.
+
+| Encounter unit | Starting HP | Estimated power / target |
+| --- | ---: | ---: |
+| `battleNun` | 149 | 115 / 115 |
+| `templar` | 269 | 329 / 329 |
+| `penitentBlade` | 155 | 115 / 115 |
+| `reliquarySister` | 77 | 114 / 115 |
+| `inquisitor` | 227 | 329 / 329 |
+| `sevenEyedOracle` | 360 | 329 / 329 |
+| `choirNun` | 112 | 115 / 115 |
+| `priest` | 124 | 115 / 115 |
+| `sunPriest` | 118 | 115 / 115 |
+| `sunMage` | 92 | 115 / 115 |
+| `holyDragon` | 397 | 1184 / 1183 |
+| `abbess` | 356 | 590 / 591 |
+| `twinAxeKnight` | 386 | 591 / 591 |
+| `cervielSword` | 510 | 1182 / 1183 |
 
 ## For the next region
 

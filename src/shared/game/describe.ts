@@ -1,4 +1,4 @@
-import { tunedRegionFor } from './regionalEncounterBalance.ts';
+import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
@@ -1909,7 +1909,7 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
   const firstPhase = movesForHeroPhase(unit, hero).map((heroMove) => describeMove(unit, heroMove));
-  const secondPhase = (hero.secondPhase?.moves ?? []).map((heroMove) => {
+  const secondPhase = tunedMoves(unit.tunedRegion, heroId, hero.secondPhase?.moves ?? []).map((heroMove) => {
     const move = describeMove({ ...unit, phase: 2, row: hero.secondPhase?.row ?? unit.row }, heroMove);
     return { ...move, name: SECOND_PHASE_PREFIX + move.name };
   });

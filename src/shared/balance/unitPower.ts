@@ -250,7 +250,9 @@ export const unitPower = (config: CostCurveConfig, id: HeroId, region?: number):
   const catalog = getHero(id);
   const tuning = tunedRegionFor(region);
   const moves = tunedMoves(tuning, id, regionalMovesOf(id, catalog, region));
-  const def = { ...catalog, maxHp: tunedBaseHp(tuning, id, catalog.maxHp), moves };
+  const def = { ...catalog, maxHp: tunedBaseHp(tuning, id, catalog.maxHp), moves,
+    ...(catalog.secondPhase && { secondPhase: { ...catalog.secondPhase, moves: tunedMoves(tuning, id, catalog.secondPhase.moves) } }),
+  };
   const threat = threatOf(config, def);
   const toughness = toughnessOf(config, def);
   const turnsToKill = toughness / villainDamagePerTurn(config);

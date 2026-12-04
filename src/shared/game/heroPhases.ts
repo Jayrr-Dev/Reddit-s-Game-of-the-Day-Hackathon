@@ -18,7 +18,7 @@ export function enterHeroSecondPhase(unit: HeroUnit, definition: HeroDef): HeroU
 export function movesForHeroPhase(unit: HeroUnit, definition: HeroDef) {
   if (unit.heroId === 'inquisitor' && unit.legacyInquisitor) return getCatalogHero('swordPrelate').moves;
   if (unit.heroId === 'dwarfCannon' && unit.legacyFormation) return LEGACY_DWARF_CANNON_MOVES;
-  if (unit.phase === 2 && definition.secondPhase) return definition.secondPhase.moves;
+  if (unit.phase === 2 && definition.secondPhase) return tunedMoves(unit.tunedRegion, unit.heroId, definition.secondPhase.moves);
   const moves = regionalMovesOf(unit.heroId, definition, unit.regionalMoveRegion, unit.mountedTactics === true);
   const kit = tunedMoves(unit.tunedRegion, unit.heroId, moves);
   return usesSniperTactics(unit, definition) ? withSniperShots(kit) : kit;
