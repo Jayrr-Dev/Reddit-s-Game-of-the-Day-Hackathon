@@ -85,18 +85,17 @@ export const CardInspection = ({ id, onClose, closeLabel = 'Back to deck' }: {
             <p className="card-inspection-meta">Card Pool: {CARD_POOL_LABELS[card.pool]}</p>
             <h3>Effects</h3>
             {lines.map((line, i) => {
-              if (isCardTargetDetail(line)) return <p key={i} className="card-inspection-effect" data-card-target-detail>
-                <span aria-hidden="true">↳</span><i>{cardTargetDetailLabel(line)}</i>
+              if (isCardTargetDetail(line) || /^If\s+/i.test(line)) return <p key={i} className="card-inspection-effect" data-card-target-detail>
+                <span aria-hidden="true">↳</span><i>{isCardTargetDetail(line) ? cardTargetDetailLabel(line) : line}</i>
               </p>;
               const damage = damageRuleOf(line, card);
               const condition = cardConditionOf(line);
-              const ifPrefix = /^If\s+/i.test(line);
               return <p key={i} className="card-inspection-effect stat-ink" data-stat={effectTone(line)}
-                data-card-condition={condition?.label ?? (ifPrefix ? 'If' : undefined)}>
+                data-card-condition={condition?.label}>
                 {damage && <DamageIcon kind={damage.kind} isBuff={damage.text.startsWith('Damage +')} />}
-                {(condition || ifPrefix) && <Glyph name="ruleIf" className="card-rule-if" />}
-                {!isCardModifier(line) && !condition && !ifPrefix && <CardRuleIcon line={line} />}
-                {isCardModifier(line) ? <i>{line}</i> : condition || ifPrefix ? <u>{ifPrefix ? <><span className="sr-only">If </span>{line.replace(/^If\s+/i, '')}</> : line}</u> : damage?.text ?? (line.startsWith('& ') ? line.slice(2) : line)}
+                {condition && <Glyph name="ruleIf" className="card-rule-if" />}
+                {!isCardModifier(line) && !condition && <CardRuleIcon line={line} />}
+                {isCardModifier(line) ? <i>{line}</i> : condition ? <u>{line}</u> : damage?.text ?? (line.startsWith('& ') ? line.slice(2) : line)}
               </p>;
             })}
           </div>

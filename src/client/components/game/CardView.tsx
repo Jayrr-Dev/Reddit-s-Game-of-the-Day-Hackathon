@@ -285,14 +285,16 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
   damagePenalties?: readonly CardDamagePenalty[];
 }) => {
   const condition = cardConditionOf(text);
-  const ifPrefix = /^If\s+/i.test(text);
-  if (condition || ifPrefix) {
-    const line = ifPrefix ? text.replace(/^If\s+/i, '') : text;
-    return <span className="card-rule-line" data-card-condition={condition?.label ?? 'If'}>
+  // IF SUB-LINE: "If Momentum" hangs under the effect it gates, like a target detail.
+  if (/^If\s+/i.test(text)) return <span className="card-rule-line" data-card-target-detail data-card-if>
+    <span className="card-rule-branch" aria-hidden="true">↳</span>
+    <FittedRuleText text={text} italic>{text}</FittedRuleText>
+  </span>;
+  if (condition) {
+    return <span className="card-rule-line" data-card-condition={condition.label}>
       <Glyph name="ruleIf" className="card-rule-if" />
-      {ifPrefix && <span className="sr-only">If </span>}
-      <FittedRuleText text={line}>
-        {condition ? <Tooltip isInline content={{ title: condition.label, description: condition.description }}>{line}</Tooltip> : line}
+      <FittedRuleText text={text}>
+        <Tooltip isInline content={{ title: condition.label, description: condition.description }}>{text}</Tooltip>
       </FittedRuleText>
     </span>;
   }
