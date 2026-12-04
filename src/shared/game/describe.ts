@@ -883,7 +883,7 @@ export const preferredPositionLabel = (heroId: HeroId, region?: number): string 
 /** Current rules: distance reduces Range damage only. */
 export const OUT_OF_RANGE_INFO: StatusInfo = {
   label: 'Out of Range',
-  description: `**Range** attacks to or from **${rowLabel(OUT_OF_RANGE_ROW)}** deal **${rangePenalty(OUT_OF_RANGE_DAMAGE_FACTOR)}% less damage**. **Longshot** and **Longrange** ignore this penalty.`,
+  description: `**Range** attacks to or from **${rowLabel(OUT_OF_RANGE_ROW)}** deal **${rangePenalty(OUT_OF_RANGE_DAMAGE_FACTOR)}% less damage**.\n**Longshot** ignores this penalty.`,
 };
 
 export const LEGACY_OUT_OF_RANGE_DESCRIPTION = `**Range** and **Magic** attacks to or from **Backline** have **${OUT_OF_RANGE_HIT_CHANCE * 100}%** base hit chance in this run.`;
