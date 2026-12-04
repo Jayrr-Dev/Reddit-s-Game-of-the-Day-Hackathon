@@ -933,7 +933,8 @@ export const CombatView = ({
   useEffect(() => {
     if (viewRef.current?.closest('[inert]')) return;
     const seen = burstSoundSeen.current;
-    const playBlock = (partial: boolean, isCritical?: boolean) => {
+    // A blocked spell, element or curse rings with the magic block; physical hits use the shield impact.
+    const playBlock = (partial: boolean, isCritical?: boolean, magical = false) => {
       const block = blockSound.current;
       const variants = [
         { rate: 1, delay: 0 },
@@ -946,7 +947,7 @@ export const CombatView = ({
       const when = Math.max(block.nextAt, now + (now - block.lastHitAt < 400 ? variant.delay : 0));
       block.lastHitAt = now;
       block.nextAt = when + 100; // Separate simultaneous blocks and clear the same-cue cooldown.
-      const cue = () => playSound('guard', variant.rate, impactGain(partial ? .53 : .88, isCritical));
+      const cue = () => playSound(magical ? 'magicBlock' : 'guard', variant.rate, impactGain(partial ? .53 : .88, isCritical));
       if (when <= now) cue();
       else {
         const pending = incomingAttackTimers.current;
@@ -958,11 +959,12 @@ export const CombatView = ({
       pop.kind === 'hit' && !pop.tick && (pop.blocked > 0 || (pop.armored ?? 0) > 0);
     // ARMOR: a hit Armor soaked also clings (two light, then a heavy one).
     const isArmorBlock = (pop: (typeof playerHits)[number]) => pop.kind === 'hit' && !pop.tick && (pop.armored ?? 0) > 0;
+    const isMagicalHit = (pop: (typeof playerHits)[number]) => pop.source === 'magic' || pop.source === 'curse' || pop.element !== undefined;
     let burnOnlyLanding = false;
     for (const pop of pops) {
       if (pop.id <= seen.heroes) continue;
       seen.heroes = pop.id;
-      if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
+      if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical, isMagicalHit(pop));
       if (isArmorBlock(pop)) playArmorCling();
       if (pop.fireStyle === 'meteor') continue;
       if (pop.fireStyle === 'burst' && (pop.kind === 'burn' || pop.tick === 'burn')) burnOnlyLanding = true;
@@ -978,7 +980,7 @@ export const CombatView = ({
         continue;
       }
       if (pop.kind === 'hit' && !pop.tick) {
-        if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
+        if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical, isMagicalHit(pop));
         if (isArmorBlock(pop)) playArmorCling();
         if (pop.bossImpact) playSound(pop.bossImpact.sound, pop.bossImpact.rate ?? 1, impactGain(pop.bossImpact.gain, pop.isCritical));
         else if (pop.amount > 0) {
