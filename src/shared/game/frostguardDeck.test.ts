@@ -119,7 +119,7 @@ void test('a golem taunts a melee enemy directly behind it, not another lane or 
   assert.equal(plannedHeroMove(archer, [archer], state.fieldObjects)?.fieldTargetUid, undefined);
 });
 
-void test('Ice Golem can Intercept Magic and Range hits once per summon until the next player turn', () => {
+void test('Ice Golem casts Intercept once and protects its lane through two enemy turns', () => {
   for (const [heroId, type] of [['archmage', 'magic'], ['archer', 'range']] as const) {
     const combat = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: [heroId], might: 1, seed: 1 });
     combat.heroes = combat.heroes.map(hero => ({ ...hero, row: 'back', col: 0 }));
@@ -137,8 +137,14 @@ void test('Ice Golem can Intercept Magic and Range hits once per summon until th
     assert.equal(finished.player.hp, 100);
     assert.ok((finished.fieldObjects?.[0]?.hp ?? 0) < 60);
     assert.equal(finished.fieldObjects?.[0]?.hitsRemaining, 2);
-    assert.equal(activeGolemInterceptor(finished), undefined);
+    assert.equal(activeGolemInterceptor(finished)?.interceptTurnsLeft, 1);
     assert.equal(activateGolemIntercept(finished, object.uid), finished);
+    const lastHitId = finished.fieldHits?.at(-1)?.id ?? 0;
+    const second = endTurnSteps({ ...finished, heroes: finished.heroes.map(hero => ({ ...hero, moveIndex: 0, row: 'back', col: 0 })) }).at(-1)!.state;
+    assert.equal(second.player.hp, 100);
+    assert.ok(second.fieldHits?.some(hit => hit.id > lastHitId && hit.uid === object.uid && hit.impact?.kind === 'enemy' && hit.impact.intercepted));
+    assert.equal(activeGolemInterceptor(second), undefined);
+    assert.equal(activateGolemIntercept(second, object.uid), second);
 
   }
 });

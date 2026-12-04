@@ -13,7 +13,7 @@ import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 // --- FIELD OBJECTS ---
 export type OnDeathEffect = { kind: 'damage'; amount: number; target: 'line' | 'adjacent' };
 export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'kilnWitness' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound' | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'rimeFamiliar' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' | 'sillSpike' | 'pineLoop' };
-export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; hp?: number; maxHp?: number; interceptActive?: true; interceptSpent?: true; frostBonus?: number; triggerCapacity?: number; firstHitSpent?: true; guard?: number; expiresAtTurn?: number };
+export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; hp?: number; maxHp?: number; interceptActive?: true; interceptTurnsLeft?: 1 | 2; interceptSpent?: true; frostBonus?: number; triggerCapacity?: number; firstHitSpent?: true; guard?: number; expiresAtTurn?: number };
 export type TrapFx = 'spikes' | 'fire' | 'snare';
 export type StorySummonArt = 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound';
 export type FieldExplosion = { summon?: StorySummonArt; uid: number; slot: number; targets?: readonly number[]; kind?: 'matchbox' | 'iceWall' | 'iceGolem' | 'iceGolemDeath' | 'iceBeacon' | 'iceWard' | 'iceWardPulse' | 'cryobomb' | 'trap'; turn?: number; mini?: true; guardGranted?: number; triggerLeft?: number; trapFx?: TrapFx; bombKind?: PlacedBombId };
@@ -358,7 +358,7 @@ function interceptHealth(object: FieldObject): number {
   return object.hp ?? object.hitsRemaining;
 }
 
-/** Spend the summon's own charge to guard the villain until their next turn. */
+/** Spend the summon's own charge to guard the villain through two enemy turns. */
 export function canActivateGolemIntercept(object: FieldObject): boolean {
   return fieldSummonHasIntercept(object) && interceptHealth(object) > 0 && object.hitsRemaining > 0 && !object.interceptSpent;
 }
@@ -367,7 +367,7 @@ export function activateGolemIntercept(state: CombatState, uid: number): CombatS
   const source = state.fieldObjects?.find(object => object.uid === uid);
   if (!source || !canActivateGolemIntercept(source) || state.fieldObjects?.some(object => object.interceptActive)) return state;
   return { ...state, fieldObjects: state.fieldObjects!.map(object => object === source
-    ? { ...object, interceptActive: true, interceptSpent: true } : object) };
+    ? { ...object, interceptActive: true, interceptTurnsLeft: 2 as const, interceptSpent: true } : object) };
 }
 
 export function activeGolemInterceptor(state: Pick<CombatState, 'fieldObjects'>, shooter?: HeroUnit): FieldObject | undefined {
@@ -441,7 +441,8 @@ export function openFieldGuardTurn(state: CombatState): CombatState {
   if (state.fieldObjects?.some(object => object.interceptActive)) {
     state = { ...state, fieldObjects: state.fieldObjects.map(object => {
       if (!object.interceptActive) return object;
-      const { interceptActive: _expired, ...rest } = object;
+      if (object.interceptTurnsLeft === 2) return { ...object, interceptTurnsLeft: 1 as const };
+      const { interceptActive: _expired, interceptTurnsLeft: _turns, ...rest } = object;
       return rest;
     }) };
   }

@@ -426,7 +426,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
   return <div className="field-barrel" data-field-unit={object.uid} data-field-object-kind={object.kind}>
     <div className="field-barrel-intent">
       {plansIntercept ? <Chip shape="plain" glyph="shield" text="" toneClass="text-white" fill="#fff"
-        info={{ title: 'Intercept', description: 'Will intercept Magic and Ranged hits in its lane until your next turn.' }} /> :
+        info={{ title: 'Intercept', description: 'Intercepts Magic and Ranged hits in its lane for **2 enemy turns**.' }} /> :
       <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall || isKilnWitness ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : isKilnWitness ? String(object.guard ?? 0) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isWall ? 'text-white' : isIce ? 'text-ice' : 'text-hp'} fill={isWall ? '#fff' : isIce ? '#ace8ff' : '#f08080'}
         info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isKilnWitness ? 'Guard' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />}
@@ -444,8 +444,8 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
       <EnemyHealthShield hp={object.hp ?? object.hitsRemaining} maxHp={object.maxHp ?? triggerHits} showMaximum label={name + ' health'} />
       {object.interceptActive && <span className="enemy-status-grid field-summon-status" data-effect-side="buffs">
         <EnemyStatusTile chip={{ key: 'intercept', glyph: 'shield', toneClass: 'text-white',
-          text: '1', title: 'Intercept',
-          description: 'Intercepts Magic and Ranged hits in its lane until your next turn.' }} />
+          text: String(object.interceptTurnsLeft ?? 1), title: 'Intercept',
+          description: 'Intercepts Magic and Ranged hits in its lane.\n**' + (object.interceptTurnsLeft ?? 1) + '** enemy turn' + (object.interceptTurnsLeft === 2 ? 's' : '') + ' left.' }} />
       </span>}
       {hasSeparateHp && <span className="enemy-status-grid field-summon-status" data-effect-side="debuffs">
         <EnemyStatusTile chip={{ key: 'summonTrigger', glyph: 'hourglass', toneClass: 'text-ice',
