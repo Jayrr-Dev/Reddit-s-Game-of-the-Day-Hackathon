@@ -12,17 +12,20 @@ import './encounterScene.css';
 import './encounterCenteredChoices.css';
 import { LegendaryText } from '../ui/LegendaryText';
 
-export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, description, narration, result, children, fullBleed = false, choiceLayout, centerChoices = false, plainHeading = false, uiPosition }: {
-  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; centerChoices?: boolean; plainHeading?: boolean; uiPosition?: 'left' | 'center' | 'right' | undefined;
+/**
+ * Every event's screen. Its reward (offerCard for a card, or any reward node)
+ * always sits above the kicker and title, the Card Cache layout, so events can't drift apart.
+ */
+export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, reward, description, narration, result, children, fullBleed = false, choiceLayout, centerChoices = false, plainHeading = false, uiPosition }: {
+  title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; reward?:ReactNode; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; centerChoices?: boolean; plainHeading?: boolean; uiPosition?: 'left' | 'center' | 'right' | undefined;
 }) {
   const titleId = useId();
-  return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} data-ui-position={uiPosition} data-card-offer={offerCard ? '' : undefined} data-plain-heading={plainHeading || undefined} aria-labelledby={titleId}>
+  const rewardShown = offerCard ? <CardView cardId={offerCard} size="offer" isPreview /> : reward;
+  return <section className="encounter-scene" data-full-bleed={fullBleed || undefined} data-ui-position={uiPosition} data-card-offer={rewardShown ? '' : undefined} data-plain-heading={plainHeading || undefined} aria-labelledby={titleId}>
     <div className="encounter-illustration">{art}</div>
     <div className="encounter-side">
       <div className="encounter-copy">
-        {offerCard && <div className="encounter-reward-card" role="group" aria-label="Card offer">
-          <CardView cardId={offerCard} size="offer" isPreview />
-        </div>}
+        {rewardShown && <div className="encounter-reward-card" role="group" aria-label="Reward">{rewardShown}</div>}
         {kicker.trim() && <small><LegendaryText text={kicker} /></small>}
         <h1 id={titleId}>{title}</h1>
         {description && <div className="encounter-description">{description}</div>}
