@@ -137,6 +137,7 @@ export type Combatant = {
   legacyRangeRules?: true;
   legacyBaseDraw?: true;
   legacyRetainNodes?: true;
+  legacyEnduranceDraw?: true;
   legacyPerHitBleed?: true;
   legacyFrostPenalty?: true;
   legacyFrostSummons?: true;
