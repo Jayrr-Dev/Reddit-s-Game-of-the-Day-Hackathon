@@ -19,7 +19,7 @@
 // itself is removed.
 // ===================================================================
 
-import type { CSSProperties } from 'react';
+import { useContext, type CSSProperties } from 'react';
 import { popScale } from '../../../lib/popSize';
 import { seeded, spread } from '../../../lib/seeded';
 import { BurnEffect } from './BurnEffect';
@@ -28,6 +28,7 @@ import { DispelCircle } from './DispelCircle';
 import { DisruptCircle } from './DisruptCircle';
 import { BleedBurst } from './BleedBurst';
 import { MagicBurst } from './MagicBurst';
+import { ChannelToneContext } from './channelTone';
 import { Puncture } from './Puncture';
 import { Slice } from './Slice';
 import { ShockApplication } from './ShockAura';
@@ -112,14 +113,17 @@ const Hole = ({ id }: { id: number }) => (
 );
 
 /** A Magic hit: a burst in its element's colours, turned any which way. */
-const Burst = ({ pop }: { pop: PlayerHitPop }) => (
-  <span
-    className="absolute aspect-square w-[64%] min-w-[44px] max-w-[100px]"
-    style={placeAt(pop.id, 0, 180)}
-  >
-    <MagicBurst id={pop.id} element={pop.element} damage={pop.amount} />
-  </span>
-);
+const Burst = ({ pop }: { pop: PlayerHitPop }) => {
+  const channelTone = useContext(ChannelToneContext);
+  return (
+    <span
+      className="absolute aspect-square w-[64%] min-w-[44px] max-w-[100px]"
+      style={placeAt(pop.id, 0, 180)}
+    >
+      <MagicBurst id={pop.id} element={pop.element} damage={pop.amount} tone={channelTone} />
+    </span>
+  );
+};
 
 /** A Blunt Melee blow: a crushing thud, not a cut. */
 const Crush = ({ id }: { id: number }) => (

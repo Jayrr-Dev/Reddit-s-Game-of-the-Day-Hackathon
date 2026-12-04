@@ -115,7 +115,8 @@ import { HitNumbers } from './combat/HitNumbers';
 import { SkyLightningLayer } from './combat/SkyLightningLayer';
 import { LightPillarLayer } from './combat/LightPillarLayer';
 import { lightPillarModeOf, type LightPillarMode } from '../../lib/lightPillar';
-import { channelHeatOf } from '../../lib/channelHeat';
+import { channelColorOf, channelHeatOf } from '../../lib/channelHeat';
+import { ChannelToneContext } from './combat/channelTone';
 import { channeledDamageOf } from '../../lib/channelDamage';
 import { TestCardDialog } from './combat/TestCardDialog';
 import { useIsAdmin } from '../../lib/adminRole';
@@ -1080,7 +1081,10 @@ export const CombatView = ({
             />
           )}
           <EnemyDustTrail wisps={enemyDust} />
-          <HitNumbers pops={pops} />
+          {/* A fired Channel's hit sigils take its seal's heat colour. */}
+          <ChannelToneContext.Provider value={lastCard?.channelHeat === undefined ? undefined : channelColorOf(lastCard.channelHeat)}>
+            <HitNumbers pops={pops} />
+          </ChannelToneContext.Provider>
           <MoveFailPops pops={moveFails} />
         </div>
       </div>

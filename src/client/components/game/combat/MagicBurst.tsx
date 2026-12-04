@@ -11,15 +11,18 @@ export const MagicBurst = memo(function MagicBurst({
   element,
   damage,
   holyBlast = false,
+  tone,
 }: {
   id: number;
   damage: number;
   element?: MagicElement | undefined;
   holyBlast?: boolean;
+  /** Overrides the element's energy colour (a fired Channel seal's heat colour). */
+  tone?: string | undefined;
 }) {
   const halo = useId();
   const look = element ? ELEMENT_LOOK[element] : undefined;
-  const energy = holyBlast ? '#ffc552' : look?.energy ?? 'var(--color-magic)';
+  const energy = holyBlast ? '#ffc552' : tone ?? look?.energy ?? 'var(--color-magic)';
   const core = holyBlast ? '#fffdf3' : look?.core ?? '#effdff';
   const rotation = Math.round(seeded(id, 91) * 360);
   return (
