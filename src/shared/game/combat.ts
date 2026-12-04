@@ -3251,16 +3251,16 @@ export function canReleaseWaitPlay(state: CombatState, spell: PendingWaitPlay): 
  * CHANNEL: x1.25 damage, compounding, for each turn a Magic spell actually spent channeling.
  * Turns skipped with Haste add nothing, so Haste trades the bonus for speed.
  */
-/** The elemental afflictions a Channel bonus grows: the stacks a spell lays, not its damage. */
-/** What a Channel bonus grows besides damage: elemental stacks and Guard. */
+/** The stack-based effects that grow with Channel. */
 const CHANNEL_GROWN_KINDS: ReadonlySet<CardEffect['kind']> = new Set(['burn', 'frost', 'shock', 'guard']);
 
 /** Elemental stacks grown by a Channel bonus, rounded to the nearest stack. */
 const channelStacks = (amount: number, percent: number): number => Math.round(amount * (1 + percent / 100));
 
 /**
- * A channeled spell as it fires: its Burn, Frost, Shock and Guard (and its elemental
- * on-hit stacks) grow by the same percent as its damage. Damage itself is
+ * A channeled spell as it fires: healing, elemental stacks and Guard grow by
+ * the same percent as its damage. Percentage heals keep their precision until
+ * they are converted to HP. Damage itself is
  * boosted separately through the attack percent.
  */
 export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
@@ -3268,7 +3268,9 @@ export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
   const onHit = cardElementOnHit(card);
   return {
     ...card,
-    effects: card.effects.map(effect => CHANNEL_GROWN_KINDS.has(effect.kind) && 'amount' in effect
+    effects: card.effects.map(effect => effect.kind === 'heal'
+      ? { ...effect, amount: effect.percentMaxHp ? effect.amount * (100 + percent) / 100 : channelStacks(effect.amount, percent) }
+      : CHANNEL_GROWN_KINDS.has(effect.kind) && 'amount' in effect
       ? { ...effect, amount: channelStacks(effect.amount, percent) } : effect),
     ...(onHit && { elementOnHitAmount: channelStacks(onHit.amount, percent) }),
   };

@@ -95,7 +95,7 @@ void test('Chaos Barrage takes Shiver Volley’s Legendary Ranger slot', () => {
   assert.equal(getCard('chaosBarrage').rarity, 'legendary');
 });
 
-void test('Fire, Frost and Lightning have one thematic Legendary; Healing keeps two', () => {
+void test('Fire, Frost and Lightning have one thematic Legendary; Healing has three', () => {
   const signatures = [
     ['fireSet', 'wraithFlamelance', 'crownOfCinders'],
     ['frostSet', 'whiteout', 'glacierSeal'],
@@ -107,7 +107,7 @@ void test('Fire, Frost and Lightning have one thematic Legendary; Healing keeps 
     assert.ok(cards.includes(epic));
     assert.equal(getCard(epic).rarity, 'epic');
   }
-  assert.deepEqual(sandboxDeckCards('healingSet').filter(id => getCard(id).rarity === 'legendary'), ['saintWard', 'pilgrimStep']);
+  assert.deepEqual(sandboxDeckCards('healingSet').filter(id => getCard(id).rarity === 'legendary'), ['curaga', 'saintWard', 'pilgrimStep']);
 });
 
 void test('Rogue and Assassin specialize in Poison and Bleed with one matching Legendary each', () => {
@@ -273,7 +273,10 @@ void test('every deckset meets rarity minimums and tracks its live playtest powe
       const archerSlotVacant = id === 'archerSet' && rarity === 'uncommon';
       // Ember Parry fills one of the Common slots vacated by Hexfire and Twin Coals.
       const fireVacancies = id === 'fireSet' && rarity === 'common' ? 1 : 0;
-      const expected = target - (archerSlotVacant ? 1 : 0) - fireVacancies;
+      // Curaga adds a Legendary slot without expanding the lower-rarity Healing pool.
+      const healingTarget = id === 'healingSet' && rarity !== 'legendary'
+        ? DECKSET_RARITY_TARGETS[2].find(([tier]) => tier === rarity)![1] : target;
+      const expected = healingTarget - (archerSlotVacant ? 1 : 0) - fireVacancies;
       assert.ok(rarity === 'legendary' ? count === expected : count >= expected, id + ' ' + rarity + ': ' + count + '/' + expected);
     }
     const scores = pool.map(card => scoreDecksetCard(card).percent);
@@ -293,6 +296,8 @@ void test('every deckset meets rarity minimums and tracks its live playtest powe
     assert.ok(weak.length >= minimumWeak && weak.length <= 2, id + ' should meet its weak-card target');
     // Keep exact playtest effects, including Nightshade Dance's nine independent strikes.
     const minimumStandouts = id === 'healingSet' || id === 'assassinSet' || id === 'rogueSet' ? 0 : 1;
-    assert.ok(standouts.length >= minimumStandouts && standouts.length <= 2, id + ' should have one or two standouts outside the current playtest overrides');
+    // Healing has a third signature payoff: Curaga's full five-turn channel.
+    const maximumStandouts = id === 'healingSet' ? 3 : 2;
+    assert.ok(standouts.length >= minimumStandouts && standouts.length <= maximumStandouts, id + ' should meet its standout-card target');
   }
 });

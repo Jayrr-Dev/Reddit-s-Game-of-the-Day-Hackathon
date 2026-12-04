@@ -624,7 +624,7 @@ const REPAIR_INFO: StatusInfo = { label: 'Repair', description: 'Add the listed 
 const PLACE_INFO: StatusInfo = { label: 'Place', description: 'Choose an open Frontline tile for each object. Pick all the tiles to play the card.' };
 
 const WAIT_TOOLTIP_END = 'Stays in hand while counting down.\nHaste with Energy';
-const CHANNEL_TOOLTIP_END = 'Stays in hand while channeling.\nHaste with Energy; skipped turns add no damage';
+const CHANNEL_TOOLTIP_END = 'Stays in hand while channeling.\nHaste with Energy; skipped turns add no bonus';
 
 export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   opening: { label: 'Opening', description: 'Starts in your hand on **turn one**. Uses a normal opening draw slot.' },
@@ -642,7 +642,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   channel: {
     label: 'Channel',
-    description: 'Activates after the listed turns. Damage **' + CHANNEL_GROWTH_LABEL + '** again for each turn channeled.\n' + CHANNEL_TOOLTIP_END,
+    description: 'Activates after the listed turns. Damage, healing, Guard, and elemental stacks **' + CHANNEL_GROWTH_LABEL + '** again for each turn channeled.\n' + CHANNEL_TOOLTIP_END,
   },
   enchant: {
     label: 'Enchant',
@@ -709,7 +709,7 @@ export const describeCardWait = (turns: number): StatusInfo => ({
 /** Channel on a specific card: its delay and the full bonus if left to finish. */
 export const describeCardChannel = (turns: number): StatusInfo => ({
   ...KEYWORD_INFO.channel,
-  description: 'Activates after **' + turns + '** ' + (turns === 1 ? 'turn' : 'turns') + '. Damage **' + CHANNEL_GROWTH_LABEL + '** again per turn channeled (**+'
+  description: 'Activates after **' + turns + '** ' + (turns === 1 ? 'turn' : 'turns') + '. Power **' + CHANNEL_GROWTH_LABEL + '** again per turn channeled (**+'
     + channelPercentForTurns(turns) + '%** in full).\n' + CHANNEL_TOOLTIP_END,
 });
 
@@ -1485,6 +1485,7 @@ export const describeCard = (
   if (cardDef.targetsAloft) return [...lines, cardDef.backlineOnly ? BACKLINE_ALOFT_LABEL : ALOFT_TARGET_LABEL, ...keywordLabels];
   if (cardDef.backlineOnly && lines.includes(RANDOMLY_INFO.label)) return [...lines, ROW_LABEL.horizon, ...keywordLabels];
   if (cardDef.backlineOnly) return [...lines, keywordLabels.slice(0, 2).join(', '), keywordLabels.slice(2).join(', '), ROW_LABEL.horizon].filter(Boolean);
+  if (cardId === 'curaga') return [...lines, ...keywordLabels.filter(label => label !== 'Remove'), 'Remove'];
   const keywordLine = keywordLabels.join(', ');
   if (!keywordLine) return lines;
   if (cardId === 'fieldRation' && lines.length === 3) {

@@ -23,13 +23,14 @@ export const DECKSET_RARITY_TARGETS = {
 } as const;
 
 const TWO_LEGENDARY_DECKSETS: ReadonlySet<FeaturedDecksetId> = new Set([
-  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet', 'healingSet',
+  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet',
 ]);
 
 /** Starter and playtest shortcuts do not have rarity targets. */
 export function plannedLegendaries(id: string): 0 | keyof typeof DECKSET_RARITY_TARGETS {
   if (!isFeaturedDeckset(id)) return 0;
   if (id === 'imbueSet') return 0; // Loot upgrades have no ordinary deckset rarity quotas.
+  if (id === 'healingSet') return 3;
   return TWO_LEGENDARY_DECKSETS.has(id) ? 2 : 1;
 }
 
