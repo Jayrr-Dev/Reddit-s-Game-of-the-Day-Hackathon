@@ -11,6 +11,7 @@ import { ELEMENT_LOOK } from '../../../content/visuals';
 import { MagicCircle } from '../fx/MagicCircle';
 import { channelColorOf, channelSigilScaleOf } from '../../../lib/channelHeat';
 import { playSound } from '../../../lib/gameAudio';
+import { shakeElement } from '../../../lib/screenShake';
 import './light-pillar.css';
 
 // --- TIMING ---
@@ -25,6 +26,10 @@ const SLOWER_PER_HEAT = .3;
 const DEEPER_PER_HEAT = .06;
 /** The landing boom drops faster, so a full Channel lands with a much deeper blast. */
 const BOOM_DEEPER_PER_HEAT = .11;
+/** At +75% Channel (3 turns) or more, the strike flashes the screen and shakes it a little. */
+const FLASH_MIN_HEAT = 3;
+const FLASH_MS = 650;
+const FLASH_SHAKE_SCALE = .8;
 /** Default arcane tone: the blue-white of the reference art. */
 const ARCANE_TONE = '#5fb6ff';
 
@@ -80,6 +85,7 @@ export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
   // An AoE laser is one event: later hits of the same spell don't start another.
   const areaUntil = useRef(0);
   const [pillars, setPillars] = useState<Pillar[]>([]);
+  const [flashes, setFlashes] = useState<number[]>([]);
 
   // NEW HITS -> PILLARS
   useLayoutEffect(() => {
@@ -108,6 +114,15 @@ export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
       timers.current.push(window.setTimeout(() => playSound('mikhaelSealReveal', (pillar.area ? .62 : .72) * pitch, .8), pillar.delay));
       timers.current.push(window.setTimeout(() => playSound('barrelExplosion', (pillar.area ? .85 : 1) * boomPitch, pillar.area ? 1 : .85), pillar.delay + PILLAR_STRIKE_MS * pace));
     }
+    // BIG CHANNEL: a light flash and a small shake as each laser lands.
+    if (heat >= FLASH_MIN_HEAT) for (const pillar of next) {
+      timers.current.push(window.setTimeout(() => {
+        const flash = performance.now();
+        setFlashes(previous => [...previous, flash]);
+        if (!arena.closest('[inert]')) shakeElement(arena.parentElement, FLASH_SHAKE_SCALE);
+        timers.current.push(window.setTimeout(() => setFlashes(previous => previous.filter(other => other !== flash)), FLASH_MS));
+      }, pillar.delay + PILLAR_STRIKE_MS * pace));
+    }
     const lifetime = ms + Math.max(...next.map(pillar => pillar.delay));
     timers.current.push(window.setTimeout(() => setPillars(previous => previous.filter(pillar => !next.some(done => done.key === pillar.key))), lifetime));
   }, [pops, mode, channelHeat]);
@@ -131,6 +146,7 @@ export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
           <div className="light-pillar-sparks">{[0, 1, 2, 3, 4, 5, 6, 7].map(i => <i key={i} style={{ '--spark': i } as CSSProperties} />)}</div>
         </div>
       ))}
+      {flashes.map(flash => <div key={flash} className="light-pillar-flash" style={{ '--flash-ms': FLASH_MS + 'ms' } as CSSProperties} />)}
     </div>
   );
 };

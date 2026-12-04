@@ -163,3 +163,14 @@
   .light-pillar > *, .light-pillar-sparks i { animation-duration: 1ms; animation-delay: 0ms; }
   .light-pillar-sparks { display: none; }
 }
+
+/* BIG CHANNEL FLASH: the whole field whites out in the seal's tone as the laser lands. */
+.light-pillar-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 60%, #fff 0%, color-mix(in srgb, var(--pillar-tone) 55%, #fff) 45%, transparent 100%);
+  mix-blend-mode: screen;
+  animation: light-pillar-flash var(--flash-ms) ease-out both;
+}
+@keyframes light-pillar-flash { from { opacity: .95; } 18% { opacity: .8; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .light-pillar-flash { animation-duration: 1ms; } }
