@@ -3,7 +3,7 @@ import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { placedBombOf } from './bombCards.ts';
-import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, frostSummonMaxHp, fieldTriggeredGuard, eventSummonArt } from './fieldObjects.ts';
+import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, frostSummonMaxHp, summonStartingTrigger, fieldTriggeredGuard, eventSummonArt } from './fieldObjects.ts';
 // ===================================================================
 // DESCRIPTIONS
 // Turns game data into words and numbers for the screen. Card text and
@@ -1394,7 +1394,7 @@ export const describeCard = (
     if ('allyHealPercent' in item) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`,
       'Damage ' + fieldObjectDamage(placement.object, attacker), '& Allies Heal ' + item.allyHealPercent + '%/hit', ...wait, ...uses];
     if (eventSummonArt(placement.object)) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`, support.join(' · '), ...wait, ...uses];
-    return [`${PLACE_INFO.label} ${placement.count}`, ...hpLine, `${TRIGGER_INFO.label} ${item.triggerHits}`, ...support, ...wait, ...uses];
+    return [`${PLACE_INFO.label} ${placement.count}`, ...hpLine, `${TRIGGER_INFO.label} ${summonStartingTrigger(placement.object, attacker)}`, ...support, ...wait, ...uses];
   }
   const lines = describeCardRules(cardId, attacker, target, imbues, boardBurn);
   const aim = imbues.find(({ gift }) => gift.kind === 'keyword' && (gift.keyword === 'randomAim' || gift.keyword === 'allEnemyAim'));

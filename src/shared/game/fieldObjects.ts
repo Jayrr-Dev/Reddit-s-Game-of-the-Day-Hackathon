@@ -35,8 +35,8 @@ export const FIELD_OBJECTS = {
   matchbox: { name: 'Matchbox', triggerHits: 10, onDeath: null, supplyOnEmpty: { energy: 4, draw: 4 } },
   explodingBarrel: { name: 'Exploding Barrel', triggerHits: 3, onDeath: { kind: 'damage', amount: 50, target: 'line' } },
   rimeFamiliar: { name: 'Rime Familiar', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 2, target: 'adjacent' }, frostOnAttack: 5 },
-  iceBenny: { name: 'Ice Benny', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 3, target: 'adjacent' }, frostOnAttack: 4 },
-  iceGolem: { name: 'Ice Golem', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 5, target: 'adjacent' }, frostOnAttack: 6 },
+  iceBenny: { name: 'Ice Benny', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 3, target: 'adjacent' }, frostOnAttack: 4 },
+  iceGolem: { name: 'Ice Golem', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 5, target: 'adjacent' }, frostOnAttack: 6 },
   iceBeacon: { name: 'Ice Beacon', triggerHits: 3, onDeath: null, wrathAura: 3 },
   iceWard: { name: 'Ice Ward', triggerHits: 3, onDeath: null, triggeredGuard: 5 },
   iceWall: { name: 'Ice Wall', triggerHits: 3, onDeath: null, interceptsRange: true },
@@ -201,6 +201,9 @@ export function repairFieldSummon(state: CombatState, uid: number, amount: numbe
     object === summon ? { ...object, hitsRemaining, triggerCapacity } : object) };
 }
 
+export const summonStartingTrigger = (kind: FieldObject['kind'], player?: Combatant): number =>
+  player?.legacyIceSummonDurability && (kind === 'iceGolem' || kind === 'iceBenny') ? 3 : FIELD_OBJECTS[kind].triggerHits;
+
 export const summonTriggerCapacity = (object: FieldObject): number =>
   object.triggerCapacity ?? FIELD_OBJECTS[object.kind].triggerHits;
 
@@ -261,9 +264,10 @@ export function placeFieldObjects(state: CombatState, effect: PlaceEffect, slots
   const extra = !hpSummon && state.equipmentCounters?.[kind] !== state.turn && !state.equipmentAutomatic ? equipmentValue(state.player.equipment, kind) : 0;
   const frostBonus = effect.object === 'cryobomb' && !state.equipmentAutomatic && state.equipmentCounters?.frostSacristan !== state.turn ? equipmentValue(state.player.equipment, 'frostSacristan') * 2 : 0;
   const downside = kind === 'trigger' && !hpSummon ? equipmentValue(state.player.equipment, 'detonate') + (frostBonus ? 1 : 0) : 0;
-  const hitsRemaining = Math.max(1, FIELD_OBJECTS[effect.object].triggerHits + extra - downside);
+  const baseTrigger = summonStartingTrigger(effect.object, state.player);
+  const hitsRemaining = Math.max(1, baseTrigger + extra - downside);
   const maxHp = frostSummonMaxHp(effect.object, state.player);
-  const objects: FieldObject[] = slots.map((slot, index) => ({ uid: state.nextUid + index, slot, kind: effect.object, hitsRemaining, ...(maxHp !== undefined && { hp: maxHp, maxHp }), ...(effect.object === 'kilnWitness' && { expiresAtTurn: state.turn + FIELD_OBJECTS.kilnWitness.lifetime }), ...(frostBonus && { frostBonus }), ...((extra || downside) && { triggerCapacity: hitsRemaining }) }));
+  const objects: FieldObject[] = slots.map((slot, index) => ({ uid: state.nextUid + index, slot, kind: effect.object, hitsRemaining, ...(maxHp !== undefined && { hp: maxHp, maxHp }), ...(effect.object === 'kilnWitness' && { expiresAtTurn: state.turn + FIELD_OBJECTS.kilnWitness.lifetime }), ...(frostBonus && { frostBonus }), ...((extra || downside || baseTrigger !== FIELD_OBJECTS[effect.object].triggerHits) && { triggerCapacity: hitsRemaining }) }));
   return withWrathAura({ ...state, ...(effect.object === 'sedgeSaint' && { sedgeSaintSummoned: true as const }),
     ...(effect.object === 'kilnWitness' && { kilnWitnessSummoned: true as const }), ...(shadeclutch && { shadeclutchSummoned: true as const, player: addFixedGuard(state.player, 8) }), ...((frostBonus || extra) && { equipmentCounters: { ...state.equipmentCounters, ...(frostBonus && { frostSacristan: state.turn }), ...(extra && { [kind]: state.turn }) } }), nextUid: state.nextUid + objects.length }, [...state.fieldObjects ?? [], ...objects]);
 }
