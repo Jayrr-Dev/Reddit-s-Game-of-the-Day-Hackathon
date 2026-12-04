@@ -3818,9 +3818,8 @@ const applyHeroEffect = (
 
 /** Forced movement changes the shared relative formation and grants no movement buffs. */
 const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number, shatters = !pulling, ignoreEnemyHeavy = false): CombatState => {
-  // PIN: a pinned villain holds its ground against forced movement too.
+  // PIN only stops the villain moving itself: enemies can still knock it around.
   const player = shatters ? shatterFrost(state.player, undefined, 0, lines) : state.player;
-  if (state.player.statuses.pin > 0) return player === state.player ? state : { ...state, player };
   // The displacement targets the player, not the allies they placed on the board.
   const heroes = moveAroundFieldObjects(state, field => pulling ? stepForward(field, lines) : fallBack(field, lines, undefined, ignoreEnemyHeavy));
   const distance = Math.max(0, ...heroes.map((unit, i) => Math.abs(rowDepth(unit.row) - rowDepth(state.heroes[i]!.row))));

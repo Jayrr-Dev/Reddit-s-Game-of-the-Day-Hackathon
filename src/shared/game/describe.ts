@@ -367,7 +367,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   pin: {
     label: 'Pin',
     description:
-      "Can't move for this many of its turns: no **Charge**, **Backstep**, **Pull**, **Push** or **Knockback**. Additional **Pin** adds to the duration.",
+      "Can't move itself for this many of its turns: no **Charge** or **Backstep**. A Pinned enemy also holds against **Pull**, **Push** and **Knockback**, but enemies can still knock you around while you're Pinned. Additional **Pin** adds to the duration.",
   },
   strained: {
     label: 'Strained',
