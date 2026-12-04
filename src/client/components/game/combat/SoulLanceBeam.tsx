@@ -1,6 +1,6 @@
 // SOULTRAAK BEAM
 // Soultraak (card id soulLance) opens a blue magic circle, then fires a cyan-white
-// beam with violet edges through its target. The beam lands on the engine's damage
+// beam with violet edges through its target and off the screen. The beam lands on the engine's damage
 // frame, holds a moment, then thins down to nothing while the circle fades.
 import { type CSSProperties } from 'react';
 import type { Point } from '../../../hooks/useCardDrag';
@@ -13,8 +13,6 @@ export const SOUL_BEAM_TRAVEL_MS = 130;
 /** How long the beam holds full width, then how long it takes to thin away. */
 const BEAM_HOLD_MS = 140;
 const BEAM_FADE_MS = 480;
-/** The beam overshoots its last target, so it reads as piercing through. */
-const BEAM_OVERSHOOT = 1.18;
 const CIRCLE_SIZE_PX = 150;
 const CIRCLE_COLOR = '#9fe6ff';
 
@@ -26,7 +24,8 @@ export function SoulLanceBeam({ from, to, flight, reduced, onDone }: {
 }) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  const length = Math.hypot(dx, dy) * BEAM_OVERSHOOT;
+  // The beam runs on past its target and off the screen, so it reads as piercing through everything.
+  const length = Math.hypot(dx, dy) + Math.hypot(window.innerWidth, window.innerHeight);
   const angle = Math.atan2(dy, dx) * 180 / Math.PI;
   const circleMs = Math.max(0, flight - SOUL_BEAM_TRAVEL_MS);
   const style = {
