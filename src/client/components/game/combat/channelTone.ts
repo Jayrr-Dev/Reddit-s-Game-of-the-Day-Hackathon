@@ -1,6 +1,6 @@
 // CHANNEL TONE
-// The colour of the Channel seal that just fired, so its Magic hit sigils match
-// the seal (dark blue to red-black). Undefined for any other card: hits keep their element colours.
+// The turns the Channel seal that just fired had charged, so its Magic hit sigils match
+// the seal: its colour (dark blue to red-black) and its size. Undefined for any other card.
 import { createContext } from 'react';
 
-export const ChannelToneContext = createContext<string | undefined>(undefined);
+export const ChannelHeatContext = createContext<number | undefined>(undefined);

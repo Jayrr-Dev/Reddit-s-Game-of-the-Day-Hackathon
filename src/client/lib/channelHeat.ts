@@ -9,7 +9,13 @@ export const CHANNEL_HEAT_COLORS = ['#2f55d6', '#4a2fa8', '#7a1d6a', '#9a1028', 
 /** Ring count per step: more rings the longer it channels. */
 export const CHANNEL_HEAT_COMPLEXITY = ['small', 'large', 'large', 'complex', 'complex'] as const;
 
+/** Sigil size at cast, and how much each channeled turn grows it (0.6x up to 1.2x at +100%). */
+const CHANNEL_SIGIL_BASE_SCALE = .6;
+const CHANNEL_SIGIL_SCALE_PER_HEAT = .15;
+
 // --- HELPERS ---
+/** How big a Channel spell's magic sigils draw for that many channeled turns. */
+export const channelSigilScaleOf = (heat: number) => CHANNEL_SIGIL_BASE_SCALE + Math.min(heat, CHANNEL_HEAT_COLORS.length - 1) * CHANNEL_SIGIL_SCALE_PER_HEAT;
 /** Turns of bonus earned so far (each turn channeled adds one step). */
 export const channelHeatOf = (bonusPercent: number) => Math.max(0, Math.round(bonusPercent / CHANNEL_DAMAGE_PERCENT_PER_TURN));
 /** The colour for that many channeled turns, capped at red-black. */

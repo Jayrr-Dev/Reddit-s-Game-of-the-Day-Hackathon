@@ -9,7 +9,7 @@ import { FIELD_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { LightPillarMode } from '../../../lib/lightPillar';
 import { ELEMENT_LOOK } from '../../../content/visuals';
 import { MagicCircle } from '../fx/MagicCircle';
-import { channelColorOf } from '../../../lib/channelHeat';
+import { channelColorOf, channelSigilScaleOf } from '../../../lib/channelHeat';
 import { playSound } from '../../../lib/gameAudio';
 import './light-pillar.css';
 
@@ -95,11 +95,12 @@ export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
     const pitch = 1 - heat * DEEPER_PER_HEAT;
     const boomPitch = 1 - heat * BOOM_DEEPER_PER_HEAT;
     const ms = PILLAR_MS * pace;
+    const size = channelHeat === undefined ? 1 : channelSigilScaleOf(heat);
     // One pillar per target, in the order the hits arrived.
     const targets = [...new Map(fresh.map(pop => [pop.uid, pop])).values()];
     const next: Pillar[] = mode === 'area'
-      ? [{ key: 'area-' + fresh[0]!.id, ...placed(boardOf(arena, field)), delay: 0, area: true, ms }]
-      : targets.map((pop, i) => ({ key: 'pillar-' + pop.id, ...placed(groundOf(arena, pop, field)), delay: i * PILLAR_STAGGER_MS * pace, area: false, ms }));
+      ? [{ key: 'area-' + fresh[0]!.id, ...placed(boardOf(arena, field), size), delay: 0, area: true, ms }]
+      : targets.map((pop, i) => ({ key: 'pillar-' + pop.id, ...placed(groundOf(arena, pop, field), size), delay: i * PILLAR_STAGGER_MS * pace, area: false, ms }));
     if (mode === 'area') areaUntil.current = performance.now() + ms;
     setPillars(previous => [...previous, ...next]);
     // SOUND: a deep circle hum as each circle opens, your bomb blast as its laser lands.
@@ -135,4 +136,4 @@ export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
 };
 
 /** Ground point and circle width, split out of a measured spot. */
-const placed = ({ x, y, width }: { x: number; y: number; width: number }) => ({ at: { x, y }, width });
+const placed = ({ x, y, width }: { x: number; y: number; width: number }, size = 1) => ({ at: { x, y }, width: width * size });

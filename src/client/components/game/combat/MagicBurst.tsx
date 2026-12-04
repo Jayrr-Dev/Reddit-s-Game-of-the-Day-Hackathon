@@ -12,6 +12,7 @@ export const MagicBurst = memo(function MagicBurst({
   damage,
   holyBlast = false,
   tone,
+  sealScale = 1,
 }: {
   id: number;
   damage: number;
@@ -19,6 +20,8 @@ export const MagicBurst = memo(function MagicBurst({
   holyBlast?: boolean;
   /** Overrides the element's energy colour (a fired Channel seal's heat colour). */
   tone?: string | undefined;
+  /** Size of the ring-and-star sigil (a Channel spell's grows with its charge). */
+  sealScale?: number;
 }) {
   const halo = useId();
   const look = element ? ELEMENT_LOOK[element] : undefined;
@@ -42,12 +45,12 @@ export const MagicBurst = memo(function MagicBurst({
         </radialGradient>
       </defs>
       <g transform={`rotate(${rotation} 50 50)`}>
-        {!holyBlast && <g className="magic-impact-seal" fill="none" stroke={energy} strokeLinejoin="round">
+        {!holyBlast && <g transform={`translate(50 50) scale(${sealScale}) translate(-50 -50)`}><g className="magic-impact-seal" fill="none" stroke={energy} strokeLinejoin="round">
           <circle cx="50" cy="50" r="29" strokeWidth="2.6" />
           <circle cx="50" cy="50" r="24" strokeWidth="1.5" strokeDasharray="3 3.3" />
           <path d="M50 27 70 62H30Z M50 73 30 38H70Z" strokeWidth="1.2" />
           <path d="M50 16v7m0 54v7M16 50h7m54 0h7" strokeWidth="2.6" />
-        </g>}
+        </g></g>}
         <g className="magic-contact">
           <circle cx="50" cy="50" r="30" fill={`url(#${halo})`} />
           <path

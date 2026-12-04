@@ -28,7 +28,8 @@ import { DispelCircle } from './DispelCircle';
 import { DisruptCircle } from './DisruptCircle';
 import { BleedBurst } from './BleedBurst';
 import { MagicBurst } from './MagicBurst';
-import { ChannelToneContext } from './channelTone';
+import { ChannelHeatContext } from './channelTone';
+import { channelColorOf, channelSigilScaleOf } from '../../../lib/channelHeat';
 import { Puncture } from './Puncture';
 import { Slice } from './Slice';
 import { ShockApplication } from './ShockAura';
@@ -114,13 +115,14 @@ const Hole = ({ id }: { id: number }) => (
 
 /** A Magic hit: a burst in its element's colours, turned any which way. */
 const Burst = ({ pop }: { pop: PlayerHitPop }) => {
-  const channelTone = useContext(ChannelToneContext);
+  const channelHeat = useContext(ChannelHeatContext);
+  const isChannel = channelHeat !== undefined;
   return (
     <span
       className="absolute aspect-square w-[64%] min-w-[44px] max-w-[100px]"
       style={placeAt(pop.id, 0, 180)}
     >
-      <MagicBurst id={pop.id} element={pop.element} damage={pop.amount} tone={channelTone} />
+      <MagicBurst id={pop.id} element={pop.element} damage={pop.amount} tone={isChannel ? channelColorOf(channelHeat) : undefined} sealScale={isChannel ? channelSigilScaleOf(channelHeat) : 1} />
     </span>
   );
 };
