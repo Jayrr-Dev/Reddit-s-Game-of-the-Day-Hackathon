@@ -96,7 +96,7 @@ import { movementAtSlot } from '../../hooks/useCardDrag';
 import { movementCost, movementUsesRush } from '../../../shared/game/movement';
 import { CardView, MovementCard } from './CardView';
 import { WaitSeal } from './combat/WaitSeal';
-import { FIELD_ATTR, HAND_SLOT_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR } from '../../hooks/useCardDrag';
+import { FIELD_ATTR, HAND_SLOT_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, VILLAIN_ANCHOR_ATTR } from '../../hooks/useCardDrag';
 import { SpiritBombImpact } from './combat/SpiritBombImpact';
 import { SelfChannelSeal } from './combat/SelfChannelSeal';
 import { FuneralStarImpact } from './combat/FuneralStarImpact';
@@ -133,6 +133,7 @@ import { BorrowedPowerBuff } from './BorrowedPowerView';
 import { TutorialSpotlight } from './combat/TutorialSpotlight';
 import { PovImpact } from './combat/PovImpact';
 import { InvincibleMatrix } from './combat/InvincibleMatrix';
+import { SoulLanceBeam } from './combat/SoulLanceBeam';
 import { PlayerShots } from './combat/PlayerShots';
 import { GuardGainPops } from './combat/GuardGainPops';
 import { SpeedLines } from './combat/SpeedLines';
@@ -410,6 +411,9 @@ export const CombatView = ({
   const clearSpiritBomb = useCallback(() => setSpiritBomb(undefined), []);
   /** A Channel spell cast on yourself (no Damage, like Arcane Shell) opens its circle under the villain. */
   const [selfSeal, setSelfSeal] = useState<{ id: string; heat: number; ms: number }>();
+  /** Soultraak's beam: a circle on the villain, firing through its farthest target. */
+  const [soulBeam, setSoulBeam] = useState<{ id: string; from: Point; to: Point; flight: number; reduced: boolean }>();
+  const clearSoulBeam = useCallback(() => setSoulBeam(undefined), []);
   const [funeralStar, setFuneralStar] = useState<{ id: string; point: Point; size: number; flight: number; reduced: boolean }>();
   const [dragonfire, setDragonfire] = useState<{ cast: WaitFlight; flames: ReturnType<typeof dragonfireFlames> }>();
   const [waitMeteor, setWaitMeteor] = useState<{ cast: WaitFlight; heroes: CombatState['heroes'] }>();
@@ -729,6 +733,19 @@ export const CombatView = ({
         id: cast.spell.id + ':' + performance.now(), point: { x: box.x + box.width / 2, y: box.bottom },
         turns, ...waitMotion('spiritBomb', turns),
         grid: viewRef.current?.querySelector<HTMLElement>(`[${FIELD_ATTR}]`) ?? null,
+      });
+      return;
+    }
+    if (cast.spell.cardId === 'soulLance') {
+      const uid = cast.targets.at(-1);
+      const unit = uid === undefined ? undefined : viewRef.current?.querySelector(`[${HERO_UID_ATTR}="${uid}"]`);
+      const box = (unit?.querySelector(`[${HERO_ANCHOR_ATTR}]`) ?? unit)?.getBoundingClientRect();
+      // The circle opens on the villain's portrait, and the beam fires from the character.
+      const villain = viewRef.current?.querySelector(`[${VILLAIN_ANCHOR_ATTR}]`)?.getBoundingClientRect();
+      const from = villain?.width ? { x: villain.left + villain.width / 2, y: villain.top + villain.height / 2 } : origin;
+      if (box?.width) setSoulBeam({
+        id: cast.spell.id + ':' + performance.now(), from,
+        to: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, ...waitMotion('soulLance'),
       });
       return;
     }
@@ -1243,6 +1260,7 @@ export const CombatView = ({
       <CardFlights flights={cardFlights} />
       {selfSeal && <SelfChannelSeal key={selfSeal.id} heat={selfSeal.heat} ms={selfSeal.ms} onDone={() => setSelfSeal(undefined)} />}
       {spiritBomb && <SpiritBombImpact key={spiritBomb.id} {...spiritBomb} onDone={clearSpiritBomb} />}
+      {soulBeam && <SoulLanceBeam key={soulBeam.id} {...soulBeam} onDone={clearSoulBeam} />}
       {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} />}
       {dragonfire && dragonfire.cast === waitFlight && <DragonfireLayer flames={dragonfire.flames} />}
       <BlackNoteCast pending={realCombat.pendingWaitPlays} viewRef={viewRef}/>

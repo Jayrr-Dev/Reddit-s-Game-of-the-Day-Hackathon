@@ -1,5 +1,4 @@
-// MAGIC BEAM (not wired to any card yet)
-// Built for Soultraak, then unhooked at Sam's request; kept for the spell he names next.
+// SOULTRAAK BEAM
 // Soultraak (card id soulLance) opens a blue magic circle, then fires a cyan-white
 // beam with violet edges through its target and off the screen. The beam lands on the engine's damage
 // frame, holds a moment, then thins down to nothing while the circle fades.
