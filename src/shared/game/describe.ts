@@ -634,7 +634,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   exhaust: {
     label: 'Uses',
-    description: 'Limited plays per fight\nDestroy after use (after the final use, for this fight only).'
+    description: 'Limited plays per fight\nThe final use **removes** this copy for the fight.'
   },
   charge: {
     label: 'Charge',
@@ -833,7 +833,7 @@ const IDEAL_RANGE_BONUS_PERCENT = Math.round((LONG_RANGE_DAMAGE_FACTOR - 1) * 10
 export const ROW_INFO: Record<HeroRow, StatusInfo> = {
   front: {
     label: ROW_LABEL.front,
-    description: 'The nearest row\n**Melee** reaches only here\nToo close for **Ideal Range**: **Range** loses its bonus',
+    description: 'The nearest row\n**Melee** reaches only here\n**Range** deals normal damage here, without the **Ideal Range** bonus',
   },
   back: {
     label: ROW_LABEL.back,
@@ -1037,17 +1037,17 @@ const useCountLabel = (cardId: CardId, usesSpent: number, attacker?: Combatant):
 export const describeCardUse = (
   cardId: CardId,
   usesSpent = 0,
-  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard'>
+  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard' | 'legacyStoryPolish'>
 ): StatusInfo | null => {
   const uses = usesForCard(cardId, attacker);
   if (uses === null) return null;
   const left = remainingUses(uses, usesSpent);
-  const runLimited = hasRunUses(cardId) || (attacker?.legacyCombatSkills && !getCard(cardId).fixedUses);
+  const runLimited = hasRunUses(cardId, attacker?.legacyStoryPolish) || (attacker?.legacyCombatSkills && !getCard(cardId).fixedUses);
   return {
     label: useLabel(cardId, uses),
     description: runLimited
-      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nDestroy after use (after the final use, for the rest of the run).`
-      : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nDestroy after use (after the final use, for this fight only).`,
+      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nThe final use **destroys** this copy for the run.`
+      : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **removes** this copy for the fight.`,
   };
 };
 
@@ -1265,7 +1265,7 @@ export const describeCardRules = (
       const hits = hitsOf(effect.hits);
       if (effect.allRandomly) return [line, `Target ${hits}`, ALL_RANDOMLY_INFO.label];
       if (hits === 1 && effect.hits === 1) return effect.guardBonus
-        ? [line, `+${effect.guardBonus.percent}% Guard (max ${effect.guardBonus.max})`]
+        ? [line, `${effect.guardBonus.percent}% Guard as Damage (max +${effect.guardBonus.max})`]
         : [line];
       const random = effect.target === 'random' ? ` ${RANDOMLY_INFO.label}` : '';
       const damageLine = random ? line.slice(0, -random.length) : line;
@@ -1295,7 +1295,7 @@ export const describeCardRules = (
   const targetLine = cardDef.targets > 1 && !own.some(effect => effect.kind === 'shuffle') ? [`${TARGET_INFO.label} ${cardDef.targets}`] : [];
   if (equipmentValue(attacker?.equipment, 'stormRosary') && cardDef.effects.some(effect => effect.kind === 'shock')) lines.push('Chain: choose an adjacent enemy; choose the primary again to skip.');
   const costs = [
-    ...(equipmentValue(attacker?.equipment, 'bloodToll') ? ['Pay +1 HP (Blood Toll)'] : []),
+
     ...(cardDef.hpCost ? [`Pay ${cardDef.hpCost} HP`] : []),
     ...(cardDef.hpCostPercent ? [`Pay ${cardDef.hpCostPercent}% Max HP`] : []),
   ];

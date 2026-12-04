@@ -73,6 +73,8 @@ export type CharacterState = {
   highestVigorHp?: number;
   highestEquipmentHpBonus?: number;
   legacyVigor?: true;
+  /** New Conquest runs spend two points on nodes that grant Max HP. */
+  twoPointVigor?: true;
   legacyTraitLayout?: true;
   /** Highest Vigor already credited to current HP, including refunded ranks. */
   highestVigor?: number;
@@ -108,9 +110,18 @@ export const createCharacter = (ringProgress: RingProgress = {bossWins: 0, rareS
 });
 export const isTrait = (id: unknown): id is TraitId =>
   TRAITS.some((trait) => trait === id);
+export const traitNodeCost = (character: CharacterState, trait: TraitId, node: number): number =>
+  character.twoPointVigor && trait === 'vigor' &&
+    (traitNodeGains(trait, node, character.legacyVigor, character.legacyTraitLayout).maxHp ?? 0) > 0 ? 2 : 1;
+
+const traitSelectionCost = (character: CharacterState, trait: TraitId, nodes: readonly number[]) =>
+  trait === 'vigor' && character.twoPointVigor
+    ? nodes.reduce((sum, node) => sum + traitNodeCost(character, trait, node), 0)
+    : nodes.length;
+
 export const traitPointsAvailable = (character: CharacterState) =>
   (character.legacyProgression ? LEGACY_TRAIT_POINTS_PER_LEVEL : TRAIT_POINTS_PER_LEVEL) * character.level -
-  TRAITS.reduce((sum, id) => sum + character.traits[id], 0);
+  TRAITS.reduce((sum, trait) => sum + traitSelectionCost(character, trait, traitNodeIds(character.traits, character.traitNodes, trait)), 0);
 
 export const isTraitRank = (rank: unknown): rank is number =>
   typeof rank === 'number' && Number.isInteger(rank) && rank >= 0 && rank <= TRAIT_CAP;
@@ -283,7 +294,7 @@ export function traitNodeBlocker(character: CharacterState, trait: TraitId, node
   if (node === 1) {
     const dependent = selected.find(id => id !== 1);
     if (!owned && dependent !== undefined) return { kind: 'dependent', node: dependent };
-    return owned && traitPointsAvailable(character) < 1 ? { kind: 'points' } : undefined;
+    return owned && traitPointsAvailable(character) < traitNodeCost(character, trait, node) ? { kind: 'points' } : undefined;
   }
   if (owned && !selected.includes(1)) return { kind: 'prerequisite', node: 1 };
   const arm = Object.values(traitNodeArms(trait, character.legacyTraitLayout)).find(ids => ids.includes(node))!;
@@ -292,7 +303,7 @@ export function traitNodeBlocker(character: CharacterState, trait: TraitId, node
   const next = arm[index + 1];
   if (owned && previous !== undefined && !selected.includes(previous)) return { kind: 'prerequisite', node: previous };
   if (!owned && next !== undefined && selected.includes(next)) return { kind: 'dependent', node: next };
-  if (owned && traitPointsAvailable(character) < 1) return { kind: 'points' };
+  if (owned && traitPointsAvailable(character) < traitNodeCost(character, trait, node)) return { kind: 'points' };
   return undefined;
 }
 
@@ -312,8 +323,11 @@ export function setTraitPathRank(character: CharacterState, trait: TraitId, path
   const previous = character.traitPaths?.[trait] ?? { left: 0, hybrid: character.traits[trait], right: 0 };
   const allocation = { ...previous, [path]: rank };
   const count = allocation.left + allocation.hybrid + allocation.right;
-  if (rank === previous[path] || count > TRAIT_CAP || count - character.traits[trait] > traitPointsAvailable(character)) return character;
-  const next = withNodes(character, trait, normalizeTraitNodeIds(trait, migratePathNodes(trait, allocation, character.legacyTraitLayout), character.legacyTraitLayout));
+  if (rank === previous[path] || count > TRAIT_CAP) return character;
+  const nodes = normalizeTraitNodeIds(trait, migratePathNodes(trait, allocation, character.legacyTraitLayout), character.legacyTraitLayout);
+  const currentCost = traitSelectionCost(character, trait, traitNodeIds(character.traits, character.traitNodes, trait));
+  if (traitSelectionCost(character, trait, nodes) - currentCost > traitPointsAvailable(character)) return character;
+  const next = withNodes(character, trait, nodes);
   if (allocation.left || allocation.right) next.traitPaths = { ...next.traitPaths, [trait]: allocation };
   return next;
 }
@@ -483,6 +497,7 @@ export const restoreCharacter = (value: unknown, training = false): CharacterSta
   let character: CharacterState = { ...fresh, level: restoredLevel, xp: restoredLevel === LEVEL_CAP ? 0 : xp,
     ...(typeof highestEquipmentHpBonus === 'number' && Number.isInteger(highestEquipmentHpBonus) && highestEquipmentHpBonus >= 0 && highestEquipmentHpBonus <= 20 && { highestEquipmentHpBonus }),
     traits: restoredTraits, inventory, ringProgress,
+    ...((value as Partial<CharacterState>).twoPointVigor === true && { twoPointVigor: true }),
     ...(Object.keys(traitNodes).length && { traitNodes }),
     ...(savedTraitNodes && { savedTraitNodes }),
     ...(typeof highestVigorHp === 'number' && Number.isInteger(highestVigorHp) && highestVigorHp >= PLAYER_MAX_HP && highestVigorHp <= PLAYER_HP_CAP && { highestVigorHp }),

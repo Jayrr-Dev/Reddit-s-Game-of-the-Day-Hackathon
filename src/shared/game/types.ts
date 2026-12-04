@@ -132,6 +132,8 @@ export type Combatant = {
   legacyChargeMomentum?: true;
   /** Existing run logs keep their original Energy cap and accuracy crit rolls. */
   legacyEnergyAccuracy?: true;
+  /** Preserve legacy traps, potion exhaustion and Cyclone behavior for issued replays. */
+  legacyStoryPolish?: true;
   /** Identifies ordinary Momentum stacks separately from explicit Double Damage. */
   stackedMomentum?: 1 | 2 | undefined;
   /** Local Illusion Training only; never set by a run or replay. */

@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { pandoraRunCopy, type PandoraRunEffect } from '../../../shared/game/pandora';
 import { BASE_CARRY_CAPACITY, carrySlotsForBag } from '../../../shared/game/capacityUpgrades';
+import { isTrapCard, TRAPS_ENABLED } from '../../../shared/game/trapAvailability';
 import { type CarryCard } from '../../../shared/game/carryCards';
 import { isUniqueInDeck } from '../../../shared/game/unique';
 import { ENDLESS_CLASS_TYPES } from '../../../shared/game/endlessDraft';
@@ -54,7 +55,7 @@ export function StarterPicker({ accountId, starting, onBack, onConfirm }: {
       if (!live) return;
       setBuild(result.build);
       setPending(result.nextEffect);
-      setCarry(result.carryCards ?? []);
+      setCarry((result.carryCards ?? []).filter(entry => TRAPS_ENABLED || !isTrapCard(entry.cardId)));
       setCapacity(carrySlotsForBag(result.items ?? {}));
     })
       .catch(()=>{if(live)setError(true);}).finally(()=>{if(live)setLoading(false);});

@@ -217,6 +217,7 @@ import type {
   UsesSpent,
 } from './types.ts';
 import { hasRunUses, runUsesSpent, spendUse } from './uses.ts';
+import { TRAPS_ENABLED } from './trapAvailability.ts';
 import { combineWorldCurseRules, mergeWorldCurseStats, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 
@@ -249,6 +250,7 @@ export type CombatSetup = {
   legacyTraitLayout?: boolean;
   legacyChargeMomentum?: boolean;
   legacyEnergyAccuracy?: boolean;
+  legacyStoryPolish?: boolean;
   /** Retained only to replay already-issued legacy runs. */
   usesSpent?: UsesSpent;
   traits?: import('./character.ts').Traits;
@@ -303,7 +305,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
   const copies = setup.copyImbues ?? (setup.albumUtilitySlots || (!setup.legacyCombatSkills && setup.deck.some(id => getCard(id).repeatAfterPlay)) || equipmentValue(setup.equipment, 'uses') ? {} : undefined);
   const equipmentUsesCopy = equipmentValue(setup.equipment, 'uses') ? setup.deck.findIndex(id => {
     const card = getCard(id);
-    return !hasRunUses(id) && (card.uses ?? 0) >= 2 && card.keywords.includes('exhaust') && !card.keywords.includes('unique') && !card.keywords.includes('remove');
+    return !hasRunUses(id, setup.legacyStoryPolish) && (card.uses ?? 0) >= 2 && card.keywords.includes('exhaust') && !card.keywords.includes('unique') && !card.keywords.includes('remove');
   }) : -1;
   const equipmentUsesCard = setup.deck[equipmentUsesCopy];
   const ids = [...new Set([setup.pandoraEffect, setup.additionalWorldCurse, setup.blackNoteCurse, ...(setup.storyCurioCurses ?? [])])];
@@ -321,7 +323,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     ...(setup.legendaryGiftDrawPenalty && { legendaryGiftDrawPenalty: setup.legendaryGiftDrawPenalty }),
     ...(setup.campaignRules && { campaignRules: true }),
     ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioScornRanks && { storyCurioScornRanks: setup.storyCurioScornRanks }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(penumbraSpent && { penumbraSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioScornRanks && { storyCurioScornRanks: setup.storyCurioScornRanks }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(penumbraSpent && { penumbraSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), ...(setup.legacyStoryPolish && { legacyStoryPolish: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
@@ -337,7 +339,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     discardPile: [],
     removedPile: [],
     exhausted: [],
-    usesSpent: setup.legacyCombatSkills ? setup.usesSpent ?? {} : runUsesSpent(setup.usesSpent ?? {}),
+    usesSpent: setup.legacyCombatSkills ? setup.usesSpent ?? {} : runUsesSpent(setup.usesSpent ?? {}, setup.legacyStoryPolish),
     handImbues: [],
     stowedImbues: [],
     ...(copies && { copies: { hand: [], draw: order, discard: [], destroyed: [], gifts: copies } }),
@@ -771,6 +773,10 @@ export const soleTargetFor = (
  * through area effects, and none of them reach anyone (a front-row
  * sweep like Cleave while the front row stands empty).
  */
+const hasCycloneTarget = (state: CombatState): boolean =>
+  cardAreaTargets(state.heroes, 'cycloneCleave', meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills))
+    .some(unit => !isDefeated(unit) && !unit.inReserve);
+
 const isAreaCardWasted = (state: CombatState, cardId: CardId): boolean =>
   !affectsSelf(cardId) &&
   getCard(cardId).effects.some(
@@ -861,7 +867,8 @@ export const canPlayCard = (state: CombatState, handIndex: number): boolean => {
   const cardId = state.hand[handIndex];
   if (cardId === undefined || !canSpendCard(state, handIndex)) return false;
   const place = placeEffectOf(getCard(cardId));
-  if (place) return hasPlacementRoom(state, place);
+  if (place) return (state.player.legacyStoryPolish || TRAPS_ENABLED || !isTrap(place.object)) && hasPlacementRoom(state, place);
+  if (cardId === 'cycloneCleave' && !state.player.legacyStoryPolish && !hasCycloneTarget(state)) return false;
   return imbueEffectOf(cardId) ? imbueSlotsFor(state, handIndex).length > 0
     : targetRuleOf(cardId) === 'none'
       ? !isAreaCardWasted(positionForCard(state, cardId, handIndex), cardId)
@@ -2059,13 +2066,14 @@ type PlayPlan = PlayContext & {
   imbueAim?: 'all' | 'random' | undefined;
 };
 
-/** An already-paid spell's repeat effect; its physical card cycles normally. */
+/** An already-paid spell's repeat effect; its physical card usually cycles on expiration. */
 export type LastingPlay = {
   cardId: CardId;
   expiresOnTurn: number;
   plan: PlayPlan;
   imbues: readonly Imbue[];
   copy?: number;
+  consumedAtCast?: true;
 };
 
 /** A paid spell, targeting plan, and physical card copy held outside the piles. */
@@ -2432,6 +2440,8 @@ const cardBeats = (
       }
     };
     for (const [index, effect] of stages.entries()) {
+      // If Rampage cannot reach another target, stop the swings but keep the self-cost.
+      if (cardId === 'cycloneCleave' && !paid.player.legacyStoryPolish && effect.kind === 'damage' && !hasCycloneTarget(current)) continue;
       if (effect.kind === 'damage' && effect.allRandomly) {
         // Roll again from every eligible enemy for each strike, including repeats.
         for (let strike = 0; strike < effect.hits && !isDefeated(current.player); strike += 1) {
@@ -2763,7 +2773,9 @@ const pileThePlayed = (
   const usesSpent = enhancedCopy ? state.usesSpent : nextUses;
   const isImbue = imbueEffectOf(cardId) !== undefined;
   const legacyConsumable = state.player.legacyCombatSkills && !getCard(cardId).fixedUses;
-  const destroyed = (isExhausted && (legacyConsumable || hasRunUses(cardId))) || (state.copies !== undefined && isImbue);
+  const runLimited = hasRunUses(cardId, state.player.legacyStoryPolish);
+  const destroyed = (isExhausted && (legacyConsumable || runLimited)) || (state.copies !== undefined && isImbue);
+  const destroyedWithoutRemoval = destroyed && runLimited && !state.player.legacyStoryPolish;
   const isRemoved = isExhausted || cardHasKeyword(cardId, imbues, 'remove') || isImbue;
   const spent = {
     ...state,
@@ -2776,6 +2788,7 @@ const pileThePlayed = (
       destroyed: destroyed ? [...state.copies.destroyed, copy] : state.copies.destroyed,
     } }),
   };
+  if (destroyedWithoutRemoval) return spent;
   return isRemoved
     ? { ...spent, removedPile: [...spent.removedPile, cardId] }
     : { ...spent, discardPile: [...spent.discardPile, cardId] };
@@ -2994,8 +3007,10 @@ function resolvePaidCard(
   const spentMomentum = spendMomentum(lastBeat, cardDef);
   const resolved = lastChargeSlain !== undefined ? grantMomentum(spentMomentum) : spentMomentum;
   const kept = lapseActionBuffs(resolved, state.timedBuffs.length);
+  const consumedAtCast = !!cardDef.lastingTurns && hasRunUses(cardId, state.player.legacyStoryPolish);
   const repeated = cardDef.lastingTurns ? undefined : repeatPlayedCard(kept, cardId, copy, ownedImbues, imbues, repeatSlot);
-  const cleared = removeFallen(cardDef.lastingTurns ? kept : repeated ?? pileThePlayed(stowPlayedImbues(kept, cardId, imbues), cardId, imbues, copy));
+  const cleared = removeFallen(cardDef.lastingTurns && !consumedAtCast ? kept
+    : repeated ?? pileThePlayed(stowPlayedImbues(kept, cardId, imbues), cardId, imbues, copy));
   const outcome: PlayOutcome = {
     hasKilled: cleared.slain > state.slain,
     hasHit: plan.picks.includes(SELF_TARGET_UID)
@@ -3017,7 +3032,7 @@ function resolvePaidCard(
   const lastingPlays = cardDef.lastingTurns ? [
     ...(cycled.lastingPlays ?? []).filter(active => active.cardId !== cardId),
     { cardId, expiresOnTurn: state.turn + cardDef.lastingTurns + extraLasting + choirPulse, plan: { ...plan, hasCharge: false, imbued: [], ...(plan.curioMovement && { curioMovement: { ...plan.curioMovement, percent: 0 } }) }, imbues,
-      ...(copy !== undefined && { copy }) },
+      ...(copy !== undefined && { copy }), ...(consumedAtCast && { consumedAtCast: true as const }) },
   ] : cycled.lastingPlays;
   return recordEffects(state, {
     ...cycled,
@@ -3997,7 +4012,8 @@ const beforePlayerUpkeep = (player: CombatState['player']) =>
  */
 /** Send the exact sealed card back to the normal card cycle when its spell expires. */
 function finishLastingPlay(state: CombatState, play: LastingPlay): CombatState {
-  return pileThePlayed(stowPlayedImbues(state, play.cardId, play.imbues), play.cardId, play.imbues, play.copy);
+  return play.consumedAtCast ? state
+    : pileThePlayed(stowPlayedImbues(state, play.cardId, play.imbues), play.cardId, play.imbues, play.copy);
 }
 
 function syncLastingAfflictionPower(player: Combatant, plays?: readonly LastingPlay[]): Combatant {

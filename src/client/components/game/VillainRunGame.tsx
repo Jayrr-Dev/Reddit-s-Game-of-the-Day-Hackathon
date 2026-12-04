@@ -4,7 +4,7 @@
 // input as a RunAction; this component never changes game state itself.
 // ===================================================================
 
-import { rewardRerollsLeft, runReducer } from '../../../shared/game/run';
+import { rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { playSound } from '../../lib/gameAudio';
@@ -55,6 +55,7 @@ import { WorldAtlas } from './WorldAtlas';
 import { ATLAS_REGIONS } from './AtlasRegions';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
 import { RunHud } from './RunHud';
+import { GoldAmount } from './GoldAmount';
 import { battleTierName, isLastRegion, MAP_VISITS_CONQUEST_VERSION, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
 import { storyFightTier } from '../../../shared/game/mapVisits';
 import { endlessClearedWaves, endlessWaveNumber } from '../../../shared/game/endless';
@@ -145,6 +146,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           key={run.stop + ':' + (area?.battle ?? 0) + (storyResets ? ':' + (area?.wave ?? 0) : '')}
           musicContinuity={musicContinuity}
           combat={phase.combat}
+          formationKey={area ? [run.stop, area.battle, area.waveBase ?? 0, area.wave].join(':') : undefined}
+          reinforcementWave={!!area && (area.wave > 0 || (area.waveBase ?? 0) > 0)}
           hasFollowingWave={!!(battle && area && area.wave + 1 < battle.waves.length)}
           wavePending={area?.wavePending === true || !!area?.respite}
           artifacts={run.artifacts}
@@ -159,6 +162,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           {...(area && { campaignLocation: area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : area.site.name })}
           where={phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
           score={endless ? endlessClearedWaves(run) : computeScore(run.stats)}
+          runGold={endless ? undefined : sinCurioGold(run)}
           {...(endless && { scoreUnit: 'cleared' })}
           onAction={onAction}
           pauseActions={
@@ -186,7 +190,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
             ? latestVictoryDrop(runId, run.goldVictories)
             : legacyApple ? { item: legacyApple } : undefined
             : undefined}
-          goldReward={goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent) : undefined}
+          goldReward={phase.goldEarned ?? (goldSeed && phase.source ? goldRewardFor(goldSeed, run.stop, phase.source, run.pandoraEffect, run.area?.battle, run.goldVictories.at(-1)?.waves, run.goldVictories.at(-1)?.pushes, run.goldVictories.at(-1)?.bossGoldPenalty, run.goldVictories.at(-1)?.artifactGoldPercent, run.goldVictories.at(-1)?.worldCurseGoldPercent) : undefined)}
           xpReward={run.goldVictories.at(-1)?.waves ? XP_PER_VICTORY * battleRewardMultiplier(run.goldVictories.at(-1)?.waves) : undefined}
           rerolls={rewardRerollsLeft(phase)}
           subtitle={phase.bossCardRarity && phase.offers.every(id => getCard(id).rarity === phase.bossCardRarity)
@@ -271,7 +275,7 @@ function LevelUpDialog({ character, levels, onClose, onOpenCharacter }: {
  */
 export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: VillainRunGameProps) => {
   const explorationFade = useExplorationFade();
-  const [showCharacter, setShowCharacter] = useState<'deck' | 'profile' | false>(false);
+  const [showCharacter, setShowCharacter] = useState<'deck' | 'profile' | 'traits' | false>(false);
   const [shrineGain, setShrineGain] = useState(0);
   const [openAtlas, setOpenAtlas] = useState<'world'|'region'>();
   const [areaPreview, setAreaPreview] = useState<{ name: string; back: () => void }>();
@@ -382,14 +386,14 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           <p className="mb-2 text-center text-xs text-ink"><strong>{pandoraRunCopy(run.pandoraEffect).title}:</strong> {pandoraRunCopy(run.pandoraEffect).detail.replace('your next conquest', 'this conquest')} This run is unranked.</p>
         )}
         {run.pandoraEffect === 'half-life' && run.phase.kind === 'reward' && run.goldVictories.length === 1 && (
-          <p className="mb-2 text-center text-xs text-accent">Curse cleared: +{PANDORA_CURSE_BOUNTY} Gold</p>
+          <p className="mb-2 flex items-center justify-center gap-1 text-xs text-accent">Curse cleared: <GoldAmount amount={PANDORA_CURSE_BOUNTY} gained/></p>
         )}
         <PhaseBody run={run} runId={runId} onAction={actWithExplorationFade} onMainMenu={onMainMenu} mapToolbar={openAtlas ? null : mapToolbar} />
       </main>
       {openAtlas && <div className="run-world-overlay" onKeyDown={event => {
         if (event.key === 'Escape' && !event.defaultPrevented) closeAtlas();
       }}>
-        {openAtlas === 'world' ? <WorldAtlas current={index} showBack={false} onBack={worldBack} onEnterCurrent={openCurrentRegion} onPreviewRegion={openRegionPreview} /> : <>
+        {openAtlas === 'world' ? <WorldAtlas current={index} conquestVersion={run.conquestVersion} showBack={false} onBack={worldBack} onEnterCurrent={openCurrentRegion} onPreviewRegion={openRegionPreview} /> : <>
           <ConquestMap key={previewRegion ?? 'current'} readOnly previewRegion={previewRegion} previewToolbar={mapToolbar} onPreviewArea={setAreaPreview} runControls={onMainMenu ? { run, onAction, onMainMenu } : undefined} stop={run.stop} region={regionOfRun(run)} route={chosenRegion(run)} worldSeed={run.dailyKey}
             options={optionsFor(run,run.stop)} atlasOptions={at => optionsFor(run,at)} onChoose={() => {}} />
         </>}
@@ -400,7 +404,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
       {run.phase.kind === 'reward' && leveledAtReward && dismissedLevel !== levelKey && !showCharacter && (
         <LevelUpDialog key={levelKey} character={run.character} levels={run.phase.levelsGained ?? 1}
           onClose={() => setDismissedLevel(levelKey)}
-          onOpenCharacter={() => { setDismissedLevel(levelKey); setShowCharacter('deck'); }} />
+          onOpenCharacter={() => { setDismissedLevel(levelKey); setShowCharacter('traits'); }} />
       )}
       {showCharacter && (
         <BattleCharacterSheet initialPage={showCharacter} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />

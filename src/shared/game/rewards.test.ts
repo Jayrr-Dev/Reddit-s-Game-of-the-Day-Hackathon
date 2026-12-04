@@ -220,7 +220,7 @@ void test('v18 live victory preserves the chosen class through both Traveler rer
   const day = '2026-11-29';
   const opened = createRun(day, undefined, undefined, undefined, undefined, undefined, 1,
     undefined, undefined, CLASS_SPOILS_CONQUEST_VERSION);
-  const initial = runReducer(opened, { type: 'starterDeck', cards: starterDeck('Hexer'), name: 'Hexer' });
+  const initial = runReducer(opened, { type: 'starterDeck', cards: starterDeck('Hexer', false), name: 'Hexer' });
   assert.equal(initial.rewardStarter, 'Hexer');
   const stop = conquestStops(day, 14)[0]!;
   const site = stop.site!;

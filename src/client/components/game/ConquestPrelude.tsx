@@ -1,8 +1,8 @@
 import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
-import { CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
+import { STORY_POLISH_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
-import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
+import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, isCampaignArchangelRegion, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
 import { areaTrailKey, currentAreaTrail } from '../../../shared/game/run';
 import { areaVisitCount } from '../../../shared/game/areaMap';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
@@ -13,6 +13,8 @@ import { STOP_COPY } from '../../content/lore';
 import { useAtlasAmbience } from '../../lib/mapAudio';
 import { useSinOpeningAmbience } from '../../lib/sinOpeningAmbience';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
+import kingsRoadArt from '../../assets/terrain/kings-road.webp';
+import waysideRoadArt from '../../assets/terrain/wayside-road.webp';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { Button } from '../ui/Button';
 import { WorldMapExitDialog } from './WorldMapExitDialog';
@@ -91,7 +93,7 @@ export function ConquestMap({
   const exploring = viewRegion !== undefined;
   const stop = exploring ? viewRegion * STOPS_PER_REGION + 1 : runStop;
   const viewRoute = exploring ? undefined : route;
-  const mapVersion = exploring ? VACANT_CITY_BOSSES_CONQUEST_VERSION
+  const mapVersion = exploring ? runControls?.run.conquestVersion ?? STORY_POLISH_CONQUEST_VERSION
     : runControls?.run.conquestVersion ?? VACANT_CITY_BOSSES_CONQUEST_VERSION;
   const options = exploring ? conquestStops(worldSeed, stop, viewRoute, mapVersion) : runOptions;
   const map = useRef<HTMLDivElement>(null);
@@ -252,7 +254,7 @@ export function ConquestMap({
   const branching = !!site && hasAreaApproaches(site) && (runControls?.run.conquestVersion ?? CONQUEST_VERSION) >= 3;
   const visits = site && localBattles?.reduce((total, battle) => total + areaVisitCount(site, battle), 0);
   const typeLabel = (node: Stop) => node.site?.kind === 'capital'
-    ? regionIndex >= GRANDANGEL_BOSSES.length ? 'Final Boss' : 'Region Boss'
+    ? isCampaignArchangelRegion(regionIndex, mapVersion) ? 'Final Boss' : 'Region Boss'
     : node.site?.kind === 'secret' ? node.site.secretLocked ? 'Secret Boss · Locked' : 'Secret Boss'
     : node.site?.kind === 'dragon' ? 'Area Boss' : node.site?.cityBoss ? 'City Boss' : undefined;
   useLayoutEffect(() => {
@@ -373,7 +375,7 @@ export function ConquestMap({
     </div>}
     {!readOnly && (isCampaign || runControls) && !showWorld && <AtlasSettings view={mapHandoff} />}
     {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts legendaryDrawTrade={(runControls.run.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION} standalone={standaloneArtifacts} artifacts={visibleArtifacts} />}
-    {showWorld && <WorldAtlas current={regionIndexOf(runStop)} showBack={!runControls}
+    {showWorld && <WorldAtlas current={regionIndexOf(runStop)} conquestVersion={mapVersion} showBack={!runControls}
       controls={<AtlasSettings view={mapHandoff} />}
       {...(!readOnly && (runControls || isCampaign) && { onEnterCurrent: () => {
         returnToCurrentRegion();
@@ -461,9 +463,13 @@ export function RegionCrossroads({ stop, conquered, campaign, onChoose }: {
       <div className="region-choices">
         {choices.map((option, i) => {
           const choice = i === 0 ? 0 : 1;
-          const image = MAP_IMAGES[MAP_NAMES.findIndex(name => name === option.map)];
+          const road = (name: string) => name.toLowerCase().replace(/[\u2019']/g, '').trim() === 'kings road';
+          const isKingsRoad = road(option.name) || road(option.map);
+          const image = isKingsRoad ? kingsRoadArt : MAP_IMAGES[MAP_NAMES.findIndex(name => name === option.map)] ?? waysideRoadArt;
           return <button type="button" className="region-choice" key={option.name} aria-pressed={selected === choice} onClick={() => setSelected(choice)}>
-            {image && <ProgressiveImg src={image} alt="" />}
+            <ProgressiveImg src={image} alt="" onError={event => {
+              if (!event.currentTarget.src.endsWith(waysideRoadArt)) event.currentTarget.src = waysideRoadArt;
+            }} />
             <span><small>{campaign ? ATLAS_REGIONS[index]?.name : 'Region ' + (index + 1)}</small><strong>{option.name}</strong><small>{campaign ? ATLAS_REGIONS[index]?.angel : option.map}</small></span>
           </button>;
         })}

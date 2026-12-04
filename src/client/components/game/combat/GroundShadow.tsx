@@ -22,6 +22,7 @@ export type GroundShadowProps = {
   restStyle: CSSProperties;
   /** When a marching hero sets off (ms); the shadow walks in with it. */
   marchDelayMs: number;
+  timedMarch: boolean;
 };
 
 // --- HELPERS ---
@@ -50,12 +51,13 @@ export const GroundShadow = ({
   unit,
   restStyle,
   marchDelayMs,
+  timedMarch,
 }: GroundShadowProps) => {
   const isMarching = !isBoss(unit);
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 origin-bottom ${isMarching ? 'animate-hero-march' : ''}`}
+      className={`pointer-events-none absolute inset-0 origin-bottom ${isMarching ? timedMarch ? 'formation-unit-arrival' : 'animate-hero-march' : ''}`}
       style={isMarching ? { animationDelay: `${marchDelayMs}ms` } : undefined}
     >
       <div

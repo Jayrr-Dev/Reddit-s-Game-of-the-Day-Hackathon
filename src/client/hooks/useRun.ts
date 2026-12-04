@@ -1,9 +1,9 @@
 import { gainedRunCollectible } from '../lib/acquisition';
 import { useAcquisitionCue } from './useAcquisitionCue';
-import { CLASS_SPOILS_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { useCallback, useEffect, useReducer } from 'react';
 import { localBuild } from '../lib/playerBuild';
-import { starterDeck } from '../../shared/game/starters';
+import { starterDeck, validStarter } from '../../shared/game/starters';
 import type { PlayerBuild } from '../../shared/game/playerBuild';
 import { createRun, runReducer, type RunAction } from '../../shared/game/run';
 import {
@@ -69,12 +69,15 @@ export const useRun = (dailyKey: string, accountId?: string, localMaps = false) 
       next.run = createRun(dailyKey, next.initialRings, next.attempt, profile.wins, profile.shopRings, profile.pandoraEffect, profile.cardRules, profile.carriedCards ?? profile.carriedCard, profile.progressionVersion !== 2, profile.conquestVersion, profile.xpStartWins, profile.vigorVersion !== 1, profile.bonusXp, profile.defeatedSins, localMaps, profile.spoilsFive, profile.id, profile.startingTomes, profile.startingCapacity, profile.startingStashBoon);
     }
     if (!next.actions.length && !profile) {
-      next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, CLASS_SPOILS_CONQUEST_VERSION, 0, false, 0, [], localMaps);
+      next.run = createRun(dailyKey, next.initialRings, next.attempt, 0, [], undefined, 1, undefined, false, localMaps ? STORY_POLISH_CONQUEST_VERSION : CLASS_SPOILS_CONQUEST_VERSION, 0, false, 0, [], localMaps);
     }
     if (!next.actions.length) {
       const chosen = build ?? localBuild(accountId);
       const actions:RunAction[] = [...chosen.character];
-      actions.unshift({type:'starterDeck',favorStarter:true,name:chosen.selected,cards:chosen.decks[chosen.selected] ?? starterDeck(chosen.selected)});
+      const upgraded = (next.run.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION;
+      const saved = chosen.decks[chosen.selected];
+      const cards = saved && validStarter(chosen.selected, saved, upgraded) ? saved : starterDeck(chosen.selected, upgraded);
+      actions.unshift({type:'starterDeck',favorStarter:true,name:chosen.selected,cards});
       for(const action of actions) {
         const updated=runReducer(next.run,action);
         if(updated!==next.run){ next.run=updated; next.actions = [...next.actions,action]; }

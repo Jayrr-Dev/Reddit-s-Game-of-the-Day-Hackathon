@@ -522,6 +522,19 @@ const BASE_HEROES = {
     move('Dagger Cast', shoot(8), bleed(1)),
   ]),
 
+  grandangelApollyon: hero('Grandangel Apollyon', 'boss', 390, 54, 6, FRONT, [
+    move('Seal of the Host', guard(22), protect('self')),
+    move('Radiant Gaze', spell(12, 3)),
+    signature(move('The Last Trumpet', homing(spell(26)), { kind: 'malaise', amount: 2 })),
+    move('Scour the Unworthy', spell(19), dispel()),
+  ]),
+  grandangelSariel: hero('Grandangel Sariel', 'boss', 310, 70, 8, FRONT, [
+    move('Veil of Judgment', { kind: 'cloak', amount: 1 }, wrath(2)),
+    signature(move('Mercy Denied', strike(15, 2), bleed(3))),
+    move('Written Sentence', shoot(19), weaken(1), bleed(2)),
+    move('Last Appeal', guard(18), protect('self')),
+  ]),
+
   twinAxeKnight: armored(hero('General Khan', 'boss', 190, 42, 5, FRONT, [
     move('Twin Cleave', strike(9, 2), bleed(2)),
     move('Iron Brace', guard(19)),
@@ -642,7 +655,8 @@ export type LegacyHeroId = keyof typeof BASE_HEROES;
 export type HeroId = LegacyHeroId | RegionalVariantId;
 
 export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
-  Object.hasOwn(BASE_HEROES, id) ? id as LegacyHeroId : regionalVisualTemplate(id as Exclude<HeroId, LegacyHeroId>);
+  id === 'grandangelApollyon' ? 'apollyonSeraph' : id === 'grandangelSariel' ? 'angelAssassin'
+    : Object.hasOwn(BASE_HEROES, id) ? id as LegacyHeroId : regionalVisualTemplate(id as Exclude<HeroId, LegacyHeroId>);
 
 export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[];
 
@@ -656,6 +670,7 @@ const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
   grandangelRaziel: 'support', grandangelGeonosis: 'tank', zadkielOfDominations: 'support', fulgurDragonknight: 'fighter',
   grandangelCherubiel: 'mage', greed: 'mage', sloth: 'tank', pride: 'fighter', lust: 'mage', gluttony: 'fighter',
   envy: 'assassin', lightLordMori: 'support', mageBorneAzula: 'mage', twinAxeKnight: 'fighter', apollyonSeraph: 'mage',
+  grandangelApollyon: 'mage', grandangelSariel: 'assassin',
   angelAssassin: 'assassin', archangelUriel: 'mage', archangelMikhael: 'fighter', holyDragon: 'mage',
   grandGriffon: 'assassin', tempestWyrm: 'fighter',
 };
@@ -771,6 +786,8 @@ const HERO_UNIT_TYPES = {
   lightLordMori: 'angel',
   apollyonSeraph: 'angel',
   angelAssassin: 'angel',
+  grandangelApollyon: 'angel',
+  grandangelSariel: 'angel',
   archangelUriel: 'angel',
 
   archangelMikhael: 'angel',

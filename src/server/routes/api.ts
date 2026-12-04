@@ -8,7 +8,7 @@ import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerV
 import { isPlayerBuild } from '../../shared/game/playerBuild';
 import { getBuild, writePlayerBuild } from '../core/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, BATTLE_DROPS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, BATTLE_DROPS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { capacityTiersForBag, curioBagSnapshot, carrySlotsForBag, isCapacityUpgrade, readCapacityTiers } from '../../shared/game/capacityUpgrades';
 import { capacityQuestDrops } from '../../shared/game/capacityQuests';
 import { trainingRingProgress } from '../../shared/game/character';
@@ -32,6 +32,7 @@ import { replayForScore, replayForScoreAndUnlocks } from '../../shared/game/repl
 import { getUnlocks, recordUnlocks } from '../core/playerUnlocks';
 import { isCardId } from '../../shared/game/cards';
 import { isStarterName, starterDeck } from '../../shared/game/starters';
+import { isActiveTrapPoolCard } from '../../shared/game/trapAvailability';
 import { isCarryCardId, isCarrySelection, isCarriedDeck, isShopStockKey, isTestCarryCardId } from '../../shared/game/carryCards';
 import { turnInMetatronApples, updatePlayerAlbum } from '../core/playerRingShop';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId } from '../../shared/game/bossRecovery';
@@ -307,10 +308,11 @@ api.post('/run/start', async (c) => {
     const record = body && typeof body === 'object' ? body as Record<string, unknown> : {};
     const requested = record.bringCards ?? (record.bringCard === undefined ? [] : [record.bringCard]);
     if (!isCarrySelection(requested) || requested.length > carrySlotsForBag(bag)) return jsonError(c, 400, 'Invalid card selection');
+    if (carryCards.some(card => requested.includes(card.id) && !isActiveTrapPoolCard(card.cardId))) return jsonError(c, 400, 'Traps are temporarily unavailable.');
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits, curioBagSnapshot(bag, carryCards, build.bag)), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits, curioBagSnapshot(bag, carryCards, build.bag)), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: STORY_POLISH_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
     if (withItems) {
       const isRanked = !withItems.pandoraEffect && !withItems.carriedCards?.length && await beginRun(day, userId);

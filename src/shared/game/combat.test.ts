@@ -74,6 +74,7 @@ import {
 } from './combat.ts';
 import {
   describeCard,
+  describeCardUse,
   cardConditionOf,
   GLOSSARY,
   isCardModifier,
@@ -2363,14 +2364,29 @@ void test('an imbued effect on a multi-hit card reads per hit', () => {
 });
 
 // --- UTILITY AND EXHAUST ---
-void test('a Healing Potion heals you and is removed after its only use this fight', () => {
-  const state = cloakFight(['healingPotion']);
-  const hurt = { ...state, player: { ...state.player, hp: 30 } };
-  const after = playCard(hurt, 0, -1);
-  assert.ok(after.player.hp > 30);
-  assert.deepEqual(after.removedPile, ['healingPotion']);
-  assert.deepEqual(after.exhausted, []);
-  assert.ok(describeCard('healingPotion').includes('Uses 1/1'));
+void test('Potions and quest Apples leave the run on final use, but signed legacy runs only remove them for the fight', () => {
+  for (const id of ['healingPotion', 'goldenApple', 'enchantedGoldenApple'] as const) {
+    const state = startCombat({ hp: 30, maxHp: 70, deck: [id, id], heroIds: ['squire'], might: 1, seed: 4, albumUtilitySlots: { 1: 4 } });
+    const copy = state.copies?.hand.indexOf(1) ?? -1;
+    assert.ok(copy >= 0);
+    const after = playCard(state, copy, -1);
+    assert.ok(after.player.hp > 30, id);
+    assert.deepEqual(after.removedPile, []);
+    assert.deepEqual(after.exhausted, [id]);
+    if (id !== 'healingPotion') {
+      assert.equal(after.lastingPlays?.[0]?.consumedAtCast, true, 'the buff remains after the Apple is consumed');
+      const expiring = { ...after, turn: after.lastingPlays![0]!.expiresOnTurn };
+      assert.deepEqual(startPlayerTurn(expiring).exhausted, [id], 'expiry must not destroy an extra copy');
+    }
+    assert.deepEqual(after.copies?.destroyed, [1]);
+    assert.deepEqual(after.copies?.hand, [0]);
+    assert.deepEqual(after.consumedAlbumUtilitySlots, [4]);
+    assert.ok(describeCard(id).some(line => /\bUses? 1\/1/.test(line)), id);
+    assert.match(describeCardUse(id)?.description ?? '', /left this run/);
+    const legacy = { ...state, player: { ...state.player, legacyStoryPolish: true as const } };
+    assert.deepEqual(playCard(legacy, copy, -1).exhausted, []);
+    assert.match(describeCardUse(id, 0, legacy.player)?.description ?? '', /left this fight/);
+  }
 });
 
 void test('the last use removes a card from the fight rather than destroying it', () => {
@@ -2860,6 +2876,13 @@ void test('Cyclone Cleave hits five times immediately, applies Strained 2 and on
   const pinned = playCard({ ...chain, player: addStatus(chain.player, 'pin', 1) }, 0, squire.uid);
   assert.equal(pinned.freeMove, null);
   assert.equal(pinned.heroes[0]?.hp, 100, 'pinned Charge cannot reach the back row');
+
+  const lastEnemy = { ...fresh, heroes: [squireAt(12)] };
+  const old = { ...lastEnemy, player: { ...lastEnemy.player, legacyStoryPolish: true as const } };
+  const steps = playCardSteps(lastEnemy, 0, 0);
+  assert.ok(steps.length < playCardSteps(old, 0, 0).length, 'no phantom swings after the last kill');
+  assert.equal(steps.at(-1)?.player.statuses.strained, 2);
+  assert.equal(canPlayCard({ ...fresh, heroes: [rear] }, 0), false, 'no untargeted swing into an empty Frontline');
 });
 
 void test('Rampage grants Momentum on kill even when Charge is blocked', () => {

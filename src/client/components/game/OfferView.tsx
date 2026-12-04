@@ -10,7 +10,7 @@ import type { CardId } from '../../../shared/game/cards';
 import { playSound } from '../../lib/gameAudio';
 import { useState } from 'react';
 import type { RunAction } from '../../../shared/game/run';
-import { GoldCoins } from './profileParts';
+import { GoldAmount } from './GoldAmount';
 import { Button } from '../ui/Button';
 import { CardView } from './CardView';
 import { BossDropNotice } from './JewelryInfo';
@@ -85,7 +85,7 @@ export const OfferView = ({
     </figure>}
     <BossDropNotice id={bossLoot} />
     {(goldReward !== undefined || xpReward !== undefined) && <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-accent font-display font-bold">
-      {goldReward !== undefined && <span className="flex items-center gap-1.5" aria-label={goldReward + ' Gold earned'}><GoldCoins />+{goldReward} Gold</span>}
+      {goldReward !== undefined && <GoldAmount amount={goldReward} gained />}
       {xpReward !== undefined && <span>+{xpReward} XP</span>}
     </div>}
     {unlockedRingSlot !== undefined && <RingUnlockNotice slots={[unlockedRingSlot]} />}

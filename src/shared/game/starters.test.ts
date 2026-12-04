@@ -7,7 +7,7 @@ import { replayForScore } from './replayForScore.ts';
 
 void test('each starter is Basic and its edited deck is identical in a score replay', () => {
   for (const name of starterNames) {
-    const cards = starterDeck(name);
+    const cards = starterDeck(name, false);
     assert.equal(cards.length, 11);
     assert.ok(cards.every(id => getCard(id).rarity === 'basic'));
     cards[cards.length - 1] = 'darkCloak';

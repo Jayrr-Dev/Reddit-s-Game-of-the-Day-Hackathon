@@ -1,4 +1,5 @@
 import { PLACED_BOMBS, placedBombOf, type PlacedBombId } from './bombCards.ts';
+import { TRAPS_ENABLED } from './trapAvailability.ts';
 import { scaleStoryCurioAmount, storyCurioModifierPercent } from './storyCurioTimedModifiers.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { healEffectBase } from './character.ts';
@@ -79,7 +80,7 @@ function coversTrapTile(unit: HeroUnit, tile: FieldSlot, field: readonly HeroUni
 
 /** Spend one charge per new grounded enemy, including one displaced onto the tile. */
 export function triggerEnteredTraps(before: CombatState, after: CombatState): CombatState {
-  if (!after.fieldObjects?.length || (before.heroes === after.heroes && before.fieldObjects === after.fieldObjects)) return after;
+  if ((!TRAPS_ENABLED && !after.player.legacyStoryPolish) || !after.fieldObjects?.length || (before.heroes === after.heroes && before.fieldObjects === after.fieldObjects)) return after;
   return after.fieldObjects.reduce((current, object) => {
     const payload = trapPayload(object.kind, current.player);
     const tile = payload && fieldSlotOf(object.slot);

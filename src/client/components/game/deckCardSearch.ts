@@ -15,11 +15,12 @@ import {
   STATUS_INFO,
 } from '../../../shared/game/describe';
 import { BUFF_KEYWORDS, ELEMENT_ON_HIT } from '../../../shared/game/rules';
+import { isActiveTrapPoolCard } from '../../../shared/game/trapAvailability';
 import type { CardEffect, CardKeyword } from '../../../shared/game/types';
 
 // --- CATALOG ---
 /** Every card a player can put in a deck. */
-export const CATALOG = ALL_CARD_IDS.filter(isCardInPlay);
+export const CATALOG = ALL_CARD_IDS.filter(id => isCardInPlay(id) && isActiveTrapPoolCard(id));
 
 const statusLabels = new Map<string, string>(
   Object.entries(STATUS_INFO).map(([id, info]) => [id, info.label])

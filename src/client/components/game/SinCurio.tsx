@@ -51,14 +51,14 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   if (phase.kind !== 'sin-curio') return null;
   const scene = SIN_SCENES[phase.sin];
   const smith = phase.blacksmith;
-  if (smith && (run.conquestVersion ?? 0) >= BLACKSMITH_EVENT_CONQUEST_VERSION) return <BlacksmithEvent run={run} onAction={onAction}/>;
+  if (smith && (run.conquestVersion ?? 0) >= BLACKSMITH_EVENT_CONQUEST_VERSION) return <BlacksmithEvent run={run} onAction={onAction} runHeader/>;
   const merchant = smith ? 'sloth' : sinMerchant(phase.sin);
   const leave = () => onAction({ type: 'sinCurioExit' });
   if (!merchant) return <EncounterScene title={scene.name} kicker="Sin curio" art={<SinRoomArt sin={phase.sin}/>}>
     <EncounterChoice label="Leave" detail="Take the road again." onClick={leave}/>
   </EncounterScene>;
   const roaming = !smith && merchant === 'sloth';
-  return <SinShop merchant={merchant}
+  return <SinShop merchant={merchant} runHeader
     title={smith ? 'Blacksmith' : scene.name}
     greeting={smith ? BLACKSMITH_GREETING : SIN_SHOP_GREETINGS[merchant]}
     smith={!!smith} roaming={roaming} art={smith ? <EncounterImage src={forge}/> : <SinRoomArt sin={phase.sin} roaming={roaming}/>}

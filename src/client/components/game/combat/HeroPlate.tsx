@@ -5,7 +5,7 @@
 // ===================================================================
 
 import { createPortal } from 'react-dom';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import {
   describeHeroIntent,
   OUT_OF_RANGE_INFO,
@@ -35,6 +35,7 @@ export type HeroPlateProps = {
   unit: HeroUnit;
   player: Combatant;
   showName: boolean;
+  formationDelay?: number | undefined;
   /** Every hero on the field (the plan shown depends on them). */
   field: readonly HeroUnit[];
   fieldObjects?: readonly FieldObject[] | undefined;
@@ -132,7 +133,7 @@ const IntentChips = ({
 
 // --- COMPONENT ---
 /** Renders one hero's plate, with color-coded names for elites and bosses. */
-export const HeroPlate = ({ unit, field, fieldObjects, player, showName }: HeroPlateProps) => {
+export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, player, showName, formationDelay }: HeroPlateProps) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -158,7 +159,8 @@ export const HeroPlate = ({ unit, field, fieldObjects, player, showName }: HeroP
             {...{ [FLOATING_UID_ATTR]: unit.uid }}
             onClick={(event) => event.stopPropagation()}
             data-hero-kind={unit.heroId}
-            className="hero-plate pointer-events-none absolute top-0 invisible"
+            className={`hero-plate pointer-events-none absolute top-0 invisible ${formationDelay === undefined ? '' : 'formation-plate-arrival'}`}
+            style={formationDelay === undefined ? undefined : { animationDelay: `${formationDelay + 135}ms` }}
           >
             <div className="hero-plate-head">
               {showName && <span
@@ -183,4 +185,4 @@ export const HeroPlate = ({ unit, field, fieldObjects, player, showName }: HeroP
         )}
     </>
   );
-};
+});

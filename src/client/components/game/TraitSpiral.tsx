@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { nameTraitNodes } from '../../content/traitNodeNames';
 import { createPortal } from 'react-dom';
 import { placeFloating } from '../../lib/floatingPlacement';
-import { characterBonuses, TRAIT_CAP, TRAIT_LABELS, traitNodeIds, canSetTraitNode, traitNodeWeight, traitNodeGains, traitNodeArms, isTwoPathTrait, traitPointsAvailable, isTraitNodeSaved, unsavedTraitNodeCount, type CharacterState, type TraitId } from '../../../shared/game/character';
+import { characterBonuses, TRAIT_CAP, TRAIT_LABELS, traitNodeIds, canSetTraitNode, traitNodeWeight, traitNodeGains, traitNodeArms, isTwoPathTrait, traitNodeCost, traitPointsAvailable, isTraitNodeSaved, unsavedTraitNodeCount, type CharacterState, type TraitId } from '../../../shared/game/character';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import '../../semanticStats.css';
@@ -125,7 +125,7 @@ const HybridHalves = ({ stats, showIcon }: { stats: readonly [Stat, Stat]; showI
 const SaveTraitsButton = ({ unsaved, onSave }: { unsaved: number; onSave: () => void }) => {
   const [isConfirming, setIsConfirming] = useState(false);
   const isAllSaved = unsaved === 0;
-  const points = unsaved + (unsaved === 1 ? ' point' : ' points');
+  const points = unsaved + (unsaved === 1 ? ' node' : ' nodes');
   return (
     <>
       <button type="button" className="cs-respec trait-save" data-pending={!isAllSaved && !isConfirming ? true : undefined} disabled={isAllSaved} onClick={() => setIsConfirming(true)}>
@@ -199,12 +199,14 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
     return [1, ...arm.slice(0, arm.indexOf(id) + 1)].filter(step => !owned.has(step));
   };
   const available = traitPointsAvailable(character);
+  const costOf = (nodes: readonly number[]) => nodes.reduce((sum, node) => sum + traitNodeCost(character, trait, node), 0);
+  const pointsOf = (cost: number) => cost + (cost === 1 ? ' point' : ' points');
   // SAVED NODES: locked by Save traits, so they can't be refunded here.
   const isSaved = (id: number) => owned.has(id) && isTraitNodeSaved(character, trait, id);
   const action = (id: number) => {
     if (isSaved(id)) return 'Saved. Respec to change';
-    const count = planFor(id).length;
-    const points = count + (count === 1 ? ' point' : ' points');
+    const count = costOf(planFor(id));
+    const points = pointsOf(count);
     return owned.has(id) ? 'Refund ' + points : count > available ? 'Need ' + count + ' (' + available + ' free)' : 'Spend ' + points;
   };
   useEffect(() => {
@@ -272,7 +274,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
           const change = (id: number, add: boolean) => {
             setPreview(null);
             onSetNode(id, add);
-            setReceipt(add ? 'Spent 1 point' : 'Refunded 1 point');
+            setReceipt((add ? 'Spent ' : 'Refunded ') + pointsOf(costOf([id])));
           };
           return <div key={arm} className="trait-compact-row">
             <strong>{label}</strong>
@@ -281,12 +283,12 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
               onClick={() => { if (previous !== undefined) change(previous, false); }}>−</button>
             <span className="trait-compact-rank" aria-label={rank + ' of ' + path.length}>{rank}/{path.length}</span>
             <button type="button" aria-label={'Add ' + label + ' point'}
-              title={next === 1 ? 'Unlocks all paths in this trait' : undefined}
+              title={next === undefined ? undefined : pointsOf(costOf([next])) + (next === 1 ? ' to unlock the paths' : '')}
               disabled={next === undefined || !canSetTraitNode(character, trait, next, true)}
               onClick={() => { if (next !== undefined) change(next, true); }}>+</button>
           </div>;
         })}
-        {!owned.has(1) && <small>First point unlocks the paths.</small>}
+        {!owned.has(1) && <small>Spend {pointsOf(costOf([1]))} to unlock the paths.</small>}
       </div>
       <div className="trait-spiral-chart" data-two-paths={twoPaths ? trait : undefined} data-endurance={trait === 'endurance' && !legacy || undefined}>
         {twoPaths && <div className="trait-path-labels">
@@ -305,7 +307,8 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
           const filled = owned.has(node.id);
           const steps = planFor(node.id);
           const saved = isSaved(node.id);
-          const blocked = saved || (!filled && steps.length > available);
+          const cost = costOf(steps);
+          const blocked = saved || (!filled && cost > available);
           const style: CSSProperties = { left: point.x / 3.6 + '%', top: point.y / 3.6 + '%', width: node.hitSize, height: node.hitSize };
           return <button key={node.id} type="button" ref={button => { refs.current[i] = button; }}
             className="trait-spiral-node" style={style} data-node-id={node.id} data-arm={node.arm} data-reward={gain?.key}
@@ -326,7 +329,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
               }
               for (const id of steps) onSetNode(id, !filled);
               setPreview(null);
-              setReceipt((filled ? 'Refunded ' : 'Spent ') + steps.length + (steps.length === 1 ? ' point' : ' points'));
+              setReceipt((filled ? 'Refunded ' : 'Spent ') + pointsOf(cost));
             }}
             onKeyDown={event => browse(event, i)}>
             <span className={'trait-spiral-disc' + (gain ? ' stat-ink' : '')}
@@ -341,6 +344,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
         })}
       </div>
       {active && portalHost && createPortal(<div ref={popover} id={detailsId} role="region" aria-label="Trait bonus" className="trait-spiral-inspect" data-trait-popover>
+        <span>{action(active.id)}</span>
         {active.changes.length ? active.changes.map(stat => <span key={stat.key}>{stat.label} <b>+{stat.delta}{stat.percent ? '%' : ''}</b></span>) : <span>No stat bonus</span>}
       </div>, portalHost)}
       <p className="trait-arm-hint" aria-live="polite">{receipt || <span className="trait-desktop-hint">Click a node to preview. Click it again to confirm.</span>}</p>

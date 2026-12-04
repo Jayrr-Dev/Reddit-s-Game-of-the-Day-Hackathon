@@ -7,6 +7,7 @@
 
 import type { ReactNode } from 'react';
 import { Glyph } from '../../ui/Glyph';
+import { GoldAmount } from '../GoldAmount';
 import { SettingsDialog } from '../menu/SettingsDialog';
 
 // --- TYPES ---
@@ -15,6 +16,7 @@ export type TopBarProps = {
   where: string;
   score: number;
   scoreUnit?: string;
+  runGold?: number | undefined;
   onOpenDeck: () => void;
   deckLabel?: string;
   deckDisabled?: boolean;
@@ -42,6 +44,7 @@ export const TopBar = ({
   where,
   score,
   scoreUnit = 'pts',
+  runGold,
   onOpenMenu,
   directSettings,
   onOpenDeck,
@@ -83,6 +86,7 @@ export const TopBar = ({
       </button>
       {onOpenTestCards && <button type="button" title="Add a test card" aria-label="Add a test card" aria-haspopup="dialog"
         disabled={testCardsDisabled} onClick={onOpenTestCards}><Glyph name="cards" className="size-3.5" /></button>}
+      {runGold !== undefined && <span className="font-display font-bold text-accent [&_svg]:size-3" title="Run gold"><GoldAmount amount={runGold}/></span>}
       <span className="font-display font-bold text-accent">{score} {scoreUnit}</span>
       {directSettings ? <SettingsDialog onOpenChange={directSettings.onOpenChange}
         renderTrigger={open => <BattleGear label="Settings" onClick={open} />}>

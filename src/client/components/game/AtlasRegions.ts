@@ -1,4 +1,4 @@
-import { ARCHANGEL_BOSSES, GRANDANGEL_BOSSES } from '../../../shared/game/conquestAreas';
+import { ARCHANGEL_BOSSES, GRANDANGEL_BOSSES, STORY_POLISH_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 
@@ -26,3 +26,5 @@ const REGIONS: Record<RegionBoss, AtlasRegion> = {
 };
 
 export const ATLAS_REGIONS = [...GRANDANGEL_BOSSES, ...ARCHANGEL_BOSSES].map((boss, index) => ({ ...REGIONS[boss], name: CAMPAIGN_REGION_NAMES[index]! }));
+export const atlasRegionsFor = (version: ConquestVersion = STORY_POLISH_CONQUEST_VERSION) =>
+  version >= STORY_POLISH_CONQUEST_VERSION ? ATLAS_REGIONS.map((entry, index) => index === 7 ? { ...entry, angel: 'Grandangel Mori' } : entry) : ATLAS_REGIONS;

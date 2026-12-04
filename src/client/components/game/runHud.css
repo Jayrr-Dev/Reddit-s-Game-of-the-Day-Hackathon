@@ -20,8 +20,11 @@
 .run-hud-deck > span { font: 800 .86rem var(--font-display); color: #f7e2b8; }
 .run-hud .run-hud-world:hover,.run-hud-deck:hover { color: #fff0bf; }
 .run-hud .run-hud-world:focus-visible,.run-hud-deck:focus-visible { outline: 2px solid #f2c780; outline-offset: -2px; border-radius:.24rem; }
-.run-hud-profile { display: grid; flex:none; place-items: center; width: 44px; height:44px; cursor:pointer; }
+.run-hud-profile { position: relative; display: grid; flex:none; place-items: center; width: 44px; height:44px; cursor:pointer; }
 .run-hud-profile img { width: 34px; height:34px; border:1px solid #cb9b60; border-radius:50%; object-fit:cover; }
+.run-hud-level { position: absolute; inset: auto -.16rem .04rem auto; min-width: 1.18rem; padding-inline: .12rem; border: 1px solid #cb9b60; border-radius: .25rem; background: #22150f; color: #ffdf9e; font: 800 .62rem/1.2 var(--font-display); text-align: center; }
+.run-hud-gold { color: #ffdc95; }
+.run-hud-gold .profile-gold-icon { width: 1em; height: .95em; }
 .run-hud-profile:focus-visible { outline:2px solid #f2c780; outline-offset:-2px; }
 .run-hud-stat { display: flex; align-items: center; gap: .28rem; font-size: .96rem; font-weight: 800; white-space: nowrap; }
  .run-hud-metric-glyph { width: 22px; height: 22px; flex:none; }

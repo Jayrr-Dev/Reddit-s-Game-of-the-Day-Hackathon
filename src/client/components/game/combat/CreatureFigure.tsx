@@ -740,6 +740,8 @@ const CREATURE_DRAWINGS: Record<
   angelMage: AngelMage,
   wingedArcher: WingedArcher,
   apollyonSeraph: ApollyonSeraph,
+  grandangelApollyon: ApollyonSeraph,
+  grandangelSariel: AngelAssassinRigFigure,
   lightLordMori: LightLordMori,
   mageBorneAzula: MageBorneAzula,
   grandangelCherubiel: CherubielRigFigure,

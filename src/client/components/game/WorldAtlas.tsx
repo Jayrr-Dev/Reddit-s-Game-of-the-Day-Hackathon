@@ -1,24 +1,25 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ARCHANGEL_BOSSES, GRANDANGEL_BOSSES, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
+import { campaignRegionBoss, STORY_POLISH_CONQUEST_VERSION, type ConquestVersion, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
 import { bossArenaOf } from '../../content/bossArenas';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
-import { ATLAS_REGIONS } from './AtlasRegions';
+import { atlasRegionsFor } from './AtlasRegions';
 import { RegionalEngraving } from './RegionalEngraving';
 import { WorldGeography, WORLD_PLACES } from './WorldGeography';
 import './worldAtlas.css';
 
-export function WorldAtlas({ current, onBack, onVisit, onEnterCurrent, onPreviewRegion, controls, showBack = true, backLabel = 'Back to region' }: {
-  current: number; onBack: () => void; onVisit?: (region: number) => void; onEnterCurrent?: () => void; onPreviewRegion?: (region: number) => void; controls?: ReactNode; backLabel?: string; showBack?: boolean;
+export function WorldAtlas({ current, onBack, onVisit, onEnterCurrent, onPreviewRegion, controls, showBack = true, backLabel = 'Back to region', conquestVersion = STORY_POLISH_CONQUEST_VERSION }: {
+  current: number; conquestVersion?: ConquestVersion | undefined; onBack: () => void; onVisit?: (region: number) => void; onEnterCurrent?: () => void; onPreviewRegion?: (region: number) => void; controls?: ReactNode; backLabel?: string; showBack?: boolean;
 }) {
+  const regions = atlasRegionsFor(conquestVersion);
   const [selected, setSelected] = useState<number>();
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus({ preventScroll: true }), []);
   const regionAction = (index: number) => index === current && onEnterCurrent
     ? onEnterCurrent : onVisit ? () => onVisit(index) : onPreviewRegion ? () => onPreviewRegion(index) : undefined;
   const openRegion = selected === undefined ? undefined : regionAction(selected);
-  const entry = selected === undefined ? undefined : ATLAS_REGIONS[selected];
+  const entry = selected === undefined ? undefined : regions[selected];
   const point = selected === undefined ? undefined : WORLD_PLACES[selected];
-  const boss = selected === undefined ? undefined : [...GRANDANGEL_BOSSES, ...ARCHANGEL_BOSSES][selected];
+  const boss = selected === undefined ? undefined : campaignRegionBoss(selected, conquestVersion);
   const arenaArt = boss ? bossArenaOf([boss])?.image : undefined;
   return <section className="world-atlas" id="full-world-atlas" aria-label="Full world map" onKeyDown={event => {
     if (event.key !== 'Escape' || (event.target instanceof Element && event.target.closest('dialog'))) return;
@@ -32,7 +33,7 @@ export function WorldAtlas({ current, onBack, onVisit, onEnterCurrent, onPreview
     <AtlasCompass />
     {showBack && <button ref={back} type="button" className="world-atlas-back" onClick={onBack}>{backLabel}</button>}
     {controls}
-    {ATLAS_REGIONS.map((region, i) => {
+    {regions.map((region, i) => {
       const [x,y] = WORLD_PLACES[i]!;
       const state = i === current ? 'current' : i < current ? 'conquered' : 'ahead';
       return <button key={region.angel} className="world-node" data-state={state} type="button"
@@ -47,7 +48,7 @@ export function WorldAtlas({ current, onBack, onVisit, onEnterCurrent, onPreview
           <b aria-hidden="true">{i+1}</b></span>
         <strong>{region.name}</strong>
         {i === current && <small>Current region</small>}
-        {i === ATLAS_REGIONS.length - 1 && i !== current && <small>Gate to Purgatory</small>}
+        {i === regions.length - 1 && i !== current && <small>Gate to Purgatory</small>}
       </button>;
     })}
     {entry && point && selected !== undefined && <aside className="world-region-details" role="group" aria-label="Region details"
@@ -58,7 +59,7 @@ export function WorldAtlas({ current, onBack, onVisit, onEnterCurrent, onPreview
       <small>Region {selected+1} · {selected === current ? 'Current' : selected < current ? 'Conquered' : 'Ahead'}</small>
       <strong>{entry.name}</strong>
       <p>{entry.angel} · {entry.landmark}</p>
-      {selected === ATLAS_REGIONS.length-1 && <p><b>{PURGATORY_ARENA_TITLE}.</b> {PURGATORY_ARENA_LORE}</p>}
+      {selected === regions.length-1 && <p><b>{PURGATORY_ARENA_TITLE}.</b> {PURGATORY_ARENA_LORE}</p>}
       {openRegion && <button type="button" className="world-visit-button" onClick={openRegion}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M19 9c0 4.5-7 9-7 9s-7-4.5-7-9a7 7 0 1 1 14 0ZM4 21h16"/><circle cx="12" cy="9" r="2.3"/></svg>{selected === current && onEnterCurrent ? 'Enter region' : onVisit ? 'Visit region' : 'View region'}</button>}
     </aside>}
   </section>;
