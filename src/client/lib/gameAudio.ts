@@ -16,7 +16,8 @@ import tempestSpearUrl from '../assets/audio/tempest-spear.ogg';
 import tempestWingsUrl from '../assets/audio/tempest-wings.ogg';
 import tempestThunderUrl from '../assets/audio/tempest-thunder.ogg';
 import tempestChargeUrl from '../assets/audio/tempest-charge.ogg';
-import mikhaelRaptureBeamUrl from '../assets/audio/mikhael-rapture-laser-user.ogg';
+// Final Judgment's big laser: Sam's laser boom (2026-12-04), replacing mikhael-rapture-laser-user.ogg.
+import mikhaelRaptureBeamUrl from '../assets/audio/mikhael-rapture-laser-boom.ogg';
 import mikhaelRaptureShockwaveUrl from '../assets/audio/mikhael-rapture-shockwave-user.ogg';
 import tempestSkyBreakerUrl from '../assets/audio/tempest-sky-breaker.ogg';
 import slothFootstepUrl from '../assets/audio/sloth-footstep-elevenlabs.ogg';
