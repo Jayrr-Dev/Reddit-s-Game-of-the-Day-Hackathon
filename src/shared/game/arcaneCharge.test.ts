@@ -45,10 +45,3 @@ void test('Unweave refunds 3 Energy only when it is played at 0 Energy', () => {
   assert.equal(playCard(spare, 0, spare.heroes[0]!.uid).energy, 2);
 });
 
-// --- ENERGY-SCALED GUARD ---
-void test('Soul Lance grants 3 Guard per Energy spent this turn, itself included', () => {
-  const alone = fight(['soulLance'], 10);
-  assert.equal(playCard(alone, 0, alone.heroes[0]!.uid).player.guard, 9);
-  const afterSurge = playCard(fight(['darkSurge', 'soulLance'], 10), 0, -1);
-  assert.equal(playCard(afterSurge, 0, afterSurge.heroes[0]!.uid).player.guard, 12);
-});

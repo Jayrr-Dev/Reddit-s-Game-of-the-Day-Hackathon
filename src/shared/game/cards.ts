@@ -164,7 +164,6 @@ const HEALING: CardTraits = { element: 'healing' };
 /** Melee edges (cosmetic): blades slice, fists and hammers thud. */
 const SHARP: CardTraits = { edge: 'sharp' };
 const BLUNT: CardTraits = { edge: 'blunt' };
-const HOLDS: CardTraits = { keywords: ['hold'] };
 const PIERCES: CardTraits = { keywords: ['piercing'] };
 const RAMPAGES: CardTraits = { keywords: ['rampage'] };
 const DISTANCES: CardTraits = { keywords: ['distance'] };
@@ -271,7 +270,7 @@ export const CARDS = {
     0,
     'common',
     [{ kind: 'rush', amount: 2 }],
-    { keywords: ['exhaust', 'hold'] }
+    { keywords: ['exhaust'] }
   ),
   // Utility generally grants energy, restores HP, or draws cards. These tonics also Exhaust.
   antidote: card(
@@ -422,7 +421,7 @@ export const CARDS = {
   ),
   // IMBUE: grant another card in hand a keyword or an effect
   firstLightSigil: card('First Light Sigil', 'imbue', 1, 'rare', [imbue({ kind: 'keyword', keyword: 'opening' })]),
-  holdFast: card('Hold Fast', 'imbue', 0, 'common', [imbue(giftHold)]),
+  holdFast: card('Hold Fast', 'imbue', 0, 'common', [imbue(giftHold)], { retired: true }),
   barbedTip: card('Barbed Tip', 'imbue', 2, 'rare', [
     imbue({ kind: 'keyword', keyword: 'piercing', pierceCount: 1 }),
   ]),
@@ -561,7 +560,7 @@ export const CARDS = {
   ironRune: card('Iron Rune', 'imbue', 0, 'common', [
     imbue(giftOf({ kind: 'brace', amount: 1 })),
   ]),
-  purge: card('Purge', 'utility', 0, 'common', [cleanse], { ...ONE_USE, keywords: ['hold', 'exhaust'] }),
+  purge: card('Purge', 'utility', 0, 'common', [cleanse], { ...ONE_USE, keywords: ['exhaust'] }),
   ironHide: card(
     'Iron Hide',
     'defend',
@@ -607,7 +606,6 @@ export const CARDS = {
     ...SHARP,
   }),
   ruin: card('Ruin', 'melee', 3, 'uncommon', [hit(16), knockback(2)], {
-    ...HOLDS,
     ...BLUNT,
   }),
   coldResolve: card('Iron Winter', 'defend', 1, 'uncommon', [
@@ -643,8 +641,8 @@ export const CARDS = {
     [hitAll(5), poison(2, 'all')],
     LONG_RANGES
   ),
-  soulLance: card('Soul Lance', 'magic', 3, 'uncommon', [hit(52), { kind: 'guard', amount: 0, perEnergySpent: 3 }], {
-    keywords: ['hold', 'longRange'],
+  soulLance: card('Soul Lance', 'magic', 3, 'uncommon', [hit(52)], {
+    keywords: ['longRange'],
   }),
   tyrantsStance: card(
     "Tyrant's Draught",
@@ -668,7 +666,6 @@ export const CARDS = {
     'epic',
     [burn(15, 'all')],
     {
-      ...HOLDS,
       ...FIRE,
       waitTurns: 2,
       lastingTurns: 2,
@@ -720,7 +717,7 @@ export const CARDS = {
   siegeHook: card('Siege Hook', 'range', 2, 'uncommon', [pull(2), hit(8)], { ...PIERCES, pierceCount: 1 }),
   skyAnchor: card('Sky Anchor', 'magic', 2, 'rare', [pull(2), hit(18), { kind: 'pin', amount: 1, target: 'one' }], { waitTurns: 1 }),
   cinderWard: card('Cinder Ward', 'buff', 0, 'common', [cleanse, guard(7)]),
-  starLance: card('Star Lance', 'magic', 4, 'uncommon', [hit(78), { kind: 'guard', amount: 0, perEnergySpent: 3 }], { keywords: ['hold'], waitTurns: 1 }),
+  starLance: card('Star Lance', 'magic', 4, 'uncommon', [hit(78)], { waitTurns: 1 }),
   crownOfCinders: card('Crown of Cinders', 'buff', 3, 'epic', [buff('empower', 1)], { lastingTurns: 4, keywords: ['remove'] }),
   sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(45), knockback(2)], { ...BLUNT, keywords: ['charge'] }),
   // CARD SET FINISHERS: each answers a distinct fight pattern.
@@ -736,7 +733,7 @@ export const CARDS = {
     ...LIGHTNING, keywords: ['unique', 'distance'],
   }),
   glacierSeal: card('Glacier Seal', 'defend', 2, 'epic', [guard(7), protect], {
-    keywords: ['unique', 'hold'],
+    keywords: ['unique'],
   }),
   winterTithe: card('Panic', 'curse', 2, 'legendary', [{ kind: 'shuffle', target: 'all' }, { kind: 'disrupt', amount: 2, target: 'all' }], {
     keywords: ['unique'],
@@ -745,7 +742,7 @@ export const CARDS = {
     ...LIGHTNING, keywords: ['unique'], waitTurns: 1, lastingTurns: 3,
   }),
   thunderBulwark: card('Grow Dragonscales', 'defend', 2, 'legendary', [guard(10), { kind: 'brace', amount: 10 }], {
-    keywords: ['unique', 'hold'],
+    keywords: ['unique'],
   }),
   saintWard: card('Saint Ward', 'defend', 3, 'legendary', [
     { kind: 'protect', tier: 1 }, { kind: 'heal', amount: 5, percentMaxHp: true },
@@ -766,7 +763,7 @@ export const CARDS = {
     ...ONE_USE, keywords: ['unique', 'exhaust'],
   }),
   lifeThread: card('Life Thread', 'imbue', 1, 'legendary', [
-    imbue(giftOf({ kind: 'heal', amount: 13 })), imbue({ kind: 'keyword', keyword: 'hold' }),
+    imbue(giftOf({ kind: 'heal', amount: 13 })),
   ]),
   crownEtching: card('Crown Etching', 'imbue', 2, 'legendary', [
     imbue(giftOf({ kind: 'damage', amount: 5, hits: 1, target: 'one' })), imbue({ kind: 'keyword', keyword: 'piercing', pierceCount: 2 }),
@@ -775,7 +772,7 @@ export const CARDS = {
     imbue(giftOf({ kind: 'guard', amount: 12 })), imbue(giftOf({ kind: 'brace', amount: 2 })),
   ]),
   steadyHand: card('Steady Hand', 'utility', 1, 'epic', [draw(3)], {
-    ...ONE_USE, uses: 2, keywords: ['unique', 'hold', 'exhaust'],
+    ...ONE_USE, uses: 2, keywords: ['unique', 'exhaust'],
   }),
   fieldRation: card('Field Ration', 'utility', 0, 'epic', [energy(2), draw(1), heal(8)], {
     ...ONE_USE, keywords: ['unique', 'exhaust'],
@@ -825,7 +822,7 @@ export const CARDS = {
   }),
 
   // EXCLUSIVE SET SIGNATURES
-  arcaneCascade: card('Arcane Cascade', 'magic', 5, 'epic', [hit(117)], { keywords: ['unique', 'hold'], waitTurns: 2 }),
+  arcaneCascade: card('Arcane Cascade', 'magic', 5, 'epic', [hit(117)], { keywords: ['unique'], waitTurns: 2 }),
   rimePrism: card('Rime Prism', 'magic', 2, 'legendary', [hit(3, 4)], { ...PIERCES, pierceCount: 2, retired: true }),
   whiteout: card('Whiteout', 'magic', 2, 'legendary', [{ kind: 'frost', amount: 5, target: 'all', fieldWide: true }], { element: 'ice', lastingTurns: 3 }),
   redRefrain: card('Assassinate', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 0, hits: 2, target: 'one', fromAfflictions: true, consumeAfflictions: true }], SHARP),

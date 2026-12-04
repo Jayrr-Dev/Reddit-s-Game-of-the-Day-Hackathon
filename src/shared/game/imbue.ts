@@ -22,7 +22,6 @@
 // Pure functions, like the rest of the engine.
 // ===================================================================
 
-import { utilityHoldsOf } from './skills.ts';
 import { isSelfEffect, targetRuleOf } from './battlefield.ts';
 import { getCard, hasKeyword, hitsPerPlay, type CardId } from './cards.ts';
 import {
@@ -67,10 +66,7 @@ const buffImbuesOf = (state: CombatState, cardId: CardId): Imbue[] => {
   const fromBuffs = BUFF_KEYWORDS.filter(
     (entry) => state.player.statuses[entry.buff] > 0 && type === entry.type
   ).map(({ keyword }) => keyword);
-  // OVERFLOW (skill tree): every Utility card has Hold.
-  const fromSkills: CardKeyword[] =
-    type === 'utility' && utilityHoldsOf(state.player.skillPicks) ? ['hold'] : [];
-  return [...fromBuffs, ...fromSkills].map((keyword) => ({ gift: { kind: 'keyword', keyword } }));
+  return fromBuffs.map((keyword) => ({ gift: { kind: 'keyword', keyword } }));
 };
 
 /** Everything a card in hand carries when played: its imbues and buff keywords. */

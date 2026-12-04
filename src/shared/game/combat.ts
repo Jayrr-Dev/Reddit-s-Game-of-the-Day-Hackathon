@@ -1395,10 +1395,6 @@ function strikeAlliedUnit(state: CombatState, uid: number, cardId: CardId, effec
   return current;
 }
 
-/** Energy paid for cards this turn, the card now resolving included (its play is logged first). */
-export const energySpentThisTurn = (state: CombatState): number =>
-  (state.playHistory ?? []).reduce((sum, entry) => sum + ('cardId' in entry && entry.turn === state.turn ? entry.cost : 0), 0);
-
 /** ARCANE CHARGE: every enemy a Magic card landed on gains Charge equal to its cost plus Wait. */
 const chargeLandedMagic = (before: CombatState, after: CombatState, cardDef: CardDef): CombatState => {
   const charge = before.player.arcaneCharge ? arcaneChargeOf(cardDef) : 0;
@@ -1847,8 +1843,7 @@ const applyCardEffect = (
       );
     case 'guard': {
       const flat = (state.equipmentResolution?.guard ? 0 : equipmentValue(state.player.equipment, 'guard')) - (equipmentSignatureKinds(state, cardDef).includes('bulwark') ? 2 : 0);
-      const spent = effect.perEnergySpent ? effect.perEnergySpent * energySpentThisTurn(state) : 0;
-      const amount = guardAmount(effect.amount + spent + flat, state.player, guardRepeats);
+      const amount = guardAmount(effect.amount + flat, state.player, guardRepeats);
       return { ...state, equipmentResolution: { ...state.equipmentResolution, guard: true }, player: addResolvedGuard(state.player, amount) };
     }
     case 'protect':

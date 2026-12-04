@@ -517,9 +517,7 @@ export const describeCardEffect = (
       const amount = attacker
         ? guardAmount(effect.amount, attacker, guardRepeats)
         : effect.amount;
-      // Energy-scaled Guard counts the Energy spent this turn; it prints only the rate when it has no flat part.
-      if (!effect.perEnergySpent) return `Guard ${amount}`;
-      return effect.amount ? `Guard ${amount} +${effect.perEnergySpent} per Energy` : `Guard ${effect.perEnergySpent} per Energy`;
+      return `Guard ${amount}`;
     }
     case 'wrath':
       return `Wrath ${effect.amount}`;

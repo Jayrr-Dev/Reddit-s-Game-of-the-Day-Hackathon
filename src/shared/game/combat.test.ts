@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { createCharacter, IRON_RING_RESERVE, type Traits } from './character.ts';
 import assert from 'node:assert/strict';
 import { advanceHeroes, cellsOf, displacementDestinations, targetRuleOf } from './battlefield.ts';
-import { ALL_CARD_IDS, getCard, push, type CardId } from './cards.ts';
+import { ALL_CARD_IDS, getCard, isCardInPlay, push, type CardId } from './cards.ts';
 import { canMove, hasPlayLeft, move, moveFree, movementCost, movementUsesRush } from './movement.ts';
 import {
   attackDamage,
@@ -103,7 +103,7 @@ import {
   SHOCK_BURST_FACTOR,
   STATUS_IS_AFFLICTION,
 } from './rules.ts';
-import type { CombatState, HeroUnit, ImbueGift } from './types.ts';
+import type { CardDef, CombatState, HeroUnit, ImbueGift } from './types.ts';
 
 // --- FIXTURES ---
 /** A fight's lines once settled: melee heroes have stepped up. */
@@ -1396,14 +1396,14 @@ void test('cleanse removes one random affliction and leaves buffs alone', () => 
   assert.deepEqual(cleanseOne(healthy, 7), [healthy, 7]);
 });
 
-void test('Purge stays in hand until played and cleanses once per fight', () => {
+void test('Purge cleanses once per fight and is discarded like any card', () => {
   assert.ok(describeCard('purge').includes('Cleanse 1'));
-  assert.ok(describeCard('purge').some(line => /\bHold\b.*Uses 1\/1/.test(line)));
+  assert.ok(describeCard('purge').some(line => /Uses 1\/1/.test(line)));
   assert.equal(getCard('purge').uses, 1);
   assert.ok(describeCard('darkRenewal').includes('Cleanse 1'));
   assert.ok(describeCard('purifyingRune').some(line => line.includes('Cleanse 1')));
   const start = withHand(fightWith(['backhand']), ['purge']);
-  assert.deepEqual(finishPlayerTurn(start).hand, ['purge']);
+  assert.ok(!finishPlayerTurn(start).hand.includes('purge'));
   assert.deepEqual(playCard(start, 0, -1).removedPile, ['purge']);
   const sick = {
     ...start,
@@ -2254,20 +2254,11 @@ void test('the Holy Dragon blesses its host; its angels cleanse it', () => {
 });
 
 // --- HOLD ---
-void test('a Hold card stays in hand at end of turn; the rest are discarded', () => {
-  // A deck of Dark Cloaks, so the new hand never redraws the Backhand.
-  const deck: CardId[] = Array.from({ length: 12 }, () => 'darkCloak');
-  const state = withHand(fightWith(deck), ['ruin', 'backhand']);
-  const after = endTurn(state);
-  assert.ok(after.hand.includes('ruin'));
-  assert.ok(!after.discardPile.includes('ruin'));
-  assert.ok(after.discardPile.includes('backhand'));
-});
-
-void test('Hold is a card trait, printed on the card', () => {
-  assert.ok(getCard('ruin').keywords.includes('hold'));
-  assert.ok(!getCard('backhand').keywords.includes('hold'));
-  assert.ok(describeCard('ruin').includes('Hold'));
+void test('no card in play prints Hold or grants it', () => {
+  const inPlay = ALL_CARD_IDS.filter(isCardInPlay).map(getCard);
+  assert.deepEqual(inPlay.filter(card => card.keywords.includes('hold')).map(card => card.name), []);
+  const grantsHold = (card: CardDef) => card.effects.some(effect => effect.kind === 'imbue' && effect.gift.kind === 'keyword' && effect.gift.keyword === 'hold');
+  assert.deepEqual(inPlay.filter(grantsHold).map(card => card.name), []);
 });
 
 // --- AFFLICTION CARDS ---
@@ -3278,7 +3269,6 @@ void test('paid Movement cards cost zero and use one Rush stack', () => {
   assert.equal(nonMovement.player.statuses.rush, 2);
   const freeMovement = playCard(rushed, 2, 0);
   assert.equal(freeMovement.player.statuses.rush, 4, 'a naturally free card does not spend a stack');
-  assert.ok(getCard('rushPotion').keywords.includes('hold'));
 });
 
 void test('unused Rush expires at the end of the turn', () => {

@@ -452,7 +452,7 @@ void test('Overflow: Utility cards get +1 use', () => {
   assert.equal(bonusUsesOf('utility', []), 0);
 });
 
-void test('Overflow gives Utility cards Hold', () => {
+void test('Overflow no longer gives Utility cards Hold', () => {
   const potionKept = (
     picks: { branch: number; tier: number; slot: number }[]
   ) => {
@@ -475,7 +475,7 @@ void test('Overflow gives Utility cards Hold', () => {
     return !endTurn(held).discardPile.includes('antidote');
   };
   assert.equal(potionKept([]), false);
-  assert.equal(potionKept([{ branch: 3, tier: 3, slot: 1 }]), true);
+  assert.equal(potionKept([{ branch: 3, tier: 3, slot: 1 }]), false);
 });
 
 void test('Empower: 5% more buff stacks per rank, rounded to nearest', () => {

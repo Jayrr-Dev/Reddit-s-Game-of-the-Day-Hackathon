@@ -870,19 +870,19 @@ void test('Black Hour lands one 65-damage blast on release and when hasted', () 
   const initial = loadHand([id]);
   const ready = { ...initial, waveArrival: false, heroes: initial.heroes.map(enemy => ({ ...enemy, hp: 1000, maxHp: 1000 })) };
   const sealed = playCard(ready, 0, 0);
-  assert.equal(sealed.player.hpPaid, 6);
+  assert.equal(sealed.player.hpPaid ?? 0, 0);
   assert.equal(sealed.player.statuses.bleed, 0);
   const spell = sealed.pendingWaitPlays?.[0];
   assert.ok(spell);
   let manualHits: number[] = [];
   const hasted = skipWait(sealed, spell.id, undefined, states => { manualHits = states.map(step => step.heroes[0]!.hp); });
-  assert.equal(hasted.player.hpPaid, 6, 'Haste never pays the HP cost again');
+  assert.equal(hasted.player.hpPaid ?? 0, 0, 'Black Hour costs no HP');
   assert.deepEqual(manualHits, [935]);
   const beforeRelease = startPlayerTurn(startPlayerTurn(sealed));
   const opening = endTurnSteps(beforeRelease).at(-1)!;
   // One hit needs no staggered impact frames; the release lands the same blast as Haste.
   assert.equal(opening.state.heroes[0]?.hp, 935);
-  assert.equal(opening.state.player.hpPaid, 6);
+  assert.equal(opening.state.player.hpPaid ?? 0, 0);
 });
 
 void test('Demon Army Volley and Land of Storms retain ordered impacts on release and Lasting pulses', () => {
@@ -996,7 +996,8 @@ void test('Imbue can exceed three Legendaries, each with two or three effects', 
   for (const id of legends) {
     assert.equal(getCard(id).pool, 'neutral');
     const modifiers = getCard(id).effects.reduce((count, effect) => count + (effect.kind !== 'imbue' ? 0 : effect.gift.kind === 'damageTrade' ? 2 : 1), 0);
-    assert.ok([2, 3].includes(modifiers));
+    // Life Thread lost its Hold gift when Hold was removed from every card.
+    assert.ok((id === 'lifeThread' ? [1] : [2, 3]).includes(modifiers), id);
   }
 });
 
@@ -1026,8 +1027,7 @@ void test('Legendary Imbues grant both gifts to the same card and pay only once'
   const threaded = playCard(life, 0, 0, undefined, 1);
   assert.deepEqual(threaded.removedPile, ['lifeThread']);
   assert.equal(threaded.energy, life.energy - 4);
-  assert.equal(threaded.handImbues[0]?.length, 2);
-  assert.ok(endTurn(threaded).hand.includes('backhand'));
+  assert.equal(threaded.handImbues[0]?.length, 1);
   assert.equal(playCard(threaded, 0, life.heroes[0]!.uid).player.hp, 65);
 
   const etched = playCard(loadHand(['crownEtching', 'backhand']), 0, 0, undefined, 1);
@@ -1212,7 +1212,7 @@ void test('a Legendary bundle is rejected if only one slot remains or a keyword 
   assert.equal(twice.handImbues[1]?.length, 2);
   assert.equal(canPlayCard(twice, 0), false);
   assert.equal(playCard(twice, 0, 0, undefined, 1), twice);
-  assert.deepEqual(imbueSlotsFor(loadHand(['lifeThread', 'ruin', 'backhand']), 0), [2]);
+  assert.deepEqual(imbueSlotsFor(loadHand(['lifeThread', 'ruin', 'backhand']), 0), [1, 2]);
   assert.deepEqual(imbueSlotsFor(loadHand(['crownEtching', 'impale', 'backhand']), 0), [2]);
 });
 

@@ -178,7 +178,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   },
   '3-3-1': {
     name: 'Overflow',
-    description: 'Utility cards get +1 use and Hold',
+    description: 'Utility cards get +1 use',
   },
   '1-1-0': {
     name: 'Heavy Hands',
@@ -360,9 +360,6 @@ export const bonusUsesOf = (
   type: CardType,
   picks?: readonly SkillPick[]
 ): number => (type === 'utility' && hasSkill(picks, 3, 3, 1) ? 1 : 0);
-/** OVERFLOW also gives every Utility card Hold (stays in hand at end of turn). */
-export const utilityHoldsOf = (picks?: readonly SkillPick[]): boolean =>
-  hasSkill(picks, 3, 3, 1);
 /**
  * EMPOWER (Buffs line): stacks a card's buff gives, +5% per rank (up to
  * +25%), rounded to the nearest (halves up). On/off buffs are left alone by the caller.

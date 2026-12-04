@@ -17,7 +17,7 @@ export const EVENT_COMMON_UTILITY_CARDS = {
   graveGlass: { ...eventUtility('Grave Glass', 1, { kind: 'dispel', target: 'one', amount: 1 }),
     rarity: 'epic', uses: 2, effects: [{ kind: 'dispel', target: 'one', amount: 1 }, { kind: 'guard', amount: 10 }] },
   paperOath: { name: 'Paper Oath', cost: 2, type: 'defend', pool: 'player', rarity: 'epic',
-    keywords: ['hold'], effects: [{ kind: 'guard', amount: 24 }], questOnly: true, targets: 1, reach: false } satisfies CardDef as CardDef,
+    keywords: [], effects: [{ kind: 'guard', amount: 24 }], questOnly: true, targets: 1, reach: false } satisfies CardDef as CardDef,
   cinderMirror: { name: 'Cinder Mirror', cost: 2, type: 'magic', pool: 'player', rarity: 'epic', keywords: [],
     effects: [{ kind: 'damage', target: 'one', amount: 18, hits: 1 }, { kind: 'burn', target: 'one', amount: 4 }],
     questOnly: true, targets: 1, reach: true } satisfies CardDef as CardDef,

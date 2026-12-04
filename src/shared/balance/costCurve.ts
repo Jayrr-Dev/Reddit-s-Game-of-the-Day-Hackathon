@@ -327,8 +327,7 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Comb
       return effect.count * (fieldObjectDamage(effect.object, owner) + frost + status) * reach * PLACE_EXPLOSION_REALIZATION;
     }
     case 'guard':
-      // Energy-scaled Guard assumes a typical 3 Energy spent by the time it resolves.
-      return (effect.amount + (effect.perEnergySpent ?? 0) * 3) * prices.guard;
+      return effect.amount * prices.guard;
     case 'heal':
       return (effect.percentMaxHp ? healingAmount(healEffectBase(effect, owner?.maxHp), owner) : effect.amount) * prices.heal;
     case 'brace':

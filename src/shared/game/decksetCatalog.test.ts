@@ -216,7 +216,9 @@ void test('The uncapped Imbue catalog follows its own rarity costs, gift counts 
       const { effects, cost, hpCost } = getCard(id);
       const pairedTradeoff = effects.some(effect => effect.kind === 'imbue' && effect.gift.kind === 'damageTrade');
       const modifiers = effects.length + Number(pairedTradeoff);
-      assert.ok(modifiers >= minGifts && modifiers <= maxGifts, id + ' gift limit');
+      // Life Thread lost its Hold gift when Hold was removed from every card.
+      const giftFloor = id === 'lifeThread' ? 1 : minGifts;
+      assert.ok(modifiers >= giftFloor && modifiers <= maxGifts, id + ' gift limit');
       assert.ok(effects.every(effect => effect.kind === 'imbue'), id + ' should only upgrade the target card');
       assert.equal(cost, expectedCost, id);
       if (rarity === 'epic') assert.ok(hpCost || pairedTradeoff, id + ' needs a small drawback');
@@ -250,9 +252,9 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   bluntSet: [22, 1, 4],
   cursedSet: [16, 1, 5], // Includes the priced one-turn Curse penalties.
   fireSet: [10, 2, 8], // Includes the newly priced Ember Cask payload.
-  movementSet: [23, 3, 0], // Includes Gale Tonic, which trades immediate Rush for three smaller pulses.
+  movementSet: [23, 4, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold.
   otherSet: [21, 3, 3], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
-  // Arcane Charge playtest: the big Hold spells read high at the flat 8 damage per Energy;
+  // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
   magicSet: [6, 1, 12],
   frostSet: [17, 2, 2], // After the Frost rework; Ice summons' Frost on hit is not priced yet.

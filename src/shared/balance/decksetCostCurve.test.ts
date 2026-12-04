@@ -75,7 +75,7 @@ void test('prepaid Wait keeps the full Energy cost and discounts the delayed ben
   const twoTurns = scoreDecksetCard('arcaneCascade');
   assert.equal(twoTurns.cost, 22.5);
   assert.deepEqual(twoTurns.wait, { turns: 2, payoffPercent: 64 });
-  assert.equal(twoTurns.benefit, 75.8);
+  assert.equal(twoTurns.benefit, 74.9);
   assert.equal(scoreDecksetCard('flurry').wait, null);
 });
 
@@ -85,7 +85,7 @@ void test('Cataclysm power uses Wait 2 without changing its printed Energy cost'
   assert.equal(score.cost, 15.5);
   // Lasting 2 adds a second Burn pulse after the delayed release.
   assert.equal(getCard('cataclysm').lastingTurns, 2);
-  assert.equal(score.percent, 738);
+  assert.equal(score.percent, 731);
 });
 
 void test('Cryobomb counts realistic Frost prevention instead of the full stack lifetime', () => {

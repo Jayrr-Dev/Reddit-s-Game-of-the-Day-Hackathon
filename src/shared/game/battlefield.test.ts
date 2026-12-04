@@ -318,7 +318,7 @@ void test('Defend leads with Guard, Armor, Protection, or Instinct; Guard-first 
 // --- THREE-ROW FLAG OFF (see rows.test.ts for it on) ---
 void test('with the three-row flag off, Longrange is neither printed nor offered', () => {
   assert.equal(hasKeyword('soulLance', 'longRange'), false);
-  assert.equal(hasKeyword('soulLance', 'hold'), true);
+  assert.equal(hasKeyword('soulLance', 'hold'), false);
   assert.equal(isCardInPlay('eagleEye'), false);
   assert.ok(!cardsOfRarity('uncommon').includes('eagleEye'));
   assert.deepEqual(passivesOf({ heroId: 'archer' }), []);

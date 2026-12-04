@@ -59,11 +59,12 @@ void test('all new set cards have distinct names, rules text, and a playable com
   }
 });
 
-void test('Black Hour has to be prepaid and gives no immediate damage', () => {
+void test('Black Hour has to be prepaid, costs no HP and gives no immediate damage', () => {
   const id = 'blackHour';
   const state = demoBoard(id, 'front');
   const played = playCard(state, 0, 0);
-  assert.equal(played.player.hp, state.player.hp - getCard(id).hpCost!);
+  assert.equal(getCard(id).hpCost, undefined);
+  assert.equal(played.player.hp, state.player.hp);
   assert.equal(played.energy, state.energy - getCard(id).cost);
   assert.equal(played.pendingWaitPlays?.length, 1);
   assert.deepEqual(played.heroes.map(unit => unit.hp), state.heroes.map(unit => unit.hp));

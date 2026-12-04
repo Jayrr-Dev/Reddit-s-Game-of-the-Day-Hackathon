@@ -342,8 +342,7 @@ export type BaseCardEffect =
   | { kind: 'enfeeble'; target: CardTarget; times?: number }
   /** Deals damage equal to the target's hex times `multiplier`. */
   | { kind: 'reap'; multiplier: number; consumeBleed?: true }
-  /** perEnergySpent: extra Guard for each Energy spent on cards this turn, this card included. */
-  | { kind: 'guard'; amount: number; perEnergySpent?: number }
+  | { kind: 'guard'; amount: number }
   /** Grants the villain Brace: its Guard lasts this many turns longer. */
   | { kind: 'brace'; amount: number }
   | { kind: 'wrath'; amount: number }
