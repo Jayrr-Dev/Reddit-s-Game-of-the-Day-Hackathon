@@ -775,6 +775,7 @@ export type HeroUnit = Combatant & {
   boltReloadPending?: true;
   /** Region rules at spawn; absent in older replays and unthemed fights. */
   regionalMoveRegion?: number;
+  glacierMarchBalance?: true;
   mountedTactics?: true;
   /** Rolled once for an eligible Midline unit on entry. */
   rangedHomeRow?: 'back' | 'horizon';

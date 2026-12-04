@@ -149,6 +149,7 @@ import { orderCurioOpeningDraw } from './storyCurioDrawOrder.ts';
 import { isLongRangeOn } from './features.ts';
 import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_JUDGMENT_HP, MIKHAEL_JUDGMENT_PULSES, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE, type HeroId } from './heroes.ts';
 import { preBandStatsOf } from './gildedBandStats.ts';
+import { glacierMarchBaseHp } from './glacierMarchBalance.ts';
 // A cycle (movement.ts reads combatOutcome) is safe: both sides only
 // call each other inside functions, never while loading.
 import { empowerMomentum, grantMomentum, hasRoomFor, moveFree, moveFromCard, spendRush } from './movement.ts';
@@ -243,6 +244,7 @@ export type CombatSetup = {
   boltReloads?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
   regionalMoveRegion?: number;
+  glacierMarchBalance?: true;
   mountedTactics?: true;
   campaignRules?: boolean;
   legacyInquisitor?: boolean;
@@ -305,17 +307,19 @@ export const createHeroUnit = (
   alreadyScaled = false,
   legacyInquisitor = false,
   legacyFormation = false,
-  legacyUnitStats = false
+  legacyUnitStats = false,
+  glacierMarchBalance = false
 ): UnplacedHero => {
   // Runs issued before the Gilded Lowlands band change keep the old HP and innate might.
   const { maxHp: baseHp, armor = 0, innateMight = 1, trainingOnly } = { ...getHero(heroId), ...(legacyUnitStats && preBandStatsOf(heroId)) };
   if (trainingOnly) might = 1;
   else if (!alreadyScaled) might *= innateMight;
-  const maxHp = scaleByMight(baseHp, might);
+  const maxHp = scaleByMight(glacierMarchBalance ? glacierMarchBaseHp(heroId, baseHp) : baseHp, might);
   const unit = createCombatant(maxHp, maxHp);
   const statuses = { ...unit.statuses, armor };
   return { ...unit, statuses, uid, heroId, moveIndex: 0, might,
     ...(legacyFormation && { legacyFormation: true as const }),
+    ...(glacierMarchBalance && { glacierMarchBalance: true as const }),
     ...(legacyUnitStats && { legacyUnitStats: true as const }),
     ...(heroId === 'inquisitor' && legacyInquisitor && { legacyInquisitor: true as const }) };
 };
@@ -352,7 +356,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioScornRanks && { storyCurioScornRanks: setup.storyCurioScornRanks }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(penumbraSpent && { penumbraSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), ...(setup.legacyStoryPolish && { legacyStoryPolish: true }), ...(setup.legacyRangeRules && { legacyRangeRules: true }), ...(setup.legacyBaseDraw && { legacyBaseDraw: true }), ...(setup.legacyRetainNodes && { legacyRetainNodes: true }), ...(setup.legacyEnduranceDraw && { legacyEnduranceDraw: true }), ...(setup.balancedTraitBoard && { balancedTraitBoard: true }), ...(setup.arcaneCharge && { arcaneCharge: true }), ...(setup.legacyPerHitBleed && { legacyPerHitBleed: true }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true }), ...(setup.legacyFrostSummons && { legacyFrostSummons: true }), ...(setup.legacyIceSummonScaling && { legacyIceSummonScaling: true }), ...(setup.legacyIceSummonDurability && { legacyIceSummonDurability: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
-        assignRangedHome({ ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
+        assignRangedHome({ ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats, setup.glacierMarchBalance), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
           ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation,
@@ -3517,7 +3521,7 @@ const reviveFallen = (state: CombatState): CombatState => {
       heroes.some((unit) => unit.uid === summonerUid);
     const revived: HeroUnit = {
       ...(ghost.legacyFrostPenalty && { legacyFrostPenalty: true as const }),
-      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor, ghost.legacyFormation, ghost.legacyUnitStats),
+      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor, ghost.legacyFormation, ghost.legacyUnitStats, ghost.glacierMarchBalance),
       row: ghost.row,
       col: ghost.col,
       ...(ghost.regionalMoveRegion !== undefined && { regionalMoveRegion: ghost.regionalMoveRegion }),

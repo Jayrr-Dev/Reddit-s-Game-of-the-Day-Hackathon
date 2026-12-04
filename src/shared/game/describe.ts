@@ -1,3 +1,4 @@
+import { GLACIER_MARCH_REGION } from './glacierMarchBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
@@ -1903,7 +1904,7 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
  */
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
-  const ready = { ...createHeroUnit(heroId, 0, might ?? 1), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const,
+  const ready = { ...createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, region === GLACIER_MARCH_REGION), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const,
     ...(region !== undefined && { regionalMoveRegion: region }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };

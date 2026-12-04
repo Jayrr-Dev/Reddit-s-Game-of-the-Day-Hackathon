@@ -5,6 +5,7 @@ import { STOPS_PER_REGION } from './rules.ts';
 import { summonedMightOf } from './heroPhases.ts';
 import { campaignRegionBackdropName } from './routeLocation.ts';
 import { bandedGildedMight } from './gildedBossMight.ts';
+import { GLACIER_MARCH_BOSS_MIGHT, GLACIER_MARCH_REGION } from './glacierMarchBalance.ts';
 
 export type UnitCampaignPreview = {
   region: number;
@@ -21,7 +22,7 @@ function buildPreviews() {
   const byUnit = new Map<HeroId, UnitCampaignPreview[]>();
   const add = (id: HeroId, region: number, detail: string, issuedMight: number, kind: UnitCampaignPreview['kind'], map: string | undefined) => {
     // The reference layout is an older version; show the might new runs give the Gilded Lowlands bosses.
-    const might = bandedGildedMight(id, region, issuedMight);
+    const might = (region === GLACIER_MARCH_REGION ? GLACIER_MARCH_BOSS_MIGHT[id] : undefined) ?? bandedGildedMight(id, region, issuedMight);
     const label = CAMPAIGN_REGION_NAMES[region] + ' · ' + detail;
     const unit = byUnit.get(id) ?? [];
     if (!unit.some(entry => entry.label === label)) unit.push({ region, label, might, kind, map });
