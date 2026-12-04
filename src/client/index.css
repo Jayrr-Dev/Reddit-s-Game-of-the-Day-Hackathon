@@ -227,8 +227,8 @@
   --animate-flinch: flinch 280ms ease-out;
   --animate-fail-pop: fail-pop 900ms ease-out forwards;
   --animate-villain-blink: villain-blink 5700ms infinite;
-  --animate-damage-fade: damage-fade 700ms linear forwards;
-  --animate-hit-pop: hit-pop 700ms ease-out forwards;
+  --animate-damage-fade: damage-fade 1200ms linear forwards;
+  --animate-hit-pop: hit-pop 1200ms ease-out forwards;
   --animate-gain-float: gain-float 1100ms ease-out forwards;
   --animate-hero-lunge: hero-lunge 560ms ease-in-out;
   --animate-hero-lunge-deep: hero-lunge-deep 560ms ease-in-out;
