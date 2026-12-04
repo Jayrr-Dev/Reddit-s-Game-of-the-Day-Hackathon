@@ -497,3 +497,16 @@ const BUILDING_DOORS: Readonly<Record<string, readonly (readonly [Sound, number,
 export function playDoorFor(visitLabel: string) {
   for (const [sound, rate, gain] of BUILDING_DOORS[visitLabel] ?? []) playSound(sound, rate, gain);
 }
+
+// --- BATTLE START ---
+/** The click and the switch into combat can both start a battle; only the first one sounds. */
+const BATTLE_START_DEDUPE_MS = 2500;
+let lastBattleStartAt = -Infinity;
+
+/** Sounds a battle starting: the sword draw, or the boss fanfare for a boss fight. */
+export function playBattleStart(boss = false) {
+  const now = performance.now();
+  if (now - lastBattleStartAt < BATTLE_START_DEDUPE_MS) return;
+  lastBattleStartAt = now;
+  playSound(boss ? 'bossBattleStart' : 'battleStart', 1, .9);
+}
