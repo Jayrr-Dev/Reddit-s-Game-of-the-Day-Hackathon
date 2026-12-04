@@ -20,9 +20,9 @@ export function CapacityQuestScene({ quest, onChoose }: {
   const done = quest.stage === 'turnIn';
   const art = eventIllustration(quest.host.art);
   return <EncounterScene title={quest.title} kicker={quest.host.name}
+    reward={done && <WorldItemArt item={getItem(quest.item.id)} className="size-24" />}
     art={art ? <EncounterImage src={art} /> : quest.place === 'inn' ? <InnIllustration /> : <EncounterImage src={chapelArt} />}
     description={<EncounterDialogue text={done ? TURN_IN_DIALOGUE[quest.item.upgrade] : quest.line} />}>
-    {done && <div className="encounter-reward-card"><WorldItemArt item={getItem(quest.item.id)} className="size-24" /></div>}
     <EncounterChoice label={done ? 'Claim ' + quest.item.name : 'Accept quest'} detail={done ? 'Take what the keeper has set aside.' : quest.objective}
       onClick={() => onChoose(true)} />
     <EncounterChoice label="Not now" detail="Let the keeper finish their work." onClick={() => onChoose(false)} />

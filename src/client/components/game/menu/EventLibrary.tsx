@@ -40,7 +40,7 @@ import { EventRuleText } from '../EventRuleText';
 import { EncounterChoice, EncounterDialogue, EncounterImage, EncounterScene } from '../EncounterScene';
 import hellFallArt from '../../../assets/terrain/event-plates/fall-back-to-hell.webp';
 import { FallToHellPreview } from './FallToHellPreview';
-import { BENNY_FROSTBOUND_LEAVE_RESULT, BENNY_FROSTBOUND_TAKE_RESULT, BENNY_WELL_RESULT, BennyWellReward, InnIllustration, RoomEncounter } from '../VillageInterior';
+import { BENNY_FROSTBOUND_LEAVE_RESULT, BENNY_FROSTBOUND_TAKE_RESULT, BENNY_WELL_RESULT, InnIllustration, RoomEncounter } from '../VillageInterior';
 import { playAcquisitionSound } from '../../../lib/acquisitionAudio';
 import { CampfireIllustration } from '../CampfireIllustration';
 import { SectionHeading } from '../SectionHeading';
@@ -290,10 +290,9 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
       offers={previewStock} {...(dialogue && { greeting: dialogue })}/> : <EncounterScene title={drinkQuest?.title ?? event.title} kicker={drinkQuest?.host.name ?? (event.id === 'village-0' || event.id === 'campfire' ? '' : event.rarity)} plainHeading={event.id === 'campfire'}
       {...(!drinkQuest && (event.id === 'village-0' || event.id === 'campfire') && { choiceLayout: 'stack' as const })}
       centerChoices={wellBenny || event.id === 'frostbound-benny'}
-      art={<EventArt event={event}/>} offerCard={wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? undefined : event.curio?.room.fixedCard} description={innRested ? <p>{INN_RESTED_FLAVOR}</p> : drinkQuest ? <EncounterDialogue text={drinkQuest.line}/> : dialogue ? <EncounterDialogue text={dialogue}/> : <p>{drinkFlavor ?? event.description}</p>}
+      art={<EventArt event={event}/>} offerCard={bennyPrize ?? (wellBenny || event.id === 'frostbound-benny' || event.id === 'hollow-watch' ? undefined : event.curio?.room.fixedCard)} description={innRested ? <p>{INN_RESTED_FLAVOR}</p> : drinkQuest ? <EncounterDialogue text={drinkQuest.line}/> : dialogue ? <EncounterDialogue text={dialogue}/> : <p>{drinkFlavor ?? event.description}</p>}
       narration={!bennyEvent && result && <EventRuleText text={result}/> }>
       {gainPop && <EventGainOverlay key={gainPop.number} kind={gainPop.kind} amount={gainPop.amount}/>}
-      {bennyPrize && <BennyWellReward card={bennyPrize}/>}
       {innRested || bennyPrize ? <EncounterChoice label="Leave" detail={bennyPrize ? "Leave the well behind." : "Leave the hearth behind."} onClick={onClose} autoFocus/> : choices.map((choice, index) => <EncounterChoice key={choice.label} label={choice.label}
           actionCue={wellBenny && index === 0 ? 'bucket' : (event.id === 'village-0' || event.id === 'campfire') && !drinkQuest
             ? choice.label === 'Explore' ? (event.id === 'campfire' ? 'campExplore' : 'explore') : choice.label === 'Drink' ? 'drink' : choice.label === 'Manage stash' ? 'stash' : undefined : undefined} detail={choice.detail} disabled={explorationFade.busy}
