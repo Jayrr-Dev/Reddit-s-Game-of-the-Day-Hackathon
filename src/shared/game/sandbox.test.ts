@@ -146,7 +146,8 @@ void test('clearing the field brings a new horde with higher uids', () => {
 });
 
 void test('Rampage can clear consecutive training waves without spending another turn', () => {
-  let fight = { ...createSandboxWith(32, ['squire'], true, ['cleave', 'cleave', 'cleave']), energy: 6 };
+  // Siege Blast hits every enemy, so one Rampage kill clears the whole wave.
+  let fight = { ...createSandboxWith(32, ['squire'], true, ['siegeBlast', 'siegeBlast', 'siegeBlast']), energy: 15 };
   const turn = fight.turn;
   for (let clear = 0; clear < 2; clear++) {
     // Keep this test about handoff, not how enemies are arranged on arrival.

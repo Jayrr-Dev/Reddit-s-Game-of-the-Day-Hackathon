@@ -333,10 +333,7 @@ export const CARDS = {
     guard(14),
   ]),
   sear: card('Flame Rush', 'melee', 2, 'common', [hit(5), burn(3)], { ...SHARP, keywords: ['charge'] }),
-  cleave: card('Cleave', 'melee', 1, 'common', [hitAll(6)], {
-    ...RAMPAGES,
-    ...SHARP,
-  }),
+  cleave: card('Cleave', 'melee', 1, 'common', [hitAll(6)], SHARP),
   spiteBolt: card('Spite Bolt', 'range', 0, 'common', [hit(6)], { ...DISTANCES, projectile: 'bolt' }),
   hurlAside: card('Hurl Aside', 'melee', 0, 'common', [hit(3), knockback(1)], {
     ...RAMPAGES,

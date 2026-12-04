@@ -2654,7 +2654,7 @@ void test('each status reads as its name and number, one per line', () => {
   assert.deepEqual(describeCard('forcePush'), ['Knockback 2', 'Hex 2']);
   assert.deepEqual(describeCard('plague'), ['Hex 4', 'ALL units']);
   assert.deepEqual(describeCard('rainOfThorns'), ['Damage 5', 'Poison 2', 'Longrange', 'ALL units']);
-  assert.deepEqual(describeCard('cleave'), ['Damage 6', 'Rampage', 'Frontline']);
+  assert.deepEqual(describeCard('cleave'), ['Damage 6', 'Frontline']);
   assert.deepEqual(describeCard('siegeBlast'), ['Damage 12', 'Knockback 2', 'Rampage', 'Frontline']);
   for (const id of ALL_CARD_IDS)
     assert.ok(!describeCard(id).join(' ').includes('Apply'), id);
@@ -2861,7 +2861,7 @@ const distanceRampage = (hand: CardId[]): CombatState => {
 };
 
 void test('a Rampage kill that empties the front row Charges for free', () => {
-  const state = rampageFight(['cleave']);
+  const state = rampageFight(['backhand']);
   const after = playCard(state, 0, state.heroes[0]?.uid ?? -1);
   const archer = after.heroes.find((unit) => unit.heroId === 'archer');
   assert.equal(archer?.row, 'front', 'the back row stepped up');
@@ -2870,7 +2870,7 @@ void test('a Rampage kill that empties the front row Charges for free', () => {
   assert.equal(after.lastMovement, null, 'no movement streak either');
   assert.equal(after.freeMove?.move, 'charge');
   // Even with no energy left, a kill still Charges.
-  const broke = { ...rampageFight(['cleave']), energy: 1 };
+  const broke = { ...rampageFight(['backhand']), energy: 1 };
   const brokeAfter = playCard(broke, 0, broke.heroes[0]?.uid ?? -1);
   assert.equal(brokeAfter.freeMove?.move, 'charge');
 });
@@ -2942,7 +2942,7 @@ void test('Rampage can be imbued onto an attack', () => {
   const imbued = playCard(state, 0, 0, undefined, 1);
   const after = playCard(imbued, 0, imbued.heroes[0]?.uid ?? -1);
   assert.equal(after.freeMove?.move, 'charge', 'the imbued Backhand charged');
-  assert.ok(describeCard('cleave').includes('Rampage'));
+  assert.ok(describeCard('backhand').includes('Rampage'));
 });
 
 // --- DISTANCE ---
