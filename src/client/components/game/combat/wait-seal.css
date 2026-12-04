@@ -99,5 +99,11 @@
   [data-wait-slot]:hover .wait-seal-overlay > :not(button):not([data-channel-bonus]) { opacity: .12; }
 }
 
-/* A dark Channel circle keeps a pale rim glow so it reads on dark card art. */
-.channel-circle { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 85%)) drop-shadow(0 0 5px rgb(140 180 255 / 55%)); }
+/* A dark Channel circle keeps a pale rim and a red ember glow so it reads on any card art. */
+.channel-circle { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 85%)) drop-shadow(0 0 5px rgb(255 90 90 / 45%)); }
+
+/* Before the first turn ends the Damage stays hidden; hovering shows what a Haste would deal now. */
+[data-channel-bonus][data-hover-only] { opacity: 0; transition: opacity .15s; }
+@media (hover: hover) {
+  [data-wait-slot]:hover [data-channel-bonus][data-hover-only] { opacity: 1; }
+}

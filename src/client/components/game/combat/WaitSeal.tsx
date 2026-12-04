@@ -11,9 +11,10 @@ const WAIT_CIRCLE_SEED = 5;
 const LASTING_SEAL_SPEED = 10;
 
 // --- CHANNEL HEAT ---
-// A Channel circle starts light blue and simple, then darkens one step per
-// channeled turn to the darkest blue at +100%: more rings and a faster spin each step.
-const CHANNEL_HEAT_COLORS = ['#a9d4ff', '#6ea9ff', '#3c6ee8', '#2236b4', '#0c1160'] as const;
+// A Channel circle starts dark blue and simple, then shifts one step per
+// channeled turn through violet and crimson to red-black at +100%: more rings
+// and a faster spin each step.
+const CHANNEL_HEAT_COLORS = ['#2f55d6', '#4a2fa8', '#7a1d6a', '#9a1028', '#3a0408'] as const;
 const CHANNEL_HEAT_COMPLEXITY = ['small', 'large', 'large', 'complex', 'complex'] as const;
 const CHANNEL_SPIN_PER_TURN = .9;
 /** Turns of bonus earned so far (each turn channeled adds one step). */
@@ -60,13 +61,14 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
         ? <MagicCircle complexity={circleComplexity} seed={WAIT_CIRCLE_SEED} color={circleColor} spinSpeed={circleSpin} className="channel-circle" />
         : <WaitHourglass turns={turns} />}
       {channel && !lasting && <span data-channel-count="" className="absolute font-display font-black tabular-nums leading-none">{turns}</span>}
-      {channel && !lasting && channelDamage !== undefined && (
-        <span data-channel-bonus="" data-boosted={channelBonusPercent > 0 || undefined} aria-label={`Damage ${channelDamage} with Channel`} className="absolute bottom-[12%] inline-flex items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
-          <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />
-          <span className="channel-damage-number">{channelDamage}</span>
-        </span>
-      )}
     </div>
+    {/* Outside the seal, so hovering fades the circle but keeps the Damage readable. */}
+    {channel && !lasting && channelDamage !== undefined && (
+      <span data-channel-bonus="" data-boosted={channelBonusPercent > 0 || undefined} data-hover-only={channelBonusPercent > 0 ? undefined : ''} aria-label={`Damage ${channelDamage} with Channel`} className="absolute bottom-[12%] inline-flex items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
+        <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />
+        <span className="channel-damage-number">{channelDamage}</span>
+      </span>
+    )}
     {lasting && (
       <span aria-hidden="true" data-card-energy="" data-wait-countdown={turns} data-lasting-countdown=""
         className="absolute -top-1.5 -left-1.5 z-10 flex size-5 items-center justify-center gap-px font-display text-[11px] font-black tabular-nums">
