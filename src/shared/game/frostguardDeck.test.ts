@@ -133,7 +133,9 @@ void test('Ice Golem can Intercept Magic and Range hits once per summon until th
     assert.equal(finished.fieldObjects?.[0]?.hitsRemaining, 2);
     assert.equal(activeGolemInterceptor(finished), undefined);
     assert.equal(activateGolemIntercept(finished, object.uid), finished);
-    assert.ok(endTurnSteps(state).at(-1)!.state.player.hp < 100);
+    const automatic = endTurnSteps(state);
+    assert.ok(automatic.some(step => activeGolemInterceptor(step.state)?.uid === object.uid));
+    assert.equal(automatic.at(-1)!.state.player.hp, 100);
   }
 });
 

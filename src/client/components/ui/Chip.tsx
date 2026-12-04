@@ -22,8 +22,6 @@ export type ChipProps = {
   toneClass: string;
   /** What the chip means, shown in a popover when clicked or tapped. */
   info?: TooltipContent;
-  /** A usable battlefield skill, with the same look as a plain intent. */
-  skill?: { activate?: (() => void) | undefined } | undefined;
   /** Arrow badge, status tile, or unframed battlefield intent. */
   shape?: ChipShape;
   /**
@@ -153,7 +151,7 @@ const leadFillOf = (fill: string | undefined, glyph: GlyphName, toneClass: strin
 /** Renders one badge, with its tooltip when it has `info`. */
 export const Chip = ({ info, ...badge }: ChipProps) =>
   info ? (
-    <Tooltip content={info} opensOn={badge.skill ? "hover" : "click"}>
+    <Tooltip content={info} opensOn="click">
       <Badge {...badge} label={info.title} />
     </Tooltip>
   ) : (
@@ -177,17 +175,15 @@ const Badge = ({
   icon,
   turnsLeft,
   label,
-  skill,
 }: Omit<ChipProps, 'info'> & { label?: string }) =>
   shape === 'plain' ? (
-    <button type="button" aria-label={label} onClick={skill?.activate}
-      aria-disabled={skill && !skill.activate || undefined}
+    <button type="button" aria-label={label}
       className="battlefield-intent group/intent">
       {[{ glyph, text, hoverText, fill, disrupted }, ...extras].map((part, index) => (
         <span key={index} className="battlefield-intent-part"
           data-intent-disrupted={part.disrupted || undefined}
           style={{ color: part.disrupted ? 'var(--color-intent-disrupted)' : leadFillOf(part.fill, part.glyph, toneClass) }}>
-          <BadgeContent glyph={part.glyph} text={part.text} hoverText={part.hoverText} iconClass="" icon={index === 0 ? icon : undefined} />
+          <BadgeContent glyph={part.glyph} text={part.text} hoverText={part.hoverText} iconClass="" />
         </span>
       ))}
     </button>

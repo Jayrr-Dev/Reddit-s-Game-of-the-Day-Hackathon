@@ -83,7 +83,6 @@ export type BattlefieldViewProps = {
   activePlacementSlot?: number | undefined;
   onPlace: (slot: number) => void;
   onDisarmTrap: (uid: number) => void;
-  onGolemIntercept?: ((uid: number) => void) | undefined;
 };
 
 // --- CONSTANTS ---
@@ -164,7 +163,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   lastHitIds,
   burnHitIds,
   onTapHero,
-  fieldObjects, fieldWindupUids, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap, onGolemIntercept,
+  fieldObjects, fieldWindupUids, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
   const waveCamera = useRef<HTMLDivElement>(null);
@@ -274,7 +273,7 @@ export const BattlefieldView = memo(function BattlefieldView({
       </div>
       <div className="field-object-camera" data-field-world-camera="">
         <BattlefieldObjects player={player} objects={fieldObjects} windupUids={fieldWindupUids} cryobombsPriming={cryobombsPriming} explosions={fieldExplosions} hits={fieldHits}
-        placementKind={placementKind} placementSlots={placementSlots} pickedSlots={pickedPlacementSlots} activeSlot={activePlacementSlot} onPlace={onPlace} onDisarmTrap={onDisarmTrap} onGolemIntercept={onGolemIntercept} aimOf={aimOf} onTapUnit={onTapHero} />
+        placementKind={placementKind} placementSlots={placementSlots} pickedSlots={pickedPlacementSlots} activeSlot={activePlacementSlot} onPlace={onPlace} onDisarmTrap={onDisarmTrap} aimOf={aimOf} onTapUnit={onTapHero} />
       </div>
       <TrapBurstLayer explosions={fieldExplosions} />
       <FrostShatters stage={fieldRef} player={player} heroes={heroes} />

@@ -90,7 +90,7 @@ type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
     shockCharge?: Charge;
     tier?: { kind: TieredStatus; rank: number };
     isDebuff?: boolean;
-    key: StatusId | PassiveId | 'guard' | 'disrupt';
+    key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger';
     title: string;
     description: string;
     boostedNumber?: BoostedNumber | undefined;
@@ -526,7 +526,7 @@ const ENEMY_STATUS_COLUMNS = 6;
 const ENEMY_TILE_POPOVER_GAP = 22;
 
 /** An enemy's small status tile retains its full detail on click. */
-const EnemyStatusTile = ({ chip }: { chip: StatusChip }) => (
+export const EnemyStatusTile = ({ chip }: { chip: StatusChip }) => (
   <Tooltip opensOn="click" gap={ENEMY_TILE_POPOVER_GAP}
     content={{title: chip.title, description: chip.description, boostedNumber: chip.boostedNumber}}>
     <button type="button" aria-label={(chip.key === 'aloft' ? chip.title : [chip.title, chip.text].join(' ').trim()) + (chip.turnsLeft !== undefined ? ', ' + chip.turnsLeft + (chip.turnsLeft === 1 ? ' turn left' : ' turns left') : '')}

@@ -138,7 +138,7 @@ import {
 } from './combatant.ts';
 import { faultlineCrown, STORY_CURIO_RELICS } from './storyCurioRelics.ts';
 import { applyUnnamedRingPoison } from './unnamedRing.ts';
-import { FIELD_OBJECTS, activeGolemInterceptor, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingFrostSummon, type FieldObject } from './fieldObjects.ts';
+import { FIELD_OBJECTS, activateGolemIntercept, activeGolemInterceptor, canActivateGolemIntercept, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingFrostSummon, type FieldObject } from './fieldObjects.ts';
 import { retaliationOnHit } from './retaliation.ts';
 import type { CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { orderCurioOpeningDraw } from './storyCurioDrawOrder.ts';
@@ -4389,8 +4389,15 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   const moved = canAct ? advanceFieldGolems(closed) : closed;
   const attacked = canAct ? attackWithFieldGolems(moved) : moved;
   const settled = attacked === moved ? moved : removeFallen(attacked);
-  const ticked = canAct ? tickFieldTriggers(settled) : settled;
-  const discarded = ticked.fieldExplosions !== settled.fieldExplosions ? removeFallen(ticked) : ticked;
+  // A summon uses its defensive skill when the next enemy phase threatens a Magic or Ranged hit.
+  const readyInterceptor = canAct && !state.waveArrival && !settled.player.legacyIceSummonDurability &&
+    !activeGolemInterceptor(settled) && settled.fieldObjects?.find(canActivateGolemIntercept);
+  const hasInterceptThreat = readyInterceptor && settled.heroes.some(hero =>
+    !hero.inReserve && !isDefeated(hero) && plannedHeroMove(hero, settled.heroes, settled.fieldObjects)?.move.effects.some(effect =>
+      effect.kind === 'attack' && (effect.type === 'magic' || effect.type === 'range')));
+  const guarded = readyInterceptor && hasInterceptThreat ? activateGolemIntercept(settled, readyInterceptor.uid) : settled;
+  const ticked = canAct ? tickFieldTriggers(guarded) : guarded;
+  const discarded = ticked.fieldExplosions !== guarded.fieldExplosions ? removeFallen(ticked) : ticked;
   const steps: TurnStep[] = [];
   if (moved !== closed) steps.push({ actorUid: null, attackType: null, move: null, fieldAction: 'move', state: moved });
   if (attacked !== moved) {
