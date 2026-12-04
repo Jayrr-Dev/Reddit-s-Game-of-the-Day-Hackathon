@@ -13,14 +13,14 @@ void test('an override replaces only the stats it names', () => {
   setUnitOverrides({ squire: { maxHp: 99 } });
   assert.equal(getHero('squire').maxHp, 99);
   assert.equal(getHero('squire').speed, getCatalogHero('squire').speed);
-  assert.equal(getCatalogHero('squire').maxHp, 14);
+  assert.equal(getCatalogHero('squire').maxHp, 24);
 });
 
 void test('a null override resets the unit to the catalog', () => {
   const overrides = withUnitOverride({ squire: { maxHp: 99 } }, 'squire', null);
   setUnitOverrides(overrides);
   assert.deepEqual(overrides, {});
-  assert.equal(getHero('squire').maxHp, 14);
+  assert.equal(getHero('squire').maxHp, 24);
 });
 
 void test('overrides outside the allowed stats or ranges are rejected', () => {

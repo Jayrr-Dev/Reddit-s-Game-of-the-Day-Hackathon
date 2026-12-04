@@ -228,7 +228,9 @@ void test('a push sends a front-row hero back and the field re-forms', () => {
 });
 
 void test('when the front row falls, the back row holds until a Charge', () => {
-  const state = fight(['squire', 'priest'], ['ruin']);
+  const dealt = fight(['squire', 'priest'], ['ruin']);
+  // A wounded Squire, so Ruin fells it whatever the catalog HP.
+  const state = { ...dealt, heroes: dealt.heroes.map((hero) => hero.heroId === 'squire' ? { ...hero, hp: 1 } : hero) };
   const after = playCard(state, 0, unitOf(state, 'squire').uid);
   assert.equal(after.heroes.length, 1);
   assert.equal(unitOf(after, 'priest').row, 'back');

@@ -4,6 +4,7 @@ import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { STOPS_PER_REGION } from './rules.ts';
 import { summonedMightOf } from './heroPhases.ts';
 import { campaignRegionBackdropName } from './routeLocation.ts';
+import { bandedGildedMight } from './gildedBossMight.ts';
 
 export type UnitCampaignPreview = {
   region: number;
@@ -18,7 +19,9 @@ let previews: Map<HeroId, readonly UnitCampaignPreview[]> | undefined;
 /** Use real campaign waves, never the raw scale before encounter modifiers. */
 function buildPreviews() {
   const byUnit = new Map<HeroId, UnitCampaignPreview[]>();
-  const add = (id: HeroId, region: number, detail: string, might: number, kind: UnitCampaignPreview['kind'], map: string | undefined) => {
+  const add = (id: HeroId, region: number, detail: string, issuedMight: number, kind: UnitCampaignPreview['kind'], map: string | undefined) => {
+    // The reference layout is an older version; show the might new runs give the Gilded Lowlands bosses.
+    const might = bandedGildedMight(id, region, issuedMight);
     const label = CAMPAIGN_REGION_NAMES[region] + ' · ' + detail;
     const unit = byUnit.get(id) ?? [];
     if (!unit.some(entry => entry.label === label)) unit.push({ region, label, might, kind, map });

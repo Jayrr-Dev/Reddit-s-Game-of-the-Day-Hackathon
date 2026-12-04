@@ -137,6 +137,7 @@ import { FIELD_OBJECTS, advanceFieldGolems, attackWithFieldGolems, blockingField
 import { retaliationOnHit } from './retaliation.ts';
 import { isLongRangeOn } from './features.ts';
 import { foldPerHitAfflictions, getHero, MIKHAEL_SKY_CHARGE, MIKHAEL_FINAL_JUDGMENT, MIKHAEL_JUDGMENT_HP, MIKHAEL_JUDGMENT_PULSES, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE, type HeroId } from './heroes.ts';
+import { preBandStatsOf } from './gildedBandStats.ts';
 // A cycle (movement.ts reads combatOutcome) is safe: both sides only
 // call each other inside functions, never while loading.
 import { empowerMomentum, grantMomentum, hasRoomFor, moveFree, moveFromCard, spendRush } from './movement.ts';
@@ -223,6 +224,8 @@ export type CombatSetup = {
   campaignRules?: boolean;
   legacyInquisitor?: boolean;
   legacyFormation?: boolean;
+  /** Runs issued before the Gilded Lowlands band change: units keep their old HP. */
+  legacyUnitStats?: boolean;
   pandoraEffect?: PandoraRunEffect;
   additionalWorldCurse?: WorldCurseId;
   blackNoteCurse?: WorldCurseId;
@@ -264,9 +267,11 @@ export const createHeroUnit = (
   might: number,
   alreadyScaled = false,
   legacyInquisitor = false,
-  legacyFormation = false
+  legacyFormation = false,
+  legacyUnitStats = false
 ): UnplacedHero => {
-  const { maxHp: baseHp, armor = 0, innateMight = 1, trainingOnly } = getHero(heroId);
+  // Runs issued before the Gilded Lowlands band change keep the old HP and innate might.
+  const { maxHp: baseHp, armor = 0, innateMight = 1, trainingOnly } = { ...getHero(heroId), ...(legacyUnitStats && preBandStatsOf(heroId)) };
   if (trainingOnly) might = 1;
   else if (!alreadyScaled) might *= innateMight;
   const maxHp = scaleByMight(baseHp, might);
@@ -274,6 +279,7 @@ export const createHeroUnit = (
   const statuses = { ...unit.statuses, armor };
   return { ...unit, statuses, uid, heroId, moveIndex: 0, might,
     ...(legacyFormation && { legacyFormation: true as const }),
+    ...(legacyUnitStats && { legacyUnitStats: true as const }),
     ...(heroId === 'inquisitor' && legacyInquisitor && { legacyInquisitor: true as const }) };
 };
 
@@ -305,7 +311,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
-        assignRangedHome({ ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
+        assignRangedHome({ ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
           ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation
@@ -3254,7 +3260,7 @@ const summonHeroes = (
   })) : state;
   const summonMight = summonedMightOf(summoner.heroId, effect.heroId, summoner.might, state.campaignRules);
   const summoned = seats.map(({ row, col }, index): HeroUnit => ({
-    ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight, false, summoner.legacyInquisitor, summoner.legacyFormation),
+    ...createHeroUnit(effect.heroId, state.nextUid + index, summonMight, false, summoner.legacyInquisitor, summoner.legacyFormation, summoner.legacyUnitStats),
     row,
     col,
     summonerUid: summoner.uid,
@@ -3290,7 +3296,7 @@ const reviveFallen = (state: CombatState): CombatState => {
       summonerUid !== undefined &&
       heroes.some((unit) => unit.uid === summonerUid);
     const revived: HeroUnit = {
-      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor, ghost.legacyFormation),
+      ...createHeroUnit(ghost.heroId, nextUid, ghost.might, true, ghost.legacyInquisitor, ghost.legacyFormation, ghost.legacyUnitStats),
       row: ghost.row,
       col: ghost.col,
       ...(ghost.regionalMoveRegion !== undefined && { regionalMoveRegion: ghost.regionalMoveRegion }),

@@ -9,7 +9,7 @@ import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shr
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
-import { ENERGY_ACCURACY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
+import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
@@ -447,6 +447,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyEnergyAccuracy: !state.currentEndlessEnergyAccuracy && (state.conquestVersion ?? 0) < ENERGY_ACCURACY_CONQUEST_VERSION,
     legacyInquisitor: (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     legacyFormation: (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
+    legacyUnitStats: (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
     borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
     legendaryGiftDrawPenalty: acceptedLegendaryGiftDraw(state),
@@ -506,6 +507,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyCombatSkills: (state.conquestVersion ?? 0) < 4,
     legacyInquisitor: (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     legacyFormation: (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
+    legacyUnitStats: (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
     borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
     legendaryGiftDrawPenalty: acceptedLegendaryGiftDraw(state),
@@ -824,7 +826,8 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
   const heroes = formUp(wave.heroIds.map((id, index) =>
     assignRangedHome({ ...createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might,
     false, (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
-    (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION), ...regionMoves }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
+    (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
+    (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION), ...regionMoves }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
   const { waveRefillPending, ...progress } = area;
   const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;
   const arriving = { ...combat, player, heroes: area.site.kind === 'secret' ? heroes.map(markSecretRetreat) : heroes, fallen: [], waveArrival: true, nextUid: combat.nextUid + heroes.length };

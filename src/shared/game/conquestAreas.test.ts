@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { GILDED_BOSS_MIGHT } from './gildedBossMight.ts';
 import { test } from 'node:test';
 import { activeRows, formUp } from './battlefield.ts';
 import { areaMapNodes, areaTerrain } from './areaMap.ts';
 import { createHeroUnit } from './combat.ts';
 import { combatantBonuses } from './combatant.ts';
-import { ARCHANGEL_BOSSES, AREA_BOSSES, areaCounts, areaRoomEvent, BATTLE_WAVES, battleTierName, buildAreaBattles, CAMPAIGN_LENGTH, CONQUEST_VERSION, conquestStops, GRANDANGEL_BOSSES, LOCATION_BOSSES, MAX_WAVE_SIZE } from './conquestAreas.ts';
+import { ARCHANGEL_BOSSES, AREA_BOSSES, areaCounts, areaRoomEvent, BATTLE_WAVES, battleTierName, buildAreaBattles, CAMPAIGN_LENGTH, CONQUEST_VERSION, conquestStops, GILDED_BANDS_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, GRANDANGEL_BOSSES, LOCATION_BOSSES, MAX_WAVE_SIZE } from './conquestAreas.ts';
 import { CONQUEST_SCENARIOS } from './conquestScenarios.ts';
 import { CHAMPION_IDS, getHero, REGIONAL_UNIT_IDS } from './heroes.ts';
 import { regionBalanceOf, regionBattleXp } from './regionBalance.ts';
@@ -426,7 +427,8 @@ void test('V4 uses every mandatory field map, exact capital tuning, and seeded r
     }
     const site = conquestStops(DAY, capital)[0]!.site!;
     const wave = buildAreaBattles(site, DAY, capital, 0).at(-1)!.waves.at(-1);
-    assert.equal(wave?.might, regionBalanceOf(index).bossMight);
+    // V4 runs were issued before the Gilded Lowlands band change, so Cambiel keeps his old might.
+    assert.equal(wave?.might, index === 0 ? GILDED_BOSS_MIGHT.grandangelCambiel.issued : regionBalanceOf(index).bossMight);
   }
   for (const map of newMaps) assert.ok(reached.has(map), 'missing map: ' + map);
   assert.equal(regionChoices(1, 3)[0].map, "King's Road");
@@ -445,4 +447,26 @@ void test('V4 previews the optional secret at stop three and only shows its capi
   const trial = buildAreaBattles(open[1]!.site!, DAY, 5, 1);
   assert.equal(trial.at(-1)?.finish, 'secret-boss');
   assert.equal(conquestStops(DAY, 5, undefined, CONQUEST_VERSION, true, true).length, 1);
+});
+
+void test('new runs meet the Gilded Lowlands bosses at their banded might; older runs keep the issued might', () => {
+  /** Every boss wave might in the first region for one conquest version, by hero. */
+  const bossMights = (version: typeof GILDED_BANDS_CONQUEST_VERSION | typeof PR_BATCH_CONQUEST_VERSION) => {
+    const mights: Record<string, number> = {};
+    for (let stop = 1; stop <= STOPS_PER_REGION; stop++) {
+      for (const [option, entry] of conquestStops(DAY, stop, 0, version, true).entries()) {
+        if (!entry.site) continue;
+        for (const battle of buildAreaBattles(entry.site, DAY, stop, option, version)) {
+          if (battle.finish === 'elite') continue;
+          const wave = battle.waves.at(-1)!;
+          for (const id of wave.heroIds) if (id in GILDED_BOSS_MIGHT && wave.might !== undefined) mights[id] = wave.might;
+        }
+      }
+    }
+    return mights;
+  };
+  const pick = (key: 'issued' | 'banded') =>
+    Object.fromEntries(Object.entries(GILDED_BOSS_MIGHT).map(([id, might]) => [id, might[key]]));
+  assert.deepEqual(bossMights(PR_BATCH_CONQUEST_VERSION), pick('issued'));
+  assert.deepEqual(bossMights(GILDED_BANDS_CONQUEST_VERSION), pick('banded'));
 });
