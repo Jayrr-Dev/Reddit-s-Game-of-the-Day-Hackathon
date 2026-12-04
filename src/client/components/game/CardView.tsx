@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { isCardDisabled } from '../../../shared/game/cardAvailability';
 import { CardDisabledIcon } from './CardDisabledIcon';
 import { placeEffectOf } from '../../../shared/game/fieldObjects';
