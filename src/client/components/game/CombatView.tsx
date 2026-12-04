@@ -702,7 +702,7 @@ export const CombatView = ({
     (action: RunAction, origin?: CardBox) => {
       if (waitTimer.current !== undefined) return;
       if (allowCombatAction && !allowCombatAction(action)) return;
-      if (fieldLocked && (action.type === 'playCard' || action.type === 'skipWait' || action.type === 'disarmTrap' || action.type === 'move' || action.type === 'endTurn')) return;
+      if (fieldLocked && (action.type === 'playCard' || action.type === 'skipWait' || action.type === 'disarmTrap' || action.type === 'golemIntercept' || action.type === 'move' || action.type === 'endTurn')) return;
       if (action.type === 'skipWait') {
         if (isAnimating || isShooting) return;
         const spell = realCombat.pendingWaitPlays?.find(play => play.id === action.waitId);
@@ -939,6 +939,9 @@ export const CombatView = ({
   const { tapHero, disarmTrap, placeAt, tapCard, tapWait, pressCard } = controls;
   const onTapHero = useCurrentEvent(tapHero);
   const onDisarmTrap = useCurrentEvent(disarmTrap);
+  const onGolemIntercept = useCurrentEvent((uid: number) => {
+    if (!isAnimating && !isShooting) routeAction({ type: 'golemIntercept', uid });
+  });
   const onPlace = useCurrentEvent(placeAt);
   const onTapCard = useCurrentEvent(tapCard);
   const onSkipWait = useCurrentEvent(tapWait);
@@ -1015,6 +1018,7 @@ export const CombatView = ({
             burnHitIds={hitIds.burn}
             onTapHero={onTapHero}
             onDisarmTrap={onDisarmTrap}
+            onGolemIntercept={onGolemIntercept}
             fieldObjects={combat.fieldObjects} fieldWindupUids={heroTurn.fieldWindupUids} cryobombsPriming={cardHits.cryobombsPriming ?? heroTurn.cryobombsPriming} fieldExplosions={combat.fieldExplosions} fieldHits={combat.fieldHits}
             whiteoutCast={whiteout?.expiresOnTurn} stormBeat={landOfStorms && combat.turn}
             placementKind={controls.placementKind} placementSlots={controls.placementSlots} pickedPlacementSlots={controls.pickedPlacementSlots} activePlacementSlot={controls.activePlacementSlot} onPlace={onPlace}

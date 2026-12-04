@@ -4,7 +4,8 @@ import { cardsOfRarity, getCard, type CardId } from './cards.ts';
 import { canPlayCard, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
 import { describeCard } from './describe.ts';
-import { attackWithFieldGolems, FIELD_SLOTS, fieldObjectDamage, fieldFrostOnHit, frostSummonMaxHp, hitFieldObject, openPlacementSlots, repairFieldSummon, tickFieldTriggers } from './fieldObjects.ts';
+import { isRunAction } from './run.ts';
+import { activateGolemIntercept, activeGolemInterceptor, attackWithFieldGolems, FIELD_SLOTS, fieldObjectDamage, fieldFrostOnHit, frostSummonMaxHp, hitFieldObject, openPlacementSlots, repairFieldSummon, tickFieldTriggers } from './fieldObjects.ts';
 import type { CombatState } from './types.ts';
 
 const fight = (card: CardId, frost = 0): CombatState => {
@@ -111,4 +112,38 @@ void test('a golem taunts a melee enemy directly behind it, not another lane or 
   assert.equal(plannedHeroMove({ ...squire, col: -.5 }, state.heroes, state.fieldObjects)?.fieldTargetUid, undefined);
   const archer = { ...squire, heroId: 'archer' as const };
   assert.equal(plannedHeroMove(archer, [archer], state.fieldObjects)?.fieldTargetUid, undefined);
+});
+
+void test('Ice Golem can Intercept Magic and Range hits once per summon until the next player turn', () => {
+  for (const [heroId, type] of [['archmage', 'magic'], ['archer', 'range']] as const) {
+    const combat = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: [heroId], might: 1, seed: 1 });
+    const object = { uid: combat.nextUid, slot: 1, kind: 'iceGolem' as const, hp: 60, maxHp: 60, hitsRemaining: 3 };
+    const state = { ...combat, fieldObjects: [object] };
+    const action = { type: 'golemIntercept', uid: object.uid } as const;
+    assert.ok(isRunAction(action));
+    const armed = activateGolemIntercept(state, object.uid);
+    assert.equal(activeGolemInterceptor(armed)?.uid, object.uid);
+    assert.equal(activateGolemIntercept(armed, object.uid), armed);
+    const steps = endTurnSteps(armed);
+    assert.ok(steps.some(step => step.state.fieldHits?.some(hit => hit.uid === object.uid &&
+      hit.impact?.kind === 'enemy' && hit.impact.type === type)));
+    const finished = steps.at(-1)!.state;
+    assert.equal(finished.player.hp, 100);
+    assert.ok((finished.fieldObjects?.[0]?.hp ?? 0) < 60);
+    assert.equal(finished.fieldObjects?.[0]?.hitsRemaining, 2);
+    assert.equal(activeGolemInterceptor(finished), undefined);
+    assert.equal(activateGolemIntercept(finished, object.uid), finished);
+    assert.ok(endTurnSteps(state).at(-1)!.state.player.hp < 100);
+  }
+});
+
+void test('an active Ice Golem can intercept on its last Trigger and then expires', () => {
+  const combat = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: ['archmage'], might: 1, seed: 1 });
+  const object = { uid: combat.nextUid, slot: 1, kind: 'iceGolem' as const, hp: 60, maxHp: 60, hitsRemaining: 1 };
+  const armed = activateGolemIntercept({ ...combat, fieldObjects: [object] }, object.uid);
+  const steps = endTurnSteps(armed);
+  assert.ok(steps.some(step => step.state.fieldHits?.some(hit => hit.uid === object.uid && hit.impact?.kind === 'enemy')));
+  const finished = steps.at(-1)!.state;
+  assert.equal(finished.player.hp, 100);
+  assert.deepEqual(finished.fieldObjects, []);
 });

@@ -61,7 +61,7 @@ import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, pla
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
-import { disarmTrap, fieldWithObjects } from './fieldObjects.ts';
+import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
 import { ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
@@ -300,6 +300,7 @@ export type SkipWaitAction = { type: 'skipWait'; waitId: string; targetUid?: num
 
 /** Removes one allied trap without springing it. */
 export type DisarmTrapAction = { type: 'disarmTrap'; uid: number };
+export type GolemInterceptAction = { type: 'golemIntercept'; uid: number };
 
 /** Makes a movement on the battlefield (see MOVEMENTS in movement.ts). */
 export type MoveAction = { type: 'move'; move: MovementId };
@@ -347,6 +348,7 @@ export type RunAction =
   | PlayCardAction
   | SkipWaitAction
   | DisarmTrapAction
+  | GolemInterceptAction
   | { type: 'endTurn' }
   /** A movement on the battlefield, e.g. Charge (see movement.ts). */
   | MoveAction
@@ -2520,6 +2522,11 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       const combat = playCard(phase.combat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex);
       return settleCombat(state, phase.stop, combat, false, card !== undefined && getCard(card).type === 'utility');
     }
+    case 'golemIntercept': {
+      if (phase.kind !== 'combat' || state.area?.wavePending) return state;
+      const next = activateGolemIntercept(phase.combat, action.uid);
+      return next === phase.combat ? state : settleCombat(state, phase.stop, next);
+    }
     case 'disarmTrap': {
       if (phase.kind !== 'combat' || state.area?.wavePending) return state;
       const next = disarmTrap(phase.combat, action.uid);
@@ -2694,6 +2701,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
         (!('localBranches' in value) || value.localBranches === true) &&
         (!('approach' in value) || isAreaApproach(value.approach)) &&
         (!('hellArtifact' in value) || value.hellArtifact === undefined || isHellArtifact(value.hellArtifact));
+    case 'golemIntercept':
     case 'disarmTrap':
       return 'uid' in value && isIndex(value.uid);
     case 'skipWait':

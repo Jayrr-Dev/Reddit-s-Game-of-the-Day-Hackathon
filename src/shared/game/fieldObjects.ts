@@ -13,7 +13,7 @@ import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 // --- FIELD OBJECTS ---
 export type OnDeathEffect = { kind: 'damage'; amount: number; target: 'line' | 'adjacent' };
 export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'kilnWitness' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound' | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'rimeFamiliar' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' | 'sillSpike' | 'pineLoop' };
-export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; hp?: number; maxHp?: number; frostBonus?: number; triggerCapacity?: number; firstHitSpent?: true; guard?: number; expiresAtTurn?: number };
+export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; hp?: number; maxHp?: number; interceptActive?: true; interceptSpent?: true; frostBonus?: number; triggerCapacity?: number; firstHitSpent?: true; guard?: number; expiresAtTurn?: number };
 export type TrapFx = 'spikes' | 'fire' | 'snare';
 export type StorySummonArt = 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound';
 export type FieldExplosion = { summon?: StorySummonArt; uid: number; slot: number; targets?: readonly number[]; kind?: 'matchbox' | 'iceWall' | 'iceGolem' | 'iceGolemDeath' | 'iceBeacon' | 'iceWard' | 'iceWardPulse' | 'cryobomb' | 'trap'; turn?: number; mini?: true; guardGranted?: number; triggerLeft?: number; trapFx?: TrapFx; bombKind?: PlacedBombId };
@@ -343,6 +343,22 @@ export function tauntingFrostSummon(unit: HeroUnit, objects: readonly FieldObjec
   });
 }
 
+/** Once per Ice Golem, guard the villain until their next turn. */
+export function canActivateGolemIntercept(object: FieldObject): boolean {
+  return object.kind === 'iceGolem' && (object.hp ?? 0) > 0 && object.hitsRemaining > 0 && !object.interceptSpent;
+}
+
+export function activateGolemIntercept(state: CombatState, uid: number): CombatState {
+  const source = state.fieldObjects?.find(object => object.uid === uid);
+  if (!source || !canActivateGolemIntercept(source) || state.fieldObjects?.some(object => object.interceptActive)) return state;
+  return { ...state, fieldObjects: state.fieldObjects!.map(object => object === source
+    ? { ...object, interceptActive: true, interceptSpent: true } : object) };
+}
+
+export function activeGolemInterceptor(state: Pick<CombatState, 'fieldObjects'>): FieldObject | undefined {
+  return state.fieldObjects?.find(object => object.kind === 'iceGolem' && object.interceptActive && (object.hp ?? 0) > 0);
+}
+
 /** Find the nearest section in the shooter's column on the way to the player. */
 export function interceptingFieldObject(state: CombatState, shooter: HeroUnit) {
   const row = combatRowOf(shooter);
@@ -377,9 +393,9 @@ export function hitFieldObject(state: CombatState, uid: number, impact?: FieldIm
       ? { ...item, hp, ...(guard > 0 && { guard: Math.max(0, guard - damage) }) } : item) };
   }
   if (object.hp !== undefined && impact?.kind === 'turnEnd') {
-    if (object.hitsRemaining <= 1) return detonateFieldObject(recorded, object);
+    if (object.hitsRemaining <= 1 && !object.interceptActive) return detonateFieldObject(recorded, object);
     return { ...recorded, fieldObjects: objects.map(item => item === object
-      ? { ...item, hitsRemaining: item.hitsRemaining - 1 } : item) };
+      ? { ...item, hitsRemaining: Math.max(0, item.hitsRemaining - 1) } : item) };
   }
   const struck = (object.kind === 'iceWard' || isChapelSentinel(object.kind)) ? pulseIceWard(recorded, object) : recorded;
   const attackDamage = isHpSummon(object.kind) ? Math.max(1, Math.ceil(hpDamage)) : 1;
@@ -396,6 +412,15 @@ export function hitFieldObject(state: CombatState, uid: number, impact?: FieldIm
 
 /** True-HP guard refreshes like other Guard; remove an expired Witness before the next player turn. */
 export function openFieldGuardTurn(state: CombatState): CombatState {
+  const expired = (state.fieldObjects ?? []).filter(object => object.interceptActive && object.hitsRemaining <= 0);
+  if (expired.length) state = expired.reduce(detonateFieldObject, state);
+  if (state.fieldObjects?.some(object => object.interceptActive)) {
+    state = { ...state, fieldObjects: state.fieldObjects.map(object => {
+      if (!object.interceptActive) return object;
+      const { interceptActive: _expired, ...rest } = object;
+      return rest;
+    }) };
+  }
   if (!state.fieldObjects?.some(object => object.kind === 'kilnWitness')) return state;
   return { ...state, fieldObjects: state.fieldObjects.flatMap(object => object.kind !== 'kilnWitness' ? [object]
     : state.turn >= (object.expiresAtTurn ?? state.turn) ? []

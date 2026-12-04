@@ -19,8 +19,8 @@ import { move } from './movement.ts';
 import { nextInt, pickWeighted, type RngState } from './rng.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS, PLAYER_MAX_HP } from './rules.ts';
 import { describeHeroMoveList, PASSIVE_INFO, preferredPositionLabel } from './describe.ts';
-import { disarmTrap } from './fieldObjects.ts';
-import type { DisarmTrapAction, MoveAction, PlayCardAction, SkipWaitAction } from './run.ts';
+import { activateGolemIntercept, disarmTrap } from './fieldObjects.ts';
+import type { DisarmTrapAction, GolemInterceptAction, MoveAction, PlayCardAction, SkipWaitAction } from './run.ts';
 import { isCardId, isCardInPlay, type CardId } from './cards.ts';
 import { addToHand } from './imbue.ts';
 import { isCustomDeckList, trainingDeckCards, type SandboxDeckId } from './sandboxDecks.ts';
@@ -29,7 +29,7 @@ import type { CombatState, HeroRow, HeroTier, HeroUnit, UnitType } from './types
 
 // --- TYPES ---
 /** What the sandbox accepts: the combat inputs. */
-export type SandboxAction = PlayCardAction | SkipWaitAction | DisarmTrapAction | { type: 'endTurn' } | MoveAction;
+export type SandboxAction = PlayCardAction | SkipWaitAction | DisarmTrapAction | GolemInterceptAction | { type: 'endTurn' } | MoveAction;
 
 // --- CONSTANTS ---
 /** Practice uses the same base health and Vigor bonuses as a ranked run. */
@@ -630,6 +630,8 @@ const applyAction = (state: CombatState, action: SandboxAction) => {
         action.targetUids,
         action.imbueIndex
       );
+    case 'golemIntercept':
+      return activateGolemIntercept(state, action.uid);
     case 'disarmTrap':
       return disarmTrap(state, action.uid);
     case 'skipWait':

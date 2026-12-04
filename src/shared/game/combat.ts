@@ -138,7 +138,7 @@ import {
 } from './combatant.ts';
 import { faultlineCrown, STORY_CURIO_RELICS } from './storyCurioRelics.ts';
 import { applyUnnamedRingPoison } from './unnamedRing.ts';
-import { FIELD_OBJECTS, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingFrostSummon, type FieldObject } from './fieldObjects.ts';
+import { FIELD_OBJECTS, activeGolemInterceptor, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingFrostSummon, type FieldObject } from './fieldObjects.ts';
 import { retaliationOnHit } from './retaliation.ts';
 import type { CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { orderCurioOpeningDraw } from './storyCurioDrawOrder.ts';
@@ -3772,10 +3772,12 @@ const heroShoots = (
     const [lands, rolled] = shotChance < 1 && !forecast
       ? rollShot(current, shotChance)
       : [true, current];
-    const wall = lands && type === 'range' && perHit > 0 && !isBurn ? interceptingFieldObject(rolled, actor) : undefined;
+    const wall = lands && perHit > 0 && !isBurn && (type === 'range' || type === 'magic')
+      ? activeGolemInterceptor(rolled) ?? (type === 'range' ? interceptingFieldObject(rolled, actor) : undefined)
+      : undefined;
     if (wall) {
       attackBlock.interceptedUid = wall.uid;
-      current = hitFieldObject(rolled, wall.uid, { kind: 'enemy', type: 'range', shooterUid: actor.uid }, perHit);
+      current = hitFieldObject(rolled, wall.uid, { kind: 'enemy', type, shooterUid: actor.uid }, perHit);
       recordPulse?.(current);
       continue;
     }
