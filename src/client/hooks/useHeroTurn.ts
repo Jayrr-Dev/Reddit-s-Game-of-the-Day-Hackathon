@@ -30,10 +30,13 @@ import {
 
 import { DEMON_ARROW_FALL_MS, demonArrowTarget, LASTING_IMPACT_MS, waitReleaseHoldMs } from '../lib/waitMotion';
 import type { CardId } from '../../shared/game/cards';
+import { mammothApproachOf } from '../components/game/combat/mammothMotion';
 
 // --- TYPES ---
 /** One beat of playback: an engine step, or a signature's charge-up. */
-type Beat = TurnStep & { cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; impactCardId?: CardId; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
+type Beat = TurnStep & { mammothCharge?: boolean; cryobombsPriming?: readonly FieldExplosion[]; isCharge?: boolean; cervielVolleyKey?: number; impactCardId?: CardId; waitCast?: NonNullable<TurnStep['waitReleases']>[number] };
+const MAMMOTH_CHARGE_MS = 440;
+
 type Playback = { steps: Beat[]; index: number };
 
 // --- CONSTANTS ---
@@ -98,6 +101,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (!step || step.actorUid === null) return next?.impactCardId === 'winterbindArrow' ? DEMON_ARROW_FALL_MS : QUIET_BEAT_MS;
   if (step.cervielVolleyKey !== undefined)
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;
+  if (step.mammothCharge) return MAMMOTH_CHARGE_MS;
   if (step.isCharge) return SIGNATURE_CHARGE_MS;
   const actor = step.state.heroes.find((unit) => unit.uid === step.actorUid);
   if (actor?.heroId === 'archangelMikhael' && actor.phase !== 2 && step.attackType === 'melee') return MIKHAEL_SWORD_DURATION_MS;
@@ -135,6 +139,7 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
       ? { isCharging: step.isCharge === true } : {}),
     isTwoHanded: step.move?.isTwoHanded ?? false,
     ...(step.move && { moveName: step.move.name }),
+    ...(step.mammothCharge && { mammothCharge: true }),
     ...(element && { element }),
     ...(step.move?.effects.some(effect => effect.kind === 'heal' || effect.kind === 'cleanse') && { isHealing: true }),
     ...(step.move?.effects.some(effect => effect.kind === 'summon') && { isSummoning: true }),
@@ -191,6 +196,17 @@ const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
     }
     const before = steps[index - 1];
     if (!before) return [step];
+    // Show the existing mounted advance on its own beat, before damage and Guard settle.
+    if (step.move?.name === 'Judgment' && step.actorUid !== null) {
+      const rider = step.state.heroes.find(unit => unit.uid === step.actorUid && unit.heroId === 'mammothRider');
+      const previous = before.state.heroes.find(unit => unit.uid === step.actorUid);
+      const mountedAdvance = step.move.effects.some(effect => effect.kind === 'advanceSelf' && effect.mountedCharge);
+      if (rider && previous && mammothApproachOf(previous, rider, mountedAdvance)) {
+        if (!step.attackType) return [{ ...step, mammothCharge: true }];
+        const heroes = before.state.heroes.map(unit => unit.uid === rider.uid ? { ...unit, row: rider.row } : unit);
+        return [{ ...step, attackType: null, isCharge: true, mammothCharge: true, state: { ...before.state, heroes } }, step];
+      }
+    }
     if (step.move?.effects.some(effect => effect.kind === 'inertiaShatter') &&
         before.state.heroes.some(unit => unit.uid === step.actorUid && unit.guard > 0)) {
       return [{ ...step, state: before.state, attackType: null, isCharge: true }, step];

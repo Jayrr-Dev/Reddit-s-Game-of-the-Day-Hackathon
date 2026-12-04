@@ -559,6 +559,8 @@ export type HeroAction = {
   /** A two-handed swipe: the claws cross (Crossed Talon). */
   isTwoHanded: boolean;
   moveName?: string;
+  /** Mounted Judgment advances before the strike, if it has room. */
+  mammothCharge?: boolean;
   element?: MagicElement;
   isHealing?: boolean;
   isSummoning?: boolean;
