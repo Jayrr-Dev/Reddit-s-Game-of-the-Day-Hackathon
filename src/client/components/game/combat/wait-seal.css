@@ -79,15 +79,14 @@
   -webkit-text-stroke: 4px #10131a;
 }
 [data-wait-spinning-up] [data-channel-count] { opacity: 0; transition: opacity .2s; }
-/* The spell's Damage: white when first cast, then big and green once Channel boosts it. */
-[data-channel-bonus] {
-  color: #fff;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 4px #10131a;
-}
-[data-channel-bonus][data-boosted] {
+/* The spell's Damage with the Magic icon: plain black when first cast,
+   then big and green once Channel boosts it. */
+[data-channel-bonus] .channel-damage-number { color: #111; }
+[data-channel-bonus] .channel-damage-icon { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff); }
+[data-channel-bonus][data-boosted] .channel-damage-number {
   color: #7dff8a;
-  -webkit-text-stroke-color: #0b2a10;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #0b2a10;
   text-shadow: 0 0 8px rgb(80 255 110 / 70%);
 }
 

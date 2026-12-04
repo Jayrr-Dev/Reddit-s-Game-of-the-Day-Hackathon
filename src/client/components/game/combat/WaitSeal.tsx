@@ -2,6 +2,7 @@ import type { MagicElement } from '../../../../shared/game/types';
 import { Glyph } from '../../ui/Glyph';
 import { CHANNEL_DAMAGE_PERCENT_PER_TURN } from '../../../../shared/game/rules';
 import { MagicCircle } from '../fx/MagicCircle';
+import { CARD_LOOK } from '../../../content/visuals';
 import { WaitHourglass } from './WaitHourglass';
 import './wait-seal.css';
 
@@ -60,7 +61,10 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
         : <WaitHourglass turns={turns} />}
       {channel && !lasting && <span data-channel-count="" className="absolute font-display font-black tabular-nums leading-none">{turns}</span>}
       {channel && !lasting && channelDamage !== undefined && (
-        <span data-channel-bonus="" data-boosted={channelBonusPercent > 0 || undefined} aria-label={`Damage ${channelDamage} with Channel`} className="absolute bottom-[12%] font-display text-[20px] font-black tabular-nums leading-none">{channelDamage}</span>
+        <span data-channel-bonus="" data-boosted={channelBonusPercent > 0 || undefined} aria-label={`Damage ${channelDamage} with Channel`} className="absolute bottom-[12%] inline-flex items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
+          <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />
+          <span className="channel-damage-number">{channelDamage}</span>
+        </span>
       )}
     </div>
     {lasting && (
