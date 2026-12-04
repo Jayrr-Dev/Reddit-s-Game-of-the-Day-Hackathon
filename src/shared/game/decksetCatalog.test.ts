@@ -82,10 +82,10 @@ void test('Blunt has two Legendaries, with Decimate grouped under Epic', () => {
   assert.equal(getCard('decimate').rarity, 'epic');
 });
 
-void test('Magic has two Epics and Spirit Bomb joins Black Hour at Legendary', () => {
+void test('Magic has three Epics and Spirit Bomb joins Black Hour at Legendary', () => {
   const pool = sandboxDeckCards('magicSet');
   assert.deepEqual(pool.filter(id => getCard(id).rarity === 'legendary'), ['spiritBomb', 'blackHour']);
-  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'epic').sort(), ['arcaneCascade', 'fieldRation']);
+  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'epic').sort(), ['arcaneCascade', 'fieldRation', 'hexagonalMatrix']);
 });
 
 void test('Chaos Barrage takes Shiver Volley’s Legendary Ranger slot', () => {
@@ -257,7 +257,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
-  magicSet: [5, 4, 11], // The meter discounts Spirit Bomb's ten-turn wait without counting Channel damage.
+  magicSet: [5, 5, 11], // The meter discounts Spirit Bomb's ten-turn wait without counting Channel damage.
   frostSet: [17, 2, 2], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
 };
 

@@ -557,6 +557,7 @@ export const describeCardEffect = (
     case 'protect':
       return `Protection ${tierNumeral(effect.tier ?? (attacker?.statuses.protection ?? 0) + 1)}`;
     case 'buff':
+      if (effect.perActiveChannel) return `${STATUS_INFO[effect.buff].label} X\n↳ by Active Channels`;
       return (
         buffImbueText(effect.buff, cardDef.keywords.includes('enchant')) ??
         `${STATUS_INFO[effect.buff].label}${buffAmountText(effect, attacker?.statuses[effect.buff])}${durationSuffix(effect.duration)}`
@@ -1287,6 +1288,7 @@ export const describeCardRules = (
         effect.amount >= dispellableBuffsOf(previewTarget, getHero(previewTarget.heroId).armor ?? 0).length)
       previewTarget = { ...previewTarget, statuses: { ...previewTarget.statuses, protection: 0 } };
     if (effect.kind === 'buff' && effect.buff === 'sharpshooter') return sharpshooterLines(effect.amount);
+    if (effect.kind === 'buff' && effect.perActiveChannel) return [STATUS_INFO[effect.buff].label + ' ' + (liveX === undefined ? 'X' : liveX * effect.amount), '↳ by Active Channels'];
     if (effect.kind === 'buff') {
       const grant = BUFF_KEYWORDS.find(entry => entry.buff === effect.buff);
       if (grant?.type === 'melee') {

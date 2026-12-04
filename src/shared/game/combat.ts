@@ -2117,9 +2117,11 @@ const grantBuff = (
 ): CombatState => {
   // EMPOWER (skill tree): stacked buffs gain more stacks (on/off ones can't).
   const picks = state.player.skillPicks;
+  // HEXAGONAL MATRIX: X stacks, one per active Channel.
+  const base = effect.perActiveChannel ? effect.amount * activeChannelCount(state) : effect.amount;
   const amount = ON_OFF_BUFFS.has(effect.buff)
-    ? effect.amount
-    : empoweredStacks(effect.amount, picks);
+    ? base
+    : empoweredStacks(base, picks);
   const granted = addStatus(state.player, effect.buff, amount);
   const player = effect.buff === 'thorns' && effect.inflictsBleed && granted.statuses.thorns > 0
     ? { ...granted, bleedingThorns: true }
@@ -3299,7 +3301,7 @@ export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
 /** The live X a card prints in a fight: Flamelance's board Burn, Dark Surge's active Channels. */
 export const liveCardX = (cardId: CardId, state: CombatState): number | undefined =>
   cardId === 'wraithFlamelance' ? flamelanceBurnTotal(state.heroes)
-    : cardId === 'darkSurge' ? activeChannelCount(state) : undefined;
+    : cardId === 'darkSurge' || cardId === 'hexagonalMatrix' ? activeChannelCount(state) : undefined;
 
 /** ACTIVE CHANNELS: your sealed Channel spells still charging (plain Waits don't count). */
 export const activeChannelCount = (state: CombatState): number =>

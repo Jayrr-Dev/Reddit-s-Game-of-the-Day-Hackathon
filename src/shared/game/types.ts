@@ -362,7 +362,8 @@ export type BaseCardEffect =
   /** Casts Protection on the villain (tiers up when cast turn after turn). */
   | { kind: 'protect'; tier?: 1 | 2 | 3 | 4; turns?: number }
   /** Grants the villain a fight-long buff. */
-  | { kind: 'buff'; buff: BuffId; amount: number; duration?: Duration; inflictsBleed?: true; retaliateWith?: RetaliateAffliction; untilNextTurn?: true }
+  /** perActiveChannel: `amount` for each of your Channel spells still charging (Hexagonal Matrix). */
+  | { kind: 'buff'; buff: BuffId; amount: number; duration?: Duration; inflictsBleed?: true; retaliateWith?: RetaliateAffliction; untilNextTurn?: true; perActiveChannel?: true }
   | import('./fieldObjects.ts').PlaceEffect
   | { kind: 'draw'; amount: number }
   /** perActiveChannel: `amount` for each of your Channel spells still charging (Dark Surge). */
