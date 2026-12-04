@@ -182,6 +182,13 @@ export type CombatViewProps = {
   onExitBattle?: (() => void) | undefined;
 };
 
+// --- SEAL SOUNDS ---
+/** Playback rate of the seal's cast sound. */
+const SEAL_CAST_RATE = 1.06;
+/** How much deeper the countdown replay gets per turn charged, and where it stops. */
+const COUNTDOWN_PITCH_DROP = .12;
+const COUNTDOWN_MAX_LEVEL = 4;
+
 // --- HELPERS ---
 /** Random volleys fly toward the units selected by the seeded resolve, not a guessed target. */
 function presentationTargets(before: CombatState, resolved: CombatState, spell: PendingWaitPlay, override?: number): number[] {
@@ -658,17 +665,16 @@ export const CombatView = ({
     return () => { active = false; };
   }, [waitFlight]);
 
-  // COUNTDOWN TICK: each new turn, a magic chime while any Wait or Channel seal is still counting down.
-  // It grows with the longest-held seal: louder and deeper each turn, with a seal hum from the second.
+  // COUNTDOWN TICK: each new turn, the seal's cast sound replays while any Wait or Channel seal is still
+  // counting down, pitched deeper (and a bit louder) for each turn the longest-held seal has charged.
   const seenTurn = useRef(realCombat.turn);
   useEffect(() => {
     const previous = seenTurn.current;
     seenTurn.current = realCombat.turn;
     const pending = realCombat.pendingWaitPlays ?? [];
     if (realCombat.turn <= previous || !pending.length || viewRef.current?.closest('[inert]')) return;
-    const level = Math.min(3, Math.max(1, ...pending.map(spell => sealedTurnsOf(spell, realCombat.turn))));
-    playSound('arcane', 1.25 - level * .15, .25 + level * .15);
-    if (level >= 2) playSound('mikhaelSealReveal', 1.05 - level * .12, .2 + (level - 2) * .2);
+    const level = Math.min(COUNTDOWN_MAX_LEVEL, Math.max(1, ...pending.map(spell => sealedTurnsOf(spell, realCombat.turn))));
+    playSound('mikhaelSealReveal', SEAL_CAST_RATE - level * COUNTDOWN_PITCH_DROP, .5 + level * .08);
   }, [realCombat.turn, realCombat.pendingWaitPlays]);
 
   // A newly paid spell sounds as its seal grows over its slot.
@@ -677,7 +683,7 @@ export const CombatView = ({
     const previous = seenWaits.current;
     seenWaits.current = realCombat.pendingWaitPlays;
     if (realCombat.pendingWaitPlays?.some(spell => !isBlackNoteCard(spell.cardId) && !previous?.some(old => old.id === spell.id))
-      && !viewRef.current?.closest('[inert]')) playSound('mikhaelSealReveal', 1.06, .62);
+      && !viewRef.current?.closest('[inert]')) playSound('mikhaelSealReveal', SEAL_CAST_RATE, .62);
   }, [realCombat.pendingWaitPlays]);
 
   /** Draw the usual elemental projectiles during the release flight. */
