@@ -140,7 +140,7 @@ export function createDecksetExpansion(define: Define) {
     hourglassBolt: define('Hourglass Bolt', 'magic', 3, 'uncommon', [{ kind: 'damage', amount: 52, hits: 1, target: 'one' }, { kind: 'draw', amount: 3 }], { waitTurns: 2 }),
     threefoldEdict: define('Threefold Edict', 'magic', 3, 'rare', [{ kind: 'damage', amount: 29, hits: 1, target: 'all' }, { kind: 'guard', amount: 4 }], { waitTurns: 1 }),
     starlessAperture: define('Starless Aperture', 'magic', 4, 'rare', [{ kind: 'damage', amount: 83, hits: 1, target: 'one' }, { kind: 'draw', amount: 1 }], { waitTurns: 2 }),
-    blackHour: define('Black Hour', 'magic', 5, 'legendary', [{ kind: 'damage', amount: 65, hits: 1, target: 'all' }], { keywords: ['remove'], waitTurns: 3 }),
+    blackHour: define('Black Hour', 'magic', 5, 'legendary', [{ kind: 'damage', amount: 65, hits: 1, target: 'all' }], { keywords: ['remove'], waitTurns: 8 }),
   };
   const cursedSet = {
     hollowWord: define('Hollow Word', 'curse', 0, 'common', [{ kind: 'hex', amount: 1, target: 'one' }, { kind: 'cursePenalty', curse: 'expose', amount: 25, target: 'one' }, { kind: 'pull', rows: 1 }]),

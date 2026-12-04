@@ -868,7 +868,7 @@ void test('Land of Storms applies three Shock charges that can trigger a burst',
   assert.equal(after.lastingPlays?.length, 0);
 });
 
-void test('Black Hour lands one 65-damage blast when hasted, and +75% after a full Channel 3', () => {
+void test('Black Hour lands one 65-damage blast when hasted, and +200% after a full Channel 8', () => {
   const id = 'blackHour';
   const initial = loadHand([id]);
   const ready = { ...initial, waveArrival: false, heroes: initial.heroes.map(enemy => ({ ...enemy, hp: 1000, maxHp: 1000 })) };
@@ -878,13 +878,14 @@ void test('Black Hour lands one 65-damage blast when hasted, and +75% after a fu
   const spell = sealed.pendingWaitPlays?.[0];
   assert.ok(spell);
   let manualHits: number[] = [];
-  const hasted = skipWait(sealed, spell.id, undefined, states => { manualHits = states.map(step => step.heroes[0]!.hp); });
+  const hasted = skipWait({ ...sealed, energy: 99 }, spell.id, undefined, states => { manualHits = states.map(step => step.heroes[0]!.hp); });
   assert.equal(hasted.player.hpPaid ?? 0, 0, 'Black Hour costs no HP');
   assert.deepEqual(manualHits, [935]);
-  const beforeRelease = startPlayerTurn(startPlayerTurn(sealed));
+  let beforeRelease = sealed;
+  for (let turn = 1; turn < 8; turn++) beforeRelease = startPlayerTurn(beforeRelease);
   const opening = endTurnSteps(beforeRelease).at(-1)!;
-  // One hit needs no staggered impact frames; three channeled turns add +75% (65 -> 113).
-  assert.equal(opening.state.heroes[0]?.hp, 887);
+  // One hit needs no staggered impact frames; eight channeled turns add +200% (65 -> 195).
+  assert.equal(opening.state.heroes[0]?.hp, 805);
   assert.equal(opening.state.player.hpPaid ?? 0, 0);
 });
 
