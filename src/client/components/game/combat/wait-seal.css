@@ -40,3 +40,33 @@
 .dueling-table [data-wait-slot] > [data-card-size],
 .dueling-table [data-wait-release] > [data-card-size],
 .dueling-table [data-dragged-card]:has([data-wait-seal]) > [data-card-size] { animation: none; }
+
+/* WAIT HOURGLASS: white glass, element-tinted sand, a bold count on top. */
+.wait-hourglass-svg {
+  fill: #fff;
+  stroke: #10131a;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgb(255 255 255 / 55%)) drop-shadow(0 2px 3px rgb(0 0 0 / 60%));
+}
+.wait-hourglass-glass { fill: rgb(255 255 255 / 88%); }
+.wait-hourglass-sand { fill: var(--wait-seal-color); stroke: none; opacity: .75; }
+[data-wait-hourglass-count] {
+  font-size: clamp(18px, 3em, 40px);
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #10131a;
+}
+
+/* Releasing: the hourglass flips once and fades as the spell fires. */
+[data-wait-spinning-up] [data-wait-hourglass] {
+  animation: wait-hourglass-flip var(--wait-spin-ms) cubic-bezier(.52,.01,.89,.53) forwards;
+}
+@keyframes wait-hourglass-flip {
+  0% { transform: rotate(0) scale(1); }
+  72% { transform: rotate(180deg) scale(1.1); opacity: 1; }
+  100% { transform: rotate(180deg) scale(1.3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-wait-spinning-up] [data-wait-hourglass] { animation: none; }
+}

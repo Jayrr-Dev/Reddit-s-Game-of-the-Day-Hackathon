@@ -1,9 +1,10 @@
 import type { MagicElement } from '../../../../shared/game/types';
 import { Glyph } from '../../ui/Glyph';
 import { MagicCircle } from '../fx/MagicCircle';
+import { WaitHourglass } from './WaitHourglass';
 import './wait-seal.css';
 
-// Same geometry and seed as the Magic Circle Lab's Large (cyan) preset.
+// LASTING SEAL: same geometry and seed as the Magic Circle Lab's Large (cyan) preset.
 const WAIT_CIRCLE_SEED = 5;
 const LASTING_SEAL_SPEED = 10;
 
@@ -26,14 +27,19 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
   <div className={`pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
     <div aria-hidden="true" data-wait-seal="" data-wait-element={element ?? 'arcane'} data-wait-bloom={bloom || undefined}
       data-wait-spinning-up={releasing || undefined} data-lasting-glow={lastingGlow || undefined}
-      className="aspect-square w-[82%] rounded-full">
-      <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color="var(--wait-seal-color)" spinSpeed={lasting ? LASTING_SEAL_SPEED : 1} />
+      className="grid aspect-square w-[82%] place-items-center rounded-full">
+      {/* Wait shows a white hourglass with its count; Lasting keeps its spinning circle. */}
+      {lasting
+        ? <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color="var(--wait-seal-color)" spinSpeed={LASTING_SEAL_SPEED} />
+        : <WaitHourglass turns={turns} />}
     </div>
-    <span aria-hidden="true" data-card-energy="" data-wait-countdown={turns} data-lasting-countdown={lasting || undefined}
-      className="absolute -top-1.5 -left-1.5 z-10 flex size-5 items-center justify-center gap-px font-display text-[11px] font-black tabular-nums">
-      <Glyph name="hourglass" className="wait-orb-hourglass" />
-      <span className="num-center">{turns}</span>
-    </span>
+    {lasting && (
+      <span aria-hidden="true" data-card-energy="" data-wait-countdown={turns} data-lasting-countdown=""
+        className="absolute -top-1.5 -left-1.5 z-10 flex size-5 items-center justify-center gap-px font-display text-[11px] font-black tabular-nums">
+        <Glyph name="hourglass" className="wait-orb-hourglass" />
+        <span className="num-center">{turns}</span>
+      </span>
+    )}
     {onSkip && (
       <button type="button" onClick={onSkip} disabled={!canRelease || interactionDisabled}
         aria-label={blockedByPlacement ? 'Waiting for an open Frontline tile' : `Skip Wait for ${cost} Energy; ${turns} ${turns === 1 ? 'turn' : 'turns'} remaining`}
