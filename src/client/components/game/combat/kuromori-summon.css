@@ -1,0 +1,30 @@
+.kuromori-summon-figure { position: relative; display: block; inline-size: 100%; aspect-ratio: 2 / 3; }
+.kuromori-summon-figure > img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.kuromori-summon-poses {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--kuromori-summon-poses) 0 0 / 600% 100% no-repeat;
+}
+.kuromori-summon-figure:has(> .kuromori-summon-poses) > img { visibility: hidden; }
+.kuromori-summon-figure[data-kuromori-phase='windup'] .kuromori-summon-poses {
+  animation: kuromori-summon-windup calc(var(--golem-windup-ms, 290) * 1ms) steps(1, end) both;
+}
+.kuromori-summon-figure[data-kuromori-phase='impact'] .kuromori-summon-poses {
+  animation: kuromori-summon-impact 530ms steps(1, end) both;
+}
+@keyframes kuromori-summon-windup {
+  0% { background-position-x: 20%; }
+  44%, 100% { background-position-x: 40%; }
+}
+@keyframes kuromori-summon-impact {
+  0% { background-position-x: 60%; }
+  25% { background-position-x: 80%; }
+  60% { background-position-x: 100%; }
+  91%, 100% { background-position-x: 0%; }
+}
+.field-ice-slam[data-story-summon='colossus'] { filter: sepia(1) saturate(.94) brightness(.8); }
+@media (prefers-reduced-motion: reduce) {
+  .kuromori-summon-poses { display: none; }
+  .kuromori-summon-figure:has(> .kuromori-summon-poses) > img { visibility: visible; }
+}

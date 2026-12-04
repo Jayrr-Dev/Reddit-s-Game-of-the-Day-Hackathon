@@ -1,4 +1,4 @@
-import { ColossusFigure } from './ColossusFigure';
+import { KuromoriSummonFigure } from './KuromoriSummonFigure';
 import { eventSummonImage } from '../../../content/eventSummonArt';
 import './storySummon.css';
 import { eventSummonArt, fieldTriggeredGuard, isChapelSentinel } from '../../../../shared/game/fieldObjects';
@@ -438,7 +438,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}
       aria-label={`${name}, ${hasSeparateHp ? object.hp + ' of ' + object.maxHp + ' HP, ' + object.hitsRemaining + ' Trigger' : object.hitsRemaining + ' of ' + triggerHits + (isMatchbox ? ' Trigger' : ' HP')}, allied unit`}>
-      {object.kind === 'colossus' ? <ColossusFigure key={attacking ?? 'idle'} rear attacking={!!attacking} /> : isGolem && !summonArt ? <span className="field-golem-enter" ref={spriteTint}><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
+      {object.kind === 'colossus' ? <KuromoriSummonFigure windingUp={windingUp} attack={attacking} /> : isGolem && !summonArt ? <span className="field-golem-enter" ref={spriteTint}><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
         : <img src={art} alt="" draggable={false} data-hero-visual-box="" />}
     </button>
     {object.interceptActive && <span className="field-intercept-bubble" aria-hidden="true" />}
