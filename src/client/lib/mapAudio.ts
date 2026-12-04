@@ -12,6 +12,7 @@ import shopHearth from '../assets/audio/ambience-metatron-shop.ogg';
 import water from '../assets/audio/ambience-water.ogg';
 import highland from '../assets/audio/ambience-highland.ogg';
 import fire from '../assets/audio/ambience-fire-soft.ogg';
+import campfireCrickets from '../assets/audio/ambience-campfire-crickets.ogg';
 import forgeFire from '../assets/audio/eleven-ambience/gar-fireforge-fire.ogg';
 import waysideInnScore from '../assets/audio/eleven-ambience/wayside-inn-score.ogg';
 import waysideInnCrowd from '../assets/audio/eleven-ambience/wayside-inn-crowd.ogg';
@@ -43,6 +44,13 @@ import riverBridgeScore from '../assets/audio/score-map-river-bridge.ogg';
 import minesScore from '../assets/audio/score-map-mines.ogg';
 import caveScore from '../assets/audio/score-map-cave.ogg';
 import dungeonScore from '../assets/audio/score-map-dungeon.ogg';
+import greedTheme from '../assets/audio/score-greed-theme.ogg';
+import envyTheme from '../assets/audio/score-envy-theme.ogg';
+import prideTheme from '../assets/audio/score-pride-theme.ogg';
+import lustTheme from '../assets/audio/score-lust-theme.ogg';
+import wrathTheme from '../assets/audio/score-wrath-theme.ogg';
+import gluttonyTheme from '../assets/audio/score-gluttony-theme.ogg';
+import slothTheme from '../assets/audio/score-sloth-theme.ogg';
 
 export type MapAudioOptions = {
   mapId: string;
@@ -134,7 +142,7 @@ export const MUSIC_TRACKS: readonly AudioTrack[] = [
 ];
 
 /** Every ambience bed, one row per sound file. */
-export const AMBIENCE_TRACKS: readonly AudioTrack[] = Object.entries({ 'Wayside Inn crowd': waysideInnCrowd, 'Gar Fireforge fire': forgeFire, wild, civic, stone, water, highland, fire, 'shop hearth': shopHearth })
+export const AMBIENCE_TRACKS: readonly AudioTrack[] = Object.entries({ 'Wayside Inn crowd': waysideInnCrowd, 'Gar Fireforge fire': forgeFire, 'campfire crickets': campfireCrickets, wild, civic, stone, water, highland, fire, 'shop hearth': shopHearth })
   .map(([name, url]) => ({ name: name[0]?.toUpperCase() + name.slice(1), url }));
 
 type Playing = { url: string; source: AudioBufferSourceNode; gain: GainNode; targetLevel: number };
@@ -284,11 +292,42 @@ export function useLocalAreaAudio(mapId: string, active = true) {
   useMapAudio({ mapId, active, bossActive: false, musicOverride, musicVolume: musicOverride ? musicVolume * .8 / 100 : 0, sfxVolume: sfxVolume / 100 });
 }
 
+// SIN THEMES: a sin with its own song plays it in every scene where you meet them
+// (lair, Hell gift, shop, bargain). Files are pre-mixed to sit at our score level
+// (Greed 12, Pride 13, Wrath 14, Gluttony 12 and Sloth 9 dB down, Lust 4 dB up from the source). mapId picks the ambience bed under it.
+const SIN_THEMES: Readonly<Record<string, { score: string; mapId: string }>> = {
+  greed: { score: greedTheme, mapId: 'Royal Court' },
+  envy: { score: envyTheme, mapId: 'Marsh' },
+  pride: { score: prideTheme, mapId: 'Monastery' },
+  lust: { score: lustTheme, mapId: 'Ancient Ruins' },
+  wrath: { score: wrathTheme, mapId: 'Home' },
+  gluttony: { score: gluttonyTheme, mapId: 'Mines' },
+  sloth: { score: slothTheme, mapId: 'Ancient Ruins' },
+};
+
+/** Whether this sin has a theme song of their own. */
+export const hasSinTheme = (sin: string | undefined) => sin !== undefined && sin in SIN_THEMES;
+
+/** Play the sin's theme song while active; silent for sins without one. */
+export function useSinTheme(sin: string | undefined, active: boolean) {
+  const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
+  const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
+  const theme = sin === undefined ? undefined : SIN_THEMES[sin];
+  useMapAudio({ mapId: theme?.mapId ?? 'Home', active: active && theme !== undefined, bossActive: false,
+    musicOverride: theme?.score, musicVolume: musicVolume / 100, sfxVolume: sfxVolume * .6 / 100 });
+}
+
 /** Rest-site layers use the player's separate Music and SFX sliders. */
 export function useWaysideInnAudio(active: boolean) {
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
   useMapAudio({ mapId: 'Wayside Inn', active, bossActive: false, musicVolume: musicVolume / 100, sfxVolume: sfxVolume * .72 / 100 });
+}
+
+/** Faint night insects looping under the roadside campfire; no score. */
+export function useCampfireAudio(active: boolean) {
+  const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
+  useMapAudio({ mapId: 'Home', active, bossActive: false, ambienceOverride: campfireCrickets, musicVolume: 0, sfxVolume: sfxVolume / 100, fadeOnExit: true });
 }
 
 /** One quiet mix across the blacksmith's entrance, wares, and imbue screens. */

@@ -489,7 +489,7 @@ void test('Convergence and Divergence reposition and Hex all enemies without a t
     const after = playCard(state, 0, 0);
     assert.equal(after.player.statuses.hex, 0);
     for (const unit of state.heroes) {
-      const expectedRow = unit.heroId === 'bard' ? 'back' : movingTo;
+      const expectedRow = movingTo; // the Pinned bard moves too
       assert.equal(unitAt(movement!, unit.uid).row, expectedRow);
       assert.equal(unitAt(movement!, unit.uid).statuses.hex, 0, 'movement happens first');
       assert.equal(unitAt(after, unit.uid).statuses.hex, 3);
@@ -913,6 +913,18 @@ void test('the Ballista also looses plain arrows, fire and barbed bolts', () => 
   );
 });
 
+void test('every Ballista attack is a single bolt, and a weaker one Pins 2', () => {
+  const { moves } = getHero('ballista');
+  const attacks = moves.flatMap((move) => move.effects.filter((effect) => effect.kind === 'attack'));
+  assert.ok(attacks.every((attack) => (attack.hits ?? 1) === 1), 'no volleys');
+  const heavy = moves.find((move) => move.name === 'Heavy Bolt');
+  const pinning = moves.find((move) => move.effects.some((effect) => effect.kind === 'pin' && effect.amount === 2));
+  const damageOf = (move: (typeof moves)[number] | undefined) =>
+    move?.effects.find((effect) => effect.kind === 'attack')?.amount ?? 0;
+  assert.ok(pinning, 'a Pin 2 bolt');
+  assert.ok(damageOf(pinning) > 0 && damageOf(pinning) < damageOf(heavy), 'weaker than Heavy Bolt');
+});
+
 void test('the Ballista scenario: tanks in front, archers, 2 Ballistas', () => {
   const scenario = SANDBOX_SCENARIOS.find((entry) => entry.id === 'ballista');
   assert.ok(scenario?.startsInPlace);
@@ -1154,4 +1166,15 @@ void test('Bodkin Line explains red damage using the actual range penalty and ig
   const weakened = { ...state.player, statuses: { ...state.player.statuses, weaken: 1 } };
   assert.deepEqual(describeCardDamagePenalties('bodkinLine', weakened, target).map(x => [x.label, x.percent]),
     [['Close Quarters', 50], ['Weaken', 25]]);
+});
+
+void test('a Charge card announces its one Charge once across its display beats', () => {
+  const state = fightAt([['archer', 'back', 0]], ['chargingBash']);
+  const [target] = state.heroes;
+  assert.ok(target);
+  const steps = playCardSteps(state, 0, target.uid);
+  const charges = new Set(steps.map(step => step.freeMove).filter(Boolean));
+  assert.ok(steps.length > 1);
+  // The view bursts once per new freeMove object, so the final state must reuse the beats' one.
+  assert.equal(charges.size, 1);
 });

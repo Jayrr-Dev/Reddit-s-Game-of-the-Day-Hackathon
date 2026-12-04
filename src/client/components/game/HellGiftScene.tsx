@@ -5,6 +5,7 @@ import type { HellArtifactId } from '../../../shared/game/hellArtifacts';
 import { hellOpeningFollowUp, hellOpeningImpatientLine, hellOpeningLine } from '../../../shared/game/sinOpeningDialogue';
 import { HELL_HOSTS, openingLairPlate } from '../../content/sinScenes';
 import { Button } from '../ui/Button';
+import { playSound } from '../../lib/gameAudio';
 import { SpeechBubble } from '../ui/SpeechBubble';
 import { SPEECH_EXIT_MS, TypedSpeechText, typedSpeechDuration } from '../ui/TypedSpeechText';
 import { HellGiftOffers } from './HellGiftOffers';
@@ -93,7 +94,7 @@ export function HellGiftScene({ host, sceneSeed, offers, standalone = false, the
       <div className="sin-artifacts">
         <header><h2>Artifacts from Hell</h2><p>Take one in to the world</p></header>
         <HellGiftOffers legendaryDrawTrade={legendaryDrawTrade} offers={offers} themed={themed} standalone={standalone} selected={selected} onSelect={setSelected} />
-        <Button className="sin-artifact-action" variant="menuPrimary" disabled={!chosen} onClick={() => { if (chosen) onAccept(chosen.id); }}>{standalone && chosen && hellCurseRule(chosen.id) ? 'Bring curse' : standalone && chosen && ('cards' in chosen || 'card' in chosen) ? 'Bring card' : 'Bring artifact'}</Button>
+        <Button className="sin-artifact-action" variant="menuPrimary" disabled={!chosen} onClick={() => { if (!chosen) return; playSound('hellGiftAccept'); onAccept(chosen.id); }}>{standalone && chosen && hellCurseRule(chosen.id) ? 'Bring curse' : standalone && chosen && ('cards' in chosen || 'card' in chosen) ? 'Bring card' : 'Bring artifact'}</Button>
       </div>
     </div>
   </section>;

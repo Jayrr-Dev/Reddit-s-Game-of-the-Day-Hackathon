@@ -29,6 +29,7 @@ import {
 } from '../content/heroLooks';
 
 import { DEMON_ARROW_FALL_MS, demonArrowTarget, LASTING_IMPACT_MS, waitReleaseHoldMs } from '../lib/waitMotion';
+import { COLOSSUS_CHARGE_MS } from '../content/colossusMotion';
 import type { CardId } from '../../shared/game/cards';
 import { mammothApproachOf } from '../components/game/combat/mammothMotion';
 
@@ -102,6 +103,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step.cervielVolleyKey !== undefined)
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;
   if (step.mammothCharge) return MAMMOTH_CHARGE_MS;
+  if (step.colossusChargeBeat === 'advance') return COLOSSUS_CHARGE_MS;
   if (step.isCharge) return SIGNATURE_CHARGE_MS;
   const actor = step.state.heroes.find((unit) => unit.uid === step.actorUid);
   if (actor?.heroId === 'archangelMikhael' && actor.phase !== 2 && step.attackType === 'melee') return MIKHAEL_SWORD_DURATION_MS;
@@ -140,6 +142,7 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
     isTwoHanded: step.move?.isTwoHanded ?? false,
     ...(step.move && { moveName: step.move.name }),
     ...(step.mammothCharge && { mammothCharge: true }),
+    ...(step.colossusChargeBeat === 'advance' && { colossusCharging: true }),
     ...(element && { element }),
     ...(step.move?.effects.some(effect => effect.kind === 'heal' || effect.kind === 'cleanse') && { isHealing: true }),
     ...(step.move?.effects.some(effect => effect.kind === 'summon') && { isSummoning: true }),

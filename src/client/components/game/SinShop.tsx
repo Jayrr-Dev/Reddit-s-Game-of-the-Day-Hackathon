@@ -189,9 +189,6 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
       </div> : <>
         <div className="ring-counter-layer"><div className="ring-counter-frame"><div className="ring-counter-shelf" data-shelf-exit={shelfExit || undefined}>
           {visibleSpeech && greetingOverStock && <SpeechBubble className="sin-shop-shelf-greeting" tail="right"><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
-          {shelfExit && <Button variant="menu" className="sin-shop-leave" aria-label={roaming ? "Leave encounter" : "Leave shop"} onClick={onLeave}>
-            <EventOptionIcon label="Leave"/> Leave
-          </Button>}
           <ul ref={stockRef} className="ring-counter-stock" aria-label="Shop stock">
             {stock.map(({ offer, index }) => {
               if (!offer) return <li className="ring-counter-item" key={index}><span className="ring-counter-name">Sold</span></li>;
@@ -235,6 +232,10 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
           {(result || stock.length === 0) && <div className="ring-counter-readout">
             <p role="status">{result ?? 'No stock available on this visit.'}</p>
           </div>}
+          {/* Leave sits under the wares, sized like a button rather than a bar. */}
+          {shelfExit && <Button variant="menu" className="sin-shop-leave" aria-label={roaming ? "Leave encounter" : "Leave shop"} onClick={onLeave}>
+            <EventOptionIcon label="Leave"/> Leave
+          </Button>}
         </div></div></div>
       </>}
     </div>

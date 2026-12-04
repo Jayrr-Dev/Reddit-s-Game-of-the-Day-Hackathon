@@ -12,7 +12,6 @@ import { Glyph } from '../ui/Glyph';
 import { BENNY_GREETING, BENNY_TAKE_DETAIL, BENNY_LEAVE_DETAIL, BENNY_WELL_GREETING, BENNY_WELL_TAKE, HOLLOW_WATCH_GREETING, HOLLOW_WATCH_REVIVE_LABEL, HOLLOW_WATCH_TAKE_DETAIL, HOLLOW_WATCH_LEAVE_DETAIL } from '../../../shared/game/eventLibrary';
 import { EncounterScene, EncounterImage, EncounterChoice, EncounterDialogue } from './EncounterScene';
 import { getCard, type CardId } from '../../../shared/game/cards';
-import { CardView } from './CardView';
 import { INN_ARRIVAL_FLAVOR } from '../../../shared/game/restSites';
 import type { RoomEvent } from '../../../shared/game/conquestAreas';
 
@@ -47,13 +46,10 @@ export function RoomEncounter({ building, event, card, onChoice, onContinue, sce
     const claimed = !onChoice && !!card;
     const brass = event.vaultKey ? ' Something brass catches the light beneath the lid.' : '';
     const left = event.result === 'Left behind.';
-    return <EncounterScene title={event.title} kicker="Uncommon" art={art} fullBleed plainHeading choiceLayout="stack">
+    return <EncounterScene title={event.title} kicker="Uncommon" art={art} offerCard={claimed ? card : undefined} fullBleed plainHeading choiceLayout="stack">
       <SpeechBubble className="encounter-cache-dialogue" aria-live="polite">
         {claimed ? 'The seal crumbles as you lift the card.' : left ? 'You press the lid shut. The gold goes dark.' : 'Gold leaf catches the light along the lid.'}{brass}
       </SpeechBubble>
-      {claimed && card && <div className="encounter-reward-card" role="group" aria-label={getCard(card).name + ' acquired'}>
-        <CardView cardId={card} size="offer" isPreview/>
-      </div>}
       {onChoice ? <>
         <EncounterChoice label="Take card" detail="Break the seal." onClick={() => onChoice(true)} />
         <EncounterChoice label="Skip" detail="Leave the seal intact." onClick={() => onChoice(false)} />
@@ -61,8 +57,7 @@ export function RoomEncounter({ building, event, card, onChoice, onContinue, sce
     </EncounterScene>;
   }
   return <EncounterScene title={place?.heading ?? event.title} kicker={bennyChoice ? 'Rare' : hollowWatchChoice ? 'Epic' : place ? 'Village stop' : event.secret ? 'Secret encounter' : event.reward ? 'Card cache' : 'Encounter'}
-    art={art} centerChoices={bennyChoice} offerCard={bennyChoice || hollowWatchChoice ? undefined : card} description={dialogue ? <EncounterDialogue text={dialogue}/> : <><p>{event.detail}</p>{event.vaultKey && <strong className="text-accent">Vault Key acquired</strong>}{place && event.title !== place.heading && <p>{event.title}</p>}</>} result={bennyChoice || (hollowWatchChoice && onChoice) ? undefined : event.result?.startsWith('Found: ') ? <strong className="encounter-found">FOUND</strong> : event.result}>
-    {bennyPrize && <BennyWellReward card={bennyPrize}/>}
+    art={art} centerChoices={bennyChoice} offerCard={bennyPrize ?? (bennyChoice || hollowWatchChoice ? undefined : card)} description={dialogue ? <EncounterDialogue text={dialogue}/> : <><p>{event.detail}</p>{event.vaultKey && <strong className="text-accent">Vault Key acquired</strong>}{place && event.title !== place.heading && <p>{event.title}</p>}</>} result={bennyChoice || (hollowWatchChoice && onChoice) ? undefined : event.result?.startsWith('Found: ') ? <strong className="encounter-found">FOUND</strong> : event.result}>
     {onChoice ? bennyChoice || hollowWatchChoice ? <>
       <EncounterChoice actionCue={wellBenny ? 'bucket' : undefined} label={wellBenny ? BENNY_WELL_TAKE.label : bennyChoice ? 'Take Benny' : HOLLOW_WATCH_REVIVE_LABEL} detail={wellBenny ? BENNY_WELL_TAKE.detail : bennyChoice ? BENNY_TAKE_DETAIL : HOLLOW_WATCH_TAKE_DETAIL} onClick={() => onChoice(true)} />
       <EncounterChoice label="Leave" detail={bennyChoice ? BENNY_LEAVE_DETAIL : HOLLOW_WATCH_LEAVE_DETAIL} onClick={() => onChoice(false)} />
@@ -76,8 +71,3 @@ export function RoomEncounter({ building, event, card, onChoice, onContinue, sce
 export const BENNY_WELL_RESULT = 'Benny clambers over the rim, dripping.';
 export const BENNY_FROSTBOUND_TAKE_RESULT = 'Benny pads along in your footsteps.';
 export const BENNY_FROSTBOUND_LEAVE_RESULT = 'Benny pulls his hand back into the snow.';
-export function BennyWellReward({ card }: { card: CardId }) {
-  return <div className="encounter-reward-card" role="group" aria-label={getCard(card).name + ' acquired'}>
-    <CardView cardId={card} size="offer" isPreview/>
-  </div>;
-}

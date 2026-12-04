@@ -32,14 +32,15 @@ void test('Pin adds to its existing duration', () => {
   assert.equal(twice.statuses.pin, 3);
 });
 
-void test('A pinned hero holds its line against Pull and Knockback', () => {
+void test('A pinned hero can still be moved by Pull and Knockback (Pin only stops its own movement)', () => {
   const state = fight();
   const hero = state.heroes[0]!;
-  // Unpinned, a Knockback does move this hero.
-  assert.notEqual(pushHero(state.heroes, hero.uid, 1).find((u) => u.uid === hero.uid)?.row, hero.row);
   const pinned = state.heroes.map((unit) => (unit.uid === hero.uid ? addStatus(unit, 'pin', 1) : unit));
-  assert.equal(pushHero(pinned, hero.uid, 1).find((u) => u.uid === hero.uid)?.row, hero.row);
-  assert.equal(pullHero(pinned, hero.uid, 1).find((u) => u.uid === hero.uid)?.row, hero.row);
+  const pushed = pushHero(pinned, hero.uid, 1).find((u) => u.uid === hero.uid)?.row;
+  assert.equal(pushed, pushHero(state.heroes, hero.uid, 1).find((u) => u.uid === hero.uid)?.row);
+  assert.notEqual(pushed, hero.row);
+  const back = pushHero(pinned, hero.uid, 1);
+  assert.equal(pullHero(back, hero.uid, 1).find((u) => u.uid === hero.uid)?.row, hero.row);
 });
 
 // --- FATIGUE ---
