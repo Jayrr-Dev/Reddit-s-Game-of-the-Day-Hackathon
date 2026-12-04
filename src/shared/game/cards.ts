@@ -646,7 +646,7 @@ export const CARDS = {
     [hitAll(5), poison(2, 'all')],
     LONG_RANGES
   ),
-  soulLance: card('Soul Lance', 'magic', 1, 'uncommon', [hit(30)], {
+  soulLance: card('Soultraak', 'magic', 1, 'uncommon', [hit(30)], {
     pierceCount: 2, keywords: ['piercing'], waitTurns: 2,
   }),
   tyrantsStance: card(
@@ -822,7 +822,7 @@ export const CARDS = {
   funeralStar: card('Funeral Star', 'magic', 5, 'epic', [burn(30, 'all')], { ...FIRE, waitTurns: 3, keywords: ['remove'] }),
   lastBastion: card('Last Bastion', 'defend', 3, 'epic', [guard(24), { kind: 'brace', amount: 2 }], REMOVES),
 
-  spiritBomb: card('Spirit Bomb', 'magic', 2, 'legendary', [{ kind: 'damage', target: 'one', amount: 20, hits: 1, cryobombGrid: true }], {
+  spiritBomb: card('Soul Bomb', 'magic', 2, 'legendary', [{ kind: 'damage', target: 'one', amount: 20, hits: 1, cryobombGrid: true }], {
     keywords: ['unique', 'remove'], waitTurns: SPIRIT_BOMB_CHANNEL_TURNS,
   }),
   chaosBarrage: card('Chaos Barrage', 'magic', 1, 'legendary', [{ kind: 'random', amount: 3, hits: 6, baseDamage: 3 }], {
