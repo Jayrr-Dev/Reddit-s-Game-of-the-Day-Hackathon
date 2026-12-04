@@ -37,7 +37,7 @@ void test('Rime Ram and Avalanche Bell shatter existing Frost with Knockback', (
     const state = fight(id, 10);
     const played = playCard(state, 0, state.heroes[0]!.uid);
     assert.equal(played.heroes[0]?.statuses.frost, 0);
-    assert.equal(played.heroes[0]?.frostShatterDamageTaken, 22, "the Ice hit adds one stack before Shatter");
+    assert.equal(played.heroes[0]?.frostShatterDamageTaken, 11, "the Ice hit adds one stack before Shatter");
   }
 });
 

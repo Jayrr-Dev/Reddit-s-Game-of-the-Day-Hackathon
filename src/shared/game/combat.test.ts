@@ -1177,7 +1177,7 @@ void test('Empower boosts affliction damage, not stacks or regular attacks', () 
   assert.equal(poisonTick(addStatus(target, 'poison', 20), source).hp, 74);
   assert.equal(hexBurn(addStatus(target, 'hex', 20), source).hp, 74);
   assert.equal(burstShock(addStatus(target, 'shock', 10), source).hp, 74);
-  assert.equal(shatterFrost(addStatus(target, 'frost', 10), source).hp, 74);
+  assert.equal(shatterFrost(addStatus(target, 'frost', 10), source).hp, 87);
   assert.equal(bleedOnAttack(addStatus(target, 'bleed', 30), 30, source).hp,
     100 - afflictionDamage(bleedBiteOf(30), source));
 });
@@ -1196,7 +1196,7 @@ void test('Mirror of Want boosts affliction damage immediately for exactly three
     assert.equal(burned.hp, 70);
     assert.equal(burned.statuses.burn, 20);
     assert.equal(poisonTick(addStatus(target, 'poison', 20), player).hp, 70);
-    assert.equal(shatterFrost(addStatus(target, 'frost', 10), player).hp, 70);
+    assert.equal(shatterFrost(addStatus(target, 'frost', 10), player).hp, 85);
   }
   const expired = startPlayerTurn(rounds[2]!);
   assert.equal(expired.player.lastingAfflictionDamagePercent, undefined);
@@ -4352,25 +4352,25 @@ void test('a Shock chain leaves heroes with no Shock alone', () => {
   assert.equal(after.heroes.find((unit) => unit.uid === archer!.uid)!.hp, 80);
 });
 
-void test('Knockback shatters Frost for twice its stacks, even when the target stays put', () => {
+void test('Knockback shatters Frost for one damage per stack per Knockback, even when the target stays put', () => {
   const fight = knockbackFight('repulse');
   const target = fight.heroes[0]!;
   const frosted = addStatus(target, 'frost', 9);
   const plain = playCard(fight, 0, target.uid).heroes[0]!;
   const after = playCard({ ...fight, heroes: [frosted] }, 0, target.uid).heroes[0]!;
   assert.equal(after.row, 'back');
-  assert.equal(after.hp, plain.hp - 18);
+  assert.equal(after.hp, plain.hp - 9);
   assert.equal(after.statuses.frost, 0);
   const pinned = addStatus(frosted, 'pin', 1);
   const blocked = playCard({ ...fight, heroes: [pinned] }, 0, target.uid).heroes[0]!;
   assert.equal(blocked.row, 'front');
   assert.equal(blocked.statuses.frost, 0);
-  assert.equal(blocked.frostShatterDamageTaken, 18);
+  assert.equal(blocked.frostShatterDamageTaken, 9);
   const strongPush = knockbackFight('forcePush');
   const pinnedTarget = addStatus(addStatus(strongPush.heroes[0]!, 'frost', 9), 'pin', 1);
   const strongAfter = playCard({ ...strongPush, heroes: [pinnedTarget] }, 0, pinnedTarget.uid).heroes[0]!;
   assert.equal(strongAfter.row, 'front');
-  assert.equal(strongAfter.frostShatterDamageTaken, 36);
+  assert.equal(strongAfter.frostShatterDamageTaken, 18);
   assert.equal(strongAfter.statuses.frost, 0);
   const pull = knockbackFight('forcePull', 'horizon');
   assert.equal(playCard({ ...pull, heroes: [addStatus(pull.heroes[0]!, 'frost', 9)] }, 0, pull.heroes[0]!.uid).heroes[0]?.statuses.frost, 9);

@@ -232,7 +232,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
     description: [
       'Take **1%** more damage per **Frost** stack.',
       'Loses **1** stack whenever this unit acts.',
-      '**Knockback** shatters all stacks for **2** damage per stack, multiplied by its **Knockback** value.',
+      '**Knockback** shatters all stacks. Deals **1** damage per Frost stack per point of **Knockback**.',
     ].join('\n'),
   },
   bleed: {

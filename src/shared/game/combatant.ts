@@ -1102,7 +1102,7 @@ export const applyVex = <T extends Combatant>(target: T, amount: number, source?
 export const hexBurn = hexBurst;
 
 export const frostShatterDamage = (stacks: number, source?: Combatant, bonusPercent = 0, knockback = 1): number =>
-  Math.floor(scaleStoryCurioAmount(stacks * 2 * knockback * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent + (source?.lastingAfflictionDamagePercent ?? 0)) / 100, storyCurioModifierPercent(source?.storyCurioFight, 'afflictionDamage')));
+  Math.floor(scaleStoryCurioAmount(stacks * knockback * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent + (source?.lastingAfflictionDamagePercent ?? 0)) / 100, storyCurioModifierPercent(source?.storyCurioFight, 'afflictionDamage')));
 
 /** A landed Knockback consumes Frost and scales Shatter by its strength, even when movement is blocked. */
 export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant, bonusPercent = 0, knockback = 1): T => {
