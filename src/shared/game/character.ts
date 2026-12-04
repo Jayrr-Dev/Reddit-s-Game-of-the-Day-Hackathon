@@ -6,7 +6,7 @@ import { shopAmuletBonus } from './amuletBonuses.ts';
 import { buySkill, healingSkillBonusOf, isSkillPick, type SkillPick } from './skills.ts';
 import type { CombatState } from './types.ts';
 import type { BorrowedStats } from './borrowedPowers.ts';
-import { PLAYER_MAX_HP, PLAYER_HP_CAP, LEGACY_PLAYER_HP_CAP, CARDS_PER_TURN, RESERVE_ENERGY_SLOTS, XP_PER_VICTORY } from './rules.ts';
+import { PLAYER_MAX_HP, PLAYER_HP_CAP, LEGACY_PLAYER_HP_CAP, CARDS_PER_TURN, LEGACY_CARDS_PER_TURN, RESERVE_ENERGY_SLOTS, XP_PER_VICTORY } from './rules.ts';
 
 export const TRAITS = [
   'vigor',
@@ -840,8 +840,8 @@ function isBorrowedStat(key: string, bonuses: BorrowedStats): key is keyof Borro
 /** Effective Scorn ranks only. Purchased trait nodes/points are never changed. */
 export const effectiveRunScornRank = (rank: number, bonus: number): number => Math.min(TRAIT_CAP, rank + Math.max(0, bonus));
 
-export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equipment, nodes?: TraitNodes, legacyVigor = false, legacy = false, legacyEnergyAccuracy = false, runScornRanks = 0) {
-  const stats = { ...baseStats, maxEnergy: legacyEnergyAccuracy ? 10 : baseStats.maxEnergy };
+export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equipment, nodes?: TraitNodes, legacyVigor = false, legacy = false, legacyEnergyAccuracy = false, runScornRanks = 0, legacyBaseDraw = false) {
+  const stats = { ...baseStats, cardsPerTurn: legacyBaseDraw ? LEGACY_CARDS_PER_TURN : baseStats.cardsPerTurn, maxEnergy: legacyEnergyAccuracy ? 10 : baseStats.maxEnergy };
   for (const trait of TRAITS) {
     const selected = nodes?.[trait];
     for (const [key, curve] of trait === 'vigor' && !legacyVigor ? expandedVigorCurves(legacy) : rewardCurves(trait, legacy)) {

@@ -26,7 +26,8 @@ export const ENERGY_PER_TURN = 3;
  * is added on top of the next turn's ENERGY_PER_TURN.
  */
 export const RESERVE_ENERGY_SLOTS = 0;
-export const CARDS_PER_TURN = 5;
+export const LEGACY_CARDS_PER_TURN = 5;
+export const CARDS_PER_TURN = LEGACY_CARDS_PER_TURN + 1;
 /** Cards drawn beyond this are discarded instead of added to the hand. */
 export const MAX_HAND_SIZE = 10;
 /** The most imbues one card in hand can hold; a full card takes no more. */

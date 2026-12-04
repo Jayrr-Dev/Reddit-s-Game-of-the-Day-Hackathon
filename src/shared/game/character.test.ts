@@ -75,7 +75,7 @@ void test('full traits keep every endpoint after the 1-1-1-5 arm payout', () => 
     shieldFlat: 30,
     startingEnergy: 6,
     retainEnergy: 11,
-    cardsPerTurn: 5,
+    cardsPerTurn: 6,
     maxEnergy: 15,
   });
 });
@@ -219,7 +219,7 @@ void test('all six traits grow across 64 ranks without changing equipment bonuse
       const current = characterBonuses({ [trait]: rank }, equipped);
       for (const key of Object.keys(current) as (keyof typeof current)[])
         assert.ok(Number.isInteger(current[key]) && current[key] >= previous[key], trait + ' rank ' + rank + ' ' + key);
-      assert.equal(current.cardsPerTurn, 6);
+      assert.equal(current.cardsPerTurn, 7);
       assert.equal(current.retainEnergy, 1 + characterBonuses({ [trait]: rank }).retainEnergy);
       previous = current;
     }
