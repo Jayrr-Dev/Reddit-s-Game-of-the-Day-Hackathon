@@ -169,6 +169,13 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | `grandangelApollyon` | 3496 | 13605 / 13606 |
 | `archangelMikhael` | 4984 | 27211 / 27213 |
 
+## Review order and verification
+
+- Draft sequence: [#32 Glacier March](https://github.com/Jayrr-Dev/Reddit-s-Game-of-the-Day-Hackathon/pull/32), [#33 Veiled Wilds](https://github.com/Jayrr-Dev/Reddit-s-Game-of-the-Day-Hackathon/pull/33), [#34 Threefold Reach](https://github.com/Jayrr-Dev/Reddit-s-Game-of-the-Day-Hackathon/pull/34), [#35 Dominion Escarpment](https://github.com/Jayrr-Dev/Reddit-s-Game-of-the-Day-Hackathon/pull/35), [#36 Astral Highlands](https://github.com/Jayrr-Dev/Reddit-s-Game-of-the-Day-Hackathon/pull/36), [#37 Dawnfire Basin](https://github.com/Jayrr-Dev/Reddit-s-Game-of-the-Day-Hackathon/pull/37), [#38 Twin Eclipse Range](https://github.com/Jayrr-Dev/Reddit-s-Game-of-the-Day-Hackathon/pull/38), [#39 World Summit](https://github.com/Jayrr-Dev/Reddit-s-Game-of-the-Day-Hackathon/pull/39). Review from the bottom of the stack (Glacier) upward. Gilded Lowlands was checked, not changed.
+- World Summit gameplay commit `d2e89e57`: 1,481 unit tests passed, TypeScript passed, and the local production build passed. No preview or deployment changed.
+- Detached combination of main `e56d11c8` and the regional stack `d2e89e57`: clean merge tree and 110 focused checks passed, including Channel, older rules, all changed regions, and current boss mechanics. A real Story encounter setup also confirmed Mikhael still transitions to spear form without Halo under both old and new rules.
+- Manual playtests remain open. In particular, assess multi-Elite groups where the locked curve places individual Elites above Officers, City Heroes, or the Region Boss. Re-run combined checks if main or a regional branch changes before merging.
+
 ## For the next region
 
 - [ ] Read the locked row and inventory every real site, reinforcement, named boss, and optional fight.
