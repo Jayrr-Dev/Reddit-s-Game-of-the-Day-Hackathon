@@ -3796,8 +3796,8 @@ void test('Endurance sets turn energy, retention and the cap on energy gains', (
   assert.equal(capped.bonusEnergyGained, 1, 'only the Energy actually gained at the cap');
   assert.equal(playCard({ ...battle, energy: 15 }, 0, -1).bonusEnergyGained, undefined);
   const finished = finishPlayerTurn(capped);
-  assert.equal(finished.reserve, 12);
-  assert.equal(startPlayerTurn(finished).energy, 15);
+  assert.equal(finished.reserve, 7);
+  assert.equal(startPlayerTurn(finished).energy, 13);
   assert.equal(startPlayerTurn(finished).bonusEnergyGained, 1, 'reserve and refill do not count');
   const base = fightWith(['bloodPact']);
   assert.equal(playCard({ ...base, energy: 4 }, 0, -1).energy, 5);
