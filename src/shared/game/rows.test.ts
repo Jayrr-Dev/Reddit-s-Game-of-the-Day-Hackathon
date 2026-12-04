@@ -127,9 +127,9 @@ void test('Spiked Guard can strike a Paladin backed by Valen', () => {
   );
   assert.equal(after.player.guard, state.player.guard + 5);
   assert.equal(unitAt(after, 1).hp, unitAt(state, 1).hp);
-  // Midline is full, so the Knockback puts the Paladin in a reserve spot.
-  assert.equal(unitAt(after, 0).row, 'back');
-  assert.equal(unitAt(after, 0).inReserve, true);
+  // Heavy 1 blocks the Knockback, not the hit or the Guard gain.
+  assert.equal(unitAt(after, 0).row, 'front');
+  assert.equal(unitAt(after, 0).inReserve ?? false, false);
 });
 
 // --- FORMATION AND ADVANCING ---

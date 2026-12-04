@@ -2,7 +2,7 @@ import { advanceHeroes, cellsOf, drawColumnOf, isCellOpen } from './battlefield.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cardsOfRarity, getCard, type CardId } from './cards.ts';
-import { canPlayCard, heroAttackOf, plannedInterceptUid, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
+import { canPlayCard, heroAttackOf, plannedInterceptUid, plannedSummonSkills, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
 import { describeCard } from './describe.ts';
 import { isRunAction } from './run.ts';
@@ -16,7 +16,7 @@ const fight = (card: CardId, frost = 0): CombatState => {
   })) };
 };
 
-void test('Frostguard offers a freeze spell, a summon, and two magic Knockback spells without changing saved-run loot', () => {
+void test('Frostguard offers a Frost spell, a summon, and two magic Knockback spells without changing saved-run loot', () => {
   for (const id of ['rimeRam', 'rimeFamiliar', 'wintersGrasp', 'avalancheBell'] as const) {
     assert.ok(decksetBattleDeck('frostSet').includes(id));
     assert.ok(!cardsOfRarity(getCard(id).rarity).includes(id));
@@ -24,12 +24,13 @@ void test('Frostguard offers a freeze spell, a summon, and two magic Knockback s
   }
 });
 
-void test("Winter's Grasp freezes the aimed enemy for one turn", () => {
+void test("Winter Dominion applies area Frost without skipping enemy turns", () => {
   const state = fight('wintersGrasp');
-  const played = playCard(state, 0, state.heroes[0]!.uid);
-  assert.equal(played.heroes[0]?.frozenTurns, 1);
-  assert.equal(played.heroes[0]?.statuses.frost, 4);
-  assert.ok(endTurnSteps(played).some(step => step.move?.name === 'Frozen'));
+  const played = playCard({ ...state, heroes: [state.heroes[0]!, { ...state.heroes[0]!, uid: 99, col: 0 }] }, 0, 0);
+  assert.deepEqual(describeCard('wintersGrasp'), ['Frost 6', 'ALL units']);
+  assert.equal(played.heroes[0]?.frozenTurns ?? 0, 0);
+  assert.deepEqual(played.heroes.map(unit => unit.statuses.frost), [6, 6]);
+  assert.ok(endTurnSteps(played).some(step => step.actorUid === state.heroes[0]!.uid && step.move?.name !== 'Frozen'));
 });
 
 void test('Rime Ram and Avalanche Bell shatter existing Frost with Knockback', () => {
@@ -37,7 +38,7 @@ void test('Rime Ram and Avalanche Bell shatter existing Frost with Knockback', (
     const state = fight(id, 10);
     const played = playCard(state, 0, state.heroes[0]!.uid);
     assert.equal(played.heroes[0]?.statuses.frost, 0);
-    assert.equal(played.heroes[0]?.frostShatterDamageTaken, 11, "the Ice hit adds one stack before Shatter");
+    assert.equal(played.heroes[0]?.frostShatterDamageTaken, id === 'rimeRam' ? 13 : 11, 'the Ice hit adds Frost before Shatter');
   }
 });
 
@@ -53,15 +54,15 @@ void test('Rime Familiar summons into a free tile and builds Frost with its atta
     ...unit, row: tile.row, col: tile.col === 0 ? 1 : tile.col - 1,
   })) };
   const after = attackWithFieldGolems(state);
-  assert.equal(after.heroes[0]?.statuses.frost, 5);
-  assert.ok(describeCard('rimeFamiliar').includes('Frost 5'));
+  assert.equal(after.heroes[0]?.statuses.frost, 7);
+  assert.ok(describeCard('rimeFamiliar').includes('Frost 7'));
 });
 
 void test('Frost summons trade direct damage for setup and preserve older stats', () => {
   const player = fight('rimeFamiliar').player;
   const legacy = { ...player, legacyFrostSummons: true as const };
   for (const [kind, current, old] of [
-    ['rimeFamiliar', [2, 5], [4, 2]], ['iceBenny', [3, 4], [6, 0]], ['iceGolem', [5, 6], [15, 0]],
+    ['rimeFamiliar', [2, 7], [4, 2]], ['iceBenny', [3, 6], [6, 0]], ['iceGolem', [5, 6], [15, 0]],
   ] as const) {
     assert.deepEqual([fieldObjectDamage(kind, player), fieldFrostOnHit(kind, player)], current);
     assert.deepEqual([fieldObjectDamage(kind, legacy), fieldFrostOnHit(kind, legacy)], old);
@@ -72,7 +73,7 @@ void test('Frost summon damage scales with the caster, but Magic Damage does not
   const player = { ...fight('rimeFamiliar').player, borrowedStats: { magicPercent: 100 } };
   const previous = { ...player, legacyIceSummonScaling: true as const };
   for (const [kind, current, frost, old] of [
-    ['rimeFamiliar', 4, 5, 2], ['iceBenny', 6, 4, 3], ['iceGolem', 10, 6, 5],
+    ['rimeFamiliar', 4, 7, 2], ['iceBenny', 6, 6, 3], ['iceGolem', 10, 6, 5],
   ] as const) {
     assert.equal(fieldObjectDamage(kind, player), current);
     assert.equal(fieldFrostOnHit(kind, player), frost);
@@ -241,4 +242,27 @@ void test('grounded enemies and the renderer respect every creature summon tile'
     const drawn = { ...moved[0]!, col: drawColumnOf(moved[0]!, [...moved, ...anchors]) };
     assert.ok(cellsOf(drawn).every(cell => isCellOpen(anchors, cell)), kind);
   }
+});
+
+void test('Taunt casts as its own skill and redirects nearby melee for three enemy turns', () => {
+  const initial = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: ['squire', 'archer'], might: 1, seed: 8 });
+  const squire = { ...initial.heroes[0]!, row: 'front' as const, col: 0 };
+  const archer = { ...initial.heroes[1]!, row: 'back' as const, col: 2 };
+  const source = { uid: initial.nextUid, slot: 2, kind: 'iceGolem' as const, hp: 100, maxHp: 100, hitsRemaining: 5 };
+  const state = { ...initial, heroes: [squire, archer], fieldObjects: [source] };
+  assert.equal(plannedHeroMove(squire, state.heroes, state.fieldObjects)?.fieldTargetUid, undefined);
+  assert.equal(plannedSummonSkills(state)?.tauntUid, source.uid);
+  const steps = endTurnSteps(state);
+  const cast = steps.find(step => step.fieldAction === 'taunt')!;
+  assert.ok(cast);
+  assert.equal(cast.fieldCastUid, source.uid);
+  assert.equal(cast.state.heroes.find(unit => unit.uid === squire.uid)?.summonTaunt?.turns, 3);
+  assert.equal(cast.state.heroes.find(unit => unit.uid === archer.uid)?.summonTaunt, undefined);
+  assert.ok(!steps.some(step => step.fieldAction === 'attack'));
+  assert.ok(steps.find(step => step.actorUid === squire.uid)?.state.fieldHits?.some(hit => hit.uid === source.uid && (hit.hpDamage ?? 0) > 0));
+  const first = steps.at(-1)!.state;
+  const afterSecond = endTurnSteps(first).at(-1)!.state;
+  assert.equal(first.heroes.find(unit => unit.uid === squire.uid)?.summonTaunt?.turns, 2);
+  assert.equal(afterSecond.heroes.find(unit => unit.uid === squire.uid)?.summonTaunt?.turns, 1);
+  assert.equal(endTurnSteps(afterSecond).at(-1)!.state.heroes.find(unit => unit.uid === squire.uid)?.summonTaunt, undefined);
 });

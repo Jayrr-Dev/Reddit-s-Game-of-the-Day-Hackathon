@@ -35,3 +35,17 @@ void test('existing Story and Endless versions keep their old boards', () => {
     assert.equal(!!endless.phase.combat.player.balancedTraitBoard, version === ENDLESS_BATTLE_VERSION);
   }
 });
+
+void test('Vigor starts at +5 and shifts HP deeper without changing its cap or Guard', () => {
+  const { left, right } = traitNodeArms('vigor');
+  const gains = (node: number) => traitNodeGains('vigor', node, false, false, false, false, true);
+  const sumHp = (nodes: readonly number[]) => nodes.reduce((sum, id) => sum + (gains(id).maxHp ?? 0), 0);
+  assert.equal(gains(1).maxHp, 5);
+  assert.ok(left.every(id => (gains(id).maxHp ?? 0) >= 1));
+  assert.equal(sumHp(right), 0);
+  assert.equal(sumHp([1, ...left]), 260);
+  assert.ok(sumHp(left.slice(0, 8)) < sumHp(left.slice(8, 16)));
+  assert.ok(sumHp(left.slice(8, 16)) < sumHp(left.slice(16, 24)));
+  assert.ok(sumHp(left.slice(16, 24)) < sumHp(left.slice(24)));
+  assert.equal(right.reduce((sum, id) => sum + (gains(id).shieldPercent ?? 0), 0), 45);
+});

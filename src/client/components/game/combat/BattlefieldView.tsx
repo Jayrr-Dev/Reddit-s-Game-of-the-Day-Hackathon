@@ -74,6 +74,8 @@ export type BattlefieldViewProps = {
   fieldWindupUids?: readonly number[] | undefined;
   fieldCastUid?: number | undefined;
   interceptIntentUid?: number | undefined;
+  tauntIntentUid?: number | undefined;
+  fieldTauntUid?: number | undefined;
   cryobombsPriming?: readonly FieldExplosion[] | undefined;
   fieldExplosions?: readonly FieldExplosion[] | undefined;
   whiteoutCast?: number | undefined;
@@ -165,7 +167,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   lastHitIds,
   burnHitIds,
   onTapHero,
-  fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
+  fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
   const waveCamera = useRef<HTMLDivElement>(null);
@@ -276,7 +278,7 @@ export const BattlefieldView = memo(function BattlefieldView({
         ))}
       </div>
       <div className="field-object-camera" data-field-world-camera="">
-        <BattlefieldObjects player={player} objects={fieldObjects} windupUids={fieldWindupUids} fieldCastUid={fieldCastUid} interceptIntentUid={interceptIntentUid} cryobombsPriming={cryobombsPriming} explosions={fieldExplosions} hits={fieldHits}
+        <BattlefieldObjects player={player} objects={fieldObjects} windupUids={fieldWindupUids} fieldCastUid={fieldCastUid} interceptIntentUid={interceptIntentUid} tauntIntentUid={tauntIntentUid} fieldTauntUid={fieldTauntUid} cryobombsPriming={cryobombsPriming} explosions={fieldExplosions} hits={fieldHits}
         placementKind={placementKind} placementSlots={placementSlots} pickedSlots={pickedPlacementSlots} activeSlot={activePlacementSlot} onPlace={onPlace} onDisarmTrap={onDisarmTrap} aimOf={aimOf} onTapUnit={onTapHero} />
       </div>
       <TrapBurstLayer explosions={fieldExplosions} />

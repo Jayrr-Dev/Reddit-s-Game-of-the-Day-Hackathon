@@ -17,7 +17,7 @@ import { equipmentValue } from './equipmentCatalog.ts';
 import { taxiarchPlayerLine } from './mikhaelCampaign.ts';
 import { appendCombatHistory, recordEffects } from './combatHistory.ts';
 import { chargeGuardOf, iFramesOf, movementDiscountOf } from './skills.ts';
-import { addGuard, frostThaw, revealActionCloak } from './combatant.ts';
+import { addGuard, thawAfterPlayerAction, revealActionCloak } from './combatant.ts';
 import { hasFrontlineTrap, isTrap, summonTravel, summonsFitFormation, moveAroundFieldObjects, nearestSummonDepth, shiftSummonsWithFormation } from './fieldObjects.ts';
 import { activeRows, aloftApproachOf, fallBack, isAloft, isDeep, rowDepth, stepForward } from './battlefield.ts';
 import { canPlayCard, canPlayCardOnSelf, canReleaseWaitPlay, combatOutcome, waitSkipCost } from './combat.ts';
@@ -74,7 +74,7 @@ const withAloftApproach = (heroes: HeroUnit[], steps: number) =>
 
 /** True when a Back Step would move anyone (someone has room behind). */
 const hasRoomToFallBack = (heroes: readonly HeroUnit[]): boolean =>
-  changesRows(heroes, fallBack(heroes, BACK_STEP_ROWS));
+  changesRows(heroes, fallBack(heroes, BACK_STEP_ROWS, undefined, true));
 
 // --- REGISTRY ---
 export const MOVEMENTS: Record<MovementId, MovementDef> = {
@@ -105,7 +105,7 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
         (heroes.some(unit => !isAloft(unit) && isDeep(unit)) || hasRoomToFallBack(heroes))) ||
       heroes.some(unit => canApproachMikhael(unit) && aloftApproachOf(unit) > 0),
     reshape: (heroes, extraRows = 0) =>
-      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows), -(BACK_STEP_ROWS + extraRows)),
+      withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows, undefined, true), -(BACK_STEP_ROWS + extraRows)),
     grants: { status: 'reflex', amount: 1 },
   },
 };
@@ -339,7 +339,7 @@ export const move = (state: CombatState, moveId: MovementId): CombatState => {
   };
   const moved = skillGrant(moveId === 'charge' ? grantMomentum(paid) : grant(paid, def.grants), moveId);
   const equipped = equipmentAfterMovement(moved, moveId);
-  return recordEffects(state, { ...equipped, player: revealActionCloak(frostThaw(equipped.player)) });
+  return recordEffects(state, thawAfterPlayerAction(state, { ...equipped, player: revealActionCloak(equipped.player) }));
 };
 
 /** Charge and Momentum cards share the capped Momentum stack. */

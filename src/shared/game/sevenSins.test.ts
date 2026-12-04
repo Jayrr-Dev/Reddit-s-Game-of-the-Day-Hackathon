@@ -7,7 +7,7 @@ import { createSandboxWith, groupScenariosByUnitType } from './sandbox.ts';
 const lineups = [
   { id: 'greed', row: 'back', opening: 'Hoard', signature: 'Golden Tribute' },
   { id: 'envy', row: 'front', opening: 'Venom Spit', signature: 'Viridian Flood' },
-  { id: 'sloth', row: 'front', opening: 'Basalt Layer', signature: 'Mountain Breaker' },
+  { id: 'sloth', row: 'front', opening: 'Basalt Layer', signature: 'Adamantium Inertia' },
   { id: 'pride', row: 'front', opening: 'Royal Challenge', signature: 'Sovereign’s Verdict' },
   { id: 'lust', row: 'back', opening: 'Silken Beckon', signature: 'Velvet Thrall' },
   { id: 'gluttony', row: 'front', opening: 'Ravenous Lash', signature: 'Devour' },
@@ -41,7 +41,7 @@ void test('The six enemy Sins each have a solo boss fight; none enters random ho
 
 void test('The four new signatures keep their distinctive counterplay', () => {
   const move = (id: 'sloth' | 'pride' | 'lust' | 'gluttony') => getHero(id).moves.find(candidate => candidate.isSignature);
-  assert.ok(move('sloth')?.effects.some(effect => effect.kind === 'knockBack'));
+  assert.ok(move('sloth')?.effects.some(effect => effect.kind === 'inertiaGather'));
   assert.ok(move('pride')?.effects.some(effect => effect.kind === 'attack' && effect.hits === 2));
   assert.ok(move('lust')?.effects.some(effect => effect.kind === 'bleed' && effect.amount === 6));
   assert.ok(getHero('envy').moves.find(candidate => candidate.isSignature)?.effects.some(effect => effect.kind === 'poison' && effect.amount === 6));

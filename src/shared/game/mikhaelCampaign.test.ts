@@ -56,7 +56,8 @@ void test('lightning rain emits 12 beats, then side and center charges resolve i
   assert.equal(steps.filter(step => step.stormBeat !== undefined).length, 12);
   const ignited = steps.at(-1)!.state;
   assert.equal(ignited.heroes[0]?.taxiarch?.landingCol, 1);
-  assert.equal(ignited.player.statuses.shock, 12);
+  assert.equal(ignited.player.statuses.shock, 2);
+  assert.equal(ignited.player.shockBursts, 7);
   const original = endTurnSteps(ignited);
   assert.deepEqual(original.filter(step => step.skyChargeBeat !== undefined).map(step => step.skyChargeBeat), [-1, 0, 1, 2]);
   assert.equal(original.at(-1)?.state.player.statuses.shock, 0);

@@ -31,7 +31,7 @@ void test('Matchbox places on the frontline with Trigger 10 and grants its suppl
   assert.deepEqual(describeCard('finalMatch'), ['Place 1', 'Trigger 10', 'Draw 4', 'Energy 4', 'Uses 3/3']);
   const placed = playCard(start, 0, slot, [slot]);
   assert.equal(placed.energy, start.energy - 3);
-  assert.deepEqual(placed.removedPile, ['finalMatch']);
+  assert.deepEqual(placed.removedPile, [], 'the spent Matchbox is exhausted by its Uses rule');
   assert.deepEqual(placed.exhausted, ['finalMatch']);
   assert.equal(placed.fieldObjects?.[0]?.kind, 'matchbox');
   assert.equal(placed.fieldObjects?.[0]?.hitsRemaining, 10);
@@ -94,7 +94,7 @@ void test('Repair 1 adds a Trigger to exactly the chosen summon and cannot targe
     const after = playCard(ready, 0, 100);
     assert.equal(after.energy, ready.energy - 1);
     assert.deepEqual(after.fieldObjects?.map(unit => unit.hitsRemaining), [4, 2, 1]);
-    assert.equal(after.fieldObjects?.[0]?.triggerCapacity, 4);
+    assert.equal(after.fieldObjects?.[0]?.triggerCapacity, 5);
     assert.equal(after.fieldHits, ready.fieldHits, 'repair is not a hit or a Trigger pulse');
     assert.deepEqual(tickFieldTriggers(after).fieldObjects?.map(unit => unit.hitsRemaining), [3, 1, 1]);
   } finally {
@@ -351,7 +351,7 @@ void test('Ice Golem takes one forward or lateral step, never backward or throug
 void test('Ice Golem slams nearby enemies on each end turn before losing Trigger', () => {
   const initial = barrelFight();
   const heroes = initial.heroes.map((unit, i) => ({
-    ...unit, row: i === 0 ? 'front' as const : i === 1 ? 'back' as const : 'horizon' as const, col: 1,
+    ...unit, heroId: 'archer' as const, row: i === 0 ? 'front' as const : i === 1 ? 'back' as const : 'horizon' as const, col: 1,
   }));
   const start: CombatState = { ...initial, heroes, hand: ['iceGolem'] };
   assert.equal(getCard('iceGolem').element, 'ice');
@@ -394,12 +394,12 @@ void test('Charge and Back Step move the golem along with the enemy formation wi
   const retreated = moveFree(placed, 'backStep');
   assert.equal(retreated.heroes[0]?.row, 'back');
   assert.equal(fieldSlotOf(retreated.fieldObjects![0]!.slot)?.row, 'back');
-  assert.equal(retreated.fieldObjects?.[0]?.hitsRemaining, 3);
+  assert.equal(retreated.fieldObjects?.[0]?.hitsRemaining, 5);
   const charged = moveFree(retreated, 'charge');
   assert.equal(charged.heroes[0]?.row, 'front');
   assert.equal(fieldSlotOf(charged.fieldObjects![0]!.slot)?.row, 'front');
   assert.equal(charged.fieldObjects?.[0]?.uid, golem.uid);
-  assert.equal(charged.fieldObjects?.[0]?.hitsRemaining, 3);
+  assert.equal(charged.fieldObjects?.[0]?.hitsRemaining, 5);
   assert.equal(charged.fieldHits, undefined);
 });
 
@@ -551,11 +551,11 @@ void test('all placed unit kinds stop Charge on the Frontline; movement never sp
 void test('Ice Benny costs one energy and hits only the nearest adjacent enemy before ticking Trigger', () => {
   const initial = barrelFight();
   const start: CombatState = { ...initial, hand: ['iceBenny'], heroes: [
-    { ...initial.heroes[0]!, row: 'front', col: 1 },
-    { ...initial.heroes[1]!, row: 'back', col: -.5 },
+    { ...initial.heroes[0]!, heroId: 'archer', row: 'front', col: 1 },
+    { ...initial.heroes[1]!, heroId: 'archer', row: 'back', col: -.5 },
   ] };
   assert.equal(getCard('iceBenny').rarity, 'uncommon');
-  assert.deepEqual(describeCard('iceBenny'), ['Place 1', '16 HP', 'Trigger 5', 'Magic Damage 3', 'Frost 4']);
+  assert.deepEqual(describeCard('iceBenny'), ['Place 1', '16 HP', 'Trigger 5', 'Magic Damage 3', 'Frost 6']);
   const placed = playCard(start, 0, 1);
   assert.equal(placed.energy, start.energy - 1);
   assert.equal(placed.fieldObjects?.[0]?.kind, 'iceBenny');
@@ -563,7 +563,7 @@ void test('Ice Benny costs one energy and hits only the nearest adjacent enemy b
   const slam = endTurnSteps(placed).find(step => step.fieldAction === 'attack')?.state;
   assert.ok(slam);
   assert.deepEqual(slam.heroes.map(unit => unit.hp), [77, 80]);
-  assert.deepEqual(slam.heroes.map(unit => unit.statuses.frost), [4, 0]);
+  assert.deepEqual(slam.heroes.map(unit => unit.statuses.frost), [6, 0]);
   assert.deepEqual(slam.fieldExplosions?.at(-1)?.targets, [start.heroes[0]!.uid]);
   assert.equal(slam.fieldObjects?.[0]?.hitsRemaining, 5);
   const fourTicks = [0, 1, 2, 3].reduce(tickFieldTriggers, placed);
@@ -588,7 +588,7 @@ void test('player and Beacon Wrath increase slam and detonation damage, not Fros
   const fight = barrelFight();
   const player = { ...fight.player, fieldWrath: 3, statuses: { ...fight.player.statuses, wrath: 2 } };
   const base = { ...fight, player, heroes: [fight.heroes[1]!] };
-  for (const [kind, amount, frost] of [['iceBenny', 3, 4], ['iceGolem', 5, 6], ['cryobomb', 15, 15], ['explodingBarrel', 50, 0]] as const) {
+  for (const [kind, amount, frost] of [['iceBenny', 3, 6], ['iceGolem', 5, 6], ['cryobomb', 15, 15], ['explodingBarrel', 50, 0]] as const) {
     const start = { ...base, fieldObjects: [{ uid: 20, kind, slot: 1, hitsRemaining: 1 }] };
     const result = kind === 'iceBenny' || kind === 'iceGolem' ? attackWithFieldGolems(start) : tickFieldTriggers(start);
     assert.equal(result.heroes[0]?.hp, 80 - amount - 5, kind);

@@ -459,10 +459,12 @@ const BASE_HEROES = {
 
   sloth: armored(hero('Sloth', 'boss', 245, 25, 2, FRONT, [
     move('Basalt Layer', guard(20)),
+    move('Basalt Cage', { kind: 'pin', amount: 3 }),
     move('Heavy Drag', strike(12), weaken(1)),
     move('Stone Sleep', guard(12), protect('self')),
-    signature(move('Mountain Breaker', strike(20), knockBack(1))),
-  ]), 1),
+    signature(move('Adamantium Inertia', { kind: 'inertiaGather' })),
+    move('Adamantium Inertia: Shatter', { kind: 'inertiaShatter' }),
+  ], ['heavyHitting']), 5),
 
   pride: hero('Pride', 'boss', 225, 310, 8, FRONT, [
     move('Royal Challenge', wrath(3)),
@@ -705,9 +707,13 @@ const legacyWithRoles = Object.fromEntries(
 
 export const HEROES = { ...legacyWithRoles, ...buildRegionalUnits(BASE_HEROES) };
 
+const HEAVY_KNIGHTS = new Set<HeroId>(['paladin', 'templar', 'hornedSentinel', 'moonKnight', 'sunKnight', 'royalGuard', 'constellationGuard', 'glacierWarden', 'dwarfShieldbearer']);
+
 /** A hero exactly as the catalog defines it, ignoring admin overrides. */
 export const getCatalogHero = (id: HeroId): HeroDef => {
-  const hero: HeroDef = HEROES[id];
+  const base: HeroDef = HEROES[id];
+  const weight = id === 'sloth' ? 'heavy2' : HEAVY_KNIGHTS.has(id) ? 'heavy' : undefined;
+  const hero: HeroDef = weight ? { ...base, passives: [...(base.passives ?? []), weight] } : base;
   return hero.archetype !== undefined ? hero : { ...hero, archetype: heroArchetypeOf(id), weapon: heroWeaponOf(id) };
 };
 

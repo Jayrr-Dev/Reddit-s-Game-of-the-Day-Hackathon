@@ -20,7 +20,7 @@ import {
 import {
   BATTLEFIELD_COLUMNS,
   DEFAULT_PIERCE_COUNT,
-  ELEMENT_ON_HIT,
+  cardElementOnHit,
   KNOCKBACK_DAMAGE_PER_ROW,
   REFLECT_DAMAGE_FACTOR,
   MOMENTUM_DAMAGE_FACTOR,
@@ -586,7 +586,7 @@ export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: C
 
 /** An element's on-hit status (Ice: Frost 1 per hit), priced as Frost. */
 const elementValuePart = (config: CostCurveConfig, card: CardDef, owner?: Combatant): ValuePart[] => {
-  const onHit = card.element ? ELEMENT_ON_HIT[card.element] : null;
+  const onHit = cardElementOnHit(card);
   const hits = hitsPerPlay(card);
   if (!onHit || onHit.status !== 'frost' || hits === 0) return [];
   const stacks = owner ? afflictionAmount(onHit.amount, owner, 'frost') : onHit.amount;

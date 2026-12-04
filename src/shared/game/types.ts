@@ -22,7 +22,7 @@ import type { SkillPick } from './skills.ts';
  *           move; the villain's whole turn), then halves (3 -> 1, 1 -> 0)
  * - frost:  increases damage received by 1% per stack and loses 1 stack after each action;
  *           Knockback clears the stacks for 2 Shatter damage each
- * - shock:  the next landed attack bursts these stacks once and halves them
+ * - shock:  every third damage hit or Shock application bursts and halves the stacks
  * - bleed:  once after a landed Melee/Range attack, deal half the existing stacks
  *           past Guard and lose 1 stack (see Combatant.bleedTaken)
  * - hex:    the first application primes the target; there is no passive growth.
@@ -114,7 +114,7 @@ export type Statuses = Record<StatusId, number>;
  * anchored   resists forced movement (the Ballista)
  * longRange  its shots ignore Out of Range (see OUT_OF_RANGE_HIT_CHANCE)
  */
-export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention';
+export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention' | 'heavy' | 'heavy2' | 'heavyHitting';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type RetaliateAffliction = 'burn' | 'bleed';
@@ -222,7 +222,7 @@ export type Combatant = {
   burnDamageTaken?: number;
   /** Cumulative HP lost to Poison ticks. */
   poisonDamageTaken?: number;
-  /** Legacy hit count from saves written before Shock burst on the next hit. */
+  /** Landed hits and Shock applications toward the next burst this turn. */
   shockHits?: number;
   /**
    * Times Shock has gone off this fight. The view watches this to show a
@@ -310,7 +310,6 @@ export type BaseCardEffect =
   | { kind: 'cloak'; amount: number; untilNextAction?: true }
   | { kind: 'poison'; amount: number; target: CardTarget }
   | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true }
-  | { kind: 'freeze'; amount: number; target: 'all' | 'one' }
   | { kind: 'removePoison'; amount: number }
   /** Add Accuracy percentage points through the end of the player's current turn. */
   | { kind: 'turnAccuracy'; amount: number }
@@ -359,7 +358,7 @@ export type BaseCardEffect =
   /** Force the target back. Push (unlike Knockback) has no impact damage. */
   | { kind: 'push'; rows: number; target?: 'all'; noImpactDamage?: true }
   /** Moves the target to a different random open spot per step. */
-  | { kind: 'displacement'; amount: number; target: 'one' | 'all'; disrupt?: number }
+  | { kind: 'displacement'; amount: number; target: 'one' | 'all'; disrupt?: number; step?: number }
   | { kind: 'shuffle'; target?: 'all' }
   /** Multiplies a status already on the target (Overcharge: Shock ×2). */
   | { kind: 'amplify'; status: 'shock' | 'burn'; factor: number; target: CardTarget };
@@ -409,7 +408,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'freeze' | 'removePoison' | 'turnAccuracy' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =
@@ -471,6 +470,8 @@ export type CardPool = 'player' | 'neutral' | 'unit';
 export type RangedProjectile = 'arrow' | 'bolt' | 'other';
 
 export type CardDef = {
+  /** Override the default stacks of the card element on a landed hit. */
+  elementOnHitAmount?: number;
   /** A sentence imposed by Heaven; not eligible as ordinary deck-wager material. */
   judgement?: true;
   projectile?: RangedProjectile;
@@ -592,6 +593,8 @@ export type HeroEffect =
   | { kind: 'malaise'; amount: number }
   /** Pin N on the villain: no Charge, Back Step or forced movement for N turns. */
   | { kind: 'pin'; amount: number }
+  | { kind: 'inertiaGather' }
+  | { kind: 'inertiaShatter' }
   /** Scramble N on the villain: a random playable card auto-plays at its turn start, for N turns. */
   | { kind: 'scramble'; amount: number }
   /**
@@ -724,7 +727,14 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
-  /** Full enemy turns lost to an explicit Freeze; separate from Frost damage reduction. */
+  inertiaReady?: true;
+  inertiaDamageStart?: number;
+  inertiaDamageLocked?: number;
+  inertiaDamageRecord?: number;
+  /** Enemy turns skipped by Stun. */
+  stunTurns?: number;
+  summonTaunt?: { sourceUid: number; turns: number };
+  /** Legacy Freeze counter retained for already active fights. */
   frozenTurns?: number;
   /** Enables updated Sniper behavior in training. */
   trainingSniper?: true;

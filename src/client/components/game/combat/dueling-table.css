@@ -1770,3 +1770,60 @@
 .pile-dialog[data-compact] .pile-dialog-scroll { scrollbar-gutter: stable both-edges; }
 .pile-dialog[data-compact] .pile-dialog-cards { display: flex; justify-content: center; flex-wrap: wrap; }
 .pile-dialog[data-compact] .pile-dialog-cards > .card-face { flex-basis: min(100%, 7rem); }
+
+/* Sloth's Inertia stays on the ground; the impact fires once on the damage beat. */
+.sloth-inertia-ground {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: clamp(9rem, 152%, 25rem);
+  transform: translate(-50%, 50%);
+  pointer-events: none;
+  animation: sloth-inertia-reveal 250ms ease-out both;
+}
+@keyframes sloth-inertia-reveal { from { opacity: 0; } to { opacity: .95; } }
+
+.sloth-inertia-impact {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+}
+.sloth-inertia-impact::before,
+.sloth-inertia-impact::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.sloth-inertia-impact::before {
+  inset: 0;
+  background: white;
+  animation: sloth-inertia-whiteout 410ms ease-out both;
+}
+.sloth-inertia-impact::after {
+  left: 50%;
+  top: 44%;
+  width: min(72%, 40rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 31%, #d6f3ff 41%, white 47%, #80c8ff 54%, transparent 69%);
+  animation: sloth-inertia-shockwave 430ms ease-out both;
+}
+@keyframes sloth-inertia-whiteout {
+  from { opacity: .94; }
+  20% { opacity: .56; }
+  to { opacity: 0; }
+}
+@keyframes sloth-inertia-shockwave {
+  from { transform: translate(-50%, -50%) scale(.12, .07); opacity: .95; }
+  to { transform: translate(-50%, -50%) scale(1.9, 1.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sloth-inertia-ground { animation: none; }
+  .sloth-inertia-impact::before { display: none; }
+  .sloth-inertia-impact::after {
+    transform: translate(-50%, -50%) scale(.65, .4);
+    animation: sloth-inertia-still-impact 220ms ease-out both;
+  }
+  @keyframes sloth-inertia-still-impact { from { opacity: .42; } to { opacity: 0; } }
+}

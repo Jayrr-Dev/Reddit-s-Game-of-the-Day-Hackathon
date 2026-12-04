@@ -655,6 +655,11 @@ export const HeroOnField = memo(function HeroOnField({
         {!isMikhael && (
           <GroundShadow unit={unit} restStyle={bodyStyle} marchDelayMs={formationDelay ?? arrivalDelay} timedMarch={formationDelay !== undefined} />
         )}
+        {unit.heroId === 'sloth' && !unit.stunTurns && (unit.inertiaReady || action?.moveName === 'Adamantium Inertia') && (
+          <div aria-hidden="true" className="sloth-inertia-ground" data-sloth-inertia-circle="">
+            <MagicCircle complexity="large" seed={307} color="#65bfff" placement="ground" spinSpeed={0.7} />
+          </div>
+        )}
         {/* ENTERS ONCE, WHEN THE HERO FIRST APPEARS: A WAVE MARCHES IN, A
             BOSS DESCENDS OR RISES (its entrance, see BossEntrance) */}
         <div

@@ -34,12 +34,12 @@ export const FIELD_OBJECTS = {
   cryobomb: { name: 'Cryobomb', triggerHits: 4, onDeath: { kind: 'damage', amount: 15, target: 'adjacent' }, frost: 15 },
   matchbox: { name: 'Matchbox', triggerHits: 10, onDeath: null, supplyOnEmpty: { energy: 4, draw: 4 } },
   explodingBarrel: { name: 'Exploding Barrel', triggerHits: 3, onDeath: { kind: 'damage', amount: 50, target: 'line' } },
-  rimeFamiliar: { name: 'Rime Familiar', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 2, target: 'adjacent' }, frostOnAttack: 5 },
-  iceBenny: { name: 'Ice Benny', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 3, target: 'adjacent' }, frostOnAttack: 4 },
+  rimeFamiliar: { name: 'Rimebound Brute', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 2, target: 'adjacent' }, frostOnAttack: 7 },
+  iceBenny: { name: 'Ice Benny', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 3, target: 'adjacent' }, frostOnAttack: 6 },
   iceGolem: { name: 'Ice Golem', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 5, target: 'adjacent' }, frostOnAttack: 6 },
-  iceBeacon: { name: 'Ice Beacon', triggerHits: 3, onDeath: null, wrathAura: 3 },
-  iceWard: { name: 'Ice Ward', triggerHits: 3, onDeath: null, triggeredGuard: 5 },
-  iceWall: { name: 'Ice Wall', triggerHits: 3, onDeath: null, interceptsRange: true },
+  iceBeacon: { name: 'Glacial Monolith', triggerHits: 3, onDeath: null, wrathAura: 3 },
+  iceWard: { name: 'Siege Ward', triggerHits: 3, onDeath: null, triggeredGuard: 5 },
+  iceWall: { name: 'Ice Rampart', triggerHits: 3, onDeath: null, interceptsRange: true },
   spikeTrap: { name: 'Spike Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 12, fx: 'spikes' } },
   emberTrap: { name: 'Ember Trap', triggerHits: 2, onDeath: null, onEntry: { damage: 5, burn: 3, fx: 'fire' } },
   snareTrap: { name: 'Snare Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 0, pin: 2, fx: 'snare' } },
@@ -335,18 +335,14 @@ export function blockingFieldObject(unit: HeroUnit, objects: readonly FieldObjec
   });
 }
 
-/** A creature summon draws melee attacks from the lane one row behind it. */
+export function inSummonTauntReach(unit: HeroUnit, object: FieldObject): boolean {
+  const tile = fieldSlotOf(object.slot);
+  return !!tile && golemCanReach(unit) && inFieldAttack(unit, tile, FIELD_OBJECTS.iceGolem.turnAttack);
+}
+
 export function tauntingSummon(unit: HeroUnit, objects: readonly FieldObject[]): FieldObject | undefined {
-  if (unit.inReserve || isAloft(unit)) return;
-  const row = rowShifted(unit.row, -1);
-  if (!row) return;
-  const route = cellsOf({ ...unit, row }).filter(cell => cell.row === row);
-  return objects.find(object => {
-    if (!(isIceGolem(object.kind) || isHpSummon(object.kind) || isChapelSentinel(object.kind)) ||
-        (object.hp ?? object.hitsRemaining) <= 0) return false;
-    const tile = fieldSlotOf(object.slot);
-    return tile?.row === row && route.some(cell => seatColumns(tile.col).includes(cell.col));
-  });
+  if (!unit.summonTaunt || !golemCanReach(unit)) return undefined;
+  return objects.find(object => object.uid === unit.summonTaunt?.sourceUid && (object.hp ?? 0) > 0);
 }
 
 /** Summons with their own HP have one Intercept charge. */
@@ -438,6 +434,13 @@ export function hitFieldObject(state: CombatState, uid: number, impact?: FieldIm
 export function openFieldGuardTurn(state: CombatState): CombatState {
   const expired = (state.fieldObjects ?? []).filter(object => object.interceptActive && object.hitsRemaining <= 0);
   if (expired.length) state = expired.reduce(detonateFieldObject, state);
+  if (state.heroes.some(unit => unit.summonTaunt)) {
+    state = { ...state, heroes: state.heroes.map(unit => {
+      if (!unit.summonTaunt) return unit;
+      const { summonTaunt, ...rest } = unit;
+      return summonTaunt.turns > 1 ? { ...rest, summonTaunt: { ...summonTaunt, turns: summonTaunt.turns - 1 } } : rest;
+    }) };
+  }
   if (state.fieldObjects?.some(object => object.interceptActive)) {
     state = { ...state, fieldObjects: state.fieldObjects.map(object => {
       if (!object.interceptActive) return object;
@@ -599,9 +602,9 @@ export function fieldTriggeredGuard(kind: FieldObject['kind'], player?: Combatan
 export const iceWardGuard = (player?: Combatant) => fieldTriggeredGuard('iceWard', player);
 
 /** Each live golem swings once before Trigger counts down. */
-export function attackWithFieldGolems(state: CombatState, alreadyActedUid?: number): CombatState {
+export function attackWithFieldGolems(state: CombatState, alreadyActedUids: readonly number[] = []): CombatState {
   return (state.fieldObjects ?? []).reduce((current, object) => {
-    if (object.uid === alreadyActedUid || !isIceGolem(object.kind)) return current;
+    if (alreadyActedUids.includes(object.uid) || !isIceGolem(object.kind)) return current;
     const tile = fieldSlotOf(object.slot);
     if (!tile) return current;
     const effect = FIELD_OBJECTS[object.kind].turnAttack;
@@ -682,6 +685,11 @@ function detonateFieldObject(state: CombatState, object: FieldObject): CombatSta
   const summon = eventSummonArt(object.kind);
   if (isIceGolem(object.kind)) return {
     ...state, fieldObjects: (state.fieldObjects ?? []).filter(item => item.uid !== object.uid),
+    heroes: state.heroes.map(unit => {
+      if (unit.summonTaunt?.sourceUid !== object.uid) return unit;
+      const { summonTaunt: _cleared, ...rest } = unit;
+      return rest;
+    }),
     fieldExplosions: [...(state.fieldExplosions ?? []).slice(-9), { uid: object.uid, slot: object.slot, kind: 'iceGolemDeath', ...(summon && { summon }), ...((object.kind === 'iceBenny' || object.kind === 'rimeFamiliar') && { mini: true }) }],
   };
   if (object.kind === 'matchbox') {

@@ -37,7 +37,7 @@ export const EVENT_COMMON_UTILITY_CARDS = {
   woundThread: eventUtility('Wound Thread', 1, { kind: 'heal', amount: 8 }),
   snowSlits: eventUtility('Snow Slits', 0, { kind: 'turnAccuracy', amount: 10 }),
   marshCounterdose: eventUtility('Marsh Counterdose', 0, { kind: 'removePoison', amount: 2 }),
-  hailkeepersKnuckle: { ...eventUtility("Hailkeeper's Knuckle", 2, { kind: 'freeze', target: 'one', amount: 1 }), rarity: 'epic', element: 'ice', uses: 3 },
+  hailkeepersKnuckle: { ...eventUtility("Hailkeeper's Knuckle", 2, { kind: 'frost', target: 'one', amount: 1 }), rarity: 'epic', element: 'ice', uses: 3 },
   foldStar: { ...eventUtility('Fold Star', 1, { kind: 'guard', amount: 16 }), rarity: 'epic', uses: 2, effects: [{ kind: 'guard', amount: 16 }, { kind: 'draw', amount: 1 }] },
 } satisfies Record<string, CardDef>;
 

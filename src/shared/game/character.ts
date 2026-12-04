@@ -786,6 +786,27 @@ const balancedTotals: Partial<Record<TraitId, readonly [StatKey, number, readonl
   scorn: [['afflictionDamagePercent', 120, ['statusDamagePercent', 'curseDamagePercent']], ['afflictionFlat', 15, ['statusFlat', 'curseFlat']], ['cursePotencyPercent', 75, ['cursePotencyPercent', 'statusDamagePercent']]],
 };
 
+/** Keep Vigor's milestones, but shift HP from the junction and early path to deeper nodes. */
+function rampedVigorHp(cap: number, base: readonly number[]): number[] {
+  const initialHp = 5;
+  const { left } = traitNodeArms('vigor');
+  const weights = left.map((id, i) =>
+    (base[id]! - base[id - 1]!) * (0.55 + 0.9 * i / (left.length - 1)));
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+  const gains = Array<number>(TRAIT_CAP + 1).fill(0);
+  gains[1] = initialHp;
+  let distributed = 0;
+  let seen = 0;
+  left.forEach((id, i) => {
+    seen += weights[i]!;
+    const through = Math.round((cap - initialHp) * seen / totalWeight);
+    gains[id] = through - distributed;
+    distributed = through;
+  });
+  let cumulative = 0;
+  return gains.map(gain => (cumulative += gain));
+}
+
 const balancedCurves = new Map<TraitId, [StatKey, number[]][]>();
 /** Preserve each node's reward weight, but pool both arms into shared stats. */
 function traitRewardCurves(trait: TraitId, legacyVigor: boolean, legacy: boolean, legacyRetainNodes: boolean, legacyEnduranceDraw: boolean, balanced: boolean): [StatKey, number[]][] {
@@ -796,6 +817,7 @@ function traitRewardCurves(trait: TraitId, legacyVigor: boolean, legacy: boolean
   if (cached) return cached;
   const newCurves: [StatKey, number[]][] = totals.map(([stat, cap, sources]) => {
     const weights = previous.filter(([key]) => sources.includes(key)).map(([, curve]) => curve);
+    if (trait === 'vigor' && stat === 'maxHp') return [stat, rampedVigorHp(cap, weights[0]!)];
     const sum = (rank: number) => weights.reduce((total, curve) => total + curve[rank]! - curve[0]!, 0);
     return [stat, Array.from({ length: TRAIT_CAP + 1 }, (_, rank) => Math.round(cap * sum(rank) / sum(TRAIT_CAP)))];
   });

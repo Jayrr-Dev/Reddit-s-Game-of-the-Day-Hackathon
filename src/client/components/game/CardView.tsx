@@ -1,3 +1,4 @@
+import { createCombatant } from '../../../shared/game/combatant';
 import { isCardDisabled } from '../../../shared/game/cardAvailability';
 import { CardDisabledIcon } from './CardDisabledIcon';
 import { placeEffectOf } from '../../../shared/game/fieldObjects';
@@ -671,11 +672,24 @@ export const CardView = ({
   const projectile = cardDef.type === 'range' ? cardDef.projectile ?? 'arrow' : undefined;
   const ribbonName = edge ? (edge === 'blunt' ? 'Blunt' : 'Sharp')
     : projectile ? (projectile === 'bolt' ? 'Bolt' : projectile === 'other' ? 'Dart' : 'Arrow') : typeLook.typeName;
-  // The card as printed (no statuses), to colour numbers that changed.
+  // Compare against the same permanent progression, without active combat effects.
+  const baseline = attacker && {
+    ...createCombatant(attacker.hp, attacker.maxHp),
+    ...(attacker.traits && { traits: attacker.traits }),
+    ...(attacker.traitNodes && { traitNodes: attacker.traitNodes }),
+    ...(attacker.skillPicks && { skillPicks: attacker.skillPicks }),
+    ...(attacker.balancedTraitBoard && { balancedTraitBoard: attacker.balancedTraitBoard }),
+    ...(attacker.legacyTraitLayout && { legacyTraitLayout: attacker.legacyTraitLayout }),
+    ...(attacker.legacyEnergyAccuracy && { legacyEnergyAccuracy: attacker.legacyEnergyAccuracy }),
+    ...(attacker.legacyElementalScaling && { legacyElementalScaling: attacker.legacyElementalScaling }),
+    ...(attacker.legacyIceSummonDurability && { legacyIceSummonDurability: attacker.legacyIceSummonDurability }),
+    ...(attacker.legacyIceSummonScaling && { legacyIceSummonScaling: attacker.legacyIceSummonScaling }),
+    ...(attacker.legacyFrostSummons && { legacyFrostSummons: attacker.legacyFrostSummons }),
+  };
   const compactModifiers = cardDef.effects.some(effect => effect.kind === 'strained' && !!effect.turns);
   const protection = cardDef.effects.find(effect => effect.kind === 'protect');
   const rules = cardRuleRows(cardTargetRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, boardBurn), cardDef), groupRulesOf(cardDef));
-  const printedLines = printedRulesFor(cardRuleRows(cardTargetRows(describeCard(cardId), cardDef), groupRulesOf(cardDef)), rules);
+  const printedLines = printedRulesFor(cardRuleRows(cardTargetRows(describeCard(cardId, baseline), cardDef), groupRulesOf(cardDef)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
   const look = SIZE_LOOK[size];
   const glow = glowOf(typeLook.glowVar, isImbueTarget);

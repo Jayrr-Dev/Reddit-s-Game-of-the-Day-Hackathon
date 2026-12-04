@@ -133,6 +133,15 @@ export const isDeep = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
 export const isImmovable = (unit: Pick<HeroUnit, 'heroId' | 'taxiarchStar'> & { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
   isAnchored(unit) || isPinned(unit);
 
+/** Innate resistance reduces each effect once, not each animation step. */
+export const heavyOf = (unit: Pick<HeroUnit, 'heroId'>): number => {
+  const passives = getHero(unit.heroId).passives;
+  return passives?.includes('heavy2') ? 2 : passives?.includes('heavy') ? 1 : 0;
+};
+
+export const forcedDistance = (unit: Pick<HeroUnit, 'heroId'>, amount: number): number =>
+  Math.max(0, amount - heavyOf(unit));
+
 /** True for a hero under Pin: it holds its line like an Anchored hero. */
 export const isPinned = (unit: { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
   (unit.statuses?.pin ?? 0) > 0;
@@ -447,7 +456,7 @@ const marchInFromAfar = (heroes: HeroUnit[]): HeroUnit[] => {
       rowsBehindHome(current) === 0 &&
       canPush(field, current, 1, false)
     )
-      field = pushHero(field, current.uid, 1, false);
+      field = pushHero(field, current.uid, 1, false, true);
   }
   return field;
 };
@@ -461,14 +470,16 @@ const marchInFromAfar = (heroes: HeroUnit[]): HeroUnit[] => {
 export const formUp = (
   units: readonly UnplacedHero[],
   formation: 'march' | 'furthest' = 'march',
-  occupied: readonly HeroUnit[] = []
+  occupied: readonly HeroUnit[] = [],
+  frontSloth = false,
 ): HeroUnit[] => {
   // Replacement waves enter at maximum distance, spilling into nearer rows.
   const entryRows =
     formation === 'furthest' ? activeRows().toReversed() : undefined;
-  const bySizeDesc = [...units].sort((a, b) => cellCountOf(b) - cellCountOf(a));
+  const leads = (unit: UnplacedHero) => frontSloth && unit.heroId === 'sloth';
+  const bySizeDesc = [...units].sort((a, b) => Number(leads(b)) - Number(leads(a)) || cellCountOf(b) - cellCountOf(a));
   const placed = bySizeDesc.reduce<HeroUnit[]>(
-    (field, unit) => [...field, placeHero(field, unit, entryRows)],
+    (field, unit) => [...field, placeHero(field, unit, leads(unit) ? ['front', 'back', 'horizon'] : entryRows)],
     [...occupied]
   );
   const ordered = units.map(
@@ -899,7 +910,8 @@ export const canPush = (
 export function forcedMoveBlockReason(
   heroes: readonly HeroUnit[], unit: HeroUnit, kind: 'pull' | 'push', rows: number,
 ): string | undefined {
-  if (kind === 'pull' ? canPull(heroes, unit) : canPush(heroes, unit, rows)) return undefined;
+  if (forcedDistance(unit, rows) === 0 && !isImmovable(unit)) return 'Heavy ' + heavyOf(unit);
+  if (kind === 'pull' ? canPull(heroes, unit) : canPush(heroes, unit, forcedDistance(unit, rows))) return undefined;
   if (isAnchored(unit)) return 'Anchored';
   if (isPinned(unit)) return 'Pinned';
   if (kind === 'pull' && isAloft(unit)) return 'No room to land';
@@ -994,8 +1006,10 @@ export function retreatHeroToMidline(heroes: HeroUnit[], uid: number): HeroUnit[
 }
 
 /** Pull N: the hero steps up to `rows` rows nearer (stops if blocked). */
-export const pullHero = (heroes: HeroUnit[], uid: number, rows = 1) =>
-  moveRowsUpTo(heroes, uid, -1, rows);
+export const pullHero = (heroes: HeroUnit[], uid: number, rows = 1, alreadyReduced = false) => {
+  const unit = heroes.find(hero => hero.uid === uid);
+  return unit ? moveRowsUpTo(heroes, uid, -1, alreadyReduced ? rows : forcedDistance(unit, rows)) : heroes;
+};
 
 /** Pull the nearest enemies first, freeing space for the ones behind them. */
 export function pullHeroes(heroes: HeroUnit[], targets: ReadonlySet<number>, rows: number): HeroUnit[] {
@@ -1009,10 +1023,13 @@ export const pushHero = (
   heroes: HeroUnit[],
   uid: number,
   rows = 1,
-  useReserve = true
+  useReserve = true,
+  voluntarySetup = false,
 ) => {
+  const unit = heroes.find(hero => hero.uid === uid);
+  if (!unit) return heroes;
   let field = heroes;
-  let remaining = Math.min(rows, lastRowDepth());
+  let remaining = Math.min(voluntarySetup ? rows : forcedDistance(unit, rows), lastRowDepth());
   for (let distance = 1; distance <= remaining; distance++) {
     const moved = moveRows(field, uid, distance, false, useReserve);
     if (moved === field) continue;
@@ -1048,7 +1065,8 @@ export const advanceHeroes = (heroes: HeroUnit[], hold?: ReadonlySet<number>): H
 export const fallBack = (
   heroes: readonly HeroUnit[],
   rows: number,
-  knockbackTargets?: ReadonlySet<number>
+  knockbackTargets?: ReadonlySet<number>,
+  voluntary = false,
 ): HeroUnit[] => {
   let field = [...heroes];
   if (knockbackTargets) {
@@ -1067,7 +1085,8 @@ export const fallBack = (
     for (const unit of farthestFirst) {
       field = isImmovable(unit) || isDeep(unit)
         ? shiftWhole(field, unit.uid, 1)
-        : pushHero(field, unit.uid, 1, false);
+        // Backstep changes the player's distance; it isn't a Knockback on the enemy.
+        : pushHero(field, unit.uid, 1, false, voluntary);
     }
   }
   return field;
@@ -1081,7 +1100,7 @@ const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
   (effect.kind === 'random' && (effect.baseDamage ?? 0) > 0) ||
   (effect.kind === 'pull' && effect.target !== 'all') ||
   (effect.kind === 'push' && effect.target !== 'all') ||
-  ((effect.kind === 'displacement' || effect.kind === 'freeze') && effect.target === 'one') ||
+  (effect.kind === 'displacement' && effect.target === 'one') ||
   ((effect.kind === 'damage' ||
     effect.kind === 'hex' ||
     effect.kind === 'poison' ||

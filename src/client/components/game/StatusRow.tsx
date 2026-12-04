@@ -90,7 +90,7 @@ type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
     shockCharge?: Charge;
     tier?: { kind: TieredStatus; rank: number };
     isDebuff?: boolean;
-    key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger';
+    key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger' | 'taunt' | 'stun';
     title: string;
     description: string;
     boostedNumber?: BoostedNumber | undefined;
@@ -203,7 +203,7 @@ const afflictionChipOf = (id: StatusId, stacks: number, target: Combatant, sourc
       const { damage, boostedNumber } = afflictionDamageLine(source, 3, from => frostShatterDamage(stacks, from));
       const current = target.legacyFrostPenalty ? 'Deal ' + stacks + ' less damage per hit.'
         : 'Take ' + frostDamageReceivedPercent(target) + '% more damage.';
-      return { description: current + '\nLose **1** stack whenever this unit acts.\nKnockback shatters all stacks.\nShatter per Knockback: ' + damage + ' damage.', boostedNumber };
+      return { description: current + '\n' + (isPlayer ? 'Lose **1** stack after each action you take.' : 'Lose **1** stack after your actions or its own.') + '\nKnockback shatters all stacks.\nShatter per Knockback: ' + damage + ' damage.', boostedNumber };
     }
     case 'burn': {
       const { damage, boostedNumber } = incoming(stacks, 1);
@@ -579,6 +579,11 @@ export const EnemyStatuses = ({
   const chips = [
     ...passiveChipsOf(passives),
     ...disruptChipOf(combatant),
+    ...((combatant.stunTurns ?? 0) > 0 ? [{ key: 'stun' as const, ...INTENT_LOOK.stun, isDebuff: true,
+      text: String(combatant.stunTurns), title: `Stun ${combatant.stunTurns}`, description: 'Skips its next turn.' }] : []),
+    ...(combatant.summonTaunt ? [{ key: 'taunt' as const, glyph: 'taunt' as const, toneClass: 'text-hp',
+      text: String(combatant.summonTaunt.turns), title: 'Taunt', isDebuff: true,
+      description: 'Melee attacks target the summon that cast **Taunt**.' }] : []),
     ...statusChipsOf(combatant, splashed, undefined, [], source),
   ];
   return <>

@@ -139,6 +139,7 @@ export type CardTraits = {
   repeatAfterPlay?: CardDef['repeatAfterPlay'];
   targets?: number;
   element?: MagicElement;
+  elementOnHitAmount?: number;
   /** A Melee card's edge: Sharp or Blunt (cosmetic). */
   edge?: MeleeEdge;
   /** A card's own number of uses per fight (default EXHAUST_USES). */
@@ -183,7 +184,7 @@ const card = (
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
@@ -203,6 +204,7 @@ const card = (
   ...(momentumBonus && { momentumBonus }),
   ...(repeatAfterPlay && { repeatAfterPlay }),
   ...(element ? { element } : {}),
+  ...(elementOnHitAmount === undefined ? {} : { elementOnHitAmount }),
   ...(edge ? { edge } : {}),
   ...(projectile ? { projectile } : {}),
   ...(requiredKillsInOneHit ? { requiredKillsInOneHit } : {}),
@@ -224,7 +226,7 @@ const decksetExpansion = createDecksetExpansion(card);
 export const CARDS = {
   penumbra: card('Penumbra', 'movement', 2, 'legendary', [{ kind: 'backStep', rows: 2 }, { kind: 'cloak', amount: 1, untilNextAction: true }], { ...ONE_USE, keywords: ['exhaust', 'unique'], questOnly: true }),
   starhook: card('Starhook', 'magic', 3, 'legendary', [pull(2), hit(32)], { ...ONE_USE, questOnly: true }),
-  hoarfrostFlask: card('Hoarfrost Flask', 'utility', 2, 'legendary', [{ kind: 'freeze', amount: 1, target: 'all' }, guard(30)], { ...ONE_USE, ...ICE, questOnly: true }),
+  hoarfrostFlask: card('Hoarfrost Flask', 'utility', 2, 'legendary', [guard(30)], { ...ONE_USE, ...ICE, questOnly: true }),
   ...EVENT_COMMON_UTILITY_CARDS,
   kilnWitness: card('Kiln Witness', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'kilnWitness' }], { ...ONE_USE, questOnly: true }),
   shadeclutch: card('Hatch Shadeclutch', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'shadeclutch' }], { ...ONE_USE, questOnly: true }),
@@ -445,7 +447,7 @@ export const CARDS = {
     { kind: 'enfeeble', target: 'one', times: 3 },
   ]),
   venomDart: card('Poison Dart', 'range', 1, 'common', [hit(3), poison(4)], { projectile: 'other' }),
-  frostBolt: card('Frost Bolt', 'magic', 0, 'common', [hit(3, 2)], ICE),
+  frostBolt: card('Rime Salvo', 'magic', 1, 'common', [hit(2, 2)], { ...ICE, elementOnHitAmount: 2 }),
   // HEALING SPELLS: reusable Magic heals (unlike the Exhaust potions)
   mend: card('Mend', 'magic', 1, 'common', [{ kind: 'heal', amount: 10, percentMaxHp: true }], HEALING),
   siphonBolt: card(
@@ -589,11 +591,11 @@ export const CARDS = {
   ]),
   reap: card('Reap', 'curse', 1, 'uncommon', [reap(2)]),
   cryobomb: card('Cryobomb', 'magic', 2, 'epic', [{ kind: 'place', count: 1, object: 'cryobomb' }], { ...ICE, trainingOnly: true }),
-  iceBeacon: card('Ice Beacon', 'magic', 2, 'rare', [{ kind: 'place', count: 1, object: 'iceBeacon' }], { ...ICE, trainingOnly: true }),
-  iceWard: card('Ice Ward', 'magic', 1, 'uncommon', [{ kind: 'place', count: 1, object: 'iceWard' }], { ...ICE, trainingOnly: true }),
+  iceBeacon: card('Glacial Monolith', 'magic', 2, 'rare', [{ kind: 'place', count: 1, object: 'iceBeacon' }], { ...ICE, trainingOnly: true }),
+  iceWard: card('Siege Ward', 'magic', 1, 'uncommon', [{ kind: 'place', count: 1, object: 'iceWard' }], { ...ICE, trainingOnly: true }),
   iceBenny: card('Ice Benny', 'magic', 1, 'uncommon', [{ kind: 'place', count: 1, object: 'iceBenny' }], { ...ICE, trainingOnly: true }),
   iceGolem: card('Ice Golem', 'magic', 2, 'epic', [{ kind: 'place', count: 1, object: 'iceGolem' }], { ...ICE, waitTurns: 2, trainingOnly: true }),
-  iceWall: card('Ice Wall', 'magic', 2, 'rare', [{ kind: 'place', count: 3, object: 'iceWall' }], { ...ICE, trainingOnly: true }),
+  iceWall: card('Ice Rampart', 'magic', 2, 'rare', [{ kind: 'place', count: 3, object: 'iceWall' }], { ...ICE, trainingOnly: true }),
   spikeTrap: card('Spike Trap', 'utility', 1, 'uncommon', [{ kind: 'place', count: 1, object: 'spikeTrap' }], { ...ONE_USE, trainingOnly: true }),
   snareTrap: card('Snare Trap', 'utility', 1, 'uncommon', [{ kind: 'place', count: 1, object: 'snareTrap' }], { ...ONE_USE, trainingOnly: true }),
   emberTrap: card('Ember Trap', 'utility', 1, 'rare', [{ kind: 'place', count: 1, object: 'emberTrap' }], { ...ONE_USE, trainingOnly: true }),
@@ -607,8 +609,8 @@ export const CARDS = {
     ...HOLDS,
     ...BLUNT,
   }),
-  coldResolve: card('Cold Resolve', 'defend', 1, 'uncommon', [
-    guard(6),
+  coldResolve: card('Iron Winter', 'defend', 1, 'uncommon', [
+    guard(9),
     draw(2),
   ]),
   weakeningGaze: card('Weakening Gaze', 'curse', 2, 'uncommon', [
@@ -706,12 +708,12 @@ export const CARDS = {
   ),
   emberArrow: card('Ember Arrow', 'range', 0, 'common', [hit(4), burn(2)], FIRE),
   rimeArrow: card('Hit and Run', 'range', 1, 'common', [hit(6), { kind: 'rush', amount: 1 }], { repeatAfterPlay: { name: 'Repeat', count: 1 } }),
-  rimeSlash: card('Rime Slash', 'melee', 2, 'common', [hit(2, 2), knockback(1)], SHARP),
-  iceFlurry: card('Ice Flurry', 'magic', 2, 'uncommon', [hitAll(2, 2)], ICE),
+  rimeSlash: card('Frost Cleaver', 'melee', 2, 'common', [hit(2, 2), knockback(1), { kind: 'frost', amount: 4, target: 'one' }], SHARP),
+  iceFlurry: card('Sleet Barrage', 'magic', 3, 'uncommon', [hitAll(2, 2)], { ...ICE, elementOnHitAmount: 2 }),
   stormArrow: card('Storm Arrow', 'range', 0, 'common', [hit(4), shock(2)], LIGHTNING),
   siphonArrow: card('Siphon Arrow', 'range', 0, 'uncommon', [hit(4), heal(3)], HEALING),
   // Campaign answers have a first region; older issued reward logs keep their original pools.
-  thawingSalve: card('Thawing Salve', 'utility', 0, 'uncommon', [cleanse, guard(5)], ONE_USE),
+  thawingSalve: card('Hardfrost Salve', 'utility', 0, 'uncommon', [cleanse, guard(8)], ONE_USE),
   witherTheRoots: card('Wither the Roots', 'curse', 1, 'uncommon', [hex(1, 'all')]),
   wardbreaker: card('Wardbreaker', 'melee', 2, 'rare', [{ kind: 'dispel', amount: 1, target: 'one' }, hit(18)], { ...SHARP, keywords: ['charge'] }),
   siegeHook: card('Siege Hook', 'range', 2, 'uncommon', [pull(2), hit(8)], { ...PIERCES, pierceCount: 1 }),

@@ -37,7 +37,7 @@ import { foldPerHitAfflictions, getHero, heroWeaponOf, MIKHAEL_FINAL_JUDGMENT, r
 import { APOSTLES_GATE_COUNT, APOSTLES_GATE_VOLLEYS, APOSTLES_SPEARS_PER_VOLLEY, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_SIGIL_COUNT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from './heavenGates.ts';
 import { cardHasKeyword, foldImbuedDamage, guardApplications, imbuedEffects, imbueDamageTrade, imbuedDirectDamage, piercingCountOf } from './imbue.ts';
 import {
-  ELEMENT_ON_HIT,
+  cardElementOnHit,
   BUFF_KEYWORDS,
   ON_OFF_BUFFS,
   OUT_OF_RANGE_HIT_CHANCE,
@@ -69,6 +69,8 @@ import {
   cardHitOn,
   createHeroUnit,
   heroAttackOf,
+  inertiaGuardGain,
+  inertiaShatterDamage,
   heroAttackHitChance,
   hasLongRangePassive,
   isOutOfRangeShot,
@@ -231,7 +233,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
     label: 'Frost',
     description: [
       'Take **1%** more damage per **Frost** stack.',
-      'Loses **1** stack whenever this unit acts.',
+      'Loses **1** stack after your actions or the affected enemy’s actions.',
       '**Knockback** shatters all stacks. Deals **1** damage per Frost stack per point of **Knockback**.',
     ].join('\n'),
   },
@@ -241,7 +243,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   shock: {
     label: 'Shock',
-    description: `Bursts once on the **next attack**\nDeals **${SHOCK_BURST_FACTOR}×** its stacks as damage, then halves\nSets off every other **Shock**, one by one\n-1 stack after each action`,
+    description: `Bursts every **3 hits or Shock applications** in a turn\nDeals **${SHOCK_BURST_FACTOR}×** its stacks as damage, then halves\nSets off every other **Shock**, one by one\n-1 stack after each action`,
   },
   poison: {
     label: 'Poison',
@@ -386,6 +388,9 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
+  heavyHitting: { label: 'Heavy Hitting', description: 'Adds **25%** of current **Guard** to attack damage. Guard expires after attacking.' },
+  heavy: { label: 'Heavy 1', description: 'Moves **1** fewer steps when displaced, pulled, or knocked back.' },
+  heavy2: { label: 'Heavy 2', description: 'Moves **2** fewer steps when displaced, pulled, or knocked back.' },
   divineIntervention: {
     label: 'Divine Intervention',
     description: `The first time his HP falls to **75%**, **50%**, or **25%**, gains **Protection IV** for **${DIVINE_INTERVENTION_TURNS} turns**.`,
@@ -467,8 +472,6 @@ export const describeCardEffect = (
     case 'vex':
     case 'weaken':
       return describeStatusLine(effect, attacker, target);
-    case 'freeze':
-      return 'Freeze ' + effect.amount + (effect.target === 'all' ? ' to all enemies' : '');
     case 'turnAccuracy':
       return 'Accuracy +' + effect.amount + '% this turn';
     case 'removePoison':
@@ -480,7 +483,7 @@ export const describeCardEffect = (
     case 'pin':
       return `Pin ${effect.amount}${areaWord(effect.target)}`;
     case 'cloak':
-      if (effect.untilNextAction) return 'Cloak until your next action or 1 turn';
+      if (effect.untilNextAction) return 'Cloak until action';
       return `${STATUS_INFO.cloak.label} ${effect.amount}`;
     case 'enfeeble':
       return `Enfeeble ${tierNumeral((target?.statuses.enfeeble ?? 0) + (effect.times ?? 1) + (attacker ? scornBonus(attacker, 'enfeeble') : 0))}${areaWord(effect.target)}`;
@@ -522,7 +525,7 @@ export const describeCardEffect = (
     case 'dispel':
       return `Dispel ${effect.amount}${areaWord(effect.target)}`;
     case 'disrupt':
-      return `Disrupt ${effect.amount + (attacker?.legacyCombatSkills ? 0 : disruptBonusOf(attacker?.skillPicks))}${areaWord(effect.target)}` + (effect.drawIfIntent ? `\nDraw ${effect.drawIfIntent} if the target had an active intent.` : '');
+      return `Disrupt ${effect.amount + (attacker?.legacyCombatSkills ? 0 : disruptBonusOf(attacker?.skillPicks))}${areaWord(effect.target)}` + (effect.drawIfIntent ? `\nDraw ${effect.drawIfIntent} if target had Intent` : '');
     case 'protect':
       return `Protection ${tierNumeral(effect.tier ?? (attacker?.statuses.protection ?? 0) + 1)}`;
     case 'buff':
@@ -959,6 +962,8 @@ export function describeDrawRule(line: string): StatusInfo | undefined {
 }
 
 const CARD_USE_INFO = KEYWORD_INFO.exhaust;
+export const STUN_INFO: StatusInfo = { label: 'Stun', description: 'Skips its next **N** turns.' };
+
 const DESTROY_INFO: StatusInfo = { label: 'Destroy', description: 'Permanently leaves your deck for the rest of the run.' };
 
 export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
@@ -981,9 +986,9 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
       ...inCategory('keyword', [
         ...Object.values(KEYWORD_INFO),
         DESTROY_INFO,
+        STUN_INFO,
         DAMAGE_INFO,
         HEAL_INFO,
-        { label: 'Freeze', description: 'Frozen enemies lose their next turn and cannot advance that round.' },
         DRAW_INFO,
         TURN_INFO,
         HIT_INFO,
@@ -1184,7 +1189,7 @@ const isAfflictionKind = (kind: CardEffect['kind']): boolean =>
 
 /** The line for what a card's element lays on each hit, if anything. */
 const elementLines = (cardDef: CardDef, attacker?: Combatant): string[] => {
-  const onHit = cardDef.element ? ELEMENT_ON_HIT[cardDef.element] : null;
+  const onHit = cardElementOnHit(cardDef);
   if (!onHit || hitsPerPlay(cardDef) === 0) return [];
   const { label } = STATUS_INFO[onHit.status];
   return [`${label} ${elementalStacks(onHit.amount + equipmentValue(attacker?.equipment, onHit.status) + (attacker ? scornBonus(attacker, onHit.status) : 0), onHit.status, attacker)}`];
@@ -1365,7 +1370,7 @@ export const describeCard = (
     const hpLine = summonHp === undefined ? [] : [summonHp + ' HP'];
     const uses = cardDef.keywords.includes('exhaust') ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
-    if (placement.object === 'rimeFamiliar') return ['Summon Rime Familiar', ...hpLine, 'Trigger ' + FIELD_OBJECTS.rimeFamiliar.triggerHits,
+    if (placement.object === 'rimeFamiliar') return ['Summon Rimebound Brute', ...hpLine, 'Trigger ' + FIELD_OBJECTS.rimeFamiliar.triggerHits,
       (frostSummonUsesMagic(placement.object, attacker) ? 'Magic Damage ' : 'Damage ') + fieldObjectDamage(placement.object, attacker), 'Frost ' + fieldFrostOnHit(placement.object, attacker), ...uses];
     if (placement.object === 'kilnWitness') return ['Summon Kiln Witness', '24 HP', '8 Guard each turn', 'Lasting 3', ...uses];
     if (placement.object === 'shadeclutch') return ['Summon Shadeclutch', '18 HP', 'Guard 8 on summon', 'Disrupt 1 on its first attack', ...uses];
@@ -1473,6 +1478,7 @@ export type IntentKind =
   | 'pin'
   | 'fatigue'
   | 'scramble'
+  | 'stun'
   | 'cloak'
   | 'guard'
   | 'buff'
@@ -1531,6 +1537,12 @@ const describeHeroEffect = (
   // ALL on the chip, like a card's "Damage ALL": it lands on every hero.
   const allTag = (who: 'self' | 'allies') => (who === 'allies' ? 'ALL ' : '');
   switch (effect.kind) {
+    case 'inertiaGather': {
+      const amount = inertiaGuardGain(unit);
+      return { kind: 'guard', text: String(amount), label: 'Guard' };
+    }
+    case 'inertiaShatter':
+      return { kind: 'attack', text: String(inertiaShatterDamage(unit)), label: 'Shatter' };
     case 'attack': {
       effect = { ...effect, hits: cursedHitCount(effect.hits, unit) };
       const { type, perHit, original } = heroAttackOf(unit, effect, debuffBonus, player?.legacyRangeRules);
@@ -1785,6 +1797,10 @@ export const describeHeroIntent = (
   player?: Combatant,
   fieldObjects?: readonly FieldObject[]
 ): { name: string; moves: MoveIntent[]; intents: Intent[] } => {
+  if ((unit.stunTurns ?? 0) > 0) {
+    const intent: Intent = { kind: 'stun', text: String(unit.stunTurns), label: `Stun ${unit.stunTurns}. Skips its next turn.` };
+    return { name: 'Stunned', moves: [{ name: 'Stunned', isSignature: false, intents: [intent] }], intents: [intent] };
+  }
   const planned = plannedHeroMoves(unit, heroes, fieldObjects);
   const moves =
     planned.length === 0

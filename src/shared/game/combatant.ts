@@ -54,6 +54,7 @@ import type {
   MagicElement,
   RangedProjectile,
   Combatant,
+  CombatState,
   CursePenaltyId,
   HeroUnit,
   StatusId,
@@ -491,7 +492,9 @@ function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {
 }
 
 function settleHpDamage<T extends Combatant>(before: T, after: T, payment = false): T {
-  const resolved = interveneAtHealthGate(before, after);
+  const brokeInertia = !payment && 'inertiaReady' in before && before.inertiaReady &&
+    before.guard > 0 && after.guard === 0 && after.hp > 0;
+  const resolved = interveneAtHealthGate(before, brokeInertia ? { ...after, stunTurns: 1 } : after);
   if (payment || before.sunclayGuardSpent || after.hp >= before.hp || resolved.hp <= 0) return resolved;
   const guard = equipmentValue(resolved.equipment, 'sunclayFirstDamageGuard');
   return guard ? addFixedGuard({ ...resolved, sunclayGuardSpent: true }, guard) : resolved;
@@ -547,13 +550,16 @@ export const takeHit = <T extends Combatant>(
   amount: number,
   type: CardType,
   bypass: boolean | 'penetrate' = false,
-  weapon?: 'blunt' | 'gun'
+  weapon?: 'blunt' | 'gun',
+  source?: Combatant,
 ): T => {
+  const landed = (hit: T): T => target.hp > 0 && (hit.damageTaken > target.damageTaken || hit.guard < target.guard)
+    ? countShockEvent(hit, source) : hit;
   // INVINCIBLE: a stack turns this hit to 0, then goes (even past Piercing).
   if (amount > 0 && target.statuses.invincible > 0)
     return spendInvincible(target);
   // PIERCING: past Protection, Armor and Guard, straight to HP.
-  if (bypass) return loseHp(target, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount);
+  if (bypass) return landed(loseHp(target, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount));
   const afterProtection = protectedAmount(target, amount);
   const reduced = armoredAmount(target, afterProtection, type);
   // ARMOR SOAK: counted so the view can show the armor icon on the hit.
@@ -561,12 +567,12 @@ export const takeHit = <T extends Combatant>(
   const armored = soaked > 0
     ? { ...target, armorSoaked: (target.armorSoaked ?? 0) + soaked }
     : target;
-  if (weapon === 'gun') return loseHp(armored, reduced);
+  if (weapon === 'gun') return landed(loseHp(armored, reduced));
   if (weapon === 'blunt') {
     const absorbed = Math.min(armored.guard, Math.ceil(reduced * 1.5));
-    return loseHp({ ...armored, guard: armored.guard - absorbed }, Math.max(0, reduced - Math.ceil(absorbed / 1.5)));
+    return landed(loseHp({ ...armored, guard: armored.guard - absorbed }, Math.max(0, reduced - Math.ceil(absorbed / 1.5))));
   }
-  return takeDamage(armored, reduced);
+  return landed(takeDamage(armored, reduced));
 };
 
 /** Bleed rounds up, so even one stack contributes one damage. */
@@ -602,8 +608,7 @@ export const bleedOnAttack = <T extends Combatant>(
 
 /**
  * Shock goes off: SHOCK_BURST_FACTOR times its stacks (past Guard),
- * then its stacks halve (rounding down). A landed follow-up attack does this, as does a
- * Smite (a hero's `detonate`) at once. No Shock, nothing happens.
+ * then its stacks halve (rounding down). Smite can still force a burst.
  */
 export const burstShock = <T extends Combatant>(
   target: T,
@@ -624,6 +629,13 @@ export const burstShock = <T extends Combatant>(
     statuses: { ...target.statuses, shock: Math.floor(shock / 2) },
   };
   return loseHp(cleared, damage);
+};
+
+/** An application and a landed damage hit each count once, regardless of the amount. */
+const countShockEvent = <T extends Combatant>(target: T, source?: Combatant): T => {
+  if (target.statuses.shock <= 0) return target;
+  const count = (target.shockHits ?? 0) + 1;
+  return count >= 3 ? burstShock(target, source) : { ...target, shockHits: count };
 };
 
 // --- SHOCK CHAIN ---
@@ -656,7 +668,10 @@ export const shockChain = <T extends Combatant & { uid: number }>(
     return old !== undefined && didShockBurst(old, unit);
   });
   if (!isTriggered) return [];
-  const charged = after.filter((unit) => unit.hp > 0 && unit.statuses.shock > 0 && eligible.has(unit.uid));
+  const charged = after.filter(unit => {
+    const old = before.find(prior => prior.uid === unit.uid);
+    return unit.hp > 0 && unit.statuses.shock > 0 && eligible.has(unit.uid) && (!old || !didShockBurst(old, unit));
+  });
   // Imperative on purpose: each step builds on the side the last burst left.
   const steps: T[][] = [];
   let side: T[] = [...after];
@@ -1041,8 +1056,10 @@ export const addGuard = <T extends Combatant>(target: T, amount: number): T =>
 export const addStatus = <T extends Combatant>(
   target: T,
   status: StatusId,
-  amount: number
-): T => ({
+  amount: number,
+  source?: Combatant,
+): T => {
+  const stacked: T = {
   ...target,
   ...((status === 'instinct' || status === 'empower') && amount > 0
     ? { [`${status}Turns`]: STACKING_BUFF_TURNS + stackedBuffTurnsOf(target.skillPicks) }
@@ -1058,7 +1075,9 @@ export const addStatus = <T extends Combatant>(
             ? Math.max(target.statuses[status] ?? 0, amount)
             : (target.statuses[status] ?? 0) + amount,
   },
-});
+  };
+  return status === 'shock' && amount > 0 && target.hp > 0 ? countShockEvent(stacked, source) : stacked;
+};
 
 /**
  * Guard expires at the start of its owner's turn unless Brace keeps it
@@ -1164,6 +1183,16 @@ export const frostThaw = <T extends Combatant>(target: T): T => {
   if (frost <= 0) return target;
   const left = Math.max(0, frost - 1);
   return { ...target, statuses: { ...target.statuses, frost: left } };
+};
+
+/** Player actions thaw already-frosted units once, after the action resolves. */
+export const thawAfterPlayerAction = (before: CombatState, after: CombatState): CombatState => {
+  const frozen = new Set(before.heroes.filter(unit => unit.statuses.frost > 0).map(unit => unit.uid));
+  return {
+    ...after,
+    player: before.player.statuses.frost > 0 ? frostThaw(after.player) : after.player,
+    heroes: frozen.size ? after.heroes.map(unit => frozen.has(unit.uid) ? frostThaw(unit) : unit) : after.heroes,
+  };
 };
 
 /** After an action, Shock fades by 1 (no damage; Sam, 2026-11-24). */
