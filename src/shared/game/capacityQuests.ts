@@ -7,9 +7,9 @@ import { shrineVisit } from './shrineBlessing.ts';
 import type { RunState } from './run.ts';
 
 const QUEST_COPY = {
-  'wayfarer-cache': ["A Place to Rest","There's a traveler I never saw again. Kept his chest empty all these years. Show me you know what to let go of."],
-  'hollow-lockbox': ["The Empty Compartment","Hear that rattle? There's nothing in the compartment. Hasn't been for years. Something still won't let go."],
-  'vault-of-embers': ["The Last Hearth","I know every ember by name. They won't tell me what's under them. Perhaps they'll talk to you."],
+  'wayfarer-cache': ["A Place to Rest","A traveler left me once, darling. I kept his chest empty all these years. Show me you know what to let go of, and maybe I'll let you stay a while."],
+  'hollow-lockbox': ["The Empty Compartment","Hear that rattle? Nothing in the compartment, sweetheart. Hasn't been for years. Something in there just can't let go. I know the feeling."],
+  'vault-of-embers': ["The Last Hearth","I know every ember by name. They won't tell me what's under them. Perhaps they'll warm up to you. I certainly have."],
   'wayfarer-pack': ["A Pilgrim's Load","A pilgrim left his gear here. Said the road had worn it out. The stitching was fine. It was the pilgrim who'd had enough."],
   'hollow-satchel': ["The Long Road","Every patch on this satchel is a place I've been. Half those places aren't there anymore. Bring me iron that still remembers where it came from."],
   'endless-knapsack': ["More Than It Holds","This thing lands like it weighs nothing. Saw a devil stuff a crown in it once. The crown never hit bottom."],
@@ -20,7 +20,7 @@ const QUEST_COPY = {
 
 export const CAPACITY_QUEST_HOSTS = {
   stash: { name: 'Wick Underwing', region: 'Veiled Wilds', art: 'quest-moth',
-    greeting: '“Nothing you burn is ever really gone. Sometimes it leaves a little room behind.”' },
+    greeting: '“Nothing you burn is ever really gone, gorgeous. Sometimes it leaves a little room behind. Room for two, even.”' },
   backpack: { name: 'Grint Rivetjaw', region: 'Dominion Escarpment', art: 'quest-dwarf',
     greeting: '“Good buckles outlive their owners. If you find one still attached, bring the whole thing.”' },
   carry: { name: 'Archivist Ione', region: 'Astral Highlands', art: 'quest-archive',
