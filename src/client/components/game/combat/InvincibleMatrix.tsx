@@ -45,8 +45,8 @@ export function InvincibleMatrix({ stacks }: { stacks: number }) {
     <div className="invincible-matrix" data-shatter={isShattering || undefined} aria-hidden="true"
       onAnimationEnd={event => { if (isShattering && event.target === event.currentTarget) finish(); }}>
       <HexLattice />
-      {/* Keyed on each spent stack so the flash replays per blocked attack. */}
-      {flashes > 0 && !isShattering && <div key={flashes} className="invincible-matrix-flash"><HexLattice /></div>}
+      {/* Keyed on each spent stack so a fresh cluster lights up per blocked attack. */}
+      {flashes > 0 && !isShattering && <HexCluster key={flashes} seed={flashes} />}
       {isShattering && <MatrixShards />}
     </div>
   );
@@ -63,6 +63,56 @@ const HexLattice = () => (
     <rect width="100%" height="100%" fill="url(#invincible-hex)" />
   </svg>
 );
+
+// --- BLOCK CLUSTER ---
+/** The lattice tile (matches the pattern below): hexes of radius 32 on a 56 x 97 grid, scaled 1.1. */
+const TILE_W = 56;
+const TILE_H = 97;
+const HEX_RADIUS = 32;
+const LATTICE_SCALE = 1.1;
+/** Cells within this distance of the cluster's centre can light, and some of them randomly don't. */
+const CLUSTER_REACH = 150;
+const CLUSTER_KEEP_CHANCE = .7;
+
+type HexCell = { x: number; y: number; ring: number };
+
+/** Every lattice hex centre on screen: the drawn hexes, plus the hex-shaped gaps between them. */
+const latticeCells = (width: number, height: number): { x: number; y: number }[] => {
+  const cells: { x: number; y: number }[] = [];
+  for (let col = 0; col * TILE_W * LATTICE_SCALE < width + TILE_W; col++) {
+    for (let row = 0; row * TILE_H * LATTICE_SCALE < height + TILE_H; row++) {
+      cells.push({ x: TILE_W / 2 + col * TILE_W, y: HEX_RADIUS + row * TILE_H });
+      cells.push({ x: col * TILE_W, y: HEX_RADIUS + TILE_H / 2 + row * TILE_H });
+    }
+  }
+  return cells;
+};
+
+/** A random patch of neighbouring hexes, ringed out from one centre cell. */
+const clusterCells = (seed: number): HexCell[] => {
+  const cells = latticeCells(window.innerWidth, window.innerHeight);
+  const centre = cells[Math.floor(seeded(seed, 11) * cells.length)] ?? { x: 0, y: 0 };
+  return cells.flatMap((cell, index) => {
+    const distance = Math.hypot(cell.x - centre.x, cell.y - centre.y);
+    const isKept = distance === 0 || (distance < CLUSTER_REACH && seeded(seed * 131 + index, 12) < CLUSTER_KEEP_CHANCE);
+    return isKept ? [{ ...cell, ring: distance / CLUSTER_REACH }] : [];
+  });
+};
+
+/** The hexes a blocked attack lights: they flare, hold their glow a while, then fade back into the lattice. */
+const HexCluster = ({ seed }: { seed: number }) => {
+  const [cells] = useState(() => clusterCells(seed));
+  const hex = (cell: HexCell) => [0, 1, 2, 3, 4, 5]
+    .map(side => { const angle = Math.PI / 3 * side - Math.PI / 2; return (cell.x + HEX_RADIUS * Math.cos(angle)) + ',' + (cell.y + HEX_RADIUS * Math.sin(angle)); })
+    .join(' ');
+  return (
+    <svg className="invincible-matrix-cluster" width="100%" height="100%">
+      <g transform={`scale(${LATTICE_SCALE})`}>
+        {cells.map(cell => <polygon key={cell.x + ':' + cell.y} points={hex(cell)} style={{ animationDelay: cell.ring * 160 + 'ms' }} />)}
+      </g>
+    </svg>
+  );
+};
 
 /** Hex shards bursting outward from random spots, each on its own path. */
 const MatrixShards = () => <>
