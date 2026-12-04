@@ -524,7 +524,7 @@ export function BattlefieldObjects({
         const isOpen = placementSlots.includes(slot);
         const picked = pickedSlots.indexOf(slot) + 1;
         const blasts = active.filter(event => event.slot === slot);
-        const hitPops = activeHits.filter(event => event.slot === slot && !event.noTrigger);
+        const hitPops = activeHits.filter(event => event.slot === slot && (!event.noTrigger || !!event.hpDamage));
         const melt = explosions.some(event => event.kind === 'iceWall' && event.slot === slot);
         const cryoPriming = cryobombsPriming.some(event => event.slot === slot);
         if (!isOpen && !picked && !blasts.length && !hitPops.length && !melt && !cryoPriming) return null;
@@ -559,7 +559,7 @@ export function BattlefieldObjects({
               <Glyph name="shield" className="size-[.9em]" />+{event.guardGranted} Guard
             </span>)}
             {hitPops.map(event => <span key={event.id} className="field-hit-pop" data-field-hit={event.id}
-              aria-label="Trigger minus one"><Glyph name="hourglass" className="size-[.9em]" />−1</span>)}
+              data-field-hp-hit={event.hpDamage} aria-label={event.hpDamage ? event.hpDamage + ' HP damage' : 'Trigger minus one'}>{event.hpDamage ? '-' + event.hpDamage : <><Glyph name="hourglass" className="size-[.9em]" />-1</>}</span>)}
           </div>
         );
       })}

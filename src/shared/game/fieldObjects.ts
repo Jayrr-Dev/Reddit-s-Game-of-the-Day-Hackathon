@@ -18,7 +18,7 @@ export type TrapFx = 'spikes' | 'fire' | 'snare';
 export type StorySummonArt = 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound';
 export type FieldExplosion = { summon?: StorySummonArt; uid: number; slot: number; targets?: readonly number[]; kind?: 'matchbox' | 'iceWall' | 'iceGolem' | 'iceGolemDeath' | 'iceBeacon' | 'iceWard' | 'iceWardPulse' | 'cryobomb' | 'trap'; turn?: number; mini?: true; guardGranted?: number; triggerLeft?: number; trapFx?: TrapFx; bombKind?: PlacedBombId };
 export type FieldImpact = { kind: 'card'; cardId: CardId } | { kind: 'enemy'; type: HeroAttackType; edge?: MeleeEdge | undefined; shooterUid?: number; intercepted?: true } | { kind: 'knockback' } | { kind: 'turnEnd' };
-export type FieldHit = { id: number; uid: number; slot: number; impact?: FieldImpact; noTrigger?: true };
+export type FieldHit = { id: number; uid: number; slot: number; impact?: FieldImpact; noTrigger?: true; hpDamage?: number };
 const FIELD_HIT_HISTORY_LIMIT = 24;
 const isHpSummon = (kind: FieldObject['kind']): kind is 'sedgeSaint' | 'kilnWitness' => kind === 'sedgeSaint' || kind === 'kilnWitness' || kind === 'shadeclutch';
 
@@ -166,7 +166,8 @@ export const placeEffectOf = (card: CardDef) =>
 
 /** Check both halves of the tile and the unit's displayed footprint. */
 export function openFieldSlots(state: CombatState, includeTraps = true) {
-  const displayed = state.heroes.map(hero => ({ ...hero, col: drawColumnOf(hero, state.heroes) }));
+  const formation = [...state.heroes, ...fieldUnitAnchors(state, false)];
+  const displayed = state.heroes.map(hero => ({ ...hero, col: drawColumnOf(hero, formation) }));
   return FIELD_SLOTS.filter(({ id, row, col }) => activeRows().includes(row) &&
     !state.fieldObjects?.some(object => object.slot === id && (includeTraps || !isTrap(object.kind))) &&
     [state.heroes, displayed].every(field => seatColumns(col).every(half => isCellOpen(field, { row, col: half }))))
@@ -334,14 +335,15 @@ export function blockingFieldObject(unit: HeroUnit, objects: readonly FieldObjec
   });
 }
 
-/** A golem taunts grounded attackers in the lane one row behind it. */
-export function tauntingFrostSummon(unit: HeroUnit, objects: readonly FieldObject[]): FieldObject | undefined {
+/** A creature summon draws melee attacks from the lane one row behind it. */
+export function tauntingSummon(unit: HeroUnit, objects: readonly FieldObject[]): FieldObject | undefined {
   if (unit.inReserve || isAloft(unit)) return;
   const row = rowShifted(unit.row, -1);
   if (!row) return;
   const route = cellsOf({ ...unit, row }).filter(cell => cell.row === row);
   return objects.find(object => {
-    if (object.hp === undefined || object.hp <= 0 || !isFrostSummon(object.kind)) return false;
+    if (!(isIceGolem(object.kind) || isHpSummon(object.kind) || isChapelSentinel(object.kind)) ||
+        (object.hp ?? object.hitsRemaining) <= 0) return false;
     const tile = fieldSlotOf(object.slot);
     return tile?.row === row && route.some(cell => seatColumns(tile.col).includes(cell.col));
   });
@@ -396,17 +398,20 @@ export function hitFieldObject(state: CombatState, uid: number, impact?: FieldIm
   const object = objects.find(item => item.uid === uid);
   if (!object || (isTrap(object.kind) && impact?.kind !== 'card')) return state;
   if (isHpSummon(object.kind) && hpDamage <= 0) return state;
+  const hpBefore = object.hp;
+  const isHpHit = hpBefore !== undefined && impact?.kind !== 'turnEnd';
+  const hpLost = hpBefore === undefined ? 0 : Math.min(hpBefore, Math.max(0, Math.ceil(hpDamage) - (object.guard ?? 0)));
   const hits = state.fieldHits ?? [];
   const id = (hits.at(-1)?.id ?? 0) + 1;
   const recorded: CombatState = { ...state,
-    fieldHits: [...hits.slice(1 - FIELD_HIT_HISTORY_LIMIT), { id, uid: object.uid, slot: object.slot, ...(impact && { impact }), ...(isTrap(object.kind) && { noTrigger: true }) }],
+    fieldHits: [...hits.slice(1 - FIELD_HIT_HISTORY_LIMIT), { id, uid: object.uid, slot: object.slot, ...(impact && { impact }), ...((isTrap(object.kind) || isHpHit) && { noTrigger: true }), ...(isHpHit && hpLost > 0 && { hpDamage: hpLost }) }],
   };
   if (isTrap(object.kind)) return recorded;
   if (object.hp !== undefined && impact?.kind !== 'turnEnd') {
     if (hpDamage <= 0) return recorded;
     const damage = Math.ceil(hpDamage);
     const guard = object.guard ?? 0;
-    const hp = object.hp - Math.max(0, damage - guard);
+    const hp = object.hp - hpLost;
     if (hp <= 0) return detonateFieldObject(recorded, object);
     return { ...recorded, fieldObjects: objects.map(item => item === object
       ? { ...item, hp, ...(guard > 0 && { guard: Math.max(0, guard - damage) }) } : item) };

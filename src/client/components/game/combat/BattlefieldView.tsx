@@ -12,7 +12,7 @@ import { TaxiarchTactics } from './TaxiarchTactics';
 
 import { BOSS_ENTRANCE_MS, BOSS_LANDING_MS, bossEntranceOf } from '../../../content/bossEntrances';
 import { bossIntroOf } from '../../../content/bossIntros';
-import { memo, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { activeRows, drawColumnOf, rowDepth, sizeOf } from '../../../../shared/game/battlefield';
 import { BATTLEFIELD_COLUMNS } from '../../../../shared/game/rules';
 import type { Combatant, HeroRow, HeroUnit } from '../../../../shared/game/types';
@@ -35,7 +35,7 @@ import { DENSE_FIRE_TARGETS } from '../../../lib/effectScale';
 import { useBarrelRelief } from '../../../hooks/useBarrelRelief';
 import { HeroOnField } from './HeroOnField';
 import { BattlefieldObjects, CryobombGround, TrapBurstLayer } from './BattlefieldObjects';
-import type { FieldExplosion, FieldHit, FieldObject } from '../../../../shared/game/fieldObjects';
+import { fieldUnitAnchors, type FieldExplosion, type FieldHit, type FieldObject } from '../../../../shared/game/fieldObjects';
 import { RaptureWhiteout } from './MikhaelJudgment';
 import { FrostShatters } from './FrostShatters';
 
@@ -220,6 +220,8 @@ export const BattlefieldView = memo(function BattlefieldView({
   const entrance = bossEntrance.entering && bossEntranceOf(bossEntrance.entering.heroId);
   const skipClass = bossEntrance.isSkipped ? 'boss-entrance-skipped' : '';
   const cervielDark = heroes.some(unit => unit.phase === 2 && unit.hp > 0);
+  const formation = useMemo(() => fieldObjects?.some(object => object.kind !== 'explodingBarrel')
+    ? [...heroes, ...fieldUnitAnchors({ fieldObjects }, false)] : heroes, [heroes, fieldObjects]);
   const focused = heroes.find((unit) => unit.uid === focusUid);
   const taxiarch = heroes.find(unit => unit.taxiarch);
 
@@ -229,7 +231,7 @@ export const BattlefieldView = memo(function BattlefieldView({
       data-arena-ground-plane={bossArena?.groundPlane}
       className={`parallax-stage relative min-h-0 flex-1 overflow-hidden ${skipClass}`}
       {...{ [FIELD_ATTR]: true }}
-      style={cssVars({ '--cam': cameraFor(focused, heroes), '--travel-rows': travelRows, '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
+      style={cssVars({ '--cam': cameraFor(focused, formation), '--travel-rows': travelRows, '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
     >
       <div ref={waveCamera} className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: '50% var(--horizon)' }}>
@@ -269,7 +271,7 @@ export const BattlefieldView = memo(function BattlefieldView({
               action={isDying ? null : acting.get(unit.uid) ?? null}
               lastHitId={isDying ? null : lastHitIds.get(unit.uid) ?? null}
               burnHitId={burnHitIds.get(unit.uid) ?? null}
-              field={heroes} onTap={tapHero} onHover={setHoveredUid} />
+              field={heroes} formation={formation} onTap={tapHero} onHover={setHoveredUid} />
           </RowLayer>
         ))}
       </div>

@@ -138,7 +138,7 @@ import {
 } from './combatant.ts';
 import { faultlineCrown, STORY_CURIO_RELICS } from './storyCurioRelics.ts';
 import { applyUnnamedRingPoison } from './unnamedRing.ts';
-import { FIELD_OBJECTS, activateGolemIntercept, activeGolemInterceptor, canActivateGolemIntercept, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldObjectInShotPath, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingFrostSummon, type FieldObject } from './fieldObjects.ts';
+import { FIELD_OBJECTS, activateGolemIntercept, activeGolemInterceptor, canActivateGolemIntercept, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldObjectInShotPath, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingSummon, type FieldObject } from './fieldObjects.ts';
 import { retaliationOnHit } from './retaliation.ts';
 import type { CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { orderCurioOpeningDraw } from './storyCurioDrawOrder.ts';
@@ -533,7 +533,7 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     return { move: { name: 'Reload', effects: [] }, index: unit.moveIndex - 1 };
   }
   const normal = plannedHeroMoveInFormation(unit, heroes);
-  const taunt = tauntingFrostSummon(unit, objects);
+  const taunt = tauntingSummon(unit, objects);
   if (taunt && !normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type !== 'melee')) {
     const close = normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee')
       ? normal : plannedHeroMoveInFormation({ ...unit, row: 'front' }, heroes);
@@ -3434,10 +3434,11 @@ const reviveFallen = (state: CombatState): CombatState => {
   let heroes = state.heroes;
   let nextUid = state.nextUid;
   const stillFallen: HeroUnit[] = [];
+  const anchors = fieldUnitAnchors(state);
   for (const ghost of state.fallen) {
     if (ghost.onceSummoned || ghost.phase === 2) { stillFallen.push(ghost); continue; }
     const isFull = cellCountOf(ghost) > freeHeroCells(heroes);
-    if (isFull || !cellsOf(ghost).every((cell) => isCellOpen(heroes, cell))) {
+    if (isFull || !cellsOf(ghost).every((cell) => isCellOpen(heroes, cell) && isCellOpen(anchors, cell))) {
       stillFallen.push(ghost);
       continue;
     }

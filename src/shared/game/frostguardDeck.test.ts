@@ -1,11 +1,12 @@
+import { advanceHeroes, cellsOf, drawColumnOf, isCellOpen } from './battlefield.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cardsOfRarity, getCard, type CardId } from './cards.ts';
-import { canPlayCard, plannedInterceptUid, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
+import { canPlayCard, heroAttackOf, plannedInterceptUid, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
 import { describeCard } from './describe.ts';
 import { isRunAction } from './run.ts';
-import { activateGolemIntercept, activeGolemInterceptor, attackWithFieldGolems, FIELD_SLOTS, fieldObjectDamage, fieldFrostOnHit, frostSummonMaxHp, hitFieldObject, openPlacementSlots, repairFieldSummon, tickFieldTriggers } from './fieldObjects.ts';
+import { activateGolemIntercept, activeGolemInterceptor, attackWithFieldGolems, fieldUnitAnchors, moveAroundFieldObjects, FIELD_SLOTS, fieldObjectDamage, fieldFrostOnHit, frostSummonMaxHp, hitFieldObject, openPlacementSlots, repairFieldSummon, tickFieldTriggers } from './fieldObjects.ts';
 import type { CombatState } from './types.ts';
 
 const fight = (card: CardId, frost = 0): CombatState => {
@@ -108,7 +109,11 @@ void test('a golem taunts a melee enemy directly behind it, not another lane or 
   const attack = endTurnSteps(state).find(step => step.actorUid === squire.uid && step.move?.name === 'Attack Ice Benny');
   assert.ok(attack);
   assert.equal(attack.state.player.hp, initial.player.hp);
-  assert.ok((attack.state.fieldObjects?.[0]?.hp ?? 0) < 16);
+  const damage = attack.move?.effects.reduce((total, effect) => effect.kind === 'attack'
+    ? total + heroAttackOf(squire, effect).perHit * effect.hits : total, 0);
+  assert.ok(damage && damage > 1);
+  assert.equal(attack.state.fieldObjects?.[0]?.hp, 16 - damage);
+  assert.equal(attack.state.fieldHits?.filter(hit => hit.uid === object.uid).reduce((total, hit) => total + (hit.hpDamage ?? 0), 0), damage);
   assert.equal(plannedHeroMove({ ...squire, col: -.5 }, state.heroes, state.fieldObjects)?.fieldTargetUid, undefined);
   const archer = { ...squire, heroId: 'archer' as const };
   assert.equal(plannedHeroMove(archer, [archer], state.fieldObjects)?.fieldTargetUid, undefined);
@@ -213,5 +218,21 @@ void test('Intercept does not cast or redirect Ranged or Magic from another lane
       assert.ok(!finished.fieldHits?.some(hit => hit.uid === object.uid && hit.impact?.kind === 'enemy'));
       assert.equal(finished.fieldObjects?.[0]?.hp, 60);
     }
+  }
+});
+
+void test('grounded enemies and the renderer respect every creature summon tile', () => {
+  const initial = fight('iceBenny');
+  const squire = { ...initial.heroes[0]!, row: 'back' as const, col: 1 };
+  for (const kind of ['iceGolem', 'iceBenny', 'rimeFamiliar', 'sedgeSaint', 'shadeclutch', 'kilnWitness', 'brambleFamiliar', 'lanternWhelp', 'cinderHound', 'chapelSentinel'] as const) {
+    const object = { uid: initial.nextUid, slot: 2, kind, hp: 24, maxHp: 24, hitsRemaining: 3 };
+    const state = { ...initial, heroes: [squire], fieldObjects: [object] };
+    assert.equal(plannedHeroMove(squire, state.heroes, state.fieldObjects)?.fieldTargetUid, object.uid, kind);
+    const moved = moveAroundFieldObjects(state, field => advanceHeroes(field));
+    const anchors = fieldUnitAnchors(state, false);
+    assert.equal(moved[0]?.row, 'front');
+    assert.notEqual(moved[0]?.col, 1, kind);
+    const drawn = { ...moved[0]!, col: drawColumnOf(moved[0]!, [...moved, ...anchors]) };
+    assert.ok(cellsOf(drawn).every(cell => isCellOpen(anchors, cell)), kind);
   }
 });

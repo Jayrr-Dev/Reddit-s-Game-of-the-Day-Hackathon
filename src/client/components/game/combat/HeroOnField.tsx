@@ -99,6 +99,7 @@ export type HeroOnFieldProps = {
   beforeDeath?: boolean;
   /** Every hero on the field (what this one plans depends on them). */
   field: readonly HeroUnit[];
+  formation: readonly HeroUnit[];
   fieldObjects?: readonly FieldObject[] | undefined;
   onTap: (uid: number) => void;
   onHover: (uid: number | null) => void;
@@ -570,6 +571,7 @@ export const HeroOnField = memo(function HeroOnField({
   beforeDeath = false,
   compactBurn,
   field,
+  formation,
   fieldObjects,
   onTap,
   onHover,
@@ -589,13 +591,13 @@ export const HeroOnField = memo(function HeroOnField({
       onClick={() => onTap(unit.uid)} onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(unit.uid); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') onHover(null); }}
       {...{ [HERO_UID_ATTR]: unit.uid, [HERO_ROW_ATTR]: unit.row }}
-      className={`taxiarch-star pointer-events-auto absolute grid place-items-center ${AIM_CLASS[aim]}`} style={boxStyle(unit, field)}>
+      className={`taxiarch-star pointer-events-auto absolute grid place-items-center ${AIM_CLASS[aim]}`} style={boxStyle(unit, formation)}>
       <span aria-hidden="true" className="taxiarch-star-orb" />
     </button>
   );
   if (isDying || (unit.hp <= 0 && !beforeDeath)) {
-    if (unit.secretRetreat) return <ReturningSin unit={unit} field={field} />;
-    return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} compactBurn={compactBurn} />;
+    if (unit.secretRetreat) return <ReturningSin unit={unit} field={formation} />;
+    return isBoss(unit) ? <BossDeath unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} />;
   }
   const hero = getHero(unit.heroId);
   const entrance = entering ? bossIntroOf(unit.heroId) : null;
@@ -604,7 +606,7 @@ export const HeroOnField = memo(function HeroOnField({
   const isOutlined = isFocused && field.length > 1;
   const bodyStyle = bodyStyleOf(unit, size);
   const isMikhael = unit.heroId === 'archangelMikhael';
-  const slot = boxStyle(unit, field);
+  const slot = boxStyle(unit, formation);
   const { feet } = rowPerspective(unit.row);
   const secondPhase = unit.phase === 2 && hero.secondPhase?.visual === 'cervielBladeVolley';
   const mood = moodOf({
