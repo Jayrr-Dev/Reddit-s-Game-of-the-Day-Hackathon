@@ -138,7 +138,7 @@ import {
 } from './combatant.ts';
 import { faultlineCrown, STORY_CURIO_RELICS } from './storyCurioRelics.ts';
 import { applyUnnamedRingPoison } from './unnamedRing.ts';
-import { FIELD_OBJECTS, activateGolemIntercept, activeGolemInterceptor, canActivateGolemIntercept, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingFrostSummon, type FieldObject } from './fieldObjects.ts';
+import { FIELD_OBJECTS, activateGolemIntercept, activeGolemInterceptor, canActivateGolemIntercept, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldObjectInShotPath, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, interceptingFieldObject, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingFrostSummon, type FieldObject } from './fieldObjects.ts';
 import { retaliationOnHit } from './retaliation.ts';
 import type { CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { orderCurioOpeningDraw } from './storyCurioDrawOrder.ts';
@@ -3778,11 +3778,11 @@ const heroShoots = (
       ? rollShot(current, shotChance)
       : [true, current];
     const wall = lands && perHit > 0 && !isBurn && (type === 'range' || type === 'magic')
-      ? activeGolemInterceptor(rolled) ?? (type === 'range' ? interceptingFieldObject(rolled, actor) : undefined)
+      ? activeGolemInterceptor(rolled, actor) ?? (type === 'range' ? interceptingFieldObject(rolled, actor) : undefined)
       : undefined;
     if (wall) {
       attackBlock.interceptedUid = wall.uid;
-      current = hitFieldObject(rolled, wall.uid, { kind: 'enemy', type, shooterUid: actor.uid }, perHit);
+      current = hitFieldObject(rolled, wall.uid, { kind: 'enemy', type, shooterUid: actor.uid, ...(wall.interceptActive && { intercepted: true }) }, perHit);
       recordPulse?.(current);
       continue;
     }
@@ -4386,18 +4386,19 @@ const prepareSummonTurn = (state: CombatState) => {
   };
   const canAct = !isDefeated(closed.player);
   const moved = canAct ? advanceFieldGolems(closed) : closed;
-  const readyInterceptor = canAct && !state.waveArrival && !moved.player.legacyIceSummonDurability &&
-    !activeGolemInterceptor(moved) ? moved.fieldObjects?.find(canActivateGolemIntercept) : undefined;
-  const hasBowThreat = readyInterceptor && moved.heroes.some(hero => {
+  const candidates = canAct && !state.waveArrival && !moved.player.legacyIceSummonDurability && !activeGolemInterceptor(moved)
+    ? moved.fieldObjects?.filter(canActivateGolemIntercept) : undefined;
+  const bowThreats = candidates?.length ? moved.heroes.filter(hero => {
     if (hero.inReserve || isDefeated(hero)) return false;
     const weapon = getHero(hero.heroId).weapon;
     if (weapon !== 'bow' && weapon !== 'longbow') return false;
     const planned = plannedHeroMove(hero, moved.heroes, moved.fieldObjects);
     return planned?.fieldTargetUid === undefined && !interceptingFieldObject(moved, hero) &&
       !!planned?.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'range');
-  });
+  }) : [];
+  const readyInterceptor = candidates?.find(object => bowThreats.some(hero => fieldObjectInShotPath(object, hero)));
   // A separate seeded roll avoids changing subsequent shot and damage rolls.
-  const caster = hasBowThreat && readyInterceptor &&
+  const caster = readyInterceptor &&
     nextFloat(hashSeed(`${moved.rng}:${moved.turn}:${readyInterceptor.uid}:intercept`))[0] < 0.5
       ? readyInterceptor : undefined;
   return { closed, canAct, moved, caster };

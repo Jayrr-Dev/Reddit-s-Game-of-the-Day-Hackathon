@@ -14,7 +14,7 @@ import { HERO_ROW_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { Combatant, HeroRow } from '../../../../shared/game/types';
 import { useEffect, useId, useRef, useState } from 'react';
 import { elementalStacks } from '../../../../shared/game/combatant';
-import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, fieldSlotOf, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
+import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, fieldSlotOf, isFrostSummon, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
 import iceBeaconImage from '../../../assets/table/ice-beacon.svg';
 import iceWardImage from '../../../assets/table/ice-ward.svg';
 import iceWallImage from '../../../assets/table/ice-wall.svg';
@@ -355,14 +355,35 @@ function GolemSummon() {
 }
 
 /** A defeated golem collapses and sheds its ice at the exact tile it occupied. */
-function GolemDeath({ mini, summon }: { mini?: true | undefined; summon?: FieldExplosion['summon'] }) {
-  return <span className="field-golem-death" data-mini-golem={mini} data-golem-death="" aria-hidden="true">
+function GolemDeath({ mini, summon, hit }: { mini?: true | undefined; summon?: FieldExplosion['summon']; hit?: FieldHit | undefined }) {
+  const spriteTint = useGolemHitTint(summon ? undefined : hit);
+  return <span className="field-golem-death" ref={spriteTint} data-mini-golem={mini} data-golem-death="" aria-hidden="true">
     {summon ? <img src={eventSummonImage(summon)} alt="" /> : mini ? <IceBennyFigure phase="idle" /> : <IceGolemFigure phase="idle" />}<i /><i /><i /><i /><b />
   </span>;
 }
 
+function useGolemHitTint(hit?: FieldHit) {
+  const sprite = useRef<HTMLSpanElement>(null);
+  const hitId = hit?.id;
+  const intercepted = hit?.impact?.kind === 'enemy' && hit.impact.intercepted;
+  useEffect(() => {
+    if (hitId === undefined) return;
+    const figure = sprite.current?.querySelector('.ice-golem-figure');
+    if (!figure) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const color = intercepted ? 'brightness(0) invert(1)' : 'sepia(.78) saturate(4) hue-rotate(-58deg) brightness(1.08)';
+    const animation = figure.animate([
+      { filter: color, offset: 0 }, { filter: color, offset: .18 },
+      { filter: 'none', offset: 1 },
+    ], { duration: reduced ? 115 : 175, easing: 'ease-out' });
+    return () => animation.cancel();
+  }, [hitId, intercepted]);
+  return sprite;
+}
+
 /** Inspect the allied field unit; the same shield component displays its hit points. */
-function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, plansIntercept, onTap, onDetonate, player }: { castingIntercept?: boolean | undefined; plansIntercept?: boolean | undefined; onDetonate?: (() => void) | undefined; player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
+function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, plansIntercept, hit, onTap, onDetonate, player }: { hit?: FieldHit | undefined; castingIntercept?: boolean | undefined; plansIntercept?: boolean | undefined; onDetonate?: (() => void) | undefined; player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
+  const spriteTint = useGolemHitTint(hit);
   const { name, onDeath } = FIELD_OBJECTS[object.kind];
   const triggerHits = summonTriggerCapacity(object);
   const hasSeparateHp = object.hp !== undefined;
@@ -405,7 +426,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
   return <div className="field-barrel" data-field-unit={object.uid} data-field-object-kind={object.kind}>
     <div className="field-barrel-intent">
       {plansIntercept ? <Chip shape="plain" glyph="shield" text="" toneClass="text-white" fill="#fff"
-        info={{ title: 'Intercept', description: 'Will intercept Magic and Ranged hits until your next turn.' }} /> :
+        info={{ title: 'Intercept', description: 'Will intercept Magic and Ranged hits in its lane until your next turn.' }} /> :
       <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall || isKilnWitness ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : isKilnWitness ? String(object.guard ?? 0) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isWall ? 'text-white' : isIce ? 'text-ice' : 'text-hp'} fill={isWall ? '#fff' : isIce ? '#ace8ff' : '#f08080'}
         info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isKilnWitness ? 'Guard' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />}
@@ -413,7 +434,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}
       aria-label={`${name}, ${hasSeparateHp ? object.hp + ' of ' + object.maxHp + ' HP, ' + object.hitsRemaining + ' Trigger' : object.hitsRemaining + ' of ' + triggerHits + (isMatchbox ? ' Trigger' : ' HP')}, allied unit`}>
-      {isGolem && !summonArt ? <span className="field-golem-enter"><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
+      {isGolem && !summonArt ? <span className="field-golem-enter" ref={spriteTint}><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
         : <img src={art} alt="" draggable={false} data-hero-visual-box="" />}
     </button>
     {object.interceptActive && <span className="field-intercept-bubble" aria-hidden="true" />}
@@ -424,7 +445,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
       {object.interceptActive && <span className="enemy-status-grid field-summon-status" data-effect-side="buffs">
         <EnemyStatusTile chip={{ key: 'intercept', glyph: 'shield', toneClass: 'text-white',
           text: '1', title: 'Intercept',
-          description: 'Intercepts Magic and Ranged hits until your next turn.' }} />
+          description: 'Intercepts Magic and Ranged hits in its lane until your next turn.' }} />
       </span>}
       {hasSeparateHp && <span className="enemy-status-grid field-summon-status" data-effect-side="debuffs">
         <EnemyStatusTile chip={{ key: 'summonTrigger', glyph: 'hourglass', toneClass: 'text-ice',
@@ -489,12 +510,14 @@ export function BattlefieldObjects({
           <TrapMarker player={player} object={object} row={tile.row} aim={aimOf(object.uid)} onTarget={() => onTapUnit(object.uid)}
             onDisarm={onDisarmTrap && (() => onDisarmTrap(object.uid))} />
         </div>;
+        const hit = isFrostSummon(object.kind) ? activeHits.findLast(event => event.uid === object.uid &&
+          (event.impact?.kind === 'enemy' || event.impact?.kind === 'card')) : undefined;
         const swing = isIceGolem(object.kind) ? active.findLast(event => event.kind === 'iceGolem' && event.uid === object.uid) : undefined;
         return <div key={object.uid} className="field-object-lane field-object-moving"
           data-object-row={tile.row} style={{ ...tilePoint(tile.row, tile.col),
             ...(isIceGolem(object.kind) && cssVars({ '--field-step-ms': GOLEM_STEP_MS, '--golem-windup-ms': GOLEM_WINDUP_MS })) }}>
           {isIceGolem(object.kind) ? (eventSummonArt(object.kind) ? <SummonSeal warm /> : <GolemSummon />) : <SummonSeal warm={object.kind === 'explodingBarrel' || object.kind === 'matchbox' || (!!placedBombOf(object.kind) && object.kind !== 'rimeGlobe')} />}
-          <PlacedUnit castingIntercept={fieldCastUid === object.uid} plansIntercept={interceptIntentUid === object.uid} onDetonate={onDisarmTrap && equipmentValue(player?.equipment, 'detonate') && !player?.equipmentDetonated && (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox') ? () => onDisarmTrap(object.uid) : undefined} player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
+          <PlacedUnit hit={hit} castingIntercept={fieldCastUid === object.uid} plansIntercept={interceptIntentUid === object.uid} onDetonate={onDisarmTrap && equipmentValue(player?.equipment, 'detonate') && !player?.equipmentDetonated && (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox') ? () => onDisarmTrap(object.uid) : undefined} player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
         </div>;
       })}
       {FIELD_SLOTS.map(({ id: slot, row, col, position }) => {
@@ -527,7 +550,7 @@ export function BattlefieldObjects({
               ? <img key={event.uid} src={iceWallImage} className="field-wall-melt" data-field-wall-melt="" alt="" />
               : event.kind === 'cryobomb' ? <CryobombBlast key={fieldBurstId(event)} />
                 : event.kind === 'iceGolem' ? <span key={fieldBurstId(event)} className="field-ice-slam" data-story-summon={event.summon} data-mini-golem={event.mini} data-ice-slam="" aria-hidden="true"><i /><b /><em /></span>
-                : event.kind === 'iceGolemDeath' ? <GolemDeath key={fieldBurstId(event)} mini={event.mini} summon={event.summon} />
+                : event.kind === 'iceGolemDeath' ? <GolemDeath key={fieldBurstId(event)} mini={event.mini} summon={event.summon} hit={hitPops.findLast(hit => hit.uid === event.uid && (hit.impact?.kind === 'enemy' || hit.impact?.kind === 'card'))} />
                   : event.kind === 'iceBeacon' || event.kind === 'iceWard'
                     ? <img key={fieldBurstId(event)} src={event.summon ? eventSummonImage(event.summon) : event.kind === 'iceBeacon' ? iceBeaconImage : iceWardImage} className="field-wall-melt" alt="" />
                     : <BarrelBlast key={event.uid} uid={event.uid} />)}

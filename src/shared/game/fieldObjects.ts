@@ -17,7 +17,7 @@ export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object
 export type TrapFx = 'spikes' | 'fire' | 'snare';
 export type StorySummonArt = 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound';
 export type FieldExplosion = { summon?: StorySummonArt; uid: number; slot: number; targets?: readonly number[]; kind?: 'matchbox' | 'iceWall' | 'iceGolem' | 'iceGolemDeath' | 'iceBeacon' | 'iceWard' | 'iceWardPulse' | 'cryobomb' | 'trap'; turn?: number; mini?: true; guardGranted?: number; triggerLeft?: number; trapFx?: TrapFx; bombKind?: PlacedBombId };
-export type FieldImpact = { kind: 'card'; cardId: CardId } | { kind: 'enemy'; type: HeroAttackType; edge?: MeleeEdge | undefined; shooterUid?: number } | { kind: 'knockback' } | { kind: 'turnEnd' };
+export type FieldImpact = { kind: 'card'; cardId: CardId } | { kind: 'enemy'; type: HeroAttackType; edge?: MeleeEdge | undefined; shooterUid?: number; intercepted?: true } | { kind: 'knockback' } | { kind: 'turnEnd' };
 export type FieldHit = { id: number; uid: number; slot: number; impact?: FieldImpact; noTrigger?: true };
 const FIELD_HIT_HISTORY_LIMIT = 24;
 const isHpSummon = (kind: FieldObject['kind']): kind is 'sedgeSaint' | 'kilnWitness' => kind === 'sedgeSaint' || kind === 'kilnWitness' || kind === 'shadeclutch';
@@ -368,18 +368,24 @@ export function activateGolemIntercept(state: CombatState, uid: number): CombatS
     ? { ...object, interceptActive: true, interceptSpent: true } : object) };
 }
 
-export function activeGolemInterceptor(state: Pick<CombatState, 'fieldObjects'>): FieldObject | undefined {
-  return state.fieldObjects?.find(object => fieldSummonHasIntercept(object) && object.interceptActive && interceptHealth(object) > 0);
+export function activeGolemInterceptor(state: Pick<CombatState, 'fieldObjects'>, shooter?: HeroUnit): FieldObject | undefined {
+  return state.fieldObjects?.find(object => fieldSummonHasIntercept(object) && object.interceptActive && interceptHealth(object) > 0 &&
+    (!shooter || fieldObjectInShotPath(object, shooter)));
+}
+
+/** Shared firing path for active Intercept and static walls. */
+export function fieldObjectInShotPath(object: FieldObject, shooter: HeroUnit): boolean {
+  const tile = fieldSlotOf(object.slot);
+  if (!tile || rowDepth(tile.row) > rowDepth(combatRowOf(shooter))) return false;
+  const column = shooter.col + (cellsOf(shooter).filter(cell => cell.row === shooter.row).length - 1) / 4;
+  return column >= tile.col && column < tile.col + 1;
 }
 
 /** Find the nearest section in the shooter's column on the way to the player. */
 export function interceptingFieldObject(state: CombatState, shooter: HeroUnit) {
-  const row = combatRowOf(shooter);
-  const column = shooter.col + (cellsOf(shooter).filter(cell => cell.row === shooter.row).length - 1) / 4;
   return (state.fieldObjects ?? []).flatMap(object => {
     const tile = fieldSlotOf(object.slot);
-    if (!('interceptsRange' in FIELD_OBJECTS[object.kind]) || !tile || rowDepth(tile.row) > rowDepth(row) ||
-        column < tile.col || column >= tile.col + 1) return [];
+    if (!tile || !('interceptsRange' in FIELD_OBJECTS[object.kind]) || !fieldObjectInShotPath(object, shooter)) return [];
     return [{ object, depth: rowDepth(tile.row) }];
   }).sort((a, b) => b.depth - a.depth)[0]?.object;
 }

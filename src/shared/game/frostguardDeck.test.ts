@@ -117,6 +117,7 @@ void test('a golem taunts a melee enemy directly behind it, not another lane or 
 void test('Ice Golem can Intercept Magic and Range hits once per summon until the next player turn', () => {
   for (const [heroId, type] of [['archmage', 'magic'], ['archer', 'range']] as const) {
     const combat = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: [heroId], might: 1, seed: 1 });
+    combat.heroes = combat.heroes.map(hero => ({ ...hero, row: 'back', col: 0 }));
     const object = { uid: combat.nextUid, slot: 1, kind: 'iceGolem' as const, hp: 60, maxHp: 60, hitsRemaining: 3 };
     const state = { ...combat, fieldObjects: [object] };
     const action = { type: 'golemIntercept', uid: object.uid } as const;
@@ -126,7 +127,7 @@ void test('Ice Golem can Intercept Magic and Range hits once per summon until th
     assert.equal(activateGolemIntercept(armed, object.uid), armed);
     const steps = endTurnSteps(armed);
     assert.ok(steps.some(step => step.state.fieldHits?.some(hit => hit.uid === object.uid &&
-      hit.impact?.kind === 'enemy' && hit.impact.type === type)));
+      hit.impact?.kind === 'enemy' && hit.impact.type === type && hit.impact.intercepted)));
     const finished = steps.at(-1)!.state;
     assert.equal(finished.player.hp, 100);
     assert.ok((finished.fieldObjects?.[0]?.hp ?? 0) < 60);
@@ -139,6 +140,7 @@ void test('Ice Golem can Intercept Magic and Range hits once per summon until th
 
 void test('an active Ice Golem can intercept on its last Trigger and then expires', () => {
   const combat = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: ['archmage'], might: 1, seed: 1 });
+  combat.heroes = combat.heroes.map(hero => ({ ...hero, row: 'back', col: 0 }));
   const object = { uid: combat.nextUid, slot: 1, kind: 'iceGolem' as const, hp: 60, maxHp: 60, hitsRemaining: 1 };
   const armed = activateGolemIntercept({ ...combat, fieldObjects: [object] }, object.uid);
   const steps = endTurnSteps(armed);
@@ -150,6 +152,7 @@ void test('an active Ice Golem can intercept on its last Trigger and then expire
 
 void test('each HP summon has one Intercept charge and loses HP instead of the player', () => {
   const combat = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: ['archmage'], might: 1, seed: 1 });
+  combat.heroes = combat.heroes.map(hero => ({ ...hero, row: 'back', col: 0 }));
   const uid = combat.nextUid;
   for (const kind of ['iceBenny', 'rimeFamiliar', 'kilnWitness', 'sedgeSaint', 'shadeclutch'] as const) {
     const frost = kind === 'iceBenny' || kind === 'rimeFamiliar';
@@ -194,4 +197,20 @@ void test('Intercept is a seeded cast before bow shots and replaces that summon 
     }
   }
   assert.ok(cast > 0 && skipped > 0);
+});
+
+void test('Intercept does not cast or redirect Ranged or Magic from another lane', () => {
+  for (const heroId of ['archer', 'archmage'] as const) {
+    for (let seed = 1; seed <= 12; seed++) {
+      const combat = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: [heroId], might: 1, seed });
+      const hero = { ...combat.heroes[0]!, row: 'back' as const, col: 2 };
+      const object = { uid: combat.nextUid, slot: 1, kind: 'iceGolem' as const, hp: 60, maxHp: 60, hitsRemaining: 3 };
+      const state = { ...combat, heroes: [hero], fieldObjects: [object] };
+      assert.equal(plannedInterceptUid(state), undefined);
+      const armed = activateGolemIntercept(state, object.uid);
+      const finished = endTurnSteps(armed).at(-1)!.state;
+      assert.ok(!finished.fieldHits?.some(hit => hit.uid === object.uid && hit.impact?.kind === 'enemy'));
+      assert.equal(finished.fieldObjects?.[0]?.hp, 60);
+    }
+  }
 });
