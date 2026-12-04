@@ -41,3 +41,10 @@ void test('a new card cues the stash sound, a World Item cues the prize sound', 
   assert.deepEqual(acquisitionCueOf(run, { ...run, worldShopPurchases: ['tomeOfRegret'] }, { type: 'sinCurioBuy', index: 0 }), { kind: 'collectible' });
   assert.equal(acquisitionCueOf(run, { ...run }, { type: 'rerollReward' }), undefined);
 });
+
+void test('a Legendary card marks its cue for the Legendary fanfare', () => {
+  const run = createRun('2026-12-03');
+  const action = { type: 'pickCard', offerIndex: 0 } as const;
+  assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, 'penumbra'] }, action), { kind: 'card', legendary: true });
+  assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, run.deck[0]!] }, action), { kind: 'card' });
+});

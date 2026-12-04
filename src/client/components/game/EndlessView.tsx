@@ -1,5 +1,6 @@
 import { useAcquisitionCue } from '../../hooks/useAcquisitionCue';
 import { acquisitionCueOf, type AcquisitionCue } from '../../lib/acquisition';
+import { getCard, type CardId } from '../../../shared/game/cards';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
@@ -29,6 +30,10 @@ import { EndlessDraftTools } from './EndlessDraftTools';
 import { ProfileView } from './ProfileView';
 import { PANDORA_BOX_NAME } from '../../../shared/game/ringShop';
 import { MysteryChest, MysteryReveal } from './menu/MysteryReveal';
+
+/** A drafted card stashes into the deck; a Legendary one gets the Legendary fanfare. */
+const draftPickCue = (id: CardId | undefined): AcquisitionCue =>
+  ({ kind: 'card', ...(id && getCard(id).rarity === 'legendary' && { legendary: true }) });
 
 type Session = { acquisitionCue?: AcquisitionCue | undefined; day: string; run: RunState; actions: RunAction[]; best: number; started: boolean; draft: EndlessDraft | null;
   lastDraftNumber?: number; profile?: EndlessProfile; battleVersion?: EndlessBattleVersion; rewardRunId?: string; rewardXpCap?: number; draftMoves?: EndlessDraftMove[] };
@@ -85,7 +90,7 @@ function update(session: Session, event: Event): Session {
     if (!draft || started) return session;
     const next = endlessDraftMove(session.day, draft, event);
     return next === draft ? session : { ...session, draft: next,
-      ...(event.type === 'pick' && next.cards.length > draft.cards.length && { acquisitionCue: { kind: 'card' as const } }),
+      ...(event.type === 'pick' && next.cards.length > draft.cards.length && { acquisitionCue: draftPickCue(next.cards.at(-1)) }),
       ...(session.rewardRunId && { draftMoves: [...(session.draftMoves ?? []), event] }) };
   }
   if (event.type === 'begin') {
