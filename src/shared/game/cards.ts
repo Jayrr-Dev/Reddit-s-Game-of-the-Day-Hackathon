@@ -251,6 +251,8 @@ export const CARDS = {
   arcaneBolt: card('Arcane Bolt', 'magic', 0, 'basic', [hit(9)], { waitTurns: 2 }),
   // The old instant Arcane Bolt, kept retired as the plain 1-cost Magic hit the engine tests aim with.
   manaDart: card('Mana Dart', 'magic', 1, 'basic', [hit(6)], { retired: true }),
+  // The old instant Longrange Soul Lance, kept retired for the engine tests that aim a big Magic hit.
+  seerLance: card('Seer Lance', 'magic', 3, 'uncommon', [hit(52)], { keywords: ['longRange'], retired: true }),
   dispel: card('Dispel', 'magic', 2, 'uncommon', [
     { kind: 'dispel', amount: 1, target: 'one' },
     { kind: 'damage', amount: 5, target: 'one', hits: 1 },
@@ -640,8 +642,8 @@ export const CARDS = {
     [hitAll(5), poison(2, 'all')],
     LONG_RANGES
   ),
-  soulLance: card('Soul Lance', 'magic', 3, 'uncommon', [hit(52)], {
-    keywords: ['longRange'],
+  soulLance: card('Soul Lance', 'magic', 1, 'uncommon', [hit(30)], {
+    pierceCount: 2, keywords: ['piercing'], waitTurns: 2,
   }),
   tyrantsStance: card(
     "Tyrant's Draught",

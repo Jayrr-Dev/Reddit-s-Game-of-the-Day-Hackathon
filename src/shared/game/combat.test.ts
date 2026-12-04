@@ -1754,7 +1754,7 @@ const dragonFight = (): CombatState =>
   startCombat({
     hp: 999,
     maxHp: 999,
-    deck: ['soulLance'],
+    deck: ['seerLance'],
     heroIds: ['holyDragon'],
     might: 1,
     seed: 4,
@@ -1868,7 +1868,7 @@ void test('a revive brings fallen allies back to their spots', () => {
     heroes: summoned.heroes.map((unit) =>
       unit.uid === angel.uid ? { ...unit, hp: 1, guard: 0 } : unit
     ),
-    hand: ['soulLance'],
+    hand: ['seerLance'],
     energy: 3,
   };
   const felled = playCard(oneDown, 0, angel.uid);
@@ -1900,7 +1900,7 @@ void test('summoned heroes fall with their summoner', () => {
     heroes: summoned.heroes.map((unit) =>
       unit.uid === dragon.uid ? { ...unit, hp: 1, guard: 0 } : unit
     ),
-    hand: ['soulLance'],
+    hand: ['seerLance'],
     energy: 3,
   };
   const after = playCard(nearlyDead, 0, dragon.uid);
@@ -1915,7 +1915,7 @@ const griffonFight = (): CombatState =>
   startCombat({
     hp: 999,
     maxHp: 999,
-    deck: ['backhand', 'soulLance', 'cleave', 'weakeningGaze'],
+    deck: ['backhand', 'seerLance', 'cleave', 'weakeningGaze'],
     heroIds: ['grandGriffon'],
     might: 1,
     seed: 4,
@@ -1994,10 +1994,10 @@ void test('Range and Magic reach a hero Aloft but it evades 75% of shots', () =>
   assert.equal(ALOFT_EVASION, .75);
   const aloft = griffonAloft();
   const griffon = griffonOf(aloft);
-  for (const cardId of ['spiteBolt', 'soulLance'] as const) {
+  for (const cardId of ['spiteBolt', 'seerLance'] as const) {
     const state = { ...aloft, hand: [cardId], energy: 3 };
     assert.equal(canPlayCard(state, 0), true, cardId);
-    assert.equal(aimHitChance(state, 0, griffon), (1 - ALOFT_EVASION) + (cardId === 'soulLance' ? .5 : 0), cardId);
+    assert.equal(aimHitChance(state, 0, griffon), (1 - ALOFT_EVASION) + (cardId === 'seerLance' ? .5 : 0), cardId);
   }
   // Rolled on the seeded rng: over many seeds most shots miss.
   const landed = Array.from({ length: 60 }, (_, rng) =>

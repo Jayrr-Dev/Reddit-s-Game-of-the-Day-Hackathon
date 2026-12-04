@@ -669,7 +669,7 @@ void test('a miss is seeded: the same fight misses the same way', () => {
 });
 
 void test('Accuracy +50% cancels the legacy Backline accuracy penalty', () => {
-  const shots = shotsIntoHorizon('soulLance', 40, true);
+  const shots = shotsIntoHorizon('seerLance', 40, true);
   assert.ok(shots.every((shot) => shot.landed));
 });
 
@@ -712,7 +712,7 @@ void test('player aim does not show an Out of Range penalty under current rules'
   assert.equal(aimHasRangePenalty(longRange, 0, target), false);
 });
 void test('card Accuracy offsets dodge without granting crit', () => {
-  const state = fightAt([['priest', 'back', 1]], ['soulLance']);
+  const state = fightAt([['priest', 'back', 1]], ['seerLance']);
   const target = state.heroes[0]!;
   assert.equal(aimCritChance(state, 0, target), 0);
   assert.equal(aimCritChance(state, 0, { ...target, row: 'horizon' }), 0);
