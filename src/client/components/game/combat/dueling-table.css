@@ -935,6 +935,43 @@
   left: 50%;
   translate: -50% 0;
 }
+.stun-stars {
+  position: relative;
+  width: 3rem;
+  height: 1.25rem;
+  margin-inline: auto;
+  pointer-events: none;
+}
+.stun-star {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: .9rem;
+  height: .9rem;
+  overflow: visible;
+  fill: #ffda76;
+  stroke: #392217;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px #f5aa40a0);
+  animation: stun-star-orbit 1.5s linear infinite;
+}
+.stun-star:nth-child(2) { animation-delay: -.5s; fill: #fff3b5; }
+.stun-star:nth-child(3) { animation-delay: -1s; }
+@keyframes stun-star-orbit {
+  0%, 100% { transform: translate(45%, -50%) rotate(15deg); opacity: .95; }
+  12.5% { transform: translate(17%, -23%) rotate(27deg) scale(1.08); }
+  25% { transform: translate(-50%, -12%) rotate(15deg) scale(1.16); }
+  37.5% { transform: translate(-117%, -23%) rotate(-12deg) scale(1.08); }
+  50% { transform: translate(-145%, -50%) rotate(-20deg); opacity: .95; }
+  62.5% { transform: translate(-117%, -77%) rotate(-12deg) scale(.83); opacity: .78; }
+  75% { transform: translate(-50%, -88%) rotate(5deg) scale(.67); opacity: .7; }
+  87.5% { transform: translate(17%, -77%) rotate(12deg) scale(.83); opacity: .78; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stun-star { animation: none; transform: translate(-145%, -50%) rotate(-12deg); }
+  .stun-star:nth-child(2) { transform: translate(-50%, -67%); }
+  .stun-star:nth-child(3) { transform: translate(45%, -50%) rotate(12deg); }
+}
 .hero-action-chips {
   display: grid;
   justify-items: center;
@@ -962,6 +999,7 @@
   paint-order: stroke fill;
   -webkit-text-stroke: 3px black;
 }
+.battlefield-intent-part .chip-icon { position: relative; }
 .battlefield-intent-group { display: flex; align-items: center; }
 .battlefield-intent-range {
   display: inline-flex;
@@ -979,6 +1017,11 @@
 }
 .battlefield-intent-range:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .battlefield-intent-part .chip-icon > svg { width: .9375rem; height: .9375rem; overflow: visible; }
+.battlefield-intent-part[data-intent-shield] .chip-icon {
+  width: 1.25rem;
+  justify-content: center;
+}
+.battlefield-intent-part[data-intent-shield] .chip-icon > svg { transform: scaleX(1.38); }
 .battlefield-intent-part .chip-icon svg > path {
   stroke: #000;
   stroke-width: 4px;
@@ -1770,3 +1813,88 @@
 .pile-dialog[data-compact] .pile-dialog-scroll { scrollbar-gutter: stable both-edges; }
 .pile-dialog[data-compact] .pile-dialog-cards { display: flex; justify-content: center; flex-wrap: wrap; }
 .pile-dialog[data-compact] .pile-dialog-cards > .card-face { flex-basis: min(100%, 7rem); }
+
+/* Charge behind the sprite; the existing whiteout still marks Shatter. */
+.sloth-inertia-backdrop { position: absolute; inset: 0; pointer-events: none; }
+.sloth-inertia-ground {
+  position: absolute;
+  bottom: 15%;
+  left: 50%;
+  width: 118%;
+  transform: translate(-50%, 50%);
+  animation: sloth-inertia-reveal 350ms ease-out both;
+}
+@keyframes sloth-inertia-reveal { from { opacity: 0; } to { opacity: .88; } }
+[data-sloth-inertia-heat] > * {
+  filter: sepia(.30) saturate(1.65) drop-shadow(0 0 .24rem #ff392c) drop-shadow(0 0 .7rem #f02216b3);
+}
+
+[data-sloth-shatter-windup] > * { animation: sloth-shatter-tell 440ms ease-in-out both; }
+@keyframes sloth-shatter-tell {
+  0%, 22% { filter: sepia(.5) saturate(2) brightness(.97) drop-shadow(0 0 .65rem #e52b23); }
+  48% { filter: sepia(.56) saturate(2.4) brightness(1.32) drop-shadow(0 0 .77rem #f44b3d); }
+  79%, 100% { filter: brightness(1.72) saturate(.45) drop-shadow(0 0 .75rem #ffe3d9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sloth-shatter-windup] > * {
+    animation: none;
+    filter: brightness(1.15) drop-shadow(0 0 .65rem #f44b3d);
+  }
+}
+
+.sloth-inertia-impact {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+}
+.sloth-inertia-impact::before,
+.sloth-inertia-impact::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.sloth-inertia-impact::before {
+  inset: 0;
+  background: white;
+  animation: sloth-inertia-whiteout 410ms ease-out both;
+}
+.sloth-inertia-blast-streaks {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 12deg at 50% 44%, transparent 0deg 26deg, #ffd7ae9e 27deg, transparent 29deg 40deg);
+  mask-image: radial-gradient(ellipse at 50% 44%, transparent 14%, #000 72%);
+  transform-origin: 50% 44%;
+  animation: sloth-inertia-blast-streaks 460ms ease-out both;
+}
+@keyframes sloth-inertia-blast-streaks {
+  from { transform: scale(.48); opacity: .82; }
+  to { transform: scale(1.82); opacity: 0; }
+}
+.sloth-inertia-impact::after {
+  left: 50%;
+  top: 44%;
+  width: min(91%, 64rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 31%, #fff1d1 41%, white 47%, #ff9564 54%, transparent 69%);
+  animation: sloth-inertia-shockwave 430ms ease-out both;
+}
+@keyframes sloth-inertia-whiteout {
+  from { opacity: .94; }
+  20% { opacity: .56; }
+  to { opacity: 0; }
+}
+@keyframes sloth-inertia-shockwave {
+  from { transform: translate(-50%, -50%) scale(.12, .07); opacity: .95; }
+  to { transform: translate(-50%, -50%) scale(1.9, 1.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sloth-inertia-ground { animation: none; }
+  .sloth-inertia-impact::before, .sloth-inertia-blast-streaks { display: none; }
+  .sloth-inertia-impact::after {
+    transform: translate(-50%, -50%) scale(.65, .4);
+    animation: sloth-inertia-still-impact 220ms ease-out both;
+  }
+  @keyframes sloth-inertia-still-impact { from { opacity: .42; } to { opacity: 0; } }
+}

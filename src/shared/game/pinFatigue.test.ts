@@ -27,9 +27,9 @@ void test('Pin stops the villain from moving until it wears off', () => {
   assert.equal(endOfTurnUpkeep(pinned.player).statuses.pin, 0);
 });
 
-void test('Pin never stacks past its longest duration', () => {
+void test('Pin adds to its existing duration', () => {
   const twice = addStatus(addStatus(fight().player, 'pin', 2), 'pin', 1);
-  assert.equal(twice.statuses.pin, 2);
+  assert.equal(twice.statuses.pin, 3);
 });
 
 void test('A pinned hero holds its line against Pull and Knockback', () => {

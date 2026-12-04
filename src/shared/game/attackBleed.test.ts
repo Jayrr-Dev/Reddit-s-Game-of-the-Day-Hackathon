@@ -9,7 +9,7 @@ void test('Bleed bites once, rounds up, and counts only existing stacks', () => 
   const base = createCombatant(100, 100);
   const target = { ...base, guard: 20, statuses: { ...base.statuses, bleed: 15 } };
   const result = bleedOnAttack(target, 9, base, 3);
-  assert.deepEqual([result.hp, result.guard, result.bleedTaken, result.statuses.bleed], [95, 20, 5, 14]);
+  assert.deepEqual([result.hp, result.guard, result.bleedTaken, result.statuses.bleed], [100, 15, 0, 14]);
   assert.equal(bleedOnAttack(target, 9, base, 0), target);
   assert.equal(bleedOnAttack(target, 0, base, 3), target);
   assert.equal(bleedOnAttack(target, 9, { ...base, legacyPerHitBleed: true }, 3).bleedTaken, 9);

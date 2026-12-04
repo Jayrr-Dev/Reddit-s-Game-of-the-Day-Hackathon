@@ -35,7 +35,7 @@ import { isAreaFireSpell } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
+import { endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
 import { cardHasKeyword, cardImbuesAt, imbueEffectOf } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { RunAction, RunStats } from '../../../shared/game/run';
@@ -85,12 +85,13 @@ import { AimArrow, PiercingLinks } from './combat/AimArrow';
 import { AutoAimPreview } from './combat/AutoAimPreview';
 import { CardFlights } from './combat/CardFlights';
 import { BattlefieldView } from './combat/BattlefieldView';
+import { BasaltCage } from './combat/BasaltCage';
 import { HeroShots } from './combat/HeroShots';
 import { MOVEMENT_LOOK } from '../../content/visuals';
 import { EnemyDustTrail } from './combat/EnemyDustTrail';
 import { MoveFailPops } from './combat/MoveFailPops';
-import { MOVEMENT_SLOT } from '../../hooks/useCardDrag';
-import { movementCost, movementUsesRush, offeredMovement } from '../../../shared/game/movement';
+import { movementAtSlot } from '../../hooks/useCardDrag';
+import { movementCost, movementUsesRush } from '../../../shared/game/movement';
 import { CardView, MovementCard } from './CardView';
 import { WaitSeal } from './combat/WaitSeal';
 import { FIELD_ATTR, HAND_SLOT_ATTR } from '../../hooks/useCardDrag';
@@ -579,6 +580,7 @@ export const CombatView = ({
   }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent, heroTurn.skyChargeBeat, heroTurn.judgmentBeat, heroTurn.judgmentClosing]);
   const bossEntrance = useBossEntrance(combat.heroes, bossIntros);
   const isAnimating = heroTurn.isPlaying || cardHits.isPlaying;
+  const summonSkills = useMemo(() => isAnimating ? undefined : plannedSummonSkills(realCombat), [isAnimating, realCombat]);
   const { damage: incomingDamage, hex: hexDamage } = useMemo(() =>
     heroTurn.isPlaying ? { damage: 0, hex: 0 } : forecastEnemyDamage(realCombat), [heroTurn.isPlaying, realCombat]);
   const lethal = useMemo(() => realCombat.player.hp > 0 && endTurn(realCombat).player.hp <= 0, [realCombat]);
@@ -925,7 +927,7 @@ export const CombatView = ({
       }
       if (pop.kind === 'hit' && !pop.tick) {
         if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
-        if (pop.bossImpact) playSound(pop.bossImpact.sound, 1, impactGain(pop.bossImpact.gain, pop.isCritical));
+        if (pop.bossImpact) playSound(pop.bossImpact.sound, pop.bossImpact.rate ?? 1, impactGain(pop.bossImpact.gain, pop.isCritical));
         else if (pop.amount > 0) {
           playCombatImpact(pop.source, pop.element, pop.edge, impactGain(pop.raptureBeat !== undefined ? .58 : .98, pop.isCritical),
             pop.edge !== 'sharp' && pop.amount >= 12, pop.amount <= 4);
@@ -947,7 +949,7 @@ export const CombatView = ({
     normal: lastHitIdsOf(pops, 'direct'),
     burn: lastHitIdsOf(pops, 'burn'),
   }), [pops]);
-  const draggedMove = drag?.handIndex === MOVEMENT_SLOT ? offeredMovement(combat) : null;
+  const draggedMove = movementAtSlot(drag?.handIndex);
   const draggedIndex = drag?.handIndex;
   const draggedCardId = draggedIndex === undefined ? undefined : combat.hand[draggedIndex];
   const dragPreview = useMemo(() => draggedCardId === undefined ? null : ({
@@ -963,6 +965,11 @@ export const CombatView = ({
       ref={viewRef}
       className="dueling-table relative flex h-full w-full flex-col overflow-hidden"
     >
+      {heroTurn.slothInertiaImpact && (
+        <div key={heroTurn.slothInertiaImpact} className="sloth-inertia-impact" aria-hidden="true">
+          <span className="sloth-inertia-blast-streaks" />
+        </div>
+      )}
       <SkyLightningLayer enemies={pops} player={playerHits} showShockGains={heroTurn.impactCardId === 'stormBrand' || manualWaitFlight?.spell.cardId === 'stormBrand'} />
       <div inert={!!bossEntrance.entering} className="table-field-frame relative flex min-h-0 flex-1 flex-col">
         <TopBar
@@ -1015,10 +1022,11 @@ export const CombatView = ({
             burnHitIds={hitIds.burn}
             onTapHero={onTapHero}
             onDisarmTrap={onDisarmTrap}
-            fieldObjects={combat.fieldObjects} fieldWindupUids={heroTurn.fieldWindupUids} cryobombsPriming={cardHits.cryobombsPriming ?? heroTurn.cryobombsPriming} fieldExplosions={combat.fieldExplosions} fieldHits={combat.fieldHits}
+            fieldObjects={combat.fieldObjects} fieldWindupUids={heroTurn.fieldWindupUids} fieldCastUid={heroTurn.fieldCastUid} interceptIntentUid={summonSkills?.interceptUid} tauntIntentUid={summonSkills?.tauntUid} fieldTauntUid={heroTurn.fieldTauntUid} cryobombsPriming={cardHits.cryobombsPriming ?? heroTurn.cryobombsPriming} fieldExplosions={combat.fieldExplosions} fieldHits={combat.fieldHits}
             whiteoutCast={whiteout?.expiresOnTurn} stormBeat={landOfStorms && combat.turn}
             placementKind={controls.placementKind} placementSlots={controls.placementSlots} pickedPlacementSlots={controls.pickedPlacementSlots} activePlacementSlot={controls.activePlacementSlot} onPlace={onPlace}
           />
+          <BasaltCage active={combat.player.hp > 0 && combat.player.statuses.pin > 0 && (combat.player.basaltCageTurns ?? 0) > 0} />
           <HeroShots acting={heroTurn.acting} fieldHits={heroTurn.interceptedShots} />
           <PlayerShots shots={shots} sweeps={sweeps} />
           {burst && (

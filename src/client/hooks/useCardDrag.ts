@@ -94,10 +94,11 @@ const TIP_INSET_PX = 6;
 /** Transforms can move anchors without resizing them. Refresh during a drag, and always on release. */
 const TARGET_REFRESH_MS = 80;
 /** Data attributes that mark drop targets in the DOM. */
-export const waitDragSlot = (index: number): number => -2 - index;
+export const waitDragSlot = (index: number): number => -3 - index;
 
 export const HERO_UID_ATTR = 'data-hero-uid';
-export const MOVEMENT_SLOT = -1;
+export const movementDragSlot = (move: 'charge' | 'backStep'): number => move === 'charge' ? -1 : -2;
+export const movementAtSlot = (slot?: number) => slot === -1 ? 'charge' : slot === -2 ? 'backStep' : undefined;
 export const FIELD_ATTR = 'data-battlefield';
 /** Marks the box around a hero's drawing (the arrow lands at its middle). */
 export const HERO_ANCHOR_ATTR = 'data-hero-anchor';

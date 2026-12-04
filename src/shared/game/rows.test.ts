@@ -1,3 +1,4 @@
+import { offeredMovements } from './movement.ts';
 import { heroAttackOf } from './combat.ts';
 // ===================================================================
 // THREE-ROW FIELD TESTS
@@ -26,6 +27,7 @@ import { type CardId } from './cards.ts';
 import {
   aimHitChance,
   autoTargets,
+  canPlayCard,
   aimCritChance,
   aimHasRangePenalty,
   dodgeChanceOf,
@@ -38,7 +40,7 @@ import {
   startCombat,
   targetsFor,
 } from './combat.ts';
-import { describeCard, describeHeroIntent } from './describe.ts';
+import { describeCard, describeCardDamagePenalties, describeHeroIntent } from './describe.ts';
 import { FEATURES } from './features.ts';
 import { RESERVE_SPOTS_PER_LINE } from './rules.ts';
 import { canImbueOnto } from './imbue.ts';
@@ -127,9 +129,9 @@ void test('Spiked Guard can strike a Paladin backed by Valen', () => {
   );
   assert.equal(after.player.guard, state.player.guard + 5);
   assert.equal(unitAt(after, 1).hp, unitAt(state, 1).hp);
-  // Midline is full, so the Knockback puts the Paladin in a reserve spot.
-  assert.equal(unitAt(after, 0).row, 'back');
-  assert.equal(unitAt(after, 0).inReserve, true);
+  // Heavy 1 blocks the Knockback, not the hit or the Guard gain.
+  assert.equal(unitAt(after, 0).row, 'front');
+  assert.equal(unitAt(after, 0).inReserve ?? false, false);
 });
 
 // --- FORMATION AND ADVANCING ---
@@ -403,10 +405,21 @@ void test('Back Step moves everyone back a line where there is room', () => {
   assert.deepEqual(placesOf(after.heroes), ['back:0', 'horizon:2']);
 });
 
-void test('with nobody on Frontline there is no Back Step (Charge instead)', () => {
-  const state = fightAt([['squire', 'back', 0]]);
-  assert.equal(canMove(state, 'backStep'), false);
-  assert.ok(canMove(state, 'charge'));
+void test('Backstep can go Frontline to Midline to Backline, while Charge stays available', () => {
+  const state = fightAt([['sloth', 'front', 1]]);
+  const mid = move(state, 'backStep');
+  assert.equal(mid.heroes[0]?.row, 'back');
+  assert.ok(offeredMovements(mid).includes('charge'));
+  assert.ok(offeredMovements(mid).includes('backStep'));
+  assert.equal(canMove(mid, 'backStep'), true);
+  const far = move(mid, 'backStep');
+  assert.equal(far.heroes[0]?.row, 'horizon');
+  assert.equal(canMove(far, 'backStep'), false);
+  assert.ok(canMove(far, 'charge'));
+  const pinned = { ...mid, player: { ...mid.player, statuses: { ...mid.player.statuses, pin: 1 } } };
+  assert.equal(canMove(pinned, 'backStep'), false);
+  const bolt = playCard({ ...mid, hand: ['spiteBolt'] }, 0, mid.heroes[0]!.uid);
+  assert.equal(bolt.heroes[0]?.row, 'horizon');
 });
 
 void test('a deep boss Back Steps as a whole, then walks back in', () => {
@@ -689,14 +702,14 @@ void test('an imbue only lands with a shot that lands', () => {
   }
 });
 
-void test('aim distance penalty tracks Backline and is not removed by Accuracy', () => {
+void test('player aim does not show an Out of Range penalty under current rules', () => {
   const state = fightAt([['priest', 'horizon', 1]], ['spiteBolt']);
   const target = state.heroes[0]!;
-  assert.equal(aimHasRangePenalty(state, 0, target), true);
+  assert.equal(aimHasRangePenalty(state, 0, target), false);
   assert.equal(aimHasRangePenalty(state, 0, { ...target, row: 'front',
     statuses: { ...target.statuses, instinct: 4 } }), false);
   const longRange = { ...state, handImbues: [[{ gift: { kind: 'keyword', keyword: 'longRange' } as const }]] };
-  assert.equal(aimHasRangePenalty(longRange, 0, target), true);
+  assert.equal(aimHasRangePenalty(longRange, 0, target), false);
 });
 void test('card Accuracy offsets dodge without granting crit', () => {
   const state = fightAt([['priest', 'back', 1]], ['soulLance']);
@@ -1078,8 +1091,8 @@ void test('enemy Knockback moves the player but leaves an unhit golem on its own
   assert.equal(impact.state.travelRows, -1);
 });
 
-void test('new range rules: live Range shots deal 50%, 100%, 75% by row; Magic stays normal', () => {
-  for (const [row, expected] of [['front', 3], ['back', 6], ['horizon', 5]] as const) {
+void test('player Range shots deal 50%, 100%, 100% by row; Magic stays normal', () => {
+  for (const [row, expected] of [['front', 3], ['back', 6], ['horizon', 6]] as const) {
     for (const [card, damage] of [['spiteBolt', expected], ['arcaneBolt', 6]] as const) {
       for (const seed of [1, 7, 44, 1989]) {
         const base = fightAt([['priest', row, 1]], [card], seed);
@@ -1109,4 +1122,35 @@ void test('enemy Range damage and intent agree, and Longshot bypasses only Backl
     const end = endTurnSteps(base).at(-1)!.state;
     assert.equal(base.player.hp - end.player.hp, hit * 3);
   }
+});
+
+void test('bows with Knockback still hit at Midline and Backline even if the target cannot move', () => {
+  const cards = ['emberlessShaft', 'groundedBolt', 'threefoldSight', 'windReadArrow', 'gallowsLongbow'] as const;
+  for (const card of cards) {
+    for (const row of ['back', 'horizon'] as const) {
+      const state = fightAt([['squire', row, 1]], [card]);
+      const target = state.heroes[0]!;
+      assert.equal(canPlayCard(state, 0), true, card + ' at ' + row);
+      assert.ok(targetsFor(state, card, 0).some(unit => unit.uid === target.uid));
+      const hit = playCard(state, 0, target.uid).heroes[0]!;
+      assert.ok(hit.hp < target.hp, card + ' should deal damage');
+      if (row === 'horizon') assert.equal(hit.row, 'horizon');
+    }
+  }
+});
+
+void test('Bodkin Line explains red damage using the actual range penalty and ignores Protection', () => {
+  const state = fightAt([['priest', 'front', 1]], ['bodkinLine']);
+  const target = state.heroes[0]!;
+  const protectedTarget = { ...target, statuses: { ...target.statuses, protection: 2 } };
+  assert.ok(describeCard('bodkinLine', state.player, protectedTarget).includes('Damage 5'));
+  assert.deepEqual(describeCardDamagePenalties('bodkinLine', state.player, protectedTarget),
+    [{ kind: 'range', label: 'Close Quarters', percent: 50 }]);
+  const far = { ...target, row: 'horizon' as const };
+  assert.ok(describeCard('bodkinLine', state.player, far).includes('Damage 10'));
+  assert.deepEqual(describeCardDamagePenalties('bodkinLine', state.player, far), []);
+  assert.deepEqual(describeCardDamagePenalties('bodkinLine', state.player, { ...target, row: 'back' }), []);
+  const weakened = { ...state.player, statuses: { ...state.player.statuses, weaken: 1 } };
+  assert.deepEqual(describeCardDamagePenalties('bodkinLine', weakened, target).map(x => [x.label, x.percent]),
+    [['Close Quarters', 50], ['Weaken', 25]]);
 });

@@ -84,6 +84,7 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
   [HOMING_INFO.label, { glyph: 'targeting', toneClass: 'text-magic' }],
   // Card types and movements tooltips mention.
   ['Destroy', { glyph: 'rippedCard', toneClass: 'text-blood' }],
+  ['Stun', INTENT_LOOK.stun],
   ['Return', { glyph: 'cardReturn', toneClass: 'text-hex' }],
   ['Repeat', { glyph: 'cardReturn', toneClass: 'text-hex' }],
   ['Repeat Cost', { glyph: 'cardReturn', toneClass: 'text-hex' }],

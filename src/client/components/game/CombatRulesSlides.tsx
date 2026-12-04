@@ -55,7 +55,7 @@ const SLIDES: readonly Lesson[] = [
     labels: [
       [ROW_LABEL.front, `Melee normally hits only this nearest row. Range attacks to or from it deal ${Math.round((1 - CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR) * 100)}% less damage.`],
       [ROW_LABEL.back, 'Range, Magic, and Curse can target enemies on the middle row.'],
-      [ROW_LABEL.horizon, `Range attacks into or out of the farthest row deal ${Math.round((1 - OUT_OF_RANGE_DAMAGE_FACTOR) * 100)}% less damage. Magic has no distance penalty.`],
+      [ROW_LABEL.horizon, `Your Range attacks take no distance penalty. Enemy Range attacks from the farthest row deal ${Math.round((1 - OUT_OF_RANGE_DAMAGE_FACTOR) * 100)}% less damage. Magic has no distance penalty.`],
       ['Special cases', 'Aloft starts at Horizon 3. Pull lowers the number; at 0 the unit lands. Melee attacks cannot hit it in the air. Untargetable blocks direct targeting. Individual card effects can override normal reach.'],
     ],
     example: `If ${getCard('backhand').name} cannot reach, use a spell or Charge when the Frontline is clear.`,

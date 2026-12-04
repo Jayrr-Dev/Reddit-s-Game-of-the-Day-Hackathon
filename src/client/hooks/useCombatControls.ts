@@ -25,12 +25,12 @@
 // IMBUE cards aim at another card in hand instead (see useImbuePick).
 // ===================================================================
 
-import { canMove, offeredMovement } from '../../shared/game/movement';
+import { canMove } from '../../shared/game/movement';
 import { openPlacementSlots, placeEffectOf } from '../../shared/game/fieldObjects';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FIELD_ATTR,
-  MOVEMENT_SLOT,
+  movementAtSlot,
   useCardDrag,
   waitDragSlot,
   type CardBox,
@@ -328,8 +328,7 @@ export const useCombatControls = (
     return { isLive: isAimed && drop.pullBack === 0, isAimed, target };
   };
 
-  const playMovement = () => {
-    const move = offeredMovement(combat);
+  const playMovement = (move: NonNullable<ReturnType<typeof movementAtSlot>>) => {
     if (move && canMove(combat, move) && !imbue.isImbuing && !isFiring) {
       release();
       onAction({ type: 'move', move });
@@ -351,8 +350,9 @@ export const useCombatControls = (
   /** Drop: play the card if the drop is live, else put it back. */
   const dropCard = ({ handIndex, ...drop }: CardDrop) => {
     if (isFiring) return;
-    if (handIndex === MOVEMENT_SLOT) {
-      if (drop.lift >= PULL_TO_PLAY_PX) playMovement();
+    const move = movementAtSlot(handIndex);
+    if (move) {
+      if (drop.lift >= PULL_TO_PLAY_PX) playMovement(move);
       return;
     }
     const spell = waitAt(handIndex);
@@ -399,7 +399,7 @@ export const useCombatControls = (
   /** Drag start: hold the card so legal heroes light up. */
   const startDrag = (handIndex: number) => {
     if (isFiring) return;
-    if (handIndex === MOVEMENT_SLOT || waitAt(handIndex)) return release();
+    if (movementAtSlot(handIndex) || waitAt(handIndex)) return release();
     if (picks && picks.handIndex !== handIndex) setPicks(null);
     setHeldIndex(canPlayCard(combat, handIndex) || canPlayCardOnSelf(combat, handIndex) ? handIndex : null);
   };
@@ -496,7 +496,7 @@ export const useCombatControls = (
   /** How far the arrow has shrunk back toward the card (0..1). */
   const arrowRetract = selfTargetLocked ? 0 : drag?.pullBack ?? 0;
   /** How brightly the dragged card glows (self cards only). */
-  const selfGlow = drag?.handIndex === MOVEMENT_SLOT ? Math.min(1, drag.lift / PULL_TO_PLAY_PX) : drag && dragStyle ? glowOf(dragStyle, drag.lift) : 0;
+  const selfGlow = drag && movementAtSlot(drag.handIndex) ? Math.min(1, drag.lift / PULL_TO_PLAY_PX) : drag && dragStyle ? glowOf(dragStyle, drag.lift) : 0;
   /**
    * Where the arrow points: the snapped hero (or the tip, for untargeted
    * cards). Null while nothing is aimed at, or for self-only cards, so
@@ -579,7 +579,8 @@ export const useCombatControls = (
    */
   const tapCard = (handIndex: number) => {
     if (wasDrag() || isFiring || isResolving) return; // a post-drag click, or mid-fire
-    if (handIndex === MOVEMENT_SLOT) return playMovement();
+    const move = movementAtSlot(handIndex);
+    if (move) return playMovement(move);
     if (imbue.isImbuing) {
       if (handIndex === imbue.imbuingIndex) return imbue.cancel();
       return imbue.pick(handIndex);

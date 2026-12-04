@@ -69,6 +69,7 @@
 .field-barrel-target[data-barrel-aim='legal'] { filter:drop-shadow(0 0 6px #e8b151); }
 .field-barrel-target[data-barrel-aim='locked'] { filter:drop-shadow(0 0 10px #ffde8a) brightness(1.2); }
 .field-hit-pop { position:absolute; z-index:2; inset:auto auto calc(var(--field-barrel-size) * .56) calc(var(--field-barrel-size) * .27); display:inline-flex; gap:.2em; align-items:center; white-space:nowrap; pointer-events:none; color:#ffda89; font:900 20px/1 var(--font-display, Georgia, serif); text-shadow:0 2px 3px #291610; paint-order:stroke fill; -webkit-text-stroke:2px #2b1714; animation:field-hit-rise .65s ease-out both; }
+.field-hit-pop[data-field-hp-hit] { color:#f08080; }
 @keyframes field-hit-rise { 0% { transform:translateY(3px) scale(.78); opacity:0; } 16% { transform:translateY(-4px) scale(1.14); opacity:1; } 70% { opacity:1; } 100% { transform:translateY(-32px); opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .field-hit-pop { animation:barrel-soft-flash .65s ease-out both; } }
 .field-place-spot:not(.field-place-picked) { bottom:0; border:0; background:none; box-shadow:none; }
@@ -297,5 +298,17 @@
   pointer-events:none; animation:field-intercept-arrive 220ms ease-out both;
 }
 .field-barrel:not([data-field-object-kind='iceGolem']) .field-intercept-bubble { top:50%; width:113%; height:113%; }
+.field-intercept-cast {
+  position:absolute; z-index:3; bottom:108%; left:50%; translate:-50% 0; color:white;
+  font:850 clamp(13px,2.4vmin,19px)/1 var(--font-display, Georgia, serif); white-space:nowrap;
+  -webkit-text-stroke:3px black; paint-order:stroke fill; pointer-events:none;
+  animation:field-intercept-cast 620ms ease-out both;
+}
+@keyframes field-intercept-cast {
+  0% { opacity:0; transform:translateY(6px); }
+  20%,80% { opacity:1; }
+  100% { opacity:0; transform:translateY(-8px); }
+}
+@media (prefers-reduced-motion:reduce) { .field-intercept-cast { animation:none; } }
 @keyframes field-intercept-arrive { from { opacity:0; scale:.9; } }
 @media (prefers-reduced-motion:reduce) { .field-intercept-bubble { animation:none; } }

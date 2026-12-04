@@ -65,7 +65,7 @@ export const GroundShadow = ({
         style={restStyle}
       >
         <div
-          className="ground-shadow absolute bottom-0 left-1/2 h-[9%] -translate-x-1/2"
+          className={`ground-shadow absolute left-1/2 -translate-x-1/2 ${unit.heroId === 'sloth' ? '-bottom-[10%] h-[42%]' : 'bottom-0 h-[9%]'}`}
           style={shadowVars(unit)}
         />
       </div>

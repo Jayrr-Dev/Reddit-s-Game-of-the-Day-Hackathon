@@ -47,6 +47,7 @@ void test('the weaker Utility offers gain distinct bonuses without changing pric
   const ready = loadHand(['lanternMine']);
   const mine = { ...ready, player: { ...ready.player, legacyStoryPolish: true as const } };
   const tile = openPlacementSlots(mine, { kind: 'place', object: 'emberTrap', count: 1 })[0]!;
+  assert.equal(playCard(ready, 0, tile, [tile]), ready, 'Lantern Mine is disabled during the trap rework');
   const afterMine = playCard(mine, 0, tile, [tile]);
   assert.equal(afterMine.player.guard, mine.player.guard + 4);
   assert.equal(afterMine.fieldObjects?.[0]?.hitsRemaining, 2);
@@ -81,18 +82,17 @@ void test('Assassinate hits twice as normal melee, with Affliction stacks as bas
   const card = 'redRefrain';
   const ready = loadHand([card]);
   const clean = ready.heroes[0]!;
-  const target = { ...clean, statuses: { ...clean.statuses, hex: 3, poison: 5, bleed: 7, frost: 8, pin: 2, wrath: 12 } };
+  const target = { ...clean, statuses: { ...clean.statuses, hex: 3, poison: 5, bleed: 7, shock: 8, pin: 2, wrath: 12 } };
   const state = { ...ready, heroes: [target] };
   assert.deepEqual(describeCard(card), ['Damage X', '& Total Afflictions', 'Consume All Afflictions', 'Hit 2']);
-  // 25 base from stacks; Frost 8 makes the target take more damage, so the preview reads 27.
-  assert.deepEqual(describeCard(card, state.player, target), ['Damage 27', '& Total Afflictions', 'Consume All Afflictions', 'Hit 2']);
+  assert.deepEqual(describeCard(card, state.player, target), ['Damage 25', '& Total Afflictions', 'Consume All Afflictions', 'Hit 2']);
   const after = playCard(state, 0, target.uid);
   assert.equal(after.energy, 7);
-  // Two 27-damage strikes, then one half-stack Bleed bite (Bleed 7 -> 4).
-  assert.equal(after.heroes[0]?.hp, 42, 'normal melee Bleed damage applies after the two strikes');
-  assert.deepEqual(playCardSteps(state, 0, target.uid).slice(0, 2).map(step => step.heroes[0]?.hp), [73, 46]);
+  assert.equal(after.heroes[0]?.hp, 46, 'half the seven Bleed stacks rounds up to four bonus damage');
+  assert.deepEqual(playCardSteps(state, 0, target.uid).slice(0, 2).map(step => step.heroes[0]?.hp), [75, 50]);
   assert.equal(after.heroes[0]?.statuses.poison, 0);
   assert.equal(after.heroes[0]?.statuses.hex, 0);
+  assert.equal(after.heroes[0]?.statuses.shock, 0);
   assert.equal(after.heroes[0]?.statuses.wrath, 12);
   assert.equal(playCard({ ...ready, heroes: [clean] }, 0, clean.uid).heroes[0]?.hp, 100);
 });
@@ -100,7 +100,7 @@ void test('Assassinate hits twice as normal melee, with Affliction stacks as bas
 void test('Assassinate recalculates the second hit after the first hit bursts Shock', () => {
   const ready = loadHand(['redRefrain']);
   const unit = ready.heroes[0]!;
-  const target = { ...unit, statuses: { ...unit.statuses, poison: 5, shock: 8 } };
+  const target = { ...unit, shockHits: 2, statuses: { ...unit.statuses, poison: 5, shock: 8 } };
   const [first, second] = playCardSteps({ ...ready, heroes: [target] }, 0, target.uid);
   assert.equal(first?.heroes[0]?.statuses.shock, 4);
   assert.equal(first?.heroes[0]?.statuses.poison, 5);
@@ -841,7 +841,7 @@ void test('Demon Army Volley waits two turns, then fires nine random hits per tu
   assert.equal(expired.lastingPlays?.length, 0);
 });
 
-void test('Land of Storms applies Shock 10 to three random picks per turn, not direct damage', () => {
+void test('Land of Storms applies three Shock charges that can trigger a burst', () => {
   const id = 'stormBrand';
   const card = getCard(id);
   assert.equal(card.name, 'Land of Storms');
@@ -852,13 +852,14 @@ void test('Land of Storms applies Shock 10 to three random picks per turn, not d
   assert.ok(describeCard(id).includes('Shock 10'));
   assert.ok(describeCard(id).includes('Target 3'));
   assert.ok(describeCard(id).includes('Randomly'));
-  const ready = loadHand([id]);
+  const start = loadHand([id]);
+  const ready = { ...start, heroes: start.heroes.map(h => ({ ...h, hp: 1000, maxHp: 1000 })) };
   const sealed = playCard(ready, 0, 0);
   assert.equal(sealed.heroes[0]?.statuses.shock, 0);
   let after = startPlayerTurn(sealed);
-  for (const [index, shock] of [30, 60, 90, 90].entries()) {
+  for (const [index, [shock, hp]] of [[15, 940], [22, 850], [26, 746], [26, 746]].entries()) {
     if (index > 0) after = startPlayerTurn(after);
-    assert.equal(after.heroes[0]?.hp, 100);
+    assert.equal(after.heroes[0]?.hp, hp);
     assert.equal(after.heroes[0]?.statuses.shock, shock);
   }
   assert.equal(after.lastingPlays?.length, 0);
@@ -914,17 +915,20 @@ void test('Demon Army Volley and Land of Storms retain ordered impacts on releas
 void test('Thunder Assembly rolls three strikes independently and applies Shock 10 only to struck enemies', () => {
   const ready = loadHand(['thunderAssembly']);
   const solo = playCard(ready, 0, -1);
-  assert.equal(solo.heroes[0]?.hp, 82);
-  assert.equal(solo.heroes[0]?.statuses.shock, 30);
+  assert.equal(solo.heroes[0]?.hp, 42);
+  assert.equal(solo.heroes[0]?.statuses.shock, 20);
   assert.equal(solo.pendingWaitPlays?.length ?? 0, 0);
   const front = ready.heroes[0]!;
   const partner = { ...front, uid: front.uid + 1 };
   const outcomes = Array.from({ length: 32 }, (_, i) => playCard({ ...ready, rng: i * 7919 + 1, heroes: [front, partner] }, 0, -1));
   for (const result of outcomes) {
-    assert.equal(result.heroes.reduce((sum, h) => sum + 100 - h.hp, 0), 18);
-    for (const h of result.heroes) assert.equal(h.statuses.shock, (100 - h.hp) / 6 * 10);
+    assert.equal(result.heroes.reduce((sum, h) => sum + 100 - h.hp - (h.shockDamageTaken ?? 0), 0), 18);
+    for (const h of result.heroes) {
+      const hits = (100 - h.hp - (h.shockDamageTaken ?? 0)) / 6;
+      assert.equal(h.statuses.shock, [0, 10, 10, 20][hits]);
+    }
   }
-  assert.ok(outcomes.some(result => result.heroes.some(h => h.statuses.shock === 30)), 'may roll all three strikes onto one enemy');
+  assert.ok(outcomes.some(result => result.heroes.some(h => h.statuses.shock === 20)), 'may roll all three strikes onto one enemy');
 });
 
 void test('Nightshade Dance rolls each of nine strikes independently across all eligible enemies', () => {
@@ -1144,7 +1148,8 @@ void test('Fireball applies Burn 8 to the selected grounded row, not a column or
   const after = playCard(hand, 0, uid);
   assert.equal(after.energy, 0);
   assert.equal(after.player.hp, hand.player.hp);
-  assert.deepEqual(after.heroes.map(enemy => enemy.hp), [92, 92, 100, 100]);
+  assert.deepEqual(after.heroes.map(enemy => enemy.hp), [92, 95, 100, 100]);
+  assert.equal(after.heroes[1]?.guard, 0);
   assert.deepEqual(after.heroes.map(enemy => enemy.statuses.burn), [8, 8, 0, 0]);
 });
 

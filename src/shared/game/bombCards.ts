@@ -27,6 +27,6 @@ export const BOMB_CARDS = {
   stormLantern: planted('stormLantern', 2, 'rare'),
   sootcapCenser: planted('sootcapCenser', 1, 'rare'),
   cinderPip: mini('Cinder Pip', 7, { kind: 'burn', amount: 2, target: 'one' }),
-  frostBead: mini('Frost Bead', 5, { kind: 'frost', amount: 3, target: 'one' }),
+  frostBead: mini('Rime Charge', 3, { kind: 'frost', amount: 6, target: 'one' }),
   duskAmpoule: mini('Dusk Ampoule', 4, { kind: 'weaken', amount: 3, target: 'one' }),
 } as const;

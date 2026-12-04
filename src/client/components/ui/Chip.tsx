@@ -18,6 +18,7 @@ export type ChipProps = {
   glyph: GlyphName;
   text: string;
   hoverText?: string | undefined;
+  /** Center a short value inside an unframed intent glyph. */
   /** Tailwind text colour class, e.g. "text-hex". */
   toneClass: string;
   /** What the chip means, shown in a popover when clicked or tapped. */
@@ -181,6 +182,7 @@ const Badge = ({
       className="battlefield-intent group/intent">
       {[{ glyph, text, hoverText, fill, disrupted }, ...extras].map((part, index) => (
         <span key={index} className="battlefield-intent-part"
+          data-intent-shield={part.glyph === 'shield' || undefined}
           data-intent-disrupted={part.disrupted || undefined}
           style={{ color: part.disrupted ? 'var(--color-intent-disrupted)' : leadFillOf(part.fill, part.glyph, toneClass) }}>
           <BadgeContent glyph={part.glyph} text={part.text} hoverText={part.hoverText} iconClass="" />

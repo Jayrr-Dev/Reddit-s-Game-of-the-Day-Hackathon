@@ -326,6 +326,12 @@ export const ELEMENT_ON_HIT: Record<MagicElement, ElementOnHit | null> = {
   lightning: null,
 };
 
+/** Card-specific strength for the existing elemental hit, shared by combat and card text. */
+export const cardElementOnHit = (card: { element?: MagicElement; elementOnHitAmount?: number }): ElementOnHit | null => {
+  const hit = card.element ? ELEMENT_ON_HIT[card.element] : null;
+  return hit && card.elementOnHitAmount !== undefined ? { ...hit, amount: card.elementOnHitAmount } : hit;
+};
+
 // --- THE KINGDOM ---
 /** Regions in conquest order. Each ends with its champion (see heroes.ts). */
 export const REGION_NAMES = [

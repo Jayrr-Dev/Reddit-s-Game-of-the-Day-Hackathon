@@ -12,6 +12,7 @@ import { canMove, hasPlayLeft, move, moveFree, movementCost, movementUsesRush } 
 import {
   attackDamage,
   endOfTurnUpkeep,
+  armorOf,
   burnTick,
   applyBurn,
   shatterFrost,
@@ -524,6 +525,22 @@ void test('new Burn deals damage immediately and keeps every new and existing st
   assert.equal(ticked.burnDamageTaken, 14);
 });
 
+void test('Guard absorbs Burn on application and on later ticks without counting as a Shock hit', () => {
+  const target = { ...addStatus(createCombatant(30, 30), 'shock', 5), guard: 8, shockHits: 1 };
+  const ignited = applyBurn(target, 5);
+  assert.deepEqual([ignited.hp, ignited.guard, ignited.statuses.burn, ignited.burnDamageTaken], [30, 3, 5, 0]);
+  const ticked = burnTick(ignited);
+  assert.deepEqual([ticked.hp, ticked.guard, ticked.statuses.burn, ticked.burnDamageTaken], [28, 0, 2, 2]);
+  assert.equal(ticked.shockHits, 1);
+});
+
+void test('Burn can break Sloth\'s charged Guard and stun him without taking HP', () => {
+  const sloth = fightWith(['sear']).heroes[0]!;
+  const charged = { ...sloth, heroId: 'sloth' as const, guard: 5, inertiaReady: true };
+  const burned = applyBurn(charged, 5);
+  assert.deepEqual([burned.hp, burned.guard, burned.stunTurns], [charged.hp, 0, 1]);
+});
+
 void test('Flame Rush has Charge and deals its melee hit, then applies Burn immediately', () => {
   const battle = fightWith(['sear']);
   const unit = battle.heroes[0]!;
@@ -699,11 +716,18 @@ void test('Frost no longer reduces outgoing damage and still thaws after the her
 
 void test('player Frost thaws once per card or move, not on End Turn', () => {
   const base = withHand(fightWith(['twinDaggers']), ['twinDaggers']);
-  const frosted = { ...base, player: { ...base.player, statuses: { ...base.player.statuses, frost: 5 } } };
-  const after = playCard(frosted, 0, frosted.heroes[0]!.uid);
+  const uid = base.heroes[0]!.uid;
+  const frosted = {
+    ...base,
+    player: { ...base.player, statuses: { ...base.player.statuses, frost: 5 } },
+    heroes: base.heroes.map(unit => ({ ...unit, statuses: { ...unit.statuses, frost: 5 } })),
+  };
+  const after = playCard(frosted, 0, uid);
+  assert.equal(after.heroes.find(unit => unit.uid === uid)?.statuses.frost, 4, 'a card thaws enemy Frost once');
   assert.equal(after.player.statuses.frost, 4, 'multi-hit cards are one action');
   const retreated = move(after, 'backStep');
   assert.equal(retreated.player.statuses.frost, 3, 'a movement button is an action');
+  assert.equal(retreated.heroes.find(unit => unit.uid === uid)?.statuses.frost, 3, 'movement thaws enemy Frost once');
   assert.equal(finishPlayerTurn(retreated).player.statuses.frost, 3);
 });
 
@@ -817,7 +841,7 @@ void test('enemy volleys apply one Bleed bite per attack', () => {
   assert.equal(after.statuses.bleed, before.statuses.bleed - 1);
 });
 
-void test('Shock stacks, bursts once on the next separate attack and halves', () => {
+void test('Shock applications and individual hits share the same three-event counter', () => {
   const fight = fightWith(['staticCharge', 'twinDaggers', 'arcaneBolt']);
   const target = fight.heroes[0]!;
   const charged = { ...fight, energy: 9, heroes: [{ ...target, hp: 500, maxHp: 500,
@@ -826,13 +850,14 @@ void test('Shock stacks, bursts once on the next separate attack and halves', ()
   assert.equal(applied.heroes[0]!.shockBursts ?? 0, 0);
   assert.equal(applied.heroes[0]!.statuses.shock, 7);
   const attacked = playCard(withHand(applied, ['twinDaggers']), 0, target.uid);
-  assert.equal(attacked.heroes[0]!.shockBursts, 1, 'both hits are one attack');
+  assert.equal(applied.heroes[0]!.shockHits, 1, 'a stack application counts once');
+  assert.equal(attacked.heroes[0]!.shockBursts, 1, 'two hits plus one application trigger it');
   assert.equal(attacked.heroes[0]!.shockDamageTaken, 7 * SHOCK_BURST_FACTOR);
   assert.equal(attacked.heroes[0]!.statuses.shock, 3);
   const repeated = playCard(withHand(attacked, ['arcaneBolt']), 0, target.uid);
-  assert.equal(repeated.heroes[0]!.shockBursts, 2, 'Magic also triggers Shock');
-  assert.equal(repeated.heroes[0]!.shockDamageTaken, 10 * SHOCK_BURST_FACTOR);
-  assert.equal(repeated.heroes[0]!.statuses.shock, 1);
+  assert.equal(repeated.heroes[0]!.shockBursts, 1);
+  assert.equal(repeated.heroes[0]!.shockHits, 1, 'Magic starts the next count');
+  assert.equal(repeated.heroes[0]!.shockDamageTaken, 7 * SHOCK_BURST_FACTOR);
 });
 
 void test('a hero shocked by the villain: four melee hits', () => {
@@ -863,8 +888,9 @@ void test('a hero shocked by the villain: four melee hits', () => {
     shocked
   );
   const maiden = after.heroes.find((unit) => unit.uid === uid)!;
-  assert.equal(maiden.hp, 99 - 6 * 4 - (5 + 2 + 1) * SHOCK_BURST_FACTOR);
-  assert.equal(maiden.statuses.shock, 0);
+  assert.equal(maiden.hp, 99 - 6 * 4 - 5 * SHOCK_BURST_FACTOR);
+  assert.equal(maiden.statuses.shock, 2);
+  assert.equal(maiden.shockHits, 1);
 });
 
 void test("the Rogue's Poisoned Dart poisons instead of hexing", () => {
@@ -1177,7 +1203,7 @@ void test('Empower boosts affliction damage, not stacks or regular attacks', () 
   assert.equal(poisonTick(addStatus(target, 'poison', 20), source).hp, 74);
   assert.equal(hexBurn(addStatus(target, 'hex', 20), source).hp, 74);
   assert.equal(burstShock(addStatus(target, 'shock', 10), source).hp, 74);
-  assert.equal(shatterFrost(addStatus(target, 'frost', 10), source).hp, 74);
+  assert.equal(shatterFrost(addStatus(target, 'frost', 10), source).hp, 87);
   assert.equal(bleedOnAttack(addStatus(target, 'bleed', 30), 30, source).hp,
     100 - afflictionDamage(bleedBiteOf(30), source));
 });
@@ -1196,7 +1222,7 @@ void test('Mirror of Want boosts affliction damage immediately for exactly three
     assert.equal(burned.hp, 70);
     assert.equal(burned.statuses.burn, 20);
     assert.equal(poisonTick(addStatus(target, 'poison', 20), player).hp, 70);
-    assert.equal(shatterFrost(addStatus(target, 'frost', 10), player).hp, 70);
+    assert.equal(shatterFrost(addStatus(target, 'frost', 10), player).hp, 85);
   }
   const expired = startPlayerTurn(rounds[2]!);
   assert.equal(expired.player.lastingAfflictionDamagePercent, undefined);
@@ -1643,11 +1669,16 @@ void test('every card text fits on the card face', () => {
     const hasRampageStrain = getCard(cardId).keywords.includes('rampage') && lines.some(line => line.startsWith('Strained '));
     const hasProtectionDuration = getCard(cardId).effects.some(effect => (effect.kind === 'protect' && effect.turns) || (effect.kind === 'cloak' && effect.untilNextAction));
     const hasRandomBackline = !!getCard(cardId).backlineOnly && lines.includes('Randomly');
-    assert.ok(lines.length <= MAX_CARD_LINES + Number(hasCondition) + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + (cardId === 'finalMatch' ? 2 : 0), `${cardId}: ${text}`);
+    const detailedSummon = lines.some(line => /^\d+ HP$/.test(line)) && (lines[0]?.startsWith('Summon ') || lines[0]?.startsWith('Place '));
+    const hasConditionalMomentum = lines.includes('If Momentum');
+    const hasGuardScaling = getCard(cardId).effects.some(effect => effect.kind === 'damage' && effect.guardBonus);
+    const hasMultiHitFrost = lines.some(line => /^Frost \d+$/.test(line)) && lines.some(line => /^Hit \d+$/.test(line));
+    const extraDenseRows = detailedSummon ? 3 : hasConditionalMomentum ? 2 : hasGuardScaling || hasMultiHitFrost ? 1 : 0;
+    assert.ok(lines.length <= MAX_CARD_LINES + Math.max(extraDenseRows, Number(hasCondition)) + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + (cardId === 'finalMatch' ? 2 : 0), `${cardId}: ${text}`);
     // Momentum's follow-up and each keyword render on their own fitted rows.
     const hasFollowUp = lines.some(line => line.startsWith('Momentum: '));
     const hasTimedStrain = getCard(cardId).effects.some(effect => effect.kind === 'strained' && effect.turns);
-    assert.ok(text.length <= MAX_CARD_TEXT_CHARS + (getCard(cardId).backlineOnly ? 24 : hasModifier || hasFollowUp || getCard(cardId).lastingAfflictionDamagePercent ? 6 : 0) + (hasNestedRule ? 6 : 0) + (hasTimedStrain ? 21 : hasWait && lines.some(line => /^Strained /.test(line)) ? 6 : 0) + (hasProtectionDuration ? 22 : 0), `${cardId}: ${text}`);
+    assert.ok(text.length <= MAX_CARD_TEXT_CHARS + (detailedSummon ? 52 : hasConditionalMomentum || hasGuardScaling ? 20 : 0) + (getCard(cardId).backlineOnly ? 24 : hasModifier || hasFollowUp || getCard(cardId).lastingAfflictionDamagePercent ? 6 : 0) + (hasNestedRule ? 6 : 0) + (hasTimedStrain ? 21 : hasWait && lines.some(line => /^Strained /.test(line)) ? 6 : 0) + (hasProtectionDuration ? 22 : 0), `${cardId}: ${text}`);
   }
 });
 
@@ -1983,11 +2014,11 @@ void test('the griffon calls lightning: Shock its triple hits charge', () => {
     ),
   });
   const names = getHero('grandGriffon').moves.map((m) => m.name);
-  // Thunder Talons rakes three times, then leaves Shock on the villain.
+  // Both the contacts and the Shock applications advance the counter.
   const talons = endTurn(atMove(names.indexOf('Thunder Talons')));
   // Shock 6 on every one of its 3 hits.
-  assert.equal(talons.player.statuses.shock, 6 * 3);
-  assert.equal(talons.player.shockBursts ?? 0, 0, 'the attack that applies Shock cannot burst it');
+  assert.equal(talons.player.statuses.shock, 12);
+  assert.equal(talons.player.shockBursts, 1);
   // Storm Wings guards and charges more Shock without attacking.
   const wings = endTurn(atMove(names.indexOf('Storm Wings')));
   assert.ok(wings.player.statuses.shock > 0);
@@ -2038,10 +2069,10 @@ void test('the griffon Smites (sets off Shock) and swipes Crossed Talon 3x6', ()
     type: 'melee',
   });
   const swiped = actOf(shocked(indexOf('Crossed Talon')));
-  assert.equal(swiped.player.statuses.shock, 2);
+  assert.equal(swiped.player.statuses.shock, 1);
   assert.equal(
     start.player.hp - swiped.player.hp,
-    3 * 6 + 4 * SHOCK_BURST_FACTOR
+    3 * 6 + (4 + 2) * SHOCK_BURST_FACTOR
   );
 });
 
@@ -2574,13 +2605,16 @@ void test('a Piercing hit never chains forward to the front hero', () => {
 });
 
 void test('every pick of a Target N card pierces its own lane', () => {
-  const state = laneFight(['barbedTip', 'forkedBolt']);
+  const base = laneFight(['barbedTip', 'forkedBolt']);
+  const state = { ...base, heroes: base.heroes.map(unit => ({ ...unit, hp: 100, maxHp: 100 })) };
   const imbued = playCard(state, 0, 0, undefined, 1);
   const front = state.heroes[0]?.uid ?? -1;
   const after = playCard(imbued, 0, front, [front, front]);
-  const [frontLost, backLost, besideLost] = hpLost(state, after);
+  const [, backLost, besideLost] = hpLost(state, after);
   assert.ok((backLost ?? 0) > 0);
-  assert.equal(frontLost, backLost, 'pierced once per pick');
+  const direct = (unit: (typeof after.heroes)[number]) => unit.damageTaken - (unit.shockDamageTaken ?? 0);
+  const byOriginalSlot = (index: number) => after.heroes.find(unit => unit.uid === state.heroes[index]?.uid)!;
+  assert.equal(direct(byOriginalSlot(0)), direct(byOriginalSlot(1)), 'pierced once per pick');
   assert.equal(besideLost, 0);
 });
 
@@ -2762,6 +2796,8 @@ void test('elemental cards keep their attack types', () => {
     if (getCard(id).element)
       // Ice Utility rewards (Hoarfrost Flask, Hailkeeper's Knuckle) carry the element for Frost synergies.
       assert.ok(['magic', 'range', 'melee', 'utility'].includes(getCard(id).type), `${id} has an element`);
+  assert.equal(getCard('hoarfrostFlask').element, 'ice');
+  assert.equal(getCard('hoarfrostFlask').type, 'utility');
   assert.equal(getCard('cataclysm').element, 'fire');
   assert.equal(getCard('frostBolt').element, 'ice');
   assert.equal(getCard('stormArrow').type, 'range');
@@ -2977,13 +3013,13 @@ void test('Distance Back Steps on a hit, no kill needed', () => {
 });
 
 void test('Distance does nothing without room to Back Step', () => {
-  // Nobody stands on Frontline: there is no line to fall back from.
+  // Both targets are already on the furthest line.
   const state = squireAndArcher(['retreatingShot']);
-  const allBack: CombatState = {
+  const atLimit: CombatState = {
     ...state,
-    heroes: state.heroes.map((unit, col) => ({ ...unit, row: 'back', col })),
+    heroes: state.heroes.map((unit, col) => ({ ...unit, row: 'horizon', col })),
   };
-  assert.equal(playCard(allBack, 0, archerUid(allBack)).freeMove, null);
+  assert.equal(playCard(atLimit, 0, archerUid(atLimit)).freeMove, null);
 });
 
 void test('Distance can be imbued onto an attack', () => {
@@ -3000,8 +3036,8 @@ void test('every hit of an Ice card applies Frost (Frost Bolt hits twice)', () =
   const uid = state.heroes[0]?.uid ?? -1;
   const after = playCard(state, 0, uid);
   const hero = after.heroes.find((unit) => unit.uid === uid);
-  assert.equal(hero?.statuses.frost, 2, 'one Frost per hit');
-  assert.deepEqual(describeCard('frostBolt'), ['Damage 3', 'Frost 1', 'Hit 2']);
+  assert.equal(hero?.statuses.frost, 4, 'two Frost per hit');
+  assert.deepEqual(describeCard('frostBolt'), ['Damage 2', 'Frost 2', 'Hit 2']);
   // Fire's Burn is printed on the card (Hexfire: Burn 4), not added per hit.
   const fire = withHand(fightWith([]), ['hexfire']);
   const burnt = playCard(fire, 0, uid).heroes.find((unit) => unit.uid === uid);
@@ -3013,7 +3049,7 @@ void test('every hit of an Ice card applies Frost (Frost Bolt hits twice)', () =
 
 void test('elemental arrows and Ice Flurry land their printed effects', () => {
   for (const [card, status, stacks] of [
-    ['emberArrow', 'burn', 2], ['frostBolt', 'frost', 2],
+    ['emberArrow', 'burn', 2], ['frostBolt', 'frost', 4],
     ['stormArrow', 'shock', 2],
   ] as const) {
     const fight = withHand(fightWith([]), [card]);
@@ -3024,7 +3060,7 @@ void test('elemental arrows and Ice Flurry land their printed effects', () => {
   }
   const frost = squireAndArcher(['iceFlurry']);
   const chilled = playCard(frost, 0, 0);
-  assert.deepEqual(chilled.heroes.map(unit => unit.statuses.frost), [2, 2]);
+  assert.deepEqual(chilled.heroes.map(unit => unit.statuses.frost), [4, 4]);
   const fight = withHand(fightWith([]), ['siphonArrow']);
   const wounded = { ...fight, player: { ...fight.player, hp: 30 } };
   const after = playCard(wounded, 0, fight.heroes[0]!.uid);
@@ -3053,13 +3089,13 @@ void test('Whiteout applies Frost on cast and the next two turns, even behind Gu
   assert.ok(next.discardPile.includes('whiteout'), 'the sealed copy returns to the normal deck cycle');
 });
 
-void test('Rime Hook prints only the Frost it actually applies', () => {
-  assert.deepEqual(describeCard('rimeHook'), ['Pull 1', 'Frost 7']);
+void test('Glacial Repulsion pushes and restores Frost after Shatter', () => {
+  assert.deepEqual(describeCard('rimeHook'), ['Knockback 2', 'Frost 8']);
   const fight = squireAndArcher(['rimeHook']);
   const target = fight.heroes.at(-1)!;
   const after = playCard(fight, 0, target.uid);
-  assert.equal(after.heroes.find(unit => unit.uid === target.uid)?.statuses.frost, 7);
-  assert.ok(describeCard('iceFlurry').includes('Frost 1'));
+  assert.equal(after.heroes.find(unit => unit.uid === target.uid)?.statuses.frost, 8);
+  assert.ok(describeCard('iceFlurry').includes('Frost 2'));
 });
 
 // --- AUTO END TURN ---
@@ -3260,7 +3296,18 @@ void test('Armor N takes N off each physical hit, never magic', () => {
   assert.equal(takeHit(armored, 5, 'range').hp, 27, 'range: 5 - 2');
   assert.equal(takeHit(armored, 5, 'magic').hp, 25, 'magic ignores it');
   assert.equal(takeHit(armored, 1, 'melee').hp, 30, 'never below 0');
-  assert.equal(endOfTurnUpkeep(armored).statuses.armor, 2, 'it lasts');
+  const first = takeHit(armored, 1, 'melee');
+  assert.equal(armorOf(first), 1, 'a fully absorbed hit still wears Armor');
+  const second = takeHit(first, 5, 'range');
+  assert.equal(second.hp, 26, 'the second hit uses the worn value');
+  assert.equal(armorOf(second), 0);
+  assert.equal(armorOf(takeHit(armored, 5, 'magic')), 1, 'magic wears Armor without being reduced');
+  assert.equal(armorOf(takeHit(armored, 0, 'range')), 2, 'zero-strength attacks do not wear Armor');
+  const base = fightWith(['darkCloak']);
+  const foe = { ...base.heroes[0]!, statuses: { ...base.heroes[0]!.statuses, armor: 3 } };
+  const next = startPlayerTurn({ ...base, player: second, heroes: [takeHit(foe, 1, 'melee')] });
+  assert.equal(armorOf(next.player), 2);
+  assert.equal(armorOf(next.heroes[0]!), 3);
 });
 
 void test('Armor counts what it soaks, so the hit number can show it', () => {
@@ -3636,7 +3683,7 @@ void test('an enemy pull triggers player Hex off-threshold before the player tur
 void test('Knockback impact is based on the landed attack, not a Shock burst', () => {
   const base = knockbackFight('repulse');
   const unit = base.heroes[0]!;
-  const battle = { ...base, heroes: [{ ...unit, statuses: { ...unit.statuses, shock: 6 } }] };
+  const battle = { ...base, heroes: [{ ...unit, shockHits: 2, statuses: { ...unit.statuses, shock: 6 } }] };
   const target = playCard(battle, 0, unit.uid).heroes[0]!;
   assert.equal(target.shockBursts, 1);
   assert.equal(target.damageTaken - (target.shockDamageTaken ?? 0), 7);
@@ -3645,10 +3692,12 @@ void test('Knockback impact is based on the landed attack, not a Shock burst', (
 void test('Knockback impact spends Guard without counting as another hit', () => {
   const base = knockbackFight('ruin');
   const unit = base.heroes[0]!;
-  const battle = { ...base, heroes: [{ ...unit, guard: 20, statuses: { ...unit.statuses, shock: 6, armor: 4 } }] };
+  const battle = { ...base, heroes: [{ ...unit, guard: 20, shockHits: 2, statuses: { ...unit.statuses, shock: 6, armor: 4 } }] };
   const target = playCard(battle, 0, unit.uid).heroes[0]!;
-  assert.equal(target.hp, 488, 'only the direct card attack triggers Shock');
-  assert.equal(target.guard, 2, '12 base and 6 bonus');
+  assert.equal(target.hp, 490, '4 Shock overflows Guard, then 6 Knockback impact damage');
+  assert.equal(target.guard, 0);
+  assert.equal(target.afflictionGuardSoaked, 8);
+  assert.equal(target.shockDamageTaken, 4);
   assert.equal(target.shockBursts, 1);
 });
 
@@ -3747,7 +3796,7 @@ void test('offensive traits scale printed damage before dividing flat bonuses ac
     const preview = describeCard(id, fight.player, target);
     assert.ok(preview.some(line => line.startsWith('Damage ' + perHit)), id);
     const result = playCard(fight, 0, target.uid);
-    const dealt = target.hp - result.heroes[0]!.hp;
+    const dealt = target.hp - result.heroes[0]!.hp - (result.heroes[0]!.shockDamageTaken ?? 0);
     if (id === 'spiteBolt') assert.ok(dealt === perHit || dealt === 2 * perHit);
     else assert.equal(dealt, perHit * hits, id);
   }
@@ -3767,8 +3816,8 @@ void test('Scorn increases direct and elemental afflictions per application and 
   const fight = traitFight('frostBolt', { scorn: 64 });
   const target = fight.heroes[0]!;
   const ice = playCard(fight, 0, target.uid);
-  assert.equal(ice.heroes[0]!.statuses.frost, 22);
-  assert.ok(describeCard('frostBolt', fight.player).includes('Frost 11'));
+  assert.equal(ice.heroes[0]!.statuses.frost, 24);
+  assert.ok(describeCard('frostBolt', fight.player).includes('Frost 12'));
   const cursed = playCard(withHand(fight, ['sapStrength']), 0, target.uid);
   assert.equal(cursed.heroes[0]!.statuses.enfeeble, 4);
   assert.equal(cursed.heroes[0]!.statuses.hex, 11);
@@ -3858,7 +3907,7 @@ void test('Scorn scales Poison and Burn while idle Hex stays put', () => {
 void test('Scorn scales the Bleed bite and Shock burst separately from the melee hit, including overkill counters', () => {
   const battle = traitFight('backhand', { scorn: 64 });
   const target = battle.heroes[0]!;
-  const enemy = { ...target, hp: 1, statuses: { ...target.statuses, shock: 5, bleed: 10 } };
+  const enemy = { ...target, hp: 1, shockHits: 2, statuses: { ...target.statuses, shock: 5, bleed: 10 } };
   const steps = playCardSteps({ ...battle, heroes: [enemy] }, 0, enemy.uid);
   const burst = steps.find(step => (step.heroes[0]?.shockDamageTaken ?? 0) > 0)?.heroes[0];
   assert.ok(burst);
@@ -3915,7 +3964,7 @@ void test('overflow Accuracy does not grant critical hits or double damage', () 
     const perHit = Number(base.match(/\d+/)![0]);
     const result = playCard(focussed, 0, target.uid);
     const hits = id === 'forkedBolt' ? 2 : 1;
-    assert.equal(target.hp - result.heroes[0]!.hp, perHit * hits);
+    assert.equal(target.hp - result.heroes[0]!.hp - (result.heroes[0]!.shockDamageTaken ?? 0), perHit * hits);
     assert.equal(result.heroes[0]!.criticalHitsTaken ?? 0, 0);
     assert.equal(result.rng, focussed.rng, 'overflow does not consume a crit roll');
   }
@@ -3928,11 +3977,12 @@ void test('old replays still record their exact per-impact critical rolls', () =
   let mixed = false;
   for (let rng = 1; rng < 40; rng++) {
     const start = { ...fight, rng };
-    let priorDamage = target.damageTaken;
+    const direct = (unit: typeof target) => unit.damageTaken - (unit.shockDamageTaken ?? 0);
+    let priorDamage = direct(target);
     const impacts = playCardSteps(start, 0, target.uid).flatMap(step => {
       const unit = step.heroes[0];
-      if (!unit || unit.damageTaken <= priorDamage) return [];
-      priorDamage = unit.damageTaken;
+      if (!unit || direct(unit) <= priorDamage) return [];
+      priorDamage = direct(unit);
       return [unit];
     });
     assert.equal(impacts.length, 2);
@@ -3941,8 +3991,8 @@ void test('old replays still record their exact per-impact critical rolls', () =
     const firstCrit = first.criticalHitsTaken ?? 0;
     const secondCrit = (second.criticalHitsTaken ?? 0) - firstCrit;
     if (firstCrit === secondCrit) continue;
-    const firstDamage = first.damageTaken - target.damageTaken;
-    const secondDamage = second.damageTaken - first.damageTaken;
+    const firstDamage = direct(first) - direct(target);
+    const secondDamage = direct(second) - direct(first);
     assert.equal(firstDamage * (1 + secondCrit), secondDamage * (1 + firstCrit));
     mixed = true;
   }
@@ -3958,7 +4008,7 @@ void test('combat history retains the latest ten events and records actual heali
   assert.deepEqual(ten.map(entry => entry.turn), [4,5,6,7,8,9,10,11,12,13]);
 });
 
-void test('Protection reduces all damaging afflictions after source scaling without spending Guard or Armor', () => {
+void test('Protection mitigates afflictions before they spend Guard; none spend Armor', () => {
   const unit = createCombatant(100, 100);
   const base = {
     ...unit,
@@ -3966,15 +4016,18 @@ void test('Protection reduces all damaging afflictions after source scaling with
     statuses: { ...unit.statuses, protection: 2, armor: 5, hex: 6, poison: 7, burn: 9, bleed: 8, shock: 5 },
   };
   const effects = [hexBurn(base), poisonTick(base), burnTick(base), bleedOnAttack(base, 8), burstShock(base)];
-  assert.deepEqual(effects.map(x => 100 - x.hp), [3, 4, 5, 2, 5]);
-  assert.ok(effects.every(x => x.guard === 9 && x.statuses.armor === 5));
-  assert.equal(effects[3]!.bleedTaken, 2);
-  assert.equal(effects[4]!.shockDamageTaken, 5);
+  assert.deepEqual(effects.map(x => 100 - x.hp), [0, 0, 0, 0, 0]);
+  assert.deepEqual(effects.map(x => x.guard), [6, 5, 4, 7, 4]);
+  assert.ok(effects.every(x => x.statuses.armor === 5));
+  assert.equal(effects[3]!.bleedTaken, 0);
+  assert.equal(effects[4]!.shockDamageTaken, 0);
+  const overflow = shatterFrost({ ...base, guard: 3, statuses: { ...base.statuses, frost: 5 } });
+  assert.deepEqual([overflow.hp, overflow.guard, overflow.frostShatterDamageTaken, overflow.statuses.frost], [98, 0, 2, 0]);
   assert.deepEqual(effects.map((x, i) => x.statuses[(['hex','poison','burn','bleed','shock'] as const)[i]!]), [6, 6, 4, 7, 2]);
   const source = { ...unit, traits: { ...createCharacter().traits, scorn: 64 } };
-  assert.equal(100 - poisonTick(base, source).hp, 7);
-  assert.equal(100 - poisonTick({ ...base, statuses: { ...base.statuses, protection: 4 } }).hp, 1);
-  assert.equal(hexBurn({ ...base, statuses: { ...base.statuses, hex: 4 } }).hp, 98);
+  assert.equal(100 - poisonTick({ ...base, guard: 0 }, source).hp, 7);
+  assert.equal(100 - poisonTick({ ...base, guard: 0, statuses: { ...base.statuses, protection: 4 } }).hp, 1);
+  assert.equal(hexBurn({ ...base, guard: 0, statuses: { ...base.statuses, hex: 4 } }).hp, 98);
 });
 
 void test('a future Protection trait can add a turn without changing Bulwark’s base duration', () => {
@@ -4056,7 +4109,10 @@ void test('Back Step grants flat Reflex without touching Instinct, then Reflex e
     assert.equal(moved.player.statuses.instinct, 2);
     assert.equal(moved.player.instinctTurns, 1);
     assert.equal(moved.heroes[0]!.row, 'back');
-    assert.equal(moveFree(moved, 'backStep'), moved, 'a failed Back Step grants nothing');
+    const twice = moveFree(moved, 'backStep');
+    assert.equal(twice.heroes[0]!.row, 'horizon');
+    assert.equal(twice.player.statuses.reflex, 1, 'Reflex does not stack on a second Backstep');
+    assert.equal(moveFree(twice, 'backStep'), twice, 'a failed Back Step grants nothing');
     assert.equal(endTurn(moved).player.statuses.reflex, 0);
   }
   const unit = base.player;
@@ -4322,7 +4378,7 @@ const chainReady = (): CombatState => {
     ...start,
     energy: 3,
     heroes: [
-      { ...squire!, ...charge, statuses: { ...squire!.statuses, shock: 5 } },
+      { ...squire!, ...charge, shockHits: 2, statuses: { ...squire!.statuses, shock: 5 } },
       { ...archer!, ...charge, statuses: { ...archer!.statuses, shock: 4 } },
     ],
   };
@@ -4358,22 +4414,28 @@ void test('a Shock chain leaves heroes with no Shock alone', () => {
   assert.equal(after.heroes.find((unit) => unit.uid === archer!.uid)!.hp, 80);
 });
 
-void test('Knockback shatters Frost for twice its stacks, even when the target stays put', () => {
+void test('Knockback shatters Frost for one damage per stack per Knockback, even when the target stays put', () => {
   const fight = knockbackFight('repulse');
   const target = fight.heroes[0]!;
   const frosted = addStatus(target, 'frost', 9);
   const plain = playCard(fight, 0, target.uid).heroes[0]!;
   const after = playCard({ ...fight, heroes: [frosted] }, 0, target.uid).heroes[0]!;
   assert.equal(after.row, 'back');
-  assert.equal(after.hp, plain.hp - 18);
+  assert.equal(after.hp, plain.hp - 9);
   assert.equal(after.statuses.frost, 0);
   const pinned = addStatus(frosted, 'pin', 1);
   const blocked = playCard({ ...fight, heroes: [pinned] }, 0, target.uid).heroes[0]!;
   assert.equal(blocked.row, 'front');
   assert.equal(blocked.statuses.frost, 0);
-  assert.equal(blocked.frostShatterDamageTaken, 18);
+  assert.equal(blocked.frostShatterDamageTaken, 9);
+  const strongPush = knockbackFight('forcePush');
+  const pinnedTarget = addStatus(addStatus(strongPush.heroes[0]!, 'frost', 9), 'pin', 1);
+  const strongAfter = playCard({ ...strongPush, heroes: [pinnedTarget] }, 0, pinnedTarget.uid).heroes[0]!;
+  assert.equal(strongAfter.row, 'front');
+  assert.equal(strongAfter.frostShatterDamageTaken, 18);
+  assert.equal(strongAfter.statuses.frost, 0);
   const pull = knockbackFight('forcePull', 'horizon');
-  assert.equal(playCard({ ...pull, heroes: [addStatus(pull.heroes[0]!, 'frost', 9)] }, 0, pull.heroes[0]!.uid).heroes[0]?.statuses.frost, 9);
+  assert.equal(playCard({ ...pull, heroes: [addStatus(pull.heroes[0]!, 'frost', 9)] }, 0, pull.heroes[0]!.uid).heroes[0]?.statuses.frost, 8, 'pull thaws one stack as a player action but does not shatter Frost');
 });
 
 void test('Fire magic attacks use standalone Burn without a direct damage effect', () => {
@@ -4418,4 +4480,22 @@ void test('Ember Parry grants Guard and Retaliate 3 with the Burn modifier, not 
   assert.equal(second.player.statuses.retaliate, 7);
   assert.equal(startPlayerTurn(second).player.statuses.retaliate, 4);
   assert.deepEqual(startPlayerTurn(second).player.retaliateModifiers, []);
+});
+
+void test('Shock counts three applications, ignores zero damage, and clears its progress each turn', () => {
+  const base = fightWith(['backhand']);
+  const target = { ...base.heroes[0]!, hp: 500, maxHp: 500 };
+  const one = addStatus(target, 'shock', 5);
+  assert.equal(one.shockHits, 1);
+  assert.equal(takeHit(one, 0, 'magic').shockHits, 1);
+  const two = addStatus(one, 'shock', 4);
+  assert.equal(two.shockHits, 2);
+  const cleared = startPlayerTurn({ ...base, heroes: [two] }).heroes[0]!;
+  assert.equal(cleared.shockHits, 0);
+  assert.equal(cleared.statuses.shock, 9);
+  const burst = addStatus(two, 'shock', 3);
+  assert.equal(burst.shockHits, 0);
+  assert.equal(burst.shockBursts, 1);
+  assert.equal(burst.statuses.shock, 6);
+  assert.equal(burst.shockDamageTaken, 12 * SHOCK_BURST_FACTOR);
 });

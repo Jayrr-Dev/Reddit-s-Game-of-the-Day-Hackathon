@@ -123,6 +123,9 @@ export const OUT_OF_RANGE_LOOK: Look = {
 // --- BOSS PASSIVES ---
 /** Boss passives are gold tiles (see StatusRow), so they read as innate. */
 export const PASSIVE_LOOK: Record<PassiveId, Look & { text: string }> = {
+  adaptiveStoneskin: { glyph: 'shield', toneClass: 'text-accent', text: '' },
+  heavy: { glyph: 'heavyWeight', toneClass: 'text-accent', text: '1' },
+  heavy2: { glyph: 'heavyWeight', toneClass: 'text-accent', text: '2' },
   divineIntervention: { glyph: 'shield', toneClass: 'text-accent', text: '' },
   vigor: { glyph: 'crown', toneClass: 'text-accent', text: '×2' },
   longRange: { glyph: 'longrangeArrow', toneClass: 'text-range', text: '' },
@@ -148,6 +151,7 @@ export const INTENT_LOOK: Record<IntentKind, Look> = {
   pin: STATUS_LOOK.pin,
   fatigue: STATUS_LOOK.fatigue,
   scramble: STATUS_LOOK.scramble,
+  stun: { glyph: 'stun', toneClass: 'text-hp' },
   cloak: STATUS_LOOK.cloak,
   guard: { glyph: 'shield', toneClass: 'text-guard' },
   buff: STATUS_LOOK.wrath,

@@ -71,6 +71,9 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
     return waitReleaseHoldMs(spell.cardId, waitLandingTargets(state, spell).length);
   }
   if (step?.impactCardId) return LASTING_IMPACT_MS;
+  if (step?.isCharge && step.move?.effects.some(effect => effect.kind === 'inertiaShatter')) return 440;
+  if (step?.bowlingRollBeat === 'tuck') return 220;
+  if (step?.bowlingRollBeat === 'roll') return 510;
   // One long beam; the last pulse pushes the player before its light dies away.
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_STAR_FLARE) return 520;
   if (step?.judgmentBeat === MIKHAEL_RAPTURE_SKY_OPEN) return MIKHAEL_RAPTURE_TRAVEL_MS;
@@ -91,6 +94,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step?.fieldAction === 'move') return GOLEM_STEP_MS + GOLEM_SETTLE_MS;
   if (step?.fieldAction === 'windup') return GOLEM_WINDUP_MS;
   if (step?.fieldAction === 'attack') return 420;
+  if (step?.fieldAction === 'intercept' || step?.fieldAction === 'taunt') return 620;
   if (!step || step.actorUid === null) return next?.impactCardId === 'winterbindArrow' ? DEMON_ARROW_FALL_MS : QUIET_BEAT_MS;
   if (step.cervielVolleyKey !== undefined)
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;
@@ -127,7 +131,8 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
     ...(step.judgmentBeat === undefined && step.move?.effects.some(effect => effect.kind === 'guard' || effect.kind === 'protect' ||
       effect.kind === 'wrath' || effect.kind === 'might' || effect.kind === 'cloak') &&
       !step.move.effects.some(effect => effect.kind === 'soar') && { isBuffing: true }),
-    ...(step.move?.isSignature ? { isCharging: step.isCharge === true } : {}),
+    ...(step.move?.isSignature || step.move?.effects.some(effect => effect.kind === 'inertiaShatter')
+      ? { isCharging: step.isCharge === true } : {}),
     isTwoHanded: step.move?.isTwoHanded ?? false,
     ...(step.move && { moveName: step.move.name }),
     ...(element && { element }),
@@ -135,6 +140,7 @@ const actionOf = (step: Beat, uid: number): HeroAction => {
     ...(step.move?.effects.some(effect => effect.kind === 'summon') && { isSummoning: true }),
     ...(step.move?.effects.some(effect => effect.kind === 'hex' || effect.kind === 'weaken' || effect.kind === 'pin') && { isDebuffing: true }),
     ...(step.skyChargeBeat !== undefined && { skyChargeBeat: step.skyChargeBeat }),
+    ...(step.bowlingRollBeat && { bowlingRollBeat: step.bowlingRollBeat }),
     ...(wolfAttack === undefined ? {} : { wolfAttack }),
     ...(khanAttackPhase === undefined ? {} : { khanAttackPhase }),
     ...(step.cervielVolleyKey === undefined ? {} : { cervielVolleyKey: step.cervielVolleyKey }),
@@ -185,6 +191,10 @@ const withSignatureCharges = (steps: readonly TurnStep[]): Beat[] =>
     }
     const before = steps[index - 1];
     if (!before) return [step];
+    if (step.move?.effects.some(effect => effect.kind === 'inertiaShatter') &&
+        before.state.heroes.some(unit => unit.uid === step.actorUid && unit.guard > 0)) {
+      return [{ ...step, state: before.state, attackType: null, isCharge: true }, step];
+    }
     if (step.move?.visual === 'cervielBladeVolley') {
       const volley = { ...step, cervielVolleyKey: index };
       return [{ ...volley, attackType: null, state: before.state, isCharge: true }, volley];
@@ -305,11 +315,16 @@ export const useHeroTurn = (
   return {
     shown: step?.state ?? combat,
     fieldWindupUids: step?.fieldWindupUids,
+    fieldCastUid: step?.fieldAction === 'intercept' ? step.fieldCastUid : undefined,
+    fieldTauntUid: step?.fieldAction === 'taunt' ? step.fieldCastUid : undefined,
     cryobombsPriming: step?.cryobombsPriming,
     interceptedShots: step?.state.fieldHits?.filter(hit => hit.impact?.kind === 'enemy' && hit.impact.shooterUid !== undefined &&
       hit.id > (previous?.state.fieldHits?.at(-1)?.id ?? combat.fieldHits?.at(-1)?.id ?? 0)),
     waitCast: step?.waitCast,
     impactCardId: step?.impactCardId,
+    slothInertiaImpact: step && !step.isCharge && step.move?.effects.some(effect => effect.kind === 'inertiaShatter') &&
+      (previous?.state ?? combat).heroes.some(unit => unit.uid === step.actorUid && unit.guard > 0)
+      ? `${step.state.turn}:${step.actorUid}` : undefined,
     demonVolleyPlaying: step?.impactCardId === 'winterbindArrow' || next?.impactCardId === 'winterbindArrow',
     nextDemonArrow: playback && next && arrowTarget !== undefined
       ? { state: next.state, targetUid: arrowTarget, delay: Math.max(0, beatMs(playback.steps, playback.index) - DEMON_ARROW_FALL_MS) }

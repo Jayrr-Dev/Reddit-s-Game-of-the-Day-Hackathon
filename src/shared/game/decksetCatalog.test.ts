@@ -38,6 +38,7 @@ void test('each active non-basic card has one owner and its deckset plays one co
     assert.ok(recipe.every(card => pool.includes(card)) && keepsUniqueLimit(recipe), id);
     assert.deepEqual(trainingDeckCards(id), recipe, id);
     if (id === 'imbueSet') assert.ok(pool.every(card => getCard(card).type !== 'imbue' || getCard(card).cost >= 1));
+    else if (id === 'frostSet') assert.deepEqual(pool.filter(card => getCard(card).cost === 0), ['thawingSalve']);
     else assert.ok(pool.filter(card => getCard(card).cost === 0).length >= 2, id + ' needs two 0-Energy options');
     const combat = createSandboxWith(1066, ['squire'], false, id);
     assert.deepEqual([...combat.hand, ...combat.drawPile].sort(), recipe.slice().sort(), id);
@@ -254,7 +255,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   // Arcane Charge playtest: the big Hold spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
   magicSet: [6, 1, 12],
-  frostSet: [15, 3, 2], // Ice summons' Frost on hit is not priced yet, so Ice Golem and Rime Familiar read weak.
+  frostSet: [17, 2, 2], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
 };
 
 void test('every deckset meets rarity minimums and tracks its live playtest power spread', () => {

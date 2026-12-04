@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHeroUnit, endTurn, plannedHeroMove, startCombat } from './combat.ts';
+import { heavyOf, pushHero } from './battlefield.ts';
 import { getHero, type HeroId } from './heroes.ts';
 import { MOUNTED_CHARGES, regionalMovesOf } from './regionalHeroMoves.ts';
 
 const roster = ['mammothRider', 'sandStriderRider', 'griffonKnight', 'wyvernRider', 'dragonRiderCaptain', 'fulgurDragonknight'] as const satisfies readonly HeroId[];
+
+void test('Mammoth Rider has Heavy 2 against forced displacement', () => {
+  const mammoth = { ...createHeroUnit('mammothRider', 1, 1), row: 'front' as const, col: 1 };
+  assert.equal(heavyOf(mammoth), 2);
+  assert.equal(pushHero([mammoth], mammoth.uid, 2)[0]?.row, 'front');
+  assert.equal(pushHero([mammoth], mammoth.uid, 3)[0]?.row, 'back');
+});
 
 void test('all six mounted models use their configured charges, while older replays keep their kits', () => {
   for (const id of roster) {

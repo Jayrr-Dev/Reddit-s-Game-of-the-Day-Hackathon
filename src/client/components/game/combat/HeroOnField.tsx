@@ -7,6 +7,7 @@
 // card at it when that is a legal target).
 // ===================================================================
 
+import { SlothBowlingRoll } from './SlothBowlingRoll';
 import './secret-retreat.css';
 import { CervielSecondPhase } from './CervielSecondPhase';
 import { memo, useLayoutEffect, useState, type CSSProperties } from 'react';
@@ -99,6 +100,7 @@ export type HeroOnFieldProps = {
   beforeDeath?: boolean;
   /** Every hero on the field (what this one plans depends on them). */
   field: readonly HeroUnit[];
+  formation: readonly HeroUnit[];
   fieldObjects?: readonly FieldObject[] | undefined;
   onTap: (uid: number) => void;
   onHover: (uid: number | null) => void;
@@ -570,6 +572,7 @@ export const HeroOnField = memo(function HeroOnField({
   beforeDeath = false,
   compactBurn,
   field,
+  formation,
   fieldObjects,
   onTap,
   onHover,
@@ -589,22 +592,27 @@ export const HeroOnField = memo(function HeroOnField({
       onClick={() => onTap(unit.uid)} onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(unit.uid); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') onHover(null); }}
       {...{ [HERO_UID_ATTR]: unit.uid, [HERO_ROW_ATTR]: unit.row }}
-      className={`taxiarch-star pointer-events-auto absolute grid place-items-center ${AIM_CLASS[aim]}`} style={boxStyle(unit, field)}>
+      className={`taxiarch-star pointer-events-auto absolute grid place-items-center ${AIM_CLASS[aim]}`} style={boxStyle(unit, formation)}>
       <span aria-hidden="true" className="taxiarch-star-orb" />
     </button>
   );
   if (isDying || (unit.hp <= 0 && !beforeDeath)) {
-    if (unit.secretRetreat) return <ReturningSin unit={unit} field={field} />;
-    return isBoss(unit) ? <BossDeath unit={unit} field={field} burnHitId={burnHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={field} burnHitId={burnHitId} compactBurn={compactBurn} />;
+    if (unit.secretRetreat) return <ReturningSin unit={unit} field={formation} />;
+    return isBoss(unit) ? <BossDeath unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} /> : <DyingHero unit={unit} field={formation} burnHitId={burnHitId} compactBurn={compactBurn} />;
   }
   const hero = getHero(unit.heroId);
   const entrance = entering ? bossIntroOf(unit.heroId) : null;
   const size = drawSizeOf(unit);
   // The glow only marks a choice: with one hero left there is nothing to pick between.
   const isOutlined = isFocused && field.length > 1;
+  const slothShatterWindup = unit.heroId === 'sloth' && action?.moveName === 'Adamantium Inertia: Shatter' && action.isCharging;
+  const slothInertiaCharging = unit.heroId === 'sloth' && !unit.stunTurns &&
+    (action?.moveName !== 'Adamantium Inertia: Shatter' || slothShatterWindup) &&
+    (unit.inertiaReady || action?.moveName === 'Adamantium Inertia');
+  const bowlingRoll = unit.heroId === 'sloth' ? action?.bowlingRollBeat : undefined;
   const bodyStyle = bodyStyleOf(unit, size);
   const isMikhael = unit.heroId === 'archangelMikhael';
-  const slot = boxStyle(unit, field);
+  const slot = boxStyle(unit, formation);
   const { feet } = rowPerspective(unit.row);
   const secondPhase = unit.phase === 2 && hero.secondPhase?.visual === 'cervielBladeVolley';
   const mood = moodOf({
@@ -663,14 +671,21 @@ export const HeroOnField = memo(function HeroOnField({
         >
           {entrance && <BossLanding effect={entrance.effect} />}
           <div
-            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) && action.skyChargeBeat === undefined && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
+            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) && action.skyChargeBeat === undefined && !bowlingRoll && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
             style={bodyStyle}
           >
             <div
               className="hero-flight relative h-full w-full"
               {...{ [HERO_ANCHOR_ATTR]: true }}
             >
-              <div className="hero-step-gait h-full w-full">
+              {slothInertiaCharging && (
+                <div className="sloth-inertia-backdrop" aria-hidden="true">
+                  <div className="sloth-inertia-ground" data-sloth-inertia-circle="">
+                    <MagicCircle complexity="large" seed={307} color="#ff382f" placement="ground" spinSpeed={0.7} />
+                  </div>
+                </div>
+              )}
+              <div className="hero-step-gait relative h-full w-full">
                 {/* IDLE SWAY: figure and pick mark rock together */}
                 <div
                   className={`relative h-full w-full origin-bottom ${unit.heroId === 'archangelMikhael' && unit.phase !== 2 ? '' : 'animate-hero-sway'}`}
@@ -696,8 +711,12 @@ export const HeroOnField = memo(function HeroOnField({
                       <FrostTintFilter uid={unit.uid} stacks={unit.statuses.frost} />
                       <div
                         className={`h-full w-full origin-bottom ${unit.heroId === 'ivoryWerewolf' ? 'scale-200 pointer-events-none' : ''}`}
+                        data-sloth-inertia-heat={slothInertiaCharging ? '' : undefined}
+                        data-sloth-shatter-windup={slothShatterWindup ? '' : undefined}
                         style={frostTintStyleOf(unit.uid, unit.statuses.frost)}
                       >
+                        {bowlingRoll && <SlothBowlingRoll phase={bowlingRoll} />}
+                        <div className="h-full w-full" data-sloth-roll-idle={bowlingRoll}>
                         {secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
                           heroId={unit.heroId}
                           size={size}
@@ -707,6 +726,7 @@ export const HeroOnField = memo(function HeroOnField({
                           directHitId={lastHitId}
                           mood={mood}
                         />}
+                        </div>
                       </div>
                     </div>
                     </div>
@@ -714,6 +734,7 @@ export const HeroOnField = memo(function HeroOnField({
                   <HeroAfflictions unit={unit} size={size} secondPhase={secondPhase} burnHitId={burnHitId} compactBurn={compactBurn} />
                   <HexAura hex={unit.statuses.hex} />
                   <FrostAura frost={unit.statuses.frost} />
+                  {slothInertiaCharging && <ShockAura stacks={18} tone="red" />}
                   {unit.statuses.scramble > 0 && <ScrambleScribble />}
                   {pickMarker && <PickMark marker={pickMarker} />}
                   {unit.joinedMidFight && <ArrivalLight />}
