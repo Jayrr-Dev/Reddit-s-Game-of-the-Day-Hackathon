@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { getCard, type CardId } from '../../../shared/game/cards';
+import { playSound } from '../../lib/gameAudio';
 import { ENDLESS_CLASS_TYPES, ENDLESS_DRAFT_REFRESHES, endlessDraftOffers, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { createCombatant } from '../../../shared/game/combatant';
 import { PileDialog } from './combat/PileDialog';
@@ -35,6 +37,22 @@ function OpeningPack({ offer, chosen, onSelect, onInspect }: {
   </article>;
 }
 
+// DRAFT REVEAL: Epic and Legendary offers announce themselves with the magical reveal.
+const REVEAL_RARITIES = new Set(['epic', 'legendary']);
+
+/** Play the reveal once per new set of offers that holds an Epic or better card. */
+function useEpicOfferReveal(cardIds: readonly CardId[]) {
+  const offerKey = cardIds.join('|');
+  const heardKey = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!offerKey || heardKey.current === offerKey) return;
+    heardKey.current = offerKey;
+    if (cardIds.some(id => REVEAL_RARITIES.has(getCard(id).rarity))) playSound('artifactReveal', 1, .8);
+    // offerKey already encodes cardIds.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offerKey]);
+}
+
 /** Preview a choice, then lock it in. Return here after leaving to continue the draft. */
 export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadError, onRefresh, onPreviewClass }: DraftProps) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -45,6 +63,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
   const complete = count === size;
   const offers = endlessDraftOffers(day, draft);
   const refreshes = ENDLESS_DRAFT_REFRESHES - (draft.refreshesUsed ?? 0);
+  useEpicOfferReveal(count ? offers.flatMap(offer => offer.cards.slice(0, 1)) : []);
   const pick = (index: number | null) => {
     if (index === null || loading || !offers[index]) return;
     onPick(index);
@@ -75,7 +94,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
       <Button variant="menuPrimary" disabled={loading || (!complete && selected === null)}
         onClick={complete ? onBegin : () => pick(selected)}>{complete ? loading ? 'Loading character…' : 'Begin Daily Run' : count === 0 ? (selected === null ? 'Choose class' : 'Choose ' + (offers[selected]?.name ?? 'class')) : 'Add card'}</Button>
       {count > 0 && !complete && <Button variant="menu" disabled={refreshEndlessDraft(day, draft) === draft}
-        onClick={() => { setSelected(null); onRefresh(); }}>Refresh ({refreshes})</Button>}
+        onClick={() => { playSound('shuffle'); setSelected(null); onRefresh(); }}>Refresh ({refreshes})</Button>}
     </div>
     {count > 0 && <DraftedCardRow cards={draft.cards} />}
     {count === 0 && inspect && <PileDialog compact pile="deck" titleOverride={inspect.name + ' starting cards'}

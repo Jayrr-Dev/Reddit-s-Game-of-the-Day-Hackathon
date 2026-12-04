@@ -54,7 +54,15 @@ void test('unit backdrops come from regional terrain or the specific campaign en
   assert.equal(campaignPreviewsOf('greed')[0]?.kind, 'secret');
   assert.equal(campaignPreviewsOf('lust')[0]?.region, 5);
   assert.equal(campaignPreviewsOf('lust')[0]?.map, 'Ancient Ruins');
-  assert.equal(campaignPreviewsOf('pride')[0]?.region, 3);
-  assert.equal(campaignPreviewsOf('pride')[0]?.map, 'Monastery');
+  // New runs swap Pride (Dawnfire) and the Holy Dragon (Threefold Reach).
+  assert.equal(campaignPreviewsOf('pride')[0]?.region, 6);
+  assert.equal(campaignPreviewsOf('holyDragon').find(preview => preview.kind === 'secret')?.region, 3);
   assert.equal(campaignPreviewsOf('archangelMikhael')[0]?.kind, 'capital');
+});
+
+void test('previews use the might new runs give, not a legacy wave might stacked on tuned stats', () => {
+  // Version 4 layout showed the Horned Sentinel at might 3.95 on Act 9 stats: 516,285 power.
+  for (const preview of campaignPreviewsOf('hornedSentinel')) assert.equal(preview.might, 1, preview.label);
+  const summit = campaignPreviewsOf('hornedSentinel').find(preview => preview.region === 8)!;
+  assert.equal(powerLevelOf('hornedSentinel', summit.might, summit.region), 33090);
 });

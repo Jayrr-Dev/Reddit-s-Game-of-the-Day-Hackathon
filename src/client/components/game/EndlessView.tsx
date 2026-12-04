@@ -1,5 +1,7 @@
 import { useAcquisitionCue } from '../../hooks/useAcquisitionCue';
-import { gainedRunCollectible } from '../../lib/acquisition';
+import { acquisitionCueOf, type AcquisitionCue } from '../../lib/acquisition';
+import { isLegendaryGain } from '../../lib/acquisitionRarity';
+import { getCard, type CardId } from '../../../shared/game/cards';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
@@ -30,7 +32,11 @@ import { ProfileView } from './ProfileView';
 import { PANDORA_BOX_NAME } from '../../../shared/game/ringShop';
 import { MysteryChest, MysteryReveal } from './menu/MysteryReveal';
 
-type Session = { acquisitionCue?: object; day: string; run: RunState; actions: RunAction[]; best: number; started: boolean; draft: EndlessDraft | null;
+/** A drafted card stashes into the deck; a Legendary one gets the Legendary fanfare. */
+const draftPickCue = (id: CardId | undefined): AcquisitionCue =>
+  ({ kind: 'card', ...(id && getCard(id).rarity === 'legendary' && { legendary: true }) });
+
+type Session = { acquisitionCue?: AcquisitionCue | undefined; day: string; run: RunState; actions: RunAction[]; best: number; started: boolean; draft: EndlessDraft | null;
   lastDraftNumber?: number; profile?: EndlessProfile; battleVersion?: EndlessBattleVersion; rewardRunId?: string; rewardXpCap?: number; draftMoves?: EndlessDraftMove[] };
 type Event = EndlessDraftMove | { type: 'act'; action: RunAction } | { type: 'newDraft'; cardChoiceBonus?: 1; start?: EndlessRewardStart } |
   { type: 'begin'; profile: EndlessProfile } | { type: 'discardDraft' };
@@ -85,7 +91,7 @@ function update(session: Session, event: Event): Session {
     if (!draft || started) return session;
     const next = endlessDraftMove(session.day, draft, event);
     return next === draft ? session : { ...session, draft: next,
-      ...(event.type === 'pick' && next.cards.length > draft.cards.length && { acquisitionCue: {} }),
+      ...(event.type === 'pick' && next.cards.length > draft.cards.length && { acquisitionCue: draftPickCue(next.cards.at(-1)) }),
       ...(session.rewardRunId && { draftMoves: [...(session.draftMoves ?? []), event] }) };
   }
   if (event.type === 'begin') {
@@ -99,7 +105,7 @@ function update(session: Session, event: Event): Session {
   const run = reduceEndless(session.run, event.action);
   if (run === session.run) return session;
   return { ...session, run, actions: [...session.actions, event.action],
-    ...(gainedRunCollectible(session.run, run, event.action) && { acquisitionCue: {} }),
+    acquisitionCue: acquisitionCueOf(session.run, run, event.action, isLegendaryGain) ?? session.acquisitionCue,
     best: Math.max(session.best, endlessClearedWaves(run)) };
 }
 
@@ -209,6 +215,8 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
     try {
       const snapshot = rewardRunId && profile ? profile : await loadEndlessProfile();
       send({ type: 'begin', profile: snapshot });
+      // The finished deck enters the run with the same chime as bringing a gift from Hell.
+      playSound('hellGiftAccept');
       setPage('battle');
     } catch {
       setLoadError(true);

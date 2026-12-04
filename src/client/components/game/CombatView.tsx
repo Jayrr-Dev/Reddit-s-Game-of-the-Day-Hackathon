@@ -24,7 +24,7 @@ import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { combatantBonuses, didTakeCriticalHit, flamelanceBurnTotal, isCloaked } from '../../../shared/game/combatant';
-import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playKnockbackImpact, playSlothChargeRumble, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
+import { getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
@@ -141,6 +141,12 @@ import { StatusRow } from './StatusRow';
 import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSettings';
 
 // --- TYPES ---
+// BOLT SHOOTERS: ballistas and crossbows fire bolts, which share Sam's bolt release
+// (the ballista pitched down for its heavier string).
+const BOLT_SHOOTERS: ReadonlySet<string> = new Set(['ballista', 'townCrossbowman', 'dwarfCrossbow']);
+/** Pitch for enemy Guard and magic blocks, a deeper ring than the player's. */
+const ENEMY_BLOCK_PITCH = .8;
+
 export type CombatViewProps = {
   artifacts?: readonly import('../../../shared/game/hellArtifacts').RunArtifactId[] | undefined;
   standaloneArtifacts?: boolean;
@@ -482,13 +488,15 @@ export const CombatView = ({
       unit.statuses.aloft > 0 && before.heroes.some(old => old.uid === unit.uid && old.statuses.aloft <= 0))) {
       playSound('griffonTakeoff', 1, .95);
     }
-    if (heroTurn.bladeStep) playSound('blade', 1.12, .82);
+    if (heroTurn.bladeStep) playSwordSwing(false, 1.08);
     if (heroTurn.arrowStep) {
       const shooter = combat.heroes.find(unit => unit.uid === heroTurn.arrowStep?.actorUid);
       const grapeshot = heroTurn.arrowStep.move?.name === DWARF_CANNON_GRAPESHOT;
       after(HERO_SHOT_RELEASE_MS, () => {
-        if (shooter?.heroId === 'dwarfCannon') playSound('barrelExplosion', grapeshot ? 1.08 : .77, grapeshot ? .72 : 1);
-        else playSound(shooter?.heroId === 'archangelMikhael' ? 'tempestSpear' : shooter?.heroId === 'ballista' ? 'siegeArrow' : 'arrow', .99, .84);
+        if (shooter?.heroId === 'dwarfCannon') playSound('cannonFire', grapeshot ? 1.12 : 1, grapeshot ? .72 : 1);
+        else if (shooter?.heroId === 'dwarfMusketeer') playSound('musketFire', 1, .9);
+        else if (shooter && BOLT_SHOOTERS.has(shooter.heroId)) playSound('boltRelease', shooter.heroId === 'ballista' ? .86 : 1, .9);
+        else playSound(shooter?.heroId === 'archangelMikhael' ? 'tempestSpear' : 'arrow', .99, .84);
       });
     }
     // Sound the moment a visible unit vanishes, not while Cloak ticks down.
@@ -632,7 +640,7 @@ export const CombatView = ({
   // Recent hits, so damage numbers are sized against a typical hit.
   const [hitHistory] = useState(() => new HitHistory());
   const { pops: moveFails, show: showMoveFail } = useMoveFailPops();
-  const { shots, sweeps, dusts, fire: fireShots, swing } = usePlayerShots();
+  const { shots, sweeps, dusts, fire: fireShots, swing, slashVillain } = usePlayerShots();
   const arrowFrame = heroTurn.nextDemonArrow?.state;
   const arrowUid = heroTurn.nextDemonArrow?.targetUid;
   const arrowDelay = heroTurn.nextDemonArrow?.delay;
@@ -927,7 +935,9 @@ export const CombatView = ({
   useEffect(() => {
     if (viewRef.current?.closest('[inert]')) return;
     const seen = burstSoundSeen.current;
-    const playBlock = (partial: boolean, isCritical?: boolean) => {
+    // A blocked spell, element or curse rings with the magic block; physical hits use the shield impact.
+    // Enemy blocks ring lower so you can tell their shields from yours.
+    const playBlock = (partial: boolean, isCritical?: boolean, magical = false, enemy = false) => {
       const block = blockSound.current;
       const variants = [
         { rate: 1, delay: 0 },
@@ -940,7 +950,7 @@ export const CombatView = ({
       const when = Math.max(block.nextAt, now + (now - block.lastHitAt < 400 ? variant.delay : 0));
       block.lastHitAt = now;
       block.nextAt = when + 100; // Separate simultaneous blocks and clear the same-cue cooldown.
-      const cue = () => playSound('guard', variant.rate, impactGain(partial ? .53 : .88, isCritical));
+      const cue = () => playSound(magical ? 'magicBlock' : 'guard', variant.rate * (enemy ? ENEMY_BLOCK_PITCH : 1), impactGain(partial ? .53 : .88, isCritical));
       if (when <= now) cue();
       else {
         const pending = incomingAttackTimers.current;
@@ -950,11 +960,15 @@ export const CombatView = ({
     };
     const hasBlock = (pop: (typeof playerHits)[number]) =>
       pop.kind === 'hit' && !pop.tick && (pop.blocked > 0 || (pop.armored ?? 0) > 0);
+    // ARMOR: a hit Armor soaked also clings (two light, then a heavy one).
+    const isArmorBlock = (pop: (typeof playerHits)[number]) => pop.kind === 'hit' && !pop.tick && (pop.armored ?? 0) > 0;
+    const isMagicalHit = (pop: (typeof playerHits)[number]) => pop.source === 'magic' || pop.source === 'curse' || pop.element !== undefined;
     let burnOnlyLanding = false;
     for (const pop of pops) {
       if (pop.id <= seen.heroes) continue;
       seen.heroes = pop.id;
-      if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
+      if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical, isMagicalHit(pop), true);
+      if (isArmorBlock(pop)) playArmorCling();
       if (pop.fireStyle === 'meteor') continue;
       if (pop.fireStyle === 'burst' && (pop.kind === 'burn' || pop.tick === 'burn')) burnOnlyLanding = true;
       else playAfflictionBurst(pop);
@@ -969,7 +983,10 @@ export const CombatView = ({
         continue;
       }
       if (pop.kind === 'hit' && !pop.tick) {
-        if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
+        // A hero's blade draws the same silver cut over you that yours draws over them.
+        if (pop.source === 'melee' && pop.edge === 'sharp') slashVillain();
+        if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical, isMagicalHit(pop));
+        if (isArmorBlock(pop)) playArmorCling();
         if (pop.bossImpact) playSound(pop.bossImpact.sound, pop.bossImpact.rate ?? 1, impactGain(pop.bossImpact.gain, pop.isCritical));
         else if (pop.amount > 0) {
           playCombatImpact(pop.source, pop.element, pop.edge, impactGain(pop.raptureBeat !== undefined ? .58 : .98, pop.isCritical),
@@ -979,7 +996,7 @@ export const CombatView = ({
         playAfflictionBurst(pop);
       }
     }
-  }, [pops, playerHits]);
+  }, [pops, playerHits, slashVillain]);
   const { drag, draggedWait } = controls;
   const { tapHero, disarmTrap, placeAt, tapCard, tapWait, pressCard } = controls;
   const onTapHero = useCurrentEvent(tapHero);

@@ -11,7 +11,7 @@ void test('regional scenario groups keep every preset once in campaign order', (
     SANDBOX_SCENARIOS.map(scenario => scenario.id).toSorted());
   const labelOf = (id: string) => groups.find(group => group.scenarios.some(scenario => scenario.id === id))?.label;
   assert.equal(labelOf('roadPatrol'), 'Gilded Lowlands');
-  assert.equal(labelOf('pride'), 'Threefold Reach');
+  assert.equal(labelOf('pride'), 'Dawnfire Basin');
   assert.equal(labelOf('lust'), 'Astral Highlands');
   assert.equal(labelOf('archangelMikhael'), 'World Summit');
   assert.equal(labelOf('dummyColumn'), 'Playtest');

@@ -12,7 +12,7 @@
 // ===================================================================
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { getVolume, subscribeVolume } from '../../lib/gameAudio';
+import { getVolume, playDoorFor, subscribeVolume } from '../../lib/gameAudio';
 import { useMapAudio } from '../../lib/mapAudio';
 import { GAME_TITLE, LEADERBOARD_SIZE } from '../../../shared/constants/game';
 import { formatDailyKey, getDailyKey } from '../../../shared/utils/dailyKey';
@@ -246,7 +246,7 @@ export const IntroView = ({
           <div className="grid w-full grid-cols-2 gap-2">
             <Button variant="menu" onClick={() => setSheet('profile')}>Profile</Button>
             <Button variant="menu" className="home-shop-button" aria-label={freePandora ? "Shop, free Pandora's Box" : undefined}
-              onClick={() => setSheet('shop')}>
+              onClick={() => { playDoorFor('Enter Shop'); setSheet('shop'); }}>
               Shop{freePandora && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
             </Button>
           </div>

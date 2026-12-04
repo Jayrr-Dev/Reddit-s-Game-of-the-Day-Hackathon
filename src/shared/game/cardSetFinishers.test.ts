@@ -240,11 +240,11 @@ void test('Panic shuffles every movable enemy on a full board and applies Disrup
   const position = (unit: HeroUnit) => unit.row + ':' + unit.col;
   assert.deepEqual(after.heroes.map(position).sort(), heroes.map(position).sort());
   after.heroes.forEach((unit, index) => {
-    if (index === 8) assert.equal(position(unit), position(heroes[index]!));
-    else assert.notEqual(position(unit), position(heroes[index]!));
+    // Pin no longer holds a unit against being moved (index 8 is Pinned).
+    assert.notEqual(position(unit), position(heroes[index]!));
     assert.equal(unit.disruptedOutput, 2);
     assert.equal(unit.statuses.hex, 3);
-    assert.equal(unit.hexDamageTaken, index === 8 ? 3 : 6, 'only moved enemies get an extra Hex burst');
+    assert.equal(unit.hexDamageTaken, 6, 'every moved enemy gets an extra Hex burst');
   });
   assert.deepEqual(playCard(state, 0, -1), after, 'the same seed reproduces the same permutation');
 });

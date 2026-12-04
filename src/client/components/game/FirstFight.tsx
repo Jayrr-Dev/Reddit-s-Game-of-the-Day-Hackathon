@@ -161,7 +161,7 @@ function LessonFight({
   const outcome = combatOutcome(combat);
   const levelUp = index === 0 && outcome === 'won';
   useEffect(() => {
-    if (levelUp) playSound('levelUp');
+    if (levelUp) playSound('heroLevelUp');
   }, [levelUp]);
   const [budgetAtLevel, setBudgetAtLevel] = useState(0);
   const spent = traitPointsAvailable(character) < budgetAtLevel;

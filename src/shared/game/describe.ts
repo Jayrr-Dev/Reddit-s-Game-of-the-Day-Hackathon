@@ -367,7 +367,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   pin: {
     label: 'Pin',
     description:
-      "Can't move for this many of its turns: no **Charge**, **Backstep**, **Pull**, **Push** or **Knockback**. Additional **Pin** adds to the duration.",
+      "Can't move itself for this many of its turns: no **Charge** or **Backstep**. **Pull**, **Push** and **Knockback** still move it. Additional **Pin** adds to the duration.",
   },
   strained: {
     label: 'Strained',
@@ -750,7 +750,7 @@ export const DISPLACEMENT_INFO: StatusInfo = {
 
 export const SHUFFLE_INFO: StatusInfo = {
   label: 'Shuffle',
-  description: 'Choose 2 enemies to swap their positions. With only 1 enemy, move it to a random open tile instead. Anchored or Pinned units cannot move.',
+  description: 'Choose 2 enemies to swap their positions. With only 1 enemy, move it to a random open tile instead. Anchored units cannot move.',
 };
 
 export const SHUFFLE_ALL_INFO: StatusInfo = {
@@ -1399,8 +1399,8 @@ export const describeCard = (
     const hpLine = summonHp === undefined ? [] : [summonHp + ' HP'];
     const uses = cardDef.keywords.includes('exhaust') ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
-    if (placement.object === 'colossus') return ['Summon Kuromori Colossus', ...hpLine, 'Trigger ' + item.triggerHits,
-      'Blunt Damage ' + fieldObjectDamage(placement.object, attacker), 'Hits nearby enemies', ...uses];
+    if (placement.object === 'colossus') return [PLACE_INFO.label + ' ' + placement.count, ...hpLine, TRIGGER_INFO.label + ' ' + summonStartingTrigger(placement.object, attacker),
+      'Blunt Damage ' + fieldObjectDamage(placement.object, attacker), ...uses];
     if (placement.object === 'rimeFamiliar') return ['Summon Rimebound Brute', ...hpLine, 'Trigger ' + FIELD_OBJECTS.rimeFamiliar.triggerHits,
       (frostSummonUsesMagic(placement.object, attacker) ? 'Magic Damage ' : 'Damage ') + fieldObjectDamage(placement.object, attacker), 'Frost ' + fieldFrostOnHit(placement.object, attacker), ...uses];
     if (placement.object === 'kilnWitness') return ['Summon Kiln Witness', '24 HP', '8 Guard each turn', 'Lasting 3', ...uses];

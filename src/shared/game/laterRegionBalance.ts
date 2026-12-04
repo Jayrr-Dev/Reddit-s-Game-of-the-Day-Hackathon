@@ -213,6 +213,13 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       grandangelSariel: { hp: 4489, damage: 5.63, maxDamage: 125 },
       grandangelApollyon: { hp: 3496, damage: 4.69, maxDamage: 125 },
       archangelMikhael: { hp: 4349, damage: 1, maxDamage: 135 },
+      // Seven Seals trial: each Sin is one wave at Act 9 Officer power (15,698).
+      greed: { hp: 3330, damage: 8.49, maxDamage: 108 },
+      sloth: { hp: 8073, damage: 6.67, maxDamage: 108 },
+      envy: { hp: 4777, damage: 9.81, maxDamage: 108 },
+      pride: { hp: 5898, damage: 10.59, maxDamage: 108 },
+      gluttony: { hp: 4079, damage: 9.44, maxDamage: 108 },
+      lust: { hp: 4046, damage: 10.63, maxDamage: 108 },
     },
     bossMight: {
       previousLordOfWrath: 1,

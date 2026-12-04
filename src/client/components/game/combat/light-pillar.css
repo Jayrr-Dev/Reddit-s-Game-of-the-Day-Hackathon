@@ -7,6 +7,9 @@
   pointer-events: none;
   overflow: hidden;
 }
+/* GROUND UNDER THE UNITS: the clip matters. Without it Chrome drops the tilted circle once its
+   brightness filter kicks in (the projected bounds run off to infinity), so the sigils vanished. */
+.light-pillar-ground { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .light-pillar {
   --pillar-ms: 2000ms;
   --beam-width: calc(var(--pillar-width) * .34);

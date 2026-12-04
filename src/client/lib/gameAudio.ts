@@ -16,7 +16,8 @@ import tempestSpearUrl from '../assets/audio/tempest-spear.ogg';
 import tempestWingsUrl from '../assets/audio/tempest-wings.ogg';
 import tempestThunderUrl from '../assets/audio/tempest-thunder.ogg';
 import tempestChargeUrl from '../assets/audio/tempest-charge.ogg';
-import mikhaelRaptureBeamUrl from '../assets/audio/mikhael-rapture-laser-user.ogg';
+// Final Judgment's big laser: Sam's laser boom (2026-12-04), replacing mikhael-rapture-laser-user.ogg.
+import mikhaelRaptureBeamUrl from '../assets/audio/mikhael-rapture-laser-boom.ogg';
 import mikhaelRaptureShockwaveUrl from '../assets/audio/mikhael-rapture-shockwave-user.ogg';
 import tempestSkyBreakerUrl from '../assets/audio/tempest-sky-breaker.ogg';
 import slothFootstepUrl from '../assets/audio/sloth-footstep-elevenlabs.ogg';
@@ -55,7 +56,17 @@ import shopCoinDropUrl from '../assets/audio/shop-coin-drop.ogg';
 import equipUrl from '../assets/audio/equip.ogg';
 import unequipUrl from '../assets/audio/unequip.ogg';
 import bluntUrl from '../assets/audio/hit-dry-contact.ogg';
-import bladeUrl from '../assets/audio/blade.ogg';
+import curioEnterUrl from '../assets/audio/curio-enter.ogg';
+import enemyFootstepsUrl from '../assets/audio/enemy-footsteps-fast.ogg';
+import axeChopUrl from '../assets/audio/axe-chop.ogg';
+import hammerSwingUrl from '../assets/audio/hammer-swing.ogg';
+import magicBlockUrl from '../assets/audio/magic-block.ogg';
+import boltReleaseUrl from '../assets/audio/bolt-release.ogg';
+import legendaryFindUrl from '../assets/audio/legendary-find.ogg';
+import swordSlashAUrl from '../assets/audio/sword-slash-a.ogg';
+import swordSlashBUrl from '../assets/audio/sword-slash-b.ogg';
+import swordKatanaUrl from '../assets/audio/sword-katana.ogg';
+import swordParryUrl from '../assets/audio/sword-parry-magic.ogg';
 import arrowUrl from '../assets/audio/ballista-release.ogg';
 import siegeArrowUrl from '../assets/audio/siege-ballista-shot.ogg';
 import respecUrl from '../assets/audio/respec-paper.ogg';
@@ -67,7 +78,7 @@ import arcaneUrl from '../assets/audio/magic-blast-user.ogg';
 import cloakVanishUrl from '../assets/audio/cloak-vanish-user.ogg';
 import curseUrl from '../assets/audio/hex-cast-user.ogg';
 import hexTriggerUrl from '../assets/audio/hex-damage-user.ogg';
-import blockThudUrl from '../assets/audio/block-thud-user.ogg';
+import guardShieldImpactUrl from '../assets/audio/guard-shield-impact.ogg';
 import guardUrl from '../assets/audio/shield-block.ogg';
 import moveUrl from '../assets/audio/move.ogg';
 import innExploreUrl from '../assets/audio/inn-explore.ogg';
@@ -122,6 +133,16 @@ import metatronMurmurUrl from '../assets/audio/metatron-murmur.ogg';
 import metatronBreathUrl from '../assets/audio/metatron-breath.ogg';
 import metatronUndertoneUrl from '../assets/audio/metatron-undertone.ogg';
 import pandoraRewardUrl from '../assets/audio/pandora-reward.ogg';
+import armorCling2Url from '../assets/audio/armor-cling-2.ogg';
+import armorCling4Url from '../assets/audio/armor-cling-4.ogg';
+import doorOpenUrl from '../assets/audio/door-open-creak.ogg';
+import cannonFireUrl from '../assets/audio/cannon-fire.ogg';
+import musketFireUrl from '../assets/audio/musket-fire.ogg';
+import battleStartUrl from '../assets/audio/battle-start-sword.ogg';
+import hellGiftAcceptUrl from '../assets/audio/hell-gift-accept.ogg';
+import heroLevelUpUrl from '../assets/audio/hero-level-up.ogg';
+import artifactRevealUrl from '../assets/audio/artifact-reveal.ogg';
+import bossBattleStartUrl from '../assets/audio/boss-battle-start.ogg';
 import pandoraCurseUrl from '../assets/audio/pandora-curse.ogg';
 import metatronDelightUrl from '../assets/audio/metatron-delight.ogg';
 import { getCard, type CardId } from '../../shared/game/cards';
@@ -138,7 +159,7 @@ for (const channel of ['music', 'sfx'] as const) {
       volumes[channel] = Math.max(0, Math.min(100, Number(saved)));
   } catch { /* Session values work without storage. */ }
 }
-const sounds = { innExplore: innExploreUrl, innDrink: innDrinkUrl, forgeHammer: forgeHammerUrl, bucketSplash: bucketSplashUrl, wellCoin: wellCoinUrl,  dragonfire: dragonfireUrl, barrelExplosion: barrelExplosionUrl, mikhaelSpearImpact: mikhaelSpearImpactUrl, mikhaelRaptureBeam: mikhaelRaptureBeamUrl, mikhaelRaptureShockwave: mikhaelRaptureShockwaveUrl, gateLaunch: gateLaunchUrl, gateImpact: gateFireImpactUrl, meteorExplosion: meteorExplosionUrl, mikhaelSwordLight: mikhaelSwordLightUrl, cleansePowerUp: mikhaelSwordLightUrl, mikhaelAttackDescent: mikhaelAttackDescentUrl, mikhaelSealReveal: mikhaelSealRevealUrl, enemyMajorBuff: enemyMajorBuffUrl, pandoraReward: pandoraRewardUrl, pandoraCurse: pandoraCurseUrl, metatronDelight: metatronDelightUrl, metatronMurmur: metatronMurmurUrl, metatronBreath: metatronBreathUrl, metatronUndertone: metatronUndertoneUrl, cervielCrack: cervielCrackUrl, cervielSeal: cervielSealUrl, cervielBlade: cervielBladeUrl, tempestSpear: tempestSpearUrl, tempestWings: tempestWingsUrl, tempestThunder: tempestThunderUrl, tempestCharge: tempestChargeUrl, tempestSkyBreaker: tempestSkyBreakerUrl, tempestRoar: tempestRoarUrl, draw: drawUrl, discard: discardUrl, menu: menuUrl, conquestOpen: conquestOpenUrl, conquestStart: conquestStartUrl, levelUp: levelUpUrl, victory: victoryUrl, runeClick: runeClickUrl, equip: equipUrl, shopCoinDrop: shopCoinDropUrl, unequip: unequipUrl, blunt: bluntUrl, blade: bladeUrl, arrow: arrowUrl, siegeArrow: siegeArrowUrl, respec: respecUrl, swiftArrow: swiftArrowUrl, cardClick: cardClickUrl, hoverTick: hoverTickUrl, cardHover: cardHoverUrl, turnEnd: turnEndUrl, bluntImpact: bluntImpactUrl, guardSet: guardUrl, armorUp: armorUpUrl, heal: healUrl, buffMinor: buffMinorUrl, buffMajor: buffMajorUrl, utilityCue: utilityCueUrl, arcane: arcaneUrl, curse: curseUrl, cloakVanish: cloakVanishUrl, hexTrigger: hexTriggerUrl, guard: blockThudUrl, move: moveUrl, potion: potionUrl, imbue: buffMinorUrl, grave: graveUrl, pushSlide: knockbackUrl, shuffle: shuffleUrl, remove: removeUrl, reward: rewardUrl, bladeHit: bladeHitUrl, arrowHit: arrowHitUrl, shotMiss: shotMissUrl, poison: poisonUrl, bleedBite: bleedBiteUrl, magicFire: magicFireUrl, fireCrashA: fireCrashMixAUrl, fireCrashB: fireCrashMixBUrl, burnTickA: burnTickMixAUrl, burnTickB: burnTickMixBUrl, burnTickC: burnTickMixCUrl, burnTickD: burnTickMixDUrl, magicIce: magicIceUrl, magicIceHit: magicIceHitUrl, frostShatter: frostShatterUrl, magicLightning: magicLightningUrl, magicLightningHit: magicLightningHitUrl, stormThunderClap: stormThunderClapUrl, shock: shockUrl, shockBurst: shockBurstUrl, magicArcaneHit: magicArcaneHitUrl, charge: chargeUrl, rush: rushUrl, backstep: backstepUrl, enemyStep: backstepUrl, slothFootstep: slothFootstepUrl, bossDescent: bossDescentUrl, bossTouchdown: bossTouchdownUrl, bossUncVoice: bossUncVoiceUrl, bossRioVoice: bossRioVoiceUrl, deathScreen: deathScreenUrl, playerDeath: playerDeathUrl, uncUltimate: uncUltimateUrl, griffonTakeoff: griffonTakeoffUrl, griffonDive: griffonDiveUrl, griffonDiveWhoosh: griffonDiveWhooshUrl, deathHumanLowA, deathHumanLowB, deathHumanMidA, deathHumanMidB, deathHumanGritA, deathHumanGritB, deathHumanBreathA, deathHumanBreathB, deathBossSol, deathBossRio };
+const sounds = { innExplore: innExploreUrl, innDrink: innDrinkUrl, forgeHammer: forgeHammerUrl, bucketSplash: bucketSplashUrl, wellCoin: wellCoinUrl,  dragonfire: dragonfireUrl, barrelExplosion: barrelExplosionUrl, mikhaelSpearImpact: mikhaelSpearImpactUrl, mikhaelRaptureBeam: mikhaelRaptureBeamUrl, mikhaelRaptureShockwave: mikhaelRaptureShockwaveUrl, gateLaunch: gateLaunchUrl, gateImpact: gateFireImpactUrl, meteorExplosion: meteorExplosionUrl, mikhaelSwordLight: mikhaelSwordLightUrl, cleansePowerUp: mikhaelSwordLightUrl, mikhaelAttackDescent: mikhaelAttackDescentUrl, mikhaelSealReveal: mikhaelSealRevealUrl, enemyMajorBuff: enemyMajorBuffUrl, pandoraReward: pandoraRewardUrl, armorCling2: armorCling2Url, armorCling4: armorCling4Url, doorOpen: doorOpenUrl, cannonFire: cannonFireUrl, musketFire: musketFireUrl, battleStart: battleStartUrl, bossBattleStart: bossBattleStartUrl, hellGiftAccept: hellGiftAcceptUrl, heroLevelUp: heroLevelUpUrl, artifactReveal: artifactRevealUrl, pandoraCurse: pandoraCurseUrl, metatronDelight: metatronDelightUrl, metatronMurmur: metatronMurmurUrl, metatronBreath: metatronBreathUrl, metatronUndertone: metatronUndertoneUrl, cervielCrack: cervielCrackUrl, cervielSeal: cervielSealUrl, cervielBlade: cervielBladeUrl, tempestSpear: tempestSpearUrl, tempestWings: tempestWingsUrl, tempestThunder: tempestThunderUrl, tempestCharge: tempestChargeUrl, tempestSkyBreaker: tempestSkyBreakerUrl, tempestRoar: tempestRoarUrl, draw: drawUrl, discard: discardUrl, menu: menuUrl, conquestOpen: conquestOpenUrl, conquestStart: conquestStartUrl, levelUp: levelUpUrl, victory: victoryUrl, runeClick: runeClickUrl, equip: equipUrl, shopCoinDrop: shopCoinDropUrl, unequip: unequipUrl, blunt: bluntUrl, legendaryFind: legendaryFindUrl, boltRelease: boltReleaseUrl, magicBlock: magicBlockUrl, hammerSwing: hammerSwingUrl, axeChop: axeChopUrl, curioEnter: curioEnterUrl, swordSlashA: swordSlashAUrl, swordSlashB: swordSlashBUrl, swordKatana: swordKatanaUrl, swordParry: swordParryUrl, arrow: arrowUrl, siegeArrow: siegeArrowUrl, respec: respecUrl, swiftArrow: swiftArrowUrl, cardClick: cardClickUrl, hoverTick: hoverTickUrl, cardHover: cardHoverUrl, turnEnd: turnEndUrl, bluntImpact: bluntImpactUrl, guardSet: guardUrl, armorUp: armorUpUrl, heal: healUrl, buffMinor: buffMinorUrl, buffMajor: buffMajorUrl, utilityCue: utilityCueUrl, arcane: arcaneUrl, curse: curseUrl, cloakVanish: cloakVanishUrl, hexTrigger: hexTriggerUrl, guard: guardShieldImpactUrl, move: moveUrl, potion: potionUrl, imbue: buffMinorUrl, grave: graveUrl, pushSlide: knockbackUrl, shuffle: shuffleUrl, remove: removeUrl, reward: rewardUrl, bladeHit: bladeHitUrl, arrowHit: arrowHitUrl, shotMiss: shotMissUrl, poison: poisonUrl, bleedBite: bleedBiteUrl, magicFire: magicFireUrl, fireCrashA: fireCrashMixAUrl, fireCrashB: fireCrashMixBUrl, burnTickA: burnTickMixAUrl, burnTickB: burnTickMixBUrl, burnTickC: burnTickMixCUrl, burnTickD: burnTickMixDUrl, magicIce: magicIceUrl, magicIceHit: magicIceHitUrl, frostShatter: frostShatterUrl, magicLightning: magicLightningUrl, magicLightningHit: magicLightningHitUrl, stormThunderClap: stormThunderClapUrl, shock: shockUrl, shockBurst: shockBurstUrl, magicArcaneHit: magicArcaneHitUrl, charge: chargeUrl, rush: rushUrl, backstep: backstepUrl, enemyStep: enemyFootstepsUrl, slothFootstep: slothFootstepUrl, bossDescent: bossDescentUrl, bossTouchdown: bossTouchdownUrl, bossUncVoice: bossUncVoiceUrl, bossRioVoice: bossRioVoiceUrl, deathScreen: deathScreenUrl, playerDeath: playerDeathUrl, uncUltimate: uncUltimateUrl, griffonTakeoff: griffonTakeoffUrl, griffonDive: griffonDiveUrl, griffonDiveWhoosh: griffonDiveWhooshUrl, deathHumanLowA, deathHumanLowB, deathHumanMidA, deathHumanMidB, deathHumanGritA, deathHumanGritB, deathHumanBreathA, deathHumanBreathB, deathBossSol, deathBossRio };
 export type Sound = keyof typeof sounds;
 
 // --- SOUND LIBRARY: EFFECTS ---
@@ -166,7 +187,7 @@ export const playUnitDeath = (heroId: HeroId) => {
 const FIRE_CUES = { crash: ['fireCrashA', 'fireCrashB'], burnTick: ['burnTickA', 'burnTickB', 'burnTickC', 'burnTickD'] } as const satisfies Record<string, readonly Sound[]>;
 const FIRE_VOICES = new Set<Sound>(['meteorExplosion', 'magicFire', ...Object.values(FIRE_CUES).flat()]);
 const STACKABLE_COMBAT_CUES = new Set<Sound>([
-  'blade', 'bladeHit', 'blunt', 'bluntImpact', 'arrow', 'swiftArrow', 'siegeArrow', 'arrowHit', 'shotMiss',
+  'swordSlashA', 'swordSlashB', 'swordKatana', 'swordParry', 'bladeHit', 'blunt', 'bluntImpact', 'arrow', 'swiftArrow', 'siegeArrow', 'arrowHit', 'shotMiss',
   'arcane', 'magicArcaneHit', 'magicIce', 'magicIceHit', 'frostShatter', 'magicLightning', 'magicLightningHit', 'stormThunderClap',
   'shock', 'shockBurst', 'poison', 'bleedBite', 'hexTrigger', 'guard', 'pushSlide',
 ]);
@@ -226,7 +247,7 @@ export const subscribeVolume = (listener: () => void) => {
 
 /** Bind once at app startup, outside React's replayable render lifecycle. */
 export function installGameAudio(root: HTMLElement) {
-  for (const name of ['innExplore', 'innDrink', 'forgeHammer', 'bucketSplash', 'wellCoin', 'barrelExplosion', 'meteorExplosion', 'mikhaelSwordLight', 'cleansePowerUp', 'mikhaelAttackDescent', 'mikhaelSealReveal', 'enemyMajorBuff', 'pandoraReward', 'pandoraCurse', 'cervielCrack', 'cervielSeal', 'cervielBlade', 'tempestSpear', 'tempestWings', 'tempestThunder', 'tempestCharge', 'tempestSkyBreaker', 'mikhaelRaptureBeam', 'mikhaelRaptureShockwave', 'mikhaelSpearImpact', 'tempestRoar', 'blade', 'bladeHit', 'arrow', 'swiftArrow', 'siegeArrow', 'respec', 'arcane', 'magicFire', 'magicIce', 'magicLightning', 'cardClick', 'discard', 'shuffle', 'blunt', 'guard', 'charge', 'rush', 'backstep', 'enemyStep', 'slothFootstep', 'bossDescent', 'bossTouchdown', 'bossUncVoice', 'bossRioVoice', 'deathScreen', 'playerDeath', 'uncUltimate', 'griffonTakeoff', 'griffonDive', 'griffonDiveWhoosh', 'curse', 'hexTrigger', 'arrowHit', 'shotMiss', 'poison', 'bleedBite', 'fireCrashA', 'fireCrashB', 'burnTickA', 'burnTickB', 'burnTickC', 'burnTickD', 'magicIceHit', 'magicLightningHit', 'stormThunderClap', 'magicArcaneHit', 'shock', 'shockBurst', 'runeClick', 'victory', 'levelUp', 'equip', 'shopCoinDrop', 'unequip', 'imbue', 'pushSlide', 'potion', 'hoverTick', 'cardHover', 'turnEnd', 'conquestOpen', 'conquestStart', 'bluntImpact', 'guardSet', 'armorUp', 'heal', 'buffMinor', 'buffMajor', 'utilityCue', ...deathCues] as const) {
+  for (const name of ['innExplore', 'innDrink', 'forgeHammer', 'bucketSplash', 'wellCoin', 'barrelExplosion', 'meteorExplosion', 'mikhaelSwordLight', 'cleansePowerUp', 'mikhaelAttackDescent', 'mikhaelSealReveal', 'enemyMajorBuff', 'pandoraReward', 'pandoraCurse', 'cervielCrack', 'cervielSeal', 'cervielBlade', 'tempestSpear', 'tempestWings', 'tempestThunder', 'tempestCharge', 'tempestSkyBreaker', 'mikhaelRaptureBeam', 'mikhaelRaptureShockwave', 'mikhaelSpearImpact', 'tempestRoar', 'legendaryFind', 'boltRelease', 'magicBlock', 'hammerSwing', 'axeChop', 'curioEnter', 'swordSlashA', 'swordSlashB', 'swordKatana', 'swordParry', 'bladeHit', 'arrow', 'swiftArrow', 'siegeArrow', 'respec', 'arcane', 'magicFire', 'magicIce', 'magicLightning', 'cardClick', 'discard', 'shuffle', 'blunt', 'guard', 'charge', 'rush', 'backstep', 'enemyStep', 'slothFootstep', 'bossDescent', 'bossTouchdown', 'bossUncVoice', 'bossRioVoice', 'deathScreen', 'playerDeath', 'uncUltimate', 'griffonTakeoff', 'griffonDive', 'griffonDiveWhoosh', 'curse', 'hexTrigger', 'arrowHit', 'shotMiss', 'poison', 'bleedBite', 'fireCrashA', 'fireCrashB', 'burnTickA', 'burnTickB', 'burnTickC', 'burnTickD', 'magicIceHit', 'magicLightningHit', 'stormThunderClap', 'magicArcaneHit', 'shock', 'shockBurst', 'runeClick', 'victory', 'levelUp', 'heroLevelUp', 'artifactReveal', 'equip', 'shopCoinDrop', 'unequip', 'imbue', 'pushSlide', 'potion', 'hoverTick', 'cardHover', 'turnEnd', 'conquestOpen', 'conquestStart', 'bluntImpact', 'guardSet', 'armorUp', 'heal', 'buffMinor', 'buffMajor', 'utilityCue', ...deathCues] as const) {
     if (preloaded.has(name)) continue;
     const cue = new Audio();
     cue.preload = 'auto';
@@ -367,6 +388,28 @@ export function playFireCue(moment: keyof typeof FIRE_CUES, gain: number) {
   return playSound(takes[index % takes.length] ?? takes[0], 1, gain);
 }
 
+// HEAVY SWINGS: blunt attacks alternate the war hammer and the battle-axe chop;
+// their contact recording still plays on impact.
+const HEAVY_SWINGS = ['hammerSwing', 'axeChop'] as const;
+let heavySwingTurn = 0;
+
+/** Play the next blunt weapon swing. */
+export function playHeavySwing(rate = 1) {
+  return playSound(HEAVY_SWINGS[heavySwingTurn++ % HEAVY_SWINGS.length]!, rate, .7);
+}
+
+// SWORD SWINGS: light swings rotate through Sam's slashes so repeats don't sound identical;
+// heavy swings (12+ damage) ring with the magical parry.
+const SWORD_SLASHES = ['swordSlashA', 'swordSlashB', 'swordKatana'] as const;
+let swordSlashTurn = 0;
+
+/** Play one sword swing; heavy blows get the parry ring. */
+export function playSwordSwing(heavy = false, rate = 1) {
+  if (heavy) return playSound('swordParry', 1, .7);
+  const slash = SWORD_SLASHES[swordSlashTurn++ % SWORD_SLASHES.length]!;
+  return playSound(slash, rate, slash === 'swordKatana' ? .78 : .62);
+}
+
 /** Give critical impacts a modest boost without exceeding full volume. */
 export const impactGain = (gain: number, isCritical?: boolean): number =>
   isCritical ? Math.min(1, gain * 1.15) : gain;
@@ -423,9 +466,8 @@ export function playCardSound(id: CardId) {
   }
   switch (card.type) {
     case 'melee': return card.edge === 'sharp'
-      ? playSound('blade', card.effects.some(effect => effect.kind === 'damage' && effect.amount >= 12)
-          ? .93 : card.cost <= 1 ? 1.16 : 1.06, .7)
-      : undefined; // Blunt plays the supplied recording once, on contact.
+      ? playSwordSwing(card.effects.some(effect => effect.kind === 'damage' && effect.amount >= 12), card.cost <= 1 ? 1.08 : 1)
+      : playHeavySwing(card.cost <= 1 ? 1.08 : 1);
     case 'range': return playSound('arrow');
     case 'magic':
       if (card.element === 'healing') return; // Sound follows restored HP.
@@ -450,4 +492,66 @@ export function playCardSound(id: CardId) {
       if (card.effects.some(effect => effect.kind === 'draw')) return playSound('draw', 1.1, .75);
       return playSound('utilityCue');
   }
+}
+
+// --- QUEST ACCEPTED ---
+/** "Quest accepted": a bright chime (the level-up fanfare pitched up) over a soft commit click. */
+// ARTIFACT REVEAL: each offer row gets its own pitch, so the three gifts sound distinct.
+const ARTIFACT_REVEAL_TONES = [.84, 1, 1.19] as const;
+
+/** Play the magical reveal tuned to the clicked offer's row. */
+export function playArtifactReveal(row: number) {
+  playSound('artifactReveal', ARTIFACT_REVEAL_TONES[row % ARTIFACT_REVEAL_TONES.length], .8);
+}
+
+export function playQuestAccepted() {
+  playSound('levelUp', 1.2, .75);
+  playSound('equip', 1.1, .45);
+}
+
+// --- ARMOR CLING ---
+/** Armor blocks ring out in threes: two light clings, then the heavier one. */
+const ARMOR_CLING_PATTERN = ['armorCling2', 'armorCling2', 'armorCling4'] as const;
+let armorClingCount = 0;
+
+/** Plays the next cling in the pattern when Armor soaks a hit. */
+export function playArmorCling() {
+  const cling = ARMOR_CLING_PATTERN[armorClingCount % ARMOR_CLING_PATTERN.length]!;
+  armorClingCount += 1;
+  playSound(cling);
+}
+
+// --- BUILDING DOORS ---
+/**
+ * Each kind of building opens its own door: the same creak at its own pitch,
+ * with a hint of what is inside (the forge, the shop's coins).
+ * Keyed by the visit button's label. Curios (Explore) get their own entering chime,
+ * and leaving the area closes the way with a deeper creak.
+ */
+const BUILDING_DOORS: Readonly<Record<string, readonly (readonly [Sound, number, number])[]>> = {
+  'Enter Inn': [['doorOpen', .86, .9]],
+  'Explore': [['curioEnter', 1, .85]],
+  'Leave area': [['doorOpen', .9, .85]],
+  'Enter Rest Site': [['doorOpen', .78, .75]],
+  'Enter Blacksmith': [['doorOpen', .95, .85], ['forgeHammer', 1, .35]],
+  'Enter Shop': [['doorOpen', 1.12, .8], ['shopCoinDrop', 1.05, .35]],
+  'Enter building': [['doorOpen', 1.04, .85]],
+};
+
+/** Plays the door for a building visit; other visits (skirmish, explore) stay silent. */
+export function playDoorFor(visitLabel: string) {
+  for (const [sound, rate, gain] of BUILDING_DOORS[visitLabel] ?? []) playSound(sound, rate, gain);
+}
+
+// --- BATTLE START ---
+/** The click and the switch into combat can both start a battle; only the first one sounds. */
+const BATTLE_START_DEDUPE_MS = 2500;
+let lastBattleStartAt = -Infinity;
+
+/** Sounds a battle starting: the sword draw, or the boss fanfare for a boss fight. */
+export function playBattleStart(boss = false) {
+  const now = performance.now();
+  if (now - lastBattleStartAt < BATTLE_START_DEDUPE_MS) return;
+  lastBattleStartAt = now;
+  playSound(boss ? 'bossBattleStart' : 'battleStart', 1, .9);
 }

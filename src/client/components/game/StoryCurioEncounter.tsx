@@ -221,7 +221,12 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     onAction({ type: 'storyCurioChoice', choice, ...(deckCopies && { deckCopies }), ...(offeredCard && { offeredCard }), ...(curioEquipmentOfferIndex !== undefined && { curioEquipmentOfferIndex }), ...(curioRewardClass && { curioRewardClass }), ...(curioEquipmentCopy && { curioEquipmentCopy }) });
   const kuromori = choices.some(choice => choice.effect.kind === 'colossusDuel');
   const kuromoriOpening = 'Ash hides a broken ring. At its center, a stone seal is warm to the touch.';
-  return <EncounterScene title={event.title} kicker={event.rarity} fullBleed plainHeading choiceLayout="stack" uiPosition={event.uiPosition}
+  const rewardCard = result?.card ?? result?.riskCardOffer;
+  const reward = awardedRing || rewardCard ? <>
+    {awardedRing && <JewelryInfo id={result!.equipment!} name={awardedRing.name} slot={awardedRing.slot} compact/>}
+    {rewardCard === 'colossus' ? <div className="kuromori-card-reveal"><CardView cardId={rewardCard} size="offer" isPreview/></div> : rewardCard && <CardView cardId={rewardCard} size="offer" isPreview/>}
+  </> : undefined;
+  return <EncounterScene title={event.title} kicker={event.rarity} reward={reward} fullBleed plainHeading choiceLayout="stack" uiPosition={event.uiPosition}
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]} lighting={event.artLighting}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
@@ -250,13 +255,6 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     result={curse && <div className="story-curio-reveal shinigami-curse-reveal">
       <EventCurseSeal key={curse.id} family={curse.family}><WorldSeal curse={curse}/></EventCurseSeal><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
     </div>}>
-    {awardedRing && <div className="encounter-reward-card"><JewelryInfo id={result!.equipment!} name={awardedRing.name} slot={awardedRing.slot} compact/></div>}
-    {result?.card && <div className={result.card === 'colossus' ? 'encounter-reward-card kuromori-card-reveal' : 'encounter-reward-card'} role="group" aria-label="Card gained">
-      <CardView cardId={result.card} size="offer" isPreview/>
-    </div>}
-    {result?.riskCardOffer && <div className="encounter-reward-card" role="group" aria-label="Revealed card offer">
-      <CardView cardId={result.riskCardOffer} size="offer" isPreview/>
-    </div>}
     {result?.riskCardOffer ? <>
       <EncounterChoice label="Take the Card" onClick={() => act('takeRiskCard')}/>
       <EncounterChoice label="Leave" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/>

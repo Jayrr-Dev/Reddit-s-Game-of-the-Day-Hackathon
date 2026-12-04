@@ -19,7 +19,7 @@ import { meteorDelayOf } from '../lib/meteorShower';
 import { cleaveTargetsOf, playCardSteps } from '../../shared/game/combat';
 import type { PlayCardAction } from '../../shared/game/run';
 import type { CombatState, MagicElement } from '../../shared/game/types';
-import { sweepStyleFor, type SweepStyleId } from '../content/meleeSweeps';
+import { randomSweepStyle, sweepStyleFor, type SweepStyleId } from '../content/meleeSweeps';
 import { sweepAcross, type SweepFlight } from '../lib/meleeSweep';
 import { MOMENTUM_DUST_MS, MOMENTUM_SWEEP_GROWTH, momentumTierOf, type MomentumDust, type MomentumTier } from '../lib/momentumImpact';
 import { seeded } from '../lib/seeded';
@@ -184,14 +184,14 @@ const shotOriginSelectors = (handIndex: number): readonly string[] => [
 ];
 
 /** The centre of the first shot origin on screen, or null. */
-const launchPoint = (handIndex: number): Point | null => {
-  const rect = shotOriginSelectors(handIndex)
-    .map((selector) => document.querySelector(selector))
-    .find((element) => element !== null)
-    ?.getBoundingClientRect();
-  return rect
-    ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-    : null;
+const launchPoint = (handIndex: number): Point | null => centreOf(shotOriginSelectors(handIndex)
+  .map((selector) => document.querySelector(selector))
+  .find((element) => element !== null));
+
+/** The centre of an element on screen, or null when it isn't there. */
+const centreOf = (element: Element | null | undefined): Point | null => {
+  const rect = element?.getBoundingClientRect();
+  return rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null;
 };
 
 // --- HOOK ---
@@ -260,6 +260,16 @@ export const usePlayerShots = () => {
     [raiseDust, showSweep]
   );
 
+  /** SLASHED: a hero's blade lands on you, so a cut crosses your portrait. */
+  const slashVillain = useCallback(() => {
+    const id = nextIdRef.current++;
+    const style = randomSweepStyle(lastStyleRef.current, seeded(id, 0));
+    lastStyleRef.current = style;
+    const portrait = centreOf(document.querySelector(`[${VILLAIN_ANCHOR_ATTR}]`));
+    const drawn = portrait && sweepAcross(id, [portrait], style);
+    if (drawn) showSweep(drawn);
+  }, [showSweep]);
+
   /**
    * Looses a card's shots, hit by hit (each hit at every target), and
    * returns true if any flew (false when nothing could be placed).
@@ -308,5 +318,5 @@ export const usePlayerShots = () => {
     return destinations;
   }, []);
 
-  return { shots, sweeps, dusts, fire, swing } as const;
+  return { shots, sweeps, dusts, fire, swing, slashVillain } as const;
 };
