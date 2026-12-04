@@ -337,6 +337,10 @@
   font-size: clamp(8px, calc(var(--table-card-height) * .081), 15px);
   line-height: 1.05;
 }
+.dueling-table [data-card-size='fan'][data-card-id='colossus'] .card-rules { line-height: 1; }
+.dueling-table [data-card-size='fan'][data-card-id='colossus'] .card-window {
+  height: calc(var(--table-card-height) * .28);
+}
 .dueling-table [data-card-size='fan'][data-card-id='chainOfMisfortune'] .card-rules {
   font-size: clamp(7px, calc(var(--table-card-height) * .068), 13px);
   line-height: 1;

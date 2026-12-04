@@ -16,7 +16,7 @@ const DAMAGE_LOOK = {
 } satisfies Record<string, { label: string; glyph: GlyphName; tone: string }>;
 
 type DamageKind = keyof typeof DAMAGE_LOOK;
-type DamageCard = Pick<CardDef, 'type' | 'edge' | 'element'>;
+type DamageCard = Pick<CardDef, 'type' | 'edge' | 'element'> & Partial<Pick<CardDef, 'effects'>>;
 const TYPED_DAMAGE = Object.keys(DAMAGE_LOOK).filter((kind): kind is Exclude<DamageKind, 'generic'> =>
   kind !== 'generic' && Object.hasOwn(DAMAGE_LOOK, kind)
 );
@@ -39,7 +39,10 @@ export const damageRuleOf = (line: string, card?: DamageCard) => {
   if (explicitKind) {
     const { label } = DAMAGE_LOOK[explicitKind];
     const text = line.slice(label.length + 1);
-    return { kind: explicitKind, title: label + ' Damage', text, description: describeDamageLine(text, label) };
+    const description = card?.effects?.some(effect => effect.kind === 'place' && effect.object === 'colossus')
+      ? 'Kuromori hits all adjacent enemies for **' + text.slice('Damage '.length) + ' Blunt Damage**.'
+      : describeDamageLine(text, label);
+    return { kind: explicitKind, title: label + ' Damage', text, description };
   }
   if (!card || !line.startsWith('Damage ')) return undefined;
   const kind = damageKindOf(card);
