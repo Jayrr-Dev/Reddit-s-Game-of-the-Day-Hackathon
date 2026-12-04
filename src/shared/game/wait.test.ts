@@ -220,3 +220,12 @@ void test('Channel also grows the elemental stacks a spell applies, x1.25 per tu
   assert.equal(base, 30);
   assert.equal(oneTurn, Math.round(30 * 1.25));
 });
+
+void test('Arcane Shell: Channel 3 grows its Guard 10 like damage (x1.25 per turn)', () => {
+  assert.equal(getCard('riftSeed').name, 'Arcane Shell');
+  assert.ok(getCard('riftSeed').keywords.includes('channel'));
+  const cast = playCard({ ...fight(), hand: ['riftSeed' as const], energy: 1 }, 0, -1);
+  assert.equal(cast.energy, 0);
+  const landed = nextTurn(nextTurn(nextTurn(cast)));
+  assert.equal(landed.player.guard, Math.round(10 * 1.25 ** 3));
+});

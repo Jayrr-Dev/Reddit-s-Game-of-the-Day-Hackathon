@@ -134,7 +134,7 @@ export function createDecksetExpansion(define: Define) {
     sigilShard: define('Sigil Shard', 'magic', 2, 'common', [{ kind: 'damage', amount: 47, hits: 1, target: 'one' }], { waitTurns: 1 }),
     veilCinder: define('Veil Cinder', 'magic', 1, 'common', [{ kind: 'damage', amount: 9, hits: 1, target: 'one' }, { kind: 'guard', amount: 3 }]),
     ashSigil: define('Ash Sigil', 'magic', 3, 'common', [{ kind: 'damage', amount: 57, hits: 1, target: 'one' }], { waitTurns: 1 }),
-    riftSeed: define('Rift Seed', 'magic', 1, 'common', [{ kind: 'damage', amount: 10, hits: 1, target: 'one' }, { kind: 'draw', amount: 1 }]),
+    riftSeed: define('Arcane Shell', 'magic', 1, 'common', [{ kind: 'guard', amount: 10 }], { waitTurns: 3 }),
     candleDebt: define('Candle Debt', 'magic', 2, 'common', [{ kind: 'damage', amount: 44, hits: 1, target: 'one' }]),
     graveLantern: define('Grave Lantern', 'magic', 1, 'common', [{ kind: 'damage', amount: 8, hits: 1, target: 'one' }, { kind: 'dispel', amount: 2, target: 'one' }]),
     hourglassBolt: define('Hourglass Bolt', 'magic', 3, 'uncommon', [{ kind: 'damage', amount: 52, hits: 1, target: 'one' }, { kind: 'draw', amount: 3 }], { waitTurns: 2 }),
