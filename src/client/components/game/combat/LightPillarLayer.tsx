@@ -22,7 +22,9 @@ const PILLAR_STRIKE_MS = 840;
 const PILLAR_STAGGER_MS = 420;
 /** Each Channel turn stretches the whole pillar this much longer and drops its sounds this much lower. */
 const SLOWER_PER_HEAT = .3;
-const DEEPER_PER_HEAT = .09;
+const DEEPER_PER_HEAT = .06;
+/** The landing boom drops faster, so a full Channel lands with a much deeper blast. */
+const BOOM_DEEPER_PER_HEAT = .11;
 /** Default arcane tone: the blue-white of the reference art. */
 const ARCANE_TONE = '#5fb6ff';
 
@@ -91,6 +93,7 @@ export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
     const heat = channelHeat ?? 0;
     const pace = 1 + heat * SLOWER_PER_HEAT;
     const pitch = 1 - heat * DEEPER_PER_HEAT;
+    const boomPitch = 1 - heat * BOOM_DEEPER_PER_HEAT;
     const ms = PILLAR_MS * pace;
     // One pillar per target, in the order the hits arrived.
     const targets = [...new Map(fresh.map(pop => [pop.uid, pop])).values()];
@@ -102,7 +105,7 @@ export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
     // SOUND: a deep circle hum as each circle opens, your bomb blast as its laser lands.
     if (!arena.closest('[inert]')) for (const pillar of next) {
       timers.current.push(window.setTimeout(() => playSound('mikhaelSealReveal', (pillar.area ? .62 : .72) * pitch, .8), pillar.delay));
-      timers.current.push(window.setTimeout(() => playSound('barrelExplosion', (pillar.area ? .85 : 1) * pitch, pillar.area ? 1 : .85), pillar.delay + PILLAR_STRIKE_MS * pace));
+      timers.current.push(window.setTimeout(() => playSound('barrelExplosion', (pillar.area ? .85 : 1) * boomPitch, pillar.area ? 1 : .85), pillar.delay + PILLAR_STRIKE_MS * pace));
     }
     const lifetime = ms + Math.max(...next.map(pillar => pillar.delay));
     timers.current.push(window.setTimeout(() => setPillars(previous => previous.filter(pillar => !next.some(done => done.key === pillar.key))), lifetime));
