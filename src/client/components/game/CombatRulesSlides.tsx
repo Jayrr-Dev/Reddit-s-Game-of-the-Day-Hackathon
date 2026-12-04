@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ENERGY_PER_TURN, CARDS_PER_TURN, ROW_LABEL, OUT_OF_RANGE_HIT_CHANCE, REFLEX_DODGE } from '../../../shared/game/rules';
+import { ENERGY_PER_TURN, CARDS_PER_TURN, ROW_LABEL, OUT_OF_RANGE_DAMAGE_FACTOR, CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR, REFLEX_DODGE } from '../../../shared/game/rules';
 import { KEYWORD_INFO } from '../../../shared/game/describe';
 import { COMBAT_STATUS_SECTIONS, type ReferenceEntry } from '../../../shared/game/combatStatusReference';
 import { STATUS_LOOK } from '../../content/visuals';
@@ -53,9 +53,9 @@ const SLIDES: readonly Lesson[] = [
   {
     title: 'Targeting', headline: 'Reach depends on your card type', art: forestArt,
     labels: [
-      [ROW_LABEL.front, 'Melee normally hits only this nearest row. An empty Frontline does not make Midline enemies legal for ordinary Melee.'],
+      [ROW_LABEL.front, `Melee normally hits only this nearest row. Range attacks to or from it deal ${Math.round((1 - CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR) * 100)}% less damage.`],
       [ROW_LABEL.back, 'Range, Magic, and Curse can target enemies on the middle row.'],
-      [ROW_LABEL.horizon, `Range and Magic shots into or out of the farthest row have a base ${Math.round(OUT_OF_RANGE_HIT_CHANCE*100)}% Out of Range hit chance. Accuracy bonuses can offset that penalty.`],
+      [ROW_LABEL.horizon, `Range attacks into or out of the farthest row deal ${Math.round((1 - OUT_OF_RANGE_DAMAGE_FACTOR) * 100)}% less damage. Magic has no distance penalty.`],
       ['Special cases', 'Aloft starts at Horizon 3. Pull lowers the number; at 0 the unit lands. Melee attacks cannot hit it in the air. Untargetable blocks direct targeting. Individual card effects can override normal reach.'],
     ],
     example: `If ${getCard('backhand').name} cannot reach, use a spell or Charge when the Frontline is clear.`,

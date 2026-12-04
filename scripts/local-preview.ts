@@ -1,6 +1,7 @@
+import { ENDLESS_BATTLE_VERSION } from '../src/shared/game/endless';
 import { shinigamiAppleReceipt } from '../src/shared/game/shinigami';
 import { AZRAELS_REMEMBRANCE } from '../src/shared/game/equipmentCatalog';
-import { BATTLE_DROPS_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, NEXT_REGIONAL_CURIOS_CONQUEST_VERSION, REGIONAL_SLATE_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION, MORAL_CURIOS_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION, CURIO_COOLDOWN_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, GILTGATE_GRIFFON_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
+import { BATTLE_DROPS_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, PR_BATCH_CONQUEST_VERSION, NEXT_REGIONAL_CURIOS_CONQUEST_VERSION, REGIONAL_SLATE_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION, MORAL_CURIOS_CONQUEST_VERSION, GLACIER_MATCH_GIRL_CONQUEST_VERSION, STORY_CURIO_PACT_CONQUEST_VERSION, STORY_CURIOS_CONQUEST_VERSION, CURIO_COOLDOWN_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, BASE_UNIT_STATS_CONQUEST_VERSION, ENERGY_ACCURACY_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, GILTGATE_GRIFFON_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from '../src/shared/game/conquestAreas';
 import { capacityTiersForBag, curioBagSnapshot, carrySlotsForBag } from '../src/shared/game/capacityUpgrades';
 import { capacityQuestDrops } from '../src/shared/game/capacityQuests';
 import { endlessDraftCardChoiceBonus } from '../src/shared/game/endless';
@@ -173,7 +174,7 @@ export function localPreview(): Plugin {
     const base = { wins: profile.wins, xpStartWins: profile.xpStartWins, bonusXp: profile.bonusXp,
       shopRings: snapshot().owned, rings: trainingRingProgress(), edits: profile.build.character };
     const cardChoiceBonus = endlessDraftCardChoiceBonus(day, base);
-    const start: EndlessRewardStart = { runId: crypto.randomUUID(), day, number: input.number, profile: base, xpCap: endlessXpCapForProfile(base),
+    const start: EndlessRewardStart = { runId: crypto.randomUUID(), day, number: input.number, profile: base, battleVersion: ENDLESS_BATTLE_VERSION, xpCap: endlessXpCapForProfile(base),
       ...(cardChoiceBonus && { cardChoiceBonus }) };
     endlessRuns.set(start.runId, start);
     return c.json(start);
@@ -201,18 +202,19 @@ export function localPreview(): Plugin {
       return c.json({ status: 'error', message: 'Too many cards for this Bag.' }, 400);
     const carriedCards = selection.every(isCardId) ? selection : (selectCarryCards(wallet, selection, carrySlotsForBag(profile.items ?? startingBag())) ?? []);
     if (carriedCards.some(card => !isActiveCard(card))) return c.json({ status: 'error', message: 'Traps are temporarily unavailable.' }, 400);
-    const id = BRANCH_RUN_PREFIX + crypto.randomUUID();
+    const id = 'local-tactics-v54:' + crypto.randomUUID();
     const effect = assignPandoraEffect(wallet, id);
     if (effect) wallet = effect.wallet;
     const baseline: RunProfile = {
-      id, wins: profile.wins, ...(profile.bonusXp !== undefined && { bonusXp: profile.bonusXp }), startingTomes: itemQuantity(profile.items ?? startingBag(), RESPEC_ITEM), startingCapacity: capacityTiersForBag(profile.items ?? startingBag(), metatronActiveQuestlines(wallet.appleQuest).length, profile.unlocks?.killedUnits, curioBagSnapshot(profile.items ?? startingBag(), availableCarryCards(wallet.carry), profile.build.bag)), cardRules: 1, progressionVersion: 2, conquestVersion: STORY_POLISH_CONQUEST_VERSION,
+      id, wins: profile.wins, ...(profile.bonusXp !== undefined && { bonusXp: profile.bonusXp }), startingTomes: itemQuantity(profile.items ?? startingBag(), RESPEC_ITEM), startingCapacity: capacityTiersForBag(profile.items ?? startingBag(), metatronActiveQuestlines(wallet.appleQuest).length, profile.unlocks?.killedUnits, curioBagSnapshot(profile.items ?? startingBag(), availableCarryCards(wallet.carry), profile.build.bag)), cardRules: 1, progressionVersion: 2, conquestVersion: RANGE_DAMAGE_CONQUEST_VERSION,
       vigorVersion: 1, shopRings: snapshot().owned, carriedCards, ...(effect && { pandoraEffect: effect.effect }),
     };
     localBaselines.set(id, { ...baseline, ...(!selection.every(isCardId) && carriedCards.length === selection.length && { albumReceipts: selection }) });
     return c.json<StartRunResponse>({ type: 'runStart', isRanked: false, build: profile.build, profile: baseline });
   });
   const localRun = (runId: string, actions: readonly RunAction[]) => {
-    const version = runId.startsWith(BRANCH_RUN_PREFIX) ? STORY_POLISH_CONQUEST_VERSION
+    const version = runId.startsWith('local-tactics-v54:') ? RANGE_DAMAGE_CONQUEST_VERSION
+      : runId.startsWith(BRANCH_RUN_PREFIX) ? STORY_POLISH_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v51:') ? PR_BATCH_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v50:') ? NEXT_REGIONAL_CURIOS_CONQUEST_VERSION
       : runId.startsWith('local-tactics-v49:') ? REGIONAL_SLATE_CONQUEST_VERSION

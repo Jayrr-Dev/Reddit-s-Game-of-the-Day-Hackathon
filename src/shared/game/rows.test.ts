@@ -1,3 +1,4 @@
+import { heroAttackOf } from './combat.ts';
 // ===================================================================
 // THREE-ROW FIELD TESTS
 // The Front line, the Backline and the Horizon: moving between rows,
@@ -66,7 +67,7 @@ type Spot = [HeroId, HeroRow, number];
  * A fight with heroes standing exactly at `spots` (uids in spot order),
  * the given hand, plenty of energy, and the rng seeded with `seed`.
  */
-const fightAt = (spots: Spot[], hand: CardId[] = [], seed = 3): CombatState => {
+const fightAt = (spots: Spot[], hand: CardId[] = [], seed = 3, legacyRangeRules = false): CombatState => {
   const fresh = startCombat({
     hp: 60,
     maxHp: 60,
@@ -74,6 +75,7 @@ const fightAt = (spots: Spot[], hand: CardId[] = [], seed = 3): CombatState => {
     heroIds: spots.map(([heroId]) => heroId),
     might: 1,
     seed,
+    legacyRangeRules,
   });
   return {
     ...fresh,
@@ -579,9 +581,9 @@ void test('Piercing auto-targets the nearest eligible enemy and never changes a 
 
 // --- OUT OF RANGE ---
 /** Plays `cardId` at a Priest on the Horizon, once per seed. */
-const shotsIntoHorizon = (cardId: CardId, seeds: number) =>
+const shotsIntoHorizon = (cardId: CardId, seeds: number, legacy = false) =>
   Array.from({ length: seeds }, (_, index) => {
-    const state = fightAt([['priest', 'horizon', 1]], [cardId], index + 1);
+    const state = fightAt([['priest', 'horizon', 1]], [cardId], index + 1, legacy);
     const priest = unitAt(state, 0);
     const after = playCard(state, 0, priest.uid);
     // A big enough shot slays the Priest outright: that landed too.
@@ -592,9 +594,9 @@ const shotsIntoHorizon = (cardId: CardId, seeds: number) =>
     };
   });
 
-void test('Range and Magic shots into the Horizon land about half the time', () => {
+void test('legacy: Range and Magic shots into Backline land about half the time', () => {
   for (const cardId of ['spiteBolt', 'arcaneBolt'] as CardId[]) {
-    const shots = shotsIntoHorizon(cardId, 200);
+    const shots = shotsIntoHorizon(cardId, 200, true);
     const landed = shots.filter((shot) => shot.landed).length / shots.length;
     assert.ok(
       Math.abs(landed - OUT_OF_RANGE_HIT_CHANCE) < 0.12,
@@ -625,10 +627,10 @@ void test('Sharpshooter shots into the Horizon never miss', () => {
     assert.ok(!sharpshotsIntoHorizon(cardId, 60).some(Boolean), cardId);
 });
 
-void test("the aim shows a shot's hit chance: 50% into Backline, 100% with Sharpshooter", () => {
+void test("the aim shows full base hit chance into Backline, even without Sharpshooter", () => {
   const state = fightAt([['priest', 'horizon', 1]], ['spiteBolt', 'backhand']);
   const priest = unitAt(state, 0);
-  assert.equal(aimHitChance(state, 0, priest), OUT_OF_RANGE_HIT_CHANCE);
+  assert.equal(aimHitChance(state, 0, priest), 1);
   assert.equal(aimHitChance(state, 1, priest), 1, 'Melee is never a shot');
   const sharp = {
     ...state,
@@ -648,13 +650,13 @@ void test('the same shot into the Backline always lands', () => {
 
 void test('a miss is seeded: the same fight misses the same way', () => {
   assert.deepEqual(
-    shotsIntoHorizon('spiteBolt', 20),
-    shotsIntoHorizon('spiteBolt', 20)
+    shotsIntoHorizon('spiteBolt', 20, true),
+    shotsIntoHorizon('spiteBolt', 20, true)
   );
 });
 
-void test('Accuracy +50% cancels the ordinary Horizon penalty', () => {
-  const shots = shotsIntoHorizon('soulLance', 40);
+void test('Accuracy +50% cancels the legacy Backline accuracy penalty', () => {
+  const shots = shotsIntoHorizon('soulLance', 40, true);
   assert.ok(shots.every((shot) => shot.landed));
 });
 
@@ -687,14 +689,14 @@ void test('an imbue only lands with a shot that lands', () => {
   }
 });
 
-void test('aim reticle range penalty tracks distance and Longrange, not dodge', () => {
+void test('aim distance penalty tracks Backline and is not removed by Accuracy', () => {
   const state = fightAt([['priest', 'horizon', 1]], ['spiteBolt']);
   const target = state.heroes[0]!;
   assert.equal(aimHasRangePenalty(state, 0, target), true);
   assert.equal(aimHasRangePenalty(state, 0, { ...target, row: 'front',
     statuses: { ...target.statuses, instinct: 4 } }), false);
   const longRange = { ...state, handImbues: [[{ gift: { kind: 'keyword', keyword: 'longRange' } as const }]] };
-  assert.equal(aimHasRangePenalty(longRange, 0, target), false);
+  assert.equal(aimHasRangePenalty(longRange, 0, target), true);
 });
 void test('card Accuracy offsets dodge without granting crit', () => {
   const state = fightAt([['priest', 'back', 1]], ['soulLance']);
@@ -714,9 +716,9 @@ void test('Eagle Eye goes on Range and Magic damage cards only', () => {
 });
 
 /** How a Priest's Shock (Magic) from `row` lands on the villain, per seed. */
-const shocksFrom = (heroId: HeroId, row: HeroRow, seeds: number) =>
+const shocksFrom = (heroId: HeroId, row: HeroRow, seeds: number, legacy = false) =>
   Array.from({ length: seeds }, (_, index) => {
-    const state = fightAt([[heroId, row, 1]], [], index + 1);
+    const state = fightAt([[heroId, row, 1]], [], index + 1, legacy);
     const steps = endTurnSteps(state);
     const acted = steps[1]?.state ?? state;
     return {
@@ -725,17 +727,17 @@ const shocksFrom = (heroId: HeroId, row: HeroRow, seeds: number) =>
     };
   });
 
-void test('heroes shooting from the Horizon land about half the time', () => {
-  const shots = shocksFrom('priest', 'horizon', 200);
+void test('legacy: heroes shooting from Backline land about half the time', () => {
+  const shots = shocksFrom('priest', 'horizon', 200, true);
   const landed = shots.filter((shot) => shot.landed).length / shots.length;
   assert.ok(Math.abs(landed - OUT_OF_RANGE_HIT_CHANCE) < 0.12, `${landed}`);
   assert.ok(shocksFrom('priest', 'back', 30).every((shot) => shot.landed));
 });
 
-void test('the Archer has no Longrange: it misses from the Horizon too', () => {
-  // Its Volley fires 3 arrows, so count the turns where one missed.
+void test('the Archer never misses solely from shooting at Backline range', () => {
+  // All three arrows can land at Backline range.
   const shots = shocksFrom('archer', 'horizon', 40);
-  assert.ok(shots.some((shot) => shot.missed));
+  assert.ok(shots.every((shot) => shot.landed && !shot.missed));
 });
 
 void test('the Ballista fills 1 cell (drawn wider) and has Longrange', () => {
@@ -1074,4 +1076,37 @@ void test('enemy Knockback moves the player but leaves an unhit golem on its own
   assert.equal(impact.state.fieldObjects?.[0]?.slot, 1);
   assert.equal(impact.state.fieldObjects?.[0]?.hitsRemaining, 2);
   assert.equal(impact.state.travelRows, -1);
+});
+
+void test('new range rules: live Range shots deal 50%, 100%, 75% by row; Magic stays normal', () => {
+  for (const [row, expected] of [['front', 3], ['back', 6], ['horizon', 5]] as const) {
+    for (const [card, damage] of [['spiteBolt', expected], ['arcaneBolt', 6]] as const) {
+      for (const seed of [1, 7, 44, 1989]) {
+        const base = fightAt([['priest', row, 1]], [card], seed);
+        const target = { ...unitAt(base, 0), hp: 100, maxHp: 100 };
+        const state = { ...base, heroes: [target] };
+        assert.equal(aimHitChance(state, 0, target), 1, card);
+        const after = playCard(state, 0, target.uid);
+        const hit = unitAt(after, 0);
+        assert.equal(target.hp - hit.hp, damage, row + ' ' + card);
+        assert.equal(hit.missedShots ?? 0, 0);
+      }
+    }
+  }
+});
+
+void test('enemy Range damage and intent agree, and Longshot bypasses only Backline', () => {
+  const effect = { kind: 'attack', type: 'range', amount: 20, hits: 1 } as const;
+  for (const [row, damage] of [['front', 10], ['back', 20], ['horizon', 15]] as const) {
+    const base = fightAt([['archer', row, 1]]);
+    const archer = unitAt(base, 0);
+    assert.equal(heroAttackOf(archer, effect).perHit, damage);
+    assert.equal(heroAttackOf(archer, { ...effect, longshot: true }).perHit, row === 'front' ? 10 : 20);
+    const [intent] = describeHeroIntent(archer, [archer], 0, base.player).intents;
+    const hit = row === 'front' ? 1 : 2;
+    assert.equal(intent?.text, hit + '×3');
+    assert.equal(intent?.hitChance, undefined, 'no distance miss');
+    const end = endTurnSteps(base).at(-1)!.state;
+    assert.equal(base.player.hp - end.player.hp, hit * 3);
+  }
 });

@@ -1,5 +1,5 @@
 import { endlessDraftOffers, endlessDraftSize, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
-import { createEndless, draftBorrowedOffers, ENDLESS_BATTLE_VERSION, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
+import { createEndless, draftBorrowedOffers, isEndlessBattleVersion, endlessClearedWaves, reduceEndless, withDraftBorrowedPowers, type EndlessProfile } from './endless.ts';
 import { LEVEL_CAP, progressionFromWins, xpToNextLevel } from './character.ts';
 import { goldRewardFor } from './gold.ts';
 import { MAX_RUN_ACTIONS, XP_PER_VICTORY } from './rules.ts';
@@ -34,7 +34,7 @@ export type EndlessDraftMove =
 export type EndlessPayout = { gold: number; xp: number };
 export const totalEndlessPayout = (awards: readonly EndlessPayout[]): EndlessPayout =>
   awards.reduce((total, award) => ({ gold: total.gold + award.gold, xp: total.xp + award.xp }), { gold: 0, xp: 0 });
-export type EndlessRewardStart = { runId: string; day: string; number: number; profile: EndlessProfile; cardChoiceBonus?: 1; xpCap?: number };
+export type EndlessRewardStart = { runId: string; day: string; number: number; profile: EndlessProfile; cardChoiceBonus?: 1; xpCap?: number; battleVersion?: import('./endless.ts').EndlessBattleVersion };
 
 const counter = (n: unknown, max: number): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= max;
 
@@ -102,7 +102,7 @@ export function verifiedEndlessPayout(start: EndlessRewardStart, claim: NonNulla
     draft = next;
   }
   if (!draft.starter || draft.cards.length !== endlessDraftSize(draft) || pendingDraftPandora(draft) || pendingDraftPower(draft)) return;
-  let run = withDraftBorrowedPowers(createEndless(start.day, draft.cards, ENDLESS_BATTLE_VERSION, start.profile, draft.starter), start.day, draft);
+  let run = withDraftBorrowedPowers(createEndless(start.day, draft.cards, isEndlessBattleVersion(start.battleVersion) ? start.battleVersion : 6, start.profile, draft.starter), start.day, draft);
   for (const action of claim.actions) {
     const next = reduceEndless(run, action);
     if (next === run) return;

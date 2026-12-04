@@ -41,7 +41,8 @@ import {
   BUFF_KEYWORDS,
   ON_OFF_BUFFS,
   OUT_OF_RANGE_HIT_CHANCE,
-  LONG_RANGE_DAMAGE_FACTOR,
+  OUT_OF_RANGE_DAMAGE_FACTOR,
+  CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR,
   ALOFT_EVASION,
   ALOFT_HORIZON_LEVEL,
   SHARPSHOOTER_ACCURACY_BONUS,
@@ -69,6 +70,8 @@ import {
   createHeroUnit,
   heroAttackOf,
   heroAttackHitChance,
+  hasLongRangePassive,
+  isOutOfRangeShot,
   plannedHeroMoves,
   heroSupportOutput,
   heroProcOutput,
@@ -452,7 +455,7 @@ export const describeCardEffect = (
         ? damageOf(cardDamageWithGuard(base, attacker.guard, effect.guardBonus), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, cardDef.projectile)
         : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
-      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
+      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
       const amount = isAimed && !ignoresProtection && target.statuses.protection > 0 ? protectedAmount(target, raw) : raw;
       return effect.allRandomly ? `Damage ${amount}` : `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
@@ -487,7 +490,7 @@ export const describeCardEffect = (
         if (!target) return 'Consume Bleed';
         const base = target.statuses.bleed * effect.multiplier;
         const damage = attacker && base > 0 ? attackDamage(base, attacker, cardDef.type, false, 1, cardDef.edge, cardDef.element, 0, cardDef.projectile) : base;
-        const raw = cardHitOn(target, damage, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills);
+        const raw = cardHitOn(target, damage, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules);
         return 'Damage ' + protectedAmount(target, raw);
       }
       if (!target) return 'Damage ?';
@@ -827,32 +830,32 @@ const cleanseRule = () => CLEANSE_INFO.label + ' 1';
  * What players call each row (the Frontline is nearest the villain) and what
  * it means. The engine's names (front, back, horizon) never show.
  */
-/** The Range bonus past Frontline as a percent (+25%). */
-const IDEAL_RANGE_BONUS_PERCENT = Math.round((LONG_RANGE_DAMAGE_FACTOR - 1) * 100);
+const rangePenalty = (factor: number) => Math.round((1 - factor) * 100);
 
 export const ROW_INFO: Record<HeroRow, StatusInfo> = {
   front: {
     label: ROW_LABEL.front,
-    description: 'The nearest row\n**Melee** reaches only here\n**Range** deals normal damage here, without the **Ideal Range** bonus',
+    description: 'The nearest row\n**Melee** reaches only here\n**Range** deals **50% less damage** here (**Close Quarters**)',
   },
   back: {
     label: ROW_LABEL.back,
-    description: `The middle row\nArchers and healers keep here\n**Ideal Range**: **Range** deals **+${IDEAL_RANGE_BONUS_PERCENT}%** and is never **Out of Range**`,
+    description: `The middle row\nArchers and healers keep here\n**Range** deals normal damage`,
   },
   horizon: {
     label: ROW_LABEL.horizon,
     description:
-      'The farthest row\nNew heroes march in from here\nPast **Ideal Range**: shots from or into it are **Out of Range**',
+      'The farthest row\nNew heroes march in from here\n**Range** deals **25% less damage** here (**Out of Range**)',
   },
 };
 
-/**
- * Midline is where a Range shot is at its best: past Frontline it gets
- * LONG_RANGE_DAMAGE_FACTOR, and unlike Backline it is never Out of Range.
- */
 export const IDEAL_RANGE_INFO: StatusInfo = {
   label: 'Ideal Range',
-  description: `Projectile hits to or from **${ROW_LABEL.back}** deal **+${IDEAL_RANGE_BONUS_PERCENT}%** damage.`,
+  description: 'Range attacks to or from **Midline** have no distance penalty.',
+};
+
+export const CLOSE_QUARTERS_INFO: StatusInfo = {
+  label: 'Close Quarters',
+  description: `**Range** attacks to or from **Frontline** deal **${rangePenalty(CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR)}% less damage**.`,
 };
 
 /** A row's player-facing name (see ROW_LABEL in rules.ts). */
@@ -870,11 +873,13 @@ export const preferredPositionLabel = (heroId: HeroId, region?: number): string 
   return rowLabel(preferredRow(unit));
 };
 
-/** Shots from or into the Horizon may miss (see OUT_OF_RANGE_HIT_CHANCE). */
+/** Current rules: distance reduces Range damage only. */
 export const OUT_OF_RANGE_INFO: StatusInfo = {
   label: 'Out of Range',
-  description: `Projectile and Magic hits to or from **${rowLabel(OUT_OF_RANGE_ROW)}** have **${Math.round(OUT_OF_RANGE_HIT_CHANCE * 100)}%** base hit chance.`,
+  description: `**Range** attacks to or from **${rowLabel(OUT_OF_RANGE_ROW)}** deal **${rangePenalty(OUT_OF_RANGE_DAMAGE_FACTOR)}% less damage**. **Longshot** and **Longrange** ignore this penalty.`,
 };
+
+export const LEGACY_OUT_OF_RANGE_DESCRIPTION = `**Range** and **Magic** attacks to or from **Backline** have **${OUT_OF_RANGE_HIT_CHANCE * 100}%** base hit chance in this run.`;
 
 // --- FATIGUE ---
 /** How each card type reads after "Fatigue 1 ALL" ("Movement"). */
@@ -1008,7 +1013,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         ALL_MELEE_INFO,
         { label: ROW_LABEL.front, description: 'Targets the frontline.' },
       ]),
-      ...inCategory('term', [ROW_INFO.back, ROW_INFO.horizon, IDEAL_RANGE_INFO, OUT_OF_RANGE_INFO]),
+      ...inCategory('term', [ROW_INFO.back, ROW_INFO.horizon, IDEAL_RANGE_INFO, CLOSE_QUARTERS_INFO, OUT_OF_RANGE_INFO]),
     ].map((entry) => [entry.label, entry])
   );
 
@@ -1490,6 +1495,7 @@ export type Intent = {
   isSignature?: boolean;
   hoverText?: string;
   hitChance?: number;
+  rangePenalty?: 'distance' | 'close';
   disrupted?: true;
 };
 
@@ -1508,7 +1514,10 @@ const describeHeroEffect = (
   switch (effect.kind) {
     case 'attack': {
       effect = { ...effect, hits: cursedHitCount(effect.hits, unit) };
-      const { type, perHit, original } = heroAttackOf(unit, effect, debuffBonus);
+      const { type, perHit, original } = heroAttackOf(unit, effect, debuffBonus, player?.legacyRangeRules);
+      const bypassRange = !!effect.longshot || hasLongRangePassive(unit);
+      const outOfRange = isOutOfRangeShot(type, unit.row, bypassRange) && (player?.legacyRangeRules || type === 'range');
+      const closeQuarters = !player?.legacyRangeRules && type === 'range' && unit.row === 'front';
       const weapon = effect.weapon ?? heroWeaponOf(unit.heroId);
       const projectile = type === 'range' ? rangedProjectileOf(weapon) : undefined;
       const damageName = effect.damageKind === 'burn' ? 'Burn'
@@ -1524,6 +1533,8 @@ const describeHeroEffect = (
         text,
         ...(hoverText && { hoverText }),
         ...(hitChance < 1 && { hitChance }),
+        ...(outOfRange && { rangePenalty: 'distance' as const }),
+        ...(closeQuarters && { rangePenalty: 'close' as const }),
         label: `${damageName} Damage ${text}${effect.longshot ? '\nLongshot: Ignores Out of Range.' : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}`,
       }, { original, amount: perHit });
     }

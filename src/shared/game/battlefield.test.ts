@@ -137,18 +137,17 @@ void test('Reach and curses can hit the back row', () => {
   const state = fight(['squire', 'priest'], ['spiteBolt']);
   const priest = unitOf(state, 'priest');
   const after = playCard(state, 0, priest.uid);
-  // 6, +25% for a Range card at its proper range (the back row).
-  assert.equal(unitOf(after, 'priest').hp, priest.hp - 8);
+  assert.equal(unitOf(after, 'priest').hp, priest.hp - 6);
   assert.equal(targetRuleOf('whisperHex'), 'any');
 });
 
-void test('Brushline targets both rows, dealing normal close-range and bonus Midline damage per enemy', () => {
+void test('Brushline targets both rows, dealing half damage in Frontline and normal damage in Midline', () => {
   const state = fight(['squire', 'priest'], ['brushline']);
   const squire = unitOf(state, 'squire');
   const priest = unitOf(state, 'priest');
   const after = playCard({ ...state, energy: 3 }, 0, -1);
-  assert.equal(unitOf(after, 'squire').hp, squire.hp - 7);
-  assert.equal(unitOf(after, 'priest').hp, priest.hp - 9);
+  assert.equal(unitOf(after, 'squire').hp, squire.hp - 4);
+  assert.equal(unitOf(after, 'priest').hp, priest.hp - 7);
 });
 
 void test('Range, Magic and Curse reach across rows', () => {
