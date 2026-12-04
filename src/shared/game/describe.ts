@@ -341,7 +341,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   invincible: {
     label: 'Invincible',
     description:
-      'Blocks all hits and on-hit effects of the next damaging attack that lands. Uses 1 stack per attack.',
+      'Blocks all hits and on-hit effects of the next damaging attack that lands. Uses 1 stack per attack, and loses 1 stack each turn.',
   },
   reflex: {
     label: 'Reflex',

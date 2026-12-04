@@ -4598,9 +4598,12 @@ function enterTrapsAfterAdvance(state: CombatState, hold?: ReadonlySet<number>):
   return triggered === advanced ? advanced : removeFallen(triggered);
 }
 
-/** Age the player's stacked buffs at the normal round boundary. */
+/**
+ * Age the player's stacked buffs at the normal round boundary. Reflex clears, and
+ * the villain's Invincible (Hexagonal Matrix) loses 1 stack, on top of any attacks it blocked.
+ */
 const expirePlayerRoundStacks = (player: CombatState['player']) =>
-  expireStackedBuffs({ ...player, statuses: { ...player.statuses, reflex: 0 } });
+  expireStackedBuffs({ ...player, statuses: { ...player.statuses, reflex: 0, invincible: Math.max(0, player.statuses.invincible - 1) } });
 
 /** Open the next round after enemy actions, including a wave that ended in upkeep. */
 export function openPlayerRound(state: CombatState, reportWaitRelease?: ReportWaitRelease, reportLastingPulse?: ReportLastingPulse): CombatState {

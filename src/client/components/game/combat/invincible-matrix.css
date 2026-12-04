@@ -44,6 +44,26 @@
   100% { opacity: 0; }
 }
 
+/* CAST SHIELD: a round hex dome blooms at the centre of the screen, holds, then melts away. */
+.invincible-matrix-burst {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: min(62vw, 62vh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  color: #c8f3ff;
+  filter: drop-shadow(0 0 8px #5cc8ff) drop-shadow(0 0 24px #2f8fff);
+  animation: invincible-matrix-burst 1500ms cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes invincible-matrix-burst {
+  0% { opacity: 0; scale: .25; }
+  20% { opacity: 1; scale: 1.04; }
+  30% { scale: 1; }
+  62% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1.35; }
+}
+
 /* SHATTER: one last bright flash, then the lattice falls apart into flying shards. */
 .invincible-matrix[data-shatter] { animation: invincible-matrix-out 900ms ease-in both; }
 .invincible-matrix[data-shatter] .invincible-matrix-lattice { animation: invincible-matrix-break 380ms ease-out both; }

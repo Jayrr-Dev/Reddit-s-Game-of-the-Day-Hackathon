@@ -46,9 +46,9 @@ void test('Dark Surge prints its live Energy in a fight, X outside one', () => {
 
 void test('Hexagonal Matrix grants 1 Invincible per active Channel and prints its live X', () => {
   const pending = (id: string, cardId: CardId) => ({ id, cardId, resolvesOnTurn: 9, castTurn: 1, imbues: [], plan: {} }) as never;
-  const state = { ...fight(['hexagonalMatrix'], 2), pendingWaitPlays: [pending('1:a', 'arcaneCascade'), pending('1:b', 'arcaneCascade'), pending('1:c', 'backhand')] };
+  const state = { ...fight(['hexagonalMatrix'], 3), pendingWaitPlays: [pending('1:a', 'arcaneCascade'), pending('1:b', 'arcaneCascade'), pending('1:c', 'backhand')] };
   assert.equal(playCard(state, 0, -1).player.statuses.invincible, 2);
-  assert.equal(playCard(fight(['hexagonalMatrix'], 2), 0, -1).player.statuses.invincible, 0);
+  assert.equal(playCard(fight(['hexagonalMatrix'], 3), 0, -1).player.statuses.invincible, 0);
   assert.deepEqual(describeCard('hexagonalMatrix').slice(0, 2), ['Invincible X', '↳ by Active Channels']);
   assert.equal(describeCard('hexagonalMatrix', state.player, undefined, 0, [], undefined, liveCardX('hexagonalMatrix', state))[0], 'Invincible 2');
 });

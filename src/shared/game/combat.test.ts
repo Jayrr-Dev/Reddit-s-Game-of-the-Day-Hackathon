@@ -239,11 +239,19 @@ void test('Invincible spends one stack on an entire enemy attack and blocks ever
 void test('Invincible does not spend a stack blocking Hex or a support move', () => {
   const base = fightWith(['backhand']);
   const actor = { ...base.heroes[0]!, heroId: 'holt' as const, row: 'front' as const, moveIndex: 0 };
-  const player = addStatus(addStatus(base.player, 'hex', 9), 'invincible', 1);
+  const player = addStatus(addStatus(base.player, 'hex', 9), 'invincible', 2);
   const triggered = hexBurn(player);
   const after = endTurn({ ...base, player: triggered, heroes: [actor] });
   assert.equal(after.player.hp, player.hp - 9);
+  // Only the round's own 1-stack decay is spent.
   assert.equal(after.player.statuses.invincible, 1);
+});
+
+void test('the villain\'s Invincible loses 1 stack each round on top of the stacks attacks spend', () => {
+  const base = fightWith(['backhand']);
+  const shielded = { ...base, player: addStatus(base.player, 'invincible', 3) };
+  assert.equal(openPlayerRound(shielded).player.statuses.invincible, 2);
+  assert.equal(openPlayerRound({ ...base, player: addStatus(base.player, 'invincible', 1) }).player.statuses.invincible, 0);
 });
 
 void test('guard absorbs damage before HP', () => {

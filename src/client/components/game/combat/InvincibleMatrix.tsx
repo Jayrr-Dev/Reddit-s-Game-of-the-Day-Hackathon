@@ -20,21 +20,24 @@ function useMatrixMode(stacks: number) {
   const [previous, setPrevious] = useState(stacks);
   const [mode, setMode] = useState<MatrixMode>(stacks > 0 ? 'held' : 'gone');
   const [flashes, setFlashes] = useState(0);
+  const [casts, setCasts] = useState(0);
   // Adjust state while rendering (React's "derive from previous prop" pattern) so the
   // shatter starts on the same frame the stack is spent.
   if (stacks !== previous) {
     setPrevious(stacks);
     if (stacks > 0) {
+      // A fresh cast (from no Invincible) raises the round hex shield first.
+      if (previous <= 0) setCasts(count => count + 1);
       setMode('held');
       if (stacks < previous) setFlashes(count => count + 1);
     } else if (previous > 0) setMode('shatter');
   }
-  return { mode, flashes, finish: () => setMode('gone') };
+  return { mode, flashes, casts, finish: () => setMode('gone') };
 }
 
 /** The full-screen lattice, plus the shatter when it breaks. */
 export function InvincibleMatrix({ stacks }: { stacks: number }) {
-  const { mode, flashes, finish } = useMatrixMode(stacks);
+  const { mode, flashes, casts, finish } = useMatrixMode(stacks);
   // SOUND: the lattice breaking reads like ice shattering, pitched a little higher.
   useEffect(() => {
     if (mode === 'shatter') playSound('frostShatter', 1.18, .62);
@@ -48,6 +51,7 @@ export function InvincibleMatrix({ stacks }: { stacks: number }) {
       {/* Keyed on each spent stack so a fresh cluster lights up per blocked attack. */}
       {flashes > 0 && !isShattering && <HexCluster key={flashes} seed={flashes} />}
       {isShattering && <MatrixShards />}
+      {casts > 0 && !isShattering && <HexShieldBurst key={'cast' + casts} />}
     </div>
   );
 }
@@ -62,6 +66,29 @@ const HexLattice = () => (
     </defs>
     <rect width="100%" height="100%" fill="url(#invincible-hex)" />
   </svg>
+);
+
+// --- CAST SHIELD ---
+/** On a fresh cast, a round hex shield blooms in the centre of the screen, holds, then melts into the lattice. */
+const HexShieldBurst = () => (
+  <div className="invincible-matrix-burst">
+    <svg viewBox="-100 -100 200 200" width="100%" height="100%">
+      <defs>
+        <clipPath id="invincible-burst-clip"><circle r="92" /></clipPath>
+        <pattern id="invincible-burst-hex" width="20" height="34.64" patternUnits="userSpaceOnUse" x="-10" y="-17.32">
+          <path d="M10 0 L20 5.77 L20 17.32 L10 23.09 L0 17.32 L0 5.77 Z M10 23.09 L10 34.64 M0 17.32 L-10 23.09 M20 17.32 L30 23.09" fill="none" stroke="currentColor" strokeWidth="1.1" />
+        </pattern>
+        <radialGradient id="invincible-burst-fill">
+          <stop offset="0%" stopColor="#8fe3ff" stopOpacity=".05" />
+          <stop offset="80%" stopColor="#5cc8ff" stopOpacity=".22" />
+          <stop offset="100%" stopColor="#bdf2ff" stopOpacity=".45" />
+        </radialGradient>
+      </defs>
+      <circle r="92" fill="url(#invincible-burst-fill)" />
+      <rect x="-100" y="-100" width="200" height="200" fill="url(#invincible-burst-hex)" clipPath="url(#invincible-burst-clip)" />
+      <circle r="92" fill="none" stroke="#e4f9ff" strokeWidth="2.4" />
+    </svg>
+  </div>
 );
 
 // --- BLOCK CLUSTER ---
