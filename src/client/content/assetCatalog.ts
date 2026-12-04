@@ -87,7 +87,7 @@ export const CIRCLE_ASSETS: readonly CircleAsset[] = [
 const IMAGE_URLS = import.meta.glob<string>(
   [
     '../assets/*.{webp,png,svg}',
-    '../assets/table/*.{webp,png,svg}',
+    '../assets/table/*.{webp,svg}',
     '../assets/cerviel/phase-two-seal.webp',
     '../assets/combat-fx/*-strip.webp',
   ],
