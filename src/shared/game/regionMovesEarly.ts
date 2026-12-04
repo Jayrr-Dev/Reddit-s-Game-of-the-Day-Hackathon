@@ -34,7 +34,7 @@ export const REGION_MOVES_EARLY = {
     ],
     rogue: [
       move('Poisoned Dart', advance(1), shot(3, 1, 'thrown'), stat('poison', 1), stat('weaken', 1)),
-      move('Throwing Knives', shot(3, 2, 'thrown'), { kind: 'retreatSelf', lines: 1 }),
+      move('Double Stab', hit(3, 2, 'sharp'), { kind: 'retreatSelf', lines: 1 }),
     ],
     archer: [
       move('Volley', shot(2, 3, 'bow', 3)),
