@@ -477,3 +477,22 @@ export function playArmorCling() {
   armorClingCount += 1;
   playSound(cling);
 }
+
+// --- BUILDING DOORS ---
+/**
+ * Each kind of building opens its own door: the same creak at its own pitch,
+ * with a hint of what is inside (the forge, the shop's coins).
+ * Keyed by the visit button's label, so only buildings get a door.
+ */
+const BUILDING_DOORS: Readonly<Record<string, readonly (readonly [Sound, number, number])[]>> = {
+  'Enter Inn': [['doorOpen', .86, .9]],
+  'Enter Rest Site': [['doorOpen', .78, .75]],
+  'Enter Blacksmith': [['doorOpen', .95, .85], ['forgeHammer', 1, .35]],
+  'Enter Shop': [['doorOpen', 1.12, .8], ['shopCoinDrop', 1.05, .35]],
+  'Enter building': [['doorOpen', 1.04, .85]],
+};
+
+/** Plays the door for a building visit; other visits (skirmish, explore) stay silent. */
+export function playDoorFor(visitLabel: string) {
+  for (const [sound, rate, gain] of BUILDING_DOORS[visitLabel] ?? []) playSound(sound, rate, gain);
+}
