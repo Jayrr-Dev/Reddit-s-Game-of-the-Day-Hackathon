@@ -464,7 +464,7 @@ void test('Charge stays available under Aloft Mikhael until a grounded unit occu
     assert.equal(approached.row, aloft.row);
     assert.equal(approached.statuses.aloft, 3);
     assert.equal(combatRowOf(approached), 'back');
-    assert.equal(aimHitChance(charged, 0, approached), 2 * aimHitChance(ready, 0, aloft));
+    assert.equal(aimHitChance(charged, 0, approached), aimHitChance(ready, 0, aloft), "Aloft evasion does not change with distance");
     assert.equal(canPlayCard({ ...charged, hand: ['backhand'] }, 0), false);
     assert.equal(offeredMovement(charged), 'charge');
     assert.equal(canMove(charged, 'charge'), true);
