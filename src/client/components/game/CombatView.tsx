@@ -115,7 +115,7 @@ import { HitNumbers } from './combat/HitNumbers';
 import { SkyLightningLayer } from './combat/SkyLightningLayer';
 import { LightPillarLayer } from './combat/LightPillarLayer';
 import { lightPillarModeOf, type LightPillarMode } from '../../lib/lightPillar';
-import { channelColorOf, channelHeatOf } from '../../lib/channelHeat';
+import { channelHeatOf } from '../../lib/channelHeat';
 import { channeledDamageOf } from '../../lib/channelDamage';
 import { TestCardDialog } from './combat/TestCardDialog';
 import { useIsAdmin } from '../../lib/adminRole';
@@ -619,8 +619,8 @@ export const CombatView = ({
     amplifiesShock: boolean;
     /** 3+ cost Magic: a light pillar per target, or one board-wide laser. */
     lightPillar?: LightPillarMode | undefined;
-    /** A Channel spell's seal colour when it fired, shared by its pillar and circle. */
-    pillarTone?: string | undefined;
+    /** Turns a Channel spell charged before it fired: tints, slows and deepens its pillar. */
+    channelHeat?: number | undefined;
   }>();
   // Speed lines for every movement, Rampage Charges included.
   const burst = useMovementBurst(combat);
@@ -663,8 +663,8 @@ export const CombatView = ({
         burnOnlyFire: card.element === 'fire' && !card.effects.some(effect => effect.kind === 'damage'),
         amplifiesShock: card.effects.some(effect => effect.kind === 'amplify' && effect.status === 'shock'),
         lightPillar: lightPillarModeOf(card),
-        pillarTone: card.keywords.includes('channel')
-          ? channelColorOf(channelHeatOf(channelPercentOf(waitFlight.spell, waitFlight.before.turn)))
+        channelHeat: card.keywords.includes('channel')
+          ? channelHeatOf(channelPercentOf(waitFlight.spell, waitFlight.before.turn))
           : undefined,
       });
     });
@@ -1012,7 +1012,7 @@ export const CombatView = ({
           <span className="sloth-inertia-blast-streaks" />
         </div>
       )}
-      <LightPillarLayer pops={pops} mode={lastCard?.lightPillar} element={lastCard?.element} tone={lastCard?.pillarTone} />
+      <LightPillarLayer pops={pops} mode={lastCard?.lightPillar} element={lastCard?.element} channelHeat={lastCard?.channelHeat} />
       <SkyLightningLayer enemies={pops} player={playerHits} showShockGains={heroTurn.impactCardId === 'stormBrand' || manualWaitFlight?.spell.cardId === 'stormBrand'} />
       <div inert={!!bossEntrance.entering} className="table-field-frame relative flex min-h-0 flex-1 flex-col">
         <TopBar

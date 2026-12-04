@@ -9,6 +9,7 @@ import { FIELD_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { LightPillarMode } from '../../../lib/lightPillar';
 import { ELEMENT_LOOK } from '../../../content/visuals';
 import { MagicCircle } from '../fx/MagicCircle';
+import { channelColorOf } from '../../../lib/channelHeat';
 import { playSound } from '../../../lib/gameAudio';
 import './light-pillar.css';
 
@@ -19,6 +20,9 @@ const PILLAR_MS = 2000;
 const PILLAR_STRIKE_MS = 840;
 /** Gap between targets so a multi-target spell lands one by one. */
 const PILLAR_STAGGER_MS = 420;
+/** Each Channel turn stretches the whole pillar this much longer and drops its sounds this much lower. */
+const SLOWER_PER_HEAT = .3;
+const DEEPER_PER_HEAT = .09;
 /** Default arcane tone: the blue-white of the reference art. */
 const ARCANE_TONE = '#5fb6ff';
 
@@ -31,6 +35,8 @@ type Pillar = {
   width: number;
   delay: number;
   area: boolean;
+  /** This pillar's full length in ms (longer for a hotter Channel). */
+  ms: number;
 };
 
 // --- HELPERS ---
@@ -61,10 +67,10 @@ const boardOf = (arena: Element, field: DOMRect) => {
 
 // --- COMPONENT ---
 /** Watches new Magic hits and calls down the light for the spell that dealt them. */
-export const LightPillarLayer = ({ pops, mode, element, tone: channelTone }: {
+export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
   pops: readonly HitPop[]; mode: LightPillarMode | undefined; element?: MagicElement | undefined;
-  /** A Channel spell's seal colour at fire time: overrides the element tone. */
-  tone?: string | undefined;
+  /** Turns a Channel spell charged: takes the seal's colour, plays slower and deeper. */
+  channelHeat?: number | undefined;
 }) => {
   const layer = useRef<HTMLDivElement>(null);
   const seen = useRef(new Set<number>());
@@ -81,31 +87,36 @@ export const LightPillarLayer = ({ pops, mode, element, tone: channelTone }: {
     if (!mode || !fresh.length || !arena) return;
     if (mode === 'area' && performance.now() < areaUntil.current) return;
     const field = arena.getBoundingClientRect();
+    // CHANNEL PACE: a hotter Channel stretches every beat and lowers every sound.
+    const heat = channelHeat ?? 0;
+    const pace = 1 + heat * SLOWER_PER_HEAT;
+    const pitch = 1 - heat * DEEPER_PER_HEAT;
+    const ms = PILLAR_MS * pace;
     // One pillar per target, in the order the hits arrived.
     const targets = [...new Map(fresh.map(pop => [pop.uid, pop])).values()];
     const next: Pillar[] = mode === 'area'
-      ? [{ key: 'area-' + fresh[0]!.id, ...placed(boardOf(arena, field)), delay: 0, area: true }]
-      : targets.map((pop, i) => ({ key: 'pillar-' + pop.id, ...placed(groundOf(arena, pop, field)), delay: i * PILLAR_STAGGER_MS, area: false }));
-    if (mode === 'area') areaUntil.current = performance.now() + PILLAR_MS;
+      ? [{ key: 'area-' + fresh[0]!.id, ...placed(boardOf(arena, field)), delay: 0, area: true, ms }]
+      : targets.map((pop, i) => ({ key: 'pillar-' + pop.id, ...placed(groundOf(arena, pop, field)), delay: i * PILLAR_STAGGER_MS * pace, area: false, ms }));
+    if (mode === 'area') areaUntil.current = performance.now() + ms;
     setPillars(previous => [...previous, ...next]);
     // SOUND: a deep circle hum as each circle opens, your bomb blast as its laser lands.
     if (!arena.closest('[inert]')) for (const pillar of next) {
-      timers.current.push(window.setTimeout(() => playSound('mikhaelSealReveal', pillar.area ? .62 : .72, .8), pillar.delay));
-      timers.current.push(window.setTimeout(() => playSound('barrelExplosion', pillar.area ? .85 : 1, pillar.area ? 1 : .85), pillar.delay + PILLAR_STRIKE_MS));
+      timers.current.push(window.setTimeout(() => playSound('mikhaelSealReveal', (pillar.area ? .62 : .72) * pitch, .8), pillar.delay));
+      timers.current.push(window.setTimeout(() => playSound('barrelExplosion', (pillar.area ? .85 : 1) * pitch, pillar.area ? 1 : .85), pillar.delay + PILLAR_STRIKE_MS * pace));
     }
-    const lifetime = PILLAR_MS + Math.max(...next.map(pillar => pillar.delay));
+    const lifetime = ms + Math.max(...next.map(pillar => pillar.delay));
     timers.current.push(window.setTimeout(() => setPillars(previous => previous.filter(pillar => !next.some(done => done.key === pillar.key))), lifetime));
-  }, [pops, mode]);
+  }, [pops, mode, channelHeat]);
 
   // UNMOUNT -> CLEAR TIMERS
   useEffect(() => () => timers.current.forEach(timer => window.clearTimeout(timer)), []);
 
-  const tone = channelTone ?? (element ? ELEMENT_LOOK[element].energy : ARCANE_TONE);
+  const tone = channelHeat !== undefined ? channelColorOf(channelHeat) : element ? ELEMENT_LOOK[element].energy : ARCANE_TONE;
   return (
     <div ref={layer} className="light-pillar-layer" aria-hidden="true" style={{ '--pillar-tone': tone } as CSSProperties}>
       {pillars.map(pillar => (
         <div key={pillar.key} className="light-pillar" data-area={pillar.area || undefined}
-          style={{ left: pillar.at.x, top: pillar.at.y, '--pillar-width': pillar.width + 'px', '--pillar-height': pillar.at.y + 'px', '--pillar-delay': pillar.delay + 'ms' } as CSSProperties}>
+          style={{ left: pillar.at.x, top: pillar.at.y, '--pillar-width': pillar.width + 'px', '--pillar-height': pillar.at.y + 'px', '--pillar-delay': pillar.delay + 'ms', '--pillar-ms': pillar.ms + 'ms' } as CSSProperties}>
           <div className="light-pillar-circle">
             <MagicCircle complexity={pillar.area ? 'complex' : 'large'} seed={pillar.area ? 11 : 7} color="var(--pillar-tone)" placement="ground" spinSpeed={2.4} />
           </div>
