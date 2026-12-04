@@ -3495,7 +3495,7 @@ textarea,
 .spoils-offer { background:transparent; animation:spoils-arrive .55s ease-out both; }
 @keyframes spoils-arrive { from { opacity:0; } to { opacity:1; } }
 @media (prefers-reduced-motion:reduce) { .spoils-offer,.spoils-offer [data-card-size] { animation:none; } }
-.path-card[aria-pressed=true], button[data-card-size=offer][aria-pressed=true] {
+.path-card[aria-pressed=true] {
   outline:3px solid #ffe097; outline-offset:2px;
 }
 .path-card[aria-pressed=true] .path-name { background:#c79a50; color:#25180e; }

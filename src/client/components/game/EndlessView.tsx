@@ -78,7 +78,7 @@ function update(session: Session, event: Event): Session {
     const { start } = event;
     return { ...rest, actions: [], started: false, draft: { number: start?.number ?? (draft?.number ?? session.lastDraftNumber ?? 0) + 1, cards: [],
       ...(event.cardChoiceBonus && { cardChoiceBonus: event.cardChoiceBonus }) },
-      ...(start && { rewardRunId: start.runId, profile: start.profile, draftMoves: [] }),
+      ...(start && { rewardRunId: start.runId, profile: start.profile, battleVersion: start.battleVersion ?? 6, draftMoves: [] }),
       ...(start?.xpCap !== undefined && { rewardXpCap: start.xpCap }) };
   }
   if (event.type !== 'act' && event.type !== 'begin') {
@@ -90,9 +90,10 @@ function update(session: Session, event: Event): Session {
   }
   if (event.type === 'begin') {
     if (started || !draft || draft.cards.length !== endlessDraftSize(draft) || pendingDraftPandora(draft) || pendingDraftPower(draft)) return session;
-    const run = createEndless(session.day, draft.cards, ENDLESS_BATTLE_VERSION, event.profile, draft.starter);
+    const battleVersion = session.rewardRunId ? session.battleVersion ?? 6 : ENDLESS_BATTLE_VERSION;
+    const run = createEndless(session.day, draft.cards, battleVersion, event.profile, draft.starter);
     return { ...session, run: withDraftBorrowedPowers(run, session.day, draft), actions: [], started: true,
-      battleVersion: ENDLESS_BATTLE_VERSION, profile: event.profile };
+      battleVersion, profile: event.profile };
   }
   if (!started) return session;
   const run = reduceEndless(session.run, event.action);

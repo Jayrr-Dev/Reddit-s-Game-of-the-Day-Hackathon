@@ -21,6 +21,7 @@ import { useRunJourney } from '../hooks/useRunJourney';
 import { useRunSubmission } from '../hooks/useRunSubmission';
 import { playSound } from '../lib/gameAudio';
 import { playAcquisitionSound } from '../lib/acquisitionAudio';
+import { storyCurioFor } from '../../shared/game/storyCurios';
 import { apiClient } from '../lib/apiClient';
 import { PlayerName } from '../lib/playerName';
 import { AccountId } from '../lib/accountId';
@@ -65,11 +66,13 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
   const showHellReturn = !!profile?.id && (run.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION &&
     run.phase.kind === 'fallen' && !!run.phase.battlefield && run.phase.battlefield.combat.player.hp <= 0;
-  const mayRecover = !!profile?.id && (!!bossRecoveryDeck(run) || !!run.sealedHexCard);
+  const mayRecover = !!profile?.id && !run.earnedNextStashBoon && (!!bossRecoveryDeck(run) || !!run.sealedHexCard);
+  const mustSaveRetreat = !!profile?.id && !!run.earnedNextStashBoon;
   const resultsKey = 'villain-run:results-closed:' + profile?.id;
   const [isPlaying, setIsPlaying] = useState(() => {
     if (!conquestEnabled || !hasProgress) return false;
     if (!isRunOver(run)) return !!readMapHandoff(mapScope);
+    if (mustSaveRetreat) return true;
     if (!mayRecover && !showHellReturn) return false;
     try { return !window.sessionStorage.getItem(resultsKey); } catch { return true; }
   });
@@ -102,8 +105,30 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   const latest = useRef(actions);
   useEffect(() => { latest.current = actions; }, [actions]);
   const id = profile?.id;
+  const albumPending = useRef(false);
+  const storyAction = useCallback((action: RunAction) => {
+    if (albumPending.current) return;
+    if (action.type !== 'curioAlbumTransfer') { act(action); return; }
+    if (!id || data.localPreview) { showToast('Transfers require a signed-in Story run.'); return; }
+    albumPending.current = true;
+    void apiClient.transferCurioAlbum({ runId: id, actions: latest.current, transfer: action }).then(result => act(result.action),
+      failure => showToast(failure instanceof Error ? failure.message : 'Could not transfer the card. Try again.'))
+      .finally(() => { albumPending.current = false; });
+  }, [act, data.localPreview, id]);
+  const curio = run.phase.kind === 'area-camp' ? run.phase.storyCurio : undefined;
+  const albumScene = curio && !curio.result && storyCurioFor(curio.id)?.choices.some(option => option.effect.kind === 'albumTransfer') ? curio.id : undefined;
   useEffect(() => {
-    if (!id || (!run.goldVictories.length && !run.worldShopPurchases?.length && !run.shinigamiTradedApple && !run.foundHexBox && !run.consumedAlbumUtilitySlots?.length && !run.capacityQuestClaims?.length)) return;
+    if (!id || !isPlaying || !albumScene || albumPending.current || data.localPreview) return;
+    const prefix = latest.current;
+    let active = true;
+    albumPending.current = true;
+    void apiClient.progress({ runId: id, actions: prefix }).then(result => {
+      if (active && result.albumAction && latest.current === prefix) act(result.albumAction);
+    }).catch(() => {}).finally(() => { albumPending.current = false; });
+    return () => { active = false; };
+  }, [act, albumScene, data.localPreview, id, isPlaying]);
+  useEffect(() => {
+    if (!id || (!run.goldVictories.length && !run.worldShopPurchases?.length && !run.storyCurioWorldItems?.length && !run.shinigamiTradedApple && !run.foundHexBox && !run.consumedAlbumUtilitySlots?.length && !run.capacityQuestClaims?.length)) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const save = () => apiClient.progress({ runId: id, actions: latest.current }).catch(() => {
@@ -111,7 +136,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     });
     void save();
     return () => { active = false; clearTimeout(timer); };
-  }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.shinigamiTradedApple, run.foundHexBox, run.consumedAlbumUtilitySlots?.length, run.capacityQuestClaims?.length]);
+  }, [id, run.goldVictories.length, run.worldShopPurchases?.length, run.storyCurioWorldItems?.length, run.shinigamiTradedApple, run.foundHexBox, run.consumedAlbumUtilitySlots?.length, run.capacityQuestClaims?.length]);
   const submit = useCallback((log: RunAction[]) => finishRun(log, id), [finishRun, id]);
   const onSaved = useCallback(() => void refresh(), [refresh]);
   const { submission, reset, retry } = useRunSubmission({
@@ -126,6 +151,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
   /** Claims the run with the server (ranked or practice), then plays. */
   const handleStart = async (build?: PlayerBuild, bringCards?: string[], resetCurrent = false) => {
     if (!conquestEnabled || isStarting || (resetCurrent && !data.isAdmin)) return;
+    if (mustSaveRetreat && submission.status !== 'saved') { showToast('Save this retreat before starting again.'); return; }
     if (!resetCurrent && !canResume && !build) {
       playSound('conquestOpen', 1, .8);
       setChoosing(true);
@@ -212,6 +238,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     return (
       <ResultsView
         stats={run.stats}
+        stashRetreat={mustSaveRetreat}
         mayRecover={mayRecover}
         showHellReturn={showHellReturn}
         onRetrySave={retry}
@@ -221,6 +248,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         entries={entries}
         onPlayAgain={() => void handleStart()}
         onBackToMenu={() => {
+          if (mustSaveRetreat && submission.status !== 'saved') { showToast('Save this retreat before leaving.'); return; }
           try { if (mayRecover || showHellReturn) window.sessionStorage.setItem(resultsKey, '1'); } catch { /* optional */ }
           setIsPlaying(false);
         }}
@@ -231,7 +259,7 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     return withMapScope(<RegionCrossroads key={run.stop} stop={run.stop} campaign={run.conquestVersion ?? false}
       conquered={regionOfRun({ ...run, stop: run.stop - 1 })}
       onChoose={option => act({ type: 'chooseRegion', option })} />);
-  return withMapScope(<VillainRunGame run={run} runId={id} onAction={act} onMainMenu={onMainMenu} />);
+  return withMapScope(<VillainRunGame run={run} runId={id} onAction={storyAction} onMainMenu={onMainMenu} />);
 };
 
 // --- COMPONENT ---

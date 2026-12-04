@@ -1,3 +1,5 @@
+import { isCardDisabled } from '../../../shared/game/cardAvailability';
+import { CardDisabledIcon } from './CardDisabledIcon';
 import { placeEffectOf } from '../../../shared/game/fieldObjects';
 import { utilityItemArtOf } from '../../content/utilityItemArt';
 // ===================================================================
@@ -214,14 +216,8 @@ const changeClass = (live: string, printed: string | undefined): string => {
   return diff > 0 ? 'text-boosted' : 'text-weakened';
 };
 
-/** The card's outer glow: gold when held, teal when it can be imbued. */
-const glowOf = (
-  glowVar: string,
-  isSelected: boolean,
-  isImbueTarget: boolean
-): string => {
-  if (isSelected)
-    return '0 0 0 2px var(--color-accent), 0 0 16px var(--color-accent)';
+/** The idle card aura stays type-colored, or teal for legal Imbue targets. */
+const glowOf = (glowVar: string, isImbueTarget: boolean): string => {
   if (isImbueTarget)
     return '0 0 0 2px var(--color-imbue), 0 0 14px var(--color-imbue)';
   return `0 0 6px color-mix(in srgb, ${glowVar} 70%, transparent)`;
@@ -279,10 +275,14 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
   stackedTurns?: number;
 }) => {
   const condition = cardConditionOf(text);
-  if (condition) {
-    return <span className="card-rule-line" data-card-condition={condition.label}>
-      <FittedRuleText text={text}>
-        <Tooltip isInline content={{ title: condition.label, description: condition.description }}>{text}</Tooltip>
+  const ifPrefix = /^If\s+/i.test(text);
+  if (condition || ifPrefix) {
+    const line = ifPrefix ? text.replace(/^If\s+/i, '') : text;
+    return <span className="card-rule-line" data-card-condition={condition?.label ?? 'If'}>
+      <Glyph name="ruleIf" className="card-rule-if" />
+      {ifPrefix && <span className="sr-only">If </span>}
+      <FittedRuleText text={line}>
+        {condition ? <Tooltip isInline content={{ title: condition.label, description: condition.description }}>{line}</Tooltip> : line}
       </FittedRuleText>
     </span>;
   }
@@ -652,6 +652,7 @@ export const CardView = ({
   label,
 }: CardViewProps) => {
   const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy);
+  const catalogDisabled = isCardDisabled(cardId, attacker?.legacyStoryPolish);
   const typeLook = CARD_LOOK[cardDef.type];
   const edge = cardDef.type === 'melee' ? cardDef.edge ?? 'sharp' : undefined;
   const projectile = cardDef.type === 'range' ? cardDef.projectile ?? 'arrow' : undefined;
@@ -664,13 +665,15 @@ export const CardView = ({
   const printedLines = printedRulesFor(cardRuleRows(cardTargetRows(describeCard(cardId), cardDef), groupRulesOf(cardDef)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
   const look = SIZE_LOOK[size];
-  const glow = glowOf(typeLook.glowVar, isSelected, isImbueTarget);
+  const glow = glowOf(typeLook.glowVar, isImbueTarget);
   const Surface = isPreview ? 'div' : 'button';
   return (
     <TooltipKeyboardAccess.Provider value={isPreview}>
     <Surface
-      {...(!isPreview ? { type: 'button', onClick, onDoubleClick, disabled: isDisabled, 'aria-pressed': selected } : {})}
-      aria-label={label}
+      {...(!isPreview ? { type: 'button', onClick, onDoubleClick, disabled: isDisabled, 'aria-pressed': selected ?? (isSelected || undefined) } : {})}
+      aria-label={catalogDisabled ? (label ?? cardDef.name) + ', disabled' : label}
+      data-card-disabled={catalogDisabled || undefined}
+      data-card-highlighted={(isSelected || selected) || undefined}
       data-card-type={cardDef.type}
       data-card-id={cardId}
       data-card-rarity={cardDef.rarity}
@@ -681,13 +684,14 @@ export const CardView = ({
       data-timed-protection={!!protection?.turns || undefined}
       data-timed-dense={!!cardDef.waitTurns && !!cardDef.lastingTurns && rules.length >= 5 || undefined}
       data-charge-combo={(cardDef.backlineOnly || cardId === 'nightshadeDance') && rules.length >= 5 ? (rules.length >= 6 ? 'tight' : 'packed') : undefined}
-      title={disabledReason}
+      title={catalogDisabled ? 'Disabled' : disabledReason}
       className={`${FACE_CLASS} ${look.box} ${typeLook.frameClass} disabled:opacity-40 disabled:saturate-50 ${placeEffectOf(cardDef) ? 'disabled:grayscale' : ''} animate-rise ${isFaded ? 'opacity-40 saturate-50' : ''}`}
-      style={{ boxShadow: `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` }}
+      style={{ '--card-base-shadow': `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` } as CSSProperties}
     >
       {!hideEnergy && <EnergyCost cost={paidCost ?? imbuedEnergyCost(cardCost(cardId, killsThisTurn, followUpReady), imbues) + fatigue}
         base={cardDef.cost} orbClass={look.orb} />}
       <CardArtwork cardId={cardId} size={size} />
+      {catalogDisabled && <CardDisabledIcon className="card-disabled-icon" aria-hidden="true" /> }
       {isImbueAimed && (
         <span
           aria-hidden

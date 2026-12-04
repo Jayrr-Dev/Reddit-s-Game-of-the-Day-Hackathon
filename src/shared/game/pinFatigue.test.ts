@@ -47,8 +47,9 @@ void test('Fatigue 1 reduces the next opening draw by one without changing card 
   const state = fight();
   const marked = { ...state, player: applyDrawFatigue(state.player, 1) };
   assert.deepEqual(drawCards(marked, 1).hand, drawCards(state, 1).hand, 'not charged during the current turn');
-  const normal = startPlayerTurn(state);
-  const tired = startPlayerTurn(marked);
+  const opening = { hand: [], drawPile: [...state.hand, ...state.drawPile, ...state.hand] };
+  const normal = startPlayerTurn({ ...state, ...opening });
+  const tired = startPlayerTurn({ ...marked, ...opening });
   assert.equal(tired.hand.length, normal.hand.length - 1);
   assert.equal(tired.player.statuses.fatigue, 0);
   assert.ok(tired.hand.every((_, slot) => fatigueAt(tired, slot) === 0));

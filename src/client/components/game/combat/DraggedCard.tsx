@@ -75,7 +75,7 @@ export const DraggedCard = ({
       target={target}
       boardBurn={boardBurn}
       imbues={imbues}
-      size="fan"
+      size="fan" isSelected
       onClick={ignoreClick}
     />)}
   </div>

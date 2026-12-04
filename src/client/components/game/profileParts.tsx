@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import portrait from '../../assets/table/portrait.webp';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import type { LifetimeStats } from '../../../shared/game/lifetimeStats';
+import type { QuestProgressRow } from '../../../shared/game/activeRunQuestlines';
 import type { ActiveQuestline } from '../../../shared/game/activeQuestlines';
 import { itemQuantity, type ItemBag } from '../../../shared/game/items';
 import type { RunStats } from '../../../shared/game/run';
@@ -96,11 +97,14 @@ export function ProfileStats({ level, vitals, cards, run, totals, practice = fal
 }
 
 // --- QUEST LOG ---
-export function ProfileQuestlines({ quests, items }: { quests: readonly ActiveQuestline[]; items: ItemBag }) {
+export function ProfileQuestlines({ quests, items, runQuests = [] }: {
+  quests: readonly ActiveQuestline[]; items: ItemBag; runQuests?: readonly QuestProgressRow[] | undefined;
+}) {
+  const rows = [...runQuests, ...quests.map(quest => ({ ...quest, current: itemQuantity(items, quest.itemId) }))];
   return <section className="profile-stat-panel" aria-label="Active Questlines">
     <header><h3>Active Questlines</h3></header>
-    {quests.length === 0 ? <p>No active questlines.</p> : <dl>{quests.map(quest => {
-      const count = Math.min(itemQuantity(items, quest.itemId), quest.target);
+    {rows.length === 0 ? <p>No active questlines.</p> : <dl>{rows.map(quest => {
+      const count = Math.max(0, Math.min(quest.current, quest.target));
       return <div key={quest.id}>
         <dt className="profile-quest-objective"><strong>{quest.title}</strong><small>{quest.objective}</small></dt>
         <dd>{count} / {quest.target}{count >= quest.target && <small>Ready to turn in</small>}</dd>

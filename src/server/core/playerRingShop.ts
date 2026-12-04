@@ -170,15 +170,18 @@ export async function bindRunItems(id: string, day: string, profile: RunProfile,
   if (testIds.length && !testVisit) return undefined;
   const testKey = testVisit && (testIds.length || !receipts.length) ? redisKeys.adminShopVisit(id, testVisit) : undefined;
   const realKey = redisKeys.ringPurchases(id);
+  const stashKey = !testVisit && (profile.conquestVersion ?? 0) >= 52 ? redisKeys.nextStoryStashBoon(id) : undefined;
   const keys = testKey ? realIds.length ? [testKey, realKey] : [testKey] : [realKey];
+  if (stashKey) keys.push(stashKey);
   for (let i = 0; i < 6; i++) {
     const transaction = await redis.watch(keys[0]!, ...keys.slice(1));
     let inMulti = false;
     let completed = false;
     try {
-      const [testRaw, realRaw] = await Promise.all([
+      const [testRaw, realRaw, stashBoon] = await Promise.all([
         testKey ? redis.get(testKey) : Promise.resolve(undefined),
         keys.includes(realKey) ? redis.get(realKey) : Promise.resolve(undefined),
+        stashKey ? redis.get(stashKey) : Promise.resolve(undefined),
       ]);
       if (testKey && !testRaw) return undefined;
       const testWallet = readShopWallet(testRaw ?? undefined, true);
@@ -192,16 +195,19 @@ export async function bindRunItems(id: string, day: string, profile: RunProfile,
       const carriedCards = receipts.map(receipt => cardsByReceipt.get(receipt)!);
       if (appendCarriedCards(starter, carriedCards).length !== starter.length + carriedCards.length) return undefined;
       const assigned = assignPandoraEffect(testKey ? testWallet : realWallet, profile.id);
-      if (!assigned && !carriedCards.length) return undefined;
-      const next: RunProfile = { ...profile, ...(assigned && { pandoraEffect: assigned.effect }), ...(carriedCards.length && { carriedCards }), ...(carriedCards.length === 1 && { carriedCard: carriedCards[0]! }) };
+      if (!assigned && !carriedCards.length && !stashKey) return undefined;
+      const next: RunProfile = { ...profile, ...(stashBoon === 'pending' && { startingStashBoon: true as const }), ...(assigned && { pandoraEffect: assigned.effect }), ...(carriedCards.length && { carriedCards }), ...(carriedCards.length === 1 && { carriedCard: carriedCards[0]! }) };
       await transaction.multi();
       inMulti = true;
       if (testKey) await transaction.set(testKey, JSON.stringify(assigned?.wallet ?? testWallet), { expiration: testExpiry() });
       if (!testKey && assigned) await transaction.set(realKey, JSON.stringify(assigned.wallet));
       await transaction.set(redisKeys.runBaseline(id, day, profile.id), JSON.stringify({ ...next, ...(receipts.length && { albumReceipts: receipts }), ...(testKey && { testVisit }) }));
+      const consumeStashBoon = !!stashKey && stashBoon === 'pending';
+      if (stashKey && consumeStashBoon) await transaction.set(stashKey, 'spent');
       const result = await transaction.exec();
       completed = true;
-      if (result.length === (testKey || assigned ? 2 : 1) && result.every(entry => entry === 'OK')) return next;
+      const writes = testKey || assigned ? 2 : 1;
+      if (result.length === writes + Number(consumeStashBoon) && result.every(entry => entry === 'OK')) return next;
     } finally {
       if (!completed) {
         if (inMulti) await transaction.discard().catch(() => {});

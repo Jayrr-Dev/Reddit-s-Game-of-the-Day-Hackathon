@@ -6,6 +6,7 @@ import type { Equipment, TraitNodes, Traits } from './character.ts';
 // ===================================================================
 
 import type { CardId } from './cards.ts';
+import type { StoryCurioFight, StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { HeroId } from './heroes.ts';
 import type { RngState } from './rng.ts';
 import type { SkillPick } from './skills.ts';
@@ -131,6 +132,11 @@ export type Combatant = {
   legacyChargeMomentum?: true;
   /** Existing run logs keep their original Energy cap and accuracy crit rolls. */
   legacyEnergyAccuracy?: true;
+  /** Preserve legacy traps, potion exhaustion and Cyclone behavior for issued replays. */
+  legacyStoryPolish?: true;
+  legacyRangeRules?: true;
+  legacyBaseDraw?: true;
+  legacyRetainNodes?: true;
   /** Identifies ordinary Momentum stacks separately from explicit Double Damage. */
   stackedMomentum?: 1 | 2 | undefined;
   /** Local Illusion Training only; never set by a run or replay. */
@@ -138,6 +144,24 @@ export type Combatant = {
   borrowedStats?: import('./borrowedPowers.ts').BorrowedStats;
   worldCurse?: import('./worldCurses.ts').WorldCurseRules;
   worldCurseSavedLife?: true;
+  /** Sunclay Ring grants Guard only after the first real HP damage of a fight. */
+  storyCurioScornRanks?: number;
+  storyCurioRelics?: readonly import('./storyCurioRelics.ts').StoryCurioRelicId[];
+  faultlineCrownSpent?: true;
+  coalOathSpent?: true;
+  censerOfPassageSpent?: true;
+  penumbraSpent?: true;
+  cloakUntilAction?: true | undefined;
+  sunclayGuardSpent?: true;
+  eclipseShellSpent?: true;
+  unnamedRingSpent?: true;
+  crucibleMittSpent?: true;
+  /** Scope equipped combat-only healing modifiers to combat recipient calculations. */
+  combatHealingScope?: true;
+  /** Active for a Story Curio's one-use 50% lethal-hit blessing. */
+  storyCurioRevive?: 'armed' | 'spent';
+  /** Source ID of a timed opening Guard bundle which ends if it revives you. */
+  storyCurioGuardReviveSource?: string;
   traits?: Traits;
   traitNodes?: TraitNodes;
   /** The villain's skill tree ranks (see skills.ts SKILL_EFFECTS). */
@@ -225,6 +249,11 @@ export type Combatant = {
   empowerTurns?: number;
   /** Outgoing affliction damage granted by active Lasting cards. */
   shrineDamagePercent?: number;
+  /** Stats captured when a version-gated Story fight entered. */
+  storyCurioFight?: StoryCurioFight;
+  storyCurioOpeningTurn?: true;
+  /** Flat Accuracy in percentage points; not a run modifier or a card's printed keyword. */
+  turnAccuracy?: number;
   lastingAfflictionDamagePercent?: number;
   /** Enemy turns remaining for Enfeeble. */
   enfeebleTurns?: number;
@@ -266,14 +295,18 @@ export type BaseCardEffect =
   | { kind: 'rush'; amount: number }
   /** Move as if using the battlefield button, or gain Momentum. */
   | { kind: 'charge'; rows?: number }
-  | { kind: 'backStep' }
+  | { kind: 'backStep'; rows?: number }
   | { kind: 'momentum'; doubleDamage?: true }
   /** Armor N: each physical (Melee, Range) hit on you is N lower. */
   | { kind: 'armor'; amount: number }
   /** Hide the player from direct targeting until this duration or their next attack. */
-  | { kind: 'cloak'; amount: number }
+  | { kind: 'cloak'; amount: number; untilNextAction?: true }
   | { kind: 'poison'; amount: number; target: CardTarget }
   | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true }
+  | { kind: 'freeze'; amount: number; target: 'all' | 'one' }
+  | { kind: 'removePoison'; amount: number }
+  /** Add Accuracy percentage points through the end of the player's current turn. */
+  | { kind: 'turnAccuracy'; amount: number }
   | { kind: 'frost'; amount: number; target: CardTarget; fieldWide?: true }
   | { kind: 'shock'; amount: number; target: CardTarget | 'random'; hits?: number }
   | { kind: 'bleed'; amount: number; target: CardTarget }
@@ -298,6 +331,8 @@ export type BaseCardEffect =
   /** Reduces what the target does on its next turn. */
   | {
       kind: 'disrupt';
+      /** Draw after this disruption only if the target had a planned move before it. */
+      drawIfIntent?: number;
       amount: number;
       hits?: number;
       target: CardTarget;
@@ -367,7 +402,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'freeze' | 'removePoison' | 'turnAccuracy' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =
@@ -429,10 +464,14 @@ export type CardPool = 'player' | 'neutral' | 'unit';
 export type RangedProjectile = 'arrow' | 'bolt' | 'other';
 
 export type CardDef = {
+  /** A sentence imposed by Heaven; not eligible as ordinary deck-wager material. */
+  judgement?: true;
   projectile?: RangedProjectile;
   equipmentAccuracyBonus?: number;
   /** The shot can only be aimed at units in the Backline. */
   backlineOnly?: true;
+  /** Explicit Frontline target; unlike a standard Melee edge, Lunge cannot widen it. */
+  frontlineOnly?: true;
   /** Can target enemies with Aloft. Combined with Backline, either qualifies. */
   targetsAloft?: true;
   /** HP paid up front, bypassing Guard. A payment cannot be lethal. */
@@ -678,8 +717,13 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** Full enemy turns lost to an explicit Freeze; separate from Frost damage reduction. */
+  frozenTurns?: number;
   /** Enables updated Sniper behavior in training. */
   trainingSniper?: true;
+  /** New combat rules require a reload action after a bolt attack. */
+  boltReloads?: true;
+  boltReloadPending?: true;
   /** Region rules at spawn; absent in older replays and unthemed fights. */
   regionalMoveRegion?: number;
   mountedTactics?: true;
@@ -790,6 +834,8 @@ export type TrainingDamageLog = {
 };
 
 export type CombatState = {
+  storyCurioMovementWindow?: StoryCurioMovementWindow;
+  storyCurioRushTurnsOpened?: number;
   albumUtilitySlots?: Record<number, number> | undefined;
   consumedAlbumUtilitySlots?: number[];
   legendaryGiftDrawPenalty?: 1;
@@ -809,6 +855,9 @@ export type CombatState = {
   /** Spent per-fight Return/Reload charges, keyed by physical card copy when available. */
   repeatsSpent?: Readonly<Record<string, number>>;
   /** Player-side objects and recent one-shot field effects, retained across waves. */
+  kilnWitnessSummoned?: true;
+  sedgeSaintSummoned?: true;
+  shadeclutchSummoned?: true;
   fieldObjects?: readonly import('./fieldObjects.ts').FieldObject[];
   fieldExplosions?: readonly import('./fieldObjects.ts').FieldExplosion[];
   fieldHits?: readonly import('./fieldObjects.ts').FieldHit[];

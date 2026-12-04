@@ -74,6 +74,7 @@ import {
 } from './combat.ts';
 import {
   describeCard,
+  describeCardUse,
   cardConditionOf,
   GLOSSARY,
   isCardModifier,
@@ -789,7 +790,7 @@ void test('Bleed totals one bite per landed physical hit, then loses only one st
       (unit) => unit.uid === uid
     )!;
   const volleyed = play('barbedVolley');
-  assert.equal(volleyed.hp, 500 - 6 - 9);
+  assert.equal(volleyed.hp, 500 - 3 - 9);
   assert.equal(volleyed.bleedTaken, 9);
   // Its own 3 x Bleed 2 land too: 9 + 6, then -1 for the bite.
   assert.equal(volleyed.statuses.bleed, 14);
@@ -1072,8 +1073,8 @@ const damageWith = (cardId: CardId, buffs: Partial<typeof NO_STATUSES>) => {
 void test('Might, Surge and Hone each power up only their own card type', () => {
   assert.equal(damageWith('backhand', { might: 2 }), 8);
   assert.equal(damageWith('backhand', { surge: 2, hone: 2 }), 6);
-  // The Squire is in front: no long-range bonus.
-  assert.equal(damageWith('spiteBolt', { hone: 3 }), 9);
+  // The Squire is in Frontline: half Range damage after Hone, rounded.
+  assert.equal(damageWith('spiteBolt', { hone: 3 }), 5);
   assert.equal(damageWith('arcaneBolt', { surge: 1 }), 7);
   // A curse deals no direct hit, buffed or not.
   assert.equal(damageWith('mourningCurse', { might: 5, surge: 5 }), 0);
@@ -1476,9 +1477,8 @@ void test('a Target N card can pick the same hero more than once', () => {
   const [squire, archer] = start.heroes.map((unit) => unit.uid);
   const picks = [archer ?? -1, archer ?? -1, squire ?? -1];
   const after = playCard(start, 0, picks[0] ?? -1, picks);
-  // The Squire (front) takes 3; the back-row Archer takes 125% of 3
-  // (rounded to 4) twice.
-  assert.deepEqual(hpLost(start, after), [3, 8]);
+  // The Squire takes half (rounded); the Midline Archer takes 3 twice.
+  assert.deepEqual(hpLost(start, after), [2, 6]);
 });
 
 void test('every pick follows reach: a melee pick at the back row hits the front', () => {
@@ -1561,7 +1561,7 @@ void test('a melee hero in the back row skips to a move it can make, or advances
   assert.equal(heroNamed(after, 'squire')?.moveIndex, 0);
 });
 
-void test('a Range hero shoots harder from the back, and plainly (still Range) up close', () => {
+void test('a Range hero shoots normally from Midline and at half damage from Frontline', () => {
   const fresh = startCombat({
     hp: 60,
     maxHp: 60,
@@ -1571,13 +1571,13 @@ void test('a Range hero shoots harder from the back, and plainly (still Range) u
     seed: 3,
   });
   const archer = heroNamed(fresh, 'archer') as HeroUnit;
-  // Volley 2x3 from the back: Range at 125% (2.5 rounds to 3).
+  // Volley 2x3 from Midline uses base damage.
   const [shot] = describeHeroIntent(archer, fresh.heroes).intents;
-  assert.deepEqual([shot?.kind, shot?.text, shot?.hoverText], ['range', '3×3', '9']);
-  // Up close it loses the bonus but is still a Range shot.
+  assert.deepEqual([shot?.kind, shot?.text, shot?.hoverText], ['range', '2×3', '6']);
+  // Close Quarters keeps its type but halves the damage.
   const upClose = { ...archer, row: 'front' as const };
   const [strike] = describeHeroIntent(upClose, fresh.heroes).intents;
-  assert.deepEqual([strike?.kind, strike?.text, strike?.hoverText], ['range', '2×3', '6']);
+  assert.deepEqual([strike?.kind, strike?.text, strike?.hoverText], ['range', '1×3', '3']);
 });
 
 void test('the first Back Step is usable at 0 energy', () => {
@@ -1600,8 +1600,8 @@ void test('card text shows the damage for the aimed-at hero', () => {
     statuses: { ...start.player.statuses, wrath: 2, hone: 3 },
   };
   const archer = heroNamed(start, 'archer') as HeroUnit;
-  // (7 + 2 + 3) x 1.25 long range = 15.
-  assert.match(describeCard('blackArrow', player, archer).join(' '), /15/);
+  // Midline keeps the buffed base damage.
+  assert.match(describeCard('blackArrow', player, archer).join(' '), /Damage 12/);
   // Not aimed: the bonus that needs a target is left out.
   assert.match(describeCard('blackArrow', player).join(' '), /12/);
 });
@@ -1615,8 +1615,8 @@ void test('card text in hand shows only buffs; Weaken waits for an aim', () => {
   const squire = heroNamed(start, 'squire') as HeroUnit;
   // In hand: 6 + 2 Wrath + 2 Hone, Weaken left out.
   assert.match(describeCard('spiteBolt', player).join(' '), /Damage 10/);
-  // Aimed at the Squire (in front, no long-range bonus): 10 x 0.75.
-  assert.match(describeCard('spiteBolt', player, squire).join(' '), /Damage 7/);
+  // Weaken and half damage at Close Quarters.
+  assert.match(describeCard('spiteBolt', player, squire).join(' '), /Damage 4/);
 });
 
 // --- CARD TEXT FITS ---
@@ -1959,13 +1959,13 @@ void test('Range and Magic reach a hero Aloft but it evades 75% of shots', () =>
   for (const cardId of ['spiteBolt', 'soulLance'] as const) {
     const state = { ...aloft, hand: [cardId], energy: 3 };
     assert.equal(canPlayCard(state, 0), true, cardId);
-    assert.equal(aimHitChance(state, 0, griffon), OUT_OF_RANGE_HIT_CHANCE * (1 - ALOFT_EVASION) + (cardId === 'soulLance' ? .5 : 0), cardId);
+    assert.equal(aimHitChance(state, 0, griffon), (1 - ALOFT_EVASION) + (cardId === 'soulLance' ? .5 : 0), cardId);
   }
   // Rolled on the seeded rng: over many seeds most shots miss.
   const landed = Array.from({ length: 60 }, (_, rng) =>
     playCard({ ...aloft, rng, hand: ['spiteBolt'], energy: 3 }, 0, griffon.uid)
   ).filter((after) => griffonOf(after).hp < griffon.hp).length;
-  assert.ok(landed > 0 && landed < 25, `landed ${landed} of 60`);
+  assert.ok(landed > 0 && landed < 34, `landed ${landed} of 60`);
 });
 
 void test('the griffon calls lightning: Shock its triple hits charge', () => {
@@ -2365,14 +2365,29 @@ void test('an imbued effect on a multi-hit card reads per hit', () => {
 });
 
 // --- UTILITY AND EXHAUST ---
-void test('a Healing Potion heals you and is removed after its only use this fight', () => {
-  const state = cloakFight(['healingPotion']);
-  const hurt = { ...state, player: { ...state.player, hp: 30 } };
-  const after = playCard(hurt, 0, -1);
-  assert.ok(after.player.hp > 30);
-  assert.deepEqual(after.removedPile, ['healingPotion']);
-  assert.deepEqual(after.exhausted, []);
-  assert.ok(describeCard('healingPotion').includes('Uses 1/1'));
+void test('Potions and quest Apples leave the run on final use, but signed legacy runs only remove them for the fight', () => {
+  for (const id of ['healingPotion', 'goldenApple', 'enchantedGoldenApple'] as const) {
+    const state = startCombat({ hp: 30, maxHp: 70, deck: [id, id], heroIds: ['squire'], might: 1, seed: 4, albumUtilitySlots: { 1: 4 } });
+    const copy = state.copies?.hand.indexOf(1) ?? -1;
+    assert.ok(copy >= 0);
+    const after = playCard(state, copy, -1);
+    assert.ok(after.player.hp > 30, id);
+    assert.deepEqual(after.removedPile, []);
+    assert.deepEqual(after.exhausted, [id]);
+    if (id !== 'healingPotion') {
+      assert.equal(after.lastingPlays?.[0]?.consumedAtCast, true, 'the buff remains after the Apple is consumed');
+      const expiring = { ...after, turn: after.lastingPlays![0]!.expiresOnTurn };
+      assert.deepEqual(startPlayerTurn(expiring).exhausted, [id], 'expiry must not destroy an extra copy');
+    }
+    assert.deepEqual(after.copies?.destroyed, [1]);
+    assert.deepEqual(after.copies?.hand, [0]);
+    assert.deepEqual(after.consumedAlbumUtilitySlots, [4]);
+    assert.ok(describeCard(id).some(line => /\bUses? 1\/1/.test(line)), id);
+    assert.match(describeCardUse(id)?.description ?? '', /left this run/);
+    const legacy = { ...state, player: { ...state.player, legacyStoryPolish: true as const } };
+    assert.deepEqual(playCard(legacy, copy, -1).exhausted, []);
+    assert.match(describeCardUse(id, 0, legacy.player)?.description ?? '', /left this fight/);
+  }
 });
 
 void test('the last use removes a card from the fight rather than destroying it', () => {
@@ -2862,6 +2877,13 @@ void test('Cyclone Cleave hits five times immediately, applies Strained 2 and on
   const pinned = playCard({ ...chain, player: addStatus(chain.player, 'pin', 1) }, 0, squire.uid);
   assert.equal(pinned.freeMove, null);
   assert.equal(pinned.heroes[0]?.hp, 100, 'pinned Charge cannot reach the back row');
+
+  const lastEnemy = { ...fresh, heroes: [squireAt(12)] };
+  const old = { ...lastEnemy, player: { ...lastEnemy.player, legacyStoryPolish: true as const } };
+  const steps = playCardSteps(lastEnemy, 0, 0);
+  assert.ok(steps.length < playCardSteps(old, 0, 0).length, 'no phantom swings after the last kill');
+  assert.equal(steps.at(-1)?.player.statuses.strained, 2);
+  assert.equal(canPlayCard({ ...fresh, heroes: [rear] }, 0), false, 'no untargeted swing into an empty Frontline');
 });
 
 void test('Rampage grants Momentum on kill even when Charge is blocked', () => {
@@ -3070,12 +3092,12 @@ void test('Sharpshooter: Range hits deal 20% more, other types are unchanged', (
   const hero = after.heroes[0]!;
   const aloft = { ...hero, statuses: { ...hero.statuses, aloft: 1 } };
   assert.ok(
-    Math.abs(shotHitChance('range', aloft, false, 0.5) - 0.625) < 1e-9,
-    'Aloft at Backline range 12.5% -> 62.5%'
+    Math.abs(shotHitChance('range', aloft, false, 0.5) - 0.75) < 1e-9,
+    'Aloft 25% -> 75%'
   );
   const far = { ...hero, row: 'horizon' as const };
-  assert.equal(shotHitChance('range', far, false, 0.5), 1, 'Out of Range 50%');
-  assert.equal(shotHitChance('range', far, false), 0.5);
+  assert.equal(shotHitChance('range', far, false), 1);
+  assert.equal(shotHitChance('range', far, false, 0, 1, true), OUT_OF_RANGE_HIT_CHANCE, 'legacy replay');
 });
 
 // --- BERSERKER ---
@@ -3709,7 +3731,7 @@ const traitFight = (cardId: CardId, traits: Partial<Traits>): CombatState => {
 void test('offensive traits scale printed damage before dividing flat bonuses across all hits and picks', () => {
   for (const [id, traits, perHit, hits] of [
     ['stormOfBlades', { strength: 64 }, 13, 4],
-    ['spiteBolt', { dexterity: 64 }, 42, 1],
+    ['spiteBolt', { dexterity: 64 }, 21, 1],
     ['shadowBarrage', { intelligence: 64 }, 6, 4],
     ['forkedBolt', { intelligence: 64 }, 8, 2],
     ['stormOfBlades', { intelligence: 64 }, 3, 4],
@@ -3725,7 +3747,7 @@ void test('offensive traits scale printed damage before dividing flat bonuses ac
   }
 });
 
-void test('Dexterity offsets distance penalties for both Range and Magic', () => {
+void test('Backline does not reduce Range or Magic accuracy', () => {
   const state = traitFight('spiteBolt', { dexterity: 64 });
   const enemy = { ...state.heroes[0]!, row: 'horizon' as const };
   const fight = { ...state, heroes: [enemy] };
@@ -3774,8 +3796,8 @@ void test('Endurance sets turn energy, retention and the cap on energy gains', (
   assert.equal(capped.bonusEnergyGained, 1, 'only the Energy actually gained at the cap');
   assert.equal(playCard({ ...battle, energy: 15 }, 0, -1).bonusEnergyGained, undefined);
   const finished = finishPlayerTurn(capped);
-  assert.equal(finished.reserve, 12);
-  assert.equal(startPlayerTurn(finished).energy, 15);
+  assert.equal(finished.reserve, 7);
+  assert.equal(startPlayerTurn(finished).energy, 13);
   assert.equal(startPlayerTurn(finished).bonusEnergyGained, 1, 'reserve and refill do not count');
   const base = fightWith(['bloodPact']);
   assert.equal(playCard({ ...base, energy: 4 }, 0, -1).energy, 5);
@@ -4070,16 +4092,16 @@ void test('Attacks can miss, graze for half damage, or hit for full damage', () 
   assert.equal(counts.full, 0, 'Even 100% dodge can be grazed, but cannot be fully hit');
 });
 
-void test('enemy hit chance previews range and dodge, but Homing skips dodge', () => {
+void test('enemy hit chance previews dodge, but Homing skips dodge', () => {
   const fight = fightWith(['backhand']);
   const actor = fight.heroes[0];
   assert.ok(actor);
   const distant = { ...actor, row: 'horizon' as const };
   const attack = { kind: 'attack', type: 'range', amount: 3, hits: 2 } as const;
   const reflex = addStatus(fight.player, 'reflex', 1);
-  assert.equal(heroAttackHitChance(distant, attack, fight.player), .5);
-  assert.equal(heroAttackHitChance(distant, attack, reflex), .375);
-  assert.equal(heroAttackHitChance(distant, { ...attack, isHoming: true }, reflex), .5);
+  assert.equal(heroAttackHitChance(distant, attack, fight.player), 1);
+  assert.equal(heroAttackHitChance(distant, attack, reflex), .75);
+  assert.equal(heroAttackHitChance(distant, { ...attack, isHoming: true }, reflex), 1);
   assert.equal(heroAttackHitChance({ ...actor, row: 'back' }, attack, fight.player), 1);
 });
 
@@ -4357,7 +4379,7 @@ void test('Fire magic attacks use standalone Burn without a direct damage effect
 });
 
 void test('Fire arrows deal a direct hit and then apply Burn', () => {
-  for (const [id, damage, burn] of [['emberArrow', 4, 2]] as const) {
+  for (const [id, damage, burn] of [['emberArrow', 2, 2]] as const) {
     const battle = withHand(fightWith([]), [id]);
     const target = { ...battle.heroes[0]!, hp: 100, maxHp: 100 };
     const after = playCard({ ...battle, energy: 10, heroes: [target] }, 0, target.uid).heroes[0]!;

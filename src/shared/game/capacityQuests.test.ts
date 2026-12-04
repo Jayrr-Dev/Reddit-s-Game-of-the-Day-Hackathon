@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { activeRunQuestlines } from './activeRunQuestlines.ts';
+import { describeCard } from './describe.ts';
 import { arrangeBag } from './bagLayout.ts';
 import { CAPACITY_QUESTS, backpackRunProgress, capacityQuestMetric, capacityQuestObjective, illusionQuestTarget, capacityOfferChance, capacityQuestDrops, capacityQuestVisit } from './capacityQuests.ts';
 import { backpackSlotsForBag, capacityTiersForBag, carrySlotsForBag } from './capacityUpgrades.ts';
@@ -187,4 +189,18 @@ void test('rest-site stash accepts 16 cards at tier III and rejects 17', () => {
   const tooMany = { ...action, indices: [...action.indices, 16] };
   assert.equal(isRunAction(tooMany), false);
   assert.equal(runReducer(run, tooMany), run);
+});
+
+void test('active quests show only accepted and unclaimed objectives', () => {
+  const run = { ...initial(), conquestVersion: CAPACITY_GOALS_CONQUEST_VERSION };
+  assert.deepEqual(activeRunQuestlines(run), []);
+  const ongoing = { ...run, capacityQuestStarted: { 'wayfarer-cache': 0 }, capacityCardsDestroyed: 7 };
+  assert.deepEqual(activeRunQuestlines(ongoing), [{
+    id: 'wayfarer-cache', title: 'A Place to Rest', objective: 'Destroy 10 cards in one run.', current: 7, target: 10,
+  }]);
+  assert.deepEqual(activeRunQuestlines({ ...ongoing, capacityQuestClaims: ['wayfarer-cache'] }), []);
+});
+
+void test('Fang First prints its draw bonus before the Momentum condition', () => {
+  assert.deepEqual(describeCard('fangFirst').slice(-2), ['Draw 1', 'If Momentum']);
 });

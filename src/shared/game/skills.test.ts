@@ -379,7 +379,7 @@ void test('Battlemage and Sniper apply their damage bonuses by line', () => {
   const back = { ...hero, row: 'back' as const };
   assert.equal(cardHitOn(front, 100, magic, [bm, bm, bm, bm, bm]), 125);
   assert.equal(cardHitOn(back, 100, magic, [bm, bm, bm, bm, bm]), 100);
-  assert.equal(cardHitOn(front, 100, range, [sn, sn]), 100);
+  assert.equal(cardHitOn(front, 100, range, [sn, sn]), 50);
   assert.equal(arcaneFocusPercentOf([focus, focus, focus]), 15);
 });
 
@@ -413,7 +413,7 @@ void test('Arcane Focus boosts elemental damage and stacks but never Magic accur
   const fire = { ...combat, player, heroes: [hero], hand: ['emberArrow'] as typeof combat.hand };
   const hit = playCard(fire, 0, aimed.uid);
   assert.equal(hit.heroes[0]?.statuses.burn, 3);
-  assert.equal(hero.hp - hit.heroes[0]!.hp, 8, '5 direct damage plus 3 immediate Burn');
+  assert.equal(hero.hp - hit.heroes[0]!.hp, 6, '3 Close Quarters damage plus 3 immediate Burn');
 });
 
 void test('previously issued Story runs keep Arcane Focus accuracy, not elemental bonuses', () => {
@@ -788,8 +788,8 @@ void test('Elemental Damage powers Ember Arrow, but Magic Damage does not and Bu
   const strong = playCard({...fire, player:elemental}, 0, hero.uid).heroes[0]!;
   assert.equal(playCard({ ...fire, player: magic }, 0, hero.uid).heroes[0]?.hp, plain.hp);
   const legacy = playCard({...fire, player:{...magic,legacyElementalScaling:true}}, 0, hero.uid).heroes[0]!;
-  assert.equal(hero.hp - plain.hp, 6);
-  assert.equal(hero.hp - strong.hp, 10);
+  assert.equal(hero.hp - plain.hp, 4);
+  assert.equal(hero.hp - strong.hp, 6);
   assert.equal(strong.statuses.burn, plain.statuses.burn);
   assert.equal(legacy.hp, plain.hp);
 });

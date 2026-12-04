@@ -23,7 +23,7 @@ import {
 import { rowLabel } from '../../../../shared/game/describe';
 import { cssVars } from '../../../lib/cssVars';
 import { rowDistanceScale, rowFormationSpan, rowGroundBottom, rowPerspective } from './rowPerspective';
-import { getHero, unitTypeOf } from '../../../../shared/game/heroes';
+import { getHero, heroVisualTemplateOf, unitTypeOf } from '../../../../shared/game/heroes';
 import { BATTLEFIELD_COLUMNS, TIERED_MAX_TIER } from '../../../../shared/game/rules';
 import type {
   Combatant,
@@ -84,6 +84,8 @@ export type HeroOnFieldProps = {
   /** How this hero's move animates while it plays; null when idle. */
   action: HeroAction | null;
   entering?: boolean;
+  formationDelay?: number | undefined;
+  formationPending: boolean;
   entranceAction?: HeroAction | null;
   /**
    * The newest direct hit whose number still floats over this hero, or null.
@@ -216,7 +218,7 @@ function usesAirRows(unit: HeroUnit) {
 
 const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[]): CSSProperties => {
   const { feet } = rowPerspective(unit.row);
-  const oversized = isBoss(unit) || unit.heroId === 'apollyonSeraph';
+  const oversized = isBoss(unit) || heroVisualTemplateOf(unit.heroId) === 'apollyonSeraph';
   const depthScale = rowDistanceScale(unit.row);
   const columnCenter = (drawColumnOf(unit, field) + sizeOf(unit) / 2) / BATTLEFIELD_COLUMNS;
   const horizontalSpan = rowFormationSpan(unit.row);
@@ -241,7 +243,7 @@ const boxStyle = (unit: HeroUnit, field: readonly HeroUnit[]): CSSProperties => 
 /** An idle-art box in frame percentages. FX and weapons in motion don't move the HUD. */
 const visualBoxStyle = (unit: HeroUnit, size: HeroSize, cervielSecondPhase: boolean): CSSProperties => {
   if (cervielSecondPhase) return { left: '19%', top: '0%', width: '62%', height: '100%' };
-  const box = FIGURE_BOUNDS[unit.heroId];
+  const box = FIGURE_BOUNDS[heroVisualTemplateOf(unit.heroId)];
   if (!box) {
     const top = headTopShare(size) * 100;
     return { left: '8%', top: `${top}%`, width: '84%', height: `${96 - top}%` };
@@ -249,10 +251,10 @@ const visualBoxStyle = (unit: HeroUnit, size: HeroSize, cervielSecondPhase: bool
   // The Assassin's training box was measured in the large frame. In the
   // narrower combat frame, the bottom-aligned SVG is width-limited.
   const artWidthAtFullHeight = BODY_HEIGHT * ASSASSIN_ART.width / ASSASSIN_ART.height;
-  const scale = unit.heroId === 'angelAssassin'
+  const scale = heroVisualTemplateOf(unit.heroId) === 'angelAssassin'
     ? Math.min(1, BODY_WIDTH[size] / artWidthAtFullHeight) / Math.min(1, BODY_WIDTH[box.size] / artWidthAtFullHeight)
     : unit.heroId === 'ivoryWerewolf' ? 2 : 1;
-  const width = BODY_WIDTH[unit.heroId === 'angelAssassin' ? size : box.size];
+  const width = BODY_WIDTH[heroVisualTemplateOf(unit.heroId) === 'angelAssassin' ? size : box.size];
   const left = 50 + (box.x - BODY_WIDTH[box.size] / 2) / width * 100 * scale;
   const top = 100 + (box.y / BODY_HEIGHT * 100 - 100) * scale;
   return {
@@ -272,7 +274,7 @@ const swayStyle = (unit: HeroUnit, size: HeroSize): CSSProperties => {
   const roll = (salt: number) => seeded(unit.uid, salt);
   const period = SWAY_PERIOD_MIN_MS + roll(1) * SWAY_PERIOD_SPREAD_MS;
   const { min, spread } = SWAY_PX[unit.row];
-  const px = (min + roll(2) * spread) * idleSwayScaleOf(size, FIGURE_BOUNDS[unit.heroId]);
+  const px = (min + roll(2) * spread) * idleSwayScaleOf(size, FIGURE_BOUNDS[heroVisualTemplateOf(unit.heroId)]);
   const tilt = px * (SWAY_TILT_PER_PX.min + roll(4) * SWAY_TILT_PER_PX.spread);
   const bob = px * (SWAY_BOB_PER_PX.min + roll(5) * SWAY_BOB_PER_PX.spread);
   const startsRight = roll(6) < 0.5;
@@ -514,7 +516,7 @@ const bodyStyleOf = (unit: HeroUnit, size: HeroSize): CSSProperties => {
   return {
     height: unit.heroId === 'fulgurDragonknight'
       ? 'min(149cqh, 61cqw)'
-      : unit.heroId === 'apollyonSeraph'
+      : heroVisualTemplateOf(unit.heroId) === 'apollyonSeraph'
       ? 'min(145cqh, 57cqw)'
       : `min(${100 * scale}cqh, ${widthLimit * scale}cqw)`,
     aspectRatio: figureAspect(size),
@@ -559,6 +561,8 @@ export const HeroOnField = memo(function HeroOnField({
   pickMarker,
   action,
   entering = false,
+  formationDelay,
+  formationPending,
   entranceAction = null,
   lastHitId,
   burnHitId,
@@ -619,7 +623,7 @@ export const HeroOnField = memo(function HeroOnField({
     <button
       type="button"
       onClick={() => onTap(unit.uid)}
-      disabled={beforeDeath}
+      disabled={beforeDeath || (formationPending && formationDelay !== undefined)}
       data-barrel-hit-pause={beforeDeath ? '' : undefined}
       onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(unit.uid); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') onHover(null); }}
@@ -627,7 +631,7 @@ export const HeroOnField = memo(function HeroOnField({
       data-row-label={rowLabel(combatRowOf(unit))}
       data-ground-plane-actor={usesAirRows(unit) ? undefined : true}
       aria-label={`${hero.name}, ${unit.hp} of ${unit.maxHp} HP, ${rowLabel(combatRowOf(unit))}`}
-      className={`${beforeDeath ? 'pointer-events-none' : 'pointer-events-auto'} absolute transition-[left,bottom,width,height,scale,opacity,filter] duration-500 ease-in-out motion-reduce:transition-none ${AIM_CLASS[aim]} ${action && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
+      className={`${beforeDeath ? 'pointer-events-none' : 'pointer-events-auto'} field-hero-slot absolute ${AIM_CLASS[aim]} ${action && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
       style={slot}
       data-aloft={isAloft(unit) ? unit.statuses.aloft : undefined}
       data-mikhael-horizon={isMikhael && isAloft(unit) ? aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) : undefined}
@@ -647,14 +651,14 @@ export const HeroOnField = memo(function HeroOnField({
         data-boss-intro={entrance ? bossIntroIdOf(unit.heroId) : undefined}
       >
         {!isMikhael && (
-          <GroundShadow unit={unit} restStyle={bodyStyle} marchDelayMs={arrivalDelay} />
+          <GroundShadow unit={unit} restStyle={bodyStyle} marchDelayMs={formationDelay ?? arrivalDelay} timedMarch={formationDelay !== undefined} />
         )}
         {/* ENTERS ONCE, WHEN THE HERO FIRST APPEARS: A WAVE MARCHES IN, A
             BOSS DESCENDS OR RISES (its entrance, see BossEntrance) */}
         <div
-          className={`absolute inset-0 origin-bottom ${entrance ? 'boss-arrive' : isBoss(unit) ? '' : 'animate-hero-march'}`}
+          className={`absolute inset-0 origin-bottom ${entrance ? 'boss-arrive' : isBoss(unit) ? '' : formationDelay === undefined ? 'animate-hero-march' : 'formation-unit-arrival'}`}
           style={
-            isBoss(unit) ? undefined : { animationDelay: `${arrivalDelay}ms` }
+            isBoss(unit) ? undefined : { animationDelay: `${formationDelay ?? arrivalDelay}ms` }
           }
         >
           {entrance && <BossLanding effect={entrance.effect} />}
@@ -674,7 +678,7 @@ export const HeroOnField = memo(function HeroOnField({
                 >
                   <div
                     data-mikhael-gold={isMikhael ? unit.statuses.protection >= TIERED_MAX_TIER : undefined}
-                    className={`h-full w-full ${isDeep(unit) || unit.heroId === 'apollyonSeraph' || unit.heroId === 'lightLordMori' || unit.heroId === 'mageBorneAzula' || unit.heroId === 'grandangelCherubiel' || unit.heroId === 'zadkielOfDominations' || unit.heroId === 'mageBorneAstra' || unit.heroId === 'grandangelGeonosis' || unit.heroId === 'grandangelRaziel' || unit.heroId === 'grandangelCerviel' || unit.heroId === 'cervielBow' || unit.heroId === 'archangelMikhael' || (unit.heroId === 'angelArcher' && unit.row === 'back') ? '' : ROW_TINT_CLASS[unit.row]} ${aim === 'legal' ? 'animate-pulse' : ''}`}
+                    className={`h-full w-full ${isDeep(unit) || heroVisualTemplateOf(unit.heroId) === 'apollyonSeraph' || unit.heroId === 'lightLordMori' || unit.heroId === 'mageBorneAzula' || unit.heroId === 'grandangelCherubiel' || unit.heroId === 'zadkielOfDominations' || unit.heroId === 'mageBorneAstra' || unit.heroId === 'grandangelGeonosis' || unit.heroId === 'grandangelRaziel' || unit.heroId === 'grandangelCerviel' || unit.heroId === 'cervielBow' || unit.heroId === 'archangelMikhael' || (unit.heroId === 'angelArcher' && unit.row === 'back') ? '' : ROW_TINT_CLASS[unit.row]} ${aim === 'legal' ? 'animate-pulse' : ''}`}
                   >
                     {/* SELECTED: a soft gold glow (dueling-table.css) on its own
                       layer, so its filter never fights the row tint's.
@@ -726,7 +730,7 @@ export const HeroOnField = memo(function HeroOnField({
                       <MagicCircle complexity="large" seed={327} color="#ffe4a0" />
                     </div>
                   )}
-                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} showName={showName} />
+                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} showName={showName} formationDelay={formationDelay} />
                 </div>
               </div>
             </div>

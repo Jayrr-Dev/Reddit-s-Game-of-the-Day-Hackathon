@@ -24,6 +24,8 @@ import slothArena from '../assets/terrain/cave.webp';
 import prideArena from '../assets/terrain/royal-court.webp';
 import lustArena from '../assets/terrain/monastery.webp';
 import gluttonyArena from '../assets/terrain/dungeon.webp';
+import highVigilArena from '../assets/terrain/boss/cerviel-threefold-sanctum.webp';
+import pilgrimsCrownArena from '../assets/terrain/boss/holy-king-crown-basilica.webp';
 
 export type BossArenaAmbience = 'stone' | 'highland' | 'civic';
 export type BossArena = {
@@ -47,6 +49,8 @@ export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
   archangelZeruel: { name: 'Twin Eclipse Citadel', image: scene0, ambience: 'stone', vanishingX: 50, horizon: 38 },
   fulgurDragonknight: { name: 'Thunderbreak Roost', image: scene1, ambience: 'highland', vanishingX: 50, horizon: 33 },
   cervielSword: { name: 'Threefold Sanctum', image: scene2, ambience: 'stone', vanishingX: 50, horizon: 37 },
+  grandangelApollyon: { name: 'High Vigil', image: highVigilArena, ambience: 'stone', vanishingX: 50, horizon: 37 },
+  grandangelSariel: { name: "Pilgrim's Crown", image: pilgrimsCrownArena, ambience: 'stone', vanishingX: 50, horizon: 40 },
   lightLordMori: { name: 'Penitent Court', image: scene3, ambience: 'stone', vanishingX: 50, horizon: 41 },
   mageBorneAzula: { name: 'Astral Archive', image: scene4, ambience: 'stone', vanishingX: 50, horizon: 41 },
   grandangelCherubiel: { name: 'Constellation Vault', image: scene5, ambience: 'highland', vanishingX: 50, horizon: 39 },

@@ -1,3 +1,4 @@
+import { ENDLESS_BATTLE_VERSION } from '../../shared/game/endless';
 import { randomUUID } from 'node:crypto';
 import { redis } from '@devvit/web/server';
 import { endlessDraftCardChoiceBonus, restoreEndlessProfile, type EndlessProfile } from '../../shared/game/endless';
@@ -16,7 +17,7 @@ export async function readEndlessEarnings(userId: string) {
 /** Bind the draft seed and account equipment to a server-owned run ID. */
 export async function startEndlessRewards(userId: string, day: string, number: number, profile: EndlessProfile) {
   const cardChoiceBonus = endlessDraftCardChoiceBonus(day, profile);
-  const start: EndlessRewardStart = { runId: randomUUID(), day, number, profile, xpCap: endlessXpCapForProfile(profile), ...(cardChoiceBonus && { cardChoiceBonus }) };
+  const start: EndlessRewardStart = { runId: randomUUID(), day, number, profile, battleVersion: ENDLESS_BATTLE_VERSION, xpCap: endlessXpCapForProfile(profile), ...(cardChoiceBonus && { cardChoiceBonus }) };
   await redis.set(redisKeys.endlessBaseline(userId, start.runId), JSON.stringify(start),
     { expiration: new Date(Date.now() + 48 * 60 * 60 * 1000) });
   return start;

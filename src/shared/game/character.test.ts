@@ -74,8 +74,8 @@ void test('full traits keep every endpoint after the 1-1-1-5 arm payout', () => 
     healingPercent: 50,
     shieldFlat: 30,
     startingEnergy: 6,
-    retainEnergy: 11,
-    cardsPerTurn: 5,
+    retainEnergy: 6,
+    cardsPerTurn: 11,
     maxEnergy: 15,
   });
 });
@@ -219,7 +219,7 @@ void test('all six traits grow across 64 ranks without changing equipment bonuse
       const current = characterBonuses({ [trait]: rank }, equipped);
       for (const key of Object.keys(current) as (keyof typeof current)[])
         assert.ok(Number.isInteger(current[key]) && current[key] >= previous[key], trait + ' rank ' + rank + ' ' + key);
-      assert.equal(current.cardsPerTurn, 6);
+      assert.equal(current.cardsPerTurn, 1 + characterBonuses({ [trait]: rank }).cardsPerTurn);
       assert.equal(current.retainEnergy, 1 + characterBonuses({ [trait]: rank }).retainEnergy);
       previous = current;
     }
@@ -371,7 +371,9 @@ void test('all available curls pay small circles, bigger 5x circles, and the big
     for (const [arm, ids] of Object.entries(traitNodeArms(trait))) {
       if (!ids.length) continue;
       const shares = ids.map(id => Object.entries(traitNodeGains(trait, id)).reduce((sum, [key, delta]) =>
-        sum + delta / (full[key as keyof typeof full] - base[key as keyof typeof base]), 0));
+        sum + delta / (trait === 'endurance' && (key === 'retainEnergy' || key === 'cardsPerTurn')
+          ? full.retainEnergy - base.retainEnergy + full.cardsPerTurn - base.cardsPerTurn
+          : full[key as keyof typeof full] - base[key as keyof typeof base]), 0));
       const label = trait + '/' + arm;
       const weights = ids.map((_, i) => armRewardWeight(i, ids.length));
       const average = (weight: number) => {

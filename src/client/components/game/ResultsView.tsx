@@ -20,6 +20,7 @@ import { RingUnlockNotice } from './RingUnlockNotice';
 export type ResultsViewProps = {
   stats: RunStats;
   conquered?: boolean;
+  stashRetreat?: boolean;
   ringDrops?: readonly number[] | undefined;
   submission: RunSubmission;
   entries: LeaderboardEntry[];
@@ -53,6 +54,7 @@ const submissionNote = (submission: RunSubmission): string => {
 export const ResultsView = ({
   stats,
   conquered,
+  stashRetreat,
   ringDrops = [],
   submission,
   entries,
@@ -65,7 +67,7 @@ export const ResultsView = ({
   const note = submissionNote(submission);
   const [selection, setSelection] = useState<CardId | null>();
   const offer = selection === undefined && submission.status === 'saved' ? submission.result.bossRecovery : undefined;
-  const awaitingOffer = (mayRecover || showHellReturn) && (submission.status === 'idle' || submission.status === 'saving');
+  const awaitingOffer = (mayRecover || showHellReturn || stashRetreat) && (submission.status === 'idle' || submission.status === 'saving');
 
   if (offer) return <BossRecoveryPicker offer={offer} onResolve={setSelection} />;
   if (showHellReturn && selection === undefined && submission.status === 'saved')
@@ -74,7 +76,7 @@ export const ResultsView = ({
   return (
     <main className="run-results results-layout">
       <header>
-        <h1>{conquered ? 'Story complete' : 'Story results'}</h1>
+        <h1>{stashRetreat ? 'Turned Back' : conquered ? 'Story complete' : 'Story results'}</h1>
         {conquered && <p>The three Archangels were defeated. Wraith was sealed.</p>}
         <p className="results-score">{computeScore(stats).toLocaleString('en')} <span>pts</span></p>
         {note && <p role="status" className="text-xs text-ink-muted">{note}</p>}
@@ -85,12 +87,13 @@ export const ResultsView = ({
         <StatTile label="Regions" value={stats.regionsConquered} />
       </div>
       <RingUnlockNotice slots={ringDrops} />
+      {stashRetreat && submission.status === 'saved' && <p role="status">Double Stash room next Story run.</p>}
       {submission.status === 'saved' && submission.result.sealedHexCard && <p role="status">
         The Hex Box returned {getCard(submission.result.sealedHexCard).name} to your Album.
       </p>}
       {selection && <p role="status">{getCard(selection).name} was added to your Album.</p>}
       {!offer && !awaitingOffer && <div className="results-actions">
-        {(mayRecover || showHellReturn) && submission.status === 'error' && <Button variant="menuPrimary" onClick={onRetrySave}>Retry saving run</Button>}
+        {(mayRecover || showHellReturn || stashRetreat) && submission.status === 'error' && <Button variant="menuPrimary" onClick={onRetrySave}>Retry saving run</Button>}
         <Button variant="menuPrimary" onClick={onPlayAgain}>Start new story run</Button>
         <Button variant="menu" onClick={onBackToMenu}>Main menu</Button>
       </div>}

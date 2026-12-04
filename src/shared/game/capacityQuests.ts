@@ -77,19 +77,27 @@ export function capacityQuestMetric(run: RunState, upgrade: CapacityUpgrade['upg
   return new Set([...(run.startingCapacity?.trainingUnits ?? []), ...(run.capacitySeenUnits ?? [])]).size;
 }
 
-function questReady(run: RunState, item: CapacityUpgrade): boolean {
+export function capacityQuestProgress(run: RunState, item: CapacityUpgrade) {
   const legacy = (run.conquestVersion ?? 0) < CAPACITY_GOALS_CONQUEST_VERSION;
   const acceptedWith = run.capacityQuestStarted?.[item.id];
-  if (acceptedWith === undefined) return false;
+  if (acceptedWith === undefined) return;
   const progress = capacityQuestMetric(run, item.upgrade);
-  if (legacy) return progress > acceptedWith;
-  if (item.upgrade === 'backpack' && runGearQuest(run)) {
+  const gear = runGearQuest(run);
+  let current = progress;
+  let target: number = CAPACITY_TARGETS[item.upgrade][item.tier - 1]!;
+  if (legacy) { current -= acceptedWith; target = 1; }
+  else if (item.upgrade === 'backpack' && gear) {
     const { found, count } = backpackRunProgress(run, item.tier);
-    return found >= count;
-  }
-  if (item.upgrade === 'carry') return progress >= illusionQuestTarget(item.tier, acceptedWith);
-  const baseline = item.upgrade === 'stash' ? 0 : acceptedWith;
-  return progress - baseline >= CAPACITY_TARGETS[item.upgrade][item.tier - 1]!;
+    current = found;
+    target = count;
+  } else if (item.upgrade === 'carry') target = illusionQuestTarget(item.tier, acceptedWith);
+  else if (item.upgrade === 'backpack') current -= acceptedWith;
+  return { current, target, objective: capacityQuestObjective(item, legacy, acceptedWith, gear) };
+}
+
+function questReady(run: RunState, item: CapacityUpgrade): boolean {
+  const progress = capacityQuestProgress(run, item);
+  return !!progress && progress.current >= progress.target;
 }
 
 /** Shrines and chapels are one encounter type; ordinary Curios are excluded. */

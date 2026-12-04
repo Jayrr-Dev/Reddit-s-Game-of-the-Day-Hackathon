@@ -196,7 +196,8 @@ function EventArt({ event, tile=false }: { event: DevEvent; tile?: boolean }) {
   const sin = sinFromRoomArt(event.art);
   if (sin) return <SinRoomArt sin={sin} tile={tile}/>;
   const src = plate ?? ART[event.art] ?? event.art;
-  return tile ? <ProgressiveImg src={src} alt="" loading="lazy" decoding="async"/> : <EncounterImage src={src}/>;
+  // Keep catalogue tiles natively lazy: ProgressiveImg starts its own full-image request.
+  return tile ? <img src={src} alt="" loading="lazy" decoding="async"/> : <EncounterImage src={src}/>;
 }
 
 /** Preview choices explain their outcomes without changing a game, unlock, or save. */
@@ -546,7 +547,7 @@ export function EventLibrary() {
       <SectionHeading>Playable demos</SectionHeading>
       <ul>{demos.map(entry => <li key={entry.id}>
         <button type="button" aria-label={'Play ' + entry.title} onClick={() => setDemo(entry.id)}>
-          <span className="dev-event-thumb">{prototypeFor(entry.id) ? <ProgressiveImg src={prototypeFor(entry.id)!.art} alt="" loading="lazy"/> : <EventDemoThumb kind={entry.id as EventDemo}/>}</span>
+          <span className="dev-event-thumb">{prototypeFor(entry.id) ? <img src={prototypeFor(entry.id)!.art} alt="" loading="lazy" decoding="async"/> : <EventDemoThumb kind={entry.id as EventDemo}/>}</span>
           <span className="dev-event-card-copy"><span className="dev-event-rarity">{prototypeFor(entry.id) ? 'Prototype' : 'Free demo'}</span><strong>{entry.title}</strong></span>
         </button>
       </li>)}</ul>

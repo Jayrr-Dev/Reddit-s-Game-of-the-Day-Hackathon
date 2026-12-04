@@ -3,11 +3,63 @@ import type { Equipment } from './character.ts';
 
 export const AZRAELS_REMEMBRANCE = 'azraels-remembrance';
 export const FATEWEAVER = 'vr-a035';
+export const ECLIPSE_SHELL = 'eclipse-shell';
+export const UNNAMED_RING = 'unnamed-ring';
+export const FERRYMAN_DUE = 'ferrymans-due';
+export const BELL_OF_THE_UNBOUND = 'bell-of-the-unbound';
+export const SUNCLAY_RING = 'sunclay-ring';
+export const CRUCIBLE_MITT = 'crucible-mitt';
 export const STARTER_AMULET_NAME = "Strung Rabbit's Foot";
 export const STARTER_AMULET_FLAVOR = 'It reeks of hell. Not so lucky for the rabbit.';
 // --- APPROVED EQUIPMENT CATALOG ---
 // Stable IDs are additive; existing starter and shop IDs remain readable.
 export const EQUIPMENT_CATALOG = [
+  {
+    id: BELL_OF_THE_UNBOUND, name: 'Bell of the Unbound', slot: 'amulet', rarity: 'Epic', family: 'Guard',
+    description: 'Start the first turn of each fight with 16 Guard. Reserve Energy capacity reduced by 1 (minimum 0).',
+    bullets: ['Turn 1: 16 Guard', 'Reserve Energy -1'],
+    art: 'starter-strung-rabbits-foot.svg', implemented: true, lootEligible: false,
+    flavor: 'Its clapper has gone. The cage still answers it.',
+    modifiers: [{ kind: 'fightOpeningGuard', value: 16 }, { kind: 'reserveReduction', value: 1 }],
+  }, {
+    id: CRUCIBLE_MITT, name: 'Crucible Mitt', slot: 'amulet', rarity: 'Epic', family: 'Blunt',
+    description: 'First successful Blunt hit each fight grants 18 Guard. Healing received during combat is reduced by 10% while equipped.',
+    bullets: ['First successful Blunt hit each fight: Guard +18', 'Combat Healing Received -10%'],
+    art: 'vr-r023-rivet.svg', implemented: true, lootEligible: false,
+    flavor: 'The glove holds a handprint that never cools.',
+    modifiers: [{ kind: 'crucibleFirstBluntGuard', value: 18 }, { kind: 'combatHealingReductionPercent', value: 10 }],
+  }, {
+    id: ECLIPSE_SHELL, name: 'Eclipse Shell', slot: 'ring', rarity: 'Legendary', family: 'Graze',
+    description: 'The first direct hit you take each fight has a 50% chance to Graze. Healing received reduced by 20% while worn.',
+    bullets: ['First direct hit each fight: 50% Graze chance.', 'Healing Received -20%'],
+    art: 'vr-r065-pilgrims-turn.svg', implemented: true, lootEligible: false,
+    flavor: 'Look through the break. The sun is still dark.',
+    modifiers: [{ kind: 'eclipseShellGraze', value: 50 }, { kind: 'healingReductionPercent', value: 20 }],
+  },
+  {
+    id: UNNAMED_RING, name: 'Unnamed Ring', slot: 'ring', rarity: 'Legendary', family: 'Poison',
+    description: 'First Poison application each fight adds 5 stacks. Guard received reduced by 20% while worn.',
+    bullets: ['First Poison application each fight: +5 stacks', 'Guard Received -20%'],
+    art: 'vr-r065-pilgrims-turn.svg', implemented: true, lootEligible: false,
+    flavor: 'The root removed the name, leaving the outline of each letter.',
+    modifiers: [{ kind: 'firstPoisonStacks', value: 5 }, { kind: 'guardReductionPercent', value: 20 }],
+  },
+  {
+    id: FERRYMAN_DUE, name: "Ferryman's Due", slot: 'ring', rarity: 'Legendary', family: 'Reserve Energy',
+    description: 'Begin turn one of each fight with 1 Reserve Energy. Healing received reduced by 20% while worn.',
+    bullets: ['Turn 1: Reserve Energy +1', 'Healing Received -20%'],
+    art: 'vr-r065-pilgrims-turn.svg', implemented: true, lootEligible: false,
+    flavor: 'The inside of the ring is stamped PAID. No name follows.',
+    modifiers: [{ kind: 'fightOpeningReserve', value: 1 }, { kind: 'healingReductionPercent', value: 20 }],
+  },
+  {
+    id: SUNCLAY_RING, name: 'Sunclay Ring', slot: 'ring', rarity: 'Legendary', family: 'Guard',
+    description: 'After the first HP damage you take each fight, gain 25 Guard. Direct attack damage reduced by 20%.',
+    bullets: ['After the first HP damage each fight, gain 25 Guard.', 'Direct attack damage -20%.'],
+    art: 'vr-r065-pilgrims-turn.svg', implemented: true, lootEligible: false,
+    flavor: 'Najet pressed the coin into the clay while the pipes were still dry.',
+    modifiers: [{ kind: 'sunclayFirstDamageGuard', value: 25 }, { kind: 'sunclayDirectDamageReduction', value: 20 }],
+  },
   {
     id: AZRAELS_REMEMBRANCE, name: "Azrael's Remembrance", slot: 'ring', rarity: 'Legendary', family: 'Wrath',
     description: 'Reserve Energy +1. Wrath +3 while worn. All healing reduced by 33%.',

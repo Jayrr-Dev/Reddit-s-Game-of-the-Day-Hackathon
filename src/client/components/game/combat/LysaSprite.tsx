@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { HeroAction } from '../../../content/heroLooks';
 import { HERO_ATTACK_MS, HERO_SHOT_RELEASE_MS } from '../../../hooks/useHeroTurn';
-import idle from '../../../assets/heroes/woodland-archers/lysa-faceted-idle.png';
+import idle from '../../../assets/heroes/woodland-archers/lysa-faceted-idle.webp';
 import poses from '../../../assets/heroes/woodland-archers/lysa-faceted-atlas.webp';
 import './lysa-sprite.css';
 

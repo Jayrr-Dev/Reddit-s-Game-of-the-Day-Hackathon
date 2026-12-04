@@ -93,7 +93,7 @@ void test('all original options have unique flavor, and eight optional pacts gra
   assert.equal(flavors.length, 100);
   assert.equal(new Set(flavors).size, 100);
   for (const detail of flavors) assert.ok(detail.length > 0 && detail.length <= 72);
-  const cursed = STORY_CURIOS.filter(event => storyCurioChoices(event).length === 3);
+  const cursed = originalCurios.filter(event => storyCurioChoices(event, STORY_CURIO_PACT_CONQUEST_VERSION).length === 3);
   assert.equal(cursed.length, 8);
   const action = { type: 'storyCurioChoice', choice: 2 } as const;
   assert.ok(isRunAction(action));
@@ -104,7 +104,7 @@ void test('all original options have unique flavor, and eight optional pacts gra
     const chosen = runReducer(current, action);
     assert.equal(chosen.storyCurioCurses?.length, 1);
     const curse = worldCurseFor(chosen.storyCurioCurses?.[0]);
-    assert.equal(curse?.family, storyCurioChoices(event)[2]?.curseFamily);
+    assert.equal(curse?.family, storyCurioChoices(event, STORY_CURIO_PACT_CONQUEST_VERSION)[2]?.curseFamily);
     assert.ok(chosen.phase.kind === 'area-camp' && chosen.phase.storyCurio?.result?.curse === curse?.id);
     assert.deepEqual(runReducer(current, action), chosen);
     assert.equal(runReducer(chosen, action), chosen);
