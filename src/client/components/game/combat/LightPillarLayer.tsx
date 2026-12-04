@@ -44,10 +44,19 @@ const groundOf = (arena: Element, pop: HitPop, field: DOMRect) => {
   return { x: pop.point.x - field.left, y: pop.point.y - field.top + 40, width: 110 };
 };
 
-/** One board-wide circle at the centre of the battlefield. */
+/** Where the board-wide circle sits on the field when no enemy figure is measurable. */
+const BOARD_FALLBACK_DEPTH = .78;
+
+/**
+ * One board-wide circle centred on the enemy formation: halfway between the
+ * nearest and farthest feet, so it covers every lane instead of sitting a lane back.
+ */
 const boardOf = (arena: Element, field: DOMRect) => {
   const board = arena.parentElement?.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect() ?? field;
-  return { x: board.left + board.width / 2 - field.left, y: board.top + board.height * .62 - field.top, width: board.width * .96 };
+  const feet = [...(arena.parentElement?.querySelectorAll(`[${HERO_UID_ATTR}] .hero-flight`) ?? [])]
+    .map(figure => figure.getBoundingClientRect()).filter(box => box.width > 0).map(box => box.bottom);
+  const y = feet.length ? (Math.min(...feet) + Math.max(...feet)) / 2 : board.top + board.height * BOARD_FALLBACK_DEPTH;
+  return { x: board.left + board.width / 2 - field.left, y: y - field.top, width: board.width * .96 };
 };
 
 // --- COMPONENT ---
