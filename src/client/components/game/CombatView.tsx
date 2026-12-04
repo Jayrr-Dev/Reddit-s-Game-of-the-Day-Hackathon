@@ -632,7 +632,7 @@ export const CombatView = ({
   // Recent hits, so damage numbers are sized against a typical hit.
   const [hitHistory] = useState(() => new HitHistory());
   const { pops: moveFails, show: showMoveFail } = useMoveFailPops();
-  const { shots, sweeps, fire: fireShots, swing } = usePlayerShots();
+  const { shots, sweeps, dusts, fire: fireShots, swing } = usePlayerShots();
   const arrowFrame = heroTurn.nextDemonArrow?.state;
   const arrowUid = heroTurn.nextDemonArrow?.targetUid;
   const arrowDelay = heroTurn.nextDemonArrow?.delay;
@@ -1072,7 +1072,7 @@ export const CombatView = ({
           />
           <BasaltCage active={combat.player.hp > 0 && combat.player.statuses.pin > 0 && (combat.player.basaltCageTurns ?? 0) > 0} />
           <HeroShots acting={heroTurn.acting} fieldHits={heroTurn.interceptedShots} />
-          <PlayerShots shots={shots} sweeps={sweeps} />
+          <PlayerShots shots={shots} sweeps={sweeps} dusts={dusts} />
           {burst && (
             <SpeedLines
               key={burst.count}

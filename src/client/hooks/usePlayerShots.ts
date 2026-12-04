@@ -21,6 +21,7 @@ import type { PlayCardAction } from '../../shared/game/run';
 import type { CombatState, MagicElement } from '../../shared/game/types';
 import { sweepStyleFor, type SweepStyleId } from '../content/meleeSweeps';
 import { sweepAcross, type SweepFlight } from '../lib/meleeSweep';
+import { MOMENTUM_DUST_MS, MOMENTUM_SWEEP_GROWTH, momentumTierOf, type MomentumDust, type MomentumTier } from '../lib/momentumImpact';
 import { seeded } from '../lib/seeded';
 import type {
   ProjectileFlight,
@@ -45,6 +46,8 @@ export type SweepPlan = {
   blunt: boolean;
   targetUids: number[];
   hits: number;
+  /** Set when the blow spends Momentum: a wider swing and a dust burst. */
+  momentumTier?: MomentumTier | undefined;
 };
 
 /** What a played card fires: which shot, at whom, how many times. */
@@ -164,7 +167,8 @@ export const sweepPlanOf = (
       : cleave
         ? cleave.map((unit) => unit.uid)
         : (action.targetUids ?? [action.targetUid ?? -1]);
-  return { cardId, targetUids, hits: combat.player.statuses.hitLimit > 0 ? 1 : damage?.hits ?? 1, blunt: edge === 'blunt' };
+  return { cardId, targetUids, hits: combat.player.statuses.hitLimit > 0 ? 1 : damage?.hits ?? 1, blunt: edge === 'blunt',
+    momentumTier: momentumTierOf(combat.player) };
 };
 
 /**
@@ -195,6 +199,7 @@ const launchPoint = (handIndex: number): Point | null => {
 export const usePlayerShots = () => {
   const [shots, setShots] = useState<ProjectileFlight[]>([]);
   const [sweeps, setSweeps] = useState<SweepFlight[]>([]);
+  const [dusts, setDusts] = useState<MomentumDust[]>([]);
   const nextIdRef = useRef(0);
   // The last cut drawn, so the next swing never repeats it.
   const lastStyleRef = useRef<SweepStyleId | null>(null);
@@ -213,8 +218,22 @@ export const usePlayerShots = () => {
    * like the hits), each a different cut from the last; returns true if
    * the swing could be placed (false when no target is on screen).
    */
+  /** MOMENTUM DUST: one burst under each target as the boosted blow lands. */
+  const raiseDust = useCallback((plan: SweepPlan) => {
+    const { momentumTier: tier } = plan;
+    if (!tier) return;
+    const bursts = plan.targetUids.map(uid => bodyPointOf(uid)).filter((point): point is Point => point !== null)
+      .map(point => ({ id: nextIdRef.current++, point, tier }));
+    if (!bursts.length) return;
+    window.setTimeout(() => {
+      setDusts(current => [...current, ...bursts]);
+      window.setTimeout(() => setDusts(current => current.filter(dust => !bursts.includes(dust))), MOMENTUM_DUST_MS);
+    }, MELEE_SWEEP_MS);
+  }, []);
+
   const swing = useCallback(
     (plan: SweepPlan): boolean => {
+      raiseDust(plan);
       // Keep the existing timing without drawing a sword swing for a blunt blow.
       if (plan.blunt) return plan.targetUids.some(uid => bodyPointOf(uid) !== null);
       let placed = false;
@@ -228,15 +247,17 @@ export const usePlayerShots = () => {
           seeded(id, hitIndex)
         );
         lastStyleRef.current = style;
-        const sweep = sweepAcross(id, points, style);
-        if (!sweep) return;
+        const drawn = sweepAcross(id, points, style);
+        if (!drawn) return;
+        // A Momentum blow draws a wider cut, wider at each tier.
+        const sweep = plan.momentumTier ? { ...drawn, width: drawn.width * (1 + MOMENTUM_SWEEP_GROWTH * plan.momentumTier) } : drawn;
         placed = true;
         if (hitIndex === 0) return showSweep(sweep);
         window.setTimeout(() => showSweep(sweep), hitIndex * HIT_STAGGER_MS);
       });
       return placed;
     },
-    [showSweep]
+    [raiseDust, showSweep]
   );
 
   /**
@@ -287,5 +308,5 @@ export const usePlayerShots = () => {
     return destinations;
   }, []);
 
-  return { shots, sweeps, fire, swing } as const;
+  return { shots, sweeps, dusts, fire, swing } as const;
 };
