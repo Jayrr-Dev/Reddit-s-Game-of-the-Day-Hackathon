@@ -73,6 +73,10 @@ const LATTICE_SCALE = 1.1;
 /** Cells within this distance of the cluster's centre can light, and some of them randomly don't. */
 const CLUSTER_REACH = 150;
 const CLUSTER_KEEP_CHANCE = .7;
+/** The middle band of the screen (as a share of width and height) the cluster's centre is picked from. */
+const CENTRAL_MIN = .35;
+const CENTRAL_MAX = .65;
+const isCentral = (share: number) => share >= CENTRAL_MIN && share <= CENTRAL_MAX;
 
 type HexCell = { x: number; y: number; ring: number };
 
@@ -90,8 +94,13 @@ const latticeCells = (width: number, height: number): { x: number; y: number }[]
 
 /** A random patch of neighbouring hexes, ringed out from one centre cell. */
 const clusterCells = (seed: number): HexCell[] => {
-  const cells = latticeCells(window.innerWidth, window.innerHeight);
-  const centre = cells[Math.floor(seeded(seed, 11) * cells.length)] ?? { x: 0, y: 0 };
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const cells = latticeCells(width, height);
+  // The cluster centres somewhere random in the middle of the screen, never out at the edges.
+  const central = cells.filter(cell => isCentral(cell.x * LATTICE_SCALE / width) && isCentral(cell.y * LATTICE_SCALE / height));
+  const pool = central.length ? central : cells;
+  const centre = pool[Math.floor(seeded(seed, 11) * pool.length)] ?? { x: 0, y: 0 };
   return cells.flatMap((cell, index) => {
     const distance = Math.hypot(cell.x - centre.x, cell.y - centre.y);
     const isKept = distance === 0 || (distance < CLUSTER_REACH && seeded(seed * 131 + index, 12) < CLUSTER_KEEP_CHANCE);
