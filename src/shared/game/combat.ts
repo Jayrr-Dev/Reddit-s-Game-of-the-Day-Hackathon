@@ -22,7 +22,7 @@ import { usesSniperTactics } from './sniperTactics.ts';
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
-import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
+import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, heraldChannelTurnsOf, overwhelmingPowerGrowthOf, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
 import { appendCombatHistory, closeTrainingDamageRound, creditCardDamage, damageDealtToHeroes, recordEffects } from './combatHistory.ts';
 import {
   advanceHeroes,
@@ -1361,8 +1361,7 @@ const longRangeDamageFactor = (unit: HeroUnit, cardDef: CardDef): number =>
  * with Guard or Armor harder; a Sharp one hits a hero with neither harder.
  */
 const skillTargetFactor = (unit: HeroUnit, cardDef: CardDef, picks?: readonly SkillPick[], legacyCombatSkills = false): number => {
-  // BATTLEMAGE / SNIPER (skill tree): Magic at Frontline, Range past it.
-  if (cardDef.type === 'magic' && unit.row === 'front') return 1 + battlemageBonusOf(picks);
+  // SNIPER (skill tree): Range past the Frontline.
   if (cardDef.type === 'range' && unit.row !== 'front') return 1 + sniperBonusOf(picks);
   if (cardDef.type !== 'melee') return 1;
   const lunging = !legacyCombatSkills && unit.row !== 'front' && meleeReachOf(picks) > 0 ? LUNGE_DAMAGE_BONUS : 0;
@@ -1473,9 +1472,7 @@ const villainAttack = (
   const isLine = !effect.cryobombGrid && effect.target === 'one' && cardDef.keywords.includes('line');
   const isFollowThrough = effect.target === 'one' && !effect.allRandomly && !isCleave && !isLine;
   const perHit = damageFor();
-  // SPELLPIERCE (skill tree): Magic ignores Guard and Armor like Piercing.
-  const isSpellpierce = isSpellpierceOn(state.player, cardDef.type);
-  const bypass = play.pierceCount > 0 || isSpellpierce ? true : play.penetrates ? 'penetrate' : false;
+  const bypass = play.pierceCount > 0 ? true : play.penetrates ? 'penetrate' : false;
   const hits = volleyHitsOf(effect.hits, cardDef.type, state.player);
   const restriction = cardTargetRestriction(cardDef);
   return Array.from({ length: hits }).reduce<CombatState>((current) => {
@@ -2245,6 +2242,8 @@ export type PendingWaitPlay = {
   plan: Omit<PlayPlan, 'reflected' | 'taxiarchEvasions'>;
   imbues: readonly Imbue[];
   copy?: number;
+  /** Overwhelming Power's extra per-turn Channel growth, locked in at cast (0.01 per rank). */
+  channelGrowth?: number;
 };
 
 /** True for a card effect that lays an affliction (Burn 3, Hex 1 ...). */
@@ -2541,7 +2540,7 @@ const cardBeats = (
       if ((effect.kind === 'displacement' || effect.kind === 'shuffle' || (pursuit && effect.kind === 'push')) && current.heroes !== before.heroes) onDisplacementStep?.(states.length);
       states.push(current);
       if (knockbackHits?.size && effect.kind === 'push' && !effect.noImpactDamage) {
-        const impact = knockbackImpact(before, current, knockbackHits, plan.pierceCount > 0 || !!plan.penetrates || isSpellpierceOn(current.player, source.type));
+        const impact = knockbackImpact(before, current, knockbackHits, plan.pierceCount > 0 || !!plan.penetrates);
         if (impact !== current) {
           if (onKnockbackImpact) {
             const targets = impact.heroes.filter((unit, i) => {
@@ -2961,7 +2960,11 @@ export const playCard = (
   const cardId = state.hand[handIndex];
   const plan = planPlay(state, handIndex, targetUid, targetUids, imbueIndex);
   if (cardId === undefined || !plan) return state;
-  const wait = cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns ?? 0;
+  // HERALD OF THE ARCANE / OVERWHELMING POWER (skill tree): Channel spells seal longer and grow faster.
+  const isChannel = getCard(cardId).keywords.includes('channel');
+  const picks = state.player.skillPicks;
+  const wait = (cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns ?? 0) + (isChannel ? heraldChannelTurnsOf(picks) : 0);
+  const channelGrowth = isChannel ? overwhelmingPowerGrowthOf(picks) : 0;
   const payment = payForCard(state, handIndex, wait === 0);
   const paid = plan.curioMovement ? { ...payment, storyCurioMovementWindow: plan.curioMovement.window } : payment;
   const imbues = cardImbuesAt(state, handIndex);
@@ -2983,6 +2986,7 @@ export const playCard = (
       id: waitId, castTurn: state.turn,
       cardId, resolvesOnTurn: state.turn + Math.max(1, wait - (equipmentReady(state, 'wait') ? equipmentValue(state.player.equipment, 'wait') : 0)), plan, imbues,
       ...(copy !== undefined && { copy }),
+      ...(channelGrowth > 0 && { channelGrowth }),
     };
     return equipmentAfterManual(thawAfterPlayerAction(state, { ...spendEquipmentRule(withHistory, 'wait'), equipmentResolvingManual: false, nextWaitPlayId: nextId + 1, pendingWaitPlays: [...queued, pending] }));
   }
@@ -3303,7 +3307,7 @@ export const activeChannelCount = (state: CombatState): number =>
 
 export function channelPercentOf(spell: PendingWaitPlay, turn: number): number {
   if (!getCard(spell.cardId).keywords.includes('channel')) return 0;
-  return channelPercentForTurns(sealedTurnsOf(spell, turn));
+  return channelPercentForTurns(sealedTurnsOf(spell, turn), spell.channelGrowth);
 }
 
 /** Turns a sealed Wait or Channel spell has counted down so far, capped at its full delay. */

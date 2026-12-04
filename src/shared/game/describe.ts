@@ -16,7 +16,7 @@ import { disruptBonusOf } from './skills.ts';
 import { taxiarchMagicFactor } from './mikhaelCampaign.ts';
 import { healingAmount } from './character.ts';
 import { combatRowOf, preferredRow, targetRuleOf, usesHybridFormation } from './battlefield.ts';
-import { bonusUsesOf, isSpellpierceOn, volleyHitsOf } from './skills.ts';
+import { bonusUsesOf, volleyHitsOf } from './skills.ts';
 import { cardForCombat, getCard, hitsPerPlay, isKeywordOn, type CardId } from './cards.ts';
 import {
   afflictionAmount,
@@ -1278,8 +1278,7 @@ export const describeCardRules = (
   const damageEffects = own.filter(effect => effect.kind === 'damage');
   const trailingHitLines: string[] = [];
   const isRampage = cardHasKeyword(cardId, imbues, 'rampage');
-  const ignoresProtection = piercingCountOf(cardId, imbues) > 0 || cardHasKeyword(cardId, imbues, 'penetrate') ||
-    (attacker !== undefined && isSpellpierceOn(attacker, cardDef.type));
+  const ignoresProtection = piercingCountOf(cardId, imbues) > 0 || cardHasKeyword(cardId, imbues, 'penetrate');
   let previewTarget = target;
   const lines = actionOrder(own).flatMap((effect) => {
     // Do not predict which random buff Dispel removes. Only drop Protection
@@ -1531,8 +1530,7 @@ export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant
   add('range', (combatRowOf(target) === 'front' ? CLOSE_QUARTERS_INFO : OUT_OF_RANGE_INFO).label, range);
   if (attacker?.statuses.weaken) add('weaken', STATUS_INFO.weaken.label, WEAKEN_DAMAGE_FACTOR);
   if (attacker?.statuses.enfeeble) add('enfeeble', STATUS_INFO.enfeeble.label, 1 - tierCut(attacker.statuses.enfeeble));
-  const ignoresProtection = piercingCountOf(cardId, imbues) > 0 || cardHasKeyword(cardId, imbues, 'penetrate') ||
-    (attacker !== undefined && isSpellpierceOn(attacker, card.type));
+  const ignoresProtection = piercingCountOf(cardId, imbues) > 0 || cardHasKeyword(cardId, imbues, 'penetrate');
   const firstDamage = card.effects.findIndex(effect => effect.kind === 'damage');
   const dispelsProtection = card.effects.slice(0, firstDamage).some(effect => effect.kind === 'dispel' &&
     effect.amount >= dispellableBuffsOf(target, getHero(target.heroId).armor ?? 0).length);

@@ -27,9 +27,12 @@ export const ENERGY_PER_TURN = 3;
 export const CHANNEL_GROWTH_PER_TURN = 1.25;
 /** Spirit Bomb changes to its final charge effect after this many completed turns. */
 export const SPIRIT_BOMB_CHANNEL_TURNS = 10;
-/** The total bonus percent after this many channeled turns (2 turns: +56%). */
-export const channelPercentForTurns = (turns: number): number =>
-  turns > 0 ? Math.round((CHANNEL_GROWTH_PER_TURN ** turns - 1) * 100) : 0;
+/**
+ * The total bonus percent after this many channeled turns (2 turns: +56%).
+ * `extraGrowth` adds to the per-turn multiplier (Overwhelming Power: +0.01 per rank).
+ */
+export const channelPercentForTurns = (turns: number, extraGrowth = 0): number =>
+  turns > 0 ? Math.round(((CHANNEL_GROWTH_PER_TURN + extraGrowth) ** turns - 1) * 100) : 0;
 /** The channeled turns a bonus percent stands for (its inverse, rounded). */
 export const channelTurnsForPercent = (percent: number): number =>
   percent > 0 ? Math.round(Math.log(1 + percent / 100) / Math.log(CHANNEL_GROWTH_PER_TURN)) : 0;

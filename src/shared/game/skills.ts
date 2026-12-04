@@ -145,9 +145,8 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
       '30% more affliction offers. First Curse to affect a foe each turn grants Guard: 6 + 4% max HP.',
   },
   '2-1-0': {
-    name: 'Battlemage',
-    description:
-      `Magic cards deal +5% damage per rank to heroes on the ${ROW_LABEL.front} (up to +25%)`,
+    name: 'Overwhelming Power',
+    description: 'Channel scaling increases by 1% per rank (up to 5%)',
   },
   '2-1-1': {
     name: 'Sniper',
@@ -163,9 +162,8 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
     description: 'Elemental damage and Burn, Frost, and Shock stacks increase by 5% per rank (up to 25%)',
   },
   '2-3-0': {
-    name: 'Spellpierce',
-    description:
-      'After a Backstep, Magic cards ignore Guard, Armor and Protection for the rest of the turn',
+    name: 'Herald of the Arcane',
+    description: 'Increase Channel by 1',
   },
   '2-3-1': {
     name: 'Volley',
@@ -314,9 +312,9 @@ export const cardChanceBonusOf = (
     ? ENTRY_CARD_CHANCE
     : 0;
 };
-/** BATTLEMAGE (Magic line): extra Magic damage at Frontline, +5% per rank. */
-export const battlemageBonusOf = (picks?: readonly SkillPick[]): number =>
-  ranksIn(picks, 2, 1, 0) * EDGE_DAMAGE_PER_RANK;
+/** OVERWHELMING POWER (Magic line): Channel's per-turn multiplier grows 0.01 per rank, up to 0.05 (x1.25 to x1.30). */
+export const overwhelmingPowerGrowthOf = (picks?: readonly SkillPick[]): number =>
+  Math.min(5, ranksIn(picks, 2, 1, 0)) / 100;
 /** SNIPER (Arrows line): extra Range damage past Frontline, +5% per rank. */
 export const sniperBonusOf = (picks?: readonly SkillPick[]): number =>
   ranksIn(picks, 2, 1, 1) * EDGE_DAMAGE_PER_RANK;
@@ -329,17 +327,14 @@ export const arcaneFocusPercentOf = (picks?: readonly SkillPick[]): number =>
 /** Previously issued runs must reproduce their old Magic shot rolls exactly. */
 export const legacyArcaneAccuracyOf = (picks?: readonly SkillPick[]): number =>
   ranksIn(picks, 2, 2, 0) * EDGE_DAMAGE_PER_RANK;
-/** SPELLPIERCE (Magic capstone): Magic hits ignore Guard and Armor. */
-export const magicPiercesOf = (picks?: readonly SkillPick[]): boolean =>
-  hasSkill(picks, 2, 3, 0);
+/** HERALD OF THE ARCANE (Magic capstone): every Channel spell channels 1 turn longer. */
+export const heraldChannelTurnsOf = (picks?: readonly SkillPick[]): number =>
+  hasSkill(picks, 2, 3, 0) ? 1 : 0;
 /**
  * True once the villain has Backstepped this turn: Reflex comes only
  * from a Backstep and clears when the villain's next turn starts.
  */
 const hasBackStepped = (unit: Combatant): boolean => unit.statuses.reflex > 0;
-/** SPELLPIERCE: true while it applies (Magic, after a Backstep). */
-export const isSpellpierceOn = (unit: Combatant, type: CardType): boolean =>
-  type === 'magic' && hasBackStepped(unit) && magicPiercesOf(unit.skillPicks);
 /** VOLLEY (Arrows capstone): after a Backstep, every Range card hits once more. */
 export const volleyHitsOf = (
   hits: number,

@@ -101,9 +101,9 @@ export const PLAY_STYLES: readonly PlayStyle[] = [
     damageTraits: ['intelligence'],
     skills: [
       { name: 'Quiver (Magic entry)', points: 3 },
-      { name: 'Battlemage', points: 5, damage: 1.2 },
+      { name: 'Overwhelming Power (Channel growth)', points: 5, damage: 1.05 },
       { name: 'Arcane Focus (elements)', points: 5, damage: 1.2 },
-      { name: 'Spellpierce', points: 1, damage: 1.1 },
+      { name: 'Herald of the Arcane (Channel +1)', points: 1, damage: 1.25 },
       AFFLICTION_ENTRY,
       MALEDICTION,
       VIRULENCE,

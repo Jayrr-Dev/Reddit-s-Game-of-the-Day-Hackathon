@@ -300,3 +300,21 @@ void test('a Wait spell credits its damage to its history entry when it lands', 
   assert.ok(landed && 'cardId' in landed);
   assert.equal(landed.damage, opened.heroes[0]!.damageTaken - target.damageTaken);
 });
+
+void test('Overwhelming Power adds 1% Channel growth per rank and Herald of the Arcane adds 1 Channel turn', () => {
+  const power = { branch: 2, tier: 1, slot: 0 };
+  const herald = { branch: 2, tier: 3, slot: 0 };
+  const base = fight();
+  const target = base.heroes[0]!;
+  const cast = (skillPicks: { branch: number; tier: number; slot: number }[]) => {
+    const drawn = drawCards({ ...base, energy: 10, drawPile: ['soulLance'], player: { ...base.player, skillPicks } }, 1);
+    return playCard(drawn, 0, target.uid).pendingWaitPlays![0]!;
+  };
+  const plain = cast([]);
+  assert.equal(plain.resolvesOnTurn, base.turn + 2);
+  assert.equal(channelPercentOf(plain, base.turn + 1), 25);
+  const overwhelming = cast(Array.from({ length: 6 }, () => power));
+  assert.equal(channelPercentOf(overwhelming, base.turn + 1), 30, '5 ranks cap the bonus at +5%');
+  assert.equal(channelPercentOf(overwhelming, base.turn + 2), 69);
+  assert.equal(cast([herald]).resolvesOnTurn, base.turn + 3);
+});

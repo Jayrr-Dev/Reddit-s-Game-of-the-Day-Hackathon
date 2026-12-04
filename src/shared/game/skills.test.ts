@@ -359,7 +359,7 @@ void test('Armory and Range boost their matching offers, including Magic for Ran
   );
 });
 
-void test('Battlemage and Sniper apply their damage bonuses by line', () => {
+void test('Overwhelming Power no longer adds Frontline Magic damage; Sniper still adds Range damage past it', () => {
   const bm = { branch: 2, tier: 1, slot: 0 };
   const sn = { branch: 2, tier: 1, slot: 1 };
   const focus = { branch: 2, tier: 2, slot: 0 };
@@ -376,7 +376,7 @@ void test('Battlemage and Sniper apply their damage bonuses by line', () => {
   const range = { ...getCard('twinDaggers'), type: 'range' as const };
   const front = { ...hero, row: 'front' as const };
   const back = { ...hero, row: 'back' as const };
-  assert.equal(cardHitOn(front, 100, magic, [bm, bm, bm, bm, bm]), 125);
+  assert.equal(cardHitOn(front, 100, magic, [bm, bm, bm, bm, bm]), 100);
   assert.equal(cardHitOn(back, 100, magic, [bm, bm, bm, bm, bm]), 100);
   assert.equal(cardHitOn(front, 100, range, [sn, sn]), 50);
   assert.equal(arcaneFocusPercentOf([focus, focus, focus]), 15);
