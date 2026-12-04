@@ -50,6 +50,7 @@ import { describeHeroMoveList } from './describe.ts';
 import { CARDS_PER_TURN, ENERGY_PER_TURN } from './rules.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay, type CardId } from './cards.ts';
 import { SANDBOX_DECKS, SANDBOX_DECKSETS, SANDBOX_ELEMENTAL_DECKSETS, PLAYTEST_DECKS, sandboxDeckCards, activeTrainingCards, restoreTrainingDecks, saveTrainingDeck } from './sandboxDecks.ts';
+import { isActiveCard } from './cardAvailability.ts';
 import { canPlayCard, endTurn, movementBlockReasonOn, movementFailsOn, plannedHeroMoves, playCard, startPlayerTurn } from './combat.ts';
 import { canMove, move, movementBlockReason, movementCost, offeredMovement } from './movement.ts';
 import { applyCharacterAction } from './run.ts';
@@ -99,7 +100,8 @@ void test('training spends energy, blocks unaffordable cards, and refills on a n
 void test('practice starts every selected deck or scenario with its saved traits and bonus health', () => {
   const { traits } = createCharacter();
   const trained = { ...traits, vigor: 3, endurance: 32 };
-  const expectedHp = characterBonuses(trained).maxHp;
+  // Training always uses the balanced trait board.
+  const expectedHp = characterBonuses(trained, undefined, undefined, false, false, false, 0, false, false, false, true).maxHp;
   assert.equal(createSandbox(7).player.hp, SANDBOX_HP);
   for (const fight of [createSandbox(7, 'all', trained), createSandboxWith(7, ['archer'], true, 'fire', trained)]) {
     assert.deepEqual(fight.player.traits, trained);
@@ -339,7 +341,7 @@ void test('test decks hold at least 4 cards in play, except the focused three-ca
     const questOnly = cards.filter(card => !isCardInPlay(card));
     if (deck.id === 'metatronAppleTest') assert.deepEqual(new Set(questOnly), new Set(['goldenApple', 'enchantedGoldenApple']));
     else if (deck.id === 'questRewardsPlaytest') {
-      assert.deepEqual(cards, ALL_CARD_IDS.filter(id => getCard(id).questOnly));
+      assert.deepEqual(cards, ALL_CARD_IDS.filter(id => getCard(id).questOnly && isActiveCard(id)));
       assert.ok(cards.includes('sinWrathEpic') && cards.includes('sinWrathLegendary'));
       assert.ok(cards.includes('goldenApple') && cards.includes('enchantedGoldenApple'));
     } else assert.deepEqual(questOnly, [], deck.id);

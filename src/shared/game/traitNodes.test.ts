@@ -129,7 +129,7 @@ void test('Strength, Dexterity, and Intelligence have two lines with no mixed re
 
 void test('Endurance separates Guard, Energy and Healing, and all three tips give Starting Energy', () => {
   const { left, right, mixed } = traitNodeArms('endurance');
-  for (const [arm, keys] of [[left, ['shieldFlat']], [right, ['retainEnergy', 'maxEnergy', 'cardsPerTurn']], [mixed, ['healingPercent']]] as const) {
+  for (const [arm, keys] of [[left, ['shieldFlat']], [right, ['retainEnergy', 'maxEnergy', 'handSize']], [mixed, ['healingPercent']]] as const) {
     for (const id of arm.slice(0, -1)) {
       const gain = Object.keys(traitNodeGains('endurance', id));
       assert.equal(gain.length, 1);

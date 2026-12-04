@@ -173,7 +173,8 @@ void test('all four bag cards are reusable and survive starter selection, save r
   const restored = readShopWallet(JSON.stringify({ ...wallet, carry: { 'test:0': oldCard } }));
   assert.deepEqual(selectCarryCards(restored, ['test:0']), [oldCard.cardId]);
   assert.deepEqual(availableCarryCards(restored.carry), [{ id: oldCard.id, source: oldCard.source, cardId: oldCard.cardId }]);
-  const starter = starterDeck('Mage');
+  // Runs issued before Story Polish (conquest version 1 here) only accept the plain class starter.
+  const starter = starterDeck('Mage', false);
   const action = { type: 'starterDeck', name: 'Mage', cards: starter } as const;
   const base = createRun(day, undefined, 0, 0, [], undefined, 1, issued);
   const run = runReducer(base, action);

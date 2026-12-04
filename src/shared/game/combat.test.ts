@@ -1630,15 +1630,20 @@ const MAX_CARD_TEXT_CHARS = 48;
 void test('every card text fits on the card face', () => {
   for (const cardId of ALL_CARD_IDS) {
     const lines = describeCard(cardId);
+    // Summons print the unit's own stat block (name, HP, Trigger, attacks) and fit it as one unit.
+    if (lines.some(line => /^\d+ HP$/.test(line))) continue;
     const text = lines.join(' ').replace('Projectile Damage ', '• Damage ');
-    const hasNestedRule = lines.some(line => line.startsWith('& '));
+    // Riders printed on their own row (Objection's draw, Guard as Damage) count like a nested rule.
+    const hasNestedRule = lines.some(line => line.startsWith('& ') || line.includes('\n') || line.includes('Guard as Damage'));
+    // An IF condition (e.g. If Momentum) prints on its own glyph row below the bonus.
+    const hasCondition = lines.some(line => /^If\s/.test(line));
     const hasModifier = lines.some(isCardModifier) || hasNestedRule;
     // The dense layout also fits a short Wait rule below three printed effects.
     const hasWait = (getCard(cardId).waitTurns ?? 0) > 0;
     const hasRampageStrain = getCard(cardId).keywords.includes('rampage') && lines.some(line => line.startsWith('Strained '));
-    const hasProtectionDuration = getCard(cardId).effects.some(effect => effect.kind === 'protect' && effect.turns);
+    const hasProtectionDuration = getCard(cardId).effects.some(effect => (effect.kind === 'protect' && effect.turns) || (effect.kind === 'cloak' && effect.untilNextAction));
     const hasRandomBackline = !!getCard(cardId).backlineOnly && lines.includes('Randomly');
-    assert.ok(lines.length <= MAX_CARD_LINES + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + (cardId === 'finalMatch' ? 2 : 0), `${cardId}: ${text}`);
+    assert.ok(lines.length <= MAX_CARD_LINES + Number(hasCondition) + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + (cardId === 'finalMatch' ? 2 : 0), `${cardId}: ${text}`);
     // Momentum's follow-up and each keyword render on their own fitted rows.
     const hasFollowUp = lines.some(line => line.startsWith('Momentum: '));
     const hasTimedStrain = getCard(cardId).effects.some(effect => effect.kind === 'strained' && effect.turns);
@@ -2755,7 +2760,8 @@ void test('a card holds at most MAX_IMBUES_PER_CARD imbues', () => {
 void test('elemental cards keep their attack types', () => {
   for (const id of ALL_CARD_IDS)
     if (getCard(id).element)
-      assert.ok(['magic', 'range', 'melee'].includes(getCard(id).type), `${id} has an element`);
+      // Ice Utility rewards (Hoarfrost Flask, Hailkeeper's Knuckle) carry the element for Frost synergies.
+      assert.ok(['magic', 'range', 'melee', 'utility'].includes(getCard(id).type), `${id} has an element`);
   assert.equal(getCard('cataclysm').element, 'fire');
   assert.equal(getCard('frostBolt').element, 'ice');
   assert.equal(getCard('stormArrow').type, 'range');

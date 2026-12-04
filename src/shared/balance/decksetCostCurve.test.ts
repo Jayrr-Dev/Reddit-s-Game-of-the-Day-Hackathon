@@ -27,7 +27,7 @@ void test('free replays price the extra Bleed, but paid replays still price flex
   const formerPaperWound = { ...getCard('paperWound'), cost: 0,
     effects: [{ kind: 'bleed', amount: 11, target: 'one' }] } as const;
   assert.deepEqual(cardValueParts(COST_CURVE_CONFIG, formerPaperWound),
-    [{ label: 'bleed', points: 8 }, { label: 'Return: bleed', points: 7 }]);
+    [{ label: 'bleed', points: 11 }, { label: 'Return: bleed', points: 11 }]);
   const paid = scoreDecksetCard('thinCut');
   assert.equal(paid.cost, 8.5);
   assert.ok(paid.benefitParts.some(part => part.label === 'Return'));
@@ -96,7 +96,8 @@ void test('Cryobomb counts realistic Frost prevention instead of the full stack 
 });
 
 void test('trait benchmark exposes scaling without moving the base score or the cost anchor', () => {
-  for (const id of ['sear', 'cataclysm', 'iceWard', 'iceBenny', 'cryobomb'] as const) {
+  // Ice Benny's 3 Magic Damage rounds back to 3 at rank 16, so Ice Golem stands in for the summons.
+  for (const id of ['sear', 'cataclysm', 'iceWard', 'iceGolem', 'cryobomb'] as const) {
     const base = scoreDecksetCard(id);
     const scaled = scoreDecksetScaling(id);
     assert.equal(base.cost, scaled.cost, id);

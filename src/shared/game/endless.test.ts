@@ -338,12 +338,13 @@ void test('new Endless drops the extra Vigor HP without changing Conquest, older
   const fresh = createEndless('vigor-test', ['backhand'], ENDLESS_BATTLE_VERSION, profile);
   const old = createEndless('vigor-test', ['backhand'], 1, profile);
   assert.equal(fresh.character.traits.vigor, 64);
-  assert.equal(fresh.maxHp, 333);
+  // New Endless runs use the balanced trait board, whose Vigor cap is 66 + 260.
+  assert.equal(fresh.maxHp, 326);
   assert.equal(old.maxHp, 666);
   assert.equal(conquest.maxHp, 666);
   assert.equal(fresh.phase.kind, 'combat');
-  assert.equal(fresh.phase.combat.player.hp, 333);
-  assert.equal(applyBorrowedPower(fresh, { rarity: 'common', benefit: { kind: 'hp', amount: 8, percent: false }, seed: 1 }).maxHp, 341);
+  assert.equal(fresh.phase.combat.player.hp, 326);
+  assert.equal(applyBorrowedPower(fresh, { rarity: 'common', benefit: { kind: 'hp', amount: 8, percent: false }, seed: 1 }).maxHp, 334);
 });
 
 void test('a fresh Endless run fills HP after replaying Vigor edits without changing earlier saves', () => {
@@ -362,7 +363,7 @@ void test('a fresh Endless run fills HP after replaying Vigor edits without chan
   assert.equal(fresh.maxHp, old.maxHp);
   const { legacyRetainNodes, ...oldCharacter } = old.character;
   assert.equal(legacyRetainNodes, true);
-  assert.deepEqual(fresh.character, oldCharacter);
+  assert.deepEqual(fresh.character, { ...oldCharacter, balancedTraitBoard: true });
   const paid = applyBorrowedPower(fresh, { rarity: 'rare', benefit: { kind: 'stat', stat: 'startingEnergy', amount: 1 },
     price: { kind: 'blood', percent: 20 }, seed: 123 });
   assert.equal(paid.phase.kind, 'combat');

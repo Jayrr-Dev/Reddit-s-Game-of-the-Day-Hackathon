@@ -43,7 +43,9 @@ void test('the weaker Utility offers gain distinct bonuses without changing pric
   assert.equal(afterPact.energy, 2);
   assert.equal(afterPact.player.statuses.might, pact.player.statuses.might + 1);
 
-  const mine = loadHand(['lanternMine']);
+  // Traps are paused for new runs; issued runs from before Story Polish can still play them.
+  const ready = loadHand(['lanternMine']);
+  const mine = { ...ready, player: { ...ready.player, legacyStoryPolish: true as const } };
   const tile = openPlacementSlots(mine, { kind: 'place', object: 'emberTrap', count: 1 })[0]!;
   const afterMine = playCard(mine, 0, tile, [tile]);
   assert.equal(afterMine.player.guard, mine.player.guard + 4);
@@ -82,11 +84,13 @@ void test('Assassinate hits twice as normal melee, with Affliction stacks as bas
   const target = { ...clean, statuses: { ...clean.statuses, hex: 3, poison: 5, bleed: 7, frost: 8, pin: 2, wrath: 12 } };
   const state = { ...ready, heroes: [target] };
   assert.deepEqual(describeCard(card), ['Damage X', '& Total Afflictions', 'Consume All Afflictions', 'Hit 2']);
-  assert.deepEqual(describeCard(card, state.player, target), ['Damage 25', '& Total Afflictions', 'Consume All Afflictions', 'Hit 2']);
+  // 25 base from stacks; Frost 8 makes the target take more damage, so the preview reads 27.
+  assert.deepEqual(describeCard(card, state.player, target), ['Damage 27', '& Total Afflictions', 'Consume All Afflictions', 'Hit 2']);
   const after = playCard(state, 0, target.uid);
   assert.equal(after.energy, 7);
-  assert.equal(after.heroes[0]?.hp, 44, 'normal melee Bleed damage applies after the two strikes');
-  assert.deepEqual(playCardSteps(state, 0, target.uid).slice(0, 2).map(step => step.heroes[0]?.hp), [75, 50]);
+  // Two 27-damage strikes, then one half-stack Bleed bite (Bleed 7 -> 4).
+  assert.equal(after.heroes[0]?.hp, 42, 'normal melee Bleed damage applies after the two strikes');
+  assert.deepEqual(playCardSteps(state, 0, target.uid).slice(0, 2).map(step => step.heroes[0]?.hp), [73, 46]);
   assert.equal(after.heroes[0]?.statuses.poison, 0);
   assert.equal(after.heroes[0]?.statuses.hex, 0);
   assert.equal(after.heroes[0]?.statuses.wrath, 12);

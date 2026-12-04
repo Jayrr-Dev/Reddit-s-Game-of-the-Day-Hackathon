@@ -31,7 +31,8 @@ void test('Matchbox places on the frontline with Trigger 10 and grants its suppl
   assert.deepEqual(describeCard('finalMatch'), ['Place 1', 'Trigger 10', 'Draw 4', 'Energy 4', 'Uses 3/3']);
   const placed = playCard(start, 0, slot, [slot]);
   assert.equal(placed.energy, start.energy - 3);
-  assert.deepEqual(placed.removedPile, ['finalMatch']);
+  // Its last run use destroys the copy outright, so it skips the Removed pile.
+  assert.deepEqual(placed.removedPile, []);
   assert.deepEqual(placed.exhausted, ['finalMatch']);
   assert.equal(placed.fieldObjects?.[0]?.kind, 'matchbox');
   assert.equal(placed.fieldObjects?.[0]?.hitsRemaining, 10);

@@ -263,6 +263,9 @@ const priceHostile = (
       return effect.amount * config.prices.malaisePerTurn * area;
     case 'pin':
       return effect.amount * config.prices.pinPerTurn * area;
+    case 'freeze':
+      // A frozen hero skips its turn: price one hero's share of the incoming damage per frozen turn.
+      return effect.amount * (battle.incomingPerTurn / battle.heroesInReach) * targetScale(config, effect.target, true);
     case 'dispel':
       return effect.amount * config.prices.dispelPerBuff * area;
     case 'disrupt':

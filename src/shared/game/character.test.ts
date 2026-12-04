@@ -75,7 +75,8 @@ void test('full traits keep every endpoint after the 1-1-1-5 arm payout', () => 
     shieldFlat: 30,
     startingEnergy: 6,
     retainEnergy: 6,
-    cardsPerTurn: 11,
+    cardsPerTurn: 6,
+    handSize: 5,
     maxEnergy: 15,
   });
 });
@@ -371,8 +372,8 @@ void test('all available curls pay small circles, bigger 5x circles, and the big
     for (const [arm, ids] of Object.entries(traitNodeArms(trait))) {
       if (!ids.length) continue;
       const shares = ids.map(id => Object.entries(traitNodeGains(trait, id)).reduce((sum, [key, delta]) =>
-        sum + delta / (trait === 'endurance' && (key === 'retainEnergy' || key === 'cardsPerTurn')
-          ? full.retainEnergy - base.retainEnergy + full.cardsPerTurn - base.cardsPerTurn
+        sum + delta / (trait === 'endurance' && (key === 'retainEnergy' || key === 'handSize')
+          ? full.retainEnergy - base.retainEnergy + full.handSize - base.handSize
           : full[key as keyof typeof full] - base[key as keyof typeof base]), 0));
       const label = trait + '/' + arm;
       const weights = ids.map((_, i) => armRewardWeight(i, ids.length));

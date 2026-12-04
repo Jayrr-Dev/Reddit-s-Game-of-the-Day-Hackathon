@@ -186,9 +186,11 @@ void test('rest-site stash accepts 16 cards at tier III and rejects 17', () => {
   const action = { type: 'restSite', choice: 'stash', indices: Array.from({ length: 16 }, (_, index) => index) } as const;
   assert.equal(isRunAction(action), true);
   assert.equal(runReducer(run, action).restStash?.length, 16);
+  // The action shape allows the doubled Starting Stash boon; the run itself still caps tier III at 16.
   const tooMany = { ...action, indices: [...action.indices, 16] };
-  assert.equal(isRunAction(tooMany), false);
+  assert.equal(isRunAction(tooMany), true);
   assert.equal(runReducer(run, tooMany), run);
+  assert.equal(isRunAction({ ...action, indices: Array.from({ length: 33 }, (_, index) => index) }), false);
 });
 
 void test('active quests show only accepted and unclaimed objectives', () => {

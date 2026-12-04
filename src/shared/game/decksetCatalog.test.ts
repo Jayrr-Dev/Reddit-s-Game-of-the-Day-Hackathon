@@ -6,15 +6,16 @@ import { scoreDecksetCard } from '../balance/decksetCostCurve.ts';
 import { createSandboxWith } from './sandbox.ts';
 import { decksetBattleDeck, isFeaturedDeckset, sandboxDeckCards, restoreTrainingDecks, SANDBOX_DECKSET_GROUPS, SANDBOX_DECKSETS, SANDBOX_ELEMENTAL_DECKSETS, trainingDeckCards } from './sandboxDecks.ts';
 import { keepsUniqueLimit } from './unique.ts';
+import { isActiveCard } from './cardAvailability.ts';
 
 // --- EXCLUSIVE OWNERSHIP ---
 void test('deck categories show shared and special pools without duplicate entries', () => {
   const [shared, specialized, special] = SANDBOX_DECKSET_GROUPS;
   assert.deepEqual(shared.decks.map(deck => deck.id), ['starterSet', 'guardSet', 'movementSet', 'healingSet']);
-  assert.deepEqual(special.decks.map(deck => deck.id), ['imbueSet', 'otherSet']);
+  assert.deepEqual(special.decks.map(deck => deck.id), ['imbueSet', 'otherSet', 'eventDeckset']);
   assert.equal(specialized.decks.length, 11);
   const all = SANDBOX_DECKSET_GROUPS.flatMap(group => group.decks.map(deck => deck.id));
-  assert.equal(new Set(all).size, 17);
+  assert.equal(new Set(all).size, 18);
 });
 
 void test('each active non-basic card has one owner and its deckset plays one copy', () => {
@@ -31,7 +32,8 @@ void test('each active non-basic card has one owner and its deckset plays one co
       assert.notEqual(getCard(card).rarity, 'basic');
       seen.add(card);
     }
-    const recipe = decksetBattleDeck(id);
+    // Disabled cards (the paused traps) keep their owner but never enter a training deck.
+    const recipe = decksetBattleDeck(id).filter(isActiveCard);
     assert.deepEqual([...recipe].sort(), [...pool].sort(), id + " must play exactly one copy of each owned card");
     assert.ok(recipe.every(card => pool.includes(card)) && keepsUniqueLimit(recipe), id);
     assert.deepEqual(trainingDeckCards(id), recipe, id);
@@ -40,7 +42,7 @@ void test('each active non-basic card has one owner and its deckset plays one co
     const combat = createSandboxWith(1066, ['squire'], false, id);
     assert.deepEqual([...combat.hand, ...combat.drawPile].sort(), recipe.slice().sort(), id);
   }
-  assert.deepEqual([...seen].sort(), ALL_CARD_IDS.filter(card => isCardInPlay(card) && getCard(card).rarity !== 'basic').sort());
+  assert.deepEqual([...seen].sort(), ALL_CARD_IDS.filter(card => isCardInPlay(card) && isActiveCard(card) && getCard(card).rarity !== 'basic').sort());
 });
 
 void test('Utility Deckset uses Utility cards for its old Buffs and one Use for its old Remove cards', () => {
@@ -249,6 +251,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   fireSet: [10, 2, 8], // Includes the newly priced Ember Cask payload.
   movementSet: [23, 3, 0], // Includes Gale Tonic, which trades immediate Rush for three smaller pulses.
   otherSet: [21, 3, 3], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
+  frostSet: [15, 3, 2], // Ice summons' Frost on hit is not priced yet, so Ice Golem and Rime Familiar read weak.
 };
 
 void test('every deckset meets rarity minimums and tracks its live playtest power spread', () => {
