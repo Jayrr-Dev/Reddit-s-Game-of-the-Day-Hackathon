@@ -1,5 +1,6 @@
 type CervielSupportId = 'grandangelCerviel' | 'cervielBow';
 import { regionalMovesOf } from './regionalHeroMoves.ts';
+import { tunedMoves } from './regionalEncounterBalance.ts';
 import { usesSniperTactics, withSniperShots } from './sniperTactics.ts';
 import { getCatalogHero, heroWeaponOf, rangedProjectileOf, type HeroId } from './heroes.ts';
 import type { HeroDef, HeroEffect, HeroMove, HeroUnit } from './types.ts';
@@ -17,9 +18,10 @@ export function enterHeroSecondPhase(unit: HeroUnit, definition: HeroDef): HeroU
 export function movesForHeroPhase(unit: HeroUnit, definition: HeroDef) {
   if (unit.heroId === 'inquisitor' && unit.legacyInquisitor) return getCatalogHero('swordPrelate').moves;
   if (unit.heroId === 'dwarfCannon' && unit.legacyFormation) return LEGACY_DWARF_CANNON_MOVES;
-  if (unit.phase === 2 && definition.secondPhase) return definition.secondPhase.moves;
+  if (unit.phase === 2 && definition.secondPhase) return tunedMoves(unit.tunedRegion, unit.heroId, definition.secondPhase.moves);
   const moves = regionalMovesOf(unit.heroId, definition, unit.regionalMoveRegion, unit.mountedTactics === true);
-  return usesSniperTactics(unit, definition) ? withSniperShots(moves) : moves;
+  const kit = tunedMoves(unit.tunedRegion, unit.heroId, moves);
+  return usesSniperTactics(unit, definition) ? withSniperShots(kit) : kit;
 }
 
 /** Story Mode's echoes support Cerviel without matching his own might. */

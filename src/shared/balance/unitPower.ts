@@ -21,6 +21,7 @@
 // ===================================================================
 
 import { regionalMovesOf } from '../game/regionalHeroMoves.ts';
+import { tunedBaseHp, tunedMoves, tunedRegionFor } from '../game/regionalEncounterBalance.ts';
 import { foldPerHitAfflictions, getHero, HEROES, type HeroId } from '../game/heroes.ts';
 import { APOSTLES_GATE_COUNT, APOSTLES_SPEAR_DAMAGE, HEAVEN_GATES_BURN_PER_HIT, HEAVEN_GATES_PROJECTILE_COUNT, HEAVEN_GATES_DELAY, HEAVEN_GATES_MAX_DAMAGE, HEAVEN_GATES_MIN_DAMAGE } from '../game/heavenGates.ts';
 import {
@@ -247,7 +248,11 @@ const round1 = (value: number): number => Math.round(value * 10) / 10;
 /** Scores one unit. */
 export const unitPower = (config: CostCurveConfig, id: HeroId, region?: number): UnitPower => {
   const catalog = getHero(id);
-  const def = { ...catalog, moves: regionalMovesOf(id, catalog, region) };
+  const tuning = tunedRegionFor(region);
+  const moves = tunedMoves(tuning, id, regionalMovesOf(id, catalog, region));
+  const def = { ...catalog, maxHp: tunedBaseHp(tuning, id, catalog.maxHp), moves,
+    ...(catalog.secondPhase && { secondPhase: { ...catalog.secondPhase, moves: tunedMoves(tuning, id, catalog.secondPhase.moves) } }),
+  };
   const threat = threatOf(config, def);
   const toughness = toughnessOf(config, def);
   const turnsToKill = toughness / villainDamagePerTurn(config);

@@ -1,3 +1,4 @@
+import { tunedRegionFor } from './regionalEncounterBalance.ts';
 // ===================================================================
 // SANDBOX (TARGET DUMMIES)
 // A practice fight for testing cards, not part of the daily run: a
@@ -520,7 +521,8 @@ export const describeUnitStats = (heroId: HeroId, might?: number, region?: numbe
     { label: 'Rank', value: unitRankLabel(heroId) },
     ...(heroArchetypeOf(heroId) === 'sniper' ? [{ label: 'Archetype', value: 'Sniper', info: 'Prefers the Backline and fires with Longrange.' }] : []),
     { label: 'Unit type', value: UNIT_TYPE_LABELS[unitTypeOf(heroId)] },
-    { label: 'HP', value: String(might === undefined ? hero.maxHp : createHeroUnit(heroId, 0, might).maxHp) },
+    { label: 'HP', value: String(might === undefined && tunedRegionFor(region) === undefined
+      ? hero.maxHp : createHeroUnit(heroId, 0, might ?? 1, false, false, false, false, tunedRegionFor(region)).maxHp) },
     {
       label: 'Preferred line', value: preferredPositionLabel(heroId, region),
       ...(preferredPositionLabel(heroId, region) === 'Midline / Backline' &&
@@ -678,9 +680,11 @@ export const createSandboxWith = (
   dummyPractice?: DummyPractice,
   regionalMoveRegion?: number,
 ): CombatState => {
+  const tuning = tunedRegionFor(regionalMoveRegion);
   const fresh = startCombat({ ...sandboxSetup(heroIds, seed, deckId, traits, equipment, traitNodes, skillPicks),
     ...(storyMight !== undefined && { might: storyMight, campaignRules: true }),
     ...(regionalMoveRegion !== undefined && { regionalMoveRegion }),
+    ...(tuning !== undefined && { tunedRegion: tuning }),
   });
   const isDummyLineup = heroIds.length > 0 && heroIds.every(id => id === 'punchingDummy');
   const placed = isDummyLineup ? { ...fresh, heroes: seatPunchingDummies(fresh.heroes, dummyPractice), waveArrival: false }
