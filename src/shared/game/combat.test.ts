@@ -650,9 +650,10 @@ void test('a burning arrival that never acts gets one fallback tick', () => {
   assert.equal(steps.at(-1)!.state.heroes[0]?.statuses.burn, 2);
 });
 
-void test('frost takes 1 per stack off every hit, never below 0', () => {
+void test('legacy Frost takes 1 per stack off every hit, never below 0', () => {
   const frozen = (frost: number) => ({
     ...createCombatant(20, 20),
+    legacyFrostPenalty: true as const,
     statuses: { ...NO_STATUSES, frost },
   });
   assert.equal(attackDamage(8, frozen(3)), 5);
@@ -669,7 +670,7 @@ void test('Frost loses exactly one stack after the unit acts', () => {
   assert.equal(frostThaw(createCombatant(20, 20)).statuses.frost, 0);
 });
 
-void test('a frosted hero hits softer, then loses one Frost stack', () => {
+void test('Frost no longer reduces outgoing damage and still thaws after the hero acts', () => {
   const fight = settled(
     startCombat({
       hp: 999,
@@ -691,8 +692,7 @@ void test('a frosted hero hits softer, then loses one Frost stack', () => {
   const acted = endTurnSteps(frosted).find(
     (step) => step.actorUid === squire.uid
   )!;
-  // Swing is 5 damage: Frost 3 takes it to 2.
-  assert.equal(frosted.player.hp - acted.state.player.hp, 2);
+  assert.equal(frosted.player.hp - acted.state.player.hp, 5);
   const after = acted.state.heroes.find((unit) => unit.uid === squire.uid)!;
   assert.equal(after.statuses.frost, 2);
 });
@@ -1116,7 +1116,7 @@ void test('Protection and Enfeeble round up hits, while Guard and Armor can stil
   assert.equal(takeHit({ ...protectedUnit, guard: 1 }, 8, 'melee').hp, 60);
   assert.equal(takeHit({ ...protectedUnit, statuses: { ...protectedUnit.statuses, armor: 1 } }, 8, 'melee').hp, 60);
   const enfeebled = tier('enfeeble', 4);
-  assert.equal(attackDamage(8, { ...enfeebled, statuses: { ...enfeebled.statuses, frost: 1 } }), 0);
+  assert.equal(attackDamage(8, { ...enfeebled, statuses: { ...enfeebled.statuses, frost: 1 } }), 1);
 });
 
 void test('Protection and Instinct cap at IV on repeated casts in a turn', () => {

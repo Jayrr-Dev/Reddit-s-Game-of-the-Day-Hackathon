@@ -35,6 +35,7 @@ import {
   incomingAfflictionDamage,
   bleedBonusDamage,
   frostShatterDamage,
+  frostDamageReceivedPercent,
   hexBurstDamage,
   tierCut,
   protectionCut,
@@ -200,7 +201,9 @@ const afflictionChipOf = (id: StatusId, stacks: number, target: Combatant, sourc
     }
     case 'frost': {
       const { damage, boostedNumber } = afflictionDamageLine(source, 3, from => frostShatterDamage(stacks, from));
-      return { description: `${STATUS_INFO.frost.description}\nCurrent Shatter: ${damage} damage.`, boostedNumber };
+      const current = target.legacyFrostPenalty ? 'Deal ' + stacks + ' less damage per hit.'
+        : 'Take ' + frostDamageReceivedPercent(target) + '% more damage.';
+      return { description: current + '\nLose 1 stack after each action.\nKnockback shatters all stacks.\nCurrent Shatter: ' + damage + ' damage.', boostedNumber };
     }
     case 'burn': {
       const { damage, boostedNumber } = incoming(stacks, 1);

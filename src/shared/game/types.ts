@@ -20,8 +20,8 @@ import type { SkillPick } from './skills.ts';
  *           start, then loses 1 stack
  * - burn:   deals damage on application and right after each of its actions (a hero
  *           move; the villain's whole turn), then halves (3 -> 1, 1 -> 0)
- * - frost:  every hit it deals is 1 lower per stack (never below 0);
- *           halves the same way after each of its actions
+ * - frost:  increases damage received by 1% per stack and loses 1 stack after each action;
+ *           Knockback clears the stacks for 2 Shatter damage each
  * - shock:  the next landed attack bursts these stacks once and halves them
  * - bleed:  once after a landed Melee/Range attack, deal half the existing stacks
  *           past Guard and lose 1 stack (see Combatant.bleedTaken)
@@ -138,6 +138,7 @@ export type Combatant = {
   legacyBaseDraw?: true;
   legacyRetainNodes?: true;
   legacyPerHitBleed?: true;
+  legacyFrostPenalty?: true;
   /** Identifies ordinary Momentum stacks separately from explicit Double Damage. */
   stackedMomentum?: 1 | 2 | undefined;
   /** Local Illusion Training only; never set by a run or replay. */

@@ -230,9 +230,9 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   frost: {
     label: 'Frost',
     description: [
-      'Deals **1** less damage per **Frost** stack.',
+      'Take **1%** more damage per **Frost** stack.',
       'Loses **1** stack after each action.',
-      '**Knockback** clears all stacks and deals **2** Shatter damage per stack, even if the target stays put.',
+      '**Knockback** shatters all stacks for **2** damage per stack.',
     ].join('\n'),
   },
   bleed: {
@@ -456,7 +456,7 @@ export const describeCardEffect = (
         : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
       const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
-      const amount = isAimed && !ignoresProtection && target.statuses.protection > 0 ? protectedAmount(target, raw) : raw;
+      const amount = isAimed ? protectedAmount(target, raw, ignoresProtection) : raw;
       return effect.allRandomly ? `Damage ${amount}` : `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
     case 'hex':
@@ -495,7 +495,7 @@ export const describeCardEffect = (
       }
       if (!target) return 'Damage ?';
       const amount = attacker ? reapDamage(target.statuses.hex, effect.multiplier, attacker) : target.statuses.hex * effect.multiplier;
-      return `Damage ${target.statuses.protection > 0 ? protectedAmount(target, amount) : amount}`;
+      return `Damage ${protectedAmount(target, amount)}`;
     }
     case 'guard': {
       const amount = attacker

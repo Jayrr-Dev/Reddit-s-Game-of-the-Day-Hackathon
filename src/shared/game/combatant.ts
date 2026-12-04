@@ -11,6 +11,7 @@ import {
   HEX_BURST_FACTOR,
   WEAKEN_DAMAGE_FACTOR,
   FROST_DAMAGE_PER_STACK,
+  FROST_DAMAGE_RECEIVED_PERCENT,
   BANE_AFFLICTIONS,
   ELEMENTAL_AFFLICTIONS,
   MOMENTUM_DAMAGE_FACTOR,
@@ -447,7 +448,7 @@ export const attackDamage = (
     storyCurioModifierPercent(attacker.storyCurioFight, 'directAttackDamage'));
   const factored =
     attacker.statuses.enfeeble > 0 ? ceilHitDamage(scaled) : Math.floor(scaled);
-  const frost = attacker.statuses.frost * FROST_DAMAGE_PER_STACK;
+  const frost = attacker.legacyFrostPenalty ? attacker.statuses.frost * FROST_DAMAGE_PER_STACK : 0;
   return Math.max(0, factored - frost);
 };
 
@@ -552,7 +553,7 @@ export const takeHit = <T extends Combatant>(
   if (amount > 0 && target.statuses.invincible > 0)
     return spendInvincible(target);
   // PIERCING: past Protection, Armor and Guard, straight to HP.
-  if (bypass) return loseHp(target, amount);
+  if (bypass) return loseHp(target, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount);
   const afterProtection = protectedAmount(target, amount);
   const reduced = armoredAmount(target, afterProtection, type);
   // ARMOR SOAK: counted so the view can show the armor icon on the hit.
@@ -695,12 +696,15 @@ const renewedTier = (tier: number, isRenewed: boolean): number =>
  * Damage after Protection: its tier's share is stopped. Remaining hit
  * or affliction damage rounds up to the next whole.
  */
-export const protectedAmount = (target: Combatant, amount: number): number =>
-  target.statuses.protection > 0
-    ? ceilHitDamage(
-        (amount * (100 - Math.round(protectionCut(target.statuses.protection) * 100))) / 100
-      )
-    : Math.round(amount);
+export const frostDamageReceivedPercent = (target: Combatant): number =>
+  target.legacyFrostPenalty ? 0 : target.statuses.frost * FROST_DAMAGE_RECEIVED_PERCENT;
+
+export function protectedAmount(target: Combatant, amount: number, ignoresProtection = false): number {
+  const vulnerableDamage = amount * (100 + frostDamageReceivedPercent(target)) / 100;
+  if (!ignoresProtection && target.statuses.protection > 0)
+    return ceilHitDamage((vulnerableDamage * (100 - Math.round(protectionCut(target.statuses.protection) * 100))) / 100);
+  return Math.round(vulnerableDamage);
+}
 
 /** Afflictions benefit from source Malevolence and target Protection but still bypass Armor and Guard. */
 export const incomingAfflictionDamage = (
@@ -1104,6 +1108,7 @@ export const frostShatterDamage = (stacks: number, source?: Combatant, bonusPerc
 export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant, bonusPercent = 0): T => {
   const frost = target.statuses.frost;
   if (target.hp <= 0 || frost <= 0) return target;
+  // Shatter uses its own stack damage, not the damage-received multiplier.
   const damage = frostShatterDamage(frost, source, bonusPercent);
   return { ...loseHp(target, damage), frostShatterDamageTaken: (target.frostShatterDamageTaken ?? 0) + damage,
     statuses: { ...target.statuses, frost: 0 } };

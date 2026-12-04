@@ -208,7 +208,8 @@ export const HEX_BURST_FACTOR = 1;
 /** A Shock that goes off deals its stacks times this. */
 export const SHOCK_BURST_FACTOR = 2;
 /** Each stack of Frost takes this much off every hit its bearer deals. */
-export const FROST_DAMAGE_PER_STACK = 1;
+export const FROST_DAMAGE_PER_STACK = 1; // Legacy outgoing penalty.
+export const FROST_DAMAGE_RECEIVED_PERCENT = 1;
 /**
  * Statuses only enemy units deal in or carry, listed under Unit Statuses.
  */
