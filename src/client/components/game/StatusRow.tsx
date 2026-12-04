@@ -1,3 +1,4 @@
+import { armorOf } from '../../../shared/game/combatant';
 // ===================================================================
 // STATUS ROW
 // A boss's passives (gold), then Guard and any active statuses on a
@@ -197,7 +198,7 @@ const afflictionChipOf = (id: StatusId, stacks: number, target: Combatant, sourc
     }
     case 'shock': {
       const { damage, boostedNumber } = incoming(stacks * SHOCK_BURST_FACTOR);
-      return { shockCharge: SHOCK_PRIMED, description: `Next attack: ${damage} Shock damage. Halves after bursting.`, boostedNumber };
+      return { shockCharge: SHOCK_PRIMED, description: `Burst: ${damage} Shock damage.\n${target.shockHits ?? 0}/3 this turn. Each damaging hit or Shock application counts once.\nGuard absorbs damage first. Stacks halve after a burst.`, boostedNumber };
     }
     case 'frost': {
       const { damage, boostedNumber } = afflictionDamageLine(source, 3, from => frostShatterDamage(stacks, from));
@@ -320,7 +321,7 @@ const statusChipsOf = (
     : STATUS_ORDER;
   const statuses = order.flatMap((id): StatusChip[] => {
     const fatigueNow = id === 'fatigue' ? combatant.fatigueDrawLoss ?? 0 : 0;
-    const total = combatant.statuses[id] + (id === 'wrath' ? (combatant.fieldWrath ?? 0) + equipmentValue(combatant.equipment, 'passiveWrath') : fatigueNow);
+    const total = (id === 'armor' ? armorOf(combatant) : combatant.statuses[id]) + (id === 'wrath' ? (combatant.fieldWrath ?? 0) + equipmentValue(combatant.equipment, 'passiveWrath') : fatigueNow);
     if (!total) return [];
     const handModifier = id === 'momentum' || id === 'sharpshooter' ||
       id === 'weaken' || id === 'reflex' || isTieredStatus(id);

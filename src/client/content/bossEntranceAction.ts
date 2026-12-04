@@ -5,7 +5,7 @@ import type { HeroAction } from './heroLooks.ts';
 /** Play a single actual character move on the sprite only, not through the combat reducer. */
 export function selectBossEntranceAction(heroId: HeroId, moves: HeroDef["moves"], weapon: HeroWeapon): HeroAction | null {
   const buff = moves.find(move => !move.effects.some(effect => effect.kind === 'attack' || effect.kind === 'soar') &&
-    move.effects.some(effect => effect.kind === 'guard' || effect.kind === 'protect' ||
+    move.effects.some(effect => effect.kind === 'guard' || effect.kind === 'basaltLayer' || effect.kind === 'protect' ||
       effect.kind === 'wrath' || effect.kind === 'might' || effect.kind === 'cloak'));
   if (buff) return {
     style: 'support', swing: 'slash', isSignature: false, isTwoHanded: buff.isTwoHanded ?? false,

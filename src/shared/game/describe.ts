@@ -14,7 +14,7 @@ import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fiel
 import { disruptBonusOf } from './skills.ts';
 import { newTaxiarch, taxiarchMagicFactor, taxiarchMoves } from './mikhaelCampaign.ts';
 import { healingAmount } from './character.ts';
-import { preferredRow, targetRuleOf, usesHybridFormation } from './battlefield.ts';
+import { combatRowOf, preferredRow, targetRuleOf, usesHybridFormation } from './battlefield.ts';
 import { bonusUsesOf, isSpellpierceOn, volleyHitsOf } from './skills.ts';
 import { cardForCombat, getCard, hitsPerPlay, isKeywordOn, type CardId } from './cards.ts';
 import {
@@ -27,6 +27,7 @@ import {
   buffedAttackDamage,
   guardAmount,
   protectionCut,
+  tierCut,
   protectedAmount,
   dispellableBuffsOf,
   reapDamage,
@@ -42,6 +43,7 @@ import {
   ON_OFF_BUFFS,
   OUT_OF_RANGE_HIT_CHANCE,
   OUT_OF_RANGE_DAMAGE_FACTOR,
+  WEAKEN_DAMAGE_FACTOR,
   CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR,
   ALOFT_EVASION,
   ALOFT_HORIZON_LEVEL,
@@ -67,10 +69,12 @@ import {
 import { hasRunUses, usesOf } from './uses.ts';
 import {
   cardHitOn,
+  playerRangeFactor,
   createHeroUnit,
   heroAttackOf,
-  inertiaGuardGain,
+  inertiaGuardGain, settleTemporaryGuard,
   inertiaShatterDamage,
+  inertiaShatterBurn,
   heroAttackHitChance,
   hasLongRangePassive,
   isOutOfRangeShot,
@@ -205,6 +209,7 @@ export const untargetableDescription = (turns?: number): string => [
  */
 export const burnDescription = (tickDamage?: number, beforeEnemyAction = false): string => [
   'When applied: deals its stacks as damage.',
+  '**Guard** absorbs Burn damage first.',
   `${beforeEnemyAction ? 'Before its first action' : 'At the start of its turn'}: deals ${tickDamage ?? 'its stacks as'} damage, then halves (round down).`,
   'Ticks at turn end if it hasn\'t ticked yet.',
 ].join('\n');
@@ -216,7 +221,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   fracture: { label: 'Fracture', description: 'Curse. Reduces hits for one turn. An attack keeps at least one hit.' },
   guard: {
     label: 'Guard',
-    description: 'Blocks damage until your next turn.',
+    description: 'Blocks damage, including status and elemental damage, until your next turn.',
   },
   hex: {
     label: 'Hex',
@@ -352,13 +357,13 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   armor: {
     label: 'Armor',
     description:
-      'Reduces each Melee or Range hit taken. Lasts the fight.',
+      'Each point blocks 1 damage from **Melee** and **Range** hits.\nLoses 1 Armor after each hit. Restores next turn.',
   },
   move: { label: 'Extra Movement', description: 'Your next **Charge** or **Backstep** travels up to this many extra rows.' },
   pin: {
     label: 'Pin',
     description:
-      "Can't move for this many of its turns: no **Charge**, **Backstep**, **Pull**, **Push** or **Knockback**.",
+      "Can't move for this many of its turns: no **Charge**, **Backstep**, **Pull**, **Push** or **Knockback**. Additional **Pin** adds to the duration.",
   },
   strained: {
     label: 'Strained',
@@ -388,7 +393,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
-  heavyHitting: { label: 'Heavy Hitting', description: 'Adds **25%** of current **Guard** to attack damage. Guard expires after attacking.' },
+  adaptiveStoneskin: { label: 'Adaptive Stoneskin', description: 'Next turn, gain **Guard** equal to **50%** of HP lost this turn.' },
   heavy: { label: 'Heavy 1', description: 'Moves **1** fewer steps when displaced, pulled, or knocked back.' },
   heavy2: { label: 'Heavy 2', description: 'Moves **2** fewer steps when displaced, pulled, or knocked back.' },
   divineIntervention: {
@@ -854,7 +859,7 @@ export const ROW_INFO: Record<HeroRow, StatusInfo> = {
   horizon: {
     label: ROW_LABEL.horizon,
     description:
-      'The farthest row\nNew heroes march in from here\n**Range** deals **25% less damage** here (**Out of Range**)',
+      'The farthest row\nNew heroes march in from here\nYour **Range** attacks take no distance penalty here\nEnemy **Range** attacks from here deal **25% less damage** (**Out of Range**)',
   },
 };
 
@@ -886,7 +891,7 @@ export const preferredPositionLabel = (heroId: HeroId, region?: number): string 
 /** Current rules: distance reduces Range damage only. */
 export const OUT_OF_RANGE_INFO: StatusInfo = {
   label: 'Out of Range',
-  description: `**Range** attacks to or from **${rowLabel(OUT_OF_RANGE_ROW)}** deal **${rangePenalty(OUT_OF_RANGE_DAMAGE_FACTOR)}% less damage**.\n**Longshot** ignores this penalty.`,
+  description: `Enemy **Range** attacks from **${rowLabel(OUT_OF_RANGE_ROW)}** deal **${rangePenalty(OUT_OF_RANGE_DAMAGE_FACTOR)}% less damage**.\n**Longshot** ignores this penalty.`,
 };
 
 export const LEGACY_OUT_OF_RANGE_DESCRIPTION = `**Range** and **Magic** attacks to or from **Backline** have **${OUT_OF_RANGE_HIT_CHANCE * 100}%** base hit chance in this run.`;
@@ -1458,6 +1463,37 @@ export const describeCard = (
   return [...lines.filter(line => !isFooter(line)), keywordLine, ...lines.filter(isFooter)];
 };
 
+export type CardDamagePenalty = {
+  kind: 'range' | 'weaken' | 'enfeeble' | 'protection' | 'halo' | 'imbue' | 'other';
+  label: string;
+  percent: number;
+};
+
+/** Explain the modifiers already used by an aimed card preview; no combat changes. */
+export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant, target?: HeroUnit, imbues: readonly Imbue[] = []): CardDamagePenalty[] {
+  const card = cardForCombat(cardId, attacker?.legacyEnergyAccuracy);
+  const penalties: CardDamagePenalty[] = [];
+  const add = (kind: CardDamagePenalty['kind'], label: string, multiplier: number) => {
+    const percent = Math.round((1 - multiplier) * 100);
+    if (percent > 0) penalties.push({ kind, label, percent });
+  };
+  const trade = imbueDamageTrade(imbues);
+  if (trade) add('imbue', IMBUE_INFO.label, trade.damagePercent / 100);
+  if (!target || !card.effects.some(effect => effect.kind === 'damage' && effect.target === 'one')) return penalties;
+  const range = playerRangeFactor(target, card, attacker?.skillPicks, attacker?.legacyRangeRules);
+  add('range', (combatRowOf(target) === 'front' ? CLOSE_QUARTERS_INFO : OUT_OF_RANGE_INFO).label, range);
+  if (attacker?.statuses.weaken) add('weaken', STATUS_INFO.weaken.label, WEAKEN_DAMAGE_FACTOR);
+  if (attacker?.statuses.enfeeble) add('enfeeble', STATUS_INFO.enfeeble.label, 1 - tierCut(attacker.statuses.enfeeble));
+  add('halo', 'Halo of Sanctity', taxiarchMagicFactor(target, card.type));
+  const ignoresProtection = piercingCountOf(cardId, imbues) > 0 || cardHasKeyword(cardId, imbues, 'penetrate') ||
+    (attacker !== undefined && isSpellpierceOn(attacker, card.type));
+  const firstDamage = card.effects.findIndex(effect => effect.kind === 'damage');
+  const dispelsProtection = card.effects.slice(0, firstDamage).some(effect => effect.kind === 'dispel' &&
+    effect.amount >= dispellableBuffsOf(target, getHero(target.heroId).armor ?? 0).length);
+  if (!ignoresProtection && !dispelsProtection) add('protection', STATUS_INFO.protection.label, 1 - protectionCut(target.statuses.protection));
+  return penalties;
+}
+
 /** True when playing this card needs the player to pick a hero. */
 export const cardNeedsTarget = (cardId: CardId): boolean =>
   targetRuleOf(cardId) !== 'none';
@@ -1537,12 +1573,24 @@ const describeHeroEffect = (
   // ALL on the chip, like a card's "Damage ALL": it lands on every hero.
   const allTag = (who: 'self' | 'allies') => (who === 'allies' ? 'ALL ' : '');
   switch (effect.kind) {
+    case 'stoneSleep':
+      return { kind: 'guard', text: String(power), label:
+        'Gain ' + power + ' Guard (' + Math.round(effect.currentHpFraction * 100) + '% of Current HP).\nLasting ' + effect.pulses + ': repeats at the start of his next ' + (effect.pulses - 1) + ' turns.' };
+    case 'absorbPain':
+      return { kind: 'guard', text: String(power), label: 'Gain ' + power + ' Guard.\nGuard equals twice the HP lost this turn.' };
+    case 'basaltLayer':
+      return { kind: 'guard', text: String(power), label: 'Gain ' + power + ' Guard for 1 turn.\nGuard equals half his missing HP plus HP lost this turn.' };
+    case 'brace':
+      return { kind: 'buff', text: String(power), label: 'Brace ' + power };
     case 'inertiaGather': {
       const amount = inertiaGuardGain(unit);
-      return { kind: 'guard', text: String(amount), label: 'Guard' };
+      return { kind: 'guard', text: String(amount), label: 'Gain ' + amount + ' Guard (twice the most HP lost in one player turn).\nShatter next turn.' };
     }
-    case 'inertiaShatter':
-      return { kind: 'attack', text: String(inertiaShatterDamage(unit)), label: 'Shatter' };
+    case 'inertiaShatter': {
+      const damage = inertiaShatterDamage(unit);
+      const burn = inertiaShatterBurn(unit.guard, effect.burnPercent);
+      return { kind: 'magic', text: String(damage), label: 'Deal ' + damage + ' Fire damage (twice remaining Guard, halved per lane back).\nBurn ' + burn + ' (' + effect.burnPercent + '% of Guard spent).\nKnockback ' + effect.knockback + '\nSpend all Guard.' };
+    }
     case 'attack': {
       effect = { ...effect, hits: cursedHitCount(effect.hits, unit) };
       const { type, perHit, original } = heroAttackOf(unit, effect, debuffBonus, player?.legacyRangeRules);
@@ -1566,7 +1614,7 @@ const describeHeroEffect = (
         ...(hitChance < 1 && { hitChance }),
         ...(outOfRange && { rangePenalty: 'distance' as const }),
         ...(closeQuarters && { rangePenalty: 'close' as const }),
-        label: `${damageName} Damage ${text}${effect.longshot ? '\nLongshot: Ignores Out of Range.' : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}${spendsBolt(unit, effect) ? '\nReloads next turn.' : ''}`,
+        label: `${damageName} Damage ${text}${effect.guardMultiplier === undefined ? '' : '\n' + effect.guardMultiplier + '× his current Guard' + (effect.currentHpDamageFraction ? ' + ' + Math.round(effect.currentHpDamageFraction * 100) + '% of his current HP.' : '.')}${effect.longshot ? '\nLongshot: Ignores Out of Range.' : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}${spendsBolt(unit, effect) ? '\nReloads next turn.' : ''}`,
       }, { original, amount: perHit });
     }
     case 'hex': {
@@ -1674,9 +1722,9 @@ const describeHeroEffect = (
         label: 'Aloft: flies to Horizon ' + ALOFT_HORIZON_LEVEL + '. Pull lowers it.',
       };
     case 'advanceSelf':
-      return { kind: 'advance', text: String(effect.lines), label: 'Charges up to ' + effect.lines + ' lanes toward you before striking' };
+      return { kind: 'advance', text: String(effect.lines), label: effect.backlineOnly ? 'Charge ' + effect.lines + '\nBackline only.' : 'Charges up to ' + effect.lines + ' lanes toward you before striking' };
     case 'retreatSelf':
-      return { kind: 'retreatSelf', text: String(effect.lines), label: 'Backstep ' + effect.lines + ' after attacking. Stops at Midline.' };
+      return { kind: 'retreatSelf', text: String(effect.lines), label: effect.fullDistance ? 'Backstep ' + effect.lines : 'Backstep ' + effect.lines + ' after attacking. Stops at Midline.' };
     case 'pullPlayer':
       return { kind: 'pullPlayer', text: String(effect.lines), label: `Pulls you closer by ${effect.lines} line${effect.lines === 1 ? '' : 's'}` };
     case 'knockBack':
@@ -1801,12 +1849,13 @@ export const describeHeroIntent = (
     const intent: Intent = { kind: 'stun', text: String(unit.stunTurns), label: `Stun ${unit.stunTurns}. Skips its next turn.` };
     return { name: 'Stunned', moves: [{ name: 'Stunned', isSignature: false, intents: [intent] }], intents: [intent] };
   }
-  const planned = plannedHeroMoves(unit, heroes, fieldObjects);
+  const actor = settleTemporaryGuard(unit);
+  const planned = plannedHeroMoves(actor, heroes, fieldObjects);
   const moves =
     planned.length === 0
       ? [ADVANCE_MOVE]
       : planned.map(({ move, fieldTargetUid }) => fieldTargetUid === undefined
-        ? describeMove(unit, move, debuffBonus, player)
+        ? describeMove(actor, move, debuffBonus, player)
         : { name: move.name, isSignature: false, intents: move.effects.flatMap(effect => {
             if (effect.kind !== 'attack') return [];
             const amount = heroAttackOf(unit, effect, debuffBonus).perHit > 0 ? 1 : 0;

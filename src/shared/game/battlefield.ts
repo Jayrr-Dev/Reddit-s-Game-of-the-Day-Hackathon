@@ -1127,6 +1127,9 @@ export const targetRuleOf = (cardId: CardId): TargetRule => {
   // A front-row Melee target still takes the strike when Knockback is blocked.
   if (type === 'melee' && !reach && effects.some(isSingleTarget))
     return 'front';
+  // A ranged strike still has a legal target when its bonus Knockback cannot move it.
+  if (type === 'range' && effects.some(effect => effect.kind === 'damage' && effect.target === 'one') &&
+      effects.some(effect => effect.kind === 'push' && effect.target !== 'all')) return 'any';
   if (effects.some(effect => effect.kind === 'pull' && effect.target !== 'all')) return 'pullable';
   if (
     effects.some((effect) => effect.kind === 'push' && effect.target !== 'all')

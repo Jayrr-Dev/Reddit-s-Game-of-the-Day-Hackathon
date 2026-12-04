@@ -1,0 +1,62 @@
+.basalt-cage {
+  position: absolute;
+  z-index: 19;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.basalt-cage-pillar {
+  animation: basalt-cage-rise 430ms cubic-bezier(.15,.75,.28,1) both;
+}
+.basalt-cage-dust {
+  fill: #b09a91;
+  filter: blur(6px);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: basalt-cage-dust 600ms ease-out both;
+}
+@keyframes basalt-cage-rise {
+  from { transform: translateY(205px); opacity: 0; }
+  28% { opacity: 1; }
+  76% { transform: translateY(-6px); }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes basalt-cage-dust {
+  from { transform: scaleX(.42); opacity: 0; }
+  22% { opacity: .52; }
+  to { transform: scaleX(1.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .basalt-cage-pillar { animation: none; }
+  .basalt-cage-dust { display: none; }
+}
+
+.basalt-cage[data-phase="falling"] .basalt-cage-pillar {
+  animation-name: basalt-cage-collapse;
+  animation-duration: 520ms;
+  animation-timing-function: linear;
+}
+.basalt-cage[data-phase="falling"] .basalt-cage-dust {
+  animation-name: basalt-cage-collapse-dust;
+  animation-duration: 490ms;
+}
+@keyframes basalt-cage-collapse {
+  0% { transform: translate(0, 0); opacity: 1; }
+  8% { transform: translate(-4px, 1px) rotate(-1deg); }
+  16% { transform: translate(5px, 2px) rotate(1.5deg); }
+  24% { transform: translate(-3px, 4px) rotate(-2deg); }
+  35% { transform: translate(3px, 12px) rotate(2deg); opacity: 1; }
+  72% { opacity: .95; }
+  100% { transform: translate(-12px, 235px) rotate(-12deg); opacity: 0; }
+}
+@keyframes basalt-cage-collapse-dust {
+  from { transform: scaleX(.35); opacity: 0; }
+  30% { opacity: .60; }
+  to { transform: scaleX(1.55); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .basalt-cage[data-phase="falling"] .basalt-cage-pillar { animation: basalt-cage-still-fade 180ms ease-out both; }
+}
+@keyframes basalt-cage-still-fade { to { opacity: 0; } }

@@ -51,6 +51,8 @@ import { STACKING_BUFF_TURNS } from '../../../shared/game/rules';
 import { MOVEMENTS } from '../../../shared/game/movement';
 import {
   describeCard,
+  describeCardDamagePenalties,
+  type CardDamagePenalty,
   describeCardUse,
   ALOFT_TARGET_LABEL,
   BACKLINE_ALOFT_LABEL,
@@ -82,12 +84,14 @@ import {
   EDGE_LOOK,
   ELEMENT_LOOK,
   RARITY_GEM,
+  STATUS_LOOK,
   rarityNameColor,
 } from '../../content/visuals';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { cardTargetDetailLabel, cardTargetDetailTerm, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
 import { cardBadgesOf } from '../../content/cardBadges';
-import { Tooltip, TooltipKeyboardAccess } from '../ui/Tooltip';
+import { Tooltip, TooltipKeyboardAccess, type TooltipContent } from '../ui/Tooltip';
+import { RichText } from '../ui/RichText';
 import { CardBadges } from './CardBadges';
 import { DamageIcon, damageRuleOf } from '../ui/DamageIcon';
 import { CardRuleIcon } from '../ui/CardRuleIcon';
@@ -270,13 +274,14 @@ const FittedRuleText = ({ children, text, italic = false }: { children: ReactNod
  * same line without the villain's statuses; both come from the same
  * template, so the Nth number of each lines up for the comparison.
  */
-const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPerHitBleed }: {
+const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPerHitBleed, damagePenalties = [] }: {
   text: string;
   printed: string;
   useInfo?: StatusInfo | null;
   card?: ReturnType<typeof getCard>;
   stackedTurns?: number;
   legacyPerHitBleed?: boolean | undefined;
+  damagePenalties?: readonly CardDamagePenalty[];
 }) => {
   const condition = cardConditionOf(text);
   const ifPrefix = /^If\s+/i.test(text);
@@ -316,12 +321,31 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
   const ruleText = damage?.text ?? effectText;
   const isDamageBuff = ruleText.startsWith('Damage +');
   const printedEffect = printed.startsWith('& ') ? printed.slice(2) : printed;
-  const printedParts = (damageRuleOf(printedEffect, card)?.text ?? printedEffect).split(KEYWORD_PATTERN);
+  const printedRule = damageRuleOf(printedEffect, card)?.text ?? printedEffect;
+  const printedParts = printedRule.split(KEYWORD_PATTERN);
+  const liveDamage = Number(ruleText.match(/\bDamage(?: [A-Z]+)* (\d+)/)?.[1]);
+  const originalDamage = Number(printedRule.match(/\bDamage(?: [A-Z]+)* (\d+)/)?.[1]);
+  const penalties: readonly CardDamagePenalty[] = damage && !isDamageBuff && liveDamage < originalDamage
+    ? (damagePenalties.length ? damagePenalties : [{ kind: 'other', label: 'Reduced', percent: Math.round(100 * (1 - liveDamage / originalDamage)) }]) : [];
+  const damageInfo: TooltipContent | undefined = damage && penalties.length ? {
+    title: damage.title,
+    description: [damage.description, ...penalties.map(({ label, percent }) => label + ' -' + percent + '%')].join('\n'),
+    body: <>
+      <RichText text={damage.description} />
+      {penalties.map(({ kind, label, percent }) => (
+        <div key={kind} className="mt-0.5 flex items-center gap-1 text-hp">
+          <span aria-hidden="true">{'\u21b3'}</span>
+          <Glyph name={kind === 'range' ? 'bow' : kind === 'imbue' ? 'enchantRune' : kind === 'halo' ? 'shield' : STATUS_LOOK[kind === 'other' ? 'weaken' : kind].glyph} className="size-[1em] shrink-0" />
+          <strong>{label} -{percent}%</strong>
+        </div>
+      ))}
+    </>,
+  } : damage;
   const stackedInfo = describeStackedCardRule(ruleText, stackedTurns);
   const pushInfo = describePushRule(ruleText);
   const drawInfo = describeDrawRule(ruleText);
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
-    <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damage} waitTurns={card?.waitTurns}
+    <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damageInfo} showDamagePenalty={penalties.length > 0 && Number(part) === liveDamage && changeClass(part, printedParts[index]) === 'text-weakened'} waitTurns={card?.waitTurns}
       stackedInfo={stackedInfo}
       legacyPerHitBleed={legacyPerHitBleed}
       countedInfo={part === 'Push' ? pushInfo : part === 'Draw' ? drawInfo : undefined}
@@ -354,6 +378,7 @@ const MarkedPart = ({
   changeClassName,
   useInfo,
   damageInfo,
+  showDamagePenalty = false,
   waitTurns,
   stackedInfo,
   countedInfo,
@@ -362,7 +387,8 @@ const MarkedPart = ({
   part: string;
   changeClassName: string;
   useInfo: StatusInfo | null;
-  damageInfo?: { title: string; description: string } | undefined;
+  damageInfo?: TooltipContent | undefined;
+  showDamagePenalty?: boolean;
   waitTurns?: number | undefined;
   stackedInfo?: StatusInfo | undefined;
   countedInfo?: StatusInfo | undefined;
@@ -375,6 +401,7 @@ const MarkedPart = ({
     : part === 'Bleed' && legacyPerHitBleed ? { label: 'Bleed', description: 'Each landed **Melee** or **Range** hit adds one third of Bleed as damage (round up). Deal the total after the attack, then lose **1** stack.' }
     : countedInfo ? countedInfo
     : stackedInfo?.label.startsWith(part + ' ') ? stackedInfo : useInfo?.label === part ? useInfo : GLOSSARY[part];
+  if (showDamagePenalty && damageInfo) return <Tooltip content={damageInfo} isInline>{bold}</Tooltip>;
   if (!info) return bold;
   return (
     <Tooltip
@@ -691,6 +718,7 @@ export const CardView = ({
   const rules = cardRuleRows(cardTargetRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, boardBurn), cardDef), groupRulesOf(cardDef));
   const printedLines = printedRulesFor(cardRuleRows(cardTargetRows(describeCard(cardId, baseline), cardDef), groupRulesOf(cardDef)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
+  const damagePenalties = describeCardDamagePenalties(cardId, attacker, target, imbues);
   const look = SIZE_LOOK[size];
   const glow = glowOf(typeLook.glowVar, isImbueTarget);
   const Surface = isPreview ? 'div' : 'button';
@@ -743,6 +771,7 @@ export const CardView = ({
               text={line}
               printed={printedLines[index] ?? line}
               useInfo={useInfo}
+              damagePenalties={damagePenalties}
               card={cardDef}
               legacyPerHitBleed={attacker?.legacyPerHitBleed}
               stackedTurns={(protection?.turns ?? STACKING_BUFF_TURNS) + stackedBuffTurnsOf(attacker?.skillPicks)}

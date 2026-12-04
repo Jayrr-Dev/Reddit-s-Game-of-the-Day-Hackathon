@@ -491,7 +491,19 @@ function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {
   };
 }
 
+/** One-turn Guard is spent before the unit's other Guard. */
+function spendTemporaryGuard<T extends Combatant>(target: T, spent: number): T {
+  if (spent <= 0 || !(target.basaltLayerGuard || target.adaptiveStoneskinGuard)) return target;
+  const stoneskin = target.adaptiveStoneskinGuard ?? 0;
+  return {
+    ...target,
+    adaptiveStoneskinGuard: Math.max(0, stoneskin - spent) || undefined,
+    basaltLayerGuard: Math.max(0, (target.basaltLayerGuard ?? 0) - Math.max(0, spent - stoneskin)) || undefined,
+  };
+}
+
 function settleHpDamage<T extends Combatant>(before: T, after: T, payment = false): T {
+  after = spendTemporaryGuard(after, before.guard - after.guard);
   const brokeInertia = !payment && 'inertiaReady' in before && before.inertiaReady &&
     before.guard > 0 && after.guard === 0 && after.hp > 0;
   const resolved = interveneAtHealthGate(before, brokeInertia ? { ...after, stunTurns: 1 } : after);
@@ -515,10 +527,25 @@ export const takeDamage = <T extends Combatant>(
   });
 };
 
+/** Status damage uses Guard but does not trigger another on-hit effect. */
+const takeAfflictionDamage = <T extends Combatant>(target: T, amount: number): T => {
+  const absorbed = Math.min(target.guard, amount);
+  const hurt = takeDamage(target, amount);
+  return absorbed > 0 ? { ...hurt, afflictionGuardSoaked: (target.afflictionGuardSoaked ?? 0) + absorbed } : hurt;
+};
+
+export const armorOf = (target: Combatant): number => Math.max(0, target.statuses.armor - (target.armorWear ?? 0));
+
+export const refreshArmor = <T extends Combatant>(target: T): T => {
+  if (!target.armorWear) return target;
+  const { armorWear: _wear, ...rest } = target;
+  return rest as T;
+};
+
 /** A hit after Armor: a physical one is Armor lower, never below 0. */
 const armoredAmount = (target: Combatant, amount: number, type: CardType) =>
   PHYSICAL_TYPES.has(type)
-    ? Math.max(0, amount - target.statuses.armor)
+    ? Math.max(0, amount - armorOf(target))
     : amount;
 
 /** A shot at it missed (Out of Range): counted so the view pops "Miss". */
@@ -558,19 +585,23 @@ export const takeHit = <T extends Combatant>(
   // INVINCIBLE: a stack turns this hit to 0, then goes (even past Piercing).
   if (amount > 0 && target.statuses.invincible > 0)
     return spendInvincible(target);
+  // A landed hit wears Armor after using the pre-hit value for mitigation.
+  const worn = amount > 0 && target.hp > 0 && armorOf(target) > 0
+    ? { ...target, armorWear: (target.armorWear ?? 0) + 1 }
+    : target;
   // PIERCING: past Protection, Armor and Guard, straight to HP.
-  if (bypass) return landed(loseHp(target, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount));
+  if (bypass) return landed(loseHp(worn, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount));
   const afterProtection = protectedAmount(target, amount);
   const reduced = armoredAmount(target, afterProtection, type);
   // ARMOR SOAK: counted so the view can show the armor icon on the hit.
   const soaked = afterProtection - reduced;
   const armored = soaked > 0
-    ? { ...target, armorSoaked: (target.armorSoaked ?? 0) + soaked }
-    : target;
+    ? { ...worn, armorSoaked: (target.armorSoaked ?? 0) + soaked }
+    : worn;
   if (weapon === 'gun') return landed(loseHp(armored, reduced));
   if (weapon === 'blunt') {
     const absorbed = Math.min(armored.guard, Math.ceil(reduced * 1.5));
-    return landed(loseHp({ ...armored, guard: armored.guard - absorbed }, Math.max(0, reduced - Math.ceil(absorbed / 1.5))));
+    return landed(loseHp({ ...spendTemporaryGuard(armored, absorbed), guard: armored.guard - absorbed }, Math.max(0, reduced - Math.ceil(absorbed / 1.5))));
   }
   return landed(takeDamage(armored, reduced));
 };
@@ -598,16 +629,16 @@ export const bleedOnAttack = <T extends Combatant>(
   if (priorBleed <= 0 || bleed <= 0 || landedHits <= 0) return target;
   const bite = bleedBonusDamage(target, priorBleed, source) *
     (target.legacyPerHitBleed || source?.legacyPerHitBleed ? landedHits : 1);
-  const bled = loseHp(target, bite);
+  const bled = takeAfflictionDamage(target, bite);
   return {
     ...bled,
-    bleedTaken: (target.bleedTaken ?? 0) + bite,
+    bleedTaken: (target.bleedTaken ?? 0) + bled.damageTaken - target.damageTaken,
     statuses: { ...bled.statuses, bleed: bleed - 1 },
   };
 };
 
 /**
- * Shock goes off: SHOCK_BURST_FACTOR times its stacks (past Guard),
+ * Shock goes off: SHOCK_BURST_FACTOR times its stacks, absorbed by Guard first,
  * then its stacks halve (rounding down). Smite can still force a burst.
  */
 export const burstShock = <T extends Combatant>(
@@ -621,14 +652,14 @@ export const burstShock = <T extends Combatant>(
     shock * SHOCK_BURST_FACTOR,
     source
   );
-  const cleared = {
-    ...target,
+  const hit = takeAfflictionDamage(target, damage);
+  return {
+    ...hit,
     shockHits: 0,
     shockBursts: (target.shockBursts ?? 0) + 1,
-    shockDamageTaken: (target.shockDamageTaken ?? 0) + damage,
-    statuses: { ...target.statuses, shock: Math.floor(shock / 2) },
+    shockDamageTaken: (target.shockDamageTaken ?? 0) + hit.damageTaken - target.damageTaken,
+    statuses: { ...hit.statuses, shock: Math.floor(shock / 2) },
   };
-  return loseHp(cleared, damage);
 };
 
 /** An application and a landed damage hit each count once, regardless of the amount. */
@@ -721,7 +752,7 @@ export function protectedAmount(target: Combatant, amount: number, ignoresProtec
   return Math.round(vulnerableDamage);
 }
 
-/** Afflictions benefit from source Malevolence and target Protection but still bypass Armor and Guard. */
+/** Scale affliction damage before the caller applies its status-specific defense rules. */
 export const incomingAfflictionDamage = (
   target: Combatant,
   amount: number,
@@ -903,6 +934,7 @@ export const cleanseOne = <T extends Combatant>(
     ...target,
     statuses: { ...target.statuses, [removed]: 0 },
     ...(removed === 'shock' ? { shockHits: 0 } : {}),
+    ...(removed === 'pin' && target.basaltCageTurns ? { basaltCageTurns: undefined } : {}),
     ...(removed === 'fatigue' ? { fatigueDrawLoss: 0 } : {}),
   };
   return [cleansed, next];
@@ -938,6 +970,7 @@ const clearSpentStatus = <T extends Combatant>(
   ...(!value && id === 'empower' ? { empowerTurns: 0 } : {}),
   ...(!value && id === 'enfeeble' ? { enfeebleTurns: 0 } : {}),
   ...(!value && id === 'shock' ? { shockHits: 0 } : {}),
+  ...(!value && id === 'pin' && unit.basaltCageTurns ? { basaltCageTurns: undefined } : {}),
   ...(!value && id === 'thorns' && unit.bleedingThorns ? { bleedingThorns: false } : {}),
   ...(id === 'retaliate' ? { retaliateModifiers: trimRetaliateModifiers(unit, value) } : {}),
 });
@@ -995,7 +1028,7 @@ export const dispelBuffs = <T extends Combatant>(
   return [unit, next, removed];
 };
 
-/** Loses HP directly, ignoring guard (hex, poison and burn). */
+/** Loses HP directly, ignoring Guard (for example, Piercing and HP costs). */
 export const loseHp = <T extends Combatant>(target: T, amount: number, payment = false): T => settleHpDamage(target, {
   ...target,
   hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - amount),
@@ -1071,7 +1104,7 @@ export const addStatus = <T extends Combatant>(
         ? Math.min(TIERED_MAX_TIER, (target.statuses[status] ?? 0) + amount)
         : status === 'reflex' && amount > 0
           ? 1
-          : status === 'malaise' || status === 'hitLimit' || status === 'cloak' || status === 'pin' || status === 'scramble'
+          : status === 'malaise' || status === 'hitLimit' || status === 'cloak' || status === 'scramble'
             ? Math.max(target.statuses[status] ?? 0, amount)
             : (target.statuses[status] ?? 0) + amount,
   },
@@ -1085,7 +1118,7 @@ export const addStatus = <T extends Combatant>(
  */
 export const expireGuard = <T extends Combatant>(target: T): T => {
   const { brace } = target.statuses;
-  if (brace <= 0 || target.guard <= 0) return { ...target, guard: 0 };
+  if (brace <= 0 || target.guard <= 0) return { ...spendTemporaryGuard(target, target.guard), guard: 0 };
   return { ...target, statuses: { ...target.statuses, brace: brace - 1 } };
 };
 
@@ -1107,10 +1140,10 @@ export const hexBurstDamage = (target: Combatant, hex: number, source?: Combatan
 export const hexBurst = <T extends Combatant>(target: T, source?: Combatant): T => {
   const hex = target.statuses.hex;
   if (target.hp <= 0 || hex <= 0) return target;
-  const loss = hexBurstDamage(target, hex, source);
+  const hit = takeAfflictionDamage(target, hexBurstDamage(target, hex, source));
   return {
-    ...loseHp(target, loss),
-    hexDamageTaken: (target.hexDamageTaken ?? 0) + loss,
+    ...hit,
+    hexDamageTaken: (target.hexDamageTaken ?? 0) + hit.damageTaken - target.damageTaken,
   };
 };
 
@@ -1129,8 +1162,9 @@ export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant,
   if (target.hp <= 0 || frost <= 0 || knockback <= 0) return target;
   // Shatter uses its own stack damage, not the damage-received multiplier.
   const damage = frostShatterDamage(frost, source, bonusPercent, knockback);
-  return { ...loseHp(target, damage), frostShatterDamageTaken: (target.frostShatterDamageTaken ?? 0) + damage,
-    statuses: { ...target.statuses, frost: 0 } };
+  const hit = takeAfflictionDamage(target, damage);
+  return { ...hit, frostShatterDamageTaken: (target.frostShatterDamageTaken ?? 0) + hit.damageTaken - target.damageTaken,
+    statuses: { ...hit.statuses, frost: 0 } };
 }
 
 /** A first cast only primes Hex; applying more bursts at the new total. */
@@ -1148,10 +1182,11 @@ export const applyHex = <T extends Combatant>(target: T, amount: number, source?
 export const afterActionLeft = (stacks: number): number =>
   Math.ceil(stacks / AFTER_ACTION_DIVISOR - 0.5);
 
-/** Apply Burn damage without counting it as a direct hit. */
+/** Guard absorbs Burn without treating it as a direct hit. */
 export const hurtByBurn = <T extends Combatant>(target: T, amount: number, source?: Combatant): T => {
-  const loss = Math.min(target.hp, incomingAfflictionDamage(target, amount, source, 0, 'burn'));
-  return { ...loseHp(target, loss), burnDamageTaken: (target.burnDamageTaken ?? 0) + loss };
+  const damage = Math.min(target.hp + target.guard, incomingAfflictionDamage(target, amount, source, 0, 'burn'));
+  const loss = Math.max(0, damage - target.guard);
+  return { ...takeAfflictionDamage(target, damage), burnDamageTaken: (target.burnDamageTaken ?? 0) + loss };
 };
 
 /** Burn available to Wraith's Flamelance from enemies still on the board. */
@@ -1231,11 +1266,11 @@ export const poisonTick = <T extends Combatant>(
 ): T => {
   const { poison } = target.statuses;
   if (poison <= 0 || target.hp <= 0) return target;
-  const loss = Math.min(target.hp, incomingAfflictionDamage(target, poison, source, 0, 'poison'));
-  const poisoned = loseHp(target, loss);
+  const damage = Math.min(target.hp + target.guard, incomingAfflictionDamage(target, poison, source, 0, 'poison'));
+  const poisoned = takeAfflictionDamage(target, damage);
   return {
     ...poisoned,
-    poisonDamageTaken: (target.poisonDamageTaken ?? 0) + loss,
+    poisonDamageTaken: (target.poisonDamageTaken ?? 0) + poisoned.damageTaken - target.damageTaken,
     statuses: { ...poisoned.statuses, poison: poisonAfterTick(poison) },
   };
 };
@@ -1249,6 +1284,7 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
   const { weaken, vex } = target.statuses;
   return {
     ...target,
+    ...(target.basaltCageTurns && { basaltCageTurns: target.basaltCageTurns > 1 ? target.basaltCageTurns - 1 : undefined }),
     ...(target.stackedMomentum && { stackedMomentum: undefined }),
     statuses: {
       ...target.statuses,

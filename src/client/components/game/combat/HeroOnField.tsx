@@ -7,6 +7,7 @@
 // card at it when that is a legal target).
 // ===================================================================
 
+import { SlothBowlingRoll } from './SlothBowlingRoll';
 import './secret-retreat.css';
 import { CervielSecondPhase } from './CervielSecondPhase';
 import { memo, useLayoutEffect, useState, type CSSProperties } from 'react';
@@ -604,6 +605,11 @@ export const HeroOnField = memo(function HeroOnField({
   const size = drawSizeOf(unit);
   // The glow only marks a choice: with one hero left there is nothing to pick between.
   const isOutlined = isFocused && field.length > 1;
+  const slothShatterWindup = unit.heroId === 'sloth' && action?.moveName === 'Adamantium Inertia: Shatter' && action.isCharging;
+  const slothInertiaCharging = unit.heroId === 'sloth' && !unit.stunTurns &&
+    (action?.moveName !== 'Adamantium Inertia: Shatter' || slothShatterWindup) &&
+    (unit.inertiaReady || action?.moveName === 'Adamantium Inertia');
+  const bowlingRoll = unit.heroId === 'sloth' ? action?.bowlingRollBeat : undefined;
   const bodyStyle = bodyStyleOf(unit, size);
   const isMikhael = unit.heroId === 'archangelMikhael';
   const slot = boxStyle(unit, formation);
@@ -655,11 +661,6 @@ export const HeroOnField = memo(function HeroOnField({
         {!isMikhael && (
           <GroundShadow unit={unit} restStyle={bodyStyle} marchDelayMs={formationDelay ?? arrivalDelay} timedMarch={formationDelay !== undefined} />
         )}
-        {unit.heroId === 'sloth' && !unit.stunTurns && (unit.inertiaReady || action?.moveName === 'Adamantium Inertia') && (
-          <div aria-hidden="true" className="sloth-inertia-ground" data-sloth-inertia-circle="">
-            <MagicCircle complexity="large" seed={307} color="#65bfff" placement="ground" spinSpeed={0.7} />
-          </div>
-        )}
         {/* ENTERS ONCE, WHEN THE HERO FIRST APPEARS: A WAVE MARCHES IN, A
             BOSS DESCENDS OR RISES (its entrance, see BossEntrance) */}
         <div
@@ -670,14 +671,21 @@ export const HeroOnField = memo(function HeroOnField({
         >
           {entrance && <BossLanding effect={entrance.effect} />}
           <div
-            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) && action.skyChargeBeat === undefined && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
+            className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${action && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) && action.skyChargeBeat === undefined && !bowlingRoll && !(unit.heroId === 'shieldmaiden' && action.style === 'melee') && !(unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? bodyActionClass(action) : ''}`}
             style={bodyStyle}
           >
             <div
               className="hero-flight relative h-full w-full"
               {...{ [HERO_ANCHOR_ATTR]: true }}
             >
-              <div className="hero-step-gait h-full w-full">
+              {slothInertiaCharging && (
+                <div className="sloth-inertia-backdrop" aria-hidden="true">
+                  <div className="sloth-inertia-ground" data-sloth-inertia-circle="">
+                    <MagicCircle complexity="large" seed={307} color="#ff382f" placement="ground" spinSpeed={0.7} />
+                  </div>
+                </div>
+              )}
+              <div className="hero-step-gait relative h-full w-full">
                 {/* IDLE SWAY: figure and pick mark rock together */}
                 <div
                   className={`relative h-full w-full origin-bottom ${unit.heroId === 'archangelMikhael' && unit.phase !== 2 ? '' : 'animate-hero-sway'}`}
@@ -703,8 +711,12 @@ export const HeroOnField = memo(function HeroOnField({
                       <FrostTintFilter uid={unit.uid} stacks={unit.statuses.frost} />
                       <div
                         className={`h-full w-full origin-bottom ${unit.heroId === 'ivoryWerewolf' ? 'scale-200 pointer-events-none' : ''}`}
+                        data-sloth-inertia-heat={slothInertiaCharging ? '' : undefined}
+                        data-sloth-shatter-windup={slothShatterWindup ? '' : undefined}
                         style={frostTintStyleOf(unit.uid, unit.statuses.frost)}
                       >
+                        {bowlingRoll && <SlothBowlingRoll phase={bowlingRoll} />}
+                        <div className="h-full w-full" data-sloth-roll-idle={bowlingRoll}>
                         {secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
                           heroId={unit.heroId}
                           size={size}
@@ -714,6 +726,7 @@ export const HeroOnField = memo(function HeroOnField({
                           directHitId={lastHitId}
                           mood={mood}
                         />}
+                        </div>
                       </div>
                     </div>
                     </div>
@@ -721,6 +734,7 @@ export const HeroOnField = memo(function HeroOnField({
                   <HeroAfflictions unit={unit} size={size} secondPhase={secondPhase} burnHitId={burnHitId} compactBurn={compactBurn} />
                   <HexAura hex={unit.statuses.hex} />
                   <FrostAura frost={unit.statuses.frost} />
+                  {slothInertiaCharging && <ShockAura stacks={18} tone="red" />}
                   {unit.statuses.scramble > 0 && <ScrambleScribble />}
                   {pickMarker && <PickMark marker={pickMarker} />}
                   {unit.joinedMidFight && <ArrivalLight />}

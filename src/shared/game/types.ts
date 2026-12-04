@@ -114,13 +114,19 @@ export type Statuses = Record<StatusId, number>;
  * anchored   resists forced movement (the Ballista)
  * longRange  its shots ignore Out of Range (see OUT_OF_RANGE_HIT_CHANCE)
  */
-export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention' | 'heavy' | 'heavy2' | 'heavyHitting';
+export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type RetaliateAffliction = 'burn' | 'bleed';
 export type RetaliateModifier = { affliction?: RetaliateAffliction; amount: number; turnsLeft?: number; untilNextTurn?: true; duration?: Exclude<Duration, 'battle'> };
 
 export type Combatant = {
+  /** Unspent Guard granted by Sloth’s one-turn Basalt Layer. */
+  basaltLayerGuard?: number | undefined;
+  /** Unspent Adaptive Stoneskin Guard, reserved for the next player turn. */
+  adaptiveStoneskinGuard?: number | undefined;
+  /** Remaining turns of Sloth’s Basalt Cage visual, separate from other sources of Pin. */
+  basaltCageTurns?: number | undefined;
   /** Honor pre-v4 combat skills when replaying issued campaign or ranked logs. */
   legacyCombatSkills?: true;
   /** Previously issued Story runs keep Arcane Focus's original Magic accuracy. */
@@ -208,6 +214,8 @@ export type Combatant = {
   missedShots?: number;
   /** Damage Armor has soaked in the fight, for the hit number's armor icon. */
   armorSoaked?: number;
+  /** Armor points worn down by hits this round. */
+  armorWear?: number;
   /** Hits and afflictions dodged (Instinct), for the "Dodge" pop. */
   dodgedHits?: number;
   /** HP Bleed has cost in the fight, for the bleed number on a hit. */
@@ -230,6 +238,8 @@ export type Combatant = {
    */
   shockBursts?: number;
   shockDamageTaken?: number;
+  /** Guard spent absorbing status damage, not part of the triggering hit. */
+  afflictionGuardSoaked?: number;
   /** Cleanse casts received this fight, including casts with nothing to clear. */
   cleanseCasts?: number;
   /** Dispel casts received this fight, including casts that found no buff. */
@@ -304,7 +314,7 @@ export type BaseCardEffect =
   | { kind: 'charge'; rows?: number }
   | { kind: 'backStep'; rows?: number }
   | { kind: 'momentum'; doubleDamage?: true }
-  /** Armor N: each physical (Melee, Range) hit on you is N lower. */
+  /** Armor N reduces physical hits and loses 1 per hit until the next round. */
   | { kind: 'armor'; amount: number }
   /** Hide the player from direct targeting until this duration or their next attack. */
   | { kind: 'cloak'; amount: number; untilNextAction?: true }
@@ -574,6 +584,9 @@ export type HeroEffect =
       element?: MagicElement;
       /** Special rules of the attack's equipped weapon. */
       weapon?: HeroWeapon;
+      /** Uses current Guard instead of base damage. */
+      guardMultiplier?: number;
+      currentHpDamageFraction?: number;
       /** Farthest lane this attack reaches, including the front lane. */
       maxRange?: 1 | 2 | 3;
       /**
@@ -592,9 +605,13 @@ export type HeroEffect =
   /** Locks the villain's Buff cards for this many turns. */
   | { kind: 'malaise'; amount: number }
   /** Pin N on the villain: no Charge, Back Step or forced movement for N turns. */
-  | { kind: 'pin'; amount: number }
+  | { kind: 'pin'; amount: number; basaltCage?: true }
+  | { kind: 'basaltLayer' }
+  | { kind: 'absorbPain' }
+  | { kind: 'stoneSleep'; currentHpFraction: number; pulses: number }
+  | { kind: 'brace'; amount: number }
   | { kind: 'inertiaGather' }
-  | { kind: 'inertiaShatter' }
+  | { kind: 'inertiaShatter'; burnPercent: number; knockback: number }
   /** Scramble N on the villain: a random playable card auto-plays at its turn start, for N turns. */
   | { kind: 'scramble'; amount: number }
   /**
@@ -640,8 +657,9 @@ export type HeroEffect =
    * Knocks the villain back `lines` lines: every hero ends up that much
    * farther, as with a Back Step (and nobody walks in that turn).
    */
-  | { kind: 'knockBack' | 'pullPlayer' | 'retreatSelf'; lines: number }
-  | { kind: 'advanceSelf'; lines: number; mountedCharge?: true }
+  | { kind: 'knockBack' | 'pullPlayer'; lines: number }
+  | { kind: 'retreatSelf'; lines: number; fullDistance?: true }
+  | { kind: 'advanceSelf'; lines: number; mountedCharge?: true; backlineOnly?: true }
   /** Sets off the villain's Shock now, however many hits it has taken. */
   | { kind: 'detonate' };
 
@@ -653,6 +671,7 @@ export type HeroEffect =
 export type SummonId = 'angelArcher';
 
 export type HeroMove = {
+  bowlingCombo?: 'setup' | 'followUp';
   element?: MagicElement;
   name: string;
   effects: readonly HeroEffect[];
@@ -727,9 +746,15 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  stoneSleep?: { remaining: number } & (
+    { currentHpFraction: number; maxHpFraction?: never } |
+    { currentHpFraction?: never; maxHpFraction: number }); // Legacy active effects in saved battles.
+  bowlingReady?: true;
   inertiaReady?: true;
   inertiaDamageStart?: number;
   inertiaDamageLocked?: number;
+  /** Brace already protected Sloth’s Guard at this enemy turn’s opening. */
+  bracedTemporaryGuard?: true;
   inertiaDamageRecord?: number;
   /** Enemy turns skipped by Stun. */
   stunTurns?: number;

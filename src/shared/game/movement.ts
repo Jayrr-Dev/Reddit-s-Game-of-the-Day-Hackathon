@@ -94,15 +94,14 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
     grants: { status: 'momentum', amount: 1 },
   },
   /**
-   * Fall back while anyone stands on Frontline and someone has room behind:
-   * every hero drops BACK_STEP_ROWS row where it can. A boss reaching
-   * back still shows it, locked (see movementBlockReason).
+   * Fall back one row wherever there is room, including from Midline.
+   * A deep boss on the Frontline can still show a locked Backstep.
    */
   backStep: {
     baseCost: BACK_STEP_COST,
     fitsFormation: (heroes) =>
-      (heroes.some(unit => !isAloft(unit) && unit.row === 'front') &&
-        (heroes.some(unit => !isAloft(unit) && isDeep(unit)) || hasRoomToFallBack(heroes))) ||
+      hasRoomToFallBack(heroes) ||
+      heroes.some(unit => !isAloft(unit) && unit.row === 'front' && isDeep(unit)) ||
       heroes.some(unit => canApproachMikhael(unit) && aloftApproachOf(unit) > 0),
     reshape: (heroes, extraRows = 0) =>
       withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows, undefined, true), -(BACK_STEP_ROWS + extraRows)),
@@ -177,6 +176,11 @@ export const offeredMovement = (state: CombatState): MovementId | null =>
   state.heroes.some(unit => unit.taxiarch) && taxiarchPlayerLine(state) < 2
     ? 'backStep'
     : MOVEMENT_IDS.find((move) => isFormationFor(state, move)) ?? null;
+
+export const offeredMovements = (state: CombatState): MovementId[] => {
+  const primary = offeredMovement(state);
+  return primary ? [primary, ...MOVEMENT_IDS.filter(move => move !== primary && isFormationFor(state, move))] : [];
+};
 
 /**
  * Why an offered move can't be made at all (cost aside), or null. A

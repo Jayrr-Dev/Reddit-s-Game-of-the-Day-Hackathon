@@ -32,7 +32,10 @@ void test('The six enemy Sins each have a solo boss fight; none enters random ho
 
     if (option.id === 'greed') assert.equal(opener.state.heroes[0]?.guard, 14);
     if (option.id === 'envy') assert.equal(opener.state.player.statuses.poison, 3);
-    if (option.id === 'sloth') assert.equal(opener.state.heroes[0]?.guard, 20);
+    if (option.id === 'sloth') {
+      assert.equal(opener.state.heroes[0]?.guard, 0);
+      assert.equal(opener.state.heroes[0]?.statuses.brace, 3);
+    }
     if (option.id === 'pride') assert.equal(opener.state.heroes[0]?.statuses.wrath, 3);
     if (option.id === 'lust') assert.equal(opener.state.player.statuses.bleed, 3);
     if (option.id === 'gluttony') assert.equal(opener.move?.effects.find(effect => effect.kind === 'attack')?.hits, 2);

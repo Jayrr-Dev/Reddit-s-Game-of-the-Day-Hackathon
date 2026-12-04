@@ -458,13 +458,17 @@ const BASE_HEROES = {
   ]),
 
   sloth: armored(hero('Sloth', 'boss', 245, 25, 2, FRONT, [
-    move('Basalt Layer', guard(20)),
-    move('Basalt Cage', { kind: 'pin', amount: 3 }),
-    move('Heavy Drag', strike(12), weaken(1)),
-    move('Stone Sleep', guard(12), protect('self')),
+    move('Basalt Layer', { kind: 'basaltLayer' }, { kind: 'brace', amount: 3 }),
+    move('Basalt Cage', { kind: 'pin', amount: 3, basaltCage: true }),
+    move('Heavy Drag', { kind: 'pullPlayer', lines: 1 }, { ...strike(12), weapon: 'blunt' }),
+    move('Stone Sleep', { kind: 'stoneSleep', currentHpFraction: 0.1, pulses: 3 }),
+    { ...move('Pin Set', { kind: 'pin', amount: 1, basaltCage: true }, { kind: 'retreatSelf', lines: 2, fullDistance: true }), bowlingCombo: 'setup' },
+    { ...move('Bowling Strike', { kind: 'advanceSelf', lines: 2, backlineOnly: true },
+      { ...strike(0), weapon: 'blunt', guardMultiplier: 2, currentHpDamageFraction: 0.15 }), bowlingCombo: 'followUp' },
     signature(move('Adamantium Inertia', { kind: 'inertiaGather' })),
-    move('Adamantium Inertia: Shatter', { kind: 'inertiaShatter' }),
-  ], ['heavyHitting']), 5),
+    { ...move('Adamantium Inertia: Shatter', { kind: 'inertiaShatter', burnPercent: 10, knockback: 2 }), element: 'fire' },
+    move('Absorb Pain', { kind: 'absorbPain' }, { kind: 'brace', amount: 2 }),
+  ], ['adaptiveStoneskin']), 5),
 
   pride: hero('Pride', 'boss', 225, 310, 8, FRONT, [
     move('Royal Challenge', wrath(3)),
@@ -712,7 +716,7 @@ const HEAVY_KNIGHTS = new Set<HeroId>(['paladin', 'templar', 'hornedSentinel', '
 /** A hero exactly as the catalog defines it, ignoring admin overrides. */
 export const getCatalogHero = (id: HeroId): HeroDef => {
   const base: HeroDef = HEROES[id];
-  const weight = id === 'sloth' ? 'heavy2' : HEAVY_KNIGHTS.has(id) ? 'heavy' : undefined;
+  const weight = id === 'sloth' || id === 'mammothRider' ? 'heavy2' : HEAVY_KNIGHTS.has(id) ? 'heavy' : undefined;
   const hero: HeroDef = weight ? { ...base, passives: [...(base.passives ?? []), weight] } : base;
   return hero.archetype !== undefined ? hero : { ...hero, archetype: heroArchetypeOf(id), weapon: heroWeaponOf(id) };
 };

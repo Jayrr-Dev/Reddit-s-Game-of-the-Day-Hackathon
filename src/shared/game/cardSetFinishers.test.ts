@@ -1144,7 +1144,8 @@ void test('Fireball applies Burn 8 to the selected grounded row, not a column or
   const after = playCard(hand, 0, uid);
   assert.equal(after.energy, 0);
   assert.equal(after.player.hp, hand.player.hp);
-  assert.deepEqual(after.heroes.map(enemy => enemy.hp), [92, 92, 100, 100]);
+  assert.deepEqual(after.heroes.map(enemy => enemy.hp), [92, 95, 100, 100]);
+  assert.equal(after.heroes[1]?.guard, 0);
   assert.deepEqual(after.heroes.map(enemy => enemy.statuses.burn), [8, 8, 0, 0]);
 });
 

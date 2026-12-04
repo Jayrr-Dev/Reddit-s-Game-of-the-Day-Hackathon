@@ -120,6 +120,14 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
     case 'shock':
     case 'weaken':
       return afflictionValue(config, { status: effect.kind, amount: effect.amount });
+    case 'brace':
+      return .15 * villainTurn * effect.amount;
+    case 'absorbPain':
+      return villainTurn;
+    case 'stoneSleep':
+      return Math.min(def.maxHp * effect.currentHpFraction, villainTurn) * effect.pulses;
+    case 'basaltLayer':
+      return Math.min(def.maxHp * .25, villainTurn); // Estimate at half health.
     case 'inertiaGather':
       return villainTurn; // Approximate how much of the generated Guard can absorb the counter-turn.
     case 'inertiaShatter':

@@ -20,6 +20,7 @@ import mikhaelRaptureBeamUrl from '../assets/audio/mikhael-rapture-laser-user.og
 import mikhaelRaptureShockwaveUrl from '../assets/audio/mikhael-rapture-shockwave-user.ogg';
 import tempestSkyBreakerUrl from '../assets/audio/tempest-sky-breaker.ogg';
 import tempestRoarUrl from '../assets/audio/tempest-roar.ogg';
+import slothStoneRumbleUrl from '../assets/audio/sloth-charge-stone.ogg';
 import griffonDiveWhooshUrl from '../assets/audio/griffon-dive-whoosh-user.ogg';
 import playerDeathUrl from '../assets/audio/player-death-user.ogg';
 import deathScreenUrl from '../assets/audio/death-screen-user.ogg';
@@ -322,6 +323,54 @@ export function playHeavenGateCue(moment: 'launch' | 'impact', index: number, ap
   const cue = moment === 'launch' ? 'gateLaunch' : apostles ? 'mikhaelSpearImpact' : 'gateImpact';
   return playSound(cue, rate,
     moment === 'launch' ? (accent ? .82 : .66) : (accent ? .96 : .79));
+}
+
+/** Play the grumble once, then keep a separate stone ambience under the charge. */
+export function playSlothChargeAmbience() {
+  const grumble = new Audio(tempestRoarUrl);
+  const rumble = new Audio(slothStoneRumbleUrl);
+  grumble.playbackRate = .36; // One octave below the previous charge cue.
+  rumble.playbackRate = .66;
+  rumble.loop = true;
+  grumble.preservesPitch = false;
+  rumble.preservesPitch = false;
+  let rumbleStarted = false;
+  let introDone = false;
+  const sync = () => {
+    const volume = (getVolume('sfx') / 100) ** 2;
+    grumble.volume = .55 * volume;
+    rumble.volume = .70 * volume;
+    const audible = !document.hidden && volume > 0;
+    for (const [sound, active] of [[grumble, !introDone], [rumble, rumbleStarted]] as const) {
+      if (!audible || !active) sound.pause();
+      else if (sound.paused) void sound.play().catch(() => {});
+    }
+  };
+  // The low-pitched intro runs longer; bring in stone under its tail.
+  const startRumbleUnderIntro = () => {
+    if (rumbleStarted || grumble.currentTime / grumble.playbackRate < .75) return;
+    rumbleStarted = true;
+    sync();
+  };
+  const finishIntro = () => { introDone = true; rumbleStarted = true; sync(); };
+  grumble.addEventListener('timeupdate', startRumbleUnderIntro);
+  grumble.addEventListener('ended', finishIntro, { once: true });
+  grumble.addEventListener('error', finishIntro, { once: true });
+  const unsubscribe = subscribeVolume(sync);
+  document.addEventListener('visibilitychange', sync);
+  sync();
+  return () => {
+    unsubscribe();
+    document.removeEventListener('visibilitychange', sync);
+    grumble.removeEventListener('timeupdate', startRumbleUnderIntro);
+    grumble.removeEventListener('ended', finishIntro);
+    grumble.removeEventListener('error', finishIntro);
+    for (const sound of [grumble, rumble]) {
+      sound.pause();
+      sound.removeAttribute('src');
+      sound.load();
+    }
+  };
 }
 
 export const playShopCoinDrop = () => playSound('shopCoinDrop', 1, .58);

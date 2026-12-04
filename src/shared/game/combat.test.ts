@@ -12,6 +12,7 @@ import { canMove, hasPlayLeft, move, moveFree, movementCost, movementUsesRush } 
 import {
   attackDamage,
   endOfTurnUpkeep,
+  armorOf,
   burnTick,
   applyBurn,
   shatterFrost,
@@ -522,6 +523,22 @@ void test('new Burn deals damage immediately and keeps every new and existing st
   assert.equal(ticked.hp, 16);
   assert.equal(ticked.statuses.burn, 4);
   assert.equal(ticked.burnDamageTaken, 14);
+});
+
+void test('Guard absorbs Burn on application and on later ticks without counting as a Shock hit', () => {
+  const target = { ...addStatus(createCombatant(30, 30), 'shock', 5), guard: 8, shockHits: 1 };
+  const ignited = applyBurn(target, 5);
+  assert.deepEqual([ignited.hp, ignited.guard, ignited.statuses.burn, ignited.burnDamageTaken], [30, 3, 5, 0]);
+  const ticked = burnTick(ignited);
+  assert.deepEqual([ticked.hp, ticked.guard, ticked.statuses.burn, ticked.burnDamageTaken], [28, 0, 2, 2]);
+  assert.equal(ticked.shockHits, 1);
+});
+
+void test('Burn can break Sloth\'s charged Guard and stun him without taking HP', () => {
+  const sloth = fightWith(['sear']).heroes[0]!;
+  const charged = { ...sloth, heroId: 'sloth' as const, guard: 5, inertiaReady: true };
+  const burned = applyBurn(charged, 5);
+  assert.deepEqual([burned.hp, burned.guard, burned.stunTurns], [charged.hp, 0, 1]);
 });
 
 void test('Flame Rush has Charge and deals its melee hit, then applies Burn immediately', () => {
@@ -2990,13 +3007,13 @@ void test('Distance Back Steps on a hit, no kill needed', () => {
 });
 
 void test('Distance does nothing without room to Back Step', () => {
-  // Nobody stands on Frontline: there is no line to fall back from.
+  // Both targets are already on the furthest line.
   const state = squireAndArcher(['retreatingShot']);
-  const allBack: CombatState = {
+  const atLimit: CombatState = {
     ...state,
-    heroes: state.heroes.map((unit, col) => ({ ...unit, row: 'back', col })),
+    heroes: state.heroes.map((unit, col) => ({ ...unit, row: 'horizon', col })),
   };
-  assert.equal(playCard(allBack, 0, archerUid(allBack)).freeMove, null);
+  assert.equal(playCard(atLimit, 0, archerUid(atLimit)).freeMove, null);
 });
 
 void test('Distance can be imbued onto an attack', () => {
@@ -3273,7 +3290,18 @@ void test('Armor N takes N off each physical hit, never magic', () => {
   assert.equal(takeHit(armored, 5, 'range').hp, 27, 'range: 5 - 2');
   assert.equal(takeHit(armored, 5, 'magic').hp, 25, 'magic ignores it');
   assert.equal(takeHit(armored, 1, 'melee').hp, 30, 'never below 0');
-  assert.equal(endOfTurnUpkeep(armored).statuses.armor, 2, 'it lasts');
+  const first = takeHit(armored, 1, 'melee');
+  assert.equal(armorOf(first), 1, 'a fully absorbed hit still wears Armor');
+  const second = takeHit(first, 5, 'range');
+  assert.equal(second.hp, 26, 'the second hit uses the worn value');
+  assert.equal(armorOf(second), 0);
+  assert.equal(armorOf(takeHit(armored, 5, 'magic')), 1, 'magic wears Armor without being reduced');
+  assert.equal(armorOf(takeHit(armored, 0, 'range')), 2, 'zero-strength attacks do not wear Armor');
+  const base = fightWith(['darkCloak']);
+  const foe = { ...base.heroes[0]!, statuses: { ...base.heroes[0]!.statuses, armor: 3 } };
+  const next = startPlayerTurn({ ...base, player: second, heroes: [takeHit(foe, 1, 'melee')] });
+  assert.equal(armorOf(next.player), 2);
+  assert.equal(armorOf(next.heroes[0]!), 3);
 });
 
 void test('Armor counts what it soaks, so the hit number can show it', () => {
@@ -3660,8 +3688,10 @@ void test('Knockback impact spends Guard without counting as another hit', () =>
   const unit = base.heroes[0]!;
   const battle = { ...base, heroes: [{ ...unit, guard: 20, shockHits: 2, statuses: { ...unit.statuses, shock: 6, armor: 4 } }] };
   const target = playCard(battle, 0, unit.uid).heroes[0]!;
-  assert.equal(target.hp, 488, 'only the direct card attack triggers Shock');
-  assert.equal(target.guard, 2, '12 base and 6 bonus');
+  assert.equal(target.hp, 490, '4 Shock overflows Guard, then 6 Knockback impact damage');
+  assert.equal(target.guard, 0);
+  assert.equal(target.afflictionGuardSoaked, 8);
+  assert.equal(target.shockDamageTaken, 4);
   assert.equal(target.shockBursts, 1);
 });
 
@@ -3972,7 +4002,7 @@ void test('combat history retains the latest ten events and records actual heali
   assert.deepEqual(ten.map(entry => entry.turn), [4,5,6,7,8,9,10,11,12,13]);
 });
 
-void test('Protection reduces all damaging afflictions after source scaling without spending Guard or Armor', () => {
+void test('Protection mitigates afflictions before they spend Guard; none spend Armor', () => {
   const unit = createCombatant(100, 100);
   const base = {
     ...unit,
@@ -3980,15 +4010,18 @@ void test('Protection reduces all damaging afflictions after source scaling with
     statuses: { ...unit.statuses, protection: 2, armor: 5, hex: 6, poison: 7, burn: 9, bleed: 8, shock: 5 },
   };
   const effects = [hexBurn(base), poisonTick(base), burnTick(base), bleedOnAttack(base, 8), burstShock(base)];
-  assert.deepEqual(effects.map(x => 100 - x.hp), [3, 4, 5, 2, 5]);
-  assert.ok(effects.every(x => x.guard === 9 && x.statuses.armor === 5));
-  assert.equal(effects[3]!.bleedTaken, 2);
-  assert.equal(effects[4]!.shockDamageTaken, 5);
+  assert.deepEqual(effects.map(x => 100 - x.hp), [0, 0, 0, 0, 0]);
+  assert.deepEqual(effects.map(x => x.guard), [6, 5, 4, 7, 4]);
+  assert.ok(effects.every(x => x.statuses.armor === 5));
+  assert.equal(effects[3]!.bleedTaken, 0);
+  assert.equal(effects[4]!.shockDamageTaken, 0);
+  const overflow = shatterFrost({ ...base, guard: 3, statuses: { ...base.statuses, frost: 5 } });
+  assert.deepEqual([overflow.hp, overflow.guard, overflow.frostShatterDamageTaken, overflow.statuses.frost], [98, 0, 2, 0]);
   assert.deepEqual(effects.map((x, i) => x.statuses[(['hex','poison','burn','bleed','shock'] as const)[i]!]), [6, 6, 4, 7, 2]);
   const source = { ...unit, traits: { ...createCharacter().traits, scorn: 64 } };
-  assert.equal(100 - poisonTick(base, source).hp, 7);
-  assert.equal(100 - poisonTick({ ...base, statuses: { ...base.statuses, protection: 4 } }).hp, 1);
-  assert.equal(hexBurn({ ...base, statuses: { ...base.statuses, hex: 4 } }).hp, 98);
+  assert.equal(100 - poisonTick({ ...base, guard: 0 }, source).hp, 7);
+  assert.equal(100 - poisonTick({ ...base, guard: 0, statuses: { ...base.statuses, protection: 4 } }).hp, 1);
+  assert.equal(hexBurn({ ...base, guard: 0, statuses: { ...base.statuses, hex: 4 } }).hp, 98);
 });
 
 void test('a future Protection trait can add a turn without changing Bulwark’s base duration', () => {
@@ -4070,7 +4103,10 @@ void test('Back Step grants flat Reflex without touching Instinct, then Reflex e
     assert.equal(moved.player.statuses.instinct, 2);
     assert.equal(moved.player.instinctTurns, 1);
     assert.equal(moved.heroes[0]!.row, 'back');
-    assert.equal(moveFree(moved, 'backStep'), moved, 'a failed Back Step grants nothing');
+    const twice = moveFree(moved, 'backStep');
+    assert.equal(twice.heroes[0]!.row, 'horizon');
+    assert.equal(twice.player.statuses.reflex, 1, 'Reflex does not stack on a second Backstep');
+    assert.equal(moveFree(twice, 'backStep'), twice, 'a failed Back Step grants nothing');
     assert.equal(endTurn(moved).player.statuses.reflex, 0);
   }
   const unit = base.player;

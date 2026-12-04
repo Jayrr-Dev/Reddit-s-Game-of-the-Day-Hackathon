@@ -24,7 +24,7 @@ import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { combatantBonuses, didTakeCriticalHit, flamelanceBurnTotal, isCloaked } from '../../../shared/game/combatant';
-import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playKnockbackImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
+import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playKnockbackImpact, playSlothChargeAmbience, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
@@ -85,12 +85,13 @@ import { AimArrow, PiercingLinks } from './combat/AimArrow';
 import { AutoAimPreview } from './combat/AutoAimPreview';
 import { CardFlights } from './combat/CardFlights';
 import { BattlefieldView } from './combat/BattlefieldView';
+import { BasaltCage } from './combat/BasaltCage';
 import { HeroShots } from './combat/HeroShots';
 import { MOVEMENT_LOOK } from '../../content/visuals';
 import { EnemyDustTrail } from './combat/EnemyDustTrail';
 import { MoveFailPops } from './combat/MoveFailPops';
-import { MOVEMENT_SLOT } from '../../hooks/useCardDrag';
-import { movementCost, movementUsesRush, offeredMovement } from '../../../shared/game/movement';
+import { movementAtSlot } from '../../hooks/useCardDrag';
+import { movementCost, movementUsesRush } from '../../../shared/game/movement';
 import { CardView, MovementCard } from './CardView';
 import { WaitSeal } from './combat/WaitSeal';
 import { FIELD_ATTR, HAND_SLOT_ATTR } from '../../hooks/useCardDrag';
@@ -387,6 +388,13 @@ export const CombatView = ({
   const baseCombat = cardHits.isPlaying ? cardHits.shown : heroTurn.shown;
   const combat = waitMeteor && waitMeteor.cast === waitFlight
     ? { ...baseCombat, heroes: waitMeteor.heroes } : baseCombat;
+  const slothChargeAudible = !musicMuted && !respiteActive && combat.player.hp > 0 &&
+    combat.heroes.some(unit => unit.heroId === 'sloth' && unit.hp > 0 && !unit.stunTurns &&
+      (heroTurn.acting.get(unit.uid)?.moveName !== 'Adamantium Inertia: Shatter' || heroTurn.acting.get(unit.uid)?.isCharging) &&
+      (unit.inertiaReady || heroTurn.acting.get(unit.uid)?.moveName === 'Adamantium Inertia'));
+  useEffect(() => {
+    if (slothChargeAudible && !viewRef.current?.closest('[inert]')) return playSlothChargeAmbience();
+  }, [slothChargeAudible]);
   const volley = heroTurn.heavenVolley;
   const heavenVolley = volley?.sealOffset === undefined ? volley : undefined;
   const apostlesVolley = volley?.sealOffset !== undefined ? volley : undefined;
@@ -528,7 +536,8 @@ export const CombatView = ({
       if (moved.length) {
         const rate = [.88, .92, .95][moved[0]!.uid % 3] ?? .92;
         if (!heroTurn.isMikhaelDescent && moved.some(unit => unit.heroId === 'archangelMikhael')) playSound('charge', 1, .82);
-        if (moved.some(unit => unit.heroId !== 'archangelMikhael')) playSound('enemyStep', rate, .68);
+        if (moved.some(unit => unit.heroId === 'sloth')) playSound('enemyStep', rate / 2, .68);
+        else if (moved.some(unit => unit.heroId !== 'archangelMikhael')) playSound('enemyStep', rate, .68);
       }
     }
     const damaged = combat.heroes.filter(unit => {
@@ -926,7 +935,7 @@ export const CombatView = ({
       }
       if (pop.kind === 'hit' && !pop.tick) {
         if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
-        if (pop.bossImpact) playSound(pop.bossImpact.sound, 1, impactGain(pop.bossImpact.gain, pop.isCritical));
+        if (pop.bossImpact) playSound(pop.bossImpact.sound, pop.bossImpact.rate ?? 1, impactGain(pop.bossImpact.gain, pop.isCritical));
         else if (pop.amount > 0) {
           playCombatImpact(pop.source, pop.element, pop.edge, impactGain(pop.raptureBeat !== undefined ? .58 : .98, pop.isCritical),
             pop.edge !== 'sharp' && pop.amount >= 12, pop.amount <= 4);
@@ -948,7 +957,7 @@ export const CombatView = ({
     normal: lastHitIdsOf(pops, 'direct'),
     burn: lastHitIdsOf(pops, 'burn'),
   }), [pops]);
-  const draggedMove = drag?.handIndex === MOVEMENT_SLOT ? offeredMovement(combat) : null;
+  const draggedMove = movementAtSlot(drag?.handIndex);
   const draggedIndex = drag?.handIndex;
   const draggedCardId = draggedIndex === undefined ? undefined : combat.hand[draggedIndex];
   const dragPreview = useMemo(() => draggedCardId === undefined ? null : ({
@@ -965,7 +974,9 @@ export const CombatView = ({
       className="dueling-table relative flex h-full w-full flex-col overflow-hidden"
     >
       {heroTurn.slothInertiaImpact && (
-        <div key={heroTurn.slothInertiaImpact} className="sloth-inertia-impact" aria-hidden="true" />
+        <div key={heroTurn.slothInertiaImpact} className="sloth-inertia-impact" aria-hidden="true">
+          <span className="sloth-inertia-blast-streaks" />
+        </div>
       )}
       <SkyLightningLayer enemies={pops} player={playerHits} showShockGains={heroTurn.impactCardId === 'stormBrand' || manualWaitFlight?.spell.cardId === 'stormBrand'} />
       <div inert={!!bossEntrance.entering} className="table-field-frame relative flex min-h-0 flex-1 flex-col">
@@ -1023,6 +1034,7 @@ export const CombatView = ({
             whiteoutCast={whiteout?.expiresOnTurn} stormBeat={landOfStorms && combat.turn}
             placementKind={controls.placementKind} placementSlots={controls.placementSlots} pickedPlacementSlots={controls.pickedPlacementSlots} activePlacementSlot={controls.activePlacementSlot} onPlace={onPlace}
           />
+          <BasaltCage active={combat.player.hp > 0 && combat.player.statuses.pin > 0 && (combat.player.basaltCageTurns ?? 0) > 0} />
           <HeroShots acting={heroTurn.acting} fieldHits={heroTurn.interceptedShots} />
           <PlayerShots shots={shots} sweeps={sweeps} />
           {burst && (

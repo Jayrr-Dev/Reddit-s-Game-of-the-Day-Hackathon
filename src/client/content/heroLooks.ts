@@ -210,7 +210,7 @@ const CREATURE_SHADOW: Record<CreatureId, GroundShadow> = {
   grandangelSariel: { halfWidthShare: 0.22, opacity: 0.24, ...LIFT_RESPONSE },
   lightLordMori: { halfWidthShare: 0.23, opacity: 0.3, ...LIFT_RESPONSE },
   greed: { halfWidthShare: 0.29, opacity: 0.33, ...LIFT_RESPONSE },
-  sloth: { halfWidthShare: 0.4, opacity: 0.32, ...LIFT_RESPONSE },
+  sloth: { halfWidthShare: 0.58, opacity: 0.56, ...LIFT_RESPONSE },
   pride: { halfWidthShare: 0.24, opacity: 0.32, ...LIFT_RESPONSE },
   lust: { halfWidthShare: 0.2, opacity: 0.32, ...LIFT_RESPONSE },
   gluttony: { halfWidthShare: 0.42, opacity: 0.32, ...LIFT_RESPONSE },
@@ -565,6 +565,7 @@ export type HeroAction = {
   isDebuffing?: boolean;
   cervielVolleyKey?: number;
   skyChargeBeat?: -1 | 0 | 1 | 2;
+  bowlingRollBeat?: 'tuck' | 'roll' | 'impact';
   khanAttackPhase?: 'cleave' | 'charge' | 'slam' | 'signature-preview';
   wolfAttack?: WolfAttack;
 };

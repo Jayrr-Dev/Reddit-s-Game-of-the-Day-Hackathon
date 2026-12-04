@@ -40,15 +40,18 @@ export type HeroPlateProps = {
 };
 
 // --- SUBCOMPONENTS ---
-/** Only attacks need a number at a glance; the popover keeps full details. */
+/** Attacks and known Guard gains show their values at a glance. */
 function isAttackIntent(kind: IntentKind) {
   return kind === 'attack' || kind === 'range' || kind === 'magic';
 }
+
+const intentValue = (kind: IntentKind, value: string) => isAttackIntent(kind) || kind === 'guard' ? value : '';
 
 /** Use the old intent badge fill as the icon and text color. */
 function intentFill(kind: IntentKind, signature: boolean) {
   if (isAttackIntent(kind)) return '#f08080';
   if (kind === 'heal') return 'var(--color-heal)';
+  if (kind === 'guard') return 'var(--color-guard)';
   return signature ? 'var(--color-accent)' : undefined;
 }
 /**
@@ -76,11 +79,11 @@ const MoveChip = ({ move, legacy }: { move: MoveIntent; legacy?: boolean }) => {
       shape="plain"
       fill={intentFill(lead.kind, move.isSignature)}
       disrupted={lead.disrupted}
-      text={isAttackIntent(lead.kind) ? lead.text : ''}
+      text={intentValue(lead.kind, lead.text)}
       hoverText={isAttackIntent(lead.kind) ? lead.hoverText : undefined}
       extras={rest.map((intent) => ({
         glyph: INTENT_LOOK[intent.kind].glyph,
-        text: isAttackIntent(intent.kind) ? intent.text : '',
+        text: intentValue(intent.kind, intent.text),
         hoverText: isAttackIntent(intent.kind) ? intent.hoverText : undefined,
         fill: intentFill(intent.kind, false) ?? toneVarOf(INTENT_LOOK[intent.kind]),
         disrupted: intent.disrupted,
@@ -129,6 +132,17 @@ const IntentChips = ({
   </div>;
 };
 
+/** Decorative orbit; the Stunned intent still provides the accessible status. */
+const StunStars = () => (
+  <div className="stun-stars" aria-hidden="true">
+    {[0, 1, 2].map(index => (
+      <svg key={index} className="stun-star" viewBox="0 0 20 20">
+        <path d="m10 1.8 2.2 5 5.5.6-4 3.7 1.1 5.3-4.8-2.7-4.8 2.7 1.1-5.3-4-3.7 5.5-.6z" />
+      </svg>
+    ))}
+  </div>
+);
+
 // --- COMPONENT ---
 /** Renders one hero's plate, with color-coded names for elites and bosses. */
 export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, player, showName, formationDelay }: HeroPlateProps) {
@@ -161,6 +175,7 @@ export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, pl
             style={formationDelay === undefined ? undefined : { animationDelay: `${formationDelay + 135}ms` }}
           >
             <div className="hero-plate-head">
+              {unit.hp > 0 && (unit.stunTurns ?? 0) > 0 && <StunStars />}
               {showName && <span
                 data-hero-tier={tier}
                 className={`hero-plate-name font-display font-bold text-[11px] uppercase leading-tight tracking-wider ${nameClass}`}

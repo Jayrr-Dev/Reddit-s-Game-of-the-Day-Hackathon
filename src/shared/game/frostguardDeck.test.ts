@@ -2,7 +2,7 @@ import { advanceHeroes, cellsOf, drawColumnOf, isCellOpen } from './battlefield.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cardsOfRarity, getCard, type CardId } from './cards.ts';
-import { canPlayCard, heroAttackOf, plannedInterceptUid, plannedSummonSkills, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
+import { canPlayCard, heroAttackOf, plannedInterceptUid, plannedSummonSkills, endTurnSteps, plannedHeroMove, playCard, skipWait, startCombat } from './combat.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
 import { describeCard } from './describe.ts';
 import { isRunAction } from './run.ts';
@@ -265,4 +265,21 @@ void test('Taunt casts as its own skill and redirects nearby melee for three ene
   assert.equal(first.heroes.find(unit => unit.uid === squire.uid)?.summonTaunt?.turns, 2);
   assert.equal(afterSecond.heroes.find(unit => unit.uid === squire.uid)?.summonTaunt?.turns, 1);
   assert.equal(endTurnSteps(afterSecond).at(-1)!.state.heroes.find(unit => unit.uid === squire.uid)?.summonTaunt, undefined);
+});
+
+void test('Ice Golem picks one defensive opening when Wait releases its summon', () => {
+  for (const [heroId, col, expected] of [
+    ['archer', 0, 'intercept'], ['archmage', 0, 'intercept'], ['squire', 0, 'taunt'], ['archer', 2, 'none'],
+  ] as const) {
+    const initial = startCombat({ hp: 100, maxHp: 100, deck: ['iceGolem'], heroIds: [heroId], might: 1, seed: 1 });
+    const ready: CombatState = { ...initial, energy: 10, heroes: initial.heroes.map(hero => ({ ...hero, row: 'back', col })) };
+    const queued = playCard(ready, 0, 1, [1]);
+    assert.equal(queued.fieldObjects?.length ?? 0, 0);
+    const placed = skipWait(queued, queued.pendingWaitPlays![0]!.id);
+    const golem = placed.fieldObjects?.[0];
+    assert.equal(golem?.kind, 'iceGolem', heroId);
+    assert.equal(golem.hitsRemaining, 5);
+    assert.equal(golem.interceptTurnsLeft, expected === 'intercept' ? 2 : undefined, heroId);
+    assert.deepEqual(placed.heroes[0]?.summonTaunt, expected === 'taunt' ? { sourceUid: golem.uid, turns: 3 } : undefined, heroId);
+  }
 });
