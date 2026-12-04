@@ -12,7 +12,7 @@ export const signatures = {
 export const isStarterName = (s: unknown): s is StarterName =>
   starterNames.some((name) => name === s);
 const classStarterCards: Record<StarterName, readonly [CardId, CardId]> = {
-  Warrior: ['cleave', 'foldingGuard'],
+  Warrior: ['cleave', 'jump'],
   Mage: ['frostBolt', 'repulse'],
   Hexer: ['whisperHex', 'beckon'],
   Archer: ['barbedVolley', 'threadTheNeedle'],
