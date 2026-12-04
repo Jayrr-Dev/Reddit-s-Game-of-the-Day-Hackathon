@@ -1,0 +1,73 @@
+.spirit-impact {
+  position: fixed;
+  z-index: 43;
+  pointer-events: none;
+  --spirit-diameter: min(var(--spirit-size), 68vw, 56vh);
+}
+.spirit-orb {
+  position: absolute;
+  display: block;
+  width: var(--spirit-diameter);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 29%, #f8ffff 0%, #a7f3ff 20%, #4bdcff 43%, #1778ff 65%, #1036b4 80%, transparent 92%);
+  box-shadow: 0 0 18px 8px #34cfffaa, 0 0 55px 14px #2876ff88;
+  animation: spirit-drop var(--spirit-flight) cubic-bezier(.39,.02,.85,.56) both;
+}
+.spirit-orb::before {
+  content: '';
+  position: absolute;
+  inset: -72% 13% 49%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 90%, #6eebffb0 0%, #249dff60 45%, transparent 73%);
+  filter: blur(5px);
+}
+[data-spirit-full] .spirit-orb { box-shadow: 0 0 30px 14px #c4faffd9, 0 0 85px 24px #289affd9; }
+@keyframes spirit-drop {
+  from { transform: translate(-50%, var(--spirit-drop)) scale(.84, 1.14); }
+  to { transform: translate(-50%, -100%) scale(1.03, .97); }
+}
+.spirit-explosion {
+  position: absolute;
+  display: block;
+  translate: -50% -50%;
+  width: var(--spirit-diameter);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f1feff 0%, #81ecffba 18%, #228cff6b 39%, transparent 68%);
+  animation: spirit-crash 580ms ease-out both;
+}
+.spirit-explosion i {
+  position: absolute;
+  inset: 26% 2%;
+  border: 2px solid #b3f5ff;
+  border-radius: 50%;
+  box-shadow: 0 0 15px #42b9ff, inset 0 0 15px #42b9ff;
+  rotate: -15deg;
+}
+.spirit-explosion i:nth-child(2) { rotate: 15deg; }
+.spirit-explosion i:nth-child(3) { rotate: 0deg; scale: 1.3 .42; opacity: .65; }
+@keyframes spirit-crash {
+  0% { opacity: 1; scale: .54 .55; }
+  28% { opacity: .86; scale: 1.24 .95; }
+  100% { opacity: 0; scale: 1.75 1.15; }
+}
+.spirit-explosion[data-spirit-reduced] { animation-name: spirit-fade; }
+@keyframes spirit-fade { from { opacity: .68; } to { opacity: 0; } }
+.spirit-whiteout {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: white;
+  animation: spirit-whiteout linear both;
+}
+@keyframes spirit-whiteout {
+  0% { opacity: .35; }
+  12%, 34% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spirit-whiteout { display: none; }
+}

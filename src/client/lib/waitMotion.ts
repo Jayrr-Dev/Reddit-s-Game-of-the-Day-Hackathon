@@ -25,7 +25,7 @@ export function demonArrowTarget(before: CombatState, impact: CombatState): numb
 export const waitMotion = (cardId: CardId) => {
   const reduced = prefersReducedMotion();
   const spin = reduced ? 120 : 430;
-  const flight = reduced ? 100 : cardId === DRAGONFIRE_CARD ? DRAGONFIRE_FLIGHT_MS : isAreaFireSpell(getCard(cardId)) ? FIREBALL_FALL_MS : 320;
+  const flight = reduced ? 100 : cardId === 'spiritBomb' ? 760 : cardId === DRAGONFIRE_CARD ? DRAGONFIRE_FLIGHT_MS : isAreaFireSpell(getCard(cardId)) ? FIREBALL_FALL_MS : 320;
   return { spin, flight, total: spin + flight, reduced };
 };
 

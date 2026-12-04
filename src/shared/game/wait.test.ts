@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { canPlayCard, channelPercentOf, drawCards, endTurn, endTurnSteps, finishPlayerTurn, playCard, playCardSteps, skipWait, startCombat, startPlayerTurn, waitSkipCost, wouldFell } from './combat.ts';
 import { describeCard, describeCardWait, GLOSSARY } from './describe.ts';
 import { ALL_CARD_IDS, getCard } from './cards.ts';
+import { tickFieldTriggers } from './fieldObjects.ts';
 import { isRunAction } from './run.ts';
 import { sandboxReducer } from './sandbox.ts';
 import type { CombatState } from './types.ts';
@@ -247,7 +248,7 @@ void test('Spirit Bomb stays sealed until turn ten, and haste through turn nine 
   const card = getCard('spiritBomb');
   assert.equal(card.waitTurns, 10);
   assert.deepEqual(card.keywords, ['unique', 'remove', 'channel']);
-  assert.deepEqual(describeCard('spiritBomb'), ['Damage 10', 'Channel 10, Unique, Remove']);
+  assert.deepEqual(describeCard('spiritBomb'), ['Damage 20', 'L> Within 2 Tiles', 'Channel 10, Unique, Remove']);
   const ready = { ...fight(), energy: 20, hand: ['spiritBomb' as const] };
   const target = ready.heroes[0]!;
   const cast = playCard(ready, 0, target.uid);
@@ -261,6 +262,21 @@ void test('Spirit Bomb stays sealed until turn ten, and haste through turn nine 
   assert.ok(early.heroes[0]!.hp < target.hp);
   assert.ok(full.heroes[0]!.hp < early.heroes[0]!.hp);
   assert.deepEqual(full.removedPile, ['spiritBomb']);
+});
+
+void test('Spirit Bomb matches the Cryobomb diamond, excluding cells beyond its edge', () => {
+  const base = fight();
+  const unit = base.heroes[0]!;
+  const cells = [['front', 0], ['front', 1], ['back', 0], ['back', 2.5], ['horizon', 0], ['horizon', 1], ['horizon', 2]] as const;
+  const heroes = cells.map(([row, col], index) => ({ ...unit, row, col, uid: index + 4 }));
+  const ready: CombatState = { ...base, heroes, hand: ['spiritBomb'], energy: 20 };
+  const cryo = tickFieldTriggers({ ...ready, fieldObjects: [{ uid: 20, slot: 1, kind: 'cryobomb', hitsRemaining: 1 }] });
+  const cast = playCard(ready, 0, heroes[0]!.uid);
+  const fired = skipWait(cast, cast.pendingWaitPlays![0]!.id);
+  const hitUids = fired.heroes.filter(hero => hero.hp < unit.hp).map(hero => hero.uid);
+  assert.deepEqual(hitUids, cryo.fieldExplosions!.at(-1)!.targets);
+  assert.deepEqual(hitUids, [4, 5, 6, 8]);
+  assert.ok(fired.heroes.every(hero => hero.statuses.frost === 0));
 });
 
 void test('Arcane Shell: Channel 3 grows its Guard 10 like damage (x1.25 per turn)', () => {

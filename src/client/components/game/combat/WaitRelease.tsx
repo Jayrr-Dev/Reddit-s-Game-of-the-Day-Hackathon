@@ -93,10 +93,10 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
     const launch = window.setTimeout(() => {
       if (view.closest('[inert]')) return;
       if (!blackNote) playCardSound(spell.cardId);
-      if (!reduced || spell.cardId === 'funeralStar') onLaunch(cast, from.center);
+      if (!reduced || spell.cardId === 'funeralStar' || spiritBomb) onLaunch(cast, from.center);
     }, spin);
     return () => { animation.cancel(); window.clearTimeout(launch); window.clearTimeout(landing); };
-  }, [blackNote, cast, flight, onLaunch, origin, reduced, spin, sealedTarget, spell, targets, total, viewRef]);
+  }, [blackNote, cast, flight, onLaunch, origin, reduced, spin, sealedTarget, spell, spiritBomb, targets, total, viewRef]);
   return (<>
     {sealedTarget !== undefined && <div ref={note} className="black-note-landing" aria-hidden="true"
       data-black-note-target={sealedTarget}

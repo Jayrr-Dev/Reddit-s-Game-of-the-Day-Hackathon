@@ -96,7 +96,8 @@ import { movementAtSlot } from '../../hooks/useCardDrag';
 import { movementCost, movementUsesRush } from '../../../shared/game/movement';
 import { CardView, MovementCard } from './CardView';
 import { WaitSeal } from './combat/WaitSeal';
-import { FIELD_ATTR, HAND_SLOT_ATTR } from '../../hooks/useCardDrag';
+import { FIELD_ATTR, HAND_SLOT_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR } from '../../hooks/useCardDrag';
+import { SpiritBombImpact } from './combat/SpiritBombImpact';
 import { FuneralStarImpact } from './combat/FuneralStarImpact';
 import { DragonfireLayer, dragonfireFlames } from './combat/DragonfireLayer';
 import { DRAGONFIRE_CARD, dragonfireContact, dragonfireLanes } from '../../lib/dragonfire';
@@ -400,6 +401,7 @@ export const CombatView = ({
     targets: presentationTargets(heroTurn.waitCast.state, heroTurn.waitCast.resolved, heroTurn.waitCast.spell),
   }, [heroTurn.waitCast]);
   const waitFlight = manualWaitFlight ?? autoWaitFlight;
+  const [spiritBomb, setSpiritBomb] = useState<{ id: string; point: Point; turns: number; flight: number; reduced: boolean; grid: HTMLElement | null }>();
   const [funeralStar, setFuneralStar] = useState<{ id: string; point: Point; size: number; flight: number; reduced: boolean }>();
   const [dragonfire, setDragonfire] = useState<{ cast: WaitFlight; flames: ReturnType<typeof dragonfireFlames> }>();
   const [waitMeteor, setWaitMeteor] = useState<{ cast: WaitFlight; heroes: CombatState['heroes'] }>();
@@ -707,6 +709,17 @@ export const CombatView = ({
   /** Draw the usual elemental projectiles during the release flight. */
   const fireWaitShots = useCallback((cast: WaitFlight, origin: Point) => {
     const card = getCard(cast.spell.cardId);
+    if (cast.spell.cardId === 'spiritBomb') {
+      const uid = cast.targets[0];
+      const unit = uid === undefined ? undefined : viewRef.current?.querySelector(`[${HERO_UID_ATTR}="${uid}"]`);
+      const box = (unit?.querySelector(`[${HERO_ANCHOR_ATTR}]`) ?? unit)?.getBoundingClientRect();
+      if (box?.width) setSpiritBomb({
+        id: cast.spell.id, point: { x: box.x + box.width / 2, y: box.bottom },
+        turns: sealedTurnsOf(cast.spell, cast.before.turn), ...waitMotion('spiritBomb'),
+        grid: viewRef.current?.querySelector<HTMLElement>(`[${FIELD_ATTR}]`) ?? null,
+      });
+      return;
+    }
     if (cast.spell.cardId === 'funeralStar') {
       const board = viewRef.current?.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect();
       if (board?.width) {
@@ -1216,6 +1229,7 @@ export const CombatView = ({
         />
       )}
       <CardFlights flights={cardFlights} />
+      {spiritBomb && <SpiritBombImpact key={spiritBomb.id} {...spiritBomb} />}
       {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} />}
       {dragonfire && dragonfire.cast === waitFlight && <DragonfireLayer flames={dragonfire.flames} />}
       <BlackNoteCast pending={realCombat.pendingWaitPlays} viewRef={viewRef}/>

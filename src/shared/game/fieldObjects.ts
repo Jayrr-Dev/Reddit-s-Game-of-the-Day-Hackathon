@@ -646,7 +646,7 @@ export function attackWithFieldGolems(state: CombatState, alreadyActedUids: read
 export type CryobombBlastBand = { row: Cell['row']; left: number; right: number };
 
 /** Expand two tiles from the bomb, clipping the diamond to the battlefield. */
-export function cryobombBlastBands(tile: FieldSlot): readonly CryobombBlastBand[] {
+export function cryobombBlastBands(tile: Cell): readonly CryobombBlastBand[] {
   const radius = 2;
   const column = Math.max(0, Math.min(BATTLEFIELD_COLUMNS - 1, Math.round(tile.col)));
   return activeRows().toReversed().flatMap(row => {
@@ -657,7 +657,7 @@ export function cryobombBlastBands(tile: FieldSlot): readonly CryobombBlastBand[
 }
 
 /** Use unit centers on the narrow band so a staggered boundary cannot tag both neighbors. */
-function inCryobombBlast(unit: HeroUnit, bands: readonly CryobombBlastBand[]) {
+export function inCryobombBlast(unit: HeroUnit, bands: readonly CryobombBlastBand[]) {
   if (unit.inReserve) return false;
   const footprint = cellsOf(unit);
   return bands.some(band => {

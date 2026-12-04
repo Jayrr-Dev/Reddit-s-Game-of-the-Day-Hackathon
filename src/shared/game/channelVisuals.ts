@@ -7,6 +7,9 @@ export const spiritBombChargeOf = (earnedTurns: number) => {
   const ready = turns === SPIRIT_BOMB_CHANNEL_TURNS;
   return {
     ready,
+    orbDiameter: 86 + 242 * progress,
+    gridShakePx: turns >= 6 ? 4 + (turns - 6) * 3 : 0,
+    whiteoutMs: ready ? 1000 : 0,
     scale: ready ? 1.35 : .65 + .5 * progress,
     color: ready ? '#d6faff' : `hsl(${230 - 42 * progress} 80% ${48 + 24 * progress}%)`,
     heat: ready ? 4 : Math.floor(3 * progress),
