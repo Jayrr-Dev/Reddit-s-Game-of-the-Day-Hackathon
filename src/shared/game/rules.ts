@@ -25,6 +25,8 @@ export const ENERGY_PER_TURN = 3;
  * (and elemental stacks) by this much again, compounding: x1.25, x1.5625, x1.95...
  */
 export const CHANNEL_GROWTH_PER_TURN = 1.25;
+/** Spirit Bomb changes to its final charge effect after this many completed turns. */
+export const SPIRIT_BOMB_CHANNEL_TURNS = 10;
 /** The total bonus percent after this many channeled turns (2 turns: +56%). */
 export const channelPercentForTurns = (turns: number): number =>
   turns > 0 ? Math.round((CHANNEL_GROWTH_PER_TURN ** turns - 1) * 100) : 0;

@@ -1,3 +1,4 @@
+import { SPIRIT_BOMB_CHANNEL_TURNS } from './rules.ts';
 // ===================================================================
 // CARD CATALOG
 // Every card in Villain Run, as data. Card text on screen is generated
@@ -820,6 +821,9 @@ export const CARDS = {
   funeralStar: card('Funeral Star', 'magic', 5, 'epic', [burn(30, 'all')], { ...FIRE, waitTurns: 3, keywords: ['remove'] }),
   lastBastion: card('Last Bastion', 'defend', 3, 'epic', [guard(24), { kind: 'brace', amount: 2 }], REMOVES),
 
+  spiritBomb: card('Spirit Bomb', 'magic', 2, 'legendary', [{ kind: 'damage', target: 'one', amount: 20, hits: 1, cryobombGrid: true }], {
+    keywords: ['unique', 'remove'], waitTurns: SPIRIT_BOMB_CHANNEL_TURNS,
+  }),
   chaosBarrage: card('Chaos Barrage', 'magic', 1, 'legendary', [{ kind: 'random', amount: 3, hits: 6, baseDamage: 3 }], {
     repeatAfterPlay: { name: 'Repeat', count: 2 },
   }),
@@ -881,7 +885,7 @@ export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
   'stormPiercer', 'shiverVolley', 'improvisedShot', 'mirrorWard', 'thornMail',
   'sunspike', 'winterbindArrow', 'fulgurHarpoon', 'glacierSeal', 'winterTithe', 'stormBrand',
   'thunderBulwark', 'saintWard', 'oathOfStone', 'pilgrimStep', 'ironAdvance', 'crosswindStep',
-  'lifeThread', 'crownEtching', 'wardScript', 'steadyHand', 'fieldRation', 'foldingGuard', 'curaga',
+  'lifeThread', 'crownEtching', 'wardScript', 'steadyHand', 'fieldRation', 'foldingGuard', 'curaga', 'spiritBomb',
   ...DECKSET_EXPANSION_CARD_IDS,
   'threadTheNeedle', 'hookAndFade', 'groundedBolt', 'unweave', 'clearMind', 'emberParry',
   'rimePassage', 'mendingWax', 'thunderheadArrow', 'sunderSigil', 'rampartRend',

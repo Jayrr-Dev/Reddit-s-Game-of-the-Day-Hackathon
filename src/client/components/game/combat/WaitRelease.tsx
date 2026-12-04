@@ -48,6 +48,8 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
   const note = useRef<HTMLDivElement>(null);
   const soundedKill = useRef<string | undefined>(undefined);
   const { spell, targets, origin } = cast;
+  const spiritBomb = spell.cardId === 'spiritBomb';
+  const releaseTurn = spiritBomb ? cast.before.turn : combat.turn;
   const blackNote = isBlackNoteCard(spell.cardId);
   const sealedTarget = blackNote ? targets.find(uid => uid >= 0 &&
     cast.before.heroes.some(hero => hero.uid === uid && hero.hp > 0) &&
@@ -91,10 +93,10 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
     const launch = window.setTimeout(() => {
       if (view.closest('[inert]')) return;
       if (!blackNote) playCardSound(spell.cardId);
-      if (!reduced || spell.cardId === 'funeralStar') onLaunch(cast, from.center);
+      if (!reduced || spell.cardId === 'funeralStar' || spiritBomb) onLaunch(cast, from.center);
     }, spin);
     return () => { animation.cancel(); window.clearTimeout(launch); window.clearTimeout(landing); };
-  }, [blackNote, cast, flight, onLaunch, origin, reduced, spin, sealedTarget, spell, targets, total, viewRef]);
+  }, [blackNote, cast, flight, onLaunch, origin, reduced, spin, sealedTarget, spell, spiritBomb, targets, total, viewRef]);
   return (<>
     {sealedTarget !== undefined && <div ref={note} className="black-note-landing" aria-hidden="true"
       data-black-note-target={sealedTarget}
@@ -105,7 +107,7 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
       className="pointer-events-none invisible fixed z-[55]"
       style={{ '--wait-spin-ms': spin + 'ms' } as CSSProperties} inert>
       <CardView cardId={spell.cardId} imbues={spell.imbues} attacker={combat.player} size="fan" hideEnergy />
-      <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} channelBonusPercent={channelPercentOf(spell, combat.turn)} channelNextDamage={channeledDamageOf(spell.cardId, channelPercentOf(spell, spell.resolvesOnTurn))} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
+      <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} spiritBomb={spiritBomb} channelBonusPercent={channelPercentOf(spell, releaseTurn)} channelNextDamage={channeledDamageOf(spell.cardId, channelPercentOf(spell, spiritBomb ? releaseTurn : spell.resolvesOnTurn))} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
     </div>
   </>);
 };

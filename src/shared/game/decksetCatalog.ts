@@ -23,7 +23,7 @@ export const DECKSET_RARITY_TARGETS = {
 } as const;
 
 const TWO_LEGENDARY_DECKSETS: ReadonlySet<FeaturedDecksetId> = new Set([
-  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet',
+  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet', 'magicSet',
 ]);
 
 /** Starter and playtest shortcuts do not have rarity targets. */
@@ -45,7 +45,7 @@ const OWNERS: Readonly<Partial<Record<CardId, FeaturedDecksetId>>> = {
   cycloneCleave: 'bluntSet', decimate: 'bluntSet', hammerWindup: 'bluntSet', braceTheHammer: 'bluntSet',
   ironAdvance: 'movementSet', rimePassage: 'movementSet', instinct: 'movementSet',
   flurry: 'rogueSet', twinDaggers: 'rogueSet', cutpursesBreath: 'rogueSet', stormOfBlades: 'assassinSet', crimsonSever: 'assassinSet', redRefrain: 'assassinSet',
-  fieldRation: 'magicSet', arcaneCascade: 'magicSet', darkSurge: 'magicSet',
+  spiritBomb: 'magicSet', fieldRation: 'magicSet', arcaneCascade: 'magicSet', darkSurge: 'magicSet',
   doom: 'cursedSet', winterTithe: 'cursedSet', bane: 'cursedSet',
   thunderBulwark: 'guardSet', oathOfStone: 'guardSet',
   lifeThread: 'imbueSet', wardScript: 'imbueSet',

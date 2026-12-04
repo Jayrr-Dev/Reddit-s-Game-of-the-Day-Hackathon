@@ -2,6 +2,7 @@
 // A Channel spell's look by turns channeled: the seal, its light pillar and its
 // ground circle all share this palette, so the strike matches the seal it fired from.
 import { channelTurnsForPercent } from '../../shared/game/rules';
+export { spiritBombChargeOf } from '../../shared/game/channelVisuals';
 
 // --- PALETTE ---
 /** Dark blue at cast, through violet and crimson, to red-black at +100%. */

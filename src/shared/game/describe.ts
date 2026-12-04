@@ -1485,6 +1485,7 @@ export const describeCard = (
   if (cardDef.targetsAloft) return [...lines, cardDef.backlineOnly ? BACKLINE_ALOFT_LABEL : ALOFT_TARGET_LABEL, ...keywordLabels];
   if (cardDef.backlineOnly && lines.includes(RANDOMLY_INFO.label)) return [...lines, ROW_LABEL.horizon, ...keywordLabels];
   if (cardDef.backlineOnly) return [...lines, keywordLabels.slice(0, 2).join(', '), keywordLabels.slice(2).join(', '), ROW_LABEL.horizon].filter(Boolean);
+  if (cardId === 'spiritBomb') return [...lines, 'Within 2 Tiles', keywordLabels.join(', ')];
   if (cardId === 'curaga') return [...lines, ...keywordLabels.filter(label => label !== 'Remove'), 'Remove'];
   const keywordLine = keywordLabels.join(', ');
   if (!keywordLine) return lines;

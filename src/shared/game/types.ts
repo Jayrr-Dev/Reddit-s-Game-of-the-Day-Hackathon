@@ -298,6 +298,8 @@ export type BaseCardEffect =
       target: CardTarget | 'random';
       /** Roll each strike independently across all eligible enemies. */
       allRandomly?: true;
+      /** Hit grounded enemies in the same clipped diamond as Cryobomb. */
+      cryobombGrid?: true;
       /** Add the defender's current Affliction stacks to base damage. */
       fromAfflictions?: true;
       /** Consume the remaining Afflictions on units hit after all strikes. */

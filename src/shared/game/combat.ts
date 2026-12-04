@@ -142,7 +142,7 @@ import {
 } from './combatant.ts';
 import { faultlineCrown, STORY_CURIO_RELICS } from './storyCurioRelics.ts';
 import { applyUnnamedRingPoison } from './unnamedRing.ts';
-import { FIELD_OBJECTS, activateGolemIntercept, activeGolemInterceptor, canActivateGolemIntercept, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, fieldObjectInShotPath, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, inSummonTauntReach, interceptingFieldObject, isFrostSummon, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingSummon, type FieldObject } from './fieldObjects.ts';
+import { FIELD_OBJECTS, activateGolemIntercept, activeGolemInterceptor, canActivateGolemIntercept, advanceFieldGolems, attackWithFieldGolems, blockingFieldObject, burstKnockbackBarrels, canPlaceFieldObjects, cryobombBlastBands, inCryobombBlast, fieldObjectInShotPath, fieldSlotOf, fieldUnitAnchors, fieldWithObjects, hasPlacementRoom, hitFieldObject, inSummonTauntReach, interceptingFieldObject, isFrostSummon, isTrap, moveAroundFieldObjects, openFieldGuardTurn, openPlacementSlots, placeEffectOf, placeFieldObjects, repairFieldSummon, shoveFieldObject, tickFieldTriggers, triggerEnteredTraps, tauntingSummon, type FieldObject } from './fieldObjects.ts';
 import { retaliationOnHit } from './retaliation.ts';
 import type { CurioDeckCopy } from './storyCurioDeckOperations.ts';
 import { orderCurioOpeningDraw } from './storyCurioDrawOrder.ts';
@@ -809,7 +809,8 @@ const targetsInPosition = (state: CombatState, cardId: CardId): HeroUnit[] => {
   if (card.effects.some(effect => effect.kind === 'repair')) return [];
   if (hasShuffle(card)) return shuffleTargets(state);
   if (namesLowerHpEnemy(card)) return state.heroes.filter(unit => canNameLowerHpEnemy(state, unit));
-  const heroes = state.heroes.filter(unit => !card.keywords.includes('line') || !isAloft(unit));
+  const groundOnly = card.keywords.includes('line') || card.effects.some(effect => effect.kind === 'damage' && effect.cryobombGrid);
+  const heroes = state.heroes.filter(unit => !groundOnly || !isAloft(unit));
   return legalTargets(heroes, targetRuleOf(cardId), card.type,
     card.effects.find(effect => effect.kind === 'push')?.rows ?? 1,
     meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills),
@@ -834,6 +835,14 @@ function isPursuitCard(card: CardDef): boolean {
   return shove?.kind === 'push' && advance?.kind === 'charge' && strike?.kind === 'damage';
 }
 
+/** Grounded enemies in Cryobomb's clipped diamond, centered on the aimed unit's tile. */
+const spiritBombTargets = (state: CombatState, uid: number): number[] => {
+  const selected = state.heroes.find(unit => unit.uid === uid && unit.hp > 0 && !unit.inReserve && !isAloft(unit));
+  if (!selected) return [];
+  const bands = cryobombBlastBands({ row: selected.row, col: selected.col });
+  return livingBoardEnemies(state).filter(unit => !isAloft(unit) && inCryobombBlast(unit, bands)).map(unit => unit.uid);
+};
+
 /** Grounded enemies in the selected unit's row, like Exploding Barrel's blast. */
 const lineDamageTargets = (state: CombatState, uid: number): number[] => {
   const selected = state.heroes.find(unit => unit.uid === uid && !isAloft(unit));
@@ -845,7 +854,7 @@ function alliedTargetsInPosition(state: CombatState, cardId: CardId): HeroUnit[]
   if (!state.fieldObjects?.length || isPursuitCard(getCard(cardId))) return [];
   const card = getCard(cardId);
   if (card.effects.some(effect => effect.kind === 'repair')) return fieldUnitAnchors(state).filter(unit => unit.hp > 0);
-  if (cardTargetRestriction(card) || card.keywords.includes('line')) return [];
+  if (cardTargetRestriction(card) || card.keywords.includes('line') || card.effects.some(effect => effect.kind === 'damage' && effect.cryobombGrid)) return [];
   if (!card.effects.some(effect => (effect.kind === 'damage' && effect.target === 'one') ||
       (effect.kind === 'push' && effect.target !== 'all'))) return [];
   const reach = meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills);
@@ -1460,7 +1469,7 @@ const villainAttack = (
     effect.target === 'one' &&
     hasMomentumFor(state.player, cardDef.type) &&
     hasMomentumCleave(state.player.skillPicks);
-  const isLine = effect.target === 'one' && cardDef.keywords.includes('line');
+  const isLine = !effect.cryobombGrid && effect.target === 'one' && cardDef.keywords.includes('line');
   const isFollowThrough = effect.target === 'one' && !effect.allRandomly && !isCleave && !isLine;
   const perHit = damageFor();
   // SPELLPIERCE (skill tree): Magic ignores Guard and Armor like Piercing.
@@ -1474,7 +1483,8 @@ const villainAttack = (
       effect.target === 'random'
         ? randomAim(current, isMelee, cardDef.type, restriction)
         : [{ target: isCleave ? 'all' as const : effect.target, uid: targetUid }, current];
-    const targets = isLine ? lineDamageTargets(rolled, aim.uid)
+    const targets = effect.cryobombGrid ? spiritBombTargets(rolled, aim.uid)
+      : isLine ? lineDamageTargets(rolled, aim.uid)
       : restriction && aim.target === 'all' ? legalTargets(rolled.heroes, restriction, cardDef.type).map(unit => unit.uid)
       : resolveTargets(rolled, aim.target, aim.uid, cardDef.type, isMelee, isFollowThrough, cardDef.targetsAloft);
     const aims = targets.filter(uid => !play.taxiarchEvasions?.has(uid));
@@ -1506,7 +1516,7 @@ const villainAttack = (
         struck = { ...struck, player: heal(struck.player, victim.maxHp) };
       }
     }
-    let afterHit = !isLine && !effect.allRandomly && play.pierceCount > 0 && aim.target === 'one' && hitsInReach.includes(aim.uid)
+    let afterHit = !effect.cryobombGrid && !isLine && !effect.allRandomly && play.pierceCount > 0 && aim.target === 'one' && hitsInReach.includes(aim.uid)
       ? pierceBehind(struck, aim.uid, Math.floor(pierceBase * PIERCE_DAMAGE_FACTOR), cardDef, play.hasAccuracyBonus, play.pierceCount, play.reflected)
       : struck;
     if (afterHit !== struck) observeHit?.(struck, afterHit);
@@ -2472,7 +2482,8 @@ const cardBeats = (
       const before = current;
       if (effect.kind === 'damage' && target !== SELF_TARGET_UID && current.heroes.some(unit => unit.taxiarch)) {
         const restriction = cardTargetRestriction(source);
-        const candidates = effect.target === 'one' && source.keywords.includes('line') ? lineDamageTargets(current, target)
+        const candidates = effect.cryobombGrid ? spiritBombTargets(current, target)
+          : effect.target === 'one' && source.keywords.includes('line') ? lineDamageTargets(current, target)
           : effect.target !== 'one' && restriction
           ? legalTargets(current.heroes, restriction, source.type).map(unit => unit.uid)
           : resolveTargets(current, effect.target === 'random' ? 'all' : effect.target, target, source.type, !source.reach);
