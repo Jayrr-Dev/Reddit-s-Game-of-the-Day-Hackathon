@@ -572,7 +572,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             (forwardVillage && interaction
               ? <Button variant="menu" onClick={() => { setDoorAnchor(undefined); interaction.onVisit(VAULT_CACHE_ROOM); }}>{cacheIsCurio ? 'Explore Curio' : 'Open card cache'}</Button>
               : <small>{cacheIsCurio ? 'Something remains unexplored on this map.' : "There's an unopened card cache on this map."}</small>)}
-          {door && !lockedPatrol && <Button variant="menuPrimary" onClick={() => { setDoorAnchor(undefined); door.onProceed(); }}>{door.label}</Button>}
+          {door && !lockedPatrol && <Button variant="menuPrimary" onClick={() => { setDoorAnchor(undefined); if (door.kind === 'exit') playDoorFor('Leave area'); door.onProceed(); }}>{door.label}</Button>}
         </div>
       </ItemInfoPopover>}
       {currentNode && <WraithMapPin x={currentNode.x + (graph && currentNode.kind === 'building' ? currentNode.x > 65 ? -4 : 4 : 0)} y={pinBesideEncounter ? currentNode.y : currentNode.y + (graph ? 5 : 8)} label={currentNode.label} beside={pinBesideEncounter}/>}
