@@ -1,5 +1,5 @@
 import { GoldAmount } from './GoldAmount';
-import { playSound, type Sound } from '../../lib/gameAudio';
+import { playQuestAccepted, playSound, type Sound } from '../../lib/gameAudio';
 import { useId, type ReactNode } from 'react';
 import type { CardId } from '../../../shared/game/cards';
 import { CardView } from './CardView';
@@ -68,7 +68,7 @@ export function EncounterChoice({ label, detail, goldCost, icon, onClick, disabl
 }) {
   return <button type="button" className="encounter-choice" data-choice-icon data-own-sound={(questAccept || !!actionCue) || undefined}
     onClick={() => {
-      if (questAccept) playSound('buffMinor', 1.15, .64);
+      if (questAccept) playQuestAccepted();
       else if (actionCue) {
         const cue = INN_ACTION_CUES[actionCue];
         if (cue) playSound(cue[0], cue[1], cue[2]);

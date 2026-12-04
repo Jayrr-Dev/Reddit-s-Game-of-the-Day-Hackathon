@@ -451,3 +451,10 @@ export function playCardSound(id: CardId) {
       return playSound('utilityCue');
   }
 }
+
+// --- QUEST ACCEPTED ---
+/** "Quest accepted": a bright chime (the level-up fanfare pitched up) over a soft commit click. */
+export function playQuestAccepted() {
+  playSound('levelUp', 1.2, .75);
+  playSound('equip', 1.1, .45);
+}
