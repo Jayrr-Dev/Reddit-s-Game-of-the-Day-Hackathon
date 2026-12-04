@@ -1,4 +1,4 @@
-import { useAtlasAmbience } from './mapAudio';
+import { useAtlasAmbience, useGreedTheme } from './mapAudio';
 import type { SinCurioScene } from '../../shared/game/sinCurios';
 
 // Reuse distinct existing ambience beds without adding a second soundtrack.
@@ -13,5 +13,8 @@ const LAIR_AMBIENCE = {
 } satisfies Record<SinCurioScene, string>;
 
 export function useSinOpeningAmbience(sin: SinCurioScene | undefined, active = true) {
-  useAtlasAmbience(sin ? LAIR_AMBIENCE[sin] : 'Home', active && sin !== undefined);
+  // Greed brings his own theme; the other sins keep their ambience beds.
+  const isGreed = sin === 'greed';
+  useAtlasAmbience(sin ? LAIR_AMBIENCE[sin] : 'Home', active && sin !== undefined && !isGreed);
+  useGreedTheme(active && isGreed);
 }

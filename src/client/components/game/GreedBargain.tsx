@@ -2,8 +2,10 @@ import { useState } from 'react';
 import gildedVault from '../../assets/npcs/greed-gilded-vault.webp';
 import { getCard } from '../../../shared/game/cards';
 import { greedCanTake, type RunAction, type RunState } from '../../../shared/game/run';
+import { useGreedTheme } from '../../lib/mapAudio';
 import { EncounterChoice, EncounterDialogue, EncounterImage, EncounterScene } from './EncounterScene';
 export function GreedBargain({ run, onAction }: { run: RunState; onAction: (action: RunAction) => void }) {
+  useGreedTheme(true);
   const [cardIndex, setCardIndex] = useState<number>();
   const choices = run.deck.flatMap((card, index) => greedCanTake(run, index) ? [{ card, index }] : []);
   return <EncounterScene title="The Gilded Vault" kicker="Greed's bargain"

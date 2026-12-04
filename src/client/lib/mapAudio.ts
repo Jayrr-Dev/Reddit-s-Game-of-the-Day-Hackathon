@@ -43,6 +43,7 @@ import riverBridgeScore from '../assets/audio/score-map-river-bridge.ogg';
 import minesScore from '../assets/audio/score-map-mines.ogg';
 import caveScore from '../assets/audio/score-map-cave.ogg';
 import dungeonScore from '../assets/audio/score-map-dungeon.ogg';
+import greedTheme from '../assets/audio/score-greed-theme.ogg';
 
 export type MapAudioOptions = {
   mapId: string;
@@ -282,6 +283,14 @@ export function useLocalAreaAudio(mapId: string, active = true) {
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
   const musicOverride = explorationTrackOf(mapId);
   useMapAudio({ mapId, active, bossActive: false, musicOverride, musicVolume: musicOverride ? musicVolume * .8 / 100 : 0, sfxVolume: sfxVolume / 100 });
+}
+
+/** GREED THEME: every scene with Greed in it (his lair, gift, shop, bargain) shares his theme,
+ * pre-mixed 12 dB down so it sits under the dialogue. */
+export function useGreedTheme(active: boolean) {
+  const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
+  const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
+  useMapAudio({ mapId: 'Royal Court', active, bossActive: false, musicOverride: greedTheme, musicVolume: musicVolume / 100, sfxVolume: sfxVolume * .6 / 100 });
 }
 
 /** Rest-site layers use the player's separate Music and SFX sliders. */

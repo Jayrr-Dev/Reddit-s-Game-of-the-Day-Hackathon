@@ -7,6 +7,7 @@ import { canBuySinCurio, imbueBoxTargets, sinCurioGold, type RunAction, type Run
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { describeCard } from '../../../shared/game/describe';
 import { playShopCoinDrop } from '../../lib/gameAudio';
+import { useGreedTheme } from '../../lib/mapAudio';
 import { SIN_SCENES } from '../../content/sinScenes';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
 import { SinShop, sinMerchant } from './SinShop';
@@ -42,6 +43,7 @@ export function SinCurio({ run, onAction }: { run: RunState; onAction: (action: 
   const { phase } = run;
   const spent = run.sinCurioSpent ?? 0;
   const previousSpent = useRef(spent);
+  useGreedTheme(phase.kind === 'sin-curio' && phase.sin === 'greed' && !phase.blacksmith);
   useEffect(() => {
     // An actual debit confirms a sale; opening a saved shop stays silent.
     const purchased = spent > previousSpent.current;
