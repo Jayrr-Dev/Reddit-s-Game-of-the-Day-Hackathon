@@ -9,13 +9,16 @@ import { FIELD_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { LightPillarMode } from '../../../lib/lightPillar';
 import { ELEMENT_LOOK } from '../../../content/visuals';
 import { MagicCircle } from '../fx/MagicCircle';
+import { playSound } from '../../../lib/gameAudio';
 import './light-pillar.css';
 
 // --- TIMING ---
-/** Circle opens, pillar strikes, everything fades (matches light-pillar.css). */
-const PILLAR_MS = 1100;
+/** Circle opens, pillar strikes, everything fades (matches --pillar-ms in light-pillar.css). */
+const PILLAR_MS = 2000;
+/** When the laser hits the ground: 42% into the pillar (light-pillar-beam keyframes). */
+const PILLAR_STRIKE_MS = 840;
 /** Gap between targets so a multi-target spell lands one by one. */
-const PILLAR_STAGGER_MS = 260;
+const PILLAR_STAGGER_MS = 420;
 /** Default arcane tone: the blue-white of the reference art. */
 const ARCANE_TONE = '#5fb6ff';
 
@@ -53,6 +56,8 @@ export const LightPillarLayer = ({ pops, mode, element }: { pops: readonly HitPo
   const layer = useRef<HTMLDivElement>(null);
   const seen = useRef(new Set<number>());
   const timers = useRef<number[]>([]);
+  // An AoE laser is one event: later hits of the same spell don't start another.
+  const areaUntil = useRef(0);
   const [pillars, setPillars] = useState<Pillar[]>([]);
 
   // NEW HITS -> PILLARS
@@ -61,13 +66,20 @@ export const LightPillarLayer = ({ pops, mode, element }: { pops: readonly HitPo
     fresh.forEach(pop => seen.current.add(pop.id));
     const arena = layer.current;
     if (!mode || !fresh.length || !arena) return;
+    if (mode === 'area' && performance.now() < areaUntil.current) return;
     const field = arena.getBoundingClientRect();
     // One pillar per target, in the order the hits arrived.
     const targets = [...new Map(fresh.map(pop => [pop.uid, pop])).values()];
     const next: Pillar[] = mode === 'area'
       ? [{ key: 'area-' + fresh[0]!.id, ...placed(boardOf(arena, field)), delay: 0, area: true }]
       : targets.map((pop, i) => ({ key: 'pillar-' + pop.id, ...placed(groundOf(arena, pop, field)), delay: i * PILLAR_STAGGER_MS, area: false }));
-    setPillars(previous => mode === 'area' && previous.some(pillar => pillar.area) ? previous : [...previous, ...next]);
+    if (mode === 'area') areaUntil.current = performance.now() + PILLAR_MS;
+    setPillars(previous => [...previous, ...next]);
+    // SOUND: a deep circle hum as each circle opens, a sonic boom as its laser lands.
+    if (!arena.closest('[inert]')) for (const pillar of next) {
+      timers.current.push(window.setTimeout(() => playSound('mikhaelSealReveal', pillar.area ? .62 : .72, .8), pillar.delay));
+      timers.current.push(window.setTimeout(() => playSound('bossTouchdown', pillar.area ? .7 : .85, pillar.area ? 1 : .8), pillar.delay + PILLAR_STRIKE_MS));
+    }
     const lifetime = PILLAR_MS + Math.max(...next.map(pillar => pillar.delay));
     timers.current.push(window.setTimeout(() => setPillars(previous => previous.filter(pillar => !next.some(done => done.key === pillar.key))), lifetime));
   }, [pops, mode]);
@@ -87,6 +99,7 @@ export const LightPillarLayer = ({ pops, mode, element }: { pops: readonly HitPo
           <div className="light-pillar-beam" />
           <div className="light-pillar-rays" />
           <div className="light-pillar-pool" />
+          <div className="light-pillar-boom" />
           <div className="light-pillar-sparks">{[0, 1, 2, 3, 4, 5, 6, 7].map(i => <i key={i} style={{ '--spark': i } as CSSProperties} />)}</div>
         </div>
       ))}
