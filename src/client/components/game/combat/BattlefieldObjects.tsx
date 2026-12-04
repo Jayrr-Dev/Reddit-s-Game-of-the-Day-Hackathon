@@ -390,9 +390,13 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
     : object.kind === 'shadeclutch' ? 'An ally with **18 HP**. Grants **Guard 8** when summoned. Strikes the nearest grounded enemy for **' + damage + ' Damage** and applies **Disrupt 1** on its first attack.'
     : object.kind === 'sedgeSaint' ? 'An ally with **18 HP**. Moves toward grounded enemies and strikes the nearest one. Its first hit applies **Poison 5**.'
     : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage**' + summonExtra + '.\n' + countdown
-    : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + (frostSummonUsesMagic(object.kind, player) ? ' Magic damage** to ' : ' Ice damage** to ') +
-      (object.kind === 'iceBenny' || object.kind === 'rimeFamiliar' ? 'the nearest adjacent enemy' : 'adjacent enemies') +
-      (frost > 0 ? ' and applies **Frost ' + frost + '** on hit.' : '.') + '\n' + countdown
+    : isGolem ? [
+      'Moves toward the nearest enemy at turn end.',
+      '**' + damage + (frostSummonUsesMagic(object.kind, player) ? ' Magic Damage**' : ' Ice Damage**') +
+        (object.kind === 'iceBenny' || object.kind === 'rimeFamiliar' ? ' to the nearest adjacent enemy.' : ' to all adjacent enemies.'),
+      ...(frost > 0 ? ['**Frost ' + frost + '** on hit.'] : []),
+      ...(hasSeparateHp ? ['**Taunts** melee enemies directly behind it.'] : [countdown]),
+    ].join('\n')
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown
     : isWard ? 'Grants **' + support + ' Guard** whenever Trigger ticks down.\nUnused Guard expires when your next turn starts.\n' + countdown
     : bomb ? 'At 0 Trigger: ' + (damage > 0 ? 'deals **' + damage + ' damage** and ' : '') + 'applies **' + elementalStacks(bomb.stacks, bomb.status, player) + ' ' + bomb.status[0]!.toUpperCase() + bomb.status.slice(1) + '** to ' + (bomb.onDeath.target === 'line' ? 'grounded enemies on this line.' : 'nearby grounded enemies.') + '\n' + countdown
