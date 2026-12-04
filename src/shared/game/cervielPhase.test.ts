@@ -23,7 +23,7 @@ const get = (s: CombatState, id: string) => {
 const withHero = (s: CombatState, id: string, f: (hero: HeroUnit) => HeroUnit): CombatState => (
   { ...s, heroes: s.heroes.map(unit => unit.heroId === id ? f(unit) : unit) }
 );
-const withBolt = (s: CombatState): CombatState => ({ ...s, hand: ['arcaneBolt'], energy: 10, handImbues: [[]] });
+const withBolt = (s: CombatState): CombatState => ({ ...s, hand: ['manaDart'], energy: 10, handImbues: [[]] });
 const lethal = (s: CombatState, id: string) => {
   const low = withBolt(withHero(s, id, u => ({ ...u, hp: 1, guard: 0 })));
   return playCard(low, 0, get(low, id).uid);
@@ -79,7 +79,7 @@ void test('First lethal hit changes phase without a kill, preserves targeting; s
   assert.equal(transformed.slain, withSummons.slain);
   assert.equal(transformed.fallen.length, 0);
   assert.equal(transformed.heroes.length, 3);
-  assert.ok(targetsFor(withBolt(transformed), 'arcaneBolt', 0).some(u => u.uid === phaseTwo.uid));
+  assert.ok(targetsFor(withBolt(transformed), 'manaDart', 0).some(u => u.uid === phaseTwo.uid));
   const volley = endTurnSteps(transformed).find(step => step.actorUid === phaseTwo.uid);
   assert.equal(volley?.move?.name, 'Sixfold Judgment');
   assert.ok(volley?.move?.effects.some(e => e.kind === 'attack' && e.hits === 6));

@@ -842,7 +842,7 @@ void test('enemy volleys apply one Bleed bite per attack', () => {
 });
 
 void test('Shock applications and individual hits share the same three-event counter', () => {
-  const fight = fightWith(['staticCharge', 'twinDaggers', 'arcaneBolt']);
+  const fight = fightWith(['staticCharge', 'twinDaggers', 'manaDart']);
   const target = fight.heroes[0]!;
   const charged = { ...fight, energy: 9, heroes: [{ ...target, hp: 500, maxHp: 500,
     statuses: { ...target.statuses, shock: 2 } }] };
@@ -854,7 +854,7 @@ void test('Shock applications and individual hits share the same three-event cou
   assert.equal(attacked.heroes[0]!.shockBursts, 1, 'two hits plus one application trigger it');
   assert.equal(attacked.heroes[0]!.shockDamageTaken, 7 * SHOCK_BURST_FACTOR);
   assert.equal(attacked.heroes[0]!.statuses.shock, 3);
-  const repeated = playCard(withHand(attacked, ['arcaneBolt']), 0, target.uid);
+  const repeated = playCard(withHand(attacked, ['manaDart']), 0, target.uid);
   assert.equal(repeated.heroes[0]!.shockBursts, 1);
   assert.equal(repeated.heroes[0]!.shockHits, 1, 'Magic starts the next count');
   assert.equal(repeated.heroes[0]!.shockDamageTaken, 7 * SHOCK_BURST_FACTOR);
@@ -1101,7 +1101,7 @@ void test('Might, Surge and Hone each power up only their own card type', () => 
   assert.equal(damageWith('backhand', { surge: 2, hone: 2 }), 6);
   // The Squire is in Frontline: half Range damage after Hone, rounded.
   assert.equal(damageWith('spiteBolt', { hone: 3 }), 5);
-  assert.equal(damageWith('arcaneBolt', { surge: 1 }), 7);
+  assert.equal(damageWith('manaDart', { surge: 1 }), 7);
   // A curse deals no direct hit, buffed or not.
   assert.equal(damageWith('mourningCurse', { might: 5, surge: 5 }), 0);
 });
@@ -1535,7 +1535,7 @@ void test('card text damage always equals the damage the engine deals', () => {
     { momentum: 1, might: 1 },
     { wrath: 1, weaken: 1 },
   ];
-  const cards: CardId[] = ['backhand', 'spiteBolt', 'arcaneBolt', 'twinDaggers'];
+  const cards: CardId[] = ['backhand', 'spiteBolt', 'manaDart', 'twinDaggers'];
   for (const buffs of buffSets) {
     for (const cardId of cards) {
       const start = withHand(fightWith(['backhand']), [cardId]);

@@ -7,7 +7,7 @@ import { createEndless, ENDLESS_BATTLE_VERSION, isEndlessBattleVersion } from '.
 import { createRun, runReducer, type RunState } from './run.ts';
 
 void test('a consumed quest Apple leaves the victory deck while the other copy survives', () => {
-  const deck: CardId[] = ['goldenApple', 'goldenApple', 'arcaneBolt'];
+  const deck: CardId[] = ['goldenApple', 'goldenApple', 'manaDart'];
   const base = createRun('2026-12-04', undefined, 0, 0, [], undefined, 1, undefined, false, STORY_POLISH_CONQUEST_VERSION);
   const combat = startCombat({ hp: 30, maxHp: 66, deck, heroIds: ['squire'], seed: 23, might: 1, albumUtilitySlots: { 1: 4 } });
   const initial: RunState = { ...base, deck, phase: { kind: 'combat', combat: { ...combat, heroes: combat.heroes.map(hero => ({ ...hero, hp: 1 })) }, stop: { kind: 'horde', heroIds: ['squire'] } } };
@@ -17,9 +17,9 @@ void test('a consumed quest Apple leaves the victory deck while the other copy s
   assert.equal(played.phase.kind, 'combat');
   assert.deepEqual(played.phase.combat.copies?.destroyed, [1]);
   assert.deepEqual(played.phase.combat.consumedAlbumUtilitySlots, [4]);
-  const won = runReducer(played, { type: 'playCard', handIndex: played.phase.combat.hand.indexOf('arcaneBolt'), targetUid: combat.heroes[0]!.uid });
+  const won = runReducer(played, { type: 'playCard', handIndex: played.phase.combat.hand.indexOf('manaDart'), targetUid: combat.heroes[0]!.uid });
   assert.equal(won.phase.kind, 'reward');
-  assert.deepEqual(won.deck, ['goldenApple', 'arcaneBolt']);
+  assert.deepEqual(won.deck, ['goldenApple', 'manaDart']);
 });
 
 void test('new Daily combat gets the current polish rules and v5 remains replayable', () => {

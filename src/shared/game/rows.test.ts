@@ -608,7 +608,7 @@ const shotsIntoHorizon = (cardId: CardId, seeds: number, legacy = false) =>
   });
 
 void test('legacy: Range and Magic shots into Backline land about half the time', () => {
-  for (const cardId of ['spiteBolt', 'arcaneBolt'] as CardId[]) {
+  for (const cardId of ['spiteBolt', 'manaDart'] as CardId[]) {
     const shots = shotsIntoHorizon(cardId, 200, true);
     const landed = shots.filter((shot) => shot.landed).length / shots.length;
     assert.ok(
@@ -1093,7 +1093,7 @@ void test('enemy Knockback moves the player but leaves an unhit golem on its own
 
 void test('player Range shots deal 50%, 100%, 100% by row; Magic stays normal', () => {
   for (const [row, expected] of [['front', 3], ['back', 6], ['horizon', 6]] as const) {
-    for (const [card, damage] of [['spiteBolt', expected], ['arcaneBolt', 6]] as const) {
+    for (const [card, damage] of [['spiteBolt', expected], ['manaDart', 6]] as const) {
       for (const seed of [1, 7, 44, 1989]) {
         const base = fightAt([['priest', row, 1]], [card], seed);
         const target = { ...unitAt(base, 0), hp: 100, maxHp: 100 };

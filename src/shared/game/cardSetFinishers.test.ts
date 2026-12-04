@@ -1085,7 +1085,7 @@ void test('Penetrate and Piercing imbues conflict in either order', () => {
 });
 
 void test('Legendary aim modifiers cannot combine and respect eligible enemies', () => {
-  const hand = loadHand(['legionStamp', 'arcaneBolt', 'crookedSight', 'darkCloak', 'impale', 'skirmishersArc']);
+  const hand = loadHand(['legionStamp', 'manaDart', 'crookedSight', 'darkCloak', 'impale', 'skirmishersArc']);
   const base = hand.heroes[0]!;
   const ready = { ...hand, heroes: [
     base, { ...base, uid: base.uid + 1, col: 1 },

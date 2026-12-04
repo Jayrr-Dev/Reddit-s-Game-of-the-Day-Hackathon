@@ -398,7 +398,7 @@ void test('Arcane Focus boosts elemental damage and stacks but never Magic accur
   assert.equal(fieldObjectDamage('iceGolem', player), 5);
   assert.equal(fieldObjectDamage('explodingBarrel', player), 50);
   assert.deepEqual(trapPayload('emberTrap', player), { damage: 6, burn: 4, fx: 'fire' });
-  const combat = startCombat({ hp: 66, maxHp: 66, deck: ['arcaneBolt'], heroIds: ['squire'], seed: 3, might: 1 });
+  const combat = startCombat({ hp: 66, maxHp: 66, deck: ['manaDart'], heroIds: ['squire'], seed: 3, might: 1 });
   const hero = { ...combat.heroes[0]!, row: 'front' as const };
   const aimed = { ...hero, statuses: { ...hero.statuses, reflex: 1 } };
   assert.equal(aimHitChance({ ...combat, player }, 0, aimed), aimHitChance(combat, 0, aimed));
@@ -408,7 +408,7 @@ void test('Arcane Focus boosts elemental damage and stacks but never Magic accur
   assert.ok(preview.includes('Burn 3'));
   assert.ok(describeCard('staticCharge', player).includes('Shock 6'));
   assert.ok(describeCard('whiteout', player).includes('Frost 6 to every unit'));
-  assert.ok(describeCard('arcaneBolt', player).includes('Damage 6'));
+  assert.ok(describeCard('manaDart', player).includes('Damage 6'));
   const fire = { ...combat, player, heroes: [hero], hand: ['emberArrow'] as typeof combat.hand };
   const hit = playCard(fire, 0, aimed.uid);
   assert.equal(hit.heroes[0]?.statuses.burn, 3);

@@ -247,7 +247,9 @@ export const CARDS = {
     { kind: 'heal', amount: 25, percentMaxHp: true },
   ], { ...ONE_USE, questOnly: true, lastingTurns: 4 }),
   // STARTER DECK
-  arcaneBolt: card('Arcane Bolt', 'magic', 1, 'basic', [hit(6)]),
+  arcaneBolt: card('Arcane Bolt', 'magic', 0, 'basic', [hit(9)], { waitTurns: 2 }),
+  // The old instant Arcane Bolt, kept retired as the plain 1-cost Magic hit the engine tests aim with.
+  manaDart: card('Mana Dart', 'magic', 1, 'basic', [hit(6)], { retired: true }),
   dispel: card('Dispel', 'magic', 2, 'uncommon', [
     { kind: 'dispel', amount: 1, target: 'one' },
     { kind: 'damage', amount: 5, target: 'one', hits: 1 },

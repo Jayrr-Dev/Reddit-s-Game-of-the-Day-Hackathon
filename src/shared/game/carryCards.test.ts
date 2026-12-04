@@ -89,7 +89,7 @@ void test('Artifacts appear in the run that receives them and never carry into t
 });
 
 void test('an Imbue destroys its own copy and the exact target keeps its gift in the next battle', () => {
-  const deck: CardId[] = ['keenEdge', 'arcaneBolt', 'arcaneBolt'];
+  const deck: CardId[] = ['keenEdge', 'manaDart', 'manaDart'];
   const base = createRun(day, undefined, 0, 0, [], undefined, 1);
   const plain = startCombat({ hp: 66, maxHp: 66, deck, heroIds: ['squire'], seed: 23, might: 1, copyImbues: {} });
   const targetCopy = 2;
@@ -104,7 +104,7 @@ void test('an Imbue destroys its own copy and the exact target keeps its gift in
   assert.equal(first.phase.combat.copies?.gifts[2]?.length, 1);
   const won = runReducer(first, { type: 'playCard', handIndex: first.phase.combat.copies!.hand.indexOf(targetCopy), targetUid });
   assert.equal(won.phase.kind, 'reward');
-  assert.deepEqual(won.deck, ['arcaneBolt', 'arcaneBolt']);
+  assert.deepEqual(won.deck, ['manaDart', 'manaDart']);
   assert.equal(won.deckImbues?.[0], undefined);
   assert.equal(won.deckImbues?.[1]?.length, 1);
   const second = runReducer(runReducer(won, { type: 'pickCard', offerIndex: null }), {type:'chooseStop',option:0});

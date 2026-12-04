@@ -294,6 +294,7 @@ export const legacyReplayFixtures = [
         {"type":"endTurn"},
       ],
     },
-    expected: {"stop":4,"wave":9,"level":49,"turn":13,"hp":405,"guard":0,"energy":3,"hand":["backhand","darkCloak","shadowBarrage","darkCloak","reapingCuts"],"drawPile":["serratedSlash","darkCloak","arcaneBolt","arcaneBolt","darkCloak","dispel","arcaneBolt","arcaneBolt","divergence","arcaneBolt"],"rng":597167469,"heroes":[["twinAxeKnight","front",63,0]]},
+    // Re-captured 2026-12-04: Arcane Bolt became Cost 0, Channel 2, Deal 9, so this Mage log now plays out differently.
+    expected: {"stop":2,"wave":4,"level":49,"turn":15,"hp":406,"guard":0,"energy":4,"hand":["backhand","arcaneBolt","reapingCuts","arcaneBolt","darkCloak"],"drawPile":["arcaneBolt","darkCloak","darkCloak","darkCloak","arcaneBolt"],"rng":1545849877,"heroes":[]},
   },
 ] satisfies { day: string; record: { profile: RunProfile; actions: RunAction[]; initialRings: { bossWins: number; rareSlots: number[] }; [field: string]: unknown }; expected: unknown }[];
