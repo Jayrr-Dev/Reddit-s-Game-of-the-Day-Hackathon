@@ -105,11 +105,12 @@ const STATS: ReadonlyArray<{ key: Stat; label: string; percent?: boolean }> = [
   { key: 'cursePotencyPercent', label: 'Curse potency', percent: true },
   { key: 'startingEnergy', label: 'Starting energy' },
   { key: 'retainEnergy', label: 'Retained energy' },
+  { key: 'cardsPerTurn', label: 'Cards per turn' },
   { key: 'maxEnergy', label: 'Max energy' },
 ];
 
 function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProps, 'character' | 'vitals' | 'onRespec' | 'respecItem'>) {
-  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout);
+  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, false, 0, false, character.legacyRetainNodes);
   const [isAskingRespec, setIsAskingRespec] = useState(false);
   /** Refunds every trait point with the paper sound. */
   const respec = () => { playSound('respec', 1, .72); onRespec?.(); };

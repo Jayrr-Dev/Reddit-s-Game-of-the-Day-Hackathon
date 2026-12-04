@@ -203,7 +203,7 @@ export const afflictionAmount = (
 
 /** Resolve live equipment and trait paths together for combat and previews. */
 export const combatantBonuses = (unit: Combatant) =>
-  withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes, false, unit.legacyTraitLayout, unit.legacyEnergyAccuracy, unit.storyCurioScornRanks, unit.legacyBaseDraw), unit.borrowedStats);
+  withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes, false, unit.legacyTraitLayout, unit.legacyEnergyAccuracy, unit.storyCurioScornRanks, unit.legacyBaseDraw, unit.legacyRetainNodes), unit.borrowedStats);
 
 export const curseMultiplier = (unit: Combatant | undefined, curse: CursePenaltyId): number =>
   1 - Math.min(100, Math.max(0, unit?.statuses[curse] ?? 0)) / 100;

@@ -14,12 +14,12 @@ import { combatantBonuses } from './combatant.ts';
 import { drawCards } from './combat.ts';
 import { cardOfferBonus } from './rewards.ts';
 
-export const ENDLESS_BATTLE_VERSION = 9;
-export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | typeof ENDLESS_BATTLE_VERSION;
+export const ENDLESS_BATTLE_VERSION = 10;
+export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | typeof ENDLESS_BATTLE_VERSION;
 
 /** Accept every saved Endless version without upgrading an active run. */
 export function isEndlessBattleVersion(value: unknown): value is EndlessBattleVersion {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === ENDLESS_BATTLE_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === ENDLESS_BATTLE_VERSION;
 }
 export type EndlessProfile = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined;
   shopRings: ShopRingId[]; rings: RingProgress; edits: RunAction[] };
@@ -64,7 +64,9 @@ function endlessBuild(day: string, battleVersion?: EndlessBattleVersion, profile
   const originalVigorHp = battleVersion !== undefined && battleVersion >= 2;
   const starter = createRun(day + ':endless', profile?.rings, 0, profile?.wins ?? 0, profile?.shopRings ?? [],
     undefined, 1, undefined, false, undefined, profile?.xpStartWins, originalVigorHp, profile?.bonusXp);
-  return profile?.edits.reduce(runReducer, starter) ?? starter;
+  const { legacyRetainNodes: _legacyRetainNodes, ...updated } = starter.character;
+  const ready = (battleVersion ?? 0) >= 10 ? { ...starter, character: updated } : starter;
+  return profile?.edits.reduce(runReducer, ready) ?? ready;
 }
 
 /** Pin the equipped amulet's card offer bonus when a new draft is created. */

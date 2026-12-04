@@ -52,10 +52,10 @@ void test('Endurance reserve and Iron Ring add independently, including old char
   assert.equal(legacyEquipped.equipment.rings[0], ring);
   assert.equal(legacyEquipped.equipment.amulet, amulet);
   const naked = startCombat({ ...setup, traits, equipment: legacyEmpty.equipment });
-  for (const [fight, reserve] of [[equipped, 12], [naked, 11]] as const) {
+  for (const [fight, reserve] of [[equipped, 7], [naked, 6]] as const) {
     const steps = endTurnSteps({ ...fight, energy: 20 });
     assert.equal(steps[0]?.state.reserve, reserve);
-    assert.equal(steps.at(-1)?.state.energy, 15, 'refill plus reserve stops at the trained cap');
+    assert.equal(steps.at(-1)?.state.energy, 6 + reserve, 'refill plus the reduced Reserve');
   }
 });
 
