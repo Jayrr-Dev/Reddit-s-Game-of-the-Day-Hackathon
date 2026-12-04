@@ -790,6 +790,8 @@ export const CardView = ({
         {...(projectile && { projectile })}
         look={look}
       />
+      {/* LEGENDARY SHEEN: a soft light sweep across the card while hovered (cardFace.css). */}
+      {cardDef.rarity === 'legendary' && <span className="card-legendary-sheen" aria-hidden="true" />}
     </Surface>
     </TooltipKeyboardAccess.Provider>
   );

@@ -94,6 +94,23 @@
   }
   [data-hand-slot]:not([data-held-card]):hover { z-index: 1; }
 }
+
+/* --- LEGENDARY SHEEN ---
+   A subtle gold light sweeps across a Legendary card while it is hovered. */
+.card-legendary-sheen {
+  position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; overflow: hidden; opacity: 0;
+  background: linear-gradient(115deg, transparent 30%, rgb(255 236 180 / 0%) 38%, rgb(255 236 180 / 22%) 47%, rgb(255 248 220 / 34%) 50%, rgb(255 236 180 / 22%) 53%, transparent 62%);
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  transition: opacity .2s ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card-face:hover .card-legendary-sheen { opacity: 1; animation: card-legendary-sheen 1.8s ease-in-out infinite; }
+}
+@keyframes card-legendary-sheen {
+  from { background-position: 120% 0; }
+  to { background-position: -40% 0; }
+}
 .card-face[data-card-highlighted], .card-face[aria-pressed='true'] {
   --card-highlight-shadow: 0 0 0 2px #a1dbff, 0 0 18px 3px rgb(46 134 255 / 82%);
 }
