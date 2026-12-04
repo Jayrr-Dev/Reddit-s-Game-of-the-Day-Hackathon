@@ -4,7 +4,7 @@ import { bonusShop, isSharedServiceRoom, regionalService, REGIONAL_INN_ROOM, REG
 import { createPortal } from 'react-dom';
 import type { AreaTrail } from '../../../shared/game/run';
 import type { CardId } from '../../../shared/game/cards';
-import { useGreedTheme, useLocalAreaAudio } from '../../lib/mapAudio';
+import { hasSinTheme, useLocalAreaAudio, useSinTheme } from '../../lib/mapAudio';
 import { playDoorFor } from '../../lib/gameAudio';
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { areaMapNodes, areaTerrain, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
@@ -305,10 +305,10 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   useLayoutEffect(() => { title.current?.focus({ preventScroll: true }); }, [heading]);
   const terrain = areaTerrain(site);
   const region = branchSeed ? regionIndexOf(branchSeed.stop) : 0;
-  // The Gilded Vault is Greed's lair, so it plays his theme instead of the area score.
-  const inGreedLair = site.secretBoss === 'greed';
-  useLocalAreaAudio(site.map, !inGreedLair);
-  useGreedTheme(inGreedLair);
+  // A sin's lair (Gilded Vault, Heart of the Marsh) plays that sin's theme instead of the area score.
+  const inThemedLair = hasSinTheme(site.secretBoss);
+  useLocalAreaAudio(site.map, !inThemedLair);
+  useSinTheme(site.secretBoss, inThemedLair);
   const originals = areaMapNodes(site, battles, branching || interaction?.approach !== undefined);
   const classified = (branchSeed?.version ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
   const forwardVillage = terrain === 'village' && battles.some(battle => battle.villageStage === 'patrol');

@@ -44,6 +44,7 @@ import minesScore from '../assets/audio/score-map-mines.ogg';
 import caveScore from '../assets/audio/score-map-cave.ogg';
 import dungeonScore from '../assets/audio/score-map-dungeon.ogg';
 import greedTheme from '../assets/audio/score-greed-theme.ogg';
+import envyTheme from '../assets/audio/score-envy-theme.ogg';
 
 export type MapAudioOptions = {
   mapId: string;
@@ -285,12 +286,24 @@ export function useLocalAreaAudio(mapId: string, active = true) {
   useMapAudio({ mapId, active, bossActive: false, musicOverride, musicVolume: musicOverride ? musicVolume * .8 / 100 : 0, sfxVolume: sfxVolume / 100 });
 }
 
-/** GREED THEME: every scene with Greed in it (his lair, gift, shop, bargain) shares his theme,
- * pre-mixed 12 dB down so it sits under the dialogue. */
-export function useGreedTheme(active: boolean) {
+// SIN THEMES: a sin with its own song plays it in every scene where you meet them
+// (lair, Hell gift, shop, bargain). Files are pre-mixed to sit at our score level
+// (Greed's was 12 dB down from the source). mapId picks the ambience bed under it.
+const SIN_THEMES: Readonly<Record<string, { score: string; mapId: string }>> = {
+  greed: { score: greedTheme, mapId: 'Royal Court' },
+  envy: { score: envyTheme, mapId: 'Marsh' },
+};
+
+/** Whether this sin has a theme song of their own. */
+export const hasSinTheme = (sin: string | undefined) => sin !== undefined && sin in SIN_THEMES;
+
+/** Play the sin's theme song while active; silent for sins without one. */
+export function useSinTheme(sin: string | undefined, active: boolean) {
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
-  useMapAudio({ mapId: 'Royal Court', active, bossActive: false, musicOverride: greedTheme, musicVolume: musicVolume / 100, sfxVolume: sfxVolume * .6 / 100 });
+  const theme = sin === undefined ? undefined : SIN_THEMES[sin];
+  useMapAudio({ mapId: theme?.mapId ?? 'Home', active: active && theme !== undefined, bossActive: false,
+    musicOverride: theme?.score, musicVolume: musicVolume / 100, sfxVolume: sfxVolume * .6 / 100 });
 }
 
 /** Rest-site layers use the player's separate Music and SFX sliders. */
