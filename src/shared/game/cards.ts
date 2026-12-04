@@ -453,8 +453,10 @@ export const CARDS = {
   ]),
   venomDart: card('Poison Dart', 'range', 1, 'common', [hit(3), poison(4)], { projectile: 'other' }),
   frostBolt: card('Rime Salvo', 'magic', 1, 'common', [hit(2, 2)], { ...ICE, elementOnHitAmount: 2 }),
-  // HEALING SPELLS: reusable Magic heals (unlike the Exhaust potions)
+  // HEALING SPELLS
   mend: card('Mend', 'magic', 1, 'common', [{ kind: 'heal', amount: 10, percentMaxHp: true }], HEALING),
+  curaga: card('Curaga', 'magic', 1, 'legendary', [{ kind: 'heal', amount: 15, percentMaxHp: true }],
+    { ...HEALING, ...REMOVES, waitTurns: 5 }),
   siphonBolt: card(
     'Siphon Bolt',
     'magic',
@@ -875,7 +877,7 @@ export const STORY_PREVIEW_DECKSET_CARD_IDS: readonly CardId[] = [
   'stormPiercer', 'shiverVolley', 'improvisedShot', 'mirrorWard', 'thornMail',
   'sunspike', 'winterbindArrow', 'fulgurHarpoon', 'glacierSeal', 'winterTithe', 'stormBrand',
   'thunderBulwark', 'saintWard', 'oathOfStone', 'pilgrimStep', 'ironAdvance', 'crosswindStep',
-  'lifeThread', 'crownEtching', 'wardScript', 'steadyHand', 'fieldRation', 'foldingGuard',
+  'lifeThread', 'crownEtching', 'wardScript', 'steadyHand', 'fieldRation', 'foldingGuard', 'curaga',
   ...DECKSET_EXPANSION_CARD_IDS,
   'threadTheNeedle', 'hookAndFade', 'groundedBolt', 'unweave', 'clearMind', 'emberParry',
   'rimePassage', 'mendingWax', 'thunderheadArrow', 'sunderSigil', 'rampartRend',

@@ -221,6 +221,7 @@ export const CARD_RELEASE_ORDER = [
   'kilnWitness', 'sedgeSaint', 'shadeclutch', 'brambleFamiliar', 'lanternWhelp', 'colossus', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask', 'starhook', 'penumbra',
   'manaDart', 'boltShot', 'mourningHex', 'chargingBash', 'strike',
   ...EVENT_COMMON_UTILITY_CARD_IDS,
+  'curaga',
 ] as const satisfies readonly CardId[];
 
 // --- RECENT REWORKS ---

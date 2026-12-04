@@ -221,6 +221,28 @@ void test('Channel also grows the elemental stacks a spell applies, x1.25 per tu
   assert.equal(oneTurn, Math.round(30 * 1.25));
 });
 
+void test('Curaga heals for 15% at base, grows each channeled turn, and is removed after healing', () => {
+  const base = fight();
+  const cast = playCard({ ...base, energy: 20, hand: ['curaga'], player: { ...base.player, hp: 50, maxHp: 200 } }, 0, -1);
+  const spell = cast.pendingWaitPlays![0]!;
+  const one = nextTurn(cast);
+  const four = nextTurn(nextTurn(nextTurn(one)));
+  assert.equal(cast.player.hp, 50);
+  assert.equal(four.player.hp, 50);
+  const rushed = skipWait(cast, spell.id);
+  const early = skipWait(one, spell.id);
+  const complete = nextTurn(four);
+  assert.equal(rushed.player.hp, 80);
+  assert.equal(early.player.hp, 88);
+  assert.equal(complete.player.hp, 142);
+  assert.deepEqual(complete.removedPile, ['curaga']);
+  assert.deepEqual(rushed.removedPile, ['curaga']);
+  assert.equal(getCard('curaga').rarity, 'legendary');
+  for (const line of ['Heal 15% HP', 'Channel 5', 'Remove']) {
+    assert.ok(describeCard('curaga').includes(line), line);
+  }
+});
+
 void test('Arcane Shell: Channel 3 grows its Guard 10 like damage (x1.25 per turn)', () => {
   assert.equal(getCard('riftSeed').name, 'Arcane Shell');
   assert.ok(getCard('riftSeed').keywords.includes('channel'));
