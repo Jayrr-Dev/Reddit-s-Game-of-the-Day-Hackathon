@@ -619,7 +619,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             enterArea(door);
           }}>{door.label}</Button>}
           {interaction && detailNode.room !== undefined && status(detailNode) === 'Available' &&
-            <Button variant="menuPrimary" onClick={() => { setDetails(undefined); playDoorFor(visitLabel); interaction.onVisit(detailNode.room!); }}>
+            <Button variant="menuPrimary" onClick={() => { setDetails(undefined); if (detailNode.room !== CAMPFIRE_ROOM) playDoorFor(visitLabel); interaction.onVisit(detailNode.room!); }}>
               {visitLabel}
             </Button>}
         </div>

@@ -1,5 +1,6 @@
 import { equipmentValue } from '../../../shared/game/equipmentCatalog';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { playSound } from '../../lib/gameAudio';
 import { INN_DRINK_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { campfireStashEndsVisit, type RunAction, type RunState } from '../../../shared/game/run';
 import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, INN_ARRIVAL_FLAVOR, INN_RESTED_FLAVOR, INN_OPTION_DETAILS, restHealPercent, restStashDeckFloor, restStashCapacity } from '../../../shared/game/restSites';
@@ -21,7 +22,11 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const { area, phase } = run;
   const atRestSite = Boolean(area && phase.kind === 'rest-site');
   useWaysideInnAudio(atRestSite && phase.kind === 'rest-site' && phase.style === 'inn');
-  useCampfireAudio(atRestSite && phase.kind === 'rest-site' && phase.style !== 'inn');
+  const atCampfire = atRestSite && phase.kind === 'rest-site' && phase.style === 'campfire';
+  useCampfireAudio(atCampfire);
+  useEffect(() => {
+    if (atCampfire) playSound('campfireArrival', 1, .74);
+  }, [atCampfire]);
   if (!area || phase.kind !== 'rest-site') return null;
   const { outcome, style, resume, returned } = phase;
   const inn = style === 'inn';
