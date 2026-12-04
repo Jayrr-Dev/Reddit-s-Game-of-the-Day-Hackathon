@@ -7,6 +7,7 @@
   pointer-events: none;
   overflow: hidden;
 }
+.light-pillar-ground { position: absolute; inset: 0; pointer-events: none; }
 .light-pillar {
   --pillar-ms: 2000ms;
   --beam-width: calc(var(--pillar-width) * .34);
