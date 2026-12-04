@@ -89,6 +89,10 @@
   -webkit-text-stroke: 4px #000;
   text-shadow: 0 0 8px rgb(80 255 110 / 70%);
 }
+/* HOVER SWAP: hovering trades the full-Channel Damage for this turn's normal Damage. */
+[data-channel-now] { display: none; }
+[data-channel-now] .channel-damage-number { color: #fff; paint-order: stroke fill; -webkit-text-stroke: 4px #000; }
+[data-channel-now] .channel-damage-icon { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
 
 /* HOVER TO READ: a sealed card's art and numbers show through while hovered. */
 .wait-seal-overlay { transition: background-color .15s; }
@@ -98,6 +102,8 @@
   [data-wait-slot]:hover .wait-seal-overlay { background-color: transparent; }
   [data-wait-slot]:hover .wait-seal-overlay > :not(button):not(.channel-readout),
   [data-wait-slot]:hover [data-channel-count] { opacity: .12; }
+  [data-wait-slot]:hover [data-channel-bonus] { display: none; }
+  [data-wait-slot]:hover [data-channel-now] { display: inline-flex; }
 }
 
 /* A dark Channel circle keeps a pale rim and a red ember glow so it reads on any card art. */

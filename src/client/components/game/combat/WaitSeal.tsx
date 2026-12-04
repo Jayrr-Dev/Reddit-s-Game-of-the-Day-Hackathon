@@ -88,6 +88,13 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
             <span className="channel-damage-number">{channelFullDamage}</span>
           </span>
         )}
+        {/* HOVER: swaps in this turn's normal Damage (what Accelerate deals now). */}
+        {channelDamage !== undefined && (
+          <span data-channel-now="" aria-hidden="true" className="items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
+            <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />
+            <span className="channel-damage-number">{channelDamage}</span>
+          </span>
+        )}
       </div>
     )}
     {lasting && (
