@@ -209,6 +209,8 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
     try {
       const snapshot = rewardRunId && profile ? profile : await loadEndlessProfile();
       send({ type: 'begin', profile: snapshot });
+      // The finished deck enters the run with the same chime as bringing a gift from Hell.
+      playSound('hellGiftAccept');
       setPage('battle');
     } catch {
       setLoadError(true);
@@ -266,7 +268,7 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
             {hasDraft && <StatTile label="Draft" value={draft.cards.length + ' / ' + endlessDraftSize(draft)} />}
           </div>
           <div className="results-actions">
-            <Button variant="menuPrimary" disabled={loading} onClick={resumable ? () => setPage('battle') : hasDraft ? () => setPage('draft') : () => { playSound('hellGiftAccept'); void startDraft(); }}>
+            <Button variant="menuPrimary" disabled={loading} onClick={resumable ? () => setPage('battle') : hasDraft ? () => setPage('draft') : () => void startDraft()}>
               {resumable ? 'Resume run' : hasDraft ? 'Resume draft' : 'Draft deck'}
             </Button>
             {loadError && <p role="alert">Couldn’t load your equipment. Try again.</p>}
