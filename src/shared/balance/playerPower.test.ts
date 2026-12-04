@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { COST_CURVE_CONFIG } from './costCurveConfig.ts';
+import { COST_CURVE_CONFIG, withOverride } from './costCurveConfig.ts';
 import { averageTurnDamage, playerPower, powerWithTraits, skillBonusAt } from './playerPower.ts';
 import { PLAY_STYLES } from './playerStyles.ts';
 
@@ -54,4 +54,17 @@ void test('Healing and Guard count as damage stopped', () => {
     vigor: 64,
   });
   assert.ok(tough.blockedPerTurn > plain.blockedPerTurn);
+});
+
+void test('Range damage follows the target row: Frontline shots deal less', () => {
+  const archer = PLAY_STYLES.find((entry) => entry.id === 'archer')!;
+  const rowsOnly = (front: number, back: number) =>
+    withOverride(
+      withOverride(withOverride(COST_CURVE_CONFIG, 'player.rangeTargetRows.front', front), 'player.rangeTargetRows.back', back),
+      'player.rangeTargetRows.horizon',
+      0
+    );
+  const atFront = powerWithTraits(rowsOnly(1, 0), archer, {}).damagePerTurn;
+  const atMidline = powerWithTraits(rowsOnly(0, 1), archer, {}).damagePerTurn;
+  assert.ok(atFront < atMidline * 0.8, `${atFront} vs ${atMidline}`);
 });

@@ -35,6 +35,11 @@
 //   draw (each copy is in hand cardsPerTurn / deck size of the time).
 // - Unspent Energy carries over up to Reserve, capped at max Energy,
 //   across a run of random hands.
+// - Range damage is cut by the target's row (Frontline and Backline),
+//   averaged over an assumed row mix (config player.rangeTargetRows).
+// - Accuracy only wins back Range and Magic shots at Aloft heroes
+//   (config player.aloftShare); every other shot already lands.
+// - A Vigor node that grants Max HP costs 2 trait points (new runs).
 // - Iron Ring and Traveler's Amulet are worn.
 // ===================================================================
 
@@ -43,13 +48,16 @@ import {
   healEffectBase,
   TRAIT_CAP,
   traitNodeArms,
+  traitNodeGains,
   type TraitId,
   type TraitNodes,
   type Traits,
 } from '../game/character.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay } from '../game/cards.ts';
 import { sandboxDeckCards } from '../game/sandboxDecks.ts';
+import { rangeRowDamageFactor } from '../game/combat.ts';
 import { afflictionFlatOf, afflictionPercentOf, directHitBonusOf } from '../game/combatant.ts';
+import { ALOFT_EVASION } from '../game/rules.ts';
 import type { CardDef, CardEffect, StatusId } from '../game/types.ts';
 import { cardValueParts } from './costCurve.ts';
 import type { CostCurveConfig } from './costCurveConfig.ts';
@@ -166,12 +174,33 @@ const buffedCard = (card: CardDef, stats: Stats, skills: SkillBonus): CardDef =>
   return { ...card, effects };
 };
 
+/**
+ * Average share of a card's hits that land: Range and Magic shots at an
+ * Aloft hero land 1 - ALOFT_EVASION of the time, plus Accuracy (capped at
+ * 1). Every other shot lands, so Accuracy is worth nothing there.
+ */
+const landedShare = (config: CostCurveConfig, card: CardDef, stats: Stats): number => {
+  if (card.type !== 'range' && card.type !== 'magic') return 1;
+  const { aloftShare } = config.player;
+  const aloftHit = Math.min(1, 1 - ALOFT_EVASION + stats.accuracyPercent / 100);
+  return 1 - aloftShare + aloftShare * aloftHit;
+};
+
+/** Average Range damage cut by the target's row (Frontline and Backline deal less), over the assumed row mix. */
+const rangeRowFactor = (config: CostCurveConfig, card: CardDef): number => {
+  if (card.type !== 'range') return 1;
+  const rows = config.player.rangeTargetRows;
+  return (
+    rows.front * rangeRowDamageFactor('front') + rows.back * rangeRowDamageFactor('back') + rows.horizon * rangeRowDamageFactor('horizon')
+  );
+};
+
 /** What one play of a card deals and stops, with these stats and skills. */
 type CardYield = { damage: number; penaltyStopped: number };
 
 /** Damage one play deals (hits, afflictions, Piercing) and damage its curse penalties stop. */
 const cardYield = (config: CostCurveConfig, card: CardDef, stats: Stats, skills: SkillBonus): CardYield => {
-  const crit = card.type === 'range' || card.type === 'magic' ? 1 + stats.accuracyPercent / 100 : 1;
+  const crit = landedShare(config, card, stats) * rangeRowFactor(config, card);
   return cardValueParts(config, buffedCard(card, stats, skills)).reduce(
     (sum, part) => {
       if (part.label === 'damage')
@@ -461,12 +490,20 @@ const damageSplits = (style: PlayStyle, points: number): Partial<Traits>[] => {
   return splits;
 };
 
-/** Every trait allocation the search tries at this many points (step 2). */
-const allocations = (style: PlayStyle, points: number): Partial<Traits>[] => {
+/**
+ * Trait points the first `nodes` Vigor nodes cost along `order`: in new
+ * runs a node that grants Max HP costs 2 (traitNodeCost, twoPointVigor).
+ */
+const vigorCost = (order: readonly number[], nodes: number): number =>
+  order.slice(0, nodes).reduce((sum, id) => sum + ((traitNodeGains('vigor', id).maxHp ?? 0) > 0 ? 2 : 1), 0);
+
+/** Every trait allocation the search tries at this many points (step 2; Vigor counted in nodes). */
+const allocations = (style: PlayStyle, points: number, vigorOrder: readonly number[]): Partial<Traits>[] => {
   const found: Partial<Traits>[] = [];
-  for (let vigor = 0; vigor <= Math.min(TRAIT_CAP, points); vigor += 2) {
-    for (let endurance = 0; endurance <= Math.min(TRAIT_CAP, points - vigor); endurance += 2) {
-      for (const split of damageSplits(style, points - vigor - endurance)) found.push({ ...split, vigor, endurance });
+  for (let vigor = 0; vigor <= TRAIT_CAP && vigorCost(vigorOrder, vigor) <= points; vigor += 2) {
+    const left = points - vigorCost(vigorOrder, vigor);
+    for (let endurance = 0; endurance <= Math.min(TRAIT_CAP, left); endurance += 2) {
+      for (const split of damageSplits(style, left - endurance)) found.push({ ...split, vigor, endurance });
     }
   }
   return found;
@@ -477,7 +514,7 @@ export const playerPower = (config: CostCurveConfig, style: PlayStyle, level: nu
   const skills = skillBonusAt(style.skills, SKILL_POINTS_PER_LEVEL * level);
   const orders = bestOrders(config, style, mode, skills);
   const damageCache = new Map<string, number>();
-  const best = allocations(style, TRAIT_POINTS_PER_LEVEL * level)
+  const best = allocations(style, TRAIT_POINTS_PER_LEVEL * level, orders.vigor ?? [])
     .map((traits) => scoreTraits(config, style, mode, skills, traits, orders, damageCache))
     .reduce<Scored | null>((top, next) => (!top || next.power > top.power ? next : top), null);
   if (!best) throw new Error('No trait split found');
