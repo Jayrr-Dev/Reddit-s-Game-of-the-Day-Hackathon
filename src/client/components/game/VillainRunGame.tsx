@@ -316,7 +316,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
     if (previousPhase === 'combat' && run.phase.kind === 'reward') {
       playSound('victory', 1, .94);
       if (leveledAtReward) {
-        const timer = window.setTimeout(() => playSound('levelUp'), LEVEL_UP_AFTER_VICTORY_MS);
+        const timer = window.setTimeout(() => playSound('heroLevelUp'), LEVEL_UP_AFTER_VICTORY_MS);
         return () => window.clearTimeout(timer);
       }
     }
