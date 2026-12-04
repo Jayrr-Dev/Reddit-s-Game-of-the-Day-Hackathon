@@ -415,13 +415,15 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
     {onDetonate && <button type="button" className="field-detonate" onClick={onDetonate} aria-label={'Detonate ' + name} title={'Resolve ' + name + "'s final Trigger at its current tile, then remove it."}>Detonate</button>}
     <span className="field-barrel-health">
       <EnemyHealthShield hp={object.hp ?? object.hitsRemaining} maxHp={object.maxHp ?? triggerHits} showMaximum label={name + ' health'} />
-      {(hasIntercept || hasSeparateHp) && <span className="enemy-status-grid field-summon-status" data-effect-side="debuffs">
-        {hasIntercept && <EnemyStatusTile chip={{ key: 'intercept', glyph: 'shield', toneClass: 'text-white',
+      {hasIntercept && <span className="enemy-status-grid field-summon-status" data-effect-side="buffs">
+        <EnemyStatusTile chip={{ key: 'intercept', glyph: 'shield', toneClass: 'text-white',
           text: object.interceptSpent ? '0' : '1', title: object.interceptActive ? 'Intercept active' : 'Intercept',
-          description: 'Automatically intercepts Magic and Ranged hits until your next turn. One use per summon.' }} />}
-        {hasSeparateHp && <EnemyStatusTile chip={{ key: 'summonTrigger', glyph: 'hourglass', toneClass: 'text-ice',
+          description: 'Automatically intercepts Magic and Ranged hits until your next turn. One use per summon.' }} />
+      </span>}
+      {hasSeparateHp && <span className="enemy-status-grid field-summon-status" data-effect-side="debuffs">
+        <EnemyStatusTile chip={{ key: 'summonTrigger', glyph: 'hourglass', toneClass: 'text-ice',
           text: String(object.hitsRemaining), title: 'Trigger', isDebuff: true,
-          description: 'Loses **1 Trigger** at the end of your turn. At **0**, the summon expires.' }} />}
+          description: 'Loses **1 Trigger** at the end of your turn. At **0**, the summon expires.' }} />
       </span>}
     </span>
   </div>;

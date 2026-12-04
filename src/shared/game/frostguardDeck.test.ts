@@ -134,7 +134,9 @@ void test('Ice Golem can Intercept Magic and Range hits once per summon until th
     assert.equal(activeGolemInterceptor(finished), undefined);
     assert.equal(activateGolemIntercept(finished, object.uid), finished);
     const automatic = endTurnSteps(state);
-    assert.ok(automatic.some(step => activeGolemInterceptor(step.state)?.uid === object.uid));
+    const summonAct = automatic.findIndex(step => activeGolemInterceptor(step.state)?.uid === object.uid);
+    const enemyAct = automatic.findIndex(step => step.actorUid === combat.heroes[0]?.uid);
+    assert.ok(summonAct >= 0 && enemyAct > summonAct, 'the summon Intercepts before the enemy acts');
     assert.equal(automatic.at(-1)!.state.player.hp, 100);
   }
 });
