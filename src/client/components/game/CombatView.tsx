@@ -657,6 +657,15 @@ export const CombatView = ({
     return () => { active = false; };
   }, [waitFlight]);
 
+  // COUNTDOWN TICK: each new turn, a soft chime while any Wait or Channel seal is still counting down.
+  const seenTurn = useRef(realCombat.turn);
+  useEffect(() => {
+    const previous = seenTurn.current;
+    seenTurn.current = realCombat.turn;
+    if (realCombat.turn > previous && realCombat.pendingWaitPlays?.length && !viewRef.current?.closest('[inert]'))
+      playSound('arcane', 1.2, .32);
+  }, [realCombat.turn, realCombat.pendingWaitPlays]);
+
   // A newly paid spell sounds as its seal grows over its slot.
   const seenWaits = useRef(realCombat.pendingWaitPlays);
   useEffect(() => {
