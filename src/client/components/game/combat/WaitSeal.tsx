@@ -1,5 +1,6 @@
 import type { MagicElement } from '../../../../shared/game/types';
 import { Glyph } from '../../ui/Glyph';
+import { Tooltip, type TooltipContent } from '../../ui/Tooltip';
 import { CHANNEL_DAMAGE_PERCENT_PER_TURN } from '../../../../shared/game/rules';
 import { MagicCircle } from '../fx/MagicCircle';
 import { CARD_LOOK } from '../../../content/visuals';
@@ -40,17 +41,24 @@ type WaitSealProps = {
   channelBonusPercent?: number;
   /** The card's Damage with that bonus, shown in green over the seal. */
   channelDamage?: number | undefined;
+  /** The Damage if left to channel one more turn (for the hover tooltip). */
+  channelNextDamage?: number | undefined;
   lastingGlow?: boolean;
   onSkip?: () => void;
 };
 
 /** The spell's seal and countdown stay attached to its card, including while lifted. */
-export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, channelDamage, lastingGlow, onSkip }: WaitSealProps) => {
+export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, channelDamage, channelNextDamage, lastingGlow, onSkip }: WaitSealProps) => {
   const heat = channel && !lasting ? channelHeatOf(channelBonusPercent) : 0;
   const isChanneling = !!channel && !lasting;
   const circleColor = isChanneling ? channelColorOf(heat) : 'var(--wait-seal-color)';
   const circleComplexity = isChanneling ? channelComplexityOf(heat) : 'large';
   const circleSpin = lasting ? LASTING_SEAL_SPEED : 1 + heat * CHANNEL_SPIN_PER_TURN;
+  // HOVER TOOLTIP: the choice a channeling spell offers, Haste now or keep channeling.
+  const channelTip: TooltipContent | undefined = isChanneling && !blockedByPlacement && channelDamage !== undefined && channelNextDamage !== undefined ? {
+    title: 'Channel',
+    description: [`Pay **${cost}** Energy to Accelerate`, `Deal **${channelDamage}** Damage`, 'or Wait', `Deal **${channelNextDamage}** Damage`].join('\n'),
+  } : undefined;
   return (
   <div className={`wait-seal-overlay pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
     <div aria-hidden="true" data-wait-seal="" data-wait-element={element ?? 'arcane'} data-wait-bloom={bloom || undefined}
@@ -64,7 +72,7 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
     </div>
     {/* Outside the seal, so hovering fades the circle but keeps the Damage readable. */}
     {channel && !lasting && channelDamage !== undefined && (
-      <span data-channel-bonus="" data-boosted={channelBonusPercent > 0 || undefined} data-hover-only={channelBonusPercent > 0 ? undefined : ''} aria-label={`Damage ${channelDamage} with Channel`} className="absolute bottom-[12%] inline-flex items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
+      <span data-channel-bonus="" data-boosted={channelBonusPercent > 0 || undefined} data-hover-only={channelBonusPercent > 0 ? undefined : ''} aria-label={`Damage ${channelDamage} with Channel`} className="absolute top-[63%] inline-flex items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
         <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />
         <span className="channel-damage-number">{channelDamage}</span>
       </span>
@@ -76,12 +84,15 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
         <span className="num-center">{turns}</span>
       </span>
     )}
-    {onSkip && (
-      <button type="button" onClick={onSkip} disabled={!canRelease || interactionDisabled}
-        aria-label={blockedByPlacement ? 'Waiting for an open Frontline tile' : `Skip Wait for ${cost} Energy; ${turns} ${turns === 1 ? 'turn' : 'turns'} remaining`}
-        title={blockedByPlacement ? 'Waiting for an open Frontline tile' : `Spend ${cost} Energy to activate now`}
-        className="pointer-events-auto absolute inset-0 rounded-lg enabled:cursor-grab enabled:active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-magic" />
-    )}
+    {onSkip && (() => {
+      const button = (
+        <button type="button" onClick={onSkip} disabled={!canRelease || interactionDisabled}
+          aria-label={blockedByPlacement ? 'Waiting for an open Frontline tile' : `Skip Wait for ${cost} Energy; ${turns} ${turns === 1 ? 'turn' : 'turns'} remaining`}
+          {...(!channelTip && { title: blockedByPlacement ? 'Waiting for an open Frontline tile' : `Spend ${cost} Energy to activate now` })}
+          className="pointer-events-auto absolute inset-0 rounded-lg enabled:cursor-grab enabled:active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-magic" />
+      );
+      return channelTip ? <Tooltip content={channelTip} triggerClassName="absolute inset-0">{button}</Tooltip> : button;
+    })()}
   </div>
 );
 };

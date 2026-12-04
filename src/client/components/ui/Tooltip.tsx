@@ -201,6 +201,7 @@ export const Tooltip = ({
   isInline = false,
   opensOn = 'hover',
   gap = TRIGGER_GAP,
+  triggerClassName = '',
 }: {
   content: TooltipContent;
   children: ReactNode;
@@ -213,6 +214,8 @@ export const Tooltip = ({
   opensOn?: 'hover' | 'click';
   /** Space between the label and the trigger (px). */
   gap?: number;
+  /** Extra classes for the trigger box (e.g. to cover a whole card). */
+  triggerClassName?: string;
 }) => {
   const keyboardAccess = useContext(TooltipKeyboardAccess);
   const [placement, setPlacement] = useState<Placement | null>(null);
@@ -320,7 +323,7 @@ export const Tooltip = ({
           onKeyDown: (event: ReactKeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); hide(); } },
         } : {})}
         onContextMenu={(event) => event.preventDefault()}
-        className={`pointer-events-auto ${isInline ? 'inline' : 'inline-flex'}`}
+        className={`pointer-events-auto ${isInline ? 'inline' : 'inline-flex'} ${triggerClassName}`}
       >
         {children}
       </span>
