@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { COST_CURVE_CONFIG } from './costCurveConfig.ts';
-import { playerPower, skillBonusAt } from './playerPower.ts';
+import { averageTurnDamage, playerPower, powerWithTraits, skillBonusAt } from './playerPower.ts';
 import { PLAY_STYLES } from './playerStyles.ts';
 
 void test('Skill steps are bought in order while points last', () => {
@@ -21,4 +21,37 @@ void test('Every style gets stronger from level 1 to level 50', () => {
     assert.ok(late.power > early.power, style.id);
     assert.ok(late.hp >= early.hp && late.damagePerTurn > early.damagePerTurn, style.id);
   }
+});
+
+void test('Each style damage trait raises its own deck damage', () => {
+  const byStyle = {
+    archer: 'dexterity',
+    melee: 'strength',
+    mage: 'intelligence',
+    curses: 'scorn',
+  } as const;
+  for (const [id, trait] of Object.entries(byStyle)) {
+    const style = PLAY_STYLES.find((entry) => entry.id === id)!;
+    const without = powerWithTraits(COST_CURVE_CONFIG, style, {});
+    const trained = powerWithTraits(COST_CURVE_CONFIG, style, { [trait]: 32 });
+    assert.ok(trained.damagePerTurn > without.damagePerTurn * 1.5, `${trait} on ${id}`);
+  }
+});
+
+void test('Reserve carries unspent Energy into the next turn', () => {
+  const deck = [{ cost: 4, damage: 10, stopped: 0, distance: false, copies: 1 }];
+  const withoutReserve = averageTurnDamage(deck, { start: 3, retain: 0, max: 5 }, 1, 10);
+  const withReserve = averageTurnDamage(deck, { start: 3, retain: 1, max: 5 }, 1, 10);
+  assert.equal(withoutReserve, 0);
+  assert.equal(withReserve, 5);
+});
+
+void test('Healing and Guard count as damage stopped', () => {
+  const style = PLAY_STYLES.find((entry) => entry.id === 'curses')!;
+  const plain = powerWithTraits(COST_CURVE_CONFIG, style, {});
+  const tough = powerWithTraits(COST_CURVE_CONFIG, style, {
+    endurance: 64,
+    vigor: 64,
+  });
+  assert.ok(tough.blockedPerTurn > plain.blockedPerTurn);
 });

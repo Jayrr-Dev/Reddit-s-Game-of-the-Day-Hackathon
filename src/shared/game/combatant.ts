@@ -206,15 +206,21 @@ export const scaledCursePenalty = (base: number, caster?: Combatant): number =>
 export const cursedHitCount = (hits: number, attacker?: Combatant): number =>
   hits <= 1 ? hits : Math.max(1, Math.ceil(hits * curseMultiplier(attacker, 'fracture')));
 
-export const scornBonus = (attacker: Combatant, status: StatusId): number => {
-  if (!STATUS_IS_AFFLICTION[status] || !(attacker.traits || attacker.borrowedStats || attacker.equipment)) return 0;
-  const stats = combatantBonuses(attacker);
-  return stats.afflictionFlat + (isCurseStatus(status) ? stats.curseFlat : stats.statusFlat);
-};
+// --- TRAIT STATS (PURE) ---
+// Pure versions of the trait rules below, from a stat block alone, so the
+// balance tools (playerPower.ts) read traits exactly the way combat does.
+type TraitStats = ReturnType<typeof characterBonuses>;
 
-export const offensiveBonus = (attacker: Combatant, type?: CardType, edge?: MeleeEdge, projectile?: RangedProjectile) => {
-  if (!attacker.traits && !attacker.borrowedStats && !attacker.equipment) return { percent: 0, flat: 0 };
-  const stats = combatantBonuses(attacker);
+/** Extra affliction stacks a stat block adds: Curses use Curse Flat, other afflictions Status Flat. */
+export const afflictionFlatOf = (stats: TraitStats, status: StatusId): number =>
+  stats.afflictionFlat + (isCurseStatus(status) ? stats.curseFlat : stats.statusFlat);
+
+/** Affliction damage percent a stat block adds, split the same way. */
+export const afflictionPercentOf = (stats: TraitStats, status?: StatusId): number =>
+  stats.afflictionDamagePercent + (status && isCurseStatus(status) ? stats.curseDamagePercent : stats.statusDamagePercent);
+
+/** A card type's hit bonus from a stat block: Sharp or Blunt for Melee, Arrow or Bolt for Range. */
+export const hitBonusOf = (stats: TraitStats, type?: CardType, edge?: MeleeEdge, projectile?: RangedProjectile) => {
   switch (type) {
     case 'melee':
       return edge === 'blunt'
@@ -230,6 +236,23 @@ export const offensiveBonus = (attacker: Combatant, type?: CardType, edge?: Mele
   }
 };
 
+/** Current-layout direct-hit bonus: elemental spells use Elemental Damage only; other elemental hits add it. */
+export const directHitBonusOf = (stats: TraitStats, type?: CardType, element?: MagicElement, edge?: MeleeEdge, projectile?: RangedProjectile) => {
+  if (!isDamageElement(element)) return hitBonusOf(stats, type, edge, projectile);
+  const native = type === 'magic' ? { percent: 0, flat: 0 } : hitBonusOf(stats, type, edge, projectile);
+  return { percent: native.percent + stats.elementalPercent, flat: native.flat };
+};
+
+export const scornBonus = (attacker: Combatant, status: StatusId): number => {
+  if (!STATUS_IS_AFFLICTION[status] || !(attacker.traits || attacker.borrowedStats || attacker.equipment)) return 0;
+  return afflictionFlatOf(combatantBonuses(attacker), status);
+};
+
+export const offensiveBonus = (attacker: Combatant, type?: CardType, edge?: MeleeEdge, projectile?: RangedProjectile) => {
+  if (!attacker.traits && !attacker.borrowedStats && !attacker.equipment) return { percent: 0, flat: 0 };
+  return hitBonusOf(combatantBonuses(attacker), type, edge, projectile);
+};
+
 /** Fire, Ice and Lightning scale with Elemental Damage, never Magic Damage. */
 export const directHitBonus = (attacker: Combatant, type?: CardType, element?: MagicElement, edge?: MeleeEdge, projectile?: RangedProjectile) => {
   if (!isDamageElement(element)) return offensiveBonus(attacker, type, edge, projectile);
@@ -239,8 +262,8 @@ export const directHitBonus = (attacker: Combatant, type?: CardType, element?: M
     const magic = offensiveBonus(attacker, 'magic');
     return { percent: native.percent + magic.percent, flat: native.flat + magic.flat };
   }
-  const native = type === 'magic' ? { percent: 0, flat: 0 } : offensiveBonus(attacker, type, edge, projectile);
-  return { percent: native.percent + combatantBonuses(attacker).elementalPercent, flat: native.flat };
+  if (!attacker.traits && !attacker.borrowedStats && !attacker.equipment) return { percent: 0, flat: 0 };
+  return directHitBonusOf(combatantBonuses(attacker), type, element, edge, projectile);
 };
 
 export const directHitTraitDamage = (
@@ -331,7 +354,7 @@ export const damageFactorOf = (
 /** A damaging affliction resolves once with its source's Malevolence bonus. */
 export const afflictionDamage = (base: number, source?: Combatant, specificPercent = 0, status?: StatusId): number => {
   const stats = source && (source.traits || source.borrowedStats || source.equipment) ? combatantBonuses(source) : undefined;
-  const traitPercent = stats ? stats.afflictionDamagePercent + (status && isCurseStatus(status) ? stats.curseDamagePercent : stats.statusDamagePercent) : 0;
+  const traitPercent = stats ? afflictionPercentOf(stats, status) : 0;
   // MALEDICTION (skill tree) adds its percent on top of the traits'.
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
