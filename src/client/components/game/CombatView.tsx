@@ -54,6 +54,8 @@ import { BossEntrance } from './combat/BossEntrance';
 import { useBossEntrance } from '../../hooks/useBossEntrance';
 import { useFormationArrival } from '../../hooks/useFormationArrival';
 import { useAutoEndTurn } from '../../hooks/useAutoEndTurn';
+import { useAmbushOpening } from '../../hooks/useAmbushOpening';
+import { AmbushBanner } from './combat/AmbushBanner';
 import { useCombatControls } from '../../hooks/useCombatControls';
 import { useCardFlights } from '../../hooks/useCardFlights';
 import { useCardHits } from '../../hooks/useCardHits';
@@ -754,6 +756,8 @@ export const CombatView = ({
     (action: RunAction, origin?: CardBox) => {
       if (waitTimer.current !== undefined) return;
       if (allowCombatAction && !allowCombatAction(action)) return;
+      // AMBUSH: nothing but the heroes' opening strike (an end turn) until it has played.
+      if (realCombat.ambushStrike && action.type !== 'endTurn') return;
       if (fieldLocked && (action.type === 'playCard' || action.type === 'skipWait' || action.type === 'disarmTrap' || action.type === 'move' || action.type === 'endTurn')) return;
       if (action.type === 'skipWait') {
         if (isAnimating || isShooting) return;
@@ -894,9 +898,12 @@ export const CombatView = ({
   // Out of plays: the turn ends itself after a beat (see useAutoEndTurn).
   useAutoEndTurn(
     realCombat,
-    !!manualTurns || !autoEnd || !!bossEntrance.entering || fieldLocked || isAnimating || isShooting || isPaused || isSettingsOpen || showCharacter || (testCardsOpen && !!testCardAction),
+    !!realCombat.ambushStrike || !!manualTurns || !autoEnd || !!bossEntrance.entering || fieldLocked || isAnimating || isShooting || isPaused || isSettingsOpen || showCharacter || (testCardsOpen && !!testCardAction),
     controls.endTurn
   );
+  // Ambushed: the heroes strike first, after the banner (see useAmbushOpening).
+  const [wasAmbushed] = useState(() => !!realCombat.ambushStrike);
+  useAmbushOpening(realCombat, !!bossEntrance.entering || isAnimating || isShooting || isPaused || isSettingsOpen, controls.endTurn);
   // The pile whose cards are open in the dialog, if any.
   const [openPile, setOpenPile] = useState<CardBrowserView | null>(null);
   const closePile = useCallback(() => {
@@ -1091,6 +1098,7 @@ export const CombatView = ({
           <BasaltCage active={combat.player.hp > 0 && combat.player.statuses.pin > 0 && (combat.player.basaltCageTurns ?? 0) > 0} />
           <HeroShots acting={heroTurn.acting} fieldHits={heroTurn.interceptedShots} />
           <PlayerShots shots={shots} sweeps={sweeps} dusts={dusts} />
+          {wasAmbushed && <AmbushBanner />}
           {burst && (
             <SpeedLines
               key={burst.count}

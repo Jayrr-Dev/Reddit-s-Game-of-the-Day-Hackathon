@@ -938,6 +938,8 @@ export type CombatState = {
   borrowedPowers?: readonly import('./borrowedPowers.ts').BorrowedPower[];
   /** Replacement wave spends its first enemy phase entering the battlefield. */
   waveArrival?: boolean;
+  /** AMBUSH: the heroes take the first turn; your drawn hand waits on top of the draw pile. */
+  ambushStrike?: true;
   playHistory?: readonly CombatHistoryRecord[];
   player: Combatant;
   heroes: HeroUnit[];

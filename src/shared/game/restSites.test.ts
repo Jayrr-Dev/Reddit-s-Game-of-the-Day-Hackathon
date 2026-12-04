@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { CardId } from './cards.ts';
 import { equipItem } from './character.ts';
 import { createHeroUnit } from './combat.ts';
+import { preferredRow } from './battlefield.ts';
 import { buildAreaBattles, conquestStops, HOLLOW_WATCH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { nextInt } from './rng.ts';
 import { stopSeed } from './kingdom.ts';
@@ -154,6 +155,27 @@ void test('explore spends the rest action and resolves deterministic library out
   assert.equal(result.phase.outcome?.title, 'Ambush survived');
   assert.equal(runReducer(result, CALL_CAMP), result);
   assert.equal(runReducer(result, LEAVE).phase.kind, 'area-camp');
+});
+
+void test('an ambush starts with enemies in place, and they strike before your first turn', () => {
+  const run = Array.from({ length: 100 }, (_, index) => runAt(ROAD, MAP_VISITS_CONQUEST_VERSION, 'camp-risk-' + index)).find(row => {
+    const seed = stopSeed(row.dailyKey, 'rest-site:' + ROAD.name + ':0:' + CAMPFIRE_ROOM, row.stop);
+    return nextInt(seed, 100)[0] < REST_AMBUSH_PERCENT;
+  })!;
+  const ambush = runReducer(restCamp(run), EXPLORE);
+  assert.equal(ambush.phase.kind, 'combat');
+  if (ambush.phase.kind !== 'combat') return;
+  const { combat } = ambush.phase;
+  assert.equal(combat.ambushStrike, true);
+  assert.equal(combat.waveArrival, false, 'already in position, no march in');
+  assert.ok(combat.heroes.every(unit => unit.row === preferredRow(unit)), 'every enemy stands in its home line');
+  const hand = combat.hand;
+  const struck = runReducer(ambush, { type: 'endTurn' });
+  assert.equal(struck.phase.kind, 'combat');
+  if (struck.phase.kind !== 'combat') return;
+  assert.equal(struck.phase.combat.ambushStrike, undefined);
+  assert.ok(struck.phase.combat.player.hp < combat.player.hp || struck.phase.combat.heroes.some(unit => unit.row !== combat.heroes.find(old => old.uid === unit.uid)?.row), 'the heroes took their turn');
+  assert.deepEqual(struck.phase.combat.hand.slice(0, hand.length), hand, 'your opening hand comes back untouched');
 });
 
 void test('exploring an inn can award the amulet', () => {

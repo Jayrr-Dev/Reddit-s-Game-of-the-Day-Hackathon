@@ -289,7 +289,8 @@ export type CombatSetup = {
   maxHp: number;
   deck: readonly CardId[];
   heroIds: readonly HeroId[];
-  formation?: 'march' | 'furthest';
+  /** 'home': an ambush, every hero already standing in its ideal line. */
+  formation?: 'march' | 'furthest' | 'home';
   /** Hero strength multiplier for this depth (1 = base stats). */
   might: number;
   seed: RngState;
@@ -4685,7 +4686,8 @@ export const plannedInterceptUid = (state: CombatState) => plannedSummonSkills(s
  * heroes' attacks one at a time. The last step is the final state.
  * Empty when the fight is already over.
  */
-const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
+const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
+  const state = raw.ambushStrike ? yieldAmbushHand(raw) : raw;
   if (combatOutcome(state) !== 'ongoing') return [];
 
   const { closed, canAct, moved, caster, taunt } = prepareSummonTurn(state);
@@ -4979,6 +4981,16 @@ export function endTurnSteps(state: CombatState): TurnStep[] {
     return { ...step, state: previous };
   });
 }
+
+/**
+ * AMBUSH: before the heroes' opening strike, your untouched opening hand goes
+ * back on top of the draw pile (in order), so the next turn draws it again.
+ */
+const yieldAmbushHand = (state: CombatState): CombatState => {
+  const { ambushStrike: _struck, ...rest } = state;
+  return { ...rest, hand: [], drawPile: [...state.hand, ...state.drawPile],
+    ...(state.copies && { copies: { ...state.copies, hand: [], draw: [...state.copies.hand, ...state.copies.draw] } }) };
+};
 
 /** Ends the villain's turn and plays out the heroes' turn. */
 export const endTurn = (state: CombatState): CombatState =>

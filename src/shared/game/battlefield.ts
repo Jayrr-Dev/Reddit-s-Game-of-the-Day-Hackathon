@@ -469,7 +469,7 @@ const marchInFromAfar = (heroes: HeroUnit[]): HeroUnit[] => {
  */
 export const formUp = (
   units: readonly UnplacedHero[],
-  formation: 'march' | 'furthest' = 'march',
+  formation: 'march' | 'furthest' | 'home' = 'march',
   occupied: readonly HeroUnit[] = [],
   frontSloth = false,
 ): HeroUnit[] => {
