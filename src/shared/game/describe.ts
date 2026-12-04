@@ -367,7 +367,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   pin: {
     label: 'Pin',
     description:
-      "Can't move for this many of its turns: no **Charge**, **Backstep**, **Pull**, **Push** or **Knockback**. Additional **Pin** adds to the duration.",
+      "Can't move itself for this many of its turns: no **Charge** or **Backstep**. **Pull**, **Push** and **Knockback** still move it. Additional **Pin** adds to the duration.",
   },
   strained: {
     label: 'Strained',
@@ -750,7 +750,7 @@ export const DISPLACEMENT_INFO: StatusInfo = {
 
 export const SHUFFLE_INFO: StatusInfo = {
   label: 'Shuffle',
-  description: 'Choose 2 enemies to swap their positions. With only 1 enemy, move it to a random open tile instead. Anchored or Pinned units cannot move.',
+  description: 'Choose 2 enemies to swap their positions. With only 1 enemy, move it to a random open tile instead. Anchored units cannot move.',
 };
 
 export const SHUFFLE_ALL_INFO: StatusInfo = {

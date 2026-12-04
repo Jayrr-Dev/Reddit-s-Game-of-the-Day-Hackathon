@@ -276,7 +276,14 @@ void test('Sloth chooses Inertia on his turn after taking substantial record HP 
   assert.equal(bossMoves[0]?.state.heroes[0]?.guard, 60);
   const second = endTurnSteps(first.at(-1)!.state);
   assert.ok(second.some(step => step.move?.name === 'Adamantium Inertia: Shatter'));
-  const next = second.at(-1)!.state.heroes[0]!;
+  // The Shatter knocks you back 2, so Sloth follows up with his Charge 2 Bowling Strike.
+  const shattered = second.at(-1)!.state;
+  assert.equal(shattered.heroes[0]?.row, 'horizon');
+  assert.equal(describeHeroIntent(shattered.heroes[0]!, shattered.heroes).name, 'Bowling Strike');
+  const third = endTurnSteps(shattered);
+  assert.deepEqual(third.filter(step => step.actorUid === sloth.uid && step.move).map(step => step.move?.name), ['Bowling Strike']);
+  const next = third.at(-1)!.state.heroes[0]!;
+  assert.equal(next.row, 'front');
   const repeat = loseHp(next, 30);
   assert.equal(describeHeroIntent(repeat, [repeat]).name, 'Absorb Pain');
   const newRecord = loseHp(next, 31);

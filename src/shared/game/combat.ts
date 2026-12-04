@@ -545,6 +545,19 @@ const plannedHeroMoveInFormation = (
   return available.find(({ move }) => move.effects.some(effect => effect.kind === 'advanceSelf')) ?? next ?? null;
 };
 
+/**
+ * A readied combo's follow-up (Bowling Strike), wherever it sits in the rotation.
+ * Pin Set comes right before it, so the rotation already lands there; the Inertia
+ * Shatter sits elsewhere, so the strike borrows this turn and the rotation resumes after.
+ */
+const comboFollowUp = (unit: HeroUnit, heroes: readonly HeroUnit[]): PlannedMove | null => {
+  if (!unit.bowlingReady) return null;
+  const moves = movesForHeroPhase(unit, getHero(unit.heroId));
+  if (moves[unit.moveIndex % moves.length]?.bowlingCombo === 'followUp') return null;
+  const move = moves.find(candidate => candidate.bowlingCombo === 'followUp');
+  return move && canMakeMove(move, unit, heroes) ? { move, index: unit.moveIndex - 1 } : null;
+};
+
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
   if ((unit.frozenTurns ?? 0) > 0 || (unit.stunTurns ?? 0) > 0) return null;
@@ -554,6 +567,8 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     const move = moves[index % moves.length];
     if (move?.effects.some(effect => effect.kind === 'inertiaShatter')) return { move, index };
   }
+  const followUp = comboFollowUp(unit, heroes);
+  if (followUp) return followUp;
   if (unit.boltReloadPending) {
     const moves = movesForHeroPhase(unit, getHero(unit.heroId));
     const next = moves[unit.moveIndex % moves.length];
@@ -1711,7 +1726,7 @@ function pullThroughTraps(state: CombatState, targets: ReadonlySet<number>, rows
     const { uid } = target;
     for (let step = 0; step < forcedDistance(target, rows); step++) {
       const unit = current.heroes.find(hero => hero.uid === uid);
-      if (!unit || isDefeated(unit) || isPinned(unit)) break;
+      if (!unit || isDefeated(unit)) break;
       const heroes = moveAroundFieldObjects(current, field => pullHero(field, uid, 1, true));
       if (heroes === current.heroes) break;
       const moved = { ...current, heroes };
@@ -3805,9 +3820,8 @@ const applyHeroEffect = (
 
 /** Forced movement changes the shared relative formation and grants no movement buffs. */
 const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number, shatters = !pulling, ignoreEnemyHeavy = false): CombatState => {
-  // PIN: a pinned villain holds its ground against forced movement too.
+  // PIN only stops the villain moving itself: enemies can still knock it around.
   const player = shatters ? shatterFrost(state.player, undefined, 0, lines) : state.player;
-  if (state.player.statuses.pin > 0) return player === state.player ? state : { ...state, player };
   // The displacement targets the player, not the allies they placed on the board.
   const heroes = moveAroundFieldObjects(state, field => pulling ? stepForward(field, lines) : fallBack(field, lines, undefined, ignoreEnemyHeavy));
   const distance = Math.max(0, ...heroes.map((unit, i) => Math.abs(rowDepth(unit.row) - rowDepth(state.heroes[i]!.row))));
@@ -4779,7 +4793,9 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
         (skyCharge || judgment || taxiarchStorm) && !forecast ? beat => impacts.push(beat) : undefined,
         beat => { beforeRetreat = beat; },
         bowling || colossusCharge ? beat => { afterComboAdvance = beat; } : undefined);
-      if (beforeRetreat || ((heroId === 'rogue' || heroId === 'frostTrapper') &&
+      // A combo setup (Pin Set, Inertia Shatter) holds its line so the follow-up Charge has room.
+      const setsUpCombo = planned?.move.bowlingCombo === 'setup';
+      if (setsUpCombo || beforeRetreat || ((heroId === 'rogue' || heroId === 'frostTrapper') &&
           planned?.move.effects.some(effect => effect.kind === 'advanceSelf') &&
           actor.row !== acted.heroes.find(unit => unit.uid === uid)?.row)) holdFormation.add(uid);
       if (acted !== current) {

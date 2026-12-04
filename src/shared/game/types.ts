@@ -611,7 +611,7 @@ export type HeroEffect =
   | { kind: 'weaken'; amount: number }
   /** Locks the villain's Buff cards for this many turns. */
   | { kind: 'malaise'; amount: number }
-  /** Pin N on the villain: no Charge, Back Step or forced movement for N turns. */
+  /** Pin N on the villain: no Charge or Back Step for N turns (enemies can still move it). */
   | { kind: 'pin'; amount: number; basaltCage?: true }
   | { kind: 'basaltLayer' }
   | { kind: 'absorbPain' }

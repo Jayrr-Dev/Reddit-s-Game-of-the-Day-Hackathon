@@ -789,7 +789,7 @@ void test('Pull 2 springs a trap on the Midline even when the enemy would end on
     const firstTrigger = steps.find(step => step.fieldExplosions?.some(event => event.kind === 'trap'));
     assert.equal(firstTrigger?.heroes[0]?.row, 'back');
     const done = steps.at(-1)!;
-    assert.equal(done.heroes[0]?.row, card === 'snareTrap' ? 'back' : 'front');
+    assert.equal(done.heroes[0]?.row, 'front', 'Pin from a Snare no longer stops the pull');
     assert.equal(done.heroes[0]?.statuses.pin, card === 'snareTrap' ? 2 : 0);
     assert.equal(done.fieldExplosions?.filter(event => event.kind === 'trap').length, 1);
     assert.equal(done.heroes[0]?.hexDamageTaken, 2, 'one Pull still triggers Hex only once');

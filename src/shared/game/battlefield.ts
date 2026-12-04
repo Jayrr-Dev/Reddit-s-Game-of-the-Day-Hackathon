@@ -127,11 +127,11 @@ export const isDeep = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
   backColsOf(unit).length > 0;
 
 /**
- * Only explicit Anchored and Pin effects grant forced-movement immunity.
- * Large footprints have to fit their destination, but can still move.
+ * Only Anchored grants forced-movement immunity. Pin stops a unit moving itself,
+ * but Push, Pull and Knockback still move it. Large footprints have to fit
+ * their destination, but can still move.
  */
-export const isImmovable = (unit: Pick<HeroUnit, 'heroId' | 'taxiarchStar'> & { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
-  isAnchored(unit) || isPinned(unit);
+export const isImmovable = (unit: Pick<HeroUnit, 'heroId' | 'taxiarchStar'>): boolean => isAnchored(unit);
 
 /** Innate resistance reduces each effect once, not each animation step. */
 export const heavyOf = (unit: Pick<HeroUnit, 'heroId'>): number => {
@@ -142,7 +142,7 @@ export const heavyOf = (unit: Pick<HeroUnit, 'heroId'>): number => {
 export const forcedDistance = (unit: Pick<HeroUnit, 'heroId'>, amount: number): number =>
   Math.max(0, amount - heavyOf(unit));
 
-/** True for a hero under Pin: it holds its line like an Anchored hero. */
+/** True for a hero under Pin: it can't move itself (enemies can still move it). */
 export const isPinned = (unit: { statuses?: Pick<HeroUnit['statuses'], 'pin'> }): boolean =>
   (unit.statuses?.pin ?? 0) > 0;
 
@@ -913,7 +913,6 @@ export function forcedMoveBlockReason(
   if (forcedDistance(unit, rows) === 0 && !isImmovable(unit)) return 'Heavy ' + heavyOf(unit);
   if (kind === 'pull' ? canPull(heroes, unit) : canPush(heroes, unit, forcedDistance(unit, rows))) return undefined;
   if (isAnchored(unit)) return 'Anchored';
-  if (isPinned(unit)) return 'Pinned';
   if (kind === 'pull' && isAloft(unit)) return 'No room to land';
   if (kind === 'pull' && rowDepth(unit.row) === 0) return 'At Frontline';
   if (kind === 'push' && !rowShifted(unit.row, 1)) return 'At Back Edge';

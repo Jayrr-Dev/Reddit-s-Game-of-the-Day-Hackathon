@@ -476,7 +476,8 @@ const BASE_HEROES = {
     { ...move('Bowling Strike', { kind: 'advanceSelf', lines: 2, backlineOnly: true },
       { ...strike(0), weapon: 'blunt', guardMultiplier: 2, currentHpDamageFraction: 0.15 }), bowlingCombo: 'followUp' },
     signature(move('Adamantium Inertia', { kind: 'inertiaGather' })),
-    { ...move('Adamantium Inertia: Shatter', { kind: 'inertiaShatter', burnPercent: 10, knockback: 2 }), element: 'fire' },
+    // The Shatter knocks you back 2, then sets up the Bowling Strike: he charges the 2 lines next turn.
+    { ...move('Adamantium Inertia: Shatter', { kind: 'inertiaShatter', burnPercent: 10, knockback: 2 }), element: 'fire', bowlingCombo: 'setup' },
     move('Absorb Pain', { kind: 'absorbPain' }, { kind: 'brace', amount: 2 }),
   ], ['adaptiveStoneskin']), 5),
 
