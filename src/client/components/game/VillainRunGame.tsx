@@ -320,6 +320,8 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
         return () => window.clearTimeout(timer);
       }
     }
+    // A fight starting from the map draws a sword (later waves stay in combat, so they don't).
+    if (run.phase.kind === 'combat') playSound('battleStart', 1, .9);
     if (run.phase.kind === 'altar') playSound('curse', .7, .6);
     if (run.phase.kind === 'grave') playSound('grave', .62, .6);
   }, [run.phase.kind, leveledAtReward]);
