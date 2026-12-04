@@ -22,6 +22,7 @@ import { localRunGoldSeed } from '../../../shared/game/run';
 import { appleAtVictory, goldRewardFor } from '../../../shared/game/gold';
 import { BATTLE_DROPS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { latestVictoryDrop } from '../../../shared/game/battleJewelry';
+import { activeRunQuestlines } from '../../../shared/game/activeRunQuestlines';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
 import {
   computeScore,
@@ -153,7 +154,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           artifacts={run.artifacts}
           standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION}
           character={run.character}
-          runStats={run.stats}
+          runQuests={activeRunQuestlines(run)} runStats={run.stats}
           deck={run.deck}
           terrainIndex={mapIndex}
           {...(area?.restAmbush && { ambushRegion: regionIndexOf(run.stop) })}
@@ -407,7 +408,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           onOpenCharacter={() => { setDismissedLevel(levelKey); setShowCharacter('traits'); }} />
       )}
       {showCharacter && (
-        <BattleCharacterSheet initialPage={showCharacter} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
+        <BattleCharacterSheet initialPage={showCharacter} runQuests={activeRunQuestlines(run)} runStats={run.stats} deck={run.deck} artifacts={run.artifacts} standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION} vitals={{ hp: run.hp, maxHp: run.maxHp }} character={run.character} onAction={onAction} onClose={() => setShowCharacter(false)} />
       )}
     </div>
   );

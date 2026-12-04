@@ -17,6 +17,9 @@ function poisonCards(run: RunState): CardId[] {
     .filter(id => getCard(id).effects.some(effect => effect.kind === 'poison'));
 }
 
+export const envyQuestCount = (run: RunState) =>
+  poisonCards(run).filter(id => !run.envyQuest?.acceptedWith?.includes(id)).length;
+
 /** Reveal the quest only at a service visit that meets its hidden condition. */
 export function envyQuestVisit(run: RunState): EnvyVisit | undefined {
   const { area, phase, envyQuest } = run;
@@ -27,7 +30,7 @@ export function envyQuestVisit(run: RunState): EnvyVisit | undefined {
   const visit = [run.stop, area.site.name, area.battle, phase.kind, room].join(':');
   if (envyQuest?.visits?.includes(visit)) return;
   if (envyQuest?.acceptedWith) {
-    if (poisonCards(run).filter(id => !envyQuest.acceptedWith?.includes(id)).length >= 2) return { kind: 'turnIn', visit };
+    if (envyQuestCount(run) >= 2) return { kind: 'turnIn', visit };
     return;
   }
   const tomes = (run.startingTomes ?? 0) + (run.worldShopPurchases ?? []).filter(id => id === RESPEC_ITEM).length +

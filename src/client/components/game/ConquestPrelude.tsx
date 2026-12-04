@@ -36,6 +36,7 @@ import { MapVisitIcon } from './MapVisitIcon';
 import './conquestPrelude.css';
 import { WraithMapPin } from './WraithMapPin';
 import { RunHud } from './RunHud';
+import { activeRunQuestlines } from '../../../shared/game/activeRunQuestlines';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
 
 // Existing sound-library terrain beds for each atlas chapter.
@@ -321,7 +322,7 @@ export function ConquestMap({
         onOpenWorldMap={goToWorld} onOpenRegionMap={returnToCurrentRegion} mapToolsRef={setMapToolbar} />
       <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
       {confirmWorldExit && <WorldMapExitDialog onCancel={() => setConfirmWorldExit(false)} onExit={runControls.onMainMenu} />}
-      {sheet && <BattleCharacterSheet initialPage={sheet} runStats={runControls.run.stats} deck={runControls.run.deck}
+      {sheet && <BattleCharacterSheet initialPage={sheet} runQuests={activeRunQuestlines(runControls.run)} runStats={runControls.run.stats} deck={runControls.run.deck}
         artifacts={visibleArtifacts} standaloneArtifacts={standaloneArtifacts} character={runControls.run.character}
         vitals={{ hp: runControls.run.hp, maxHp: runControls.run.maxHp }}
         onAction={runControls.onAction} onClose={() => setSheet(undefined)} />}

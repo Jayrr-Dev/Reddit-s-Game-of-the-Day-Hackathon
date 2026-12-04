@@ -11,8 +11,9 @@ import { useSavedBag } from '../../hooks/useSavedBag';
 import { PlayerName } from '../../lib/playerName';
 import { InventoryPanel } from './inventory/InventoryPanel';
 import { AlbumPanel } from './inventory/AlbumPanel';
-import { ProfileDeck, ProfileStrip, ProfileStats } from './profileParts';
+import { ProfileDeck, ProfileQuestlines, ProfileStrip, ProfileStats } from './profileParts';
 import { RunCharacterSheet } from './RunCharacterSheet';
+import type { QuestProgressRow } from '../../../shared/game/activeRunQuestlines';
 import type { RunStats } from '../../../shared/game/run';
 
 type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' | 'inventory' | 'album'> & {
@@ -20,15 +21,16 @@ type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' |
   deck: readonly CardId[];
   usesSpent?: import('../../../shared/game/types').UsesSpent | undefined;
   training?: boolean;
+  runQuests?: readonly QuestProgressRow[] | undefined;
   runStats?: RunStats | undefined;
   artifacts?: readonly RunArtifactId[] | undefined;
   standaloneArtifacts?: boolean;
 };
 
 /** Run character sheet plus the Profile and Inventory tabs. */
-export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, standaloneArtifacts = false, training = false, runStats, ...sheet }: Props) => {
+export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, standaloneArtifacts = false, training = false, runStats, runQuests, ...sheet }: Props) => {
   const username = useContext(PlayerName);
-  const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats } = useSavedBag();
+  const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats, activeQuestlines } = useSavedBag();
   const { character, onAction } = sheet;
 
   /** Jewelry is dropped from the character; consumables from the saved bag. */
@@ -45,6 +47,7 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, standaloneArt
         <>
           <ProfileStrip username={username} wins={wins} gold={gold} />
           <ProfileStats level={character.level} vitals={sheet.vitals} cards={deck.length} run={runStats} totals={lifetimeStats} practice={training} />
+          {!training && <ProfileQuestlines quests={activeQuestlines} items={items} runQuests={runQuests} />}
           <RunArtifacts artifacts={artifacts} standalone={standaloneArtifacts} />
         </>
       }
