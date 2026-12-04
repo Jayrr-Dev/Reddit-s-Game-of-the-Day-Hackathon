@@ -20,13 +20,15 @@ type WaitSealProps = {
   lasting?: boolean;
   /** Magic's Channel: a magic circle with the count, instead of the Wait hourglass. */
   channel?: boolean;
+  /** Channel's damage bonus earned so far (+25% per turn channeled). */
+  channelBonusPercent?: number;
   lastingGlow?: boolean;
   onSkip?: () => void;
 };
 
 /** The spell's seal and countdown stay attached to its card, including while lifted. */
-export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, lastingGlow, onSkip }: WaitSealProps) => (
-  <div className={`pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
+export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, lastingGlow, onSkip }: WaitSealProps) => (
+  <div className={`wait-seal-overlay pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
     <div aria-hidden="true" data-wait-seal="" data-wait-element={element ?? 'arcane'} data-wait-bloom={bloom || undefined}
       data-wait-spinning-up={releasing || undefined} data-lasting-glow={lastingGlow || undefined}
       className="grid aspect-square w-[82%] place-items-center rounded-full">
@@ -35,6 +37,9 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
         ? <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color="var(--wait-seal-color)" spinSpeed={lasting ? LASTING_SEAL_SPEED : 1} />
         : <WaitHourglass turns={turns} />}
       {channel && !lasting && <span data-channel-count="" className="absolute font-display font-black tabular-nums leading-none">{turns}</span>}
+      {channel && !lasting && channelBonusPercent > 0 && (
+        <span data-channel-bonus="" className="absolute bottom-[14%] font-display text-[11px] font-black tabular-nums leading-none">+{channelBonusPercent}% dmg</span>
+      )}
     </div>
     {lasting && (
       <span aria-hidden="true" data-card-energy="" data-wait-countdown={turns} data-lasting-countdown=""

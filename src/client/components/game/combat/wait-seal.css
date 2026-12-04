@@ -79,3 +79,18 @@
   -webkit-text-stroke: 4px #10131a;
 }
 [data-wait-spinning-up] [data-channel-count] { opacity: 0; transition: opacity .2s; }
+[data-channel-bonus] {
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #10131a;
+  letter-spacing: .02em;
+}
+
+/* HOVER TO READ: a sealed card's art and numbers show through while hovered. */
+.wait-seal-overlay { transition: background-color .15s; }
+.wait-seal-overlay > :not(button) { transition: opacity .15s; }
+@media (hover: hover) {
+  [data-wait-slot]:hover { z-index: 1; }
+  [data-wait-slot]:hover .wait-seal-overlay { background-color: transparent; }
+  [data-wait-slot]:hover .wait-seal-overlay > :not(button):not([data-channel-bonus]) { opacity: .12; }
+}
