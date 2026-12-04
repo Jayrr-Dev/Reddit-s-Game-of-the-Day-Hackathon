@@ -1,0 +1,98 @@
+// LIGHT PILLAR LAYER
+// Big Magic spells (3+ Energy) call down light: a magic circle opens on the
+// ground under each target, then a pillar strikes it, one target at a time.
+// An AoE spell opens one circle across the whole board and drops one laser.
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import type { MagicElement } from '../../../../shared/game/types';
+import type { HitPop } from '../../../hooks/useHitPops';
+import { FIELD_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
+import type { LightPillarMode } from '../../../lib/lightPillar';
+import { ELEMENT_LOOK } from '../../../content/visuals';
+import { MagicCircle } from '../fx/MagicCircle';
+import './light-pillar.css';
+
+// --- TIMING ---
+/** Circle opens, pillar strikes, everything fades (matches light-pillar.css). */
+const PILLAR_MS = 1100;
+/** Gap between targets so a multi-target spell lands one by one. */
+const PILLAR_STAGGER_MS = 260;
+/** Default arcane tone: the blue-white of the reference art. */
+const ARCANE_TONE = '#5fb6ff';
+
+// --- TYPES ---
+type Pillar = {
+  key: string;
+  /** Ground point the pillar lands on, in layer px. */
+  at: { x: number; y: number };
+  /** Circle width in layer px. */
+  width: number;
+  delay: number;
+  area: boolean;
+};
+
+// --- HELPERS ---
+/** A Magic damage hit (not a status tick) that the pillar should answer. */
+const isSpellHit = (pop: HitPop) => pop.kind === 'hit' && !pop.tick && pop.source === 'magic';
+
+/** Where a hero stands: the bottom centre of its figure, else under its hit point. */
+const groundOf = (arena: Element, pop: HitPop, field: DOMRect) => {
+  const figure = arena.parentElement?.querySelector(`[${HERO_UID_ATTR}="${pop.uid}"] .hero-flight`)?.getBoundingClientRect();
+  if (figure?.width) return { x: figure.left + figure.width / 2 - field.left, y: figure.bottom - figure.height * .06 - field.top, width: figure.width * 1.15 };
+  return { x: pop.point.x - field.left, y: pop.point.y - field.top + 40, width: 110 };
+};
+
+/** One board-wide circle at the centre of the battlefield. */
+const boardOf = (arena: Element, field: DOMRect) => {
+  const board = arena.parentElement?.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect() ?? field;
+  return { x: board.left + board.width / 2 - field.left, y: board.top + board.height * .62 - field.top, width: board.width * .96 };
+};
+
+// --- COMPONENT ---
+/** Watches new Magic hits and calls down the light for the spell that dealt them. */
+export const LightPillarLayer = ({ pops, mode, element }: { pops: readonly HitPop[]; mode: LightPillarMode | undefined; element?: MagicElement | undefined }) => {
+  const layer = useRef<HTMLDivElement>(null);
+  const seen = useRef(new Set<number>());
+  const timers = useRef<number[]>([]);
+  const [pillars, setPillars] = useState<Pillar[]>([]);
+
+  // NEW HITS -> PILLARS
+  useLayoutEffect(() => {
+    const fresh = pops.filter(pop => isSpellHit(pop) && !seen.current.has(pop.id));
+    fresh.forEach(pop => seen.current.add(pop.id));
+    const arena = layer.current;
+    if (!mode || !fresh.length || !arena) return;
+    const field = arena.getBoundingClientRect();
+    // One pillar per target, in the order the hits arrived.
+    const targets = [...new Map(fresh.map(pop => [pop.uid, pop])).values()];
+    const next: Pillar[] = mode === 'area'
+      ? [{ key: 'area-' + fresh[0]!.id, ...placed(boardOf(arena, field)), delay: 0, area: true }]
+      : targets.map((pop, i) => ({ key: 'pillar-' + pop.id, ...placed(groundOf(arena, pop, field)), delay: i * PILLAR_STAGGER_MS, area: false }));
+    setPillars(previous => mode === 'area' && previous.some(pillar => pillar.area) ? previous : [...previous, ...next]);
+    const lifetime = PILLAR_MS + Math.max(...next.map(pillar => pillar.delay));
+    timers.current.push(window.setTimeout(() => setPillars(previous => previous.filter(pillar => !next.some(done => done.key === pillar.key))), lifetime));
+  }, [pops, mode]);
+
+  // UNMOUNT -> CLEAR TIMERS
+  useEffect(() => () => timers.current.forEach(timer => window.clearTimeout(timer)), []);
+
+  const tone = element ? ELEMENT_LOOK[element].energy : ARCANE_TONE;
+  return (
+    <div ref={layer} className="light-pillar-layer" aria-hidden="true" style={{ '--pillar-tone': tone } as CSSProperties}>
+      {pillars.map(pillar => (
+        <div key={pillar.key} className="light-pillar" data-area={pillar.area || undefined}
+          style={{ left: pillar.at.x, top: pillar.at.y, '--pillar-width': pillar.width + 'px', '--pillar-height': pillar.at.y + 'px', '--pillar-delay': pillar.delay + 'ms' } as CSSProperties}>
+          <div className="light-pillar-circle">
+            <MagicCircle complexity={pillar.area ? 'complex' : 'large'} seed={pillar.area ? 11 : 7} color="var(--pillar-tone)" placement="ground" spinSpeed={2.4} />
+          </div>
+          <div className="light-pillar-beam" />
+          <div className="light-pillar-rays" />
+          <div className="light-pillar-pool" />
+          <div className="light-pillar-sparks">{[0, 1, 2, 3, 4, 5, 6, 7].map(i => <i key={i} style={{ '--spark': i } as CSSProperties} />)}</div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/** Ground point and circle width, split out of a measured spot. */
+const placed = ({ x, y, width }: { x: number; y: number; width: number }) => ({ at: { x, y }, width });

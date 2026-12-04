@@ -113,6 +113,8 @@ import { deckWithout } from '../../../shared/game/uses';
 import { CardAsh, type CardAshCue } from './combat/CardAsh';
 import { HitNumbers } from './combat/HitNumbers';
 import { SkyLightningLayer } from './combat/SkyLightningLayer';
+import { LightPillarLayer } from './combat/LightPillarLayer';
+import { lightPillarModeOf, type LightPillarMode } from '../../lib/lightPillar';
 import { TestCardDialog } from './combat/TestCardDialog';
 import { useIsAdmin } from '../../lib/adminRole';
 import { PileDialog, type CardBrowserView, type PileId } from './combat/PileDialog';
@@ -606,6 +608,8 @@ export const CombatView = ({
     compactFire: boolean;
     meteorPoints?: ReadonlyMap<number, { x: number; y: number }> | undefined;
     amplifiesShock: boolean;
+    /** 3+ cost Magic: a light pillar per target, or one board-wide laser. */
+    lightPillar?: LightPillarMode | undefined;
   }>();
   // Speed lines for every movement, Rampage Charges included.
   const burst = useMovementBurst(combat);
@@ -647,6 +651,7 @@ export const CombatView = ({
         compactFire: waitFlight.targets.length >= DENSE_FIRE_TARGETS,
         burnOnlyFire: card.element === 'fire' && !card.effects.some(effect => effect.kind === 'damage'),
         amplifiesShock: card.effects.some(effect => effect.kind === 'amplify' && effect.status === 'shock'),
+        lightPillar: lightPillarModeOf(card),
       });
     });
     return () => { active = false; };
@@ -790,6 +795,7 @@ export const CombatView = ({
             card.effects.some(effect => effect.kind === 'burn') &&
             !card.effects.some(effect => effect.kind === 'damage'),
           amplifiesShock: card.effects.some(effect => effect.kind === 'amplify' && effect.status === 'shock'),
+          lightPillar: lightPillarModeOf(card),
         });
         // A blocked forced move shows feedback without stopping the card.
         const { targetUid } = action;
@@ -980,6 +986,7 @@ export const CombatView = ({
           <span className="sloth-inertia-blast-streaks" />
         </div>
       )}
+      <LightPillarLayer pops={pops} mode={lastCard?.lightPillar} element={lastCard?.element} />
       <SkyLightningLayer enemies={pops} player={playerHits} showShockGains={heroTurn.impactCardId === 'stormBrand' || manualWaitFlight?.spell.cardId === 'stormBrand'} />
       <div inert={!!bossEntrance.entering} className="table-field-frame relative flex min-h-0 flex-1 flex-col">
         <TopBar
