@@ -3,7 +3,7 @@ import type { HeroEffect, HeroMove } from './types.ts';
 
 export type LaterRegion = 3 | 4 | 5 | 6 | 7 | 8;
 export type LaterBalanceVersion = 68 | 69 | 70 | 71 | 72 | 73;
-export const LATEST_REGION_BALANCE_VERSION = 71;
+export const LATEST_REGION_BALANCE_VERSION = 72;
 export type EnemyBalance = {
   hp: number;
   /** Authored direct-attack factor, before this encounter's might. */
@@ -159,6 +159,43 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       sunMage: {"Ash Needle":[{"kind":"burn","amount":3}]},
       sunPriest: {"Smite":[{"kind":"burn","amount":2}]},
       archangelUriel: {"Wingfire":[{"kind":"burn","amount":3}]},
+    },
+  },
+  7: { // Twin Eclipse Range
+    version: 72,
+    support: 2.1,
+    units: {
+      moonKnight: { hp: 3790, damage: 15.19, maxDamage: 90 },
+      sunKnight: { hp: 5399, damage: 10.13, maxDamage: 90 },
+      drakeSquire: { hp: 1832, damage: 15.93, maxDamage: 59 },
+      wyvernRider: { hp: 7532, damage: 9.35, maxDamage: 90 },
+      drakeArcher: { hp: 1258, damage: 7.97, maxDamage: 59 },
+      eclipseMage: { hp: 5399, damage: 13.5, maxDamage: 90 },
+      dragonTamer: { hp: 2005, damage: 24.7, maxDamage: 59 },
+      fulgurDragonknight: { hp: 3360, damage: 6.98, maxDamage: 140 },
+      dragonRiderCaptain: { hp: 2456, damage: 5.97, maxDamage: 115 },
+      archangelZeruel: { hp: 2429, damage: 1.42, maxDamage: 115 },
+      lightLordMori: { hp: 3516, damage: 7.61, maxDamage: 140 },
+      wingedLancer: { hp: 2688, damage: 11.96, maxDamage: 62 },
+      wingedArcher: { hp: 968, damage: 11.07, maxDamage: 41 },
+    },
+    bossMight: {
+      fulgurDragonknight: 1,
+      dragonRiderCaptain: 1,
+      archangelZeruel: 1,
+      lightLordMori: 1,
+    },
+    riders: {
+      moonKnight: {"Groundbreaker":[{"kind":"hex","amount":3}]},
+      sunKnight: {"Judgment":[{"kind":"shock","amount":3}]},
+      drakeSquire: {"Roost Hook":[{"kind":"shock","amount":2}]},
+      wyvernRider: {"Thunder Dive":[{"kind":"shock","amount":3}]},
+      drakeArcher: {"Aimed Shot":[{"kind":"shock","amount":3}]},
+      eclipseMage: {"Arcane Bolts":[{"kind":"hex","amount":2}]},
+      dragonTamer: {"Rousing Ballad":[{"kind":"guard","amount":8,"who":"allies"}]},
+      dragonRiderCaptain: {"Dragonfall":[{"kind":"shock","amount":4}]},
+      lightLordMori: {"Pale Radiance":[{"kind":"hex","amount":3}]},
+      fulgurDragonknight: {"Forked Lightning":[{"kind":"shock","amount":3}]},
     },
   },
 };

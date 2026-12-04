@@ -11,7 +11,7 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | 5 | Dominion Escarpment | Tuned; manual playtest pending |
 | 6 | Astral Highlands | Tuned; manual playtest pending |
 | 7 | Dawnfire Basin | Tuned; manual playtest pending |
-| 8 | Twin Eclipse Range | Not started |
+| 8 | Twin Eclipse Range | Tuned; manual playtest pending |
 | 9 | World Summit | Not started |
 
 ## Act 1: Gilded Lowlands
@@ -126,6 +126,28 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | `heroOfTheSouth` | 1194 | 3881 / 3881 |
 | `desertPrince` | 1516 | 3882 / 3881 |
 | `archangelUriel` | 2281 | 7762 / 7762 |
+
+## Act 8: Twin Eclipse Range
+
+- [x] Matched the locked power bands with separate HP and direct-damage tuning. Sun-side Shock and moon-side Hex, guarded riders, and distinct eclipse boss patterns. Dedicated boss escorts use 40% of their solo tier target.
+- [x] Story version 72 only; older saves retain their original region, roster and moves. Attack ceilings apply to a named move’s base direct damage, not buffs, statuses or scripted specials.
+- [ ] Manual playtest: Check Wyvern Charge, correctly keyed bolt reload, both capital escorts, and Zeruel’s twin suns.
+
+| Encounter unit | Starting HP | Estimated power / target |
+| --- | ---: | ---: |
+| `moonKnight` | 3790 | 13160 / 13160 |
+| `sunKnight` | 5399 | 13160 / 13160 |
+| `drakeSquire` | 1832 | 4577 / 4577 |
+| `wyvernRider` | 7532 | 13160 / 13160 |
+| `drakeArcher` | 1258 | 4577 / 4577 |
+| `eclipseMage` | 5399 | 13160 / 13160 |
+| `dragonTamer` | 2005 | 4577 / 4577 |
+| `fulgurDragonknight` | 3360 | 14532 / 14534 |
+| `dragonRiderCaptain` | 2456 | 7266 / 7267 |
+| `archangelZeruel` | 2429 | 7267 / 7267 |
+| `lightLordMori` | 3516 | 14536 / 14534 |
+| `wingedLancer` | 2688 | 5264 / 5264 (escort) |
+| `wingedArcher` | 968 | 1832 / 1831 (escort) |
 
 ## For the next region
 
