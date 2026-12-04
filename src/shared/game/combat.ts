@@ -543,6 +543,19 @@ const plannedHeroMoveInFormation = (
   return available.find(({ move }) => move.effects.some(effect => effect.kind === 'advanceSelf')) ?? next ?? null;
 };
 
+/**
+ * A readied combo's follow-up (Bowling Strike), wherever it sits in the rotation.
+ * Pin Set comes right before it, so the rotation already lands there; the Inertia
+ * Shatter sits elsewhere, so the strike borrows this turn and the rotation resumes after.
+ */
+const comboFollowUp = (unit: HeroUnit, heroes: readonly HeroUnit[]): PlannedMove | null => {
+  if (!unit.bowlingReady) return null;
+  const moves = movesForHeroPhase(unit, getHero(unit.heroId));
+  if (moves[unit.moveIndex % moves.length]?.bowlingCombo === 'followUp') return null;
+  const move = moves.find(candidate => candidate.bowlingCombo === 'followUp');
+  return move && canMakeMove(move, unit, heroes) ? { move, index: unit.moveIndex - 1 } : null;
+};
+
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
   if ((unit.frozenTurns ?? 0) > 0 || (unit.stunTurns ?? 0) > 0) return null;
@@ -552,6 +565,8 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     const move = moves[index % moves.length];
     if (move?.effects.some(effect => effect.kind === 'inertiaShatter')) return { move, index };
   }
+  const followUp = comboFollowUp(unit, heroes);
+  if (followUp) return followUp;
   if (unit.boltReloadPending) {
     const moves = movesForHeroPhase(unit, getHero(unit.heroId));
     const next = moves[unit.moveIndex % moves.length];
@@ -4770,7 +4785,9 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
         (skyCharge || judgment || taxiarchStorm) && !forecast ? beat => impacts.push(beat) : undefined,
         beat => { beforeRetreat = beat; },
         bowling ? beat => { afterBowlingAdvance = beat; } : undefined);
-      if (beforeRetreat || ((heroId === 'rogue' || heroId === 'frostTrapper') &&
+      // A combo setup (Pin Set, Inertia Shatter) holds its line so the follow-up Charge has room.
+      const setsUpCombo = planned?.move.bowlingCombo === 'setup';
+      if (setsUpCombo || beforeRetreat || ((heroId === 'rogue' || heroId === 'frostTrapper') &&
           planned?.move.effects.some(effect => effect.kind === 'advanceSelf') &&
           actor.row !== acted.heroes.find(unit => unit.uid === uid)?.row)) holdFormation.add(uid);
       if (acted !== current) {
