@@ -53,6 +53,9 @@ function runAcquisition(before: RunState, after: RunState, action: RunAction): A
   if (before === after || action.type === 'starterDeck' || action.type === 'acceptDailyPandora') return undefined;
   if (grew(before.capacityQuestClaims, after.capacityQuestClaims) ||
       grew(before.worldShopPurchases, after.worldShopPurchases) ||
+      // Curio prizes: World Items and run relics (artifacts keep their own Hell gift cue).
+      grew(before.storyCurioWorldItems, after.storyCurioWorldItems) ||
+      grew(before.storyCurioRelics, after.storyCurioRelics) ||
       (!before.foundHexBox && !!after.foundHexBox)) return 'collectible';
   if (before.character.inventory !== after.character.inventory &&
       gainedCopy(before.character.inventory.map(item => item.id), after.character.inventory.map(item => item.id))) return 'collectible';

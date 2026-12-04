@@ -49,3 +49,10 @@ void test('a Legendary card marks its cue for the Legendary fanfare', () => {
   assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, 'penumbra'] }, action, isLegendary), { kind: 'card', legendary: true });
   assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, run.deck[0]!] }, action, isLegendary), { kind: 'card' });
 });
+
+void test('curio World Items and curio relics cue the prize sound', () => {
+  const run = createRun('2026-12-03');
+  const curio = { type: 'storyCurioChoice', choice: 0 } as const;
+  assert.deepEqual(acquisitionCueOf(run, { ...run, storyCurioWorldItems: [{ item: 'hex-box', quantity: 1, eventId: 'x' }] } as never, curio), { kind: 'collectible' });
+  assert.deepEqual(acquisitionCueOf(run, { ...run, storyCurioRelics: ['x'] } as never, curio), { kind: 'collectible' });
+});

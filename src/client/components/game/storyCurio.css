@@ -41,7 +41,9 @@
   font: 650 clamp(.94rem, 2.3vmin, 1.08rem)/1.38 var(--font-display);
   text-shadow: 0 1px 2px #000;
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
+.encounter-description > .story-curio-narration > span { min-inline-size: 0; max-inline-size: 100%; }
 .story-curio-narration em { color: #f9ce86; font-style: normal; font-weight: 800; }
 .story-curio-narration em.encounter-readout-heal { color: #8defa0; }
 .story-curio-narration em.encounter-readout-guard { color: #8fc7ff; }
@@ -89,3 +91,25 @@
 .curio-equipment-offers > div { display: grid; gap: .35rem; min-inline-size: 0; }
 .curio-draw-order-slot { position: relative; }
 .curio-draw-order-position { position: absolute; inset-block-start: .35rem; inset-inline-end: .45rem; pointer-events: none; color: white; text-shadow: 0 1px 2px black, 0 0 3px black; }
+
+/* The reveal frame shares the exact width of the existing choice track. */
+.encounter-reward-card > .kuromori-card-reveal {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: .95rem .65rem;
+  border: 1px solid #a47c4b;
+  border-radius: .4rem;
+  background:
+    radial-gradient(ellipse at 50% 40%, #98714952, transparent 70%),
+    linear-gradient(140deg, #393239, #19151c 64%, #2f282b);
+  box-shadow: inset 0 0 0 3px #1b151a, inset 0 0 0 4px #755d42, 0 4px 14px #09070baa;
+}
+.kuromori-card-reveal > .card-face { flex: none; zoom: 1.5; height: auto; min-height: 172px; }
+.kuromori-card-reveal .card-rules { min-block-size: max-content; }
+
+@media (max-width: 360px) {
+  .kuromori-card-reveal > .card-face { zoom: 1.3; }
+}

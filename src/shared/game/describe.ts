@@ -105,6 +105,21 @@ import type {
   StatusId,
 } from './types.ts';
 
+// --- LONGRANGE (ONE DEFINITION) ---
+/** The keyword's one name, on cards, enemy passives and enemy intents alike. */
+export const LONGRANGE_LABEL = 'Longrange';
+/** "+25% Damage and +50% Accuracy", from the rule numbers (bold for rich text). */
+export const longRangeBonus = (bold: boolean): string => {
+  const mark = (text: string) => bold ? '**' + text + '**' : text;
+  return mark('+' + Math.round(LONGRANGE_DAMAGE_BONUS * 100) + '%') + ' Damage and ' + mark('+' + Math.round(CARD_ACCURACY_BONUS * 100) + '%') + ' Accuracy';
+};
+/**
+ * Longrange's rule text. Your cards earn it against a hero in the Backline;
+ * an enemy earns it shooting from the Backline (your villain never stands in one).
+ */
+export const longRangeRule = (side: 'player' | 'enemy', bold: boolean): string =>
+  (side === 'player' ? 'Against a hero in the ' : 'Shooting from the ') + (bold ? '**Backline**' : 'Backline') + ': ' + longRangeBonus(bold) + '.';
+
 // --- STATUS GLOSSARY ---
 /**
  * A glossary entry. `description` is tiny markup for its tooltip: one
@@ -413,8 +428,8 @@ export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
     description: 'Takes **two** moves per turn.',
   },
   longRange: {
-    label: 'Longrange',
-    description: 'Its shots ignore **Out of Range**',
+    label: LONGRANGE_LABEL,
+    description: longRangeRule('enemy', true),
   },
   anchored: {
     label: 'Anchored',
@@ -675,8 +690,8 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
     description: 'Move back one line if there is room. As an attack keyword, triggers for free on hit.'
   },
   longRange: {
-    label: 'Longrange',
-    description: `Against a hero in the **Backline**: **+${Math.round(LONGRANGE_DAMAGE_BONUS * 100)}%** Damage and **+${Math.round(CARD_ACCURACY_BONUS * 100)}%** Accuracy.`,
+    label: LONGRANGE_LABEL,
+    description: longRangeRule('player', true),
   },
   unique: {
     label: 'Unique',
@@ -913,7 +928,7 @@ export const preferredPositionLabel = (heroId: HeroId, region?: number): string 
 /** Current rules: distance reduces Range damage only. */
 export const OUT_OF_RANGE_INFO: StatusInfo = {
   label: 'Out of Range',
-  description: `Enemy **Range** attacks from **${rowLabel(OUT_OF_RANGE_ROW)}** deal **${rangePenalty(OUT_OF_RANGE_DAMAGE_FACTOR)}% less damage**.\n**Longshot** ignores this penalty.`,
+  description: `Enemy **Range** attacks from **${rowLabel(OUT_OF_RANGE_ROW)}** deal **${rangePenalty(OUT_OF_RANGE_DAMAGE_FACTOR)}% less damage**.\n**${LONGRANGE_LABEL}** shots from there instead get ${longRangeBonus(true)}.`,
 };
 
 export const LEGACY_OUT_OF_RANGE_DESCRIPTION = `**Range** and **Magic** attacks to or from **Backline** have **${OUT_OF_RANGE_HIT_CHANCE * 100}%** base hit chance in this run.`;
@@ -1640,7 +1655,7 @@ const describeHeroEffect = (
         ...(hitChance < 1 && { hitChance }),
         ...(outOfRange && { rangePenalty: 'distance' as const }),
         ...(closeQuarters && { rangePenalty: 'close' as const }),
-        label: `${damageName} Damage ${text}${effect.guardMultiplier === undefined ? '' : '\n' + effect.guardMultiplier + '× his current Guard' + (effect.currentHpDamageFraction ? ' + ' + Math.round(effect.currentHpDamageFraction * 100) + '% of his current HP.' : '.')}${effect.longshot ? '\nLongshot: Ignores Out of Range.' : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}${spendsBolt(unit, effect) ? '\nReloads next turn.' : ''}`,
+        label: `${damageName} Damage ${text}${effect.guardMultiplier === undefined ? '' : '\n' + effect.guardMultiplier + '× his current Guard' + (effect.currentHpDamageFraction ? ' + ' + Math.round(effect.currentHpDamageFraction * 100) + '% of his current HP.' : '.')}${effect.longshot ? '\n' + LONGRANGE_LABEL + ': ' + longRangeRule('enemy', false) : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}${spendsBolt(unit, effect) ? '\nReloads next turn.' : ''}`,
       }, { original, amount: perHit });
     }
     case 'hex': {

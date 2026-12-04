@@ -387,7 +387,7 @@ export function assignRangedHome(unit: UnplacedHero, seed: RngState): UnplacedHe
   if ((unit.heroId === 'wolfCentaur' && unit.regionalMoveRegion === 2) || BACKLINE_SUPPORTS.has(unit.heroId)) {
     return { ...unit, rangedHomeRow: FEATURES.threeRowField ? 'horizon' : 'back' };
   }
-  // Longshot lets the Musketeer ignore Out of Range, so it always favors Backline.
+  // Longrange makes the Musketeer stronger from Backline, so it always favors Backline.
 
   if (!canHoldBackline(unit.heroId, unit.regionalMoveRegion)) return unit;
   const [roll] = nextInt(hashSeed('ranged-home:' + seed + ':' + unit.uid + ':' + unit.heroId), 2);

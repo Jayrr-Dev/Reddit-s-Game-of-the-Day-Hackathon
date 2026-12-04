@@ -1,4 +1,5 @@
 import { ColossusFigure } from './ColossusFigure';
+import { MammothRiderFigure } from './MammothRiderFigure';
 // ===================================================================
 // HERO FIGURE
 // A hero standing on the battlefield, drawn flat and hard-edged: a few
@@ -1623,6 +1624,7 @@ const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
 const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps }) => {
   const [failed, setFailed] = useState(false);
   if (failed) return <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
+  if (props.heroId === 'mammothRider') return <MammothRiderFigure src={src} action={props.action} onIdleError={() => setFailed(true)} />;
   if (props.heroId === 'seris') return <SerisBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
   if (props.heroId === 'holt') return <HoltBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
   if (props.heroId === 'brannoc') return <BrannocBattleFigure action={props.action} onIdleError={() => setFailed(true)} />;
@@ -1650,7 +1652,7 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
         </GlacierFrameArt>
       </PaintedRegionalPose>}
       {props.heroId === 'dwarfCannon' && <DwarfCannonMuzzle action={props.action} />}
-      {props.action && props.heroId !== 'dwarfCannon' && !(props.heroId === 'mammothRider' && props.action.style === 'melee') && (
+      {props.action && props.heroId !== 'dwarfCannon' && (
         <RegionalAttack action={props.action} weapon={heroWeaponOf(props.heroId)} thrust={props.heroId === 'frostbornSpearman'} />
       )}
     </div>

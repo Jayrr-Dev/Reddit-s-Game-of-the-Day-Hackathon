@@ -847,6 +847,7 @@ void test('Land of Storms applies three Shock charges that can trigger a burst',
   const id = 'stormBrand';
   const card = getCard(id);
   assert.equal(card.name, 'Land of Storms');
+  assert.ok(!describeCard(id).includes('Unique'));
   assert.equal(card.element, 'lightning');
   assert.equal(card.cost, 3);
   assert.equal(card.waitTurns, 1);

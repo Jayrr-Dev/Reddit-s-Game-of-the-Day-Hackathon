@@ -103,7 +103,7 @@ export const REGION_MOVES_MIDDLE = {
       move('Starfall Dive', melee(13, 'sharp'), { kind: 'shock', amount: 3 }),
     ],
     starArcher: [
-      // Enemy shots have Longshot, not player-card Piercing; retain the legacy move name.
+      // Enemy shots have Longrange, not player-card Piercing; retain the legacy move name.
       move('Piercing Light', ranged(5, 2, longshot), { kind: 'frost', amount: 1 }),
       move("Heaven's Tether", { kind: 'pullPlayer', lines: 1 }, guard(3)),
       move('Barbed Halo', ranged(3, 2, longshot), { kind: 'bleed', amount: 2 }),

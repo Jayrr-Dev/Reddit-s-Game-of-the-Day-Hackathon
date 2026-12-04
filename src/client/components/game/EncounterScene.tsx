@@ -57,7 +57,8 @@ export function EventActionCopy({ title, detail }: { title: ReactNode; detail: s
 }
 
 const INN_ACTION_CUES = {
-  campExplore: ['move', .96, .65],
+  // Sam's enemy footsteps, pitched lower so leaving the firelight doesn't sound like an enemy advancing.
+  campExplore: ['enemyStep', .8, .7],
   explore: ['innExplore', 1, .72],
   forge: ['forgeHammer', 1, .69],
   bucket: ['bucketSplash', 1, .82],

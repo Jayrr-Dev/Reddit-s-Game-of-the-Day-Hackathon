@@ -114,7 +114,7 @@ export type Statuses = Record<StatusId, number>;
  * A boss's built-in trait: always on, never stacks or fades.
  * vigor      acts twice every heroes' turn
  * anchored   resists forced movement (the Ballista)
- * longRange  its shots ignore Out of Range (see OUT_OF_RANGE_HIT_CHANCE)
+ * longRange  Longrange: shots from the Backline get +25% damage, +50% accuracy
  */
 export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin';
 
@@ -584,7 +584,7 @@ export type HeroEffect =
       type: HeroAttackType;
       /** Homing: its hits can't be dodged (they skip Instinct). */
       isHoming?: boolean;
-      /** Longshot ignores the Out of Range miss chance for this move. */
+      /** Longrange: from the Backline, +25% damage and +50% accuracy (see longRangeRule). */
       longshot?: boolean;
       /** Immediate affliction damage without adding stacks. */
       damageKind?: 'burn';
