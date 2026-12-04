@@ -85,11 +85,13 @@ export const CardInspection = ({ id, onClose, closeLabel = 'Back to deck' }: {
               </p>;
               const damage = damageRuleOf(line, card);
               const condition = cardConditionOf(line);
+              const ifPrefix = /^If\s+/i.test(line);
               return <p key={i} className="card-inspection-effect stat-ink" data-stat={effectTone(line)}
-                data-card-condition={condition?.label}>
+                data-card-condition={condition?.label ?? (ifPrefix ? 'If' : undefined)}>
                 {damage && <DamageIcon kind={damage.kind} isBuff={damage.text.startsWith('Damage +')} />}
-                {!isCardModifier(line) && !condition && <CardRuleIcon line={line} />}
-                {isCardModifier(line) ? <i>{line}</i> : condition ? <u>{line}</u> : damage?.text ?? (line.startsWith('& ') ? line.slice(2) : line)}
+                {(condition || ifPrefix) && <Glyph name="ruleIf" className="card-rule-if" />}
+                {!isCardModifier(line) && !condition && !ifPrefix && <CardRuleIcon line={line} />}
+                {isCardModifier(line) ? <i>{line}</i> : condition || ifPrefix ? <u>{ifPrefix ? <><span className="sr-only">If </span>{line.replace(/^If\s+/i, '')}</> : line}</u> : damage?.text ?? (line.startsWith('& ') ? line.slice(2) : line)}
               </p>;
             })}
           </div>

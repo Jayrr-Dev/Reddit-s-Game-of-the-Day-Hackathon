@@ -290,6 +290,7 @@
   color: color-mix(in srgb, var(--color-on-parchment) 86%, #856243);
 }
 .card-rule-branch { flex: none; font-style: normal; }
+.card-rule-if { width: 1.12em; height: 1em; flex: none; }
 .card-rule-line:is([data-card-modifier], [data-card-condition]) {
   justify-content: center;
   text-align: center;

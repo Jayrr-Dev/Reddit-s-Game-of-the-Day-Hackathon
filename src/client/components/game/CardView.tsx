@@ -276,10 +276,14 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
   stackedTurns?: number;
 }) => {
   const condition = cardConditionOf(text);
-  if (condition) {
-    return <span className="card-rule-line" data-card-condition={condition.label}>
-      <FittedRuleText text={text}>
-        <Tooltip isInline content={{ title: condition.label, description: condition.description }}>{text}</Tooltip>
+  const ifPrefix = /^If\s+/i.test(text);
+  if (condition || ifPrefix) {
+    const line = ifPrefix ? text.replace(/^If\s+/i, '') : text;
+    return <span className="card-rule-line" data-card-condition={condition?.label ?? 'If'}>
+      <Glyph name="ruleIf" className="card-rule-if" />
+      {ifPrefix && <span className="sr-only">If </span>}
+      <FittedRuleText text={line}>
+        {condition ? <Tooltip isInline content={{ title: condition.label, description: condition.description }}>{line}</Tooltip> : line}
       </FittedRuleText>
     </span>;
   }

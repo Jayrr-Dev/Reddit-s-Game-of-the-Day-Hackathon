@@ -34,6 +34,7 @@ export type GlyphName =
   | 'longrangeArrow'
   | 'buffUp'
   | 'ruleX'
+  | 'ruleIf'
   | 'ruleThen'
   | 'backstepDown'
   | 'enchantRune'
@@ -133,6 +134,11 @@ export const Glyph = ({ name, className = 'size-4' }: GlyphProps) => name === 'r
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true"
     fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
     <path d="m6 6 12 12M18 6 6 18" />
+  </svg>
+) : name === 'ruleIf' ? (
+  <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="ruleIf"
+    fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="square" strokeLinejoin="round">
+    <path d="M3.5 5.5h6m-3 0v13m-3 0h6m5 0v-13h7m-7 6h5.5" />
   </svg>
 ) : name === 'ruleThen' ? (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true" data-glyph="ruleThen"
