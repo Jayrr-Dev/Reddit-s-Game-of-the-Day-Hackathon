@@ -219,13 +219,15 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const isSelected = (copy: CurioDeckCopy) => selected.some(chosen => chosen.index === copy.index && chosen.card === copy.card);
   const act = (choice: Choice, deckCopies?: readonly CurioDeckCopy[], offeredCard?: CardId, curioEquipmentOfferIndex?: CurioEquipmentOfferIndex, curioRewardClass?: StarterName, curioEquipmentCopy?: string) =>
     onAction({ type: 'storyCurioChoice', choice, ...(deckCopies && { deckCopies }), ...(offeredCard && { offeredCard }), ...(curioEquipmentOfferIndex !== undefined && { curioEquipmentOfferIndex }), ...(curioRewardClass && { curioRewardClass }), ...(curioEquipmentCopy && { curioEquipmentCopy }) });
+  const kuromori = choices.some(choice => choice.effect.kind === 'colossusDuel');
+  const kuromoriOpening = 'Ash hides a broken ring. At its center, a stone seal is warm to the touch.';
   return <EncounterScene title={event.title} kicker={event.rarity} fullBleed plainHeading choiceLayout="stack" uiPosition={event.uiPosition}
     art={<EncounterImage src={eventIllustration(event.id) ?? terrainArt[event.art]} lighting={event.artLighting}
       objectPosition={event.id === 'curio-bread-for-tomorrow' ? '38% center' : undefined}/>}
     description={<p className="story-curio-narration" aria-live="polite" aria-atomic="true">
       <span>{reshapeSelection ? 'Replace ' + reshapeCount + (reshapeCount === 1 ? ' Attack card?' : ' Attack cards?') + ' ' + CURIO_SKILL_RULE : retreatSelection ? 'Turn back and end this run without a victory reward?' : classSelection ? 'The clay still holds the marks of other roads.' : holyRelicReveal ? 'One thing may leave this stair. Leave the other to keep its post.' : equipmentReveal ? 'The two pieces come into the light. Only one leaves with you.' : imbueSelection ? 'Dorr steadies both pieces against the anvil.' : drawSelection ? 'The marks follow the order you lay them down.' : ringSelection ? (pellaRingSelection ? 'Pella opens her hand. Only one ring leaves it.' : 'Two rings lie where the silver clasp was. Only one comes loose.') : offer ? (revealed.length === 1 ? 'Inspect the card before you make the trade.' : 'Choose one card before you make the trade.') : selectingMirrorKeep ? 'Keep five cards. Every other card in this deck will be destroyed.' : selectingMirrorReset ? 'Sacrifice three cards. The mirror replaces every other unprotected card.' : selection && selecting?.destroyCopies?.eligibility === 'skillNonBound' ? CURIO_SKILL_RULE : selection ? (selectingAlbum ? (minCount === 1 ? 'Choose one card to send to the Album. It will leave this run.' : 'Choose three cards to send to the Album. They will leave this run.') : selectingWeaponTrade ? 'Choose one Rare or better weapon Attack card to surrender.' : minCount === maxCount ? 'Choose ' + (minCount === 1 ? 'one card' : minCount + ' cards') + ' to destroy. This cannot be undone.' : 'Choose ' + minCount + ' to ' + maxCount + ' cards to destroy. This cannot be undone.') : result ? wagerNarration : event.speaker?.opening
         ? <><strong>{event.speaker.name}:</strong>{' '}<TypedSpeechText key={event.id} text={event.speaker.opening}/></>
-        : event.description}
+        : kuromori ? kuromoriOpening : event.description}
         {holyRelicReveal && HEAVEN_SERVICE_RELICS.map(id => <span key={id}><br/><strong>{STORY_CURIO_RELICS[id].name}:</strong>{' '}{STORY_CURIO_RELICS[id].summary}</span>)}
         {!result && scene.id === 'plan-twin-eclipse-range-bridge-between-shadows' && <> A lost wager costs <strong className='text-hp'>35% Max HP</strong> and can kill you.</>}
         {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
@@ -249,7 +251,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
       <EventCurseSeal key={curse.id} family={curse.family}><WorldSeal curse={curse}/></EventCurseSeal><div><strong>{curse.name}</strong><WorldCurseEffects curse={curse}/></div>
     </div>}>
     {awardedRing && <div className="encounter-reward-card"><JewelryInfo id={result!.equipment!} name={awardedRing.name} slot={awardedRing.slot} compact/></div>}
-    {result?.card && <div className="encounter-reward-card" role="group" aria-label="Card gained">
+    {result?.card && <div className={result.card === 'colossus' ? 'encounter-reward-card kuromori-card-reveal' : 'encounter-reward-card'} role="group" aria-label="Card gained">
       <CardView cardId={result.card} size="offer" isPreview/>
     </div>}
     {result?.riskCardOffer && <div className="encounter-reward-card" role="group" aria-label="Revealed card offer">
@@ -261,7 +263,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     </> : result?.offeringCards ? <div className="encounter-reward-card curio-wager-cards" role="group" aria-label="Choose one card from the altar">
       {result.offeringCards.map(card => <CardView key={card} cardId={card} size="offer"
         label={'Claim ' + getCard(card).name} onClick={() => act(result.choice, undefined, card)}/>)}
-    </div> : result ? <EncounterChoice label="Continue" detail={CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> :
+    </div> : result ? <EncounterChoice label="Continue" detail={kuromori ? '' : CURIO_DEPARTURE[event.art]} onClick={() => act('continue')}/> :
       reshapeSelection ? <>
         <EncounterChoice label="Confirm Replacement" disabled={!reshapeCount}
           onClick={() => reshapeCount > 0 && onAction({ type: 'storyCurioChoice',
@@ -380,7 +382,7 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         const option = choices[index];
         return option && isStoryCurioChoiceVisible(run, option) ? [<EncounterChoice key={option.label} label={option.label} {...(option.cost?.kind === 'gold' ? { goldCost:option.cost.amount } : { detail:storyCurioChoiceDetail(option) })} disabled={!canChooseStoryCurio(run, option)} onClick={() => option.effect.kind === 'skillReshape' ? setReshapePicker({ id: scene.id, choice: index }) : option.effect.kind === 'retreatForStash' ? setRetreatPicker({ id: scene.id, choice: index }) : option.effect.kind === 'imbueTransfer' ? setImbuePicker({ id: scene.id, choice: index }) : option.equipmentStake ? setStakePicker({ id: scene.id, choice: index }) : option.effect.kind === 'classPreference' ? setClassPicker({ id: scene.id, choice: index }) : option.effect.kind === 'drawOrder' ? setDrawPicker({ id: scene.id, choice: index, picked: [] }) : (option.effect.kind === 'rareRingOffer' || option.effect.kind === 'pellaRingOffer') ? setRingPicker({ id: scene.id, choice: index }) : (option.destroyCopies || option.effect.kind === 'albumTransfer' || option.effect.kind === 'keepFive') ? setPicker({ id: scene.id, choice: index }) : option.effect.kind === 'revealedCard' ? setOfferPicker({ id: scene.id, choice: index }) : act(index)}/>] : [];
       })}
-      <EncounterChoice label="Leave" detail={STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
+      <EncounterChoice label="Leave" detail={kuromori ? '' : STORY_CURIO_LEAVE_DETAIL} onClick={() => act('leave')}/>
     </>}
     {result && result.hp > 0 && <EventGainOverlay kind="heal" amount={result.hp}/>}
     {result && result.hp < 0 && !curse && <EventGainOverlay kind="hurt" amount={-result.hp}/>}
