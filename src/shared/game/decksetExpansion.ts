@@ -274,6 +274,10 @@ export function createDecksetExpansion(define: Define) {
     furnacePsalm: define('Burndown', 'magic', 3, 'rare', [{ kind: 'burn', amount: 3, target: 'all' }], { element: 'fire', lastingTurns: 3 }),
   };
   const frostSet = {
+    rimeRam: define('Rime Ram', 'magic', 1, 'common', [{ kind: 'damage', amount: 5, hits: 1, target: 'one' }, { kind: 'push', rows: 1 }], { element: 'ice', trainingOnly: true }),
+    rimeFamiliar: define('Rime Familiar', 'magic', 2, 'uncommon', [{ kind: 'place', count: 1, object: 'rimeFamiliar' }], { element: 'ice', trainingOnly: true }),
+    wintersGrasp: define("Winter's Grasp", 'magic', 3, 'rare', [{ kind: 'freeze', amount: 1, target: 'one' }, { kind: 'frost', amount: 4, target: 'one' }], { element: 'ice', trainingOnly: true }),
+    avalancheBell: define('Avalanche Bell', 'magic', 4, 'epic', [{ kind: 'damage', amount: 7, hits: 1, target: 'all' }, { kind: 'push', rows: 1, target: 'all' }], { element: 'ice', trainingOnly: true }),
     hoarfrost: define('Hoarfrost', 'magic', 0, 'common', [{ kind: 'frost', amount: 3, target: 'one' }], { element: 'ice' }),
     glacierChip: define('Glacier Chip', 'magic', 1, 'common', [{ kind: 'damage', amount: 6, hits: 1, target: 'one' }, { kind: 'frost', amount: 4, target: 'one' }], { element: 'ice' }),
     snowskin: define('Snowskin', 'magic', 1, 'common', [{ kind: 'frost', amount: 2, target: 'all' }, { kind: 'guard', amount: 5 }], { element: 'ice' }),

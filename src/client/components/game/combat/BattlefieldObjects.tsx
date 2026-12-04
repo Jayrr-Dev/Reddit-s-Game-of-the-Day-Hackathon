@@ -368,7 +368,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const isCryobomb = object.kind === 'cryobomb';
   const isWall = object.kind === 'iceWall';
   const isGolem = isIceGolem(object.kind);
-  const GolemFigure = object.kind === 'iceBenny' ? IceBennyFigure : IceGolemFigure;
+  const GolemFigure = object.kind === 'iceBenny' || object.kind === 'rimeFamiliar' ? IceBennyFigure : IceGolemFigure;
   const isBeacon = object.kind === 'iceBeacon';
   const isKilnWitness = object.kind === 'kilnWitness';
   const isWard = object.kind === 'iceWard' || isChapelSentinel(object.kind);
@@ -387,6 +387,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
     : object.kind === 'shadeclutch' ? 'An ally with **18 HP**. Grants **Guard 8** when summoned. Strikes the nearest grounded enemy for **' + damage + ' Damage** and applies **Disrupt 1** on its first attack.'
     : object.kind === 'sedgeSaint' ? 'An ally with **18 HP**. Moves toward grounded enemies and strikes the nearest one. Its first hit applies **Poison 5**.'
     : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage**' + summonExtra + '.\n' + countdown
+    : object.kind === 'rimeFamiliar' ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** and applies **Frost ' + elementalStacks(FIELD_OBJECTS.rimeFamiliar.frostOnAttack, 'frost', player) + '** to the nearest adjacent enemy.\n' + countdown
     : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' + (object.kind === 'iceBenny' ? 'the nearest adjacent enemy.' : 'adjacent enemies.') + '\n' + countdown
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown
     : isWard ? 'Grants **' + support + ' Guard** whenever Trigger ticks down.\nUnused Guard expires when your next turn starts.\n' + countdown

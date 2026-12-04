@@ -216,7 +216,8 @@
 
 @keyframes cryo-ground-still { 0%,72% { opacity:1; } 100% { opacity:0; } }
 
-.field-barrel[data-field-object-kind='iceBenny'] { width:calc(var(--field-barrel-size) * .92); animation:none; }
+.field-barrel:is([data-field-object-kind='iceBenny'],[data-field-object-kind='rimeFamiliar']) { width:calc(var(--field-barrel-size) * .92); animation:none; }
+.field-barrel[data-field-object-kind='rimeFamiliar'] .field-golem-enter { filter: hue-rotate(23deg) saturate(1.25); }
 .ice-benny-figure .ice-golem-arm { transform-origin:20px 46px; }
 .field-golem-death[data-mini-golem='true'] { width:calc(var(--field-barrel-size) * .92); }
 .field-ice-slam[data-mini-golem='true'] { width:calc(var(--field-barrel-size) * 1.3); height:38px; }

@@ -213,7 +213,7 @@ export const SANDBOX_DECKSETS: readonly SandboxDeck[] = [
 /** Elemental cards are owned by one set, regardless of attack type. */
 const ELEMENTAL_SET_RULES = {
   fire: { name: 'Fire Deckset', blurb: 'Big area spells spread heavy Burn. Wait for the largest casts to land.' },
-  ice: { name: 'Frostguard Deckset', blurb: 'Hold the line with Guard, support, and ice summons. Control lanes with light multi-hits, Piercing, and Knockback.' },
+  ice: { name: 'Frostguard Deckset', blurb: 'Freeze enemies, summon ice allies, then shatter Frost with Knockback spells.' },
   lightning: { name: 'Lightning Deckset', blurb: 'Prime several enemies with Shock, amplify it, then hit one to chain lightning.' },
   healing: { name: 'Healing Deckset', blurb: 'Flexible recovery for any class: healing, lifesteal, and protection.' },
 } satisfies Record<MagicElement, Pick<SandboxDeck, 'name' | 'blurb'>>;

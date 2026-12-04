@@ -12,7 +12,7 @@ import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
 export type OnDeathEffect = { kind: 'damage'; amount: number; target: 'line' | 'adjacent' };
-export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'kilnWitness' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound' | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' | 'sillSpike' | 'pineLoop' };
+export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'kilnWitness' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound' | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'rimeFamiliar' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' | 'sillSpike' | 'pineLoop' };
 export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; frostBonus?: number; triggerCapacity?: number; firstHitSpent?: true; guard?: number; expiresAtTurn?: number };
 export type TrapFx = 'spikes' | 'fire' | 'snare';
 export type StorySummonArt = 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound';
@@ -34,6 +34,7 @@ export const FIELD_OBJECTS = {
   cryobomb: { name: 'Cryobomb', triggerHits: 4, onDeath: { kind: 'damage', amount: 15, target: 'adjacent' }, frost: 15 },
   matchbox: { name: 'Matchbox', triggerHits: 10, onDeath: null, supplyOnEmpty: { energy: 4, draw: 4 } },
   explodingBarrel: { name: 'Exploding Barrel', triggerHits: 3, onDeath: { kind: 'damage', amount: 50, target: 'line' } },
+  rimeFamiliar: { name: 'Rime Familiar', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 4, target: 'adjacent' }, frostOnAttack: 2 },
   iceBenny: { name: 'Ice Benny', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 6, target: 'adjacent' } },
   iceGolem: { name: 'Ice Golem', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 15, target: 'adjacent' } },
   iceBeacon: { name: 'Ice Beacon', triggerHits: 3, onDeath: null, wrathAura: 3 },
@@ -44,11 +45,11 @@ export const FIELD_OBJECTS = {
   snareTrap: { name: 'Snare Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 0, pin: 2, fx: 'snare' } },
   sillSpike: { name: 'Sill Spike', triggerHits: 1, onDeath: null, onEntry: { damage: 8, fx: 'spikes' } },
   pineLoop: { name: 'Pine Loop', triggerHits: 1, onDeath: null, onEntry: { damage: 0, pin: 2, fx: 'snare' } },
-} as const satisfies Record<PlaceEffect['object'], { name: string; triggerHits: number; onDeath: OnDeathEffect | null; interceptsRange?: true; turnAttack?: OnDeathEffect; wrathAura?: number; triggeredGuard?: number; allyHealPercent?: number; burn?: number; firstHitPoison?: number; firstHitDisrupt?: number; fixedGuard?: number; lifetime?: number; supplyOnEmpty?: { energy: number; draw: number }; frost?: number; onEntry?: { damage: number; burn?: number; pin?: number; fx: TrapFx } }>;
+} as const satisfies Record<PlaceEffect['object'], { name: string; triggerHits: number; onDeath: OnDeathEffect | null; interceptsRange?: true; turnAttack?: OnDeathEffect; wrathAura?: number; triggeredGuard?: number; allyHealPercent?: number; burn?: number; firstHitPoison?: number; firstHitDisrupt?: number; fixedGuard?: number; lifetime?: number; frostOnAttack?: number; supplyOnEmpty?: { energy: number; draw: number }; frost?: number; onEntry?: { damage: number; burn?: number; pin?: number; fx: TrapFx } }>;
 
 /** The full-size golem and Benny share locomotion, placement and timing. */
-export const isIceGolem = (kind: FieldObject['kind']): kind is 'iceGolem' | 'iceBenny' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'cinderHound' =>
-  kind === 'iceGolem' || kind === 'iceBenny' || kind === 'sedgeSaint' || kind === 'shadeclutch' || kind === 'brambleFamiliar' || kind === 'lanternWhelp' || kind === 'cinderHound';
+export const isIceGolem = (kind: FieldObject['kind']): kind is 'iceGolem' | 'iceBenny' | 'rimeFamiliar' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'cinderHound' =>
+  kind === 'iceGolem' || kind === 'iceBenny' || kind === 'rimeFamiliar' || kind === 'sedgeSaint' || kind === 'shadeclutch' || kind === 'brambleFamiliar' || kind === 'lanternWhelp' || kind === 'cinderHound';
 
 export const isChapelSentinel = (kind: FieldObject['kind']) => kind === 'chapelSentinel';
 export const eventSummonArt = (kind: FieldObject['kind']): StorySummonArt | undefined =>
@@ -469,7 +470,7 @@ export function fieldObjectDamage(kind: FieldObject['kind'], player?: Combatant)
   const definition = FIELD_OBJECTS[kind];
   const base = 'turnAttack' in definition ? definition.turnAttack.amount : definition.onDeath?.amount ?? 0;
   const bomb = placedBombOf(kind);
-  const element = kind === 'cinderHound' || kind === 'lanternWhelp' ? 'fire' : kind === 'cryobomb' || kind === 'iceGolem' || kind === 'iceBenny' ? 'ice' : bomb && 'element' in bomb ? bomb.element : undefined;
+  const element = kind === 'cinderHound' || kind === 'lanternWhelp' ? 'fire' : kind === 'cryobomb' || kind === 'iceGolem' || kind === 'iceBenny' || kind === 'rimeFamiliar' ? 'ice' : bomb && 'element' in bomb ? bomb.element : undefined;
   if (base <= 0 || !player) return base;
   const damage = buffedAttackDamage(base, player, 'magic', false, 1, undefined, element);
   return isIceGolem(kind) ? Math.floor(scaleStoryCurioAmount(damage,
@@ -493,7 +494,7 @@ export function attackWithFieldGolems(state: CombatState): CombatState {
     if (!tile) return current;
     const effect = FIELD_OBJECTS[object.kind].turnAttack;
     const adjacent = current.heroes.filter(unit => golemCanReach(unit) && inFieldAttack(unit, tile, effect));
-    const targets = ((object.kind === 'iceBenny' || object.kind === 'cinderHound' || object.kind === 'brambleFamiliar' || object.kind === 'sedgeSaint' || object.kind === 'shadeclutch')
+    const targets = ((object.kind === 'iceBenny' || object.kind === 'rimeFamiliar' || object.kind === 'cinderHound' || object.kind === 'brambleFamiliar' || object.kind === 'sedgeSaint' || object.kind === 'shadeclutch')
       ? adjacent.sort((a, b) => fieldDistance(tile, a) - fieldDistance(tile, b) || a.uid - b.uid).slice(0, 1)
       : adjacent).map(unit => unit.uid);
     if (!targets.length) return current;
@@ -514,10 +515,11 @@ export function attackWithFieldGolems(state: CombatState): CombatState {
         ...hit, disruptedOutput: (hit.disruptedOutput ?? 0) + firstHitDisrupt, disruptCasts: (hit.disruptCasts ?? 0) + 1,
       }, current.player);
       if (firstHitPoison && unit.uid === targets[0]) return addStatus(hit, 'poison', firstHitPoison);
+      if ('frostOnAttack' in definition) return addStatus(hit, 'frost', elementalStacks(definition.frostOnAttack, 'frost', current.player));
       if ('burn' in definition) return addStatus(hit, 'burn', elementalStacks(definition.burn, 'burn', current.player));
       return hit;
     }),
-      fieldExplosions: [...(current.fieldExplosions ?? []).slice(-9), { uid: object.uid, slot: object.slot, targets, kind: 'iceGolem', turn: state.turn, ...(summon && { summon }), ...(object.kind === 'iceBenny' && { mini: true }) }],
+      fieldExplosions: [...(current.fieldExplosions ?? []).slice(-9), { uid: object.uid, slot: object.slot, targets, kind: 'iceGolem', turn: state.turn, ...(summon && { summon }), ...((object.kind === 'iceBenny' || object.kind === 'rimeFamiliar') && { mini: true }) }],
     };
     return firstHitPoison ? applyUnnamedRingPoison(current, afterSummonHit, targets[0]) : afterSummonHit;
   }, state);
@@ -567,7 +569,7 @@ function detonateFieldObject(state: CombatState, object: FieldObject): CombatSta
   const summon = eventSummonArt(object.kind);
   if (isIceGolem(object.kind)) return {
     ...state, fieldObjects: (state.fieldObjects ?? []).filter(item => item.uid !== object.uid),
-    fieldExplosions: [...(state.fieldExplosions ?? []).slice(-9), { uid: object.uid, slot: object.slot, kind: 'iceGolemDeath', ...(summon && { summon }), ...(object.kind === 'iceBenny' && { mini: true }) }],
+    fieldExplosions: [...(state.fieldExplosions ?? []).slice(-9), { uid: object.uid, slot: object.slot, kind: 'iceGolemDeath', ...(summon && { summon }), ...((object.kind === 'iceBenny' || object.kind === 'rimeFamiliar') && { mini: true }) }],
   };
   if (object.kind === 'matchbox') {
     const { energy, draw } = FIELD_OBJECTS.matchbox.supplyOnEmpty;

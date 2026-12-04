@@ -158,7 +158,7 @@ const DECK_EXAMPLES: Partial<Record<SandboxDeckId, readonly CardId[]>> = {
   imbueSet: ['lifeThread', 'crownEtching', 'wardScript'],
   otherSet: ['antidote', 'swiftTonic', 'clearMind'],
   fireSet: ['crownOfCinders', 'funeralStar', 'cataclysm'],
-  frostSet: ['whiteout', 'rimeSlash', 'frostBolt'],
+  frostSet: ['wintersGrasp', 'rimeFamiliar', 'avalancheBell'],
   lightningSet: ['stormFront', 'overcharge', 'stormArrow'],
   healingSet: ['siphonArrow', 'drain', 'siphonBolt'],
   stackedBuffs: ['sap', 'bulwark', 'instinct'],
