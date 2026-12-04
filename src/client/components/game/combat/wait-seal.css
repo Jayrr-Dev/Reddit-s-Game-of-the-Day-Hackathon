@@ -108,3 +108,16 @@
 
 /* A dark Channel circle keeps a pale rim and a red ember glow so it reads on any card art. */
 .channel-circle { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 85%)) drop-shadow(0 0 5px rgb(255 90 90 / 45%)); }
+
+/* UNSTABLE CHANNEL (+75%): the circle trembles as if it could burst.
+   Uses `translate`, so it stacks with the seal's own transform animations. */
+[data-channel-unstable] .channel-circle { animation: channel-unstable-shake .22s steps(2, jump-none) infinite; }
+@keyframes channel-unstable-shake {
+  0% { translate: 0 0; }
+  20% { translate: -1.5px 1px; }
+  40% { translate: 1.5px -1px; }
+  60% { translate: -1px -1.5px; }
+  80% { translate: 1px 1.5px; }
+  100% { translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { [data-channel-unstable] .channel-circle { animation: none; } }

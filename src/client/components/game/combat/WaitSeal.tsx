@@ -5,12 +5,17 @@ import { channelColorOf, channelComplexityOf, channelHeatOf } from '../../../lib
 import { MagicCircle } from '../fx/MagicCircle';
 import { CARD_LOOK } from '../../../content/visuals';
 import { WaitHourglass } from './WaitHourglass';
+import { ShockAura } from './ShockAura';
 import './wait-seal.css';
 
 // LASTING SEAL: same geometry and seed as the Magic Circle Lab's Large (cyan) preset.
 const WAIT_CIRCLE_SEED = 5;
 const LASTING_SEAL_SPEED = 10;
 
+/** At +75% (3 channeled turns) the seal turns unstable: the card crackles and the circle shakes. */
+const UNSTABLE_MIN_HEAT = 3;
+/** Shock stacks fed to the crackle per channeled turn (3 turns = 5 arcs, 4 = 6 arcs). */
+const UNSTABLE_STACKS_PER_HEAT = 5;
 /** Extra spin per channeled turn. */
 const CHANNEL_SPIN_PER_TURN = .9;
 
@@ -42,6 +47,7 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
   const isChanneling = !!channel && !lasting;
   const circleColor = isChanneling ? channelColorOf(heat) : 'var(--wait-seal-color)';
   const circleComplexity = isChanneling ? channelComplexityOf(heat) : 'large';
+  const isUnstable = isChanneling && heat >= UNSTABLE_MIN_HEAT;
   const circleSpin = lasting ? LASTING_SEAL_SPEED : 1 + heat * CHANNEL_SPIN_PER_TURN;
   // HOVER TOOLTIP: the choice a channeling spell offers, Haste now or keep channeling.
   const channelTip: TooltipContent | undefined = isChanneling && !blockedByPlacement && channelDamage !== undefined && channelNextDamage !== undefined ? {
@@ -59,13 +65,15 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
   return (
   <div className={`wait-seal-overlay pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
     <div aria-hidden="true" data-wait-seal="" data-wait-element={element ?? 'arcane'} data-wait-bloom={bloom || undefined}
-      data-wait-spinning-up={releasing || undefined} data-lasting-glow={lastingGlow || undefined}
+      data-wait-spinning-up={releasing || undefined} data-lasting-glow={lastingGlow || undefined} data-channel-unstable={isUnstable || undefined}
       className="grid aspect-square w-[82%] place-items-center rounded-full">
       {/* Wait shows a white hourglass; Channel and Lasting keep the spinning circle. */}
       {lasting || channel
         ? <MagicCircle complexity={circleComplexity} seed={WAIT_CIRCLE_SEED} color={circleColor} spinSpeed={circleSpin} className="channel-circle" />
         : <WaitHourglass turns={turns} />}
     </div>
+    {/* UNSTABLE CHANNEL: red arcs crackle over the card. */}
+    {isUnstable && <ShockAura stacks={heat * UNSTABLE_STACKS_PER_HEAT} tone="red" />}
     {/* CHANNEL READOUT: the turns left, with the Damage it deals when it fires directly under it.
         Kept outside the seal, so hovering fades the circle but not the Damage. */}
     {isChanneling && (
