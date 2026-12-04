@@ -95,3 +95,6 @@
   [data-wait-slot]:hover .wait-seal-overlay { background-color: transparent; }
   [data-wait-slot]:hover .wait-seal-overlay > :not(button):not([data-channel-bonus]) { opacity: .12; }
 }
+
+/* A dark Channel circle keeps a pale rim glow so it reads on dark card art. */
+.channel-circle { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 85%)) drop-shadow(0 0 5px rgb(140 180 255 / 55%)); }

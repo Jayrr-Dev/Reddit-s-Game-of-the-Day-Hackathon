@@ -10,14 +10,17 @@ const WAIT_CIRCLE_SEED = 5;
 const LASTING_SEAL_SPEED = 10;
 
 // --- CHANNEL HEAT ---
-// A Channel circle starts in its element colour, then runs orange and on to
-// white as its damage bonus grows, spinning faster at each step.
-const CHANNEL_HEAT_COLORS = ['var(--wait-seal-color)', '#ff9a3c', '#ffd2a1', '#fff8ec'] as const;
+// A Channel circle starts white and simple, then deepens through darker blues
+// to midnight blue as its damage bonus grows: more rings and a faster spin each step.
+const CHANNEL_HEAT_COLORS = ['#ffffff', '#8cc2ff', '#3f6fe6', '#1b1f8a'] as const;
+const CHANNEL_HEAT_COMPLEXITY = ['small', 'large', 'large', 'complex'] as const;
 const CHANNEL_SPIN_PER_TURN = .9;
 /** Turns of bonus earned so far (each turn channeled adds one step). */
 const channelHeatOf = (bonusPercent: number) => Math.max(0, Math.round(bonusPercent / CHANNEL_DAMAGE_PERCENT_PER_TURN));
 /** The circle's colour for that many channeled turns, capped at white. */
 const channelColorOf = (heat: number): string => CHANNEL_HEAT_COLORS[Math.min(heat, CHANNEL_HEAT_COLORS.length - 1)] ?? CHANNEL_HEAT_COLORS[0];
+/** The circle's ring count for that many channeled turns, capped at the most complex. */
+const channelComplexityOf = (heat: number) => CHANNEL_HEAT_COMPLEXITY[Math.min(heat, CHANNEL_HEAT_COMPLEXITY.length - 1)] ?? 'small';
 
 type WaitSealProps = {
   element?: MagicElement | undefined;
@@ -42,7 +45,9 @@ type WaitSealProps = {
 /** The spell's seal and countdown stay attached to its card, including while lifted. */
 export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, channelDamage, lastingGlow, onSkip }: WaitSealProps) => {
   const heat = channel && !lasting ? channelHeatOf(channelBonusPercent) : 0;
-  const circleColor = channelColorOf(heat);
+  const isChanneling = !!channel && !lasting;
+  const circleColor = isChanneling ? channelColorOf(heat) : 'var(--wait-seal-color)';
+  const circleComplexity = isChanneling ? channelComplexityOf(heat) : 'large';
   const circleSpin = lasting ? LASTING_SEAL_SPEED : 1 + heat * CHANNEL_SPIN_PER_TURN;
   return (
   <div className={`wait-seal-overlay pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
@@ -51,7 +56,7 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
       className="grid aspect-square w-[82%] place-items-center rounded-full">
       {/* Wait shows a white hourglass; Channel and Lasting keep the spinning circle. */}
       {lasting || channel
-        ? <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color={circleColor} spinSpeed={circleSpin} />
+        ? <MagicCircle complexity={circleComplexity} seed={WAIT_CIRCLE_SEED} color={circleColor} spinSpeed={circleSpin} className="channel-circle" />
         : <WaitHourglass turns={turns} />}
       {channel && !lasting && <span data-channel-count="" className="absolute font-display font-black tabular-nums leading-none">{turns}</span>}
       {channel && !lasting && channelDamage !== undefined && (
