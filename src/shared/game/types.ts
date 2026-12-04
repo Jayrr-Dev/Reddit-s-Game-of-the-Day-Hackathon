@@ -719,6 +719,9 @@ export type HeroUnit = Combatant & {
   frozenTurns?: number;
   /** Enables updated Sniper behavior in training. */
   trainingSniper?: true;
+  /** New combat rules require a reload action after a bolt attack. */
+  boltReloads?: true;
+  boltReloadPending?: true;
   /** Region rules at spawn; absent in older replays and unthemed fights. */
   regionalMoveRegion?: number;
   mountedTactics?: true;

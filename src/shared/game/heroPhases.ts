@@ -1,8 +1,8 @@
 type CervielSupportId = 'grandangelCerviel' | 'cervielBow';
 import { regionalMovesOf } from './regionalHeroMoves.ts';
 import { usesSniperTactics, withSniperShots } from './sniperTactics.ts';
-import { getCatalogHero, type HeroId } from './heroes.ts';
-import type { HeroDef, HeroMove, HeroUnit } from './types.ts';
+import { getCatalogHero, heroWeaponOf, rangedProjectileOf, type HeroId } from './heroes.ts';
+import type { HeroDef, HeroEffect, HeroMove, HeroUnit } from './types.ts';
 import { LEGACY_DWARF_CANNON_MOVES } from './regionUnits.ts';
 
 /** A boss can cross a phase gate once, at zero HP by default. */
@@ -46,4 +46,10 @@ export function cervielSecondPhase(staff: CervielSupportId, bow: CervielSupportI
         effects: [{ kind: 'attack', amount: 3, hits: 6, type: 'magic' }] },
     ],
   };
+}
+
+/** Only physical bolts spend ammunition; the cannon already has its own reload cycle. */
+export function spendsBolt(unit: HeroUnit, effect: HeroEffect): boolean {
+  return unit.boltReloads === true && unit.heroId !== 'dwarfCannon' && effect.kind === 'attack' &&
+    effect.type === 'range' && rangedProjectileOf(effect.weapon ?? heroWeaponOf(unit.heroId)) === 'bolt';
 }

@@ -21,7 +21,7 @@ import { assignRangedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, newTaxiarch, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
-import { enterHeroSecondPhase, movesForHeroPhase, summonedMightOf } from './heroPhases.ts';
+import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
 import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
 import { appendCombatHistory, closeTrainingDamageRound, recordEffects } from './combatHistory.ts';
 import {
@@ -233,6 +233,7 @@ export type CombatSetup = {
   storyCurioGuardReviveSource?: string;
   albumUtilitySlots?: Record<number, number> | undefined;
   trainingSniper?: boolean;
+  boltReloads?: boolean;
   legendaryGiftDrawPenalty?: 0 | 1;
   regionalMoveRegion?: number;
   mountedTactics?: true;
@@ -330,7 +331,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
-          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
+          ...(setup.mountedTactics && { mountedTactics: true as const }), ...(setup.boltReloads && { boltReloads: true as const }), ...(setup.trainingSniper && getHero(id).archetype === 'sniper' && { trainingSniper: true as const }) }, setup.seed)
       ),
       setup.formation
     ),
@@ -509,6 +510,13 @@ const plannedHeroMoveInFormation = (
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
   if ((unit.frozenTurns ?? 0) > 0) return null;
+  if (unit.boltReloadPending) {
+    const moves = movesForHeroPhase(unit, getHero(unit.heroId));
+    const next = moves[unit.moveIndex % moves.length];
+    // Keep authored reload bonuses (e.g. the Musketeer's Guard) without reloading twice.
+    if (next?.name === 'Reload' && !next.effects.some(effect => effect.kind === 'attack')) return { move: next, index: unit.moveIndex };
+    return { move: { name: 'Reload', effects: [] }, index: unit.moveIndex - 1 };
+  }
   const normal = plannedHeroMoveInFormation(unit, heroes);
   if (usesHybridFormation(unit) && unit.row === 'back' && !isAloft(unit) && normal?.index !== unit.moveIndex) {
     const field = [...heroes, ...fieldUnitAnchors({ fieldObjects: [...objects] })];
@@ -533,8 +541,9 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
   heroMove.effects.some((effect) => effect.kind === 'soar');
 
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
-const endsHeroActions = (move: HeroMove): boolean =>
-  isSoaring(move) || move.effects.some(effect => effect.kind === 'raptureWindup');
+const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
+  isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
+  move.effects.some(effect => effect.kind === 'raptureWindup' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
 const VIGOR_ACTIONS = 2;
@@ -570,7 +579,7 @@ export const plannedHeroMoves = (
     const next = plannedHeroMove(cursor, heroes, objects);
     if (!next) break;
     planned.push(next);
-    if (endsHeroActions(next.move)) break;
+    if (endsHeroActions(next.move, cursor)) break;
     cursor = { ...cursor, moveIndex: next.index + 1 };
   }
   return planned;
@@ -3373,6 +3382,7 @@ const summonHeroes = (
     row,
     col,
     summonerUid: summoner.uid,
+    ...(summoner.boltReloads && { boltReloads: true as const }),
     joinedMidFight: true,
     ...(effect.onceAt ? { onceSummoned: true as const } : {}),
   }));
@@ -3411,6 +3421,7 @@ const reviveFallen = (state: CombatState): CombatState => {
       ...(ghost.regionalMoveRegion !== undefined && { regionalMoveRegion: ghost.regionalMoveRegion }),
       ...(ghost.rangedHomeRow && { rangedHomeRow: ghost.rangedHomeRow }),
       ...(ghost.trainingSniper && { trainingSniper: true as const }),
+      ...(ghost.boltReloads && { boltReloads: true as const }),
       joinedMidFight: true,
       ...(isBound ? { summonerUid } : {}),
     };
@@ -3853,6 +3864,7 @@ const heroActs = (
   // A HIT FOR 0 PROCS NOTHING: a move whose attacks all came to 0 (missed,
   // dodged, or stopped by Armor) lays none of its effects on the villain.
   let hasLanded = false;
+  let firedBolt = false;
   const specialStorm = actor.taxiarch && (name === TAXIARCH_STORM || name === MIKHAEL_SKY_CHARGE);
   const attackBlock: HeroAttackBlock = { invincible: false, shockPrimed: !specialStorm && state.player.statuses.shock > 0, bleedHits: 0 };
   const acted = effects.reduce<CombatState>((current, effect, index) => {
@@ -3884,6 +3896,7 @@ const heroActs = (
     const isSkipped = hasAttack && !hasLanded && isOnVillain(effect);
     if (isSkipped) return current;
     if (effect.kind === 'attack' && planned?.move.element) effect = { ...effect, element: planned.move.element };
+    firedBolt ||= spendsBolt(freshActor, effect);
     const next = flushEquipmentDraw(applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined));
     if (effect.kind === 'retreatSelf' && next.heroes.find(unit => unit.uid === uid)?.row !== freshActor.row)
       beforeRetreat?.(current);
@@ -3904,8 +3917,10 @@ const heroActs = (
     const moved = isDiving ? withAloft(unit, 0) : unit;
     const usedMomentum = moved.mountedTactics && moved.statuses.momentum > 0 && effects.some(effect => effect.kind === 'attack' && effect.type === 'melee');
     const landed = afterAction(usedMomentum ? { ...moved, stackedMomentum: undefined, statuses: { ...moved.statuses, momentum: 0 } } : moved);
+    const { boltReloadPending, ...ready } = isLast ? endOfTurnUpkeep(landed) : landed;
     const updated: HeroUnit = {
-      ...(isLast ? endOfTurnUpkeep(landed) : landed),
+      ...ready,
+      ...((firedBolt || (boltReloadPending && name !== 'Reload')) && { boltReloadPending: true as const }),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
       ...(judgment && { finalJudgmentCast: true, raptureReady: false }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
@@ -4428,7 +4443,7 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
       const hasMove = planned !== null;
       // Out of moves early, or flying up: this is its last action
       // (upkeep runs now).
-      const isLast = action === actions || !hasMove || endsHeroActions(planned.move);
+      const isLast = action === actions || !hasMove || endsHeroActions(planned.move, actor);
       const attackType = planned?.fieldTargetUid !== undefined ? 'melee' : plannedAttackType(actor, planned);
       const skyCharge = planned?.move.name === MIKHAEL_SKY_CHARGE;
       const taxiarchStorm = !!actor.taxiarch && planned?.move.name === TAXIARCH_STORM;

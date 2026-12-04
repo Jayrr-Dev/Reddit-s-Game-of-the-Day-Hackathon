@@ -1,5 +1,5 @@
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
-import { movesForHeroPhase } from './heroPhases.ts';
+import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { placedBombOf } from './bombCards.ts';
@@ -1535,7 +1535,7 @@ const describeHeroEffect = (
         ...(hitChance < 1 && { hitChance }),
         ...(outOfRange && { rangePenalty: 'distance' as const }),
         ...(closeQuarters && { rangePenalty: 'close' as const }),
-        label: `${damageName} Damage ${text}${effect.longshot ? '\nLongshot: Ignores Out of Range.' : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}`,
+        label: `${damageName} Damage ${text}${effect.longshot ? '\nLongshot: Ignores Out of Range.' : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}${spendsBolt(unit, effect) ? '\nReloads next turn.' : ''}`,
       }, { original, amount: perHit });
     }
     case 'hex': {
@@ -1730,9 +1730,10 @@ const describeMove = (
 ): MoveIntent => ({
   name: heroMove.name,
   isSignature: heroMove.isSignature ?? false,
-  intents: heroMove.name === 'Reload' && !heroMove.effects.length
-    ? [{ kind: 'reload', text: '', label: 'Reloading. No attack this turn.' }]
-    : foldPerHitAfflictions(heroMove.effects)
+  intents: [
+    ...(heroMove.name === 'Reload' && !heroMove.effects.some(effect => effect.kind === 'attack')
+      ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
+    ...foldPerHitAfflictions(heroMove.effects)
     .flatMap((effect) => [
       markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
       ...perHitIntents(unit, effect),
@@ -1741,6 +1742,7 @@ const describeMove = (
       ...intent,
       ...(heroMove.isSignature ? { isSignature: true } : {}),
     })),
+  ],
 });
 
 /** What a hero with no move it can make does: it steps up. */
@@ -1796,7 +1798,7 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
  */
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
-  const ready = { ...createHeroUnit(heroId, 0, might ?? 1), trainingSniper: true as const, mountedTactics: true as const,
+  const ready = { ...createHeroUnit(heroId, 0, might ?? 1), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const,
     ...(region !== undefined && { regionalMoveRegion: region }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
