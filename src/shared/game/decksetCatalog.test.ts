@@ -82,9 +82,9 @@ void test('Blunt has two Legendaries, with Decimate grouped under Epic', () => {
   assert.equal(getCard('decimate').rarity, 'epic');
 });
 
-void test('Magic has Arcane Cascade and Field Ration at Epic, and Black Hour at Legendary', () => {
+void test('Magic has two Epics and Spirit Bomb joins Black Hour at Legendary', () => {
   const pool = sandboxDeckCards('magicSet');
-  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'legendary'), ['blackHour']);
+  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'legendary'), ['spiritBomb', 'blackHour']);
   assert.deepEqual(pool.filter(id => getCard(id).rarity === 'epic').sort(), ['arcaneCascade', 'fieldRation']);
 });
 
@@ -257,7 +257,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
-  magicSet: [5, 3, 11],
+  magicSet: [5, 4, 11], // The meter discounts Spirit Bomb's ten-turn wait without counting Channel damage.
   frostSet: [17, 2, 2], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
 };
 
@@ -273,10 +273,10 @@ void test('every deckset meets rarity minimums and tracks its live playtest powe
       const archerSlotVacant = id === 'archerSet' && rarity === 'uncommon';
       // Ember Parry fills one of the Common slots vacated by Hexfire and Twin Coals.
       const fireVacancies = id === 'fireSet' && rarity === 'common' ? 1 : 0;
-      // Curaga adds a Legendary slot without expanding the lower-rarity Healing pool.
-      const healingTarget = id === 'healingSet' && rarity !== 'legendary'
-        ? DECKSET_RARITY_TARGETS[2].find(([tier]) => tier === rarity)![1] : target;
-      const expected = healingTarget - (archerSlotVacant ? 1 : 0) - fireVacancies;
+      // New signature cards need not expand the lower-rarity pool.
+      const nonLegendaryPlan = id === 'healingSet' ? 2 : id === 'magicSet' ? 1 : legendCount as 1 | 2 | 3;
+      const deckTarget = rarity === 'legendary' ? target : DECKSET_RARITY_TARGETS[nonLegendaryPlan].find(([tier]) => tier === rarity)![1];
+      const expected = deckTarget - (archerSlotVacant ? 1 : 0) - fireVacancies;
       assert.ok(rarity === 'legendary' ? count === expected : count >= expected, id + ' ' + rarity + ': ' + count + '/' + expected);
     }
     const scores = pool.map(card => scoreDecksetCard(card).percent);

@@ -243,6 +243,26 @@ void test('Curaga heals for 15% at base, grows each channeled turn, and is remov
   }
 });
 
+void test('Spirit Bomb stays sealed until turn ten, and haste through turn nine deals less', () => {
+  const card = getCard('spiritBomb');
+  assert.equal(card.waitTurns, 10);
+  assert.deepEqual(card.keywords, ['unique', 'remove', 'channel']);
+  assert.deepEqual(describeCard('spiritBomb'), ['Damage 10', 'Channel 10, Unique, Remove']);
+  const ready = { ...fight(), energy: 20, hand: ['spiritBomb' as const] };
+  const target = ready.heroes[0]!;
+  const cast = playCard(ready, 0, target.uid);
+  const spell = cast.pendingWaitPlays![0]!;
+  assert.equal(spell.resolvesOnTurn, cast.turn + 10);
+  let state = cast;
+  for (let turn = 0; turn < 9; turn++) state = nextTurn(state);
+  assert.equal(state.heroes[0]!.hp, target.hp);
+  const early = skipWait(state, spell.id);
+  const full = nextTurn(state);
+  assert.ok(early.heroes[0]!.hp < target.hp);
+  assert.ok(full.heroes[0]!.hp < early.heroes[0]!.hp);
+  assert.deepEqual(full.removedPile, ['spiritBomb']);
+});
+
 void test('Arcane Shell: Channel 3 grows its Guard 10 like damage (x1.25 per turn)', () => {
   assert.equal(getCard('riftSeed').name, 'Arcane Shell');
   assert.ok(getCard('riftSeed').keywords.includes('channel'));

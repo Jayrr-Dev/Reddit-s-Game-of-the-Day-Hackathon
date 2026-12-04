@@ -1,7 +1,7 @@
 import type { MagicElement } from '../../../../shared/game/types';
 import { Glyph } from '../../ui/Glyph';
 import { Tooltip, type TooltipContent } from '../../ui/Tooltip';
-import { channelColorOf, channelComplexityOf, channelHeatOf } from '../../../lib/channelHeat';
+import { channelColorOf, channelComplexityOf, channelHeatOf, spiritBombChargeOf } from '../../../lib/channelHeat';
 import { MagicCircle } from '../fx/MagicCircle';
 import { CARD_LOOK } from '../../../content/visuals';
 import { WaitHourglass } from './WaitHourglass';
@@ -33,6 +33,7 @@ type WaitSealProps = {
   channel?: boolean;
   /** Channel's damage bonus earned so far (x1.25 per turn channeled, compounding). */
   channelBonusPercent?: number;
+  spiritBomb?: boolean;
   /** The Damage if Accelerated now (hover tooltip only). */
   channelDamage?: number | undefined;
   /** The Damage after one more turn of Wait: always shown on the seal, in green, climbing each turn. */
@@ -42,12 +43,13 @@ type WaitSealProps = {
 };
 
 /** The spell's seal and countdown stay attached to its card, including while lifted. */
-export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, channelDamage, channelNextDamage, lastingGlow, onSkip }: WaitSealProps) => {
+export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, spiritBomb, channelDamage, channelNextDamage, lastingGlow, onSkip }: WaitSealProps) => {
   const heat = channel && !lasting ? channelHeatOf(channelBonusPercent) : 0;
   const isChanneling = !!channel && !lasting;
-  const circleColor = isChanneling ? channelColorOf(heat) : 'var(--wait-seal-color)';
-  const circleComplexity = isChanneling ? channelComplexityOf(heat) : 'large';
-  const isUnstable = isChanneling && heat >= UNSTABLE_MIN_HEAT;
+  const spiritCharge = isChanneling && spiritBomb ? spiritBombChargeOf(heat) : undefined;
+  const circleColor = spiritCharge?.color ?? (isChanneling ? channelColorOf(heat) : 'var(--wait-seal-color)');
+  const circleComplexity = isChanneling ? channelComplexityOf(spiritCharge?.heat ?? heat) : 'large';
+  const isUnstable = spiritCharge?.ready ?? (isChanneling && heat >= UNSTABLE_MIN_HEAT);
   const circleSpin = lasting ? LASTING_SEAL_SPEED : 1 + heat * CHANNEL_SPIN_PER_TURN;
   // HOVER TOOLTIP: the choice a channeling spell offers, Haste now or keep channeling.
   const channelTip: TooltipContent | undefined = isChanneling && !blockedByPlacement && channelDamage !== undefined && channelNextDamage !== undefined ? {
@@ -65,6 +67,8 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
   return (
   <div className={`wait-seal-overlay pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
     <div aria-hidden="true" data-wait-seal="" data-wait-element={element ?? 'arcane'} data-wait-bloom={bloom || undefined}
+      data-spirit-bomb-seal={!!spiritCharge || undefined} data-spirit-bomb-ready={spiritCharge?.ready || undefined}
+      style={spiritCharge ? { scale: spiritCharge.scale } : undefined}
       data-wait-spinning-up={releasing || undefined} data-lasting-glow={lastingGlow || undefined} data-channel-unstable={isUnstable || undefined}
       className="grid aspect-square w-[82%] place-items-center rounded-full">
       {/* Wait shows a white hourglass; Channel and Lasting keep the spinning circle. */}
@@ -73,12 +77,12 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
         : <WaitHourglass turns={turns} />}
     </div>
     {/* UNSTABLE CHANNEL: red arcs crackle over the card. */}
-    {isUnstable && <ShockAura stacks={heat * UNSTABLE_STACKS_PER_HEAT} tone="red" />}
+    {isUnstable && <ShockAura stacks={(spiritCharge?.heat ?? heat) * UNSTABLE_STACKS_PER_HEAT} {...(!spiritCharge && { tone: 'red' })} />}
     {/* CHANNEL READOUT: the turns left, with the Damage it deals when it fires directly under it.
         Kept outside the seal, so hovering fades the circle but not the Damage. */}
     {isChanneling && (
       <div className="channel-readout pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1">
-        <span data-channel-count="" className="font-display font-black tabular-nums leading-none">{turns}</span>
+        <span data-channel-count="" className="font-display font-black tabular-nums leading-none">{spiritCharge?.ready ? 'Ready' : turns}</span>
         {channelNextDamage !== undefined && (
           <span data-channel-bonus="" data-boosted="" aria-label={`Deals ${channelNextDamage} Damage if you Wait one more turn`} className="inline-flex items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
             <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />

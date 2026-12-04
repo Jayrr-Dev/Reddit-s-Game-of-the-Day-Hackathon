@@ -222,6 +222,7 @@ export const CARD_RELEASE_ORDER = [
   'manaDart', 'seerLance', 'arcaneTorrent', 'boltShot', 'mourningHex', 'chargingBash', 'strike',
   ...EVENT_COMMON_UTILITY_CARD_IDS,
   'curaga',
+  'spiritBomb',
 ] as const satisfies readonly CardId[];
 
 // --- RECENT REWORKS ---

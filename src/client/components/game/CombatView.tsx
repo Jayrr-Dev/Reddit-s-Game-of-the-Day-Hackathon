@@ -117,7 +117,7 @@ import { HitNumbers } from './combat/HitNumbers';
 import { SkyLightningLayer } from './combat/SkyLightningLayer';
 import { LightPillarLayer } from './combat/LightPillarLayer';
 import { lightPillarModeOf, type LightPillarMode } from '../../lib/lightPillar';
-import { channelHeatOf } from '../../lib/channelHeat';
+import { channelHeatOf, spiritBombChargeOf } from '../../lib/channelHeat';
 import { ChannelHeatContext } from './combat/channelTone';
 import { nextWaitDamageOf } from '../../lib/channelDamage';
 import { TestCardDialog } from './combat/TestCardDialog';
@@ -662,6 +662,7 @@ export const CombatView = ({
     if (!waitFlight) return;
     const card = getCard(waitFlight.spell.cardId);
     impactCard.current = waitFlight.spell.cardId;
+    const earnedHeat = channelHeatOf(channelPercentOf(waitFlight.spell, waitFlight.before.turn));
     let active = true;
     // Publish the visual metadata after this layout pass, before the seal launches.
     queueMicrotask(() => {
@@ -675,7 +676,7 @@ export const CombatView = ({
         amplifiesShock: card.effects.some(effect => effect.kind === 'amplify' && effect.status === 'shock'),
         lightPillar: lightPillarModeOf(card),
         channelHeat: card.keywords.includes('channel')
-          ? channelHeatOf(channelPercentOf(waitFlight.spell, waitFlight.before.turn))
+          ? (waitFlight.spell.cardId === 'spiritBomb' ? spiritBombChargeOf(earnedHeat).heat : earnedHeat)
           : undefined,
       });
     });
@@ -1198,7 +1199,7 @@ export const CombatView = ({
             {draggedWait ? <>
               <CardView cardId={draggedWait.cardId} imbues={draggedWait.imbues} size="fan" hideEnergy attacker={combat.player}
                 target={combat.heroes.find(unit => unit.uid === controls.hoverUid)} />
-              <WaitSeal element={getCard(draggedWait.cardId).element} channel={getCard(draggedWait.cardId).keywords.includes('channel')} channelBonusPercent={channelPercentOf(draggedWait, combat.turn)} channelNextDamage={nextWaitDamageOf(draggedWait, combat.turn)} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
+              <WaitSeal element={getCard(draggedWait.cardId).element} channel={getCard(draggedWait.cardId).keywords.includes('channel')} spiritBomb={draggedWait.cardId === 'spiritBomb'} channelBonusPercent={channelPercentOf(draggedWait, combat.turn)} channelNextDamage={nextWaitDamageOf(draggedWait, combat.turn)} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
                 cost={waitSkipCost(combat, draggedWait)} canRelease />
             </> : draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} usesRush={movementUsesRush(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
           </DraggedCard>
