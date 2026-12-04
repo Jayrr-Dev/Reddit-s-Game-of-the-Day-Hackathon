@@ -4,9 +4,9 @@
 // An AoE spell opens one circle across the whole board and drops one laser.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { MagicElement } from '../../../../shared/game/types';
-import type { HitPop } from '../../../hooks/useHitPops';
+import { isPillarSpellHit, type HitPop } from '../../../hooks/useHitPops';
 import { FIELD_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
-import type { LightPillarMode } from '../../../lib/lightPillar';
+import { PILLAR_MS, PILLAR_STRIKE_MS, pillarPaceOf, pillarStartOf, type LightPillarMode } from '../../../lib/lightPillar';
 import { ELEMENT_LOOK } from '../../../content/visuals';
 import { MagicCircle } from '../fx/MagicCircle';
 import { channelColorOf, channelSigilScaleOf } from '../../../lib/channelHeat';
@@ -15,14 +15,7 @@ import { shakeElement } from '../../../lib/screenShake';
 import './light-pillar.css';
 
 // --- TIMING ---
-/** Circle opens, pillar strikes, everything fades (matches --pillar-ms in light-pillar.css). */
-const PILLAR_MS = 2000;
-/** When the laser hits the ground: 42% into the pillar (light-pillar-beam keyframes). */
-const PILLAR_STRIKE_MS = 840;
-/** Gap between targets so a multi-target spell lands one by one. */
-const PILLAR_STAGGER_MS = 420;
-/** Each Channel turn stretches the whole pillar this much longer and drops its sounds this much lower. */
-const SLOWER_PER_HEAT = .3;
+/** Each Channel turn drops the pillar's sounds this much lower. */
 const DEEPER_PER_HEAT = .06;
 /** The landing boom drops faster, so a full Channel lands with a much deeper blast. */
 const BOOM_DEEPER_PER_HEAT = .11;
@@ -47,8 +40,6 @@ type Pillar = {
 };
 
 // --- HELPERS ---
-/** A Magic damage hit (not a status tick) that the pillar should answer. */
-const isSpellHit = (pop: HitPop) => pop.kind === 'hit' && !pop.tick && pop.source === 'magic';
 
 /** Where a hero stands: the bottom centre of its figure, else under its hit point. */
 const groundOf = (arena: Element, pop: HitPop, field: DOMRect) => {
@@ -89,7 +80,7 @@ export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
 
   // NEW HITS -> PILLARS
   useLayoutEffect(() => {
-    const fresh = pops.filter(pop => isSpellHit(pop) && !seen.current.has(pop.id));
+    const fresh = pops.filter(pop => isPillarSpellHit(pop) && !seen.current.has(pop.id));
     fresh.forEach(pop => seen.current.add(pop.id));
     const arena = layer.current;
     if (!mode || !fresh.length || !arena) return;
@@ -97,7 +88,7 @@ export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
     const field = arena.getBoundingClientRect();
     // CHANNEL PACE: a hotter Channel stretches every beat and lowers every sound.
     const heat = channelHeat ?? 0;
-    const pace = 1 + heat * SLOWER_PER_HEAT;
+    const pace = pillarPaceOf(channelHeat);
     const pitch = 1 - heat * DEEPER_PER_HEAT;
     const boomPitch = 1 - heat * BOOM_DEEPER_PER_HEAT;
     const ms = PILLAR_MS * pace;
@@ -106,7 +97,7 @@ export const LightPillarLayer = ({ pops, mode, element, channelHeat }: {
     const targets = [...new Map(fresh.map(pop => [pop.uid, pop])).values()];
     const next: Pillar[] = mode === 'area'
       ? [{ key: 'area-' + fresh[0]!.id, ...placed(boardOf(arena, field), size), delay: 0, area: true, ms }]
-      : targets.map((pop, i) => ({ key: 'pillar-' + pop.id, ...placed(groundOf(arena, pop, field), size), delay: i * PILLAR_STAGGER_MS * pace, area: false, ms }));
+      : targets.map((pop, i) => ({ key: 'pillar-' + pop.id, ...placed(groundOf(arena, pop, field), size), delay: pillarStartOf(i, mode, channelHeat), area: false, ms }));
     if (mode === 'area') areaUntil.current = performance.now() + ms;
     setPillars(previous => [...previous, ...next]);
     // SOUND: a deep circle hum as each circle opens, your bomb blast as its laser lands.

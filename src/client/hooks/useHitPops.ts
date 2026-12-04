@@ -13,6 +13,7 @@ import type { Cue } from '../content/bossMoveCues';
 // Pops clear themselves after HIT_POP_MS.
 // ===================================================================
 
+import { pillarStrikeOf, type LightPillarMode } from '../lib/lightPillar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { didTakeCriticalHit } from '../../shared/game/combatant';
 import { newBlastTargets, type FieldExplosion } from '../../shared/game/fieldObjects';
@@ -109,6 +110,8 @@ export type Hit = {
   /** True if the attack's critical roll succeeded. */
   isCritical?: boolean;
   grazes?: number;
+  /** Hold the number this long after the hit (a light pillar's laser must land first). */
+  revealDelayMs?: number;
   /** Share of max HP actually lost to a hit on the player. */
   hpLossFraction?: number;
   /** For a hit: damage the target's Armor soaked (its armor icon). */
@@ -137,7 +140,7 @@ export type HitPop = PlayerHitPop & {
 };
 
 /** What we remember about a hero between looks. */
-type CardPopFx = { centralFire?: boolean; burnOnlyFire?: boolean; areaFire?: boolean; compactFire?: boolean; meteorPoints?: ReadonlyMap<number, Point> | undefined; amplifiesShock?: boolean };
+type CardPopFx = { lightPillar?: LightPillarMode | undefined; channelHeat?: number | undefined; centralFire?: boolean; burnOnlyFire?: boolean; areaFire?: boolean; compactFire?: boolean; meteorPoints?: ReadonlyMap<number, Point> | undefined; amplifiesShock?: boolean };
 
 type HeroLook = {
   hp: number;
@@ -598,6 +601,19 @@ const heroPopsSince = (
     );
   });
 
+// --- LIGHT PILLAR REVEAL ---
+/** A Magic damage hit (not a status tick): the hits a light pillar answers. */
+export const isPillarSpellHit = (pop: Pick<Hit, 'kind' | 'tick' | 'source'>) => pop.kind === 'hit' && !pop.tick && pop.source === 'magic';
+
+/** Holds each pillar spell hit's number until its laser lands, target by target in hit order. */
+const withPillarReveal = <T extends Hit & { uid: number }>(hits: T[], cardFx: CardPopFx | undefined): T[] => {
+  const mode = cardFx?.lightPillar;
+  if (!mode) return hits;
+  const order = [...new Set(hits.filter(isPillarSpellHit).map(hit => hit.uid))];
+  return hits.map(hit => isPillarSpellHit(hit)
+    ? { ...hit, revealDelayMs: pillarStrikeOf(order.indexOf(hit.uid), mode, cardFx.channelHeat) } : hit);
+};
+
 // --- SHARED HOOK ---
 /**
  * A list of pops that each remove themselves after HIT_POP_MS. Each is
@@ -635,7 +651,7 @@ const usePopQueue = <T extends Hit & { uid?: number }>(history: HitHistory) => {
       window.setTimeout(
         () =>
           setPops((current) => current.filter((pop) => !ids.includes(pop.id))),
-        HIT_POP_MS + POP_LABEL_MAX_DELAY_MS
+        HIT_POP_MS + POP_LABEL_MAX_DELAY_MS + Math.max(0, ...fresh.map(pop => pop.revealDelayMs ?? 0))
       );
     },
     [history]
@@ -702,7 +718,7 @@ export const useHitPops = (
           ? { ...pop, source: 'utility', edge: undefined, element: undefined } : pop);
     lastLookRef.current = lookAt(heroes, lastLookRef.current);
     lastTurnRef.current = turn;
-    if (hits.length > 0) add(hits);
+    if (hits.length > 0) add(isHeroTurn ? hits : withPillarReveal(hits, cardFx));
   }, [heroes, turn, isHeroTurn, cardType, element, edge, strikeIndex, fallen, knockbackImpact, cardFx, fieldExplosions, add]);
 
   return pops;
