@@ -1,15 +1,30 @@
 // CHANNEL DAMAGE
-// The damage a channeling spell's printed number grows to with its bonus so far.
+// The number a channeling spell's printed Damage (or Guard, for a shield spell) grows to with its bonus so far.
 import { getCard, type CardId } from '../../shared/game/cards';
 import { channelPercentOf, type PendingWaitPlay } from '../../shared/game/combat';
 
-/** Printed per-hit Damage with the Channel bonus so far (rounded down like the engine): what a Haste now would deal. */
-export const channeledDamageOf = (cardId: CardId, bonusPercent: number): number | undefined => {
-  const damage = getCard(cardId).effects.find(effect => effect.kind === 'damage');
-  if (!damage) return undefined;
-  return Math.floor(damage.amount * (1 + bonusPercent / 100));
+/** Which printed number a seal shows growing: Damage for attacks, Guard for shield spells like Arcane Shell. */
+export type ChannelStat = 'damage' | 'guard';
+
+/** The stat a card's seal tracks, or undefined when it has neither Damage nor Guard. */
+export const channelStatOf = (cardId: CardId): ChannelStat | undefined => {
+  const effects = getCard(cardId).effects;
+  if (effects.some(effect => effect.kind === 'damage')) return 'damage';
+  return effects.some(effect => effect.kind === 'guard') ? 'guard' : undefined;
 };
 
-/** What the spell deals if you Wait one more turn instead of Accelerating (capped at its full Channel). */
-export const nextWaitDamageOf = (spell: PendingWaitPlay, turn: number): number | undefined =>
-  channeledDamageOf(spell.cardId, channelPercentOf(spell, turn + 1));
+/**
+ * Printed Damage or Guard with the Channel bonus so far: what an Accelerate now would give.
+ * Rounds like the engine: Damage rounds down, Guard to the nearest point.
+ */
+export const channeledAmountOf = (cardId: CardId, bonusPercent: number): number | undefined => {
+  const stat = channelStatOf(cardId);
+  const effect = getCard(cardId).effects.find(effect => effect.kind === stat);
+  if (!effect || !('amount' in effect)) return undefined;
+  const grown = effect.amount * (1 + bonusPercent / 100);
+  return stat === 'guard' ? Math.round(grown) : Math.floor(grown);
+};
+
+/** What the spell gives if you Wait one more turn instead of Accelerating (capped at its full Channel). */
+export const nextWaitAmountOf = (spell: PendingWaitPlay, turn: number): number | undefined =>
+  channeledAmountOf(spell.cardId, channelPercentOf(spell, turn + 1));
