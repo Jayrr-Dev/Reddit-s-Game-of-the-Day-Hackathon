@@ -198,7 +198,7 @@ void test('active quests show only accepted and unclaimed objectives', () => {
   assert.deepEqual(activeRunQuestlines(run), []);
   const ongoing = { ...run, capacityQuestStarted: { 'wayfarer-cache': 0 }, capacityCardsDestroyed: 7 };
   assert.deepEqual(activeRunQuestlines(ongoing), [{
-    id: 'wayfarer-cache', title: 'A Place to Rest', objective: 'Destroy 10 cards in one run.', current: 7, target: 10,
+    id: 'wayfarer-cache', title: 'A Place to Rest', giver: 'stash', objective: 'Destroy 10 cards in one run.', current: 7, target: 10,
   }]);
   assert.deepEqual(activeRunQuestlines({ ...ongoing, capacityQuestClaims: ['wayfarer-cache'] }), []);
 });

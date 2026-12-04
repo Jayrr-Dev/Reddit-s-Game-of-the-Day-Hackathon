@@ -8,9 +8,9 @@ void test('only offered stages appear in the quest log, with no hidden reward de
     assert.deepEqual(metatronActiveQuestlines(stage), []);
   }
   assert.deepEqual(metatronActiveQuestlines('offered'), [{
-    id: 'metatron-apples', title: 'Apples for Metatron', objective: 'Bring Metatron 33 Apples.', itemId: SHOP_APPLE, target: 33,
+    id: 'metatron-apples', giver: 'metatron', title: 'Apples for Metatron', objective: 'Bring Metatron 33 Apples.', itemId: SHOP_APPLE, target: 33,
   }]);
   assert.deepEqual(metatronActiveQuestlines('realm'), [{
-    id: 'metatron-realm-apples', title: 'Realm Apples for Metatron', objective: 'Bring Metatron 16 Realm Apples.', itemId: REALM_APPLE, target: 16,
+    id: 'metatron-realm-apples', giver: 'metatron', title: 'Realm Apples for Metatron', objective: 'Bring Metatron 16 Realm Apples.', itemId: REALM_APPLE, target: 16,
   }]);
 });
