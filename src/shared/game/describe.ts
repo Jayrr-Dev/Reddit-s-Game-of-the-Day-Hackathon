@@ -670,7 +670,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   distance: {
     label: 'Backstep',
-    description: 'Move back one line if there is room and gain **Reflex**. As an attack keyword, triggers for free on hit.'
+    description: 'Move back one line if there is room. As an attack keyword, triggers for free on hit.'
   },
   longRange: {
     label: 'Longrange',

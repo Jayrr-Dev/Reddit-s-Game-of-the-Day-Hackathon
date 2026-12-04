@@ -605,7 +605,7 @@ export const MovementCard = ({ move, cost, usesRush = false, disabled, blockReas
   const rules = blockReason
     ? [blockReason]
     : move === 'backStep'
-      ? ['Back 1', 'Reflex']
+      ? ['Back 1']
       : ['Forward 1', 'Momentum'];
   return (
     <button type="button" data-card-type="movement" data-card-size="fan" data-move={move}

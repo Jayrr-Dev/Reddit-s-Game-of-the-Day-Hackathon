@@ -61,7 +61,6 @@ void test('Sloth resists Knockback but cannot block an unpinned Backstep', () =>
   assert.equal(canMove(current, 'backStep'), true);
   const stepped = move(current, 'backStep');
   assert.equal(stepped.heroes[0]?.row, 'back');
-  assert.equal(stepped.player.statuses.reflex, 1);
   const pinned = { ...current, player: { ...current.player, statuses: { ...current.player.statuses, pin: 3 } } };
   assert.equal(canMove(pinned, 'backStep'), false);
   assert.match(movementBlockReason(pinned, 'backStep') ?? '', /Pinned/);

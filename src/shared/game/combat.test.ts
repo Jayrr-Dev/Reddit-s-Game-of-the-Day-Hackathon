@@ -4093,20 +4093,18 @@ void test('Archmage and High Priestess Maren can each dispel one player buff on 
   }
 });
 
-void test('Back Step grants flat Reflex without touching Instinct, then Reflex expires after an enemy turn', () => {
+void test('Back Step moves back without granting Reflex or touching Instinct', () => {
   const base = fightWith(['retreat']);
   const fight = { ...base, waveArrival: false, player: { ...base.player, instinctTurns: 1,
     statuses: { ...base.player.statuses, instinct: 2 } } };
   for (const moved of [move(fight, 'backStep'), playCard(fight, 0, -1), moveFree(fight, 'backStep')]) {
-    assert.equal(moved.player.statuses.reflex, 1);
+    assert.equal(moved.player.statuses.reflex, 0);
     assert.equal(moved.player.statuses.instinct, 2);
     assert.equal(moved.player.instinctTurns, 1);
     assert.equal(moved.heroes[0]!.row, 'back');
     const twice = moveFree(moved, 'backStep');
     assert.equal(twice.heroes[0]!.row, 'horizon');
-    assert.equal(twice.player.statuses.reflex, 1, 'Reflex does not stack on a second Backstep');
-    assert.equal(moveFree(twice, 'backStep'), twice, 'a failed Back Step grants nothing');
-    assert.equal(endTurn(moved).player.statuses.reflex, 0);
+    assert.equal(moveFree(twice, 'backStep'), twice, 'a failed Back Step changes nothing');
   }
   const unit = base.player;
   const reflex = addStatus(addStatus(unit, 'reflex', 1), 'reflex', 1);

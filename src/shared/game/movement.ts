@@ -105,7 +105,6 @@ export const MOVEMENTS: Record<MovementId, MovementDef> = {
       heroes.some(unit => canApproachMikhael(unit) && aloftApproachOf(unit) > 0),
     reshape: (heroes, extraRows = 0) =>
       withAloftApproach(fallBack(heroes, BACK_STEP_ROWS + extraRows, undefined, true), -(BACK_STEP_ROWS + extraRows)),
-    grants: { status: 'reflex', amount: 1 },
   },
 };
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ENERGY_PER_TURN, CARDS_PER_TURN, ROW_LABEL, OUT_OF_RANGE_DAMAGE_FACTOR, CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR, REFLEX_DODGE } from '../../../shared/game/rules';
+import { ENERGY_PER_TURN, CARDS_PER_TURN, ROW_LABEL, OUT_OF_RANGE_DAMAGE_FACTOR, CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR } from '../../../shared/game/rules';
 import { KEYWORD_INFO } from '../../../shared/game/describe';
 import { COMBAT_STATUS_SECTIONS, type ReferenceEntry } from '../../../shared/game/combatStatusReference';
 import { STATUS_LOOK } from '../../content/visuals';
@@ -65,7 +65,7 @@ const SLIDES: readonly Lesson[] = [
     title: 'Movement', headline: 'Charge in or make space', art: movementArt,
     labels: [
       ['Charge', 'If the Frontline is empty and the field can shift, close one row. Gain Momentum for your next Melee card this turn.'],
-      ['Backstep', `Fall back one row if there is room. Gain Reflex: +${Math.round(REFLEX_DODGE*100)}% dodge for one enemy turn.`],
+      ['Backstep', 'Fall back one row if there is room.'],
       ['Movement streak', 'Charge and Backstep start free, then share a rising cost. Card moves do not count. A full turn without either button resets it.'],
       ['Rush and Momentum', 'Rush makes paid movements free and carries over until used. Momentum boosts the next Melee card by 50%; it is not an extra move.'],
     ],
