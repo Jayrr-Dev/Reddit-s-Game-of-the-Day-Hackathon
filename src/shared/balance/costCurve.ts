@@ -10,6 +10,7 @@ import { FIELD_OBJECTS, fieldObjectDamage, iceWardGuard } from '../game/fieldObj
 import { healEffectBase, healingAmount } from '../game/character.ts';
 import { afflictionAmount, buffedAttackDamage, guardAmount } from '../game/combatant.ts';
 import { randomOutcomeCard, randomOutcomes } from '../game/randomEffects.ts';
+import { channelBoostedCard } from '../game/combat.ts';
 import {
   ALL_CARD_IDS,
   getCard,
@@ -25,6 +26,7 @@ import {
   REFLECT_DAMAGE_FACTOR,
   MOMENTUM_DAMAGE_FACTOR,
   STACKING_BUFF_TURNS,
+  channelPercentForTurns,
   empowerPercent,
   TIERED_CUT_BY_TIER,
 } from '../game/rules.ts';
@@ -498,8 +500,24 @@ const cardDamageOf = (card: CardDef): number =>
   card.targets *
   card.effects.reduce((sum, effect) => sum + (effect.kind === 'damage' ? effect.amount * effect.hits : 0), 0);
 
+// --- CHANNEL ---
+/**
+ * The bonus percent a Channel spell fires with after its full countdown
+ * (x1.25 per channeled turn, compounding: Channel 5 = +205%). Plain Wait
+ * cards get none. The Wait discount (prepaidWaitKeptPerTurn) still prices the
+ * delay; this prices the payoff, which is what makes long Channels so strong.
+ */
+export const channelPercentOfCard = (card: CardDef): number =>
+  card.keywords.includes('channel') ? channelPercentForTurns(card.waitTurns ?? 0) : 0;
+
 /** Prices every effect, element and keyword on a card. */
-export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: Combatant): ValuePart[] => {
+export const cardValueParts = (config: CostCurveConfig, printed: CardDef, owner?: Combatant): ValuePart[] => {
+  // A channeled spell is priced as it fires: Damage grows by the Channel
+  // percent (combat multiplies the final hit), and Healing, Guard and
+  // elemental stacks grow with it (channelBoostedCard, as in combat).
+  const channelPercent = channelPercentOfCard(printed);
+  const channelDamage = 1 + channelPercent / 100;
+  const card = channelBoostedCard(printed, channelPercent);
   const shuffledStrike = card.effects.find(effect => effect.kind === 'damage' && effect.allRandomly);
   const context: EffectContext = {
     reach: card.reach || shuffledStrike !== undefined,
@@ -510,7 +528,9 @@ export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: C
   const pulses = Array.from({ length: card.lastingTurns ?? 1 }, (_, turn) => config.battle.prepaidWaitKeptPerTurn ** turn).reduce((sum, pulse) => sum + pulse, 0);
   let singleTargetVex = 0;
   const hasAttack = card.effects.some(effect => effect.kind === 'damage');
-  const effectParts = card.effects.map(effect => {
+  const effectParts = card.effects.map(effect => priceEffect(effect)).map((part, index) =>
+    card.effects[index]?.kind === 'damage' ? { ...part, points: part.points * channelDamage } : part);
+  function priceEffect(effect: CardEffect): ValuePart {
     if (effect.kind === 'imbue') return priceImbue(config, effect);
     if (effect.kind === 'random') return { label: 'expected Random', points: randomEffectValue(config, card, effect, owner) * pulses };
     const sameTargetAffliction = !hasAttack && 'target' in effect && effect.target === 'one' && (
@@ -539,7 +559,7 @@ export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: C
       ? { ...effect, amount: effect.amount + singleTargetVex } : effect;
     if (!hasAttack && effect.kind === 'vex' && effect.target === 'one') singleTargetVex += effect.amount;
     return { label: effectLabel(effect), points: priceBaseEffect(config, priced, context, owner) * pulses };
-  });
+  }
   const damage = effectParts
     .filter((part) => part.label === 'damage')
     .reduce((sum, part) => sum + part.points, 0);

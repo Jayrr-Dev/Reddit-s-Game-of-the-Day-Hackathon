@@ -67,15 +67,17 @@ void test('support scores cap healing and guard and discount situational cleanse
   assert.equal(scoreDecksetCard('flurry').supportRange, null);
 });
 
-void test('prepaid Wait keeps the full Energy cost and discounts the delayed benefits', () => {
+void test('prepaid Wait keeps the full Energy cost, discounts the delay and grows Channel damage', () => {
   const oneTurn = scoreDecksetCard('starLance');
   assert.equal(oneTurn.cost, 19);
   assert.deepEqual(oneTurn.wait, { turns: 1, payoffPercent: 80 });
-  assert.deepEqual(oneTurn.benefitParts.find(part => part.label === 'damage'), { label: 'damage', points: 62.4 });
+  // Channel 1 fires at x1.25: 62.4 printed damage points become 78.
+  assert.deepEqual(oneTurn.benefitParts.find(part => part.label === 'damage'), { label: 'damage', points: 78 });
   const twoTurns = scoreDecksetCard('arcaneTorrent');
   assert.equal(twoTurns.cost, 22.5);
   assert.deepEqual(twoTurns.wait, { turns: 2, payoffPercent: 64 });
-  assert.equal(twoTurns.benefit, 74.9);
+  // Channel 2 fires at +56% (x1.25 twice, rounded).
+  assert.equal(twoTurns.benefit, 116.8);
   assert.equal(scoreDecksetCard('flurry').wait, null);
 });
 
@@ -85,7 +87,8 @@ void test('Cataclysm power uses Wait 2 without changing its printed Energy cost'
   assert.equal(score.cost, 15.5);
   // Lasting 2 adds a second Burn pulse after the delayed release.
   assert.equal(getCard('cataclysm').lastingTurns, 2);
-  assert.equal(score.percent, 731);
+  // Its Burn grows with Channel 2 as it fires, like in combat.
+  assert.equal(score.percent, 1159);
 });
 
 void test('Cryobomb counts realistic Frost prevention instead of the full stack lifetime', () => {

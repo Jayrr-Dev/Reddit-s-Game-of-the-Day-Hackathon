@@ -55,11 +55,11 @@ import {
 } from '../game/character.ts';
 import { ALL_CARD_IDS, getCard, isCardInPlay } from '../game/cards.ts';
 import { sandboxDeckCards } from '../game/sandboxDecks.ts';
-import { rangeRowDamageFactor } from '../game/combat.ts';
+import { channelBoostedCard, rangeRowDamageFactor } from '../game/combat.ts';
 import { afflictionFlatOf, afflictionPercentOf, directHitBonusOf } from '../game/combatant.ts';
 import { ALOFT_EVASION } from '../game/rules.ts';
 import type { CardDef, CardEffect, StatusId } from '../game/types.ts';
-import { cardValueParts } from './costCurve.ts';
+import { cardValueParts, channelPercentOfCard } from './costCurve.ts';
 import type { CostCurveConfig } from './costCurveConfig.ts';
 import type { PlayStyle, SkillStep } from './playerStyles.ts';
 import { villainDamagePerTurn } from './unitPower.ts';
@@ -225,16 +225,16 @@ const cardYield = (config: CostCurveConfig, card: CardDef, stats: Stats, skills:
 };
 
 // --- DEFENCE ---
-/** Guard one play of a card gives, with Vigor's percent and Endurance's flat bonus (see guardAmount). */
+/** Guard one play of a card gives (grown by its Channel, as it fires), with Vigor's percent and Endurance's flat bonus (see guardAmount). */
 const cardGuard = (card: CardDef, stats: Stats): number =>
-  card.effects.reduce((sum, effect) => {
+  channelBoostedCard(card, channelPercentOfCard(card)).effects.reduce((sum, effect) => {
     if (effect.kind !== 'guard') return sum;
     return sum + Math.floor((effect.amount * (100 + stats.shieldPercent)) / 100) + stats.shieldFlat;
   }, 0);
 
-/** HP one play of a card heals, with Endurance's healing percent (see healingAmount). */
+/** HP one play of a card heals (grown by its Channel), with Endurance's healing percent (see healingAmount). */
 const cardHeal = (card: CardDef, stats: Stats): number =>
-  card.effects.reduce((sum, effect) => {
+  channelBoostedCard(card, channelPercentOfCard(card)).effects.reduce((sum, effect) => {
     if (effect.kind !== 'heal') return sum;
     return sum + Math.floor((healEffectBase(effect, stats.maxHp) * (100 + stats.healingPercent)) / 100);
   }, 0);

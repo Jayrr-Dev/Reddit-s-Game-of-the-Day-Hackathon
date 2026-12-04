@@ -93,8 +93,9 @@ function contextualParts(config: CostCurveConfig, card: CardDef, scenario: Suppo
       }
       return { label: 'usable healing', points: value * config.prices.heal };
     }
-    if (effect?.kind === 'guard' && !grantsBrace) {
-      const used = Math.min(effect.amount, guardRoom);
+    const releasedGuard = released.effects[index];
+    if (effect?.kind === 'guard' && releasedGuard?.kind === 'guard' && !grantsBrace) {
+      const used = Math.min(releasedGuard.amount, guardRoom);
       guardRoom -= used;
       return { label: 'usable guard', points: used * config.prices.guard };
     }
