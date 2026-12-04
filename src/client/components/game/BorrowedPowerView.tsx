@@ -5,6 +5,7 @@ import { Glyph } from '../ui/Glyph';
 import { ModalDialog } from '../ui/ModalDialog';
 import { BorrowedPowerArt, powerPlate } from './BorrowedPowerArt';
 import './borrowedPower.css';
+import { LegendaryText } from '../ui/LegendaryText';
 
 /** Show the full benefit and price before the player commits a choice. */
 export function BorrowedPowerChoices({ powers, caption, onPick, onBack }: {
@@ -20,7 +21,7 @@ export function BorrowedPowerChoices({ powers, caption, onPick, onBack }: {
         return <button className="borrowed-power-card" key={index} type="button"
           aria-pressed={selected === index} data-power-rarity={power.rarity} data-frame={plate.frame}
           onClick={() => setSelected(index)}>
-          <span className="borrowed-power-card-top">{power.rarity}</span>
+          <span className="borrowed-power-card-top"><LegendaryText text={power.rarity} /></span>
           <BorrowedPowerArt plate={plate}/>
           <span className="borrowed-power-copy">
             <span>{plate.name}</span>
@@ -51,7 +52,7 @@ export function BorrowedPowerBuff({ powers }: { powers: readonly BorrowedPower[]
       actions={<Button className="col-span-2" variant="menu" onClick={() => setOpen(false)}>Done</Button>}>
       <ul className="borrowed-options">
         {powers.map((power, index) => <li className="borrowed-option" key={index} data-power-rarity={power.rarity}>
-          <span>{power.rarity}</span>
+          <span><LegendaryText text={power.rarity} /></span>
           <strong>{borrowedBenefit(power)}</strong>
           {borrowedPrice(power) && <small>{borrowedPrice(power)}</small>}
         </li>)}

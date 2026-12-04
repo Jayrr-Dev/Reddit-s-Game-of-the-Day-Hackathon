@@ -88,6 +88,7 @@ import { RestStashDialog } from '../RestStashDialog';
 import { RestSiteChoiceIcon } from '../RestSiteChoiceIcon';
 import { villainChoiceOutcome } from './eventReviewDrafts';
 import './eventLibrary.css';
+import { LegendaryText } from '../../ui/LegendaryText';
 
 const ROLL_REGIONS = [...new Set(UNRELEASED_DEV_EVENTS.flatMap(event =>
   isEventDraft(event.id) && event.type === 'Region' && event.location ? [event.location] : []))];
@@ -427,7 +428,7 @@ export function EventTile({ event, reviewTag = false }: { event: DevEvent; revie
     <span className="dev-event-thumb" aria-hidden="true"><EventArt event={event} tile/>
       <EventIcon eventId={event.id}/>
     </span>
-    <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}>{event.rarity}{reviewTag && isEventDraft(event.id) && ' · Draft'}</span>
+    <span className="dev-event-card-copy"><span className="dev-event-rarity" data-tier={event.rarity}><LegendaryText text={event.rarity} />{reviewTag && isEventDraft(event.id) && ' · Draft'}</span>
       <strong>{event.title}</strong>
       {event.location && <small>{event.location}</small>}
     </span>

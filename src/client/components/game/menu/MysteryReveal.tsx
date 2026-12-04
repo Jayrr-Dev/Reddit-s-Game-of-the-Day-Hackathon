@@ -16,6 +16,7 @@ import { playSound } from '../../../lib/gameAudio';
 import { MagicCircle } from '../fx/MagicCircle';
 import { ShopJewelryArt } from './ShopJewelryArt';
 import './ring-counter.css';
+import { LegendaryText } from '../../ui/LegendaryText';
 
 const CURSE_REVEAL_MARKS = {
   blood: { stamp: 'M12 2c-3 5-7 9-7 14a7 7 0 0 0 14 0c0-5-4-9-7-14zm-4 14 4 2 4-2', hue: 354, variation: 2 },
@@ -169,7 +170,7 @@ export function MysteryReveal({ reward, onClose, preview = false }: { reward: Re
           </> : reward.kind === 'jewelry' ? <>
             <div className="shop-reward-sigil"><ShopJewelryArt offer={reward} /></div>
             <strong>{reward.name}</strong>
-            <span>{reward.rarity} {reward.slot === 'amulet' ? 'Amulet' : 'Ring'}</span>
+            <span><LegendaryText text={`${reward.rarity} ${reward.slot === 'amulet' ? 'Amulet' : 'Ring'}`} /></span>
           </> : reward.kind === 'card' ? <>
             <div className="shop-reward-card" aria-hidden="true" inert><CardView cardId={reward.cardId} /></div>
             <strong>{getCard(reward.cardId).name}</strong>

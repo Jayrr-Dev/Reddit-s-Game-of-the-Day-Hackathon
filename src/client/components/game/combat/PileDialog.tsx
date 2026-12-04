@@ -20,6 +20,7 @@ import { DecksetPowerGraph } from './DecksetPowerGraph';
 import { CardView } from '../CardView';
 import { RARITY_GEM, RARITY_LABEL, rarityNameColor } from '../../../content/visuals';
 import { SCROLL_FADE_STYLE } from '../../../lib/scrollFade';
+import { LegendaryText } from '../../ui/LegendaryText';
 
 // --- TYPES ---
 export type PileId = 'draw' | 'discard' | 'removed';
@@ -212,7 +213,7 @@ export const PileDialog = ({
               return <section key={rarity} className="pile-rarity-group" data-pile-rarity={rarity}>
                 <h3 className="pile-rarity-heading" style={{ color: rarityNameColor(rarity) }}>
                   {gem && <span className={'pile-rarity-gem ' + gem} aria-hidden="true" />}
-                  {RARITY_LABEL[rarity]} <span className="text-ink-muted">{list.length}</span>
+                  <LegendaryText text={RARITY_LABEL[rarity]} /> <span className="text-ink-muted">{list.length}</span>
                 </h3>
                 {renderCards(list)}
               </section>;

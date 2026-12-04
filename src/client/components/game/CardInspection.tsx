@@ -13,6 +13,7 @@ import { CardRuleIcon } from '../ui/CardRuleIcon';
 import { CardView, EnergyCost } from './CardView';
 import './cardInspection.css';
 import '../../semanticStats.css';
+import { LegendaryText } from '../ui/LegendaryText';
 
 const cardTerms = (id: CardId, lines: readonly string[]) => {
   const printed = ' ' + lines.join(' ').toLowerCase().replace(/[^a-z]+/g, ' ') + ' ';
@@ -73,7 +74,7 @@ export const CardInspection = ({ id, onClose, closeLabel = 'Back to deck' }: {
           <div className="card-inspection-preview" aria-hidden="true" inert><CardView cardId={id} /></div>
           <div className="card-inspection-rules">
             <div className="card-inspection-badges" aria-label="Card classification">
-              <span className="card-inspection-badge" style={{ color: rarityNameColor(card.rarity) }}>{RARITY_LABEL[card.rarity]}</span>
+              <span className="card-inspection-badge" style={{ color: rarityNameColor(card.rarity) }}><LegendaryText text={RARITY_LABEL[card.rarity]} /></span>
               <span className="card-inspection-badge" data-type={card.type}><Glyph name={kind.glyph} />{kind.typeName}</span>
               {(card.element || card.edge) && <span className="card-inspection-badge" data-element={card.element ?? card.edge}>
                 <Glyph name={element?.glyph ?? (card.edge === 'blunt' ? 'hammer' : 'sword')} />{card.element ?? card.edge}

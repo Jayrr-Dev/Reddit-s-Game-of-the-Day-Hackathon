@@ -10,6 +10,7 @@ import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import './encounterScene.css';
 import './encounterCenteredChoices.css';
+import { LegendaryText } from '../ui/LegendaryText';
 
 export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, description, narration, result, children, fullBleed = false, choiceLayout, centerChoices = false, plainHeading = false, uiPosition }: {
   title:string; kicker?:string; art:ReactNode; offerCard?:CardId | undefined; description?:ReactNode; narration?:ReactNode; result?:ReactNode; children?:ReactNode; fullBleed?: boolean; choiceLayout?: 'stack'; centerChoices?: boolean; plainHeading?: boolean; uiPosition?: 'left' | 'center' | 'right' | undefined;
@@ -22,7 +23,7 @@ export function EncounterScene({ title, kicker = 'Encounter', art, offerCard, de
         {offerCard && <div className="encounter-reward-card" role="group" aria-label="Card offer">
           <CardView cardId={offerCard} size="offer" isPreview />
         </div>}
-        {kicker.trim() && <small>{kicker}</small>}
+        {kicker.trim() && <small><LegendaryText text={kicker} /></small>}
         <h1 id={titleId}>{title}</h1>
         {description && <div className="encounter-description">{description}</div>}
       </div>
