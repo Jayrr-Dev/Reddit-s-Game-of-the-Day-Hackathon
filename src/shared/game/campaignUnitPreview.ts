@@ -1,11 +1,9 @@
-import { BASE_UNIT_STATS_CONQUEST_VERSION, buildAreaBattles, conquestStops, storyWaveMight } from './conquestAreas.ts';
+import { COLOSSUS_CURIO_CONQUEST_VERSION, buildAreaBattles, conquestStops, storyWaveMight } from './conquestAreas.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { STOPS_PER_REGION } from './rules.ts';
 import { summonedMightOf } from './heroPhases.ts';
 import { campaignRegionBackdropName } from './routeLocation.ts';
-import { bandedGildedMight } from './gildedBossMight.ts';
-import { hasTunedStats, tunedBossMight, tunedRegionFor } from './regionalEncounterBalance.ts';
 
 export type UnitCampaignPreview = {
   region: number;
@@ -17,27 +15,18 @@ export type UnitCampaignPreview = {
 
 let previews: Map<HeroId, readonly UnitCampaignPreview[]> | undefined;
 
-// --- WAVE MIGHT ---
 /**
- * The previews read an older (version 4) wave layout, so its wave might is a
- * legacy number. New runs give a boss wave its lead's tuned might. A unit
- * whose HP and damage the region tunes already carries its power band, so it
- * shows at might 1; stacking the legacy might on top over-scaled escorts like
- * the Horned Sentinel (x3.95 might = x15.6 power). Untuned guests (the Sins,
- * a visiting dragon) still fight at the legacy wave might, as in new runs.
+ * Previews read the wave layout new runs are issued with. An older layout
+ * (version 4) paired legacy wave might with today's regionally tuned stats,
+ * which over-scaled units like the Horned Sentinel (x3.95 might = x15.6 power)
+ * and showed the Sins and dragons in places new runs never send them.
  */
-function currentWaveMight(id: HeroId, lead: HeroId, region: number, issuedMight: number): number {
-  const tuning = tunedRegionFor(region);
-  if (tuning !== undefined) return tunedBossMight(tuning, lead) ?? (hasTunedStats(tuning, id) ? 1 : issuedMight);
-  // Untuned Gilded Lowlands: show the might new runs give its bosses.
-  return bandedGildedMight(id, region, issuedMight);
-}
+const PREVIEW_VERSION = COLOSSUS_CURIO_CONQUEST_VERSION;
 
 /** Use real campaign waves, never the raw scale before encounter modifiers. */
 function buildPreviews() {
   const byUnit = new Map<HeroId, UnitCampaignPreview[]>();
-  const add = (id: HeroId, region: number, detail: string, issuedMight: number, kind: UnitCampaignPreview['kind'], map: string | undefined, lead: HeroId = id) => {
-    const might = kind === 'summon' ? issuedMight : currentWaveMight(id, lead, region, issuedMight);
+  const add = (id: HeroId, region: number, detail: string, might: number, kind: UnitCampaignPreview['kind'], map: string | undefined) => {
     const label = CAMPAIGN_REGION_NAMES[region] + ' · ' + detail;
     const unit = byUnit.get(id) ?? [];
     if (!unit.some(entry => entry.label === label)) unit.push({ region, label, might, kind, map });
@@ -46,32 +35,32 @@ function buildPreviews() {
   for (const [region, roster] of REGIONAL_UNIT_IDS.entries()) {
     const capital = (region + 1) * STOPS_PER_REGION;
     const day = 'training-reference';
-    const sites = conquestStops(day, capital - 1, 0, 4, true);
+    const sites = conquestStops(day, capital - 1, 0, PREVIEW_VERSION, true);
     for (const [option, { site }] of sites.entries()) {
       if (site?.kind !== 'city') continue;
-      const plans = buildAreaBattles(site, day, capital - 1, option, 4);
+      const plans = buildAreaBattles(site, day, capital - 1, option, PREVIEW_VERSION);
       const main = plans.find(plan => plan.finish === 'location-boss')?.waves.at(-1);
       if (!main?.might) continue;
-      for (const id of main.heroIds) add(id, region, site.name, main.might, 'city', site.map, main.heroIds[0]);
+      for (const id of main.heroIds) add(id, region, site.name, main.might, 'city', site.map);
     }
 
     const sample = new Map<HeroId, number[]>();
     for (let seed = 0; seed < 5; seed++) {
       const key = day + ':' + seed;
       for (const branch of [0, 1] as const) {
-        const site = conquestStops(key, capital, branch, 4)[0]?.site;
+        const site = conquestStops(key, capital, branch, PREVIEW_VERSION)[0]?.site;
         if (!site) continue;
-        for (const plan of buildAreaBattles(site, key, capital, 0, 4)) {
+        for (const plan of buildAreaBattles(site, key, capital, 0, PREVIEW_VERSION)) {
           for (const [index, wave] of plan.waves.entries()) {
             if (!wave.might) continue;
             if (plan.finish === 'region-boss' && index === plan.waves.length - 1) {
               for (const id of wave.heroIds) {
-                add(id, region, 'Capital boss', wave.might, 'capital', site.map, wave.heroIds[0]);
+                add(id, region, 'Capital boss', wave.might, 'capital', site.map);
                 const hero = getHero(id);
                 for (const move of hero.moves) {
                   for (const effect of move.effects) {
                     if (effect.kind === 'summon') add(effect.heroId, region, 'Capital summon',
-                      summonedMightOf(id, effect.heroId, currentWaveMight(id, id, region, wave.might) * (hero.innateMight ?? 1), true), 'summon', site.map);
+                      summonedMightOf(id, effect.heroId, wave.might * (hero.innateMight ?? 1), true), 'summon', site.map);
                   }
                 }
               }
@@ -79,7 +68,7 @@ function buildPreviews() {
             }
             for (const id of new Set(wave.heroIds)) {
               const values = sample.get(id) ?? [];
-              values.push(storyWaveMight(plan, index, capital, BASE_UNIT_STATS_CONQUEST_VERSION));
+              values.push(storyWaveMight(plan, index, capital, PREVIEW_VERSION));
               sample.set(id, values);
             }
           }
@@ -88,13 +77,14 @@ function buildPreviews() {
     }
     for (const id of new Set(Object.values(roster).flat() as HeroId[])) {
       const values = sample.get(id)?.sort((a, b) => a - b);
-      const might = values?.[Math.floor(values.length / 2)];
-      if (might !== undefined) add(id, region, 'Reinforcement', might, 'reinforcement', campaignRegionBackdropName(region));
+      // Short Story battles sample few waves; an unsampled roster unit still fights at base stats (might 1).
+      const might = values?.[Math.floor(values.length / 2)] ?? 1;
+      add(id, region, 'Reinforcement', might, 'reinforcement', campaignRegionBackdropName(region));
     }
-    const secret = conquestStops(day, capital - 2, 0, 4, true).find(stop => stop.site?.kind === 'secret');
+    const secret = conquestStops(day, capital - 2, 0, PREVIEW_VERSION, true).find(stop => stop.site?.kind === 'secret');
     if (secret?.site) {
-      const boss = buildAreaBattles(secret.site, day, capital - 2, 2, 4).find(plan => plan.finish === 'secret-boss')?.waves[0];
-      if (boss?.might) for (const id of boss.heroIds) add(id, region, secret.site.name, boss.might, 'secret', secret.site.map, boss.heroIds[0]);
+      const boss = buildAreaBattles(secret.site, day, capital - 2, 2, PREVIEW_VERSION).find(plan => plan.finish === 'secret-boss')?.waves[0];
+      if (boss?.might) for (const id of boss.heroIds) add(id, region, secret.site.name, boss.might, 'secret', secret.site.map);
     }
   }
   return byUnit;

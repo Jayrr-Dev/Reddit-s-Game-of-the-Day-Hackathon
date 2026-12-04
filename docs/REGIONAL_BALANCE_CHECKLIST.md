@@ -151,7 +151,7 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 
 ## Act 9: World Summit
 
-- [x] Matched the locked power bands with separate HP and direct-damage tuning. Angelic wards, holy light, trumpet effects, and arena-specific celestial phases. The six legacy Sin trials keep their existing homage kits and power. Mikhael retains his authored scripted damage behavior and phase split. The Elite inversion is intentional under the locked table; assess multiple-Elite waves in play.
+- [x] Matched the locked power bands with separate HP and direct-damage tuning. Angelic wards, holy light, trumpet effects, and arena-specific celestial phases. The six Sins in the Seven Seals trial keep their homage kits but are tuned to the Act 9 Officer band (they fought at base stats, about 140-350 power, before). Mikhael retains his authored scripted damage behavior and phase split. The Elite inversion is intentional under the locked table; assess multiple-Elite waves in play.
 - [x] Story version 73 only; older saves retain their original region, roster and moves. Attack ceilings apply to a named move’s base direct damage, not buffs, statuses or scripted specials.
 - [ ] Manual playtest: Check flying units, high-pressure Elite groups, both city bosses, and Mikhael’s sword-to-spear transition with no Halo in Story.
 
@@ -168,6 +168,12 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | `grandangelSariel` | 4489 | 13607 / 13606 |
 | `grandangelApollyon` | 3496 | 13605 / 13606 |
 | `archangelMikhael` | 4984 | 27211 / 27213 |
+| `greed` (Seven Seals) | 3330 | 15696 / 15698 |
+| `sloth` (Seven Seals) | 8073 | 15698 / 15698 |
+| `envy` (Seven Seals) | 4777 | 15699 / 15698 |
+| `pride` (Seven Seals) | 5898 | 15697 / 15698 |
+| `gluttony` (Seven Seals) | 4079 | 15700 / 15698 |
+| `lust` (Seven Seals) | 4046 | 15699 / 15698 |
 
 ## Review order and verification
 

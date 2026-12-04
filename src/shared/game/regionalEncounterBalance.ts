@@ -1,7 +1,7 @@
 import type { HeroId } from './heroes.ts';
 import type { HeroMove } from './types.ts';
 import { applyLaterMoves, laterProfile, type LaterRegion } from './laterRegionBalance.ts';
-import { GLACIER_MARCH_BALANCE_VERSION, GLACIER_MARCH_BOSS_MIGHT, GLACIER_MARCH_HP, GLACIER_MARCH_REGION, glacierMarchBaseHp, glacierMarchMoves } from './glacierMarchBalance.ts';
+import { GLACIER_MARCH_BALANCE_VERSION, GLACIER_MARCH_BOSS_MIGHT, GLACIER_MARCH_REGION, glacierMarchBaseHp, glacierMarchMoves } from './glacierMarchBalance.ts';
 import { VEILED_WILDS_BALANCE_VERSION, VEILED_WILDS_BOSS_MIGHT, VEILED_WILDS_HP, VEILED_WILDS_REGION, veiledWildsMoves } from './veiledWildsBalance.ts';
 
 export type TunedRegion = typeof GLACIER_MARCH_REGION | typeof VEILED_WILDS_REGION | LaterRegion;
@@ -18,13 +18,6 @@ export function tunedBossMight(region: TunedRegion | undefined, id: HeroId): num
   if (region === GLACIER_MARCH_REGION) return GLACIER_MARCH_BOSS_MIGHT[id];
   if (region === VEILED_WILDS_REGION) return VEILED_WILDS_BOSS_MIGHT[id];
   return laterProfile(region)?.bossMight[id];
-}
-
-/** True when the region sets this unit's own HP, so its power band is already in its stats. */
-export function hasTunedStats(region: TunedRegion | undefined, id: HeroId): boolean {
-  if (region === GLACIER_MARCH_REGION) return GLACIER_MARCH_HP[id] !== undefined;
-  if (region === VEILED_WILDS_REGION) return VEILED_WILDS_HP[id] !== undefined;
-  return laterProfile(region)?.units[id] !== undefined;
 }
 
 export function tunedBaseHp(region: TunedRegion | undefined, id: HeroId, baseHp: number): number {
