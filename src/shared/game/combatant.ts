@@ -308,6 +308,9 @@ const momentumFactorOf = (attacker: Combatant, isRampage: boolean): number => {
   return attacker.statuses.momentum >= 2 && !upgradedCharge ? Math.max(2, usual) : usual;
 };
 
+/** Momentum's damage multiplier on an ordinary Melee card (x1.5, x1.75, x2), for the status chip. */
+export const momentumMultiplierOf = (attacker: Combatant): number => momentumFactorOf(attacker, false);
+
 /**
  * The attacker's own boosts for a card type: Momentum (Melee; more on a
  * Rampage card) and Sharpshooter (Range). 1 when none applies.

@@ -1,4 +1,4 @@
-import { armorOf } from '../../../shared/game/combatant';
+import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
 // ===================================================================
 // STATUS ROW
 // A boss's passives (gold), then Guard and any active statuses on a
@@ -162,7 +162,6 @@ const POPOVER_MIN_ROOM_ABOVE = 200;
  * What a chip says: its stacks, Horizon distance, or a status-specific value.
  */
 const chipText = (id: StatusId, value: number): string => {
-  if (id === 'momentum') return '';
   if (id === 'protection' && value === DIVINE_PROTECTION_TIER) return 'VI';
   if (isTieredStatus(id)) return tierNumeral(value);
   return String(value);
@@ -351,6 +350,7 @@ const statusChipsOf = (
         : id === 'empower' ? `+${empowerPercent(amount)}%`
         : owner === 'player' && (id === 'weaken' || isTieredStatus(id))
         ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%`
+        : id === 'momentum' ? 'x' + Math.round(momentumMultiplierOf(combatant) * 100) / 100
         : TURN_VALUE_STATUSES.has(id) && id !== 'vex' ? '' : chipText(id, amount),
       title: id === 'aloft' ? 'Horizon ' + horizon : id === 'sharpshooter' ? 'Attack Bonus'
         : id === 'momentum' && combatant.stackedMomentum === 2 ? 'Momentum 2' : stacked?.label ?? STATUS_INFO[id].label,
@@ -401,7 +401,7 @@ const PlayerStatusIcon = ({ chip, overflow }: {
     style={chip.fill ? { color: chip.fill } : undefined}>
     <span className="player-aura-art">
       {chipIconOf(chip) ?? <Glyph name={chip.glyph} className="size-full" />}
-      {(overflow !== undefined || /^\d+$/.test(chip.text ?? '')) &&
+      {(overflow !== undefined || /^(\d+|x[\d.]+)$/.test(chip.text ?? '')) &&
         <span className="player-aura-count" aria-hidden="true"><span className="num-center">{overflow === undefined ? chip.text : '+' + overflow}</span></span>}
     </span>
     {chip.turnsLeft !== undefined && <StatusTurnPips turns={chip.turnsLeft} />}
