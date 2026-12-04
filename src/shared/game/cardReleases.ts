@@ -219,7 +219,7 @@ export const CARD_RELEASE_ORDER = [
   'emberCask', 'rimeGlobe', 'stormLantern', 'sootcapCenser', 'cinderPip', 'frostBead', 'duskAmpoule',
   'bloodmossTonic', 'galeTonic', 'bastionDraught', 'starheartElixir', 'blackNote',
   'kilnWitness', 'sedgeSaint', 'shadeclutch', 'brambleFamiliar', 'lanternWhelp', 'colossus', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask', 'starhook', 'penumbra',
-  'manaDart', 'seerLance', 'boltShot', 'mourningHex', 'chargingBash', 'strike',
+  'manaDart', 'seerLance', 'arcaneTorrent', 'boltShot', 'mourningHex', 'chargingBash', 'strike',
   ...EVENT_COMMON_UTILITY_CARD_IDS,
   'curaga',
 ] as const satisfies readonly CardId[];

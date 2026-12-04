@@ -72,7 +72,7 @@ void test('prepaid Wait keeps the full Energy cost and discounts the delayed ben
   assert.equal(oneTurn.cost, 19);
   assert.deepEqual(oneTurn.wait, { turns: 1, payoffPercent: 80 });
   assert.deepEqual(oneTurn.benefitParts.find(part => part.label === 'damage'), { label: 'damage', points: 62.4 });
-  const twoTurns = scoreDecksetCard('arcaneCascade');
+  const twoTurns = scoreDecksetCard('arcaneTorrent');
   assert.equal(twoTurns.cost, 22.5);
   assert.deepEqual(twoTurns.wait, { turns: 2, payoffPercent: 64 });
   assert.equal(twoTurns.benefit, 74.9);

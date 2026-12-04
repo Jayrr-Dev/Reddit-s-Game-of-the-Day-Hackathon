@@ -56,7 +56,7 @@ void test('Dragonfire channels, then applies Burn 25 (20 +25%) along each target
 });
 
 void test('Wait 2 skips the first turn, resolves on the second, then returns its exact copy', () => {
-  const setup = startCombat({ hp: 100, maxHp: 100, deck: ['arcaneCascade'], heroIds: ['squire'], might: 1, seed: 6, copyImbues: {} });
+  const setup = startCombat({ hp: 100, maxHp: 100, deck: ['arcaneTorrent'], heroIds: ['squire'], might: 1, seed: 6, copyImbues: {} });
   const first = { ...setup, energy: 10, heroes: fight().heroes };
   const originalCopy = first.copies?.hand[0];
   const cast = playCard(first, 0, -1);
@@ -67,7 +67,7 @@ void test('Wait 2 skips the first turn, resolves on the second, then returns its
   const third = nextTurn(second);
   assert.ok(third.heroes[0]!.hp < first.heroes[0]!.hp);
   assert.equal(third.copies?.discard[0], originalCopy);
-  assert.deepEqual(third.discardPile, ['arcaneCascade']);
+  assert.deepEqual(third.discardPile, ['arcaneTorrent']);
   const drawn = drawCards({ ...third, energy: 10 }, 1);
   assert.equal(canPlayCard(drawn, 0), true);
   assert.equal(drawn.pendingWaitPlays?.length, 0);
@@ -75,15 +75,15 @@ void test('Wait 2 skips the first turn, resolves on the second, then returns its
 });
 
 void test('a shorter spell resolves before an earlier longer spell in the same queue', () => {
-  const starting = { ...fight(), hand: ['arcaneCascade', 'starLance'] as const, energy: 10 };
+  const starting = { ...fight(), hand: ['arcaneTorrent', 'starLance'] as const, energy: 10 };
   const first = playCard({ ...starting, hand: [...starting.hand] }, 0, -1);
   const both = playCard(first, 0, first.heroes[0]!.uid);
   const opened = endTurn(both);
-  assert.deepEqual(opened.pendingWaitPlays?.map(spell => spell.cardId), ['arcaneCascade']);
+  assert.deepEqual(opened.pendingWaitPlays?.map(spell => spell.cardId), ['arcaneTorrent']);
   assert.deepEqual(opened.discardPile, ['starLance']);
   assert.ok(opened.heroes[0]!.hp < starting.heroes[0]!.hp);
   assert.match(describeCard('skyAnchor').join(' '), /Channel 1/);
-  assert.match(describeCard('arcaneCascade').join(' '), /Channel 2/);
+  assert.match(describeCard('arcaneTorrent').join(' '), /Channel 2/);
   assert.equal(GLOSSARY.Wait?.category, 'keyword');
   assert.match(GLOSSARY.Wait?.description ?? '', /Haste/);
   assert.equal(describeCardWait(1).description, 'Activates after **1** turn.\nStays in hand while counting down.\nHaste with Energy');
@@ -109,7 +109,7 @@ void test('Crown of Cinders grants Empower on cast and for three more openings',
 });
 
 void test('paying one Energy per remaining turn skips Wait without paying the card again', () => {
-  const first = { ...fight(), hand: ['arcaneCascade' as const], energy: 7 };
+  const first = { ...fight(), hand: ['arcaneTorrent' as const], energy: 7 };
   const cast = playCard(first, 0, -1);
   const seal = cast.pendingWaitPlays![0]!;
   assert.equal(waitSkipCost(cast, seal), 2);
@@ -121,12 +121,12 @@ void test('paying one Energy per remaining turn skips Wait without paying the ca
   const done = sandboxReducer(cast, action);
   assert.equal(done.energy, 0);
   assert.ok(done.heroes[0]!.hp < first.heroes[0]!.hp);
-  assert.deepEqual(done.discardPile, ['arcaneCascade']);
+  assert.deepEqual(done.discardPile, ['arcaneTorrent']);
   assert.strictEqual(skipWait(done, seal.id), done);
 });
 
 void test('the Skip cost drops when the countdown drops, and seal IDs are never reused', () => {
-  const first = { ...fight(), hand: ['arcaneCascade' as const, 'starLance' as const], energy: 12 };
+  const first = { ...fight(), hand: ['arcaneTorrent' as const, 'starLance' as const], energy: 12 };
   const cast = playCard(first, 0, -1);
   const id = cast.pendingWaitPlays![0]!.id;
   const now = skipWait(cast, id);
@@ -186,15 +186,15 @@ void test('Cataclysm records one Burn on activation and lasts for one more turn'
 
 // --- CHANNEL ---
 void test('Magic prints Channel instead of Wait; other types keep Wait', () => {
-  assert.ok(getCard('arcaneCascade').keywords.includes('channel'));
-  assert.ok(!getCard('arcaneCascade').keywords.includes('wait'));
-  assert.ok(describeCard('arcaneCascade').some(line => line.includes('Channel 2')));
+  assert.ok(getCard('arcaneTorrent').keywords.includes('channel'));
+  assert.ok(!getCard('arcaneTorrent').keywords.includes('wait'));
+  assert.ok(describeCard('arcaneTorrent').some(line => line.includes('Channel 2')));
   const waits = ALL_CARD_IDS.map(getCard).filter(card => card.waitTurns);
   assert.ok(waits.every(card => card.keywords.includes(card.type === 'magic' ? 'channel' : 'wait')));
 });
 
 void test('Channel multiplies damage by 1.25 per turn channeled, compounding; Haste adds none for skipped turns', () => {
-  const ready = { ...fight(), energy: 20, hand: ['arcaneCascade' as const] };
+  const ready = { ...fight(), energy: 20, hand: ['arcaneTorrent' as const] };
   const target = ready.heroes[0]!;
   const cast = playCard(ready, 0, target.uid);
   const spell = cast.pendingWaitPlays![0]!;

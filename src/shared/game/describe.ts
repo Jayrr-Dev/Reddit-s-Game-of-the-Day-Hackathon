@@ -1338,7 +1338,7 @@ export const describeCardRules = (
       const random = effect.target === 'random' ? ` ${RANDOMLY_INFO.label}` : '';
       const damageLine = random ? line.slice(0, -random.length) : line;
       const damageLines = effect.fromAfflictions ? [damageLine, '& Total Afflictions', ...(effect.consumeAfflictions ? ['Consume All Afflictions'] : [])] : [damageLine];
-      const hitLabel = random && (cardDef.lastingTurns || cardDef.backlineOnly || cardDef.targetsAloft || cardId === 'nightshadeDance') ? TARGET_INFO.label : HIT_INFO.label;
+      const hitLabel = random && (cardDef.lastingTurns || cardDef.backlineOnly || cardDef.targetsAloft || cardId === 'nightshadeDance' || cardId === 'arcaneCascade') ? TARGET_INFO.label : HIT_INFO.label;
       const hitLine = `${hitLabel} ${hits}${random}`;
       if (damageEffects.length > 1) return [...damageLines, hitLine];
       trailingHitLines.push(hitLine);
