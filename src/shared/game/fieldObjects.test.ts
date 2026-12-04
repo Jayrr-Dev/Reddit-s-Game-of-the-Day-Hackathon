@@ -355,7 +355,7 @@ void test('Ice Golem slams nearby enemies on each end turn before losing Trigger
   }));
   const start: CombatState = { ...initial, heroes, hand: ['iceGolem'] };
   assert.equal(getCard('iceGolem').element, 'ice');
-  assert.deepEqual(describeCard('iceGolem'), ['Place 1', 'Trigger 3', 'Magic Damage 5', 'Frost 6', 'Wait 2']);
+  assert.deepEqual(describeCard('iceGolem'), ['Place 1', '24 HP', 'Trigger 3', 'Magic Damage 5', 'Frost 6', 'Wait 2']);
   const sealed = playCard(start, 0, 1);
   const placed = skipWait(sealed, sealed.pendingWaitPlays![0]!.id);
   const golem = placed.fieldObjects?.[0];
@@ -553,7 +553,7 @@ void test('Ice Benny costs one energy and hits only the nearest adjacent enemy b
     { ...initial.heroes[1]!, row: 'back', col: -.5 },
   ] };
   assert.equal(getCard('iceBenny').rarity, 'uncommon');
-  assert.deepEqual(describeCard('iceBenny'), ['Place 1', 'Trigger 3', 'Magic Damage 3', 'Frost 4']);
+  assert.deepEqual(describeCard('iceBenny'), ['Place 1', '16 HP', 'Trigger 3', 'Magic Damage 3', 'Frost 4']);
   const placed = playCard(start, 0, 1);
   assert.equal(placed.energy, start.energy - 1);
   assert.equal(placed.fieldObjects?.[0]?.kind, 'iceBenny');

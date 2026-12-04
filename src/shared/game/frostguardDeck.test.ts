@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cardsOfRarity, getCard, type CardId } from './cards.ts';
-import { canPlayCard, endTurnSteps, playCard, startCombat } from './combat.ts';
+import { canPlayCard, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
 import { describeCard } from './describe.ts';
-import { attackWithFieldGolems, FIELD_SLOTS, fieldObjectDamage, fieldFrostOnHit, openPlacementSlots } from './fieldObjects.ts';
+import { attackWithFieldGolems, FIELD_SLOTS, fieldObjectDamage, fieldFrostOnHit, frostSummonMaxHp, hitFieldObject, openPlacementSlots, repairFieldSummon, tickFieldTriggers } from './fieldObjects.ts';
 import type { CombatState } from './types.ts';
 
 const fight = (card: CardId, frost = 0): CombatState => {
@@ -77,4 +77,38 @@ void test('Frost summon damage scales with the caster, but Magic Damage does not
     assert.equal(fieldObjectDamage(kind, previous), old);
     assert.ok(describeCard(kind, player).includes('Magic Damage ' + current));
   }
+});
+
+void test('Ice summon HP scales with Elemental only and hits do not spend Trigger', () => {
+  const initial = fight('iceBenny');
+  const player = { ...initial.player, borrowedStats: { elementalPercent: 50, magicPercent: 100 } };
+  for (const [kind, expected] of [['rimeFamiliar', 18], ['iceBenny', 24], ['iceGolem', 36]] as const) {
+    assert.equal(frostSummonMaxHp(kind, player), expected);
+    assert.ok(describeCard(kind, player).includes(expected + ' HP'));
+  }
+  const placed = playCard({ ...initial, player }, 0, openPlacementSlots(initial)[0]!);
+  const object = placed.fieldObjects![0]!;
+  assert.deepEqual([object.hp, object.maxHp, object.hitsRemaining], [24, 24, 3]);
+  const hit = hitFieldObject(placed, object.uid, { kind: 'enemy', type: 'melee' }, 7);
+  assert.deepEqual([hit.fieldObjects![0]!.hp, hit.fieldObjects![0]!.hitsRemaining], [17, 3]);
+  assert.equal(repairFieldSummon(hit, object.uid, 20).fieldObjects![0]!.hp, 24);
+  const ticked = tickFieldTriggers(hit);
+  assert.deepEqual([ticked.fieldObjects![0]!.hp, ticked.fieldObjects![0]!.hitsRemaining], [17, 2]);
+  assert.deepEqual(hitFieldObject(ticked, object.uid, { kind: 'enemy', type: 'melee' }, 17).fieldObjects, []);
+  assert.deepEqual(tickFieldTriggers(tickFieldTriggers(ticked)).fieldObjects, []);
+});
+
+void test('a golem taunts a melee enemy directly behind it, not another lane or a ranged enemy', () => {
+  const initial = fight('iceBenny');
+  const squire = { ...initial.heroes[0]!, row: 'back' as const, col: 1.5 };
+  const object = { uid: initial.nextUid, kind: 'iceBenny' as const, slot: 3, hp: 16, maxHp: 16, hitsRemaining: 3 };
+  const state = { ...initial, heroes: [squire], fieldObjects: [object] };
+  assert.equal(plannedHeroMove(squire, state.heroes, state.fieldObjects)?.fieldTargetUid, object.uid);
+  const attack = endTurnSteps(state).find(step => step.actorUid === squire.uid && step.move?.name === 'Attack Ice Benny');
+  assert.ok(attack);
+  assert.equal(attack.state.player.hp, initial.player.hp);
+  assert.ok((attack.state.fieldObjects?.[0]?.hp ?? 0) < 16);
+  assert.equal(plannedHeroMove({ ...squire, col: -.5 }, state.heroes, state.fieldObjects)?.fieldTargetUid, undefined);
+  const archer = { ...squire, heroId: 'archer' as const };
+  assert.equal(plannedHeroMove(archer, [archer], state.fieldObjects)?.fieldTargetUid, undefined);
 });

@@ -31,6 +31,7 @@
 .field-barrel { position:absolute; display:grid; left:0; bottom:0; translate:calc(-50% + var(--field-relief-x, 0px)) 10.4%; justify-items:center; width:var(--field-barrel-size); filter:drop-shadow(0 3px 3px #120d0b); animation:barrel-place 230ms ease-out both; }
 .field-barrel img { width:100%; user-select:none; }
 .field-barrel-intent { position:absolute; z-index:1; bottom:96%; left:50%; translate:-50% 0; pointer-events:auto; }
+.field-barrel-intent[data-split-durability] { display:flex; align-items:center; gap:3px; }
 .field-barrel-health { position:absolute; top:calc(89.6% + 4px); left:50%; translate:-50% 0; --enemy-hud-scale:1.25; }
 @keyframes barrel-place { from { transform:translateY(-10px) scale(.78); opacity:0; } }
 .barrel-blast { position:absolute; bottom:-8px; left:0; width:86px; height:74px; translate:-50% 0; pointer-events:none; }

@@ -364,6 +364,7 @@ function GolemDeath({ mini, summon }: { mini?: true | undefined; summon?: FieldE
 function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate, player }: { onDetonate?: (() => void) | undefined; player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
   const { name, onDeath } = FIELD_OBJECTS[object.kind];
   const triggerHits = summonTriggerCapacity(object);
+  const hasSeparateHp = object.hp !== undefined;
   const bomb = placedBombOf(object.kind);
   const isCryobomb = object.kind === 'cryobomb';
   const isWall = object.kind === 'iceWall';
@@ -379,7 +380,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const stats = FIELD_OBJECTS[object.kind];
   const summonExtra = 'allyHealPercent' in stats ? ' and heals allies for **' + stats.allyHealPercent + '% of max HP per attack**' : 'burn' in stats ? ' and applies **Burn ' + elementalStacks(stats.burn, 'burn', player) + '**' : '';
   const support = isBeacon ? FIELD_OBJECTS.iceBeacon.wrathAura : isWard ? fieldTriggeredGuard(object.kind, player) : 0;
-  const countdown = 'Loses **1 Trigger** per hit and at the end of your turn.';
+  const countdown = hasSeparateHp ? '**Taunt** melee enemies directly behind it. Lose **1 Trigger** at the end of your turn.' : 'Loses **1 Trigger** per hit and at the end of your turn.';
   const damage = fieldObjectDamage(object.kind, player);
   const frost = fieldFrostOnHit(object.kind, player);
   const description = isMatchbox ? 'At 0 Trigger, gain **4 Energy** (up to your cap) and draw **4 cards** at the start of your next turn.\n' + countdown
@@ -397,20 +398,22 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
     : onDeath ? 'Deals **' + damage + ' damage** to enemies on this unit’s line.\n' + countdown
     : 'Intercepts ranged attacks in its path. Melts at 0 without dealing damage.\n' + countdown;
   return <div className="field-barrel" data-field-unit={object.uid} data-field-object-kind={object.kind}>
-    <div className="field-barrel-intent">
+    <div className="field-barrel-intent" data-split-durability={hasSeparateHp || undefined}>
+      {hasSeparateHp && <Chip shape="plain" glyph="hourglass" text={String(object.hitsRemaining)} toneClass="text-ice" fill="#ace8ff"
+        info={{ title: 'Trigger', description: countdown }} />}
       <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall || isKilnWitness ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : isKilnWitness ? String(object.guard ?? 0) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isIce ? 'text-ice' : 'text-hp'} fill={isIce ? '#ace8ff' : '#f08080'}
         info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall || isKilnWitness ? 'Intercept' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />
     </div>
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}
-      aria-label={`${name}, ${object.hitsRemaining} of ${triggerHits} ${isMatchbox ? 'Trigger' : 'HP'}, allied unit`}>
+      aria-label={`${name}, ${hasSeparateHp ? object.hp + ' of ' + object.maxHp + ' HP, ' + object.hitsRemaining + ' Trigger' : object.hitsRemaining + ' of ' + triggerHits + (isMatchbox ? ' Trigger' : ' HP')}, allied unit`}>
       {isGolem && !summonArt ? <span className="field-golem-enter"><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
         : <img src={art} alt="" draggable={false} data-hero-visual-box="" />}
     </button>
     {onDetonate && <button type="button" className="field-detonate" onClick={onDetonate} aria-label={'Detonate ' + name} title={'Resolve ' + name + "'s final Trigger at its current tile, then remove it."}>Detonate</button>}
     <span className="field-barrel-health">
-      <EnemyHealthShield hp={object.hitsRemaining} maxHp={triggerHits} showMaximum label={name + ' health'} />
+      <EnemyHealthShield hp={object.hp ?? object.hitsRemaining} maxHp={object.maxHp ?? triggerHits} showMaximum label={name + ' health'} />
     </span>
   </div>;
 }

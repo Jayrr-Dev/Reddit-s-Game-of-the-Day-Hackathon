@@ -3,7 +3,7 @@ import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { placedBombOf } from './bombCards.ts';
-import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, fieldTriggeredGuard, eventSummonArt } from './fieldObjects.ts';
+import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, frostSummonMaxHp, fieldTriggeredGuard, eventSummonArt } from './fieldObjects.ts';
 // ===================================================================
 // DESCRIPTIONS
 // Turns game data into words and numbers for the screen. Card text and
@@ -1361,9 +1361,11 @@ export const describeCard = (
   const placement = placeEffectOf(cardDef);
   if (placement) {
     const item = FIELD_OBJECTS[placement.object];
+    const summonHp = frostSummonMaxHp(placement.object, attacker);
+    const hpLine = summonHp === undefined ? [] : [summonHp + ' HP'];
     const uses = cardDef.keywords.includes('exhaust') ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
-    if (placement.object === 'rimeFamiliar') return ['Summon Rime Familiar', 'Trigger ' + FIELD_OBJECTS.rimeFamiliar.triggerHits,
+    if (placement.object === 'rimeFamiliar') return ['Summon Rime Familiar', ...hpLine, 'Trigger ' + FIELD_OBJECTS.rimeFamiliar.triggerHits,
       (frostSummonUsesMagic(placement.object, attacker) ? 'Magic Damage ' : 'Damage ') + fieldObjectDamage(placement.object, attacker), 'Frost ' + fieldFrostOnHit(placement.object, attacker), ...uses];
     if (placement.object === 'kilnWitness') return ['Summon Kiln Witness', '24 HP', '8 Guard each turn', 'Lasting 3', ...uses];
     if (placement.object === 'shadeclutch') return ['Summon Shadeclutch', '18 HP', 'Guard 8 on summon', 'Disrupt 1 on its first attack', ...uses];
@@ -1392,7 +1394,7 @@ export const describeCard = (
     if ('allyHealPercent' in item) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`,
       'Damage ' + fieldObjectDamage(placement.object, attacker), '& Allies Heal ' + item.allyHealPercent + '%/hit', ...wait, ...uses];
     if (eventSummonArt(placement.object)) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`, support.join(' · '), ...wait, ...uses];
-    return [`${PLACE_INFO.label} ${placement.count}`, `${TRIGGER_INFO.label} ${item.triggerHits}`, ...support, ...wait, ...uses];
+    return [`${PLACE_INFO.label} ${placement.count}`, ...hpLine, `${TRIGGER_INFO.label} ${item.triggerHits}`, ...support, ...wait, ...uses];
   }
   const lines = describeCardRules(cardId, attacker, target, imbues, boardBurn);
   const aim = imbues.find(({ gift }) => gift.kind === 'keyword' && (gift.keyword === 'randomAim' || gift.keyword === 'allEnemyAim'));
