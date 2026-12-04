@@ -79,6 +79,7 @@
   -webkit-text-stroke: 4px #10131a;
 }
 [data-wait-spinning-up] [data-channel-count] { opacity: 0; transition: opacity .2s; }
+[data-channel-count] { transition: opacity .15s; }
 /* The spell's Damage with the Magic icon: plain black when first cast,
    then big and green once Channel boosts it. */
 [data-channel-bonus] .channel-damage-number { color: #111; paint-order: stroke fill; -webkit-text-stroke: 2px #000; }
@@ -95,7 +96,8 @@
 @media (hover: hover) {
   [data-wait-slot]:hover { z-index: 1; }
   [data-wait-slot]:hover .wait-seal-overlay { background-color: transparent; }
-  [data-wait-slot]:hover .wait-seal-overlay > :not(button):not([data-channel-bonus]) { opacity: .12; }
+  [data-wait-slot]:hover .wait-seal-overlay > :not(button):not(.channel-readout),
+  [data-wait-slot]:hover [data-channel-count] { opacity: .12; }
 }
 
 /* A dark Channel circle keeps a pale rim and a red ember glow so it reads on any card art. */

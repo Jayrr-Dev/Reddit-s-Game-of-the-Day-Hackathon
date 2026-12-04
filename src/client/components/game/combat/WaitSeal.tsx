@@ -68,14 +68,19 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
       {lasting || channel
         ? <MagicCircle complexity={circleComplexity} seed={WAIT_CIRCLE_SEED} color={circleColor} spinSpeed={circleSpin} className="channel-circle" />
         : <WaitHourglass turns={turns} />}
-      {channel && !lasting && <span data-channel-count="" className="absolute font-display font-black tabular-nums leading-none">{turns}</span>}
     </div>
-    {/* Outside the seal, so hovering fades the circle but keeps the Damage readable. */}
-    {channel && !lasting && channelFullDamage !== undefined && (
-      <span data-channel-bonus="" data-boosted="" aria-label={`Deals ${channelFullDamage} Damage when Channel finishes`} className="absolute top-[63%] inline-flex items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
-        <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />
-        <span className="channel-damage-number">{channelFullDamage}</span>
-      </span>
+    {/* CHANNEL READOUT: the turns left, with the Damage it deals when it fires directly under it.
+        Kept outside the seal, so hovering fades the circle but not the Damage. */}
+    {isChanneling && (
+      <div className="channel-readout pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1">
+        <span data-channel-count="" className="font-display font-black tabular-nums leading-none">{turns}</span>
+        {channelFullDamage !== undefined && (
+          <span data-channel-bonus="" data-boosted="" aria-label={`Deals ${channelFullDamage} Damage when Channel finishes`} className="inline-flex items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
+            <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />
+            <span className="channel-damage-number">{channelFullDamage}</span>
+          </span>
+        )}
+      </div>
     )}
     {lasting && (
       <span aria-hidden="true" data-card-energy="" data-wait-countdown={turns} data-lasting-countdown=""

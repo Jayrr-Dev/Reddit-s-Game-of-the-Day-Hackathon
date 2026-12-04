@@ -9,6 +9,7 @@ import { BLACK_NOTE_SEAL_MS, isBlackNoteCard, waitMotion } from '../../../lib/wa
 import { CardView } from '../CardView';
 import { LIFT_SCALE } from './DraggedCard';
 import { WaitSeal } from './WaitSeal';
+import { channeledDamageOf } from '../../../lib/channelDamage';
 import { BlackNoteSeal, blackNoteSealPoint } from './BlackNoteSeal';
 
 export type WaitFlight = {
@@ -104,7 +105,7 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
       className="pointer-events-none invisible fixed z-[55]"
       style={{ '--wait-spin-ms': spin + 'ms' } as CSSProperties} inert>
       <CardView cardId={spell.cardId} imbues={spell.imbues} attacker={combat.player} size="fan" hideEnergy />
-      <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} channelBonusPercent={channelPercentOf(spell, combat.turn)} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
+      <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} channelBonusPercent={channelPercentOf(spell, combat.turn)} channelFullDamage={channeledDamageOf(spell.cardId, channelPercentOf(spell, spell.resolvesOnTurn))} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
     </div>
   </>);
 };
