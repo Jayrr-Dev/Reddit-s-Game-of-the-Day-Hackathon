@@ -281,5 +281,17 @@
 
 .field-trap-marker[data-trap-aim] button { pointer-events:auto; filter:drop-shadow(0 0 5px var(--trap-light)); }
 
-.field-intercept { color:#bceaff; border-color:#6f9fb1; white-space:nowrap; }
-.field-intercept-active { position:absolute; z-index:2; top:103%; left:50%; translate:-50% 0; color:#bceaff; text-shadow:0 1px 3px #00111b; white-space:nowrap; font-size:.65rem; pointer-events:none; }
+.field-golem-trigger {
+  position:absolute; z-index:2; top:49%; left:calc(100% + 3px); translate:0 -50%; pointer-events:auto;
+  display:grid; place-items:center; padding:3px 5px;
+  border:1px solid #a6c5d5; border-radius:4px; background:#10232ded; box-shadow:0 1px 3px #000c;
+}
+.field-barrel-intent .battlefield-intent[aria-disabled="true"] { cursor:default; }
+.field-intercept-bubble { position:absolute; z-index:0; left:50%; top:29%; width:148%; height:148%; translate:-50% -50%;
+  border:2px solid #fffe; border-radius:50%; box-shadow:inset 0 0 14px #fff9,0 0 11px #fffa;
+  background:radial-gradient(ellipse at 50% 55%,transparent 47%,#fff2 75%,#fff7 100%);
+  pointer-events:none; animation:field-intercept-arrive 220ms ease-out both;
+}
+.field-barrel:not([data-field-object-kind='iceGolem']) .field-intercept-bubble { top:50%; width:113%; height:113%; }
+@keyframes field-intercept-arrive { from { opacity:0; scale:.9; } }
+@media (prefers-reduced-motion:reduce) { .field-intercept-bubble { animation:none; } }

@@ -14,7 +14,7 @@ import { HERO_ROW_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { Combatant, HeroRow } from '../../../../shared/game/types';
 import { useEffect, useId, useRef, useState } from 'react';
 import { elementalStacks } from '../../../../shared/game/combatant';
-import { FIELD_OBJECTS, FIELD_SLOTS, canActivateGolemIntercept, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, fieldSlotOf, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
+import { FIELD_OBJECTS, FIELD_SLOTS, canActivateGolemIntercept, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldFrostOnHit, fieldSummonHasIntercept, frostSummonUsesMagic, fieldSlotOf, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
 import iceBeaconImage from '../../../assets/table/ice-beacon.svg';
 import iceWardImage from '../../../assets/table/ice-ward.svg';
 import iceWallImage from '../../../assets/table/ice-wall.svg';
@@ -365,6 +365,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const { name, onDeath } = FIELD_OBJECTS[object.kind];
   const triggerHits = summonTriggerCapacity(object);
   const hasSeparateHp = object.hp !== undefined;
+  const hasIntercept = fieldSummonHasIntercept(object);
   const bomb = placedBombOf(object.kind);
   const isCryobomb = object.kind === 'cryobomb';
   const isWall = object.kind === 'iceWall';
@@ -398,12 +399,14 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
     : onDeath ? 'Deals **' + damage + ' damage** to enemies on this unit’s line.\n' + countdown
     : 'Intercepts ranged attacks in its path. Melts at 0 without dealing damage.\n' + countdown;
   return <div className="field-barrel" data-field-unit={object.uid} data-field-object-kind={object.kind}>
-    <div className="field-barrel-intent" data-split-durability={hasSeparateHp || undefined}>
-      {hasSeparateHp && <Chip shape="plain" glyph="hourglass" text={String(object.hitsRemaining)} toneClass="text-ice" fill="#ace8ff"
-        info={{ title: 'Trigger', description: countdown }} />}
+    <div className="field-barrel-intent" data-split-durability={hasSeparateHp || hasIntercept || undefined}>
       <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall || isKilnWitness ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : isKilnWitness ? String(object.guard ?? 0) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isIce ? 'text-ice' : 'text-hp'} fill={isIce ? '#ace8ff' : '#f08080'}
-        info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall || isKilnWitness ? 'Intercept' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />
+        info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isKilnWitness ? 'Guard' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />
+      {hasIntercept && <Chip shape="plain" glyph="shield" text={object.interceptSpent ? '0' : '1'}
+        toneClass="text-white" fill="#fff" skill={{ activate: onIntercept }}
+        icon={<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.5 21 6v5.2c0 5.3-3.7 8.6-9 10.3-5.3-1.7-9-5-9-10.3V6z" /></svg>}
+        info={{ title: object.interceptActive ? 'Intercept active' : 'Intercept', description: 'Redirects Magic and Range hits to this summon until your next turn. One use per summon.' }} />}
     </div>
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}
@@ -411,8 +414,9 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
       {isGolem && !summonArt ? <span className="field-golem-enter"><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
         : <img src={art} alt="" draggable={false} data-hero-visual-box="" />}
     </button>
-    {onIntercept && <button type="button" className="field-detonate field-intercept" onClick={onIntercept} title="Redirect Magic and Range hits to this golem until your next turn. Once per summon.">Intercept</button>}
-    {object.interceptActive && <span className="field-intercept-active">Intercept active</span>}
+    {object.interceptActive && <span className="field-intercept-bubble" aria-hidden="true" />}
+    {hasSeparateHp && <span className="field-golem-trigger"><Chip shape="plain" glyph="hourglass" text={String(object.hitsRemaining)} toneClass="text-ice" fill="#ace8ff"
+        info={{ title: 'Trigger', description: countdown }} /></span>}
     {onDetonate && <button type="button" className="field-detonate" onClick={onDetonate} aria-label={'Detonate ' + name} title={'Resolve ' + name + "'s final Trigger at its current tile, then remove it."}>Detonate</button>}
     <span className="field-barrel-health">
       <EnemyHealthShield hp={object.hp ?? object.hitsRemaining} maxHp={object.maxHp ?? triggerHits} showMaximum label={name + ' health'} />

@@ -147,3 +147,22 @@ void test('an active Ice Golem can intercept on its last Trigger and then expire
   assert.equal(finished.player.hp, 100);
   assert.deepEqual(finished.fieldObjects, []);
 });
+
+void test('each HP summon has one Intercept charge and loses HP instead of the player', () => {
+  const combat = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: ['archmage'], might: 1, seed: 1 });
+  const uid = combat.nextUid;
+  for (const kind of ['iceBenny', 'rimeFamiliar', 'kilnWitness', 'sedgeSaint', 'shadeclutch'] as const) {
+    const frost = kind === 'iceBenny' || kind === 'rimeFamiliar';
+    const object = { uid, slot: 1, kind, hitsRemaining: frost ? 3 : 60,
+      ...(frost ? { hp: 60, maxHp: 60 } : {}),
+      ...(kind === 'kilnWitness' ? { expiresAtTurn: combat.turn + 3 } : {}) };
+    const armed = activateGolemIntercept({ ...combat, fieldObjects: [object] }, uid);
+    assert.equal(activeGolemInterceptor(armed)?.uid, uid, kind);
+    const finished = endTurnSteps(armed).at(-1)!.state;
+    assert.equal(finished.player.hp, 100, kind);
+    assert.ok(finished.fieldHits?.some(hit => hit.uid === uid && hit.impact?.kind === 'enemy'), kind);
+    assert.equal(activateGolemIntercept(finished, uid), finished, kind);
+  }
+  const wall = { ...combat, fieldObjects: [{ uid, slot: 1, kind: 'iceWall' as const, hitsRemaining: 3 }] };
+  assert.equal(activateGolemIntercept(wall, uid), wall);
+});

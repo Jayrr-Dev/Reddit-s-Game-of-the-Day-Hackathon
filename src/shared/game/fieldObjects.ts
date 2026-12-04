@@ -343,9 +343,18 @@ export function tauntingFrostSummon(unit: HeroUnit, objects: readonly FieldObjec
   });
 }
 
-/** Once per Ice Golem, guard the villain until their next turn. */
+/** Summons with their own HP have one Intercept charge. */
+export function fieldSummonHasIntercept(object: FieldObject): boolean {
+  return (object.hp !== undefined && isFrostSummon(object.kind)) || isHpSummon(object.kind);
+}
+
+function interceptHealth(object: FieldObject): number {
+  return object.hp ?? object.hitsRemaining;
+}
+
+/** Spend the summon's own charge to guard the villain until their next turn. */
 export function canActivateGolemIntercept(object: FieldObject): boolean {
-  return object.kind === 'iceGolem' && (object.hp ?? 0) > 0 && object.hitsRemaining > 0 && !object.interceptSpent;
+  return fieldSummonHasIntercept(object) && interceptHealth(object) > 0 && object.hitsRemaining > 0 && !object.interceptSpent;
 }
 
 export function activateGolemIntercept(state: CombatState, uid: number): CombatState {
@@ -356,7 +365,7 @@ export function activateGolemIntercept(state: CombatState, uid: number): CombatS
 }
 
 export function activeGolemInterceptor(state: Pick<CombatState, 'fieldObjects'>): FieldObject | undefined {
-  return state.fieldObjects?.find(object => object.kind === 'iceGolem' && object.interceptActive && (object.hp ?? 0) > 0);
+  return state.fieldObjects?.find(object => fieldSummonHasIntercept(object) && object.interceptActive && interceptHealth(object) > 0);
 }
 
 /** Find the nearest section in the shooter's column on the way to the player. */
