@@ -294,8 +294,8 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       </div>
       <div className="trait-spiral-chart" data-two-paths={twoPaths ? trait : undefined} data-endurance={trait === 'endurance' && !legacy || undefined}>
         {twoPaths && <div className="trait-path-labels">
-          <span>{(character.balancedTraitBoard && trait !== 'vigor' && trait !== 'endurance' ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait])[0]}</span>
-          <span>{(character.balancedTraitBoard && trait !== 'vigor' && trait !== 'endurance' ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait])[1]}</span>
+          <span>{(character.balancedTraitBoard ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait])[0]}</span>
+          <span>{(character.balancedTraitBoard ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait])[1]}</span>
         </div>}
         {trait === 'endurance' && !legacy && <div className="trait-endurance-labels"><span>Guard</span><span>Energy</span><span>Healing</span></div>}
         <svg aria-hidden="true" viewBox="0 0 360 360">
