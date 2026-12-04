@@ -1,4 +1,4 @@
-import { gainedRunCollectible } from '../lib/acquisition';
+import { acquisitionCueOf, type AcquisitionCue } from '../lib/acquisition';
 import { useAcquisitionCue } from './useAcquisitionCue';
 import { CLASS_SPOILS_CONQUEST_VERSION, COLOSSUS_CURIO_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { useCallback, useEffect, useReducer } from 'react';
@@ -29,7 +29,7 @@ const browserStore = (accountId?: string) => {
 
 type RunEvent =
   { type: 'act'; action: RunAction } | { type: 'restart'; state: LoggedRun } | { type: 'resumeView'; state: LoggedRun };
-type AudibleRun = LoggedRun & { acquisitionCue?: object };
+type AudibleRun = LoggedRun & { acquisitionCue?: AcquisitionCue | undefined };
 const loggedRunReducer = (state: AudibleRun, event: RunEvent): AudibleRun => {
   if (event.type === 'restart') return event.state;
   if (event.type === 'resumeView') {
@@ -43,7 +43,7 @@ const loggedRunReducer = (state: AudibleRun, event: RunEvent): AudibleRun => {
   return run === state.run
     ? state
     : { ...state, run, actions: [...state.actions, event.action],
-      ...(gainedRunCollectible(state.run, run, event.action) && { acquisitionCue: {} }) };
+      acquisitionCue: acquisitionCueOf(state.run, run, event.action) ?? state.acquisitionCue };
 };
 
 export const useRun = (dailyKey: string, accountId?: string, localMaps = false) => {

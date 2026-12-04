@@ -19,14 +19,30 @@ function gainedCopy<T>(before: readonly T[], after: readonly T[]) {
   });
 }
 
+/** What a gain sounds like: cards are stashed into the deck, everything else is a prize. */
+export type AcquisitionKind = 'card' | 'collectible';
+export type AcquisitionCue = { kind: AcquisitionKind };
+
 /** Detect acquisitions in an accepted action, not offers, restores, or duplicate clicks. */
 export function gainedRunCollectible(before: RunState, after: RunState, action: RunAction): boolean {
-  if (before === after || action.type === 'starterDeck' || action.type === 'acceptDailyPandora') return false;
+  return runAcquisition(before, after, action) !== undefined;
+}
+
+/** A fresh cue for this action's gain, or nothing when nothing was gained. */
+export function acquisitionCueOf(before: RunState, after: RunState, action: RunAction): AcquisitionCue | undefined {
+  const kind = runAcquisition(before, after, action);
+  return kind && { kind };
+}
+
+/** Classify the gain; non-card collectibles win when both happen at once. */
+function runAcquisition(before: RunState, after: RunState, action: RunAction): AcquisitionKind | undefined {
+  if (before === after || action.type === 'starterDeck' || action.type === 'acceptDailyPandora') return undefined;
   if (grew(before.capacityQuestClaims, after.capacityQuestClaims) ||
       grew(before.worldShopPurchases, after.worldShopPurchases) ||
-      (!before.foundHexBox && !!after.foundHexBox)) return true;
+      (!before.foundHexBox && !!after.foundHexBox)) return 'collectible';
   if (before.character.inventory !== after.character.inventory &&
-      gainedCopy(before.character.inventory.map(item => item.id), after.character.inventory.map(item => item.id))) return true;
-  return (before.deck !== after.deck || before.restStash !== after.restStash) &&
+      gainedCopy(before.character.inventory.map(item => item.id), after.character.inventory.map(item => item.id))) return 'collectible';
+  const gainedCard = (before.deck !== after.deck || before.restStash !== after.restStash) &&
     gainedCopy(ownedCards(before), ownedCards(after));
+  return gainedCard ? 'card' : undefined;
 }

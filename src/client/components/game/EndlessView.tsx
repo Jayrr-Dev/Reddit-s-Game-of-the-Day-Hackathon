@@ -1,5 +1,5 @@
 import { useAcquisitionCue } from '../../hooks/useAcquisitionCue';
-import { gainedRunCollectible } from '../../lib/acquisition';
+import { acquisitionCueOf, type AcquisitionCue } from '../../lib/acquisition';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
@@ -30,7 +30,7 @@ import { ProfileView } from './ProfileView';
 import { PANDORA_BOX_NAME } from '../../../shared/game/ringShop';
 import { MysteryChest, MysteryReveal } from './menu/MysteryReveal';
 
-type Session = { acquisitionCue?: object; day: string; run: RunState; actions: RunAction[]; best: number; started: boolean; draft: EndlessDraft | null;
+type Session = { acquisitionCue?: AcquisitionCue | undefined; day: string; run: RunState; actions: RunAction[]; best: number; started: boolean; draft: EndlessDraft | null;
   lastDraftNumber?: number; profile?: EndlessProfile; battleVersion?: EndlessBattleVersion; rewardRunId?: string; rewardXpCap?: number; draftMoves?: EndlessDraftMove[] };
 type Event = EndlessDraftMove | { type: 'act'; action: RunAction } | { type: 'newDraft'; cardChoiceBonus?: 1; start?: EndlessRewardStart } |
   { type: 'begin'; profile: EndlessProfile } | { type: 'discardDraft' };
@@ -85,7 +85,7 @@ function update(session: Session, event: Event): Session {
     if (!draft || started) return session;
     const next = endlessDraftMove(session.day, draft, event);
     return next === draft ? session : { ...session, draft: next,
-      ...(event.type === 'pick' && next.cards.length > draft.cards.length && { acquisitionCue: {} }),
+      ...(event.type === 'pick' && next.cards.length > draft.cards.length && { acquisitionCue: { kind: 'card' as const } }),
       ...(session.rewardRunId && { draftMoves: [...(session.draftMoves ?? []), event] }) };
   }
   if (event.type === 'begin') {
@@ -99,7 +99,7 @@ function update(session: Session, event: Event): Session {
   const run = reduceEndless(session.run, event.action);
   if (run === session.run) return session;
   return { ...session, run, actions: [...session.actions, event.action],
-    ...(gainedRunCollectible(session.run, run, event.action) && { acquisitionCue: {} }),
+    acquisitionCue: acquisitionCueOf(session.run, run, event.action) ?? session.acquisitionCue,
     best: Math.max(session.best, endlessClearedWaves(run)) };
 }
 
