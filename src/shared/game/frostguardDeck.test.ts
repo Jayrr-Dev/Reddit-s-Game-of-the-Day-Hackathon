@@ -170,10 +170,10 @@ void test('each HP summon has one Intercept charge and loses HP instead of the p
   assert.equal(activateGolemIntercept(wall, uid), wall);
 });
 
-void test('Intercept is a seeded cast before bow shots and replaces that summon attack', () => {
-  let cast = 0;
-  let skipped = 0;
-  for (const heroId of ['archer', 'archmage'] as const) {
+void test('Intercept previews and casts for bows, angel shots, and Magic, before the enemy acts', () => {
+  for (const heroId of ['archer', 'angelArcher', 'archmage'] as const) {
+    let cast = 0;
+    let skipped = 0;
     for (let seed = 1; seed <= 24; seed++) {
       const combat = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: [heroId], might: 1, seed });
       const hero = combat.heroes[0]!;
@@ -184,7 +184,6 @@ void test('Intercept is a seeded cast before bow shots and replaces that summon 
       assert.equal(plannedInterceptUid(state), steps[castIndex]?.fieldCastUid);
       assert.equal(plannedInterceptUid({ ...state, waveArrival: true }), undefined);
       assert.equal(plannedInterceptUid({ ...state, fieldObjects: [{ ...object, interceptSpent: true }] }), undefined);
-      if (heroId === 'archmage') { assert.equal(castIndex, -1); continue; }
       if (castIndex < 0) { skipped++; continue; }
       cast++;
       const beat = steps[castIndex]!;
@@ -192,11 +191,13 @@ void test('Intercept is a seeded cast before bow shots and replaces that summon 
       assert.equal(beat.move?.name, 'Intercept');
       assert.equal(activeGolemInterceptor(beat.state)?.uid, object.uid);
       assert.ok(steps.findIndex(step => step.actorUid === hero.uid) > castIndex);
+      assert.ok(steps.some(step => step.state.fieldHits?.some(hit => hit.uid === object.uid &&
+        hit.impact?.kind === 'enemy' && hit.impact.intercepted)), heroId);
       assert.ok(!steps.some(step => step.fieldAction === 'attack'));
       assert.equal(endTurnSteps(state).findIndex(step => step.fieldAction === 'intercept'), castIndex);
     }
+    assert.ok(cast > 0 && skipped > 0, heroId);
   }
-  assert.ok(cast > 0 && skipped > 0);
 });
 
 void test('Intercept does not cast or redirect Ranged or Magic from another lane', () => {

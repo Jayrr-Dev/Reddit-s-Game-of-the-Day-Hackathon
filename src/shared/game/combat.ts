@@ -4388,15 +4388,14 @@ const prepareSummonTurn = (state: CombatState) => {
   const moved = canAct ? advanceFieldGolems(closed) : closed;
   const candidates = canAct && !state.waveArrival && !moved.player.legacyIceSummonDurability && !activeGolemInterceptor(moved)
     ? moved.fieldObjects?.filter(canActivateGolemIntercept) : undefined;
-  const bowThreats = candidates?.length ? moved.heroes.filter(hero => {
+  const interceptThreats = candidates?.length ? moved.heroes.filter(hero => {
     if (hero.inReserve || isDefeated(hero)) return false;
-    const weapon = getHero(hero.heroId).weapon;
-    if (weapon !== 'bow' && weapon !== 'longbow') return false;
     const planned = plannedHeroMove(hero, moved.heroes, moved.fieldObjects);
-    return planned?.fieldTargetUid === undefined && !interceptingFieldObject(moved, hero) &&
-      !!planned?.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'range');
+    return planned?.fieldTargetUid === undefined && !!planned?.move.effects.some(effect =>
+      effect.kind === 'attack' && (effect.type === 'magic' ||
+        (effect.type === 'range' && !interceptingFieldObject(moved, hero))));
   }) : [];
-  const readyInterceptor = candidates?.find(object => bowThreats.some(hero => fieldObjectInShotPath(object, hero)));
+  const readyInterceptor = candidates?.find(object => interceptThreats.some(hero => fieldObjectInShotPath(object, hero)));
   // A separate seeded roll avoids changing subsequent shot and damage rolls.
   const caster = readyInterceptor &&
     nextFloat(hashSeed(`${moved.rng}:${moved.turn}:${readyInterceptor.uid}:intercept`))[0] < 0.5
