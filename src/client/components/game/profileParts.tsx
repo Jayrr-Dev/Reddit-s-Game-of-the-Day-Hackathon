@@ -11,6 +11,7 @@ import { itemQuantity, type ItemBag } from '../../../shared/game/items';
 import type { RunStats } from '../../../shared/game/run';
 import type { SheetVitals } from './CharacterSheet';
 import './profileStats.css';
+import { QUEST_GIVERS } from '../../content/questGivers';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { stackDeck } from '../../../shared/game/deckBuilder';
 import { CardView } from './CardView';
@@ -105,8 +106,14 @@ export function ProfileQuestlines({ quests, items, runQuests = [] }: {
     <header><h3>Active Questlines</h3></header>
     {rows.length === 0 ? <p>No active questlines.</p> : <dl>{rows.map(quest => {
       const count = Math.max(0, Math.min(quest.current, quest.target));
-      return <div key={quest.id}>
-        <dt className="profile-quest-objective"><strong>{quest.title}</strong><small>{quest.objective}</small></dt>
+      const giver = quest.giver && QUEST_GIVERS[quest.giver];
+      return <div key={quest.id} data-quest-giver={quest.giver}>
+        {giver && <span className="profile-quest-giver" aria-hidden="true">
+          {giver.art && <img src={giver.art} alt="" style={{ objectPosition: giver.focus, transformOrigin: giver.focus, transform: `scale(${giver.zoom})` }} />}
+        </span>}
+        <dt className="profile-quest-objective"><strong>{quest.title}</strong>
+          {giver && <span className="profile-quest-giver-name">From {giver.name}</span>}
+          <small>{quest.objective}</small></dt>
         <dd>{count} / {quest.target}{count >= quest.target && <small>Ready to turn in</small>}</dd>
       </div>;
     })}</dl>}
