@@ -144,6 +144,8 @@ import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSetti
 // BOLT SHOOTERS: ballistas and crossbows fire bolts, which share Sam's bolt release
 // (the ballista pitched down for its heavier string).
 const BOLT_SHOOTERS: ReadonlySet<string> = new Set(['ballista', 'townCrossbowman', 'dwarfCrossbow']);
+/** Pitch for enemy Guard and magic blocks, a deeper ring than the player's. */
+const ENEMY_BLOCK_PITCH = .8;
 
 export type CombatViewProps = {
   artifacts?: readonly import('../../../shared/game/hellArtifacts').RunArtifactId[] | undefined;
@@ -934,7 +936,8 @@ export const CombatView = ({
     if (viewRef.current?.closest('[inert]')) return;
     const seen = burstSoundSeen.current;
     // A blocked spell, element or curse rings with the magic block; physical hits use the shield impact.
-    const playBlock = (partial: boolean, isCritical?: boolean, magical = false) => {
+    // Enemy blocks ring lower so you can tell their shields from yours.
+    const playBlock = (partial: boolean, isCritical?: boolean, magical = false, enemy = false) => {
       const block = blockSound.current;
       const variants = [
         { rate: 1, delay: 0 },
@@ -947,7 +950,7 @@ export const CombatView = ({
       const when = Math.max(block.nextAt, now + (now - block.lastHitAt < 400 ? variant.delay : 0));
       block.lastHitAt = now;
       block.nextAt = when + 100; // Separate simultaneous blocks and clear the same-cue cooldown.
-      const cue = () => playSound(magical ? 'magicBlock' : 'guard', variant.rate, impactGain(partial ? .53 : .88, isCritical));
+      const cue = () => playSound(magical ? 'magicBlock' : 'guard', variant.rate * (enemy ? ENEMY_BLOCK_PITCH : 1), impactGain(partial ? .53 : .88, isCritical));
       if (when <= now) cue();
       else {
         const pending = incomingAttackTimers.current;
@@ -964,7 +967,7 @@ export const CombatView = ({
     for (const pop of pops) {
       if (pop.id <= seen.heroes) continue;
       seen.heroes = pop.id;
-      if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical, isMagicalHit(pop));
+      if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical, isMagicalHit(pop), true);
       if (isArmorBlock(pop)) playArmorCling();
       if (pop.fireStyle === 'meteor') continue;
       if (pop.fireStyle === 'burst' && (pop.kind === 'burn' || pop.tick === 'burn')) burnOnlyLanding = true;
