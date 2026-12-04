@@ -212,6 +212,14 @@ export type CostCurveConfig = {
     distanceDodgeShare: number;
     /** Random hands drawn to average a deckset's damage per turn. */
     handSamples: number;
+    /**
+     * Share of Range shots aimed at each hero row. Range deals less to the
+     * Frontline and Backline (rangeRowDamageFactor), so this sets the
+     * average cut. Shares add up to 1.
+     */
+    rangeTargetRows: { front: number; back: number; horizon: number };
+    /** Share of Range and Magic shots aimed at an Aloft hero (only these miss; Accuracy wins them back). */
+    aloftShare: number;
   };
 };
 
@@ -321,7 +329,16 @@ export const COST_CURVE_CONFIG: CostCurveConfig = {
     revive: 30,
     soarShare: 0.5,
   },
-  player: { incomingPerTurn: 50, maxBlockedShare: 0.8, distanceDodgeShare: 0.2, handSamples: 400 },
+  player: {
+    incomingPerTurn: 50,
+    maxBlockedShare: 0.8,
+    distanceDodgeShare: 0.2,
+    handSamples: 400,
+    // A guess: archers spread shots evenly over the three rows.
+    rangeTargetRows: { front: 1 / 3, back: 1 / 3, horizon: 1 / 3 },
+    // A guess: about one shot in ten is at a flyer.
+    aloftShare: 0.1,
+  },
 };
 
 // --- OVERRIDES ---
