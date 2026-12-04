@@ -5,8 +5,8 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | Act | Region | Status |
 | --- | --- | --- |
 | 1 | Gilded Lowlands | Existing pass double-checked; unchanged |
-| 2 | Glacier March | HP, damage and skill pass in this PR; manual playtest pending |
-| 3 | Veiled Wilds | Not started |
+| 2 | Glacier March | HP, damage and skill pass in PR #32; manual playtest pending |
+| 3 | Veiled Wilds | HP, damage and skill pass in this PR; manual playtest pending |
 | 4 | Threefold Reach | Not started |
 | 5 | Dominion Escarpment | Not started |
 | 6 | Astral Highlands | Not started |
@@ -29,6 +29,15 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 - [x] Preserve the old catalog/skills and boss wave might for version 65 and older. Only new version 66 Story runs use the Glacier pass. No changes to the Daily or Endless rules, map layouts, or wave rosters.
 - [x] Add regression tests through Story combat and the map encounter generator. The score is an estimate, not a replacement for a run.
 - [ ] Play a fresh Story run with at least two starter classes. Verify the terrain routes, Whaler reload, Mammoth charge, boss telegraphs, boss-prep rest, and the optional Sloth fight in game.
+
+## Act 3: Veiled Wilds
+
+- [x] Audited both city routes, the capital, native patrols and the Heart of the Marsh trial. Targets: Grunt 46, Elite 131, Officer 195, City Hero 316, Region Boss 632. Envy uses the optional Region Boss band.
+- [x] Set base HP: Ent Sapling 82, Grove Warden 77, Elf Bladedancer 48, Elf Archer 32, Druid 50, Thorn Caller 109, Ivory Werewolf 145, Wolf Centaur 145.
+- [x] Updated the kits around Poison, Pin, and pack support. Roots Pin 2, the wolf pressures with Poison and larger hits, the centaur protects/heals the pack, and Lisan poisons instead of applying Bleed. Azula and Raziel retain their Hex/divine identities.
+- [x] Boss starting HP: Lisan 174, Azula 230, Raziel 382, Envy 361. Lisan's summoned saplings use the forest kit at 45 HP, not the full road-unit stats.
+- [x] New Story rules are version 67. Previous versions and Glacier's tuned numbers are preserved, and the Dev Training readouts match the new Act 3 kit. No changes to route layout, loot, or Daily/Endless rules.
+- [ ] Play both city routes and the optional Envy trial. Check that Poison pressure leaves time to respond, and that Lisan's saplings don't obscure her attack tells.
 
 ## For the next region
 

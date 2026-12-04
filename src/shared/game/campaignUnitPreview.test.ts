@@ -4,7 +4,7 @@ import { powerLevelOf } from '../balance/unitPower.ts';
 import { heroAttackOf } from './combat.ts';
 import { campaignPreviewsOf } from './campaignUnitPreview.ts';
 import { ARCHANGEL_BOSSES, GRANDANGEL_BOSSES } from './conquestAreas.ts';
-import { GLACIER_MARCH_BOSS_MIGHT, GLACIER_MARCH_REGION } from './glacierMarchBalance.ts';
+import { tunedBossMight, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { describeHeroMoveList } from './describe.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { regionBalanceOf } from './regionBalance.ts';
@@ -22,7 +22,7 @@ void test('capital bosses use their exact campaign might; the solo fight matches
   for (const [region, id] of [...GRANDANGEL_BOSSES, ...ARCHANGEL_BOSSES].entries()) {
     const preview = campaignPreviewsOf(id)[0]!;
     assert.equal(preview.region, region);
-    assert.equal(preview.might, region === GLACIER_MARCH_REGION ? GLACIER_MARCH_BOSS_MIGHT[id] : regionBalanceOf(region).bossMight);
+    assert.equal(preview.might, tunedBossMight(tunedRegionFor(region), id) ?? regionBalanceOf(region).bossMight);
     const fight = createSandboxWith(32, [id], true, undefined, undefined, undefined, undefined, undefined, preview.might);
     assert.equal(fight.campaignRules, true);
     const hp = describeUnitStats(id, preview.might).find(stat => stat.label === 'HP');

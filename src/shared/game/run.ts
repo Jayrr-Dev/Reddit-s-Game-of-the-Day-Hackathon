@@ -22,7 +22,7 @@ import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
 import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
-import { GLACIER_MARCH_BALANCE_VERSION, GLACIER_MARCH_REGION } from './glacierMarchBalance.ts';
+import { tunedRegionFor } from './regionalEncounterBalance.ts';
 import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
@@ -479,12 +479,15 @@ const advanceToNextStop = (state: RunState): RunState => {
 
 /** Starts a location's next battle or a fresh wave after a reset. */
 /** Endless and older saved runs keep their existing move tables. */
-const campaignMoveRegion = (state: RunState, battle?: AreaBattle) => ({
-  ...((state.conquestVersion ?? 0) >= GLACIER_MARCH_BALANCE_VERSION && battle !== undefined &&
-    battle.finish !== 'endless-boss' && regionIndexOf(state.stop) === GLACIER_MARCH_REGION && { glacierMarchBalance: true as const }),
-  ...((state.conquestVersion ?? 0) >= REGIONAL_MOVES_CONQUEST_VERSION && battle?.finish !== 'endless-boss' && { regionalMoveRegion: regionIndexOf(state.stop) }),
-  ...(((state.conquestVersion ?? 0) >= WORLD_CAPACITY_CONQUEST_VERSION || state.currentMountedTactics) && { mountedTactics: true as const }),
-});
+const campaignMoveRegion = (state: RunState, battle?: AreaBattle) => {
+  const tuning = battle && battle.finish !== 'endless-boss'
+    ? tunedRegionFor(regionIndexOf(state.stop), state.conquestVersion ?? 0) : undefined;
+  return {
+    ...(tuning !== undefined && { tunedRegion: tuning }),
+    ...((state.conquestVersion ?? 0) >= REGIONAL_MOVES_CONQUEST_VERSION && battle?.finish !== 'endless-boss' && { regionalMoveRegion: regionIndexOf(state.stop) }),
+    ...(((state.conquestVersion ?? 0) >= WORLD_CAPACITY_CONQUEST_VERSION || state.currentMountedTactics) && { mountedTactics: true as const }),
+  };
+};
 
 /** Selected gift, not whichever offers appeared on the opening screen. */
 function acceptedLegendaryGiftDraw(state: RunState) {
@@ -970,7 +973,7 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
     assignRangedHome({ ...(combat.player.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might,
     false, (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
-    (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION, regionMoves.glacierMarchBalance), ...regionMoves }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
+    (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION, regionMoves.tunedRegion), ...regionMoves }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
   const { waveRefillPending, ...progress } = area;
   const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;
   const arriving = { ...combat, player, heroes: area.site.kind === 'secret' ? heroes.map(markSecretRetreat) : heroes, fallen: [], waveArrival: true, nextUid: combat.nextUid + heroes.length };

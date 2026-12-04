@@ -1,6 +1,6 @@
 type CervielSupportId = 'grandangelCerviel' | 'cervielBow';
 import { regionalMovesOf } from './regionalHeroMoves.ts';
-import { glacierMarchMoves } from './glacierMarchBalance.ts';
+import { tunedMoves } from './regionalEncounterBalance.ts';
 import { usesSniperTactics, withSniperShots } from './sniperTactics.ts';
 import { getCatalogHero, heroWeaponOf, rangedProjectileOf, type HeroId } from './heroes.ts';
 import type { HeroDef, HeroEffect, HeroMove, HeroUnit } from './types.ts';
@@ -20,7 +20,7 @@ export function movesForHeroPhase(unit: HeroUnit, definition: HeroDef) {
   if (unit.heroId === 'dwarfCannon' && unit.legacyFormation) return LEGACY_DWARF_CANNON_MOVES;
   if (unit.phase === 2 && definition.secondPhase) return definition.secondPhase.moves;
   const moves = regionalMovesOf(unit.heroId, definition, unit.regionalMoveRegion, unit.mountedTactics === true);
-  const kit = unit.glacierMarchBalance ? glacierMarchMoves(unit.heroId, moves) : moves;
+  const kit = tunedMoves(unit.tunedRegion, unit.heroId, moves);
   return usesSniperTactics(unit, definition) ? withSniperShots(kit) : kit;
 }
 
