@@ -98,7 +98,7 @@ import {
   XP_PER_VICTORY,
 } from './rules.ts';
 import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts';
-import { TRAPS_ENABLED, TRAP_CARD_IDS } from './trapAvailability.ts';
+import { DISABLED_CARD_IDS } from './cardAvailability.ts';
 import { deckWithout, runUsesSpent } from './uses.ts';
 import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
@@ -377,13 +377,13 @@ export function rewardRerollsLeft(phase: Extract<RunState['phase'], { kind: 'rew
 // --- CREATION ---
 
 /** Owned shop rings are part of the trusted run baseline, not a player action. */
-const currentTrapExclusions = (state: Pick<RunState, 'conquestVersion' | 'currentEndlessStoryPolish'>): CardId[] =>
-  !TRAPS_ENABLED && ((state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION || state.currentEndlessStoryPolish) ? [...TRAP_CARD_IDS] : [];
+const disabledCardExclusions = (state: Pick<RunState, 'conquestVersion' | 'currentEndlessStoryPolish'>): CardId[] =>
+  ((state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION || state.currentEndlessStoryPolish) ? [...DISABLED_CARD_IDS] : [];
 
 /** Preserve the reward and merchant seed pools of runs issued before the Utility release. */
 const legacyUtilityExclusions = (state: Pick<RunState, 'conquestVersion'>): readonly CardId[] =>
   (state.conquestVersion ?? 0) < HOLLOW_WATCH_CONQUEST_VERSION ? NEW_STORY_UTILITY_CARD_IDS
-  : !TRAPS_ENABLED && (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? TRAP_CARD_IDS : [];
+  : (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? DISABLED_CARD_IDS : [];
 
 const initialCharacter = (ringProgress: RingProgress | undefined, wins: number, shopRings: readonly ShopRingId[], legacyProgression: boolean, xpStartWins?: number, bonusXp = 0) => {
   const base = createCharacter(ringProgress);
@@ -397,7 +397,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   const character = initialCharacter(ringProgress, wins, shopRings, legacyProgression, xpStartWins, bonusXp);
   if ((conquestVersion ?? 0) < CLASS_SPOILS_CONQUEST_VERSION) character.equipment.legacyTravelersDraw = true;
   const startingDeck = (conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION ? starterDeck('Warrior') : STARTER_DECK;
-  const disabledCards = currentTrapExclusions(conquestVersion === undefined ? {} : { conquestVersion });
+  const disabledCards = disabledCardExclusions(conquestVersion === undefined ? {} : { conquestVersion });
   const carriedCards = (typeof carried === 'string' ? [carried] : carried ?? []).filter(id => !disabledCards.includes(id));
   const maxHp = Math.round(PLAYER_MAX_HP * (100 + (worldCurseRules(pandoraEffect)?.maxHpPercent ?? 0)) / 100) + (pandoraEffect === 'lasting-vigor' ? PANDORA_MAX_HP_GAIN : pandoraEffect === 'brittle-blood' ? -PANDORA_MAX_HP_LOSS : 0);
   return {
@@ -945,7 +945,7 @@ function respiteFind(state: RunState, area: AreaProgress): CardId | undefined {
   const seed = stopSeed(state.dailyKey, 'respite:' + area.battle + ':' + area.wave, state.stop);
   if (nextInt(seed, 3)[0] !== 0) return undefined;
   const deck = [...state.deck, ...(area.finds ?? [])];
-  return rollOffers(seed, 'horde', currentTrapExclusions(state), state.rewardStarter, state.character.skillPicks, deck, undefined, true, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
+  return rollOffers(seed, 'horde', disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, deck, undefined, true, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
     .find(id => !isUniqueInDeck(deck, id));
 }
 
@@ -1025,7 +1025,7 @@ function resolveRespite(state: RunState, area: AreaProgress, phase: Extract<RunP
   }
   if (endless && choice === 'fight') {
     const wave = (area.waveBase ?? 0) + area.wave + 1;
-    const cards = rollOffers(stopSeed(state.dailyKey, 'endless-spoils', wave), 'champion', currentTrapExclusions(state), state.rewardStarter,
+    const cards = rollOffers(stopSeed(state.dailyKey, 'endless-spoils', wave), 'champion', disabledCardExclusions(state), state.rewardStarter,
       state.character.skillPicks, state.deck, undefined, true, wave, 1, undefined, cardOfferBonus(state.character.equipment), state.character.legacyTraitLayout);
     return { ...state, area: { ...area, respite: { offers: cards } } };
   }
@@ -1163,7 +1163,7 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
   if (!draw) return outcome('Nothing found', 'Continue when ready.');
   const curio = draw.room;
   const hp = Math.min(state.maxHp, state.hp + (curio.heal ? healInStoryRun(state, Math.ceil(state.maxHp * curio.heal), state.character) : 0));
-  const cardOffer = curio.reward && rollOffers(eventSeed, curio.reward, currentTrapExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
+  const cardOffer = curio.reward && rollOffers(eventSeed, curio.reward, disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
     .find(id => !runOwnsUnique(state, state.deck, id));
   return { ...state, hp, curioEventsSeen: recordCurioEvent(state.curioEventsSeen ?? [], draw.id), phase: { ...phase, outcome: { title: curio.title,
     detail: curio.detail + (hp > state.hp ? ' Recovered ' + (hp - state.hp) + ' HP.' : ''), ...(cardOffer && { cardOffer }) } } };
@@ -1443,7 +1443,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const heal = event.heal ? healInStoryRun(state, Math.ceil(state.maxHp * event.heal), state.character) : 0;
     const hp = Math.min(state.maxHp, state.hp + heal);
     const seed = stopSeed(state.dailyKey, 'room-card:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
-    const card = event.fixedCard ? (!curioRewardExclusions(state).includes(event.fixedCard) ? event.fixedCard : undefined) : event.reward ? rollOffers(seed, event.reward, currentTrapExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
+    const card = event.fixedCard ? (!curioRewardExclusions(state).includes(event.fixedCard) ? event.fixedCard : undefined) : event.reward ? rollOffers(seed, event.reward, disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
         .find(id => !runOwnsUnique(state, state.deck, id)) : undefined;
     const result = card ? 'Found: ' + getCard(card).name : event.heal ? 'Recovered ' + (hp - state.hp) + ' HP' : undefined;
     const room = { ...event, ...(result && { result }), ...(card && chooseReward && { cardOffer: card }) };
@@ -1597,12 +1597,13 @@ export function storyCurioDrawOrderTargets(state: RunState, eventId: string, eff
     candidates, effect.offered)[0] : candidates;
 }
 
-const curioRewardExclusions = (state: RunState): CardId[] => [...runOwnedCards(state), ...currentTrapExclusions(state)];
+const curioRewardExclusions = (state: RunState): CardId[] => [...runOwnedCards(state), ...disabledCardExclusions(state)];
 
-function storyCurioChoiceHasPausedTrap(state: RunState, { effect }: StoryCurioChoice): boolean {
-  const excluded = currentTrapExclusions(state);
+function storyCurioChoiceHasDisabledCard(state: RunState, { effect }: StoryCurioChoice): boolean {
+  const excluded = disabledCardExclusions(state);
   return excluded.length > 0 && ((effect.kind === 'card' && excluded.includes(effect.card)) ||
-    ((effect.kind === 'filteredCard' || effect.kind === 'revealedCard') && effect.group === 'wolfShelterTrap'));
+    ((effect.kind === 'filteredCard' || effect.kind === 'revealedCard') && effect.group === 'wolfShelterTrap' &&
+      excluded.includes('sillSpike') && excluded.includes('pineLoop')));
 }
 
 function storyCurioHasFilteredReward(state: RunState, group: Parameters<typeof storyCurioFilteredCardFilter>[0]): boolean {
@@ -1612,7 +1613,7 @@ function storyCurioHasFilteredReward(state: RunState, group: Parameters<typeof s
 
 /** Hide only explicitly optional, empty reward branches; never renumber choices. */
 export function isStoryCurioChoiceVisible(state: RunState, option: StoryCurioChoice): boolean {
-  if (storyCurioChoiceHasPausedTrap(state, option)) return false;
+  if (storyCurioChoiceHasDisabledCard(state, option)) return false;
   if (option.ivenBottle === 'consume' && (state.ivenBottle !== 'held' || option.effect.kind === 'equipmentSalvage' && !canGrantCurioEquipmentSalvage(state, option.effect, false))) return false;
   if (option.ivenBottle === 'grant' && (state.ivenBottle || state.curioEventsSeen?.includes('epic-veiled-wilds-the-bottle-in-the-floor'))) return false;
   if (requiresMovementDamageDeck(option) && !storyCurioDeckWagerTargets(state, option).length) return false;
@@ -1628,7 +1629,7 @@ export function storyCurioRewardClasses(state: RunState): readonly StarterName[]
 }
 
 export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
-  if (storyCurioChoiceHasPausedTrap(state, option)) return false;
+  if (storyCurioChoiceHasDisabledCard(state, option)) return false;
   if (option.effect.kind === 'skillReshape' && !storyCurioSkillReshapeCount(state)) return false;
   if (option.ivenBottle && !isStoryCurioChoiceVisible(state, option)) return false;
   if (option.equipmentStake && !storyCurioEquipmentStakeChoices(state, option).length) return false;

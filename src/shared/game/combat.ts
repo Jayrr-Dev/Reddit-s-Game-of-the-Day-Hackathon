@@ -217,7 +217,7 @@ import type {
   UsesSpent,
 } from './types.ts';
 import { hasRunUses, runUsesSpent, spendUse } from './uses.ts';
-import { TRAPS_ENABLED } from './trapAvailability.ts';
+import { isCardDisabled } from './cardAvailability.ts';
 import { combineWorldCurseRules, mergeWorldCurseStats, worldCurseRules, type WorldCurseId } from './worldCurses.ts';
 import { pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 
@@ -847,7 +847,7 @@ const applyFatigueAll = (state: CombatState): CombatState => {
 
 const canSpendCard = (state: CombatState, handIndex: number): boolean => {
   const cardId = state.hand[handIndex];
-  if (cardId === undefined || (cardId === 'penumbra' && state.player.penumbraSpent) || combatOutcome(state) !== 'ongoing' || buffLockedByMalaise(state, cardId)) return false;
+  if (cardId === undefined || isCardDisabled(cardId, state.player.legacyStoryPolish) || (cardId === 'penumbra' && state.player.penumbraSpent) || combatOutcome(state) !== 'ongoing' || buffLockedByMalaise(state, cardId)) return false;
   const card = getCard(cardId);
   if (state.player.hp <= cardHpPayment(card, state.player.maxHp) + (state.equipmentAutomatic ? 0 : equipmentValue(state.player.equipment, 'bloodToll'))) return false;
   if ((state.mostKillsInOneHit ?? 0) < (card.requiredKillsInOneHit ?? 0)) return false;
@@ -867,7 +867,7 @@ export const canPlayCard = (state: CombatState, handIndex: number): boolean => {
   const cardId = state.hand[handIndex];
   if (cardId === undefined || !canSpendCard(state, handIndex)) return false;
   const place = placeEffectOf(getCard(cardId));
-  if (place) return (state.player.legacyStoryPolish || TRAPS_ENABLED || !isTrap(place.object)) && hasPlacementRoom(state, place);
+  if (place) return hasPlacementRoom(state, place);
   if (cardId === 'cycloneCleave' && !state.player.legacyStoryPolish && !hasCycloneTarget(state)) return false;
   return imbueEffectOf(cardId) ? imbueSlotsFor(state, handIndex).length > 0
     : targetRuleOf(cardId) === 'none'

@@ -16,7 +16,8 @@ import { EVENT_COMMON_UTILITY_CARD_IDS } from './eventCommonUtilityCards.ts';
 import { ALL_CARD_IDS, getCard, isCardId, isCardInPlay, type CardId } from './cards.ts';
 import type { CardDef, CardEffect, MagicElement } from './types.ts';
 import { isUniqueCard, keepsUniqueLimit, withoutExtraUniques } from './unique.ts';
-import { TRAPS_ENABLED, isActiveTrapPoolCard } from './trapAvailability.ts';
+import { TRAPS_ENABLED } from './trapAvailability.ts';
+import { isActiveCard } from './cardAvailability.ts';
 
 // --- TYPES ---
 export type DecksetId = typeof CORE_DECKSET_IDS[number];
@@ -355,9 +356,9 @@ const deckOf = (id: SandboxDeckId): SandboxDeck =>
 /** The cards of a test deck: every fitting card in play, DECK_COPIES each. */
 export const sandboxDeckCards = (id: SandboxDeckId): CardId[] => {
   if (id === 'trapTest' && !TRAPS_ENABLED) return [];
-  if (id === 'eventDeckset') return [...EVENT_DECKSET_CARDS].filter(isActiveTrapPoolCard);
-  if (id === 'newCards') return NEW_PREVIEW_CARD_IDS.filter(isActiveTrapPoolCard);
-  if (isFeaturedDeckset(id)) return decksetPoolOf(id).filter(isActiveTrapPoolCard);
+  if (id === 'eventDeckset') return [...EVENT_DECKSET_CARDS].filter(isActiveCard);
+  if (id === 'newCards') return NEW_PREVIEW_CARD_IDS.filter(isActiveCard);
+  if (isFeaturedDeckset(id)) return decksetPoolOf(id).filter(isActiveCard);
   const deck = deckOf(id);
   const copies = deck.copies ?? (deck.id === 'all' ? 1 : DECK_COPIES);
   // A Unique card gets one copy whatever the deck's copy count.
@@ -365,13 +366,13 @@ export const sandboxDeckCards = (id: SandboxDeckId): CardId[] => {
     const card = getCard(cardId);
     const allowsQuestReward = id === 'questRewardsPlaytest' ? card.questOnly === true
       : id === 'metatronAppleTest' && (cardId === 'goldenApple' || cardId === 'enchantedGoldenApple');
-    return isActiveTrapPoolCard(cardId) && (isCardInPlay(cardId) || allowsQuestReward) && deck.fits(card, cardId);
+    return isActiveCard(cardId) && (isCardInPlay(cardId) || allowsQuestReward) && deck.fits(card, cardId);
   });
   return eligible.flatMap(cardId => Array<CardId>(isUniqueCard(cardId) ? 1 : copies).fill(cardId));
 };
 
 export const trainingDeckCards = (id: SandboxDeckId): CardId[] =>
-  isFeaturedDeckset(id) ? decksetBattleDeck(id).filter(isActiveTrapPoolCard) : sandboxDeckCards(id);
+  isFeaturedDeckset(id) ? decksetBattleDeck(id).filter(isActiveCard) : sandboxDeckCards(id);
 
 export const CUSTOM_DECK_LIMIT = 100;
 export type CustomTrainingDeck = { id: string; name: string; cards: CardId[] };
@@ -387,7 +388,7 @@ export const isCustomDeckList = (cards: unknown): cards is CardId[] =>
   Array.from(cards).every(isCardId) && keepsUniqueLimit(cards);
 
 export const activeTrainingCards = (selection: TrainingDeckSelection): CardId[] => {
-  const usable = selection.customDecks.find(deck => deck.id === selection.activeCustomId)?.cards.filter(isActiveTrapPoolCard);
+  const usable = selection.customDecks.find(deck => deck.id === selection.activeCustomId)?.cards.filter(isActiveCard);
   return usable?.length ? usable : trainingDeckCards(selection.deckId);
 };
 

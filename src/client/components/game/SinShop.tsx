@@ -4,7 +4,7 @@ import { EventRuleText } from './EventRuleText';
 import { getItem } from '../../../shared/game/items';
 import { WorldItemArt } from './WorldItemArt';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { isActiveTrapPoolCard } from '../../../shared/game/trapAvailability';
+import { isActiveCard } from '../../../shared/game/cardAvailability';
 import type { SinCurioOffer, SinCurioScene } from '../../../shared/game/sinCurios';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
 import { SpeechBubble } from '../ui/SpeechBubble';
@@ -136,7 +136,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
   const detailsId = useId();
   const [selected, setSelected] = useState<number>();
   const inspected = selected === undefined || children ? undefined : offers[selected];
-  const stock = offers.flatMap((offer, index) => offer?.kind === 'card' && !isActiveTrapPoolCard(offer.id) ? [] : [{ offer, index }]);
+  const stock = offers.flatMap((offer, index) => offer?.kind === 'card' && !isActiveCard(offer.id) ? [] : [{ offer, index }]);
   const shelfExit = Boolean(!preview && onLeave && !smith && !children);
   const greetingOverStock = !skin && (merchant === 'envy' || merchant === 'sloth') && !smith && !children;
   useEffect(() => {

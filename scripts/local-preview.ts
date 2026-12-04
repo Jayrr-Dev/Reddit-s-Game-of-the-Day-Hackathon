@@ -19,7 +19,7 @@ import { hexBoxLogAllowed, pendingHexSeal, releaseHexCard, reserveHexCard, type 
 import { storyCurioWorldItemReceipts } from '../src/shared/game/storyCurioWorldItems';
 import { HEX_BOX, itemQuantity, RESPEC_ITEM, spendItem, startingBag } from '../src/shared/game/items';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId, prepareBossRecovery, selectBossRecovery } from '../src/shared/game/bossRecovery';
-import { isActiveTrapPoolCard } from '../src/shared/game/trapAvailability';
+import { isActiveCard } from '../src/shared/game/cardAvailability';
 import { isCardId } from '../src/shared/game/cards';
 import { creditTome, isAppleQuestStage, rollMetatronAppleQuest, completeMetatronAppleQuest, allShopJewelryOwned, soldOutJewelry, assignPandoraEffect, isShopOfferId, pandoraStock, pendingPandoraEffect, quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, shopCarryUnavailable, shopGoldBalance, shopRingIds } from '../src/shared/game/ringShop';
 import { metatronActiveQuestlines } from '../src/shared/game/activeQuestlines';
@@ -200,7 +200,7 @@ export function localPreview(): Plugin {
     if (selection.length > carrySlotsForBag(profile.items ?? startingBag()))
       return c.json({ status: 'error', message: 'Too many cards for this Bag.' }, 400);
     const carriedCards = selection.every(isCardId) ? selection : (selectCarryCards(wallet, selection, carrySlotsForBag(profile.items ?? startingBag())) ?? []);
-    if (carriedCards.some(card => !isActiveTrapPoolCard(card))) return c.json({ status: 'error', message: 'Traps are temporarily unavailable.' }, 400);
+    if (carriedCards.some(card => !isActiveCard(card))) return c.json({ status: 'error', message: 'Traps are temporarily unavailable.' }, 400);
     const id = BRANCH_RUN_PREFIX + crypto.randomUUID();
     const effect = assignPandoraEffect(wallet, id);
     if (effect) wallet = effect.wallet;

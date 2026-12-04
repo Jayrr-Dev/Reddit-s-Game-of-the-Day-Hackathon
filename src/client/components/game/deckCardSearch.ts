@@ -15,12 +15,12 @@ import {
   STATUS_INFO,
 } from '../../../shared/game/describe';
 import { BUFF_KEYWORDS, ELEMENT_ON_HIT } from '../../../shared/game/rules';
-import { isActiveTrapPoolCard } from '../../../shared/game/trapAvailability';
+import { isActiveCard, isCardDisabled } from '../../../shared/game/cardAvailability';
 import type { CardEffect, CardKeyword } from '../../../shared/game/types';
 
 // --- CATALOG ---
 /** Every card a player can put in a deck. */
-export const CATALOG = ALL_CARD_IDS.filter(id => isCardInPlay(id) && isActiveTrapPoolCard(id));
+export const CATALOG = ALL_CARD_IDS.filter(id => isCardInPlay(id) && isActiveCard(id));
 
 const statusLabels = new Map<string, string>(
   Object.entries(STATUS_INFO).map(([id, info]) => [id, info.label])
@@ -89,7 +89,8 @@ const effectLabels = (effect: CardEffect): string[] => {
 };
 
 /** Indexes both card copy and mechanics once so typing stays responsive. */
-export const SEARCH_INDEX = CATALOG.map((id) => {
+// Held designs are inspectable even when they were previously test-only.
+export const SEARCH_INDEX = [...CATALOG, ...ALL_CARD_IDS.filter(id => isCardDisabled(id))].map((id) => {
   const card = getCard(id);
   const enabledKeywords = card.keywords.filter(isKeywordOn);
   const printedRules = describeCard(id).filter(line =>
@@ -111,6 +112,7 @@ export const SEARCH_INDEX = CATALOG.map((id) => {
   const text = normalizeSearch(
     [
       card.name,
+      isCardDisabled(id) ? 'Disabled' : '',
       card.type,
       CARD_POOL_LABELS[card.pool],
       card.element,
