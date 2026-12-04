@@ -10,8 +10,6 @@ import { spiritBombChargeOf } from './channelHeat';
 export const LASTING_IMPACT_MS = 245;
 export const DEMON_ARROW_FALL_MS = 180;
 export const BLACK_NOTE_SEAL_MS = 620;
-/** Soultraak opens its magic circle before the beam fires, so its release flight runs longer. */
-export const SOUL_LANCE_FLIGHT_MS = 640;
 
 export const isBlackNoteCard = (cardId: string) => cardId === 'blackNote';
 
@@ -31,7 +29,7 @@ export function demonArrowTarget(before: CombatState, impact: CombatState): numb
 export const waitMotion = (cardId: CardId, chargeTurns = 0) => {
   const reduced = prefersReducedMotion();
   const spin = reduced ? 120 : 430;
-  const flight = reduced ? 100 : cardId === 'spiritBomb' ? spiritBombChargeOf(chargeTurns).fallMs : cardId === 'soulLance' ? SOUL_LANCE_FLIGHT_MS : cardId === DRAGONFIRE_CARD ? DRAGONFIRE_FLIGHT_MS : isAreaFireSpell(getCard(cardId)) ? FIREBALL_FALL_MS : 320;
+  const flight = reduced ? 100 : cardId === 'spiritBomb' ? spiritBombChargeOf(chargeTurns).fallMs : cardId === DRAGONFIRE_CARD ? DRAGONFIRE_FLIGHT_MS : isAreaFireSpell(getCard(cardId)) ? FIREBALL_FALL_MS : 320;
   return { spin, flight, total: spin + flight, reduced };
 };
 
