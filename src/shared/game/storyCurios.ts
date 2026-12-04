@@ -135,7 +135,7 @@ export function storyCurioChoices(event: StoryCurio, version: number = STORY_CUR
   }
   if (version >= COLOSSUS_CURIO_CONQUEST_VERSION && event.id === 'curio-the-grace-that-forgot-you') return [
     { label: 'Break the stone seal', detail: '', effect: { kind: 'colossusDuel' }, outcome: 'The stone falls quiet. Something small catches the light in the rubble.' },
-    { label: 'Trace the broken ring', detail: '', effect: { kind: 'card', card: 'colossus' }, outcome: 'The break closes around a small point of light. A heavy hand settles beside yours.' },
+    { label: 'Trace the broken ring', detail: '', effect: { kind: 'card', card: 'colossus' }, outcome: 'The ring closes. A stone hand settles beside yours.' },
   ];
   const added = version >= STORY_CURIO_PACT_CONQUEST_VERSION ? CURSED_CHOICES[event.id] : undefined;
   return added ? [...event.choices, added] : event.choices;
