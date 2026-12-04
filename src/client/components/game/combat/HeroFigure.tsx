@@ -1,3 +1,4 @@
+import { ColossusFigure } from './ColossusFigure';
 // ===================================================================
 // HERO FIGURE
 // A hero standing on the battlefield, drawn flat and hard-edged: a few
@@ -1656,6 +1657,7 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
 };
 
 export const HeroFigure = (props: HeroFigureProps) => {
+  if (props.heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} />;
   if (props.heroId === 'bard') return <div className="relative size-full"><BardSprite action={props.action} /></div>;
   if (props.heroId === 'squire') return <div className="relative size-full"><SquireSprite action={props.action} /></div>;
   if (props.heroId === 'shieldmaiden') return <div className="relative size-full"><ShieldmaidenSprite action={props.action} /></div>;

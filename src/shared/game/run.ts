@@ -4,7 +4,7 @@ import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
 import { cardHasKeyword } from './imbue.ts';
 import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
-import { canGrantCurioEquipmentSalvage, resolveCurioEquipmentSalvage, storyCurioEquipmentStakeChoices, fixedCurioEquipment, randomStoryCurioLegendaryEquipment, selectedCurioRareRing, selectedCurioPellaRing, storyCurioLegendaryEquipmentOffers, storyCurioPellaRingOffers, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
+import { canGrantCurioEquipmentSalvage, resolveCurioEquipmentSalvage, storyCurioEquipmentStakeChoices, fixedCurioEquipment, rollColossusAmulet, randomStoryCurioLegendaryEquipment, selectedCurioRareRing, selectedCurioPellaRing, storyCurioLegendaryEquipmentOffers, storyCurioPellaRingOffers, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
 import { curioRiskWeightTotal, hasValidCurioRiskWeights, pickCurioRiskOutcome } from './storyCurioRisk.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
@@ -151,7 +151,7 @@ type AreaProgress = {
   separateBossWave?: true;
   restAmbush?: { area: AreaProgress; phase: RestPhase };
   /** A Curio that became a fight: where to return once it is won. */
-  curioAmbush?: { area: AreaProgress; phase: CampPhase };
+  curioAmbush?: { area: AreaProgress; phase: CampPhase; prize?: NonNullable<ReturnType<typeof rollColossusAmulet>> };
   restRoom?: number;
   travelledRooms?: Readonly<Record<number, readonly number[]>>;
   branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
@@ -778,8 +778,10 @@ const settleCombat = (
   const deckImbues = copies ? remapImbues(copies.gifts, survivors) : undefined;
   const ambush = area?.restAmbush ?? area?.curioAmbush;
   if (ambush) {
+    const prize = area?.curioAmbush?.prize;
+    const rewarded = prize ? { ...character, inventory: [...character.inventory, prize] } : character;
     return { ...state, area: ambush.area, phase: ambush.phase, hp: combat.player.hp,
-      stats, character, deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish) };
+      stats, character: rewarded, deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish) };
   }
   if (area?.branchCombat) {
     const { branchCombat, ...progress } = area;
@@ -1689,6 +1691,9 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.randomWorldCurse && !storyCurioCursePool(state, 'any').length) return false;
   if (option.effect.kind === 'tieredCard' && !storyCurioHasFilteredReward(state, option.effect.primary) && !storyCurioHasFilteredReward(state, option.effect.fallback)) return false;
   if (option.curseFamily && !storyCurioCursePool(state, option.curseFamily, option.effect.kind === 'lethalRevive').length) return false;
+  if (option.effect.kind === 'colossusDuel' && (!state.area || state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
+      !rollColossusAmulet(state, state.phase.storyCurio.id))) return false;
+  if (option.effect.kind === 'card' && option.effect.card === 'colossus' && runOwnsUnique(state, state.deck, 'colossus')) return false;
   if (option.effect.kind === 'randomLegendaryEquipment' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !randomStoryCurioLegendaryEquipment(state, state.phase.storyCurio.id))) return false;
   if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
@@ -1929,6 +1934,19 @@ export function resolveStoryCurio(
   if (event?.siteMap && state.area?.site.map !== event.siteMap && state.area?.site.name !== event.siteMap) return state;
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || option.effect.kind === 'albumTransfer' || !canChooseStoryCurio(state, option)) return state;
+  if (option.effect.kind === 'colossusDuel') {
+    const area = state.area;
+    if (!area || chain || deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined ||
+        curioRewardClass !== undefined || curioImbueIndex !== undefined || curioEquipmentCopy !== undefined ||
+        confirmRetreat || confirmSkillReshape !== undefined) return state;
+    const prize = rollColossusAmulet(state, storyCurio.id);
+    if (!prize) return state;
+    const fight: AreaBattle = { finish: 'elite', rooms: 0, secrets: 0,
+      waves: [{ name: 'Kuromori Colossus', heroIds: ['colossus'], might: 1 }] };
+    return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0, wavePending: false,
+      battles: [...area.battles, fight], curioAmbush: { area, prize,
+        phase: { ...back, storyCurio: { id: storyCurio.id, result: { choice, hp: 0, gold: 0, equipment: prize.id } } } } });
+  }
   if (option.effect.kind === 'skillReshape') {
     if (chain || typeof confirmSkillReshape !== 'number' || deckCopies || offeredCard !== undefined ||
         curioEquipmentOfferIndex !== undefined || curioRewardClass !== undefined || curioImbueIndex !== undefined ||

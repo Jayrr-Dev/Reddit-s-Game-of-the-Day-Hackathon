@@ -12,10 +12,10 @@ import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
 export type OnDeathEffect = { kind: 'damage'; amount: number; target: 'line' | 'adjacent' };
-export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'kilnWitness' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound' | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'rimeFamiliar' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' | 'sillSpike' | 'pineLoop' };
+export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'colossus' | 'kilnWitness' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound' | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'rimeFamiliar' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' | 'sillSpike' | 'pineLoop' };
 export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; hp?: number; maxHp?: number; interceptActive?: true; interceptTurnsLeft?: 1 | 2; interceptSpent?: true; frostBonus?: number; triggerCapacity?: number; firstHitSpent?: true; guard?: number; expiresAtTurn?: number };
 export type TrapFx = 'spikes' | 'fire' | 'snare';
-export type StorySummonArt = 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound';
+export type StorySummonArt = 'colossus' | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound';
 export type FieldExplosion = { summon?: StorySummonArt; uid: number; slot: number; targets?: readonly number[]; kind?: 'matchbox' | 'iceWall' | 'iceGolem' | 'iceGolemDeath' | 'iceBeacon' | 'iceWard' | 'iceWardPulse' | 'cryobomb' | 'trap'; turn?: number; mini?: true; guardGranted?: number; triggerLeft?: number; trapFx?: TrapFx; bombKind?: PlacedBombId };
 export type FieldImpact = { kind: 'card'; cardId: CardId } | { kind: 'enemy'; type: HeroAttackType; edge?: MeleeEdge | undefined; shooterUid?: number; intercepted?: true } | { kind: 'knockback' } | { kind: 'turnEnd' };
 export type FieldHit = { id: number; uid: number; slot: number; impact?: FieldImpact; noTrigger?: true; hpDamage?: number };
@@ -29,6 +29,7 @@ export const FIELD_OBJECTS = {
   sedgeSaint: { name: 'Sedge Saint', triggerHits: 18, onDeath: null, turnAttack: { kind: 'damage', amount: 6, target: 'adjacent' }, firstHitPoison: 5 },
   brambleFamiliar: { name: 'Bramble Familiar', triggerHits: 6, onDeath: null, turnAttack: { kind: 'damage', amount: 8, target: 'adjacent' }, allyHealPercent: 10 },
   lanternWhelp: { name: 'Lantern Whelp', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 9, target: 'adjacent' }, burn: 3 },
+  colossus: { name: 'Kuromori Colossus', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 13, target: 'adjacent' } },
   chapelSentinel: { name: 'Chapel Sentinel', triggerHits: 3, onDeath: null, interceptsRange: true, triggeredGuard: 7 },
   cinderHound: { name: 'Cinder Hound', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 13, target: 'adjacent' }, burn: 2 },
   cryobomb: { name: 'Cryobomb', triggerHits: 4, onDeath: { kind: 'damage', amount: 15, target: 'adjacent' }, frost: 15 },
@@ -48,12 +49,12 @@ export const FIELD_OBJECTS = {
 } as const satisfies Record<PlaceEffect['object'], { name: string; triggerHits: number; onDeath: OnDeathEffect | null; interceptsRange?: true; turnAttack?: OnDeathEffect; wrathAura?: number; triggeredGuard?: number; allyHealPercent?: number; burn?: number; firstHitPoison?: number; firstHitDisrupt?: number; fixedGuard?: number; lifetime?: number; frostOnAttack?: number; supplyOnEmpty?: { energy: number; draw: number }; frost?: number; onEntry?: { damage: number; burn?: number; pin?: number; fx: TrapFx } }>;
 
 /** The full-size golem and Benny share locomotion, placement and timing. */
-export const isIceGolem = (kind: FieldObject['kind']): kind is 'iceGolem' | 'iceBenny' | 'rimeFamiliar' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'cinderHound' =>
-  kind === 'iceGolem' || kind === 'iceBenny' || kind === 'rimeFamiliar' || kind === 'sedgeSaint' || kind === 'shadeclutch' || kind === 'brambleFamiliar' || kind === 'lanternWhelp' || kind === 'cinderHound';
+export const isIceGolem = (kind: FieldObject['kind']): kind is 'colossus' | 'iceGolem' | 'iceBenny' | 'rimeFamiliar' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'cinderHound' =>
+  kind === 'colossus' || kind === 'iceGolem' || kind === 'iceBenny' || kind === 'rimeFamiliar' || kind === 'sedgeSaint' || kind === 'shadeclutch' || kind === 'brambleFamiliar' || kind === 'lanternWhelp' || kind === 'cinderHound';
 
 export const isChapelSentinel = (kind: FieldObject['kind']) => kind === 'chapelSentinel';
 export const eventSummonArt = (kind: FieldObject['kind']): StorySummonArt | undefined =>
-  kind === 'kilnWitness' ? 'chapelSentinel' :
+  kind === 'colossus' ? 'colossus' : kind === 'kilnWitness' ? 'chapelSentinel' :
   kind === 'sedgeSaint' ? 'brambleFamiliar' : kind === 'shadeclutch' ? 'lanternWhelp' :
     kind === 'brambleFamiliar' || kind === 'lanternWhelp' || kind === 'cinderHound' || kind === 'chapelSentinel' ? kind : undefined;
 
@@ -561,6 +562,7 @@ const ICE_SUMMON_BASE_HP = { rimeFamiliar: 12, iceBenny: 16, iceGolem: 24 } as c
 
 /** Max HP is set when summoned using Elemental %, independent of Magic Damage. */
 export function frostSummonMaxHp(kind: FieldObject['kind'], player?: Combatant): number | undefined {
+  if (kind === 'colossus') return 54;
   if (!isFrostSummon(kind) || player?.legacyIceSummonDurability) return;
   const percent = player ? combatantBonuses(player).elementalPercent : 0;
   return Math.max(1, Math.round(ICE_SUMMON_BASE_HP[kind] * (100 + percent) / 100));
@@ -587,7 +589,7 @@ export function fieldObjectDamage(kind: FieldObject['kind'], player?: Combatant)
     : kind === 'cryobomb' || (isFrostSummon(kind) && !frostSummonUsesMagic(kind, player)) ? 'ice'
     : bomb && 'element' in bomb ? bomb.element : undefined;
   if (base <= 0 || !player) return base;
-  const damage = buffedAttackDamage(base, player, 'magic', false, 1, undefined, element);
+  const damage = buffedAttackDamage(base, player, kind === 'colossus' ? 'melee' : 'magic', false, 1, kind === 'colossus' ? 'blunt' : undefined, element);
   return isIceGolem(kind) ? Math.floor(scaleStoryCurioAmount(damage,
     storyCurioModifierPercent(player.storyCurioFight, 'summonDamage'))) : damage;
 }
@@ -625,7 +627,7 @@ export function attackWithFieldGolems(state: CombatState, alreadyActedUids: read
     const afterSummonHit: CombatState = { ...current, player, ...((firstHitPoison || firstHitDisrupt) && { fieldObjects: current.fieldObjects?.map(item =>
       item.uid === object.uid ? { ...item, firstHitSpent: true as const } : item) ?? [] }), heroes: current.heroes.map(unit => {
       if (!targets.includes(unit.uid)) return unit;
-      const hit = takeHit(unit, damage, 'magic');
+      const hit = takeHit(unit, damage, object.kind === 'colossus' ? 'melee' : 'magic');
       if (hit.hp <= 0) return hit;
       if (firstHitDisrupt && unit.uid === targets[0]) return hexBurst({
         ...hit, disruptedOutput: (hit.disruptedOutput ?? 0) + firstHitDisrupt, disruptCasts: (hit.disruptCasts ?? 0) + 1,

@@ -442,6 +442,12 @@ const BASE_HEROES = {
     signature(move('Judgment of the Halo', homing(spell(14)), detonate())),
   ]),
 
+  colossus: armored(hero('Kuromori Colossus', 'boss', 150, 14, 3, FRONT, [
+    move('Stone Knuckle', { ...strike(12), weapon: 'blunt' }),
+    move('Brace the Ruins', guard(12)),
+    signature(move('Kuromori Slam', { ...strike(20), weapon: 'blunt' }, { kind: 'knockBack', lines: 1 })),
+  ], ['heavy2']), 3),
+
   // THE SEVEN SINS
   greed: hero('Greed', 'boss', 220, 40, 5, BACK, [
     move('Hoard', guard(14)),
@@ -667,7 +673,7 @@ export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
 export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[];
 
 const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
-  punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
+  colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
   angelArcher: 'support', paladin: 'tank', archmage: 'mage', ballista: 'ranged', holt: 'fighter', lysa: 'ranged',
   maren: 'support', brannoc: 'tank', seris: 'assassin', valen: 'mage', wingedArcher: 'ranged', swordPrelate: 'mage',
   hornedSentinel: 'tank', stormLancer: 'fighter', sevenEyedOracle: 'mage', holyKing: 'tank', ivoryWerewolf: 'assassin',
@@ -746,7 +752,7 @@ export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
  */
 const HERO_UNIT_TYPES = {
   // Humans: the kingdom's soldiers, champions, knights and mages.
-  punchingDummy: 'human',
+  colossus: 'demiHuman', punchingDummy: 'human',
   squire: 'human',
   bard: 'human',
   archer: 'human',

@@ -146,3 +146,17 @@ export function selectedCurioRareRing(run: RunState, eventId: string, index: Cur
   const id = nextJewelryId(owned, base);
   if (id) return { id, name: definition.name, slot: definition.slot };
 }
+
+/** The duel is seeded before combat; its prize is only granted after victory. */
+export function rollColossusAmulet(run: RunState, eventId: string) {
+  if (!curioBagCanFitNewStack(run)) return;
+  const owned = Object.fromEntries(run.character.inventory.map(({ id }) => [id, 0]));
+  const pool = LEGENDARY_EQUIPMENT_V52.flatMap(base => {
+    const def = equipmentItem(base);
+    if (!def?.implemented || def.slot !== 'amulet' || def.rarity !== 'Legendary') return [];
+    const id = nextJewelryId(owned, base);
+    return id ? [{ id, name: def.name, slot: def.slot }] : [];
+  });
+  if (!pool.length) return;
+  return pickOne(stopSeed(run.dailyKey, 'colossus-amulet:' + run.attempt + ':' + eventId, run.stop), pool)[0];
+}

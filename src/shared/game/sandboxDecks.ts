@@ -68,7 +68,7 @@ export type SandboxDeck = {
 const DECK_COPIES = 2;
 
 const EVENT_DECKSET_CARDS: ReadonlySet<CardId> = new Set([
-  ...EVENT_COMMON_UTILITY_CARD_IDS, 'kilnWitness', 'sedgeSaint', 'shadeclutch', 'brambleFamiliar', 'lanternWhelp', 'chapelSentinel', 'cinderHound', 'cinderSutures',
+  ...EVENT_COMMON_UTILITY_CARD_IDS, 'kilnWitness', 'sedgeSaint', 'shadeclutch', 'brambleFamiliar', 'lanternWhelp', 'colossus', 'chapelSentinel', 'cinderHound', 'cinderSutures',
   'blackNote', 'finalMatch', 'iceBenny', 'iceGolem',
 ]);
 const EVENT_DECKSET: SandboxDeck = {

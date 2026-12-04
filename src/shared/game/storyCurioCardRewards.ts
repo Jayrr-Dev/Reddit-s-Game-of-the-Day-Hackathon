@@ -11,7 +11,7 @@ import { LOOSE_RIVET_REWARD_CARDS } from './storyCurioLooseRivetRewardCards.ts';
 // anchors (Gravenote and Matches), Apple quests, and Sin prizes out of both pools.
 const CURIO_ONLY_CARDS: ReadonlySet<CardId> = new Set([
   ...WOLF_AT_THE_WINDOW_TRAP_IDS,
-  'brambleFamiliar', 'lanternWhelp', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask', 'starhook', 'penumbra',
+  'brambleFamiliar', 'lanternWhelp', 'colossus', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask', 'starhook', 'penumbra',
 ]);
 const STARTER_CARDS: ReadonlySet<CardId> = new Set(starterNames.flatMap(starterPool));
 

@@ -1,3 +1,4 @@
+import { ColossusFigure } from './ColossusFigure';
 import { eventSummonImage } from '../../../content/eventSummonArt';
 import './storySummon.css';
 import { eventSummonArt, fieldTriggeredGuard, isChapelSentinel } from '../../../../shared/game/fieldObjects';
@@ -410,6 +411,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
     : isKilnWitness ? 'A guard ally with **24 HP**. Gains **8 Guard** at your turn start. Vanishes after **3 turns**.'
     : object.kind === 'shadeclutch' ? 'An ally with **18 HP**. Grants **Guard 8** when summoned. Strikes the nearest grounded enemy for **' + damage + ' Damage** and applies **Disrupt 1** on its first attack.'
     : object.kind === 'sedgeSaint' ? 'An ally with **18 HP**. Moves toward grounded enemies and strikes the nearest one. Its first hit applies **Poison 5**.'
+    : object.kind === 'colossus' ? 'Deals **' + damage + ' Blunt Damage** to nearby enemies.\n' + countdown
     : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage**' + summonExtra + '.\n' + countdown
     : isGolem ? [
       'Moves toward the nearest enemy at turn end.',
@@ -429,14 +431,14 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
         info={{ title: 'Taunt', description: 'Nearby melee enemies attack this summon for **3 turns**.' }} /> :
       plansIntercept ? <Chip shape="plain" glyph="shield" text="" toneClass="text-white" fill="#fff"
         info={{ title: 'Intercept', description: 'Intercepts Magic and Ranged hits in its lane for **2 enemy turns**.' }} /> :
-      <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall || isKilnWitness ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : isKilnWitness ? String(object.guard ?? 0) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
+      <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall || isKilnWitness ? 'shield' : isBeacon || object.kind === 'colossus' ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : isKilnWitness ? String(object.guard ?? 0) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isWall ? 'text-white' : isIce ? 'text-ice' : 'text-hp'} fill={isWall ? '#fff' : isIce ? '#ace8ff' : '#f08080'}
         info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isKilnWitness ? 'Guard' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />}
     </div>
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}
       aria-label={`${name}, ${hasSeparateHp ? object.hp + ' of ' + object.maxHp + ' HP, ' + object.hitsRemaining + ' Trigger' : object.hitsRemaining + ' of ' + triggerHits + (isMatchbox ? ' Trigger' : ' HP')}, allied unit`}>
-      {isGolem && !summonArt ? <span className="field-golem-enter" ref={spriteTint}><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
+      {object.kind === 'colossus' ? <ColossusFigure key={attacking ?? 'idle'} rear attacking={!!attacking} /> : isGolem && !summonArt ? <span className="field-golem-enter" ref={spriteTint}><GolemFigure phase={windingUp ? 'windup' : attacking ? 'impact' : 'idle'} /></span>
         : <img src={art} alt="" draggable={false} data-hero-visual-box="" />}
     </button>
     {object.interceptActive && <span className="field-intercept-bubble" aria-hidden="true" />}

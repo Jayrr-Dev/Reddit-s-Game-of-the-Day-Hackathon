@@ -232,6 +232,7 @@ export const CARDS = {
   sedgeSaint: card('Sedge Saint', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'sedgeSaint' }], { ...ONE_USE, questOnly: true }),
   brambleFamiliar: card('Bramble Familiar', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'brambleFamiliar' }], { ...ONE_USE, uses: 3, questOnly: true }),
   lanternWhelp: card('Lantern Whelp', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'lanternWhelp' }], { ...ONE_USE, questOnly: true }),
+  colossus: card('Kuromori Colossus', 'utility', 3, 'legendary', [{ kind: 'place', count: 1, object: 'colossus' }], { ...ONE_USE, questOnly: true, keywords: ['exhaust', 'unique'] }),
   chapelSentinel: card('Chapel Sentinel', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'chapelSentinel' }], { ...ONE_USE, questOnly: true }),
   cinderHound: card('Cinder Hound', 'utility', 2, 'epic', [{ kind: 'place', count: 1, object: 'cinderHound' }], { ...ONE_USE, questOnly: true }),
   cinderSutures: card('Cinder Sutures', 'utility', 1, 'epic', [{ kind: 'heal', amount: 8, percentMaxHp: true }, guard(5)], { ...ONE_USE, questOnly: true }),

@@ -4,7 +4,8 @@ import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS } from '../../../shared/game/storyCurioRelics';
 import { playAcquisitionSound } from '../../lib/acquisitionAudio';
 import { playShopCoinDrop } from '../../lib/gameAudio';
-import { BALANCED_TRAITS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { CombatView } from './CombatView';
+import { BALANCED_TRAITS_CONQUEST_VERSION, COLOSSUS_CURIO_CONQUEST_VERSION, type AreaSite } from '../../../shared/game/conquestAreas';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { storyCurioChainEntry, storyCurioChainPreviewStages } from '../../../shared/game/storyCurioChains';
@@ -82,9 +83,11 @@ type Choice = Extract<RunAction, { type: 'storyCurioChoice' }>['choice'];
 export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => void }) {
   const [run, setRun] = useState<RunState>(() => {
     const event = storyCurioFor(id);
+    const colossusEvent = id === 'curio-the-grace-that-forgot-you';
+    const previewSite: AreaSite = { name: 'Ancient Ruins', map: 'Ancient Ruins', kind: 'field', flavour: '' };
     const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false,
-      event?.since && event.since > BALANCED_TRAITS_CONQUEST_VERSION ? event.since : BALANCED_TRAITS_CONQUEST_VERSION);
-    const previewChoices = [...(event?.choices ?? []), ...storyCurioChainPreviewStages(id).flatMap(stage => stage.choices)];
+      colossusEvent ? COLOSSUS_CURIO_CONQUEST_VERSION : event?.since && event.since > BALANCED_TRAITS_CONQUEST_VERSION ? event.since : BALANCED_TRAITS_CONQUEST_VERSION);
+    const previewChoices = [...(event ? storyCurioChoices(event, base.conquestVersion ?? 0) : []), ...storyCurioChainPreviewStages(id).flatMap(stage => stage.choices)];
     const albumSample = previewChoices.some(choice => choice.effect.kind === 'albumTransfer');
     const wagers = previewChoices.flatMap(choice => choice.destroyCopies ? [choice.destroyCopies] : []);
     const isTransfer = previewChoices.some(choice => choice.effect.kind === 'imbueTransfer');
@@ -107,8 +110,13 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
       ...(albumSample && { facedRegionBoss: true as const }),
       startingCapacity: capacityTiersForBag(bag, 0, [], curioBagSnapshot(bag)),
       hp: Math.ceil(base.hp * .55), storyCurioGold: chain || event?.firstRegionIndex !== undefined ? 600 : 100,
+      ...(colossusEvent && { area: { site: previewSite, stop: { kind: 'horde' as const, heroIds: [], site: previewSite }, battles: [], battle: 0, wave: 0 } }),
       phase: { kind: 'area-camp', explored: 1, storyCurio: { id, ...(chain && { chain }) } } };
   });
+  if (run.phase.kind === 'combat') return <CombatView combat={run.phase.combat} character={run.character}
+    deck={run.deck} terrainIndex={0} campaignLocation="Ancient Ruins" where="The Grace That Forgot You" score={0}
+    onAction={action => setRun(state => runReducer(state, action))} onExitBattle={onClose}/>;
+  if (run.phase.kind === 'fallen') return <button type="button" onClick={onClose}>Back to events</button>;
   if (run.phase.kind !== 'area-camp' || !run.phase.storyCurio) return null;
   return <StoryCurioEncounter run={run} scene={run.phase.storyCurio} onAction={action => {
     if (action.type === 'storyCurioChoice' && action.choice === 'leave') { onClose(); return; }
