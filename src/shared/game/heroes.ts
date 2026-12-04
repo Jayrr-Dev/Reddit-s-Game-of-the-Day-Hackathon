@@ -192,7 +192,7 @@ const DIVINE_SHIELD = move('Divine Shield',
   { kind: 'cleanse', who: 'self', amount: 2 });
 const BASE_HEROES = {
   // GRUNTS (THE HORDE)
-  squire: hero('Squire', 'grunt', 14, 210, 4, FRONT, [
+  squire: hero('Squire', 'grunt', 24, 210, 4, FRONT, [
     move('Swing', strike(5)),
     move('Raise Shield', guard(4), strike(3)),
   ]),
@@ -200,7 +200,7 @@ const BASE_HEROES = {
     move('Rousing Ballad', wrath(1, 'allies')),
     move('Mocking Verse', weaken(1), spell(2)),
   ]),
-  archer: hero('Archer', 'grunt', 10, 110, 7, BACK, [
+  archer: hero('Archer', 'grunt', 14, 110, 7, BACK, [
     move('Volley', shoot(2, 3)),
     move('Aimed Shot', shoot(7)),
   ]),
@@ -208,7 +208,7 @@ const BASE_HEROES = {
     move('Smite', spell(4), fatigue(1)),
     move('Mend', heal(5), cleanse()),
   ]),
-  shieldmaiden: hero('Shieldmaiden', 'grunt', 18, 190, 3, FRONT, [
+  shieldmaiden: hero('Shieldmaiden', 'grunt', 20, 190, 3, FRONT, [
     move('Brace', guard(7)),
     move('Hammer Swing', strike(6)),
   ]),
@@ -264,12 +264,12 @@ const BASE_HEROES = {
   ),
 
   // NAMED OFFICERS (ALSO THE GUARDIANS OF LEGACY RUNS)
-  holt: hero('Sergeant Holt', 'officer', 50, 20, 5, CHAMPION, [
+  holt: hero('Sergeant Holt', 'officer', 78, 20, 5, CHAMPION, [
     move('Rally', wrath(1, 'allies'), guard(6)),
     move('Halberd Sweep', strike(10)),
     move('Twin Thrust', strike(6, 2)),
   ]),
-  lysa: hero('Ranger Lysa', 'officer', 46, 120, 8, WIDE_BACK, [
+  lysa: hero('Ranger Lysa', 'officer', 54, 120, 8, WIDE_BACK, [
     move('Hail of Arrows', shoot(3, 4)),
     move('Snare', weaken(2), guard(6)),
     move('Piercing Shot', shoot(12)),

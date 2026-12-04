@@ -1,6 +1,7 @@
 import type { AreaBattle, AreaSite } from './conquestAreas.ts';
 import type { HeroId } from './heroes.ts';
 import { WRATH_DIALOGUE } from './wrathDialogue.ts';
+import { GILDED_BOSS_MIGHT } from './gildedBossMight.ts';
 
 export const SIN_IDS = ['greed', 'sloth', 'envy', 'pride', 'gluttony', 'lust'] as const;
 export type SinId = (typeof SIN_IDS)[number];
@@ -18,14 +19,14 @@ export const SHRINE_WAVE_FROST = 2;
 type TrialWave = AreaBattle['waves'][number];
 type Secret = {
   boss: HeroId; title: string; map: string; unlock: string; trial: string; lore: string; aftermath: string;
-  might: number; trialMight: number; groups: readonly (readonly HeroId[])[];
+  might: number; /** Might in runs issued before a balance change. */ legacyMight?: number; trialMight: number; groups: readonly (readonly HeroId[])[];
 };
 
 // --- OPTIONAL ENCOUNTERS ---
 const SECRETS: readonly Secret[] = [
   { boss: 'greed', title: 'Gilded Vault', map: 'Royal Court', unlock: 'Find the door into Gold. Be curious.',
     trial: 'Gilded Toll', lore: 'Gold glints through a door left ajar.',
-    aftermath: 'Greed returns to Hell, laughing at the first debt he cannot collect.', might: .82, trialMight: .46,
+    aftermath: 'Greed returns to Hell, laughing at the first debt he cannot collect.', might: GILDED_BOSS_MIGHT.greed.banded, legacyMight: GILDED_BOSS_MIGHT.greed.issued, trialMight: .46,
     groups: [['squire', 'archer'], ['shieldmaiden', 'squire'], ['archer', 'rogue'], ['squire', 'priest'], ['shieldmaiden', 'archer']] },
   { boss: 'sloth', title: 'Frozen Hall', map: 'Ice Cave', unlock: 'Clear three Glacier March route stops.',
     trial: 'Thaw the Shrine', lore: '“Seven centuries, I slept. Thou hast made enough noise for seven more.”',
@@ -73,12 +74,12 @@ export function makeSecretSite(index: number, unlocked = false, swapped = false)
     secretLocked: !unlocked, flavour: unlocked ? encounter.lore : requirement ?? encounter.unlock };
 }
 
-export function buildSecretBattles(index: number, swapped = false): AreaBattle[] {
+export function buildSecretBattles(index: number, swapped = false, legacyMight = false): AreaBattle[] {
   const encounter = secretAt(index, swapped);
   if (!encounter) return [];
   const waves: TrialWave[] = encounter.groups.map(heroIds => ({ name: encounter.trial, heroIds, might: encounter.trialMight }));
   return [{ waves, finish: 'elite', rooms: 0, secrets: 0 },
-    { waves: [{ name: encounter.title, heroIds: [encounter.boss], might: encounter.might }], finish: 'secret-boss', rooms: 0, secrets: 0 }];
+    { waves: [{ name: encounter.title, heroIds: [encounter.boss], might: legacyMight ? encounter.legacyMight ?? encounter.might : encounter.might }], finish: 'secret-boss', rooms: 0, secrets: 0 }];
 }
 
 export function secretAftermath(index: number, swapped = false): string | undefined {

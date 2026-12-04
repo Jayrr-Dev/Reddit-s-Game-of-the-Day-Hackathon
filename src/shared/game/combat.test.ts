@@ -887,7 +887,7 @@ void test('playing a card spends energy and damages the target', () => {
   ]);
   const after = playCard(state, 0, 1);
   assert.equal(after.energy, ENERGY_PER_TURN - 1);
-  assert.equal(after.heroes[0]?.hp, 14 - 6);
+  assert.equal(after.heroes[0]?.hp, 24 - 6);
   assert.deepEqual(after.discardPile, ['backhand']);
 });
 
@@ -1002,7 +1002,9 @@ void test('removed cards stay out of the reshuffle', () => {
 });
 
 void test('killing the last hero wins the fight and counts it as slain', () => {
-  const state = withHand(fightWith(['undyingHatred']), ['undyingHatred']);
+  const dealt = withHand(fightWith(['undyingHatred']), ['undyingHatred']);
+  // A wounded Squire, so one card is lethal whatever the catalog HP.
+  const state = { ...dealt, heroes: dealt.heroes.map((hero) => ({ ...hero, hp: 1 })) };
   const after = playCard(state, 0, 1);
   assert.equal(combatOutcome(after), 'won');
   assert.equal(after.slain, 1);
@@ -1014,7 +1016,7 @@ void test('a stale target falls back to a living hero', () => {
     0,
     99
   );
-  assert.equal(after.heroes[0]?.hp, 8);
+  assert.equal(after.heroes[0]?.hp, 24 - 6);
 });
 
 void test('ending the turn lets the hero act and deals a new hand', () => {
@@ -2271,7 +2273,7 @@ void test('an imbued effect lands with the card, then waits in the piles', () =>
   const after = playCard(imbued, 0, uid);
   const hero = after.heroes.find((unit) => unit.uid === uid);
   assert.equal(hero?.statuses.poison, 2);
-  assert.equal(hero?.hp, 14 - 6);
+  assert.equal(hero?.hp, 24 - 6);
   // It lasts the battle: it goes to the pile with the Backhand.
   assert.equal(after.stowedImbues.length, 1);
 });

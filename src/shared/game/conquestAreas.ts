@@ -11,6 +11,7 @@ import { BATTLE_WAVES } from './battleTiers.ts';
 import { MAP_VISITS_CONQUEST_VERSION, storyFightWaves } from './mapVisits.ts';
 import { regionBalanceOf } from './regionBalance.ts';
 import { buildSecretBattles, makeSecretSite } from './secretEncounters.ts';
+import { GILDED_BOSS_MIGHT } from './gildedBossMight.ts';
 export { BATTLE_WAVES, battleTierName } from './battleTiers.ts';
 
 export const CONQUEST_VERSION = 4;
@@ -63,15 +64,17 @@ export const CURIO_AMBUSH_CONQUEST_VERSION = 48;
 export const REGIONAL_SLATE_CONQUEST_VERSION = 49;
 export const NEXT_REGIONAL_CURIOS_CONQUEST_VERSION = 50;
 export const PR_BATCH_CONQUEST_VERSION = 51;
+/** Gilded Lowlands units and bosses raised to their power bands; older runs keep the old stats. */
+export const GILDED_BANDS_CONQUEST_VERSION = 52;
 export const SIN_CARD_POOL_CONQUEST_VERSION = PR_BATCH_CONQUEST_VERSION;
 export const RARE_PITY_CONQUEST_VERSION = PR_BATCH_CONQUEST_VERSION;
 export const BATTLE_DROPS_CONQUEST_VERSION = PR_BATCH_CONQUEST_VERSION;
 export const REGIONAL_SPOILS_CONQUEST_VERSION = ROAMING_SLOTH_CONQUEST_VERSION;
-export type ConquestVersion = typeof PR_BATCH_CONQUEST_VERSION | typeof NEXT_REGIONAL_CURIOS_CONQUEST_VERSION | typeof REGIONAL_SLATE_CONQUEST_VERSION | typeof CURIO_AMBUSH_CONQUEST_VERSION | typeof MORAL_CURIOS_CONQUEST_VERSION | typeof GLACIER_MATCH_GIRL_CONQUEST_VERSION | typeof STORY_CURIO_PACT_CONQUEST_VERSION | typeof STORY_CURIOS_CONQUEST_VERSION | typeof CURIO_COOLDOWN_CONQUEST_VERSION | typeof BLACK_NOTE_CONQUEST_VERSION | typeof MATCH_GIRL_CONQUEST_VERSION | typeof HOLLOW_WATCH_CONQUEST_VERSION | typeof BLACKSMITH_EVENT_CONQUEST_VERSION | typeof INN_DRINK_CONQUEST_VERSION | typeof RUN_GEAR_QUEST_CONQUEST_VERSION | typeof CAPACITY_GOALS_CONQUEST_VERSION | typeof WORLD_CAPACITY_CONQUEST_VERSION | typeof HELL_RETURN_CONQUEST_VERSION | typeof TOME_SHOPS_CONQUEST_VERSION | typeof ROAMING_SLOTH_CONQUEST_VERSION | typeof PRIDE_RUSH_CONQUEST_VERSION | typeof VACANT_CITY_BOSSES_CONQUEST_VERSION | typeof GILTGATE_GRIFFON_CONQUEST_VERSION | typeof DAWNFIRE_PRIDE_CONQUEST_VERSION | typeof RED_TRAIL_CONQUEST_VERSION | typeof EMBER_HEART_CONQUEST_VERSION | typeof EVENT_RARITY_CONQUEST_VERSION | typeof BASE_UNIT_STATS_CONQUEST_VERSION | typeof ENERGY_ACCURACY_CONQUEST_VERSION | typeof REGIONAL_MOVES_CONQUEST_VERSION | typeof MOMENTUM_STACK_CONQUEST_VERSION | typeof HYBRID_FORMATION_CONQUEST_VERSION | typeof CRIMSON_BLEED_CONQUEST_VERSION | typeof CLASS_SPOILS_CONQUEST_VERSION | 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION | typeof OUTDOOR_ROUTE_CONQUEST_VERSION | typeof ELEMENTAL_HIT_CONQUEST_VERSION | typeof MAP_VISITS_CONQUEST_VERSION | typeof HELL_GIFTS_CONQUEST_VERSION | typeof GREED_REWARDS_CONQUEST_VERSION | typeof HELL_RELICS_CONQUEST_VERSION | typeof HELL_DOUBLE_POOL_CONQUEST_VERSION;
+export type ConquestVersion = typeof GILDED_BANDS_CONQUEST_VERSION | typeof PR_BATCH_CONQUEST_VERSION | typeof NEXT_REGIONAL_CURIOS_CONQUEST_VERSION | typeof REGIONAL_SLATE_CONQUEST_VERSION | typeof CURIO_AMBUSH_CONQUEST_VERSION | typeof MORAL_CURIOS_CONQUEST_VERSION | typeof GLACIER_MATCH_GIRL_CONQUEST_VERSION | typeof STORY_CURIO_PACT_CONQUEST_VERSION | typeof STORY_CURIOS_CONQUEST_VERSION | typeof CURIO_COOLDOWN_CONQUEST_VERSION | typeof BLACK_NOTE_CONQUEST_VERSION | typeof MATCH_GIRL_CONQUEST_VERSION | typeof HOLLOW_WATCH_CONQUEST_VERSION | typeof BLACKSMITH_EVENT_CONQUEST_VERSION | typeof INN_DRINK_CONQUEST_VERSION | typeof RUN_GEAR_QUEST_CONQUEST_VERSION | typeof CAPACITY_GOALS_CONQUEST_VERSION | typeof WORLD_CAPACITY_CONQUEST_VERSION | typeof HELL_RETURN_CONQUEST_VERSION | typeof TOME_SHOPS_CONQUEST_VERSION | typeof ROAMING_SLOTH_CONQUEST_VERSION | typeof PRIDE_RUSH_CONQUEST_VERSION | typeof VACANT_CITY_BOSSES_CONQUEST_VERSION | typeof GILTGATE_GRIFFON_CONQUEST_VERSION | typeof DAWNFIRE_PRIDE_CONQUEST_VERSION | typeof RED_TRAIL_CONQUEST_VERSION | typeof EMBER_HEART_CONQUEST_VERSION | typeof EVENT_RARITY_CONQUEST_VERSION | typeof BASE_UNIT_STATS_CONQUEST_VERSION | typeof ENERGY_ACCURACY_CONQUEST_VERSION | typeof REGIONAL_MOVES_CONQUEST_VERSION | typeof MOMENTUM_STACK_CONQUEST_VERSION | typeof HYBRID_FORMATION_CONQUEST_VERSION | typeof CRIMSON_BLEED_CONQUEST_VERSION | typeof CLASS_SPOILS_CONQUEST_VERSION | 1 | 2 | 3 | typeof CONQUEST_VERSION | typeof LOCAL_CURIO_CONQUEST_VERSION | typeof LOCAL_BRANCH_CONQUEST_VERSION | typeof LOCAL_ROUTE_CONQUEST_VERSION | typeof LOCAL_TACTICS_CONQUEST_VERSION | typeof LOCAL_VILLAGE_CONQUEST_VERSION | typeof VAULT_CACHE_CONQUEST_VERSION | typeof OUTDOOR_ROUTE_CONQUEST_VERSION | typeof ELEMENTAL_HIT_CONQUEST_VERSION | typeof MAP_VISITS_CONQUEST_VERSION | typeof HELL_GIFTS_CONQUEST_VERSION | typeof GREED_REWARDS_CONQUEST_VERSION | typeof HELL_RELICS_CONQUEST_VERSION | typeof HELL_DOUBLE_POOL_CONQUEST_VERSION;
 
 /** Old issued runs retain their original encounter generation. */
 export function isConquestVersion(value: unknown): value is ConquestVersion {
-  return value === PR_BATCH_CONQUEST_VERSION || value === NEXT_REGIONAL_CURIOS_CONQUEST_VERSION || value === REGIONAL_SLATE_CONQUEST_VERSION || value === CURIO_AMBUSH_CONQUEST_VERSION || value === MORAL_CURIOS_CONQUEST_VERSION || value === GLACIER_MATCH_GIRL_CONQUEST_VERSION || value === STORY_CURIO_PACT_CONQUEST_VERSION || value === STORY_CURIOS_CONQUEST_VERSION || value === CURIO_COOLDOWN_CONQUEST_VERSION || value === BLACK_NOTE_CONQUEST_VERSION || value === MATCH_GIRL_CONQUEST_VERSION || value === HOLLOW_WATCH_CONQUEST_VERSION || value === BLACKSMITH_EVENT_CONQUEST_VERSION || value === INN_DRINK_CONQUEST_VERSION || value === RUN_GEAR_QUEST_CONQUEST_VERSION || value === CAPACITY_GOALS_CONQUEST_VERSION || value === WORLD_CAPACITY_CONQUEST_VERSION || value === HELL_RETURN_CONQUEST_VERSION || value === TOME_SHOPS_CONQUEST_VERSION || value === ROAMING_SLOTH_CONQUEST_VERSION || value === PRIDE_RUSH_CONQUEST_VERSION || value === VACANT_CITY_BOSSES_CONQUEST_VERSION || value === GILTGATE_GRIFFON_CONQUEST_VERSION || value === DAWNFIRE_PRIDE_CONQUEST_VERSION || value === RED_TRAIL_CONQUEST_VERSION || value === EMBER_HEART_CONQUEST_VERSION || value === EVENT_RARITY_CONQUEST_VERSION || value === BASE_UNIT_STATS_CONQUEST_VERSION || value === ENERGY_ACCURACY_CONQUEST_VERSION || value === REGIONAL_MOVES_CONQUEST_VERSION || value === MOMENTUM_STACK_CONQUEST_VERSION || value === HYBRID_FORMATION_CONQUEST_VERSION || value === CRIMSON_BLEED_CONQUEST_VERSION || value === CLASS_SPOILS_CONQUEST_VERSION || value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION || value === OUTDOOR_ROUTE_CONQUEST_VERSION || value === ELEMENTAL_HIT_CONQUEST_VERSION || value === MAP_VISITS_CONQUEST_VERSION || value === HELL_GIFTS_CONQUEST_VERSION || value === GREED_REWARDS_CONQUEST_VERSION || value === HELL_RELICS_CONQUEST_VERSION || value === HELL_DOUBLE_POOL_CONQUEST_VERSION;
+  return value === GILDED_BANDS_CONQUEST_VERSION || value === PR_BATCH_CONQUEST_VERSION || value === NEXT_REGIONAL_CURIOS_CONQUEST_VERSION || value === REGIONAL_SLATE_CONQUEST_VERSION || value === CURIO_AMBUSH_CONQUEST_VERSION || value === MORAL_CURIOS_CONQUEST_VERSION || value === GLACIER_MATCH_GIRL_CONQUEST_VERSION || value === STORY_CURIO_PACT_CONQUEST_VERSION || value === STORY_CURIOS_CONQUEST_VERSION || value === CURIO_COOLDOWN_CONQUEST_VERSION || value === BLACK_NOTE_CONQUEST_VERSION || value === MATCH_GIRL_CONQUEST_VERSION || value === HOLLOW_WATCH_CONQUEST_VERSION || value === BLACKSMITH_EVENT_CONQUEST_VERSION || value === INN_DRINK_CONQUEST_VERSION || value === RUN_GEAR_QUEST_CONQUEST_VERSION || value === CAPACITY_GOALS_CONQUEST_VERSION || value === WORLD_CAPACITY_CONQUEST_VERSION || value === HELL_RETURN_CONQUEST_VERSION || value === TOME_SHOPS_CONQUEST_VERSION || value === ROAMING_SLOTH_CONQUEST_VERSION || value === PRIDE_RUSH_CONQUEST_VERSION || value === VACANT_CITY_BOSSES_CONQUEST_VERSION || value === GILTGATE_GRIFFON_CONQUEST_VERSION || value === DAWNFIRE_PRIDE_CONQUEST_VERSION || value === RED_TRAIL_CONQUEST_VERSION || value === EMBER_HEART_CONQUEST_VERSION || value === EVENT_RARITY_CONQUEST_VERSION || value === BASE_UNIT_STATS_CONQUEST_VERSION || value === ENERGY_ACCURACY_CONQUEST_VERSION || value === REGIONAL_MOVES_CONQUEST_VERSION || value === MOMENTUM_STACK_CONQUEST_VERSION || value === HYBRID_FORMATION_CONQUEST_VERSION || value === CRIMSON_BLEED_CONQUEST_VERSION || value === CLASS_SPOILS_CONQUEST_VERSION || value === 1 || value === 2 || value === 3 || value === CONQUEST_VERSION || value === LOCAL_CURIO_CONQUEST_VERSION || value === LOCAL_BRANCH_CONQUEST_VERSION || value === LOCAL_ROUTE_CONQUEST_VERSION || value === LOCAL_TACTICS_CONQUEST_VERSION || value === LOCAL_VILLAGE_CONQUEST_VERSION || value === VAULT_CACHE_CONQUEST_VERSION || value === OUTDOOR_ROUTE_CONQUEST_VERSION || value === ELEMENTAL_HIT_CONQUEST_VERSION || value === MAP_VISITS_CONQUEST_VERSION || value === HELL_GIFTS_CONQUEST_VERSION || value === GREED_REWARDS_CONQUEST_VERSION || value === HELL_RELICS_CONQUEST_VERSION || value === HELL_DOUBLE_POOL_CONQUEST_VERSION;
 }
 export const PURGATORY_ARENA_TITLE = 'The End of the World';
 export const PURGATORY_ARENA_LORE = 'Ash lies undisturbed beyond the gate. The road is still visible beneath it.';
@@ -143,7 +146,7 @@ function regionBossWave(index: number, version: ConquestVersion): Wave {
   return {
     name: index < GRANDANGEL_BOSSES.length ? 'Region Boss' : 'Final Boss',
     heroIds: [boss],
-    might: version >= 4 ? regionBalanceOf(index).bossMight : index < GRANDANGEL_BOSSES.length ? 0.42 + index * 0.11 : 1,
+    might: version >= 4 ? (index === 0 && version < GILDED_BANDS_CONQUEST_VERSION ? GILDED_BOSS_MIGHT.grandangelCambiel.issued : regionBalanceOf(index).bossMight) : index < GRANDANGEL_BOSSES.length ? 0.42 + index * 0.11 : 1,
   };
 }
 
@@ -187,7 +190,7 @@ const BOSS_LOCATIONS = [
 
 // Give players a lower-pressure city guardian before the early capital gauntlet.
 const CAMPAIGN_GUARDED_CITIES = [
-  [{ ...BOSS_LOCATIONS[0][0], might: 0.59 }, { ...BOSS_LOCATIONS[0][1], might: 0.83 }],
+  [{ ...BOSS_LOCATIONS[0][0], might: 0.59 }, { ...BOSS_LOCATIONS[0][1], might: GILDED_BOSS_MIGHT.holyKing.issued }],
   [{ name: 'Frostwatch', map: 'Castle Gates', cityBoss: 'heroOfTheNorth', might: 1.34 },
     { ...BOSS_LOCATIONS[1][1], map: 'Mountain Pass', might: 0.77 }],
   [{ name: 'Veilcross', map: 'Elven Forest', cityBoss: 'elfQueen', might: 2.76 },
@@ -231,7 +234,9 @@ export function conquestStops(key: string, stop: number, region?: RegionChoice, 
     const guardedCities: readonly (readonly [GuardedCity, GuardedCity])[] = version >= 4 ? CAMPAIGN_GUARDED_CITIES : BOSS_LOCATIONS;
     const bossSite = hasGuardedCity && dayStop === STOPS_PER_REGION - 1 ? guardedCities[index]?.[option] : undefined;
     if (bossSite) {
-      const { might, cityBoss: scheduledBoss, ...place } = bossSite;
+      const { might: issuedMight, cityBoss: scheduledBoss, ...place } = bossSite;
+      const might = version >= GILDED_BANDS_CONQUEST_VERSION && scheduledBoss === 'holyKing' && index === 0
+        ? GILDED_BOSS_MIGHT.holyKing.banded : issuedMight;
       const vacant = version >= VACANT_CITY_BOSSES_CONQUEST_VERSION && VACANT_CITY_BOSS_SLOTS.has(place.name);
       if (vacant) return { kind: 'horde', heroIds: [], site: { ...place, kind: 'city', flavour: 'The road runs through its gates.' } };
       const cityBoss = version >= GILTGATE_GRIFFON_CONQUEST_VERSION && index === 0 && option === 0
@@ -265,7 +270,7 @@ export function storyWaveMight(battle: AreaBattle, wave: number, stop: number, v
 /** Builds a site's ordered sequence once; all its battles use the same map. */
 export function buildAreaBattles(site: AreaSite, dailyKey: string, stop: number, option: number, version: ConquestVersion = CONQUEST_VERSION, approach?: AreaApproach, playerLevel?: number): AreaBattle[] {
   const index = regionIndexOf(stop);
-  if (version >= 4 && site.kind === 'secret') return buildSecretBattles(index, version >= DAWNFIRE_PRIDE_CONQUEST_VERSION);
+  if (version >= 4 && site.kind === 'secret') return buildSecretBattles(index, version >= DAWNFIRE_PRIDE_CONQUEST_VERSION, version < GILDED_BANDS_CONQUEST_VERSION);
   if (version >= 4) {
     const battles = buildRegionalBattles(site, dailyKey, stop, option, version, approach, playerLevel);
     const opening = battles[0];
@@ -473,7 +478,7 @@ function buildRegionalBattles(site: AreaSite, dailyKey: string, stop: number, op
       }
       return regionalWave(lineup, index, waveSeed, power);
     });
-    const finale = regionBoss ? regionBossWave(index, 4)
+    const finale = regionBoss ? regionBossWave(index, version)
       : cityBoss ? {
         name: 'City Boss',
         heroIds: cityBoss === 'lightLordMori' ? [cityBoss, 'paladin', 'hornedSentinel'] : [cityBoss],

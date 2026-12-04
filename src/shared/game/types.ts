@@ -689,6 +689,8 @@ export type HeroUnit = Combatant & {
   legacyInquisitor?: true;
   /** Preserve pre-v20 enemy positioning and attack kits for issued runs. */
   legacyFormation?: true;
+  /** Spawned in a run issued before the Gilded Lowlands band change (old HP). */
+  legacyUnitStats?: true;
   /** Temporary allied obstacle for formation geometry, not an enemy turn actor. */
   isFieldObject?: true;
   /** Secret Sins retreat to Hell rather than using a death presentation. */

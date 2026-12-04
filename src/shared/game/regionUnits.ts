@@ -30,8 +30,8 @@ const reloadCannon = move('Reload');
 const cannonFire = (lines: 1 | 2) => move(DWARF_CANNON_FIRE, attack('range', 10), { kind: 'knockBack', lines });
 
 export const REGIONAL_VARIANTS = {
-  townCrossbowman: ['Town Crossbowman', 'archer', 'sniper', 'crossbow', 'human'],
-  hedgeWizard: ['Hedge Wizard', 'archmage', 'mage', 'spell', 'human', { tier: 'grunt', size: 1, innateMight: 0.5 }],
+  townCrossbowman: ['Town Crossbowman', 'archer', 'sniper', 'crossbow', 'human', { maxHp: 10 }],
+  hedgeWizard: ['Hedge Wizard', 'archmage', 'mage', 'spell', 'human', { tier: 'grunt', size: 1, innateMight: 0.7 }],
   frostbornSpearman: ['Frostborn Spearman', 'squire', 'fighter', 'sharp', 'human'],
   glacierWarden: ['Glacier Warden', 'shieldmaiden', 'tank', 'blunt', 'human'],
   mammothRider: ['Mammoth Rider', 'paladin', 'tank', 'blunt', 'human'],
