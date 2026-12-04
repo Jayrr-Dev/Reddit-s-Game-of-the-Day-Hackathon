@@ -42,6 +42,7 @@ const DEFAULT_ENTRANCE: BossEntrance = {
 };
 
 const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
+  colossus: { epithet: 'The Walking Shrine', line: 'You broke the seal. The stone remembers your hand.' },
   holyKing: {
     epithet: 'The Hallowed Crown',
     line: 'For the good of my kingdom! Begone, foul demon! Your Wraith stops here!',
