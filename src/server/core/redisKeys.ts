@@ -6,6 +6,8 @@
 // ===================================================================
 
 export const redisKeys = {
+  nextStoryStashBoon: (userId: string) => `profile:next-story-stash-boon:v1:${userId}`,
+  nextStoryStashBoonReceipts: (userId: string) => `profile:next-story-stash-boon-receipts:v1:${userId}`,
   appleFinds: (userId: string) => `profile:apple-drops:v1:${userId}`,
   premiumShopRefresh: (userId: string) => `profile:premium-shop:v1:${userId}`,
   shopBossClears: (userId: string) => `profile:shop-boss-runs:v1:${userId}`,

@@ -82,12 +82,14 @@ export const apiClient = {
   init: () => request<InitResponse>('/api/init'),
   leaderboard: () => request<LeaderboardResponse>('/api/leaderboard'),
   startRun: (testVisit?: string, bringCards?: string[], starter?: import('../../shared/game/starters').StarterName) => postJson<StartRunResponse>('/api/run/start', { testVisit, bringCards, starter }),
-  progress: (payload: FinishRunRequest) => postJson<{ saved: boolean; sealAction?: import('../../shared/game/run').SealHexBoxAction }>('/api/run/progress', payload),
+  progress: (payload: FinishRunRequest) => postJson<{ saved: boolean; sealAction?: import('../../shared/game/run').SealHexBoxAction; albumAction?: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }>('/api/run/progress', payload),
   startEndlessRewards: (number: number) => postJson<import('../../shared/game/endlessPayout').EndlessRewardStart>('/api/endless/start', { number }),
   saveEndlessRewards: (payload: { runId: string; actions: FinishRunRequest['actions']; draftMoves: import('../../shared/game/endlessPayout').EndlessDraftMove[] }) =>
     postJson<import('../../shared/game/endlessPayout').EndlessPayout>('/api/endless/progress', payload),
   finishRun: (payload: FinishRunRequest) =>
     postJson<FinishRunResponse>('/api/run/finish', payload),
+  transferCurioAlbum: (payload: FinishRunRequest & { transfer: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }) =>
+    postJson<{ action: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }>('/api/run/curio-album', payload),
   openHexBox: (payload: import('../../shared/game/hexBox').HexBoxRequest) =>
     postJson<import('../../shared/game/hexBox').HexBoxResponse>('/api/run/hex-box', payload),
   claimBossRecovery: (payload: { runId: string; cardId: import('../../shared/game/cards').CardId | null }) =>

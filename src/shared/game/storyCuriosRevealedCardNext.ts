@@ -1,0 +1,125 @@
+import { FILTERED_CURIO_REWARDS_CONQUEST_VERSION } from './conquestAreas.ts';
+import type { StoryCurio } from './storyCurios.ts';
+
+// Staged revealed offers: register under the new agreed campaign version.
+export const REGIONAL_REVEALED_CARD_CURIOS = [
+  {
+    id: "curio-threefold-reach-the-sextons-spare-key",
+    title: "The Sexton’s Spare Key",
+    region: "Threefold Reach",
+    rarity: "Uncommon",
+    art: "cathedral",
+    description: "Someone filed a tooth off the key so it would no longer fit a cell.",
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      {label: "Set the Key on the Rail",detail: "The rail has a hollow worn into it.",outcome: "The key settles into the rail. A tray slides out with the clerk’s fee.",effect: {kind: "gold",amount: 20}},
+      {label: "Open the Service Niche",detail: "The niche door has no handle.",outcome: "The niche swings shut behind you. The card is already in your hand.",cost: {kind: "gold",amount: 24},effect: {kind: "revealedCard",group: "uncommonGuard",offerCount: 1}},
+    ],
+  },
+  {
+    id: "curio-threefold-reach-the-ink-that-would-not-dry",
+    title: "The Ink That Would Not Dry",
+    region: "Threefold Reach",
+    rarity: "Uncommon",
+    art: "cathedral",
+    description: "Neris leans over the ledger.",
+    speaker: {"name":"Canon Neris Vell","opening":"Some words won't hold still. Leave them be a moment."},
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      {label: "Blot the Ledger",detail: "One corner of the ledger is still wet.",outcome: "You blot the ledger. Neris takes a parcel from behind the inkwell.",effect: {kind: "filteredCard",group: "commonUtility"}},
+      {label: "Commission a Counterseal",detail: "The Canon waits beside the unused seal.",outcome: "Neris holds the seal until it sets and hands you the finished card.",cost: {kind: "gold",amount: 40},effect: {kind: "revealedCard",group: "rareSupport",offerCount: 1}},
+    ],
+  },
+  {
+    id: "curio-dominion-escarpment-soot-tax",
+    title: "Soot Tax",
+    region: "Dominion Escarpment",
+    rarity: "Uncommon",
+    art: "highlands",
+    description: "The lead seal broke. The black finger marks beneath it look fresh.",
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      {label: "Open the Tax Tube",detail: "The seal has split along the tube.",outcome: "You tip the tube and the old tax falls into your palm.",effect: {kind: "gold",amount: 30}},
+      {label: "Trade for the Tally",detail: "The tally still carries its old mark.",outcome: "The clerk marks the tally and hands you the card.",cost: {kind: "gold",amount: 28},effect: {kind: "revealedCard",group: "uncommonGuard",offerCount: 1}},
+    ],
+  },
+  {
+    id: "curio-dominion-escarpment-smoke-side-tender",
+    title: "Smoke-Side Tender",
+    region: "Dominion Escarpment",
+    rarity: "Uncommon",
+    art: "highlands",
+    description: "A slit in the wall breathes hotter than the forge. The tray slid out by itself.",
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      {label: "Slip in a Card",detail: "The tray sits at the edge of the opening.",outcome: "The card darkens in the slit. The tray comes back with coins in its place.",destroyCopies: {count: 1,eligibility: "eligible"},effect: {kind: "gold",amount: 27}},
+      {label: "Set a Coin on the Tray",detail: "The tray draws back at the sound of coin.",outcome: "You set the coin down. The tray returns carrying the card.",cost: {kind: "gold",amount: 34},effect: {kind: "revealedCard",group: "rareMelee",offerCount: 1}},
+    ],
+  },
+  {
+    id: "curio-dominion-escarpment-rain-on-the-hoist",
+    title: "Rain on the Hoist",
+    region: "Dominion Escarpment",
+    rarity: "Uncommon",
+    art: "highlands",
+    description: "Dorr keeps a finger on the chain.",
+    speaker: {"name":"Dorr Flintvein","opening":"Rain shows a bad joint better than a hammer."},
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      {label: "Seat the Rivet",detail: "The rivet has worked nearly free.",outcome: "The rivet settles flush. Dorr offers a wrapped tool from the bench.",effect: {kind: "filteredCard",group: "commonUtility"}},
+      {label: "Pay for a Bench Pattern",detail: "The pattern is laid beside the bench.",outcome: "Dorr checks the pattern once before folding it into your hand.",cost: {kind: "gold",amount: 38},effect: {kind: "revealedCard",group: "rareGuard",offerCount: 1}},
+    ],
+  },
+  {
+    id: "curio-astral-highlands-ladder-to-a-closed-dome",
+    title: "Ladder to a Closed Dome",
+    region: "Astral Highlands",
+    rarity: "Uncommon",
+    art: "starfall",
+    description: "The roof has been closed for years. The ladder looks freshly mended.",
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      {label: "Climb to the Landing",detail: "The upper rungs are dry.",outcome: "You reach the landing. An old purse hangs from one of the rungs.",effect: {kind: "gold",amount: 23}},
+      {label: "Buy a Discarded Chart",detail: "Someone has set the rejected chart aside.",outcome: "The chart changes hands. Its creases are warm.",cost: {kind: "gold",amount: 36},effect: {kind: "revealedCard",group: "rareMagic",offerCount: 1}},
+    ],
+  },
+  {
+    id: "curio-astral-highlands-a-falling-stars-splinter",
+    title: "A Falling Star’s Splinter",
+    region: "Astral Highlands",
+    rarity: "Uncommon",
+    art: "starfall",
+    description: "The fragment burned through two layers of iron. The felt underneath is untouched.",
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      {label: "Wrap the Splinter",detail: "The felt is cool enough to handle.",outcome: "The felt closes over the splinter. The offered card passes quietly into your hand.",cost: {kind: "gold",amount: 26},effect: {kind: "revealedCard",group: "uncommonMagic",offerCount: 1}},
+      {label: "Drop It Back Into the Hollow",detail: "The hollow is still marked by heat.",outcome: "The hollow takes the splinter back. Its heat follows your next spell.",effect: {kind: "timedModifier",stat: "magicDamage",percent: 10,duration: {kind: "fights",count: 1}}},
+    ],
+  },
+  {
+    id: "curio-global-the-kettle-that-knows",
+    title: "The Kettle That Knows",
+    outsideFinale: true,
+    rarity: "Uncommon",
+    art: "roadside",
+    description: "Water begins to sing while the stones are still cold.",
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      {label: "Drink from the kettle",detail: "The stones underneath are still cold.",outcome: "The kettle gives up a cupful. The heat stays with you after you drink.",effect: {kind: "heal",amount: 14}},
+      {label: "Trade a scrap of silver",detail: "A silver scrap will fit the kettle’s split rim.",outcome: "The silver seals the split. You keep the card you chose.",cost: {kind: "gold",amount: 20},effect: {kind: "revealedCard",group: "utilityCommonToRare",offerCount: 2}},
+    ],
+  },
+  {
+    id: "curio-global-mothlight-lantern",
+    title: "Mothlight Lantern",
+    outsideFinale: true,
+    rarity: "Uncommon",
+    art: "roadside",
+    description: "Moths press against the glass from the outside.",
+    since: FILTERED_CURIO_REWARDS_CONQUEST_VERSION,
+    choices: [
+      {label: "Open the lantern",detail: "The latch shifts as the wings press closer.",outcome: "The glass opens. The circling light leaves a little of its heat behind.",effect: {kind: "timedModifier",stat: "outgoingDamage",percent: 10,duration: {kind: "fights",count: 1}}},
+      {label: "Barter for the wick",detail: "The keeper has laid two things on the sill.",outcome: "The wick changes hands. You fold away the card you chose.",cost: {kind: "gold",amount: 20},effect: {kind: "revealedCard",group: "utilityUncommonToRare",offerCount: 2}},
+    ],
+  },
+] satisfies readonly StoryCurio[];

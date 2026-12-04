@@ -67,7 +67,7 @@ export type UnplacedHero = Omit<HeroUnit, 'row' | 'col'>;
  * - pushable: a hero short of the last row with room one row farther,
  *             or an immovable one there (the push fails the same way)
  */
-export type TargetRule = 'none' | 'front' | 'backline' | 'aloft' | 'backlineOrAloft' | 'any' | 'pullable' | 'pushable' | 'meleePull';
+export type TargetRule = 'none' | 'frontline' | 'front' | 'backline' | 'aloft' | 'backlineOrAloft' | 'any' | 'pullable' | 'pushable' | 'meleePull';
 
 // --- GEOMETRY ---
 
@@ -1081,7 +1081,7 @@ const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
   (effect.kind === 'random' && (effect.baseDamage ?? 0) > 0) ||
   (effect.kind === 'pull' && effect.target !== 'all') ||
   (effect.kind === 'push' && effect.target !== 'all') ||
-  (effect.kind === 'displacement' && effect.target === 'one') ||
+  ((effect.kind === 'displacement' || effect.kind === 'freeze') && effect.target === 'one') ||
   ((effect.kind === 'damage' ||
     effect.kind === 'hex' ||
     effect.kind === 'poison' ||
@@ -1093,8 +1093,8 @@ const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
     effect.kind === 'disrupt') &&
     effect.target === 'one' && !(effect.kind === 'burn' && effect.self));
 
-export const cardTargetRestriction = (card: Pick<CardDef, 'backlineOnly' | 'targetsAloft'>) =>
-  card.targetsAloft ? (card.backlineOnly ? 'backlineOrAloft' : 'aloft') : card.backlineOnly ? 'backline' : undefined;
+export const cardTargetRestriction = (card: Pick<CardDef, 'frontlineOnly' | 'backlineOnly' | 'targetsAloft'>) =>
+  card.frontlineOnly ? 'frontline' : card.targetsAloft ? (card.backlineOnly ? 'backlineOrAloft' : 'aloft') : card.backlineOnly ? 'backline' : undefined;
 
 /** Works out which heroes a card may be aimed at (see TargetRule). */
 export const targetRuleOf = (cardId: CardId): TargetRule => {
@@ -1134,6 +1134,8 @@ const SELF_EFFECT_KINDS: ReadonlySet<CardDef['effects'][number]['kind']> =
     'fatigue',
     'heal',
     'cleanse',
+    'removePoison',
+    'turnAccuracy',
     'protect',
     'brace',
     'move',
@@ -1180,6 +1182,8 @@ export const legalTargets = (
         (isAloft(unit) || (rule === 'backlineOrAloft' && unit.row === 'horizon' && canReach(unit, type))));
     case 'backline':
       return reachable.filter(unit => unit.hp > 0 && !unit.inReserve && unit.row === 'horizon');
+    case 'frontline':
+      return reachable.filter(unit => unit.hp > 0 && !unit.inReserve && !isAloft(unit) && rowDepth(combatRowOf(unit)) === 0);
     case 'front':
       // LUNGE (skill tree) lets Melee reach meleeDepth rows past the front.
       return reachable.filter((unit) => rowDepth(unit.row) <= meleeDepth);

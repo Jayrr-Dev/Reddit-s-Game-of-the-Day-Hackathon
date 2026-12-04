@@ -51,6 +51,7 @@ import type {
 import type { CardBox, Point } from '../../hooks/useCardDrag';
 import { BossEntrance } from './combat/BossEntrance';
 import { useBossEntrance } from '../../hooks/useBossEntrance';
+import { useFormationArrival } from '../../hooks/useFormationArrival';
 import { useAutoEndTurn } from '../../hooks/useAutoEndTurn';
 import { useCombatControls } from '../../hooks/useCombatControls';
 import { useCardFlights } from '../../hooks/useCardFlights';
@@ -144,6 +145,8 @@ export type CombatViewProps = {
   onCharacterClosed?: () => void;
   manualTurns?: boolean;
   hasFollowingWave?: boolean;
+  formationKey?: string | undefined;
+  reinforcementWave?: boolean;
   respiteActive?: boolean;
   wavePending?: boolean;
   character: CharacterState;
@@ -165,6 +168,7 @@ export type CombatViewProps = {
   where: string;
   score: number;
   scoreUnit?: string | undefined;
+  runGold?: number | undefined;
   onAction: (action: RunAction) => void;
   /** Extra buttons for the pause menu (e.g. the sandbox's reshuffle). */
   pauseActions?: ReactNode;
@@ -336,11 +340,14 @@ export const CombatView = ({
   where,
   score,
   scoreUnit = 'pts',
+  runGold,
   onAction,
   pauseActions,
   onExitBattle,
   manualTurns,
   hasFollowingWave = false,
+  formationKey,
+  reinforcementWave = false,
   respiteActive = false,
   wavePending = false,
   tutorialCue, levelGuide, onPileClosed, onCharacterOpened, onCharacterClosed, allowCombatAction,
@@ -348,6 +355,8 @@ export const CombatView = ({
   // While the heroes' turn plays out, draw its beats instead of the
   // real state, and route End Turn to the playback.
   // Likewise a multi-hit card shows each hit before it is committed.
+  const { delays: arrivalDelays, pending: formationPending, hasBoss: formationHasBoss } = useFormationArrival(formationKey, realCombat.heroes);
+  const fieldLocked = wavePending || formationPending;
   const heroTurn = useHeroTurn(realCombat, onAction);
   const cardHits = useCardHits(realCombat, onAction, hasFollowingWave);
   const incomingImpactDelay = heroTurn.arrowStep || heroTurn.lightningStep || heroTurn.regionalMagicStep ? HERO_SHOT_RELEASE_MS + HERO_SHOT_FLIGHT_MS
@@ -535,8 +544,9 @@ export const CombatView = ({
       const gain = impactGain(card?.type === 'melee' && card.edge !== 'sharp' ? .92 : .76, criticalImpact);
       playCombatImpact(card?.type, card?.element, card?.edge, gain, heavy, light);
     }
-    if (combat.heroes.some(unit => !before.heroes.some(old => old.uid === unit.uid))) playSound('move', .85, .65);
-  }, [combat, cardHits.knockbackImpact, cardHits.knockbackImpactNext, heroTurn.attackType, heroTurn.arrowStep,
+    if (combat.heroes.some(unit => (!reinforcementWave || !arrivalDelays.has(unit.uid)) &&
+      !before.heroes.some(old => old.uid === unit.uid))) playSound('move', .85, .65);
+  }, [combat, reinforcementWave, arrivalDelays, cardHits.knockbackImpact, cardHits.knockbackImpactNext, heroTurn.attackType, heroTurn.arrowStep,
     heroTurn.bladeStep, heroTurn.bossImpact, heroTurn.isPlaying, heroTurn.isMikhaelDescent, incomingImpactDelay, trailDust]);
   // A BOSS MOVE WITH A SOUND OF ITS OWN (content/bossMoveCues) SOUNDS AS ITS BEAT BEGINS
   useEffect(() => {
@@ -689,7 +699,7 @@ export const CombatView = ({
     (action: RunAction, origin?: CardBox) => {
       if (waitTimer.current !== undefined) return;
       if (allowCombatAction && !allowCombatAction(action)) return;
-      if (wavePending && (action.type === 'playCard' || action.type === 'skipWait' || action.type === 'disarmTrap' || action.type === 'move' || action.type === 'endTurn')) return;
+      if (fieldLocked && (action.type === 'playCard' || action.type === 'skipWait' || action.type === 'disarmTrap' || action.type === 'move' || action.type === 'endTurn')) return;
       if (action.type === 'skipWait') {
         if (isAnimating || isShooting) return;
         const spell = realCombat.pendingWaitPlays?.find(play => play.id === action.waitId);
@@ -733,7 +743,8 @@ export const CombatView = ({
           const imbues = cardImbuesAt(realCombat, action.handIndex);
           if (card.keywords.includes('exhaust') || cardHasKeyword(cardId, imbues, 'remove') || imbueEffectOf(cardId)) {
             const resolved = playCard(realCombat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex);
-            if (resolved.removedPile.slice(realCombat.removedPile.length).includes(cardId)) {
+            if (resolved.removedPile.slice(realCombat.removedPile.length).includes(cardId) ||
+              resolved.exhausted.slice(realCombat.exhausted.length).includes(cardId)) {
               const slot = viewRef.current?.querySelector(`[${HAND_SLOT_ATTR}="${action.handIndex}"]`);
               const rect = (slot?.querySelector('[data-card-size="fan"]') ?? slot)?.getBoundingClientRect();
               const box = rect && rect.width && rect.height
@@ -806,7 +817,7 @@ export const CombatView = ({
       onAction(action);
     },
     [
-      allowCombatAction, wavePending, playHeroTurn, isAnimating, isShooting,
+      allowCombatAction, fieldLocked, playHeroTurn, isAnimating, isShooting,
       playCardHits,
       onAction,
       realCombat,
@@ -815,7 +826,7 @@ export const CombatView = ({
       swing,
     ]
   );
-  const controls = useCombatControls(combat, routeAction, isAnimating || isShooting || wavePending);
+  const controls = useCombatControls(combat, routeAction, isAnimating || isShooting || fieldLocked);
   const cardFlights = useCardFlights(combat);
   const settings = <SettingsDialog className="self-center">{settingInputs}</SettingsDialog>;
   const [isPaused, setIsPaused] = useState(false);
@@ -827,7 +838,7 @@ export const CombatView = ({
   // Out of plays: the turn ends itself after a beat (see useAutoEndTurn).
   useAutoEndTurn(
     realCombat,
-    !!manualTurns || !autoEnd || !!bossEntrance.entering || isAnimating || isShooting || isPaused || isSettingsOpen || showCharacter || (testCardsOpen && !!testCardAction),
+    !!manualTurns || !autoEnd || !!bossEntrance.entering || fieldLocked || isAnimating || isShooting || isPaused || isSettingsOpen || showCharacter || (testCardsOpen && !!testCardAction),
     controls.endTurn
   );
   // The pile whose cards are open in the dialog, if any.
@@ -956,6 +967,7 @@ export const CombatView = ({
           where={where}
           score={score}
           scoreUnit={scoreUnit}
+          runGold={runGold}
           onOpenMenu={() => setIsPaused(true)}
           directSettings={onExitBattle ? { controls: settingInputs, onOpenChange: setIsSettingsOpen } : undefined}
           onExitBattle={onExitBattle}
@@ -963,7 +975,7 @@ export const CombatView = ({
           deckDisabled={!!onChangeDeck && (isAnimating || isShooting)}
           onOpenDeck={onChangeDeck ?? (() => setOpenPile('deck'))}
           onOpenTestCards={testCardAction ? () => setTestCardsOpen(true) : undefined}
-          testCardsDisabled={isAnimating || isShooting || wavePending || realCombat.player.hp <= 0}
+          testCardsDisabled={isAnimating || isShooting || fieldLocked || realCombat.player.hp <= 0}
           onOpenCharacter={() => { setShowCharacter(true); onCharacterOpened?.(); }}
         />
         <StatusRow combatant={combat.player} timedBuffs={combat.timedBuffs}
@@ -974,6 +986,9 @@ export const CombatView = ({
           <AtlasArtifacts artifacts={artifacts} standalone={standaloneArtifacts} legendaryDrawTrade={combat.legendaryGiftDrawPenalty === 1} />
           <ScrambleNotice combat={combat} />
           <BattlefieldView
+            arrivalDelays={arrivalDelays}
+            formationPending={formationPending}
+            waveArrivalKey={reinforcementWave && !formationHasBoss ? formationKey : undefined}
             bossEntrance={bossEntrance}
             isDragging={drag !== null}
             denseFirePlayback={!!(lastCard?.areaFire && lastCard.compactFire && (isShooting || cardHits.isPlaying))}
@@ -1045,7 +1060,7 @@ export const CombatView = ({
           onSkipWait={onSkipWait}
           lastingGlow={heroTurn.isPlaying}
           demonVolleyPlaying={heroTurn.demonVolleyPlaying}
-          waitSkipDisabled={isAnimating || isShooting || !!wavePending}
+          waitSkipDisabled={isAnimating || isShooting || fieldLocked}
           releasingWaitId={waitFlight?.spell.id}
           onPressCard={onPressCard}
           draggedIndex={drag?.handIndex ?? null}

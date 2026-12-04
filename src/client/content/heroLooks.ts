@@ -136,6 +136,8 @@ export const CREATURE_IDS = [
   'lust',
   'gluttony',
   'apollyonSeraph',
+  'grandangelApollyon',
+  'grandangelSariel',
   'lightLordMori',
   'mageBorneAzula',
   'grandangelCherubiel',
@@ -204,6 +206,8 @@ const HUMANOID_SHADOW: GroundShadow = {
 };
 const CREATURE_SHADOW: Record<CreatureId, GroundShadow> = {
   apollyonSeraph: { halfWidthShare: 0.32, opacity: 0.38, ...LIFT_RESPONSE },
+  grandangelApollyon: { halfWidthShare: 0.32, opacity: 0.38, ...LIFT_RESPONSE },
+  grandangelSariel: { halfWidthShare: 0.22, opacity: 0.24, ...LIFT_RESPONSE },
   lightLordMori: { halfWidthShare: 0.23, opacity: 0.3, ...LIFT_RESPONSE },
   greed: { halfWidthShare: 0.29, opacity: 0.33, ...LIFT_RESPONSE },
   sloth: { halfWidthShare: 0.4, opacity: 0.32, ...LIFT_RESPONSE },

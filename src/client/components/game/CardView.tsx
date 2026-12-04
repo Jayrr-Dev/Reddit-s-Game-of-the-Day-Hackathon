@@ -1,3 +1,5 @@
+import { isCardDisabled } from '../../../shared/game/cardAvailability';
+import { CardDisabledIcon } from './CardDisabledIcon';
 import { placeEffectOf } from '../../../shared/game/fieldObjects';
 import { utilityItemArtOf } from '../../content/utilityItemArt';
 // ===================================================================
@@ -652,6 +654,7 @@ export const CardView = ({
   label,
 }: CardViewProps) => {
   const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy);
+  const catalogDisabled = isCardDisabled(cardId, attacker?.legacyStoryPolish);
   const typeLook = CARD_LOOK[cardDef.type];
   const edge = cardDef.type === 'melee' ? cardDef.edge ?? 'sharp' : undefined;
   const projectile = cardDef.type === 'range' ? cardDef.projectile ?? 'arrow' : undefined;
@@ -670,7 +673,8 @@ export const CardView = ({
     <TooltipKeyboardAccess.Provider value={isPreview}>
     <Surface
       {...(!isPreview ? { type: 'button', onClick, onDoubleClick, disabled: isDisabled, 'aria-pressed': selected } : {})}
-      aria-label={label}
+      aria-label={catalogDisabled ? (label ?? cardDef.name) + ', disabled' : label}
+      data-card-disabled={catalogDisabled || undefined}
       data-card-type={cardDef.type}
       data-card-id={cardId}
       data-card-rarity={cardDef.rarity}
@@ -681,13 +685,14 @@ export const CardView = ({
       data-timed-protection={!!protection?.turns || undefined}
       data-timed-dense={!!cardDef.waitTurns && !!cardDef.lastingTurns && rules.length >= 5 || undefined}
       data-charge-combo={(cardDef.backlineOnly || cardId === 'nightshadeDance') && rules.length >= 5 ? (rules.length >= 6 ? 'tight' : 'packed') : undefined}
-      title={disabledReason}
+      title={catalogDisabled ? 'Disabled' : disabledReason}
       className={`${FACE_CLASS} ${look.box} ${typeLook.frameClass} disabled:opacity-40 disabled:saturate-50 ${placeEffectOf(cardDef) ? 'disabled:grayscale' : ''} animate-rise ${isFaded ? 'opacity-40 saturate-50' : ''}`}
       style={{ boxShadow: `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` }}
     >
       {!hideEnergy && <EnergyCost cost={paidCost ?? imbuedEnergyCost(cardCost(cardId, killsThisTurn, followUpReady), imbues) + fatigue}
         base={cardDef.cost} orbClass={look.orb} />}
       <CardArtwork cardId={cardId} size={size} />
+      {catalogDisabled && <CardDisabledIcon className="card-disabled-icon" aria-hidden="true" /> }
       {isImbueAimed && (
         <span
           aria-hidden

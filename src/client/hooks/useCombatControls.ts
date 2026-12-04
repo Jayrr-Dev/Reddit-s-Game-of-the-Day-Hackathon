@@ -468,7 +468,7 @@ export const useCombatControls = (
       effect => effect.kind === 'damage' || effect.kind === 'reap'
     );
     return {
-      isOutOfRange: aimHasRangePenalty(combat, index, unit),
+      isOutOfRange: !!combat.player.legacyRangeRules && aimHasRangePenalty(combat, index, unit),
       hitChance: aimHitChance(combat, index, unit),
       critChance: aimCritChance(combat, index, unit),
       ...(card.type === 'magic' && { critColor: 'var(--color-magic)' }),

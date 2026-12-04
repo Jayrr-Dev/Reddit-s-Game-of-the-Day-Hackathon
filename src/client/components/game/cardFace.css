@@ -322,3 +322,17 @@
   width: 13px;
   height: 13px;
 }
+
+/* Temporary card holds use a clear glyph without adding a badge frame. */
+.card-disabled-icon {
+  position: absolute;
+  top: 5%;
+  right: 6%;
+  z-index: 12;
+  width: 17%;
+  max-width: 1.5rem;
+  height: auto;
+  pointer-events: none;
+  color: #ff8b85;
+  filter: drop-shadow(0 1px 1px #18070b) drop-shadow(0 0 2px #18070b);
+}

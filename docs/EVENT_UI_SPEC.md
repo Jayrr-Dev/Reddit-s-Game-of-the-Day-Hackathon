@@ -2,6 +2,13 @@
 
 **Apply to Story events and their Dev previews.** Reuse the same scene component when both modes represent the same event; Dev may supply sample data, not a separate layout. Benny in the Well is the reference for the screen composition: full-screen art; a centered rarity, title, and permanent framed dialogue bar; then the choice stack. Frostbound Benny's “Take Benny” and “Leave” reference defines the approved **inside of choice buttons**: icon on the left, text left-aligned. Do not copy centered icons or labels from a preview variation.
 
+## Layout placement
+
+- **Center by default.** Treat the rarity, title, persistent dialogue, choices, and any reveal as one centered UI group, not individually positioned pieces.
+- Character Curios can provide an authored opening with `speaker: { name, opening }`. Type it in the same permanent dialogue bar; replace it with the outcome after choosing. Without an authored line, keep the approved narration. Never stack a second box.
+- Where the artwork calls for it, use the rule of thirds: center that group on the **left third** or **right third** guide, whichever keeps the main face, figure, or prop clear. Middle remains the default. Never change how icons or text are aligned inside the buttons.
+- In a Story Curio definition, set `uiPosition` to `'left'`, `'center'`, or `'right'`. Omit it for the current centered layout. Narrow embeds use center automatically; Story and Dev share the same setting. Keep the art crop separate from UI placement.
+
 ## Layout, top to bottom
 
 1. **Artwork:** full-bleed behind the whole encounter. Use only enough darkening to keep text readable. Don't make extra panels behind the title or the whole screen. Choose framing that leaves faces, figures, and important props visible at wide and narrow sizes. Fill the available viewport instead of using a fixed-height desktop crop. Keep artwork and its copy in-world: no modern signs, road markings, or lettering unless the setting explicitly calls for it.

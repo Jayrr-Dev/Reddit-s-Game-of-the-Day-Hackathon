@@ -85,7 +85,7 @@
   left: 0;
   width: 200%;
   background: var(--mist-tint);
-  mask-image: url('../../../assets/table/storm-mist.png');
+  mask-image: url('../../../assets/table/storm-mist.webp');
   mask-size: 50% 100%;
   mask-position: var(--mist-phase, center) center;
   mask-repeat: repeat-x;

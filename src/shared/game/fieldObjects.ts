@@ -1,25 +1,32 @@
 import { PLACED_BOMBS, placedBombOf, type PlacedBombId } from './bombCards.ts';
+import { TRAPS_ENABLED } from './trapAvailability.ts';
+import { scaleStoryCurioAmount, storyCurioModifierPercent } from './storyCurioTimedModifiers.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { healEffectBase } from './character.ts';
 import type { CardDef, Combatant, CombatState, HeroAttackType, HeroUnit, MeleeEdge } from './types.ts';
 import type { CardId } from './cards.ts';
 import { activeRows, cellsOf, combatRowOf, drawColumnOf, isAloft, isAnchored, isCellOpen, isPinned, preferredRow, rowDepth, rowShifted, type Cell } from './battlefield.ts';
-import { addResolvedGuard, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, heal, takeHit } from './combatant.ts';
+import { applyUnnamedRingPoison } from './unnamedRing.ts';
+import { addFixedGuard, revealActionCloak, addStatus, buffedAttackDamage, createCombatant, directHitTraitDamage, elementalDamageFactor, elementalStacks, guardAmount, heal, hexBurst, takeHit } from './combatant.ts';
 import { BATTLEFIELD_COLUMNS, BATTLEFIELD_ROWS } from './rules.ts';
 
 // --- FIELD OBJECTS ---
 export type OnDeathEffect = { kind: 'damage'; amount: number; target: 'line' | 'adjacent' };
-export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound' | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' };
-export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; frostBonus?: number; triggerCapacity?: number };
+export type PlaceEffect = { kind: 'place'; count: number; object: PlacedBombId | 'kilnWitness' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound' | 'matchbox' | 'cryobomb' | 'explodingBarrel' | 'iceWall' | 'iceGolem' | 'iceBenny' | 'iceBeacon' | 'iceWard' | 'spikeTrap' | 'emberTrap' | 'snareTrap' | 'sillSpike' | 'pineLoop' };
+export type FieldObject = { uid: number; slot: number; kind: PlaceEffect['object']; hitsRemaining: number; frostBonus?: number; triggerCapacity?: number; firstHitSpent?: true; guard?: number; expiresAtTurn?: number };
 export type TrapFx = 'spikes' | 'fire' | 'snare';
 export type StorySummonArt = 'brambleFamiliar' | 'lanternWhelp' | 'chapelSentinel' | 'cinderHound';
 export type FieldExplosion = { summon?: StorySummonArt; uid: number; slot: number; targets?: readonly number[]; kind?: 'matchbox' | 'iceWall' | 'iceGolem' | 'iceGolemDeath' | 'iceBeacon' | 'iceWard' | 'iceWardPulse' | 'cryobomb' | 'trap'; turn?: number; mini?: true; guardGranted?: number; triggerLeft?: number; trapFx?: TrapFx; bombKind?: PlacedBombId };
 export type FieldImpact = { kind: 'card'; cardId: CardId } | { kind: 'enemy'; type: HeroAttackType; edge?: MeleeEdge | undefined; shooterUid?: number } | { kind: 'knockback' } | { kind: 'turnEnd' };
 export type FieldHit = { id: number; uid: number; slot: number; impact?: FieldImpact; noTrigger?: true };
 const FIELD_HIT_HISTORY_LIMIT = 24;
+const isHpSummon = (kind: FieldObject['kind']): kind is 'sedgeSaint' | 'kilnWitness' => kind === 'sedgeSaint' || kind === 'kilnWitness' || kind === 'shadeclutch';
 
 export const FIELD_OBJECTS = {
   ...PLACED_BOMBS,
+  shadeclutch: { name: 'Shadeclutch', triggerHits: 18, onDeath: null, turnAttack: { kind: 'damage', amount: 6, target: 'adjacent' }, firstHitDisrupt: 1 },
+  kilnWitness: { name: 'Kiln Witness', triggerHits: 24, onDeath: null, interceptsRange: true, fixedGuard: 8, lifetime: 3 },
+  sedgeSaint: { name: 'Sedge Saint', triggerHits: 18, onDeath: null, turnAttack: { kind: 'damage', amount: 6, target: 'adjacent' }, firstHitPoison: 5 },
   brambleFamiliar: { name: 'Bramble Familiar', triggerHits: 6, onDeath: null, turnAttack: { kind: 'damage', amount: 8, target: 'adjacent' }, allyHealPercent: 10 },
   lanternWhelp: { name: 'Lantern Whelp', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 9, target: 'adjacent' }, burn: 3 },
   chapelSentinel: { name: 'Chapel Sentinel', triggerHits: 3, onDeath: null, interceptsRange: true, triggeredGuard: 7 },
@@ -35,18 +42,22 @@ export const FIELD_OBJECTS = {
   spikeTrap: { name: 'Spike Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 12, fx: 'spikes' } },
   emberTrap: { name: 'Ember Trap', triggerHits: 2, onDeath: null, onEntry: { damage: 5, burn: 3, fx: 'fire' } },
   snareTrap: { name: 'Snare Trap', triggerHits: 1, onDeath: null, onEntry: { damage: 0, pin: 2, fx: 'snare' } },
-} as const satisfies Record<PlaceEffect['object'], { name: string; triggerHits: number; onDeath: OnDeathEffect | null; interceptsRange?: true; turnAttack?: OnDeathEffect; wrathAura?: number; triggeredGuard?: number; allyHealPercent?: number; burn?: number; supplyOnEmpty?: { energy: number; draw: number }; frost?: number; onEntry?: { damage: number; burn?: number; pin?: number; fx: TrapFx } }>;
+  sillSpike: { name: 'Sill Spike', triggerHits: 1, onDeath: null, onEntry: { damage: 8, fx: 'spikes' } },
+  pineLoop: { name: 'Pine Loop', triggerHits: 1, onDeath: null, onEntry: { damage: 0, pin: 2, fx: 'snare' } },
+} as const satisfies Record<PlaceEffect['object'], { name: string; triggerHits: number; onDeath: OnDeathEffect | null; interceptsRange?: true; turnAttack?: OnDeathEffect; wrathAura?: number; triggeredGuard?: number; allyHealPercent?: number; burn?: number; firstHitPoison?: number; firstHitDisrupt?: number; fixedGuard?: number; lifetime?: number; supplyOnEmpty?: { energy: number; draw: number }; frost?: number; onEntry?: { damage: number; burn?: number; pin?: number; fx: TrapFx } }>;
 
 /** The full-size golem and Benny share locomotion, placement and timing. */
-export const isIceGolem = (kind: FieldObject['kind']): kind is 'iceGolem' | 'iceBenny' | 'brambleFamiliar' | 'lanternWhelp' | 'cinderHound' =>
-  kind === 'iceGolem' || kind === 'iceBenny' || kind === 'brambleFamiliar' || kind === 'lanternWhelp' || kind === 'cinderHound';
+export const isIceGolem = (kind: FieldObject['kind']): kind is 'iceGolem' | 'iceBenny' | 'sedgeSaint' | 'shadeclutch' | 'brambleFamiliar' | 'lanternWhelp' | 'cinderHound' =>
+  kind === 'iceGolem' || kind === 'iceBenny' || kind === 'sedgeSaint' || kind === 'shadeclutch' || kind === 'brambleFamiliar' || kind === 'lanternWhelp' || kind === 'cinderHound';
 
 export const isChapelSentinel = (kind: FieldObject['kind']) => kind === 'chapelSentinel';
 export const eventSummonArt = (kind: FieldObject['kind']): StorySummonArt | undefined =>
-  kind === 'brambleFamiliar' || kind === 'lanternWhelp' || kind === 'cinderHound' || kind === 'chapelSentinel' ? kind : undefined;
+  kind === 'kilnWitness' ? 'chapelSentinel' :
+  kind === 'sedgeSaint' ? 'brambleFamiliar' : kind === 'shadeclutch' ? 'lanternWhelp' :
+    kind === 'brambleFamiliar' || kind === 'lanternWhelp' || kind === 'cinderHound' || kind === 'chapelSentinel' ? kind : undefined;
 
 /** Traps are grounded hazards, not units or obstructions. */
-export const isTrap = (kind: FieldObject['kind']): kind is 'spikeTrap' | 'emberTrap' | 'snareTrap' => 'onEntry' in FIELD_OBJECTS[kind];
+export const isTrap = (kind: FieldObject['kind']): kind is 'spikeTrap' | 'emberTrap' | 'snareTrap' | 'sillSpike' | 'pineLoop' => 'onEntry' in FIELD_OBJECTS[kind];
 
 /** Return a trap's effect, if this placement is a trap. */
 export function trapPayload(kind: FieldObject['kind'], player?: Combatant): { damage: number; burn?: number; pin?: number; fx: TrapFx } | undefined {
@@ -69,7 +80,7 @@ function coversTrapTile(unit: HeroUnit, tile: FieldSlot, field: readonly HeroUni
 
 /** Spend one charge per new grounded enemy, including one displaced onto the tile. */
 export function triggerEnteredTraps(before: CombatState, after: CombatState): CombatState {
-  if (!after.fieldObjects?.length || (before.heroes === after.heroes && before.fieldObjects === after.fieldObjects)) return after;
+  if ((!TRAPS_ENABLED && !after.player.legacyStoryPolish) || !after.fieldObjects?.length || (before.heroes === after.heroes && before.fieldObjects === after.fieldObjects)) return after;
   return after.fieldObjects.reduce((current, object) => {
     const payload = trapPayload(object.kind, current.player);
     const tile = payload && fieldSlotOf(object.slot);
@@ -110,10 +121,10 @@ export function disarmTrap(state: CombatState, uid: number): CombatState {
   if (object && !isTrap(object.kind) && equipmentValue(state.player.equipment, 'detonate') && state.equipmentCounters?.detonate !== state.turn &&
       (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox')) {
     const fired = detonateFieldObject(state, object);
-    return { ...fired, equipmentCounters: { ...fired.equipmentCounters, detonate: state.turn }, player: { ...fired.player, equipmentDetonated: true } };
+    return { ...fired, equipmentCounters: { ...fired.equipmentCounters, detonate: state.turn }, player: { ...revealActionCloak(fired.player), equipmentDetonated: true } };
   }
   const trap = object && isTrap(object.kind) ? object : undefined;
-  return trap ? { ...state, fieldObjects: state.fieldObjects?.filter(unit => unit.uid !== uid) ?? [] } : state;
+  return trap ? { ...state, player: revealActionCloak(state.player), fieldObjects: state.fieldObjects?.filter(unit => unit.uid !== uid) ?? [] } : state;
 }
 
 export type FieldSlot = Cell & { id: number; position: number };
@@ -163,6 +174,8 @@ export function openFieldSlots(state: CombatState, includeTraps = true) {
 
 /** Traps can be placed one line deeper than summons and barrels. */
 export const openPlacementSlots = (state: CombatState, effect?: PlaceEffect) => {
+  if ((effect?.object === 'sedgeSaint' && state.sedgeSaintSummoned) ||
+      (effect?.object === 'kilnWitness' && state.kilnWitnessSummoned) || (effect?.object === 'shadeclutch' && state.shadeclutchSummoned)) return [];
   const midline = effect && isTrap(effect.object);
   return openFieldSlots(state).filter(slot => {
     const row = fieldSlotOf(slot)?.row;
@@ -174,7 +187,10 @@ export const openPlacementSlots = (state: CombatState, effect?: PlaceEffect) => 
 export function repairFieldSummon(state: CombatState, uid: number, amount: number): CombatState {
   const summon = state.fieldObjects?.find(object => object.uid === uid && object.hitsRemaining > 0 && !isTrap(object.kind));
   if (!summon || !Number.isSafeInteger(amount) || amount <= 0) return state;
-  const hitsRemaining = summon.hitsRemaining + amount;
+  const hitsRemaining = isHpSummon(summon.kind)
+    ? Math.min(FIELD_OBJECTS[summon.kind].triggerHits, summon.hitsRemaining + amount)
+    : summon.hitsRemaining + amount;
+  if (hitsRemaining === summon.hitsRemaining) return state;
   const triggerCapacity = Math.max(summonTriggerCapacity(summon), hitsRemaining);
   return { ...state, fieldObjects: state.fieldObjects!.map(object =>
     object === summon ? { ...object, hitsRemaining, triggerCapacity } : object) };
@@ -235,12 +251,15 @@ function withWrathAura(state: CombatState, objects: readonly FieldObject[]): Com
 export function placeFieldObjects(state: CombatState, effect: PlaceEffect, slots: readonly number[]): CombatState {
   if (!canPlaceFieldObjects(state, effect, slots)) return state;
   const kind = isTrap(effect.object) ? 'trap' : 'trigger';
-  const extra = state.equipmentCounters?.[kind] !== state.turn && !state.equipmentAutomatic ? equipmentValue(state.player.equipment, kind) : 0;
+  const shadeclutch = effect.object === 'shadeclutch';
+  const hpSummon = isHpSummon(effect.object);
+  const extra = !hpSummon && state.equipmentCounters?.[kind] !== state.turn && !state.equipmentAutomatic ? equipmentValue(state.player.equipment, kind) : 0;
   const frostBonus = effect.object === 'cryobomb' && !state.equipmentAutomatic && state.equipmentCounters?.frostSacristan !== state.turn ? equipmentValue(state.player.equipment, 'frostSacristan') * 2 : 0;
-  const downside = kind === 'trigger' ? equipmentValue(state.player.equipment, 'detonate') + (frostBonus ? 1 : 0) : 0;
+  const downside = kind === 'trigger' && !hpSummon ? equipmentValue(state.player.equipment, 'detonate') + (frostBonus ? 1 : 0) : 0;
   const hitsRemaining = Math.max(1, FIELD_OBJECTS[effect.object].triggerHits + extra - downside);
-  const objects: FieldObject[] = slots.map((slot, index) => ({ uid: state.nextUid + index, slot, kind: effect.object, hitsRemaining, ...(frostBonus && { frostBonus }), ...((extra || downside) && { triggerCapacity: hitsRemaining }) }));
-  return withWrathAura({ ...state, ...((frostBonus || extra) && { equipmentCounters: { ...state.equipmentCounters, ...(frostBonus && { frostSacristan: state.turn }), ...(extra && { [kind]: state.turn }) } }), nextUid: state.nextUid + objects.length }, [...state.fieldObjects ?? [], ...objects]);
+  const objects: FieldObject[] = slots.map((slot, index) => ({ uid: state.nextUid + index, slot, kind: effect.object, hitsRemaining, ...(effect.object === 'kilnWitness' && { expiresAtTurn: state.turn + FIELD_OBJECTS.kilnWitness.lifetime }), ...(frostBonus && { frostBonus }), ...((extra || downside) && { triggerCapacity: hitsRemaining }) }));
+  return withWrathAura({ ...state, ...(effect.object === 'sedgeSaint' && { sedgeSaintSummoned: true as const }),
+    ...(effect.object === 'kilnWitness' && { kilnWitnessSummoned: true as const }), ...(shadeclutch && { shadeclutchSummoned: true as const, player: addFixedGuard(state.player, 8) }), ...((frostBonus || extra) && { equipmentCounters: { ...state.equipmentCounters, ...(frostBonus && { frostSacristan: state.turn }), ...(extra && { [kind]: state.turn }) } }), nextUid: state.nextUid + objects.length }, [...state.fieldObjects ?? [], ...objects]);
 }
 
 /** Slide an armed trap one row at a time, including under a grounded enemy. */
@@ -318,10 +337,11 @@ export function interceptingFieldObject(state: CombatState, shooter: HeroUnit) {
 }
 
 /** Resolve the trigger after removing its source, so it can never fire twice. */
-export function hitFieldObject(state: CombatState, uid: number, impact?: FieldImpact): CombatState {
+export function hitFieldObject(state: CombatState, uid: number, impact?: FieldImpact, hpDamage = 0): CombatState {
   const objects = state.fieldObjects ?? [];
   const object = objects.find(item => item.uid === uid);
   if (!object || (isTrap(object.kind) && impact?.kind !== 'card')) return state;
+  if (isHpSummon(object.kind) && hpDamage <= 0) return state;
   const hits = state.fieldHits ?? [];
   const id = (hits.at(-1)?.id ?? 0) + 1;
   const recorded: CombatState = { ...state,
@@ -329,13 +349,27 @@ export function hitFieldObject(state: CombatState, uid: number, impact?: FieldIm
   };
   if (isTrap(object.kind)) return recorded;
   const struck = (object.kind === 'iceWard' || isChapelSentinel(object.kind)) ? pulseIceWard(recorded, object) : recorded;
-  if (object.hitsRemaining > 1) {
-    return { ...struck, fieldObjects: objects.map(item => item === object ? { ...object, hitsRemaining: object.hitsRemaining - 1 } : item) };
+  const attackDamage = isHpSummon(object.kind) ? Math.max(1, Math.ceil(hpDamage)) : 1;
+  const guard = object.guard ?? 0;
+  const durabilityLoss = Math.max(0, attackDamage - guard);
+  if (object.hitsRemaining > durabilityLoss) {
+    return { ...struck, fieldObjects: objects.map(item => item === object
+      ? { ...object, hitsRemaining: object.hitsRemaining - durabilityLoss,
+          ...(guard > 0 && { guard: Math.max(0, guard - attackDamage) }) }
+      : item) };
   }
   return detonateFieldObject(struck, object);
 }
 
-/** Each summon loses one Trigger point at turn end; traps only spend charges on entry. */
+/** True-HP guard refreshes like other Guard; remove an expired Witness before the next player turn. */
+export function openFieldGuardTurn(state: CombatState): CombatState {
+  if (!state.fieldObjects?.some(object => object.kind === 'kilnWitness')) return state;
+  return { ...state, fieldObjects: state.fieldObjects.flatMap(object => object.kind !== 'kilnWitness' ? [object]
+    : state.turn >= (object.expiresAtTurn ?? state.turn) ? []
+    : [{ ...object, guard: FIELD_OBJECTS.kilnWitness.fixedGuard }]) };
+}
+
+/** Each legacy summon loses one Trigger point at turn end; traps only spend charges on entry. */
 export function tickFieldTriggers(state: CombatState): CombatState {
   return (state.fieldObjects ?? []).reduce((current, object) => hitFieldObject(current, object.uid, { kind: 'turnEnd' }), state);
 }
@@ -436,7 +470,10 @@ export function fieldObjectDamage(kind: FieldObject['kind'], player?: Combatant)
   const base = 'turnAttack' in definition ? definition.turnAttack.amount : definition.onDeath?.amount ?? 0;
   const bomb = placedBombOf(kind);
   const element = kind === 'cinderHound' || kind === 'lanternWhelp' ? 'fire' : kind === 'cryobomb' || kind === 'iceGolem' || kind === 'iceBenny' ? 'ice' : bomb && 'element' in bomb ? bomb.element : undefined;
-  return base > 0 && player ? buffedAttackDamage(base, player, 'magic', false, 1, undefined, element) : base;
+  if (base <= 0 || !player) return base;
+  const damage = buffedAttackDamage(base, player, 'magic', false, 1, undefined, element);
+  return isIceGolem(kind) ? Math.floor(scaleStoryCurioAmount(damage,
+    storyCurioModifierPercent(player.storyCurioFight, 'summonDamage'))) : damage;
 }
 
 /** Ice Ward uses the same Guard bonuses as a one-time Guard card. */
@@ -456,25 +493,33 @@ export function attackWithFieldGolems(state: CombatState): CombatState {
     if (!tile) return current;
     const effect = FIELD_OBJECTS[object.kind].turnAttack;
     const adjacent = current.heroes.filter(unit => golemCanReach(unit) && inFieldAttack(unit, tile, effect));
-    const targets = ((object.kind === 'iceBenny' || object.kind === 'cinderHound' || object.kind === 'brambleFamiliar')
+    const targets = ((object.kind === 'iceBenny' || object.kind === 'cinderHound' || object.kind === 'brambleFamiliar' || object.kind === 'sedgeSaint' || object.kind === 'shadeclutch')
       ? adjacent.sort((a, b) => fieldDistance(tile, a) - fieldDistance(tile, b) || a.uid - b.uid).slice(0, 1)
       : adjacent).map(unit => unit.uid);
     if (!targets.length) return current;
     const damage = fieldObjectDamage(object.kind, current.player);
     const definition = FIELD_OBJECTS[object.kind];
     const summon = eventSummonArt(object.kind);
+    const firstHitDisrupt = 'firstHitDisrupt' in definition && !object.firstHitSpent ? definition.firstHitDisrupt : 0;
+    const firstHitPoison = 'firstHitPoison' in definition && !object.firstHitSpent ? definition.firstHitPoison : 0;
     const player = 'allyHealPercent' in definition && current.player.hp > 0
       ? heal(current.player, healEffectBase({ amount: definition.allyHealPercent, percentMaxHp: true }, current.player.maxHp))
       : current.player;
-    return { ...current, player, heroes: current.heroes.map(unit => {
+    const afterSummonHit: CombatState = { ...current, player, ...((firstHitPoison || firstHitDisrupt) && { fieldObjects: current.fieldObjects?.map(item =>
+      item.uid === object.uid ? { ...item, firstHitSpent: true as const } : item) ?? [] }), heroes: current.heroes.map(unit => {
       if (!targets.includes(unit.uid)) return unit;
       const hit = takeHit(unit, damage, 'magic');
       if (hit.hp <= 0) return hit;
+      if (firstHitDisrupt && unit.uid === targets[0]) return hexBurst({
+        ...hit, disruptedOutput: (hit.disruptedOutput ?? 0) + firstHitDisrupt, disruptCasts: (hit.disruptCasts ?? 0) + 1,
+      }, current.player);
+      if (firstHitPoison && unit.uid === targets[0]) return addStatus(hit, 'poison', firstHitPoison);
       if ('burn' in definition) return addStatus(hit, 'burn', elementalStacks(definition.burn, 'burn', current.player));
       return hit;
     }),
       fieldExplosions: [...(current.fieldExplosions ?? []).slice(-9), { uid: object.uid, slot: object.slot, targets, kind: 'iceGolem', turn: state.turn, ...(summon && { summon }), ...(object.kind === 'iceBenny' && { mini: true }) }],
     };
+    return firstHitPoison ? applyUnnamedRingPoison(current, afterSummonHit, targets[0]) : afterSummonHit;
   }, state);
 }
 
@@ -509,7 +554,7 @@ function pulseIceWard(state: CombatState, object: FieldObject): CombatState {
   const triggerLeft = object.hitsRemaining - 1;
   const guardGranted = fieldTriggeredGuard(object.kind, state.player);
   const summon = eventSummonArt(object.kind);
-  const player = guardGranted > 0 ? addResolvedGuard(state.player, guardGranted) : state.player;
+  const player = guardGranted > 0 ? addFixedGuard(state.player, guardGranted) : state.player;
   return { ...state, player, fieldExplosions: [...(state.fieldExplosions ?? []).slice(-9), {
     uid: object.uid, slot: object.slot, kind: triggerLeft === 0 ? 'iceWard' : 'iceWardPulse', triggerLeft, ...(summon && { summon }),
     ...(guardGranted > 0 && { guardGranted }),
@@ -517,6 +562,7 @@ function pulseIceWard(state: CombatState, object: FieldObject): CombatState {
 }
 
 function detonateFieldObject(state: CombatState, object: FieldObject): CombatState {
+  if (isHpSummon(object.kind)) return { ...state, fieldObjects: (state.fieldObjects ?? []).filter(item => item.uid !== object.uid) };
   if (isTrap(object.kind)) return state;
   const summon = eventSummonArt(object.kind);
   if (isIceGolem(object.kind)) return {
@@ -548,13 +594,14 @@ function detonateFieldObject(state: CombatState, object: FieldObject): CombatSta
     if (!bomb || hit.hp <= 0) return hit;
     return addStatus(hit, bomb.status, elementalStacks(bomb.stacks, bomb.status, state.player));
   });
-  return {
+  const afterBlast: CombatState = {
     ...state,
     fieldObjects: (state.fieldObjects ?? []).filter(item => item.uid !== object.uid),
     fieldExplosions: [...(state.fieldExplosions ?? []).slice(-5), { uid: object.uid, slot: object.slot, ...(targets.length > 0 && { targets }), ...(object.kind === 'emberCask' || object.kind === 'rimeGlobe' || object.kind === 'stormLantern' || object.kind === 'sootcapCenser'
         ? { bombKind: object.kind } : object.kind !== 'explodingBarrel' ? { kind: object.kind } : {}) }],
     heroes,
   };
+  return applyUnnamedRingPoison(state, afterBlast);
 }
 
 /** A Knockback can land on an allied barrel instead of being blocked by it. */

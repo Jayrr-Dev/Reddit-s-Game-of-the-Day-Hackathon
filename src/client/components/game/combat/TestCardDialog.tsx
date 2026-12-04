@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { isCardDisabled } from '../../../../shared/game/cardAvailability';
+import { CardDisabledIcon } from '../CardDisabledIcon';
 import { getCard, type CardId } from '../../../../shared/game/cards';
 import { RARITY_LABEL } from '../../../content/visuals';
 import { FantasyOrnament } from '../../ui/FantasyOrnament';
@@ -41,10 +43,10 @@ export function TestCardDialog({ handCount, handLimit, onPick, onClose }: {
         <p className="test-card-summary"><span>{cards.length} {cards.length === 1 ? 'card' : 'cards'}</span>
           <span role="status">{full ? 'Hand full. Play a card first.' : handCount + '/' + handLimit + ' in hand'}</span></p>
         <ul className="test-card-list" aria-label="Matching cards">
-          {cards.map(({ id, card }) => <li key={id}><button type="button" aria-label={'Add ' + card.name} disabled={full} onClick={() => onPick(id)}>
+          {cards.map(({ id, card }) => <li key={id}><button type="button" aria-label={isCardDisabled(id) ? card.name + ', disabled' : 'Add ' + card.name} disabled={full || isCardDisabled(id)} onClick={() => onPick(id)}>
             <span className="test-card-cost" aria-label={card.cost + ' Energy'}>{card.cost}</span>
             <span><strong>{card.name}</strong><small>{RARITY_LABEL[card.rarity]}</small></span>
-            <span className="test-card-add" aria-hidden="true">+</span>
+            {isCardDisabled(id) ? <CardDisabledIcon className="size-4" aria-hidden="true" /> : <span className="test-card-add" aria-hidden="true">+</span>}
           </button></li>)}
           {!cards.length && <li className="test-card-empty">No cards match your search.</li>}
         </ul>

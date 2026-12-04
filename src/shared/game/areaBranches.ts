@@ -1,5 +1,5 @@
 // --- SEEDED LOCAL FORKS ---
-import { areaRoomEvent, buildBranchSkirmish, hasAreaApproaches, LOCAL_BRANCH_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, ROOM_EVENTS, type AreaBattle, type AreaSite, type RoomEvent } from './conquestAreas.ts';
+import { areaRoomEvent, buildBranchSkirmish, hasAreaApproaches, LOCAL_BRANCH_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, ROOM_EVENTS, type AreaBattle, type AreaSite, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, type AreaMapNode } from './areaMap.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { nextInt, pickOne } from './rng.ts';
@@ -28,11 +28,16 @@ export function areaBranches(site: AreaSite, battle: AreaBattle, battleIndex: nu
   const replaced = areaTerrain(site) === 'village' ? count : candidates.length ? pickOne(rng, candidates)[0] : count;
   const heal = pickOne(rng, ROOM_EVENTS.filter(event => event.heal))[0];
   const cache = ROOM_EVENTS.find(event => event.reward)!;
-  const events = nextInt(rng, 2)[0] ? [heal, cache] : [cache, heal];
+  const polished = (seed.version ?? 0) >= STORY_POLISH_CONQUEST_VERSION;
+  const offPath = polished && battleIndex === 0 && seed.stop > 2 && areaTerrain(site) !== 'village' && nextInt(rng + 159, 100)[0] < 24;
+  const hiddenPath: RoomEvent = { title: 'Off the Beaten Path', detail: 'A narrow trail veers away from the road. No footprints lead back.' };
+  const cacheRoom: RoomEvent = polished ? { ...cache, title: 'Card Cache' } : cache;
+  const other = offPath ? hiddenPath : heal;
+  const events = nextInt(rng, 2)[0] ? [other, cacheRoom] : [cacheRoom, other];
   const offset = nextInt(rng, AREA_BRANCH_LAYOUT.offsetVariants)[0] * AREA_BRANCH_LAYOUT.offsetStep;
   return events.map((event, index) => ({ room: index === 0 ? replaced : Math.max(count, replaced + 1), event,
-    ...(fightFork && { skirmish: buildBranchSkirmish(rng, seed.stop, index, tactical, !!event.reward) }),
-    label: event.heal ? 'Balm ' + Math.round(event.heal * 100) + '%' : 'Card cache',
+    ...(fightFork && (!polished || (!event.reward && event !== hiddenPath)) && { skirmish: buildBranchSkirmish(rng, seed.stop, index, tactical, !!event.reward) }),
+    label: event === hiddenPath ? hiddenPath.title : polished ? 'Curio' : event.heal ? 'Balm ' + Math.round(event.heal * 100) + '%' : 'Card cache',
     x: index === 0 ? AREA_BRANCH_LAYOUT.left + offset : AREA_BRANCH_LAYOUT.right - offset }));
 }
 

@@ -63,7 +63,8 @@ void test('Matchbox carries spent uses into new fights and destroys its exact co
     const after = playCard({ ...fight, energy: 3 }, 0, slot, [slot]);
     assert.ok(after.fieldObjects?.some(object => object.kind === 'matchbox'));
     assert.deepEqual(after.copies?.destroyed, use === 3 ? [0] : []);
-    assert.deepEqual(after.removedPile, use === 3 ? ['finalMatch'] : []);
+    assert.deepEqual(after.removedPile, []);
+    assert.deepEqual(after.exhausted, use === 3 ? ['finalMatch'] : []);
     spent = runUsesSpent(after.usesSpent);
     assert.deepEqual(spent, use === 3 ? {} : { finalMatch: use });
   }
@@ -657,10 +658,17 @@ void test('Ice Ward previews scaled Guard, grants it on a hit or end-turn tick, 
 
 // --- GROUND TRAPS ---
 /** One grounded melee enemy starts immediately behind the center Frontline tile. */
-function trapFight(card: 'spikeTrap' | 'emberTrap' | 'snareTrap'): CombatState {
-  const state = startCombat({ hp: 90, maxHp: 90, deck: [card, 'forcePull'], heroIds: ['squire'], might: 1, seed: 4 });
+function trapFight(card: 'spikeTrap' | 'emberTrap' | 'snareTrap', legacyStoryPolish = true): CombatState {
+  const state = startCombat({ hp: 90, maxHp: 90, deck: [card, 'forcePull'], heroIds: ['squire'], might: 1, seed: 4, legacyStoryPolish });
   return { ...state, hand: [card, 'forcePull'], heroes: state.heroes.map(unit => ({ ...unit, hp: 80, maxHp: 80, row: 'back', col: 1 })), energy: 10 };
 }
+
+void test('Current combats reject trap cards without spending or placing them', () => {
+  for (const card of ['spikeTrap', 'emberTrap', 'snareTrap', 'lanternMine', 'sillSpike', 'pineLoop'] as const) {
+    const start: CombatState = { ...trapFight('spikeTrap', false), hand: [card, 'forcePull'] };
+    assert.equal(playCard(start, 0, 2), start, card);
+  }
+});
 
 void test('Trap 1 uses one charge, permits normal enemy advance, and ignores turns and attacks', () => {
   const start = trapFight('spikeTrap');

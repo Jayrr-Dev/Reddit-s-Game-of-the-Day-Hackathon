@@ -4,6 +4,7 @@
 // heroes are Combatants, so one set of rules covers both sides.
 // ===================================================================
 
+import { scaleStoryCurioAmount, storyCurioModifierPercent } from './storyCurioTimedModifiers.ts';
 import {
   AFTER_ACTION_DIVISOR,
   SHOCK_BURST_FACTOR,
@@ -134,11 +135,15 @@ export const isCloaked = (unit: Pick<Combatant, 'statuses'>): boolean =>
 
 /** Clears Cloak when the unit commits an attack, even if the attack misses. */
 export const revealCloak = <T extends Combatant>(unit: T): T =>
-  isCloaked(unit) ? { ...unit, statuses: { ...unit.statuses, cloak: 0 } } : unit;
+  isCloaked(unit) || unit.cloakUntilAction ? { ...unit, ...(unit.cloakUntilAction && { cloakUntilAction: undefined }), statuses: { ...unit.statuses, cloak: 0 } } : unit;
+
+/** Penumbra ends even on a non-attacking action; ordinary Cloak does not. */
+export const revealActionCloak = <T extends Combatant>(unit: T): T =>
+  unit.cloakUntilAction ? revealCloak(unit) : unit;
 
 /** Uses one turn of Cloak after the opposing side's targeting window closes. */
 export const tickCloak = <T extends Combatant>(unit: T): T =>
-  isCloaked(unit)
+  unit.cloakUntilAction ? revealCloak(unit) : isCloaked(unit)
     ? { ...unit, statuses: { ...unit.statuses, cloak: unit.statuses.cloak - 1 } }
     : unit;
 
@@ -172,7 +177,8 @@ export const elementalStacks = (amount: number, status: StatusId, attacker?: Com
 export const isDamageElement = (element?: MagicElement): boolean => !!element && element !== 'healing';
 
 export const elementalDamageFactor = (attacker: Combatant | undefined, element?: MagicElement): number =>
-  isDamageElement(element) ? curseMultiplier(attacker, 'dampen') * (usesLegacyArcaneFocus(attacker) ? 1 : (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100) : 1;
+  isDamageElement(element) ? curseMultiplier(attacker, 'dampen') * (usesLegacyArcaneFocus(attacker) ? 1 : (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100) *
+    (element === 'fire' ? (100 + storyCurioModifierPercent(attacker?.storyCurioFight, 'fireDamage')) / 100 : 1) : 1;
 
 /**
  * How many stacks of `status` land: the base, plus the attacker's Bane
@@ -188,14 +194,16 @@ export const afflictionAmount = (
   if (!BANE_AFFLICTIONS.has(status)) return amount;
   const boosted = amount + attacker.statuses.bane + (target?.statuses.vex ?? 0);
   // VIRULENCE skips Hex: Hex belongs to the Curses line.
-  return status === 'hex'
-    ? boosted
-    : elementalStacks(virulentStacks(boosted, attacker.skillPicks), status, attacker);
+  if (status === 'hex') return boosted;
+  const stacks = elementalStacks(virulentStacks(boosted, attacker.skillPicks), status, attacker);
+  if (status !== 'poison') return stacks;
+  const curioPercent = storyCurioModifierPercent(attacker.storyCurioFight, 'poisonApplied');
+  return curioPercent ? Math.round(scaleStoryCurioAmount(stacks, curioPercent)) : stacks;
 };
 
 /** Resolve live equipment and trait paths together for combat and previews. */
 export const combatantBonuses = (unit: Combatant) =>
-  withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes, false, unit.legacyTraitLayout, unit.legacyEnergyAccuracy), unit.borrowedStats);
+  withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes, false, unit.legacyTraitLayout, unit.legacyEnergyAccuracy, unit.storyCurioScornRanks, unit.legacyBaseDraw, unit.legacyRetainNodes), unit.borrowedStats);
 
 export const curseMultiplier = (unit: Combatant | undefined, curse: CursePenaltyId): number =>
   1 - Math.min(100, Math.max(0, unit?.statuses[curse] ?? 0)) / 100;
@@ -336,7 +344,7 @@ export const afflictionDamage = (base: number, source?: Combatant, specificPerce
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
   );
-  return Math.floor((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100);
+  return Math.floor(scaleStoryCurioAmount((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100, storyCurioOutgoingDamagePercent(source) + storyCurioModifierPercent(source?.storyCurioFight, 'afflictionDamage') + (status === 'poison' ? storyCurioModifierPercent(source?.storyCurioFight, 'poisonDamage') : 0)));
 };
 
 /**
@@ -352,9 +360,32 @@ export const totalAfflictionStacks = (target: Combatant): number =>
 
 /** Reap intentionally converts boosted Hex into a spell hit; ordinary hits never do. */
 export const reapDamage = (hex: number, multiplier: number, attacker: Combatant) =>
-  Math.floor(
-    directHitTraitDamage(afflictionDamage(hex * multiplier, attacker, 0, 'hex'), attacker, REAP_SCALING_TYPE, 1)
-  ) + typeBonus(attacker, REAP_SCALING_TYPE);
+  Math.floor(scaleStoryCurioAmount(
+    Math.floor(directHitTraitDamage(afflictionDamage(hex * multiplier, attacker, 0, 'hex'), attacker, REAP_SCALING_TYPE, 1)) +
+      typeBonus(attacker, REAP_SCALING_TYPE),
+    storyCurioModifierPercent(attacker.storyCurioFight, 'directAttackDamage'),
+  ));
+
+// Match the direct-hit Magic Damage category, not elemental or affliction damage.
+const directEquipmentDamageFactor = (attacker: Combatant) =>
+  Math.max(0, 1 - equipmentValue(attacker.equipment, 'sunclayDirectDamageReduction') / 100);
+
+function storyCurioOutgoingDamagePercent(attacker?: Combatant): number {
+  const fight = attacker?.storyCurioFight;
+  return storyCurioModifierPercent(fight, 'outgoingDamage') +
+    (attacker?.storyCurioOpeningTurn ? storyCurioModifierPercent(fight, 'openingTurnDamage') : 0);
+}
+
+function storyCurioDirectDamagePercent(attacker: Combatant, type?: CardType, element?: MagicElement, edge?: MeleeEdge): number {
+  const fight = attacker.storyCurioFight;
+  const magic = type === 'magic' && !isDamageElement(element) ? storyCurioModifierPercent(fight, 'magicDamage') : 0;
+  const ranged = type === 'range' ? storyCurioModifierPercent(fight, 'rangedDamage') : 0;
+  const blunt = type === 'melee' && edge === 'blunt' ? storyCurioModifierPercent(fight, 'bluntDamage') : 0;
+  const melee = type === 'melee' ? storyCurioModifierPercent(fight, 'meleeDamage') : 0;
+  const movement = type === 'movement' ? storyCurioModifierPercent(fight, 'movementDamage') : 0;
+  return storyCurioOutgoingDamagePercent(attacker) + magic + ranged + blunt + melee + movement +
+    (element === 'ice' ? storyCurioModifierPercent(fight, 'iceDamage') : 0);
+}
 
 export const buffedAttackDamage = (
   base: number,
@@ -370,7 +401,7 @@ export const buffedAttackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
-  return Math.max(0, Math.floor(withBuffs * boost * elementalDamageFactor(attacker, element)));
+  return Math.max(0, Math.floor(scaleStoryCurioAmount(withBuffs * boost * elementalDamageFactor(attacker, element) * directEquipmentDamageFactor(attacker), storyCurioDirectDamagePercent(attacker, type, element, edge))));
 };
 
 export const attackDamage = (
@@ -388,7 +419,8 @@ export const attackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
-  const scaled = withWrath * factor * elementalDamageFactor(attacker, element) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100);
+  const scaled = scaleStoryCurioAmount(withWrath * factor * elementalDamageFactor(attacker, element) * directEquipmentDamageFactor(attacker) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100), storyCurioDirectDamagePercent(attacker, type, element, edge) +
+    storyCurioModifierPercent(attacker.storyCurioFight, 'directAttackDamage'));
   const factored =
     attacker.statuses.enfeeble > 0 ? ceilHitDamage(scaled) : Math.floor(scaled);
   const frost = attacker.statuses.frost * FROST_DAMAGE_PER_STACK;
@@ -406,6 +438,9 @@ function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {
   }
   if (before.hp > 0 && after.hp <= 0 && before.equipment && equipmentValue(before.equipment, 'lastBreath')) {
     return { ...after, hp: 1, equipment: breakEquipment(before.equipment, 'vr-a032'), equipmentDrawPending: (after.equipmentDrawPending ?? 0) + 2 };
+  }
+  if (before.hp > 0 && after.hp <= 0 && before.storyCurioRevive === 'armed' && !before.worldCurse?.survive) {
+    return { ...after, hp: Math.max(1, Math.ceil(after.maxHp / 2)), storyCurioRevive: 'spent' };
   }
   if (after.hp >= before.hp || !('heroId' in before) || before.heroId !== 'archangelMikhael') return after;
   const spearPhase = 'phase' in before && before.phase === 2;
@@ -430,6 +465,13 @@ function interveneAtHealthGate<T extends Combatant>(before: T, after: T): T {
   };
 }
 
+function settleHpDamage<T extends Combatant>(before: T, after: T, payment = false): T {
+  const resolved = interveneAtHealthGate(before, after);
+  if (payment || before.sunclayGuardSpent || after.hp >= before.hp || resolved.hp <= 0) return resolved;
+  const guard = equipmentValue(resolved.equipment, 'sunclayFirstDamageGuard');
+  return guard ? addFixedGuard({ ...resolved, sunclayGuardSpent: true }, guard) : resolved;
+}
+
 /** Takes a hit: guard absorbs first, the rest comes off HP. */
 export const takeDamage = <T extends Combatant>(
   target: T,
@@ -437,7 +479,7 @@ export const takeDamage = <T extends Combatant>(
 ): T => {
   const absorbed = Math.min(target.guard, amount);
   const dealt = amount - absorbed;
-  return interveneAtHealthGate(target, {
+  return settleHpDamage(target, {
     ...target,
     guard: target.guard - absorbed,
     hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - dealt),
@@ -523,7 +565,7 @@ export const bleedOnAttack = <T extends Combatant>(
   if (priorBleed <= 0 || bleed <= 0 || landedHits <= 0) return target;
   const bite = incomingAfflictionDamage(
     target,
-    bleedBiteOf(priorBleed),
+    scaleStoryCurioAmount(bleedBiteOf(priorBleed), storyCurioModifierPercent(source?.storyCurioFight, 'bleedDamage')),
     source,
     source?.borrowedStats?.bleedDamagePercent
   ) * landedHits;
@@ -913,11 +955,11 @@ export const dispelBuffs = <T extends Combatant>(
 };
 
 /** Loses HP directly, ignoring guard (hex, poison and burn). */
-export const loseHp = <T extends Combatant>(target: T, amount: number): T => interveneAtHealthGate(target, {
+export const loseHp = <T extends Combatant>(target: T, amount: number, payment = false): T => settleHpDamage(target, {
   ...target,
   hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - amount),
   damageTaken: target.damageTaken + amount,
-});
+}, payment);
 
 /** Restores HP up to max. */
 export const heal = <T extends Combatant>(target: T, amount: number): T => ({
@@ -940,8 +982,21 @@ export const guardAmount = (
 /** The run curse scales all positive gains after ordinary Guard bonuses. */
 const scaleGuardGain = (target: Combatant, amount: number): number => {
   const percent = target.borrowedStats?.shieldPercent ?? 0;
-  return percent && amount > 0 ? Math.floor(amount * Math.max(0, 100 + percent) / 100) : amount;
+  if (amount <= 0) return amount;
+  const curseScaled = percent ? amount * Math.max(0, 100 + percent) / 100 : amount;
+  const curioPercent = storyCurioModifierPercent(target.storyCurioFight, 'guardGained');
+  const reduced = restrictGuardReceived(target, scaleStoryCurioAmount(curseScaled, curioPercent));
+  return percent || curioPercent ? Math.floor(reduced) : reduced;
 };
+
+const restrictGuardReceived = (target: Combatant, amount: number): number => {
+  const reduction = equipmentValue(target.equipment, 'guardReductionPercent');
+  return reduction && amount > 0 ? Math.floor(amount * Math.max(0, 100 - reduction) / 100) : amount;
+};
+
+/** Fixed awards bypass bonuses, but still obey the ring's Guard-received drawback. */
+export const addFixedGuard = <T extends Combatant>(target: T, amount: number): T =>
+  addResolvedGuard(target, restrictGuardReceived(target, amount));
 
 /** Apply an amount already scaled by guardAmount. */
 export const addResolvedGuard = <T extends Combatant>(
@@ -1021,7 +1076,7 @@ export const applyVex = <T extends Combatant>(target: T, amount: number, source?
 export const hexBurn = hexBurst;
 
 export const frostShatterDamage = (stacks: number, source?: Combatant, bonusPercent = 0): number =>
-  Math.floor(stacks * 2 * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent + (source?.lastingAfflictionDamagePercent ?? 0)) / 100);
+  Math.floor(scaleStoryCurioAmount(stacks * 2 * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent + (source?.lastingAfflictionDamagePercent ?? 0)) / 100, storyCurioModifierPercent(source?.storyCurioFight, 'afflictionDamage')));
 
 /** A landed Knockback consumes Frost and deals twice its stacks, even when movement is blocked. */
 export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant, bonusPercent = 0): T => {

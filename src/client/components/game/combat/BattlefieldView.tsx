@@ -20,6 +20,9 @@ import { weatherOf } from '../../../content/fieldWeather';
 import { isBoss, type HeroAction } from '../../../content/heroLooks';
 import { FieldWeather } from './FieldWeather';
 import { FIELD_ATTR } from '../../../hooks/useCardDrag';
+import { prefersReducedMotion } from '../../../lib/motion';
+import { playSound } from '../../../lib/gameAudio';
+import './wavePresentation.css';
 import { cssVars, depthStyle } from '../../../lib/cssVars';
 import { Backdrop } from './Backdrop';
 import type { BossArena } from '../../../content/bossArenas';
@@ -40,6 +43,9 @@ import { FrostShatters } from './FrostShatters';
 export type BattlefieldViewProps = {
   bossEntrance: ReturnType<typeof useBossEntrance>;
   denseFirePlayback: boolean;
+  arrivalDelays: ReadonlyMap<number, number>;
+  formationPending: boolean;
+  waveArrivalKey?: string | undefined;
   isDragging: boolean;
   heroes: readonly HeroUnit[];
   player: Combatant;
@@ -133,6 +139,9 @@ function useDelayedName(uid: number | null, delayMs: number): number | null {
 /** Renders the scene with every hero in its row and columns. */
 export const BattlefieldView = memo(function BattlefieldView({
   bossEntrance,
+  arrivalDelays,
+  formationPending,
+  waveArrivalKey,
   denseFirePlayback,
   isDragging,
   heroes,
@@ -157,6 +166,16 @@ export const BattlefieldView = memo(function BattlefieldView({
   fieldObjects, fieldWindupUids, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
+  const waveCamera = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (waveArrivalKey === undefined || !arrivalDelays.size) return;
+    const node = waveCamera.current;
+    const step = window.setTimeout(() => playSound('enemyStep', .92, .54), 75);
+    const cue = !prefersReducedMotion() ? node?.animate([{ translate: '0 0' }, { translate: '1px 2px', offset: .27 },
+      { translate: '-1px -1px', offset: .57 }, { translate: '0 0' }], { duration: 260, easing: 'ease-out' }) : undefined;
+    return () => { window.clearTimeout(step); cue?.cancel(); };
+  }, [waveArrivalKey, arrivalDelays]);
   // Measure the visible combat field, not the whole page or the sprite.
   useLayoutEffect(() => {
     const stage = fieldRef.current;
@@ -179,8 +198,9 @@ export const BattlefieldView = memo(function BattlefieldView({
   usePlateSpacing(fieldRef, heroes, !!bossEntrance.entering, denseFirePlayback || isDragging);
   useBarrelRelief(fieldRef, heroes, fieldObjects);
   const fallen = useFallenHeroes(heroes, fieldExplosions);
-  const ghosts = fallen.ghosts.filter(ghost => !ghost.taxiarchStar && !heroes.some(unit => unit.uid === ghost.uid));
-  const hitPause = fallen.hitPause.filter(ghost => !heroes.some(unit => unit.uid === ghost.uid));
+  const activeUids = new Set(heroes.map(unit => unit.uid));
+  const ghosts = fallen.ghosts.filter(ghost => !ghost.taxiarchStar && !activeUids.has(ghost.uid));
+  const hitPause = fallen.hitPause.filter(ghost => !activeUids.has(ghost.uid));
 
   // A boss's death shakes the whole field and flashes it white.
   const isBossFalling = ghosts.some(unit => isBoss(unit) && !unit.secretRetreat);
@@ -209,7 +229,7 @@ export const BattlefieldView = memo(function BattlefieldView({
       {...{ [FIELD_ATTR]: true }}
       style={cssVars({ '--cam': cameraFor(focused, heroes), '--travel-rows': travelRows, '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
     >
-      <div className={`absolute isolate inset-0 ${shakeClass}`}>
+      <div ref={waveCamera} className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: '50% var(--horizon)' }}>
           <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
             judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />
@@ -236,7 +256,7 @@ export const BattlefieldView = memo(function BattlefieldView({
           ...ghosts.map(unit => ({ unit, isDying: true, beforeDeath: false })),
         ].map(({ unit, isDying, beforeDeath }) => (
           <RowLayer key={unit.uid} row={unit.row}>
-            <HeroOnField unit={unit} player={player} isDying={isDying} beforeDeath={beforeDeath} fieldObjects={fieldObjects}
+            <HeroOnField unit={unit} player={player} formationDelay={arrivalDelays.get(unit.uid)} formationPending={formationPending} isDying={isDying} beforeDeath={beforeDeath} fieldObjects={fieldObjects}
               compactBurn={heroes.length + ghosts.length >= DENSE_FIRE_TARGETS}
               isFocused={!isDying && unit.uid === focusUid}
               showName={!isDying && unit.uid === nameUid}
@@ -258,6 +278,7 @@ export const BattlefieldView = memo(function BattlefieldView({
       <TrapBurstLayer explosions={fieldExplosions} />
       <FrostShatters stage={fieldRef} player={player} heroes={heroes} />
       <RaptureWhiteout beat={judgmentBeat} closing={!!judgmentClosing} />
+      {waveArrivalKey !== undefined && formationPending && <div className="formation-fade" aria-hidden="true" key={waveArrivalKey} />}
       {isBossFalling && (
         <div className="pointer-events-none absolute inset-0 bg-[#fffbe8] opacity-0 animate-boss-flash" />
       )}

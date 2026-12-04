@@ -128,6 +128,8 @@ const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
       { text: 'This is the one where you FALL.', startMs: 6100, endMs: 10100 },
     ],
   },
+  grandangelApollyon: { epithet: 'The Unanswered Trumpet', line: 'No trumpet for you, demon. The gates have heard enough.' },
+  grandangelSariel: { epithet: 'Blade of the Last Verdict', line: 'Heaven used to ask why. Now it sends me.' },
   lightLordMori: {
     epithet: 'Keeper of the Last Light',
     line: 'My knights put their faith in me. I will not spend their lives to save my own.',

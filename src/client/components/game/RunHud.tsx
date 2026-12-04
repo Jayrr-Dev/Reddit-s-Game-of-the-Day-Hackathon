@@ -6,9 +6,10 @@
 
 import { regionOfRun } from '../../../shared/game/regionRoutes';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
-import { computeScore, type RunState } from '../../../shared/game/run';
+import { computeScore, sinCurioGold, type RunState } from '../../../shared/game/run';
 import { endlessWaveNumber } from '../../../shared/game/endless';
 import { Glyph } from '../ui/Glyph';
+import { GoldAmount } from './GoldAmount';
 import portrait from '../../assets/table/portrait.webp';
 import './runHud.css';
 
@@ -61,9 +62,11 @@ export const RunHud = ({ run, onOpenCharacter, onOpenProfile, onReturnFromEndles
           <Glyph name="cards" className="run-hud-glyph" />
           <span aria-hidden="true">{run.deck.length}</span>
         </button>
-        {onOpenProfile && <button type="button" className="run-hud-profile" aria-label="Open profile" title="Profile" onClick={onOpenProfile}>
+        {onOpenProfile && <button type="button" className="run-hud-profile" aria-label={`Open profile, level ${run.character.level}`} title={`Profile · Level ${run.character.level}`} onClick={onOpenProfile}>
           <img src={portrait} alt="" />
+          <span className="run-hud-level" aria-hidden="true">{run.character.level}</span>
         </button>}
+        {!onReturnFromEndless && <span className="run-hud-stat run-hud-gold" title="Run gold"><GoldAmount amount={sinCurioGold(run)}/></span>}
         {!!run.shrineBlessedFights && <span className="run-hud-stat text-accent" title={'+25% damage for ' + run.shrineBlessedFights + ' more fights'} aria-label={'+25% damage for ' + run.shrineBlessedFights + ' more fights'}>
           <Glyph name="sword" className="run-hud-metric-glyph" />{run.shrineBlessedFights}
         </span>}

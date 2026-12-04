@@ -4,6 +4,7 @@ import { EventRuleText } from './EventRuleText';
 import { getItem } from '../../../shared/game/items';
 import { WorldItemArt } from './WorldItemArt';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { isActiveCard } from '../../../shared/game/cardAvailability';
 import type { SinCurioOffer, SinCurioScene } from '../../../shared/game/sinCurios';
 import { FantasyOrnament } from '../ui/FantasyOrnament';
 import { SpeechBubble } from '../ui/SpeechBubble';
@@ -26,9 +27,10 @@ export function sinMerchant(sin: SinCurioScene | undefined) {
   return sin === 'wrath' ? undefined : sin;
 }
 
-export function SinShop({ merchant, title, art, offers, gold, smith, smithName, roaming, preview, skin, displayCards, greeting, greetingLines, repeatGreetingFrom, result, children, canBuy, onBuy, onLeave }: {
+export function SinShop({ merchant, title, art, offers, gold, smith, smithName, roaming, preview, skin, displayCards, greeting, greetingLines, repeatGreetingFrom, result, children, canBuy, onBuy, onLeave, runHeader }: {
   merchant: Merchant; title: string; art: ReactNode; offers: readonly (SinCurioOffer | null)[];
   gold?: number | undefined; skin?: 'caskwright'; displayCards?: boolean; greeting?: string; greetingLines?: readonly string[]; repeatGreetingFrom?: number; smith?: boolean; smithName?: string; roaming?: boolean; preview?: boolean; result?: string | undefined; children?: ReactNode;
+  runHeader?: boolean;
   canBuy?: (offer: SinCurioOffer) => boolean; onBuy?: (index: number) => void; onLeave?: (() => void) | undefined;
 }) {
   const headingId = useId();
@@ -134,6 +136,8 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
   const detailsId = useId();
   const [selected, setSelected] = useState<number>();
   const inspected = selected === undefined || children ? undefined : offers[selected];
+  const stock = offers.flatMap((offer, index) => offer?.kind === 'card' && !isActiveCard(offer.id) ? [] : [{ offer, index }]);
+  const shelfExit = Boolean(!preview && onLeave && !smith && !children);
   const greetingOverStock = !skin && (merchant === 'envy' || merchant === 'sloth') && !smith && !children;
   useEffect(() => {
     if (!inspected) return;
@@ -157,7 +161,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
     <div className="metatron-scene-layer"><div className="metatron-scene-frame">
       <div className="metatron-scene-art sin-shop-portrait">{art}</div>
     </div></div>
-    {!preview && onLeave && (smith
+    {!preview && onLeave && !shelfExit && (smith
       ? <Button variant="menu" className="gar-leave-shop absolute z-10" aria-label="Leave shop" onClick={onLeave}><EventOptionIcon label="Leave"/> Leave</Button>
       : <button type="button" aria-label={roaming ? 'Leave encounter' : 'Leave shop'} title={roaming ? 'Leave encounter' : 'Leave shop'} className="absolute left-3 top-3 z-10 grid size-10 place-items-center rounded-full border border-accent/35 bg-surface-sunken/85 hover:border-accent [&>svg]:size-5" onClick={onLeave}><EventOptionIcon label="Leave"/></button>)}
     {skin ? <ShopHeading name={title} id={headingId} /> : <header className="metatron-shop-heading sin-shop-header w-fit self-end rounded-md bg-[#17111d]/90 px-3 py-2 text-right">
@@ -166,15 +170,15 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
         <p className="sin-shop-roaming-label">Roadside encounter</p>
         <h2 id={headingId} className="sin-shop-roaming-title">{title}</h2>
       </> : <p className="text-xs text-ink">{title}</p>}
-      {smith && gold !== undefined && <div className="sin-smith-gold" aria-live="polite"><GoldAmount amount={gold}/></div>}
+      {smith && !runHeader && gold !== undefined && <div className="sin-smith-gold" aria-live="polite"><GoldAmount amount={gold}/></div>}
       {!smith && (merchant === 'envy' || merchant === 'lust') && <p className="text-[10px] text-ink/80">
         {merchant === 'envy' ? 'Poison and mixed goods' : 'Bleed, Magic and magical gear'}
       </p>}
     </header>}
-    {skin && gold !== undefined && <ShopBalance gold={gold} />}
+    {skin && !runHeader && gold !== undefined && <ShopBalance gold={gold} />}
     {visibleSpeech && !greetingOverStock && <SpeechBubble className="sin-shop-greeting" data-speech-leaving={smith && speechStage === 'fade' ? '' : undefined} tail={smith || skin === 'caskwright' ? 'left' : 'right'}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
 
-      {!skin && !smith && gold !== undefined && <span className="ring-counter-gold end-3 sm:end-4" aria-live="polite">
+      {!skin && !smith && !runHeader && gold !== undefined && <span className="ring-counter-gold end-3 sm:end-4" aria-live="polite">
         <GoldAmount amount={gold}/>
       </span>}
     <div className="ring-counter sin-shop-stock-area" aria-label={title + ' stock'}>
@@ -183,10 +187,13 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
         {result && <p className="text-accent" role="status"><EventRuleText text={result}/></p>}
         {children}
       </div> : <>
-        <div className="ring-counter-layer"><div className="ring-counter-frame"><div className="ring-counter-shelf">
+        <div className="ring-counter-layer"><div className="ring-counter-frame"><div className="ring-counter-shelf" data-shelf-exit={shelfExit || undefined}>
           {visibleSpeech && greetingOverStock && <SpeechBubble className="sin-shop-shelf-greeting" tail="right"><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
+          {shelfExit && <Button variant="menu" className="sin-shop-leave" aria-label={roaming ? "Leave encounter" : "Leave shop"} onClick={onLeave}>
+            <EventOptionIcon label="Leave"/> Leave
+          </Button>}
           <ul ref={stockRef} className="ring-counter-stock" aria-label="Shop stock">
-            {offers.map((offer, index) => {
+            {stock.map(({ offer, index }) => {
               if (!offer) return <li className="ring-counter-item" key={index}><span className="ring-counter-name">Sold</span></li>;
               const card = offer.kind === 'card' && !offer.mystery;
               const box = offer.kind === 'card' && offer.mystery;
@@ -225,7 +232,7 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
               </li>;
             })}
           </ul>
-          {(result || offers.length === 0) && <div className="ring-counter-readout">
+          {(result || stock.length === 0) && <div className="ring-counter-readout">
             <p role="status">{result ?? 'No stock available on this visit.'}</p>
           </div>}
         </div></div></div>

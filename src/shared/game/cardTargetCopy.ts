@@ -50,7 +50,7 @@ export function cardTargetRows(lines: readonly string[], card: CardDef): string[
       groups.push({ term, ...(!/^Hit \d+/.test(inline[1]!) && { at: rows.length - 1 }) });
     } else rows.push(line);
   }
-  const restriction = card.targetsAloft ? (card.backlineOnly ? 'Backline, Aloft' : 'Aloft') : card.backlineOnly ? 'Backline' : undefined;
+  const restriction = card.frontlineOnly ? 'Frontline' : card.targetsAloft ? (card.backlineOnly ? 'Backline, Aloft' : 'Aloft') : card.backlineOnly ? 'Backline' : undefined;
   if (restriction && !groups.some(group => group.term === restriction)) groups.push({ term: restriction, ...(targetRow !== undefined && { at: targetRow }) });
   const byRow = new Map<number, Set<string>>();
   const effectAt = (kind: string | undefined) =>

@@ -18,7 +18,7 @@ import './restStashDialog.css';
 import './blacksmithEvent.css';
 import './blacksmithAmberDrift.css';
 
-type Props = { run: RunState; onAction: (action: RunAction) => void };
+type Props = { run: RunState; onAction: (action: RunAction) => void; runHeader?: boolean | undefined };
 type Smith = NonNullable<Extract<RunState['phase'], { kind: 'sin-curio' }>['blacksmith']>;
 
 const BLACKSMITH_NAME = 'Gar Fireforge';
@@ -35,7 +35,7 @@ function forgePaint(withSmith = false) {
 }
 
 /** A drop stages the exact copy; only pressing Imbue commits Gold. */
-function BlacksmithForge({ run, onAction, smith }: Props & { smith: Smith }) {
+function BlacksmithForge({ run, onAction, runHeader, smith }: Props & { smith: Smith }) {
   const [selected, setSelected] = useState<number>();
   const [over, setOver] = useState(false);
   const [lastTargets, setLastTargets] = useState<readonly number[]>();
@@ -57,7 +57,7 @@ function BlacksmithForge({ run, onAction, smith }: Props & { smith: Smith }) {
 
   return <section className="blacksmith-forge-screen" aria-label="Imbue Forge">
     <div className="blacksmith-forge-art">{forgePaint()}</div>
-    <header className="blacksmith-forge-header"><h1>Imbue Forge</h1><GoldAmount amount={gold}/></header>
+    <header className="blacksmith-forge-header"><h1>Imbue Forge</h1>{!runHeader && <GoldAmount amount={gold}/>}</header>
     <div className="blacksmith-forge-layout" data-forged={result || undefined}>
       <section inert={result || undefined} aria-hidden={result || undefined} className="stash-side stash-side--bag blacksmith-card-picker" aria-label="Compatible cards">
         <header className="stash-side-heading"><h3>Choose a card</h3><output>{targets.length}</output></header>
@@ -107,17 +107,17 @@ function BlacksmithForge({ run, onAction, smith }: Props & { smith: Smith }) {
 }
 
 /** One forge visit, with a separate screen for each choice. */
-export function BlacksmithEvent({ run, onAction }: Props) {
+export function BlacksmithEvent({ run, onAction, runHeader }: Props) {
   const { phase } = run;
   useBlacksmithForgeAudio(phase.kind === 'sin-curio' && Boolean(phase.blacksmith));
   if (phase.kind !== 'sin-curio' || !phase.blacksmith) return null;
   const smith = phase.blacksmith;
   const leave = () => onAction({ type: 'sinCurioExit' });
-  if (smith.path === 'forge') return <BlacksmithForge run={run} onAction={onAction} smith={smith}/>;
+  if (smith.path === 'forge') return <BlacksmithForge run={run} onAction={onAction} runHeader={runHeader} smith={smith}/>;
   if (smith.path === 'cards' && !smith.fulfilled) {
     const stock = phase.offers.flatMap((offer, index) => offer?.kind === 'card' && offer.mystery ? [] : [{ offer, index }]);
     return <SinShop merchant="sloth" title="The Blacksmith" smithName={BLACKSMITH_NAME}
-    art={forgePaint(true)} greetingLines={BLACKSMITH_DIALOGUE} repeatGreetingFrom={BLACKSMITH_LORE.length} smith displayCards gold={sinCurioGold(run)}
+    art={forgePaint(true)} greetingLines={BLACKSMITH_DIALOGUE} repeatGreetingFrom={BLACKSMITH_LORE.length} smith displayCards {...(runHeader && { runHeader })} gold={sinCurioGold(run)}
     offers={stock.map(entry => entry.offer)}
     canBuy={offer => canBuySinCurio(run, offer)} onBuy={index => { playSound('forgeHammer', 1, .69); onAction({ type: 'sinCurioBuy', index: stock[index]!.index }); }} onLeave={leave}/>;
   }

@@ -20,7 +20,7 @@ import type { InitResponse, LeaderboardEntry } from '../../../shared/types/api';
 import {
   LOGO_SUBTITLE,
 } from '../../content/lore';
-import titleWordmark from '../../assets/ui/villain-run-lord-of-sin.png';
+import titleWordmark from '../../assets/ui/villain-run-lord-of-sin.webp';
 import fireWordmark from '../../assets/ui/lord-of-sin-fire.webp';
 import './introWordmark.css';
 import { CombatRulesSlides } from './CombatRulesSlides';

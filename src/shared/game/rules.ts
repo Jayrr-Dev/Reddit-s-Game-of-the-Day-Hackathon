@@ -26,7 +26,8 @@ export const ENERGY_PER_TURN = 3;
  * is added on top of the next turn's ENERGY_PER_TURN.
  */
 export const RESERVE_ENERGY_SLOTS = 0;
-export const CARDS_PER_TURN = 5;
+export const LEGACY_CARDS_PER_TURN = 5;
+export const CARDS_PER_TURN = LEGACY_CARDS_PER_TURN + 1;
 /** Cards drawn beyond this are discarded instead of added to the hand. */
 export const MAX_HAND_SIZE = 10;
 /** The most imbues one card in hand can hold; a full card takes no more. */
@@ -135,12 +136,11 @@ export const ROW_LABEL: Readonly<Record<HeroRow, string>> = {
   back: 'Midline',
   horizon: 'Backline',
 };
-/**
- * OUT OF RANGE: the farthest row. A Range or Magic shot fired from it,
- * or into it, lands only this share of the time (rolled per hit on the
- * fight's seeded rng). Longrange ignores it, both ways.
- */
+/** The farthest row; distance reduces Range damage, not Accuracy. */
 export const OUT_OF_RANGE_ROW: HeroRow = 'horizon';
+export const OUT_OF_RANGE_DAMAGE_FACTOR = 0.75;
+export const CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR = 0.50;
+/** Prior replay versions rolled distance as a miss chance. */
 export const OUT_OF_RANGE_HIT_CHANCE = 0.5;
 
 /** Each row a Knockback attack actually moves adds this share of the triggering damage. */

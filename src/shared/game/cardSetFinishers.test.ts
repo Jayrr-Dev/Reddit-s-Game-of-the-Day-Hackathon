@@ -503,7 +503,7 @@ void test('Adamantine Cloak grants Armor 7 without any Guard', () => {
   assert.ok(after.removedPile.includes(id));
 });
 
-void test('Storm Piercer deals 10 damage and 20 Shock after Wait 1', () => {
+void test('Storm Piercer deals 5 Close Quarters damage and 20 Shock after Wait 1', () => {
   const ready = loadHand(['stormPiercer']);
   const target = ready.heroes[0]!;
   const sealed = playCard(ready, 0, target.uid);
@@ -512,7 +512,7 @@ void test('Storm Piercer deals 10 damage and 20 Shock after Wait 1', () => {
   assert.equal(getCard('stormPiercer').pierceCount, 2);
   assert.equal(sealed.pendingWaitPlays?.[0]?.resolvesOnTurn, ready.turn + 1);
   const resolved = startPlayerTurn(sealed);
-  assert.equal(resolved.heroes[0]?.hp, target.hp - 10);
+  assert.equal(resolved.heroes[0]?.hp, target.hp - 5);
   assert.equal(resolved.heroes[0]?.statuses.shock, 20);
 });
 
@@ -526,39 +526,35 @@ void test('Storm Piercer carries Shock to each target hit through the selected c
     { ...unit, uid: unit.uid + 2, row: 'horizon' as const, col: 1 },
     { ...unit, uid: unit.uid + 3, row: 'back' as const, col: 0 },
   ];
-  let hitBackline = false;
-  let missedBackline = false;
   for (let rng = 1; rng <= 40; rng++) {
     const result = startPlayerTurn(playCard({ ...ready, heroes: line, rng }, 0, unit.uid));
     for (const enemy of result.heroes) {
       assert.equal(enemy.statuses.shock, enemy.hp < unit.hp ? 20 : 0);
     }
-    hitBackline ||= result.heroes[2]!.hp < unit.hp;
-    missedBackline ||= result.heroes[2]!.hp === unit.hp;
+    assert.ok(result.heroes[2]!.hp < unit.hp, 'distance does not cause misses');
     assert.equal(result.heroes[3]?.hp, unit.hp);
   }
-  assert.ok(hitBackline && missedBackline);
 });
 
 void test('Quick Nock keeps its hit, grants Hone 1 and returns to hand once', () => {
   const ready = loadHand(['quickNock']);
   const target = ready.heroes[0]!;
   const fired = playCard(ready, 0, target.uid);
-  assert.equal(fired.heroes[0]?.hp, 90);
+  assert.equal(fired.heroes[0]?.hp, 95);
   assert.equal(fired.player.statuses.hone, 1);
   assert.ok(fired.hand.includes('quickNock'));
   assert.ok(describeCard('quickNock').includes('Repeat 1'));
   assert.ok(!playCard(fired, 0, target.uid).hand.includes('quickNock'));
 });
 
-void test('Hit and Run deals six, grants Rush 1 and repeats once', () => {
+void test('Hit and Run deals three in Close Quarters, grants Rush 1 and repeats once', () => {
   const id = 'rimeArrow';
   const ready = loadHand([id]);
   const target = ready.heroes[0]!;
   assert.equal(getCard(id).name, 'Hit and Run');
   assert.deepEqual(describeCard(id), ['Damage 6', 'Rush 1', 'Repeat 1']);
   const first = playCard(ready, 0, target.uid);
-  assert.equal(first.heroes[0]?.hp, 94);
+  assert.equal(first.heroes[0]?.hp, 97);
   assert.equal(first.heroes[0]?.statuses.frost, 0);
   assert.equal(first.player.statuses.rush, 1);
   assert.equal(first.energy, ready.energy - 1);
@@ -590,7 +586,7 @@ void test('Thornwind grants Rush instead of backing up, while Rolling Quiver no 
   assert.deepEqual(describeCard('rollingQuiver'), ['Damage 6', 'ALL units']);
 });
 
-void test('Grappling Hook deals 4 damage and charges up to two rows without a movement payment', () => {
+void test('Grappling Hook has 4 base damage and charges up to two rows without a movement payment', () => {
   const id = 'graveyardFletching';
   const ready = loadHand([id]);
   const foe = ready.heroes[0]!;
@@ -603,7 +599,7 @@ void test('Grappling Hook deals 4 damage and charges up to two rows without a mo
   assert.equal(hooked.travelRows, 2);
   assert.equal(hooked.lastMovement, ready.lastMovement);
   const blocked = playCard(ready, 0, foe.uid);
-  assert.equal(blocked.heroes[0]?.hp, 96);
+  assert.equal(blocked.heroes[0]?.hp, 98);
   assert.equal(blocked.travelRows, ready.travelRows);
 });
 
@@ -615,7 +611,7 @@ void test('Horizon Puncture keeps its knockback and penetrates all three defense
   assert.ok(describeCard(id).includes('Penetrate'));
   assert.equal(after.heroes[0]?.row, 'back');
   assert.equal(after.heroes[0]?.guard, 20);
-  assert.equal(after.heroes[0]?.hp, 85);
+  assert.equal(after.heroes[0]?.hp, 92);
 });
 
 void test('Gravewind Ballista knocks its main target back two rows and keeps Piercing 2', () => {
@@ -628,7 +624,7 @@ void test('Gravewind Ballista knocks its main target back two rows and keeps Pie
   assert.equal(after.heroes[0]?.row, 'horizon');
 });
 
-void test('Heavy Bolt spends one Energy, deals 10 damage and knocks back one row', () => {
+void test('Heavy Bolt spends one Energy, has 10 base damage and knocks back one row', () => {
   const id = 'emberlessShaft';
   const ready = loadHand([id]);
   const card = getCard(id);
@@ -637,7 +633,7 @@ void test('Heavy Bolt spends one Energy, deals 10 damage and knocks back one row
   const after = playCard(ready, 0, ready.heroes[0]!.uid);
   assert.equal(ready.energy - after.energy, 1);
   assert.equal(after.heroes[0]?.row, 'back');
-  assert.equal(after.heroes[0]?.hp, 87); // Ten damage plus the standard Knockback impact.
+  assert.equal(after.heroes[0]?.hp, 93); // Five Close Quarters damage plus Knockback impact.
   assert.equal(after.player.statuses.hone, 0);
 });
 

@@ -168,7 +168,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .table-player svg.rounded-full {
-    background-image: url('../../../assets/table/portrait-blink.gif');
+    background-image: url('../../../assets/table/portrait-blink.webp');
   }
 }
 .table-player svg.rounded-full > * {

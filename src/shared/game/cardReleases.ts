@@ -8,6 +8,7 @@
 // a test fails until every card is listed exactly once.
 // ===================================================================
 
+import { EVENT_COMMON_UTILITY_CARD_IDS } from './eventCommonUtilityCards.ts';
 import { ALL_CARD_IDS, DECKSET_EXPANSION_CARD_IDS, isCardInPlay, type CardId } from './cards.ts';
 
 // --- DATA ---
@@ -217,7 +218,8 @@ export const CARD_RELEASE_ORDER = [
   'firstLightSigil',
   'emberCask', 'rimeGlobe', 'stormLantern', 'sootcapCenser', 'cinderPip', 'frostBead', 'duskAmpoule',
   'bloodmossTonic', 'galeTonic', 'bastionDraught', 'starheartElixir', 'blackNote',
-  'brambleFamiliar', 'lanternWhelp', 'chapelSentinel', 'cinderHound', 'cinderSutures',
+  'kilnWitness', 'sedgeSaint', 'shadeclutch', 'brambleFamiliar', 'lanternWhelp', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask', 'starhook', 'penumbra',
+  ...EVENT_COMMON_UTILITY_CARD_IDS,
 ] as const satisfies readonly CardId[];
 
 // --- RECENT REWORKS ---

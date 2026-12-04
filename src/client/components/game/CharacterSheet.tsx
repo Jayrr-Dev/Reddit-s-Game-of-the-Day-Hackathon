@@ -33,7 +33,7 @@ import './characterSheet.css';
 // --- TYPES AND PRESENTATION ---
 export type SheetVitals = { hp: number; maxHp: number; guard?: number; energy?: number; maxEnergy?: number };
 type SheetProps = {
-  initialPage?: 'deck' | 'profile' | undefined;
+  initialPage?: 'deck' | 'profile' | 'traits' | undefined;
   levelGuide?: "spend" | "close" | undefined;
   onSkill: (pick: SkillPick, rankUp?: boolean) => void;
   character: CharacterState;
@@ -80,8 +80,8 @@ const STATS: ReadonlyArray<{ key: Stat; label: string; percent?: boolean }> = [
   { key: 'shieldPercent', label: 'Shield bonus', percent: true },
   { key: 'healingPercent', label: 'Healing bonus', percent: true },
   { key: 'shieldFlat', label: 'Flat shield' },
-  { key: 'meleePercent', label: 'Melee bonus', percent: true },
-  { key: 'meleeFlat', label: 'Flat melee damage' },
+  { key: 'meleePercent', label: 'Melee Damage', percent: true },
+  { key: 'meleeFlat', label: 'Flat Melee Damage' },
   { key: 'bluntFlat', label: 'Flat blunt damage' },
   { key: 'bluntPercent', label: 'Blunt damage', percent: true },
   { key: 'sharpFlat', label: 'Flat sharp damage' },
@@ -105,11 +105,12 @@ const STATS: ReadonlyArray<{ key: Stat; label: string; percent?: boolean }> = [
   { key: 'cursePotencyPercent', label: 'Curse potency', percent: true },
   { key: 'startingEnergy', label: 'Starting energy' },
   { key: 'retainEnergy', label: 'Retained energy' },
+  { key: 'cardsPerTurn', label: 'Cards per turn' },
   { key: 'maxEnergy', label: 'Max energy' },
 ];
 
 function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProps, 'character' | 'vitals' | 'onRespec' | 'respecItem'>) {
-  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout);
+  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, false, 0, false, character.legacyRetainNodes);
   const [isAskingRespec, setIsAskingRespec] = useState(false);
   /** Refunds every trait point with the paper sound. */
   const respec = () => { playSound('respec', 1, .72); onRespec?.(); };
@@ -119,8 +120,8 @@ function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProp
     { label: vitals ? 'HP' : 'Max HP', description: vitals ? 'Your current health and its maximum. At 0 HP the run ends.' : 'The most health you can have. At 0 HP the run ends.', icon: 'heart', ink: 'hp', value: vitals ? vitals.hp + ' / ' + vitals.maxHp : String(stats.maxHp) },
     { label: 'Healing bonus', description: 'Extra healing from every heal.', icon: 'heartbeat', ink: 'heal', value: '+' + stats.healingPercent + '%' },
     { label: 'Shield bonus', description: 'Extra **Guard** from shield cards: a flat amount, then a percent.', icon: 'shield', ink: 'guard', value: flatAndPercent(stats.shieldFlat, stats.shieldPercent) },
-    { label: 'Blunt damage', description: 'Boosts melee hits from hammers, clubs and other blunt strikes.', icon: 'battleAxe', ink: 'melee', value: flatAndPercent(stats.meleeFlat + stats.bluntFlat, stats.meleePercent + stats.bluntPercent) },
-    { label: 'Sharp damage', description: 'Boosts melee hits from blades and other sharp strikes.', icon: 'sword', ink: 'melee', value: flatAndPercent(stats.meleeFlat + stats.sharpFlat, stats.meleePercent + stats.sharpPercent) },
+    { label: 'Blunt melee damage', description: 'Boosts only Blunt melee hits from hammers, clubs and similar strikes.', icon: 'battleAxe', ink: 'melee', value: flatAndPercent(stats.meleeFlat + stats.bluntFlat, stats.meleePercent + stats.bluntPercent) },
+    { label: 'Sharp melee damage', description: 'Boosts only Sharp melee hits from blades and similar strikes.', icon: 'sword', ink: 'melee', value: flatAndPercent(stats.meleeFlat + stats.sharpFlat, stats.meleePercent + stats.sharpPercent) },
     { label: 'Arrow damage', description: 'Boosts arrow attacks.', icon: 'bow', ink: 'range', value: flatAndPercent(stats.rangeFlat + stats.arrowFlat, stats.rangePercent + stats.arrowPercent) },
     { label: 'Bolt damage', description: 'Boosts bolt attacks, including crossbows, muskets and cannons.', icon: 'targeting', ink: 'range', value: flatAndPercent(stats.rangeFlat + stats.boltFlat, stats.rangePercent + stats.boltPercent) },
     { label: 'Magic damage', description: 'Boosts non-elemental Magic hits.', icon: 'swirl', ink: 'magic', value: stats.magicFlat ? flatAndPercent(stats.magicFlat, stats.magicPercent) : '+' + stats.magicPercent + '%' },
@@ -405,7 +406,7 @@ export const CharacterSheet = ({
   allowFreeSkillRefund,
 }: SheetProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [page, setPage] = useState<SheetPage>(initialPage === 'profile' && profile ? 'profile' : deck ? 'deck' : profile ? 'profile' : 'traits');
+  const [page, setPage] = useState<SheetPage>(initialPage === 'traits' ? 'traits' : initialPage === 'profile' && profile ? 'profile' : deck ? 'deck' : profile ? 'profile' : 'traits');
   const [trait, setTrait] = useState<TraitId>('vigor');
   const needed = xpToNextLevel(character.level, character.legacyProgression, character.scaledExperience);
   const { newCount, markSeen } = useNewItems(character.inventory.map((item) => item.id));

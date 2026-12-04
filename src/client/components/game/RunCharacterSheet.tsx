@@ -7,7 +7,7 @@ import type { RespecItem } from './RespecDialog';
 
 /** Routes sheet controls through the active run or practice reducer. */
 export const RunCharacterSheet = ({ character, vitals, onAction, onClose, onRespec, levelGuide, profile, deck, inventory, album, respecItem, skillRespec, allowFreeSkillRefund = false, initialPage }: {
-  initialPage?: 'deck' | 'profile' | undefined;
+  initialPage?: 'deck' | 'profile' | 'traits' | undefined;
   profile?: ReactNode;
   deck?: ReactNode;
   inventory?: ReactNode;

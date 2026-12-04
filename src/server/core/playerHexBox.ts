@@ -7,12 +7,14 @@ import { readShopWallet } from '../../shared/game/ringShop';
 import type { RunAction } from '../../shared/game/run';
 import { getItems } from './playerItems';
 import { redisKeys } from './redisKeys';
+import { curioAlbumActionDigest } from './playerCurioAlbum';
+import { readCurioAlbumTransferAnchors, verifyCurioAlbumTransferLog } from '../../shared/game/storyCurioAlbumTransfer';
 
 export const hexBoxActionDigest = (actions: readonly RunAction[]) =>
   createHash('sha256').update(JSON.stringify(actions)).digest('hex');
 
 /** Reserve the Album copy and spend the actual item in the same transaction as the signed replay position. */
-export async function payHexBox(userId: string, day: string, runId: string, cardId: CardId, approval: HexBoxApproval): Promise<HexBoxResponse | undefined> {
+export async function payHexBox(userId: string, day: string, runId: string, cardId: CardId, approval: HexBoxApproval, actions?: readonly RunAction[]): Promise<HexBoxResponse | undefined> {
   const baseline = redisKeys.runBaseline(userId, day, runId);
   const bag = redisKeys.playerItems(userId);
   const shop = redisKeys.ringPurchases(userId);
@@ -32,6 +34,10 @@ export async function payHexBox(userId: string, day: string, runId: string, card
         return;
       }
       if ('hexBoxRunClosed' in saved) return;
+      if ('curioAlbumTransfers' in saved) {
+        const anchors = readCurioAlbumTransferAnchors(saved.curioAlbumTransfers);
+        if (!actions || !anchors || !verifyCurioAlbumTransferLog(actions, anchors, curioAlbumActionDigest, true)) return;
+      }
       const nextBag = spendItem(items, HEX_BOX);
       const nextWallet = reserveHexCard(readShopWallet(rawWallet), runId, cardId);
       if (!nextBag || !nextWallet) return;
@@ -51,7 +57,7 @@ export async function payHexBox(userId: string, day: string, runId: string, card
   throw new Error('Could not seal your card. Please try again.');
 }
 
-export async function closeHexBoxRun(userId: string, day: string, runId: string, cardId?: CardId) {
+export async function closeHexBoxRun(userId: string, day: string, runId: string, cardId?: CardId, actions?: readonly RunAction[]) {
   const key = redisKeys.ringPurchases(userId);
   const baseline = redisKeys.runBaseline(userId, day, runId);
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -62,6 +68,10 @@ export async function closeHexBoxRun(userId: string, day: string, runId: string,
       const raw = await redis.get(baseline);
       const saved: unknown = raw ? JSON.parse(raw) : undefined;
       if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return true;
+      if ('curioAlbumTransfers' in saved) {
+        const anchors = readCurioAlbumTransferAnchors(saved.curioAlbumTransfers);
+        if (!anchors || !actions || !verifyCurioAlbumTransferLog(actions, anchors, curioAlbumActionDigest, true)) return false;
+      }
       if ('hexBoxRunClosed' in saved) return true;
       if ('hexBoxApproval' in saved && !cardId) return false;
       const next = cardId ? releaseHexCard(readShopWallet(await redis.get(key)), runId, cardId) : undefined;

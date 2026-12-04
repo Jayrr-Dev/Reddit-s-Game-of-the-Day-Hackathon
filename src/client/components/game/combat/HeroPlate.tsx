@@ -5,16 +5,14 @@
 // ===================================================================
 
 import { createPortal } from 'react-dom';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import {
   describeHeroIntent,
-  OUT_OF_RANGE_INFO,
+  OUT_OF_RANGE_INFO, CLOSE_QUARTERS_INFO, LEGACY_OUT_OF_RANGE_DESCRIPTION,
   type MoveIntent,
   type IntentKind,
 } from '../../../../shared/game/describe';
 import {
-  hasLongRangePassive,
-  isOutOfRangeShot,
   passivesOf,
 } from '../../../../shared/game/combat';
 import { getHero } from '../../../../shared/game/heroes';
@@ -35,6 +33,7 @@ export type HeroPlateProps = {
   unit: HeroUnit;
   player: Combatant;
   showName: boolean;
+  formationDelay?: number | undefined;
   /** Every hero on the field (the plan shown depends on them). */
   field: readonly HeroUnit[];
   fieldObjects?: readonly FieldObject[] | undefined;
@@ -66,8 +65,9 @@ const IntentPopoverBody = ({ move }: { move: MoveIntent }) => (
 /**
  * One unframed chip per move. Each effect keeps its original intent color.
  */
-const MoveChip = ({ move, outOfRange }: { move: MoveIntent; outOfRange: boolean }) => {
-  const hasRangeWarning = outOfRange && move.intents.some(({ kind }) => kind === 'range' || kind === 'magic');
+const MoveChip = ({ move, legacy }: { move: MoveIntent; legacy?: boolean }) => {
+  const penalty = move.intents.find(intent => intent.rangePenalty)?.rangePenalty;
+  const info = penalty === 'close' ? CLOSE_QUARTERS_INFO : OUT_OF_RANGE_INFO;
   const [lead, ...rest] = move.intents;
   if (!lead) return null;
   const attack = (
@@ -92,12 +92,12 @@ const MoveChip = ({ move, outOfRange }: { move: MoveIntent; outOfRange: boolean 
       }}
     />
   );
-  if (!hasRangeWarning) return attack;
+  if (!penalty) return attack;
   return (
     <div className="battlefield-intent-group">
-      <Tooltip content={{ title: OUT_OF_RANGE_INFO.label, description: OUT_OF_RANGE_INFO.description }} opensOn="click">
-        <button type="button" className="battlefield-intent-range" data-out-of-range="" aria-label={OUT_OF_RANGE_INFO.label}>
-          <Glyph name="eyeOff" className="size-[.9375rem]" />
+      <Tooltip content={{ title: info.label, description: legacy ? LEGACY_OUT_OF_RANGE_DESCRIPTION : info.description }} opensOn="click">
+        <button type="button" className="battlefield-intent-range" data-out-of-range={penalty === 'distance' ? '' : undefined} aria-label={info.label}>
+          <Glyph name={legacy ? "eyeOff" : "longrangeArrow"} className="size-[.9375rem]" />
         </button>
       </Tooltip>
       {attack}
@@ -122,17 +122,16 @@ const IntentChips = ({
   /** The villain's Debilitate share, so attack chips show the real hit. */
   debuffBonus?: number;
 }) => {
-  const outOfRange = isOutOfRangeShot('range', unit.row, hasLongRangePassive(unit));
   return <div className="hero-action-chips">
     {describeHeroIntent(unit, field, debuffBonus, player, fieldObjects).moves.map((move, index) => (
-      <MoveChip key={`${move.name}-${index}`} move={move} outOfRange={outOfRange} />
+      <MoveChip key={`${move.name}-${index}`} move={move} legacy={!!player.legacyRangeRules} />
     ))}
   </div>;
 };
 
 // --- COMPONENT ---
 /** Renders one hero's plate, with color-coded names for elites and bosses. */
-export const HeroPlate = ({ unit, field, fieldObjects, player, showName }: HeroPlateProps) => {
+export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, player, showName, formationDelay }: HeroPlateProps) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -158,7 +157,8 @@ export const HeroPlate = ({ unit, field, fieldObjects, player, showName }: HeroP
             {...{ [FLOATING_UID_ATTR]: unit.uid }}
             onClick={(event) => event.stopPropagation()}
             data-hero-kind={unit.heroId}
-            className="hero-plate pointer-events-none absolute top-0 invisible"
+            className={`hero-plate pointer-events-none absolute top-0 invisible ${formationDelay === undefined ? '' : 'formation-plate-arrival'}`}
+            style={formationDelay === undefined ? undefined : { animationDelay: `${formationDelay + 135}ms` }}
           >
             <div className="hero-plate-head">
               {showName && <span
@@ -183,4 +183,4 @@ export const HeroPlate = ({ unit, field, fieldObjects, player, showName }: HeroP
         )}
     </>
   );
-};
+});

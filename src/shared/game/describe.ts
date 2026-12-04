@@ -1,5 +1,5 @@
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
-import { movesForHeroPhase } from './heroPhases.ts';
+import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { placedBombOf } from './bombCards.ts';
@@ -41,7 +41,8 @@ import {
   BUFF_KEYWORDS,
   ON_OFF_BUFFS,
   OUT_OF_RANGE_HIT_CHANCE,
-  LONG_RANGE_DAMAGE_FACTOR,
+  OUT_OF_RANGE_DAMAGE_FACTOR,
+  CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR,
   ALOFT_EVASION,
   ALOFT_HORIZON_LEVEL,
   SHARPSHOOTER_ACCURACY_BONUS,
@@ -69,6 +70,8 @@ import {
   createHeroUnit,
   heroAttackOf,
   heroAttackHitChance,
+  hasLongRangePassive,
+  isOutOfRangeShot,
   plannedHeroMoves,
   heroSupportOutput,
   heroProcOutput,
@@ -452,7 +455,7 @@ export const describeCardEffect = (
         ? damageOf(cardDamageWithGuard(base, attacker.guard, effect.guardBonus), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, cardDef.projectile)
         : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
-      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
+      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
       const amount = isAimed && !ignoresProtection && target.statuses.protection > 0 ? protectedAmount(target, raw) : raw;
       return effect.allRandomly ? `Damage ${amount}` : `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
@@ -464,6 +467,12 @@ export const describeCardEffect = (
     case 'vex':
     case 'weaken':
       return describeStatusLine(effect, attacker, target);
+    case 'freeze':
+      return 'Freeze ' + effect.amount + (effect.target === 'all' ? ' to all enemies' : '');
+    case 'turnAccuracy':
+      return 'Accuracy +' + effect.amount + '% this turn';
+    case 'removePoison':
+      return 'Remove up to ' + effect.amount + ' Poison from yourself';
     case 'frost':
       return effect.fieldWide ? `Frost ${elementalStacks(effect.amount, 'frost', attacker)} to every unit` : describeStatusLine(effect, attacker, target);
     case 'malaise':
@@ -471,6 +480,7 @@ export const describeCardEffect = (
     case 'pin':
       return `Pin ${effect.amount}${areaWord(effect.target)}`;
     case 'cloak':
+      if (effect.untilNextAction) return 'Cloak until your next action or 1 turn';
       return `${STATUS_INFO.cloak.label} ${effect.amount}`;
     case 'enfeeble':
       return `Enfeeble ${tierNumeral((target?.statuses.enfeeble ?? 0) + (effect.times ?? 1) + (attacker ? scornBonus(attacker, 'enfeeble') : 0))}${areaWord(effect.target)}`;
@@ -480,7 +490,7 @@ export const describeCardEffect = (
         if (!target) return 'Consume Bleed';
         const base = target.statuses.bleed * effect.multiplier;
         const damage = attacker && base > 0 ? attackDamage(base, attacker, cardDef.type, false, 1, cardDef.edge, cardDef.element, 0, cardDef.projectile) : base;
-        const raw = cardHitOn(target, damage, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills);
+        const raw = cardHitOn(target, damage, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules);
         return 'Damage ' + protectedAmount(target, raw);
       }
       if (!target) return 'Damage ?';
@@ -504,7 +514,7 @@ export const describeCardEffect = (
     case 'charge':
       return effect.rows === undefined ? 'Charge' : 'Charge ' + effect.rows;
     case 'backStep':
-      return 'Backstep';
+      return effect.rows === undefined ? 'Backstep' : 'Backstep ' + effect.rows;
     case 'momentum':
       return effect.doubleDamage ? 'Momentum: Double Damage' : STATUS_INFO.momentum.label;
     case 'cleanse':
@@ -512,7 +522,7 @@ export const describeCardEffect = (
     case 'dispel':
       return `Dispel ${effect.amount}${areaWord(effect.target)}`;
     case 'disrupt':
-      return `Disrupt ${effect.amount + (attacker?.legacyCombatSkills ? 0 : disruptBonusOf(attacker?.skillPicks))}${areaWord(effect.target)}`;
+      return `Disrupt ${effect.amount + (attacker?.legacyCombatSkills ? 0 : disruptBonusOf(attacker?.skillPicks))}${areaWord(effect.target)}` + (effect.drawIfIntent ? `\nDraw ${effect.drawIfIntent} if the target had an active intent.` : '');
     case 'protect':
       return `Protection ${tierNumeral(effect.tier ?? (attacker?.statuses.protection ?? 0) + 1)}`;
     case 'buff':
@@ -627,7 +637,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   exhaust: {
     label: 'Uses',
-    description: 'Limited plays per fight\nDestroy after use (after the final use, for this fight only).'
+    description: 'Limited plays per fight\nThe final use **removes** this copy for the fight.'
   },
   charge: {
     label: 'Charge',
@@ -820,32 +830,32 @@ const cleanseRule = () => CLEANSE_INFO.label + ' 1';
  * What players call each row (the Frontline is nearest the villain) and what
  * it means. The engine's names (front, back, horizon) never show.
  */
-/** The Range bonus past Frontline as a percent (+25%). */
-const IDEAL_RANGE_BONUS_PERCENT = Math.round((LONG_RANGE_DAMAGE_FACTOR - 1) * 100);
+const rangePenalty = (factor: number) => Math.round((1 - factor) * 100);
 
 export const ROW_INFO: Record<HeroRow, StatusInfo> = {
   front: {
     label: ROW_LABEL.front,
-    description: 'The nearest row\n**Melee** reaches only here\nToo close for **Ideal Range**: **Range** loses its bonus',
+    description: 'The nearest row\n**Melee** reaches only here\n**Range** deals **50% less damage** here (**Close Quarters**)',
   },
   back: {
     label: ROW_LABEL.back,
-    description: `The middle row\nArchers and healers keep here\n**Ideal Range**: **Range** deals **+${IDEAL_RANGE_BONUS_PERCENT}%** and is never **Out of Range**`,
+    description: `The middle row\nArchers and healers keep here\n**Range** deals normal damage`,
   },
   horizon: {
     label: ROW_LABEL.horizon,
     description:
-      'The farthest row\nNew heroes march in from here\nPast **Ideal Range**: shots from or into it are **Out of Range**',
+      'The farthest row\nNew heroes march in from here\n**Range** deals **25% less damage** here (**Out of Range**)',
   },
 };
 
-/**
- * Midline is where a Range shot is at its best: past Frontline it gets
- * LONG_RANGE_DAMAGE_FACTOR, and unlike Backline it is never Out of Range.
- */
 export const IDEAL_RANGE_INFO: StatusInfo = {
   label: 'Ideal Range',
-  description: `Projectile hits to or from **${ROW_LABEL.back}** deal **+${IDEAL_RANGE_BONUS_PERCENT}%** damage.`,
+  description: 'Range attacks to or from **Midline** have no distance penalty.',
+};
+
+export const CLOSE_QUARTERS_INFO: StatusInfo = {
+  label: 'Close Quarters',
+  description: `**Range** attacks to or from **Frontline** deal **${rangePenalty(CLOSE_QUARTERS_RANGE_DAMAGE_FACTOR)}% less damage**.`,
 };
 
 /** A row's player-facing name (see ROW_LABEL in rules.ts). */
@@ -863,11 +873,13 @@ export const preferredPositionLabel = (heroId: HeroId, region?: number): string 
   return rowLabel(preferredRow(unit));
 };
 
-/** Shots from or into the Horizon may miss (see OUT_OF_RANGE_HIT_CHANCE). */
+/** Current rules: distance reduces Range damage only. */
 export const OUT_OF_RANGE_INFO: StatusInfo = {
   label: 'Out of Range',
-  description: `Projectile and Magic hits to or from **${rowLabel(OUT_OF_RANGE_ROW)}** have **${Math.round(OUT_OF_RANGE_HIT_CHANCE * 100)}%** base hit chance.`,
+  description: `**Range** attacks to or from **${rowLabel(OUT_OF_RANGE_ROW)}** deal **${rangePenalty(OUT_OF_RANGE_DAMAGE_FACTOR)}% less damage**. **Longshot** and **Longrange** ignore this penalty.`,
 };
+
+export const LEGACY_OUT_OF_RANGE_DESCRIPTION = `**Range** and **Magic** attacks to or from **Backline** have **${OUT_OF_RANGE_HIT_CHANCE * 100}%** base hit chance in this run.`;
 
 // --- FATIGUE ---
 /** How each card type reads after "Fatigue 1 ALL" ("Movement"). */
@@ -958,6 +970,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         DESTROY_INFO,
         DAMAGE_INFO,
         HEAL_INFO,
+        { label: 'Freeze', description: 'Frozen enemies lose their next turn and cannot advance that round.' },
         DRAW_INFO,
         TURN_INFO,
         HIT_INFO,
@@ -1000,7 +1013,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         ALL_MELEE_INFO,
         { label: ROW_LABEL.front, description: 'Targets the frontline.' },
       ]),
-      ...inCategory('term', [ROW_INFO.back, ROW_INFO.horizon, IDEAL_RANGE_INFO, OUT_OF_RANGE_INFO]),
+      ...inCategory('term', [ROW_INFO.back, ROW_INFO.horizon, IDEAL_RANGE_INFO, CLOSE_QUARTERS_INFO, OUT_OF_RANGE_INFO]),
     ].map((entry) => [entry.label, entry])
   );
 
@@ -1029,17 +1042,17 @@ const useCountLabel = (cardId: CardId, usesSpent: number, attacker?: Combatant):
 export const describeCardUse = (
   cardId: CardId,
   usesSpent = 0,
-  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard'>
+  attacker?: Pick<Combatant, 'skillPicks' | 'legacyCombatSkills' | 'equipmentUsesCard' | 'legacyStoryPolish'>
 ): StatusInfo | null => {
   const uses = usesForCard(cardId, attacker);
   if (uses === null) return null;
   const left = remainingUses(uses, usesSpent);
-  const runLimited = hasRunUses(cardId) || (attacker?.legacyCombatSkills && !getCard(cardId).fixedUses);
+  const runLimited = hasRunUses(cardId, attacker?.legacyStoryPolish) || (attacker?.legacyCombatSkills && !getCard(cardId).fixedUses);
   return {
     label: useLabel(cardId, uses),
     description: runLimited
-      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nDestroy after use (after the final use, for the rest of the run).`
-      : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nDestroy after use (after the final use, for this fight only).`,
+      ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nThe final use **destroys** this copy for the run.`
+      : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **removes** this copy for the fight.`,
   };
 };
 
@@ -1257,7 +1270,7 @@ export const describeCardRules = (
       const hits = hitsOf(effect.hits);
       if (effect.allRandomly) return [line, `Target ${hits}`, ALL_RANDOMLY_INFO.label];
       if (hits === 1 && effect.hits === 1) return effect.guardBonus
-        ? [line, `+${effect.guardBonus.percent}% Guard (max ${effect.guardBonus.max})`]
+        ? [line, `${effect.guardBonus.percent}% Guard as Damage (max +${effect.guardBonus.max})`]
         : [line];
       const random = effect.target === 'random' ? ` ${RANDOMLY_INFO.label}` : '';
       const damageLine = random ? line.slice(0, -random.length) : line;
@@ -1287,7 +1300,7 @@ export const describeCardRules = (
   const targetLine = cardDef.targets > 1 && !own.some(effect => effect.kind === 'shuffle') ? [`${TARGET_INFO.label} ${cardDef.targets}`] : [];
   if (equipmentValue(attacker?.equipment, 'stormRosary') && cardDef.effects.some(effect => effect.kind === 'shock')) lines.push('Chain: choose an adjacent enemy; choose the primary again to skip.');
   const costs = [
-    ...(equipmentValue(attacker?.equipment, 'bloodToll') ? ['Pay +1 HP (Blood Toll)'] : []),
+
     ...(cardDef.hpCost ? [`Pay ${cardDef.hpCost} HP`] : []),
     ...(cardDef.hpCostPercent ? [`Pay ${cardDef.hpCostPercent}% Max HP`] : []),
   ];
@@ -1337,6 +1350,10 @@ export const describeCard = (
     const item = FIELD_OBJECTS[placement.object];
     const uses = cardDef.keywords.includes('exhaust') ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
+    if (placement.object === 'kilnWitness') return ['Summon Kiln Witness', '24 HP', '8 Guard each turn', 'Lasting 3', ...uses];
+    if (placement.object === 'shadeclutch') return ['Summon Shadeclutch', '18 HP', 'Guard 8 on summon', 'Disrupt 1 on its first attack', ...uses];
+    if (placement.object === 'sedgeSaint') return ['Summon Sedge Saint', '18 HP',
+      'Poison 5 on its first hit', ...uses];
     if ('onEntry' in item) return [
       `${TRAP_INFO.label} ${item.triggerHits}`,
       'pin' in item.onEntry ? 'Pin ' + item.onEntry.pin : 'Damage ' + item.onEntry.damage + ('burn' in item.onEntry ? ' · Burn ' + item.onEntry.burn : ''), ...additional.map(rule => `& ${rule}`), ...uses,
@@ -1478,6 +1495,7 @@ export type Intent = {
   isSignature?: boolean;
   hoverText?: string;
   hitChance?: number;
+  rangePenalty?: 'distance' | 'close';
   disrupted?: true;
 };
 
@@ -1496,7 +1514,10 @@ const describeHeroEffect = (
   switch (effect.kind) {
     case 'attack': {
       effect = { ...effect, hits: cursedHitCount(effect.hits, unit) };
-      const { type, perHit, original } = heroAttackOf(unit, effect, debuffBonus);
+      const { type, perHit, original } = heroAttackOf(unit, effect, debuffBonus, player?.legacyRangeRules);
+      const bypassRange = !!effect.longshot || hasLongRangePassive(unit);
+      const outOfRange = isOutOfRangeShot(type, unit.row, bypassRange) && (player?.legacyRangeRules || type === 'range');
+      const closeQuarters = !player?.legacyRangeRules && type === 'range' && unit.row === 'front';
       const weapon = effect.weapon ?? heroWeaponOf(unit.heroId);
       const projectile = type === 'range' ? rangedProjectileOf(weapon) : undefined;
       const damageName = effect.damageKind === 'burn' ? 'Burn'
@@ -1512,7 +1533,9 @@ const describeHeroEffect = (
         text,
         ...(hoverText && { hoverText }),
         ...(hitChance < 1 && { hitChance }),
-        label: `${damageName} Damage ${text}${effect.longshot ? '\nLongshot: Ignores Out of Range.' : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}`,
+        ...(outOfRange && { rangePenalty: 'distance' as const }),
+        ...(closeQuarters && { rangePenalty: 'close' as const }),
+        label: `${damageName} Damage ${text}${effect.longshot ? '\nLongshot: Ignores Out of Range.' : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}${spendsBolt(unit, effect) ? '\nReloads next turn.' : ''}`,
       }, { original, amount: perHit });
     }
     case 'hex': {
@@ -1707,9 +1730,10 @@ const describeMove = (
 ): MoveIntent => ({
   name: heroMove.name,
   isSignature: heroMove.isSignature ?? false,
-  intents: heroMove.name === 'Reload' && !heroMove.effects.length
-    ? [{ kind: 'reload', text: '', label: 'Reloading. No attack this turn.' }]
-    : foldPerHitAfflictions(heroMove.effects)
+  intents: [
+    ...(heroMove.name === 'Reload' && !heroMove.effects.some(effect => effect.kind === 'attack')
+      ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
+    ...foldPerHitAfflictions(heroMove.effects)
     .flatMap((effect) => [
       markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
       ...perHitIntents(unit, effect),
@@ -1718,6 +1742,7 @@ const describeMove = (
       ...intent,
       ...(heroMove.isSignature ? { isSignature: true } : {}),
     })),
+  ],
 });
 
 /** What a hero with no move it can make does: it steps up. */
@@ -1773,7 +1798,7 @@ const SECOND_PHASE_PREFIX = 'Phase 2 · ';
  */
 export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: number): MoveIntent[] => {
   const hero = getHero(heroId);
-  const ready = { ...createHeroUnit(heroId, 0, might ?? 1), trainingSniper: true as const, mountedTactics: true as const,
+  const ready = { ...createHeroUnit(heroId, 0, might ?? 1), trainingSniper: true as const, mountedTactics: true as const, boltReloads: true as const,
     ...(region !== undefined && { regionalMoveRegion: region }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
