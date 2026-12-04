@@ -4,7 +4,7 @@ import { powerLevelOf } from '../balance/unitPower.ts';
 import { heroAttackOf } from './combat.ts';
 import { campaignPreviewsOf } from './campaignUnitPreview.ts';
 import { ARCHANGEL_BOSSES, GRANDANGEL_BOSSES } from './conquestAreas.ts';
-import { tunedBossMight, tunedRegionFor } from './regionalEncounterBalance.ts';
+import { hasTunedStats, tunedBossMight, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { describeHeroMoveList } from './describe.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { regionBalanceOf } from './regionBalance.ts';
@@ -57,4 +57,18 @@ void test('unit backdrops come from regional terrain or the specific campaign en
   assert.equal(campaignPreviewsOf('pride')[0]?.region, 3);
   assert.equal(campaignPreviewsOf('pride')[0]?.map, 'Monastery');
   assert.equal(campaignPreviewsOf('archangelMikhael')[0]?.kind, 'capital');
+});
+
+void test('tuned regions show regional stats at the might new runs use, not the legacy wave might on top', () => {
+  for (const id of ['hornedSentinel', 'paladin', 'lightLordMori'] as const) {
+    for (const preview of campaignPreviewsOf(id)) {
+      const tuning = tunedRegionFor(preview.region);
+      if (!hasTunedStats(tuning, id) || preview.kind === 'summon') continue;
+      assert.equal(preview.might, tunedBossMight(tuning, id) ?? 1, id + ' · ' + preview.label);
+    }
+  }
+  // Untuned guests (the Sins) keep the legacy wave might new runs still give them.
+  assert.equal(campaignPreviewsOf('pride')[0]?.might, 3.35);
+  const summit = campaignPreviewsOf('hornedSentinel').find(preview => preview.label === "World Summit · Pilgrim's Crown")!;
+  assert.equal(powerLevelOf('hornedSentinel', summit.might, summit.region), 33090);
 });
