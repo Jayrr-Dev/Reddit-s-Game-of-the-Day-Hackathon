@@ -248,7 +248,7 @@ void test('Spirit Bomb stays sealed until turn ten, and haste through turn nine 
   const card = getCard('spiritBomb');
   assert.equal(card.waitTurns, 10);
   assert.deepEqual(card.keywords, ['unique', 'remove', 'channel']);
-  assert.deepEqual(describeCard('spiritBomb'), ['Damage 20', 'L> Within 2 Tiles', 'Channel 10, Unique, Remove']);
+  assert.deepEqual(describeCard('spiritBomb'), ['Damage 20', 'Within 2 Tiles', 'Channel 10, Unique, Remove']);
   const ready = { ...fight(), energy: 20, hand: ['spiritBomb' as const] };
   const target = ready.heroes[0]!;
   const cast = playCard(ready, 0, target.uid);
