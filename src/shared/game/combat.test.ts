@@ -3781,7 +3781,6 @@ void test('offensive traits scale printed damage before dividing flat bonuses ac
   for (const [id, traits, perHit, hits] of [
     ['stormOfBlades', { strength: 64 }, 13, 4],
     ['spiteBolt', { dexterity: 64 }, 21, 1],
-    ['shadowBarrage', { intelligence: 64 }, 6, 4],
     ['forkedBolt', { intelligence: 64 }, 8, 2],
     ['stormOfBlades', { intelligence: 64 }, 3, 4],
   ] as const) {

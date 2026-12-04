@@ -631,7 +631,7 @@ export const CARDS = {
     wrath(1),
   ]),
   drain: card('Drain', 'melee', 1, 'uncommon', [hit(6), heal(3)], SHARP),
-  shadowBarrage: card('Shadow Barrage', 'magic', 2, 'uncommon', [hit(3, 4)]),
+  shadowBarrage: card('Shadow Barrage', 'magic', 1, 'uncommon', [hit(3, 4)], { waitTurns: 2 }),
   rainOfThorns: card(
     'Rain of Thorns',
     'range',
