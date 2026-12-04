@@ -407,7 +407,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
       {plansIntercept ? <Chip shape="plain" glyph="shield" text="" toneClass="text-white" fill="#fff"
         info={{ title: 'Intercept', description: 'Will intercept Magic and Ranged hits until your next turn.' }} /> :
       <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall || isKilnWitness ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : isKilnWitness ? String(object.guard ?? 0) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
-        toneClass={isIce ? 'text-ice' : 'text-hp'} fill={isIce ? '#ace8ff' : '#f08080'}
+        toneClass={isWall ? 'text-white' : isIce ? 'text-ice' : 'text-hp'} fill={isWall ? '#fff' : isIce ? '#ace8ff' : '#f08080'}
         info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isKilnWitness ? 'Guard' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />}
     </div>
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
