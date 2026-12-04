@@ -9,6 +9,7 @@ import { hellGiftArt, HellGiftSeal } from './HellGiftSeal';
 import { SinCurseSeal } from './SinCurseSeal';
 import { hellCurseRule } from '../../../shared/game/hellArtifactRelics';
 import { placeClear, type Box } from './hellGiftPlacement';
+import { playArtifactReveal } from '../../lib/gameAudio';
 import './hellGiftOffers.css';
 
 type Offer = (typeof HELL_ARTIFACTS)[number] | ReturnType<typeof hellGiftOffers>[number];
@@ -161,7 +162,7 @@ export function HellGiftOffers({ offers, themed, standalone = false, selected, o
   }, [active]);
 
   return <ul className="sin-artifact-list" ref={list}>
-    {offers.map(offer => {
+    {offers.map((offer, row) => {
       const curse = standalone && hellCurseRule(offer.id);
       const name = curse ? offer.name : hellGiftArt[offer.id][0];
       const preview = previewFor(offer, standalone);
@@ -183,6 +184,7 @@ export function HellGiftOffers({ offers, themed, standalone = false, selected, o
             if (event.currentTarget.matches(':focus-visible')) setTemporary(offer.id);
           }}
           onClick={() => {
+            playArtifactReveal(row);
             onSelect(offer.id);
             setTemporary(undefined);
             setPinned(current => current !== offer.id ? offer.id : undefined);
