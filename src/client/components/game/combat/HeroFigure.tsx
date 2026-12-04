@@ -1607,7 +1607,7 @@ const PunchingDummyFigure = () => (
  */
 const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
   const { heroId } = props;
-  if (heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} />;
+  if (heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
   if (heroId === 'punchingDummy') return <PunchingDummyFigure />;
   if (heroId === 'archer' || heroId === 'lysa' || heroId === 'wingedArcher') {
     return <div className="relative size-full"><ArcherSprite heroId={heroId} action={props.action ?? null} /></div>;
@@ -1658,7 +1658,7 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
 };
 
 export const HeroFigure = (props: HeroFigureProps) => {
-  if (props.heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} />;
+  if (props.heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
   if (props.heroId === 'bard') return <div className="relative size-full"><BardSprite action={props.action} /></div>;
   if (props.heroId === 'squire') return <div className="relative size-full"><SquireSprite action={props.action} /></div>;
   if (props.heroId === 'shieldmaiden') return <div className="relative size-full"><ShieldmaidenSprite action={props.action} /></div>;
