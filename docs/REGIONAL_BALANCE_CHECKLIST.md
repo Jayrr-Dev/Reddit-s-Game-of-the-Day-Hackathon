@@ -9,7 +9,7 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | 3 | Veiled Wilds | HP, damage and skill pass in this PR; manual playtest pending |
 | 4 | Threefold Reach | Tuned; manual playtest pending |
 | 5 | Dominion Escarpment | Tuned; manual playtest pending |
-| 6 | Astral Highlands | Not started |
+| 6 | Astral Highlands | Tuned; manual playtest pending |
 | 7 | Dawnfire Basin | Not started |
 | 8 | Twin Eclipse Range | Not started |
 | 9 | World Summit | Not started |
@@ -82,6 +82,27 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | `dwarfKing` | 378 | 1106 / 1107 |
 | `mageBorneAstra` | 680 | 1107 / 1107 |
 | `zadkielOfDominations` | 1073 | 2214 / 2214 |
+
+## Act 6: Astral Highlands
+
+- [x] Matched the locked power bands with separate HP and direct-damage tuning. Astral Frost, Shock and warding, with distinct mounted dives and Mori’s retainers. Dedicated boss escorts use 40% of their solo tier target.
+- [x] Story version 70 only; older saves retain their original region, roster and moves. Attack ceilings apply to a named move’s base direct damage, not buffs, statuses or scripted specials.
+- [ ] Manual playtest: Check mounted dive, frost/ward sequences, and city Mori with both escorts.
+
+| Encounter unit | Starting HP | Estimated power / target |
+| --- | ---: | ---: |
+| `constellationGuard` | 863 | 2080 / 2081 |
+| `starBlade` | 424 | 724 / 724 |
+| `griffonKnight` | 1178 | 2081 / 2081 |
+| `starArcher` | 392 | 725 / 724 |
+| `astralMage` | 570 | 724 / 724 |
+| `archmage` | 1297 | 2081 / 2081 |
+| `starCleric` | 384 | 724 / 724 |
+| `lust` | 1884 | 4146 / 4146 |
+| `lightLordMori` | 995 | 2073 / 2073 |
+| `paladin` | 651 | 832 / 832 (escort) |
+| `hornedSentinel` | 474 | 833 / 832 (escort) |
+| `grandangelCherubiel` | 1505 | 4147 / 4146 |
 
 ## For the next region
 

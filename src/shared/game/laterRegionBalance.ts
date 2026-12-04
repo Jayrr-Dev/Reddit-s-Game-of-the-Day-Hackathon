@@ -3,7 +3,7 @@ import type { HeroEffect, HeroMove } from './types.ts';
 
 export type LaterRegion = 3 | 4 | 5 | 6 | 7 | 8;
 export type LaterBalanceVersion = 68 | 69 | 70 | 71 | 72 | 73;
-export const LATEST_REGION_BALANCE_VERSION = 69;
+export const LATEST_REGION_BALANCE_VERSION = 70;
 export type EnemyBalance = {
   hp: number;
   /** Authored direct-attack factor, before this encounter's might. */
@@ -89,6 +89,39 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       runePriest: {"Chisel Stave":[{"kind":"dispel","amount":1}]},
       dwarfKing: {"Gatebreaker":[{"kind":"knockBack","lines":1}]},
       zadkielOfDominations: {"Final Edict":[{"kind":"weaken","amount":1}]},
+    },
+  },
+  5: { // Astral Highlands
+    version: 70,
+    support: 1.8,
+    units: {
+      constellationGuard: { hp: 863, damage: 8.37, maxDamage: 62 },
+      starBlade: { hp: 424, damage: 10.17, maxDamage: 39 },
+      griffonKnight: { hp: 1178, damage: 6.44, maxDamage: 62 },
+      starArcher: { hp: 392, damage: 5.27, maxDamage: 39 },
+      astralMage: { hp: 570, damage: 3.51, maxDamage: 39 },
+      archmage: { hp: 1297, damage: 6.98, maxDamage: 62 },
+      starCleric: { hp: 384, damage: 8.78, maxDamage: 39 },
+      lust: { hp: 1884, damage: 5.47, maxDamage: 112 },
+      lightLordMori: { hp: 995, damage: 2.87, maxDamage: 90 },
+      paladin: { hp: 651, damage: 4.47, maxDamage: 43 },
+      hornedSentinel: { hp: 474, damage: 5.28, maxDamage: 43 },
+      grandangelCherubiel: { hp: 1505, damage: 4, maxDamage: 112 },
+    },
+    bossMight: {
+      lust: 1,
+      lightLordMori: 1,
+      grandangelCherubiel: 1,
+    },
+    riders: {
+      constellationGuard: {"Groundbreaker":[{"kind":"frost","amount":2}]},
+      starBlade: {"Swing":[{"kind":"hex","amount":2}]},
+      griffonKnight: {"Starfall Dive":[{"kind":"shock","amount":3}]},
+      starArcher: {"Barbed Halo":[{"kind":"hex","amount":2}]},
+      astralMage: {"Stasis Pulse":[{"kind":"frost","amount":2}]},
+      starCleric: {"Healing Light":[{"kind":"guard","amount":7,"who":"allies"}]},
+      archmage: {"Curse of Light":[{"kind":"shock","amount":3}]},
+      grandangelCherubiel: {"Seraphic Volley":[{"kind":"shock","amount":3}]},
     },
   },
 };
