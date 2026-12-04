@@ -6,6 +6,8 @@
   height: 0;
   pointer-events: none;
   rotate: var(--beam-angle);
+  /* The ray is clipped to its flare, so its glow comes from here instead of a box-shadow. */
+  filter: drop-shadow(0 0 10px #49b8ffcc) drop-shadow(0 0 26px #6a3dff88);
 }
 
 /* CIRCLE: grows in, spins, and fades as the beam thins. */
@@ -29,26 +31,28 @@
   left: 0;
   top: 0;
   width: var(--beam-length);
-  height: 30px;
+  height: 96px;
+  /* FLARE: narrow at the circle, widening toward the far end. */
+  clip-path: polygon(0 36%, 100% 0, 100% 100%, 0 64%);
   translate: 0 -50%;
   transform-origin: 0 50%;
   border-radius: 999px;
   background: linear-gradient(to bottom, transparent 0%, #7a4dffaa 14%, #4fc9ff 34%, #4fc9ff 66%, #7a4dffaa 86%, transparent 100%);
-  box-shadow: 0 0 18px 4px #49b8ffaa, 0 0 42px 10px #6a3dff66;
   animation:
     soul-beam-shoot var(--travel-ms) ease-out both var(--circle-ms),
     soul-beam-thin var(--fade-ms) cubic-bezier(.5, 0, .9, .6) both calc(var(--circle-ms) + var(--travel-ms) + var(--hold-ms));
 }
 .soul-beam-core {
   position: absolute;
-  inset: 38% 0;
+  inset: 30% 0;
+  clip-path: polygon(0 45%, 100% 10%, 100% 90%, 0 55%);
   border-radius: 999px;
   background: linear-gradient(to right, #ffffff, #e6fbff 70%, #bdf2ffcc);
   box-shadow: 0 0 8px #ffffff;
 }
 @keyframes soul-beam-shoot { from { scale: 0 1; opacity: 1; } to { scale: 1 1; opacity: 1; } }
 @keyframes soul-beam-thin {
-  from { height: 30px; opacity: 1; }
+  from { height: 96px; opacity: 1; }
   to { height: 0; opacity: .3; }
 }
 
