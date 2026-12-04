@@ -10,7 +10,7 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | 4 | Threefold Reach | Tuned; manual playtest pending |
 | 5 | Dominion Escarpment | Tuned; manual playtest pending |
 | 6 | Astral Highlands | Tuned; manual playtest pending |
-| 7 | Dawnfire Basin | Not started |
+| 7 | Dawnfire Basin | Tuned; manual playtest pending |
 | 8 | Twin Eclipse Range | Not started |
 | 9 | World Summit | Not started |
 
@@ -103,6 +103,29 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | `paladin` | 651 | 832 / 832 (escort) |
 | `hornedSentinel` | 474 | 833 / 832 (escort) |
 | `grandangelCherubiel` | 1505 | 4147 / 4146 |
+
+## Act 7: Dawnfire Basin
+
+- [x] Matched the locked power bands with separate HP and direct-damage tuning. Bleed from blades, Burn from sun mages, and sand riders that pull before their charged strike.
+- [x] Story version 71 only; older saves retain their original region, roster and moves. Attack ceilings apply to a named move’s base direct damage, not buffs, statuses or scripted specials.
+- [ ] Manual playtest: Check bleed/burn timing, the Prince’s summon and mounted charge, and Uriel’s fire finisher.
+
+| Encounter unit | Starting HP | Estimated power / target |
+| --- | ---: | ---: |
+| `royalGuard` | 1755 | 5233 / 5234 |
+| `duneSpearman` | 888 | 1819 / 1820 |
+| `desertBlade` | 1057 | 1820 / 1820 |
+| `sandStriderRider` | 3089 | 5234 / 5234 |
+| `sandArcher` | 485 | 1819 / 1820 |
+| `princesMarksman` | 760 | 1821 / 1820 |
+| `sunMage` | 738 | 1819 / 1820 |
+| `sunPriest` | 885 | 1821 / 1820 |
+| `templar` | 2654 | 5234 / 5234 |
+| `inquisitor` | 2047 | 5234 / 5234 |
+| `pride` | 2951 | 7762 / 7762 |
+| `heroOfTheSouth` | 1194 | 3881 / 3881 |
+| `desertPrince` | 1516 | 3882 / 3881 |
+| `archangelUriel` | 2281 | 7762 / 7762 |
 
 ## For the next region
 

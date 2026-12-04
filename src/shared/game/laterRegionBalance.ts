@@ -3,7 +3,7 @@ import type { HeroEffect, HeroMove } from './types.ts';
 
 export type LaterRegion = 3 | 4 | 5 | 6 | 7 | 8;
 export type LaterBalanceVersion = 68 | 69 | 70 | 71 | 72 | 73;
-export const LATEST_REGION_BALANCE_VERSION = 70;
+export const LATEST_REGION_BALANCE_VERSION = 71;
 export type EnemyBalance = {
   hp: number;
   /** Authored direct-attack factor, before this encounter's might. */
@@ -122,6 +122,43 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       starCleric: {"Healing Light":[{"kind":"guard","amount":7,"who":"allies"}]},
       archmage: {"Curse of Light":[{"kind":"shock","amount":3}]},
       grandangelCherubiel: {"Seraphic Volley":[{"kind":"shock","amount":3}]},
+    },
+  },
+  6: { // Dawnfire Basin
+    version: 71,
+    support: 2,
+    units: {
+      royalGuard: { hp: 1755, damage: 11.25, maxDamage: 75 },
+      duneSpearman: { hp: 888, damage: 12.96, maxDamage: 48 },
+      desertBlade: { hp: 1057, damage: 8.1, maxDamage: 48 },
+      sandStriderRider: { hp: 3089, damage: 9.2, maxDamage: 75 },
+      sandArcher: { hp: 485, damage: 10.8, maxDamage: 48 },
+      princesMarksman: { hp: 760, damage: 8.1, maxDamage: 48 },
+      sunMage: { hp: 738, damage: 10.8, maxDamage: 48 },
+      sunPriest: { hp: 885, damage: 16.12, maxDamage: 48 },
+      templar: { hp: 2654, damage: 7.79, maxDamage: 75 },
+      inquisitor: { hp: 2047, damage: 8.44, maxDamage: 75 },
+      pride: { hp: 2951, damage: 7.46, maxDamage: 125 },
+      heroOfTheSouth: { hp: 1194, damage: 6.75, maxDamage: 100 },
+      desertPrince: { hp: 1516, damage: 5.72, maxDamage: 100 },
+      archangelUriel: { hp: 2281, damage: 2.08, maxDamage: 125 },
+    },
+    bossMight: {
+      pride: 1,
+      heroOfTheSouth: 1,
+      desertPrince: 1,
+      archangelUriel: 1,
+    },
+    riders: {
+      royalGuard: {"Gate Slam":[{"kind":"burn","amount":2}]},
+      duneSpearman: {"Hook the Hem":[{"kind":"bleed","amount":3}]},
+      desertBlade: {"Dune Cut":[{"kind":"bleed","amount":3}]},
+      sandStriderRider: {"Staff Strike":[{"kind":"bleed","amount":3}]},
+      sandArcher: {"Ember Arrows":[{"kind":"burn","amount":3}]},
+      princesMarksman: {"Barbed Halo":[{"kind":"bleed","amount":2}]},
+      sunMage: {"Ash Needle":[{"kind":"burn","amount":3}]},
+      sunPriest: {"Smite":[{"kind":"burn","amount":2}]},
+      archangelUriel: {"Wingfire":[{"kind":"burn","amount":3}]},
     },
   },
 };
