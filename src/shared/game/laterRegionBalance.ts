@@ -3,7 +3,7 @@ import type { HeroEffect, HeroMove } from './types.ts';
 
 export type LaterRegion = 3 | 4 | 5 | 6 | 7 | 8;
 export type LaterBalanceVersion = 68 | 69 | 70 | 71 | 72 | 73;
-export const LATEST_REGION_BALANCE_VERSION = 72;
+export const LATEST_REGION_BALANCE_VERSION = 73;
 export type EnemyBalance = {
   hp: number;
   /** Authored direct-attack factor, before this encounter's might. */
@@ -196,6 +196,40 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       dragonRiderCaptain: {"Dragonfall":[{"kind":"shock","amount":4}]},
       lightLordMori: {"Pale Radiance":[{"kind":"hex","amount":3}]},
       fulgurDragonknight: {"Forked Lightning":[{"kind":"shock","amount":3}]},
+    },
+  },
+  8: { // World Summit
+    version: 73,
+    support: 2.25,
+    units: {
+      hornedSentinel: { hp: 8491, damage: 13.77, maxDamage: 102 },
+      wingedLancer: { hp: 11443, damage: 11.48, maxDamage: 102 },
+      angelAssassin: { hp: 5395, damage: 11.64, maxDamage: 69 },
+      wingedArcher: { hp: 3643, damage: 15.53, maxDamage: 69 },
+      angelMage: { hp: 4804, damage: 7.76, maxDamage: 69 },
+      apollyonSeraph: { hp: 4214, damage: 10.41, maxDamage: 108 },
+      angelArcher: { hp: 3623, damage: 15.53, maxDamage: 69 },
+      previousLordOfWrath: { hp: 6803, damage: 10.46, maxDamage: 155 },
+      grandangelSariel: { hp: 4489, damage: 5.63, maxDamage: 125 },
+      grandangelApollyon: { hp: 3496, damage: 4.69, maxDamage: 125 },
+      archangelMikhael: { hp: 4349, damage: 1, maxDamage: 135 },
+    },
+    bossMight: {
+      previousLordOfWrath: 1,
+      grandangelSariel: 1,
+      grandangelApollyon: 1,
+      archangelMikhael: 1.146,
+    },
+    riders: {
+      hornedSentinel: {"Groundbreaker":[{"kind":"dispel","amount":1}]},
+      wingedLancer: {"Conducting Thrust":[{"kind":"shock","amount":4}]},
+      angelAssassin: {"Silent Strike":[{"kind":"disrupt","amount":2}]},
+      wingedArcher: {"Piercing Light":[{"kind":"frost","amount":3}]},
+      angelMage: {"Stasis Pulse":[{"kind":"frost","amount":3}]},
+      apollyonSeraph: {"The Last Trumpet":[{"kind":"disrupt","amount":2}]},
+      angelArcher: {"Healing Light":[{"kind":"guard","amount":10,"who":"allies"}]},
+      grandangelSariel: {"Written Sentence":[{"kind":"dispel","amount":1}]},
+      grandangelApollyon: {"The Last Trumpet":[{"kind":"disrupt","amount":2}]},
     },
   },
 };

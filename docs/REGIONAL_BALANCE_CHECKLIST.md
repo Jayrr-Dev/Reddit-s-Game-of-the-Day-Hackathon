@@ -12,7 +12,7 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | 6 | Astral Highlands | Tuned; manual playtest pending |
 | 7 | Dawnfire Basin | Tuned; manual playtest pending |
 | 8 | Twin Eclipse Range | Tuned; manual playtest pending |
-| 9 | World Summit | Not started |
+| 9 | World Summit | Tuned; manual playtest pending |
 
 ## Act 1: Gilded Lowlands
 
@@ -148,6 +148,26 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | `lightLordMori` | 3516 | 14536 / 14534 |
 | `wingedLancer` | 2688 | 5264 / 5264 (escort) |
 | `wingedArcher` | 968 | 1832 / 1831 (escort) |
+
+## Act 9: World Summit
+
+- [x] Matched the locked power bands with separate HP and direct-damage tuning. Angelic wards, holy light, trumpet effects, and arena-specific celestial phases. The six legacy Sin trials keep their existing homage kits and power. Mikhael retains his authored scripted damage behavior and phase split. The Elite inversion is intentional under the locked table; assess multiple-Elite waves in play.
+- [x] Story version 73 only; older saves retain their original region, roster and moves. Attack ceilings apply to a named move’s base direct damage, not buffs, statuses or scripted specials.
+- [ ] Manual playtest: Check flying units, high-pressure Elite groups, both city bosses, and Mikhael’s sword-to-spear transition with no Halo in Story.
+
+| Encounter unit | Starting HP | Estimated power / target |
+| --- | ---: | ---: |
+| `hornedSentinel` | 8491 | 33090 / 33090 |
+| `wingedLancer` | 11443 | 33089 / 33090 |
+| `angelAssassin` | 5395 | 11509 / 11510 |
+| `wingedArcher` | 3643 | 11511 / 11510 |
+| `angelMage` | 4804 | 11510 / 11510 |
+| `apollyonSeraph` | 4214 | 15697 / 15698 |
+| `angelArcher` | 3623 | 11511 / 11510 |
+| `previousLordOfWrath` | 6803 | 27212 / 27213 |
+| `grandangelSariel` | 4489 | 13607 / 13606 |
+| `grandangelApollyon` | 3496 | 13605 / 13606 |
+| `archangelMikhael` | 4984 | 27211 / 27213 |
 
 ## For the next region
 
