@@ -62,7 +62,7 @@ import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type Borrowe
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
@@ -425,7 +425,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   ...(pandoraEffect && { pandoraEffect, baseMaxHp: maxHp }),
   dailyKey,
   stop: 1,
-  character: { ...character, ...((conquestVersion ?? 0) < ENDURANCE_DRAW_CONQUEST_VERSION && { legacyRetainNodes: true as const }), ...((conquestVersion ?? 0) >= ENDURANCE_DRAW_CONQUEST_VERSION && (conquestVersion ?? 0) < ENDURANCE_HAND_CONQUEST_VERSION && { legacyEnduranceDraw: true as const }), ...((conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && { twoPointVigor: true as const }), ...(legacyVigor && { legacyVigor: true }),
+  character: { ...character, ...((conquestVersion ?? 0) >= BALANCED_TRAITS_CONQUEST_VERSION && { balancedTraitBoard: true as const }), ...((conquestVersion ?? 0) < ENDURANCE_DRAW_CONQUEST_VERSION && { legacyRetainNodes: true as const }), ...((conquestVersion ?? 0) >= ENDURANCE_DRAW_CONQUEST_VERSION && (conquestVersion ?? 0) < ENDURANCE_HAND_CONQUEST_VERSION && { legacyEnduranceDraw: true as const }), ...((conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && { twoPointVigor: true as const }), ...(legacyVigor && { legacyVigor: true }),
     ...((conquestVersion === 2 || conquestVersion === 3) && { legacyTraitLayout: true }) },
   hp: (pandoraEffect === 'half-life' || pandoraEffect === 'half-life-double-gold') ? Math.ceil(maxHp / 2) : maxHp,
   maxHp,
@@ -516,6 +516,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const combat = startCombat({
     legacyRetainNodes: !!state.character.legacyRetainNodes,
     legacyEnduranceDraw: !!state.character.legacyEnduranceDraw,
+    balancedTraitBoard: !!state.character.balancedTraitBoard,
     legacyIceSummonDurability: !state.currentEndlessIceSummonHp && (state.conquestVersion ?? 0) < ICE_SUMMON_HP_CONQUEST_VERSION,
     legacyIceSummonScaling: !state.currentEndlessMagicIceSummons && (state.conquestVersion ?? 0) < MAGIC_ICE_SUMMONS_CONQUEST_VERSION,
     legacyFrostSummons: !state.currentEndlessFrostSummons && (state.conquestVersion ?? 0) < FROST_SUMMONS_CONQUEST_VERSION,
@@ -600,6 +601,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
   const combat = startCombat({
     legacyRetainNodes: !!state.character.legacyRetainNodes,
     legacyEnduranceDraw: !!state.character.legacyEnduranceDraw,
+    balancedTraitBoard: !!state.character.balancedTraitBoard,
     legacyIceSummonDurability: (state.conquestVersion ?? 0) < ICE_SUMMON_HP_CONQUEST_VERSION,
     legacyIceSummonScaling: (state.conquestVersion ?? 0) < MAGIC_ICE_SUMMONS_CONQUEST_VERSION,
     legacyFrostSummons: (state.conquestVersion ?? 0) < FROST_SUMMONS_CONQUEST_VERSION,
@@ -2292,10 +2294,10 @@ const visitGrave = (state: RunState, choice: GraveChoice): RunState => {
   const normalMaxHp = unscaleRunMaxHp(state.maxHp, runMaxHpPercent);
   return advanceToNextStop({
     ...state,
-    baseMaxHp: (state.baseMaxHp ?? normalMaxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP)
-      + Math.min(playerHpCap(state.character.legacyVigor) - normalMaxHp, GRAVE_VOW_MAX_HP),
-    maxHp: scaleRunMaxHp(Math.min(playerHpCap(state.character.legacyVigor), normalMaxHp + GRAVE_VOW_MAX_HP), runMaxHpPercent),
-    hp: state.hp + Math.min(playerHpCap(state.character.legacyVigor) - normalMaxHp, GRAVE_VOW_MAX_HP),
+    baseMaxHp: (state.baseMaxHp ?? normalMaxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout, false, 0, false, false, false, state.character.balancedTraitBoard).maxHp + PLAYER_MAX_HP)
+      + Math.min(playerHpCap(state.character.legacyVigor, state.character.balancedTraitBoard) - normalMaxHp, GRAVE_VOW_MAX_HP),
+    maxHp: scaleRunMaxHp(Math.min(playerHpCap(state.character.legacyVigor, state.character.balancedTraitBoard), normalMaxHp + GRAVE_VOW_MAX_HP), runMaxHpPercent),
+    hp: state.hp + Math.min(playerHpCap(state.character.legacyVigor, state.character.balancedTraitBoard) - normalMaxHp, GRAVE_VOW_MAX_HP),
   });
 };
 
@@ -2397,9 +2399,9 @@ function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
   const amount = 'effect' in artifact ? artifact.amount : 10;
   const runMaxHpPercent = state.storyCurioMaxHp?.percent;
   const normalMaxHp = unscaleRunMaxHp(state.maxHp, runMaxHpPercent);
-  const bonus = Math.max(0, Math.min(amount, playerHpCap(state.character.legacyVigor) - normalMaxHp));
+  const bonus = Math.max(0, Math.min(amount, playerHpCap(state.character.legacyVigor, state.character.balancedTraitBoard) - normalMaxHp));
   const baseMaxHp = state.baseMaxHp ??
-    normalMaxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP;
+    normalMaxHp - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout, false, 0, false, false, false, state.character.balancedTraitBoard).maxHp + PLAYER_MAX_HP;
   return { ...state, artifacts, baseMaxHp: baseMaxHp + bonus, hp: state.hp + bonus, maxHp: scaleRunMaxHp(normalMaxHp + bonus, runMaxHpPercent) };
 }
 
@@ -2457,7 +2459,7 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       const character = applyCharacterAction(state.character, action);
       if (character === state.character) return state;
       const credited = state.character.highestVigor ?? state.character.traits.vigor;
-      const baseHp = state.baseMaxHp ?? Math.round(unscaleRunMaxHp(state.maxHp, state.storyCurioMaxHp?.percent) * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout).maxHp + PLAYER_MAX_HP;
+      const baseHp = state.baseMaxHp ?? Math.round(unscaleRunMaxHp(state.maxHp, state.storyCurioMaxHp?.percent) * 100 / (100 - bossPassiveTrade(state.character.equipment, 'maxHpPercent'))) - (state.borrowedHp ?? 0) - characterBonuses(state.character.traits, state.character.equipment, state.character.traitNodes, state.character.legacyVigor, state.character.legacyTraitLayout, false, 0, false, false, false, state.character.balancedTraitBoard).maxHp + PLAYER_MAX_HP;
       const health = traitHealth(state.hp, state.maxHp, state.character.traits, character, credited, baseHp, state.character.traitNodes, state.character.highestVigorHp, state.borrowedHp, state.character.highestEquipmentHpBonus ?? 0, equipmentValue(state.character.equipment, 'maxHp'), bossPassiveTrade(state.character.equipment, 'maxHpPercent'), state.storyCurioMaxHp?.percent);
       return { ...state, character, baseMaxHp: baseHp, ...health,
         phase: phase.kind === 'combat' ? { ...phase, combat: syncCharacterCombat(phase.combat, character, credited, baseHp, state.character.highestVigorHp, state.borrowedHp, state.storyCurioMaxHp?.percent) } : phase };

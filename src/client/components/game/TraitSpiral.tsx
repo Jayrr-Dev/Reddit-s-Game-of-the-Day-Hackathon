@@ -37,6 +37,7 @@ function StatIcon({ stat }: { stat: Stat['key'] }) {
 type Point = { x: number; y: number };
 const CENTER = 180;
 type Arm = 'left' | 'right' | 'mixed';
+const BALANCED_DAMAGE_LABELS: [string, string] = ['Left arm', 'Right arm'];
 const PATH_LABELS: Record<TraitId, [string, string, string?]> = {
   vigor: ['HP', 'Defense'], strength: ['Blunt Damage', 'Sharp Damage'],
   dexterity: ['Arrow Damage', 'Bolt Damage'], intelligence: ['Magic Damage', 'Elemental Damage'],
@@ -161,7 +162,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
   const detailsId = useId();
   const { nodes, curves } = useMemo(() => {
     const rewards = Array.from({ length: TRAIT_CAP }, (_, i) => {
-      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy, character.legacyRetainNodes, character.legacyEnduranceDraw);
+      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard);
       return { id: i + 1, changes: stats.flatMap(stat => {
         const delta = gains[stat.key] ?? 0;
         return delta > 0 ? [{ ...stat, delta }] : [];
@@ -184,7 +185,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       return { ...node, hitSize: Math.min(32, nearest * 1.15) / 3.6 + 'cqw' };
     });
     return { nodes: nodes.map(node => ({ ...node, diameter: diameters[node.id - 1]! * scale / 3.6 + 'cqw' })), curves };
-  }, [trait, stats, character.legacyVigor, character.legacyRetainNodes, character.legacyEnduranceDraw, legacy]);
+  }, [trait, stats, character.legacyVigor, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, legacy]);
   const nodeNames = useMemo(() => nameTraitNodes(nodes), [nodes]);
   const activeIndex = preview;
   const active = activeIndex === null ? undefined : nodes[activeIndex];
@@ -266,7 +267,8 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
         {(['left', 'right', 'mixed'] as const).map((arm, i) => {
           const path = arms[arm];
           if (!path.length) return null;
-          const label = legacy ? (['Left path', 'Right path', 'Hybrid path'] as const)[i] : PATH_LABELS[trait][i];
+          const paths = character.balancedTraitBoard && trait !== 'vigor' && trait !== 'endurance' ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait];
+          const label = legacy ? (['Left path', 'Right path', 'Hybrid path'] as const)[i] : paths[i];
           const rank = path.filter(id => owned.has(id)).length;
           // The starting star is shared. Spend or refund it once, before/after any path nodes.
           const next = owned.has(1) ? path[rank] : 1;
@@ -292,8 +294,8 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       </div>
       <div className="trait-spiral-chart" data-two-paths={twoPaths ? trait : undefined} data-endurance={trait === 'endurance' && !legacy || undefined}>
         {twoPaths && <div className="trait-path-labels">
-          <span>{PATH_LABELS[trait][0]}</span>
-          <span>{PATH_LABELS[trait][1]}</span>
+          <span>{(character.balancedTraitBoard && trait !== 'vigor' && trait !== 'endurance' ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait])[0]}</span>
+          <span>{(character.balancedTraitBoard && trait !== 'vigor' && trait !== 'endurance' ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait])[1]}</span>
         </div>}
         {trait === 'endurance' && !legacy && <div className="trait-endurance-labels"><span>Guard</span><span>Energy</span><span>Healing</span></div>}
         <svg aria-hidden="true" viewBox="0 0 360 360">
