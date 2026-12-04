@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { getVolume, subscribeVolume } from './gameAudio';
+import { getVolume, playSound, subscribeVolume } from './gameAudio';
 import { readAudioAsset } from './apiClient';
 import type { MAP_NAMES } from '../components/game/combat/Backdrop';
 import type { BossArenaAmbience } from '../content/bossArenas';
@@ -330,8 +330,35 @@ export function useCampfireAudio(active: boolean) {
   useMapAudio({ mapId: 'Home', active, bossActive: false, ambienceOverride: campfireCrickets, musicVolume: 0, sfxVolume: sfxVolume / 100, fadeOnExit: true });
 }
 
+// --- BLACKSMITH HAMMERING ---
+/** Short bursts cut from Sam's hammering clip: 2, 3 and 4 strikes. */
+const HAMMER_BURSTS = ['forgeHammering1', 'forgeHammering2', 'forgeHammering3'] as const;
+/** Quiet pause between bursts, so the smith works now and then rather than nonstop. */
+const HAMMER_GAP_MIN_MS = 3500;
+const HAMMER_GAP_SPREAD_MS = 6500;
+const HAMMER_GAIN = .5;
+
+/** While active, play a random hammering burst after a random pause, again and again. */
+function useForgeHammering(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    let timer: number;
+    const strikeLater = () => {
+      timer = window.setTimeout(() => {
+        const burst = HAMMER_BURSTS[Math.floor(Math.random() * HAMMER_BURSTS.length)] ?? 'forgeHammering1';
+        // A small pitch wobble keeps repeats from sounding copied.
+        playSound(burst, .94 + Math.random() * .12, HAMMER_GAIN);
+        strikeLater();
+      }, HAMMER_GAP_MIN_MS + Math.random() * HAMMER_GAP_SPREAD_MS);
+    };
+    strikeLater();
+    return () => window.clearTimeout(timer);
+  }, [active]);
+}
+
 /** One quiet mix across the blacksmith's entrance, wares, and imbue screens. */
 export function useBlacksmithForgeAudio(active: boolean) {
+  useForgeHammering(active);
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
   useMapAudio({
