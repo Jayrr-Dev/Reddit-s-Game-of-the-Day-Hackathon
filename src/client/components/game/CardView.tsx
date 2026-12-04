@@ -56,6 +56,7 @@ import {
   describeCardWait,
   KEYWORD_INFO,
   describeStackedCardRule,
+  describePushRule,
   cardConditionOf,
   isCardModifier,
   type StatusInfo,
@@ -314,9 +315,11 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
   const printedEffect = printed.startsWith('& ') ? printed.slice(2) : printed;
   const printedParts = (damageRuleOf(printedEffect, card)?.text ?? printedEffect).split(KEYWORD_PATTERN);
   const stackedInfo = describeStackedCardRule(ruleText, stackedTurns);
+  const pushInfo = describePushRule(ruleText);
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
     <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damage} waitTurns={card?.waitTurns}
       stackedInfo={stackedInfo}
+      pushInfo={pushInfo}
       changeClassName={changeClass(part, printedParts[index])} />
   ) : <Fragment key={index}>{part}</Fragment>);
   return (
@@ -348,6 +351,7 @@ const MarkedPart = ({
   damageInfo,
   waitTurns,
   stackedInfo,
+  pushInfo,
 }: {
   part: string;
   changeClassName: string;
@@ -355,11 +359,13 @@ const MarkedPart = ({
   damageInfo?: { title: string; description: string } | undefined;
   waitTurns?: number | undefined;
   stackedInfo?: StatusInfo | undefined;
+  pushInfo?: StatusInfo | undefined;
 }) => {
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
   const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
   const info = part === 'Wait' && waitTurns ? describeCardWait(waitTurns)
     : part === 'Longrange' ? { ...KEYWORD_INFO.longRange, label: 'Longrange' }
+    : part === 'Push' && pushInfo ? pushInfo
     : stackedInfo?.label.startsWith(part + ' ') ? stackedInfo : useInfo?.label === part ? useInfo : GLOSSARY[part];
   if (!info) return bold;
   return (

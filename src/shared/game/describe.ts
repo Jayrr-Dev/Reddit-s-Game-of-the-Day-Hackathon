@@ -741,8 +741,15 @@ export const KNOCKBACK_INFO: StatusInfo = {
 };
 export const PUSH_INFO: StatusInfo = {
   label: 'Push',
-  description: 'Pushes the target **N lines** back. Stops early if blocked. No bonus impact damage.',
+  description: 'Push targets by **N lines**.',
 };
+
+/** Use the distance printed on the card rather than the glossary placeholder. */
+export function describePushRule(line: string): StatusInfo | undefined {
+  const distance = /\bPush(?: ALL)? (\d+)\b/.exec(line)?.[1];
+  if (distance === undefined) return;
+  return { ...PUSH_INFO, description: 'Push targets by **' + distance + (distance === '1' ? ' line**.' : ' lines**.') };
+}
 
 /** Random N rolls the effect, not just its target. */
 export const RANDOM_INFO: StatusInfo = {
