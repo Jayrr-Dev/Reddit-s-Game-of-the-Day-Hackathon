@@ -193,7 +193,7 @@ void test('Magic prints Channel instead of Wait; other types keep Wait', () => {
   assert.ok(waits.every(card => card.keywords.includes(card.type === 'magic' ? 'channel' : 'wait')));
 });
 
-void test('Channel adds 25% damage per turn channeled; Haste adds none for skipped turns', () => {
+void test('Channel multiplies damage by 1.25 per turn channeled, compounding; Haste adds none for skipped turns', () => {
   const ready = { ...fight(), energy: 20, hand: ['arcaneCascade' as const] };
   const target = ready.heroes[0]!;
   const cast = playCard(ready, 0, target.uid);
@@ -205,12 +205,12 @@ void test('Channel adds 25% damage per turn channeled; Haste adds none for skipp
   const full = dealt(nextTurn(oneTurn));
   assert.equal(channelPercentOf(spell, cast.turn), 0);
   assert.equal(channelPercentOf(spell, cast.turn + 1), 25);
-  assert.equal(channelPercentOf(spell, cast.turn + 2), 50);
+  assert.equal(channelPercentOf(spell, cast.turn + 2), 56, '1.25 x 1.25 = 1.5625');
   assert.ok(hastedNow < hastedLater && hastedLater < full, `${hastedNow} < ${hastedLater} < ${full}`);
-  assert.equal(Math.round(full / hastedNow * 100), 150);
+  assert.equal(Math.round(full / hastedNow * 100), 156);
 });
 
-void test('Channel also grows the elemental stacks a spell applies, 25% per turn channeled', () => {
+void test('Channel also grows the elemental stacks a spell applies, x1.25 per turn channeled', () => {
   const ready = { ...fight(), energy: 20, hand: ['funeralStar' as const] };
   const cast = playCard(ready, 0, ready.heroes[0]!.uid);
   const spell = cast.pendingWaitPlays![0]!;

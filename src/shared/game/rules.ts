@@ -20,8 +20,19 @@ export const PLAYER_MAX_HP = 66;
 export const LEGACY_PLAYER_HP_CAP = 333;
 export const PLAYER_HP_CAP = 666;
 export const ENERGY_PER_TURN = 3;
-/** CHANNEL: extra damage a Magic spell gains for each turn it spent channeling. */
-export const CHANNEL_DAMAGE_PERCENT_PER_TURN = 25;
+/**
+ * CHANNEL: each turn a Magic spell spends channeling multiplies its damage
+ * (and elemental stacks) by this much again, compounding: x1.25, x1.5625, x1.95...
+ */
+export const CHANNEL_GROWTH_PER_TURN = 1.25;
+/** The total bonus percent after this many channeled turns (2 turns: +56%). */
+export const channelPercentForTurns = (turns: number): number =>
+  turns > 0 ? Math.round((CHANNEL_GROWTH_PER_TURN ** turns - 1) * 100) : 0;
+/** The channeled turns a bonus percent stands for (its inverse, rounded). */
+export const channelTurnsForPercent = (percent: number): number =>
+  percent > 0 ? Math.round(Math.log(1 + percent / 100) / Math.log(CHANNEL_GROWTH_PER_TURN)) : 0;
+/** The per-turn multiplier as players read it: "x1.25". */
+export const CHANNEL_GROWTH_LABEL = 'x' + CHANNEL_GROWTH_PER_TURN;
 /**
  * RESERVE ENERGY: how much unspent energy can carry over when you end
  * your turn. It sits in the reserve slots through the heroes' turn and

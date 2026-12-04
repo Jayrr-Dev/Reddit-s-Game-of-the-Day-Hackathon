@@ -868,7 +868,7 @@ void test('Land of Storms applies three Shock charges that can trigger a burst',
   assert.equal(after.lastingPlays?.length, 0);
 });
 
-void test('Black Hour lands one 65-damage blast when hasted, and +200% after a full Channel 8', () => {
+void test('Black Hour lands one 65-damage blast when hasted, and x1.25 compounding over a full Channel 5', () => {
   const id = 'blackHour';
   const initial = loadHand([id]);
   const ready = { ...initial, waveArrival: false, heroes: initial.heroes.map(enemy => ({ ...enemy, hp: 1000, maxHp: 1000 })) };
@@ -882,10 +882,10 @@ void test('Black Hour lands one 65-damage blast when hasted, and +200% after a f
   assert.equal(hasted.player.hpPaid ?? 0, 0, 'Black Hour costs no HP');
   assert.deepEqual(manualHits, [935]);
   let beforeRelease = sealed;
-  for (let turn = 1; turn < 8; turn++) beforeRelease = startPlayerTurn(beforeRelease);
+  for (let turn = 1; turn < 5; turn++) beforeRelease = startPlayerTurn(beforeRelease);
   const opening = endTurnSteps(beforeRelease).at(-1)!;
-  // One hit needs no staggered impact frames; eight channeled turns add +200% (65 -> 195).
-  assert.equal(opening.state.heroes[0]?.hp, 805);
+  // One hit needs no staggered impact frames; five channeled turns compound x1.25 each (+205%, 65 -> 198).
+  assert.equal(opening.state.heroes[0]?.hp, 802);
   assert.equal(opening.state.player.hpPaid ?? 0, 0);
 });
 
@@ -1279,7 +1279,7 @@ void test('Cursed Doll pays HP once through Guard and pulses Hex 3 across three 
   assert.equal(playCard(lethal, 0, target.uid), lethal);
 });
 
-void test('Funeral Star costs 5 and lands Burn 30 (+75% from Channel 3) only after three turns', () => {
+void test('Funeral Star costs 5 and lands Burn 30 (+95% from Channel 3) only after three turns', () => {
   const fight = loadHand(['funeralStar']);
   let next = playCard(fight, 0, 0);
   assert.equal(next.energy, fight.energy - 5);
@@ -1289,7 +1289,7 @@ void test('Funeral Star costs 5 and lands Burn 30 (+75% from Channel 3) only aft
   assert.equal(next.heroes[0]?.statuses.burn, 0);
   assert.equal(next.pendingWaitPlays?.length, 1);
   next = endTurn(next);
-  assert.equal(next.heroes[0]?.statuses.burn, 53);
+  assert.equal(next.heroes[0]?.statuses.burn, 59);
   assert.deepEqual(next.removedPile, ['funeralStar']);
 });
 

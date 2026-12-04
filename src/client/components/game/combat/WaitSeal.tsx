@@ -12,7 +12,7 @@ import './wait-seal.css';
 const WAIT_CIRCLE_SEED = 5;
 const LASTING_SEAL_SPEED = 10;
 
-/** At +75% (3 channeled turns) the seal turns unstable: the card crackles and the circle shakes. */
+/** At 3 channeled turns (+95%) the seal turns unstable: the card crackles and the circle shakes. */
 const UNSTABLE_MIN_HEAT = 3;
 /** Shock stacks fed to the crackle per channeled turn (3 turns = 5 arcs, 4 = 6 arcs). */
 const UNSTABLE_STACKS_PER_HEAT = 5;
@@ -31,7 +31,7 @@ type WaitSealProps = {
   lasting?: boolean;
   /** Magic's Channel: a magic circle with the count, instead of the Wait hourglass. */
   channel?: boolean;
-  /** Channel's damage bonus earned so far (+25% per turn channeled). */
+  /** Channel's damage bonus earned so far (x1.25 per turn channeled, compounding). */
   channelBonusPercent?: number;
   /** The Damage if Accelerated now (hover tooltip only). */
   channelDamage?: number | undefined;

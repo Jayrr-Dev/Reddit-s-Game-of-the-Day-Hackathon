@@ -67,7 +67,8 @@ import {
   DIVINE_INTERVENTION_TURNS,
   MALAISE_TURNS,
   REFLEX_DODGE,
-  CHANNEL_DAMAGE_PERCENT_PER_TURN,
+  CHANNEL_GROWTH_LABEL,
+  channelPercentForTurns,
 } from './rules.ts';
 import { hasRunUses, usesOf } from './uses.ts';
 import {
@@ -625,7 +626,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   channel: {
     label: 'Channel',
-    description: 'Activates after the listed turns. **+' + CHANNEL_DAMAGE_PERCENT_PER_TURN + '%** damage for each turn channeled.\n' + CHANNEL_TOOLTIP_END,
+    description: 'Activates after the listed turns. Damage **' + CHANNEL_GROWTH_LABEL + '** again for each turn channeled.\n' + CHANNEL_TOOLTIP_END,
   },
   enchant: {
     label: 'Enchant',
@@ -692,8 +693,8 @@ export const describeCardWait = (turns: number): StatusInfo => ({
 /** Channel on a specific card: its delay and the full bonus if left to finish. */
 export const describeCardChannel = (turns: number): StatusInfo => ({
   ...KEYWORD_INFO.channel,
-  description: 'Activates after **' + turns + '** ' + (turns === 1 ? 'turn' : 'turns') + '. **+' + CHANNEL_DAMAGE_PERCENT_PER_TURN + '%** damage per turn channeled (**+'
-    + turns * CHANNEL_DAMAGE_PERCENT_PER_TURN + '%** in full).\n' + CHANNEL_TOOLTIP_END,
+  description: 'Activates after **' + turns + '** ' + (turns === 1 ? 'turn' : 'turns') + '. Damage **' + CHANNEL_GROWTH_LABEL + '** again per turn channeled (**+'
+    + channelPercentForTurns(turns) + '%** in full).\n' + CHANNEL_TOOLTIP_END,
 });
 
 // --- DURATIONS ---

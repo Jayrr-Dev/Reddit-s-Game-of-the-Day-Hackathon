@@ -204,7 +204,7 @@ import {
   PHYSICAL_TYPES,
   PIERCE_DAMAGE_FACTOR,
   STATUS_IS_AFFLICTION,
-  CHANNEL_DAMAGE_PERCENT_PER_TURN,
+  channelPercentForTurns,
 } from './rules.ts';
 import type {
   CardDef,
@@ -3228,7 +3228,7 @@ export function canReleaseWaitPlay(state: CombatState, spell: PendingWaitPlay): 
 }
 
 /**
- * CHANNEL: +25% damage for each turn a Magic spell actually spent channeling.
+ * CHANNEL: x1.25 damage, compounding, for each turn a Magic spell actually spent channeling.
  * Turns skipped with Haste add nothing, so Haste trades the bonus for speed.
  */
 /** The elemental afflictions a Channel bonus grows: the stacks a spell lays, not its damage. */
@@ -3255,7 +3255,7 @@ export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
 
 export function channelPercentOf(spell: PendingWaitPlay, turn: number): number {
   if (!getCard(spell.cardId).keywords.includes('channel')) return 0;
-  return sealedTurnsOf(spell, turn) * CHANNEL_DAMAGE_PERCENT_PER_TURN;
+  return channelPercentForTurns(sealedTurnsOf(spell, turn));
 }
 
 /** Turns a sealed Wait or Channel spell has counted down so far, capped at its full delay. */
