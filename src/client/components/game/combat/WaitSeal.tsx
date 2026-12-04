@@ -33,12 +33,14 @@ type WaitSealProps = {
   channel?: boolean;
   /** Channel's damage bonus earned so far (+25% per turn channeled). */
   channelBonusPercent?: number;
+  /** The card's Damage with that bonus, shown in green over the seal. */
+  channelDamage?: number | undefined;
   lastingGlow?: boolean;
   onSkip?: () => void;
 };
 
 /** The spell's seal and countdown stay attached to its card, including while lifted. */
-export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, lastingGlow, onSkip }: WaitSealProps) => {
+export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, channelDamage, lastingGlow, onSkip }: WaitSealProps) => {
   const heat = channel && !lasting ? channelHeatOf(channelBonusPercent) : 0;
   const circleColor = channelColorOf(heat);
   const circleSpin = lasting ? LASTING_SEAL_SPEED : 1 + heat * CHANNEL_SPIN_PER_TURN;
@@ -52,8 +54,8 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
         ? <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color={circleColor} spinSpeed={circleSpin} />
         : <WaitHourglass turns={turns} />}
       {channel && !lasting && <span data-channel-count="" className="absolute font-display font-black tabular-nums leading-none">{turns}</span>}
-      {channel && !lasting && channelBonusPercent > 0 && (
-        <span data-channel-bonus="" className="absolute bottom-[14%] font-display text-[11px] font-black tabular-nums leading-none">+{channelBonusPercent}% dmg</span>
+      {channel && !lasting && channelDamage !== undefined && (
+        <span data-channel-bonus="" aria-label={`Damage ${channelDamage} with Channel`} className="absolute bottom-[12%] font-display text-[20px] font-black tabular-nums leading-none">{channelDamage}</span>
       )}
     </div>
     {lasting && (

@@ -79,11 +79,12 @@
   -webkit-text-stroke: 4px #10131a;
 }
 [data-wait-spinning-up] [data-channel-count] { opacity: 0; transition: opacity .2s; }
+/* The boosted Damage: big and green, so the growth reads at a glance. */
 [data-channel-bonus] {
-  color: #fff;
+  color: #7dff8a;
   paint-order: stroke fill;
-  -webkit-text-stroke: 3px #10131a;
-  letter-spacing: .02em;
+  -webkit-text-stroke: 4px #0b2a10;
+  text-shadow: 0 0 8px rgb(80 255 110 / 70%);
 }
 
 /* HOVER TO READ: a sealed card's art and numbers show through while hovered. */
