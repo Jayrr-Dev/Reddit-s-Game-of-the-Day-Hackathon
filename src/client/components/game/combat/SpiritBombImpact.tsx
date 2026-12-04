@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { Point } from '../../../hooks/useCardDrag';
 import { spiritBombChargeOf } from '../../../lib/channelHeat';
+import { playSound } from '../../../lib/gameAudio';
 import './spirit-bomb-impact.css';
 
 // --- TIMING ---
@@ -9,6 +10,9 @@ const FALL_SHARE = .84;
 /** How long the crater, shockwave and explosion play after the landing. */
 const AFTERMATH_MS = 1700;
 const REDUCED_AFTERMATH_MS = 500;
+/** The bomb blast, slowed down so the landing booms deep and heavy. */
+const IMPACT_SOUND_RATE = .62;
+const IMPACT_SOUND_GAIN = .95;
 
 type Phase = 'falling' | 'impact';
 
@@ -28,6 +32,7 @@ export function SpiritBombImpact({ point, turns, flight, reduced, grid, onDone }
     let shake: Animation | undefined;
     const land = window.setTimeout(() => {
       setPhase('impact');
+      playSound('barrelExplosion', IMPACT_SOUND_RATE, IMPACT_SOUND_GAIN);
       if (grid && gridShakePx > 0 && !reduced) shake = shakeGrid(grid, gridShakePx);
     }, flight);
     const aftermath = reduced ? REDUCED_AFTERMATH_MS : Math.max(AFTERMATH_MS, whiteoutMs);
