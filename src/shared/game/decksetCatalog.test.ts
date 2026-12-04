@@ -251,13 +251,14 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
   bluntSet: [22, 1, 4],
   cursedSet: [16, 1, 5], // Includes the priced one-turn Curse penalties.
-  fireSet: [11, 2, 7], // Includes the newly priced Ember Cask payload.
+  fireSet: [9, 2, 9], // Includes the newly priced Ember Cask payload; Channel growth lifts the channeled fire spells.
   movementSet: [23, 4, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold.
   otherSet: [21, 3, 3], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
-  magicSet: [5, 5, 11], // The meter discounts Spirit Bomb's ten-turn wait without counting Channel damage.
+  magicSet: [6, 3, 11], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
+  healingSet: [22, 2, 4], // Channel growth on heals lifts a fourth channeled heal past 200%.
   frostSet: [17, 2, 2], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
 };
 
