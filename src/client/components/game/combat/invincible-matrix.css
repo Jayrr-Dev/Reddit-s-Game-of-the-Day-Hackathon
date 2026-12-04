@@ -1,0 +1,70 @@
+/* INVINCIBLE MATRIX: a faint blue hex lattice over the screen while Invincible. */
+.invincible-matrix {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+  overflow: hidden;
+  color: #8fe3ff;
+  animation: invincible-matrix-in 420ms ease-out both;
+}
+/* A cool tint that gathers at the edges, so the middle of the field stays readable. */
+.invincible-matrix::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 55%, transparent 45%, #3fa9ff26 80%, #3fa9ff40 100%);
+}
+.invincible-matrix-lattice {
+  position: absolute;
+  inset: 0;
+  opacity: .1;
+  filter: drop-shadow(0 0 3px #5cc8ff);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 55%, #0006 30%, #000 85%);
+  mask-image: radial-gradient(ellipse at 50% 55%, #0006 30%, #000 85%);
+  animation: invincible-matrix-breathe 2.6s ease-in-out infinite alternate;
+}
+@keyframes invincible-matrix-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes invincible-matrix-breathe { from { opacity: .07; } to { opacity: .13; } }
+
+/* BLOCK FLASH: the lattice lights up bright when it stops an attack. */
+.invincible-matrix-flash {
+  position: absolute;
+  inset: 0;
+  color: #e4f9ff;
+  animation: invincible-matrix-flash 620ms ease-out both;
+}
+.invincible-matrix-flash .invincible-matrix-lattice { opacity: 1; animation: none; filter: drop-shadow(0 0 6px #5cc8ff) drop-shadow(0 0 14px #2f8fff); }
+@keyframes invincible-matrix-flash {
+  0% { opacity: 0; }
+  12% { opacity: .85; }
+  100% { opacity: 0; }
+}
+
+/* SHATTER: one last bright flash, then the lattice falls apart into flying shards. */
+.invincible-matrix[data-shatter] { animation: invincible-matrix-out 900ms ease-in both; }
+.invincible-matrix[data-shatter] .invincible-matrix-lattice { animation: invincible-matrix-break 380ms ease-out both; }
+@keyframes invincible-matrix-out { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes invincible-matrix-break {
+  0% { opacity: .9; filter: drop-shadow(0 0 8px #5cc8ff); }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+.invincible-matrix-shard {
+  position: absolute;
+  aspect-ratio: 56 / 64;
+  translate: -50% -50%;
+  fill: #8fe3ff38;
+  stroke: #d6f6ff;
+  stroke-width: 2.4;
+  filter: drop-shadow(0 0 5px #5cc8ff);
+  animation: invincible-matrix-shard 820ms cubic-bezier(.2, .7, .4, 1) both;
+}
+@keyframes invincible-matrix-shard {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--shard-x), var(--shard-y)) rotate(var(--shard-spin)) scale(.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invincible-matrix-lattice { animation: none; }
+  .invincible-matrix-shard { display: none; }
+}

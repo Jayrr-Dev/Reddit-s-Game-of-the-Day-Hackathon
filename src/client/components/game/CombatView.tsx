@@ -132,6 +132,7 @@ import type { Health } from '../../lib/healthImpacts';
 import { BorrowedPowerBuff } from './BorrowedPowerView';
 import { TutorialSpotlight } from './combat/TutorialSpotlight';
 import { PovImpact } from './combat/PovImpact';
+import { InvincibleMatrix } from './combat/InvincibleMatrix';
 import { PlayerShots } from './combat/PlayerShots';
 import { GuardGainPops } from './combat/GuardGainPops';
 import { SpeedLines } from './combat/SpeedLines';
@@ -1247,6 +1248,8 @@ export const CombatView = ({
       <BlackNoteCast pending={realCombat.pendingWaitPlays} viewRef={viewRef}/>
       {waitFlight && <WaitRelease key={waitFlight.spell.id} cast={waitFlight} combat={combat} viewRef={viewRef} onLaunch={fireWaitShots} />}
       {/* A TURN OR A CARD'S HITS ARE PLAYING: SWALLOW TAPS UNTIL DONE */}
+      {/* INVINCIBLE: a hex lattice over the screen that flashes on each block and shatters when spent */}
+      <InvincibleMatrix stacks={combat.player.statuses.invincible} />
       {/* HITS ON YOU LAND ON THE WHOLE SCREEN */}
       <PovImpact hits={playerHits} burnStacks={combat.player.statuses.burn} shakeRef={viewRef}
         raptureBeat={heroTurn.judgmentBeat} raptureClosing={heroTurn.judgmentClosing} />
