@@ -1,5 +1,5 @@
-import { areaTerrain } from '../../shared/game/areaMap.ts';
-import type { AreaSite } from '../../shared/game/conquestAreas.ts';
+import { areaTerrain } from './areaMap.ts';
+import type { AreaSite } from './conquestAreas.ts';
 
 /** Match the visible terrain, not the boss roster or the wording of a site name. */
 export function areaArrivalCue(site: AreaSite) {

@@ -39,7 +39,7 @@ import { RunHud } from './RunHud';
 import { activeRunQuestlines } from '../../../shared/game/activeRunQuestlines';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
 import { playSound } from '../../lib/gameAudio';
-import { areaArrivalCue } from '../../lib/areaArrivalCue';
+import { areaArrivalCue } from '../../../shared/game/areaArrivalCue';
 
 // Existing sound-library terrain beds for each atlas chapter.
 const ATLAS_AMBIENCE_SCENES: readonly string[] = [
