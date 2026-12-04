@@ -1167,3 +1167,14 @@ void test('Bodkin Line explains red damage using the actual range penalty and ig
   assert.deepEqual(describeCardDamagePenalties('bodkinLine', weakened, target).map(x => [x.label, x.percent]),
     [['Close Quarters', 50], ['Weaken', 25]]);
 });
+
+void test('a Charge card announces its one Charge once across its display beats', () => {
+  const state = fightAt([['archer', 'back', 0]], ['chargingBash']);
+  const [target] = state.heroes;
+  assert.ok(target);
+  const steps = playCardSteps(state, 0, target.uid);
+  const charges = new Set(steps.map(step => step.freeMove).filter(Boolean));
+  assert.ok(steps.length > 1);
+  // The view bursts once per new freeMove object, so the final state must reuse the beats' one.
+  assert.equal(charges.size, 1);
+});

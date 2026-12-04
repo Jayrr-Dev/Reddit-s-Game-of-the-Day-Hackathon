@@ -3509,10 +3509,12 @@ export const playCardSteps = (
   if (cardId === undefined || !plan) return [];
   if (cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns) return [playCard(state, handIndex, targetUid, targetUids, imbueIndex)];
   const { states: beats } = cardBeats(payForCard(state, handIndex), cardId, plan, onKnockbackImpact, onDisplacementStep);
-  return [
-    ...beats,
-    playCard(state, handIndex, targetUid, targetUids, imbueIndex),
-  ];
+  const final = playCard(state, handIndex, targetUid, targetUids, imbueIndex);
+  // playCard() resolves the card again, minting a fresh freeMove for the same Charge.
+  // The view bursts once per new freeMove object, so hand back the beats' one.
+  const beatMove = beats.at(-1)?.freeMove;
+  const sameMove = beatMove && final.freeMove && beatMove.move === final.freeMove.move;
+  return [...beats, sameMove ? { ...final, freeMove: beatMove } : final];
 };
 
 // --- HERO TURN ---
