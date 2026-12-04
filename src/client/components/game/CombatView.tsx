@@ -35,7 +35,7 @@ import { isAreaFireSpell } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
+import { endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, plannedInterceptUid, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
 import { cardHasKeyword, cardImbuesAt, imbueEffectOf } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { RunAction, RunStats } from '../../../shared/game/run';
@@ -579,6 +579,7 @@ export const CombatView = ({
   }, [heroTurn.cueBeat, heroTurn.isMikhaelDescent, heroTurn.skyChargeBeat, heroTurn.judgmentBeat, heroTurn.judgmentClosing]);
   const bossEntrance = useBossEntrance(combat.heroes, bossIntros);
   const isAnimating = heroTurn.isPlaying || cardHits.isPlaying;
+  const interceptIntentUid = useMemo(() => isAnimating ? undefined : plannedInterceptUid(realCombat), [isAnimating, realCombat]);
   const { damage: incomingDamage, hex: hexDamage } = useMemo(() =>
     heroTurn.isPlaying ? { damage: 0, hex: 0 } : forecastEnemyDamage(realCombat), [heroTurn.isPlaying, realCombat]);
   const lethal = useMemo(() => realCombat.player.hp > 0 && endTurn(realCombat).player.hp <= 0, [realCombat]);
@@ -1015,7 +1016,7 @@ export const CombatView = ({
             burnHitIds={hitIds.burn}
             onTapHero={onTapHero}
             onDisarmTrap={onDisarmTrap}
-            fieldObjects={combat.fieldObjects} fieldWindupUids={heroTurn.fieldWindupUids} fieldCastUid={heroTurn.fieldCastUid} cryobombsPriming={cardHits.cryobombsPriming ?? heroTurn.cryobombsPriming} fieldExplosions={combat.fieldExplosions} fieldHits={combat.fieldHits}
+            fieldObjects={combat.fieldObjects} fieldWindupUids={heroTurn.fieldWindupUids} fieldCastUid={heroTurn.fieldCastUid} interceptIntentUid={interceptIntentUid} cryobombsPriming={cardHits.cryobombsPriming ?? heroTurn.cryobombsPriming} fieldExplosions={combat.fieldExplosions} fieldHits={combat.fieldHits}
             whiteoutCast={whiteout?.expiresOnTurn} stormBeat={landOfStorms && combat.turn}
             placementKind={controls.placementKind} placementSlots={controls.placementSlots} pickedPlacementSlots={controls.pickedPlacementSlots} activePlacementSlot={controls.activePlacementSlot} onPlace={onPlace}
           />

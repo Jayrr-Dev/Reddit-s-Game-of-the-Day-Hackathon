@@ -362,7 +362,7 @@ function GolemDeath({ mini, summon }: { mini?: true | undefined; summon?: FieldE
 }
 
 /** Inspect the allied field unit; the same shield component displays its hit points. */
-function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, onTap, onDetonate, player }: { castingIntercept?: boolean | undefined; onDetonate?: (() => void) | undefined; player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
+function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, plansIntercept, onTap, onDetonate, player }: { castingIntercept?: boolean | undefined; plansIntercept?: boolean | undefined; onDetonate?: (() => void) | undefined; player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
   const { name, onDeath } = FIELD_OBJECTS[object.kind];
   const triggerHits = summonTriggerCapacity(object);
   const hasSeparateHp = object.hp !== undefined;
@@ -404,9 +404,11 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, 
     : 'Intercepts ranged attacks in its path. Melts at 0 without dealing damage.\n' + countdown;
   return <div className="field-barrel" data-field-unit={object.uid} data-field-object-kind={object.kind}>
     <div className="field-barrel-intent">
+      {plansIntercept ? <Chip shape="plain" glyph="shield" text="" toneClass="text-white" fill="#fff"
+        info={{ title: 'Intercept', description: 'Will intercept Magic and Ranged hits until your next turn.' }} /> :
       <Chip shape="plain" glyph={isMatchbox ? 'hourglass' : isWard || isWall || isKilnWitness ? 'shield' : isBeacon ? 'fist' : isGolem || isCryobomb ? 'snowflake' : 'skull'} text={isMatchbox ? String(object.hitsRemaining) : isKilnWitness ? String(object.guard ?? 0) : support ? String(support) : isGolem || onDeath ? String(damage) : ''}
         toneClass={isIce ? 'text-ice' : 'text-hp'} fill={isIce ? '#ace8ff' : '#f08080'}
-        info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isKilnWitness ? 'Guard' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />
+        info={{ title: bomb ? 'Bomb Trigger' : isMatchbox ? 'Matchbox' : isCryobomb ? 'Cryo Blast' : isBeacon ? 'Wrath Aura' : isWard ? 'Guard per Trigger' : isWall ? 'Intercept' : isKilnWitness ? 'Guard' : isGolem ? (summonArt ? 'Summon Attack' : 'Ice Slam') : 'On Death · Line', description }} />}
     </div>
     <button type="button" className="field-barrel-target" onClick={onTap} data-barrel-aim={aim}
       {...{ [HERO_UID_ATTR]: object.uid, [HERO_ROW_ATTR]: row }}
@@ -454,12 +456,13 @@ export function MatchboxIgnition() {
 }
 
 export function BattlefieldObjects({
-  player, objects = EMPTY_OBJECTS, windupUids, fieldCastUid, cryobombsPriming = EMPTY_EXPLOSIONS, explosions = EMPTY_EXPLOSIONS, hits = EMPTY_HITS, placementKind = 'explodingBarrel', placementSlots, pickedSlots, activeSlot, onPlace, aimOf, onTapUnit, onDisarmTrap,
+  player, objects = EMPTY_OBJECTS, windupUids, fieldCastUid, interceptIntentUid, cryobombsPriming = EMPTY_EXPLOSIONS, explosions = EMPTY_EXPLOSIONS, hits = EMPTY_HITS, placementKind = 'explodingBarrel', placementSlots, pickedSlots, activeSlot, onPlace, aimOf, onTapUnit, onDisarmTrap,
 }: {
   player?: Combatant | undefined;
   objects?: readonly FieldObject[] | undefined;
   windupUids?: readonly number[] | undefined;
   fieldCastUid?: number | undefined;
+  interceptIntentUid?: number | undefined;
   cryobombsPriming?: readonly FieldExplosion[] | undefined;
   explosions?: readonly FieldExplosion[] | undefined;
   hits?: readonly FieldHit[] | undefined;
@@ -491,7 +494,7 @@ export function BattlefieldObjects({
           data-object-row={tile.row} style={{ ...tilePoint(tile.row, tile.col),
             ...(isIceGolem(object.kind) && cssVars({ '--field-step-ms': GOLEM_STEP_MS, '--golem-windup-ms': GOLEM_WINDUP_MS })) }}>
           {isIceGolem(object.kind) ? (eventSummonArt(object.kind) ? <SummonSeal warm /> : <GolemSummon />) : <SummonSeal warm={object.kind === 'explodingBarrel' || object.kind === 'matchbox' || (!!placedBombOf(object.kind) && object.kind !== 'rimeGlobe')} />}
-          <PlacedUnit castingIntercept={fieldCastUid === object.uid} onDetonate={onDisarmTrap && equipmentValue(player?.equipment, 'detonate') && !player?.equipmentDetonated && (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox') ? () => onDisarmTrap(object.uid) : undefined} player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
+          <PlacedUnit castingIntercept={fieldCastUid === object.uid} plansIntercept={interceptIntentUid === object.uid} onDetonate={onDisarmTrap && equipmentValue(player?.equipment, 'detonate') && !player?.equipmentDetonated && (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox') ? () => onDisarmTrap(object.uid) : undefined} player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
         </div>;
       })}
       {FIELD_SLOTS.map(({ id: slot, row, col, position }) => {

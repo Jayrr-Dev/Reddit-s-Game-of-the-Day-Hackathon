@@ -4371,14 +4371,7 @@ const endEnemyBurnSteps = (state: CombatState, alreadyTicked: ReadonlySet<number
 /** Only an upcoming enemy action can put Hex damage in the health forecast. */
 export const pendingPlayerHexDamage = (state: CombatState): number => forecastEnemyDamage(state).hex;
 
-/**
- * Ends the villain's turn, beat by beat, so the view can play the
- * heroes' attacks one at a time. The last step is the final state.
- * Empty when the fight is already over.
- */
-const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
-  if (combatOutcome(state) !== 'ongoing') return [];
-
+const prepareSummonTurn = (state: CombatState) => {
   // 1. DISCARD THE HAND (HOLD CARDS STAY), THE VILLAIN'S UPKEEP, AND THE HEROES' GUARD FROM LAST ROUND FADES
   const closed: CombatState = {
     ...finishPlayerTurn(state),
@@ -4407,6 +4400,24 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   const caster = hasBowThreat && readyInterceptor &&
     nextFloat(hashSeed(`${moved.rng}:${moved.turn}:${readyInterceptor.uid}:intercept`))[0] < 0.5
       ? readyInterceptor : undefined;
+  return { closed, canAct, moved, caster };
+};
+
+/** The summon that will cast Intercept if the player ends the turn now. */
+export function plannedInterceptUid(state: CombatState): number | undefined {
+  if (state.waveArrival || !state.fieldObjects?.some(canActivateGolemIntercept) || combatOutcome(state) !== 'ongoing') return undefined;
+  return prepareSummonTurn(state).caster?.uid;
+}
+
+/**
+ * Ends the villain's turn, beat by beat, so the view can play the
+ * heroes' attacks one at a time. The last step is the final state.
+ * Empty when the fight is already over.
+ */
+const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
+  if (combatOutcome(state) !== 'ongoing') return [];
+
+  const { closed, canAct, moved, caster } = prepareSummonTurn(state);
   const cast = caster ? activateGolemIntercept(moved, caster.uid) : moved;
   const attacked = canAct ? attackWithFieldGolems(cast, caster?.uid) : cast;
   const settled = attacked === cast ? cast : removeFallen(attacked);

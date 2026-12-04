@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cardsOfRarity, getCard, type CardId } from './cards.ts';
-import { canPlayCard, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
+import { canPlayCard, plannedInterceptUid, endTurnSteps, plannedHeroMove, playCard, startCombat } from './combat.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
 import { describeCard } from './describe.ts';
 import { isRunAction } from './run.ts';
@@ -89,14 +89,14 @@ void test('Ice summon HP scales with Elemental only and hits do not spend Trigge
   }
   const placed = playCard({ ...initial, player }, 0, openPlacementSlots(initial)[0]!);
   const object = placed.fieldObjects![0]!;
-  assert.deepEqual([object.hp, object.maxHp, object.hitsRemaining], [24, 24, 3]);
+  assert.deepEqual([object.hp, object.maxHp, object.hitsRemaining], [24, 24, 5]);
   const hit = hitFieldObject(placed, object.uid, { kind: 'enemy', type: 'melee' }, 7);
-  assert.deepEqual([hit.fieldObjects![0]!.hp, hit.fieldObjects![0]!.hitsRemaining], [17, 3]);
+  assert.deepEqual([hit.fieldObjects![0]!.hp, hit.fieldObjects![0]!.hitsRemaining], [17, 5]);
   assert.equal(repairFieldSummon(hit, object.uid, 20).fieldObjects![0]!.hp, 24);
   const ticked = tickFieldTriggers(hit);
-  assert.deepEqual([ticked.fieldObjects![0]!.hp, ticked.fieldObjects![0]!.hitsRemaining], [17, 2]);
+  assert.deepEqual([ticked.fieldObjects![0]!.hp, ticked.fieldObjects![0]!.hitsRemaining], [17, 4]);
   assert.deepEqual(hitFieldObject(ticked, object.uid, { kind: 'enemy', type: 'melee' }, 17).fieldObjects, []);
-  assert.deepEqual(tickFieldTriggers(tickFieldTriggers(ticked)).fieldObjects, []);
+  assert.deepEqual([0, 1, 2, 3].reduce(next => tickFieldTriggers(next), ticked).fieldObjects, []);
 });
 
 void test('a golem taunts a melee enemy directly behind it, not another lane or a ranged enemy', () => {
@@ -178,6 +178,9 @@ void test('Intercept is a seeded cast before bow shots and replaces that summon 
       const state = { ...combat, heroes: [{ ...hero, row: 'back' as const, col: 0 }], fieldObjects: [object] };
       const steps = endTurnSteps(state);
       const castIndex = steps.findIndex(step => step.fieldAction === 'intercept');
+      assert.equal(plannedInterceptUid(state), steps[castIndex]?.fieldCastUid);
+      assert.equal(plannedInterceptUid({ ...state, waveArrival: true }), undefined);
+      assert.equal(plannedInterceptUid({ ...state, fieldObjects: [{ ...object, interceptSpent: true }] }), undefined);
       if (heroId === 'archmage') { assert.equal(castIndex, -1); continue; }
       if (castIndex < 0) { skipped++; continue; }
       cast++;
