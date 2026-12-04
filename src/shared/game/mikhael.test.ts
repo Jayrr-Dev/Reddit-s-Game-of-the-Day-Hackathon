@@ -383,7 +383,8 @@ void test('Mikhael often prepares Gates in response to real Knockback, but not w
   }
   assert.equal(shove(9, 2, true).heroes[0]?.moveIndex, watching);
   assert.equal(shove(9, 2, true).heavenGates?.seed, 42);
-  assert.equal(shove(9, 2, false, true).heroes[0]?.moveIndex, watching);
+  // Pin no longer stops the shove, so a pinned Mikhael reacts just like an unpinned one.
+  assert.equal(shove(9, 2, false, true).heroes[0]?.moveIndex, shove(9, 2).heroes[0]?.moveIndex);
 });
 
 void test('Neither Mikhael phase can summon Alpha or Omega', () => {

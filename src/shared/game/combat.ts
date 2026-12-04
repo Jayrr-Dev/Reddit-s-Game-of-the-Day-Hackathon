@@ -1724,12 +1724,16 @@ function pullThroughTraps(state: CombatState, targets: ReadonlySet<number>, rows
     const { uid } = target;
     for (let step = 0; step < forcedDistance(target, rows); step++) {
       const unit = current.heroes.find(hero => hero.uid === uid);
-      if (!unit || isDefeated(unit) || isPinned(unit)) break;
+      if (!unit || isDefeated(unit)) break;
       const heroes = moveAroundFieldObjects(current, field => pullHero(field, uid, 1, true));
       if (heroes === current.heroes) break;
       const moved = { ...current, heroes };
       current = triggerEnteredTraps(current, moved);
-      if (current !== moved) onTrap?.(current);
+      if (current === moved) continue;
+      onTrap?.(current);
+      // A Snare catches the target mid-pull: its new Pin ends the pull there.
+      const snaredPin = current.heroes.find(hero => hero.uid === uid)?.statuses.pin ?? 0;
+      if (snaredPin > (unit.statuses.pin ?? 0)) break;
     }
   }
   return current;

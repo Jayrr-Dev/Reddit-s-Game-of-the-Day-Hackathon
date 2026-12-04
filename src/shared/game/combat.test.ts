@@ -1976,7 +1976,7 @@ void test('Pull lowers Horizon 3 to 1, grounds on the third step, then moves on 
   assert.equal(griffonOf(area).statuses.aloft, 1, 'Pull 2 ALL lowers flight by two steps');
   const pinned = { ...flying, heroes: flying.heroes.map(unit =>
     unit.uid === griffon.uid ? { ...unit, statuses: { ...unit.statuses, pin: 1 } } : unit) };
-  assert.equal(griffonOf(pullWith(pinned, 'beckon')).statuses.aloft, 3);
+  assert.equal(griffonOf(pullWith(pinned, 'beckon')).statuses.aloft, griffonOf(pullWith(flying, 'beckon')).statuses.aloft, 'Pin does not stop a Pull');
 });
 
 void test('a Curse always lands on a hero Aloft', () => {
@@ -3533,10 +3533,11 @@ void test('Push moves like Knockback, but adds no hit or impact damage', () => {
     assert.equal(GLOSSARY.Push?.category, 'keyword');
 
     const blocked = { ...battle, heroes: [addStatus(target, 'pin', 1)] };
+    // Pin only stops a unit moving itself: Push still moves it.
     const pinned = playCard(blocked, 0, target.uid);
-    assert.equal(pinned.heroes[0]?.row, 'front');
+    assert.equal(pinned.heroes[0]?.row, after?.heroes[0]?.row);
     assert.equal(pinned.heroes[0]?.hp, 484);
-    assert.equal(!!pinned.followUpReady, false);
+    assert.equal(pinned.followUpReady, true);
   } finally {
     Object.assign(card, { effects: original });
   }
@@ -3556,10 +3557,10 @@ void test('Knockback counts magic damage and rounds up after the target moves', 
 void test('a blocked or non-damaging push adds no Knockback damage', () => {
   const battle = knockbackFight('repulse');
   const unit = battle.heroes[0]!;
-  const blocked = { ...battle, heroes: [{ ...unit, statuses: { ...unit.statuses, pin: 1 } }] };
-  const pinned = playCard(blocked, 0, unit.uid).heroes[0];
-  assert.equal(pinned?.hp, 495);
-  assert.equal(pinned?.row, 'front');
+  const blocked = { ...battle, heroes: [{ ...unit, heroId: 'ballista' as const }] };
+  const stuck = playCard(blocked, 0, unit.uid).heroes[0];
+  assert.equal(stuck?.hp, 495, 'an Anchored target does not move, so the push adds nothing');
+  assert.equal(stuck?.row, 'front');
 
   const force = knockbackFight('forcePush');
   const shoved = playCard(force, 0, force.heroes[0]!.uid).heroes[0];
@@ -3589,7 +3590,8 @@ void test('Displacement rerolls open positions on each step and triggers Hex twi
     !occupied.some(other => other.row === cell.row && other.col === cell.col))));
   assert.deepEqual(displaceHero(displaceHero(combat, target.uid), target.uid), stepTwo);
   assert.equal(displaceHero(combat, ballista.uid), combat);
-  assert.deepEqual(displacementDestinations(combat.heroes, { ...target, statuses: { ...target.statuses, pin: 1 } }), []);
+  const spots = (unit: HeroUnit) => displacementDestinations(combat.heroes, unit).map(spot => spot.row + ':' + spot.col);
+  assert.deepEqual(spots({ ...target, statuses: { ...target.statuses, pin: 1 } }), spots(target), 'Pin does not stop Displacement');
   assert.equal(describeCardEffect({ kind: 'displacement', amount: 2, target: 'one' }, getCard('dispel')), 'Displacement 2');
 });
 
@@ -3606,9 +3608,8 @@ void test('displacement and Hex recasts preserve stacks for each distinct trigge
     assert.equal(after.hexDamageTaken, 6 + (added ? 6 + added : 0));
     assert.equal(after.statuses.hex, 6 + added);
     const pinned = playCard({ ...state, heroes: [addStatus(state.heroes[0]!, 'pin', 1)] }, 0, unit.uid).heroes[0]!;
-    assert.equal(pinned.row, from);
-    assert.equal(pinned.hexDamageTaken ?? 0, added ? 6 + added : 0, 'Pin stops displacement, not a Hex recast');
-    assert.equal(pinned.statuses.hex, 6 + added);
+    assert.equal(pinned.row, to, 'Pin does not stop forced movement');
+    assert.equal(pinned.hexDamageTaken, after.hexDamageTaken);
   }
   for (const count of [0, 1, 5]) {
     const offBeat = knockbackFight('repulse');
@@ -3697,7 +3698,7 @@ void test('Knockback impact spends Guard without counting as another hit', () =>
 void test('area Knockback adds bonus damage only to the hit targets it actually moves', () => {
   const base = { ...knockbackFight('siegeBlast'), energy: 5 };
   const unit = base.heroes[0]!;
-  const held = { ...unit, uid: unit.uid + 1, col: 1, statuses: { ...unit.statuses, pin: 1 } };
+  const held = { ...unit, uid: unit.uid + 1, col: 1, heroId: 'ballista' as const };
   const battle = { ...base, heroes: [{ ...unit, col: 0 }, held] };
   const impacts: (readonly number[])[] = [];
   const after = playCardSteps(battle, 0, unit.uid, undefined, undefined, (_index, uids) => impacts.push(uids)).at(-1)!;
@@ -4414,14 +4415,14 @@ void test('Knockback shatters Frost for one damage per stack per Knockback, even
   assert.equal(after.row, 'back');
   assert.equal(after.hp, plain.hp - 9);
   assert.equal(after.statuses.frost, 0);
-  const pinned = addStatus(frosted, 'pin', 1);
-  const blocked = playCard({ ...fight, heroes: [pinned] }, 0, target.uid).heroes[0]!;
+  const anchored = { ...frosted, heroId: 'ballista' as const };
+  const blocked = playCard({ ...fight, heroes: [anchored] }, 0, target.uid).heroes[0]!;
   assert.equal(blocked.row, 'front');
   assert.equal(blocked.statuses.frost, 0);
   assert.equal(blocked.frostShatterDamageTaken, 9);
   const strongPush = knockbackFight('forcePush');
-  const pinnedTarget = addStatus(addStatus(strongPush.heroes[0]!, 'frost', 9), 'pin', 1);
-  const strongAfter = playCard({ ...strongPush, heroes: [pinnedTarget] }, 0, pinnedTarget.uid).heroes[0]!;
+  const anchoredTarget = { ...addStatus(strongPush.heroes[0]!, 'frost', 9), heroId: 'ballista' as const };
+  const strongAfter = playCard({ ...strongPush, heroes: [anchoredTarget] }, 0, anchoredTarget.uid).heroes[0]!;
   assert.equal(strongAfter.row, 'front');
   assert.equal(strongAfter.frostShatterDamageTaken, 18);
   assert.equal(strongAfter.statuses.frost, 0);

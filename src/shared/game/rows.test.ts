@@ -489,7 +489,7 @@ void test('Convergence and Divergence reposition and Hex all enemies without a t
     const after = playCard(state, 0, 0);
     assert.equal(after.player.statuses.hex, 0);
     for (const unit of state.heroes) {
-      const expectedRow = unit.heroId === 'bard' ? 'back' : movingTo;
+      const expectedRow = movingTo; // the Pinned bard moves too
       assert.equal(unitAt(movement!, unit.uid).row, expectedRow);
       assert.equal(unitAt(movement!, unit.uid).statuses.hex, 0, 'movement happens first');
       assert.equal(unitAt(after, unit.uid).statuses.hex, 3);
