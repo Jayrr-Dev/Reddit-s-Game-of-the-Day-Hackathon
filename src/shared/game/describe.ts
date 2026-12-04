@@ -950,7 +950,13 @@ const inCategory = (
 ): GlossaryEntry[] => infos.map((info) => ({ ...info, category }));
 
 export const HEAL_INFO: StatusInfo = { label: 'Heal', description: 'Restore this much HP, up to the target’s maximum.' };
-export const DRAW_INFO: StatusInfo = { label: 'Draw', description: 'Draw this many cards from your draw pile.' };
+export const DRAW_INFO: StatusInfo = { label: 'Draw', description: 'Draw cards.' };
+
+export function describeDrawRule(line: string): StatusInfo | undefined {
+  const count = /\bDraw (\d+)\b/.exec(line)?.[1];
+  if (count === undefined) return;
+  return { ...DRAW_INFO, description: 'Draw ' + count + (count === '1' ? ' card.' : ' cards.') };
+}
 
 const CARD_USE_INFO = KEYWORD_INFO.exhaust;
 const DESTROY_INFO: StatusInfo = { label: 'Destroy', description: 'Permanently leaves your deck for the rest of the run.' };
