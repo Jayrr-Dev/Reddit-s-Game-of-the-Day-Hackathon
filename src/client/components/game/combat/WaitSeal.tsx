@@ -60,7 +60,7 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
     description: [`Pay ${cost} Energy to Accelerate`, `Deal ${channelDamage} Damage`, 'or Wait', `Deal ${channelFullDamage} Damage`].join('\n'),
     body: (
       <div className="flex flex-col">
-        <span>Pay <b className="font-bold text-energy">{cost} Energy</b> to <b className="font-bold text-white">Accelerate</b></span>
+        <span>Pay <b className="font-bold text-energy">{cost} Energy</b> to <b className="font-bold italic text-white">Accelerate</b></span>
         <span>Deal <b className="font-bold">{channelDamage}</b> Damage</span>
         <span className="mt-1">or <b className="font-bold text-white">Wait</b></span>
         <span>Deal <b className="font-bold text-heal">{channelFullDamage}</b> Damage</span>
