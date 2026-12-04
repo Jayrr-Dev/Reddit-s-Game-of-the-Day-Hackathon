@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import type { PendingWaitPlay } from '../../../../shared/game/combat';
-import { SELF_TARGET_UID } from '../../../../shared/game/combat';
+import { channelPercentOf, SELF_TARGET_UID } from '../../../../shared/game/combat';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
 import { FIELD_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, VILLAIN_ANCHOR_ATTR, type CardBox, type Point } from '../../../hooks/useCardDrag';
@@ -104,7 +104,7 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
       className="pointer-events-none invisible fixed z-[55]"
       style={{ '--wait-spin-ms': spin + 'ms' } as CSSProperties} inert>
       <CardView cardId={spell.cardId} imbues={spell.imbues} attacker={combat.player} size="fan" hideEnergy />
-      <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
+      <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} channelBonusPercent={channelPercentOf(spell, combat.turn)} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
     </div>
   </>);
 };

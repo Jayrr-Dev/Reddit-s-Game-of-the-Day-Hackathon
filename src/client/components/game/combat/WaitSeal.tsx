@@ -1,5 +1,6 @@
 import type { MagicElement } from '../../../../shared/game/types';
 import { Glyph } from '../../ui/Glyph';
+import { CHANNEL_DAMAGE_PERCENT_PER_TURN } from '../../../../shared/game/rules';
 import { MagicCircle } from '../fx/MagicCircle';
 import { WaitHourglass } from './WaitHourglass';
 import './wait-seal.css';
@@ -7,6 +8,16 @@ import './wait-seal.css';
 // LASTING SEAL: same geometry and seed as the Magic Circle Lab's Large (cyan) preset.
 const WAIT_CIRCLE_SEED = 5;
 const LASTING_SEAL_SPEED = 10;
+
+// --- CHANNEL HEAT ---
+// A Channel circle starts in its element colour, then runs orange and on to
+// white as its damage bonus grows, spinning faster at each step.
+const CHANNEL_HEAT_COLORS = ['var(--wait-seal-color)', '#ff9a3c', '#ffd2a1', '#fff8ec'] as const;
+const CHANNEL_SPIN_PER_TURN = .9;
+/** Turns of bonus earned so far (each turn channeled adds one step). */
+const channelHeatOf = (bonusPercent: number) => Math.max(0, Math.round(bonusPercent / CHANNEL_DAMAGE_PERCENT_PER_TURN));
+/** The circle's colour for that many channeled turns, capped at white. */
+const channelColorOf = (heat: number): string => CHANNEL_HEAT_COLORS[Math.min(heat, CHANNEL_HEAT_COLORS.length - 1)] ?? CHANNEL_HEAT_COLORS[0];
 
 type WaitSealProps = {
   element?: MagicElement | undefined;
@@ -27,14 +38,18 @@ type WaitSealProps = {
 };
 
 /** The spell's seal and countdown stay attached to its card, including while lifted. */
-export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, lastingGlow, onSkip }: WaitSealProps) => (
+export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, lastingGlow, onSkip }: WaitSealProps) => {
+  const heat = channel && !lasting ? channelHeatOf(channelBonusPercent) : 0;
+  const circleColor = channelColorOf(heat);
+  const circleSpin = lasting ? LASTING_SEAL_SPEED : 1 + heat * CHANNEL_SPIN_PER_TURN;
+  return (
   <div className={`wait-seal-overlay pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
     <div aria-hidden="true" data-wait-seal="" data-wait-element={element ?? 'arcane'} data-wait-bloom={bloom || undefined}
       data-wait-spinning-up={releasing || undefined} data-lasting-glow={lastingGlow || undefined}
       className="grid aspect-square w-[82%] place-items-center rounded-full">
       {/* Wait shows a white hourglass; Channel and Lasting keep the spinning circle. */}
       {lasting || channel
-        ? <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color="var(--wait-seal-color)" spinSpeed={lasting ? LASTING_SEAL_SPEED : 1} />
+        ? <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color={circleColor} spinSpeed={circleSpin} />
         : <WaitHourglass turns={turns} />}
       {channel && !lasting && <span data-channel-count="" className="absolute font-display font-black tabular-nums leading-none">{turns}</span>}
       {channel && !lasting && channelBonusPercent > 0 && (
@@ -56,3 +71,4 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
     )}
   </div>
 );
+};

@@ -35,7 +35,7 @@ import { isAreaFireSpell } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
+import { channelPercentOf, endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
 import { cardHasKeyword, cardImbuesAt, imbueEffectOf } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { RunAction, RunStats } from '../../../shared/game/run';
@@ -1142,7 +1142,7 @@ export const CombatView = ({
             {draggedWait ? <>
               <CardView cardId={draggedWait.cardId} imbues={draggedWait.imbues} size="fan" hideEnergy attacker={combat.player}
                 target={combat.heroes.find(unit => unit.uid === controls.hoverUid)} />
-              <WaitSeal element={getCard(draggedWait.cardId).element} channel={getCard(draggedWait.cardId).keywords.includes('channel')} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
+              <WaitSeal element={getCard(draggedWait.cardId).element} channel={getCard(draggedWait.cardId).keywords.includes('channel')} channelBonusPercent={channelPercentOf(draggedWait, combat.turn)} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
                 cost={waitSkipCost(combat, draggedWait)} canRelease />
             </> : draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} usesRush={movementUsesRush(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
           </DraggedCard>
