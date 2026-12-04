@@ -39,25 +39,25 @@ type WaitSealProps = {
   channel?: boolean;
   /** Channel's damage bonus earned so far (+25% per turn channeled). */
   channelBonusPercent?: number;
-  /** The card's Damage with that bonus, shown in green over the seal. */
+  /** The Damage if Accelerated now (hover tooltip only). */
   channelDamage?: number | undefined;
-  /** The Damage if left to channel one more turn (for the hover tooltip). */
-  channelNextDamage?: number | undefined;
+  /** The Damage when it fires after the full Channel: always shown on the seal, in green. */
+  channelFullDamage?: number | undefined;
   lastingGlow?: boolean;
   onSkip?: () => void;
 };
 
 /** The spell's seal and countdown stay attached to its card, including while lifted. */
-export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, channelDamage, channelNextDamage, lastingGlow, onSkip }: WaitSealProps) => {
+export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, channelBonusPercent = 0, channelDamage, channelFullDamage, lastingGlow, onSkip }: WaitSealProps) => {
   const heat = channel && !lasting ? channelHeatOf(channelBonusPercent) : 0;
   const isChanneling = !!channel && !lasting;
   const circleColor = isChanneling ? channelColorOf(heat) : 'var(--wait-seal-color)';
   const circleComplexity = isChanneling ? channelComplexityOf(heat) : 'large';
   const circleSpin = lasting ? LASTING_SEAL_SPEED : 1 + heat * CHANNEL_SPIN_PER_TURN;
   // HOVER TOOLTIP: the choice a channeling spell offers, Haste now or keep channeling.
-  const channelTip: TooltipContent | undefined = isChanneling && !blockedByPlacement && channelDamage !== undefined && channelNextDamage !== undefined ? {
+  const channelTip: TooltipContent | undefined = isChanneling && !blockedByPlacement && channelDamage !== undefined && channelFullDamage !== undefined ? {
     title: 'Channel',
-    description: [`Pay **${cost}** Energy to Accelerate`, `Deal **${channelDamage}** Damage`, 'or Wait', `Deal **${channelNextDamage}** Damage`].join('\n'),
+    description: [`Pay **${cost}** Energy to Accelerate`, `Deal **${channelDamage}** Damage`, 'or Wait', `Deal **${channelFullDamage}** Damage`].join('\n'),
   } : undefined;
   return (
   <div className={`wait-seal-overlay pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
@@ -71,10 +71,10 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
       {channel && !lasting && <span data-channel-count="" className="absolute font-display font-black tabular-nums leading-none">{turns}</span>}
     </div>
     {/* Outside the seal, so hovering fades the circle but keeps the Damage readable. */}
-    {channel && !lasting && channelDamage !== undefined && (
-      <span data-channel-bonus="" data-boosted={channelBonusPercent > 0 || undefined} data-hover-only={channelBonusPercent > 0 ? undefined : ''} aria-label={`Damage ${channelDamage} with Channel`} className="absolute top-[63%] inline-flex items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
+    {channel && !lasting && channelFullDamage !== undefined && (
+      <span data-channel-bonus="" data-boosted="" aria-label={`Deals ${channelFullDamage} Damage when Channel finishes`} className="absolute top-[63%] inline-flex items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
         <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />
-        <span className="channel-damage-number">{channelDamage}</span>
+        <span className="channel-damage-number">{channelFullDamage}</span>
       </span>
     )}
     {lasting && (
