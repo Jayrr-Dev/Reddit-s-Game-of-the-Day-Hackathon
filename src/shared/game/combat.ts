@@ -439,7 +439,9 @@ const canMakeMove = (
   unit: HeroUnit,
   heroes: readonly HeroUnit[]
 ): boolean =>
-  (heroMove.bowlingCombo !== 'followUp' || unit.bowlingReady === true) && heroMove.effects.every((effect) => {
+  (heroMove.bowlingCombo !== 'followUp' || unit.bowlingReady === true) &&
+  (heroMove.colossusCombo !== 'followUp' || (unit.colossusChargeReady === true && !isPinned(unit))) &&
+  heroMove.effects.every((effect) => {
     const charge = heroMove.effects.find(part => part.kind === 'advanceSelf');
     if (effect.kind === 'advanceSelf') {
       if (effect.backlineOnly && unit.row !== 'horizon') return false;
@@ -543,6 +545,19 @@ const plannedHeroMoveInFormation = (
   return available.find(({ move }) => move.effects.some(effect => effect.kind === 'advanceSelf')) ?? next ?? null;
 };
 
+/**
+ * A readied combo's follow-up (Bowling Strike), wherever it sits in the rotation.
+ * Pin Set comes right before it, so the rotation already lands there; the Inertia
+ * Shatter sits elsewhere, so the strike borrows this turn and the rotation resumes after.
+ */
+const comboFollowUp = (unit: HeroUnit, heroes: readonly HeroUnit[]): PlannedMove | null => {
+  if (!unit.bowlingReady) return null;
+  const moves = movesForHeroPhase(unit, getHero(unit.heroId));
+  if (moves[unit.moveIndex % moves.length]?.bowlingCombo === 'followUp') return null;
+  const move = moves.find(candidate => candidate.bowlingCombo === 'followUp');
+  return move && canMakeMove(move, unit, heroes) ? { move, index: unit.moveIndex - 1 } : null;
+};
+
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
   if ((unit.frozenTurns ?? 0) > 0 || (unit.stunTurns ?? 0) > 0) return null;
@@ -552,6 +567,8 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     const move = moves[index % moves.length];
     if (move?.effects.some(effect => effect.kind === 'inertiaShatter')) return { move, index };
   }
+  const followUp = comboFollowUp(unit, heroes);
+  if (followUp) return followUp;
   if (unit.boltReloadPending) {
     const moves = movesForHeroPhase(unit, getHero(unit.heroId));
     const next = moves[unit.moveIndex % moves.length];
@@ -607,7 +624,7 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
 
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
 const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
-  !!move.bowlingCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
+  !!move.bowlingCombo || !!move.colossusCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
   move.effects.some(effect => effect.kind === 'raptureWindup' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
@@ -1709,7 +1726,7 @@ function pullThroughTraps(state: CombatState, targets: ReadonlySet<number>, rows
     const { uid } = target;
     for (let step = 0; step < forcedDistance(target, rows); step++) {
       const unit = current.heroes.find(hero => hero.uid === uid);
-      if (!unit || isDefeated(unit) || isPinned(unit)) break;
+      if (!unit || isDefeated(unit)) break;
       const heroes = moveAroundFieldObjects(current, field => pullHero(field, uid, 1, true));
       if (heroes === current.heroes) break;
       const moved = { ...current, heroes };
@@ -3492,10 +3509,12 @@ export const playCardSteps = (
   if (cardId === undefined || !plan) return [];
   if (cardForCombat(cardId, state.player.legacyEnergyAccuracy).waitTurns) return [playCard(state, handIndex, targetUid, targetUids, imbueIndex)];
   const { states: beats } = cardBeats(payForCard(state, handIndex), cardId, plan, onKnockbackImpact, onDisplacementStep);
-  return [
-    ...beats,
-    playCard(state, handIndex, targetUid, targetUids, imbueIndex),
-  ];
+  const final = playCard(state, handIndex, targetUid, targetUids, imbueIndex);
+  // playCard() resolves the card again, minting a fresh freeMove for the same Charge.
+  // The view bursts once per new freeMove object, so hand back the beats' one.
+  const beatMove = beats.at(-1)?.freeMove;
+  const sameMove = beatMove && final.freeMove && beatMove.move === final.freeMove.move;
+  return [...beats, sameMove ? { ...final, freeMove: beatMove } : final];
 };
 
 // --- HERO TURN ---
@@ -3803,9 +3822,8 @@ const applyHeroEffect = (
 
 /** Forced movement changes the shared relative formation and grants no movement buffs. */
 const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number, shatters = !pulling, ignoreEnemyHeavy = false): CombatState => {
-  // PIN: a pinned villain holds its ground against forced movement too.
+  // PIN only stops the villain moving itself: enemies can still knock it around.
   const player = shatters ? shatterFrost(state.player, undefined, 0, lines) : state.player;
-  if (state.player.statuses.pin > 0) return player === state.player ? state : { ...state, player };
   // The displacement targets the player, not the allies they placed on the board.
   const heroes = moveAroundFieldObjects(state, field => pulling ? stepForward(field, lines) : fallBack(field, lines, undefined, ignoreEnemyHeavy));
   const distance = Math.max(0, ...heroes.map((unit, i) => Math.abs(rowDepth(unit.row) - rowDepth(state.heroes[i]!.row))));
@@ -4093,7 +4111,11 @@ const heroActs = (
     if (isSkipped) return current;
     if (effect.kind === 'attack' && planned?.move.element) effect = { ...effect, element: planned.move.element };
     firedBolt ||= spendsBolt(freshActor, effect);
-    const next = flushEquipmentDraw(applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined));
+    // This shoves the player, so the Colossus's own Heavy cannot absorb its setup.
+    const effectResult = effect.kind === 'knockBack' && planned?.move.colossusCombo === 'setup'
+      ? forcePlayerMovement(current, false, effect.lines, true, true)
+      : applyHeroEffect(current, freshActor, effect, attackBlock, forecast, judgment || name === TAXIARCH_STORM ? recordAttack : undefined);
+    const next = flushEquipmentDraw(effectResult);
     if (effect.kind === 'advanceSelf') afterAdvance?.(next);
     if (effect.kind === 'retreatSelf' && next.heroes.find(unit => unit.uid === uid)?.row !== freshActor.row)
       beforeRetreat?.(current);
@@ -4115,10 +4137,11 @@ const heroActs = (
     const moved = hasAttack && keepsComboGuard(positioned) && !positioned.bracedTemporaryGuard ? expireGuard(positioned) : positioned;
     const usedMomentum = moved.mountedTactics && moved.statuses.momentum > 0 && effects.some(effect => effect.kind === 'attack' && effect.type === 'melee');
     const landed = afterAction(usedMomentum ? { ...moved, stackedMomentum: undefined, statuses: { ...moved.statuses, momentum: 0 } } : moved);
-    const { boltReloadPending, bowlingReady: _bowlingReady, ...ready } = isLast ? endOfTurnUpkeep(landed) : landed;
+    const { boltReloadPending, bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, ...ready } = isLast ? endOfTurnUpkeep(landed) : landed;
     const updated: HeroUnit = {
       ...ready,
       ...(planned?.move.bowlingCombo === 'setup' && { bowlingReady: true as const }),
+      ...(planned?.move.colossusCombo === 'setup' && hasLanded && unit.row === 'horizon' && { colossusChargeReady: true as const }),
       ...((firedBolt || (boltReloadPending && name !== 'Reload')) && { boltReloadPending: true as const }),
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
       ...(judgment && { finalJudgmentCast: true, raptureReady: false }),
@@ -4165,7 +4188,7 @@ function hitBlockingBarrel(state: CombatState, actor: HeroUnit, plan: PlannedMov
     for (let i = 0; i < cursedHitCount(effect.hits, actor); i += 1) current = hitFieldObject(current, target, { kind: 'enemy', type: effect.type, edge }, perHit);
   }
   current = updateHeroes(current, [actor.uid], unit => {
-    const { bowlingReady: _bowlingReady, ...settled } = afterAction(keepsComboGuard(unit) && !unit.bracedTemporaryGuard ? expireGuard(unit) : unit);
+    const { bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, ...settled } = afterAction(keepsComboGuard(unit) && !unit.bracedTemporaryGuard ? expireGuard(unit) : unit);
     return {
     ...(isLast ? endOfTurnUpkeep(settled) : settled),
     ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
@@ -4404,6 +4427,7 @@ export type TurnStep = {
   skyChargeBeat?: -1 | 0 | 1 | 2;
   stormBeat?: number;
   bowlingRollBeat?: 'tuck' | 'roll' | 'impact';
+  colossusChargeBeat?: 'advance' | 'impact';
   judgmentBeat?: number;
   actorUid: number | null;
   attackType: HeroAttackType | null;
@@ -4709,7 +4733,7 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
       if (poison) { steps.push(poison); current = poison.state; }
       if (combatOutcome(current) !== 'ongoing') return steps;
       current = updateHeroes(current, [uid], unit => {
-        const { stunTurns, inertiaReady, bowlingReady: _bowlingReady, ...rest } = endOfTurnUpkeep(unit);
+        const { stunTurns, inertiaReady, bowlingReady: _bowlingReady, colossusChargeReady: _colossusChargeReady, ...rest } = endOfTurnUpkeep(unit);
         return {
           ...rest,
           ...(unit.frozenTurns && { frozenTurns: unit.frozenTurns - 1 }),
@@ -4764,13 +4788,16 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
       const judgment = rapture && attackType !== null;
       const impacts: CombatState[] = [];
       let beforeRetreat: CombatState | undefined;
-      let afterBowlingAdvance: CombatState | undefined;
+      let afterComboAdvance: CombatState | undefined;
       const bowling = planned?.move.bowlingCombo === 'followUp' && !forecast;
+      const colossusCharge = planned?.move.colossusCombo === 'followUp' && !forecast;
       const acted = heroActs(current, uid, isLast, forecast,
         (skyCharge || judgment || taxiarchStorm) && !forecast ? beat => impacts.push(beat) : undefined,
         beat => { beforeRetreat = beat; },
-        bowling ? beat => { afterBowlingAdvance = beat; } : undefined);
-      if (beforeRetreat || ((heroId === 'rogue' || heroId === 'frostTrapper') &&
+        bowling || colossusCharge ? beat => { afterComboAdvance = beat; } : undefined);
+      // A combo setup (Pin Set, Inertia Shatter) holds its line so the follow-up Charge has room.
+      const setsUpCombo = planned?.move.bowlingCombo === 'setup';
+      if (setsUpCombo || beforeRetreat || ((heroId === 'rogue' || heroId === 'frostTrapper') &&
           planned?.move.effects.some(effect => effect.kind === 'advanceSelf') &&
           actor.row !== acted.heroes.find(unit => unit.uid === uid)?.row)) holdFormation.add(uid);
       if (acted !== current) {
@@ -4785,10 +4812,15 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
           }),
         } : acted;
         // One planned move, one history entry, three independently timed contacts.
-        if (bowling && planned && afterBowlingAdvance) {
+        if (colossusCharge && planned && afterComboAdvance) {
+          steps.push(
+            { actorUid: uid, attackType: null, move: planned.move, colossusChargeBeat: 'advance', state: afterComboAdvance },
+            { actorUid: uid, attackType, move: planned.move, colossusChargeBeat: 'impact', state: next },
+          );
+        } else if (bowling && planned && afterComboAdvance) {
           steps.push(
             { actorUid: uid, attackType: null, move: null, bowlingRollBeat: 'tuck', state: current },
-            { actorUid: uid, attackType: null, move: null, bowlingRollBeat: 'roll', state: afterBowlingAdvance },
+            { actorUid: uid, attackType: null, move: null, bowlingRollBeat: 'roll', state: afterComboAdvance },
             { actorUid: uid, attackType, move: planned.move, bowlingRollBeat: 'impact', state: next },
           );
         } else if (skyCharge && !forecast && planned) {

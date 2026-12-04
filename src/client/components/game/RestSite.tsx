@@ -5,7 +5,7 @@ import { campfireStashEndsVisit, type RunAction, type RunState } from '../../../
 import { CAMPFIRE_EXPLORE_FLAVOR, CAMPFIRE_FLAVOR, INN_ARRIVAL_FLAVOR, INN_RESTED_FLAVOR, INN_OPTION_DETAILS, restHealPercent, restStashDeckFloor, restStashCapacity } from '../../../shared/game/restSites';
 import { CampfireIllustration } from './CampfireIllustration';
 import { EncounterChoice, EncounterDialogue, EncounterScene } from './EncounterScene';
-import { useWaysideInnAudio } from '../../lib/mapAudio';
+import { useCampfireAudio, useWaysideInnAudio } from '../../lib/mapAudio';
 import { InnIllustration } from './VillageInterior';
 import { EventGainOverlay } from './EventGainOverlay';
 import { RestStashDialog } from './RestStashDialog';
@@ -19,7 +19,9 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const [editing, setEditing] = useState(false);
   const [restStartHp, setRestStartHp] = useState<number>();
   const { area, phase } = run;
-  useWaysideInnAudio(Boolean(area && phase.kind === 'rest-site' && phase.style === 'inn'));
+  const atRestSite = Boolean(area && phase.kind === 'rest-site');
+  useWaysideInnAudio(atRestSite && phase.kind === 'rest-site' && phase.style === 'inn');
+  useCampfireAudio(atRestSite && phase.kind === 'rest-site' && phase.style !== 'inn');
   if (!area || phase.kind !== 'rest-site') return null;
   const { outcome, style, resume, returned } = phase;
   const inn = style === 'inn';

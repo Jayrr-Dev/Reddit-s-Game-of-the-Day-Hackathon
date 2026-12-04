@@ -253,6 +253,10 @@
 .card-face[data-card-id='chainOfMisfortune'] .card-rules { line-height: .98; }
 .card-face[data-card-id='chainOfMisfortune'] .card-rules > :is(.card-rule-line, .card-rule-fit) { margin-block: 0; }
 
+/* The two-line Kuromori title still leaves room for all five summon rules. */
+.card-face[data-card-id='colossus'] .card-rules { line-height: 1; }
+.card-face[data-card-id='colossus'][data-card-size='fan'] .card-window { height: 24px; }
+.card-face[data-card-id='colossus'][data-card-size='offer'] .card-window { height: 42px; }
 /* Two modifier blocks need six short rows without spilling onto the type ribbon. */
 .card-face[data-compact-modifiers] .card-rules { font-size: 8px; line-height: 1; }
 .card-face[data-compact-modifiers][data-card-size='fan'] .card-rules { font-size: 6px; line-height: 1; }

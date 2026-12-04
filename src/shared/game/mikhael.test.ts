@@ -191,7 +191,9 @@ void test("Heaven's Rapture warns, hits eighteen times as one move at low HP, an
   const regrouped = endTurn(result);
   assert.equal(plannedHeroMove(regrouped.heroes[0]!, regrouped.heroes)?.move.name, MIKHAEL_SKY_CHARGE);
   const pinned = { ...charged, player: { ...charged.player, statuses: { ...charged.player.statuses, pin: 2 } } };
-  assert.equal(endTurn(pinned).forcedMovement, undefined);
+  // Pin only stops the villain moving itself: enemies still knock it around.
+  assert.ok(endTurn(charged).forcedMovement);
+  assert.deepEqual(endTurn(pinned).forcedMovement, endTurn(charged).forcedMovement);
   const active = charged.heroes[0]!;
   const limited = { ...active, hp: 550, statuses: { ...active.statuses, hitLimit: 1 } };
   const limitedPulses = endTurnSteps({ ...charged, heroes: [limited] }).filter(step => step.judgmentBeat !== undefined);
@@ -381,7 +383,8 @@ void test('Mikhael often prepares Gates in response to real Knockback, but not w
   }
   assert.equal(shove(9, 2, true).heroes[0]?.moveIndex, watching);
   assert.equal(shove(9, 2, true).heavenGates?.seed, 42);
-  assert.equal(shove(9, 2, false, true).heroes[0]?.moveIndex, watching);
+  // Pin no longer stops the shove, so a pinned Mikhael reacts just like an unpinned one.
+  assert.equal(shove(9, 2, false, true).heroes[0]?.moveIndex, shove(9, 2).heroes[0]?.moveIndex);
 });
 
 void test('Neither Mikhael phase can summon Alpha or Omega', () => {

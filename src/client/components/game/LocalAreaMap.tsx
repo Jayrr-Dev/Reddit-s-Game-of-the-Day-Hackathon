@@ -4,7 +4,8 @@ import { bonusShop, isSharedServiceRoom, regionalService, REGIONAL_INN_ROOM, REG
 import { createPortal } from 'react-dom';
 import type { AreaTrail } from '../../../shared/game/run';
 import type { CardId } from '../../../shared/game/cards';
-import { useLocalAreaAudio } from '../../lib/mapAudio';
+import { hasSinTheme, useLocalAreaAudio, useSinTheme } from '../../lib/mapAudio';
+import { playDoorFor } from '../../lib/gameAudio';
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { areaMapNodes, areaTerrain, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
 import { branchMapNodes, type AreaBranchSeed } from '../../../shared/game/areaBranches';
@@ -304,7 +305,10 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   useLayoutEffect(() => { title.current?.focus({ preventScroll: true }); }, [heading]);
   const terrain = areaTerrain(site);
   const region = branchSeed ? regionIndexOf(branchSeed.stop) : 0;
-  useLocalAreaAudio(site.map);
+  // A sin's lair (Gilded Vault, Heart of the Marsh) plays that sin's theme instead of the area score.
+  const inThemedLair = hasSinTheme(site.secretBoss);
+  useLocalAreaAudio(site.map, !inThemedLair);
+  useSinTheme(site.secretBoss, inThemedLair);
   const originals = areaMapNodes(site, battles, branching || interaction?.approach !== undefined);
   const classified = (branchSeed?.version ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
   const forwardVillage = terrain === 'village' && battles.some(battle => battle.villageStage === 'patrol');
@@ -374,6 +378,8 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     ?? nodes.find(node => node.kind === 'battle' && node.battle === interaction.battle) : undefined;
   const pinBesideEncounter = Boolean(graph && (currentNode?.kind === 'battle' || currentNode?.kind === 'skirmish'));
   const waves = selected?.kind === 'battle' ? selected.approach !== undefined ? 1 : battles[selected.battle]?.waves.length : undefined;
+  // The visit button's label (and the door it opens) for the stop in the popover.
+  const visitLabel = detailNode ? classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.kind === 'skirmish' ? 'Start skirmish' : detailNode.skirmish ? forwardVillage ? 'Start skirmish' : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore' : 'Explore';
   const tier = selected?.kind === 'battle' && selected.approach !== undefined ? 'Skirmish' : waves ? (classified ? storyFightTier(waves) : battleTierName(waves)) : undefined;
   const hasForks = nodes.some(node => node.fork !== undefined);
   const canStartRoute = !!onApproach && selected?.kind === 'battle' && selected.approach !== undefined;
@@ -566,7 +572,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             (forwardVillage && interaction
               ? <Button variant="menu" onClick={() => { setDoorAnchor(undefined); interaction.onVisit(VAULT_CACHE_ROOM); }}>{cacheIsCurio ? 'Explore Curio' : 'Open card cache'}</Button>
               : <small>{cacheIsCurio ? 'Something remains unexplored on this map.' : "There's an unopened card cache on this map."}</small>)}
-          {door && !lockedPatrol && <Button variant="menuPrimary" onClick={() => { setDoorAnchor(undefined); door.onProceed(); }}>{door.label}</Button>}
+          {door && !lockedPatrol && <Button variant="menuPrimary" onClick={() => { setDoorAnchor(undefined); if (door.kind === 'exit') playDoorFor('Leave area'); door.onProceed(); }}>{door.label}</Button>}
         </div>
       </ItemInfoPopover>}
       {currentNode && <WraithMapPin x={currentNode.x + (graph && currentNode.kind === 'building' ? currentNode.x > 65 ? -4 : 4 : 0)} y={pinBesideEncounter ? currentNode.y : currentNode.y + (graph ? 5 : 8)} label={currentNode.label} beside={pinBesideEncounter}/>}
@@ -613,8 +619,8 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             enterArea(door);
           }}>{door.label}</Button>}
           {interaction && detailNode.room !== undefined && status(detailNode) === 'Available' &&
-            <Button variant="menuPrimary" onClick={() => { setDetails(undefined); interaction.onVisit(detailNode.room!); }}>
-              {classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.kind === 'skirmish' ? 'Start skirmish' : detailNode.skirmish ? forwardVillage ? 'Start skirmish' : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore'}
+            <Button variant="menuPrimary" onClick={() => { setDetails(undefined); playDoorFor(visitLabel); interaction.onVisit(detailNode.room!); }}>
+              {visitLabel}
             </Button>}
         </div>
       </ItemInfoPopover>}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRun } from '../../shared/game/run.ts';
-import { gainedRunCollectible } from './acquisition.ts';
+import { acquisitionCueOf, gainedRunCollectible } from './acquisition.ts';
 
 void test('a confirmed duplicate card copy counts as an acquisition', () => {
   const run = createRun('2026-12-03');
@@ -33,4 +33,19 @@ void test('a World Item and the first Hex Box count, but an owned Hex Box does n
 void test('a Pandora reveal owns its cue even if it also grants a card', () => {
   const run = createRun('2026-12-03');
   assert.equal(gainedRunCollectible(run, { ...run, deck: [...run.deck, run.deck[0]!] }, { type: 'acceptDailyPandora' }), false);
+});
+
+void test('a new card cues the stash sound, a World Item cues the prize sound', () => {
+  const run = createRun('2026-12-03');
+  assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, run.deck[0]!] }, { type: 'pickCard', offerIndex: 0 }), { kind: 'card' });
+  assert.deepEqual(acquisitionCueOf(run, { ...run, worldShopPurchases: ['tomeOfRegret'] }, { type: 'sinCurioBuy', index: 0 }), { kind: 'collectible' });
+  assert.equal(acquisitionCueOf(run, { ...run }, { type: 'rerollReward' }), undefined);
+});
+
+void test('a Legendary card marks its cue for the Legendary fanfare', () => {
+  const run = createRun('2026-12-03');
+  const action = { type: 'pickCard', offerIndex: 0 } as const;
+  const isLegendary = ({ cards }: { cards: readonly string[] }) => cards.includes('penumbra');
+  assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, 'penumbra'] }, action, isLegendary), { kind: 'card', legendary: true });
+  assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, run.deck[0]!] }, action, isLegendary), { kind: 'card' });
 });

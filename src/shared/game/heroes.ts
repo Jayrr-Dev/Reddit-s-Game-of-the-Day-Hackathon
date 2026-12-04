@@ -136,6 +136,7 @@ type Placement = {
 
 // --- PLACEMENTS ---
 // Fighters hold the front; support and ranged heroes keep to the back.
+const COLOSSUS_KNUCKLE_DAMAGE = 12;
 const FRONT: Placement = { row: 'front', size: 1 };
 const BACK: Placement = { row: 'back', size: 1 };
 const WIDE_FRONT: Placement = { row: 'front', size: 1.5 };
@@ -244,7 +245,7 @@ const BASE_HEROES = {
   ]),
 
   // A one-cell siege engine resists forced movement. Its bolts never fall short
-  // (Longrange: it hits from Backline too).
+  // (Longrange: it hits from Backline too). Every attack is one bolt: no volleys.
   ballista: hero(
     'Ballista',
     'elite',
@@ -254,7 +255,7 @@ const BASE_HEROES = {
     { row: 'horizon', size: 1 },
     [
       move('Heavy Bolt', shoot(9), knockBack(1)),
-      move('Arrow Volley', shoot(4, 3)),
+      move('Pinning Bolt', shoot(5), pin(2)),
       move('Fire Bolt', shoot(7), burn(4)),
       move('Winch Back', guard(6), { kind: 'pullPlayer', lines: 1 }),
       move('Barbed Bolt', shoot(7), bleed(4)),
@@ -443,9 +444,12 @@ const BASE_HEROES = {
   ]),
 
   colossus: armored(hero('Kuromori Colossus', 'boss', 150, 14, 3, FRONT, [
-    move('Stone Knuckle', { ...strike(12), weapon: 'blunt' }),
+    move('Stone Knuckle', { ...strike(COLOSSUS_KNUCKLE_DAMAGE), weapon: 'blunt' }),
     move('Brace the Ruins', guard(12)),
     signature(move('Kuromori Slam', { ...strike(20), weapon: 'blunt' }, { kind: 'knockBack', lines: 1 })),
+    { ...move('Sealbreaker', { ...strike(6), weapon: 'blunt' }, knockBack(2), { kind: 'pin', amount: 1 }), colossusCombo: 'setup' },
+    { ...move('Shrine Charge', { kind: 'advanceSelf', lines: 2, backlineOnly: true },
+      { ...strike(COLOSSUS_KNUCKLE_DAMAGE * 2), weapon: 'blunt' }), colossusCombo: 'followUp' },
   ], ['heavy2']), 3),
 
   // THE SEVEN SINS
@@ -472,7 +476,8 @@ const BASE_HEROES = {
     { ...move('Bowling Strike', { kind: 'advanceSelf', lines: 2, backlineOnly: true },
       { ...strike(0), weapon: 'blunt', guardMultiplier: 2, currentHpDamageFraction: 0.15 }), bowlingCombo: 'followUp' },
     signature(move('Adamantium Inertia', { kind: 'inertiaGather' })),
-    { ...move('Adamantium Inertia: Shatter', { kind: 'inertiaShatter', burnPercent: 10, knockback: 2 }), element: 'fire' },
+    // The Shatter knocks you back 2, then sets up the Bowling Strike: he charges the 2 lines next turn.
+    { ...move('Adamantium Inertia: Shatter', { kind: 'inertiaShatter', burnPercent: 10, knockback: 2 }), element: 'fire', bowlingCombo: 'setup' },
     move('Absorb Pain', { kind: 'absorbPain' }, { kind: 'brace', amount: 2 }),
   ], ['adaptiveStoneskin']), 5),
 

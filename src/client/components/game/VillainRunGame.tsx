@@ -7,7 +7,7 @@
 import { rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
-import { playSound } from '../../lib/gameAudio';
+import { playBattleStart, playSound } from '../../lib/gameAudio';
 import { createBattleMusicContinuity } from '../../lib/mapAudio';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { traitPointsAvailable, xpToNextLevel, type CharacterState } from '../../../shared/game/character';
@@ -316,10 +316,13 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
     if (previousPhase === 'combat' && run.phase.kind === 'reward') {
       playSound('victory', 1, .94);
       if (leveledAtReward) {
-        const timer = window.setTimeout(() => playSound('levelUp'), LEVEL_UP_AFTER_VICTORY_MS);
+        const timer = window.setTimeout(() => playSound('heroLevelUp'), LEVEL_UP_AFTER_VICTORY_MS);
         return () => window.clearTimeout(timer);
       }
     }
+    // A fight starting from the map draws a sword, a boss fight sounds its own fanfare
+    // (later waves stay in combat, so they don't replay it).
+    if (run.phase.kind === 'combat') playBattleStart(run.phase.combat.heroes.some(isBoss));
     if (run.phase.kind === 'altar') playSound('curse', .7, .6);
     if (run.phase.kind === 'grave') playSound('grave', .62, .6);
   }, [run.phase.kind, leveledAtReward]);
