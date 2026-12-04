@@ -640,7 +640,7 @@ export const CombatView = ({
   // Recent hits, so damage numbers are sized against a typical hit.
   const [hitHistory] = useState(() => new HitHistory());
   const { pops: moveFails, show: showMoveFail } = useMoveFailPops();
-  const { shots, sweeps, dusts, fire: fireShots, swing } = usePlayerShots();
+  const { shots, sweeps, dusts, fire: fireShots, swing, slashVillain } = usePlayerShots();
   const arrowFrame = heroTurn.nextDemonArrow?.state;
   const arrowUid = heroTurn.nextDemonArrow?.targetUid;
   const arrowDelay = heroTurn.nextDemonArrow?.delay;
@@ -983,6 +983,8 @@ export const CombatView = ({
         continue;
       }
       if (pop.kind === 'hit' && !pop.tick) {
+        // A hero's blade draws the same silver cut over you that yours draws over them.
+        if (pop.source === 'melee' && pop.edge === 'sharp') slashVillain();
         if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical, isMagicalHit(pop));
         if (isArmorBlock(pop)) playArmorCling();
         if (pop.bossImpact) playSound(pop.bossImpact.sound, pop.bossImpact.rate ?? 1, impactGain(pop.bossImpact.gain, pop.isCritical));
@@ -994,7 +996,7 @@ export const CombatView = ({
         playAfflictionBurst(pop);
       }
     }
-  }, [pops, playerHits]);
+  }, [pops, playerHits, slashVillain]);
   const { drag, draggedWait } = controls;
   const { tapHero, disarmTrap, placeAt, tapCard, tapWait, pressCard } = controls;
   const onTapHero = useCurrentEvent(tapHero);
