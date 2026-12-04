@@ -188,7 +188,7 @@ const DECKSET_LABELS = {
   bluntSet: ['Blunt Deckset', 'Set up Momentum cheaply, then use heavy impacts, area Knockback, and Rampage.'],
   rogueSet: ['Rogue Deckset', 'Cheap melee strikes spread Poison to multiple targets. Refill Energy to keep attacking.'],
   assassinSet: ['Assassin Deckset', 'Use Return and draw to chain cheap Bleed setups, then cash in on one target.'],
-  magicSet: ['Magic Deckset', 'Play powerful spells now and unleash them when their Wait expires.'],
+  magicSet: ['Magic Deckset', 'Powerful Channelling Spells.'],
   cursedSet: ['Cursed Deckset', 'Use Bane to strengthen afflictions. Apply Hex, then use Vex, Enfeeble, Disrupt, or movement to trigger it.'],
   guardSet: ['Guard Deckset', 'Shared defense for any class. Build stronger Guard and carry it between turns with Brace.'],
   movementSet: ['Movement Deckset', 'Shared across classes: reposition with Charge, Backstep and Rush, or dodge with Instinct.'],
