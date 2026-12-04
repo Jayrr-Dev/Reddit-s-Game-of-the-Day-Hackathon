@@ -33,7 +33,7 @@ import {
 } from '../../../shared/game/describe';
 import {
   incomingAfflictionDamage,
-  bleedBiteOf,
+  bleedBonusDamage,
   frostShatterDamage,
   hexBurstDamage,
   tierCut,
@@ -211,8 +211,11 @@ const afflictionChipOf = (id: StatusId, stacks: number, target: Combatant, sourc
       return { description: `Deals ${damage} damage ${isPlayer ? 'at the start of your turn' : 'before each action'}, then loses 1 stack.`, boostedNumber };
     }
     case 'bleed': {
-      const { damage, boostedNumber } = incoming(bleedBiteOf(stacks));
-      return { description: `Each landed Melee or Range hit adds ${damage} Bleed damage. The total lands after the attack, then Bleed loses 1 stack.`, boostedNumber };
+      const { damage, boostedNumber } = afflictionDamageLine(source, 0, from => bleedBonusDamage(target, stacks, from));
+      const legacy = target.legacyPerHitBleed || source?.legacyPerHitBleed;
+      return { description: legacy
+        ? `Deal ${damage} bonus damage per landed Melee or Range hit after the attack, then lose 1 stack.`
+        : `Deal ${damage} bonus damage after a Physical Attack lands, then lose 1 stack.`, boostedNumber };
     }
     default: return {};
   }

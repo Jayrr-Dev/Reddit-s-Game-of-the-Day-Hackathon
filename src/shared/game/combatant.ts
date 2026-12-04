@@ -19,6 +19,7 @@ import {
   SHARPSHOOTER_DAMAGE_FACTOR,
   PHYSICAL_TYPES,
   BLEED_BITE_FACTOR,
+  LEGACY_BLEED_BITE_FACTOR,
   TIERED_CUT_BY_TIER,
   DIVINE_PROTECTION_TIER,
   DIVINE_PROTECTION_CUT,
@@ -567,17 +568,19 @@ export const takeHit = <T extends Combatant>(
   return takeDamage(armored, reduced);
 };
 
-/** What a Bleed bites for: BLEED_BITE_FACTOR of it, rounded up. */
-export const bleedBiteOf = (bleed: number): number =>
-  // The tiny nudge keeps float error (e.g. 6 x 1/3 = 2.0000001) from rounding up.
-  bleed > 0 ? Math.ceil(bleed * BLEED_BITE_FACTOR - 1e-9) : 0;
+/** Bleed rounds up, so even one stack contributes one damage. */
+export const bleedBiteOf = (bleed: number, legacy = false): number =>
+  bleed > 0 ? Math.ceil(bleed * (legacy ? LEGACY_BLEED_BITE_FACTOR : BLEED_BITE_FACTOR) - 1e-9) : 0;
 
-/**
- * At the end of a physical attack, combine one Bleed bite per landed hit
- * (past Guard), then lose one stack. Hits use the pre-attack stack count.
- * Using the Bleed from before means an attack never bites with the
- * stacks it just laid itself.
- */
+export const bleedBonusDamage = (target: Combatant, priorBleed: number, source?: Combatant): number =>
+  incomingAfflictionDamage(
+    target,
+    scaleStoryCurioAmount(bleedBiteOf(priorBleed, target.legacyPerHitBleed || source?.legacyPerHitBleed), storyCurioModifierPercent(source?.storyCurioFight, 'bleedDamage')),
+    source,
+    source?.borrowedStats?.bleedDamagePercent
+  );
+
+/** After a landed physical attack, bite once per target using pre-attack stacks, then lose one stack. */
 export const bleedOnAttack = <T extends Combatant>(
   target: T,
   priorBleed: number,
@@ -586,12 +589,8 @@ export const bleedOnAttack = <T extends Combatant>(
 ): T => {
   const { bleed } = target.statuses;
   if (priorBleed <= 0 || bleed <= 0 || landedHits <= 0) return target;
-  const bite = incomingAfflictionDamage(
-    target,
-    scaleStoryCurioAmount(bleedBiteOf(priorBleed), storyCurioModifierPercent(source?.storyCurioFight, 'bleedDamage')),
-    source,
-    source?.borrowedStats?.bleedDamagePercent
-  ) * landedHits;
+  const bite = bleedBonusDamage(target, priorBleed, source) *
+    (target.legacyPerHitBleed || source?.legacyPerHitBleed ? landedHits : 1);
   const bled = loseHp(target, bite);
   return {
     ...bled,

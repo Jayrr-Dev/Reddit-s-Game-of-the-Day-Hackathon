@@ -23,8 +23,8 @@ import type { SkillPick } from './skills.ts';
  * - frost:  every hit it deals is 1 lower per stack (never below 0);
  *           halves the same way after each of its actions
  * - shock:  the next landed attack bursts these stacks once and halves them
- * - bleed:  each landed Melee/Range hit adds damage past Guard; total lands
- *           after the attack, then Bleed drops by 1 (see Combatant.bleedTaken)
+ * - bleed:  once after a landed Melee/Range attack, deal half the existing stacks
+ *           past Guard and lose 1 stack (see Combatant.bleedTaken)
  * - hex:    the first application primes the target; there is no passive growth.
  *           Reapplication, Disrupt and forced movement trigger it and halve its stacks.
  * - vex:    every affliction laid on it gets this many more stacks;
@@ -137,6 +137,7 @@ export type Combatant = {
   legacyRangeRules?: true;
   legacyBaseDraw?: true;
   legacyRetainNodes?: true;
+  legacyPerHitBleed?: true;
   /** Identifies ordinary Momentum stacks separately from explicit Double Damage. */
   stackedMomentum?: 1 | 2 | undefined;
   /** Local Illusion Training only; never set by a run or replay. */

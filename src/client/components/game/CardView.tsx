@@ -269,12 +269,13 @@ const FittedRuleText = ({ children, text, italic = false }: { children: ReactNod
  * same line without the villain's statuses; both come from the same
  * template, so the Nth number of each lines up for the comparison.
  */
-const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
+const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPerHitBleed }: {
   text: string;
   printed: string;
   useInfo?: StatusInfo | null;
   card?: ReturnType<typeof getCard>;
   stackedTurns?: number;
+  legacyPerHitBleed?: boolean | undefined;
 }) => {
   const condition = cardConditionOf(text);
   const ifPrefix = /^If\s+/i.test(text);
@@ -321,6 +322,7 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns }: {
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
     <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damage} waitTurns={card?.waitTurns}
       stackedInfo={stackedInfo}
+      legacyPerHitBleed={legacyPerHitBleed}
       countedInfo={part === 'Push' ? pushInfo : part === 'Draw' ? drawInfo : undefined}
       changeClassName={changeClass(part, printedParts[index])} />
   ) : <Fragment key={index}>{part}</Fragment>);
@@ -354,6 +356,7 @@ const MarkedPart = ({
   waitTurns,
   stackedInfo,
   countedInfo,
+  legacyPerHitBleed,
 }: {
   part: string;
   changeClassName: string;
@@ -362,11 +365,13 @@ const MarkedPart = ({
   waitTurns?: number | undefined;
   stackedInfo?: StatusInfo | undefined;
   countedInfo?: StatusInfo | undefined;
+  legacyPerHitBleed?: boolean | undefined;
 }) => {
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
   const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
   const info = part === 'Wait' && waitTurns ? describeCardWait(waitTurns)
     : part === 'Longrange' ? { ...KEYWORD_INFO.longRange, label: 'Longrange' }
+    : part === 'Bleed' && legacyPerHitBleed ? { label: 'Bleed', description: 'Each landed **Melee** or **Range** hit adds one third of Bleed as damage (round up). Deal the total after the attack, then lose **1** stack.' }
     : countedInfo ? countedInfo
     : stackedInfo?.label.startsWith(part + ' ') ? stackedInfo : useInfo?.label === part ? useInfo : GLOSSARY[part];
   if (!info) return bold;
@@ -725,6 +730,7 @@ export const CardView = ({
               printed={printedLines[index] ?? line}
               useInfo={useInfo}
               card={cardDef}
+              legacyPerHitBleed={attacker?.legacyPerHitBleed}
               stackedTurns={(protection?.turns ?? STACKING_BUFF_TURNS) + stackedBuffTurnsOf(attacker?.skillPicks)}
             />
           )

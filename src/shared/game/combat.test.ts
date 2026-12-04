@@ -761,7 +761,7 @@ const withBleed = <T extends { statuses: typeof NO_STATUSES }>(
   bleed: number
 ): T => ({ ...unit, statuses: { ...unit.statuses, bleed } });
 
-void test('Bleed totals one bite per landed physical hit, then loses only one stack', () => {
+void test('Bleed totals one half-stack bite per landed physical attack, then loses one stack', () => {
   // A hit alone no longer sets it off.
   const bleeding = {
     ...createCombatant(50, 50),
@@ -771,12 +771,12 @@ void test('Bleed totals one bite per landed physical hit, then loses only one st
   assert.equal(hit.hp, 48);
   assert.equal(hit.statuses.bleed, 9);
   // A single landed hit contributes one bite, then Bleed -1.
-  assert.equal(BLEED_BITE_FACTOR, 1 / 3);
+  assert.equal(BLEED_BITE_FACTOR, 1 / 2);
   const bitten = bleedOnAttack(bleeding, 9);
-  assert.equal(bitten.hp, 50 - 3);
+  assert.equal(bitten.hp, 50 - 5);
   assert.equal(bitten.statuses.bleed, 8);
-  assert.equal(bitten.bleedTaken, 3, 'counted for the bleed number');
-  // Played: a 2x3 volley on Bleed 9 combines three bites of 3.
+  assert.equal(bitten.bleedTaken, 5, 'counted for the bleed number');
+  // Played: a three-hit volley on Bleed 9 adds one bite of 5.
   const start = withHand(fightWith([]), []);
   const uid = start.heroes[0]?.uid ?? -1;
   const state: CombatState = {
@@ -790,13 +790,13 @@ void test('Bleed totals one bite per landed physical hit, then loses only one st
       (unit) => unit.uid === uid
     )!;
   const volleyed = play('barbedVolley');
-  assert.equal(volleyed.hp, 500 - 3 - 9);
-  assert.equal(volleyed.bleedTaken, 9);
+  assert.equal(volleyed.hp, 500 - 3 - 5);
+  assert.equal(volleyed.bleedTaken, 5);
   // Its own 3 x Bleed 2 land too: 9 + 6, then -1 for the bite.
   assert.equal(volleyed.statuses.bleed, 14);
   const beats = playCardSteps(withHand(state, ['barbedVolley']), 0, uid).slice(0, -1);
   assert.ok(beats.slice(0, -1).every(beat => (beat.heroes[0]?.bleedTaken ?? 0) === 0));
-  assert.equal(beats.at(-1)?.heroes[0]?.bleedTaken, 9);
+  assert.equal(beats.at(-1)?.heroes[0]?.bleedTaken, 5);
   // Magic doesn't set it off, nor does it tick between actions.
   assert.equal(play('chaosBolt').statuses.bleed, 9);
   assert.equal(afterAction(bleeding).statuses.bleed, 9);
@@ -804,7 +804,7 @@ void test('Bleed totals one bite per landed physical hit, then loses only one st
   assert.ok(!('venom' in NO_STATUSES), 'Venom is gone');
 });
 
-void test('enemy volleys apply all of their landed Bleed damage in one attack', () => {
+void test('enemy volleys apply one Bleed bite per attack', () => {
   const base = squireAndArcher(['backhand']);
   const state = { ...base, player: withBleed({ ...base.player, hp: 100, maxHp: 100 }, 9) };
   const archer = heroNamed(state, 'archer')!;
@@ -813,7 +813,7 @@ void test('enemy volleys apply all of their landed Bleed damage in one attack', 
   assert.ok(index >= 0);
   const before = steps[index - 1]?.state.player ?? state.player;
   const after = steps[index]!.state.player;
-  assert.equal((after.bleedTaken ?? 0) - (before.bleedTaken ?? 0), bleedBiteOf(before.statuses.bleed) * 3);
+  assert.equal((after.bleedTaken ?? 0) - (before.bleedTaken ?? 0), bleedBiteOf(before.statuses.bleed));
   assert.equal(after.statuses.bleed, before.statuses.bleed - 1);
 });
 
@@ -3860,9 +3860,9 @@ void test('Scorn scales the Bleed bite and Shock burst separately from the melee
   assert.equal(burst.damageTaken, 6 + 20);
   // A living target also bleeds once per card, independently of the triggering hit.
   const live = playCard({ ...battle, heroes: [{ ...enemy, hp: 500 }] }, 0, enemy.uid).heroes[0]!;
-  assert.equal(live.bleedTaken, 8);
+  assert.equal(live.bleedTaken, 10);
   assert.equal(live.shockDamageTaken, 20);
-  assert.equal(500 - live.hp, 6 + 20 + 8);
+  assert.equal(500 - live.hp, 6 + 20 + 10);
   assert.equal(live.statuses.bleed, 9);
 });
 

@@ -70,9 +70,10 @@ export const BANE_AFFLICTIONS: ReadonlySet<StatusId> = new Set([
 export const ELEMENTAL_AFFLICTIONS: ReadonlySet<StatusId> = new Set(['burn', 'frost', 'shock']);
 /**
  * BLEED: a Melee or Range attack landed on a bleeding unit bites for this share of
- * its Bleed, rounded up (so even Bleed 1 bites for 1), then Bleed -1.
+ * its Bleed once per attack, rounded up, then Bleed -1.
  */
-export const BLEED_BITE_FACTOR = 1 / 3;
+export const BLEED_BITE_FACTOR = 1 / 2;
+export const LEGACY_BLEED_BITE_FACTOR = 1 / 3;
 /** Buffs that are on or off: their stacks are never printed or shown. */
 export const ON_OFF_BUFFS: ReadonlySet<BuffId> = new Set([
   'reflex',

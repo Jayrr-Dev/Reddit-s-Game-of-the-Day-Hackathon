@@ -13,7 +13,6 @@ import {
   STATUS_INFO,
   type StatusInfo,
 } from './describe.ts';
-import { BLEED_BITE_FACTOR } from './rules.ts';
 
 type BadgeId = keyof typeof STATUS_INFO;
 export type ReferenceEntry = StatusInfo & { badge?: BadgeId };
@@ -23,7 +22,7 @@ const status = (...ids: BadgeId[]): ReferenceEntry[] => ids.map((id) => ({
   ...STATUS_INFO[id],
   badge: id,
   ...(id === 'bleed' ? {
-    description: STATUS_INFO.bleed.description.replace('**?**', `**${Math.round(BLEED_BITE_FACTOR * 100)}%**`),
+    description: STATUS_INFO.bleed.description,
   } : {}),
 }));
 
