@@ -4500,3 +4500,14 @@ void test('Shock counts three applications, ignores zero damage, and clears its 
   assert.equal(burst.statuses.shock, 6);
   assert.equal(burst.shockDamageTaken, 12 * SHOCK_BURST_FACTOR);
 });
+
+void test('play history credits a card with the damage it dealt', () => {
+  const battle = { ...fightWith(['cruelSlash']), energy: 10 };
+  const target = battle.heroes[0]!;
+  const after = playCard(battle, 0, target.uid);
+  const struck = after.heroes.find(unit => unit.uid === target.uid) ?? after.fallen.find(unit => unit.uid === target.uid)!;
+  const record = after.playHistory?.find(entry => 'cardId' in entry);
+  assert.ok(record && 'cardId' in record);
+  assert.ok(struck.damageTaken > target.damageTaken);
+  assert.equal(record.damage, struck.damageTaken - target.damageTaken + Math.max(0, target.guard - struck.guard));
+});

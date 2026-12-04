@@ -136,7 +136,7 @@ export const CardPlayHistory = ({ entries, damage }: { entries: readonly CombatH
             ? <MovementCard move={entry.move} cost={entry.cost} disabled={false} blockReason={null} onPlay={() => {}} />
             : <CardView cardId={entry.cardId} paidCost={entry.cost} imbues={entry.imbues ?? []}
                 usesSpent={entry.usesSpent ?? 0} size="fan" />}
-          {!('heroId' in entry) && !('event' in entry) && <small>Turn {entry.turn}</small>}
+          {!('heroId' in entry) && !('event' in entry) && <small>Turn {entry.turn}{'damage' in entry && entry.damage !== undefined && <> · <b className="history-card-damage">{entry.damage} damage</b></>}</small>}
         </div>
       )}
     </aside>

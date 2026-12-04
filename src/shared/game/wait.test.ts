@@ -287,3 +287,16 @@ void test('Arcane Shell: Channel 3 grows its Guard 10 like damage (x1.25 per tur
   const landed = nextTurn(nextTurn(nextTurn(cast)));
   assert.equal(landed.player.guard, Math.round(10 * 1.25 ** 3));
 });
+
+void test('a Wait spell credits its damage to its history entry when it lands', () => {
+  const drawn = drawCards({ ...fight(), energy: 10, drawPile: ['stormPiercer'] }, 1);
+  const target = drawn.heroes[0]!;
+  const cast = playCard(drawn, 0, target.uid);
+  const castRecord = cast.playHistory?.find(entry => 'cardId' in entry);
+  assert.ok(castRecord && 'cardId' in castRecord);
+  assert.equal(castRecord.damage, undefined);
+  const opened = nextTurn(cast);
+  const landed = opened.playHistory?.find(entry => 'cardId' in entry);
+  assert.ok(landed && 'cardId' in landed);
+  assert.equal(landed.damage, opened.heroes[0]!.damageTaken - target.damageTaken);
+});

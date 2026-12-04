@@ -1,8 +1,30 @@
+import { getCard } from './cards.ts';
 import { getHero } from './heroes.ts';
 import type { CombatHistoryRecord, CombatState, Combatant, StatusId } from './types.ts';
 
 export function appendCombatHistory(history: readonly CombatHistoryRecord[] | undefined, ...entries: CombatHistoryRecord[]) {
   return [...(history ?? []), ...entries].slice(-10);
+}
+
+// --- CARD DAMAGE CREDIT ---
+/** Damage a resolution dealt to heroes: Guard broken plus damage past it (overkill included, like the hit numbers). */
+export function damageDealtToHeroes(before: CombatState, after: CombatState): number {
+  return before.heroes.reduce((total, unit) => {
+    const now = after.heroes.find(hero => hero.uid === unit.uid) ?? after.fallen.find(hero => hero.uid === unit.uid);
+    return now ? total + Math.max(0, now.damageTaken - unit.damageTaken) + Math.max(0, unit.guard - now.guard) : total;
+  }, 0);
+}
+
+/** Add damage to the card play that `isPlay` picks out; a play already pushed out of history is skipped. */
+export function creditCardDamage(state: CombatState, isPlay: (entry: CombatHistoryRecord) => boolean, damage: number): CombatState {
+  const history = state.playHistory;
+  const index = history?.findLastIndex(isPlay) ?? -1;
+  const entry = history?.[index];
+  if (!history || !entry || !('cardId' in entry)) return state;
+  // Only attacks read "Damage 0" on a miss; Guard, draw and status cards stay clean.
+  if (!damage && !getCard(entry.cardId).effects.some(effect => effect.kind === 'damage')) return state;
+  const credited = { ...entry, damage: (entry.damage ?? 0) + damage };
+  return { ...state, playHistory: history.with(index, credited) };
 }
 
 /** Current-round total, excluding damage taken while Immortal was off. */

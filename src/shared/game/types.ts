@@ -853,7 +853,13 @@ export type UsesSpent = Partial<Record<CardId, number>>;
 
 /** A committed player play, with the cost and card upgrades at that moment. */
 export type CardPlayRecord = { turn: number; cost: number } & (
-  | { cardId: CardId; imbues?: readonly Imbue[]; usesSpent?: number }
+  | {
+      cardId: CardId; imbues?: readonly Imbue[]; usesSpent?: number;
+      /** Total damage the play dealt to heroes (Guard broken plus damage past it); a Wait spell's lands when it releases. */
+      damage?: number;
+      /** The sealed Wait/Channel spell this play queued, so its damage is credited here when it lands. */
+      waitId?: string;
+    }
   | { move: MovementId }
 );
 

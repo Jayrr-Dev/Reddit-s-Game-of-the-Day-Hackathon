@@ -23,7 +23,7 @@ import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarc
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
 import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
-import { appendCombatHistory, closeTrainingDamageRound, recordEffects } from './combatHistory.ts';
+import { appendCombatHistory, closeTrainingDamageRound, creditCardDamage, damageDealtToHeroes, recordEffects } from './combatHistory.ts';
 import {
   advanceHeroes,
   usesHybridFormation,
@@ -210,6 +210,7 @@ import type {
   CardDef,
   CardEffect,
   CardTarget,
+  CombatHistoryRecord,
   CombatOutcome,
   CombatState,
   Combatant,
@@ -2965,19 +2966,21 @@ export const playCard = (
   const paid = plan.curioMovement ? { ...payment, storyCurioMovementWindow: plan.curioMovement.window } : payment;
   const imbues = cardImbuesAt(state, handIndex);
   const copy = state.copies?.hand[handIndex];
-  const entry = {
+  const queued = paid.pendingWaitPlays ?? [];
+  const nextId = paid.nextWaitPlayId ?? queued.length;
+  const waitId = state.turn + ':' + nextId;
+  const entry: CombatHistoryRecord = {
     turn: state.turn,
     cardId,
     cost: state.energy - paid.energy,
     ...(imbues.length ? { imbues } : {}),
     ...(state.usesSpent[cardId] ? { usesSpent: state.usesSpent[cardId] } : {}),
+    ...(wait > 0 && { waitId }),
   };
   const withHistory = { ...paid, playHistory: appendCombatHistory(state.playHistory, entry) };
   if (wait > 0) {
-    const queued = paid.pendingWaitPlays ?? [];
-    const nextId = paid.nextWaitPlayId ?? queued.length;
     const pending: PendingWaitPlay = {
-      id: state.turn + ':' + nextId, castTurn: state.turn,
+      id: waitId, castTurn: state.turn,
       cardId, resolvesOnTurn: state.turn + Math.max(1, wait - (equipmentReady(state, 'wait') ? equipmentValue(state.player.equipment, 'wait') : 0)), plan, imbues,
       ...(copy !== undefined && { copy }),
     };
@@ -2996,7 +2999,9 @@ export const playCard = (
       result = removeFallen(cardBeats(automatic, cardId, { ...plan, picks, ...(plan.curioMovement && { curioMovement: { ...plan.curioMovement, percent: 0 } }) }).states.at(-1) ?? automatic);
     }
   }
-  return { ...equipmentAfterManual({ ...thawAfterPlayerAction(state, result), equipmentAutomatic: state.equipmentAutomatic ?? false }), equipmentResolvingManual: false };
+  const settled = { ...equipmentAfterManual({ ...thawAfterPlayerAction(state, result), equipmentAutomatic: state.equipmentAutomatic ?? false }), equipmentResolvingManual: false };
+  // The entry object itself marks this play, so a same-named card played earlier is never credited.
+  return creditCardDamage(settled, record => record === entry, damageDealtToHeroes(state, settled));
 };
 
 /** Award only the third manual play, using the normal resource caps. */
@@ -3318,7 +3323,8 @@ function releaseWaitPlay(state: CombatState, spell: PendingWaitPlay, extraCost: 
   // A manual aimed drop can redirect the first pick without changing the cast's other picks.
   const channelPercent = channelPercentOf(spell, state.turn);
   const plan = { ...spell.plan, picks: targetUid === undefined ? picks : [targetUid, ...picks.slice(1)], ...(channelPercent && { channelPercent }) };
-  const resolved = resolvePaidCard(state, paid, spell.cardId, plan, spell.imbues, spell.copy, spell.imbues, reportImpacts, undefined, true);
+  const released = resolvePaidCard(state, paid, spell.cardId, plan, spell.imbues, spell.copy, spell.imbues, reportImpacts, undefined, true);
+  const resolved = creditCardDamage(released, record => 'waitId' in record && record.waitId === spell.id, damageDealtToHeroes(state, released));
   if (!glacier || !resolved.player.equipment) return { ...resolved, equipmentNaturalFrost: false };
   const equipment = resolved.player.equipment;
   const remaining = Math.max(0, (equipment.charges?.['vr-r062'] ?? 2) - 1);
