@@ -8,7 +8,7 @@ import { WorldItemArt } from './WorldItemArt';
 import './spoilsOffer.css';
 import type { CardId } from '../../../shared/game/cards';
 import { playSound } from '../../lib/gameAudio';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RunAction } from '../../../shared/game/run';
 import { GoldAmount } from './GoldAmount';
 import { Button } from '../ui/Button';
@@ -58,6 +58,18 @@ function FoundWorldItem({ id }: { id: ItemId }) {
   </aside>;
 }
 
+/** Plays the prize sting once when the spoils screen opens with a found item or jewelry. */
+const usePrizeSound = (foundDrop: OfferViewProps['foundDrop']) => {
+  const hasPrize = !!(foundDrop?.item || foundDrop?.jewelry);
+  // A ref, so a remount in dev (Strict Mode) or a reroll never plays it twice.
+  const played = useRef(false);
+  useEffect(() => {
+    if (!hasPrize || played.current) return;
+    played.current = true;
+    playSound('pandoraReward');
+  }, [hasPrize]);
+};
+
 /** Shows the offers and a skip button. */
 export const OfferView = ({
   title,
@@ -73,6 +85,7 @@ export const OfferView = ({
   onAction,
 }: OfferViewProps) => {
   const [selected, setSelected] = useState<number | null>(null);
+  usePrizeSound(foundDrop);
   return (
   <div className={`${rerolls === undefined ? 'run-panel' : 'spoils-offer'} flex flex-col items-center gap-4`}>
     <header className="offer-heading text-center">
