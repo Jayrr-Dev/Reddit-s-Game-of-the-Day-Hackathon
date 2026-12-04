@@ -137,7 +137,7 @@ export const SKILL_EFFECTS: Readonly<Record<string, SkillEffect>> = {
   '4-3-0': {
     name: 'Sixfold Curse',
     description:
-      'Hex bursts deal double damage at multiples of 6. Disrupt 5+ breaks 1 Halo ring or Protection tier once per target each turn.',
+      'Hex bursts deal double damage at multiples of 6. Disrupt 5+ breaks 1 Protection tier once per target each turn.',
   },
   '4-0-0': {
     name: 'Grimoire',

@@ -27,7 +27,7 @@ void test('capital bosses use their exact campaign might; the solo fight matches
     const hp = describeUnitStats(id, preview.might).find(stat => stat.label === 'HP');
     assert.equal(Number(hp?.value), fight.heroes[0]!.maxHp);
   }
-  assert.ok(describeHeroMoveList('archangelMikhael', 1.146).some(move => move.name.includes('The Sky Ignites')));
+  assert.ok(describeHeroMoveList('archangelMikhael', 1.146).some(move => move.name.includes('Light Through the Rift')));
   assert.equal(powerLevelOf('archangelMikhael', 1.146), 13991);
 });
 

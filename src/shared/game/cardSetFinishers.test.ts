@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, cardCost, getCard, type CardId } from './cards.ts';
 import { CARD_RELEASE_ORDER, isReleaseOrderComplete } from './cardReleases.ts';
-import { canPlayCard, handCardCost, cardHitOn, endTurn, endTurnSteps, playCard, playCardSteps, removeFallen, repeatsRemaining, skipWait, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
+import { canPlayCard, handCardCost, cardHitOn, endTurn, endTurnSteps, playCard, playCardSteps, repeatsRemaining, skipWait, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
 import { cellsOf, shufflePair, targetRuleOf } from './battlefield.ts';
 import { describeCard, GLOSSARY } from './describe.ts';
 import { randomOutcomes } from './randomEffects.ts';
@@ -1243,18 +1243,6 @@ void test('Epic Mending Wax puts Heal and Cleanse on the selected card', () => {
   const cleansed = playCard({ ...waxed, player: burned }, 0, waxed.heroes[0]!.uid);
   assert.equal(cleansed.player.statuses.burn, 0);
   assert.equal(cleansed.player.hp, base.player.hp + 3);
-});
-
-void test('cheap Archer draft glue can deflect Mikhael’s star without taking kill credit', () => {
-  const phase1 = startCombat({ campaignRules: true, hp: 950, maxHp: 950, deck: [], heroIds: ['archangelMikhael'], might: 1.3, seed: 6 });
-  const changed = removeFallen({ ...phase1, heroes: phase1.heroes.map(unit => ({ ...unit, hp: 1_300 })) });
-  const warning = endTurn({ ...changed, heroes: changed.heroes.map(unit => ({ ...unit, moveIndex: 3 })) });
-  const star = warning.heroes.find(unit => unit.taxiarchStar);
-  assert.ok(star);
-  const deflected = playCard({ ...warning, energy: 3, hand: ['threadTheNeedle'] }, 0, star.uid);
-  assert.ok(!deflected.heroes.some(unit => unit.taxiarchStar));
-  assert.equal(deflected.slain, warning.slain);
-  assert.equal(deflected.heroes[0]?.taxiarch?.rubbleCol, warning.heroes[0]?.col);
 });
 
 void test('Cursed Doll pays HP once through Guard and pulses Hex 3 across three turns', () => {

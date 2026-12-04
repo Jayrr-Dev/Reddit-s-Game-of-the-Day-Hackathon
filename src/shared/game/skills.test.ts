@@ -16,7 +16,6 @@ import {
   cardHitOn,
   endTurn,
   playCard,
-  removeFallen,
   SELF_TARGET_UID,
   startCombat,
   targetsFor,
@@ -633,19 +632,6 @@ void test('Debilitate boosts Disrupt and Sixfold breaches Guard bosses once each
   const second = playCard(first, 0, boss.uid);
   assert.equal(second.heroes[0]?.disruptedOutput, 22);
   assert.equal(second.heroes[0]?.statuses.protection, 3);
-});
-
-void test('Sixfold can weaken Mikhael’s Halo without bypassing it with Hex', () => {
-  const sixfold = { branch: 4, tier: 3, slot: 0 };
-  const start = startCombat({ hp: 600, maxHp: 600, skillPicks: [sixfold],
-    deck: [], heroIds: ['archangelMikhael'], might: 1.3, seed: 3, campaignRules: true });
-  const boss = start.heroes[0]!;
-  const ready = removeFallen({ ...start, heroes: [{ ...boss, hp: 1300, statuses: { ...boss.statuses, protection: 4 } }] });
-  const first = playCard({ ...ready, hand: ['massDisrupt'], energy: 10 }, 0, boss.uid);
-  assert.equal(first.heroes[0]?.taxiarch?.rings, 2);
-  assert.equal(first.heroes[0]?.statuses.protection, 4);
-  const hexed = playCard({ ...first, hand: ['whisperHex'], energy: 10 }, 0, boss.uid);
-  assert.equal(hexed.heroes[0]?.statuses.hex, 0);
 });
 
 void test('Grimoire gives early HP-scaled Guard only on the first enemy Curse each turn', () => {
