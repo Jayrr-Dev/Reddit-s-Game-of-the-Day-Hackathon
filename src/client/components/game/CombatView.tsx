@@ -24,7 +24,7 @@ import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { combatantBonuses, didTakeCriticalHit, flamelanceBurnTotal, isCloaked } from '../../../shared/game/combatant';
-import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playKnockbackImpact, playSlothChargeRumble, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
+import { getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playKnockbackImpact, playSlothChargeRumble, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
@@ -950,11 +950,14 @@ export const CombatView = ({
     };
     const hasBlock = (pop: (typeof playerHits)[number]) =>
       pop.kind === 'hit' && !pop.tick && (pop.blocked > 0 || (pop.armored ?? 0) > 0);
+    // ARMOR: a hit Armor soaked also clings (two light, then a heavy one).
+    const isArmorBlock = (pop: (typeof playerHits)[number]) => pop.kind === 'hit' && !pop.tick && (pop.armored ?? 0) > 0;
     let burnOnlyLanding = false;
     for (const pop of pops) {
       if (pop.id <= seen.heroes) continue;
       seen.heroes = pop.id;
       if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
+      if (isArmorBlock(pop)) playArmorCling();
       if (pop.fireStyle === 'meteor') continue;
       if (pop.fireStyle === 'burst' && (pop.kind === 'burn' || pop.tick === 'burn')) burnOnlyLanding = true;
       else playAfflictionBurst(pop);
@@ -970,6 +973,7 @@ export const CombatView = ({
       }
       if (pop.kind === 'hit' && !pop.tick) {
         if (hasBlock(pop)) playBlock(pop.amount > 0, pop.isCritical);
+        if (isArmorBlock(pop)) playArmorCling();
         if (pop.bossImpact) playSound(pop.bossImpact.sound, pop.bossImpact.rate ?? 1, impactGain(pop.bossImpact.gain, pop.isCritical));
         else if (pop.amount > 0) {
           playCombatImpact(pop.source, pop.element, pop.edge, impactGain(pop.raptureBeat !== undefined ? .58 : .98, pop.isCritical),
