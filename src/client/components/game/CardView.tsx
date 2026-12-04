@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { isCardDisabled } from '../../../shared/game/cardAvailability';
 import { CardDisabledIcon } from './CardDisabledIcon';
 import { placeEffectOf } from '../../../shared/game/fieldObjects';
@@ -216,14 +217,8 @@ const changeClass = (live: string, printed: string | undefined): string => {
   return diff > 0 ? 'text-boosted' : 'text-weakened';
 };
 
-/** The card's outer glow: gold when held, teal when it can be imbued. */
-const glowOf = (
-  glowVar: string,
-  isSelected: boolean,
-  isImbueTarget: boolean
-): string => {
-  if (isSelected)
-    return '0 0 0 2px var(--color-accent), 0 0 16px var(--color-accent)';
+/** The idle card aura stays type-colored, or teal for legal Imbue targets. */
+const glowOf = (glowVar: string, isImbueTarget: boolean): string => {
   if (isImbueTarget)
     return '0 0 0 2px var(--color-imbue), 0 0 14px var(--color-imbue)';
   return `0 0 6px color-mix(in srgb, ${glowVar} 70%, transparent)`;
@@ -667,14 +662,15 @@ export const CardView = ({
   const printedLines = printedRulesFor(cardRuleRows(cardTargetRows(describeCard(cardId), cardDef), groupRulesOf(cardDef)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
   const look = SIZE_LOOK[size];
-  const glow = glowOf(typeLook.glowVar, isSelected, isImbueTarget);
+  const glow = glowOf(typeLook.glowVar, isImbueTarget);
   const Surface = isPreview ? 'div' : 'button';
   return (
     <TooltipKeyboardAccess.Provider value={isPreview}>
     <Surface
-      {...(!isPreview ? { type: 'button', onClick, onDoubleClick, disabled: isDisabled, 'aria-pressed': selected } : {})}
+      {...(!isPreview ? { type: 'button', onClick, onDoubleClick, disabled: isDisabled, 'aria-pressed': selected ?? (isSelected || undefined) } : {})}
       aria-label={catalogDisabled ? (label ?? cardDef.name) + ', disabled' : label}
       data-card-disabled={catalogDisabled || undefined}
+      data-card-highlighted={(isSelected || selected) || undefined}
       data-card-type={cardDef.type}
       data-card-id={cardId}
       data-card-rarity={cardDef.rarity}
@@ -687,7 +683,7 @@ export const CardView = ({
       data-charge-combo={(cardDef.backlineOnly || cardId === 'nightshadeDance') && rules.length >= 5 ? (rules.length >= 6 ? 'tight' : 'packed') : undefined}
       title={catalogDisabled ? 'Disabled' : disabledReason}
       className={`${FACE_CLASS} ${look.box} ${typeLook.frameClass} disabled:opacity-40 disabled:saturate-50 ${placeEffectOf(cardDef) ? 'disabled:grayscale' : ''} animate-rise ${isFaded ? 'opacity-40 saturate-50' : ''}`}
-      style={{ boxShadow: `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` }}
+      style={{ '--card-base-shadow': `${glow}, 0 6px 10px rgb(0 0 0 / 0.5)` } as CSSProperties}
     >
       {!hideEnergy && <EnergyCost cost={paidCost ?? imbuedEnergyCost(cardCost(cardId, killsThisTurn, followUpReady), imbues) + fatigue}
         base={cardDef.cost} orbClass={look.orb} />}

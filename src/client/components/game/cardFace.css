@@ -80,6 +80,24 @@
   filter: drop-shadow(0 0 0.5px var(--color-card-trim-dark));
 }
 
+
+/* Keep the type frame and glyphs intact; only the outside halo changes. */
+.card-face {
+  box-shadow: var(--card-highlight-shadow, var(--card-base-shadow, none));
+}
+.card-face:focus-visible {
+  --card-highlight-shadow: 0 0 0 1px #9ddfff, 0 0 12px 2px rgb(49 143 255 / 76%);
+}
+@media (hover: hover) {
+  .card-face:hover {
+    --card-highlight-shadow: 0 0 0 1px #9ddfff, 0 0 12px 2px rgb(49 143 255 / 76%);
+  }
+  [data-hand-slot]:not([data-held-card]):hover { z-index: 1; }
+}
+.card-face[data-card-highlighted], .card-face[aria-pressed='true'] {
+  --card-highlight-shadow: 0 0 0 2px #a1dbff, 0 0 18px 3px rgb(46 134 255 / 82%);
+}
+
 /* --- ART WINDOW --- */
 /* A gilt bezel (dark line, gold line) around the art. */
 .card-face .card-window {
