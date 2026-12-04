@@ -20,6 +20,7 @@
     "backdrop:replace": "node scripts/replace-backdrop.mjs",
     "balance": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/card-balance.ts",
     "power": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/unit-power.ts",
+    "power:curve": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/power-curve.ts",
     "player": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/player-power.ts",
     "dev:local": "vite --config vite.local.config.ts --configLoader bundle",
     "build:local": "vite build --config vite.local.config.ts --configLoader bundle",
