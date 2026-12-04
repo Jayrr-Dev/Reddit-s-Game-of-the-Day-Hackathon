@@ -91,6 +91,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step?.fieldAction === 'move') return GOLEM_STEP_MS + GOLEM_SETTLE_MS;
   if (step?.fieldAction === 'windup') return GOLEM_WINDUP_MS;
   if (step?.fieldAction === 'attack') return 420;
+  if (step?.fieldAction === 'intercept') return 620;
   if (!step || step.actorUid === null) return next?.impactCardId === 'winterbindArrow' ? DEMON_ARROW_FALL_MS : QUIET_BEAT_MS;
   if (step.cervielVolleyKey !== undefined)
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;
@@ -305,6 +306,7 @@ export const useHeroTurn = (
   return {
     shown: step?.state ?? combat,
     fieldWindupUids: step?.fieldWindupUids,
+    fieldCastUid: step?.fieldCastUid,
     cryobombsPriming: step?.cryobombsPriming,
     interceptedShots: step?.state.fieldHits?.filter(hit => hit.impact?.kind === 'enemy' && hit.impact.shooterUid !== undefined &&
       hit.id > (previous?.state.fieldHits?.at(-1)?.id ?? combat.fieldHits?.at(-1)?.id ?? 0)),

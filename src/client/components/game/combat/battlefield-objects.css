@@ -297,5 +297,17 @@
   pointer-events:none; animation:field-intercept-arrive 220ms ease-out both;
 }
 .field-barrel:not([data-field-object-kind='iceGolem']) .field-intercept-bubble { top:50%; width:113%; height:113%; }
+.field-intercept-cast {
+  position:absolute; z-index:3; bottom:108%; left:50%; translate:-50% 0; color:white;
+  font:850 clamp(13px,2.4vmin,19px)/1 var(--font-display, Georgia, serif); white-space:nowrap;
+  -webkit-text-stroke:3px black; paint-order:stroke fill; pointer-events:none;
+  animation:field-intercept-cast 620ms ease-out both;
+}
+@keyframes field-intercept-cast {
+  0% { opacity:0; transform:translateY(6px); }
+  20%,80% { opacity:1; }
+  100% { opacity:0; transform:translateY(-8px); }
+}
+@media (prefers-reduced-motion:reduce) { .field-intercept-cast { animation:none; } }
 @keyframes field-intercept-arrive { from { opacity:0; scale:.9; } }
 @media (prefers-reduced-motion:reduce) { .field-intercept-bubble { animation:none; } }

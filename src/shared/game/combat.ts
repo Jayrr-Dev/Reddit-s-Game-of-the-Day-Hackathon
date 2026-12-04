@@ -4204,7 +4204,8 @@ export const finishPlayerTurn = (state: CombatState): CombatState => {
  * turn), and how that move's attacks landed (null if it had none).
  */
 export type TurnStep = {
-  fieldAction?: 'move' | 'windup' | 'attack';
+  fieldAction?: 'move' | 'windup' | 'attack' | 'intercept';
+  fieldCastUid?: number;
   fieldWindupUids?: readonly number[];
   waitReleases?: readonly WaitReleaseBeat[];
   lastingPulses?: readonly LastingPulseBeat[];
@@ -4387,22 +4388,32 @@ const resolveTurnSteps = (state: CombatState, forecast = false): TurnStep[] => {
   };
   const canAct = !isDefeated(closed.player);
   const moved = canAct ? advanceFieldGolems(closed) : closed;
-  const attacked = canAct ? attackWithFieldGolems(moved) : moved;
-  const settled = attacked === moved ? moved : removeFallen(attacked);
-  // A summon uses its defensive skill when the next enemy phase threatens a Magic or Ranged hit.
-  const readyInterceptor = canAct && !state.waveArrival && !settled.player.legacyIceSummonDurability &&
-    !activeGolemInterceptor(settled) && settled.fieldObjects?.find(canActivateGolemIntercept);
-  const hasInterceptThreat = readyInterceptor && settled.heroes.some(hero =>
-    !hero.inReserve && !isDefeated(hero) && plannedHeroMove(hero, settled.heroes, settled.fieldObjects)?.move.effects.some(effect =>
-      effect.kind === 'attack' && (effect.type === 'magic' || effect.type === 'range')));
-  const guarded = readyInterceptor && hasInterceptThreat ? activateGolemIntercept(settled, readyInterceptor.uid) : settled;
-  const ticked = canAct ? tickFieldTriggers(guarded) : guarded;
-  const discarded = ticked.fieldExplosions !== guarded.fieldExplosions ? removeFallen(ticked) : ticked;
+  const readyInterceptor = canAct && !state.waveArrival && !moved.player.legacyIceSummonDurability &&
+    !activeGolemInterceptor(moved) ? moved.fieldObjects?.find(canActivateGolemIntercept) : undefined;
+  const hasBowThreat = readyInterceptor && moved.heroes.some(hero => {
+    if (hero.inReserve || isDefeated(hero)) return false;
+    const weapon = getHero(hero.heroId).weapon;
+    if (weapon !== 'bow' && weapon !== 'longbow') return false;
+    const planned = plannedHeroMove(hero, moved.heroes, moved.fieldObjects);
+    return planned?.fieldTargetUid === undefined && !interceptingFieldObject(moved, hero) &&
+      !!planned?.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'range');
+  });
+  // A separate seeded roll avoids changing subsequent shot and damage rolls.
+  const caster = hasBowThreat && readyInterceptor &&
+    nextFloat(hashSeed(`${moved.rng}:${moved.turn}:${readyInterceptor.uid}:intercept`))[0] < 0.5
+      ? readyInterceptor : undefined;
+  const cast = caster ? activateGolemIntercept(moved, caster.uid) : moved;
+  const attacked = canAct ? attackWithFieldGolems(cast, caster?.uid) : cast;
+  const settled = attacked === cast ? cast : removeFallen(attacked);
+  const ticked = canAct ? tickFieldTriggers(settled) : settled;
+  const discarded = ticked.fieldExplosions !== settled.fieldExplosions ? removeFallen(ticked) : ticked;
   const steps: TurnStep[] = [];
   if (moved !== closed) steps.push({ actorUid: null, attackType: null, move: null, fieldAction: 'move', state: moved });
-  if (attacked !== moved) {
-    const fieldWindupUids = attacked.fieldExplosions?.filter(event => event.kind === 'iceGolem' && event.turn === moved.turn).map(event => event.uid) ?? [];
-    steps.push({ actorUid: null, attackType: null, move: null, fieldAction: 'windup', fieldWindupUids, state: moved });
+  if (caster) steps.push({ actorUid: null, attackType: null, move: { name: 'Intercept', effects: [] },
+    fieldAction: 'intercept', fieldCastUid: caster.uid, state: cast });
+  if (attacked !== cast) {
+    const fieldWindupUids = attacked.fieldExplosions?.filter(event => event.kind === 'iceGolem' && event.turn === cast.turn).map(event => event.uid) ?? [];
+    steps.push({ actorUid: null, attackType: null, move: null, fieldAction: 'windup', fieldWindupUids, state: cast });
     steps.push({ actorUid: null, attackType: null, move: null, fieldAction: 'attack', state: settled });
   }
   steps.push({ actorUid: null, attackType: null, move: null, state: discarded });

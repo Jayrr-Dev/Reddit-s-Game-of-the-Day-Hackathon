@@ -14,7 +14,7 @@ import { HERO_ROW_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { Combatant, HeroRow } from '../../../../shared/game/types';
 import { useEffect, useId, useRef, useState } from 'react';
 import { elementalStacks } from '../../../../shared/game/combatant';
-import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldFrostOnHit, fieldSummonHasIntercept, frostSummonUsesMagic, fieldSlotOf, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
+import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, fieldSlotOf, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
 import iceBeaconImage from '../../../assets/table/ice-beacon.svg';
 import iceWardImage from '../../../assets/table/ice-ward.svg';
 import iceWallImage from '../../../assets/table/ice-wall.svg';
@@ -362,11 +362,10 @@ function GolemDeath({ mini, summon }: { mini?: true | undefined; summon?: FieldE
 }
 
 /** Inspect the allied field unit; the same shield component displays its hit points. */
-function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate, player }: { onDetonate?: (() => void) | undefined; player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
+function PlacedUnit({ object, row, aim, windingUp, attacking, castingIntercept, onTap, onDetonate, player }: { castingIntercept?: boolean | undefined; onDetonate?: (() => void) | undefined; player?: Combatant | undefined; windingUp?: boolean | undefined; attacking?: string | undefined; object: FieldObject; row: HeroRow; aim: AimState; onTap: () => void }) {
   const { name, onDeath } = FIELD_OBJECTS[object.kind];
   const triggerHits = summonTriggerCapacity(object);
   const hasSeparateHp = object.hp !== undefined;
-  const hasIntercept = !player?.legacyIceSummonDurability && fieldSummonHasIntercept(object);
   const bomb = placedBombOf(object.kind);
   const isCryobomb = object.kind === 'cryobomb';
   const isWall = object.kind === 'iceWall';
@@ -412,13 +411,14 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
         : <img src={art} alt="" draggable={false} data-hero-visual-box="" />}
     </button>
     {object.interceptActive && <span className="field-intercept-bubble" aria-hidden="true" />}
+    {castingIntercept && <span className="field-intercept-cast">Intercept</span>}
     {onDetonate && <button type="button" className="field-detonate" onClick={onDetonate} aria-label={'Detonate ' + name} title={'Resolve ' + name + "'s final Trigger at its current tile, then remove it."}>Detonate</button>}
     <span className="field-barrel-health">
       <EnemyHealthShield hp={object.hp ?? object.hitsRemaining} maxHp={object.maxHp ?? triggerHits} showMaximum label={name + ' health'} />
-      {hasIntercept && <span className="enemy-status-grid field-summon-status" data-effect-side="buffs">
+      {object.interceptActive && <span className="enemy-status-grid field-summon-status" data-effect-side="buffs">
         <EnemyStatusTile chip={{ key: 'intercept', glyph: 'shield', toneClass: 'text-white',
-          text: object.interceptSpent ? '0' : '1', title: object.interceptActive ? 'Intercept active' : 'Intercept',
-          description: 'Automatically intercepts Magic and Ranged hits until your next turn. One use per summon.' }} />
+          text: '1', title: 'Intercept',
+          description: 'Intercepts Magic and Ranged hits until your next turn.' }} />
       </span>}
       {hasSeparateHp && <span className="enemy-status-grid field-summon-status" data-effect-side="debuffs">
         <EnemyStatusTile chip={{ key: 'summonTrigger', glyph: 'hourglass', toneClass: 'text-ice',
@@ -450,11 +450,12 @@ export function MatchboxIgnition() {
 }
 
 export function BattlefieldObjects({
-  player, objects = EMPTY_OBJECTS, windupUids, cryobombsPriming = EMPTY_EXPLOSIONS, explosions = EMPTY_EXPLOSIONS, hits = EMPTY_HITS, placementKind = 'explodingBarrel', placementSlots, pickedSlots, activeSlot, onPlace, aimOf, onTapUnit, onDisarmTrap,
+  player, objects = EMPTY_OBJECTS, windupUids, fieldCastUid, cryobombsPriming = EMPTY_EXPLOSIONS, explosions = EMPTY_EXPLOSIONS, hits = EMPTY_HITS, placementKind = 'explodingBarrel', placementSlots, pickedSlots, activeSlot, onPlace, aimOf, onTapUnit, onDisarmTrap,
 }: {
   player?: Combatant | undefined;
   objects?: readonly FieldObject[] | undefined;
   windupUids?: readonly number[] | undefined;
+  fieldCastUid?: number | undefined;
   cryobombsPriming?: readonly FieldExplosion[] | undefined;
   explosions?: readonly FieldExplosion[] | undefined;
   hits?: readonly FieldHit[] | undefined;
@@ -486,7 +487,7 @@ export function BattlefieldObjects({
           data-object-row={tile.row} style={{ ...tilePoint(tile.row, tile.col),
             ...(isIceGolem(object.kind) && cssVars({ '--field-step-ms': GOLEM_STEP_MS, '--golem-windup-ms': GOLEM_WINDUP_MS })) }}>
           {isIceGolem(object.kind) ? (eventSummonArt(object.kind) ? <SummonSeal warm /> : <GolemSummon />) : <SummonSeal warm={object.kind === 'explodingBarrel' || object.kind === 'matchbox' || (!!placedBombOf(object.kind) && object.kind !== 'rimeGlobe')} />}
-          <PlacedUnit onDetonate={onDisarmTrap && equipmentValue(player?.equipment, 'detonate') && !player?.equipmentDetonated && (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox') ? () => onDisarmTrap(object.uid) : undefined} player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
+          <PlacedUnit castingIntercept={fieldCastUid === object.uid} onDetonate={onDisarmTrap && equipmentValue(player?.equipment, 'detonate') && !player?.equipmentDetonated && (FIELD_OBJECTS[object.kind].onDeath || object.kind === 'matchbox') ? () => onDisarmTrap(object.uid) : undefined} player={player} object={object} row={tile.row} windingUp={windupUids?.includes(object.uid)} attacking={swing ? fieldBurstId(swing) : undefined} aim={aimOf(object.uid)} onTap={() => onTapUnit(object.uid)} />
         </div>;
       })}
       {FIELD_SLOTS.map(({ id: slot, row, col, position }) => {

@@ -133,11 +133,7 @@ void test('Ice Golem can Intercept Magic and Range hits once per summon until th
     assert.equal(finished.fieldObjects?.[0]?.hitsRemaining, 2);
     assert.equal(activeGolemInterceptor(finished), undefined);
     assert.equal(activateGolemIntercept(finished, object.uid), finished);
-    const automatic = endTurnSteps(state);
-    const summonAct = automatic.findIndex(step => activeGolemInterceptor(step.state)?.uid === object.uid);
-    const enemyAct = automatic.findIndex(step => step.actorUid === combat.heroes[0]?.uid);
-    assert.ok(summonAct >= 0 && enemyAct > summonAct, 'the summon Intercepts before the enemy acts');
-    assert.equal(automatic.at(-1)!.state.player.hp, 100);
+
   }
 });
 
@@ -169,4 +165,30 @@ void test('each HP summon has one Intercept charge and loses HP instead of the p
   }
   const wall = { ...combat, fieldObjects: [{ uid, slot: 1, kind: 'iceWall' as const, hitsRemaining: 3 }] };
   assert.equal(activateGolemIntercept(wall, uid), wall);
+});
+
+void test('Intercept is a seeded cast before bow shots and replaces that summon attack', () => {
+  let cast = 0;
+  let skipped = 0;
+  for (const heroId of ['archer', 'archmage'] as const) {
+    for (let seed = 1; seed <= 24; seed++) {
+      const combat = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: [heroId], might: 1, seed });
+      const hero = combat.heroes[0]!;
+      const object = { uid: combat.nextUid, slot: 1, kind: 'iceGolem' as const, hp: 60, maxHp: 60, hitsRemaining: 3 };
+      const state = { ...combat, heroes: [{ ...hero, row: 'back' as const, col: 0 }], fieldObjects: [object] };
+      const steps = endTurnSteps(state);
+      const castIndex = steps.findIndex(step => step.fieldAction === 'intercept');
+      if (heroId === 'archmage') { assert.equal(castIndex, -1); continue; }
+      if (castIndex < 0) { skipped++; continue; }
+      cast++;
+      const beat = steps[castIndex]!;
+      assert.equal(beat.fieldCastUid, object.uid);
+      assert.equal(beat.move?.name, 'Intercept');
+      assert.equal(activeGolemInterceptor(beat.state)?.uid, object.uid);
+      assert.ok(steps.findIndex(step => step.actorUid === hero.uid) > castIndex);
+      assert.ok(!steps.some(step => step.fieldAction === 'attack'));
+      assert.equal(endTurnSteps(state).findIndex(step => step.fieldAction === 'intercept'), castIndex);
+    }
+  }
+  assert.ok(cast > 0 && skipped > 0);
 });

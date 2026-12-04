@@ -583,9 +583,9 @@ export function fieldTriggeredGuard(kind: FieldObject['kind'], player?: Combatan
 export const iceWardGuard = (player?: Combatant) => fieldTriggeredGuard('iceWard', player);
 
 /** Each live golem swings once before Trigger counts down. */
-export function attackWithFieldGolems(state: CombatState): CombatState {
+export function attackWithFieldGolems(state: CombatState, alreadyActedUid?: number): CombatState {
   return (state.fieldObjects ?? []).reduce((current, object) => {
-    if (!isIceGolem(object.kind)) return current;
+    if (object.uid === alreadyActedUid || !isIceGolem(object.kind)) return current;
     const tile = fieldSlotOf(object.slot);
     if (!tile) return current;
     const effect = FIELD_OBJECTS[object.kind].turnAttack;
