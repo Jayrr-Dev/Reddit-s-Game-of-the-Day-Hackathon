@@ -27,6 +27,10 @@ export type SkillStep = {
   affliction?: number;
   /** Multiplies affliction stacks laid (Virulence). */
   stacks?: number;
+  /** Extra turns every Channel spell seals for (Herald of the Arcane). */
+  channelTurns?: number;
+  /** Added to Channel's x1.25 per-turn growth (Overwhelming Power: 0.01 per rank). */
+  channelGrowth?: number;
 };
 
 export type PlayStyle = {
@@ -101,9 +105,9 @@ export const PLAY_STYLES: readonly PlayStyle[] = [
     damageTraits: ['intelligence'],
     skills: [
       { name: 'Quiver (Magic entry)', points: 3 },
-      { name: 'Overwhelming Power (Channel growth)', points: 5, damage: 1.05 },
+      { name: 'Overwhelming Power (Channel growth)', points: 5, channelGrowth: 0.05 },
       { name: 'Arcane Focus (elements)', points: 5, damage: 1.2 },
-      { name: 'Herald of the Arcane (Channel +1)', points: 1, damage: 1.25 },
+      { name: 'Herald of the Arcane (Channel +1)', points: 1, channelTurns: 1 },
       AFFLICTION_ENTRY,
       MALEDICTION,
       VIRULENCE,

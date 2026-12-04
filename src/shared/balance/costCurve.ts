@@ -507,15 +507,16 @@ const cardDamageOf = (card: CardDef): number =>
  * cards get none. The Wait discount (prepaidWaitKeptPerTurn) still prices the
  * delay; this prices the payoff, which is what makes long Channels so strong.
  */
-export const channelPercentOfCard = (card: CardDef): number =>
-  card.keywords.includes('channel') ? channelPercentForTurns(card.waitTurns ?? 0) : 0;
+export const channelPercentOfCard = (card: CardDef, extraGrowth = 0): number =>
+  card.keywords.includes('channel') ? channelPercentForTurns(card.waitTurns ?? 0, extraGrowth) : 0;
 
 /** Prices every effect, element and keyword on a card. */
-export const cardValueParts = (config: CostCurveConfig, printed: CardDef, owner?: Combatant): ValuePart[] => {
+export const cardValueParts = (config: CostCurveConfig, printed: CardDef, owner?: Combatant, channelGrowth = 0): ValuePart[] => {
   // A channeled spell is priced as it fires: Damage grows by the Channel
   // percent (combat multiplies the final hit), and Healing, Guard and
   // elemental stacks grow with it (channelBoostedCard, as in combat).
-  const channelPercent = channelPercentOfCard(printed);
+  // `channelGrowth` is Overwhelming Power's added per-turn growth.
+  const channelPercent = channelPercentOfCard(printed, channelGrowth);
   const channelDamage = 1 + channelPercent / 100;
   const card = channelBoostedCard(printed, channelPercent);
   const shuffledStrike = card.effects.find(effect => effect.kind === 'damage' && effect.allRandomly);

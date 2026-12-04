@@ -72,6 +72,10 @@ type SkillBonus = {
   damage: number;
   affliction: number;
   stacks: number;
+  /** Herald of the Arcane: extra sealed turns on Channel spells. */
+  channelTurns: number;
+  /** Overwhelming Power: added per-turn Channel growth. */
+  channelGrowth: number;
   bought: string[];
 };
 
@@ -116,7 +120,7 @@ const ORDER_PROBE_POINTS = [16, 32, 48];
 // --- SKILLS ---
 /** Buys the style's skill steps in order with `points`. */
 export const skillBonusAt = (skills: readonly SkillStep[], points: number): SkillBonus => {
-  const bonus: SkillBonus = { damage: 1, affliction: 1, stacks: 1, bought: [] };
+  const bonus: SkillBonus = { damage: 1, affliction: 1, stacks: 1, channelTurns: 0, channelGrowth: 0, bought: [] };
   let left = points;
   for (const step of skills) {
     if (step.points > left) break;
@@ -124,6 +128,8 @@ export const skillBonusAt = (skills: readonly SkillStep[], points: number): Skil
     bonus.damage *= step.damage ?? 1;
     bonus.affliction *= step.affliction ?? 1;
     bonus.stacks *= step.stacks ?? 1;
+    bonus.channelTurns += step.channelTurns ?? 0;
+    bonus.channelGrowth += step.channelGrowth ?? 0;
     bonus.bought.push(step.name);
   }
   return bonus;
@@ -171,7 +177,9 @@ const buffedCard = (card: CardDef, stats: Stats, skills: SkillBonus): CardDef =>
     }
     return effect;
   });
-  return { ...card, effects };
+  // HERALD OF THE ARCANE: a Channel spell seals one turn longer, as in playCard.
+  const isChannel = card.keywords.includes('channel');
+  return { ...card, effects, ...(isChannel && skills.channelTurns > 0 && { waitTurns: (card.waitTurns ?? 0) + skills.channelTurns }) };
 };
 
 /**
@@ -201,7 +209,7 @@ type CardYield = { damage: number; penaltyStopped: number };
 /** Damage one play deals (hits, afflictions, Piercing) and damage its curse penalties stop. */
 const cardYield = (config: CostCurveConfig, card: CardDef, stats: Stats, skills: SkillBonus): CardYield => {
   const crit = landedShare(config, card, stats) * rangeRowFactor(config, card);
-  return cardValueParts(config, buffedCard(card, stats, skills)).reduce(
+  return cardValueParts(config, buffedCard(card, stats, skills), undefined, skills.channelGrowth).reduce(
     (sum, part) => {
       if (part.label === 'damage')
         return {
@@ -225,16 +233,22 @@ const cardYield = (config: CostCurveConfig, card: CardDef, stats: Stats, skills:
 };
 
 // --- DEFENCE ---
+/** A Channel spell as it fires, with Herald's extra turn and Overwhelming Power's growth. */
+const releasedCard = (card: CardDef, skills: SkillBonus): CardDef => {
+  const turns = card.keywords.includes('channel') ? (card.waitTurns ?? 0) + skills.channelTurns : 0;
+  return channelBoostedCard(card, channelPercentOfCard({ ...card, waitTurns: turns }, skills.channelGrowth));
+};
+
 /** Guard one play of a card gives (grown by its Channel, as it fires), with Vigor's percent and Endurance's flat bonus (see guardAmount). */
-const cardGuard = (card: CardDef, stats: Stats): number =>
-  channelBoostedCard(card, channelPercentOfCard(card)).effects.reduce((sum, effect) => {
+const cardGuard = (card: CardDef, stats: Stats, skills: SkillBonus): number =>
+  releasedCard(card, skills).effects.reduce((sum, effect) => {
     if (effect.kind !== 'guard') return sum;
     return sum + Math.floor((effect.amount * (100 + stats.shieldPercent)) / 100) + stats.shieldFlat;
   }, 0);
 
 /** HP one play of a card heals (grown by its Channel), with Endurance's healing percent (see healingAmount). */
-const cardHeal = (card: CardDef, stats: Stats): number =>
-  channelBoostedCard(card, channelPercentOfCard(card)).effects.reduce((sum, effect) => {
+const cardHeal = (card: CardDef, stats: Stats, skills: SkillBonus): number =>
+  releasedCard(card, skills).effects.reduce((sum, effect) => {
     if (effect.kind !== 'heal') return sum;
     return sum + Math.floor((healEffectBase(effect, stats.maxHp) * (100 + stats.healingPercent)) / 100);
   }, 0);
@@ -366,7 +380,7 @@ const pricedDeck = (config: CostCurveConfig, style: PlayStyle, mode: DeckMode, s
     return {
       cost: card.cost,
       damage,
-      stopped: cardGuard(card, stats) + cardHeal(card, stats) + penaltyStopped,
+      stopped: cardGuard(card, stats, skills) + cardHeal(card, stats, skills) + penaltyStopped,
       distance: hasDistance(card),
       copies,
     };

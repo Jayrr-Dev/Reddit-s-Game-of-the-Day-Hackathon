@@ -68,3 +68,11 @@ void test('Range damage follows the target row: Frontline shots deal less', () =
   const atMidline = powerWithTraits(rowsOnly(0, 1), archer, {}).damagePerTurn;
   assert.ok(atFront < atMidline * 0.8, `${atFront} vs ${atMidline}`);
 });
+
+void test('Mage skills buy Channel turns and growth, not a flat damage multiplier', () => {
+  const mage = PLAY_STYLES.find((style) => style.id === 'mage')!;
+  const all = skillBonusAt(mage.skills, 100);
+  assert.equal(all.channelTurns, 1); // Herald of the Arcane
+  assert.equal(all.channelGrowth, 0.05); // Overwhelming Power, 5 ranks
+  assert.ok(all.bought.some((name) => name.startsWith('Herald of the Arcane')));
+});
