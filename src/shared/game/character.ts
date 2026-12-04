@@ -77,6 +77,7 @@ export type CharacterState = {
   twoPointVigor?: true;
   legacyTraitLayout?: true;
   legacyRetainNodes?: true;
+  legacyEnduranceDraw?: true;
   /** Highest Vigor already credited to current HP, including refunded ranks. */
   highestVigor?: number;
   ringProgress: RingProgress;
@@ -500,6 +501,7 @@ export const restoreCharacter = (value: unknown, training = false): CharacterSta
     traits: restoredTraits, inventory, ringProgress,
     ...((value as Partial<CharacterState>).twoPointVigor === true && { twoPointVigor: true }),
     ...(!training && (value as Partial<CharacterState>).legacyRetainNodes === true && { legacyRetainNodes: true }),
+    ...(!training && (value as Partial<CharacterState>).legacyEnduranceDraw === true && { legacyEnduranceDraw: true }),
     ...(Object.keys(traitNodes).length && { traitNodes }),
     ...(savedTraitNodes && { savedTraitNodes }),
     ...(typeof highestVigorHp === 'number' && Number.isInteger(highestVigorHp) && highestVigorHp >= PLAYER_MAX_HP && highestVigorHp <= PLAYER_HP_CAP && { highestVigorHp }),
@@ -589,7 +591,7 @@ const baseStats = {
   maxHp: PLAYER_MAX_HP, shieldPercent: 0, meleePercent: 0, meleeFlat: 0, bluntPercent: 0, bluntFlat: 0, sharpPercent: 0, sharpFlat: 0, rangePercent: 0,
   rangeFlat: 0, arrowFlat: 0, arrowPercent: 0, boltFlat: 0, boltPercent: 0, accuracyPercent: 0, magicPercent: 0, magicFlat: 0, elementalPercent: 0, afflictionFlat: 0,
   afflictionDamagePercent: 0, statusDamagePercent: 0, statusFlat: 0, curseDamagePercent: 0, curseFlat: 0, cursePotencyPercent: 0, shieldFlat: 0, healingPercent: 0, startingEnergy: 3, retainEnergy: RESERVE_ENERGY_SLOTS,
-  cardsPerTurn: CARDS_PER_TURN, maxEnergy: 5,
+  cardsPerTurn: CARDS_PER_TURN, handSize: 0, maxEnergy: 5,
 };
 type StatKey = keyof typeof baseStats;
 type NodeGain = Partial<Record<StatKey, number>>;
@@ -675,9 +677,10 @@ function packArm(units: RewardUnit[], weights: readonly number[]): RewardUnit[][
 
 const rewardCurveCache = new Map<string, [StatKey, number[]][]>();
 /** The live curves: each arm's base totals re-spread by the arm reward pattern. */
-function rewardCurves(trait: TraitId, legacy = false, legacyRetainNodes = false): [StatKey, number[]][] {
+function rewardCurves(trait: TraitId, legacy = false, legacyRetainNodes = false, legacyEnduranceDraw = false): [StatKey, number[]][] {
   const swapsRetain = trait === 'endurance' && !legacy && !legacyRetainNodes;
-  const cacheKey = trait + ':' + legacy + ':' + swapsRetain;
+  const swapStat = legacyEnduranceDraw ? 'cardsPerTurn' : 'handSize';
+  const cacheKey = trait + ':' + legacy + ':' + (swapsRetain ? swapStat : 'no-swap');
   const cached = rewardCurveCache.get(cacheKey);
   if (cached) return cached;
   const base = baseCurvesFor(trait, legacy);
@@ -749,9 +752,9 @@ function rewardCurves(trait: TraitId, legacy = false, legacyRetainNodes = false)
     arms.right.filter(id => reserve[id] === 1).forEach((id, i) => {
       if (i % 2 === 0) { reserve[id] = 0; drawDeltas[id] = 1; }
     });
-    deltas.set('cardsPerTurn', drawDeltas);
+    deltas.set(swapStat, drawDeltas);
   }
-  const keys: [StatKey, number[]][] = swapsRetain ? [...base, ['cardsPerTurn', drawDeltas]] : base;
+  const keys: [StatKey, number[]][] = swapsRetain ? [...base, [swapStat, drawDeltas]] : base;
   const curves = keys.map(([key, curve]): [StatKey, number[]] => {
     const live = [curve[0]!];
     for (let id = 1; id <= TRAIT_CAP; id++) live.push(live[id - 1]! + deltas.get(key)![id]!);
@@ -777,13 +780,13 @@ function expandedVigorCurves(legacy: boolean): [StatKey, number[]][] {
 export const playerHpCap = (legacyVigor?: boolean) => legacyVigor ? LEGACY_PLAYER_HP_CAP : PLAYER_HP_CAP;
 
 /** What one board node grants under the arm reward pattern. */
-export function traitNodeGains(trait: TraitId, node: number, legacyVigor = false, legacy = false, legacyRetainNodes = false): NodeGain {
-  return nodeGainsFrom(trait === 'vigor' && !legacyVigor ? expandedVigorCurves(legacy) : rewardCurves(trait, legacy, legacyRetainNodes), node);
+export function traitNodeGains(trait: TraitId, node: number, legacyVigor = false, legacy = false, legacyRetainNodes = false, legacyEnduranceDraw = false): NodeGain {
+  return nodeGainsFrom(trait === 'vigor' && !legacyVigor ? expandedVigorCurves(legacy) : rewardCurves(trait, legacy, legacyRetainNodes, legacyEnduranceDraw), node);
 }
 
-export function enduranceDrawBonus(rank = 0, nodes?: readonly number[], legacy = false, legacyRetainNodes = false): number {
+export function enduranceHandReward(rank = 0, nodes?: readonly number[], legacy = false, legacyRetainNodes = false, legacyEnduranceDraw = false): number {
   if ((!nodes?.length && !rank) || legacy || legacyRetainNodes) return 0;
-  const curve = rewardCurves('endurance').find(([key]) => key === 'cardsPerTurn')![1];
+  const curve = rewardCurves('endurance', false, false, legacyEnduranceDraw).find(([key]) => key === (legacyEnduranceDraw ? 'cardsPerTurn' : 'handSize'))![1];
   return nodes ? nodes.reduce((total, id) => total + curve[id]! - curve[id - 1]!, 0) : curve[rank]!;
 }
 
@@ -860,11 +863,11 @@ function isBorrowedStat(key: string, bonuses: BorrowedStats): key is keyof Borro
 /** Effective Scorn ranks only. Purchased trait nodes/points are never changed. */
 export const effectiveRunScornRank = (rank: number, bonus: number): number => Math.min(TRAIT_CAP, rank + Math.max(0, bonus));
 
-export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equipment, nodes?: TraitNodes, legacyVigor = false, legacy = false, legacyEnergyAccuracy = false, runScornRanks = 0, legacyBaseDraw = false, legacyRetainNodes = false) {
+export function characterBonuses(traits: Partial<Traits> = {}, equipment?: Equipment, nodes?: TraitNodes, legacyVigor = false, legacy = false, legacyEnergyAccuracy = false, runScornRanks = 0, legacyBaseDraw = false, legacyRetainNodes = false, legacyEnduranceDraw = false) {
   const stats = { ...baseStats, cardsPerTurn: legacyBaseDraw ? LEGACY_CARDS_PER_TURN : baseStats.cardsPerTurn, maxEnergy: legacyEnergyAccuracy ? 10 : baseStats.maxEnergy };
   for (const trait of TRAITS) {
     const selected = nodes?.[trait];
-    for (const [key, curve] of trait === 'vigor' && !legacyVigor ? expandedVigorCurves(legacy) : rewardCurves(trait, legacy, legacyRetainNodes)) {
+    for (const [key, curve] of trait === 'vigor' && !legacyVigor ? expandedVigorCurves(legacy) : rewardCurves(trait, legacy, legacyRetainNodes, legacyEnduranceDraw)) {
       const rank = traits[trait] ?? 0;
       const granted = selected
         ? selected.reduce((total, id) => total + curve[id]! - curve[id - 1]!, 0)
@@ -913,7 +916,7 @@ export const traitHealth = (
 export const syncCharacterCombat = (
   combat: CombatState, character: CharacterState, creditedVigor = combat.player.traits?.vigor ?? 0, baseHp?: number, creditedHpBonus?: number, borrowedHp = 0, runMaxHpPercent = 0
 ): CombatState => {
-  const { maxEnergy, retainEnergy } = withBorrowedStats(characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, combat.player.legacyEnergyAccuracy, combat.player.storyCurioScornRanks, combat.player.legacyBaseDraw, combat.player.legacyRetainNodes), combat.player.borrowedStats);
+  const { maxEnergy, retainEnergy } = withBorrowedStats(characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, combat.player.legacyEnergyAccuracy, combat.player.storyCurioScornRanks, combat.player.legacyBaseDraw, combat.player.legacyRetainNodes, combat.player.legacyEnduranceDraw), combat.player.borrowedStats);
   const player = { ...combat.player, highestEquipmentHpBonus: character.highestEquipmentHpBonus ?? 0, traits: character.traits, equipment: character.equipment };
   if (character.traitNodes) player.traitNodes = character.traitNodes;
   else delete player.traitNodes;

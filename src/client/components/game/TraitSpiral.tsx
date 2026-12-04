@@ -18,12 +18,12 @@ type Props = {
   onSaveTraits?: (() => void) | undefined;
 };
 const INKS: Record<Stat['key'], string> = {
-  healingPercent: 'heal', cardsPerTurn: 'draw', maxHp: 'hp', shieldPercent: 'guard', shieldFlat: 'guard', meleePercent: 'melee', meleeFlat: 'melee', bluntPercent: 'melee', bluntFlat: 'melee', sharpPercent: 'melee', sharpFlat: 'melee',
+  healingPercent: 'heal', cardsPerTurn: 'draw', handSize: 'draw', maxHp: 'hp', shieldPercent: 'guard', shieldFlat: 'guard', meleePercent: 'melee', meleeFlat: 'melee', bluntPercent: 'melee', bluntFlat: 'melee', sharpPercent: 'melee', sharpFlat: 'melee',
   rangePercent: 'range', rangeFlat: 'range', arrowFlat: 'range', arrowPercent: 'range', boltFlat: 'range', boltPercent: 'range', accuracyPercent: 'range', magicPercent: 'magic', magicFlat: 'magic', elementalPercent: 'magic',
   afflictionDamagePercent: 'status', afflictionFlat: 'status', statusFlat: 'status', statusDamagePercent: 'status', curseFlat: 'magic', curseDamagePercent: 'magic', cursePotencyPercent: 'magic', startingEnergy: 'energy', retainEnergy: 'energy', maxEnergy: 'energy',
 };
 const ICONS: Record<Stat['key'], GlyphName | 'spark'> = {
-  healingPercent: 'heartbeat', cardsPerTurn: 'cards', maxHp: 'heart', shieldPercent: 'aegis', shieldFlat: 'shield', meleePercent: 'battleAxe', meleeFlat: 'sword', bluntPercent: 'battleAxe', bluntFlat: 'battleAxe', sharpPercent: 'sword', sharpFlat: 'sword',
+  healingPercent: 'heartbeat', cardsPerTurn: 'cards', handSize: 'cards', maxHp: 'heart', shieldPercent: 'aegis', shieldFlat: 'shield', meleePercent: 'battleAxe', meleeFlat: 'sword', bluntPercent: 'battleAxe', bluntFlat: 'battleAxe', sharpPercent: 'sword', sharpFlat: 'sword',
   rangePercent: 'bow', rangeFlat: 'arrowhead', arrowFlat: 'arrowhead', arrowPercent: 'bow', boltFlat: 'targeting', boltPercent: 'targeting', accuracyPercent: 'targeting', magicPercent: 'swirl', magicFlat: 'spark', elementalPercent: 'bolt',
   afflictionDamagePercent: 'skull', afflictionFlat: 'drop', statusFlat: 'drop', statusDamagePercent: 'skull', curseFlat: 'swirl', curseDamagePercent: 'skull', cursePotencyPercent: 'swirl', startingEnergy: 'bolt', retainEnergy: 'hourglass', maxEnergy: 'flask',
 };
@@ -161,7 +161,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
   const detailsId = useId();
   const { nodes, curves } = useMemo(() => {
     const rewards = Array.from({ length: TRAIT_CAP }, (_, i) => {
-      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy, character.legacyRetainNodes);
+      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy, character.legacyRetainNodes, character.legacyEnduranceDraw);
       return { id: i + 1, changes: stats.flatMap(stat => {
         const delta = gains[stat.key] ?? 0;
         return delta > 0 ? [{ ...stat, delta }] : [];
@@ -184,7 +184,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       return { ...node, hitSize: Math.min(32, nearest * 1.15) / 3.6 + 'cqw' };
     });
     return { nodes: nodes.map(node => ({ ...node, diameter: diameters[node.id - 1]! * scale / 3.6 + 'cqw' })), curves };
-  }, [trait, stats, character.legacyVigor, character.legacyRetainNodes, legacy]);
+  }, [trait, stats, character.legacyVigor, character.legacyRetainNodes, character.legacyEnduranceDraw, legacy]);
   const nodeNames = useMemo(() => nameTraitNodes(nodes), [nodes]);
   const activeIndex = preview;
   const active = activeIndex === null ? undefined : nodes[activeIndex];

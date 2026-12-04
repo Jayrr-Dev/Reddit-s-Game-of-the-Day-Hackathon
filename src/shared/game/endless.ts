@@ -14,12 +14,12 @@ import { combatantBonuses } from './combatant.ts';
 import { drawCards } from './combat.ts';
 import { cardOfferBonus } from './rewards.ts';
 
-export const ENDLESS_BATTLE_VERSION = 15;
-export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | typeof ENDLESS_BATTLE_VERSION;
+export const ENDLESS_BATTLE_VERSION = 16;
+export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | typeof ENDLESS_BATTLE_VERSION;
 
 /** Accept every saved Endless version without upgrading an active run. */
 export function isEndlessBattleVersion(value: unknown): value is EndlessBattleVersion {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === ENDLESS_BATTLE_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === ENDLESS_BATTLE_VERSION;
 }
 export type EndlessProfile = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined;
   shopRings: ShopRingId[]; rings: RingProgress; edits: RunAction[] };
@@ -65,7 +65,7 @@ function endlessBuild(day: string, battleVersion?: EndlessBattleVersion, profile
   const starter = createRun(day + ':endless', profile?.rings, 0, profile?.wins ?? 0, profile?.shopRings ?? [],
     undefined, 1, undefined, false, undefined, profile?.xpStartWins, originalVigorHp, profile?.bonusXp);
   const { legacyRetainNodes: _legacyRetainNodes, ...updated } = starter.character;
-  const ready = (battleVersion ?? 0) >= 10 ? { ...starter, character: updated } : starter;
+  const ready = (battleVersion ?? 0) >= 10 ? { ...starter, character: { ...updated, ...((battleVersion ?? 0) < 16 && { legacyEnduranceDraw: true as const }) } } : starter;
   return profile?.edits.reduce(runReducer, ready) ?? ready;
 }
 
