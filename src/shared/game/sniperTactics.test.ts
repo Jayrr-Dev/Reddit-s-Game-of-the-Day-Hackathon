@@ -24,7 +24,7 @@ void test('all designated marksmen become Snipers without creating a new encount
   }
 });
 
-void test('regional Snipers begin on the Backline, can actually fire, and correctly describe Longshot', () => {
+void test('regional Snipers begin on the Backline, can actually fire, and correctly describe Longrange', () => {
   for (const [id, region] of snipers) {
     const state = start(id, region);
     const unit = state.heroes[0]!;
@@ -36,7 +36,7 @@ void test('regional Snipers begin on the Backline, can actually fire, and correc
     const shots = move.effects.filter(effect => effect.kind === 'attack' && effect.type === 'range');
     assert.ok(shots.length >= 1, id);
     assert.ok(shots.every(effect => effect.kind === 'attack' && effect.maxRange === 3 && effect.longshot), id);
-    assert.ok(describeHeroIntent(unit, state.heroes, 0, state.player).intents.some(part => part.label.includes('Longshot')), id);
+    assert.ok(describeHeroIntent(unit, state.heroes, 0, state.player).intents.some(part => part.label.includes('Longrange')), id);
     assert.ok(endTurn(state).player.hp < state.player.hp, id);
   }
 });
@@ -51,7 +51,7 @@ void test('isolated Training uses the same Sniper shots, preferred line, and pas
     assert.ok(stats.some(stat => stat.label === 'Archetype' && stat.value === 'Sniper'), id);
     assert.ok(stats.some(stat => stat.label === 'Preferred line' && stat.value === 'Backline'), id);
     assert.ok(stats.some(stat => stat.label === 'Trait' && /longrange/i.test(stat.value)), id);
-    assert.ok(describeHeroMoveList(id).flatMap(m => m.intents).some(part => part.label.includes('Longshot')), id);
+    assert.ok(describeHeroMoveList(id).flatMap(m => m.intents).some(part => part.label.includes('Longrange')), id);
   }
 });
 

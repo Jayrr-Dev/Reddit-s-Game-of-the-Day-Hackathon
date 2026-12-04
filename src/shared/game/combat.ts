@@ -761,7 +761,8 @@ export const heroAttackOf = (
   );
   const factor = effect.type !== 'range' ? 1 : legacyRangeRules
     ? rowDepth(unit.row) > 0 ? LONG_RANGE_DAMAGE_FACTOR : 1
-    : rangeRowDamageFactor(unit.row, !!effect.longshot || hasLongRangePassive(unit));
+    : heroLongRangeFromBackline(unit, effect) ? 1 + LONGRANGE_DAMAGE_BONUS
+      : rangeRowDamageFactor(unit.row, !!effect.longshot || hasLongRangePassive(unit));
   const { original, amount } = heroOutput(unit, factor === 1 ? perHit : longRangeHit(perHit, factor));
   return { type: effect.type, perHit: amount, original };
 };
@@ -3905,9 +3906,20 @@ const afflictVillain = (
   };
 };
 
-/** True for a hero whose shots ignore Out of Range (Longrange). */
+/** True for a hero whose shots have Longrange. */
 export const hasLongRangePassive = (unit: Pick<HeroUnit, 'heroId' | 'regionalMoveRegion' | 'trainingSniper'>): boolean =>
   passivesOf(unit).includes('longRange');
+
+/**
+ * LONGRANGE (ENEMY): the player's keyword mirrored. Your villain never stands in
+ * a Backline, so an enemy's Longrange shot gets its bonus when fired from the Backline.
+ */
+const heroLongRangeFromBackline = (actor: HeroUnit, effect: Extract<HeroEffect, { kind: 'attack' }>): boolean =>
+  effect.type === 'range' && (!!effect.longshot || hasLongRangePassive(actor)) && actor.row === OUT_OF_RANGE_ROW;
+
+/** Enemy Longrange's Accuracy bonus (see heroLongRangeFromBackline). */
+const heroLongRangeAccuracy = (actor: HeroUnit, effect: Extract<HeroEffect, { kind: 'attack' }>): number =>
+  heroLongRangeFromBackline(actor, effect) ? CARD_ACCURACY_BONUS : 0;
 
 /** The chance one enemy attack hit lands, before Guard. */
 export const heroAttackHitChance = (
@@ -3916,7 +3928,7 @@ export const heroAttackHitChance = (
   target: Combatant
 ): number => {
   const rangeChance = legacyDistanceChance(effect.type, actor.row, !!effect.longshot || hasLongRangePassive(actor), target.legacyRangeRules);
-  const dodge = effect.isHoming ? 0 : dodgeChanceAgainst(target, accuracyBonusOf(actor, effect.type));
+  const dodge = effect.isHoming ? 0 : dodgeChanceAgainst(target, accuracyBonusOf(actor, effect.type) + heroLongRangeAccuracy(actor, effect));
   return rangeChance * curseMultiplier(actor, 'blind') * (1 - dodge);
 };
 
@@ -3939,7 +3951,7 @@ const heroShoots = (
   const dealHit = (player: Combatant, amount: number): Combatant =>
     isBurn ? hurtByBurn(player, amount, actor) : takeHit(player, amount, type, false,
       !player.legacyCombatSkills && (effect.weapon === 'blunt' || effect.weapon === 'gun') ? effect.weapon : undefined, actor);
-  const bonusAccuracy = accuracyBonusOf(actor, type);
+  const bonusAccuracy = accuracyBonusOf(actor, type) + (gateHit === undefined ? heroLongRangeAccuracy(actor, effect) : 0);
   const counterAttacker = (ready: CombatState, source: Combatant, returned: ReturnType<typeof retaliationOnHit>): CombatState => {
     if (!(returned.damage > 0 || returned.burn > 0 || returned.bleed > 0)) return ready;
     return updateHeroes(ready, [actor.uid], unit => {

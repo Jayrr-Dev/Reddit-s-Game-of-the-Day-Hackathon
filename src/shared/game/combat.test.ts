@@ -4159,6 +4159,16 @@ void test('enemy hit chance previews dodge, but Homing skips dodge', () => {
   assert.equal(heroAttackHitChance({ ...actor, row: 'back' }, attack, fight.player), 1);
 });
 
+void test('enemy Longrange from the Backline adds 50% Accuracy against dodge', () => {
+  const fight = fightWith(['backhand']);
+  const actor = fight.heroes[0];
+  assert.ok(actor);
+  const attack = { kind: 'attack', type: 'range', amount: 3, hits: 1, longshot: true } as const;
+  const reflex = addStatus(fight.player, 'reflex', 1);
+  assert.equal(heroAttackHitChance({ ...actor, row: 'horizon' }, attack, reflex), 1);
+  assert.equal(heroAttackHitChance({ ...actor, row: 'back' }, attack, reflex), .75);
+});
+
 void test('bonus Accuracy directly subtracts dodge without a global 95 percent cap', () => {
   const target = addStatus(createCombatant(100, 100), 'reflex', 1);
   assert.equal(dodgeChanceAgainst(target, .10), .15);

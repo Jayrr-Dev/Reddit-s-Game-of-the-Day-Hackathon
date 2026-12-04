@@ -181,7 +181,7 @@ void test("Heaven's Rapture warns, hits eighteen times as one move at low HP, an
   const horizon = { ...charged.heroes[0]!, row: 'horizon' as const };
   const horizonState = { ...charged, heroes: [horizon] };
   const intent = describeHeroIntent(horizon, [horizon]);
-  assert.ok(intent.intents.some(part => part.kind === 'burn' && part.label.includes('Longshot')));
+  assert.ok(intent.intents.some(part => part.kind === 'burn' && part.label.includes('Longrange')));
   assert.equal(endTurn(horizonState).player.burnDamageTaken, 288);
   assert.equal(result.heroes[0]?.statuses.aloft, 0);
   assert.equal(result.heroes[0]?.statuses.protection, 0);

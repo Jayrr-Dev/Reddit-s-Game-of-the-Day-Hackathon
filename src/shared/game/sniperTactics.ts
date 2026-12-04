@@ -4,7 +4,7 @@ import type { HeroDef, HeroMove, HeroUnit } from './types.ts';
 export const usesSniperTactics = (unit: Pick<HeroUnit, 'regionalMoveRegion' | 'trainingSniper'>, hero: HeroDef): boolean =>
   hero.archetype === 'sniper' && (unit.regionalMoveRegion !== undefined || unit.trainingSniper === true);
 
-/** Every Sniper shot reaches Backline and ignores Out of Range, not other dodge effects. */
+/** Every Sniper shot reaches Backline and has Longrange (stronger from the Backline), not other dodge effects. */
 export const withSniperShots = (moves: readonly HeroMove[]): readonly HeroMove[] => moves.map(move => ({
   ...move, effects: move.effects.map(effect => effect.kind === 'attack' && effect.type === 'range'
     ? { ...effect, maxRange: 3 as const, longshot: true } : effect),

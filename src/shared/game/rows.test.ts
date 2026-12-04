@@ -1121,13 +1121,13 @@ void test('player Range shots deal 50%, 100%, 100% by row; Magic stays normal', 
   }
 });
 
-void test('enemy Range damage and intent agree, and Longshot bypasses only Backline', () => {
+void test('enemy Range damage and intent agree, and Longrange from the Backline hits 25% harder', () => {
   const effect = { kind: 'attack', type: 'range', amount: 20, hits: 1 } as const;
   for (const [row, damage] of [['front', 10], ['back', 20], ['horizon', 15]] as const) {
     const base = fightAt([['archer', row, 1]]);
     const archer = unitAt(base, 0);
     assert.equal(heroAttackOf(archer, effect).perHit, damage);
-    assert.equal(heroAttackOf(archer, { ...effect, longshot: true }).perHit, row === 'front' ? 10 : 20);
+    assert.equal(heroAttackOf(archer, { ...effect, longshot: true }).perHit, row === 'front' ? 10 : row === 'back' ? 20 : 25);
     const [intent] = describeHeroIntent(archer, [archer], 0, base.player).intents;
     const hit = row === 'front' ? 1 : 2;
     assert.equal(intent?.text, hit + '×3');
