@@ -1,5 +1,6 @@
 import { useAcquisitionCue } from '../../hooks/useAcquisitionCue';
 import { acquisitionCueOf, type AcquisitionCue } from '../../lib/acquisition';
+import { isLegendaryGain } from '../../lib/acquisitionRarity';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
@@ -104,7 +105,7 @@ function update(session: Session, event: Event): Session {
   const run = reduceEndless(session.run, event.action);
   if (run === session.run) return session;
   return { ...session, run, actions: [...session.actions, event.action],
-    acquisitionCue: acquisitionCueOf(session.run, run, event.action) ?? session.acquisitionCue,
+    acquisitionCue: acquisitionCueOf(session.run, run, event.action, isLegendaryGain) ?? session.acquisitionCue,
     best: Math.max(session.best, endlessClearedWaves(run)) };
 }
 

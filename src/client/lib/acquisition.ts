@@ -1,6 +1,4 @@
 import type { RunAction, RunState } from '../../shared/game/run';
-import { getCard, type CardId } from '../../shared/game/cards';
-import { equipmentItem } from '../../shared/game/equipmentCatalog';
 
 const grew = (before: readonly unknown[] | undefined, after: readonly unknown[] | undefined) =>
   (after?.length ?? 0) > (before?.length ?? 0);
@@ -26,13 +24,12 @@ function gainedCopy<T>(before: readonly T[], after: readonly T[]) {
   return newCopies(before, after).length > 0;
 }
 
-/** Whether this action handed over a Legendary card or piece of equipment. */
-function gainedLegendary(before: RunState, after: RunState) {
-  const cards = newCopies(ownedCards(before), ownedCards(after));
-  const gear = newCopies(before.character.inventory.map(item => item.id), after.character.inventory.map(item => item.id));
-  return cards.some(id => getCard(id as CardId).rarity === 'legendary')
-    || gear.some(id => equipmentItem(id)?.rarity === 'Legendary');
-}
+/** The card and equipment ids this action newly handed over. */
+export type GainedIds = { cards: readonly string[]; gear: readonly string[] };
+const gainedIds = (before: RunState, after: RunState): GainedIds => ({
+  cards: newCopies(ownedCards(before), ownedCards(after)),
+  gear: newCopies(before.character.inventory.map(item => item.id), after.character.inventory.map(item => item.id)),
+});
 
 /** What a gain sounds like: cards are stashed into the deck, everything else is a prize. */
 export type AcquisitionKind = 'card' | 'collectible';
@@ -44,9 +41,11 @@ export function gainedRunCollectible(before: RunState, after: RunState, action: 
 }
 
 /** A fresh cue for this action's gain, or nothing when nothing was gained. */
-export function acquisitionCueOf(before: RunState, after: RunState, action: RunAction): AcquisitionCue | undefined {
+// The rarity check is passed in so this module stays free of the card and gear catalogs.
+export function acquisitionCueOf(before: RunState, after: RunState, action: RunAction,
+  isLegendaryGain: (gained: GainedIds) => boolean = () => false): AcquisitionCue | undefined {
   const kind = runAcquisition(before, after, action);
-  return kind && { kind, ...(gainedLegendary(before, after) && { legendary: true }) };
+  return kind && { kind, ...(isLegendaryGain(gainedIds(before, after)) && { legendary: true }) };
 }
 
 /** Classify the gain; non-card collectibles win when both happen at once. */

@@ -45,6 +45,7 @@ void test('a new card cues the stash sound, a World Item cues the prize sound', 
 void test('a Legendary card marks its cue for the Legendary fanfare', () => {
   const run = createRun('2026-12-03');
   const action = { type: 'pickCard', offerIndex: 0 } as const;
-  assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, 'penumbra'] }, action), { kind: 'card', legendary: true });
-  assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, run.deck[0]!] }, action), { kind: 'card' });
+  const isLegendary = ({ cards }: { cards: readonly string[] }) => cards.includes('penumbra');
+  assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, 'penumbra'] }, action, isLegendary), { kind: 'card', legendary: true });
+  assert.deepEqual(acquisitionCueOf(run, { ...run, deck: [...run.deck, run.deck[0]!] }, action, isLegendary), { kind: 'card' });
 });

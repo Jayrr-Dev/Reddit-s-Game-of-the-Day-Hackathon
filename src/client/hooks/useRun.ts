@@ -1,4 +1,5 @@
 import { acquisitionCueOf, type AcquisitionCue } from '../lib/acquisition';
+import { isLegendaryGain } from '../lib/acquisitionRarity';
 import { useAcquisitionCue } from './useAcquisitionCue';
 import { CLASS_SPOILS_CONQUEST_VERSION, COLOSSUS_CURIO_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION } from '../../shared/game/conquestAreas';
 import { useCallback, useEffect, useReducer } from 'react';
@@ -43,7 +44,7 @@ const loggedRunReducer = (state: AudibleRun, event: RunEvent): AudibleRun => {
   return run === state.run
     ? state
     : { ...state, run, actions: [...state.actions, event.action],
-      acquisitionCue: acquisitionCueOf(state.run, run, event.action) ?? state.acquisitionCue };
+      acquisitionCue: acquisitionCueOf(state.run, run, event.action, isLegendaryGain) ?? state.acquisitionCue };
 };
 
 export const useRun = (dailyKey: string, accountId?: string, localMaps = false) => {
