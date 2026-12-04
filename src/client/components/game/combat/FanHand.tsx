@@ -19,10 +19,9 @@ import {
 import { useDrawOrder } from '../../../hooks/useDrawOrder';
 import { prefersReducedMotion } from '../../../lib/motion';
 import { hasPlacementRoom, minimumPlacementCount, placeEffectOf } from '../../../../shared/game/fieldObjects';
-import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, handCardCost, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost, channelPercentOf } from '../../../../shared/game/combat';
+import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, handCardCost, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost, channelPercentOf, liveCardX } from '../../../../shared/game/combat';
 import { cardImbuesAt } from '../../../../shared/game/imbue';
 import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovements } from '../../../../shared/game/movement';
-import { flamelanceBurnTotal } from '../../../../shared/game/combatant';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
 import { repeatsRemaining } from '../../../../shared/game/combat';
@@ -325,7 +324,7 @@ export const FanHand = memo(function FanHand({
               killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
               attacker={equipmentHandOwner(combat, index, positionForCard(combat, cardId, index).player)}
               target={soleTargetFor(combat, cardId, index)}
-              boardBurn={cardId === 'wraithFlamelance' ? flamelanceBurnTotal(combat.heroes) : undefined}
+              liveX={liveCardX(cardId, combat)}
               size="fan"
               isSelected={index === heldIndex}
               imbues={cardImbuesAt(combat, index)}

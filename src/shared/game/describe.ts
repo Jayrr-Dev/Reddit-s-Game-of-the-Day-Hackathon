@@ -1265,7 +1265,7 @@ export const describeCardRules = (
   attacker?: Combatant,
   target?: HeroUnit,
   imbues: readonly Imbue[] = [],
-  boardBurn?: number,
+  liveX?: number,
 ): string[] => {
   const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy);
   // Imbued damage reads inside the card's own Damage number (8 -> 13).
@@ -1347,9 +1347,10 @@ export const describeCardRules = (
     if (cardId === 'keenEdge' && effect.kind === 'imbue' && effect.gift.kind === 'effect' && effect.gift.effect.kind === 'damage')
       return ['Keen +' + effect.gift.effect.amount + ' Damage'];
     if (effect.kind === 'imbue' && effect.gift.kind === 'damageTrade') return describeImbueGift(effect.gift, cardDef).split('\n');
-    if (effect.kind === 'energy' && effect.perActiveChannel) return line.split('\n');
+    // LIVE X: in a fight, Dark Surge shows the Energy your active Channels pay right now.
+    if (effect.kind === 'energy' && effect.perActiveChannel) return [liveX === undefined ? 'Energy X' : 'Energy ' + liveX * effect.amount, '↳ by Active Channels'];
     if (effect.kind === 'burn' && effect.recastBurn)
-      return ['Consume All Burn', `Burn ${boardBurn === undefined ? 'X' : elementalStacks(boardBurn, 'burn', attacker)}`, '& Total Burn'];
+      return ['Consume All Burn', `Burn ${liveX === undefined ? 'X' : elementalStacks(liveX, 'burn', attacker)}`, '& Total Burn'];
     if (effect.kind === 'reap' && cardId === 'reap')
       return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Hex`];
     if (effect.kind === 'reap' && effect.consumeBleed && cardId === 'crimsonSever')
@@ -1406,7 +1407,7 @@ export const describeCard = (
   usesSpent = 0,
   imbues: readonly Imbue[] = [],
   repeatRemaining?: number,
-  boardBurn?: number,
+  liveX?: number,
 ): string[] => {
   const cardDef = cardForCombat(cardId, attacker?.legacyEnergyAccuracy);
   const placement = placeEffectOf(cardDef);
@@ -1449,7 +1450,7 @@ export const describeCard = (
     if (eventSummonArt(placement.object)) return [`${PLACE_INFO.label} ${placement.count}, ${TRIGGER_INFO.label} ${item.triggerHits}`, support.join(' · '), ...wait, ...uses];
     return [`${PLACE_INFO.label} ${placement.count}`, ...hpLine, `${TRIGGER_INFO.label} ${summonStartingTrigger(placement.object, attacker)}`, ...support, ...wait, ...uses];
   }
-  const lines = describeCardRules(cardId, attacker, target, imbues, boardBurn);
+  const lines = describeCardRules(cardId, attacker, target, imbues, liveX);
   const aim = imbues.find(({ gift }) => gift.kind === 'keyword' && (gift.keyword === 'randomAim' || gift.keyword === 'allEnemyAim'));
   if (aim) lines.push(imbueTag(aim.gift));
   if (cardDef.repeatAfterPlay) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { finishPlayerTurn, playCard, startCombat, startPlayerTurn } from './combat.ts';
+import { finishPlayerTurn, liveCardX, playCard, startCombat, startPlayerTurn } from './combat.ts';
+import { describeCard } from './describe.ts';
 import type { CardId } from './cards.ts';
 import type { CombatState } from './types.ts';
 
@@ -35,3 +36,10 @@ void test('Unweave refunds 3 Energy only when it is played at 0 Energy', () => {
   assert.equal(playCard(spare, 0, spare.heroes[0]!.uid).energy, 2);
 });
 
+
+void test('Dark Surge prints its live Energy in a fight, X outside one', () => {
+  const pending = (id: string) => ({ id, cardId: 'arcaneCascade', resolvesOnTurn: 9, castTurn: 1, imbues: [], plan: {} }) as never;
+  const state = { ...fight(['darkSurge'], 1), pendingWaitPlays: [pending('1:a'), pending('1:b')] };
+  assert.equal(describeCard('darkSurge')[0], 'Energy X');
+  assert.equal(describeCard('darkSurge', state.player, undefined, 0, [], undefined, liveCardX('darkSurge', state))[0], 'Energy 2');
+});

@@ -125,7 +125,7 @@ export type CardViewProps = {
   /** Uses already spent on an Exhaust card ("Uses 2/3" after one of three). */
   usesSpent?: number;
   repeatRemaining?: number | undefined;
-  boardBurn?: number | undefined;
+  liveX?: number | undefined;
   /** Glows teal while an Imbue card could imbue it. */
   isImbueTarget?: boolean;
   /** Pulses while the imbue arrow points at it. */
@@ -685,7 +685,7 @@ export const CardView = ({
   imbues = [],
   usesSpent = 0,
   repeatRemaining,
-  boardBurn,
+  liveX,
   isImbueTarget = false,
   isImbueAimed = false,
   isFaded = false,
@@ -719,7 +719,7 @@ export const CardView = ({
   };
   const compactModifiers = cardDef.effects.some(effect => effect.kind === 'strained' && !!effect.turns);
   const protection = cardDef.effects.find(effect => effect.kind === 'protect');
-  const rules = cardRuleRows(cardTargetRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, boardBurn), cardDef), groupRulesOf(cardDef));
+  const rules = cardRuleRows(cardTargetRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, liveX), cardDef), groupRulesOf(cardDef));
   const printedLines = printedRulesFor(cardRuleRows(cardTargetRows(describeCard(cardId, baseline), cardDef), groupRulesOf(cardDef)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
   const damagePenalties = describeCardDamagePenalties(cardId, attacker, target, imbues);

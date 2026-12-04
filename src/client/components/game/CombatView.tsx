@@ -23,7 +23,7 @@ import { AtlasArtifacts } from './AtlasArtifacts';
 import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game/combat';
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
-import { combatantBonuses, didTakeCriticalHit, flamelanceBurnTotal, isCloaked } from '../../../shared/game/combatant';
+import { combatantBonuses, didTakeCriticalHit, isCloaked } from '../../../shared/game/combatant';
 import { getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
@@ -35,7 +35,7 @@ import { isAreaFireSpell } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
-import { channelPercentOf, sealedTurnsOf, endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
+import { channelPercentOf, liveCardX, sealedTurnsOf, endTurn, handCapacity, movementFailsOn, pendingPlayerBurnDamage, forecastEnemyDamage, plannedSummonSkills, SELF_TARGET_UID, hasStaggeredSpellHits, skipWait, waitLandingTargets, waitSkipCost, playCard } from '../../../shared/game/combat';
 import { cardHasKeyword, cardImbuesAt, imbueEffectOf } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { RunAction, RunStats } from '../../../shared/game/run';
@@ -1189,7 +1189,7 @@ export const CombatView = ({
             paidCost={draggedCardId ? handCardCost(combat, drag.handIndex) : undefined}
             killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
             attacker={equipmentHandOwner(combat, drag.handIndex, dragPreview?.player ?? combat.player)}
-            boardBurn={draggedCardId === 'wraithFlamelance' ? flamelanceBurnTotal(combat.heroes) : undefined}
+            liveX={draggedCardId ? liveCardX(draggedCardId, combat) : undefined}
             target={combat.heroes.find((unit) => unit.uid === controls.hoverUid) ??
               dragPreview?.fallbackTarget}
             box={drag.card}

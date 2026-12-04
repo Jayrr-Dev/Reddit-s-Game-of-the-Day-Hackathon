@@ -3274,6 +3274,11 @@ export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
   };
 };
 
+/** The live X a card prints in a fight: Flamelance's board Burn, Dark Surge's active Channels. */
+export const liveCardX = (cardId: CardId, state: CombatState): number | undefined =>
+  cardId === 'wraithFlamelance' ? flamelanceBurnTotal(state.heroes)
+    : cardId === 'darkSurge' ? activeChannelCount(state) : undefined;
+
 /** ACTIVE CHANNELS: your sealed Channel spells still charging (plain Waits don't count). */
 export const activeChannelCount = (state: CombatState): number =>
   (state.pendingWaitPlays ?? []).filter(spell => cardHasKeyword(spell.cardId, spell.imbues, 'channel')).length;
