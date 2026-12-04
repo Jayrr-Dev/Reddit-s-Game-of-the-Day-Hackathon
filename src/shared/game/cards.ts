@@ -501,15 +501,8 @@ export const CARDS = {
     [buff('might', 2)],
     REMOVES
   ),
-  // MAGIC SET IDENTITY: big Hold spells fed by Energy refunds (Mana Well, Unweave).
-  darkSurge: card(
-    'Dark Surge',
-    'buff',
-    1,
-    'common',
-    [{ kind: 'manaWell', amount: 2 }],
-    REMOVES
-  ),
+  // MAGIC SET IDENTITY: Channel spells fuel more spells (Dark Surge pays per active Channel).
+  darkSurge: card('Dark Surge', 'magic', 1, 'common', [{ kind: 'energy', amount: 1, perActiveChannel: true }]),
   deadeye: card('Deadeye', 'buff', 1, 'common', [buff('hone', 3)], REMOVES),
   adrenaline: card('Adrenaline', 'movement', 0, 'common', [
     { kind: 'rush', amount: 2 }, draw(1),

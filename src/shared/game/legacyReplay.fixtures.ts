@@ -295,7 +295,7 @@ export const legacyReplayFixtures = [
         {"type":"endTurn"},
       ],
     },
-    // Re-captured 2026-12-04 after the starter card reworks (Arcane Bolt Channel 2, Repelling Curse, Bash Rampage).
-    expected: {"stop":2,"wave":4,"level":49,"turn":12,"hp":414,"guard":0,"energy":4,"hand":["darkCloak","darkCloak","arcaneBolt","arcaneBolt","arcaneBolt"],"drawPile":["darkCloak","backhand","reapingCuts","darkCloak","arcaneBolt"],"rng":3505298084,"heroes":[]},
+    // Re-captured 2026-12-04 after Dark Surge became a Magic card (Energy per active Channel).
+    expected: {"stop":2,"wave":4,"level":49,"turn":15,"hp":414,"guard":0,"energy":4,"hand":["darkCloak","arcaneBolt","arcaneBolt","backhand","arcaneBolt"],"drawPile":["darkCloak","darkCloak","arcaneBolt","darkCloak"],"rng":4009251360,"heroes":[]},
   },
 ] satisfies { day: string; record: { profile: RunProfile; actions: RunAction[]; initialRings: { bossWins: number; rareSlots: number[] }; [field: string]: unknown }; expected: unknown }[];

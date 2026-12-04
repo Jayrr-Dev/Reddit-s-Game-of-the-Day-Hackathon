@@ -1912,7 +1912,8 @@ const applyCardEffect = (
       // MANA REFUND: a whenEmpty refill only pays out once every Energy is spent.
       if (effect.whenEmpty && state.energy > 0) return state;
       const extra = state.equipmentResolvingManual && equipmentReady(state, 'energy') ? equipmentValue(state.player.equipment, 'energy') : 0;
-      return gainEnergy(extra ? spendEquipmentRule(state, 'energy') : state, effect.amount + extra, combatantBonuses(state.player).maxEnergy);
+      const amount = effect.perActiveChannel ? effect.amount * activeChannelCount(state) : effect.amount;
+      return gainEnergy(extra ? spendEquipmentRule(state, 'energy') : state, amount + extra, combatantBonuses(state.player).maxEnergy);
     }
     case 'manaWell':
       return { ...state, player: addStatus(state.player, 'manaWell', effect.amount) };
@@ -3271,6 +3272,10 @@ export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
     ...(onHit && { elementOnHitAmount: channelStacks(onHit.amount, percent) }),
   };
 };
+
+/** ACTIVE CHANNELS: your sealed Channel spells still charging (plain Waits don't count). */
+export const activeChannelCount = (state: CombatState): number =>
+  (state.pendingWaitPlays ?? []).filter(spell => cardHasKeyword(spell.cardId, spell.imbues, 'channel')).length;
 
 export function channelPercentOf(spell: PendingWaitPlay, turn: number): number {
   if (!getCard(spell.cardId).keywords.includes('channel')) return 0;

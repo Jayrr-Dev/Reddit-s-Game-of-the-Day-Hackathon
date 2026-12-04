@@ -256,7 +256,8 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   otherSet: [21, 3, 3], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
-  magicSet: [6, 1, 12],
+  // Dark Surge (Energy per active Channel) scores weak here: the meter can't count Channels.
+  magicSet: [6, 2, 11],
   frostSet: [17, 2, 2], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
 };
 

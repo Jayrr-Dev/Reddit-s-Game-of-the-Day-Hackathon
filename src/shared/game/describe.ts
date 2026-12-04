@@ -576,6 +576,7 @@ export const describeCardEffect = (
         ? `Strained${effect.amount === 1 ? '' : ' ' + effect.amount}: ${effect.turns} ${effect.turns === 1 ? 'Turn' : 'Turns'}`
         : `Strained ${effect.amount}`;
     case 'energy':
+      if (effect.perActiveChannel) return 'Energy X\n↳ by Active Channels';
       return effect.whenEmpty ? `At 0 Energy: Energy ${effect.amount}` : `Energy ${effect.amount}`;
     case 'manaWell':
       return `Mana Well ${effect.amount}`;
@@ -1346,6 +1347,7 @@ export const describeCardRules = (
     if (cardId === 'keenEdge' && effect.kind === 'imbue' && effect.gift.kind === 'effect' && effect.gift.effect.kind === 'damage')
       return ['Keen +' + effect.gift.effect.amount + ' Damage'];
     if (effect.kind === 'imbue' && effect.gift.kind === 'damageTrade') return describeImbueGift(effect.gift, cardDef).split('\n');
+    if (effect.kind === 'energy' && effect.perActiveChannel) return line.split('\n');
     if (effect.kind === 'burn' && effect.recastBurn)
       return ['Consume All Burn', `Burn ${boardBurn === undefined ? 'X' : elementalStacks(boardBurn, 'burn', attacker)}`, '& Total Burn'];
     if (effect.kind === 'reap' && cardId === 'reap')

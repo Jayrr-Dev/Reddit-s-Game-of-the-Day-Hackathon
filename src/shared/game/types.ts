@@ -363,7 +363,8 @@ export type BaseCardEffect =
   | { kind: 'buff'; buff: BuffId; amount: number; duration?: Duration; inflictsBleed?: true; retaliateWith?: RetaliateAffliction; untilNextTurn?: true }
   | import('./fieldObjects.ts').PlaceEffect
   | { kind: 'draw'; amount: number }
-  | { kind: 'energy'; amount: number; whenEmpty?: true }
+  /** perActiveChannel: `amount` for each of your Channel spells still charging (Dark Surge). */
+  | { kind: 'energy'; amount: number; whenEmpty?: true; perActiveChannel?: true }
   | { kind: 'manaWell'; amount: number }
   | { kind: 'strained'; amount: number; turns?: number }
   | { kind: 'fatigue'; amount: number; thisTurn?: true }

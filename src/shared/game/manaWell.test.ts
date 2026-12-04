@@ -16,8 +16,16 @@ const nextTurn = (state: CombatState) => startPlayerTurn(finishPlayerTurn(state)
 // --- ENERGY REFUNDS ---
 void test('Mana Well pays its Energy next turn only when this turn ends at 0 Energy', () => {
   const baseline = nextTurn(fight([], 0)).energy;
-  assert.equal(nextTurn(playCard(fight(['darkSurge'], 1), 0, -1)).energy, baseline + 2);
-  assert.equal(nextTurn(playCard(fight(['darkSurge'], 2), 0, -1)).energy, nextTurn(fight([], 1)).energy);
+  const welled = (state: CombatState) => ({ ...state, player: { ...state.player, statuses: { ...state.player.statuses, manaWell: 2 } } });
+  assert.equal(nextTurn(welled(fight([], 0))).energy, baseline + 2);
+  assert.equal(nextTurn(welled(fight([], 1))).energy, nextTurn(fight([], 1)).energy);
+});
+
+void test('Dark Surge gains 1 Energy per active Channel, ignoring plain Waits', () => {
+  const pending = (id: string, cardId: CardId) => ({ id, cardId, resolvesOnTurn: 9, castTurn: 1, imbues: [], plan: {} }) as never;
+  const state = { ...fight(['darkSurge'], 1), pendingWaitPlays: [pending('1:a', 'arcaneCascade'), pending('1:b', 'arcaneCascade'), pending('1:c', 'backhand')] };
+  assert.equal(playCard(state, 0, -1).energy, 2);
+  assert.equal(playCard(fight(['darkSurge'], 1), 0, -1).energy, 0);
 });
 
 void test('Unweave refunds 3 Energy only when it is played at 0 Energy', () => {
