@@ -200,6 +200,8 @@ export type CombatViewProps = {
 /** Playback rate of the seal's cast sound. */
 /** How long a self Channel's circle stays open after the spell lands. */
 const SELF_SEAL_LINGER_MS = 900;
+/** How far above the HP bar Soultraak's circle opens, clear of the Energy orbs. */
+const SOUL_BEAM_LIFT_PX = 70;
 const SEAL_CAST_RATE = 1.06;
 /** How much deeper the countdown replay gets per turn charged, and where it stops. */
 const COUNTDOWN_PITCH_DROP = .12;
@@ -740,8 +742,11 @@ export const CombatView = ({
       const uid = cast.targets.at(-1);
       const unit = uid === undefined ? undefined : viewRef.current?.querySelector(`[${HERO_UID_ATTR}="${uid}"]`);
       const box = (unit?.querySelector(`[${HERO_ANCHOR_ATTR}]`) ?? unit)?.getBoundingClientRect();
+      // The circle opens at the centre of your side, just above your HP bar.
+      const bar = viewRef.current?.querySelector('.table-player-health-frame')?.getBoundingClientRect();
+      const from = bar?.width ? { x: bar.left + bar.width / 2, y: bar.top - SOUL_BEAM_LIFT_PX } : origin;
       if (box?.width) setSoulBeam({
-        id: cast.spell.id + ':' + performance.now(), from: origin,
+        id: cast.spell.id + ':' + performance.now(), from,
         to: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, ...waitMotion('soulLance'),
       });
       return;
