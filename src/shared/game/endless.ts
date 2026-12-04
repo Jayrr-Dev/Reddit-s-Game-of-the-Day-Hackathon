@@ -14,12 +14,12 @@ import { combatantBonuses } from './combatant.ts';
 import { drawCards } from './combat.ts';
 import { cardOfferBonus } from './rewards.ts';
 
-export const ENDLESS_BATTLE_VERSION = 13;
-export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | typeof ENDLESS_BATTLE_VERSION;
+export const ENDLESS_BATTLE_VERSION = 14;
+export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | typeof ENDLESS_BATTLE_VERSION;
 
 /** Accept every saved Endless version without upgrading an active run. */
 export function isEndlessBattleVersion(value: unknown): value is EndlessBattleVersion {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === ENDLESS_BATTLE_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === ENDLESS_BATTLE_VERSION;
 }
 export type EndlessProfile = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined;
   shopRings: ShopRingId[]; rings: RingProgress; edits: RunAction[] };
@@ -79,7 +79,7 @@ export function createEndless(day: string, deck?: readonly CardId[], battleVersi
   const built = endlessBuild(day, battleVersion, profile);
   // Restoring a saved build is not an in-battle respec: fill its final HP before applying starting powers.
   const fresh: RunState = battleVersion !== undefined && battleVersion >= 3
-    ? { ...built, hp: built.maxHp, ...(battleVersion >= 4 && { currentEndlessEnergyAccuracy: true }), ...(battleVersion >= 5 && { currentMountedTactics: true }), ...(battleVersion >= 6 && { currentEndlessStoryPolish: true }), ...(battleVersion >= 7 && { currentEndlessRangeDamage: true }), ...(battleVersion >= 8 && { currentEndlessBoltReload: true }), ...(battleVersion >= 9 && { currentEndlessSixCardDraw: true }), ...(battleVersion >= 11 && { currentEndlessAttackBleed: true }), ...(battleVersion >= 12 && { currentEndlessFrostVulnerability: true }), ...(battleVersion >= 13 && { currentEndlessFrostSummons: true }) } : built;
+    ? { ...built, hp: built.maxHp, ...(battleVersion >= 4 && { currentEndlessEnergyAccuracy: true }), ...(battleVersion >= 5 && { currentMountedTactics: true }), ...(battleVersion >= 6 && { currentEndlessStoryPolish: true }), ...(battleVersion >= 7 && { currentEndlessRangeDamage: true }), ...(battleVersion >= 8 && { currentEndlessBoltReload: true }), ...(battleVersion >= 9 && { currentEndlessSixCardDraw: true }), ...(battleVersion >= 11 && { currentEndlessAttackBleed: true }), ...(battleVersion >= 12 && { currentEndlessFrostVulnerability: true }), ...(battleVersion >= 13 && { currentEndlessFrostSummons: true }), ...(battleVersion >= 14 && { currentEndlessMagicIceSummons: true }) } : built;
   const run = deck ? { ...fresh, deck: [...deck], ...(starterClass && { rewardStarter: starterClass }) } : fresh;
   return battleVersion !== undefined ? startOnslaught(run)
     : runReducer(run, { type: 'chooseStop', option: 0 });

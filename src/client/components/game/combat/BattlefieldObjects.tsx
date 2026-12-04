@@ -14,7 +14,7 @@ import { HERO_ROW_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { Combatant, HeroRow } from '../../../../shared/game/types';
 import { useEffect, useId, useRef, useState } from 'react';
 import { elementalStacks } from '../../../../shared/game/combatant';
-import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldFrostOnHit, fieldSlotOf, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
+import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldFrostOnHit, frostSummonUsesMagic, fieldSlotOf, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
 import iceBeaconImage from '../../../assets/table/ice-beacon.svg';
 import iceWardImage from '../../../assets/table/ice-ward.svg';
 import iceWallImage from '../../../assets/table/ice-wall.svg';
@@ -388,7 +388,7 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
     : object.kind === 'shadeclutch' ? 'An ally with **18 HP**. Grants **Guard 8** when summoned. Strikes the nearest grounded enemy for **' + damage + ' Damage** and applies **Disrupt 1** on its first attack.'
     : object.kind === 'sedgeSaint' ? 'An ally with **18 HP**. Moves toward grounded enemies and strikes the nearest one. Its first hit applies **Poison 5**.'
     : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage**' + summonExtra + '.\n' + countdown
-    : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' +
+    : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + (frostSummonUsesMagic(object.kind, player) ? ' Magic damage** to ' : ' Ice damage** to ') +
       (object.kind === 'iceBenny' || object.kind === 'rimeFamiliar' ? 'the nearest adjacent enemy' : 'adjacent enemies') +
       (frost > 0 ? ' and applies **Frost ' + frost + '** on hit.' : '.') + '\n' + countdown
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown

@@ -355,7 +355,7 @@ void test('Ice Golem slams nearby enemies on each end turn before losing Trigger
   }));
   const start: CombatState = { ...initial, heroes, hand: ['iceGolem'] };
   assert.equal(getCard('iceGolem').element, 'ice');
-  assert.deepEqual(describeCard('iceGolem'), ['Place 1', 'Trigger 3', 'Ice Slam 5', 'Frost 6', 'Wait 2']);
+  assert.deepEqual(describeCard('iceGolem'), ['Place 1', 'Trigger 3', 'Magic Damage 5', 'Frost 6', 'Wait 2']);
   const sealed = playCard(start, 0, 1);
   const placed = skipWait(sealed, sealed.pendingWaitPlays![0]!.id);
   const golem = placed.fieldObjects?.[0];
@@ -553,7 +553,7 @@ void test('Ice Benny costs one energy and hits only the nearest adjacent enemy b
     { ...initial.heroes[1]!, row: 'back', col: -.5 },
   ] };
   assert.equal(getCard('iceBenny').rarity, 'uncommon');
-  assert.deepEqual(describeCard('iceBenny'), ['Place 1', 'Trigger 3', 'Ice Slam 3', 'Frost 4']);
+  assert.deepEqual(describeCard('iceBenny'), ['Place 1', 'Trigger 3', 'Magic Damage 3', 'Frost 4']);
   const placed = playCard(start, 0, 1);
   assert.equal(placed.energy, start.energy - 1);
   assert.equal(placed.fieldObjects?.[0]?.kind, 'iceBenny');
@@ -609,17 +609,17 @@ void test('one Ice Wall action fills every open front slot without replacing blo
   }
 });
 
-void test('ice summons ignore Magic Damage and the hand previews the same numbers', () => {
+void test('ice summons use player Magic Damage and the hand previews the same numbers', () => {
   const fight = barrelFight();
   const player = { ...fight.player, borrowedStats: { magicPercent: 50 }, fieldWrath: 3 };
   const base = { ...fight, player, heroes: [fight.heroes[1]!] };
-  for (const [kind, expected] of [['iceBenny', 6], ['iceGolem', 8], ['cryobomb', 18], ['explodingBarrel', 78]] as const) {
+  for (const [kind, expected] of [['iceBenny', 7], ['iceGolem', 10], ['cryobomb', 18], ['explodingBarrel', 78]] as const) {
     const start = { ...base, fieldObjects: [{ uid: 20, kind, slot: 1, hitsRemaining: 1 }] };
     const result = kind === 'iceBenny' || kind === 'iceGolem' ? attackWithFieldGolems(start) : tickFieldTriggers(start);
     assert.equal(fieldObjectDamage(kind, player), expected, kind);
     assert.equal(result.heroes[0]?.hp, 80 - expected, kind);
   }
-  assert.ok(describeCard('iceBenny', player).includes('Ice Slam 6'));
+  assert.ok(describeCard('iceBenny', player).includes('Magic Damage 7'));
   assert.match(describeCard('cryobomb', player).join(' '), /Frost 15.*Damage 18/);
 });
 

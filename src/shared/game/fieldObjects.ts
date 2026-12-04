@@ -469,8 +469,14 @@ const OLD_ICE_SUMMON_ATTACK = {
   rimeFamiliar: { damage: 4, frost: 2 }, iceBenny: { damage: 6, frost: 0 }, iceGolem: { damage: 15, frost: 0 },
 } as const;
 
+export const isFrostSummon = (kind: FieldObject['kind']): kind is keyof typeof OLD_ICE_SUMMON_ATTACK =>
+  kind === 'iceBenny' || kind === 'iceGolem' || kind === 'rimeFamiliar';
+
+export const frostSummonUsesMagic = (kind: FieldObject['kind'], player?: Combatant) =>
+  isFrostSummon(kind) && !player?.legacyFrostSummons && !player?.legacyIceSummonScaling;
+
 const oldIceSummonAttack = (kind: FieldObject['kind'], player?: Combatant) =>
-  player?.legacyFrostSummons && (kind === 'iceBenny' || kind === 'iceGolem' || kind === 'rimeFamiliar') ? OLD_ICE_SUMMON_ATTACK[kind] : undefined;
+  player?.legacyFrostSummons && isFrostSummon(kind) ? OLD_ICE_SUMMON_ATTACK[kind] : undefined;
 
 export function fieldFrostOnHit(kind: FieldObject['kind'], player?: Combatant): number {
   const definition = FIELD_OBJECTS[kind];
@@ -483,7 +489,9 @@ export function fieldObjectDamage(kind: FieldObject['kind'], player?: Combatant)
   const definition = FIELD_OBJECTS[kind];
   const base = oldIceSummonAttack(kind, player)?.damage ?? ('turnAttack' in definition ? definition.turnAttack.amount : definition.onDeath?.amount ?? 0);
   const bomb = placedBombOf(kind);
-  const element = kind === 'cinderHound' || kind === 'lanternWhelp' ? 'fire' : kind === 'cryobomb' || kind === 'iceGolem' || kind === 'iceBenny' || kind === 'rimeFamiliar' ? 'ice' : bomb && 'element' in bomb ? bomb.element : undefined;
+  const element = kind === 'cinderHound' || kind === 'lanternWhelp' ? 'fire'
+    : kind === 'cryobomb' || (isFrostSummon(kind) && !frostSummonUsesMagic(kind, player)) ? 'ice'
+    : bomb && 'element' in bomb ? bomb.element : undefined;
   if (base <= 0 || !player) return base;
   const damage = buffedAttackDamage(base, player, 'magic', false, 1, undefined, element);
   return isIceGolem(kind) ? Math.floor(scaleStoryCurioAmount(damage,

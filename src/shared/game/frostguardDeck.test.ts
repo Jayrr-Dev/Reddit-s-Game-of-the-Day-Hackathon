@@ -65,3 +65,16 @@ void test('Frost summons trade direct damage for setup and preserve older stats'
     assert.deepEqual([fieldObjectDamage(kind, legacy), fieldFrostOnHit(kind, legacy)], old);
   }
 });
+
+void test('Frost summon damage scales with the caster, but Magic Damage does not multiply Frost stacks', () => {
+  const player = { ...fight('rimeFamiliar').player, borrowedStats: { magicPercent: 100 } };
+  const previous = { ...player, legacyIceSummonScaling: true as const };
+  for (const [kind, current, frost, old] of [
+    ['rimeFamiliar', 4, 5, 2], ['iceBenny', 6, 4, 3], ['iceGolem', 10, 6, 5],
+  ] as const) {
+    assert.equal(fieldObjectDamage(kind, player), current);
+    assert.equal(fieldFrostOnHit(kind, player), frost);
+    assert.equal(fieldObjectDamage(kind, previous), old);
+    assert.ok(describeCard(kind, player).includes('Magic Damage ' + current));
+  }
+});

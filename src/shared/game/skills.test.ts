@@ -396,7 +396,7 @@ void test('Arcane Focus boosts elemental damage and stacks but never Magic accur
   for (const status of ['hex', 'poison', 'bleed'] as const) assert.equal(afflictionAmount(10, player, status), 10);
   assert.equal(afflictionDamage(20, player), 20, 'the stack tick is not boosted again');
   assert.equal(fieldObjectDamage('cryobomb', player), 18);
-  assert.equal(fieldObjectDamage('iceGolem', player), 6);
+  assert.equal(fieldObjectDamage('iceGolem', player), 5);
   assert.equal(fieldObjectDamage('explodingBarrel', player), 50);
   assert.deepEqual(trapPayload('emberTrap', player), { damage: 6, burn: 4, fx: 'fire' });
   const combat = startCombat({ hp: 66, maxHp: 66, deck: ['arcaneBolt'], heroIds: ['squire'], seed: 3, might: 1 });
