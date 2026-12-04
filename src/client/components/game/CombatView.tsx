@@ -1040,6 +1040,7 @@ export const CombatView = ({
           <AtlasArtifacts artifacts={artifacts} standalone={standaloneArtifacts} legendaryDrawTrade={combat.legendaryGiftDrawPenalty === 1} />
           <ScrambleNotice combat={combat} />
           <BattlefieldView
+            pillarDrop={lastCard?.lightPillar && { mode: lastCard.lightPillar, heat: lastCard.channelHeat }}
             arrivalDelays={arrivalDelays}
             formationPending={formationPending}
             waveArrivalKey={reinforcementWave && !formationHasBoss ? formationKey : undefined}

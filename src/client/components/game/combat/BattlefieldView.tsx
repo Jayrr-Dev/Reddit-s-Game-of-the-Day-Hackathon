@@ -28,7 +28,7 @@ import { Backdrop } from './Backdrop';
 import type { BossArena } from '../../../content/bossArenas';
 import type { AimState, PickMarker } from '../../../hooks/useCombatControls';
 import type { useBossEntrance } from '../../../hooks/useBossEntrance';
-import { useFallenHeroes } from '../../../hooks/useFallenHeroes';
+import { useFallenHeroes, type PillarDrop } from '../../../hooks/useFallenHeroes';
 import { HERO_LAYOUT_ATTR, usePlateSpacing } from '../../../hooks/usePlateSpacing';
 
 import { DENSE_FIRE_TARGETS } from '../../../lib/effectScale';
@@ -41,6 +41,8 @@ import { FrostShatters } from './FrostShatters';
 
 // --- TYPES ---
 export type BattlefieldViewProps = {
+  /** The light pillar the current spell drops: its kills fall as their lasers land. */
+  pillarDrop?: PillarDrop | undefined;
   bossEntrance: ReturnType<typeof useBossEntrance>;
   denseFirePlayback: boolean;
   arrivalDelays: ReadonlyMap<number, number>;
@@ -167,6 +169,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   lastHitIds,
   burnHitIds,
   onTapHero,
+  pillarDrop,
   fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
@@ -201,7 +204,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   const nameUid = activeHover === null ? selectedName : hoveredName;
   usePlateSpacing(fieldRef, heroes, !!bossEntrance.entering, denseFirePlayback || isDragging);
   useBarrelRelief(fieldRef, heroes, fieldObjects);
-  const fallen = useFallenHeroes(heroes, fieldExplosions);
+  const fallen = useFallenHeroes(heroes, fieldExplosions, pillarDrop);
   const activeUids = new Set(heroes.map(unit => unit.uid));
   const ghosts = fallen.ghosts.filter(ghost => !ghost.taxiarchStar && !activeUids.has(ghost.uid));
   const hitPause = fallen.hitPause.filter(ghost => !activeUids.has(ghost.uid));
