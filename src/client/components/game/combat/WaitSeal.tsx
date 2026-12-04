@@ -10,10 +10,10 @@ const WAIT_CIRCLE_SEED = 5;
 const LASTING_SEAL_SPEED = 10;
 
 // --- CHANNEL HEAT ---
-// A Channel circle starts white and simple, then deepens through darker blues
-// to midnight blue as its damage bonus grows: more rings and a faster spin each step.
-const CHANNEL_HEAT_COLORS = ['#ffffff', '#8cc2ff', '#3f6fe6', '#1b1f8a'] as const;
-const CHANNEL_HEAT_COMPLEXITY = ['small', 'large', 'large', 'complex'] as const;
+// A Channel circle starts light blue and simple, then darkens one step per
+// channeled turn to the darkest blue at +100%: more rings and a faster spin each step.
+const CHANNEL_HEAT_COLORS = ['#a9d4ff', '#6ea9ff', '#3c6ee8', '#2236b4', '#0c1160'] as const;
+const CHANNEL_HEAT_COMPLEXITY = ['small', 'large', 'large', 'complex', 'complex'] as const;
 const CHANNEL_SPIN_PER_TURN = .9;
 /** Turns of bonus earned so far (each turn channeled adds one step). */
 const channelHeatOf = (bonusPercent: number) => Math.max(0, Math.round(bonusPercent / CHANNEL_DAMAGE_PERCENT_PER_TURN));
