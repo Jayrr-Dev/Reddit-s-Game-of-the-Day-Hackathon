@@ -141,6 +141,10 @@ import { StatusRow } from './StatusRow';
 import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSettings';
 
 // --- TYPES ---
+// BOLT SHOOTERS: ballistas and crossbows fire bolts, which share Sam's bolt release
+// (the ballista pitched down for its heavier string).
+const BOLT_SHOOTERS: ReadonlySet<string> = new Set(['ballista', 'townCrossbowman', 'dwarfCrossbow']);
+
 export type CombatViewProps = {
   artifacts?: readonly import('../../../shared/game/hellArtifacts').RunArtifactId[] | undefined;
   standaloneArtifacts?: boolean;
@@ -489,7 +493,8 @@ export const CombatView = ({
       after(HERO_SHOT_RELEASE_MS, () => {
         if (shooter?.heroId === 'dwarfCannon') playSound('cannonFire', grapeshot ? 1.12 : 1, grapeshot ? .72 : 1);
         else if (shooter?.heroId === 'dwarfMusketeer') playSound('musketFire', 1, .9);
-        else playSound(shooter?.heroId === 'archangelMikhael' ? 'tempestSpear' : shooter?.heroId === 'ballista' ? 'siegeArrow' : 'arrow', .99, .84);
+        else if (shooter && BOLT_SHOOTERS.has(shooter.heroId)) playSound('boltRelease', shooter.heroId === 'ballista' ? .86 : 1, .9);
+        else playSound(shooter?.heroId === 'archangelMikhael' ? 'tempestSpear' : 'arrow', .99, .84);
       });
     }
     // Sound the moment a visible unit vanishes, not while Cloak ticks down.
