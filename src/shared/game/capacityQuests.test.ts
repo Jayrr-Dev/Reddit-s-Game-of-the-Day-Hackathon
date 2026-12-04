@@ -192,7 +192,7 @@ void test('rest-site stash accepts 16 cards at tier III and rejects 17', () => {
 });
 
 void test('active quests show only accepted and unclaimed objectives', () => {
-  const run = { ...initial(), conquestVersion: CAPACITY_GOALS_CONQUEST_VERSION };
+  const run: RunState = { ...initial(), conquestVersion: CAPACITY_GOALS_CONQUEST_VERSION };
   assert.deepEqual(activeRunQuestlines(run), []);
   const ongoing = { ...run, capacityQuestStarted: { 'wayfarer-cache': 0 }, capacityCardsDestroyed: 7 };
   assert.deepEqual(activeRunQuestlines(ongoing), [{
