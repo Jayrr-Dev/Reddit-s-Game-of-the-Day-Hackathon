@@ -488,6 +488,7 @@ export const CombatView = ({
       const grapeshot = heroTurn.arrowStep.move?.name === DWARF_CANNON_GRAPESHOT;
       after(HERO_SHOT_RELEASE_MS, () => {
         if (shooter?.heroId === 'dwarfCannon') playSound('cannonFire', grapeshot ? 1.12 : 1, grapeshot ? .72 : 1);
+        else if (shooter?.heroId === 'dwarfMusketeer') playSound('musketFire', 1, .9);
         else playSound(shooter?.heroId === 'archangelMikhael' ? 'tempestSpear' : shooter?.heroId === 'ballista' ? 'siegeArrow' : 'arrow', .99, .84);
       });
     }
