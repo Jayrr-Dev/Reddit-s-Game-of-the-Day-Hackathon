@@ -24,7 +24,7 @@ import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { combatantBonuses, didTakeCriticalHit, flamelanceBurnTotal, isCloaked } from '../../../shared/game/combatant';
-import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playKnockbackImpact, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
+import { getVolume, impactGain, playAfflictionBurst, playCardSound, playCombatImpact, playKnockbackImpact, playSlothChargeRumble, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
@@ -388,6 +388,15 @@ export const CombatView = ({
   const baseCombat = cardHits.isPlaying ? cardHits.shown : heroTurn.shown;
   const combat = waitMeteor && waitMeteor.cast === waitFlight
     ? { ...baseCombat, heroes: waitMeteor.heroes } : baseCombat;
+  const slothCharging = !respiteActive && combat.player.hp > 0 && combat.heroes.some(unit => {
+    if (unit.heroId !== 'sloth' || unit.hp <= 0 || unit.stunTurns) return false;
+    const action = heroTurn.acting.get(unit.uid);
+    if (action?.moveName === 'Adamantium Inertia: Shatter' && !action.isCharging) return false;
+    return !!unit.inertiaReady || action?.moveName === 'Adamantium Inertia';
+  });
+  useEffect(() => {
+    if (slothCharging && !viewRef.current?.closest('[inert]')) return playSlothChargeRumble();
+  }, [slothCharging]);
   const volley = heroTurn.heavenVolley;
   const heavenVolley = volley?.sealOffset === undefined ? volley : undefined;
   const apostlesVolley = volley?.sealOffset !== undefined ? volley : undefined;
@@ -529,7 +538,8 @@ export const CombatView = ({
       if (moved.length) {
         const rate = [.88, .92, .95][moved[0]!.uid % 3] ?? .92;
         if (!heroTurn.isMikhaelDescent && moved.some(unit => unit.heroId === 'archangelMikhael')) playSound('charge', 1, .82);
-        if (moved.some(unit => unit.heroId !== 'archangelMikhael')) playSound('enemyStep', rate, .68);
+        if (moved.some(unit => unit.heroId === 'sloth')) playSound('slothFootstep', 1, .88);
+        if (moved.some(unit => unit.heroId !== 'archangelMikhael' && unit.heroId !== 'sloth')) playSound('enemyStep', rate, .68);
       }
     }
     const damaged = combat.heroes.filter(unit => {
