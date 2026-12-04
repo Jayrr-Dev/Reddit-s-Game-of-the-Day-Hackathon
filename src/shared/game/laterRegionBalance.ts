@@ -3,7 +3,7 @@ import type { HeroEffect, HeroMove } from './types.ts';
 
 export type LaterRegion = 3 | 4 | 5 | 6 | 7 | 8;
 export type LaterBalanceVersion = 68 | 69 | 70 | 71 | 72 | 73;
-export const LATEST_REGION_BALANCE_VERSION = 68;
+export const LATEST_REGION_BALANCE_VERSION = 69;
 export type EnemyBalance = {
   hp: number;
   /** Authored direct-attack factor, before this encounter's might. */
@@ -55,6 +55,40 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       choirNun: {"Rousing Ballad":[{"kind":"guard","amount":4,"who":"allies"}]},
       abbess: {"Holy Fire":[{"kind":"dispel","amount":1}]},
       cervielSword: {"Rending Oath":[{"kind":"bleed","amount":1}],"Sixfold Judgment":[{"kind":"dispel","amount":1}]},
+    },
+  },
+  4: { // Dominion Escarpment
+    version: 69,
+    support: 1.6,
+    units: {
+      dwarfShieldbearer: { hp: 180, damage: 6.08, maxDamage: 30 },
+      dwarfMiner: { hp: 232, damage: 6.28, maxDamage: 30 },
+      tunnelCutter: { hp: 311, damage: 5.06, maxDamage: 30 },
+      dwarfCrossbow: { hp: 180, damage: 4.5, maxDamage: 30 },
+      dwarfMusketeer: { hp: 249, damage: 4.05, maxDamage: 30 },
+      dwarfCannon: { hp: 397, damage: 3.24, maxDamage: 48 },
+      runesmith: { hp: 445, damage: 6.37, maxDamage: 48 },
+      runePriest: { hp: 248, damage: 6.37, maxDamage: 30 },
+      gluttony: { hp: 1171, damage: 3.55, maxDamage: 100 },
+      dwarfKing: { hp: 378, damage: 3.28, maxDamage: 80 },
+      mageBorneAstra: { hp: 680, damage: 2.65, maxDamage: 80 },
+      zadkielOfDominations: { hp: 1073, damage: 2.86, maxDamage: 100 },
+    },
+    bossMight: {
+      gluttony: 1,
+      dwarfKing: 1,
+      mageBorneAstra: 1,
+      zadkielOfDominations: 1,
+    },
+    riders: {
+      dwarfCannon: {"Grapeshot":[{"kind":"bleed","amount":2}]},
+      dwarfMusketeer: {"Reload":[{"kind":"guard","amount":4,"who":"self"}]},
+      dwarfMiner: {"Swing":[{"kind":"pin","amount":1}]},
+      dwarfShieldbearer: {"Brace":[{"kind":"guard","amount":5,"who":"allies"}]},
+      runesmith: {"Scalding Rune":[{"kind":"burn","amount":2}]},
+      runePriest: {"Chisel Stave":[{"kind":"dispel","amount":1}]},
+      dwarfKing: {"Gatebreaker":[{"kind":"knockBack","lines":1}]},
+      zadkielOfDominations: {"Final Edict":[{"kind":"weaken","amount":1}]},
     },
   },
 };

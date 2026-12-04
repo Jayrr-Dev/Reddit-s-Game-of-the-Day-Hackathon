@@ -8,7 +8,7 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | 2 | Glacier March | HP, damage and skill pass in PR #32; manual playtest pending |
 | 3 | Veiled Wilds | HP, damage and skill pass in this PR; manual playtest pending |
 | 4 | Threefold Reach | Tuned; manual playtest pending |
-| 5 | Dominion Escarpment | Not started |
+| 5 | Dominion Escarpment | Tuned; manual playtest pending |
 | 6 | Astral Highlands | Not started |
 | 7 | Dawnfire Basin | Not started |
 | 8 | Twin Eclipse Range | Not started |
@@ -61,6 +61,27 @@ Use [BALANCING.md](BALANCING.md) for the locked power curve. Change one region p
 | `abbess` | 356 | 590 / 591 |
 | `twinAxeKnight` | 386 | 591 / 591 |
 | `cervielSword` | 510 | 1182 / 1183 |
+
+## Act 5: Dominion Escarpment
+
+- [x] Matched the locked power bands with separate HP and direct-damage tuning. Armored dwarf lines, guarded reloads, rune Burn, and deliberate knockback windows.
+- [x] Story version 69 only; older saves retain their original region, roster and moves. Attack ceilings apply to a named move’s base direct damage, not buffs, statuses or scripted specials.
+- [ ] Manual playtest: Check cannon and musketeer reloads, the alternate city bosses, and Zadkiel’s guard windows.
+
+| Encounter unit | Starting HP | Estimated power / target |
+| --- | ---: | ---: |
+| `dwarfShieldbearer` | 180 | 288 / 288 |
+| `dwarfMiner` | 232 | 288 / 288 |
+| `tunnelCutter` | 311 | 288 / 288 |
+| `dwarfCrossbow` | 180 | 288 / 288 |
+| `dwarfMusketeer` | 249 | 289 / 288 |
+| `dwarfCannon` | 397 | 827 / 828 |
+| `runesmith` | 445 | 829 / 828 |
+| `runePriest` | 248 | 288 / 288 |
+| `gluttony` | 1171 | 2214 / 2214 |
+| `dwarfKing` | 378 | 1106 / 1107 |
+| `mageBorneAstra` | 680 | 1107 / 1107 |
+| `zadkielOfDominations` | 1073 | 2214 / 2214 |
 
 ## For the next region
 
