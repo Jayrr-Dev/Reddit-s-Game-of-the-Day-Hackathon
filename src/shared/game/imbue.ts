@@ -258,6 +258,7 @@ const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {
   opening: () => true,
   lasting: () => false,
   wait: () => false, // Delays and battle-wide grants are printed only.
+  channel: () => false,
   enchant: () => false,
   line: () => false, // Authored row attacks keep their own aiming rules.
   piercing: cardId => !getCard(cardId).keywords.includes('line') && hitsOneHero(cardId),

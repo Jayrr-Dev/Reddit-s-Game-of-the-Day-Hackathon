@@ -106,8 +106,6 @@ export type StatusId =
   | 'fatigueAll'
   /** Scramble N, for N of its turns: an enemy makes a random move; the villain auto-plays a random card at turn start. */
   | 'scramble'
-  /** Arcane Charge: this unit takes +20% Magic damage per stack for the rest of the fight. */
-  | 'arcane'
   /** Mana Well N: end your turn with 0 Energy and gain N extra Energy next turn. Lasts the fight. */
   | 'manaWell'
   | BuffId;
@@ -149,7 +147,7 @@ export type Combatant = {
   legacyRetainNodes?: true;
   legacyEnduranceDraw?: true;
   balancedTraitBoard?: true;
-  /** Magic hits charge enemies with Arcane Charge (Conquest v65+). */
+  /** Conquest v65+ Intelligence board (400% Magic + 110 flat). */
   arcaneCharge?: true;
   legacyPerHitBleed?: true;
   legacyFrostPenalty?: true;
@@ -405,6 +403,8 @@ export type CardKeyword =
   | 'hold'
   | 'opening'
   | 'wait'
+  /** Magic's Wait: same countdown, plus damage for each turn spent channeling. */
+  | 'channel'
   | 'lasting'
   | 'enchant'
   | 'piercing'

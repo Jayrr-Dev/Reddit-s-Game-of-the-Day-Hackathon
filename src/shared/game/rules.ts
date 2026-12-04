@@ -20,6 +20,8 @@ export const PLAYER_MAX_HP = 66;
 export const LEGACY_PLAYER_HP_CAP = 333;
 export const PLAYER_HP_CAP = 666;
 export const ENERGY_PER_TURN = 3;
+/** CHANNEL: extra damage a Magic spell gains for each turn it spent channeling. */
+export const CHANNEL_DAMAGE_PERCENT_PER_TURN = 25;
 /**
  * RESERVE ENERGY: how much unspent energy can carry over when you end
  * your turn. It sits in the reserve slots through the heroes' turn and
@@ -262,7 +264,6 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   strained: true,
   fatigueAll: true,
   scramble: true,
-  arcane: false,
   manaWell: false,
 };
 

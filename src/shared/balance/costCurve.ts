@@ -447,6 +447,7 @@ export const keywordValue = (
     case 'lasting':
       return 0; // Included in the repeated effect value.
     case 'wait':
+    case 'channel':
       return 0; // Prepaid Wait discounts the eventual payoff rather than adding Energy.
     case 'remove':
       return keywords.remove;
@@ -549,7 +550,7 @@ export const cardValueParts = (config: CostCurveConfig, card: CardDef, owner?: C
       ? sum + part.points : sum;
   }, 0);
   const elementPart = elementValuePart(config, card, owner);
-  const keywordParts = card.keywords.filter(keyword => keyword !== 'wait' && keyword !== 'lasting' && keyword !== 'enchant' &&
+  const keywordParts = card.keywords.filter(keyword => keyword !== 'wait' && keyword !== 'channel' && keyword !== 'lasting' && keyword !== 'enchant' &&
     !(keyword === 'piercing' && card.backlineOnly && card.keywords.includes('penetrate'))).map((keyword) => ({
     label: keyword === 'exhaust' ? 'remove' : keyword,
     points: keyword === 'piercing' && card.effects.some(effect => effect.kind === 'burn' && effect.recastBurn)

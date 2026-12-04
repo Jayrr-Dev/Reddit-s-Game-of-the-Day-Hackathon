@@ -1,35 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { magicTakenFactor } from './arcaneCharge.ts';
 import { finishPlayerTurn, playCard, startCombat, startPlayerTurn } from './combat.ts';
 import type { CardId } from './cards.ts';
 import type { CombatState } from './types.ts';
 
 // --- FIXTURES ---
-/** A Squire fight with the given hand; `arcane` turns on the Conquest v65 Arcane Charge rule. */
-const fight = (hand: CardId[], energy: number, arcane = true): CombatState => {
-  const state = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: ['squire'], might: 1, seed: 6, arcaneCharge: arcane });
+/** A Squire fight with the given hand and Energy. */
+const fight = (hand: CardId[], energy: number): CombatState => {
+  const state = startCombat({ hp: 100, maxHp: 100, deck: [], heroIds: ['squire'], might: 1, seed: 6 });
   return { ...state, hand, energy, heroes: state.heroes.map(unit => ({ ...unit, row: 'front' as const, hp: 500, maxHp: 500 })) };
 };
 /** Advances the player clock without enemy damage in the fixture. */
 const nextTurn = (state: CombatState) => startPlayerTurn(finishPlayerTurn(state));
-
-// --- ARCANE CHARGE ---
-void test('a landed Magic spell charges its target by cost plus Wait, and each stack adds 20% Magic damage', () => {
-  const lance = fight(['soulLance'], 10);
-  const charged = playCard(lance, 0, lance.heroes[0]!.uid);
-  assert.equal(charged.heroes[0]!.statuses.arcane, 3);
-  assert.equal(magicTakenFactor(charged.heroes[0]!, 'magic'), 1.6);
-  assert.equal(magicTakenFactor(charged.heroes[0]!, 'melee'), 1);
-  const sealed = fight(['starLance'], 10);
-  const released = nextTurn(playCard(sealed, 0, sealed.heroes[0]!.uid));
-  assert.equal(released.heroes[0]!.statuses.arcane, 5, 'Star Lance: 4 Energy + Wait 1');
-});
-
-void test('runs issued before Arcane Charge never charge enemies', () => {
-  const old = fight(['soulLance'], 10, false);
-  assert.equal(playCard(old, 0, old.heroes[0]!.uid).heroes[0]!.statuses.arcane, 0);
-});
 
 // --- ENERGY REFUNDS ---
 void test('Mana Well pays its Energy next turn only when this turn ends at 0 Energy', () => {

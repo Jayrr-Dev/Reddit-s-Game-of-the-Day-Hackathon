@@ -56,6 +56,7 @@ import {
   describeCardUse,
   ALOFT_TARGET_LABEL,
   BACKLINE_ALOFT_LABEL,
+  describeCardChannel,
   describeCardWait,
   KEYWORD_INFO,
   describeStackedCardRule,
@@ -397,6 +398,7 @@ const MarkedPart = ({
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
   const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
   const info = part === 'Wait' && waitTurns ? describeCardWait(waitTurns)
+    : part === 'Channel' && waitTurns ? describeCardChannel(waitTurns)
     : part === 'Longrange' ? { ...KEYWORD_INFO.longRange, label: 'Longrange' }
     : part === 'Bleed' && legacyPerHitBleed ? { label: 'Bleed', description: 'Each landed **Melee** or **Range** hit adds one third of Bleed as damage (round up). Deal the total after the attack, then lose **1** stack.' }
     : countedInfo ? countedInfo

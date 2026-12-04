@@ -1678,7 +1678,9 @@ void test('every card text fits on the card face', () => {
     // Momentum's follow-up and each keyword render on their own fitted rows.
     const hasFollowUp = lines.some(line => line.startsWith('Momentum: '));
     const hasTimedStrain = getCard(cardId).effects.some(effect => effect.kind === 'strained' && effect.turns);
-    assert.ok(text.length <= MAX_CARD_TEXT_CHARS + (detailedSummon ? 52 : hasConditionalMomentum || hasGuardScaling ? 20 : 0) + (getCard(cardId).backlineOnly ? 24 : hasModifier || hasFollowUp || getCard(cardId).lastingAfflictionDamagePercent ? 6 : 0) + (hasNestedRule ? 6 : 0) + (hasTimedStrain ? 21 : hasWait && lines.some(line => /^Strained /.test(line)) ? 6 : 0) + (hasProtectionDuration ? 22 : 0), `${cardId}: ${text}`);
+    assert.ok(text.length <= MAX_CARD_TEXT_CHARS + (detailedSummon ? 52 : hasConditionalMomentum || hasGuardScaling ? 20 : 0) + (getCard(cardId).backlineOnly ? 24 : hasModifier || hasFollowUp || getCard(cardId).lastingAfflictionDamagePercent ? 6 : 0) + (hasNestedRule ? 6 : 0) + (hasTimedStrain ? 21 : hasWait && lines.some(line => /^Strained /.test(line)) ? 6 : 0) + (hasProtectionDuration ? 22 : 0)
+      // "Channel" prints three letters longer than "Wait".
+      + (getCard(cardId).keywords.includes('channel') ? 3 : 0), `${cardId}: ${text}`);
   }
 });
 

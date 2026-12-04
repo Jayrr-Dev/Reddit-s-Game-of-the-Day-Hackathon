@@ -12,7 +12,7 @@ import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fiel
 // ===================================================================
 
 import { disruptBonusOf } from './skills.ts';
-import { magicTakenFactor } from './arcaneCharge.ts';
+import { taxiarchMagicFactor } from './mikhaelCampaign.ts';
 import { healingAmount } from './character.ts';
 import { combatRowOf, preferredRow, targetRuleOf, usesHybridFormation } from './battlefield.ts';
 import { bonusUsesOf, isSpellpierceOn, volleyHitsOf } from './skills.ts';
@@ -65,6 +65,7 @@ import {
   DIVINE_INTERVENTION_TURNS,
   MALAISE_TURNS,
   REFLEX_DODGE,
+  CHANNEL_DAMAGE_PERCENT_PER_TURN,
 } from './rules.ts';
 import { hasRunUses, usesOf } from './uses.ts';
 import {
@@ -374,10 +375,6 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
     description:
       'Draw this many fewer cards next turn. **This turn** reduces draws for the rest of the current turn instead.',
   },
-  arcane: {
-    label: 'Arcane Charge',
-    description: 'Takes **+20%** Magic damage per stack for the rest of the fight. A landed Magic card adds stacks equal to its Energy cost plus its **Wait**.',
-  },
   manaWell: {
     label: 'Mana Well',
     description: 'For the rest of the fight: end your turn with **0** Energy and gain this much extra Energy next turn.',
@@ -473,7 +470,7 @@ export const describeCardEffect = (
         ? damageOf(cardDamageWithGuard(base, attacker.guard, effect.guardBonus), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, cardDef.projectile)
         : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
-      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * magicTakenFactor(target, cardDef.type)) : perHit;
+      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
       const amount = isAimed ? protectedAmount(target, raw, ignoresProtection) : raw;
       return effect.allRandomly ? `Damage ${amount}` : `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
@@ -608,6 +605,7 @@ const REPAIR_INFO: StatusInfo = { label: 'Repair', description: 'Add the listed 
 const PLACE_INFO: StatusInfo = { label: 'Place', description: 'Choose an open Frontline tile for each object. Pick all the tiles to play the card.' };
 
 const WAIT_TOOLTIP_END = 'Stays in hand while counting down.\nHaste with Energy';
+const CHANNEL_TOOLTIP_END = 'Stays in hand while channeling.\nHaste with Energy; skipped turns add no damage';
 
 export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   opening: { label: 'Opening', description: 'Starts in your hand on **turn one**. Uses a normal opening draw slot.' },
@@ -622,6 +620,10 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   wait: {
     label: 'Wait',
     description: 'Activates after the listed turns.\n' + WAIT_TOOLTIP_END,
+  },
+  channel: {
+    label: 'Channel',
+    description: 'Activates after the listed turns. **+' + CHANNEL_DAMAGE_PERCENT_PER_TURN + '%** damage for each turn channeled.\n' + CHANNEL_TOOLTIP_END,
   },
   enchant: {
     label: 'Enchant',
@@ -683,6 +685,13 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
 export const describeCardWait = (turns: number): StatusInfo => ({
   ...KEYWORD_INFO.wait,
   description: 'Activates after **' + turns + '** ' + (turns === 1 ? 'turn' : 'turns') + '.\n' + WAIT_TOOLTIP_END,
+});
+
+/** Channel on a specific card: its delay and the full bonus if left to finish. */
+export const describeCardChannel = (turns: number): StatusInfo => ({
+  ...KEYWORD_INFO.channel,
+  description: 'Activates after **' + turns + '** ' + (turns === 1 ? 'turn' : 'turns') + '. **+' + CHANNEL_DAMAGE_PERCENT_PER_TURN + '%** damage per turn channeled (**+'
+    + turns * CHANNEL_DAMAGE_PERCENT_PER_TURN + '%** in full).\n' + CHANNEL_TOOLTIP_END,
 });
 
 // --- DURATIONS ---
@@ -1443,6 +1452,7 @@ export const describeCard = (
       keyword === 'exhaust' ? useCountLabel(cardId, usesSpent, attacker)
         : keyword === 'lasting' ? `Lasting ${cardDef.lastingTurns}`
         : keyword === 'wait' ? `Wait ${cardDef.waitTurns}`
+        : keyword === 'channel' ? `Channel ${cardDef.waitTurns}`
         : keyword === 'longRange' && cardId === 'sunspike' ? 'Longrange'
         : KEYWORD_LABEL(keyword, cardDef.pierceCount)
     );

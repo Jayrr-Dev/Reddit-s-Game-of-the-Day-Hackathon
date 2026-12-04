@@ -18,20 +18,23 @@ type WaitSealProps = {
   bloom?: boolean;
   releasing?: boolean;
   lasting?: boolean;
+  /** Magic's Channel: a magic circle with the count, instead of the Wait hourglass. */
+  channel?: boolean;
   lastingGlow?: boolean;
   onSkip?: () => void;
 };
 
 /** The spell's seal and countdown stay attached to its card, including while lifted. */
-export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, lastingGlow, onSkip }: WaitSealProps) => (
+export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement, interactionDisabled, bloom, releasing, lasting, channel, lastingGlow, onSkip }: WaitSealProps) => (
   <div className={`pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-lg ${canRelease ? '' : 'bg-black/25'}`}>
     <div aria-hidden="true" data-wait-seal="" data-wait-element={element ?? 'arcane'} data-wait-bloom={bloom || undefined}
       data-wait-spinning-up={releasing || undefined} data-lasting-glow={lastingGlow || undefined}
       className="grid aspect-square w-[82%] place-items-center rounded-full">
-      {/* Wait shows a white hourglass with its count; Lasting keeps its spinning circle. */}
-      {lasting
-        ? <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color="var(--wait-seal-color)" spinSpeed={LASTING_SEAL_SPEED} />
+      {/* Wait shows a white hourglass; Channel and Lasting keep the spinning circle. */}
+      {lasting || channel
+        ? <MagicCircle complexity="large" seed={WAIT_CIRCLE_SEED} color="var(--wait-seal-color)" spinSpeed={lasting ? LASTING_SEAL_SPEED : 1} />
         : <WaitHourglass turns={turns} />}
+      {channel && !lasting && <span data-channel-count="" className="absolute font-display font-black tabular-nums leading-none">{turns}</span>}
     </div>
     {lasting && (
       <span aria-hidden="true" data-card-energy="" data-wait-countdown={turns} data-lasting-countdown=""

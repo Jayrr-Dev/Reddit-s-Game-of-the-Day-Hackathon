@@ -19,8 +19,7 @@ import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioO
 
 import { assignRangedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
-import { arcaneChargeOf, magicTakenFactor } from './arcaneCharge.ts';
-import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
+import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
 import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
@@ -202,6 +201,7 @@ import {
   PHYSICAL_TYPES,
   PIERCE_DAMAGE_FACTOR,
   STATUS_IS_AFFLICTION,
+  CHANNEL_DAMAGE_PERCENT_PER_TURN,
 } from './rules.ts';
 import type {
   CardDef,
@@ -1338,7 +1338,7 @@ export const playDamageFactor = (
   const factor =
     (1 + directHitBonus(attacker, cardDef.type, cardDef.element, cardDef.edge, cardDef.projectile).percent / 100) * elementalDamageFactor(attacker, cardDef.element) *
     damageFactorOf(attacker, cardDef.type, isRampage, cardDef.edge) *
-    targetDamageFactor(unit, cardDef, attacker.skillPicks, attacker.legacyCombatSkills, attacker.legacyRangeRules) * magicTakenFactor(unit, cardDef.type);
+    targetDamageFactor(unit, cardDef, attacker.skillPicks, attacker.legacyCombatSkills, attacker.legacyRangeRules) * taxiarchMagicFactor(unit, cardDef.type);
   return Math.round(factor * 100) / 100;
 };
 
@@ -1394,17 +1394,6 @@ function strikeAlliedUnit(state: CombatState, uid: number, cardId: CardId, effec
   }
   return current;
 }
-
-/** ARCANE CHARGE: every enemy a Magic card landed on gains Charge equal to its cost plus Wait. */
-const chargeLandedMagic = (before: CombatState, after: CombatState, cardDef: CardDef): CombatState => {
-  const charge = before.player.arcaneCharge ? arcaneChargeOf(cardDef) : 0;
-  if (!charge) return after;
-  const landed = after.heroes.filter(unit => {
-    const was = before.heroes.find(prior => prior.uid === unit.uid);
-    return was !== undefined && (unit.damageTaken > was.damageTaken || unit.guard < was.guard);
-  }).map(unit => unit.uid);
-  return landed.length ? updateHeroes(after, landed, unit => addStatus(unit, 'arcane', charge)) : after;
-};
 
 const villainAttack = (
   state: CombatState,
@@ -1580,7 +1569,7 @@ const elementalHit = <T extends Combatant>(
  */
 /** Apply phase-only resistance, then resolve a potential ring crack from the original hit. */
 const taxiarchAwareHit = (unit: HeroUnit, raw: number, card: CardDef, bypass: boolean | 'penetrate', attacker: Combatant): HeroUnit =>
-  taxiarchCardHit(unit, elementalHit(unit, raw * magicTakenFactor(unit, card.type), card, bypass, attacker), card.type, raw);
+  taxiarchCardHit(unit, elementalHit(unit, raw * taxiarchMagicFactor(unit, card.type), card, bypass, attacker), card.type, raw);
 
 /** Resolve a stack payoff as a normal hit; Bleed Burst consumes its fuel on contact. */
 const reapStacks = (
@@ -1767,7 +1756,7 @@ const applyCardEffect = (
     case 'repair':
       return repairFieldSummon(state, targetUid, effect.amount);
     case 'damage':
-      return chargeLandedMagic(state, villainAttack(state, effect, targetUid, cardDef, play, observeHit), cardDef);
+      return villainAttack(state, effect, targetUid, cardDef, play, observeHit);
     case 'burn': {
       if (effect.self) return { ...state, player: applyBurn(state.player, elementalStacks(effect.amount, 'burn', state.player)) };
       const burnTargets = standaloneAfflictionTargets(state, effect.target, targetUid, cardDef, play);
@@ -2176,6 +2165,8 @@ const requestedPicks = (
  */
 type PlayPlan = PlayContext & {
   curioMovement?: { window: StoryCurioMovementWindow; percent: number };
+  /** CHANNEL: extra damage percent for the turns a Magic spell spent channeling. */
+  channelPercent?: number;
   equipmentChoir?: boolean;
   equipmentShockTarget?: number;
   picks: readonly number[];
@@ -2199,6 +2190,8 @@ export type PendingWaitPlay = {
   id: string;
   cardId: CardId;
   resolvesOnTurn: number;
+  /** The turn it was played; Channel counts its bonus from here (older saves read it from the id). */
+  castTurn?: number;
   plan: Omit<PlayPlan, 'reflected' | 'taxiarchEvasions'>;
   imbues: readonly Imbue[];
   copy?: number;
@@ -2353,7 +2346,7 @@ const cardBeats = (
   const firstAttack = attack && !flags?.attacked ? world?.firstAttackPercent ?? 0 : 0;
   const chargeAttackPercent = attack && plan.hasCharge
     ? storyCurioModifierPercent(opening.player.storyCurioFight, 'chargeAttackDamage') : 0;
-  const worldAttackPercent = march + firstAttack + chargeAttackPercent + (opening.player.shrineDamagePercent ?? 0) + (plan.curioMovement?.percent ?? 0);
+  const worldAttackPercent = march + firstAttack + chargeAttackPercent + (opening.player.shrineDamagePercent ?? 0) + (plan.curioMovement?.percent ?? 0) + (plan.channelPercent ?? 0);
   if (march || firstAttack) opening = { ...opening, worldCurseFlags: { ...flags, ...(march && { marchTurn: opening.turn }), ...(firstAttack && { attacked: true as const }) } };
   const bonus = cardDef.momentumBonus && hasMomentumFor(opening.player, cardDef.type) ? cardDef.momentumBonus : undefined;
   const effects = bonus ? [...equipment.effects, bonus] : equipment.effects;
@@ -2934,7 +2927,7 @@ export const playCard = (
     const queued = paid.pendingWaitPlays ?? [];
     const nextId = paid.nextWaitPlayId ?? queued.length;
     const pending: PendingWaitPlay = {
-      id: state.turn + ':' + nextId,
+      id: state.turn + ':' + nextId, castTurn: state.turn,
       cardId, resolvesOnTurn: state.turn + Math.max(1, wait - (equipmentReady(state, 'wait') ? equipmentValue(state.player.equipment, 'wait') : 0)), plan, imbues,
       ...(copy !== undefined && { copy }),
     };
@@ -3215,6 +3208,17 @@ export function canReleaseWaitPlay(state: CombatState, spell: PendingWaitPlay): 
   return waitPlacementPicks(state, spell) !== null && (!namesLowerHpEnemy(getCard(spell.cardId)) || waitTargetsFor(state, spell).length > 0);
 }
 
+/**
+ * CHANNEL: +25% damage for each turn a Magic spell actually spent channeling.
+ * Turns skipped with Haste add nothing, so Haste trades the bonus for speed.
+ */
+export function channelPercentOf(spell: PendingWaitPlay, turn: number): number {
+  if (!getCard(spell.cardId).keywords.includes('channel')) return 0;
+  const castTurn = spell.castTurn ?? Number(spell.id.split(':')[0]);
+  const channeled = Math.min(turn, spell.resolvesOnTurn) - castTurn;
+  return Number.isFinite(channeled) ? Math.max(0, channeled) * CHANNEL_DAMAGE_PERCENT_PER_TURN : 0;
+}
+
 /** Take a queued spell out of the seal and resolve it without charging its original cost again. */
 function releaseWaitPlay(state: CombatState, spell: PendingWaitPlay, extraCost: number, targetUid?: number, reportImpacts?: (states: readonly CombatState[]) => void, natural = false): CombatState {
   const picks = waitPlacementPicks(state, spell);
@@ -3223,7 +3227,8 @@ function releaseWaitPlay(state: CombatState, spell: PendingWaitPlay, extraCost: 
   const glacier = natural && equipmentValue(state.player.equipment, 'glacierGlass') > 0 && getCard(spell.cardId).effects.some(effect => effect.kind === 'frost');
   const paid = { ...state, equipmentNaturalFrost: glacier, equipmentResolvingManual: false, energy: state.energy - extraCost, pendingWaitPlays, player: revealCloak(state.player) };
   // A manual aimed drop can redirect the first pick without changing the cast's other picks.
-  const plan = { ...spell.plan, picks: targetUid === undefined ? picks : [targetUid, ...picks.slice(1)] };
+  const channelPercent = channelPercentOf(spell, state.turn);
+  const plan = { ...spell.plan, picks: targetUid === undefined ? picks : [targetUid, ...picks.slice(1)], ...(channelPercent && { channelPercent }) };
   const resolved = resolvePaidCard(state, paid, spell.cardId, plan, spell.imbues, spell.copy, spell.imbues, reportImpacts, undefined, true);
   if (!glacier || !resolved.player.equipment) return { ...resolved, equipmentNaturalFrost: false };
   const equipment = resolved.player.equipment;

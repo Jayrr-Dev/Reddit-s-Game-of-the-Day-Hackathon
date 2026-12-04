@@ -284,7 +284,7 @@ export const FanHand = memo(function FanHand({
             getLastDraggedBox={getLastDraggedBox} drawDelayMs={null}
             onPress={event => { if (!disabled) handlers.current.onPressCard(slot, event); }}>
             <CardView cardId={spell.cardId} size="fan" imbues={spell.imbues} isDisabled={!canRelease} hideEnergy />
-            <WaitSeal element={getCard(spell.cardId).element} turns={turns} cost={cost} blockedByPlacement={blockedByPlacement} canRelease={canRelease} interactionDisabled={disabled} bloom
+            <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} turns={turns} cost={cost} blockedByPlacement={blockedByPlacement} canRelease={canRelease} interactionDisabled={disabled} bloom
               onSkip={() => onSkipWait(spell.id)} />
           </HandSlot>
         );
@@ -296,7 +296,7 @@ export const FanHand = memo(function FanHand({
             isHeld={false} isLifted={false} getLastDraggedBox={getLastDraggedBox} drawDelayMs={null} onPress={() => {}}>
             <div data-lasting-card={spell.cardId} aria-label={getCard(spell.cardId).name + ', ' + turns + ' turns remaining'}>
               <CardView cardId={spell.cardId} size="fan" isDisabled hideEnergy imbues={spell.imbues} />
-              <WaitSeal element={getCard(spell.cardId).element} turns={turns} cost={0} canRelease bloom lasting lastingGlow={!!lastingGlow} />
+              <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} turns={turns} cost={0} canRelease bloom lasting lastingGlow={!!lastingGlow} />
             </div>
           </HandSlot>
         );

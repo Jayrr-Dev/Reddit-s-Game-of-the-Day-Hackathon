@@ -1135,7 +1135,7 @@ export const CombatView = ({
             {draggedWait ? <>
               <CardView cardId={draggedWait.cardId} imbues={draggedWait.imbues} size="fan" hideEnergy attacker={combat.player}
                 target={combat.heroes.find(unit => unit.uid === controls.hoverUid)} />
-              <WaitSeal element={getCard(draggedWait.cardId).element} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
+              <WaitSeal element={getCard(draggedWait.cardId).element} channel={getCard(draggedWait.cardId).keywords.includes('channel')} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
                 cost={waitSkipCost(combat, draggedWait)} canRelease />
             </> : draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} usesRush={movementUsesRush(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
           </DraggedCard>

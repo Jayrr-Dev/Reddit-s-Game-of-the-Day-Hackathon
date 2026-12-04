@@ -76,7 +76,7 @@ export type CharacterState = {
   /** New Conquest runs spend two points on nodes that grant Max HP. */
   twoPointVigor?: true;
   balancedTraitBoard?: true;
-  /** Runs issued from Conquest v65 use Arcane Charge and the reworked Intelligence board. */
+  /** Runs issued from Conquest v65 use the reworked Intelligence board. */
   arcaneCharge?: true;
   legacyTraitLayout?: true;
   legacyRetainNodes?: true;

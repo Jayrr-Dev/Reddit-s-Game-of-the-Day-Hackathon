@@ -83,7 +83,6 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   strained: { glyph: 'strainedOrb', toneClass: 'text-energy' },
   fatigueAll: { glyph: 'fatigueOrb', toneClass: 'text-energy' },
   scramble: { glyph: 'swirl', toneClass: 'text-hex' },
-  arcane: { glyph: 'swirl', toneClass: 'text-magic' },
   manaWell: { glyph: 'flask', toneClass: 'text-energy' },
 };
 
@@ -94,6 +93,7 @@ export const KEYWORD_LOOK: Record<CardKeyword, Look> = {
   hold: { glyph: 'padlock', toneClass: 'text-accent' },
   lasting: { glyph: 'hourglass', toneClass: 'text-magic' },
   wait: { glyph: 'hourglass', toneClass: 'text-magic' },
+  channel: { glyph: 'enchantRune', toneClass: 'text-magic' },
   enchant: { glyph: 'enchantRune', toneClass: 'text-magic' },
   penetrate: { glyph: 'targeting', toneClass: 'text-accent' },
   piercing: { glyph: 'arrowhead', toneClass: 'text-accent' },

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CARD_POOL_LABELS, getCard, isKeywordOn, type CardId } from '../../../shared/game/cards';
-import { cardConditionOf, describeCardRules, describeCardUse, describeCardWait, describeDrawRule, describePushRule, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
+import { cardConditionOf, describeCardRules, describeCardChannel, describeCardUse, describeCardWait, describeDrawRule, describePushRule, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
 import { cardTargetDetailLabel, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
 import { CARD_LOOK, ELEMENT_LOOK, RARITY_LABEL, rarityNameColor } from '../../content/visuals';
 import { RichText } from '../ui/RichText';
@@ -21,6 +21,7 @@ const cardTerms = (id: CardId, lines: readonly string[]) => {
     key === 'exhaust'
       ? (describeCardUse(id) ?? KEYWORD_INFO.exhaust)
       : key === 'wait' && card.waitTurns ? describeCardWait(card.waitTurns)
+      : key === 'channel' && card.waitTurns ? describeCardChannel(card.waitTurns)
         : KEYWORD_INFO[key]);
   const effects = Object.values(GLOSSARY).filter(info => printed.includes(' ' + info.label.toLowerCase() + ' '))
     .map(info => {

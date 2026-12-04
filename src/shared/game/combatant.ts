@@ -111,7 +111,6 @@ export const NO_STATUSES: Statuses = {
   strained: 0,
   fatigueAll: 0,
   scramble: 0,
-  arcane: 0,
   manaWell: 0,
 };
 

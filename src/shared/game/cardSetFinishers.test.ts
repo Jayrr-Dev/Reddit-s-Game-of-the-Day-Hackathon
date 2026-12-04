@@ -865,7 +865,7 @@ void test('Land of Storms applies three Shock charges that can trigger a burst',
   assert.equal(after.lastingPlays?.length, 0);
 });
 
-void test('Black Hour lands one 65-damage blast on release and when hasted', () => {
+void test('Black Hour lands one 65-damage blast when hasted, and +75% after a full Channel 3', () => {
   const id = 'blackHour';
   const initial = loadHand([id]);
   const ready = { ...initial, waveArrival: false, heroes: initial.heroes.map(enemy => ({ ...enemy, hp: 1000, maxHp: 1000 })) };
@@ -880,8 +880,8 @@ void test('Black Hour lands one 65-damage blast on release and when hasted', () 
   assert.deepEqual(manualHits, [935]);
   const beforeRelease = startPlayerTurn(startPlayerTurn(sealed));
   const opening = endTurnSteps(beforeRelease).at(-1)!;
-  // One hit needs no staggered impact frames; the release lands the same blast as Haste.
-  assert.equal(opening.state.heroes[0]?.hp, 935);
+  // One hit needs no staggered impact frames; three channeled turns add +75% (65 -> 113).
+  assert.equal(opening.state.heroes[0]?.hp, 887);
   assert.equal(opening.state.player.hpPaid ?? 0, 0);
 });
 

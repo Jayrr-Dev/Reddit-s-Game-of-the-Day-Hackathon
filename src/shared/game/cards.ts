@@ -191,7 +191,7 @@ const card = (
   cost: type !== 'imbue' ? cost : rarity === 'legendary' ? 4 : rarity === 'epic' ? 3 : rarity === 'rare' ? 2 : 1,
   rarity,
   effects,
-  keywords: (type === 'imbue' ? keywords.filter(keyword => keyword !== 'unique') : keywords).concat(waitTurns ? ['wait'] : [], lastingTurns ? ['lasting'] : []),
+  keywords: (type === 'imbue' ? keywords.filter(keyword => keyword !== 'unique') : keywords).concat(waitTurns ? [type === 'magic' ? 'channel' : 'wait'] : [], lastingTurns ? ['lasting'] : []),
   ...(pierceCount !== undefined ? { pierceCount } : {}),
   ...(backlineOnly && { backlineOnly }),
   ...(targetsAloft && { targetsAloft }),

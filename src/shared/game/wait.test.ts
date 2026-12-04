@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canPlayCard, drawCards, endTurn, endTurnSteps, finishPlayerTurn, playCard, playCardSteps, skipWait, startCombat, startPlayerTurn, waitSkipCost, wouldFell } from './combat.ts';
+import { canPlayCard, channelPercentOf, drawCards, endTurn, endTurnSteps, finishPlayerTurn, playCard, playCardSteps, skipWait, startCombat, startPlayerTurn, waitSkipCost, wouldFell } from './combat.ts';
 import { describeCard, describeCardWait, GLOSSARY } from './describe.ts';
+import { ALL_CARD_IDS, getCard } from './cards.ts';
 import { isRunAction } from './run.ts';
 import { sandboxReducer } from './sandbox.ts';
 import type { CombatState } from './types.ts';
@@ -81,8 +82,8 @@ void test('a shorter spell resolves before an earlier longer spell in the same q
   assert.deepEqual(opened.pendingWaitPlays?.map(spell => spell.cardId), ['arcaneCascade']);
   assert.deepEqual(opened.discardPile, ['starLance']);
   assert.ok(opened.heroes[0]!.hp < starting.heroes[0]!.hp);
-  assert.match(describeCard('skyAnchor').join(' '), /Wait 1/);
-  assert.match(describeCard('arcaneCascade').join(' '), /Wait 2/);
+  assert.match(describeCard('skyAnchor').join(' '), /Channel 1/);
+  assert.match(describeCard('arcaneCascade').join(' '), /Channel 2/);
   assert.equal(GLOSSARY.Wait?.category, 'keyword');
   assert.match(GLOSSARY.Wait?.description ?? '', /Haste/);
   assert.equal(describeCardWait(1).description, 'Activates after **1** turn.\nStays in hand while counting down.\nHaste with Energy');
@@ -180,4 +181,30 @@ void test('Cataclysm records one Burn on activation and lasts for one more turn'
   assert.equal(secondPulse.heroes[0]?.statuses.burn, 30);
   assert.equal(nextTurn(secondPulse).heroes[0]?.statuses.burn, 30);
   assert.equal(nextTurn(secondPulse).lastingPlays?.length, 0);
+});
+
+// --- CHANNEL ---
+void test('Magic prints Channel instead of Wait; other types keep Wait', () => {
+  assert.ok(getCard('arcaneCascade').keywords.includes('channel'));
+  assert.ok(!getCard('arcaneCascade').keywords.includes('wait'));
+  assert.ok(describeCard('arcaneCascade').some(line => line.includes('Channel 2')));
+  const waits = ALL_CARD_IDS.map(getCard).filter(card => card.waitTurns);
+  assert.ok(waits.every(card => card.keywords.includes(card.type === 'magic' ? 'channel' : 'wait')));
+});
+
+void test('Channel adds 25% damage per turn channeled; Haste adds none for skipped turns', () => {
+  const ready = { ...fight(), energy: 20, hand: ['arcaneCascade' as const] };
+  const target = ready.heroes[0]!;
+  const cast = playCard(ready, 0, target.uid);
+  const spell = cast.pendingWaitPlays![0]!;
+  const dealt = (state: CombatState) => target.hp - state.heroes[0]!.hp;
+  const hastedNow = dealt(skipWait(cast, spell.id));
+  const oneTurn = nextTurn(cast);
+  const hastedLater = dealt(skipWait(oneTurn, spell.id));
+  const full = dealt(nextTurn(oneTurn));
+  assert.equal(channelPercentOf(spell, cast.turn), 0);
+  assert.equal(channelPercentOf(spell, cast.turn + 1), 25);
+  assert.equal(channelPercentOf(spell, cast.turn + 2), 50);
+  assert.ok(hastedNow < hastedLater && hastedLater < full, `${hastedNow} < ${hastedLater} < ${full}`);
+  assert.equal(Math.round(full / hastedNow * 100), 150);
 });
