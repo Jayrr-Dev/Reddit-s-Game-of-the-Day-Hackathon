@@ -136,6 +136,7 @@ type Placement = {
 
 // --- PLACEMENTS ---
 // Fighters hold the front; support and ranged heroes keep to the back.
+const COLOSSUS_KNUCKLE_DAMAGE = 12;
 const FRONT: Placement = { row: 'front', size: 1 };
 const BACK: Placement = { row: 'back', size: 1 };
 const WIDE_FRONT: Placement = { row: 'front', size: 1.5 };
@@ -443,9 +444,12 @@ const BASE_HEROES = {
   ]),
 
   colossus: armored(hero('Kuromori Colossus', 'boss', 150, 14, 3, FRONT, [
-    move('Stone Knuckle', { ...strike(12), weapon: 'blunt' }),
+    move('Stone Knuckle', { ...strike(COLOSSUS_KNUCKLE_DAMAGE), weapon: 'blunt' }),
     move('Brace the Ruins', guard(12)),
     signature(move('Kuromori Slam', { ...strike(20), weapon: 'blunt' }, { kind: 'knockBack', lines: 1 })),
+    { ...move('Sealbreaker', { ...strike(6), weapon: 'blunt' }, knockBack(2), { kind: 'pin', amount: 1 }), colossusCombo: 'setup' },
+    { ...move('Shrine Charge', { kind: 'advanceSelf', lines: 2, backlineOnly: true },
+      { ...strike(COLOSSUS_KNUCKLE_DAMAGE * 2), weapon: 'blunt' }), colossusCombo: 'followUp' },
   ], ['heavy2']), 3),
 
   // THE SEVEN SINS

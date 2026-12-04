@@ -679,6 +679,7 @@ export type SummonId = 'angelArcher';
 
 export type HeroMove = {
   bowlingCombo?: 'setup' | 'followUp';
+  colossusCombo?: 'setup' | 'followUp';
   element?: MagicElement;
   name: string;
   effects: readonly HeroEffect[];
@@ -757,6 +758,7 @@ export type HeroUnit = Combatant & {
     { currentHpFraction: number; maxHpFraction?: never } |
     { currentHpFraction?: never; maxHpFraction: number }); // Legacy active effects in saved battles.
   bowlingReady?: true;
+  colossusChargeReady?: true;
   inertiaReady?: true;
   inertiaDamageStart?: number;
   inertiaDamageLocked?: number;
