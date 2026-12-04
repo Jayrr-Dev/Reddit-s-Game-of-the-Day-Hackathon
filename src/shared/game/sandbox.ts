@@ -578,10 +578,11 @@ const sandboxSetup = (
   skillPicks?: readonly SkillPick[]
 ) => {
   if (typeof deckId !== 'string' && !isCustomDeckList(deckId)) throw new RangeError('Invalid custom training deck');
-  const maxHp = characterBonuses(traits, equipment, traitNodes).maxHp;
+  const maxHp = characterBonuses(traits, equipment, traitNodes, false, false, false, 0, false, false, false, true).maxHp;
   return {
     hp: maxHp,
     maxHp,
+    balancedTraitBoard: true,
     ...(traits && { traits }),
     ...(equipment && { equipment }),
     ...(traitNodes && { traitNodes }),

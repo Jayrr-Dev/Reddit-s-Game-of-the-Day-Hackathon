@@ -111,7 +111,7 @@ const STATS: ReadonlyArray<{ key: Stat; label: string; percent?: boolean }> = [
 ];
 
 function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProps, 'character' | 'vitals' | 'onRespec' | 'respecItem'>) {
-  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, false, 0, false, character.legacyRetainNodes, character.legacyEnduranceDraw);
+  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, false, 0, false, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard);
   const [isAskingRespec, setIsAskingRespec] = useState(false);
   /** Refunds every trait point with the paper sound. */
   const respec = () => { playSound('respec', 1, .72); onRespec?.(); };
@@ -125,13 +125,13 @@ function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProp
     { label: 'Sharp melee damage', description: 'Boosts only Sharp melee hits from blades and similar strikes.', icon: 'sword', ink: 'melee', value: flatAndPercent(stats.meleeFlat + stats.sharpFlat, stats.meleePercent + stats.sharpPercent) },
     { label: 'Arrow damage', description: 'Boosts arrow attacks.', icon: 'bow', ink: 'range', value: flatAndPercent(stats.rangeFlat + stats.arrowFlat, stats.rangePercent + stats.arrowPercent) },
     { label: 'Bolt damage', description: 'Boosts bolt attacks, including crossbows, muskets and cannons.', icon: 'targeting', ink: 'range', value: flatAndPercent(stats.rangeFlat + stats.boltFlat, stats.rangePercent + stats.boltPercent) },
-    { label: 'Magic damage', description: 'Boosts non-elemental Magic hits.', icon: 'swirl', ink: 'magic', value: stats.magicFlat ? flatAndPercent(stats.magicFlat, stats.magicPercent) : '+' + stats.magicPercent + '%' },
+    { label: 'Magic damage', description: character.balancedTraitBoard ? 'Boosts Magic hits, including elemental spells.' : 'Boosts non-elemental Magic hits.', icon: 'swirl', ink: 'magic', value: stats.magicFlat ? flatAndPercent(stats.magicFlat, stats.magicPercent) : '+' + stats.magicPercent + '%' },
     { label: 'Elemental damage', description: 'Boosts direct Fire, Ice, and Lightning hits. It does not increase affliction stacks or damage.', icon: 'bolt', ink: 'magic', value: '+' + stats.elementalPercent + '%' },
     { label: 'Arcane Focus', description: 'A separate multiplier for direct Fire, Ice, and Lightning hits.', icon: 'snowflake', ink: 'magic', value: '+' + arcaneFocusPercentOf(character.skillPicks) + '%' },
     { label: 'Accuracy', description: 'Raises the chance each shot lands.', icon: 'eye', ink: 'range', value: '+' + stats.accuracyPercent + '%' },
     { label: 'Status effects', description: 'Boosts Burn, Frost, Shock, Poison and Bleed. Does not boost direct elemental hits.', icon: 'drop', ink: 'status', value: flatAndPercent(stats.afflictionFlat + stats.statusFlat, stats.afflictionDamagePercent + stats.statusDamagePercent) },
     { group: 'Curses', label: 'Curse potency', description: 'Multiplies the penalty on Expose, Blind, Dampen and Fracture. It does not increase Hex damage.', icon: 'swirl', ink: 'magic', value: '+' + stats.cursePotencyPercent + '%' },
-    { group: 'Curses', label: 'Hex damage and Curse stacks', description: 'Extra stacks on supported Curses and more damage from Hex. Status Effects are separate.', icon: 'swirl', ink: 'magic', value: flatAndPercent(stats.afflictionFlat + stats.curseFlat, stats.afflictionDamagePercent + stats.curseDamagePercent) },
+    { group: 'Curses', label: 'Hex damage and Curse stacks', description: character.balancedTraitBoard ? 'Shares extra stacks and damage with Status Effects.' : 'Extra stacks on supported Curses and more damage from Hex. Status Effects are separate.', icon: 'swirl', ink: 'magic', value: flatAndPercent(stats.afflictionFlat + stats.curseFlat, stats.afflictionDamagePercent + stats.curseDamagePercent) },
     { label: 'Affliction stacks', description: 'Extra stacks each time you apply an affliction.', icon: 'skull', ink: 'status', value: '+' + stats.afflictionFlat },
     { label: vitals?.energy === undefined ? 'Max energy' : 'Energy', description: 'The most energy you can hold to play cards.', icon: 'flask', ink: 'energy', value: vitals?.energy === undefined ? String(stats.maxEnergy) : vitals.energy + ' / ' + (vitals.maxEnergy ?? stats.maxEnergy) },
     { label: 'Cards per turn', description: 'Cards you draw at the start of each turn.', icon: 'cards', ink: 'draw', value: String(stats.cardsPerTurn) },

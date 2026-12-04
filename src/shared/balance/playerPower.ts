@@ -422,7 +422,7 @@ const scoreTraits = (
   orders: Partial<Record<TraitId, number[]>>,
   damageCache = new Map<string, number>()
 ): Scored => {
-  const stats = characterBonuses(traits, WORN, nodesFor(traits, orders));
+  const stats = characterBonuses(traits, WORN, nodesFor(traits, orders), false, false, false, 0, false, false, false, true);
   const deck = pricedDeck(config, style, mode, stats, skills);
   const key = JSON.stringify([style.damageTraits.map((trait) => traits[trait] ?? 0), energyRules(stats)]);
   const damage = damageCache.get(key) ?? turnDamage(config, deck, mode, stats);
@@ -495,7 +495,7 @@ const damageSplits = (style: PlayStyle, points: number): Partial<Traits>[] => {
  * runs a node that grants Max HP costs 2 (traitNodeCost, twoPointVigor).
  */
 const vigorCost = (order: readonly number[], nodes: number): number =>
-  order.slice(0, nodes).reduce((sum, id) => sum + ((traitNodeGains('vigor', id).maxHp ?? 0) > 0 ? 2 : 1), 0);
+  order.slice(0, nodes).reduce((sum, id) => sum + ((traitNodeGains('vigor', id, false, false, false, false, true).maxHp ?? 0) > 0 ? 2 : 1), 0);
 
 /** Every trait allocation the search tries at this many points (step 2; Vigor counted in nodes). */
 const allocations = (style: PlayStyle, points: number, vigorOrder: readonly number[]): Partial<Traits>[] => {
