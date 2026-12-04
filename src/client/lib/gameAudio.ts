@@ -301,6 +301,17 @@ export function setVolume(channel: AudioChannel, value: number) {
 }
 
 /** Limit overlapping voices and group repeated hits from a single animation frame. */
+// --- HAMMER BURSTS ---
+/** Short bursts cut from Sam's hammering clip: 2, 3 and 4 strikes. */
+const HAMMER_BURSTS = ['forgeHammering1', 'forgeHammering2', 'forgeHammering3'] as const;
+
+/** One random hammering burst: the smith's idle work and every Imbue being pressed into a card. */
+export function playHammerBurst(gain = .5) {
+  const burst = HAMMER_BURSTS[Math.floor(Math.random() * HAMMER_BURSTS.length)] ?? 'forgeHammering1';
+  // A small pitch wobble keeps repeats from sounding copied.
+  playSound(burst, .94 + Math.random() * .12, gain);
+}
+
 export function playSound(name: Sound, rate = 1, gain = 1) {
   if (!volumes.sfx || document.hidden) return;
   const now = performance.now();
