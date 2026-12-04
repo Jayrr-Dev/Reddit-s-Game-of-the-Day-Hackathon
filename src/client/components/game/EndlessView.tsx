@@ -266,7 +266,7 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
             {hasDraft && <StatTile label="Draft" value={draft.cards.length + ' / ' + endlessDraftSize(draft)} />}
           </div>
           <div className="results-actions">
-            <Button variant="menuPrimary" disabled={loading} onClick={resumable ? () => setPage('battle') : hasDraft ? () => setPage('draft') : () => void startDraft()}>
+            <Button variant="menuPrimary" disabled={loading} onClick={resumable ? () => setPage('battle') : hasDraft ? () => setPage('draft') : () => { playSound('hellGiftAccept'); void startDraft(); }}>
               {resumable ? 'Resume run' : hasDraft ? 'Resume draft' : 'Draft deck'}
             </Button>
             {loadError && <p role="alert">Couldn’t load your equipment. Try again.</p>}
