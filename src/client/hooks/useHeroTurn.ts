@@ -13,7 +13,7 @@ import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObject
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ATTACK_MS, SWORD_FIRST_IMPACT_MS, TRANSFORMATION_MS } from '../content/cervielBladePoses';
-import { endTurnSteps, waitLandingTargets, type TurnStep } from '../../shared/game/combat';
+import { endTurnSteps, sealedTurnsOf, waitLandingTargets, type TurnStep } from '../../shared/game/combat';
 import { heroWeaponOf, MIKHAEL_RAPTURE_TRAVEL_MS, MIKHAEL_RAPTURE_PULSE_MS, MIKHAEL_RAPTURE_SKY_OPEN, MIKHAEL_RAPTURE_STAR_FLARE } from '../../shared/game/heroes';
 import { HEAVEN_GATES_ELEMENT, gateFlightMs, gateImpactMs } from '../../shared/game/heavenGates';
 import type { RunAction } from '../../shared/game/run';
@@ -72,7 +72,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step?.cryobombsPriming) return CRYOBOMB_WINDUP_MS;
   if (step?.waitCast) {
     const { spell, state } = step.waitCast;
-    return waitReleaseHoldMs(spell.cardId, waitLandingTargets(state, spell).length);
+    return waitReleaseHoldMs(spell.cardId, waitLandingTargets(state, spell).length, sealedTurnsOf(spell, state.turn));
   }
   if (step?.impactCardId) return LASTING_IMPACT_MS;
   if (step?.isCharge && step.move?.effects.some(effect => effect.kind === 'inertiaShatter')) return 440;

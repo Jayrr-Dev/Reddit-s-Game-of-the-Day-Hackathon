@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
 import type { PendingWaitPlay } from '../../../../shared/game/combat';
-import { channelPercentOf, SELF_TARGET_UID } from '../../../../shared/game/combat';
+import { channelPercentOf, sealedTurnsOf, SELF_TARGET_UID } from '../../../../shared/game/combat';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
 import { FIELD_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, VILLAIN_ANCHOR_ATTR, type CardBox, type Point } from '../../../hooks/useCardDrag';
@@ -54,7 +54,7 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
   const sealedTarget = blackNote ? targets.find(uid => uid >= 0 &&
     cast.before.heroes.some(hero => hero.uid === uid && hero.hp > 0) &&
     (cast.resolved.fallen.some(hero => hero.uid === uid) || cast.resolved.heroes.some(hero => hero.uid === uid && hero.hp <= 0))) : undefined;
-  const { spin, flight, total, reduced } = waitMotion(spell.cardId);
+  const { spin, flight, total, reduced } = waitMotion(spell.cardId, spiritBomb ? sealedTurnsOf(spell, releaseTurn) : 0);
   useLayoutEffect(() => {
     const view = viewRef.current;
     const face = ref.current;

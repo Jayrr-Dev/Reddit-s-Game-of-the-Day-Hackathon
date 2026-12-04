@@ -7,7 +7,9 @@ export const spiritBombChargeOf = (earnedTurns: number) => {
   const ready = turns === SPIRIT_BOMB_CHANNEL_TURNS;
   return {
     ready,
-    orbDiameter: 86 + 242 * progress,
+    orbDiameter: 150 + 390 * progress,
+    /** Bigger bombs fall slower, so a full charge hangs in the sky before it lands. */
+    fallMs: 950 + 1150 * progress,
     gridShakePx: turns >= 6 ? 4 + (turns - 6) * 3 : 0,
     whiteoutMs: ready ? 1000 : 0,
     scale: ready ? 1.35 : .65 + .5 * progress,

@@ -3,40 +3,68 @@ import type { Point } from '../../../hooks/useCardDrag';
 import { spiritBombChargeOf } from '../../../lib/channelHeat';
 import './spirit-bomb-impact.css';
 
-export function SpiritBombImpact({ point, turns, flight, reduced, grid }: {
-  point: Point; turns: number; flight: number; reduced: boolean; grid: HTMLElement | null;
+// --- TIMING ---
+/** Share of the flight spent falling; the rest is the squash as the orb hits the ground. */
+const FALL_SHARE = .84;
+/** How long the crater, shockwave and explosion play after the landing. */
+const AFTERMATH_MS = 1700;
+const REDUCED_AFTERMATH_MS = 500;
+
+type Phase = 'falling' | 'impact';
+
+/**
+ * Spirit Bomb's drop: the orb falls (slower the bigger it is), squashes flat on the
+ * ground, then craters the field with an expanding blue shockwave and explosion.
+ * `flight` matches the engine beat, so the damage lands on the squash's last frame.
+ */
+export function SpiritBombImpact({ point, turns, flight, reduced, grid, onDone }: {
+  point: Point; turns: number; flight: number; reduced: boolean; grid: HTMLElement | null; onDone: () => void;
 }) {
-  const [phase, setPhase] = useState<'falling' | 'landed' | 'done'>('falling');
+  const [phase, setPhase] = useState<Phase>('falling');
   const { gridShakePx, whiteoutMs, orbDiameter, ready } = spiritBombChargeOf(turns);
+
+  // TIMELINE: land, shake the grid, then hand control back so the parent unmounts the bomb.
   useEffect(() => {
     let shake: Animation | undefined;
     const land = window.setTimeout(() => {
-      setPhase('landed');
-      if (grid && gridShakePx > 0 && !reduced) {
-        shake = grid.animate([
-          { translate: '0 0' },
-          { translate: `${gridShakePx}px ${-gridShakePx * .5}px` },
-          { translate: `${-gridShakePx * .74}px ${gridShakePx * .3}px` },
-          { translate: `${gridShakePx * .4}px 0` },
-          { translate: `${-gridShakePx * .18}px 0` },
-          { translate: '0 0' },
-        ], { duration: 420 });
-      }
+      setPhase('impact');
+      if (grid && gridShakePx > 0 && !reduced) shake = shakeGrid(grid, gridShakePx);
     }, flight);
-    const clear = window.setTimeout(() => setPhase('done'), flight + Math.max(620, reduced ? 0 : whiteoutMs));
-    return () => { window.clearTimeout(land); window.clearTimeout(clear); shake?.cancel(); };
-  }, [flight, grid, gridShakePx, reduced, whiteoutMs]);
-  if (phase === 'done') return null;
+    const aftermath = reduced ? REDUCED_AFTERMATH_MS : Math.max(AFTERMATH_MS, whiteoutMs);
+    const finish = window.setTimeout(onDone, flight + aftermath);
+    return () => { window.clearTimeout(land); window.clearTimeout(finish); shake?.cancel(); };
+  }, [flight, grid, gridShakePx, onDone, reduced, whiteoutMs]);
+
   const style = {
     left: point.x, top: point.y,
     '--spirit-size': orbDiameter + 'px',
     '--spirit-flight': flight + 'ms',
+    '--spirit-fall-share': FALL_SHARE,
     '--spirit-drop': -point.y - orbDiameter + 'px',
   } as CSSProperties;
-  return <><div className="spirit-impact" style={style} data-spirit-full={ready || undefined} aria-hidden="true">
-    {phase === 'falling' && !reduced && <span className="spirit-orb" />}
-    {phase === 'landed' && <span className="spirit-explosion" data-spirit-reduced={reduced || undefined}>
-      <i /><i /><i />
-    </span>}
-  </div>{phase === 'landed' && whiteoutMs > 0 && !reduced && <div className="spirit-whiteout" aria-hidden="true" style={{ animationDuration: whiteoutMs + 'ms' }} />}</>;
+  return <>
+    <div className="spirit-impact" style={style} data-spirit-full={ready || undefined} data-spirit-reduced={reduced || undefined} aria-hidden="true">
+      {phase === 'falling' && !reduced && <span className="spirit-orb" onAnimationEnd={() => setPhase('impact')} />}
+      {phase === 'impact' && <SpiritBombAftermath />}
+    </div>
+    {phase === 'impact' && whiteoutMs > 0 && !reduced && <div className="spirit-whiteout" aria-hidden="true" style={{ animationDuration: whiteoutMs + 'ms' }} />}
+  </>;
 }
+
+/** Crater, two growing shockwave rings and the blast, all centred on the landing point. */
+const SpiritBombAftermath = () => <>
+  <span className="spirit-crater" />
+  <span className="spirit-shockwave" />
+  <span className="spirit-shockwave" data-spirit-late="" />
+  <span className="spirit-explosion" />
+</>;
+
+/** A short rattle of the battlefield, strongest at the moment of impact. */
+const shakeGrid = (grid: HTMLElement, px: number) => grid.animate([
+  { translate: '0 0' },
+  { translate: `${px}px ${-px * .5}px` },
+  { translate: `${-px * .74}px ${px * .3}px` },
+  { translate: `${px * .4}px 0` },
+  { translate: `${-px * .18}px 0` },
+  { translate: '0 0' },
+], { duration: 480 });

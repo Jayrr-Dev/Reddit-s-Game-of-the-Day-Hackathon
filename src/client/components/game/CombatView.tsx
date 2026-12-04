@@ -402,6 +402,8 @@ export const CombatView = ({
   }, [heroTurn.waitCast]);
   const waitFlight = manualWaitFlight ?? autoWaitFlight;
   const [spiritBomb, setSpiritBomb] = useState<{ id: string; point: Point; turns: number; flight: number; reduced: boolean; grid: HTMLElement | null }>();
+  /** The bomb clears itself once its explosion fades, so a finished one can never linger on the field. */
+  const clearSpiritBomb = useCallback(() => setSpiritBomb(undefined), []);
   const [funeralStar, setFuneralStar] = useState<{ id: string; point: Point; size: number; flight: number; reduced: boolean }>();
   const [dragonfire, setDragonfire] = useState<{ cast: WaitFlight; flames: ReturnType<typeof dragonfireFlames> }>();
   const [waitMeteor, setWaitMeteor] = useState<{ cast: WaitFlight; heroes: CombatState['heroes'] }>();
@@ -713,9 +715,11 @@ export const CombatView = ({
       const uid = cast.targets[0];
       const unit = uid === undefined ? undefined : viewRef.current?.querySelector(`[${HERO_UID_ATTR}="${uid}"]`);
       const box = (unit?.querySelector(`[${HERO_ANCHOR_ATTR}]`) ?? unit)?.getBoundingClientRect();
+      const turns = sealedTurnsOf(cast.spell, cast.before.turn);
+      // A fresh id per drop: wait ids repeat across fights, and a reused key would keep the old finished bomb.
       if (box?.width) setSpiritBomb({
-        id: cast.spell.id, point: { x: box.x + box.width / 2, y: box.bottom },
-        turns: sealedTurnsOf(cast.spell, cast.before.turn), ...waitMotion('spiritBomb'),
+        id: cast.spell.id + ':' + performance.now(), point: { x: box.x + box.width / 2, y: box.bottom },
+        turns, ...waitMotion('spiritBomb', turns),
         grid: viewRef.current?.querySelector<HTMLElement>(`[${FIELD_ATTR}]`) ?? null,
       });
       return;
@@ -784,7 +788,7 @@ export const CombatView = ({
         const targets = presentationTargets(realCombat, resolved, spell, action.targetUid);
         const cast = { spell, targets, origin, before: realCombat, resolved, ...(impacts && { impacts }) };
         setManualWaitFlight(cast);
-        const hold = waitReleaseHoldMs(spell.cardId, targets.length);
+        const hold = waitReleaseHoldMs(spell.cardId, targets.length, sealedTurnsOf(spell, realCombat.turn));
         if (impacts?.length) {
           if (spell.cardId === 'winterbindArrow') impacts.forEach((beat, i) => {
             const uid = demonArrowTarget(impacts?.[i - 1] ?? realCombat, beat);
@@ -1229,7 +1233,7 @@ export const CombatView = ({
         />
       )}
       <CardFlights flights={cardFlights} />
-      {spiritBomb && <SpiritBombImpact key={spiritBomb.id} {...spiritBomb} />}
+      {spiritBomb && <SpiritBombImpact key={spiritBomb.id} {...spiritBomb} onDone={clearSpiritBomb} />}
       {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} />}
       {dragonfire && dragonfire.cast === waitFlight && <DragonfireLayer flames={dragonfire.flames} />}
       <BlackNoteCast pending={realCombat.pendingWaitPlays} viewRef={viewRef}/>

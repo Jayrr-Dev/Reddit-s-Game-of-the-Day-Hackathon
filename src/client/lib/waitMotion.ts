@@ -4,6 +4,7 @@ import { getCard, type CardId } from '../../shared/game/cards';
 import { prefersReducedMotion } from './motion';
 import { DRAGONFIRE_CARD, DRAGONFIRE_FLIGHT_MS } from './dragonfire';
 import { isBurnMeteorShower, meteorDelayOf } from './meteorShower';
+import { spiritBombChargeOf } from './channelHeat';
 
 /** Enough time for one Lasting impact to read before the next lands. */
 export const LASTING_IMPACT_MS = 245;
@@ -21,17 +22,20 @@ export function demonArrowTarget(before: CombatState, impact: CombatState): numb
   })?.uid;
 }
 
-/** Shared beat durations keep the card's landing and damage on the same frame. */
-export const waitMotion = (cardId: CardId) => {
+/**
+ * Shared beat durations keep the card's landing and damage on the same frame.
+ * `chargeTurns` is Spirit Bomb's earned charge: the bigger the bomb, the slower it falls.
+ */
+export const waitMotion = (cardId: CardId, chargeTurns = 0) => {
   const reduced = prefersReducedMotion();
   const spin = reduced ? 120 : 430;
-  const flight = reduced ? 100 : cardId === 'spiritBomb' ? 760 : cardId === DRAGONFIRE_CARD ? DRAGONFIRE_FLIGHT_MS : isAreaFireSpell(getCard(cardId)) ? FIREBALL_FALL_MS : 320;
+  const flight = reduced ? 100 : cardId === 'spiritBomb' ? spiritBombChargeOf(chargeTurns).fallMs : cardId === DRAGONFIRE_CARD ? DRAGONFIRE_FLIGHT_MS : isAreaFireSpell(getCard(cardId)) ? FIREBALL_FALL_MS : 320;
   return { spin, flight, total: spin + flight, reduced };
 };
 
 /** The card disappears at the first impact; keep the combat beat until the volley lands. */
-export const waitReleaseHoldMs = (cardId: CardId, targetCount: number) => {
-  const motion = waitMotion(cardId);
+export const waitReleaseHoldMs = (cardId: CardId, targetCount: number, chargeTurns = 0) => {
+  const motion = waitMotion(cardId, chargeTurns);
   if (targetCount > 0 && isBlackNoteCard(cardId)) return motion.total + BLACK_NOTE_SEAL_MS;
   return motion.total + (!motion.reduced && cardId !== 'funeralStar' && targetCount > 1 && isBurnMeteorShower(getCard(cardId))
     ? meteorDelayOf(targetCount - 1) + 90 : 0);

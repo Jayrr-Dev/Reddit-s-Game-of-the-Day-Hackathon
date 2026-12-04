@@ -1,18 +1,22 @@
+/* SPIRIT BOMB: fall, squash, crater, shockwave, explosion. */
 .spirit-impact {
   position: fixed;
   z-index: 43;
   pointer-events: none;
-  --spirit-diameter: min(var(--spirit-size), 68vw, 56vh);
+  --spirit-diameter: min(var(--spirit-size), 88vw, 72vh);
 }
+
+/* ORB: falls for most of the flight, then squashes flat against the ground. */
 .spirit-orb {
   position: absolute;
   display: block;
   width: var(--spirit-diameter);
   aspect-ratio: 1;
   border-radius: 50%;
+  transform-origin: 50% 100%;
   background: radial-gradient(circle at 36% 29%, #f8ffff 0%, #a7f3ff 20%, #4bdcff 43%, #1778ff 65%, #1036b4 80%, transparent 92%);
   box-shadow: 0 0 18px 8px #34cfffaa, 0 0 55px 14px #2876ff88;
-  animation: spirit-drop var(--spirit-flight) cubic-bezier(.39,.02,.85,.56) both;
+  animation: spirit-drop var(--spirit-flight) linear both;
 }
 .spirit-orb::before {
   content: '';
@@ -25,36 +29,68 @@
 }
 [data-spirit-full] .spirit-orb { box-shadow: 0 0 30px 14px #c4faffd9, 0 0 85px 24px #289affd9; }
 @keyframes spirit-drop {
-  from { transform: translate(-50%, var(--spirit-drop)) scale(.84, 1.14); }
-  to { transform: translate(-50%, -100%) scale(1.03, .97); }
+  0% { transform: translate(-50%, var(--spirit-drop)) scale(.9, 1.1); animation-timing-function: cubic-bezier(.45, 0, .9, .55); }
+  84% { transform: translate(-50%, -100%) scale(.96, 1.04); animation-timing-function: ease-out; }
+  100% { transform: translate(-50%, -100%) scale(1.42, .5); filter: brightness(1.5); }
 }
+
+/* CRATER: a dark scorched bowl left in the ground, fading slowly. */
+.spirit-crater {
+  position: absolute;
+  display: block;
+  width: calc(var(--spirit-diameter) * 1.3);
+  height: calc(var(--spirit-diameter) * .34);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #050b1ae6 0%, #0b1f3fcc 38%, #1d4f9c80 58%, #3aa4ff40 70%, transparent 76%);
+  box-shadow: inset 0 0 22px #6fdcff80;
+  animation: spirit-crater 1700ms ease-out both;
+}
+@keyframes spirit-crater {
+  0% { opacity: 0; scale: .35; }
+  12% { opacity: 1; scale: 1.06; }
+  22% { scale: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; scale: 1; }
+}
+
+/* SHOCKWAVE: flat blue rings racing outward along the ground. */
+.spirit-shockwave {
+  position: absolute;
+  display: block;
+  width: var(--spirit-diameter);
+  height: calc(var(--spirit-diameter) * .3);
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 6px solid #9cf3ff;
+  box-shadow: 0 0 22px 6px #3fb6ff, inset 0 0 18px 4px #3fb6ff;
+  animation: spirit-shockwave 900ms cubic-bezier(.15, .6, .35, 1) both;
+}
+.spirit-shockwave[data-spirit-late] { animation-delay: 160ms; border-width: 3px; }
+@keyframes spirit-shockwave {
+  0% { opacity: 1; scale: .25; }
+  60% { opacity: .85; }
+  100% { opacity: 0; scale: 3.4; border-width: 1px; }
+}
+
+/* EXPLOSION: a white-hot dome of blue light bursting up from the crater. */
 .spirit-explosion {
   position: absolute;
   display: block;
-  translate: -50% -50%;
-  width: var(--spirit-diameter);
+  width: calc(var(--spirit-diameter) * 1.25);
   aspect-ratio: 1;
+  translate: -50% -62%;
   border-radius: 50%;
-  background: radial-gradient(circle, #f1feff 0%, #81ecffba 18%, #228cff6b 39%, transparent 68%);
-  animation: spirit-crash 580ms ease-out both;
+  background: radial-gradient(circle, #ffffff 0%, #d4fbff 16%, #81ecffd0 32%, #228cff80 52%, transparent 70%);
+  animation: spirit-explosion 820ms ease-out both;
 }
-.spirit-explosion i {
-  position: absolute;
-  inset: 26% 2%;
-  border: 2px solid #b3f5ff;
-  border-radius: 50%;
-  box-shadow: 0 0 15px #42b9ff, inset 0 0 15px #42b9ff;
-  rotate: -15deg;
+@keyframes spirit-explosion {
+  0% { opacity: 1; scale: .3; }
+  25% { opacity: 1; scale: 1.1; }
+  100% { opacity: 0; scale: 1.7; }
 }
-.spirit-explosion i:nth-child(2) { rotate: 15deg; }
-.spirit-explosion i:nth-child(3) { rotate: 0deg; scale: 1.3 .42; opacity: .65; }
-@keyframes spirit-crash {
-  0% { opacity: 1; scale: .54 .55; }
-  28% { opacity: .86; scale: 1.24 .95; }
-  100% { opacity: 0; scale: 1.75 1.15; }
-}
-.spirit-explosion[data-spirit-reduced] { animation-name: spirit-fade; }
-@keyframes spirit-fade { from { opacity: .68; } to { opacity: 0; } }
+
+/* WHITEOUT: a full charge blinds the whole screen for a beat. */
 .spirit-whiteout {
   position: fixed;
   inset: 0;
@@ -68,6 +104,11 @@
   12%, 34% { opacity: 1; }
   100% { opacity: 0; }
 }
+
+/* REDUCED MOTION: no fall or rings, just a soft fading flash. */
+[data-spirit-reduced] .spirit-shockwave, [data-spirit-reduced] .spirit-crater { display: none; }
+[data-spirit-reduced] .spirit-explosion { animation: spirit-fade 500ms ease-out both; }
+@keyframes spirit-fade { from { opacity: .68; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .spirit-whiteout { display: none; }
 }
