@@ -1607,6 +1607,7 @@ const PunchingDummyFigure = () => (
  */
 const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
   const { heroId } = props;
+  if (heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} />;
   if (heroId === 'punchingDummy') return <PunchingDummyFigure />;
   if (heroId === 'archer' || heroId === 'lysa' || heroId === 'wingedArcher') {
     return <div className="relative size-full"><ArcherSprite heroId={heroId} action={props.action ?? null} /></div>;
