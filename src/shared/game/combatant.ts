@@ -1101,15 +1101,15 @@ export const applyVex = <T extends Combatant>(target: T, amount: number, source?
 
 export const hexBurn = hexBurst;
 
-export const frostShatterDamage = (stacks: number, source?: Combatant, bonusPercent = 0): number =>
-  Math.floor(scaleStoryCurioAmount(stacks * 2 * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent + (source?.lastingAfflictionDamagePercent ?? 0)) / 100, storyCurioModifierPercent(source?.storyCurioFight, 'afflictionDamage')));
+export const frostShatterDamage = (stacks: number, source?: Combatant, bonusPercent = 0, knockback = 1): number =>
+  Math.floor(scaleStoryCurioAmount(stacks * 2 * knockback * (100 + empowerPercent(source?.statuses.empower) + equipmentValue(source?.equipment, 'frostSacristan') * 20 + bonusPercent + (source?.lastingAfflictionDamagePercent ?? 0)) / 100, storyCurioModifierPercent(source?.storyCurioFight, 'afflictionDamage')));
 
-/** A landed Knockback consumes Frost and deals twice its stacks, even when movement is blocked. */
-export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant, bonusPercent = 0): T => {
+/** A landed Knockback consumes Frost and scales Shatter by its strength, even when movement is blocked. */
+export const shatterFrost = <T extends Combatant>(target: T, source?: Combatant, bonusPercent = 0, knockback = 1): T => {
   const frost = target.statuses.frost;
-  if (target.hp <= 0 || frost <= 0) return target;
+  if (target.hp <= 0 || frost <= 0 || knockback <= 0) return target;
   // Shatter uses its own stack damage, not the damage-received multiplier.
-  const damage = frostShatterDamage(frost, source, bonusPercent);
+  const damage = frostShatterDamage(frost, source, bonusPercent, knockback);
   return { ...loseHp(target, damage), frostShatterDamageTaken: (target.frostShatterDamageTaken ?? 0) + damage,
     statuses: { ...target.statuses, frost: 0 } };
 }

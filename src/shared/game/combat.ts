@@ -2180,11 +2180,11 @@ function respondToKnockback(before: CombatState, after: CombatState): CombatStat
 }
 
 /** Shatter only Knockback recipients, whether or not they move. */
-function shatterKnockedHeroes(after: CombatState, targets: readonly number[], bonusPercent = 0): CombatState {
+function shatterKnockedHeroes(after: CombatState, targets: readonly number[], knockback: number, bonusPercent = 0): CombatState {
   let kills = 0;
   const heroes = after.heroes.map(unit => {
     if (!targets.includes(unit.uid)) return unit;
-    const shattered = shatterFrost(unit, after.player, bonusPercent);
+    const shattered = shatterFrost(unit, after.player, bonusPercent, knockback);
     if (shattered !== unit && shattered.hp <= 0) kills++;
     return shattered;
   });
@@ -2456,7 +2456,7 @@ const cardBeats = (
       if (effect.kind === 'pull' || effect.kind === 'push') {
         if (effect.kind === 'push' && !effect.noImpactDamage) {
           const targets = effect.target === 'all' ? resolveTargets(before, 'all', target, source.type, !source.reach) : [target];
-          const shattered = shatterKnockedHeroes(current, targets, equipmentSignatureKinds(paid, cardDef).includes('rimebreaker') ? 25 : 0);
+          const shattered = shatterKnockedHeroes(current, targets, effect.rows, equipmentSignatureKinds(paid, cardDef).includes('rimebreaker') ? 25 : 0);
           if (shattered !== current) { current = shattered; states.push(current); }
         }
         const displaced = burstDisplacedHex(before, current);
@@ -3641,7 +3641,7 @@ const applyHeroEffect = (
 /** Forced movement changes the shared relative formation and grants no movement buffs. */
 const forcePlayerMovement = (state: CombatState, pulling: boolean, lines: number, shatters = !pulling): CombatState => {
   // PIN: a pinned villain holds its ground against forced movement too.
-  const player = shatters ? shatterFrost(state.player) : state.player;
+  const player = shatters ? shatterFrost(state.player, undefined, 0, lines) : state.player;
   if (state.player.statuses.pin > 0) return player === state.player ? state : { ...state, player };
   // The displacement targets the player, not the allies they placed on the board.
   const heroes = moveAroundFieldObjects(state, field => pulling ? stepForward(field, lines) : fallBack(field, lines));

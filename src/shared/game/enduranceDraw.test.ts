@@ -20,7 +20,7 @@ void test('Endurance adds five hand slots, without changing draw, Max Energy, or
   assert.deepEqual([stats.retainEnergy, stats.maxEnergy, stats.cardsPerTurn, stats.handSize], [6, 15, 6, 5]);
   const setup = { hp: 200, maxHp: 200, deck, heroIds: ['squire' as const], might: 1, seed: 11 };
   for (const [traitNodes, cap] of [[[], 10], [nodes.slice(0, 1), 11], [nodes, 15]] as const) {
-    const battle = startCombat({ ...setup, traitNodes: { endurance: traitNodes } });
+    const battle = startCombat({ ...setup, traitNodes: { endurance: [...traitNodes] } });
     assert.equal(battle.hand.length, 6);
     assert.equal(endTurn(battle).hand.length, 6);
     assert.equal(handCapacity(battle.player), cap);

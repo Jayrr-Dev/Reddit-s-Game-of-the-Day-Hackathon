@@ -4366,6 +4366,12 @@ void test('Knockback shatters Frost for twice its stacks, even when the target s
   assert.equal(blocked.row, 'front');
   assert.equal(blocked.statuses.frost, 0);
   assert.equal(blocked.frostShatterDamageTaken, 18);
+  const strongPush = knockbackFight('forcePush');
+  const pinnedTarget = addStatus(addStatus(strongPush.heroes[0]!, 'frost', 9), 'pin', 1);
+  const strongAfter = playCard({ ...strongPush, heroes: [pinnedTarget] }, 0, pinnedTarget.uid).heroes[0]!;
+  assert.equal(strongAfter.row, 'front');
+  assert.equal(strongAfter.frostShatterDamageTaken, 36);
+  assert.equal(strongAfter.statuses.frost, 0);
   const pull = knockbackFight('forcePull', 'horizon');
   assert.equal(playCard({ ...pull, heroes: [addStatus(pull.heroes[0]!, 'frost', 9)] }, 0, pull.heroes[0]!.uid).heroes[0]?.statuses.frost, 9);
 });
