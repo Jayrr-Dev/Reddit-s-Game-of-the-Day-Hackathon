@@ -83,6 +83,8 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   strained: { glyph: 'strainedOrb', toneClass: 'text-energy' },
   fatigueAll: { glyph: 'fatigueOrb', toneClass: 'text-energy' },
   scramble: { glyph: 'swirl', toneClass: 'text-hex' },
+  arcane: { glyph: 'swirl', toneClass: 'text-magic' },
+  manaWell: { glyph: 'flask', toneClass: 'text-energy' },
 };
 
 // --- KEYWORDS ---

@@ -864,7 +864,7 @@ void test('Land of Storms applies Shock 10 to three random picks per turn, not d
   assert.equal(after.lastingPlays?.length, 0);
 });
 
-void test('Black Hour shows three separate 13-damage hits on release and when hasted', () => {
+void test('Black Hour lands one 65-damage blast on release and when hasted', () => {
   const id = 'blackHour';
   const initial = loadHand([id]);
   const ready = { ...initial, waveArrival: false, heroes: initial.heroes.map(enemy => ({ ...enemy, hp: 1000, maxHp: 1000 })) };
@@ -876,12 +876,11 @@ void test('Black Hour shows three separate 13-damage hits on release and when ha
   let manualHits: number[] = [];
   const hasted = skipWait(sealed, spell.id, undefined, states => { manualHits = states.map(step => step.heroes[0]!.hp); });
   assert.equal(hasted.player.hpPaid, 6, 'Haste never pays the HP cost again');
-  assert.deepEqual(manualHits, [987, 974, 961]);
+  assert.deepEqual(manualHits, [935]);
   const beforeRelease = startPlayerTurn(startPlayerTurn(sealed));
   const opening = endTurnSteps(beforeRelease).at(-1)!;
-  const automatic = opening.waitReleases?.[0]?.impacts?.map(step => step.heroes[0]!.hp);
-  assert.deepEqual(automatic, manualHits);
-  assert.equal(opening.state.heroes[0]?.hp, 961);
+  // One hit needs no staggered impact frames; the release lands the same blast as Haste.
+  assert.equal(opening.state.heroes[0]?.hp, 935);
   assert.equal(opening.state.player.hpPaid, 6);
 });
 

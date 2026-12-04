@@ -189,6 +189,7 @@ const EFFECT_STACKS: Record<ImbuableEffect['kind'], boolean> = {
   draw: true,
   energy: true,
   strained: false,
+  manaWell: false,
   fatigue: false,
   heal: true,
   move: true,

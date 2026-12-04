@@ -233,6 +233,8 @@ export const CARD_REWORK_ORDER = [
   'graveyardFletching', 'horizonPuncture', 'gravewindBallista', 'emberlessShaft',
   'nightshadeDance', 'oathOfStone', 'thunderBulwark',
   'whiteout', 'iceFlurry', 'lastBastion',
+  // Arcane Charge Magic set (blackHour is listed above).
+  'darkSurge', 'soulLance', 'starLance', 'unweave', 'arcaneCascade', 'sigilShard', 'veilCinder', 'ashSigil', 'candleDebt', 'hourglassBolt', 'threefoldEdict', 'starlessAperture',
 ] as const satisfies readonly CardId[];
 
 // --- PUBLIC API ---

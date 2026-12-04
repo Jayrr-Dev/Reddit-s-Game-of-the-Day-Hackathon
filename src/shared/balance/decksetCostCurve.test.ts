@@ -69,13 +69,13 @@ void test('support scores cap healing and guard and discount situational cleanse
 
 void test('prepaid Wait keeps the full Energy cost and discounts the delayed benefits', () => {
   const oneTurn = scoreDecksetCard('starLance');
-  assert.equal(oneTurn.cost, 15.5);
+  assert.equal(oneTurn.cost, 19);
   assert.deepEqual(oneTurn.wait, { turns: 1, payoffPercent: 80 });
-  assert.deepEqual(oneTurn.benefitParts.find(part => part.label === 'damage'), { label: 'damage', points: 28.8 });
+  assert.deepEqual(oneTurn.benefitParts.find(part => part.label === 'damage'), { label: 'damage', points: 62.4 });
   const twoTurns = scoreDecksetCard('arcaneCascade');
-  assert.equal(twoTurns.cost, 15.5);
+  assert.equal(twoTurns.cost, 22.5);
   assert.deepEqual(twoTurns.wait, { turns: 2, payoffPercent: 64 });
-  assert.equal(twoTurns.benefit, 27.6);
+  assert.equal(twoTurns.benefit, 75.8);
   assert.equal(scoreDecksetCard('flurry').wait, null);
 });
 

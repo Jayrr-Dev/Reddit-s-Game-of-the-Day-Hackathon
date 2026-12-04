@@ -494,12 +494,13 @@ export const CARDS = {
     [buff('might', 2)],
     REMOVES
   ),
+  // MAGIC SET IDENTITY: big Hold spells fed by Energy refunds (Mana Well, Unweave).
   darkSurge: card(
     'Dark Surge',
     'buff',
     1,
     'common',
-    [buff('surge', 3)],
+    [{ kind: 'manaWell', amount: 2 }],
     REMOVES
   ),
   deadeye: card('Deadeye', 'buff', 1, 'common', [buff('hone', 3)], REMOVES),
@@ -640,7 +641,7 @@ export const CARDS = {
     [hitAll(5), poison(2, 'all')],
     LONG_RANGES
   ),
-  soulLance: card('Soul Lance', 'magic', 2, 'uncommon', [hit(12)], {
+  soulLance: card('Soul Lance', 'magic', 3, 'uncommon', [hit(52), { kind: 'guard', amount: 0, perEnergySpent: 3 }], {
     keywords: ['hold', 'longRange'],
   }),
   tyrantsStance: card(
@@ -717,7 +718,7 @@ export const CARDS = {
   siegeHook: card('Siege Hook', 'range', 2, 'uncommon', [pull(2), hit(8)], { ...PIERCES, pierceCount: 1 }),
   skyAnchor: card('Sky Anchor', 'magic', 2, 'rare', [pull(2), hit(18), { kind: 'pin', amount: 1, target: 'one' }], { waitTurns: 1 }),
   cinderWard: card('Cinder Ward', 'buff', 0, 'common', [cleanse, guard(7)]),
-  starLance: card('Star Lance', 'magic', 3, 'uncommon', [hit(36)], { ...PIERCES, pierceCount: 1, waitTurns: 1 }),
+  starLance: card('Star Lance', 'magic', 4, 'uncommon', [hit(78), { kind: 'guard', amount: 0, perEnergySpent: 3 }], { keywords: ['hold'], waitTurns: 1 }),
   crownOfCinders: card('Crown of Cinders', 'buff', 3, 'epic', [buff('empower', 1)], { lastingTurns: 4, keywords: ['remove'] }),
   sunderingBlow: card('Sundering Blow', 'melee', 5, 'legendary', [hit(45), knockback(2)], { ...BLUNT, keywords: ['charge'] }),
   // CARD SET FINISHERS: each answers a distinct fight pattern.
@@ -785,7 +786,7 @@ export const CARDS = {
   threadTheNeedle: card('Thread the Needle', 'range', 0, 'common', [hit(3), draw(1)]),
   hookAndFade: card('Hook and Fade', 'movement', 1, 'uncommon', [{ kind: 'backStep' }, guard(10)]),
   groundedBolt: card('Grounded Bolt', 'range', 2, 'uncommon', [hit(9), knockback(1), { kind: 'pin', amount: 1, target: 'one' }], { projectile: 'bolt' }),
-  unweave: card('Unweave', 'magic', 0, 'uncommon', [{ kind: 'dispel', amount: 1, target: 'one' }, draw(1)]),
+  unweave: card('Unweave', 'magic', 0, 'uncommon', [{ kind: 'dispel', amount: 1, target: 'one' }, { kind: 'energy', amount: 3, whenEmpty: true }]),
   clearMind: card('Clear Mind', 'utility', 0, 'common', [cleanse, draw(1)], ONE_USE),
 
   // EPIC: mid-campaign counter tools, not raw-stat upgrades to basic attacks.
@@ -822,7 +823,7 @@ export const CARDS = {
   }),
 
   // EXCLUSIVE SET SIGNATURES
-  arcaneCascade: card('Arcane Cascade', 'magic', 3, 'epic', [hitRandomly(12, 4)], { keywords: ['unique'], waitTurns: 2 }),
+  arcaneCascade: card('Arcane Cascade', 'magic', 5, 'epic', [hit(117)], { keywords: ['unique', 'hold'], waitTurns: 2 }),
   rimePrism: card('Rime Prism', 'magic', 2, 'legendary', [hit(3, 4)], { ...PIERCES, pierceCount: 2, retired: true }),
   whiteout: card('Whiteout', 'magic', 2, 'legendary', [{ kind: 'frost', amount: 5, target: 'all', fieldWide: true }], { element: 'ice', lastingTurns: 3 }),
   redRefrain: card('Assassinate', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 0, hits: 2, target: 'one', fromAfflictions: true, consumeAfflictions: true }], SHARP),

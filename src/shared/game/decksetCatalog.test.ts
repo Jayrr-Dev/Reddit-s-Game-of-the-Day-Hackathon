@@ -251,6 +251,9 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   fireSet: [10, 2, 8], // Includes the newly priced Ember Cask payload.
   movementSet: [23, 3, 0], // Includes Gale Tonic, which trades immediate Rush for three smaller pulses.
   otherSet: [21, 3, 3], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
+  // Arcane Charge playtest: the big Hold spells read high at the flat 8 damage per Energy;
+  // they were tuned against Mikhael in the boss simulator instead.
+  magicSet: [6, 1, 12],
   frostSet: [15, 3, 2], // Ice summons' Frost on hit is not priced yet, so Ice Golem and Rime Familiar read weak.
 };
 

@@ -262,6 +262,8 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   strained: true,
   fatigueAll: true,
   scramble: true,
+  arcane: false,
+  manaWell: false,
 };
 
 /** The five stackable status effects that belong to Scorn's Status route. */

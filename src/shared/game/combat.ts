@@ -19,7 +19,8 @@ import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioO
 
 import { assignRangedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
-import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
+import { arcaneChargeOf, magicTakenFactor } from './arcaneCharge.ts';
+import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
 import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, battlemageBonusOf, isSpellpierceOn, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
@@ -263,6 +264,7 @@ export type CombatSetup = {
   legacyRetainNodes?: boolean;
   legacyEnduranceDraw?: boolean;
   balancedTraitBoard?: boolean;
+  arcaneCharge?: boolean;
   legacyPerHitBleed?: boolean;
   legacyFrostPenalty?: boolean;
   legacyFrostSummons?: boolean;
@@ -343,7 +345,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     ...(setup.legendaryGiftDrawPenalty && { legendaryGiftDrawPenalty: setup.legendaryGiftDrawPenalty }),
     ...(setup.campaignRules && { campaignRules: true }),
     ...(setup.pandoraEffect && { pandoraEffect: setup.pandoraEffect }),
-    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioScornRanks && { storyCurioScornRanks: setup.storyCurioScornRanks }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(penumbraSpent && { penumbraSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), ...(setup.legacyStoryPolish && { legacyStoryPolish: true }), ...(setup.legacyRangeRules && { legacyRangeRules: true }), ...(setup.legacyBaseDraw && { legacyBaseDraw: true }), ...(setup.legacyRetainNodes && { legacyRetainNodes: true }), ...(setup.legacyEnduranceDraw && { legacyEnduranceDraw: true }), ...(setup.balancedTraitBoard && { balancedTraitBoard: true }), ...(setup.legacyPerHitBleed && { legacyPerHitBleed: true }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true }), ...(setup.legacyFrostSummons && { legacyFrostSummons: true }), ...(setup.legacyIceSummonScaling && { legacyIceSummonScaling: true }), ...(setup.legacyIceSummonDurability && { legacyIceSummonDurability: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
+    player: { ...createCombatant(setup.hp, setup.maxHp), ...(equipmentValue(setup.equipment, 'combatHealingReductionPercent') && { combatHealingScope: true as const }), ...(setup.worldCursePreviousWave?.player.eclipseShellSpent && { eclipseShellSpent: true as const }), ...(setup.worldCursePreviousWave?.player.crucibleMittSpent && { crucibleMittSpent: true as const }), ...((setup.storyCurioRevive || setup.storyCurioGuardReviveSource) && { storyCurioRevive: 'armed' as const }), ...(setup.storyCurioGuardReviveSource && { storyCurioGuardReviveSource: setup.storyCurioGuardReviveSource }), ...(setup.storyCurioScornRanks && { storyCurioScornRanks: setup.storyCurioScornRanks }), ...(setup.storyCurioFight && { storyCurioFight: setup.storyCurioFight }), ...(equipmentUsesCard && { equipmentUsesCard, equipmentUsesCopy }), ...(stats && { borrowedStats: stats }), ...(rules && { worldCurse: rules }), ...(setup.storyCurioRelics?.length && { storyCurioRelics: setup.storyCurioRelics }), ...(setup.worldCursePreviousWave?.player.unnamedRingSpent && { unnamedRingSpent: true as const }), ...(penumbraSpent && { penumbraSpent: true as const }), ...(setup.worldCursePreviousWave?.player.censerOfPassageSpent && { censerOfPassageSpent: true as const }), ...(setup.worldCursePreviousWave?.player.coalOathSpent && { coalOathSpent: true as const }), ...(setup.worldCursePreviousWave?.player.faultlineCrownSpent && { faultlineCrownSpent: true as const }), ...(setup.worldCursePreviousWave?.player.sunclayGuardSpent && { sunclayGuardSpent: true as const }), ...(previous?.player.worldCurseSavedLife && { worldCurseSavedLife: true as const }), highestEquipmentHpBonus: equipmentValue(setup.equipment, 'maxHp'), ...(setup.legacyCombatSkills && { legacyCombatSkills: true }), ...(setup.legacyArcaneFocus && { legacyArcaneFocus: true }), ...(setup.legacyElementalScaling && { legacyElementalScaling: true }), ...(setup.legacyTraitLayout && { legacyTraitLayout: true }), ...(setup.legacyChargeMomentum && { legacyChargeMomentum: true }), ...(setup.legacyEnergyAccuracy && { legacyEnergyAccuracy: true }), ...(setup.legacyStoryPolish && { legacyStoryPolish: true }), ...(setup.legacyRangeRules && { legacyRangeRules: true }), ...(setup.legacyBaseDraw && { legacyBaseDraw: true }), ...(setup.legacyRetainNodes && { legacyRetainNodes: true }), ...(setup.legacyEnduranceDraw && { legacyEnduranceDraw: true }), ...(setup.balancedTraitBoard && { balancedTraitBoard: true }), ...(setup.arcaneCharge && { arcaneCharge: true }), ...(setup.legacyPerHitBleed && { legacyPerHitBleed: true }), ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true }), ...(setup.legacyFrostSummons && { legacyFrostSummons: true }), ...(setup.legacyIceSummonScaling && { legacyIceSummonScaling: true }), ...(setup.legacyIceSummonDurability && { legacyIceSummonDurability: true }), equipment: setup.equipment ?? starterEquipment(), ...(setup.traits && { traits: setup.traits }), ...(setup.traitNodes && { traitNodes: setup.traitNodes }), ...(setup.skillPicks && { skillPicks: setup.skillPicks }) },
     heroes: formUp(
       setup.heroIds.map((id, index) =>
         assignRangedHome({ ...(setup.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...createHeroUnit(id, index + 1, setup.might, false, setup.legacyInquisitor, setup.legacyFormation, setup.legacyUnitStats), ...(setup.regionalMoveRegion !== undefined && { regionalMoveRegion: setup.regionalMoveRegion }),
@@ -1276,7 +1278,7 @@ export const playDamageFactor = (
   const factor =
     (1 + directHitBonus(attacker, cardDef.type, cardDef.element, cardDef.edge, cardDef.projectile).percent / 100) * elementalDamageFactor(attacker, cardDef.element) *
     damageFactorOf(attacker, cardDef.type, isRampage, cardDef.edge) *
-    targetDamageFactor(unit, cardDef, attacker.skillPicks, attacker.legacyCombatSkills, attacker.legacyRangeRules) * taxiarchMagicFactor(unit, cardDef.type);
+    targetDamageFactor(unit, cardDef, attacker.skillPicks, attacker.legacyCombatSkills, attacker.legacyRangeRules) * magicTakenFactor(unit, cardDef.type);
   return Math.round(factor * 100) / 100;
 };
 
@@ -1332,6 +1334,21 @@ function strikeAlliedUnit(state: CombatState, uid: number, cardId: CardId, effec
   }
   return current;
 }
+
+/** Energy paid for cards this turn, the card now resolving included (its play is logged first). */
+export const energySpentThisTurn = (state: CombatState): number =>
+  (state.playHistory ?? []).reduce((sum, entry) => sum + ('cardId' in entry && entry.turn === state.turn ? entry.cost : 0), 0);
+
+/** ARCANE CHARGE: every enemy a Magic card landed on gains Charge equal to its cost plus Wait. */
+const chargeLandedMagic = (before: CombatState, after: CombatState, cardDef: CardDef): CombatState => {
+  const charge = before.player.arcaneCharge ? arcaneChargeOf(cardDef) : 0;
+  if (!charge) return after;
+  const landed = after.heroes.filter(unit => {
+    const was = before.heroes.find(prior => prior.uid === unit.uid);
+    return was !== undefined && (unit.damageTaken > was.damageTaken || unit.guard < was.guard);
+  }).map(unit => unit.uid);
+  return landed.length ? updateHeroes(after, landed, unit => addStatus(unit, 'arcane', charge)) : after;
+};
 
 const villainAttack = (
   state: CombatState,
@@ -1507,7 +1524,7 @@ const elementalHit = <T extends Combatant>(
  */
 /** Apply phase-only resistance, then resolve a potential ring crack from the original hit. */
 const taxiarchAwareHit = (unit: HeroUnit, raw: number, card: CardDef, bypass: boolean | 'penetrate', attacker: Combatant): HeroUnit =>
-  taxiarchCardHit(unit, elementalHit(unit, raw * taxiarchMagicFactor(unit, card.type), card, bypass, attacker), card.type, raw);
+  taxiarchCardHit(unit, elementalHit(unit, raw * magicTakenFactor(unit, card.type), card, bypass, attacker), card.type, raw);
 
 /** Resolve a stack payoff as a normal hit; Bleed Burst consumes its fuel on contact. */
 const reapStacks = (
@@ -1696,7 +1713,7 @@ const applyCardEffect = (
     case 'repair':
       return repairFieldSummon(state, targetUid, effect.amount);
     case 'damage':
-      return villainAttack(state, effect, targetUid, cardDef, play, observeHit);
+      return chargeLandedMagic(state, villainAttack(state, effect, targetUid, cardDef, play, observeHit), cardDef);
     case 'burn': {
       if (effect.self) return { ...state, player: applyBurn(state.player, elementalStacks(effect.amount, 'burn', state.player)) };
       const burnTargets = standaloneAfflictionTargets(state, effect.target, targetUid, cardDef, play);
@@ -1771,7 +1788,8 @@ const applyCardEffect = (
       );
     case 'guard': {
       const flat = (state.equipmentResolution?.guard ? 0 : equipmentValue(state.player.equipment, 'guard')) - (equipmentSignatureKinds(state, cardDef).includes('bulwark') ? 2 : 0);
-      const amount = guardAmount(effect.amount + flat, state.player, guardRepeats);
+      const spent = effect.perEnergySpent ? effect.perEnergySpent * energySpentThisTurn(state) : 0;
+      const amount = guardAmount(effect.amount + spent + flat, state.player, guardRepeats);
       return { ...state, equipmentResolution: { ...state.equipmentResolution, guard: true }, player: addResolvedGuard(state.player, amount) };
     }
     case 'protect':
@@ -1810,9 +1828,13 @@ const applyCardEffect = (
     case 'fatigue':
       return { ...state, player: applyDrawFatigue(state.player, effect.amount, effect.thisTurn) };
     case 'energy': {
+      // MANA REFUND: a whenEmpty refill only pays out once every Energy is spent.
+      if (effect.whenEmpty && state.energy > 0) return state;
       const extra = state.equipmentResolvingManual && equipmentReady(state, 'energy') ? equipmentValue(state.player.equipment, 'energy') : 0;
       return gainEnergy(extra ? spendEquipmentRule(state, 'energy') : state, effect.amount + extra, combatantBonuses(state.player).maxEnergy);
     }
+    case 'manaWell':
+      return { ...state, player: addStatus(state.player, 'manaWell', effect.amount) };
     case 'strained': {
       const previous = state.player.statuses.strained > 0 ? state.player.strainedTurns : undefined;
       const turns = effect.turns === undefined ? previous : Math.max(effect.turns, previous ?? 0);
@@ -4124,8 +4146,10 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
   };
   const rush = (openedRaw.player.borrowedStats?.rushPerTurn ?? 0) + (curioRushTurn === undefined || openedRaw.player.hp <= 0 ? 0 : storyCurioOpeningRushAmount(openedRaw.player.storyCurioFight, curioRushTurn));
   const opened = flushEquipmentDraw(openFieldGuardTurn(rush ? { ...openedRaw, player: addStatus(openedRaw.player, 'rush', rush) } : openedRaw));
-  const { pendingFieldSupply, ...withoutSupply } = opened;
-  const energized = gainEnergy(pendingFieldSupply ? withoutSupply : opened, startingEnergy + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingEnergy') : 0) + (opening?.openingEnergy ?? 0) + (legacyOpening?.openingEnergy ?? 0) + (pendingFieldSupply?.energy ?? 0), maxEnergy, startingEnergy);
+  const { pendingFieldSupply, manaWellEnergy, ...withoutSupply } = opened;
+  const refilled = gainEnergy(withoutSupply, startingEnergy + (state.turn === 0 ? equipmentValue(state.player.equipment, 'openingEnergy') : 0) + (opening?.openingEnergy ?? 0) + (legacyOpening?.openingEnergy ?? 0) + (pendingFieldSupply?.energy ?? 0), maxEnergy, startingEnergy);
+  // MANA WELL: banked Energy lands on top of the refill, past the usual cap.
+  const energized = manaWellEnergy ? gainEnergy(refilled, manaWellEnergy) : refilled;
   const queuedFatigue = energized.player.statuses.fatigue;
   const readyToDraw = queuedFatigue || energized.player.fatigueDrawLoss ? {
     ...energized, player: { ...energized.player, fatigueDrawLoss: 0,
@@ -4200,6 +4224,8 @@ export const finishPlayerTurn = (state: CombatState): CombatState => {
     // RESERVE ENERGY: unspent energy fills the reserve slots; the rest is lost.
     energy: 0,
     reserve: pandoraTrade(lapsed.pandoraEffect).noReserve || lapsed.equipmentCounters?.bossNoReserveTurn === lapsed.turn ? 0 : Math.min(lapsed.energy, combatantBonuses(lapsed.player).retainEnergy),
+    // MANA WELL: ending the turn on 0 Energy banks extra Energy for the next turn, above the cap.
+    manaWellEnergy: lapsed.energy === 0 ? lapsed.player.statuses.manaWell ?? 0 : 0,
     player: burnFallback ? burnTick(player) : player,
   });
 };

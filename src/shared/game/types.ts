@@ -106,6 +106,10 @@ export type StatusId =
   | 'fatigueAll'
   /** Scramble N, for N of its turns: an enemy makes a random move; the villain auto-plays a random card at turn start. */
   | 'scramble'
+  /** Arcane Charge: this unit takes +20% Magic damage per stack for the rest of the fight. */
+  | 'arcane'
+  /** Mana Well N: end your turn with 0 Energy and gain N extra Energy next turn. Lasts the fight. */
+  | 'manaWell'
   | BuffId;
 export type Statuses = Record<StatusId, number>;
 /**
@@ -139,6 +143,8 @@ export type Combatant = {
   legacyRetainNodes?: true;
   legacyEnduranceDraw?: true;
   balancedTraitBoard?: true;
+  /** Magic hits charge enemies with Arcane Charge (Conquest v65+). */
+  arcaneCharge?: true;
   legacyPerHitBleed?: true;
   legacyFrostPenalty?: true;
   legacyFrostSummons?: true;
@@ -327,7 +333,8 @@ export type BaseCardEffect =
   | { kind: 'enfeeble'; target: CardTarget; times?: number }
   /** Deals damage equal to the target's hex times `multiplier`. */
   | { kind: 'reap'; multiplier: number; consumeBleed?: true }
-  | { kind: 'guard'; amount: number }
+  /** perEnergySpent: extra Guard for each Energy spent on cards this turn, this card included. */
+  | { kind: 'guard'; amount: number; perEnergySpent?: number }
   /** Grants the villain Brace: its Guard lasts this many turns longer. */
   | { kind: 'brace'; amount: number }
   | { kind: 'wrath'; amount: number }
@@ -350,7 +357,8 @@ export type BaseCardEffect =
   | { kind: 'buff'; buff: BuffId; amount: number; duration?: Duration; inflictsBleed?: true; retaliateWith?: RetaliateAffliction; untilNextTurn?: true }
   | import('./fieldObjects.ts').PlaceEffect
   | { kind: 'draw'; amount: number }
-  | { kind: 'energy'; amount: number }
+  | { kind: 'energy'; amount: number; whenEmpty?: true }
+  | { kind: 'manaWell'; amount: number }
   | { kind: 'strained'; amount: number; turns?: number }
   | { kind: 'fatigue'; amount: number; thisTurn?: true }
   | { kind: 'heal'; amount: number; percentMaxHp?: true }
@@ -881,6 +889,8 @@ export type CombatState = {
   /** Latest player turns on which the skill paid its once-per-turn Guard. */
   grimoireGuardTurn?: number;
   fleshWoundGuardTurn?: number;
+  /** Energy banked by Mana Well when the last turn ended on 0 Energy; paid at the next turn start. */
+  manaWellEnergy?: number;
   taxiarchLine?: number;
   /** Illusion Training only: tracks simulated HP loss across rounds. */
   trainingDamage?: TrainingDamageLog | undefined;

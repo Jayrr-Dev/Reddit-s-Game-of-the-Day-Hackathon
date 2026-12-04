@@ -12,7 +12,7 @@ import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fiel
 // ===================================================================
 
 import { disruptBonusOf } from './skills.ts';
-import { taxiarchMagicFactor } from './mikhaelCampaign.ts';
+import { magicTakenFactor } from './arcaneCharge.ts';
 import { healingAmount } from './character.ts';
 import { preferredRow, targetRuleOf, usesHybridFormation } from './battlefield.ts';
 import { bonusUsesOf, isSpellpierceOn, volleyHitsOf } from './skills.ts';
@@ -367,6 +367,14 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
     description:
       'Draw this many fewer cards next turn. **This turn** reduces draws for the rest of the current turn instead.',
   },
+  arcane: {
+    label: 'Arcane Charge',
+    description: 'Takes **+20%** Magic damage per stack for the rest of the fight. A landed Magic card adds stacks equal to its Energy cost plus its **Wait**.',
+  },
+  manaWell: {
+    label: 'Mana Well',
+    description: 'For the rest of the fight: end your turn with **0** Energy and gain this much extra Energy next turn.',
+  },
   scramble: {
     label: 'Scramble',
     description:
@@ -455,7 +463,7 @@ export const describeCardEffect = (
         ? damageOf(cardDamageWithGuard(base, attacker.guard, effect.guardBonus), attacker, cardDef.type, isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, cardDef.projectile)
         : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
-      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
+      const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * magicTakenFactor(target, cardDef.type)) : perHit;
       const amount = isAimed ? protectedAmount(target, raw, ignoresProtection) : raw;
       return effect.allRandomly ? `Damage ${amount}` : `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
@@ -501,7 +509,9 @@ export const describeCardEffect = (
       const amount = attacker
         ? guardAmount(effect.amount, attacker, guardRepeats)
         : effect.amount;
-      return `Guard ${amount}`;
+      // Energy-scaled Guard counts the Energy spent this turn; it prints only the rate when it has no flat part.
+      if (!effect.perEnergySpent) return `Guard ${amount}`;
+      return effect.amount ? `Guard ${amount} +${effect.perEnergySpent} per Energy` : `Guard ${effect.perEnergySpent} per Energy`;
     }
     case 'wrath':
       return `Wrath ${effect.amount}`;
@@ -545,7 +555,9 @@ export const describeCardEffect = (
         ? `Strained${effect.amount === 1 ? '' : ' ' + effect.amount}: ${effect.turns} ${effect.turns === 1 ? 'Turn' : 'Turns'}`
         : `Strained ${effect.amount}`;
     case 'energy':
-      return `Energy ${effect.amount}`;
+      return effect.whenEmpty ? `At 0 Energy: Energy ${effect.amount}` : `Energy ${effect.amount}`;
+    case 'manaWell':
+      return `Mana Well ${effect.amount}`;
     case 'heal':
       return effect.percentMaxHp ? `Heal ${effect.amount}% HP` : `Heal ${healingAmount(effect.amount, attacker)}`;
     case 'shuffle':
@@ -1141,7 +1153,9 @@ export const imbueTag = (gift: ImbueGift): string => {
     case 'strained':
       return `Strained ${effect.amount}`;
     case 'energy':
-      return `+${effect.amount} energy`;
+      return effect.whenEmpty ? `+${effect.amount} energy at 0 energy` : `+${effect.amount} energy`;
+    case 'manaWell':
+      return `Mana Well ${effect.amount}`;
     case 'heal':
       return `Heal ${effect.amount}${effect.percentMaxHp ? '% HP' : ''}`;
   }

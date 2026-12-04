@@ -131,16 +131,16 @@ export function createDecksetExpansion(define: Define) {
   };
   const magicSet = {
     wraithspark: define('Wraithspark', 'magic', 0, 'common', [{ kind: 'damage', amount: 6, hits: 1, target: 'one' }]),
-    sigilShard: define('Sigil Shard', 'magic', 1, 'common', [{ kind: 'damage', amount: 20, hits: 1, target: 'one' }], { waitTurns: 1 }),
-    veilCinder: define('Veil Cinder', 'magic', 1, 'common', [{ kind: 'damage', amount: 9, hits: 1, target: 'one' }, { kind: 'guard', amount: 3 }]),
-    ashSigil: define('Ash Sigil', 'magic', 2, 'common', [{ kind: 'damage', amount: 6, hits: 4, target: 'random' }], { waitTurns: 1 }),
+    sigilShard: define('Sigil Shard', 'magic', 2, 'common', [{ kind: 'damage', amount: 47, hits: 1, target: 'one' }], { waitTurns: 1 }),
+    veilCinder: define('Veil Cinder', 'magic', 1, 'common', [{ kind: 'damage', amount: 9, hits: 1, target: 'one' }, { kind: 'guard', amount: 3, perEnergySpent: 4 }]),
+    ashSigil: define('Ash Sigil', 'magic', 3, 'common', [{ kind: 'damage', amount: 57, hits: 1, target: 'one' }, { kind: 'guard', amount: 0, perEnergySpent: 3 }], { keywords: ['hold'], waitTurns: 1 }),
     riftSeed: define('Rift Seed', 'magic', 1, 'common', [{ kind: 'damage', amount: 10, hits: 1, target: 'one' }, { kind: 'draw', amount: 1 }]),
-    candleDebt: define('Candle Debt', 'magic', 1, 'common', [{ kind: 'damage', amount: 18, hits: 1, target: 'one' }], { hpCost: 3 }),
+    candleDebt: define('Candle Debt', 'magic', 2, 'common', [{ kind: 'damage', amount: 44, hits: 1, target: 'one' }], { hpCost: 3 }),
     graveLantern: define('Grave Lantern', 'magic', 1, 'common', [{ kind: 'damage', amount: 8, hits: 1, target: 'one' }, { kind: 'dispel', amount: 2, target: 'one' }]),
-    hourglassBolt: define('Hourglass Bolt', 'magic', 2, 'uncommon', [{ kind: 'damage', amount: 22, hits: 1, target: 'one' }, { kind: 'draw', amount: 3 }], { waitTurns: 2 }),
-    threefoldEdict: define('Threefold Edict', 'magic', 2, 'rare', [{ kind: 'damage', amount: 9, hits: 1, target: 'all' }, { kind: 'guard', amount: 4 }], { waitTurns: 1 }),
-    starlessAperture: define('Starless Aperture', 'magic', 3, 'rare', [{ kind: 'damage', amount: 11, hits: 4, target: 'random' }, { kind: 'draw', amount: 1 }], { waitTurns: 2 }),
-    blackHour: define('Black Hour', 'magic', 4, 'legendary', [{ kind: 'damage', amount: 13, hits: 3, target: 'all' }], { keywords: ['remove'], waitTurns: 3, hpCost: 6 }),
+    hourglassBolt: define('Hourglass Bolt', 'magic', 3, 'uncommon', [{ kind: 'damage', amount: 52, hits: 1, target: 'one' }, { kind: 'draw', amount: 3 }], { waitTurns: 2 }),
+    threefoldEdict: define('Threefold Edict', 'magic', 3, 'rare', [{ kind: 'damage', amount: 29, hits: 1, target: 'all' }, { kind: 'guard', amount: 4, perEnergySpent: 3 }], { waitTurns: 1 }),
+    starlessAperture: define('Starless Aperture', 'magic', 4, 'rare', [{ kind: 'damage', amount: 83, hits: 1, target: 'one' }, { kind: 'guard', amount: 0, perEnergySpent: 3 }, { kind: 'draw', amount: 1 }], { keywords: ['hold'], waitTurns: 2 }),
+    blackHour: define('Black Hour', 'magic', 5, 'legendary', [{ kind: 'damage', amount: 65, hits: 1, target: 'all' }], { keywords: ['remove', 'hold'], waitTurns: 3, hpCost: 6 }),
   };
   const cursedSet = {
     hollowWord: define('Hollow Word', 'curse', 0, 'common', [{ kind: 'hex', amount: 1, target: 'one' }, { kind: 'cursePenalty', curse: 'expose', amount: 25, target: 'one' }, { kind: 'pull', rows: 1 }]),

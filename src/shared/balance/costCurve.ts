@@ -330,7 +330,8 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Comb
       return effect.count * (fieldObjectDamage(effect.object, owner) + frost + status) * reach * PLACE_EXPLOSION_REALIZATION;
     }
     case 'guard':
-      return effect.amount * prices.guard;
+      // Energy-scaled Guard assumes a typical 3 Energy spent by the time it resolves.
+      return (effect.amount + (effect.perEnergySpent ?? 0) * 3) * prices.guard;
     case 'heal':
       return (effect.percentMaxHp ? healingAmount(healEffectBase(effect, owner?.maxHp), owner) : effect.amount) * prices.heal;
     case 'brace':
@@ -344,7 +345,10 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Comb
     case 'strained':
       return -effect.amount * (effect.turns ?? 1) * curve.energyValue;
     case 'energy':
-      return effect.amount * curve.energyValue;
+      // A refill that needs an empty pool pays out on roughly half the turns it is played.
+      return effect.amount * curve.energyValue * (effect.whenEmpty ? 0.5 : 1);
+    case 'manaWell':
+      return effect.amount * curve.energyValue * config.battle.physicalHitsLeft * 0.5;
     case 'armor':
       return effect.amount * config.battle.physicalHitsLeft * config.battle.delayKeptPerTurn;
     case 'cloak':

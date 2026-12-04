@@ -80,6 +80,7 @@ const effectBadgeOf = (effect: ImbuableEffect): BadgeLook => {
     case 'rush':
     case 'armor':
     case 'strained':
+    case 'manaWell':
     case 'fatigue':
       return {
         ...STATUS_LOOK[effect.kind],

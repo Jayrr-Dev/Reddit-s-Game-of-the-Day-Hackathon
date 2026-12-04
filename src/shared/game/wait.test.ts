@@ -15,13 +15,13 @@ const fight = () => {
 
 void test('Wait 1 is playable when drawn, charges Energy immediately, and lands next turn', () => {
   const base = fight();
-  const drawn = drawCards({ ...base, energy: 10, drawPile: ['starLance'] }, 1);
+  const drawn = drawCards({ ...base, energy: 10, drawPile: ['stormPiercer'] }, 1);
   const target = drawn.heroes[0]!;
   assert.equal(canPlayCard(drawn, 0), true);
   assert.equal(wouldFell({ ...drawn, heroes: [{ ...target, hp: 1 }] }, 0, [target.uid], target.uid), false);
   const skipped = finishPlayerTurn(drawn);
   assert.deepEqual(skipped.hand, []);
-  assert.deepEqual(skipped.discardPile, ['starLance']);
+  assert.deepEqual(skipped.discardPile, ['stormPiercer']);
   assert.equal(skipped.pendingWaitPlays, undefined);
   assert.equal(nextTurn(drawn).pendingWaitPlays, undefined);
   const cast = playCard(drawn, 0, target.uid);
@@ -35,7 +35,7 @@ void test('Wait 1 is playable when drawn, charges Energy immediately, and lands 
   assert.equal(opened.energy, nextTurn({ ...drawn, hand: [], energy: 7 }).energy);
   assert.ok(opened.heroes[0]!.hp < target.hp);
   assert.deepEqual(opened.pendingWaitPlays, []);
-  assert.deepEqual(opened.discardPile, ['starLance']);
+  assert.deepEqual(opened.discardPile, ['stormPiercer']);
 });
 
 void test('Dragonfire waits, then applies Burn 20 along each targeted column', () => {
@@ -108,7 +108,7 @@ void test('Crown of Cinders grants Empower on cast and for three more openings',
 });
 
 void test('paying one Energy per remaining turn skips Wait without paying the card again', () => {
-  const first = { ...fight(), hand: ['arcaneCascade' as const], energy: 5 };
+  const first = { ...fight(), hand: ['arcaneCascade' as const], energy: 7 };
   const cast = playCard(first, 0, -1);
   const seal = cast.pendingWaitPlays![0]!;
   assert.equal(waitSkipCost(cast, seal), 2);
@@ -125,7 +125,7 @@ void test('paying one Energy per remaining turn skips Wait without paying the ca
 });
 
 void test('the Skip cost drops when the countdown drops, and seal IDs are never reused', () => {
-  const first = { ...fight(), hand: ['arcaneCascade' as const, 'starLance' as const], energy: 10 };
+  const first = { ...fight(), hand: ['arcaneCascade' as const, 'starLance' as const], energy: 12 };
   const cast = playCard(first, 0, -1);
   const id = cast.pendingWaitPlays![0]!.id;
   const now = skipWait(cast, id);
