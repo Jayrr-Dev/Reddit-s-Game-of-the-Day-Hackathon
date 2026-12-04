@@ -14,7 +14,7 @@ import { HERO_ROW_ATTR, HERO_UID_ATTR } from '../../../hooks/useCardDrag';
 import type { Combatant, HeroRow } from '../../../../shared/game/types';
 import { useEffect, useId, useRef, useState } from 'react';
 import { elementalStacks } from '../../../../shared/game/combatant';
-import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldSlotOf, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
+import { FIELD_OBJECTS, FIELD_SLOTS, cryobombBlastBands, fieldBurstId, fieldObjectDamage, fieldFrostOnHit, fieldSlotOf, isIceGolem, isTrap, summonTriggerCapacity, trapPayload, type FieldExplosion, type FieldHit, type FieldObject, type TrapFx } from '../../../../shared/game/fieldObjects';
 import iceBeaconImage from '../../../assets/table/ice-beacon.svg';
 import iceWardImage from '../../../assets/table/ice-ward.svg';
 import iceWallImage from '../../../assets/table/ice-wall.svg';
@@ -381,14 +381,16 @@ function PlacedUnit({ object, row, aim, windingUp, attacking, onTap, onDetonate,
   const support = isBeacon ? FIELD_OBJECTS.iceBeacon.wrathAura : isWard ? fieldTriggeredGuard(object.kind, player) : 0;
   const countdown = 'Loses **1 Trigger** per hit and at the end of your turn.';
   const damage = fieldObjectDamage(object.kind, player);
+  const frost = fieldFrostOnHit(object.kind, player);
   const description = isMatchbox ? 'At 0 Trigger, gain **4 Energy** (up to your cap) and draw **4 cards** at the start of your next turn.\n' + countdown
     : isCryobomb ? 'Deals **' + damage + ' Ice damage** and applies **' + elementalStacks(FIELD_OBJECTS.cryobomb.frost + (object.frostBonus ?? 0), 'frost', player) + ' Frost** within two tiles in a diamond around the bomb when Trigger reaches 0.\n' + countdown
     : isKilnWitness ? 'A guard ally with **24 HP**. Gains **8 Guard** at your turn start. Vanishes after **3 turns**.'
     : object.kind === 'shadeclutch' ? 'An ally with **18 HP**. Grants **Guard 8** when summoned. Strikes the nearest grounded enemy for **' + damage + ' Damage** and applies **Disrupt 1** on its first attack.'
     : object.kind === 'sedgeSaint' ? 'An ally with **18 HP**. Moves toward grounded enemies and strikes the nearest one. Its first hit applies **Poison 5**.'
     : summonArt && isGolem ? 'Moves toward grounded enemies, then deals **' + damage + ' Damage**' + summonExtra + '.\n' + countdown
-    : object.kind === 'rimeFamiliar' ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** and applies **Frost ' + elementalStacks(FIELD_OBJECTS.rimeFamiliar.frostOnAttack, 'frost', player) + '** to the nearest adjacent enemy.\n' + countdown
-    : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' + (object.kind === 'iceBenny' ? 'the nearest adjacent enemy.' : 'adjacent enemies.') + '\n' + countdown
+    : isGolem ? 'At the end of your turn: moves toward the nearest enemy, then deals **' + damage + ' Ice damage** to ' +
+      (object.kind === 'iceBenny' || object.kind === 'rimeFamiliar' ? 'the nearest adjacent enemy' : 'adjacent enemies') +
+      (frost > 0 ? ' and applies **Frost ' + frost + '** on hit.' : '.') + '\n' + countdown
     : isBeacon ? 'Provides **+3 Wrath** while this beacon is on the field.\n' + countdown
     : isWard ? 'Grants **' + support + ' Guard** whenever Trigger ticks down.\nUnused Guard expires when your next turn starts.\n' + countdown
     : bomb ? 'At 0 Trigger: ' + (damage > 0 ? 'deals **' + damage + ' damage** and ' : '') + 'applies **' + elementalStacks(bomb.stacks, bomb.status, player) + ' ' + bomb.status[0]!.toUpperCase() + bomb.status.slice(1) + '** to ' + (bomb.onDeath.target === 'line' ? 'grounded enemies on this line.' : 'nearby grounded enemies.') + '\n' + countdown

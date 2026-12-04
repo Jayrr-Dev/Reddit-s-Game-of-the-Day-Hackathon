@@ -4,7 +4,7 @@ import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS } from '../../../shared/game/storyCurioRelics';
 import { playAcquisitionSound } from '../../lib/acquisitionAudio';
 import { playShopCoinDrop } from '../../lib/gameAudio';
-import { FROST_VULNERABILITY_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { FROST_SUMMONS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { storyCurioChainEntry, storyCurioChainPreviewStages } from '../../../shared/game/storyCurioChains';
@@ -83,7 +83,7 @@ export function StoryCurioPreview({ id, onClose }: { id: string; onClose: () => 
   const [run, setRun] = useState<RunState>(() => {
     const event = storyCurioFor(id);
     const base = createRun('story-curio-preview:' + id, undefined, 0, 0, [], undefined, 1, undefined, false,
-      event?.since && event.since > FROST_VULNERABILITY_CONQUEST_VERSION ? event.since : FROST_VULNERABILITY_CONQUEST_VERSION);
+      event?.since && event.since > FROST_SUMMONS_CONQUEST_VERSION ? event.since : FROST_SUMMONS_CONQUEST_VERSION);
     const previewChoices = [...(event?.choices ?? []), ...storyCurioChainPreviewStages(id).flatMap(stage => stage.choices)];
     const albumSample = previewChoices.some(choice => choice.effect.kind === 'albumTransfer');
     const wagers = previewChoices.flatMap(choice => choice.destroyCopies ? [choice.destroyCopies] : []);

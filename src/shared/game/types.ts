@@ -139,6 +139,7 @@ export type Combatant = {
   legacyRetainNodes?: true;
   legacyPerHitBleed?: true;
   legacyFrostPenalty?: true;
+  legacyFrostSummons?: true;
   /** Identifies ordinary Momentum stacks separately from explicit Double Damage. */
   stackedMomentum?: 1 | 2 | undefined;
   /** Local Illusion Training only; never set by a run or replay. */

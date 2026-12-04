@@ -3,7 +3,7 @@ import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
 import { equipmentPrintedEffects } from './equipmentRules.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import { placedBombOf } from './bombCards.ts';
-import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldTriggeredGuard, eventSummonArt } from './fieldObjects.ts';
+import { FIELD_OBJECTS, placeEffectOf, type FieldObject, fieldObjectDamage, fieldFrostOnHit, fieldTriggeredGuard, eventSummonArt } from './fieldObjects.ts';
 // ===================================================================
 // DESCRIPTIONS
 // Turns game data into words and numbers for the screen. Card text and
@@ -1364,7 +1364,7 @@ export const describeCard = (
     const uses = cardDef.keywords.includes('exhaust') ? [useCountLabel(cardId, usesSpent, attacker)] : [];
     const additional = cardDef.effects.filter(effect => effect.kind !== 'place').map(effect => describeCardEffect(effect, cardDef, attacker, target));
     if (placement.object === 'rimeFamiliar') return ['Summon Rime Familiar', 'Trigger ' + FIELD_OBJECTS.rimeFamiliar.triggerHits,
-      'Damage ' + fieldObjectDamage(placement.object, attacker), 'Frost ' + elementalStacks(FIELD_OBJECTS.rimeFamiliar.frostOnAttack, 'frost', attacker), ...uses];
+      'Damage ' + fieldObjectDamage(placement.object, attacker), 'Frost ' + fieldFrostOnHit(placement.object, attacker), ...uses];
     if (placement.object === 'kilnWitness') return ['Summon Kiln Witness', '24 HP', '8 Guard each turn', 'Lasting 3', ...uses];
     if (placement.object === 'shadeclutch') return ['Summon Shadeclutch', '18 HP', 'Guard 8 on summon', 'Disrupt 1 on its first attack', ...uses];
     if (placement.object === 'sedgeSaint') return ['Summon Sedge Saint', '18 HP',
@@ -1378,7 +1378,9 @@ export const describeCard = (
       : 'triggeredGuard' in item ? ['Guard ' + fieldTriggeredGuard(placement.object, attacker) + ' per Trigger']
       : 'frost' in item ? ['Frost ' + elementalStacks(item.frost, 'frost', attacker) + ' · Damage ' + fieldObjectDamage(placement.object, attacker)]
       : 'burn' in item && 'turnAttack' in item ? ['Damage ' + fieldObjectDamage(placement.object, attacker), 'Burn ' + elementalStacks(item.burn, 'burn', attacker)]
-      : placement.object === 'iceBenny' ? ['Ice Slam ' + fieldObjectDamage(placement.object, attacker)] : [];
+      : placement.object === 'iceBenny' || placement.object === 'iceGolem'
+        ? [...(placement.object === 'iceBenny' || !attacker?.legacyFrostSummons ? ['Ice Slam ' + fieldObjectDamage(placement.object, attacker)] : []),
+          ...(!attacker?.legacyFrostSummons ? ['Frost ' + fieldFrostOnHit(placement.object, attacker)] : [])] : [];
     const bomb = placedBombOf(placement.object);
     if (bomb) {
       const status = bomb.status[0]!.toUpperCase() + bomb.status.slice(1) + ' ' + elementalStacks(bomb.stacks, bomb.status, attacker);

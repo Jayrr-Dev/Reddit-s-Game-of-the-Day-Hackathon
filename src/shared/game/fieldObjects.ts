@@ -34,9 +34,9 @@ export const FIELD_OBJECTS = {
   cryobomb: { name: 'Cryobomb', triggerHits: 4, onDeath: { kind: 'damage', amount: 15, target: 'adjacent' }, frost: 15 },
   matchbox: { name: 'Matchbox', triggerHits: 10, onDeath: null, supplyOnEmpty: { energy: 4, draw: 4 } },
   explodingBarrel: { name: 'Exploding Barrel', triggerHits: 3, onDeath: { kind: 'damage', amount: 50, target: 'line' } },
-  rimeFamiliar: { name: 'Rime Familiar', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 4, target: 'adjacent' }, frostOnAttack: 2 },
-  iceBenny: { name: 'Ice Benny', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 6, target: 'adjacent' } },
-  iceGolem: { name: 'Ice Golem', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 15, target: 'adjacent' } },
+  rimeFamiliar: { name: 'Rime Familiar', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 2, target: 'adjacent' }, frostOnAttack: 5 },
+  iceBenny: { name: 'Ice Benny', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 3, target: 'adjacent' }, frostOnAttack: 4 },
+  iceGolem: { name: 'Ice Golem', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 5, target: 'adjacent' }, frostOnAttack: 6 },
   iceBeacon: { name: 'Ice Beacon', triggerHits: 3, onDeath: null, wrathAura: 3 },
   iceWard: { name: 'Ice Ward', triggerHits: 3, onDeath: null, triggeredGuard: 5 },
   iceWall: { name: 'Ice Wall', triggerHits: 3, onDeath: null, interceptsRange: true },
@@ -465,10 +465,23 @@ export function advanceFieldGolems(state: CombatState) {
   return (state.fieldObjects ?? []).reduce((current, object) => isIceGolem(object.kind) ? advanceGolem(current, object) : current, state);
 }
 
+const OLD_ICE_SUMMON_ATTACK = {
+  rimeFamiliar: { damage: 4, frost: 2 }, iceBenny: { damage: 6, frost: 0 }, iceGolem: { damage: 15, frost: 0 },
+} as const;
+
+const oldIceSummonAttack = (kind: FieldObject['kind'], player?: Combatant) =>
+  player?.legacyFrostSummons && (kind === 'iceBenny' || kind === 'iceGolem' || kind === 'rimeFamiliar') ? OLD_ICE_SUMMON_ATTACK[kind] : undefined;
+
+export function fieldFrostOnHit(kind: FieldObject['kind'], player?: Combatant): number {
+  const definition = FIELD_OBJECTS[kind];
+  const amount = oldIceSummonAttack(kind, player)?.frost ?? ('frostOnAttack' in definition ? definition.frostOnAttack : 0);
+  return amount > 0 ? elementalStacks(amount, 'frost', player) : 0;
+}
+
 /** Resolve the same per-hit Magic and Wrath scaling for summon intents and combat. */
 export function fieldObjectDamage(kind: FieldObject['kind'], player?: Combatant): number {
   const definition = FIELD_OBJECTS[kind];
-  const base = 'turnAttack' in definition ? definition.turnAttack.amount : definition.onDeath?.amount ?? 0;
+  const base = oldIceSummonAttack(kind, player)?.damage ?? ('turnAttack' in definition ? definition.turnAttack.amount : definition.onDeath?.amount ?? 0);
   const bomb = placedBombOf(kind);
   const element = kind === 'cinderHound' || kind === 'lanternWhelp' ? 'fire' : kind === 'cryobomb' || kind === 'iceGolem' || kind === 'iceBenny' || kind === 'rimeFamiliar' ? 'ice' : bomb && 'element' in bomb ? bomb.element : undefined;
   if (base <= 0 || !player) return base;
@@ -499,6 +512,7 @@ export function attackWithFieldGolems(state: CombatState): CombatState {
       : adjacent).map(unit => unit.uid);
     if (!targets.length) return current;
     const damage = fieldObjectDamage(object.kind, current.player);
+    const frost = fieldFrostOnHit(object.kind, current.player);
     const definition = FIELD_OBJECTS[object.kind];
     const summon = eventSummonArt(object.kind);
     const firstHitDisrupt = 'firstHitDisrupt' in definition && !object.firstHitSpent ? definition.firstHitDisrupt : 0;
@@ -515,7 +529,7 @@ export function attackWithFieldGolems(state: CombatState): CombatState {
         ...hit, disruptedOutput: (hit.disruptedOutput ?? 0) + firstHitDisrupt, disruptCasts: (hit.disruptCasts ?? 0) + 1,
       }, current.player);
       if (firstHitPoison && unit.uid === targets[0]) return addStatus(hit, 'poison', firstHitPoison);
-      if ('frostOnAttack' in definition) return addStatus(hit, 'frost', elementalStacks(definition.frostOnAttack, 'frost', current.player));
+      if (frost > 0 && (unit.statuses.invincible === 0 || current.player.legacyFrostSummons)) return addStatus(hit, 'frost', frost);
       if ('burn' in definition) return addStatus(hit, 'burn', elementalStacks(definition.burn, 'burn', current.player));
       return hit;
     }),

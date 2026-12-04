@@ -4,7 +4,7 @@ import { cardsOfRarity, getCard, type CardId } from './cards.ts';
 import { canPlayCard, endTurnSteps, playCard, startCombat } from './combat.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
 import { describeCard } from './describe.ts';
-import { attackWithFieldGolems, FIELD_SLOTS, openPlacementSlots } from './fieldObjects.ts';
+import { attackWithFieldGolems, FIELD_SLOTS, fieldObjectDamage, fieldFrostOnHit, openPlacementSlots } from './fieldObjects.ts';
 import type { CombatState } from './types.ts';
 
 const fight = (card: CardId, frost = 0): CombatState => {
@@ -51,6 +51,17 @@ void test('Rime Familiar summons into a free tile and builds Frost with its atta
     ...unit, row: tile.row, col: tile.col === 0 ? 1 : tile.col - 1,
   })) };
   const after = attackWithFieldGolems(state);
-  assert.equal(after.heroes[0]?.statuses.frost, 2);
-  assert.ok(describeCard('rimeFamiliar').includes('Frost 2'));
+  assert.equal(after.heroes[0]?.statuses.frost, 5);
+  assert.ok(describeCard('rimeFamiliar').includes('Frost 5'));
+});
+
+void test('Frost summons trade direct damage for setup and preserve older stats', () => {
+  const player = fight('rimeFamiliar').player;
+  const legacy = { ...player, legacyFrostSummons: true as const };
+  for (const [kind, current, old] of [
+    ['rimeFamiliar', [2, 5], [4, 2]], ['iceBenny', [3, 4], [6, 0]], ['iceGolem', [5, 6], [15, 0]],
+  ] as const) {
+    assert.deepEqual([fieldObjectDamage(kind, player), fieldFrostOnHit(kind, player)], current);
+    assert.deepEqual([fieldObjectDamage(kind, legacy), fieldFrostOnHit(kind, legacy)], old);
+  }
 });
