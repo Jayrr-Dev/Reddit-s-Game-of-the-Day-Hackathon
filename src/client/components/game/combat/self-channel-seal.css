@@ -1,0 +1,21 @@
+/* SELF CHANNEL SEAL: opens under the villain's portrait, then fades. */
+.self-channel-seal {
+  position: fixed;
+  z-index: 31;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px currentColor);
+  animation: self-channel-seal linear both;
+}
+@keyframes self-channel-seal {
+  0% { opacity: 0; scale: .3; }
+  18% { opacity: 1; scale: 1.05; }
+  28% { scale: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; scale: 1.08; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .self-channel-seal { animation-name: self-channel-seal-fade; }
+  @keyframes self-channel-seal-fade { 0%, 80% { opacity: .9; } 100% { opacity: 0; } }
+}

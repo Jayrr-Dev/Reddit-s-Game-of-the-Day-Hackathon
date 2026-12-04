@@ -98,6 +98,7 @@ import { CardView, MovementCard } from './CardView';
 import { WaitSeal } from './combat/WaitSeal';
 import { FIELD_ATTR, HAND_SLOT_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR } from '../../hooks/useCardDrag';
 import { SpiritBombImpact } from './combat/SpiritBombImpact';
+import { SelfChannelSeal } from './combat/SelfChannelSeal';
 import { FuneralStarImpact } from './combat/FuneralStarImpact';
 import { DragonfireLayer, dragonfireFlames } from './combat/DragonfireLayer';
 import { DRAGONFIRE_CARD, dragonfireContact, dragonfireLanes } from '../../lib/dragonfire';
@@ -195,6 +196,8 @@ export type CombatViewProps = {
 
 // --- SEAL SOUNDS ---
 /** Playback rate of the seal's cast sound. */
+/** How long a self Channel's circle stays open after the spell lands. */
+const SELF_SEAL_LINGER_MS = 900;
 const SEAL_CAST_RATE = 1.06;
 /** How much deeper the countdown replay gets per turn charged, and where it stops. */
 const COUNTDOWN_PITCH_DROP = .12;
@@ -404,6 +407,8 @@ export const CombatView = ({
   const [spiritBomb, setSpiritBomb] = useState<{ id: string; point: Point; turns: number; flight: number; reduced: boolean; grid: HTMLElement | null }>();
   /** The bomb clears itself once its explosion fades, so a finished one can never linger on the field. */
   const clearSpiritBomb = useCallback(() => setSpiritBomb(undefined), []);
+  /** A Channel spell cast on yourself (no Damage, like Arcane Shell) opens its circle under the villain. */
+  const [selfSeal, setSelfSeal] = useState<{ id: string; heat: number; ms: number }>();
   const [funeralStar, setFuneralStar] = useState<{ id: string; point: Point; size: number; flight: number; reduced: boolean }>();
   const [dragonfire, setDragonfire] = useState<{ cast: WaitFlight; flames: ReturnType<typeof dragonfireFlames> }>();
   const [waitMeteor, setWaitMeteor] = useState<{ cast: WaitFlight; heroes: CombatState['heroes'] }>();
@@ -683,6 +688,8 @@ export const CombatView = ({
           ? (waitFlight.spell.cardId === 'spiritBomb' ? spiritBombChargeOf(earnedHeat).heat : earnedHeat)
           : undefined,
       });
+      const isSelfChannel = card.keywords.includes('channel') && !card.effects.some(effect => effect.kind === 'damage');
+      if (isSelfChannel) setSelfSeal({ id: waitFlight.spell.id + ':' + performance.now(), heat: earnedHeat, ms: waitMotion(waitFlight.spell.cardId).total + SELF_SEAL_LINGER_MS });
     });
     return () => { active = false; };
   }, [waitFlight]);
@@ -1233,6 +1240,7 @@ export const CombatView = ({
         />
       )}
       <CardFlights flights={cardFlights} />
+      {selfSeal && <SelfChannelSeal key={selfSeal.id} heat={selfSeal.heat} ms={selfSeal.ms} onDone={() => setSelfSeal(undefined)} />}
       {spiritBomb && <SpiritBombImpact key={spiritBomb.id} {...spiritBomb} onDone={clearSpiritBomb} />}
       {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} />}
       {dragonfire && dragonfire.cast === waitFlight && <DragonfireLayer flames={dragonfire.flames} />}
