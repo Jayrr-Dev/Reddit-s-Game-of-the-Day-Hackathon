@@ -3,7 +3,7 @@ import { areaRoomEvent, buildBranchSkirmish, hasAreaApproaches, LOCAL_BRANCH_CON
 import { areaTerrain, areaVisitCount, type AreaMapNode } from './areaMap.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { nextInt, pickOne } from './rng.ts';
-import { AREA_BRANCH_LAYOUT } from '../constants/areaBranches.ts';
+import { AREA_BRANCH_LAYOUT, CACHE_FORK_PERCENT } from '../constants/areaBranches.ts';
 
 export type AreaBranchSeed = { dailyKey: string; stop: number; attempt: number; version?: number | undefined };
 export type AreaBranch = { room: number; event: RoomEvent; label: string; x: number; skirmish?: AreaBattle };
@@ -31,12 +31,16 @@ export function areaBranches(site: AreaSite, battle: AreaBattle, battleIndex: nu
   const polished = (seed.version ?? 0) >= STORY_POLISH_CONQUEST_VERSION;
   const offPath = polished && battleIndex === 0 && seed.stop > 2 && areaTerrain(site) !== 'village' && nextInt(rng + 159, 100)[0] < 24;
   const hiddenPath: RoomEvent = { title: 'Off the Beaten Path', detail: 'A narrow trail veers away from the road. No footprints lead back.' };
-  const cacheRoom: RoomEvent = polished ? { ...cache, title: 'Card Cache' } : cache;
+  // CACHE OR EVENT: polished forks mostly swap the free Card Cache for a free event,
+  // so exploring turns up stories and quests instead of the same cache every map.
+  const keepsCache = !polished || nextInt(rng + 211, 100)[0] < CACHE_FORK_PERCENT;
+  const eventRoom: RoomEvent = { title: 'Curio', detail: 'Something waits a little way off the road.' };
+  const freeRoom: RoomEvent = keepsCache ? polished ? { ...cache, title: 'Card Cache' } : cache : eventRoom;
   const other = offPath ? hiddenPath : heal;
-  const events = nextInt(rng, 2)[0] ? [other, cacheRoom] : [cacheRoom, other];
+  const events = nextInt(rng, 2)[0] ? [other, freeRoom] : [freeRoom, other];
   const offset = nextInt(rng, AREA_BRANCH_LAYOUT.offsetVariants)[0] * AREA_BRANCH_LAYOUT.offsetStep;
   return events.map((event, index) => ({ room: index === 0 ? replaced : Math.max(count, replaced + 1), event,
-    ...(fightFork && (!polished || (!event.reward && event !== hiddenPath)) && { skirmish: buildBranchSkirmish(rng, seed.stop, index, tactical, !!event.reward) }),
+    ...(fightFork && (!polished || (!event.reward && event !== hiddenPath && event !== eventRoom)) && { skirmish: buildBranchSkirmish(rng, seed.stop, index, tactical, !!event.reward) }),
     label: event === hiddenPath ? hiddenPath.title : polished ? 'Curio' : event.heal ? 'Balm ' + Math.round(event.heal * 100) + '%' : 'Card cache',
     x: index === 0 ? AREA_BRANCH_LAYOUT.left + offset : AREA_BRANCH_LAYOUT.right - offset }));
 }

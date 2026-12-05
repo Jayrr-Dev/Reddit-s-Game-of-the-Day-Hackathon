@@ -1284,6 +1284,11 @@ export function fourthShadowLiftRef(state: RunState): StoryCurioChainRef | undef
 }
 
 /** A chosen room resolves once. Rest skips unexplored rooms. */
+// --- QUIET FIND ---
+/** A small heal stands in for "nothing found" once every event here has been seen. */
+const QUIET_FIND: RoomEvent = { title: 'Forgotten Shrine', detail: 'The candles are still warm, though no one is here.', heal: 0.08 };
+const quietFind = (generated: RoomEvent): RoomEvent => generated.heal && !generated.secret ? generated : QUIET_FIND;
+
 function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary, shopMap, worldStock, curatedEvents, manualCurio, currentShopStock, discountLimitedUses, eventDraft, draftPick }:  Extract<RunAction, { type: 'areaCamp' }>): RunState {
     const { phase, area } = state;
     if (phase.kind !== 'area-camp' || !area || phase.event?.cardOffer || (phase.matchGirlScene && !phase.matchGirlScene.result) || phase.shinigamiScene || phase.storyCurio)
@@ -1482,7 +1487,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     }
     const event: RoomEvent = findsSeed ? { title: 'Druid’s Seed', detail: 'A living seed lies buried under the floor.', secret: true }
         : findsFragment ? { title: 'Star Fragment', detail: 'A sliver of starlight cuts through the dark.', secret: true }
-            : randomCurio?.room ?? (curatedEvents && eligibleCurio ? { title: 'Nothing found', detail: 'Continue when ready.' } : generated);
+            : randomCurio?.room ?? (curatedEvents && eligibleCurio ? quietFind(generated) : generated);
     const secretProgress = progress && {
         ...progress,
         ...(region === 0 && event.greed && (state.conquestVersion ?? 0) < VAULT_CACHE_CONQUEST_VERSION && { door: true as const }),

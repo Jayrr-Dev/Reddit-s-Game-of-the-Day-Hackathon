@@ -6,7 +6,7 @@ import { CURIO_COOLDOWN_CONQUEST_VERSION, BLACK_NOTE_CONQUEST_VERSION, BASE_UNIT
 import { BLACKSMITH_EVENT_CONQUEST_VERSION, conquestStops, HOLLOW_WATCH_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { CENTER_OUTDOOR_CURIO } from './roadsideCurios.ts';
 import { stopSeed } from './kingdom.ts';
-import { nextFloat, nextInt } from './rng.ts';
+import { nextInt } from './rng.ts';
 import { REST_AMBUSH_PERCENT } from './restSites.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
 
@@ -101,8 +101,9 @@ void test('draft placeholders and individual Pandora outcomes are not new Curio 
   const visit = { type: 'areaCamp', choice: 'explore', room: CENTER_OUTDOOR_CURIO, chooseReward: true, eventLibrary: true, curatedEvents: true } as const;
   const next = runReducer(camp, visit);
   assert.equal(next.phase.kind, 'area-camp');
-  assert.equal(next.phase.event?.title, 'Nothing found');
-  assert.equal(next.hp, camp.hp);
+  // No event left here: a small heal stands in for "nothing found".
+  assert.ok(next.phase.event?.heal);
+  assert.ok(next.hp > camp.hp);
   assert.equal(next.curioEventsSeen, undefined);
 });
 
@@ -182,25 +183,21 @@ void test('seeded weighted Curios honor eligible rarity, region, source and once
   for (let seed = 0; seed < 200; seed++) {
     const result = drawCurioEvent(context, [], seed, true);
     assert.deepEqual(result, drawCurioEvent(context, [], seed, true));
-    if (nextFloat(seed)[0] < .58) assert.equal(result, undefined);
-    else {
-      assert.equal(result?.id, 'frostbound-benny');
-      assert.equal(result.room.fixedCard, 'iceBenny');
-      offered++;
-    }
+    // An empty rolled tier falls through to any tier that still has an event.
+    assert.equal(result?.id, 'frostbound-benny');
+    assert.equal(result.room.fixedCard, 'iceBenny');
+    offered++;
     assert.equal(drawCurioEvent(context, ['frostbound-benny'], seed, true), undefined);
     assert.equal(drawCurioEvent({ ...context, fromRest: true }, [], seed, true), undefined);
     assert.equal(drawCurioEvent({ ...context, regionName: 'World Summit' }, [], seed, true), undefined);
   }
-  assert.ok(offered > 0 && offered < 200);
+  assert.equal(offered, 200);
 });
 
 void test('area camp uses rarity only for newly issued v25 Story runs', () => {
   const bridge = site('River Bridge');
   const visit = { type: 'areaCamp', choice: 'explore', room: CENTER_OUTDOOR_CURIO, chooseReward: true,
     eventLibrary: true, curatedEvents: true } as const;
-  let skips = 0;
-  let discoveries = 0;
   for (let i = 0; i < 32; i++) {
     const start = createRun('curio-version-' + i, undefined, 0, 0, [], undefined, 1, undefined, false, BASE_UNIT_STATS_CONQUEST_VERSION);
     const battles = buildAreaBattles(bridge, start.dailyKey, 1, 0, BASE_UNIT_STATS_CONQUEST_VERSION);
@@ -213,16 +210,9 @@ void test('area camp uses rarity only for newly issued v25 Story runs', () => {
     const result = runReducer(current, visit);
     assert.deepEqual(result, runReducer(current, visit));
     assert.equal(result.phase.kind, 'area-camp');
-    if (result.phase.event?.cardOffer) {
-      assert.equal(result.phase.event.cardOffer, 'iceBenny');
-      discoveries++;
-    } else {
-      assert.equal(result.phase.event?.title, 'Nothing found');
-      assert.equal(result.curioEventsSeen, undefined);
-      skips++;
-    }
+    // Benny is the only eligible event, so every rarity roll finds him.
+    assert.equal(result.phase.event?.cardOffer, 'iceBenny');
   }
-  assert.ok(skips > 0 && discoveries > 0);
 });
 
 void test('rest exploration keeps fixed ambush separate and does not roll Curio-only Benny', () => {
