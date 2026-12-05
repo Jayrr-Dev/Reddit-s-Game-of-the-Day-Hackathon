@@ -55,7 +55,6 @@ import type {
   RangedProjectile,
   Combatant,
   CombatState,
-  CursePenaltyId,
   HeroUnit,
   StatusId,
   Statuses,
@@ -75,7 +74,6 @@ export const NO_STATUSES: Statuses = {
   shock: 0,
   bleed: 0,
   vex: 0,
-  expose: 0,
   weaken: 0,
   wrath: 0,
   might: 0,
@@ -206,11 +204,6 @@ export const afflictionAmount = (
 export const combatantBonuses = (unit: Combatant) =>
   withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes, false, unit.legacyTraitLayout, unit.legacyEnergyAccuracy, unit.storyCurioScornRanks, unit.legacyBaseDraw, unit.legacyRetainNodes, unit.legacyEnduranceDraw, unit.balancedTraitBoard, unit.arcaneCharge), unit.borrowedStats);
 
-export const curseMultiplier = (unit: Combatant | undefined, curse: CursePenaltyId): number =>
-  1 - Math.min(100, Math.max(0, unit?.statuses[curse] ?? 0)) / 100;
-
-export const scaledCursePenalty = (base: number, caster?: Combatant): number =>
-  Math.min(100, Math.round(base * (100 + (caster ? combatantBonuses(caster).cursePotencyPercent : 0)) / 100));
 
 
 /**
@@ -390,7 +383,7 @@ const REAP_SCALING_TYPE: CardType = 'magic';
 /** Sum every harmful status value, excluding buffs and Guard. */
 export const totalAfflictionStacks = (target: Combatant): number =>
   (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).reduce((total, id) =>
-    total + (STATUS_IS_AFFLICTION[id] ? (id === 'expose' ? Number((target.statuses[id] ?? 0) > 0) : Math.max(0, target.statuses[id])) : 0), 0);
+    total + (STATUS_IS_AFFLICTION[id] ? Math.max(0, target.statuses[id]) : 0), 0);
 
 /** Reap intentionally converts boosted Hex into a spell hit; ordinary hits never do. */
 export const reapDamage = (hex: number, multiplier: number, attacker: Combatant) =>
@@ -1290,7 +1283,6 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
       ...target.statuses,
       weaken: Math.max(0, weaken - 1),
       vex: Math.max(0, vex - 1),
-      expose: 0,
       // SHARPSHOOTER N lasts N turns: one comes off as each turn ends.
       sharpshooter: Math.max(0, target.statuses.sharpshooter - 1),
       malaise: Math.max(0, (target.statuses.malaise ?? 0) - 1),

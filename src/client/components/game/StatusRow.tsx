@@ -147,7 +147,6 @@ const STATUS_ORDER: readonly StatusId[] = [
   'bleed',
   'weaken',
   'vex',
-  'expose',
   'enfeeble',
   'malaise',
   'hitLimit',
@@ -346,7 +345,7 @@ const statusChipsOf = (
       ...(isTieredStatus(id) && { tier: { kind: id, rank: id === 'protection' && amount === DIVINE_PROTECTION_TIER ? amount : Math.min(amount, TIERED_MAX_TIER) } }),
       isDebuff: STATUS_IS_AFFLICTION[id],
       ...STATUS_LOOK[id],
-      text: id === 'expose' ? '-' + amount + '%' : id === 'aloft' ? String(horizon) : id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
+      text: id === 'aloft' ? String(horizon) : id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
         : id === 'empower' ? `+${empowerPercent(amount)}%`
         : owner === 'player' && (id === 'weaken' || isTieredStatus(id))
         ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%`

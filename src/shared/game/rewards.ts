@@ -117,7 +117,7 @@ const nextRareOffset = (offset: number, rarity: RewardRarity): number =>
 /** True when a card lays an affliction on someone (Poison, Bleed, Hex ...). */
 const appliesAffliction = (cardId: CardId): boolean =>
   getCard(cardId).effects.some(
-    (effect) => effect.kind === 'cursePenalty' || (effect.kind in STATUS_IS_AFFLICTION && STATUS_IS_AFFLICTION[effect.kind as StatusId])
+    (effect) => (effect.kind in STATUS_IS_AFFLICTION && STATUS_IS_AFFLICTION[effect.kind as StatusId])
   );
 
 /**

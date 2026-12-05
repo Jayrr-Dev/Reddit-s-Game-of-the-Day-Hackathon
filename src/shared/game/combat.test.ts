@@ -1355,7 +1355,6 @@ void test('afflictions are the harmful statuses, flagged in one table', () => {
     'bleed',
     'burn',
     'enfeeble',
-    'expose',
     'fatigue',
     'fatigueAll',
     'frost',

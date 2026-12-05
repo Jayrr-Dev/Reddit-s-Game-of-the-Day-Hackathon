@@ -82,8 +82,6 @@ import {
   directHitBonus,
   elementalDamageFactor,
   disruptedHitCount,
-  curseMultiplier,
-  scaledCursePenalty,
   castProtection,
   castRankedProtection,
   castTimedProtection,
@@ -1858,11 +1856,6 @@ const applyCardEffect = (
     case 'hex':
       return updateHeroes(state, standaloneAfflictionTargets(state, effect.target === 'random' ? 'one' : effect.target, targetUid, cardDef, play), unit =>
         haloWardsCurses(unit) ? unit : applyHex(unit, afflictionAmount(effect.amount, state.player, 'hex', unit), state.player));
-    case 'cursePenalty': {
-      const penalty = scaledCursePenalty(effect.amount, state.player);
-      return updateHeroes(state, resolveTargets(state, effect.target, targetUid, 'curse'), unit =>
-        haloWardsCurses(unit) ? unit : { ...unit, statuses: { ...unit.statuses, [effect.curse]: Math.max(unit.statuses[effect.curse] ?? 0, penalty) } });
-    }
     case 'consumeHex': {
       // CONSUME HEX: every Hex stack on the targets is removed and returned to the villain as HP.
       const targets = new Set(resolveTargets(state, effect.target, targetUid, cardDef.type));
@@ -3977,7 +3970,7 @@ const markDispel = <T extends Combatant>(target: T): T => ({
 /** Bonus Accuracy subtracts percentage points before bounding the probability. */
 export const dodgeChanceAgainst = (target: Combatant, bonusAccuracy = 0): number => {
   const dodge = dodgeChanceOf(target.statuses.instinct) + (equipmentValue(target.equipment, 'dodgePercent') + storyCurioModifierPercent(target.storyCurioFight, 'dodge')) / 100 + (target.statuses.reflex > 0 ? reflexDodgeOf(target) : 0);
-  return Math.min(1, Math.max(0, dodge * curseMultiplier(target, 'expose') - Math.max(0, bonusAccuracy)));
+  return Math.min(1, Math.max(0, dodge - Math.max(0, bonusAccuracy)));
 };
 
 /** No chance to dodge means no RNG roll. */

@@ -153,9 +153,6 @@ const styleCards = (style: PlayStyle): CardDef[] =>
 /** Status an affliction value part prices ('ice frost' is Frost from an Ice spell). */
 const partStatus = (label: string): StatusId => (label === 'ice frost' ? 'frost' : label) as StatusId;
 
-/** Curse penalty after Curse Potency, as combat scales it (scaledCursePenalty). */
-const potentPenalty = (amount: number, stats: Stats): number =>
-  Math.min(100, Math.round((amount * (100 + stats.cursePotencyPercent)) / 100));
 
 /** A card with trait damage, extra affliction stacks and Curse Potency folded in. */
 const buffedCard = (card: CardDef, stats: Stats, skills: SkillBonus): CardDef => {
@@ -165,7 +162,6 @@ const buffedCard = (card: CardDef, stats: Stats, skills: SkillBonus): CardDef =>
       const perHit = (effect.amount * (100 + percent)) / 100 + Math.floor(flat / Math.max(1, effect.hits));
       return { ...effect, amount: perHit };
     }
-    if (effect.kind === 'cursePenalty') return { ...effect, amount: potentPenalty(effect.amount, stats) };
     if (effect.kind === 'hex')
       return {
         ...effect,
@@ -223,8 +219,6 @@ const cardYield = (config: CostCurveConfig, card: CardDef, stats: Stats, skills:
           damage: sum.damage + part.points * (1 + percent / 100) * skills.affliction,
         };
       }
-      // Curse penalties (Blind, Expose...) are priced as enemy damage they prevent.
-      if (part.label === 'cursePenalty') return { ...sum, penaltyStopped: sum.penaltyStopped + part.points };
       // Piercing and Longrange add damage; moves and draw are not damage.
       return DAMAGE_KEYWORD_LABELS.has(part.label) ? { ...sum, damage: sum.damage + part.points * skills.damage } : sum;
     },

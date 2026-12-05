@@ -22,7 +22,6 @@ import {
   afflictionAmount,
   elementalStacks,
   disruptedHitCount,
-  scaledCursePenalty,
   scornBonus,
   attackDamage,
   buffedAttackDamage,
@@ -330,7 +329,6 @@ export function describePinRule(line: string): StatusInfo | undefined {
 }
 
 export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
-  expose: { label: 'Expose', description: 'Reduces Dodge by the listed percentage for one turn.' },
   guard: {
     label: 'Guard',
     description: 'Block damage until the next turn.',
@@ -584,7 +582,6 @@ export const describeCardEffect = (
   const isMelee = !cardDef.reach;
   switch (effect.kind) {
     case 'killLowerHp': return 'Kill if foe HP is below yours.';
-    case 'cursePenalty': return STATUS_INFO[effect.curse].label + ' ' + scaledCursePenalty(effect.amount, attacker) + '%' + areaWord(effect.target);
     case 'damage': {
       // In hand (no target) only the villain's own buffs count; Weaken
       // and the target's own modifiers join once the card is aimed.

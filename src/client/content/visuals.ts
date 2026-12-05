@@ -42,7 +42,6 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   weaken: { glyph: 'weaken', toneClass: 'text-weaken' },
   // Vex and Enfeeble set off Hex, so they wear the Curse purple too (Sam, 2026-12-05).
   vex: { glyph: 'crackedShield', toneClass: 'text-hex' },
-  expose: { glyph: 'dodging', toneClass: 'text-hex' },
   enfeeble: { glyph: 'shatter', toneClass: 'text-hex' },
   hitLimit: { glyph: 'padlock', toneClass: 'text-hex' },
   malaise: { glyph: 'padlock', toneClass: 'text-hex' },

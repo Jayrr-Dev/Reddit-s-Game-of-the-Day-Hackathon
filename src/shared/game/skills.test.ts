@@ -10,7 +10,6 @@ import {
 import {
   aimCritChance,
   aimHitChance,
-  dodgeChanceAgainst,
   cardHitOn,
   endTurn,
   playCard,
@@ -28,8 +27,6 @@ import {
   createCombatant,
   afflictionAmount,
   afflictionDamage,
-  endOfTurnUpkeep,
-  scaledCursePenalty,
   scornBonus,
   enfeeble,
   damageFactorOf,
@@ -721,28 +718,6 @@ void test('Scorn keeps curses and stacking status effects independent', () => {
   assert.equal(afflictionDamage(20, status, 0, 'hex'), 20);
   assert.equal(afflictionDamage(20, curse, 0, 'burn'), 20);
   assert.equal(afflictionDamage(20, curse, 0, 'hex'), 31);
-});
-
-void test('Curse potency doubles Expose without adding Hex damage', () => {
-  const base = startCombat({ hp: 66, maxHp: 66, deck: ['hollowWord'], heroIds: ['squire'], seed: 4, might: 1 });
-  const ids = traitNodeArms('scorn').right;
-  const caster = { ...base.player, traits: { ...createCharacter().traits, scorn: ids.length }, traitNodes: { scorn: [...ids] } };
-  assert.equal(scaledCursePenalty(25), 25);
-  assert.equal(scaledCursePenalty(25, caster), 50);
-  assert.equal(scaledCursePenalty(50, caster), 100);
-  for (const [id, status, percent, label] of [
-    ['hollowWord', 'expose', 50, 'Expose'],
-  ] as const) {
-    const hero = { ...base.heroes[0]!, hp: 500, maxHp: 500 };
-    const battle = { ...base, heroes: [hero], player: caster, hand: [id], energy: 5 };
-    const struck = playCard(battle, 0, hero.uid).heroes[0]!;
-    assert.equal(struck.statuses[status], percent, id);
-    assert.equal(endOfTurnUpkeep(struck).statuses[status], 0, id);
-    assert.ok(describeCard(id, caster).some(line => line.includes(label + ' ' + percent + '%')), id);
-  }
-  const before = { ...base.heroes[0]!, statuses: { ...base.heroes[0]!.statuses, instinct: 2 } };
-  const exposed = { ...before, statuses: { ...before.statuses, expose: 25 } };
-  assert.equal(dodgeChanceAgainst(exposed), dodgeChanceAgainst(before) * .75);
 });
 
 void test('Elemental Damage powers Ember Arrow, but Magic Damage does not and Burn stays unchanged', () => {

@@ -143,7 +143,7 @@ export function createDecksetExpansion(define: Define) {
     blackHour: define('Black Hour', 'magic', 5, 'legendary', [{ kind: 'damage', amount: 65, hits: 1, target: 'all' }], { keywords: ['remove'], waitTurns: 5 }),
   };
   const cursedSet = {
-    hollowWord: define('Hollow Word', 'curse', 0, 'common', [{ kind: 'hex', amount: 1, target: 'one' }, { kind: 'cursePenalty', curse: 'expose', amount: 25, target: 'one' }, { kind: 'pull', rows: 1 }]),
+    hollowWord: define('Hollow Word', 'curse', 0, 'common', [{ kind: 'hex', amount: 1, target: 'one' }, { kind: 'pull', rows: 1 }]),
     crookedSeal: define('Crooked Seal', 'curse', 1, 'common', [{ kind: 'hex', amount: 4, target: 'one' }, { kind: 'disrupt', amount: 2, target: 'one' }]),
     hexThread: define('Hex Thread', 'curse', 2, 'common', [{ kind: 'hex', amount: 5, target: 'one' }, { kind: 'push', rows: 1, noImpactDamage: true }]),
     graveDebt: define('Grave Debt', 'curse', 1, 'common', [{ kind: 'hex', amount: 5, target: 'one' }], { hpCost: 2 }),

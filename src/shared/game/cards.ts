@@ -939,8 +939,6 @@ export function cardForCombat(id: CardId, previousRules?: boolean): CardDef {
     { kind: 'shock', amount: 1, target: 'all' },
     { kind: 'damage', amount: 6, hits: 3, target: 'random' },
   ] };
-  if (id === 'hollowWord' || id === 'hexThread' || id === 'graveDebt' || id === 'sourOath')
-    return { ...definition, effects: definition.effects.filter(effect => effect.kind !== 'cursePenalty') };
   return definition;
 }
 

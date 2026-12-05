@@ -246,7 +246,6 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   shock: true,
   bleed: true,
   vex: true,
-  expose: true,
   weaken: true,
   enfeeble: true,
   malaise: true,
