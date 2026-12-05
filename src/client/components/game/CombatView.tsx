@@ -137,6 +137,8 @@ import { TutorialSpotlight } from './combat/TutorialSpotlight';
 import { PovImpact } from './combat/PovImpact';
 import { InvincibleMatrix } from './combat/InvincibleMatrix';
 import { SoulLanceBeam } from './combat/SoulLanceBeam';
+import { MagmaSpear } from './combat/MagmaSpear';
+import { MAGMA_SPEAR_CARD, planMagmaSpear, type SpearPlan } from '../../lib/magmaSpear';
 import { CrimsonExplosionSky, CrimsonExplosionStrike } from './combat/CrimsonExplosion';
 import { BlackHourVignette } from './combat/BlackHourVignette';
 import { CRIMSON_EXPLOSION_CARD, crimsonCirclesOf } from '../../lib/crimsonExplosion';
@@ -448,6 +450,8 @@ export const CombatView = ({
   /** Soultraak's beam: a circle on the villain, firing through its farthest target. */
   const [soulBeam, setSoulBeam] = useState<{ id: string; from: Point; to: Point; flight: number; reduced: boolean }>();
   const clearSoulBeam = useCallback(() => setSoulBeam(undefined), []);
+  const [magmaSpear, setMagmaSpear] = useState<{ id: string; from: Point; plan: SpearPlan; reduced: boolean }>();
+  const clearMagmaSpear = useCallback(() => setMagmaSpear(undefined), []);
   /** Crimson Explosion's strike: its sky circles flare and the laser drives down onto the field. */
   const [crimsonStrike, setCrimsonStrike] = useState<{ id: string; circles: number; isMaxed: boolean; flight: number; reduced: boolean }>();
   const clearCrimsonStrike = useCallback(() => setCrimsonStrike(undefined), []);
@@ -814,6 +818,21 @@ export const CombatView = ({
         id: cast.spell.id + ':' + performance.now(), from,
         to: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, ...waitMotion('soulLance'),
       });
+      return;
+    }
+    if (cast.spell.cardId === MAGMA_SPEAR_CARD) {
+      // The spear leaves the villain's portrait and pierces every target in line.
+      const view = viewRef.current;
+      const villain = view?.querySelector(`[${VILLAIN_ANCHOR_ATTR}]`)?.getBoundingClientRect();
+      const from = villain?.width ? { x: villain.left + villain.width / 2, y: villain.top + villain.height / 2 } : origin;
+      const points = cast.targets.flatMap(uid => {
+        const unit = view?.querySelector(`[${HERO_UID_ATTR}="${uid}"]`);
+        const box = (unit?.querySelector(`[${HERO_ANCHOR_ATTR}]`) ?? unit)?.getBoundingClientRect();
+        return box?.width ? [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] : [];
+      });
+      const { flight, reduced } = waitMotion(MAGMA_SPEAR_CARD);
+      const plan = planMagmaSpear(from, points, flight);
+      if (plan) setMagmaSpear({ id: cast.spell.id + ':' + performance.now(), from, plan, reduced });
       return;
     }
     if (cast.spell.cardId === 'funeralStar') {
@@ -1342,6 +1361,7 @@ export const CombatView = ({
       {selfSeal && <SelfChannelSeal key={selfSeal.id} heat={selfSeal.heat} ms={selfSeal.ms} onDone={() => setSelfSeal(undefined)} />}
       {spiritBomb && <SpiritBombImpact key={spiritBomb.id} {...spiritBomb} onDone={clearSpiritBomb} />}
       {soulBeam && <SoulLanceBeam key={soulBeam.id} {...soulBeam} onDone={clearSoulBeam} />}
+      {magmaSpear && <MagmaSpear key={magmaSpear.id} {...magmaSpear} onDone={clearMagmaSpear} />}
       <BlackHourVignette pending={realCombat.pendingWaitPlays} turn={realCombat.turn} />
       <CrimsonExplosionSky pending={realCombat.pendingWaitPlays} turn={realCombat.turn} viewRef={viewRef} isHidden={!!crimsonStrike} />
       {crimsonStrike && <CrimsonExplosionStrike key={crimsonStrike.id} {...crimsonStrike} viewRef={viewRef} onDone={clearCrimsonStrike} />}

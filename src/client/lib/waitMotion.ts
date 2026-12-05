@@ -5,6 +5,7 @@ import { prefersReducedMotion } from './motion';
 import { DRAGONFIRE_CARD, DRAGONFIRE_FLIGHT_MS } from './dragonfire';
 import { isBurnMeteorShower, meteorDelayOf } from './meteorShower';
 import { spiritBombChargeOf } from './channelHeat';
+import { MAGMA_SPEAR_CARD, MAGMA_SPEAR_FLIGHT_MS } from './magmaSpear';
 
 /** Enough time for one Lasting impact to read before the next lands. */
 export const LASTING_IMPACT_MS = 245;
@@ -31,7 +32,7 @@ export function demonArrowTarget(before: CombatState, impact: CombatState): numb
 export const waitMotion = (cardId: CardId, chargeTurns = 0) => {
   const reduced = prefersReducedMotion();
   const spin = reduced ? 120 : 430;
-  const flight = reduced ? 100 : cardId === 'spiritBomb' ? spiritBombChargeOf(chargeTurns).fallMs : cardId === 'soulLance' ? SOUL_LANCE_FLIGHT_MS : cardId === DRAGONFIRE_CARD ? DRAGONFIRE_FLIGHT_MS : isAreaFireSpell(getCard(cardId)) ? FIREBALL_FALL_MS : 320;
+  const flight = reduced ? 100 : cardId === 'spiritBomb' ? spiritBombChargeOf(chargeTurns).fallMs : cardId === 'soulLance' ? SOUL_LANCE_FLIGHT_MS : cardId === DRAGONFIRE_CARD ? DRAGONFIRE_FLIGHT_MS : cardId === MAGMA_SPEAR_CARD ? MAGMA_SPEAR_FLIGHT_MS : isAreaFireSpell(getCard(cardId)) ? FIREBALL_FALL_MS : 320;
   return { spin, flight, total: spin + flight, reduced };
 };
 
