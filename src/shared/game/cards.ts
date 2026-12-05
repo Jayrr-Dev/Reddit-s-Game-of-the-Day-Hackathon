@@ -660,7 +660,7 @@ export const CARDS = {
   ),
 
   // RARE
-  siegeBlast: card('Siege Blast', 'melee', 5, 'rare', [hitAll(12), { kind: 'push', rows: 2, target: 'all' }], {
+  siegeBlast: card('Siege Blast', 'melee', 3, 'rare', [hitAll(12), { kind: 'push', rows: 2, target: 'all' }], {
 
     ...BLUNT,
     ...RAMPAGES,

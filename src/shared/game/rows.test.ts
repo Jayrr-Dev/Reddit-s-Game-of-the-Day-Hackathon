@@ -194,7 +194,7 @@ void test('Siege Blast damages the front line and pushes its survivors up to two
     })),
   };
   const after = playCard(state, 0, -1);
-  assert.equal(after.energy, state.energy - 5);
+  assert.equal(after.energy, state.energy - 3);
   assert.deepEqual(
     after.heroes.map((hero) => [hero.hp, hero.row]),
     [
