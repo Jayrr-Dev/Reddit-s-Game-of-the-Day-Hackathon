@@ -782,10 +782,12 @@ export const PULL_INFO: StatusInfo = {
   description:
     'Pulls the target hero **N lines** nearer\nStops early if there’s no room for the unit.\n**Anchored** or **Pin**: The unit stays in place.',
 };
+/** Knockback copy for a distance; the glossary passes the placeholder N. */
+const knockbackDescription = (distance: string): string =>
+  'Knocks the target **' + distance + (distance === '1' ? ' line' : ' lines') + '** back\nAdds **25% of the damage dealt** for each line moved';
 export const KNOCKBACK_INFO: StatusInfo = {
   label: 'Knockback',
-  description:
-    'Knocks the target hero **N lines** back\nAdds **25% of the card\'s damage per line moved**, any damage type\nStops early if there’s no room for the unit.\n**Anchored** or **Pin**: The unit stays in place.',
+  description: knockbackDescription('N'),
 };
 export const PUSH_INFO: StatusInfo = {
   label: 'Push',
@@ -797,6 +799,13 @@ export function describePushRule(line: string): StatusInfo | undefined {
   const distance = /\bPush(?: ALL)? (\d+)\b/.exec(line)?.[1];
   if (distance === undefined) return;
   return { ...PUSH_INFO, description: 'Push targets by **' + distance + (distance === '1' ? ' line**.' : ' lines**.') };
+}
+
+/** Use the Knockback distance printed on the card rather than N. */
+export function describeKnockbackRule(line: string): StatusInfo | undefined {
+  const distance = /\bKnockback\b\D*?(\d+)\b/.exec(line)?.[1];
+  if (distance === undefined) return;
+  return { ...KNOCKBACK_INFO, description: knockbackDescription(distance) };
 }
 
 /** Random N rolls the effect, not just its target. */
