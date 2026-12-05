@@ -66,18 +66,6 @@ const ridgeY = (x: number) => {
 /** The one silhouette tone, shared with the ridge they stand on. */
 const SILHOUETTE_TONE = 'var(--color-surface-sunken)';
 /**
- * The Sins' tone: lighter than the villain and the ridge, darker than the
- * castle and far hills, so the scene reads as layers (villain nearest).
- */
-const SIN_TONE =
-  'color-mix(in srgb, var(--color-surface-sunken) 55%, var(--color-surface-raised))';
-const SIN_SILHOUETTE_ID = `${SILHOUETTE_ID}-sin`;
-/** Filter ids per tone. */
-const SILHOUETTE_FILTERS = [
-  [SILHOUETTE_ID, SILHOUETTE_TONE],
-  [SIN_SILHOUETTE_ID, SIN_TONE],
-] as const;
-/**
  * How tall each Sin stands, in feet (Sam, 2026-12-05; Sloth raised to 9). Each silhouette is
  * scaled so its visible drawing is exactly this tall, so they compare
  * true to size however much padding their sprites carry.
@@ -150,7 +138,7 @@ const LINEUP = [...placeSide(LINEUP_LEFT, -1), ...placeSide(LINEUP_RIGHT, 1)];
 /**
  * One Sin as a flat silhouette: its combat sprite, placed in the figure box
  * exactly as its combat figure places it (same inset), then filled with the
- * Sins' tone by SIN_SILHOUETTE_ID. FIGURE_BOUNDS says where the visible
+ * silhouette colour by SILHOUETTE_ID. FIGURE_BOUNDS says where the visible
  * drawing sits in that box, so the feet land on the ridge at x.
  */
 const SinSilhouette = ({ x, sin }: { x: number; sin: SinId }) => {
@@ -172,7 +160,7 @@ const SinSilhouette = ({ x, sin }: { x: number; sin: SinId }) => {
         width={BODY_WIDTH[bounds.size]}
         height={BODY_HEIGHT - inset}
         preserveAspectRatio="xMidYMax meet"
-        filter={`url(#${SIN_SILHOUETTE_ID})`}
+        filter={`url(#${SILHOUETTE_ID})`}
       />
     </g>
   );
@@ -296,12 +284,10 @@ export const KeyArt = () => (
         />
       </radialGradient>
       {/* Keeps a sprite's shape (its alpha) and paints it one flat colour. */}
-      {SILHOUETTE_FILTERS.map(([id, tone]) => (
-        <filter key={id} id={id} colorInterpolationFilters="sRGB">
-          <feFlood style={{ floodColor: tone }} />
-          <feComposite in2="SourceAlpha" operator="in" />
-        </filter>
-      ))}
+      <filter id={SILHOUETTE_ID} colorInterpolationFilters="sRGB">
+        <feFlood style={{ floodColor: SILHOUETTE_TONE }} />
+        <feComposite in2="SourceAlpha" operator="in" />
+      </filter>
     </defs>
     {/* SKY AND SUN */}
     <rect width="360" height="240" fill={`url(#${SKY_ID})`} />
