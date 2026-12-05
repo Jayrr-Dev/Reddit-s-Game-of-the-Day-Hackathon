@@ -68,7 +68,7 @@ import {
   MALAISE_TURNS,
   REFLEX_DODGE,
   CHANNEL_GROWTH_LABEL,
-  channelPercentForTurns,
+  WAIT_SKIP_ENERGY_PER_TURN,
 } from './rules.ts';
 import { hasRunUses, usesOf } from './uses.ts';
 import {
@@ -661,7 +661,12 @@ const REPAIR_INFO: StatusInfo = { label: 'Repair', description: 'Add the listed 
 const PLACE_INFO: StatusInfo = { label: 'Place', description: 'Choose an open Frontline tile for each object. Pick all the tiles to play the card.' };
 
 const WAIT_TOOLTIP_END = 'Stays in hand while counting down.\nHaste with Energy';
-const CHANNEL_TOOLTIP_END = 'Stays in hand while channeling.\nHaste with Energy; skipped turns add no bonus';
+// CHANNEL TOOLTIP: three bullets (Sam, 2026-12-05): when it casts, how it scales, how Haste works.
+const CHANNEL_SCALE_LINE = 'Scale damage **' + CHANNEL_GROWTH_LABEL + '** per **turn** channeled';
+const CHANNEL_HASTE_LINE = 'Haste with **' + WAIT_SKIP_ENERGY_PER_TURN + '** Energy per turn left to cast earlier with the current **Channel** bonus';
+const channelCastLine = (turns?: number) => turns === undefined ? 'Cast the card after the listed turns'
+  : 'Cast the card in **' + turns + '** ' + (turns === 1 ? 'turn' : 'turns');
+const channelTooltip = (turns?: number) => [channelCastLine(turns), CHANNEL_SCALE_LINE, CHANNEL_HASTE_LINE].join('\n');
 
 export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   opening: { label: 'Opening', description: 'Starts in your hand on **turn one**. Uses a normal opening draw slot.' },
@@ -679,7 +684,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   channel: {
     label: 'Channel',
-    description: 'Activates after the listed turns. Damage, healing, Guard, and elemental stacks **' + CHANNEL_GROWTH_LABEL + '** again for each turn channeled.\n' + CHANNEL_TOOLTIP_END,
+    description: channelTooltip(),
   },
   enchant: {
     label: 'Enchant',
@@ -746,8 +751,7 @@ export const describeCardWait = (turns: number): StatusInfo => ({
 /** Channel on a specific card: its delay and the full bonus if left to finish. */
 export const describeCardChannel = (turns: number): StatusInfo => ({
   ...KEYWORD_INFO.channel,
-  description: 'Activates after **' + turns + '** ' + (turns === 1 ? 'turn' : 'turns') + '. Power **' + CHANNEL_GROWTH_LABEL + '** again per turn channeled (**+'
-    + channelPercentForTurns(turns) + '%** in full).\n' + CHANNEL_TOOLTIP_END,
+  description: channelTooltip(turns),
 });
 
 // --- DURATIONS ---
