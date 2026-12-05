@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CARD_POOL_LABELS, getCard, isKeywordOn, type CardId } from '../../../shared/game/cards';
-import { cardConditionOf, describeCardRules, describeCardChannel, describeCardUse, describeCardWait, describeDrawRule, describeBurnRule, describePinRule, describeMightRule, describePiercingRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule, describePushRule, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
+import { cardConditionOf, describeCardRules, describeCardChannel, describeCardUse, describeCardWait, describeDrawRule, describeBurnRule, describePinRule, describeMightRule, describePiercingRule, describeReinforceRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule, describePushRule, isCardModifier, GLOSSARY, KEYWORD_INFO } from '../../../shared/game/describe';
 import { cardTargetDetailLabel, cardTargetRows, isCardTargetDetail } from '../../../shared/game/cardTargetCopy';
 import { CARD_LOOK, ELEMENT_LOOK, RARITY_LABEL, rarityNameColor } from '../../content/visuals';
 import { RichText } from '../ui/RichText';
@@ -26,7 +26,7 @@ const cardTerms = (id: CardId, lines: readonly string[]) => {
         : KEYWORD_INFO[key]);
   const effects = Object.values(GLOSSARY).filter(info => printed.includes(' ' + info.label.toLowerCase() + ' '))
     .map(info => {
-      const describe = info.label === 'Push' ? describePushRule : info.label === 'Knockback' ? describeKnockbackRule : info.label === 'Hit' ? describeHitRule : info.label === 'Guard' ? describeGuardRule : info.label === 'Burn' ? describeBurnRule : info.label === 'Pin' ? describePinRule : info.label === 'Might' ? describeMightRule : info.label === 'Piercing' ? describePiercingRule : info.label === 'Pull' ? describePullRule : info.label === 'Draw' ? describeDrawRule : undefined;
+      const describe = info.label === 'Push' ? describePushRule : info.label === 'Knockback' ? describeKnockbackRule : info.label === 'Hit' ? describeHitRule : info.label === 'Guard' ? describeGuardRule : info.label === 'Burn' ? describeBurnRule : info.label === 'Pin' ? describePinRule : info.label === 'Might' ? describeMightRule : info.label === 'Piercing' ? describePiercingRule : info.label === 'Reinforce' ? describeReinforceRule : info.label === 'Pull' ? describePullRule : info.label === 'Draw' ? describeDrawRule : undefined;
       return describe ? lines.map(describe).find(Boolean) ?? info : info;
     });
   return [...new Map([...effects, ...keywords].map(info => [info.label, info])).values()];

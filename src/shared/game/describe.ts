@@ -265,6 +265,18 @@ export function describePiercingRule(line: string): StatusInfo | undefined {
   return { label: 'Piercing', description: piercingDescription(count) };
 }
 
+/** Reinforce copy for an amount; the glossary passes the placeholder N. */
+function reinforceDescription(amount: string): string {
+  return 'Add **+' + amount + '** to all **Guard** cards';
+}
+
+/** Use the Reinforce amount printed on the card ("Reinforce 2") rather than N. */
+export function describeReinforceRule(line: string): StatusInfo | undefined {
+  const amount = /\bReinforce\b\D*?(\d+)\b/.exec(line)?.[1];
+  if (amount === undefined) return;
+  return { label: 'Reinforce', description: reinforceDescription(amount) };
+}
+
 /** Burn as a card applies it: the opening hit, the stacks, then the tick. */
 const burnCardDescription = (stacks: string): string => [
   'Deal **' + stacks + '** initial Burn damage',
@@ -378,7 +390,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   reinforce: {
     label: 'Reinforce',
-    description: 'Every **Guard** your cards give is this much bigger',
+    description: reinforceDescription('N'),
   },
   vex: {
     label: 'Vex',

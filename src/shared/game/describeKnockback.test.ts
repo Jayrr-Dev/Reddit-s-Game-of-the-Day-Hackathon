@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeBurnRule, describeMightRule, describePiercingRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
+import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
 
 void test('Knockback tooltips print the card distance and only the two core rules', () => {
   assert.equal(describeKnockbackRule('Knockback 2')?.description,
@@ -42,4 +42,8 @@ void test('Might tooltips print the card amount', () => {
 void test('Piercing tooltips print the card count and say afflictions apply on hit', () => {
   assert.equal(describePiercingRule('Piercing 2')?.description,
     'Hits up to **2** enemies behind the target\nIgnores **Armor**, **Protection** and **Guard**\nApplies on-hit afflictions to every enemy hit');
+});
+
+void test('Reinforce tooltips print the card amount', () => {
+  assert.equal(describeReinforceRule('Reinforce 2')?.description, 'Add **+2** to all **Guard** cards');
 });
