@@ -777,10 +777,12 @@ export const SHUFFLE_ALL_INFO: StatusInfo = {
 };
 
 /** What Pull N and Knockback N mean, wherever they show. */
+/** Pull copy for a distance; the glossary passes the placeholder N. */
+const pullDescription = (distance: string): string =>
+  'Move target forward **' + distance + (distance === '1' ? ' line' : ' lines') + '**\nBlocked if the line is full';
 export const PULL_INFO: StatusInfo = {
   label: 'Pull',
-  description:
-    'Pulls the target hero **N lines** nearer\nStops early if there’s no room for the unit.\n**Anchored** or **Pin**: The unit stays in place.',
+  description: pullDescription('N'),
 };
 /** Knockback copy for a distance; the glossary passes the placeholder N. */
 const knockbackDescription = (distance: string): string =>
@@ -806,6 +808,13 @@ export function describeKnockbackRule(line: string): StatusInfo | undefined {
   const distance = /\bKnockback\b\D*?(\d+)\b/.exec(line)?.[1];
   if (distance === undefined) return;
   return { ...KNOCKBACK_INFO, description: knockbackDescription(distance) };
+}
+
+/** Use the Pull distance printed on the card rather than N. */
+export function describePullRule(line: string): StatusInfo | undefined {
+  const distance = /\bPull\b\D*?(\d+)\b/.exec(line)?.[1];
+  if (distance === undefined) return;
+  return { ...PULL_INFO, description: pullDescription(distance) };
 }
 
 /** Random N rolls the effect, not just its target. */

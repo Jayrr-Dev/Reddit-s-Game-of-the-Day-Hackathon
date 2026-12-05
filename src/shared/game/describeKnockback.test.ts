@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeKnockbackRule } from './describe.ts';
+import { describeKnockbackRule, describePullRule } from './describe.ts';
 
 void test('Knockback tooltips print the card distance and only the two core rules', () => {
   assert.equal(describeKnockbackRule('Knockback 2')?.description,
@@ -8,4 +8,10 @@ void test('Knockback tooltips print the card distance and only the two core rule
   assert.equal(describeKnockbackRule('Knockback 1')?.description,
     'Knocks the target **1 line** back\nAdds **25% of the damage dealt** for each line moved');
   assert.equal(describeKnockbackRule('Damage 12'), undefined);
+});
+
+void test('Pull tooltips print the card distance and the blocked rule', () => {
+  assert.equal(describePullRule('Pull 1')?.description, 'Move target forward **1 line**\nBlocked if the line is full');
+  assert.equal(describePullRule('Pull 2')?.description, 'Move target forward **2 lines**\nBlocked if the line is full');
+  assert.equal(describePullRule('Damage 4'), undefined);
 });
