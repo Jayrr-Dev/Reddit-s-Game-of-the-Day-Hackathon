@@ -41,6 +41,8 @@ const LINEUP_RIGHT: readonly SinId[] = ['greed', 'envy', 'gluttony'];
 const LINEUP_GAP = 2;
 /** Feet sink this far into the ridge so they stand on it, not float. */
 const FEET_SINK = 2;
+/** Extra drop for a Sin who should stand lower on the ridge (Sam's call). */
+const EXTRA_SINK: Partial<Record<SinId, number>> = { sloth: 4 };
 /**
  * The near ridge's outline: two mirrored quadratic curves meeting under the
  * villain at (180, 216), so both flanks of the cast stand at the same height. Each control point sits at its segment's x midpoint, so
@@ -60,7 +62,7 @@ const ridgeY = (x: number) => {
 /** The one silhouette tone, shared with the ridge they stand on. */
 const SILHOUETTE_TONE = 'var(--color-surface-sunken)';
 /**
- * How tall each Sin stands, in feet (Sam, 2026-12-05). Each silhouette is
+ * How tall each Sin stands, in feet (Sam, 2026-12-05; Sloth raised to 9). Each silhouette is
  * scaled so its visible drawing is exactly this tall, so they compare
  * true to size however much padding their sprites carry.
  */
@@ -70,9 +72,9 @@ const SIN_HEIGHT_FEET: Record<SinId, number> = {
   greed: 7,
   lust: 5.5,
   pride: 6,
-  sloth: 8,
+  sloth: 9,
 };
-/** Scene units per foot: an 8 ft Sloth stands 36 units tall. */
+/** Scene units per foot: a 9 ft Sloth stands 40.5 units tall. */
 const UNITS_PER_FOOT = 4.5;
 /**
  * Each Sin's combat sprite and the vertical inset its figure uses in
@@ -141,7 +143,7 @@ const SinSilhouette = ({ x, sin }: { x: number; sin: SinId }) => {
   const { art, inset } = SIN_SPRITES[sin];
   const footX = bounds.x + bounds.width / 2;
   const footY = bounds.y + bounds.height;
-  const feetY = ridgeY(x) + FEET_SINK;
+  const feetY = ridgeY(x) + FEET_SINK + (EXTRA_SINK[sin] ?? 0);
   const scale = sinScale(sin);
   return (
     <g

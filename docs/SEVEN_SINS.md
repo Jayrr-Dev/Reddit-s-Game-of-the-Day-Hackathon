@@ -19,7 +19,7 @@ How tall each Sin stands (Sam, 2026-12-05). Art that shows the Sins together, su
 
 | Sin | Height |
 | --- | --- |
-| Sloth | 8 ft |
+| Sloth | 9 ft |
 | Greed | 7 ft |
 | Pride | 6 ft |
 | Lust | 5.5 ft |
