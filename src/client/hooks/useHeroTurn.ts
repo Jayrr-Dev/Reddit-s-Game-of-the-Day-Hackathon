@@ -368,6 +368,9 @@ export const useHeroTurn = (
     nextDemonArrow: playback && next && arrowTarget !== undefined
       ? { state: next.state, targetUid: arrowTarget, delay: Math.max(0, beatMs(playback.steps, playback.index) - DEMON_ARROW_FALL_MS) }
       : undefined,
+    /** A Lasting card about to go off on this turn (its pulse sound plays once per pulse). */
+    nextLastingPulse: playback && next?.impactCardId && next.impactCardId !== step?.impactCardId
+      ? { key: `${playback.index}:${next.state.turn}`, cardId: next.impactCardId } : undefined,
     /** A Lasting Hex card about to go off: its card, the cursed units per impact, and when to launch. */
     nextHexVolley: playback && next?.impactCardId && hexVolley?.some((wave) => wave.length)
       ? { key: `${playback.index}:${next.state.turn}`, cardId: next.impactCardId, waves: hexVolley,

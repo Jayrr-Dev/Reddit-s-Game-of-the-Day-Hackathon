@@ -681,10 +681,15 @@ export const CombatView = ({
   // HEX VOLLEY: a Lasting Hex card (Calamity) going off sends its banshees
   // in from random points just off the screen's edges, one per cursed unit,
   // one wave per impact (Sam, 2026-12-05).
+  // LASTING PULSE SOUNDS: a Lasting card with its own cue (Cursed Doll, Panic) plays it as it goes off.
+  const lastingPulse = heroTurn.nextLastingPulse;
+  useEffect(() => {
+    if (lastingPulse) playLastingPulseSound(lastingPulse.cardId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastingPulse?.key]);
   const hexVolley = heroTurn.nextHexVolley;
   useEffect(() => {
     if (!hexVolley) return;
-    playLastingPulseSound(hexVolley.cardId);
     hexVolley.waves.forEach((hits, wave) => hits.forEach(({ uid, sent }) =>
       fireShots({ kind: 'hex', hits: 1, targetUids: [uid], curseAmounts: [sent], origin: offscreenPoint(), startDelayMs: hexVolley.delay + wave * LASTING_IMPACT_MS })));
     // Fire once per volley (its key), not on every re-render of the same beat.
