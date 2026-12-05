@@ -104,6 +104,7 @@ import { DragonfireLayer, dragonfireFlames } from './combat/DragonfireLayer';
 import { DRAGONFIRE_CARD, dragonfireContact, dragonfireLanes } from '../../lib/dragonfire';
 import { WaitRelease, type WaitFlight } from './combat/WaitRelease';
 import { BlackNoteCast } from './combat/BlackNoteCast';
+import { offscreenPoint } from '../../lib/hexVolley';
 import { DEMON_ARROW_FALL_MS, demonArrowTarget, isBlackNoteCard, LASTING_IMPACT_MS, waitMotion, waitReleaseHoldMs } from '../../lib/waitMotion';
 import { isBurnMeteorShower, meteorDelayOf, meteorImpactBeats } from '../../lib/meteorShower';
 import { DraggedCard } from './combat/DraggedCard';
@@ -677,19 +678,14 @@ export const CombatView = ({
     if (box?.width) volleyOrigin.current = { x: box.left + box.width / 2, y: box.top + box.height * .3 };
     fireShots({ kind: 'demonArrow', hits: 1, targetUids: [arrowUid], startDelayMs: arrowDelay ?? 0, ...(volleyOrigin.current && { origin: volleyOrigin.current }) });
   }, [arrowFrame, arrowUid, arrowDelay, fireShots]);
-  // HEX VOLLEY: a Lasting Hex card going off sends its banshees from the
-  // sealed card (or your portrait when it isn't shown), one wave per impact.
+  // HEX VOLLEY: a Lasting Hex card (Calamity) going off sends its banshees
+  // in from random points just off the screen's edges, one per cursed unit,
+  // one wave per impact (Sam, 2026-12-05).
   const hexVolley = heroTurn.nextHexVolley;
   useEffect(() => {
     if (!hexVolley) return;
-    const sealed: string = `[data-lasting-card="${hexVolley.cardId}"], [data-wait-slot] [data-card-id="${hexVolley.cardId}"]`;
-    const card = viewRef.current?.querySelector<Element>(sealed) ?? viewRef.current?.querySelector<Element>(`[${VILLAIN_ANCHOR_ATTR}]`);
-    const box = card?.getBoundingClientRect();
-    if (!box?.width) return;
-    const origin = { x: box.left + box.width / 2, y: box.top + box.height * .3 };
-    hexVolley.waves.forEach((targetUids, wave) => {
-      if (targetUids.length) fireShots({ kind: 'hex', hits: 1, targetUids, origin, startDelayMs: hexVolley.delay + wave * LASTING_IMPACT_MS });
-    });
+    hexVolley.waves.forEach((targetUids, wave) => targetUids.forEach((uid) =>
+      fireShots({ kind: 'hex', hits: 1, targetUids: [uid], origin: offscreenPoint(), startDelayMs: hexVolley.delay + wave * LASTING_IMPACT_MS })));
     // Fire once per volley (its key), not on every re-render of the same beat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hexVolley?.key, fireShots]);
