@@ -2535,8 +2535,8 @@ textarea,
 .text-hex .status-aura[data-state='primed'] .status-aura-rest {
   opacity: 0.3;
 }
-/* HEX DETONATION: the seal flares a true red (no blue in it), outlined in
-   black so it reads over any art, then swells outward and fades. */
+/* HEX DETONATION: the seal flares a true red (no blue in it) in fine lines,
+   then swells outward and fades. */
 .hex-seal-burst, .hex-application-flash { --hex-burst-red: #e8120c; }
 /* Half the sigil's usual stroke, so the red seal reads as fine linework. */
 :is(.hex-seal-burst, .hex-application-flash) g { stroke-width: .3; }
@@ -2550,9 +2550,7 @@ textarea,
   pointer-events: none;
   color: var(--hex-burst-red);
   overflow: visible;
-  /* Four hard 1px black shadows outline the strokes; the soft red glow sits outside them. */
-  filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)
-    drop-shadow(0 0 4px var(--hex-burst-red)) drop-shadow(0 0 10px var(--hex-burst-red));
+  filter: drop-shadow(0 0 4px var(--hex-burst-red)) drop-shadow(0 0 10px var(--hex-burst-red));
   animation: hex-seal-burst 1400ms cubic-bezier(.2, .7, .3, 1) both;
 }
 @keyframes hex-seal-burst {
@@ -2572,7 +2570,6 @@ textarea,
   translate: -50% -50%;
   color: var(--hex-burst-red);
   overflow: visible;
-  filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000);
   animation: hex-application-flash 900ms ease-out both;
 }
 /* HEX GROUND LIGHT: a violet column swells up from the unit's feet and fades. */
