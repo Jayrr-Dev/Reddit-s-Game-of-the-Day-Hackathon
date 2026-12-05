@@ -6,16 +6,20 @@
 // that strip clear so the cast's feet always land just above the buttons.
 // ===================================================================
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
-/** Measures the overlap and re-measures whenever either box resizes. */
+/**
+ * Measures the overlap and re-measures whenever either box resizes.
+ * The boxes are tracked with callback refs (held in state) rather than
+ * useRef: the title screen unmounts its menu while a sheet such as How to
+ * play is open, and a mount-only effect would keep observing the old,
+ * detached nodes (which measure 0) and leave a stale overlap behind.
+ */
 export const useMenuOverlap = () => {
-  const artRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLElement>(null);
+  const [art, artRef] = useState<HTMLDivElement | null>(null);
+  const [menu, menuRef] = useState<HTMLElement | null>(null);
   const [menuOverlap, setMenuOverlap] = useState(0);
   useLayoutEffect(() => {
-    const art = artRef.current;
-    const menu = menuRef.current;
     if (!art || !menu) return;
     // Overlap = art bottom minus menu top (never negative), plus a small
     // breath so the feet don't touch the first line of text.
@@ -29,6 +33,6 @@ export const useMenuOverlap = () => {
     observer.observe(art);
     observer.observe(menu);
     return () => observer.disconnect();
-  }, []);
+  }, [art, menu]);
   return { artRef, menuRef, menuOverlap };
 };
