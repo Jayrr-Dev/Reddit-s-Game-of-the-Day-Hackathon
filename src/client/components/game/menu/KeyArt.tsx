@@ -17,6 +17,7 @@ import greedArt from '../../../assets/heroes/greed.webp';
 import lustArt from '../../../assets/heroes/lust.webp';
 import prideArt from '../../../assets/heroes/pride.webp';
 import slothArt from '../../../assets/heroes/sloth.webp';
+import villainSilhouette from '../../../assets/heroes/villain-silhouette.webp';
 
 // --- TYPES ---
 type SinId = 'envy' | 'gluttony' | 'greed' | 'lust' | 'pride' | 'sloth';
@@ -214,16 +215,38 @@ const Castle = () => {
   );
 };
 
-/** The villain: a tall hooded cloak flaring in the wind. */
-const Villain = () => (
-  // Scaled about its feet on the ridge, so it stands below the logo.
-  <g transform="translate(180 224) scale(0.62) translate(-180 -224)">
-    <path d="M180 140 q-11 4 -12 18 l-14 66 q20 6 52 -2 l-12 -64 q-1 -16 -14 -18 Z" />
-    <path d="M168 170 q-24 18 -40 46 q20 -10 32 -12 Z" />
-    <circle cx="176" cy="152" r="1.6" style={{ fill: 'var(--color-blood)' }} />
-    <circle cx="184" cy="152" r="1.6" style={{ fill: 'var(--color-blood)' }} />
-  </g>
-);
+/**
+ * The villain's design art (1024 x 1536 canvas; the drawing starts at
+ * y 28), shown as a silhouette. Only the shape is shipped: the asset keeps
+ * the art's alpha and nothing else, and the scene's filter paints it.
+ */
+const VILLAIN_ART = { width: 1024, height: 1536, top: 28 } as const;
+/** His glowing eyes, measured on the design art: centres and radius. */
+const VILLAIN_EYES = { y: 189, xs: [494, 554], r: 10 } as const;
+/** Where he stands and how tall he is, in scene units. */
+const VILLAIN_AT = { x: 180, feetY: 226, height: 56 } as const;
+
+/** The villain: his design art as a silhouette, with only his red eyes lit. */
+const Villain = () => {
+  const scale = VILLAIN_AT.height / (VILLAIN_ART.height - VILLAIN_ART.top);
+  const left = VILLAIN_AT.x - (VILLAIN_ART.width / 2) * scale;
+  const top = VILLAIN_AT.feetY - VILLAIN_ART.height * scale;
+  return (
+    <g transform={`translate(${left} ${top}) scale(${scale})`}>
+      <image
+        href={villainSilhouette}
+        width={VILLAIN_ART.width}
+        height={VILLAIN_ART.height}
+        filter={`url(#${SILHOUETTE_ID}-front)`}
+      />
+      <g style={{ fill: 'var(--color-blood)' }}>
+        {VILLAIN_EYES.xs.map((x) => (
+          <circle key={x} cx={x} cy={VILLAIN_EYES.y} r={VILLAIN_EYES.r} />
+        ))}
+      </g>
+    </g>
+  );
+};
 
 // --- COMPONENT ---
 /** Draws the title scene; purely decorative. */
@@ -280,8 +303,6 @@ export const KeyArt = () => (
     {FRONT_ROW.map(([x, sin, row]) => (
       <SinSilhouette key={sin} x={x} sin={sin} row={row} />
     ))}
-    <g style={{ fill: 'var(--color-surface-sunken)' }}>
-      <Villain />
-    </g>
+    <Villain />
   </svg>
 );
