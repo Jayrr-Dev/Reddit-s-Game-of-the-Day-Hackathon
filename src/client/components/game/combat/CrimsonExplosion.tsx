@@ -1,8 +1,9 @@
 // CRIMSON EXPLOSION
-// The Legendary Fire Channel. While it charges, fiery red circles open one by one in
-// the sky over the field (up to three), stacked and spinning. When it fires, a molten
-// laser drives down through the stack onto the field. Fired at full Channel, the
-// strike whites out the screen in a bright flash and shakes it.
+// The Legendary Fire Channel, modelled on Sam's reference gif. While it charges, flat fire
+// rings open one by one high over the field: a wide ring at the top, then smaller rings
+// funnelling down toward the ground, threaded by a thin hot line. When it fires: a red
+// lens-flare frame, a white-gold column through the rings, a dome of fire that swells on
+// the ground and rises into a glowing sphere in smoke, then the screen whites out.
 import { useEffect, useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
 import { getCard } from '../../../../shared/game/cards';
 import { sealedTurnsOf, type PendingWaitPlay } from '../../../../shared/game/combat';
@@ -10,32 +11,32 @@ import { FIELD_ATTR } from '../../../hooks/useCardDrag';
 import { CRIMSON_EXPLOSION_CARD, crimsonCirclesOf } from '../../../lib/crimsonExplosion';
 import { playSound } from '../../../lib/gameAudio';
 import { shakeElement } from '../../../lib/screenShake';
-import { MagicCircle } from '../fx/MagicCircle';
 import { CrimsonBurst } from './CrimsonBurst';
 import './crimson-explosion.css';
 
 // --- LOOK ---
 /**
- * One circle per Channel level, stacked top-down like Sam's reference: Lv1 opens at the
- * top (big), Lv2 below it (medium), Lv3 (small), then Lv4 and Lv5 (LARGE) closest to
- * the field. Each spins the other way and grows more intricate (simple ward to dense sigil).
+ * One ring per Channel level, top-down like the gif: Lv1 is the wide ring at the top, each
+ * later ring is smaller and lower, so the stack funnels toward the impact point. `drop` is
+ * how far down the sky-to-ground distance a ring hangs; `bands` adds inner rune bands.
  */
-const CIRCLE_LAYERS = [
-  { color: '#ffd05a', seed: 59, scale: 1, rise: 190, spin: 2.4, complexity: 'small' },
-  { color: '#ffb04a', seed: 47, scale: .72, rise: 140, spin: -1.9, complexity: 'large' },
-  { color: '#ff8a2a', seed: 31, scale: .5, rise: 100, spin: 1.6, complexity: 'large' },
-  { color: '#ff6a1f', seed: 23, scale: 1.3, rise: 50, spin: -1.4, complexity: 'complex' },
-  { color: '#ff4a14', seed: 71, scale: 1.55, rise: 0, spin: 1.2, complexity: 'complex' },
+const RING_LAYERS = [
+  { scale: 1, drop: 0, bands: 3, spin: 14 },
+  { scale: .74, drop: .17, bands: 2, spin: -11 },
+  { scale: .54, drop: .32, bands: 2, spin: 9 },
+  { scale: .4, drop: .45, bands: 1, spin: -7 },
+  { scale: .3, drop: .56, bands: 1, spin: 6 },
 ] as const;
-/** The Lv1 circle's width as a share of the field, and its cap (doubled per Sam). */
-const BASE_CIRCLE_SHARE = .8;
-const BASE_CIRCLE_MAX_PX = 480;
-/** The laser is as wide as Black Hour's area pillar beam (30% of the field). */
-const BEAM_FIELD_SHARE = .3;
-/** The stack hangs this far down the field, so the tallest circle stays on screen. */
-const SKY_ANCHOR_SHARE = .2;
-/** The beam holds after landing, then the circles burn out. */
-const STRIKE_HOLD_MS = 900;
+/** The top ring's width as a share of the field, and its cap. */
+const TOP_RING_SHARE = .62;
+const TOP_RING_MAX_PX = 540;
+/** The white-gold column is this share of the field wide. */
+const BEAM_FIELD_SHARE = .2;
+/** The top ring hangs this far down the field; the impact point sits at GROUND_SHARE. */
+const SKY_ANCHOR_SHARE = .07;
+const GROUND_SHARE = .62;
+/** After landing: the dome swells, rises into a sphere, then the screen whites out and clears. */
+const STRIKE_HOLD_MS = 1500;
 const STRIKE_FADE_MS = 700;
 const MAX_SHAKE_SCALE = 2;
 
@@ -49,7 +50,7 @@ function useFieldSky(viewRef: RefObject<HTMLElement | null>, isActive: boolean):
     if (!isActive) return;
     const measure = () => {
       const field = viewRef.current?.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect();
-      if (field?.width) setBox({ x: field.left + field.width / 2, top: field.top + field.height * SKY_ANCHOR_SHARE, width: field.width, groundY: field.top + field.height * .62 });
+      if (field?.width) setBox({ x: field.left + field.width / 2, top: field.top + field.height * SKY_ANCHOR_SHARE, width: field.width, groundY: field.top + field.height * GROUND_SHARE });
     };
     measure();
     window.addEventListener('resize', measure);
@@ -58,34 +59,41 @@ function useFieldSky(viewRef: RefObject<HTMLElement | null>, isActive: boolean):
   return isActive ? box : undefined;
 }
 
+/** The CSS variables every layer positions itself from. */
+const skyVariables = (box: SkyBox): Record<string, string> => ({
+  '--sky-drop': Math.max(80, box.groundY - box.top) + 'px',
+  '--top-ring': Math.min(TOP_RING_MAX_PX, box.width * TOP_RING_SHARE) + 'px',
+  '--field-width': box.width + 'px',
+});
+
 // --- SUBCOMPONENTS ---
-/**
- * FLOATING CUE: the light the stack throws on the ground below it, so the circles read as
- * hanging in the air, not painted on the floor. Brighter and wider with every circle.
- */
-function GroundGlow({ count, width, drop }: { count: number; width: number; drop: number }) {
-  return <div className="crimson-ground-glow" style={{
-    '--glow-width': Math.min(BASE_CIRCLE_MAX_PX, width * BASE_CIRCLE_SHARE) * (1 + count * .15) + 'px',
-    '--glow-drop': drop + 'px',
-    '--glow-strength': .3 + count * .1,
-  } as CSSProperties} />;
+/** One flat fire ring, tilted into the ground plane; its rune bands turn slowly. */
+function FireRing({ layer, index }: { layer: typeof RING_LAYERS[number]; index: number }) {
+  const style = {
+    '--ring-scale': layer.scale, '--ring-drop': layer.drop, '--ring-spin': layer.spin + 's', '--ring-delay': index * -.6 + 's',
+  } as CSSProperties;
+  return (
+    <div className="crimson-ring" style={style}>
+      <div className="crimson-ring-disc">
+        {Array.from({ length: layer.bands }, (_, band) => <span key={band} className="crimson-ring-band" data-band={band} />)}
+      </div>
+    </div>
+  );
 }
 
-/** The stacked circles: the newest opens with a burst, all of them spin. */
-function CircleStack({ count, width }: { count: number; width: number }) {
-  return CIRCLE_LAYERS.slice(0, count).map((layer, index) => (
-    <div key={index} className="crimson-circle" style={{
-      '--circle-size': Math.min(BASE_CIRCLE_MAX_PX, width * BASE_CIRCLE_SHARE) * layer.scale + 'px',
-      '--circle-rise': layer.rise + 'px',
-      '--bob-delay': index * -.7 + 's',
-    } as CSSProperties}>
-      <MagicCircle complexity={layer.complexity} seed={layer.seed} color={layer.color} placement="overhead" spinSpeed={layer.spin} />
-    </div>
-  ));
+/** The funnel of rings with the thin hot thread running through their centres to the ground. */
+function RingFunnel({ count }: { count: number }) {
+  return (
+    <>
+      <span className="crimson-thread" style={{ '--thread-strength': .25 + count * .15 } as CSSProperties} />
+      <span className="crimson-hotspot" style={{ '--thread-strength': .25 + count * .15 } as CSSProperties} />
+      {RING_LAYERS.slice(0, count).map((layer, index) => <FireRing key={index} layer={layer} index={index} />)}
+    </>
+  );
 }
 
 // --- CHARGING SKY ---
-/** While a Crimson Explosion is sealed, its circles hang over the field. */
+/** While a Crimson Explosion is sealed, its rings hang over the field. */
 export function CrimsonExplosionSky({ pending, turn, viewRef, isHidden }: {
   pending: readonly PendingWaitPlay[] | undefined; turn: number; viewRef: RefObject<HTMLElement | null>; isHidden: boolean;
 }) {
@@ -94,17 +102,16 @@ export function CrimsonExplosionSky({ pending, turn, viewRef, isHidden }: {
   if (!spell || !box) return null;
   const count = crimsonCirclesOf(sealedTurnsOf(spell, turn), getCard(spell.cardId).waitTurns ?? 1);
   return (
-    <div className="crimson-sky" style={{ left: box.x, top: box.top } as CSSProperties} aria-hidden="true">
-      <GroundGlow count={count} width={box.width} drop={box.groundY - box.top} />
-      <CircleStack count={count} width={box.width} />
+    <div className="crimson-sky" style={{ left: box.x, top: box.top, ...skyVariables(box) } as CSSProperties} aria-hidden="true">
+      <RingFunnel count={count} />
     </div>
   );
 }
 
 // --- STRIKE ---
 /**
- * The release: circles at full brightness, the laser lands at `flight` (the engine's Burn
- * frame), and a full Channel adds a white flash and a screen shake on that same frame.
+ * The release, on the engine's Burn frame (`flight`): a red lens flare, the white-gold
+ * column, then the dome, the rising sphere and the whiteout. A full Channel also shakes.
  */
 export function CrimsonExplosionStrike({ circles, isMaxed, flight, reduced, viewRef, onDone }: {
   circles: number; isMaxed: boolean; flight: number; reduced: boolean; viewRef: RefObject<HTMLElement | null>; onDone: () => void;
@@ -112,7 +119,7 @@ export function CrimsonExplosionStrike({ circles, isMaxed, flight, reduced, view
   const box = useFieldSky(viewRef, true);
   // TIMELINE: boom and shake on impact, then let the parent unmount the strike.
   useEffect(() => {
-    // The laser charges as the circles flare, then the blast booms on the Burn frame.
+    // The column charges as the rings flare, then the blast booms on the Burn frame.
     playSound('mikhaelRaptureBeam', .8, .7);
     const land = window.setTimeout(() => {
       playSound('barrelExplosion', isMaxed ? .55 : .7, isMaxed ? 1 : .8);
@@ -122,23 +129,23 @@ export function CrimsonExplosionStrike({ circles, isMaxed, flight, reduced, view
     return () => { window.clearTimeout(land); window.clearTimeout(finish); };
   }, [flight, isMaxed, reduced, onDone]);
   if (!box) return null;
+  const timing = {
+    '--strike-ms': flight + 'ms', '--hold-ms': STRIKE_HOLD_MS + 'ms', '--fade-ms': STRIKE_FADE_MS + 'ms',
+  };
   const style = {
-    left: box.x, top: box.top,
+    left: box.x, top: box.top, ...skyVariables(box), ...timing,
     '--beam-length': Math.max(80, box.groundY - box.top) + 'px',
-    '--beam-width': Math.max(120, box.width * BEAM_FIELD_SHARE) + 'px',
-    '--strike-ms': flight + 'ms',
-    '--hold-ms': STRIKE_HOLD_MS + 'ms',
-    '--fade-ms': STRIKE_FADE_MS + 'ms',
+    '--beam-width': Math.max(70, box.width * BEAM_FIELD_SHARE) + 'px',
   } as CSSProperties;
   return (
     <>
       <div className="crimson-sky crimson-strike" style={style} data-reduced={reduced || undefined} aria-hidden="true">
-        <CircleStack count={circles} width={box.width} />
+        <RingFunnel count={circles} />
         <div className="crimson-beam"><span className="crimson-beam-core" /></div>
-        <div className="crimson-blast" />
         <CrimsonBurst />
       </div>
-      {isMaxed && <div className="crimson-flash" style={style} aria-hidden="true" />}
+      {!reduced && <div className="crimson-flare" style={timing as CSSProperties} aria-hidden="true"><span /></div>}
+      {!reduced && <div className="crimson-whiteout" data-maxed={isMaxed || undefined} style={timing as CSSProperties} aria-hidden="true" />}
     </>
   );
 }

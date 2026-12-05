@@ -1,4 +1,5 @@
-/* CRIMSON EXPLOSION: stacked fiery circles over the field, a molten laser, and a max-Channel flash. */
+/* CRIMSON EXPLOSION: a funnel of flat fire rings over the field, a white-gold column,
+   a red lens-flare frame and a closing whiteout (after Sam's reference gif). */
 .crimson-sky {
   position: fixed;
   z-index: 42;
@@ -7,112 +8,150 @@
   pointer-events: none;
 }
 
-/* CIRCLES: each tilted flat like the overhead seals, stacked upward, opening with a flare. */
-.crimson-circle {
-  position: absolute;
-  width: var(--circle-size);
-  translate: -50% calc(-50% - var(--circle-rise));
-  filter: drop-shadow(0 0 8px #ff6a1a) drop-shadow(0 0 22px #ff2a0088);
-  animation:
-    crimson-circle-open 700ms cubic-bezier(.2, .9, .3, 1.2) both,
-    crimson-circle-pulse 1.6s ease-in-out infinite alternate 700ms,
-    crimson-circle-bob 2.8s ease-in-out infinite alternate var(--bob-delay, 0s);
-}
-/* FLOAT: a slow bob, each circle out of step, so the stack hovers instead of sitting on the field. */
-@keyframes crimson-circle-bob { from { transform: translateY(4px); } to { transform: translateY(-8px); } }
-
-/* GROUND GLOW: a soft pool of the circles' light on the field below them (sells the height). */
-.crimson-ground-glow {
+/* RINGS: round discs tilted into the ground plane, so each reads as a flat halo in the sky. */
+.crimson-ring {
   position: absolute;
   left: 0;
-  top: var(--glow-drop);
-  width: var(--glow-width);
-  aspect-ratio: 3.2;
+  top: calc(var(--sky-drop) * var(--ring-drop));
+  width: calc(var(--top-ring) * var(--ring-scale));
+  aspect-ratio: 1;
   translate: -50% -50%;
+  transform: perspective(900px) rotateX(78deg);
+  animation:
+    crimson-ring-open 700ms cubic-bezier(.2, .9, .3, 1.2) both,
+    crimson-ring-pulse 1.4s ease-in-out infinite alternate 700ms;
+}
+.crimson-ring-disc {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
-  background: radial-gradient(closest-side, #ff8a2a, #ff4a0066 55%, transparent);
-  opacity: var(--glow-strength);
-  mix-blend-mode: screen;
-  filter: blur(6px);
-  animation: crimson-glow-breathe 2.8s ease-in-out infinite alternate;
+  border: 4px solid #ffe2a0;
+  background: radial-gradient(closest-side, transparent 62%, #ff6a1a40 82%, #ffb04a66 96%, transparent);
+  box-shadow: 0 0 12px 3px #ff6a1a, 0 0 36px 10px #ff2a0066, inset 0 0 16px 5px #ff4a00aa;
 }
-@keyframes crimson-glow-breathe { to { scale: 1.08; opacity: calc(var(--glow-strength) * 1.25); } }
-@media (prefers-reduced-motion: reduce) {
-  .crimson-circle { animation-name: crimson-circle-open, none, none; }
-  .crimson-ground-glow { animation: none; }
+/* BANDS: dashed rune bands inside the rim that turn, alternating direction. */
+.crimson-ring-band {
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  border: 3px dashed #ffb04a;
+  box-shadow: 0 0 8px #ff6a1a;
+  animation: crimson-band-turn var(--ring-spin) linear infinite;
 }
-@keyframes crimson-circle-open {
-  from { opacity: 0; scale: .1; filter: brightness(3) drop-shadow(0 0 30px #ffd27a); }
+.crimson-ring-band[data-band='1'] { inset: 23%; border-style: dotted; border-width: 4px; animation-direction: reverse; }
+.crimson-ring-band[data-band='2'] { inset: 35%; border-color: #ffd27a; }
+@keyframes crimson-band-turn { to { rotate: 1turn; } }
+@keyframes crimson-ring-open {
+  from { opacity: 0; scale: .15; filter: brightness(3); }
   to { opacity: 1; scale: 1; }
 }
-@keyframes crimson-circle-pulse { to { filter: drop-shadow(0 0 12px #ff8a2a) drop-shadow(0 0 34px #ff3a00aa); } }
+@keyframes crimson-ring-pulse { to { filter: brightness(1.35); } }
 
-/* STRIKE: the circles flare as the laser fires, then burn out together. */
-.crimson-strike .crimson-circle {
-  animation:
-    crimson-circle-flare var(--strike-ms) ease-in both,
-    crimson-burn-out var(--fade-ms) ease-in both calc(var(--strike-ms) + var(--hold-ms));
+/* THREAD: the thin hot line through the ring centres, and the white spot where it meets the ground. */
+.crimson-thread {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: var(--sky-drop);
+  translate: -50% 0;
+  background: linear-gradient(#ffd27a00, #ffe2a0 25%, #ffffff);
+  box-shadow: 0 0 8px 2px #ff8a2a;
+  opacity: var(--thread-strength);
+  animation: crimson-thread-flicker 120ms steps(2) infinite;
 }
-@keyframes crimson-circle-flare { to { filter: brightness(1.8) drop-shadow(0 0 16px #ffb04a) drop-shadow(0 0 40px #ff3a00); } }
-@keyframes crimson-burn-out { to { opacity: 0; scale: 1.25; } }
+@keyframes crimson-thread-flicker { to { opacity: calc(var(--thread-strength) * .7); } }
+.crimson-hotspot {
+  position: absolute;
+  left: 0;
+  top: var(--sky-drop);
+  width: calc(var(--top-ring) * .4);
+  aspect-ratio: 3;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffffff, #ffe2a0 30%, #ff6a1a88 60%, transparent);
+  mix-blend-mode: screen;
+  opacity: var(--thread-strength);
+}
 
-/* LASER: a molten column from the stack to the ground, white-hot at its core. */
+/* STRIKE: the rings flare as the column fires, then burn out while the dome swells. */
+.crimson-strike .crimson-ring {
+  animation:
+    crimson-ring-flare var(--strike-ms) ease-in both,
+    crimson-burn-out 600ms ease-in both calc(var(--strike-ms) + 450ms);
+}
+.crimson-strike :is(.crimson-thread, .crimson-hotspot) { animation: crimson-burn-out 200ms ease-in both var(--strike-ms); }
+@keyframes crimson-ring-flare { to { filter: brightness(2); } }
+@keyframes crimson-burn-out { to { opacity: 0; scale: 1.2; } }
+
+/* COLUMN: a white-gold pillar from the top ring to the ground, thinning to a hot line. */
 .crimson-beam {
   position: absolute;
   left: 0;
-  top: -240px;
+  top: 0;
   width: var(--beam-width);
-  height: calc(var(--beam-length) + 240px);
+  height: var(--beam-length);
   translate: -50% 0;
   transform-origin: 50% 0;
   border-radius: 999px;
-  background: linear-gradient(to right, transparent, #ff2a00aa 18%, #ff7a1a 36%, #ffd27a 50%, #ff7a1a 64%, #ff2a00aa 82%, transparent);
-  filter: drop-shadow(0 0 16px #ff4a00) drop-shadow(0 0 40px #ff2a0088);
+  background: linear-gradient(to right, transparent, #ff6a1aaa 14%, #ffd27a 34%, #ffffff 50%, #ffd27a 66%, #ff6a1aaa 86%, transparent);
+  filter: drop-shadow(0 0 14px #ffb04a) drop-shadow(0 0 36px #ff4a0088);
   animation:
     crimson-beam-drop 160ms ease-in both calc(var(--strike-ms) - 160ms),
-    crimson-beam-thin var(--fade-ms) cubic-bezier(.5, 0, .9, .6) both calc(var(--strike-ms) + var(--hold-ms));
+    crimson-beam-thin 700ms cubic-bezier(.5, 0, .9, .6) both calc(var(--strike-ms) + 250ms),
+    crimson-burn-out 300ms ease-in both calc(var(--strike-ms) + 1100ms);
 }
-.crimson-beam-core {
-  position: absolute;
-  inset: 0 34%;
-  border-radius: 999px;
-  background: linear-gradient(#fff6e0, #ffffff);
-  box-shadow: 0 0 12px #ffffff;
-}
-@keyframes crimson-beam-drop { from { scale: 1 0; opacity: 1; } to { scale: 1 1; opacity: 1; } }
-@keyframes crimson-beam-thin { to { width: 0; opacity: .3; } }
+.crimson-beam-core { position: absolute; inset: 0 38%; border-radius: 999px; background: #ffffff; box-shadow: 0 0 10px #ffffff; }
+@keyframes crimson-beam-drop { from { scale: 1 0; } to { scale: 1 1; } }
+@keyframes crimson-beam-thin { to { width: 4px; } }
 
-/* BLAST: a fireball bloom where the laser meets the ground. */
-.crimson-blast {
+/* FLARE: the red lens-flare frame just before impact, with a white horizontal streak. */
+.crimson-flare {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  pointer-events: none;
+  background: radial-gradient(ellipse 60% 45% at 50% 50%, #ff3a1aee, #b0100acc 40%, #2a0604f2 80%);
+  animation: crimson-flare 300ms ease-out both calc(var(--strike-ms) - 200ms);
+}
+.crimson-flare > span {
   position: absolute;
   left: 0;
-  top: var(--beam-length);
-  width: calc(var(--beam-width) * 2.4);
-  aspect-ratio: 2.4;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  translate: 0 -50%;
+  background: linear-gradient(to right, transparent, #ffd27a 30%, #ffffff 50%, #ffd27a 70%, transparent);
+  box-shadow: 0 0 12px 3px #ffffffcc;
+}
+.crimson-flare > span::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 120px;
   translate: -50% -50%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #fffbe8, #ffd27a 30%, #ff6a1a 58%, #ff2a0066 80%, transparent);
-  animation: crimson-blast var(--hold-ms) cubic-bezier(.2, .8, .3, 1) both var(--strike-ms);
+  background: linear-gradient(transparent, #ffffff, transparent);
+  box-shadow: 0 0 10px 3px #ffffffaa;
 }
-@keyframes crimson-blast {
-  from { opacity: 0; scale: .2; }
-  25% { opacity: 1; }
-  to { opacity: 0; scale: 2.6; }
-}
+@keyframes crimson-flare { from { opacity: 0; } 20%, 65% { opacity: 1; } to { opacity: 0; } }
 
-/* FLASH: full Channel only, a bright white-gold flash over the whole screen. */
-.crimson-flash {
+/* WHITEOUT: the blast fills the screen with light, then clears. A full Channel burns brighter. */
+.crimson-whiteout {
   position: fixed;
   inset: 0;
   z-index: 60;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 55%, #ffffff, #fff1c8 45%, #ffb04acc);
-  mix-blend-mode: screen;
-  animation: crimson-flash 650ms ease-out both var(--strike-ms);
+  background: radial-gradient(circle at 50% 45%, #ffffff, #fff6e0 55%, #ffe2b0);
+  animation: crimson-whiteout 900ms ease-out both calc(var(--strike-ms) + 1100ms);
 }
-@keyframes crimson-flash { from { opacity: 0; } 12% { opacity: .95; } to { opacity: 0; } }
+.crimson-whiteout[data-maxed] { animation-duration: 1200ms; }
+@keyframes crimson-whiteout { from { opacity: 0; } 22% { opacity: .92; } 40% { opacity: .92; } to { opacity: 0; } }
 
-/* REDUCED MOTION: circles and beam simply fade; no flash. */
-.crimson-sky[data-reduced] .crimson-circle,
-.crimson-sky[data-reduced] .crimson-beam,
-.crimson-sky[data-reduced] .crimson-blast { animation: crimson-burn-out 400ms ease-in both; }
+/* REDUCED MOTION: rings and column simply fade; no flare or whiteout. */
+.crimson-sky[data-reduced] :is(.crimson-ring, .crimson-beam) { animation: crimson-burn-out 400ms ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .crimson-ring { animation-name: crimson-ring-open, none; }
+  .crimson-ring-band, .crimson-thread { animation: none; }
+}

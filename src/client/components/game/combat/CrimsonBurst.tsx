@@ -1,9 +1,9 @@
-// CRIMSON BURST: the layered blast where Crimson Explosion's laser meets the ground.
-// Built like an anime explosion: a bright core, a billowing fireball flipbook, flattened
-// shockwave rings and speed lines on the ground plane, flying debris, then smoke and a
-// scorch mark that linger. Every layer is timed from the strike frame (--strike-ms).
+// CRIMSON BURST: the layered blast where Crimson Explosion's column meets the ground.
+// After Sam's reference gif: a white-hot dome of fire swells on the ground, then rises into
+// a glowing sphere with a halo ring while smoke billows round its base. Flattened shockwave
+// rings, speed lines, debris and a scorch mark sit on the ground plane. Every layer is
+// timed from the strike frame (--strike-ms).
 import type { CSSProperties } from 'react';
-import fireballStrip from '../../../assets/combat-fx/explosion-fireball-strip.webp';
 import smokeStrip from '../../../assets/combat-fx/explosion-smoke-strip.webp';
 import './combat-fx.css';
 import './crimson-burst.css';
@@ -11,10 +11,11 @@ import './crimson-burst.css';
 // --- LAYOUT DATA ---
 /** Smoke puffs around the blast: offset and size as shares of the blast width, plus a delay. */
 const SMOKE_PUFFS = [
-  { x: -.28, y: -.18, size: .7, delay: 140 },
-  { x: .3, y: -.22, size: .65, delay: 200 },
-  { x: 0, y: -.48, size: .9, delay: 260 },
-  { x: -.1, y: -.05, size: .55, delay: 320 },
+  { x: -.4, y: -.02, size: .62, delay: 300 },
+  { x: .4, y: -.03, size: .62, delay: 340 },
+  { x: -.2, y: -.06, size: .75, delay: 400 },
+  { x: .22, y: -.07, size: .72, delay: 440 },
+  { x: 0, y: -.02, size: .8, delay: 500 },
 ] as const;
 
 /** Debris direction (degrees, 0 = right, -90 = up) and throw distance as a share of the blast width. */
@@ -74,16 +75,17 @@ function Smoke() {
 // --- BURST ---
 /** Every blast layer, anchored on the ground point under the laser. Back to front. */
 export function CrimsonBurst() {
-  const style = { '--fireball-strip': `url(${fireballStrip})`, '--smoke-strip': `url(${smokeStrip})` } as CSSProperties;
+  const style = { '--smoke-strip': `url(${smokeStrip})` } as CSSProperties;
   return (
     <div className="crimson-burst" style={style} aria-hidden="true">
       <span className="crimson-burst-scorch" />
       <span className="crimson-burst-ring" />
       <span className="crimson-burst-ring crimson-burst-ring-late" />
       <SpeedLines />
-      <Smoke />
-      <span className="crimson-burst-fireball" />
       <Debris />
+      <span className="crimson-burst-dome" />
+      <Smoke />
+      <span className="crimson-burst-sphere"><span className="crimson-burst-halo" /></span>
     </div>
   );
 }

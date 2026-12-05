@@ -5,7 +5,7 @@
   top: var(--beam-length);
   width: 0;
   height: 0;
-  --burst: calc(var(--beam-width) * 2.2);
+  --burst: min(calc(var(--field-width) * .62), 560px);
 }
 .crimson-burst > * { position: absolute; left: 0; top: 0; pointer-events: none; }
 
@@ -57,18 +57,49 @@
   to { opacity: 0; scale: 1.25; }
 }
 
-/* FIREBALL: a 16-frame flipbook that blooms upward from the ground point. */
-.crimson-burst-fireball {
+/* DOME: a white-hot half-sphere of fire that swells up from the ground point. */
+.crimson-burst-dome {
   width: var(--burst);
-  aspect-ratio: 1;
-  translate: -50% -74%;
-  background: var(--fireball-strip) 0 0 / 1600% 100% no-repeat;
-  filter: drop-shadow(0 0 18px #ff6a1a);
-  animation:
-    combat-fx-frames 1000ms steps(15, end) both var(--strike-ms),
-    crimson-fireball-rise 1000ms ease-out both var(--strike-ms);
+  height: calc(var(--burst) * .5);
+  translate: -50% -100%;
+  transform-origin: 50% 100%;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: radial-gradient(ellipse 50% 100% at 50% 100%, #ffffff, #fff6d0 35%, #ffd27a 62%, #ff8a2a 85%, #ff4a0000);
+  filter: drop-shadow(0 0 24px #ffb04a) blur(1px);
+  animation: crimson-dome 900ms cubic-bezier(.15, .8, .3, 1) both var(--strike-ms);
 }
-@keyframes crimson-fireball-rise { from { scale: .7; } to { scale: 1.15; translate: -50% -84%; } }
+@keyframes crimson-dome {
+  from { scale: .05 .1; opacity: 1; }
+  55% { scale: 1 1; opacity: 1; }
+  to { scale: 1.05 1.1; opacity: 0; }
+}
+
+/* SPHERE: the dome lifts into a glowing ball with a halo ring around it. */
+.crimson-burst-sphere {
+  width: calc(var(--burst) * .42);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #ffffff, #fff6d0 45%, #ffd27a 70%, #ff8a2a 92%, #ff4a0000);
+  box-shadow: 0 0 40px 14px #ffb04a, 0 0 90px 30px #ff6a1a88;
+  animation: crimson-sphere-rise 1100ms cubic-bezier(.3, .6, .3, 1) both calc(var(--strike-ms) + 420ms);
+}
+@keyframes crimson-sphere-rise {
+  from { opacity: 0; transform: translateY(0) scale(.6); }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  to { opacity: 0; transform: translateY(calc(var(--burst) * -.32)) scale(1.1); }
+}
+.crimson-burst-halo {
+  position: absolute;
+  inset: -35%;
+  border-radius: 50%;
+  border: 3px solid #ffe2a0cc;
+  box-shadow: 0 0 16px #ff8a2a;
+  transform: scaleY(.38);
+  animation: crimson-halo 1100ms ease-out both calc(var(--strike-ms) + 520ms);
+}
+@keyframes crimson-halo { from { opacity: 0; scale: .5; } 30% { opacity: 1; } to { opacity: 0; scale: 1.4; } }
 
 /* SMOKE: slower billows that rise and drift after the fireball. */
 .crimson-burst-smoke {
@@ -78,14 +109,17 @@
   top: calc(var(--burst) * var(--puff-y));
   translate: -50% -50%;
   background: var(--smoke-strip) 0 0 / 1600% 100% no-repeat;
+  /* Lit gold from the blast, like the reference's glowing clouds. */
+  filter: brightness(1.9) sepia(.5) saturate(1.8) blur(2px);
+  opacity: .9;
   animation:
     combat-fx-frames 1250ms steps(15, end) both calc(var(--strike-ms) + var(--puff-delay)),
     crimson-smoke-rise 1250ms ease-out both calc(var(--strike-ms) + var(--puff-delay));
 }
 @keyframes crimson-smoke-rise {
-  from { opacity: 0; }
-  10% { opacity: 1; }
-  to { translate: -50% calc(-50% - var(--burst) * .22); scale: 1.2; }
+  from { opacity: 0; scale: .6 .4; }
+  12% { opacity: .9; }
+  to { translate: -50% calc(-50% - var(--burst) * .12); scale: 1.5 .9; }
 }
 
 /* DEBRIS: chips and embers thrown out on an arc, then dropping back down. */
