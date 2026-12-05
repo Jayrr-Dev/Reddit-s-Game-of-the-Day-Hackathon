@@ -224,6 +224,23 @@ void test('Calamity rolls three Hex targets each time it activates across three 
   assert.ok(after.discardPile.includes(id));
 });
 
+void test('each Lasting pulse adds its own history entry with the damage it dealt', () => {
+  for (const id of ['sunderSigil', 'winterTithe'] as const) {
+    const ready = loadHand([id]);
+    const unit = ready.heroes[0]!;
+    const state = { ...ready, heroes: [{ ...unit, hp: 1000, maxHp: 1000 }] };
+    const played = playCard(state, 0, -1);
+    const pulses = (history: CombatState['playHistory']) => (history ?? []).filter(entry => 'cardId' in entry && entry.cardId === id && entry.lastingPulse);
+    assert.equal(pulses(played.playHistory).length, 0, id);
+    const next = endTurn(played);
+    const [pulse] = pulses(next.playHistory);
+    assert.ok(pulse && 'cardId' in pulse, id + ' pulse is in the history');
+    assert.equal(pulse.turn, next.turn, id);
+    // Played on turn T, a Lasting N card pulses on turns T+1 .. T+N-1.
+    assert.equal(pulses(endTurn(next).playHistory).length, Math.min(2, getCard(id).lastingTurns! - 1), id);
+  }
+});
+
 void test('Panic shuffles every movable enemy on a full board and applies Disrupt 2 once', () => {
   const id = 'winterTithe';
   const ready = loadHand([id]);

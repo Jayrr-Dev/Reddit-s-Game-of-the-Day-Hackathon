@@ -867,6 +867,8 @@ export type CardPlayRecord = { turn: number; cost: number } & (
       damage?: number;
       /** The sealed Wait/Channel spell this play queued, so its damage is credited here when it lands. */
       waitId?: string;
+      /** A Lasting card going off again on a later turn (no Energy paid). */
+      lastingPulse?: true;
     }
   | { move: MovementId }
 );

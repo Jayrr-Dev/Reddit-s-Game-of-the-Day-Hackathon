@@ -4391,8 +4391,18 @@ function tickLastingPlays(state: CombatState, report?: ReportLastingPulse): Comb
     const laysHex = getCard(play.cardId).effects.some(effect => effect.kind === 'hex');
     if (report && impacts.length && (laysHex || (impacts.length > 1 && hasStaggeredSpellHits(play.cardId)))) report({ cardId: play.cardId, before: current, impacts });
     const pulsed = impacts.at(-1);
-    return pulsed ? removeFallen(pulsed) : current;
+    return pulsed ? removeFallen(recordLastingPulse(current, pulsed, play.cardId)) : current;
   }, settled);
+}
+
+/** LASTING HISTORY: each pulse gets its own history card, carrying the damage it dealt. */
+function recordLastingPulse(before: CombatState, pulsed: CombatState, cardId: CardId): CombatState {
+  const card = getCard(cardId);
+  const damage = damageDealtToHeroes(before, pulsed);
+  // Same rule as card plays: only attacks print "0"; status-only pulses stay clean.
+  const showsDamage = damage > 0 || card.effects.some(effect => effect.kind === 'damage');
+  const record: CombatHistoryRecord = { turn: pulsed.turn, cost: card.cost, cardId, lastingPulse: true, ...(showsDamage && { damage }) };
+  return { ...pulsed, playHistory: appendCombatHistory(pulsed.playHistory, record) };
 }
 
 export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWaitRelease, reportLastingPulse?: ReportLastingPulse, openingCount = 0, storyCurioFightOpening = false): CombatState => {
@@ -5060,6 +5070,11 @@ export function potentialEnemyHpLoss(state: CombatState): number {
 export function endTurnSteps(state: CombatState): TurnStep[] {
   let previous = state;
   let raw = state.playHistory;
+  // Lasting pulses are appended to the engine history; carry each new one into the shown history once.
+  const freshPulses = (history: CombatState['playHistory']) => {
+    const seen = new Set(raw ?? []);
+    return (history ?? []).filter(entry => 'lastingPulse' in entry && !seen.has(entry));
+  };
   return resolveTurnSteps(state).map(step => {
     // Wait already records its own outcomes. Replay each visible boundary
     // against the accumulated history so deaths and status gains appear once.
@@ -5077,14 +5092,18 @@ export function endTurnSteps(state: CombatState): TurnStep[] {
       const cast = scramble?.turn === step.state.turn
         ? step.state.playHistory?.findLast(entry => 'cardId' in entry && entry.turn === scramble.turn && entry.cardId === scramble.cardId)
         : undefined;
-      const history = cast ? appendCombatHistory(previous.playHistory, cast) : previous.playHistory;
+      const pulses = freshPulses(step.state.playHistory);
+      const history = appendCombatHistory(previous.playHistory, ...pulses, ...(cast ? [cast] : []));
       raw = step.state.playHistory;
       previous = recordEffects(previous, { ...step.state, playHistory: history ?? [] });
       return { ...step, state: previous, ...(waitReleases && { waitReleases }), ...(lastingPulses && { lastingPulses }) };
     }
-    const record = step.state.playHistory !== raw ? step.state.playHistory?.at(-1) : undefined;
+    const pulses = freshPulses(step.state.playHistory);
+    const last = step.state.playHistory !== raw ? step.state.playHistory?.at(-1) : undefined;
+    const record = last && !pulses.includes(last) ? last : undefined;
     raw = step.state.playHistory;
-    const history = record ? appendCombatHistory(previous.playHistory, record) : previous.playHistory;
+    const added = [...pulses, ...(record ? [record] : [])];
+    const history = added.length ? appendCombatHistory(previous.playHistory, ...added) : previous.playHistory;
     previous = recordEffects(previous, { ...step.state, ...(history && { playHistory: history }) });
     return { ...step, state: previous };
   });

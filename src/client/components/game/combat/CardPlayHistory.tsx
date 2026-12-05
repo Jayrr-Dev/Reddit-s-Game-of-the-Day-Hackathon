@@ -134,7 +134,7 @@ export const CardPlayHistory = ({ entries: records, damage }: { entries: readonl
             ? <MovementCard move={entry.move} cost={entry.cost} disabled={false} blockReason={null} onPlay={() => {}} />
             : <CardView cardId={entry.cardId} paidCost={entry.cost} imbues={entry.imbues ?? []}
                 usesSpent={entry.usesSpent ?? 0} size="fan" />}
-          {!('heroId' in entry) && <small>Turn {entry.turn}{'damage' in entry && entry.damage !== undefined && <> · <b className="history-card-damage">{entry.damage} damage</b></>}</small>}
+          {!('heroId' in entry) && <small>Turn {entry.turn}{'lastingPulse' in entry && entry.lastingPulse && ' · Lasting'}{'damage' in entry && entry.damage !== undefined && <> · <b className="history-card-damage">{entry.damage} damage</b></>}</small>}
         </div>
       )}
     </aside>
