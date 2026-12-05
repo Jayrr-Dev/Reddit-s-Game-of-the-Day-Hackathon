@@ -35,8 +35,17 @@ const SILHOUETTE_ID = 'key-art-silhouette';
  * line so no stretch reads as a staircase. Lists run from the villain
  * outward; x positions follow from each figure's real drawn width.
  */
-const LINEUP_LEFT: readonly SinId[] = ['pride', 'sloth', 'lust'];
-const LINEUP_RIGHT: readonly SinId[] = ['greed', 'envy', 'gluttony'];
+const LINEUP_LEFT: readonly SinId[] = ['pride', 'envy', 'lust'];
+const LINEUP_RIGHT: readonly SinId[] = ['greed', 'gluttony'];
+/**
+ * Sloth looms directly behind the villain instead of joining the line, in
+ * a lighter tone so he reads as further back, and drawn 25% larger than his
+ * canon height so his bulk shows around the villain (Sam, 2026-12-05).
+ */
+const BACKDROP_SIN = { sin: 'sloth', enlarge: 1.25 } as const satisfies {
+  sin: SinId;
+  enlarge: number;
+};
 /** Space between neighbours, in scene units (small, so they stay apart). */
 const LINEUP_GAP = 2;
 /** Feet sink this far into the ridge so they stand on it, not float. */
@@ -59,6 +68,14 @@ const ridgeY = (x: number) => {
 };
 /** The one silhouette tone, shared with the ridge they stand on. */
 const SILHOUETTE_TONE = 'var(--color-surface-sunken)';
+/** A lighter, hazier tone for a figure standing further back. */
+const BACKDROP_TONE =
+  'color-mix(in srgb, var(--color-surface) 30%, var(--color-surface-raised))';
+/** Filter ids per tone. */
+const SILHOUETTE_FILTERS = [
+  [SILHOUETTE_ID, SILHOUETTE_TONE],
+  [`${SILHOUETTE_ID}-backdrop`, BACKDROP_TONE],
+] as const;
 /**
  * How tall each Sin stands, in feet (Sam, 2026-12-05). Each silhouette is
  * scaled so its visible drawing is exactly this tall, so they compare
@@ -135,14 +152,24 @@ const LINEUP = [...placeSide(LINEUP_LEFT, -1), ...placeSide(LINEUP_RIGHT, 1)];
  * silhouette colour by SILHOUETTE_ID. FIGURE_BOUNDS says where the visible
  * drawing sits in that box, so the feet land on the ridge at x.
  */
-const SinSilhouette = ({ x, sin }: { x: number; sin: SinId }) => {
+const SinSilhouette = ({
+  x,
+  sin,
+  enlarge = 1,
+  filterId = SILHOUETTE_ID,
+}: {
+  x: number;
+  sin: SinId;
+  enlarge?: number;
+  filterId?: string;
+}) => {
   const bounds = FIGURE_BOUNDS[sin];
   if (!bounds) return null;
   const { art, inset } = SIN_SPRITES[sin];
   const footX = bounds.x + bounds.width / 2;
   const footY = bounds.y + bounds.height;
   const feetY = ridgeY(x) + FEET_SINK;
-  const scale = sinScale(sin);
+  const scale = sinScale(sin) * enlarge;
   return (
     <g
       transform={`translate(${x} ${feetY}) scale(${scale}) translate(${-footX} ${-footY})`}
@@ -154,7 +181,7 @@ const SinSilhouette = ({ x, sin }: { x: number; sin: SinId }) => {
         width={BODY_WIDTH[bounds.size]}
         height={BODY_HEIGHT - inset}
         preserveAspectRatio="xMidYMax meet"
-        filter={`url(#${SILHOUETTE_ID})`}
+        filter={`url(#${filterId})`}
       />
     </g>
   );
@@ -278,10 +305,12 @@ export const KeyArt = () => (
         />
       </radialGradient>
       {/* Keeps a sprite's shape (its alpha) and paints it one flat colour. */}
-      <filter id={SILHOUETTE_ID} colorInterpolationFilters="sRGB">
-        <feFlood style={{ floodColor: SILHOUETTE_TONE }} />
-        <feComposite in2="SourceAlpha" operator="in" />
-      </filter>
+      {SILHOUETTE_FILTERS.map(([id, tone]) => (
+        <filter key={id} id={id} colorInterpolationFilters="sRGB">
+          <feFlood style={{ floodColor: tone }} />
+          <feComposite in2="SourceAlpha" operator="in" />
+        </filter>
+      ))}
     </defs>
     {/* SKY AND SUN */}
     <rect width="360" height="240" fill={`url(#${SKY_ID})`} />
@@ -297,6 +326,12 @@ export const KeyArt = () => (
     />
     {/* RIDGE, THE SINS' LINE-UP AND THE VILLAIN AT ITS CENTRE */}
     <path d={RIDGE_PATH} style={{ fill: SILHOUETTE_TONE }} />
+    <SinSilhouette
+      x={VILLAIN_AT.x}
+      sin={BACKDROP_SIN.sin}
+      enlarge={BACKDROP_SIN.enlarge}
+      filterId={`${SILHOUETTE_ID}-backdrop`}
+    />
     {LINEUP.map(([x, sin]) => (
       <SinSilhouette key={sin} x={x} sin={sin} />
     ))}
