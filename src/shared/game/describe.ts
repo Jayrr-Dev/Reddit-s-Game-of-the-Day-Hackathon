@@ -1546,7 +1546,7 @@ export const describeCardRules = (
     if (effect.kind === 'energy' && effect.perActiveChannel) return [liveX === undefined ? 'Energy X' : 'Energy ' + liveX * effect.amount, '↳ Per Active Channel'];
     if (effect.kind === 'burn' && effect.recastBurn)
       return ['Consume All Burn', `Burn ${liveX === undefined ? 'X' : elementalStacks(liveX, 'burn', attacker)}`, '& Total Burn'];
-    if (effect.kind === 'reap' && cardId === 'reap')
+    if (effect.kind === 'reap' && (cardId === 'reap' || cardId === 'forceReap'))
       return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Hex`];
     if (effect.kind === 'reap' && effect.consumeBleed && cardId === 'crimsonSever')
       return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Bleed`, 'Consume Bleed'];

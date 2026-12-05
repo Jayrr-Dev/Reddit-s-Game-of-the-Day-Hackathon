@@ -252,7 +252,7 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 // letting them grow unnoticed. The bell curve remains the tuning target.
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
   bluntSet: [22, 1, 5],
-  cursedSet: [16, 2, 6], // Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses added.
+  cursedSet: [17, 2, 6], // Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added.
   fireSet: [9, 2, 10], // Includes the newly priced Ember Cask payload; Channel growth lifts the channeled fire spells.
   movementSet: [23, 4, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold.
   otherSet: [21, 3, 4], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.

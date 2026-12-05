@@ -3188,6 +3188,19 @@ void test('Consume Curses removes all Hex on the target and heals the villain fo
   assert.equal(result.player.hp, wounded.hp + 7);
 });
 
+void test('Force Reap is Reap aimed at the Frontline that also pushes its target 2 rows', () => {
+  assert.equal(getCard('forceReap').rarity, 'epic');
+  assert.equal(targetRuleOf('forceReap'), 'frontline');
+  assert.deepEqual(describeCard('forceReap'), ['Damage X', '& 2x Hex', 'Knockback 2']);
+  const state = withHand(fightWith([]), ['forceReap']);
+  const first = state.heroes[0]!;
+  const seeded = { ...first, hp: 500, maxHp: 500, row: 'front' as const, statuses: { ...first.statuses, hex: 5 } };
+  const result = playCard({ ...state, heroes: [seeded] }, 0, seeded.uid);
+  const target = result.heroes[0]!;
+  assert.ok(target.hp < seeded.hp, 'Reap damage lands');
+  assert.notEqual(target.row, 'front', 'pushed out of the Frontline');
+});
+
 void test("Vex wears off by 1 at the end of the unit's turn", () => {
   const vexed = {
     ...createCombatant(20, 20),

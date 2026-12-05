@@ -623,6 +623,8 @@ function playOwnCardCue(id: CardId): boolean {
     case 'rainOfCoals': playSound('dragonfire', 1, .86); return true;
     // Reap casts with Sam's necromantic spell; its Hex damage still gets its cue at contact.
     case 'reap': playSound('reapCast', 1, .85); return true;
+    // Force Reap: the same spell pitched down, heavier for the shove.
+    case 'forceReap': playSound('reapCast', .8, .9); return true;
     // Doom casts with Sam's cinematic cue under its banshee swarm, with a
     // drowned wail layered underneath (low-passed in the file, played quiet).
     case 'doom':

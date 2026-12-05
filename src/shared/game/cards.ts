@@ -596,6 +596,8 @@ export const CARDS = {
     imbue({ kind: 'keyword', keyword: 'longRange' }),
   ]),
   reap: card('Reap', 'curse', 1, 'uncommon', [reap(2)]),
+  // Reap aimed at the Frontline that also shoves its target back two rows.
+  forceReap: { ...card('Force Reap', 'curse', 1, 'epic', [reap(2), { kind: 'push', rows: 2 }]), frontlineOnly: true },
   cryobomb: card('Cryobomb', 'magic', 2, 'epic', [{ kind: 'place', count: 1, object: 'cryobomb' }], { ...ICE, trainingOnly: true }),
   iceBeacon: card('Glacial Monolith', 'magic', 2, 'rare', [{ kind: 'place', count: 1, object: 'iceBeacon' }], { ...ICE, trainingOnly: true }),
   iceWard: card('Siege Ward', 'magic', 1, 'uncommon', [{ kind: 'place', count: 1, object: 'iceWard' }], { ...ICE, trainingOnly: true }),

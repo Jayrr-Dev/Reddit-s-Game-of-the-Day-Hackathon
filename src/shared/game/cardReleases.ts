@@ -227,12 +227,13 @@ export const CARD_RELEASE_ORDER = [
   ...EVENT_COMMON_UTILITY_CARD_IDS,
   'curaga',
   'spiritBomb',
+  'forceReap',
 ] as const satisfies readonly CardId[];
 
 // --- RECENT REWORKS ---
 /** Keep the New playtest deck current: move a materially reworked card to the front here. */
 export const CARD_REWORK_ORDER = [
-  'consumeCurses', 'rimeRam', 'rimeFamiliar', 'wintersGrasp', 'avalancheBell', 'finalMatch', 'hollowEdge', 'thinEdge', 'furnaceGust', 'cinderWard', 'looseSpark', 'wraithFlamelance', 'furnacePsalm', 'funeralStar', 'hearthThief', 'kickTheBrazier', 'emberParry', 'rainOfCoals',
+  'forceReap', 'consumeCurses', 'rimeRam', 'rimeFamiliar', 'wintersGrasp', 'avalancheBell', 'finalMatch', 'hollowEdge', 'thinEdge', 'furnaceGust', 'cinderWard', 'looseSpark', 'wraithFlamelance', 'furnacePsalm', 'funeralStar', 'hearthThief', 'kickTheBrazier', 'emberParry', 'rainOfCoals',
   'overdrawHeart', 'legionStamp', 'eclipseReliquary', 'scourgeFiligree', 'wardweave', 'crookedSight', 'malaiseSpore', 'ashwakeCompass',
   'echoEdge', 'breachRune', 'lungeSigil', 'crownOfCinders', 'returnToTheWound', 'hammerGrip', 'regenerateFlesh', 'mendingWax', 'witherTheRoots', 'thunderheadArrow', 'sunspike', 'cycloneCleave', 'sap', 'wraithLure', 'convergence', 'divergence', 'sourOath', 'vexingWord', 'bane', 'instinct', 'ironAdvance', 'bloodTithe', 'hemorrhage', 'sunderSigil', 'scramble', 'winterTithe', 'sneer', 'redRefrain', 'steadyHand', 'paperWound', 'crimsonSever', 'chaosBarrage', 'blackHour', 'saintWard', 'stormBrand', 'winterbindArrow', 'processionOfKnives', 'stormPiercer',
   'pilgrimStep', 'mend', 'crosswindStep', 'shortRetreat',
