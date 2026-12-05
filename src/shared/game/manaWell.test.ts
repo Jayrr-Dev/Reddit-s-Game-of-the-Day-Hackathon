@@ -32,11 +32,22 @@ void test('Dark Surge gains 1 Energy per active Channel, ignoring plain Waits', 
 
 void test('Protection Barrier grants Guard 6 per active Channel and prints its live total', () => {
   const pending = (id: string, cardId: CardId) => ({ id, cardId, resolvesOnTurn: 9, castTurn: 1, imbues: [], plan: {} }) as never;
-  const state = { ...fight(['unweave'], 1), pendingWaitPlays: [pending('1:a', 'arcaneCascade'), pending('1:b', 'arcaneCascade'), pending('1:c', 'backhand')] };
+  const state = { ...fight(['protectionBarrier'], 1), pendingWaitPlays: [pending('1:a', 'arcaneCascade'), pending('1:b', 'arcaneCascade'), pending('1:c', 'backhand')] };
   assert.equal(playCard(state, 0, -1).player.guard, guardAmount(12, state.player, 1));
-  assert.equal(playCard(fight(['unweave'], 1), 0, -1).player.guard, 0);
-  assert.deepEqual(describeCard('unweave').slice(0, 2), ['Guard 6', '↳ Per Active Channel']);
-  assert.equal(describeCard('unweave', state.player, undefined, 0, [], undefined, liveCardX('unweave', state))[0], 'Guard ' + guardAmount(12, state.player, 1));
+  assert.equal(playCard(fight(['protectionBarrier'], 1), 0, -1).player.guard, 0);
+  assert.deepEqual(describeCard('protectionBarrier').slice(0, 2), ['Guard 6', '↳ Per Active Channel']);
+  assert.equal(describeCard('protectionBarrier', state.player, undefined, 0, [], undefined, liveCardX('protectionBarrier', state))[0], 'Guard ' + guardAmount(12, state.player, 1));
+});
+
+
+void test('Unweave costs 2 and Dispels 1 then Cleanses 1', () => {
+  const base = fight(['unweave'], 2);
+  const hero = { ...base.heroes[0]!, statuses: { ...base.heroes[0]!.statuses, protection: 2 } };
+  const burnt = { ...base, heroes: [hero], player: { ...base.player, statuses: { ...base.player.statuses, burn: 3 } } };
+  const after = playCard(burnt, 0, hero.uid);
+  assert.equal(after.energy, 0);
+  assert.equal(after.heroes[0]?.statuses.protection, 0);
+  assert.equal(after.player.statuses.burn, 0);
 });
 
 

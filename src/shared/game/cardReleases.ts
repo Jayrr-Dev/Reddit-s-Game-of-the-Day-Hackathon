@@ -54,6 +54,7 @@ export const CARD_RELEASE_ORDER = [
   'bloodlust',
   'darkSurge',
   'hexagonalMatrix',
+  'protectionBarrier',
   'deadeye',
   'ironHide',
   'shadowBarrage',
@@ -238,7 +239,7 @@ export const CARD_REWORK_ORDER = [
   'nightshadeDance', 'oathOfStone', 'thunderBulwark',
   'whiteout', 'iceFlurry', 'lastBastion',
   // Arcane Charge Magic set (blackHour is listed above).
-  'darkSurge', 'hexagonalMatrix', 'soulLance', 'starLance', 'unweave', 'arcaneCascade', 'sigilShard', 'veilCinder', 'ashSigil', 'candleDebt', 'hourglassBolt', 'threefoldEdict', 'starlessAperture',
+  'darkSurge', 'hexagonalMatrix', 'soulLance', 'starLance', 'unweave', 'protectionBarrier', 'arcaneCascade', 'sigilShard', 'veilCinder', 'ashSigil', 'candleDebt', 'hourglassBolt', 'threefoldEdict', 'starlessAperture',
 ] as const satisfies readonly CardId[];
 
 // --- PUBLIC API ---
