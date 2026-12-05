@@ -596,6 +596,13 @@ const NameBanner = ({
 
 // --- COMPONENT ---
 /** A formation move occupies a temporary hand slot and spends its live movement cost. */
+/** The movement a card makes (Charge or Backstep), so the table can preview its direction on hover. */
+const cardMoveOf = (card: { effects: readonly { kind: string }[]; keywords: readonly string[] }): MovementId | undefined => {
+  const effectMove = card.effects.find(effect => effect.kind === 'charge' || effect.kind === 'backStep')?.kind as MovementId | undefined;
+  // Charging Bash and friends Charge through their keyword rather than an effect.
+  return effectMove ?? (card.keywords.includes('charge') ? 'charge' : undefined);
+};
+
 export const MovementCard = ({ move, cost, usesRush = false, disabled, blockReason, onPlay }: {
   move: MovementId;
   cost: number;
@@ -741,6 +748,7 @@ export const CardView = ({
       data-card-highlighted={(isSelected || selected) || undefined}
       data-card-type={cardDef.type}
       data-card-id={cardId}
+      data-move={cardMoveOf(cardDef)}
       data-card-rarity={cardDef.rarity}
       data-dense-rules={rules.length > 3 || undefined}
       data-dense-target-rules={rules.length >= 6 && rules.some(isCardTargetDetail) ? (rules.length >= 7 ? 'extra' : 'dense') : undefined}

@@ -1945,3 +1945,57 @@
   }
   @keyframes sloth-inertia-still-impact { from { opacity: .42; } to { opacity: 0; } }
 }
+
+/* MOVE PREVIEW: chevrons over the energy line while a Charge or Backstep card is hovered or
+   dragged, sliding the way you will move (up = Forward, down = Back). */
+.table-move-hint {
+  /* The resources row's right-hand cell, next to the energy pips and clear of the field. */
+  justify-self: start;
+  align-self: end;
+  margin-inline-start: 10px;
+  pointer-events: none;
+}
+.table-move-hint-arrow {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 6px;
+  border: 1px solid var(--brass);
+  border-radius: 999px;
+  background: #23130dd9;
+  color: #ffe2a0;
+  font: bold clamp(11px, 1.7cqw, 15px)/1 Georgia, serif;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  box-shadow: 0 0 12px #ffb04a88;
+  animation: table-move-hint-in 180ms ease-out both;
+}
+.dueling-table:has([data-hand-slot] [data-move='charge']:hover, [data-dragged-card] [data-move='charge']) [data-move-hint='charge'],
+.dueling-table:has([data-hand-slot] [data-move='backStep']:hover, [data-dragged-card] [data-move='backStep']) [data-move-hint='backStep'] {
+  display: flex;
+}
+.table-move-hint-chevrons { display: flex; flex-direction: column; width: 28px; }
+.table-move-hint-chevrons svg {
+  display: block;
+  width: 100%;
+  margin-block: -2px;
+  fill: none;
+  stroke: #ffd27a;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px #ff8a2a);
+  /* Each chevron lights up in turn, so the stack reads as sliding the way you move. */
+  animation: table-move-chevron 720ms ease-in-out infinite;
+  animation-delay: calc((2 - var(--chevron)) * 160ms);
+}
+[data-move-hint='charge'] .table-move-hint-chevrons { animation: table-move-rise 720ms ease-in-out infinite; }
+[data-move-hint='backStep'] .table-move-hint-chevrons { rotate: 180deg; animation: table-move-sink 720ms ease-in-out infinite; }
+[data-move-hint='backStep'] .table-move-hint-chevrons svg { stroke: #9fd0ff; filter: drop-shadow(0 0 3px #3a8aff); }
+@keyframes table-move-chevron { 0%, 100% { opacity: .25; } 40% { opacity: 1; } }
+@keyframes table-move-rise { from { translate: 0 4px; } to { translate: 0 -4px; } }
+@keyframes table-move-sink { from { translate: 0 -4px; } to { translate: 0 4px; } }
+@keyframes table-move-hint-in { from { opacity: 0; scale: .7; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .table-move-hint-arrow, .table-move-hint-chevrons, .table-move-hint-chevrons svg { animation: none; }
+}
