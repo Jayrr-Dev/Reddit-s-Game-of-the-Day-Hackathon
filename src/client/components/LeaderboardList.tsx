@@ -7,6 +7,7 @@
 // ===================================================================
 
 import type { LeaderboardEntry } from '../../shared/types/api';
+import { PlayerAvatar } from './ui/PlayerAvatar';
 
 // --- TYPES ---
 export type LeaderboardListProps = {
@@ -59,7 +60,7 @@ const CornerOrnament = ({ flip = false }: { flip?: boolean }) => (
   </svg>
 );
 
-/** One podium medal: a gold ring with the rank, a ribbon, and the player's name below. */
+/** One podium medal: a gold ring holding the player's Snoovatar (or the rank when empty), a rank chip, a ribbon and the name. */
 const PodiumMedal = ({ rank, entry }: { rank: number; entry: LeaderboardEntry | undefined }) => {
   const isFirst = rank === 1;
   const ringSize = isFirst ? 'size-14 text-xl' : 'size-11 text-base';
@@ -67,10 +68,11 @@ const PodiumMedal = ({ rank, entry }: { rank: number; entry: LeaderboardEntry | 
     <div className={`leaderboard-medal flex w-20 flex-col items-center ${isFirst ? '' : 'mt-3'}`}>
       <div className="rounded-full p-[3px]" style={{ background: GOLD_GRADIENT }}>
         <div
-          className={`leaderboard-medal-ring grid ${ringSize} place-items-center rounded-full font-display font-black text-[#ffe3a1]`}
+          className={`leaderboard-medal-ring relative grid ${ringSize} place-items-center rounded-full font-display font-black text-[#ffe3a1]`}
           style={{ background: 'radial-gradient(circle,#5a2a10,#1c0d06)' }}
         >
-          {rank}
+          {entry ? <PlayerAvatar username={entry.username} avatarUrl={entry.avatarUrl} className="leaderboard-medal-avatar size-full" /> : rank}
+          {entry && <span className="leaderboard-medal-rank absolute -bottom-1 grid size-4 place-items-center rounded-full text-[9px] text-[#24120a]" style={{ background: GOLD_GRADIENT }}>{rank}</span>}
         </div>
       </div>
       {/* The ribbon tails: a gold strip with a V notch cut from the bottom. */}
@@ -103,6 +105,7 @@ const LeaderboardRow = ({ entry, isViewer }: { entry: LeaderboardEntry; isViewer
   >
     <span className="tabular-nums">{formatRank(entry.rank)}</span>
     <span className="flex min-w-0 items-center gap-1.5">
+      <PlayerAvatar username={entry.username} avatarUrl={entry.avatarUrl} className="leaderboard-row-avatar size-5 text-[9px]" />
       <span className="truncate normal-case">u/{entry.username}</span>
       {isViewer && (
         <span className="shrink-0 rounded-full bg-accent px-1.5 text-[9px] font-bold text-on-accent">

@@ -18,6 +18,7 @@ import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
 import { redisKeys } from '../core/redisKeys';
 import { syncStreakFlair } from '../core/streakFlair';
+import { withSnoovatars } from '../core/snoovatars';
 import { discardPlayerItem, getItems, offerApple, recordAppleFinds, spendPlayerItem } from '../core/playerItems';
 import { applyCurioAlbumTransfer } from '../../shared/game/run';
 import { commitCurioAlbumTransfer, curioAlbumActionDigest } from '../core/playerCurioAlbum';
@@ -570,8 +571,8 @@ api.get('/leaderboard', async (c) => {
   try {
     const dailyKey = getCurrentPostDailyKey();
     const [entries, dailyRunEntries] = await Promise.all([
-      getTopScores(dailyKey),
-      getTopScores(dailyKey, 'dailyRun'),
+      getTopScores(dailyKey).then(withSnoovatars),
+      getTopScores(dailyKey, 'dailyRun').then(withSnoovatars),
     ]);
     return c.json<LeaderboardResponse>({
       type: 'leaderboard',

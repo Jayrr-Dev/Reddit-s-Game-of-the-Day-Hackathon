@@ -4085,3 +4085,14 @@ textarea,
 
 /* Daily Run / Story Mode switch above the full leaderboard. */
 .leaderboard-sheet .leaderboard-tabs { margin-block-end: clamp(.4rem, 2cqw, .75rem); }
+
+/* Snoovatar portraits: ember backdrop and a thin gold rim, like the medal rings. */
+.player-avatar {
+  background: radial-gradient(circle at 50% 30%, #5a2a10, #1c0d06);
+  color: var(--color-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+.player-avatar img { transform: scale(1.35); transform-origin: 50% 0; }
+.leaderboard-medal-avatar { box-shadow: none; font-size: inherit; }
+.leaderboard-sheet .leaderboard-medal-rank { width: clamp(1rem, 4.5cqw, 1.5rem); height: auto; aspect-ratio: 1; font-size: clamp(.55rem, 2.2cqw, .8rem); }
+.leaderboard-sheet .leaderboard-row-avatar { width: clamp(1.25rem, 5cqw, 1.9rem); height: auto; aspect-ratio: 1; font-size: clamp(.55rem, 2cqw, .8rem); }

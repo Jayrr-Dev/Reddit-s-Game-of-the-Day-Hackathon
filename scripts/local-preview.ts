@@ -40,7 +40,9 @@ const ACCOUNT = 'local-preview';
 const STREAK = { current: 0, best: 0 };
 /** Sample rows so the leaderboard sheets have something to lay out locally. */
 const sampleBoard = (scores: number[]) =>
-  scores.map((score, index) => ({ rank: index + 1, username: index === 1 ? 'Local Preview' : `sample_villain_${index + 1}`, score }));
+  scores.map((score, index) => ({ rank: index + 1, username: index === 1 ? 'Local Preview' : `sample_villain_${index + 1}`, score,
+    // Every other row has a stand-in Snoovatar; the rest show the initial fallback.
+    ...(index % 2 === 0 && { avatarUrl: '/snoo.webp' }) }));
 const SAMPLE_DAILY_RUN_BOARD = sampleBoard([31, 24, 19, 12, 9, 4]);
 const SAMPLE_STORY_BOARD = sampleBoard([4820, 3610, 2250]);
 const BRANCH_RUN_PREFIX = 'local-tactics-v52:';

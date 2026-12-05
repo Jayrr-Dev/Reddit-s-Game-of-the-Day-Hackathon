@@ -31,6 +31,8 @@ export const redisKeys = {
   /** String: "started" or "finished" for a player's one ranked run of a day. */
   rankedRun: (dailyKey: string, userId: string) =>
     `ranked-run:${dailyKey}:${userId}`,
+  /** String: a player's Snoovatar URL ('' = none), cached for a day. */
+  snoovatar: (username: string) => `snoovatar:v1:${username}`,
   /** String: the post id created for one day, so the daily post is made once. */
   dailyPostId: (dailyKey: string) => `daily-post:${dailyKey}`,
   /** String (JSON): one player's profile build (starter decks and character). */

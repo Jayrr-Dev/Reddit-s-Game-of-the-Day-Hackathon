@@ -23,6 +23,8 @@ export type LeaderboardEntry = {
   rank: number;
   username: string;
   score: number;
+  /** The player's Snoovatar image on Reddit's CDN, when they have one. */
+  avatarUrl?: string;
 };
 
 /** Which daily board a score belongs to: Daily Run counts waves, Story counts points. */
