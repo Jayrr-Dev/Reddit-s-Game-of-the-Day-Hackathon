@@ -478,9 +478,10 @@ export const CARDS = {
   serratedSlash: card(
     'Serrated Slash',
     'melee',
-    3,
+    2,
     'common',
-    [hit(4), shock(4)],
+    // Sweeps the whole Frontline (Sam, 2026-12-05).
+    [hitAll(4), shock(4, 'all')],
     SHARP
   ),
   // Fight-long buffs. One type each, so they hit harder than Wrath per

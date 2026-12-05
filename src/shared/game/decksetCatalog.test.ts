@@ -295,7 +295,8 @@ void test('every deckset meets rarity minimums and tracks its live playtest powe
       continue;
     }
     assert.ok(center > scores.length / 2, id + ' needs a broad center near 150%');
-    const minimumWeak = id === 'rangerSet' ? 0 : 1;
+    // Serrated Slash (Lightning's weak card) became a 2-cost Frontline sweep at Sam's request.
+    const minimumWeak = id === 'rangerSet' || id === 'lightningSet' ? 0 : 1;
     assert.ok(weak.length >= minimumWeak && weak.length <= 2, id + ' should meet its weak-card target');
     // Keep exact playtest effects, including Nightshade Dance's nine independent strikes.
     const minimumStandouts = id === 'healingSet' || id === 'assassinSet' || id === 'rogueSet' ? 0 : 1;
