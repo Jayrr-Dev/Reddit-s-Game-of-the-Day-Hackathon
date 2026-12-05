@@ -23,7 +23,7 @@ import { randomSweepStyle, sweepStyleFor, type SweepStyleId } from '../content/m
 import { sweepAcross, type SweepFlight } from '../lib/meleeSweep';
 import { MOMENTUM_DUST_MS, MOMENTUM_SWEEP_GROWTH, momentumTierOf, type MomentumDust, type MomentumTier } from '../lib/momentumImpact';
 import { seeded } from '../lib/seeded';
-import { isBansheeCurse, type BansheeCurse } from '../lib/hexVolley';
+import { fanRouteOf, isBansheeCurse, type BansheeCurse } from '../lib/hexVolley';
 import type {
   ProjectileFlight,
   ProjectileKind,
@@ -64,6 +64,10 @@ export type ShotPlan = {
   toVillain?: boolean | undefined;
   /** Each shot's flight time (ms), when slower than its kind's. */
   flightMs?: number | undefined;
+  /** Banshees fan out along wide curves from their source (Doom, Consume Curses; see fanRouteOf). */
+  fanRoute?: boolean | undefined;
+  /** Banshees start small and grow as they fly (Consume Curses drawing the Hex out). */
+  grow?: boolean | undefined;
   /** When the hits land, if later than one flight (a swarm, ms). */
   landsAfterMs?: number | undefined;
   /** Which curse each wave of banshees carries (wave = hit index). */
@@ -151,18 +155,23 @@ const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Ca
  */
 const HEX_PER_DRAWN_BANSHEE = 3;
 const MAX_DRAWN_BANSHEES = 12;
-/** Gap between drawn-out banshees leaving a target (ms). */
-const DRAWN_BANSHEE_GAP_MS = 60;
+/** Even a little Hex draws out a visible stream, never a lone banshee. */
+const MIN_DRAWN_BANSHEES = 4;
+/** Gap between drawn-out banshees leaving a target (ms): wide enough to see each one emerge. */
+const DRAWN_BANSHEE_GAP_MS = 110;
+/** Each drawn-out banshee's flight (ms): slow enough to watch it grow on the way to you. */
+const DRAWN_BANSHEE_FLIGHT_MS = 750;
 const consumeHexPlan = (combat: CombatState, action: PlayCardAction, cardId: CardId, all: boolean): ShotPlan | null => {
   const targetUids = all ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid) : (action.targetUids ?? [action.targetUid ?? -1]);
   const hex = Math.max(0, ...targetUids.map((uid) => combat.heroes.find((unit) => unit.uid === uid)?.statuses.hex ?? 0));
   if (!hex) return null;
-  const count = Math.min(MAX_DRAWN_BANSHEES, Math.ceil(hex / HEX_PER_DRAWN_BANSHEE));
+  const count = Math.min(MAX_DRAWN_BANSHEES, Math.max(MIN_DRAWN_BANSHEES, Math.ceil(hex / HEX_PER_DRAWN_BANSHEE)));
   const curseAmounts = Array.from({ length: count }, () => Math.max(1, Math.round(hex / count)));
   return {
     kind: 'hex', handIndex: action.handIndex, targetUids, hits: count, waveStaggerMs: DRAWN_BANSHEE_GAP_MS,
-    curses: curseAmounts.map(() => 'hex'), curseAmounts, toVillain: true,
-    landsAfterMs: (count - 1) * DRAWN_BANSHEE_GAP_MS + HEX_SHOT_FLIGHT_MS,
+    curses: curseAmounts.map(() => 'hex'), curseAmounts, toVillain: true, fanRoute: true, grow: true,
+    flightMs: DRAWN_BANSHEE_FLIGHT_MS,
+    landsAfterMs: (count - 1) * DRAWN_BANSHEE_GAP_MS + DRAWN_BANSHEE_FLIGHT_MS,
   };
 };
 
@@ -181,7 +190,7 @@ const doomSwarmPlan = (handIndex: number, targetUids: number[]): ShotPlan => {
     i === DOOM_SWARM_SIZE - 1 ? 33 : 1 + Math.round(seeded(i, 33) ** 2 * 19));
   return {
     kind: 'hex', handIndex, targetUids, hits: DOOM_SWARM_SIZE, waveStaggerMs: DOOM_SWARM_GAP_MS,
-    curses: curseAmounts.map(() => 'hex'), curseAmounts, flightMs: DOOM_SWARM_FLIGHT_MS,
+    curses: curseAmounts.map(() => 'hex'), curseAmounts, flightMs: DOOM_SWARM_FLIGHT_MS, fanRoute: true,
     landsAfterMs: (DOOM_SWARM_SIZE - 1) * DOOM_SWARM_GAP_MS + DOOM_SWARM_FLIGHT_MS,
   };
 };
@@ -276,6 +285,14 @@ const launchPoint = (handIndex: number): Point | null => centreOf(shotOriginSele
   .find((element) => element !== null));
 
 /** The centre of an element on screen, or null when it isn't there. */
+/** The launching card's box on screen (same search as launchPoint), or null. */
+const launchRect = (handIndex: number): DOMRect | null => shotOriginSelectors(handIndex)
+  .map((selector) => document.querySelector(selector))
+  .find((element) => element !== null)?.getBoundingClientRect() ?? null;
+
+/** How wide a unit's body spreads the banshees drawn out of it (px). */
+const UNIT_ROUTE_SPREAD_PX = 36;
+
 const centreOf = (element: Element | null | undefined): Point | null => {
   const rect = element?.getBoundingClientRect();
   return rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null;
@@ -367,6 +384,12 @@ export const usePlayerShots = () => {
     const villain = plan.toVillain ? centreOf(document.querySelector(`[${VILLAIN_ANCHOR_ATTR}]`)) : null;
     const from = isFireball ? null : villain ?? plan.origin ?? (fallingArrow ? null : launchPoint(plan.handIndex ?? -1));
     if (!isFireball && !fallingArrow && !from) return null;
+    // FAN ROUTES leave from along the card's top edge (from under the
+    // card, per Sam's sketch), or from the unit's body when drawn out.
+    const card = plan.fanRoute && !villain ? launchRect(plan.handIndex ?? -1) : null;
+    const routeOf = (id: number, start: Point, end: Point): string | undefined => !plan.fanRoute ? undefined
+      : card ? fanRouteOf(id, { x: card.left + card.width / 2, y: card.top + card.height * 0.2 }, card.width * 0.7, end, window.innerWidth)
+        : fanRouteOf(id, start, UNIT_ROUTE_SPREAD_PX, end, window.innerWidth);
     const destinations = new Map<number, Point>();
     const aims = Array.from(
       { length: plan.hits },
@@ -379,13 +402,17 @@ export const usePlayerShots = () => {
       if (!to) return [];
       if (isFireball) destinations.set(uid, to);
       const id = nextIdRef.current++;
+      // Drawn-out banshees fly the other way: from the target to your portrait.
+      const start = villain ? to : from ?? (fallingArrow ? { x: to.x - 85, y: Math.max(0, to.y - 260) } : to);
+      const end = villain ?? to;
       return [
         {
           id,
           kind: plan.kind,
-          // Drawn-out banshees fly the other way: from the target to your portrait.
-          from: villain ? to : from ?? (fallingArrow ? { x: to.x - 85, y: Math.max(0, to.y - 260) } : to),
-          to: villain ?? to,
+          from: start,
+          to: end,
+          route: routeOf(id, start, end),
+          grow: plan.grow,
           delayMs: (plan.startDelayMs ?? 0) + (plan.meteorShower ? meteorDelayOf(index)
             : plan.waveStaggerMs !== undefined ? Math.floor(index / plan.targetUids.length) * plan.waveStaggerMs
             : (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS),

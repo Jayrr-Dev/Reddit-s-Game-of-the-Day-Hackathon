@@ -38,6 +38,10 @@ export type ProjectileFlight = {
   curseSent?: number | undefined;
   /** Its own flight time (ms), when slower than its kind's (Doom's slow swarm). */
   durationMs?: number | undefined;
+  /** A curved route (SVG path, screen px) to follow instead of the straight line (fanRouteOf). */
+  route?: string | undefined;
+  /** Starts small and grows on the way (banshees drawn out to you). */
+  grow?: boolean | undefined;
   compactFire?: boolean;
   /** The bow is facing the camera at release. */
   frontOnRelease?: boolean;
@@ -191,7 +195,12 @@ const BANSHEE_LOOKS: Record<BansheeCurse, { ink?: string; body: string; extra?: 
 };
 
 /** A curse's banshee: its own shape and colour, translucent, head leading. */
-const CurseBanshee = ({ curse, sent, id, durationMs = HEX_SHOT_FLIGHT_MS }: { curse: BansheeCurse; sent: number; id: number; durationMs?: number | undefined }) => {
+const CurseBanshee = ({ curse, sent, id, durationMs = HEX_SHOT_FLIGHT_MS, routed = false, grow = false }: {
+  curse: BansheeCurse; sent: number; id: number; durationMs?: number | undefined;
+  /** Its flight already curves and turns (offset-path), so skip the sideways swing. */
+  routed?: boolean;
+  grow?: boolean;
+}) => {
   // Per-banshee gradient ids: each one has its own colour.
   const fade = useId();
   const streak = useId();
@@ -205,7 +214,7 @@ const CurseBanshee = ({ curse, sent, id, durationMs = HEX_SHOT_FLIGHT_MS }: { cu
   // the drawing to the left (behind the head), so the head stays the anchor.
   // Each banshee also gets its own size nudge (0.8x to 1.3x), so a swarm never looks cloned.
   const scale = bansheeScaleOf(sent) * (0.8 + seeded(id, 5) * 0.5);
-  const path = bansheePathOf(id);
+  const path = routed ? { style: 'routed', swing: 0 } : bansheePathOf(id);
   const trail = bansheeTrailOf(sent);
   const unitPx = 1.5 * scale;
   return (
@@ -216,6 +225,8 @@ const CurseBanshee = ({ curse, sent, id, durationMs = HEX_SHOT_FLIGHT_MS }: { cu
     style={{ '--banshee-swing': `${path.swing}px`, animationDuration: durationMs + 'ms', opacity: 0.6 + seeded(id, 7) * 0.4 } as CSSProperties}>
   <svg viewBox={`${-trail} 0 ${60 + trail} 30`} aria-hidden="true" data-curse={curse}
     style={{ '--banshee-ink': ink, width: (60 + trail) * unitPx, height: 30 * unitPx, animationDuration: durationMs + 'ms' } as CSSProperties}
+    data-grow={grow || undefined}
+    data-emerge={routed && !grow || undefined}
     className="hex-banshee-shot -translate-x-full -translate-y-1/2 [transform-origin:100%_50%]">
     <defs>
       <linearGradient id={fade} x1="0" x2="1">
@@ -264,6 +275,8 @@ const HexWave = () => (
 
 /** Flight style, stretched for the shots that fly slower than the default 220 ms. */
 const styleOf = (flight: ProjectileFlight): CSSProperties => {
+  // ROUTED: pinned at the screen origin and carried along its path (offset-path coordinates are screen px).
+  if (flight.route) return { left: 0, top: 0, offsetPath: `path("${flight.route}")`, animationDelay: `${flight.delayMs}ms`, animationDuration: `${flight.durationMs ?? HEX_SHOT_FLIGHT_MS}ms` };
   const duration = flight.durationMs ?? (flight.kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : flight.kind === 'hex' ? HEX_SHOT_FLIGHT_MS : flight.kind === 'hexWave' ? HEX_WAVE_FLIGHT_MS : undefined);
   return duration ? { ...flightStyle(flight), animationDuration: duration + 'ms' } : flightStyle(flight);
 };
@@ -283,13 +296,13 @@ export const Projectile = ({
   <FallingFireball x={flight.to.x} y={flight.to.y} duration={FIREBALL_FALL_MS} delay={flight.delayMs} power={flight.firePower ?? 0} compact={!!flight.compactFire} />
 ) : (
   <div
-    className={`absolute ${className} ${flight.kind === 'bolt' ? 'magic-flight' : ''}`}
+    className={`absolute ${flight.route ? 'animate-routed-shot' : className} ${flight.kind === 'bolt' ? 'magic-flight' : ''}`}
     data-projectile-kind={flight.kind}
     data-front-on-release={flight.frontOnRelease || undefined}
     style={styleOf(flight)}
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'hex' ? <CurseBanshee id={flight.id} durationMs={flight.durationMs} curse={flight.curse ?? 'hex'} sent={flight.curseSent ?? 2} /> : flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {flight.kind === 'hex' ? <CurseBanshee id={flight.id} durationMs={flight.durationMs} routed={!!flight.route} grow={!!flight.grow} curse={flight.curse ?? 'hex'} sent={flight.curseSent ?? 2} /> : flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );

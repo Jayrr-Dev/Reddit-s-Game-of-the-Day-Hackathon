@@ -103,3 +103,42 @@ export const bansheePathOf = (id: number): BansheePath => {
   if (roll < 0.3) return { style: 'straight', swing: 0 };
   return { style: roll < 0.7 ? 'curve' : 'zigzag', swing: Math.round(side * (roll < 0.7 ? reach : reach * 0.45)) };
 };
+
+// --- FAN ROUTES ---
+/** A point on screen (px). */
+type RoutePoint = { x: number; y: number };
+/** How far a fan route may stray from the screen edge (px). */
+const ROUTE_EDGE_PX = 16;
+
+/**
+ * FAN ROUTE (Sam's Doom sketch): a banshee leaves somewhere along the
+ * spread of its source (the card's width, or a unit's body) and flies
+ * a cubic curve to the target, stable for its id. About 1 in 4 fly
+ * nearly straight, 2 in 4 swing out in a wide arc to one side, 1 in 4
+ * snake through an S-curve, so a swarm fans out and converges like a
+ * bouquet instead of flying in one line. Returns an SVG path in screen
+ * coordinates for CSS offset-path, so the banshee's head turns along
+ * the curve (offset-rotate: auto) instead of pointing one fixed way.
+ */
+export const fanRouteOf = (id: number, from: RoutePoint, spreadPx: number, to: RoutePoint, viewWidth: number): string => {
+  const start = { x: from.x + (seeded(id, 41) - 0.5) * spreadPx, y: from.y };
+  const dx = to.x - start.x;
+  const dy = to.y - start.y;
+  const length = Math.hypot(dx, dy) || 1;
+  // Unit normal to the straight line: the side a curve swings toward.
+  const nx = -dy / length;
+  const ny = dx / length;
+  const roll = seeded(id, 42);
+  // Alternate sides banshee by banshee, so the fan opens both ways.
+  const side = id % 2 === 0 ? -1 : 1;
+  const bow = length * (0.35 + seeded(id, 44) * 0.45);
+  // Signed sideways reach of each control point (px).
+  const [bend1, bend2] = roll < 0.25 ? [side * length * 0.08, side * length * 0.04]
+    : roll < 0.75 ? [side * bow, side * bow * 0.7]
+    : [side * bow * 0.7, -side * bow * 0.6];
+  const clampX = (x: number) => Math.min(viewWidth - ROUTE_EDGE_PX, Math.max(ROUTE_EDGE_PX, x));
+  const c1 = { x: clampX(start.x + dx * 0.25 + nx * bend1), y: start.y + dy * 0.25 + ny * bend1 };
+  const c2 = { x: clampX(start.x + dx * 0.7 + nx * bend2), y: start.y + dy * 0.7 + ny * bend2 };
+  const r = (n: number) => Math.round(n);
+  return `M${r(start.x)} ${r(start.y)}C${r(c1.x)} ${r(c1.y)} ${r(c2.x)} ${r(c2.y)} ${r(to.x)} ${r(to.y)}`;
+};

@@ -65,6 +65,11 @@
    a swarm weaves instead of flying in lines. */
 .banshee-path {
   position: absolute;
+  /* Turn about the banshee's head (the box's top-left: the drawing sits
+     up-left of it, -translate-x-full -translate-y-1/2). The default centre
+     origin swung the head hundreds of px off course, so banshees vanished
+     mid-screen instead of reaching their target. */
+  transform-origin: 0 0;
   rotate: var(--shot-angle);
   animation-delay: inherit;
   animation-fill-mode: both;
@@ -82,6 +87,23 @@
   40%, 80% { translate: 0 calc(var(--banshee-swing) * -1); }
 }
 
+.banshee-path[data-banshee-path='routed'] { rotate: none; }
+
+/* ROUTED SHOT (fanRouteOf): carried along a curved offset-path, turning
+   with it; the 0x0 box is the banshee's head, so it leads the curve. Eased
+   so it drifts out of its source, then speeds into the target. */
+.animate-routed-shot {
+  offset-rotate: auto;
+  offset-anchor: 0 0;
+  animation-name: routed-shot;
+  animation-timing-function: cubic-bezier(.4, 0, .7, 1);
+  animation-fill-mode: both;
+}
+@keyframes routed-shot {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
 .hex-banshee-trail { filter: blur(2px); }
 .hex-banshee-shot {
   filter: drop-shadow(0 0 4px var(--banshee-ink, #5b1a8f)) drop-shadow(0 0 10px var(--banshee-ink, #5b1a8f));
@@ -91,6 +113,25 @@
 
 /* Ends at 0.75x and nearly opaque so it is still clearly there when it
    hits (shrinking to 0.45x and 70% made Doom's small ones vanish early). */
+/* EMERGE (routed, e.g. Doom): slides out from under the card as a wisp,
+   swells to full size in the open, and tightens as it strikes, so a swarm
+   reads as many spirits rather than one giant smear. */
+.hex-banshee-shot[data-emerge] { animation-name: hex-banshee-emerge; animation-timing-function: ease-in-out; }
+@keyframes hex-banshee-emerge {
+  from { opacity: 0; scale: .25; }
+  25% { opacity: 1; scale: .8; }
+  60% { opacity: 1; scale: .75; }
+  to { opacity: .95; scale: .5; }
+}
+
+/* GROW: a banshee drawn out of a unit starts as a wisp and swells as it reaches you. */
+.hex-banshee-shot[data-grow] { animation-name: hex-banshee-grow; animation-timing-function: ease-out; }
+@keyframes hex-banshee-grow {
+  from { opacity: 0; scale: .3; }
+  15% { opacity: 1; scale: .45; }
+  to { opacity: .95; scale: 1.5; }
+}
+
 @keyframes hex-banshee-shrink {
   from { opacity: 0; scale: 1.9; }
   12% { opacity: 1; scale: 1.7; }
