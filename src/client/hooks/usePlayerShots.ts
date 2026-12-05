@@ -35,7 +35,7 @@ import {
 } from './useCardDrag';
 import { HIT_STAGGER_MS } from './useCardHits';
 import { afflictionPointOf, bodyPointOf } from './useHitPops';
-import { FIREBALL_FALL_MS, HEX_SHOT_FLIGHT_MS, isAreaFireSpell } from '../lib/combatFx';
+import { FIREBALL_FALL_MS, HEX_LIGHTNING_FLIGHT_MS, HEX_SHOT_FLIGHT_MS, isAreaFireSpell } from '../lib/combatFx';
 import { DEMON_ARROW_FALL_MS } from '../lib/waitMotion';
 import { DENSE_FIRE_TARGETS, fireballPowerOf } from '../lib/effectScale';
 
@@ -71,7 +71,7 @@ export type ShotPlan = {
 /** A shot's flight time (matches --animate-hero-shot). */
 const PLAYER_SHOT_FLIGHT_MS = 220;
 export const flightTimeOf = (kind: ProjectileKind) =>
-  kind === 'fireball' ? FIREBALL_FALL_MS : kind === 'hex' ? HEX_SHOT_FLIGHT_MS : kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : PLAYER_SHOT_FLIGHT_MS;
+  kind === 'fireball' ? FIREBALL_FALL_MS : kind === 'hex' ? HEX_SHOT_FLIGHT_MS : kind === 'hexLightning' ? HEX_LIGHTNING_FLIGHT_MS : kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : PLAYER_SHOT_FLIGHT_MS;
 /** A melee swing crosses its targets in this long, then the hits land. */
 export const MELEE_SWEEP_MS = 200;
 /**
@@ -100,12 +100,15 @@ const randomFireTarget = (combat: CombatState, first?: CombatState): number[] =>
 };
 
 /**
- * A card that lays Hex but fires nothing else sends a ghostly Hex sigil
+ * Reap shoots purple lightning. A card that lays Hex but fires nothing else sends a ghostly Hex sigil
  * from the card to each target (a damaging card keeps its swing or shot). Randomly aimed Hex is skipped (its
  * target is only known once the card resolves).
  */
 const hexShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: CardId): ShotPlan | null => {
   const { effects } = getCard(cardId);
+  // Reap calls purple lightning, like its card art, down on its target.
+  if (effects.some((effect) => effect.kind === 'reap'))
+    return { kind: 'hexLightning', handIndex: action.handIndex, targetUids: action.targetUids ?? [action.targetUid ?? -1], hits: 1 };
   const hex = effects.find((effect) => effect.kind === 'hex');
   // A damaging card keeps its own swing or shot; the Hex rides on that.
   if (!hex || hex.target === 'random' || effects.some((effect) => effect.kind === 'damage')) return null;
@@ -302,7 +305,7 @@ export const usePlayerShots = () => {
     ).flat();
     const flights = aims.flatMap((uid, index): ProjectileFlight[] => {
       const to = isFireball ? afflictionPointOf(uid, 1)
-        : plan.element === 'lightning' ? afflictionPointOf(uid) ?? bodyPointOf(uid)
+        : plan.element === 'lightning' || plan.kind === 'hexLightning' ? afflictionPointOf(uid) ?? bodyPointOf(uid)
           : bodyPointOf(uid, index);
       if (!to) return [];
       if (isFireball) destinations.set(uid, to);

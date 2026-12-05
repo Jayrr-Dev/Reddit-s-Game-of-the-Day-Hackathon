@@ -72,6 +72,11 @@
   to { opacity: .7; scale: .45; }
 }
 
+/* REAP LIGHTNING: the purple bolt from Reap's art, with a dark purple glow. */
+.hex-lightning-shot {
+  filter: drop-shadow(0 0 3px #5b1a8f) drop-shadow(0 0 9px #7b2fc0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hex-banshee-shot { animation: none; }
   .projectile-arrow-smear { display: none; }

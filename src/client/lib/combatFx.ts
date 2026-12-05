@@ -7,6 +7,8 @@ export const PHYSICAL_DAMAGE_MARK_SCALE = .75;
 export const FIREBALL_FALL_MS = 570;
 /** A Hex card's ghostly sigil drifts to its target in this long (slower than a bolt, so it reads as a curse). */
 export const HEX_SHOT_FLIGHT_MS = 360;
+/** Reap's purple lightning cracks across in this long (a strike, quicker than a bolt's arc). */
+export const HEX_LIGHTNING_FLIGHT_MS = 180;
 export const METEOR_DAMAGE_REVEAL_MS = 45;
 
 /** Meteor delivery depends on the card's printed scope, not on how many foes remain. */

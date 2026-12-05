@@ -14,11 +14,11 @@ import type { Point } from '../../../hooks/useCardDrag';
 import { CombatFx } from './CombatFx';
 import { FallingFireball } from './FireCrash';
 import { DEMON_ARROW_FALL_MS } from '../../../lib/waitMotion';
-import { FIREBALL_FALL_MS, HEX_SHOT_FLIGHT_MS } from '../../../lib/combatFx';
+import { FIREBALL_FALL_MS, HEX_LIGHTNING_FLIGHT_MS, HEX_SHOT_FLIGHT_MS } from '../../../lib/combatFx';
 import './projectile.css';
 
 // --- TYPES ---
-export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw' | 'cannonball' | 'grapeshot' | 'demonArrow' | 'hex';
+export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw' | 'cannonball' | 'grapeshot' | 'demonArrow' | 'hex' | 'hexLightning';
 
 export type ProjectileFlight = {
   id: number;
@@ -103,15 +103,24 @@ const Bolt = ({ element }: { element?: MagicElement | undefined }) => {
 };
 
 
-/** A jagged gold bolt, pointing right like the other projectile shapes. */
-const Lightning = () => (
-  <svg viewBox="0 0 92 32" aria-hidden="true"
-    className="h-8 w-[92px] -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)]">
-    <path d="M4 23L31 9 37 18 57 6 60 16 91 16 64 25 58 20 35 30 29 21Z" fill="#eca91c" />
-    <path d="M19 21L31 14 36 22 58 11 61 19 89 16 63 22 58 17 36 27 30 19Z" fill="#fff8cd" />
-    <path d="M31 10L27 3M55 21L49 31M65 16L74 7" stroke="#ffdc54" strokeWidth="2" fill="none" />
-  </svg>
-);
+/** Lightning colours: gold for Lightning magic, Reap's necromantic purple (its card art). */
+const LIGHTNING_INK = {
+  gold: { glow: '#eca91c', core: '#fff8cd', fork: '#ffdc54' },
+  hex: { glow: '#7b2fc0', core: '#f1dcff', fork: '#c48af5' },
+} as const;
+
+/** A jagged bolt, pointing right like the other projectile shapes. */
+const Lightning = ({ ink = 'gold' }: { ink?: keyof typeof LIGHTNING_INK }) => {
+  const { glow, core, fork } = LIGHTNING_INK[ink];
+  return (
+    <svg viewBox="0 0 92 32" aria-hidden="true"
+      className={`h-8 w-[92px] -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)] ${ink === 'hex' ? 'hex-lightning-shot' : ''}`}>
+      <path d="M4 23L31 9 37 18 57 6 60 16 91 16 64 25 58 20 35 30 29 21Z" fill={glow} />
+      <path d="M19 21L31 14 36 22 58 11 61 19 89 16 63 22 58 17 36 27 30 19Z" fill={core} />
+      <path d="M31 10L27 3M55 21L49 31M65 16L74 7" stroke={fork} strokeWidth="2" fill="none" />
+    </svg>
+  );
+};
 
 /** The Taxiarch's long, gold-edged spear; the point leads the flight. */
 const Spear = () => <svg viewBox="0 0 100 16" aria-hidden="true"
@@ -168,7 +177,7 @@ const HexBanshee = () => (
 
 /** Flight style, stretched for the shots that fly slower than the default 220 ms. */
 const styleOf = (flight: ProjectileFlight): CSSProperties => {
-  const duration = flight.kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : flight.kind === 'hex' ? HEX_SHOT_FLIGHT_MS : undefined;
+  const duration = flight.kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : flight.kind === 'hex' ? HEX_SHOT_FLIGHT_MS : flight.kind === 'hexLightning' ? HEX_LIGHTNING_FLIGHT_MS : undefined;
   return duration ? { ...flightStyle(flight), animationDuration: duration + 'ms' } : flightStyle(flight);
 };
 
@@ -192,6 +201,6 @@ export const Projectile = ({
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'hex' ? <HexBanshee /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {flight.kind === 'hex' ? <HexBanshee /> : flight.kind === 'hexLightning' ? <Lightning ink="hex" /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );
