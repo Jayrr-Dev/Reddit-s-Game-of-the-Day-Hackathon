@@ -742,7 +742,7 @@ export const CARDS = {
     keywords: ['unique'],
   }),
   winterTithe: card('Panic', 'curse', 2, 'legendary', [{ kind: 'shuffle', target: 'all' }, { kind: 'disrupt', amount: 2, target: 'all' }], {
-    keywords: ['unique'],
+    keywords: ['unique'], lastingTurns: 2,
   }),
   stormBrand: card('Land of Storms', 'magic', 3, 'legendary', [{ kind: 'shock', amount: 10, target: 'random', hits: 3 }], {
     ...LIGHTNING, waitTurns: 1, lastingTurns: 3,

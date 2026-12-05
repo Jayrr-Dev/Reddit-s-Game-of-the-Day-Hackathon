@@ -233,10 +233,11 @@ void test('Panic shuffles every movable enemy on a full board and applies Disrup
   const state = { ...ready, heroes: heroes.map((hero, index) => ({ ...hero, statuses: { ...hero.statuses, hex: 3, pin: index === 8 ? 1 : 0 } })) };
   assert.equal(getCard(id).name, 'Panic');
   assert.equal(getCard(id).cost, 2);
-  assert.deepEqual(describeCard(id), ['Shuffle All', 'Disrupt 2', 'Unique', 'All units']);
+  assert.deepEqual(describeCard(id), ['Shuffle All', 'Disrupt 2', 'Unique, Lasting 2', 'All units']);
+  assert.equal(getCard(id).lastingTurns, 2);
   assert.equal(targetRuleOf(id), 'none');
   const after = playCard(state, 0, -1);
-  assert.ok(after.discardPile.includes(id));
+  assert.ok(after.lastingPlays?.some(play => play.cardId === id), 'Lasting keeps Panic on the field');
   const position = (unit: HeroUnit) => unit.row + ':' + unit.col;
   assert.deepEqual(after.heroes.map(position).sort(), heroes.map(position).sort());
   after.heroes.forEach((unit, index) => {
@@ -254,7 +255,7 @@ void test('Panic sends a lone enemy to a random open tile without a pick', () =>
   const state = loadHand([id]);
   const unit = state.heroes[0]!;
   const after = playCard(state, 0, -1);
-  assert.ok(after.discardPile.includes(id));
+  assert.ok(after.lastingPlays?.some(play => play.cardId === id));
   assert.equal(after.heroes[0]?.disruptedOutput, 2);
   assert.notEqual(after.heroes[0]?.row, unit.row);
   assert.notDeepEqual(after.rng, state.rng);
