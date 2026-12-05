@@ -554,10 +554,13 @@ const ARMOR_CLING_PATTERN = ['armorCling2', 'armorCling2', 'armorCling4'] as con
 let armorClingCount = 0;
 
 /** Plays the next cling in the pattern when Armor soaks a hit. */
+/** Armor block clings sit a little under full volume (Sam, 2026-12-05: "turn down a little"). */
+const ARMOR_CLING_GAIN = .75;
+
 export function playArmorCling() {
   const cling = ARMOR_CLING_PATTERN[armorClingCount % ARMOR_CLING_PATTERN.length]!;
   armorClingCount += 1;
-  playSound(cling);
+  playSound(cling, 1, ARMOR_CLING_GAIN);
 }
 
 // --- BUILDING DOORS ---
