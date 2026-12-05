@@ -12,7 +12,7 @@
 // ===================================================================
 
 import { FullScreenButton } from './FullScreenButton';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { getVolume, playDoorFor, subscribeVolume } from '../../lib/gameAudio';
 import { TITLE_AMBIENCE, useMapAudio } from '../../lib/mapAudio';
 import { GAME_TITLE, LEADERBOARD_SIZE } from '../../../shared/constants/game';
@@ -125,7 +125,9 @@ const StatBadge = ({
 const Logo = () => (
   <div className="intro-wordmark">
     <h1><span className="sr-only">{GAME_TITLE}</span><img data-title-wordmark src={titleWordmark} alt="" fetchPriority="high" /></h1>
-    <p className="intro-wordmark-subtitle"><span className="sr-only">{LOGO_SUBTITLE}</span><img src={fireWordmark} alt="" /></p>
+    <p className="intro-wordmark-subtitle"><span className="sr-only">{LOGO_SUBTITLE}</span><img src={fireWordmark} alt="" />
+      {/* FIERY SHIMMER: a heat glint masked to the letters (see introWordmark.css) */}
+      <span className="intro-wordmark-shimmer" aria-hidden="true" style={{ '--wordmark': `url(${fireWordmark})` } as CSSProperties} /></p>
     <span className="intro-wordmark-embers" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></span>
   </div>
 );

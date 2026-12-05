@@ -26,7 +26,7 @@ type Ember = {
   speed: number;
   /** Negative delay, so the screen opens already full of embers. */
   phase: number;
-  /** Sideways travel over the rise, in px: all with the wind, by varying amounts. */
+  /** Sideways travel over the rise, in px: mostly with the wind, a few straight up or slightly against it, so their angles differ. */
   drift: number;
   /** How far up it gets before burning out, % of the screen height. */
   rise: number;
@@ -58,7 +58,7 @@ const buildEmbers = (): readonly Ember[] => {
       size: 1.5 + random() ** 4 * 5,
       speed,
       phase: -random() * speed,
-      drift: WIND_PX * (0.4 + random() * 0.9),
+      drift: WIND_PX * (-0.3 + random() * 1.6),
       rise: 45 + random() * 65,
       wobble: 3 + random() * 5,
       wander: [
