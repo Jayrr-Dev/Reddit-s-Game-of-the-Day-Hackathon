@@ -2,7 +2,7 @@ import { CURIO_SKILL_RULE } from '../../../shared/game/storyCurioSkillCards';
 import { useEffect, useRef, useState } from 'react';
 import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS } from '../../../shared/game/storyCurioRelics';
-import { playAcquisitionSound } from '../../lib/acquisitionAudio';
+import { playAcquisitionSound, playCardStash } from '../../lib/acquisitionAudio';
 import { playShopCoinDrop } from '../../lib/gameAudio';
 import { CombatView } from './CombatView';
 import { BALANCED_TRAITS_CONQUEST_VERSION, COLOSSUS_CURIO_CONQUEST_VERSION, type AreaSite } from '../../../shared/game/conquestAreas';
@@ -166,9 +166,10 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
     previousItem.current = result.worldItem;
     if (result.equipment) playAcquisitionSound(equipmentItem(result.equipment)?.rarity); if (result.relic) playAcquisitionSound(STORY_CURIO_RELICS[result.relic].rarity);
     const rewardKind = event && storyCurioChoices(event, run.conquestVersion ?? 0)[result.choice]?.effect.kind;
-    if (result.card && result.riskNarration) playAcquisitionSound('Rare');
-    if (itemGained || (result.card && (rewardKind === 'offeringCard' || rewardKind === 'tieredCard' || rewardKind === 'utilityCard' || rewardKind === 'filteredCard' || rewardKind === 'revealedCard'))) {
-      playAcquisitionSound();
+    if (result.card && result.riskNarration) playCardStash();
+    if (itemGained) playAcquisitionSound();
+    else if ((result.card && (rewardKind === 'offeringCard' || rewardKind === 'tieredCard' || rewardKind === 'utilityCard' || rewardKind === 'filteredCard' || rewardKind === 'revealedCard'))) {
+      playCardStash();
     }
   }, [event, result, run.conquestVersion, scene.id]);
   if (!event) return null;

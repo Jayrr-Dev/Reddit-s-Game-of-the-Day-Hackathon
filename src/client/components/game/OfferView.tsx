@@ -9,7 +9,7 @@ import './spoilsOffer.css';
 import type { CardId } from '../../../shared/game/cards';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { playSound } from '../../lib/gameAudio';
-import { isLegendary, playLegendaryFind } from '../../lib/acquisitionAudio';
+import { isLegendary, playItemObtained, playLegendaryFind } from '../../lib/acquisitionAudio';
 import { useEffect, useRef, useState } from 'react';
 import type { RunAction } from '../../../shared/game/run';
 import { GoldAmount } from './GoldAmount';
@@ -69,7 +69,7 @@ const usePrizeSound = (foundDrop: OfferViewProps['foundDrop']) => {
     if (!hasPrize || played.current) return;
     played.current = true;
     if (legendary) playLegendaryFind();
-    else playSound('pandoraReward');
+    else playItemObtained();
   }, [hasPrize, legendary]);
 };
 
