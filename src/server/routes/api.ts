@@ -17,6 +17,7 @@ import { randomUUID } from 'node:crypto';
 import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
 import { redisKeys } from '../core/redisKeys';
+import { syncStreakFlair } from '../core/streakFlair';
 import { discardPlayerItem, getItems, offerApple, recordAppleFinds, spendPlayerItem } from '../core/playerItems';
 import { applyCurioAlbumTransfer } from '../../shared/game/run';
 import { commitCurioAlbumTransfer, curioAlbumActionDigest } from '../core/playerCurioAlbum';
@@ -490,6 +491,7 @@ api.post('/run/finish', async (c) => {
       // Streaks count real days played, so they use today's key, not the post's.
       recordPlay(userId, getDailyKey()),
     ]);
+    await syncStreakFlair(username, streak);
 
     const deck = !verified.testVisit && !finalState.earnedNextStashBoon && bossRecoveryDeck(finalState);
     const bossRecovery = deck && isBossRecoveryRunId(body.runId) ? await offerBossRecovery(userId, body.runId, deck, (finalState.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) : undefined;
