@@ -1,6 +1,6 @@
 // ===================================================================
 // CARD BADGES (IMBUE SOCKETS)
-// A neat column of small round sockets directly under a card's cost
+// Small round sockets on an arc hugging the lower-right of a card's cost
 // coin, one per Imbue slot the card has (its rarity sets how many, see
 // imbueLimitFor). An empty socket is a small pale dot; a filled one
 // holds its gift's icon (see content/cardBadges.ts), with the gift's
@@ -10,7 +10,7 @@
 // CardView, so the sockets look the same everywhere.
 // ===================================================================
 
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { CardBadge } from '../../content/cardBadges';
 import { Glyph } from '../ui/Glyph';
 import { Tooltip } from '../ui/Tooltip';
@@ -21,23 +21,19 @@ export type BadgeSize = 'fan' | 'offer';
 
 // --- CONSTANTS ---
 /**
- * Where the column sits and how big each socket is. The column is
- * centred under the cost coin (fan coin: 20 px, centre 4 px in from the
- * card's left edge, bottom 14 px down; offer coin: 28 px, centre 6 px
- * in, bottom 20 px down) and starts just below it, so the first socket
- * never touches the coin and three open dots stay on the artwork.
- * Spacing is even: every row is its socket plus one fixed gap (2 px on a
- * fan card, 3 px full size; a filled socket also counts its 1 px rim on
- * each side), so coin-to-socket, socket-to-socket and socket-to-dot
- * gaps all match.
+ * Where the sockets sit and how big each one is. They orbit the cost
+ * coin's lower-right edge like beads on its rim: `anchor` is the coin's
+ * centre (fan coin: 20 px, centre 4 px in and 4 px down; offer coin:
+ * 28 px, centre 6 px in and 6 px down), and `orbit` is the distance from
+ * there to each socket's centre (coin radius + a small gap + socket
+ * radius), so every socket hugs the coin at the same gap.
  */
 const SIZE_LOOK: Record<
   BadgeSize,
   {
-    column: string;
-    /** Row height for an open dot and for a filled socket (sets the spacing). */
-    emptyCell: string;
-    filledCell: string;
+    anchor: string;
+    /** Coin centre to socket centre, in px. */
+    orbit: number;
     empty: string;
     filled: string;
     icon: string;
@@ -45,24 +41,40 @@ const SIZE_LOOK: Record<
   }
 > = {
   fan: {
-    column: 'left-1 top-[15px] w-[10px] -translate-x-1/2',
-    emptyCell: 'h-[5px]',
-    filledCell: 'h-[12px]',
+    anchor: 'left-1 top-1',
+    orbit: 17,
     empty: 'size-[3px]',
-    filled: 'size-[8px]',
-    icon: 'size-[6px]',
+    filled: 'size-[7px]',
+    icon: 'size-[5px]',
     count:
-      'text-[5.5px] -right-[2px] -top-[5px] [-webkit-text-stroke:0.75px_white]',
+      'text-[5.5px] -right-[3px] -top-[3px] [-webkit-text-stroke:0.75px_white]',
   },
   offer: {
-    column: 'left-1.5 top-[21.5px] w-[13px] -translate-x-1/2',
-    emptyCell: 'h-[8px]',
-    filledCell: 'h-[16px]',
-    empty: 'size-[5px]',
-    filled: 'size-[11px]',
-    icon: 'size-2',
-    count: 'text-[7px] -right-[3px] -top-[6px] [-webkit-text-stroke:1px_white]',
+    anchor: 'left-1.5 top-1.5',
+    orbit: 24,
+    empty: 'size-[4px]',
+    filled: 'size-[10px]',
+    icon: 'size-[7px]',
+    count: 'text-[7px] -right-[4px] -top-[4px] [-webkit-text-stroke:1px_white]',
   },
+};
+
+/**
+ * The arc the sockets follow, in degrees clockwise from "straight
+ * right" of the coin: the first sits just right of it, the last just
+ * below it, evenly spread (0°, 45°, 90° for three slots).
+ */
+const ARC_START_DEG = 0;
+const ARC_STEP_DEG = 45;
+
+// --- HELPERS ---
+/** Offset (px) of socket `index` from the coin's centre along the arc. */
+const orbitOffset = (index: number, orbit: number): CSSProperties => {
+  const radians = ((ARC_START_DEG + index * ARC_STEP_DEG) * Math.PI) / 180;
+  return {
+    left: Math.cos(radians) * orbit,
+    top: Math.sin(radians) * orbit,
+  };
 };
 
 // --- HOOKS ---
@@ -137,9 +149,9 @@ const FilledSocket = ({
 
 // --- COMPONENT ---
 /**
- * Renders a card's Imbue sockets under its cost coin: its gifts first,
- * then one empty dot per open slot. Nothing for a card with no slots
- * and no gifts.
+ * Renders a card's Imbue sockets around its cost coin: its gifts first,
+ * then one empty dot per open slot, along the same arc. Nothing for a
+ * card with no slots and no gifts.
  */
 export const CardBadges = ({
   badges,
@@ -156,16 +168,19 @@ export const CardBadges = ({
   // badges than slots; never show fewer sockets than gifts.
   const openSlots = Math.max(0, slots - badges.length);
   if (badges.length === 0 && openSlots === 0) return null;
+  /** Wraps one socket at its place on the arc, centred on that point. */
+  const placeAt = (index: number) => ({
+    className:
+      'absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center',
+    style: orbitOffset(index, look.orbit),
+  });
   return (
     <span
       data-imbue-sockets=""
-      className={`absolute z-10 flex flex-col items-center ${look.column}`}
+      className={`absolute z-10 size-0 ${look.anchor}`}
     >
-      {badges.map((badge) => (
-        <span
-          key={badge.key}
-          className={`grid ${look.filledCell} place-items-center`}
-        >
+      {badges.map((badge, index) => (
+        <span key={badge.key} {...placeAt(index)}>
           <Tooltip
             content={{
               title: badge.title,
@@ -178,10 +193,7 @@ export const CardBadges = ({
         </span>
       ))}
       {Array.from({ length: openSlots }, (_, index) => (
-        <span
-          key={`open-${index}`}
-          className={`grid ${look.emptyCell} place-items-center`}
-        >
+        <span key={`open-${index}`} {...placeAt(badges.length + index)}>
           <EmptySocket size={size} />
         </span>
       ))}
