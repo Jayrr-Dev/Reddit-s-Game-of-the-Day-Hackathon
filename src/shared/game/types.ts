@@ -370,7 +370,7 @@ export type BaseCardEffect =
   /** perActiveChannel: `amount` for each of your Channel spells still charging (Dark Surge). */
   | { kind: 'energy'; amount: number; whenEmpty?: true; perActiveChannel?: true }
   | { kind: 'manaWell'; amount: number }
-  /** Accelerate N: your active Channels resolve N turns sooner (never before next turn), without the skipped turns' growth. */
+  /** Haste N: your active Channels resolve N turns sooner (never before next turn), without the skipped turns' growth. */
   | { kind: 'accelerate'; amount: number }
   | { kind: 'strained'; amount: number; turns?: number }
   | { kind: 'fatigue'; amount: number; thisTurn?: true }

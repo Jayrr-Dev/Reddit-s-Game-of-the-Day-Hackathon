@@ -15,7 +15,7 @@ export const channelStatOf = (cardId: CardId): ChannelStat | undefined => {
 };
 
 /**
- * Printed Damage or Guard with the Channel bonus so far: what an Accelerate now would give.
+ * Printed Damage or Guard with the Channel bonus so far: what a Haste now would give.
  * Rounds like the engine: Damage rounds down, Guard to the nearest point.
  */
 export const channeledAmountOf = (cardId: CardId, bonusPercent: number): number | undefined => {
@@ -27,6 +27,6 @@ export const channeledAmountOf = (cardId: CardId, bonusPercent: number): number 
   return stat === 'damage' ? Math.floor(grown) : Math.round(grown);
 };
 
-/** What the spell gives if you Wait one more turn instead of Accelerating (capped at its full Channel). */
+/** What the spell gives if you Wait one more turn instead of Hasting (capped at its full Channel). */
 export const nextWaitAmountOf = (spell: PendingWaitPlay, turn: number): number | undefined =>
   channeledAmountOf(spell.cardId, channelPercentOf(spell, turn + 1));

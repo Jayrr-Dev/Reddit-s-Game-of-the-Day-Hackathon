@@ -67,7 +67,7 @@ void test('Hexagonal Matrix grants 1 Invincible per active Channel and prints it
   assert.equal(describeCard('hexagonalMatrix', state.player, undefined, 0, [], undefined, liveCardX('hexagonalMatrix', state))[0], 'Invincible 2');
 });
 
-void test('Timeskip costs 0 and Accelerates active Channels 2 turns without adding Channel growth', () => {
+void test('Timeskip costs 0 and Hastes active Channels 2 turns without adding Channel growth', () => {
   const channel = (id: string, cardId: CardId, resolvesOnTurn: number) => ({ id, cardId, resolvesOnTurn, castTurn: 1, imbues: [], plan: {} }) as never;
   const base = fight(['hourglassBolt'], 0);
   const state = { ...base, turn: 2, pendingWaitPlays: [channel('1:a', 'arcaneCascade', 6), channel('1:b', 'arcaneCascade', 3), channel('1:c', 'backhand', 6)] };
@@ -76,7 +76,7 @@ void test('Timeskip costs 0 and Accelerates active Channels 2 turns without addi
   // Channels move 2 turns closer but never earlier than next turn; plain Waits are untouched.
   assert.deepEqual(after.pendingWaitPlays?.map(spell => spell.resolvesOnTurn), [4, 3, 6]);
   assert.equal(channelPercentOf(after.pendingWaitPlays![0]!, after.turn), channelPercentOf(state.pendingWaitPlays![0]!, state.turn));
-  assert.equal(describeCard('hourglassBolt')[0], 'Accelerate 2');
+  assert.equal(describeCard('hourglassBolt')[0], 'Haste 2');
 });
 
 void test('Crimson Explosion is a Legendary 5-cost Fire Channel 5 that Burns every enemy 50', () => {

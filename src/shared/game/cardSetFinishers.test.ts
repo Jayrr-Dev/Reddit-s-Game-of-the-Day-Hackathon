@@ -718,7 +718,7 @@ void test("Wraith's Flamelance costs 5, channels 3, and applies Burn down its co
   const played = playCard(formation, 0, front.uid);
   assert.equal(played.energy, ready.energy - 5);
   assert.equal(played.pendingWaitPlays?.length, 1);
-  // Accelerated at once: no Channel bonus, the plain recast.
+  // Hasted at once: no Channel bonus, the plain recast.
   const fired = skipWait({ ...played, energy: 10 }, played.pendingWaitPlays![0]!.id);
   assert.deepEqual(fired.heroes.map(unit => unit.statuses.burn), [18, 18, 18, 0, 8]);
   assert.deepEqual(fired.heroes.map(unit => unit.hp), [82, 82, 82, 100, 100]);

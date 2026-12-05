@@ -37,7 +37,7 @@ type WaitSealProps = {
   spiritBomb?: boolean;
   /** Which number the seal grows: Damage (default) or Guard for a shield spell. */
   channelStat?: ChannelStat | undefined;
-  /** The Damage if Accelerated now (hover tooltip only). */
+  /** The Damage if Hasted now (hover tooltip only). */
   channelDamage?: number | undefined;
   /** The Damage after one more turn of Wait: always shown on the seal, in green, climbing each turn. */
   channelNextDamage?: number | undefined;
@@ -63,10 +63,10 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
   // HOVER TOOLTIP: the choice a channeling spell offers, Haste now or keep channeling.
   const channelTip: TooltipContent | undefined = isChanneling && !blockedByPlacement && channelDamage !== undefined && channelNextDamage !== undefined ? {
     title: 'Channel',
-    description: [`Pay ${cost} Energy to Accelerate`, `${statVerb} ${channelDamage} ${statWord}`, 'or Wait', `${statVerb} ${channelNextDamage} ${statWord}`].join('\n'),
+    description: [`Pay ${cost} Energy to Haste`, `${statVerb} ${channelDamage} ${statWord}`, 'or Wait', `${statVerb} ${channelNextDamage} ${statWord}`].join('\n'),
     body: (
       <div className="flex flex-col">
-        <span>Pay <b className="font-bold text-energy">{cost} Energy</b> to <b className="font-bold italic text-white">Accelerate</b></span>
+        <span>Pay <b className="font-bold text-energy">{cost} Energy</b> to <b className="font-bold italic text-white">Haste</b></span>
         <span>{statVerb} <b className="font-bold">{channelDamage}</b> {statWord}</span>
         <span className="mt-1">or <b className="font-bold text-white">Wait</b></span>
         <span>{statVerb} <b className="font-bold text-heal">{channelNextDamage}</b> {statWord}</span>
@@ -98,7 +98,7 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
             <span className="channel-damage-number">{channelNextDamage}</span>
           </span>
         )}
-        {/* HOVER: swaps in this turn's normal Damage (what Accelerate deals now). */}
+        {/* HOVER: swaps in this turn's normal Damage (what Haste deals now). */}
         {channelDamage !== undefined && (
           <span data-channel-now="" aria-hidden="true" className="items-center gap-0.5 font-display text-[20px] font-black tabular-nums leading-none">
             {statIcon}
