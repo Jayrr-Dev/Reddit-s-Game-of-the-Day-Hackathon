@@ -10,6 +10,7 @@
 
 import {
   CLEANSE_INFO,
+  ACCELERATE_INFO,
   DISPEL_INFO,
   DISPLACEMENT_INFO,
   SHUFFLE_INFO,
@@ -74,6 +75,7 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
   [IMBUE_INFO.label, { glyph: 'cards', toneClass: 'text-imbue' }],
   [CLEANSE_INFO.label, INTENT_LOOK.cleanse],
   [DISPEL_INFO.label, INTENT_LOOK.dispel],
+  [ACCELERATE_INFO.label, { glyph: 'hourglass', toneClass: 'text-magic' }],
   [DISRUPT_INFO.label, INTENT_LOOK.disrupt],
   [DISPLACEMENT_INFO.label, { glyph: 'march', toneClass: 'text-guard' }],
   [SHUFFLE_ALL_INFO.label, { glyph: 'cardReturn', toneClass: 'text-hex' }],

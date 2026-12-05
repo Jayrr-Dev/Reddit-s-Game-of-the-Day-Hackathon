@@ -581,6 +581,8 @@ export const describeCardEffect = (
       return effect.whenEmpty ? `At 0 Energy: Energy ${effect.amount}` : `Energy ${effect.amount}`;
     case 'manaWell':
       return `Mana Well ${effect.amount}`;
+    case 'accelerate':
+      return `Accelerate ${effect.amount}`;
     case 'heal':
       return effect.percentMaxHp ? `Heal ${effect.amount}% HP` : `Heal ${healingAmount(effect.amount, attacker)}`;
     case 'shuffle':
@@ -859,6 +861,12 @@ export const DISPEL_INFO: StatusInfo = {
   description: 'Dispel N removes **N** distinct random buffs from the target. Guard, passives and afflictions stay.',
 };
 
+/** What Accelerate N means: Channels finish sooner, without the skipped turns' growth. */
+export const ACCELERATE_INFO: StatusInfo = {
+  label: 'Accelerate',
+  description: 'Accelerate N speeds up your active **Channels** by **N** turns, without scaling. They still wait until at least next turn.',
+};
+
 export const DISRUPT_INFO: StatusInfo = {
   label: 'Disrupt',
   description:
@@ -1055,6 +1063,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         INTERCEPT_INFO,
         CLEANSE_INFO,
         DISPEL_INFO,
+        ACCELERATE_INFO,
         DISRUPT_INFO,
         DISPLACEMENT_INFO,
         SHUFFLE_INFO,

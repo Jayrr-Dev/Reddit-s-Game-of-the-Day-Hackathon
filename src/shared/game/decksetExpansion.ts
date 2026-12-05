@@ -137,7 +137,7 @@ export function createDecksetExpansion(define: Define) {
     riftSeed: define('Arcane Shell', 'magic', 1, 'common', [{ kind: 'guard', amount: 10 }], { waitTurns: 3 }),
     candleDebt: define('Candle Debt', 'magic', 2, 'common', [{ kind: 'damage', amount: 44, hits: 1, target: 'one' }]),
     graveLantern: define('Grave Lantern', 'magic', 1, 'common', [{ kind: 'damage', amount: 8, hits: 1, target: 'one' }, { kind: 'dispel', amount: 2, target: 'one' }]),
-    hourglassBolt: define('Hourglass Bolt', 'magic', 3, 'uncommon', [{ kind: 'damage', amount: 52, hits: 1, target: 'one' }, { kind: 'draw', amount: 3 }], { waitTurns: 2 }),
+    hourglassBolt: define('Timeskip', 'magic', 0, 'uncommon', [{ kind: 'accelerate', amount: 2 }]),
     threefoldEdict: define('Threefold Edict', 'magic', 3, 'rare', [{ kind: 'damage', amount: 29, hits: 1, target: 'all' }, { kind: 'guard', amount: 4 }], { waitTurns: 1 }),
     starlessAperture: define('Starless Aperture', 'magic', 4, 'rare', [{ kind: 'damage', amount: 83, hits: 1, target: 'one' }, { kind: 'draw', amount: 1 }], { waitTurns: 2 }),
     blackHour: define('Black Hour', 'magic', 5, 'legendary', [{ kind: 'damage', amount: 65, hits: 1, target: 'all' }], { keywords: ['remove'], waitTurns: 5 }),

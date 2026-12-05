@@ -370,6 +370,8 @@ export type BaseCardEffect =
   /** perActiveChannel: `amount` for each of your Channel spells still charging (Dark Surge). */
   | { kind: 'energy'; amount: number; whenEmpty?: true; perActiveChannel?: true }
   | { kind: 'manaWell'; amount: number }
+  /** Accelerate N: your active Channels resolve N turns sooner (never before next turn), without the skipped turns' growth. */
+  | { kind: 'accelerate'; amount: number }
   | { kind: 'strained'; amount: number; turns?: number }
   | { kind: 'fatigue'; amount: number; thisTurn?: true }
   | { kind: 'heal'; amount: number; percentMaxHp?: true }
@@ -430,7 +432,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' | 'accelerate' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =

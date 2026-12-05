@@ -347,6 +347,9 @@ const priceSelf = (config: CostCurveConfig, effect: BaseCardEffect, owner?: Comb
       return effect.amount * curve.energyValue * (effect.whenEmpty ? 0.5 : 1);
     case 'manaWell':
       return effect.amount * curve.energyValue * config.battle.physicalHitsLeft * 0.5;
+    // Each turn skipped saves one turn of Channel countdown, about half an Energy (Wait skip costs 1 per turn, but growth is lost).
+    case 'accelerate':
+      return effect.amount * curve.energyValue * 0.5;
     case 'armor':
       return effect.amount * config.battle.physicalHitsLeft * config.battle.delayKeptPerTurn;
     case 'cloak':

@@ -1928,6 +1928,8 @@ const applyCardEffect = (
     }
     case 'manaWell':
       return { ...state, player: addStatus(state.player, 'manaWell', effect.amount) };
+    case 'accelerate':
+      return accelerateChannels(state, effect.amount);
     case 'strained': {
       const previous = state.player.statuses.strained > 0 ? state.player.strainedTurns : undefined;
       const turns = effect.turns === undefined ? previous : Math.max(effect.turns, previous ?? 0);
@@ -3305,6 +3307,17 @@ export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
 export const liveCardX = (cardId: CardId, state: CombatState): number | undefined =>
   cardId === 'wraithFlamelance' ? flamelanceBurnTotal(state.heroes)
     : cardId === 'darkSurge' || cardId === 'hexagonalMatrix' || cardId === 'protectionBarrier' ? activeChannelCount(state) : undefined;
+
+/**
+ * ACCELERATE: pull every active Channel N turns closer, but no sooner than next turn.
+ * Growth counts sealed turns up to the current turn, so skipped turns add no Channel scaling.
+ */
+export const accelerateChannels = (state: CombatState, turns: number): CombatState => ({
+  ...state,
+  pendingWaitPlays: (state.pendingWaitPlays ?? []).map(spell => cardHasKeyword(spell.cardId, spell.imbues, 'channel')
+    ? { ...spell, resolvesOnTurn: Math.max(state.turn + 1, Math.min(spell.resolvesOnTurn, spell.resolvesOnTurn - turns)) }
+    : spell),
+});
 
 /** ACTIVE CHANNELS: your sealed Channel spells still charging (plain Waits don't count). */
 export const activeChannelCount = (state: CombatState): number =>
