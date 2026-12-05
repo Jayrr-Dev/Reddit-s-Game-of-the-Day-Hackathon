@@ -231,6 +231,10 @@ export const SANDBOX_ELEMENTAL_DECKSETS: readonly SandboxDeck[] = ELEMENTS.map(e
 const GENERALIZED_SETS: ReadonlySet<SandboxDeckId> = new Set(['starterSet', 'guardSet', 'movementSet', 'healingSet']);
 const SPECIAL_POOLS: ReadonlySet<SandboxDeckId> = new Set(['imbueSet', 'otherSet']);
 const NAMED_SETS = [...SANDBOX_DECKSETS, ...SANDBOX_ELEMENTAL_DECKSETS];
+
+/** Short display name of a deck pack, e.g. 'Fire' for fireSet ('Fire Deckset'). */
+export const decksetShortName = (id: SandboxDeckId): string =>
+  (NAMED_SETS.find(deck => deck.id === id)?.name ?? id).replace(/ Deckset$/, '');
 export const SANDBOX_DECKSET_GROUPS = [
   { label: 'Generalized Decksets', decks: NAMED_SETS.filter(deck => GENERALIZED_SETS.has(deck.id)) },
   { label: 'Specialized Decksets', decks: NAMED_SETS.filter(deck => !GENERALIZED_SETS.has(deck.id) && !SPECIAL_POOLS.has(deck.id)) },

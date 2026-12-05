@@ -9,6 +9,8 @@ import { Button } from '../ui/Button';
 import { CardView } from './CardView';
 import { DraftedCardRow } from './DraftedCardRow';
 import { ClassPresentation } from './ClassFrame';
+import { decksetOwnerOf } from '../../../shared/game/decksetCatalog';
+import { decksetShortName } from '../../../shared/game/sandboxDecks';
 import './endlessDraft.css';
 import './classPicker.css';
 
@@ -35,6 +37,18 @@ function OpeningPack({ offer, chosen, onSelect, onInspect }: {
     </button>
     <Button variant="menu" aria-haspopup="dialog" aria-label={'Inspect ' + offer.name + ' deck'} onClick={onInspect}>Inspect</Button>
   </article>;
+}
+
+// --- OPENING PACK SOURCES ---
+const LIST_FORMAT = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
+
+/** Names the deck packs the opening cards were drawn from, in card order without repeats. */
+function openingPackNote(cards: readonly CardId[]): string {
+  const packs = [...new Set(cards.flatMap(id => {
+    const owner = decksetOwnerOf(id);
+    return owner ? [decksetShortName(owner)] : [];
+  }))];
+  return packs.length ? 'Random picks from the ' + LIST_FORMAT.format(packs) + (packs.length > 1 ? ' Decksets.' : ' Deckset.') : 'Random picks for this class.';
 }
 
 // DRAFT REVEAL: Epic and Legendary offers announce themselves with the magical reveal.
@@ -73,7 +87,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     <header>
       <h1 id="draft-title">{complete ? 'Deck ready' : count === 0 ? 'Choose your class' : 'Draft your deck'}</h1>
       {(complete || count === 0) && <p className="mt-2 text-sm text-ink-muted" aria-live="polite">
-        {complete ? 'Your draft is complete.' : 'Start with three cards. Each draft offer includes a card that matches your class when one is available.'}
+        {complete ? 'Your draft is complete.' : 'Start with three random cards from your class\'s deck packs. Each draft offer includes a card that matches your class when one is available.'}
       </p>}
     </header>
     {count > 0 && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
@@ -98,6 +112,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     </div>
     {count > 0 && <DraftedCardRow cards={draft.cards} />}
     {count === 0 && inspect && <PileDialog compact pile="deck" titleOverride={inspect.name + ' starting cards'}
+      noteOverride={openingPackNote(inspect.cards)}
       cards={[...inspect.cards]} attacker={attacker} killsThisTurn={0} usesSpent={{}} onClose={() => setInspect(null)} />}
   </main>;
 }

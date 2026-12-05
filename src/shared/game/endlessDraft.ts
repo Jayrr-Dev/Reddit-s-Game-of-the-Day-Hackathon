@@ -3,6 +3,7 @@ import { hashSeed, pickDistinct, pickWeighted } from './rng.ts';
 import { keepsUniqueLimit } from './unique.ts';
 import { isStarterName, starterNames, type StarterName } from './starters.ts';
 import type { CardType } from './types.ts';
+import { CLASS_DECKSETS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
 
 // --- DRAFT CONFIGURATION ---
 const LEGACY_DRAFT_SIZE = 11;
@@ -61,36 +62,49 @@ function isDraftable(id: CardId): boolean {
   return isCardInPlay(id) && !card.trainingOnly && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id) && card.pool !== 'unit' && card.type !== 'imbue';
 }
 
-/** Seed all three cards. Reserve class matches before assigning mixed premium fallbacks. */
+// --- OPENING PACKS ---
+/** Opening slots by tier: two cheap Common/Uncommon cards, then one Rare or better. */
+type OpeningTier = 'support' | 'premium';
+const OPENING_TIERS: readonly OpeningTier[] = ['support', 'support', 'premium'];
+
+/** Tier rules for the three opening cards. */
+function fitsOpeningTier(id: CardId, tier: OpeningTier): boolean {
+  const { cost, rarity } = getCard(id);
+  return tier === 'support'
+    ? cost <= 2 && (rarity === 'common' || rarity === 'uncommon')
+    : rarity === 'rare' || rarity === 'legendary';
+}
+
+/**
+ * Each class starts with three seeded cards drawn from its own deck packs (CLASS_DECKSETS).
+ * Packs are shuffled so each card tends to come from a different pack (Mage might get
+ * Fire, Magic and Frost); a class with fewer packs than cards repeats them. When a pack has
+ * no card of the slot's tier, the slot falls back to the class's other packs, then to any
+ * class-pack card (Archer packs have no Rare yet), and only then to any draftable card.
+ */
 function openingPacks(seed: number): DraftOffer[] {
   const eligible = ALL_CARD_IDS.filter(isDraftable);
-  const support = eligible.filter(id => {
-    const card = getCard(id);
-    return card.cost <= 2 && (card.rarity === 'common' || card.rarity === 'uncommon');
-  });
-  const premium = eligible.filter(id => {
-    const { rarity } = getCard(id);
-    return rarity === 'rare' || rarity === 'legendary';
-  });
   const used = new Set<CardId>();
-  const draw = (pool: CardId[], salt: string): CardId | undefined => {
+  const draw = (pool: readonly CardId[], salt: string): CardId | undefined => {
     const [id] = pickDistinct(hashSeed(seed + ':opener:' + salt), pool.filter(id => !used.has(id)), 1)[0];
     if (id) used.add(id);
     return id;
   };
-  const packs = starterNames.map(name => {
-    const focus = ENDLESS_CLASS_TYPES[name];
-    const cards = focus.flatMap(type => {
-      const card = draw(support.filter(id => getCard(id).type === type), name + ':' + type) ??
-        draw(support.filter(id => focus.includes(getCard(id).type)), name + ':support');
+  return starterNames.map(name => {
+    const classPacks: readonly FeaturedDecksetId[] = CLASS_DECKSETS[name];
+    const [packOrder] = pickDistinct(hashSeed(seed + ':opener:' + name + ':packs'), classPacks, classPacks.length);
+    const fromPacks = (packs: readonly FeaturedDecksetId[], tier: OpeningTier) =>
+      eligible.filter(id => fitsOpeningTier(id, tier) && packs.includes(decksetOwnerOf(id)!));
+    const cards = OPENING_TIERS.flatMap((tier, slot) => {
+      const pack = packOrder[slot % packOrder.length]!;
+      const salt = name + ':' + slot;
+      const card = draw(fromPacks([pack], tier), salt) ??
+        draw(fromPacks(classPacks, tier), salt + ':class') ??
+        draw(eligible.filter(id => classPacks.includes(decksetOwnerOf(id)!)), salt + ':class-any') ??
+        draw(eligible.filter(id => fitsOpeningTier(id, tier)), salt + ':mixed');
       return card ? [card] : [];
     });
-    const rare = draw(premium.filter(id => focus.includes(getCard(id).type)), name + ':premium');
-    return { name, cards, rare };
-  });
-  return packs.map(({ name, cards, rare }) => {
-    const finalCard = rare ?? draw(premium, name + ':mixed-premium');
-    return { name, cards: finalCard ? [...cards, finalCard] : cards };
+    return { name, cards };
   });
 }
 

@@ -11,6 +11,7 @@ import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } f
 import { ENDLESS_CLASS_TYPES, endlessDraftOffers, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
 import { applyBorrowedPower, isRunAction, runReducer } from './run.ts';
 import { starterNames } from './starters.ts';
+import { CLASS_DECKSETS, decksetOwnerOf } from './decksetCatalog.ts';
 
 void test('Endless starts at a seeded fight without changing Conquest', () => {
   const day = '2026-11-27';
@@ -36,7 +37,7 @@ void test('Endless advances directly to seeded fights well past the campaign fin
   assert.equal(reduceEndless(fallen, { type: 'endTurn' }), fallen);
 });
 
-void test('opening packs roll both class supports and one eligible Rare or Legendary', () => {
+void test('opening packs draw each class card from that class deck packs at the slot tier', () => {
   const seen = new Map(starterNames.map(name => [name, [new Set<string>(), new Set<string>(), new Set<string>()]]));
   for (const day of ['2026-11-27', '2026-11-28']) {
     for (let number = 1; number <= 30; number++) {
@@ -49,17 +50,15 @@ void test('opening packs roll both class supports and one eligible Rare or Legen
         assert.ok(name);
         assert.equal(cards.length, 3);
         const series = seen.get(name)!;
+        const classPacks: readonly string[] = CLASS_DECKSETS[name];
         cards.forEach((id, index) => {
           const card = getCard(id);
           assert.ok(isCardInPlay(id) && !card.trainingOnly && card.pool !== 'unit' && card.type !== 'imbue');
           assert.ok(!STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
-          if (index < 2) {
-            assert.equal(card.type, ENDLESS_CLASS_TYPES[name][index]);
-            assert.ok(card.cost <= 2 && ['common', 'uncommon'].includes(card.rarity));
-          } else {
-            assert.ok(['rare', 'legendary'].includes(card.rarity));
-            if (name !== 'Archer') assert.ok(ENDLESS_CLASS_TYPES[name].includes(card.type));
-          }
+          assert.ok(classPacks.includes(decksetOwnerOf(id)!), name + ' got ' + id);
+          if (index < 2) assert.ok(card.cost <= 2 && ['common', 'uncommon'].includes(card.rarity));
+          // Archer packs have no Rare yet, so its last slot falls back to any Archer pack card.
+          else if (name !== 'Archer') assert.ok(['rare', 'legendary'].includes(card.rarity));
           series[index]!.add(id);
         });
       }

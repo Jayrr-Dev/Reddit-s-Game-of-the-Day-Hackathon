@@ -29,6 +29,8 @@ export type CardBrowserView = PileId | 'deck';
 
 export type PileDialogProps = {
   titleOverride?: string;
+  /** Replaces the default note under the title. */
+  noteOverride?: string | undefined;
   /** Request admin power labels when viewing a named Training deckset. */
   showCardPower?: boolean | undefined;
   /** Optional curated playable version of a catalog. */
@@ -104,6 +106,7 @@ export const PileDialog = ({
   battleCards,
   attacker,
   titleOverride,
+  noteOverride,
   preserveOrder,
   showCardPower = false,
   groupByRarity = false,
@@ -122,7 +125,7 @@ export const PileDialog = ({
   const shown = battleCards && view === 'build' ? battleCards : cards;
   const entries = preserveOrder ? shown : shownOrder(pile, shown);
   const grouped = groupByRarity && pile === 'deck';
-  const note = preserveOrder ? 'Recent reworks first, then new cards.' : PILE_TEXT[pile].note;
+  const note = noteOverride ?? (preserveOrder ? 'Recent reworks first, then new cards.' : PILE_TEXT[pile].note);
   const title = titleOverride ?? PILE_TEXT[pile].title;
   const scrollStart = useRef<{ y: number; top: number } | null>(null);
 

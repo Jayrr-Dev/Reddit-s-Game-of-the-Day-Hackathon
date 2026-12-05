@@ -1,5 +1,6 @@
 import { ALL_CARD_IDS, decksetExpansionOwner, getCard, isCardInPlay, type CardId } from './cards.ts';
 import type { CardDef } from './types.ts';
+import type { StarterName } from './starters.ts';
 
 // --- ONE OWNER PER CARD ---
 export const CORE_DECKSET_IDS = [
@@ -11,6 +12,15 @@ export const ELEMENTAL_DECKSET_IDS = ['fireSet', 'frostSet', 'lightningSet', 'he
 export type FeaturedDecksetId = typeof CORE_DECKSET_IDS[number] | typeof ELEMENTAL_DECKSET_IDS[number];
 const FEATURED = new Set<string>([...CORE_DECKSET_IDS, ...ELEMENTAL_DECKSET_IDS]);
 const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+
+// --- CLASS DECKSETS ---
+/** The deck packs each class draws from: rewards matching and arena starting cards. */
+export const CLASS_DECKSETS = {
+  Warrior: ['meleeSet', 'bluntSet', 'guardSet'],
+  Mage: ['magicSet', 'fireSet', 'frostSet', 'lightningSet', 'healingSet'],
+  Hexer: ['cursedSet'],
+  Archer: ['archerSet', 'rangerSet'],
+} as const satisfies Record<StarterName, readonly FeaturedDecksetId[]>;
 
 /** True for a named collection rather than an overlapping practice filter. */
 export const isFeaturedDeckset = (id: string): id is FeaturedDecksetId => FEATURED.has(id);
