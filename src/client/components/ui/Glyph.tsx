@@ -61,6 +61,7 @@ export type GlyphName =
   | 'ghost'
   | 'cards'
   | 'cardReturn'
+  | 'quiver'
   | 'rippedCard'
   | 'cardBurn'
   | 'battleAxe'

@@ -1010,6 +1010,23 @@ export function describeDisruptRule(line: string): StatusInfo | undefined {
   return { ...DISRUPT_INFO, description: disruptDescription(amount) };
 }
 
+// --- RELOAD ---
+/** One plain sentence: the card comes back after you play it, N more times this fight. */
+const reloadDescription = (amount: string): string =>
+  'Comes back to your hand after you play it, **' + amount + '** more ' + (amount === '1' ? 'time' : 'times') + ' this fight';
+
+export const RELOAD_INFO: StatusInfo = {
+  label: 'Reload',
+  description: reloadDescription('N'),
+};
+
+/** Use the reloads left on the card ("Reload 1") rather than N. */
+export function describeReloadRule(line: string): StatusInfo | undefined {
+  const amount = /\bReload (\d+)\b/.exec(line)?.[1];
+  if (amount === undefined) return;
+  return { ...RELOAD_INFO, description: reloadDescription(amount) };
+}
+
 export const CLEANSE_INFO: StatusInfo = {
   label: 'Cleanse',
   description: 'Removes **1** random affliction from you',
@@ -1204,6 +1221,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         RETURN_INFO,
         REPEAT_COST_INFO,
         REPEAT_INFO,
+        RELOAD_INFO,
         INTERCEPT_INFO,
         CLEANSE_INFO,
         DISPEL_INFO,
@@ -2142,6 +2160,7 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Reinforce: describeReinforceRule,
   Dispel: describeDispelRule,
   Disrupt: describeDisruptRule,
+  Reload: describeReloadRule,
   Strained: describeStrainedRule,
   Fatigue: describeFatigueRule,
 };
