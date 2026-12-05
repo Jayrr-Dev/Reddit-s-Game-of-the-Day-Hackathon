@@ -678,7 +678,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   exhaust: {
     label: 'Uses',
-    description: 'Limited plays per fight\nThe final use **removes** this copy for the fight.'
+    description: 'Limited plays per fight\nThe final use **destroys** this copy for the fight.'
   },
   charge: {
     label: 'Charge',
@@ -1122,7 +1122,7 @@ export const describeCardUse = (
     label: useLabel(cardId, uses),
     description: runLimited
       ? `**${left}** ${left === 1 ? 'play' : 'plays'} left this run\nThe final use **destroys** this copy for the run.`
-      : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **removes** this copy for the fight.`,
+      : `**${left}** ${left === 1 ? 'play' : 'plays'} left this fight\nThe final use **destroys** this copy for the fight.`,
   };
 };
 

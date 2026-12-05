@@ -154,7 +154,7 @@ export type CardTraits = {
   questOnly?: true;
 };
 const REMOVES: CardTraits = { keywords: ['remove'] };
-/** Limited uses per fight; the last play removes the card from that battle. */
+/** Limited uses per fight; the last play destroys the card for that battle. */
 const EXHAUSTS: CardTraits = { keywords: ['exhaust'] };
 const ONE_USE: CardTraits = { ...EXHAUSTS, uses: 1, fixedUses: true };
 const FIRE: CardTraits = { element: 'fire' };
