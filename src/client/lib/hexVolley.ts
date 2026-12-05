@@ -22,16 +22,16 @@ export const laysHex = (cardId: CardId | undefined): boolean =>
 export const BANSHEE_CURSES = ['hex', 'vex', 'disrupt', 'enfeeble', 'weaken', 'malaise'] as const;
 export type BansheeCurse = (typeof BANSHEE_CURSES)[number];
 
-/** One banshee's mark: the unit it curses and that unit's Hex once it lands. */
-export type HexHit = { uid: number; stacks: number; sent: number };
+/** One banshee's mark: the unit it curses and how much Hex it carries. */
+export type HexHit = { uid: number; sent: number };
 
-/** Units the step from `before` to `after` cursed (more Hex, or a Hex burst), with their Hex after it. */
+/** Units the step from `before` to `after` cursed (more Hex, or a Hex burst), with the Hex each gained. */
 const hexedBetween = (before: CombatState, after: CombatState): HexHit[] =>
   after.heroes.filter((unit) => {
     const old = before.heroes.find((hero) => hero.uid === unit.uid);
     return !!old && (unit.statuses.hex > old.statuses.hex || (unit.hexDamageTaken ?? 0) > (old.hexDamageTaken ?? 0));
   }).map((unit) => ({
-    uid: unit.uid, stacks: unit.statuses.hex,
+    uid: unit.uid,
     // Hex added this frame (at least 1: a burst alone still sends a banshee).
     sent: Math.max(1, unit.statuses.hex - (before.heroes.find((hero) => hero.uid === unit.uid)?.statuses.hex ?? 0)),
   }));
@@ -64,7 +64,7 @@ export const offscreenPoint = (random: () => number = Math.random): { x: number;
  */
 const BANSHEE_RAMP = [[0, 0x7b, 0x2f, 0xc0], [10, 0xb3, 0x13, 0x2b], [20, 0x14, 0x00, 0x0a]] as const;
 
-/** The banshee's body colour for a target holding `stacks` Hex (linear between ramp stops). */
+/** The banshee's body colour for a Hex strength of `stacks` (linear between ramp stops). */
 export const bansheeInkOf = (stacks: number): string => {
   const upper = BANSHEE_RAMP.findIndex(([at]) => stacks <= at);
   if (upper <= 0) return rgb(BANSHEE_RAMP[upper === 0 ? 0 : BANSHEE_RAMP.length - 1]!);

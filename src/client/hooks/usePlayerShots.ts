@@ -66,8 +66,6 @@ export type ShotPlan = {
   curses?: readonly BansheeCurse[] | undefined;
   /** How much each wave's curse sends (sizes its banshee and trail). */
   curseAmounts?: readonly number[] | undefined;
-  /** Each target's Hex once a banshee lands (it darkens toward red and black). */
-  hexStacks?: ReadonlyMap<number, number> | undefined;
   meteorShower?: boolean | undefined;
   /** Launch all targets in one hit together, then stagger the next hit. */
   waveStaggerMs?: number;
@@ -129,16 +127,14 @@ const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Ca
     ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid)
     : aimed;
   const hex = effects.find((effect) => effect.kind === 'hex');
-  // Each Hex banshee darkens by its target's Hex after this card lands.
-  const hexStacks = hex && new Map(targetUids.map((uid) => [uid, (combat.heroes.find((unit) => unit.uid === uid)?.statuses.hex ?? 0) + hex.amount]));
   // A Hex card that shoves (Force Push, Divergence) sends a purple pressure wave instead.
   if (hex && effects.some((effect) => effect.kind === 'push'))
     return { kind: 'hexWave', handIndex: action.handIndex, targetUids, hits: 1 };
-  if (cardId === 'doom') return doomSwarmPlan(action.handIndex, targetUids, hexStacks);
+  if (cardId === 'doom') return doomSwarmPlan(action.handIndex, targetUids);
   const kinds = curses.map((effect) => effect.kind as BansheeCurse);
   // How much each curse sends sizes its banshee (Doom's Hex 33 is huge).
   const curseAmounts = curses.map((effect) => ('amount' in effect ? effect.amount : 1));
-  return { kind: 'hex', handIndex: action.handIndex, targetUids, hits: kinds.length, curses: kinds, curseAmounts, hexStacks };
+  return { kind: 'hex', handIndex: action.handIndex, targetUids, hits: kinds.length, curses: kinds, curseAmounts };
 };
 
 /**
@@ -149,12 +145,12 @@ const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Ca
 const DOOM_SWARM_SIZE = 20;
 /** Gap between Doom's banshees leaving the card (ms). */
 const DOOM_SWARM_GAP_MS = 45;
-const doomSwarmPlan = (handIndex: number, targetUids: number[], hexStacks?: ReadonlyMap<number, number>): ShotPlan => {
+const doomSwarmPlan = (handIndex: number, targetUids: number[]): ShotPlan => {
   const curseAmounts = Array.from({ length: DOOM_SWARM_SIZE }, (_, i) =>
     i === DOOM_SWARM_SIZE - 1 ? 33 : 1 + Math.round(seeded(i, 33) ** 2 * 19));
   return {
     kind: 'hex', handIndex, targetUids, hits: DOOM_SWARM_SIZE, waveStaggerMs: DOOM_SWARM_GAP_MS,
-    curses: curseAmounts.map(() => 'hex'), curseAmounts, hexStacks,
+    curses: curseAmounts.map(() => 'hex'), curseAmounts,
     landsAfterMs: (DOOM_SWARM_SIZE - 1) * DOOM_SWARM_GAP_MS + HEX_SHOT_FLIGHT_MS,
   };
 };
@@ -362,7 +358,6 @@ export const usePlayerShots = () => {
             : (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS),
           element: plan.element,
           firePower: plan.firePower?.get(uid),
-          hexStacks: plan.hexStacks?.get(uid),
           curse: plan.curses?.[Math.floor(index / Math.max(1, plan.targetUids.length))],
           curseSent: plan.curseAmounts?.[Math.floor(index / Math.max(1, plan.targetUids.length))],
           compactFire: isFireball && plan.targetUids.length >= DENSE_FIRE_TARGETS,
