@@ -29,29 +29,18 @@ const SUN_ID = 'key-art-sun';
 /** Filter that flattens a sprite into the silhouette colour. */
 const SILHOUETTE_ID = 'key-art-silhouette';
 /**
- * All seven (the villain and the six Sins) posed as one family portrait:
- * - one tight cluster, shoulder to shoulder, centred on the villain;
- * - a pyramid: the villain is the apex, heads step down outward
- *   (Pride and Lust beside him, Gluttony and Envy on the front corners);
- * - depth by rows: the two tallest, Sloth and Greed, stand behind his
- *   shoulders in the lighter back tone and look over the front row.
- * [x of the feet, sin, row]; back rows are drawn first.
+ * All seven (the villain and the six Sins) stand as one casual line-up, like
+ * a game's group shot: side by side on the same ground, shoulder to
+ * shoulder, with the villain in the centre. Heights alternate along the
+ * line so no stretch reads as a staircase. Lists run from the villain
+ * outward; x positions follow from each figure's real drawn width.
  */
-type SinRow = 'back' | 'front';
-const SIN_LINEUP: readonly (readonly [number, SinId, SinRow])[] = [
-  [146, 'sloth', 'back'],
-  [226, 'greed', 'back'],
-  [134, 'pride', 'front'],
-  [208, 'lust', 'front'],
-  [106, 'gluttony', 'front'],
-  [252, 'envy', 'front'],
-];
-const BACK_ROW = SIN_LINEUP.filter(([, , row]) => row === 'back');
-const FRONT_ROW = SIN_LINEUP.filter(([, , row]) => row === 'front');
-/** Back-row feet: just behind the ridge, so they rise over the front row. */
-const BACK_ROW_FEET_Y = 210;
-/** Front-row feet sink this far into the ridge so they stand on it. */
-const FRONT_ROW_SINK = 2;
+const LINEUP_LEFT: readonly SinId[] = ['pride', 'sloth', 'lust'];
+const LINEUP_RIGHT: readonly SinId[] = ['greed', 'envy', 'gluttony'];
+/** Space between neighbours, in scene units (small, so they stay apart). */
+const LINEUP_GAP = 2;
+/** Feet sink this far into the ridge so they stand on it, not float. */
+const FEET_SINK = 2;
 /**
  * The near ridge's outline: two mirrored quadratic curves meeting under the
  * villain at (180, 216), so both flanks of the cast stand at the same height. Each control point sits at its segment's x midpoint, so
@@ -68,11 +57,8 @@ const ridgeY = (x: number) => {
   const t = (x < 180 ? x : x - 180) / 180;
   return (1 - t) ** 2 * start + 2 * t * (1 - t) * control + t ** 2 * end;
 };
-/** Silhouette tone per row: lighter (hazier) at the back. */
-const ROW_TONE: Record<SinRow, string> = {
-  back: 'color-mix(in srgb, var(--color-surface) 60%, var(--color-surface-raised))',
-  front: 'var(--color-surface-sunken)',
-};
+/** The one silhouette tone, shared with the ridge they stand on. */
+const SILHOUETTE_TONE = 'var(--color-surface-sunken)';
 /**
  * How tall each Sin stands, in feet (Sam, 2026-12-05). Each silhouette is
  * scaled so its visible drawing is exactly this tall, so they compare
@@ -102,29 +88,61 @@ const SIN_SPRITES: Record<SinId, { art: string; inset: number }> = {
   sloth: { art: slothArt, inset: 10 },
 };
 
+/**
+ * The villain's design art (1024 x 1536 canvas; the drawing starts at
+ * y 28), shown as a silhouette. Only the shape is shipped: the asset keeps
+ * the art's alpha and nothing else, and the scene's filter paints it.
+ */
+const VILLAIN_ART = { width: 1024, height: 1536, top: 28 } as const;
+/** His glowing eyes, measured on the design art: centres and radius. */
+const VILLAIN_EYES = { y: 189, xs: [494, 554], r: 10 } as const;
+/** Where he stands and how tall he is, in scene units. */
+const VILLAIN_AT = { x: 180, feetY: 226, height: 56 } as const;
+/** His drawn width in the scene (the cape fills the art's canvas). */
+const VILLAIN_WIDTH =
+  (VILLAIN_AT.height * VILLAIN_ART.width) /
+  (VILLAIN_ART.height - VILLAIN_ART.top);
+
+// --- LINE-UP LAYOUT ---
+/** A Sin's scale in its figure box, so it stands at its canon height. */
+const sinScale = (sin: SinId) => {
+  const bounds = FIGURE_BOUNDS[sin];
+  return bounds ? (SIN_HEIGHT_FEET[sin] * UNITS_PER_FOOT) / bounds.height : 0;
+};
+/** How wide a Sin's visible drawing is in the scene. */
+const sinWidth = (sin: SinId) =>
+  (FIGURE_BOUNDS[sin]?.width ?? 0) * sinScale(sin);
+/**
+ * Places one side of the line-up: walks outward from the villain's edge,
+ * giving each Sin its width plus the gap. direction is -1 left, +1 right.
+ */
+const placeSide = (sins: readonly SinId[], direction: 1 | -1) => {
+  let edge = VILLAIN_AT.x + direction * (VILLAIN_WIDTH / 2);
+  return sins.map((sin) => {
+    const width = sinWidth(sin);
+    const x = edge + direction * (LINEUP_GAP + width / 2);
+    edge = x + direction * (width / 2);
+    return [x, sin] as const;
+  });
+};
+/** Every Sin's place in the line-up: [x of the feet, sin]. */
+const LINEUP = [...placeSide(LINEUP_LEFT, -1), ...placeSide(LINEUP_RIGHT, 1)];
+
 // --- SUBCOMPONENTS ---
 /**
  * One Sin as a flat silhouette: its combat sprite, placed in the figure box
  * exactly as its combat figure places it (same inset), then filled with the
  * silhouette colour by SILHOUETTE_ID. FIGURE_BOUNDS says where the visible
- * drawing sits in that box, so the feet land on (x, the row's ground).
+ * drawing sits in that box, so the feet land on the ridge at x.
  */
-const SinSilhouette = ({
-  x,
-  sin,
-  row,
-}: {
-  x: number;
-  sin: SinId;
-  row: SinRow;
-}) => {
+const SinSilhouette = ({ x, sin }: { x: number; sin: SinId }) => {
   const bounds = FIGURE_BOUNDS[sin];
   if (!bounds) return null;
   const { art, inset } = SIN_SPRITES[sin];
   const footX = bounds.x + bounds.width / 2;
   const footY = bounds.y + bounds.height;
-  const feetY = row === 'back' ? BACK_ROW_FEET_Y : ridgeY(x) + FRONT_ROW_SINK;
-  const scale = (SIN_HEIGHT_FEET[sin] * UNITS_PER_FOOT) / bounds.height;
+  const feetY = ridgeY(x) + FEET_SINK;
+  const scale = sinScale(sin);
   return (
     <g
       transform={`translate(${x} ${feetY}) scale(${scale}) translate(${-footX} ${-footY})`}
@@ -136,7 +154,7 @@ const SinSilhouette = ({
         width={BODY_WIDTH[bounds.size]}
         height={BODY_HEIGHT - inset}
         preserveAspectRatio="xMidYMax meet"
-        filter={`url(#${SILHOUETTE_ID}-${row})`}
+        filter={`url(#${SILHOUETTE_ID})`}
       />
     </g>
   );
@@ -215,17 +233,6 @@ const Castle = () => {
   );
 };
 
-/**
- * The villain's design art (1024 x 1536 canvas; the drawing starts at
- * y 28), shown as a silhouette. Only the shape is shipped: the asset keeps
- * the art's alpha and nothing else, and the scene's filter paints it.
- */
-const VILLAIN_ART = { width: 1024, height: 1536, top: 28 } as const;
-/** His glowing eyes, measured on the design art: centres and radius. */
-const VILLAIN_EYES = { y: 189, xs: [494, 554], r: 10 } as const;
-/** Where he stands and how tall he is, in scene units. */
-const VILLAIN_AT = { x: 180, feetY: 226, height: 56 } as const;
-
 /** The villain: his design art as a silhouette, with only his red eyes lit. */
 const Villain = () => {
   const scale = VILLAIN_AT.height / (VILLAIN_ART.height - VILLAIN_ART.top);
@@ -237,7 +244,7 @@ const Villain = () => {
         href={villainSilhouette}
         width={VILLAIN_ART.width}
         height={VILLAIN_ART.height}
-        filter={`url(#${SILHOUETTE_ID}-front)`}
+        filter={`url(#${SILHOUETTE_ID})`}
       />
       <g style={{ fill: 'var(--color-blood)' }}>
         {VILLAIN_EYES.xs.map((x) => (
@@ -271,16 +278,10 @@ export const KeyArt = () => (
         />
       </radialGradient>
       {/* Keeps a sprite's shape (its alpha) and paints it one flat colour. */}
-      {Object.entries(ROW_TONE).map(([row, tone]) => (
-        <filter
-          key={row}
-          id={`${SILHOUETTE_ID}-${row}`}
-          colorInterpolationFilters="sRGB"
-        >
-          <feFlood style={{ floodColor: tone }} />
-          <feComposite in2="SourceAlpha" operator="in" />
-        </filter>
-      ))}
+      <filter id={SILHOUETTE_ID} colorInterpolationFilters="sRGB">
+        <feFlood style={{ floodColor: SILHOUETTE_TONE }} />
+        <feComposite in2="SourceAlpha" operator="in" />
+      </filter>
     </defs>
     {/* SKY AND SUN */}
     <rect width="360" height="240" fill={`url(#${SKY_ID})`} />
@@ -294,14 +295,10 @@ export const KeyArt = () => (
       d="M0 196 q60 -26 120 -14 t120 -6 t120 10 V240 H0 Z"
       style={{ fill: 'var(--color-surface-raised)' }}
     />
-    {/* THE SINS' BACK ROW, RISING FROM BEHIND THE RIDGE */}
-    {BACK_ROW.map(([x, sin, row]) => (
-      <SinSilhouette key={sin} x={x} sin={sin} row={row} />
-    ))}
-    {/* RIDGE, THE SINS' FRONT ROW AND THE VILLAIN */}
-    <path d={RIDGE_PATH} style={{ fill: 'var(--color-surface-sunken)' }} />
-    {FRONT_ROW.map(([x, sin, row]) => (
-      <SinSilhouette key={sin} x={x} sin={sin} row={row} />
+    {/* RIDGE, THE SINS' LINE-UP AND THE VILLAIN AT ITS CENTRE */}
+    <path d={RIDGE_PATH} style={{ fill: SILHOUETTE_TONE }} />
+    {LINEUP.map(([x, sin]) => (
+      <SinSilhouette key={sin} x={x} sin={sin} />
     ))}
     <Villain />
   </svg>
