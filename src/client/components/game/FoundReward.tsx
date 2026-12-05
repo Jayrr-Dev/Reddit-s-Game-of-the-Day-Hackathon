@@ -17,6 +17,6 @@ export function FoundReward({ found }: { found: FoundItem }) {
   return <div className="found-world-item">
     <WorldItemArt item={item} className="size-24" />
     <strong className="found-world-item-name">{item.name}</strong>
-    <p className="found-world-item-detail">{item.description}</p>
+    <p className="found-world-item-detail">{item.summary}</p>
   </div>;
 }
