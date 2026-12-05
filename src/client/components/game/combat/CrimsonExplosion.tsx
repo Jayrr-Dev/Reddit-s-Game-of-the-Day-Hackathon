@@ -14,11 +14,14 @@ import { MagicCircle } from '../fx/MagicCircle';
 import './crimson-explosion.css';
 
 // --- LOOK ---
-/** Each new circle opens bigger and higher than the last, spinning the other way. */
+/**
+ * Each new circle opens bigger and higher than the last, spinning the other way.
+ * The first is a simple ward; each later one is more intricate (small, large, complex).
+ */
 const CIRCLE_LAYERS = [
-  { color: '#ffc04a', seed: 59, scale: 1, rise: 0, spin: 2.4 },
-  { color: '#ff8a2a', seed: 47, scale: 1.4, rise: 95, spin: -1.9 },
-  { color: '#ff5a1f', seed: 31, scale: 1.85, rise: 205, spin: 1.4 },
+  { color: '#ffc04a', seed: 59, scale: 1, rise: 0, spin: 2.4, complexity: 'small' },
+  { color: '#ff8a2a', seed: 47, scale: 1.4, rise: 95, spin: -1.9, complexity: 'large' },
+  { color: '#ff5a1f', seed: 31, scale: 1.85, rise: 205, spin: 1.4, complexity: 'complex' },
 ] as const;
 /** The first circle's width as a share of the field, and its cap. */
 const BASE_CIRCLE_SHARE = .4;
@@ -52,14 +55,27 @@ function useFieldSky(viewRef: RefObject<HTMLElement | null>, isActive: boolean):
 }
 
 // --- SUBCOMPONENTS ---
+/**
+ * FLOATING CUE: the light the stack throws on the ground below it, so the circles read as
+ * hanging in the air, not painted on the floor. Brighter and wider with every circle.
+ */
+function GroundGlow({ count, width, drop }: { count: number; width: number; drop: number }) {
+  return <div className="crimson-ground-glow" style={{
+    '--glow-width': Math.min(BASE_CIRCLE_MAX_PX, width * BASE_CIRCLE_SHARE) * (1 + count * .25) + 'px',
+    '--glow-drop': drop + 'px',
+    '--glow-strength': .3 + count * .15,
+  } as CSSProperties} />;
+}
+
 /** The stacked circles: the newest opens with a burst, all of them spin. */
 function CircleStack({ count, width }: { count: number; width: number }) {
   return CIRCLE_LAYERS.slice(0, count).map((layer, index) => (
     <div key={index} className="crimson-circle" style={{
       '--circle-size': Math.min(BASE_CIRCLE_MAX_PX, width * BASE_CIRCLE_SHARE) * layer.scale + 'px',
       '--circle-rise': layer.rise + 'px',
+      '--bob-delay': index * -.9 + 's',
     } as CSSProperties}>
-      <MagicCircle complexity="complex" seed={layer.seed} color={layer.color} placement="overhead" spinSpeed={layer.spin} />
+      <MagicCircle complexity={layer.complexity} seed={layer.seed} color={layer.color} placement="overhead" spinSpeed={layer.spin} />
     </div>
   ));
 }
@@ -75,6 +91,7 @@ export function CrimsonExplosionSky({ pending, turn, viewRef, isHidden }: {
   const count = crimsonCirclesOf(sealedTurnsOf(spell, turn), getCard(spell.cardId).waitTurns ?? 1);
   return (
     <div className="crimson-sky" style={{ left: box.x, top: box.top } as CSSProperties} aria-hidden="true">
+      <GroundGlow count={count} width={box.width} drop={box.groundY - box.top} />
       <CircleStack count={count} width={box.width} />
     </div>
   );

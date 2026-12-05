@@ -15,7 +15,31 @@
   filter: drop-shadow(0 0 8px #ff6a1a) drop-shadow(0 0 22px #ff2a0088);
   animation:
     crimson-circle-open 700ms cubic-bezier(.2, .9, .3, 1.2) both,
-    crimson-circle-pulse 1.6s ease-in-out infinite alternate 700ms;
+    crimson-circle-pulse 1.6s ease-in-out infinite alternate 700ms,
+    crimson-circle-bob 2.8s ease-in-out infinite alternate var(--bob-delay, 0s);
+}
+/* FLOAT: a slow bob, each circle out of step, so the stack hovers instead of sitting on the field. */
+@keyframes crimson-circle-bob { from { transform: translateY(4px); } to { transform: translateY(-8px); } }
+
+/* GROUND GLOW: a soft pool of the circles' light on the field below them (sells the height). */
+.crimson-ground-glow {
+  position: absolute;
+  left: 0;
+  top: var(--glow-drop);
+  width: var(--glow-width);
+  aspect-ratio: 3.2;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ff8a2a, #ff4a0066 55%, transparent);
+  opacity: var(--glow-strength);
+  mix-blend-mode: screen;
+  filter: blur(6px);
+  animation: crimson-glow-breathe 2.8s ease-in-out infinite alternate;
+}
+@keyframes crimson-glow-breathe { to { scale: 1.08; opacity: calc(var(--glow-strength) * 1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  .crimson-circle { animation-name: crimson-circle-open, none, none; }
+  .crimson-ground-glow { animation: none; }
 }
 @keyframes crimson-circle-open {
   from { opacity: 0; scale: .1; filter: brightness(3) drop-shadow(0 0 30px #ffd27a); }
