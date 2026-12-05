@@ -30,6 +30,7 @@ import { Button } from '../ui/Button';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { Tooltip } from '../ui/Tooltip';
 import { KeyArt } from './menu/KeyArt';
+import { SceneEmbers } from './menu/SceneEmbers';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import { SettingsDialog } from './menu/SettingsDialog';
 import { MenuPanel } from './menu/MenuPanel';
@@ -258,6 +259,8 @@ export const IntroView = ({
           <FullScreenButton />
         </nav>
       </div>
+      {/* EMBERS DRIFTING ACROSS THE WHOLE SCREEN */}
+      <SceneEmbers />
       <aside aria-label="Menu shortcuts" className="absolute bottom-2 right-2 z-10 flex flex-col gap-1">
         <button type="button" className="home-utility-icon" aria-label="Leaderboard" title="Leaderboard" onClick={() => setSheet('board')}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

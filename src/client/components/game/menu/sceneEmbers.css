@@ -1,0 +1,54 @@
+/* SCENE EMBERS: the layer spans the screen and is a size container, so a
+   rise of 110cqh carries each ember from below the bottom edge to above
+   the top edge on any screen height. */
+.scene-embers {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+.scene-embers i {
+  position: absolute;
+  left: var(--x);
+  top: 100%;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff0a2;
+  box-shadow:
+    0 0 3px #ffbe4b,
+    0 0 calc(var(--size) * 3) #f74213;
+  opacity: 0;
+  animation: scene-ember-rise var(--speed) var(--phase) linear infinite;
+}
+/* EMBER LIFE: fade in, flicker while rising and swaying, fade out near the top. */
+@keyframes scene-ember-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  10% {
+    opacity: 0.9;
+  }
+  35% {
+    opacity: 0.6;
+    transform: translate(calc(var(--drift) * 0.6), -38cqh) scale(0.95);
+  }
+  55% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.5;
+    transform: translate(calc(var(--drift) * -0.2), -88cqh) scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -110cqh) scale(0.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-embers {
+    display: none;
+  }
+}

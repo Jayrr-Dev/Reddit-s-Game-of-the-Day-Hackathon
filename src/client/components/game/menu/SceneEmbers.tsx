@@ -1,0 +1,75 @@
+// ===================================================================
+// SCENE EMBERS
+// Glowing embers drifting up across the whole title screen, in a mix of
+// sizes and speeds. Purely decorative: it ignores the pointer, sits over
+// the scene and menu, and hides for reduced motion (see sceneEmbers.css).
+// ===================================================================
+
+import type { CSSProperties } from 'react';
+import './sceneEmbers.css';
+
+// --- CONSTANTS ---
+/** How many embers float at once. */
+const EMBER_COUNT = 44;
+/** Fixed seed, so every visit gets the same, hand-tuned-looking spread. */
+const EMBER_SEED = 0x5e1f;
+
+// --- TYPES ---
+type Ember = {
+  /** Horizontal start, % of the screen width. */
+  x: number;
+  /** Diameter in px: mostly sparks, a few large glowing cinders. */
+  size: number;
+  /** Seconds for one full rise. */
+  speed: number;
+  /** Negative delay, so the screen opens already full of embers. */
+  phase: number;
+  /** Sideways sway over the rise, in px. */
+  drift: number;
+};
+
+// --- HELPERS ---
+/** Small seeded random generator (mulberry32): same numbers every load. */
+const seededRandom = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+/** Builds the ember field once; sizes skew small (squared) so big ones stay rare. */
+const buildEmbers = (): readonly Ember[] => {
+  const random = seededRandom(EMBER_SEED);
+  return Array.from({ length: EMBER_COUNT }, () => {
+    const speed = 7 + random() * 9;
+    return {
+      x: random() * 100,
+      size: 2 + random() ** 2 * 5,
+      speed,
+      phase: -random() * speed,
+      drift: (random() - 0.5) * 80,
+    };
+  });
+};
+const EMBERS = buildEmbers();
+
+// --- COMPONENT ---
+/** Draws the ember layer; fills its positioned parent. */
+export const SceneEmbers = () => (
+  <div className="scene-embers" aria-hidden="true">
+    {EMBERS.map((ember, index) => (
+      <i
+        key={index}
+        style={
+          {
+            '--x': `${ember.x}%`,
+            '--size': `${ember.size}px`,
+            '--speed': `${ember.speed}s`,
+            '--phase': `${ember.phase}s`,
+            '--drift': `${ember.drift}px`,
+          } as CSSProperties
+        }
+      />
+    ))}
+  </div>
+);
