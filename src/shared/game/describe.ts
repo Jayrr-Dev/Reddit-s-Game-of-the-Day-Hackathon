@@ -289,6 +289,18 @@ export function describeStrainedRule(line: string): StatusInfo | undefined {
   return { label: 'Strained', description: strainedDescription(amount) };
 }
 
+/** Fatigue copy for an amount; the glossary passes the placeholder N. */
+function fatigueDescription(amount: string): string {
+  return 'Draw **' + amount + '** fewer ' + (amount === '1' ? 'card' : 'cards') + ' next turn';
+}
+
+/** Use the Fatigue amount printed on the card ("Fatigue 3") rather than N. */
+export function describeFatigueRule(line: string): StatusInfo | undefined {
+  const amount = /\bFatigue\b\D*?(\d+)\b/.exec(line)?.[1];
+  if (amount === undefined) return;
+  return { label: 'Fatigue', description: fatigueDescription(amount) };
+}
+
 /** Burn as a card applies it: the opening hit, the stacks, then the tick. */
 const burnCardDescription = (stacks: string): string => [
   'Deal **' + stacks + '** initial Burn damage',
@@ -472,8 +484,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   fatigue: {
     label: 'Fatigue',
-    description:
-      'Draw this many fewer cards next turn. **This turn** reduces draws for the rest of the current turn instead.',
+    description: fatigueDescription('N'),
   },
   manaWell: {
     label: 'Mana Well',
@@ -2121,4 +2132,5 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Reinforce: describeReinforceRule,
   Dispel: describeDispelRule,
   Strained: describeStrainedRule,
+  Fatigue: describeFatigueRule,
 };
