@@ -217,6 +217,27 @@
     filter: drop-shadow(0 1px 0 black) drop-shadow(0 -1px 0 black);
   }
 }
+/* --- LEGENDARY TITLE SHIMMER ---
+   A pale gold light band runs through the letters of a Legendary card's
+   name. It is a second background layer over the rarity gradient, so it is
+   clipped to the text and the name keeps its colour between sweeps. */
+@supports (background-clip: text) {
+  .card-face .card-banner-label[data-name-shimmer] {
+    background-image:
+      linear-gradient(100deg, transparent 40%, rgb(255 246 214 / 0.95) 50%, transparent 60%),
+      linear-gradient(180deg, color-mix(in srgb, currentColor 68%, white), currentColor 70%, color-mix(in srgb, currentColor 88%, black));
+    background-size: 300% 100%, 100% 100%;
+    background-position: 100% 0, 0 0;
+    background-repeat: no-repeat;
+    animation: card-name-shimmer 2.6s ease-in-out infinite;
+  }
+}
+@keyframes card-name-shimmer {
+  to { background-position: 0% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-face .card-banner-label[data-name-shimmer] { animation: none; }
+}
 @media (forced-colors: active) {
   .card-face .card-banner-label[data-name-gradient] {
     background: none;

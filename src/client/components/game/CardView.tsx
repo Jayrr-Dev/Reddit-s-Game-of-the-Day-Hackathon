@@ -583,6 +583,7 @@ const NameBanner = ({
     className={`card-banner relative -mx-[3px] shrink-0 ${frameClass} font-display font-black uppercase leading-none tracking-tight text-ink [text-shadow:0_1px_1px_rgb(0_0_0/0.8)] ${look.name}`}
   >
     <span className="card-banner-label" data-name-gradient={rarity !== undefined && rarity !== 'basic' && rarity !== 'common' || undefined}
+      data-name-shimmer={rarity === 'legendary' || undefined}
       style={rarity ? { color: rarityNameColor(rarity) } : undefined}>{name}</span>
     {gemClass && <RarityGem gemClass={gemClass} className={`absolute bottom-[calc(100%_+_2px)] left-1/2 z-10 -translate-x-1/2 ${look.gem}`} />}
   </span>
