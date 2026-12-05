@@ -596,9 +596,8 @@ export const CARDS = {
     imbue({ kind: 'keyword', keyword: 'longRange' }),
   ]),
   reap: card('Reap', 'curse', 1, 'uncommon', [reap(2)]),
-  // Reap across the whole Frontline (no aim), then shoves every Frontline enemy back two rows.
-  // reach: false keeps both area effects on the Frontline, like a Melee ALL.
-  forceReap: { ...card('Force Reap', 'curse', 2, 'epic', [{ kind: 'reap', multiplier: 2, target: 'all' }, { kind: 'push', rows: 2, target: 'all' }]), reach: false },
+  // Reap on every enemy (no aim), then shoves every enemy back two rows.
+  forceReap: card('Force Reap', 'curse', 2, 'epic', [{ kind: 'reap', multiplier: 2, target: 'all' }, { kind: 'push', rows: 2, target: 'all' }]),
   cryobomb: card('Cryobomb', 'magic', 2, 'epic', [{ kind: 'place', count: 1, object: 'cryobomb' }], { ...ICE, trainingOnly: true }),
   iceBeacon: card('Glacial Monolith', 'magic', 2, 'rare', [{ kind: 'place', count: 1, object: 'iceBeacon' }], { ...ICE, trainingOnly: true }),
   iceWard: card('Siege Ward', 'magic', 1, 'uncommon', [{ kind: 'place', count: 1, object: 'iceWard' }], { ...ICE, trainingOnly: true }),
@@ -745,7 +744,7 @@ export const CARDS = {
     keywords: ['unique'],
   }),
   winterTithe: card('Panic', 'curse', 2, 'legendary', [{ kind: 'shuffle', target: 'all' }, { kind: 'disrupt', amount: 2, target: 'all' }], {
-    keywords: ['unique'], lastingTurns: 2,
+    keywords: ['unique'], lastingTurns: 3,
   }),
   stormBrand: card('Land of Storms', 'magic', 3, 'legendary', [{ kind: 'shock', amount: 10, target: 'random', hits: 3 }], {
     ...LIGHTNING, waitTurns: 1, lastingTurns: 3,

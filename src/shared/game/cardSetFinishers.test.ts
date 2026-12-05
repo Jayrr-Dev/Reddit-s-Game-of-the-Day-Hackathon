@@ -245,7 +245,9 @@ void test('the Lasting counter only counts pulses that will still go off', () =>
   const ready = loadHand(['winterTithe', 'sinEnvyLegendary']);
   let state = playCard(ready, 0, -1);
   const panic = () => state.lastingPlays?.find(play => play.cardId === 'winterTithe');
-  // Lasting 2: acts on cast, then once more next turn.
+  // Lasting 3: acts on cast, then on each of the next two turns.
+  assert.equal(lastingPulsesLeft(panic()!, state.turn), 2);
+  state = startPlayerTurn(state);
   assert.equal(lastingPulsesLeft(panic()!, state.turn), 1);
   state = startPlayerTurn(state);
   assert.equal(lastingPulsesLeft(panic()!, state.turn), 0, 'no phantom last stack after the final pulse');
@@ -262,8 +264,8 @@ void test('Panic shuffles every movable enemy on a full board and applies Disrup
   const state = { ...ready, heroes: heroes.map((hero, index) => ({ ...hero, statuses: { ...hero.statuses, hex: 3, pin: index === 8 ? 1 : 0 } })) };
   assert.equal(getCard(id).name, 'Panic');
   assert.equal(getCard(id).cost, 2);
-  assert.deepEqual(describeCard(id), ['Shuffle All', 'Disrupt 2', 'Unique, Lasting 2', 'All units']);
-  assert.equal(getCard(id).lastingTurns, 2);
+  assert.deepEqual(describeCard(id), ['Shuffle All', 'Disrupt 2', 'Unique, Lasting 3', 'All units']);
+  assert.equal(getCard(id).lastingTurns, 3);
   assert.equal(targetRuleOf(id), 'none');
   const after = playCard(state, 0, -1);
   assert.ok(after.lastingPlays?.some(play => play.cardId === id), 'Lasting keeps Panic on the field');

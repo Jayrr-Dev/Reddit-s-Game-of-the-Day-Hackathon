@@ -1556,8 +1556,6 @@ export const describeCardRules = (
   });
   if (cardDef.lastingAfflictionDamagePercent) lines.push('+' + cardDef.lastingAfflictionDamagePercent + '% Affliction Damage');
   if (cardDef.requiredKillsInOneHit) lines.unshift(`Kill ${cardDef.requiredKillsInOneHit} in one blow this fight`);
-  // Force Reap hits every Frontline enemy, like a Melee ALL.
-  if (cardId === 'forceReap') lines.push('Frontline');
   if (cardId === 'followUp') lines.splice(0, lines.length, 'Move +1', '↳ Free after moving an enemy');
 
   const targetLine = cardDef.targets > 1 && !own.some(effect => effect.kind === 'shuffle') ? [`${TARGET_INFO.label} ${cardDef.targets}`] : [];
