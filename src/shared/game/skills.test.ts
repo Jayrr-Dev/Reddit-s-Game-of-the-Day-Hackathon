@@ -737,7 +737,6 @@ void test('Curse potency doubles the four listed penalties without adding Hex da
     ['hollowWord', 'expose', 50, 'Expose'],
     ['sourOath', 'blind', 50, 'Blind'],
     ['graveDebt', 'dampen', 50, 'Dampen'],
-    ['hexThread', 'fracture', 100, 'Fracture'],
   ] as const) {
     const hero = { ...base.heroes[0]!, hp: 500, maxHp: 500 };
     const battle = { ...base, heroes: [hero], player: caster, hand: [id], energy: 5 };

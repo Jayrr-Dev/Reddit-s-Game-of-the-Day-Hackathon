@@ -145,7 +145,7 @@ export function createDecksetExpansion(define: Define) {
   const cursedSet = {
     hollowWord: define('Hollow Word', 'curse', 0, 'common', [{ kind: 'hex', amount: 1, target: 'one' }, { kind: 'cursePenalty', curse: 'expose', amount: 25, target: 'one' }, { kind: 'pull', rows: 1 }]),
     crookedSeal: define('Crooked Seal', 'curse', 1, 'common', [{ kind: 'hex', amount: 4, target: 'one' }, { kind: 'disrupt', amount: 2, target: 'one' }]),
-    hexThread: define('Hex Thread', 'curse', 2, 'common', [{ kind: 'hex', amount: 5, target: 'one' }, { kind: 'cursePenalty', curse: 'fracture', amount: 50, target: 'one' }, { kind: 'push', rows: 1, noImpactDamage: true }]),
+    hexThread: define('Hex Thread', 'curse', 2, 'common', [{ kind: 'hex', amount: 5, target: 'one' }, { kind: 'push', rows: 1, noImpactDamage: true }]),
     graveDebt: define('Grave Debt', 'curse', 1, 'common', [{ kind: 'hex', amount: 5, target: 'one' }, { kind: 'cursePenalty', curse: 'dampen', amount: 25, target: 'one' }], { hpCost: 2 }),
     sourOath: define('Sour Oath', 'curse', 2, 'common', [{ kind: 'vex', amount: 2, target: 'one' }, { kind: 'hex', amount: 3, target: 'one' }, { kind: 'cursePenalty', curse: 'blind', amount: 25, target: 'one' }]),
     crookedFinger: define('Crooked Finger', 'curse', 1, 'common', [{ kind: 'hex', amount: 2, target: 'all' }], { waitTurns: 1 }),
