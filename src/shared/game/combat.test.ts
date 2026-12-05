@@ -3949,14 +3949,21 @@ void test('old replays still record their exact per-impact critical rolls', () =
   }
   assert.ok(mixed, 'fixture should exercise a volley with a normal hit and a critical hit');
 });
-void test('combat history retains the latest ten events and records actual healing, buffs and deaths', () => {
+void test('combat history retains the latest twenty plays and records actual healing, buffs and deaths', () => {
   const battle = fightWith(['backhand']);
   const old = { ...battle, player: { ...battle.player, hp: 5 } };
   const next = { ...old, heroes: [], player: { ...old.player, hp: 8, statuses: { ...old.player.statuses, wrath: 2 } } };
   const history = recordEffects(old, next).playHistory!;
   assert.deepEqual(history.map(entry => 'event' in entry && entry.event), ['heal', 'status', 'death']);
-  const ten = appendCombatHistory(undefined, ...Array.from({length: 14}, (_, turn) => ({turn, cardId: 'backhand' as const, cost: 1})));
-  assert.deepEqual(ten.map(entry => entry.turn), [4,5,6,7,8,9,10,11,12,13]);
+  const kept = appendCombatHistory(undefined, ...Array.from({length: 24}, (_, turn) => ({turn, cardId: 'backhand' as const, cost: 1})));
+  assert.deepEqual(kept.map(entry => entry.turn), Array.from({length: 20}, (_, index) => index + 4));
+});
+
+void test('effect events never push earlier card plays out of the history', () => {
+  const plays = Array.from({length: 3}, (_, turn) => ({turn, cardId: 'backhand' as const, cost: 1}));
+  const events = Array.from({length: 30}, () => ({turn: 2, event: 'status' as const, subject: 'Squire', status: 'hex' as const, detail: 'Hex +1'}));
+  const history = appendCombatHistory(appendCombatHistory(undefined, ...plays), ...events);
+  assert.deepEqual(history.filter(entry => 'cardId' in entry).map(entry => entry.turn), [0, 1, 2]);
 });
 
 void test('Protection mitigates afflictions before they spend Guard; none spend Armor', () => {

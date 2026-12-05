@@ -2,8 +2,26 @@ import { getCard } from './cards.ts';
 import { getHero } from './heroes.ts';
 import type { CombatHistoryRecord, CombatState, Combatant, StatusId } from './types.ts';
 
+/** How many plays (cards, movements, enemy attacks) the history column keeps. */
+const HISTORY_PLAYS = 20;
+/** Events kept per play window, so a long turn of afflictions cannot grow the save without bound. */
+const HISTORY_EVENTS = 60;
+
+/**
+ * Keep the latest HISTORY_PLAYS plays. Effect events (status, Hex bursts...) never count
+ * toward that cap, so a turn full of them cannot push earlier card plays out.
+ */
 export function appendCombatHistory(history: readonly CombatHistoryRecord[] | undefined, ...entries: CombatHistoryRecord[]) {
-  return [...(history ?? []), ...entries].slice(-10);
+  const kept: CombatHistoryRecord[] = [];
+  let plays = 0;
+  let events = 0;
+  for (const entry of [...(history ?? []), ...entries].reverse()) {
+    if (!('event' in entry) && ++plays > HISTORY_PLAYS) break;
+    // Oldest events are dropped first; plays keep their place.
+    if ('event' in entry && ++events > HISTORY_EVENTS) continue;
+    kept.push(entry);
+  }
+  return kept.reverse();
 }
 
 // --- CARD DAMAGE CREDIT ---
