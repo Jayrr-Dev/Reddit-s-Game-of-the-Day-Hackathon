@@ -50,6 +50,7 @@ import { getCard } from '../../../shared/game/cards';
 import { ConquestMap } from './ConquestPrelude';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
 import { AreaCamp } from './AreaCamp';
+import { mapBackStep, type MapLevel } from './mapBack';
 import { RestSite } from './RestSite';
 import { useExplorationFade } from './useExplorationFade';
 import { WorldAtlas } from './WorldAtlas';
@@ -287,6 +288,11 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const openRegionPreview = (region: number) => { setAreaPreview(undefined); setPreviewRegion(region); setOpenAtlas('region'); };
   const [confirmWorldExit, setConfirmWorldExit] = useState(false);
   const worldBack = () => onMainMenu ? setConfirmWorldExit(true) : closeAtlas();
+  // MAP BACK ARROW: levels and labels come from mapBackStep; this only maps each target to this screen's state.
+  const mapLevel: MapLevel = openAtlas === 'world' ? 'world' : openAtlas === 'region' && !areaPreview ? 'region' : 'area';
+  const mapBackTarget = mapBackStep(mapLevel);
+  const mapBack = mapBackTarget.to === 'main-menu' && !onMainMenu ? { onBack: closeAtlas, label: 'Back to area' }
+    : { label: mapBackTarget.label, onBack: { region: areaPreview?.back ?? (() => setOpenAtlas('region')), world: openWorld, 'main-menu': worldBack }[mapBackTarget.to] };
   const [mapToolbar, setMapToolbar] = useState<HTMLSpanElement | null>(null);
   const [dismissedLevel, setDismissedLevel] = useState<string>();
   const levelKey = (runId ?? run.dailyKey) + ':' + run.attempt + ':' + run.stop + ':' + run.character.level;
@@ -376,10 +382,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? areaPreview?.name ?? (previewRegion === undefined ? undefined : ATLAS_REGIONS[previewRegion]?.name) ?? regionOfRun(run) : undefined,
           onMainMenu, onOpenWorldMap: openWorld,
           onOpenRegionMap: openCurrentRegion,
-          onMapBack: openAtlas === 'world' ? worldBack
-            : openAtlas === 'region' ? areaPreview?.back ?? (previewRegion === undefined ? closeAtlas : openWorld) : () => setOpenAtlas('region'),
-          mapBackLabel: openAtlas === 'world' ? (onMainMenu ? 'Back to main menu' : 'Back to area')
-            : openAtlas === 'region' && !areaPreview ? (previewRegion === undefined ? 'Back to area' : 'Back to world map') : 'Back to region',
+          onMapBack: mapBack.onBack, mapBackLabel: mapBack.label,
           mapToolsRef: setMapToolbar,
         })}
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}

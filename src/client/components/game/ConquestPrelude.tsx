@@ -38,6 +38,7 @@ import { WraithMapPin } from './WraithMapPin';
 import { RunHud } from './RunHud';
 import { activeRunQuestlines } from '../../../shared/game/activeRunQuestlines';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
+import { mapBackStep } from './mapBack';
 import { playSound } from '../../lib/gameAudio';
 
 // Existing sound-library terrain beds for each atlas chapter.
@@ -314,11 +315,13 @@ export function ConquestMap({
   const carriedArtifacts = runControls?.run.artifacts;
   const visibleArtifacts = carriedArtifacts?.length ? carriedArtifacts : isHellArtifact(gift) ? [gift] : undefined;
   const standaloneArtifacts = (runControls?.run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
+  // MAP BACK ARROW: shared area -> region -> world -> main menu chain.
+  const mapBack = mapBackStep(showWorld ? 'world' : localOpen ? 'area' : 'region');
   const withHud = (content: ReactNode, location?: string) => !runControls || readOnly ? content : (
     <div className="run-board relative flex h-full w-full flex-col overflow-hidden">
       <RunHud run={runControls.run} location={location} onMainMenu={runControls.onMainMenu}
-        onMapBack={showWorld ? () => setConfirmWorldExit(true) : localOpen ? goToRegion : goToWorld}
-        mapBackLabel={showWorld ? 'Back to main menu' : localOpen ? 'Back to region' : 'Back to world map'}
+        onMapBack={{ region: goToRegion, world: goToWorld, 'main-menu': () => setConfirmWorldExit(true) }[mapBack.to]}
+        mapBackLabel={mapBack.label}
         onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')}
         onOpenWorldMap={goToWorld} onOpenRegionMap={returnToCurrentRegion} mapToolsRef={setMapToolbar} />
       <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
