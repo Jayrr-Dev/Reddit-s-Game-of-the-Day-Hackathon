@@ -9,6 +9,13 @@ const OPENING_LINES = {
     'I grant thee this, Lord of Sin. Do not make me explain why.',
     'Choose for thyself. I have heard enough men call obedience a virtue.',
     'If thou shouldst fail, do not tell them whose gift thou carried.',
+    // Homage to the serene, untouchable arrogance of Pride: pity for the weak, and the right to decide.
+    'Hate me if it comforts thee. I have never found the strength to hate anything beneath me.',
+    'Only the frightened hurry. I have never once had cause to.',
+    'Who decided thou couldst not win? Name him. I shall decide otherwise.',
+    'Every race has its summit. Thou art standing in my shadow upon it.',
+    'Those who hate me grow too weak to raise a hand. It is not cruelty. Merely nature.',
+    'Look down, Lord of Sin, and tell me what thou feelest. I feel only pity.',
   ],
   greed: [
     'One gift. I count the things I give away, too.',
