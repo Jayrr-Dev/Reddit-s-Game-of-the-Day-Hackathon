@@ -342,7 +342,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
     label: 'Hex',
     description: [
       'Deals damage equal to its stacks.',
-      'Bursts on repeat **Hex**, **Vex**, **Enfeeble**, **Disrupt**, or forced movement.',
+      'Burst on repeat curses.',
     ].join('\n'),
   },
   burn: {
