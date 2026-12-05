@@ -136,6 +136,7 @@ export type CardTraits = {
   lastingTurns?: number;
   hpCost?: number;
   hpCostPercent?: number;
+  castFatigue?: number;
   momentumBonus?: CardDef['momentumBonus'];
   repeatAfterPlay?: CardDef['repeatAfterPlay'];
   targets?: number;
@@ -184,7 +185,7 @@ const card = (
   cost: number,
   rarity: CardRarity,
   effects: CardEffect[],
-  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
+  { keywords = [], targets = 1, pool, element, elementOnHitAmount, edge, projectile, uses, fixedUses, costReductionPerKill, requiredKillsInOneHit, pierceCount, backlineOnly, targetsAloft, waitTurns, lastingTurns, lastingAfflictionDamagePercent, hpCost, hpCostPercent, castFatigue, momentumBonus, repeatAfterPlay, retired, trainingOnly, questOnly }: CardTraits = {}
 ): CardDef => ({
   name,
   type,
@@ -201,6 +202,7 @@ const card = (
   ...(lastingTurns && lastingAfflictionDamagePercent && { lastingAfflictionDamagePercent }),
   ...((hpCost || (!hpCostPercent && type === 'imbue' && rarity === 'epic' && !effects.some(effect => effect.kind === 'imbue' && effect.gift.kind === 'damageTrade'))) && { hpCost: hpCost ?? 2 }),
   ...(hpCostPercent && { hpCostPercent }),
+  ...(castFatigue && { castFatigue }),
   ...(momentumBonus && { momentumBonus }),
   ...(repeatAfterPlay && { repeatAfterPlay }),
   ...(element ? { element } : {}),
@@ -508,6 +510,7 @@ export const CARDS = {
   ),
   // MAGIC SET IDENTITY: Channel spells fuel more spells (Dark Surge pays per active Channel).
   darkSurge: card('Dark Surge', 'magic', 1, 'common', [{ kind: 'energy', amount: 1, perActiveChannel: true }]),
+  crimsonExplosion: card('Crimson Explosion', 'magic', 5, 'legendary', [{ kind: 'burn', amount: 50, target: 'all' }], { ...FIRE, waitTurns: 5, castFatigue: 3 }),
   hexagonalMatrix: card('Hexagonal Matrix', 'magic', 3, 'epic', [{ kind: 'buff', buff: 'invincible', amount: 1, perActiveChannel: true }]),
   deadeye: card('Deadeye', 'buff', 1, 'common', [buff('hone', 3)], REMOVES),
   adrenaline: card('Adrenaline', 'movement', 0, 'common', [

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { channelPercentOf, finishPlayerTurn, liveCardX, playCard, startCombat, startPlayerTurn } from './combat.ts';
 import { guardAmount } from './combatant.ts';
 import { describeCard } from './describe.ts';
-import type { CardId } from './cards.ts';
+import { getCard, type CardId } from './cards.ts';
 import type { CombatState } from './types.ts';
 
 // --- FIXTURES ---
@@ -77,4 +77,14 @@ void test('Timeskip costs 0 and Accelerates active Channels 2 turns without addi
   assert.deepEqual(after.pendingWaitPlays?.map(spell => spell.resolvesOnTurn), [4, 3, 6]);
   assert.equal(channelPercentOf(after.pendingWaitPlays![0]!, after.turn), channelPercentOf(state.pendingWaitPlays![0]!, state.turn));
   assert.equal(describeCard('hourglassBolt')[0], 'Accelerate 2');
+});
+
+void test('Crimson Explosion is a Legendary 5-cost Fire Channel 5 that Burns every enemy 50', () => {
+  const card = getCard('crimsonExplosion');
+  assert.deepEqual([card.name, card.cost, card.rarity, card.element, card.waitTurns], ['Crimson Explosion', 5, 'legendary', 'fire', 5]);
+  assert.ok(card.keywords.includes('channel'));
+  assert.deepEqual(card.effects, [{ kind: 'burn', amount: 50, target: 'all' }]);
+  const cast = playCard(fight(['crimsonExplosion'], 5), 0, -1);
+  assert.equal(cast.pendingWaitPlays?.length, 1);
+  assert.equal(cast.player.statuses.fatigue, 3);
 });

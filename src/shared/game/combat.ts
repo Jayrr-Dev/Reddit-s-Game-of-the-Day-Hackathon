@@ -2102,7 +2102,10 @@ const payForCard = (state: CombatState, handIndex: number, resolvingNow = true):
     [...getCard(cardId).effects, ...imbuedEffects(imbuesAt(state, handIndex))]
       .some(effect => effect.kind === 'damage' || effect.kind === 'reap');
   const hpCost = cardId === undefined ? 0 : cardHpPayment(getCard(cardId), state.player.maxHp) + (state.equipmentAutomatic ? 0 : equipmentValue(state.player.equipment, 'bloodToll'));
-  const paid = hpCost > 0 ? { ...loseHp(state.player, hpCost, true), hpPaid: (state.player.hpPaid ?? 0) + hpCost } : state.player;
+  const hpPaid = hpCost > 0 ? { ...loseHp(state.player, hpCost, true), hpPaid: (state.player.hpPaid ?? 0) + hpCost } : state.player;
+  // CAST FATIGUE: paid on play, so a Channel's caster tires now rather than when it fires.
+  const castFatigue = cardId === undefined ? 0 : getCard(cardId).castFatigue ?? 0;
+  const paid = castFatigue > 0 ? applyDrawFatigue(hpPaid, castFatigue) : hpPaid;
   const rushed = handCardUsesRush(state, handIndex) ? spendRush(paid) : paid;
   const unveiled = attacking && resolvingNow ? revealCloak(rushed) : revealActionCloak(rushed);
   const player = cardId === 'penumbra' ? { ...unveiled, penumbraSpent: true as const } : unveiled;

@@ -508,6 +508,8 @@ export type CardDef = {
   targetsAloft?: true;
   /** HP paid up front, bypassing Guard. A payment cannot be lethal. */
   hpCost?: number;
+  /** Fatigue the caster takes the moment the card is played, even when it is a Channel (Crimson Explosion). */
+  castFatigue?: number;
   /** Percentage of max HP paid from current HP when played, rounded up. */
   hpCostPercent?: number;
   /** Extra effect if Momentum is active when the card starts resolving. */

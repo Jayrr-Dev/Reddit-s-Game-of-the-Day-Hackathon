@@ -1381,6 +1381,7 @@ export const describeCardRules = (
 
     ...(cardDef.hpCost ? [`Pay ${cardDef.hpCost} HP`] : []),
     ...(cardDef.hpCostPercent ? [`Pay ${cardDef.hpCostPercent}% Max HP`] : []),
+    ...(cardDef.castFatigue ? [`Fatigue ${cardDef.castFatigue} on cast`] : []),
   ];
   const momentum = cardDef.momentumBonus ? [describeCardEffect(cardDef.momentumBonus, cardDef, attacker), 'If Momentum'] : [];
   const targetedEffects = cardDef.lastingTurns ? [...lines, ...targetLine] : [...targetLine, ...lines];
