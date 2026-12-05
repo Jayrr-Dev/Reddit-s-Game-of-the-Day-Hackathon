@@ -10,8 +10,9 @@ import { prepareBossRecovery, selectBossRecovery } from '../../shared/game/bossR
 import { BASE_CARRY_CAPACITY } from '../../shared/game/capacityUpgrades';
 import { readEndlessEarnings } from './endlessEarnings';
 import { getItems } from './playerItems';
+import { PANDORA_BOX_ITEM, spendItem } from '../../shared/game/items';
 import { soldOutJewelry } from '../../shared/game/ringShop';
-import { type AppleQuestStage, creditTome, rollMetatronAppleQuest, completeMetatronAppleQuest, ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, quoteShopPurchase, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
+import { type AppleQuestStage, creditPandoraBox, creditTome, nextUnopenedBox, openPandoraBox, quoteShopCheckout, rollMetatronAppleQuest, completeMetatronAppleQuest, ADMIN_SHOP_GOLD, allShopJewelryOwned, assignPandoraEffect, claimPandoraBounty, pandoraStock, pendingPandoraEffect, shopGoldBalance, recoverCardFromHell, selectCarryCards, readShopWallet, shopCarryUnavailable, shopRingIds, type ShopWallet, type ShopOfferId } from '../../shared/game/ringShop';
 import { metatronActiveQuestlines } from '../../shared/game/activeQuestlines';
 import type { RingShopResponse, RunProfile } from '../../shared/types/api';
 import { redisKeys } from './redisKeys';
@@ -98,7 +99,7 @@ export async function buyRing(id: string, offerDay: string, ringId: ShopOfferId,
     let inMulti = false;
     let completed = false;
     try {
-      const [{ earned, wins, bonusXp }, raw, claimDay, stock] = await Promise.all([
+      const [{ earned }, raw, claimDay, stock] = await Promise.all([
         earnings(id), redis.get(key), redis.get(claimKey), currentShopStock(id),
       ]);
       const wallet = readShopWallet(raw);
@@ -107,12 +108,12 @@ export async function buyRing(id: string, offerDay: string, ringId: ShopOfferId,
       const offer = shop.offers.find(item => item.id === ringId);
       const free = offer?.slot === 'box' && offer.price === 0;
       if (!offer || (expectedFree && !free)) return { status: 'stale', shop } as const;
-      const xpStartWins = await readLevelCurveStart(id, wins);
-      const decision = quoteShopPurchase(earned, wallet, offer, stock, entropy, false, progressionFromWins(wins, false, xpStartWins, bonusXp).level);
+      const decision = quoteShopCheckout(earned, wallet, offer, stock);
       if (decision.status !== 'buy') return { status: decision.status, shop } as const;
 
-      const getsTome = offer.slot === 'world' || ('reward' in decision && decision.reward?.kind === 'world');
-      const items = getsTome ? creditTome(await getItems(id)) : undefined;
+      // Tomes and bought Pandora's Boxes both land in the Inventory bag.
+      const items = offer.slot === 'world' ? creditTome(await getItems(id))
+        : 'boxItem' in decision ? creditPandoraBox(await getItems(id)) : undefined;
       await transaction.multi();
       inMulti = true;
       if (items) await transaction.set(bagKey, JSON.stringify(items));
@@ -122,8 +123,8 @@ export async function buyRing(id: string, offerDay: string, ringId: ShopOfferId,
       if (free) await transaction.set(claimKey, stock.slice(0, 10));
       const result = await transaction.exec();
       completed = true;
-      if (result.length === 1 + Number(free) + Number(getsTome) && result.every(entry => entry === 'OK'))
-        return { status: 'bought', paidGold: offer.price, ...(items && { items }), shop: response(stock, earned, nextWallet, claimedDay), ...('reward' in decision && { reward: decision.reward }) } as const;
+      if (result.length === 1 + Number(free) + Number(!!items) && result.every(entry => entry === 'OK'))
+        return { status: 'bought', paidGold: offer.price, ...(items && { items }), shop: response(stock, earned, nextWallet, claimedDay) } as const;
     } finally {
       if (!completed) {
         if (inMulti) await transaction.discard().catch(() => {});
@@ -132,6 +133,45 @@ export async function buyRing(id: string, offerDay: string, ringId: ShopOfferId,
     }
   }
   return { status: 'retry', shop: await readCheckout() } as const;
+}
+
+// --- OPEN A PANDORA'S BOX FROM THE INVENTORY ---
+/**
+ * Spends one box from the bag and settles its oldest unopened purchase
+ * receipt in the same transaction, so the bag count and the Gold ledger
+ * can never disagree. A Tome outcome is credited straight back to the bag.
+ */
+export async function openInventoryBox(id: string) {
+  const walletKey = redisKeys.ringPurchases(id);
+  const bagKey = redisKeys.playerItems(id);
+  const entropy = randomUUID();
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const tx = await redis.watch(walletKey, bagKey, redisKeys.victories(id), redisKeys.adminShopGold(id));
+    let active = false;
+    let committed = false;
+    try {
+      const [{ earned, wins, bonusXp }, raw, bag] = await Promise.all([earnings(id), redis.get(walletKey), getItems(id)]);
+      const wallet = readShopWallet(raw ?? undefined);
+      const spent = spendItem(bag, PANDORA_BOX_ITEM);
+      const receipt = nextUnopenedBox(wallet);
+      if (!spent || !receipt) return undefined;
+      const level = progressionFromWins(wins, false, await readLevelCurveStart(id, wins), bonusXp).level;
+      const opened = openPandoraBox(wallet, receipt, entropy, level, earned)!;
+      const items = opened.reward.kind === 'world' ? creditTome(spent) : spent;
+      await tx.multi(); active = true;
+      await tx.set(walletKey, JSON.stringify(opened.next));
+      await tx.set(bagKey, JSON.stringify(items));
+      const written = await tx.exec(); committed = true;
+      if (written.length === 2 && written.every(entry => entry === 'OK'))
+        return { reward: opened.reward, items, gold: shopGoldBalance(earned, opened.next) };
+    } finally {
+      if (!committed) {
+        if (active) await tx.discard().catch(() => {});
+        else await tx.unwatch().catch(() => {});
+      }
+    }
+  }
+  throw new Error("Could not open the Pandora's Box. Please try again.");
 }
 
 /** Hand in ordinary Apples and award the quest card in one transaction. */

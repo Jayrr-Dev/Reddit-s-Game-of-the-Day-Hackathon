@@ -118,7 +118,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
       } else if (result.status === 'bought' && !result.reward) onSale(offer);
       if (result.status === 'bought' && offer && offer.slot !== 'box' && !result.reward) playAcquisitionSound(offer.rarity);
       if (result.reward) { revealing = true; setReward(result.reward); }
-      setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Album.' : result.reward ? expectedFree ? 'Daily opening claimed.' : 'Opening paid.' : offer?.slot === 'world' ? 'Added to Inventory.' : 'Bought. Equip it in Profile.') :
+      setNote(result.status === 'bought' ? (offer?.slot === 'card' ? 'Added to Album.' : offer?.slot === 'box' ? 'Added to Inventory. Open it from Profile.' : offer?.slot === 'world' ? 'Added to Inventory.' : 'Bought. Equip it in Profile.') :
         result.status === 'owned' ? 'This offer is no longer available.' :
         result.status === 'short' ? 'Not enough Gold.' :
         result.status === 'stale' ? (expectedFree ? 'Free opening no longer available. No Gold was charged.' : 'Stock changed. Check the new offers.') :
@@ -290,8 +290,8 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
               const detailsId = 'shop-details-' + offer.id;
               const short = shop.gold < offer.price;
               const free = box && !owned && offer.price === 0;
-              const priceLabel = owned ? offer.name + (box ? ' opened' : ' owned') : free ? 'Open ' + offer.name + ' for free' :
-                (box ? 'Open ' : 'Buy ') + offer.name + ' for ' + offer.price + ' Gold' + (short ? ', not enough Gold' : '');
+              const priceLabel = owned ? offer.name + (box ? ' bought' : ' owned') : free ? 'Claim ' + offer.name + ' for free' :
+                'Buy ' + offer.name + ' for ' + offer.price + ' Gold' + (short ? ', not enough Gold' : '');
               return <li key={offer.id} className="ring-counter-item" style={{ '--shop-slot': slot } as CSSProperties} data-rarity={offer.rarity} data-box={box || undefined}>
                 <span className="ring-counter-name" title={offer.name}>{offer.name}</span>
                 <button type="button" className="ring-counter-disc" data-card={offer.slot === 'card' || undefined} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined} data-shop-inspect
@@ -308,7 +308,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
                     <FantasyOrnament />
                     <strong>{offer.name}</strong>
                     <p>{PANDORA_BOX_FLAVOR}</p>
-                    <span>{free ? 'Your daily opening costs no Gold. The box can still grant a reward or a curse.' : 'Pay once to open. Care to try? Anything can happen.'}</span>
+                    <span>{free ? 'Your daily box costs no Gold. It goes to your Inventory; open it from Profile when you dare.' : 'It goes to your Inventory. Open it from Profile. Anything can happen.'}</span>
                   </> : offer.slot === 'world' ? <>
                     <FantasyOrnament /><strong>{offer.name}</strong><small>Rare world item</small><p className="whitespace-pre-line">{getItem(offer.id).description}</p>
                   </> : <JewelryInfo id={offer.id} name={offer.name} slot={offer.slot} givenRarity={offer.rarity} flavor={offer.flavor} effect={offer.effect} />}
@@ -316,7 +316,7 @@ export function RingCounter({ onSale, onReroll, onBuyingChange, onEntryQuest, on
                 <button type="button" className="ring-counter-price" disabled={owned || short || busy !== undefined || offeringApple !== undefined}
                   aria-label={priceLabel}
                   onClick={() => void buy(offer.id)}>
-                  {owned ? box ? 'Opened' : 'Owned' : busy === offer.id ? box ? 'Opening' : 'Buying' : free ? 'Open free' : <><GoldCoins /> {offer.price}</>}
+                  {owned ? box ? 'Bought' : 'Owned' : busy === offer.id ? 'Buying' : free ? 'Claim free' : <><GoldCoins /> {offer.price}</>}
                 </button>
               </li>;
             })}

@@ -1,5 +1,6 @@
 import { isCapacityUpgrade } from '../../../shared/game/capacityUpgrades';
-import { isShopApple, isWorldKey, type ItemDef, type WorldKeyId } from '../../../shared/game/items';
+import { isShopApple, isWorldKey, PANDORA_BOX_ITEM, type ItemDef, type WorldKeyId } from '../../../shared/game/items';
+import { MysteryChest } from './menu/MysteryChest';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
 import { Glyph } from '../ui/Glyph';
 import { ShopAppleIcon } from './menu/ShopAppleIcon';
@@ -32,6 +33,7 @@ export function WorldItemArt({ item, className }: { item: ItemDef; className?: s
       {Array.from({ length: item.tier }, (_, i) => <circle key={i} cx={21 + (i - (item.tier - 1) / 2) * 4.8} cy="32" r="1.55" fill={metal} />)}
     </svg>;
   }
+  if (item.id === PANDORA_BOX_ITEM) return <MysteryChest {...(className && { className })} />;
   if (isShopApple(item.id)) return <ShopAppleIcon item={item.id} {...(className && { className })} />;
   if (!isWorldKey(item.id)) return <Glyph name={item.icon} className={className ?? ''} />;
   const [light, metal, shade] = KEY_COLORS[item.id];

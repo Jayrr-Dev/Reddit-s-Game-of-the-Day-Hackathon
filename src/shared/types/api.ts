@@ -101,6 +101,10 @@ export type UseItemResponse = {
 // The Inventory trash: destroys every copy of one item (UseItemRequest body).
 export type DiscardItemResponse = { items: import('../game/items.ts').ItemBag };
 
+// --- POST /api/profile/open-box ---
+// Opens one Pandora's Box from the Inventory bag.
+export type OpenBoxResponse = { reward: ShopReward; items: import('../game/items.ts').ItemBag; gold: number };
+
 // --- POST /api/run/start ---
 // Called when the player begins a run. The first run of the day is the
 // ranked one; any later run is practice and never touches the board.

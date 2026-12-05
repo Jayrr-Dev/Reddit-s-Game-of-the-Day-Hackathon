@@ -245,7 +245,7 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
         onRefresh={() => send({ type: 'refresh' })}
         onPreviewClass={setPreviewClass}
         onBegin={() => void begin()} />}
-    <EndlessDraftTools cards={draft.cards} level={profileLevel} busy={loading} onExit={openMenu}
+    <EndlessDraftTools cards={draft.cards} level={profileLevel} savedBoxes={draft.pandora === 'deferred' ? 1 : 0} busy={loading} onExit={openMenu}
       onDiscard={() => setConfirmDiscard(true)} onProfile={() => setPage('profile')} />
     {confirmDiscard && <ConfirmDialog title="Discard this draft?" confirmLabel="Discard draft" cancelLabel="Keep drafting" autoFocusCancel
       onConfirm={() => {

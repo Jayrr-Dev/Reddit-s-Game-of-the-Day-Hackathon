@@ -43,6 +43,7 @@ export const ITEMS = [
   { id: 'veil-satchel', name: 'Veil Satchel', pluralName: 'Veil Satchels', icon: 'padlock', description: 'Tier II: Pack up to 6 Album cards for a Story run.', summary: "Bring 6 Album cards.", startingQuantity: 0, kind: 'capacity', upgrade: 'carry', tier: 2 },
   { id: 'hellbound-reliquary', name: 'Hellbound Reliquary', pluralName: 'Hellbound Reliquaries', icon: 'padlock', description: 'Tier III: Pack up to 7 Album cards for a Story run.', summary: "Bring 7 Album cards.", startingQuantity: 0, kind: 'capacity', upgrade: 'carry', tier: 3 },
   { id: 'hex-box', name: 'Hex Box', pluralName: 'Hex Boxes', icon: 'hexBox', description: 'Open from the story map or camp to seal one card. It leaves your deck now and reaches your Album when the run ends. One box per run.', summary: "Seal one card into your Album.", startingQuantity: 0 },
+  { id: 'pandoras-box', name: "Pandora's Box", pluralName: "Pandora's Boxes", icon: 'hexBox', description: 'It once held the evils of the world. Open it from your Inventory for jewelry, a card, Gold, a Tome, or a blessing or curse on your next conquest.', summary: 'Open it from your Inventory.', startingQuantity: 0 },
   { id: 'iron-key', name: 'Iron Key', pluralName: 'Iron Keys', icon: 'padlock', description: 'A plain iron key. Reserved for a future unlock.', summary: "Opens something, someday.", startingQuantity: 0, kind: 'key' },
   { id: 'vault-key', name: 'Vault Key', pluralName: 'Vault Keys', icon: 'padlock', description: 'Heavy brass with a double-cut tooth. Reserved for a future unlock.', summary: "Opens something, someday.", startingQuantity: 0, kind: 'key' },
   { id: 'sanctum-key', name: 'Sanctum Key', pluralName: 'Sanctum Keys', icon: 'padlock', description: 'Pale silver worked into a chapel crest. Reserved for a future unlock.', summary: "Opens something, someday.", startingQuantity: 0, kind: 'key' },
@@ -60,6 +61,8 @@ export type ItemBag = Partial<Record<ItemId, number>>;
 // --- ROLES ---
 /** The item spent to respec traits. */
 export const HEX_BOX = 'hex-box';
+/** A bought Pandora's Box, opened from the Inventory. */
+export const PANDORA_BOX_ITEM = 'pandoras-box';
 export const SHOP_APPLE = 'metatrons-apple';
 export const REALM_APPLE = 'realm-apple';
 export type ShopApple = typeof SHOP_APPLE | typeof REALM_APPLE;

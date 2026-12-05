@@ -54,6 +54,8 @@
 .draft-tool { display:grid; place-items:center; width:34px; height:34px; flex:none; border:1px solid var(--color-accent); border-radius:50%;
   color:var(--color-accent); background:var(--color-surface-sunken); pointer-events:auto; }
 .draft-tool:focus-visible { outline:2px solid var(--color-accent-hover); outline-offset:2px; }
+.draft-box-art { width:18px; height:16px; }
+.draft-boxes { cursor:default; }
 .draft-profile { display:flex; align-items:center; gap:4px; width:auto; padding:0 8px; border-radius:20px; white-space:nowrap; font-size:12px; }
 .draft-exit-group { position: relative; padding-inline-start: 6px; border-inline-start: 1px solid var(--color-edge); }
 .draft-exit:hover { background: var(--color-surface-raised); }

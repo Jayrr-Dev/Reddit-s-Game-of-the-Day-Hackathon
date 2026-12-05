@@ -25,7 +25,7 @@ import { closeHexBoxRun, hexBoxActionDigest, payHexBox } from '../core/playerHex
 import { hexBoxLogAllowed, isHexBoxApproval, pendingHexSeal } from '../../shared/game/hexBox';
 import { shinigamiAppleReceipt } from '../../shared/game/shinigami';
 import { storyCurioWorldItemReceipts } from '../../shared/game/storyCurioWorldItems';
-import { getItem, HEX_BOX, isItemId, isShopApple, isWorldKey, itemQuantity, RESPEC_ITEM, SHOP_APPLE } from '../../shared/game/items';
+import { getItem, HEX_BOX, isItemId, PANDORA_BOX_ITEM, isShopApple, isWorldKey, itemQuantity, RESPEC_ITEM, SHOP_APPLE } from '../../shared/game/items';
 import { Hono, type Context } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
 import { replayForScore, replayForScoreAndUnlocks } from '../../shared/game/replayForScore';
@@ -34,7 +34,7 @@ import { isCardId } from '../../shared/game/cards';
 import { isStarterName, starterDeck } from '../../shared/game/starters';
 import { isActiveCard } from '../../shared/game/cardAvailability';
 import { isCarryCardId, isCarrySelection, isCarriedDeck, isShopStockKey, isTestCarryCardId } from '../../shared/game/carryCards';
-import { turnInMetatronApples, updatePlayerAlbum } from '../core/playerRingShop';
+import { openInventoryBox, turnInMetatronApples, updatePlayerAlbum } from '../core/playerRingShop';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId } from '../../shared/game/bossRecovery';
 import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditBattleJewelryDrops, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories, retireUsedAlbumUtilities } from '../core/playerRingShop';
 import { isPandoraRunEffect } from '../../shared/game/pandora';
@@ -63,6 +63,7 @@ import type {
   UseItemRequest,
   UseItemResponse,
   DiscardItemResponse,
+  OpenBoxResponse,
 } from '../../shared/types/api';
 import { getDailyKey } from '../../shared/utils/dailyKey';
 import { getCurrentPostDailyKey } from '../core/dailyPost';
@@ -212,9 +213,19 @@ api.post('/profile/use-item', async (c) => {
   if (itemId === HEX_BOX) return jsonError(c, 400, 'Open the Hex Box on the story map.');
   if (isShopApple(itemId)) return jsonError(c, 400, 'Offer the Apple at Metatron’s shop.');
   if (isWorldKey(itemId)) return jsonError(c, 400, 'This key has no unlock yet.');
+  if (itemId === PANDORA_BOX_ITEM) return jsonError(c, 400, "Open the Pandora's Box from your Inventory.");
   const result = await spendPlayerItem(id, itemId, await hasAdminTools(c));
   if (!result) return jsonError(c, 400, 'You have none of that item');
   return c.json<UseItemResponse>(result);
+});
+// --- POST /api/profile/open-box ---
+// Opens one Pandora's Box from the bag; the server rolls and records the outcome.
+api.post('/profile/open-box', async (c) => {
+  const id = context.userId;
+  if (!id) return jsonError(c, 401, "Sign in to open a Pandora's Box");
+  const result = await openInventoryBox(id);
+  if (!result) return jsonError(c, 400, "You have no Pandora's Box to open");
+  return c.json<OpenBoxResponse>(result);
 });
 // --- POST /api/profile/discard-item ---
 // The Inventory trash: destroys every copy of one item in the player's bag.
