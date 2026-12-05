@@ -194,7 +194,7 @@ export function describeStackedStatus(id: StackedStatus, tier = 1, turns = STACK
   const percent = Math.round(protectionCut(tier) * 100);
   const effect = id === 'protection' ? 'Reduce damage taken by ' + percent + '%'
     : id === 'enfeeble' ? 'Reduce attack damage dealt by ' + percent + '%'
-    : id === 'empower' ? '+' + empowerPercent(tier) + '% affliction damage'
+    : id === 'empower' ? '+' + empowerPercent(tier) + '% Magic and elemental damage'
     : '+' + percent + '% dodge (except Hex)';
   const duration = turns + (turns === 1 ? ' turn' : ' turns');
   const stacking = !capped ? 'Stack ' + STACKED_STATUS_NAMES[id] + ' to upgrade'
@@ -445,7 +445,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   empower: {
     label: 'Empower',
-    description: 'Affliction damage: +10% / +20% / +30% / +40% at tiers I–IV.\nLasts 2 turns. Recast to stack and refresh.\nApplies Malaise ' + MALAISE_TURNS + ' when tier IV expires.',
+    description: 'Magic and elemental damage: +10% / +20% / +30% / +40% at tiers I–IV.\nLasts 2 turns. Recast to stack and refresh.\nApplies Malaise ' + MALAISE_TURNS + ' when tier IV expires.',
   },
   bane: {
     label: 'Bane',

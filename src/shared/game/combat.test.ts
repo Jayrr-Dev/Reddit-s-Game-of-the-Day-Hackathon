@@ -1173,7 +1173,7 @@ void test('Empower stacks up to IV, refreshes, expires with Malaise, and can be 
     player = addStatus(player, 'empower', 1);
     assert.equal(player.statuses.empower, tier);
     assert.equal(player.empowerTurns, 2);
-    assert.equal(afflictionDamage(10, player), 10 + tier);
+    assert.equal(afflictionDamage(10, player, 0, 'burn'), 10 + tier);
   }
   player = tickStackingBuffs(player);
   assert.equal(player.empowerTurns, 1);
@@ -1185,20 +1185,22 @@ void test('Empower stacks up to IV, refreshes, expires with Malaise, and can be 
   assert.deepEqual(removed, ['empower']);
   assert.equal(dispelled.statuses.empower, 0);
   assert.equal(dispelled.empowerTurns, 0);
-  assert.match(describeStackedCardRule('Empower IV')!.description, /\+40% affliction damage/);
+  assert.match(describeStackedCardRule('Empower IV')!.description, /\+40% Magic and elemental damage/);
   assert.equal(STATUS_IS_AFFLICTION.empower, false);
 });
 
-void test('Empower boosts affliction damage, not stacks or regular attacks', () => {
+void test('Empower boosts Magic and elemental damage, not stacks, other attacks or other afflictions', () => {
   const source = addStatus(createCombatant(100, 100), 'empower', 3);
   const target = createCombatant(100, 100);
   assert.equal(attackDamage(20, source), 20);
+  assert.equal(attackDamage(20, source, 'melee'), 20);
+  assert.equal(attackDamage(20, source, 'magic'), 26);
   const burned = applyBurn(target, 20, source);
   assert.equal(burned.hp, 74);
   assert.equal(burned.statuses.burn, 20);
   assert.equal(burnTick(burned, source).hp, 48);
-  assert.equal(poisonTick(addStatus(target, 'poison', 20), source).hp, 74);
-  assert.equal(hexBurn(addStatus(target, 'hex', 20), source).hp, 74);
+  assert.equal(poisonTick(addStatus(target, 'poison', 20), source).hp, 80);
+  assert.equal(hexBurn(addStatus(target, 'hex', 20), source).hp, 80);
   assert.equal(burstShock(addStatus(target, 'shock', 10), source).hp, 74);
   assert.equal(shatterFrost(addStatus(target, 'frost', 10), source).hp, 87);
   assert.equal(bleedOnAttack(addStatus(target, 'bleed', 30), 30, source).hp,
