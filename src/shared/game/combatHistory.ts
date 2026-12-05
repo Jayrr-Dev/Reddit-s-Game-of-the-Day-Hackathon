@@ -72,3 +72,30 @@ export function recordEffects(before: CombatState, after: CombatState): CombatSt
     entries.push({ event: 'arrival', turn: before.turn, subject: getHero(unit.heroId).name, detail: 'Joined the battle' });
   return entries.length ? { ...after, playHistory: appendCombatHistory(after.playHistory, ...entries) } : after;
 }
+
+// --- HISTORY THUMBNAILS ---
+/** What the history column shows: card plays, movements and enemy attacks, never per-effect events. */
+export type HistoryThumbnail = Exclude<CombatHistoryRecord, { event: string }>;
+
+/** True for a card play whose card lays Hex, so later Hex bursts can be credited to it. */
+const laysHex = (entry: HistoryThumbnail): boolean =>
+  'cardId' in entry && getCard(entry.cardId).effects.some(effect => effect.kind === 'hex');
+
+/**
+ * One thumbnail per play. Effect events (status, guard, deaths, dodges...) are dropped.
+ * Hex damage on an enemy inside a card's own play is already in that card's total;
+ * a burst later (on the enemy turn) is added to the latest card that lays Hex.
+ */
+export function historyThumbnails(entries: readonly CombatHistoryRecord[]): HistoryThumbnail[] {
+  const rows: HistoryThumbnail[] = [];
+  for (const entry of entries) {
+    if (!('event' in entry)) { rows.push(entry); continue; }
+    if (entry.event !== 'hexDamage' || entry.subject === 'Villain') continue;
+    const last = rows.at(-1);
+    if (!last || 'cardId' in last) continue;
+    const curse = rows.findLastIndex(laysHex);
+    const owner = rows[curse];
+    if (owner && 'cardId' in owner) rows[curse] = { ...owner, damage: (owner.damage ?? 0) + entry.damage };
+  }
+  return rows;
+}

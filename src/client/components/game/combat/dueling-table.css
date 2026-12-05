@@ -1213,7 +1213,6 @@
 .history-preview small { display: block; font-size: 10px; }
 .history-preview .history-card-damage { color: #ffb4a8; font-weight: 800; }
 
-.history-thumbnail[data-event='dodge'] { border-color: #78a9d6; color: #a1d5ff; }
 .history-thumbnail[data-enemy-attack] {
   background: #431a23;
   border-color: #c45b60;
