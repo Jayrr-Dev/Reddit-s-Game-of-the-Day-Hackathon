@@ -57,7 +57,27 @@
   75% { opacity: .6; }
 }
 
+/* HEX GHOST: a Hex card's sigil leaves the card as a translucent, dark
+   purple ghost, turning as it drifts, and fades into the Hex flash. */
+.hex-ghost-shot {
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  color: #b98ae8;
+  filter: drop-shadow(0 0 3px #5b1a8f) drop-shadow(0 0 10px #5b1a8f);
+  animation: hex-ghost-spin 360ms ease-in both;
+  animation-delay: inherit;
+}
+.hex-ghost-shot g { stroke-width: .5; }
+
+@keyframes hex-ghost-spin {
+  from { opacity: 0; scale: .5; rotate: -90deg; }
+  25% { opacity: .85; }
+  to { opacity: .6; scale: 1.15; rotate: 120deg; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hex-ghost-shot { animation: none; }
   .projectile-arrow-smear { display: none; }
   [data-projectile-kind='arrow'] > svg { animation: none; }
   [data-front-on-release] .projectile-arrow-shaft { animation: none; }

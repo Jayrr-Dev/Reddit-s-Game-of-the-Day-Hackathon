@@ -14,11 +14,12 @@ import type { Point } from '../../../hooks/useCardDrag';
 import { CombatFx } from './CombatFx';
 import { FallingFireball } from './FireCrash';
 import { DEMON_ARROW_FALL_MS } from '../../../lib/waitMotion';
-import { FIREBALL_FALL_MS } from '../../../lib/combatFx';
+import { FIREBALL_FALL_MS, HEX_SHOT_FLIGHT_MS } from '../../../lib/combatFx';
+import { HexSigil } from './HexSigil';
 import './projectile.css';
 
 // --- TYPES ---
-export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw' | 'cannonball' | 'grapeshot' | 'demonArrow';
+export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw' | 'cannonball' | 'grapeshot' | 'demonArrow' | 'hex';
 
 export type ProjectileFlight = {
   id: number;
@@ -139,6 +140,19 @@ const CannonShot = ({ pellet }: { pellet: boolean }) => (
   </svg>
 );
 
+/** A Hex card's ghostly sigil: translucent, spinning, with a dark purple haze (projectile.css). */
+const HexGhost = () => (
+  <svg viewBox="0 0 10 10" aria-hidden="true" className="hex-ghost-shot">
+    <HexSigil />
+  </svg>
+);
+
+/** Flight style, stretched for the shots that fly slower than the default 220 ms. */
+const styleOf = (flight: ProjectileFlight): CSSProperties => {
+  const duration = flight.kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : flight.kind === 'hex' ? HEX_SHOT_FLIGHT_MS : undefined;
+  return duration ? { ...flightStyle(flight), animationDuration: duration + 'ms' } : flightStyle(flight);
+};
+
 // --- COMPONENT ---
 /** Renders one shot in flight (place it on a fixed, full-screen layer). */
 export const Projectile = ({
@@ -155,10 +169,10 @@ export const Projectile = ({
     className={`absolute ${className} ${flight.kind === 'bolt' ? 'magic-flight' : ''}`}
     data-projectile-kind={flight.kind}
     data-front-on-release={flight.frontOnRelease || undefined}
-    style={flight.kind === 'demonArrow' ? { ...flightStyle(flight), animationDuration: DEMON_ARROW_FALL_MS + 'ms' } : flightStyle(flight)}
+    style={styleOf(flight)}
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {flight.kind === 'hex' ? <HexGhost /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );
