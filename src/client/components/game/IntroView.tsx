@@ -11,6 +11,7 @@
 // The rules and the leaderboard open as sheets over the menu.
 // ===================================================================
 
+import { FullScreenButton } from './FullScreenButton';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getVolume, playDoorFor, subscribeVolume } from '../../lib/gameAudio';
 import { useMapAudio } from '../../lib/mapAudio';
@@ -255,6 +256,7 @@ export const IntroView = ({
               Illusion Training
             </Button>
           )}
+          <FullScreenButton />
         </nav>
       </div>
       <aside aria-label="Menu shortcuts" className="absolute bottom-2 right-2 z-10 flex flex-col gap-1">
