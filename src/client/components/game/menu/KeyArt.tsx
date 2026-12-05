@@ -28,28 +28,27 @@ const SUN_ID = 'key-art-sun';
 /** Filter that flattens a sprite into the silhouette colour. */
 const SILHOUETTE_ID = 'key-art-silhouette';
 /**
- * The six Sins posed as a group shot around the villain, the way game and
- * film key art stacks a cast:
- * - a triangle: the villain is the tall centre, heads step down outward;
- * - clear space around the lead: nobody overlaps the villain;
- * - depth by rows: the two tallest stand further up the slope in the
- *   lighter back tone, the rest stand on his ridge in the near tone;
- * - no two heads level, and everyone stays above the menu panel.
+ * All seven (the villain and the six Sins) posed as one family portrait:
+ * - one tight cluster, shoulder to shoulder, centred on the villain;
+ * - a pyramid: the villain is the apex, heads step down outward
+ *   (Pride and Lust beside him, Gluttony and Envy on the front corners);
+ * - depth by rows: the two tallest, Sloth and Greed, stand behind his
+ *   shoulders in the lighter back tone and look over the front row.
  * [x of the feet, sin, row]; back rows are drawn first.
  */
 type SinRow = 'back' | 'front';
 const SIN_LINEUP: readonly (readonly [number, SinId, SinRow])[] = [
-  [96, 'sloth', 'back'],
-  [264, 'greed', 'back'],
-  [124, 'pride', 'front'],
-  [234, 'lust', 'front'],
-  [68, 'gluttony', 'front'],
-  [292, 'envy', 'front'],
+  [146, 'sloth', 'back'],
+  [226, 'greed', 'back'],
+  [134, 'pride', 'front'],
+  [208, 'lust', 'front'],
+  [106, 'gluttony', 'front'],
+  [252, 'envy', 'front'],
 ];
 const BACK_ROW = SIN_LINEUP.filter(([, , row]) => row === 'back');
 const FRONT_ROW = SIN_LINEUP.filter(([, , row]) => row === 'front');
-/** Back-row feet: up the far slope, behind the ridge. */
-const BACK_ROW_FEET_Y = 205;
+/** Back-row feet: just behind the ridge, so they rise over the front row. */
+const BACK_ROW_FEET_Y = 210;
 /** Front-row feet sink this far into the ridge so they stand on it. */
 const FRONT_ROW_SINK = 2;
 /**
@@ -70,7 +69,7 @@ const ridgeY = (x: number) => {
 };
 /** Silhouette tone per row: lighter (hazier) at the back. */
 const ROW_TONE: Record<SinRow, string> = {
-  back: 'var(--color-surface)',
+  back: 'color-mix(in srgb, var(--color-surface) 60%, var(--color-surface-raised))',
   front: 'var(--color-surface-sunken)',
 };
 /**
