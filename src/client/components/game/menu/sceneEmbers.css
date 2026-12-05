@@ -1,6 +1,10 @@
-/* SCENE EMBERS: the layer spans the screen and is a size container, so a
-   rise of 110cqh carries each ember from below the bottom edge to above
-   the top edge on any screen height. */
+/* SCENE EMBERS: the layer spans the screen and is a size container, so
+   each ember's --rise (in cqh) is a share of the screen height. Two nested
+   motions make them feel like real floating embers:
+   - the <i> rises slowly and evenly while shrinking and fading to nothing
+     (both change linearly over the whole rise, so the burn-out is gradual);
+   - the <b> inside it wanders between two random points on its own period,
+     so each ember drifts unevenly instead of on a rail. */
 .scene-embers {
   position: absolute;
   inset: 0;
@@ -14,41 +18,29 @@
   top: 100%;
   width: var(--size);
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: #fff0a2;
-  box-shadow:
-    0 0 3px #ffbe4b,
-    0 0 calc(var(--size) * 3) #f74213;
   opacity: 0;
   animation: scene-ember-rise var(--speed) var(--phase) linear infinite;
 }
-/* EMBER LIFE: fade in, flicker while rising and swaying, fade out near the top. */
+.scene-embers b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #fff0a2;
+  box-shadow: 0 0 3px #ffbe4b, 0 0 calc(var(--size) * 3) #f74213;
+  animation: scene-ember-wander var(--wobble) var(--phase) ease-in-out infinite alternate;
+}
+/* RISE AND BURN OUT: a quick fade-in, then a long, even shrink and fade. */
 @keyframes scene-ember-rise {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(1);
-  }
-  10% {
-    opacity: 0.9;
-  }
-  35% {
-    opacity: 0.6;
-    transform: translate(calc(var(--drift) * 0.6), -38cqh) scale(0.95);
-  }
-  55% {
-    opacity: 0.85;
-  }
-  80% {
-    opacity: 0.5;
-    transform: translate(calc(var(--drift) * -0.2), -88cqh) scale(0.75);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--drift), -110cqh) scale(0.5);
-  }
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  8% { opacity: 0.9; transform: translate(calc(var(--drift) * 0.08), calc(var(--rise) * -0.08)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--drift), calc(var(--rise) * -1)) scale(0.1); }
+}
+/* WANDER: ease between two random offsets, back and forth. */
+@keyframes scene-ember-wander {
+  0% { transform: translate(var(--wx1), var(--wy1)); }
+  100% { transform: translate(var(--wx2), var(--wy2)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scene-embers {
-    display: none;
-  }
+  .scene-embers { display: none; }
 }
