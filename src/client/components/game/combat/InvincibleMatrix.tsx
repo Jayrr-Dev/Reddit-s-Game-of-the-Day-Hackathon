@@ -15,29 +15,46 @@ const SHARD_FLIGHT_VW = 38;
 
 type MatrixMode = 'held' | 'shatter' | 'gone';
 
-/** Track the Invincible stacks: flash on each one spent, shatter on the last. */
-function useMatrixMode(stacks: number) {
+// --- BLOCK SOUND ---
+/** Pitches the shimmer steps through, so back-to-back blocks never ring the same note. */
+const BLOCK_PITCHES = [1, 1.12, .9, 1.22, .96, 1.06, .84] as const;
+const BLOCK_GAIN = .8;
+
+/**
+ * Track the Invincible stacks: light a cluster for each blocked hit, shatter on the last.
+ * A stack lost as the turn changes is the round decay, not a block, so it lights nothing.
+ */
+function useMatrixMode(stacks: number, turn: number) {
   const [previous, setPrevious] = useState(stacks);
+  const [previousTurn, setPreviousTurn] = useState(turn);
   const [mode, setMode] = useState<MatrixMode>(stacks > 0 ? 'held' : 'gone');
   const [flashes, setFlashes] = useState(0);
   const [casts, setCasts] = useState(0);
   // Adjust state while rendering (React's "derive from previous prop" pattern) so the
   // shatter starts on the same frame the stack is spent.
-  if (stacks !== previous) {
+  if (stacks !== previous || turn !== previousTurn) {
+    const isRoundDecay = turn !== previousTurn;
     setPrevious(stacks);
+    setPreviousTurn(turn);
     if (stacks > 0) {
       // A fresh cast (from no Invincible) raises the round hex shield first.
       if (previous <= 0) setCasts(count => count + 1);
       setMode('held');
-      if (stacks < previous) setFlashes(count => count + 1);
+      if (stacks < previous && !isRoundDecay) setFlashes(count => count + 1);
     } else if (previous > 0) setMode('shatter');
   }
   return { mode, flashes, casts, finish: () => setMode('gone') };
 }
 
 /** The full-screen lattice, plus the shatter when it breaks. */
-export function InvincibleMatrix({ stacks }: { stacks: number }) {
-  const { mode, flashes, casts, finish } = useMatrixMode(stacks);
+export function InvincibleMatrix({ stacks, turn }: { stacks: number; turn: number }) {
+  const { mode, flashes, casts, finish } = useMatrixMode(stacks, turn);
+  // SOUND: each blocked hit shimmers at the next pitch in the set, with a little random drift.
+  useEffect(() => {
+    if (!flashes) return;
+    const pitch = BLOCK_PITCHES[flashes % BLOCK_PITCHES.length] ?? 1;
+    playSound('invincibleBlock', pitch + (Math.random() - .5) * .04, BLOCK_GAIN);
+  }, [flashes]);
   // SOUND: the lattice breaking reads like ice shattering, pitched a little higher.
   useEffect(() => {
     if (mode === 'shatter') playSound('frostShatter', 1.18, .62);
