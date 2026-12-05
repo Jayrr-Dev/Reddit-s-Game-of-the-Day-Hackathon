@@ -1862,7 +1862,8 @@ const applyCardEffect = (
       const consumed = state.heroes.reduce((sum, unit) => sum + (targets.has(unit.uid) ? unit.statuses.hex : 0), 0);
       if (!consumed) return state;
       const heroes = state.heroes.map(unit => targets.has(unit.uid) ? { ...unit, statuses: { ...unit.statuses, hex: 0 } } : unit);
-      return { ...state, heroes, player: heal(state.player, consumed) };
+      const healed = heal(state.player, consumed);
+      return { ...state, heroes, player: { ...healed, consumeHeals: (healed.consumeHeals ?? 0) + 1, lastConsumeHeal: consumed } };
     }
     case 'vex':
       return updateHeroes(state, standaloneAfflictionTargets(state, effect.target, targetUid, cardDef, play), unit =>

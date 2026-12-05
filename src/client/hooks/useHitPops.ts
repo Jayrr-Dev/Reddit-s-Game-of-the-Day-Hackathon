@@ -743,9 +743,11 @@ const villainGainsBetween = (before: Combatant, after: Combatant): Hit[] => {
     blocked: 0,
     isQuiet: true,
   };
+  // Consume Curses shows its heal even at full HP (the Hex it drew out).
+  const consumeHealed = (after.consumeHeals ?? 0) > (before.consumeHeals ?? 0) ? after.lastConsumeHeal ?? 0 : 0;
   const healed = {
     kind: 'heal' as const,
-    amount: after.hp - before.hp,
+    amount: Math.max(after.hp - before.hp, consumeHealed),
     blocked: 0,
   };
   return [healed, ...buffs, guard].filter((gain) => gain.amount > 0);

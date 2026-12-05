@@ -563,7 +563,7 @@ export const CombatView = ({
     else if (enemyGains.guard) playSound('guardSet', 1, .75);
     if (enemyGains.major) playSound('enemyMajorBuff', 1, .66);
     if (combat.player.statuses.armor > before.player.statuses.armor) playSound('armorUp', 1, .85);
-    if (combat.player.hp > before.player.hp) playSound('heal', 1, .82);
+    if (combat.player.hp > before.player.hp || (combat.player.consumeHeals ?? 0) > (before.player.consumeHeals ?? 0)) playSound('heal', 1, .82);
     else if (combat.heroes.some(unit => before.heroes.some(old => old.uid === unit.uid && unit.hp > old.hp)))
       playSound('heal', 1, .65);
     const id = impactCard.current;

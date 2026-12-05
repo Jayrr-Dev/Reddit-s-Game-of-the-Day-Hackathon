@@ -260,6 +260,12 @@ export type Combatant = {
   cardProtectionDuration?: number;
   /** Count successful card Protection casts, including same-tier refreshes. */
   cardProtectionCasts?: number;
+  /**
+   * Consume Curses heals counted, and how much the last one drew out: the
+   * heal effect plays even when you are already at full HP (UI only).
+   */
+  consumeHeals?: number;
+  lastConsumeHeal?: number;
   /** Future turn openings that Strained affects; zero means expire after this turn. */
   strainedTurns?: number | undefined;
   /** Enemy turns remaining for Instinct. */
