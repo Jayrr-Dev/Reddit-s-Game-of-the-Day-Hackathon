@@ -7,7 +7,7 @@
 // Transform and opacity only (see hero-shot in index.css).
 // ===================================================================
 
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 import type { MagicElement } from '../../../../shared/game/types';
 import { ELEMENT_LOOK } from '../../../content/visuals';
 import type { Point } from '../../../hooks/useCardDrag';
@@ -15,6 +15,7 @@ import { CombatFx } from './CombatFx';
 import { FallingFireball } from './FireCrash';
 import { DEMON_ARROW_FALL_MS } from '../../../lib/waitMotion';
 import { FIREBALL_FALL_MS, HEX_LIGHTNING_FLIGHT_MS, HEX_SHOT_FLIGHT_MS, HEX_WAVE_FLIGHT_MS } from '../../../lib/combatFx';
+import { bansheeInkOf } from '../../../lib/hexVolley';
 import './projectile.css';
 
 // --- TYPES ---
@@ -29,6 +30,8 @@ export type ProjectileFlight = {
   delayMs: number;
   /** Meteor size: Burn or contact damage, blended with the target's HP share. */
   firePower?: number | undefined;
+  /** A banshee's target's Hex after it lands (sets its colour). */
+  hexStacks?: number | undefined;
   compactFire?: boolean;
   /** The bow is facing the camera at release. */
   frontOnRelease?: boolean;
@@ -153,27 +156,35 @@ const CannonShot = ({ pellet }: { pellet: boolean }) => (
  * leading and wisps trailing, pointing along its path (it shrinks as it
  * nears the target; see projectile.css).
  */
-const HexBanshee = () => (
-  <svg viewBox="0 0 60 30" aria-hidden="true"
+/** From this much Hex the banshee is dark enough that its face glows red. */
+const DARK_BANSHEE_STACKS = 14;
+
+const HexBanshee = ({ stacks }: { stacks: number }) => {
+  // A per-banshee gradient id: each one has its own colour.
+  const fade = useId();
+  const ink = bansheeInkOf(stacks);
+  return (
+  <svg viewBox="0 0 60 30" aria-hidden="true" style={{ '--banshee-ink': ink } as CSSProperties}
     className="hex-banshee-shot h-[45px] w-[90px] -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)]">
     <defs>
-      <linearGradient id="hex-banshee-fade" x1="0" x2="1">
-        <stop offset="0" stopColor="#5b1a8f" stopOpacity="0" />
-        <stop offset=".6" stopColor="#7b2fc0" stopOpacity=".7" />
-        <stop offset="1" stopColor="#c9a2f0" stopOpacity=".95" />
+      <linearGradient id={fade} x1="0" x2="1">
+        <stop offset="0" stopColor={ink} stopOpacity="0" />
+        <stop offset=".6" stopColor={ink} stopOpacity=".75" />
+        <stop offset="1" stopColor={`color-mix(in srgb, ${ink} 55%, white)`} stopOpacity=".95" />
       </linearGradient>
     </defs>
     {/* BODY: a hooded head (right) streaming into three wisps (left) */}
-    <path fill="url(#hex-banshee-fade)"
+    <path fill={`url(#${fade})`}
       d="M59 15C59 6 52 2 46 3 40 4 36 8 32 9 22 11 12 6 1 7 10 10 16 12 22 13 14 15 6 18 2 22 12 20 20 18 28 19 22 21 14 26 10 29 20 27 30 22 37 23 42 26 47 27 52 25 57 22 59 19 59 15Z" />
-    {/* FACE: hollow eyes and a wailing mouth */}
-    <g fill="#1a0326" opacity=".85">
+    {/* FACE: hollow eyes and a wailing mouth; a near-black banshee's glow red */}
+    <g fill={stacks >= DARK_BANSHEE_STACKS ? '#ff3b4f' : '#1a0326'} opacity=".85">
       <ellipse cx="49" cy="11" rx="1.6" ry="2.3" />
       <ellipse cx="54.5" cy="11.5" rx="1.4" ry="2.1" />
       <ellipse cx="52" cy="18.5" rx="1.8" ry="3" />
     </g>
   </svg>
-);
+  );
+};
 
 /**
  * A shoving Hex card's pressure wave: three purple arcs bowed toward
@@ -216,6 +227,6 @@ export const Projectile = ({
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'hex' ? <HexBanshee /> : flight.kind === 'hexLightning' ? <Lightning ink="hex" /> : flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {flight.kind === 'hex' ? <HexBanshee stacks={flight.hexStacks ?? 0} /> : flight.kind === 'hexLightning' ? <Lightning ink="hex" /> : flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );

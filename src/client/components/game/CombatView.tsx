@@ -684,8 +684,8 @@ export const CombatView = ({
   const hexVolley = heroTurn.nextHexVolley;
   useEffect(() => {
     if (!hexVolley) return;
-    hexVolley.waves.forEach((targetUids, wave) => targetUids.forEach((uid) =>
-      fireShots({ kind: 'hex', hits: 1, targetUids: [uid], origin: offscreenPoint(), startDelayMs: hexVolley.delay + wave * LASTING_IMPACT_MS })));
+    hexVolley.waves.forEach((hits, wave) => hits.forEach(({ uid, stacks }) =>
+      fireShots({ kind: 'hex', hits: 1, targetUids: [uid], hexStacks: new Map([[uid, stacks]]), origin: offscreenPoint(), startDelayMs: hexVolley.delay + wave * LASTING_IMPACT_MS })));
     // Fire once per volley (its key), not on every re-render of the same beat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hexVolley?.key, fireShots]);

@@ -31,7 +31,7 @@ import {
 import { DEMON_ARROW_FALL_MS, demonArrowTarget, LASTING_IMPACT_MS, waitReleaseHoldMs } from '../lib/waitMotion';
 import { COLOSSUS_CHARGE_MS } from '../content/colossusMotion';
 import { HEX_SHOT_FLIGHT_MS } from '../lib/combatFx';
-import { hexVolleyWaves, laysHex } from '../lib/hexVolley';
+import { hexVolleyWaves, laysHex, type HexHit } from '../lib/hexVolley';
 import type { CardId } from '../../shared/game/cards';
 import { mammothApproachOf } from '../components/game/combat/mammothMotion';
 
@@ -69,7 +69,7 @@ const startsHexVolley = (step: Beat | undefined, next: Beat | undefined): boolea
   !!next?.impactCardId && next.impactCardId !== step?.impactCardId && laysHex(next.impactCardId);
 
 /** Each impact's cursed units for the Hex volley starting after beat `index`. */
-const hexVolleyAfter = (steps: readonly Beat[], index: number): number[][] => {
+const hexVolleyAfter = (steps: readonly Beat[], index: number): HexHit[][] => {
   const cardId = steps[index + 1]?.impactCardId;
   const run = steps.slice(index + 1);
   const end = run.findIndex((beat) => beat.impactCardId !== cardId);

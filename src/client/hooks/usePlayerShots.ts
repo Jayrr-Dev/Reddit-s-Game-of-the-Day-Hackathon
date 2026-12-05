@@ -59,6 +59,8 @@ export type ShotPlan = {
   targetUids: number[];
   hits: number;
   firePower?: ReadonlyMap<number, number> | undefined;
+  /** Each target's Hex once a banshee lands (it darkens toward red and black). */
+  hexStacks?: ReadonlyMap<number, number> | undefined;
   meteorShower?: boolean | undefined;
   /** Launch all targets in one hit together, then stagger the next hit. */
   waveStaggerMs?: number;
@@ -117,7 +119,9 @@ const hexShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Card
     : (action.targetUids ?? [action.targetUid ?? -1]);
   // A Hex card that shoves (Force Push, Divergence) sends a purple pressure wave instead.
   const shoves = effects.some((effect) => effect.kind === 'push');
-  return { kind: shoves ? 'hexWave' : 'hex', handIndex: action.handIndex, targetUids, hits: 1 };
+  // Each banshee darkens by its target's Hex after this card lands.
+  const hexStacks = new Map(targetUids.map((uid) => [uid, (combat.heroes.find((unit) => unit.uid === uid)?.statuses.hex ?? 0) + hex.amount]));
+  return { kind: shoves ? 'hexWave' : 'hex', handIndex: action.handIndex, targetUids, hits: 1, hexStacks };
 };
 
 export const shotPlanOf = (
@@ -323,6 +327,7 @@ export const usePlayerShots = () => {
             : (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS),
           element: plan.element,
           firePower: plan.firePower?.get(uid),
+          hexStacks: plan.hexStacks?.get(uid),
           compactFire: isFireball && plan.targetUids.length >= DENSE_FIRE_TARGETS,
         },
       ];

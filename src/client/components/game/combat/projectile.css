@@ -61,7 +61,7 @@
    dark purple wail, and shrinks as it nears its target, where the Hex
    flash takes over. Scales from its head (the 100% end, see Projectile). */
 .hex-banshee-shot {
-  filter: drop-shadow(0 0 4px #5b1a8f) drop-shadow(0 0 10px #5b1a8f);
+  filter: drop-shadow(0 0 4px var(--banshee-ink, #5b1a8f)) drop-shadow(0 0 10px var(--banshee-ink, #5b1a8f));
   animation: hex-banshee-shrink 360ms ease-in both;
   animation-delay: inherit;
 }

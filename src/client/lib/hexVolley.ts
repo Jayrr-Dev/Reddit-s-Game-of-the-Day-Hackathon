@@ -13,15 +13,19 @@ import type { CombatState } from '../../shared/game/types';
 export const laysHex = (cardId: CardId | undefined): boolean =>
   !!cardId && getCard(cardId).effects.some((effect) => effect.kind === 'hex');
 
-/** Units the step from `before` to `after` cursed: more Hex, or a Hex burst. */
-const hexedBetween = (before: CombatState, after: CombatState): number[] =>
+// --- TYPES ---
+/** One banshee's mark: the unit it curses and that unit's Hex once it lands. */
+export type HexHit = { uid: number; stacks: number };
+
+/** Units the step from `before` to `after` cursed (more Hex, or a Hex burst), with their Hex after it. */
+const hexedBetween = (before: CombatState, after: CombatState): HexHit[] =>
   after.heroes.filter((unit) => {
     const old = before.heroes.find((hero) => hero.uid === unit.uid);
     return !!old && (unit.statuses.hex > old.statuses.hex || (unit.hexDamageTaken ?? 0) > (old.hexDamageTaken ?? 0));
-  }).map((unit) => unit.uid);
+  }).map((unit) => ({ uid: unit.uid, stacks: unit.statuses.hex }));
 
 /** The units each impact frame cursed, in order (each frame against the one before it). */
-export const hexVolleyWaves = (before: CombatState, impacts: readonly CombatState[]): number[][] =>
+export const hexVolleyWaves = (before: CombatState, impacts: readonly CombatState[]): HexHit[][] =>
   impacts.map((impact, index) => hexedBetween(impacts[index - 1] ?? before, impact));
 
 /** How far past the screen's edge a banshee starts (px), so it flies in from out of view. */
@@ -39,3 +43,23 @@ export const offscreenPoint = (random: () => number = Math.random): { x: number;
     default: return { x: -OFFSCREEN_MARGIN, y: along * height };
   }
 };
+
+// --- BANSHEE INK ---
+/**
+ * The banshee's colour ramp by the target's Hex: purple when light, red
+ * by 10 stacks, near black by 20 (Sam: "the stronger the hex the darker
+ * and redder"). Each stop is [stacks, r, g, b].
+ */
+const BANSHEE_RAMP = [[0, 0x7b, 0x2f, 0xc0], [10, 0xb3, 0x13, 0x2b], [20, 0x14, 0x00, 0x0a]] as const;
+
+/** The banshee's body colour for a target holding `stacks` Hex (linear between ramp stops). */
+export const bansheeInkOf = (stacks: number): string => {
+  const upper = BANSHEE_RAMP.findIndex(([at]) => stacks <= at);
+  if (upper <= 0) return rgb(BANSHEE_RAMP[upper === 0 ? 0 : BANSHEE_RAMP.length - 1]!);
+  const low = BANSHEE_RAMP[upper - 1]!;
+  const high = BANSHEE_RAMP[upper]!;
+  const t = (stacks - low[0]) / (high[0] - low[0]);
+  return rgb([0, ...[1, 2, 3].map((i) => Math.round(low[i]! + (high[i]! - low[i]!) * t))] as unknown as readonly number[]);
+};
+
+const rgb = (stop: readonly number[]): string => `rgb(${stop[1]} ${stop[2]} ${stop[3]})`;
