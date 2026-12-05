@@ -15,6 +15,8 @@ export const BLACK_NOTE_SEAL_MS = 620;
 export const SOUL_LANCE_FLIGHT_MS = 640;
 /** Funeral Star's one big meteor falls slower than a fireball, so its weight reads. */
 export const FUNERAL_METEOR_FALL_MS = 900;
+/** Where Funeral Star lands (and leaves its crater), as shares of the field's width and height. */
+export const FUNERAL_LANDING = { x: .5, y: .55 };
 
 export const isBlackNoteCard = (cardId: string) => cardId === 'blackNote';
 

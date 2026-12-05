@@ -43,21 +43,33 @@ const MAX_SHAKE_SCALE = 2;
 type SkyBox = { x: number; top: number; width: number; groundY: number };
 
 // --- HOOKS ---
-/** Track the field's box so the sky sits over its centre on any screen size. */
+/**
+ * Track the field's box so the sky sits over its centre on any screen size. The field can
+ * move without a window resize (the inline post's frame settling, the table scaling in), so
+ * it is re-measured every frame while active and only re-rendered when the box changes.
+ */
 function useFieldSky(viewRef: RefObject<HTMLElement | null>, isActive: boolean): SkyBox | undefined {
   const [box, setBox] = useState<SkyBox>();
   useLayoutEffect(() => {
     if (!isActive) return;
+    let frame = 0;
     const measure = () => {
       const field = viewRef.current?.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect();
-      if (field?.width) setBox({ x: field.left + field.width / 2, top: field.top + field.height * SKY_ANCHOR_SHARE, width: field.width, groundY: field.top + field.height * GROUND_SHARE });
+      if (field?.width) {
+        const next = { x: field.left + field.width / 2, top: field.top + field.height * SKY_ANCHOR_SHARE, width: field.width, groundY: field.top + field.height * GROUND_SHARE };
+        setBox(old => old && sameBox(old, next) ? old : next);
+      }
+      frame = window.requestAnimationFrame(measure);
     };
     measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => window.cancelAnimationFrame(frame);
   }, [viewRef, isActive]);
   return isActive ? box : undefined;
 }
+
+/** Sub-pixel jitter is not a move. */
+const sameBox = (a: SkyBox, b: SkyBox) =>
+  Math.abs(a.x - b.x) < .5 && Math.abs(a.top - b.top) < .5 && Math.abs(a.width - b.width) < .5 && Math.abs(a.groundY - b.groundY) < .5;
 
 /** The CSS variables every layer positions itself from. */
 const skyVariables = (box: SkyBox): Record<string, string> => ({

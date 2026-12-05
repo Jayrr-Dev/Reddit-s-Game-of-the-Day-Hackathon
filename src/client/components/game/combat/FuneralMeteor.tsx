@@ -1,44 +1,77 @@
 // FUNERAL METEOR
-// Funeral Star drops one huge burning meteor: a dark cratered rock split by magma cracks,
-// trailing a long flame tail, angled in from the upper right onto the middle of the field.
+// Funeral Star drops one huge meteor, after Sam's reference: a craggy rock whose leading face
+// burns white-hot, dragging a long streaking plasma trail, angled in from the upper right.
 import type { CSSProperties } from 'react';
 import './funeral-meteor.css';
 
+// --- TRAIL ---
+/** Streak lines in the trail: [offset across the trail, length share, width]. Varied so it reads as plasma, not a cone. */
+const TRAIL_STREAKS = [[-34, .78, 3], [-22, 1, 5], [-10, .9, 4], [0, 1, 7], [10, .95, 4], [22, .85, 5], [32, .7, 3], [-28, .6, 2], [28, .55, 2]] as const;
+/** The trail runs up and to the right, away from the direction of travel. */
+const TRAIL_DIR = { x: .7, y: -.72 };
+const TRAIL_LENGTH = 330;
+
+/** One streak, offset sideways from the trail's centre line. */
+function TrailStreak({ offset, share, width }: { offset: number; share: number; width: number }) {
+  const side = { x: -TRAIL_DIR.y * offset, y: TRAIL_DIR.x * offset };
+  const length = TRAIL_LENGTH * share;
+  return <line className="funeral-meteor-streak" x1={side.x * .5} y1={side.y * .5} x2={side.x + TRAIL_DIR.x * length} y2={side.y + TRAIL_DIR.y * length}
+    stroke="url(#funeral-meteor-streak)" strokeWidth={width} strokeLinecap="round" />;
+}
+
 // --- ROCK ---
-/** The meteor itself (front at the bottom-left), with its flame tail streaming behind it. */
+/** The meteor: a bumpy boulder lit white-hot on its leading (lower-left) face, inside its plasma trail. */
 function MeteorArt() {
   return (
     <svg className="funeral-meteor-art" viewBox="-100 -320 420 420" aria-hidden="true">
       <defs>
-        <linearGradient id="funeral-meteor-tail" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#fff1c8" />
-          <stop offset=".18" stopColor="#ffb04a" />
-          <stop offset=".45" stopColor="#ff4a00" stopOpacity=".85" />
-          <stop offset=".8" stopColor="#7a1a08" stopOpacity=".35" />
-          <stop offset="1" stopColor="#2a0a06" stopOpacity="0" />
+        <linearGradient id="funeral-meteor-streak" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={TRAIL_DIR.x * TRAIL_LENGTH} y2={TRAIL_DIR.y * TRAIL_LENGTH}>
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset=".15" stopColor="#fff2b0" />
+          <stop offset=".4" stopColor="#ffb04a" stopOpacity=".85" />
+          <stop offset=".75" stopColor="#ff5a1a" stopOpacity=".35" />
+          <stop offset="1" stopColor="#ff3a00" stopOpacity="0" />
         </linearGradient>
-        <radialGradient id="funeral-meteor-rock" cx=".35" cy=".7" r=".8">
-          <stop offset="0" stopColor="#6a3020" />
-          <stop offset=".55" stopColor="#2c1712" />
-          <stop offset="1" stopColor="#120806" />
+        <linearGradient id="funeral-meteor-sheath" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={TRAIL_DIR.x * 260} y2={TRAIL_DIR.y * 260}>
+          <stop offset="0" stopColor="#fff6d0" stopOpacity=".95" />
+          <stop offset=".35" stopColor="#ff9a3a" stopOpacity=".55" />
+          <stop offset="1" stopColor="#ff4a00" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="funeral-meteor-rock" cx=".2" cy=".85" r=".95">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset=".22" stopColor="#ffe9a0" />
+          <stop offset=".45" stopColor="#ff9a3a" />
+          <stop offset=".7" stopColor="#b2521e" />
+          <stop offset="1" stopColor="#5a2a14" />
+        </radialGradient>
+        <radialGradient id="funeral-meteor-bloom">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset=".35" stopColor="#fff2c0" stopOpacity=".85" />
+          <stop offset="1" stopColor="#ffb04a" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {/* TAIL: two flame sheets streaming up and back from the rock. */}
-      <path className="funeral-meteor-tail" fill="url(#funeral-meteor-tail)" d="M-70 -20 C 20 -90 140 -170 320 -320 C 220 -150 130 -40 40 70 Z" />
-      <path className="funeral-meteor-tail funeral-meteor-tail-inner" fill="url(#funeral-meteor-tail)" d="M-40 -10 C 40 -70 120 -130 250 -260 C 170 -140 100 -40 20 40 Z" />
-      {/* ROCK: a jagged boulder with a molten leading edge. */}
-      <g transform="scale(1.7)">
-      <polygon fill="url(#funeral-meteor-rock)" stroke="#ff7a1a" strokeWidth="3"
-        points="-50,10 -40,-22 -14,-46 18,-50 44,-34 56,-6 48,24 22,46 -12,50 -40,36" />
-      <g className="funeral-meteor-cracks" fill="none" stroke="#ffb04a" strokeWidth="3" strokeLinecap="round">
-        <path d="M-38 6 L-16 -4 L-2 10 L20 2 L40 12" />
-        <path d="M-16 -4 L-10 -26 L8 -34" />
-        <path d="M-2 10 L-8 32" />
-        <path d="M20 2 L30 -20" />
+      {/* SHEATH: the wide glow of the trail, then the plasma streaks over it. */}
+      <path className="funeral-meteor-sheath" fill="url(#funeral-meteor-sheath)" d="M-62 10 C 0 -60 120 -170 250 -300 C 160 -150 90 -40 -10 64 Z" />
+      <g className="funeral-meteor-trail">
+        {TRAIL_STREAKS.map(([offset, share, width], index) => <TrailStreak key={index} offset={offset} share={share} width={width} />)}
       </g>
-      <circle cx="-18" cy="22" r="14" fill="#1a0a08" opacity=".7" />
-      <circle cx="22" cy="-22" r="9" fill="#1a0a08" opacity=".6" />
+      {/* ROCK: a craggy boulder with pitted craters on its cooler back. */}
+      <g transform="scale(1.25)">
+        <polygon fill="url(#funeral-meteor-rock)"
+          points="-52,4 -46,-18 -30,-34 -12,-38 2,-48 22,-42 38,-46 50,-28 46,-12 56,6 46,24 30,30 22,46 0,44 -16,52 -36,40 -48,26" />
+        <g fill="#6a2c12" opacity=".55">
+          <ellipse cx="20" cy="-26" rx="9" ry="6" />
+          <ellipse cx="38" cy="-8" rx="6" ry="5" />
+          <ellipse cx="2" cy="-30" rx="5" ry="4" />
+          <ellipse cx="34" cy="16" rx="5" ry="4" />
+        </g>
+        <g fill="none" stroke="#ffe9a0" strokeWidth="2" opacity=".7">
+          <path d="M-30 -20 Q -16 -30 -4 -26" />
+          <path d="M-40 10 Q -30 0 -18 4" />
+        </g>
       </g>
+      {/* BLOOM: the white-hot leading face where the air burns. */}
+      <circle className="funeral-meteor-bloom" cx="-36" cy="34" r="62" fill="url(#funeral-meteor-bloom)" />
     </svg>
   );
 }

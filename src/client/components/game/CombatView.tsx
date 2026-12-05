@@ -102,12 +102,13 @@ import { FIELD_ATTR, HAND_SLOT_ATTR, HERO_ANCHOR_ATTR, HERO_UID_ATTR, VILLAIN_AN
 import { SpiritBombImpact } from './combat/SpiritBombImpact';
 import { SelfChannelSeal } from './combat/SelfChannelSeal';
 import { FuneralStarImpact } from './combat/FuneralStarImpact';
+import { FuneralCrater } from './combat/FuneralCrater';
 import { DragonfireLayer, dragonfireFlames } from './combat/DragonfireLayer';
 import { DRAGONFIRE_CARD, dragonfireContact, dragonfireLanes } from '../../lib/dragonfire';
 import { WaitRelease, type WaitFlight } from './combat/WaitRelease';
 import { BlackNoteCast } from './combat/BlackNoteCast';
 import { offscreenPoint } from '../../lib/hexVolley';
-import { DEMON_ARROW_FALL_MS, demonArrowTarget, isBlackNoteCard, LASTING_IMPACT_MS, waitMotion, waitReleaseHoldMs } from '../../lib/waitMotion';
+import { DEMON_ARROW_FALL_MS, demonArrowTarget, FUNERAL_LANDING, isBlackNoteCard, LASTING_IMPACT_MS, waitMotion, waitReleaseHoldMs } from '../../lib/waitMotion';
 import { isBurnMeteorShower, meteorDelayOf, meteorImpactBeats } from '../../lib/meteorShower';
 import { DraggedCard } from './combat/DraggedCard';
 import { EnergyTray } from './combat/EnergyTray';
@@ -456,6 +457,11 @@ export const CombatView = ({
   const [crimsonStrike, setCrimsonStrike] = useState<{ id: string; circles: number; isMaxed: boolean; flight: number; reduced: boolean }>();
   const clearCrimsonStrike = useCallback(() => setCrimsonStrike(undefined), []);
   const [funeralStar, setFuneralStar] = useState<{ id: string; point: Point; size: number; flight: number; reduced: boolean }>();
+  const clearFuneralStar = useCallback(() => setFuneralStar(undefined), []);
+  /** Funeral Star craters stay on the ground for the rest of the fight. */
+  const [funeralCraters, setFuneralCraters] = useState<{ id: string; size: number }[]>([]);
+  const addFuneralCrater = useCallback(() => setFuneralCraters(craters =>
+    funeralStar ? [...craters, { id: funeralStar.id, size: funeralStar.size }] : craters), [funeralStar]);
   const [dragonfire, setDragonfire] = useState<{ cast: WaitFlight; flames: ReturnType<typeof dragonfireFlames> }>();
   const [waitMeteor, setWaitMeteor] = useState<{ cast: WaitFlight; heroes: CombatState['heroes'] }>();
   const waitMeteorTimers = useRef<number[]>([]);
@@ -841,8 +847,9 @@ export const CombatView = ({
       if (board?.width) {
         const { flight, reduced } = waitMotion('funeralStar');
         setFuneralStar({
-          id: cast.spell.id, flight, reduced, size: Math.max(180, Math.min(480, board.width * .68)),
-          point: { x: board.left + board.width * .5, y: board.top + board.height * .55 },
+          // Never the bare spell id: the release card is keyed by it, and twin keys duplicated the meteor.
+          id: 'funeral:' + cast.spell.id + ':' + performance.now(), flight, reduced, size: Math.max(180, Math.min(480, board.width * .68)),
+          point: { x: board.left + board.width * FUNERAL_LANDING.x, y: board.top + board.height * FUNERAL_LANDING.y },
         });
       }
       return;
@@ -1367,7 +1374,8 @@ export const CombatView = ({
       <BlackHourVignette pending={realCombat.pendingWaitPlays} turn={realCombat.turn} />
       <CrimsonExplosionSky pending={realCombat.pendingWaitPlays} turn={realCombat.turn} viewRef={viewRef} isHidden={!!crimsonStrike} />
       {crimsonStrike && <CrimsonExplosionStrike key={crimsonStrike.id} {...crimsonStrike} viewRef={viewRef} onDone={clearCrimsonStrike} />}
-      {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} />}
+      {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} onLand={addFuneralCrater} onDone={clearFuneralStar} />}
+      {funeralCraters.map(crater => <FuneralCrater key={crater.id} size={crater.size} viewRef={viewRef} />)}
       {dragonfire && dragonfire.cast === waitFlight && <DragonfireLayer flames={dragonfire.flames} />}
       <BlackNoteCast pending={realCombat.pendingWaitPlays} viewRef={viewRef}/>
       {waitFlight && <WaitRelease key={waitFlight.spell.id} cast={waitFlight} combat={combat} viewRef={viewRef} onLaunch={fireWaitShots} />}

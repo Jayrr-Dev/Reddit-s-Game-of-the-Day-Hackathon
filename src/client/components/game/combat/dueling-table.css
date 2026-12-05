@@ -112,8 +112,9 @@
 /* Below the wide layout the right column grows to fit gold, tools and score,
    so nothing overlaps or clips on phones. */
 @container duel (max-width: 759px) {
+  /* Both sides share one width (at least the tools' width), so the label stays centred. */
   .table-field-frame > .table-header {
-    grid-template-columns: minmax(0, 1fr) minmax(0, auto) max-content;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   }
   .table-field-frame .table-tools {
     width: auto;
