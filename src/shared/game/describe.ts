@@ -253,12 +253,20 @@ export function describeMightRule(line: string): StatusInfo | undefined {
   return { label: 'Might', description: mightDescription(amount) };
 }
 
-/** Damage afflictions open their tooltip with how they land. */
-const ON_HIT_LINE = 'Apply on hit';
+/** Piercing copy for a chain length; the glossary passes the placeholder N. */
+function piercingDescription(count: string): string {
+  return 'Hits up to **' + count + '** ' + (count === '1' ? 'enemy' : 'enemies') + ' behind the target\nIgnores **Armor**, **Protection** and **Guard**\nApplies on-hit afflictions to every enemy hit';
+}
+
+/** Use the Piercing count printed on the card ("Piercing 2") rather than N. */
+export function describePiercingRule(line: string): StatusInfo | undefined {
+  const count = /\bPiercing (\d+)\b/.exec(line)?.[1];
+  if (count === undefined) return;
+  return { label: 'Piercing', description: piercingDescription(count) };
+}
 
 /** Burn as a card applies it: the opening hit, the stacks, then the tick. */
 const burnCardDescription = (stacks: string): string => [
-  ON_HIT_LINE,
   'Deal **' + stacks + '** initial Burn damage',
   'Add **' + stacks + '** Burn ' + (stacks === '1' ? 'stack' : 'stacks'),
   'Deal damage equal to the Burn stacks at the start of the turn',
@@ -296,7 +304,6 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   hex: {
     label: 'Hex',
     description: [
-      ON_HIT_LINE,
       'Deals damage equal to its stacks.',
       'Bursts on repeat **Hex**, **Vex**, **Enfeeble**, **Disrupt**, or forced movement.',
     ].join('\n'),
@@ -308,7 +315,6 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   frost: {
     label: 'Frost',
     description: [
-      ON_HIT_LINE,
       'Take **1%** more damage per **Frost** stack.',
       'Loses **1** stack after your actions or the affected enemy’s actions.',
       '**Knockback** shatters all stacks. Deals **1** damage per Frost stack per point of **Knockback**.',
@@ -316,15 +322,16 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   bleed: {
     label: 'Bleed',
-    description: ON_HIT_LINE + '\nEach **Physical Attack** that lands deals half the **Bleed** stacks as bonus damage (round up)\nThen **Bleed** loses **1** stack',
+    description: 'Each **Physical Attack** that lands deals half the **Bleed** stacks as bonus damage (round up)\nThen **Bleed** loses **1** stack',
   },
   shock: {
     label: 'Shock',
-    description: ON_HIT_LINE + `\nDeals **${SHOCK_BURST_FACTOR}×** damage of its stacks\nBursts on the **3rd** hit or **Shock** applied\nOn burst, removes half its stacks\nOn burst, sets off all other **Shocks**`,
+    description: `Deals **${SHOCK_BURST_FACTOR}×** damage of its stacks\nBursts on the **3rd** hit or **Shock** applied\nOn burst, removes half its stacks\nOn burst, sets off all other **Shocks**`,
   },
   poison: {
     label: 'Poison',
-    description: ON_HIT_LINE + '\nDeals its value before each enemy action or at the start of your turn. Then loses 1 stack.',
+    description:
+      'Deals its value before each enemy action or at the start of your turn. Then loses 1 stack.',
   },
   weaken: {
     label: 'Weaken',
@@ -726,8 +733,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   piercing: {
     label: 'Piercing',
-    description:
-      'Chains to up to **N** enemies behind the target in the same column\nIgnores **Armor**, **Protection** and **Guard**\nOn-hit afflictions follow every target hit. A targeted affliction without damage also travels down the line.',
+    description: piercingDescription('N'),
   },
   remove: {
     label: 'Remove',

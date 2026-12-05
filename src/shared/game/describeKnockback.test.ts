@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeBurnRule, describeMightRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
+import { describeBurnRule, describeMightRule, describePiercingRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
 
 void test('Knockback tooltips print the card distance and only the two core rules', () => {
   assert.equal(describeKnockbackRule('Knockback 2')?.description,
@@ -28,7 +28,7 @@ void test('Guard tooltips print the card amount', () => {
 
 void test('Burn tooltips print the card amount in three plain lines', () => {
   assert.equal(describeBurnRule('Burn 3')?.description,
-    'Apply on hit\nDeal **3** initial Burn damage\nAdd **3** Burn stacks\nDeal damage equal to the Burn stacks at the start of the turn\nOn trigger, halve the stacks');
+    'Deal **3** initial Burn damage\nAdd **3** Burn stacks\nDeal damage equal to the Burn stacks at the start of the turn\nOn trigger, halve the stacks');
 });
 
 void test('Pin tooltips print the card turns', () => {
@@ -37,4 +37,9 @@ void test('Pin tooltips print the card turns', () => {
 
 void test('Might tooltips print the card amount', () => {
   assert.equal(describeMightRule('Might 2')?.description, 'Deal **2** extra Melee damage (Blunt, Sharp)');
+});
+
+void test('Piercing tooltips print the card count and say afflictions apply on hit', () => {
+  assert.equal(describePiercingRule('Piercing 2')?.description,
+    'Hits up to **2** enemies behind the target\nIgnores **Armor**, **Protection** and **Guard**\nApplies on-hit afflictions to every enemy hit');
 });
