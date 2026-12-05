@@ -119,9 +119,13 @@ function DraftPandoraCheckpoint({ day, draft, onChoice }: {
       <h1>{PANDORA_BOX_NAME}</h1>
       <p className="mt-2 text-sm text-ink-muted">Draft checkpoint · {DRAFT_PANDORA_STAGE} / {endlessDraftSize(draft)} cards</p>
     </header>
-    <div className="w-20" aria-hidden="true"><MysteryChest /></div>
-    <p className="text-sm text-ink-muted">A blessing or a curse, active from Wave 1.</p>
+    <div className="w-40" aria-hidden="true"><MysteryChest /></div>
+    {/* Subtext sits in the shared fantasy panel, as wide as the buttons below. */}
     <div className="grid w-full max-w-56 gap-2">
+      <p className="fantasy-float relative mb-1 px-3 py-2.5 text-center text-sm">
+        <FantasyOrnament />
+        A blessing or a curse, active from Wave 1.
+      </p>
       <Button variant="menuPrimary" onClick={() => onChoice('reveal')}>Open Box</Button>
       <Button variant="menu" onClick={() => onChoice('defer')}>Save for a wave break</Button>
     </div>
