@@ -27,9 +27,13 @@
   height: auto;
   clip-path: inset(37.5% 0 0);
 }
-/* FIERY SHIMMER: bright heat bands sweep across "Lord of Sin". The span
-   covers the subtitle image and uses that same image as its mask, so only
-   the letters light up; screen blending brightens them like flaring fire. */
+/* FIERY SHIMMER: bright heat bands scroll across "Lord of Sin" without
+   stopping. The span covers the subtitle image and uses that same image as
+   its mask, so only the letters light up; screen blending brightens them.
+   Each band is one tile of a repeating background (tile = 2x the text
+   width), and the scroll moves exactly one tile per loop, so the loop is
+   seamless. The two bands use different speeds so the glow never repeats
+   in lockstep. */
 .intro-wordmark-shimmer {
   position: absolute;
   inset: 0;
@@ -37,20 +41,18 @@
   -webkit-mask: var(--wordmark) center / 100% 100% no-repeat;
   mask: var(--wordmark) center / 100% 100% no-repeat;
   background:
-    linear-gradient(105deg, transparent 40%, #ff9a3c40 46%, #ffd77a8c 50%, #ff9a3c40 54%, transparent 60%),
-    linear-gradient(105deg, transparent 44%, #ff6a2050 50%, transparent 56%);
-  background-size: 320% 100%, 260% 100%;
-  background-repeat: no-repeat;
+    linear-gradient(105deg, transparent 38%, #ff9a3c40 45%, #ffd77a8c 50%, #ff9a3c40 55%, transparent 62%),
+    linear-gradient(105deg, transparent 42%, #ff6a2050 50%, transparent 58%);
+  background-size: 200% 100%, 200% 100%;
+  background-repeat: repeat-x;
   mix-blend-mode: screen;
   pointer-events: none;
-  animation: intro-wordmark-shimmer 9s ease-in-out infinite;
+  animation:
+    intro-wordmark-shimmer 8s linear infinite;
 }
 @keyframes intro-wordmark-shimmer {
-  /* A slow ~8 s sweep with only a short rest, so it comes round often. */
-  0% { background-position: 120% 0, 140% 0; opacity: .7; }
-  45% { opacity: 1; }
-  90% { background-position: -20% 0, -40% 0; opacity: .85; }
-  100% { background-position: -20% 0, -40% 0; opacity: .7; }
+  from { background-position: 0 0, 60% 0; }
+  to { background-position: -200% 0, -140% 0; }
 }
 .intro-wordmark-embers {
   position: absolute; inset: 49% 8% auto; height: 1.25rem;
