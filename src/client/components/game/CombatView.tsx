@@ -927,7 +927,7 @@ export const CombatView = ({
         const plan = shotPlanOf(realCombat, action);
         const destinations = plan && fireShots(plan);
         if (plan && destinations) {
-          const flightMs = flightTimeOf(plan.kind);
+          const flightMs = plan.landsAfterMs ?? flightTimeOf(plan.kind);
           const firstImpactAt = performance.now() + flightMs;
           if (destinations.size) setLastCard(current => current && { ...current, meteorPoints: destinations });
           if (cardId) playCardSound(cardId);

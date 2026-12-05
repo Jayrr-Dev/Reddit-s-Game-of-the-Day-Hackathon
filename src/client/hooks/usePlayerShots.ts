@@ -60,6 +60,8 @@ export type ShotPlan = {
   targetUids: number[];
   hits: number;
   firePower?: ReadonlyMap<number, number> | undefined;
+  /** When the hits land, if later than one flight (a swarm, ms). */
+  landsAfterMs?: number | undefined;
   /** Which curse each wave of banshees carries (wave = hit index). */
   curses?: readonly BansheeCurse[] | undefined;
   /** How much each wave's curse sends (sizes its banshee and trail). */
@@ -132,10 +134,29 @@ const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Ca
   // A Hex card that shoves (Force Push, Divergence) sends a purple pressure wave instead.
   if (hex && effects.some((effect) => effect.kind === 'push'))
     return { kind: 'hexWave', handIndex: action.handIndex, targetUids, hits: 1 };
+  if (cardId === 'doom') return doomSwarmPlan(action.handIndex, targetUids, hexStacks);
   const kinds = curses.map((effect) => effect.kind as BansheeCurse);
   // How much each curse sends sizes its banshee (Doom's Hex 33 is huge).
   const curseAmounts = curses.map((effect) => ('amount' in effect ? effect.amount : 1));
   return { kind: 'hex', handIndex: action.handIndex, targetUids, hits: kinds.length, curses: kinds, curseAmounts, hexStacks };
+};
+
+/**
+ * DOOM SWARM: Doom looses DOOM_SWARM_SIZE banshees from the card, a
+ * quick stream of small and middling spirits ending in one huge one
+ * carrying all 33 Hex; the hit lands as the last arrives.
+ */
+const DOOM_SWARM_SIZE = 20;
+/** Gap between Doom's banshees leaving the card (ms). */
+const DOOM_SWARM_GAP_MS = 45;
+const doomSwarmPlan = (handIndex: number, targetUids: number[], hexStacks?: ReadonlyMap<number, number>): ShotPlan => {
+  const curseAmounts = Array.from({ length: DOOM_SWARM_SIZE }, (_, i) =>
+    i === DOOM_SWARM_SIZE - 1 ? 33 : 2 + Math.round(seeded(i, 33) * 10));
+  return {
+    kind: 'hex', handIndex, targetUids, hits: DOOM_SWARM_SIZE, waveStaggerMs: DOOM_SWARM_GAP_MS,
+    curses: curseAmounts.map(() => 'hex'), curseAmounts, hexStacks,
+    landsAfterMs: (DOOM_SWARM_SIZE - 1) * DOOM_SWARM_GAP_MS + HEX_SHOT_FLIGHT_MS,
+  };
 };
 
 export const shotPlanOf = (
