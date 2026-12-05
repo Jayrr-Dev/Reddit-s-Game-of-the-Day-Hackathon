@@ -407,7 +407,7 @@ void test('Arcane Focus boosts elemental damage and stacks but never Magic accur
   assert.ok(preview.includes('Damage 5'));
   assert.ok(preview.includes('Burn 3'));
   assert.ok(describeCard('staticCharge', player).includes('Shock 6'));
-  assert.ok(describeCard('whiteout', player).includes('Frost 6 to every unit'));
+  assert.ok(describeCard('whiteout', player).includes('Frost 13 to every unit'));
   assert.ok(describeCard('manaDart', player).includes('Damage 6'));
   const fire = { ...combat, player, heroes: [hero], hand: ['emberArrow'] as typeof combat.hand };
   const hit = playCard(fire, 0, aimed.uid);

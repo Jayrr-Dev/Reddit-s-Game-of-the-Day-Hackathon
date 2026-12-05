@@ -336,7 +336,7 @@ export type ElementOnHit = { status: StatusId; amount: number };
 
 /**
  * What each element adds to every hit its card lands (null: the
- * element is only a look). Ice chills: 1 Frost per hit.
+ * element is only a look). Ice chills: 1 Frost per hit on enemy moves.
  */
 export const ELEMENT_ON_HIT: Record<MagicElement, ElementOnHit | null> = {
   fire: null,
@@ -346,9 +346,14 @@ export const ELEMENT_ON_HIT: Record<MagicElement, ElementOnHit | null> = {
 };
 
 /** Card-specific strength for the existing elemental hit, shared by combat and card text. */
+/** Player Ice cards lay double Frost per hit (Sam, 2026-12-05); enemy moves keep ELEMENT_ON_HIT. */
+export const CARD_ICE_FROST_PER_HIT = 2;
+
 export const cardElementOnHit = (card: { element?: MagicElement; elementOnHitAmount?: number }): ElementOnHit | null => {
   const hit = card.element ? ELEMENT_ON_HIT[card.element] : null;
-  return hit && card.elementOnHitAmount !== undefined ? { ...hit, amount: card.elementOnHitAmount } : hit;
+  if (!hit) return null;
+  if (card.elementOnHitAmount !== undefined) return { ...hit, amount: card.elementOnHitAmount };
+  return hit.status === 'frost' ? { ...hit, amount: CARD_ICE_FROST_PER_HIT } : hit;
 };
 
 // --- THE KINGDOM ---

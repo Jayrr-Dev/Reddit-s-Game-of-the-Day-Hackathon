@@ -3027,8 +3027,8 @@ void test('every hit of an Ice card applies Frost (Frost Bolt hits twice)', () =
   const uid = state.heroes[0]?.uid ?? -1;
   const after = playCard(state, 0, uid);
   const hero = after.heroes.find((unit) => unit.uid === uid);
-  assert.equal(hero?.statuses.frost, 4, 'two Frost per hit');
-  assert.deepEqual(describeCard('frostBolt'), ['Damage 2', 'Frost 2', 'Hit 2']);
+  assert.equal(hero?.statuses.frost, 8, 'four Frost per hit');
+  assert.deepEqual(describeCard('frostBolt'), ['Damage 2', 'Frost 4', 'Hit 2']);
   // Fire's Burn is printed on the card (Hexfire: Burn 4), not added per hit.
   const fire = withHand(fightWith([]), ['hexfire']);
   const burnt = playCard(fire, 0, uid).heroes.find((unit) => unit.uid === uid);
@@ -3040,7 +3040,7 @@ void test('every hit of an Ice card applies Frost (Frost Bolt hits twice)', () =
 
 void test('elemental arrows and Ice Flurry land their printed effects', () => {
   for (const [card, status, stacks] of [
-    ['emberArrow', 'burn', 2], ['frostBolt', 'frost', 4],
+    ['emberArrow', 'burn', 2], ['frostBolt', 'frost', 8],
     ['stormArrow', 'shock', 2],
   ] as const) {
     const fight = withHand(fightWith([]), [card]);
@@ -3051,7 +3051,7 @@ void test('elemental arrows and Ice Flurry land their printed effects', () => {
   }
   const frost = squireAndArcher(['iceFlurry']);
   const chilled = playCard(frost, 0, 0);
-  assert.deepEqual(chilled.heroes.map(unit => unit.statuses.frost), [4, 4]);
+  assert.deepEqual(chilled.heroes.map(unit => unit.statuses.frost), [8, 8]);
   const fight = withHand(fightWith([]), ['siphonArrow']);
   const wounded = { ...fight, player: { ...fight.player, hp: 30 } };
   const after = playCard(wounded, 0, fight.heroes[0]!.uid);
@@ -3063,15 +3063,15 @@ void test('Whiteout applies Frost on cast and the next two turns, even behind Gu
   const battle = squireAndArcher(['whiteout']);
   const heroes = battle.heroes.map(unit => ({ ...unit, guard: 20 }));
   const cast = playCard({ ...battle, heroes }, 0, 0);
-  assert.deepEqual(describeCard('whiteout'), ['Frost 5 to every unit', 'Lasting 3']);
-  assert.deepEqual(cast.heroes.map(unit => unit.statuses.frost), [5, 5]);
+  assert.deepEqual(describeCard('whiteout'), ['Frost 10 to every unit', 'Lasting 3']);
+  assert.deepEqual(cast.heroes.map(unit => unit.statuses.frost), [10, 10]);
   assert.deepEqual(cast.heroes.map(unit => unit.guard), [20, 20]);
-  assert.equal(cast.player.statuses.frost, 5);
+  assert.equal(cast.player.statuses.frost, 10);
   assert.ok(!cast.discardPile.includes('whiteout'));
   assert.ok(!cast.removedPile.includes('whiteout'));
   assert.equal(cast.lastingPlays?.[0]?.cardId, 'whiteout');
   let next = cast;
-  for (const expected of [10, 15, 15]) {
+  for (const expected of [20, 30, 30]) {
     next = startPlayerTurn(next);
     assert.deepEqual(next.heroes.map(unit => unit.statuses.frost), [expected, expected]);
     assert.equal(next.player.statuses.frost, expected);
@@ -3081,12 +3081,12 @@ void test('Whiteout applies Frost on cast and the next two turns, even behind Gu
 });
 
 void test('Glacial Repulsion pushes and restores Frost after Shatter', () => {
-  assert.deepEqual(describeCard('rimeHook'), ['Knockback 2', 'Frost 8']);
+  assert.deepEqual(describeCard('rimeHook'), ['Knockback 2', 'Frost 16']);
   const fight = squireAndArcher(['rimeHook']);
   const target = fight.heroes.at(-1)!;
   const after = playCard(fight, 0, target.uid);
-  assert.equal(after.heroes.find(unit => unit.uid === target.uid)?.statuses.frost, 8);
-  assert.ok(describeCard('iceFlurry').includes('Frost 2'));
+  assert.equal(after.heroes.find(unit => unit.uid === target.uid)?.statuses.frost, 16);
+  assert.ok(describeCard('iceFlurry').includes('Frost 4'));
 });
 
 // --- AUTO END TURN ---
@@ -3806,8 +3806,8 @@ void test('Scorn increases direct and elemental afflictions per application and 
   const fight = traitFight('frostBolt', { scorn: 64 });
   const target = fight.heroes[0]!;
   const ice = playCard(fight, 0, target.uid);
-  assert.equal(ice.heroes[0]!.statuses.frost, 24);
-  assert.ok(describeCard('frostBolt', fight.player).includes('Frost 12'));
+  assert.equal(ice.heroes[0]!.statuses.frost, 28);
+  assert.ok(describeCard('frostBolt', fight.player).includes('Frost 14'));
   const cursed = playCard(withHand(fight, ['sapStrength']), 0, target.uid);
   assert.equal(cursed.heroes[0]!.statuses.enfeeble, 4);
   assert.equal(cursed.heroes[0]!.statuses.hex, 11);

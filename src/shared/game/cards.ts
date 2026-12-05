@@ -454,7 +454,7 @@ export const CARDS = {
     { kind: 'enfeeble', target: 'one', times: 3 },
   ]),
   venomDart: card('Poison Dart', 'range', 1, 'common', [hit(3), poison(4)], { projectile: 'other' }),
-  frostBolt: card('Rime Salvo', 'magic', 1, 'common', [hit(2, 2)], { ...ICE, elementOnHitAmount: 2 }),
+  frostBolt: card('Rime Salvo', 'magic', 1, 'common', [hit(2, 2)], { ...ICE, elementOnHitAmount: 4 }),
   // HEALING SPELLS
   mend: card('Mend', 'magic', 1, 'common', [{ kind: 'heal', amount: 10, percentMaxHp: true }], HEALING),
   curaga: card('Curaga', 'magic', 1, 'legendary', [{ kind: 'heal', amount: 15, percentMaxHp: true }],
@@ -712,8 +712,8 @@ export const CARDS = {
   ),
   emberArrow: card('Ember Arrow', 'range', 0, 'common', [hit(4), burn(2)], FIRE),
   rimeArrow: card('Hit and Run', 'range', 1, 'common', [hit(6), { kind: 'rush', amount: 1 }], { repeatAfterPlay: { name: 'Repeat', count: 1 } }),
-  rimeSlash: card('Frost Cleaver', 'melee', 2, 'common', [hit(2, 2), knockback(1), { kind: 'frost', amount: 4, target: 'one' }], SHARP),
-  iceFlurry: card('Sleet Barrage', 'magic', 3, 'uncommon', [hitAll(2, 2)], { ...ICE, elementOnHitAmount: 2 }),
+  rimeSlash: card('Frost Cleaver', 'melee', 2, 'common', [hit(2, 2), knockback(1), { kind: 'frost', amount: 8, target: 'one' }], SHARP),
+  iceFlurry: card('Sleet Barrage', 'magic', 3, 'uncommon', [hitAll(2, 2)], { ...ICE, elementOnHitAmount: 4 }),
   stormArrow: card('Storm Arrow', 'range', 0, 'common', [hit(4), shock(2)], LIGHTNING),
   siphonArrow: card('Siphon Arrow', 'range', 0, 'uncommon', [hit(4), heal(3)], HEALING),
   // Campaign answers have a first region; older issued reward logs keep their original pools.
@@ -836,7 +836,7 @@ export const CARDS = {
   // The old single-target Arcane Cascade (117, Channel 2), kept retired for the Channel engine tests.
   arcaneTorrent: card('Arcane Torrent', 'magic', 5, 'epic', [hit(117)], { keywords: ['unique'], waitTurns: 2, retired: true }),
   rimePrism: card('Rime Prism', 'magic', 2, 'legendary', [hit(3, 4)], { ...PIERCES, pierceCount: 2, retired: true }),
-  whiteout: card('Whiteout', 'magic', 2, 'legendary', [{ kind: 'frost', amount: 5, target: 'all', fieldWide: true }], { element: 'ice', lastingTurns: 3 }),
+  whiteout: card('Whiteout', 'magic', 2, 'legendary', [{ kind: 'frost', amount: 10, target: 'all', fieldWide: true }], { element: 'ice', lastingTurns: 3 }),
   redRefrain: card('Assassinate', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 0, hits: 2, target: 'one', fromAfflictions: true, consumeAfflictions: true }], SHARP),
   nightshadeDance: card('Nightshade Dance', 'melee', 3, 'legendary', [{ kind: 'damage', amount: 1, hits: 9, target: 'all', allRandomly: true }, poison(2, 'all')], { ...SHARP, keywords: ['penetrate'] }),
   adderJabs: card('Adder Jabs', 'melee', 0, 'common', [hit(2), poison(1)], { ...SHARP, targets: 2 }),
@@ -844,7 +844,7 @@ export const CARDS = {
   venomFeint: card('Venom Feint', 'melee', 1, 'uncommon', [hitAll(1), poison(1, 'all'), guard(3)], SHARP),
   stormPiercer: card('Storm Piercer', 'range', 3, 'legendary', [hit(10), shock(20)], { ...LIGHTNING, pierceCount: 2, keywords: ['piercing', 'unique'], waitTurns: 1 }),
   improvisedShot: card('Improvised Shot', 'range', 1, 'uncommon', [hit(9), draw(1)]),
-  shiverVolley: card('Shiver Volley', 'range', 2, 'legendary', [hit(3, 5), { kind: 'frost', amount: 6, target: 'one' }], { retired: true }),
+  shiverVolley: card('Shiver Volley', 'range', 2, 'legendary', [hit(3, 5), { kind: 'frost', amount: 12, target: 'one' }], { retired: true }),
 
   // SIN CARD SET: one Epic and one Legendary per quest line.
   sinGreedEpic: card('Gilded Advance', 'utility', 1, 'epic', [guard(7), energy(1)], { ...SIN_REWARD, ...ONE_USE }),
