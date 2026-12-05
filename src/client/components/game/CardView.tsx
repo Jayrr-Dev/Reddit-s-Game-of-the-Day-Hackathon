@@ -345,6 +345,8 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
     </>,
   } : damage;
   const stackedInfo = describeStackedCardRule(ruleText, stackedTurns);
+  // CONSUME LINE: "Consume: Hex" wears the consumed status's icon and colour, like any Hex line.
+  const consumedStatus = /^Consume: (\w+)$/.exec(ruleText)?.[1];
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
     <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damageInfo} showDamagePenalty={penalties.length > 0 && Number(part) === liveDamage && changeClass(part, printedParts[index]) === 'text-weakened'} waitTurns={card?.waitTurns}
       stackedInfo={stackedInfo}
@@ -356,11 +358,11 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
     <span className="card-rule-line"
       data-protection-duration={/^Lasts \d+ turns?$/.test(ruleText) || undefined}
       data-card-shock={/^(?:Double )?Shock\b/.test(ruleText) || undefined}
-      data-card-hex={isCurseKeyword(ruleText) || undefined}
+      data-card-hex={isCurseKeyword(consumedStatus ?? ruleText) || undefined}
       data-damage-type={isDamageBuff ? undefined : damage?.kind}>
       <span className="card-rule-icon">
         {isJoinedEffect ? <><span className="sr-only">then </span><Glyph name="ruleThen" className="mr-0.5 inline size-[1em] align-[-0.1em] text-on-parchment" /></>
-          : damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={text} onParchment />}
+          : damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={consumedStatus ?? text} onParchment />}
       </span>
       {isCompactRule(ruleText) || ruleText === 'Consume All Burn' || /^\d+ Turns?$/.test(ruleText) || (card && groupRulesOf(card) && ruleText.includes(', '))
         ? <FittedRuleText text={ruleText}>{parts}</FittedRuleText>
