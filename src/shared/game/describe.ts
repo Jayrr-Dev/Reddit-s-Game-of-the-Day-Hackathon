@@ -607,6 +607,8 @@ export const describeCardEffect = (
     case 'vex':
     case 'weaken':
       return describeStatusLine(effect, attacker, target);
+    case 'consumeHex':
+      return target ? 'Consume Hex, Heal ' + target.statuses.hex : 'Consume Hex, Heal per stack';
     case 'turnAccuracy':
       return 'Accuracy +' + effect.amount + '% this turn';
     case 'removePoison':

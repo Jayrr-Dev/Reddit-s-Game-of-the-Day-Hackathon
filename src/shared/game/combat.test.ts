@@ -2595,7 +2595,7 @@ void test('Curse cards use controlled effects instead of direct damage', () => {
     );
   for (const id of curses)
     assert.ok(
-      getCard(id).lastingAfflictionDamagePercent || getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'bleed' || effect.kind === 'reap' || effect.kind === 'disrupt' || effect.kind === 'weaken' || effect.kind === 'vex' || effect.kind === 'enfeeble' ||
+      getCard(id).lastingAfflictionDamagePercent || getCard(id).effects.some(effect => effect.kind === 'hex' || effect.kind === 'poison' || effect.kind === 'bleed' || effect.kind === 'reap' || effect.kind === 'consumeHex' || effect.kind === 'disrupt' || effect.kind === 'weaken' || effect.kind === 'vex' || effect.kind === 'enfeeble' ||
         (effect.kind === 'displacement' && (effect.disrupt ?? 0) > 0)),
       `${id} has no curse effect`
     );
@@ -3174,6 +3174,18 @@ void test('Sour Oath applies Vex 2 before Hex 3, triggering existing Hex on both
   assert.equal(target?.statuses.vex, 2);
   assert.equal(target?.statuses.hex, 9); // Old 4 + printed 3 + 2 from Vex.
   assert.equal(target?.hexDamageTaken, 13); // Vex bursts at 4, then Hex bursts at 9.
+});
+
+void test('Consume Curses removes all Hex on the target and heals the villain for that much', () => {
+  const state = withHand(fightWith([]), ['consumeCurses']);
+  const first = state.heroes[0]!;
+  const seeded = { ...first, statuses: { ...first.statuses, hex: 7 } };
+  const wounded = { ...state.player, hp: state.player.maxHp - 20 };
+  const battle = { ...state, player: wounded, heroes: [seeded, ...state.heroes.slice(1)] };
+  assert.deepEqual(describeCard('consumeCurses'), ['Consume Hex, Heal per stack']);
+  const result = playCard(battle, 0, seeded.uid);
+  assert.equal(result.heroes.find(unit => unit.uid === seeded.uid)?.statuses.hex, 0);
+  assert.equal(result.player.hp, wounded.hp + 7);
 });
 
 void test("Vex wears off by 1 at the end of the unit's turn", () => {

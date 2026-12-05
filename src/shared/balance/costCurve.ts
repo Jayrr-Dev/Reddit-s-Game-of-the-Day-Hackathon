@@ -271,6 +271,8 @@ const priceHostile = (
       return (effect.amount * config.prices.disruptPerStack + hexTriggerBonus(config)) * area * (effect.hits ?? 1);
     case 'shuffle':
       return (config.prices.movePerRow + hexTriggerBonus(config)) * (effect.target === 'all' ? area : 2);
+    case 'consumeHex':
+      return battle.hexOnTarget * config.prices.heal;
     case 'reap':
       return effect.multiplier * (effect.consumeBleed ? battle.bleedOnTarget : battle.hexOnTarget);
     case 'amplify': {

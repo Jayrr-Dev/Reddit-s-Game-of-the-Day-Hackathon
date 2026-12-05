@@ -1863,6 +1863,14 @@ const applyCardEffect = (
       return updateHeroes(state, resolveTargets(state, effect.target, targetUid, 'curse'), unit =>
         haloWardsCurses(unit) ? unit : { ...unit, statuses: { ...unit.statuses, [effect.curse]: Math.max(unit.statuses[effect.curse] ?? 0, penalty) } });
     }
+    case 'consumeHex': {
+      // CONSUME HEX: every Hex stack on the targets is removed and returned to the villain as HP.
+      const targets = new Set(resolveTargets(state, effect.target, targetUid, cardDef.type));
+      const consumed = state.heroes.reduce((sum, unit) => sum + (targets.has(unit.uid) ? unit.statuses.hex : 0), 0);
+      if (!consumed) return state;
+      const heroes = state.heroes.map(unit => targets.has(unit.uid) ? { ...unit, statuses: { ...unit.statuses, hex: 0 } } : unit);
+      return { ...state, heroes, player: heal(state.player, consumed) };
+    }
     case 'vex':
       return updateHeroes(state, standaloneAfflictionTargets(state, effect.target, targetUid, cardDef, play), unit =>
         haloWardsCurses(unit) ? unit : applyVex(unit, afflictionAmount(effect.amount, state.player, 'vex', unit), state.player));

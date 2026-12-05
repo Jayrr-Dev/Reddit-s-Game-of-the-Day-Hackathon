@@ -312,6 +312,8 @@ export type BaseCardEffect =
   | { kind: 'repair'; amount: number }
   | { kind: 'hex'; amount: number; target: CardTarget | 'random'; hits?: number }
   | { kind: 'vex'; amount: number; target: CardTarget }
+  /** Strip every Hex stack from the target and heal the caster for that many HP. */
+  | { kind: 'consumeHex'; target: CardTarget }
   | { kind: 'cursePenalty'; curse: CursePenaltyId; amount: number; target: CardTarget }
   /** The next `amount` movements this turn cost 0 (see Rush). */
   | { kind: 'move'; amount: number }
@@ -432,7 +434,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' | 'accelerate' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' | 'accelerate' | 'consumeHex' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =
