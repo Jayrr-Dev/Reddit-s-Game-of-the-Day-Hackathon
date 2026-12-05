@@ -4,7 +4,7 @@
 // coin, one per Imbue slot the card has (its rarity sets how many, see
 // imbueLimitFor). An empty socket is a small pale dot; a filled one
 // holds its gift's icon (see content/cardBadges.ts), with the gift's
-// number in a tiny gold corner badge. Hover (with no button held) or
+// number in the corner (dark, with a white outline). Hover (with no button held) or
 // long-press a filled socket for its tooltip.
 // Every card face (hand, offers, shop, deck) draws this through
 // CardView, so the sockets look the same everywhere.
@@ -46,7 +46,8 @@ const SIZE_LOOK: Record<
     empty: 'size-[3px]',
     filled: 'size-[10px]',
     icon: 'size-[7px]',
-    count: 'min-w-[7px] h-[7px] text-[5px] -right-[3px] -top-[2px]',
+    count:
+      'text-[7px] -right-[3px] -top-[3px] [-webkit-text-stroke:1.5px_white]',
   },
   offer: {
     column: 'left-1.5 top-[23px] w-[13px] -translate-x-1/2',
@@ -55,7 +56,7 @@ const SIZE_LOOK: Record<
     empty: 'size-[5px]',
     filled: 'size-[13px]',
     icon: 'size-[9px]',
-    count: 'min-w-[9px] h-[9px] text-[6px] -right-1 -top-[3px]',
+    count: 'text-[9px] -right-1 -top-1 [-webkit-text-stroke:2px_white]',
   },
 };
 
@@ -71,7 +72,7 @@ const EmptySocket = ({ size }: { size: BadgeSize }) => (
 /**
  * A filled slot: a dark gem setting with a gold rim, the gift's icon in
  * its tone, a faint teal glow inside, and the gift's number (if any) in
- * a gold corner badge.
+ * the corner: bare dark digits with a white outline, no badge behind.
  */
 const FilledSocket = ({
   badge,
@@ -90,7 +91,7 @@ const FilledSocket = ({
       <Glyph name={badge.glyph} className={look.icon} />
       {badge.count !== undefined && (
         <span
-          className={`absolute ${look.count} grid place-items-center rounded-full bg-energy px-px font-display font-black leading-none text-on-accent ring-1 ring-surface-sunken`}
+          className={`absolute ${look.count} font-display font-black leading-none text-on-accent [paint-order:stroke_fill]`}
         >
           <span className="num-center">{badge.count}</span>
         </span>
