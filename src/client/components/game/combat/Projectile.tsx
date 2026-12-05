@@ -15,7 +15,6 @@ import { CombatFx } from './CombatFx';
 import { FallingFireball } from './FireCrash';
 import { DEMON_ARROW_FALL_MS } from '../../../lib/waitMotion';
 import { FIREBALL_FALL_MS, HEX_SHOT_FLIGHT_MS } from '../../../lib/combatFx';
-import { HexSigil } from './HexSigil';
 import './projectile.css';
 
 // --- TYPES ---
@@ -140,10 +139,30 @@ const CannonShot = ({ pellet }: { pellet: boolean }) => (
   </svg>
 );
 
-/** A Hex card's ghostly sigil: translucent, spinning, with a dark purple haze (projectile.css). */
-const HexGhost = () => (
-  <svg viewBox="0 0 10 10" aria-hidden="true" className="hex-ghost-shot">
-    <HexSigil />
+/**
+ * A Hex card's banshee: a wailing, translucent dark purple spirit, head
+ * leading and wisps trailing, pointing along its path (it shrinks as it
+ * nears the target; see projectile.css).
+ */
+const HexBanshee = () => (
+  <svg viewBox="0 0 60 30" aria-hidden="true"
+    className="hex-banshee-shot h-[45px] w-[90px] -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)]">
+    <defs>
+      <linearGradient id="hex-banshee-fade" x1="0" x2="1">
+        <stop offset="0" stopColor="#5b1a8f" stopOpacity="0" />
+        <stop offset=".6" stopColor="#7b2fc0" stopOpacity=".7" />
+        <stop offset="1" stopColor="#c9a2f0" stopOpacity=".95" />
+      </linearGradient>
+    </defs>
+    {/* BODY: a hooded head (right) streaming into three wisps (left) */}
+    <path fill="url(#hex-banshee-fade)"
+      d="M59 15C59 6 52 2 46 3 40 4 36 8 32 9 22 11 12 6 1 7 10 10 16 12 22 13 14 15 6 18 2 22 12 20 20 18 28 19 22 21 14 26 10 29 20 27 30 22 37 23 42 26 47 27 52 25 57 22 59 19 59 15Z" />
+    {/* FACE: hollow eyes and a wailing mouth */}
+    <g fill="#1a0326" opacity=".85">
+      <ellipse cx="49" cy="11" rx="1.6" ry="2.3" />
+      <ellipse cx="54.5" cy="11.5" rx="1.4" ry="2.1" />
+      <ellipse cx="52" cy="18.5" rx="1.8" ry="3" />
+    </g>
   </svg>
 );
 
@@ -173,6 +192,6 @@ export const Projectile = ({
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'hex' ? <HexGhost /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {flight.kind === 'hex' ? <HexBanshee /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );
