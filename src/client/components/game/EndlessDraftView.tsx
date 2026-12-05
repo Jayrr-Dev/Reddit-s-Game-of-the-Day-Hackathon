@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { playSound } from '../../lib/gameAudio';
+import { playCardStash } from '../../lib/acquisitionAudio';
 import { ENDLESS_CLASS_TYPES, ENDLESS_DRAFT_REFRESHES, endlessDraftOffers, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { createCombatant } from '../../../shared/game/combatant';
 import { PileDialog } from './combat/PileDialog';
@@ -80,6 +81,8 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
   useEpicOfferReveal(count ? offers.flatMap(offer => offer.cards.slice(0, 1)) : []);
   const pick = (index: number | null) => {
     if (index === null || loading || !offers[index]) return;
+    // Adding a card (not choosing the class) plays the shared card-obtained chime.
+    if (count > 0) playCardStash();
     onPick(index);
     setSelected(null);
   };
