@@ -43,7 +43,7 @@
   background-repeat: no-repeat;
   mix-blend-mode: screen;
   pointer-events: none;
-  animation: intro-wordmark-shimmer 3.8s ease-in-out infinite;
+  animation: intro-wordmark-shimmer 7.5s ease-in-out infinite;
 }
 @keyframes intro-wordmark-shimmer {
   0% { background-position: 120% 0, 140% 0; opacity: .7; }
