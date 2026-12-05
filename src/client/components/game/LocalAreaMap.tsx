@@ -268,11 +268,11 @@ function encounterArt(node: AreaMapNode, battle: AreaBattle | undefined) {
 }
 
 /** A map pin shows either the present action or a future point to inspect. */
-function LocalPin({ node, status, selected, diagram, popup, kind, buildingArt, stopArt, fightArt, actionLabel, onClick }: {
-  node: AreaMapNode; status: string; selected: boolean; diagram?: boolean; popup?: boolean; kind?: MapVisitKind; buildingArt?: boolean; stopArt?: ReactNode; fightArt?: string | undefined; actionLabel?: string | undefined; onClick: (button: HTMLButtonElement) => void;
+function LocalPin({ node, status, reachable, selected, diagram, popup, kind, buildingArt, stopArt, fightArt, actionLabel, onClick }: {
+  node: AreaMapNode; status: string; reachable?: boolean; selected: boolean; diagram?: boolean; popup?: boolean; kind?: MapVisitKind; buildingArt?: boolean; stopArt?: ReactNode; fightArt?: string | undefined; actionLabel?: string | undefined; onClick: (button: HTMLButtonElement) => void;
 }) {
   return <button type="button" className="local-area-pin" data-node-id={node.id} data-building-art={buildingArt || Boolean(stopArt) || undefined} style={{ left: node.x + '%', top: node.label === 'Village Patrol' ? `max(${node.y}%, 78px)` : node.y + '%' }}
-    data-village-patrol={node.label === 'Village Patrol' || undefined} data-kind={node.kind} data-visit={kind} data-status={status} data-fork={node.fork !== undefined || undefined} aria-disabled={status === 'Closed' || undefined}
+    data-village-patrol={node.label === 'Village Patrol' || undefined} data-kind={node.kind} data-visit={kind} data-status={status} data-reachable={reachable || undefined} data-fork={node.fork !== undefined || undefined} aria-disabled={status === 'Closed' || undefined}
     aria-label={actionLabel ?? node.label + ', ' + (kind && MAP_VISIT_LABELS[kind] !== node.label ? MAP_VISIT_LABELS[kind] + ', ' : '') + status + (node.fork !== undefined ? ', choose one path; the other closes' : '')} aria-pressed={selected} aria-haspopup={popup ? 'dialog' : undefined} onClick={event => onClick(event.currentTarget)}>
     {stopArt ?? (buildingArt ? <VillageStopArt node={node} />
       : fightArt ? <span className="local-area-pin-icon" aria-hidden="true"><img className="map-marker-art local-fight-art" src={fightArt} alt="" /></span>
@@ -401,12 +401,14 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const permanentExit = graph ? VILLAGE_ROUTE_EXIT : OUTDOOR_AREA_EXIT;
   const cityBossAction = approachCity && cityScene && door?.kind === 'next' && nextEncounter &&
     visitKind(nextEncounter, battles) === 'boss' ? nextEncounter : undefined;
+  // Outside villages the next fight is entered from its own map stop, not from a separate door beside it.
+  const nextFightAction = cityBossAction ?? (!village && door?.kind === 'next' && nextEncounter ? nextEncounter : undefined);
   const doorPoint = village ? door?.kind === 'exit' ? permanentExit : door?.kind === 'next' && nextEncounter ? nextEncounter : VILLAGE_ROUTE_ENTRY
     : door?.kind === 'exit' ? showPermanentExit ? permanentExit : { x: 50, y: 10 }
     : door?.kind === 'next' && nextEncounter ? { x: nextEncounter.x > 68 ? nextEncounter.x - 13 : nextEncounter.x + 13, y: nextEncounter.y }
       : { x: 50, y: 93 };
   const doorStart = door?.kind === 'next' ? nextEncounter : routePassage ? selected : encounter;
-  const doorTrail = !cityBossAction && !village && doorStart && door && (door.kind === 'next' || (cityScene && door.kind === 'enter')) ? 'M' + nodePoint(doorStart) + ' Q' + nodePoint({ x: doorPoint.x, y: doorStart.y }) + ' ' + nodePoint(doorPoint)
+  const doorTrail = !nextFightAction && !village && doorStart && door && (door.kind === 'next' || (cityScene && door.kind === 'enter')) ? 'M' + nodePoint(doorStart) + ' Q' + nodePoint({ x: doorPoint.x, y: doorStart.y }) + ' ' + nodePoint(doorPoint)
       : undefined;
   const status = (node: AreaMapNode) => {
     if (node.id.startsWith('boss-rest-')) return (clearedThrough ?? interaction?.battle ?? -1) >= node.battle ? 'Passed' : 'Before Boss';
@@ -414,7 +416,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     if (!interaction) return onApproach && node.kind === 'battle' && node.approach !== undefined ? 'Available' : 'Preview';
     if (node.approach !== undefined && node.approach !== interaction.approach) return 'Other route';
     if (node.battle < interaction.battle) return 'Passed';
-    if (node === cityBossAction) return 'Available';
+    if (node === nextFightAction) return 'Available';
     if (node.battle > interaction.battle) return 'Ahead';
     if (node.kind === 'battle' || (node.kind === 'skirmish' && clearedBranchRoom !== undefined && node.room === clearedBranchRoom)) return 'Defeated';
     if (node.room === REGIONAL_INN_ROOM && interaction.visited.includes(CAMPFIRE_ROOM)) return 'Closed';
@@ -445,6 +447,13 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const activeTrail = graph
     ? routeSoFar(graph.edges.map(edge => ({...edge, target: edge.to})), VILLAGE_ROUTE_ENTRY, trailStops)
     : outdoorLayout ? routeSoFar(outdoorLayout.edges, {x:50,y:93}, trailStops) : undefined;
+  // --- REACHABLE STOPS ---
+  // Where the player can go next: any stop the visit rules open, plus the next encounter when its door is open.
+  const isReachable = (node: AreaMapNode) => Boolean(interaction) && (status(node) === 'Available' ||
+    (door?.kind === 'next' && node === nextEncounter && !lockedPatrol));
+  // Trace each reachable stop's lane from where the player stands, so the roads glow too.
+  const reachableTrail = interaction && currentNode && outdoorLayout ? new Set(nodes.filter(isReachable)
+    .flatMap(stop => [...routeSoFar(outdoorLayout.edges, currentNode, [stop])])) : undefined;
   // The destination and its guard share one visit. Winning opens the destination.
   const isCurioStop = (node: AreaMapNode) => node.kind === 'curio' && node.label === 'Curio';
   const isCurioRoute = (node: AreaMapNode) => isCurioStop(node) || (node.kind === 'skirmish' &&
@@ -455,7 +464,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const showDetail = (node: AreaMapNode, anchor: HTMLButtonElement) => {
     closePanels();
     setSelection(node.id);
-    if (node === cityBossAction) {
+    if (node === nextFightAction) {
       setDoorAnchor(doorAnchor ? undefined : anchor);
       return;
     }
@@ -496,7 +505,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       closePanels(); setHelpAnchor(helpAnchor ? undefined : anchor);
     }}><span aria-hidden="true">i</span></button> : null;
   return <section className="local-area-map prelude-enter" data-terrain={terrain} data-village-forward={!!graph || undefined}
-    data-urban-stops={cityScene || undefined} data-atlas-stops={atlasStops || undefined} data-local-region={region || undefined} data-outdoor-forward={!!outdoorLayout || undefined} data-crossing={crossing || undefined} data-gilded-vault={gildedVault || undefined} aria-label={heading + ' area map'}
+    data-urban-stops={cityScene || undefined} data-atlas-stops={atlasStops || undefined} data-local-region={region || undefined} data-outdoor-forward={!!outdoorLayout || undefined} data-crossing={crossing || undefined} data-gilded-vault={gildedVault || undefined} data-route-focus={interaction ? true : undefined} aria-label={heading + ' area map'}
     onKeyDown={event => { if (onBack && !details && !helpAnchor && !doorAnchor && !exitAnchor && event.key === 'Escape' && !(event.target instanceof Element && event.target.closest('dialog'))) { event.stopPropagation(); onBack(); } }}>
     {mapToolbar ? createPortal(mapInfo, mapToolbar) : <header className="local-area-header">
       {onBack && <button type="button" className="local-area-world-link" aria-label="Back to region" onClick={onBack}>
@@ -543,11 +552,14 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
         <span className="local-area-door-icon"><img className="map-marker-art" src={openDoorArt} alt="" /></span>
         <span>Entrance</span>
       </button>}
+      {reachableTrail?.size ? <svg className="local-area-ink local-area-reachable-trail" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
+        {outdoorLayout?.edges.filter(edge => reachableTrail.has(edge.id)).map(edge => <path key={edge.id} d={edge.path} vectorEffect="non-scaling-stroke" />)}
+      </svg> : null}
       {doorTrail && <svg className="local-area-ink local-area-door-trail" viewBox="0 0 800 420" preserveAspectRatio="none" aria-hidden="true">
         <path d={doorTrail} vectorEffect="non-scaling-stroke" />
         <path d={doorTrail} vectorEffect="non-scaling-stroke" />
       </svg>}
-      {!cityBossAction && (door || onApproach) && <button type="button" className="local-area-door-button" data-passage={door?.kind} data-village-patrol={door?.kind === 'next' && nextEncounter?.label === 'Village Patrol' || undefined} aria-haspopup="dialog"
+      {!nextFightAction && (door || onApproach) && <button type="button" className="local-area-door-button" data-passage={door?.kind} data-reachable={(interaction && door && !lockedPatrol) || undefined} data-village-patrol={door?.kind === 'next' && nextEncounter?.label === 'Village Patrol' || undefined} aria-haspopup="dialog"
         aria-label={'Door: ' + (door?.label ?? (cityScene ? 'Choose a route' : 'Enter area'))} aria-expanded={!!doorAnchor}
         style={{ left: doorPoint.x + '%', top: village && door?.kind === 'exit' ? `max(${doorPoint.y}%, 42px)` : village && door?.kind === 'next' && nextEncounter?.label === 'Village Patrol' ? `max(${doorPoint.y}%, 78px)` : doorPoint.y + '%' }} onClick={event => {
           const anchor = event.currentTarget;
@@ -576,7 +588,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
         </div>
       </ItemInfoPopover>}
       {currentNode && <WraithMapPin x={currentNode.x + (graph && currentNode.kind === 'building' ? currentNode.x > 65 ? -4 : 4 : 0)} y={pinBesideEncounter ? currentNode.y : currentNode.y + (graph ? 5 : 8)} label={currentNode.label} beside={pinBesideEncounter}/>}
-      {nodes.filter(node => !village || door?.kind !== 'next' || node !== nextEncounter).map(node => <LocalPin key={node.id} node={node} status={status(node)} actionLabel={node === cityBossAction ? door?.label : undefined} popup={village || !!onApproach || classified || node.kind !== 'battle'}
+      {nodes.filter(node => !village || door?.kind !== 'next' || node !== nextEncounter).map(node => <LocalPin key={node.id} node={node} status={status(node)} reachable={isReachable(node)} actionLabel={node === cityBossAction ? door?.label : undefined} popup={village || !!onApproach || classified || node.kind !== 'battle'}
         fightArt={encounterArt(node, battles[node.battle])}
         stopArt={cityScene && visitKind(node, battles) === "boss" ? cityBossSprite(battles[node.battle])
           : (curioArt.has(node.id) || atlasStops && (node.kind === "building" || node.kind === "curio" && (curioArtSetting === 'outdoor' || visitKind(node, battles) !== 'curio')) || cityScene && usesServiceArt(node) || village && node.kind === "curio" && (usesServiceArt(node) || visitKind(node, battles) === "rest"))

@@ -372,3 +372,46 @@
 
 /* Scale the encounter sprite only; keep its baseline, label and node position. */
 .local-area-pin-icon > .local-fight-art { transform: scale(1.5); transform-origin: center bottom; }
+
+/* --- REACHABLE STOPS ---
+   Once the player is inside an area, stops they can move to next glow blue
+   and everything else (passed, closed, ahead, locked exits) fades back. */
+.local-area-map {
+  --area-reach-core: #e3f4ff;
+  --area-reach-glow: #3fa3ff;
+  --area-reach-road: #74c2ff;
+}
+.local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button, .village-route-terminal):not([data-reachable]) {
+  opacity: .42; filter: saturate(.5);
+}
+.local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button):not([data-reachable]):is(:hover, :focus-visible, [aria-pressed='true'], [aria-expanded='true']) {
+  opacity: .82;
+}
+.local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button)[data-reachable] :is(.area-stop-landmark, .local-area-pin-icon, .local-area-door-icon, .village-stop-art, .atlas-landmark) {
+  animation: area-reach-pulse 1.6s ease-in-out infinite alternate;
+}
+.local-area-map[data-route-focus]:not([data-atlas-stops]) .local-area-pin[data-reachable] .local-area-pin-icon {
+  box-shadow: 0 0 0 3px #3fa3ffb0;
+}
+.local-area-map[data-route-focus] .local-area-pin[data-reachable] > span:last-of-type,
+.local-area-map[data-route-focus][data-atlas-stops] .local-area-door-button[data-reachable] > span:last-child {
+  color: #d9f0ff;
+}
+@keyframes area-reach-pulse {
+  from { filter: drop-shadow(0 0 2px var(--area-reach-core)) drop-shadow(0 0 4px var(--area-reach-glow)); }
+  to { filter: drop-shadow(0 0 3px var(--area-reach-core)) drop-shadow(0 0 9px var(--area-reach-glow)); }
+}
+/* Roads to reachable stops: a blue line whose dashes flow toward the destination. */
+.local-area-reachable-trail { pointer-events: none; }
+.local-area-reachable-trail path {
+  fill: none; stroke: var(--area-reach-road); stroke-width: 3.5px; stroke-linecap: round;
+  stroke-dasharray: 7 9; filter: drop-shadow(0 0 3px var(--area-reach-glow));
+  animation: area-reach-flow 1.1s linear infinite;
+}
+@keyframes area-reach-flow { to { stroke-dashoffset: -16; } }
+@media (prefers-reduced-motion: reduce) {
+  .local-area-map[data-route-focus] :is(.local-area-pin, .local-area-door-button)[data-reachable] :is(.area-stop-landmark, .local-area-pin-icon, .local-area-door-icon, .village-stop-art, .atlas-landmark) {
+    animation: none; filter: drop-shadow(0 0 2px var(--area-reach-core)) drop-shadow(0 0 6px var(--area-reach-glow));
+  }
+  .local-area-reachable-trail path { animation: none; }
+}
