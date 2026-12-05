@@ -23,6 +23,9 @@ const BUFF_LABELS = Object.values(GLOSSARY)
   .filter(({ label, group }) => group === 'buff' && label !== 'Guard')
   .map(({ label }) => label);
 
+/** Curse rules printed in Hex's purple, icon and text (Disrupt and Weaken are curses too). */
+export const HEX_PURPLE_RULES: ReadonlySet<string> = new Set(['Hex', 'Disrupt', 'Weaken']);
+
 /** Small icons next to card rules, sized to match the text. */
 export const CardRuleIcon = ({ line, onParchment = false }: { line: string; onParchment?: boolean }) => {
   if (line.startsWith('& ')) return <Glyph name="ruleThen" className={ICON_CLASS + ' ' + (onParchment ? 'text-on-parchment' : 'text-ink')} />;
@@ -58,8 +61,7 @@ export const CardRuleIcon = ({ line, onParchment = false }: { line: string; onPa
   const ink = !onParchment ? toneClass
     : rule === 'Guard' ? 'text-[color:color-mix(in_srgb,var(--color-guard)_70%,var(--color-on-parchment))]'
     : rule === 'Burn' || rule === 'Frost' || rule === 'Shock' ? `${toneClass} card-magic-icon`
-    // Disrupt is a curse, so it wears Hex's purple like Hex itself.
-    : rule === 'Hex' || rule === 'Disrupt' ? 'card-hex-icon'
+    : HEX_PURPLE_RULES.has(rule) ? 'card-hex-icon'
     : rule === 'Cleanse' ? 'text-white card-cleanse-icon'
     : rule === 'Dispel' ? `${toneClass} card-magic-icon`
     : rule === 'Heal' ? 'text-boosted'
