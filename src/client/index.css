@@ -2595,6 +2595,28 @@ textarea,
 @media (prefers-reduced-motion: reduce) {
   .hex-ground-light { animation: hex-application-flash 900ms ease-out both; }
 }
+/* HEX SPIRITS: purple wisps fly in from around the unit and vanish into it. */
+.hex-spirit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--spirit-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #fbeaff, #c27bff 45%, #8b26cc00 100%);
+  box-shadow: 0 0 8px 2px #a64dff;
+  animation: hex-spirit 1100ms cubic-bezier(.45, 0, .7, 1) both var(--spirit-delay);
+}
+@keyframes hex-spirit {
+  0% { opacity: 0; translate: calc(-50% + var(--spirit-x)) calc(-50% + var(--spirit-y)); scale: .6; }
+  20% { opacity: 1; }
+  85% { opacity: .9; scale: 1; }
+  100% { opacity: 0; translate: -50% -50%; scale: .3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hex-spirit { display: none; }
+}
 @keyframes hex-application-flash {
   0%, 22% { opacity: .95; }
   100% { opacity: 0; }
