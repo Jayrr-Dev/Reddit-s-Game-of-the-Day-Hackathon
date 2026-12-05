@@ -160,10 +160,18 @@ export const TURN_INFO: StatusInfo = {
 };
 
 /** The number of separate hits dealt by one attack. */
+const hitDescription = (count: string): string => 'Damage **' + count + (count === '1' ? ' time' : ' times') + '** in one attack';
 export const HIT_INFO: StatusInfo = {
   label: 'Hit',
-  description: 'Repeats the listed attack this many times. For Random, each hit rolls a new effect.',
+  description: hitDescription('N'),
 };
+
+/** Use the hit count printed on the card ("Hit 3") rather than N. */
+export function describeHitRule(line: string): StatusInfo | undefined {
+  const count = /\bHit (\d+)\b/.exec(line)?.[1];
+  if (count === undefined) return;
+  return { ...HIT_INFO, description: hitDescription(count) };
+}
 
 /** Number of targets to pick before playing a card. */
 export const TARGET_INFO: StatusInfo = {
