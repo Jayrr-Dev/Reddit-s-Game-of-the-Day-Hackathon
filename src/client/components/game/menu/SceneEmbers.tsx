@@ -20,7 +20,7 @@ type Ember = {
   x: number;
   /** Diameter in px: mostly sparks, a few large glowing cinders. */
   size: number;
-  /** Seconds for one full rise. */
+  /** Seconds for one full rise: slow, so they seem to float. */
   speed: number;
   /** Negative delay, so the screen opens already full of embers. */
   phase: number;
@@ -41,7 +41,7 @@ const seededRandom = (seed: number) => () => {
 const buildEmbers = (): readonly Ember[] => {
   const random = seededRandom(EMBER_SEED);
   return Array.from({ length: EMBER_COUNT }, () => {
-    const speed = 7 + random() * 9;
+    const speed = 20 + random() * 16;
     return {
       x: random() * 100,
       size: 1.5 + random() ** 4 * 5,
