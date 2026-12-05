@@ -1904,6 +1904,17 @@ const ADVANCE_MOVE: MoveIntent = {
 };
 
 /**
+ * ARRIVAL TURN: a fresh wave spends the heroes' first turn walking onto
+ * the field (CombatState.waveArrival), so its chip says so instead of
+ * promising an attack that will not land this round.
+ */
+export const ARRIVING_MOVE: MoveIntent = {
+  name: 'Arriving',
+  isSignature: false,
+  intents: [{ kind: 'advance', text: '', label: 'Arriving. Takes the field this turn, attacks next turn.' }],
+};
+
+/**
  * What a hero will do this turn: its moves' names ("A, then B" for a
  * boss with two actions), each move with its chips (`moves`), and
  * every chip in order (`intents`), or "Advance" when it has no move it

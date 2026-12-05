@@ -87,6 +87,8 @@ export type HeroOnFieldProps = {
   entering?: boolean;
   formationDelay?: number | undefined;
   formationPending: boolean;
+  /** True on a fresh wave's arrival turn (the intent chip reads Arriving). */
+  isArriving?: boolean;
   entranceAction?: HeroAction | null;
   /**
    * The newest direct hit whose number still floats over this hero, or null.
@@ -567,6 +569,7 @@ export const HeroOnField = memo(function HeroOnField({
   entering = false,
   formationDelay,
   formationPending,
+  isArriving = false,
   entranceAction = null,
   lastHitId,
   burnHitId,
@@ -754,7 +757,7 @@ export const HeroOnField = memo(function HeroOnField({
                       <MagicCircle complexity="large" seed={327} color="#ffe4a0" />
                     </div>
                   )}
-                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} showName={showName} formationDelay={formationDelay} />
+                  <HeroPlate unit={unit} field={field} fieldObjects={fieldObjects} player={player} showName={showName} formationDelay={formationDelay} isArriving={isArriving} />
                 </div>
               </div>
             </div>

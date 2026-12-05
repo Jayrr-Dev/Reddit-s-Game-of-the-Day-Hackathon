@@ -48,6 +48,8 @@ export type BattlefieldViewProps = {
   arrivalDelays: ReadonlyMap<number, number>;
   formationPending: boolean;
   waveArrivalKey?: string | undefined;
+  /** The heroes spend this turn walking in, so they show Arriving, not an attack. */
+  isArriving?: boolean;
   isDragging: boolean;
   heroes: readonly HeroUnit[];
   player: Combatant;
@@ -150,6 +152,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   arrivalDelays,
   formationPending,
   waveArrivalKey,
+  isArriving = false,
   denseFirePlayback,
   isDragging,
   heroes,
@@ -268,7 +271,7 @@ export const BattlefieldView = memo(function BattlefieldView({
           ...ghosts.map(unit => ({ unit, isDying: true, beforeDeath: false })),
         ].map(({ unit, isDying, beforeDeath }) => (
           <RowLayer key={unit.uid} row={unit.row}>
-            <HeroOnField unit={unit} player={player} formationDelay={arrivalDelays.get(unit.uid)} formationPending={formationPending} isDying={isDying} beforeDeath={beforeDeath} fieldObjects={fieldObjects}
+            <HeroOnField unit={unit} player={player} formationDelay={arrivalDelays.get(unit.uid)} formationPending={formationPending} isArriving={isArriving} isDying={isDying} beforeDeath={beforeDeath} fieldObjects={fieldObjects}
               compactBurn={heroes.length + ghosts.length >= DENSE_FIRE_TARGETS}
               isFocused={!isDying && unit.uid === focusUid}
               showName={!isDying && unit.uid === nameUid}

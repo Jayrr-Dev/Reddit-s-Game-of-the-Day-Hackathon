@@ -7,6 +7,7 @@
 import { createPortal } from 'react-dom';
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import {
+  ARRIVING_MOVE,
   describeHeroIntent,
   OUT_OF_RANGE_INFO, CLOSE_QUARTERS_INFO, LEGACY_OUT_OF_RANGE_DESCRIPTION,
   type MoveIntent,
@@ -37,6 +38,8 @@ export type HeroPlateProps = {
   /** Every hero on the field (the plan shown depends on them). */
   field: readonly HeroUnit[];
   fieldObjects?: readonly FieldObject[] | undefined;
+  /** True on a fresh wave's arrival turn: heroes walk in and do not attack. */
+  isArriving?: boolean;
 };
 
 // --- SUBCOMPONENTS ---
@@ -117,6 +120,7 @@ const IntentChips = ({
   fieldObjects,
   player,
   debuffBonus = 0,
+  isArriving = false,
 }: {
   unit: HeroUnit;
   field: readonly HeroUnit[];
@@ -124,9 +128,11 @@ const IntentChips = ({
   player: Combatant;
   /** The villain's Debilitate share, so attack chips show the real hit. */
   debuffBonus?: number;
+  isArriving?: boolean;
 }) => {
+  const moves = isArriving ? [ARRIVING_MOVE] : describeHeroIntent(unit, field, debuffBonus, player, fieldObjects).moves;
   return <div className="hero-action-chips">
-    {describeHeroIntent(unit, field, debuffBonus, player, fieldObjects).moves.map((move, index) => (
+    {moves.map((move, index) => (
       <MoveChip key={`${move.name}-${index}`} move={move} legacy={!!player.legacyRangeRules} />
     ))}
   </div>;
@@ -145,7 +151,7 @@ const StunStars = () => (
 
 // --- COMPONENT ---
 /** Renders one hero's plate, with color-coded names for elites and bosses. */
-export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, player, showName, formationDelay }: HeroPlateProps) {
+export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, player, showName, formationDelay, isArriving = false }: HeroPlateProps) {
   const anchorRef = useRef<HTMLDivElement>(null);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -182,7 +188,7 @@ export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, pl
               >
                 {name}{unit.phase === 2 && <span className="ml-1 text-[#ebd2ff]">II</span>}
               </span>}
-              <IntentChips unit={unit} field={field} fieldObjects={fieldObjects} player={player} debuffBonus={debuffPowerOf(player.skillPicks)} />
+              <IntentChips unit={unit} field={field} fieldObjects={fieldObjects} player={player} debuffBonus={debuffPowerOf(player.skillPicks)} isArriving={isArriving} />
             </div>
             <div className="hero-plate-health">
               <EnemyStatuses

@@ -1128,6 +1128,7 @@ export const CombatView = ({
             arrivalDelays={arrivalDelays}
             formationPending={formationPending}
             waveArrivalKey={reinforcementWave && !formationHasBoss ? formationKey : undefined}
+            isArriving={!!combat.waveArrival}
             bossEntrance={bossEntrance}
             isDragging={drag !== null}
             denseFirePlayback={!!(lastCard?.areaFire && lastCard.compactFire && (isShooting || cardHits.isPlaying))}
