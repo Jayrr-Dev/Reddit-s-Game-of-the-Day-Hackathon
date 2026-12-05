@@ -345,11 +345,12 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
     </>,
   } : damage;
   const stackedInfo = describeStackedCardRule(ruleText, stackedTurns);
-  // CONSUME LINE: "Consume: Hex" wears the consumed status's icon and colour, like any Hex line.
-  const consumedStatus = /^Consume: (\w+)$/.exec(ruleText)?.[1];
+  // CONSUME LINE: "Consume:" stays plain bold; only the consumed curse (Hex) gets its icon and purple.
+  const isConsumeLine = ruleText.startsWith('Consume: ');
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
     <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damageInfo} showDamagePenalty={penalties.length > 0 && Number(part) === liveDamage && changeClass(part, printedParts[index]) === 'text-weakened'} waitTurns={card?.waitTurns}
       stackedInfo={stackedInfo}
+      isInlineCurse={isConsumeLine && isCurseKeyword(part)}
       legacyPerHitBleed={legacyPerHitBleed}
       countedInfo={COUNTED_RULE_DESCRIBERS[part]?.(ruleText)}
       changeClassName={changeClass(part, printedParts[index])} />
@@ -358,11 +359,11 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
     <span className="card-rule-line"
       data-protection-duration={/^Lasts \d+ turns?$/.test(ruleText) || undefined}
       data-card-shock={/^(?:Double )?Shock\b/.test(ruleText) || undefined}
-      data-card-hex={isCurseKeyword(consumedStatus ?? ruleText) || undefined}
+      data-card-hex={isCurseKeyword(ruleText) || undefined}
       data-damage-type={isDamageBuff ? undefined : damage?.kind}>
       <span className="card-rule-icon">
         {isJoinedEffect ? <><span className="sr-only">then </span><Glyph name="ruleThen" className="mr-0.5 inline size-[1em] align-[-0.1em] text-on-parchment" /></>
-          : damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={consumedStatus ?? text} onParchment />}
+          : damage ? <DamageIcon kind={damage.kind} isBuff={isDamageBuff} onParchment /> : <CardRuleIcon line={text} onParchment />}
       </span>
       {isCompactRule(ruleText) || ruleText === 'Consume All Burn' || /^\d+ Turns?$/.test(ruleText) || (card && groupRulesOf(card) && ruleText.includes(', '))
         ? <FittedRuleText text={ruleText}>{parts}</FittedRuleText>
@@ -386,6 +387,7 @@ const MarkedPart = ({
   stackedInfo,
   countedInfo,
   legacyPerHitBleed,
+  isInlineCurse = false,
 }: {
   part: string;
   changeClassName: string;
@@ -396,9 +398,12 @@ const MarkedPart = ({
   stackedInfo?: StatusInfo | undefined;
   countedInfo?: StatusInfo | undefined;
   legacyPerHitBleed?: boolean | undefined;
+  /** A curse named mid-line ("Consume: Hex"): its own icon and purple, apart from the line. */
+  isInlineCurse?: boolean;
 }) => {
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
-  const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
+  const plainBold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
+  const bold = isInlineCurse ? <span className="card-inline-curse"><CardRuleIcon line={part} onParchment />{plainBold}</span> : plainBold;
   const info = part === 'Wait' && waitTurns ? describeCardWait(waitTurns)
     : part === 'Channel' && waitTurns ? describeCardChannel(waitTurns)
     : part === 'Longrange' ? { ...KEYWORD_INFO.longRange, label: 'Longrange' }

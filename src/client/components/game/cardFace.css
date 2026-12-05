@@ -309,6 +309,10 @@
   display: block;
   margin: .06em 0 0;
 }
+/* A curse named inside another rule ("Consume: Hex"): only that word and its icon go purple. */
+.card-inline-curse, .card-inline-curse .card-hex-icon {
+  color: color-mix(in srgb, var(--color-hex) 62%, black);
+}
 /* Curse rules (every keyword isCurseKeyword lists): darkened Hex purple so it stays legible on the parchment. */
 .card-rule-line[data-card-hex] :is(.card-rule-text, .card-hex-icon) {
   color: color-mix(in srgb, var(--color-hex) 62%, black);
