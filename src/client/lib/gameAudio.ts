@@ -473,6 +473,20 @@ export function usesShockCue(card: ReturnType<typeof getCard>) {
 }
 
 /** Use the card's material and element, with individual accents for signature effects. */
+// --- CURSE ECHOES ---
+/** Pitches for each extra target's curse cue: alternating up and down, so a chorus never repeats one note. */
+const CURSE_ECHO_RATES = [1.16, .87, 1.32, .77, 1.48] as const;
+/** Gap between echoes (ms); past REPEAT_CUE_GAP_MS so none is dropped. */
+const CURSE_ECHO_GAP_MS = 110;
+
+/** A curse on several targets: one more curse cue per extra target, each at its own pitch. */
+export function playCurseEchoes(targetCount: number) {
+  for (let i = 1; i < targetCount; i++) {
+    const rate = CURSE_ECHO_RATES[(i - 1) % CURSE_ECHO_RATES.length]!;
+    window.setTimeout(() => playSound('curse', rate, .7), i * CURSE_ECHO_GAP_MS);
+  }
+}
+
 export function playCardSound(id: CardId) {
   const card = getCard(id);
   if (card.effects.some(effect => effect.kind === 'disrupt')) return playSound('curse', 1, .83);

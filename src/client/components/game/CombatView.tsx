@@ -24,7 +24,7 @@ import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { combatantBonuses, didTakeCriticalHit, isCloaked } from '../../../shared/game/combatant';
-import { getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
+import { getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playCurseEchoes, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
@@ -931,6 +931,8 @@ export const CombatView = ({
           const firstImpactAt = performance.now() + flightMs;
           if (destinations.size) setLastCard(current => current && { ...current, meteorPoints: destinations });
           if (cardId) playCardSound(cardId);
+          // A curse on several targets echoes once per extra target, each at a new pitch.
+          if (plan.kind === 'hex' || plan.kind === 'hexWave') playCurseEchoes(plan.targetUids.length);
           setIsShooting(true);
           window.setTimeout(() => {
             setIsShooting(false);
