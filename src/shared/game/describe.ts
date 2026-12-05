@@ -1354,7 +1354,7 @@ export const describeCardRules = (
       return damageLines;
     }
     if (cardId === 'keenEdge' && effect.kind === 'imbue' && effect.gift.kind === 'effect' && effect.gift.effect.kind === 'damage')
-      return ['Keen +' + effect.gift.effect.amount + ' Damage'];
+      return ['Damage +' + effect.gift.effect.amount];
     if (effect.kind === 'imbue' && effect.gift.kind === 'damageTrade') return describeImbueGift(effect.gift, cardDef).split('\n');
     // LIVE TOTAL: Protection Barrier prints Guard per Channel outside a fight, the scaled total inside one.
     if (effect.kind === 'guard' && effect.perActiveChannel)
