@@ -277,6 +277,18 @@ export function describeReinforceRule(line: string): StatusInfo | undefined {
   return { label: 'Reinforce', description: reinforceDescription(amount) };
 }
 
+/** Strained copy for an amount; the glossary passes the placeholder N. */
+function strainedDescription(amount: string): string {
+  return 'Reduce **' + amount + '** **Energy** next turn';
+}
+
+/** Use the Strained amount printed on the card ("Strained 2") rather than N. */
+export function describeStrainedRule(line: string): StatusInfo | undefined {
+  const amount = /\bStrained\b\D*?(\d+)\b/.exec(line)?.[1];
+  if (amount === undefined) return;
+  return { label: 'Strained', description: strainedDescription(amount) };
+}
+
 /** Burn as a card applies it: the opening hit, the stacks, then the tick. */
 const burnCardDescription = (stacks: string): string => [
   'Deal **' + stacks + '** initial Burn damage',
@@ -456,7 +468,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   strained: {
     label: 'Strained',
-    description: 'Reduce **Energy** gained by this amount.',
+    description: strainedDescription('N'),
   },
   fatigue: {
     label: 'Fatigue',

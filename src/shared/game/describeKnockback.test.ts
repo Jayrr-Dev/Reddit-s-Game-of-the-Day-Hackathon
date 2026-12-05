@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describeDispelRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
+import { describeBurnRule, describeMightRule, describePiercingRule, describeReinforceRule, describeDispelRule, describeStrainedRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
 
 void test('Knockback tooltips print the card distance and only the two core rules', () => {
   assert.equal(describeKnockbackRule('Knockback 2')?.description,
@@ -50,4 +50,8 @@ void test('Reinforce tooltips print the card amount', () => {
 
 void test('Dispel tooltips print the card count', () => {
   assert.equal(describeDispelRule('Dispel 1')?.description, 'Remove **1** random buff from the target\nExcludes **Guard** and Boss Passives');
+});
+
+void test('Strained tooltips print the card amount', () => {
+  assert.equal(describeStrainedRule('Strained 2')?.description, 'Reduce **2** **Energy** next turn');
 });
