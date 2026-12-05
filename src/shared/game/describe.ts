@@ -694,7 +694,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   rampage: {
     label: 'Rampage',
-    description: '**Charge** forward 1 after killing all units in a line\nDouble the attack bonus from **Momentum**',
+    description: '**Charge** forward 1 after killing all units in a line\n**Momentum** bonuses are doubled',
   },
   distance: {
     label: 'Backstep',
