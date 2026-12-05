@@ -25,8 +25,8 @@ export type BadgeSize = 'fan' | 'offer';
  * coin's lower-right edge like beads on its rim: `anchor` is the coin's
  * centre (fan coin: 20 px, centre 4 px in and 4 px down; offer coin:
  * 28 px, centre 6 px in and 6 px down), and `orbit` is the distance from
- * there to each socket's centre (coin radius + a small gap + socket
- * radius), so every socket hugs the coin at the same gap.
+ * there to each socket's centre (coin radius + a 3 px gap + socket
+ * radius with its 1 px rim), so every socket hugs the coin at the same gap.
  */
 // Socket, icon and dot sizes are all even, so centring (-50% or a
 // grid's place-items-center) always lands on a whole pixel.
@@ -44,7 +44,7 @@ const SIZE_LOOK: Record<
 > = {
   fan: {
     anchor: 'left-1 top-1',
-    orbit: 15,
+    orbit: 18,
     empty: 'size-[4px]',
     filled: 'size-[8px]',
     icon: 'size-[6px]',
@@ -53,7 +53,7 @@ const SIZE_LOOK: Record<
   },
   offer: {
     anchor: 'left-1.5 top-1.5',
-    orbit: 20,
+    orbit: 23,
     empty: 'size-[4px]',
     filled: 'size-[10px]',
     icon: 'size-[8px]',
