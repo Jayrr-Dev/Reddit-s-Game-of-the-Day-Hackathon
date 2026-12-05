@@ -14,7 +14,7 @@
 import { FullScreenButton } from './FullScreenButton';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getVolume, playDoorFor, subscribeVolume } from '../../lib/gameAudio';
-import { useMapAudio } from '../../lib/mapAudio';
+import { TITLE_AMBIENCE, useMapAudio } from '../../lib/mapAudio';
 import { GAME_TITLE, LEADERBOARD_SIZE } from '../../../shared/constants/game';
 import { formatDailyKey, getDailyKey } from '../../../shared/utils/dailyKey';
 import type { InitResponse, LeaderboardEntry } from '../../../shared/types/api';
@@ -217,8 +217,10 @@ export const IntroView = ({
   useMapAudio({
     mapId: inShop ? 'Gateway of Souls' : 'Home', active: sheet !== 'tutorial' && sheet !== 'dev', bossActive: false,
     musicOverride: inShop ? undefined : settings.introMusicUrl,
+    // The title plays its own ambient bed under the music; the shop keeps its hearth.
+    ambienceOverride: inShop ? undefined : TITLE_AMBIENCE,
     musicVolume: !inShop && settings.introMusicMuted ? 0 : musicVolume / 100,
-    sfxVolume: inShop ? sfxVolume / 100 : 0,
+    sfxVolume: sfxVolume / 100,
   });
   const closeSheet = () => {
     if (sheet === 'dev') onDevClosed?.();

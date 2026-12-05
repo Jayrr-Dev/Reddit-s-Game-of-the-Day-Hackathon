@@ -13,6 +13,8 @@ import './sceneEmbers.css';
 const EMBER_COUNT = 44;
 /** Fixed seed, so every visit gets the same, hand-tuned-looking spread. */
 const EMBER_SEED = 0x5e1f;
+/** A light breeze carries every ember this far to the right over its rise (px). */
+const WIND_PX = 90;
 
 // --- TYPES ---
 type Ember = {
@@ -24,7 +26,7 @@ type Ember = {
   speed: number;
   /** Negative delay, so the screen opens already full of embers. */
   phase: number;
-  /** Sideways sway over the rise, in px. */
+  /** Sideways travel over the rise, in px: all with the wind, by varying amounts. */
   drift: number;
   /** How far up it gets before burning out, % of the screen height. */
   rise: number;
@@ -56,7 +58,7 @@ const buildEmbers = (): readonly Ember[] => {
       size: 1.5 + random() ** 4 * 5,
       speed,
       phase: -random() * speed,
-      drift: (random() - 0.5) * 80,
+      drift: WIND_PX * (0.4 + random() * 0.9),
       rise: 45 + random() * 65,
       wobble: 3 + random() * 5,
       wander: [
