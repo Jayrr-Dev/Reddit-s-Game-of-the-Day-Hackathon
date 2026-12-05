@@ -1,0 +1,110 @@
+/* CRIMSON BURST: the ground blast. Sits on the impact point; --burst is the blast width. */
+.crimson-burst {
+  position: absolute;
+  left: 0;
+  top: var(--beam-length);
+  width: 0;
+  height: 0;
+  --burst: calc(var(--beam-width) * 2.2);
+}
+.crimson-burst > * { position: absolute; left: 0; top: 0; pointer-events: none; }
+
+/* SCORCH: a charred patch that appears on impact and stays until the strike ends. */
+.crimson-burst-scorch {
+  width: calc(var(--burst) * 1.05);
+  aspect-ratio: 3.4;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #1a0604ee, #3a0c06aa 55%, #ff4a0022 80%, transparent);
+  animation:
+    crimson-scorch-in 260ms ease-out both var(--strike-ms),
+    crimson-scorch-out var(--fade-ms) ease-in forwards calc(var(--strike-ms) + var(--hold-ms));
+}
+@keyframes crimson-scorch-in { from { opacity: 0; scale: .3; } }
+@keyframes crimson-scorch-out { to { opacity: 0; } }
+
+/* SHOCKWAVE: thin bright rings racing out along the ground (flattened to sit on the field). */
+.crimson-burst-ring {
+  width: var(--burst);
+  aspect-ratio: 3.2;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 3px solid #ffe2a0;
+  box-shadow: 0 0 14px #ff8a2a, inset 0 0 14px #ff8a2a;
+  animation: crimson-ring-out 520ms cubic-bezier(.1, .7, .3, 1) both var(--strike-ms);
+}
+.crimson-burst-ring-late { border-width: 2px; animation-delay: calc(var(--strike-ms) + 130ms); animation-duration: 700ms; }
+@keyframes crimson-ring-out {
+  from { opacity: 1; scale: .08; }
+  to { opacity: 0; scale: 1.9; }
+}
+
+/* SPEED LINES: a quick starburst of rays on the ground plane. */
+.crimson-burst-lines {
+  width: calc(var(--burst) * 1.5);
+  height: calc(var(--burst) * 1.5);
+  translate: -50% -50%;
+  overflow: visible;
+  stroke: #fff3d0;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px #ff8a2a);
+  transform: scaleY(.34);
+  animation: crimson-lines-out 380ms ease-out both var(--strike-ms);
+}
+@keyframes crimson-lines-out {
+  from { opacity: 1; scale: .3; }
+  to { opacity: 0; scale: 1.25; }
+}
+
+/* FIREBALL: a 16-frame flipbook that blooms upward from the ground point. */
+.crimson-burst-fireball {
+  width: var(--burst);
+  aspect-ratio: 1;
+  translate: -50% -74%;
+  background: var(--fireball-strip) 0 0 / 1600% 100% no-repeat;
+  filter: drop-shadow(0 0 18px #ff6a1a);
+  animation:
+    combat-fx-frames 1000ms steps(15, end) both var(--strike-ms),
+    crimson-fireball-rise 1000ms ease-out both var(--strike-ms);
+}
+@keyframes crimson-fireball-rise { from { scale: .7; } to { scale: 1.15; translate: -50% -84%; } }
+
+/* SMOKE: slower billows that rise and drift after the fireball. */
+.crimson-burst-smoke {
+  width: calc(var(--burst) * var(--puff-size));
+  aspect-ratio: 1;
+  left: calc(var(--burst) * var(--puff-x));
+  top: calc(var(--burst) * var(--puff-y));
+  translate: -50% -50%;
+  background: var(--smoke-strip) 0 0 / 1600% 100% no-repeat;
+  animation:
+    combat-fx-frames 1250ms steps(15, end) both calc(var(--strike-ms) + var(--puff-delay)),
+    crimson-smoke-rise 1250ms ease-out both calc(var(--strike-ms) + var(--puff-delay));
+}
+@keyframes crimson-smoke-rise {
+  from { opacity: 0; }
+  10% { opacity: 1; }
+  to { translate: -50% calc(-50% - var(--burst) * .22); scale: 1.2; }
+}
+
+/* DEBRIS: chips and embers thrown out on an arc, then dropping back down. */
+.crimson-burst-chip, .crimson-burst-ember {
+  width: 7px;
+  height: 5px;
+  translate: -50% -50%;
+  animation: crimson-debris-fly 760ms cubic-bezier(.2, .6, .4, 1) both calc(var(--strike-ms) + var(--debris-delay));
+}
+.crimson-burst-chip { background: #2a1a14; border-radius: 2px; box-shadow: 0 0 0 1px #6a3a20; }
+.crimson-burst-ember { width: 5px; height: 5px; border-radius: 50%; background: #ffe2a0; box-shadow: 0 0 6px 2px #ff6a1a; }
+@keyframes crimson-debris-fly {
+  from { opacity: 1; transform: none; }
+  55% { opacity: 1; transform: translate(calc(var(--burst) * var(--dx)), calc(var(--burst) * var(--dy))) rotate(220deg); }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--burst) * var(--dx) * 1.2), calc(var(--burst) * (var(--dy) * .4 + .08))) rotate(420deg);
+  }
+}
+
+/* REDUCED MOTION: only the scorch mark appears. */
+.crimson-sky[data-reduced] .crimson-burst > :not(.crimson-burst-scorch) { display: none; }

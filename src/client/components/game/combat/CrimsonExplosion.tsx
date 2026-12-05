@@ -11,6 +11,7 @@ import { CRIMSON_EXPLOSION_CARD, crimsonCirclesOf } from '../../../lib/crimsonEx
 import { playSound } from '../../../lib/gameAudio';
 import { shakeElement } from '../../../lib/screenShake';
 import { MagicCircle } from '../fx/MagicCircle';
+import { CrimsonBurst } from './CrimsonBurst';
 import './crimson-explosion.css';
 
 // --- LOOK ---
@@ -135,6 +136,7 @@ export function CrimsonExplosionStrike({ circles, isMaxed, flight, reduced, view
         <CircleStack count={circles} width={box.width} />
         <div className="crimson-beam"><span className="crimson-beam-core" /></div>
         <div className="crimson-blast" />
+        <CrimsonBurst />
       </div>
       {isMaxed && <div className="crimson-flash" style={style} aria-hidden="true" />}
     </>
