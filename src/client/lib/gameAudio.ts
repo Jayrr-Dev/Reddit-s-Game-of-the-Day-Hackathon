@@ -398,46 +398,89 @@ export function playSlothChargeRumble() {
 // --- PANIC AMBIENCE ---
 /** Panic's crowd bed: heavily muffled in the file, and quiet under the fight. */
 const PANIC_AMBIENCE_GAIN = .22;
-const PANIC_FADE_IN_MS = 900;
-const PANIC_FADE_OUT_MS = 1600;
+const PANIC_FADE_IN_S = .6;
+const PANIC_FADE_OUT_S = 1.6;
+/** How long the cast alone keeps the crowd up, until Panic's Lasting takes over the hold. */
+const PANIC_CAST_HOLD_MS = 6000;
 
 /**
- * Loops Panic's muffled crowd while Panic is active (its Lasting turns),
- * fading in; the returned stop fades it out, then frees it. Follows the
- * SFX slider and pauses when the tab is hidden.
+ * Why Web Audio: an <audio> element pauses for a few ms at every loop
+ * point, which Sam heard as a seam. An AudioBufferSource loops sample-
+ * exact, and the file itself is cut with a 1.4 s equal-power crossfade
+ * from its tail into its head, so the loop point has no click or jump.
  */
-export function startPanicAmbience() {
-  const audio = new Audio(panicAmbienceUrl);
-  audio.loop = true;
-  let level = 0;
-  const sync = () => {
-    audio.volume = level * PANIC_AMBIENCE_GAIN * (getVolume('sfx') / 100) ** 2;
-    if (document.hidden || audio.volume === 0 && level > 0 && getVolume('sfx') === 0) audio.pause();
-    else if (audio.paused) void audio.play().catch(() => {});
-  };
-  // FADE: ramp `level` toward a goal over `ms`, then run `done`.
-  let ramp: number | undefined;
-  const fadeTo = (goal: number, ms: number, done?: () => void) => {
-    window.clearInterval(ramp);
-    const step = (goal - level) / Math.max(1, ms / 50);
-    ramp = window.setInterval(() => {
-      level = step > 0 ? Math.min(goal, level + step) : Math.max(goal, level + step);
-      sync();
-      if (level === goal) { window.clearInterval(ramp); done?.(); }
-    }, 50);
-  };
-  const unsubscribe = subscribeVolume(sync);
-  document.addEventListener('visibilitychange', sync);
-  sync();
-  fadeTo(1, PANIC_FADE_IN_MS);
+let panicContext: AudioContext | undefined;
+let panicBuffer: Promise<AudioBuffer> | undefined;
+let panicVoice: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
+let panicHolds = 0;
+
+/** Target loudness for the crowd: SFX slider squared, silent while the tab is hidden. */
+const panicLevel = () => document.hidden ? 0 : PANIC_AMBIENCE_GAIN * (getVolume('sfx') / 100) ** 2;
+
+/** Ramps the playing crowd toward `level` over `seconds`. */
+function rampPanic(level: number, seconds: number) {
+  if (!panicContext || !panicVoice) return;
+  const { gain } = panicVoice.gain;
+  const now = panicContext.currentTime;
+  gain.cancelScheduledValues(now);
+  gain.setValueAtTime(gain.value, now);
+  gain.linearRampToValueAtTime(level, now + seconds);
+}
+
+/** Starts the gapless loop at silence and fades it in (no-op when already playing). */
+async function startPanicLoop() {
+  panicContext ??= new AudioContext();
+  panicBuffer ??= fetch(panicAmbienceUrl).then(response => response.arrayBuffer())
+    .then(data => panicContext!.decodeAudioData(data));
+  const buffer = await panicBuffer.catch(() => undefined);
+  if (!buffer || panicVoice || panicHolds === 0) return;
+  void panicContext.resume();
+  const gain = panicContext.createGain();
+  gain.gain.value = 0;
+  gain.connect(panicContext.destination);
+  const source = panicContext.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  source.connect(gain);
+  source.start();
+  panicVoice = { source, gain };
+  rampPanic(panicLevel(), PANIC_FADE_IN_S);
+}
+
+/** Fades the loop out, then stops and frees it, unless a new hold arrived meanwhile. */
+function stopPanicLoop() {
+  const voice = panicVoice;
+  if (!voice) return;
+  rampPanic(0, PANIC_FADE_OUT_S);
+  window.setTimeout(() => {
+    if (panicHolds > 0 || panicVoice !== voice) return;
+    voice.source.stop();
+    voice.gain.disconnect();
+    panicVoice = undefined;
+  }, PANIC_FADE_OUT_S * 1000 + 50);
+}
+
+/** Keeps the crowd level in step with the SFX slider and tab visibility. */
+const syncPanicLevel = () => rampPanic(panicLevel(), .15);
+subscribeVolume(syncPanicLevel);
+document.addEventListener('visibilitychange', syncPanicLevel);
+
+/**
+ * Holds Panic's crowd on: it plays while at least one hold is open. The
+ * cast takes a short hold so the crowd starts the moment Panic activates;
+ * CombatView holds it for as long as Panic's Lasting is in play.
+ * Returns the release.
+ */
+export function holdPanicAmbience() {
+  panicHolds += 1;
+  if (panicVoice) rampPanic(panicLevel(), PANIC_FADE_IN_S);
+  else void startPanicLoop();
+  let released = false;
   return () => {
-    unsubscribe();
-    document.removeEventListener('visibilitychange', sync);
-    fadeTo(0, PANIC_FADE_OUT_MS, () => {
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-    });
+    if (released) return;
+    released = true;
+    panicHolds -= 1;
+    if (panicHolds === 0) stopPanicLoop();
   };
 }
 
@@ -572,6 +615,11 @@ function playOwnCardCue(id: CardId): boolean {
     // Cursed Doll: a muffled sinister smile under the usual curse cue.
     case 'bloodTithe':
       playSound('dollSmile', 1, DOLL_SMILE_GAIN);
+      playSound('curse', 1, .83);
+      return true;
+    // Panic: the crowd starts on cast; its Lasting then keeps it going.
+    case 'winterTithe':
+      window.setTimeout(holdPanicAmbience(), PANIC_CAST_HOLD_MS);
       playSound('curse', 1, .83);
       return true;
   }
