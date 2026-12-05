@@ -94,6 +94,8 @@ export type HeroOnFieldProps = {
    */
   lastHitId: number | null;
   burnHitId: number | null;
+  /** The newest Hex detonation on this hero, or null: its Hex seal bursts once per id. */
+  hexHitId?: number | null;
   /** True for a fallen hero playing its death (display only). */
   isDying?: boolean;
   /** A lethal barrel hit has landed; hold the model until its damage number reads. */
@@ -568,6 +570,7 @@ export const HeroOnField = memo(function HeroOnField({
   entranceAction = null,
   lastHitId,
   burnHitId,
+  hexHitId = null,
   isDying = false,
   beforeDeath = false,
   compactBurn,
@@ -732,7 +735,7 @@ export const HeroOnField = memo(function HeroOnField({
                     </div>
                   </div>
                   <HeroAfflictions unit={unit} size={size} secondPhase={secondPhase} burnHitId={burnHitId} compactBurn={compactBurn} />
-                  <HexAura hex={unit.statuses.hex} />
+                  <HexAura hex={unit.statuses.hex} hitId={hexHitId} />
                   <FrostAura frost={unit.statuses.frost} />
                   {slothInertiaCharging && <ShockAura stacks={18} tone="red" />}
                   {unit.statuses.scramble > 0 && <ScrambleScribble />}

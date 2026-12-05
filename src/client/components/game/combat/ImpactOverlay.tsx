@@ -181,7 +181,11 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
 /** The effect for one pop: a hit's mark, or the status's own effect. */
 const Impact = ({ pop }: { pop: PlayerHitPop }) => {
   // Hex application pops are emitted only when the target had no Hex.
-  if (pop.kind === 'hex') return <svg className="hex-application-flash" viewBox="0 0 10 10" aria-hidden="true"><HexSigil /></svg>;
+  // HEX LANDS: a purple light rises from the ground under the unit while the seal flashes, then both fade.
+  if (pop.kind === 'hex') return <>
+    <span className="hex-ground-light" aria-hidden="true" />
+    <svg className="hex-application-flash" viewBox="0 0 10 10" aria-hidden="true"><HexSigil /></svg>
+  </>;
   if (pop.tick === 'burn' && pop.amount > 0) return <BurnEffect />;
   if (pop.kind === 'burn' || pop.kind === 'cleanse' || pop.kind === 'frostShatter') return null;
   if (pop.kind === 'shockBurst') return <ShockStrike id={pop.id} stacks={pop.shockStacks ?? pop.amount} />;

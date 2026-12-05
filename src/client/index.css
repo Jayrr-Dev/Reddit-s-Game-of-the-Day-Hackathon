@@ -2533,7 +2533,29 @@ textarea,
   opacity: 0.6;
 }
 .text-hex .status-aura[data-state='primed'] .status-aura-rest {
-  opacity: 0.1;
+  opacity: 0.3;
+}
+/* HEX DETONATION: the seal flares red, swells outward and fades, held long enough to read. */
+.hex-seal-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54.6%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  color: var(--color-blood);
+  overflow: visible;
+  filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 10px currentColor);
+  animation: hex-seal-burst 1400ms cubic-bezier(.2, .7, .3, 1) both;
+}
+@keyframes hex-seal-burst {
+  0% { opacity: 1; scale: 1; }
+  30% { opacity: .9; }
+  100% { opacity: 0; scale: 2.2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hex-seal-burst { animation: hex-application-flash 900ms ease-out both; }
 }
 .hex-application-flash {
   position: absolute;
@@ -2544,7 +2566,34 @@ textarea,
   translate: -50% -50%;
   color: var(--color-blood);
   overflow: visible;
-  animation: hex-application-flash 500ms ease-out both;
+  animation: hex-application-flash 900ms ease-out both;
+}
+/* HEX GROUND LIGHT: a violet column swells up from the unit's feet and fades. */
+.hex-ground-light {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 78%;
+  height: 120%;
+  translate: -50% 8%;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  border-radius: 50% 50% 46% 46% / 30% 30% 12% 12%;
+  background:
+    radial-gradient(ellipse 50% 9% at 50% 100%, #f3d9ff, #b45cff 45%, transparent 100%),
+    linear-gradient(to top, #b45cffcc, #8b26cc66 45%, transparent 100%);
+  mix-blend-mode: screen;
+  filter: blur(2px) drop-shadow(0 0 12px #9b3dff);
+  animation: hex-ground-light 1300ms ease-out both;
+}
+@keyframes hex-ground-light {
+  0% { opacity: 0; scale: .6 .1; }
+  22% { opacity: 1; scale: 1 1; }
+  60% { opacity: .85; }
+  100% { opacity: 0; scale: 1.05 1.15; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hex-ground-light { animation: hex-application-flash 900ms ease-out both; }
 }
 @keyframes hex-application-flash {
   0%, 22% { opacity: .95; }

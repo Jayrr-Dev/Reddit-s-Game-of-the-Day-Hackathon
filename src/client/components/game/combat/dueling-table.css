@@ -621,7 +621,7 @@
 .table-player-health-hex-loss::after {
   content:""; position:absolute; inset:0;
   background:linear-gradient(#e0b6ff,var(--color-hex) 55%,#6831a7);
-  transform-origin:left; animation:table-hex-drain 670ms ease-out both;
+  transform-origin:left; animation:table-hex-drain 1100ms ease-out both;
 }
 @keyframes table-hex-drain {
   0%, 18% { transform:scaleX(1); }

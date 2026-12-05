@@ -1074,6 +1074,7 @@ export const CombatView = ({
   const hitIds = useMemo(() => ({
     normal: lastHitIdsOf(pops, 'direct'),
     burn: lastHitIdsOf(pops, 'burn'),
+    hex: lastHitIdsOf(pops, 'hex'),
   }), [pops]);
   const draggedMove = movementAtSlot(drag?.handIndex);
   const draggedIndex = drag?.handIndex;
@@ -1148,6 +1149,7 @@ export const CombatView = ({
             acting={heroTurn.acting}
             lastHitIds={hitIds.normal}
             burnHitIds={hitIds.burn}
+            hexHitIds={hitIds.hex}
             onTapHero={onTapHero}
             onDisarmTrap={onDisarmTrap}
             fieldObjects={combat.fieldObjects} fieldWindupUids={heroTurn.fieldWindupUids} fieldCastUid={heroTurn.fieldCastUid} interceptIntentUid={summonSkills?.interceptUid} tauntIntentUid={summonSkills?.tauntUid} fieldTauntUid={heroTurn.fieldTauntUid} cryobombsPriming={cardHits.cryobombsPriming ?? heroTurn.cryobombsPriming} fieldExplosions={combat.fieldExplosions} fieldHits={combat.fieldHits}
