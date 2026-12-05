@@ -37,14 +37,14 @@ const seededRandom = (seed: number) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-/** Builds the ember field once; sizes skew small (squared) so big ones stay rare. */
+/** Builds the ember field once; sizes skew hard to small (4th power): most are sparks so big ones stay rare. */
 const buildEmbers = (): readonly Ember[] => {
   const random = seededRandom(EMBER_SEED);
   return Array.from({ length: EMBER_COUNT }, () => {
     const speed = 7 + random() * 9;
     return {
       x: random() * 100,
-      size: 2 + random() ** 2 * 5,
+      size: 1.5 + random() ** 4 * 5,
       speed,
       phase: -random() * speed,
       drift: (random() - 0.5) * 80,
