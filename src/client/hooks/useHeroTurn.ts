@@ -30,6 +30,8 @@ import {
 
 import { DEMON_ARROW_FALL_MS, demonArrowTarget, LASTING_IMPACT_MS, waitReleaseHoldMs } from '../lib/waitMotion';
 import { COLOSSUS_CHARGE_MS } from '../content/colossusMotion';
+import { HEX_SHOT_FLIGHT_MS } from '../lib/combatFx';
+import { hexVolleyWaves, laysHex } from '../lib/hexVolley';
 import type { CardId } from '../../shared/game/cards';
 import { mammothApproachOf } from '../components/game/combat/mammothMotion';
 
@@ -61,6 +63,21 @@ const BURN_UPKEEP_BEAT_MS = 460;
 const LETHAL_BURN_BEAT_MS = 700;
 
 // --- HELPERS ---
+
+/** True when `next` is the first impact of a Hex card going off on its own. */
+const startsHexVolley = (step: Beat | undefined, next: Beat | undefined): boolean =>
+  !!next?.impactCardId && next.impactCardId !== step?.impactCardId && laysHex(next.impactCardId);
+
+/** Each impact's cursed units for the Hex volley starting after beat `index`. */
+const hexVolleyAfter = (steps: readonly Beat[], index: number): number[][] => {
+  const cardId = steps[index + 1]?.impactCardId;
+  const run = steps.slice(index + 1);
+  const end = run.findIndex((beat) => beat.impactCardId !== cardId);
+  const impacts = (end === -1 ? run : run.slice(0, end)).map((beat) => beat.state);
+  const before = steps[index]?.state;
+  return before ? hexVolleyWaves(before, impacts) : [];
+};
+
 /**
  * How long to hold a beat before the next one. The last hero's beat
  * waits for its attack to finish before the new turn starts.
@@ -99,7 +116,9 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step?.fieldAction === 'windup') return GOLEM_WINDUP_MS;
   if (step?.fieldAction === 'attack') return 420;
   if (step?.fieldAction === 'intercept' || step?.fieldAction === 'taunt') return 620;
-  if (!step || step.actorUid === null) return next?.impactCardId === 'winterbindArrow' ? DEMON_ARROW_FALL_MS : QUIET_BEAT_MS;
+  if (!step || step.actorUid === null) return next?.impactCardId === 'winterbindArrow' ? DEMON_ARROW_FALL_MS
+    // A Hex card's banshees need their flight before the first impact lands.
+    : startsHexVolley(step, next) ? HEX_SHOT_FLIGHT_MS : QUIET_BEAT_MS;
   if (step.cervielVolleyKey !== undefined)
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;
   if (step.mammothCharge) return MAMMOTH_CHARGE_MS;
@@ -285,6 +304,7 @@ export const useHeroTurn = (
   const previous = playback?.steps[playback.index - 1];
   const next = playback?.steps[playback.index + 1];
   const arrowTarget = step && next?.impactCardId === 'winterbindArrow' ? demonArrowTarget(step.state, next.state) : undefined;
+  const hexVolley = playback && startsHexVolley(step, next) ? hexVolleyAfter(playback.steps, playback.index) : undefined;
   const isMikhaelDescent = !!step?.attackType && !step.isCharge && step.state.heroes.some(unit =>
     unit.uid === step.actorUid && unit.heroId === 'archangelMikhael' && unit.statuses.aloft === 0 &&
     previous?.state.heroes.some(prior => prior.uid === unit.uid && prior.statuses.aloft > 0));
@@ -347,6 +367,11 @@ export const useHeroTurn = (
     demonVolleyPlaying: step?.impactCardId === 'winterbindArrow' || next?.impactCardId === 'winterbindArrow',
     nextDemonArrow: playback && next && arrowTarget !== undefined
       ? { state: next.state, targetUid: arrowTarget, delay: Math.max(0, beatMs(playback.steps, playback.index) - DEMON_ARROW_FALL_MS) }
+      : undefined,
+    /** A Lasting Hex card about to go off: its card, the cursed units per impact, and when to launch. */
+    nextHexVolley: playback && next?.impactCardId && hexVolley?.some((wave) => wave.length)
+      ? { key: `${playback.index}:${next.state.turn}`, cardId: next.impactCardId, waves: hexVolley,
+        delay: Math.max(0, beatMs(playback.steps, playback.index) - HEX_SHOT_FLIGHT_MS) }
       : undefined,
     /** Heroes moving right now, each with its animation style. */
     acting: playback ? actingAt(playback.steps, playback.index) : NOBODY_ACTING,

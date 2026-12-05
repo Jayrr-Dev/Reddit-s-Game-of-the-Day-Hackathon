@@ -677,6 +677,22 @@ export const CombatView = ({
     if (box?.width) volleyOrigin.current = { x: box.left + box.width / 2, y: box.top + box.height * .3 };
     fireShots({ kind: 'demonArrow', hits: 1, targetUids: [arrowUid], startDelayMs: arrowDelay ?? 0, ...(volleyOrigin.current && { origin: volleyOrigin.current }) });
   }, [arrowFrame, arrowUid, arrowDelay, fireShots]);
+  // HEX VOLLEY: a Lasting Hex card going off sends its banshees from the
+  // sealed card (or your portrait when it isn't shown), one wave per impact.
+  const hexVolley = heroTurn.nextHexVolley;
+  useEffect(() => {
+    if (!hexVolley) return;
+    const sealed: string = `[data-lasting-card="${hexVolley.cardId}"], [data-wait-slot] [data-card-id="${hexVolley.cardId}"]`;
+    const card = viewRef.current?.querySelector<Element>(sealed) ?? viewRef.current?.querySelector<Element>(`[${VILLAIN_ANCHOR_ATTR}]`);
+    const box = card?.getBoundingClientRect();
+    if (!box?.width) return;
+    const origin = { x: box.left + box.width / 2, y: box.top + box.height * .3 };
+    hexVolley.waves.forEach((targetUids, wave) => {
+      if (targetUids.length) fireShots({ kind: 'hex', hits: 1, targetUids, origin, startDelayMs: hexVolley.delay + wave * LASTING_IMPACT_MS });
+    });
+    // Fire once per volley (its key), not on every re-render of the same beat.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hexVolley?.key, fireShots]);
   // True while your shots fly, before the card lands.
   const [isShooting, setIsShooting] = useState(false);
 
