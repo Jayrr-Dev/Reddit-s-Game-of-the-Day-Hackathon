@@ -9,7 +9,7 @@ import { playDoorFor } from '../../lib/gameAudio';
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { areaMapNodes, areaTerrain, type AreaMapNode, type AreaTerrain } from '../../../shared/game/areaMap';
 import { branchMapNodes, type AreaBranchSeed } from '../../../shared/game/areaBranches';
-import { battleTierName, STORY_POLISH_CONQUEST_VERSION, type AreaApproach, type AreaBattle, type AreaSite, type RoomEvent } from '../../../shared/game/conquestAreas';
+import { battleTierName, ROLLED_MAIN_CURIO_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaApproach, type AreaBattle, type AreaSite, type RoomEvent } from '../../../shared/game/conquestAreas';
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
 import { ItemInfoPopover } from '../ui/ItemInfoPopover';
@@ -313,6 +313,8 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const classified = (branchSeed?.version ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
   const forwardVillage = terrain === 'village' && battles.some(battle => battle.villageStage === 'patrol');
   const cacheIsCurio = (branchSeed?.version ?? 0) >= STORY_POLISH_CONQUEST_VERSION;
+  // Older runs open a fixed Card Cache scene at the main-path Curio; newer runs roll it like any other Curio.
+  const fixedCacheScene = (branchSeed?.version ?? 0) < ROLLED_MAIN_CURIO_CONQUEST_VERSION && currentRoom === VAULT_CACHE_ROOM;
   const mainCache = branchSeed && mainRouteVaultCache(site, battles, branchSeed.stop, branchSeed.version);
   const branches = branchSeed ? branchMapNodes(originals, site, battles, branchSeed) : originals;
   const restBattle = classified ? sharedRestBattle(site, battles) : undefined;
@@ -493,9 +495,9 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const endNote = village ? (forwardVillage ? 'The exit opens after you defeat the Village Patrol.' : 'The exit opens after the gate encounter.')
     : 'Win the final encounter to continue to the region map. Roadside curios are optional.';
   if (roomEvent && currentRoom !== undefined && dismissedRoom !== currentRoom) return <RoomEncounter
-    mainPathCache={currentRoom === VAULT_CACHE_ROOM}
+    mainPathCache={fixedCacheScene}
     building={village && currentNode?.kind === 'building' ? currentRoom : undefined}
-    sceneArt={currentRoom === VAULT_CACHE_ROOM ? (CAMPAIGN_REGION_NAMES[region] === 'Gilded Lowlands' ? eventIllustration('vault-cache') ?? mainCacheArt : mainCacheArt) : undefined}
+    sceneArt={fixedCacheScene ? (CAMPAIGN_REGION_NAMES[region] === 'Gilded Lowlands' ? eventIllustration('vault-cache') ?? mainCacheArt : mainCacheArt) : undefined}
     event={roomEvent} card={roomCard} onChoice={roomEvent.cardOffer && onRoomCardChoice ? take => { onRoomCardChoice(take); if (!(currentRoom === VAULT_CACHE_ROOM && roomEvent.reward) && (!take || (roomEvent.scene !== 'benny-in-the-well' && roomEvent.scene !== 'frostbound-benny'))) setDismissedRoom(currentRoom); } : undefined}
     onContinue={() => setDismissedRoom(currentRoom)} />;
 

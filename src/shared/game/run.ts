@@ -63,7 +63,7 @@ import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type Borrowe
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
@@ -1425,9 +1425,13 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const eventLibraryRules = eventLibrary === true || (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
     const authoredBuilding = roomIndex < 3 && areaTerrain(area.site) === 'village'
         && (pickedRoom !== undefined || eventLibraryRules);
-    const generated = mainCache && vaultCacheStops ? {
-        ...mainCache, detail: keyFound ? 'Beneath the card lies a brass key to the Gilded Vault.' :
-            mainCache.detail,
+    // ROLLED MAIN CURIO: newer runs roll the main-path Curio like any other; only the Vault Key count remains.
+    const fixedMainCache = mainCache && (state.conquestVersion ?? 0) < ROLLED_MAIN_CURIO_CONQUEST_VERSION ? mainCache : undefined;
+    // A rolled main-path Curio may turn into a fight, a shop or a draft, so record the Vault Key visit up front.
+    if (!fixedMainCache && vaultCacheStops) state = { ...state, secretProgress: { ...progress, vaultCacheStops } };
+    const generated = fixedMainCache && vaultCacheStops ? {
+        ...fixedMainCache, detail: keyFound ? 'Beneath the card lies a brass key to the Gilded Vault.' :
+            fixedMainCache.detail,
         ...(keyFound && { vaultKey: true as const }),
     } : roadside ?? branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle, { ...battle, rooms: originalCount }, roomIndex, !!state.deckImbues && !state.promisedToGreed, authoredBuilding);
     const region = regionIndexOf(state.stop);
@@ -1436,7 +1440,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const findsFragment = clueRoom && region === 5 && (progress?.fragments ?? 0) < 3;
     const directCache = (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && !!branch?.event.reward;
     const eligibleCurio = eventLibraryRules
-        && !authoredBuilding && !mainCache && !directCache && !generated.secret && !generated.greed && !findsSeed && !findsFragment;
+        && !authoredBuilding && !fixedMainCache && !directCache && !generated.secret && !generated.greed && !findsSeed && !findsFragment;
     const slothSeed = stopSeed(state.dailyKey, 'roaming-sloth:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
     const specialCurio = eligibleCurio && state.matchGirl?.status !== 'following' && !generated.fixedCard;
     const slothEligible = specialCurio && area.site.kind === 'field' && !area.site.cityBoss;
