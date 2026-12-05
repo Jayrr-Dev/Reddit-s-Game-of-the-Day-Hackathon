@@ -82,9 +82,9 @@ void test('Blunt has two Legendaries, with Decimate grouped under Epic', () => {
   assert.equal(getCard('decimate').rarity, 'epic');
 });
 
-void test('Magic has three Epics and three Legendaries: Spirit Bomb, Black Hour and Crimson Explosion', () => {
+void test('Magic has three Epics and Spirit Bomb joins Black Hour at Legendary', () => {
   const pool = sandboxDeckCards('magicSet');
-  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'legendary').sort(), ['blackHour', 'crimsonExplosion', 'spiritBomb']);
+  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'legendary'), ['spiritBomb', 'blackHour']);
   assert.deepEqual(pool.filter(id => getCard(id).rarity === 'epic').sort(), ['arcaneCascade', 'fieldRation', 'hexagonalMatrix']);
 });
 
@@ -97,7 +97,6 @@ void test('Chaos Barrage takes Shiver Volley’s Legendary Ranger slot', () => {
 
 void test('Fire, Frost and Lightning have one thematic Legendary; Healing has three', () => {
   const signatures = [
-    ['fireSet', 'wraithFlamelance', 'crownOfCinders'],
     ['frostSet', 'whiteout', 'glacierSeal'],
     ['lightningSet', 'stormBrand', 'fulgurHarpoon'],
   ] as const;
@@ -107,6 +106,8 @@ void test('Fire, Frost and Lightning have one thematic Legendary; Healing has th
     assert.ok(cards.includes(epic));
     assert.equal(getCard(epic).rarity, 'epic');
   }
+  assert.deepEqual(sandboxDeckCards('fireSet').filter(id => getCard(id).rarity === 'legendary').sort(), ['crimsonExplosion', 'wraithFlamelance']);
+  assert.ok(sandboxDeckCards('fireSet').includes('crownOfCinders'));
   assert.deepEqual(sandboxDeckCards('healingSet').filter(id => getCard(id).rarity === 'legendary'), ['curaga', 'saintWard', 'pilgrimStep']);
 });
 
@@ -251,13 +252,13 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
   bluntSet: [22, 1, 4],
   cursedSet: [16, 1, 5], // Includes the priced one-turn Curse penalties.
-  fireSet: [9, 2, 9], // Includes the newly priced Ember Cask payload; Channel growth lifts the channeled fire spells.
+  fireSet: [9, 2, 10], // Includes the newly priced Ember Cask payload; Channel growth lifts the channeled fire spells.
   movementSet: [23, 4, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold.
   otherSet: [21, 3, 3], // The new Sootcap Censer is narrow; Blood Pact is a high-payoff one-shot.
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
-  magicSet: [5, 6, 11], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
+  magicSet: [5, 6, 10], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
   healingSet: [22, 2, 4], // Channel growth on heals lifts a fourth channeled heal past 200%.
   frostSet: [17, 2, 2], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
 };
@@ -275,7 +276,7 @@ void test('every deckset meets rarity minimums and tracks its live playtest powe
       // Ember Parry fills one of the Common slots vacated by Hexfire and Twin Coals.
       const fireVacancies = id === 'fireSet' && rarity === 'common' ? 1 : 0;
       // New signature cards need not expand the lower-rarity pool.
-      const nonLegendaryPlan = id === 'healingSet' ? 2 : id === 'magicSet' ? 1 : legendCount as 1 | 2 | 3;
+      const nonLegendaryPlan = id === 'healingSet' ? 2 : id === 'magicSet' || id === 'fireSet' ? 1 : legendCount as 1 | 2 | 3;
       const deckTarget = rarity === 'legendary' ? target : DECKSET_RARITY_TARGETS[nonLegendaryPlan].find(([tier]) => tier === rarity)![1];
       const expected = deckTarget - (archerSlotVacant ? 1 : 0) - fireVacancies;
       assert.ok(rarity === 'legendary' ? count === expected : count >= expected, id + ' ' + rarity + ': ' + count + '/' + expected);

@@ -23,14 +23,15 @@ export const DECKSET_RARITY_TARGETS = {
 } as const;
 
 const TWO_LEGENDARY_DECKSETS: ReadonlySet<FeaturedDecksetId> = new Set([
-  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet',
+  'archerSet', 'rangerSet', 'meleeSet', 'bluntSet', 'cursedSet', 'guardSet', 'movementSet', 'otherSet', 'magicSet',
 ]);
 
 /** Starter and playtest shortcuts do not have rarity targets. */
 export function plannedLegendaries(id: string): 0 | keyof typeof DECKSET_RARITY_TARGETS {
   if (!isFeaturedDeckset(id)) return 0;
   if (id === 'imbueSet') return 0; // Loot upgrades have no ordinary deckset rarity quotas.
-  if (id === 'healingSet' || id === 'magicSet') return 3;
+  if (id === 'healingSet') return 3;
+  if (id === 'fireSet') return 2; // Crimson Explosion joins Wraith Flamelance.
   return TWO_LEGENDARY_DECKSETS.has(id) ? 2 : 1;
 }
 
@@ -45,7 +46,7 @@ const OWNERS: Readonly<Partial<Record<CardId, FeaturedDecksetId>>> = {
   cycloneCleave: 'bluntSet', decimate: 'bluntSet', hammerWindup: 'bluntSet', braceTheHammer: 'bluntSet',
   ironAdvance: 'movementSet', rimePassage: 'movementSet', instinct: 'movementSet',
   flurry: 'rogueSet', twinDaggers: 'rogueSet', cutpursesBreath: 'rogueSet', stormOfBlades: 'assassinSet', crimsonSever: 'assassinSet', redRefrain: 'assassinSet',
-  spiritBomb: 'magicSet', fieldRation: 'magicSet', arcaneCascade: 'magicSet', darkSurge: 'magicSet', hexagonalMatrix: 'magicSet', protectionBarrier: 'magicSet', crimsonExplosion: 'magicSet',
+  spiritBomb: 'magicSet', fieldRation: 'magicSet', arcaneCascade: 'magicSet', darkSurge: 'magicSet', hexagonalMatrix: 'magicSet', protectionBarrier: 'magicSet',
   doom: 'cursedSet', winterTithe: 'cursedSet', bane: 'cursedSet',
   thunderBulwark: 'guardSet', oathOfStone: 'guardSet',
   lifeThread: 'imbueSet', wardScript: 'imbueSet',
