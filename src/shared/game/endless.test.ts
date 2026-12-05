@@ -10,6 +10,7 @@ import { createRun, type RunState } from './run.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
 import { ENDLESS_CLASS_TYPES, endlessDraftOffers, openingClassPacks, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
 import { applyBorrowedPower, isRunAction, runReducer } from './run.ts';
+import { endlessDraftMove } from './endlessPayout.ts';
 import { starterNames } from './starters.ts';
 import { GENERALIZED_DECKSET_IDS, decksetOwnerOf } from './decksetCatalog.ts';
 
@@ -501,4 +502,39 @@ void test('legacy open offers keep their seed on resume, with a guarantee on ref
   assert.ok(endlessDraftOffers(day, refreshed).some(offer => ENDLESS_CLASS_TYPES.Archer.includes(getCard(offer.cards[0]!).type)));
   const noClass: EndlessDraft = { number: 1, cards: [...legacy.cards] };
   assert.deepEqual(endlessDraftOffers(day, noClass), endlessDraftOffers(day, { ...noClass, classOfferGuarantee: true }));
+});
+
+void test('a 10-card class draft finishes at ten and scales Pandora and both powers to 4, 5 and 10 cards', () => {
+  const day = '2026-12-05';
+  const start: EndlessDraft = { number: 1, cards: [] };
+  const draft = endlessDraftMove(day, start, { type: 'pick', index: 1, at: 0, size: 10 });
+  assert.equal(draft.size, 10);
+  assert.equal(endlessDraftSize(draft), 10);
+  // The class offers match the default 20-card draft, so the seed stays fair.
+  const { size: _size, ...twenty } = draft;
+  assert.deepEqual(endlessDraftOffers(day, draft), endlessDraftOffers(day, twenty));
+  const pickTo = (target: EndlessDraft, cards: number) => {
+    let next = target;
+    while (next.cards.length < cards) next = endlessDraftMove(day, next, { type: 'pick', index: 0, at: next.cards.length });
+    return next;
+  };
+  const atPandora = pickTo(draft, 4);
+  assert.ok(pendingDraftPandora(atPandora));
+  const opened = endlessDraftMove(day, endlessDraftMove(day, atPandora, { type: 'draftPandora', choice: 'reveal' }), { type: 'draftPandora', choice: 'continue' });
+  assert.equal(opened.pandora, 'opened');
+  assert.ok(draftPandoraReward(day, opened));
+  const atFirstPower = pickTo(opened, 5);
+  assert.equal(pendingDraftPower(atFirstPower), 10);
+  const firstPicked = endlessDraftMove(day, atFirstPower, { type: 'draftPower', stage: 10, index: 0 });
+  const full = pickTo(firstPicked, 10);
+  assert.equal(full.cards.length, 10);
+  assert.equal(endlessDraftOffers(day, full).length, 0);
+  assert.equal(pendingDraftPower(full), 20);
+  const done = endlessDraftMove(day, full, { type: 'draftPower', stage: 20, index: 0 });
+  assert.equal(pendingDraftPower(done), undefined);
+  assert.ok(isSavedEndlessDraft(JSON.parse(JSON.stringify(done))));
+  assert.equal(isSavedEndlessDraft({ ...done, cards: [...done.cards, 'cleave'] }), false);
+  // Saves without a size stay 20-card drafts.
+  const { size: _doneSize, ...legacy } = done;
+  assert.equal(endlessDraftSize(legacy), 20);
 });

@@ -9,7 +9,7 @@ import { isRingIndex, type RingProgress } from './character.ts';
 import { shopRingIds, type ShopRingId } from './ringShop.ts';
 import type { StarterName } from './starters.ts';
 import { rollBorrowedPowers, rollDailyPandora } from './borrowedPowers.ts';
-import { DRAFT_PANDORA_STAGE, DRAFT_POWER_STAGES, type DraftPowerStage, type EndlessDraft } from './endlessDraft.ts';
+import { DRAFT_PANDORA_STAGE, DRAFT_POWER_STAGES, draftPandoraAt, draftPowerAt, type DraftPowerStage, type EndlessDraft } from './endlessDraft.ts';
 import { combatantBonuses } from './combatant.ts';
 import { drawCards } from './combat.ts';
 import { cardOfferBonus } from './rewards.ts';
@@ -87,16 +87,18 @@ export function createEndless(day: string, deck?: readonly CardId[], battleVersi
 
 /** Lock starting offers using only the cards and attempt present at that draft milestone. */
 export function draftBorrowedOffers(day: string, draft: EndlessDraft, stage: DraftPowerStage) {
-  const cards = draft.cards.slice(0, stage);
+  // Power strength still rolls at the 10/20 stage, so a short draft gets the same quality of power.
+  const cards = draft.cards.slice(0, draftPowerAt(draft, stage));
   const preview = createEndless(day, cards, ENDLESS_BATTLE_VERSION);
   return preview.phase.kind === 'combat'
     ? rollBorrowedPowers(day + ':starting:' + draft.number + ':' + cards.join(','), stage, preview.phase.combat, cards) : [];
 }
 
-/** Derive the saved reveal from the first eight cards, even after finishing the draft. */
+/** Derive the saved reveal from the cards held at the Pandora checkpoint, even after finishing the draft. */
 export function draftPandoraReward(day: string, draft: EndlessDraft) {
-  const cards = draft.cards.slice(0, DRAFT_PANDORA_STAGE);
-  if (!draft.starter || cards.length !== DRAFT_PANDORA_STAGE) return undefined;
+  const at = draftPandoraAt(draft);
+  const cards = draft.cards.slice(0, at);
+  if (!draft.starter || cards.length !== at) return undefined;
   const preview = createEndless(day, cards, ENDLESS_BATTLE_VERSION, undefined, draft.starter);
   return preview.phase.kind === 'combat'
     ? rollDailyPandora(day + ':draft:' + draft.number + ':' + cards.join(','), DRAFT_PANDORA_STAGE, preview.phase.combat, cards)

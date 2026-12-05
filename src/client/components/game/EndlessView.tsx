@@ -12,7 +12,7 @@ import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
 import { STARTER_THEMES, useMapAudio } from '../../lib/mapAudio';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import type { StarterName } from '../../../shared/game/starters';
-import { endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, DRAFT_PANDORA_STAGE, type EndlessDraft } from '../../../shared/game/endlessDraft';
+import { endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, draftPandoraAt, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { isRunAction, isRunOver, type RunAction, type RunState } from '../../../shared/game/run';
 import { ENDLESS_GOLD_CAP, ENDLESS_XP_CAP, endlessDraftMove, isEndlessDraftMove, readEndlessXpCap, type EndlessDraftMove, type EndlessPayout, type EndlessRewardStart } from '../../../shared/game/endlessPayout';
 import { MAX_RUN_ACTIONS } from '../../../shared/game/rules';
@@ -117,7 +117,7 @@ function DraftPandoraCheckpoint({ day, draft, onChoice }: {
   return <main className="run-results results-layout">
     <header>
       <h1>{PANDORA_BOX_NAME}</h1>
-      <p className="mt-2 text-sm text-ink-muted">Draft checkpoint · {DRAFT_PANDORA_STAGE} / {endlessDraftSize(draft)} cards</p>
+      <p className="mt-2 text-sm text-ink-muted">Draft checkpoint · {draftPandoraAt(draft)} / {endlessDraftSize(draft)} cards</p>
     </header>
     <div className="w-40" aria-hidden="true"><MysteryChest /></div>
     {/* Subtext sits in the shared fantasy panel, as wide as the buttons below. */}
@@ -241,7 +241,7 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
       powers={draftBorrowedOffers(day, draft, milestone)}
       onPick={index => send({ type: 'draftPower', stage: milestone, index })} /> :
       <EndlessDraftView day={day} draft={draft} loading={loading} loadError={loadError}
-        onPick={index => send({ type: 'pick', index, at: draft.cards.length })}
+        onPick={(index, size) => send({ type: 'pick', index, at: draft.cards.length, ...(size === 10 && { size }) })}
         onRefresh={() => send({ type: 'refresh' })}
         onPreviewClass={setPreviewClass}
         onBegin={() => void begin()} />}
