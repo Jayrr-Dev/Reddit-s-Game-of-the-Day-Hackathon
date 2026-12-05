@@ -256,6 +256,18 @@ export function describeBurnRule(line: string): StatusInfo | undefined {
   return { label: 'Burn', description: burnCardDescription(stacks) };
 }
 
+/** Pin copy for a turn count; the glossary passes the placeholder N. */
+function pinDescription(turns: string): string {
+  return "Can't cast movement for **" + turns + (turns === '1' ? ' turn' : ' turns') + '**\nAdditional **Pin** stacks turns';
+}
+
+/** Use the Pin turns printed on the card ("Pin 1") rather than N. */
+export function describePinRule(line: string): StatusInfo | undefined {
+  const turns = /\bPin\b\D*?(\d+)\b/.exec(line)?.[1];
+  if (turns === undefined) return;
+  return { label: 'Pin', description: pinDescription(turns) };
+}
+
 export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   expose: { label: 'Expose', description: 'Curse. Reduces Dodge by the listed percentage for one turn.' },
   blind: { label: 'Blind', description: 'Curse. Reduces Accuracy by the listed percentage for one turn.' },
@@ -404,7 +416,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   move: { label: 'Extra Movement', description: 'Your next **Charge** or **Backstep** travels up to this many extra rows.' },
   pin: {
     label: 'Pin',
-    description: "Can't **Charge** or **Backstep**\n**Pull**, **Push** and **Knockback** still move it\nMore **Pin** adds turns",
+    description: pinDescription('N'),
   },
   strained: {
     label: 'Strained',

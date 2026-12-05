@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeBurnRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
+import { describeBurnRule, describePinRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
 
 void test('Knockback tooltips print the card distance and only the two core rules', () => {
   assert.equal(describeKnockbackRule('Knockback 2')?.description,
@@ -29,4 +29,8 @@ void test('Guard tooltips print the card amount', () => {
 void test('Burn tooltips print the card amount in three plain lines', () => {
   assert.equal(describeBurnRule('Burn 3')?.description,
     'Deal **3** initial Burn damage\nAdd **3** Burn stacks\nDeal damage equal to the Burn stacks at the start of the turn\nOn trigger, halve the stacks');
+});
+
+void test('Pin tooltips print the card turns', () => {
+  assert.equal(describePinRule('Pin 1')?.description, "Can't cast movement for **1 turn**\nAdditional **Pin** stacks turns");
 });
