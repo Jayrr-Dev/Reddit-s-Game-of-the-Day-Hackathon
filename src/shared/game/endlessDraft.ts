@@ -3,7 +3,7 @@ import { hashSeed, pickDistinct, pickWeighted } from './rng.ts';
 import { keepsUniqueLimit } from './unique.ts';
 import { isStarterName, starterNames, type StarterName } from './starters.ts';
 import type { CardType } from './types.ts';
-import { CLASS_DECKSETS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
+import { CLASS_DECKSETS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
 
 // --- DRAFT CONFIGURATION ---
 const LEGACY_DRAFT_SIZE = 11;
@@ -63,11 +63,17 @@ function isDraftable(id: CardId): boolean {
 }
 
 // --- OPENING PACKS ---
-/** Opening slots by tier: two cheap Common/Uncommon cards, then one Rare or better. */
+/** Opening slots: a cheap class card, a Rare-or-better class card, then a cheap shared card. */
 type OpeningTier = 'support' | 'premium';
-const OPENING_TIERS: readonly OpeningTier[] = ['support', 'support', 'premium'];
+type OpeningSlot = { source: 'class' | 'general'; tier: OpeningTier };
+const OPENING_SLOTS: readonly OpeningSlot[] = [
+  { source: 'class', tier: 'support' },
+  { source: 'class', tier: 'premium' },
+  { source: 'general', tier: 'support' },
+];
+const GENERAL_PACKS: readonly FeaturedDecksetId[] = GENERALIZED_DECKSET_IDS;
 
-/** Tier rules for the three opening cards. */
+/** Tier rules for the opening cards. */
 function fitsOpeningTier(id: CardId, tier: OpeningTier): boolean {
   const { cost, rarity } = getCard(id);
   return tier === 'support'
@@ -75,12 +81,16 @@ function fitsOpeningTier(id: CardId, tier: OpeningTier): boolean {
     : rarity === 'rare' || rarity === 'legendary';
 }
 
+/** A class's own packs for its opening cards; shared packs (Guard, Movement, Healing) fill the general slot instead. */
+export function openingClassPacks(name: StarterName): readonly FeaturedDecksetId[] {
+  return CLASS_DECKSETS[name].filter(id => !GENERAL_PACKS.includes(id));
+}
+
 /**
- * Each class starts with three seeded cards drawn from its own deck packs (CLASS_DECKSETS).
- * Packs are shuffled so each card tends to come from a different pack (Mage might get
- * Fire, Magic and Frost); a class with fewer packs than cards repeats them. When a pack has
- * no card of the slot's tier, the slot falls back to the class's other packs, then to any
- * class-pack card (Archer packs have no Rare yet), and only then to any draftable card.
+ * Each class starts with three seeded cards: two from its own deck packs (one pack per card
+ * where it has two or more) and one from a Generalized deckset. When a pack has no card of the
+ * slot's tier, the slot widens to the source's other packs, then to any of its cards (Archer
+ * packs have no Rare yet), and only then to any draftable card of that tier.
  */
 function openingPacks(seed: number): DraftOffer[] {
   const eligible = ALL_CARD_IDS.filter(isDraftable);
@@ -90,17 +100,19 @@ function openingPacks(seed: number): DraftOffer[] {
     if (id) used.add(id);
     return id;
   };
+  const inPacks = (packs: readonly FeaturedDecksetId[], tier?: OpeningTier) =>
+    eligible.filter(id => packs.includes(decksetOwnerOf(id)!) && (!tier || fitsOpeningTier(id, tier)));
   return starterNames.map(name => {
-    const classPacks: readonly FeaturedDecksetId[] = CLASS_DECKSETS[name];
-    const [packOrder] = pickDistinct(hashSeed(seed + ':opener:' + name + ':packs'), classPacks, classPacks.length);
-    const fromPacks = (packs: readonly FeaturedDecksetId[], tier: OpeningTier) =>
-      eligible.filter(id => fitsOpeningTier(id, tier) && packs.includes(decksetOwnerOf(id)!));
-    const cards = OPENING_TIERS.flatMap((tier, slot) => {
-      const pack = packOrder[slot % packOrder.length]!;
+    const order = (packs: readonly FeaturedDecksetId[], salt: string) =>
+      pickDistinct(hashSeed(seed + ':opener:' + name + ':' + salt), packs, packs.length)[0];
+    const sources = { class: order(openingClassPacks(name), 'packs'), general: order(GENERAL_PACKS, 'general') };
+    const cards = OPENING_SLOTS.flatMap(({ source, tier }, slot) => {
+      const packs = sources[source];
+      const pack = packs[slot % packs.length]!;
       const salt = name + ':' + slot;
-      const card = draw(fromPacks([pack], tier), salt) ??
-        draw(fromPacks(classPacks, tier), salt + ':class') ??
-        draw(eligible.filter(id => classPacks.includes(decksetOwnerOf(id)!)), salt + ':class-any') ??
+      const card = draw(inPacks([pack], tier), salt) ??
+        draw(inPacks(packs, tier), salt + ':source') ??
+        draw(inPacks(packs), salt + ':source-any') ??
         draw(eligible.filter(id => fitsOpeningTier(id, tier)), salt + ':mixed');
       return card ? [card] : [];
     });

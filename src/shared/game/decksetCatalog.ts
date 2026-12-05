@@ -22,6 +22,9 @@ export const CLASS_DECKSETS = {
   Archer: ['archerSet', 'rangerSet'],
 } as const satisfies Record<StarterName, readonly FeaturedDecksetId[]>;
 
+/** Shared packs any class can use (Training lists them as Generalized Decksets). */
+export const GENERALIZED_DECKSET_IDS = ['guardSet', 'movementSet', 'healingSet'] as const satisfies readonly FeaturedDecksetId[];
+
 /** True for a named collection rather than an overlapping practice filter. */
 export const isFeaturedDeckset = (id: string): id is FeaturedDecksetId => FEATURED.has(id);
 

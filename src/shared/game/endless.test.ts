@@ -8,10 +8,10 @@ import { buildEndlessWaves } from './endlessWaves.ts';
 import { canSetTraitNode, progressionFromWins } from './character.ts';
 import { createRun, type RunState } from './run.ts';
 import { ALL_CARD_IDS, STORY_PREVIEW_DECKSET_CARD_IDS, getCard, isCardInPlay } from './cards.ts';
-import { ENDLESS_CLASS_TYPES, endlessDraftOffers, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
+import { ENDLESS_CLASS_TYPES, endlessDraftOffers, openingClassPacks, endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, refreshEndlessDraft, type EndlessDraft } from './endlessDraft.ts';
 import { applyBorrowedPower, isRunAction, runReducer } from './run.ts';
 import { starterNames } from './starters.ts';
-import { CLASS_DECKSETS, decksetOwnerOf } from './decksetCatalog.ts';
+import { GENERALIZED_DECKSET_IDS, decksetOwnerOf } from './decksetCatalog.ts';
 
 void test('Endless starts at a seeded fight without changing Conquest', () => {
   const day = '2026-11-27';
@@ -37,7 +37,7 @@ void test('Endless advances directly to seeded fights well past the campaign fin
   assert.equal(reduceEndless(fallen, { type: 'endTurn' }), fallen);
 });
 
-void test('opening packs draw each class card from that class deck packs at the slot tier', () => {
+void test('opening packs draw two class-pack cards and one Generalized deckset card', () => {
   const seen = new Map(starterNames.map(name => [name, [new Set<string>(), new Set<string>(), new Set<string>()]]));
   for (const day of ['2026-11-27', '2026-11-28']) {
     for (let number = 1; number <= 30; number++) {
@@ -50,15 +50,17 @@ void test('opening packs draw each class card from that class deck packs at the 
         assert.ok(name);
         assert.equal(cards.length, 3);
         const series = seen.get(name)!;
-        const classPacks: readonly string[] = CLASS_DECKSETS[name];
+        const classPacks: readonly string[] = openingClassPacks(name);
+        const generalPacks: readonly string[] = GENERALIZED_DECKSET_IDS;
+        assert.ok(!classPacks.includes('guardSet'));
         cards.forEach((id, index) => {
           const card = getCard(id);
           assert.ok(isCardInPlay(id) && !card.trainingOnly && card.pool !== 'unit' && card.type !== 'imbue');
           assert.ok(!STORY_PREVIEW_DECKSET_CARD_IDS.includes(id));
-          assert.ok(classPacks.includes(decksetOwnerOf(id)!), name + ' got ' + id);
-          if (index < 2) assert.ok(card.cost <= 2 && ['common', 'uncommon'].includes(card.rarity));
-          // Archer packs have no Rare yet, so its last slot falls back to any Archer pack card.
-          else if (name !== 'Archer') assert.ok(['rare', 'legendary'].includes(card.rarity));
+          assert.ok((index < 2 ? classPacks : generalPacks).includes(decksetOwnerOf(id)!), name + ' got ' + id);
+          // Archer packs have no Rare yet, so its premium slot falls back to any Archer pack card.
+          if (index === 1 && name !== 'Archer') assert.ok(['rare', 'legendary'].includes(card.rarity));
+          if (index !== 1) assert.ok(card.cost <= 2 && ['common', 'uncommon'].includes(card.rarity));
           series[index]!.add(id);
         });
       }

@@ -7,7 +7,7 @@
 // Add a deck by adding an entry to SANDBOX_DECKS.
 // ===================================================================
 
-import { CORE_DECKSET_IDS, decksetOwnerOf, decksetPoolOf, isFeaturedDeckset } from './decksetCatalog.ts';
+import { CORE_DECKSET_IDS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, decksetPoolOf, isFeaturedDeckset } from './decksetCatalog.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
 export { decksetBattleDeck } from './decksetProfiles.ts';
 export { isFeaturedDeckset } from './decksetCatalog.ts';
@@ -228,7 +228,7 @@ export const SANDBOX_ELEMENTAL_DECKSETS: readonly SandboxDeck[] = ELEMENTS.map(e
 });
 
 /** Group decksets by how players are meant to use them, without changing ownership or rewards. */
-const GENERALIZED_SETS: ReadonlySet<SandboxDeckId> = new Set(['starterSet', 'guardSet', 'movementSet', 'healingSet']);
+const GENERALIZED_SETS: ReadonlySet<SandboxDeckId> = new Set(['starterSet', ...GENERALIZED_DECKSET_IDS]);
 const SPECIAL_POOLS: ReadonlySet<SandboxDeckId> = new Set(['imbueSet', 'otherSet']);
 const NAMED_SETS = [...SANDBOX_DECKSETS, ...SANDBOX_ELEMENTAL_DECKSETS];
 

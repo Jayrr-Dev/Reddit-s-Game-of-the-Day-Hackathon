@@ -90,7 +90,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     <header>
       <h1 id="draft-title">{complete ? 'Deck ready' : count === 0 ? 'Choose your class' : 'Draft your deck'}</h1>
       {(complete || count === 0) && <p className="mt-2 text-sm text-ink-muted" aria-live="polite">
-        {complete ? 'Your draft is complete.' : 'Start with three random cards from your class\'s deck packs. Each draft offer includes a card that matches your class when one is available.'}
+        {complete ? 'Your draft is complete.' : 'Start with two random cards from your class\'s deck packs and one from a Generalized deckset. Each draft offer includes a card that matches your class when one is available.'}
       </p>}
     </header>
     {count > 0 && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
