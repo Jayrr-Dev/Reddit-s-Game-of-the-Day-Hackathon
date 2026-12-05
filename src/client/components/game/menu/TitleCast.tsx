@@ -41,7 +41,7 @@ const LINEUP_GAP = -5;
 /** Feet sink this far into the ridge so they stand on it, not float. */
 const FEET_SINK = 2;
 /** Extra drop for a Sin who should stand lower on the ridge (Sam's call). */
-const EXTRA_SINK: Partial<Record<SinId, number>> = { sloth: 4 };
+const EXTRA_SINK: Partial<Record<SinId, number>> = { sloth: 5 };
 /**
  * The near ridge's outline: two mirrored quadratic curves meeting under the
  * villain at (180, 216), so both flanks of the cast stand at the same height. Each control point sits at its segment's x midpoint, so
