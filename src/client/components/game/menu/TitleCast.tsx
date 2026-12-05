@@ -254,14 +254,21 @@ const CAST_VIEW = {
   height: VILLAIN_AT.feetY - CASTLE_TOP + 2,
 } as const;
 /**
- * The logo sits over the top of the box. Its art is 2172 x 724 and its
- * letters end about 90% of the way down, so this width share puts the
- * bottom of "Lord of Sin" just above the villain's hood.
+ * Logo sizing, as shares of the box's width (the logo art is 2172 x 724 and
+ * its letters end about 90% of the way down its box):
+ * - HOOD_SHARE: how far the villain's hood sits below the box top;
+ * - LOGO_SHARE: the smallest logo, whose letters exactly fill that strip;
+ * - LOGO_MAX_SHARE: the widest logo that still clears the castle on both
+ *   sides (it is centred, and the castle stands at the left edge).
+ * The stage grows the logo between these to fill whatever sky is free.
  */
 const LOGO_ASPECT = 724 / 2172;
 const LOGO_LETTERS_END = 0.9;
-export const LOGO_SHARE =
-  (CAST_TOP - CAST_VIEW.y) / CAST_VIEW.width / (LOGO_ASPECT * LOGO_LETTERS_END);
+export const HOOD_SHARE = (CAST_TOP - CAST_VIEW.y) / CAST_VIEW.width;
+export const LOGO_SHARE = HOOD_SHARE / (LOGO_ASPECT * LOGO_LETTERS_END);
+const CASTLE_RIGHT = CASTLE_X + 40 * CASTLE_SCALE;
+export const LOGO_MAX_SHARE =
+  1 - (2 * (CASTLE_RIGHT - CAST_VIEW.x)) / CAST_VIEW.width - 0.04;
 export const CAST_ASPECT = CAST_VIEW.height / CAST_VIEW.width;
 /** The near ridge, run far past the box on every side to meet the screen edges. */
 const RIDGE_FILL_PATH = `M-3000 240 L0 222 Q90 200 180 216 Q270 200 360 222 L3360 240 V3000 H-3000 Z`;

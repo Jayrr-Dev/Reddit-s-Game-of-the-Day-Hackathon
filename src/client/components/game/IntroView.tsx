@@ -30,7 +30,7 @@ import { Button } from '../ui/Button';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { Tooltip } from '../ui/Tooltip';
 import { KeyArt } from './menu/KeyArt';
-import { CAST_ASPECT, LOGO_SHARE, TitleCast } from './menu/TitleCast';
+import { CAST_ASPECT, HOOD_SHARE, LOGO_MAX_SHARE, LOGO_SHARE, TitleCast } from './menu/TitleCast';
 import { useMenuOverlap } from '../../hooks/useMenuOverlap';
 import { SceneEmbers } from './menu/SceneEmbers';
 import { useGameSettings } from '../../hooks/useGameSettings';
@@ -138,15 +138,22 @@ const Logo = () => (
  * The logo and the cast framed as one block (TITLE STAGE). The block keeps a
  * fixed shape and scales as a unit to the space between the top of the
  * screen and the menu, so the villain's hood sits just under "Lord of Sin"
- * and the line-up's feet just above the buttons on every screen size; the
- * logo shrinks with it when space is tight (Sam's call). menuOverlap is how
+ * and the line-up's feet just above the buttons on every screen size. The
+ * logo keeps its bottom on that hood line but grows into any free sky
+ * above, up to the width that clears the castle (Sam's call). menuOverlap is how
  * far the menu reaches up into the hero, kept clear below the cast.
  */
+const STAGE_SHAPE = {
+  '--cast-aspect': CAST_ASPECT,
+  '--hood-share': HOOD_SHARE,
+  '--logo-share': LOGO_SHARE,
+  '--logo-max-share': LOGO_MAX_SHARE,
+} as CSSProperties;
 const TitleStage = ({ menuOverlap }: { menuOverlap: number }) => (
   <div className="title-frame" style={{ paddingBottom: menuOverlap }}>
-    <div className="title-frame-space">
-      <div className="title-stage" style={{ '--cast-aspect': CAST_ASPECT, '--logo-share': LOGO_SHARE } as CSSProperties}>
-        <Logo />
+    <div className="title-frame-space" style={STAGE_SHAPE}>
+      <Logo />
+      <div className="title-stage">
         <TitleCast />
       </div>
     </div>

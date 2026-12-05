@@ -87,12 +87,15 @@
   .intro-wordmark-shimmer { animation: none; display: none; }
 }
 
-/* TITLE STAGE: the logo, castle and cast framed as one block of fixed
-   shape that scales as a unit. The cast SVG sets the block's shape
-   (--cast-aspect = height / width, from TitleCast), so its width is the
-   smaller of the frame's width and what the frame's height allows. The
-   logo lies over the top of the block at --logo-share of its width, sized
-   in TitleCast so "Lord of Sin" ends just above the villain's hood. */
+/* TITLE STAGE: the castle and cast framed as one block of fixed shape
+   that scales as a unit, with the logo sitting on the villain's hood.
+   Shapes come from TitleCast as shares of the block's width:
+   --cast-aspect (block height), --hood-share (hood below the block top),
+   --logo-share / --logo-max-share (smallest / widest logo).
+   The block's width is the smaller of the frame's width and what its
+   height allows. The logo's bottom sits on the hood line; its width grows
+   from the smallest share to fill the sky above (its letters are 0.3 of
+   its width tall), but never past the castle or 40rem. */
 .title-frame {
   position: absolute;
   inset: 0;
@@ -101,24 +104,30 @@
   pointer-events: none;
 }
 .title-frame-space {
+  position: relative;
   flex: 1 1 0;
   min-height: 0;
+  margin-top: 1rem;
   container-type: size;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding-top: 1rem;
 }
 .title-stage {
-  position: relative;
   width: min(100cqw, calc(100cqh / var(--cast-aspect)));
 }
-.title-stage .intro-wordmark {
+.title-frame-space > .intro-wordmark {
+  --stage-w: min(100cqw, calc(100cqh / var(--cast-aspect)));
+  --hood-from-bottom: calc(var(--stage-w) * (var(--cast-aspect) - var(--hood-share)));
+  --sky: calc(100cqh - var(--hood-from-bottom));
   position: absolute;
-  top: 0;
   left: 50%;
-  width: calc(var(--logo-share) * 100%);
+  bottom: var(--hood-from-bottom);
+  width: max(
+    calc(var(--stage-w) * var(--logo-share)),
+    min(calc(var(--stage-w) * var(--logo-max-share)), 40rem, calc(var(--sky) / 0.3))
+  );
   transform: translateX(-50%);
   z-index: 1;
 }
