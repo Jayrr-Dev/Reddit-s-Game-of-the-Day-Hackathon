@@ -103,7 +103,7 @@ function useFieldEffects<Event>(events: readonly Event[], key: (event: Event) =>
 }
 
 /** A low-poly fire flash, pressure ring, smoke and barrel splinters. */
-function BarrelBlast({ uid }: { uid: number }) {
+export function BarrelBlast({ uid }: { uid: number }) {
   return (
     <span className="barrel-blast" data-barrel-explosion={uid} aria-hidden="true">
       <span className="barrel-blast-ring" />

@@ -32,7 +32,7 @@ import { bossArenaOf, type BossArena } from '../../content/bossArenas';
 import { isBoss } from "../../content/heroLooks";
 import { fallenWithDeathVoice } from '../../../shared/game/deathVoices';
 import { DENSE_FIRE_TARGETS, fireballPowerOf } from '../../lib/effectScale';
-import { isAreaFireSpell } from '../../lib/combatFx';
+import { isAreaFireSpell, isBarrelFireball } from '../../lib/combatFx';
 import { useEffect, useLayoutEffect, useCallback, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { isAloft, rowDepth } from '../../../shared/game/battlefield';
@@ -680,6 +680,7 @@ export const CombatView = ({
     burnOnlyFire: boolean;
     centralFire?: boolean;
     areaFire: boolean;
+    barrelBlast?: boolean;
     compactFire: boolean;
     meteorPoints?: ReadonlyMap<number, { x: number; y: number }> | undefined;
     amplifiesShock: boolean;
@@ -964,6 +965,7 @@ export const CombatView = ({
         setLastCard(card && {
           ...card,
           areaFire: isAreaFireSpell(card),
+          barrelBlast: isBarrelFireball(card),
           compactFire: realCombat.heroes.length >= DENSE_FIRE_TARGETS,
           burnOnlyFire: card.element === 'fire' &&
             card.effects.some(effect => effect.kind === 'burn') &&

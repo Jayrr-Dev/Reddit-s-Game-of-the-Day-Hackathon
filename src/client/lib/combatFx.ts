@@ -13,9 +13,13 @@ export const HEX_LIGHTNING_FLIGHT_MS = 560;
 export const HEX_WAVE_FLIGHT_MS = 280;
 export const METEOR_DAMAGE_REVEAL_MS = 45;
 
-/** Meteor delivery depends on the card's printed scope, not on how many foes remain. */
-export const isAreaFireSpell = (card: Pick<CardDef, 'type' | 'element' | 'effects'>): boolean => {
+/** Fireball falls from the sky like a meteor and bursts like an exploding barrel. */
+export const isBarrelFireball = (card: Pick<CardDef, 'name'>): boolean => card.name === 'Fireball';
+
+/** Meteor delivery depends on the card's printed scope (or being Fireball), not on how many foes remain. */
+export const isAreaFireSpell = (card: Pick<CardDef, 'type' | 'element' | 'effects' | 'name'>): boolean => {
   if (card.type !== 'magic' || card.element !== 'fire') return false;
+  if (isBarrelFireball(card)) return true;
   return (card.effects.find(effect => effect.kind === 'damage') ??
     card.effects.find(effect => effect.kind === 'burn'))?.target === 'all';
 };

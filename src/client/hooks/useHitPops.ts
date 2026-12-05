@@ -137,10 +137,12 @@ export type HitPop = PlayerHitPop & {
   fireStyle?: 'meteor' | 'burst' | 'ground';
   fireStacks?: number;
   compactFire?: boolean;
+  /** Fireball's landing adds the exploding barrel's blast. */
+  barrelBlast?: boolean;
 };
 
 /** What we remember about a hero between looks. */
-type CardPopFx = { lightPillar?: LightPillarMode | undefined; channelHeat?: number | undefined; centralFire?: boolean; burnOnlyFire?: boolean; areaFire?: boolean; compactFire?: boolean; meteorPoints?: ReadonlyMap<number, Point> | undefined; amplifiesShock?: boolean };
+type CardPopFx = { lightPillar?: LightPillarMode | undefined; channelHeat?: number | undefined; centralFire?: boolean; burnOnlyFire?: boolean; areaFire?: boolean; compactFire?: boolean; barrelBlast?: boolean; meteorPoints?: ReadonlyMap<number, Point> | undefined; amplifiesShock?: boolean };
 
 type HeroLook = {
   hp: number;
@@ -595,7 +597,7 @@ const heroPopsSince = (
         uid,
         ...(healthOutcomeOf(pop) && { healthPoint: healthPointOf(uid) ?? point }),
         point: pop.kind === 'shock' || pop.kind === 'shockBurst' || pop.kind === 'disrupt' ? afflictionPointOf(uid) ?? point : point,
-        ...(pop === fireHit && firePoint && { firePoint, fireStacks, fireStyle, compactFire: isMeteor && !!cardFx?.compactFire }),
+        ...(pop === fireHit && firePoint && { firePoint, fireStacks, fireStyle, compactFire: isMeteor && !!cardFx?.compactFire, barrelBlast: isMeteor && !!cardFx?.barrelBlast }),
         ...(pop === hit && debrisPoint && { debrisPoint }),
       })
     );
