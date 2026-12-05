@@ -386,10 +386,15 @@
 .dueling-table [data-card-size='fan'] .card-banner {
   font-size: clamp(7.5px, calc(var(--table-card-height) * .078), 14px);
 }
+/* One coin size for hand cards: the coin reads it, and so do the Imbue
+   sockets (CardBadges.tsx) that orbit the coin's rim. */
+.dueling-table [data-card-size='fan'] {
+  --card-coin-size: clamp(17px, calc(var(--table-card-height) * .18), 32px);
+}
 .dueling-table [data-card-size='fan'] [data-card-energy],
 .dueling-table [data-card-energy][data-wait-countdown] {
-  width: clamp(17px, calc(var(--table-card-height) * .18), 32px);
-  height: clamp(17px, calc(var(--table-card-height) * .18), 32px);
+  width: var(--card-coin-size, clamp(17px, calc(var(--table-card-height) * .18), 32px));
+  height: var(--card-coin-size, clamp(17px, calc(var(--table-card-height) * .18), 32px));
   font-size: clamp(10px, calc(var(--table-card-height) * .10), 18px);
 }
 @container duel (min-width: 620px) {

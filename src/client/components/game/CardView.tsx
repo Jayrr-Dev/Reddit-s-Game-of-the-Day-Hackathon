@@ -755,7 +755,7 @@ export const CardView = ({
           className="imbue-aim-pulse pointer-events-none absolute inset-0 rounded-lg"
         />
       )}
-      <CardBadges badges={cardBadgesOf(cardId, imbues, attacker)} slots={imbueLimitFor(cardId)} size={size} />
+      <CardBadges badges={cardBadgesOf(cardId, cardId === 'emberArrow' ? [{ gift: { kind: 'effect', effect: { kind: 'poison', amount: 3 } } }] as never : imbues, attacker)} slots={imbueLimitFor(cardId)} size={size} />
       <NameBanner
         name={cardDef.name}
         frameClass={typeLook.frameClass}

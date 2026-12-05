@@ -2,7 +2,8 @@
 // CARD BADGES (IMBUE SOCKETS)
 // Small round sockets on an arc hugging the lower-right of a card's cost
 // coin, one per Imbue slot the card has (its rarity sets how many, see
-// imbueLimitFor). An empty socket is a small pale dot; a filled one
+// imbueLimitFor), filling from the bottom up. An empty socket is a bare
+// gold-rimmed circle; a filled one
 // holds its gift's icon (see content/cardBadges.ts), with the gift's
 // number in the corner (dark, with a white outline). Hover (with no button held) or
 // long-press a filled socket for its tooltip.
@@ -22,40 +23,41 @@ export type BadgeSize = 'fan' | 'offer';
 // --- CONSTANTS ---
 /**
  * Where the sockets sit and how big each one is. They orbit the cost
- * coin's lower-right edge like beads on its rim: `anchor` is the coin's
- * centre (fan coin: 20 px, centre 4 px in and 4 px down; offer coin:
- * 28 px, centre 6 px in and 6 px down), and `orbit` is the distance from
- * there to each socket's centre (coin radius + a 2 px gap + socket
- * radius with its 1 px rim), so every socket hugs the coin at the same gap.
+ * coin's lower-right edge like beads on its rim. The coin's size comes
+ * from `--card-coin-size` (set where a view enlarges the coin, e.g. the
+ * combat hand in dueling-table.css), falling back to `coinSize`; the
+ * coin's top-left sits `coinInset` px outside the card's corner. From
+ * those, the coin's centre is `size / 2 - inset`, and each socket's
+ * centre is `size / 2 + rimGap` from it (`rimGap` = a 2 px gap + the
+ * socket's radius with its 1 px rim), so every socket hugs the coin at
+ * the same gap whatever size the coin is drawn.
+ * Socket and icon sizes are even, so centring lands on whole pixels.
  */
-// Socket, icon and dot sizes are all even, so centring (-50% or a
-// grid's place-items-center) always lands on a whole pixel.
 const SIZE_LOOK: Record<
   BadgeSize,
   {
-    anchor: string;
-    /** Coin centre to socket centre, in px. */
-    orbit: number;
-    empty: string;
-    filled: string;
+    coinSize: string;
+    coinInset: number;
+    rimGap: number;
+    socket: string;
     icon: string;
     count: string;
   }
 > = {
   fan: {
-    anchor: 'left-1 top-1',
-    orbit: 17,
-    empty: 'size-[4px]',
-    filled: 'size-[8px]',
+    coinSize: '20px',
+    coinInset: 6,
+    rimGap: 7,
+    socket: 'size-[8px]',
     icon: 'size-[6px]',
     count:
       'text-[5.5px] left-[calc(50%+2.5px)] top-[calc(50%-2.5px)] -translate-x-1/2 -translate-y-1/2 [-webkit-text-stroke:0.75px_white]',
   },
   offer: {
-    anchor: 'left-1.5 top-1.5',
-    orbit: 22,
-    empty: 'size-[4px]',
-    filled: 'size-[10px]',
+    coinSize: '28px',
+    coinInset: 8,
+    rimGap: 8,
+    socket: 'size-[10px]',
     icon: 'size-[8px]',
     count:
       'text-[7px] left-[calc(50%+3.5px)] top-[calc(50%-3.5px)] -translate-x-1/2 -translate-y-1/2 [-webkit-text-stroke:1px_white]',
@@ -64,11 +66,12 @@ const SIZE_LOOK: Record<
 
 /**
  * The arc the sockets follow, in degrees clockwise from "straight
- * right" of the coin: the first sits just right of it, the last just
- * below it, evenly spread (0°, 45°, 90° for three slots).
+ * right" of the coin. Sockets fill from the bottom up: the first sits
+ * just below the coin and each next one climbs toward its right side,
+ * evenly spread (90°, 45°, 0° for three slots).
  */
-const ARC_START_DEG = 0;
-const ARC_STEP_DEG = 45;
+const ARC_START_DEG = 90;
+const ARC_STEP_DEG = -45;
 
 /**
  * Icons drawn mirrored inside a socket (Sam's call: the sword's blade
@@ -77,15 +80,27 @@ const ARC_STEP_DEG = 45;
 const MIRRORED_GLYPHS: ReadonlySet<string> = new Set(['sword']);
 
 // --- HELPERS ---
-/** Offset (px) of socket `index` from the coin's centre along the arc. */
-const orbitOffset = (index: number, orbit: number): CSSProperties => {
+/** The coin's drawn size as a CSS length (view override or default). */
+const coinSizeOf = (size: BadgeSize) =>
+  `var(--card-coin-size, ${SIZE_LOOK[size].coinSize})`;
+
+/** Where the sockets' shared origin (the coin's centre) sits on the card. */
+const coinCentreStyle = (size: BadgeSize): CSSProperties => {
+  const centre = `calc(${coinSizeOf(size)} / 2 - ${SIZE_LOOK[size].coinInset}px)`;
+  return { left: centre, top: centre };
+};
+
+/**
+ * Offset of socket `index` from the coin's centre along the arc,
+ * rounded to whole pixels so the socket and its icon snap to the same
+ * pixel grid (a half-pixel position draws the icon visibly off-centre).
+ */
+const orbitStyle = (index: number, size: BadgeSize): CSSProperties => {
   const radians = ((ARC_START_DEG + index * ARC_STEP_DEG) * Math.PI) / 180;
-  return {
-    // Whole pixels, so the socket and its icon snap to the same pixel
-    // grid; a half-pixel position renders the icon visibly off-centre.
-    left: Math.round(Math.cos(radians) * orbit),
-    top: Math.round(Math.sin(radians) * orbit),
-  };
+  const radius = `(${coinSizeOf(size)} / 2 + ${SIZE_LOOK[size].rimGap}px)`;
+  const along = (factor: number) =>
+    `round(nearest, calc(${factor.toFixed(4)} * ${radius}), 1px)`;
+  return { left: along(Math.cos(radians)), top: along(Math.sin(radians)) };
 };
 
 // --- HOOKS ---
@@ -116,11 +131,11 @@ const useCenteredGlyph = (glyphKey: string) => {
 };
 
 // --- SUBCOMPONENTS ---
-/** An open Imbue slot: a small pale dot with a soft shadow. */
+/** An open Imbue slot: the same gold-rimmed circle, with no icon. */
 const EmptySocket = ({ size }: { size: BadgeSize }) => (
   <span
     aria-hidden
-    className={`${SIZE_LOOK[size].empty} rounded-full bg-ink/90 shadow-[0_0_2px_rgb(0_0_0/0.8)]`}
+    className={`${SIZE_LOOK[size].socket} rounded-full bg-surface-sunken/80 ring-1 ring-energy/80 shadow-[0_1px_2px_rgb(0_0_0/0.6)]`}
   />
 );
 
@@ -142,7 +157,7 @@ const FilledSocket = ({
     'shadow-[inset_0_0_4px_var(--color-imbue),0_1px_2px_rgb(0_0_0/0.6)]';
   return (
     <span
-      className={`relative grid ${look.filled} place-items-center rounded-full bg-surface-sunken ring-1 ring-energy ${glow} ${badge.toneClass}`}
+      className={`relative grid ${look.socket} place-items-center rounded-full bg-surface-sunken ring-1 ring-energy ${glow} ${badge.toneClass}`}
     >
       <span ref={iconRef} className="grid place-items-center">
         <Glyph
@@ -164,7 +179,7 @@ const FilledSocket = ({
 // --- COMPONENT ---
 /**
  * Renders a card's Imbue sockets around its cost coin: its gifts first,
- * then one empty dot per open slot, along the same arc. Nothing for a
+ * then one empty circle per open slot, along the same arc. Nothing for a
  * card with no slots and no gifts.
  */
 export const CardBadges = ({
@@ -177,7 +192,6 @@ export const CardBadges = ({
   slots: number;
   size: BadgeSize;
 }) => {
-  const look = SIZE_LOOK[size];
   // Stacked gifts merge into one badge, so a full card can show fewer
   // badges than slots; never show fewer sockets than gifts.
   const openSlots = Math.max(0, slots - badges.length);
@@ -186,12 +200,13 @@ export const CardBadges = ({
   const placeAt = (index: number) => ({
     className:
       'absolute grid -translate-x-1/2 -translate-y-1/2 place-items-center',
-    style: orbitOffset(index, look.orbit),
+    style: orbitStyle(index, size),
   });
   return (
     <span
       data-imbue-sockets=""
-      className={`absolute z-10 size-0 ${look.anchor}`}
+      className="absolute z-10 size-0"
+      style={coinCentreStyle(size)}
     >
       {badges.map((badge, index) => (
         <span key={badge.key} {...placeAt(index)}>

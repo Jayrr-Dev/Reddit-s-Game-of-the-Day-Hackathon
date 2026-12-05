@@ -15,7 +15,7 @@ const classStarterCards: Record<StarterName, readonly [CardId, CardId]> = {
   Warrior: ['cleave', 'jump'],
   Mage: ['frostBolt', 'repulse'],
   Hexer: ['whisperHex', 'beckon'],
-  Archer: ['barbedVolley', 'threadTheNeedle'],
+  Archer: ['emberArrow', 'threadTheNeedle'],
 };
 
 // Further upgraded swaps per class, applied in order: [card taken out, card put in].
