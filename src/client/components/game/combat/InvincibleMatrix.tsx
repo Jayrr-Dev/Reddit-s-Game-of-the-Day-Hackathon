@@ -86,24 +86,38 @@ const HexLattice = () => (
 );
 
 // --- CAST SHIELD ---
-/** On a fresh cast, a round hex shield blooms in the centre of the screen, holds, then melts into the lattice. */
+/** The cast shield is a honeycomb: hexes out to this many rings, so its rim is hex edges, not a circle. */
+const SHIELD_RINGS = 4;
+const SHIELD_HEX_RADIUS = 11.5;
+
+/** Corner points of one pointy-top hex around (x, y). */
+const hexPoints = (x: number, y: number, radius: number) =>
+  Array.from({ length: 6 }, (_, i) => {
+    const angle = Math.PI / 6 + i * Math.PI / 3;
+    return `${(x + radius * Math.cos(angle)).toFixed(2)},${(y + radius * Math.sin(angle)).toFixed(2)}`;
+  }).join(' ');
+
+/** Axial hex grid out to SHIELD_RINGS, with each cell's ring (0 = centre) to brighten the rim. */
+const SHIELD_CELLS = (() => {
+  const cells: { x: number; y: number; ring: number }[] = [];
+  for (let q = -SHIELD_RINGS; q <= SHIELD_RINGS; q++) {
+    for (let r = Math.max(-SHIELD_RINGS, -q - SHIELD_RINGS); r <= Math.min(SHIELD_RINGS, -q + SHIELD_RINGS); r++) {
+      const ring = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+      cells.push({ x: Math.sqrt(3) * SHIELD_HEX_RADIUS * (q + r / 2), y: 1.5 * SHIELD_HEX_RADIUS * r, ring });
+    }
+  }
+  return cells;
+})();
+
+/** On a fresh cast, a honeycomb hex shield blooms in the centre of the screen, holds, then melts into the lattice. */
 const HexShieldBurst = () => (
   <div className="invincible-matrix-burst">
     <svg viewBox="-100 -100 200 200" width="100%" height="100%">
-      <defs>
-        <clipPath id="invincible-burst-clip"><circle r="92" /></clipPath>
-        <pattern id="invincible-burst-hex" width="20" height="34.64" patternUnits="userSpaceOnUse" x="-10" y="-17.32">
-          <path d="M10 0 L20 5.77 L20 17.32 L10 23.09 L0 17.32 L0 5.77 Z M10 23.09 L10 34.64 M0 17.32 L-10 23.09 M20 17.32 L30 23.09" fill="none" stroke="currentColor" strokeWidth="1.1" />
-        </pattern>
-        <radialGradient id="invincible-burst-fill">
-          <stop offset="0%" stopColor="#8fe3ff" stopOpacity=".05" />
-          <stop offset="80%" stopColor="#5cc8ff" stopOpacity=".22" />
-          <stop offset="100%" stopColor="#bdf2ff" stopOpacity=".45" />
-        </radialGradient>
-      </defs>
-      <circle r="92" fill="url(#invincible-burst-fill)" />
-      <rect x="-100" y="-100" width="200" height="200" fill="url(#invincible-burst-hex)" clipPath="url(#invincible-burst-clip)" />
-      <circle r="92" fill="none" stroke="#e4f9ff" strokeWidth="2.4" />
+      {SHIELD_CELLS.map(cell => (
+        <polygon key={cell.x + ':' + cell.y} points={hexPoints(cell.x, cell.y, SHIELD_HEX_RADIUS * .96)}
+          fill="#5cc8ff" fillOpacity={.05 + cell.ring * .07}
+          stroke={cell.ring === SHIELD_RINGS ? '#e4f9ff' : 'currentColor'} strokeWidth={cell.ring === SHIELD_RINGS ? 1.8 : 1.1} />
+      ))}
     </svg>
   </div>
 );
