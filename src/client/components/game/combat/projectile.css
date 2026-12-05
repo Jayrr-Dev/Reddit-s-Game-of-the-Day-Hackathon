@@ -99,9 +99,11 @@
   animation-timing-function: cubic-bezier(.4, 0, .7, 1);
   animation-fill-mode: both;
 }
+/* Gone the instant its head touches the target (no lingering while the rest of a swarm lands). */
 @keyframes routed-shot {
-  from { offset-distance: 0%; }
-  to { offset-distance: 100%; }
+  from { offset-distance: 0%; opacity: 1; }
+  99% { opacity: 1; }
+  to { offset-distance: 100%; opacity: 0; }
 }
 
 .hex-banshee-trail { filter: blur(2px); }
@@ -120,8 +122,8 @@
 @keyframes hex-banshee-emerge {
   from { opacity: 0; scale: .25; }
   25% { opacity: 1; scale: .8; }
-  60% { opacity: 1; scale: .75; }
-  to { opacity: .95; scale: .5; }
+  60% { opacity: 1; scale: calc(.75 * (1 + var(--banshee-depth, 1)) / 2); }
+  to { opacity: .95; scale: calc(.5 * var(--banshee-depth, 1)); }
 }
 
 /* GROW: a banshee drawn out of a unit starts as a wisp and swells as it reaches you. */
@@ -135,7 +137,7 @@
 @keyframes hex-banshee-shrink {
   from { opacity: 0; scale: 1.9; }
   12% { opacity: 1; scale: 1.7; }
-  to { opacity: .95; scale: .75; }
+  to { opacity: .95; scale: calc(.75 * var(--banshee-depth, 1)); }
 }
 
 /* REAP LIGHTNING (ReapLightning.tsx): additive layers like a real violet

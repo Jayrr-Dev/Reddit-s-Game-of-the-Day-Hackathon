@@ -290,6 +290,14 @@ const launchRect = (handIndex: number): DOMRect | null => shotOriginSelectors(ha
   .map((selector) => document.querySelector(selector))
   .find((element) => element !== null)?.getBoundingClientRect() ?? null;
 
+/**
+ * PERSPECTIVE: how small a banshee ends, for how far up the field (so
+ * how far back) its target stands: 1 beside the card, down to 0.35 at the
+ * top of the screen. Its own size still scales with the curse it carries.
+ */
+const depthOf = (start: Point, end: Point): number =>
+  Math.min(1, Math.max(0.35, 0.35 + 0.65 * (end.y / Math.max(1, start.y))));
+
 /** How wide a unit's body spreads the banshees drawn out of it (px). */
 const UNIT_ROUTE_SPREAD_PX = 36;
 
@@ -412,6 +420,7 @@ export const usePlayerShots = () => {
           from: start,
           to: end,
           route: routeOf(id, start, end),
+          depth: plan.kind === 'hex' && !villain ? depthOf(start, end) : undefined,
           grow: plan.grow,
           delayMs: (plan.startDelayMs ?? 0) + (plan.meteorShower ? meteorDelayOf(index)
             : plan.waveStaggerMs !== undefined ? Math.floor(index / plan.targetUids.length) * plan.waveStaggerMs
