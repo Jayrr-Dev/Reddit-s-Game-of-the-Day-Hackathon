@@ -4,7 +4,7 @@
 // splashes magma, and the screen flashes on the first hit (the engine's damage frame).
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { playSound } from '../../../lib/gameAudio';
-import { MAGMA_SPEAR_FLIGHT_MS, type SpearPlan, type SpearPoint, type SpearWaypoint } from '../../../lib/magmaSpear';
+import { MAGMA_SPEAR_FLIGHT_MS, type SpearPlan, type SpearPoint } from '../../../lib/magmaSpear';
 import './magma-spear.css';
 
 // --- TIMING ---
@@ -53,25 +53,46 @@ function MagmaImpact({ point, atMs }: { point: SpearPoint; atMs: number }) {
 }
 
 // --- FLIGHT ---
-/** Keyframes that move the spear corner to corner, snapping its heading at each target it pierces. */
+/** Share of the whole flight at `ms`, the offset WAAPI keyframes take. */
+const offsetOf = (plan: SpearPlan, ms: number) => Math.min(1, ms / Math.max(1, plan.durationMs));
+
+/** Keyframes that walk the spear through its planned poses, each with its own easing (wind-up, throw, hit-stop, coast). */
 function flightKeyframes(plan: SpearPlan): Keyframe[] {
-  const at = (ms: number) => Math.min(1, ms / Math.max(1, plan.durationMs));
-  const pose = (point: SpearWaypoint, angle: number) => ({ translate: `${point.x}px ${point.y}px`, rotate: angle + 'deg' });
-  return plan.waypoints.flatMap((point, index) => {
-    const before = plan.waypoints[index - 1];
-    const isLast = index === plan.waypoints.length - 1;
-    const arrive = { ...pose(point, before?.angleDeg ?? point.angleDeg), offset: at(point.atMs), opacity: isLast ? 0 : 1 };
-    // TURN: a hair after passing a target, it points along the next straight leg.
-    return before && !isLast ? [arrive, { ...pose(point, point.angleDeg), offset: Math.min(1, at(point.atMs) + .001), opacity: 1 }] : [arrive];
-  });
+  return plan.poses.map((pose, index) => ({
+    translate: `${pose.x}px ${pose.y}px`, rotate: pose.angleDeg + 'deg', offset: offsetOf(plan, pose.atMs),
+    easing: pose.easing, opacity: index === plan.poses.length - 1 ? 0 : 1,
+  }));
+}
+
+/**
+ * Keyframes that draw the molten streak in step with the tip: it starts once the wind-up ends,
+ * reaches each target on that target's hit beat, then runs out to the exit point.
+ */
+function streakKeyframes(plan: SpearPlan): Keyframe[] {
+  const legs = plan.path.slice(1).map((point, index) => Math.hypot(point.x - plan.path[index]!.x, point.y - plan.path[index]!.y));
+  const total = Math.max(1, legs.reduce((sum, leg) => sum + leg, 0));
+  let drawn = 0;
+  const reached = legs.map(leg => (drawn += leg) / total);
+  const launch = plan.poses[1]!;
+  const beats = [...plan.hits.map(hit => hit.atMs), plan.durationMs];
+  return [
+    { strokeDashoffset: 1, offset: 0 },
+    { strokeDashoffset: 1, offset: offsetOf(plan, launch.atMs), easing: launch.easing },
+    ...beats.map((ms, index) => ({ strokeDashoffset: 1 - (reached[index] ?? 1), offset: offsetOf(plan, ms) })),
+  ];
 }
 
 /** The cooling magma line left along the whole path, drawn at the spear's pace. */
 function MagmaStreak({ plan }: { plan: SpearPlan }) {
-  const points = plan.waypoints.map(point => point.x + ',' + point.y).join(' ');
+  const line = useRef<SVGPolylineElement>(null);
+  useLayoutEffect(() => {
+    const animation = line.current?.animate(streakKeyframes(plan), { duration: plan.durationMs, fill: 'both' });
+    return () => animation?.cancel();
+  }, [plan]);
+  const points = plan.path.map(point => point.x + ',' + point.y).join(' ');
   return (
     <svg className="magma-spear-streak" aria-hidden="true">
-      <polyline points={points} pathLength={1} />
+      <polyline ref={line} points={points} pathLength={1} />
     </svg>
   );
 }
@@ -79,7 +100,7 @@ function MagmaStreak({ plan }: { plan: SpearPlan }) {
 // --- SPEAR ---
 export function MagmaSpear({ plan, reduced, onDone }: { plan: SpearPlan; reduced: boolean; onDone: () => void }) {
   const body = useRef<HTMLDivElement>(null);
-  // FLIGHT: one linear move so the tip passes each target exactly on its planned beat.
+  // FLIGHT: each pose carries its own easing, so the tip still meets every target on its planned beat.
   useLayoutEffect(() => {
     const animation = body.current?.animate(flightKeyframes(plan), { duration: plan.durationMs, easing: 'linear', fill: 'forwards' });
     return () => animation?.cancel();
@@ -91,7 +112,7 @@ export function MagmaSpear({ plan, reduced, onDone }: { plan: SpearPlan; reduced
     return () => { crashes.forEach(window.clearTimeout); window.clearTimeout(finish); };
   }, [plan, onDone]);
   const style = {
-    '--travel-ms': plan.durationMs + 'ms', '--first-hit-ms': (plan.hits[0]?.atMs ?? MAGMA_SPEAR_FLIGHT_MS) + 'ms',
+    '--first-hit-ms': (plan.hits[0]?.atMs ?? MAGMA_SPEAR_FLIGHT_MS) + 'ms',
   } as CSSProperties;
   return (
     <>

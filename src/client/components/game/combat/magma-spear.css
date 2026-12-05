@@ -22,11 +22,10 @@
   stroke-linejoin: round;
   stroke-dasharray: 1;
   filter: drop-shadow(0 0 3px #ff4a00) drop-shadow(0 0 8px #ff2a00);
-  animation:
-    magma-streak-draw var(--travel-ms) linear both,
-    magma-streak-cool 700ms ease-in forwards var(--first-hit-ms);
+  /* The draw is driven from the component so it keeps pace with the eased spear. */
+  stroke-dashoffset: 1;
+  animation: magma-streak-cool 700ms ease-in forwards var(--first-hit-ms);
 }
-@keyframes magma-streak-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes magma-streak-cool { to { opacity: 0; stroke-width: 1; } }
 
 /* BODY: moved along the path by the component; the tip sits on its origin. */
