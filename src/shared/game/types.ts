@@ -330,7 +330,7 @@ export type BaseCardEffect =
   /** Hide the player from direct targeting until this duration or their next attack. */
   | { kind: 'cloak'; amount: number; untilNextAction?: true }
   | { kind: 'poison'; amount: number; target: CardTarget }
-  | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true }
+  | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true; /** Channel growth on the gathered Burn (Flamelance). */ channelPercent?: number }
   | { kind: 'removePoison'; amount: number }
   /** Add Accuracy percentage points through the end of the player's current turn. */
   | { kind: 'turnAccuracy'; amount: number }

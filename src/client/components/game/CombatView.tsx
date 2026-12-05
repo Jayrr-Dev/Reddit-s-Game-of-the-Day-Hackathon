@@ -450,7 +450,7 @@ export const CombatView = ({
   /** Soultraak's beam: a circle on the villain, firing through its farthest target. */
   const [soulBeam, setSoulBeam] = useState<{ id: string; from: Point; to: Point; flight: number; reduced: boolean }>();
   const clearSoulBeam = useCallback(() => setSoulBeam(undefined), []);
-  const [magmaSpear, setMagmaSpear] = useState<{ id: string; from: Point; plan: SpearPlan; reduced: boolean }>();
+  const [magmaSpear, setMagmaSpear] = useState<{ id: string; plan: SpearPlan; reduced: boolean }>();
   const clearMagmaSpear = useCallback(() => setMagmaSpear(undefined), []);
   /** Crimson Explosion's strike: its sky circles flare and the laser drives down onto the field. */
   const [crimsonStrike, setCrimsonStrike] = useState<{ id: string; circles: number; isMaxed: boolean; flight: number; reduced: boolean }>();
@@ -822,7 +822,7 @@ export const CombatView = ({
       return;
     }
     if (cast.spell.cardId === MAGMA_SPEAR_CARD) {
-      // The spear leaves the villain's portrait and pierces every target in line.
+      // The spear leaves the villain's portrait and flies straight through each target in hit order.
       const view = viewRef.current;
       const villain = view?.querySelector(`[${VILLAIN_ANCHOR_ATTR}]`)?.getBoundingClientRect();
       const from = villain?.width ? { x: villain.left + villain.width / 2, y: villain.top + villain.height / 2 } : origin;
@@ -833,7 +833,7 @@ export const CombatView = ({
       });
       const { flight, reduced } = waitMotion(MAGMA_SPEAR_CARD);
       const plan = planMagmaSpear(from, points, flight);
-      if (plan) setMagmaSpear({ id: cast.spell.id + ':' + performance.now(), from, plan, reduced });
+      if (plan) setMagmaSpear({ id: cast.spell.id + ':' + performance.now(), plan, reduced });
       return;
     }
     if (cast.spell.cardId === 'funeralStar') {

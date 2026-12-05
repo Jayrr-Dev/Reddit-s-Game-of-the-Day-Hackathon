@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, cardCost, getCard, type CardId } from './cards.ts';
 import { CARD_RELEASE_ORDER, isReleaseOrderComplete } from './cardReleases.ts';
-import { canPlayCard, handCardCost, lastingPulsesLeft, liveGatheredBurn, cardHitOn, endTurn, endTurnSteps, playCard, playCardSteps, repeatsRemaining, skipWait, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
+import { canPlayCard, channelPercentOf, handCardCost, lastingPulsesLeft, liveGatheredBurn, cardHitOn, endTurn, endTurnSteps, playCard, playCardSteps, repeatsRemaining, skipWait, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
 import { cellsOf, shufflePair, targetRuleOf } from './battlefield.ts';
 import { describeCard, GLOSSARY } from './describe.ts';
 import { randomOutcomes } from './randomEffects.ts';
@@ -736,7 +736,7 @@ void test("Wraith's Flamelance costs 5, channels 3, and applies Burn down its co
   const id = 'wraithFlamelance';
   const card = getCard(id);
   assert.equal(card.rarity, 'legendary');
-  assert.deepEqual(describeCard(id), ['Consume All Burn', 'Burn X', '& Total Burn', 'Piercing 2, Channel 3']);
+  assert.deepEqual(describeCard(id), ['Consume All Burn', 'Burn X', '& Total Burn', 'Piercing 3, Channel 3']);
   const ready = loadHand([id]);
   const front = { ...ready.heroes[0]!, col: 1, statuses: { ...ready.heroes[0]!.statuses, burn: 8 } };
   const mid = { ...front, uid: front.uid + 1, row: 'back' as const, statuses: { ...front.statuses, burn: 2 } };
@@ -756,6 +756,12 @@ void test("Wraith's Flamelance costs 5, channels 3, and applies Burn down its co
   const fired = skipWait({ ...played, energy: 10 }, played.pendingWaitPlays![0]!.id);
   assert.deepEqual(fired.heroes.map(unit => unit.statuses.burn), [18, 18, 18, 0, 8]);
   assert.deepEqual(fired.heroes.map(unit => unit.hp), [82, 82, 82, 100, 100]);
+  // Channelled two turns: the gathered Burn grows with the Channel, and the seal agrees.
+  const spell = played.pendingWaitPlays![0]!;
+  const later = { ...played, energy: 10, turn: played.turn + 2 };
+  const grown = liveGatheredBurn(id, later, channelPercentOf(spell, later.turn))!;
+  assert.ok(grown > 18);
+  assert.equal(skipWait(later, spell.id).heroes[0]!.statuses.burn, grown);
 });
 
 void test('Thunderhead Arrow costs 2 and deals 9 damage with Shock 5 and Piercing 1', () => {

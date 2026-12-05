@@ -1844,7 +1844,7 @@ const applyCardEffect = (
       if (effect.recastBurn) {
         if (!burnTargets.includes(targetUid)) return state;
         const sources = livingBoardEnemies(state).filter(unit => unit.statuses.burn > 0);
-        const stacks = flamelanceBurnTotal(state.heroes);
+        const stacks = channelStacks(flamelanceBurnTotal(state.heroes), effect.channelPercent ?? 0);
         if (!stacks) return state;
         const consumed = updateHeroes(state, sources.map(unit => unit.uid), unit =>
           ({ ...unit, statuses: { ...unit.statuses, burn: 0 } }));
@@ -3352,7 +3352,10 @@ export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
   const onHit = cardElementOnHit(card);
   return {
     ...card,
-    effects: card.effects.map(effect => effect.kind === 'heal'
+    effects: card.effects.map(effect => effect.kind === 'burn' && effect.recastBurn
+      // GATHERED BURN: its X is read at release, so carry the growth and apply it there.
+      ? { ...effect, channelPercent: percent }
+      : effect.kind === 'heal'
       ? { ...effect, amount: effect.percentMaxHp ? effect.amount * (100 + percent) / 100 : channelStacks(effect.amount, percent) }
       : CHANNEL_GROWN_KINDS.has(effect.kind) && 'amount' in effect
       ? { ...effect, amount: channelStacks(effect.amount, percent) } : effect),
@@ -3360,9 +3363,10 @@ export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
   };
 };
 
-/** The Burn a gathering card (Flamelance) would place right now, after the villain's Burn bonus. */
-export const liveGatheredBurn = (cardId: CardId, state: CombatState): number | undefined =>
-  cardId === 'wraithFlamelance' ? elementalStacks(flamelanceBurnTotal(state.heroes), 'burn', state.player) : undefined;
+/** The Burn a gathering card (Flamelance) would place now with this Channel growth, after the villain's Burn bonus. */
+export const liveGatheredBurn = (cardId: CardId, state: CombatState, channelPercent = 0): number | undefined =>
+  cardId === 'wraithFlamelance'
+    ? elementalStacks(channelStacks(flamelanceBurnTotal(state.heroes), channelPercent), 'burn', state.player) : undefined;
 
 /** The live X a card prints in a fight: Flamelance's board Burn, Dark Surge's active Channels. */
 export const liveCardX = (cardId: CardId, state: CombatState): number | undefined =>

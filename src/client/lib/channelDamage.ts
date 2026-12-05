@@ -37,7 +37,7 @@ export const nextWaitAmountOf = (spell: PendingWaitPlay, turn: number): number |
  * Burn still on the board, so its seal reads that live total instead of a printed amount.
  */
 export const channelSealAmountsOf = (spell: PendingWaitPlay, combat: CombatState): { now?: number | undefined; next?: number | undefined } => {
-  const gathered = liveGatheredBurn(spell.cardId, combat);
-  if (gathered !== undefined) return { now: gathered, next: gathered };
+  const now = liveGatheredBurn(spell.cardId, combat, channelPercentOf(spell, combat.turn));
+  if (now !== undefined) return { now, next: liveGatheredBurn(spell.cardId, combat, channelPercentOf(spell, combat.turn + 1)) };
   return { now: channeledAmountOf(spell.cardId, channelPercentOf(spell, combat.turn)), next: nextWaitAmountOf(spell, combat.turn) };
 };

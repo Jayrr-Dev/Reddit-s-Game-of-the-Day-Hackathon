@@ -1,6 +1,7 @@
 // MAGMA SPEAR (PRESENTATION RULES)
 // Pure flight math for Wraith's Flamelance: an obsidian spear that flies at one steady
-// speed, pierces every target in line, and keeps going a little before it burns out.
+// speed in straight lines, from the villain through each target in hit order, and
+// keeps going a little past the last one before it burns out.
 
 export const MAGMA_SPEAR_CARD = 'wraithFlamelance';
 /** Release flight to the first target; the engine's damage frame lands on the same beat. */
@@ -10,27 +11,37 @@ const OVERSHOOT_MS = 260;
 
 export type SpearPoint = { x: number; y: number };
 export type SpearHit = { point: SpearPoint; atMs: number };
-export type SpearPlan = { angleDeg: number; travelPx: number; durationMs: number; hits: SpearHit[] };
+/** A corner of the flight path: where the spear is at `atMs`, and the heading it leaves on. */
+export type SpearWaypoint = SpearPoint & { atMs: number; angleDeg: number };
+export type SpearPlan = { waypoints: SpearWaypoint[]; durationMs: number; hits: SpearHit[] };
 
 // --- HELPERS ---
 const distanceBetween = (a: SpearPoint, b: SpearPoint) => Math.hypot(b.x - a.x, b.y - a.y);
+const headingOf = (a: SpearPoint, b: SpearPoint) => Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
 
 /**
- * Plan the throw: aim at the nearest target, reach it exactly at `flightMs`, then hold that
- * speed so each later target is hit when the tip passes it. Returns null with no targets.
+ * Plan the throw: reach the first target exactly at `flightMs`, then hold that speed along
+ * straight segments through every later target (in the given hit order). Null with no targets.
  */
 export function planMagmaSpear(from: SpearPoint, targets: readonly SpearPoint[], flightMs: number): SpearPlan | null {
-  const ordered = [...targets].sort((a, b) => distanceBetween(from, a) - distanceBetween(from, b));
-  const first = ordered[0];
-  const last = ordered.at(-1);
-  if (!first || !last) return null;
-  const firstDistance = Math.max(1, distanceBetween(from, first));
-  const pxPerMs = firstDistance / Math.max(1, flightMs);
-  const travelPx = distanceBetween(from, last) + pxPerMs * OVERSHOOT_MS;
+  const first = targets[0];
+  if (!first) return null;
+  const pxPerMs = Math.max(1, distanceBetween(from, first)) / Math.max(1, flightMs);
+  const corners = [from, ...targets];
+  // EXIT: carry on along the last segment's heading, then fade out.
+  const last = corners.at(-1)!;
+  const outHeading = headingOf(corners.at(-2)!, last) * Math.PI / 180;
+  const exit = { x: last.x + Math.cos(outHeading) * pxPerMs * OVERSHOOT_MS, y: last.y + Math.sin(outHeading) * pxPerMs * OVERSHOOT_MS };
+  const path = [...corners, exit];
+  let elapsed = 0;
+  const waypoints = path.map((point, index): SpearWaypoint => {
+    if (index > 0) elapsed += distanceBetween(path[index - 1]!, point) / pxPerMs;
+    const next = path[index + 1];
+    return { ...point, atMs: elapsed, angleDeg: next ? headingOf(point, next) : headingOf(path[index - 1]!, point) };
+  });
   return {
-    angleDeg: Math.atan2(first.y - from.y, first.x - from.x) * 180 / Math.PI,
-    travelPx,
-    durationMs: travelPx / pxPerMs,
-    hits: ordered.map(point => ({ point, atMs: distanceBetween(from, point) / pxPerMs })),
+    waypoints,
+    durationMs: elapsed,
+    hits: waypoints.slice(1, -1).map(({ x, y, atMs }) => ({ point: { x, y }, atMs })),
   };
 }
