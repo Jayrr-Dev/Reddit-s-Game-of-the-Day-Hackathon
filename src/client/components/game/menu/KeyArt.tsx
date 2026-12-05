@@ -65,6 +65,15 @@ const ridgeY = (x: number) => {
 };
 /** The one silhouette tone, shared with the ridge they stand on. */
 const SILHOUETTE_TONE = 'var(--color-surface-sunken)';
+/** Wraith is darker still, so the lead stands out from the cast (Sam). */
+const VILLAIN_TONE =
+  'color-mix(in srgb, var(--color-surface-sunken) 45%, black)';
+const VILLAIN_SILHOUETTE_ID = `${SILHOUETTE_ID}-villain`;
+/** Filter ids per tone. */
+const SILHOUETTE_FILTERS = [
+  [SILHOUETTE_ID, SILHOUETTE_TONE],
+  [VILLAIN_SILHOUETTE_ID, VILLAIN_TONE],
+] as const;
 /**
  * How tall each Sin stands, in feet (Sam, 2026-12-05; Sloth raised to 9). Each silhouette is
  * scaled so its visible drawing is exactly this tall, so they compare
@@ -250,7 +259,7 @@ const Villain = () => {
         href={villainSilhouette}
         width={VILLAIN_ART.width}
         height={VILLAIN_ART.height}
-        filter={`url(#${SILHOUETTE_ID})`}
+        filter={`url(#${VILLAIN_SILHOUETTE_ID})`}
       />
       <g style={{ fill: 'var(--color-blood)' }}>
         {VILLAIN_EYES.xs.map((x) => (
@@ -284,10 +293,12 @@ export const KeyArt = () => (
         />
       </radialGradient>
       {/* Keeps a sprite's shape (its alpha) and paints it one flat colour. */}
-      <filter id={SILHOUETTE_ID} colorInterpolationFilters="sRGB">
-        <feFlood style={{ floodColor: SILHOUETTE_TONE }} />
-        <feComposite in2="SourceAlpha" operator="in" />
-      </filter>
+      {SILHOUETTE_FILTERS.map(([id, tone]) => (
+        <filter key={id} id={id} colorInterpolationFilters="sRGB">
+          <feFlood style={{ floodColor: tone }} />
+          <feComposite in2="SourceAlpha" operator="in" />
+        </filter>
+      ))}
     </defs>
     {/* SKY AND SUN */}
     <rect width="360" height="240" fill={`url(#${SKY_ID})`} />
