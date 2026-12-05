@@ -263,7 +263,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   bleed: {
     label: 'Bleed',
-    description: 'A landed **Physical Attack** deals half the target’s **Bleed** stacks as bonus damage afterward. Round up, then lose **1** stack.',
+    description: 'Each **Physical Attack** that lands deals half the **Bleed** stacks as bonus damage (round up)\nThen **Bleed** loses **1** stack',
   },
   shock: {
     label: 'Shock',

@@ -218,7 +218,7 @@ const afflictionChipOf = (id: StatusId, stacks: number, target: Combatant, sourc
       const legacy = target.legacyPerHitBleed || source?.legacyPerHitBleed;
       return { description: legacy
         ? `Deal ${damage} bonus damage per landed Melee or Range hit after the attack, then lose 1 stack.`
-        : `Deal ${damage} bonus damage after a Physical Attack lands, then lose 1 stack.`, boostedNumber };
+        : `Each Physical Attack that lands deals ${damage} bonus damage\nThen Bleed loses 1 stack`, boostedNumber };
     }
     default: return {};
   }
