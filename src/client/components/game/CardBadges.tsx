@@ -28,6 +28,8 @@ export type BadgeSize = 'fan' | 'offer';
  * there to each socket's centre (coin radius + a small gap + socket
  * radius), so every socket hugs the coin at the same gap.
  */
+// Socket, icon and dot sizes are all even, so centring (-50% or a
+// grid's place-items-center) always lands on a whole pixel.
 const SIZE_LOOK: Record<
   BadgeSize,
   {
@@ -42,19 +44,19 @@ const SIZE_LOOK: Record<
 > = {
   fan: {
     anchor: 'left-1 top-1',
-    orbit: 17,
-    empty: 'size-[3px]',
-    filled: 'size-[7px]',
-    icon: 'size-[5px]',
+    orbit: 15,
+    empty: 'size-[4px]',
+    filled: 'size-[8px]',
+    icon: 'size-[6px]',
     count:
       'text-[5.5px] left-[calc(50%+2.5px)] top-[calc(50%-2.5px)] -translate-x-1/2 -translate-y-1/2 [-webkit-text-stroke:0.75px_white]',
   },
   offer: {
     anchor: 'left-1.5 top-1.5',
-    orbit: 24,
+    orbit: 20,
     empty: 'size-[4px]',
     filled: 'size-[10px]',
-    icon: 'size-[7px]',
+    icon: 'size-[8px]',
     count:
       'text-[7px] left-[calc(50%+3.5px)] top-[calc(50%-3.5px)] -translate-x-1/2 -translate-y-1/2 [-webkit-text-stroke:1px_white]',
   },
@@ -73,8 +75,10 @@ const ARC_STEP_DEG = 45;
 const orbitOffset = (index: number, orbit: number): CSSProperties => {
   const radians = ((ARC_START_DEG + index * ARC_STEP_DEG) * Math.PI) / 180;
   return {
-    left: Math.cos(radians) * orbit,
-    top: Math.sin(radians) * orbit,
+    // Whole pixels, so the socket and its icon snap to the same pixel
+    // grid; a half-pixel position renders the icon visibly off-centre.
+    left: Math.round(Math.cos(radians) * orbit),
+    top: Math.round(Math.sin(radians) * orbit),
   };
 };
 
