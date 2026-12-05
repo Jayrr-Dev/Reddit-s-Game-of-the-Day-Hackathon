@@ -1,4 +1,4 @@
-import { GLOSSARY } from '../../../shared/game/describe';
+import { GLOSSARY, isCurseKeyword } from '../../../shared/game/describe';
 import { KEYWORD_LOOK, STATUS_LOOK, type Look } from '../../content/visuals';
 import { leadingGlossaryLook } from '../../content/glossaryLooks';
 import { Glyph } from './Glyph';
@@ -22,9 +22,6 @@ const EXTRA_LOOKS: Readonly<Record<string, Look>> = {
 const BUFF_LABELS = Object.values(GLOSSARY)
   .filter(({ label, group }) => group === 'buff' && label !== 'Guard')
   .map(({ label }) => label);
-
-/** Curse rules printed in Hex's purple, icon and text (Disrupt and Weaken are curses too). */
-export const HEX_PURPLE_RULES: ReadonlySet<string> = new Set(['Hex', 'Disrupt', 'Weaken']);
 
 /** Small icons next to card rules, sized to match the text. */
 export const CardRuleIcon = ({ line, onParchment = false }: { line: string; onParchment?: boolean }) => {
@@ -61,7 +58,8 @@ export const CardRuleIcon = ({ line, onParchment = false }: { line: string; onPa
   const ink = !onParchment ? toneClass
     : rule === 'Guard' ? 'text-[color:color-mix(in_srgb,var(--color-guard)_70%,var(--color-on-parchment))]'
     : rule === 'Burn' || rule === 'Frost' || rule === 'Shock' ? `${toneClass} card-magic-icon`
-    : HEX_PURPLE_RULES.has(rule) ? 'card-hex-icon'
+    // Every curse (the same list as the tooltips' red Curse tag) wears Hex's purple.
+    : isCurseKeyword(line) ? 'card-hex-icon'
     : rule === 'Cleanse' ? 'text-white card-cleanse-icon'
     : rule === 'Dispel' ? `${toneClass} card-magic-icon`
     : rule === 'Heal' ? 'text-boosted'

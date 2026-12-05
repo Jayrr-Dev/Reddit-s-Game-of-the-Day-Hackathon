@@ -309,7 +309,7 @@
   display: block;
   margin: .06em 0 0;
 }
-/* Curse rules (Hex, Disrupt, Weaken): darkened Hex purple so it stays legible on the parchment. */
+/* Curse rules (every keyword isCurseKeyword lists): darkened Hex purple so it stays legible on the parchment. */
 .card-rule-line[data-card-hex] :is(.card-rule-text, .card-hex-icon) {
   color: color-mix(in srgb, var(--color-hex) 62%, black);
 }
