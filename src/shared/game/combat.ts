@@ -1877,8 +1877,11 @@ const applyCardEffect = (
         play.worldAttackPercent
       );
     case 'guard': {
+      // PER ACTIVE CHANNEL: Protection Barrier scales with charging Channels and grants nothing without one.
+      const channels = effect.perActiveChannel ? activeChannelCount(state) : 1;
+      if (channels === 0) return state;
       const flat = (state.equipmentResolution?.guard ? 0 : equipmentValue(state.player.equipment, 'guard')) - (equipmentSignatureKinds(state, cardDef).includes('bulwark') ? 2 : 0);
-      const amount = guardAmount(effect.amount + flat, state.player, guardRepeats);
+      const amount = guardAmount(effect.amount * channels + flat, state.player, guardRepeats);
       return { ...state, equipmentResolution: { ...state.equipmentResolution, guard: true }, player: addResolvedGuard(state.player, amount) };
     }
     case 'protect':
@@ -3301,7 +3304,7 @@ export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
 /** The live X a card prints in a fight: Flamelance's board Burn, Dark Surge's active Channels. */
 export const liveCardX = (cardId: CardId, state: CombatState): number | undefined =>
   cardId === 'wraithFlamelance' ? flamelanceBurnTotal(state.heroes)
-    : cardId === 'darkSurge' || cardId === 'hexagonalMatrix' ? activeChannelCount(state) : undefined;
+    : cardId === 'darkSurge' || cardId === 'hexagonalMatrix' || cardId === 'unweave' ? activeChannelCount(state) : undefined;
 
 /** ACTIVE CHANNELS: your sealed Channel spells still charging (plain Waits don't count). */
 export const activeChannelCount = (state: CombatState): number =>

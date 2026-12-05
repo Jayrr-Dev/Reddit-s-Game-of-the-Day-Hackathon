@@ -1232,7 +1232,7 @@ void test('cheap defense and disengage use the real combat engine', () => {
 });
 
 void test('Pin and Dispel resolve and appear on the card face', () => {
-  const base = loadHand(['groundedBolt', 'unweave']);
+  const base = loadHand(['groundedBolt', 'dispel']);
   const uid = base.heroes[0]!.uid;
   const first = playCard(base, 0, uid);
   assert.equal(first.heroes[0]?.statuses.pin, 1);
@@ -1240,7 +1240,7 @@ void test('Pin and Dispel resolve and appear on the card face', () => {
   const unbound = playCard({ ...first, heroes: [protectedHero] }, 0, uid);
   assert.equal(unbound.heroes[0]?.statuses.protection, 0);
   assert.ok(describeCard('groundedBolt').some(line => line.includes('Pin 1')));
-  assert.ok(describeCard('unweave').some(line => line.includes('Dispel 1')));
+  assert.ok(describeCard('dispel').some(line => line.includes('Dispel 1')));
 });
 
 void test('Epic Mending Wax puts Heal and Cleanse on the selected card', () => {

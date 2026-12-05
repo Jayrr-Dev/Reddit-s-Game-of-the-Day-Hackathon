@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { finishPlayerTurn, liveCardX, playCard, startCombat, startPlayerTurn } from './combat.ts';
+import { guardAmount } from './combatant.ts';
 import { describeCard } from './describe.ts';
 import type { CardId } from './cards.ts';
 import type { CombatState } from './types.ts';
@@ -29,11 +30,13 @@ void test('Dark Surge gains 1 Energy per active Channel, ignoring plain Waits', 
   assert.equal(playCard(fight(['darkSurge'], 1), 0, -1).energy, 0);
 });
 
-void test('Unweave refunds 3 Energy only when it is played at 0 Energy', () => {
-  const empty = fight(['unweave'], 0);
-  assert.equal(playCard(empty, 0, empty.heroes[0]!.uid).energy, 3);
-  const spare = fight(['unweave'], 2);
-  assert.equal(playCard(spare, 0, spare.heroes[0]!.uid).energy, 2);
+void test('Protection Barrier grants Guard 6 per active Channel and prints its live total', () => {
+  const pending = (id: string, cardId: CardId) => ({ id, cardId, resolvesOnTurn: 9, castTurn: 1, imbues: [], plan: {} }) as never;
+  const state = { ...fight(['unweave'], 1), pendingWaitPlays: [pending('1:a', 'arcaneCascade'), pending('1:b', 'arcaneCascade'), pending('1:c', 'backhand')] };
+  assert.equal(playCard(state, 0, -1).player.guard, guardAmount(12, state.player, 1));
+  assert.equal(playCard(fight(['unweave'], 1), 0, -1).player.guard, 0);
+  assert.deepEqual(describeCard('unweave').slice(0, 2), ['Guard 6', '↳ Per Active Channel']);
+  assert.equal(describeCard('unweave', state.player, undefined, 0, [], undefined, liveCardX('unweave', state))[0], 'Guard ' + guardAmount(12, state.player, 1));
 });
 
 
@@ -49,6 +52,6 @@ void test('Hexagonal Matrix grants 1 Invincible per active Channel and prints it
   const state = { ...fight(['hexagonalMatrix'], 3), pendingWaitPlays: [pending('1:a', 'arcaneCascade'), pending('1:b', 'arcaneCascade'), pending('1:c', 'backhand')] };
   assert.equal(playCard(state, 0, -1).player.statuses.invincible, 2);
   assert.equal(playCard(fight(['hexagonalMatrix'], 3), 0, -1).player.statuses.invincible, 0);
-  assert.deepEqual(describeCard('hexagonalMatrix').slice(0, 2), ['Invincible X', '↳ by Active Channels']);
+  assert.deepEqual(describeCard('hexagonalMatrix').slice(0, 2), ['Invincible X', '↳ Per Active Channel']);
   assert.equal(describeCard('hexagonalMatrix', state.player, undefined, 0, [], undefined, liveCardX('hexagonalMatrix', state))[0], 'Invincible 2');
 });

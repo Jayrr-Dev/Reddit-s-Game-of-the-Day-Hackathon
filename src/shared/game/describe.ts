@@ -557,7 +557,7 @@ export const describeCardEffect = (
     case 'protect':
       return `Protection ${tierNumeral(effect.tier ?? (attacker?.statuses.protection ?? 0) + 1)}`;
     case 'buff':
-      if (effect.perActiveChannel) return `${STATUS_INFO[effect.buff].label} X\n↳ by Active Channels`;
+      if (effect.perActiveChannel) return `${STATUS_INFO[effect.buff].label} X\n↳ Per Active Channel`;
       return (
         buffImbueText(effect.buff, cardDef.keywords.includes('enchant')) ??
         `${STATUS_INFO[effect.buff].label}${buffAmountText(effect, attacker?.statuses[effect.buff])}${durationSuffix(effect.duration)}`
@@ -577,7 +577,7 @@ export const describeCardEffect = (
         ? `Strained${effect.amount === 1 ? '' : ' ' + effect.amount}: ${effect.turns} ${effect.turns === 1 ? 'Turn' : 'Turns'}`
         : `Strained ${effect.amount}`;
     case 'energy':
-      if (effect.perActiveChannel) return 'Energy X\n↳ by Active Channels';
+      if (effect.perActiveChannel) return 'Energy X\n↳ Per Active Channel';
       return effect.whenEmpty ? `At 0 Energy: Energy ${effect.amount}` : `Energy ${effect.amount}`;
     case 'manaWell':
       return `Mana Well ${effect.amount}`;
@@ -1288,7 +1288,7 @@ export const describeCardRules = (
         effect.amount >= dispellableBuffsOf(previewTarget, getHero(previewTarget.heroId).armor ?? 0).length)
       previewTarget = { ...previewTarget, statuses: { ...previewTarget.statuses, protection: 0 } };
     if (effect.kind === 'buff' && effect.buff === 'sharpshooter') return sharpshooterLines(effect.amount);
-    if (effect.kind === 'buff' && effect.perActiveChannel) return [STATUS_INFO[effect.buff].label + ' ' + (liveX === undefined ? 'X' : liveX * effect.amount), '↳ by Active Channels'];
+    if (effect.kind === 'buff' && effect.perActiveChannel) return [STATUS_INFO[effect.buff].label + ' ' + (liveX === undefined ? 'X' : liveX * effect.amount), '↳ Per Active Channel'];
     if (effect.kind === 'buff') {
       const grant = BUFF_KEYWORDS.find(entry => entry.buff === effect.buff);
       if (grant?.type === 'melee') {
@@ -1348,8 +1348,11 @@ export const describeCardRules = (
     if (cardId === 'keenEdge' && effect.kind === 'imbue' && effect.gift.kind === 'effect' && effect.gift.effect.kind === 'damage')
       return ['Keen +' + effect.gift.effect.amount + ' Damage'];
     if (effect.kind === 'imbue' && effect.gift.kind === 'damageTrade') return describeImbueGift(effect.gift, cardDef).split('\n');
+    // LIVE TOTAL: Protection Barrier prints Guard per Channel outside a fight, the scaled total inside one.
+    if (effect.kind === 'guard' && effect.perActiveChannel)
+      return ['Guard ' + (liveX === undefined ? effect.amount : attacker ? guardAmount(liveX * effect.amount, attacker, guardRepeats) : liveX * effect.amount), '↳ Per Active Channel'];
     // LIVE X: in a fight, Dark Surge shows the Energy your active Channels pay right now.
-    if (effect.kind === 'energy' && effect.perActiveChannel) return [liveX === undefined ? 'Energy X' : 'Energy ' + liveX * effect.amount, '↳ by Active Channels'];
+    if (effect.kind === 'energy' && effect.perActiveChannel) return [liveX === undefined ? 'Energy X' : 'Energy ' + liveX * effect.amount, '↳ Per Active Channel'];
     if (effect.kind === 'burn' && effect.recastBurn)
       return ['Consume All Burn', `Burn ${liveX === undefined ? 'X' : elementalStacks(liveX, 'burn', attacker)}`, '& Total Burn'];
     if (effect.kind === 'reap' && cardId === 'reap')

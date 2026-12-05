@@ -790,7 +790,7 @@ export const CARDS = {
   threadTheNeedle: card('Thread the Needle', 'range', 0, 'common', [hit(3), draw(1)]),
   hookAndFade: card('Hook and Fade', 'movement', 1, 'uncommon', [{ kind: 'backStep' }, guard(10)]),
   groundedBolt: card('Grounded Bolt', 'range', 2, 'uncommon', [hit(9), knockback(1), { kind: 'pin', amount: 1, target: 'one' }], { projectile: 'bolt' }),
-  unweave: card('Unweave', 'magic', 0, 'uncommon', [{ kind: 'dispel', amount: 1, target: 'one' }, { kind: 'energy', amount: 3, whenEmpty: true }]),
+  unweave: card('Protection Barrier', 'magic', 1, 'uncommon', [{ kind: 'guard', amount: 6, perActiveChannel: true }]),
   clearMind: card('Clear Mind', 'utility', 0, 'common', [cleanse, draw(1)], ONE_USE),
 
   // EPIC: mid-campaign counter tools, not raw-stat upgrades to basic attacks.
