@@ -15,17 +15,20 @@ import './crimson-explosion.css';
 
 // --- LOOK ---
 /**
- * Each new circle opens bigger and higher than the last, spinning the other way.
- * The first is a simple ward; each later one is more intricate (small, large, complex).
+ * One circle per Channel level, stacked top-down like Sam's reference: Lv1 opens at the
+ * top (big), Lv2 below it (medium), Lv3 (small), then Lv4 and Lv5 (LARGE) closest to
+ * the field. Each spins the other way and grows more intricate (simple ward to dense sigil).
  */
 const CIRCLE_LAYERS = [
-  { color: '#ffc04a', seed: 59, scale: 1, rise: 0, spin: 2.4, complexity: 'small' },
-  { color: '#ff8a2a', seed: 47, scale: 1.4, rise: 95, spin: -1.9, complexity: 'large' },
-  { color: '#ff5a1f', seed: 31, scale: 1.85, rise: 205, spin: 1.4, complexity: 'complex' },
+  { color: '#ffd05a', seed: 59, scale: 1, rise: 190, spin: 2.4, complexity: 'small' },
+  { color: '#ffb04a', seed: 47, scale: .72, rise: 140, spin: -1.9, complexity: 'large' },
+  { color: '#ff8a2a', seed: 31, scale: .5, rise: 100, spin: 1.6, complexity: 'large' },
+  { color: '#ff6a1f', seed: 23, scale: 1.3, rise: 50, spin: -1.4, complexity: 'complex' },
+  { color: '#ff4a14', seed: 71, scale: 1.55, rise: 0, spin: 1.2, complexity: 'complex' },
 ] as const;
-/** The first circle's width as a share of the field, and its cap. */
-const BASE_CIRCLE_SHARE = .4;
-const BASE_CIRCLE_MAX_PX = 240;
+/** The Lv1 circle's width as a share of the field, and its cap (doubled per Sam). */
+const BASE_CIRCLE_SHARE = .8;
+const BASE_CIRCLE_MAX_PX = 480;
 /** The laser is as wide as Black Hour's area pillar beam (30% of the field). */
 const BEAM_FIELD_SHARE = .3;
 /** The stack hangs this far down the field, so the tallest circle stays on screen. */
@@ -61,9 +64,9 @@ function useFieldSky(viewRef: RefObject<HTMLElement | null>, isActive: boolean):
  */
 function GroundGlow({ count, width, drop }: { count: number; width: number; drop: number }) {
   return <div className="crimson-ground-glow" style={{
-    '--glow-width': Math.min(BASE_CIRCLE_MAX_PX, width * BASE_CIRCLE_SHARE) * (1 + count * .25) + 'px',
+    '--glow-width': Math.min(BASE_CIRCLE_MAX_PX, width * BASE_CIRCLE_SHARE) * (1 + count * .15) + 'px',
     '--glow-drop': drop + 'px',
-    '--glow-strength': .3 + count * .15,
+    '--glow-strength': .3 + count * .1,
   } as CSSProperties} />;
 }
 
@@ -73,7 +76,7 @@ function CircleStack({ count, width }: { count: number; width: number }) {
     <div key={index} className="crimson-circle" style={{
       '--circle-size': Math.min(BASE_CIRCLE_MAX_PX, width * BASE_CIRCLE_SHARE) * layer.scale + 'px',
       '--circle-rise': layer.rise + 'px',
-      '--bob-delay': index * -.9 + 's',
+      '--bob-delay': index * -.7 + 's',
     } as CSSProperties}>
       <MagicCircle complexity={layer.complexity} seed={layer.seed} color={layer.color} placement="overhead" spinSpeed={layer.spin} />
     </div>
