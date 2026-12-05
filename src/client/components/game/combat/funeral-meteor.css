@@ -1,0 +1,27 @@
+/* FUNERAL METEOR: dives in from the upper right, speeding up, and lands on its point. */
+.funeral-meteor {
+  position: absolute;
+  aspect-ratio: 1;
+  /* The rock's centre (viewBox 0,0) sits on the landing point. */
+  translate: -23.8% -76.2%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 18px #ff6a1a) drop-shadow(0 0 46px #ff2a0088);
+  animation: funeral-meteor-fall var(--meteor-ms) cubic-bezier(.55, 0, .9, .45) both;
+}
+.funeral-meteor-art { display: block; width: 100%; height: 100%; overflow: visible; }
+@keyframes funeral-meteor-fall {
+  from { transform: translate(70vw, -90vh) scale(.55); opacity: 0; }
+  12% { opacity: 1; }
+  to { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+/* TAIL: flickers so the fire reads as alive. */
+.funeral-meteor-tail { transform-origin: 0 0; animation: funeral-meteor-flicker 90ms steps(2) infinite; }
+.funeral-meteor-tail-inner { opacity: .9; animation-direction: reverse; }
+@keyframes funeral-meteor-flicker { to { scale: 1.06 .94; opacity: .8; } }
+.funeral-meteor-cracks { filter: drop-shadow(0 0 4px #ff4a00); animation: funeral-meteor-throb 160ms ease-in-out infinite alternate; }
+@keyframes funeral-meteor-throb { to { stroke: #fff1c8; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .funeral-meteor, .funeral-meteor-tail, .funeral-meteor-cracks { animation: none; }
+}
