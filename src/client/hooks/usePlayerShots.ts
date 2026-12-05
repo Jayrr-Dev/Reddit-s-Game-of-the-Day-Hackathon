@@ -62,6 +62,8 @@ export type ShotPlan = {
   firePower?: ReadonlyMap<number, number> | undefined;
   /** Fly from each target back to your portrait (Consume Curses drawing the Hex out). */
   toVillain?: boolean | undefined;
+  /** Each shot's flight time (ms), when slower than its kind's. */
+  flightMs?: number | undefined;
   /** When the hits land, if later than one flight (a swarm, ms). */
   landsAfterMs?: number | undefined;
   /** Which curse each wave of banshees carries (wave = hit index). */
@@ -171,14 +173,16 @@ const consumeHexPlan = (combat: CombatState, action: PlayCardAction, cardId: Car
  */
 const DOOM_SWARM_SIZE = 20;
 /** Gap between Doom's banshees leaving the card (ms). */
-const DOOM_SWARM_GAP_MS = 45;
+const DOOM_SWARM_GAP_MS = 90;
+/** Each of Doom's banshees takes this long to reach the target: slow, so the swarm lingers. */
+const DOOM_SWARM_FLIGHT_MS = 900;
 const doomSwarmPlan = (handIndex: number, targetUids: number[]): ShotPlan => {
   const curseAmounts = Array.from({ length: DOOM_SWARM_SIZE }, (_, i) =>
     i === DOOM_SWARM_SIZE - 1 ? 33 : 1 + Math.round(seeded(i, 33) ** 2 * 19));
   return {
     kind: 'hex', handIndex, targetUids, hits: DOOM_SWARM_SIZE, waveStaggerMs: DOOM_SWARM_GAP_MS,
-    curses: curseAmounts.map(() => 'hex'), curseAmounts,
-    landsAfterMs: (DOOM_SWARM_SIZE - 1) * DOOM_SWARM_GAP_MS + HEX_SHOT_FLIGHT_MS,
+    curses: curseAmounts.map(() => 'hex'), curseAmounts, flightMs: DOOM_SWARM_FLIGHT_MS,
+    landsAfterMs: (DOOM_SWARM_SIZE - 1) * DOOM_SWARM_GAP_MS + DOOM_SWARM_FLIGHT_MS,
   };
 };
 
@@ -388,6 +392,7 @@ export const usePlayerShots = () => {
           element: plan.element,
           firePower: plan.firePower?.get(uid),
           curse: plan.curses?.[Math.floor(index / Math.max(1, plan.targetUids.length))],
+          durationMs: plan.flightMs,
           curseSent: plan.curseAmounts?.[Math.floor(index / Math.max(1, plan.targetUids.length))],
           compactFire: isFireball && plan.targetUids.length >= DENSE_FIRE_TARGETS,
         },
@@ -397,7 +402,7 @@ export const usePlayerShots = () => {
     setShots((current) => [...current, ...flights]);
     const ids = new Set(flights.map((flight) => flight.id));
     const lastLandsMs =
-      (flights.at(-1)?.delayMs ?? 0) + flightTimeOf(plan.kind) + 50;
+      (flights.at(-1)?.delayMs ?? 0) + (plan.flightMs ?? flightTimeOf(plan.kind)) + 50;
     window.setTimeout(
       () => setShots((current) => current.filter((s) => !ids.has(s.id))),
       lastLandsMs

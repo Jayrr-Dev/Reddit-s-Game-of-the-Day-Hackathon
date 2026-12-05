@@ -89,10 +89,12 @@
   animation-delay: inherit;
 }
 
+/* Ends at 0.75x and nearly opaque so it is still clearly there when it
+   hits (shrinking to 0.45x and 70% made Doom's small ones vanish early). */
 @keyframes hex-banshee-shrink {
   from { opacity: 0; scale: 1.9; }
-  15% { opacity: .9; scale: 1.7; }
-  to { opacity: .7; scale: .45; }
+  12% { opacity: 1; scale: 1.7; }
+  to { opacity: .95; scale: .75; }
 }
 
 /* REAP LIGHTNING (ReapLightning.tsx): additive layers like a real violet
