@@ -23,6 +23,7 @@ import { randomSweepStyle, sweepStyleFor, type SweepStyleId } from '../content/m
 import { sweepAcross, type SweepFlight } from '../lib/meleeSweep';
 import { MOMENTUM_DUST_MS, MOMENTUM_SWEEP_GROWTH, momentumTierOf, type MomentumDust, type MomentumTier } from '../lib/momentumImpact';
 import { seeded } from '../lib/seeded';
+import { isBansheeCurse, type BansheeCurse } from '../lib/hexVolley';
 import type {
   ProjectileFlight,
   ProjectileKind,
@@ -59,6 +60,8 @@ export type ShotPlan = {
   targetUids: number[];
   hits: number;
   firePower?: ReadonlyMap<number, number> | undefined;
+  /** Which curse each wave of banshees carries (wave = hit index). */
+  curses?: readonly BansheeCurse[] | undefined;
   /** Each target's Hex once a banshee lands (it darkens toward red and black). */
   hexStacks?: ReadonlyMap<number, number> | undefined;
   meteorShower?: boolean | undefined;
@@ -102,26 +105,33 @@ const randomFireTarget = (combat: CombatState, first?: CombatState): number[] =>
 };
 
 /**
- * Reap shoots purple lightning. A card that lays Hex but fires nothing else sends a ghostly Hex sigil
- * from the card to each target (a damaging card keeps its swing or shot). Randomly aimed Hex is skipped (its
- * target is only known once the card resolves).
+ * A curse card that fires nothing else sends its curses as banshees, one
+ * per curse it lays (each curse its own look, in card order), from the card
+ * to each target; Reap shoots purple lightning; a Hex card that shoves sends
+ * a pressure wave. A damaging card keeps its own swing or shot, and randomly
+ * aimed curses are skipped (their target is only known once the card resolves).
  */
-const hexShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: CardId): ShotPlan | null => {
+const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: CardId): ShotPlan | null => {
   const { effects } = getCard(cardId);
+  const aimed = action.targetUids ?? [action.targetUid ?? -1];
   // Reap calls purple lightning, like its card art, down on its target.
   if (effects.some((effect) => effect.kind === 'reap'))
-    return { kind: 'hexLightning', handIndex: action.handIndex, targetUids: action.targetUids ?? [action.targetUid ?? -1], hits: 1 };
-  const hex = effects.find((effect) => effect.kind === 'hex');
-  // A damaging card keeps its own swing or shot; the Hex rides on that.
-  if (!hex || hex.target === 'random' || effects.some((effect) => effect.kind === 'damage')) return null;
-  const targetUids = hex.target === 'all'
+    return { kind: 'hexLightning', handIndex: action.handIndex, targetUids: aimed, hits: 1 };
+  if (effects.some((effect) => effect.kind === 'damage')) return null;
+  const curses = effects.flatMap((effect) => isBansheeCurse(effect.kind) && 'target' in effect && effect.target !== 'random' ? [effect] : []);
+  const lead = curses[0];
+  if (!lead) return null;
+  const targetUids = 'target' in lead && lead.target === 'all'
     ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid)
-    : (action.targetUids ?? [action.targetUid ?? -1]);
+    : aimed;
+  const hex = effects.find((effect) => effect.kind === 'hex');
+  // Each Hex banshee darkens by its target's Hex after this card lands.
+  const hexStacks = hex && new Map(targetUids.map((uid) => [uid, (combat.heroes.find((unit) => unit.uid === uid)?.statuses.hex ?? 0) + hex.amount]));
   // A Hex card that shoves (Force Push, Divergence) sends a purple pressure wave instead.
-  const shoves = effects.some((effect) => effect.kind === 'push');
-  // Each banshee darkens by its target's Hex after this card lands.
-  const hexStacks = new Map(targetUids.map((uid) => [uid, (combat.heroes.find((unit) => unit.uid === uid)?.statuses.hex ?? 0) + hex.amount]));
-  return { kind: shoves ? 'hexWave' : 'hex', handIndex: action.handIndex, targetUids, hits: 1, hexStacks };
+  if (hex && effects.some((effect) => effect.kind === 'push'))
+    return { kind: 'hexWave', handIndex: action.handIndex, targetUids, hits: 1 };
+  const kinds = curses.map((effect) => effect.kind as BansheeCurse);
+  return { kind: 'hex', handIndex: action.handIndex, targetUids, hits: kinds.length, curses: kinds, hexStacks };
 };
 
 export const shotPlanOf = (
@@ -137,7 +147,7 @@ export const shotPlanOf = (
   const fireball = isAreaFireSpell(card);
   const burn = element === 'fire' ? effects.find(effect => effect.kind === 'burn') : undefined;
   const payload = damage ?? (burn?.self ? undefined : burn);
-  if (!payload || (type !== 'range' && type !== 'magic')) return hexShotPlanOf(combat, action, cardId);
+  if (!payload || (type !== 'range' && type !== 'magic')) return curseShotPlanOf(combat, action, cardId);
   // A seeded preview includes the Burn rider, even if it lands after the hit.
   const fireSteps = fireball || (fire && payload.target === 'random') ? playCardSteps(
     combat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex,
@@ -328,6 +338,7 @@ export const usePlayerShots = () => {
           element: plan.element,
           firePower: plan.firePower?.get(uid),
           hexStacks: plan.hexStacks?.get(uid),
+          curse: plan.curses?.[Math.floor(index / Math.max(1, plan.targetUids.length))],
           compactFire: isFireball && plan.targetUids.length >= DENSE_FIRE_TARGETS,
         },
       ];

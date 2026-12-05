@@ -9,11 +9,18 @@ import { getCard, type CardId } from '../../shared/game/cards';
 import type { CombatState } from '../../shared/game/types';
 
 // --- HELPERS ---
+/** True for an effect kind that sends a banshee. */
+export const isBansheeCurse = (kind: string): kind is BansheeCurse => (BANSHEE_CURSES as readonly string[]).includes(kind);
+
 /** True for a card that lays Hex. */
 export const laysHex = (cardId: CardId | undefined): boolean =>
   !!cardId && getCard(cardId).effects.some((effect) => effect.kind === 'hex');
 
 // --- TYPES ---
+/** The curses that send a banshee of their own when a card lays them. */
+export const BANSHEE_CURSES = ['hex', 'vex', 'disrupt', 'enfeeble', 'weaken', 'malaise'] as const;
+export type BansheeCurse = (typeof BANSHEE_CURSES)[number];
+
 /** One banshee's mark: the unit it curses and that unit's Hex once it lands. */
 export type HexHit = { uid: number; stacks: number };
 
