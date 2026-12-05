@@ -4,7 +4,7 @@
 // input as a RunAction; this component never changes game state itself.
 // ===================================================================
 
-import { rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
+import { freshWaveTurns, rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { playBattleStart, playSound } from '../../lib/gameAudio';
@@ -152,6 +152,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           reinforcementWave={!!area && (area.wave > 0 || (area.waveBase ?? 0) > 0)}
           hasFollowingWave={!!(battle && area && area.wave + 1 < battle.waves.length)}
           wavePending={area?.wavePending === true || !!area?.respite}
+          waveAwaitsEndTurn={freshWaveTurns(run) && area?.wavePending === true && !area.waveRefillPending && !area.respite}
           artifacts={run.artifacts}
           standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION}
           character={run.character}
@@ -298,7 +299,8 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const levelKey = (runId ?? run.dailyKey) + ':' + run.attempt + ':' + run.stop + ':' + run.character.level;
   const lastPhase = useRef(run.phase.kind);
   const leveledAtReward = run.phase.kind === 'reward' && run.phase.leveledUp;
-  const wavePending = run.phase.kind === 'combat' && run.area?.wavePending === true;
+  // A wave cleared mid-turn waits for End Turn; one cleared during End Turn marches in on its own.
+  const wavePending = run.phase.kind === 'combat' && run.area?.wavePending === true && (!freshWaveTurns(run) || run.area.waveRefillPending === true);
   const nextWaveAction = useRef(onAction);
   useLayoutEffect(() => { nextWaveAction.current = onAction; }, [onAction]);
   const bossJustFell = run.phase.kind === 'combat' && run.phase.combat.fallen.some(isBoss);

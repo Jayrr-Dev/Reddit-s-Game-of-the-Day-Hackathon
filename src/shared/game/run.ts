@@ -1,4 +1,4 @@
-import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
@@ -58,7 +58,7 @@ import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGift
 import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
 import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { HeroId } from './heroes.ts';
-import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
+import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
@@ -192,6 +192,8 @@ export type RunState = {
   currentEndlessRangeDamage?: true;
   currentEndlessBoltReload?: true;
   currentEndlessSixCardDraw?: true;
+  /** Endless v18: every new wave opens on a fresh player turn (see freshWaveTurns). */
+  currentEndlessWaveTurns?: true;
   currentEndlessAttackBleed?: true;
   currentEndlessFrostVulnerability?: true;
   currentEndlessFrostSummons?: true;
@@ -540,6 +542,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(rushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: rushTurnsOpened }),
     ...(orderForFight && { curioDrawOrder: orderForFight }),
     worldCursePreviousWave: previous,
+    ...(previous?.pendingWaitPlays?.length && freshWaveTurns(state) && { carriedWaitPlays: previous.pendingWaitPlays }),
     ...(area.wave > 0 && { continuationWave: true as const }),
     ...(state.storyCurioRelics?.length && { storyCurioRelics: state.storyCurioRelics }),
     ...(state.storyCurioScornRanks && { storyCurioScornRanks: state.storyCurioScornRanks }),
@@ -583,7 +586,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const player = openingGuard ? addFixedGuard(unblessed, openingGuard) : unblessed;
   return { ...state, ...(orderForFight && { curioDrawOrder: [] }), ...(battle.finish === 'region-boss' && area.wave === battle.waves.length - 1 && { facedRegionBoss: true as const }),
     area, phase: { kind: 'combat', stop: area.stop, combat: {
-    ...combat, player: state.shrineBlessedFights ? { ...player, shrineDamagePercent: SHRINE_DAMAGE_BONUS } : player, heroes, waveArrival: !sunTrial && !ambush, ...(ambush && { ambushStrike: true as const }),
+    ...combat, player: state.shrineBlessedFights ? { ...player, shrineDamagePercent: SHRINE_DAMAGE_BONUS } : player, heroes, waveArrival: !sunTrial && !ambush && (area.wave === 0 || !freshWaveTurns(state)), ...(ambush && { ambushStrike: true as const }),
     ...(sunTrial && { surviveUntilTurn: combat.turn + SUN_TRIAL_TURNS }),
   } } };
 }
@@ -938,6 +941,13 @@ function shrineFrost(player: CombatState['player']): CombatState['player'] {
   return { ...player, statuses: { ...player.statuses, frost: player.statuses.frost + SHRINE_WAVE_FROST } };
 }
 
+/**
+ * NEW WAVE TURNS: a wave cleared mid-turn waits for End Turn, the next wave
+ * opens on a fresh player turn and acts after it, and sealed spells keep counting.
+ */
+export const freshWaveTurns = (state: Pick<RunState, 'conquestVersion' | 'currentEndlessWaveTurns'>): boolean =>
+  (state.conquestVersion ?? 0) >= WAVE_TURN_CONQUEST_VERSION || !!state.currentEndlessWaveTurns;
+
 /** Story fights reset turn, resources and afflictions, but not HP or destroyed cards. */
 const storyWaveResets = (state: RunState, area: AreaProgress, battle: AreaBattle) =>
   (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battle.finish === 'elite' && area.site.kind !== 'secret';
@@ -956,7 +966,13 @@ function acceptNextWave(state: RunState): RunState {
     const survivors = state.deck.map((_, index) => index).filter(index => !copies?.destroyed.includes(index));
     const deck = copies ? survivors.map(index => state.deck[index]!) : deckWithout(state.deck, combat.exhausted);
     const { wavePending: _wavePending, waveRefillPending: _waveRefillPending, ...progress } = area;
+    // CHANNEL CARRY: sealed spells follow their copy into the reset deck (see startCombat).
+    const pendingWaitPlays = freshWaveTurns(state) && combat.pendingWaitPlays?.map(({ copy, ...spell }) => {
+      const moved = copy === undefined || !copies ? -1 : survivors.indexOf(copy);
+      return moved >= 0 ? { ...spell, copy: moved } : spell;
+    });
     return beginAreaBattle({ ...state, hp: combat.player.hp, deck,
+      ...(pendingWaitPlays && { phase: { ...phase, combat: { ...combat, pendingWaitPlays } } }),
       ...remapGiftedCopies(state, survivors),
       ...(copies && { deckImbues: remapImbues(copies.gifts, survivors) }),
       usesSpent: runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish),
@@ -966,8 +982,12 @@ function acceptNextWave(state: RunState): RunState {
   return spawnReinforcements(state, area, phase, next);
 }
 
-/** Preserve the current turn unless the last wave ended before its next refill. */
-/** Spawn fresh units at range without resetting cards, afflictions, or the clock. */
+/**
+ * Spawn fresh units at range without resetting cards or afflictions.
+ * The player always opens the new wave with a fresh turn, and the wave
+ * acts right after it. A wave cleared mid-turn closes that turn first,
+ * so the clock (and every Channel count) moves on as if it were the next turn.
+ */
 function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>, index: number): RunState {
   const battle = area.battles[area.battle];
   const wave = battle?.waves[index];
@@ -982,11 +1002,16 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
     (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION, regionMoves.tunedRegion), ...regionMoves }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
   const { waveRefillPending, ...progress } = area;
   const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;
-  const arriving = { ...combat, player, heroes: area.site.kind === 'secret' ? heroes.map(markSecretRetreat) : heroes, fallen: [], waveArrival: true, nextUid: combat.nextUid + heroes.length };
+  const freshTurn = freshWaveTurns(state);
+  const arriving = { ...combat, player, heroes: area.site.kind === 'secret' ? heroes.map(markSecretRetreat) : heroes, fallen: [], waveArrival: !freshTurn, nextUid: combat.nextUid + heroes.length };
   const next = { ...state, ...(battle.finish === 'region-boss' && index === battle.waves.length - 1 && { facedRegionBoss: true as const }),
     area: { ...progress, wave: index, wavePending: false },
     phase: { ...phase, combat: arriving } };
-  return waveRefillPending ? settleCombat(next, phase.stop, openPlayerRound(arriving)) : next;
+  // Older runs keep the unfinished turn when the wave fell mid-turn.
+  if (!freshTurn && !waveRefillPending) return next;
+  // End Turn already closed the turn when the wave fell during it.
+  const closed = waveRefillPending ? arriving : finishPlayerTurn(arriving);
+  return settleCombat(next, phase.stop, openPlayerRound(closed));
 }
 
 /** Inspection of the field can find a card without changing combat's active card copies. */
@@ -2592,6 +2617,8 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       return next === phase.combat ? state : settleCombat(state, phase.stop, next);
     }
     case 'endTurn':
+      // A wave cleared mid-turn waits for End Turn before the next one marches in.
+      if (phase.kind === 'combat' && state.area?.wavePending && freshWaveTurns(state)) return acceptNextWave(state);
       return phase.kind === 'combat'
         ? settleEndTurn(state, phase)
         : state;

@@ -170,7 +170,7 @@ void test('class bias favors its primary type without locking the draft or break
   assert.equal(endlessDraftSize({ number: 1, cards: ['cruelSlash', 'cleave', 'boneWard'] }), 11);
 });
 
-void test('Endless clears five waves, drafts a prize, and carries the same combat into Wave 6', () => {
+void test('Endless clears five waves, drafts a prize, and carries the same combat into Wave 6 on a fresh turn', () => {
   const initial = createEndless('2026-11-27', undefined, ENDLESS_BATTLE_VERSION);
   assert.equal(initial.area?.battles[0]?.waves.length, 5);
   assert.equal(initial.area?.battles[0]?.waves.at(-1)?.name, 'Officer');
@@ -202,10 +202,12 @@ void test('Endless clears five waves, drafts a prize, and carries the same comba
   assert.equal(next.phase.kind, 'combat');
   assert.equal(endlessWaveNumber(next), 6);
   assert.equal(endlessClearedWaves(next), 5);
-  assert.equal(next.phase.combat.player, run.phase.combat.player);
-  assert.equal(next.phase.combat.turn, run.phase.combat.turn);
-  assert.equal(next.phase.combat.hand, run.phase.combat.hand);
-  assert.equal(next.phase.combat.discardPile.at(-1), offered);
+  // Wave 6 opens on a fresh player turn of the same combat.
+  assert.equal(next.phase.combat.player.hp, run.phase.combat.player.hp);
+  assert.equal(next.phase.combat.turn, run.phase.combat.turn + 1);
+  assert.ok(!next.phase.combat.waveArrival);
+  const { hand, drawPile, discardPile } = next.phase.combat;
+  assert.ok([...hand, ...drawPile, ...discardPile].includes(offered));
   assert.equal(next.deck.at(-1), offered);
   assert.equal(next.area?.site, initial.area?.site);
   const choice = { type: 'battleRespite', choice: 'borrow' } as const;
@@ -219,7 +221,7 @@ void test('Endless clears five waves, drafts a prize, and carries the same comba
   assert.equal(endlessWaveNumber(borrowed), 6);
   assert.equal(borrowed.phase.kind, 'combat');
   assert.equal(borrowed.phase.combat.borrowedPowers?.length, 1);
-  assert.equal(borrowed.phase.combat.turn, run.phase.combat.turn);
+  assert.equal(borrowed.phase.combat.turn, run.phase.combat.turn + 1);
 });
 
 void test('Endless refills once after an End Turn clear at the fifth-wave respite', () => {

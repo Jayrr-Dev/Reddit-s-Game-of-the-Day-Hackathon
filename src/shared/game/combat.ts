@@ -260,6 +260,8 @@ export type CombatSetup = {
   blackNoteCurse?: WorldCurseId;
   storyCurioCurses?: readonly WorldCurseId[];
   worldCursePreviousWave?: CombatState | undefined;
+  /** Spells still sealed when the previous wave fell; they keep counting in this fight. */
+  carriedWaitPlays?: readonly PendingWaitPlay[];
   storyCurioScornRanks?: number;
   storyCurioRelics?: readonly import('./storyCurioRelics.ts').StoryCurioRelicId[];
   legacyCombatSkills?: boolean;
@@ -330,11 +332,39 @@ export const createHeroUnit = (
 };
 
 /** Starts a fight: shuffles the deck and deals the first hand. */
+// --- CHANNEL CARRY ACROSS A WAVE RESET ---
+/**
+ * The deck slots of spells still sealed when the previous wave fell, so the
+ * reset fight does not draw them again. A spell without a tracked copy
+ * claims the first free slot holding its card.
+ */
+const sealedDeckIndices = (deck: readonly CardId[], spells: readonly PendingWaitPlay[]): ReadonlySet<number> =>
+  spells.reduce((taken, spell) => {
+    const slot = spell.copy ?? deck.findIndex((id, index) => id === spell.cardId && !taken.has(index));
+    return slot >= 0 ? new Set([...taken, slot]) : taken;
+  }, new Set<number>());
+
+/**
+ * Re-dates sealed spells onto the reset fight's clock. Its first turn stands
+ * for the turn after the previous wave's last one, so countdowns and
+ * Channel bonuses continue as if nothing reset.
+ */
+const carrySealedSpells = (state: CombatState, priorWave: CombatState | undefined, spells: readonly PendingWaitPlay[] | undefined): CombatState => {
+  if (!priorWave || !spells?.length) return state;
+  const shift = state.turn - priorWave.turn;
+  const pendingWaitPlays = spells.map(spell => ({ ...spell,
+    castTurn: (spell.castTurn ?? Number(spell.id.split(':')[0])) + shift,
+    resolvesOnTurn: spell.resolvesOnTurn + shift,
+  }));
+  return { ...state, pendingWaitPlays, nextWaitPlayId: priorWave.nextWaitPlayId ?? spells.length };
+};
+
 export const startCombat = (setup: CombatSetup): CombatState => {
   const [shuffled, rng] = shuffle(setup.seed, setup.deck.map((_, index) => index));
   const startsInHand = (index: number) => cardHasKeyword(setup.deck[index]!, setup.copyImbues?.[index] ?? [], 'opening');
   const penumbraSpent = setup.worldCursePreviousWave?.player.penumbraSpent === true;
-  const canDraw = penumbraSpent ? shuffled.filter(index => setup.deck[index] !== 'penumbra') : shuffled;
+  const sealed = sealedDeckIndices(setup.deck, setup.carriedWaitPlays ?? []);
+  const canDraw = shuffled.filter(index => !sealed.has(index) && !(penumbraSpent && setup.deck[index] === 'penumbra'));
   const { order, openingCount } = orderCurioOpeningDraw(canDraw, setup.deck, startsInHand, setup.curioDrawOrder);
   const drawPile = order.map(index => setup.deck[index]!);
   const copies = setup.copyImbues ?? (setup.albumUtilitySlots || (!setup.legacyCombatSkills && setup.deck.some(id => getCard(id).repeatAfterPlay)) || equipmentValue(setup.equipment, 'uses') ? {} : undefined);
@@ -400,7 +430,7 @@ export const startCombat = (setup: CombatSetup): CombatState => {
     ? { ...initial, fieldObjects: [{ ...priorWitness, uid: initial.nextUid, slot: witnessSlot, expiresAtTurn: remaining }],
         nextUid: initial.nextUid + 1 }
     : initial;
-  const turnOne = startPlayerTurn(withWitness, undefined, undefined, openingCount, !setup.worldCursePreviousWave);
+  const turnOne = startPlayerTurn(carrySealedSpells(withWitness, priorWave, setup.carriedWaitPlays), undefined, undefined, openingCount, !setup.worldCursePreviousWave);
   const guard = setup.continuationWave || setup.worldCursePreviousWave ? 0 : equipmentValue(turnOne.player.equipment, 'fightOpeningGuard');
   return guard && turnOne.player.hp > 0 ? { ...turnOne, player: addFixedGuard(turnOne.player, guard) } : turnOne;
 };
