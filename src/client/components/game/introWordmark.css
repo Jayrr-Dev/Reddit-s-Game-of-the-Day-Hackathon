@@ -43,12 +43,13 @@
   background-repeat: no-repeat;
   mix-blend-mode: screen;
   pointer-events: none;
-  animation: intro-wordmark-shimmer 14s ease-in-out infinite;
+  animation: intro-wordmark-shimmer 9s ease-in-out infinite;
 }
 @keyframes intro-wordmark-shimmer {
+  /* A slow ~8 s sweep with only a short rest, so it comes round often. */
   0% { background-position: 120% 0, 140% 0; opacity: .7; }
-  30% { opacity: 1; }
-  55% { background-position: -20% 0, -40% 0; opacity: .85; }
+  45% { opacity: 1; }
+  90% { background-position: -20% 0, -40% 0; opacity: .85; }
   100% { background-position: -20% 0, -40% 0; opacity: .7; }
 }
 .intro-wordmark-embers {
