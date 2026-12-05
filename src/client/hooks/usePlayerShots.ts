@@ -60,6 +60,8 @@ export type ShotPlan = {
   targetUids: number[];
   hits: number;
   firePower?: ReadonlyMap<number, number> | undefined;
+  /** Fly from each target back to your portrait (Consume Curses drawing the Hex out). */
+  toVillain?: boolean | undefined;
   /** When the hits land, if later than one flight (a swarm, ms). */
   landsAfterMs?: number | undefined;
   /** Which curse each wave of banshees carries (wave = hit index). */
@@ -120,6 +122,8 @@ const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Ca
   if (effects.some((effect) => effect.kind === 'reap'))
     return { kind: 'hexLightning', handIndex: action.handIndex, targetUids: aimed, hits: 1 };
   if (effects.some((effect) => effect.kind === 'damage')) return null;
+  const consume = effects.find((effect) => effect.kind === 'consumeHex');
+  if (consume) return consumeHexPlan(combat, action, cardId, consume.target === 'all');
   const curses = effects.flatMap((effect) => isBansheeCurse(effect.kind) && 'target' in effect && effect.target !== 'random' ? [effect] : []);
   const lead = curses[0];
   if (!lead) return null;
@@ -135,6 +139,29 @@ const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Ca
   // How much each curse sends sizes its banshee (Doom's Hex 33 is huge).
   const curseAmounts = curses.map((effect) => ('amount' in effect ? effect.amount : 1));
   return { kind: 'hex', handIndex: action.handIndex, targetUids, hits: kinds.length, curses: kinds, curseAmounts };
+};
+
+/**
+ * CONSUME HEX: the Hex is drawn out of each target as banshees flying
+ * back to your portrait, more the more Hex it held (one per
+ * HEX_PER_DRAWN_BANSHEE, up to MAX_DRAWN_BANSHEES each); the heal plays
+ * once the last one reaches you.
+ */
+const HEX_PER_DRAWN_BANSHEE = 3;
+const MAX_DRAWN_BANSHEES = 12;
+/** Gap between drawn-out banshees leaving a target (ms). */
+const DRAWN_BANSHEE_GAP_MS = 60;
+const consumeHexPlan = (combat: CombatState, action: PlayCardAction, cardId: CardId, all: boolean): ShotPlan | null => {
+  const targetUids = all ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid) : (action.targetUids ?? [action.targetUid ?? -1]);
+  const hex = Math.max(0, ...targetUids.map((uid) => combat.heroes.find((unit) => unit.uid === uid)?.statuses.hex ?? 0));
+  if (!hex) return null;
+  const count = Math.min(MAX_DRAWN_BANSHEES, Math.ceil(hex / HEX_PER_DRAWN_BANSHEE));
+  const curseAmounts = Array.from({ length: count }, () => Math.max(1, Math.round(hex / count)));
+  return {
+    kind: 'hex', handIndex: action.handIndex, targetUids, hits: count, waveStaggerMs: DRAWN_BANSHEE_GAP_MS,
+    curses: curseAmounts.map(() => 'hex'), curseAmounts, toVillain: true,
+    landsAfterMs: (count - 1) * DRAWN_BANSHEE_GAP_MS + HEX_SHOT_FLIGHT_MS,
+  };
 };
 
 /**
@@ -333,7 +360,8 @@ export const usePlayerShots = () => {
   const fire = useCallback((plan: ShotPlan): ReadonlyMap<number, Point> | null => {
     const isFireball = plan.kind === 'fireball';
     const fallingArrow = plan.kind === 'demonArrow';
-    const from = isFireball ? null : plan.origin ?? (fallingArrow ? null : launchPoint(plan.handIndex ?? -1));
+    const villain = plan.toVillain ? centreOf(document.querySelector(`[${VILLAIN_ANCHOR_ATTR}]`)) : null;
+    const from = isFireball ? null : villain ?? plan.origin ?? (fallingArrow ? null : launchPoint(plan.handIndex ?? -1));
     if (!isFireball && !fallingArrow && !from) return null;
     const destinations = new Map<number, Point>();
     const aims = Array.from(
@@ -351,8 +379,9 @@ export const usePlayerShots = () => {
         {
           id,
           kind: plan.kind,
-          from: from ?? (fallingArrow ? { x: to.x - 85, y: Math.max(0, to.y - 260) } : to),
-          to,
+          // Drawn-out banshees fly the other way: from the target to your portrait.
+          from: villain ? to : from ?? (fallingArrow ? { x: to.x - 85, y: Math.max(0, to.y - 260) } : to),
+          to: villain ?? to,
           delayMs: (plan.startDelayMs ?? 0) + (plan.meteorShower ? meteorDelayOf(index)
             : plan.waveStaggerMs !== undefined ? Math.floor(index / plan.targetUids.length) * plan.waveStaggerMs
             : (isFireball ? Math.floor(index / plan.targetUids.length) : index) * HIT_STAGGER_MS),
