@@ -58,7 +58,8 @@ export const CardRuleIcon = ({ line, onParchment = false }: { line: string; onPa
   const ink = !onParchment ? toneClass
     : rule === 'Guard' ? 'text-[color:color-mix(in_srgb,var(--color-guard)_70%,var(--color-on-parchment))]'
     : rule === 'Burn' || rule === 'Frost' || rule === 'Shock' ? `${toneClass} card-magic-icon`
-    : rule === 'Hex' ? 'card-hex-icon'
+    // Disrupt is a curse, so it wears Hex's purple like Hex itself.
+    : rule === 'Hex' || rule === 'Disrupt' ? 'card-hex-icon'
     : rule === 'Cleanse' ? 'text-white card-cleanse-icon'
     : rule === 'Dispel' ? `${toneClass} card-magic-icon`
     : rule === 'Heal' ? 'text-boosted'

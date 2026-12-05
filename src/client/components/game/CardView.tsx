@@ -355,7 +355,7 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
     <span className="card-rule-line"
       data-protection-duration={/^Lasts \d+ turns?$/.test(ruleText) || undefined}
       data-card-shock={/^(?:Double )?Shock\b/.test(ruleText) || undefined}
-      data-card-hex={/^Hex\b/.test(ruleText) || undefined}
+      data-card-hex={/^(Hex|Disrupt)\b/.test(ruleText) || undefined}
       data-damage-type={isDamageBuff ? undefined : damage?.kind}>
       <span className="card-rule-icon">
         {isJoinedEffect ? <><span className="sr-only">then </span><Glyph name="ruleThen" className="mr-0.5 inline size-[1em] align-[-0.1em] text-on-parchment" /></>
