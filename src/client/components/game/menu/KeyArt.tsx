@@ -36,7 +36,7 @@ const SILHOUETTE_ID = 'key-art-silhouette';
  * outward; x positions follow from each figure's real drawn width.
  */
 const LINEUP_LEFT: readonly SinId[] = ['sloth', 'pride', 'lust'];
-const LINEUP_RIGHT: readonly SinId[] = ['greed', 'envy', 'gluttony'];
+const LINEUP_RIGHT: readonly SinId[] = ['greed', 'gluttony', 'envy'];
 /** Space between neighbours, in scene units (small, so they stay apart). */
 const LINEUP_GAP = 2;
 /** Feet sink this far into the ridge so they stand on it, not float. */
