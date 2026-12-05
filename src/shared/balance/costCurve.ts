@@ -258,7 +258,7 @@ const priceHostile = (
       return (vexValue(config, effect.amount) + hexTriggerBonus(config)) * area;
     case 'cursePenalty': {
       // A one-turn penalty's value depends on how often that enemy can use the affected stat.
-      const likelihood = { expose: .25, blind: 1, dampen: .4, fracture: .55 }[effect.curse];
+      const likelihood = { expose: .25 }[effect.curse];
       return config.battle.incomingPerTurn * effect.amount / 100 * likelihood * area;
     }
     case 'malaise':

@@ -1353,14 +1353,11 @@ void test('afflictions are the harmful statuses, flagged in one table', () => {
     .sort();
   assert.deepEqual(afflictions, [
     'bleed',
-    'blind',
     'burn',
-    'dampen',
     'enfeeble',
     'expose',
     'fatigue',
     'fatigueAll',
-    'fracture',
     'frost',
     'hex',
     'hitLimit',
@@ -3171,11 +3168,10 @@ void test('Sour Oath applies Vex 2 before Hex 3, triggering existing Hex on both
   const state = withHand(fightWith([]), ['sourOath']);
   const first = state.heroes[0]!;
   const seeded = { ...first, hp: 70, maxHp: 70, statuses: { ...first.statuses, hex: 4 } };
-  assert.deepEqual(describeCard('sourOath'), ['Vex 2', 'Hex 3', 'Blind 25%']);
+  assert.deepEqual(describeCard('sourOath'), ['Vex 2', 'Hex 3']);
   const result = playCard({ ...state, heroes: [seeded, ...state.heroes.slice(1)] }, 0, seeded.uid);
   const target = result.heroes.find(unit => unit.uid === seeded.uid);
   assert.equal(target?.statuses.vex, 2);
-  assert.equal(target?.statuses.blind, 25);
   assert.equal(target?.statuses.hex, 9); // Old 4 + printed 3 + 2 from Vex.
   assert.equal(target?.hexDamageTaken, 13); // Vex bursts at 4, then Hex bursts at 9.
 });

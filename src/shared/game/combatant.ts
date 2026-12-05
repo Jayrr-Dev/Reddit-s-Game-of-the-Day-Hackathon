@@ -76,9 +76,6 @@ export const NO_STATUSES: Statuses = {
   bleed: 0,
   vex: 0,
   expose: 0,
-  blind: 0,
-  dampen: 0,
-  fracture: 0,
   weaken: 0,
   wrath: 0,
   might: 0,
@@ -181,7 +178,7 @@ export const elementalStacks = (amount: number, status: StatusId, attacker?: Com
 export const isDamageElement = (element?: MagicElement): boolean => !!element && element !== 'healing';
 
 export const elementalDamageFactor = (attacker: Combatant | undefined, element?: MagicElement): number =>
-  isDamageElement(element) ? curseMultiplier(attacker, 'dampen') * (usesLegacyArcaneFocus(attacker) ? 1 : (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100) *
+  isDamageElement(element) ? (usesLegacyArcaneFocus(attacker) ? 1 : (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100) *
     (element === 'fire' ? (100 + storyCurioModifierPercent(attacker?.storyCurioFight, 'fireDamage')) / 100 : 1) : 1;
 
 /**
@@ -215,15 +212,13 @@ export const curseMultiplier = (unit: Combatant | undefined, curse: CursePenalty
 export const scaledCursePenalty = (base: number, caster?: Combatant): number =>
   Math.min(100, Math.round(base * (100 + (caster ? combatantBonuses(caster).cursePotencyPercent : 0)) / 100));
 
-export const cursedHitCount = (hits: number, attacker?: Combatant): number =>
-  hits <= 1 ? hits : Math.max(1, Math.ceil(hits * curseMultiplier(attacker, 'fracture')));
 
 /**
  * DISRUPT HITS: Disrupt N removes N hits from a multi-hit attack (Sam, 2026-12-05),
  * never below one hit; a single-hit attack only loses N damage (see heroOutput).
  */
 export const disruptedHitCount = (hits: number, attacker: Combatant & { disruptedOutput?: number }): number => {
-  const cursed = cursedHitCount(hits, attacker);
+  const cursed = hits;
   return cursed <= 1 ? cursed : Math.max(1, cursed - (attacker.disruptedOutput ?? 0));
 };
 
@@ -395,7 +390,7 @@ const REAP_SCALING_TYPE: CardType = 'magic';
 /** Sum every harmful status value, excluding buffs and Guard. */
 export const totalAfflictionStacks = (target: Combatant): number =>
   (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).reduce((total, id) =>
-    total + (STATUS_IS_AFFLICTION[id] ? (id === 'expose' || id === 'blind' || id === 'dampen' || id === 'fracture' ? Number((target.statuses[id] ?? 0) > 0) : Math.max(0, target.statuses[id])) : 0), 0);
+    total + (STATUS_IS_AFFLICTION[id] ? (id === 'expose' ? Number((target.statuses[id] ?? 0) > 0) : Math.max(0, target.statuses[id])) : 0), 0);
 
 /** Reap intentionally converts boosted Hex into a spell hit; ordinary hits never do. */
 export const reapDamage = (hex: number, multiplier: number, attacker: Combatant) =>
@@ -1296,9 +1291,6 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
       weaken: Math.max(0, weaken - 1),
       vex: Math.max(0, vex - 1),
       expose: 0,
-      blind: 0,
-      dampen: 0,
-      fracture: 0,
       // SHARPSHOOTER N lasts N turns: one comes off as each turn ends.
       sharpshooter: Math.max(0, target.statuses.sharpshooter - 1),
       malaise: Math.max(0, (target.statuses.malaise ?? 0) - 1),

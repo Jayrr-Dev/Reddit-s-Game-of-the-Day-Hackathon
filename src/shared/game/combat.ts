@@ -81,7 +81,6 @@ import {
   scornBonus,
   directHitBonus,
   elementalDamageFactor,
-  cursedHitCount,
   disruptedHitCount,
   curseMultiplier,
   scaledCursePenalty,
@@ -1300,14 +1299,14 @@ const shootHeroes = (
       return true;
     };
     const bonusAccuracy = accuracyBonusOf(current.player, cardDef.type) + (cardDef.equipmentAccuracyBonus ?? 0) + longRangeAccuracyOn(hasAccuracyBonus, unit);
-    const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy, curseMultiplier(current.player, 'blind'), current.player.legacyRangeRules);
+    const chance = shotAccuracy(cardDef.type, unit, false, bonusAccuracy, 1, current.player.legacyRangeRules);
     let grazed = false;
     if (chance < 1) {
       const [roll, rng] = nextFloat(current.rng);
       current = { ...current, rng };
       // Only the accuracy lost to Aloft can be converted to a graze.
       const withoutFlight = isAloft(unit) && ALOFT_EVADING_TYPES.has(cardDef.type)
-        ? Math.min(1, (legacyDistanceChance(cardDef.type, combatRowOf(unit), false, current.player.legacyRangeRules) + bonusAccuracy) * curseMultiplier(current.player, 'blind'))
+        ? Math.min(1, (legacyDistanceChance(cardDef.type, combatRowOf(unit), false, current.player.legacyRangeRules) + bonusAccuracy))
         : chance;
       grazed = roll >= chance && roll < chance + (withoutFlight - chance) * GRAZE_SHARE_OF_EVASIONS;
       if (roll >= chance && !grazed) {
@@ -1462,7 +1461,7 @@ function strikeAlliedUnit(state: CombatState, uid: number, cardId: CardId, effec
   if (!target || effect.amount <= 0) return state;
   const { type } = getCard(cardId);
   const bonus = accuracyBonusOf(state.player, type) + longRangeAccuracyOn(hasAccuracyBonus, target);
-  const accuracy = shotAccuracy(type, target, false, bonus, curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules);
+  const accuracy = shotAccuracy(type, target, false, bonus, 1, state.player.legacyRangeRules);
   let current = state;
   const hits = volleyHitsOf(effect.hits, type, state.player);
   for (let i = 0; i < hits; i += 1) {
@@ -1704,7 +1703,7 @@ const applyOnPortrait = (
       const amount = effect.kind === 'reap'
         ? reapDamage(player.statuses.hex, effect.multiplier, player)
         : attackDamage(cardDamageWithGuard(effect.amount, player.guard, effect.guardBonus), player, cardDef.type, play.isRampage, hitsPerPlay(cardDef), cardDef.edge, cardDef.element, 0, cardDef.projectile);
-      const criticalChance = legacyCritChance(player, cardDef.type, (1 + accuracyBonusOf(player, cardDef.type) + (play.hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0)) * curseMultiplier(player, 'blind'));
+      const criticalChance = legacyCritChance(player, cardDef.type, (1 + accuracyBonusOf(player, cardDef.type) + (play.hasAccuracyBonus ? CARD_ACCURACY_BONUS : 0)));
       const [critical, current] = criticalChance > 0 && criticalChance < 1 ? rollShot(state, criticalChance)
         : [criticalChance >= 1, state];
       const damage = (effect.kind === 'damage' ? imbuedDirectDamage(amount, play.directDamagePercent) : amount) * (critical ? 2 : 1);
@@ -2463,10 +2462,10 @@ const cardBeats = (
     isProcPerHit && isAfflictionEffect(effect) && !isSelfEffect(effect);
   const splitHits = (effect: CardEffect): CardEffect[] =>
     effect.kind === 'random'
-      ? Array.from({ length: paid.player.statuses.hitLimit > 0 ? 1 : cursedHitCount(effect.hits, paid.player) }, () => effect)
+      ? Array.from({ length: paid.player.statuses.hitLimit > 0 ? 1 : effect.hits }, () => effect)
       : effect.kind === 'damage'
-        ? (effect.allRandomly ? [{ ...effect, hits: paid.player.statuses.hitLimit > 0 ? 1 : cursedHitCount(effect.hits, paid.player) }]
-          : oneHitAtATime({ ...effect, hits: paid.player.statuses.hitLimit > 0 ? 1 : cursedHitCount(effect.hits, paid.player) }))
+        ? (effect.allRandomly ? [{ ...effect, hits: paid.player.statuses.hitLimit > 0 ? 1 : effect.hits }]
+          : oneHitAtATime({ ...effect, hits: paid.player.statuses.hitLimit > 0 ? 1 : effect.hits }))
         : oneHitAtATime(effect);
   const beats = own.filter((effect) => !isOnHitOwn(effect)).flatMap(splitHits);
   // Resource spikes and their tradeoffs happen once per played card, not per hit.
@@ -2824,7 +2823,7 @@ export const aimHasRangePenalty = (state: CombatState, handIndex: number, unit: 
   if (unit.taxiarchStar && card.type === 'range') return false;
   if (!state.player.legacyRangeRules) return false;
   if (!isOutOfRangeShot(card.type, combatRowOf(unit), false) || card.effects.every(effect => effect.kind === 'dispel' || effect.kind === 'disrupt')) return false;
-  return shotAccuracy(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type, unit), curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules) < 1;
+  return shotAccuracy(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type, unit), 1, state.player.legacyRangeRules) < 1;
 };
 
 /** The villain's bonus to each shot's chance to land (Sharpshooter). */
@@ -2851,7 +2850,7 @@ export const aimCritChance = (state: CombatState, index: number, unit: HeroUnit)
   if (id === undefined) return 0;
   const card = getCard(id);
   if (!state.player.legacyEnergyAccuracy || !usesBonusAccuracy(card.type) || ![...card.effects, ...imbuedEffects(imbuesAt(state, index))].some(e => e.kind === 'damage' || e.kind === 'reap')) return 0;
-  return legacyCritChance(state.player, card.type, shotAccuracy(card.type, unit, false, totalCardAccuracy(state, index, card.type, unit), curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules));
+  return legacyCritChance(state.player, card.type, shotAccuracy(card.type, unit, false, totalCardAccuracy(state, index, card.type, unit), 1, state.player.legacyRangeRules));
 };
 export const aimHitChance = (
   state: CombatState,
@@ -2869,7 +2868,7 @@ export const aimHitChance = (
     const moved = pullHero(state.heroes, unit.uid, pull?.rows ?? 1).find(hero => hero.uid === unit.uid);
     if (!moved || isAloft(moved) || rowDepth(moved.row) > meleeReachOf(state.player.skillPicks, state.player.legacyCombatSkills)) return 0;
   }
-  return shotHitChance(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type, unit), curseMultiplier(state.player, 'blind'), state.player.legacyRangeRules);
+  return shotHitChance(card.type, unit, false, totalCardAccuracy(state, handIndex, card.type, unit), 1, state.player.legacyRangeRules);
 };
 
 /**
@@ -4026,7 +4025,7 @@ export const heroAttackHitChance = (
 ): number => {
   const rangeChance = legacyDistanceChance(effect.type, actor.row, !!effect.longshot || hasLongRangePassive(actor), target.legacyRangeRules);
   const dodge = effect.isHoming ? 0 : dodgeChanceAgainst(target, accuracyBonusOf(actor, effect.type) + heroLongRangeAccuracy(actor, effect));
-  return rangeChance * curseMultiplier(actor, 'blind') * (1 - dodge);
+  return rangeChance * (1 - dodge);
 };
 
 /** Applies each enemy hit, including independent dodge and legacy distance rolls. */
@@ -4043,7 +4042,7 @@ const heroShoots = (
     ? heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks), state.player.legacyRangeRules)
     : { type: 'magic' as const, perHit: gateHit.amount };
   const perHit = Math.round(baseHit * (100 + (pandoraTrade(state.pandoraEffect).enemyAttackPercent ?? 0)) / 100);
-  const shotChance = gateHit === undefined ? curseMultiplier(actor, 'blind') * legacyDistanceChance(type, actor.row, !!effect.longshot || hasLongRangePassive(actor), state.player.legacyRangeRules) : 1;
+  const shotChance = gateHit === undefined ? legacyDistanceChance(type, actor.row, !!effect.longshot || hasLongRangePassive(actor), state.player.legacyRangeRules) : 1;
   const isBurn = effect.damageKind === 'burn';
   const dealHit = (player: Combatant, amount: number): Combatant =>
     isBurn ? hurtByBurn(player, amount, actor) : takeHit(player, amount, type, false,

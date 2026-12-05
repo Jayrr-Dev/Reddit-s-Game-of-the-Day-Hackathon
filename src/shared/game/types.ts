@@ -66,7 +66,7 @@ export type BuffId =
   | 'retaliate'
   | 'instinct'
   | 'empower';
-export type CursePenaltyId = 'expose' | 'blind' | 'dampen' | 'fracture';
+export type CursePenaltyId = 'expose';
 export type StatusId =
   | CursePenaltyId
   | 'hex'

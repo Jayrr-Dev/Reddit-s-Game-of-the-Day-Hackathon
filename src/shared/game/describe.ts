@@ -21,7 +21,6 @@ import { cardForCombat, getCard, hitsPerPlay, isKeywordOn, type CardId } from '.
 import {
   afflictionAmount,
   elementalStacks,
-  cursedHitCount,
   disruptedHitCount,
   scaledCursePenalty,
   scornBonus,
@@ -332,9 +331,6 @@ export function describePinRule(line: string): StatusInfo | undefined {
 
 export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   expose: { label: 'Expose', description: 'Reduces Dodge by the listed percentage for one turn.' },
-  blind: { label: 'Blind', description: 'Reduces Accuracy by the listed percentage for one turn.' },
-  dampen: { label: 'Dampen', description: 'Reduces direct Fire, Ice and Lightning damage for one turn.' },
-  fracture: { label: 'Fracture', description: 'Reduces hits for one turn. An attack keeps at least one hit.' },
   guard: {
     label: 'Guard',
     description: 'Block damage until the next turn.',
@@ -1463,7 +1459,7 @@ export const describeCardRules = (
   const guardRepeats = guardApplications(cardDef, gifts);
   // A hit limit replaces the printed hit count; Volley is still applied by combat.
   const isHitLimited = (attacker?.statuses.hitLimit ?? 0) > 0;
-  const hitsOf = (hits: number) => volleyHitsOf(isHitLimited ? 1 : cursedHitCount(hits, attacker), cardDef.type, attacker);
+  const hitsOf = (hits: number) => volleyHitsOf(isHitLimited ? 1 : hits, cardDef.type, attacker);
   const damageEffects = own.filter(effect => effect.kind === 'damage');
   const trailingHitLines: string[] = [];
   const isRampage = cardHasKeyword(cardId, imbues, 'rampage');
@@ -1514,7 +1510,7 @@ export const describeCardRules = (
       return [line, `Target ${effect.hits ?? 1} ${RANDOMLY_INFO.label}`];
     if (effect.kind === 'random') {
       const damage = effect.baseDamage && describeCardEffect({ kind: 'damage', amount: effect.baseDamage, hits: 1, target: 'one' }, cardDef, attacker, target);
-      return [...(damage ? [damage] : []), line, `Hit ${cursedHitCount(effect.hits, attacker)}`];
+      return [...(damage ? [damage] : []), line, `Hit ${effect.hits}`];
     }
     if (effect.kind === 'protect' && effect.turns && !cardDef.lastingTurns) return [line, `Lasts ${effect.turns} ${effect.turns === 1 ? 'turn' : 'turns'}`];
     if (effect.kind === 'damage') {
@@ -2023,7 +2019,7 @@ const perHitIntents = (unit: HeroUnit, effect: HeroEffect): Intent[] => {
     const { status } = proc;
     const output = heroProcOutput(unit, proc);
     const scaled = output.amount;
-    const hits = cursedHitCount(effect.hits, unit);
+    const hits = effect.hits;
     const intentKind: IntentKind = status === 'hex' ? 'curse' : status;
     return markDisruptedIntent({
       kind: intentKind,
@@ -2122,7 +2118,7 @@ export const describeHeroIntent = (
         : { name: move.name, isSignature: false, intents: move.effects.flatMap(effect => {
             if (effect.kind !== 'attack') return [];
             const amount = heroAttackOf(unit, effect, debuffBonus).perHit > 0 ? 1 : 0;
-            const hits = cursedHitCount(effect.hits, unit);
+            const hits = effect.hits;
             const text = hits > 1 ? `${amount}x${hits}` : String(amount);
             return [{ kind: 'attack', text, label: `Melee Damage ${text} to the obstruction.` } satisfies Intent];
           }) });

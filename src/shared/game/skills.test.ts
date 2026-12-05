@@ -31,7 +31,6 @@ import {
   afflictionAmount,
   afflictionDamage,
   endOfTurnUpkeep,
-  cursedHitCount,
   scaledCursePenalty,
   scornBonus,
   enfeeble,
@@ -726,7 +725,7 @@ void test('Scorn keeps curses and stacking status effects independent', () => {
   assert.equal(afflictionDamage(20, curse, 0, 'hex'), 31);
 });
 
-void test('Curse potency doubles the four listed penalties without adding Hex damage', () => {
+void test('Curse potency doubles Expose without adding Hex damage', () => {
   const base = startCombat({ hp: 66, maxHp: 66, deck: ['hollowWord'], heroIds: ['squire'], seed: 4, might: 1 });
   const ids = traitNodeArms('scorn').right;
   const caster = { ...base.player, traits: { ...createCharacter().traits, scorn: ids.length }, traitNodes: { scorn: [...ids] } };
@@ -735,8 +734,6 @@ void test('Curse potency doubles the four listed penalties without adding Hex da
   assert.equal(scaledCursePenalty(50, caster), 100);
   for (const [id, status, percent, label] of [
     ['hollowWord', 'expose', 50, 'Expose'],
-    ['sourOath', 'blind', 50, 'Blind'],
-    ['graveDebt', 'dampen', 50, 'Dampen'],
   ] as const) {
     const hero = { ...base.heroes[0]!, hp: 500, maxHp: 500 };
     const battle = { ...base, heroes: [hero], player: caster, hand: [id], energy: 5 };
@@ -748,12 +745,6 @@ void test('Curse potency doubles the four listed penalties without adding Hex da
   const before = { ...base.heroes[0]!, statuses: { ...base.heroes[0]!.statuses, instinct: 2 } };
   const exposed = { ...before, statuses: { ...before.statuses, expose: 25 } };
   assert.equal(dodgeChanceAgainst(exposed), dodgeChanceAgainst(before) * .75);
-  const attack = { kind: 'attack', type: 'magic', element: 'fire', hits: 4, amount: 20 } as const;
-  const cursed = { ...before, statuses: { ...before.statuses, blind: 25, dampen: 25, fracture: 50 } };
-  assert.equal(heroAttackHitChance(cursed, attack, base.player), heroAttackHitChance(before, attack, base.player) * .75);
-  assert.equal(heroAttackOf(cursed, attack).perHit, 15);
-  assert.equal(cursedHitCount(4, cursed), 2);
-  assert.equal(cursedHitCount(4, { ...cursed, statuses: { ...cursed.statuses, fracture: 100 } }), 1);
 });
 
 void test('Elemental Damage powers Ember Arrow, but Magic Damage does not and Burn stays unchanged', () => {
