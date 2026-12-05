@@ -13,6 +13,19 @@ Greed and Envy keep their existing training fights. See [Unit Creation & Animati
 
 Every 100 years, each Sin is assigned to whoever embodies it most in the world. Fighting a Sin does not change who holds the title.
 
+## Heights (canon)
+
+How tall each Sin stands (Sam, 2026-12-05). Art that shows the Sins together, such as the title screen silhouettes (`SIN_HEIGHT_FEET` in `src/client/components/game/menu/KeyArt.tsx`), scales them to these heights.
+
+| Sin | Height |
+| --- | --- |
+| Sloth | 8 ft |
+| Greed | 7 ft |
+| Pride | 6 ft |
+| Lust | 5.5 ft |
+| Gluttony | 5 ft |
+| Envy | 4 ft |
+
 ## Campaign secret fights
 
 The Sins were once mortal. Xatan’s immortality sends them back to Hell when defeated; the player cannot kill them in these encounters. Their motives are personal: Greed wants to teach the new Lord not to enter his vault uninvited, Sloth is bored and curious how strong the new Sin is, but only enough for a short spar, Envy resents his rise, Pride wants proof, Gluttony wants amusement, and Lust is curious about what keeps him coming back.

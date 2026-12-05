@@ -41,10 +41,20 @@ const SIN_LINEUP: readonly (readonly [number, SinId])[] = [
   [314, 'sloth'],
 ];
 /**
- * One shared scale for every Sin, so their sizes compare exactly as they do
- * in combat (all are measured in the same size-3 figure box).
+ * How tall each Sin stands, in feet (Sam, 2026-12-05). Each silhouette is
+ * scaled so its visible drawing is exactly this tall, so they compare
+ * true to size however much padding their sprites carry.
  */
-const SIN_SCALE = 0.27;
+const SIN_HEIGHT_FEET: Record<SinId, number> = {
+  envy: 4,
+  gluttony: 5,
+  greed: 7,
+  lust: 5.5,
+  pride: 6,
+  sloth: 8,
+};
+/** Scene units per foot: an 8 ft Sloth stands about 30 units tall. */
+const UNITS_PER_FOOT = 3.8;
 /** Where their feet stand: just behind the near ridge, like the old horde. */
 const SIN_FEET_Y = 216;
 /**
@@ -74,9 +84,10 @@ const SinSilhouette = ({ x, sin }: { x: number; sin: SinId }) => {
   const { art, inset } = SIN_SPRITES[sin];
   const footX = bounds.x + bounds.width / 2;
   const footY = bounds.y + bounds.height;
+  const scale = (SIN_HEIGHT_FEET[sin] * UNITS_PER_FOOT) / bounds.height;
   return (
     <g
-      transform={`translate(${x} ${SIN_FEET_Y}) scale(${SIN_SCALE}) translate(${-footX} ${-footY})`}
+      transform={`translate(${x} ${SIN_FEET_Y}) scale(${scale}) translate(${-footX} ${-footY})`}
     >
       <image
         href={art}
