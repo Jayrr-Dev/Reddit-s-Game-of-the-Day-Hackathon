@@ -9,7 +9,7 @@ import { restoreLoggedRun, saveLoggedRun } from './runSave.ts';
 import { starterDeck } from './starters.ts';
 import { getCard, type CardId } from './cards.ts';
 import { startCombat } from './combat.ts';
-import { createRun, runReducer, greedCanTake, type RunState } from './run.ts';
+import { createRun, runReducer, greedCanTake, greedOfferIndices, GREED_OFFER_SIZE, type RunState } from './run.ts';
 import { routeOptions } from './kingdom.ts';
 import { rollOffers } from './rewards.ts';
 import { cardShopPrice, openedShopBoxes, quoteShopPurchase, recoverCardFromHell, readShopWallet, shopGoldBalance, shopOffers, selectCarryCards } from './ringShop.ts';
@@ -251,4 +251,15 @@ void test('an admin shop purchase stays in the same test wallet and can be broug
   if (legacy.status !== 'buy') throw new Error('Expected legacy receipt');
   assert.ok(readShopWallet(JSON.stringify(legacy.next)).carry?.['shop:' + stock]);
   assert.equal(readShopWallet(JSON.stringify(legacy.next), true).carry?.[id]?.cardId, offer.cardId);
+});
+
+void test('Greed offers six takeable copies, the same six each time', () => {
+  const base = createRun(day, undefined, 0, 0, [], undefined, 1, 'arrowShot');
+  const deck = ['arcaneBolt', 'darkCloak', 'arrowShot', 'arcaneBolt', 'darkCloak', 'arcaneBolt', 'darkCloak', 'arcaneBolt', 'darkCloak'] as CardId[];
+  const state = { ...base, deck, phase: { kind: 'greed-bargain' } as const };
+  const offer = greedOfferIndices(state);
+  assert.equal(offer.length, GREED_OFFER_SIZE);
+  assert.ok(offer.every(index => greedCanTake(state, index)));
+  assert.deepEqual(greedOfferIndices(state), offer);
+  assert.equal(greedOfferIndices({ ...state, deck: deck.slice(0, 3) }).length, 2);
 });

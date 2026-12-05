@@ -2366,6 +2366,20 @@ export function greedCanTake(state: RunState, index: number): boolean {
     state.deck.length > 1 && !state.carriedCards?.includes(card) && !isRunOnlyGiftCopy(state, index);
 }
 
+// --- GREED OFFER ---
+/** How many deck copies Greed lays out to choose from. */
+export const GREED_OFFER_SIZE = 6;
+
+/**
+ * The deck copies Greed offers this visit: up to six takeable copies, drawn from a seed
+ * fixed per attempt, stop and deck, so reopening the event shows the same six.
+ */
+export function greedOfferIndices(state: RunState): number[] {
+  const takeable = state.deck.flatMap((_, index) => greedCanTake(state, index) ? [index] : []);
+  const seed = stopSeed(state.dailyKey, 'greed-offer:' + state.attempt + ':' + state.deck.join(','), state.stop);
+  return pickDistinct(seed, takeable, GREED_OFFER_SIZE)[0].sort((a, b) => a - b);
+}
+
 /** Keep the deck playable and only seal cards outside combat. */
 export function canOpenHexBox(state: RunState, index?: number): boolean {
   const canSeal = (card: CardId, i: number) => !getCard(card).questOnly && !isRunOnlyGiftCopy(state, i);

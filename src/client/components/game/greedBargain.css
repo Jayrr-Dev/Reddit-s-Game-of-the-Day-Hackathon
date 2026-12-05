@@ -1,0 +1,49 @@
+/* ===================================================================
+   GREED'S BARGAIN
+   Full-bleed vault art with Greed on the left; the card picker and his
+   altar sit in a panel on the right so they never cover him.
+   =================================================================== */
+
+/* --- SCREEN --- */
+.greed-bargain-screen {
+  --altar-gold: #dab173; --altar-light: #ffe0a1; --altar-stone: #30211c;
+  isolation: isolate; position: relative; flex: 1; min-height: 0; width: 100%;
+  display: grid; justify-items: end; align-content: safe center; overflow: auto;
+  padding: 1rem clamp(.85rem, 3vw, 3rem); color: #f3e2c7; background: #191319;
+}
+.greed-bargain-art { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.greed-bargain-art .encounter-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 22% center; }
+/* Darken only the right side, behind the panel, so Greed stays bright. */
+.greed-bargain-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 38%, #160f18b8 62%, #160f18d0); }
+
+/* --- PANEL --- */
+.greed-bargain-panel { display: grid; justify-items: center; gap: .7rem; width: min(100%, 40rem); }
+.greed-bargain-header { display: grid; justify-items: center; text-align: center; gap: .25rem; }
+.greed-bargain-header > small { color: #c5a076; font: 750 .68rem var(--font-body); text-transform: uppercase; letter-spacing: .14em; }
+.greed-bargain-header > h1 { margin: 0 0 .3rem; color: #ffda92; font: 750 clamp(1.55rem, 3.1vw, 2.6rem)/1.12 var(--font-display); text-shadow: 0 2px 4px #000; }
+
+/* --- PICKER AND ALTAR --- */
+.greed-bargain-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); width: 100%; gap: clamp(.35rem, 2vw, 1rem); align-items: center; }
+.greed-card-picker { --stash-card-base-width: 6.5rem; --stash-card-base-height: 10rem; --stash-card-readable-width: 5.55rem; }
+.greed-card-picker .stash-bag-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: min(52dvh, 23rem); }
+.greed-offer-card:is([aria-pressed='true'], :focus-visible) { outline: 2px solid #ffe0a3; outline-offset: 2px; }
+.greed-bargain-target { display: grid; min-width: 0; width: 100%; place-items: center; gap: .65rem; }
+.greed-bargain-target .placement-altar { min-width: 0; container-type: inline-size; }
+.greed-bargain-target .placement-recess { width: min(7.25rem, 71cqw); height: auto; aspect-ratio: 7.25 / 10.6; }
+.greed-bargain-target .placement-seated { position: absolute; inset: 0; display: grid; place-items: center; }
+.greed-bargain-target .placement-seated .card-face { width: min(6.5rem, 65cqw); height: auto; aspect-ratio: 13 / 20; margin: 0; transform: none; animation: none; transition: none; }
+@supports (zoom: calc(100px / 1px)) {
+  .greed-bargain-target .placement-seated .card-face { width: 6.5rem; height: 10rem; zoom: min(1, calc(65cqw / 6.5rem)); }
+}
+.greed-bargain-leave { max-width: 12rem; gap: .4rem; }
+.greed-bargain-leave svg { width: 1.18rem; height: 1.18rem; }
+
+/* --- NARROW SCREENS: centre the panel and dim the whole scene --- */
+@media (max-width: 760px) {
+  .greed-bargain-screen { justify-items: center; }
+  .greed-bargain-art::after { background: #160f18a8; }
+}
+@media (max-width: 470px) {
+  .greed-bargain-layout { grid-template-columns: 1fr; }
+  .greed-card-picker .stash-bag-cards { max-height: min(40dvh, 18rem); }
+}
