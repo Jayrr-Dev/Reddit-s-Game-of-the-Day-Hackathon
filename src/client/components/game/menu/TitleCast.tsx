@@ -272,9 +272,16 @@ export const LOGO_MAX_SHARE =
 export const CAST_ASPECT = CAST_VIEW.height / CAST_VIEW.width;
 /** The near ridge, run far past the box on every side to meet the screen edges. */
 const RIDGE_FILL_PATH = `M-3000 240 L0 222 Q90 200 180 216 Q270 200 360 222 L3360 240 V3000 H-3000 Z`;
+/**
+ * The far hills behind the cast, framed with the castle so its walls always
+ * rise clear of them: the hill line dips to just under the castle's base,
+ * swells behind the line-up and rolls off past both screen edges. Same tone
+ * as the castle, so it reads as the castle's own hillside.
+ */
+const FAR_HILLS_PATH = `M-3000 214 L${CASTLE_X - 120} 206 Q${CASTLE_X} 200 ${CASTLE_X + 90} 202 T360 200 L3360 214 V3000 H-3000 Z`;
 
 // --- COMPONENT ---
-/** Draws the castle, the ridge, the Sins' line-up and the villain at its centre. */
+/** Draws the castle, the far hills, the ridge, the Sins' line-up and the villain at its centre. */
 export const TitleCast = () => (
   <svg
     className="title-cast"
@@ -292,6 +299,7 @@ export const TitleCast = () => (
       ))}
     </defs>
     <Castle x={CASTLE_X} />
+    <path d={FAR_HILLS_PATH} style={{ fill: 'var(--color-surface-raised)' }} />
     <path d={RIDGE_FILL_PATH} style={{ fill: SILHOUETTE_TONE }} />
     {LINEUP.map(([x, sin]) => (
       <SinSilhouette key={sin} x={x} sin={sin} />

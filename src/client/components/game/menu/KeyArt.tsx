@@ -1,7 +1,7 @@
 // ===================================================================
 // KEY ART
-// The title screen's backdrop, drawn as one SVG: a blood-red sunset and
-// the far hills. Colours come from the theme tokens. The castle, the cast
+// The title screen's backdrop, drawn as one SVG: a blood-red sunset.
+// Colours come from the theme tokens. The castle, the far hills, the cast
 // (villain and Sins) and their ridge live in TitleCast, framed with the
 // logo so they look the same on every screen.
 // The scene is anchored to its bottom edge and cropped to fill, so it
@@ -39,10 +39,5 @@ export const KeyArt = () => (
     {/* SKY AND SUN */}
     <rect width="360" height="240" fill={`url(#${SKY_ID})`} />
     <rect width="360" height="240" fill={`url(#${SUN_ID})`} />
-    {/* FAR HILLS */}
-    <path
-      d="M0 196 q60 -26 120 -14 t120 -6 t120 10 V240 H0 Z"
-      style={{ fill: 'var(--color-surface-raised)' }}
-    />
   </svg>
 );
