@@ -513,7 +513,7 @@ void test('Knockback moves Mikhael and Rio and grants impact damage when their d
 });
 
 // --- PIERCING ---
-void test('Piercing runs down the whole column, every row', () => {
+void test('Piercing hits the nearest enemies behind the target in any column', () => {
   const state = fightAt(
     [
       ['squire', 'front', 0],
@@ -523,38 +523,21 @@ void test('Piercing runs down the whole column, every row', () => {
     ],
     ['impale']
   );
-  const [squire, priest, bard] = state.heroes;
-  assert.ok(squire && priest && bard);
+  const [squire, priest, bard, rogue] = state.heroes;
+  assert.ok(squire && priest && bard && rogue);
   assert.deepEqual(
     heroesPiercedPast(state.heroes, priest).map((unit) => unit.heroId),
     ['bard']
   );
-  assert.deepEqual(piercingPreviewTargets(state, 0, squire.uid).map(unit => unit.uid), [priest.uid, bard.uid]);
+  // Nearest row first; within a row, the closer column first. Other columns count.
+  assert.deepEqual(heroesPiercedPast(state.heroes, squire).map(unit => unit.heroId), ['priest', 'rogue', 'bard']);
+  assert.deepEqual(piercingPreviewTargets(state, 0, squire.uid).map(unit => unit.uid), [priest.uid, rogue.uid]);
   assert.deepEqual(piercingPreviewTargets({ ...state, hand: ['backhand'] }, 0, squire.uid), []);
   // Impale is Melee: Out of Range never applies, so all three are hit.
   const after = playCard(state, 0, squire.uid);
-  for (const unit of [squire, priest, bard])
+  for (const unit of [squire, priest, rogue])
     assert.ok(unitAt(after, unit.uid).hp < unit.hp, unit.heroId);
-  assert.equal(unitAt(after, 3).hp, unitAt(state, 3).hp, 'other column');
-});
-
-void test('Impale hits through the overlapping edge of Seris when her center lane is empty', () => {
-  const state = fightAt([['seris', 'front', 0], ['archmage', 'back', 1], ['rogue', 'horizon', 2]], ['impale']);
-  const [seris, mage, rogue] = state.heroes;
-  assert.ok(seris && mage && rogue);
-  assert.deepEqual(piercingPreviewTargets(state, 0, seris.uid).map(unit => unit.uid), [mage.uid]);
-  const after = playCard(state, 0, seris.uid);
-  assert.ok(unitAt(after, mage.uid).hp < mage.hp);
-  assert.ok(unitAt(after, mage.uid).statuses.bleed > 0);
-  assert.equal(unitAt(after, rogue.uid).hp, rogue.hp);
-});
-
-void test('Impale does not jump to a mage with no footprint overlap', () => {
-  const state = fightAt([['seris', 'front', 0], ['archmage', 'back', 1.5]], ['impale']);
-  const [seris, mage] = state.heroes;
-  assert.ok(seris && mage);
-  assert.deepEqual(piercingPreviewTargets(state, 0, seris.uid), []);
-  assert.equal(unitAt(playCard(state, 0, seris.uid), mage.uid).hp, mage.hp);
+  assert.equal(unitAt(after, bard.uid).hp, bard.hp, 'past the Piercing count');
 });
 
 void test('Piercing 1 caps both preview and damage at one rear target', () => {

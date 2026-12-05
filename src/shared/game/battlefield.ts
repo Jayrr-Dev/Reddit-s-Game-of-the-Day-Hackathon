@@ -212,32 +212,27 @@ const pierceLaneOf = (unit: HeroUnit): number =>
   unit.col + Math.floor(sizeOf(unit) - 0.5) / 2;
 
 /**
- * Additional targets behind the primary in its pierce lane, nearest first.
+ * Additional targets behind the primary, in any column, nearest first.
  * A deep hero counts once. Aloft heroes are out of reach.
  */
 export const heroesPiercedPast = (
   heroes: readonly HeroUnit[],
-  unit: HeroUnit
+  unit: HeroUnit,
+  ownColumnOnly = false
 ): HeroUnit[] => {
   const preferredLane = pierceLaneOf(unit);
   const targetDepth = rowDepth(unit.row);
-  const cellsByEnemy = heroes.flatMap(other =>
-    other.uid === unit.uid || other.hp <= 0 || other.inReserve || isCloaked(other) || isAloft(other)
-      ? [] : [{ unit: other, cells: cellsOf(other) }]
-  );
-  // Keep the preferred lane when occupied. A wide target can expose an adjacent
-  // ray through its own silhouette, but Piercing must never branch into two lanes.
-  const fallbackLanes = spanOf(unit.col, sizeOf(unit))
-    .filter(lane => lane !== preferredLane)
-    .sort((a, b) => Math.abs(a - preferredLane) - Math.abs(b - preferredLane));
-  for (const lane of [preferredLane, ...fallbackLanes]) {
-    const targets = cellsByEnemy.flatMap(other => {
-      const depth = Math.min(...other.cells.filter(cell => cell.col === lane).map(cell => rowDepth(cell.row)));
-      return depth > targetDepth && Number.isFinite(depth) ? [{ unit: other.unit, depth }] : [];
-    });
-    if (targets.length) return targets.sort((a, b) => a.depth - b.depth).map(entry => entry.unit);
-  }
-  return [];
+  // ANY COLUMN (Sam, 2026-12-05): every enemy deeper than the target can be pierced.
+  // Nearest row first; within a row, the column closest to the target's lane first.
+  return heroes.flatMap(other => {
+    if (other.uid === unit.uid || other.hp <= 0 || other.inReserve || isCloaked(other) || isAloft(other)) return [];
+    const cells = cellsOf(other);
+    const depth = Math.min(...cells.map(cell => rowDepth(cell.row)));
+    const laneGap = Math.min(...cells.map(cell => Math.abs(cell.col - preferredLane)));
+    // Multi-pick cards (Dragonfire) pierce down each picked column, so picks never overlap.
+    const inColumn = laneGap < 0.5 || cells.some(cell => spanOf(unit.col, sizeOf(unit)).includes(cell.col));
+    return depth > targetDepth && (!ownColumnOnly || inColumn) ? [{ unit: other, depth, laneGap }] : [];
+  }).sort((a, b) => a.depth - b.depth || a.laneGap - b.laneGap).map(entry => entry.unit);
 };
 
 /** The rows a hero stands in: its own, plus the one behind for a deep one. */

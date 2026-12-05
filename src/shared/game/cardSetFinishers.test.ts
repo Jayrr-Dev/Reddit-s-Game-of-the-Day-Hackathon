@@ -520,7 +520,7 @@ void test('Storm Piercer deals 5 Close Quarters damage and 20 Shock after Wait 1
   assert.equal(resolved.heroes[0]?.statuses.shock, 20);
 });
 
-void test('Storm Piercer carries Shock to each target hit through the selected column', () => {
+void test('Storm Piercer carries Shock to each enemy it pierces', () => {
   const id = 'stormPiercer';
   const ready = loadHand([id]);
   const unit = ready.heroes[0]!;
@@ -535,8 +535,8 @@ void test('Storm Piercer carries Shock to each target hit through the selected c
     for (const enemy of result.heroes) {
       assert.equal(enemy.statuses.shock, enemy.hp < unit.hp ? 20 : 0);
     }
-    assert.ok(result.heroes[2]!.hp < unit.hp, 'distance does not cause misses');
-    assert.equal(result.heroes[3]?.hp, unit.hp);
+    assert.ok(result.heroes[3]!.hp < unit.hp, 'Piercing reaches into other columns');
+    assert.equal(result.heroes[2]?.hp, unit.hp, 'past the Piercing count');
   }
 });
 

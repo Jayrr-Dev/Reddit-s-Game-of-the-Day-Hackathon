@@ -2542,45 +2542,6 @@ const laneFight = (hand: CardId[]): CombatState => {
   };
 };
 
-void test('a Piercing hit also strikes the hero directly behind, in the same lane', () => {
-  const state = laneFight(['impale']);
-  const front = state.heroes[0]?.uid ?? -1;
-  const after = playCard(state, 0, front);
-  const [frontLost, behindLost, besideLost] = hpLost(state, after);
-  assert.ok((frontLost ?? 0) > 0);
-  assert.equal(behindLost, frontLost, 'full damage to the hero behind');
-  assert.equal(besideLost, 0, 'the next lane is left alone');
-});
-
-void test('a wide front hero is pierced through one lane only', () => {
-  const state = startCombat({
-    hp: 60,
-    maxHp: 60,
-    deck: Array.from({ length: 12 }, (): CardId => 'darkCloak'),
-    heroIds: ['paladin', 'archer', 'archer'],
-    might: 1,
-    seed: 7,
-  });
-  const spots = [
-    { row: 'front', col: 0 },
-    { row: 'back', col: 0 },
-    { row: 'back', col: 1 },
-  ] as const;
-  const placed: CombatState = {
-    ...state,
-    hand: ['blackArrow'],
-    energy: 5,
-    heroes: state.heroes.map((unit, index) => ({
-      ...unit,
-      ...(spots[index] ?? spots[0]),
-    })),
-  };
-  const after = playCard(placed, 0, placed.heroes[0]?.uid ?? -1);
-  const [, firstLost, secondLost] = hpLost(placed, after);
-  assert.ok((firstLost ?? 0) > 0, 'the hero behind its first lane is hit');
-  assert.equal(secondLost, 0, 'one column, not the whole back row');
-});
-
 void test('a Piercing hit never chains forward to the front hero', () => {
   const state = laneFight(['blackArrow']);
   const behind = state.heroes[1]?.uid ?? -1;

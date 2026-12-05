@@ -886,7 +886,7 @@ export const piercingPreviewTargets = (state: CombatState, handIndex: number, ui
   if (!count) return [];
   const field = positionForCard(state, cardId, handIndex).heroes.filter(unit => !isDefeated(unit));
   const target = field.find(unit => unit.uid === uid);
-  return target ? heroesPiercedPast(field, target).slice(0, count) : [];
+  return target ? heroesPiercedPast(field, target, (getCard(cardId).targets ?? 1) > 1).slice(0, count) : [];
 };
 
 /**
@@ -1560,8 +1560,8 @@ const randomAim = (
 
 /**
  * A Piercing hit's second half: the same hit (scaled by
- * PIERCE_DAMAGE_FACTOR) on every living hero in the target's column
- * up to the numbered cap, each rolled for range and dodge separately.
+ * PIERCE_DAMAGE_FACTOR) on the nearest living heroes behind the target
+ * (any column) up to the numbered cap, each rolled for range and dodge separately.
  * Nobody in line, nothing happens.
  */
 const pierceBehind = (
@@ -1576,7 +1576,7 @@ const pierceBehind = (
   const target = state.heroes.find((unit) => unit.uid === targetUid);
   if (!target) return state;
   const living = state.heroes.filter((unit) => !isDefeated(unit));
-  const inLineUids = heroesPiercedPast(living, target).slice(0, count).map((unit) => unit.uid);
+  const inLineUids = heroesPiercedPast(living, target, (cardDef.targets ?? 1) > 1).slice(0, count).map((unit) => unit.uid);
   return shootHeroes(
     state,
     inLineUids,
@@ -1755,7 +1755,7 @@ function standaloneAfflictionTargets(state: CombatState, target: CardTarget, uid
   const origin = state.heroes.find(unit => unit.uid === uid);
   if (!origin) return primary;
   const living = state.heroes.filter(unit => !isDefeated(unit) && !unit.inReserve && !isCloaked(unit));
-  return [...primary, ...heroesPiercedPast(living, origin).slice(0, play.pierceCount).map(unit => unit.uid)];
+  return [...primary, ...heroesPiercedPast(living, origin, (card.targets ?? 1) > 1).slice(0, play.pierceCount).map(unit => unit.uid)];
 }
 
 const applyCardEffect = (
