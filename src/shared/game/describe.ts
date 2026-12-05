@@ -947,10 +947,20 @@ export const HOMING_INFO: StatusInfo = {
   description: "Its hits can't be dodged",
 };
 /** What Dispel N means, wherever it shows. */
+function dispelDescription(count: string): string {
+  return 'Remove **' + count + '** random ' + (count === '1' ? 'buff' : 'buffs') + ' from the target\nExcludes **Guard** and Boss Passives';
+}
 export const DISPEL_INFO: StatusInfo = {
   label: 'Dispel',
-  description: 'Dispel N removes **N** distinct random buffs from the target. Guard, passives and afflictions stay.',
+  description: dispelDescription('N'),
 };
+
+/** Use the Dispel count printed on the card ("Dispel 1") rather than N. */
+export function describeDispelRule(line: string): StatusInfo | undefined {
+  const count = /\bDispel\b\D*?(\d+)\b/.exec(line)?.[1];
+  if (count === undefined) return;
+  return { ...DISPEL_INFO, description: dispelDescription(count) };
+}
 
 /** What Haste N means: Channels finish sooner, without the skipped turns' growth. */
 export const ACCELERATE_INFO: StatusInfo = {
