@@ -407,6 +407,16 @@ export const CombatView = ({
   const ashSequence = useRef(0);
   const [ashCues, setAshCues] = useState<readonly CardAshCue[]>([]);
   const clearAsh = useCallback((id: number) => setAshCues(cues => cues.filter(cue => cue.id !== id)), []);
+  // A destroyed card's burn, waiting for its play to resolve (playedFrom = the combat it was played in).
+  const pendingAsh = useRef<{ cue: CardAshCue; playedFrom: CombatState } | undefined>(undefined);
+  // BURN ON RESOLVE: the combat moving on means the play landed and the card left the hand.
+  useEffect(() => {
+    const pending = pendingAsh.current;
+    if (!pending || pending.playedFrom === realCombat) return;
+    pendingAsh.current = undefined;
+    setAshCues(cues => [...cues, pending.cue]);
+    playSound('burnTickA', .86, .52);
+  }, [realCombat]);
   useEffect(() => () => window.clearTimeout(waitTimer.current), []);
   const autoWaitFlight = useMemo(() => heroTurn.waitCast && {
     ...heroTurn.waitCast, before: heroTurn.waitCast.state,
@@ -900,8 +910,10 @@ export const CombatView = ({
                 const id = ++ashSequence.current;
                 // The fan may intentionally clip its bottom edge; the ash copy should not.
                 const y = Math.max(box.height / 2 + 6, Math.min(box.center.y, window.innerHeight - box.height / 2 - 6));
-                setAshCues(cues => [...cues, { id, cardId, imbues, box: { ...box, center: { ...box.center, y } } }]);
-                playSound('burnTickA', .86, .52);
+                // Burn only once the play has resolved and the card has left
+                // the hand (see the effect below): burning it during its shots
+                // left the real card standing beside its own ashes.
+                pendingAsh.current = { cue: { id, cardId, imbues, box: { ...box, center: { ...box.center, y } } }, playedFrom: realCombat };
               }
             }
           }
