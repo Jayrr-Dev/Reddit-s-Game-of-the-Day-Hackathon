@@ -94,3 +94,8 @@ void test('Fallen Down is a 5-cost Epic Magic Channel 5 for Damage 60 with Fatig
   assert.deepEqual([card.name, card.cost, card.rarity, card.waitTurns, card.castFatigue], ['Fallen Down', 5, 'epic', 5, 3]);
   assert.deepEqual(card.effects, [{ kind: 'damage', amount: 60, hits: 1, target: 'one' }]);
 });
+
+void test('cast Fatigue prints as the last card line, below Channel, with no "on cast"', () => {
+  assert.deepEqual(describeCard('crimsonExplosion'), ['Burn 50', 'Channel 5', 'ALL units', 'Fatigue 3']);
+  assert.deepEqual(describeCard('fallenDown'), ['Damage 60', 'Channel 5', 'Fatigue 3']);
+});

@@ -1381,7 +1381,6 @@ export const describeCardRules = (
 
     ...(cardDef.hpCost ? [`Pay ${cardDef.hpCost} HP`] : []),
     ...(cardDef.hpCostPercent ? [`Pay ${cardDef.hpCostPercent}% Max HP`] : []),
-    ...(cardDef.castFatigue ? [`Fatigue ${cardDef.castFatigue} on cast`] : []),
   ];
   const momentum = cardDef.momentumBonus ? [describeCardEffect(cardDef.momentumBonus, cardDef, attacker), 'If Momentum'] : [];
   const targetedEffects = cardDef.lastingTurns ? [...lines, ...targetLine] : [...targetLine, ...lines];
@@ -1414,7 +1413,22 @@ export const describeCardRules = (
  * "Damage 5", "Hex 1"), then its keywords together on one last line
  * ("Hold", or "Hold, Piercing").
  */
+/** CARD FACE: the rules text, with cast Fatigue as the last line (below Channel). */
 export const describeCard = (
+  cardId: CardId,
+  attacker?: Combatant,
+  target?: HeroUnit,
+  usesSpent = 0,
+  imbues: readonly Imbue[] = [],
+  repeatRemaining?: number,
+  liveX?: number,
+): string[] => {
+  const lines = describeCardFace(cardId, attacker, target, usesSpent, imbues, repeatRemaining, liveX);
+  const fatigue = getCard(cardId).castFatigue;
+  return fatigue ? [...lines, `Fatigue ${fatigue}`] : lines;
+};
+
+const describeCardFace = (
   cardId: CardId,
   attacker?: Combatant,
   target?: HeroUnit,
