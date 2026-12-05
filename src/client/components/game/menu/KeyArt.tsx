@@ -35,7 +35,7 @@ const SILHOUETTE_ID = 'key-art-silhouette';
  * line so no stretch reads as a staircase. Lists run from the villain
  * outward; x positions follow from each figure's real drawn width.
  */
-const LINEUP_LEFT: readonly SinId[] = ['pride', 'sloth', 'lust'];
+const LINEUP_LEFT: readonly SinId[] = ['sloth', 'pride', 'lust'];
 const LINEUP_RIGHT: readonly SinId[] = ['greed', 'envy', 'gluttony'];
 /** Space between neighbours, in scene units (small, so they stay apart). */
 const LINEUP_GAP = 2;
