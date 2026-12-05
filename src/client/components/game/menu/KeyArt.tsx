@@ -37,8 +37,8 @@ const SILHOUETTE_ID = 'key-art-silhouette';
  */
 const LINEUP_LEFT: readonly SinId[] = ['sloth', 'pride', 'lust'];
 const LINEUP_RIGHT: readonly SinId[] = ['greed', 'gluttony', 'envy'];
-/** Space between neighbours, in scene units (small, so they stay apart). */
-const LINEUP_GAP = 2;
+/** Space between neighbours, in scene units: just under touching, since sprite bounds include airy edges. */
+const LINEUP_GAP = -1;
 /** Feet sink this far into the ridge so they stand on it, not float. */
 const FEET_SINK = 2;
 /** Extra drop for a Sin who should stand lower on the ridge (Sam's call). */
