@@ -186,6 +186,8 @@ void test('exploring an inn can award the amulet', () => {
   })!;
   const explored = runReducer(restInn(run), EXPLORE);
   assert.equal(explored.character.inventory.filter(item => item.id === PILGRIM_HEARTH).length, 1);
+  // The find screen shows the amulet itself, the way Card Cache shows its card.
+  assert.deepEqual(explored.phase.kind === 'rest-site' && explored.phase.outcome?.found, { kind: 'equipment', id: PILGRIM_HEARTH });
   assert.equal(runReducer(explored, EXPLORE), explored);
 });
 

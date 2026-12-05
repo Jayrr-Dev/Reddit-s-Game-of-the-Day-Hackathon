@@ -1,3 +1,5 @@
+import { FoundReward } from './FoundReward';
+import { HEX_BOX } from '../../../shared/game/items';
 import inn from '../../assets/terrain/wayside-inn-backdrop.webp';
 import benny from '../../assets/terrain/event-frostbound-benny.webp';
 import hollowWatch from '../../assets/terrain/event-plates/hollow-watch.webp';
@@ -57,7 +59,7 @@ export function RoomEncounter({ building, event, card, onChoice, onContinue, sce
     </EncounterScene>;
   }
   return <EncounterScene title={place?.heading ?? event.title} kicker={bennyChoice ? 'Rare' : hollowWatchChoice ? 'Epic' : place ? 'Village stop' : event.secret ? 'Secret encounter' : event.reward ? 'Card cache' : 'Encounter'}
-    art={art} centerChoices={bennyChoice} offerCard={bennyPrize ?? (bennyChoice || hollowWatchChoice ? undefined : card)} description={dialogue ? <EncounterDialogue text={dialogue}/> : <><p>{event.detail}</p>{event.vaultKey && <strong className="text-accent">Vault Key acquired</strong>}{place && event.title !== place.heading && <p>{event.title}</p>}</>} result={bennyChoice || (hollowWatchChoice && onChoice) ? undefined : event.result?.startsWith('Found: ') ? <strong className="encounter-found">FOUND</strong> : event.result}>
+    art={art} centerChoices={bennyChoice} reward={hex && <FoundReward found={{ kind: 'worldItem', id: HEX_BOX }} />} offerCard={bennyPrize ?? (bennyChoice || hollowWatchChoice ? undefined : card)} description={dialogue ? <EncounterDialogue text={dialogue}/> : <><p>{event.detail}</p>{event.vaultKey && <strong className="text-accent">Vault Key acquired</strong>}{place && event.title !== place.heading && <p>{event.title}</p>}</>} result={bennyChoice || (hollowWatchChoice && onChoice) ? undefined : event.result?.startsWith('Found: ') ? <strong className="encounter-found">FOUND</strong> : event.result}>
     {onChoice ? bennyChoice || hollowWatchChoice ? <>
       <EncounterChoice actionCue={wellBenny ? 'bucket' : undefined} label={wellBenny ? BENNY_WELL_TAKE.label : bennyChoice ? 'Take Benny' : HOLLOW_WATCH_REVIVE_LABEL} detail={wellBenny ? BENNY_WELL_TAKE.detail : bennyChoice ? BENNY_TAKE_DETAIL : HOLLOW_WATCH_TAKE_DETAIL} onClick={() => onChoice(true)} />
       <EncounterChoice label="Leave" detail={bennyChoice ? BENNY_LEAVE_DETAIL : HOLLOW_WATCH_LEAVE_DETAIL} onClick={() => onChoice(false)} />

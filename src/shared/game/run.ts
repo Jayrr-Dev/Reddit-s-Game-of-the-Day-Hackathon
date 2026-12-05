@@ -27,7 +27,7 @@ import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPl
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { isWellOffering, rollWishingWell, type WellOffering, type WellFortune } from './wishingWell.ts';
-import { HEX_BOX, RESPEC_ITEM } from './items.ts';
+import { HEX_BOX, RESPEC_ITEM, type ItemId } from './items.ts';
 import { curioBagCanFitNewStack, canGrantCurioWorldItem, type CurioWorldItemFind, type CurioWorldItemGrant } from './storyCurioWorldItems.ts';
 import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { isStarterName, starterDeck, starterNames, starterPool, validStarter, type StarterName } from './starters.ts';
@@ -126,7 +126,9 @@ export type DraftPick = 0 | 1 | 2;
 type CurioDraftScene = { room: number; options: readonly string[] };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
 export type StoryCurioScene = { id: string; holyRelicReveal?: { choice: 0 | 1 | 2; hp: number; curse: WorldCurseId }; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; scornRanks?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; offeringCards?: readonly CardId[]; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
-type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
+/** An item an event hands over, shown on its screen: equipment by catalog id, or a World Item by item id. */
+export type FoundItem = { kind: 'equipment'; id: string } | { kind: 'worldItem'; id: ItemId };
+type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId; found?: FoundItem } };
 
 export type RunPhase =
   | { kind: 'route'; options: Stop[] }
@@ -1148,8 +1150,8 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
     }
     return action.choice === 'continue' ? finish(state) : state;
   }
-  const outcome = (title: string, detail: string, change: Partial<RunState> = {}): RunState =>
-    ({ ...state, ...change, phase: { ...phase, outcome: { title, detail } } });
+  const outcome = (title: string, detail: string, change: Partial<RunState> = {}, found?: FoundItem): RunState =>
+    ({ ...state, ...change, phase: { ...phase, outcome: { title, detail, ...(found && { found }) } } });
   if (phase.questApproach) return state;
   if ((action.choice === 'explore' || action.choice === 'drink') &&
       phase.style === 'inn' && (state.conquestVersion ?? 0) >= INN_DRINK_CONQUEST_VERSION) {
@@ -1202,10 +1204,11 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
     ? pickOne(triggerSeed, innTriggers)[0] : undefined;
   if (triggered === 'keepsake' && keepsake) {
     return outcome('Pilgrim Hearth found', 'An amulet hangs beside the hearth. Resting restores an extra 10% of max HP while you wear it.',
-      { character: { ...state.character, inventory: [...state.character.inventory, { id: keepsake.id, name: keepsake.name, slot: keepsake.slot }] } });
+      { character: { ...state.character, inventory: [...state.character.inventory, { id: keepsake.id, name: keepsake.name, slot: keepsake.slot }] } },
+      { kind: 'equipment', id: keepsake.id });
   }
   if (triggered === 'hex-box') return outcome('The Unclaimed Reliquary',
-    'Behind a loose stone you find a Hex Box, still held shut by a red seal.', { foundHexBox: true });
+    'Behind a loose stone you find a Hex Box, still held shut by a red seal.', { foundHexBox: true }, { kind: 'worldItem', id: HEX_BOX });
   const draw = drawCurioEvent({ site: area.site, regionName: action.curatedEvents ? CAMPAIGN_REGION_NAMES[regionIndexOf(state.stop)] ?? regionName(regionIndexOf(state.stop)) : regionName(regionIndexOf(state.stop)), fromRest: true, ...((state.conquestVersion ?? 0) >= CURIO_COOLDOWN_CONQUEST_VERSION && { version: state.conquestVersion! }), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], eventSeed, action.curatedEvents === true);
   if (!draw) return outcome('Nothing found', 'Continue when ready.');
   const curio = draw.room;
