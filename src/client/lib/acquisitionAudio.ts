@@ -14,7 +14,11 @@ export function playAcquisitionSound(rarity?: string) {
   return playSound('pandoraReward', 1, .72);
 }
 
-/** A new card slides onto the deck: the card-stack shuffle, not the Pandora fanfare. */
+/**
+ * CARD OBTAINED: a new card slides onto the deck. The card-stack shuffle carries it,
+ * with a bright magical chime on top so a gained card is unmistakable.
+ */
 export function playCardStash() {
-  return playSound('reward', 1, .8);
+  playSound('buffMinor', 1.15, .55);
+  return playSound('reward', 1, 1);
 }
