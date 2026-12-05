@@ -125,8 +125,13 @@ const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Ca
   const { effects } = getCard(cardId);
   const aimed = action.targetUids ?? [action.targetUid ?? -1];
   // Reap calls purple lightning, like its card art, down on its target.
-  if (effects.some((effect) => effect.kind === 'reap'))
-    return { kind: 'hexLightning', handIndex: action.handIndex, targetUids: aimed, hits: 1 };
+  const reapEffect = effects.find((effect) => effect.kind === 'reap');
+  if (reapEffect) {
+    // Force Reap has no aim: a bolt falls on every enemy its area reaches (the Frontline).
+    const struck = reapEffect.target === 'all'
+      ? cardAreaTargets(combat.heroes.filter(unit => unit.hp > 0), cardId).map(unit => unit.uid) : aimed;
+    return { kind: 'hexLightning', handIndex: action.handIndex, targetUids: struck, hits: 1 };
+  }
   if (effects.some((effect) => effect.kind === 'damage')) return null;
   const consume = effects.find((effect) => effect.kind === 'consumeHex');
   if (consume) return consumeHexPlan(combat, action, cardId, consume.target === 'all');

@@ -346,7 +346,7 @@ export type BaseCardEffect =
   /** Enfeeble ×N: cast `times` times (default 1), a tier each, to IV. */
   | { kind: 'enfeeble'; target: CardTarget; times?: number }
   /** Deals damage equal to the target's hex times `multiplier`. */
-  | { kind: 'reap'; multiplier: number; consumeBleed?: true }
+  | { kind: 'reap'; multiplier: number; consumeBleed?: true; target?: CardTarget }
   /** perActiveChannel: `amount` for each of your Channel spells still charging (Protection Barrier). */
   | { kind: 'guard'; amount: number; perActiveChannel?: true }
   /** Grants the villain Brace: its Guard lasts this many turns longer. */

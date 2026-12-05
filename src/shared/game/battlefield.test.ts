@@ -153,7 +153,8 @@ void test('Brushline targets both rows, dealing half damage in Frontline and nor
 void test('Range, Magic and Curse reach across rows', () => {
   for (const cardId of ALL_CARD_IDS) {
     const { type, reach } = getCard(cardId);
-    const isShort = !['range', 'magic', 'curse'].includes(type);
+    // Force Reap is the one Frontline-only Curse (Sam: whole Frontline).
+    const isShort = !['range', 'magic', 'curse'].includes(type) || cardId === 'forceReap';
     assert.equal(reach, !isShort, `${cardId} (${type})`);
   }
   assert.equal(targetRuleOf('cruelSlash'), 'front');

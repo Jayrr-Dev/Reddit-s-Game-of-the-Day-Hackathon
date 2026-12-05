@@ -3188,17 +3188,25 @@ void test('Consume Curses removes all Hex on the target and heals the villain fo
   assert.equal(result.player.hp, wounded.hp + 7);
 });
 
-void test('Force Reap is Reap aimed at the Frontline that also pushes its target 2 rows', () => {
+void test('Force Reap reaps every Frontline enemy and pushes each back 2 rows', () => {
   assert.equal(getCard('forceReap').rarity, 'epic');
-  assert.equal(targetRuleOf('forceReap'), 'frontline');
-  assert.deepEqual(describeCard('forceReap'), ['Damage X', '& 2x Hex', 'Knockback 2']);
+  assert.equal(targetRuleOf('forceReap'), 'none', 'no aim: it hits the whole Frontline');
+  assert.deepEqual(describeCard('forceReap'), ['Damage X', '& 2x Hex', 'Knockback 2', 'Frontline']);
   const state = withHand(fightWith([]), ['forceReap']);
   const first = state.heroes[0]!;
-  const seeded = { ...first, hp: 500, maxHp: 500, row: 'front' as const, statuses: { ...first.statuses, hex: 5 } };
-  const result = playCard({ ...state, heroes: [seeded] }, 0, seeded.uid);
-  const target = result.heroes[0]!;
-  assert.ok(target.hp < seeded.hp, 'Reap damage lands');
-  assert.notEqual(target.row, 'front', 'pushed out of the Frontline');
+  const unit = { ...first, hp: 500, maxHp: 500, statuses: { ...first.statuses, hex: 5 } };
+  const heroes = [
+    { ...unit, row: 'front' as const, col: 0 },
+    { ...unit, uid: unit.uid + 1, row: 'front' as const, col: 2 },
+    { ...unit, uid: unit.uid + 2, row: 'back' as const, col: 1 },
+  ];
+  const result = playCard({ ...state, heroes, energy: 5 }, 0, -1);
+  const after = (uid: number) => result.heroes.find(hero => hero.uid === uid)!;
+  for (const front of heroes.slice(0, 2)) {
+    assert.ok(after(front.uid).hp < 500, 'each Frontline enemy is reaped');
+    assert.notEqual(after(front.uid).row, 'front', 'each Frontline enemy is pushed back');
+  }
+  assert.equal(after(heroes[2]!.uid).hp, 500, 'the Backline is untouched');
 });
 
 void test("Vex wears off by 1 at the end of the unit's turn", () => {

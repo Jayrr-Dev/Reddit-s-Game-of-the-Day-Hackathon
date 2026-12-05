@@ -596,8 +596,9 @@ export const CARDS = {
     imbue({ kind: 'keyword', keyword: 'longRange' }),
   ]),
   reap: card('Reap', 'curse', 1, 'uncommon', [reap(2)]),
-  // Reap aimed at the Frontline that also shoves its target back two rows.
-  forceReap: { ...card('Force Reap', 'curse', 1, 'epic', [reap(2), { kind: 'push', rows: 2 }]), frontlineOnly: true },
+  // Reap across the whole Frontline (no aim), then shoves every Frontline enemy back two rows.
+  // reach: false keeps both area effects on the Frontline, like a Melee ALL.
+  forceReap: { ...card('Force Reap', 'curse', 2, 'epic', [{ kind: 'reap', multiplier: 2, target: 'all' }, { kind: 'push', rows: 2, target: 'all' }]), reach: false },
   cryobomb: card('Cryobomb', 'magic', 2, 'epic', [{ kind: 'place', count: 1, object: 'cryobomb' }], { ...ICE, trainingOnly: true }),
   iceBeacon: card('Glacial Monolith', 'magic', 2, 'rare', [{ kind: 'place', count: 1, object: 'iceBeacon' }], { ...ICE, trainingOnly: true }),
   iceWard: card('Siege Ward', 'magic', 1, 'uncommon', [{ kind: 'place', count: 1, object: 'iceWard' }], { ...ICE, trainingOnly: true }),

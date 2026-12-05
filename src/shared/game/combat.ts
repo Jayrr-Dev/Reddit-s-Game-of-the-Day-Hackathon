@@ -1658,7 +1658,7 @@ const reapStacks = (
   const bonus = 1 + damagePercent / 100;
   return shootHeroes(
     state,
-    resolveTargets(state, 'one', targetUid, cardDef.type, !cardDef.reach),
+    resolveTargets(state, effect.target ?? 'one', targetUid, cardDef.type, !cardDef.reach),
     (unit, factor) => {
       if (!effect.consumeBleed) return takeHit(unit, Math.round(reapDamage(unit.statuses.hex, effect.multiplier, state.player) * factor * bonus), cardDef.type);
       const stacks = unit.statuses.bleed;
