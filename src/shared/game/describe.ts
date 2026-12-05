@@ -2100,3 +2100,25 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
   });
   return [...firstPhase, ...secondPhase];
 };
+
+// --- COUNTED RULE TOOLTIPS ---
+/**
+ * One lookup for every keyword whose tooltip prints the card's own number
+ * ("Knockback 2" -> "2 lines"). Card faces and the inspection panel both read
+ * it, so a new counted tooltip is one entry here.
+ */
+export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => StatusInfo | undefined>> = {
+  Push: describePushRule,
+  Draw: describeDrawRule,
+  Knockback: describeKnockbackRule,
+  Pull: describePullRule,
+  Hit: describeHitRule,
+  Guard: describeGuardRule,
+  Burn: describeBurnRule,
+  Pin: describePinRule,
+  Might: describeMightRule,
+  Piercing: describePiercingRule,
+  Reinforce: describeReinforceRule,
+  Dispel: describeDispelRule,
+  Strained: describeStrainedRule,
+};
