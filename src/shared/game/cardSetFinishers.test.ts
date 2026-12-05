@@ -891,6 +891,15 @@ void test('Black Hour lands one 65-damage blast when hasted, and x1.25 compoundi
   assert.equal(opening.state.player.hpPaid ?? 0, 0);
 });
 
+void test('a single-hit Lasting Hex card (Cursed Doll) still reports its pulse so its banshee can fly', () => {
+  const ready = loadHand(['bloodTithe']);
+  const played = playCard({ ...ready, waveArrival: false }, 0, ready.heroes[0]!.uid);
+  const next = endTurnSteps(played).at(-1)!;
+  const pulse = next.lastingPulses?.find(beat => beat.cardId === 'bloodTithe');
+  assert.ok(pulse);
+  assert.equal(pulse.impacts.length, 1);
+});
+
 void test('Demon Army Volley and Land of Storms retain ordered impacts on release and Lasting pulses', () => {
   for (const [id, hits] of [['winterbindArrow', 9], ['stormBrand', 3]] as const) {
     const ready = loadHand([id]);

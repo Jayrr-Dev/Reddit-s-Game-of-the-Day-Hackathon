@@ -4379,7 +4379,9 @@ function tickLastingPlays(state: CombatState, report?: ReportLastingPulse): Comb
   return active.reduce<CombatState>((current, play) => {
     if (combatOutcome(current) !== 'ongoing') return current;
     const impacts = cardBeats(current, play.cardId, play.plan).states;
-    if (report && impacts.length > 1 && hasStaggeredSpellHits(play.cardId)) report({ cardId: play.cardId, before: current, impacts });
+    // Hex cards always report their pulse, so the view can send banshees (Cursed Doll, Calamity).
+    const laysHex = getCard(play.cardId).effects.some(effect => effect.kind === 'hex');
+    if (report && impacts.length && (laysHex || (impacts.length > 1 && hasStaggeredSpellHits(play.cardId)))) report({ cardId: play.cardId, before: current, impacts });
     const pulsed = impacts.at(-1);
     return pulsed ? removeFallen(pulsed) : current;
   }, settled);
