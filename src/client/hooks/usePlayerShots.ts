@@ -62,6 +62,8 @@ export type ShotPlan = {
   firePower?: ReadonlyMap<number, number> | undefined;
   /** Which curse each wave of banshees carries (wave = hit index). */
   curses?: readonly BansheeCurse[] | undefined;
+  /** How much each wave's curse sends (sizes its banshee and trail). */
+  curseAmounts?: readonly number[] | undefined;
   /** Each target's Hex once a banshee lands (it darkens toward red and black). */
   hexStacks?: ReadonlyMap<number, number> | undefined;
   meteorShower?: boolean | undefined;
@@ -131,7 +133,9 @@ const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Ca
   if (hex && effects.some((effect) => effect.kind === 'push'))
     return { kind: 'hexWave', handIndex: action.handIndex, targetUids, hits: 1 };
   const kinds = curses.map((effect) => effect.kind as BansheeCurse);
-  return { kind: 'hex', handIndex: action.handIndex, targetUids, hits: kinds.length, curses: kinds, hexStacks };
+  // How much each curse sends sizes its banshee (Doom's Hex 33 is huge).
+  const curseAmounts = curses.map((effect) => ('amount' in effect ? effect.amount : 1));
+  return { kind: 'hex', handIndex: action.handIndex, targetUids, hits: kinds.length, curses: kinds, curseAmounts, hexStacks };
 };
 
 export const shotPlanOf = (
@@ -339,6 +343,7 @@ export const usePlayerShots = () => {
           firePower: plan.firePower?.get(uid),
           hexStacks: plan.hexStacks?.get(uid),
           curse: plan.curses?.[Math.floor(index / Math.max(1, plan.targetUids.length))],
+          curseSent: plan.curseAmounts?.[Math.floor(index / Math.max(1, plan.targetUids.length))],
           compactFire: isFireball && plan.targetUids.length >= DENSE_FIRE_TARGETS,
         },
       ];

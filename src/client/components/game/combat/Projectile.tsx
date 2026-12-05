@@ -16,7 +16,7 @@ import { FallingFireball } from './FireCrash';
 import { ReapLightning } from './ReapLightning';
 import { DEMON_ARROW_FALL_MS } from '../../../lib/waitMotion';
 import { FIREBALL_FALL_MS, HEX_SHOT_FLIGHT_MS, HEX_WAVE_FLIGHT_MS } from '../../../lib/combatFx';
-import { bansheeInkOf, type BansheeCurse } from '../../../lib/hexVolley';
+import { bansheeInkOf, bansheeScaleOf, bansheeTrailOf, type BansheeCurse } from '../../../lib/hexVolley';
 import './projectile.css';
 
 // --- TYPES ---
@@ -35,6 +35,8 @@ export type ProjectileFlight = {
   hexStacks?: number | undefined;
   /** Which curse a banshee carries (its look); Hex when unset. */
   curse?: BansheeCurse | undefined;
+  /** How much of the curse it carries (sizes the banshee and its trail). */
+  curseSent?: number | undefined;
   compactFire?: boolean;
   /** The bow is facing the camera at release. */
   frontOnRelease?: boolean;
@@ -173,21 +175,37 @@ const BANSHEE_LOOKS: Record<BansheeCurse, { ink?: string; body: string; extra?: 
 };
 
 /** A curse's banshee: its own shape and colour, translucent, head leading. */
-const CurseBanshee = ({ curse, stacks }: { curse: BansheeCurse; stacks: number }) => {
-  // A per-banshee gradient id: each one has its own colour.
+const CurseBanshee = ({ curse, stacks, sent }: { curse: BansheeCurse; stacks: number; sent: number }) => {
+  // Per-banshee gradient ids: each one has its own colour.
   const fade = useId();
+  const streak = useId();
   const look = BANSHEE_LOOKS[curse];
   const ink = look.ink ?? bansheeInkOf(stacks);
+  // SIZE AND TRAIL grow with how much curse it carries; the trail extends
+  // the drawing to the left (behind the head), so the head stays the anchor.
+  const scale = bansheeScaleOf(sent);
+  const trail = bansheeTrailOf(sent);
+  const unitPx = 1.5 * scale;
   return (
-  <svg viewBox="0 0 60 30" aria-hidden="true" style={{ '--banshee-ink': ink } as CSSProperties} data-curse={curse}
-    className="hex-banshee-shot h-[45px] w-[90px] -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)]">
+  <svg viewBox={`${-trail} 0 ${60 + trail} 30`} aria-hidden="true" data-curse={curse}
+    style={{ '--banshee-ink': ink, width: (60 + trail) * unitPx, height: 30 * unitPx } as CSSProperties}
+    className="hex-banshee-shot -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)]">
     <defs>
       <linearGradient id={fade} x1="0" x2="1">
         <stop offset="0" stopColor={ink} stopOpacity="0" />
         <stop offset=".6" stopColor={ink} stopOpacity=".75" />
         <stop offset="1" stopColor={`color-mix(in srgb, ${ink} 55%, white)`} stopOpacity=".95" />
       </linearGradient>
+      <linearGradient id={streak} gradientUnits="userSpaceOnUse" x1={-trail} x2="50" y1="0" y2="0">
+        <stop offset="0" stopColor={ink} stopOpacity="0" />
+        <stop offset="1" stopColor={ink} stopOpacity=".55" />
+      </linearGradient>
     </defs>
+    {/* TRAIL: a tapering ghost streak, then fading afterimages of the body */}
+    <path className="hex-banshee-trail" fill={`url(#${streak})`} d={`M${-trail} 15Q20 9 50 8 58 15 50 22Q20 21 ${-trail} 15Z`} />
+    {[0.35, 0.7].map((back, i) => (
+      <path key={back} fill={`url(#${fade})`} opacity={0.3 - i * 0.14} d={look.body} transform={`translate(${-trail * back} 0)`} />
+    ))}
     {/* BODY: the curse's spirit, streaming into wisps behind it */}
     <path fill={`url(#${fade})`} d={look.body} />
     {look.extra && <path fill={ink} opacity=".85" d={look.extra} />}
@@ -244,6 +262,6 @@ export const Projectile = ({
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'hex' ? <CurseBanshee curse={flight.curse ?? 'hex'} stacks={flight.hexStacks ?? 0} /> : flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {flight.kind === 'hex' ? <CurseBanshee curse={flight.curse ?? 'hex'} stacks={flight.hexStacks ?? 0} sent={flight.curseSent ?? 2} /> : flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );

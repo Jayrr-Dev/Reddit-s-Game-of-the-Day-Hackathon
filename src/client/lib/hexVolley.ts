@@ -22,14 +22,18 @@ export const BANSHEE_CURSES = ['hex', 'vex', 'disrupt', 'enfeeble', 'weaken', 'm
 export type BansheeCurse = (typeof BANSHEE_CURSES)[number];
 
 /** One banshee's mark: the unit it curses and that unit's Hex once it lands. */
-export type HexHit = { uid: number; stacks: number };
+export type HexHit = { uid: number; stacks: number; sent: number };
 
 /** Units the step from `before` to `after` cursed (more Hex, or a Hex burst), with their Hex after it. */
 const hexedBetween = (before: CombatState, after: CombatState): HexHit[] =>
   after.heroes.filter((unit) => {
     const old = before.heroes.find((hero) => hero.uid === unit.uid);
     return !!old && (unit.statuses.hex > old.statuses.hex || (unit.hexDamageTaken ?? 0) > (old.hexDamageTaken ?? 0));
-  }).map((unit) => ({ uid: unit.uid, stacks: unit.statuses.hex }));
+  }).map((unit) => ({
+    uid: unit.uid, stacks: unit.statuses.hex,
+    // Hex added this frame (at least 1: a burst alone still sends a banshee).
+    sent: Math.max(1, unit.statuses.hex - (before.heroes.find((hero) => hero.uid === unit.uid)?.statuses.hex ?? 0)),
+  }));
 
 /** The units each impact frame cursed, in order (each frame against the one before it). */
 export const hexVolleyWaves = (before: CombatState, impacts: readonly CombatState[]): HexHit[][] =>
@@ -70,3 +74,14 @@ export const bansheeInkOf = (stacks: number): string => {
 };
 
 const rgb = (stop: readonly number[]): string => `rgb(${stop[1]} ${stop[2]} ${stop[3]})`;
+
+// --- BANSHEE SIZE ---
+/**
+ * How big a banshee is for the curse it carries: 1 for a light curse,
+ * growing with the log of the amount (Hex 3 = 1.45x, Hex 33 = 2.5x), so
+ * Doom's banshee is huge without filling the screen.
+ */
+export const bansheeScaleOf = (sent: number): number => 0.75 + 0.35 * Math.log2(1 + Math.max(0, sent));
+
+/** How long its trail is, in banshee units (its body is 60 long): longer the stronger it is. */
+export const bansheeTrailOf = (sent: number): number => Math.round(20 + 25 * Math.log2(1 + Math.max(0, sent)));
