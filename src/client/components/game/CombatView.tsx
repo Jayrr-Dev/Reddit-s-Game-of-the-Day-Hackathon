@@ -24,7 +24,7 @@ import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { combatantBonuses, didTakeCriticalHit, isCloaked } from '../../../shared/game/combatant';
-import { getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playCurseEchoes, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
+import { getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playCurseEchoes, playLastingPulseSound, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
@@ -684,6 +684,7 @@ export const CombatView = ({
   const hexVolley = heroTurn.nextHexVolley;
   useEffect(() => {
     if (!hexVolley) return;
+    playLastingPulseSound(hexVolley.cardId);
     hexVolley.waves.forEach((hits, wave) => hits.forEach(({ uid, sent }) =>
       fireShots({ kind: 'hex', hits: 1, targetUids: [uid], curseAmounts: [sent], origin: offscreenPoint(), startDelayMs: hexVolley.delay + wave * LASTING_IMPACT_MS })));
     // Fire once per volley (its key), not on every re-render of the same beat.
