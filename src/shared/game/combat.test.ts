@@ -2330,7 +2330,7 @@ void test("imbued damage adds to the card's own Damage (Keen Edge on Backhand: 6
   const uid = state.heroes[0]?.uid ?? -1;
   const imbued = playCard(state, 0, uid, undefined, 1);
   const keen = imbued.handImbues[0] ?? [];
-  assert.deepEqual(describeCard('keenEdge'), ['Damage +2', 'Destroy']);
+  assert.deepEqual(describeCard('keenEdge'), ['Damage +2', '↳ For Single Targets', 'Destroy']);
   assert.deepEqual(describeCard('strike', undefined, undefined, 0, keen), [
     'Damage 8',
   ]);
