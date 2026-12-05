@@ -245,8 +245,8 @@ export const IntroView = ({
           {onEndless && <Button variant="menuPrimary" onClick={onEndless}>Daily Run</Button>}
           <div className="grid w-full grid-cols-2 gap-2">
             <Button variant="menu" onClick={() => setSheet('profile')}>Profile</Button>
-            <Button variant="menu" className="home-shop-button" aria-label={freePandora ? "Shop, free Pandora's Box" : undefined}
-              onClick={() => { playDoorFor('Enter Shop'); setSheet('shop'); }}>
+            <Button variant="menu" className="home-shop-button" data-own-sound aria-label={freePandora ? "Shop, free Pandora's Box" : undefined}
+              onClick={() => { playDoorFor('Open Shop Door'); setSheet('shop'); }}>
               Shop{freePandora && <span className="pandora-free-ribbon" aria-hidden="true">Free</span>}
             </Button>
           </div>

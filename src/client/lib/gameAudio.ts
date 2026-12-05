@@ -558,6 +558,8 @@ const BUILDING_DOORS: Readonly<Record<string, readonly (readonly [Sound, number,
   'Enter Rest Site': [['doorOpen', .78, .75]],
   'Enter Blacksmith': [['doorOpen', .95, .85], ['forgeHammer', 1, .35]],
   'Enter Shop': [['doorOpen', 1.12, .8], ['shopCoinDrop', 1.05, .35]],
+  // The home menu Shop button plays only the door: no menu click, no coin drop.
+  'Open Shop Door': [['doorOpen', 1.12, .8]],
   'Enter building': [['doorOpen', 1.04, .85]],
 };
 
