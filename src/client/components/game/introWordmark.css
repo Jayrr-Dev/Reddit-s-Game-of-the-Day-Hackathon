@@ -87,13 +87,12 @@
   .intro-wordmark-shimmer { animation: none; display: none; }
 }
 
-/* TITLE STAGE: the logo and cast framed as one block of fixed shape.
-   Shape, as fractions of the block's width:
-   - the logo is --logo-share of the width, and its box is --logo-aspect
-     as tall as it is wide (the title wordmark art is 2172 x 724);
-   - the cast box is --cast-aspect as tall as it is wide (from TitleCast).
-   So the block is --stage-height times its width tall, and its width is
-   the smaller of the frame's width and what its height allows. */
+/* TITLE STAGE: the logo, castle and cast framed as one block of fixed
+   shape that scales as a unit. The cast SVG sets the block's shape
+   (--cast-aspect = height / width, from TitleCast), so its width is the
+   smaller of the frame's width and what the frame's height allows. The
+   logo lies over the top of the block at --logo-share of its width, sized
+   in TitleCast so "Lord of Sin" ends just above the villain's hood. */
 .title-frame {
   position: absolute;
   inset: 0;
@@ -109,19 +108,19 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding-top: 1.25rem;
+  padding-top: 1rem;
 }
 .title-stage {
-  --logo-share: 0.5;
-  --logo-aspect: calc(724 / 2172);
-  --stage-height: calc(var(--logo-share) * var(--logo-aspect) + var(--cast-aspect));
-  width: min(96cqw, calc(100cqh / var(--stage-height)));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  position: relative;
+  width: min(100cqw, calc(100cqh / var(--cast-aspect)));
 }
 .title-stage .intro-wordmark {
+  position: absolute;
+  top: 0;
+  left: 50%;
   width: calc(var(--logo-share) * 100%);
+  transform: translateX(-50%);
+  z-index: 1;
 }
 .title-stage .title-cast {
   display: block;

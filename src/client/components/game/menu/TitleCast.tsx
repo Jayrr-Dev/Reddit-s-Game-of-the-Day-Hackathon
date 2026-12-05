@@ -191,25 +191,83 @@ const Villain = () => {
   );
 };
 
+/**
+ * The heroes' castle on the left, framed with the cast: a tall keep with a
+ * spire, flanking towers with conical roofs and crenellated curtain walls,
+ * drawn about its base centre (y = 0). Its footing runs down behind the
+ * ridge so it rises out of the hills. Placed a set gap left of the line-up.
+ */
+const CASTLE_FOOTING = 40;
+const CASTLE_SCALE = 0.8;
+/** Castle spire height above its base, in its own units. */
+const CASTLE_HEIGHT = 84;
+const CASTLE_BASE_Y = 206;
+/** Gap from the line-up's left edge to the castle's centre, in scene units. */
+const CASTLE_OFFSET = 48;
+
+/** The castle silhouette, placed by the framing constants below. */
+const Castle = ({ x }: { x: number }) => (
+  <g
+    transform={`translate(${x} ${CASTLE_BASE_Y}) scale(${CASTLE_SCALE})`}
+    style={{ fill: 'var(--color-surface-raised)' }}
+  >
+    {/* CURTAIN WALLS, WITH BATTLEMENTS */}
+    <path
+      d={`M-30 ${CASTLE_FOOTING} V-26 h3 v-4 h3 v4 h3 v-4 h3 v4 h3 v-4 h3 v4
+          h3 v-4 h3 v4 h3 v-4 h3 v4 h3 v-4 h3 v4 h3 v-4 h3 v4 h3 v-4 h3 v4
+          h3 v-4 h3 v4 h3 v-4 h3 v4 V${CASTLE_FOOTING} Z`}
+    />
+    {/* FLANKING TOWERS AND THEIR ROOFS */}
+    <path d={`M-38 ${CASTLE_FOOTING} V-44 h14 V${CASTLE_FOOTING} Z`} />
+    <path d="M-40 -44 L-31 -62 L-22 -44 Z" />
+    <path d={`M24 ${CASTLE_FOOTING} V-30 h12 V${CASTLE_FOOTING} Z`} />
+    <path d="M22 -30 L30 -42 L38 -30 Z" />
+    {/* THE KEEP AND ITS SPIRE */}
+    <path d={`M-10 ${CASTLE_FOOTING} V-56 h20 V${CASTLE_FOOTING} Z`} />
+    <path d="M-12 -56 L0 -84 L12 -56 Z" />
+    {/* LIT WINDOWS */}
+    <g style={{ fill: 'var(--color-wrath)' }} opacity="0.8">
+      <rect x="-2" y="-46" width="4" height="6" rx="2" />
+      <rect x="-33" y="-34" width="3" height="5" rx="1.5" />
+      <rect x="28.5" y="-22" width="3" height="5" rx="1.5" />
+    </g>
+  </g>
+);
+
 // --- FRAMING ---
 /** Edges of the drawn cast, so the viewBox can hug it. */
 const CAST_LEFT = Math.min(...LINEUP.map(([x, sin]) => x - sinWidth(sin) / 2));
 const CAST_RIGHT = Math.max(...LINEUP.map(([x, sin]) => x + sinWidth(sin) / 2));
 const CAST_TOP = VILLAIN_AT.feetY - VILLAIN_AT.height;
-/** The cast's box: a little air on the sides and above the hood. */
+const CASTLE_X = CAST_LEFT - CASTLE_OFFSET;
+const CASTLE_TOP = CASTLE_BASE_Y - CASTLE_HEIGHT * CASTLE_SCALE;
+/**
+ * The framed box: from the castle's spire down to the villain's feet, and
+ * as wide on the right as the castle needs on the left, so the villain
+ * stays centred.
+ */
+const SIDE_MARGIN = CASTLE_OFFSET + 40 * CASTLE_SCALE + 4;
 const CAST_VIEW = {
-  x: CAST_LEFT - 4,
-  y: CAST_TOP - 2,
-  width: CAST_RIGHT - CAST_LEFT + 8,
-  height: VILLAIN_AT.feetY - CAST_TOP + 2,
+  x: CAST_LEFT - SIDE_MARGIN,
+  y: CASTLE_TOP - 2,
+  width: CAST_RIGHT - CAST_LEFT + 2 * SIDE_MARGIN,
+  height: VILLAIN_AT.feetY - CASTLE_TOP + 2,
 } as const;
-/** Height over width of the cast box; the stage uses it to size the frame. */
+/**
+ * The logo sits over the top of the box. Its art is 2172 x 724 and its
+ * letters end about 90% of the way down, so this width share puts the
+ * bottom of "Lord of Sin" just above the villain's hood.
+ */
+const LOGO_ASPECT = 724 / 2172;
+const LOGO_LETTERS_END = 0.9;
+export const LOGO_SHARE =
+  (CAST_TOP - CAST_VIEW.y) / CAST_VIEW.width / (LOGO_ASPECT * LOGO_LETTERS_END);
 export const CAST_ASPECT = CAST_VIEW.height / CAST_VIEW.width;
 /** The near ridge, run far past the box on every side to meet the screen edges. */
 const RIDGE_FILL_PATH = `M-3000 240 L0 222 Q90 200 180 216 Q270 200 360 222 L3360 240 V3000 H-3000 Z`;
 
 // --- COMPONENT ---
-/** Draws the ridge, the Sins' line-up and the villain at its centre. */
+/** Draws the castle, the ridge, the Sins' line-up and the villain at its centre. */
 export const TitleCast = () => (
   <svg
     className="title-cast"
@@ -226,6 +284,7 @@ export const TitleCast = () => (
         </filter>
       ))}
     </defs>
+    <Castle x={CASTLE_X} />
     <path d={RIDGE_FILL_PATH} style={{ fill: SILHOUETTE_TONE }} />
     {LINEUP.map(([x, sin]) => (
       <SinSilhouette key={sin} x={x} sin={sin} />

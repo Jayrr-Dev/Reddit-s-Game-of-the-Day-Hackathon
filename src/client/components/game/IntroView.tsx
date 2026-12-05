@@ -30,7 +30,7 @@ import { Button } from '../ui/Button';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { Tooltip } from '../ui/Tooltip';
 import { KeyArt } from './menu/KeyArt';
-import { CAST_ASPECT, TitleCast } from './menu/TitleCast';
+import { CAST_ASPECT, LOGO_SHARE, TitleCast } from './menu/TitleCast';
 import { useMenuOverlap } from '../../hooks/useMenuOverlap';
 import { SceneEmbers } from './menu/SceneEmbers';
 import { useGameSettings } from '../../hooks/useGameSettings';
@@ -145,7 +145,7 @@ const Logo = () => (
 const TitleStage = ({ menuOverlap }: { menuOverlap: number }) => (
   <div className="title-frame" style={{ paddingBottom: menuOverlap }}>
     <div className="title-frame-space">
-      <div className="title-stage" style={{ '--cast-aspect': CAST_ASPECT } as CSSProperties}>
+      <div className="title-stage" style={{ '--cast-aspect': CAST_ASPECT, '--logo-share': LOGO_SHARE } as CSSProperties}>
         <Logo />
         <TitleCast />
       </div>
