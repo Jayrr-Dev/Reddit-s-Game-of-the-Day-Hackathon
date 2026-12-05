@@ -84,8 +84,12 @@ const rgb = (stop: readonly number[]): string => `rgb(${stop[1]} ${stop[2]} ${st
  */
 export const bansheeScaleOf = (sent: number): number => 0.75 + 0.35 * Math.log2(1 + Math.max(0, sent));
 
-/** How long its trail is, in banshee units (its body is 60 long): longer the stronger it is. */
-export const bansheeTrailOf = (sent: number): number => Math.round(20 + 25 * Math.log2(1 + Math.max(0, sent)));
+/** How many afterimages trail a banshee: 3 for a light curse, up to 6 for Doom's Hex 33. */
+export const bansheeGhostsOf = (sent: number): number => Math.min(6, 2 + Math.round(Math.log2(1 + Math.max(0, sent))));
+/** Each afterimage follows this share of the flight time behind the one ahead. */
+export const BANSHEE_GHOST_LAG = 0.06;
+/** The longest afterimage trail, as a share of flight time (removal must wait for it). */
+export const BANSHEE_GHOST_TAIL = 6 * BANSHEE_GHOST_LAG;
 
 // --- BANSHEE PATHS ---
 /** How a banshee flies: straight, bowing to one side, or zigzagging. */

@@ -23,7 +23,7 @@ import { randomSweepStyle, sweepStyleFor, type SweepStyleId } from '../content/m
 import { sweepAcross, type SweepFlight } from '../lib/meleeSweep';
 import { MOMENTUM_DUST_MS, MOMENTUM_SWEEP_GROWTH, momentumTierOf, type MomentumDust, type MomentumTier } from '../lib/momentumImpact';
 import { seeded } from '../lib/seeded';
-import { fanRouteOf, isBansheeCurse, type BansheeCurse } from '../lib/hexVolley';
+import { BANSHEE_GHOST_TAIL, fanRouteOf, isBansheeCurse, type BansheeCurse } from '../lib/hexVolley';
 import type {
   ProjectileFlight,
   ProjectileKind,
@@ -438,7 +438,7 @@ export const usePlayerShots = () => {
     setShots((current) => [...current, ...flights]);
     const ids = new Set(flights.map((flight) => flight.id));
     const lastLandsMs =
-      (flights.at(-1)?.delayMs ?? 0) + (plan.flightMs ?? flightTimeOf(plan.kind)) + 50;
+      (flights.at(-1)?.delayMs ?? 0) + (plan.flightMs ?? flightTimeOf(plan.kind)) * (plan.kind === 'hex' ? 1 + BANSHEE_GHOST_TAIL : 1) + 50;
     window.setTimeout(
       () => setShots((current) => current.filter((s) => !ids.has(s.id))),
       lastLandsMs
