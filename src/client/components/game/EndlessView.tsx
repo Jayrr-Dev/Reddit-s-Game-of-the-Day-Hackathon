@@ -237,7 +237,7 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
     {pendingDraftPandora(draft) ? <DraftPandoraCheckpoint day={day} draft={draft}
       onChoice={choice => send({ type: 'draftPandora', choice })} />
       : milestone ? <BorrowedPowerChoices key={milestone}
-      caption={'Draft checkpoint ' + milestone + '/20. This power is active from Wave 1.'}
+      caption="Power on loan from beyond. Every debt comes due."
       powers={draftBorrowedOffers(day, draft, milestone)}
       onPick={index => send({ type: 'draftPower', stage: milestone, index })} /> :
       <EndlessDraftView day={day} draft={draft} loading={loading} loadError={loadError}

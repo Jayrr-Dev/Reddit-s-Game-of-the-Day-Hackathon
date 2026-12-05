@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { playSound } from '../../lib/gameAudio';
 import { borrowedBenefit, borrowedPrice, type BorrowedPower } from '../../../shared/game/borrowedPowers';
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyph';
@@ -7,11 +8,25 @@ import { BorrowedPowerArt, powerPlate } from './BorrowedPowerArt';
 import './borrowedPower.css';
 import { LegendaryText } from '../ui/LegendaryText';
 
+/** Matches the borrowed-power-take animation in borrowedPower.css. */
+const TAKE_BURST_MS = 650;
+
 /** Show the full benefit and price before the player commits a choice. */
 export function BorrowedPowerChoices({ powers, caption, onPick, onBack }: {
   powers: readonly BorrowedPower[]; caption: string; onPick: (index: number) => void; onBack?: () => void;
 }) {
   const [selected, setSelected] = useState<number>();
+  // REVEAL CUE: the offer lands with the artifact reveal sound, once per screen.
+  useEffect(() => { playSound('artifactReveal', 1, .8); }, []);
+  const [taking, setTaking] = useState<number>();
+  // TAKE POWER: sound and absorb burst first, then hand the pick on once the burst ends.
+  const take = () => {
+    if (selected === undefined || taking !== undefined) return;
+    setTaking(selected);
+    playSound('buffMajor', 1, .9);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.setTimeout(() => onPick(selected), reduced ? 0 : TAKE_BURST_MS);
+  };
   return <main className="run-results results-layout borrowed-power-view" aria-label="Choose a Borrowed Power">
     <header><h1>Borrowed Power</h1><p className="mt-2 text-sm text-ink-muted">{caption}</p></header>
     <div className="borrowed-power-cards" aria-label="Available powers">
@@ -20,7 +35,8 @@ export function BorrowedPowerChoices({ powers, caption, onPick, onBack }: {
         const price = borrowedPrice(power);
         return <button className="borrowed-power-card" key={index} type="button"
           aria-pressed={selected === index} data-power-rarity={power.rarity} data-frame={plate.frame}
-          onClick={() => setSelected(index)}>
+          data-taking={taking === index || undefined} disabled={taking !== undefined && taking !== index}
+          onClick={() => { if (taking === undefined) setSelected(index); }}>
           <span className="borrowed-power-card-top"><LegendaryText text={power.rarity} /></span>
           <BorrowedPowerArt plate={plate}/>
           <span className="borrowed-power-copy">
@@ -32,8 +48,8 @@ export function BorrowedPowerChoices({ powers, caption, onPick, onBack }: {
       })}
     </div>
     <div className={'results-actions' + (onBack ? '' : ' draft-primary')}>
-      <Button variant="menuPrimary" disabled={selected === undefined}
-        onClick={() => { if (selected !== undefined) onPick(selected); }}>Take power</Button>
+      <Button variant="menuPrimary" disabled={selected === undefined || taking !== undefined}
+        onClick={take}>Take power</Button>
       {onBack && <Button variant="menu" onClick={onBack}>Back</Button>}
     </div>
   </main>;

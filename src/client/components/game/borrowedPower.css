@@ -49,3 +49,31 @@
   .borrowed-power-card[data-frame=imbue] { padding:calc(.17rem - 2px); }
   .borrowed-power-art { height:clamp(3.4rem,22vw,5.5rem); }
 }
+
+/* RARITY SHIMMER: Uncommon and rarer cards carry a slow light sweep that
+   brightens with the tier; Common stays plain. Screen blending keeps it a
+   glint over the art instead of a wash. */
+.borrowed-power-card:is([data-power-rarity=uncommon],[data-power-rarity=rare],[data-power-rarity=legendary])::after {
+  content:''; position:absolute; inset:0; z-index:2; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(110deg,transparent 38%,color-mix(in srgb,var(--tier) var(--shimmer-strength),transparent) 50%,transparent 62%);
+  background-size:300% 100%; background-position:100% 0; background-repeat:no-repeat; mix-blend-mode:screen;
+  animation:borrowed-power-shimmer var(--shimmer-speed) ease-in-out infinite;
+}
+.borrowed-power-card[data-power-rarity=uncommon] { --shimmer-strength:22%; --shimmer-speed:4.2s; }
+.borrowed-power-card[data-power-rarity=rare] { --shimmer-strength:38%; --shimmer-speed:3.2s;
+  box-shadow:inset 0 0 0 1px #211714,0 0 10px color-mix(in srgb,var(--tier) 30%,transparent),0 4px 12px #0c090b66; }
+.borrowed-power-card[data-power-rarity=legendary] { --shimmer-strength:58%; --shimmer-speed:2.4s;
+  box-shadow:inset 0 0 0 1px #211714,0 0 16px color-mix(in srgb,var(--tier) 45%,transparent),0 4px 12px #0c090b66; }
+@keyframes borrowed-power-shimmer { to { background-position:0% 0; } }
+@media (prefers-reduced-motion: reduce) { .borrowed-power-card::after { animation:none; opacity:0; } }
+
+/* TAKE BURST: the chosen card swells and flashes in its tier colour as the
+   villain absorbs it; the others dim. Lasts TAKE_BURST_MS. */
+.borrowed-power-card[data-taking] { animation:borrowed-power-take 650ms ease-out both; z-index:1; }
+.borrowed-power-card:disabled { opacity:.45; transition:opacity .3s ease; cursor:default; }
+@keyframes borrowed-power-take {
+  0% { transform:scale(1); filter:brightness(1); box-shadow:0 0 0 0 var(--tier); }
+  35% { transform:scale(1.07); filter:brightness(1.6); box-shadow:0 0 28px 8px var(--tier); }
+  100% { transform:scale(.92); filter:brightness(1.15); opacity:.2; box-shadow:0 0 40px 14px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .borrowed-power-card[data-taking] { animation:none; } }
