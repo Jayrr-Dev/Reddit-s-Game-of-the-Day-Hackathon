@@ -34,8 +34,6 @@ const SILHOUETTE_ID = 'key-art-silhouette';
  * - clear space around the lead: nobody overlaps the villain;
  * - depth by rows: the two tallest stand further up the slope in the
  *   lighter back tone, the rest stand on his ridge in the near tone;
- * - a thin sunset rim light around every outline, so overlapping figures
- *   read as separate layers instead of one blob;
  * - no two heads level, and everyone stays above the menu panel.
  * [x of the feet, sin, row]; back rows are drawn first.
  */
@@ -70,9 +68,6 @@ const ridgeY = (x: number) => {
   const t = (x < 180 ? x : x - 180) / 180;
   return (1 - t) ** 2 * start + 2 * t * (1 - t) * control + t ** 2 * end;
 };
-/** Sunset rim light: width in sprite units (about 1 screen px on desktop). */
-const RIM_WIDTH = 1;
-const RIM_OPACITY = 0.3;
 /** Silhouette tone per row: lighter (hazier) at the back. */
 const ROW_TONE: Record<SinRow, string> = {
   back: 'var(--color-surface)',
@@ -260,27 +255,8 @@ export const KeyArt = () => (
           id={`${SILHOUETTE_ID}-${row}`}
           colorInterpolationFilters="sRGB"
         >
-          {/* RIM: the outline grown a little, lit by the sunset */}
-          <feMorphology
-            in="SourceAlpha"
-            operator="dilate"
-            radius={RIM_WIDTH}
-            result="grown"
-          />
-          <feFlood
-            style={{
-              floodColor: 'var(--color-wrath)',
-              floodOpacity: RIM_OPACITY,
-            }}
-          />
-          <feComposite in2="grown" operator="in" result="rim" />
-          {/* BODY: the sprite's own shape in one flat tone */}
           <feFlood style={{ floodColor: tone }} />
-          <feComposite in2="SourceAlpha" operator="in" result="body" />
-          <feMerge>
-            <feMergeNode in="rim" />
-            <feMergeNode in="body" />
-          </feMerge>
+          <feComposite in2="SourceAlpha" operator="in" />
         </filter>
       ))}
     </defs>
