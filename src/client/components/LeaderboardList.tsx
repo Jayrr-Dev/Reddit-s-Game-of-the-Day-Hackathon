@@ -17,6 +17,8 @@ export type LeaderboardListProps = {
   currentUsername?: string | null | undefined;
   /** Shows the medal podium above the table (off for compact previews). */
   showPodium?: boolean;
+  /** Last column's heading: Points for Story Mode, Waves for Daily Run. */
+  scoreLabel?: string;
 };
 
 // --- CONSTANTS ---
@@ -113,11 +115,11 @@ const LeaderboardRow = ({ entry, isViewer }: { entry: LeaderboardEntry; isViewer
 );
 
 /** RANK / NAME / POINTS column labels. */
-const TableHeader = () => (
+const TableHeader = ({ scoreLabel }: { scoreLabel: string }) => (
   <div className={`leaderboard-columns ${ROW_GRID} px-2 text-[10px] font-semibold uppercase tracking-wider text-ink-muted`}>
     <span>Rank</span>
     <span>Name</span>
-    <span className="text-right">Points</span>
+    <span className="text-right">{scoreLabel}</span>
   </div>
 );
 
@@ -128,6 +130,7 @@ export const LeaderboardList = ({
   limit,
   currentUsername,
   showPodium = true,
+  scoreLabel = 'Points',
 }: LeaderboardListProps) => {
   const shownEntries = entries.slice(0, limit);
   return (
@@ -137,7 +140,7 @@ export const LeaderboardList = ({
         style={{ background: PANEL_BACKGROUND }}
       >
         {showPodium && <Podium entries={entries} />}
-        <TableHeader />
+        <TableHeader scoreLabel={scoreLabel} />
         {shownEntries.length === 0 ? (
           <p className="leaderboard-empty py-4 text-center text-xs text-ink-muted">No tyrants yet today. Be the first to claim the crown.</p>
         ) : (

@@ -97,6 +97,12 @@ export function endlessPayout(runId: string, cleared: number, xpCap = ENDLESS_XP
 
 /** Run both histories from the saved profile and independently derive wave progress. */
 export function verifiedEndlessPayout(start: EndlessRewardStart, claim: NonNullable<ReturnType<typeof endlessRewardRequest>>) {
+  const waves = verifiedEndlessWaves(start, claim);
+  return waves === undefined ? undefined : endlessPayout(start.runId, waves, readEndlessXpCap(start.xpCap));
+}
+
+/** Replays the draft and the battle log; returns the waves cleared, or undefined if either history is invalid. */
+export function verifiedEndlessWaves(start: EndlessRewardStart, claim: NonNullable<ReturnType<typeof endlessRewardRequest>>) {
   let draft: EndlessDraft = { number: start.number, cards: [], ...(start.cardChoiceBonus && { cardChoiceBonus: start.cardChoiceBonus }) };
   for (const move of claim.draftMoves) {
     const next = endlessDraftMove(start.day, draft, move);
@@ -110,5 +116,5 @@ export function verifiedEndlessPayout(start: EndlessRewardStart, claim: NonNulla
     if (next === run) return;
     run = next;
   }
-  return endlessPayout(start.runId, endlessClearedWaves(run), readEndlessXpCap(start.xpCap));
+  return endlessClearedWaves(run);
 }

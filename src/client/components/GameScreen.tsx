@@ -60,7 +60,9 @@ type SessionProps = {
 /** One visit to the post: title screen, any number of runs, results. */
 const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlayerView }: SessionProps) => {
   const { run, actions, hasProgress, act, restart, profile } = useRun(data.dailyKey, data.accountId, data.localPreview === true);
-  const { entries, refresh } = useLeaderboard();
+  const { entries, dailyRunEntries, refresh } = useLeaderboard();
+  // Daily Run banks waves while the session stays open, so the home badge follows the server's streak.
+  const [streak, setStreak] = useState(data.streak);
   const mapScope = mapExpansionScope(data.accountId, data.dailyKey, run.attempt, profile?.id);
   const [publicStoryEnabled, setPublicStoryEnabled] = useState(data.conquestEnabled ?? DEFAULT_CONQUEST_ENABLED);
   const conquestEnabled = canAccessStoryMode(publicStoryEnabled, data.isAdmin);
@@ -179,8 +181,8 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
     }
   };
 
-  if (endlessOpen) return <EndlessView key={data.dailyKey} data={data}
-    rings={run.character.ringProgress} onBack={() => setEndlessOpen(false)} />;
+  if (endlessOpen) return <EndlessView key={data.dailyKey} data={data} onStreak={setStreak}
+    rings={run.character.ringProgress} onBack={() => { setEndlessOpen(false); void refresh(); }} />;
   if (conquestEnabled && choosing) return <StarterPicker accountId={data.accountId} starting={isStarting} onBack={()=>setChoosing(false)} onConfirm={(build, bringCard) => void handleStart(build, bringCard)} />;
   if (isPracticing)
     return <SandboxView onExit={() => setIsPracticing(false)} />;
@@ -196,8 +198,9 @@ const GameSession = ({ data, startRun, finishRun, onEnterPlayerView, onExitPlaye
         openDevOnReturn={data.isAdmin && openDevOnReturn}
         onDevClosed={() => setOpenDevOnReturn(false)}
         profileRings={run.character.ringProgress}
-        data={data}
+        data={{ ...data, streak }}
         entries={entries}
+        dailyRunEntries={dailyRunEntries}
         canResume={canResume}
         activeRunLevel={canResume && !canBindOldPrep ? run.character.level : undefined}
         isStarting={isStarting}

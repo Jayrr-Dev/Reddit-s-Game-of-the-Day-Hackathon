@@ -22,6 +22,7 @@ import type {
   DiscardItemResponse,
   OpenBoxResponse,
   LeaderboardResponse,
+  EndlessProgressResponse,
   SaveUnitStatsRequest,
   SaveUnitStatsResponse,
   StartRunResponse,
@@ -87,7 +88,7 @@ export const apiClient = {
   progress: (payload: FinishRunRequest) => postJson<{ saved: boolean; sealAction?: import('../../shared/game/run').SealHexBoxAction; albumAction?: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }>('/api/run/progress', payload),
   startEndlessRewards: (number: number) => postJson<import('../../shared/game/endlessPayout').EndlessRewardStart>('/api/endless/start', { number }),
   saveEndlessRewards: (payload: { runId: string; actions: FinishRunRequest['actions']; draftMoves: import('../../shared/game/endlessPayout').EndlessDraftMove[] }) =>
-    postJson<import('../../shared/game/endlessPayout').EndlessPayout>('/api/endless/progress', payload),
+    postJson<EndlessProgressResponse>('/api/endless/progress', payload),
   finishRun: (payload: FinishRunRequest) =>
     postJson<FinishRunResponse>('/api/run/finish', payload),
   transferCurioAlbum: (payload: FinishRunRequest & { transfer: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }) =>

@@ -15,7 +15,7 @@ import { FullScreenButton } from './FullScreenButton';
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { getVolume, playDoorFor, subscribeVolume } from '../../lib/gameAudio';
 import { TITLE_AMBIENCE, useMapAudio } from '../../lib/mapAudio';
-import { GAME_TITLE, LEADERBOARD_SIZE } from '../../../shared/constants/game';
+import { GAME_TITLE } from '../../../shared/constants/game';
 import { formatDailyKey, getDailyKey } from '../../../shared/utils/dailyKey';
 import type { InitResponse, LeaderboardEntry } from '../../../shared/types/api';
 import {
@@ -25,7 +25,7 @@ import titleWordmark from '../../assets/ui/villain-run-lord-of-sin.webp';
 import fireWordmark from '../../assets/ui/lord-of-sin-fire.webp';
 import './introWordmark.css';
 import { CombatRulesSlides } from './CombatRulesSlides';
-import { LeaderboardList } from '../LeaderboardList';
+import { LeaderboardTabs } from './LeaderboardTabs';
 import { Button } from '../ui/Button';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { Tooltip } from '../ui/Tooltip';
@@ -55,6 +55,7 @@ export type IntroViewProps = {
   profileRings?: RingProgress | undefined;
   data: InitResponse;
   entries: LeaderboardEntry[];
+  dailyRunEntries: LeaderboardEntry[];
   canResume: boolean;
   activeRunLevel?: number | undefined;
   isStarting: boolean;
@@ -81,7 +82,7 @@ type Sheet = 'profile' | 'none' | 'tutorial' | 'rules' | 'board' | 'shop' | 'dev
 const STAT_BADGE_INFO = {
   streak: {
     title: 'Streak',
-    description: 'Days in a row you have finished a run. Finish one tomorrow to keep it going.',
+    description: 'Days in a row you have cleared a Daily Run wave or finished a Story run. Play tomorrow to keep it going.',
   },
   todaysBest: {
     title: "Today's best",
@@ -194,6 +195,7 @@ export const IntroView = ({
   profileRings,
   data,
   entries,
+  dailyRunEntries,
   canResume,
   activeRunLevel,
   isStarting,
@@ -325,7 +327,7 @@ export const IntroView = ({
         <MenuPanel title="Today's tyrants" onClose={closeSheet} wide hideTitle>
           <div className="leaderboard-sheet">
             <h2 className="font-display font-black uppercase tracking-widest text-accent">Today's tyrants</h2>
-            <LeaderboardList entries={entries} limit={LEADERBOARD_SIZE} currentUsername={data.username} />
+            <LeaderboardTabs storyEntries={entries} dailyRunEntries={dailyRunEntries} currentUsername={data.username} showStory={conquestEnabled} />
           </div>
         </MenuPanel>
       )}

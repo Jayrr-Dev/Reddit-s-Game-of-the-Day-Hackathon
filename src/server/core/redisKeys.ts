@@ -5,6 +5,8 @@
 // layout is a one-line change and keys can never drift apart.
 // ===================================================================
 
+import type { LeaderboardBoard } from '../../shared/types/api';
+
 export const redisKeys = {
   nextStoryStashBoon: (userId: string) => `profile:next-story-stash-boon:v1:${userId}`,
   nextStoryStashBoonReceipts: (userId: string) => `profile:next-story-stash-boon-receipts:v1:${userId}`,
@@ -21,8 +23,9 @@ export const redisKeys = {
   endlessEarnings: (userId: string) => `endless:v1:earnings:${userId}`,
   victories: (userId: string) => `progress:v1:${userId}:wins`,
   runBaseline: (userId: string, day: string, id: string) => `progress:v1:${userId}:${day}:${id}`,
-  /** Sorted set: username -> best score for one day. */
-  dailyLeaderboard: (dailyKey: string) => `leaderboard:${dailyKey}`,
+  /** Sorted set: username -> best score for one day (Story points or Daily Run waves). */
+  dailyLeaderboard: (dailyKey: string, board: LeaderboardBoard = 'story') =>
+    board === 'story' ? `leaderboard:${dailyKey}` : `leaderboard:daily-run:${dailyKey}`,
   /** Hash: one player's streak record (current, best, lastPlayedKey). */
   playerStreak: (userId: string) => `streak:${userId}`,
   /** String: "started" or "finished" for a player's one ranked run of a day. */

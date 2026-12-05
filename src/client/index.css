@@ -4082,3 +4082,6 @@ textarea,
   .momentum-dust-puff { display: none; }
   .momentum-dust-ring { animation-duration: 1ms; }
 }
+
+/* Daily Run / Story Mode switch above the full leaderboard. */
+.leaderboard-sheet .leaderboard-tabs { margin-block-end: clamp(.4rem, 2cqw, .75rem); }

@@ -5,7 +5,7 @@ import { getCard, type CardId } from '../../../shared/game/cards';
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
-import type { InitResponse } from '../../../shared/types/api';
+import type { InitResponse, StreakSummary } from '../../../shared/types/api';
 import { apiClient } from '../../lib/apiClient';
 import { localBuild } from '../../lib/playerBuild';
 import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
@@ -14,7 +14,7 @@ import { useGameSettings } from '../../hooks/useGameSettings';
 import type { StarterName } from '../../../shared/game/starters';
 import { endlessDraftSize, isSavedEndlessDraft, pendingDraftPandora, pendingDraftPower, draftPandoraAt, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { isRunAction, isRunOver, type RunAction, type RunState } from '../../../shared/game/run';
-import { ENDLESS_GOLD_CAP, ENDLESS_XP_CAP, endlessDraftMove, isEndlessDraftMove, readEndlessXpCap, type EndlessDraftMove, type EndlessPayout, type EndlessRewardStart } from '../../../shared/game/endlessPayout';
+import { endlessDraftMove, isEndlessDraftMove, readEndlessXpCap, type EndlessDraftMove, type EndlessPayout, type EndlessRewardStart } from '../../../shared/game/endlessPayout';
 import { MAX_RUN_ACTIONS } from '../../../shared/game/rules';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -134,7 +134,7 @@ function DraftPandoraCheckpoint({ day, draft, onChoice }: {
 }
 
 /** A completely separate daily-seeded run and local record. */
-export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings: RingProgress; onBack: () => void }) {
+export function EndlessView({ data, rings, onBack, onStreak }: { data: InitResponse; rings: RingProgress; onBack: () => void; onStreak?: (streak: StreakSummary) => void }) {
   const { dailyKey: day, accountId } = data;
   const key = 'villain-arc:endless:v1:' + (accountId ?? 'guest') + ':' + day;
   const [session, send] = useReducer(update, key, storageKey => restore(day, storageKey));
@@ -153,15 +153,15 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
   const bankedReward = banked?.id === rewardRunId ? banked?.reward : undefined;
   const latest = useRef({ actions, draftMoves });
   useEffect(() => { latest.current = { actions, draftMoves }; }, [actions, draftMoves]);
-  const capped = bankedReward?.gold === ENDLESS_GOLD_CAP && bankedReward.xp === (rewardXpCap ?? ENDLESS_XP_CAP);
   useEffect(() => {
-    if (!rewardRunId || !started || cleared <= 0 || capped) return;
+    // Waves keep syncing after the Gold/XP cap: the server also ranks them on the Daily Run board.
+    if (!rewardRunId || !started || cleared <= 0) return;
     let active = true;
     void apiClient.saveEndlessRewards({ runId: rewardRunId, actions: latest.current.actions, draftMoves: latest.current.draftMoves ?? [] })
-      .then(reward => { if (active) { setSyncError(false); setBanked({ id: rewardRunId, waves: cleared, reward }); } })
+      .then(({ streak, ...reward }) => { onStreak?.(streak); if (active) { setSyncError(false); setBanked({ id: rewardRunId, waves: cleared, reward }); } })
       .catch(() => { if (active) setSyncError(true); });
     return () => { active = false; };
-  }, [rewardRunId, started, cleared, capped, syncRetry]);
+  }, [rewardRunId, started, cleared, syncRetry, onStreak]);
   const inDraft = page === 'draft' || page === 'profile';
   const draftMusic = inDraft && draft?.starter ? 'Birch Grove' :
     inDraft && previewClass ? STARTER_THEMES[previewClass] : undefined;
@@ -295,10 +295,10 @@ export function EndlessView({ data, rings, onBack }: { data: InitResponse; rings
       <StatTile label="Heroes slain" value={run.stats.heroesSlain} />
     </div>
     {bankedReward && <p role="status">Kept {bankedReward.gold} Gold and {bankedReward.xp} XP.</p>}
-    {rewardRunId && cleared > 0 && !capped && (banked?.id !== rewardRunId || banked.waves < cleared) &&
+    {rewardRunId && cleared > 0 && (banked?.id !== rewardRunId || banked.waves < cleared) &&
       (syncError ? <Button variant="menu" onClick={() => { setSyncError(false); setSyncRetry(count => count + 1); }}>Retry saving rewards</Button> : <p role="status">Saving your rewards…</p>)}
     <div className="results-actions">
-      <Button variant="menuPrimary" disabled={!!rewardRunId && cleared > 0 && !capped && (banked?.id !== rewardRunId || banked.waves < cleared)} onClick={startDraft}>Draft again</Button>
+      <Button variant="menuPrimary" disabled={!!rewardRunId && cleared > 0 && (banked?.id !== rewardRunId || banked.waves < cleared)} onClick={startDraft}>Draft again</Button>
       <Button variant="menu" onClick={openMenu}>Daily Run menu</Button>
     </div>
   </main>;

@@ -56,6 +56,7 @@ import type {
   FinishRunResponse,
   InitResponse,
   LeaderboardResponse,
+  EndlessProgressResponse,
   ProfileResponse,
   SaveUnitStatsRequest,
   SaveUnitStatsResponse,
@@ -529,7 +530,14 @@ api.post('/endless/progress', async c => {
   const { userId } = context;
   if (!userId) return jsonError(c, 401, 'Sign in to earn Endless rewards.');
   const earned = await creditEndlessEarnings(userId, await c.req.json().catch(() => null));
-  return earned ? c.json(earned) : jsonError(c, 400, 'Could not verify Endless progress.');
+  if (!earned) return jsonError(c, 400, 'Could not verify Endless progress.');
+  const username = await reddit.getCurrentUsername();
+  const streak = await recordPlay(userId, getDailyKey());
+  if (username && earned.waves > 0) {
+    await recordScore(earned.day, username, earned.waves, 'dailyRun');
+    await syncStreakFlair(username, streak);
+  }
+  return c.json<EndlessProgressResponse>({ ...earned.reward, streak });
 });
 
 api.post('/run/recovery', async c => {
@@ -561,11 +569,15 @@ api.post('/admin/unit-stats', async (c) => {
 api.get('/leaderboard', async (c) => {
   try {
     const dailyKey = getCurrentPostDailyKey();
-    const entries = await getTopScores(dailyKey);
+    const [entries, dailyRunEntries] = await Promise.all([
+      getTopScores(dailyKey),
+      getTopScores(dailyKey, 'dailyRun'),
+    ]);
     return c.json<LeaderboardResponse>({
       type: 'leaderboard',
       dailyKey,
       entries,
+      dailyRunEntries,
     });
   } catch (error) {
     console.error('api/leaderboard failed', error);

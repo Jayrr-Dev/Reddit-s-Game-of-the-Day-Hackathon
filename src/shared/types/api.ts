@@ -15,6 +15,7 @@ import type { PandoraRunEffect } from '../game/pandora.ts';
 import type { ShopReward, ShopOffer, ShopOfferId, ShopRingId, MysteryBoxId } from '../game/ringShop.ts';
 import type { RunAction, RunStats } from '../game/run.ts';
 import type { UnitStatOverride, UnitStatOverrides } from '../game/unitOverrides.ts';
+import type { EndlessPayout } from '../game/endlessPayout.ts';
 
 // --- SHARED SHAPES ---
 /** A single row on the daily leaderboard. */
@@ -23,6 +24,9 @@ export type LeaderboardEntry = {
   username: string;
   score: number;
 };
+
+/** Which daily board a score belongs to: Daily Run counts waves, Story counts points. */
+export type LeaderboardBoard = 'dailyRun' | 'story';
 
 /** The player's streak: consecutive days played, ending today or yesterday. */
 export type StreakSummary = {
@@ -156,11 +160,18 @@ export type FinishRunResponse = {
   streak: StreakSummary;
 };
 
+// --- POST /api/endless/progress ---
+/** Gold and XP banked so far, plus the streak after this play counts. */
+export type EndlessProgressResponse = EndlessPayout & { streak: StreakSummary };
+
 // --- GET /api/leaderboard ---
 export type LeaderboardResponse = {
   type: 'leaderboard';
   dailyKey: string;
+  /** Story Mode board (points). */
   entries: LeaderboardEntry[];
+  /** Daily Run board (waves cleared). */
+  dailyRunEntries: LeaderboardEntry[];
 };
 
 // --- ERRORS ---
