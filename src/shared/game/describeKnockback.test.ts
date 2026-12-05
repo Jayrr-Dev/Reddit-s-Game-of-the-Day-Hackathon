@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
+import { describeBurnRule, describeGuardRule, describeHitRule, describeKnockbackRule, describePullRule } from './describe.ts';
 
 void test('Knockback tooltips print the card distance and only the two core rules', () => {
   assert.equal(describeKnockbackRule('Knockback 2')?.description,
@@ -24,4 +24,9 @@ void test('Hit tooltips print the card hit count in one plain line', () => {
 void test('Guard tooltips print the card amount', () => {
   assert.equal(describeGuardRule('Guard 2')?.description, 'Block **2** damage until the next turn');
   assert.equal(describeGuardRule('Damage 2'), undefined);
+});
+
+void test('Burn tooltips print the card amount in three plain lines', () => {
+  assert.equal(describeBurnRule('Burn 3')?.description,
+    'Deal **3** initial Burn damage\nAdd **3** Burn stacks\nDeal damage equal to the Burn stacks at the start of the turn\nOn trigger, halve the stacks');
 });

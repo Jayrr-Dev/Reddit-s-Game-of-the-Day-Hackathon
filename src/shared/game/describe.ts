@@ -241,6 +241,21 @@ export const burnDescription = (tickDamage?: number, beforeEnemyAction = false):
   'Ticks at turn end if it hasn\'t ticked yet.',
 ].join('\n');
 
+/** Burn as a card applies it: the opening hit, the stacks, then the tick. */
+const burnCardDescription = (stacks: string): string => [
+  'Deal **' + stacks + '** initial Burn damage',
+  'Add **' + stacks + '** Burn ' + (stacks === '1' ? 'stack' : 'stacks'),
+  'Deal damage equal to the Burn stacks at the start of the turn',
+  'On trigger, halve the stacks',
+].join('\n');
+
+/** Use the Burn amount printed on the card ("Burn 3") rather than N. */
+export function describeBurnRule(line: string): StatusInfo | undefined {
+  const stacks = /\bBurn (\d+)\b/.exec(line)?.[1];
+  if (stacks === undefined) return;
+  return { label: 'Burn', description: burnCardDescription(stacks) };
+}
+
 export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   expose: { label: 'Expose', description: 'Curse. Reduces Dodge by the listed percentage for one turn.' },
   blind: { label: 'Blind', description: 'Curse. Reduces Accuracy by the listed percentage for one turn.' },
@@ -259,7 +274,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   burn: {
     label: 'Burn',
-    description: burnDescription(),
+    description: burnCardDescription('N'),
   },
   frost: {
     label: 'Frost',
