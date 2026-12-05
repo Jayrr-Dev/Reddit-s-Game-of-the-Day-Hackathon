@@ -157,14 +157,26 @@ void test('Knockback 2 crosses a full row and shoves the landing occupant sidewa
     const defended = playCard(pushed, 0, -1);
     const boosted = playCard(defended, 0, -1);
     assert.equal(boosted.energy, defended.energy);
-    assert.equal(boosted.player.statuses.move, 2);
+    assert.equal(boosted.player.statuses.move, 1);
     const second = playCard(boosted, 0, -1);
     assert.equal(second.energy, boosted.energy - 1);
     assert.equal(endTurn(pushed).followUpReady, false);
   }
 });
 
-void test('Move 2 boosts the next Charge or Back Step and is then spent', () => {
+void test('Follow Up gives Move +1 and is free after a Pull moves an enemy', () => {
+  const state = fightAt([['squire', 'back', 1]], ['beckon', 'followUp']);
+  const uid = state.heroes[0]!.uid;
+  const pulled = playCard(state, 0, uid);
+  assert.notEqual(unitAt(pulled, uid).row, 'back');
+  assert.equal(pulled.followUpReady, true);
+  const boosted = playCard(pulled, 0, -1);
+  assert.equal(boosted.energy, pulled.energy);
+  assert.equal(boosted.player.statuses.move, 1);
+  assert.deepEqual(describeCard('followUp').slice(0, 2), ['Move +1', '↳ Free after moving an enemy']);
+});
+
+void test('Move 1 boosts the next Charge or Back Step and is then spent', () => {
   for (const row of ['front', 'horizon'] as const) {
     const state = fightAt([['squire', row, 1]], ['followUp']);
     const ready = playCard(state, 0, -1);

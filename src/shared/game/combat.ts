@@ -1756,6 +1756,13 @@ const applyOnPortrait = (
  * `play.slot` is the hand slot an Imbue effect goes on.
  */
 /** Resolve trapped pulls one row at a time so hazards fire even before the final landing. */
+/** True when some hero still on the field stands in a different cell than before. */
+const movedAnyHero = (before: CombatState, after: CombatState): boolean =>
+  after.heroes.some(unit => {
+    const old = before.heroes.find(other => other.uid === unit.uid);
+    return !!old && unit.hp > 0 && (old.row !== unit.row || old.col !== unit.col);
+  });
+
 function pullThroughTraps(state: CombatState, targets: ReadonlySet<number>, rows: number, onTrap?: (step: CombatState) => void): CombatState {
   if (!state.fieldObjects?.some(object => isTrap(object.kind))) {
     return { ...state, heroes: moveAroundFieldObjects(state, field => pullHeroes(field, targets, rows)) };
@@ -2016,11 +2023,14 @@ const applyCardEffect = (
           .reduce((current, uid) => displaceHero(current, uid, effect.step ?? 1), primed);
     }
     case 'pull': {
-      if (effect.target !== 'all') return pullThroughTraps(state, new Set([targetUid]), effect.rows, onTrap);
+      // FOLLOW UP: any enemy moved by a Pull readies the free Follow Up, like Push and Knockback.
+      const readyFollowUp = (before: CombatState, after: CombatState): CombatState =>
+        after.followUpReady || !movedAnyHero(before, after) ? after : { ...after, followUpReady: true };
+      if (effect.target !== 'all') return readyFollowUp(state, pullThroughTraps(state, new Set([targetUid]), effect.rows, onTrap));
       const living = removeFallen(state);
       const targets = new Set(resolveTargets(living, 'all', targetUid, cardDef.type, !cardDef.reach));
       for (const hero of living.heroes) if (isAloft(hero)) targets.add(hero.uid);
-      return pullThroughTraps(living, targets, effect.rows, onTrap);
+      return readyFollowUp(living, pullThroughTraps(living, targets, effect.rows, onTrap));
     }
     case 'push': {
       const bonus = state.player.worldCurse?.knockback && !state.worldCurseFlags?.knockback && !effect.noImpactDamage;

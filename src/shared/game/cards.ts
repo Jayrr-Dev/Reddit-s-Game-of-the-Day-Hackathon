@@ -515,7 +515,7 @@ export const CARDS = {
     { kind: 'rush', amount: 2 }, draw(1),
   ]),
   jump: card('Jump', 'movement', 1, 'common', [{ kind: 'momentum' }, guard(8)]),
-  followUp: card('Follow Up', 'movement', 1, 'common', [{ kind: 'move', amount: 2 }]),
+  followUp: card('Follow Up', 'movement', 1, 'common', [{ kind: 'move', amount: 1 }]),
   chargeForward: card('Charge Forward', 'movement', 0, 'common', [{ kind: 'charge' }]),
   retreat: card('Retreat', 'movement', 0, 'common', [{ kind: 'backStep' }, guard(5)]),
   evasiveStep: card('Evasive Step', 'movement', 1, 'common', [
