@@ -1081,7 +1081,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         ALL_TARGETS_INFO,
         ALL_FRONTLINE_INFO,
         ALL_MELEE_INFO,
-        { label: ROW_LABEL.front, description: 'Targets the frontline.' },
+        { label: ROW_LABEL.front, description: 'Targets and hits all units in the frontline.' },
       ]),
       ...inCategory('term', [ROW_INFO.back, ROW_INFO.horizon, IDEAL_RANGE_INFO, CLOSE_QUARTERS_INFO, OUT_OF_RANGE_INFO]),
     ].map((entry) => [entry.label, entry])
