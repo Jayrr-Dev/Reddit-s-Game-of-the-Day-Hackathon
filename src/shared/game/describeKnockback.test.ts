@@ -28,7 +28,7 @@ void test('Guard tooltips print the card amount', () => {
 
 void test('Burn tooltips print the card amount in three plain lines', () => {
   assert.equal(describeBurnRule('Burn 3')?.description,
-    'Deal **3** initial Burn damage\nAdd **3** Burn stacks\nDeal damage equal to the Burn stacks at the start of the turn\nOn trigger, halve the stacks');
+    'Apply on hit\nDeal **3** initial Burn damage\nAdd **3** Burn stacks\nDeal damage equal to the Burn stacks at the start of the turn\nOn trigger, halve the stacks');
 });
 
 void test('Pin tooltips print the card turns', () => {
