@@ -15,6 +15,8 @@ const EMBER_COUNT = 44;
 const EMBER_SEED = 0x5e1f;
 /** A light breeze carries every ember this far to the right over its rise (px). */
 const WIND_PX = 90;
+/** Share of embers that never fade: they keep glowing until they float off the top. */
+const STEADY_SHARE = 0.25;
 
 // --- TYPES ---
 type Ember = {
@@ -30,6 +32,8 @@ type Ember = {
   drift: number;
   /** How far up it gets before burning out, % of the screen height. */
   rise: number;
+  /** Never fades or shrinks; rises all the way off the top instead. */
+  isSteady: boolean;
   /** Wandering: seconds per wobble and the two points it eases between (px). */
   wobble: number;
   wander: readonly [number, number, number, number];
@@ -60,6 +64,7 @@ const buildEmbers = (): readonly Ember[] => {
       phase: -random() * speed,
       drift: WIND_PX * (-0.3 + random() * 1.6),
       rise: 45 + random() * 65,
+      isSteady: random() < STEADY_SHARE,
       wobble: 3 + random() * 5,
       wander: [
         (random() - 0.5) * 24,
@@ -79,6 +84,7 @@ export const SceneEmbers = () => (
     {EMBERS.map((ember, index) => (
       <i
         key={index}
+        className={ember.isSteady ? 'is-steady' : undefined}
         style={
           {
             '--x': `${ember.x}%`,

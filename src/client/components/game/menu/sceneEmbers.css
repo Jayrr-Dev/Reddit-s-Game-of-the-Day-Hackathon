@@ -36,6 +36,15 @@
   8% { opacity: 0.9; transform: translate(calc(var(--drift) * 0.08), calc(var(--rise) * -0.08)) scale(1); }
   100% { opacity: 0; transform: translate(var(--drift), calc(var(--rise) * -1)) scale(0.1); }
 }
+/* STEADY EMBERS never burn out: full glow and size until they float off the top. */
+.scene-embers i.is-steady {
+  animation-name: scene-ember-rise-steady;
+}
+@keyframes scene-ember-rise-steady {
+  0% { opacity: 0; transform: translate(0, 0); }
+  6% { opacity: 0.9; }
+  100% { opacity: 0.9; transform: translate(var(--drift), -115cqh); }
+}
 /* WANDER: ease between two random offsets, back and forth. */
 @keyframes scene-ember-wander {
   0% { transform: translate(var(--wx1), var(--wy1)); }
