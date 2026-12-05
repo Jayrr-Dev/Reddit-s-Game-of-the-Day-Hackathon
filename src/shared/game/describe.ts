@@ -911,9 +911,12 @@ export const ALL_TARGETS_INFO: StatusInfo = {
   description: 'The targeted effects apply to every valid unit.'
 };
 
+/** One wording for every Frontline target line ("Frontline Units", "All Frontline Units"). */
+const FRONTLINE_TARGET_COPY = 'Targets and hits all units in the frontline.';
+
 const ALL_FRONTLINE_INFO: StatusInfo = {
   label: 'All Frontline',
-  description: 'Each hit strikes every enemy in melee range. Clear the lane to Charge and carry the remaining hits forward.',
+  description: FRONTLINE_TARGET_COPY,
 };
 
 export const ALL_MELEE_INFO: StatusInfo = {
@@ -1190,7 +1193,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         ALL_TARGETS_INFO,
         ALL_FRONTLINE_INFO,
         ALL_MELEE_INFO,
-        { label: ROW_LABEL.front, description: 'Targets and hits all units in the frontline.' },
+        { label: ROW_LABEL.front, description: FRONTLINE_TARGET_COPY },
       ]),
       ...inCategory('term', [ROW_INFO.back, ROW_INFO.horizon, IDEAL_RANGE_INFO, CLOSE_QUARTERS_INFO, OUT_OF_RANGE_INFO]),
     ].map((entry) => [entry.label, entry])
