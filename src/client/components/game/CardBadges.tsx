@@ -10,6 +10,7 @@
 // CardView, so the sockets look the same everywhere.
 // ===================================================================
 
+import { useLayoutEffect, useRef } from 'react';
 import type { CardBadge } from '../../content/cardBadges';
 import { Glyph } from '../ui/Glyph';
 import { Tooltip } from '../ui/Tooltip';
@@ -25,6 +26,10 @@ export type BadgeSize = 'fan' | 'offer';
  * card's left edge, bottom 14 px down; offer coin: 28 px, centre 6 px
  * in, bottom 20 px down) and starts just below it, so the first socket
  * never touches the coin and three open dots stay on the artwork.
+ * Spacing is even: every row is its socket plus one fixed gap (2 px on a
+ * fan card, 3 px full size; a filled socket also counts its 1 px rim on
+ * each side), so coin-to-socket, socket-to-socket and socket-to-dot
+ * gaps all match.
  */
 const SIZE_LOOK: Record<
   BadgeSize,
@@ -40,9 +45,9 @@ const SIZE_LOOK: Record<
   }
 > = {
   fan: {
-    column: 'left-1 top-[16px] w-[9px] -translate-x-1/2',
+    column: 'left-1 top-[15px] w-[10px] -translate-x-1/2',
     emptyCell: 'h-[5px]',
-    filledCell: 'h-[9px]',
+    filledCell: 'h-[12px]',
     empty: 'size-[3px]',
     filled: 'size-[8px]',
     icon: 'size-[6px]',
@@ -50,14 +55,41 @@ const SIZE_LOOK: Record<
       'text-[5.5px] -right-[2px] -top-[5px] [-webkit-text-stroke:0.75px_white]',
   },
   offer: {
-    column: 'left-1.5 top-[23px] w-[11px] -translate-x-1/2',
+    column: 'left-1.5 top-[21.5px] w-[13px] -translate-x-1/2',
     emptyCell: 'h-[8px]',
-    filledCell: 'h-[12px]',
+    filledCell: 'h-[16px]',
     empty: 'size-[5px]',
     filled: 'size-[11px]',
     icon: 'size-2',
     count: 'text-[7px] -right-[3px] -top-[6px] [-webkit-text-stroke:1px_white]',
   },
+};
+
+// --- HOOKS ---
+/**
+ * Centres an icon's drawing (not just its box) inside its socket. Many
+ * icons sit off-centre in their own viewBox (the Poison drop leans
+ * right), so after layout we measure the drawn shape with getBBox and
+ * shift the viewBox to put the shape's middle at the box's middle,
+ * keeping the original scale.
+ */
+const useCenteredGlyph = (glyphKey: string) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const svg = ref.current?.querySelector('svg');
+    const [, , width, height] =
+      svg
+        ?.getAttribute('viewBox')
+        ?.split(/[\s,]+/)
+        .map(Number) ?? [];
+    if (!svg || !width || !height) return;
+    const shape = svg.getBBox();
+    if (!shape.width || !shape.height) return;
+    const left = shape.x + shape.width / 2 - width / 2;
+    const top = shape.y + shape.height / 2 - height / 2;
+    svg.setAttribute('viewBox', `${left} ${top} ${width} ${height}`);
+  }, [glyphKey]);
+  return ref;
 };
 
 // --- SUBCOMPONENTS ---
@@ -82,13 +114,16 @@ const FilledSocket = ({
   size: BadgeSize;
 }) => {
   const look = SIZE_LOOK[size];
+  const iconRef = useCenteredGlyph(badge.glyph);
   const glow =
     'shadow-[inset_0_0_4px_var(--color-imbue),0_1px_2px_rgb(0_0_0/0.6)]';
   return (
     <span
       className={`relative grid ${look.filled} place-items-center rounded-full bg-surface-sunken ring-1 ring-energy ${glow} ${badge.toneClass}`}
     >
-      <Glyph name={badge.glyph} className={look.icon} />
+      <span ref={iconRef} className="grid place-items-center">
+        <Glyph name={badge.glyph} className={look.icon} />
+      </span>
       {badge.count !== undefined && (
         <span
           className={`absolute ${look.count} font-display font-black leading-none text-on-accent [paint-order:stroke_fill]`}
