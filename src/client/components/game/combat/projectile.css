@@ -72,23 +72,49 @@
   to { opacity: .7; scale: .45; }
 }
 
-/* REAP LIGHTNING: the purple bolt from Reap's art. It is large and slow,
-   and its glow surges and flickers as it gathers, so it reads as power. */
-.hex-lightning-shot {
-  filter: drop-shadow(0 0 4px #5b1a8f) drop-shadow(0 0 14px #7b2fc0) drop-shadow(0 0 28px #5b1a8f);
-  animation: hex-lightning-surge 560ms ease-in both;
-  animation-delay: inherit;
+/* REAP LIGHTNING (ReapLightning.tsx): additive layers like a real violet
+   bolt. The channel draws from the card to the target over the first
+   40% (dash reveal on pathLength 1), crackles while held, and is gone as the hit lands. */
+.reap-lightning {
+  z-index: 1;
+  mix-blend-mode: screen;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation-name: reap-lightning-life;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
 }
+.reap-lightning :is(.reap-lightning-haze, .reap-lightning-glow, .reap-lightning-core) {
+  stroke-dasharray: 1 1;
+  animation-name: reap-lightning-reach;
+  animation-duration: inherit;
+  animation-delay: inherit;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(.2, .7, .3, 1);
+}
+.reap-lightning-haze { stroke: #7b3cff; stroke-width: 34px; opacity: .55; filter: blur(14px); }
+.reap-lightning-glow { stroke: #7f5cff; stroke-width: 6px; filter: blur(2px) drop-shadow(0 0 10px #6f3cff); }
+.reap-lightning-core { stroke: #f6f0ff; stroke-width: 2.2px; filter: drop-shadow(0 0 3px #c9a8ff); }
+.reap-lightning-forks { stroke: #b49cff; stroke-width: 1.2px; opacity: .8; filter: drop-shadow(0 0 3px #7b3cff);
+  animation-name: reap-lightning-forks; animation-duration: inherit;
+  animation-delay: inherit; animation-fill-mode: both; }
 
-@keyframes hex-lightning-surge {
-  from { opacity: 0; scale: .6; }
-  12% { opacity: 1; scale: 1; }
-  25% { opacity: .55; }
-  35% { opacity: 1; scale: 1.1; }
-  55% { opacity: .7; }
-  65% { opacity: 1; scale: 1.2; }
-  85% { opacity: .8; }
-  to { opacity: 1; scale: 1.35; }
+@keyframes reap-lightning-life {
+  from { opacity: 0; }
+  4%, 70% { opacity: 1; }
+  78% { opacity: .55; }
+  86% { opacity: 1; }
+  to { opacity: .2; }
+}
+@keyframes reap-lightning-reach {
+  from { stroke-dashoffset: 1; }
+  40%, to { stroke-dashoffset: 0; }
+}
+@keyframes reap-lightning-forks {
+  from, 30% { opacity: 0; }
+  45%, to { opacity: .8; }
 }
 
 /* HEX PRESSURE WAVE: purple arcs that swell and thin as they roll into
@@ -107,7 +133,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hex-wave-shot { animation: none; }
-  .hex-banshee-shot, .hex-lightning-shot { animation: none; }
+  .hex-banshee-shot { animation: none; }
   .projectile-arrow-smear { display: none; }
   [data-projectile-kind='arrow'] > svg { animation: none; }
   [data-front-on-release] .projectile-arrow-shaft { animation: none; }
