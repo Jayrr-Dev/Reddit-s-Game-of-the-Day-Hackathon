@@ -103,7 +103,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     <header>
       <h1 id="draft-title">{complete ? 'Deck ready' : count === 0 ? 'Choose your class' : 'Draft your deck'}</h1>
       {(complete || count === 0) && <p className="mt-2 text-sm text-ink-muted" aria-live="polite">
-        {complete ? 'Your draft is complete.' : 'Start with two random cards from your class\'s deck packs and one from a Generalized deckset. Each draft offer includes a card that matches your class when one is available.'}
+        {complete ? 'Your draft is complete.' : 'Start with 2 class cards and 1 general card. Every offer includes a class card.'}
       </p>}
       {count === 0 && <TabBar ids={DRAFT_SIZE_TABS} labels={DRAFT_SIZE_LABELS} tab={sizeTab} onTab={setSizeTab} className="mx-auto mt-2 w-full max-w-56" />}
     </header>
