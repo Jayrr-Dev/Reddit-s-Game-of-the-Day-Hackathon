@@ -70,6 +70,12 @@ const SIZE_LOOK: Record<
 const ARC_START_DEG = 0;
 const ARC_STEP_DEG = 45;
 
+/**
+ * Icons drawn mirrored inside a socket (Sam's call: the sword's blade
+ * points up-left there).
+ */
+const MIRRORED_GLYPHS: ReadonlySet<string> = new Set(['sword']);
+
 // --- HELPERS ---
 /** Offset (px) of socket `index` from the coin's centre along the arc. */
 const orbitOffset = (index: number, orbit: number): CSSProperties => {
@@ -139,7 +145,10 @@ const FilledSocket = ({
       className={`relative grid ${look.filled} place-items-center rounded-full bg-surface-sunken ring-1 ring-energy ${glow} ${badge.toneClass}`}
     >
       <span ref={iconRef} className="grid place-items-center">
-        <Glyph name={badge.glyph} className={look.icon} />
+        <Glyph
+          name={badge.glyph}
+          className={`${look.icon} ${MIRRORED_GLYPHS.has(badge.glyph) ? '-scale-x-100' : ''}`}
+        />
       </span>
       {badge.count !== undefined && (
         <span
