@@ -1,0 +1,94 @@
+/* CRIMSON EXPLOSION: stacked fiery circles over the field, a molten laser, and a max-Channel flash. */
+.crimson-sky {
+  position: fixed;
+  z-index: 42;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* CIRCLES: each tilted flat like the overhead seals, stacked upward, opening with a flare. */
+.crimson-circle {
+  position: absolute;
+  width: var(--circle-size);
+  translate: -50% calc(-50% - var(--circle-rise));
+  filter: drop-shadow(0 0 8px #ff6a1a) drop-shadow(0 0 22px #ff2a0088);
+  animation:
+    crimson-circle-open 700ms cubic-bezier(.2, .9, .3, 1.2) both,
+    crimson-circle-pulse 1.6s ease-in-out infinite alternate 700ms;
+}
+@keyframes crimson-circle-open {
+  from { opacity: 0; scale: .1; filter: brightness(3) drop-shadow(0 0 30px #ffd27a); }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes crimson-circle-pulse { to { filter: drop-shadow(0 0 12px #ff8a2a) drop-shadow(0 0 34px #ff3a00aa); } }
+
+/* STRIKE: the circles flare as the laser fires, then burn out together. */
+.crimson-strike .crimson-circle {
+  animation:
+    crimson-circle-flare var(--strike-ms) ease-in both,
+    crimson-burn-out var(--fade-ms) ease-in both calc(var(--strike-ms) + var(--hold-ms));
+}
+@keyframes crimson-circle-flare { to { filter: brightness(1.8) drop-shadow(0 0 16px #ffb04a) drop-shadow(0 0 40px #ff3a00); } }
+@keyframes crimson-burn-out { to { opacity: 0; scale: 1.25; } }
+
+/* LASER: a molten column from the stack to the ground, white-hot at its core. */
+.crimson-beam {
+  position: absolute;
+  left: 0;
+  top: -40px;
+  width: 120px;
+  height: calc(var(--beam-length) + 40px);
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  border-radius: 999px;
+  background: linear-gradient(to right, transparent, #ff2a00aa 18%, #ff7a1a 36%, #ffd27a 50%, #ff7a1a 64%, #ff2a00aa 82%, transparent);
+  filter: drop-shadow(0 0 16px #ff4a00) drop-shadow(0 0 40px #ff2a0088);
+  animation:
+    crimson-beam-drop 160ms ease-in both calc(var(--strike-ms) - 160ms),
+    crimson-beam-thin var(--fade-ms) cubic-bezier(.5, 0, .9, .6) both calc(var(--strike-ms) + var(--hold-ms));
+}
+.crimson-beam-core {
+  position: absolute;
+  inset: 0 34%;
+  border-radius: 999px;
+  background: linear-gradient(#fff6e0, #ffffff);
+  box-shadow: 0 0 12px #ffffff;
+}
+@keyframes crimson-beam-drop { from { scale: 1 0; opacity: 1; } to { scale: 1 1; opacity: 1; } }
+@keyframes crimson-beam-thin { to { width: 0; opacity: .3; } }
+
+/* BLAST: a fireball bloom where the laser meets the ground. */
+.crimson-blast {
+  position: absolute;
+  left: 0;
+  top: var(--beam-length);
+  width: 260px;
+  aspect-ratio: 2.4;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffbe8, #ffd27a 30%, #ff6a1a 58%, #ff2a0066 80%, transparent);
+  animation: crimson-blast var(--hold-ms) cubic-bezier(.2, .8, .3, 1) both var(--strike-ms);
+}
+@keyframes crimson-blast {
+  from { opacity: 0; scale: .2; }
+  25% { opacity: 1; }
+  to { opacity: 0; scale: 2.6; }
+}
+
+/* FLASH: full Channel only, a bright white-gold flash over the whole screen. */
+.crimson-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, #ffffff, #fff1c8 45%, #ffb04acc);
+  mix-blend-mode: screen;
+  animation: crimson-flash 650ms ease-out both var(--strike-ms);
+}
+@keyframes crimson-flash { from { opacity: 0; } 12% { opacity: .95; } to { opacity: 0; } }
+
+/* REDUCED MOTION: circles and beam simply fade; no flash. */
+.crimson-sky[data-reduced] .crimson-circle,
+.crimson-sky[data-reduced] .crimson-beam,
+.crimson-sky[data-reduced] .crimson-blast { animation: crimson-burn-out 400ms ease-in both; }

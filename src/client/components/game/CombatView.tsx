@@ -134,6 +134,8 @@ import { TutorialSpotlight } from './combat/TutorialSpotlight';
 import { PovImpact } from './combat/PovImpact';
 import { InvincibleMatrix } from './combat/InvincibleMatrix';
 import { SoulLanceBeam } from './combat/SoulLanceBeam';
+import { CrimsonExplosionSky, CrimsonExplosionStrike } from './combat/CrimsonExplosion';
+import { CRIMSON_EXPLOSION_CARD, crimsonCirclesOf } from '../../lib/crimsonExplosion';
 import { PlayerShots } from './combat/PlayerShots';
 import { GuardGainPops } from './combat/GuardGainPops';
 import { SpeedLines } from './combat/SpeedLines';
@@ -414,6 +416,9 @@ export const CombatView = ({
   /** Soultraak's beam: a circle on the villain, firing through its farthest target. */
   const [soulBeam, setSoulBeam] = useState<{ id: string; from: Point; to: Point; flight: number; reduced: boolean }>();
   const clearSoulBeam = useCallback(() => setSoulBeam(undefined), []);
+  /** Crimson Explosion's strike: its sky circles flare and the laser drives down onto the field. */
+  const [crimsonStrike, setCrimsonStrike] = useState<{ id: string; circles: number; isMaxed: boolean; flight: number; reduced: boolean }>();
+  const clearCrimsonStrike = useCallback(() => setCrimsonStrike(undefined), []);
   const [funeralStar, setFuneralStar] = useState<{ id: string; point: Point; size: number; flight: number; reduced: boolean }>();
   const [dragonfire, setDragonfire] = useState<{ cast: WaitFlight; flames: ReturnType<typeof dragonfireFlames> }>();
   const [waitMeteor, setWaitMeteor] = useState<{ cast: WaitFlight; heroes: CombatState['heroes'] }>();
@@ -693,7 +698,7 @@ export const CombatView = ({
           ? (waitFlight.spell.cardId === 'spiritBomb' ? spiritBombChargeOf(earnedHeat).heat : earnedHeat)
           : undefined,
       });
-      const isSelfChannel = card.keywords.includes('channel') && !card.effects.some(effect => effect.kind === 'damage');
+      const isSelfChannel = card.keywords.includes('channel') && !card.effects.some(effect => effect.kind === 'damage') && waitFlight.spell.cardId !== CRIMSON_EXPLOSION_CARD;
       if (isSelfChannel) setSelfSeal({ id: waitFlight.spell.id + ':' + performance.now(), heat: earnedHeat, ms: waitMotion(waitFlight.spell.cardId).total + SELF_SEAL_LINGER_MS });
     });
     return () => { active = false; };
@@ -733,6 +738,16 @@ export const CombatView = ({
         id: cast.spell.id + ':' + performance.now(), point: { x: box.x + box.width / 2, y: box.bottom },
         turns, ...waitMotion('spiritBomb', turns),
         grid: viewRef.current?.querySelector<HTMLElement>(`[${FIELD_ATTR}]`) ?? null,
+      });
+      return;
+    }
+    if (cast.spell.cardId === CRIMSON_EXPLOSION_CARD) {
+      // MAX CHANNEL: only a Channel that charged every turn earns the flash and shake.
+      const sealed = sealedTurnsOf(cast.spell, cast.before.turn);
+      const channelTurns = card.waitTurns ?? 1;
+      setCrimsonStrike({
+        id: cast.spell.id + ':' + performance.now(), circles: crimsonCirclesOf(sealed, channelTurns),
+        isMaxed: sealed >= channelTurns, ...waitMotion(cast.spell.cardId),
       });
       return;
     }
@@ -1261,6 +1276,8 @@ export const CombatView = ({
       {selfSeal && <SelfChannelSeal key={selfSeal.id} heat={selfSeal.heat} ms={selfSeal.ms} onDone={() => setSelfSeal(undefined)} />}
       {spiritBomb && <SpiritBombImpact key={spiritBomb.id} {...spiritBomb} onDone={clearSpiritBomb} />}
       {soulBeam && <SoulLanceBeam key={soulBeam.id} {...soulBeam} onDone={clearSoulBeam} />}
+      <CrimsonExplosionSky pending={realCombat.pendingWaitPlays} turn={realCombat.turn} viewRef={viewRef} isHidden={!!crimsonStrike} />
+      {crimsonStrike && <CrimsonExplosionStrike key={crimsonStrike.id} {...crimsonStrike} viewRef={viewRef} onDone={clearCrimsonStrike} />}
       {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} />}
       {dragonfire && dragonfire.cast === waitFlight && <DragonfireLayer flames={dragonfire.flames} />}
       <BlackNoteCast pending={realCombat.pendingWaitPlays} viewRef={viewRef}/>
