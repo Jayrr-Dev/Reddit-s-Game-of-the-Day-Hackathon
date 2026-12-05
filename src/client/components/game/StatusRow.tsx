@@ -563,7 +563,7 @@ const disruptChipOf = (unit: HeroUnit): StatusChip[] => {
     isDebuff: true,
     text: String(amount),
     title: DISRUPT_INFO.label,
-    description: DISRUPT_INFO.description.replace(/[-\u2212]N/, `**-${amount}**`),
+    description: DISRUPT_INFO.description.replace('**N**', `**${amount}**`),
   }];
 };
 

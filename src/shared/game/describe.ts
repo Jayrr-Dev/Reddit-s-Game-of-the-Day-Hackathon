@@ -22,6 +22,7 @@ import {
   afflictionAmount,
   elementalStacks,
   cursedHitCount,
+  disruptedHitCount,
   scaledCursePenalty,
   scornBonus,
   attackDamage,
@@ -994,11 +995,20 @@ export const ACCELERATE_INFO: StatusInfo = {
   description: 'Haste N speeds up your active **Channels** by **N** turns, without scaling. They still wait until at least next turn.',
 };
 
+/** Disrupt copy for an amount; the glossary passes the placeholder N. */
+const disruptDescription = (amount: string): string => 'Remove **' + amount + '** stacks from all actions';
+
 export const DISRUPT_INFO: StatusInfo = {
   label: 'Disrupt',
-  description:
-    'Next turn: −N damage per hit, healing, and buffs or debuffs cast. Triggers existing Hex.',
+  description: disruptDescription('N'),
 };
+
+/** Use the Disrupt amount printed on the card ("Disrupt 5") rather than N. */
+export function describeDisruptRule(line: string): StatusInfo | undefined {
+  const amount = /\bDisrupt (\d+)\b/.exec(line)?.[1];
+  if (amount === undefined) return;
+  return { ...DISRUPT_INFO, description: disruptDescription(amount) };
+}
 
 export const CLEANSE_INFO: StatusInfo = {
   label: 'Cleanse',
@@ -1799,7 +1809,7 @@ const describeHeroEffect = (
       return { kind: 'magic', text: String(damage), label: 'Deal ' + damage + ' Fire damage (twice remaining Guard, halved per lane back).\nBurn ' + burn + ' (' + effect.burnPercent + '% of Guard spent).\nKnockback ' + effect.knockback + '\nSpend all Guard.' };
     }
     case 'attack': {
-      effect = { ...effect, hits: cursedHitCount(effect.hits, unit) };
+      effect = { ...effect, hits: disruptedHitCount(effect.hits, unit) };
       const { type, perHit, original } = heroAttackOf(unit, effect, debuffBonus, player?.legacyRangeRules);
       const bypassRange = !!effect.longshot || hasLongRangePassive(unit);
       const outOfRange = isOutOfRangeShot(type, unit.row, bypassRange) && (player?.legacyRangeRules || type === 'range');
@@ -2131,6 +2141,7 @@ export const COUNTED_RULE_DESCRIBERS: Readonly<Record<string, (line: string) => 
   Piercing: describePiercingRule,
   Reinforce: describeReinforceRule,
   Dispel: describeDispelRule,
+  Disrupt: describeDisruptRule,
   Strained: describeStrainedRule,
   Fatigue: describeFatigueRule,
 };

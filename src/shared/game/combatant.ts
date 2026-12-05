@@ -218,6 +218,15 @@ export const scaledCursePenalty = (base: number, caster?: Combatant): number =>
 export const cursedHitCount = (hits: number, attacker?: Combatant): number =>
   hits <= 1 ? hits : Math.max(1, Math.ceil(hits * curseMultiplier(attacker, 'fracture')));
 
+/**
+ * DISRUPT HITS: Disrupt N removes N hits from a multi-hit attack (Sam, 2026-12-05),
+ * never below one hit; a single-hit attack only loses N damage (see heroOutput).
+ */
+export const disruptedHitCount = (hits: number, attacker: Combatant & { disruptedOutput?: number }): number => {
+  const cursed = cursedHitCount(hits, attacker);
+  return cursed <= 1 ? cursed : Math.max(1, cursed - (attacker.disruptedOutput ?? 0));
+};
+
 // --- TRAIT STATS (PURE) ---
 // Pure versions of the trait rules below, from a stat block alone, so the
 // balance tools (playerPower.ts) read traits exactly the way combat does.

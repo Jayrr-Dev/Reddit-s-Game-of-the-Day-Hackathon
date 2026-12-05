@@ -4235,7 +4235,7 @@ void test('Mass Disrupt costs two energy and applies Disrupt 5 separately to eve
   assert.equal(played.heroes[1]!.hp, second.hp);
 });
 
-void test('Mass Disrupt reduces each attack hit, triggers Hex, and leaves other statuses alone', () => {
+void test('Mass Disrupt reduces attack damage and hits, triggers Hex, and leaves other statuses alone', () => {
   const base = startCombat({ hp: 60, maxHp: 60, deck: ['massDisrupt'],
     heroIds: ['archer'], might: 3, seed: 7 });
   const enemy = { ...base.heroes[0]!, row: 'back' as const, moveIndex: 0,
@@ -4252,11 +4252,13 @@ void test('Mass Disrupt reduces each attack hit, triggers Hex, and leaves other 
   const undisrupted = describeHeroIntent({ ...affected, disruptedOutput: 0 }, played.heroes).intents.find(intent => intent.kind === 'range');
   const perHit = Number(undisrupted?.text.split('×')[0]) - 5;
   assert.ok(perHit > 0);
+  // Disrupt 5 also removes 5 hits from a multi-hit attack (never below one hit).
+  const hits = Math.max(1, normal.hits - 5);
   const intent = describeHeroIntent(affected, played.heroes).intents.find(intent => intent.kind === 'range');
-  assert.equal(intent?.text, perHit + '×' + normal.hits);
+  assert.equal(intent?.text, hits > 1 ? perHit + '×' + hits : String(perHit));
   assert.equal(intent?.disrupted, true);
   const round = endTurn(played);
-  assert.equal(round.player.hp, played.player.hp - perHit * normal.hits);
+  assert.equal(round.player.hp, played.player.hp - perHit * hits);
   assert.equal(round.heroes[0]?.disruptedOutput ?? 0, 0);
 });
 
