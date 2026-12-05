@@ -24,7 +24,7 @@ import { cardImbuesAt } from '../../../../shared/game/imbue';
 import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovements } from '../../../../shared/game/movement';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
-import { repeatsRemaining } from '../../../../shared/game/combat';
+import { lastingPulsesLeft, repeatsRemaining } from '../../../../shared/game/combat';
 import {
   movementDragSlot,
   waitDragSlot,
@@ -255,10 +255,8 @@ export const FanHand = memo(function FanHand({
   const drawOrder = useDrawOrder(keys);
   const moves = useMemo(() => offeredMovements(combat), [combat]);
   const waitCount = combat.pendingWaitPlays?.length ?? 0;
-  // Volley fires on activation and on its next two turns. Don't show a
-  // promise of another volley after the third one has already landed.
-  const visibleLasting = combat.lastingPlays?.filter(spell => spell.cardId !== 'winterbindArrow' ||
-    demonVolleyPlaying || spell.expiresOnTurn - combat.turn > 1);
+  // Never show a stack that will not go off: a Lasting card leaves once its last pulse has landed.
+  const visibleLasting = combat.lastingPlays?.filter(spell => lastingPulsesLeft(spell, combat.turn, demonVolleyPlaying) > 0);
   const waitingCount = waitCount + (visibleLasting?.length ?? 0);
   const count = waitingCount + combat.hand.length + moves.length;
   const middle = (count - 1) / 2;
@@ -290,7 +288,7 @@ export const FanHand = memo(function FanHand({
         );
       })}
       {visibleLasting?.map((spell, index) => {
-        const turns = Math.max(1, spell.expiresOnTurn - combat.turn - (spell.cardId === 'winterbindArrow' && !demonVolleyPlaying ? 1 : 0));
+        const turns = lastingPulsesLeft(spell, combat.turn, demonVolleyPlaying);
         return (
           <HandSlot key={'lasting:' + spell.cardId} handIndex={-1} offset={waitCount + index - middle}
             isHeld={false} isLifted={false} getLastDraggedBox={getLastDraggedBox} drawDelayMs={null} onPress={() => {}}>

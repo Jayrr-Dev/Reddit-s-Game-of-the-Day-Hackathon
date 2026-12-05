@@ -2284,6 +2284,18 @@ export type LastingPlay = {
   consumedAtCast?: true;
 };
 
+/**
+ * LASTING COUNTER: how many more times a Lasting card will go off. A pulsing card acts
+ * on cast and on each turn before it expires, so the expiry turn itself never pulses.
+ * Passive ones (Mirror of Want) stay on through their last turn, so that turn still counts.
+ * Demon Army Volley's next volley is already on screen while its animation plays.
+ */
+export const lastingPulsesLeft = (spell: LastingPlay, turn: number, volleyPlaying = false): number => {
+  const isPassive = getCard(spell.cardId).effects.length === 0;
+  const countsExpiryTurn = isPassive || (spell.cardId === 'winterbindArrow' && volleyPlaying);
+  return spell.expiresOnTurn - turn - (countsExpiryTurn ? 0 : 1);
+};
+
 /** A paid spell, targeting plan, and physical card copy held outside the piles. */
 export type PendingWaitPlay = {
   id: string;

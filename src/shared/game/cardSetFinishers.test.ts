@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, cardCost, getCard, type CardId } from './cards.ts';
 import { CARD_RELEASE_ORDER, isReleaseOrderComplete } from './cardReleases.ts';
-import { canPlayCard, handCardCost, cardHitOn, endTurn, endTurnSteps, playCard, playCardSteps, repeatsRemaining, skipWait, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
+import { canPlayCard, handCardCost, lastingPulsesLeft, cardHitOn, endTurn, endTurnSteps, playCard, playCardSteps, repeatsRemaining, skipWait, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
 import { cellsOf, shufflePair, targetRuleOf } from './battlefield.ts';
 import { describeCard, GLOSSARY } from './describe.ts';
 import { randomOutcomes } from './randomEffects.ts';
@@ -236,9 +236,21 @@ void test('each Lasting pulse adds its own history entry with the damage it deal
     const [pulse] = pulses(next.playHistory);
     assert.ok(pulse && 'cardId' in pulse, id + ' pulse is in the history');
     assert.equal(pulse.turn, next.turn, id);
-    // Played on turn T, a Lasting N card pulses on turns T+1 .. T+N-1.
+    // Played on turn T, a Lasting N card acts N times: on cast, then on turns T+1 .. T+N-1.
     assert.equal(pulses(endTurn(next).playHistory).length, Math.min(2, getCard(id).lastingTurns! - 1), id);
   }
+});
+
+void test('the Lasting counter only counts pulses that will still go off', () => {
+  const ready = loadHand(['winterTithe', 'sinEnvyLegendary']);
+  let state = playCard(ready, 0, -1);
+  const panic = () => state.lastingPlays?.find(play => play.cardId === 'winterTithe');
+  // Lasting 2: acts on cast, then once more next turn.
+  assert.equal(lastingPulsesLeft(panic()!, state.turn), 1);
+  state = startPlayerTurn(state);
+  assert.equal(lastingPulsesLeft(panic()!, state.turn), 0, 'no phantom last stack after the final pulse');
+  const mirror = { cardId: 'sinEnvyLegendary' as const, expiresOnTurn: 4, plan: panic()!.plan, imbues: [] };
+  assert.equal(lastingPulsesLeft(mirror, 3), 1, 'a passive Lasting card still counts its last active turn');
 });
 
 void test('Panic shuffles every movable enemy on a full board and applies Disrupt 2 once', () => {
