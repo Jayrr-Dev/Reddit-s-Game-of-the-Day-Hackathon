@@ -368,7 +368,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   poison: {
     label: 'Poison',
     description:
-      'Deals its value before each enemy action or at the start of your turn. Then loses 1 stack.',
+      'Deal damage equal to the **Poison** stacks at the start of the unit\'s turn\nLose **1** stack after activating',
   },
   weaken: {
     label: 'Weaken',
