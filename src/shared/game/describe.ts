@@ -381,8 +381,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   move: { label: 'Extra Movement', description: 'Your next **Charge** or **Backstep** travels up to this many extra rows.' },
   pin: {
     label: 'Pin',
-    description:
-      "Can't move itself for this many of its turns: no **Charge** or **Backstep**. **Pull**, **Push** and **Knockback** still move it. Additional **Pin** adds to the duration.",
+    description: "Can't **Charge** or **Backstep**\n**Pull**, **Push** and **Knockback** still move it\nMore **Pin** adds turns",
   },
   strained: {
     label: 'Strained',
