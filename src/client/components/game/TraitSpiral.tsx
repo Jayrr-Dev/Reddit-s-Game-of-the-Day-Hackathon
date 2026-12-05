@@ -43,6 +43,11 @@ const PATH_LABELS: Record<TraitId, [string, string, string?]> = {
   dexterity: ['Arrow Damage', 'Bolt Damage'], intelligence: ['Magic Damage', 'Elemental Damage'],
   scorn: ['Status Effects', 'Curses'], endurance: ['Guard', 'Energy', 'Healing'],
 };
+/** PATH LABELS: pooled boards read Left/Right arm; edge-arm boards name each arm's own damage. */
+const pathLabelsOf = (trait: TraitId, character: CharacterState): readonly (string | undefined)[] => {
+  const edgeArm = character.edgeArms && (trait === 'strength' || trait === 'dexterity');
+  return character.balancedTraitBoard && !edgeArm && trait !== 'vigor' && trait !== 'endurance' ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait];
+};
 const JUNCTION = { x: CENTER, y: CENTER - 13 };
 const upperLeft = { x: 89, y: 94 };
 const armReach = Math.hypot(JUNCTION.x - upperLeft.x, JUNCTION.y - upperLeft.y);
@@ -162,7 +167,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
   const detailsId = useId();
   const { nodes, curves } = useMemo(() => {
     const rewards = Array.from({ length: TRAIT_CAP }, (_, i) => {
-      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge);
+      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, character.edgeArms);
       return { id: i + 1, changes: stats.flatMap(stat => {
         const delta = gains[stat.key] ?? 0;
         return delta > 0 ? [{ ...stat, delta }] : [];
@@ -185,7 +190,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       return { ...node, hitSize: Math.min(32, nearest * 1.15) / 3.6 + 'cqw' };
     });
     return { nodes: nodes.map(node => ({ ...node, diameter: diameters[node.id - 1]! * scale / 3.6 + 'cqw' })), curves };
-  }, [trait, stats, character.legacyVigor, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, legacy]);
+  }, [trait, stats, character.legacyVigor, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, character.edgeArms, legacy]);
   const nodeNames = useMemo(() => nameTraitNodes(nodes), [nodes]);
   const activeIndex = preview;
   const active = activeIndex === null ? undefined : nodes[activeIndex];
@@ -267,7 +272,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
         {(['left', 'right', 'mixed'] as const).map((arm, i) => {
           const path = arms[arm];
           if (!path.length) return null;
-          const paths = character.balancedTraitBoard && trait !== 'vigor' && trait !== 'endurance' ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait];
+          const paths = pathLabelsOf(trait, character);
           const label = legacy ? (['Left path', 'Right path', 'Hybrid path'] as const)[i] : paths[i];
           const rank = path.filter(id => owned.has(id)).length;
           // The starting star is shared. Spend or refund it once, before/after any path nodes.
@@ -294,8 +299,8 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       </div>
       <div className="trait-spiral-chart" data-two-paths={twoPaths ? trait : undefined} data-endurance={trait === 'endurance' && !legacy || undefined}>
         {twoPaths && <div className="trait-path-labels">
-          <span>{(character.balancedTraitBoard ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait])[0]}</span>
-          <span>{(character.balancedTraitBoard ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait])[1]}</span>
+          <span>{pathLabelsOf(trait, character)[0]}</span>
+          <span>{pathLabelsOf(trait, character)[1]}</span>
         </div>}
         {trait === 'endurance' && !legacy && <div className="trait-endurance-labels"><span>Guard</span><span>Energy</span><span>Healing</span></div>}
         <svg aria-hidden="true" viewBox="0 0 360 360">

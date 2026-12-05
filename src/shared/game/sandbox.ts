@@ -586,6 +586,7 @@ const sandboxSetup = (
     maxHp,
     balancedTraitBoard: true,
     arcaneCharge: true,
+    edgeArms: true,
     ...(traits && { traits }),
     ...(equipment && { equipment }),
     ...(traitNodes && { traitNodes }),

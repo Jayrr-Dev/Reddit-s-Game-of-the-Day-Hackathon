@@ -147,6 +147,8 @@ export type Combatant = {
   balancedTraitBoard?: true;
   /** Conquest v65+ Intelligence board (400% Magic + 110 flat). */
   arcaneCharge?: true;
+  /** Strength and Dexterity arms raise their own edge (Conquest v76+). */
+  edgeArms?: true;
   legacyPerHitBleed?: true;
   legacyFrostPenalty?: true;
   legacyFrostSummons?: true;
