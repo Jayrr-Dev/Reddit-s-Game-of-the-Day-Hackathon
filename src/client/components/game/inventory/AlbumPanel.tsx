@@ -3,17 +3,22 @@ import { type CarryCard } from '../../../../shared/game/carryCards';
 import { getCard } from '../../../../shared/game/cards';
 import { ModalDialog } from '../../ui/ModalDialog';
 import { Button } from '../../ui/Button';
+import { IconButton } from '../../ui/IconButton';
 import { CardView } from '../CardView';
 import './album.css';
+
+/** Cards per Album page: two rows of three on phones, one row of six when wide. */
+const ALBUM_PAGE_SIZE = 6;
+const PAGE_ARROW_CLASS = 'size-8 disabled:cursor-default disabled:opacity-35';
 
 /** Lists the whole permanent card collection, including former archive cards. */
 export function AlbumPanel({ cards }: { cards: readonly CarryCard[] }) {
   const [selectedId, setSelectedId] = useState<string>();
   const [infoOpen, setInfoOpen] = useState(false);
   const [page, setPage] = useState(0);
-  const pageCount = Math.max(1, Math.ceil(cards.length / 3));
+  const pageCount = Math.max(1, Math.ceil(cards.length / ALBUM_PAGE_SIZE));
   const shownPage = Math.min(page, pageCount - 1);
-  const pageCards = cards.slice(shownPage * 3, shownPage * 3 + 3);
+  const pageCards = cards.slice(shownPage * ALBUM_PAGE_SIZE, (shownPage + 1) * ALBUM_PAGE_SIZE);
   const selected = cards.find(card => card.id === selectedId);
 
   return <section className="cs-paper album-panel" aria-label="Card Album">
@@ -30,9 +35,12 @@ export function AlbumPanel({ cards }: { cards: readonly CarryCard[] }) {
         </div>)}
       </div>
       {pageCount > 1 && <nav className="album-pagination" aria-label="Album pages">
-        <Button variant="menu" disabled={shownPage === 0} onClick={() => setPage(shownPage - 1)}>Previous</Button>
-        <span aria-live="polite">{shownPage + 1} / {pageCount}</span>
-        <Button variant="menu" disabled={shownPage === pageCount - 1} onClick={() => setPage(shownPage + 1)}>Next</Button>
+        <IconButton icon="back" label="Previous page" className={PAGE_ARROW_CLASS}
+          disabled={shownPage === 0} onClick={() => setPage(shownPage - 1)} />
+        <span className="album-page-count" aria-live="polite">{shownPage + 1} / {pageCount}</span>
+        {/* The back glyph turned around reads as "next". */}
+        <IconButton icon="back" label="Next page" className={PAGE_ARROW_CLASS + ' [&_svg]:rotate-180'}
+          disabled={shownPage === pageCount - 1} onClick={() => setPage(shownPage + 1)} />
       </nav>}
       {cards.length === 0 && <p className="album-empty">No cards in your Album yet.</p>}
     </div>
