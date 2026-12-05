@@ -30,6 +30,8 @@ import { Button } from '../ui/Button';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import { Tooltip } from '../ui/Tooltip';
 import { KeyArt } from './menu/KeyArt';
+import { CAST_ASPECT, TitleCast } from './menu/TitleCast';
+import { useMenuOverlap } from '../../hooks/useMenuOverlap';
 import { SceneEmbers } from './menu/SceneEmbers';
 import { useGameSettings } from '../../hooks/useGameSettings';
 import { SettingsDialog } from './menu/SettingsDialog';
@@ -132,12 +134,32 @@ const Logo = () => (
   </div>
 );
 
-/** The scene, the logo over it and the corner badges. */
-const Hero = ({ data }: { data: InitResponse }) => (
-  <div className="relative min-h-0 flex-1 [container-type:size]">
+/**
+ * The logo and the cast framed as one block (TITLE STAGE). The block keeps a
+ * fixed shape and scales as a unit to the space between the top of the
+ * screen and the menu, so the villain's hood sits just under "Lord of Sin"
+ * and the line-up's feet just above the buttons on every screen size; the
+ * logo shrinks with it when space is tight (Sam's call). menuOverlap is how
+ * far the menu reaches up into the hero, kept clear below the cast.
+ */
+const TitleStage = ({ menuOverlap }: { menuOverlap: number }) => (
+  <div className="title-frame" style={{ paddingBottom: menuOverlap }}>
+    <div className="title-frame-space">
+      <div className="title-stage" style={{ '--cast-aspect': CAST_ASPECT } as CSSProperties}>
+        <Logo />
+        <TitleCast />
+      </div>
+    </div>
+  </div>
+);
+
+/** The scene, the framed logo and cast over it, and the corner badges. */
+const Hero = ({ data, menuOverlap }: { data: InitResponse; menuOverlap: number }) => (
+  <div className="relative min-h-0 flex-1 overflow-hidden [container-type:size]">
     <div className="absolute inset-0">
       <KeyArt />
     </div>
+    <TitleStage menuOverlap={menuOverlap} />
     {/* FADE THE SCENE INTO THE MENU */}
     <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-surface" />
     {/* DATE (TOP LEFT) */}
@@ -155,14 +177,6 @@ const Hero = ({ data }: { data: InitResponse }) => (
         value={data.bestScoreToday ?? '–'}
         info={STAT_BADGE_INFO.todaysBest}
       />
-    </div>
-    {/* LOGO: centred in the sky, above the villain on the ridge. A wide
-        post crops the sky, which lifts the villain, so the logo rides
-        higher there (@xl) to keep the tagline off his hood. The layer
-        ignores the pointer: it spans the full width and used to sit over
-        the corner badges, so their tooltips never opened. */}
-    <div className="pointer-events-none absolute inset-x-0 top-[12%] bottom-[45%] flex @xl:top-[3%] @xl:bottom-[54%] items-center justify-center">
-      <Logo />
     </div>
   </div>
 );
@@ -228,6 +242,7 @@ export const IntroView = ({
     if (sheet === 'dev') onDevClosed?.();
     setSheet('none');
   };
+  const { artRef, menuRef, menuOverlap } = useMenuOverlap();
   const freePandora = playerTotals.pandoraFreeDay === getDailyKey();
   const note = activeRunLevel !== undefined && activeRunLevel !== level
     ? 'Saved run: Lv ' + activeRunLevel + ' · Profile: Lv ' + level
@@ -237,12 +252,12 @@ export const IntroView = ({
 
   return (
     <main className="home-menu relative flex h-full flex-col overflow-hidden bg-surface">
-      <div className="home-menu-art relative flex min-h-0 flex-1">
-        <Hero data={data} />
+      <div ref={artRef} className="home-menu-art relative flex min-h-0 flex-1">
+        <Hero data={data} menuOverlap={menuOverlap} />
       </div>
       <div className="home-menu-actions relative flex shrink-0 justify-center px-14 pb-6">
         {/* MENU */}
-        <nav className="flex w-full max-w-60 flex-col items-center gap-2">
+        <nav ref={menuRef} className="flex w-full max-w-60 flex-col items-center gap-2">
           {note && <p className="text-center text-[10px] leading-tight text-ink-muted">{note}</p>}
           <Button variant="menuPrimary" onClick={onStart} disabled={isStarting || !conquestEnabled} data-own-sound={!canResume ? true : undefined}>
             {!conquestEnabled ? 'Story Mode · Locked' : canResume ? 'Resume Story Mode' : 'Story Mode'}
