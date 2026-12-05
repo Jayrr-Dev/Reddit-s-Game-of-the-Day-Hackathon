@@ -28,18 +28,56 @@ const SUN_ID = 'key-art-sun';
 /** Filter that flattens a sprite into the silhouette colour. */
 const SILHOUETTE_ID = 'key-art-silhouette';
 /**
- * The six Sins gathered on the flanks, drawn as silhouettes of their real
- * combat sprites. [x of the feet, sin]; outermost first on each side, with
- * the widest Sins outermost so the villain keeps clear sky around him.
+ * The six Sins posed as a group shot around the villain, the way game and
+ * film key art stacks a cast:
+ * - a triangle: the villain is the tall centre, heads step down outward;
+ * - clear space around the lead: nobody overlaps the villain;
+ * - depth by rows: the two tallest stand further up the slope in the
+ *   lighter back tone, the rest stand on his ridge in the near tone;
+ * - a thin sunset rim light around every outline, so overlapping figures
+ *   read as separate layers instead of one blob;
+ * - no two heads level, and everyone stays above the menu panel.
+ * [x of the feet, sin, row]; back rows are drawn first.
  */
-const SIN_LINEUP: readonly (readonly [number, SinId])[] = [
-  [50, 'envy'],
-  [92, 'lust'],
-  [124, 'greed'],
-  [240, 'pride'],
-  [274, 'gluttony'],
-  [314, 'sloth'],
+type SinRow = 'back' | 'front';
+const SIN_LINEUP: readonly (readonly [number, SinId, SinRow])[] = [
+  [96, 'sloth', 'back'],
+  [264, 'greed', 'back'],
+  [124, 'pride', 'front'],
+  [234, 'lust', 'front'],
+  [68, 'gluttony', 'front'],
+  [292, 'envy', 'front'],
 ];
+const BACK_ROW = SIN_LINEUP.filter(([, , row]) => row === 'back');
+const FRONT_ROW = SIN_LINEUP.filter(([, , row]) => row === 'front');
+/** Back-row feet: up the far slope, behind the ridge. */
+const BACK_ROW_FEET_Y = 205;
+/** Front-row feet sink this far into the ridge so they stand on it. */
+const FRONT_ROW_SINK = 2;
+/**
+ * The near ridge's outline: two mirrored quadratic curves meeting under the
+ * villain at (180, 216), so both flanks of the cast stand at the same height. Each control point sits at its segment's x midpoint, so
+ * x runs linearly with the curve parameter and y can be solved directly.
+ */
+const RIDGE: readonly (readonly [number, number, number])[] = [
+  [222, 200, 216], // x 0..180: start, control, end y
+  [216, 200, 222], // x 180..360
+];
+const RIDGE_PATH = 'M0 222 Q90 200 180 216 Q270 200 360 222 V240 H0 Z';
+/** Height of the near ridge's top edge at x (0..360). */
+const ridgeY = (x: number) => {
+  const [start, control, end] = RIDGE[x < 180 ? 0 : 1]!;
+  const t = (x < 180 ? x : x - 180) / 180;
+  return (1 - t) ** 2 * start + 2 * t * (1 - t) * control + t ** 2 * end;
+};
+/** Sunset rim light: width in sprite units (about 1 screen px on desktop). */
+const RIM_WIDTH = 1;
+const RIM_OPACITY = 0.3;
+/** Silhouette tone per row: lighter (hazier) at the back. */
+const ROW_TONE: Record<SinRow, string> = {
+  back: 'var(--color-surface)',
+  front: 'var(--color-surface-sunken)',
+};
 /**
  * How tall each Sin stands, in feet (Sam, 2026-12-05). Each silhouette is
  * scaled so its visible drawing is exactly this tall, so they compare
@@ -53,10 +91,8 @@ const SIN_HEIGHT_FEET: Record<SinId, number> = {
   pride: 6,
   sloth: 8,
 };
-/** Scene units per foot: an 8 ft Sloth stands about 30 units tall. */
-const UNITS_PER_FOOT = 3.8;
-/** Where their feet stand: just behind the near ridge, like the old horde. */
-const SIN_FEET_Y = 216;
+/** Scene units per foot: an 8 ft Sloth stands 36 units tall. */
+const UNITS_PER_FOOT = 4.5;
 /**
  * Each Sin's combat sprite and the vertical inset its figure uses in
  * CreatureFigure / SinBossMotionFigure / GluttonyRigFigure. FIGURE_BOUNDS
@@ -76,18 +112,27 @@ const SIN_SPRITES: Record<SinId, { art: string; inset: number }> = {
  * One Sin as a flat silhouette: its combat sprite, placed in the figure box
  * exactly as its combat figure places it (same inset), then filled with the
  * silhouette colour by SILHOUETTE_ID. FIGURE_BOUNDS says where the visible
- * drawing sits in that box, so the feet land on (x, SIN_FEET_Y).
+ * drawing sits in that box, so the feet land on (x, the row's ground).
  */
-const SinSilhouette = ({ x, sin }: { x: number; sin: SinId }) => {
+const SinSilhouette = ({
+  x,
+  sin,
+  row,
+}: {
+  x: number;
+  sin: SinId;
+  row: SinRow;
+}) => {
   const bounds = FIGURE_BOUNDS[sin];
   if (!bounds) return null;
   const { art, inset } = SIN_SPRITES[sin];
   const footX = bounds.x + bounds.width / 2;
   const footY = bounds.y + bounds.height;
+  const feetY = row === 'back' ? BACK_ROW_FEET_Y : ridgeY(x) + FRONT_ROW_SINK;
   const scale = (SIN_HEIGHT_FEET[sin] * UNITS_PER_FOOT) / bounds.height;
   return (
     <g
-      transform={`translate(${x} ${SIN_FEET_Y}) scale(${scale}) translate(${-footX} ${-footY})`}
+      transform={`translate(${x} ${feetY}) scale(${scale}) translate(${-footX} ${-footY})`}
     >
       <image
         href={art}
@@ -96,7 +141,7 @@ const SinSilhouette = ({ x, sin }: { x: number; sin: SinId }) => {
         width={BODY_WIDTH[bounds.size]}
         height={BODY_HEIGHT - inset}
         preserveAspectRatio="xMidYMax meet"
-        filter={`url(#${SILHOUETTE_ID})`}
+        filter={`url(#${SILHOUETTE_ID}-${row})`}
       />
     </g>
   );
@@ -209,10 +254,35 @@ export const KeyArt = () => (
         />
       </radialGradient>
       {/* Keeps a sprite's shape (its alpha) and paints it one flat colour. */}
-      <filter id={SILHOUETTE_ID} colorInterpolationFilters="sRGB">
-        <feFlood style={{ floodColor: 'var(--color-surface)' }} />
-        <feComposite in2="SourceAlpha" operator="in" />
-      </filter>
+      {Object.entries(ROW_TONE).map(([row, tone]) => (
+        <filter
+          key={row}
+          id={`${SILHOUETTE_ID}-${row}`}
+          colorInterpolationFilters="sRGB"
+        >
+          {/* RIM: the outline grown a little, lit by the sunset */}
+          <feMorphology
+            in="SourceAlpha"
+            operator="dilate"
+            radius={RIM_WIDTH}
+            result="grown"
+          />
+          <feFlood
+            style={{
+              floodColor: 'var(--color-wrath)',
+              floodOpacity: RIM_OPACITY,
+            }}
+          />
+          <feComposite in2="grown" operator="in" result="rim" />
+          {/* BODY: the sprite's own shape in one flat tone */}
+          <feFlood style={{ floodColor: tone }} />
+          <feComposite in2="SourceAlpha" operator="in" result="body" />
+          <feMerge>
+            <feMergeNode in="rim" />
+            <feMergeNode in="body" />
+          </feMerge>
+        </filter>
+      ))}
     </defs>
     {/* SKY AND SUN */}
     <rect width="360" height="240" fill={`url(#${SKY_ID})`} />
@@ -226,13 +296,16 @@ export const KeyArt = () => (
       d="M0 196 q60 -26 120 -14 t120 -6 t120 10 V240 H0 Z"
       style={{ fill: 'var(--color-surface-raised)' }}
     />
-    {/* THE SINS ON THE FLANKS */}
-    {SIN_LINEUP.map(([x, sin]) => (
-      <SinSilhouette key={sin} x={x} sin={sin} />
+    {/* THE SINS' BACK ROW, RISING FROM BEHIND THE RIDGE */}
+    {BACK_ROW.map(([x, sin, row]) => (
+      <SinSilhouette key={sin} x={x} sin={sin} row={row} />
     ))}
-    {/* RIDGE AND THE VILLAIN */}
+    {/* RIDGE, THE SINS' FRONT ROW AND THE VILLAIN */}
+    <path d={RIDGE_PATH} style={{ fill: 'var(--color-surface-sunken)' }} />
+    {FRONT_ROW.map(([x, sin, row]) => (
+      <SinSilhouette key={sin} x={x} sin={sin} row={row} />
+    ))}
     <g style={{ fill: 'var(--color-surface-sunken)' }}>
-      <path d="M0 222 q90 -22 180 -6 t180 2 V240 H0 Z" />
       <Villain />
     </g>
   </svg>
