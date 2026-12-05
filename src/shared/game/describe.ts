@@ -456,7 +456,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   bane: {
     label: 'Bane',
     description:
-      'Your cards add this many extra stacks of damaging afflictions and Frost.',
+      'Your cards add this many extra stacks of damaging afflictions and elemental stacks.',
   },
   sharpshooter: {
     label: 'Sharpshooter',
