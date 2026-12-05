@@ -76,6 +76,7 @@ import {
 } from '../../shared/game/imbue';
 import type { RunAction } from '../../shared/game/run';
 import { useImbuePick } from './useImbuePick';
+import { playSound } from '../lib/gameAudio';
 import type { CombatState } from '../../shared/game/types';
 
 // --- TYPES ---
@@ -445,6 +446,8 @@ export const useCombatControls = (
   const isDropLive = dropState.isLive;
   // The lock lets go as soon as a pull-back starts.
   const hoverUid = isDropLive ? (dropState.target?.uid ?? null) : null;
+  // TARGET PICK: a crisp click each time the aim locks onto a new target.
+  useEffect(() => { if (hoverUid !== null) playSound('targetPick', 1, .6); }, [hoverUid]);
   /**
    * True when letting go here would kill the locked hero: the picks
    * already made for this card plus this one, run through the engine.
