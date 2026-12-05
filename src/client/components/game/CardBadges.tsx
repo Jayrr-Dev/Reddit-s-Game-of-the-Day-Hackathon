@@ -40,23 +40,23 @@ const SIZE_LOOK: Record<
   }
 > = {
   fan: {
-    column: 'left-1 top-[16px] w-[10px] -translate-x-1/2',
+    column: 'left-1 top-[16px] w-[9px] -translate-x-1/2',
     emptyCell: 'h-[5px]',
-    filledCell: 'h-[11px]',
+    filledCell: 'h-[9px]',
     empty: 'size-[3px]',
-    filled: 'size-[10px]',
-    icon: 'size-[7px]',
-    count:
-      'text-[7px] -right-[3px] -top-[3px] [-webkit-text-stroke:1.5px_white]',
+    filled: 'size-[8px]',
+    icon: 'size-[6px]',
+    count: 'text-[7px] -right-[3px] -top-[6px] [-webkit-text-stroke:1px_white]',
   },
   offer: {
-    column: 'left-1.5 top-[23px] w-[13px] -translate-x-1/2',
+    column: 'left-1.5 top-[23px] w-[11px] -translate-x-1/2',
     emptyCell: 'h-[8px]',
-    filledCell: 'h-[15px]',
+    filledCell: 'h-[12px]',
     empty: 'size-[5px]',
-    filled: 'size-[13px]',
-    icon: 'size-[9px]',
-    count: 'text-[9px] -right-1 -top-1 [-webkit-text-stroke:2px_white]',
+    filled: 'size-[11px]',
+    icon: 'size-2',
+    count:
+      'text-[9px] -right-[4px] -top-[7px] [-webkit-text-stroke:1.25px_white]',
   },
 };
 
