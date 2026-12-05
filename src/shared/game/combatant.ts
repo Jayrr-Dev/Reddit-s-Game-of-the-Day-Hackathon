@@ -1234,28 +1234,20 @@ export const thawAfterPlayerAction = (before: CombatState, after: CombatState): 
   };
 };
 
-/** After an action, Shock fades by 1 (no damage; Sam, 2026-11-24). */
-const shockFade = <T extends Combatant>(target: T): T =>
-  target.statuses.shock > 0
-    ? {
-        ...target,
-        statuses: { ...target.statuses, shock: target.statuses.shock - 1 },
-      }
-    : target;
-
 /**
- * Everything that runs right after an enemy action: Frost and Shock.
+ * Everything that runs right after an enemy action: Frost. Shock no longer
+ * fades (Sam, 2026-12-05): only a burst halves it.
  * Burn ticks once at the start of the enemy's turn instead (Sam,
  * 2026-11-29), so a many-action enemy doesn't burn on every move.
  * The player thaws Frost after each card or move instead. (Bleed
  * goes off on attacks landed instead: see bleedOnAttack.)
  */
 export const afterAction = <T extends Combatant>(target: T): T =>
-  shockFade(frostThaw(target));
+  frostThaw(target);
 
 /** The player's turn-end ticks don't consume another Frost stack (periodic Burn is handled separately). */
 export const afterPlayerTurnAfflictions = <T extends Combatant>(target: T): T =>
-  shockFade(target);
+  target;
 
 /** Poison loses one stack per tick and expires at zero. */
 export const poisonAfterTick = (stacks: number): number => Math.max(0, stacks - 1);

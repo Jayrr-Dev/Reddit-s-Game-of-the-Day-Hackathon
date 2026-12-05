@@ -267,7 +267,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   shock: {
     label: 'Shock',
-    description: `Bursts every **3 hits or Shock applications** in a turn\nDeals **${SHOCK_BURST_FACTOR}×** its stacks as damage, then halves\nSets off every other **Shock**, one by one\n-1 stack after each action`,
+    description: `Deals **${SHOCK_BURST_FACTOR}×** damage of its stacks\nBursts on the **3rd** hit or **Shock** applied\nOn burst, removes half its stacks\nOn burst, sets off all other **Shocks**`,
   },
   poison: {
     label: 'Poison',

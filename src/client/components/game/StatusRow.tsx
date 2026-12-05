@@ -197,7 +197,7 @@ const afflictionChipOf = (id: StatusId, stacks: number, target: Combatant, sourc
     }
     case 'shock': {
       const { damage, boostedNumber } = incoming(stacks * SHOCK_BURST_FACTOR);
-      return { shockCharge: SHOCK_PRIMED, description: `Burst: ${damage} Shock damage.\n${target.shockHits ?? 0}/3 this turn. Each damaging hit or Shock application counts once.\nGuard absorbs damage first. Stacks halve after a burst.`, boostedNumber };
+      return { shockCharge: SHOCK_PRIMED, description: `Burst: ${damage} damage\n${target.shockHits ?? 0}/3 hits or Shock applied this turn\nOn burst, removes half its stacks\nOn burst, sets off all other Shocks`, boostedNumber };
     }
     case 'frost': {
       const { damage, boostedNumber } = afflictionDamageLine(source, 3, from => frostShatterDamage(stacks, from));

@@ -21,6 +21,7 @@ import {
   bleedOnAttack,
   bleedBiteOf,
   afterAction,
+  afterPlayerTurnAfflictions,
   burstShock,
   frostThaw,
   hexBurn,
@@ -739,26 +740,14 @@ void test('player Frost thaws once per card or move, not on End Turn', () => {
   assert.equal(finishPlayerTurn(retreated).player.statuses.frost, 3);
 });
 
-void test('Shock fades by 1 after each action, like Bleed', () => {
+void test('Shock keeps its stacks between actions; only a burst halves them', () => {
   const shocked = {
     ...createCombatant(50, 50),
     statuses: { ...NO_STATUSES, shock: 3 },
   };
-  const once = afterAction(shocked);
-  assert.equal(once.statuses.shock, 2);
-  assert.equal(once.hp, 50, 'fading deals no damage');
-  assert.equal(afterAction(afterAction(once)).statuses.shock, 0);
-  assert.equal(afterAction(afterAction(afterAction(once))).statuses.shock, 0);
-});
-
-void test('only a burst counts as Shock going off, never a fade', () => {
-  const shocked = {
-    ...createCombatant(50, 50),
-    statuses: { ...NO_STATUSES, shock: 1 },
-  };
-  const faded = afterAction(shocked);
-  assert.equal(faded.statuses.shock, 0);
-  assert.equal(faded.shockBursts ?? 0, 0, 'a fade is not a burst');
+  assert.equal(afterAction(afterAction(shocked)).statuses.shock, 3);
+  assert.equal(afterPlayerTurnAfflictions(shocked).statuses.shock, 3);
+  assert.equal(burstShock(shocked).statuses.shock, 1);
   assert.equal(burstShock(shocked).shockBursts, 1);
 });
 
@@ -784,7 +773,7 @@ void test("a shocked hero's own attacks never set off its Shock", () => {
   const hero = after.heroes.find((unit) => unit.uid === griffon.uid)!;
   assert.equal(hero.shockBursts ?? 0, 0);
   assert.equal(hero.hp, griffon.hp);
-  assert.equal(hero.statuses.shock, 3, 'it only fades by 1');
+  assert.equal(hero.statuses.shock, 4, 'Shock no longer fades');
 });
 
 /** A combatant with its Bleed set. */
@@ -2044,7 +2033,7 @@ void test('the griffon calls lightning: Shock its triple hits charge', () => {
     (step) => step.actorUid === griffon.uid
   )!.state;
   assert.equal(sliced.player.shockHits, 0);
-  assert.equal(sliced.player.statuses.shock, 2);
+  assert.equal(sliced.player.statuses.shock, 3);
   assert.equal(sliced.player.shockBursts, 1);
 });
 
@@ -2066,10 +2055,10 @@ void test('the griffon Smites (sets off Shock) and swipes Crossed Talon 3x6', ()
   const actOf = (state: CombatState) =>
     endTurnSteps(state).find((step) => step.actorUid === griffon.uid)!.state;
   // Smite: no hits, the Shock goes off at once (doubled). The villain's
-  // own turn faded it 5 -> 4 first.
+  // turn no longer fades it, so all 5 stacks burst.
   const smitten = actOf(shocked(indexOf('Smite')));
   assert.equal(smitten.player.statuses.shock, 2);
-  assert.equal(start.player.hp - smitten.player.hp, 4 * SHOCK_BURST_FACTOR);
+  assert.equal(start.player.hp - smitten.player.hp, 5 * SHOCK_BURST_FACTOR);
   // Crossed Talon: 6 hits of 3, which also set the Shock off.
   const crossed = moves[indexOf('Crossed Talon')]!;
   assert.deepEqual(crossed.effects[0], {
@@ -2082,7 +2071,7 @@ void test('the griffon Smites (sets off Shock) and swipes Crossed Talon 3x6', ()
   assert.equal(swiped.player.statuses.shock, 1);
   assert.equal(
     start.player.hp - swiped.player.hp,
-    3 * 6 + (4 + 2) * SHOCK_BURST_FACTOR
+    3 * 6 + (5 + 2) * SHOCK_BURST_FACTOR
   );
 });
 
