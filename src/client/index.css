@@ -2535,9 +2535,9 @@ textarea,
 .text-hex .status-aura[data-state='primed'] .status-aura-rest {
   opacity: 0.3;
 }
-/* HEX DETONATION: the seal flares a true red (no blue in it) in fine lines,
-   then swells outward and fades. */
-.hex-seal-burst, .hex-application-flash { --hex-burst-red: #e8120c; }
+/* HEX DETONATION: the seal flares a dark purple in fine lines, then swells
+   outward and fades. */
+.hex-seal-burst, .hex-application-flash { --hex-burst-ink: #5b1a8f; }
 /* Half the sigil's usual stroke, so the red seal reads as fine linework. */
 :is(.hex-seal-burst, .hex-application-flash) g { stroke-width: .3; }
 .hex-seal-burst {
@@ -2548,9 +2548,9 @@ textarea,
   aspect-ratio: 1;
   translate: -50% -50%;
   pointer-events: none;
-  color: var(--hex-burst-red);
+  color: var(--hex-burst-ink);
   overflow: visible;
-  filter: drop-shadow(0 0 4px var(--hex-burst-red)) drop-shadow(0 0 10px var(--hex-burst-red));
+  filter: drop-shadow(0 0 4px var(--hex-burst-ink)) drop-shadow(0 0 10px var(--hex-burst-ink));
   animation: hex-seal-burst 1400ms cubic-bezier(.2, .7, .3, 1) both;
 }
 @keyframes hex-seal-burst {
@@ -2568,7 +2568,7 @@ textarea,
   width: 54.6%;
   aspect-ratio: 1;
   translate: -50% -50%;
-  color: var(--hex-burst-red);
+  color: var(--hex-burst-ink);
   overflow: visible;
   animation: hex-application-flash 900ms ease-out both;
 }
