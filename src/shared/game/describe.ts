@@ -58,6 +58,7 @@ import {
   ROW_LABEL,
   SHOCK_BURST_FACTOR,
   STATUS_IS_AFFLICTION,
+  isCurseStatus,
   BANE_AFFLICTIONS,
   ELEMENTAL_AFFLICTIONS,
   UNIT_ONLY_STATUSES,
@@ -330,10 +331,10 @@ export function describePinRule(line: string): StatusInfo | undefined {
 }
 
 export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
-  expose: { label: 'Expose', description: 'Curse. Reduces Dodge by the listed percentage for one turn.' },
-  blind: { label: 'Blind', description: 'Curse. Reduces Accuracy by the listed percentage for one turn.' },
-  dampen: { label: 'Dampen', description: 'Curse. Reduces direct Fire, Ice and Lightning damage for one turn.' },
-  fracture: { label: 'Fracture', description: 'Curse. Reduces hits for one turn. An attack keeps at least one hit.' },
+  expose: { label: 'Expose', description: 'Reduces Dodge by the listed percentage for one turn.' },
+  blind: { label: 'Blind', description: 'Reduces Accuracy by the listed percentage for one turn.' },
+  dampen: { label: 'Dampen', description: 'Reduces direct Fire, Ice and Lightning damage for one turn.' },
+  fracture: { label: 'Fracture', description: 'Reduces hits for one turn. An attack keeps at least one hit.' },
   guard: {
     label: 'Guard',
     description: 'Block damage until the next turn.',
@@ -508,6 +509,21 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
       '**Movement** cards cost 0 per stack.',
   },
 };
+
+// --- CURSE KEYWORDS ---
+/**
+ * Keywords that are Curses (harmful, but not the five elemental
+ * statuses): every curse status's name, plus Disrupt, a curse effect
+ * with no status of its own. Tooltips tag these "Curse" (Sam, 2026-12-05).
+ */
+const CURSE_KEYWORDS: ReadonlySet<string> = new Set([
+  ...(Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).filter(isCurseStatus).map((id) => STATUS_INFO[id].label),
+  'Disrupt',
+]);
+
+/** True for a tooltip title naming a curse ("Hex", "Hex 2", "Hex ALL 4"). */
+export const isCurseKeyword = (title: string): boolean =>
+  [...CURSE_KEYWORDS].some((label) => title === label || title.startsWith(label + ' '));
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
