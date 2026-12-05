@@ -2538,6 +2538,8 @@ textarea,
 /* HEX DETONATION: the seal flares a true red (no blue in it), outlined in
    black so it reads over any art, then swells outward and fades. */
 .hex-seal-burst, .hex-application-flash { --hex-burst-red: #e8120c; }
+/* Half the sigil's usual stroke, so the red seal reads as fine linework. */
+:is(.hex-seal-burst, .hex-application-flash) g { stroke-width: .3; }
 .hex-seal-burst {
   position: absolute;
   left: 50%;
