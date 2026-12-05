@@ -6,13 +6,14 @@
 // gold-rimmed circle; a filled one
 // holds its gift's icon (see content/cardBadges.ts), with the gift's
 // number in the corner (dark, with a white outline). Hover (with no button held) or
-// long-press a filled socket for its tooltip.
+// long-press any socket for its tooltip (what an empty slot is, or the
+// gift a filled one holds).
 // Every card face (hand, offers, shop, deck) draws this through
 // CardView, so the sockets look the same everywhere.
 // ===================================================================
 
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import type { CardBadge } from '../../content/cardBadges';
+import { EMPTY_SOCKET_TIP, type CardBadge } from '../../content/cardBadges';
 import { Glyph } from '../ui/Glyph';
 import { Tooltip } from '../ui/Tooltip';
 
@@ -223,7 +224,9 @@ export const CardBadges = ({
       ))}
       {Array.from({ length: openSlots }, (_, index) => (
         <span key={`open-${index}`} {...placeAt(badges.length + index)}>
-          <EmptySocket size={size} />
+          <Tooltip content={EMPTY_SOCKET_TIP}>
+            <EmptySocket size={size} />
+          </Tooltip>
         </span>
       ))}
     </span>
