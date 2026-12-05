@@ -6,7 +6,7 @@
 // ===================================================================
 
 import { GAME_TITLE } from '../constants/game.ts';
-import type { LeaderboardBoard } from '../types/api.ts';
+import type { LeaderboardBoard, LeaderboardEntry } from '../types/api.ts';
 import { formatDailyKey } from './dailyKey.ts';
 
 // --- TYPES ---
@@ -31,6 +31,13 @@ const SCORE_UNITS: Readonly<Record<LeaderboardBoard, string>> = {
   dailyRun: 'waves cleared',
   story: 'points',
 };
+/** Short units for the podium line, where space is tight. */
+const PODIUM_UNITS: Readonly<Record<LeaderboardBoard, string>> = {
+  dailyRun: 'waves',
+  story: 'pts',
+};
+const MEDALS = ['🥇', '🥈', '🥉'] as const;
+const PODIUM_BOARDS: readonly LeaderboardBoard[] = ['dailyRun', 'story'];
 
 // --- FUNCTIONS ---
 
@@ -52,4 +59,33 @@ export const buildScoreComment = (
     summary.streak > 0 ? `🔥 ${summary.streak}-day streak` : null,
   ].filter((fact) => fact !== null);
   return [title, facts.join(' · '), message].filter(Boolean).join('\n\n');
+};
+
+/** One board's podium line, e.g. "Daily Run: 🥇 alpha (31 waves) · ...", or null when empty. */
+const podiumLine = (
+  board: LeaderboardBoard,
+  entries: LeaderboardEntry[]
+): string | null => {
+  const places = entries.slice(0, MEDALS.length).map(
+    // Names are written without "u/" so the comment doesn't ping the players.
+    (entry, index) =>
+      `${MEDALS[index] ?? ''} ${entry.username} (${entry.score.toLocaleString('en')} ${PODIUM_UNITS[board]})`
+  );
+  return places.length ? `${BOARD_NAMES[board]}: ${places.join(' · ')}` : null;
+};
+
+/** Yesterday's winners for the new daily post's pinned comment; '' when nobody played. */
+export const buildPodiumText = (
+  dailyKey: string,
+  boards: Readonly<Record<LeaderboardBoard, LeaderboardEntry[]>>
+): string => {
+  const lines = PODIUM_BOARDS.map((board) =>
+    podiumLine(board, boards[board])
+  ).filter((line) => line !== null);
+  return lines.length
+    ? [
+        `**Yesterday's top villains · ${formatDailyKey(dailyKey)}**`,
+        ...lines,
+      ].join('\n\n')
+    : '';
 };

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_SHARE_MESSAGE_LENGTH,
+  buildPodiumText,
   buildScoreComment,
   cleanShareMessage,
 } from './scoreComment.ts';
@@ -55,4 +56,18 @@ void test('messages are trimmed and capped', () => {
     cleanShareMessage('x'.repeat(MAX_SHARE_MESSAGE_LENGTH + 9)).length,
     MAX_SHARE_MESSAGE_LENGTH
   );
+});
+
+void test('yesterday podium lists each board top 3 without pinging players', () => {
+  const entries = [
+    { rank: 1, username: 'alpha', score: 31 },
+    { rank: 2, username: 'beta', score: 24 },
+    { rank: 3, username: 'gamma', score: 19 },
+    { rank: 4, username: 'delta', score: 9 },
+  ];
+  assert.equal(
+    buildPodiumText('2026-12-04', { dailyRun: entries, story: [] }),
+    "**Yesterday's top villains · Fri, Dec 4**\n\nDaily Run: 🥇 alpha (31 waves) · 🥈 beta (24 waves) · 🥉 gamma (19 waves)"
+  );
+  assert.equal(buildPodiumText('2026-12-04', { dailyRun: [], story: [] }), '');
 });
