@@ -24,7 +24,7 @@ import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
 import { combatantBonuses, didTakeCriticalHit, isCloaked } from '../../../shared/game/combatant';
-import { getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playCurseEchoes, playLastingPulseSound, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
+import { getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playCurseEchoes, playLastingPulseSound, startPanicAmbience, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
 import { enemyGainCues } from '../../lib/enemyGainCues';
 import { bossArenaOf, type BossArena } from '../../content/bossArenas';
@@ -681,6 +681,9 @@ export const CombatView = ({
   // HEX VOLLEY: a Lasting Hex card (Calamity) going off sends its banshees
   // in from random points just off the screen's edges, one per cursed unit,
   // one wave per impact (Sam, 2026-12-05).
+  // PANIC AMBIENCE: a muffled crowd loops while Panic is active, fading out when it ends.
+  const panicActive = !!combat.lastingPlays?.some((play) => play.cardId === 'winterTithe');
+  useEffect(() => (panicActive ? startPanicAmbience() : undefined), [panicActive]);
   // LASTING PULSE SOUNDS: a Lasting card with its own cue (Cursed Doll, Panic) plays it as it goes off.
   const lastingPulse = heroTurn.nextLastingPulse;
   useEffect(() => {
