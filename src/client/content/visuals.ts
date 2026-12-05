@@ -40,12 +40,13 @@ export const STATUS_LOOK: Record<StatusId | 'guard', Look> = {
   shock: { glyph: 'bolt', toneClass: 'text-shock' },
   bleed: { glyph: 'drop', toneClass: 'text-bleed' },
   weaken: { glyph: 'weaken', toneClass: 'text-weaken' },
-  vex: { glyph: 'crackedShield', toneClass: 'text-vex' },
+  // Vex and Enfeeble set off Hex, so they wear the Curse purple too (Sam, 2026-12-05).
+  vex: { glyph: 'crackedShield', toneClass: 'text-hex' },
   expose: { glyph: 'dodging', toneClass: 'text-hex' },
   blind: { glyph: 'eyeOff', toneClass: 'text-hex' },
   dampen: { glyph: 'swirl', toneClass: 'text-hex' },
   fracture: { glyph: 'shatter', toneClass: 'text-hex' },
-  enfeeble: { glyph: 'shatter', toneClass: 'text-enfeeble' },
+  enfeeble: { glyph: 'shatter', toneClass: 'text-hex' },
   hitLimit: { glyph: 'padlock', toneClass: 'text-hex' },
   malaise: { glyph: 'padlock', toneClass: 'text-hex' },
   // Each buff wears the colour of what it boosts: Melee red, Range

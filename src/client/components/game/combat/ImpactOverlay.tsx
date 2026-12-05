@@ -219,6 +219,8 @@ const Impact = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.kind === 'hit') return <HitMark pop={pop} />;
   if (pop.kind === 'dispel') return <DispelCircle />;
   if (pop.kind === 'disrupt') return <DisruptCircle />;
+  // CURSE MARKS: Enfeeble and Vex set off Hex, so each lays its own black curse seal.
+  if (pop.kind === 'enfeeble' || pop.kind === 'vex') return <DisruptCircle mark={pop.kind} variation={pop.kind === 'vex' ? 2 : 1} />;
   if (pop.kind === 'bleedBite') return <BleedBurst />;
   return <StatusFx kind={pop.kind} id={pop.id} />;
 };
