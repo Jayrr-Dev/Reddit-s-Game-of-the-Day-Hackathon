@@ -11,8 +11,6 @@ import {
   aimCritChance,
   aimHitChance,
   dodgeChanceAgainst,
-  heroAttackHitChance,
-  heroAttackOf,
   cardHitOn,
   endTurn,
   playCard,
