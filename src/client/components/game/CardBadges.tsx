@@ -1,10 +1,13 @@
 // ===================================================================
-// CARD BADGES
-// A column of round sockets hanging from a card's cost coin on short
-// gold stems, like gem settings, each holding one icon: the card's
-// Imbue gifts (see content/cardBadges.ts). A gift's number sits in a
-// gold corner badge, and each socket glows faintly teal inside.
-// Hover (with no button held) or long-press one for its tooltip.
+// CARD BADGES (IMBUE SOCKETS)
+// A neat column of small round sockets directly under a card's cost
+// coin, one per Imbue slot the card has (its rarity sets how many, see
+// imbueLimitFor). An empty socket is a small pale dot; a filled one
+// holds its gift's icon (see content/cardBadges.ts), with the gift's
+// number in a tiny gold corner badge. Hover (with no button held) or
+// long-press a filled socket for its tooltip.
+// Every card face (hand, offers, shop, deck) draws this through
+// CardView, so the sockets look the same everywhere.
 // ===================================================================
 
 import type { CardBadge } from '../../content/cardBadges';
@@ -17,61 +20,77 @@ export type BadgeSize = 'fan' | 'offer';
 
 // --- CONSTANTS ---
 /**
- * Where the column hangs and how big each socket is. The column is
- * centred under the cost coin (fan coin: 20 px, centre 4 px in from
- * the card's left edge; offer coin: 28 px, centre 6 px in), so `column`
- * puts its middle there and starts just below the coin.
+ * Where the column sits and how big each socket is. The column is
+ * centred under the cost coin (fan coin: 20 px, centre 4 px in from the
+ * card's left edge, bottom 14 px down; offer coin: 28 px, centre 6 px
+ * in, bottom 20 px down) and starts just below it, so the first socket
+ * never touches the coin and three open dots stay on the artwork.
  */
 const SIZE_LOOK: Record<
   BadgeSize,
   {
     column: string;
-    /** The stem above each socket: a short link to the coin or socket above. */
-    stem: string;
-    socket: string;
+    /** Row height for an open dot and for a filled socket (sets the spacing). */
+    emptyCell: string;
+    filledCell: string;
+    empty: string;
+    filled: string;
     icon: string;
     count: string;
   }
 > = {
   fan: {
-    column: 'left-1 top-3.5 w-[14px] -translate-x-1/2',
-    stem: 'h-[3px]',
-    socket: 'size-[14px]',
-    icon: 'size-2.5',
-    count: 'min-w-[9px] h-[9px] text-[6px] -right-[3px] -top-[3px]',
+    column: 'left-1 top-[16px] w-[10px] -translate-x-1/2',
+    emptyCell: 'h-[5px]',
+    filledCell: 'h-[11px]',
+    empty: 'size-[3px]',
+    filled: 'size-[10px]',
+    icon: 'size-[7px]',
+    count: 'min-w-[7px] h-[7px] text-[5px] -right-[3px] -top-[2px]',
   },
   offer: {
-    column: 'left-1.5 top-5 w-[17px] -translate-x-1/2',
-    stem: 'h-[4px]',
-    socket: 'size-[17px]',
-    icon: 'size-3',
-    count: 'min-w-[11px] h-[11px] text-[7px] -right-1 -top-1',
+    column: 'left-1.5 top-[23px] w-[13px] -translate-x-1/2',
+    emptyCell: 'h-[8px]',
+    filledCell: 'h-[15px]',
+    empty: 'size-[5px]',
+    filled: 'size-[13px]',
+    icon: 'size-[9px]',
+    count: 'min-w-[9px] h-[9px] text-[6px] -right-1 -top-[3px]',
   },
 };
 
 // --- SUBCOMPONENTS ---
-/** The short gold stem a socket hangs from (from the coin or the one above). */
-const Stem = ({ heightClass }: { heightClass: string }) => (
-  <span aria-hidden className={`${heightClass} w-0.5 bg-energy/80`} />
+/** An open Imbue slot: a small pale dot with a soft shadow. */
+const EmptySocket = ({ size }: { size: BadgeSize }) => (
+  <span
+    aria-hidden
+    className={`${SIZE_LOOK[size].empty} rounded-full bg-ink/90 shadow-[0_0_2px_rgb(0_0_0/0.8)]`}
+  />
 );
 
 /**
- * One socket: a dark gem setting with a gold rim, its icon centred in
- * its tone, a faint teal glow inside, and a gift's number in a gold
- * corner badge (top right, like a notification count).
+ * A filled slot: a dark gem setting with a gold rim, the gift's icon in
+ * its tone, a faint teal glow inside, and the gift's number (if any) in
+ * a gold corner badge.
  */
-const Socket = ({ badge, size }: { badge: CardBadge; size: BadgeSize }) => {
+const FilledSocket = ({
+  badge,
+  size,
+}: {
+  badge: CardBadge;
+  size: BadgeSize;
+}) => {
   const look = SIZE_LOOK[size];
   const glow =
-    'shadow-[inset_0_0_5px_var(--color-imbue),0_1px_2px_rgb(0_0_0/0.6)]';
+    'shadow-[inset_0_0_4px_var(--color-imbue),0_1px_2px_rgb(0_0_0/0.6)]';
   return (
     <span
-      className={`relative grid ${look.socket} place-items-center rounded-full bg-surface-sunken ring-[1.5px] ring-energy ${glow} ${badge.toneClass}`}
+      className={`relative grid ${look.filled} place-items-center rounded-full bg-surface-sunken ring-1 ring-energy ${glow} ${badge.toneClass}`}
     >
       <Glyph name={badge.glyph} className={look.icon} />
       {badge.count !== undefined && (
         <span
-          className={`absolute ${look.count} grid place-items-center rounded-full bg-energy px-0.5 font-display font-black leading-none text-on-accent ring-1 ring-surface-sunken`}
+          className={`absolute ${look.count} grid place-items-center rounded-full bg-energy px-px font-display font-black leading-none text-on-accent ring-1 ring-surface-sunken`}
         >
           <span className="num-center">{badge.count}</span>
         </span>
@@ -81,21 +100,36 @@ const Socket = ({ badge, size }: { badge: CardBadge; size: BadgeSize }) => {
 };
 
 // --- COMPONENT ---
-/** Renders a card's sockets under its cost coin, or nothing without any. */
+/**
+ * Renders a card's Imbue sockets under its cost coin: its gifts first,
+ * then one empty dot per open slot. Nothing for a card with no slots
+ * and no gifts.
+ */
 export const CardBadges = ({
   badges,
+  slots,
   size,
 }: {
   badges: readonly CardBadge[];
+  /** How many Imbue slots the card has (filled and open). */
+  slots: number;
   size: BadgeSize;
-}) =>
-  badges.length === 0 ? null : (
+}) => {
+  const look = SIZE_LOOK[size];
+  // Stacked gifts merge into one badge, so a full card can show fewer
+  // badges than slots; never show fewer sockets than gifts.
+  const openSlots = Math.max(0, slots - badges.length);
+  if (badges.length === 0 && openSlots === 0) return null;
+  return (
     <span
-      className={`absolute z-10 flex flex-col items-center ${SIZE_LOOK[size].column}`}
+      data-imbue-sockets=""
+      className={`absolute z-10 flex flex-col items-center ${look.column}`}
     >
       {badges.map((badge) => (
-        <span key={badge.key} className="flex flex-col items-center">
-          <Stem heightClass={SIZE_LOOK[size].stem} />
+        <span
+          key={badge.key}
+          className={`grid ${look.filledCell} place-items-center`}
+        >
           <Tooltip
             content={{
               title: badge.title,
@@ -103,9 +137,18 @@ export const CardBadges = ({
               look: badge,
             }}
           >
-            <Socket badge={badge} size={size} />
+            <FilledSocket badge={badge} size={size} />
           </Tooltip>
+        </span>
+      ))}
+      {Array.from({ length: openSlots }, (_, index) => (
+        <span
+          key={`open-${index}`}
+          className={`grid ${look.emptyCell} place-items-center`}
+        >
+          <EmptySocket size={size} />
         </span>
       ))}
     </span>
   );
+};

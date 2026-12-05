@@ -40,7 +40,7 @@ import witherTheRootsArt from '../../assets/table/regional/wither-the-roots.webp
 import wardbreakerArt from '../../assets/table/regional/wardbreaker.webp';
 import siegeHookArt from '../../assets/table/regional/siege-hook.webp';
 import skyAnchorArt from '../../assets/table/regional/sky-anchor.webp';
-import { imbuedEnergyCost } from '../../../shared/game/imbue';
+import { imbuedEnergyCost, imbueLimitFor } from '../../../shared/game/imbue';
 import cinderWardArt from '../../assets/table/regional/cinder-ward.webp';
 import starLanceArt from '../../assets/table/regional/star-lance.webp';
 import crownOfCindersArt from '../../assets/table/regional/crown-of-cinders.webp';
@@ -757,7 +757,7 @@ export const CardView = ({
           className="imbue-aim-pulse pointer-events-none absolute inset-0 rounded-lg"
         />
       )}
-      <CardBadges badges={cardBadgesOf(cardId, imbues, attacker)} size={size} />
+      <CardBadges badges={cardBadgesOf(cardId, imbues, attacker)} slots={imbueLimitFor(cardId)} size={size} />
       <NameBanner
         name={cardDef.name}
         frameClass={typeLook.frameClass}
