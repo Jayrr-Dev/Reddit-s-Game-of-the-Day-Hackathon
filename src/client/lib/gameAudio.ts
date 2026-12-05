@@ -515,29 +515,42 @@ export function playLastingPulseSound(id: CardId) {
 /** The drowned wail under Doom's cast: a muted bed, not a lead. */
 const DOOM_WAIL_GAIN = .35;
 
+/** Plays a card's own cast cue, if it has one (true when it did). */
+function playOwnCardCue(id: CardId): boolean {
+  switch (id) {
+    case 'rainOfCoals': playSound('dragonfire', 1, .86); return true;
+    // Reap casts with Sam's necromantic spell; its Hex damage still gets its cue at contact.
+    case 'reap': playSound('reapCast', 1, .85); return true;
+    // Doom casts with Sam's cinematic cue under its banshee swarm, with a
+    // drowned wail layered underneath (low-passed in the file, played quiet).
+    case 'doom':
+      playSound('doomWail', 1, DOOM_WAIL_GAIN);
+      playSound('doomCast', 1, .9);
+      return true;
+    // Panic: the muffled crowd under the usual curse cue.
+    case 'winterTithe':
+      playSound('panicCrowd', 1, PANIC_CROWD_GAIN);
+      playSound('curse', 1, .83);
+      return true;
+    // Cursed Doll: a muffled sinister smile under the usual curse cue.
+    case 'bloodTithe':
+      playSound('dollSmile', 1, DOLL_SMILE_GAIN);
+      playSound('curse', 1, .83);
+      return true;
+  }
+  return false;
+}
+
 export function playCardSound(id: CardId) {
   const card = getCard(id);
+  // A card with its own cue (below) plays it first; the generic cues
+  // (Disrupt, Shock, Armor) used to win and hid Panic's crowd on cast.
+  if (playOwnCardCue(id)) return;
   if (card.effects.some(effect => effect.kind === 'disrupt')) return playSound('curse', 1, .83);
   if (usesShockCue(card)) return playSound('shock', 1, .84);
   // Armor plays on the actual status gain in CombatView, not on card selection.
   if (card.effects.some(effect => effect.kind === 'armor')) return;
   switch (id) {
-    case 'rainOfCoals': return playSound('dragonfire', 1, .86);
-    // Reap casts with Sam's necromantic spell; its Hex damage still gets its cue at contact.
-    case 'reap': return playSound('reapCast', 1, .85);
-    // Doom casts with Sam's cinematic cue under its banshee swarm, with a
-    // drowned wail layered underneath (low-passed in the file, played quiet).
-    case 'doom':
-      playSound('doomWail', 1, DOOM_WAIL_GAIN);
-      return playSound('doomCast', 1, .9);
-    // Panic: the muffled crowd under the usual curse cue.
-    case 'winterTithe':
-      playSound('panicCrowd', 1, PANIC_CROWD_GAIN);
-      return playSound('curse', 1, .83);
-    // Cursed Doll: a muffled sinister smile under the usual curse cue.
-    case 'bloodTithe':
-      playSound('dollSmile', 1, DOLL_SMILE_GAIN);
-      return playSound('curse', 1, .83);
     case 'blackNote': return; // Its accepted cast and confirmed kill own both cues.
     case 'arrowShot': case 'venomDart': return playSound('swiftArrow', 1.12, .85);
     case 'healingPotion': case 'rushPotion': case 'swiftTonic': case 'antidote': return playSound('potion');
