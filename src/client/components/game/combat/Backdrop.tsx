@@ -46,10 +46,12 @@ import './ambushBackdrop.css';
 // The campaign atlas order; old or out-of-range saves use the Lowlands grade.
 const AMBUSH_PALETTES = ['lowlands', 'glacier', 'wilds', 'threefold', 'escarpment', 'astral', 'dawnfire', 'eclipse', 'summit'] as const;
 
-// Each artwork's distant road, gate or clearing, in image percentages.
+// Each artwork's vanishing point (x) and the line where walkable ground starts (y),
+// in image percentages. y must be the floor line, not a far vista seen through a gate,
+// or the back row stands on the wall (Castle Gates was 42 = the vista; 50 = the wall base).
 const scenes = [
   [scene0, 52, 32, "Village Green"], [scene1, 49, 31, "King’s Road"], [scene2, 53, 39, "Monastery"],
-  [scene3, 53, 42, "Castle Gates"], [scene4, 52, 35, "Royal Court"], [scene5, 50, 30, "Throne Hall"],
+  [scene3, 53, 50, "Castle Gates"], [scene4, 52, 35, "Royal Court"], [scene5, 50, 30, "Throne Hall"],
   [scene6, 51, 33, "Marsh"], [scene7, 54, 34, "Deep Forest"], [scene8, 51, 39, "Mountain Pass"],
   [aqueduct, 53, 38, "Old Aqueduct"], [birchGrove, 55, 27, "Birch Grove"], [volcanicPass, 51, 34, "Volcanic Pass"],
   [elvenForest, 51, 37, "Elven Forest"], [citySquare, 50, 34, "City Square"], [fallenCity, 50, 37, "Fallen City"],
