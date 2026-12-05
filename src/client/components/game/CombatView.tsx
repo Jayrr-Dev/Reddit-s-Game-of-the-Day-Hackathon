@@ -135,6 +135,7 @@ import { PovImpact } from './combat/PovImpact';
 import { InvincibleMatrix } from './combat/InvincibleMatrix';
 import { SoulLanceBeam } from './combat/SoulLanceBeam';
 import { CrimsonExplosionSky, CrimsonExplosionStrike } from './combat/CrimsonExplosion';
+import { BlackHourVignette } from './combat/BlackHourVignette';
 import { CRIMSON_EXPLOSION_CARD, crimsonCirclesOf } from '../../lib/crimsonExplosion';
 import { PlayerShots } from './combat/PlayerShots';
 import { GuardGainPops } from './combat/GuardGainPops';
@@ -1276,6 +1277,7 @@ export const CombatView = ({
       {selfSeal && <SelfChannelSeal key={selfSeal.id} heat={selfSeal.heat} ms={selfSeal.ms} onDone={() => setSelfSeal(undefined)} />}
       {spiritBomb && <SpiritBombImpact key={spiritBomb.id} {...spiritBomb} onDone={clearSpiritBomb} />}
       {soulBeam && <SoulLanceBeam key={soulBeam.id} {...soulBeam} onDone={clearSoulBeam} />}
+      <BlackHourVignette pending={realCombat.pendingWaitPlays} turn={realCombat.turn} />
       <CrimsonExplosionSky pending={realCombat.pendingWaitPlays} turn={realCombat.turn} viewRef={viewRef} isHidden={!!crimsonStrike} />
       {crimsonStrike && <CrimsonExplosionStrike key={crimsonStrike.id} {...crimsonStrike} viewRef={viewRef} onDone={clearCrimsonStrike} />}
       {funeralStar && <FuneralStarImpact key={funeralStar.id} {...funeralStar} />}
