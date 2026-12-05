@@ -14,12 +14,19 @@ import { MagicCircle } from '../fx/MagicCircle';
 import './crimson-explosion.css';
 
 // --- LOOK ---
-/** Each higher circle is smaller and spins the other way, like the stacked seals in the art. */
+/** Each new circle opens bigger and higher than the last, spinning the other way. */
 const CIRCLE_LAYERS = [
-  { color: '#ff5a1f', seed: 31, scale: 1, spin: 1.4 },
-  { color: '#ff8a2a', seed: 47, scale: .72, spin: -1.9 },
-  { color: '#ffc04a', seed: 59, scale: .5, spin: 2.4 },
+  { color: '#ffc04a', seed: 59, scale: 1, rise: 0, spin: 2.4 },
+  { color: '#ff8a2a', seed: 47, scale: 1.4, rise: 95, spin: -1.9 },
+  { color: '#ff5a1f', seed: 31, scale: 1.85, rise: 205, spin: 1.4 },
 ] as const;
+/** The first circle's width as a share of the field, and its cap. */
+const BASE_CIRCLE_SHARE = .4;
+const BASE_CIRCLE_MAX_PX = 240;
+/** The laser is as wide as Black Hour's area pillar beam (30% of the field). */
+const BEAM_FIELD_SHARE = .3;
+/** The stack hangs this far down the field, so the tallest circle stays on screen. */
+const SKY_ANCHOR_SHARE = .2;
 /** The beam holds after landing, then the circles burn out. */
 const STRIKE_HOLD_MS = 900;
 const STRIKE_FADE_MS = 700;
@@ -35,7 +42,7 @@ function useFieldSky(viewRef: RefObject<HTMLElement | null>, isActive: boolean):
     if (!isActive) return;
     const measure = () => {
       const field = viewRef.current?.querySelector(`[${FIELD_ATTR}]`)?.getBoundingClientRect();
-      if (field?.width) setBox({ x: field.left + field.width / 2, top: field.top, width: field.width, groundY: field.top + field.height * .62 });
+      if (field?.width) setBox({ x: field.left + field.width / 2, top: field.top + field.height * SKY_ANCHOR_SHARE, width: field.width, groundY: field.top + field.height * .62 });
     };
     measure();
     window.addEventListener('resize', measure);
@@ -49,8 +56,8 @@ function useFieldSky(viewRef: RefObject<HTMLElement | null>, isActive: boolean):
 function CircleStack({ count, width }: { count: number; width: number }) {
   return CIRCLE_LAYERS.slice(0, count).map((layer, index) => (
     <div key={index} className="crimson-circle" style={{
-      '--circle-size': Math.min(340, width * .72) * layer.scale + 'px',
-      '--circle-rise': index * 34 + 'px',
+      '--circle-size': Math.min(BASE_CIRCLE_MAX_PX, width * BASE_CIRCLE_SHARE) * layer.scale + 'px',
+      '--circle-rise': layer.rise + 'px',
     } as CSSProperties}>
       <MagicCircle complexity="complex" seed={layer.seed} color={layer.color} placement="overhead" spinSpeed={layer.spin} />
     </div>
@@ -97,6 +104,7 @@ export function CrimsonExplosionStrike({ circles, isMaxed, flight, reduced, view
   const style = {
     left: box.x, top: box.top,
     '--beam-length': Math.max(80, box.groundY - box.top) + 'px',
+    '--beam-width': Math.max(120, box.width * BEAM_FIELD_SHARE) + 'px',
     '--strike-ms': flight + 'ms',
     '--hold-ms': STRIKE_HOLD_MS + 'ms',
     '--fade-ms': STRIKE_FADE_MS + 'ms',

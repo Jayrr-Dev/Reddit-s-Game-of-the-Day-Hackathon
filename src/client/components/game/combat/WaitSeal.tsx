@@ -55,10 +55,10 @@ export const WaitSeal = ({ element, turns, cost, canRelease, blockedByPlacement,
   const isUnstable = spiritCharge?.ready ?? (isChanneling && heat >= UNSTABLE_MIN_HEAT);
   const circleSpin = lasting ? LASTING_SEAL_SPEED : 1 + heat * CHANNEL_SPIN_PER_TURN;
   // STAT LOOK: a shield spell climbs in Guard blue with a shield, attacks in magic Damage.
-  const statWord = channelStat === 'guard' ? 'Guard' : 'Damage';
-  const statVerb = channelStat === 'guard' ? 'Gain' : 'Deal';
-  const statIcon = channelStat === 'guard'
-    ? <Glyph name={STATUS_LOOK.guard.glyph} className={`channel-damage-icon size-[.8em] ${STATUS_LOOK.guard.toneClass}`} />
+  const statWord = channelStat === 'guard' ? 'Guard' : channelStat === 'burn' ? 'Burn' : 'Damage';
+  const statVerb = channelStat === 'guard' ? 'Gain' : channelStat === 'burn' ? 'Apply' : 'Deal';
+  const statIcon = channelStat === 'guard' || channelStat === 'burn'
+    ? <Glyph name={STATUS_LOOK[channelStat].glyph} className={`channel-damage-icon size-[.8em] ${STATUS_LOOK[channelStat].toneClass}`} />
     : <Glyph name={CARD_LOOK.magic.glyph} className="channel-damage-icon size-[.8em] text-magic" />;
   // HOVER TOOLTIP: the choice a channeling spell offers, Haste now or keep channeling.
   const channelTip: TooltipContent | undefined = isChanneling && !blockedByPlacement && channelDamage !== undefined && channelNextDamage !== undefined ? {

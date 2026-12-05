@@ -36,9 +36,9 @@
 .crimson-beam {
   position: absolute;
   left: 0;
-  top: -40px;
-  width: 120px;
-  height: calc(var(--beam-length) + 40px);
+  top: -240px;
+  width: var(--beam-width);
+  height: calc(var(--beam-length) + 240px);
   translate: -50% 0;
   transform-origin: 50% 0;
   border-radius: 999px;
@@ -63,7 +63,7 @@
   position: absolute;
   left: 0;
   top: var(--beam-length);
-  width: 260px;
+  width: calc(var(--beam-width) * 2.4);
   aspect-ratio: 2.4;
   translate: -50% -50%;
   border-radius: 50%;
