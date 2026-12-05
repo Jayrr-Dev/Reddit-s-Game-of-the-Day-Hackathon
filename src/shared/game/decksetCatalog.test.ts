@@ -82,10 +82,10 @@ void test('Blunt has two Legendaries, with Decimate grouped under Epic', () => {
   assert.equal(getCard('decimate').rarity, 'epic');
 });
 
-void test('Magic has two Epics (Field Ration moved to Utility) and Spirit Bomb joins Black Hour at Legendary', () => {
+void test('Magic has three Epics (Fallen Down in, Field Ration moved to Utility) and Spirit Bomb joins Black Hour at Legendary', () => {
   const pool = sandboxDeckCards('magicSet');
   assert.deepEqual(pool.filter(id => getCard(id).rarity === 'legendary'), ['spiritBomb', 'blackHour']);
-  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'epic').sort(), ['arcaneCascade', 'hexagonalMatrix']);
+  assert.deepEqual(pool.filter(id => getCard(id).rarity === 'epic').sort(), ['arcaneCascade', 'fallenDown', 'hexagonalMatrix']);
   assert.ok(sandboxDeckCards('otherSet').includes('fieldRation'));
 });
 
@@ -259,7 +259,7 @@ const persistentHexSpread: Partial<Record<string, readonly [number, number, numb
   // Arcane Charge playtest: the big Wait spells read high at the flat 8 damage per Energy;
   // they were tuned against Mikhael in the boss simulator instead.
   // Dark Surge (Energy per active Channel) and Arcane Shell (channeled Guard) score weak: the meter can't count Channels.
-  magicSet: [5, 6, 9], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
+  magicSet: [5, 6, 10], // The meter now counts Channel growth as spells fire (x1.25 per turn), so long Channels read high.
   healingSet: [22, 2, 4], // Channel growth on heals lifts a fourth channeled heal past 200%.
   frostSet: [17, 2, 2], // After the Frost rework; Ice summons' Frost on hit is not priced yet.
 };

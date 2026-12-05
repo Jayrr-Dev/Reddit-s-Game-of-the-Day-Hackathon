@@ -88,3 +88,9 @@ void test('Crimson Explosion is a Legendary 5-cost Fire Channel 5 that Burns eve
   assert.equal(cast.pendingWaitPlays?.length, 1);
   assert.equal(cast.player.statuses.fatigue, 3);
 });
+
+void test('Fallen Down is a 5-cost Epic Magic Channel 5 for Damage 60 with Fatigue 3 on cast', () => {
+  const card = getCard('fallenDown');
+  assert.deepEqual([card.name, card.cost, card.rarity, card.waitTurns, card.castFatigue], ['Fallen Down', 5, 'epic', 5, 3]);
+  assert.deepEqual(card.effects, [{ kind: 'damage', amount: 60, hits: 1, target: 'one' }]);
+});
