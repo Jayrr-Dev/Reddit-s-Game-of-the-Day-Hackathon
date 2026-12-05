@@ -20,6 +20,7 @@ import { AtlasArtifacts } from './AtlasArtifacts';
 // All game state comes from the engine; this view only routes input.
 // ===================================================================
 
+import { startHexClimb } from '../../lib/hexClimb';
 import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game/combat';
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
@@ -71,6 +72,7 @@ import {
   meteorTargetOrder,
   sweepPlanOf,
   usePlayerShots,
+  type ShotPlan,
 } from '../../hooks/usePlayerShots';
 import {
   useHitPops,
@@ -263,6 +265,21 @@ const DragAim = ({ from, controls }: { from: Point; controls: ReturnType<typeof 
 };
 
 /** The cards in each pile, by its id. */
+/**
+ * DOOM'S CLIMB: each target's Hex chip counts up as each banshee touches
+ * it (banshee i arrives one wave gap after the last, a full flight after
+ * leaving), ending at the Hex the play actually leaves it with.
+ */
+function climbDoomHex(combat: CombatState, action: Extract<RunAction, { type: 'playCard' }>, plan: ShotPlan) {
+  const resolved = playCard(combat, action.handIndex, action.targetUid, action.targetUids, action.imbueIndex);
+  const flight = plan.flightMs ?? 0;
+  const arrivals = Array.from({ length: plan.hits }, (_, i) => i * (plan.waveStaggerMs ?? 0) + flight);
+  for (const uid of plan.targetUids) {
+    const hexOf = (state: CombatState) => state.heroes.find(unit => unit.uid === uid)?.statuses.hex ?? 0;
+    startHexClimb(uid, hexOf(combat), hexOf(resolved), arrivals);
+  }
+}
+
 const pileCards = (combat: CombatState, pile: PileId): readonly CardId[] =>
   ({
     draw: combat.drawPile,
@@ -952,6 +969,7 @@ export const CombatView = ({
           const firstImpactAt = performance.now() + flightMs;
           if (destinations.size) setLastCard(current => current && { ...current, meteorPoints: destinations });
           if (cardId) playCardSound(cardId);
+          if (cardId === 'doom') climbDoomHex(realCombat, action, plan);
           // Consume Curses: the soul-suck, its gulp timed to the last banshee reaching you.
           if (plan.toVillain) playSoulDrain(flightMs);
           // A curse on several targets echoes once per extra target, each at a new pitch.

@@ -8,6 +8,7 @@ import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
 // still collapse into +N if their corner HUD runs out of space.
 // ===================================================================
 
+import { useHexClimb } from '../../lib/hexClimb';
 import {
   useCallback,
   useEffect,
@@ -576,6 +577,9 @@ export const EnemyStatuses = ({
   children: ReactNode;
 }) => {
   const splashed = useShockSplash(combatant);
+  // Doom's swarm climbs the Hex chip banshee by banshee (lib/hexClimb).
+  const climb = useHexClimb(combatant.uid);
+  const shownUnit = climb === undefined ? combatant : { ...combatant, statuses: { ...combatant.statuses, hex: climb } };
   const chips = [
     ...passiveChipsOf(passives),
     ...disruptChipOf(combatant),
@@ -584,7 +588,7 @@ export const EnemyStatuses = ({
     ...(combatant.summonTaunt ? [{ key: 'taunt' as const, glyph: 'taunt' as const, toneClass: 'text-hp',
       text: String(combatant.summonTaunt.turns), title: 'Taunt', isDebuff: true,
       description: 'Melee attacks target the summon that cast **Taunt**.' }] : []),
-    ...statusChipsOf(combatant, splashed, undefined, [], source),
+    ...statusChipsOf(shownUnit, splashed, undefined, [], source),
   ];
   return <>
     <EnemyEffectGroup side="buffs" chips={chips.filter(chip => !chip.isDebuff)} />
