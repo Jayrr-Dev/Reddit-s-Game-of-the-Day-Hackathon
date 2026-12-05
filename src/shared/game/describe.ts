@@ -245,8 +245,8 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   hex: {
     label: 'Hex',
     description: [
+      'Deals damage equal to its stacks.',
       'Bursts on repeat **Hex**, **Vex**, **Enfeeble**, **Disrupt**, or forced movement.',
-      'Deals damage equal to the stacks without consuming Hex.',
     ].join('\n'),
   },
   burn: {
