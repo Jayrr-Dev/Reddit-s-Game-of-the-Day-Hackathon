@@ -46,7 +46,8 @@ const SIZE_LOOK: Record<
     empty: 'size-[3px]',
     filled: 'size-[8px]',
     icon: 'size-[6px]',
-    count: 'text-[7px] -right-[3px] -top-[6px] [-webkit-text-stroke:1px_white]',
+    count:
+      'text-[5.5px] -right-[2px] -top-[5px] [-webkit-text-stroke:0.75px_white]',
   },
   offer: {
     column: 'left-1.5 top-[23px] w-[11px] -translate-x-1/2',
@@ -55,8 +56,7 @@ const SIZE_LOOK: Record<
     empty: 'size-[5px]',
     filled: 'size-[11px]',
     icon: 'size-2',
-    count:
-      'text-[9px] -right-[4px] -top-[7px] [-webkit-text-stroke:1.25px_white]',
+    count: 'text-[7px] -right-[3px] -top-[6px] [-webkit-text-stroke:1px_white]',
   },
 };
 
