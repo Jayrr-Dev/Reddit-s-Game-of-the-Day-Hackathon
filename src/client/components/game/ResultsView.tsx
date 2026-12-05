@@ -15,6 +15,7 @@ import { LeaderboardList } from '../LeaderboardList';
 import { Button } from '../ui/Button';
 import { StatTile } from '../ui/StatTile';
 import { RingUnlockNotice } from './RingUnlockNotice';
+import { CommentScoreButton } from './CommentScoreButton';
 
 // --- TYPES ---
 export type ResultsViewProps = {
@@ -97,6 +98,7 @@ export const ResultsView = ({
         <Button variant="menuPrimary" onClick={onPlayAgain}>Start new story run</Button>
         <Button variant="menu" onClick={onBackToMenu}>Main menu</Button>
       </div>}
+      {submission.status === 'saved' && submission.result.bestScoreToday !== null && <CommentScoreButton board="story" />}
       {entries.length > 0 && (
         <details className="results-board">
           <summary>Today's leaderboard</summary>

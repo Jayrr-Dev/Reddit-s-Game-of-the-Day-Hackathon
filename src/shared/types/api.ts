@@ -166,6 +166,23 @@ export type FinishRunResponse = {
 /** Gold and XP banked so far, plus the streak after this play counts. */
 export type EndlessProgressResponse = EndlessPayout & { streak: StreakSummary };
 
+// --- POST /api/share/score ---
+// The player chose "Comment my score". The server reads the verified best
+// for the board itself; the client only sends the board and a message.
+export type ShareScoreRequest = {
+  board: LeaderboardBoard;
+  message?: string;
+};
+
+export type ShareScoreResponse = {
+  type: 'scoreComment';
+  permalink: string;
+};
+
+/** True for a known board id. */
+export const isLeaderboardBoard = (value: unknown): value is LeaderboardBoard =>
+  value === 'dailyRun' || value === 'story';
+
 // --- GET /api/leaderboard ---
 export type LeaderboardResponse = {
   type: 'leaderboard';

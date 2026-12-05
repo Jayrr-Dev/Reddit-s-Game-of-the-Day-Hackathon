@@ -4096,3 +4096,16 @@ textarea,
 .leaderboard-medal-avatar { box-shadow: none; font-size: inherit; }
 .leaderboard-sheet .leaderboard-medal-rank { width: clamp(1rem, 4.5cqw, 1.5rem); height: auto; aspect-ratio: 1; font-size: clamp(.55rem, 2.2cqw, .8rem); }
 .leaderboard-sheet .leaderboard-row-avatar { width: clamp(1.25rem, 5cqw, 1.9rem); height: auto; aspect-ratio: 1; font-size: clamp(.55rem, 2cqw, .8rem); }
+
+/* "Comment my score": a quiet gold pill set apart from the main results actions. */
+.comment-score-button {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .35rem .9rem; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background: color-mix(in srgb, #1c0d06 80%, transparent);
+  color: var(--color-accent); font: 700 .78rem/1.1 var(--font-display); letter-spacing: .03em;
+  transition: border-color .15s, color .15s;
+}
+.comment-score-button:enabled:hover { border-color: var(--color-accent-hover); color: var(--color-accent-hover); }
+.comment-score-button:disabled { opacity: .65; }
+.comment-score-button:focus-visible { outline: 2px solid var(--color-accent-hover); outline-offset: 2px; }

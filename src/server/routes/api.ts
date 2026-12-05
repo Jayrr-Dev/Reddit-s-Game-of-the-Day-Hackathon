@@ -19,6 +19,9 @@ import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetim
 import { redisKeys } from '../core/redisKeys';
 import { syncStreakFlair } from '../core/streakFlair';
 import { withSnoovatars } from '../core/snoovatars';
+import { MAX_SHARES_PER_DAY, claimShareSlot, postScoreComment } from '../core/scoreComments';
+import { cleanShareMessage } from '../../shared/utils/scoreComment';
+import { isLeaderboardBoard } from '../../shared/types/api';
 import { discardPlayerItem, getItems, offerApple, recordAppleFinds, spendPlayerItem } from '../core/playerItems';
 import { applyCurioAlbumTransfer } from '../../shared/game/run';
 import { commitCurioAlbumTransfer, curioAlbumActionDigest } from '../core/playerCurioAlbum';
@@ -58,6 +61,7 @@ import type {
   InitResponse,
   LeaderboardResponse,
   EndlessProgressResponse,
+  ShareScoreResponse,
   ProfileResponse,
   SaveUnitStatsRequest,
   SaveUnitStatsResponse,
@@ -562,6 +566,37 @@ api.post('/admin/unit-stats', async (c) => {
     return c.json<SaveUnitStatsResponse>({ type: 'unitStats', unitOverrides });
   } catch (error) {
     console.error('api/admin/unit-stats failed', error);
+    return jsonError(c, 500, toErrorMessage(error));
+  }
+});
+
+// --- POST /api/share/score ---
+// Posts the player's verified result as a comment from their own account,
+// only after they tap "Comment my score". See core/scoreComments.ts.
+api.post('/share/score', async (c) => {
+  const { userId, postId } = context;
+  const username = await reddit.getCurrentUsername();
+  if (!userId || !username || !postId) return jsonError(c, 401, 'Log in to comment your score.');
+  const body: unknown = await c.req.json().catch(() => null);
+  const board = body && typeof body === 'object' && 'board' in body ? body.board : null;
+  if (!isLeaderboardBoard(board)) return jsonError(c, 400, 'Unknown leaderboard.');
+  const message = cleanShareMessage(body && typeof body === 'object' && 'message' in body ? body.message : '');
+
+  try {
+    const dailyKey = getCurrentPostDailyKey();
+    const [best, rank, streak] = await Promise.all([
+      getBestScore(dailyKey, username, board),
+      getRank(dailyKey, username, board),
+      getStreak(userId, getDailyKey()),
+    ]);
+    if (best === null) return jsonError(c, 400, 'Finish a run today to comment your score.');
+    const summary = { board, dailyKey, best, rank, streak: streak.current };
+    if (!(await claimShareSlot(summary, userId)))
+      return jsonError(c, 429, `You can comment up to ${MAX_SHARES_PER_DAY} times a day.`);
+    const permalink = await postScoreComment(postId, summary, message);
+    return c.json<ShareScoreResponse>({ type: 'scoreComment', permalink });
+  } catch (error) {
+    console.error('api/share/score failed', error);
     return jsonError(c, 500, toErrorMessage(error));
   }
 });

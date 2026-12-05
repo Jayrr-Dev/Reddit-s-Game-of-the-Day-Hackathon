@@ -6,6 +6,7 @@ import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalSt
 import { createEndless, draftBorrowedOffers, draftPandoraReward, ENDLESS_BATTLE_VERSION, endlessClearedWaves, endlessDraftCardChoiceBonus, endlessWaveNumber, isEndlessBattleVersion, reduceEndless, restoreEndlessProfile, withDraftBorrowedPowers, type EndlessBattleVersion, type EndlessProfile } from '../../../shared/game/endless';
 import { progressionFromWins, type RingProgress } from '../../../shared/game/character';
 import type { InitResponse, StreakSummary } from '../../../shared/types/api';
+import { CommentScoreButton } from './CommentScoreButton';
 import { apiClient } from '../../lib/apiClient';
 import { localBuild } from '../../lib/playerBuild';
 import { getVolume, playSound, subscribeVolume } from '../../lib/gameAudio';
@@ -301,5 +302,6 @@ export function EndlessView({ data, rings, onBack, onStreak }: { data: InitRespo
       <Button variant="menuPrimary" disabled={!!rewardRunId && cleared > 0 && (banked?.id !== rewardRunId || banked.waves < cleared)} onClick={startDraft}>Draft again</Button>
       <Button variant="menu" onClick={openMenu}>Daily Run menu</Button>
     </div>
+    {data.username && bankedReward && <CommentScoreButton board="dailyRun" />}
   </main>;
 }
