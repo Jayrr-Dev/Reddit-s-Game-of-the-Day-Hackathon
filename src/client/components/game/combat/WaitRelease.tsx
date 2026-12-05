@@ -9,7 +9,8 @@ import { BLACK_NOTE_SEAL_MS, isBlackNoteCard, waitMotion } from '../../../lib/wa
 import { CardView } from '../CardView';
 import { LIFT_SCALE } from './DraggedCard';
 import { WaitSeal } from './WaitSeal';
-import { channeledAmountOf, channelStatOf } from '../../../lib/channelDamage';
+import { channeledAmountOf, channelSealAmountsOf, channelStatOf } from '../../../lib/channelDamage';
+import { MAGMA_SPEAR_CARD } from '../../../lib/magmaSpear';
 import { BlackNoteSeal, blackNoteSealPoint } from './BlackNoteSeal';
 
 export type WaitFlight = {
@@ -107,7 +108,7 @@ export const WaitRelease = ({ cast, combat, viewRef, onLaunch }: {
       className="pointer-events-none invisible fixed z-[55]"
       style={{ '--wait-spin-ms': spin + 'ms' } as CSSProperties} inert>
       <CardView cardId={spell.cardId} imbues={spell.imbues} attacker={combat.player} size="fan" hideEnergy />
-      <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} spiritBomb={spiritBomb} channelStat={channelStatOf(spell.cardId)} channelBonusPercent={channelPercentOf(spell, releaseTurn)} channelNextDamage={channeledAmountOf(spell.cardId, channelPercentOf(spell, spiritBomb ? releaseTurn : spell.resolvesOnTurn))} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
+      <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} spiritBomb={spiritBomb} channelStat={channelStatOf(spell.cardId)} channelBonusPercent={channelPercentOf(spell, releaseTurn)} channelNextDamage={spell.cardId === MAGMA_SPEAR_CARD ? channelSealAmountsOf(spell, cast.before).now : channeledAmountOf(spell.cardId, channelPercentOf(spell, spiritBomb ? releaseTurn : spell.resolvesOnTurn))} turns={Math.max(1, spell.resolvesOnTurn - combat.turn)} cost={0} canRelease releasing />
     </div>
   </>);
 };

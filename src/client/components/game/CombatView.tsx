@@ -124,7 +124,7 @@ import { LightPillarLayer } from './combat/LightPillarLayer';
 import { lightPillarModeOf, type LightPillarMode } from '../../lib/lightPillar';
 import { channelHeatOf, spiritBombChargeOf } from '../../lib/channelHeat';
 import { ChannelHeatContext } from './combat/channelTone';
-import { channelStatOf, nextWaitAmountOf } from '../../lib/channelDamage';
+import { channelSealAmountsOf, channelStatOf } from '../../lib/channelDamage';
 import { TestCardDialog } from './combat/TestCardDialog';
 import { useIsAdmin } from '../../lib/adminRole';
 import { PileDialog, type CardBrowserView, type PileId } from './combat/PileDialog';
@@ -1341,7 +1341,7 @@ export const CombatView = ({
             {draggedWait ? <>
               <CardView cardId={draggedWait.cardId} imbues={draggedWait.imbues} size="fan" hideEnergy attacker={combat.player}
                 target={combat.heroes.find(unit => unit.uid === controls.hoverUid)} />
-              <WaitSeal element={getCard(draggedWait.cardId).element} channel={getCard(draggedWait.cardId).keywords.includes('channel')} spiritBomb={draggedWait.cardId === 'spiritBomb'} channelStat={channelStatOf(draggedWait.cardId)} channelBonusPercent={channelPercentOf(draggedWait, combat.turn)} channelNextDamage={nextWaitAmountOf(draggedWait, combat.turn)} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
+              <WaitSeal element={getCard(draggedWait.cardId).element} channel={getCard(draggedWait.cardId).keywords.includes('channel')} spiritBomb={draggedWait.cardId === 'spiritBomb'} channelStat={channelStatOf(draggedWait.cardId)} channelBonusPercent={channelPercentOf(draggedWait, combat.turn)} channelNextDamage={channelSealAmountsOf(draggedWait, combat).next} turns={Math.max(1, draggedWait.resolvesOnTurn - combat.turn)}
                 cost={waitSkipCost(combat, draggedWait)} canRelease />
             </> : draggedMove ? <MovementCard move={draggedMove} cost={movementCost(combat, draggedMove)} usesRush={movementUsesRush(combat, draggedMove)} disabled={false} blockReason={null} onPlay={() => {}} /> : undefined}
           </DraggedCard>

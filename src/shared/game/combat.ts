@@ -3360,6 +3360,10 @@ export const channelBoostedCard = (card: CardDef, percent = 0): CardDef => {
   };
 };
 
+/** The Burn a gathering card (Flamelance) would place right now, after the villain's Burn bonus. */
+export const liveGatheredBurn = (cardId: CardId, state: CombatState): number | undefined =>
+  cardId === 'wraithFlamelance' ? elementalStacks(flamelanceBurnTotal(state.heroes), 'burn', state.player) : undefined;
+
 /** The live X a card prints in a fight: Flamelance's board Burn, Dark Surge's active Channels. */
 export const liveCardX = (cardId: CardId, state: CombatState): number | undefined =>
   cardId === 'wraithFlamelance' ? flamelanceBurnTotal(state.heroes)

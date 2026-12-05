@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ALL_CARD_IDS, CAMPAIGN_CARD_REGIONS, cardCost, getCard, type CardId } from './cards.ts';
 import { CARD_RELEASE_ORDER, isReleaseOrderComplete } from './cardReleases.ts';
-import { canPlayCard, handCardCost, lastingPulsesLeft, cardHitOn, endTurn, endTurnSteps, playCard, playCardSteps, repeatsRemaining, skipWait, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
+import { canPlayCard, handCardCost, lastingPulsesLeft, liveGatheredBurn, cardHitOn, endTurn, endTurnSteps, playCard, playCardSteps, repeatsRemaining, skipWait, startCombat, startPlayerTurn, targetsFor } from './combat.ts';
 import { cellsOf, shufflePair, targetRuleOf } from './battlefield.ts';
 import { describeCard, GLOSSARY } from './describe.ts';
 import { randomOutcomes } from './randomEffects.ts';
@@ -750,6 +750,8 @@ void test("Wraith's Flamelance costs 5, channels 3, and applies Burn down its co
   const played = playCard(formation, 0, front.uid);
   assert.equal(played.energy, ready.energy - 5);
   assert.equal(played.pendingWaitPlays?.length, 1);
+  // The channel seal reads the Burn it will gather, live from the board.
+  assert.equal(liveGatheredBurn(id, played), 18);
   // Hasted at once: no Channel bonus, the plain recast.
   const fired = skipWait({ ...played, energy: 10 }, played.pendingWaitPlays![0]!.id);
   assert.deepEqual(fired.heroes.map(unit => unit.statuses.burn), [18, 18, 18, 0, 8]);
