@@ -9,6 +9,8 @@ export const FIREBALL_FALL_MS = 570;
 export const HEX_SHOT_FLIGHT_MS = 360;
 /** Reap's purple lightning cracks across in this long (a strike, quicker than a bolt's arc). */
 export const HEX_LIGHTNING_FLIGHT_MS = 180;
+/** A shoving Hex card's pressure wave rolls to its target in this long. */
+export const HEX_WAVE_FLIGHT_MS = 280;
 export const METEOR_DAMAGE_REVEAL_MS = 45;
 
 /** Meteor delivery depends on the card's printed scope, not on how many foes remain. */

@@ -35,7 +35,7 @@ import {
 } from './useCardDrag';
 import { HIT_STAGGER_MS } from './useCardHits';
 import { afflictionPointOf, bodyPointOf } from './useHitPops';
-import { FIREBALL_FALL_MS, HEX_LIGHTNING_FLIGHT_MS, HEX_SHOT_FLIGHT_MS, isAreaFireSpell } from '../lib/combatFx';
+import { FIREBALL_FALL_MS, HEX_LIGHTNING_FLIGHT_MS, HEX_SHOT_FLIGHT_MS, HEX_WAVE_FLIGHT_MS, isAreaFireSpell } from '../lib/combatFx';
 import { DEMON_ARROW_FALL_MS } from '../lib/waitMotion';
 import { DENSE_FIRE_TARGETS, fireballPowerOf } from '../lib/effectScale';
 
@@ -71,7 +71,7 @@ export type ShotPlan = {
 /** A shot's flight time (matches --animate-hero-shot). */
 const PLAYER_SHOT_FLIGHT_MS = 220;
 export const flightTimeOf = (kind: ProjectileKind) =>
-  kind === 'fireball' ? FIREBALL_FALL_MS : kind === 'hex' ? HEX_SHOT_FLIGHT_MS : kind === 'hexLightning' ? HEX_LIGHTNING_FLIGHT_MS : kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : PLAYER_SHOT_FLIGHT_MS;
+  kind === 'fireball' ? FIREBALL_FALL_MS : kind === 'hex' ? HEX_SHOT_FLIGHT_MS : kind === 'hexLightning' ? HEX_LIGHTNING_FLIGHT_MS : kind === 'hexWave' ? HEX_WAVE_FLIGHT_MS : kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : PLAYER_SHOT_FLIGHT_MS;
 /** A melee swing crosses its targets in this long, then the hits land. */
 export const MELEE_SWEEP_MS = 200;
 /**
@@ -115,7 +115,9 @@ const hexShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Card
   const targetUids = hex.target === 'all'
     ? cardAreaTargets(combat.heroes, cardId).map((unit) => unit.uid)
     : (action.targetUids ?? [action.targetUid ?? -1]);
-  return { kind: 'hex', handIndex: action.handIndex, targetUids, hits: 1 };
+  // A Hex card that shoves (Force Push, Divergence) sends a purple pressure wave instead.
+  const shoves = effects.some((effect) => effect.kind === 'push');
+  return { kind: shoves ? 'hexWave' : 'hex', handIndex: action.handIndex, targetUids, hits: 1 };
 };
 
 export const shotPlanOf = (

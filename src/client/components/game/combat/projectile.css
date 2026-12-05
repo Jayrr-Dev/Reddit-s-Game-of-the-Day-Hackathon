@@ -77,7 +77,22 @@
   filter: drop-shadow(0 0 3px #5b1a8f) drop-shadow(0 0 9px #7b2fc0);
 }
 
+/* HEX PRESSURE WAVE: purple arcs that swell and thin as they roll into
+   the target, like a shove of air (Force Push, Divergence). */
+.hex-wave-shot {
+  filter: drop-shadow(0 0 4px #5b1a8f) drop-shadow(0 0 10px #7b2fc0);
+  animation: hex-wave-swell 280ms ease-out both;
+  animation-delay: inherit;
+}
+
+@keyframes hex-wave-swell {
+  from { opacity: 0; scale: .5 .4; }
+  20% { opacity: 1; }
+  to { opacity: .75; scale: 1.25 1.6; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hex-wave-shot { animation: none; }
   .hex-banshee-shot { animation: none; }
   .projectile-arrow-smear { display: none; }
   [data-projectile-kind='arrow'] > svg { animation: none; }

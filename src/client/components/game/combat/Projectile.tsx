@@ -14,11 +14,11 @@ import type { Point } from '../../../hooks/useCardDrag';
 import { CombatFx } from './CombatFx';
 import { FallingFireball } from './FireCrash';
 import { DEMON_ARROW_FALL_MS } from '../../../lib/waitMotion';
-import { FIREBALL_FALL_MS, HEX_LIGHTNING_FLIGHT_MS, HEX_SHOT_FLIGHT_MS } from '../../../lib/combatFx';
+import { FIREBALL_FALL_MS, HEX_LIGHTNING_FLIGHT_MS, HEX_SHOT_FLIGHT_MS, HEX_WAVE_FLIGHT_MS } from '../../../lib/combatFx';
 import './projectile.css';
 
 // --- TYPES ---
-export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw' | 'cannonball' | 'grapeshot' | 'demonArrow' | 'hex' | 'hexLightning';
+export type ProjectileKind = 'arrow' | 'bolt' | 'lightning' | 'spear' | 'fireball' | 'quarrel' | 'musket' | 'throw' | 'cannonball' | 'grapeshot' | 'demonArrow' | 'hex' | 'hexLightning' | 'hexWave';
 
 export type ProjectileFlight = {
   id: number;
@@ -175,9 +175,24 @@ const HexBanshee = () => (
   </svg>
 );
 
+/**
+ * A shoving Hex card's pressure wave: three purple arcs bowed toward
+ * the target, swelling as they roll (projectile.css).
+ */
+const HexWave = () => (
+  <svg viewBox="0 0 40 60" aria-hidden="true"
+    className="hex-wave-shot h-[60px] w-10 -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)]">
+    <g fill="none" strokeLinecap="round">
+      <path d="M36 4Q50 30 36 56" stroke="#e3c6ff" strokeWidth="3.5" />
+      <path d="M24 10Q35 30 24 50" stroke="#a463e8" strokeWidth="3" opacity=".8" />
+      <path d="M12 16Q20 30 12 44" stroke="#7b2fc0" strokeWidth="2.5" opacity=".55" />
+    </g>
+  </svg>
+);
+
 /** Flight style, stretched for the shots that fly slower than the default 220 ms. */
 const styleOf = (flight: ProjectileFlight): CSSProperties => {
-  const duration = flight.kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : flight.kind === 'hex' ? HEX_SHOT_FLIGHT_MS : flight.kind === 'hexLightning' ? HEX_LIGHTNING_FLIGHT_MS : undefined;
+  const duration = flight.kind === 'demonArrow' ? DEMON_ARROW_FALL_MS : flight.kind === 'hex' ? HEX_SHOT_FLIGHT_MS : flight.kind === 'hexLightning' ? HEX_LIGHTNING_FLIGHT_MS : flight.kind === 'hexWave' ? HEX_WAVE_FLIGHT_MS : undefined;
   return duration ? { ...flightStyle(flight), animationDuration: duration + 'ms' } : flightStyle(flight);
 };
 
@@ -201,6 +216,6 @@ export const Projectile = ({
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'hex' ? <HexBanshee /> : flight.kind === 'hexLightning' ? <Lightning ink="hex" /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {flight.kind === 'hex' ? <HexBanshee /> : flight.kind === 'hexLightning' ? <Lightning ink="hex" /> : flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );
