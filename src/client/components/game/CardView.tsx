@@ -62,6 +62,7 @@ import {
   describeStackedCardRule,
   describeBurnRule,
   describePinRule,
+  describeMightRule,
   describeGuardRule,
   describeHitRule,
   describeKnockbackRule,
@@ -359,11 +360,12 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
   const guardInfo = describeGuardRule(ruleText);
   const burnInfo = describeBurnRule(ruleText);
   const pinInfo = describePinRule(ruleText);
+  const mightInfo = describeMightRule(ruleText);
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
     <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damageInfo} showDamagePenalty={penalties.length > 0 && Number(part) === liveDamage && changeClass(part, printedParts[index]) === 'text-weakened'} waitTurns={card?.waitTurns}
       stackedInfo={stackedInfo}
       legacyPerHitBleed={legacyPerHitBleed}
-      countedInfo={part === 'Push' ? pushInfo : part === 'Knockback' ? knockbackInfo : part === 'Pull' ? pullInfo : part === 'Hit' ? hitInfo : part === 'Guard' ? guardInfo : part === 'Burn' ? burnInfo : part === 'Pin' ? pinInfo : part === 'Draw' ? drawInfo : undefined}
+      countedInfo={part === 'Push' ? pushInfo : part === 'Knockback' ? knockbackInfo : part === 'Pull' ? pullInfo : part === 'Hit' ? hitInfo : part === 'Guard' ? guardInfo : part === 'Burn' ? burnInfo : part === 'Pin' ? pinInfo : part === 'Might' ? mightInfo : part === 'Draw' ? drawInfo : undefined}
       changeClassName={changeClass(part, printedParts[index])} />
   ) : <Fragment key={index}>{part}</Fragment>);
   return (

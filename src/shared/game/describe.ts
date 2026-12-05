@@ -241,6 +241,18 @@ export const burnDescription = (tickDamage?: number, beforeEnemyAction = false):
   'Ticks at turn end if it hasn\'t ticked yet.',
 ].join('\n');
 
+/** Might copy for an amount; the glossary passes the placeholder N. Melee only (Hone covers Range). */
+function mightDescription(amount: string): string {
+  return 'Deal **' + amount + '** extra Melee damage (Blunt, Sharp)';
+}
+
+/** Use the Might amount printed on the card ("Might 2") rather than N. */
+export function describeMightRule(line: string): StatusInfo | undefined {
+  const amount = /\bMight\b\D*?(\d+)\b/.exec(line)?.[1];
+  if (amount === undefined) return;
+  return { label: 'Might', description: mightDescription(amount) };
+}
+
 /** Damage afflictions open their tooltip with how they land. */
 const ON_HIT_LINE = 'Apply on hit';
 
@@ -321,7 +333,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   wrath: { label: 'Wrath', description: 'Every hit deals this much more' },
   might: {
     label: 'Might',
-    description: 'Every **Melee** hit deals this much more',
+    description: mightDescription('N'),
   },
   surge: {
     label: 'Surge',
