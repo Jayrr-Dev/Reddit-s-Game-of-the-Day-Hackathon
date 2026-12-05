@@ -36,10 +36,10 @@ export const REGIONAL_VARIANTS = {
   glacierWarden: ['Glacier Warden', 'shieldmaiden', 'tank', 'blunt', 'human'],
   mammothRider: ['Mammoth Rider', 'paladin', 'tank', 'blunt', 'human'],
   frostTrapper: ['Frost Trapper', 'rogue', 'assassin', 'thrown', 'human', {
-    moves: [move('Rime Dart', attack('range', 3), frost(2)), move('Cold Steel', attack('range', 3, 2), frost(1))],
+    moves: [move('Rime Dart', attack('range', 3), frost(4)), move('Cold Steel', attack('range', 3, 2), frost(2))],
   }],
   snowRanger: ['Snow Ranger', 'archer', 'ranged', 'bow', 'human', {
-    moves: [move('Rime Volley', attack('range', 2, 3), frost(1)), move('Cold Shot', attack('range', 3, 2), frost(1))],
+    moves: [move('Rime Volley', attack('range', 2, 3), frost(2)), move('Cold Shot', attack('range', 3, 2), frost(2))],
   }],
   harpoonWhaler: ['Harpoon Whaler', 'archer', 'sniper', 'crossbow', 'human'],
   rimeWitch: ['Rime Witch', 'angelMage', 'mage', 'spell', 'human'],
@@ -128,7 +128,7 @@ export const REGIONAL_VARIANTS = {
   wingedLancer: ['Winged Lancer', 'stormLancer', 'fighter', 'sharp', 'angel'],
   heroOfTheNorth: ['Hero of the North', 'valen', 'tank', 'sharp', 'human', {
     tier: 'boss', row: 'front', moves: [
-      move('Saga Shield', guard(12), protect()), move('Frost Axe', attack('melee', 9, 2), frost(2)),
+      move('Saga Shield', guard(12), protect()), move('Frost Axe', attack('melee', 9, 2), frost(4)),
       move('Final Verdict', attack('melee', 25)),
     ],
   }],

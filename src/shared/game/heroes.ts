@@ -304,7 +304,7 @@ const BASE_HEROES = {
   // IVORY HOST (PRACTICE ROSTER; NOT PART OF THE RANKED ROUTE POOLS)
   /** An archer of the Angel Host (same order as the Angel Mage). */
   wingedArcher: hero('Angel Archer', 'grunt', 14, 290, 8, BACK, [
-    move('Piercing Light', shoot(5), { kind: 'frost', amount: 2 }),
+    move('Piercing Light', shoot(5), { kind: 'frost', amount: 4 }),
     move('Heaven\'s Tether', { kind: 'pullPlayer', lines: 1 }),
     move('Barbed Halo', shoot(4), bleed(2)),
   ]),
@@ -317,7 +317,7 @@ const BASE_HEROES = {
     hero('Horned Sentinel', 'elite', 44, 268, 3, WIDE_FRONT, [
       move('Plant the Hammer', guard(10)),
       move('Gate Slam', strike(11), knockBack(1)),
-      move('Groundbreaker', strike(8), { kind: 'frost', amount: 2 }),
+      move('Groundbreaker', strike(8), { kind: 'frost', amount: 4 }),
     ]),
     2
   ),
@@ -352,7 +352,7 @@ const BASE_HEROES = {
 
   angelMage: hero('Angel Mage', 'grunt', 22, 55, 6, WIDE_BACK, [
     move('Borrowed Time', protect(), guard(5, 'allies')),
-    { ...move('Stasis Pulse', spell(6), { kind: 'frost', amount: 3 }), element: 'ice' },
+    { ...move('Stasis Pulse', spell(6), { kind: 'frost', amount: 6 }), element: 'ice' },
     move('Reverse Time', heal(10, 'self'), cleanse('self')),
     move('Clockhand Barrage', spell(4, 3)),
   ]),

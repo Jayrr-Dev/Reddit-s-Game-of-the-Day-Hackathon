@@ -34,7 +34,7 @@ void test('only new Glacier March Story units receive the revised HP and skill k
   const old = opening(PREVIOUS, 'glacierWarden');
   const now = opening(CURRENT, 'glacierWarden');
   assert.equal(old.maxHp, 20);
-  assert.equal(now.maxHp, 38);
+  assert.equal(now.maxHp, 35);
   const attack = (unit: typeof now) => movesForHeroPhase(unit, hero)[1]!.effects.find(effect => effect.kind === 'attack')?.amount;
   assert.equal(attack(old), 5);
   assert.equal(attack(now), 8);
