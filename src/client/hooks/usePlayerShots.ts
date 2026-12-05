@@ -143,7 +143,7 @@ const curseShotPlanOf = (combat: CombatState, action: PlayCardAction, cardId: Ca
 
 /**
  * DOOM SWARM: Doom looses DOOM_SWARM_SIZE banshees from the card, a
- * quick stream of small and middling spirits ending in one huge one
+ * quick stream of spirits from tiny to large (most small) ending in one huge one
  * carrying all 33 Hex; the hit lands as the last arrives.
  */
 const DOOM_SWARM_SIZE = 20;
@@ -151,7 +151,7 @@ const DOOM_SWARM_SIZE = 20;
 const DOOM_SWARM_GAP_MS = 45;
 const doomSwarmPlan = (handIndex: number, targetUids: number[], hexStacks?: ReadonlyMap<number, number>): ShotPlan => {
   const curseAmounts = Array.from({ length: DOOM_SWARM_SIZE }, (_, i) =>
-    i === DOOM_SWARM_SIZE - 1 ? 33 : 2 + Math.round(seeded(i, 33) * 10));
+    i === DOOM_SWARM_SIZE - 1 ? 33 : 1 + Math.round(seeded(i, 33) ** 2 * 19));
   return {
     kind: 'hex', handIndex, targetUids, hits: DOOM_SWARM_SIZE, waveStaggerMs: DOOM_SWARM_GAP_MS,
     curses: curseAmounts.map(() => 'hex'), curseAmounts, hexStacks,

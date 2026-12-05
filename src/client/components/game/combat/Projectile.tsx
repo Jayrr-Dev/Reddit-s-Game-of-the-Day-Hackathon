@@ -14,9 +14,10 @@ import type { Point } from '../../../hooks/useCardDrag';
 import { CombatFx } from './CombatFx';
 import { FallingFireball } from './FireCrash';
 import { ReapLightning } from './ReapLightning';
+import { seeded } from '../../../lib/seeded';
 import { DEMON_ARROW_FALL_MS } from '../../../lib/waitMotion';
 import { FIREBALL_FALL_MS, HEX_SHOT_FLIGHT_MS, HEX_WAVE_FLIGHT_MS } from '../../../lib/combatFx';
-import { bansheeInkOf, bansheeScaleOf, bansheeTrailOf, type BansheeCurse } from '../../../lib/hexVolley';
+import { bansheeInkOf, bansheePathOf, bansheeScaleOf, bansheeTrailOf, type BansheeCurse } from '../../../lib/hexVolley';
 import './projectile.css';
 
 // --- TYPES ---
@@ -175,7 +176,7 @@ const BANSHEE_LOOKS: Record<BansheeCurse, { ink?: string; body: string; extra?: 
 };
 
 /** A curse's banshee: its own shape and colour, translucent, head leading. */
-const CurseBanshee = ({ curse, stacks, sent }: { curse: BansheeCurse; stacks: number; sent: number }) => {
+const CurseBanshee = ({ curse, stacks, sent, id }: { curse: BansheeCurse; stacks: number; sent: number; id: number }) => {
   // Per-banshee gradient ids: each one has its own colour.
   const fade = useId();
   const streak = useId();
@@ -183,13 +184,20 @@ const CurseBanshee = ({ curse, stacks, sent }: { curse: BansheeCurse; stacks: nu
   const ink = look.ink ?? bansheeInkOf(stacks);
   // SIZE AND TRAIL grow with how much curse it carries; the trail extends
   // the drawing to the left (behind the head), so the head stays the anchor.
-  const scale = bansheeScaleOf(sent);
+  // Each banshee also gets its own size nudge (0.7x to 1.3x), so a swarm never looks cloned.
+  const scale = bansheeScaleOf(sent) * (0.7 + seeded(id, 5) * 0.6);
+  const path = bansheePathOf(id);
   const trail = bansheeTrailOf(sent);
   const unitPx = 1.5 * scale;
   return (
+  // PATH: the wrapper turns along the flight, then swings sideways (a curve
+  // or a zigzag) while the outer layer carries it straight to the target.
+  <span className="banshee-path" data-banshee-path={path.style}
+    // Each banshee is its own depth of ghost: 45% to 100% opaque.
+    style={{ '--banshee-swing': `${path.swing}px`, animationDuration: HEX_SHOT_FLIGHT_MS + 'ms', opacity: 0.45 + seeded(id, 7) * 0.55 } as CSSProperties}>
   <svg viewBox={`${-trail} 0 ${60 + trail} 30`} aria-hidden="true" data-curse={curse}
     style={{ '--banshee-ink': ink, width: (60 + trail) * unitPx, height: 30 * unitPx } as CSSProperties}
-    className="hex-banshee-shot -translate-x-full -translate-y-1/2 [transform-origin:100%_50%] [rotate:var(--shot-angle)]">
+    className="hex-banshee-shot -translate-x-full -translate-y-1/2 [transform-origin:100%_50%]">
     <defs>
       <linearGradient id={fade} x1="0" x2="1">
         <stop offset="0" stopColor={ink} stopOpacity="0" />
@@ -216,6 +224,7 @@ const CurseBanshee = ({ curse, stacks, sent }: { curse: BansheeCurse; stacks: nu
       <ellipse cx="52" cy="18.5" rx="1.8" ry="3" />
     </g>
   </svg>
+  </span>
   );
 };
 
@@ -262,6 +271,6 @@ export const Projectile = ({
   >
     {(flight.kind === 'arrow' || flight.kind === 'spear') && <CombatFx kind="projectile-speed" delayMs={flight.delayMs} />}
     {flight.kind === 'arrow' && <span aria-hidden="true" className="projectile-arrow-smear" />}
-    {flight.kind === 'hex' ? <CurseBanshee curse={flight.curse ?? 'hex'} stacks={flight.hexStacks ?? 0} sent={flight.curseSent ?? 2} /> : flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
+    {flight.kind === 'hex' ? <CurseBanshee id={flight.id} curse={flight.curse ?? 'hex'} stacks={flight.hexStacks ?? 0} sent={flight.curseSent ?? 2} /> : flight.kind === 'hexWave' ? <HexWave /> : flight.kind === 'arrow' || flight.kind === 'demonArrow' ? <Arrow demon={flight.kind === 'demonArrow'} /> : flight.kind === 'lightning' ? <Lightning /> : flight.kind === 'spear' ? <Spear /> : flight.kind === 'cannonball' || flight.kind === 'grapeshot' ? <CannonShot pellet={flight.kind === 'grapeshot'} /> : flight.kind === 'quarrel' || flight.kind === 'musket' || flight.kind === 'throw' ? <RegionalMissile kind={flight.kind} /> : <Bolt element={flight.element} />}
   </div>
 );

@@ -60,6 +60,28 @@
 /* HEX BANSHEE: a Hex card's spirit leaves the card large, a translucent
    dark purple wail, and shrinks as it nears its target, where the Hex
    flash takes over. Scales from its head (the 100% end, see Projectile). */
+/* BANSHEE PATHS: the outer flight runs straight; this wrapper turns
+   along the path, then strays sideways and back (a bow or a zigzag), so
+   a swarm weaves instead of flying in lines. */
+.banshee-path {
+  position: absolute;
+  rotate: var(--shot-angle);
+  animation-delay: inherit;
+  animation-fill-mode: both;
+}
+.banshee-path[data-banshee-path='curve'] { animation-name: banshee-curve; animation-timing-function: ease-in-out; }
+.banshee-path[data-banshee-path='zigzag'] { animation-name: banshee-zigzag; animation-timing-function: linear; }
+
+@keyframes banshee-curve {
+  from, to { translate: 0 0; }
+  50% { translate: 0 var(--banshee-swing); }
+}
+@keyframes banshee-zigzag {
+  from, to { translate: 0 0; }
+  20%, 60% { translate: 0 var(--banshee-swing); }
+  40%, 80% { translate: 0 calc(var(--banshee-swing) * -1); }
+}
+
 .hex-banshee-trail { filter: blur(2px); }
 .hex-banshee-shot {
   filter: drop-shadow(0 0 4px var(--banshee-ink, #5b1a8f)) drop-shadow(0 0 10px var(--banshee-ink, #5b1a8f));
@@ -134,7 +156,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hex-wave-shot { animation: none; }
-  .hex-banshee-shot { animation: none; }
+  .hex-banshee-shot, .banshee-path { animation: none; }
   .projectile-arrow-smear { display: none; }
   [data-projectile-kind='arrow'] > svg { animation: none; }
   [data-front-on-release] .projectile-arrow-shaft { animation: none; }

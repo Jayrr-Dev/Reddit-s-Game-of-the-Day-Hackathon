@@ -7,6 +7,7 @@
 
 import { getCard, type CardId } from '../../shared/game/cards';
 import type { CombatState } from '../../shared/game/types';
+import { seeded } from './seeded';
 
 // --- HELPERS ---
 /** True for an effect kind that sends a banshee. */
@@ -85,3 +86,20 @@ export const bansheeScaleOf = (sent: number): number => 0.75 + 0.35 * Math.log2(
 
 /** How long its trail is, in banshee units (its body is 60 long): longer the stronger it is. */
 export const bansheeTrailOf = (sent: number): number => Math.round(20 + 25 * Math.log2(1 + Math.max(0, sent)));
+
+// --- BANSHEE PATHS ---
+/** How a banshee flies: straight, bowing to one side, or zigzagging. */
+export type BansheePath = { style: 'straight' | 'curve' | 'zigzag'; swing: number };
+
+/**
+ * A banshee's flight path, stable for its id: about 3 in 10 fly straight,
+ * 4 in 10 curve to one side or the other, 3 in 10 zigzag. `swing` is how
+ * far it strays sideways (px, signed).
+ */
+export const bansheePathOf = (id: number): BansheePath => {
+  const roll = seeded(id, 11);
+  const side = seeded(id, 12) < 0.5 ? -1 : 1;
+  const reach = 25 + seeded(id, 13) * 45;
+  if (roll < 0.3) return { style: 'straight', swing: 0 };
+  return { style: roll < 0.7 ? 'curve' : 'zigzag', swing: Math.round(side * (roll < 0.7 ? reach : reach * 0.45)) };
+};
