@@ -318,3 +318,19 @@ void test('Overwhelming Power adds 1% Channel growth per rank and Herald of the 
   assert.equal(channelPercentOf(overwhelming, base.turn + 2), 69);
   assert.equal(cast([herald]).resolvesOnTurn, base.turn + 3);
 });
+
+void test("a channelled spell whose target died lands on the enemy nearest to where it stood", () => {
+  const base = fight();
+  const unit = base.heroes[0]!;
+  const near = { ...unit, uid: unit.uid + 1, col: 3 };
+  const doomed = { ...unit, uid: unit.uid + 2, col: 2 };
+  const far = { ...unit, col: 0 };
+  const ready = { ...base, energy: 10, heroes: [far, near, doomed] };
+  const drawn = drawCards({ ...ready, drawPile: ['stormPiercer'] }, 1);
+  const cast = playCard(drawn, 0, doomed.uid);
+  // The aimed enemy falls before the spell lands.
+  const fallen = { ...cast, heroes: cast.heroes.filter(hero => hero.uid !== doomed.uid), fallen: [...cast.fallen, { ...doomed, hp: 0 }] };
+  const landed = nextTurn(fallen);
+  const hurt = landed.heroes.filter(hero => hero.hp < hero.maxHp).map(hero => hero.uid);
+  assert.deepEqual(hurt, [near.uid]);
+});

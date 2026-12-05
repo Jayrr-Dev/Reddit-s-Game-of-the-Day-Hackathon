@@ -2114,10 +2114,16 @@ const aimCard = (
   // Mid-card (between picks) a felled hero still stands at 0 HP.
   const legal = targetsInPosition(state, cardId).filter((unit) => !isDefeated(unit));
   if (alliedTargetsInPosition(state, cardId).some(unit => unit.uid === targetUid)) return targetUid;
-  return legal.some((unit) => unit.uid === targetUid)
-    ? targetUid
-    : (legal[0]?.uid ?? -1);
+  if (legal.some((unit) => unit.uid === targetUid)) return targetUid;
+  // RETARGET (Sam, 2026-12-05): a felled aim moves to the legal enemy nearest where it stood.
+  const lost = state.heroes.find(unit => unit.uid === targetUid) ?? state.fallen?.find(unit => unit.uid === targetUid);
+  const nearest = lost && [...legal].sort((a, b) => fieldDistance(a, lost) - fieldDistance(b, lost))[0];
+  return (nearest ?? legal[0])?.uid ?? -1;
 };
+
+/** Steps across the field between two units: rows of depth plus columns apart. */
+const fieldDistance = (a: HeroUnit, b: HeroUnit): number =>
+  Math.abs(rowDepth(a.row) - rowDepth(b.row)) + Math.abs(a.col - b.col);
 
 /** A Melee card uses up Momentum once it has resolved (all its hits). */
 const spendMomentum = (state: CombatState, cardDef: CardDef): CombatState =>
