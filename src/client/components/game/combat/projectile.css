@@ -72,9 +72,23 @@
   to { opacity: .7; scale: .45; }
 }
 
-/* REAP LIGHTNING: the purple bolt from Reap's art, with a dark purple glow. */
+/* REAP LIGHTNING: the purple bolt from Reap's art. It is large and slow,
+   and its glow surges and flickers as it gathers, so it reads as power. */
 .hex-lightning-shot {
-  filter: drop-shadow(0 0 3px #5b1a8f) drop-shadow(0 0 9px #7b2fc0);
+  filter: drop-shadow(0 0 4px #5b1a8f) drop-shadow(0 0 14px #7b2fc0) drop-shadow(0 0 28px #5b1a8f);
+  animation: hex-lightning-surge 560ms ease-in both;
+  animation-delay: inherit;
+}
+
+@keyframes hex-lightning-surge {
+  from { opacity: 0; scale: .6; }
+  12% { opacity: 1; scale: 1; }
+  25% { opacity: .55; }
+  35% { opacity: 1; scale: 1.1; }
+  55% { opacity: .7; }
+  65% { opacity: 1; scale: 1.2; }
+  85% { opacity: .8; }
+  to { opacity: 1; scale: 1.35; }
 }
 
 /* HEX PRESSURE WAVE: purple arcs that swell and thin as they roll into
@@ -93,7 +107,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hex-wave-shot { animation: none; }
-  .hex-banshee-shot { animation: none; }
+  .hex-banshee-shot, .hex-lightning-shot { animation: none; }
   .projectile-arrow-smear { display: none; }
   [data-projectile-kind='arrow'] > svg { animation: none; }
   [data-front-on-release] .projectile-arrow-shaft { animation: none; }
