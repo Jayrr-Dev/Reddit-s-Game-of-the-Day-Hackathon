@@ -12,7 +12,7 @@ void test('Draw has a canonical glossary entry and keeps its printed numbers', (
 });
 
 void test('Draw tooltips use the card amount and match singular and plural', () => {
-  for (const [id, expected] of [['whisperblade', 'Draw 1 card.'], ['steadyHand', 'Draw 3 cards.']] as const) {
+  for (const [id, expected] of [['whisperblade', 'Add 1 card to your hand'], ['steadyHand', 'Add 3 cards to your hand']] as const) {
     assert.equal(describeCard(id).map(describeDrawRule).find(Boolean)?.description, expected);
   }
   assert.equal(describeDrawRule('Draw order'), undefined);

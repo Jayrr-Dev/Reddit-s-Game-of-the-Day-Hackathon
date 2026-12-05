@@ -248,7 +248,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   fracture: { label: 'Fracture', description: 'Curse. Reduces hits for one turn. An attack keeps at least one hit.' },
   guard: {
     label: 'Guard',
-    description: 'Blocks damage, including status and elemental damage, until your next turn.',
+    description: 'Block damage until the next turn.',
   },
   hex: {
     label: 'Hex',
@@ -417,7 +417,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   rush: {
     label: 'Rush',
     description:
-      'Sets **Movement** cards to 0 per stack.',
+      '**Movement** cards cost 0 per stack.',
   },
 };
 
@@ -1035,7 +1035,14 @@ export const DRAW_INFO: StatusInfo = { label: 'Draw', description: 'Draw cards.'
 export function describeDrawRule(line: string): StatusInfo | undefined {
   const count = /\bDraw (\d+)\b/.exec(line)?.[1];
   if (count === undefined) return;
-  return { ...DRAW_INFO, description: 'Draw ' + count + (count === '1' ? ' card.' : ' cards.') };
+  return { ...DRAW_INFO, description: 'Add ' + count + (count === '1' ? ' card' : ' cards') + ' to your hand' };
+}
+
+/** Use the Guard amount printed on the card ("Guard 5") in its tooltip. */
+export function describeGuardRule(line: string): StatusInfo | undefined {
+  const amount = /\bGuard (\d+)\b/.exec(line)?.[1];
+  if (amount === undefined) return;
+  return { label: 'Guard', description: 'Block **' + amount + '** damage until the next turn' };
 }
 
 const CARD_USE_INFO = KEYWORD_INFO.exhaust;
