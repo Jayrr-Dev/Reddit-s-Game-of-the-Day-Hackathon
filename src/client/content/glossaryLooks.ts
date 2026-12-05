@@ -90,6 +90,7 @@ const GLOSSARY_LOOK: ReadonlyMap<string, Look> = new Map([
   ['Return', { glyph: 'cardReturn', toneClass: 'text-hex' }],
   ['Repeat', { glyph: 'cardReturn', toneClass: 'text-hex' }],
   ['Reload', { glyph: 'quiver', toneClass: 'text-range' }],
+  ['Consume', { glyph: 'heartbeat', toneClass: 'text-hex' }],
   ['Repeat Cost', { glyph: 'cardReturn', toneClass: 'text-hex' }],
   ['Accuracy', { glyph: 'buffUp', toneClass: 'text-heal' }],
   ['Melee', INTENT_LOOK.attack],

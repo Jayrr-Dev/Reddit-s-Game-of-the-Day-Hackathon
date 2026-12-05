@@ -3182,7 +3182,8 @@ void test('Consume Curses removes all Hex on the target and heals the villain fo
   const seeded = { ...first, statuses: { ...first.statuses, hex: 7 } };
   const wounded = { ...state.player, hp: state.player.maxHp - 20 };
   const battle = { ...state, player: wounded, heroes: [seeded, ...state.heroes.slice(1)] };
-  assert.deepEqual(describeCard('consumeCurses'), ['Consume Hex, Heal per stack']);
+  assert.deepEqual(describeCard('consumeCurses'), ['Consume: Hex', '↳ Heal per stack']);
+  assert.equal(targetRuleOf('consumeCurses'), 'any', 'aimed at one enemy like other curses');
   const result = playCard(battle, 0, seeded.uid);
   assert.equal(result.heroes.find(unit => unit.uid === seeded.uid)?.statuses.hex, 0);
   assert.equal(result.player.hp, wounded.hp + 7);

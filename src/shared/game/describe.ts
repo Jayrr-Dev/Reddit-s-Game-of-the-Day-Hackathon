@@ -608,7 +608,7 @@ export const describeCardEffect = (
     case 'weaken':
       return describeStatusLine(effect, attacker, target);
     case 'consumeHex':
-      return target ? 'Consume Hex, Heal ' + target.statuses.hex : 'Consume Hex, Heal per stack';
+      return 'Consume: Hex';
     case 'turnAccuracy':
       return 'Accuracy +' + effect.amount + '% this turn';
     case 'removePoison':
@@ -1042,6 +1042,13 @@ export function describeReloadRule(line: string): StatusInfo | undefined {
   return { ...RELOAD_INFO, description: reloadDescription(amount) };
 }
 
+// --- CONSUME ---
+/** Consume Hex / Bleed / Burn: the stacks are spent to power the card. */
+export const CONSUME_INFO: StatusInfo = {
+  label: 'Consume',
+  description: 'Removes **all** of that status from the target and uses it up to power the card',
+};
+
 export const CLEANSE_INFO: StatusInfo = {
   label: 'Cleanse',
   description: 'Removes **1** random affliction from you',
@@ -1237,6 +1244,7 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         REPEAT_COST_INFO,
         REPEAT_INFO,
         RELOAD_INFO,
+        CONSUME_INFO,
         INTERCEPT_INFO,
         CLEANSE_INFO,
         DISPEL_INFO,
@@ -1545,6 +1553,7 @@ export const describeCardRules = (
       return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Hex`];
     if (effect.kind === 'reap' && effect.consumeBleed && cardId === 'crimsonSever')
       return [previewTarget ? line : 'Damage X', `& ${effect.multiplier}x Bleed`, 'Consume Bleed'];
+    if (effect.kind === 'consumeHex') return [line, '↳ Heal per stack'];
     if (effect.kind === 'reap' && !target) return [line, effect.consumeBleed ? effect.multiplier + ' damage per stack' : reapHintLine(effect.multiplier)];
     return [line];
   });
