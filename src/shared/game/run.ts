@@ -5,6 +5,7 @@ import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
 import { cardHasKeyword } from './imbue.ts';
 import { remapCurioDrawOrder } from './storyCurioDrawOrder.ts';
 import { canGrantCurioEquipmentSalvage, resolveCurioEquipmentSalvage, storyCurioEquipmentStakeChoices, fixedCurioEquipment, rollColossusAmulet, randomStoryCurioLegendaryEquipment, selectedCurioRareRing, selectedCurioPellaRing, storyCurioLegendaryEquipmentOffers, storyCurioPellaRingOffers, storyCurioRareRingOffers, type CurioEquipmentOfferIndex } from './storyCurioEquipment.ts';
+import { gluttonyFeastJewelry, greedBuyoutGold } from './storyCurioSinTrades.ts';
 import { curioRiskWeightTotal, hasValidCurioRiskWeights, pickCurioRiskOutcome } from './storyCurioRisk.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { resolveEnvyQuest, type EnvyQuestProgress } from './envyQuest.ts';
@@ -1975,6 +1976,8 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.effect.kind === 'randomLegendaryEquipment' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !randomStoryCurioLegendaryEquipment(state, state.phase.storyCurio.id))) return false;
   if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
+  // Gluttony's jewelry needs a free bag slot before he takes the card.
+  if (option.effect.kind === 'gluttonyFeast' && !curioBagCanFitNewStack(state)) return false;
   if (option.effect.kind === 'legendaryEquipmentOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       storyCurioLegendaryEquipmentOffers(state, state.phase.storyCurio.id).length !== 2)) return false;
   if (option.effect.kind === 'pellaRingOffer' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
@@ -2311,8 +2314,12 @@ export function resolveStoryCurio(
     : effect.kind === 'rareRingOffer' && curioEquipmentOfferIndex !== undefined
     ? selectedCurioRareRing(state, storyCurio.id, curioEquipmentOfferIndex)
     : effect.kind === 'fixedEquipment' ? fixedCurioEquipment(state, effect.id)
-    : effect.kind === 'randomLegendaryEquipment' ? randomStoryCurioLegendaryEquipment(state, storyCurio.id) : undefined);
-  if ((effect.kind === 'rareRingOffer' || effect.kind === 'pellaRingOffer' || effect.kind === 'fixedEquipment' || effect.kind === 'randomLegendaryEquipment') && !curioEquipment) return state;
+    : effect.kind === 'randomLegendaryEquipment' ? randomStoryCurioLegendaryEquipment(state, storyCurio.id)
+    // Gluttony pays by the rarity of the exact copy he ate (already validated by the deck destruction above).
+    : effect.kind === 'gluttonyFeast' && deckCopies?.length === 1 ? gluttonyFeastJewelry(state, storyCurio.id, deckCopies[0]!.card) : undefined);
+  if ((effect.kind === 'rareRingOffer' || effect.kind === 'pellaRingOffer' || effect.kind === 'fixedEquipment' || effect.kind === 'randomLegendaryEquipment' || effect.kind === 'gluttonyFeast') && !curioEquipment) return state;
+  const greedPayout = effect.kind === 'greedBuyout' && deckCopies?.length === 1 ? greedBuyoutGold(deckCopies[0]!.card) : 0;
+  if (effect.kind === 'greedBuyout' && !greedPayout) return state;
   if (effect.kind !== 'rareRingOffer' && effect.kind !== 'pellaRingOffer' && curioEquipmentOfferIndex !== undefined) return state;
   const worldItem = effect.kind === 'worldItem' ? { item: effect.item, quantity: effect.quantity } : undefined;
   const modified = effect.kind === 'timedModifier'
@@ -2386,7 +2393,7 @@ export function resolveStoryCurio(
       phase: { ...back, storyCurio: { ...storyCurio, holyRelicReveal: { choice, hp: hp - state.hp, curse } } } };
   }
   const rolledGold = rolled?.kind === 'gold' ? rolled.amount : 0;
-  const gold = effect.kind === 'gold' ? effect.amount : goldWager?.gross ?? rolledGold;
+  const gold = effect.kind === 'gold' ? effect.amount : effect.kind === 'greedBuyout' ? greedPayout : goldWager?.gross ?? rolledGold;
   const stake = goldWager ?? (risk && goldCost > 0 ? { stake: goldCost, gross: rolledGold } : undefined);
   // An artifact is only kept when its grant actually landed (a capped Scorn rank grants nothing).
   const artifact = option.effect.kind === 'curioArtifact' && (timedModifier || maxHpGrowth || scornRanks > 0) ? option.effect.artifact : undefined;
