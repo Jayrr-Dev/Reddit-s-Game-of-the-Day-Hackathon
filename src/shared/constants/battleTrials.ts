@@ -9,6 +9,11 @@
 // --- VERSION ---
 /** Runs issued at this Conquest version or later can meet trials on area-map lanes. */
 export const BATTLE_TRIALS_CONQUEST_VERSION = 87;
+/**
+ * Sam (2026-12-06): a Siege's last wave has two leaders, every Officer and Elite
+ * in Story fights carries a random name, and siege engines (Dwarf Cannon) can lead.
+ */
+export const SIEGE_COMMAND_CONQUEST_VERSION = 93;
 
 // --- KINDS ---
 export const BATTLE_TRIALS = ['challenge', 'gauntlet', 'siege'] as const;
@@ -39,6 +44,8 @@ export const BATTLE_TRIAL_FIRST_STOP = 2;
 export const BATTLE_TRIAL_WAVES: Readonly<Record<BattleTrial, number>> = { challenge: 1, gauntlet: 5, siege: 10 };
 /** 1-based wave of a Siege that brings the Elite commander. */
 export const SIEGE_ELITE_WAVE = 5;
+/** Percent chance that a Siege's second leader is another Officer (otherwise an Elite) where the region has both. */
+export const SIEGE_SECOND_OFFICER_PERCENT = 35;
 /** Supporting grunts beside a Gauntlet or Siege commander. */
 export const TRIAL_COMMANDER_SUPPORT = 2;
 /** Percent weights for 0, 1 or 2 grunts beside a Challenge Officer (an Elite always brings 2). */

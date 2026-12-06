@@ -1,5 +1,5 @@
 import { getCard } from './cards.ts';
-import { getHero } from './heroes.ts';
+import { unitDisplayName } from './unitNicknames.ts';
 import type { CombatHistoryRecord, CombatState, Combatant, StatusId } from './types.ts';
 
 /** How many plays (cards, movements, enemy attacks) the history column keeps. */
@@ -84,10 +84,10 @@ export function recordEffects(before: CombatState, after: CombatState): CombatSt
     }
   };
   compare('Villain', before.player, after.player);
-  for (const unit of before.heroes) compare(getHero(unit.heroId).name, unit,
+  for (const unit of before.heroes) compare(unitDisplayName(unit), unit,
     after.heroes.find(hero => hero.uid === unit.uid) ?? after.fallen.find(hero => hero.uid === unit.uid));
   for (const unit of after.heroes) if (!before.heroes.some(hero => hero.uid === unit.uid))
-    entries.push({ event: 'arrival', turn: before.turn, subject: getHero(unit.heroId).name, detail: 'Joined the battle' });
+    entries.push({ event: 'arrival', turn: before.turn, subject: unitDisplayName(unit), detail: 'Joined the battle' });
   return entries.length ? { ...after, playHistory: appendCombatHistory(after.playHistory, ...entries) } : after;
 }
 

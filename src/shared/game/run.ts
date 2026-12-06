@@ -107,6 +107,7 @@ import { deckWithout, runUsesSpent } from './uses.ts';
 import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, REST_ITEM_FIND_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
 import type { BattleTrial } from '../constants/battleTrials.ts';
+import { withUnitNicknames } from './unitNicknames.ts';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
 import type { StoryCurioArtifactId } from './storyCurioArtifacts.ts';
 import { resolveStoryCurioEffect, storyCurioEffectStat, type ResolvedTimedModifier } from './storyCurioEffects.ts';
@@ -665,9 +666,10 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(state.albumUtilitySlots && { albumUtilitySlots: state.albumUtilitySlots }),
   });
   const secretTrial = area.site.kind === 'secret' && area.battle === 0 && !area.restAmbush;
+  const named = withUnitNicknames(combat.heroes, state.conquestVersion ?? 0, regionIndexOf(state.stop), nicknameKey(state, area));
   const heroes = area.curioAmbush?.duel === 'kemor'
-    ? combat.heroes.map(unit => unit.heroId === 'kemor' ? { ...unit, hp: unit.hp * KEMOR_QUEST_MIGHT, maxHp: unit.maxHp * KEMOR_QUEST_MIGHT, might: KEMOR_QUEST_MIGHT } : unit)
-    : area.site.kind === 'secret' && !area.restAmbush ? combat.heroes.map(markSecretRetreat) : combat.heroes;
+    ? named.map(unit => unit.heroId === 'kemor' ? { ...unit, hp: unit.hp * KEMOR_QUEST_MIGHT, maxHp: unit.maxHp * KEMOR_QUEST_MIGHT, might: KEMOR_QUEST_MIGHT } : unit)
+    : area.site.kind === 'secret' && !area.restAmbush ? named.map(markSecretRetreat) : named;
   const sunTrial = secretTrial && area.site.secretBoss === 'holyDragon';
   const unblessed = secretTrial && area.site.secretBoss === 'sloth' ? shrineFrost(combat.player) : combat.player;
   const openingGuard = area.wave === 0 ? storyCurioOpeningGuardAmount(combat.player.storyCurioFight) : 0;
@@ -1130,6 +1132,10 @@ function acceptNextWave(state: RunState): RunState {
  * acts right after it. A wave cleared mid-turn closes that turn first,
  * so the clock (and every Channel count) moves on as if it were the next turn.
  */
+/** The seed of one wave's unit names: run, stop, area fight and wave. */
+const nicknameKey = (state: RunState, area: Pick<AreaProgress, 'battle' | 'wave'>) =>
+  state.dailyKey + ':' + state.attempt + ':' + state.stop + ':' + area.battle + ':' + area.wave;
+
 function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>, index: number): RunState {
   const battle = area.battles[area.battle];
   const wave = battle?.waves[index];
@@ -1137,11 +1143,12 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
   const combat = phase.combat;
   const might = storyWaveMight(battle, index, state.stop, state.conquestVersion);
   const regionMoves = campaignMoveRegion(state, battle);
-  const heroes = formUp(wave.heroIds.map((id, index) =>
+  const spawned = formUp(wave.heroIds.map((id, index) =>
     assignRangedHome({ ...(combat.player.legacyFrostPenalty && { legacyFrostPenalty: true as const }), ...createHeroUnit(id, combat.nextUid + index, id === 'ballista' ? 1 : might,
     false, (state.conquestVersion ?? 0) < INQUISITOR_KIT_CONQUEST_VERSION,
     (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
     (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION, regionMoves.tunedRegion), ...regionMoves }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
+  const heroes = withUnitNicknames(spawned, state.conquestVersion ?? 0, regionIndexOf(state.stop), nicknameKey(state, { ...area, wave: index }));
   const { waveRefillPending, ...progress } = area;
   const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;
   const freshTurn = freshWaveTurns(state);

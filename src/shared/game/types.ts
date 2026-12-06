@@ -786,6 +786,8 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** A seeded random name shown instead of the unit type (v93+ Story Officers and Elites). */
+  nickname?: string;
   ruthlessSun?: import('./kemor.ts').RuthlessSunPhase;
   ruthlessSunPower?: import('./kemor.ts').RuthlessSunPower;
   ruthlessSunTurns?: number;

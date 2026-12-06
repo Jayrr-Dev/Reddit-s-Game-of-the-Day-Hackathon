@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_ELITE_WAVE } from '../constants/battleTrials.ts';
+import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE } from '../constants/battleTrials.ts';
 import { buildTrialBattle, laneTrialOf } from './battleTrials.ts';
 import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, UNKNOWN_STOPS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { createHeroUnit } from './combat.ts';
@@ -124,4 +124,20 @@ void test('seeded fork fights roll their type too, from v87 only', () => {
   const fresh = trialsAt(BATTLE_TRIALS_CONQUEST_VERSION);
   assert.ok(fresh.length > 0 && fresh.some(branch => branch.skirmish?.trial));
   assert.ok(trialsAt(UNKNOWN_STOPS_CONQUEST_VERSION).every(branch => !branch.skirmish?.trial));
+});
+
+// --- v93 SIEGE COMMAND ---
+void test('from v93 a Siege closes with two leaders plus support', () => {
+  for (const region of REGIONS) for (let seed = 0; seed < 5; seed++) {
+    const last = buildTrialBattle('siege', region * STOPS_PER_REGION + 3, seed * 6151, SIEGE_COMMAND_CONQUEST_VERSION).waves[9]!.heroIds;
+    assert.ok(hasOfficer(last) ? commanders(last) >= 2 : commanders(last) >= 3, 'region ' + region + ': ' + last.join('+'));
+    assert.equal(last.length - commanders(last), 2, 'two supporting grunts');
+  }
+});
+
+void test('from v93 the Dwarf Cannon, a siege engine, can lead', () => {
+  const dominion = 4 * STOPS_PER_REGION + 3;
+  const leaders = (version: number) => Array.from({ length: 40 }, (_, seed) => buildTrialBattle('challenge', dominion, seed * 31, version).waves[0]!.heroIds[0]);
+  assert.ok(leaders(SIEGE_COMMAND_CONQUEST_VERSION).includes('dwarfCannon'));
+  assert.ok(!leaders(BATTLE_TRIALS_CONQUEST_VERSION).includes('dwarfCannon'));
 });

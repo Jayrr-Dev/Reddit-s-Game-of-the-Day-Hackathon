@@ -197,7 +197,9 @@ export const HeroPlate = memo(function HeroPlate({ unit, field, fieldObjects, pl
                 data-hero-tier={tier}
                 className={`hero-plate-name font-display font-bold text-[11px] uppercase leading-tight tracking-wider ${nameClass}`}
               >
-                {name}{unit.phase === 2 && <span className="ml-1 text-[#ebd2ff]">II</span>}
+                {unit.nickname ?? name}{unit.phase === 2 && <span className="ml-1 text-[#ebd2ff]">II</span>}
+                {/* A named Officer or Elite keeps its unit type on a small second line. */}
+                {unit.nickname && <span className="hero-plate-type">{name}</span>}
               </span>}
               <IntentChips unit={unit} field={field} fieldObjects={fieldObjects} player={player} debuffBonus={debuffPowerOf(player.skillPicks)} isArriving={isArriving} />
             </div>
