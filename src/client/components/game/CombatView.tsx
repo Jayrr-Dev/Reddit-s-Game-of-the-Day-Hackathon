@@ -1,4 +1,6 @@
 import { AtlasArtifacts } from './AtlasArtifacts';
+import { PlayerIceCrack } from './combat/PlayerIceCrack';
+import { playerKnockbackCue, showPlayerIceCrack } from '../../lib/knockbackCue';
 // ===================================================================
 // COMBAT VIEW
 // One fight, laid out like a mobile card battler and sized to the
@@ -554,6 +556,7 @@ export const CombatView = ({
   const burstSoundSeen = useRef({ player: -1, heroes: -1 });
   const incomingAttackTimers = useRef(new Set<number>());
   const knockbackLens = useRef<HTMLDivElement>(null);
+  const iceCrack = useRef<SVGSVGElement>(null);
   const blockSound = useRef({ index: 0, nextAt: 0, lastHitAt: -Infinity });
   const impactCard = useRef<CardId | undefined>(undefined);
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
@@ -672,22 +675,22 @@ export const CombatView = ({
         trailDust(displaced.map(unit => unit.uid));
       }
     }
-    const pushedPlayer = combat.forcedMovement;
-    const playerKnockedBack = pushedPlayer?.move === 'backStep' && pushedPlayer.distance > 0 &&
-      pushedPlayer.count > (before.forcedMovement?.count ?? 0);
+    const recoil = playerKnockbackCue(before, combat, heroTurn.knockbackElement);
     const push = card?.effects.find(effect => effect.kind === 'push');
     const targetPushed = !heroTurn.isPlaying && push &&
       combat.heroes.some(unit => before.heroes.some(old =>
         old.uid === unit.uid && (rowDepth(unit.row) > rowDepth(old.row) || unit.col !== old.col)));
-    if (playerKnockedBack) {
+    if (recoil) {
       const cue = () => {
-        playSound('playerKnockbackSwoosh', 1, .85);
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        playSound(recoil.ice ? 'playerIceKnockback' : 'playerKnockbackSwoosh', 1, .85);
+        if (recoil.ice && iceCrack.current) showPlayerIceCrack(iceCrack.current, recoil.distance, reduced);
         const lens = knockbackLens.current;
-        if (!lens || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (!lens || reduced || recoil.distance <= 0) return;
         lens.getAnimations().forEach(animation => animation.cancel());
         lens.animate(
           [{ opacity: 0 }, { opacity: 1, offset: .23 }, { opacity: 0 }],
-          { duration: pushedPlayer.distance > 1 ? 310 : 235, easing: 'ease-out' },
+          { duration: recoil.distance > 1 ? 310 : 235, easing: 'ease-out' },
         );
       };
       if (incomingImpactDelay) after(incomingImpactDelay, cue);
@@ -731,7 +734,7 @@ export const CombatView = ({
     if (combat.heroes.some(unit => (!reinforcementWave || !arrivalDelays.has(unit.uid)) &&
       !before.heroes.some(old => old.uid === unit.uid))) playSound('move', .85, .65);
   }, [combat, reinforcementWave, arrivalDelays, cardHits.knockbackImpact, cardHits.knockbackImpactNext, heroTurn.attackType, heroTurn.arrowStep,
-    heroTurn.bladeStep, heroTurn.bossImpact, heroTurn.acting, heroTurn.isPlaying, heroTurn.isMikhaelDescent, incomingImpactDelay, trailDust]);
+    heroTurn.bladeStep, heroTurn.bossImpact, heroTurn.acting, heroTurn.isPlaying, heroTurn.isMikhaelDescent, heroTurn.knockbackElement, incomingImpactDelay, trailDust]);
   // A BOSS MOVE WITH A SOUND OF ITS OWN (content/bossMoveCues) SOUNDS AS ITS BEAT BEGINS
   useEffect(() => {
     if (viewRef.current?.closest('[inert]')) return;
@@ -1347,6 +1350,7 @@ export const CombatView = ({
       className="dueling-table relative flex h-full w-full flex-col overflow-hidden"
       data-kemor-battle={combat.heroes.some(unit => unit.heroId === 'kemor' && unit.hp > 0) || undefined}
     >
+      <PlayerIceCrack layer={iceCrack} />
       {heroTurn.slothInertiaImpact && (
         <div key={heroTurn.slothInertiaImpact} className="sloth-inertia-impact" aria-hidden="true">
           <span className="sloth-inertia-blast-streaks" />

@@ -4138,3 +4138,16 @@ textarea,
 @media (prefers-reduced-motion: reduce) {
   .player-knockback-lens { display: none; }
 }
+
+/* An ice hit fractures the screen, not the terrain or the controls. */
+.player-ice-crack {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.player-ice-crack__shards polygon { opacity: 0; }
