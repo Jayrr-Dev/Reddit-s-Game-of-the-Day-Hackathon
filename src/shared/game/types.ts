@@ -721,6 +721,7 @@ export type HeroMove = {
   /** A dive cannot be selected when the unit has been grounded. */
   requiresAloft?: true;
   signatureCombo?: 'setup' | 'payoff';
+  yulaelBank?: import('./angelknightYulael.ts').YulaelSide;
   bowlingCombo?: 'setup' | 'followUp';
   colossusCombo?: 'setup' | 'followUp';
   element?: MagicElement;
@@ -802,6 +803,8 @@ export type HeroDef = {
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
   yulaelCombo?: import('./angelknightYulael.ts').YulaelComboState;
+  yulaelFlank?: import('./angelknightYulael.ts').YulaelSide;
+  yulaelBackstepSide?: import('./angelknightYulael.ts').YulaelSide | undefined;
   yulaelScrambledMove?: true | undefined;
   /** Fixed Stars remembers the villain's Line at Align the Stars; Heat Haze rolls once per turn. */
   rosterMarkedLine?: number | undefined;

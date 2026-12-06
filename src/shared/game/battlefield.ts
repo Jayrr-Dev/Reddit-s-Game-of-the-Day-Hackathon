@@ -113,10 +113,10 @@ export const sizeOf = (unit: Pick<HeroUnit, 'heroId'>): HeroSize =>
  * are drawn at their actual column, even after a neighbor leaves.
  */
 export const drawColumnOf = (
-  unit: Pick<HeroUnit, 'uid' | 'row' | 'col' | 'heroId' | 'taxiarch' | 'taxiarchStar'>,
+  unit: Pick<HeroUnit, 'uid' | 'row' | 'col' | 'heroId' | 'taxiarch' | 'taxiarchStar' | 'yulaelFlank'>,
   field: readonly Pick<HeroUnit, 'uid' | 'row'>[]
 ): number => {
-  if (isAnchored(unit) || unit.taxiarch || unit.taxiarchStar) return unit.col;
+  if (isAnchored(unit) || unit.taxiarch || unit.taxiarchStar || (unit.heroId === 'angelknightYulael' && unit.yulaelFlank)) return unit.col;
   const hasCompany = field.some((other) => other.uid !== unit.uid && other.row === unit.row);
   return hasCompany ? unit.col : (BATTLEFIELD_COLUMNS - sizeOf(unit)) / 2;
 };

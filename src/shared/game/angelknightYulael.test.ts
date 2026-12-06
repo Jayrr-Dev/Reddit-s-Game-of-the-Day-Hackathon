@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, buildAreaBattles, conquestStops } from './conquestAreas.ts';
 import { actionsOf, passivesOf, scrambleHero, plannedHeroMove, plannedHeroMoves, startCombat, endTurnSteps } from './combat.ts';
-import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_CONQUEST_VERSION, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_CONQUEST_VERSION, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { describeHeroIntent } from './describe.ts';
 import { trainingUnitRegion } from './trainingUnitCatalog.ts';
+import { drawColumnOf } from './battlefield.ts';
 import type { CombatState } from './types.ts';
 import { STOPS_PER_REGION } from './rules.ts';
 import { unitTypeOf } from './heroes.ts';
@@ -46,9 +47,18 @@ void test('Yulael alternates two grounded pairings and preserves his telegraphed
   assert.ok(preview.intents.some(chip => chip.text === '5×2' && chip.label === 'Sharp Damage 5×2'));
   assert.ok(preview.intents.some(chip => chip.label === 'Bleed 1 on every hit'));
   const injured = { ...initial, heroes: [{ ...unit, hp: unit.maxHp - 90 }] };
-  const steel = execute(injured, [YULAEL_CUT, YULAEL_FORM]);
+  const steel = execute(injured, [YULAEL_CUT, YULAEL_BACKSTEP]);
   assert.equal(steel.steps.find(step => step.move?.name === YULAEL_CUT)!.state.player.statuses.bleed, 2);
-  const wardState = inLane(steel.next, 'front');
+  assert.equal(steel.next.heroes[0]!.row, 'back');
+  assert.equal(steel.next.heroes[0]!.yulaelBackstepSide, 'right');
+  assert.ok(steel.next.heroes[0]!.col > unit.col);
+  assert.ok(drawColumnOf(steel.next.heroes[0]!, steel.next.heroes) > drawColumnOf(unit, initial.heroes), 'solo visual does not recenter the right bank');
+  const stepPreview = describeHeroIntent(injured.heroes[0]!, injured.heroes);
+  assert.ok(stepPreview.intents.some(chip => chip.label.includes('Backsteps right') && chip.label.includes(YULAEL_SWEEP)));
+  const charged = execute(steel.next, [YULAEL_CHARGE, YULAEL_SWEEP]);
+  assert.equal(charged.next.heroes[0]!.row, 'front');
+  assert.equal(charged.next.heroes[0]!.yulaelBackstepSide, undefined);
+  const wardState = inLane(charged.next, 'front');
   const wardIntent = describeHeroIntent(wardState.heroes[0]!, wardState.heroes);
   assert.ok(wardIntent.intents.some(chip => chip.label.includes('Starfall Verdict is next turn')));
   const oath = execute(wardState, [YULAEL_WARD, YULAEL_FEINT]);
@@ -59,26 +69,31 @@ void test('Yulael alternates two grounded pairings and preserves his telegraphed
   assert.equal(far.steps.find(step => step.move?.name === YULAEL_VERDICT)!.state.player.hp, oath.next.player.hp);
   assert.ok(plannedHeroMove(far.next.heroes[0]!, far.next.heroes)?.move.name !== YULAEL_VERDICT);
   assert.equal(near.next.heroes[0]!.hp, injured.heroes[0]!.hp, 'no boss healing');
-  execute(inLane(near.next, 'front'), [YULAEL_CUT, YULAEL_FORM]);
+  const left = execute(inLane(near.next, 'front'), [YULAEL_CUT, YULAEL_BACKSTEP]);
+  assert.equal(left.next.heroes[0]!.yulaelBackstepSide, 'left');
+  assert.ok(left.next.heroes[0]!.col < near.next.heroes[0]!.col);
+  execute(left.next, [YULAEL_CHARGE, YULAEL_FEINT]);
 });
 
 void test('Yulael responds to distance and Aloft, with a ranged turn between consecutive pursuits', () => {
   const ascent = execute(inLane(fresh(), 'back'), [YULAEL_FORM, YULAEL_ASCENT]);
   assert.ok(ascent.next.heroes[0]!.statuses.aloft > 0);
+  assert.ok(ascent.next.heroes[0]!.col > fresh().heroes[0]!.col, 'takeoff banks right if left is blocked by the field edge');
   const distant = execute(inLane(ascent.next, 'back'), [YULAEL_DIVE, YULAEL_RAY]);
   assert.equal(distant.next.heroes[0]!.statuses.aloft, 0);
+  assert.ok(distant.next.heroes[0]!.col < ascent.next.heroes[0]!.col, 'landing banks to the other free column');
   assert.ok(distant.steps.find(step => step.move?.name === YULAEL_RAY)!.state.player.hp < ascent.next.player.hp);
   const close = execute(inLane(ascent.next, 'front'), [YULAEL_DIVE, YULAEL_SWEEP]);
   assert.equal(close.next.heroes[0]!.statuses.aloft, 0);
-  const cooldown = execute(inLane(distant.next, 'back'), [YULAEL_RAY, YULAEL_FORM]);
-  execute(inLane(cooldown.next, 'back'), [YULAEL_FORM, YULAEL_ASCENT]);
+  const pursuit = execute(inLane(distant.next, 'back'), [YULAEL_CHARGE, YULAEL_FEINT]);
+  assert.equal(pursuit.next.heroes[0]!.row, 'front');
 
   const ground = inLane(ascent.next, 'back');
   const boss = ground.heroes[0]!;
   execute({ ...ground, heroes: [{ ...boss, statuses: { ...boss.statuses, aloft: 0, pin: 1 } }] }, [YULAEL_RAY, YULAEL_FORM]);
   const initial = inLane(fresh(), 'front');
   const protectedPlayer = { ...initial.player, statuses: { ...initial.player.statuses, invincible: 2 } };
-  const blocked = execute({ ...initial, player: protectedPlayer }, [YULAEL_CUT, YULAEL_FORM]);
+  const blocked = execute({ ...initial, player: protectedPlayer }, [YULAEL_CUT, YULAEL_BACKSTEP]);
   assert.equal(blocked.steps.find(step => step.move?.name === YULAEL_CUT)!.state.player.statuses.bleed, 0);
 });
 
@@ -92,4 +107,23 @@ void test('explicit Scramble can disrupt the fixed opener without randomizing no
   assert.notEqual(names[0], YULAEL_CUT);
   const result = execute(scrambled, names);
   assert.equal(result.next.heroes[0]!.yulaelScrambledMove, undefined);
+});
+
+void test('Pinned and occupied landing tiles do not prepare a nonexistent flank', () => {
+  const state = inLane(fresh(), 'front');
+  const unit = state.heroes[0]!;
+  const pinned = { ...unit, statuses: { ...unit.statuses, pin: 2 } };
+  const held = execute({ ...state, heroes: [pinned] }, [YULAEL_CUT, YULAEL_BACKSTEP]);
+  assert.equal(held.next.heroes[0]!.row, 'front');
+  assert.equal(held.next.heroes[0]!.yulaelBackstepSide, undefined);
+
+  const other = startCombat({ deck: ['retreat'], heroIds: ['squire'], hp: 30, maxHp: 30, might: 1, seed: 3 }).heroes[0]!;
+  const blocker = { ...other, uid: 9, row: 'back' as const, col: 2 };
+  const occupied = { ...state, heroes: [unit, blocker] };
+  const step = plannedHeroMoves(unit, occupied.heroes)[1]!;
+  assert.equal(step.move.name, YULAEL_BACKSTEP);
+  assert.equal(step.move.yulaelBank, undefined, 'if the diagonal seat is already occupied, backstep straight');
+  const recovered = execute(occupied, [YULAEL_CUT, YULAEL_BACKSTEP]).next.heroes.find(foe => foe.uid === unit.uid)!;
+  assert.equal(recovered.col, unit.col);
+  assert.equal(recovered.yulaelBackstepSide, undefined);
 });

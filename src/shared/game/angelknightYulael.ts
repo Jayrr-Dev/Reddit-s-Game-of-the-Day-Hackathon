@@ -14,17 +14,22 @@ export const YULAEL_ASCENT = 'Blessed Ascent';
 export const YULAEL_DIVE = 'Silver Needle';
 export const YULAEL_SWEEP = 'Wingfall Sweep';
 export const YULAEL_RAY = 'Starlight Ray';
+export const YULAEL_BACKSTEP = 'Starstep';
+export const YULAEL_CHARGE = 'Vault Charge';
+export type YulaelSide = 'left' | 'right';
 
-type Combo = 'starsteel' | 'oath' | 'sky' | 'range';
-type FollowUp = 'form' | 'feint' | 'verdict' | 'ascent' | 'sweep' | 'ray';
+type Combo = 'starsteel' | 'oath' | 'sky' | 'range' | 'charge';
+type FollowUp = 'form' | 'feint' | 'verdict' | 'ascent' | 'sweep' | 'ray' | 'backstep' | 'chargeStrike';
 export type YulaelComboState = { recent: Combo; followUp?: FollowUp };
 
 type PlannedBeat = { name: string; combo: YulaelComboState };
 
 /** Retain a telegraphed beat even if the player makes it miss. Choose only at combo boundaries. */
-export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boolean, flying: boolean, pinned: boolean): PlannedBeat => {
+export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boolean, flying: boolean, pinned: boolean, canCharge: boolean, flank?: YulaelSide): PlannedBeat => {
   const recent = prior?.recent;
   switch (prior?.followUp) {
+    case 'backstep': return { name: YULAEL_BACKSTEP, combo: { recent: prior.recent } };
+    case 'chargeStrike': return { name: !close ? YULAEL_RAY : flank === 'right' ? YULAEL_SWEEP : YULAEL_FEINT, combo: { recent: 'charge' } };
     case 'form': return { name: YULAEL_FORM, combo: { recent: prior.recent } };
     case 'feint': return { name: YULAEL_FEINT, combo: { recent: 'oath', followUp: 'verdict' } };
     case 'verdict': return { name: YULAEL_VERDICT, combo: { recent: 'oath', followUp: 'form' } };
@@ -34,17 +39,21 @@ export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boole
   }
   if (flying) return { name: YULAEL_DIVE, combo: { recent: 'sky', followUp: close ? 'sweep' : 'ray' } };
   if (!close) {
+    if (canCharge && (flank !== undefined || recent === 'sky'))
+      return { name: YULAEL_CHARGE, combo: { recent: 'charge', followUp: 'chargeStrike' } };
     if (recent !== 'sky' && !pinned) return { name: YULAEL_FORM, combo: { recent: 'sky', followUp: 'ascent' } };
     return { name: YULAEL_RAY, combo: { recent: 'range', followUp: 'form' } };
   }
-  return recent === 'starsteel'
+  return recent === 'starsteel' || recent === 'charge'
     ? { name: YULAEL_WARD, combo: { recent: 'oath', followUp: 'feint' } }
-    : { name: YULAEL_CUT, combo: { recent: 'starsteel', followUp: 'form' } };
+    : { name: YULAEL_CUT, combo: { recent: 'starsteel', followUp: 'backstep' } };
 };
 
 /** The catalog is shared by the unit sheet, combat selection, and intent tooltips. */
 export const YULAEL_MOVES = [
   { name: YULAEL_CUT, effects: [{ kind: 'attack', type: 'melee', amount: 5, hits: 2, perHit: [{ status: 'bleed', amount: 1, fixed: true }] }] },
+  { name: YULAEL_BACKSTEP, effects: [{ kind: 'retreatSelf', lines: 1 }] },
+  { name: YULAEL_CHARGE, effects: [{ kind: 'advanceSelf', lines: 2 }] },
   { name: YULAEL_FORM, effects: [{ kind: 'brace', amount: 1 }] },
   { name: YULAEL_WARD, isSignature: true, effects: [{ kind: 'guard', who: 'self', amount: 10 }, { kind: 'brace', amount: 1 }] },
   { name: YULAEL_FEINT, effects: [{ kind: 'attack', type: 'melee', amount: 4, hits: 1, perHit: [{ status: 'bleed', amount: 1, fixed: true }] }] },
