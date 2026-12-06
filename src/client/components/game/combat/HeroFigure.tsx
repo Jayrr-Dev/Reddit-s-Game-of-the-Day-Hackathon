@@ -57,6 +57,7 @@ import { RegionalAttack } from './RegionalAttack';
 import { SerisBattleFigure } from './SerisBattleFigure';
 import { HoltBattleFigure } from './HoltBattleFigure';
 import { KemorFigure } from './KemorFigure';
+import { WinterfallStagFigure } from './WinterfallStagFigure';
 import { BrannocBattleFigure } from './BrannocBattleFigure';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
 import { RegionalMouth } from './RegionalMouth';
@@ -1673,6 +1674,7 @@ export const HeroFigure = (props: HeroFigureProps) => {
   if (props.heroId === 'priest') return <div className="relative size-full"><PriestSprite action={props.action} /></div>;
   if (props.heroId === 'townCrossbowman') return <TownCrossbowmanSprite action={props.action} />;
   const src = regionalSpriteOf(props.heroId);
+  if (src && props.heroId === 'winterfallStag') return <WinterfallStagFigure src={src} action={props.action} />;
   return src
     ? <RegionalSprite key={src} src={src} props={props} />
     : <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;

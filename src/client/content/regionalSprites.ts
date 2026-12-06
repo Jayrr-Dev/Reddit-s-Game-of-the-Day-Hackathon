@@ -77,6 +77,7 @@ const ASPECT_BY_ART: Readonly<Record<string, number>> = {
   'town-crossbowman': 0.719,
   'tunnel-cutter': 0.782,
   'winged-lancer': 0.912,
+  'winterfall-stag': 1,
   'wyvern-rider': 0.873
 };
 
