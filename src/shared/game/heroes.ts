@@ -263,7 +263,7 @@ const BASE_HEROES = {
     [
       move('Heavy Bolt', shoot(9), knockBack(1)),
       move('Pinning Bolt', shoot(5), pin(2)),
-      { ...move('Fire Bolt', shoot(7), burn(4)), closeRangeKnockback: true },
+      move('Fire Bolt', shoot(7), burn(4)),
       move('Winch Back', guard(6), { kind: 'pullPlayer', lines: 1 }),
       move('Barbed Bolt', shoot(7), bleed(4)),
       signature(move('Siege Bolt', shoot(16), knockBack(2))),

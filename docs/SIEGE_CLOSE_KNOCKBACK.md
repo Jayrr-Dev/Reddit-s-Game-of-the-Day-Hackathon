@@ -1,19 +1,21 @@
-# Close-range siege attacks
+# Close-range siege moves
 
-A marked siege attack adds **Knockback 1** when it hits from Frontline (the engine is in the player's melee line). The intent shows this before the turn resolves. It adds no separate action, damage, or movement for the engine. Ordinary misses, Invincible, interception, and blocked movement retain their usual rules. Midline and Horizon use the normal attack. The marked attack is at most one slot in the rotation; reloads and support turns stay intact.
+**Repel** is a dedicated defensive move: Knockback 2, no damage. A siege engine with this option shows Repel in its intent when a player is at Frontline on the marked attack's turn. It is one enemy action, replacing the attack. It never fires as an interrupt or at Midline or Backline. Normal targeting, immobilization, and battlefield limits still apply.
 
-Current roster: Ballista (**Fire Bolt**) and Dwarf Cannon (**Grapeshot**). Existing knockback on their other attacks is unchanged. This is enabled in new Story runs and in Illusion Training; previously issued Story runs retain their combat rules.
+- **Dwarf Cannon:** Repel can replace Grapeshot. Its regular Cannon Fire still deals damage and Knockback 2; reload turns remain.
+- **Ballista:** No Repel. Siege Bolt already has Knockback 2, Heavy Bolt keeps Knockback 1, and Fire Bolt only burns.
+- Applies in Story v98 and later and in Illusion Training. Older Story versions retain their original moves.
 
-When the other siege units are implemented, use these future opt-ins; this does not add the units to the game:
+All seven proposed siege engines below should gain Repel once integrated. This change does not create the units or add them to encounters.
 
-| Engine | Attack | Close-range behavior |
-| --- | --- | --- |
-| Frost Trebuchet | Glacier Stone | Already proposed to push one line on impact. Retain authored knockback, do not stack another one. |
-| Thornpod Bombard | Thornpod Volley | Add one shove total if any hit lands, never one per hit. |
-| Starfall Lens | Starbeam | Add one shove on the attack; leave Focus unchanged. |
-| Sun Mirror | Solar Lance | Add one shove on the attack; leave Gather Light unchanged. |
-| Dragonfire Siphon | Dragonbreath | Add one shove if any hit lands; leave Stoke the Bellows unchanged. |
-| Hymn Engine | None | A ward/support specialist; retain Hymn Blast and Chorus Ward. |
-| Judgment Engine | None | Retain the long-range homing attack and separate Halo Charge. |
+| Future engine | Repel replaces this attack at Frontline |
+| --- | --- |
+| Frost Trebuchet | Glacier Stone |
+| Thornpod Bombard | Thornpod Volley |
+| Hymn Engine | Hymn Blast |
+| Starfall Lens | Starbeam |
+| Sun Mirror | Solar Lance |
+| Dragonfire Siphon | Dragonbreath |
+| Judgment Engine | Spear of Heaven |
 
-Set `closeRangeKnockback: true` on the one chosen attack, not on buffs or an attack with an authored shove.
+Set `closeRangeShove: true` on one chosen attack per engine, not on a reload, focus or support move. Out of close range, the authored attack and effects continue normally.
