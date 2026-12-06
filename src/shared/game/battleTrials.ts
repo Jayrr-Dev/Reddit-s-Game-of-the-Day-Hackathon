@@ -7,7 +7,7 @@
 // ===================================================================
 import {
   BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIAL_LANE_PERCENT, BATTLE_TRIAL_NAMES, BATTLE_TRIALS, BATTLE_TRIALS_CONQUEST_VERSION,
-  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
+  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, SIEGE_SECOND_OFFICER_PERCENT, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
 } from '../constants/battleTrials.ts';
 import { REGIONAL_LINEUPS, regionalWave, type AreaBattle, type Wave } from './conquestAreas.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
@@ -76,16 +76,24 @@ function commanderWave(name: string, region: number, rank: CommanderRank, suppor
   return { name, heroIds: [...commanderOf(region, rank, rng, siegeLeads), ...supportOf(region, support, rng + 104729)], might: 1 };
 }
 
+/** The siege engine each region rolls out: Dominion's own Dwarf Cannon, the Ballista everywhere else. */
+const siegeEngineOf = (region: number): HeroId => region === 4 ? 'dwarfCannon' : 'ballista';
+
 /**
  * A v93 Siege's last wave: an Officer plus a second leader (another Officer 35%
- * of the time where the region has one, else an Elite), with support. Regions
+ * of the time where the region has one, else an Elite), with support; from v94 one
+ * grunt gives way to the region's siege engine. Regions
  * without Officers fill the Officer slot with two Elites, so that wave holds three.
  */
-function siegeCommandWave(name: string, region: number, rng: RngState): Wave {
+function siegeCommandWave(name: string, region: number, rng: RngState, withEngine = false): Wave {
   const second: CommanderRank = officersOf(region).length && (!rosterOfTier(region, 'elite', true).length || nextInt(rng + 61, 100)[0] < SIEGE_SECOND_OFFICER_PERCENT)
     ? 'officer' : 'elite';
   const leaders = [...commanderOf(region, 'officer', rng, true), ...commanderOf(region, second, rng + 3571, true)];
-  return { name, heroIds: [...leaders, ...supportOf(region, TRIAL_COMMANDER_SUPPORT, rng + 104729)], might: 1 };
+  // From v94 a siege engine takes one grunt's place (unless a leader already is one), so the wave keeps its size.
+  const engine = siegeEngineOf(region);
+  const addsEngine = withEngine && !leaders.includes(engine);
+  const support = supportOf(region, TRIAL_COMMANDER_SUPPORT - Number(addsEngine), rng + 104729);
+  return { name, heroIds: [...leaders, ...(addsEngine ? [engine] : []), ...support], might: 1 };
 }
 
 // --- ORDINARY WAVES ---
@@ -129,7 +137,7 @@ export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState
         : TRIAL_COMMANDER_SUPPORT;
       return commanderWave(name, region, rank, support, seed, siegeLeads);
     }
-    if (plan === 'officer-commander') return siegeLeads ? siegeCommandWave(name, region, seed) : commanderWave(name, region, 'officer', TRIAL_COMMANDER_SUPPORT, seed);
+    if (plan === 'officer-commander') return siegeLeads ? siegeCommandWave(name, region, seed, version >= SIEGE_ENGINE_CONQUEST_VERSION) : commanderWave(name, region, 'officer', TRIAL_COMMANDER_SUPPORT, seed);
     if (plan === 'elite-commander') return commanderWave(name, region, 'elite', TRIAL_COMMANDER_SUPPORT, seed, siegeLeads);
     return scenarioWave(name, region, plan, seed, used);
   });

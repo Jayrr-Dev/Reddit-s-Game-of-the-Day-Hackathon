@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE } from '../constants/battleTrials.ts';
+import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION } from '../constants/battleTrials.ts';
 import { buildTrialBattle, laneTrialOf } from './battleTrials.ts';
 import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, UNKNOWN_STOPS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { createHeroUnit } from './combat.ts';
@@ -140,4 +140,11 @@ void test('from v93 the Dwarf Cannon, a siege engine, can lead', () => {
   const leaders = (version: number) => Array.from({ length: 40 }, (_, seed) => buildTrialBattle('challenge', dominion, seed * 31, version).waves[0]!.heroIds[0]);
   assert.ok(leaders(SIEGE_COMMAND_CONQUEST_VERSION).includes('dwarfCannon'));
   assert.ok(!leaders(BATTLE_TRIALS_CONQUEST_VERSION).includes('dwarfCannon'));
+});
+
+void test('from v94 the last Siege wave always has a siege engine', () => {
+  for (const region of REGIONS) for (let seed = 0; seed < 5; seed++) {
+    const last = buildTrialBattle('siege', region * STOPS_PER_REGION + 3, seed * 6151, SIEGE_ENGINE_CONQUEST_VERSION).waves[9]!.heroIds;
+    assert.ok(last.includes('ballista') || last.includes('dwarfCannon'), 'region ' + region + ': ' + last.join('+'));
+  }
 });

@@ -14,6 +14,8 @@ export const BATTLE_TRIALS_CONQUEST_VERSION = 87;
  * in Story fights carries a random name, and siege engines (Dwarf Cannon) can lead.
  */
 export const SIEGE_COMMAND_CONQUEST_VERSION = 93;
+/** Sam (2026-12-06): a Siege's last wave always brings a siege engine. */
+export const SIEGE_ENGINE_CONQUEST_VERSION = 94;
 
 // --- KINDS ---
 export const BATTLE_TRIALS = ['challenge', 'gauntlet', 'siege'] as const;
