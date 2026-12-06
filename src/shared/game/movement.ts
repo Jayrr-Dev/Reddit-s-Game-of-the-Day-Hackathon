@@ -257,9 +257,12 @@ const shiftFormation = (state: CombatState, moveId: MovementId, extraRows = 0) =
   const tactical = state.heroes.some(unit => unit.taxiarch);
   const travelRows =
     (state.travelRows ?? 0) + (moveId === 'charge' ? distance : -distance);
+  // WALL RUIN: Charging carries the villain past a broken Wall, so its ruin is gone.
+  const passesRuin = moveId === 'charge' && state.wallRuin;
   return {
     heroes,
     ...(fieldObjects && { fieldObjects }),
+    ...(passesRuin && { wallRuin: false }),
     travelRows,
     ...(state.player.worldCurse?.marchPercent && { worldCurseFlags: { ...state.worldCurseFlags, movedTurn: state.turn } }),
     ...(tactical && { taxiarchLine: Math.max(0, Math.min(2, taxiarchPlayerLine(state) + (moveId === 'backStep' ? BACK_STEP_ROWS + extraRows : extraRows ? -Math.max(1, distance) : -1))) }),

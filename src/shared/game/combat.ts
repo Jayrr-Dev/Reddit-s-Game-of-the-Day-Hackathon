@@ -61,6 +61,7 @@ import {
   isAnchored,
   isCellOpen,
   interceptorFor,
+  isInterceptor,
   isObstacle,
   strikesThroughGate,
   isPinned,
@@ -1218,6 +1219,8 @@ export const removeFallen = (state: CombatState): CombatState => {
         ...(heavenGates && standing.some(unit => unit.uid === heavenGates.actorUid) && { heavenGates }),
         ...(apostlesGate && standing.some(unit => unit.uid === apostlesGate.actorUid) && { apostlesGate }),
         heroes: standing,
+        // WALL RUIN: a Wall broken in the fight leaves its ruin where it stood.
+        ...(fallen.some(unit => isInterceptor(unit) && !abandoned) && { wallRuin: true as const }),
         slain: state.slain + slainNow,
         killsThisTurn: (state.killsThisTurn ?? 0) + slainNow,
         fallen: [...state.fallen, ...fallen],

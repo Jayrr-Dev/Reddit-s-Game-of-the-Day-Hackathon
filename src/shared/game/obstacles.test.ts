@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { endTurn, plannedHeroMove, removeFallen, startCombat } from './combat.ts';
+import { moveFree } from './movement.ts';
 import { cellsOf, interceptorFor, isSheltered, legalTargets, strikesThroughGate } from './battlefield.ts';
 import { buildAreaBattles, CITY_OBSTACLES_CONQUEST_VERSION, CITY_TRIALS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { CITY_OBSTACLE_IDS } from '../constants/cityObstacles.ts';
@@ -69,6 +70,19 @@ void test('obstacles crumble with the last defender and never count as kills', (
   const broken = removeFallen({ ...state, heroes: state.heroes.map(unit => unit.heroId === 'wall' ? { ...unit, hp: 0 } : unit) });
   assert.equal(broken.heroes.length, 2);
   assert.equal(broken.slain, state.slain);
+});
+
+void test('a broken Wall leaves a ruin until the villain Charges past it', () => {
+  const state = walledFight();
+  const broken = removeFallen({ ...state, heroes: state.heroes.map(unit => unit.heroId === 'wall' ? { ...unit, hp: 0 } : unit) });
+  assert.equal(broken.wallRuin, true);
+  // Back Step (like knockback) leaves the ruin standing; only a Charge clears it.
+  assert.equal(moveFree(broken, 'backStep').wallRuin, true);
+  const charged = moveFree(broken, 'charge');
+  assert.notDeepEqual(charged, broken);
+  assert.equal(charged.wallRuin, false);
+  const lastStand = removeFallen({ ...state, heroes: state.heroes.map(unit => unit.heroId === 'wall' ? unit : { ...unit, hp: 0 }) });
+  assert.equal(lastStand.wallRuin, undefined);
 });
 
 // --- REGION HP ---

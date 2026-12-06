@@ -1038,6 +1038,8 @@ export type CombatState = {
   turn: number;
   /** Heroes defeated so far in this fight. */
   slain: number;
+  /** A broken Wall's ruin still stands in the Frontline until the villain Charges past it (knockback never clears it). */
+  wallRuin?: boolean;
   killsThisTurn?: number;
   rng: RngState;
   /** Net rows the villain has travelled toward the enemy since combat began. */

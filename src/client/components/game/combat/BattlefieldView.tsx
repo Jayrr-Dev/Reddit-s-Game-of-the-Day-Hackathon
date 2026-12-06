@@ -37,7 +37,7 @@ import { HERO_LAYOUT_ATTR, usePlateSpacing } from '../../../hooks/usePlateSpacin
 
 import { DENSE_FIRE_TARGETS } from '../../../lib/effectScale';
 import { useBarrelRelief } from '../../../hooks/useBarrelRelief';
-import { HeroOnField } from './HeroOnField';
+import { HeroOnField, WallRuinOnField } from './HeroOnField';
 import { BattlefieldObjects, CryobombGround, TrapBurstLayer } from './BattlefieldObjects';
 import { fieldUnitAnchors, type FieldExplosion, type FieldHit, type FieldObject } from '../../../../shared/game/fieldObjects';
 import { RaptureWhiteout } from './MikhaelJudgment';
@@ -67,6 +67,8 @@ export type BattlefieldViewProps = {
   judgmentBeat?: number | undefined;
   judgmentClosing?: boolean;
   travelRows: number;
+  /** A broken Wall leaves its ruin in the Frontline until the villain Charges past it. */
+  wallRuin: boolean;
   taxiarchLine?: number | undefined;
   focusUid: number | null;
   selectedUid: number | null;
@@ -173,6 +175,7 @@ export const BattlefieldView = memo(function BattlefieldView({
   judgmentBeat,
   judgmentClosing,
   travelRows,
+  wallRuin,
   taxiarchLine,
   focusUid,
   selectedUid,
@@ -287,6 +290,7 @@ export const BattlefieldView = memo(function BattlefieldView({
         {spellAtmosphere?.map(layer => <SceneEmbers
           key={layer.element + ':' + (layer.burstId ?? 'channel')} battlefield={layer.strength}
           burst={layer.burstId !== undefined} element={layer.element} />)}
+        {wallRuin && <RowLayer row="front"><WallRuinOnField field={heroes} /></RowLayer>}
         {[
           ...heroes.map(unit => ({ unit, isDying: false, beforeDeath: false })),
           ...hitPause.map(unit => ({ unit, isDying: false, beforeDeath: true })),

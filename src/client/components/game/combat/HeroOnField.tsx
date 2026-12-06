@@ -68,6 +68,8 @@ import { ScrambleScribble } from './ScrambleScribble';
 import { FrostTintFilter } from './FrostTintFilter';
 import { useReplayOnHit } from '../../../hooks/useReplayOnHit';
 import { HeroFigure } from './HeroFigure';
+import { WallRuinFigure } from './CreatureFigure';
+import { createHeroUnit } from '../../../../shared/game/combat';
 import { hasGlacierClip } from './glacierClips';
 import { hasPaintedRegionalPose } from './PaintedRegionalPose';
 import type { FieldObject } from '../../../../shared/game/fieldObjects';
@@ -489,6 +491,23 @@ const BossDeath = ({ unit, field, burnHitId, compactBurn }: DeathProps) => {
 };
 
 /** Enlarge the foot-anchored figure within its lane, with extra legibility at distance. */
+// --- WALL RUIN ---
+/** A stand-in Wall in the Frontline, only used to place its ruin where the Wall stood. */
+const RUIN_SPOT: HeroUnit = { ...createHeroUnit('wall', -1, 1), row: 'front', col: 0 };
+
+/** The ruin a broken Wall leaves in the Frontline until the villain Charges past it. */
+export function WallRuinOnField({ field }: { field: readonly HeroUnit[] }) {
+  return (
+    <div className="pointer-events-none absolute" style={boxStyle(RUIN_SPOT, field)} aria-hidden="true" data-wall-ruin="">
+      <div className="relative h-full w-full [container-type:size]">
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2" style={bodyStyleOf(RUIN_SPOT, 3)}>
+          <WallRuinFigure />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const bodyStyleOf = (unit: HeroUnit, size: HeroSize): CSSProperties => {
   const rowScale = { front: 1.28, back: 1.45, horizon: 1.65 }[unit.row];
   const scale = isDeep(unit)

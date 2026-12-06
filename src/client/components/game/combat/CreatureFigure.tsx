@@ -61,6 +61,7 @@ import ballistaArt from '../../../assets/heroes/ballista.webp';
 import cityGateArt from '../../../assets/heroes/city-gate.webp';
 import cityBlockageArt from '../../../assets/heroes/city-blockage.webp';
 import cityWallArt from '../../../assets/heroes/city-wall.webp';
+import cityWallRuinArt from '../../../assets/heroes/city-wall-ruin.webp';
 import type {
   CreatureId,
   HeroAction,
@@ -682,12 +683,17 @@ const Ballista = () => {
 };
 
 // --- CITY OBSTACLES ---
+/** The Wall's drawn width as a share of its three lanes: wide enough to cross the whole battlefield. */
+const WALL_DRAW_SPAN = 2.4;
+
 /** Each obstacle's art, its width / height, and how many of its own cells wide it is drawn. */
 const OBSTACLE_ART = {
   gate: { href: cityGateArt, aspect: 420 / 390, span: 1.4 },
   blockage: { href: cityBlockageArt, aspect: 430 / 358, span: 1.4 },
-  // The Wall fills the whole Frontline, so its art is drawn wide enough to cover all three lanes.
-  wall: { href: cityWallArt, aspect: 1150 / 376, span: 1.7 },
+  // The Wall fills the whole Frontline: its art runs the full width of the battlefield (Sam).
+  wall: { href: cityWallArt, aspect: 1150 / 376, span: WALL_DRAW_SPAN },
+  // What a broken Wall leaves behind, drawn on the same scale as the Wall.
+  wallRuin: { href: cityWallRuinArt, aspect: 1150 / 314, span: WALL_DRAW_SPAN },
 } as const;
 
 /** A Wall, Gate or Blockage: its painted art, base on the ground, centred on its cells. */
@@ -697,6 +703,13 @@ const CityObstacle = ({ kind, size }: { kind: keyof typeof OBSTACLE_ART; size: H
   const height = width / aspect;
   return <ProgressiveSvgImage href={href} x={(BODY_WIDTH[size] - width) / 2} y={BODY_HEIGHT - height} width={width} height={height} />;
 };
+
+/** A broken Wall's ruin: still scenery, drawn where the Wall stood. */
+export const WallRuinFigure = () => (
+  <svg viewBox={`0 0 ${BODY_WIDTH[3]} ${BODY_HEIGHT}`} className="h-full w-full overflow-visible" aria-hidden="true">
+    <CityObstacle kind="wallRuin" size={3} />
+  </svg>
+);
 
 /** The original Penitent concept art, positioned to show its halo and keep the robe above the shadow. */
 const LightLordMori = () => (
