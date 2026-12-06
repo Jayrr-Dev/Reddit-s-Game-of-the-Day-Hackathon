@@ -1,42 +1,47 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { HeroAction } from '../../../content/heroLooks';
-import type { rosterPosesOf } from '../../../content/rosterAttackPoses';
+import type { rosterPayoffOf, rosterPosesOf } from '../../../content/rosterAttackPoses';
 import { HERO_ATTACK_MS } from '../../../hooks/useHeroTurn';
 import { ProgressiveImg } from '../../ui/ProgressiveImage';
 
-type PoseClip = NonNullable<ReturnType<typeof rosterPosesOf>>;
+type PoseClip = NonNullable<ReturnType<typeof rosterPayoffOf> | ReturnType<typeof rosterPosesOf>>;
 
 const SPRITE_CLASSES = 'pointer-events-none size-full select-none object-contain object-bottom';
 
 /** Map an integer cell to a discrete background position in the atlas. */
-const framePosition = (index: number, last: number) => `${100 * index / last}% 0%`;
+const framePosition = (index: number, columns: number, rows: number) => {
+  const x = columns > 1 ? (index % columns) * 100 / (columns - 1) : 0;
+  const y = rows > 1 ? Math.floor(index / columns) * 100 / (rows - 1) : 0;
+  return `${x}% ${y}%`;
+};
 
 /** Play a freshly mounted sequence once, stepping through authored poses without sliding the idle. */
 function AttackPose({ clip }: { clip: PoseClip }) {
   const sprite = useRef<HTMLDivElement>(null);
+  const columns = clip.columns ?? clip.frames.length;
+  const rows = Math.ceil(clip.frames.length / columns);
   useLayoutEffect(() => {
     if (!sprite.current?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const last = clip.frames.length - 1;
     const keyframes: Keyframe[] = clip.frames.map((offset, index) => ({
       offset,
-      backgroundPosition: framePosition(index, last),
+      backgroundPosition: framePosition(index, columns, rows),
       easing: 'steps(1, end)',
     }));
-    keyframes.push({ offset: 1, backgroundPosition: framePosition(last, last) });
+    keyframes.push({ offset: 1, backgroundPosition: framePosition(clip.frames.length - 1, columns, rows) });
     const animation = sprite.current.animate(keyframes, { duration: HERO_ATTACK_MS, fill: 'both' });
     return () => animation.cancel();
-  }, [clip]);
+  }, [clip, columns, rows]);
   return (
     <div className="flex size-full items-end justify-center" style={{ containerType: 'size' }} aria-hidden="true">
-    <div ref={sprite} className="pointer-events-none select-none"
-      style={{
-        aspectRatio: clip.width / clip.height,
-        width: `min(100cqw, ${100 * clip.width / clip.height}cqh)`,
-        backgroundImage: `url("${clip.src}")`,
-        backgroundSize: `${100 * clip.frames.length}% 100%`,
-        backgroundPosition: framePosition(2, clip.frames.length - 1),
-        backgroundRepeat: 'no-repeat',
-      }} />
+      <div ref={sprite} className="pointer-events-none shrink-0 select-none"
+        style={{
+          aspectRatio: clip.width / clip.height,
+          width: `min(${100 * (clip.span ?? 1)}cqw, ${100 * clip.width / clip.height}cqh)`,
+          backgroundImage: `url("${clip.src}")`,
+          backgroundSize: `${100 * columns}% ${100 * rows}%`,
+          backgroundPosition: framePosition(clip.impactFrame ?? 2, columns, rows),
+          backgroundRepeat: 'no-repeat',
+        }} />
     </div>
   );
 }
@@ -47,6 +52,20 @@ export function RosterAttackFigure({ idle, clip, action, onIdleError }: {
   clip: PoseClip;
   action?: HeroAction | null | undefined;
   onIdleError: () => void;
+}) {
+  return (
+    <RosterPosePlayback clip={clip} action={action}>
+      <ProgressiveImg aria-hidden="true" alt="" className={SPRITE_CLASSES}
+        draggable={false} src={idle} onError={onIdleError} />
+    </RosterPosePlayback>
+  );
+}
+
+/** Preload a supplemental atlas; preserve the regular figure if its move is not playing. */
+export function RosterPosePlayback({ clip, action, children }: {
+  clip: PoseClip;
+  action?: HeroAction | null | undefined;
+  children: ReactNode;
 }) {
   const [ready, setReady] = useState<string>();
   useEffect(() => {
@@ -60,6 +79,5 @@ export function RosterAttackFigure({ idle, clip, action, onIdleError }: {
   if (moveName && !action.isCharging && ready === clip.src && clip.moves.includes(moveName)) {
     return <AttackPose key={moveName} clip={clip} />;
   }
-  return <ProgressiveImg aria-hidden="true" alt="" className={SPRITE_CLASSES}
-    draggable={false} src={idle} onError={onIdleError} />;
+  return children;
 }

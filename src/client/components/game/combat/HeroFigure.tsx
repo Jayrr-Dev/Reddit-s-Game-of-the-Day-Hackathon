@@ -53,8 +53,8 @@ import { TownCrossbowmanSprite } from './TownCrossbowmanSprite';
 import { RogueSprite } from './RogueSprite';
 import { PriestSprite } from './PriestSprite';
 import { regionalSpriteOf } from '../../../content/regionalSprites';
-import { rosterPosesOf } from '../../../content/rosterAttackPoses';
-import { RosterAttackFigure } from './RosterAttackFigure';
+import { rosterPayoffOf, rosterPosesOf } from '../../../content/rosterAttackPoses';
+import { RosterAttackFigure, RosterPosePlayback } from './RosterAttackFigure';
 import { RegionalAttack } from './RegionalAttack';
 import { SerisBattleFigure } from './SerisBattleFigure';
 import { HoltBattleFigure } from './HoltBattleFigure';
@@ -1672,7 +1672,8 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
   );
 };
 
-export const HeroFigure = (props: HeroFigureProps) => {
+/** Default rendering outside explicitly keyed payoff moves. */
+const BaseHeroFigure = (props: HeroFigureProps) => {
   if (props.heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
   if (props.heroId === 'bard') return <div className="relative size-full"><BardSprite action={props.action} /></div>;
   if (props.heroId === 'squire') return <div className="relative size-full"><SquireSprite action={props.action} /></div>;
@@ -1684,4 +1685,11 @@ export const HeroFigure = (props: HeroFigureProps) => {
   return src
     ? <RegionalSprite key={src} src={src} props={props} />
     : <LegacyFigure {...props} heroId={heroVisualTemplateOf(props.heroId)} />;
+};
+
+/** A drawn payoff overrides only its named move, never the idle or unrelated attacks. */
+export const HeroFigure = (props: HeroFigureProps) => {
+  const clip = rosterPayoffOf(props.heroId);
+  const base = <BaseHeroFigure {...props} />;
+  return clip ? <RosterPosePlayback clip={clip} action={props.action}>{base}</RosterPosePlayback> : base;
 };

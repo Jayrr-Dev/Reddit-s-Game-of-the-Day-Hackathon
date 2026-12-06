@@ -5,6 +5,9 @@ type Clip = {
   width: number;
   height: number;
   frames: readonly number[];
+  columns?: number;
+  impactFrame?: number;
+  span?: number;
   /** Actual move names, not broad action styles, so a shove never fires a projectile. */
   moves: readonly string[];
 };
@@ -42,3 +45,30 @@ const BY_ID = new Map(Object.entries(CLIPS).flatMap(([id, clip]) => {
 
 /** Return the stable clip reference, so unrelated combat rerenders don't restart it. */
 export const rosterPosesOf = (id: HeroId) => BY_ID.get(id);
+
+// Payoff clips have separately drawn anticipation, impact and recovery keys.
+// The intermediate atlas cells are row-major motion interpolation at 28.6 fps.
+const PAYOFF_FRAMES = Array.from({ length: 16 }, (_, index) => index / 16);
+const PAYOFFS = {
+  frostTrebuchet: ['frost-trebuchet-glacier-stone', 'Glacier Stone', 512, 512],
+  starfallLens: ['starfall-lens-starbeam', 'Starbeam', 512, 512],
+  sunMirror: ['sun-mirror-solar-lance', 'Solar Lance', 512, 512],
+  dragonfireSiphon: ['dragonfire-siphon-dragonbreath', 'Dragonbreath', 512, 512],
+  judgmentEngine: ['judgment-engine-spear-of-heaven', 'Spear of Heaven', 512, 512],
+  hildeBrassbeard: ['hilde-brassbeard-powder-keg', 'Powder Keg', 440, 449],
+  ballista: ['ballista-skewer', 'Pinning Bolt', 480, 393, 1.5],
+  dwarfCannon: ['dwarf-cannon-broadside', 'Cannon Fire', 525, 480],
+} as const;
+
+type RuntimeClip = Clip & { src: string };
+const BY_PAYOFF = new Map<string, RuntimeClip>();
+for (const [id, [pose, move, width, height, span]] of Object.entries(PAYOFFS)) {
+  const src = atlases[`../assets/heroes/roster-attack-poses/${pose}-poses.webp`];
+  if (src) BY_PAYOFF.set(id, {
+    pose, moves: [move], width, height, src, frames: PAYOFF_FRAMES, columns: 4, impactFrame: 9,
+    ...(span === undefined ? {} : { span }),
+  });
+}
+
+/** New payoff art takes precedence; an absent atlas leaves the old keyed pose intact. */
+export const rosterPayoffOf = (id: HeroId) => BY_PAYOFF.get(id);
