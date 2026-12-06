@@ -67,17 +67,23 @@ export function RosterPosePlayback({ clip, action, children }: {
   action?: HeroAction | null | undefined;
   children: ReactNode;
 }) {
-  const [ready, setReady] = useState<string>();
+  const [ready, setReady] = useState<PoseClip>();
   useEffect(() => {
     let active = true;
-    const image = new Image();
-    image.src = clip.src;
-    void image.decode().then(() => { if (active) setReady(clip.src); }).catch(() => {});
+    const preload = (candidate: PoseClip) => {
+      const image = new Image();
+      image.src = candidate.src;
+      void image.decode().then(
+        () => { if (active) setReady(candidate); },
+        () => { if (active && candidate.fallback) preload(candidate.fallback); },
+      );
+    };
+    preload(clip);
     return () => { active = false; };
-  }, [clip.src]);
+  }, [clip]);
   const moveName = action?.moveName;
-  if (moveName && !action.isCharging && ready === clip.src && clip.moves.includes(moveName)) {
-    return <AttackPose key={moveName} clip={clip} />;
+  if (moveName && !action.isCharging && ready && (ready === clip || ready === clip.fallback) && clip.moves.includes(moveName)) {
+    return <AttackPose key={moveName} clip={ready} />;
   }
   return children;
 }

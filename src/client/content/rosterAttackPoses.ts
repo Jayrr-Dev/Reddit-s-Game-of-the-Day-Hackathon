@@ -18,7 +18,8 @@ const atlases = import.meta.glob('../assets/heroes/roster-attack-poses/*.webp', 
 
 // Columns describe idle, anticipation, impact, and recovery. Thornpod has a second traveling pose.
 const FOUR = [0, 0.22, 0.57, 0.82];
-const FIVE = [0, 0.22, 0.51, 0.65, 0.83];
+const FIVE = [0, 0.22, 0.51, 0.65, 0.83] as const;
+const FLOW_FRAMES = Array.from({ length: 16 }, (_, index) => index / 16);
 
 const CLIPS: Readonly<Record<string, Clip>> = {
   gildedHalberdier: { pose: 'gilded-halberdier', width: 420, height: 420, frames: FOUR, moves: ['Halberd Sweep'] },
@@ -38,17 +39,29 @@ const CLIPS: Readonly<Record<string, Clip>> = {
   judgmentEngine: { pose: 'judgment-engine', width: 512, height: 512, frames: FOUR, moves: ['Halo Charge'] },
 };
 
-const BY_ID = new Map(Object.entries(CLIPS).flatMap(([id, clip]) => {
-  const src = atlases[`../assets/heroes/roster-attack-poses/${clip.pose}-attack-poses.webp`];
-  return src ? [[id, { ...clip, src }] as const] : [];
-}));
+type RuntimeClip = Clip & { src: string; fallback?: RuntimeClip };
+
+const BY_ID = new Map<string, RuntimeClip>();
+for (const [id, clip] of Object.entries(CLIPS)) {
+  const originalSrc = atlases[`../assets/heroes/roster-attack-poses/${clip.pose}-attack-poses.webp`];
+  const fallback = originalSrc ? { ...clip, src: originalSrc } : undefined;
+  const smooth = atlases[`../assets/heroes/roster-attack-poses/${clip.pose}-flow-poses.webp`];
+  if (smooth) BY_ID.set(id, {
+    ...clip,
+    src: smooth,
+    columns: 4,
+    frames: FLOW_FRAMES,
+    impactFrame: clip.frames.length === 5 ? 8 : 9,
+    ...(fallback && { fallback }),
+  });
+  else if (fallback) BY_ID.set(id, fallback);
+}
 
 /** Return the stable clip reference, so unrelated combat rerenders don't restart it. */
 export const rosterPosesOf = (id: HeroId) => BY_ID.get(id);
 
 // Payoff clips have separately drawn anticipation, impact and recovery keys.
 // The intermediate atlas cells are row-major motion interpolation at 28.6 fps.
-const PAYOFF_FRAMES = Array.from({ length: 16 }, (_, index) => index / 16);
 const PAYOFFS = {
   frostTrebuchet: ['frost-trebuchet-glacier-stone', 'Glacier Stone', 512, 512],
   starfallLens: ['starfall-lens-starbeam', 'Starbeam', 512, 512],
@@ -60,12 +73,11 @@ const PAYOFFS = {
   dwarfCannon: ['dwarf-cannon-broadside', 'Cannon Fire', 525, 480],
 } as const;
 
-type RuntimeClip = Clip & { src: string };
 const BY_PAYOFF = new Map<string, RuntimeClip>();
 for (const [id, [pose, move, width, height, span]] of Object.entries(PAYOFFS)) {
   const src = atlases[`../assets/heroes/roster-attack-poses/${pose}-poses.webp`];
   if (src) BY_PAYOFF.set(id, {
-    pose, moves: [move], width, height, src, frames: PAYOFF_FRAMES, columns: 4, impactFrame: 9,
+    pose, moves: [move], width, height, src, frames: FLOW_FRAMES, columns: 4, impactFrame: 9,
     ...(span === undefined ? {} : { span }),
   });
 }
