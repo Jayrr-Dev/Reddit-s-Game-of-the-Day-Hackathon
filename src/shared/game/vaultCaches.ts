@@ -28,3 +28,17 @@ export function isFixedMainCacheRun(runVersion: number | undefined): boolean {
 export function opensFixedMainCache(seed: AreaBranchSeed | undefined, room: number | undefined): boolean {
   return room === VAULT_CACHE_ROOM && isFixedMainCacheRun(seed?.rulesVersion ?? seed?.version);
 }
+
+// --- VAULT KEY NOTICE ---
+type VaultKeyProgress = { conquestVersion?: number; secretProgress?: { vaultCacheStops?: readonly number[] } };
+
+/**
+ * True when this step completed the Vault Key in a rolled main-path Curio run (v77+).
+ * Those Curios can turn into a fight, shop or draft, so the key is counted silently in the reducer;
+ * the client uses this to announce it. Fixed Card Cache runs show the key in the cache scene instead.
+ */
+export function vaultKeyJustFound(before: VaultKeyProgress, after: VaultKeyProgress): boolean {
+  const had = before.secretProgress?.vaultCacheStops?.length ?? 0;
+  const has = after.secretProgress?.vaultCacheStops?.length ?? 0;
+  return had < VAULT_CACHE_GOAL && has >= VAULT_CACHE_GOAL && !isFixedMainCacheRun(after.conquestVersion);
+}

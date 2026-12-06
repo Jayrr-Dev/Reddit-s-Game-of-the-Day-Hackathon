@@ -103,6 +103,10 @@
   --event-gain-seal: #ff9b9f;
   --event-gain-label: #f05f59;
 }
+.encounter-gain-overlay[data-gain='key'] {
+  --event-gain-seal: #ffe0a0;
+  --event-gain-label: #f5c982;
+}
 .encounter-gain-overlay > * { grid-area: 1 / 1; }
 .encounter-gain-seal {
   width: clamp(8rem, 34vmin, 15rem); color: var(--event-gain-seal); opacity: .78;

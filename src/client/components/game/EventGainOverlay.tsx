@@ -4,7 +4,7 @@ import { MagicCircle } from './fx/MagicCircle';
 import type { WorldCurseType } from '../../../shared/game/worldCurses';
 
 export type EventGain = { kind: 'heal' | 'damage' | 'hurt' | 'guard' | 'healing'; amount: number; flat?: true };
-type EventSealKind = EventGain['kind'] | 'curse';
+type EventSealKind = EventGain['kind'] | 'curse' | 'key';
 const EVENT_SEAL_CUES = {
   heal: ['heal', 1, .82],
   healing: ['heal', 1, .82],
@@ -12,6 +12,7 @@ const EVENT_SEAL_CUES = {
   damage: ['buffMajor', 1, .75],
   hurt: ['bluntImpact', 1, .7],
   curse: ['curse', .7, .6],
+  key: ['artifactReveal', 1, .8],
 } as const satisfies Record<EventSealKind, readonly [Sound, number, number]>;
 
 function useEventSealSound(kind: EventSealKind | undefined) {
@@ -54,5 +55,21 @@ export function EventGainOverlay({ kind, amount, flat }: EventGain) {
     style={{ '--event-gain-duration': GAIN_DURATION_MS + 'ms' } as CSSProperties}>
     <div className="encounter-gain-seal" aria-hidden="true"><MagicCircle complexity="large" seed={45} color="currentColor" spinSpeed={.82}/></div>
     <strong className="encounter-gain-label">{kind === 'hurt' ? '−' : '+'}{amount}{kind === 'damage' ? '% Damage' : kind === 'guard' ? (flat ? ' Guard' : '% Guard') : kind === 'healing' ? '% Healing' : ' HP'}</strong>
+  </div>;
+}
+
+/** A one-line milestone (e.g. the Vault Key) shown with the same seal and timing as event gains. */
+export function EventNoticeOverlay({ label }: { label: string }) {
+  const [visible, setVisible] = useState(true);
+  useEventSealSound('key');
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), GAIN_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!visible) return null;
+  return <div className="encounter-gain-overlay" data-gain="key" role="status"
+    style={{ '--event-gain-duration': GAIN_DURATION_MS + 'ms' } as CSSProperties}>
+    <div className="encounter-gain-seal" aria-hidden="true"><MagicCircle complexity="large" seed={45} color="currentColor" spinSpeed={.82}/></div>
+    <strong className="encounter-gain-label">{label}</strong>
   </div>;
 }
