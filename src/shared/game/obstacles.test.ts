@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { endTurn, removeFallen, startCombat } from './combat.ts';
-import { isSheltered, legalTargets } from './battlefield.ts';
+import { endTurn, plannedHeroMove, removeFallen, startCombat } from './combat.ts';
+import { cellsOf, interceptorFor, isSheltered, legalTargets, strikesThroughGate } from './battlefield.ts';
 import { buildAreaBattles, CITY_OBSTACLES_CONQUEST_VERSION, CITY_TRIALS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { CITY_OBSTACLE_IDS } from '../constants/cityObstacles.ts';
 import { getHero, type HeroId } from './heroes.ts';
@@ -9,15 +9,17 @@ import { cityObstaclesFor, isCityObstacleId, obstacleHpAt, withCityObstacles } f
 import type { CombatState, HeroUnit } from './types.ts';
 
 // --- HELPERS ---
-/** A fight with a Wall in front of an Archer in the same column, plus a Squire beside it. */
-function walledFight(region?: number): CombatState {
-  const state = startCombat({ hp: 500, maxHp: 500, deck: ['backhand'], heroIds: ['wall', 'archer', 'squire'] satisfies HeroId[],
+/** A fight with `obstacle` in front of an Archer in the left lane, plus a Squire. */
+function obstacleFight(obstacle: HeroId, region?: number): CombatState {
+  const state = startCombat({ hp: 500, maxHp: 500, deck: ['backhand'], heroIds: [obstacle, 'archer', 'squire'] satisfies HeroId[],
     seed: 4, might: 1, formation: 'home', ...(region !== undefined && { regionalMoveRegion: region }) });
   const place = (unit: HeroUnit): HeroUnit =>
-    unit.heroId === 'wall' ? { ...unit, row: 'front', col: 0 }
-      : unit.heroId === 'archer' ? { ...unit, row: 'back', col: 0 } : { ...unit, row: 'front', col: 1 };
+    unit.heroId === obstacle ? { ...unit, row: 'front', col: 0 }
+      : unit.heroId === 'archer' ? { ...unit, row: 'back', col: 0 } : { ...unit, row: obstacle === 'wall' ? 'back' : 'front', col: obstacle === 'wall' ? 2 : 1 };
   return { ...state, heroes: state.heroes.map(place) };
 }
+const walledFight = (region?: number) => obstacleFight('wall', region);
+const gatedFight = () => obstacleFight('gate');
 const byId = (state: CombatState, id: HeroId) => state.heroes.find(unit => unit.heroId === id);
 
 // --- RULES ---
@@ -29,14 +31,34 @@ void test('obstacles start in the Frontline and never act or move', () => {
   assert.deepEqual([wall.row, wall.col, wall.moveIndex], ['front', 0, 0]);
 });
 
-void test('Melee and Range cannot aim past an obstacle; Magic can', () => {
-  const state = walledFight();
+void test('a Gate shelters the unit behind it from Melee and Range; Magic can reach it', () => {
+  const state = gatedFight();
   const archer = byId(state, 'archer')!;
-  assert.equal(isSheltered(state.heroes, archer), true);
+  assert.equal(isSheltered(state.heroes, archer, 'range'), true);
   assert.ok(!legalTargets(state.heroes, 'any', 'range').some(unit => unit.uid === archer.uid));
   assert.ok(legalTargets(state.heroes, 'any', 'magic').some(unit => unit.uid === archer.uid));
-  const broken = { ...state, heroes: state.heroes.filter(unit => unit.heroId !== 'wall') };
+  const broken = { ...state, heroes: state.heroes.filter(unit => unit.heroId !== 'gate') };
   assert.ok(legalTargets(broken.heroes, 'any', 'range').some(unit => unit.uid === archer.uid));
+});
+
+void test('the Wall spans the Frontline and Intercepts Range shots at the units behind it', () => {
+  const state = walledFight();
+  const wall = byId(state, 'wall')!;
+  const archer = byId(state, 'archer')!;
+  assert.deepEqual([...new Set(cellsOf(wall).map(cell => Math.floor(cell.col)))], [0, 1, 2]);
+  assert.ok(legalTargets(state.heroes, 'any', 'range').some(unit => unit.uid === archer.uid));
+  assert.equal(interceptorFor(state.heroes, archer)?.uid, wall.uid);
+  assert.equal(isSheltered(state.heroes, archer, 'melee'), true);
+});
+
+void test('the unit right behind a Gate can Melee through it', () => {
+  const state = gatedFight();
+  const squire = { ...byId(state, 'squire')!, row: 'back' as const, col: 0 };
+  const heroes = state.heroes.map(unit => unit.uid === squire.uid ? squire : unit.heroId === 'archer' ? { ...unit, col: 2 } : unit);
+  assert.equal(strikesThroughGate(heroes, squire), true);
+  assert.equal(plannedHeroMove(squire, heroes)?.move.name, 'Swing');
+  const open = heroes.filter(unit => unit.heroId !== 'gate');
+  assert.equal(strikesThroughGate(open, squire), false);
 });
 
 void test('obstacles crumble with the last defender and never count as kills', () => {

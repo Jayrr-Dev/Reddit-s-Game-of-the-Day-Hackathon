@@ -60,7 +60,9 @@ import {
   isAloft,
   isAnchored,
   isCellOpen,
+  interceptorFor,
   isObstacle,
+  strikesThroughGate,
   isPinned,
   heroesPiercedPast,
   isSelfEffect,
@@ -513,6 +515,7 @@ const canMakeMove = (
     return (
       unit.row === 'front' ||
       isAloft(unit) ||
+      strikesThroughGate(heroes, unit) ||
       effect.kind !== 'attack' ||
       effect.type !== 'melee'
     );
@@ -1255,7 +1258,10 @@ const resolveTargets = (
   const pool = isFollowThrough ? state.heroes : living;
   // A hero Aloft is out of reach of a Melee card (see canReach).
   const aimed = pool.find((unit) => unit.uid === targetUid);
-  return aimed && !isCloaked(aimed) && (canReach(aimed, type) || (allowsAloft && isAloft(aimed))) ? [targetUid] : [];
+  if (!aimed || isCloaked(aimed) || !(canReach(aimed, type) || (allowsAloft && isAloft(aimed)))) return [];
+  // INTERCEPT: a Range shot at a unit behind the Wall hits the Wall instead.
+  const wall = type === 'range' ? interceptorFor(living, aimed) : undefined;
+  return [wall?.uid ?? targetUid];
 };
 
 // --- CARD EFFECTS ---

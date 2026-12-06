@@ -153,18 +153,46 @@ export const isPinned = (unit: { statuses?: Pick<HeroUnit['statuses'], 'pin'> })
 export const isObstacle = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
   getHero(unit.heroId).passives?.includes('obstacle') ?? false;
 
+/** True for an obstacle with Intercept (the Wall): Range shots at the units behind it hit it instead. */
+export const isInterceptor = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
+  getHero(unit.heroId).passives?.includes('intercept') ?? false;
+
+/** True when some cell of `blocker` stands in front of `cell`: same column, a nearer row. */
+const coversCell = (blocker: HeroUnit, cell: Cell): boolean =>
+  cellsOf(blocker).some(block => Math.abs(block.col - cell.col) < 0.5 && rowDepth(block.row) < rowDepth(cell.row));
+
+/** Living, placed obstacles other than `unit` itself. */
+const standingObstacles = (heroes: readonly HeroUnit[], unit: HeroUnit): HeroUnit[] =>
+  heroes.filter(other => other.uid !== unit.uid && other.hp > 0 && !other.inReserve && isObstacle(other));
+
 /**
  * True for a hero standing behind a city obstacle in its own column: every
  * cell it fills has an obstacle in a nearer row. Melee and Range can't aim
- * at it (Magic arcs over).
+ * at it (Magic arcs over). A Range shot can still be aimed past an
+ * Intercepting Wall: the Wall takes it instead (see interceptorFor).
  */
-export const isSheltered = (heroes: readonly HeroUnit[], unit: HeroUnit): boolean => {
+export const isSheltered = (heroes: readonly HeroUnit[], unit: HeroUnit, type: CardType = 'melee'): boolean => {
   if (isObstacle(unit) || isAloft(unit)) return false;
-  const cover = heroes.filter(other => other.hp > 0 && !other.inReserve && isObstacle(other)).flatMap(cellsOf);
-  if (cover.length === 0) return false;
-  return cellsOf(unit).every(cell =>
-    cover.some(block => Math.abs(block.col - cell.col) < 0.5 && rowDepth(block.row) < rowDepth(cell.row)));
+  const cover = standingObstacles(heroes, unit).filter(other => type !== 'range' || !isInterceptor(other));
+  return cover.length > 0 && cellsOf(unit).every(cell => cover.some(block => coversCell(block, cell)));
 };
+
+/** The Intercepting Wall in front of a hero, which takes a Range shot aimed at it. */
+export const interceptorFor = (heroes: readonly HeroUnit[], unit: HeroUnit): HeroUnit | undefined =>
+  isObstacle(unit) || isAloft(unit) ? undefined
+    : standingObstacles(heroes, unit).find(other => isInterceptor(other) && cellsOf(unit).some(cell => coversCell(other, cell)));
+
+/** True for an obstacle its own side can strike through (the Gate). */
+const isPassable = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
+  getHero(unit.heroId).passives?.includes('passable') ?? false;
+
+/**
+ * True for a hero one line behind a Gate in its own column: it can make
+ * its Melee moves past the Gate, as if it stood in the Frontline.
+ */
+export const strikesThroughGate = (heroes: readonly HeroUnit[], unit: HeroUnit): boolean =>
+  !isObstacle(unit) && !isAloft(unit) && rowDepth(unit.row) === 1 &&
+  standingObstacles(heroes, unit).some(gate => isPassable(gate) && cellsOf(unit).some(cell => coversCell(gate, cell)));
 
 /** Card types an obstacle stops from reaching the units behind it. */
 const SHELTER_BLOCKS: ReadonlySet<CardType> = new Set<CardType>(['melee', 'range']);
@@ -271,7 +299,8 @@ export const cellCountOf = (unit: Pick<HeroUnit, 'heroId' | 'isFieldObject'> & {
 
 /** Cells heroes may still fill before the field is full (MAX_HERO_CELLS). */
 export const freeHeroCells = (heroes: readonly HeroUnit[]): number =>
-  MAX_HERO_CELLS - heroes.reduce((cells, unit) => cells + cellCountOf(unit), 0);
+  // Obstacles are scenery the horde hides behind: they never use up its cells.
+  MAX_HERO_CELLS - heroes.reduce((cells, unit) => cells + (isObstacle(unit) ? 0 : cellCountOf(unit)), 0);
 
 /**
  * Rows to try for a hero whose home is `home`: home first, then the
@@ -1219,7 +1248,7 @@ export const legalTargets = (
 ): HeroUnit[] => {
   const shelterBlocks = SHELTER_BLOCKS.has(type);
   const reachable = heroes.filter((unit) => !isCloaked(unit) && canReach(unit, type) &&
-    !(shelterBlocks && isSheltered(heroes, unit)));
+    !(shelterBlocks && isSheltered(heroes, unit, type)));
   switch (rule) {
     case 'none':
     case 'any':

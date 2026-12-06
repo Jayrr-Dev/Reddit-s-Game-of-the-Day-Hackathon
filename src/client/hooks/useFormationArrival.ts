@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { rowDepth } from '../../shared/game/battlefield';
+import { isObstacle, rowDepth } from '../../shared/game/battlefield';
 import type { HeroUnit } from '../../shared/game/types';
 import { isBoss } from '../content/heroLooks';
 import { prefersReducedMotion } from '../lib/motion';
@@ -11,7 +11,7 @@ export const FORMATION_SETTLE_MS = 560;
 // Sequence one initiative-ready formation by depth and lane. A wave is
 // already authoritative in the reducer; this clock never changes combat state.
 export function planFormationArrival(heroes: readonly HeroUnit[]) {
-  const ordered = heroes.filter(hero => hero.hp > 0 && !hero.taxiarchStar && !isBoss(hero))
+  const ordered = heroes.filter(hero => hero.hp > 0 && !hero.taxiarchStar && !isBoss(hero) && !isObstacle(hero))
     .sort((a, b) => rowDepth(b.row) - rowDepth(a.row) || a.col - b.col || a.uid - b.uid);
   return new Map(ordered.map((hero, i) => [hero.uid, Math.min(6, i) * FORMATION_STEP_MS]));
 }

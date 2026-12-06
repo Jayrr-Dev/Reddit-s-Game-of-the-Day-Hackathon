@@ -10,6 +10,7 @@
 import type { CSSProperties } from 'react';
 import type { HeroUnit } from '../../../../shared/game/types';
 import { groundShadowOf, isBoss } from '../../../content/heroLooks';
+import { isObstacle } from '../../../../shared/game/battlefield';
 
 // --- TYPES ---
 export type GroundShadowProps = {
@@ -53,7 +54,8 @@ export const GroundShadow = ({
   marchDelayMs,
   timedMarch,
 }: GroundShadowProps) => {
-  const isMarching = !isBoss(unit);
+  // Obstacles are already standing: their shadow never walks in.
+  const isMarching = !isBoss(unit) && !isObstacle(unit);
   return (
     <div
       aria-hidden="true"

@@ -45,11 +45,13 @@ export function cityObstaclesFor(seed: RngState, region: number): CityObstacleId
   if (roll >= CITY_OBSTACLE_PERCENT) return [];
   const [first, afterFirst] = nextInt(afterRoll, CITY_OBSTACLE_IDS.length);
   const picked = [CITY_OBSTACLE_IDS[first]!];
-  if (region < SECOND_OBSTACLE_REGION) return picked;
+  // The Wall fills the whole Frontline, so it always stands alone.
+  if (region < SECOND_OBSTACLE_REGION || picked[0] === 'wall') return picked;
   const [extra, afterExtra] = nextInt(afterFirst, 100);
   if (extra >= SECOND_OBSTACLE_PERCENT) return picked;
-  const [second] = nextInt(afterExtra, CITY_OBSTACLE_IDS.length - 1);
-  return [...picked, CITY_OBSTACLE_IDS.filter(id => id !== picked[0])[second]!];
+  const partners = CITY_OBSTACLE_IDS.filter(id => id !== picked[0] && id !== 'wall');
+  const [second] = nextInt(afterExtra, partners.length);
+  return [...picked, partners[second]!];
 }
 
 /** Gives a freshly made obstacle its region's HP (other units pass through). */

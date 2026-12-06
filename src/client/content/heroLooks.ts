@@ -247,7 +247,7 @@ const CREATURE_SHADOW: Record<CreatureId, GroundShadow> = {
   ballista: { halfWidthShare: 0.55, opacity: 0.45, ...LIFT_RESPONSE },
   gate: { halfWidthShare: 0.5, opacity: 0.5, ...LIFT_RESPONSE },
   blockage: { halfWidthShare: 0.52, opacity: 0.5, ...LIFT_RESPONSE },
-  wall: { halfWidthShare: 0.52, opacity: 0.55, ...LIFT_RESPONSE },
+  wall: { halfWidthShare: 0.5, opacity: 0.5, ...LIFT_RESPONSE },
   tempestWyrm: { halfWidthShare: 0.46, opacity: 0.5, ...LIFT_RESPONSE },
   angelAssassin: { halfWidthShare: 0.22, opacity: 0.24, ...LIFT_RESPONSE },
   twinAxeKnight: { halfWidthShare: 0.39, opacity: 0.46, ...LIFT_RESPONSE },

@@ -23,6 +23,7 @@ import {
   isDeep,
   rowDepth,
   sizeOf,
+  isObstacle,
 } from '../../../../shared/game/battlefield';
 import { rowLabel } from '../../../../shared/game/describe';
 import { cssVars } from '../../../lib/cssVars';
@@ -637,6 +638,9 @@ export const HeroOnField = memo(function HeroOnField({
     (unit.inertiaReady || action?.moveName === 'Adamantium Inertia');
   const bowlingRoll = unit.heroId === 'sloth' ? action?.bowlingRollBeat : undefined;
   const bodyStyle = bodyStyleOf(unit, size);
+  // STANDING STILL: Walls, Gates and Blockages are built where they stand. No march in, no gait, no sway.
+  const isStill = isObstacle(unit);
+  const arrivesStill = isBoss(unit) || isStill;
   const isMikhael = unit.heroId === 'archangelMikhael';
   const isKemor = unit.heroId === 'kemor';
   // Eclipse Basin's rear lanes project into the sky. This is visual only:
@@ -713,9 +717,9 @@ export const HeroOnField = memo(function HeroOnField({
         {/* ENTERS ONCE, WHEN THE HERO FIRST APPEARS: A WAVE MARCHES IN, A
             BOSS DESCENDS OR RISES (its entrance, see BossEntrance) */}
         <div
-          className={`absolute inset-0 origin-bottom ${entrance ? 'boss-arrive' : isBoss(unit) ? '' : formationDelay === undefined ? 'animate-hero-march' : 'formation-unit-arrival'}`}
+          className={`absolute inset-0 origin-bottom ${entrance ? 'boss-arrive' : arrivesStill ? '' : formationDelay === undefined ? 'animate-hero-march' : 'formation-unit-arrival'}`}
           style={
-            isBoss(unit) ? undefined : { animationDelay: `${formationDelay ?? arrivalDelay}ms` }
+            arrivesStill ? undefined : { animationDelay: `${formationDelay ?? arrivalDelay}ms` }
           }
         >
           {entrance && <BossLanding effect={entrance.effect} />}
@@ -734,10 +738,10 @@ export const HeroOnField = memo(function HeroOnField({
                   </div>
                 </div>
               )}
-              <div className="hero-step-gait relative h-full w-full">
+              <div className={`${isStill ? '' : 'hero-step-gait '}relative h-full w-full`}>
                 {/* IDLE SWAY: figure and pick mark rock together */}
                 <div
-                  className={`relative h-full w-full origin-bottom ${unit.heroId === 'kemor' || (unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? '' : 'animate-hero-sway'}`}
+                  className={`relative h-full w-full origin-bottom ${isStill || unit.heroId === 'kemor' || (unit.heroId === 'archangelMikhael' && unit.phase !== 2) ? '' : 'animate-hero-sway'}`}
                   style={swayStyle(unit, size)}
                 >
                   <div
