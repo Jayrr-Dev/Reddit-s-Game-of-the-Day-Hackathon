@@ -12,9 +12,11 @@ export function combatBattleTitle(
   useStoryTiers: boolean,
 ): string {
   const waves = battle.waves.length;
+  const waveName = battle.waves[waveIndex]?.name;
   const tier = battle.trial
     ? BATTLE_TRIAL_NAMES[battle.trial]
     : useStoryTiers ? storyFightTier(waves) : battleTierName(waves);
   return (tier ?? 'Battle ' + (battleIndex + 1) + '/' + battleCount)
-    + ' · Wave ' + (waveIndex + 1) + '/' + waves;
+    + ' · Wave ' + (waveIndex + 1) + '/' + waves
+    + (waveIndex > 0 && waveName && waveName !== tier ? ' · ' + waveName : '');
 }

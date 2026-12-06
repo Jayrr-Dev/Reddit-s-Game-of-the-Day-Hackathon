@@ -133,7 +133,6 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
     case 'combat': {
       const area = run.area;
       const battle = area?.battles[area.battle];
-      const wave = area ? battle?.waves[area.wave] : undefined;
       const regionTitle = 'Wave ' + run.stop + ' · ' + regionOfRun(run);
       const storyResets = (run.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battle?.finish === 'elite' && area?.site.kind !== 'secret';
       const battleTitle = area && battle ? combatBattleTitle(battle, area.battle, area.battles.length, area.wave, storyResets) : regionTitle;
@@ -163,7 +162,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           {...(respiteActive && { respiteActive: true })}
           {...(area && { trainingArenaOverride: arena ?? null })}
           {...(campaignLocation && { campaignLocation })}
-          where={kemorDuel ? 'The Gate Beneath Noon' : phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
+          where={kemorDuel ? 'The Gate Beneath Noon' : phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : battleTitle}
           score={endless ? endlessClearedWaves(run) : computeScore(run.stats)}
           runGold={endless ? undefined : sinCurioGold(run)}
           {...(endless && { scoreUnit: 'cleared' })}
