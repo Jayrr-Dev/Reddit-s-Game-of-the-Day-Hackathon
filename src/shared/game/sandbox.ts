@@ -606,6 +606,7 @@ const sandboxSetup = (
     seed,
     trainingSniper: true,
     boltReloads: true,
+    siegeCloseKnockback: true,
     mountedTactics: true as const,
   };
 };

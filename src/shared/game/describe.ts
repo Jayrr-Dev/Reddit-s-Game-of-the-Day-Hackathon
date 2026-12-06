@@ -2181,7 +2181,13 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
     ...(region !== undefined && { regionalMoveRegion: region }) };
   const home = hero.archetype === 'sniper' ? assignRangedHome(ready, 0) : ready;
   const unit: HeroUnit = { ...home, row: home.rangedHomeRow ?? hero.row, col: 0 };
-  const firstPhase = movesForHeroPhase(unit, hero).map((heroMove) => describeMove(unit, heroMove));
+  const firstPhase = movesForHeroPhase(unit, hero).map((heroMove) => {
+    const move = describeMove(unit, heroMove);
+    if (heroMove.closeRangeKnockback) move.intents.push({
+      kind: 'knockBack', text: '1', label: 'Knockback 1 only if this attack hits from Frontline.',
+    });
+    return move;
+  });
   const secondPhase = tunedMoves(unit.tunedRegion, heroId, hero.secondPhase?.moves ?? []).map((heroMove) => {
     const move = describeMove({ ...unit, phase: 2, row: hero.secondPhase?.row ?? unit.row }, heroMove);
     return { ...move, name: SECOND_PHASE_PREFIX + move.name };
