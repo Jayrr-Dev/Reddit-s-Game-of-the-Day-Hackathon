@@ -9,8 +9,9 @@ import { restoreLoggedRun, saveLoggedRun } from './runSave.ts';
 import { starterDeck } from './starters.ts';
 import { getCard, type CardId } from './cards.ts';
 import { startCombat } from './combat.ts';
-import { createRun, runReducer, greedCanTake, greedOfferIndices, GREED_OFFER_SIZE, type RunState } from './run.ts';
+import { createRun, runReducer, greedCanTake, sinCurioGold, GREED_TOLL, greedOfferIndices, GREED_OFFER_SIZE, type RunState } from './run.ts';
 import { routeOptions } from './kingdom.ts';
+import { GREED_TOLL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { rollOffers } from './rewards.ts';
 import { cardShopPrice, openedShopBoxes, quoteShopPurchase, recoverCardFromHell, readShopWallet, shopGoldBalance, shopOffers, selectCarryCards } from './ringShop.ts';
 
@@ -126,6 +127,15 @@ void test('Greed takes the selected copy now, cannot take a brought card, and re
   assert.deepEqual(selectCarryCards(banked, ['hell:' + firstId]), ['arcaneBolt']);
   assert.deepEqual(selectCarryCards(banked, ['hell:' + firstId]), ['arcaneBolt']);
   assert.equal(recoverCardFromHell(banked, firstId, 'arcaneBolt'), undefined);
+});
+
+void test('Greed charges 100 run gold to hold a card in v78 runs and refuses when the player is short', () => {
+  const base = createRun(day, undefined, 0, 0, [], undefined, 1, 'arrowShot');
+  const state: RunState = { ...base, conquestVersion: GREED_TOLL_CONQUEST_VERSION, deck: ['arcaneBolt', 'darkCloak', 'arrowShot'] as CardId[], phase: { kind: 'greed-bargain' } };
+  assert.equal(runReducer({ ...state, storyCurioGold: GREED_TOLL - 1 }, { type: 'greedChoice', cardIndex: 0 }).deck.length, 3);
+  const paid = runReducer({ ...state, storyCurioGold: GREED_TOLL + 20 }, { type: 'greedChoice', cardIndex: 0 });
+  assert.equal(paid.promisedToGreed, 'arcaneBolt');
+  assert.equal(sinCurioGold(paid), 20);
 });
 
 void test('new markets reroll hourly and after a boss without admitting Imbues to regular drops', () => {

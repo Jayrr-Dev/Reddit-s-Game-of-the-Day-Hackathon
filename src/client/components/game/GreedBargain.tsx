@@ -1,7 +1,7 @@
 import { useRef, useState, type MutableRefObject } from 'react';
 import gildedVault from '../../assets/npcs/greed-gilded-vault.webp';
 import { getCard } from '../../../shared/game/cards';
-import { greedOfferIndices, type RunAction, type RunState } from '../../../shared/game/run';
+import { greedOfferIndices, greedToll, sinCurioGold, type RunAction, type RunState } from '../../../shared/game/run';
 import { playSound } from '../../lib/gameAudio';
 import { useSinTheme } from '../../lib/mapAudio';
 import { Button } from '../ui/Button';
@@ -9,12 +9,13 @@ import { CardAltar, CardAltarButton } from './CardAltar';
 import { CardView } from './CardView';
 import { EncounterDialogue, EncounterImage } from './EncounterScene';
 import { EventOptionIcon } from './EventOptionIcon';
+import { GoldAmount } from './GoldAmount';
 import './restStashDialog.css';
 import './greedBargain.css';
 
 // --- CONSTANTS ---
 const DRAG_TYPE = 'application/x-villain-greed-card';
-const GREED_LINE = "Keep it, and it dies with you. Leave it with me, and I'll have it waiting in Hell. Tell me which loss you fear more.";
+const GREED_LINE = "Keep it, and it dies with you. Leave it with me, and I'll have it waiting in Hell for a price. Tell me which loss you fear more.";
 
 type Props = { run: RunState; onAction: (action: RunAction) => void };
 type PickerProps = { run: RunState; offer: readonly number[]; selected: number | undefined;
@@ -51,6 +52,8 @@ export function GreedBargain({ run, onAction }: Props) {
   const drag = useRef<number | undefined>(undefined);
   const offer = greedOfferIndices(run);
   const staged = selected !== undefined && offer.includes(selected) ? selected : undefined;
+  const toll = greedToll(run);
+  const canPay = sinCurioGold(run) >= toll;
 
   // HANDLERS
   const pick = (copy: number) => {
@@ -76,11 +79,11 @@ export function GreedBargain({ run, onAction }: Props) {
             onDragOver={event => { if (drag.current !== undefined) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOver(true); } }}
             onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false); }}
             onDrop={event => { event.preventDefault(); if (drag.current !== undefined) pick(drag.current); endDrag(); }}/>
-          <CardAltarButton data-own-sound disabled={staged === undefined} onClick={() => {
-            if (staged === undefined) return;
+          <CardAltarButton data-own-sound disabled={staged === undefined || !canPay} onClick={() => {
+            if (staged === undefined || !canPay) return;
             playSound('equip', .79, .55);
             onAction({ type: 'greedChoice', cardIndex: staged });
-          }}>Surrender card</CardAltarButton>
+          }}><span>Bring to Hell</span>{toll > 0 && <GoldAmount amount={toll}/>}</CardAltarButton>
         </div>
       </div>
       <Button variant="menu" className="greed-bargain-leave" onClick={() => onAction({ type: 'greedChoice', cardIndex: null })}>

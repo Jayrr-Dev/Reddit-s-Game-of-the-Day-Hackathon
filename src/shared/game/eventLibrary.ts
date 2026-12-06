@@ -148,7 +148,7 @@ const fixed: readonly DevEvent[] = [
     choices:[{label:'Go inside',detail:'Enter the vault.'},{label:'Walk away',detail:'Return to the region without entering.'}]},
   {id:'greed-bargain',title:'A Door into Gold',type:'Triggered',rarity:'Rare',art:'vault',location:'Gilded Lowlands',
     character:'Greed the Gold Glutton',trigger:'Find a room where Greed offers his bargain.',description:'The Sin Lord weighs your card in his hand without turning it over.',
-    choices:[{label:'Surrender card',detail:'Trust him to keep it safe.'},leave]},
+    choices:[{label:'Bring to Hell',detail:'Pay 100 Gold and trust him to keep it safe.'},leave]},
   {id:'reliquary',title:'The Unclaimed Reliquary',type:'Triggered',rarity:'Epic',art:'cache',
     trigger:'An eligible Curio or Inn exploration rolls the Hex Box after the opening stops, if not yet found.',
     description:'An iron box lies under a broken seal. A red hex still burns on the lid.',

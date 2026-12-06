@@ -63,7 +63,7 @@ import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type Borrowe
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
@@ -1433,7 +1433,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         ...fixedMainCache, detail: keyFound ? 'Beneath the card lies a brass key to the Gilded Vault.' :
             fixedMainCache.detail,
         ...(keyFound && { vaultKey: true as const }),
-    } : roadside ?? branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle, { ...battle, rooms: originalCount }, roomIndex, !!state.deckImbues && !state.promisedToGreed, authoredBuilding);
+    } : roadside ?? branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle, { ...battle, rooms: originalCount }, roomIndex, !!state.deckImbues && !state.promisedToGreed, authoredBuilding, state.conquestVersion);
     const region = regionIndexOf(state.stop);
     const clueRoom = !!progress && area.site.kind !== 'capital' && area.battle === 0 && roomIndex === 0;
     const findsSeed = clueRoom && region === 2 && !progress?.seed;
@@ -2397,6 +2397,12 @@ export function greedCanTake(state: RunState, index: number): boolean {
     state.deck.length > 1 && !state.carriedCards?.includes(card) && !isRunOnlyGiftCopy(state, index);
 }
 
+// --- GREED TOLL ---
+/** Run gold Greed charges to hold a card in Hell (v78 runs). */
+export const GREED_TOLL = 100;
+/** The toll this run pays; older runs keep the free bargain so their logs verify. */
+export const greedToll = (state: RunState) => (state.conquestVersion ?? 0) >= GREED_TOLL_CONQUEST_VERSION ? GREED_TOLL : 0;
+
 // --- GREED OFFER ---
 /** How many deck copies Greed lays out to choose from. */
 export const GREED_OFFER_SIZE = 6;
@@ -2695,9 +2701,11 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
         : { ...next, phase: { kind: 'area-camp', explored: phase.explored,
           ...(phase.event && { event: phase.event }), ...(phase.visited && { visited: phase.visited }) } };
       if (action.cardIndex === null) return exit(state);
-      if (!greedCanTake(state, action.cardIndex)) return state;
+      const toll = greedToll(state);
+      if (!greedCanTake(state, action.cardIndex) || sinCurioGold(state) < toll) return state;
       const kept = state.deck.map((_, index) => index).filter(index => index !== action.cardIndex);
       return exit({ ...state, promisedToGreed: state.deck[action.cardIndex]!,
+        ...(toll && { sinCurioSpent: (state.sinCurioSpent ?? 0) + toll }),
         deck: kept.map(index => state.deck[index]!),
         ...remapGiftedCopies(state, kept),
         ...(state.deckImbues && { deckImbues: remapImbues(state.deckImbues, kept) }) });

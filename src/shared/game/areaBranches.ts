@@ -21,7 +21,7 @@ export function areaBranches(site: AreaSite, battle: AreaBattle, battleIndex: nu
   // Preserve hidden rooms, Greed doors, and the fixed story clue slot.
   const protectedClue = battleIndex === 0 && [2, 5].includes(regionIndexOf(seed.stop));
   const candidates = Array.from({ length: count }, (_, room) => room).filter(room => {
-    const event = areaRoomEvent(seed.dailyKey, seed.stop, site, battleIndex, layout, room, true);
+    const event = areaRoomEvent(seed.dailyKey, seed.stop, site, battleIndex, layout, room, true, false, seed.version);
     return !event.secret && !event.greed && !(room === 0 && protectedClue);
   });
   const rng = stopSeed(seed.dailyKey, 'local-fork-v1:' + seed.attempt + ':' + site.name + ':' + battleIndex, seed.stop);
