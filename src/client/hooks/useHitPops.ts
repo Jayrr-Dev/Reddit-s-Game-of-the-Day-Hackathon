@@ -103,6 +103,8 @@ export type Hit = {
   shockSpan?: HealthLossSpan;
   /** The exact segment of player HP lost to a Hex burst. */
   hexSpan?: HealthLossSpan;
+  /** The exact segment of player HP lost to Bleed. */
+  bleedSpan?: HealthLossSpan;
   /** True when only the effect over the character shows (no number). */
   isQuiet?: boolean;
   /** True when this hit took the target from alive to 0 HP. */
@@ -828,6 +830,7 @@ export const usePlayerHits = (
     const splitPops = splits.map(pop => {
       const prior = precedingDamage;
       precedingDamage += pop.amount;
+      if (pop.kind === 'bleedBite') return { ...pop, bleedSpan: healthLossSpan(last.player, player, pop.amount, prior) };
       if (pop.kind === 'shockBurst' || pop.tick === 'hex') {
         const span = healthLossSpan(last.player, player, pop.amount, prior);
         return pop.kind === 'shockBurst' ? { ...pop, shockSpan: span } : { ...pop, hexSpan: span };

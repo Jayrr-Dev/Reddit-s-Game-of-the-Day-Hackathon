@@ -100,6 +100,15 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
         <strong className="table-hp-payment-amount">−{hit.amount}</strong>
       </span>
     ))}
+    {hits.map(({ id, amount, bleedSpan }) => {
+      if (!bleedSpan || bleedSpan.end <= bleedSpan.start) return null;
+      const anchor = (bleedSpan.start + bleedSpan.end) / 2;
+      return <span key={id} className="table-hp-payment" data-player-bleed-burst
+        style={{ left: 'clamp(10px, ' + anchor + '%, 100% - 10px)' }} aria-hidden="true">
+        <BleedBurst />
+        <strong className="table-hp-payment-amount">-{amount}</strong>
+      </span>;
+    })}
     {shocks.filter(shock => !shock.isQuiet).map(shock => {
       const span = shock.shockSpan;
       const anchor = span ? (span.start + span.end) / 2 : percent;
