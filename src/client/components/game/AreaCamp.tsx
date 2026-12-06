@@ -18,7 +18,7 @@ import { MileMarkerDraft } from './MileMarkerDraft';
 // --- MAP ACTIONS ---
 /** The explore action the map sends, with every current rule flag; a Mile Marker pick adds its slot. */
 const exploreRoom = (room: number, eventDraft: boolean, draftPick?: DraftPick): RunAction => ({ type: 'areaCamp', choice: 'explore', room, chooseReward:true,
-  eventLibrary:true, shopMap:true, worldStock:true, curatedEvents:true, manualCurio:true, currentShopStock:true, discountLimitedUses:true,
+  eventLibrary:true, shopMap:true, worldStock:true, curatedEvents:true, manualCurio:true, manualShop:true, currentShopStock:true, discountLimitedUses:true,
   ...(eventDraft && { eventDraft: true }), ...(draftPick !== undefined && { draftPick }) });
 
 /** Returns to the same map after battle and opens its optional visit points. */

@@ -363,7 +363,7 @@ export type RunAction =
   | { type: 'closeBorrowedPowers' }
   | { type: 'finishSealing' }
   | { type: 'mindStoneChoice'; choice: MindStoneChoice }
-  | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true; eventDraft?: true; draftPick?: DraftPick }
+  | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; manualShop?: true; currentShopStock?: true; discountLimitedUses?: true; eventDraft?: true; draftPick?: DraftPick }
   | { type: 'restSite'; choice: 'rest' | 'explore' | 'drink' | 'continue' | 'takeCard' | 'leaveCard' | 'takeItem' | 'leaveItem'; curatedEvents?: true }
   | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
   | { type: 'roomReward'; take: boolean }
@@ -1462,7 +1462,7 @@ export function kemorQuestMapRef(state: RunState): (StoryCurioChainRef & { label
 const QUIET_FIND: RoomEvent = { title: 'Forgotten Shrine', detail: 'The candles are still warm, though no one is here.', heal: 0.08 };
 const quietFind = (generated: RoomEvent): RoomEvent => generated.heal && !generated.secret ? generated : QUIET_FIND;
 
-function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary, shopMap, worldStock, curatedEvents, manualCurio, currentShopStock, discountLimitedUses, eventDraft, draftPick }:  Extract<RunAction, { type: 'areaCamp' }>): RunState {
+function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary, shopMap, worldStock, curatedEvents, manualCurio, manualShop, currentShopStock, discountLimitedUses, eventDraft, draftPick }:  Extract<RunAction, { type: 'areaCamp' }>): RunState {
     const { phase, area } = state;
     if (phase.kind !== 'area-camp' || !area || phase.event?.cardOffer || (phase.matchGirlScene && !phase.matchGirlScene.result) || phase.shinigamiScene || phase.storyCurio)
         return state;
@@ -1566,7 +1566,9 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
             battles: [...area.battles, guard],
             branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, ...(chooseReward && { chooseReward: true }),
-                ...(manualCurio && !(extraShop?.battle === area.battle && extraShop.room === roomIndex) && { manualCurio: true }),
+                // Clients that send manualShop return to the map after a guard even when a Shop waits behind it (Sam, 2026-12-06);
+                // older logged clicks without it still auto-enter the shop, so saved runs replay unchanged.
+                ...(manualCurio && (manualShop || !(extraShop?.battle === area.battle && extraShop.room === roomIndex)) && { manualCurio: true }),
                 ...(eventLibrary && { eventLibrary: true }), ...(shopMap && { shopMap: true }), ...(worldStock && { worldStock: true }), ...(curatedEvents && { curatedEvents: true }), ...(currentShopStock && { currentShopStock: true }), ...(discountLimitedUses && { discountLimitedUses: true }), camp: phase },
         });
     }
@@ -3062,6 +3064,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
                 'chooseReward' in value && value.chooseReward === true && 'room' in value && isIndex(value.room))) &&
             (!('shopMap' in value) || (value.shopMap === true && (value.choice === 'continue' || (value.choice === 'explore' && 'eventLibrary' in value && value.eventLibrary === true)))) &&
             (!('manualCurio' in value) || (value.manualCurio === true && value.choice === 'explore' && 'eventLibrary' in value && value.eventLibrary === true)) &&
+            (!('manualShop' in value) || (value.manualShop === true && 'manualCurio' in value && value.manualCurio === true)) &&
             (!('currentShopStock' in value) || (value.currentShopStock === true && value.choice === 'explore' && 'shopMap' in value && value.shopMap === true)) &&
             (!('discountLimitedUses' in value) || (value.discountLimitedUses === true && 'currentShopStock' in value && value.currentShopStock === true)) &&
             (!('worldStock' in value) || (value.worldStock === true && value.choice === 'explore' && 'shopMap' in value && value.shopMap === true)) &&

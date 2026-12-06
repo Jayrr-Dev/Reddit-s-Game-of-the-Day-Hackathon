@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { areaMapNodes } from './areaMap.ts';
 import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { laneGuard, withLaneGuards } from './laneGuards.ts';
+import { createHeroUnit } from './combat.ts';
+import { bonusShop } from './mapShops.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { VAULT_CACHE_ROOM } from './vaultCaches.ts';
@@ -44,4 +46,28 @@ void test('every lane stop on the map shows a Skirmish in front of it', () => {
   assert.ok(lanes.length >= 3);
   for (const lane of lanes)
     assert.ok(nodes.some(node => node.kind === 'skirmish' && node.battle === lane.battle && node.room === lane.room), lane.label + ' has a guard');
+});
+
+void test('winning a lane guard in front of a Shop returns to the map instead of opening the shop', () => {
+  const version = EVEN_LANES_CONQUEST_VERSION;
+  const battles = buildAreaBattles(ROAD, KEY, 1, 0, version);
+  const seedFor = (attempt: number) => ({ dailyKey: KEY, stop: 1, attempt, version: STORY_POLISH_CONQUEST_VERSION, rulesVersion: version });
+  const attempt = Array.from({ length: 256 }, (_, i) => i).find(i => {
+    const shop = bonusShop(ROAD, battles, seedFor(i));
+    return shop && laneGuard(ROAD, battles, shop.battle, shop.room, seedFor(i));
+  })!;
+  assert.ok(attempt !== undefined, 'some attempt guards a bonus shop');
+  const shop = bonusShop(ROAD, battles, seedFor(attempt))!;
+  const base = camp(version);
+  const start: RunState = { ...base, attempt, area: { ...base.area!, battle: shop.battle } };
+  const click = { ...choose(shop.room), eventLibrary: true, shopMap: true, manualCurio: true, manualShop: true } as const;
+  const started = runReducer(start, click);
+  assert.equal(started.phase.kind, 'combat');
+  if (started.phase.kind !== 'combat') return;
+  const uid = started.phase.combat.heroes[0]!.uid;
+  const ready: RunState = { ...started, phase: { ...started.phase, combat: { ...started.phase.combat,
+    heroes: [{ ...createHeroUnit('squire', uid, 1), hp: 1, guard: 0, row: 'front', col: 1 }], hand: ['backhand'], energy: 5 } } };
+  const won = runReducer(ready, { type: 'playCard', handIndex: 0, targetUid: uid });
+  assert.equal(won.phase.kind, 'area-camp', 'back on the map after the fight');
+  assert.equal(runReducer(won, click).phase.kind, 'sin-curio', 'the player then enters the shop');
 });
