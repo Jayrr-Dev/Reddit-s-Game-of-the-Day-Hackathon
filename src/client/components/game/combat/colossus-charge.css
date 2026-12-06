@@ -10,10 +10,51 @@
   aspect-ratio: 576 / 600;
   transform: translateX(-50%);
   pointer-events: none;
-  background: var(--colossus-charge-poses) 0 0 / 600% 100% no-repeat;
+  background-position-x: 0%;
   animation: colossus-charge-poses var(--colossus-charge-ms) steps(1, end) both;
 }
 .colossus-charge-stage:has(> .colossus-charge-reel) > .colossus-static { visibility: hidden; }
+
+
+/* Layer trailing exposures behind the unchanged hero pose. Shrine Charge
+   approaches the camera, so earlier exposures are higher and smaller. */
+.colossus-charge-trail,
+.colossus-charge-reel::after,
+.colossus-charge-trail::before,
+.colossus-charge-trail::after {
+  position: absolute;
+  inset: 0;
+  background-position-x: inherit;
+}
+.colossus-charge-reel::after,
+.colossus-charge-trail::before,
+.colossus-charge-trail::after {
+  content: '';
+  background-image: var(--colossus-charge-poses);
+  background-size: 600% 100%;
+  background-repeat: no-repeat;
+}
+.colossus-charge-trail {
+  animation: colossus-charge-travel-trail var(--colossus-charge-ms) linear both;
+}
+.colossus-charge-trail::before {
+  opacity: .66;
+  transform: translate(-2%, -14%) scale(.86);
+  filter: blur(4px);
+}
+.colossus-charge-trail::after {
+  opacity: .82;
+  transform: translate(2%, -9%) scale(.94);
+  filter: blur(2px);
+}
+
+/* Reach full strength over the two stride poses, then clear before the plant. */
+@keyframes colossus-charge-travel-trail {
+  0%, 34.146% { opacity: 0; }
+  41% { opacity: 1; }
+  56% { opacity: .95; }
+  72%, 100% { opacity: 0; }
+}
 
 /* 120 ms neutral, then crouch, two steps, and plant. Impact uses the original slam. */
 @keyframes colossus-charge-poses {

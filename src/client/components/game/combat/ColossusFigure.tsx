@@ -36,6 +36,8 @@ export function ColossusFigure({ rear = false, attacking = false, charging }: { 
   return <div className="colossus-charge-stage size-full">
     {sprite}
     {charging && chargeReady && <div className="colossus-charge-reel" data-colossus-charge="" aria-hidden="true"
-      style={{ '--colossus-charge-poses': `url("${frontCharge}")`, '--colossus-charge-ms': `${COLOSSUS_CHARGE_MS}ms` } as CSSProperties}/>}
+      style={{ '--colossus-charge-poses': `url("${frontCharge}")`, '--colossus-charge-ms': `${COLOSSUS_CHARGE_MS}ms` } as CSSProperties}>
+      <span className="colossus-charge-trail" />
+    </div>}
   </div>;
 }
