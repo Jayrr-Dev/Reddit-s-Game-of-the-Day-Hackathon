@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { areaMapNodes } from './areaMap.ts';
-import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
+import { buildAreaBattles, DIRECT_LANE_CONQUEST_VERSION, EVEN_LANES_CONQUEST_VERSION, FIRST_WAVE_HOME_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { laneGuard, withLaneGuards } from './laneGuards.ts';
 import { createHeroUnit } from './combat.ts';
 import { bonusShop } from './mapShops.ts';
 import { createRun, runReducer, type RunState } from './run.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
+import { CAMPFIRE_ROOM } from './restSites.ts';
 import { VAULT_CACHE_ROOM } from './vaultCaches.ts';
 
 // --- FIXTURES ---
@@ -70,4 +71,15 @@ void test('winning a lane guard in front of a Shop returns to the map instead of
   const won = runReducer(ready, { type: 'playCard', handIndex: 0, targetUid: uid });
   assert.equal(won.phase.kind, 'area-camp', 'back on the map after the fight');
   assert.equal(runReducer(won, click).phase.kind, 'sin-curio', 'the player then enters the shop');
+});
+
+void test('from v88 the straight lane into the Rest Site has its own guard, until a side lane is taken', () => {
+  // Without shopMap this stop has no Wayside Inn, so the campfire Rest Site is its shared stop.
+  const rest = choose(CAMPFIRE_ROOM);
+  const guarded = runReducer(camp(DIRECT_LANE_CONQUEST_VERSION), rest);
+  assert.equal(guarded.area?.branchCombat?.room, CAMPFIRE_ROOM);
+  assert.equal(runReducer(camp(EVEN_LANES_CONQUEST_VERSION), rest).phase.kind, 'rest-site', 'v85 runs keep an open Rest Site');
+  const base = camp(DIRECT_LANE_CONQUEST_VERSION);
+  const afterSide: RunState = { ...base, phase: { kind: 'area-camp', explored: 1, visited: [PILGRIM_CAIRN] } };
+  assert.equal(runReducer(afterSide, rest).phase.kind, 'rest-site', 'a side lane rejoins at an open Rest Site');
 });

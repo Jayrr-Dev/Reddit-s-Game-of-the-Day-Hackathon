@@ -348,6 +348,9 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     !(service?.room === REGIONAL_INN_ROOM && service.battle === restBattle) &&
     (terrain !== 'village' || route?.battle === restBattle);
   const extraShop = mapShops && serviceSeed ? bonusShop(site, battles, serviceSeed, bonusShopRegion) : undefined;
+  // Rooms taken per encounter, counting a just-won guard, so the middle lane's guard leaves once a side lane is chosen.
+  const laneVisits = (battle: number): readonly number[] => !route ? [] : battle !== route.battle ? route.travelledRooms?.[battle] ?? []
+    : clearedBranchRoom !== undefined ? [...route.visited, clearedBranchRoom] : route.visited;
   // Every lane gets its guard Skirmish from v85, so each map row has a stop on every lane.
   const generated = withLaneGuards([...branches.map(node => mainCache && node.fork !== undefined && node.destination?.reward && node.kind === 'curio'
     ? { ...node, label:'Side cache' } : node), ...roadsideCurios(site, battles, branchSeed?.version), ...(mainCache && !forwardVillage ? [mainCache] : []), ...(service ? [service] : []),
@@ -355,7 +358,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       id: 'trail-campfire', label: 'Rest Site', battle: restBattle, kind: 'curio' as const, room: CAMPFIRE_ROOM, x: 50, y: 29,
     }] : [])].map(node => node.kind === 'curio' && extraShop?.battle === node.battle && extraShop.room === node.room
       ? { ...node, label: 'Shop' } : node.kind === 'curio' && (node.fork !== undefined || node.id.startsWith('roadside-'))
-      ? { ...node, label: 'Curio' } : node), site, battles, branchSeed);
+      ? { ...node, label: 'Curio' } : node), site, battles, branchSeed, laneVisits);
   const graph = forwardVillage ? villageRouteLayout(generated) : undefined;
   const committedBuilding = interaction?.visited.find(room => room >= 0 && room < 3);
   const requiredBranch = generated.find(node => node.kind === 'curio' && node.fork !== undefined &&

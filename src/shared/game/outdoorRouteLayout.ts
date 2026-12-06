@@ -60,7 +60,17 @@ export function outdoorRouteLayout(originals: readonly AreaMapNode[], bridge: bo
     const rejoin = restNode ?? cacheNode ?? next;
     if (restNode) placed.set(restNode.id, restNode);
     if (cacheNode) placed.set(cacheNode.id, cacheNode);
-    if (!center) add('direct-'+i,start,rejoin);
+    // Guards share one flat row (Sam, 2026-12-06), so every lane reads as stop-per-row.
+    const guardRow = Math.min(start.y - 3, next.y + span * (rest ? .82 : .73));
+    // The straight middle lane may guard its shared stop (v88); its Skirmish sits on that row too.
+    const corridorStop = restNode ?? cacheNode;
+    const directGuard = !center && corridorStop && originals.find(n => n.kind === 'skirmish' && n.battle === battle.battle && n.room === corridorStop.room);
+    if (directGuard) {
+      const guardStop = { ...directGuard, x: start.x, y: guardRow };
+      placed.set(guardStop.id, guardStop);
+      add('direct-'+i,start,guardStop,corridorStop);
+      add('direct-reward-'+i,guardStop,rejoin,corridorStop);
+    } else if (!center) add('direct-'+i,start,rejoin);
     if (restNode) add('shared-rest-'+i,restNode,cacheNode ?? next);
     if (shop) {
       const stall = { ...shop, x: hasBridgeDeck && sideChoices.length % 2 === 0 ? 23 : 77,
@@ -81,8 +91,7 @@ export function outdoorRouteLayout(originals: readonly AreaMapNode[], bridge: bo
       const margin = choices.length > 3 && index % 2 === 0 ? .08 : 0;
       const room = {...node,x,y:next.y + span * (node === center ? rest ? .7 : .52 : (rest ? .55 : cache ? .42 : .35) + margin)};
       const laneOffset = Math.sign(start.x - x) * Math.min(5, Math.abs(start.x - x) * .22);
-      // Guards share one flat row (Sam, 2026-12-06), so every lane reads as stop-per-row.
-      const guardY = Math.min(start.y - 3, next.y + span * (rest ? .82 : .73));
+      const guardY = guardRow;
       const encounter = guard ? {...guard,x:x + laneOffset,y:guardY} : undefined;
       placed.set(room.id, room);
       if (encounter) placed.set(encounter.id, encounter);

@@ -66,7 +66,7 @@ import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
 import { LEGENDARY_TOLL_CONQUEST_VERSION, ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
-import { roadsideCurios } from './roadsideCurios.ts';
+import { CENTER_OUTDOOR_CURIO, roadsideCurios } from './roadsideCurios.ts';
 import { mainCacheBehindService, oneWayOutdoorRoutes, outdoorSideRouteClosed, usesForwardOutdoorLayout } from './outdoorRoutes.ts';
 import { isFixedMainCacheRun, mainRouteVaultCache, VAULT_CACHE_GOAL } from './vaultCaches.ts';
 import { areaBranches, branchClosed, villageLane } from './areaBranches.ts';
@@ -1584,6 +1584,27 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         return state;
     if (area.site.kind === 'secret')
         return state;
+    const branch = branches.find(candidate => candidate.room === roomIndex);
+    // LANE GUARD: a seeded fork's own Skirmish, else the even-lane guard every side lane gets from v85.
+    // It runs before the Rest Site opens, because from v88 the straight middle lane guards the Rest Site itself.
+    const corridor = {
+        hasCenterCurio: roadsideCurios(area.site, area.battles, state.conquestVersion).some(node => node.battle === area.battle && node.room === CENTER_OUTDOOR_CURIO),
+        hasCampfire: (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && !innHere && sharedRestBattle(area.site, area.battles) === area.battle && area.approach === undefined,
+        hasCache: mainRouteVaultCache(area.site, area.battles, state.stop, state.conquestVersion)?.battle === area.battle,
+    };
+    const guard = branch?.skirmish ?? laneGuard(area.site, area.battles, area.battle, roomIndex, {
+        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion },
+        { visited: routeVisits, corridor });
+    if (guard && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
+        return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
+            battles: [...area.battles, guard],
+            branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, ...(chooseReward && { chooseReward: true }),
+                // Clients that send manualShop return to the map after a guard even when a Shop waits behind it (Sam, 2026-12-06);
+                // older logged clicks without it still auto-enter the shop, so saved runs replay unchanged.
+                ...(manualCurio && (manualShop || !(extraShop?.battle === area.battle && extraShop.room === roomIndex)) && { manualCurio: true }),
+                ...(eventLibrary && { eventLibrary: true }), ...(shopMap && { shopMap: true }), ...(worldStock && { worldStock: true }), ...(curatedEvents && { curatedEvents: true }), ...(currentShopStock && { currentShopStock: true }), ...(discountLimitedUses && { discountLimitedUses: true }), camp: phase },
+        });
+    }
     if (sharedService && roomIndex === REGIONAL_INN_ROOM) {
         if (visited.includes(CAMPFIRE_ROOM))
             return state;
@@ -1605,20 +1626,6 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         return { ...state, phase: { kind: 'sin-curio', sin: 'sloth', explored: phase.explored + 1, visited: [...visited, roomIndex],
                 blacksmith: { sloth: (state.conquestVersion ?? 0) < ROAMING_SLOTH_CONQUEST_VERSION && isSlothAtBlacksmith(seed + 17) },
                 offers: rollBlacksmithStock(seed, card => imbueBoxTargets(state, card).length > 0, tomes, currentShopStock === true) } };
-    }
-    const branch = branches.find(candidate => candidate.room === roomIndex);
-    // LANE GUARD: a seeded fork's own Skirmish, else the even-lane guard every side lane gets from v85.
-    const guard = branch?.skirmish ?? laneGuard(area.site, area.battles, area.battle, roomIndex, {
-        dailyKey: state.dailyKey, stop: state.stop, attempt: state.attempt, version: area.branchRules ?? state.conquestVersion, rulesVersion: state.conquestVersion });
-    if (guard && !(area.branchWon?.battle === area.battle && area.branchWon.room === roomIndex)) {
-        return beginAreaBattle(state, { ...area, battle: area.battles.length, wave: 0,
-            battles: [...area.battles, guard],
-            branchCombat: { battle: area.battle, wave: area.wave, room: roomIndex, ...(chooseReward && { chooseReward: true }),
-                // Clients that send manualShop return to the map after a guard even when a Shop waits behind it (Sam, 2026-12-06);
-                // older logged clicks without it still auto-enter the shop, so saved runs replay unchanged.
-                ...(manualCurio && (manualShop || !(extraShop?.battle === area.battle && extraShop.room === roomIndex)) && { manualCurio: true }),
-                ...(eventLibrary && { eventLibrary: true }), ...(shopMap && { shopMap: true }), ...(worldStock && { worldStock: true }), ...(curatedEvents && { curatedEvents: true }), ...(currentShopStock && { currentShopStock: true }), ...(discountLimitedUses && { discountLimitedUses: true }), camp: phase },
-        });
     }
     if (sharedShop || (extraShop?.battle === area.battle && extraShop.room === roomIndex)) {
         const sin = mapSinMerchant({ ...shopSeed, version: state.conquestVersion ?? shopSeed.version }, area.site, area.battle, roomIndex);
