@@ -75,7 +75,7 @@ export function createDecksetExpansion(define: Define) {
     gravebladePursuit: define('Graveblade Pursuit', 'melee', 2, 'rare', [{ kind: 'damage', amount: 9, hits: 1, target: 'all' }], { edge: 'sharp', momentumBonus: { kind: 'guard', amount: 7 } }),
     thornstepMassacre: define('Thornstep Massacre', 'melee', 3, 'epic', [{ kind: 'pull', rows: 2 }, { kind: 'damage', amount: 17, hits: 1, target: 'one' }], { edge: 'sharp', momentumBonus: { kind: 'draw', amount: 2 } }),
     gallowsReversal: define('Gallows Reversal', 'melee', 3, 'epic', [{ kind: 'damage', amount: 11, hits: 1, target: 'all' }, { kind: 'backStep' }], { keywords: ['charge'], edge: 'sharp' }),
-    warpathEdge: define('Warpath Edge', 'melee', 3, 'epic', [{ kind: 'pull', rows: 1, target: 'all' }, { kind: 'damage', amount: 13, hits: 1, target: 'all' }], { keywords: ['remove'], edge: 'sharp' }),
+    warpathEdge: define('Warpath Edge', 'melee', 2, 'epic', [{ kind: 'pull', rows: 1, target: 'all' }, { kind: 'damage', amount: 13, hits: 1, target: 'all' }], { edge: 'sharp' }),
     processionOfKnives: define('Eviscerate Angels', 'melee', 3, 'legendary', [
       { kind: 'damage', amount: 5, hits: 13, target: 'random' },
     ], { edge: 'sharp', backlineOnly: true, targetsAloft: true, keywords: ['penetrate'] }),
