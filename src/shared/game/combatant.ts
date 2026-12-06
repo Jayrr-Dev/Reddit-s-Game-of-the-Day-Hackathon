@@ -1252,7 +1252,8 @@ export const thawAfterPlayerAction = (before: CombatState, after: CombatState): 
   const frozen = new Set(before.heroes.filter(unit => unit.statuses.frost > 0).map(unit => unit.uid));
   return {
     ...after,
-    player: before.player.statuses.frost > 0 ? frostThaw(after.player) : after.player,
+    player: before.player.statuses.frost > 0 && !after.heroes.some(unit => unit.heroId === 'ragnaFrostmantle' && unit.hp > 0 && !unit.inReserve)
+      ? frostThaw(after.player) : after.player,
     heroes: frozen.size ? after.heroes.map(unit => frozen.has(unit.uid) ? frostThaw(unit) : unit) : after.heroes,
   };
 };

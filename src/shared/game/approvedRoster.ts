@@ -2,7 +2,7 @@ import type { HeroDef, HeroEffect, HeroMove, HeroWeapon, HeroArchetype, UnitType
 
 export { APPROVED_ROSTER_CONQUEST_VERSION } from './approvedRosterVersion.ts';
 
-type AttackOptions = Partial<Pick<Extract<HeroEffect, { kind: 'attack' }>, 'maxRange' | 'isHoming'>>;
+type AttackOptions = Partial<Pick<Extract<HeroEffect, { kind: 'attack' }>, 'maxRange' | 'isHoming' | 'longshot'>>;
 const attack = (type: 'melee' | 'range' | 'magic', amount: number, hits = 1, extras: AttackOptions = {}): HeroEffect =>
   ({ kind: 'attack', type, amount, hits, ...extras });
 const move = (name: string, ...effects: HeroEffect[]): HeroMove => ({ name, effects });
@@ -77,7 +77,7 @@ export const APPROVED_ROSTER_VARIANTS = {
   ])],
   starfallLens: ['Starfall Lens', 'ballista', 'mage', 'spell', 'human', siege([
     move('Focus'),
-    siegeShot(withElement('lightning', move('Starbeam', attack('magic', 20), { kind: 'shock', amount: 3 }))),
+    siegeShot(withElement('lightning', move('Starbeam', attack('magic', 20, 1, { longshot: true }), { kind: 'shock', amount: 3 }))),
   ])],
   sunMirror: ['Sun Mirror', 'ballista', 'mage', 'spell', 'human', siege([
     move('Gather Light'),

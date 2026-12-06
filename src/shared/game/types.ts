@@ -790,6 +790,9 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  /** Fixed Stars remembers the villain's Line at Align the Stars; Heat Haze rolls once per turn. */
+  rosterMarkedLine?: number | undefined;
+  rosterMirageTurn?: number;
   /** A seeded random name shown instead of the unit type (v93+ Story Officers and Elites). */
   nickname?: string;
   ruthlessSun?: import('./kemor.ts').RuthlessSunPhase;
@@ -982,6 +985,8 @@ export type CombatState = {
   /** Tracks the player's periodic Burn tick, separate from damage when Burn is applied. */
   playerBurnTickTurn?: number;
   playerBurnFallbackTurn?: number;
+  rosterSiphonBurn?: number | undefined;
+  rosterGlareTurn?: number;
   /** Latest player turns on which the skill paid its once-per-turn Guard. */
   grimoireGuardTurn?: number;
   fleshWoundGuardTurn?: number;

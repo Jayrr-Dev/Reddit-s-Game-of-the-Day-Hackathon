@@ -1,4 +1,5 @@
 import { approvedSignatureMove, cannonBacklashDamage } from './existingSignatureCombos.ts';
+import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus, TREBUCHET_SHATTER_FACTOR, TREBUCHET_SHATTER_THRESHOLD } from './newRosterComboEffects.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
@@ -494,7 +495,7 @@ const canMakeMove = (
     const charge = heroMove.effects.find(part => part.kind === 'advanceSelf');
     if (effect.kind === 'advanceSelf') {
       if (effect.backlineOnly && unit.row !== 'horizon') return false;
-      if (unit.row === 'front') return !!effect.mountedCharge || (isAloft(unit) && unit.statuses.pin <= 0);
+      if (unit.row === 'front') return (unit.heroId === 'sunCaptainAzhar' && heroMove.name === 'Noon Charge') || !!effect.mountedCharge || (isAloft(unit) && unit.statuses.pin <= 0);
       if (effect.mountedCharge && isAloft(unit) && !isPinned(unit)) return true;
       return advanceHeroBy(heroes, withAloft(unit, 0), effect.lines).some(foe => foe.uid === unit.uid && foe.row === 'front');
     }
@@ -823,7 +824,8 @@ export const heroAttackOf = (
   unit: HeroUnit,
   effect: Extract<HeroEffect, { kind: 'attack' }>,
   debuffBonus = 0,
-  legacyRangeRules = false
+  legacyRangeRules = false,
+  ignoresOutOfRange = false,
 ): { type: HeroAttackType; perHit: number; original: number } => {
   if (effect.guardMultiplier !== undefined) {
     const damage = unit.guard * effect.guardMultiplier + Math.round(unit.hp * (effect.currentHpDamageFraction ?? 0));
@@ -836,7 +838,7 @@ export const heroAttackOf = (
   const factor = effect.type !== 'range' ? 1 : legacyRangeRules
     ? rowDepth(unit.row) > 0 ? LONG_RANGE_DAMAGE_FACTOR : 1
     : heroLongRangeFromBackline(unit, effect) ? 1 + LONGRANGE_DAMAGE_BONUS
-      : rangeRowDamageFactor(unit.row, !!effect.longshot || hasLongRangePassive(unit));
+      : rangeRowDamageFactor(unit.row, ignoresOutOfRange || !!effect.longshot || hasLongRangePassive(unit));
   const { original, amount } = heroOutput(unit, factor === 1 ? perHit : longRangeHit(perHit, factor));
   return { type: effect.type, perHit: amount, original };
 };
@@ -1202,7 +1204,7 @@ export const removeFallen = (state: CombatState): CombatState => {
   // ABANDONED OBSTACLES: with no defender left behind them, Walls, Gates and
   // Blockages crumble, so the fight ends instead of waiting on rubble.
   const abandoned = survivors.length > 0 && survivors.every(isObstacle);
-  const standing = abandoned ? [] : survivors;
+  let standing = abandoned ? [] : survivors;
   const departed = phases.filter(unit => !standing.includes(unit)).map(unit => abandoned && isObstacle(unit) ? { ...unit, hp: 0 } : unit);
   const fallen = departed.filter(unit => !unit.taxiarchStar && !getHero(unit.heroId).survivesDefeat);
   // A broken obstacle drops rubble, not a body: it never counts as a kill.
@@ -1219,6 +1221,14 @@ export const removeFallen = (state: CombatState): CombatState => {
       hpLost: before.hp - player.hp, guardLost: Math.max(0, before.guard - player.guard),
       ...simulatedDamage(before, player),
     }) };
+  }
+  // Final Toll: use only surviving units as targets and do not fire a damaging bell.
+  for (const vesper of fallen.filter(unit => unit.heroId === 'vesperThreeBells')) {
+    const toll = movesForHeroPhase(vesper, getHero(vesper.heroId)).flatMap(move => move.effects).filter(effect => effect.kind !== 'attack');
+    const tolled = toll.reduce((ready, effect) =>
+      applyHeroEffect(ready, vesper, effect, { invincible: false, bleedHits: 0 }, false), { ...state, heroes: standing });
+    standing = tolled.heroes;
+    state = { ...state, player: tolled.player, rng: tolled.rng, timedBuffs: tolled.timedBuffs };
   }
   const killEnergy = state.player.worldCurse?.killEnergy;
   if (slainNow > 0 && killEnergy && !state.worldCurseFlags?.kill && state.player.hp > 0) {
@@ -1352,8 +1362,14 @@ const shootHeroes = (
   let current = state;
   for (const uid of uids) {
     if (reflected && isDefeated(current.player)) break;
-    const unit = current.heroes.find((hero) => hero.uid === uid);
+    let unit = current.heroes.find((hero) => hero.uid === uid);
     if (!unit) continue;
+    if (unit.heroId === 'sunCaptainAzhar' && unit.hp > 0 && unit.rosterMirageTurn !== current.turn) {
+      const [mirage, rolled] = rollShot(current, AZHAR_MIRAGE_CHANCE);
+      unit = { ...unit, rosterMirageTurn: current.turn };
+      current = updateHeroes(rolled, [uid], () => mirage ? missShot(unit!) : unit!);
+      if (mirage) continue;
+    }
     if (unit.taxiarchStar && cardDef.type === 'range') {
       const { ownerUid } = unit.taxiarchStar;
       current = updateHeroes({ ...current, heroes: current.heroes.filter(hero => hero.uid !== uid) }, [ownerUid], owner => {
@@ -2011,6 +2027,7 @@ const applyCardEffect = (
     case 'protect':
       return { ...state, player: castCardProtection(state.player, 0, effect.tier, effect.turns) };
     case 'cloak':
+      if (isGlared(state)) return state;
       return { ...state, player: effect.untilNextAction
         ? { ...state.player, cloakUntilAction: true, statuses: { ...state.player.statuses, cloak: effect.amount } }
         : addStatus(state.player, 'cloak', effect.amount) };
@@ -4227,19 +4244,29 @@ const heroShoots = (
   gateHit?: { amount: number; burn: number },
   recordPulse?: (state: CombatState) => void
 ): CombatState => {
+  const spotter = effect.weapon === 'gun' && rosterAllyAlive(state.heroes, 'hildeBrassbeard');
   const { type, perHit: baseHit } = gateHit === undefined
-    ? heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks), state.player.legacyRangeRules)
+    ? heroAttackOf(actor, effect, debuffPowerOf(state.player.skillPicks), state.player.legacyRangeRules, spotter)
     : { type: 'magic' as const, perHit: gateHit.amount };
   const hunt = state.lysaHunt;
   const marked = type === 'range' && hunt && hunt.throughTurn >= state.turn &&
     state.player.statuses.weaken > 0 && (state.player.cleanseCasts ?? 0) === hunt.cleanseCount &&
     state.heroes.some(unit => unit.uid === hunt.ownerUid && !isDefeated(unit));
-  const perHit = Math.round((baseHit + (marked && baseHit > 0 ? 2 : 0)) * (100 + (pandoraTrade(state.pandoraEffect).enemyAttackPercent ?? 0)) / 100);
-  const shotChance = gateHit === undefined ? legacyDistanceChance(type, actor.row, !!effect.longshot || hasLongRangePassive(actor), state.player.legacyRangeRules) : 1;
+  const shatter = actor.heroId === 'frostTrebuchet' && state.player.statuses.frost >= TREBUCHET_SHATTER_THRESHOLD;
+  const fixedStars = actor.heroId === 'orreryKeeperAldric' ? aldricDamageFactor(state, actor) : 1;
+  const perHit = Math.round((baseHit + (marked && baseHit > 0 ? 2 : 0)) * fixedStars * (shatter ? TREBUCHET_SHATTER_FACTOR : 1) *
+    (100 + (pandoraTrade(state.pandoraEffect).enemyAttackPercent ?? 0)) / 100);
+  const shotChance = gateHit === undefined ? legacyDistanceChance(type, actor.row, spotter || !!effect.longshot || hasLongRangePassive(actor), state.player.legacyRangeRules) : 1;
   const isBurn = effect.damageKind === 'burn';
-  const dealHit = (player: Combatant, amount: number): Combatant =>
-    isBurn ? hurtByBurn(player, amount, actor) : takeHit(player, amount, type, false,
+  const dealHit = (player: Combatant, amount: number, spendsTotality = false): Combatant => {
+    if (isBurn) return hurtByBurn(player, amount, actor);
+    const target = spendsTotality ? { ...player, statuses: { ...player.statuses, burn: 0, frost: 0 } } : player;
+    const struck = takeHit(target, amount, type, false,
       !player.legacyCombatSkills && (effect.weapon === 'blunt' || effect.weapon === 'gun') ? effect.weapon : undefined, actor);
+    // The statuses are the fuel, not an additional Frost vulnerability multiplier.
+    return spendsTotality && !villainWasHit(player, struck)
+      ? { ...struck, statuses: { ...struck.statuses, burn: player.statuses.burn, frost: player.statuses.frost } } : struck;
+  };
   const bonusAccuracy = accuracyBonusOf(actor, type) + (gateHit === undefined ? heroLongRangeAccuracy(actor, effect) : 0);
   const counterAttacker = (ready: CombatState, source: Combatant, returned: ReturnType<typeof retaliationOnHit>): CombatState => {
     if (!(returned.damage > 0 || returned.burn > 0 || returned.bleed > 0)) return ready;
@@ -4269,7 +4296,7 @@ const heroShoots = (
       continue;
     }
     // A hit that would land may still be dodged, unless Homing.
-    const mayDodge = lands && !effect.isHoming;
+    const mayDodge = lands && !effect.isHoming && !(actor.heroId === 'orreryKeeperAldric' && isAloft(rolled.player));
     const [naturalEvasion, evasive] = mayDodge
       ? rollAttackEvasion(rolled, dodgeChanceAgainst(rolled.player, bonusAccuracy), forecast)
       : ['hit', rolled] as const;
@@ -4297,6 +4324,7 @@ const heroShoots = (
       ready = { ...spent, player: { ...spent.player, eclipseShellSpent: true } };
       if (shellGrazes) evasion = 'graze';
     }
+    const bonus = !isBurn && perHit > 0 ? totalityBonus(actor, ready.player) : 0;
     const struck = {
       ...ready,
       player: !lands
@@ -4304,12 +4332,13 @@ const heroShoots = (
         : evasion === 'miss'
           ? dodge(ready.player)
           : evasion === 'graze'
-            ? markGraze(dealHit(ready.player, Math.round(perHit * GRAZE_DAMAGE_FACTOR)))
-            : dealHit(ready.player, perHit),
+            ? markGraze(dealHit(ready.player, Math.round((perHit + bonus) * GRAZE_DAMAGE_FACTOR), bonus > 0))
+            : dealHit(ready.player, perHit + bonus, bonus > 0),
     };
     // PER HIT: a landed hit (one that took HP or Guard; a hit for 0
     // procs nothing) lays the attack's afflictions too.
     const hasLanded = isStruck && villainWasHit(ready.player, struck.player);
+    if (hasLanded && bonus > 0) struck.rosterSiphonBurn = undefined;
     if (!isBurn && perHit > 0 && (hasLanded || ready.player.statuses.retaliate > 0)) {
       const returned = retaliationOnHit(ready.player, struck.player, attackBlock.reflectedTotal);
       struck.player = returned.defender;
@@ -4329,6 +4358,10 @@ const heroShoots = (
     if (!ready.player.legacyCombatSkills && hasLanded && effect.weapon === 'sharp' && struck.player.damageTaken > ready.player.damageTaken) {
       const { amount } = heroOutput(actor, 1);
       if (amount > 0) current = { ...current, player: addStatus(current.player, 'bleed', amount) };
+    }
+    if (hasLanded && actor.heroId === 'dragonfireSiphon') {
+      const added = current.player.statuses.burn - ready.player.statuses.burn;
+      if (added > 0) current = { ...current, rosterSiphonBurn: (current.rosterSiphonBurn ?? 0) + added };
     }
     // Burn rides a landed gate projectile; it does not make a second hit roll.
     if (hasLanded && gateHit && gateHit.burn > 0) {
@@ -4395,8 +4428,9 @@ const heroActs = (
       }
     }
     const freshActor = current.heroes.find((unit) => unit.uid === uid);
+    const resonance = actor.heroId === 'hymnEngine' && name === 'Hymn Blast';
     if (!freshActor || isDefeated(freshActor) || isDefeated(current.player) ||
-        (isCloaked(current.player) && isDirectHeroTarget(effect) && name !== 'Sixfold Verdict')) {
+        (isCloaked(current.player) && !resonance && isDirectHeroTarget(effect) && name !== 'Sixfold Verdict')) {
       if (effect.kind === 'attack' && recordAttack) {
         for (let hit = 0; hit < (judgment ? effect.hits : 1); hit++) recordAttack(current);
       }
@@ -4424,8 +4458,10 @@ const heroActs = (
       return updateHeroes(next, [uid], unit => unit.taxiarch ? { ...unit, row: 'horizon', col: 1, taxiarch: { ...unit.taxiarch, landingCol: 1 } } : unit);
     }
     if (effect.kind === 'attack') {
-      hasLanded ||= villainWasHit(current.player, next.player);
+      const connected = villainWasHit(current.player, next.player);
+      hasLanded ||= connected;
       if (!judgment && name !== TAXIARCH_STORM) recordAttack?.(next);
+      if (connected && actor.heroId === 'sunMirror' && name === 'Solar Lance') return { ...next, rosterGlareTurn: state.turn + 1 };
     }
     return next;
   }, hasAttack ? updateHeroes(state, [uid], revealCloak) : state);
@@ -4450,6 +4486,8 @@ const heroActs = (
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
       ...(judgment && { finalJudgmentCast: true, raptureReady: false }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
+      ...(unit.heroId === 'orreryKeeperAldric' && name === 'Align the Stars' && { rosterMarkedLine: rosterVillainLine(state) }),
+      ...(unit.heroId === 'orreryKeeperAldric' && name === 'Conjunction' && unit.rosterMarkedLine !== undefined && { rosterMarkedLine: undefined }),
       ...((name === TAXIARCH_STORM) && { row: 'horizon' as const }),
     };
     return settleTaxiarch(updated, name, state.turn, line);
@@ -4617,7 +4655,7 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
     (trial || state.playerBurnFallbackTurn !== state.turn);
   const trumpet = state.turn === 0 && storyCurioFightOpening && state.player.storyCurioRelics?.includes('muteTrumpet')
     ? STORY_CURIO_RELICS.muteTrumpet : undefined;
-  const upkeepPlayer = poisonTick(burnsOnOpen ? burnTick(ready) : ready);
+  const upkeepPlayer = poisonTick(burnsOnOpen ? tickRosterBurn(ready, state.rosterSiphonBurn) : ready);
   const openingPlayer = trumpet && upkeepPlayer.hp > 0 ? addFixedGuard(upkeepPlayer, trumpet.openingGuard) : upkeepPlayer;
   const curioRushTurn = state.storyCurioRushTurnsOpened === undefined ? undefined : state.storyCurioRushTurnsOpened + 1;
   const openedRaw: CombatState = {
@@ -4636,6 +4674,7 @@ export const startPlayerTurn = (state: CombatState, reportWaitRelease?: ReportWa
     }),
     ...(curioRushTurn !== undefined && { storyCurioRushTurnsOpened: curioRushTurn }),
     ...(burnsOnOpen && { playerBurnTickTurn: state.turn + 1 }),
+    ...(state.rosterSiphonBurn && { rosterSiphonBurn: undefined }),
     player: { ...openingPlayer, shockHits: 0, equipmentDetonated: false,
       // Wave restarts are not the first player turn of the encounter.
       ...(state.turn === 0 && storyCurioFightOpening &&
@@ -4731,7 +4770,8 @@ export const finishPlayerTurn = (state: CombatState): CombatState => {
     reserve: pandoraTrade(lapsed.pandoraEffect).noReserve || lapsed.equipmentCounters?.bossNoReserveTurn === lapsed.turn ? 0 : Math.min(lapsed.energy, combatantBonuses(lapsed.player).retainEnergy),
     // MANA WELL: ending the turn on 0 Energy banks extra Energy for the next turn, above the cap.
     manaWellEnergy: lapsed.energy === 0 ? lapsed.player.statuses.manaWell ?? 0 : 0,
-    player: burnFallback ? burnTick(player) : player,
+    player: burnFallback ? tickRosterBurn(player, state.rosterSiphonBurn) : player,
+    ...(burnFallback && state.rosterSiphonBurn && { rosterSiphonBurn: undefined }),
   });
 };
 
@@ -4954,7 +4994,8 @@ const prepareSummonTurn = (state: CombatState) => {
     ...finishPlayerTurn(state),
     // The player has just finished their window to attack timed hero Protection.
     heroes: state.heroes.map((unit) => {
-      const uncloaked = tickCloak(unit.heroId === 'sloth' ? { ...unit, inertiaDamageLocked: inertiaTurnLoss(unit) } : unit);
+      const rooted = unit.heroId === 'thornpodBombard' && unit.hp > 0 && !unit.inReserve ? heal(unit, BOMBARD_ROOTED_HEAL) : unit;
+      const uncloaked = tickCloak(rooted.heroId === 'sloth' ? { ...rooted, inertiaDamageLocked: inertiaTurnLoss(rooted) } : rooted);
       const refreshed = uncloaked.shockHits ? { ...uncloaked, shockHits: 0 } : uncloaked;
       const guardReady = settleTemporaryGuard(refreshed);
       const guarded = keepsComboGuard(unit) ? guardReady : expireGuard(guardReady);

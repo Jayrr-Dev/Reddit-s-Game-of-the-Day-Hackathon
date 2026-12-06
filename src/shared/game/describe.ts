@@ -1,3 +1,4 @@
+import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
@@ -2093,41 +2094,43 @@ const describeMove = (
   player?: Combatant
 ): MoveIntent => {
   const windup = approvedRosterWindup(unit.heroId, heroMove.name);
+  const traitNote = newRosterTraitNote(unit, heroMove.name);
   return {
-  name: heroMove.name,
-  isSignature: heroMove.isSignature ?? false,
-  intents: [
-    ...(windup ? [{ kind: 'hold' as const, text: '', label: windup }] : []),
-    ...(heroMove.name === 'Blade Fan'
-      ? [{ kind: 'hold' as const, text: '', label: 'Marks your current lane. Move forward or back before Sixfold Verdict; Cloak and Aloft alone do not evade it.' }] : []),
-    ...(heroMove.name === 'Wind Up'
-      ? [{ kind: 'hold' as const, text: '', label: 'Prepares Pinning Bolt for the next enemy turn.' }] : []),
-    ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Hunting Call'
-      ? [{ kind: 'hold' as const, text: '', label: 'Marks the lane where Hunting Call leaves you. Change lanes before Pack Ambush.' }] : []),
-    ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Snare'
-      ? [{ kind: 'hold' as const, text: '', label: 'Ranged attacks deal +2 per hit while this mark lasts. Cleanse it or defeat Lysa.' }] : []),
-    ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Pack Ambush'
-      ? [{ kind: 'hold' as const, text: '', label: 'Avoid by changing lanes. Up to two other wolves in the Frontline join the attack.' }] : []),
-    ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Sixfold Verdict'
-      ? [{ kind: 'hold' as const, text: '', label: 'Hits the marked lane, even through Cloak or Aloft. Change lanes to escape.' }] : []),
-    ...(unit.approvedSignatureCombos && unit.heroId === 'dwarfCannon'
-      ? [{ kind: 'hold' as const, text: '', label: 'Powder Backlash: when defeated in the Frontline, loose debris deals 6 Blunt damage. Defeat it from farther back to avoid the blast.' }] : []),
-    ...(heroMove.signatureCombo === 'payoff' && heroMove.effects.length === 0
-      ? [{ kind: 'hold' as const, text: '', label: 'The follow-up cannot reach you.' }] : []),
-    ...((heroMove.name === 'Reload' || isApprovedRosterReload(unit.heroId, heroMove.name)) && !heroMove.effects.some(effect => effect.kind === 'attack')
-      ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
-    ...(heroMove.name === OBSTACLE_IDLE_NAME && heroMove.effects.length === 0
-      ? [{ kind: 'hold' as const, text: '', label: 'An obstacle. It never acts, it only shelters the units behind it.' }] : []),
-    ...foldPerHitAfflictions(heroMove.effects)
-    .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
-      markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
-      ...perHitIntents(unit, effect),
-    ])
-    .map((intent) => ({
-      ...intent,
-      ...(heroMove.isSignature ? { isSignature: true } : {}),
-    })),
-  ],
+    name: heroMove.name,
+    isSignature: heroMove.isSignature ?? false,
+    intents: [
+      ...(windup ? [{ kind: 'hold' as const, text: '', label: windup }] : []),
+      ...(traitNote ? [{ kind: 'hold' as const, text: '', label: traitNote }] : []),
+      ...(heroMove.name === 'Blade Fan'
+        ? [{ kind: 'hold' as const, text: '', label: 'Marks your current lane. Move forward or back before Sixfold Verdict; Cloak and Aloft alone do not evade it.' }] : []),
+      ...(heroMove.name === 'Wind Up'
+        ? [{ kind: 'hold' as const, text: '', label: 'Prepares Pinning Bolt for the next enemy turn.' }] : []),
+      ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Hunting Call'
+        ? [{ kind: 'hold' as const, text: '', label: 'Marks the lane where Hunting Call leaves you. Change lanes before Pack Ambush.' }] : []),
+      ...(heroMove.signatureCombo === 'setup' && heroMove.name === 'Snare'
+        ? [{ kind: 'hold' as const, text: '', label: 'Ranged attacks deal +2 per hit while this mark lasts. Cleanse it or defeat Lysa.' }] : []),
+      ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Pack Ambush'
+        ? [{ kind: 'hold' as const, text: '', label: 'Avoid by changing lanes. Up to two other wolves in the Frontline join the attack.' }] : []),
+      ...(heroMove.signatureCombo === 'payoff' && heroMove.name === 'Sixfold Verdict'
+        ? [{ kind: 'hold' as const, text: '', label: 'Hits the marked lane, even through Cloak or Aloft. Change lanes to escape.' }] : []),
+      ...(unit.approvedSignatureCombos && unit.heroId === 'dwarfCannon'
+        ? [{ kind: 'hold' as const, text: '', label: 'Powder Backlash: when defeated in the Frontline, loose debris deals 6 Blunt damage. Defeat it from farther back to avoid the blast.' }] : []),
+      ...(heroMove.signatureCombo === 'payoff' && heroMove.effects.length === 0
+        ? [{ kind: 'hold' as const, text: '', label: 'The follow-up cannot reach you.' }] : []),
+      ...((heroMove.name === 'Reload' || isApprovedRosterReload(unit.heroId, heroMove.name)) && !heroMove.effects.some(effect => effect.kind === 'attack')
+        ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
+      ...(heroMove.name === OBSTACLE_IDLE_NAME && heroMove.effects.length === 0
+        ? [{ kind: 'hold' as const, text: '', label: 'An obstacle. It never acts, it only shelters the units behind it.' }] : []),
+      ...foldPerHitAfflictions(heroMove.effects)
+      .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
+        markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
+        ...perHitIntents(unit, effect),
+      ])
+      .map((intent) => ({
+        ...intent,
+        ...(heroMove.isSignature ? { isSignature: true } : {}),
+      })),
+    ],
   };
 };
 
