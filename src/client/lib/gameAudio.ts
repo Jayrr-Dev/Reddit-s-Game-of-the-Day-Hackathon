@@ -163,7 +163,7 @@ import { getCard, type CardId } from '../../shared/game/cards';
 import { keyLabel } from './keyLabel';
 
 export type AudioChannel = 'music' | 'sfx';
-const defaults = { music: 25, sfx: 50 };
+const defaults = { music: 35, sfx: 50 };
 const volumes = { ...defaults };
 const storageKey = (channel: AudioChannel) => 'villain-run.volume.' + channel;
 for (const channel of ['music', 'sfx'] as const) {
