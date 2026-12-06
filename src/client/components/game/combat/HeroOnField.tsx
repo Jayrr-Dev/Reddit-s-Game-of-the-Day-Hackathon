@@ -645,7 +645,7 @@ export const HeroOnField = memo(function HeroOnField({
       data-row-label={rowLabel(combatRowOf(unit))}
       data-ground-plane-actor={usesAirRows(unit) ? undefined : true}
       aria-label={`${hero.name}, ${unit.hp} of ${unit.maxHp} HP, ${rowLabel(combatRowOf(unit))}`}
-      className={`${beforeDeath ? 'pointer-events-none' : 'pointer-events-auto'} field-hero-slot absolute ${AIM_CLASS[aim]} ${action && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
+      className={`${beforeDeath ? 'pointer-events-none' : 'pointer-events-auto'} field-hero-slot absolute ${AIM_CLASS[aim]} ${action && unit.heroId !== 'kemor' && unit.heroId !== 'mammothRider' && unit.heroId !== 'bard' && unit.heroId !== 'holyKing' && !hasGlacierClip(unit.heroId, action.style) && !hasPaintedRegionalPose(unit.heroId, action) ? (LIFT_ACTION_CLASS[action.style] ?? '') : ''}`}
       style={slot}
       data-aloft={isAloft(unit) ? unit.statuses.aloft : undefined}
       data-mikhael-horizon={isMikhael && isAloft(unit) ? aloftDistance(unit.statuses.aloft, aloftApproachOf(unit)) : undefined}

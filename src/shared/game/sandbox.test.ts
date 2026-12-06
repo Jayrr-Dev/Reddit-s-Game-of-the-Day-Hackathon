@@ -533,7 +533,7 @@ void test('scenarios are grouped by unit type, including the Seven Sins', () => 
   assert.deepEqual(idsOf('Dragons'), ['fulgurDragonknight', 'holyDragon', 'tempestWyrm']);
   assert.deepEqual(idsOf('Beasts'), ['wolfPack', 'grandGriffon']);
   // The Mage Borne bosses are Demi-humans, not Humans.
-  assert.deepEqual(idsOf('Demi-humans'), ['mageBorneAstra', 'mageBorneAzula']);
+  assert.deepEqual(idsOf('Demi-humans'), ['kemor', 'mageBorneAstra', 'mageBorneAzula']);
   // Angel Mage is filed by its lead, not the sentinel standing in front.
   assert.ok(idsOf('Angels')?.includes('angelMage'));
 });

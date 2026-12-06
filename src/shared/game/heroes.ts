@@ -22,6 +22,7 @@ import type {
   UnitType,
 } from './types.ts';
 
+import { KEMOR_MOVES, KEMOR_NAME } from './kemor.ts';
 import { APOSTLES_GATE_NAME, HEAVEN_GATES_NAME } from './heavenGates.ts';
 import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
 import type { RegionalVariantId } from './regionUnits.ts';
@@ -663,6 +664,16 @@ const BASE_HEROES = {
     ],
     ['vigor']
   ),
+  kemor: {
+    ...hero(KEMOR_NAME, 'boss', 180, 349, 5, BOSS_COLUMN, [
+      move(KEMOR_MOVES.punch, { ...strike(9), weapon: 'blunt' }),
+      move(KEMOR_MOVES.kick, { ...strike(12), weapon: 'blunt' }, knockBack(1)),
+      move(KEMOR_MOVES.soar, soar()),
+      { ...move(KEMOR_MOVES.land, { ...strike(17), weapon: 'blunt' }), requiresAloft: true },
+      { ...move(KEMOR_MOVES.palm, spell(8), burn(3)), element: 'fire' },
+    ]),
+    trainingOnly: true, weapon: 'blunt',
+  },
   // TRAINING (NOT IN THE HORDE)
   punchingDummy: { ...hero('Punching Dummy', 'grunt', 1000, 34, 0, FRONT, [move('Tap', strike(1))]), trainingOnly: true, weapon: 'none' },
 } as const satisfies Record<string, HeroDef>;
@@ -678,7 +689,7 @@ export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
 export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[];
 
 const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
-  colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
+  kemor: 'fighter', colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
   angelArcher: 'support', paladin: 'tank', archmage: 'mage', ballista: 'ranged', holt: 'fighter', lysa: 'ranged',
   maren: 'support', brannoc: 'tank', seris: 'assassin', valen: 'mage', wingedArcher: 'ranged', swordPrelate: 'mage',
   hornedSentinel: 'tank', stormLancer: 'fighter', sevenEyedOracle: 'mage', holyKing: 'tank', ivoryWerewolf: 'assassin',
@@ -820,6 +831,7 @@ const HERO_UNIT_TYPES = {
   ivoryWerewolf: 'beast',
   wolfCentaur: 'beast',
   grandGriffon: 'beast',
+  kemor: 'demiHuman',
 } as const satisfies Record<LegacyHeroId, UnitType>;
 
 /** Looks up what kind of being a hero is. */

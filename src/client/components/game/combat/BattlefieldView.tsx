@@ -25,6 +25,8 @@ import { playSound } from '../../../lib/gameAudio';
 import './wavePresentation.css';
 import { cssVars, depthStyle } from '../../../lib/cssVars';
 import { Backdrop } from './Backdrop';
+import { KemorBackdrop } from './KemorBackdrop';
+import { KEMOR_SUN_REVEAL_INDEX } from '../../../../shared/game/kemor';
 import type { BossArena } from '../../../content/bossArenas';
 import type { AimState, PickMarker } from '../../../hooks/useCombatControls';
 import type { useBossEntrance } from '../../../hooks/useBossEntrance';
@@ -246,8 +248,8 @@ export const BattlefieldView = memo(function BattlefieldView({
     >
       <div ref={waveCamera} className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: '50% var(--horizon)' }}>
-          <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
-            judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />
+          {bossArena?.motion === 'kemor' ? <KemorBackdrop revealed={heroes.some(unit => unit.heroId === 'kemor' && unit.moveIndex >= KEMOR_SUN_REVEAL_INDEX)} /> : <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
+            judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />}
           {taxiarch?.taxiarch && <TaxiarchTactics unit={taxiarch} playerLine={taxiarchLine ?? Math.max(0, Math.min(2, -travelRows))} />}
           <div aria-hidden="true" data-cerviel-dark={cervielDark ? '' : undefined}
             className="pointer-events-none absolute inset-0 bg-[#090611] transition-opacity duration-[1300ms] motion-reduce:transition-none"

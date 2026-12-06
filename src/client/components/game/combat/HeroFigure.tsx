@@ -55,6 +55,7 @@ import { regionalSpriteOf } from '../../../content/regionalSprites';
 import { RegionalAttack } from './RegionalAttack';
 import { SerisBattleFigure } from './SerisBattleFigure';
 import { HoltBattleFigure } from './HoltBattleFigure';
+import { KemorFigure } from './KemorFigure';
 import { BrannocBattleFigure } from './BrannocBattleFigure';
 import { RegionalWeaponRig } from './RegionalWeaponRig';
 import { RegionalMouth } from './RegionalMouth';
@@ -1608,6 +1609,7 @@ const PunchingDummyFigure = () => (
  */
 const LegacyFigure = (props: HeroFigureProps & { heroId: LegacyHeroId }) => {
   const { heroId } = props;
+  if (heroId === 'kemor') return <KemorFigure aloft={props.aloft === true} move={props.action?.moveName} />;
   if (heroId === 'colossus') return <ColossusFigure attacking={props.action?.style === 'melee'} charging={props.action?.colossusCharging === true} />;
   if (heroId === 'punchingDummy') return <PunchingDummyFigure />;
   if (heroId === 'archer' || heroId === 'lysa' || heroId === 'wingedArcher') {
