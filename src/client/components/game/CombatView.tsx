@@ -161,6 +161,8 @@ import { useGameSettings, type TrainingSettings } from '../../hooks/useGameSetti
 const BOLT_SHOOTERS: ReadonlySet<string> = new Set(['ballista', 'townCrossbowman', 'dwarfCrossbow']);
 /** Pitch for enemy Guard and magic blocks, a deeper ring than the player's. */
 const ENEMY_BLOCK_PITCH = .8;
+/** Hits on an enemy's Guard play quieter than the player's own blocks (Sam, 2026-12-06). */
+const ENEMY_BLOCK_GAIN = .55;
 
 export type CombatViewProps = {
   artifacts?: readonly import('../../../shared/game/hellArtifacts').RunArtifactId[] | undefined;
@@ -1105,7 +1107,10 @@ export const CombatView = ({
       const when = Math.max(block.nextAt, now + (now - block.lastHitAt < 400 ? variant.delay : 0));
       block.lastHitAt = now;
       block.nextAt = when + 100; // Separate simultaneous blocks and clear the same-cue cooldown.
-      const cue = () => playSound(magical ? 'magicBlock' : 'guard', variant.rate * (enemy ? ENEMY_BLOCK_PITCH : 1), impactGain(partial ? .53 : .88, isCritical));
+      // Enemy shields: the muffled impact, deeper and quieter than the player's.
+      const sound = magical ? 'magicBlock' : enemy ? 'enemyGuard' : 'guard';
+      const gain = impactGain(partial ? .53 : .88, isCritical) * (enemy ? ENEMY_BLOCK_GAIN : 1);
+      const cue = () => playSound(sound, variant.rate * (enemy ? ENEMY_BLOCK_PITCH : 1), gain);
       if (when <= now) cue();
       else {
         const pending = incomingAttackTimers.current;
