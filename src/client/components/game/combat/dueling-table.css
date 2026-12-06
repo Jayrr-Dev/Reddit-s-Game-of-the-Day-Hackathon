@@ -374,6 +374,23 @@
   line-height: 1.05;
 }
 .dueling-table [data-card-size='fan'][data-card-id='colossus'] .card-rules { line-height: 1; }
+/* LONG CARDS IN HAND (Sam, 2026-12-06): cardFace.css shrinks dense cards to fixed
+   pixel sizes meant for small thumbnails (7px text, 23px art). On the table those
+   squeeze the art to a strip, so scale both with the card instead: a slightly
+   shorter art window and smaller, tighter text that still fills the rules box. */
+.dueling-table .card-face[data-card-size='fan']:is([data-dense-target-rules], [data-charge-combo='tight'], [data-dense-rules]:has(.card-rules > :nth-child(5))) .card-window {
+  height: calc(var(--table-card-height) * .25);
+}
+.dueling-table .card-face[data-card-size='fan']:is([data-dense-target-rules], [data-charge-combo='tight'], [data-dense-rules]:has(.card-rules > :nth-child(5))) .card-rules {
+  font-size: clamp(6.5px, calc(var(--table-card-height) * .066), 12.5px);
+  line-height: 1;
+}
+.dueling-table .card-face[data-card-size='fan'][data-dense-target-rules='extra'] .card-window {
+  height: calc(var(--table-card-height) * .22);
+}
+.dueling-table .card-face[data-card-size='fan'][data-dense-target-rules='extra'] .card-rules {
+  font-size: clamp(6px, calc(var(--table-card-height) * .06), 11.5px);
+}
 .dueling-table [data-card-size='fan'][data-card-id='colossus'] .card-window {
   height: calc(var(--table-card-height) * .28);
 }
