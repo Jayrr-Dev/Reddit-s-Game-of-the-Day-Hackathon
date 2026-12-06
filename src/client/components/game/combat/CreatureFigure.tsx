@@ -683,17 +683,17 @@ const Ballista = () => {
 };
 
 // --- CITY OBSTACLES ---
-/** The Wall's drawn width as a share of its three lanes: wide enough to cross the whole battlefield. */
-const WALL_DRAW_SPAN = 2.4;
+/** The Wall's drawn width as a share of its three lanes: it runs past both screen edges, on phones and wide desktops alike. */
+const WALL_DRAW_SPAN = 11.15;
 
 /** Each obstacle's art, its width / height, and how many of its own cells wide it is drawn. */
 const OBSTACLE_ART = {
   gate: { href: cityGateArt, aspect: 420 / 390, span: 1.4 },
   blockage: { href: cityBlockageArt, aspect: 430 / 358, span: 1.4 },
   // The Wall fills the whole Frontline: its art runs the full width of the battlefield (Sam).
-  wall: { href: cityWallArt, aspect: 1150 / 376, span: WALL_DRAW_SPAN },
+  wall: { href: cityWallArt, aspect: 5350 / 376, span: WALL_DRAW_SPAN },
   // What a broken Wall leaves behind, drawn on the same scale as the Wall.
-  wallRuin: { href: cityWallRuinArt, aspect: 1150 / 314, span: WALL_DRAW_SPAN },
+  wallRuin: { href: cityWallRuinArt, aspect: 5350 / 314, span: WALL_DRAW_SPAN },
 } as const;
 
 /** A Wall, Gate or Blockage: its painted art, base on the ground, centred on its cells. */
