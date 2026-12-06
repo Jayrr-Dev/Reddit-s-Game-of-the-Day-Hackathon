@@ -78,7 +78,7 @@ export function HellGiftScene({ host, sceneSeed, offers, standalone = false, the
       speech.style.translate = '';
     };
   }, [host.id, visibleSpeech]);
-  return <section ref={scene} className="sin-prelude prelude-enter" aria-label="A meeting before revival"
+  return <section ref={scene} className="sin-prelude prelude-enter atlas-scrollbar-hidden" aria-label="A meeting before revival"
     data-opening-host={host.id} data-label-side="right" data-source-side={host.side} style={{ '--sin-lair': 'url("' + host.backdrop + '")', '--sin-focus': host.focus } as CSSProperties}>
     <div className="sin-prelude-content">
       {openingLairPlate(host.id)
