@@ -305,13 +305,6 @@ function LocalPin({ node, status, reachable, selected, diagram, popup, kind, bui
   </button>;
 }
 
-/** What an Unknown pin's popover says: nothing about what is inside, only whether taking it closes other paths. */
-function UnknownStopCopy({ closed, closesOthers }: { closed: boolean; closesOthers: boolean }) {
-  return <>
-    <p>{UNKNOWN_STOP_CLUE}</p>
-    {closed ? <p>This path closed when you chose another route.</p> : closesOthers && <p>Choosing this path closes the other side paths.</p>}
-  </>;
-}
 
 /** Before travel this is an inspection map; after a battle its pins are visitable. */
 export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion, onTownWell, specialCurio }: Props) {
@@ -651,7 +644,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             <small>{status(detailNode)}</small>
           </header>
           {status(detailNode) === 'Other route' ? <p>You entered through the other route. This path is closed for this visit.</p>
-          : detailHidden ? <UnknownStopCopy closed={status(detailNode) === 'Closed'} closesOthers={oneWay || detailNode.fork !== undefined} />
+          : detailHidden ? <p>{UNKNOWN_STOP_CLUE}</p>
           : classified && visitKind(detailNode,battles) === 'rest' ? <p>{(detailNode.room === 0 || detailNode.room === REGIONAL_INN_ROOM) ? 'Rest to recover 50% max HP, explore, or open your stash.'
             : detailNode.id.startsWith('boss-rest-') && !bossRestOpensFirst(battles[detailNode.battle]) ? 'Defeat the boss’s escorts to reach this Rest Site, then face the boss.'
             : 'Rest to recover 33% max HP, explore, or open your stash.'}</p>
@@ -669,9 +662,6 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             <p>{detailNode.skirmish ? 'Win one skirmish. ' : ''}{detailNode.destination.heal
               ? 'Recover ' + Math.round(detailNode.destination.heal * 100) + '% max HP.'
               : detailNode.id === VAULT_CACHE_ID ? cacheIsCurio ? curioClue : 'Open this main-path cache after the final fight. It counts toward the Gilded Vault.' : 'Claim a card reward.'}</p>
-            {status(detailNode) === 'Closed' ? <p>This path closed when you chose the other route.</p>
-              : oneWay && detailNode.id !== VAULT_CACHE_ID && status(detailNode) !== 'Visited' ? <p>Choosing this path closes the other side paths.</p>
-                : detailNode.fork !== undefined && status(detailNode) !== 'Visited' && <p>Choosing this path closes {nodes.find(node => node.kind === 'curio' && node.fork === detailNode.fork && node.room !== detailNode.room)?.label ?? 'the other route'}.</p>}
           </> : <p>{detailNode.kind === 'building'
             ? forwardVillage ? 'Enter to commit to this route. The other buildings will close.' : 'Follow the village road to the door.'
             : status(detailNode) === 'Visited' ? 'You have already explored this spot.' : 'Explore this spot to see what’s there.'}</p>}

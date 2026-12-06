@@ -6,7 +6,7 @@ import { nextInt } from './rng.ts';
 /** First run version whose area maps hide some stops behind Unknown pins (Sam, 2026-12-06). */
 export const UNKNOWN_STOPS_CONQUEST_VERSION = 86;
 export const UNKNOWN_STOP_LABEL = 'Unknown';
-export const UNKNOWN_STOP_CLUE = 'You cannot tell what waits here until you go. It could be a Curio, a fight, a shop or a place to rest.';
+export const UNKNOWN_STOP_CLUE = 'The road ahead is shrouded. Whatever waits here keeps its secret.';
 
 export type UnknownStopSeed = { dailyKey: string; stop: number; attempt: number; version?: number | undefined; rulesVersion?: number | undefined };
 export type UnknownStopCandidate = { id: string; kind: UnknownStopKind };
