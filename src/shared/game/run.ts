@@ -20,7 +20,7 @@ import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoi
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
-import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
+import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, type LegendaryTollOf, LEGENDARY_TOLL_DAMAGE, LEGENDARY_TOLL_MAX_HP_PERCENT, LEGENDARY_TOLL_MODIFIER, LEGENDARY_TOLL_WEAK_FIGHTS, LEGENDARY_TOLL_WEAK_PERCENT, type LegendaryGiftToll } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
@@ -63,7 +63,7 @@ import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type Borrowe
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { LEGENDARY_TOLL_CONQUEST_VERSION, ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
@@ -493,11 +493,53 @@ const campaignMoveRegion = (state: RunState, battle?: AreaBattle) => {
   };
 };
 
-/** Selected gift, not whichever offers appeared on the opening screen. */
-function acceptedLegendaryGiftDraw(state: RunState) {
+/** The seed Legendary gift tolls roll from; none (always −1 Draw) before v80. */
+export const legendaryTollSeed = (state: RunState): string | undefined =>
+  (state.conquestVersion ?? 0) >= LEGENDARY_TOLL_CONQUEST_VERSION ? hellGiftSeed(state) : undefined;
+
+/** How this run prices Legendary gifts for the offer screens (none before v22). */
+export function legendaryTollOfRun(state: RunState): LegendaryTollOf | undefined {
+  if ((state.conquestVersion ?? 0) < LEGENDARY_GIFT_DRAW_CONQUEST_VERSION) return undefined;
+  const seed = legendaryTollSeed(state);
+  return offerId => legendaryGiftTollOf(offerId, seed);
+}
+
+/** The drawback the accepted gift costs, if it was a Legendary card gift (the selected gift, not every offer shown). */
+export function acceptedLegendaryToll(state: RunState): LegendaryGiftToll | undefined {
   const gift = state.artifacts?.[0];
-  return (state.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION && gift
-    ? legendaryGiftDrawPenalty(getRunArtifact(gift)) : 0;
+  if ((state.conquestVersion ?? 0) < LEGENDARY_GIFT_DRAW_CONQUEST_VERSION || !gift || !legendaryGiftDrawPenalty(getRunArtifact(gift))) return undefined;
+  return legendaryGiftTollOf(gift, legendaryTollSeed(state));
+}
+
+function acceptedLegendaryGiftDraw(state: RunState) {
+  return acceptedLegendaryToll(state) === 'draw' ? 1 : 0;
+}
+
+/** The gift's borrowed stats plus an Energy toll, added stat by stat. */
+function runGiftStats(state: RunState) {
+  const gift = hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
+  const toll = legendaryTollStats(acceptedLegendaryToll(state));
+  if (!toll) return gift;
+  const merged = { ...gift };
+  for (const [stat, amount] of Object.entries(toll) as [keyof typeof toll, number][]) merged[stat] = (merged[stat] ?? 0) + amount;
+  return merged;
+}
+
+/**
+ * Pays a one-off or timed toll the moment the Legendary gift is taken: max HP and HP come
+ * off now; the timed tolls become the run's 6-fight modifiers. Draw and Energy apply per fight.
+ */
+function payLegendaryToll(state: RunState): RunState {
+  const toll = acceptedLegendaryToll(state);
+  if (toll === 'damage') return { ...state, hp: Math.max(1, state.hp - LEGENDARY_TOLL_DAMAGE) };
+  if (toll === 'maxHp') {
+    const cut = Math.round(state.maxHp * LEGENDARY_TOLL_MAX_HP_PERCENT / 100);
+    return { ...state, maxHp: state.maxHp - cut, hp: Math.min(state.hp, state.maxHp - cut), ...(state.baseMaxHp !== undefined && { baseMaxHp: state.baseMaxHp - cut }) };
+  }
+  if (toll === 'weakDamage' || toll === 'weakGuard' || toll === 'weakHealing') {
+    return grantRunStoryCurioModifier(state, 'legendary-toll', LEGENDARY_TOLL_MODIFIER[toll], -LEGENDARY_TOLL_WEAK_PERCENT, { kind: 'fights', count: LEGENDARY_TOLL_WEAK_FIGHTS });
+  }
+  return state;
 }
 
 /** Call from a resolved, explicitly authored Curio choice; does not activate any events. */
@@ -558,8 +600,9 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyFormation: (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
     legacyUnitStats: (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
-    borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
+    borrowedStats: runGiftStats(state),
     legendaryGiftDrawPenalty: acceptedLegendaryGiftDraw(state),
+    legendaryGiftToll: acceptedLegendaryToll(state),
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     ...(state.matchGirlCurse && { additionalWorldCurse: state.matchGirlCurse }),
   ...(state.blackNoteCurse && { blackNoteCurse: state.blackNoteCurse }),
@@ -635,8 +678,9 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyFormation: (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
     legacyUnitStats: (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
-    borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
+    borrowedStats: runGiftStats(state),
     legendaryGiftDrawPenalty: acceptedLegendaryGiftDraw(state),
+    legendaryGiftToll: acceptedLegendaryToll(state),
     legacyArcaneFocus: !state.spoilsFive,
     legacyTraitLayout: state.character.legacyTraitLayout === true,
     legacyElementalScaling: (state.conquestVersion ?? 0) < ELEMENTAL_HIT_CONQUEST_VERSION,
@@ -2472,7 +2516,7 @@ function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
       ...state, artifacts, deck: [...state.deck, ...artifact.grantedCards],
       giftedRunCopies: artifact.grantedCards.map((_, offset) => state.deck.length + offset),
     };
-    if (artifact.effect === 'card') return { ...state, artifacts, deck: [...state.deck, ...artifact.cards] };
+    if (artifact.effect === 'card') return payLegendaryToll({ ...state, artifacts, deck: [...state.deck, ...artifact.cards] });
     if (artifact.effect === 'item') {
       const relic = hellRelicRule(id);
       if (relic && standalone) return bindHellRelic({ ...state, artifacts }, relic);
@@ -2568,7 +2612,8 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
         if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck,
           (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION,
           (state.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION,
-          (state.conquestVersion ?? 0) >= 21, (state.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION)
+          (state.conquestVersion ?? 0) >= 21, (state.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION,
+          (state.conquestVersion ?? 0) >= LEGENDARY_TOLL_CONQUEST_VERSION)
           .some(gift => gift.id === action.hellArtifact))) return state;
         if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }

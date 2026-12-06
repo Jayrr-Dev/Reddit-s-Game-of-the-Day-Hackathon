@@ -1,7 +1,7 @@
 import { useWaysideInnAudio } from '../../../lib/mapAudio';
 // --- DEV EVENTS TAB ---
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { hellGiftOffers, pickHellHost, type HellArtifactId } from '../../../../shared/game/hellArtifacts';
+import { hellGiftOffers, legendaryGiftTollOf, pickHellHost, type HellArtifactId } from '../../../../shared/game/hellArtifacts';
 import { HellGiftScene } from '../HellGiftScene';
 import ruins from '../../../assets/terrain/ancient-ruins.webp';
 import forge from '../../../assets/terrain/blacksmith-interior.webp';
@@ -283,8 +283,8 @@ function EventPreview({ event, onClose, review }: { event: DevEvent; onClose: ()
         ? 'The branches go still. A blade catches the firelight.' : 'A weathered road marker bears a fresh carving.'}>
       <EncounterChoice label="Back to camp" detail="Follow the firelight back." disabled={explorationFade.busy} onClick={() => setExploration(undefined)}/>
     </EncounterScene> : host ? <HellGiftScene key={host.id} host={host} sceneSeed={previewSeed}
-      offers={hellGiftOffers(previewSeed, [], [], true, true, true, true, true, true, true, true)}
-      themed standalone legendaryDrawTrade selected={selectedGift} onSelect={setSelectedGift}
+      offers={hellGiftOffers(previewSeed, [], [], true, true, true, true, true, true, true, true, true)}
+      themed standalone legendaryTollOf={id => legendaryGiftTollOf(id, previewSeed)} selected={selectedGift} onSelect={setSelectedGift}
       onAccept={() => onClose()} /> : merchant && previewStock ? <SinShop merchant={merchant} title={event.title}
       preview roaming={merchant === 'sloth'} art={<SinRoomArt sin={merchant} roaming={merchant === 'sloth'}/>}
       offers={previewStock} {...(dialogue && { greeting: dialogue })}/> : <EncounterScene title={drinkQuest?.title ?? event.title} kicker={drinkQuest?.host.name ?? (event.id === 'village-0' || event.id === 'campfire' ? '' : event.rarity)} plainHeading={event.id === 'campfire'}

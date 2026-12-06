@@ -40,6 +40,7 @@ import { channelPercentOf, liveCardX, sealedTurnsOf, endTurn, handCapacity, forc
 import { cardHasKeyword, cardImbuesAt, imbueEffectOf } from '../../../shared/game/imbue';
 import type { PendingWaitPlay } from '../../../shared/game/combat';
 import type { RunAction, RunStats } from '../../../shared/game/run';
+import type { LegendaryTollOf } from '../../../shared/game/hellArtifacts';
 import type { CharacterState } from '../../../shared/game/character';
 import type { QuestProgressRow } from '../../../shared/game/activeRunQuestlines';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
@@ -219,6 +220,11 @@ const COUNTDOWN_PITCH_DROP = .12;
 const COUNTDOWN_MAX_LEVEL = 4;
 
 // --- HELPERS ---
+/** In a fight the gift is already chosen, so its drawback is the one the run paid (fights saved before v80: Draw). */
+const combatLegendaryToll = (combat: CombatState): LegendaryTollOf | undefined => {
+  const toll = combat.legendaryGiftToll ?? (combat.legendaryGiftDrawPenalty ? 'draw' : undefined);
+  return toll && (() => toll);
+};
 /** Random volleys fly toward the units selected by the seeded resolve, not a guessed target. */
 function presentationTargets(before: CombatState, resolved: CombatState, spell: PendingWaitPlay, override?: number): number[] {
   const normal = waitLandingTargets(before, spell, override).filter(uid => uid >= 0 || uid === SELF_TARGET_UID);
@@ -1215,7 +1221,7 @@ export const CombatView = ({
           runBuff={combat.borrowedPowers?.length ? <BorrowedPowerBuff powers={combat.borrowedPowers} /> : undefined} />
         {/* BATTLEFIELD (fills the space between the plate and the band) */}
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <AtlasArtifacts artifacts={artifacts} standalone={standaloneArtifacts} legendaryDrawTrade={combat.legendaryGiftDrawPenalty === 1} />
+          <AtlasArtifacts artifacts={artifacts} standalone={standaloneArtifacts} legendaryTollOf={combatLegendaryToll(combat)} />
           <ScrambleNotice combat={combat} />
           <BattlefieldView
             pillarDrop={lastCard?.lightPillar && { mode: lastCard.lightPillar, heat: lastCard.channelHeat }}

@@ -1,4 +1,5 @@
 import type { Equipment, TraitNodes, Traits } from './character.ts';
+import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
 // GAME TYPES
 // The vocabulary of Villain Run. Catalogs (cards, heroes) are data that
@@ -919,6 +920,7 @@ export type CombatState = {
   albumUtilitySlots?: Record<number, number> | undefined;
   consumedAlbumUtilitySlots?: number[];
   legendaryGiftDrawPenalty?: 1;
+  legendaryGiftToll?: LegendaryGiftToll;
   equipmentCounters?: Record<string, number>;
   equipmentResolution?: { damage?: boolean; guard?: boolean; heal?: boolean; shockApplied?: boolean };
   equipmentManualTurn?: number;
