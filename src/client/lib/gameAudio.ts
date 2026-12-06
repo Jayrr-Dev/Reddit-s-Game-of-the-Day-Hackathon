@@ -1,5 +1,6 @@
 import { uiClickMix } from './uiClickMix';
 import barrelExplosionUrl from '../assets/audio/exploding-barrel-user.ogg';
+import targetPickUrl from '../assets/audio/target-pick-click.ogg';
 import mikhaelAttackDescentUrl from '../assets/audio/mikhael-attack-descent-user.ogg';
 import mikhaelSwordLightUrl from '../assets/audio/mikhael-sword-light-user.ogg';
 import gateLaunchUrl from '../assets/audio/heaven-gate-launch.ogg';
@@ -16,6 +17,12 @@ import tempestSpearUrl from '../assets/audio/tempest-spear.ogg';
 import tempestWingsUrl from '../assets/audio/tempest-wings.ogg';
 import tempestThunderUrl from '../assets/audio/tempest-thunder.ogg';
 import tempestChargeUrl from '../assets/audio/tempest-charge.ogg';
+import kemorSunAmbienceUrl from '../assets/audio/kemor-ruthless-sun-ambience.ogg';
+import kemorAshfallDiveUrl from '../assets/audio/kemor-ashfall-dive-user.ogg';
+import kemorDefeatTeleportUrl from '../assets/audio/kemor-defeat-teleport.ogg';
+import kemorSunLaunchUrl from '../assets/audio/kemor-ruthless-sun-launch-user.ogg';
+import kemorSunSurgeUrl from '../assets/audio/kemor-ruthless-sun-surge.ogg';
+import kemorSunRumbleUrl from '../assets/audio/kemor-ruthless-sun-rumble-loop.ogg';
 // Final Judgment's big laser: Sam's laser boom (2026-12-04), replacing mikhael-rapture-laser-user.ogg.
 import mikhaelRaptureBeamUrl from '../assets/audio/mikhael-rapture-laser-boom.ogg';
 import mikhaelRaptureShockwaveUrl from '../assets/audio/mikhael-rapture-shockwave-user.ogg';
@@ -28,6 +35,7 @@ import playerDeathUrl from '../assets/audio/player-death-user.ogg';
 import deathScreenUrl from '../assets/audio/death-screen-user.ogg';
 import bossUncVoiceUrl from '../assets/audio/boss-unc-voice.ogg';
 import bossRioVoiceUrl from '../assets/audio/boss-rio-voice.ogg';
+import bossKemorVoiceUrl from '../assets/audio/boss-kemor-voice.ogg';
 import griffonDiveUrl from '../assets/audio/griffon-dive-user.ogg';
 import griffonTakeoffUrl from '../assets/audio/griffon-takeoff-user.ogg';
 import uncUltimateUrl from '../assets/audio/unc-ultimate-user.ogg';
@@ -75,19 +83,34 @@ import hoverTickUrl from '../assets/audio/paper-hover.ogg';
 import cardHoverUrl from '../assets/audio/paper-card-hover.ogg';
 import arcaneUrl from '../assets/audio/magic-blast-user.ogg';
 import cloakVanishUrl from '../assets/audio/cloak-vanish-user.ogg';
+import defensiveSpellUrl from '../assets/audio/defensive-spell-cast.ogg';
+import invincibleBlockUrl from '../assets/audio/invincible-glass-hit-contact.ogg';
+import invincibleBreakUrl from '../assets/audio/invincible-glass-break-contact.ogg';
+import reapCastUrl from '../assets/audio/reap-cast-necromantic.ogg';
+import doomCastUrl from '../assets/audio/doom-cast-cinematic.ogg';
+import doomWailUrl from '../assets/audio/doom-wail-muffled.ogg';
+import dollSmileUrl from '../assets/audio/cursed-doll-smile-muffled.ogg';
+import soulDrainUrl from '../assets/audio/consume-soul-drain.ogg';
+import dollPulseUrl from '../assets/audio/cursed-doll-pulse.ogg';
+import panicAmbienceUrl from '../assets/audio/panic-crowd-ambience.ogg';
 import curseUrl from '../assets/audio/hex-cast-user.ogg';
 import hexTriggerUrl from '../assets/audio/hex-damage-user.ogg';
+import enemyGuardImpactUrl from '../assets/audio/guard-shield-impact-muffled.ogg';
 import guardShieldImpactUrl from '../assets/audio/guard-shield-impact.ogg';
 import guardUrl from '../assets/audio/shield-block.ogg';
 import moveUrl from '../assets/audio/move.ogg';
 import innExploreUrl from '../assets/audio/inn-explore.ogg';
 import innDrinkUrl from '../assets/audio/inn-drink.ogg';
 import forgeHammerUrl from '../assets/audio/forge-hammer-pick.ogg';
+import forgeHammering1Url from '../assets/audio/forge-hammering-1.ogg';
+import forgeHammering2Url from '../assets/audio/forge-hammering-2.ogg';
+import forgeHammering3Url from '../assets/audio/forge-hammering-3.ogg';
 import bucketSplashUrl from '../assets/audio/benny-bucket-splash.ogg';
 import wellCoinUrl from '../assets/audio/well-coin-toss.ogg';
 import potionUrl from '../assets/audio/potion-gulp.ogg';
 import graveUrl from '../assets/audio/imbue.ogg';
 import knockbackUrl from '../assets/audio/knockback-scuff.ogg';
+import playerKnockbackSwooshUrl from '../assets/audio/player-knockback-swoosh.ogg';
 import shuffleUrl from '../assets/audio/deck-paper-riffle.ogg';
 import removeUrl from '../assets/audio/remove.ogg';
 import rewardUrl from '../assets/audio/reward-card-stack.ogg';
@@ -151,7 +174,7 @@ import { getCard, type CardId } from '../../shared/game/cards';
 import { keyLabel } from './keyLabel';
 
 export type AudioChannel = 'music' | 'sfx';
-const defaults = { music: 25, sfx: 50 };
+const defaults = { music: 35, sfx: 50 };
 const volumes = { ...defaults };
 const storageKey = (channel: AudioChannel) => 'villain-run.volume.' + channel;
 for (const channel of ['music', 'sfx'] as const) {
@@ -161,7 +184,7 @@ for (const channel of ['music', 'sfx'] as const) {
       volumes[channel] = Math.max(0, Math.min(100, Number(saved)));
   } catch { /* Session values work without storage. */ }
 }
-const sounds = { innExplore: innExploreUrl, innDrink: innDrinkUrl, forgeHammer: forgeHammerUrl, bucketSplash: bucketSplashUrl, wellCoin: wellCoinUrl,  dragonfire: dragonfireUrl, barrelExplosion: barrelExplosionUrl, mikhaelSpearImpact: mikhaelSpearImpactUrl, mikhaelRaptureBeam: mikhaelRaptureBeamUrl, mikhaelRaptureShockwave: mikhaelRaptureShockwaveUrl, gateLaunch: gateLaunchUrl, gateImpact: gateFireImpactUrl, meteorExplosion: meteorExplosionUrl, mikhaelSwordLight: mikhaelSwordLightUrl, cleansePowerUp: mikhaelSwordLightUrl, mikhaelAttackDescent: mikhaelAttackDescentUrl, mikhaelSealReveal: mikhaelSealRevealUrl, enemyMajorBuff: enemyMajorBuffUrl, pandoraReward: pandoraRewardUrl, armorCling2: armorCling2Url, armorCling4: armorCling4Url, doorOpen: doorOpenUrl, cityGateArrival: cityGateArrivalUrl, forestArrival: forestArrivalUrl, campfireArrival: campfireArrivalUrl, cannonFire: cannonFireUrl, musketFire: musketFireUrl, battleStart: battleStartUrl, bossBattleStart: bossBattleStartUrl, hellGiftAccept: hellGiftAcceptUrl, heroLevelUp: heroLevelUpUrl, artifactReveal: artifactRevealUrl, pandoraCurse: pandoraCurseUrl, metatronDelight: metatronDelightUrl, metatronMurmur: metatronMurmurUrl, metatronBreath: metatronBreathUrl, metatronUndertone: metatronUndertoneUrl, cervielCrack: cervielCrackUrl, cervielSeal: cervielSealUrl, cervielBlade: cervielBladeUrl, tempestSpear: tempestSpearUrl, tempestWings: tempestWingsUrl, tempestThunder: tempestThunderUrl, tempestCharge: tempestChargeUrl, tempestSkyBreaker: tempestSkyBreakerUrl, tempestRoar: tempestRoarUrl, draw: drawUrl, discard: discardUrl, menu: menuUrl, conquestOpen: conquestOpenUrl, conquestStart: conquestStartUrl, levelUp: levelUpUrl, victory: victoryUrl, runeClick: runeClickUrl, equip: equipUrl, shopCoinDrop: shopCoinDropUrl, unequip: unequipUrl, blunt: bluntUrl, legendaryFind: legendaryFindUrl, boltRelease: boltReleaseUrl, magicBlock: magicBlockUrl, hammerSwing: hammerSwingUrl, axeChop: axeChopUrl, swordSlashA: swordSlashAUrl, swordSlashB: swordSlashBUrl, swordKatana: swordKatanaUrl, swordParry: swordParryUrl, arrow: arrowUrl, siegeArrow: siegeArrowUrl, respec: respecUrl, swiftArrow: swiftArrowUrl, cardClick: cardClickUrl, hoverTick: hoverTickUrl, cardHover: cardHoverUrl, turnEnd: turnEndUrl, bluntImpact: bluntImpactUrl, guardSet: guardUrl, armorUp: armorUpUrl, heal: healUrl, buffMinor: buffMinorUrl, buffMajor: buffMajorUrl, utilityCue: utilityCueUrl, arcane: arcaneUrl, curse: curseUrl, cloakVanish: cloakVanishUrl, hexTrigger: hexTriggerUrl, guard: guardShieldImpactUrl, move: moveUrl, potion: potionUrl, imbue: buffMinorUrl, grave: graveUrl, pushSlide: knockbackUrl, shuffle: shuffleUrl, remove: removeUrl, reward: rewardUrl, bladeHit: bladeHitUrl, arrowHit: arrowHitUrl, shotMiss: shotMissUrl, poison: poisonUrl, bleedBite: bleedBiteUrl, magicFire: magicFireUrl, fireCrashA: fireCrashMixAUrl, fireCrashB: fireCrashMixBUrl, burnTickA: burnTickMixAUrl, burnTickB: burnTickMixBUrl, burnTickC: burnTickMixCUrl, burnTickD: burnTickMixDUrl, magicIce: magicIceUrl, magicIceHit: magicIceHitUrl, frostShatter: frostShatterUrl, magicLightning: magicLightningUrl, magicLightningHit: magicLightningHitUrl, stormThunderClap: stormThunderClapUrl, shock: shockUrl, shockBurst: shockBurstUrl, magicArcaneHit: magicArcaneHitUrl, charge: chargeUrl, rush: rushUrl, backstep: backstepUrl, enemyStep: enemyFootstepsUrl, slothFootstep: slothFootstepUrl, bossDescent: bossDescentUrl, bossTouchdown: bossTouchdownUrl, bossUncVoice: bossUncVoiceUrl, bossRioVoice: bossRioVoiceUrl, deathScreen: deathScreenUrl, playerDeath: playerDeathUrl, uncUltimate: uncUltimateUrl, griffonTakeoff: griffonTakeoffUrl, griffonDive: griffonDiveUrl, griffonDiveWhoosh: griffonDiveWhooshUrl, deathHumanLowA, deathHumanLowB, deathHumanMidA, deathHumanMidB, deathHumanGritA, deathHumanGritB, deathHumanBreathA, deathHumanBreathB, deathBossSol, deathBossRio };
+const sounds = { playerKnockbackSwoosh: playerKnockbackSwooshUrl, kemorAshfallDive: kemorAshfallDiveUrl, kemorDefeatTeleport: kemorDefeatTeleportUrl, kemorSunLaunch: kemorSunLaunchUrl, kemorSunSurge: kemorSunSurgeUrl, innExplore: innExploreUrl, innDrink: innDrinkUrl, forgeHammer: forgeHammerUrl, forgeHammering1: forgeHammering1Url, forgeHammering2: forgeHammering2Url, forgeHammering3: forgeHammering3Url, bucketSplash: bucketSplashUrl, wellCoin: wellCoinUrl,  dragonfire: dragonfireUrl, barrelExplosion: barrelExplosionUrl, mikhaelSpearImpact: mikhaelSpearImpactUrl, mikhaelRaptureBeam: mikhaelRaptureBeamUrl, mikhaelRaptureShockwave: mikhaelRaptureShockwaveUrl, gateLaunch: gateLaunchUrl, gateImpact: gateFireImpactUrl, meteorExplosion: meteorExplosionUrl, mikhaelSwordLight: mikhaelSwordLightUrl, cleansePowerUp: mikhaelSwordLightUrl, mikhaelAttackDescent: mikhaelAttackDescentUrl, mikhaelSealReveal: mikhaelSealRevealUrl, enemyMajorBuff: enemyMajorBuffUrl, pandoraReward: pandoraRewardUrl, armorCling2: armorCling2Url, armorCling4: armorCling4Url, doorOpen: doorOpenUrl, cityGateArrival: cityGateArrivalUrl, forestArrival: forestArrivalUrl, campfireArrival: campfireArrivalUrl, cannonFire: cannonFireUrl, musketFire: musketFireUrl, battleStart: battleStartUrl, bossBattleStart: bossBattleStartUrl, hellGiftAccept: hellGiftAcceptUrl, heroLevelUp: heroLevelUpUrl, artifactReveal: artifactRevealUrl, pandoraCurse: pandoraCurseUrl, metatronDelight: metatronDelightUrl, metatronMurmur: metatronMurmurUrl, metatronBreath: metatronBreathUrl, metatronUndertone: metatronUndertoneUrl, cervielCrack: cervielCrackUrl, cervielSeal: cervielSealUrl, cervielBlade: cervielBladeUrl, tempestSpear: tempestSpearUrl, tempestWings: tempestWingsUrl, tempestThunder: tempestThunderUrl, tempestCharge: tempestChargeUrl, tempestSkyBreaker: tempestSkyBreakerUrl, tempestRoar: tempestRoarUrl, draw: drawUrl, discard: discardUrl, menu: menuUrl, conquestOpen: conquestOpenUrl, conquestStart: conquestStartUrl, levelUp: levelUpUrl, victory: victoryUrl, runeClick: runeClickUrl, equip: equipUrl, shopCoinDrop: shopCoinDropUrl, unequip: unequipUrl, blunt: bluntUrl, legendaryFind: legendaryFindUrl, boltRelease: boltReleaseUrl, magicBlock: magicBlockUrl, hammerSwing: hammerSwingUrl, axeChop: axeChopUrl, swordSlashA: swordSlashAUrl, swordSlashB: swordSlashBUrl, swordKatana: swordKatanaUrl, swordParry: swordParryUrl, arrow: arrowUrl, siegeArrow: siegeArrowUrl, respec: respecUrl, swiftArrow: swiftArrowUrl, cardClick: cardClickUrl, hoverTick: hoverTickUrl, targetPick: targetPickUrl, cardHover: cardHoverUrl, turnEnd: turnEndUrl, bluntImpact: bluntImpactUrl, guardSet: guardUrl, armorUp: armorUpUrl, heal: healUrl, buffMinor: buffMinorUrl, buffMajor: buffMajorUrl, utilityCue: utilityCueUrl, arcane: arcaneUrl, curse: curseUrl, cloakVanish: cloakVanishUrl, defensiveSpell: defensiveSpellUrl, invincibleBlock: invincibleBlockUrl, invincibleBreak: invincibleBreakUrl, reapCast: reapCastUrl, doomCast: doomCastUrl, doomWail: doomWailUrl, dollSmile: dollSmileUrl, soulDrain: soulDrainUrl, dollPulse: dollPulseUrl, hexTrigger: hexTriggerUrl, guard: guardShieldImpactUrl, enemyGuard: enemyGuardImpactUrl, move: moveUrl, potion: potionUrl, imbue: buffMinorUrl, grave: graveUrl, pushSlide: knockbackUrl, shuffle: shuffleUrl, remove: removeUrl, reward: rewardUrl, bladeHit: bladeHitUrl, arrowHit: arrowHitUrl, shotMiss: shotMissUrl, poison: poisonUrl, bleedBite: bleedBiteUrl, magicFire: magicFireUrl, fireCrashA: fireCrashMixAUrl, fireCrashB: fireCrashMixBUrl, burnTickA: burnTickMixAUrl, burnTickB: burnTickMixBUrl, burnTickC: burnTickMixCUrl, burnTickD: burnTickMixDUrl, magicIce: magicIceUrl, magicIceHit: magicIceHitUrl, frostShatter: frostShatterUrl, magicLightning: magicLightningUrl, magicLightningHit: magicLightningHitUrl, stormThunderClap: stormThunderClapUrl, shock: shockUrl, shockBurst: shockBurstUrl, magicArcaneHit: magicArcaneHitUrl, charge: chargeUrl, rush: rushUrl, backstep: backstepUrl, enemyStep: enemyFootstepsUrl, slothFootstep: slothFootstepUrl, bossDescent: bossDescentUrl, bossTouchdown: bossTouchdownUrl, bossUncVoice: bossUncVoiceUrl, bossRioVoice: bossRioVoiceUrl, bossKemorVoice: bossKemorVoiceUrl, deathScreen: deathScreenUrl, playerDeath: playerDeathUrl, uncUltimate: uncUltimateUrl, griffonTakeoff: griffonTakeoffUrl, griffonDive: griffonDiveUrl, griffonDiveWhoosh: griffonDiveWhooshUrl, deathHumanLowA, deathHumanLowB, deathHumanMidA, deathHumanMidB, deathHumanGritA, deathHumanGritB, deathHumanBreathA, deathHumanBreathB, deathBossSol, deathBossRio };
 export type Sound = keyof typeof sounds;
 
 // --- SOUND LIBRARY: EFFECTS ---
@@ -191,7 +214,7 @@ const FIRE_VOICES = new Set<Sound>(['meteorExplosion', 'magicFire', ...Object.va
 const STACKABLE_COMBAT_CUES = new Set<Sound>([
   'swordSlashA', 'swordSlashB', 'swordKatana', 'swordParry', 'bladeHit', 'blunt', 'bluntImpact', 'arrow', 'swiftArrow', 'siegeArrow', 'arrowHit', 'shotMiss',
   'arcane', 'magicArcaneHit', 'magicIce', 'magicIceHit', 'frostShatter', 'magicLightning', 'magicLightningHit', 'stormThunderClap',
-  'shock', 'shockBurst', 'poison', 'bleedBite', 'hexTrigger', 'guard', 'pushSlide',
+  'shock', 'shockBurst', 'poison', 'bleedBite', 'hexTrigger', 'guard', 'enemyGuard', 'invincibleBlock', 'invincibleBreak', 'pushSlide',
 ]);
 // Keep the barrel's long tail out of the turn, UI and combat cue voice budgets.
 type VoiceGroup = 'gate' | 'fire' | 'combat' | 'tail' | 'other';
@@ -249,7 +272,7 @@ export const subscribeVolume = (listener: () => void) => {
 
 /** Bind once at app startup, outside React's replayable render lifecycle. */
 export function installGameAudio(root: HTMLElement) {
-  for (const name of ['cityGateArrival', 'forestArrival', 'campfireArrival', 'innExplore', 'innDrink', 'forgeHammer', 'bucketSplash', 'wellCoin', 'barrelExplosion', 'meteorExplosion', 'mikhaelSwordLight', 'cleansePowerUp', 'mikhaelAttackDescent', 'mikhaelSealReveal', 'enemyMajorBuff', 'pandoraReward', 'pandoraCurse', 'cervielCrack', 'cervielSeal', 'cervielBlade', 'tempestSpear', 'tempestWings', 'tempestThunder', 'tempestCharge', 'tempestSkyBreaker', 'mikhaelRaptureBeam', 'mikhaelRaptureShockwave', 'mikhaelSpearImpact', 'tempestRoar', 'legendaryFind', 'boltRelease', 'magicBlock', 'hammerSwing', 'axeChop', 'swordSlashA', 'swordSlashB', 'swordKatana', 'swordParry', 'bladeHit', 'arrow', 'swiftArrow', 'siegeArrow', 'respec', 'arcane', 'magicFire', 'magicIce', 'magicLightning', 'cardClick', 'discard', 'shuffle', 'blunt', 'guard', 'charge', 'rush', 'backstep', 'enemyStep', 'slothFootstep', 'bossDescent', 'bossTouchdown', 'bossUncVoice', 'bossRioVoice', 'deathScreen', 'playerDeath', 'uncUltimate', 'griffonTakeoff', 'griffonDive', 'griffonDiveWhoosh', 'curse', 'hexTrigger', 'arrowHit', 'shotMiss', 'poison', 'bleedBite', 'fireCrashA', 'fireCrashB', 'burnTickA', 'burnTickB', 'burnTickC', 'burnTickD', 'magicIceHit', 'magicLightningHit', 'stormThunderClap', 'magicArcaneHit', 'shock', 'shockBurst', 'runeClick', 'victory', 'levelUp', 'heroLevelUp', 'artifactReveal', 'equip', 'shopCoinDrop', 'unequip', 'imbue', 'pushSlide', 'potion', 'hoverTick', 'cardHover', 'turnEnd', 'conquestOpen', 'conquestStart', 'bluntImpact', 'guardSet', 'armorUp', 'heal', 'buffMinor', 'buffMajor', 'utilityCue', ...deathCues] as const) {
+  for (const name of ['cityGateArrival', 'forestArrival', 'campfireArrival', 'innExplore', 'defensiveSpell', 'invincibleBlock', 'invincibleBreak', 'reapCast', 'doomCast', 'doomWail', 'dollSmile', 'soulDrain', 'dollPulse', 'innDrink', 'forgeHammer', 'bucketSplash', 'wellCoin', 'barrelExplosion', 'kemorAshfallDive', 'kemorDefeatTeleport', 'kemorSunLaunch', 'meteorExplosion', 'mikhaelSwordLight', 'cleansePowerUp', 'mikhaelAttackDescent', 'mikhaelSealReveal', 'enemyMajorBuff', 'pandoraReward', 'pandoraCurse', 'cervielCrack', 'cervielSeal', 'cervielBlade', 'tempestSpear', 'tempestWings', 'tempestThunder', 'tempestCharge', 'tempestSkyBreaker', 'mikhaelRaptureBeam', 'mikhaelRaptureShockwave', 'mikhaelSpearImpact', 'tempestRoar', 'legendaryFind', 'boltRelease', 'magicBlock', 'hammerSwing', 'axeChop', 'swordSlashA', 'swordSlashB', 'swordKatana', 'swordParry', 'bladeHit', 'arrow', 'swiftArrow', 'siegeArrow', 'respec', 'arcane', 'magicFire', 'magicIce', 'magicLightning', 'cardClick', 'discard', 'shuffle', 'blunt', 'guard', 'charge', 'rush', 'backstep', 'enemyStep', 'slothFootstep', 'bossDescent', 'bossTouchdown', 'bossUncVoice', 'bossRioVoice', 'deathScreen', 'playerDeath', 'uncUltimate', 'griffonTakeoff', 'griffonDive', 'griffonDiveWhoosh', 'curse', 'hexTrigger', 'arrowHit', 'shotMiss', 'poison', 'bleedBite', 'fireCrashA', 'fireCrashB', 'burnTickA', 'burnTickB', 'burnTickC', 'burnTickD', 'magicIceHit', 'magicLightningHit', 'stormThunderClap', 'magicArcaneHit', 'shock', 'shockBurst', 'runeClick', 'victory', 'levelUp', 'heroLevelUp', 'artifactReveal', 'equip', 'shopCoinDrop', 'unequip', 'imbue', 'pushSlide', 'potion', 'hoverTick', 'targetPick', 'cardHover', 'turnEnd', 'conquestOpen', 'conquestStart', 'bluntImpact', 'guardSet', 'armorUp', 'heal', 'buffMinor', 'buffMajor', 'utilityCue', ...deathCues] as const) {
     if (preloaded.has(name)) continue;
     const cue = new Audio();
     cue.preload = 'auto';
@@ -301,6 +324,23 @@ export function setVolume(channel: AudioChannel, value: number) {
 }
 
 /** Limit overlapping voices and group repeated hits from a single animation frame. */
+// --- HAMMER BURSTS ---
+/** Short bursts cut from Sam's hammering clip: 2, 3 and 4 strikes. */
+const HAMMER_BURSTS = ['forgeHammering1', 'forgeHammering2', 'forgeHammering3'] as const;
+
+/** One random hammering burst: the smith's idle work and every Imbue being pressed into a card. */
+export function playHammerBurst(gain = .5) {
+  const burst = HAMMER_BURSTS[Math.floor(Math.random() * HAMMER_BURSTS.length)] ?? 'forgeHammering1';
+  // A small pitch wobble keeps repeats from sounding copied.
+  playSound(burst, .94 + Math.random() * .12, gain);
+}
+
+/** A Magic card that protects you instead of attacking: Guard, Invincible, Protection and the like, with no Damage. */
+const isDefensiveSpell = (card: ReturnType<typeof getCard>): boolean =>
+  !card.effects.some(effect => effect.kind === 'damage') &&
+  card.effects.some(effect => effect.kind === 'guard' || effect.kind === 'protect' || (effect.kind === 'buff' && DEFENSIVE_BUFFS.has(effect.buff)));
+const DEFENSIVE_BUFFS: ReadonlySet<string> = new Set(['invincible', 'reflect', 'thorns', 'brace', 'reinforce', 'armor']);
+
 export function playSound(name: Sound, rate = 1, gain = 1) {
   if (!volumes.sfx || document.hidden) return;
   const now = performance.now();
@@ -368,6 +408,250 @@ export function playSlothChargeRumble() {
     audio.removeAttribute('src');
     audio.load();
   };
+}
+
+function createKemorSunBed(url: string, gains: readonly number[], volumeCurve = 2) {
+  const audio = new Audio(url);
+  audio.loop = true;
+  audio.preload = 'auto';
+  audio.volume = 0;
+  let frame = 0;
+  let level = 0;
+  const sync = () => {
+    cancelAnimationFrame(frame);
+    const target = document.hidden ? 0 : (gains[level] ?? 0) * (getVolume('sfx') / 100) ** volumeCurve;
+    if (document.hidden) {
+      audio.volume = 0;
+      audio.pause();
+      return;
+    }
+    if (target > 0 && audio.paused) void audio.play().catch(() => {});
+    if (target === 0 && audio.paused) return;
+    const start = audio.volume;
+    const startedAt = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / (target > start ? 230 : 440));
+      audio.volume = start + (target - start) * progress;
+      if (progress < 1) frame = requestAnimationFrame(step);
+      else if (target === 0) {
+        audio.pause();
+        if (level === 0) audio.currentTime = 0;
+      }
+    };
+    frame = requestAnimationFrame(step);
+  };
+  // A loop started by a scripted enemy turn may need a player gesture to unlock playback.
+  const retry = () => { if (level > 0 && audio.paused) sync(); };
+  const unsubscribe = subscribeVolume(sync);
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pointerdown', retry);
+  window.addEventListener('keydown', retry);
+  return {
+    setLevel(next: number) {
+      if (level === next) return;
+      level = next;
+      sync();
+    },
+    dispose() {
+      cancelAnimationFrame(frame);
+      unsubscribe();
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pointerdown', retry);
+      window.removeEventListener('keydown', retry);
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+  };
+}
+
+// The trimmed and crossfaded ElevenLabs clip loops sample-exactly in Web Audio.
+function createKemorRumble() {
+  let context: AudioContext | undefined;
+  let buffer: Promise<AudioBuffer> | undefined;
+  let voice: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
+  let level = 0;
+  let stopped = false;
+  let stopTimer: number | undefined;
+  const stopVoice = () => {
+    voice?.source.stop();
+    voice?.source.disconnect();
+    voice?.gain.disconnect();
+    voice = undefined;
+  };
+  const target = () => document.hidden ? 0 : ([0, .28, .80, 1][level] ?? 0) * getVolume('sfx') / 100;
+  const sync = () => {
+    window.clearTimeout(stopTimer);
+    const volume = target();
+    if (voice && context) {
+      const gain = voice.gain.gain;
+      const now = context.currentTime;
+      gain.cancelAndHoldAtTime(now);
+      gain.linearRampToValueAtTime(volume, now + (volume === 0 ? .44 : .23));
+      if (volume === 0) stopTimer = window.setTimeout(stopVoice, 470);
+    }
+    if (volume === 0 || stopped) return;
+    context ??= new AudioContext();
+    const ctx = context;
+    void ctx.resume().catch(() => {});
+    if (voice) return;
+    buffer ??= fetch(kemorSunRumbleUrl).then(response => {
+      if (!response.ok) throw new Error('Rumble audio unavailable');
+      return response.arrayBuffer();
+    }).then(bytes => ctx.decodeAudioData(bytes)).catch(error => {
+      buffer = undefined;
+      throw error;
+    });
+    void buffer.then(decoded => {
+      if (stopped || voice || target() === 0) return;
+      const gain = ctx.createGain();
+      const source = ctx.createBufferSource();
+      source.buffer = decoded;
+      source.loop = true;
+      source.connect(gain).connect(ctx.destination);
+      gain.gain.value = 0;
+      source.start();
+      voice = { source, gain };
+      sync();
+    }).catch(() => {});
+  };
+  const retry = () => { if (level > 0 && context?.state !== 'running') sync(); };
+  const unsubscribe = subscribeVolume(sync);
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pointerdown', retry);
+  window.addEventListener('keydown', retry);
+  return {
+    setLevel(next: number) {
+      if (next === level) return;
+      level = next;
+      sync();
+    },
+    dispose() {
+      stopped = true;
+      window.clearTimeout(stopTimer);
+      unsubscribe();
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pointerdown', retry);
+      window.removeEventListener('keydown', retry);
+      stopVoice();
+      if (context) void context.close().catch(() => {});
+    },
+  };
+}
+
+/** Fire through the charge, with a dedicated ElevenLabs seismic loop under the larger sun. */
+export function createKemorSunAmbience() {
+  const fire = createKemorSunBed(kemorSunAmbienceUrl, [0, .2, .33, .48]);
+  const rumble = createKemorRumble();
+  return {
+    setLevel(level: number) { fire.setLevel(level); rumble.setLevel(level); },
+    dispose() { fire.dispose(); rumble.dispose(); },
+  };
+}
+
+// --- PANIC AMBIENCE ---
+/** Panic's crowd bed: heavily muffled in the file, and quiet under the fight. */
+const PANIC_AMBIENCE_GAIN = .22;
+const PANIC_FADE_IN_S = .6;
+const PANIC_FADE_OUT_S = 1.6;
+/** How long the cast alone keeps the crowd up, until Panic's Lasting takes over the hold. */
+const PANIC_CAST_HOLD_MS = 6000;
+
+/**
+ * Why Web Audio: an <audio> element pauses for a few ms at every loop
+ * point, which Sam heard as a seam. An AudioBufferSource loops sample-
+ * exact, and the file itself is cut with a 1.4 s equal-power crossfade
+ * from its tail into its head, so the loop point has no click or jump.
+ */
+let panicContext: AudioContext | undefined;
+let panicBuffer: Promise<AudioBuffer> | undefined;
+let panicVoice: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
+let panicHolds = 0;
+
+/** Target loudness for the crowd: SFX slider squared, silent while the tab is hidden. */
+const panicLevel = () => document.hidden ? 0 : PANIC_AMBIENCE_GAIN * (getVolume('sfx') / 100) ** 2;
+
+/** Ramps the playing crowd toward `level` over `seconds`. */
+function rampPanic(level: number, seconds: number) {
+  if (!panicContext || !panicVoice) return;
+  const { gain } = panicVoice.gain;
+  const now = panicContext.currentTime;
+  gain.cancelScheduledValues(now);
+  gain.setValueAtTime(gain.value, now);
+  gain.linearRampToValueAtTime(level, now + seconds);
+}
+
+/** Starts the gapless loop at silence and fades it in (no-op when already playing). */
+async function startPanicLoop() {
+  panicContext ??= new AudioContext();
+  panicBuffer ??= fetch(panicAmbienceUrl).then(response => response.arrayBuffer())
+    .then(data => panicContext!.decodeAudioData(data));
+  const buffer = await panicBuffer.catch(() => undefined);
+  if (!buffer || panicVoice || panicHolds === 0) return;
+  void panicContext.resume();
+  const gain = panicContext.createGain();
+  gain.gain.value = 0;
+  gain.connect(panicContext.destination);
+  const source = panicContext.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  source.connect(gain);
+  source.start();
+  panicVoice = { source, gain };
+  rampPanic(panicLevel(), PANIC_FADE_IN_S);
+}
+
+/** Fades the loop out, then stops and frees it, unless a new hold arrived meanwhile. */
+function stopPanicLoop() {
+  const voice = panicVoice;
+  if (!voice) return;
+  rampPanic(0, PANIC_FADE_OUT_S);
+  window.setTimeout(() => {
+    if (panicHolds > 0 || panicVoice !== voice) return;
+    voice.source.stop();
+    voice.gain.disconnect();
+    panicVoice = undefined;
+  }, PANIC_FADE_OUT_S * 1000 + 50);
+}
+
+/** Keeps the crowd level in step with the SFX slider and tab visibility. */
+const syncPanicLevel = () => rampPanic(panicLevel(), .15);
+subscribeVolume(syncPanicLevel);
+document.addEventListener('visibilitychange', syncPanicLevel);
+
+/**
+ * Holds Panic's crowd on: it plays while at least one hold is open. The
+ * cast takes a short hold so the crowd starts the moment Panic activates;
+ * CombatView holds it for as long as Panic's Lasting is in play.
+ * Returns the release.
+ */
+export function holdPanicAmbience() {
+  panicHolds += 1;
+  if (panicVoice) rampPanic(panicLevel(), PANIC_FADE_IN_S);
+  else void startPanicLoop();
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    panicHolds -= 1;
+    if (panicHolds === 0) stopPanicLoop();
+  };
+}
+
+// --- SOUL DRAIN ---
+/**
+ * Where the final gulp starts in Sam's soul-suck file (ms). The file is
+ * his recording with the long pause before the gulp cut to 120 ms.
+ */
+const SOUL_DRAIN_GULP_MS = 1050;
+
+/**
+ * Consume Curses: the reversed soul-suck plays while the banshees fly
+ * out of the target, started so its gulp lands as the last one reaches
+ * you (`landsAfterMs` from now), just before the heal.
+ */
+export function playSoulDrain(landsAfterMs: number) {
+  window.setTimeout(() => playSound('soulDrain', 1, .9), Math.max(0, landsAfterMs - SOUL_DRAIN_GULP_MS));
 }
 
 export const playShopCoinDrop = () => playSound('shopCoinDrop', 1, .58);
@@ -453,15 +737,77 @@ export function usesShockCue(card: ReturnType<typeof getCard>) {
 }
 
 /** Use the card's material and element, with individual accents for signature effects. */
+// --- CURSE ECHOES ---
+/** Pitches for each extra target's curse cue: alternating up and down, so a chorus never repeats one note. */
+const CURSE_ECHO_RATES = [1.16, .87, 1.32, .77, 1.48] as const;
+/** Gap between echoes (ms); past REPEAT_CUE_GAP_MS so none is dropped. */
+const CURSE_ECHO_GAP_MS = 110;
+
+/** A curse on several targets: one more curse cue per extra target, each at its own pitch. */
+export function playCurseEchoes(targetCount: number) {
+  for (let i = 1; i < targetCount; i++) {
+    const rate = CURSE_ECHO_RATES[(i - 1) % CURSE_ECHO_RATES.length]!;
+    window.setTimeout(() => playSound('curse', rate, .7), i * CURSE_ECHO_GAP_MS);
+  }
+}
+
+/** Cursed Doll's smile on cast: muffled in the file and played quiet. */
+const DOLL_SMILE_GAIN = .4;
+
+
+// --- LASTING PULSES ---
+/** Sounds a Lasting card makes each time it goes off on a later turn. */
+const LASTING_PULSE_SOUNDS: Partial<Record<CardId, { name: Sound; gain: number }>> = {
+  bloodTithe: { name: 'dollPulse', gain: .8 },
+};
+
+/** Plays a Lasting card's own pulse sound, if it has one. */
+export function playLastingPulseSound(id: CardId) {
+  const cue = LASTING_PULSE_SOUNDS[id];
+  if (cue) playSound(cue.name, 1, cue.gain);
+}
+
+/** The drowned wail under Doom's cast: a muted bed, not a lead. */
+const DOOM_WAIL_GAIN = .35;
+
+/** Plays a card's own cast cue, if it has one (true when it did). */
+function playOwnCardCue(id: CardId): boolean {
+  switch (id) {
+    case 'rainOfCoals': playSound('dragonfire', 1, .86); return true;
+    // Reap casts with Sam's necromantic spell; its Hex damage still gets its cue at contact.
+    case 'reap': playSound('reapCast', 1, .85); return true;
+    // Force Reap: the same spell pitched down, heavier for the shove.
+    case 'forceReap': playSound('reapCast', .8, .9); return true;
+    // Doom casts with Sam's cinematic cue under its banshee swarm, with a
+    // drowned wail layered underneath (low-passed in the file, played quiet).
+    case 'doom':
+      playSound('doomWail', 1, DOOM_WAIL_GAIN);
+      playSound('doomCast', 1, .9);
+      return true;
+    // Cursed Doll: a muffled sinister smile under the usual curse cue.
+    case 'bloodTithe':
+      playSound('dollSmile', 1, DOLL_SMILE_GAIN);
+      playSound('curse', 1, .83);
+      return true;
+    // Panic: the crowd starts on cast; its Lasting then keeps it going.
+    case 'winterTithe':
+      window.setTimeout(holdPanicAmbience(), PANIC_CAST_HOLD_MS);
+      playSound('curse', 1, .83);
+      return true;
+  }
+  return false;
+}
+
 export function playCardSound(id: CardId) {
   const card = getCard(id);
+  // A card with its own cue (below) plays it first; the generic cues
+  // (Disrupt, Shock, Armor) used to win and hid Panic's crowd on cast.
+  if (playOwnCardCue(id)) return;
   if (card.effects.some(effect => effect.kind === 'disrupt')) return playSound('curse', 1, .83);
   if (usesShockCue(card)) return playSound('shock', 1, .84);
   // Armor plays on the actual status gain in CombatView, not on card selection.
   if (card.effects.some(effect => effect.kind === 'armor')) return;
   switch (id) {
-    case 'rainOfCoals': return playSound('dragonfire', 1, .86);
-    case 'reap': return; // Hex damage gets its cue at contact.
     case 'blackNote': return; // Its accepted cast and confirmed kill own both cues.
     case 'arrowShot': case 'venomDart': return playSound('swiftArrow', 1.12, .85);
     case 'healingPotion': case 'rushPotion': case 'swiftTonic': case 'antidote': return playSound('potion');
@@ -473,6 +819,8 @@ export function playCardSound(id: CardId) {
     case 'range': return playSound('arrow');
     case 'magic':
       if (card.element === 'healing') return; // Sound follows restored HP.
+      // DEFENSIVE SPELLS (Arcane Shell, Hexagonal Matrix): no Damage, only Guard or a protective buff.
+      if (isDefensiveSpell(card)) return playSound('defensiveSpell', 1, .85);
       // Fire casts with the regular spell sound; its crash plays on impact.
       return playSound(card.element === 'ice' ? 'magicIce' : card.element === 'lightning' ? 'magicLightning' : 'arcane');
     case 'curse': return playSound('curse', 1, .83);
@@ -517,10 +865,13 @@ const ARMOR_CLING_PATTERN = ['armorCling2', 'armorCling2', 'armorCling4'] as con
 let armorClingCount = 0;
 
 /** Plays the next cling in the pattern when Armor soaks a hit. */
+/** Armor block clings sit a little under full volume (Sam, 2026-12-05: "turn down a little"). */
+const ARMOR_CLING_GAIN = .75;
+
 export function playArmorCling() {
   const cling = ARMOR_CLING_PATTERN[armorClingCount % ARMOR_CLING_PATTERN.length]!;
   armorClingCount += 1;
-  playSound(cling);
+  playSound(cling, [1, .94, 1.07, .98][(armorClingCount - 1) % 4]!, ARMOR_CLING_GAIN);
 }
 
 // --- BUILDING DOORS ---
@@ -537,6 +888,8 @@ const BUILDING_DOORS: Readonly<Record<string, readonly (readonly [Sound, number,
   'Enter Rest Site': [['doorOpen', .78, .75]],
   'Enter Blacksmith': [['doorOpen', .95, .85], ['forgeHammer', 1, .35]],
   'Enter Shop': [['doorOpen', 1.12, .8], ['shopCoinDrop', 1.05, .35]],
+  // The home menu Shop button plays only the door: no menu click, no coin drop.
+  'Open Shop Door': [['doorOpen', 1.12, .8]],
   'Enter building': [['doorOpen', 1.04, .85]],
 };
 

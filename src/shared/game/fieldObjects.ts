@@ -32,12 +32,12 @@ export const FIELD_OBJECTS = {
   colossus: { name: 'Kuromori Colossus', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 13, target: 'adjacent' } },
   chapelSentinel: { name: 'Chapel Sentinel', triggerHits: 3, onDeath: null, interceptsRange: true, triggeredGuard: 7 },
   cinderHound: { name: 'Cinder Hound', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 13, target: 'adjacent' }, burn: 2 },
-  cryobomb: { name: 'Cryobomb', triggerHits: 4, onDeath: { kind: 'damage', amount: 15, target: 'adjacent' }, frost: 15 },
+  cryobomb: { name: 'Cryobomb', triggerHits: 4, onDeath: { kind: 'damage', amount: 15, target: 'adjacent' }, frost: 30 },
   matchbox: { name: 'Matchbox', triggerHits: 10, onDeath: null, supplyOnEmpty: { energy: 4, draw: 4 } },
   explodingBarrel: { name: 'Exploding Barrel', triggerHits: 3, onDeath: { kind: 'damage', amount: 50, target: 'line' } },
-  rimeFamiliar: { name: 'Rimebound Brute', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 2, target: 'adjacent' }, frostOnAttack: 7 },
-  iceBenny: { name: 'Ice Benny', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 3, target: 'adjacent' }, frostOnAttack: 6 },
-  iceGolem: { name: 'Ice Golem', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 5, target: 'adjacent' }, frostOnAttack: 6 },
+  rimeFamiliar: { name: 'Rimebound Brute', triggerHits: 3, onDeath: null, turnAttack: { kind: 'damage', amount: 2, target: 'adjacent' }, frostOnAttack: 14 },
+  iceBenny: { name: 'Ice Benny', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 3, target: 'adjacent' }, frostOnAttack: 12 },
+  iceGolem: { name: 'Ice Golem', triggerHits: 5, onDeath: null, turnAttack: { kind: 'damage', amount: 5, target: 'adjacent' }, frostOnAttack: 12 },
   iceBeacon: { name: 'Glacial Monolith', triggerHits: 3, onDeath: null, wrathAura: 3 },
   iceWard: { name: 'Siege Ward', triggerHits: 3, onDeath: null, triggeredGuard: 5 },
   iceWall: { name: 'Ice Rampart', triggerHits: 3, onDeath: null, interceptsRange: true },
@@ -646,7 +646,7 @@ export function attackWithFieldGolems(state: CombatState, alreadyActedUids: read
 export type CryobombBlastBand = { row: Cell['row']; left: number; right: number };
 
 /** Expand two tiles from the bomb, clipping the diamond to the battlefield. */
-export function cryobombBlastBands(tile: FieldSlot): readonly CryobombBlastBand[] {
+export function cryobombBlastBands(tile: Cell): readonly CryobombBlastBand[] {
   const radius = 2;
   const column = Math.max(0, Math.min(BATTLEFIELD_COLUMNS - 1, Math.round(tile.col)));
   return activeRows().toReversed().flatMap(row => {
@@ -657,7 +657,7 @@ export function cryobombBlastBands(tile: FieldSlot): readonly CryobombBlastBand[
 }
 
 /** Use unit centers on the narrow band so a staggered boundary cannot tag both neighbors. */
-function inCryobombBlast(unit: HeroUnit, bands: readonly CryobombBlastBand[]) {
+export function inCryobombBlast(unit: HeroUnit, bands: readonly CryobombBlastBand[]) {
   if (unit.inReserve) return false;
   const footprint = cellsOf(unit);
   return bands.some(band => {

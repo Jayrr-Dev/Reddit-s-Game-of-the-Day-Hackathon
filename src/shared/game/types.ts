@@ -1,4 +1,5 @@
 import type { Equipment, TraitNodes, Traits } from './character.ts';
+import type { LegendaryGiftToll } from './hellArtifacts.ts';
 // ===================================================================
 // GAME TYPES
 // The vocabulary of Villain Run. Catalogs (cards, heroes) are data that
@@ -66,9 +67,7 @@ export type BuffId =
   | 'retaliate'
   | 'instinct'
   | 'empower';
-export type CursePenaltyId = 'expose' | 'blind' | 'dampen' | 'fracture';
 export type StatusId =
-  | CursePenaltyId
   | 'hex'
   | 'poison'
   | 'burn'
@@ -116,7 +115,7 @@ export type Statuses = Record<StatusId, number>;
  * anchored   resists forced movement (the Ballista)
  * longRange  Longrange: shots from the Backline get +25% damage, +50% accuracy
  */
-export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin';
+export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type RetaliateAffliction = 'burn' | 'bleed';
@@ -149,6 +148,10 @@ export type Combatant = {
   balancedTraitBoard?: true;
   /** Conquest v65+ Intelligence board (400% Magic + 110 flat). */
   arcaneCharge?: true;
+  /** Strength and Dexterity arms raise their own edge (Conquest v76+). */
+  edgeArms?: true;
+  /** Every damage trait's arms raise only their own side (Conquest v79+). */
+  specificArms?: true;
   legacyPerHitBleed?: true;
   legacyFrostPenalty?: true;
   legacyFrostSummons?: true;
@@ -218,6 +221,10 @@ export type Combatant = {
   missedShots?: number;
   /** Damage Armor has soaked in the fight, for the hit number's armor icon. */
   armorSoaked?: number;
+  /** Real Invincible blocks (not stack expiry), for the impact effect. */
+  invincibleBlocks?: number;
+  /** Portion of Invincible supplied by Ruthless Sun; spent before other charges. */
+  ruthlessSunWardRemaining?: number;
   /** Armor points worn down by hits this round. */
   armorWear?: number;
   /** Hits and afflictions dodged (Instinct), for the "Dodge" pop. */
@@ -262,6 +269,12 @@ export type Combatant = {
   cardProtectionDuration?: number;
   /** Count successful card Protection casts, including same-tier refreshes. */
   cardProtectionCasts?: number;
+  /**
+   * Consume Curses heals counted, and how much the last one drew out: the
+   * heal effect plays even when you are already at full HP (UI only).
+   */
+  consumeHeals?: number;
+  lastConsumeHeal?: number;
   /** Future turn openings that Strained affects; zero means expire after this turn. */
   strainedTurns?: number | undefined;
   /** Enemy turns remaining for Instinct. */
@@ -298,6 +311,8 @@ export type BaseCardEffect =
       target: CardTarget | 'random';
       /** Roll each strike independently across all eligible enemies. */
       allRandomly?: true;
+      /** Hit grounded enemies in the same clipped diamond as Cryobomb. */
+      cryobombGrid?: true;
       /** Add the defender's current Affliction stacks to base damage. */
       fromAfflictions?: true;
       /** Consume the remaining Afflictions on units hit after all strikes. */
@@ -310,7 +325,8 @@ export type BaseCardEffect =
   | { kind: 'repair'; amount: number }
   | { kind: 'hex'; amount: number; target: CardTarget | 'random'; hits?: number }
   | { kind: 'vex'; amount: number; target: CardTarget }
-  | { kind: 'cursePenalty'; curse: CursePenaltyId; amount: number; target: CardTarget }
+  /** Strip every Hex stack from the target and heal the caster for that many HP. */
+  | { kind: 'consumeHex'; target: CardTarget }
   /** The next `amount` movements this turn cost 0 (see Rush). */
   | { kind: 'move'; amount: number }
   | { kind: 'rush'; amount: number }
@@ -323,7 +339,7 @@ export type BaseCardEffect =
   /** Hide the player from direct targeting until this duration or their next attack. */
   | { kind: 'cloak'; amount: number; untilNextAction?: true }
   | { kind: 'poison'; amount: number; target: CardTarget }
-  | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true }
+  | { kind: 'burn'; amount: number; target: CardTarget; self?: true; recastBurn?: true; /** Channel growth on the gathered Burn (Flamelance). */ channelPercent?: number }
   | { kind: 'removePoison'; amount: number }
   /** Add Accuracy percentage points through the end of the player's current turn. */
   | { kind: 'turnAccuracy'; amount: number }
@@ -339,8 +355,9 @@ export type BaseCardEffect =
   /** Enfeeble ×N: cast `times` times (default 1), a tier each, to IV. */
   | { kind: 'enfeeble'; target: CardTarget; times?: number }
   /** Deals damage equal to the target's hex times `multiplier`. */
-  | { kind: 'reap'; multiplier: number; consumeBleed?: true }
-  | { kind: 'guard'; amount: number }
+  | { kind: 'reap'; multiplier: number; consumeBleed?: true; target?: CardTarget }
+  /** perActiveChannel: `amount` for each of your Channel spells still charging (Protection Barrier). */
+  | { kind: 'guard'; amount: number; perActiveChannel?: true }
   /** Grants the villain Brace: its Guard lasts this many turns longer. */
   | { kind: 'brace'; amount: number }
   | { kind: 'wrath'; amount: number }
@@ -360,11 +377,15 @@ export type BaseCardEffect =
   /** Casts Protection on the villain (tiers up when cast turn after turn). */
   | { kind: 'protect'; tier?: 1 | 2 | 3 | 4; turns?: number }
   /** Grants the villain a fight-long buff. */
-  | { kind: 'buff'; buff: BuffId; amount: number; duration?: Duration; inflictsBleed?: true; retaliateWith?: RetaliateAffliction; untilNextTurn?: true }
+  /** perActiveChannel: `amount` for each of your Channel spells still charging (Hexagonal Matrix). */
+  | { kind: 'buff'; buff: BuffId; amount: number; duration?: Duration; inflictsBleed?: true; retaliateWith?: RetaliateAffliction; untilNextTurn?: true; perActiveChannel?: true }
   | import('./fieldObjects.ts').PlaceEffect
   | { kind: 'draw'; amount: number }
-  | { kind: 'energy'; amount: number; whenEmpty?: true }
+  /** perActiveChannel: `amount` for each of your Channel spells still charging (Dark Surge). */
+  | { kind: 'energy'; amount: number; whenEmpty?: true; perActiveChannel?: true }
   | { kind: 'manaWell'; amount: number }
+  /** Haste N: your active Channels resolve N turns sooner (never before next turn), without the skipped turns' growth. */
+  | { kind: 'accelerate'; amount: number }
   | { kind: 'strained'; amount: number; turns?: number }
   | { kind: 'fatigue'; amount: number; thisTurn?: true }
   | { kind: 'heal'; amount: number; percentMaxHp?: true }
@@ -425,7 +446,7 @@ export type CardKeyword =
  */
 export type ImbuableEffect = Exclude<
   BaseCardEffect,
-  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'cursePenalty' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' }
+  { kind: 'pull' | 'push' | 'displacement' | 'shuffle' | 'amplify' | 'charge' | 'backStep' | 'momentum' | 'place' | 'repair' | 'killLowerHp' | 'removePoison' | 'turnAccuracy' | 'accelerate' | 'consumeHex' }
 >;
 /** What an imbue grants a card: a keyword, an effect, or a paired cost and damage tradeoff. */
 export type ImbueGift =
@@ -501,6 +522,10 @@ export type CardDef = {
   targetsAloft?: true;
   /** HP paid up front, bypassing Guard. A payment cannot be lethal. */
   hpCost?: number;
+  /** Fatigue the caster takes the moment the card is played, even when it starts a Channel. */
+  castFatigue?: number;
+  /** Fatigue gained only when a delayed spell resolves, naturally or early. */
+  releaseFatigue?: number;
   /** Percentage of max HP paid from current HP when played, rounded up. */
   hpCostPercent?: number;
   /** Extra effect if Momentum is active when the card starts resolving. */
@@ -655,6 +680,8 @@ export type HeroEffect =
   | { kind: 'heavenGates' }
   | { kind: 'apostlesGate' }
   | { kind: 'raptureWindup' }
+  | { kind: 'demonBarrier'; amount: number }
+  | { kind: 'ruthlessSun'; stage: 1 | 2 | 3; power: 1 | 2 | 3; holdTurn?: number; ward?: number }
   /**
    * Flies up out of reach (Aloft) and ends the hero's turn. Its next
    * move, a turn later, is made from the sky and brings it back down.
@@ -678,6 +705,8 @@ export type HeroEffect =
 export type SummonId = 'angelArcher';
 
 export type HeroMove = {
+  /** A dive cannot be selected when the unit has been grounded. */
+  requiresAloft?: true;
   bowlingCombo?: 'setup' | 'followUp';
   colossusCombo?: 'setup' | 'followUp';
   element?: MagicElement;
@@ -695,7 +724,7 @@ export type HeroWeapon = 'blunt' | 'sharp' | 'thrown' | 'crossbow' | 'bow' | 'lo
 
 export type HeroTier = 'grunt' | 'elite' | 'officer' | 'boss' | 'summon';
 /** What kind of being a hero is (Illusion Training groups scenarios by it). */
-export type UnitType = 'angel' | 'dragon' | 'beast' | 'human' | 'demiHuman' | 'sin';
+export type UnitType = 'angel' | 'dragon' | 'beast' | 'human' | 'demiHuman' | 'demon' | 'sin';
 
 // --- BATTLEFIELD ---
 /**
@@ -722,6 +751,7 @@ export type HeroDef = {
   maxHp: number;
   /** Moves repeat in order, so players can read and plan around them. */
   moves: readonly HeroMove[];
+  openingMove?: HeroMove;
   secondPhase?: {
     restoreHpFraction: number;
     triggerHpFraction?: number;
@@ -754,6 +784,13 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  ruthlessSun?: import('./kemor.ts').RuthlessSunPhase;
+  ruthlessSunPower?: import('./kemor.ts').RuthlessSunPower;
+  ruthlessSunTurns?: number;
+  demonBarrierCast?: true;
+  /** Hell’s Domain applications in this fight. */
+  hellsDomainBurn?: number;
+  ruthlessSunWardSize?: number;
   stoneSleep?: { remaining: number } & (
     { currentHpFraction: number; maxHpFraction?: never } |
     { currentHpFraction?: never; maxHpFraction: number }); // Legacy active effects in saved battles.
@@ -850,7 +887,15 @@ export type UsesSpent = Partial<Record<CardId, number>>;
 
 /** A committed player play, with the cost and card upgrades at that moment. */
 export type CardPlayRecord = { turn: number; cost: number } & (
-  | { cardId: CardId; imbues?: readonly Imbue[]; usesSpent?: number }
+  | {
+      cardId: CardId; imbues?: readonly Imbue[]; usesSpent?: number;
+      /** Total damage the play dealt to heroes (Guard broken plus damage past it); a Wait spell's lands when it releases. */
+      damage?: number;
+      /** The sealed Wait/Channel spell this play queued, so its damage is credited here when it lands. */
+      waitId?: string;
+      /** A Lasting card going off again on a later turn (no Energy paid). */
+      lastingPulse?: true;
+    }
   | { move: MovementId }
 );
 
@@ -891,6 +936,7 @@ export type CombatState = {
   albumUtilitySlots?: Record<number, number> | undefined;
   consumedAlbumUtilitySlots?: number[];
   legendaryGiftDrawPenalty?: 1;
+  legendaryGiftToll?: LegendaryGiftToll;
   equipmentCounters?: Record<string, number>;
   equipmentResolution?: { damage?: boolean; guard?: boolean; heal?: boolean; shockApplied?: boolean };
   equipmentManualTurn?: number;
@@ -938,6 +984,8 @@ export type CombatState = {
   borrowedPowers?: readonly import('./borrowedPowers.ts').BorrowedPower[];
   /** Replacement wave spends its first enemy phase entering the battlefield. */
   waveArrival?: boolean;
+  /** AMBUSH: the heroes take the first turn; your drawn hand waits on top of the draw pile. */
+  ambushStrike?: true;
   playHistory?: readonly CombatHistoryRecord[];
   player: Combatant;
   heroes: HeroUnit[];

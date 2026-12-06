@@ -33,7 +33,7 @@ import {
   ROUND_BUFFS,
 } from './rules.ts';
 import { equipmentValue, breakEquipment } from './equipmentCatalog.ts';
-import { characterBonuses, healingAmount, withBorrowedStats } from './character.ts';
+import { armSplitOf, characterBonuses, healingAmount, withBorrowedStats } from './character.ts';
 import {
   arcaneFocusPercentOf,
   afflictionResistOf,
@@ -55,7 +55,6 @@ import type {
   RangedProjectile,
   Combatant,
   CombatState,
-  CursePenaltyId,
   HeroUnit,
   StatusId,
   Statuses,
@@ -75,10 +74,6 @@ export const NO_STATUSES: Statuses = {
   shock: 0,
   bleed: 0,
   vex: 0,
-  expose: 0,
-  blind: 0,
-  dampen: 0,
-  fracture: 0,
   weaken: 0,
   wrath: 0,
   might: 0,
@@ -180,8 +175,12 @@ export const elementalStacks = (amount: number, status: StatusId, attacker?: Com
 /** Only direct Fire, Ice and Lightning hits count as elemental damage. */
 export const isDamageElement = (element?: MagicElement): boolean => !!element && element !== 'healing';
 
+/** EMPOWER: +10% per tier to Magic and elemental damage (Sam, 2026-12-05), nothing else. */
+const empowerFactorOf = (attacker: Combatant, type?: CardType, element?: MagicElement): number =>
+  type === 'magic' || isDamageElement(element) ? (100 + empowerPercent(attacker.statuses.empower)) / 100 : 1;
+
 export const elementalDamageFactor = (attacker: Combatant | undefined, element?: MagicElement): number =>
-  isDamageElement(element) ? curseMultiplier(attacker, 'dampen') * (usesLegacyArcaneFocus(attacker) ? 1 : (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100) *
+  isDamageElement(element) ? (usesLegacyArcaneFocus(attacker) ? 1 : (100 + arcaneFocusPercentOf(attacker?.skillPicks)) / 100) *
     (element === 'fire' ? (100 + storyCurioModifierPercent(attacker?.storyCurioFight, 'fireDamage')) / 100 : 1) : 1;
 
 /**
@@ -207,16 +206,18 @@ export const afflictionAmount = (
 
 /** Resolve live equipment and trait paths together for combat and previews. */
 export const combatantBonuses = (unit: Combatant) =>
-  withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes, false, unit.legacyTraitLayout, unit.legacyEnergyAccuracy, unit.storyCurioScornRanks, unit.legacyBaseDraw, unit.legacyRetainNodes, unit.legacyEnduranceDraw, unit.balancedTraitBoard, unit.arcaneCharge), unit.borrowedStats);
+  withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes, false, unit.legacyTraitLayout, unit.legacyEnergyAccuracy, unit.storyCurioScornRanks, unit.legacyBaseDraw, unit.legacyRetainNodes, unit.legacyEnduranceDraw, unit.balancedTraitBoard, unit.arcaneCharge, armSplitOf(unit)), unit.borrowedStats);
 
-export const curseMultiplier = (unit: Combatant | undefined, curse: CursePenaltyId): number =>
-  1 - Math.min(100, Math.max(0, unit?.statuses[curse] ?? 0)) / 100;
 
-export const scaledCursePenalty = (base: number, caster?: Combatant): number =>
-  Math.min(100, Math.round(base * (100 + (caster ? combatantBonuses(caster).cursePotencyPercent : 0)) / 100));
 
-export const cursedHitCount = (hits: number, attacker?: Combatant): number =>
-  hits <= 1 ? hits : Math.max(1, Math.ceil(hits * curseMultiplier(attacker, 'fracture')));
+/**
+ * DISRUPT HITS: Disrupt N removes N hits from a multi-hit attack (Sam, 2026-12-05),
+ * never below one hit; a single-hit attack only loses N damage (see heroOutput).
+ */
+export const disruptedHitCount = (hits: number, attacker: Combatant & { disruptedOutput?: number }): number => {
+  const cursed = hits;
+  return cursed <= 1 ? cursed : Math.max(1, cursed - (attacker.disruptedOutput ?? 0));
+};
 
 // --- TRAIT STATS (PURE) ---
 // Pure versions of the trait rules below, from a stat block alone, so the
@@ -374,7 +375,7 @@ export const afflictionDamage = (base: number, source?: Combatant, specificPerce
   const skillPercent = Math.round(
     afflictionSkillBonusOf(source?.skillPicks) * 100
   );
-  return Math.floor(scaleStoryCurioAmount((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + empowerPercent(source?.statuses.empower) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100, storyCurioOutgoingDamagePercent(source) + storyCurioModifierPercent(source?.storyCurioFight, 'afflictionDamage') + (status === 'poison' ? storyCurioModifierPercent(source?.storyCurioFight, 'poisonDamage') : 0)));
+  return Math.floor(scaleStoryCurioAmount((base * (100 + traitPercent + specificPercent + (status === 'burn' || status === 'poison' || status === 'hex' ? source?.worldCurse?.affliction?.[status] ?? 0 : 0) + skillPercent + (status && ELEMENTAL_AFFLICTIONS.has(status) ? empowerPercent(source?.statuses.empower) : 0) + (source?.lastingAfflictionDamagePercent ?? 0) + (source?.shrineDamagePercent ?? 0))) / 100, storyCurioOutgoingDamagePercent(source) + storyCurioModifierPercent(source?.storyCurioFight, 'afflictionDamage') + (status === 'poison' ? storyCurioModifierPercent(source?.storyCurioFight, 'poisonDamage') : 0)));
 };
 
 /**
@@ -386,7 +387,7 @@ const REAP_SCALING_TYPE: CardType = 'magic';
 /** Sum every harmful status value, excluding buffs and Guard. */
 export const totalAfflictionStacks = (target: Combatant): number =>
   (Object.keys(STATUS_IS_AFFLICTION) as StatusId[]).reduce((total, id) =>
-    total + (STATUS_IS_AFFLICTION[id] ? (id === 'expose' || id === 'blind' || id === 'dampen' || id === 'fracture' ? Number((target.statuses[id] ?? 0) > 0) : Math.max(0, target.statuses[id])) : 0), 0);
+    total + (STATUS_IS_AFFLICTION[id] ? Math.max(0, target.statuses[id]) : 0), 0);
 
 /** Reap intentionally converts boosted Hex into a spell hit; ordinary hits never do. */
 export const reapDamage = (hex: number, multiplier: number, attacker: Combatant) =>
@@ -431,7 +432,7 @@ export const buffedAttackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const boost = boostFactorOf(attacker, type, isRampage, edge);
-  return Math.max(0, Math.floor(scaleStoryCurioAmount(withBuffs * boost * elementalDamageFactor(attacker, element) * directEquipmentDamageFactor(attacker), storyCurioDirectDamagePercent(attacker, type, element, edge))));
+  return Math.max(0, Math.floor(scaleStoryCurioAmount(withBuffs * boost * elementalDamageFactor(attacker, element) * empowerFactorOf(attacker, type, element) * directEquipmentDamageFactor(attacker), storyCurioDirectDamagePercent(attacker, type, element, edge))));
 };
 
 export const attackDamage = (
@@ -449,7 +450,7 @@ export const attackDamage = (
     directHitTraitDamage(base, attacker, type, hits, element, edge, projectile) +
     buffedAmount(attacker, attacker.statuses.wrath + (attacker.fieldWrath ?? 0) + equipmentValue(attacker.equipment, 'passiveWrath') + typeBonus(attacker, type));
   const factor = damageFactorOf(attacker, type, isRampage, edge, debuffBonus);
-  const scaled = scaleStoryCurioAmount(withWrath * factor * elementalDamageFactor(attacker, element) * directEquipmentDamageFactor(attacker) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100), storyCurioDirectDamagePercent(attacker, type, element, edge) +
+  const scaled = scaleStoryCurioAmount(withWrath * factor * elementalDamageFactor(attacker, element) * empowerFactorOf(attacker, type, element) * directEquipmentDamageFactor(attacker) * (1 + (edge === 'blunt' ? attacker.worldCurse?.bluntPercent ?? 0 : 0) / 100), storyCurioDirectDamagePercent(attacker, type, element, edge) +
     storyCurioModifierPercent(attacker.storyCurioFight, 'directAttackDamage'));
   const factored =
     attacker.statuses.enfeeble > 0 ? ceilHitDamage(scaled) : Math.floor(scaled);
@@ -516,11 +517,12 @@ function settleHpDamage<T extends Combatant>(before: T, after: T, payment = fals
   return guard ? addFixedGuard({ ...resolved, sunclayGuardSpent: true }, guard) : resolved;
 }
 
-/** Takes a hit: guard absorbs first, the rest comes off HP. */
+/** Damage consumes Invincible first, then Guard, then HP. */
 export const takeDamage = <T extends Combatant>(
   target: T,
   amount: number
 ): T => {
+  if (target.hp > 0 && amount > 0 && target.statuses.invincible > 0) return spendInvincible(target);
   const absorbed = Math.min(target.guard, amount);
   const dealt = amount - absorbed;
   return settleHpDamage(target, {
@@ -533,8 +535,9 @@ export const takeDamage = <T extends Combatant>(
 
 /** Status damage uses Guard but does not trigger another on-hit effect. */
 const takeAfflictionDamage = <T extends Combatant>(target: T, amount: number): T => {
-  const absorbed = Math.min(target.guard, amount);
   const hurt = takeDamage(target, amount);
+  const blocked = (hurt.invincibleBlocks ?? 0) > (target.invincibleBlocks ?? 0);
+  const absorbed = blocked ? 0 : Math.min(target.guard, amount);
   return absorbed > 0 ? { ...hurt, afflictionGuardSoaked: (target.afflictionGuardSoaked ?? 0) + absorbed } : hurt;
 };
 
@@ -564,9 +567,20 @@ export const dodge = <T extends Combatant>(target: T): T => ({
   dodgedHits: (target.dodgedHits ?? 0) + 1,
 });
 
-/** Spend one Invincible stack when the next damaging attack connects. */
+// Charge loss alone can be expiration or Dispel; only a registered impact makes a cue.
+export const invincibleImpactOf = (before: Combatant | undefined, after: Combatant): 'block' | 'break' | undefined => {
+  if (!before) return undefined;
+  const hits = (after.invincibleBlocks ?? 0) - (before.invincibleBlocks ?? 0);
+  if (hits <= 0) return undefined;
+  return after.statuses.invincible === 0 && hits >= before.statuses.invincible ? 'break' : 'block';
+};
+
+/** Spend one Invincible stack to prevent a damaging attack or status pulse. */
 export const spendInvincible = <T extends Combatant>(target: T): T => ({
   ...target,
+  invincibleBlocks: (target.invincibleBlocks ?? 0) + (target.statuses.invincible > 0 ? 1 : 0),
+  ...(target.ruthlessSunWardRemaining !== undefined && target.statuses.invincible > 0 &&
+    { ruthlessSunWardRemaining: Math.max(0, target.ruthlessSunWardRemaining - 1) }),
   statuses: { ...target.statuses, invincible: Math.max(0, target.statuses.invincible - 1) },
 });
 
@@ -574,7 +588,7 @@ export const spendInvincible = <T extends Combatant>(target: T): T => ({
  * Takes a hit of a type (a card's, or a hero attack's).
  * A Piercing hit skips the
  * target's damage reductions and Guard (Protection, Armor, Guard).
- * Penetrate has the same defense bypass, without hitting another target.
+ * Penetrate also skips Invincible and does not hit another target.
  */
 export const takeHit = <T extends Combatant>(
   target: T,
@@ -586,15 +600,15 @@ export const takeHit = <T extends Combatant>(
 ): T => {
   const landed = (hit: T): T => target.hp > 0 && (hit.damageTaken > target.damageTaken || hit.guard < target.guard)
     ? countShockEvent(hit, source) : hit;
-  // INVINCIBLE: a stack turns this hit to 0, then goes (even past Piercing).
-  if (amount > 0 && target.statuses.invincible > 0)
+  // Invincible blocks Piercing, but Penetrate goes through without spending a stack.
+  if (bypass !== 'penetrate' && amount > 0 && target.statuses.invincible > 0)
     return spendInvincible(target);
   // A landed hit wears Armor after using the pre-hit value for mitigation.
   const worn = !source?.legacyPerHitBleed && !target.legacyPerHitBleed && amount > 0 && target.hp > 0 && armorOf(target) > 0
     ? { ...target, armorWear: (target.armorWear ?? 0) + 1 }
     : target;
   // PIERCING: past Protection, Armor and Guard, straight to HP.
-  if (bypass) return landed(loseHp(worn, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount));
+  if (bypass) return landed(loseHp(worn, frostDamageReceivedPercent(target) ? protectedAmount(target, amount, true) : amount, false, bypass === 'penetrate'));
   const afterProtection = protectedAmount(target, amount);
   const reduced = armoredAmount(target, afterProtection, type);
   // ARMOR SOAK: counted so the view can show the armor icon on the hit.
@@ -651,10 +665,12 @@ export const burstShock = <T extends Combatant>(
 ): T => {
   const { shock } = target.statuses;
   if (shock <= 0) return target;
+  // Shock is Lightning damage, so Empower counts (passed in: Shock carries no status-specific trait bonus).
   const damage = incomingAfflictionDamage(
     target,
     shock * SHOCK_BURST_FACTOR,
-    source
+    source,
+    empowerPercent(source?.statuses.empower)
   );
   const hit = takeAfflictionDamage(target, damage);
   return {
@@ -962,6 +978,8 @@ const clearSpentStatus = <T extends Combatant>(
 ): T => ({
   ...unit,
   statuses: { ...unit.statuses, [id]: value },
+  ...(id === 'invincible' && unit.ruthlessSunWardRemaining !== undefined &&
+    { ruthlessSunWardRemaining: Math.max(0, unit.ruthlessSunWardRemaining - (unit.statuses.invincible - value)) }),
   ...(!value && id === 'protection'
     ? {
         cardProtectionTurns: 0,
@@ -1032,12 +1050,16 @@ export const dispelBuffs = <T extends Combatant>(
   return [unit, next, removed];
 };
 
-/** Loses HP directly, ignoring Guard (for example, Piercing and HP costs). */
-export const loseHp = <T extends Combatant>(target: T, amount: number, payment = false): T => settleHpDamage(target, {
-  ...target,
-  hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - amount),
-  damageTaken: target.damageTaken + amount,
-}, payment);
+/** Direct damage skips Guard, but only HP payments and Penetrate skip Invincible. */
+export const loseHp = <T extends Combatant>(target: T, amount: number, payment = false, penetrates = false): T => {
+  if (!payment && !penetrates && target.hp > 0 && amount > 0 && target.statuses.invincible > 0)
+    return spendInvincible(target);
+  return settleHpDamage(target, {
+    ...target,
+    hp: target.trainingImmortal ? target.hp : Math.max(0, target.hp - amount),
+    damageTaken: target.damageTaken + amount,
+  }, payment);
+};
 
 /** Restores HP up to max. */
 export const heal = <T extends Combatant>(target: T, amount: number): T => ({
@@ -1144,7 +1166,8 @@ export const hexBurstDamage = (target: Combatant, hex: number, source?: Combatan
 export const hexBurst = <T extends Combatant>(target: T, source?: Combatant): T => {
   const hex = target.statuses.hex;
   if (target.hp <= 0 || hex <= 0) return target;
-  const hit = takeAfflictionDamage(target, hexBurstDamage(target, hex, source));
+  const damage = hexBurstDamage(target, hex, source);
+  const hit = takeAfflictionDamage(target, damage);
   return {
     ...hit,
     hexDamageTaken: (target.hexDamageTaken ?? 0) + hit.damageTaken - target.damageTaken,
@@ -1189,8 +1212,8 @@ export const afterActionLeft = (stacks: number): number =>
 /** Guard absorbs Burn without treating it as a direct hit. */
 export const hurtByBurn = <T extends Combatant>(target: T, amount: number, source?: Combatant): T => {
   const damage = Math.min(target.hp + target.guard, incomingAfflictionDamage(target, amount, source, 0, 'burn'));
-  const loss = Math.max(0, damage - target.guard);
-  return { ...takeAfflictionDamage(target, damage), burnDamageTaken: (target.burnDamageTaken ?? 0) + loss };
+  const hit = takeAfflictionDamage(target, damage);
+  return { ...hit, burnDamageTaken: (target.burnDamageTaken ?? 0) + hit.damageTaken - target.damageTaken };
 };
 
 /** Burn available to Wraith's Flamelance from enemies still on the board. */
@@ -1234,28 +1257,20 @@ export const thawAfterPlayerAction = (before: CombatState, after: CombatState): 
   };
 };
 
-/** After an action, Shock fades by 1 (no damage; Sam, 2026-11-24). */
-const shockFade = <T extends Combatant>(target: T): T =>
-  target.statuses.shock > 0
-    ? {
-        ...target,
-        statuses: { ...target.statuses, shock: target.statuses.shock - 1 },
-      }
-    : target;
-
 /**
- * Everything that runs right after an enemy action: Frost and Shock.
+ * Everything that runs right after an enemy action: Frost. Shock no longer
+ * fades (Sam, 2026-12-05): only a burst halves it.
  * Burn ticks once at the start of the enemy's turn instead (Sam,
  * 2026-11-29), so a many-action enemy doesn't burn on every move.
  * The player thaws Frost after each card or move instead. (Bleed
  * goes off on attacks landed instead: see bleedOnAttack.)
  */
 export const afterAction = <T extends Combatant>(target: T): T =>
-  shockFade(frostThaw(target));
+  frostThaw(target);
 
 /** The player's turn-end ticks don't consume another Frost stack (periodic Burn is handled separately). */
 export const afterPlayerTurnAfflictions = <T extends Combatant>(target: T): T =>
-  shockFade(target);
+  target;
 
 /** Poison loses one stack per tick and expires at zero. */
 export const poisonAfterTick = (stacks: number): number => Math.max(0, stacks - 1);
@@ -1294,10 +1309,6 @@ export const endOfTurnUpkeep = <T extends Combatant>(target: T): T => {
       ...target.statuses,
       weaken: Math.max(0, weaken - 1),
       vex: Math.max(0, vex - 1),
-      expose: 0,
-      blind: 0,
-      dampen: 0,
-      fracture: 0,
       // SHARPSHOOTER N lasts N turns: one comes off as each turn ends.
       sharpshooter: Math.max(0, target.statuses.sharpshooter - 1),
       malaise: Math.max(0, (target.statuses.malaise ?? 0) - 1),

@@ -1,0 +1,134 @@
+/* CRIMSON BURST: the ground blast. Sits on the impact point; --burst is the blast width. */
+.crimson-burst {
+  position: absolute;
+  left: 0;
+  top: var(--beam-length);
+  width: 0;
+  height: 0;
+  --burst: min(calc(var(--field-width) * .62), 560px);
+}
+.crimson-burst > * { position: absolute; left: 0; top: 0; pointer-events: none; }
+
+/* SHOCKWAVE: thin bright rings racing out along the ground (flattened to sit on the field). */
+.crimson-burst-ring {
+  width: var(--burst);
+  aspect-ratio: 3.2;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 3px solid #ffe2a0;
+  box-shadow: 0 0 14px #ff8a2a, inset 0 0 14px #ff8a2a;
+  animation: crimson-ring-out 1200ms cubic-bezier(.1, .62, .3, 1) both var(--strike-ms);
+}
+.crimson-burst-ring-late { border-width: 2px; animation-delay: calc(var(--strike-ms) + 130ms); animation-duration: 1600ms; }
+.crimson-burst-ring-aftershock { border: 2px solid #ff9b4f; animation-delay: calc(var(--strike-ms) + 2050ms); animation-duration: 1450ms; }
+@keyframes crimson-ring-out {
+  from { opacity: 0; scale: .1; }
+  14% { opacity: .92; }
+  38% { opacity: .78; }
+  to { opacity: 0; scale: 1.9; }
+}
+
+/* SPEED LINES: a quick starburst of rays on the ground plane. */
+.crimson-burst-lines {
+  width: calc(var(--burst) * 1.5);
+  height: calc(var(--burst) * 1.5);
+  translate: -50% -50%;
+  overflow: visible;
+  stroke: #fff3d0;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px #ff8a2a);
+  transform: scaleY(.34);
+  animation: crimson-lines-out 380ms ease-out both var(--strike-ms);
+}
+@keyframes crimson-lines-out {
+  from { opacity: 1; scale: .3; }
+  to { opacity: 0; scale: 1.25; }
+}
+
+/* DOME: a white-hot half-sphere of fire that swells up from the ground point. */
+.crimson-burst-dome {
+  width: var(--burst);
+  height: calc(var(--burst) * .5);
+  translate: -50% -100%;
+  transform-origin: 50% 100%;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: radial-gradient(ellipse 50% 100% at 50% 100%, #ffffff, #fff6d0 35%, #ffd27a 62%, #ff8a2a 85%, #ff4a0000);
+  filter: drop-shadow(0 0 24px #ffb04a) blur(1px);
+  animation: crimson-dome 900ms cubic-bezier(.15, .8, .3, 1) both var(--strike-ms);
+}
+@keyframes crimson-dome {
+  from { scale: .05 .1; opacity: 1; }
+  55% { scale: 1 1; opacity: 1; }
+  to { scale: 1.05 1.1; opacity: 0; }
+}
+
+/* SPHERE: the dome lifts into a glowing ball with a halo ring around it. */
+.crimson-burst-sphere {
+  width: calc(var(--burst) * .42);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #ffffff, #fff6d0 45%, #ffd27a 70%, #ff8a2a 92%, #ff4a0000);
+  box-shadow: 0 0 40px 14px #ffb04a, 0 0 90px 30px #ff6a1a88;
+  animation: crimson-sphere-rise 1100ms cubic-bezier(.3, .6, .3, 1) both calc(var(--strike-ms) + 420ms);
+}
+@keyframes crimson-sphere-rise {
+  from { opacity: 0; transform: translateY(0) scale(.6); }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  to { opacity: 0; transform: translateY(calc(var(--burst) * -.32)) scale(1.1); }
+}
+.crimson-burst-halo {
+  position: absolute;
+  inset: -35%;
+  border-radius: 50%;
+  border: 3px solid #ffe2a0cc;
+  box-shadow: 0 0 16px #ff8a2a;
+  transform: scaleY(.38);
+  animation: crimson-halo 1100ms ease-out both calc(var(--strike-ms) + 520ms);
+}
+@keyframes crimson-halo { from { opacity: 0; scale: .5; } 30% { opacity: 1; } to { opacity: 0; scale: 1.4; } }
+
+/* SMOKE: slower billows that rise and drift after the fireball. */
+.crimson-burst-smoke {
+  width: calc(var(--burst) * var(--puff-size));
+  aspect-ratio: 1;
+  left: calc(var(--burst) * var(--puff-x));
+  top: calc(var(--burst) * var(--puff-y));
+  translate: -50% -50%;
+  background: var(--smoke-strip) 0 0 / 1600% 100% no-repeat;
+  /* Lit gold from the blast, like the reference's glowing clouds. */
+  filter: brightness(1.9) sepia(.5) saturate(1.8) blur(2px);
+  opacity: .9;
+  animation:
+    combat-fx-frames 2500ms steps(15, end) both calc(var(--strike-ms) + var(--puff-delay)),
+    crimson-smoke-rise 2500ms ease-out both calc(var(--strike-ms) + var(--puff-delay));
+}
+@keyframes crimson-smoke-rise {
+  from { opacity: 0; scale: .6 .4; }
+  12% { opacity: .9; }
+  74% { opacity: .42; }
+  to { opacity: 0; translate: -50% calc(-50% - var(--burst) * .12); scale: 1.5 .9; }
+}
+
+/* DEBRIS: chips and embers thrown out on an arc, then dropping back down. */
+.crimson-burst-chip, .crimson-burst-ember {
+  width: 7px;
+  height: 5px;
+  translate: -50% -50%;
+  animation: crimson-debris-fly 760ms cubic-bezier(.2, .6, .4, 1) both calc(var(--strike-ms) + var(--debris-delay));
+}
+.crimson-burst-chip { background: #2a1a14; border-radius: 2px; box-shadow: 0 0 0 1px #6a3a20; }
+.crimson-burst-ember { width: 5px; height: 5px; border-radius: 50%; background: #ffe2a0; box-shadow: 0 0 6px 2px #ff6a1a; }
+@keyframes crimson-debris-fly {
+  from { opacity: 1; transform: none; }
+  55% { opacity: 1; transform: translate(calc(var(--burst) * var(--dx)), calc(var(--burst) * var(--dy))) rotate(220deg); }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--burst) * var(--dx) * 1.2), calc(var(--burst) * (var(--dy) * .4 + .08))) rotate(420deg);
+  }
+}
+
+/* REDUCED MOTION: the separate crater remains without blast motion. */
+.crimson-sky[data-reduced] .crimson-burst { display: none; }

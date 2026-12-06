@@ -9,17 +9,17 @@ import { isRingIndex, type RingProgress } from './character.ts';
 import { shopRingIds, type ShopRingId } from './ringShop.ts';
 import type { StarterName } from './starters.ts';
 import { rollBorrowedPowers, rollDailyPandora } from './borrowedPowers.ts';
-import { DRAFT_PANDORA_STAGE, DRAFT_POWER_STAGES, type DraftPowerStage, type EndlessDraft } from './endlessDraft.ts';
+import { DRAFT_PANDORA_STAGE, DRAFT_POWER_STAGES, draftPandoraAt, draftPowerAt, type DraftPowerStage, type EndlessDraft } from './endlessDraft.ts';
 import { combatantBonuses } from './combatant.ts';
 import { drawCards } from './combat.ts';
 import { cardOfferBonus } from './rewards.ts';
 
-export const ENDLESS_BATTLE_VERSION = 17;
-export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | typeof ENDLESS_BATTLE_VERSION;
+export const ENDLESS_BATTLE_VERSION = 18;
+export type EndlessBattleVersion = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | typeof ENDLESS_BATTLE_VERSION;
 
 /** Accept every saved Endless version without upgrading an active run. */
 export function isEndlessBattleVersion(value: unknown): value is EndlessBattleVersion {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === ENDLESS_BATTLE_VERSION;
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7 || value === 8 || value === 9 || value === 10 || value === 11 || value === 12 || value === 13 || value === 14 || value === 15 || value === 16 || value === 17 || value === ENDLESS_BATTLE_VERSION;
 }
 export type EndlessProfile = { wins: number; xpStartWins?: number | undefined; bonusXp?: number | undefined;
   shopRings: ShopRingId[]; rings: RingProgress; edits: RunAction[] };
@@ -79,7 +79,7 @@ export function createEndless(day: string, deck?: readonly CardId[], battleVersi
   const built = endlessBuild(day, battleVersion, profile);
   // Restoring a saved build is not an in-battle respec: fill its final HP before applying starting powers.
   const fresh: RunState = battleVersion !== undefined && battleVersion >= 3
-    ? { ...built, hp: built.maxHp, ...(battleVersion >= 4 && { currentEndlessEnergyAccuracy: true }), ...(battleVersion >= 5 && { currentMountedTactics: true }), ...(battleVersion >= 6 && { currentEndlessStoryPolish: true }), ...(battleVersion >= 7 && { currentEndlessRangeDamage: true }), ...(battleVersion >= 8 && { currentEndlessBoltReload: true }), ...(battleVersion >= 9 && { currentEndlessSixCardDraw: true }), ...(battleVersion >= 11 && { currentEndlessAttackBleed: true }), ...(battleVersion >= 12 && { currentEndlessFrostVulnerability: true }), ...(battleVersion >= 13 && { currentEndlessFrostSummons: true }), ...(battleVersion >= 14 && { currentEndlessMagicIceSummons: true }), ...(battleVersion >= 15 && { currentEndlessIceSummonHp: true }) } : built;
+    ? { ...built, hp: built.maxHp, ...(battleVersion >= 4 && { currentEndlessEnergyAccuracy: true }), ...(battleVersion >= 5 && { currentMountedTactics: true }), ...(battleVersion >= 6 && { currentEndlessStoryPolish: true }), ...(battleVersion >= 7 && { currentEndlessRangeDamage: true }), ...(battleVersion >= 8 && { currentEndlessBoltReload: true }), ...(battleVersion >= 9 && { currentEndlessSixCardDraw: true }), ...(battleVersion >= 11 && { currentEndlessAttackBleed: true }), ...(battleVersion >= 12 && { currentEndlessFrostVulnerability: true }), ...(battleVersion >= 13 && { currentEndlessFrostSummons: true }), ...(battleVersion >= 14 && { currentEndlessMagicIceSummons: true }), ...(battleVersion >= 15 && { currentEndlessIceSummonHp: true }), ...(battleVersion >= 18 && { currentEndlessWaveTurns: true }) } : built;
   const run = deck ? { ...fresh, deck: [...deck], ...(starterClass && { rewardStarter: starterClass }) } : fresh;
   return battleVersion !== undefined ? startOnslaught(run)
     : runReducer(run, { type: 'chooseStop', option: 0 });
@@ -87,16 +87,18 @@ export function createEndless(day: string, deck?: readonly CardId[], battleVersi
 
 /** Lock starting offers using only the cards and attempt present at that draft milestone. */
 export function draftBorrowedOffers(day: string, draft: EndlessDraft, stage: DraftPowerStage) {
-  const cards = draft.cards.slice(0, stage);
+  // Power strength still rolls at the 10/20 stage, so a short draft gets the same quality of power.
+  const cards = draft.cards.slice(0, draftPowerAt(draft, stage));
   const preview = createEndless(day, cards, ENDLESS_BATTLE_VERSION);
   return preview.phase.kind === 'combat'
     ? rollBorrowedPowers(day + ':starting:' + draft.number + ':' + cards.join(','), stage, preview.phase.combat, cards) : [];
 }
 
-/** Derive the saved reveal from the first eight cards, even after finishing the draft. */
+/** Derive the saved reveal from the cards held at the Pandora checkpoint, even after finishing the draft. */
 export function draftPandoraReward(day: string, draft: EndlessDraft) {
-  const cards = draft.cards.slice(0, DRAFT_PANDORA_STAGE);
-  if (!draft.starter || cards.length !== DRAFT_PANDORA_STAGE) return undefined;
+  const at = draftPandoraAt(draft);
+  const cards = draft.cards.slice(0, at);
+  if (!draft.starter || cards.length !== at) return undefined;
   const preview = createEndless(day, cards, ENDLESS_BATTLE_VERSION, undefined, draft.starter);
   return preview.phase.kind === 'combat'
     ? rollDailyPandora(day + ':draft:' + draft.number + ':' + cards.join(','), DRAFT_PANDORA_STAGE, preview.phase.combat, cards)

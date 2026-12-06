@@ -3,13 +3,13 @@
 // Pick one of the offered cards after a won fight or at the dark altar.
 // ===================================================================
 
-import { getItem, REALM_APPLE, SHOP_APPLE, type ItemId } from '../../../shared/game/items';
+import { getItem, type ItemId } from '../../../shared/game/items';
 import { WorldItemArt } from './WorldItemArt';
 import './spoilsOffer.css';
 import type { CardId } from '../../../shared/game/cards';
 import { equipmentItem } from '../../../shared/game/equipmentCatalog';
 import { playSound } from '../../lib/gameAudio';
-import { isLegendary, playLegendaryFind } from '../../lib/acquisitionAudio';
+import { isLegendary, playItemObtained, playLegendaryFind } from '../../lib/acquisitionAudio';
 import { useEffect, useRef, useState } from 'react';
 import type { RunAction } from '../../../shared/game/run';
 import { GoldAmount } from './GoldAmount';
@@ -49,9 +49,8 @@ export type OfferViewProps = {
 
 function FoundWorldItem({ id }: { id: ItemId }) {
   const item = getItem(id);
-  const copy = id === SHOP_APPLE ? 'Give to Metatron to refresh all five shop offers.'
-    : id === REALM_APPLE ? 'Give to Metatron to reveal at least one Legendary offer.'
-    : item.description;
+  // Found panels keep it to one short line; the Inventory tab has the full rules.
+  const copy = item.summary;
   return <aside className="spoils-world-item" aria-label="Items found">
     <h3>Items Found</h3>
     <div className="spoils-item-art"><WorldItemArt item={item} className="spoils-item-image" /></div>
@@ -70,7 +69,7 @@ const usePrizeSound = (foundDrop: OfferViewProps['foundDrop']) => {
     if (!hasPrize || played.current) return;
     played.current = true;
     if (legendary) playLegendaryFind();
-    else playSound('pandoraReward');
+    else playItemObtained();
   }, [hasPrize, legendary]);
 };
 

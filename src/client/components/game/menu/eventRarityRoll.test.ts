@@ -20,13 +20,15 @@ void test('event rarity weights are exactly 35/23/18/14/10', () => {
   assert.deepEqual([...hits], EVENT_RARITY_ODDS);
 });
 
-void test('missing tiers fall down and fixed or triggered events cannot roll', () => {
+void test('missing tiers fall down, then up, and fixed or triggered events cannot roll', () => {
   const common = entry('Common');
   const secret = entry('Legendary', 'Triggered');
   const fixed = entry('Common', 'Area');
   assert.deepEqual(rollEventRarity([secret, fixed, common], .9999, 0), { tier: 'Legendary', event: common });
   assert.deepEqual(rollEventRarity([secret, fixed], 0, 0), { tier: 'Common' });
-  assert.deepEqual(rollEventRarity([entry('Rare')], 0, 0), { tier: 'Common' });
+  const rare = entry('Rare');
+  // With no Common left, the roll climbs to the next tier that still has an event.
+  assert.deepEqual(rollEventRarity([rare], 0, 0), { tier: 'Common', event: rare });
 });
 
 void test('the second roll selects a different event within the same tier', () => {

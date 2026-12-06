@@ -49,7 +49,9 @@ export function storyCurioOpeningRushAmount(fight: StoryCurioFight | undefined, 
 function grantStoryCurioModifierPayload(state: StoryCurioTimedModifiers | undefined, sourceId: string, payload: StoryCurioModifierPayload, duration: StoryCurioModifierDuration): StoryCurioTimedModifiers {
   const current = state ?? EMPTY_STORY_CURIO_MODIFIERS;
   const amount = 'amount' in payload ? payload.amount : payload.percent;
-  if (!sourceId.trim() || !Number.isSafeInteger(amount) || amount <= 0 || current.grantedSources.includes(sourceId)) return current;
+  // Percent modifiers may be negative (a Legendary gift's timed toll); flat amounts must be positive.
+  const empty = 'amount' in payload ? amount <= 0 : amount === 0 || amount <= -100;
+  if (!sourceId.trim() || !Number.isSafeInteger(amount) || empty || current.grantedSources.includes(sourceId)) return current;
   const expiry = duration.kind === 'run' ? null : current.completedFights + duration.count;
   if (expiry !== null && (!Number.isSafeInteger(expiry) || expiry <= current.completedFights)) return current;
   return {

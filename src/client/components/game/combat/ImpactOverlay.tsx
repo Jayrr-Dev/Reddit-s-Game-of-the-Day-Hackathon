@@ -144,6 +144,25 @@ const Glow = ({ tone }: { tone: string }) => (
   />
 );
 
+// --- HEX SPIRITS ---
+/** How many purple wisps gather on a freshly hexed unit, and how far out they start (in unit widths). */
+const HEX_SPIRIT_COUNT = 12;
+const HEX_SPIRIT_REACH = 1.3;
+
+/** Purple spirit wisps drift in from random directions and sink into the hexed unit. */
+const HexSpirits = ({ id }: { id: number }) => Array.from({ length: HEX_SPIRIT_COUNT }, (_, i) => {
+  // Seeded by the pop id, so each wisp keeps its path across re-renders.
+  const angle = seeded(id, i * 3) * Math.PI * 2;
+  const reach = HEX_SPIRIT_REACH * (.6 + seeded(id, i * 3 + 1) * .4);
+  const style = {
+    '--spirit-x': (Math.cos(angle) * reach * 100).toFixed(1) + '%',
+    '--spirit-y': (Math.sin(angle) * reach * 100).toFixed(1) + '%',
+    '--spirit-delay': Math.round(seeded(id, i * 3 + 2) * 420) + 'ms',
+    '--spirit-size': (5 + seeded(id, i + 40) * 6).toFixed(1) + 'px',
+  } as CSSProperties;
+  return <span key={i} className="hex-spirit" style={style} aria-hidden="true" />;
+});
+
 /** The effect for one hit: the ticking status's, else by the card's type. */
 const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.tick === 'hex') return null;
@@ -181,7 +200,12 @@ const HitMark = ({ pop }: { pop: PlayerHitPop }) => {
 /** The effect for one pop: a hit's mark, or the status's own effect. */
 const Impact = ({ pop }: { pop: PlayerHitPop }) => {
   // Hex application pops are emitted only when the target had no Hex.
-  if (pop.kind === 'hex') return <svg className="hex-application-flash" viewBox="0 0 10 10" aria-hidden="true"><HexSigil /></svg>;
+  // HEX LANDS: a purple light rises from the ground under the unit while the seal flashes, then both fade.
+  if (pop.kind === 'hex') return <>
+    <span className="hex-ground-light" aria-hidden="true" />
+    <HexSpirits id={pop.id} />
+    <svg className="hex-application-flash" viewBox="0 0 10 10" aria-hidden="true"><HexSigil /></svg>
+  </>;
   if (pop.tick === 'burn' && pop.amount > 0) return <BurnEffect />;
   if (pop.kind === 'burn' || pop.kind === 'cleanse' || pop.kind === 'frostShatter') return null;
   if (pop.kind === 'shockBurst') return <ShockStrike id={pop.id} stacks={pop.shockStacks ?? pop.amount} />;
@@ -195,6 +219,8 @@ const Impact = ({ pop }: { pop: PlayerHitPop }) => {
   if (pop.kind === 'hit') return <HitMark pop={pop} />;
   if (pop.kind === 'dispel') return <DispelCircle />;
   if (pop.kind === 'disrupt') return <DisruptCircle />;
+  // CURSE MARKS: Enfeeble and Vex set off Hex, so each lays its own black curse seal.
+  if (pop.kind === 'enfeeble' || pop.kind === 'vex') return <DisruptCircle mark={pop.kind} variation={pop.kind === 'vex' ? 2 : 1} />;
   if (pop.kind === 'bleedBite') return <BleedBurst />;
   return <StatusFx kind={pop.kind} id={pop.id} />;
 };

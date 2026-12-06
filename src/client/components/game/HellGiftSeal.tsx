@@ -167,6 +167,18 @@ export const hellGiftArt = {
   'sloth-whiteout': ["Whiteout", 'M4 4h16v16H4z', 'm8 10 4-3 4 3-4 5z'],
   'sloth-ice-golem': ["Ice Golem", 'M4 5h16v12l-8 4-8-4z', 'M8 9h8m-8 4h8'],
   'sloth-stand-down': ["Stand Down", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'pride-berserker': ["Berserker", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'pride-crown-etching': ["Crown Etching", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'greed-angel-heart': ["Angel Heart Elixir", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'greed-bloodhound-step': ["Bloodhound Step", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'lust-life-thread': ["Life Thread", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'lust-curaga': ["Curaga", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'envy-demon-army': ["Demon Army Volley", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'envy-storm-piercer': ["Storm Piercer", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'gluttony-crimson-explosion': ["Crimson Explosion", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'gluttony-soul-bomb': ["Soul Bomb", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'sloth-saint-ward': ["Saint Ward", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
+  'sloth-ward-script': ["Ward Script", 'm5 4 13 2 2 13-13-2z', 'm9 9 6 6m-5 1 5-5'],
 } satisfies Record<HellArtifactId, GiftArt>;
 
 /** Keep edges readable at inventory size; the filled facets use the host color. */

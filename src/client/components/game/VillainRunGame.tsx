@@ -4,7 +4,7 @@
 // input as a RunAction; this component never changes game state itself.
 // ===================================================================
 
-import { rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
+import { freshWaveTurns, rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
 import { playBattleStart, playSound } from '../../lib/gameAudio';
@@ -50,6 +50,7 @@ import { getCard } from '../../../shared/game/cards';
 import { ConquestMap } from './ConquestPrelude';
 import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
 import { AreaCamp } from './AreaCamp';
+import { mapBackStep, type MapLevel } from './mapBack';
 import { RestSite } from './RestSite';
 import { useExplorationFade } from './useExplorationFade';
 import { WorldAtlas } from './WorldAtlas';
@@ -84,6 +85,22 @@ const LEVEL_UP_AFTER_VICTORY_MS = 3350;
 
 // --- SUBCOMPONENTS ---
 /** The body for the current phase. */
+// --- FIGHT ARENA ---
+/** The boss stage a fight plays on, or undefined when it uses its area's own map art. */
+function fightArenaOf(run: RunState, endless: boolean | undefined) {
+  const area = run.area;
+  const battle = area?.battles[area.battle];
+  if (area?.curioAmbush?.duel === 'kemor') return bossArenaOf(['kemor']);
+  if (area?.restAmbush) return undefined;
+  if (endless && battle) return bossArenaOf(battle.waves.at(-1)?.heroIds ?? []);
+  if (area?.site.dragon) return bossArenaOf([area.site.dragon]);
+  const isNewCampaign = (run.conquestVersion ?? 0) >= 4;
+  const guardian = battle?.finish === 'region-boss' || battle?.finish === 'location-boss' || battle?.finish === 'secret-boss';
+  const guardianArena = isNewCampaign && battle?.finish === 'secret-boss' && area?.site.secretBoss
+    ? secretBossArenaOf(area.site.secretBoss) : isNewCampaign && guardian ? bossArenaOf(battle?.waves.at(-1)?.heroIds ?? []) : undefined;
+  return guardianArena ?? (battle?.waves.some(part => part.heroIds.includes('archangelMikhael')) ? bossArenaOf(['archangelMikhael']) : undefined);
+}
+
 const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, respiteActive }: VillainRunGameProps & { mapToolbar?: HTMLElement | null; respiteActive?: boolean }) => {
   const { phase } = run;
   const [envyReveal, setEnvyReveal] = useState(false);
@@ -134,14 +151,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
         + ' · Wave ' + (area.wave + 1) + '/' + battle.waves.length : regionTitle;
       const mapIndex = area ? MAP_NAMES.findIndex(name => name === area.site.map)
         : routeLocation(run.stop, phase.stop.optionIndex ?? 0, phase.stop.kind, chosenRegion(run)).terrain;
-      const finalArena = battle?.waves.some(part => part.heroIds.includes('archangelMikhael'))
-        ? bossArenaOf(['archangelMikhael']) : undefined;
-      const isNewCampaign = (run.conquestVersion ?? 0) >= 4;
-      const guardian = battle?.finish === 'region-boss' || battle?.finish === 'location-boss' || battle?.finish === 'secret-boss';
-      const guardianArena = isNewCampaign && battle?.finish === 'secret-boss' && area?.site.secretBoss
-        ? secretBossArenaOf(area.site.secretBoss) : isNewCampaign && guardian ? bossArenaOf(battle?.waves.at(-1)?.heroIds ?? []) : undefined;
-      const arena = area?.restAmbush ? undefined : endless && battle ? bossArenaOf(battle.waves.at(-1)?.heroIds ?? [])
-        : area?.site.dragon ? bossArenaOf([area.site.dragon]) : guardianArena ?? finalArena;
+      const kemorDuel = area?.curioAmbush?.duel === 'kemor';
+      const arena = fightArenaOf(run, endless);
       return (
         <CombatView
           key={run.stop + ':' + (area?.battle ?? 0) + (storyResets ? ':' + (area?.wave ?? 0) : '')}
@@ -151,6 +162,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           reinforcementWave={!!area && (area.wave > 0 || (area.waveBase ?? 0) > 0)}
           hasFollowingWave={!!(battle && area && area.wave + 1 < battle.waves.length)}
           wavePending={area?.wavePending === true || !!area?.respite}
+          waveAwaitsEndTurn={freshWaveTurns(run) && area?.wavePending === true && !area.waveRefillPending && !area.respite}
           artifacts={run.artifacts}
           standaloneArtifacts={(run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION}
           character={run.character}
@@ -160,8 +172,8 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
           {...(area?.restAmbush && { ambushRegion: regionIndexOf(run.stop) })}
           {...(respiteActive && { respiteActive: true })}
           {...(area && { trainingArenaOverride: arena ?? null })}
-          {...(area && { campaignLocation: area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : area.site.name })}
-          where={phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
+          {...(area && { campaignLocation: kemorDuel ? 'Eclipse Basin' : area.site.kind === 'capital' && isLastRegion(run.stop) ? PURGATORY_ARENA_TITLE : area.site.name })}
+          where={kemorDuel ? 'The Gate Beneath Noon' : phase.combat.surviveUntilTurn !== undefined ? 'Sun Trial · Survive ' + Math.max(0, phase.combat.surviveUntilTurn - phase.combat.turn) + ' more turns' : endless ? 'Daily Run · Wave ' + endlessWaveNumber(run) : wave && area?.wave !== 0 ? battleTitle + ' · ' + wave.name : battleTitle}
           score={endless ? endlessClearedWaves(run) : computeScore(run.stats)}
           runGold={endless ? undefined : sinCurioGold(run)}
           {...(endless && { scoreUnit: 'cleared' })}
@@ -287,12 +299,18 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const openRegionPreview = (region: number) => { setAreaPreview(undefined); setPreviewRegion(region); setOpenAtlas('region'); };
   const [confirmWorldExit, setConfirmWorldExit] = useState(false);
   const worldBack = () => onMainMenu ? setConfirmWorldExit(true) : closeAtlas();
+  // MAP BACK ARROW: levels and labels come from mapBackStep; this only maps each target to this screen's state.
+  const mapLevel: MapLevel = openAtlas === 'world' ? 'world' : openAtlas === 'region' && !areaPreview ? 'region' : 'area';
+  const mapBackTarget = mapBackStep(mapLevel);
+  const mapBack = mapBackTarget.to === 'main-menu' && !onMainMenu ? { onBack: closeAtlas, label: 'Back to area' }
+    : { label: mapBackTarget.label, onBack: { region: areaPreview?.back ?? (() => setOpenAtlas('region')), world: openWorld, 'main-menu': worldBack }[mapBackTarget.to] };
   const [mapToolbar, setMapToolbar] = useState<HTMLSpanElement | null>(null);
   const [dismissedLevel, setDismissedLevel] = useState<string>();
   const levelKey = (runId ?? run.dailyKey) + ':' + run.attempt + ':' + run.stop + ':' + run.character.level;
   const lastPhase = useRef(run.phase.kind);
   const leveledAtReward = run.phase.kind === 'reward' && run.phase.leveledUp;
-  const wavePending = run.phase.kind === 'combat' && run.area?.wavePending === true;
+  // A wave cleared mid-turn waits for End Turn; one cleared during End Turn marches in on its own.
+  const wavePending = run.phase.kind === 'combat' && run.area?.wavePending === true && (!freshWaveTurns(run) || run.area.waveRefillPending === true);
   const nextWaveAction = useRef(onAction);
   useLayoutEffect(() => { nextWaveAction.current = onAction; }, [onAction]);
   const bossJustFell = run.phase.kind === 'combat' && run.phase.combat.fallen.some(isBoss);
@@ -333,9 +351,9 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
   const regionArt = useProgressiveImage(atlasImage ?? MAP_IMAGES[index % MAP_IMAGES.length] ?? '');
   const eventArt = run.phase.kind === 'grave' ? herGraveArt : run.phase.kind === 'altar' ? darkAltarArt : undefined;
   const landscape = useProgressiveImage(eventArt ?? '');
-  const rewardArena = run.area && run.area.battles[run.area.battle];
   const rewardMap = run.area ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === run.area?.site.map)] : undefined;
-  const spoilsArt = run.phase.kind === 'reward' ? bossArenaOf(rewardArena?.waves.at(-1)?.heroIds ?? [])?.image ?? rewardMap ?? regionArt.src : undefined;
+  // Spoils sit on the stage the fight was fought on: a boss arena, else the area's own map art.
+  const spoilsArt = run.phase.kind === 'reward' ? fightArenaOf(run, endless)?.image ?? rewardMap ?? regionArt.src : undefined;
 
   function actWithExplorationFade(action: RunAction) {
     if (explorationFade.busy) return;
@@ -376,10 +394,7 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
           location: openAtlas === 'world' ? 'World map' : openAtlas === 'region' ? areaPreview?.name ?? (previewRegion === undefined ? undefined : ATLAS_REGIONS[previewRegion]?.name) ?? regionOfRun(run) : undefined,
           onMainMenu, onOpenWorldMap: openWorld,
           onOpenRegionMap: openCurrentRegion,
-          onMapBack: openAtlas === 'world' ? worldBack
-            : openAtlas === 'region' ? areaPreview?.back ?? (previewRegion === undefined ? closeAtlas : openWorld) : () => setOpenAtlas('region'),
-          mapBackLabel: openAtlas === 'world' ? (onMainMenu ? 'Back to main menu' : 'Back to area')
-            : openAtlas === 'region' && !areaPreview ? (previewRegion === undefined ? 'Back to area' : 'Back to world map') : 'Back to region',
+          onMapBack: mapBack.onBack, mapBackLabel: mapBack.label,
           mapToolsRef: setMapToolbar,
         })}
         {...(endless && onMainMenu && { onReturnFromEndless: onMainMenu })} />}

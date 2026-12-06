@@ -3,10 +3,14 @@ import { hashSeed, pickDistinct, pickWeighted } from './rng.ts';
 import { keepsUniqueLimit } from './unique.ts';
 import { isStarterName, starterNames, type StarterName } from './starters.ts';
 import type { CardType } from './types.ts';
+import { CLASS_DECKSETS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
 
 // --- DRAFT CONFIGURATION ---
 const LEGACY_DRAFT_SIZE = 11;
 const CLASS_DRAFT_SIZE = 20;
+/** Players pick a short or full draft; checkpoints below are counted on the full 20-card draft. */
+export const DRAFT_SIZES = [10, 20] as const;
+export type DraftSize = typeof DRAFT_SIZES[number];
 export const ENDLESS_DRAFT_REFRESHES = 5;
 export const DRAFT_PANDORA_STAGE = 8;
 export const DRAFT_POWER_STAGES = [10, 20] as const;
@@ -25,18 +29,44 @@ export type EndlessDraft = { number: number; cards: CardId[]; starter?: StarterN
   cardChoiceBonus?: 1;
   classOfferGuarantee?: true;
   pandora?: 'revealing' | 'opened' | 'deferred';
-  refreshesUsed?: number; roundRefresh?: number; powerPicks?: Partial<Record<DraftPowerStage, number>> };
+  refreshesUsed?: number; roundRefresh?: number; powerPicks?: Partial<Record<DraftPowerStage, number>>;
+  /** Chosen with the class. Missing means the full 20-card draft (all saves before the choice existed). */
+  size?: DraftSize };
+
+// --- DRAFT CHECKPOINTS ---
+/** Anything that knows its draft length (a draft, or a save still being validated). */
+type DraftLength = { size?: DraftSize | undefined };
+
+/** Scale a 20-card checkpoint to this draft's length: a 10-card draft opens Pandora at 4 and powers at 5 and 10. */
+function scaledCheckpoint(draft: DraftLength, fullDraftCards: number): number {
+  return Math.round(fullDraftCards * (draft.size ?? CLASS_DRAFT_SIZE) / CLASS_DRAFT_SIZE);
+}
+
+/** Card count at which this draft offers Pandora's Box. */
+export function draftPandoraAt(draft: DraftLength): number {
+  return scaledCheckpoint(draft, DRAFT_PANDORA_STAGE);
+}
+
+/** Card count at which this draft offers the given starting power (stage names stay 10 and 20). */
+export function draftPowerAt(draft: DraftLength, stage: DraftPowerStage): number {
+  return scaledCheckpoint(draft, stage);
+}
+
+/** Only the listed draft lengths are valid. */
+export function isDraftSize(value: unknown): value is DraftSize {
+  return DRAFT_SIZES.some(size => size === value);
+}
 
 /** A class draft pauses after its eighth card until Pandora is resolved or deferred. */
 export function pendingDraftPandora(draft: EndlessDraft): boolean {
-  return !!draft.starter && draft.cards.length >= DRAFT_PANDORA_STAGE &&
+  return !!draft.starter && draft.cards.length >= draftPandoraAt(draft) &&
     (draft.pandora === undefined || draft.pandora === 'revealing');
 }
 
 /** Earlier unfinished 20-card drafts also get the two free starting picks. */
 export function pendingDraftPower(draft: EndlessDraft): DraftPowerStage | undefined {
   if (!draft.starter) return undefined;
-  return DRAFT_POWER_STAGES.find(stage => draft.cards.length >= stage && draft.powerPicks?.[stage] === undefined);
+  return DRAFT_POWER_STAGES.find(stage => draft.cards.length >= draftPowerAt(draft, stage) && draft.powerPicks?.[stage] === undefined);
 }
 
 /** Check the limited draft counters and persisted starting choices. */
@@ -51,7 +81,7 @@ function validPowerPicks(value: unknown): boolean {
 
 /** Keep partly drafted 11-card decks playable after adding the class picker. */
 export function endlessDraftSize(draft: EndlessDraft): number {
-  return draft.starter || draft.cards.length === 0 ? CLASS_DRAFT_SIZE : LEGACY_DRAFT_SIZE;
+  return draft.starter || draft.cards.length === 0 ? draft.size ?? CLASS_DRAFT_SIZE : LEGACY_DRAFT_SIZE;
 }
 
 // --- OFFER POOLS ---
@@ -61,46 +91,75 @@ function isDraftable(id: CardId): boolean {
   return isCardInPlay(id) && !card.trainingOnly && !STORY_PREVIEW_DECKSET_CARD_IDS.includes(id) && card.pool !== 'unit' && card.type !== 'imbue';
 }
 
-/** Seed all three cards. Reserve class matches before assigning mixed premium fallbacks. */
+// --- OPENING PACKS ---
+/** Opening slots: a cheap class card, a Rare-or-better class card, then a cheap shared card. */
+type OpeningTier = 'support' | 'premium';
+type OpeningSlot = { source: 'class' | 'general'; tier: OpeningTier };
+const OPENING_SLOTS: readonly OpeningSlot[] = [
+  { source: 'class', tier: 'support' },
+  { source: 'class', tier: 'premium' },
+  { source: 'general', tier: 'support' },
+];
+const GENERAL_PACKS: readonly FeaturedDecksetId[] = GENERALIZED_DECKSET_IDS;
+
+/** Tier rules for the opening cards. */
+function fitsOpeningTier(id: CardId, tier: OpeningTier): boolean {
+  const { cost, rarity } = getCard(id);
+  return tier === 'support'
+    ? cost <= 2 && (rarity === 'common' || rarity === 'uncommon')
+    : rarity === 'rare' || rarity === 'legendary';
+}
+
+/** A class's own packs for its opening cards; shared packs (Guard, Movement, Healing) fill the general slot instead. */
+export function openingClassPacks(name: StarterName): readonly FeaturedDecksetId[] {
+  return CLASS_DECKSETS[name].filter(id => !GENERAL_PACKS.includes(id));
+}
+
+/**
+ * Each class starts with three seeded cards: two from its own deck packs (one pack per card
+ * where it has two or more) and one from a Generalized deckset. When a pack has no card of the
+ * slot's tier, the slot widens to the source's other packs, then to any of its cards (Archer
+ * packs have no Rare yet), and only then to any draftable card of that tier.
+ */
 function openingPacks(seed: number): DraftOffer[] {
   const eligible = ALL_CARD_IDS.filter(isDraftable);
-  const support = eligible.filter(id => {
-    const card = getCard(id);
-    return card.cost <= 2 && (card.rarity === 'common' || card.rarity === 'uncommon');
-  });
-  const premium = eligible.filter(id => {
-    const { rarity } = getCard(id);
-    return rarity === 'rare' || rarity === 'legendary';
-  });
   const used = new Set<CardId>();
-  const draw = (pool: CardId[], salt: string): CardId | undefined => {
+  const draw = (pool: readonly CardId[], salt: string): CardId | undefined => {
     const [id] = pickDistinct(hashSeed(seed + ':opener:' + salt), pool.filter(id => !used.has(id)), 1)[0];
     if (id) used.add(id);
     return id;
   };
-  const packs = starterNames.map(name => {
-    const focus = ENDLESS_CLASS_TYPES[name];
-    const cards = focus.flatMap(type => {
-      const card = draw(support.filter(id => getCard(id).type === type), name + ':' + type) ??
-        draw(support.filter(id => focus.includes(getCard(id).type)), name + ':support');
+  const inPacks = (packs: readonly FeaturedDecksetId[], tier?: OpeningTier) =>
+    eligible.filter(id => packs.includes(decksetOwnerOf(id)!) && (!tier || fitsOpeningTier(id, tier)));
+  return starterNames.map(name => {
+    const order = (packs: readonly FeaturedDecksetId[], salt: string) =>
+      pickDistinct(hashSeed(seed + ':opener:' + name + ':' + salt), packs, packs.length)[0];
+    const sources = { class: order(openingClassPacks(name), 'packs'), general: order(GENERAL_PACKS, 'general') };
+    const cards = OPENING_SLOTS.flatMap(({ source, tier }, slot) => {
+      const packs = sources[source];
+      const pack = packs[slot % packs.length]!;
+      const salt = name + ':' + slot;
+      const card = draw(inPacks([pack], tier), salt) ??
+        draw(inPacks(packs, tier), salt + ':source') ??
+        draw(inPacks(packs), salt + ':source-any') ??
+        draw(eligible.filter(id => fitsOpeningTier(id, tier)), salt + ':mixed');
       return card ? [card] : [];
     });
-    const rare = draw(premium.filter(id => focus.includes(getCard(id).type)), name + ':premium');
-    return { name, cards, rare };
-  });
-  return packs.map(({ name, cards, rare }) => {
-    const finalCard = rare ?? draw(premium, name + ':mixed-premium');
-    return { name, cards: finalCard ? [...cards, finalCard] : cards };
+    return { name, cards };
   });
 }
 
 /** Read saved picks as identities, not old positions in the offer list. */
 export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
+  const savedSize = value && typeof value === 'object' && 'size' in value ? value.size : undefined;
+  const size = isDraftSize(savedSize) ? savedSize : undefined;
+  if (savedSize !== undefined && size === undefined) return false;
+  const length = { size };
   return !!value && typeof value === 'object' && 'number' in value &&
     typeof value.number === 'number' && Number.isSafeInteger(value.number) && value.number > 0 &&
     'cards' in value && Array.isArray(value.cards) &&
     (!('starter' in value) || isStarterName(value.starter)) &&
-    (!('pandora' in value) || ('starter' in value && value.cards.length >= DRAFT_PANDORA_STAGE &&
+    (!('pandora' in value) || ('starter' in value && value.cards.length >= draftPandoraAt(length) &&
       (value.pandora === 'revealing' || value.pandora === 'opened' || value.pandora === 'deferred'))) &&
     (!('refreshesUsed' in value) || validCounter(value.refreshesUsed, ENDLESS_DRAFT_REFRESHES)) &&
     (!('roundRefresh' in value) || validCounter(value.roundRefresh, ENDLESS_DRAFT_REFRESHES)) &&
@@ -108,7 +167,7 @@ export function isSavedEndlessDraft(value: unknown): value is EndlessDraft {
     (!('classOfferGuarantee' in value) || value.classOfferGuarantee === true) &&
     (!('powerPicks' in value) || validPowerPicks(value.powerPicks)) &&
     (value.cards.length === 0 || (value.cards.length >= ENDLESS_DRAFT_PACK_SIZE &&
-      value.cards.length <= ('starter' in value ? CLASS_DRAFT_SIZE : LEGACY_DRAFT_SIZE))) &&
+      value.cards.length <= ('starter' in value ? size ?? CLASS_DRAFT_SIZE : LEGACY_DRAFT_SIZE))) &&
     value.cards.every(isCardId) && keepsUniqueLimit(value.cards);
 }
 

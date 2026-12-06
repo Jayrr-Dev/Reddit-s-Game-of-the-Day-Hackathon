@@ -21,7 +21,7 @@ type GiftSceneProps = ComponentProps<typeof HellGiftOffers> & {
 };
 
 /** The live opening and its Dev preview share the same stage and gift controls. */
-export function HellGiftScene({ host, sceneSeed, offers, standalone = false, themed, legendaryDrawTrade = false,
+export function HellGiftScene({ host, sceneSeed, offers, standalone = false, themed, legendaryTollOf,
   selected, onSelect: setSelected, onAccept }: GiftSceneProps) {
   const scene = useRef<HTMLElement>(null);
   const openingLine = hellOpeningLine(host.id, sceneSeed, host.line, standalone);
@@ -93,7 +93,7 @@ export function HellGiftScene({ host, sceneSeed, offers, standalone = false, the
       {openingLairPlate(host.id) && <SpeechBubble className="sin-opening-fallback" tail="up-left" data-speech-leaving={leavingSpeech || undefined} aria-hidden={leavingSpeech || undefined}><TypedSpeechText key={visibleSpeech} text={visibleSpeech} /></SpeechBubble>}
       <div className="sin-artifacts">
         <header><h2>Artifacts from Hell</h2><p>Take one in to the world</p></header>
-        <HellGiftOffers legendaryDrawTrade={legendaryDrawTrade} offers={offers} themed={themed} standalone={standalone} selected={selected} onSelect={setSelected} />
+        <HellGiftOffers legendaryTollOf={legendaryTollOf} offers={offers} themed={themed} standalone={standalone} selected={selected} onSelect={setSelected} />
         <Button className="sin-artifact-action" variant="menuPrimary" disabled={!chosen} onClick={() => { if (!chosen) return; playSound('hellGiftAccept'); onAccept(chosen.id); }}>{standalone && chosen && hellCurseRule(chosen.id) ? 'Bring curse' : standalone && chosen && ('cards' in chosen || 'card' in chosen) ? 'Bring card' : 'Bring artifact'}</Button>
       </div>
     </div>

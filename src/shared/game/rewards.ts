@@ -6,7 +6,7 @@
 
 import { CAMPAIGN_CARD_REGIONS, STORY_PREVIEW_DECKSET_CARD_IDS, cardsOfRarity, getCard, type CardId } from './cards.ts';
 import { signatures, type StarterName } from './starters.ts';
-import { decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
+import { CLASS_DECKSETS, decksetOwnerOf, type FeaturedDecksetId } from './decksetCatalog.ts';
 import type { StopKind } from './kingdom.ts';
 import { pickOne, pickWeighted, type RngResult, type RngState } from './rng.ts';
 import { OFFER_SIZE, STATUS_IS_AFFLICTION } from './rules.ts';
@@ -117,7 +117,7 @@ const nextRareOffset = (offset: number, rarity: RewardRarity): number =>
 /** True when a card lays an affliction on someone (Poison, Bleed, Hex ...). */
 const appliesAffliction = (cardId: CardId): boolean =>
   getCard(cardId).effects.some(
-    (effect) => effect.kind === 'cursePenalty' || (effect.kind in STATUS_IS_AFFLICTION && STATUS_IS_AFFLICTION[effect.kind as StatusId])
+    (effect) => (effect.kind in STATUS_IS_AFFLICTION && STATUS_IS_AFFLICTION[effect.kind as StatusId])
   );
 
 /**
@@ -253,16 +253,9 @@ type StoryPreviewOptions = {
 
 export const isStorySpoilsImbue = (id: CardId): boolean => getCard(id).type === 'imbue' || decksetOwnerOf(id) === 'imbueSet';
 
-const REWARD_DECKSETS = {
-  Warrior: ['meleeSet', 'bluntSet', 'guardSet'],
-  Mage: ['magicSet', 'fireSet', 'frostSet', 'lightningSet', 'healingSet'],
-  Hexer: ['cursedSet'],
-  Archer: ['archerSet', 'rangerSet'],
-} satisfies Record<StarterName, readonly FeaturedDecksetId[]>;
-
 export function matchesStoryRewardClass(id: CardId, starter: StarterName): boolean {
   const owner = decksetOwnerOf(id);
-  return owner !== undefined && (REWARD_DECKSETS[starter] as readonly FeaturedDecksetId[]).includes(owner);
+  return owner !== undefined && (CLASS_DECKSETS[starter] as readonly FeaturedDecksetId[]).includes(owner);
 }
 
 /** Leave the other rolled rewards untouched. Prefer the reserved slot's exact rarity. */

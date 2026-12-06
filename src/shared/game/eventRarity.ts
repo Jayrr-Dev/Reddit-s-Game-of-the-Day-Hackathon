@@ -56,7 +56,11 @@ export function rollRatedEvent<T extends Rated>(pool: readonly T[], tierRoll: nu
   for (const [index, [tier, weight]] of odds.entries()) {
     remainder -= weight;
     if (remainder >= 0 && index < odds.length - 1) continue;
-    for (let rank = index; rank >= 0; rank--) {
+    // FALLBACK ORDER: the rolled tier, then rarer-to-commoner below it, then upward,
+    // so an exhausted tier never turns a draw into "nothing" while any event is left.
+    const ranks = [...Array.from({ length: index + 1 }, (_, step) => index - step),
+      ...Array.from({ length: odds.length - index - 1 }, (_, step) => index + 1 + step)];
+    for (const rank of ranks) {
       const options = pool.filter(event => event.rarity === odds[rank]![0]);
       const unseen = isUnseen ? options.filter(isUnseen) : [];
       const candidates = unseen.length ? unseen : options;

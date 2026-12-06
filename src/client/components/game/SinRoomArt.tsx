@@ -40,6 +40,28 @@ const PLACEMENT = {
 const OPENING_FLOOR = { greed: 36, sloth: 42.25, envy: 42, lust: 37, pride: 41, gluttony: 48, wrath: 0 } satisfies Record<SinCurioScene, number>;
 const OPENING_X = { greed: 29, sloth: 32, envy: 31, lust: 35, pride: 33, gluttony: 29, wrath: 31 } satisfies Record<SinCurioScene, number>;
 
+// --- GREED BLINK ---
+// Greed's single eye, measured on heroes/greed.webp (850x775): the gold lens spans
+// x 417-472, y 122-140. The lid is drawn a little larger so it hides the lens fully.
+const GREED_ART = { width: 850, height: 775 };
+const GREED_LID = 'M407 131 Q445 104 483 131 Q445 158 407 131 Z';
+const GREED_LASH = 'M407 131 Q445 158 483 131';
+
+/**
+ * An eyelid laid over the Greed sprite in the same box, fit and idle motion
+ * (preserveAspectRatio matches the img's object-fit: contain, bottom), so it
+ * stays on the eye. CSS drops it shut for a moment every few seconds.
+ */
+function GreedBlink() {
+  return <svg className="sin-room-sprite greed-blink" data-sin-staged-idle aria-hidden="true"
+    viewBox={`0 0 ${GREED_ART.width} ${GREED_ART.height}`} preserveAspectRatio="xMidYMax meet">
+    <g className="greed-blink-lid">
+      <path d={GREED_LID} fill="#a8566a" />
+      <path d={GREED_LASH} fill="none" stroke="#3c1320" strokeWidth={3} strokeLinejoin="round" />
+    </g>
+  </svg>;
+}
+
 /** Composites the unit's actual idle rig over its character-free room. */
 export function SinRoomArt({ sin, tile = false, backdrop, opening = false, roaming = false, openingLine, openingLeaving, openingVoiceSide }: {
   sin: SinCurioScene; tile?: boolean; backdrop?: string; opening?: boolean; roaming?: boolean; openingLine?: string; openingLeaving?: boolean | undefined; openingVoiceSide?: 'left' | 'right';
@@ -69,6 +91,7 @@ export function SinRoomArt({ sin, tile = false, backdrop, opening = false, roami
       {tile || sin === 'greed' || sin === 'wrath' ? <ProgressiveImg src={STILLS[sin]} alt="" className="sin-room-sprite"
         data-sin-staged-idle={!tile || undefined} loading={tile ? 'lazy' : 'eager'} decoding="async" />
         : <CreatureFigure heroId={sin} size={3} />}
+      {sin === 'greed' && !tile && <GreedBlink />}
     </span>
     {opening && !tile && <span className="sin-opening-dust" aria-hidden="true"><span /></span>}
     {opening && openingLine && <SpeechBubble className="sin-opening-voice" tail={openingVoiceSide === 'left' ? 'right' : 'left'} data-speech-leaving={openingLeaving || undefined} aria-hidden={openingLeaving || undefined}><TypedSpeechText key={openingLine} text={openingLine} /></SpeechBubble>}

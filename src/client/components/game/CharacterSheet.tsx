@@ -11,6 +11,7 @@ import {
   TRAIT_LABELS,
   traitPointsAvailable,
   TRAIT_CAP,
+  armSplitOf,
   xpToNextLevel,
   type CharacterState,
   type EquipmentSlot,
@@ -111,7 +112,7 @@ const STATS: ReadonlyArray<{ key: Stat; label: string; percent?: boolean }> = [
 ];
 
 function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProps, 'character' | 'vitals' | 'onRespec' | 'respecItem'>) {
-  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, false, 0, false, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge);
+  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, false, 0, false, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, armSplitOf(character));
   const [isAskingRespec, setIsAskingRespec] = useState(false);
   /** Refunds every trait point with the paper sound. */
   const respec = () => { playSound('respec', 1, .72); onRespec?.(); };
@@ -130,7 +131,6 @@ function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProp
     { label: 'Arcane Focus', description: 'A separate multiplier for direct Fire, Ice, and Lightning hits.', icon: 'snowflake', ink: 'magic', value: '+' + arcaneFocusPercentOf(character.skillPicks) + '%' },
     { label: 'Accuracy', description: 'Raises the chance each shot lands.', icon: 'eye', ink: 'range', value: '+' + stats.accuracyPercent + '%' },
     { label: 'Status effects', description: 'Boosts Burn, Frost, Shock, Poison and Bleed. Does not boost direct elemental hits.', icon: 'drop', ink: 'status', value: flatAndPercent(stats.afflictionFlat + stats.statusFlat, stats.afflictionDamagePercent + stats.statusDamagePercent) },
-    { group: 'Curses', label: 'Curse potency', description: 'Multiplies the penalty on Expose, Blind, Dampen and Fracture. It does not increase Hex damage.', icon: 'swirl', ink: 'magic', value: '+' + stats.cursePotencyPercent + '%' },
     { group: 'Curses', label: 'Hex damage and Curse stacks', description: character.balancedTraitBoard ? 'Shares extra stacks and damage with Status Effects.' : 'Extra stacks on supported Curses and more damage from Hex. Status Effects are separate.', icon: 'swirl', ink: 'magic', value: flatAndPercent(stats.afflictionFlat + stats.curseFlat, stats.afflictionDamagePercent + stats.curseDamagePercent) },
     { label: 'Affliction stacks', description: 'Extra stacks each time you apply an affliction.', icon: 'skull', ink: 'status', value: '+' + stats.afflictionFlat },
     { label: vitals?.energy === undefined ? 'Max energy' : 'Energy', description: 'The most energy you can hold to play cards.', icon: 'flask', ink: 'energy', value: vitals?.energy === undefined ? String(stats.maxEnergy) : vitals.energy + ' / ' + (vitals.maxEnergy ?? stats.maxEnergy) },

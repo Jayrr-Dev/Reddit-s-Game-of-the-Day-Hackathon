@@ -47,6 +47,7 @@ const EVENT_SCENES: Partial<Record<string, string>> = {
   'uncommon-gilded-lowlands-sedge-under-glass': 'Marsh',
 };
 const ACTION_CUES: Partial<Record<string, readonly (Sound | undefined)[]>> = {
+  'kemor-fiery-corruption': ['burnTickA'], 'kemor-the-underseal': ['cervielSeal'],
   'curio-the-card-altar': ['burnTickA', 'remove'],
   'curio-a-petition-without-witnesses': ['remove', 'guardSet'], 'curio-the-blank-docket-service-stair': ['remove'],
   'plan-dominion-escarpment-faultline-crown': ['cervielSeal', 'wellCoin', 'bluntImpact'],

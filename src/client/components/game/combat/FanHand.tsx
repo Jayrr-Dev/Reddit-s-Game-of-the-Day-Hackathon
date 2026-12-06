@@ -19,13 +19,12 @@ import {
 import { useDrawOrder } from '../../../hooks/useDrawOrder';
 import { prefersReducedMotion } from '../../../lib/motion';
 import { hasPlacementRoom, minimumPlacementCount, placeEffectOf } from '../../../../shared/game/fieldObjects';
-import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, handCardCost, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost, channelPercentOf } from '../../../../shared/game/combat';
+import { buffLockedByMalaise, canPlayCard, canReleaseWaitPlay, handCardCost, canPlayCardOnSelf, positionForCard, soleTargetFor, waitSkipCost, channelPercentOf, liveCardX } from '../../../../shared/game/combat';
 import { cardImbuesAt } from '../../../../shared/game/imbue';
 import { canMove, movementBlockReason, movementCost, movementUsesRush, offeredMovements } from '../../../../shared/game/movement';
-import { flamelanceBurnTotal } from '../../../../shared/game/combatant';
 import { getCard } from '../../../../shared/game/cards';
 import type { CombatState } from '../../../../shared/game/types';
-import { repeatsRemaining } from '../../../../shared/game/combat';
+import { lastingPulsesLeft, repeatsRemaining } from '../../../../shared/game/combat';
 import {
   movementDragSlot,
   waitDragSlot,
@@ -37,7 +36,7 @@ import { useHandIds } from '../../../hooks/useHandIds';
 import { CardView, MovementCard } from '../CardView';
 import { LIFT_SCALE } from './DraggedCard';
 import { WaitSeal } from './WaitSeal';
-import { channeledDamageOf, nextWaitDamageOf } from '../../../lib/channelDamage';
+import { channelSealAmountsOf, channelStatOf } from '../../../lib/channelDamage';
 
 // --- TYPES ---
 export type FanHandProps = {
@@ -256,10 +255,8 @@ export const FanHand = memo(function FanHand({
   const drawOrder = useDrawOrder(keys);
   const moves = useMemo(() => offeredMovements(combat), [combat]);
   const waitCount = combat.pendingWaitPlays?.length ?? 0;
-  // Volley fires on activation and on its next two turns. Don't show a
-  // promise of another volley after the third one has already landed.
-  const visibleLasting = combat.lastingPlays?.filter(spell => spell.cardId !== 'winterbindArrow' ||
-    demonVolleyPlaying || spell.expiresOnTurn - combat.turn > 1);
+  // Never show a stack that will not go off: a Lasting card leaves once its last pulse has landed.
+  const visibleLasting = combat.lastingPlays?.filter(spell => lastingPulsesLeft(spell, combat.turn, demonVolleyPlaying) > 0);
   const waitingCount = waitCount + (visibleLasting?.length ?? 0);
   const count = waitingCount + combat.hand.length + moves.length;
   const middle = (count - 1) / 2;
@@ -284,14 +281,14 @@ export const FanHand = memo(function FanHand({
             isHeld={false} isLifted={draggedIndex === slot} isReleasing={releasingWaitId === spell.id}
             getLastDraggedBox={getLastDraggedBox} drawDelayMs={null}
             onPress={event => { if (!disabled) handlers.current.onPressCard(slot, event); }}>
-            <CardView cardId={spell.cardId} size="fan" imbues={spell.imbues} isDisabled={!canRelease} hideEnergy />
-            <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} channelBonusPercent={channelPercentOf(spell, combat.turn)} channelDamage={channeledDamageOf(spell.cardId, channelPercentOf(spell, combat.turn))} channelNextDamage={nextWaitDamageOf(spell, combat.turn)} turns={turns} cost={cost} blockedByPlacement={blockedByPlacement} canRelease={canRelease} interactionDisabled={disabled} bloom
+            <CardView cardId={spell.cardId} size="fan" imbues={spell.imbues} isDisabled={!canRelease} liveX={liveCardX(spell.cardId, combat)} hideEnergy />
+            <WaitSeal element={getCard(spell.cardId).element} channel={getCard(spell.cardId).keywords.includes('channel')} spiritBomb={spell.cardId === 'spiritBomb'} channelStat={channelStatOf(spell.cardId)} channelBonusPercent={channelPercentOf(spell, combat.turn)} channelDamage={channelSealAmountsOf(spell, combat).now} channelNextDamage={channelSealAmountsOf(spell, combat).next} turns={turns} cost={cost} blockedByPlacement={blockedByPlacement} canRelease={canRelease} interactionDisabled={disabled} bloom
               onSkip={() => onSkipWait(spell.id)} />
           </HandSlot>
         );
       })}
       {visibleLasting?.map((spell, index) => {
-        const turns = Math.max(1, spell.expiresOnTurn - combat.turn - (spell.cardId === 'winterbindArrow' && !demonVolleyPlaying ? 1 : 0));
+        const turns = lastingPulsesLeft(spell, combat.turn, demonVolleyPlaying);
         return (
           <HandSlot key={'lasting:' + spell.cardId} handIndex={-1} offset={waitCount + index - middle}
             isHeld={false} isLifted={false} getLastDraggedBox={getLastDraggedBox} drawDelayMs={null} onPress={() => {}}>
@@ -325,7 +322,7 @@ export const FanHand = memo(function FanHand({
               killsThisTurn={combat.killsThisTurn ?? 0} followUpReady={combat.followUpReady}
               attacker={equipmentHandOwner(combat, index, positionForCard(combat, cardId, index).player)}
               target={soleTargetFor(combat, cardId, index)}
-              boardBurn={cardId === 'wraithFlamelance' ? flamelanceBurnTotal(combat.heroes) : undefined}
+              liveX={liveCardX(cardId, combat)}
               size="fan"
               isSelected={index === heldIndex}
               imbues={cardImbuesAt(combat, index)}

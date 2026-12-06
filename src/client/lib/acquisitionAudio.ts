@@ -8,13 +8,24 @@ export function playLegendaryFind() {
   return playSound('legendaryFind', 1, .9);
 }
 
-/** The Pandora prize sound for ordinary finds; Legendary finds play their own fanfare. */
-export function playAcquisitionSound(rarity?: string) {
+/**
+ * ITEM OBTAINED: gear, jewelry, relics and bag items sound like a purchase being
+ * strapped on: a coin drop under the equip clasp. Legendary finds play their own fanfare.
+ */
+export function playItemObtained(rarity?: string) {
   if (isLegendary(rarity)) return playLegendaryFind();
-  return playSound('pandoraReward', 1, .72);
+  playSound('shopCoinDrop', 1, .45);
+  return playSound('equip', 1, .95);
 }
 
-/** A new card slides onto the deck: the card-stack shuffle, not the Pandora fanfare. */
+/** Any non-card gain plays the item sound; kept as the shared name callers already use. */
+export const playAcquisitionSound = playItemObtained;
+
+/**
+ * CARD OBTAINED: a new card slides onto the deck. The card-stack shuffle carries it,
+ * with a bright magical chime on top so a gained card is unmistakable.
+ */
 export function playCardStash() {
-  return playSound('reward', 1, .8);
+  playSound('buffMinor', 1.15, .55);
+  return playSound('reward', 1, 1);
 }

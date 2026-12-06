@@ -1,4 +1,4 @@
-import { GLOSSARY } from '../../../shared/game/describe';
+import { GLOSSARY, isCurseKeyword } from '../../../shared/game/describe';
 import { KEYWORD_LOOK, STATUS_LOOK, type Look } from '../../content/visuals';
 import { leadingGlossaryLook } from '../../content/glossaryLooks';
 import { Glyph } from './Glyph';
@@ -58,7 +58,8 @@ export const CardRuleIcon = ({ line, onParchment = false }: { line: string; onPa
   const ink = !onParchment ? toneClass
     : rule === 'Guard' ? 'text-[color:color-mix(in_srgb,var(--color-guard)_70%,var(--color-on-parchment))]'
     : rule === 'Burn' || rule === 'Frost' || rule === 'Shock' ? `${toneClass} card-magic-icon`
-    : rule === 'Hex' ? 'card-hex-icon'
+    // Every curse (the same list as the tooltips' red Curse tag) wears Hex's purple.
+    : isCurseKeyword(line) ? 'card-hex-icon'
     : rule === 'Cleanse' ? 'text-white card-cleanse-icon'
     : rule === 'Dispel' ? `${toneClass} card-magic-icon`
     : rule === 'Heal' ? 'text-boosted'

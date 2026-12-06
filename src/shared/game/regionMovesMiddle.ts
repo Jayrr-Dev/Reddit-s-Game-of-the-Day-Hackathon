@@ -92,7 +92,7 @@ export const REGION_MOVES_MIDDLE = {
     constellationGuard: [
       move('Plant the Hammer', guard(8), guard(1, 'allies')),
       move('Gate Slam', melee(10, 'blunt'), push),
-      move('Groundbreaker', melee(7, 'blunt'), { kind: 'frost', amount: 2 }),
+      move('Groundbreaker', melee(7, 'blunt'), { kind: 'frost', amount: 4 }),
     ],
     starBlade: [
       move('Swing', melee(5, 'sharp'), { kind: 'hex', amount: 1 }),
@@ -104,13 +104,13 @@ export const REGION_MOVES_MIDDLE = {
     ],
     starArcher: [
       // Enemy shots have Longrange, not player-card Piercing; retain the legacy move name.
-      move('Piercing Light', ranged(5, 2, longshot), { kind: 'frost', amount: 1 }),
+      move('Piercing Light', ranged(5, 2, longshot), { kind: 'frost', amount: 2 }),
       move("Heaven's Tether", { kind: 'pullPlayer', lines: 1 }, guard(3)),
       move('Barbed Halo', ranged(3, 2, longshot), { kind: 'bleed', amount: 2 }),
     ],
     astralMage: [
       move('Borrowed Time', { kind: 'protect', who: 'self' }, guard(3, 'allies')),
-      { ...move('Stasis Pulse', magic(6), { kind: 'frost', amount: 2 }), element: 'ice' },
+      { ...move('Stasis Pulse', magic(6), { kind: 'frost', amount: 4 }), element: 'ice' },
       move('Reverse Time', heal(7, 'self'), cleanse('self')),
       { ...move('Clockhand Barrage', magic(5, 3)), isSignature: true },
     ],

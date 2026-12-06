@@ -61,7 +61,7 @@ export function bonusShop(site: AreaSite, battles: readonly AreaBattle[], seed: 
       if ((village && room < 3) || (index === 0 && room === 0 && (region === 2 || region === 5))) continue;
       const event = branches.find(branch => branch.room === room)?.event ??
         roadside.find(node => node.battle === index && node.room === room)?.destination ??
-        areaRoomEvent(seed.dailyKey, seed.stop, site, index, { ...battle, rooms: count }, room, true);
+        areaRoomEvent(seed.dailyKey, seed.stop, site, index, { ...battle, rooms: count }, room, true, false, seed.version);
       if (event.secret || event.greed) continue;
       if (nextInt(stopSeed(seed.dailyKey, 'bonus-shop:' + seed.attempt + ':' + site.name + ':' + index + ':' + room, seed.stop), 100)[0] < BONUS_SHOP_CHANCE) {
         return { battle: index, room };

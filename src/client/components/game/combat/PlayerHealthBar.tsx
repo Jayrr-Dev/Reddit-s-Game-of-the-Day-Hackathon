@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Tooltip } from '../../ui/Tooltip';
 import { healthOutcomeOf, type PlayerHitPop } from '../../../hooks/useHitPops';
 import { STATUS_INFO } from '../../../../shared/game/describe';
@@ -56,6 +56,7 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
         <span aria-hidden="true">{handCount} / {handLimit}</span>
       </span>
       {energyTray}
+      <MoveDirectionHint />
     </div>
     {hits.map(hit => {
       const word = healthOutcomeOf(hit);
@@ -118,3 +119,22 @@ export function PlayerHealthBar({ hp, maxHp, guard, hexDamage, incomingDamage, b
     )}
   </div>;
 }
+
+// --- MOVE PREVIEW ---
+/**
+ * Chevrons beside the energy pips (over the HP line) showing where a hovered or dragged Charge/Backstep card will
+ * move you. Always rendered; CSS shows the matching one while such a card is hovered (:has),
+ * so no hover state has to be threaded through the hand.
+ */
+const MoveDirectionHint = () => (
+  <span className="table-move-hint" aria-hidden="true">
+    {(['charge', 'backStep'] as const).map(move => (
+      <span key={move} className="table-move-hint-arrow" data-move-hint={move}>
+        <span className="table-move-hint-chevrons">
+          {[0, 1, 2].map(index => <svg key={index} viewBox="0 0 24 12" style={{ '--chevron': index } as CSSProperties}><path d="M2 11 12 2l10 9" /></svg>)}
+        </span>
+        <strong>{move === 'charge' ? 'Forward' : 'Back'}</strong>
+      </span>
+    ))}
+  </span>
+);

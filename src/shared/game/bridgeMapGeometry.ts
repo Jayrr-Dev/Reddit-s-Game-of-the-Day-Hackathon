@@ -1,11 +1,24 @@
 // --- CROSSING DISPLAY GEOMETRY ---
 import type { AreaMapNode } from './areaMap.ts';
+import { isSharedServiceRoom } from './mapShops.ts';
+import { CAMPFIRE_ROOM } from './restSites.ts';
+import { VAULT_CACHE_ID } from './vaultCaches.ts';
 
 // The encounter occupies the deck; the shared far-bank approach precedes the fork.
 const CROSSING = { center: 50, deckEncounter: 70, secondEncounter: 83, skirmish: 35, destination: 14, commonRoom: 18 } as const;
 
+// --- RIVER DECLUTTER ---
+/** Optional side stops of an encounter before the far bank would sit in the water, so the crossing drops them. */
+function isRiverSideStop(node: AreaMapNode, farBankBattle: number): boolean {
+  if (node.battle >= farBankBattle || node.kind === 'battle') return false;
+  const sharedStop = node.id === VAULT_CACHE_ID || node.room === CAMPFIRE_ROOM || (node.room !== undefined && isSharedServiceRoom(node.room));
+  return !sharedStop;
+}
+
 /** Projects existing IDs onto the bridge and solid far bank without changing route rules. */
-export function bridgeMapNodes(nodes: readonly AreaMapNode[]): AreaMapNode[] {
+export function bridgeMapNodes(all: readonly AreaMapNode[]): AreaMapNode[] {
+  const farBankBattle = Math.max(...all.filter(node => node.kind === 'battle').map(node => node.battle));
+  const nodes = all.filter(node => !isRiverSideStop(node, farBankBattle));
   const battles = nodes.filter(node => node.kind === 'battle');
   const common = nodes.filter(node => node.kind !== 'battle' && node.fork === undefined);
   return nodes.map(node => {

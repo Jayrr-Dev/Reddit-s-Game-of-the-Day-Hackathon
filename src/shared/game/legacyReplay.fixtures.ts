@@ -295,7 +295,7 @@ export const legacyReplayFixtures = [
         {"type":"endTurn"},
       ],
     },
-    // Re-captured 2026-12-04 after the starter card reworks (Arcane Bolt Channel 2, Repelling Curse, Bash Rampage).
-    expected: {"stop":2,"wave":4,"level":49,"turn":12,"hp":414,"guard":0,"energy":4,"hand":["darkCloak","darkCloak","arcaneBolt","arcaneBolt","arcaneBolt"],"drawPile":["darkCloak","backhand","reapingCuts","darkCloak","arcaneBolt"],"rng":3505298084,"heroes":[]},
+    // Re-captured 2026-12-04 after Battlemage became Overwhelming Power (no Frontline Magic bonus).
+    expected: {"stop":2,"wave":4,"level":49,"turn":17,"hp":411,"guard":0,"energy":4,"hand":["arcaneBolt","backhand","darkCloak","arcaneBolt","darkCloak"],"drawPile":["darkCloak","arcaneBolt","darkCloak"],"rng":1481908680,"heroes":[]},
   },
 ] satisfies { day: string; record: { profile: RunProfile; actions: RunAction[]; initialRings: { bossWins: number; rareSlots: number[] }; [field: string]: unknown }; expected: unknown }[];

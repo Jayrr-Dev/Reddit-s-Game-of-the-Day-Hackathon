@@ -1,4 +1,4 @@
-import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION } from './conquestAreas.ts';
+import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
@@ -20,14 +20,14 @@ import { storyCurioFor, storyCurioChoices, storyCurioHpCost, type StoryCurioChoi
 import { resolveShrine, SHRINE_BLESSED_FIGHTS, SHRINE_DAMAGE_BONUS } from './shrineBlessing.ts';
 import { capacityQuestVisit, resolveCapacityQuest } from './capacityQuests.ts';
 import { CURIO_COOLDOWN_CONQUEST_VERSION, MATCH_GIRL_CONQUEST_VERSION, HOLLOW_WATCH_CONQUEST_VERSION, BLACKSMITH_EVENT_CONQUEST_VERSION, INN_DRINK_CONQUEST_VERSION, RUN_GEAR_QUEST_CONQUEST_VERSION, CAPACITY_GOALS_CONQUEST_VERSION, WORLD_CAPACITY_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, TOME_SHOPS_CONQUEST_VERSION, REGIONAL_SPOILS_CONQUEST_VERSION, ROAMING_SLOTH_CONQUEST_VERSION, PRIDE_RUSH_CONQUEST_VERSION, DAWNFIRE_PRIDE_CONQUEST_VERSION, RED_TRAIL_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, EVENT_RARITY_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION, RARE_PITY_CONQUEST_VERSION, CURIO_AMBUSH_CONQUEST_VERSION } from './conquestAreas.ts';
-import { legendaryGiftDrawPenalty } from './hellArtifacts.ts';
+import { legendaryGiftDrawPenalty, legendaryGiftTollOf, legendaryTollStats, type LegendaryTollOf, LEGENDARY_TOLL_DAMAGE, LEGENDARY_TOLL_MAX_HP_PERCENT, LEGENDARY_TOLL_MODIFIER, LEGENDARY_TOLL_WEAK_FIGHTS, LEGENDARY_TOLL_WEAK_PERCENT, type LegendaryGiftToll } from './hellArtifacts.ts';
 import { ENERGY_ACCURACY_CONQUEST_VERSION, GILDED_BANDS_CONQUEST_VERSION, REGIONAL_MOVES_CONQUEST_VERSION } from './conquestAreas.ts';
 import { tunedRegionFor } from './regionalEncounterBalance.ts';
 import { CAMPAIGN_CARD_REGIONS, NEW_STORY_UTILITY_CARD_IDS, isCardId, isCardInPlay } from './cards.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
 import { implementedEquipment } from './equipmentCatalog.ts';
 import { isWellOffering, rollWishingWell, type WellOffering, type WellFortune } from './wishingWell.ts';
-import { HEX_BOX, RESPEC_ITEM } from './items.ts';
+import { HEX_BOX, RESPEC_ITEM, type ItemId } from './items.ts';
 import { curioBagCanFitNewStack, canGrantCurioWorldItem, type CurioWorldItemFind, type CurioWorldItemGrant } from './storyCurioWorldItems.ts';
 import { bonusShop, GUARANTEED_SHOP_ROOM, isSharedServiceRoom, mapSinMerchant, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from './mapShops.ts';
 import { isStarterName, starterDeck, starterNames, starterPool, validStarter, type StarterName } from './starters.ts';
@@ -58,12 +58,12 @@ import { getRunArtifact, HELL_ARTIFACTS, hellGiftCards, hellGiftOffers, hellGift
 import { INQUISITOR_KIT_CONQUEST_VERSION } from './regionUnits.ts';
 import { CLASS_SPOILS_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, HYBRID_FORMATION_CONQUEST_VERSION, MOMENTUM_STACK_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { HeroId } from './heroes.ts';
-import { combatOutcome, createHeroUnit, drawCards, endTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
+import { combatOutcome, createHeroUnit, drawCards, endTurn, finishPlayerTurn, openPlayerRound, playCard, skipWait, startCombat, SELF_TARGET_UID } from './combat.ts';
 import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type BorrowedPower } from './borrowedPowers.ts';
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { ARCANE_CHARGE_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { LEGENDARY_TOLL_CONQUEST_VERSION, ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
@@ -101,11 +101,15 @@ import {
 import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts';
 import { DISABLED_CARD_IDS } from './cardAvailability.ts';
 import { deckWithout, runUsesSpent } from './uses.ts';
-import { battleNeedsRest, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
+import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
 import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from './mapVisits.ts';
+import { FIERY_CORRUPTION_CONQUEST_VERSION, KEMOR_QUEST_CONQUEST_VERSION } from './conquestAreas.ts';
+import { STOPS_PER_REGION } from './rules.ts';
+import { CORRUPTED_KEY_CURIO_ID, CORRUPTION_DISCOVERY_GOAL, CORRUPTION_LAST_REGION_INDEX, countCorruptionDiscoveries } from './storyCurioFieryCorruption.ts';
+import { KEMOR_FOLLOWUP_ID, KEMOR_FOLLOWUP_LENS, KEMOR_FOLLOWUP_REGION, KEMOR_QUEST_GATE, KEMOR_QUEST_ID, KEMOR_QUEST_LEDGER, KEMOR_QUEST_MIGHT, KEMOR_QUEST_REGION, KEMOR_QUEST_ROOM, KEMOR_QUEST_START_REGION } from './storyCurioKemor.ts';
 import { FOURTH_SHADOW_ID, FOURTH_SHADOW_LIFT_ID, FORGE_LIFT_ROOM, FORGE_LIFT_NAME } from './storyCurioFourthShadow.ts';
 import { advanceStoryCurioChain, closeStoryCurioChainsOutsideRegion, pendingStoryCurioChain, storyCurioChainEntry, type StoryCurioChainRef, type StoryCurioChains } from './storyCurioChains.ts';
 import { buildCurioAmbush } from './curioAmbush.ts';
@@ -126,7 +130,9 @@ export type DraftPick = 0 | 1 | 2;
 type CurioDraftScene = { room: number; options: readonly string[] };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
 export type StoryCurioScene = { id: string; holyRelicReveal?: { choice: 0 | 1 | 2; hp: number; curse: WorldCurseId }; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; scornRanks?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; offeringCards?: readonly CardId[]; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
-type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId } };
+/** An item an event hands over, shown on its screen: equipment by catalog id, or a World Item by item id. */
+export type FoundItem = { kind: 'equipment'; id: string } | { kind: 'worldItem'; id: ItemId };
+type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId; found?: FoundItem } };
 
 export type RunPhase =
   | { kind: 'route'; options: Stop[] }
@@ -152,7 +158,7 @@ type AreaProgress = {
   separateBossWave?: true;
   restAmbush?: { area: AreaProgress; phase: RestPhase };
   /** A Curio that became a fight: where to return once it is won. */
-  curioAmbush?: { area: AreaProgress; phase: CampPhase; prize?: NonNullable<ReturnType<typeof rollColossusAmulet>> };
+  curioAmbush?: { area: AreaProgress; phase: CampPhase; prize?: NonNullable<ReturnType<typeof rollColossusAmulet>>; duel?: 'kemor' };
   restRoom?: number;
   travelledRooms?: Readonly<Record<number, readonly number[]>>;
   branchCombat?: { battle: number; wave: number; room: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true; camp: Extract<RunPhase, { kind: 'area-camp' }> };
@@ -190,6 +196,8 @@ export type RunState = {
   currentEndlessRangeDamage?: true;
   currentEndlessBoltReload?: true;
   currentEndlessSixCardDraw?: true;
+  /** Endless v18: every new wave opens on a fresh player turn (see freshWaveTurns). */
+  currentEndlessWaveTurns?: true;
   currentEndlessAttackBleed?: true;
   currentEndlessFrostVulnerability?: true;
   currentEndlessFrostSummons?: true;
@@ -224,6 +232,8 @@ export type RunState = {
   /** Iven's unopened bottle is a one-use story token, not general shop loot. */
   ivenBottle?: 'held' | 'spent';
   curioDrawOrder?: readonly CurioDeckCopy[];
+  kemorDefeated?: true;
+  corruptedKey?: true;
   storyCurioChains?: StoryCurioChains;
   facedRegionBoss?: true;
   area?: AreaProgress | undefined;
@@ -426,7 +436,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   ...(pandoraEffect && { pandoraEffect, baseMaxHp: maxHp }),
   dailyKey,
   stop: 1,
-  character: { ...character, ...((conquestVersion ?? 0) >= BALANCED_TRAITS_CONQUEST_VERSION && { balancedTraitBoard: true as const }), ...((conquestVersion ?? 0) >= ARCANE_CHARGE_CONQUEST_VERSION && { arcaneCharge: true as const }), ...((conquestVersion ?? 0) < ENDURANCE_DRAW_CONQUEST_VERSION && { legacyRetainNodes: true as const }), ...((conquestVersion ?? 0) >= ENDURANCE_DRAW_CONQUEST_VERSION && (conquestVersion ?? 0) < ENDURANCE_HAND_CONQUEST_VERSION && { legacyEnduranceDraw: true as const }), ...((conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && { twoPointVigor: true as const }), ...(legacyVigor && { legacyVigor: true }),
+  character: { ...character, ...((conquestVersion ?? 0) >= BALANCED_TRAITS_CONQUEST_VERSION && { balancedTraitBoard: true as const }), ...((conquestVersion ?? 0) >= ARCANE_CHARGE_CONQUEST_VERSION && { arcaneCharge: true as const }), ...((conquestVersion ?? 0) >= EDGE_ARMS_CONQUEST_VERSION && { edgeArms: true as const }), ...((conquestVersion ?? 0) >= SPECIFIC_ARMS_CONQUEST_VERSION && { specificArms: true as const }), ...((conquestVersion ?? 0) < ENDURANCE_DRAW_CONQUEST_VERSION && { legacyRetainNodes: true as const }), ...((conquestVersion ?? 0) >= ENDURANCE_DRAW_CONQUEST_VERSION && (conquestVersion ?? 0) < ENDURANCE_HAND_CONQUEST_VERSION && { legacyEnduranceDraw: true as const }), ...((conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && { twoPointVigor: true as const }), ...(legacyVigor && { legacyVigor: true }),
     ...((conquestVersion === 2 || conquestVersion === 3) && { legacyTraitLayout: true }) },
   hp: (pandoraEffect === 'half-life' || pandoraEffect === 'half-life-double-gold') ? Math.ceil(maxHp / 2) : maxHp,
   maxHp,
@@ -489,11 +499,53 @@ const campaignMoveRegion = (state: RunState, battle?: AreaBattle) => {
   };
 };
 
-/** Selected gift, not whichever offers appeared on the opening screen. */
-function acceptedLegendaryGiftDraw(state: RunState) {
+/** The seed Legendary gift tolls roll from; none (always −1 Draw) before v80. */
+export const legendaryTollSeed = (state: RunState): string | undefined =>
+  (state.conquestVersion ?? 0) >= LEGENDARY_TOLL_CONQUEST_VERSION ? hellGiftSeed(state) : undefined;
+
+/** How this run prices Legendary gifts for the offer screens (none before v22). */
+export function legendaryTollOfRun(state: RunState): LegendaryTollOf | undefined {
+  if ((state.conquestVersion ?? 0) < LEGENDARY_GIFT_DRAW_CONQUEST_VERSION) return undefined;
+  const seed = legendaryTollSeed(state);
+  return offerId => legendaryGiftTollOf(offerId, seed);
+}
+
+/** The drawback the accepted gift costs, if it was a Legendary card gift (the selected gift, not every offer shown). */
+export function acceptedLegendaryToll(state: RunState): LegendaryGiftToll | undefined {
   const gift = state.artifacts?.[0];
-  return (state.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION && gift
-    ? legendaryGiftDrawPenalty(getRunArtifact(gift)) : 0;
+  if ((state.conquestVersion ?? 0) < LEGENDARY_GIFT_DRAW_CONQUEST_VERSION || !gift || !legendaryGiftDrawPenalty(getRunArtifact(gift))) return undefined;
+  return legendaryGiftTollOf(gift, legendaryTollSeed(state));
+}
+
+function acceptedLegendaryGiftDraw(state: RunState) {
+  return acceptedLegendaryToll(state) === 'draw' ? 1 : 0;
+}
+
+/** The gift's borrowed stats plus an Energy toll, added stat by stat. */
+function runGiftStats(state: RunState) {
+  const gift = hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION);
+  const toll = legendaryTollStats(acceptedLegendaryToll(state));
+  if (!toll) return gift;
+  const merged = { ...gift };
+  for (const [stat, amount] of Object.entries(toll) as [keyof typeof toll, number][]) merged[stat] = (merged[stat] ?? 0) + amount;
+  return merged;
+}
+
+/**
+ * Pays a one-off or timed toll the moment the Legendary gift is taken: max HP and HP come
+ * off now; the timed tolls become the run's 6-fight modifiers. Draw and Energy apply per fight.
+ */
+function payLegendaryToll(state: RunState): RunState {
+  const toll = acceptedLegendaryToll(state);
+  if (toll === 'damage') return { ...state, hp: Math.max(1, state.hp - LEGENDARY_TOLL_DAMAGE) };
+  if (toll === 'maxHp') {
+    const cut = Math.round(state.maxHp * LEGENDARY_TOLL_MAX_HP_PERCENT / 100);
+    return { ...state, maxHp: state.maxHp - cut, hp: Math.min(state.hp, state.maxHp - cut), ...(state.baseMaxHp !== undefined && { baseMaxHp: state.baseMaxHp - cut }) };
+  }
+  if (toll === 'weakDamage' || toll === 'weakGuard' || toll === 'weakHealing') {
+    return grantRunStoryCurioModifier(state, 'legendary-toll', LEGENDARY_TOLL_MODIFIER[toll], -LEGENDARY_TOLL_WEAK_PERCENT, { kind: 'fights', count: LEGENDARY_TOLL_WEAK_FIGHTS });
+  }
+  return state;
 }
 
 /** Call from a resolved, explicitly authored Curio choice; does not activate any events. */
@@ -505,11 +557,12 @@ export function grantRunStoryCurioModifier(state: RunState, sourceId: string, st
 
 export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const battle = area.battles[area.battle]!;
-  if ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battleNeedsRest(battle) &&
-      battle.waves.length === 1 && !area.separateBossWave) {
+  if ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && bossRestOpensFirst(battle) && !area.separateBossWave) {
     return openRestSite({ ...state, area: { ...area, separateBossWave: true } }, { kind: 'rest-site', style: 'campfire' });
   }
   const first = battle.waves[area.wave]!;
+  // AMBUSH: the heroes wait in their ideal lines and strike before your first turn.
+  const ambush = !!(area.restAmbush || area.curioAmbush && !area.curioAmbush.duel) && area.wave === 0;
   const previous = state.phase.kind === 'combat' && area.wave > 0 && state.area?.battle === area.battle && !area.separateBossWave ? state.phase.combat : undefined;
   const orderForFight = area.wave === 0 && battle.finish !== 'endless-boss' && state.curioDrawOrder?.length ? state.curioDrawOrder : undefined;
   const storyCurioFight = (state.conquestVersion ?? 0) >= STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION &&
@@ -524,6 +577,8 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyEnduranceDraw: !!state.character.legacyEnduranceDraw,
     balancedTraitBoard: !!state.character.balancedTraitBoard,
     arcaneCharge: !!state.character.arcaneCharge,
+    edgeArms: !!state.character.edgeArms,
+    specificArms: !!state.character.specificArms,
     legacyIceSummonDurability: !state.currentEndlessIceSummonHp && (state.conquestVersion ?? 0) < ICE_SUMMON_HP_CONQUEST_VERSION,
     legacyIceSummonScaling: !state.currentEndlessMagicIceSummons && (state.conquestVersion ?? 0) < MAGIC_ICE_SUMMONS_CONQUEST_VERSION,
     legacyFrostSummons: !state.currentEndlessFrostSummons && (state.conquestVersion ?? 0) < FROST_SUMMONS_CONQUEST_VERSION,
@@ -536,6 +591,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(rushTurnsOpened !== undefined && { storyCurioRushTurnsOpened: rushTurnsOpened }),
     ...(orderForFight && { curioDrawOrder: orderForFight }),
     worldCursePreviousWave: previous,
+    ...(previous?.pendingWaitPlays?.length && freshWaveTurns(state) && { carriedWaitPlays: previous.pendingWaitPlays }),
     ...(area.wave > 0 && { continuationWave: true as const }),
     ...(state.storyCurioRelics?.length && { storyCurioRelics: state.storyCurioRelics }),
     ...(state.storyCurioScornRanks && { storyCurioScornRanks: state.storyCurioScornRanks }),
@@ -550,8 +606,9 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     legacyFormation: (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
     legacyUnitStats: (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
-    borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
+    borrowedStats: runGiftStats(state),
     legendaryGiftDrawPenalty: acceptedLegendaryGiftDraw(state),
+    legendaryGiftToll: acceptedLegendaryToll(state),
     ...(state.pandoraEffect && { pandoraEffect: state.pandoraEffect }),
     ...(state.matchGirlCurse && { additionalWorldCurse: state.matchGirlCurse }),
   ...(state.blackNoteCurse && { blackNoteCurse: state.blackNoteCurse }),
@@ -559,7 +616,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     traits: state.character.traits, equipment: state.character.equipment,
     ...(state.character.traitNodes && { traitNodes: state.character.traitNodes }),
     ...(state.character.skillPicks && { skillPicks: state.character.skillPicks }),
-    heroIds: first.heroIds, formation: 'furthest', ...campaignMoveRegion(state, battle), might: storyWaveMight(battle, area.wave, state.stop, state.conquestVersion),
+    heroIds: first.heroIds, formation: ambush ? 'home' : 'furthest', ...campaignMoveRegion(state, battle), might: storyWaveMight(battle, area.wave, state.stop, state.conquestVersion),
     ...((state.conquestVersion ?? 0) >= 4 && { campaignRules: true }),
     ...((state.conquestVersion ?? 0) < 4 && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyCombatSkills: true }),
     ...(!state.spoilsFive && area.battles[area.battle]?.finish !== 'endless-boss' && { legacyArcaneFocus: true }),
@@ -572,14 +629,16 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     ...(state.albumUtilitySlots && { albumUtilitySlots: state.albumUtilitySlots }),
   });
   const secretTrial = area.site.kind === 'secret' && area.battle === 0 && !area.restAmbush;
-  const heroes = area.site.kind === 'secret' && !area.restAmbush ? combat.heroes.map(markSecretRetreat) : combat.heroes;
+  const heroes = area.curioAmbush?.duel === 'kemor'
+    ? combat.heroes.map(unit => unit.heroId === 'kemor' ? { ...unit, hp: unit.hp * KEMOR_QUEST_MIGHT, maxHp: unit.maxHp * KEMOR_QUEST_MIGHT, might: KEMOR_QUEST_MIGHT } : unit)
+    : area.site.kind === 'secret' && !area.restAmbush ? combat.heroes.map(markSecretRetreat) : combat.heroes;
   const sunTrial = secretTrial && area.site.secretBoss === 'holyDragon';
   const unblessed = secretTrial && area.site.secretBoss === 'sloth' ? shrineFrost(combat.player) : combat.player;
   const openingGuard = area.wave === 0 ? storyCurioOpeningGuardAmount(combat.player.storyCurioFight) : 0;
   const player = openingGuard ? addFixedGuard(unblessed, openingGuard) : unblessed;
   return { ...state, ...(orderForFight && { curioDrawOrder: [] }), ...(battle.finish === 'region-boss' && area.wave === battle.waves.length - 1 && { facedRegionBoss: true as const }),
     area, phase: { kind: 'combat', stop: area.stop, combat: {
-    ...combat, player: state.shrineBlessedFights ? { ...player, shrineDamagePercent: SHRINE_DAMAGE_BONUS } : player, heroes, waveArrival: !sunTrial,
+    ...combat, player: state.shrineBlessedFights ? { ...player, shrineDamagePercent: SHRINE_DAMAGE_BONUS } : player, heroes, waveArrival: !sunTrial && !ambush && (area.wave === 0 || !freshWaveTurns(state)), ...(ambush && { ambushStrike: true as const }),
     ...(sunTrial && { surviveUntilTurn: combat.turn + SUN_TRIAL_TURNS }),
   } } };
 }
@@ -610,6 +669,8 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyEnduranceDraw: !!state.character.legacyEnduranceDraw,
     balancedTraitBoard: !!state.character.balancedTraitBoard,
     arcaneCharge: !!state.character.arcaneCharge,
+    edgeArms: !!state.character.edgeArms,
+    specificArms: !!state.character.specificArms,
     legacyIceSummonDurability: (state.conquestVersion ?? 0) < ICE_SUMMON_HP_CONQUEST_VERSION,
     legacyIceSummonScaling: (state.conquestVersion ?? 0) < MAGIC_ICE_SUMMONS_CONQUEST_VERSION,
     legacyFrostSummons: (state.conquestVersion ?? 0) < FROST_SUMMONS_CONQUEST_VERSION,
@@ -625,8 +686,9 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     legacyFormation: (state.conquestVersion ?? 0) < HYBRID_FORMATION_CONQUEST_VERSION,
     legacyUnitStats: (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION,
     legacyChargeMomentum: (state.conquestVersion ?? 0) < MOMENTUM_STACK_CONQUEST_VERSION,
-    borrowedStats: hellGiftStats(state.artifacts, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION),
+    borrowedStats: runGiftStats(state),
     legendaryGiftDrawPenalty: acceptedLegendaryGiftDraw(state),
+    legendaryGiftToll: acceptedLegendaryToll(state),
     legacyArcaneFocus: !state.spoilsFive,
     legacyTraitLayout: state.character.legacyTraitLayout === true,
     legacyElementalScaling: (state.conquestVersion ?? 0) < ELEMENTAL_HIT_CONQUEST_VERSION,
@@ -786,8 +848,16 @@ const settleCombat = (
   if (ambush) {
     const prize = area?.curioAmbush?.prize;
     const rewarded = prize ? { ...character, inventory: [...character.inventory, prize] } : character;
-    return { ...state, area: ambush.area, phase: ambush.phase, hp: combat.player.hp,
-      stats, character: rewarded, deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish) };
+    const kemorWon = area?.curioAmbush?.duel === 'kemor';
+    const kemorCard: CardId = (state.conquestVersion ?? 0) >= FIERY_CORRUPTION_CONQUEST_VERSION ? 'corruptedSun' : 'cinderDecree';
+    const prizeCard = kemorWon && !runOwnsUnique(state, deck, kemorCard) ? kemorCard : undefined;
+    const scene = ambush.phase.kind === 'area-camp' ? ambush.phase.storyCurio : undefined;
+    const phase = prizeCard && scene?.result ? {
+      ...ambush.phase, storyCurio: { ...scene, result: { ...scene.result, card: prizeCard } },
+    } : ambush.phase;
+    return { ...state, area: ambush.area, phase, hp: combat.player.hp,
+      ...(kemorWon && { kemorDefeated: true as const }),
+      stats, character: rewarded, deck: prizeCard ? [...deck, prizeCard] : deck, ...remapGiftedCopies(state, survivors), ...(deckImbues && { deckImbues }), usesSpent: combat.player.legacyCombatSkills ? combat.usesSpent : runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish) };
   }
   if (area?.branchCombat) {
     const { branchCombat, ...progress } = area;
@@ -934,6 +1004,13 @@ function shrineFrost(player: CombatState['player']): CombatState['player'] {
   return { ...player, statuses: { ...player.statuses, frost: player.statuses.frost + SHRINE_WAVE_FROST } };
 }
 
+/**
+ * NEW WAVE TURNS: a wave cleared mid-turn waits for End Turn, the next wave
+ * opens on a fresh player turn and acts after it, and sealed spells keep counting.
+ */
+export const freshWaveTurns = (state: Pick<RunState, 'conquestVersion' | 'currentEndlessWaveTurns'>): boolean =>
+  (state.conquestVersion ?? 0) >= WAVE_TURN_CONQUEST_VERSION || !!state.currentEndlessWaveTurns;
+
 /** Story fights reset turn, resources and afflictions, but not HP or destroyed cards. */
 const storyWaveResets = (state: RunState, area: AreaProgress, battle: AreaBattle) =>
   (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battle.finish === 'elite' && area.site.kind !== 'secret';
@@ -952,7 +1029,13 @@ function acceptNextWave(state: RunState): RunState {
     const survivors = state.deck.map((_, index) => index).filter(index => !copies?.destroyed.includes(index));
     const deck = copies ? survivors.map(index => state.deck[index]!) : deckWithout(state.deck, combat.exhausted);
     const { wavePending: _wavePending, waveRefillPending: _waveRefillPending, ...progress } = area;
+    // CHANNEL CARRY: sealed spells follow their copy into the reset deck (see startCombat).
+    const pendingWaitPlays = freshWaveTurns(state) && combat.pendingWaitPlays?.map(({ copy, ...spell }) => {
+      const moved = copy === undefined || !copies ? -1 : survivors.indexOf(copy);
+      return moved >= 0 ? { ...spell, copy: moved } : spell;
+    });
     return beginAreaBattle({ ...state, hp: combat.player.hp, deck,
+      ...(pendingWaitPlays && { phase: { ...phase, combat: { ...combat, pendingWaitPlays } } }),
       ...remapGiftedCopies(state, survivors),
       ...(copies && { deckImbues: remapImbues(copies.gifts, survivors) }),
       usesSpent: runUsesSpent(combat.usesSpent, combat.player.legacyStoryPolish),
@@ -962,8 +1045,12 @@ function acceptNextWave(state: RunState): RunState {
   return spawnReinforcements(state, area, phase, next);
 }
 
-/** Preserve the current turn unless the last wave ended before its next refill. */
-/** Spawn fresh units at range without resetting cards, afflictions, or the clock. */
+/**
+ * Spawn fresh units at range without resetting cards or afflictions.
+ * The player always opens the new wave with a fresh turn, and the wave
+ * acts right after it. A wave cleared mid-turn closes that turn first,
+ * so the clock (and every Channel count) moves on as if it were the next turn.
+ */
 function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract<RunPhase, { kind: 'combat' }>, index: number): RunState {
   const battle = area.battles[area.battle];
   const wave = battle?.waves[index];
@@ -978,11 +1065,16 @@ function spawnReinforcements(state: RunState, area: AreaProgress, phase: Extract
     (state.conquestVersion ?? 0) < GILDED_BANDS_CONQUEST_VERSION, regionMoves.tunedRegion), ...regionMoves }, combat.rng)), 'furthest', fieldWithObjects({ ...combat, heroes: [] }));
   const { waveRefillPending, ...progress } = area;
   const player = area.site.secretBoss === 'sloth' && area.battle === 0 ? shrineFrost(combat.player) : combat.player;
-  const arriving = { ...combat, player, heroes: area.site.kind === 'secret' ? heroes.map(markSecretRetreat) : heroes, fallen: [], waveArrival: true, nextUid: combat.nextUid + heroes.length };
+  const freshTurn = freshWaveTurns(state);
+  const arriving = { ...combat, player, heroes: area.site.kind === 'secret' ? heroes.map(markSecretRetreat) : heroes, fallen: [], waveArrival: !freshTurn, nextUid: combat.nextUid + heroes.length };
   const next = { ...state, ...(battle.finish === 'region-boss' && index === battle.waves.length - 1 && { facedRegionBoss: true as const }),
     area: { ...progress, wave: index, wavePending: false },
     phase: { ...phase, combat: arriving } };
-  return waveRefillPending ? settleCombat(next, phase.stop, openPlayerRound(arriving)) : next;
+  // Older runs keep the unfinished turn when the wave fell mid-turn.
+  if (!freshTurn && !waveRefillPending) return next;
+  // End Turn already closed the turn when the wave fell during it.
+  const closed = waveRefillPending ? arriving : finishPlayerTurn(arriving);
+  return settleCombat(next, phase.stop, openPlayerRound(closed));
 }
 
 /** Inspection of the field can find a card without changing combat's active card copies. */
@@ -1146,8 +1238,8 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
     }
     return action.choice === 'continue' ? finish(state) : state;
   }
-  const outcome = (title: string, detail: string, change: Partial<RunState> = {}): RunState =>
-    ({ ...state, ...change, phase: { ...phase, outcome: { title, detail } } });
+  const outcome = (title: string, detail: string, change: Partial<RunState> = {}, found?: FoundItem): RunState =>
+    ({ ...state, ...change, phase: { ...phase, outcome: { title, detail, ...(found && { found }) } } });
   if (phase.questApproach) return state;
   if ((action.choice === 'explore' || action.choice === 'drink') &&
       phase.style === 'inn' && (state.conquestVersion ?? 0) >= INN_DRINK_CONQUEST_VERSION) {
@@ -1200,10 +1292,11 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
     ? pickOne(triggerSeed, innTriggers)[0] : undefined;
   if (triggered === 'keepsake' && keepsake) {
     return outcome('Pilgrim Hearth found', 'An amulet hangs beside the hearth. Resting restores an extra 10% of max HP while you wear it.',
-      { character: { ...state.character, inventory: [...state.character.inventory, { id: keepsake.id, name: keepsake.name, slot: keepsake.slot }] } });
+      { character: { ...state.character, inventory: [...state.character.inventory, { id: keepsake.id, name: keepsake.name, slot: keepsake.slot }] } },
+      { kind: 'equipment', id: keepsake.id });
   }
   if (triggered === 'hex-box') return outcome('The Unclaimed Reliquary',
-    'Behind a loose stone you find a Hex Box, still held shut by a red seal.', { foundHexBox: true });
+    'Behind a loose stone you find a Hex Box, still held shut by a red seal.', { foundHexBox: true }, { kind: 'worldItem', id: HEX_BOX });
   const draw = drawCurioEvent({ site: area.site, regionName: action.curatedEvents ? CAMPAIGN_REGION_NAMES[regionIndexOf(state.stop)] ?? regionName(regionIndexOf(state.stop)) : regionName(regionIndexOf(state.stop)), fromRest: true, ...((state.conquestVersion ?? 0) >= CURIO_COOLDOWN_CONQUEST_VERSION && { version: state.conquestVersion! }), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], eventSeed, action.curatedEvents === true);
   if (!draw) return outcome('Nothing found', 'Continue when ready.');
   const curio = draw.room;
@@ -1278,7 +1371,44 @@ export function fourthShadowLiftRef(state: RunState): StoryCurioChainRef | undef
   return ref?.stageId === FOURTH_SHADOW_LIFT_ID ? ref : undefined;
 }
 
+// --- KEMOR'S MAP TRAIL ---
+/** The trail is optional, advances across distinct stops, and never displaces Pride's trial. */
+export function kemorQuestMapRef(state: RunState): (StoryCurioChainRef & { label: string }) | undefined {
+  const { area, phase } = state;
+  const version = state.conquestVersion ?? 0;
+  const region = regionIndexOf(state.stop);
+  const regionName = CAMPAIGN_REGION_NAMES[region];
+  const pursuingSun = regionName === KEMOR_FOLLOWUP_REGION && !!state.kemorDefeated;
+  if (!area || phase.kind !== 'area-camp' || version < KEMOR_QUEST_CONQUEST_VERSION ||
+      (!pursuingSun && regionName !== KEMOR_QUEST_REGION && regionName !== KEMOR_QUEST_START_REGION) ||
+      area.site.kind === 'secret' || area.site.kind === 'dragon' || area.site.kind === 'capital' ||
+      phase.visited?.includes(KEMOR_QUEST_ROOM)) return undefined;
+  if (version >= FIERY_CORRUPTION_CONQUEST_VERSION) {
+    return regionName === KEMOR_QUEST_REGION && state.corruptedKey && !state.kemorDefeated
+      ? { chainId: KEMOR_QUEST_ID, stageId: KEMOR_QUEST_GATE, label: 'The Gate Beneath Noon' } : undefined;
+  }
+  const chainId = pursuingSun ? KEMOR_FOLLOWUP_ID : KEMOR_QUEST_ID;
+  const ledger = state.storyCurioChains;
+  if (ledger?.closed.includes(chainId)) return undefined;
+  const pending = ledger?.pending.find(ref => ref.chainId === chainId);
+  if (pending) {
+    if (pending.earliestStop > state.stop || (pending.lockedRegion !== undefined && pending.lockedRegion !== region)) return undefined;
+    if (pending.stageId === KEMOR_QUEST_LEDGER) return { ...pending, label: 'Half-Buried Ledger' };
+    if (pending.stageId === KEMOR_QUEST_GATE && regionName === KEMOR_QUEST_REGION) return { ...pending, label: 'The Gate Beneath Noon' };
+    if (pending.stageId === KEMOR_FOLLOWUP_LENS) return { ...pending, label: 'The Unbroken Lens' };
+    return undefined;
+  }
+  if (pursuingSun ? (state.stop - 1) % STOPS_PER_REGION > 2 : regionName !== KEMOR_QUEST_START_REGION) return undefined;
+  const entry = storyCurioChainEntry(chainId, ledger, version);
+  return entry && { ...entry, label: pursuingSun ? 'The Wounded Keeper' : 'The Second Shadow' };
+}
+
 /** A chosen room resolves once. Rest skips unexplored rooms. */
+// --- QUIET FIND ---
+/** A small heal stands in for "nothing found" once every event here has been seen. */
+const QUIET_FIND: RoomEvent = { title: 'Forgotten Shrine', detail: 'The candles are still warm, though no one is here.', heal: 0.08 };
+const quietFind = (generated: RoomEvent): RoomEvent => generated.heal && !generated.secret ? generated : QUIET_FIND;
+
 function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward, eventLibrary, shopMap, worldStock, curatedEvents, manualCurio, currentShopStock, discountLimitedUses, eventDraft, draftPick }:  Extract<RunAction, { type: 'areaCamp' }>): RunState {
     const { phase, area } = state;
     if (phase.kind !== 'area-camp' || !area || phase.event?.cardOffer || (phase.matchGirlScene && !phase.matchGirlScene.result) || phase.shinigamiScene || phase.storyCurio)
@@ -1286,6 +1416,14 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     // An open Mile Marker draft only accepts a pick for that same stop.
     if (phase.curioDraft ? draftPick === undefined || pickedRoom !== phase.curioDraft.room : draftPick !== undefined)
         return state;
+    if (choice === 'explore' && pickedRoom === KEMOR_QUEST_ROOM) {
+        const route = curatedEvents && kemorQuestMapRef(state);
+        if (!route) return state;
+        const { label: _label, ...ref } = route;
+        const visited = areaVisitedRooms(phase.explored, phase.visited);
+        return { ...state, phase: { kind: 'area-camp', explored: phase.explored + 1,
+          visited: [...visited, KEMOR_QUEST_ROOM], storyCurio: { id: ref.stageId, ...((state.conquestVersion ?? 0) < FIERY_CORRUPTION_CONQUEST_VERSION && { chain: ref }) } } };
+    }
     if (choice === 'explore' && pickedRoom === FORGE_LIFT_ROOM) {
         const lift = curatedEvents && draftPick === undefined && fourthShadowLiftRef(state);
         if (!lift) return state;
@@ -1388,20 +1526,30 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const eventLibraryRules = eventLibrary === true || (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
     const authoredBuilding = roomIndex < 3 && areaTerrain(area.site) === 'village'
         && (pickedRoom !== undefined || eventLibraryRules);
-    const generated = mainCache && vaultCacheStops ? {
-        ...mainCache, detail: keyFound ? 'Beneath the card lies a brass key to the Gilded Vault.' :
-            mainCache.detail,
+    // ROLLED MAIN CURIO: newer runs roll the main-path Curio like any other; only the Vault Key count remains.
+    const fixedMainCache = mainCache && (state.conquestVersion ?? 0) < ROLLED_MAIN_CURIO_CONQUEST_VERSION ? mainCache : undefined;
+    // A rolled main-path Curio may turn into a fight, a shop or a draft, so record the Vault Key visit up front.
+    if (!fixedMainCache && vaultCacheStops) state = { ...state, secretProgress: { ...progress, vaultCacheStops } };
+    const generated = fixedMainCache && vaultCacheStops ? {
+        ...fixedMainCache, detail: keyFound ? 'Beneath the card lies a brass key to the Gilded Vault.' :
+            fixedMainCache.detail,
         ...(keyFound && { vaultKey: true as const }),
-    } : roadside ?? branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle, { ...battle, rooms: originalCount }, roomIndex, !!state.deckImbues && !state.promisedToGreed, authoredBuilding);
+    } : roadside ?? branches.find(branch => branch.room === roomIndex)?.event ?? areaRoomEvent(state.dailyKey, state.stop, area.site, area.battle, { ...battle, rooms: originalCount }, roomIndex, !!state.deckImbues && !state.promisedToGreed, authoredBuilding, state.conquestVersion);
     const region = regionIndexOf(state.stop);
     const clueRoom = !!progress && area.site.kind !== 'capital' && area.battle === 0 && roomIndex === 0;
     const findsSeed = clueRoom && region === 2 && !progress?.seed;
     const findsFragment = clueRoom && region === 5 && (progress?.fragments ?? 0) < 3;
     const directCache = (state.conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && !!branch?.event.reward;
     const eligibleCurio = eventLibraryRules
-        && !authoredBuilding && !mainCache && !directCache && !generated.secret && !generated.greed && !findsSeed && !findsFragment;
+        && !authoredBuilding && !fixedMainCache && !directCache && !generated.secret && !generated.greed && !findsSeed && !findsFragment;
     const slothSeed = stopSeed(state.dailyKey, 'roaming-sloth:' + state.attempt + ':' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop);
     const specialCurio = eligibleCurio && state.matchGirl?.status !== 'following' && !generated.fixedCard;
+    if (draftPick === undefined && curatedEvents && eligibleCurio && !generated.fixedCard &&
+        (state.conquestVersion ?? 0) >= FIERY_CORRUPTION_CONQUEST_VERSION && !state.corruptedKey &&
+        region <= CORRUPTION_LAST_REGION_INDEX + 1 && countCorruptionDiscoveries(state.curioEventsSeen) >= CORRUPTION_DISCOVERY_GOAL) {
+        return { ...state, phase: { kind: 'area-camp', explored: phase.explored + 1, visited: [...visited, roomIndex],
+          storyCurio: { id: CORRUPTED_KEY_CURIO_ID } } };
+    }
     const slothEligible = specialCurio && area.site.kind === 'field' && !area.site.cityBoss;
     // Rising odds: one roll on the Sloth seed picks Sloth, an ambush, or the normal event draw.
     const risingOdds = (state.conquestVersion ?? 0) >= CURIO_AMBUSH_CONQUEST_VERSION && specialCurio && !branch?.skirmish;
@@ -1477,7 +1625,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     }
     const event: RoomEvent = findsSeed ? { title: 'Druid’s Seed', detail: 'A living seed lies buried under the floor.', secret: true }
         : findsFragment ? { title: 'Star Fragment', detail: 'A sliver of starlight cuts through the dark.', secret: true }
-            : randomCurio?.room ?? (curatedEvents && eligibleCurio ? { title: 'Nothing found', detail: 'Continue when ready.' } : generated);
+            : randomCurio?.room ?? (curatedEvents && eligibleCurio ? quietFind(generated) : generated);
     const secretProgress = progress && {
         ...progress,
         ...(region === 0 && event.greed && (state.conquestVersion ?? 0) < VAULT_CACHE_CONQUEST_VERSION && { door: true as const }),
@@ -1699,7 +1847,9 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.curseFamily && !storyCurioCursePool(state, option.curseFamily, option.effect.kind === 'lethalRevive').length) return false;
   if (option.effect.kind === 'colossusDuel' && (!state.area || state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !rollColossusAmulet(state, state.phase.storyCurio.id))) return false;
-  if (option.effect.kind === 'card' && option.effect.card === 'colossus' && runOwnsUnique(state, state.deck, 'colossus')) return false;
+  if (option.effect.kind === 'card' &&
+      (option.effect.card === 'colossus' || option.effect.card === 'corruptedSun') &&
+      runOwnsUnique(state, state.deck, option.effect.card)) return false;
   if (option.effect.kind === 'randomLegendaryEquipment' && (state.phase.kind !== 'area-camp' || !state.phase.storyCurio ||
       !randomStoryCurioLegendaryEquipment(state, state.phase.storyCurio.id))) return false;
   if (option.effect.kind === 'fixedEquipment' && !fixedCurioEquipment(state, option.effect.id)) return false;
@@ -1940,6 +2090,34 @@ export function resolveStoryCurio(
   if (event?.siteMap && state.area?.site.map !== event.siteMap && state.area?.site.name !== event.siteMap) return state;
   const option = event && storyCurioChoices(event, state.conquestVersion ?? 0)[choice];
   if (!option || option.effect.kind === 'albumTransfer' || !canChooseStoryCurio(state, option)) return state;
+  if (option.effect.kind === 'corruptedKey') {
+    if (storyCurio.id !== CORRUPTED_KEY_CURIO_ID || chain || state.corruptedKey ||
+        (state.conquestVersion ?? 0) < FIERY_CORRUPTION_CONQUEST_VERSION ||
+        countCorruptionDiscoveries(state.curioEventsSeen) < CORRUPTION_DISCOVERY_GOAL ||
+        deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined ||
+        curioRewardClass !== undefined || curioImbueIndex !== undefined || curioEquipmentCopy !== undefined ||
+        confirmRetreat || confirmSkillReshape !== undefined) return state;
+    const card = runOwnsUnique(state, state.deck, 'cinderDecree') ? undefined : 'cinderDecree' as const;
+    return { ...state, corruptedKey: true, deck: card ? [...state.deck, card] : state.deck,
+      phase: { ...back, storyCurio: { ...storyCurio, result: { choice, hp: 0, gold: 0, ...(card && { card }) } } } };
+  }
+  if (option.effect.kind === 'kemorDuel') {
+    const area = state.area;
+    const canDuel = (state.conquestVersion ?? 0) >= FIERY_CORRUPTION_CONQUEST_VERSION
+      ? !chain && state.corruptedKey && !state.kemorDefeated && CAMPAIGN_REGION_NAMES[regionIndexOf(state.stop)] === KEMOR_QUEST_REGION
+      : chain?.chainId === KEMOR_QUEST_ID && !!chainState;
+    if (!area || storyCurio.id !== KEMOR_QUEST_GATE || !canDuel ||
+        deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined ||
+        curioRewardClass !== undefined || curioImbueIndex !== undefined || curioEquipmentCopy !== undefined ||
+        confirmRetreat || confirmSkillReshape !== undefined) return state;
+    const fight: AreaBattle = { finish: 'elite', rooms: 0, secrets: 0,
+      waves: [{ name: 'The Gate Beneath Noon', heroIds: ['kemor'], might: 1 }] };
+    return beginAreaBattle({ ...state, ...(chainState && { storyCurioChains: chainState }) },
+      { ...area, battle: area.battles.length, wave: 0, wavePending: false, battles: [...area.battles, fight],
+        curioAmbush: { area, duel: 'kemor', phase: { ...back, storyCurio: {
+          id: storyCurio.id, result: { choice, hp: 0, gold: 0 },
+        } } } });
+  }
   if (option.effect.kind === 'colossusDuel') {
     const area = state.area;
     if (!area || chain || deckCopies || offeredCard !== undefined || curioEquipmentOfferIndex !== undefined ||
@@ -2356,6 +2534,26 @@ export function greedCanTake(state: RunState, index: number): boolean {
     state.deck.length > 1 && !state.carriedCards?.includes(card) && !isRunOnlyGiftCopy(state, index);
 }
 
+// --- GREED TOLL ---
+/** Run gold Greed charges to hold a card in Hell (v78 runs). */
+export const GREED_TOLL = 100;
+/** The toll this run pays; older runs keep the free bargain so their logs verify. */
+export const greedToll = (state: RunState) => (state.conquestVersion ?? 0) >= GREED_TOLL_CONQUEST_VERSION ? GREED_TOLL : 0;
+
+// --- GREED OFFER ---
+/** How many deck copies Greed lays out to choose from. */
+export const GREED_OFFER_SIZE = 6;
+
+/**
+ * The deck copies Greed offers this visit: up to six takeable copies, drawn from a seed
+ * fixed per attempt, stop and deck, so reopening the event shows the same six.
+ */
+export function greedOfferIndices(state: RunState): number[] {
+  const takeable = state.deck.flatMap((_, index) => greedCanTake(state, index) ? [index] : []);
+  const seed = stopSeed(state.dailyKey, 'greed-offer:' + state.attempt + ':' + state.deck.join(','), state.stop);
+  return pickDistinct(seed, takeable, GREED_OFFER_SIZE)[0].sort((a, b) => a - b);
+}
+
 /** Keep the deck playable and only seal cards outside combat. */
 export function canOpenHexBox(state: RunState, index?: number): boolean {
   const canSeal = (card: CardId, i: number) => !getCard(card).questOnly && !isRunOnlyGiftCopy(state, i);
@@ -2410,7 +2608,7 @@ function bringHellArtifact(state: RunState, id: HellArtifactId): RunState {
       ...state, artifacts, deck: [...state.deck, ...artifact.grantedCards],
       giftedRunCopies: artifact.grantedCards.map((_, offset) => state.deck.length + offset),
     };
-    if (artifact.effect === 'card') return { ...state, artifacts, deck: [...state.deck, ...artifact.cards] };
+    if (artifact.effect === 'card') return payLegendaryToll({ ...state, artifacts, deck: [...state.deck, ...artifact.cards] });
     if (artifact.effect === 'item') {
       const relic = hellRelicRule(id);
       if (relic && standalone) return bindHellRelic({ ...state, artifacts }, relic);
@@ -2506,7 +2704,8 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
         if (themed && (state.stop !== 1 || !hellGiftOffers(hellGiftSeed(state), state.character.inventory.map(item => item.id), state.deck,
           (state.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION,
           (state.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION,
-          (state.conquestVersion ?? 0) >= 21, (state.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION)
+          (state.conquestVersion ?? 0) >= 21, (state.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (state.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION,
+          (state.conquestVersion ?? 0) >= LEGENDARY_TOLL_CONQUEST_VERSION)
           .some(gift => gift.id === action.hellArtifact))) return state;
         if (!themed && state.stop === 1 && !HELL_ARTIFACTS.some(gift => gift.id === action.hellArtifact)) return state;
       }
@@ -2568,6 +2767,8 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
       return next === phase.combat ? state : settleCombat(state, phase.stop, next);
     }
     case 'endTurn':
+      // A wave cleared mid-turn waits for End Turn before the next one marches in.
+      if (phase.kind === 'combat' && state.area?.wavePending && freshWaveTurns(state)) return acceptNextWave(state);
       return phase.kind === 'combat'
         ? settleEndTurn(state, phase)
         : state;
@@ -2638,9 +2839,11 @@ const reduceRunAction = (state: RunState, action: RunAction): RunState => {
         : { ...next, phase: { kind: 'area-camp', explored: phase.explored,
           ...(phase.event && { event: phase.event }), ...(phase.visited && { visited: phase.visited }) } };
       if (action.cardIndex === null) return exit(state);
-      if (!greedCanTake(state, action.cardIndex)) return state;
+      const toll = greedToll(state);
+      if (!greedCanTake(state, action.cardIndex) || sinCurioGold(state) < toll) return state;
       const kept = state.deck.map((_, index) => index).filter(index => index !== action.cardIndex);
       return exit({ ...state, promisedToGreed: state.deck[action.cardIndex]!,
+        ...(toll && { sinCurioSpent: (state.sinCurioSpent ?? 0) + toll }),
         deck: kept.map(index => state.deck[index]!),
         ...remapGiftedCopies(state, kept),
         ...(state.deckImbues && { deckImbues: remapImbues(state.deckImbues, kept) }) });

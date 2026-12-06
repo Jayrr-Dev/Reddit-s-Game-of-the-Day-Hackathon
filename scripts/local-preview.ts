@@ -38,6 +38,13 @@ import { getDailyKey } from '../src/shared/utils/dailyKey';
 
 const ACCOUNT = 'local-preview';
 const STREAK = { current: 0, best: 0 };
+/** Sample rows so the leaderboard sheets have something to lay out locally. */
+const sampleBoard = (scores: number[]) =>
+  scores.map((score, index) => ({ rank: index + 1, username: index === 1 ? 'Local Preview' : `sample_villain_${index + 1}`, score,
+    // Every other row has a stand-in Snoovatar; the rest show the initial fallback.
+    ...(index % 2 === 0 && { avatarUrl: '/snoo.webp' }) }));
+const SAMPLE_DAILY_RUN_BOARD = sampleBoard([31, 24, 19, 12, 9, 4]);
+const SAMPLE_STORY_BOARD = sampleBoard([4820, 3610, 2250]);
 const BRANCH_RUN_PREFIX = 'local-tactics-v52:';
 const PRE_REGIONAL_MOVES_RUN_PREFIX = 'local-tactics-v21:';
 const actionDigest = (actions: readonly RunAction[]) => createHash('sha256').update(JSON.stringify(actions)).digest('hex');
@@ -105,7 +112,7 @@ export function localPreview(): Plugin {
     unitOverrides: {},
     gold: snapshot().gold,
   }));
-  api.get('/leaderboard', c => c.json<LeaderboardResponse>({ type: 'leaderboard', dailyKey: day, entries: [] }));
+  api.get('/leaderboard', c => c.json<LeaderboardResponse>({ type: 'leaderboard', dailyKey: day, entries: SAMPLE_STORY_BOARD, dailyRunEntries: SAMPLE_DAILY_RUN_BOARD }));
   api.get('/profile', c => {
     const { gold, owned: shopRings, carryCards, nextEffect } = snapshot();
     return c.json<ProfileResponse>({ ...profile, gold, shopRings, carryCards, activeQuestlines: metatronActiveQuestlines(wallet.appleQuest), ...(nextEffect && { nextEffect }) });
@@ -191,7 +198,7 @@ export function localPreview(): Plugin {
     profile = { ...profile, bonusXp: (profile.bonusXp ?? 0) + Math.max(0, total.xp - previous.xp) };
     const paid = { gold: Math.max(total.gold, previous.gold), xp: Math.max(total.xp, previous.xp) };
     endlessPaid.set(start.runId, paid);
-    return c.json(paid);
+    return c.json({ ...paid, streak: STREAK });
   });
   let localRemembrance = false;
   api.post('/run/start', async c => {

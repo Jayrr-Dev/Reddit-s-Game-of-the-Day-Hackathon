@@ -4,6 +4,7 @@ import type { HeroEffect, HeroMove } from './types.ts';
 export type LaterRegion = 3 | 4 | 5 | 6 | 7 | 8;
 export type LaterBalanceVersion = 68 | 69 | 70 | 71 | 72 | 73;
 export const LATEST_REGION_BALANCE_VERSION = 73;
+/** Frost users had `damage` trimmed when enemy Frost doubled (2026-12-05), so power stays on the locked curve. */
 export type EnemyBalance = {
   hp: number;
   /** Authored direct-attack factor, before this encounter's might. */
@@ -95,17 +96,17 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
     version: 70,
     support: 1.8,
     units: {
-      constellationGuard: { hp: 863, damage: 8.37, maxDamage: 62 },
+      constellationGuard: { hp: 863, damage: 6.43, maxDamage: 62 },
       starBlade: { hp: 424, damage: 10.17, maxDamage: 39 },
       griffonKnight: { hp: 1178, damage: 6.44, maxDamage: 62 },
-      starArcher: { hp: 392, damage: 5.27, maxDamage: 39 },
-      astralMage: { hp: 570, damage: 3.51, maxDamage: 39 },
+      starArcher: { hp: 392, damage: 4.33, maxDamage: 39 },
+      astralMage: { hp: 570, damage: 2.33, maxDamage: 39 },
       archmage: { hp: 1297, damage: 6.98, maxDamage: 62 },
       starCleric: { hp: 384, damage: 8.78, maxDamage: 39 },
       lust: { hp: 1884, damage: 5.47, maxDamage: 112 },
       lightLordMori: { hp: 995, damage: 2.87, maxDamage: 90 },
       paladin: { hp: 651, damage: 4.47, maxDamage: 43 },
-      hornedSentinel: { hp: 474, damage: 5.28, maxDamage: 43 },
+      hornedSentinel: { hp: 474, damage: 4.5, maxDamage: 43 },
       grandangelCherubiel: { hp: 1505, damage: 4, maxDamage: 112 },
     },
     bossMight: {
@@ -114,11 +115,11 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       grandangelCherubiel: 1,
     },
     riders: {
-      constellationGuard: {"Groundbreaker":[{"kind":"frost","amount":2}]},
+      constellationGuard: {"Groundbreaker":[{"kind":"frost","amount":4}]},
       starBlade: {"Swing":[{"kind":"hex","amount":2}]},
       griffonKnight: {"Starfall Dive":[{"kind":"shock","amount":3}]},
       starArcher: {"Barbed Halo":[{"kind":"hex","amount":2}]},
-      astralMage: {"Stasis Pulse":[{"kind":"frost","amount":2}]},
+      astralMage: {"Stasis Pulse":[{"kind":"frost","amount":4}]},
       starCleric: {"Healing Light":[{"kind":"guard","amount":7,"who":"allies"}]},
       archmage: {"Curse of Light":[{"kind":"shock","amount":3}]},
       grandangelCherubiel: {"Seraphic Volley":[{"kind":"shock","amount":3}]},
@@ -140,7 +141,7 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       inquisitor: { hp: 2047, damage: 8.44, maxDamage: 75 },
       pride: { hp: 2951, damage: 7.46, maxDamage: 125 },
       heroOfTheSouth: { hp: 1194, damage: 6.75, maxDamage: 100 },
-      desertPrince: { hp: 1516, damage: 5.72, maxDamage: 100 },
+      desertPrince: { hp: 1516, damage: 5, maxDamage: 100 },
       archangelUriel: { hp: 2281, damage: 2.08, maxDamage: 125 },
     },
     bossMight: {
@@ -177,7 +178,7 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       archangelZeruel: { hp: 2429, damage: 1.42, maxDamage: 115 },
       lightLordMori: { hp: 3516, damage: 7.61, maxDamage: 140 },
       wingedLancer: { hp: 2688, damage: 11.96, maxDamage: 62 },
-      wingedArcher: { hp: 968, damage: 11.07, maxDamage: 41 },
+      wingedArcher: { hp: 968, damage: 9, maxDamage: 41 },
     },
     bossMight: {
       fulgurDragonknight: 1,
@@ -205,8 +206,8 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       hornedSentinel: { hp: 8491, damage: 13.77, maxDamage: 102 },
       wingedLancer: { hp: 11443, damage: 11.48, maxDamage: 102 },
       angelAssassin: { hp: 5395, damage: 11.64, maxDamage: 69 },
-      wingedArcher: { hp: 3643, damage: 15.53, maxDamage: 69 },
-      angelMage: { hp: 4804, damage: 7.76, maxDamage: 69 },
+      wingedArcher: { hp: 3643, damage: 11.6, maxDamage: 69 },
+      angelMage: { hp: 4804, damage: 5.25, maxDamage: 69 },
       apollyonSeraph: { hp: 4214, damage: 10.41, maxDamage: 108 },
       angelArcher: { hp: 3623, damage: 15.53, maxDamage: 69 },
       previousLordOfWrath: { hp: 6803, damage: 10.46, maxDamage: 155 },
@@ -231,8 +232,8 @@ export const LATER_REGIONS: Partial<Record<LaterRegion, LaterProfile>> = {
       hornedSentinel: {"Groundbreaker":[{"kind":"dispel","amount":1}]},
       wingedLancer: {"Conducting Thrust":[{"kind":"shock","amount":4}]},
       angelAssassin: {"Silent Strike":[{"kind":"disrupt","amount":2}]},
-      wingedArcher: {"Piercing Light":[{"kind":"frost","amount":3}]},
-      angelMage: {"Stasis Pulse":[{"kind":"frost","amount":3}]},
+      wingedArcher: {"Piercing Light":[{"kind":"frost","amount":6}]},
+      angelMage: {"Stasis Pulse":[{"kind":"frost","amount":6}]},
       apollyonSeraph: {"The Last Trumpet":[{"kind":"disrupt","amount":2}]},
       angelArcher: {"Healing Light":[{"kind":"guard","amount":10,"who":"allies"}]},
       grandangelSariel: {"Written Sentence":[{"kind":"dispel","amount":1}]},

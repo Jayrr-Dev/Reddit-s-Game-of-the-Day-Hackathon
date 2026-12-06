@@ -48,6 +48,11 @@ export function battleNeedsRest(battle: AreaBattle | undefined): boolean {
     || battle.finish === 'dragon-boss' || battle.finish === 'secret-boss');
 }
 
+/** A single-wave boss opens its Rest Site the moment you face it; longer boss fights rest after the escorts. */
+export function bossRestOpensFirst(battle: AreaBattle | undefined): boolean {
+  return battleNeedsRest(battle) && battle!.waves.length === 1;
+}
+
 /** Equipped recovery amulets add max-HP percentage points to this service only. */
 export function restHealPercent(state: Pick<RunState, 'character'>, style: RestSiteStyle): number {
   const normal = style === 'inn' ? INN_HEAL_PERCENT : CAMPFIRE_HEAL_PERCENT;

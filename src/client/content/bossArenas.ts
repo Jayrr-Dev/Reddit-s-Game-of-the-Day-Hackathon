@@ -2,6 +2,7 @@
 // Encounter IDs are stable across scenario names, and unlisted encounters
 // keep the regional map. Every boss plays the shared boss theme (mapAudio).
 import { PURGATORY_ARENA_TITLE } from '../../shared/game/conquestAreas';
+import kemorArena from '../assets/terrain/boss/kemor-eclipse.webp';
 import scene0 from '../assets/terrain/boss/zeruel-twin-eclipse-citadel.webp';
 import scene1 from '../assets/terrain/boss/fulgur-thunderbreak-roost.webp';
 import scene2 from '../assets/terrain/boss/cerviel-threefold-sanctum.webp';
@@ -34,12 +35,13 @@ export type BossArena = {
   ambience: BossArenaAmbience;
   vanishingX: number;
   horizon: number;
-  motion?: 'taxiarch';
+  motion?: 'taxiarch' | 'kemor';
   /** Keep grounded actors on the bottom half of this arena's art. */
   groundPlane?: 'half';
 };
 
 export const BOSS_ARENAS: Readonly<Partial<Record<string, BossArena>>> = {
+  kemor: { name: 'Eclipse Basin', image: kemorArena, ambience: 'stone', vanishingX: 50, horizon: 50, motion: 'kemor', groundPlane: 'half' },
   sloth: { name: 'Basalt Hollows', image: slothArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
   pride: { name: 'Hall of Mirrors', image: prideArena, ambience: 'stone', vanishingX: 50, horizon: 38 },
   lust: { name: 'The Veiled Sanctuary', image: lustArena, ambience: 'stone', vanishingX: 50, horizon: 38 },

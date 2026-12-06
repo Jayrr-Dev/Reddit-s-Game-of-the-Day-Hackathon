@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { canBuySinCurio, imbueBoxTargets, sinCurioGold, type RunAction, type RunState } from '../../../shared/game/run';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { describeCard } from '../../../shared/game/describe';
-import { playShopCoinDrop } from '../../lib/gameAudio';
+import { playHammerBurst, playShopCoinDrop } from '../../lib/gameAudio';
 import { useSinTheme } from '../../lib/mapAudio';
 import { SIN_SCENES } from '../../content/sinScenes';
 import { EncounterChoice, EncounterImage, EncounterScene } from './EncounterScene';
@@ -34,7 +34,11 @@ function ImbueBoxChoice({ run, cardId, onAction }: { run: RunState; cardId: Card
       })}
     </ul>
     <EncounterChoice label="Apply Imbue" detail="Press the mark into the card." disabled={selected === undefined || !targets.includes(selected)}
-      onClick={() => selected !== undefined && onAction({ type: 'applyImbueBox', index: selected })} />
+      onClick={() => {
+        if (selected === undefined) return;
+        playHammerBurst(.72);
+        onAction({ type: 'applyImbueBox', index: selected });
+      }} />
     <EncounterChoice label="Leave without applying" detail="Leave the mark untouched." onClick={() => onAction({ type: 'sinCurioExit' })} />
   </>;
 }

@@ -15,6 +15,7 @@ import type { PandoraRunEffect } from '../game/pandora.ts';
 import type { ShopReward, ShopOffer, ShopOfferId, ShopRingId, MysteryBoxId } from '../game/ringShop.ts';
 import type { RunAction, RunStats } from '../game/run.ts';
 import type { UnitStatOverride, UnitStatOverrides } from '../game/unitOverrides.ts';
+import type { EndlessPayout } from '../game/endlessPayout.ts';
 
 // --- SHARED SHAPES ---
 /** A single row on the daily leaderboard. */
@@ -22,7 +23,12 @@ export type LeaderboardEntry = {
   rank: number;
   username: string;
   score: number;
+  /** The player's Snoovatar image on Reddit's CDN, when they have one. */
+  avatarUrl?: string;
 };
+
+/** Which daily board a score belongs to: Daily Run counts waves, Story counts points. */
+export type LeaderboardBoard = 'dailyRun' | 'story';
 
 /** The player's streak: consecutive days played, ending today or yesterday. */
 export type StreakSummary = {
@@ -101,6 +107,10 @@ export type UseItemResponse = {
 // The Inventory trash: destroys every copy of one item (UseItemRequest body).
 export type DiscardItemResponse = { items: import('../game/items.ts').ItemBag };
 
+// --- POST /api/profile/open-box ---
+// Opens one Pandora's Box from the Inventory bag.
+export type OpenBoxResponse = { reward: ShopReward; items: import('../game/items.ts').ItemBag; gold: number };
+
 // --- POST /api/run/start ---
 // Called when the player begins a run. The first run of the day is the
 // ranked one; any later run is practice and never touches the board.
@@ -152,11 +162,35 @@ export type FinishRunResponse = {
   streak: StreakSummary;
 };
 
+// --- POST /api/endless/progress ---
+/** Gold and XP banked so far, plus the streak after this play counts. */
+export type EndlessProgressResponse = EndlessPayout & { streak: StreakSummary };
+
+// --- POST /api/share/score ---
+// The player chose "Comment my score". The server reads the verified best
+// for the board itself; the client only sends the board and a message.
+export type ShareScoreRequest = {
+  board: LeaderboardBoard;
+  message?: string;
+};
+
+export type ShareScoreResponse = {
+  type: 'scoreComment';
+  permalink: string;
+};
+
+/** True for a known board id. */
+export const isLeaderboardBoard = (value: unknown): value is LeaderboardBoard =>
+  value === 'dailyRun' || value === 'story';
+
 // --- GET /api/leaderboard ---
 export type LeaderboardResponse = {
   type: 'leaderboard';
   dailyKey: string;
+  /** Story Mode board (points). */
   entries: LeaderboardEntry[];
+  /** Daily Run board (waves cleared). */
+  dailyRunEntries: LeaderboardEntry[];
 };
 
 // --- ERRORS ---

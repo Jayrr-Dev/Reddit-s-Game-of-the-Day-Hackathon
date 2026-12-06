@@ -40,7 +40,7 @@ import witherTheRootsArt from '../../assets/table/regional/wither-the-roots.webp
 import wardbreakerArt from '../../assets/table/regional/wardbreaker.webp';
 import siegeHookArt from '../../assets/table/regional/siege-hook.webp';
 import skyAnchorArt from '../../assets/table/regional/sky-anchor.webp';
-import { imbuedEnergyCost } from '../../../shared/game/imbue';
+import { imbuedEnergyCost, imbueLimitFor } from '../../../shared/game/imbue';
 import cinderWardArt from '../../assets/table/regional/cinder-ward.webp';
 import starLanceArt from '../../assets/table/regional/star-lance.webp';
 import crownOfCindersArt from '../../assets/table/regional/crown-of-cinders.webp';
@@ -60,14 +60,14 @@ import {
   describeCardWait,
   KEYWORD_INFO,
   describeStackedCardRule,
-  describePushRule,
-  describeDrawRule,
+  COUNTED_RULE_DESCRIBERS,
   cardConditionOf,
   isCardModifier,
   type StatusInfo,
   IMBUE_INFO,
   DURATION_INFO,
   GLOSSARY,
+  isCurseKeyword,
 } from '../../../shared/game/describe';
 import type {
   CardRarity,
@@ -125,7 +125,7 @@ export type CardViewProps = {
   /** Uses already spent on an Exhaust card ("Uses 2/3" after one of three). */
   usesSpent?: number;
   repeatRemaining?: number | undefined;
-  boardBurn?: number | undefined;
+  liveX?: number | undefined;
   /** Glows teal while an Imbue card could imbue it. */
   isImbueTarget?: boolean;
   /** Pulses while the imbue arrow points at it. */
@@ -345,20 +345,21 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
     </>,
   } : damage;
   const stackedInfo = describeStackedCardRule(ruleText, stackedTurns);
-  const pushInfo = describePushRule(ruleText);
-  const drawInfo = describeDrawRule(ruleText);
+  // CONSUME LINE: "Consume:" stays plain bold; only the consumed curse (Hex) gets its icon and purple.
+  const isConsumeLine = ruleText.startsWith('Consume: ');
   const parts = ruleText.split(KEYWORD_PATTERN).map((part, index) => index % 2 === 1 ? (
     <MarkedPart key={index} part={part} useInfo={useInfo} damageInfo={damageInfo} showDamagePenalty={penalties.length > 0 && Number(part) === liveDamage && changeClass(part, printedParts[index]) === 'text-weakened'} waitTurns={card?.waitTurns}
       stackedInfo={stackedInfo}
+      isInlineCurse={isConsumeLine && isCurseKeyword(part)}
       legacyPerHitBleed={legacyPerHitBleed}
-      countedInfo={part === 'Push' ? pushInfo : part === 'Draw' ? drawInfo : undefined}
+      countedInfo={COUNTED_RULE_DESCRIBERS[part]?.(ruleText)}
       changeClassName={changeClass(part, printedParts[index])} />
   ) : <Fragment key={index}>{part}</Fragment>);
   return (
     <span className="card-rule-line"
       data-protection-duration={/^Lasts \d+ turns?$/.test(ruleText) || undefined}
       data-card-shock={/^(?:Double )?Shock\b/.test(ruleText) || undefined}
-      data-card-hex={/^Hex\b/.test(ruleText) || undefined}
+      data-card-hex={isCurseKeyword(ruleText) || undefined}
       data-damage-type={isDamageBuff ? undefined : damage?.kind}>
       <span className="card-rule-icon">
         {isJoinedEffect ? <><span className="sr-only">then </span><Glyph name="ruleThen" className="mr-0.5 inline size-[1em] align-[-0.1em] text-on-parchment" /></>
@@ -386,6 +387,7 @@ const MarkedPart = ({
   stackedInfo,
   countedInfo,
   legacyPerHitBleed,
+  isInlineCurse = false,
 }: {
   part: string;
   changeClassName: string;
@@ -396,9 +398,12 @@ const MarkedPart = ({
   stackedInfo?: StatusInfo | undefined;
   countedInfo?: StatusInfo | undefined;
   legacyPerHitBleed?: boolean | undefined;
+  /** A curse named mid-line ("Consume: Hex"): its own icon and purple, apart from the line. */
+  isInlineCurse?: boolean;
 }) => {
   if (DURATION_WORDS.includes(part)) return <i className="block whitespace-nowrap">{part}</i>;
-  const bold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
+  const plainBold = <b data-rule-number={/^\d+$/.test(part) || undefined} className={`font-black ${part === 'Burn' ? 'card-burn-label' : ''} ${changeClassName}`}>{part}</b>;
+  const bold = isInlineCurse ? <span className="card-inline-curse"><CardRuleIcon line={part} onParchment />{plainBold}</span> : plainBold;
   const info = part === 'Wait' && waitTurns ? describeCardWait(waitTurns)
     : part === 'Channel' && waitTurns ? describeCardChannel(waitTurns)
     : part === 'Longrange' ? { ...KEYWORD_INFO.longRange, label: 'Longrange' }
@@ -583,6 +588,7 @@ const NameBanner = ({
     className={`card-banner relative -mx-[3px] shrink-0 ${frameClass} font-display font-black uppercase leading-none tracking-tight text-ink [text-shadow:0_1px_1px_rgb(0_0_0/0.8)] ${look.name}`}
   >
     <span className="card-banner-label" data-name-gradient={rarity !== undefined && rarity !== 'basic' && rarity !== 'common' || undefined}
+      data-name-shimmer={rarity === 'legendary' || undefined}
       style={rarity ? { color: rarityNameColor(rarity) } : undefined}>{name}</span>
     {gemClass && <RarityGem gemClass={gemClass} className={`absolute bottom-[calc(100%_+_2px)] left-1/2 z-10 -translate-x-1/2 ${look.gem}`} />}
   </span>
@@ -590,6 +596,13 @@ const NameBanner = ({
 
 // --- COMPONENT ---
 /** A formation move occupies a temporary hand slot and spends its live movement cost. */
+/** The movement a card makes (Charge or Backstep), so the table can preview its direction on hover. */
+const cardMoveOf = (card: { effects: readonly { kind: string }[]; keywords: readonly string[] }): MovementId | undefined => {
+  const effectMove = card.effects.find(effect => effect.kind === 'charge' || effect.kind === 'backStep')?.kind as MovementId | undefined;
+  // Charging Bash and friends Charge through their keyword rather than an effect.
+  return effectMove ?? (card.keywords.includes('charge') ? 'charge' : undefined);
+};
+
 export const MovementCard = ({ move, cost, usesRush = false, disabled, blockReason, onPlay }: {
   move: MovementId;
   cost: number;
@@ -685,7 +698,7 @@ export const CardView = ({
   imbues = [],
   usesSpent = 0,
   repeatRemaining,
-  boardBurn,
+  liveX,
   isImbueTarget = false,
   isImbueAimed = false,
   isFaded = false,
@@ -719,7 +732,7 @@ export const CardView = ({
   };
   const compactModifiers = cardDef.effects.some(effect => effect.kind === 'strained' && !!effect.turns);
   const protection = cardDef.effects.find(effect => effect.kind === 'protect');
-  const rules = cardRuleRows(cardTargetRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, boardBurn), cardDef), groupRulesOf(cardDef));
+  const rules = cardRuleRows(cardTargetRows(describeCard(cardId, attacker, target, usesSpent, imbues, repeatRemaining, liveX), cardDef), groupRulesOf(cardDef));
   const printedLines = printedRulesFor(cardRuleRows(cardTargetRows(describeCard(cardId, baseline), cardDef), groupRulesOf(cardDef)), rules);
   const useInfo = describeCardUse(cardId, usesSpent, attacker);
   const damagePenalties = describeCardDamagePenalties(cardId, attacker, target, imbues);
@@ -735,6 +748,7 @@ export const CardView = ({
       data-card-highlighted={(isSelected || selected) || undefined}
       data-card-type={cardDef.type}
       data-card-id={cardId}
+      data-move={cardMoveOf(cardDef)}
       data-card-rarity={cardDef.rarity}
       data-dense-rules={rules.length > 3 || undefined}
       data-dense-target-rules={rules.length >= 6 && rules.some(isCardTargetDetail) ? (rules.length >= 7 ? 'extra' : 'dense') : undefined}
@@ -757,7 +771,7 @@ export const CardView = ({
           className="imbue-aim-pulse pointer-events-none absolute inset-0 rounded-lg"
         />
       )}
-      <CardBadges badges={cardBadgesOf(cardId, imbues, attacker)} size={size} />
+      <CardBadges badges={cardBadgesOf(cardId, imbues, attacker)} slots={imbueLimitFor(cardId)} size={size} />
       <NameBanner
         name={cardDef.name}
         frameClass={typeLook.frameClass}

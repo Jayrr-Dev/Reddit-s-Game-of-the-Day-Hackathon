@@ -1,7 +1,7 @@
 // ===================================================================
 // USES (EXHAUST)
 // A limited-use card can be played a few times per fight (EXHAUST_USES,
-// or its own number), then it's removed until the next battle. Its card shows
+// or its own number), then it's destroyed until the next battle. Its card shows
 // remaining uses: "Uses 3/3", "Uses 2/3", "Uses 1/3". Copies can't
 // be told apart, so they wear out one at a time.
 // ===================================================================
@@ -36,7 +36,7 @@ export function runUsesSpent(spent: UsesSpent, legacyStoryPolish = false): UsesS
 
 // --- SPENDING ---
 /**
- * Counts one play of `cardId`. Its last use removes it from the fight, and the count
+ * Counts one play of `cardId`. Its last use destroys it for the fight, and the count
  * clears so the next copy starts fresh. Cards that don't Exhaust are
  * never counted.
  */

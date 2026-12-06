@@ -10,7 +10,7 @@ import { shopAmuletSummary, type ShopAmuletId } from './amuletBonuses.ts';
 import { drawPandoraEvent, readPandoraEvent, PANDORA_CURSE_BOUNTY, PANDORA_EVENT_CHANCE, PANDORA_EVENT_TICKETS, PANDORA_TOME_CHANCE, pandoraGoldReward, type PandoraEvent, type PandoraRunEffect } from './pandora.ts';
 import type { EquipmentSlot } from './character.ts';
 import { NO_RARITY_MISSES, nextRarityMisses, risingRarityOdds, type RarityMisses, type RarityOdds } from './eventRarity.ts';
-import { getItem, isItemBag, itemQuantity, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, TOME_STOCK_CHANCE, TOME_STOCK_PRICE, spendItem, type ItemBag, type ShopApple } from './items.ts';
+import { getItem, isItemBag, itemQuantity, PANDORA_BOX_ITEM, REALM_APPLE, RESPEC_ITEM, SHOP_APPLE, TOME_STOCK_CHANCE, TOME_STOCK_PRICE, spendItem, type ItemBag, type ShopApple } from './items.ts';
 
 import { usesOf } from './uses.ts';
 
@@ -92,10 +92,14 @@ export type ShopOffer = RingOffer | MysteryOffer | CardOffer | TomeOffer;
 
 /** Credit the same account item for a shop purchase or a box find. */
 export const creditTome = (bag: ItemBag): ItemBag => ({ ...bag, [RESPEC_ITEM]: itemQuantity(bag, RESPEC_ITEM) + 1 });
+/** A bought Pandora's Box waits unopened in the Inventory. */
+export const creditPandoraBox = (bag: ItemBag): ItemBag => ({ ...bag, [PANDORA_BOX_ITEM]: itemQuantity(bag, PANDORA_BOX_ITEM) + 1 });
 export type AppleQuestStage = 'offered' | 'realm';
 export type AppleQuestStatus = AppleQuestStage | 'first-completed' | 'completed';
 export const isAppleQuestStage = (value: unknown): value is AppleQuestStage => value === 'offered' || value === 'realm';
-export type ShopWallet = { tomePurchases?: Record<string, number>; appleQuest?: AppleQuestStatus; items: RingPurchases; boxes: Partial<Record<string, ShopRingId>>; events?: Partial<Record<string, PandoraEvent>>; freeBoxes?: Partial<Record<string, true>>; battleJewelry?: Partial<Record<string, ShopRingId>>; pandoraMisses?: RarityMisses; jewelryPurchases?: Partial<Record<string, ShopRingId>>; carry?: CarryCards; unreadCarry?: Record<string, unknown>; bossRecovery?: BossRecoveryHistory; testFruit?: { items: ItemBag; stock: string } };
+export type ShopWallet = { tomePurchases?: Record<string, number>; appleQuest?: AppleQuestStatus; items: RingPurchases; boxes: Partial<Record<string, ShopRingId>>;
+  /** Bought but unopened boxes: receipt -> price paid (0 for the daily free box). Opening moves the receipt to boxes/events. */
+  boxPurchases?: Partial<Record<string, number>>; events?: Partial<Record<string, PandoraEvent>>; freeBoxes?: Partial<Record<string, true>>; battleJewelry?: Partial<Record<string, ShopRingId>>; pandoraMisses?: RarityMisses; jewelryPurchases?: Partial<Record<string, ShopRingId>>; carry?: CarryCards; unreadCarry?: Record<string, unknown>; bossRecovery?: BossRecoveryHistory; testFruit?: { items: ItemBag; stock: string } };
 export type ShopReward =
   | { kind: 'jewelry'; id: ShopRingId; name: string; slot: EquipmentSlot; rarity: RingRarity }
   | PandoraEvent;
@@ -295,6 +299,17 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
     }
     if (Object.keys(freeBoxes).some(receipt => !boxes[receipt] && !events[receipt]))
       throw new Error('Missing free Pandora outcome');
+    // Unopened boxes keep their purchase receipt until the Inventory opens them.
+    const boxPurchases: NonNullable<ShopWallet['boxPurchases']> = {};
+    if ('boxPurchases' in data) {
+      if (!data.boxPurchases || typeof data.boxPurchases !== 'object' || Array.isArray(data.boxPurchases))
+        throw new Error('Invalid Pandora purchases');
+      for (const [receipt, price] of Object.entries(data.boxPurchases)) {
+        if (!isBoxReceipt(receipt) || boxes[receipt] || events[receipt] || freeBoxes[receipt] || (price !== 0 && price !== MYSTERY_BOX_PRICE))
+          throw new Error('Invalid Pandora purchase receipt');
+        boxPurchases[receipt] = price;
+      }
+    }
     // Keep unrecognized rows intact for recovery without blocking login or granting them.
     const unread: [string, unknown][] = [];
     const separate = 'unreadCarry' in data && data.unreadCarry && typeof data.unreadCarry === 'object' ? data.unreadCarry : undefined;
@@ -330,7 +345,7 @@ export function readShopWallet(raw?: string, practice = false): ShopWallet {
         tomePurchases[stock] = price;
       }
     }
-    return { items, boxes, ...(pandoraMisses && { pandoraMisses }), ...(Object.keys(battleJewelry).length && { battleJewelry }), ...(Object.keys(jewelryPurchases).length && { jewelryPurchases }), ...(Object.keys(tomePurchases).length && { tomePurchases }), ...(appleQuest && { appleQuest }), ...(bossRecovery && { bossRecovery }), ...(Object.keys(events).length && { events }), ...(Object.keys(freeBoxes).length && { freeBoxes }), ...(carry && { carry }), ...(unread.length && { unreadCarry: Object.fromEntries(unread) }), ...(testFruit && { testFruit }) };
+    return { items, boxes, ...(pandoraMisses && { pandoraMisses }), ...(Object.keys(battleJewelry).length && { battleJewelry }), ...(Object.keys(jewelryPurchases).length && { jewelryPurchases }), ...(Object.keys(tomePurchases).length && { tomePurchases }), ...(appleQuest && { appleQuest }), ...(bossRecovery && { bossRecovery }), ...(Object.keys(events).length && { events }), ...(Object.keys(boxPurchases).length && { boxPurchases }), ...(Object.keys(freeBoxes).length && { freeBoxes }), ...(carry && { carry }), ...(unread.length && { unreadCarry: Object.fromEntries(unread) }), ...(testFruit && { testFruit }) };
   }
   return { items: readPurchases(raw), boxes: {} };
 }
@@ -345,7 +360,7 @@ export function shopGoldBalance(earned: number, wallet: ShopWallet): number {
     (id.startsWith('shop:') || id.startsWith('test-shop:')) && isShopStockKey(id.slice(id.indexOf(':') + 1)) &&
     row && typeof row === 'object' && 'source' in row && row.source === 'shop').reduce((sum, [, row]) => sum + receivedCardPrice(row), 0);
   const runeCost = knownCharges + unreadCharges;
-  return Math.max(0, earned - purchases + events - runeCost - tomeGoldSpent(wallet));
+  return Math.max(0, earned - purchases + events - runeCost - tomeGoldSpent(wallet) - unopenedBoxGold(wallet));
 }
 
 export const APPLE_QUEST_SPEND = 1000;
@@ -354,6 +369,9 @@ export const APPLE_QUEST_COUNT = 33;
 export const REALM_APPLE_QUEST_SPEND = 2000;
 export const REALM_APPLE_QUEST_COUNT = 16;
 
+/** Gold paid for boxes still waiting in the Inventory; opening moves the charge to the outcome receipt. */
+const unopenedBoxGold = (wallet: ShopWallet) => Object.values(wallet.boxPurchases ?? {}).reduce<number>((sum, price) => sum + (price ?? 0), 0);
+
 /** Total paid to Metatron for Tomes, including earlier stock refreshes. */
 const tomeGoldSpent = (wallet: ShopWallet) => Object.values(wallet.tomePurchases ?? {}).reduce((sum, price) => sum + price, 0);
 
@@ -361,7 +379,7 @@ const receivedCardPrice = (row: unknown) => row && typeof row === 'object' && 'p
 
 /** Lifetime paid receipts, excluding free openings and Gold payouts. */
 export function metatronGoldSpent(wallet: ShopWallet) {
-  return jewelrySpent(wallet.items) + tomeGoldSpent(wallet)
+  return jewelrySpent(wallet.items) + tomeGoldSpent(wallet) + unopenedBoxGold(wallet)
     + Object.keys(wallet.events ?? {}).filter(receipt => !wallet.freeBoxes?.[receipt]).length * MYSTERY_BOX_PRICE
     + Object.values(wallet.carry ?? {}).filter(card => card?.source === 'shop' && card.id.startsWith('shop:')).reduce((sum, row) => sum + receivedCardPrice(row), 0)
     + Object.entries(wallet.unreadCarry ?? {}).filter(([id, row]) => id.startsWith('shop:') &&
@@ -393,13 +411,13 @@ export function completeMetatronAppleQuest(wallet: ShopWallet, bag: ItemBag, sta
 
 /** Read all box receipts for this refresh, including older stock that had multiple boxes. */
 export const openedShopBoxes = (day: string, wallet: ShopWallet): MysteryBoxId[] =>
-  MYSTERY_BOX_IDS.filter(box => wallet.boxes[day + ':' + box] || wallet.events?.[day + ':' + box]);
+  MYSTERY_BOX_IDS.filter(box => wallet.boxes[day + ':' + box] || wallet.events?.[day + ':' + box] || wallet.boxPurchases?.[day + ':' + box] !== undefined);
 
 /** One box is guaranteed while the daily claim is available. After claiming, keep its slot for this visit. */
 export function pandoraStock(stock: string, wallet: ShopWallet, admin: boolean, claimDay?: string) {
   const opened = openedShopBoxes(stock, wallet);
   const free = !opened.length && claimDay !== stock.slice(0, 10);
-  const hasFreeReceipt = opened.some(id => wallet.freeBoxes?.[stock + ':' + id]);
+  const hasFreeReceipt = opened.some(id => wallet.freeBoxes?.[stock + ':' + id] || wallet.boxPurchases?.[stock + ':' + id] === 0);
   const offers = shopOffers(stock, admin, free || hasFreeReceipt).map(offer =>
     offer.slot === 'box' && free ? { ...offer, price: 0 } : offer);
   if (nextInt(hashSeed('metatron:tome-stock:' + stock), 100)[0] < TOME_STOCK_CHANCE) {
@@ -441,19 +459,51 @@ export function shopCarryUnavailable(wallet: ShopWallet, stock: string, cardId?:
     (cardId !== undefined && albumIsFull(wallet.carry, cardId));
 }
 
+// --- PANDORA'S BOX: BUY, THEN OPEN FROM THE INVENTORY ---
 /**
- * Every opened Pandora's Box moves the rising jewelry odds: a box that gives
- * jewelry of a rarity resets that rarity, and every other rarity gains a miss.
+ * Checkout for the live shop. A Pandora's Box is only bought here: its
+ * receipt waits in wallet.boxPurchases and the box goes to the Inventory.
  */
-export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: ShopOffer, day: string, entropy: string, practice = false, level = 1) {
-  const quote = quoteAnyPurchase(earned, wallet, offer, day, entropy, practice, level);
-  if (offer.slot !== 'box' || quote.status !== 'buy' || !('reward' in quote)) return quote;
-  const drawn = quote.reward?.kind === 'jewelry' ? quote.reward.rarity : undefined;
-  return { ...quote, next: { ...quote.next, pandoraMisses: nextRarityMisses(wallet.pandoraMisses ?? NO_RARITY_MISSES, drawn) } };
+export function quoteShopCheckout(earned: number, wallet: ShopWallet, offer: ShopOffer, day: string, practice = false) {
+  if (offer.slot !== 'box') return quoteAnyPurchase(earned, wallet, offer, day, practice);
+  const receipt = day + ':' + offer.id;
+  if (openedShopBoxes(day, wallet).length) return { status: 'owned' } as const;
+  if (shopGoldBalance(earned, wallet) < offer.price) return { status: 'short' } as const;
+  return { status: 'buy', boxItem: true, next: { ...wallet, boxPurchases: { ...wallet.boxPurchases, [receipt]: offer.price } } } as const;
 }
 
-/** At most one Pandora box can be purchased per stock refresh. */
-function quoteAnyPurchase(earned: number, wallet: ShopWallet, offer: ShopOffer, day: string, entropy: string, practice = false, level = 1) {
+/** The oldest bought box that is still unopened (stock keys sort by time). */
+export const nextUnopenedBox = (wallet: ShopWallet): string | undefined => Object.keys(wallet.boxPurchases ?? {}).sort()[0];
+
+/**
+ * Opens one bought box. The outcome is stored exactly like an old
+ * buy-and-open receipt, so Gold, jewelry and curses keep one ledger.
+ * Every opening moves the rising jewelry odds: jewelry of a rarity resets
+ * that rarity, and every other rarity gains a miss.
+ */
+export function openPandoraBox(wallet: ShopWallet, receipt: string, entropy: string, level = 1, earned = 0, practice = false) {
+  const price = wallet.boxPurchases?.[receipt];
+  if (price === undefined) return undefined;
+  const balance = shopGoldBalance(earned, wallet);
+  const { [receipt]: _opened, ...pending } = wallet.boxPurchases ?? {};
+  const { boxPurchases: _all, ...rest } = wallet;
+  const base: ShopWallet = { ...rest, ...(Object.keys(pending).length && { boxPurchases: pending }),
+    ...(price === 0 && { freeBoxes: { ...wallet.freeBoxes, [receipt]: true as const } }) };
+  const opened = drawPandoraOutcome(base, receipt, entropy, price, balance, level, practice);
+  const drawn = opened.reward.kind === 'jewelry' ? opened.reward.rarity : undefined;
+  return { ...opened, next: { ...opened.next, pandoraMisses: nextRarityMisses(wallet.pandoraMisses ?? NO_RARITY_MISSES, drawn) } };
+}
+
+/** Buy and open in one step: previews (Event Library) and tests of the draw. */
+export function quoteShopPurchase(earned: number, wallet: ShopWallet, offer: ShopOffer, day: string, entropy: string, practice = false, level = 1) {
+  const quote = quoteShopCheckout(earned, wallet, offer, day, practice);
+  if (offer.slot !== 'box' || quote.status !== 'buy') return quote;
+  const opened = openPandoraBox(quote.next, day + ':' + offer.id, entropy, level, earned, practice)!;
+  return { status: 'buy', reward: opened.reward, next: opened.next } as const;
+}
+
+/** Every shop offer except a Pandora's Box. */
+function quoteAnyPurchase(earned: number, wallet: ShopWallet, offer: Exclude<ShopOffer, { slot: 'box' }>, day: string, practice = false) {
   const balance = shopGoldBalance(earned, wallet);
   if (offer.slot === 'world') {
     if (wallet.tomePurchases?.[day] !== undefined) return { status: 'owned' } as const;
@@ -466,21 +516,16 @@ function quoteAnyPurchase(earned: number, wallet: ShopWallet, offer: ShopOffer, 
     if (balance < offer.price) return { status: 'short' } as const;
     return { status: 'buy', next: { ...wallet, carry: { ...wallet.carry, [id]: { id, cardId: offer.cardId, source: 'shop', ...(offer.price !== IMBUE_PRICE && { pricePaid: offer.price }) } } } } as const;
   }
-  if (offer.slot !== 'box') {
-    // Each offer sells once per stock; a piece that allows copies can be bought again in a later stock.
-    const receipt = day + ':' + offer.id;
-    const id = nextJewelryId(wallet.items, offer.id);
-    if (!id || wallet.jewelryPurchases?.[receipt]) return { status: 'owned' } as const;
-    if (balance < offer.price) return { status: 'short' } as const;
-    return { status: 'buy', next: { ...wallet, items: { ...wallet.items, [id]: offer.price }, jewelryPurchases: { ...wallet.jewelryPurchases, [receipt]: id } } } as const;
-  }
+  // Each offer sells once per stock; a piece that allows copies can be bought again in a later stock.
   const receipt = day + ':' + offer.id;
-  if (openedShopBoxes(day, wallet).length) return { status: 'owned' } as const;
+  const id = nextJewelryId(wallet.items, offer.id);
+  if (!id || wallet.jewelryPurchases?.[receipt]) return { status: 'owned' } as const;
   if (balance < offer.price) return { status: 'short' } as const;
+  return { status: 'buy', next: { ...wallet, items: { ...wallet.items, [id]: offer.price }, jewelryPurchases: { ...wallet.jewelryPurchases, [receipt]: id } } } as const;
+}
 
-
-  // Record the waived price alongside the reward, including after tomorrow's claim.
-  if (offer.price === 0) wallet = { ...wallet, freeBoxes: { ...wallet.freeBoxes, [receipt]: true } };
+/** Roll one box's outcome onto a wallet whose receipt is already settled. */
+function drawPandoraOutcome(wallet: ShopWallet, receipt: string, entropy: string, price: number, balance: number, level: number, practice: boolean): { reward: ShopReward; next: ShopWallet } {
   const seed = (label: string) => hashSeed('metatron:box:' + entropy + ':' + receipt + ':' + label);
   const kindRoll = nextInt(seed('kind'), 100)[0];
   if (kindRoll < PANDORA_CARD_CHANCE) {
@@ -488,37 +533,36 @@ function quoteAnyPurchase(earned: number, wallet: ShopWallet, offer: ShopOffer, 
     if (albumIsFull(wallet.carry, cardId)) {
       const rarity = shopCardRarity(cardId);
       const reward = pandoraGoldReward(level, rarity);
-      return { status: 'buy', reward,
+      return { reward,
         next: { ...wallet, events: { ...wallet.events, [receipt]: reward } } } as const;
     }
     const id = (practice ? 'test-pandora:' : 'pandora:') + receipt;
     const card = { id, cardId, source: practice ? 'test' : 'pandora' } satisfies NonNullable<CarryCards[string]>;
     const reward = { kind: 'card', cardId } as const;
-    return { status: 'buy', reward, next: { ...wallet, events: { ...wallet.events, [receipt]: reward }, carry: { ...wallet.carry, [id]: card } } } as const;
+    return { reward, next: { ...wallet, events: { ...wallet.events, [receipt]: reward }, carry: { ...wallet.carry, [id]: card } } } as const;
   }
   if (kindRoll < PANDORA_CARD_CHANCE + PANDORA_EVENT_CHANCE) {
-    const event = drawPandoraEvent(nextInt(seed('event'), PANDORA_EVENT_TICKETS)[0], balance - offer.price, level, {
+    const event = drawPandoraEvent(nextInt(seed('event'), PANDORA_EVENT_TICKETS)[0], balance, level, {
       pool: nextInt(seed('curse-pool'), 2)[0], family: nextInt(seed('world-curse-family'), 100)[0],
       slot: nextInt(seed('world-curse-seal'), 8)[0],
     });
-    return { status: 'buy', reward: event, next: { ...wallet, events: { ...wallet.events, [receipt]: event } } } as const;
+    return { reward: event, next: { ...wallet, events: { ...wallet.events, [receipt]: event } } } as const;
   }
   if (kindRoll >= 100 - PANDORA_TOME_CHANCE) {
     const reward = { kind: 'world', item: RESPEC_ITEM } as const;
-    return { status: 'buy', reward, next: { ...wallet, events: { ...wallet.events, [receipt]: reward } } } as const;
+    return { reward, next: { ...wallet, events: { ...wallet.events, [receipt]: reward } } } as const;
   }
   const id = drawPandoraJewelry(seed('jewelry-slot'), seed('tier'), seed('reward'), wallet.pandoraMisses);
   const rarity = shopRarity(id);
   const saveAs = nextJewelryId(wallet.items, id);
   if (!saveAs) {
     const reward = pandoraGoldReward(level, rarity);
-    return { status: 'buy', reward, next: { ...wallet, events: { ...wallet.events, [receipt]: reward } } } as const;
+    return { reward, next: { ...wallet, events: { ...wallet.events, [receipt]: reward } } } as const;
   }
   const item = catalog.get(id)!;
   return {
-    status: 'buy',
     reward: { kind: 'jewelry', id: saveAs, name: item.name, slot: item.slot, rarity },
-    next: { ...wallet, items: { ...wallet.items, [saveAs]: offer.price }, boxes: { ...wallet.boxes, [receipt]: saveAs } },
+    next: { ...wallet, items: { ...wallet.items, [saveAs]: price }, boxes: { ...wallet.boxes, [receipt]: saveAs } },
   } as const;
 }
 

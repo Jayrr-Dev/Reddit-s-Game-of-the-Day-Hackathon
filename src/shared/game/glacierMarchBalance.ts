@@ -5,20 +5,22 @@ import type { HeroDef, HeroEffect, HeroMove } from './types.ts';
 export const GLACIER_MARCH_BALANCE_VERSION = 66;
 export const GLACIER_MARCH_REGION = 1;
 
+/** HP trimmed when enemy Frost doubled (2026-12-05) so each unit keeps its locked Act 2 power. */
 export const GLACIER_MARCH_HP: Readonly<Partial<Record<HeroId, number>>> = {
-  glacierWarden: 38,
-  frostbornSpearman: 45,
-  frostTrapper: 27,
-  snowRanger: 25,
-  harpoonWhaler: 23,
-  rimeWitch: 27,
-  hearthPriest: 24,
-  mammothRider: 78,
+  glacierWarden: 35,
+  frostbornSpearman: 40,
+  frostTrapper: 21,
+  snowRanger: 16,
+  harpoonWhaler: 18,
+  rimeWitch: 21,
+  hearthPriest: 22,
+  mammothRider: 68,
 };
 
+/** Boss might trimmed for doubled enemy Frost (2026-12-05) to hold the same locked power. */
 export const GLACIER_MARCH_BOSS_MIGHT: Readonly<Partial<Record<HeroId, number>>> = {
-  heroOfTheNorth: 1.29,
-  grandangelGeonosis: 1.09,
+  heroOfTheNorth: 1.11,
+  grandangelGeonosis: .95,
   sloth: .94,
 };
 
@@ -39,7 +41,7 @@ const edits: Readonly<Partial<Record<HeroId, Readonly<Record<string, Edit>>>>> =
   mammothRider: { 'Holy Shield': guard(13), Judgment: attack(17) },
   heroOfTheNorth: { 'Frost Axe': attack(10), 'Final Verdict': add({ kind: 'knockBack', lines: 1 }) },
   grandangelGeonosis: {
-    Whitefall: add({ kind: 'frost', amount: 2 }),
+    Whitefall: add({ kind: 'frost', amount: 4 }),
     'Cold Silence': effects => effects.filter(effect => effect.kind !== 'weaken'),
     'Absolute Winter': effects => [...attack(17)(effects), { kind: 'knockBack', lines: 1 }],
   },

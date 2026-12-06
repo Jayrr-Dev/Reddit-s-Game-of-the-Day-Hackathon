@@ -7,7 +7,7 @@
 // Add a deck by adding an entry to SANDBOX_DECKS.
 // ===================================================================
 
-import { CORE_DECKSET_IDS, decksetOwnerOf, decksetPoolOf, isFeaturedDeckset } from './decksetCatalog.ts';
+import { CORE_DECKSET_IDS, GENERALIZED_DECKSET_IDS, decksetOwnerOf, decksetPoolOf, isFeaturedDeckset } from './decksetCatalog.ts';
 import { decksetBattleDeck } from './decksetProfiles.ts';
 export { decksetBattleDeck } from './decksetProfiles.ts';
 export { isFeaturedDeckset } from './decksetCatalog.ts';
@@ -188,7 +188,7 @@ const DECKSET_LABELS = {
   bluntSet: ['Blunt Deckset', 'Set up Momentum cheaply, then use heavy impacts, area Knockback, and Rampage.'],
   rogueSet: ['Rogue Deckset', 'Cheap melee strikes spread Poison to multiple targets. Refill Energy to keep attacking.'],
   assassinSet: ['Assassin Deckset', 'Use Return and draw to chain cheap Bleed setups, then cash in on one target.'],
-  magicSet: ['Magic Deckset', 'Play powerful spells now and unleash them when their Wait expires.'],
+  magicSet: ['Magic Deckset', 'Powerful Channelling Spells.'],
   cursedSet: ['Cursed Deckset', 'Use Bane to strengthen afflictions. Apply Hex, then use Vex, Enfeeble, Disrupt, or movement to trigger it.'],
   guardSet: ['Guard Deckset', 'Shared defense for any class. Build stronger Guard and carry it between turns with Brace.'],
   movementSet: ['Movement Deckset', 'Shared across classes: reposition with Charge, Backstep and Rush, or dodge with Instinct.'],
@@ -228,9 +228,13 @@ export const SANDBOX_ELEMENTAL_DECKSETS: readonly SandboxDeck[] = ELEMENTS.map(e
 });
 
 /** Group decksets by how players are meant to use them, without changing ownership or rewards. */
-const GENERALIZED_SETS: ReadonlySet<SandboxDeckId> = new Set(['starterSet', 'guardSet', 'movementSet', 'healingSet']);
+const GENERALIZED_SETS: ReadonlySet<SandboxDeckId> = new Set(['starterSet', ...GENERALIZED_DECKSET_IDS]);
 const SPECIAL_POOLS: ReadonlySet<SandboxDeckId> = new Set(['imbueSet', 'otherSet']);
 const NAMED_SETS = [...SANDBOX_DECKSETS, ...SANDBOX_ELEMENTAL_DECKSETS];
+
+/** Short display name of a deck pack, e.g. 'Fire' for fireSet ('Fire Deckset'). */
+export const decksetShortName = (id: SandboxDeckId): string =>
+  (NAMED_SETS.find(deck => deck.id === id)?.name ?? id).replace(/ Deckset$/, '');
 export const SANDBOX_DECKSET_GROUPS = [
   { label: 'Generalized Decksets', decks: NAMED_SETS.filter(deck => GENERALIZED_SETS.has(deck.id)) },
   { label: 'Specialized Decksets', decks: NAMED_SETS.filter(deck => !GENERALIZED_SETS.has(deck.id) && !SPECIAL_POOLS.has(deck.id)) },

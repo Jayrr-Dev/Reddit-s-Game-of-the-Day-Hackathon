@@ -1,19 +1,29 @@
+// ===================================================================
+// PAUSE SHEET
+// The pause screen, centred over the whole game: the run's name and
+// score, its actions (Abandon run, Back) on top, and the settings below
+// as real controls in their own panel, not behind a corner gear.
+// ===================================================================
+
 import type { ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import './pauseSheet.css';
 
+// --- TYPES ---
 type PauseProps = {
   where: string;
   score: number;
   scoreUnit: string;
   actions?: ReactNode;
+  /** The settings controls (volume sliders, toggles), shown inline. */
   settings: ReactNode;
   onClose: () => void;
 };
 
-/** Keep run actions together and the settings gear in its own corner. */
+// --- COMPONENT ---
+/** Run actions first, then the settings themselves, all in one centred column. */
 export function PauseSheet({ where, score, scoreUnit, actions, settings, onClose }: PauseProps) {
-  return <section role="dialog" aria-label="Paused" className="run-menu-panel pause-sheet absolute inset-0 z-40">
+  return <section role="dialog" aria-label="Paused" className="run-menu-panel pause-sheet fixed inset-0 z-40">
     <div className="pause-sheet-body">
       <header className="grid gap-1 text-center">
         <h2 className="font-display text-xl font-black uppercase tracking-widest text-accent">Paused</h2>
@@ -24,7 +34,10 @@ export function PauseSheet({ where, score, scoreUnit, actions, settings, onClose
         {actions}
         <Button variant="menu" onClick={onClose}>Back</Button>
       </div>
+      <section className="pause-sheet-settings" aria-label="Settings">
+        <h3 className="font-display text-sm font-black uppercase tracking-wider text-accent">Settings</h3>
+        <div className="grid gap-2">{settings}</div>
+      </section>
     </div>
-    <footer className="pause-sheet-settings">{settings}</footer>
   </section>;
 }

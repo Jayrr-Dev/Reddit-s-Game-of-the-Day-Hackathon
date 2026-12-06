@@ -28,6 +28,7 @@
 //   - Piercing chains to enemies farther back in the target's column.
 // ===================================================================
 
+import { isKemorHovering } from './kemor.ts';
 import { hashSeed, nextInt } from './rng.ts';
 import { regionalMovesOf } from './regionalHeroMoves.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
@@ -119,11 +120,12 @@ export const drawColumnOf = (
 };
 
 /** The back-row columns (offsets from its own) a front hero also fills. */
-const backColsOf = (unit: Pick<HeroUnit, 'heroId'>): readonly number[] =>
-  getHero(unit.heroId).backCols ?? [];
+const backColsOf = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun'>): readonly number[] =>
+  // Hovering Kemor occupies his own row, not the ground strip behind him.
+  isKemorHovering(unit) || unit.ruthlessSun === 3 ? [] : getHero(unit.heroId).backCols ?? [];
 
 /** True for a hero that also fills cells in the row behind its own. */
-export const isDeep = (unit: Pick<HeroUnit, 'heroId'>): boolean =>
+export const isDeep = (unit: Pick<HeroUnit, 'heroId' | 'ruthlessSun'>): boolean =>
   backColsOf(unit).length > 0;
 
 /**
@@ -176,18 +178,19 @@ export const combatRowOf = (unit: Pick<HeroUnit, 'row' | 'statuses' | 'approache
  * a hero Aloft only for Range, Magic and Curse (ALOFT_REACHABLE_TYPES).
  */
 export const canReach = (
-  unit: Pick<HeroUnit, 'statuses' | 'taxiarch' | 'taxiarchStar'>,
+  unit: Pick<HeroUnit, 'row' | 'statuses' | 'taxiarch' | 'taxiarchStar' | 'ruthlessSun'>,
   type: CardType
 ): boolean => unit.taxiarchStar || (unit.taxiarch?.landingCol !== undefined && isAloft(unit))
   ? type === 'range'
-  : !isAloft(unit) || ALOFT_REACHABLE_TYPES.has(type);
+  : isKemorHovering(unit) && type === 'melee' ? unit.row === 'front' :
+    !isAloft(unit) || ALOFT_REACHABLE_TYPES.has(type);
 
 /** One battlefield cell. */
 export type Cell = { row: HeroRow; col: number };
 
 /** Every cell a hero fills where it stands: its row, plus any back reach. */
 export const cellsOf = (
-  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject'>
+  unit: Pick<HeroUnit, 'heroId' | 'row' | 'col' | 'isFieldObject' | 'ruthlessSun'>
 ): Cell[] => unit.isFieldObject
   ? spanOf(unit.col, 1).filter(col => col >= 0 && col < BATTLEFIELD_COLUMNS).map(col => ({ row: unit.row, col }))
   : [
@@ -212,32 +215,27 @@ const pierceLaneOf = (unit: HeroUnit): number =>
   unit.col + Math.floor(sizeOf(unit) - 0.5) / 2;
 
 /**
- * Additional targets behind the primary in its pierce lane, nearest first.
+ * Additional targets behind the primary, in any column, nearest first.
  * A deep hero counts once. Aloft heroes are out of reach.
  */
 export const heroesPiercedPast = (
   heroes: readonly HeroUnit[],
-  unit: HeroUnit
+  unit: HeroUnit,
+  ownColumnOnly = false
 ): HeroUnit[] => {
   const preferredLane = pierceLaneOf(unit);
   const targetDepth = rowDepth(unit.row);
-  const cellsByEnemy = heroes.flatMap(other =>
-    other.uid === unit.uid || other.hp <= 0 || other.inReserve || isCloaked(other) || isAloft(other)
-      ? [] : [{ unit: other, cells: cellsOf(other) }]
-  );
-  // Keep the preferred lane when occupied. A wide target can expose an adjacent
-  // ray through its own silhouette, but Piercing must never branch into two lanes.
-  const fallbackLanes = spanOf(unit.col, sizeOf(unit))
-    .filter(lane => lane !== preferredLane)
-    .sort((a, b) => Math.abs(a - preferredLane) - Math.abs(b - preferredLane));
-  for (const lane of [preferredLane, ...fallbackLanes]) {
-    const targets = cellsByEnemy.flatMap(other => {
-      const depth = Math.min(...other.cells.filter(cell => cell.col === lane).map(cell => rowDepth(cell.row)));
-      return depth > targetDepth && Number.isFinite(depth) ? [{ unit: other.unit, depth }] : [];
-    });
-    if (targets.length) return targets.sort((a, b) => a.depth - b.depth).map(entry => entry.unit);
-  }
-  return [];
+  // ANY COLUMN (Sam, 2026-12-05): every enemy deeper than the target can be pierced.
+  // Nearest row first; within a row, the column closest to the target's lane first.
+  return heroes.flatMap(other => {
+    if (other.uid === unit.uid || other.hp <= 0 || other.inReserve || isCloaked(other) || isAloft(other)) return [];
+    const cells = cellsOf(other);
+    const depth = Math.min(...cells.map(cell => rowDepth(cell.row)));
+    const laneGap = Math.min(...cells.map(cell => Math.abs(cell.col - preferredLane)));
+    // Multi-pick cards (Dragonfire) pierce down each picked column, so picks never overlap.
+    const inColumn = laneGap < 0.5 || cells.some(cell => spanOf(unit.col, sizeOf(unit)).includes(cell.col));
+    return depth > targetDepth && (!ownColumnOnly || inColumn) ? [{ unit: other, depth, laneGap }] : [];
+  }).sort((a, b) => a.depth - b.depth || a.laneGap - b.laneGap).map(entry => entry.unit);
 };
 
 /** The rows a hero stands in: its own, plus the one behind for a deep one. */
@@ -469,7 +467,7 @@ const marchInFromAfar = (heroes: HeroUnit[]): HeroUnit[] => {
  */
 export const formUp = (
   units: readonly UnplacedHero[],
-  formation: 'march' | 'furthest' = 'march',
+  formation: 'march' | 'furthest' | 'home' = 'march',
   occupied: readonly HeroUnit[] = [],
   frontSloth = false,
 ): HeroUnit[] => {
@@ -1095,7 +1093,7 @@ export const fallBack = (
 
 /** True for effects that are aimed at one chosen hero. */
 const isSingleTarget = (effect: CardDef['effects'][number]): boolean =>
-  effect.kind === 'reap' || effect.kind === 'killLowerHp' || (effect.kind === 'shuffle' && effect.target !== 'all') ||
+  (effect.kind === 'reap' && effect.target !== 'all') || effect.kind === 'consumeHex' || effect.kind === 'killLowerHp' || (effect.kind === 'shuffle' && effect.target !== 'all') ||
   (effect.kind === 'random' && (effect.baseDamage ?? 0) > 0) ||
   (effect.kind === 'pull' && effect.target !== 'all') ||
   (effect.kind === 'push' && effect.target !== 'all') ||

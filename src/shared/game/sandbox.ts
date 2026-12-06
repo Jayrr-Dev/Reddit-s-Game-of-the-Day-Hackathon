@@ -8,6 +8,7 @@ import { tunedRegionFor } from './regionalEncounterBalance.ts';
 // Pure functions like the rest of the engine; never scored or logged.
 // ===================================================================
 
+import { KEMOR_NAME, KEMOR_TITLE } from './kemor.ts';
 import { trainingTurnDamage } from './combatHistory.ts';
 import { ARCHANGEL_BOSSES, AREA_BOSSES, GRANDANGEL_BOSSES, LOCATION_BOSSES } from './conquestAreas.ts';
 import { REGIONAL_SCENARIOS } from './regionalScenarios.ts';
@@ -111,6 +112,9 @@ function dummyScenarios(): SandboxScenario[] {
 /** Presets listed in Illusion Training. Every hero in a lineup must fit the battlefield. */
 export const SANDBOX_SCENARIOS: readonly SandboxScenario[] = [
   ...dummyScenarios(),
+  { id: 'kemor', name: KEMOR_NAME + ' · ' + KEMOR_TITLE,
+    blurb: 'A winged duelist who takes flight before crashing back down.',
+    heroIds: ['kemor'], startsInPlace: true },
   ...REGIONAL_SCENARIOS,
   {
     id: 'squireArmy',
@@ -387,7 +391,7 @@ export const scenarioTier = (scenario: SandboxScenario): HeroTier => {
 
 /**
  * Scenarios split into unit type sections (Angels, Dragons, Beasts,
- * Humans, Demi-humans, Seven Sins), keeping list order inside each and dropping empty sections.
+ * Humans, Demi-humans, Demons, Seven Sins), keeping list order inside each and dropping empty sections.
  */
 export const groupScenariosByUnitType = (
   scenarios: readonly SandboxScenario[] = SANDBOX_SCENARIOS
@@ -586,6 +590,8 @@ const sandboxSetup = (
     maxHp,
     balancedTraitBoard: true,
     arcaneCharge: true,
+    edgeArms: true,
+    specificArms: true,
     ...(traits && { traits }),
     ...(equipment && { equipment }),
     ...(traitNodes && { traitNodes }),

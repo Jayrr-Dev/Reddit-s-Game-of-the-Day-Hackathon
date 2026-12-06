@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { getVolume, subscribeVolume } from './gameAudio';
+import { getVolume, playHammerBurst, subscribeVolume } from './gameAudio';
 import { readAudioAsset } from './apiClient';
 import type { MAP_NAMES } from '../components/game/combat/Backdrop';
 import type { BossArenaAmbience } from '../content/bossArenas';
@@ -13,6 +13,7 @@ import water from '../assets/audio/ambience-water.ogg';
 import highland from '../assets/audio/ambience-highland.ogg';
 import fire from '../assets/audio/ambience-fire-soft.ogg';
 import campfireCrickets from '../assets/audio/ambience-campfire-crickets.ogg';
+import titleBurningBush from '../assets/audio/ambience-title-burning-bush.ogg';
 import forgeFire from '../assets/audio/eleven-ambience/gar-fireforge-fire.ogg';
 import waysideInnScore from '../assets/audio/eleven-ambience/wayside-inn-score.ogg';
 import waysideInnCrowd from '../assets/audio/eleven-ambience/wayside-inn-crowd.ogg';
@@ -142,7 +143,7 @@ export const MUSIC_TRACKS: readonly AudioTrack[] = [
 ];
 
 /** Every ambience bed, one row per sound file. */
-export const AMBIENCE_TRACKS: readonly AudioTrack[] = Object.entries({ 'Wayside Inn crowd': waysideInnCrowd, 'Gar Fireforge fire': forgeFire, 'campfire crickets': campfireCrickets, wild, civic, stone, water, highland, fire, 'shop hearth': shopHearth })
+export const AMBIENCE_TRACKS: readonly AudioTrack[] = Object.entries({ 'Wayside Inn crowd': waysideInnCrowd, 'Gar Fireforge fire': forgeFire, 'campfire crickets': campfireCrickets, 'title burning bush': titleBurningBush, wild, civic, stone, water, highland, fire, 'shop hearth': shopHearth })
   .map(([name, url]) => ({ name: name[0]?.toUpperCase() + name.slice(1), url }));
 
 type Playing = { url: string; source: AudioBufferSourceNode; gain: GainNode; targetLevel: number };
@@ -324,14 +325,39 @@ export function useWaysideInnAudio(active: boolean) {
   useMapAudio({ mapId: 'Wayside Inn', active, bossActive: false, musicVolume: musicVolume / 100, sfxVolume: sfxVolume * .72 / 100 });
 }
 
+/** The title screen's ambient bed (Sam's burning-bush sound), pre-mixed to the -39 LUFS of the other beds. */
+export const TITLE_AMBIENCE = titleBurningBush;
+
 /** Faint night insects looping under the roadside campfire; no score. */
 export function useCampfireAudio(active: boolean) {
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
   useMapAudio({ mapId: 'Home', active, bossActive: false, ambienceOverride: campfireCrickets, musicVolume: 0, sfxVolume: sfxVolume / 100, fadeOnExit: true });
 }
 
+// --- BLACKSMITH HAMMERING ---
+/** Quiet pause between bursts, so the smith works now and then rather than nonstop. */
+const HAMMER_GAP_MIN_MS = 3500;
+const HAMMER_GAP_SPREAD_MS = 6500;
+
+/** While active, play a random hammering burst after a random pause, again and again. */
+function useForgeHammering(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    let timer: number;
+    const strikeLater = () => {
+      timer = window.setTimeout(() => {
+        playHammerBurst();
+        strikeLater();
+      }, HAMMER_GAP_MIN_MS + Math.random() * HAMMER_GAP_SPREAD_MS);
+    };
+    strikeLater();
+    return () => window.clearTimeout(timer);
+  }, [active]);
+}
+
 /** One quiet mix across the blacksmith's entrance, wares, and imbue screens. */
 export function useBlacksmithForgeAudio(active: boolean) {
+  useForgeHammering(active);
   const musicVolume = useSyncExternalStore(subscribeVolume, () => getVolume('music'));
   const sfxVolume = useSyncExternalStore(subscribeVolume, () => getVolume('sfx'));
   useMapAudio({

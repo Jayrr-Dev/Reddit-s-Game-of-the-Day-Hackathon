@@ -217,6 +217,27 @@
     filter: drop-shadow(0 1px 0 black) drop-shadow(0 -1px 0 black);
   }
 }
+/* --- LEGENDARY TITLE SHIMMER ---
+   A pale gold light band runs through the letters of a Legendary card's
+   name. It is a second background layer over the rarity gradient, so it is
+   clipped to the text and the name keeps its colour between sweeps. */
+@supports (background-clip: text) {
+  .card-face .card-banner-label[data-name-shimmer] {
+    background-image:
+      linear-gradient(100deg, transparent 40%, rgb(255 246 214 / 0.95) 50%, transparent 60%),
+      linear-gradient(180deg, color-mix(in srgb, currentColor 68%, white), currentColor 70%, color-mix(in srgb, currentColor 88%, black));
+    background-size: 300% 100%, 100% 100%;
+    background-position: 100% 0, 0 0;
+    background-repeat: no-repeat;
+    animation: card-name-shimmer 2.6s ease-in-out infinite;
+  }
+}
+@keyframes card-name-shimmer {
+  to { background-position: 0% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-face .card-banner-label[data-name-shimmer] { animation: none; }
+}
 @media (forced-colors: active) {
   .card-face .card-banner-label[data-name-gradient] {
     background: none;
@@ -288,7 +309,11 @@
   display: block;
   margin: .06em 0 0;
 }
-/* Darken Hex purple so it stays legible on the parchment. */
+/* A curse named inside another rule ("Consume: Hex"): only that word and its icon go purple. */
+.card-inline-curse, .card-inline-curse .card-hex-icon {
+  color: color-mix(in srgb, var(--color-hex) 62%, black);
+}
+/* Curse rules (every keyword isCurseKeyword lists): darkened Hex purple so it stays legible on the parchment. */
 .card-rule-line[data-card-hex] :is(.card-rule-text, .card-hex-icon) {
   color: color-mix(in srgb, var(--color-hex) 62%, black);
 }
@@ -375,4 +400,15 @@
   pointer-events: none;
   color: #ff8b85;
   filter: drop-shadow(0 1px 1px #18070b) drop-shadow(0 0 2px #18070b);
+}
+
+/* The legendary sun expands inside the art window, not over the rules. */
+@media (prefers-reduced-motion: no-preference) {
+  .card-face[data-card-id='corruptedSun'] .card-window[data-card-illustrated]::before {
+    animation: corrupted-sun-art-grow 3.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes corrupted-sun-art-grow {
+  from { transform: scale(1); }
+  to { transform: scale(1.22); filter: saturate(1.12); }
 }

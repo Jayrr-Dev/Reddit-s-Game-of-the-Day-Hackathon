@@ -16,8 +16,9 @@ void test('all six expanded lairs can still select their original welcome and re
   const newLines = new Set<string>();
   for (const host of HELL_HOST_IDS) {
     const original = 'Original line for ' + host;
-    const lines = new Set(Array.from({ length: 128 }, (_, i) => hellOpeningLine(host, 'run-' + i, original, true)));
-    assert.equal(lines.size, 7, host);
+    const lines = new Set(Array.from({ length: 512 }, (_, i) => hellOpeningLine(host, 'run-' + i, original, true)));
+    // Pride carries six extra homage lines on top of the usual six.
+    assert.equal(lines.size, host === 'pride' ? 13 : 7, host);
     assert.ok(lines.delete(original));
     for (const line of lines) {
       assert.ok(!newLines.has(line), line);
@@ -42,7 +43,7 @@ void test('each Sin has a distinct follow-up and three deterministic impatient l
   for (const host of HELL_HOST_IDS) {
     const sample = hellOpeningImpatientLine(host, 'test');
     assert.equal(sample, hellOpeningImpatientLine(host, 'test'));
-    const lines = new Set(Array.from({ length: 128 }, (_, i) => hellOpeningImpatientLine(host, 'run-' + i)));
+    const lines = new Set(Array.from({ length: 512 }, (_, i) => hellOpeningImpatientLine(host, 'run-' + i)));
     assert.equal(lines.size, 3, host);
     assert.ok(!lines.has(hellOpeningFollowUp(host)));
   }

@@ -53,6 +53,10 @@ export const CARD_RELEASE_ORDER = [
   'wardingBolt',
   'bloodlust',
   'darkSurge',
+  'hexagonalMatrix',
+  'protectionBarrier',
+  'crimsonExplosion',
+  'fallenDown',
   'deadeye',
   'ironHide',
   'shadowBarrage',
@@ -219,14 +223,18 @@ export const CARD_RELEASE_ORDER = [
   'emberCask', 'rimeGlobe', 'stormLantern', 'sootcapCenser', 'cinderPip', 'frostBead', 'duskAmpoule',
   'bloodmossTonic', 'galeTonic', 'bastionDraught', 'starheartElixir', 'blackNote',
   'kilnWitness', 'sedgeSaint', 'shadeclutch', 'brambleFamiliar', 'lanternWhelp', 'colossus', 'chapelSentinel', 'cinderHound', 'cinderSutures', 'hoarfrostFlask', 'starhook', 'penumbra',
-  'manaDart', 'boltShot', 'mourningHex', 'chargingBash', 'strike',
+  'manaDart', 'seerLance', 'arcaneTorrent', 'boltShot', 'mourningHex', 'chargingBash', 'strike',
   ...EVENT_COMMON_UTILITY_CARD_IDS,
+  'curaga',
+  'spiritBomb',
+  'forceReap',
+  'cinderDecree', 'corruptedSun',
 ] as const satisfies readonly CardId[];
 
 // --- RECENT REWORKS ---
 /** Keep the New playtest deck current: move a materially reworked card to the front here. */
 export const CARD_REWORK_ORDER = [
-  'rimeRam', 'rimeFamiliar', 'wintersGrasp', 'avalancheBell', 'finalMatch', 'hollowEdge', 'thinEdge', 'furnaceGust', 'cinderWard', 'looseSpark', 'wraithFlamelance', 'furnacePsalm', 'funeralStar', 'hearthThief', 'kickTheBrazier', 'emberParry', 'rainOfCoals',
+  'forceReap', 'consumeCurses', 'rimeRam', 'rimeFamiliar', 'wintersGrasp', 'avalancheBell', 'finalMatch', 'hollowEdge', 'thinEdge', 'furnaceGust', 'cinderWard', 'looseSpark', 'wraithFlamelance', 'furnacePsalm', 'funeralStar', 'hearthThief', 'kickTheBrazier', 'emberParry', 'rainOfCoals',
   'overdrawHeart', 'legionStamp', 'eclipseReliquary', 'scourgeFiligree', 'wardweave', 'crookedSight', 'malaiseSpore', 'ashwakeCompass',
   'echoEdge', 'breachRune', 'lungeSigil', 'crownOfCinders', 'returnToTheWound', 'hammerGrip', 'regenerateFlesh', 'mendingWax', 'witherTheRoots', 'thunderheadArrow', 'sunspike', 'cycloneCleave', 'sap', 'wraithLure', 'convergence', 'divergence', 'sourOath', 'vexingWord', 'bane', 'instinct', 'ironAdvance', 'bloodTithe', 'hemorrhage', 'sunderSigil', 'scramble', 'winterTithe', 'sneer', 'redRefrain', 'steadyHand', 'paperWound', 'crimsonSever', 'chaosBarrage', 'blackHour', 'saintWard', 'stormBrand', 'winterbindArrow', 'processionOfKnives', 'stormPiercer',
   'pilgrimStep', 'mend', 'crosswindStep', 'shortRetreat',
@@ -235,7 +243,7 @@ export const CARD_REWORK_ORDER = [
   'nightshadeDance', 'oathOfStone', 'thunderBulwark',
   'whiteout', 'iceFlurry', 'lastBastion',
   // Arcane Charge Magic set (blackHour is listed above).
-  'darkSurge', 'soulLance', 'starLance', 'unweave', 'arcaneCascade', 'sigilShard', 'veilCinder', 'ashSigil', 'candleDebt', 'hourglassBolt', 'threefoldEdict', 'starlessAperture',
+  'darkSurge', 'hexagonalMatrix', 'soulLance', 'starLance', 'unweave', 'protectionBarrier', 'crimsonExplosion', 'fallenDown', 'arcaneCascade', 'sigilShard', 'veilCinder', 'ashSigil', 'candleDebt', 'hourglassBolt', 'threefoldEdict', 'starlessAperture',
 ] as const satisfies readonly CardId[];
 
 // --- PUBLIC API ---

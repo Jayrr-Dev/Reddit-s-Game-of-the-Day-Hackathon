@@ -8,6 +8,7 @@ import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
 // still collapse into +N if their corner HUD runs out of space.
 // ===================================================================
 
+import { useHexClimb } from '../../lib/hexClimb';
 import {
   useCallback,
   useEffect,
@@ -49,6 +50,7 @@ import {
   STATUS_IS_AFFLICTION,
 } from '../../../shared/game/rules';
 import { aloftDistance } from '../../../shared/game/battlefield';
+import { nextHellsDomainBurn } from '../../../shared/game/kemor';
 import type {
   Combatant,
   HeroUnit,
@@ -147,7 +149,6 @@ const STATUS_ORDER: readonly StatusId[] = [
   'bleed',
   'weaken',
   'vex',
-  'expose', 'blind', 'dampen', 'fracture',
   'enfeeble',
   'malaise',
   'hitLimit',
@@ -168,10 +169,11 @@ const chipText = (id: StatusId, value: number): string => {
 };
 
 /** A boss's passives as gold chips (always on, so they come first). */
-const passiveChipsOf = (passives: readonly PassiveId[]): StatusChip[] =>
+const passiveChipsOf = (passives: readonly PassiveId[], combatant: HeroUnit): StatusChip[] =>
   passives.map((id) => ({
     key: id,
     ...PASSIVE_LOOK[id],
+    text: id === 'hellsDomain' ? String(nextHellsDomainBurn(combatant.hellsDomainBurn)) : PASSIVE_LOOK[id].text,
     fill: toneVarOf(PASSIVE_LOOK[id]),
     title: PASSIVE_INFO[id].label,
     description: PASSIVE_INFO[id].description,
@@ -197,7 +199,7 @@ const afflictionChipOf = (id: StatusId, stacks: number, target: Combatant, sourc
     }
     case 'shock': {
       const { damage, boostedNumber } = incoming(stacks * SHOCK_BURST_FACTOR);
-      return { shockCharge: SHOCK_PRIMED, description: `Burst: ${damage} Shock damage.\n${target.shockHits ?? 0}/3 this turn. Each damaging hit or Shock application counts once.\nGuard absorbs damage first. Stacks halve after a burst.`, boostedNumber };
+      return { shockCharge: SHOCK_PRIMED, description: `Burst: ${damage} damage\n${target.shockHits ?? 0}/3 hits or Shock applied this turn\nOn burst, removes half its stacks\nOn burst, sets off all other Shocks`, boostedNumber };
     }
     case 'frost': {
       const { damage, boostedNumber } = afflictionDamageLine(source, 3, from => frostShatterDamage(stacks, from));
@@ -218,7 +220,7 @@ const afflictionChipOf = (id: StatusId, stacks: number, target: Combatant, sourc
       const legacy = target.legacyPerHitBleed || source?.legacyPerHitBleed;
       return { description: legacy
         ? `Deal ${damage} bonus damage per landed Melee or Range hit after the attack, then lose 1 stack.`
-        : `Deal ${damage} bonus damage after a Physical Attack lands, then lose 1 stack.`, boostedNumber };
+        : `Each Physical Attack that lands deals ${damage} bonus damage\nThen Bleed loses 1 stack`, boostedNumber };
     }
     default: return {};
   }
@@ -346,7 +348,7 @@ const statusChipsOf = (
       ...(isTieredStatus(id) && { tier: { kind: id, rank: id === 'protection' && amount === DIVINE_PROTECTION_TIER ? amount : Math.min(amount, TIERED_MAX_TIER) } }),
       isDebuff: STATUS_IS_AFFLICTION[id],
       ...STATUS_LOOK[id],
-      text: id === 'expose' || id === 'blind' || id === 'dampen' || id === 'fracture' ? '-' + amount + '%' : id === 'aloft' ? String(horizon) : id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
+      text: id === 'aloft' ? String(horizon) : id === 'reflex' ? `+${Math.round(reflexDodgeOf(combatant) * 100)}%`
         : id === 'empower' ? `+${empowerPercent(amount)}%`
         : owner === 'player' && (id === 'weaken' || isTieredStatus(id))
         ? `${id === 'instinct' ? '+' : '-'}${Math.round(100 * (id === 'weaken' ? 1 - WEAKEN_DAMAGE_FACTOR : id === 'protection' ? protectionCut(amount) : tierCut(amount)))}%`
@@ -563,7 +565,7 @@ const disruptChipOf = (unit: HeroUnit): StatusChip[] => {
     isDebuff: true,
     text: String(amount),
     title: DISRUPT_INFO.label,
-    description: DISRUPT_INFO.description.replace(/[-\u2212]N/, `**-${amount}**`),
+    description: DISRUPT_INFO.description.replace('**N**', `**${amount}**`),
   }];
 };
 
@@ -577,15 +579,18 @@ export const EnemyStatuses = ({
   children: ReactNode;
 }) => {
   const splashed = useShockSplash(combatant);
+  // Doom's swarm climbs the Hex chip banshee by banshee (lib/hexClimb).
+  const climb = useHexClimb(combatant.uid);
+  const shownUnit = climb === undefined ? combatant : { ...combatant, statuses: { ...combatant.statuses, hex: climb } };
   const chips = [
-    ...passiveChipsOf(passives),
+    ...passiveChipsOf(passives, combatant),
     ...disruptChipOf(combatant),
     ...((combatant.stunTurns ?? 0) > 0 ? [{ key: 'stun' as const, ...INTENT_LOOK.stun, isDebuff: true,
       text: String(combatant.stunTurns), title: `Stun ${combatant.stunTurns}`, description: 'Skips its next turn.' }] : []),
     ...(combatant.summonTaunt ? [{ key: 'taunt' as const, glyph: 'taunt' as const, toneClass: 'text-hp',
       text: String(combatant.summonTaunt.turns), title: 'Taunt', isDebuff: true,
       description: 'Melee attacks target the summon that cast **Taunt**.' }] : []),
-    ...statusChipsOf(combatant, splashed, undefined, [], source),
+    ...statusChipsOf(shownUnit, splashed, undefined, [], source),
   ];
   return <>
     <EnemyEffectGroup side="buffs" chips={chips.filter(chip => !chip.isDebuff)} />

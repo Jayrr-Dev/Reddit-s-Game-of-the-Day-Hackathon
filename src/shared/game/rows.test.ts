@@ -157,14 +157,26 @@ void test('Knockback 2 crosses a full row and shoves the landing occupant sidewa
     const defended = playCard(pushed, 0, -1);
     const boosted = playCard(defended, 0, -1);
     assert.equal(boosted.energy, defended.energy);
-    assert.equal(boosted.player.statuses.move, 2);
+    assert.equal(boosted.player.statuses.move, 1);
     const second = playCard(boosted, 0, -1);
     assert.equal(second.energy, boosted.energy - 1);
     assert.equal(endTurn(pushed).followUpReady, false);
   }
 });
 
-void test('Move 2 boosts the next Charge or Back Step and is then spent', () => {
+void test('Follow Up gives Move +1 and is free after a Pull moves an enemy', () => {
+  const state = fightAt([['squire', 'back', 1]], ['beckon', 'followUp']);
+  const uid = state.heroes[0]!.uid;
+  const pulled = playCard(state, 0, uid);
+  assert.notEqual(unitAt(pulled, uid).row, 'back');
+  assert.equal(pulled.followUpReady, true);
+  const boosted = playCard(pulled, 0, -1);
+  assert.equal(boosted.energy, pulled.energy);
+  assert.equal(boosted.player.statuses.move, 1);
+  assert.deepEqual(describeCard('followUp').slice(0, 2), ['Move +1', '↳ Free after moving an enemy']);
+});
+
+void test('Move 1 boosts the next Charge or Back Step and is then spent', () => {
   for (const row of ['front', 'horizon'] as const) {
     const state = fightAt([['squire', row, 1]], ['followUp']);
     const ready = playCard(state, 0, -1);
@@ -194,7 +206,7 @@ void test('Siege Blast damages the front line and pushes its survivors up to two
     })),
   };
   const after = playCard(state, 0, -1);
-  assert.equal(after.energy, state.energy - 5);
+  assert.equal(after.energy, state.energy - 3);
   assert.deepEqual(
     after.heroes.map((hero) => [hero.hp, hero.row]),
     [
@@ -513,7 +525,7 @@ void test('Knockback moves Mikhael and Rio and grants impact damage when their d
 });
 
 // --- PIERCING ---
-void test('Piercing runs down the whole column, every row', () => {
+void test('Piercing hits the nearest enemies behind the target in any column', () => {
   const state = fightAt(
     [
       ['squire', 'front', 0],
@@ -523,38 +535,21 @@ void test('Piercing runs down the whole column, every row', () => {
     ],
     ['impale']
   );
-  const [squire, priest, bard] = state.heroes;
-  assert.ok(squire && priest && bard);
+  const [squire, priest, bard, rogue] = state.heroes;
+  assert.ok(squire && priest && bard && rogue);
   assert.deepEqual(
     heroesPiercedPast(state.heroes, priest).map((unit) => unit.heroId),
     ['bard']
   );
-  assert.deepEqual(piercingPreviewTargets(state, 0, squire.uid).map(unit => unit.uid), [priest.uid, bard.uid]);
+  // Nearest row first; within a row, the closer column first. Other columns count.
+  assert.deepEqual(heroesPiercedPast(state.heroes, squire).map(unit => unit.heroId), ['priest', 'rogue', 'bard']);
+  assert.deepEqual(piercingPreviewTargets(state, 0, squire.uid).map(unit => unit.uid), [priest.uid, rogue.uid]);
   assert.deepEqual(piercingPreviewTargets({ ...state, hand: ['backhand'] }, 0, squire.uid), []);
   // Impale is Melee: Out of Range never applies, so all three are hit.
   const after = playCard(state, 0, squire.uid);
-  for (const unit of [squire, priest, bard])
+  for (const unit of [squire, priest, rogue])
     assert.ok(unitAt(after, unit.uid).hp < unit.hp, unit.heroId);
-  assert.equal(unitAt(after, 3).hp, unitAt(state, 3).hp, 'other column');
-});
-
-void test('Impale hits through the overlapping edge of Seris when her center lane is empty', () => {
-  const state = fightAt([['seris', 'front', 0], ['archmage', 'back', 1], ['rogue', 'horizon', 2]], ['impale']);
-  const [seris, mage, rogue] = state.heroes;
-  assert.ok(seris && mage && rogue);
-  assert.deepEqual(piercingPreviewTargets(state, 0, seris.uid).map(unit => unit.uid), [mage.uid]);
-  const after = playCard(state, 0, seris.uid);
-  assert.ok(unitAt(after, mage.uid).hp < mage.hp);
-  assert.ok(unitAt(after, mage.uid).statuses.bleed > 0);
-  assert.equal(unitAt(after, rogue.uid).hp, rogue.hp);
-});
-
-void test('Impale does not jump to a mage with no footprint overlap', () => {
-  const state = fightAt([['seris', 'front', 0], ['archmage', 'back', 1.5]], ['impale']);
-  const [seris, mage] = state.heroes;
-  assert.ok(seris && mage);
-  assert.deepEqual(piercingPreviewTargets(state, 0, seris.uid), []);
-  assert.equal(unitAt(playCard(state, 0, seris.uid), mage.uid).hp, mage.hp);
+  assert.equal(unitAt(after, bard.uid).hp, bard.hp, 'past the Piercing count');
 });
 
 void test('Piercing 1 caps both preview and damage at one rear target', () => {
@@ -669,7 +664,7 @@ void test('a miss is seeded: the same fight misses the same way', () => {
 });
 
 void test('Accuracy +50% cancels the legacy Backline accuracy penalty', () => {
-  const shots = shotsIntoHorizon('soulLance', 40, true);
+  const shots = shotsIntoHorizon('seerLance', 40, true);
   assert.ok(shots.every((shot) => shot.landed));
 });
 
@@ -712,7 +707,7 @@ void test('player aim does not show an Out of Range penalty under current rules'
   assert.equal(aimHasRangePenalty(longRange, 0, target), false);
 });
 void test('card Accuracy offsets dodge without granting crit', () => {
-  const state = fightAt([['priest', 'back', 1]], ['soulLance']);
+  const state = fightAt([['priest', 'back', 1]], ['seerLance']);
   const target = state.heroes[0]!;
   assert.equal(aimCritChance(state, 0, target), 0);
   assert.equal(aimCritChance(state, 0, { ...target, row: 'horizon' }), 0);

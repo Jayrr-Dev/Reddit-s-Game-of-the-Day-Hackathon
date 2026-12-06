@@ -251,6 +251,17 @@ export const SIN_CARD_GIFT_POOLS = {
   ],
 } as const satisfies Record<HellHostId, readonly Gift[]>;
 
+// --- V80 SIN LEGENDARY GIFTS ---
+/** Additive v80 Legendary card gifts (Sam, 2026-12-06): two more per Sin, each paying a rolled Legendary toll. */
+export const SIN_LEGENDARY_GIFT_POOLS = {
+  pride: [cards('pride-berserker', ['berserker'], steel), cards('pride-crown-etching', ['crownEtching'], steel)],
+  greed: [cards('greed-angel-heart', ['pilgrimStep'], gold), cards('greed-bloodhound-step', ['crosswindStep'], gold)],
+  lust: [cards('lust-life-thread', ['lifeThread'], blood), cards('lust-curaga', ['curaga'], blood)],
+  envy: [cards('envy-demon-army', ['winterbindArrow'], venom), cards('envy-storm-piercer', ['stormPiercer'], venom)],
+  gluttony: [cards('gluttony-crimson-explosion', ['crimsonExplosion'], spell), cards('gluttony-soul-bomb', ['spiritBomb'], spell)],
+  sloth: [cards('sloth-saint-ward', ['saintWard'], frost), cards('sloth-ward-script', ['wardScript'], frost)],
+} as const satisfies Record<HellHostId, readonly Gift[]>;
+
 const crimsonBleedGift = expandedCurse('lust-crimson-fixation-bleed', blood);
 /** Pride can roll this artifact alongside the original artifact candidates. */
 const prideJumpAttack = {
@@ -266,9 +277,9 @@ const prideRushToll = {
 // Same ID, art and health cap as the original gift; only its offer slot is new.
 const gluttonyEmberHeart = { ...HELL_ARTIFACTS[0], effect: 'health', amount: 10 } as const satisfies Gift;
 
-type ThemedGift = typeof gluttonyEmberHeart | typeof prideRushToll | typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number] | (typeof SIN_CARD_GIFT_POOLS)[HellHostId][number];
+type ThemedGift = typeof gluttonyEmberHeart | typeof prideRushToll | typeof prideJumpAttack | typeof crimsonBleedGift | (typeof HELL_GIFT_POOLS)[HellHostId][number] | (typeof EXPANDED_HELL_GIFT_POOLS)[HellHostId][number] | (typeof SIN_CARD_GIFT_POOLS)[HellHostId][number] | (typeof SIN_LEGENDARY_GIFT_POOLS)[HellHostId][number];
 type LegacyGift = (typeof HELL_ARTIFACTS)[number];
-const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), ...Object.values(SIN_CARD_GIFT_POOLS).flat(), crimsonBleedGift, prideJumpAttack, prideRushToll];
+const ALL_THEMED_GIFTS: readonly ThemedGift[] = [...Object.values(HELL_GIFT_POOLS).flat(), ...Object.values(EXPANDED_HELL_GIFT_POOLS).flat(), ...Object.values(SIN_CARD_GIFT_POOLS).flat(), ...Object.values(SIN_LEGENDARY_GIFT_POOLS).flat(), crimsonBleedGift, prideJumpAttack, prideRushToll];
 export type HellArtifactId = LegacyGift['id'] | ThemedGift['id'];
 export type RunArtifactId = HellArtifactId;
 export type RunArtifact = (LegacyGift | ThemedGift) & { kind: 'artifact'; duration: 'run' };
@@ -312,11 +323,13 @@ function standaloneGift(gift: ThemedGift): ThemedGift {
 export const hellRelicRule = (id: HellArtifactId) => Object.hasOwn(HELL_RELIC_RULES, id) ? HELL_RELIC_RULES[id as HellRelicId] : undefined;
 
 /** Roll three distinct gifts without changing legacy order or eligibility. */
-export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false): readonly ThemedGift[] {
+export function hellGiftOffers(seed: string, ownedItems: readonly string[] = [], deck: readonly CardId[] = [], expandedGreed = true, standalone = false, doubledPool = false, crimsonBleed = false, prideJump = false, gluttonyHeart = false, prideRush = false, sinCardPool = false, sinLegendaryPool = false): readonly ThemedGift[] {
   const host = pickHellHost(seed);
   const doubled = [...HELL_GIFT_POOLS[host], ...EXPANDED_HELL_GIFT_POOLS[host]];
   // v47 appends its card gifts after the v17 pool, so older seeds keep their exact offers.
-  const pool = standalone && doubledPool ? (sinCardPool ? [...doubled, ...SIN_CARD_GIFT_POOLS[host]] : doubled) : HELL_GIFT_POOLS[host];
+  // v80 appends its Legendary gifts after those, for the same reason.
+  const withCards = sinCardPool ? [...doubled, ...SIN_CARD_GIFT_POOLS[host], ...(sinLegendaryPool ? SIN_LEGENDARY_GIFT_POOLS[host] : [])] : doubled;
+  const pool = standalone && doubledPool ? withCards : HELL_GIFT_POOLS[host];
   const eligible = (standalone ? pool.map(gift => standaloneGift(crimsonBleed && gift.id === 'lust-crimson-fixation' ? crimsonBleedGift : gift)) : pool).filter(gift =>
     (expandedGreed || gift.effect !== 'spoils') &&
     (standalone || gift.effect !== 'item' || !ownedItems.includes(gift.item)) &&
@@ -389,4 +402,43 @@ export function hellGiftCards(artifacts: readonly HellArtifactId[] | undefined, 
 export function legendaryGiftDrawPenalty(offer: LegacyGift | ThemedGift | undefined): 0 | 1 {
   return offer && 'effect' in offer && offer.effect === 'card' &&
     offer.cards.some(card => getCard(card).rarity === 'legendary') ? 1 : 0;
+}
+
+// --- LEGENDARY GIFT TOLL ---
+/**
+ * The drawback a Legendary card gift costs. Runs before v80 always pay one Draw per turn;
+ * from v80 (Sam, 2026-12-06) each offer rolls one of these, seeded by the run and the offer.
+ */
+export const LEGENDARY_GIFT_TOLLS = ['draw', 'maxEnergy', 'reserveEnergy', 'maxHp', 'damage', 'weakDamage', 'weakGuard', 'weakHealing'] as const;
+export type LegendaryGiftToll = (typeof LEGENDARY_GIFT_TOLLS)[number];
+/** Max HP lost (percent), damage taken at once, and the timed tolls' cut and length. */
+export const LEGENDARY_TOLL_MAX_HP_PERCENT = 10;
+export const LEGENDARY_TOLL_DAMAGE = 25;
+export const LEGENDARY_TOLL_WEAK_PERCENT = 25;
+export const LEGENDARY_TOLL_WEAK_FIGHTS = 6;
+/** The drawback line shown under the gift (after a minus sign). */
+export const LEGENDARY_TOLL_TEXT: Record<LegendaryGiftToll, string> = {
+  draw: '1 Draw per turn for this run.',
+  maxEnergy: '1 max Energy for this run.',
+  reserveEnergy: '1 Energy Reserve capacity for this run.',
+  maxHp: LEGENDARY_TOLL_MAX_HP_PERCENT + '% max HP for this run.',
+  damage: 'Take ' + LEGENDARY_TOLL_DAMAGE + ' damage now.',
+  weakDamage: LEGENDARY_TOLL_WEAK_PERCENT + '% damage dealt for the next ' + LEGENDARY_TOLL_WEAK_FIGHTS + ' fights.',
+  weakGuard: LEGENDARY_TOLL_WEAK_PERCENT + '% Guard gained for the next ' + LEGENDARY_TOLL_WEAK_FIGHTS + ' fights.',
+  weakHealing: LEGENDARY_TOLL_WEAK_PERCENT + '% Healing received for the next ' + LEGENDARY_TOLL_WEAK_FIGHTS + ' fights.',
+};
+/** The timed tolls, as the run's timed fight modifiers. */
+export const LEGENDARY_TOLL_MODIFIER = { weakDamage: 'outgoingDamage', weakGuard: 'guardGained', weakHealing: 'healingReceived' } as const;
+
+/** Which toll this offer costs: always Draw without a seed (older runs), else rolled per run and offer. */
+export function legendaryGiftTollOf(offerId: string, seed: string | undefined): LegendaryGiftToll {
+  return seed === undefined ? 'draw' : pickOne(hashSeed('legendary-toll:' + seed + ':' + offerId), LEGENDARY_GIFT_TOLLS)[0];
+}
+
+/** Looks up the toll a gift offer would cost (undefined: no toll is shown, as in runs before v22). */
+export type LegendaryTollOf = (offerId: string) => LegendaryGiftToll;
+
+/** Energy tolls ride on the gift's borrowed stats each fight. */
+export function legendaryTollStats(toll: LegendaryGiftToll | undefined): BorrowedStats | undefined {
+  return toll === 'maxEnergy' ? { maxEnergy: -1 } : toll === 'reserveEnergy' ? { retainEnergy: -1 } : undefined;
 }

@@ -25,7 +25,7 @@ export type DraggedCardProps = {
   followUpReady?: boolean | undefined;
   /** The hero the drag is locked onto, so the numbers fit that hero. */
   target?: HeroUnit | undefined;
-  boardBurn?: number | undefined;
+  liveX?: number | undefined;
   imbues?: readonly Imbue[] | undefined;
   box: CardBox;
   /** 0 (no glow) to 1 (pulled high enough to play). */
@@ -50,7 +50,7 @@ export const DraggedCard = ({
   usesSpent,
   followUpReady,
   target,
-  boardBurn,
+  liveX,
   imbues = [],
   box,
   glow,
@@ -73,7 +73,7 @@ export const DraggedCard = ({
       usesSpent={usesSpent}
       attacker={attacker} killsThisTurn={killsThisTurn} followUpReady={followUpReady} paidCost={paidCost}
       target={target}
-      boardBurn={boardBurn}
+      liveX={liveX}
       imbues={imbues}
       size="fan" isSelected
       onClick={ignoreClick}

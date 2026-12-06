@@ -22,6 +22,7 @@ import type {
   UnitType,
 } from './types.ts';
 
+import { KEMOR_MOVES, KEMOR_NAME, RUTHLESS_SUN_WARD_START, ruthlessSunMove } from './kemor.ts';
 import { APOSTLES_GATE_NAME, HEAVEN_GATES_NAME } from './heavenGates.ts';
 import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
 import type { RegionalVariantId } from './regionUnits.ts';
@@ -304,7 +305,7 @@ const BASE_HEROES = {
   // IVORY HOST (PRACTICE ROSTER; NOT PART OF THE RANKED ROUTE POOLS)
   /** An archer of the Angel Host (same order as the Angel Mage). */
   wingedArcher: hero('Angel Archer', 'grunt', 14, 290, 8, BACK, [
-    move('Piercing Light', shoot(5), { kind: 'frost', amount: 2 }),
+    move('Piercing Light', shoot(5), { kind: 'frost', amount: 4 }),
     move('Heaven\'s Tether', { kind: 'pullPlayer', lines: 1 }),
     move('Barbed Halo', shoot(4), bleed(2)),
   ]),
@@ -317,7 +318,7 @@ const BASE_HEROES = {
     hero('Horned Sentinel', 'elite', 44, 268, 3, WIDE_FRONT, [
       move('Plant the Hammer', guard(10)),
       move('Gate Slam', strike(11), knockBack(1)),
-      move('Groundbreaker', strike(8), { kind: 'frost', amount: 2 }),
+      move('Groundbreaker', strike(8), { kind: 'frost', amount: 4 }),
     ]),
     2
   ),
@@ -352,7 +353,7 @@ const BASE_HEROES = {
 
   angelMage: hero('Angel Mage', 'grunt', 22, 55, 6, WIDE_BACK, [
     move('Borrowed Time', protect(), guard(5, 'allies')),
-    { ...move('Stasis Pulse', spell(6), { kind: 'frost', amount: 3 }), element: 'ice' },
+    { ...move('Stasis Pulse', spell(6), { kind: 'frost', amount: 6 }), element: 'ice' },
     move('Reverse Time', heal(10, 'self'), cleanse('self')),
     move('Clockhand Barrage', spell(4, 3)),
   ]),
@@ -663,6 +664,18 @@ const BASE_HEROES = {
     ],
     ['vigor']
   ),
+  kemor: {
+    ...hero(KEMOR_NAME, 'boss', 180, 349, 5, BOSS_COLUMN, [
+      move(KEMOR_MOVES.swipe, { ...strike(9), weapon: 'blunt' }),
+      move(KEMOR_MOVES.kick, { ...strike(12), weapon: 'blunt' }, knockBack(1)),
+      move(KEMOR_MOVES.soar, soar()),
+      { ...move(KEMOR_MOVES.barrier, { kind: 'demonBarrier', amount: 3 }), requiresAloft: true },
+      { ...move(KEMOR_MOVES.land, { kind: 'advanceSelf', lines: 2 }, { ...strike(17), weapon: 'blunt' }), requiresAloft: true },
+      { ...move(KEMOR_MOVES.palm, spell(8), burn(3)), element: 'fire' },
+      ruthlessSunMove(3, 3, undefined, RUTHLESS_SUN_WARD_START),
+    ]),
+    passives: ['hellsDomain'], trainingOnly: true, weapon: 'blunt',
+  },
   // TRAINING (NOT IN THE HORDE)
   punchingDummy: { ...hero('Punching Dummy', 'grunt', 1000, 34, 0, FRONT, [move('Tap', strike(1))]), trainingOnly: true, weapon: 'none' },
 } as const satisfies Record<string, HeroDef>;
@@ -678,7 +691,7 @@ export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
 export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[];
 
 const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
-  colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
+  kemor: 'fighter', colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
   angelArcher: 'support', paladin: 'tank', archmage: 'mage', ballista: 'ranged', holt: 'fighter', lysa: 'ranged',
   maren: 'support', brannoc: 'tank', seris: 'assassin', valen: 'mage', wingedArcher: 'ranged', swordPrelate: 'mage',
   hornedSentinel: 'tank', stormLancer: 'fighter', sevenEyedOracle: 'mage', holyKing: 'tank', ivoryWerewolf: 'assassin',
@@ -738,7 +751,7 @@ export const getHero = (id: HeroId): HeroDef =>
 
 // --- UNIT TYPES ---
 /** The order unit type sections appear in. */
-export const UNIT_TYPES: readonly UnitType[] = ['angel', 'dragon', 'beast', 'human', 'demiHuman', 'sin'];
+export const UNIT_TYPES: readonly UnitType[] = ['angel', 'dragon', 'beast', 'human', 'demiHuman', 'demon', 'sin'];
 
 /** Section headings for grouping heroes by unit type. */
 export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
@@ -747,6 +760,7 @@ export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
   beast: 'Beasts',
   human: 'Humans',
   demiHuman: 'Demi-humans',
+  demon: 'Demons',
   sin: 'Seven Sins',
 };
 
@@ -820,6 +834,7 @@ const HERO_UNIT_TYPES = {
   ivoryWerewolf: 'beast',
   wolfCentaur: 'beast',
   grandGriffon: 'beast',
+  kemor: 'demon',
 } as const satisfies Record<LegacyHeroId, UnitType>;
 
 /** Looks up what kind of being a hero is. */

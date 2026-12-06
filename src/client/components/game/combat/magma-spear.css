@@ -1,0 +1,156 @@
+/* MAGMA SPEAR: a full-screen layer; the spear is flown corner to corner in viewport pixels. */
+.magma-spear {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+}
+
+/* STREAK: a molten line left on the path, drawn at the spear's own pace, then cooling away. */
+.magma-spear-streak {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.magma-spear-streak polyline {
+  fill: none;
+  stroke: #ffb04a;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 3px #ff4a00) drop-shadow(0 0 8px #ff2a00);
+  /* The draw is driven from the component so it keeps pace with the eased spear. */
+  stroke-dashoffset: 1;
+  animation: magma-streak-cool 700ms ease-in forwards var(--spear-exit-ms);
+}
+@keyframes magma-streak-cool { to { opacity: 0; stroke-width: 1; } }
+
+/* BODY: moved along the path by the component; the tip sits on its origin. */
+.magma-spear-body { position: absolute; left: 0; top: 0; --spear-w: clamp(200px, 42vw, 354px); }
+.magma-spear-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: var(--spear-w);
+  height: auto;
+  translate: 0 -50%;
+  overflow: visible;
+  filter: drop-shadow(0 0 4px #ff6a1a) drop-shadow(0 0 14px #ff2a0099);
+}
+.magma-spear-glass { fill: #0d0a10; stroke: #3a2a40; stroke-width: 1; stroke-linejoin: miter; }
+.magma-spear-facet { fill: #2c2436; opacity: .9; }
+.magma-spear-crack {
+  fill: none;
+  stroke: #ffb04a;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px #ff4a00) drop-shadow(0 0 5px #ff2a00);
+  animation: magma-crack-throb 180ms ease-in-out infinite alternate;
+}
+.magma-spear-crack-thin { stroke-width: 1.4; stroke: #ff7a1a; }
+@keyframes magma-crack-throb { to { stroke: #fff1c8; } }
+.magma-spear-point { fill: #fff6e0; filter: drop-shadow(0 0 6px #ffd27a); }
+
+/* TAIL: flickering flame streaming back from the shaft, an outer red sheet and a hot core. */
+.magma-spear-tail {
+  position: absolute;
+  right: calc(var(--spear-w) * .62);
+  top: 0;
+  width: calc(var(--spear-w) * 1.07);
+  height: calc(var(--spear-w) * .18);
+  translate: 0 -50%;
+  transform-origin: 100% 50%;
+  clip-path: polygon(0 50%, 22% 36%, 34% 44%, 50% 22%, 62% 32%, 78% 10%, 88% 20%, 100% 4%, 100% 96%, 88% 80%, 78% 90%, 62% 68%, 50% 78%, 34% 56%, 22% 64%);
+  background:
+    repeating-linear-gradient(100deg, transparent 0 14px, #ffd27a33 14px 20px),
+    linear-gradient(to right, transparent, #ff2a0066 30%, #ff4a00 70%, #ffb04a);
+  background-size: 60px 100%, 100% 100%;
+  filter: blur(1.5px);
+  animation: magma-tail-flicker 90ms steps(2) infinite, magma-tail-lick 400ms linear infinite;
+}
+.magma-spear-tail-core {
+  width: calc(var(--spear-w) * .73);
+  height: calc(var(--spear-w) * .062);
+  background: linear-gradient(to right, transparent, #ffb04a 50%, #fff1c8);
+  animation: magma-tail-flicker 70ms steps(2) infinite reverse;
+}
+@keyframes magma-tail-flicker { to { scale: 1.08 .82; } }
+@keyframes magma-tail-lick { to { background-position: -60px 0, 0 0; } }
+
+/* IMPACT: a magma splash and flung shards when the tip passes a target. */
+.magma-impact { position: fixed; z-index: 45; width: 0; height: 0; pointer-events: none; }
+.magma-impact-splash {
+  position: absolute;
+  width: 120px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffbe8, #ffd27a 25%, #ff6a1a 55%, #ff2a0066 78%, transparent);
+  animation: magma-splash 520ms cubic-bezier(.2, .8, .3, 1) both var(--hit-ms);
+}
+@keyframes magma-splash {
+  from { opacity: 0; scale: .15; }
+  15% { opacity: 1; }
+  to { opacity: 0; scale: 1.7; }
+}
+.magma-impact-shard {
+  position: absolute;
+  width: 16px;
+  height: 5px;
+  translate: -50% -50%;
+  clip-path: polygon(0 50%, 100% 0, 80% 100%);
+  background: linear-gradient(to right, #ff7a1a, #0d0a10 60%);
+  rotate: var(--shard-angle);
+  animation: magma-shard-fly 560ms cubic-bezier(.15, .7, .4, 1) both var(--hit-ms);
+}
+@keyframes magma-shard-fly {
+  from { opacity: 0; transform: translateX(0); }
+  8% { opacity: 1; }
+  to { opacity: 0; transform: translateX(70px) rotate(160deg); }
+}
+
+/* The blast blooms around the struck sprite, never across the battlefield. */
+.magma-impact-burst,
+.magma-impact-ring {
+  position: absolute;
+  translate: -50% -50%;
+  aspect-ratio: 1;
+}
+.magma-impact-burst {
+  width: clamp(90px, 13vw, 190px);
+  background: radial-gradient(circle, #fff8d5 5%, #ffcf69 22%, #ff661e 48%, #e52a09 70%, #61201e 100%);
+  clip-path: polygon(50% 1%, 58% 30%, 75% 11%, 73% 35%, 98% 28%, 81% 49%, 100% 62%, 72% 66%, 79% 91%, 60% 77%, 49% 99%, 40% 73%, 18% 91%, 24% 66%, 0 58%, 20% 47%, 4% 29%, 32% 33%, 29% 9%, 44% 28%);
+  animation: magma-impact-burst 460ms cubic-bezier(.17,.84,.33,1) both var(--hit-ms);
+}
+.magma-impact-ring {
+  width: clamp(106px, 15vw, 220px);
+  border: 2px solid #ff9349;
+  border-radius: 50%;
+  box-shadow: 0 0 11px #ff4600, inset 0 0 8px #ff5200;
+  animation: magma-impact-ring 570ms cubic-bezier(.16,.7,.35,1) both var(--hit-ms);
+}
+@keyframes magma-impact-burst {
+  from { opacity: 0; scale: .23; }
+  14% { opacity: .96; }
+  to { opacity: 0; scale: 1.12; }
+}
+@keyframes magma-impact-ring {
+  from { opacity: 0; scale: .14; }
+  16% { opacity: .84; }
+  to { opacity: 0; scale: 1.25; }
+}
+.magma-impact[data-reduced] > span {
+  animation-name: magma-impact-fade;
+  scale: .85;
+}
+@keyframes magma-impact-fade {
+  from, to { opacity: 0; }
+  22% { opacity: .72; }
+}
+
+/* REDUCED MOTION: no tail flicker or expanding impact. */
+.magma-spear[data-reduced] .magma-spear-tail,
+.magma-spear[data-reduced] .magma-spear-crack { animation: none; }

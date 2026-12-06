@@ -1,21 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCard, type CardId } from '../../../shared/game/cards';
 import { playSound } from '../../lib/gameAudio';
-import { ENDLESS_CLASS_TYPES, ENDLESS_DRAFT_REFRESHES, endlessDraftOffers, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type EndlessDraft } from '../../../shared/game/endlessDraft';
+import { playCardStash } from '../../lib/acquisitionAudio';
+import { DRAFT_SIZES, ENDLESS_CLASS_TYPES, ENDLESS_DRAFT_REFRESHES, endlessDraftOffers, endlessDraftSize, refreshEndlessDraft, type DraftOffer, type DraftSize, type EndlessDraft } from '../../../shared/game/endlessDraft';
 import { createCombatant } from '../../../shared/game/combatant';
 import { PileDialog } from './combat/PileDialog';
 import type { StarterName } from '../../../shared/game/starters';
 import { Button } from '../ui/Button';
+import { TabBar } from '../ui/TabBar';
 import { CardView } from './CardView';
 import { DraftedCardRow } from './DraftedCardRow';
 import { ClassPresentation } from './ClassFrame';
+import { decksetOwnerOf } from '../../../shared/game/decksetCatalog';
+import { decksetShortName } from '../../../shared/game/sandboxDecks';
 import './endlessDraft.css';
 import './classPicker.css';
 
 type DraftProps = {
   day: string;
   draft: EndlessDraft;
-  onPick: (index: number) => void;
+  /** The class pick also carries the chosen draft length. */
+  onPick: (index: number, size?: DraftSize) => void;
   onBegin: () => void;
   onRefresh: () => void;
   onPreviewClass: (starter: StarterName) => void;
@@ -37,6 +42,28 @@ function OpeningPack({ offer, chosen, onSelect, onInspect }: {
   </article>;
 }
 
+// --- OPENING PACK SOURCES ---
+const LIST_FORMAT = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
+
+/** Names the deck packs the opening cards were drawn from, in card order without repeats. */
+function openingPackNote(cards: readonly CardId[]): string {
+  const packs = [...new Set(cards.flatMap(id => {
+    const owner = decksetOwnerOf(id);
+    return owner ? [decksetShortName(owner)] : [];
+  }))];
+  return packs.length ? 'Random picks from the ' + LIST_FORMAT.format(packs) + (packs.length > 1 ? ' Decksets.' : ' Deckset.') : 'Random picks for this class.';
+}
+
+// --- DRAFT LENGTH ---
+const DRAFT_SIZE_TABS = ['10', '20'] as const;
+type DraftSizeTab = typeof DRAFT_SIZE_TABS[number];
+const DRAFT_SIZE_LABELS: Record<DraftSizeTab, string> = { '10': '10 cards', '20': '20 cards' };
+
+/** Turn the tab id back into its draft length (falls back to the full draft). */
+function draftSizeOf(tab: DraftSizeTab): DraftSize {
+  return DRAFT_SIZES.find(size => String(size) === tab) ?? 20;
+}
+
 // DRAFT REVEAL: Epic and Legendary offers announce themselves with the magical reveal.
 const REVEAL_RARITIES = new Set(['epic', 'legendary']);
 
@@ -56,6 +83,7 @@ function useEpicOfferReveal(cardIds: readonly CardId[]) {
 /** Preview a choice, then lock it in. Return here after leaving to continue the draft. */
 export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadError, onRefresh, onPreviewClass }: DraftProps) {
   const [selected, setSelected] = useState<number | null>(null);
+  const [sizeTab, setSizeTab] = useState<DraftSizeTab>('20');
   const [inspect, setInspect] = useState<DraftOffer | null>(null);
   const [attacker] = useState(() => createCombatant(66, 66));
   const count = draft.cards.length;
@@ -66,15 +94,18 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
   useEpicOfferReveal(count ? offers.flatMap(offer => offer.cards.slice(0, 1)) : []);
   const pick = (index: number | null) => {
     if (index === null || loading || !offers[index]) return;
-    onPick(index);
+    // Adding a card (not choosing the class) plays the shared card-obtained chime.
+    if (count > 0) playCardStash();
+    onPick(index, count === 0 ? draftSizeOf(sizeTab) : undefined);
     setSelected(null);
   };
   return <main className="run-results results-layout endless-draft" aria-labelledby="draft-title">
     <header>
       <h1 id="draft-title">{complete ? 'Deck ready' : count === 0 ? 'Choose your class' : 'Draft your deck'}</h1>
       {(complete || count === 0) && <p className="mt-2 text-sm text-ink-muted" aria-live="polite">
-        {complete ? 'Your draft is complete.' : 'Start with three cards. Each draft offer includes a card that matches your class when one is available.'}
+        {complete ? 'Your draft is complete.' : 'Start with 2 class cards and 1 general card. Every offer includes a class card.'}
       </p>}
+      {count === 0 && <TabBar ids={DRAFT_SIZE_TABS} labels={DRAFT_SIZE_LABELS} tab={sizeTab} onTab={setSizeTab} className="mx-auto mt-2 w-full max-w-56" />}
     </header>
     {count > 0 && <p className="draft-progress font-display text-base font-bold text-accent" aria-live="polite">
       {draft.starter ? draft.starter + ' · ' : ''}{count} / {size} cards
@@ -98,6 +129,7 @@ export function EndlessDraftView({ day, draft, onPick, onBegin, loading, loadErr
     </div>
     {count > 0 && <DraftedCardRow cards={draft.cards} />}
     {count === 0 && inspect && <PileDialog compact pile="deck" titleOverride={inspect.name + ' starting cards'}
+      noteOverride={openingPackNote(inspect.cards)}
       cards={[...inspect.cards]} attacker={attacker} killsThisTurn={0} usesSpent={{}} onClose={() => setInspect(null)} />}
   </main>;
 }

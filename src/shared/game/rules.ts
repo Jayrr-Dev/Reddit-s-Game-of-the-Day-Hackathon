@@ -25,9 +25,14 @@ export const ENERGY_PER_TURN = 3;
  * (and elemental stacks) by this much again, compounding: x1.25, x1.5625, x1.95...
  */
 export const CHANNEL_GROWTH_PER_TURN = 1.25;
-/** The total bonus percent after this many channeled turns (2 turns: +56%). */
-export const channelPercentForTurns = (turns: number): number =>
-  turns > 0 ? Math.round((CHANNEL_GROWTH_PER_TURN ** turns - 1) * 100) : 0;
+/** Spirit Bomb changes to its final charge effect after this many completed turns. */
+export const SPIRIT_BOMB_CHANNEL_TURNS = 10;
+/**
+ * The total bonus percent after this many channeled turns (2 turns: +56%).
+ * `extraGrowth` adds to the per-turn multiplier (Overwhelming Power: +0.01 per rank).
+ */
+export const channelPercentForTurns = (turns: number, extraGrowth = 0): number =>
+  turns > 0 ? Math.round(((CHANNEL_GROWTH_PER_TURN + extraGrowth) ** turns - 1) * 100) : 0;
 /** The channeled turns a bonus percent stands for (its inverse, rounded). */
 export const channelTurnsForPercent = (percent: number): number =>
   percent > 0 ? Math.round(Math.log(1 + percent / 100) / Math.log(CHANNEL_GROWTH_PER_TURN)) : 0;
@@ -241,10 +246,6 @@ export const STATUS_IS_AFFLICTION: Record<StatusId, boolean> = {
   shock: true,
   bleed: true,
   vex: true,
-  expose: true,
-  blind: true,
-  dampen: true,
-  fracture: true,
   weaken: true,
   enfeeble: true,
   malaise: true,
@@ -331,7 +332,7 @@ export type ElementOnHit = { status: StatusId; amount: number };
 
 /**
  * What each element adds to every hit its card lands (null: the
- * element is only a look). Ice chills: 1 Frost per hit.
+ * element is only a look). Ice chills: 1 Frost per hit on enemy moves.
  */
 export const ELEMENT_ON_HIT: Record<MagicElement, ElementOnHit | null> = {
   fire: null,
@@ -341,9 +342,14 @@ export const ELEMENT_ON_HIT: Record<MagicElement, ElementOnHit | null> = {
 };
 
 /** Card-specific strength for the existing elemental hit, shared by combat and card text. */
+/** Player Ice cards lay double Frost per hit (Sam, 2026-12-05); enemy moves keep ELEMENT_ON_HIT. */
+export const CARD_ICE_FROST_PER_HIT = 2;
+
 export const cardElementOnHit = (card: { element?: MagicElement; elementOnHitAmount?: number }): ElementOnHit | null => {
   const hit = card.element ? ELEMENT_ON_HIT[card.element] : null;
-  return hit && card.elementOnHitAmount !== undefined ? { ...hit, amount: card.elementOnHitAmount } : hit;
+  if (!hit) return null;
+  if (card.elementOnHitAmount !== undefined) return { ...hit, amount: card.elementOnHitAmount };
+  return hit.status === 'frost' ? { ...hit, amount: CARD_ICE_FROST_PER_HIT } : hit;
 };
 
 // --- THE KINGDOM ---

@@ -4,9 +4,10 @@ import { getCard, type CardId } from './cards.ts';
 import { prepareBossRecovery, selectBossRecovery } from './bossRecovery.ts';
 import { readShopWallet, selectCarryCards } from './ringShop.ts';
 import { beginAreaBattle, createRun, imbueBoxTargets, localRunGoldSeed, runReducer, sinCurioGold, type RunState } from './run.ts';
-import type { AreaBattle, AreaSite } from './conquestAreas.ts';
+import { WAVE_TURN_CONQUEST_VERSION, type AreaBattle, type AreaSite } from './conquestAreas.ts';
 import { MAP_VISITS_CONQUEST_VERSION, storyFightTier, storyFightWaves } from './mapVisits.ts';
 import { rollBlacksmithStock } from './sinCurios.ts';
+import { sealedTurnsOf } from './combat.ts';
 
 const village: AreaSite = { name: 'Village Green', kind: 'field', map: 'Village', flavour: '' };
 const wave = { name: 'Watch', heroIds: ['squire'] } as const;
@@ -48,6 +49,28 @@ void test('new fight wave resets combat without healing or losing its permanent 
   assert.equal(next.stats.heroesSlain, 1);
   assert.deepEqual(next.deck, ['arrowShot']);
   assert.deepEqual(next.phase.combat.copies?.gifts, { 0: [gift] });
+});
+
+void test('a Channel spell keeps counting across a story wave reset as if it were the next turn', () => {
+  const run: RunState = { ...makeRun(['crimsonExplosion', 'backhand', 'arrowShot']), conquestVersion: WAVE_TURN_CONQUEST_VERSION };
+  const started = beginAreaBattle(run, run.area!);
+  assert.equal(started.phase.kind, 'combat');
+  const { combat } = started.phase;
+  const ready: RunState = { ...started, phase: { ...started.phase, combat: { ...combat, turn: 3, energy: 9 } } };
+  const cast = runReducer(ready, { type: 'playCard', handIndex: combat.hand.indexOf('crimsonExplosion'), targetUid: combat.heroes[0]!.uid });
+  assert.equal(cast.phase.kind, 'combat');
+  const sealed = cast.phase.combat.pendingWaitPlays?.[0];
+  assert.ok(sealed);
+  const prior: RunState = { ...cast, area: { ...cast.area!, wavePending: true } };
+  const next = runReducer(prior, { type: 'nextBattleWave' });
+  assert.equal(next.phase.kind, 'combat');
+  assert.equal(next.area?.wave, 1);
+  const carried = next.phase.combat.pendingWaitPlays?.[0];
+  assert.ok(carried, 'the sealed spell survives the wave break');
+  assert.equal(sealedTurnsOf(carried, next.phase.combat.turn), sealedTurnsOf(sealed, 4));
+  assert.equal(carried.resolvesOnTurn - next.phase.combat.turn, sealed.resolvesOnTurn - 4);
+  const { hand, drawPile, discardPile } = next.phase.combat;
+  assert.ok(![...hand, ...drawPile, ...discardPile].includes('crimsonExplosion'), 'the sealed copy is not drawn again');
 });
 
 void test('the Blacksmith box imbues only one exact copy outside combat and charges gold once', () => {

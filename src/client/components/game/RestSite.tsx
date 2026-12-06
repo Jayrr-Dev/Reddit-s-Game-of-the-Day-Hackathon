@@ -1,3 +1,4 @@
+import { FoundReward } from './FoundReward';
 import { equipmentValue } from '../../../shared/game/equipmentCatalog';
 import { useEffect, useState } from 'react';
 import { playSound } from '../../lib/gameAudio';
@@ -38,7 +39,7 @@ export function RestSite({ run, onAction }: RestSiteProps) {
   const heal = Math.floor(restHealPercent(run, style) * (100 - equipmentValue(run.character.equipment, 'healingReductionPercent')) / 100);
   const art = inn ? <InnIllustration /> : <CampfireIllustration />;
   const healed = outcome?.title === 'Rested' && restStartHp !== undefined ? Math.max(0, run.hp - restStartHp) : 0;
-  return <><EncounterScene title={innRested ? 'Wayside Inn' : outcome?.title ?? (inn ? 'Wayside Inn' : 'Campfire')} kicker="" plainHeading={!inn} art={art} offerCard={outcome?.cardOffer} {...(!outcome && { choiceLayout: 'stack' as const })}
+  return <><EncounterScene title={innRested ? 'Wayside Inn' : outcome?.title ?? (inn ? 'Wayside Inn' : 'Campfire')} kicker="" plainHeading={!inn} art={art} offerCard={outcome?.cardOffer} reward={outcome?.found && <FoundReward found={outcome.found} />} {...(!outcome && { choiceLayout: 'stack' as const })}
     description={acceptedStashQuest ? <EncounterDialogue text="I’ll keep the chest empty till you come back."/> : innRested ? INN_RESTED_FLAVOR : (outcome?.title === 'Rested' ? 'The fire has done its work.' : outcome?.detail) ?? (inn ? INN_ARRIVAL_FLAVOR : CAMPFIRE_FLAVOR)}
     result={!outcome && returned ? (returned === 1 ? '1 stashed card returned' : returned + ' stashed cards returned') : undefined}>
     {outcome ? (outcome.cardOffer ? <div className="encounter-card-actions">

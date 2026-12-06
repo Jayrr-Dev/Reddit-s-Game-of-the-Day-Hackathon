@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildAreaBattles, VAULT_CACHE_CONQUEST_VERSION } from './conquestAreas.ts';
+import { buildAreaBattles, ROLLED_MAIN_CURIO_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION } from './conquestAreas.ts';
 import { createRun, optionsFor, runReducer, type RunState } from './run.ts';
 import { secretUnlocked } from './secretEncounters.ts';
 import { mainRouteVaultCache, VAULT_CACHE_ROOM } from './vaultCaches.ts';
@@ -52,4 +52,10 @@ void test('other caches, repeated stops and legacy door clues do not grant a new
   assert.equal(runReducer(late,visit),late);
   const old={...one,conquestVersion:9 as const};
   assert.equal(runReducer(old,visit),old);
+});
+void test('from v77 the main-path Curio rolls a normal event but still counts toward the Vault Key', () => {
+  const run={...camp(initial,1,0),conquestVersion:ROLLED_MAIN_CURIO_CONQUEST_VERSION as typeof ROLLED_MAIN_CURIO_CONQUEST_VERSION};
+  const opened=runReducer(run,visit);
+  assert.notEqual(opened.phase.kind==='area-camp' ? opened.phase.event?.title : undefined,'Card Cache');
+  assert.deepEqual(opened.secretProgress?.vaultCacheStops,[1]);
 });

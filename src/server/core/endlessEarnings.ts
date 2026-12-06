@@ -2,7 +2,7 @@ import { ENDLESS_BATTLE_VERSION } from '../../shared/game/endless';
 import { randomUUID } from 'node:crypto';
 import { redis } from '@devvit/web/server';
 import { endlessDraftCardChoiceBonus, restoreEndlessProfile, type EndlessProfile } from '../../shared/game/endless';
-import { endlessRewardRequest, endlessXpCapForProfile, verifiedEndlessPayout, totalEndlessPayout, type EndlessRewardStart } from '../../shared/game/endlessPayout';
+import { endlessPayout, endlessRewardRequest, endlessXpCapForProfile, readEndlessXpCap, verifiedEndlessWaves, totalEndlessPayout, type EndlessRewardStart } from '../../shared/game/endlessPayout';
 import { redisKeys } from './redisKeys';
 
 // Fixed receipt radix; changing it would misdecode already-banked per-wave rewards.
@@ -23,7 +23,10 @@ export async function startEndlessRewards(userId: string, day: string, number: n
   return start;
 }
 
-/** Each verified wave has a fixed receipt; refreshing or retrying cannot double-pay it. */
+/**
+ * Each verified wave has a fixed receipt; refreshing or retrying cannot double-pay it.
+ * Also returns the verified waves and the run's day, so the caller can rank the run.
+ */
 export async function creditEndlessEarnings(userId: string, body: unknown) {
   const claim = endlessRewardRequest(body);
   if (!claim) return;
@@ -32,10 +35,11 @@ export async function creditEndlessEarnings(userId: string, body: unknown) {
   const start: EndlessRewardStart = JSON.parse(raw);
   const profile = restoreEndlessProfile(start.profile);
   if (!profile || start.runId !== claim.runId) return;
-  const awards = verifiedEndlessPayout({ ...start, profile }, claim);
-  if (!awards) return;
+  const waves = verifiedEndlessWaves({ ...start, profile }, claim);
+  if (waves === undefined) return;
+  const awards = endlessPayout(start.runId, waves, readEndlessXpCap(start.xpCap));
   if (awards.length) await redis.zAdd(redisKeys.endlessEarnings(userId), ...awards.map(({ wave, gold, xp }) => ({
     member: claim.runId + ':' + wave, score: gold * XP_FACTOR + xp,
   })));
-  return totalEndlessPayout(awards);
+  return { reward: totalEndlessPayout(awards), waves, day: start.day };
 }

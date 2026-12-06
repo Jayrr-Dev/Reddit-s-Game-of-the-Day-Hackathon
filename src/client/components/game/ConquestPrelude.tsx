@@ -1,9 +1,9 @@
-import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_GIFT_DRAW_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
+import { PRIDE_RUSH_CONQUEST_VERSION, EMBER_HEART_CONQUEST_VERSION, LEGENDARY_TOLL_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { STORY_POLISH_CONQUEST_VERSION, CRIMSON_BLEED_CONQUEST_VERSION, GREED_REWARDS_CONQUEST_VERSION, HELL_DOUBLE_POOL_CONQUEST_VERSION, HELL_GIFTS_CONQUEST_VERSION, HELL_RELICS_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, SIN_CARD_POOL_CONQUEST_VERSION, VACANT_CITY_BOSSES_CONQUEST_VERSION, type ConquestVersion } from '../../../shared/game/conquestAreas';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { hashSeed, nextFloat } from '../../../shared/game/rng';
 import { buildAreaBattles, conquestStops, hasAreaApproaches, CONQUEST_VERSION, type AreaApproach, isCampaignArchangelRegion, PURGATORY_ARENA_LORE, PURGATORY_ARENA_TITLE } from '../../../shared/game/conquestAreas';
-import { areaTrailKey, currentAreaTrail } from '../../../shared/game/run';
+import { areaTrailKey, currentAreaTrail, legendaryTollOfRun } from '../../../shared/game/run';
 import { areaVisitCount } from '../../../shared/game/areaMap';
 import { STOPS_PER_REGION } from '../../../shared/game/rules';
 import { regionChoices, type RegionChoice } from '../../../shared/game/regionRoutes';
@@ -38,6 +38,7 @@ import { WraithMapPin } from './WraithMapPin';
 import { RunHud } from './RunHud';
 import { activeRunQuestlines } from '../../../shared/game/activeRunQuestlines';
 import { BattleCharacterSheet } from './BattleCharacterSheet';
+import { mapBackStep } from './mapBack';
 import { playSound } from '../../lib/gameAudio';
 import { areaArrivalCue } from '../../../shared/game/areaArrivalCue';
 
@@ -315,11 +316,13 @@ export function ConquestMap({
   const carriedArtifacts = runControls?.run.artifacts;
   const visibleArtifacts = carriedArtifacts?.length ? carriedArtifacts : isHellArtifact(gift) ? [gift] : undefined;
   const standaloneArtifacts = (runControls?.run.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
+  // MAP BACK ARROW: shared area -> region -> world -> main menu chain.
+  const mapBack = mapBackStep(showWorld ? 'world' : localOpen ? 'area' : 'region');
   const withHud = (content: ReactNode, location?: string) => !runControls || readOnly ? content : (
     <div className="run-board relative flex h-full w-full flex-col overflow-hidden">
       <RunHud run={runControls.run} location={location} onMainMenu={runControls.onMainMenu}
-        onMapBack={showWorld ? () => setConfirmWorldExit(true) : localOpen ? goToRegion : goToWorld}
-        mapBackLabel={showWorld ? 'Back to main menu' : localOpen ? 'Back to region' : 'Back to world map'}
+        onMapBack={{ region: goToRegion, world: goToWorld, 'main-menu': () => setConfirmWorldExit(true) }[mapBack.to]}
+        mapBackLabel={mapBack.label}
         onOpenCharacter={() => setSheet('deck')} onOpenProfile={() => setSheet('profile')}
         onOpenWorldMap={goToWorld} onOpenRegionMap={returnToCurrentRegion} mapToolsRef={setMapToolbar} />
       <div className="run-map-content" inert={sheet !== undefined}>{content}</div>
@@ -377,7 +380,7 @@ export function ConquestMap({
       }}>World map</button>
     </div>}
     {!readOnly && (isCampaign || runControls) && !showWorld && <AtlasSettings view={mapHandoff} />}
-    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts legendaryDrawTrade={(runControls.run.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION} standalone={standaloneArtifacts} artifacts={visibleArtifacts} />}
+    {runControls && !readOnly && !exploring && !showWorld && <AtlasArtifacts legendaryTollOf={legendaryTollOfRun(runControls.run)} standalone={standaloneArtifacts} artifacts={visibleArtifacts} />}
     {showWorld && <WorldAtlas current={regionIndexOf(runStop)} conquestVersion={mapVersion} showBack={!runControls}
       controls={<AtlasSettings view={mapHandoff} />}
       {...(!readOnly && (runControls || isCampaign) && { onEnterCurrent: () => {
@@ -402,11 +405,13 @@ export function ConquestMap({
         </div>}
         {rows.map(row => row.nodes.map(({ node, option, location, point, mark }) => {
           const name = isSummit && node.site?.kind === 'capital' ? PURGATORY_ARENA_TITLE : location.name;
-          const available = !node.site?.secretLocked && !exploring && row.at === stop;
+          // Once the villain has entered a stop on this row, the row's other towns are no longer open.
+          const passedBy = currentLocation?.stop === row.at && currentLocation.option !== option;
+          const available = !node.site?.secretLocked && !exploring && row.at === stop && !passedBy;
           const inspected = selected?.at === row.at && selected.option === option;
           return <button type="button" key={row.at + ':' + option}
             className={available ? 'atlas-destination' : 'atlas-city atlas-inspectable'}
-            data-state={available ? 'open' : row.at < stop ? 'past' : 'future'}
+            data-state={available ? 'open' : row.at < stop || passedBy ? 'past' : 'future'}
             aria-label={name} aria-expanded={inspected} aria-pressed={inspected}
             ref={available && option === 0 ? activeMarker : undefined} style={position(point)}
             onClick={event => {
@@ -516,13 +521,13 @@ export function ConquestPrelude({ seed, options, worldSeed, atlasOptions, runCon
   const expandedGreed = (run?.conquestVersion ?? 0) >= GREED_REWARDS_CONQUEST_VERSION;
   const standalone = (run?.conquestVersion ?? 0) >= HELL_RELICS_CONQUEST_VERSION;
   const offers = themed
-    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21, (run.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION)
+    ? hellGiftOffers(sceneSeed, run.character.inventory.map(item => item.id), run.deck, expandedGreed, standalone, (run.conquestVersion ?? 0) >= HELL_DOUBLE_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= CRIMSON_BLEED_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= 21, (run.conquestVersion ?? 0) >= EMBER_HEART_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= PRIDE_RUSH_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= SIN_CARD_POOL_CONQUEST_VERSION, (run.conquestVersion ?? 0) >= LEGENDARY_TOLL_CONQUEST_VERSION)
     : HELL_ARTIFACTS;
   if (accepted && (accepted === 'accepted' || offers.some(offer => offer.id === accepted))) return <ConquestMap gift={accepted} runControls={runControls} options={options} {...(worldSeed && {worldSeed})} {...(atlasOptions && {atlasOptions})}
     onChoose={(option, approach) => onChoose(option, isHellArtifact(accepted) ? accepted : undefined, approach)} />;
   return <HellGiftScene host={host} sceneSeed={sceneSeed} offers={offers} themed={Boolean(themed)}
     standalone={standalone} selected={selected} onSelect={setSelected}
-    legendaryDrawTrade={(run?.conquestVersion ?? 0) >= LEGENDARY_GIFT_DRAW_CONQUEST_VERSION}
+    legendaryTollOf={run && legendaryTollOfRun(run)}
     onAccept={id => {
       try { sessionStorage.setItem(saveKey, id); } catch { /* storage is optional */ }
       setAccepted(id);

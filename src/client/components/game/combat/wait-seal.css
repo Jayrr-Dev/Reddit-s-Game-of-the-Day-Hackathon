@@ -121,3 +121,10 @@
   100% { translate: 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { [data-channel-unstable] .channel-circle { animation: none; } }
+
+/* Spirit Bomb grows each turn. The luminous ring only appears on full release. */
+.wait-seal-overlay > [data-spirit-bomb-seal] { transition: opacity .15s, scale .22s ease-out; }
+[data-spirit-bomb-ready] { box-shadow: 0 0 16px 2px #a0f4ff, inset 0 0 16px #a0f4ff; }
+@media (prefers-reduced-motion: reduce) {
+  .wait-seal-overlay > [data-spirit-bomb-seal] { transition: none; }
+}

@@ -27,9 +27,9 @@ void test('Frostguard offers a Frost spell, a summon, and two magic Knockback sp
 void test("Winter Dominion applies area Frost without skipping enemy turns", () => {
   const state = fight('wintersGrasp');
   const played = playCard({ ...state, heroes: [state.heroes[0]!, { ...state.heroes[0]!, uid: 99, col: 0 }] }, 0, 0);
-  assert.deepEqual(describeCard('wintersGrasp'), ['Frost 6', 'ALL units']);
+  assert.deepEqual(describeCard('wintersGrasp'), ['Frost 12', 'ALL units']);
   assert.equal(played.heroes[0]?.frozenTurns ?? 0, 0);
-  assert.deepEqual(played.heroes.map(unit => unit.statuses.frost), [6, 6]);
+  assert.deepEqual(played.heroes.map(unit => unit.statuses.frost), [12, 12]);
   assert.ok(endTurnSteps(played).some(step => step.actorUid === state.heroes[0]!.uid && step.move?.name !== 'Frozen'));
 });
 
@@ -38,7 +38,7 @@ void test('Rime Ram and Avalanche Bell shatter existing Frost with Knockback', (
     const state = fight(id, 10);
     const played = playCard(state, 0, state.heroes[0]!.uid);
     assert.equal(played.heroes[0]?.statuses.frost, 0);
-    assert.equal(played.heroes[0]?.frostShatterDamageTaken, id === 'rimeRam' ? 13 : 11, 'the Ice hit adds Frost before Shatter');
+    assert.equal(played.heroes[0]?.frostShatterDamageTaken, id === 'rimeRam' ? 16 : 12, 'the Ice hit adds Frost before Shatter');
   }
 });
 
@@ -54,15 +54,15 @@ void test('Rime Familiar summons into a free tile and builds Frost with its atta
     ...unit, row: tile.row, col: tile.col === 0 ? 1 : tile.col - 1,
   })) };
   const after = attackWithFieldGolems(state);
-  assert.equal(after.heroes[0]?.statuses.frost, 7);
-  assert.ok(describeCard('rimeFamiliar').includes('Frost 7'));
+  assert.equal(after.heroes[0]?.statuses.frost, 14);
+  assert.ok(describeCard('rimeFamiliar').includes('Frost 14'));
 });
 
 void test('Frost summons trade direct damage for setup and preserve older stats', () => {
   const player = fight('rimeFamiliar').player;
   const legacy = { ...player, legacyFrostSummons: true as const };
   for (const [kind, current, old] of [
-    ['rimeFamiliar', [2, 7], [4, 2]], ['iceBenny', [3, 6], [6, 0]], ['iceGolem', [5, 6], [15, 0]],
+    ['rimeFamiliar', [2, 14], [4, 2]], ['iceBenny', [3, 12], [6, 0]], ['iceGolem', [5, 12], [15, 0]],
   ] as const) {
     assert.deepEqual([fieldObjectDamage(kind, player), fieldFrostOnHit(kind, player)], current);
     assert.deepEqual([fieldObjectDamage(kind, legacy), fieldFrostOnHit(kind, legacy)], old);
@@ -73,7 +73,7 @@ void test('Frost summon damage scales with the caster, but Magic Damage does not
   const player = { ...fight('rimeFamiliar').player, borrowedStats: { magicPercent: 100 } };
   const previous = { ...player, legacyIceSummonScaling: true as const };
   for (const [kind, current, frost, old] of [
-    ['rimeFamiliar', 4, 7, 2], ['iceBenny', 6, 6, 3], ['iceGolem', 10, 6, 5],
+    ['rimeFamiliar', 4, 14, 2], ['iceBenny', 6, 12, 3], ['iceGolem', 10, 12, 5],
   ] as const) {
     assert.equal(fieldObjectDamage(kind, player), current);
     assert.equal(fieldFrostOnHit(kind, player), frost);

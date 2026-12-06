@@ -113,3 +113,5 @@
 @media (max-width: 360px) {
   .kuromori-card-reveal > .card-face { zoom: 1.3; }
 }
+
+.story-curio-narration [data-typed-speech] { white-space: pre-line; }

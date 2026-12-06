@@ -10,9 +10,6 @@ import {
 import {
   aimCritChance,
   aimHitChance,
-  dodgeChanceAgainst,
-  heroAttackHitChance,
-  heroAttackOf,
   cardHitOn,
   endTurn,
   playCard,
@@ -30,9 +27,6 @@ import {
   createCombatant,
   afflictionAmount,
   afflictionDamage,
-  endOfTurnUpkeep,
-  cursedHitCount,
-  scaledCursePenalty,
   scornBonus,
   enfeeble,
   damageFactorOf,
@@ -359,7 +353,7 @@ void test('Armory and Range boost their matching offers, including Magic for Ran
   );
 });
 
-void test('Battlemage and Sniper apply their damage bonuses by line', () => {
+void test('Overwhelming Power no longer adds Frontline Magic damage; Sniper still adds Range damage past it', () => {
   const bm = { branch: 2, tier: 1, slot: 0 };
   const sn = { branch: 2, tier: 1, slot: 1 };
   const focus = { branch: 2, tier: 2, slot: 0 };
@@ -376,7 +370,7 @@ void test('Battlemage and Sniper apply their damage bonuses by line', () => {
   const range = { ...getCard('twinDaggers'), type: 'range' as const };
   const front = { ...hero, row: 'front' as const };
   const back = { ...hero, row: 'back' as const };
-  assert.equal(cardHitOn(front, 100, magic, [bm, bm, bm, bm, bm]), 125);
+  assert.equal(cardHitOn(front, 100, magic, [bm, bm, bm, bm, bm]), 100);
   assert.equal(cardHitOn(back, 100, magic, [bm, bm, bm, bm, bm]), 100);
   assert.equal(cardHitOn(front, 100, range, [sn, sn]), 50);
   assert.equal(arcaneFocusPercentOf([focus, focus, focus]), 15);
@@ -407,7 +401,7 @@ void test('Arcane Focus boosts elemental damage and stacks but never Magic accur
   assert.ok(preview.includes('Damage 5'));
   assert.ok(preview.includes('Burn 3'));
   assert.ok(describeCard('staticCharge', player).includes('Shock 6'));
-  assert.ok(describeCard('whiteout', player).includes('Frost 6 to every unit'));
+  assert.ok(describeCard('whiteout', player).includes('Frost 13 to every unit'));
   assert.ok(describeCard('manaDart', player).includes('Damage 6'));
   const fire = { ...combat, player, heroes: [hero], hand: ['emberArrow'] as typeof combat.hand };
   const hit = playCard(fire, 0, aimed.uid);
@@ -724,37 +718,6 @@ void test('Scorn keeps curses and stacking status effects independent', () => {
   assert.equal(afflictionDamage(20, status, 0, 'hex'), 20);
   assert.equal(afflictionDamage(20, curse, 0, 'burn'), 20);
   assert.equal(afflictionDamage(20, curse, 0, 'hex'), 31);
-});
-
-void test('Curse potency doubles the four listed penalties without adding Hex damage', () => {
-  const base = startCombat({ hp: 66, maxHp: 66, deck: ['hollowWord'], heroIds: ['squire'], seed: 4, might: 1 });
-  const ids = traitNodeArms('scorn').right;
-  const caster = { ...base.player, traits: { ...createCharacter().traits, scorn: ids.length }, traitNodes: { scorn: [...ids] } };
-  assert.equal(scaledCursePenalty(25), 25);
-  assert.equal(scaledCursePenalty(25, caster), 50);
-  assert.equal(scaledCursePenalty(50, caster), 100);
-  for (const [id, status, percent, label] of [
-    ['hollowWord', 'expose', 50, 'Expose'],
-    ['sourOath', 'blind', 50, 'Blind'],
-    ['graveDebt', 'dampen', 50, 'Dampen'],
-    ['hexThread', 'fracture', 100, 'Fracture'],
-  ] as const) {
-    const hero = { ...base.heroes[0]!, hp: 500, maxHp: 500 };
-    const battle = { ...base, heroes: [hero], player: caster, hand: [id], energy: 5 };
-    const struck = playCard(battle, 0, hero.uid).heroes[0]!;
-    assert.equal(struck.statuses[status], percent, id);
-    assert.equal(endOfTurnUpkeep(struck).statuses[status], 0, id);
-    assert.ok(describeCard(id, caster).some(line => line.includes(label + ' ' + percent + '%')), id);
-  }
-  const before = { ...base.heroes[0]!, statuses: { ...base.heroes[0]!.statuses, instinct: 2 } };
-  const exposed = { ...before, statuses: { ...before.statuses, expose: 25 } };
-  assert.equal(dodgeChanceAgainst(exposed), dodgeChanceAgainst(before) * .75);
-  const attack = { kind: 'attack', type: 'magic', element: 'fire', hits: 4, amount: 20 } as const;
-  const cursed = { ...before, statuses: { ...before.statuses, blind: 25, dampen: 25, fracture: 50 } };
-  assert.equal(heroAttackHitChance(cursed, attack, base.player), heroAttackHitChance(before, attack, base.player) * .75);
-  assert.equal(heroAttackOf(cursed, attack).perHit, 15);
-  assert.equal(cursedHitCount(4, cursed), 2);
-  assert.equal(cursedHitCount(4, { ...cursed, statuses: { ...cursed.statuses, fracture: 100 } }), 1);
 });
 
 void test('Elemental Damage powers Ember Arrow, but Magic Damage does not and Burn stays unchanged', () => {

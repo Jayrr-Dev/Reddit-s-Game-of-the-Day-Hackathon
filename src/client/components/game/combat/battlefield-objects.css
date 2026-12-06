@@ -137,6 +137,13 @@
 
 /* A frost seal forms on the tile before the golem rises into view. */
 .field-barrel[data-field-object-kind='iceGolem'] { animation:none; }
+/* Kuromori is larger than other summons, without changing its tile or foot anchor. */
+.field-barrel[data-field-object-kind='colossus'] {
+  width: min(calc(var(--field-barrel-size) * 1.85), 32vw);
+}
+.field-barrel[data-field-object-kind='colossus'] > .field-barrel-target { width: 100%; }
+.field-barrel[data-field-object-kind='colossus'] > .field-barrel-intent { bottom: calc(68% + 5px); }
+.field-barrel[data-field-object-kind='colossus']:has([data-kuromori-phase='windup']) > .field-barrel-intent { bottom: 83%; }
 .field-golem-enter { display:block; transform-origin:50% 89%; animation:golem-emerge 590ms ease-out both; }
 .field-golem-summon { position:absolute; left:0; bottom:0; width:calc(var(--field-barrel-size) * 1.65); height:58px; translate:-50% 50%; pointer-events:none; }
 .field-golem-summon > i,.field-golem-summon > b { position:absolute; inset:9% 0; border-radius:50%; }

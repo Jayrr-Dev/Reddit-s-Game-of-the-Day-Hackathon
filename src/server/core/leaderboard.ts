@@ -1,8 +1,9 @@
 // ===================================================================
 // LEADERBOARD
-// Daily leaderboard stored as a Redis sorted set (member = username,
-// score = best score that day). Sorted sets keep ranking on the Redis
-// side, so reading the top N is one call regardless of player count.
+// Daily leaderboards stored as Redis sorted sets (member = username,
+// score = best that day). Story Mode ranks points, Daily Run ranks
+// waves cleared. Sorted sets keep ranking on the Redis side, so reading
+// the top N is one call regardless of player count.
 // ===================================================================
 
 import { redis } from '@devvit/web/server';
@@ -10,7 +11,7 @@ import {
   DAILY_DATA_TTL_DAYS,
   LEADERBOARD_SIZE,
 } from '../../shared/constants/game';
-import type { LeaderboardEntry } from '../../shared/types/api';
+import type { LeaderboardBoard, LeaderboardEntry } from '../../shared/types/api';
 import { redisKeys } from './redisKeys';
 
 // --- CONSTANTS ---
@@ -21,10 +22,11 @@ const SECONDS_PER_DAY = 24 * 60 * 60;
 /** Returns the player's best score for the day, or null if they haven't played. */
 export const getBestScore = async (
   dailyKey: string,
-  username: string
+  username: string,
+  board: LeaderboardBoard = 'story'
 ): Promise<number | null> => {
   const score = await redis.zScore(
-    redisKeys.dailyLeaderboard(dailyKey),
+    redisKeys.dailyLeaderboard(dailyKey, board),
     username
   );
   return score ?? null;
@@ -37,10 +39,11 @@ export const getBestScore = async (
 export const recordScore = async (
   dailyKey: string,
   username: string,
-  score: number
+  score: number,
+  board: LeaderboardBoard = 'story'
 ): Promise<number> => {
-  const key = redisKeys.dailyLeaderboard(dailyKey);
-  const previousBest = await getBestScore(dailyKey, username);
+  const key = redisKeys.dailyLeaderboard(dailyKey, board);
+  const previousBest = await getBestScore(dailyKey, username, board);
   const isNewBest = previousBest === null || score > previousBest;
 
   if (isNewBest) {
@@ -53,9 +56,10 @@ export const recordScore = async (
 /** Returns the player's 1-based rank for the day (highest score = 1), or null. */
 export const getRank = async (
   dailyKey: string,
-  username: string
+  username: string,
+  board: LeaderboardBoard = 'story'
 ): Promise<number | null> => {
-  const key = redisKeys.dailyLeaderboard(dailyKey);
+  const key = redisKeys.dailyLeaderboard(dailyKey, board);
   const [ascendingRank, total] = await Promise.all([
     redis.zRank(key, username),
     redis.zCard(key),
@@ -66,10 +70,11 @@ export const getRank = async (
 
 /** Returns the top entries for the day, highest score first. */
 export const getTopScores = async (
-  dailyKey: string
+  dailyKey: string,
+  board: LeaderboardBoard = 'story'
 ): Promise<LeaderboardEntry[]> => {
   const rows = await redis.zRange(
-    redisKeys.dailyLeaderboard(dailyKey),
+    redisKeys.dailyLeaderboard(dailyKey, board),
     0,
     LEADERBOARD_SIZE - 1,
     { by: 'rank', reverse: true }

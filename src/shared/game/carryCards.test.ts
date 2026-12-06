@@ -9,8 +9,9 @@ import { restoreLoggedRun, saveLoggedRun } from './runSave.ts';
 import { starterDeck } from './starters.ts';
 import { getCard, type CardId } from './cards.ts';
 import { startCombat } from './combat.ts';
-import { createRun, runReducer, greedCanTake, type RunState } from './run.ts';
+import { createRun, runReducer, greedCanTake, sinCurioGold, GREED_TOLL, greedOfferIndices, GREED_OFFER_SIZE, type RunState } from './run.ts';
 import { routeOptions } from './kingdom.ts';
+import { GREED_TOLL_CONQUEST_VERSION } from './conquestAreas.ts';
 import { rollOffers } from './rewards.ts';
 import { cardShopPrice, openedShopBoxes, quoteShopPurchase, recoverCardFromHell, readShopWallet, shopGoldBalance, shopOffers, selectCarryCards } from './ringShop.ts';
 
@@ -126,6 +127,15 @@ void test('Greed takes the selected copy now, cannot take a brought card, and re
   assert.deepEqual(selectCarryCards(banked, ['hell:' + firstId]), ['arcaneBolt']);
   assert.deepEqual(selectCarryCards(banked, ['hell:' + firstId]), ['arcaneBolt']);
   assert.equal(recoverCardFromHell(banked, firstId, 'arcaneBolt'), undefined);
+});
+
+void test('Greed charges 100 run gold to hold a card in v78 runs and refuses when the player is short', () => {
+  const base = createRun(day, undefined, 0, 0, [], undefined, 1, 'arrowShot');
+  const state: RunState = { ...base, conquestVersion: GREED_TOLL_CONQUEST_VERSION, deck: ['arcaneBolt', 'darkCloak', 'arrowShot'] as CardId[], phase: { kind: 'greed-bargain' } };
+  assert.equal(runReducer({ ...state, storyCurioGold: GREED_TOLL - 1 }, { type: 'greedChoice', cardIndex: 0 }).deck.length, 3);
+  const paid = runReducer({ ...state, storyCurioGold: GREED_TOLL + 20 }, { type: 'greedChoice', cardIndex: 0 });
+  assert.equal(paid.promisedToGreed, 'arcaneBolt');
+  assert.equal(sinCurioGold(paid), 20);
 });
 
 void test('new markets reroll hourly and after a boss without admitting Imbues to regular drops', () => {
@@ -251,4 +261,15 @@ void test('an admin shop purchase stays in the same test wallet and can be broug
   if (legacy.status !== 'buy') throw new Error('Expected legacy receipt');
   assert.ok(readShopWallet(JSON.stringify(legacy.next)).carry?.['shop:' + stock]);
   assert.equal(readShopWallet(JSON.stringify(legacy.next), true).carry?.[id]?.cardId, offer.cardId);
+});
+
+void test('Greed offers six takeable copies, the same six each time', () => {
+  const base = createRun(day, undefined, 0, 0, [], undefined, 1, 'arrowShot');
+  const deck = ['arcaneBolt', 'darkCloak', 'arrowShot', 'arcaneBolt', 'darkCloak', 'arcaneBolt', 'darkCloak', 'arcaneBolt', 'darkCloak'] as CardId[];
+  const state = { ...base, deck, phase: { kind: 'greed-bargain' } as const };
+  const offer = greedOfferIndices(state);
+  assert.equal(offer.length, GREED_OFFER_SIZE);
+  assert.ok(offer.every(index => greedCanTake(state, index)));
+  assert.deepEqual(greedOfferIndices(state), offer);
+  assert.equal(greedOfferIndices({ ...state, deck: deck.slice(0, 3) }).length, 2);
 });

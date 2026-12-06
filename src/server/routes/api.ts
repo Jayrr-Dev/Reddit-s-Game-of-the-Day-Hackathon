@@ -8,7 +8,7 @@ import { canAccessStoryMode, DEFAULT_CONQUEST_ENABLED, isConquestFlag, isPlayerV
 import { isPlayerBuild } from '../../shared/game/playerBuild';
 import { getBuild, writePlayerBuild } from '../core/playerBuild';
 import { readDefeatedSins } from '../../shared/game/secretEncounters';
-import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, COLOSSUS_CURIO_CONQUEST_VERSION, BATTLE_DROPS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
+import { CLASS_SPOILS_CONQUEST_VERSION, HELL_RETURN_CONQUEST_VERSION, FIERY_CORRUPTION_CONQUEST_VERSION, BATTLE_DROPS_CONQUEST_VERSION, isConquestVersion } from '../../shared/game/conquestAreas';
 import { capacityTiersForBag, curioBagSnapshot, carrySlotsForBag, isCapacityUpgrade, readCapacityTiers } from '../../shared/game/capacityUpgrades';
 import { capacityQuestDrops } from '../../shared/game/capacityQuests';
 import { trainingRingProgress } from '../../shared/game/character';
@@ -17,6 +17,11 @@ import { randomUUID } from 'node:crypto';
 import { countsForLifetimeStats } from '../../shared/game/lifetimeStats';
 import { readLifetimeStats, recordLifetimeStoryRun } from '../core/playerLifetimeStats';
 import { redisKeys } from '../core/redisKeys';
+import { syncStreakFlair } from '../core/streakFlair';
+import { withSnoovatars } from '../core/snoovatars';
+import { MAX_SHARES_PER_DAY, claimShareSlot, postScoreComment } from '../core/scoreComments';
+import { cleanShareMessage } from '../../shared/utils/scoreComment';
+import { isLeaderboardBoard } from '../../shared/types/api';
 import { discardPlayerItem, getItems, offerApple, recordAppleFinds, spendPlayerItem } from '../core/playerItems';
 import { applyCurioAlbumTransfer } from '../../shared/game/run';
 import { commitCurioAlbumTransfer, curioAlbumActionDigest } from '../core/playerCurioAlbum';
@@ -25,7 +30,7 @@ import { closeHexBoxRun, hexBoxActionDigest, payHexBox } from '../core/playerHex
 import { hexBoxLogAllowed, isHexBoxApproval, pendingHexSeal } from '../../shared/game/hexBox';
 import { shinigamiAppleReceipt } from '../../shared/game/shinigami';
 import { storyCurioWorldItemReceipts } from '../../shared/game/storyCurioWorldItems';
-import { getItem, HEX_BOX, isItemId, isShopApple, isWorldKey, itemQuantity, RESPEC_ITEM, SHOP_APPLE } from '../../shared/game/items';
+import { getItem, HEX_BOX, isItemId, PANDORA_BOX_ITEM, isShopApple, isWorldKey, itemQuantity, RESPEC_ITEM, SHOP_APPLE } from '../../shared/game/items';
 import { Hono, type Context } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
 import { replayForScore, replayForScoreAndUnlocks } from '../../shared/game/replayForScore';
@@ -34,7 +39,7 @@ import { isCardId } from '../../shared/game/cards';
 import { isStarterName, starterDeck } from '../../shared/game/starters';
 import { isActiveCard } from '../../shared/game/cardAvailability';
 import { isCarryCardId, isCarrySelection, isCarriedDeck, isShopStockKey, isTestCarryCardId } from '../../shared/game/carryCards';
-import { turnInMetatronApples, updatePlayerAlbum } from '../core/playerRingShop';
+import { openInventoryBox, turnInMetatronApples, updatePlayerAlbum } from '../core/playerRingShop';
 import { bossRecoveryDeck, bossRecoveryRequest, isBossRecoveryRunId } from '../../shared/game/bossRecovery';
 import { bankHellCard, claimBossRecovery, offerBossRecovery, bindRunItems, creditBattleJewelryDrops, creditPandoraBounty, currentShopStock, recordShopBossClear, buyRing, getRingShop, grantAdminShopGold, readPlayerProgress, recordVictories, retireUsedAlbumUtilities } from '../core/playerRingShop';
 import { isPandoraRunEffect } from '../../shared/game/pandora';
@@ -55,6 +60,8 @@ import type {
   FinishRunResponse,
   InitResponse,
   LeaderboardResponse,
+  EndlessProgressResponse,
+  ShareScoreResponse,
   ProfileResponse,
   SaveUnitStatsRequest,
   SaveUnitStatsResponse,
@@ -63,6 +70,7 @@ import type {
   UseItemRequest,
   UseItemResponse,
   DiscardItemResponse,
+  OpenBoxResponse,
 } from '../../shared/types/api';
 import { getDailyKey } from '../../shared/utils/dailyKey';
 import { getCurrentPostDailyKey } from '../core/dailyPost';
@@ -212,9 +220,19 @@ api.post('/profile/use-item', async (c) => {
   if (itemId === HEX_BOX) return jsonError(c, 400, 'Open the Hex Box on the story map.');
   if (isShopApple(itemId)) return jsonError(c, 400, 'Offer the Apple at Metatron’s shop.');
   if (isWorldKey(itemId)) return jsonError(c, 400, 'This key has no unlock yet.');
+  if (itemId === PANDORA_BOX_ITEM) return jsonError(c, 400, "Open the Pandora's Box from your Inventory.");
   const result = await spendPlayerItem(id, itemId, await hasAdminTools(c));
   if (!result) return jsonError(c, 400, 'You have none of that item');
   return c.json<UseItemResponse>(result);
+});
+// --- POST /api/profile/open-box ---
+// Opens one Pandora's Box from the bag; the server rolls and records the outcome.
+api.post('/profile/open-box', async (c) => {
+  const id = context.userId;
+  if (!id) return jsonError(c, 401, "Sign in to open a Pandora's Box");
+  const result = await openInventoryBox(id);
+  if (!result) return jsonError(c, 400, "You have no Pandora's Box to open");
+  return c.json<OpenBoxResponse>(result);
 });
 // --- POST /api/profile/discard-item ---
 // The Inventory trash: destroys every copy of one item in the player's bag.
@@ -312,7 +330,7 @@ api.post('/run/start', async (c) => {
     if (record.starter !== undefined && !isStarterName(record.starter)) return jsonError(c, 400, 'Invalid starter deck');
     const starter = isStarterName(record.starter) ? record.starter : build.selected;
     const deck = build.decks[starter] ?? starterDeck(starter);
-    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits, curioBagSnapshot(bag, carryCards, build.bag)), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: COLOSSUS_CURIO_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
+    const profile: RunProfile = { id: randomUUID(), startingTomes: itemQuantity(bag, RESPEC_ITEM), startingCapacity: capacityTiersForBag(bag, activeQuestlines.length, unlocks.killedUnits, curioBagSnapshot(bag, carryCards, build.bag)), ...(unlocks.defeatedSins && { defeatedSins: unlocks.defeatedSins }), wins, xpStartWins, bonusXp, shopRings, storyStarter: starter, cardRules: 1, progressionVersion: 2, conquestVersion: FIERY_CORRUPTION_CONQUEST_VERSION, vigorVersion: 1, spoilsFive: true };
     const withItems = await bindRunItems(userId, day, profile, undefined, requested, deck);
     if (withItems) {
       const isRanked = !withItems.pandoraEffect && !withItems.carriedCards?.length && await beginRun(day, userId);
@@ -479,6 +497,7 @@ api.post('/run/finish', async (c) => {
       // Streaks count real days played, so they use today's key, not the post's.
       recordPlay(userId, getDailyKey()),
     ]);
+    await syncStreakFlair(username, streak);
 
     const deck = !verified.testVisit && !finalState.earnedNextStashBoon && bossRecoveryDeck(finalState);
     const bossRecovery = deck && isBossRecoveryRunId(body.runId) ? await offerBossRecovery(userId, body.runId, deck, (finalState.conquestVersion ?? 0) >= HELL_RETURN_CONQUEST_VERSION) : undefined;
@@ -516,7 +535,14 @@ api.post('/endless/progress', async c => {
   const { userId } = context;
   if (!userId) return jsonError(c, 401, 'Sign in to earn Endless rewards.');
   const earned = await creditEndlessEarnings(userId, await c.req.json().catch(() => null));
-  return earned ? c.json(earned) : jsonError(c, 400, 'Could not verify Endless progress.');
+  if (!earned) return jsonError(c, 400, 'Could not verify Endless progress.');
+  const username = await reddit.getCurrentUsername();
+  const streak = await recordPlay(userId, getDailyKey());
+  if (username && earned.waves > 0) {
+    await recordScore(earned.day, username, earned.waves, 'dailyRun');
+    await syncStreakFlair(username, streak);
+  }
+  return c.json<EndlessProgressResponse>({ ...earned.reward, streak });
 });
 
 api.post('/run/recovery', async c => {
@@ -544,15 +570,50 @@ api.post('/admin/unit-stats', async (c) => {
   }
 });
 
+// --- POST /api/share/score ---
+// Posts the player's verified result as a comment from their own account,
+// only after they tap "Comment my score". See core/scoreComments.ts.
+api.post('/share/score', async (c) => {
+  const { userId, postId } = context;
+  const username = await reddit.getCurrentUsername();
+  if (!userId || !username || !postId) return jsonError(c, 401, 'Log in to comment your score.');
+  const body: unknown = await c.req.json().catch(() => null);
+  const board = body && typeof body === 'object' && 'board' in body ? body.board : null;
+  if (!isLeaderboardBoard(board)) return jsonError(c, 400, 'Unknown leaderboard.');
+  const message = cleanShareMessage(body && typeof body === 'object' && 'message' in body ? body.message : '');
+
+  try {
+    const dailyKey = getCurrentPostDailyKey();
+    const [best, rank, streak] = await Promise.all([
+      getBestScore(dailyKey, username, board),
+      getRank(dailyKey, username, board),
+      getStreak(userId, getDailyKey()),
+    ]);
+    if (best === null) return jsonError(c, 400, 'Finish a run today to comment your score.');
+    const summary = { board, dailyKey, best, rank, streak: streak.current };
+    if (!(await claimShareSlot(summary, userId)))
+      return jsonError(c, 429, `You can comment up to ${MAX_SHARES_PER_DAY} times a day.`);
+    const permalink = await postScoreComment(postId, summary, message);
+    return c.json<ShareScoreResponse>({ type: 'scoreComment', permalink });
+  } catch (error) {
+    console.error('api/share/score failed', error);
+    return jsonError(c, 500, toErrorMessage(error));
+  }
+});
+
 // --- GET /api/leaderboard ---
 api.get('/leaderboard', async (c) => {
   try {
     const dailyKey = getCurrentPostDailyKey();
-    const entries = await getTopScores(dailyKey);
+    const [entries, dailyRunEntries] = await Promise.all([
+      getTopScores(dailyKey).then(withSnoovatars),
+      getTopScores(dailyKey, 'dailyRun').then(withSnoovatars),
+    ]);
     return c.json<LeaderboardResponse>({
       type: 'leaderboard',
       dailyKey,
       entries,
+      dailyRunEntries,
     });
   } catch (error) {
     console.error('api/leaderboard failed', error);

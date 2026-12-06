@@ -7,7 +7,9 @@
 import { useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { stackKey, type InventoryOwner, type InventorySlot } from '../../../../shared/game/inventory';
 import type { BagArea } from '../../../../shared/game/bagLayout';
+import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { PANDORA_BOX_ITEM } from '../../../../shared/game/items';
 import { ItemInfoPopover } from '../../ui/ItemInfoPopover';
 import { SlotShell, TrashSlot } from './BagSlots';
 import { slotLook } from './slotLooks';
@@ -26,7 +28,8 @@ type Dnd = {
   /** Wraps a tap so the release that ends a drag isn't also a tap. */
   onTap: (tap: () => void) => () => void;
 };
-type PanelProps = BagHandlers & { owner: InventoryOwner };
+/** onOpenBox is only passed where boxes may be opened (Profile, outside a run). */
+type PanelProps = BagHandlers & { owner: InventoryOwner; onOpenBox?: (() => void) | undefined };
 
 // --- BAG AREA ---
 /** One grid of bag cells (the backpack or the belt). */
@@ -62,18 +65,20 @@ const BagGrid = ({ area, actions, dnd, className, onInfo, children }: {
 
 // --- DETAILS ---
 /** On-demand details leave the bag and collection easy to scan. */
-const InventoryDetails = ({ stack, anchor, onClose }: { stack: InventorySlot; anchor: HTMLElement; onClose: () => void }) => {
+const InventoryDetails = ({ stack, anchor, onClose, onOpenBox }: { stack: InventorySlot; anchor: HTMLElement; onClose: () => void; onOpenBox?: (() => void) | undefined }) => {
   const look = slotLook(stack);
+  const canOpen = stack.kind === 'item' && stack.id === PANDORA_BOX_ITEM && stack.quantity > 0 && onOpenBox;
   return <ItemInfoPopover title={'About ' + stack.name} anchor={anchor} onDismiss={onClose}>
     {stack.kind === 'jewelry' ? look.details : <div className="item-info-popover-copy">
       <strong>{stack.name}</strong><p>{look.subtitle}</p>{look.details}
+      {canOpen && <Button variant="menuPrimary" className="mt-2 w-full" onClick={() => { onClose(); onOpenBox(); }}>Open Box</Button>}
     </div>}
   </ItemInfoPopover>;
 };
 
 // --- PANEL ---
 /** The whole Inventory tab, read from and saved to the player's profile. */
-export const InventoryPanel = ({ owner, ...handlers }: PanelProps) => {
+export const InventoryPanel = ({ owner, onOpenBox, ...handlers }: PanelProps) => {
   const [trashing, setTrashing] = useState<InventorySlot | undefined>();
   const [inspected, setInspected] = useState<{ stack: InventorySlot; anchor: HTMLElement }>();
   const inspect = (stack: InventorySlot, anchor: HTMLElement) => setInspected({ stack, anchor });
@@ -109,7 +114,7 @@ export const InventoryPanel = ({ owner, ...handlers }: PanelProps) => {
           {actions.notice && <p className="inv-notice inv-bag-hint" role="status">{actions.notice}</p>}
         </div>
       </section>
-      {inspected && <InventoryDetails stack={inspected.stack} anchor={inspected.anchor} onClose={() => setInspected(undefined)} />}
+      {inspected && <InventoryDetails stack={inspected.stack} anchor={inspected.anchor} onOpenBox={onOpenBox} onClose={() => setInspected(undefined)} />}
       {/* DRAG GHOST: the dragged stack's picture follows the pointer. */}
       {drag && dragged && (
         <div className="inv-cell inv-ghost" data-kind={dragged.kind} aria-hidden="true" style={{ left: drag.x, top: drag.y }}>

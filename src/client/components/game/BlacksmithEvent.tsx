@@ -12,7 +12,7 @@ import { GoldAmount } from './GoldAmount';
 import { SinShop } from './SinShop';
 import { CardAltar, CardAltarButton } from './CardAltar';
 import { EventOptionIcon } from './EventOptionIcon';
-import { playSound } from '../../lib/gameAudio';
+import { playHammerBurst, playSound } from '../../lib/gameAudio';
 import { useBlacksmithForgeAudio } from '../../lib/mapAudio';
 import './restStashDialog.css';
 import './blacksmithEvent.css';
@@ -92,7 +92,7 @@ function BlacksmithForge({ run, onAction, runHeader, smith }: Props & { smith: S
           {result && smith.forged ? <p className="blacksmith-forge-result" role="status">{getCard(smith.forged).name} applied</p>
           : <CardAltarButton className="blacksmith-random-imbue" data-own-sound disabled={!valid} onClick={() => {
               if (!valid || selected === undefined) return;
-              playSound('forgeHammer', 1, .72);
+              playHammerBurst(.72);
               playSound('imbue', 1.08, .42);
               setLastTargets(targets);
               onAction({ type: 'blacksmithForge', index: selected });

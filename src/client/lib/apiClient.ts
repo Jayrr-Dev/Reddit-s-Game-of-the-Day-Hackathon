@@ -20,7 +20,11 @@ import type {
   UseItemRequest,
   UseItemResponse,
   DiscardItemResponse,
+  OpenBoxResponse,
   LeaderboardResponse,
+  EndlessProgressResponse,
+  ShareScoreRequest,
+  ShareScoreResponse,
   SaveUnitStatsRequest,
   SaveUnitStatsResponse,
   StartRunResponse,
@@ -79,13 +83,15 @@ export const apiClient = {
     postJson<{ build: import('../../shared/game/playerBuild').PlayerBuild; items: import('../../shared/game/items').ItemBag }>('/api/profile/respec-skills', build),
   useItem: (payload: UseItemRequest) => postJson<UseItemResponse>('/api/profile/use-item', payload),
   discardItem: (payload: UseItemRequest) => postJson<DiscardItemResponse>('/api/profile/discard-item', payload),
+  openPandoraBox: () => postJson<OpenBoxResponse>('/api/profile/open-box', {}),
   init: () => request<InitResponse>('/api/init'),
   leaderboard: () => request<LeaderboardResponse>('/api/leaderboard'),
+  shareScore: (payload: ShareScoreRequest) => postJson<ShareScoreResponse>('/api/share/score', payload),
   startRun: (testVisit?: string, bringCards?: string[], starter?: import('../../shared/game/starters').StarterName) => postJson<StartRunResponse>('/api/run/start', { testVisit, bringCards, starter }),
   progress: (payload: FinishRunRequest) => postJson<{ saved: boolean; sealAction?: import('../../shared/game/run').SealHexBoxAction; albumAction?: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }>('/api/run/progress', payload),
   startEndlessRewards: (number: number) => postJson<import('../../shared/game/endlessPayout').EndlessRewardStart>('/api/endless/start', { number }),
   saveEndlessRewards: (payload: { runId: string; actions: FinishRunRequest['actions']; draftMoves: import('../../shared/game/endlessPayout').EndlessDraftMove[] }) =>
-    postJson<import('../../shared/game/endlessPayout').EndlessPayout>('/api/endless/progress', payload),
+    postJson<EndlessProgressResponse>('/api/endless/progress', payload),
   finishRun: (payload: FinishRunRequest) =>
     postJson<FinishRunResponse>('/api/run/finish', payload),
   transferCurioAlbum: (payload: FinishRunRequest & { transfer: import('../../shared/game/storyCurioAlbumTransfer').CurioAlbumTransferAction }) =>

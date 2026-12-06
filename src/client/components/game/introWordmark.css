@@ -27,6 +27,33 @@
   height: auto;
   clip-path: inset(37.5% 0 0);
 }
+/* FIERY SHIMMER: bright heat bands scroll across "Lord of Sin" without
+   stopping. The span covers the subtitle image and uses that same image as
+   its mask, so only the letters light up; screen blending brightens them.
+   Each band is one tile of a repeating background (tile = 2x the text
+   width), and the scroll moves exactly one tile per loop, so the loop is
+   seamless. The two bands use different speeds so the glow never repeats
+   in lockstep. */
+.intro-wordmark-shimmer {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(37.5% 0 0);
+  -webkit-mask: var(--wordmark) center / 100% 100% no-repeat;
+  mask: var(--wordmark) center / 100% 100% no-repeat;
+  background:
+    linear-gradient(105deg, transparent 38%, #ff9a3c40 45%, #ffd77a8c 50%, #ff9a3c40 55%, transparent 62%),
+    linear-gradient(105deg, transparent 42%, #ff6a2050 50%, transparent 58%);
+  background-size: 200% 100%, 200% 100%;
+  background-repeat: repeat-x;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation:
+    intro-wordmark-shimmer 8s linear infinite;
+}
+@keyframes intro-wordmark-shimmer {
+  from { background-position: 0 0, 60% 0; }
+  to { background-position: -200% 0, -140% 0; }
+}
 .intro-wordmark-embers {
   position: absolute; inset: 49% 8% auto; height: 1.25rem;
   pointer-events: none;
@@ -57,4 +84,55 @@
 @media (prefers-reduced-motion: reduce) {
   .intro-wordmark-subtitle { animation: none; }
   .intro-wordmark-embers { display:none; }
+  .intro-wordmark-shimmer { animation: none; display: none; }
+}
+
+/* TITLE STAGE: the castle and cast framed as one block of fixed shape
+   that scales as a unit, with the logo sitting on the villain's hood.
+   Shapes come from TitleCast as shares of the block's width:
+   --cast-aspect (block height), --hood-share (hood below the block top),
+   --logo-share / --logo-max-share (smallest / widest logo).
+   The block's width is the smaller of the frame's width and what its
+   height allows. The logo's bottom sits on the hood line; its width grows
+   from the smallest share to fill the sky above (its letters are 0.3 of
+   its width tall), but never past the castle or 40rem. */
+.title-frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.title-frame-space {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: 1rem;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.title-stage {
+  width: min(100cqw, calc(100cqh / var(--cast-aspect)));
+}
+.title-frame-space > .intro-wordmark {
+  --stage-w: min(100cqw, calc(100cqh / var(--cast-aspect)));
+  --hood-from-bottom: calc(var(--stage-w) * (var(--cast-aspect) - var(--hood-share)));
+  --sky: calc(100cqh - var(--hood-from-bottom));
+  position: absolute;
+  left: 50%;
+  bottom: var(--hood-from-bottom);
+  width: max(
+    calc(var(--stage-w) * var(--logo-share)),
+    min(calc(var(--stage-w) * var(--logo-max-share)), 40rem, calc(var(--sky) / 0.3))
+  );
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.title-stage .title-cast {
+  display: block;
+  width: 100%;
+  height: auto;
 }

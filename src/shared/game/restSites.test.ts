@@ -3,9 +3,11 @@ import { test } from 'node:test';
 import type { CardId } from './cards.ts';
 import { equipItem } from './character.ts';
 import { createHeroUnit } from './combat.ts';
+import { preferredRow } from './battlefield.ts';
 import { buildAreaBattles, conquestStops, HOLLOW_WATCH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { nextInt } from './rng.ts';
 import { stopSeed } from './kingdom.ts';
+import { bossRestOpensFirst } from './restSites.ts';
 import { beginAreaBattle, createRun, isRunAction, runReducer, type RunState } from './run.ts';
 import { CAMPFIRE_ROOM, PILGRIM_HEARTH, REST_AMBUSH_PERCENT, REST_AMULET_FIND_PERCENT, sharedRestBattle, battleNeedsRest } from './restSites.ts';
 import type { Imbue } from './types.ts';
@@ -156,6 +158,27 @@ void test('explore spends the rest action and resolves deterministic library out
   assert.equal(runReducer(result, LEAVE).phase.kind, 'area-camp');
 });
 
+void test('an ambush starts with enemies in place, and they strike before your first turn', () => {
+  const run = Array.from({ length: 100 }, (_, index) => runAt(ROAD, MAP_VISITS_CONQUEST_VERSION, 'camp-risk-' + index)).find(row => {
+    const seed = stopSeed(row.dailyKey, 'rest-site:' + ROAD.name + ':0:' + CAMPFIRE_ROOM, row.stop);
+    return nextInt(seed, 100)[0] < REST_AMBUSH_PERCENT;
+  })!;
+  const ambush = runReducer(restCamp(run), EXPLORE);
+  assert.equal(ambush.phase.kind, 'combat');
+  if (ambush.phase.kind !== 'combat') return;
+  const { combat } = ambush.phase;
+  assert.equal(combat.ambushStrike, true);
+  assert.equal(combat.waveArrival, false, 'already in position, no march in');
+  assert.ok(combat.heroes.every(unit => unit.row === preferredRow(unit)), 'every enemy stands in its home line');
+  const hand = combat.hand;
+  const struck = runReducer(ambush, { type: 'endTurn' });
+  assert.equal(struck.phase.kind, 'combat');
+  if (struck.phase.kind !== 'combat') return;
+  assert.equal(struck.phase.combat.ambushStrike, undefined);
+  assert.ok(struck.phase.combat.player.hp < combat.player.hp || struck.phase.combat.heroes.some(unit => unit.row !== combat.heroes.find(old => old.uid === unit.uid)?.row), 'the heroes took their turn');
+  assert.deepEqual(struck.phase.combat.hand.slice(0, hand.length), hand, 'your opening hand comes back untouched');
+});
+
 void test('exploring an inn can award the amulet', () => {
   const run = Array.from({ length: 100 }, (_, index) => runAt(VILLAGE, MAP_VISITS_CONQUEST_VERSION, 'inn-keepsake-' + index)).find(row => {
     const seed = stopSeed(row.dailyKey, 'rest-site:' + VILLAGE.name + ':0:0', row.stop);
@@ -164,6 +187,8 @@ void test('exploring an inn can award the amulet', () => {
   })!;
   const explored = runReducer(restInn(run), EXPLORE);
   assert.equal(explored.character.inventory.filter(item => item.id === PILGRIM_HEARTH).length, 1);
+  // The find screen shows the amulet itself, the way Card Cache shows its card.
+  assert.deepEqual(explored.phase.kind === 'rest-site' && explored.phase.outcome?.found, { kind: 'equipment', id: PILGRIM_HEARTH });
   assert.equal(runReducer(explored, EXPLORE), explored);
 });
 
@@ -270,4 +295,12 @@ void test('finishing the inn stash commits the selected copy and exits in one re
   assert.equal(after.restStash?.[0]?.id, inn.deck[1]);
   assert.equal(runReducer(inn, { ...saved, indices: [] }), inn);
   assert.equal(runReducer(inn, { type: 'restSite', choice: 'stash', indices: [1] }).phase.kind, 'rest-site');
+});
+
+void test('the boss Rest Site opens on entry only when the boss fight is a single wave', () => {
+  const boss = { finish: 'location-boss', waves: [[]] } as unknown as AreaBattle;
+  assert.equal(bossRestOpensFirst(boss), true);
+  assert.equal(bossRestOpensFirst({ ...boss, waves: [[], []] } as unknown as AreaBattle), false);
+  assert.equal(bossRestOpensFirst({ ...boss, finish: 'elite' } as unknown as AreaBattle), false);
+  assert.equal(bossRestOpensFirst(undefined), false);
 });
