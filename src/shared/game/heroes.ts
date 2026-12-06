@@ -462,7 +462,7 @@ const BASE_HEROES = {
     move('Stone Knuckle', { ...strike(COLOSSUS_KNUCKLE_DAMAGE), weapon: 'blunt' }),
     move('Brace the Ruins', guard(12)),
     signature(move('Kuromori Slam', { ...strike(20), weapon: 'blunt' }, { kind: 'knockBack', lines: 1 })),
-    { ...move('Sealbreaker', { ...strike(6), weapon: 'blunt' }, knockBack(2), { kind: 'pin', amount: 1 }), colossusCombo: 'setup' },
+    { ...move('Sealbreaker', { ...strike(6), weapon: 'blunt', maxRange: 2 }, knockBack(2), { kind: 'pin', amount: 1 }), colossusCombo: 'setup' },
     { ...move('Shrine Charge', { kind: 'advanceSelf', lines: 2, backlineOnly: true },
       { ...strike(COLOSSUS_KNUCKLE_DAMAGE * 2), weapon: 'blunt' }), colossusCombo: 'followUp' },
   ], ['heavy2']), 3),

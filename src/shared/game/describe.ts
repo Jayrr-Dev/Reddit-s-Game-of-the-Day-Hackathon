@@ -1884,7 +1884,7 @@ const describeHeroEffect = (
         ...(hitChance < 1 && { hitChance }),
         ...(outOfRange && { rangePenalty: 'distance' as const }),
         ...(closeQuarters && { rangePenalty: 'close' as const }),
-        label: `${damageName} Damage ${text}${effect.guardMultiplier === undefined ? '' : '\n' + effect.guardMultiplier + '× his current Guard' + (effect.currentHpDamageFraction ? ' + ' + Math.round(effect.currentHpDamageFraction * 100) + '% of his current HP.' : '.')}${effect.longshot ? '\n' + LONGRANGE_LABEL + ': ' + longRangeRule('enemy', false) : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}${spendsBolt(unit, effect) ? '\nReloads next turn.' : ''}`,
+        label: `${damageName} Damage ${text}${effect.guardMultiplier === undefined ? '' : '\n' + effect.guardMultiplier + '× his current Guard' + (effect.currentHpDamageFraction ? ' + ' + Math.round(effect.currentHpDamageFraction * 100) + '% of his current HP.' : '.')}${effect.longshot ? '\n' + LONGRANGE_LABEL + ': ' + longRangeRule('enemy', false) : ''}${effect.isHoming ? '\nHoming: Cannot be dodged.' : ''}${type === 'melee' && effect.maxRange === 2 ? '\nReaches Frontline and Midline.' : ''}${spendsBolt(unit, effect) ? '\nReloads next turn.' : ''}`,
       }, { original, amount: perHit });
     }
     case 'hex': {

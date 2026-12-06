@@ -473,9 +473,8 @@ const summonSpots = (
 
 /**
  * True when a hero can make a move where it stands: Melee needs the
- * front row (unless the hero is Aloft: its dive reaches you from any
- * line, so a Back Step can't cancel it), and a summon needs room in the
- * hero's row.
+ * front row unless it has explicit reach or the hero is Aloft (its dive
+ * reaches you from any line). A summon needs room in the hero's row.
  */
 const canMakeMove = (
   heroMove: HeroMove,
@@ -506,7 +505,7 @@ const canMakeMove = (
     if (effect.kind === 'apostlesGate') return unit.phase === 2 && !unit.apostlesGateCast;
     if (effect.kind === 'heavenGates') return isAloft(unit);
     if (effect.kind === 'inertiaShatter') return unit.inertiaReady === true;
-    if (effect.kind === 'attack' && effect.maxRange !== undefined && rowDepth(unit.row) >= effect.maxRange) return false;
+    if (effect.kind === 'attack' && effect.maxRange !== undefined) return rowDepth(unit.row) < effect.maxRange;
     return (
       unit.row === 'front' ||
       isAloft(unit) ||
