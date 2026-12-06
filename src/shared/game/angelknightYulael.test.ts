@@ -63,7 +63,7 @@ void test('Yulael alternates two grounded pairings and preserves his telegraphed
 });
 
 void test('Yulael responds to distance and Aloft, with a ranged turn between consecutive pursuits', () => {
-  const ascent = execute(inLane(fresh(), 'back'), [YULAEL_ASCENT]);
+  const ascent = execute(inLane(fresh(), 'back'), [YULAEL_FORM, YULAEL_ASCENT]);
   assert.ok(ascent.next.heroes[0]!.statuses.aloft > 0);
   const distant = execute(inLane(ascent.next, 'back'), [YULAEL_DIVE, YULAEL_RAY]);
   assert.equal(distant.next.heroes[0]!.statuses.aloft, 0);
@@ -71,7 +71,7 @@ void test('Yulael responds to distance and Aloft, with a ranged turn between con
   const close = execute(inLane(ascent.next, 'front'), [YULAEL_DIVE, YULAEL_SWEEP]);
   assert.equal(close.next.heroes[0]!.statuses.aloft, 0);
   const cooldown = execute(inLane(distant.next, 'back'), [YULAEL_RAY, YULAEL_FORM]);
-  execute(inLane(cooldown.next, 'back'), [YULAEL_ASCENT]);
+  execute(inLane(cooldown.next, 'back'), [YULAEL_FORM, YULAEL_ASCENT]);
 
   const ground = inLane(ascent.next, 'back');
   const boss = ground.heroes[0]!;

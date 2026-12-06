@@ -16,7 +16,7 @@ export const YULAEL_SWEEP = 'Wingfall Sweep';
 export const YULAEL_RAY = 'Starlight Ray';
 
 type Combo = 'starsteel' | 'oath' | 'sky' | 'range';
-type FollowUp = 'form' | 'feint' | 'verdict' | 'sweep' | 'ray';
+type FollowUp = 'form' | 'feint' | 'verdict' | 'ascent' | 'sweep' | 'ray';
 export type YulaelComboState = { recent: Combo; followUp?: FollowUp };
 
 type PlannedBeat = { name: string; combo: YulaelComboState };
@@ -28,12 +28,13 @@ export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boole
     case 'form': return { name: YULAEL_FORM, combo: { recent: prior.recent } };
     case 'feint': return { name: YULAEL_FEINT, combo: { recent: 'oath', followUp: 'verdict' } };
     case 'verdict': return { name: YULAEL_VERDICT, combo: { recent: 'oath', followUp: 'form' } };
+    case 'ascent': return { name: YULAEL_ASCENT, combo: { recent: 'sky' } };
     case 'sweep': return { name: YULAEL_SWEEP, combo: { recent: 'sky' } };
     case 'ray': return { name: YULAEL_RAY, combo: { recent: 'sky' } };
   }
   if (flying) return { name: YULAEL_DIVE, combo: { recent: 'sky', followUp: close ? 'sweep' : 'ray' } };
   if (!close) {
-    if (recent !== 'sky' && !pinned) return { name: YULAEL_ASCENT, combo: { recent: 'sky' } };
+    if (recent !== 'sky' && !pinned) return { name: YULAEL_FORM, combo: { recent: 'sky', followUp: 'ascent' } };
     return { name: YULAEL_RAY, combo: { recent: 'range', followUp: 'form' } };
   }
   return recent === 'starsteel'
