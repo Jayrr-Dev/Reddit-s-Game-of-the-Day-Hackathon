@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bossRecoveryDeck, bossRecoveryRequest, prepareBossRecovery, selectBossRecovery } from './bossRecovery.ts';
 import { availableCarryCards } from './carryCards.ts';
-import { HELL_RETURN_CONQUEST_VERSION } from './conquestAreas.ts';
+import { conquestStops, HELL_RETURN_CONQUEST_VERSION, LATEST_CONQUEST_VERSION } from './conquestAreas.ts';
 import type { CardId } from './cards.ts';
-import { startCombat } from './combat.ts';
+import { createHeroUnit, startCombat } from './combat.ts';
 import type { Stop } from './kingdom.ts';
 import { quoteShopPurchase, readShopWallet, recoverCardFromHell, selectCarryCards, type ShopWallet } from './ringShop.ts';
 import { hashSeed, nextInt } from './rng.ts';
@@ -81,16 +81,76 @@ void test('only actual boss deaths count, excluding destroyed cards and pre-boss
   assert.equal(bossRecoveryDeck({ ...death, phase: { kind: 'fallen', battlefield: { stop: { kind: 'horde', heroIds: ['holyKing'] }, combat: fallen } } }), undefined);
 });
 
-void test('new deaths require a fought region boss and always keep fixed options after that', () => {
+void test('modern deaths require a defeated boss and keep a fixed offer after that', () => {
   const combat = startCombat({ hp: 66, maxHp: 66, deck, heroIds: ['squire'], seed: 23, might: 1 });
   const run: RunState = { ...createRun('death-test'), conquestVersion: HELL_RETURN_CONQUEST_VERSION, deck,
     phase: { kind: 'fallen', battlefield: { stop: { kind: 'horde', heroIds: ['squire'] }, combat: { ...combat, player: { ...combat.player, hp: 0 } } } } };
   assert.equal(bossRecoveryDeck(run), undefined);
-  assert.deepEqual(bossRecoveryDeck({ ...run, facedRegionBoss: true }), ['ruin', 'wardingBolt', 'keenEdge', 'emberRune', 'ruin']);
+  assert.equal(bossRecoveryDeck({ ...run, facedRegionBoss: true }), undefined);
+  assert.deepEqual(bossRecoveryDeck({ ...run, wonRecoveryBoss: true }), ['ruin', 'wardingBolt', 'keenEdge', 'emberRune', 'ruin']);
+  assert.equal(bossRecoveryDeck({ ...run, wonRecoveryBoss: true, deck: ['arcaneBolt'] }), undefined);
   const wallet = { ...readShopWallet(), bossRecovery: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [runId(i), { cards: [] }])) };
   const issue = prepareBossRecovery(wallet, runId(9), deck, 'yes', true);
   assert.equal(issue.offer?.cards.length, 5);
   assert.deepEqual(prepareBossRecovery(issue.next!, runId(9), deck, 'refresh', true).offer, issue.offer);
+});
+
+void test('winning only the city boss is enough to recover an eligible card on a later real death', () => {
+  const day = '2026-12-06';
+  const version = LATEST_CONQUEST_VERSION;
+  const start = createRun(day, undefined, 0, 0, [], undefined, 1, undefined, false, version, 0, false, 0, [], true);
+  const route: RunState = { ...start, stop: 4, deck, phase: { kind: 'route', options: conquestStops(day, 4, undefined, version) } };
+  const cityChoice = route.phase.kind === 'route' ? route.phase.options.findIndex(entry => !!entry.site?.cityBoss) : -1;
+  assert.ok(cityChoice >= 0, 'test needs the real named city boss route');
+  let city = runReducer(route, { type: 'chooseStop', option: cityChoice });
+  let sawOrdinaryWave = false;
+  for (let actionCount = 0; actionCount < 100 && !city.wonRecoveryBoss; actionCount++) {
+    if (city.phase.kind === 'reward') {
+      city = runReducer(city, { type: 'pickCard', offerIndex: null });
+      continue;
+    }
+    if (city.phase.kind === 'area-camp') {
+      city = runReducer(city, { type: 'areaCamp', choice: 'continue' });
+      continue;
+    }
+    if (city.phase.kind === 'rest-site') {
+      city = runReducer(city, { type: 'restSite', choice: city.phase.outcome ? 'continue' : 'rest' });
+      continue;
+    }
+    assert.equal(city.phase.kind, 'combat');
+    if (city.phase.kind !== 'combat') throw new Error('Expected a city battle');
+    if (city.area?.wavePending) {
+      city = runReducer(city, { type: 'nextBattleWave' });
+      continue;
+    }
+    const finish = city.area?.battles[city.area.battle]?.finish;
+    const combat = city.phase.combat;
+    const last = combat.heroes[0]!;
+    const hero = createHeroUnit(last.heroId, last.uid, 1);
+    const target = { ...hero, hp: 1, guard: 0, statuses: { ...hero.statuses, armor: 0 }, row: 'front' as const, col: 1 };
+    const ready: RunState = { ...city, phase: { ...city.phase, combat: { ...combat, heroes: [target], energy: 5, hand: ['backhand'] } } };
+    city = runReducer(ready, { type: 'playCard', handIndex: 0, targetUid: target.uid });
+    if (finish === 'elite') {
+      sawOrdinaryWave = true;
+      assert.equal(city.wonRecoveryBoss, undefined);
+    }
+  }
+  assert.equal(sawOrdinaryWave, true);
+  assert.equal(city.wonRecoveryBoss, true);
+  assert.equal(city.facedRegionBoss, undefined);
+  assert.equal(city.stats.regionsConquered, 0);
+  assert.equal(bossRecoveryDeck(runReducer(city, { type: 'abandon' })), undefined);
+
+  const combat = startCombat({ hp: 1, maxHp: 66, deck: city.deck, heroIds: ['squire'], seed: 23, might: 1, copyImbues: {} });
+  const fall: RunState = { ...city, phase: { kind: 'fallen', battlefield: {
+    stop: { kind: 'horde', heroIds: ['squire'] },
+    combat: { ...combat, player: { ...combat.player, hp: 0 }, copies: { ...combat.copies!, destroyed: [2] } },
+  } } };
+  const eligible = bossRecoveryDeck(fall);
+  assert.deepEqual(eligible, ['wardingBolt', 'keenEdge', 'emberRune', 'ruin']);
+  const offer = prepareBossRecovery(readShopWallet(), runId(11), eligible ?? [], day, true);
+  assert.ok(offer.offer?.cards.includes('keenEdge'));
+  assert.equal(selectBossRecovery(offer.next!, runId(11), 'keenEdge')?.cardId, 'keenEdge');
 });
 
 void test('Album grants stop at two copies without deleting legacy copies', () => {

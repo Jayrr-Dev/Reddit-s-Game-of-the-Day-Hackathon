@@ -251,6 +251,8 @@ export type RunState = {
   corruptedKey?: true;
   storyCurioChains?: StoryCurioChains;
   facedRegionBoss?: true;
+  /** Earned through replayed combat, independent of Region clears and score. */
+  wonRecoveryBoss?: true;
   area?: AreaProgress | undefined;
   regionPath?: Partial<Record<number, RegionChoice>>;
   attempt: number;
@@ -851,6 +853,14 @@ const settleCombat = (
   const source = battle ? battle.finish === 'elite' ? 'elite' : 'champion' : rewardSourceOf(stop);
   const stats = tallyFight(state.stats, combat, won, isRegionBoss, (area?.waveBase ?? 0) + (area?.separateBossWave || resets ? 0 : area?.wave ?? 0) + Number(won));
   if (!won) return finishRun({ ...state, hp: 0, stats }, { stop, combat });
+
+  // Reached only for the final wave of a won encounter. Capital guards, ordinary
+  // Curio ambushes, and siege trials are not named boss fights.
+  if (!state.wonRecoveryBoss && (isRegionBoss || battle?.finish === 'location-boss' ||
+      battle?.finish === 'secret-boss' || battle?.finish === 'dragon-boss' ||
+      area?.curioAmbush?.duel === 'kemor' || area?.curioAmbush?.prize)) {
+    state = { ...state, wonRecoveryBoss: true };
+  }
 
   const victoriesToWake = STORY_CURIO_RELICS.falseNorth.wakeAfterVictories;
   const falseNorthActive = state.falseNorthWins !== undefined && state.falseNorthWins >= victoriesToWake;
