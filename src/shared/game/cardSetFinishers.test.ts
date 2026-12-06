@@ -608,7 +608,8 @@ void test('Watchtower Volley gains Rush 1 and can be replayed once for one Energ
   assert.equal(fired.player.statuses.rush, 1);
   assert.equal(fired.energy, ready.energy - 1);
   assert.deepEqual(fired.hand, [id]);
-  assert.ok(describeCard(id).includes('Repeat Cost 1'));
+  assert.ok(describeCard(id).includes('Repeat 1'));
+  assert.ok(!describeCard(id).some(line => line.includes('Repeat Cost')));
   const repeated = playCard(fired, 0, target.uid);
   assert.equal(repeated.energy, fired.energy - 1);
   assert.equal(repeated.player.statuses.rush, 2);

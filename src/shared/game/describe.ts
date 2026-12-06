@@ -723,7 +723,6 @@ const ON_DEATH_INFO: StatusInfo = { label: 'On Death', description: 'Activates w
 const INTERCEPT_INFO: StatusInfo = { label: 'Intercept', description: 'Takes ranged hits aimed at you when it is in the shot’s path. Does not stop Magic.' };
 const TRIGGER_INFO: StatusInfo = { label: 'Trigger', description: 'Loses 1 per landed hit and 1 at the end of your turn. Activates at 0.' };
 const REPEAT_INFO: StatusInfo = { label: 'Repeat', description: 'Returns this card to your hand after play so you can pay to play it again. The number is the remaining repeats this fight.' };
-const REPEAT_COST_INFO: StatusInfo = { label: 'Repeat Cost', description: 'Returns to your hand once per fight. The number is the Energy cost to play it again.' };
 const RETURN_INFO: StatusInfo = { label: 'Return', description: 'Comes back to your hand after it resolves.' };
 const TRAP_INFO: StatusInfo = {
   label: 'Trap',
@@ -1243,7 +1242,6 @@ export const GLOSSARY: Readonly<Record<string, GlossaryEntry>> =
         TRAP_INFO,
         { label: 'Keen', description: 'The imbued card deals this much more **Damage** per hit.' },
         RETURN_INFO,
-        REPEAT_COST_INFO,
         REPEAT_INFO,
         RELOAD_INFO,
         CONSUME_INFO,
@@ -1673,8 +1671,9 @@ const describeCardFace = (
   if (cardDef.repeatAfterPlay) {
     const remaining = repeatRemaining ?? cardDef.repeatAfterPlay.count;
     const { name } = cardDef.repeatAfterPlay;
+    // 'Repeat Cost' cards print as plain Repeat N, the repeats left (Sam, 2026-12-06).
     if (name === 'Repeat Cost') {
-      if (remaining > 0) lines.push(REPEAT_COST_INFO.label + ' ' + cardDef.cost);
+      if (remaining > 0) lines.push(REPEAT_INFO.label + ' ' + remaining);
     } else if (name !== 'Repeat' || remaining > 0) {
       lines.push(name + ' ' + remaining);
     }
