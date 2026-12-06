@@ -1,3 +1,4 @@
+import { WINTERFALL_BOSS_ID, WINTERFALL_STAG_CONQUEST_VERSION } from './winterfallStag.ts';
 import { COLOSSUS_CURIO_CONQUEST_VERSION, buildAreaBattles, conquestStops, storyWaveMight } from './conquestAreas.ts';
 import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
 import { CAMPAIGN_REGION_NAMES } from './regionBalance.ts';
@@ -35,13 +36,14 @@ function buildPreviews() {
   for (const [region, roster] of REGIONAL_UNIT_IDS.entries()) {
     const capital = (region + 1) * STOPS_PER_REGION;
     const day = 'training-reference';
-    const sites = conquestStops(day, capital - 1, 0, PREVIEW_VERSION, true);
+    const cityVersion = region === 1 ? WINTERFALL_STAG_CONQUEST_VERSION : PREVIEW_VERSION;
+    const sites = conquestStops(day, capital - 1, 0, cityVersion, true);
     for (const [option, { site }] of sites.entries()) {
       if (site?.kind !== 'city') continue;
-      const plans = buildAreaBattles(site, day, capital - 1, option, PREVIEW_VERSION);
+      const plans = buildAreaBattles(site, day, capital - 1, option, cityVersion);
       const main = plans.find(plan => plan.finish === 'location-boss')?.waves.at(-1);
       if (!main?.might) continue;
-      for (const id of main.heroIds) add(id, region, site.name, main.might, 'city', site.map);
+      for (const id of main.heroIds) add(id, region, id === WINTERFALL_BOSS_ID ? 'Winterfall' : site.name, main.might, 'city', site.map);
     }
 
     const sample = new Map<HeroId, number[]>();

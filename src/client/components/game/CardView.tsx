@@ -332,14 +332,14 @@ const RulesLine = ({ text, printed, useInfo = null, card, stackedTurns, legacyPe
     ? (damagePenalties.length ? damagePenalties : [{ kind: 'other', label: 'Reduced', percent: Math.round(100 * (1 - liveDamage / originalDamage)) }]) : [];
   const damageInfo: TooltipContent | undefined = damage && penalties.length ? {
     title: damage.title,
-    description: [damage.description, ...penalties.map(({ label, percent }) => label + ' -' + percent + '%')].join('\n'),
+    description: [damage.description, ...penalties.map(({ label, percent, flat }) => label + ' -' + (flat ?? percent) + (flat === undefined ? '%' : ''))].join('\n'),
     body: <>
       <RichText text={damage.description} />
-      {penalties.map(({ kind, label, percent }) => (
+      {penalties.map(({ kind, label, percent, flat }) => (
         <div key={kind} className="mt-0.5 flex items-center gap-1 text-hp">
           <span aria-hidden="true">{'\u21b3'}</span>
           <Glyph name={kind === 'range' ? 'bow' : kind === 'imbue' ? 'enchantRune' : STATUS_LOOK[kind === 'other' ? 'weaken' : kind].glyph} className="size-[1em] shrink-0" />
-          <strong>{label} -{percent}%</strong>
+          <strong>{label} -{flat ?? percent}{flat === undefined ? '%' : ''}</strong>
         </div>
       ))}
     </>,

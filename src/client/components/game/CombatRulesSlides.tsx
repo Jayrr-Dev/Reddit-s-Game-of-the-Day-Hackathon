@@ -88,7 +88,7 @@ const SLIDES: readonly Lesson[] = [
     labels: [
       ['Intent badge', 'Tap the action icon next to an enemy’s health to read its next move, damage, hits, or effects.'],
       ['Guard', 'Absorbs incoming attack damage. It normally clears as your next turn begins; Brace can keep it longer.'],
-      ['Armor and Protection', 'Armor reduces damage on each hit. Protection reduces incoming hit and affliction damage.'],
+      ['Armor and Protection', 'Armor reduces physical damage. Damaging hits wear it down; broken Armor returns at half strength, rounded up. Protection reduces hit and affliction damage.'],
       ['Boss cue', 'Watch a signature wind-up or stance change, then prepare for the attack rather than spending all your energy on damage.'],
     ],
     example: '5 Guard can absorb a single 5-damage attack, before other damage or rule modifiers.',

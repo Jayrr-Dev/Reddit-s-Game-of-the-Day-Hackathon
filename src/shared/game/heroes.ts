@@ -1,3 +1,5 @@
+import { BALLISTA_WINCH_BACK } from './siegePullRules.ts';
+import { WINTERFALL_BOSS_NAME, WINTERFALL_STAG_MOVES } from './winterfallStag.ts';
 // ===================================================================
 // HERO CATALOG
 // The heroes who stand between the villain and the throne. Grunts make
@@ -26,7 +28,7 @@ import { KEMOR_MOVES, KEMOR_NAME, RUTHLESS_SUN_WARD_START, ruthlessSunMove } fro
 import { APOSTLES_GATE_NAME, HEAVEN_GATES_NAME } from './heavenGates.ts';
 import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
 import type { RegionalVariantId } from './regionUnits.ts';
-import { buildRegionalUnits, regionalVisualTemplate, REGIONAL_UNIT_IDS as regionalUnitIds } from './regionUnits.ts';
+import { buildRegionalUnits, regionalVisualTemplate, LEGACY_REGIONAL_UNIT_IDS, REGIONAL_UNIT_IDS as regionalUnitIds } from './regionUnits.ts';
 import { applyUnitOverride, getUnitOverrides } from './unitOverrides.ts';
 import { OBSTACLE_BASE_HP } from '../constants/cityObstacles.ts';
 
@@ -253,6 +255,7 @@ const BASE_HEROES = {
 
   // A one-cell siege engine resists forced movement. Its bolts never fall short
   // (Longrange: it hits from Backline too). Every attack is one bolt: no volleys.
+  winterfallStag: armored(hero(WINTERFALL_BOSS_NAME, 'boss', 112, 23, 4, WIDE_FRONT, [...WINTERFALL_STAG_MOVES], ['heavy2', 'ironMight']), 3),
   ballista: hero(
     'Ballista',
     'elite',
@@ -264,7 +267,7 @@ const BASE_HEROES = {
       move('Heavy Bolt', shoot(9), knockBack(1)),
       move('Pinning Bolt', shoot(5), pin(2)),
       move('Fire Bolt', shoot(7), burn(4)),
-      move('Winch Back', guard(6), { kind: 'pullPlayer', lines: 1 }),
+      move(BALLISTA_WINCH_BACK, guard(6)),
       move('Barbed Bolt', shoot(7), bleed(4)),
       signature(move('Siege Bolt', shoot(16), knockBack(2))),
     ],
@@ -704,10 +707,11 @@ export const heroVisualTemplateOf = (id: HeroId): LegacyHeroId =>
   id === 'grandangelApollyon' ? 'apollyonSeraph' : id === 'grandangelSariel' ? 'angelAssassin'
     : Object.hasOwn(BASE_HEROES, id) ? id as LegacyHeroId : regionalVisualTemplate(id as Exclude<HeroId, LegacyHeroId>);
 
-export const REGIONAL_UNIT_IDS = regionalUnitIds satisfies readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[];
+export { LEGACY_REGIONAL_UNIT_IDS };
+export const REGIONAL_UNIT_IDS: readonly Readonly<Record<Exclude<HeroArchetype, 'sniper'>, readonly HeroId[]>>[] = regionalUnitIds;
 
 const LEGACY_ARCHETYPES: Record<LegacyHeroId, HeroArchetype> = {
-  kemor: 'fighter', colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
+  winterfallStag: 'tank', kemor: 'fighter', colossus: 'tank', punchingDummy: 'tank', squire: 'fighter', bard: 'support', archer: 'ranged', priest: 'support', shieldmaiden: 'tank', rogue: 'assassin',
   angelArcher: 'support', paladin: 'tank', archmage: 'mage', ballista: 'ranged', holt: 'fighter', lysa: 'ranged',
   maren: 'support', brannoc: 'tank', seris: 'assassin', valen: 'mage', wingedArcher: 'ranged', swordPrelate: 'mage',
   hornedSentinel: 'tank', stormLancer: 'fighter', sevenEyedOracle: 'mage', holyKing: 'tank', ivoryWerewolf: 'assassin',
@@ -788,6 +792,7 @@ export const UNIT_TYPE_LABELS: Readonly<Record<UnitType, string>> = {
  */
 const HERO_UNIT_TYPES = {
   // Humans: the kingdom's soldiers, champions, knights and mages.
+  winterfallStag: 'human',
   colossus: 'demiHuman', punchingDummy: 'human',
   squire: 'human',
   bard: 'human',

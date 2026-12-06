@@ -16,6 +16,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -34,7 +35,10 @@ import { isCurseKeyword } from '../../../shared/game/describe';
 import type { Look } from '../../content/visuals';
 import {
   placeFloating,
+  placeMeasuredFloating,
   TRIGGER_GAP,
+  type FloatingViewport,
+  type MeasuredFloatingPlacement,
   type FloatingPlacement,
 } from '../../lib/floatingPlacement';
 
@@ -59,6 +63,7 @@ export type TooltipContent = {
 
 type TooltipSize = 'default' | 'medium' | 'large';
 type Placement = FloatingPlacement & { width: number; size: TooltipSize };
+type MeasuredPlacement = MeasuredFloatingPlacement & { width: number; scroll: boolean };
 const TITLE_SIZE: Record<TooltipSize, string> = { default: 'text-xs', medium: 'text-[15px]', large: 'text-lg' };
 
 // --- CONSTANTS ---
@@ -114,20 +119,71 @@ const TooltipLabel = ({
   content,
   placement,
   popoverRef,
+  triggerRef,
+  fitToViewport,
+  gap,
 }: {
   content: TooltipContent;
   placement: Placement;
   popoverRef?: RefObject<HTMLDivElement | null> | undefined;
-}) => (
-  <div
+  triggerRef: RefObject<HTMLSpanElement | null>;
+  fitToViewport: boolean;
+  gap: number;
+}) => {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState<MeasuredPlacement>();
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const body = bodyRef.current;
+    const trigger = triggerRef.current;
+    if (!fitToViewport || !panel || !body || !trigger) return;
+    const visual = window.visualViewport;
+    const update = () => {
+      const top = visual?.offsetTop ?? 0;
+      const left = visual?.offsetLeft ?? 0;
+      const viewport: FloatingViewport = { top, left,
+        right: Math.min(window.innerWidth, left + (visual?.width ?? window.innerWidth)),
+        bottom: Math.min(window.innerHeight, top + (visual?.height ?? window.innerHeight)),
+      };
+      const idealWidth = placement.size === 'large' ? 272 : content.title === 'Hex' ? HEX_WIDTH : placement.size === 'medium' ? 240 : MAX_WIDTH;
+      const width = Math.min(idealWidth, Math.max(1, viewport.right - viewport.left - 16));
+      const style = getComputedStyle(panel);
+      const trims = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+      const height = Math.ceil(body.offsetHeight + trims);
+      const position = placeMeasuredFloating(trigger.getBoundingClientRect(), width, height, viewport, gap);
+      const next = { ...position, width, scroll: height > position.maxHeight };
+      setMeasured(old => old && Object.keys(next).every(key => old[key as keyof MeasuredPlacement] === next[key as keyof MeasuredPlacement]) ? old : next);
+    };
+    update();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : undefined;
+    observer?.observe(body);
+    observer?.observe(trigger);
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    visual?.addEventListener('resize', update);
+    visual?.addEventListener('scroll', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+      visual?.removeEventListener('resize', update);
+      visual?.removeEventListener('scroll', update);
+    };
+  }, [content.title, fitToViewport, gap, placement.size, triggerRef]);
+  const position = measured ?? placement;
+  return <div
     ref={popoverRef}
     role={content.action ? 'dialog' : 'tooltip'}
     aria-label={content.action ? content.title : undefined}
-    className={`${content.action ? 'pointer-events-auto' : 'pointer-events-none'} fantasy-tooltip-host fixed z-[100] flex justify-center animate-tooltip-in ${placement.isAbove ? '-translate-y-full' : ''}`}
-    style={{ left: placement.left, top: placement.top, width: placement.width }}
+    className={`${content.action || measured?.scroll ? 'pointer-events-auto' : 'pointer-events-none'} fantasy-tooltip-host fixed z-[100] flex justify-center animate-tooltip-in ${!measured && placement.isAbove ? '-translate-y-full' : ''}`}
+    data-tooltip-side={position.isAbove ? 'above' : 'below'}
+    style={{ left: position.left, top: position.top, width: position.width, visibility: fitToViewport && !measured ? 'hidden' : undefined }}
   >
-    <div className="fantasy-float fantasy-tooltip-panel relative px-2.5 py-1.5 text-left">
+    <div ref={panelRef} className="fantasy-float fantasy-tooltip-panel relative min-w-0 px-2.5 py-1.5 text-left"
+      style={measured?.scroll ? { maxHeight: measured.maxHeight, overflowY: 'auto' } : undefined}>
       <FantasyOrnament />
+      <div ref={bodyRef}>
       <TooltipTitle
         title={content.title}
         look={content.look ?? lookOfTerm(content.title)}
@@ -150,14 +206,15 @@ const TooltipLabel = ({
       {isCurseKeyword(content.title) && <p className="mt-0.5 text-right text-[10px] font-bold uppercase tracking-wide text-blood">Curse</p>}
       {content.action && <button type="button" className="mt-2 min-h-8 w-full rounded border border-edge bg-surface px-2 text-xs font-bold text-ink hover:text-accent focus-visible:outline focus-visible:outline-accent"
         onClick={content.action.onSelect}>{content.action.label}</button>}
+      </div>
     </div>
     {/* ARROW: a rotated square sharing the label's border */}
     <span
-      className={`fantasy-float-arrow absolute size-2 rotate-45 ${placement.isAbove ? '-bottom-[3px] border-b border-r' : '-top-[3px] border-l border-t'}`}
-      style={{ left: placement.arrowLeft - 4 }}
+      className={`fantasy-float-arrow absolute size-2 rotate-45 ${position.isAbove ? '-bottom-[3px] border-b border-r' : '-top-[3px] border-l border-t'}`}
+      style={{ left: position.arrowLeft - 4 }}
     />
-  </div>
-);
+  </div>;
+};
 
 /**
  * Where the label renders: inside an open modal dialog (the character
@@ -204,6 +261,7 @@ export const Tooltip = ({
   isInline = false,
   opensOn = 'hover',
   gap = TRIGGER_GAP,
+  fitToViewport = false,
   triggerClassName = '',
 }: {
   content: TooltipContent;
@@ -217,6 +275,8 @@ export const Tooltip = ({
   opensOn?: 'hover' | 'click';
   /** Space between the label and the trigger (px). */
   gap?: number;
+  /** Measure full content before positioning combat intent popovers. */
+  fitToViewport?: boolean;
   /** Extra classes for the trigger box (e.g. to cover a whole card). */
   triggerClassName?: string;
 }) => {
@@ -332,7 +392,8 @@ export const Tooltip = ({
       </span>
       {placement &&
         createPortal(
-          <TooltipLabel content={content} placement={placement} popoverRef={popoverRef} />,
+          <TooltipLabel content={content} placement={placement} popoverRef={popoverRef}
+            triggerRef={triggerRef} fitToViewport={fitToViewport} gap={gap} />,
           labelHost ?? document.body
         )}
     </>

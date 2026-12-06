@@ -598,10 +598,14 @@ void test('a unit info lists its rotation, conditional alternatives, and second 
     const hero = getHero(heroId);
     const moves = describeHeroMoveList(heroId);
     const conditional = hero.moves.filter(move => move.closeRangeShove).length;
-    assert.equal(moves.length, hero.moves.length + conditional + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0), heroId);
+    const comboMoves = ['holt', 'lysa', 'ivoryWerewolf', 'wolfCentaur', 'apollyonSeraph', 'ballista'].includes(heroId) ? 2 : 0;
+    const stagAlternatives = heroId === 'winterfallStag' ? 2 : 0;
+    assert.equal(moves.length, hero.moves.length + conditional + comboMoves + stagAlternatives + Number(!!hero.openingMove) + (hero.secondPhase?.moves.length ?? 0), heroId);
     assert.equal(moves.filter(move => move.name === 'Repel').length, conditional, heroId);
     assert.ok(moves.every((move) => move.intents.length > 0), heroId);
   }
+  assert.ok(describeHeroMoveList('winterfallStag').some(move => move.name === 'Antler Clamp'));
+  assert.ok(describeHeroMoveList('winterfallStag').some(move => move.name === 'Iron Avalanche'));
   assert.deepEqual(describeHeroMoveList('squire').map((move) => [move.name, move.intents.map((intent) => intent.text)]), [
     ['Swing', ['5']],
     ['Raise Shield', ['4', '3']],

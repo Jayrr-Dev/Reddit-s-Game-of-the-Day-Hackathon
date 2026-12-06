@@ -1,3 +1,4 @@
+import { isSiegeHero, siegePullRules } from './siegePullRules.ts';
 type CervielSupportId = 'grandangelCerviel' | 'cervielBow';
 import { regionalMovesOf } from './regionalHeroMoves.ts';
 import { tunedMoves } from './regionalEncounterBalance.ts';
@@ -18,9 +19,13 @@ export function enterHeroSecondPhase(unit: HeroUnit, definition: HeroDef): HeroU
 export function movesForHeroPhase(unit: HeroUnit, definition: HeroDef) {
   if (unit.heroId === 'inquisitor' && unit.legacyInquisitor) return getCatalogHero('swordPrelate').moves;
   if (unit.heroId === 'dwarfCannon' && unit.legacyFormation) return LEGACY_DWARF_CANNON_MOVES;
-  if (unit.phase === 2 && definition.secondPhase) return tunedMoves(unit.tunedRegion, unit.heroId, definition.secondPhase.moves);
-  const moves = regionalMovesOf(unit.heroId, definition, unit.regionalMoveRegion, unit.mountedTactics === true);
-  const kit = tunedMoves(unit.tunedRegion, unit.heroId, moves);
+  const moves = unit.phase === 2 && definition.secondPhase ? definition.secondPhase.moves
+    : regionalMovesOf(unit.heroId, definition, unit.regionalMoveRegion, unit.mountedTactics === true);
+  const tuned = tunedMoves(unit.tunedRegion, unit.heroId, moves);
+  const changed = isSiegeHero(unit.heroId) && (unit.heroId === 'ballista' && unit.legacySiegePull ||
+    (!unit.legacySiegePull && tuned.some(move => move.effects.some(effect => effect.kind === 'pullPlayer'))));
+  const kit = changed ? tuned.map(move => siegePullRules(unit.heroId, move, unit.legacySiegePull)) : tuned;
+  if (unit.phase === 2 && definition.secondPhase) return kit;
   return usesSniperTactics(unit, definition) ? withSniperShots(kit) : kit;
 }
 
@@ -50,8 +55,10 @@ export function cervielSecondPhase(staff: CervielSupportId, bow: CervielSupportI
   };
 }
 
-/** Only physical bolts spend ammunition; the cannon already has its own reload cycle. */
+const AUTHORED_BOLT_CYCLES = new Set<HeroId>(['dwarfCannon', 'gildedArbalist', 'hildeBrassbeard']);
+
+/** Only physical bolts spend ammunition; these units already have an authored reload cycle. */
 export function spendsBolt(unit: HeroUnit, effect: HeroEffect): boolean {
-  return unit.boltReloads === true && unit.heroId !== 'dwarfCannon' && effect.kind === 'attack' &&
+  return unit.boltReloads === true && !AUTHORED_BOLT_CYCLES.has(unit.heroId) && effect.kind === 'attack' &&
     effect.type === 'range' && rangedProjectileOf(effect.weapon ?? heroWeaponOf(unit.heroId)) === 'bolt';
 }

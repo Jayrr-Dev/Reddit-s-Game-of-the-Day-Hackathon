@@ -1,4 +1,5 @@
 import { armorOf, momentumMultiplierOf } from '../../../shared/game/combatant';
+import { ironMightPercent } from '../../../shared/game/winterfallStag';
 // ===================================================================
 // STATUS ROW
 // A boss's passives (gold), then Guard and any active statuses on a
@@ -173,7 +174,8 @@ const passiveChipsOf = (passives: readonly PassiveId[], combatant: HeroUnit): St
   passives.map((id) => ({
     key: id,
     ...PASSIVE_LOOK[id],
-    text: id === 'hellsDomain' ? String(nextHellsDomainBurn(combatant.hellsDomainBurn)) : PASSIVE_LOOK[id].text,
+    text: id === 'hellsDomain' ? String(nextHellsDomainBurn(combatant.hellsDomainBurn))
+      : id === 'ironMight' ? '+' + ironMightPercent(armorOf(combatant)) + '%' : PASSIVE_LOOK[id].text,
     fill: toneVarOf(PASSIVE_LOOK[id]),
     title: PASSIVE_INFO[id].label,
     description: PASSIVE_INFO[id].description,
@@ -363,6 +365,12 @@ const statusChipsOf = (
             const count = duration ? ` (${duration} ${duration === 1 ? 'turn' : 'turns'} left)` : '';
             return `${mod.amount} ${mod.affliction ? STATUS_INFO[mod.affliction].label + ' instead of damage' : 'damage'}${count}.`;
           })].join('\n')
+        : id === 'armor' && 'heroId' in combatant && combatant.heroId === 'winterfallStag' && combatant.legacyHalfArmorRecovery && !combatant.legacyArmorBreak && !combatant.legacyStagArmorBreak
+          ? 'Each point blocks 1 damage from **Melee** and **Range** hits. Hits that damage HP or Guard wear off 1 Armor. If his Armor breaks, it refreshes next turn with **1 less Armor**. This does not stun him.'
+        : id === 'armor' && combatant.legacyArmorBreak
+          ? 'Each point blocks 1 damage from **Melee** and **Range** hits. Armor lost to hits refreshes next turn.'
+        : id === 'armor' && combatant.legacyHalfArmorRecovery
+          ? STATUS_INFO.armor.description.replace('three quarters', 'half')
         : stacked ? stacked.description
         : id === 'fatigue' && fatigueNow > 0
           ? `Reduce card draw by ${fatigueNow} this turn.${total > fatigueNow ? ` Draw ${total - fatigueNow} fewer cards next turn.` : ''}`

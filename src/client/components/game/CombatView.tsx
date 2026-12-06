@@ -26,7 +26,7 @@ import { startHexClimb } from '../../lib/hexClimb';
 import { equipmentHandOwner, equipmentHandUsesSpent } from '../../../shared/game/combat';
 import './combat/dueling-table.css';
 import { trainingTurnDamage } from '../../../shared/game/combatHistory';
-import { combatantBonuses, didTakeCriticalHit, invincibleImpactOf, isCloaked } from '../../../shared/game/combatant';
+import { armorOf, combatantBonuses, didTakeCriticalHit, invincibleImpactOf, isCloaked } from '../../../shared/game/combatant';
 import { createKemorSunAmbience, getVolume, impactGain, playAfflictionBurst, playArmorCling, playCardSound, playCombatImpact, playCurseEchoes, playFireCue, playLastingPulseSound, playSoulDrain, holdPanicAmbience, playKnockbackImpact, playSlothChargeRumble, playSwordSwing, playUnitDeath, playSound, subscribeVolume, usesShockCue } from '../../lib/gameAudio';
 import { useSpellAtmosphere } from '../../hooks/useSpellAtmosphere';
 import { useMapAudio, type createBattleMusicContinuity } from '../../lib/mapAudio';
@@ -334,6 +334,7 @@ const PlayerBar = ({
   selfTargetLocked,
   historyEntries,
   energyInspectable,
+  stagClampFrost,
 }: {
   combat: CombatState;
   health: Health;
@@ -350,11 +351,12 @@ const PlayerBar = ({
   selfTargetLocked?: boolean;
   historyEntries: readonly CombatHistoryRecord[];
   energyInspectable: boolean;
+  stagClampFrost: boolean;
 }) => {
   return (
     <div className="table-controls grid grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-end gap-1 px-2">
       <div className="table-player flex items-end gap-2.5 justify-self-start">
-        <PlayerCorner player={{ ...combat.player, ...health }} level={level} lethal={lethal} hits={hits} onOpenCharacter={onOpenCharacter} onTargetSelf={onTargetSelf} selfTargetLocked={!!selfTargetLocked}
+        <PlayerCorner player={{ ...combat.player, ...health }} level={level} lethal={lethal} hits={hits} stagClampFrost={stagClampFrost} onOpenCharacter={onOpenCharacter} onTargetSelf={onTargetSelf} selfTargetLocked={!!selfTargetLocked}
           history={<CardPlayHistory entries={historyEntries} damage={combat.player.trainingImmortal ? {
             current: { turn: combat.turn, damage: trainingTurnDamage(combat) },
             completed: combat.trainingDamage?.completed ?? [],
@@ -650,8 +652,13 @@ export const CombatView = ({
     }
     if (combat.player.statuses.rush > before.player.statuses.rush) playSound('rush', 1, .82);
     const enemyGains = enemyGainCues(before.heroes, combat.heroes);
+    const stagArmoredUp = combat.heroes.some(unit => unit.heroId === 'winterfallStag' && before.heroes.some(old =>
+      old.uid === unit.uid && (unit.statuses.armor > old.statuses.armor ||
+        ((heroTurn.acting.get(unit.uid)?.moveName === 'Lock the Plates' || heroTurn.acting.get(unit.uid)?.moveName === 'Iron Refit') &&
+          armorOf(unit) > armorOf(old)))));
     if (combat.player.guard > before.player.guard) playSound('guardSet', 1, .8);
-    else if (enemyGains.guard) playSound('guardSet', 1, .75);
+    else if (enemyGains.guard && !stagArmoredUp) playSound('guardSet', 1, .75);
+    if (stagArmoredUp) playSound('armorUp', .84, .99);
     if (enemyGains.major) playSound('enemyMajorBuff', 1, .66);
     if (combat.player.statuses.armor > before.player.statuses.armor) playSound('armorUp', 1, .85);
     if (combat.player.hp > before.player.hp || (combat.player.consumeHeals ?? 0) > (before.player.consumeHeals ?? 0)) playSound('heal', 1, .82);
@@ -1455,6 +1462,7 @@ export const CombatView = ({
           lethal={lethal && !isAnimating}
           combat={combat}
           hits={playerHits}
+          stagClampFrost={heroTurn.stagClampFrost}
           onEndTurn={controls.endTurn}
           onOpenPile={setOpenPile}
           onTargetSelf={controls.selfTargetAvailable ? controls.tapSelf : undefined}
