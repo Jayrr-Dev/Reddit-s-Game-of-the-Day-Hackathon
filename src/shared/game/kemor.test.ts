@@ -187,24 +187,29 @@ void test('Ruthless Sun does not weaken its ward when only one stack is broken',
     ruthlessSunTurns: 1, ruthlessSunWardSize: 4, statuses: { ...state.heroes[0]!.statuses, invincible: 3 } };
   const charged = endTurnSteps({ ...state, heroes: [hero] }).at(-1)!.state.heroes[0]!;
   assert.equal(charged.ruthlessSunWardSize, 4);
-  assert.equal(charged.statuses.invincible, 4);
+  assert.equal(charged.statuses.invincible, 7);
 });
 
-void test('Ruthless Sun refreshes only its own Invincible ward and leaves other stacks at release', () => {
+void test('each Sun form adds to unspent charges and throwing does not remove them', () => {
   const setup = battle();
-  const boss = addStatus({ ...setup.heroes[0]!, hp: 90 }, 'invincible', 3);
   const advance = (state: typeof setup) => endTurnSteps(state).at(-1)!.state;
-  let state = advance({ ...setup, heroes: [boss] });
+  const barrier = advance({ ...setup, heroes: [airborneBeforeBarrier(setup.heroes[0]!)] });
+  const boss = { ...barrier.heroes[0]!, hp: 90 };
+  assert.equal(boss.statuses.invincible, 3);
+  let state = advance({ ...barrier, heroes: [boss] });
   assert.equal(state.heroes[0]!.statuses.invincible, 7);
   const blocked = addStatus(takeHit(state.heroes[0]!, 10, 'melee'), 'invincible', 2);
   assert.equal(blocked.ruthlessSunWardRemaining, 3);
   assert.equal(blocked.statuses.invincible, 8);
   state = advance({ ...state, heroes: [blocked] });
-  assert.equal(state.heroes[0]!.statuses.invincible, 9);
-  state = advance(advance(state));
-  assert.equal(state.heroes[0]!.ruthlessSun, 3);
+  assert.equal(state.heroes[0]!.statuses.invincible, 12);
   state = advance(state);
-  assert.equal(state.heroes[0]!.statuses.invincible, 5);
+  assert.equal(state.heroes[0]!.statuses.invincible, 16);
+  state = advance(state);
+  assert.equal(state.heroes[0]!.ruthlessSun, 3);
+  assert.equal(state.heroes[0]!.statuses.invincible, 16);
+  state = advance(state);
+  assert.equal(state.heroes[0]!.statuses.invincible, 16);
   assert.equal(state.heroes[0]!.ruthlessSunWardRemaining, 0);
 });
 

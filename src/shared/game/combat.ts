@@ -3949,13 +3949,11 @@ const applyHeroEffect = (
           ? addStatus(airborne, 'invincible', effect.ward)
           : airborne;
         const ward = effect.ward ?? ruthlessSunWard(undefined, 0);
-        const existing = unit.statuses.invincible - sunWardRemaining(unit);
         return {
-          ...airborne,
+          ...addStatus(airborne, 'invincible', ward),
           ruthlessSunTurns: effect.holdTurn ?? effect.stage,
           ruthlessSunWardSize: ward,
-          ruthlessSunWardRemaining: ward,
-          statuses: { ...airborne.statuses, invincible: existing + ward },
+          ruthlessSunWardRemaining: sunWardRemaining(unit) + ward,
         };
       });
       // Back off once. Later stages preserve any ground the player has closed.
@@ -4968,7 +4966,6 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       }
       current = updateHeroes(current, [uid], unit => ({
         ...unit, ruthlessSun: 4, ruthlessSunWardRemaining: 0,
-        statuses: { ...unit.statuses, invincible: unit.statuses.invincible - sunWardRemaining(unit) },
       }));
     }
     const halted = current.heroes.find(unit => unit.uid === uid);
