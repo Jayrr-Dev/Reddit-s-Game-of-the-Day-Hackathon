@@ -801,6 +801,8 @@ export type HeroDef = {
 // --- COMBAT STATE ---
 /** A hero on the field. `uid` tells two Archers apart for targeting. */
 export type HeroUnit = Combatant & {
+  yulaelCombo?: import('./angelknightYulael.ts').YulaelComboState;
+  yulaelScrambledMove?: true | undefined;
   /** Fixed Stars remembers the villain's Line at Align the Stars; Heat Haze rolls once per turn. */
   rosterMarkedLine?: number | undefined;
   rosterMirageTurn?: number;

@@ -13,9 +13,35 @@ export const YULAEL_VERDICT = 'Starfall Verdict';
 export const YULAEL_ASCENT = 'Blessed Ascent';
 export const YULAEL_DIVE = 'Silver Needle';
 export const YULAEL_SWEEP = 'Wingfall Sweep';
+export const YULAEL_RAY = 'Starlight Ray';
 
-/** Scripted groups: Starsteel (2), Starvault Oath (3), Sky Pursuit (3).
- * Vigor runs two moves per turn, so Verdict and the aerial follow-up carry across turns. */
+type Combo = 'starsteel' | 'oath' | 'sky' | 'range';
+type FollowUp = 'form' | 'feint' | 'verdict' | 'sweep' | 'ray';
+export type YulaelComboState = { recent: Combo; followUp?: FollowUp };
+
+type PlannedBeat = { name: string; combo: YulaelComboState };
+
+/** Retain a telegraphed beat even if the player makes it miss. Choose only at combo boundaries. */
+export const yulaelNextBeat = (prior: YulaelComboState | undefined, close: boolean, flying: boolean, pinned: boolean): PlannedBeat => {
+  const recent = prior?.recent;
+  switch (prior?.followUp) {
+    case 'form': return { name: YULAEL_FORM, combo: { recent: prior.recent } };
+    case 'feint': return { name: YULAEL_FEINT, combo: { recent: 'oath', followUp: 'verdict' } };
+    case 'verdict': return { name: YULAEL_VERDICT, combo: { recent: 'oath', followUp: 'form' } };
+    case 'sweep': return { name: YULAEL_SWEEP, combo: { recent: 'sky' } };
+    case 'ray': return { name: YULAEL_RAY, combo: { recent: 'sky' } };
+  }
+  if (flying) return { name: YULAEL_DIVE, combo: { recent: 'sky', followUp: close ? 'sweep' : 'ray' } };
+  if (!close) {
+    if (recent !== 'sky' && !pinned) return { name: YULAEL_ASCENT, combo: { recent: 'sky' } };
+    return { name: YULAEL_RAY, combo: { recent: 'range', followUp: 'form' } };
+  }
+  return recent === 'starsteel'
+    ? { name: YULAEL_WARD, combo: { recent: 'oath', followUp: 'feint' } }
+    : { name: YULAEL_CUT, combo: { recent: 'starsteel', followUp: 'form' } };
+};
+
+/** The catalog is shared by the unit sheet, combat selection, and intent tooltips. */
 export const YULAEL_MOVES = [
   { name: YULAEL_CUT, effects: [{ kind: 'attack', type: 'melee', amount: 5, hits: 2, perHit: [{ status: 'bleed', amount: 1, fixed: true }] }] },
   { name: YULAEL_FORM, effects: [{ kind: 'brace', amount: 1 }] },
@@ -27,5 +53,6 @@ export const YULAEL_MOVES = [
   ] },
   { name: YULAEL_ASCENT, isSignature: true, effects: [{ kind: 'soar' }] },
   { name: YULAEL_DIVE, effects: [{ kind: 'attack', type: 'magic', amount: 5, hits: 1, perHit: [{ status: 'bleed', amount: 1, fixed: true }] }] },
+  { name: YULAEL_RAY, effects: [{ kind: 'attack', type: 'magic', amount: 4, hits: 1 }] },
   { name: YULAEL_SWEEP, effects: [{ kind: 'attack', type: 'melee', amount: 6, hits: 1, perHit: [{ status: 'bleed', amount: 1, fixed: true }] }] },
 ] as const satisfies readonly HeroMove[];

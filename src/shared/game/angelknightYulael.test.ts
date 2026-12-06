@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARMOR_THREE_QUARTERS_CONQUEST_VERSION, buildAreaBattles, conquestStops } from './conquestAreas.ts';
-import { actionsOf, passivesOf, plannedHeroMove, plannedHeroMoves, startCombat, endTurnSteps } from './combat.ts';
-import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_CONQUEST_VERSION, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { actionsOf, passivesOf, scrambleHero, plannedHeroMove, plannedHeroMoves, startCombat, endTurnSteps } from './combat.ts';
+import { YULAEL_ASCENT, YULAEL_BOSS_ID, YULAEL_CONQUEST_VERSION, YULAEL_CUT, YULAEL_DIVE, YULAEL_FEINT, YULAEL_FORM, YULAEL_RAY, YULAEL_SWEEP, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { describeHeroIntent } from './describe.ts';
 import { trainingUnitRegion } from './trainingUnitCatalog.ts';
 import type { CombatState } from './types.ts';
@@ -23,47 +23,73 @@ void test('fresh Story has a real Yulael boss wave at Starvault; issued v112 sta
   assert.equal(unitTypeOf(YULAEL_BOSS_ID), 'angel');
 });
 
-void test('Yulael telegraphs the Verdict and keeps that beat if you evade it', () => {
-  const initial = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 200, maxHp: 200, might: 1, seed: 3 });
-  const unit = initial.heroes[0]!;
-  const ward = { ...unit, moveIndex: 2 };
-  const wardIntent = describeHeroIntent(ward, [ward]);
-  assert.ok(wardIntent.moves?.some(move => move.name === YULAEL_WARD));
-  assert.ok(wardIntent.intents.some(chip => chip.label.includes('Starfall Verdict next turn')));
-  const front = { ...unit, moveIndex: 4, row: 'front' as const };
-  const hit = endTurnSteps({ ...initial, heroes: [front] }).find(step => step.move?.name === YULAEL_VERDICT);
-  assert.ok(hit && hit.state.player.hp < initial.player.hp);
-  const distant = { ...front, row: 'back' as const };
-  assert.equal(plannedHeroMove(distant, [distant])?.move.name, YULAEL_VERDICT);
-  const whiff = endTurnSteps({ ...initial, heroes: [distant] }).find(step => step.move?.name === YULAEL_VERDICT);
-  assert.ok(whiff);
-  assert.equal(whiff.state.player.hp, initial.player.hp);
-});
+const fresh = () => startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1, seed: 3 });
+const inLane = (state: CombatState, row: 'front' | 'back') =>
+  ({ ...state, heroes: [{ ...state.heroes[0]!, row }] });
+const execute = (state: CombatState, names: string[]) => {
+  const unit = state.heroes[0]!;
+  const forecast = plannedHeroMoves(unit, state.heroes).map(step => step.move.name);
+  assert.deepEqual(forecast, names);
+  const steps = endTurnSteps(state);
+  assert.deepEqual(steps.filter(step => step.actorUid === unit.uid).map(step => step.move?.name), names);
+  return { steps, next: steps.at(-1)!.state };
+};
 
-void test('Yulael plays at most two actions each turn, with Bleed and Aloft but no healing', () => {
-  const initial = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 500, maxHp: 500, might: 1.6, seed: 3 });
-  const first = initial.heroes[0]!;
-  const injured = { ...first, hp: first.maxHp - 90, row: 'front' as const };
-  let current: CombatState = { ...initial, heroes: [injured] };
-  const beats = [[YULAEL_CUT, YULAEL_FORM], [YULAEL_WARD, YULAEL_FEINT], [YULAEL_VERDICT, YULAEL_ASCENT], [YULAEL_DIVE, YULAEL_SWEEP]];
-  assert.equal(actionsOf(injured), 2);
+void test('Yulael alternates two grounded pairings and preserves his telegraphed Verdict if you evade', () => {
+  const initial = inLane(fresh(), 'front');
+  const unit = initial.heroes[0]!;
+  assert.equal(actionsOf(unit), 2);
   const sol = startCombat({ deck: ['retreat'], heroIds: ['holyDragon'], hp: 100, maxHp: 100, might: 1, seed: 3 });
-  assert.equal(actionsOf(injured), actionsOf(sol.heroes[0]!));
-  assert.ok(passivesOf(injured).includes('vigor'));
-  const base = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 100, maxHp: 100, might: 1, seed: 3 });
-  const preview = describeHeroIntent(base.heroes[0]!, base.heroes);
+  assert.equal(actionsOf(unit), actionsOf(sol.heroes[0]!));
+  assert.ok(passivesOf(unit).includes('vigor'));
+  const preview = describeHeroIntent(unit, initial.heroes);
   assert.ok(preview.intents.some(chip => chip.text === '5×2' && chip.label === 'Sharp Damage 5×2'));
   assert.ok(preview.intents.some(chip => chip.label === 'Bleed 1 on every hit'));
-  for (const [turn, names] of beats.entries()) {
-    const unit = current.heroes[0]!;
-    assert.deepEqual(plannedHeroMoves(unit, [unit]).map(step => step.move.name), names);
-    const steps = endTurnSteps(current);
-    assert.deepEqual(steps.filter(step => step.actorUid === first.uid).map(step => step.move?.name), names);
-    assert.ok(steps.every(step => step.state.heroes[0]?.hp === injured.hp));
-    current = steps.at(-1)!.state;
-    if (turn === 0) assert.ok(current.player.statuses.bleed >= 2);
-    if (turn === 2) assert.ok(current.heroes[0]!.statuses.aloft > 0);
-    if (turn === 3) assert.equal(current.heroes[0]!.statuses.aloft, 0);
-  }
-  assert.deepEqual(plannedHeroMoves(current.heroes[0]!, current.heroes).map(step => step.move.name), beats[0]);
+  const injured = { ...initial, heroes: [{ ...unit, hp: unit.maxHp - 90 }] };
+  const steel = execute(injured, [YULAEL_CUT, YULAEL_FORM]);
+  assert.equal(steel.steps.find(step => step.move?.name === YULAEL_CUT)!.state.player.statuses.bleed, 2);
+  const wardState = inLane(steel.next, 'front');
+  const wardIntent = describeHeroIntent(wardState.heroes[0]!, wardState.heroes);
+  assert.ok(wardIntent.intents.some(chip => chip.label.includes('Starfall Verdict is next turn')));
+  const oath = execute(wardState, [YULAEL_WARD, YULAEL_FEINT]);
+  assert.equal(oath.steps.find(step => step.move?.name === YULAEL_WARD)!.state.heroes[0]!.guard, 10);
+  const near = execute(inLane(oath.next, 'front'), [YULAEL_VERDICT, YULAEL_FORM]);
+  assert.ok(near.steps.find(step => step.move?.name === YULAEL_VERDICT)!.state.player.hp < oath.next.player.hp);
+  const far = execute(inLane(oath.next, 'back'), [YULAEL_VERDICT, YULAEL_FORM]);
+  assert.equal(far.steps.find(step => step.move?.name === YULAEL_VERDICT)!.state.player.hp, oath.next.player.hp);
+  assert.ok(plannedHeroMove(far.next.heroes[0]!, far.next.heroes)?.move.name !== YULAEL_VERDICT);
+  assert.equal(near.next.heroes[0]!.hp, injured.heroes[0]!.hp, 'no boss healing');
+  execute(inLane(near.next, 'front'), [YULAEL_CUT, YULAEL_FORM]);
+});
+
+void test('Yulael responds to distance and Aloft, with a ranged turn between consecutive pursuits', () => {
+  const ascent = execute(inLane(fresh(), 'back'), [YULAEL_ASCENT]);
+  assert.ok(ascent.next.heroes[0]!.statuses.aloft > 0);
+  const distant = execute(inLane(ascent.next, 'back'), [YULAEL_DIVE, YULAEL_RAY]);
+  assert.equal(distant.next.heroes[0]!.statuses.aloft, 0);
+  assert.ok(distant.steps.find(step => step.move?.name === YULAEL_RAY)!.state.player.hp < ascent.next.player.hp);
+  const close = execute(inLane(ascent.next, 'front'), [YULAEL_DIVE, YULAEL_SWEEP]);
+  assert.equal(close.next.heroes[0]!.statuses.aloft, 0);
+  const cooldown = execute(inLane(distant.next, 'back'), [YULAEL_RAY, YULAEL_FORM]);
+  execute(inLane(cooldown.next, 'back'), [YULAEL_ASCENT]);
+
+  const ground = inLane(ascent.next, 'back');
+  const boss = ground.heroes[0]!;
+  execute({ ...ground, heroes: [{ ...boss, statuses: { ...boss.statuses, aloft: 0, pin: 1 } }] }, [YULAEL_RAY, YULAEL_FORM]);
+  const initial = inLane(fresh(), 'front');
+  const protectedPlayer = { ...initial.player, statuses: { ...initial.player.statuses, invincible: 2 } };
+  const blocked = execute({ ...initial, player: protectedPlayer }, [YULAEL_CUT, YULAEL_FORM]);
+  assert.equal(blocked.steps.find(step => step.move?.name === YULAEL_CUT)!.state.player.statuses.bleed, 0);
+});
+
+void test('explicit Scramble can disrupt the fixed opener without randomizing normal combo selection', () => {
+  const initial = inLane(fresh(), 'front');
+  const uid = initial.heroes[0]!.uid;
+  const scrambled = scrambleHero(initial, uid);
+  const unit = scrambled.heroes[0]!;
+  assert.equal(unit.yulaelScrambledMove, true);
+  const names = plannedHeroMoves(unit, scrambled.heroes).map(beat => beat.move.name);
+  assert.notEqual(names[0], YULAEL_CUT);
+  const result = execute(scrambled, names);
+  assert.equal(result.next.heroes[0]!.yulaelScrambledMove, undefined);
 });

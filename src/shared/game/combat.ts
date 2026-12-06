@@ -1,7 +1,7 @@
 import { isSiegeHero } from './siegePullRules.ts';
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
 import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus, TREBUCHET_SHATTER_FACTOR, TREBUCHET_SHATTER_THRESHOLD } from './newRosterComboEffects.ts';
-import { YULAEL_BOSS_ID } from './angelknightYulael.ts';
+import { YULAEL_BOSS_ID, YULAEL_ASCENT, YULAEL_WARD, yulaelNextBeat, type YulaelComboState } from './angelknightYulael.ts';
 import { ironMightPercent, legacyStagWindup, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
@@ -468,7 +468,7 @@ export const combatOutcome = (state: CombatState): CombatOutcome => {
 };
 
 /** A hero's next move and its place in the hero's move cycle. */
-export type PlannedMove = { move: HeroMove; index: number; fieldTargetUid?: number };
+export type PlannedMove = { move: HeroMove; index: number; fieldTargetUid?: number; yulaelCombo?: YulaelComboState };
 
 /** A defensive siege action: it trades the scheduled attack for room to reload. */
 export const SIEGE_REPEL: HeroMove = { name: 'Repel', effects: [{ kind: 'knockBack', lines: 2 }] };
@@ -547,9 +547,17 @@ const plannedHeroMoveInFormation = (
   const liveMoves = movesForHeroPhase(unit, definition);
   if (liveMoves.length === 0) return null;
   if (unit.heroId === YULAEL_BOSS_ID) {
-    const index = unit.moveIndex;
-    const move = liveMoves[index % liveMoves.length]!;
-    return { index, move: canMakeMove(move, unit, heroes) ? move : { ...move, effects: [] } };
+    if (unit.yulaelScrambledMove) {
+      const index = unit.moveIndex % liveMoves.length;
+      const move = liveMoves[index]!;
+      const yulaelCombo: YulaelComboState = move.name === YULAEL_WARD ? { recent: 'oath', followUp: 'feint' }
+        : { recent: move.name === YULAEL_ASCENT ? 'sky' : unit.yulaelCombo?.recent ?? 'range' };
+      return { index, yulaelCombo, move: canMakeMove(move, unit, heroes) ? move : { ...move, effects: [] } };
+    }
+    const beat = yulaelNextBeat(unit.yulaelCombo, unit.row === 'front', isAloft(unit), isPinned(unit));
+    const index = liveMoves.findIndex(move => move.name === beat.name);
+    const move = liveMoves[index]!;
+    return { index, yulaelCombo: beat.combo, move: canMakeMove(move, unit, heroes) ? move : { ...move, effects: [] } };
   }
   if (unit.heroId === WINTERFALL_BOSS_ID) {
     // This boss always keeps its beats. Backing away can make the swing
@@ -779,7 +787,7 @@ export const plannedHeroMoves = (
     if (!next) break;
     planned.push(next);
     if (endsHeroActions(next.move, cursor)) break;
-    if (cursor.heroId === YULAEL_BOSS_ID) cursor = withAloft(cursor, 0);
+    if (next.yulaelCombo) cursor = { ...withAloft(cursor, 0), yulaelCombo: next.yulaelCombo, yulaelScrambledMove: undefined };
     cursor = { ...cursor, moveIndex: next.index + 1 };
   }
   return planned;
@@ -799,7 +807,7 @@ export const scrambleHero = (state: CombatState, uid: number): CombatState => {
   const current = (plannedHeroMove(unit, state.heroes)?.index ?? unit.moveIndex) % count;
   const others = Array.from({ length: count }, (_, index) => index).filter((index) => index !== current);
   const [moveIndex, rng] = pickOne(state.rng, others);
-  return { ...updateHeroes(state, [uid], (hero) => ({ ...hero, moveIndex })), rng };
+  return { ...updateHeroes(state, [uid], (hero) => ({ ...hero, moveIndex, ...(hero.heroId === YULAEL_BOSS_ID && { yulaelScrambledMove: true as const }) })), rng };
 };
 
 /**
@@ -4579,6 +4587,7 @@ const heroActs = (
       ...(isLast && unit.disruptedOutput && { disruptedOutput: 0 }),
       ...(judgment && { finalJudgmentCast: true, raptureReady: false }),
       moveIndex: planned ? planned.index + 1 : unit.moveIndex,
+      ...(planned?.yulaelCombo && { yulaelCombo: planned.yulaelCombo, yulaelScrambledMove: undefined }),
       ...(unit.heroId === 'orreryKeeperAldric' && name === 'Align the Stars' && { rosterMarkedLine: rosterVillainLine(state) }),
       ...(unit.heroId === 'orreryKeeperAldric' && name === 'Conjunction' && unit.rosterMarkedLine !== undefined && { rosterMarkedLine: undefined }),
       ...((name === TAXIARCH_STORM) && { row: 'horizon' as const }),

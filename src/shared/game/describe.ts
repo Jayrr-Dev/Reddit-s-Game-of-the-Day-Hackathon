@@ -2145,9 +2145,9 @@ const describeMove = (
         ? [{ kind: 'hold' as const, text: '', label: unit.legacyArmorBreak ? 'Follow-up from Lock the Plates. Pins on hit; move out of melee range to avoid it.' : 'Follow-up from Lock the Plates. Pins and applies Frost equal to current effective Armor on hit; move out of melee range to avoid it.' }] : []),
       ...(unit.heroId === YULAEL_BOSS_ID && heroMove.effects.length > 0
         ? (heroMove.name === YULAEL_WARD
-            ? [{ kind: 'hold' as const, text: '', label: 'Starvault Oath: Starfall Verdict next turn. Backstep out of melee range to avoid it.' }]
+            ? [{ kind: 'hold' as const, text: '', label: 'Starvault Oath: pairs with Oathblade Feint. Starfall Verdict is next turn; Backstep out of melee range to avoid it.' }]
             : heroMove.name === YULAEL_ASCENT
-              ? [{ kind: 'hold' as const, text: '', label: 'Sky Pursuit: takes to the air, then returns with Silver Needle and Wingfall Sweep.' }]
+              ? [{ kind: 'hold' as const, text: '', label: 'Sky Pursuit: takes to the air. If still Aloft next turn, dives with Silver Needle, then uses Wingfall Sweep up close or Starlight Ray at range.' }]
               : []) : []),
       ...(unit.heroId === YULAEL_BOSS_ID && !heroMove.effects.length
         ? [{ kind: 'hold' as const, text: '', label: heroMove.name === YULAEL_VERDICT ? 'You moved out of range of the verdict.' : 'Out of reach.' }] : []),
