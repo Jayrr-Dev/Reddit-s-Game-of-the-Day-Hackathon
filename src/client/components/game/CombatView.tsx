@@ -431,7 +431,7 @@ export const CombatView = ({
   const cardHits = useCardHits(realCombat, onAction, hasFollowingWave);
   const incomingImpactDelay = heroTurn.arrowStep || heroTurn.lightningStep || heroTurn.regionalMagicStep ? HERO_SHOT_RELEASE_MS + HERO_SHOT_FLIGHT_MS
     : heroTurn.angelMageCasting ? HERO_SHOT_RELEASE_MS
-    : heroTurn.bossImpact?.impactDelayMs ?? (heroTurn.bossImpact?.sound === 'griffonDive' ? GRIFFON_DIVE_LAND_MS : 0);
+    : Number(heroTurn.bossImpact?.impactDelayMs ?? (heroTurn.bossImpact?.sound === 'griffonDive' ? GRIFFON_DIVE_LAND_MS : 0));
   const { endTurn: playHeroTurn } = heroTurn;
   const { playCard: playCardHits } = cardHits;
   const [manualWaitFlight, setManualWaitFlight] = useState<WaitFlight>();
@@ -745,12 +745,19 @@ export const CombatView = ({
       const old = before.heroes.find(prior => prior.uid === unit.uid);
       return old && (unit.invincibleBlocks ?? 0) > (old.invincibleBlocks ?? 0);
     });
-    if (selfBlocked || enemyBlocked) {
+    if (!selfBlocked && !enemyBlocked) return;
+    const cue = () => {
       const hit = invincibleHitIndex.current++;
       playSound(hit % 2 === 0 ? 'invincibleHitA' : 'invincibleHitB',
         [.97, 1.04, .92, 1.08][hit % 4]! * (selfBlocked ? 1 : ENEMY_BLOCK_PITCH), .88);
-    }
-  }, [combat]);
+    };
+    // Outgoing card beats arrive at contact. Incoming projectiles may still be in flight.
+    if (selfBlocked && incomingImpactDelay > 0) {
+      const pending = incomingAttackTimers.current;
+      const timer = window.setTimeout(() => { pending.delete(timer); cue(); }, incomingImpactDelay);
+      pending.add(timer);
+    } else cue();
+  }, [combat, incomingImpactDelay]);
   const bossEntrance = useBossEntrance(combat.heroes, bossIntros);
   const isAnimating = heroTurn.isPlaying || cardHits.isPlaying;
   const summonSkills = useMemo(() => isAnimating ? undefined : plannedSummonSkills(realCombat), [isAnimating, realCombat]);

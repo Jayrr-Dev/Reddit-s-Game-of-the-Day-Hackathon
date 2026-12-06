@@ -284,3 +284,19 @@
 
 /* Palm cels start lower in the atlas. Register the crown and soles to idle. */
 .kemor-figure__part[data-kemor-palm] { aspect-ratio:512 / 499; }
+
+
+/* A fixed-size combat readout, independent of the orb's dramatic scale. */
+.kemor-sun-readout {
+  position: absolute; left: 76%; top: 21%; z-index: 5;
+  display: grid; justify-items: center; gap: 1px;
+  transform: translateX(-50%);
+  pointer-events: none; white-space: nowrap;
+  color: #fff; background: #180912ed; border: 1px solid #c77554;
+  border-radius: 6px; padding: 3px 8px;
+  font: 700 clamp(11px, 1.4vw, 15px)/1.15 system-ui, sans-serif;
+  text-shadow: 0 1px 2px #000, 0 0 2px #000;
+}
+.kemor-sun-readout__tier { color: #ffcc9d; font-size: .75em; text-transform: uppercase; letter-spacing: .1em; }
+.kemor-sun-readout strong { font: inherit; font-size: 1.25em; color: #fff; }
+.kemor-sun-readout[data-tier="3"] { border-color: #ff6a57; }
