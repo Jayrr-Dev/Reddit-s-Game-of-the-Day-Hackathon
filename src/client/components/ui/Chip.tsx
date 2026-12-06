@@ -152,7 +152,7 @@ const leadFillOf = (fill: string | undefined, glyph: GlyphName, toneClass: strin
 /** Renders one badge, with its tooltip when it has `info`. */
 export const Chip = ({ info, ...badge }: ChipProps) =>
   info ? (
-    <Tooltip content={info} opensOn="click">
+    <Tooltip content={info} opensOn="click" fitToViewport={badge.shape === 'plain'}>
       <Badge {...badge} label={info.title} />
     </Tooltip>
   ) : (
