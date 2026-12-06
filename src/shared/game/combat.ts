@@ -1,7 +1,7 @@
 import { isSiegeHero } from './siegePullRules.ts';
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
 import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus, TREBUCHET_SHATTER_FACTOR, TREBUCHET_SHATTER_THRESHOLD } from './newRosterComboEffects.ts';
-import { YULAEL_BOSS_ID } from './angelknightYulael.ts';
+import { YULAEL_ACTIONS, YULAEL_BOSS_ID } from './angelknightYulael.ts';
 import { ironMightPercent, legacyStagWindup, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
@@ -756,9 +756,9 @@ export const passivesOf = (
   return isLongRangeOn() && usesSniperTactics(unit, hero) && !traits.includes('longRange') ? [...traits, 'longRange'] : traits;
 };
 
-/** How many moves a hero makes each enemy turn, including Yulael's fast three-beat sets. */
+/** How many moves a hero makes each enemy turn, including Yulael's fast two-beat sets. */
 export const actionsOf = (unit: Pick<HeroUnit, 'heroId'>): number =>
-  unit.heroId === YULAEL_BOSS_ID ? 3 : passivesOf(unit).includes('vigor') ? VIGOR_ACTIONS : 1;
+  unit.heroId === YULAEL_BOSS_ID ? YULAEL_ACTIONS : passivesOf(unit).includes('vigor') ? VIGOR_ACTIONS : 1;
 
 /**
  * Every move a hero will make this turn, in order: its next
@@ -3977,7 +3977,7 @@ export function heroSupportOutput(unit: HeroUnit, effect: HeroEffect) {
     case 'guard':
       return heroOutput(unit, effect.maxHpFraction === undefined
         ? scaleByMight(effect.amount, unit.might) : Math.round(unit.maxHp * effect.maxHpFraction));
-    case 'heal': case 'regenerate':
+    case 'heal':
       return heroOutput(unit, scaleByMight(effect.amount, unit.might));
     case 'weaken': case 'malaise': case 'pin': case 'scramble': case 'fatigue': case 'wrath': case 'might': case 'cloak': case 'brace': case 'armor':
       return heroOutput(unit, effect.amount);
@@ -4094,10 +4094,6 @@ const applyHeroEffect = (
         state.heroes.filter(unit => unit.hp > 0 && !unit.isFieldObject).map(unit => unit.uid),
         (unit) => unit.statuses.might < power ? addStatus(unit, 'might', power - unit.statuses.might) : unit
       );
-    case 'regenerate':
-      return power > 0 && effect.turns > 0
-        ? updateHeroes(state, [actor.uid], unit => ({ ...unit, regeneration: { amount: power, remaining: effect.turns } }))
-        : state;
     case 'heal':
       return updateHeroes(
         state,
@@ -4450,12 +4446,6 @@ const heroShoots = (
           struck
         )
       : struck;
-    if (hasLanded && effect.drain) {
-      const hpLost = Math.max(0, ready.player.hp - struck.player.hp);
-      const { amount } = heroOutput(actor, scaleByMight(effect.drain, actor.might));
-      if (hpLost > 0 && amount > 0) current = updateHeroes(current, [actor.uid], unit =>
-        unit.hp > 0 ? heal(unit, Math.min(hpLost, amount)) : unit);
-    }
     if (!ready.player.legacyCombatSkills && hasLanded && effect.weapon === 'sharp' && struck.player.damageTaken > ready.player.damageTaken) {
       const { amount } = heroOutput(actor, 1);
       if (amount > 0) current = { ...current, player: addStatus(current.player, 'bleed', amount) };
@@ -5110,13 +5100,8 @@ const prepareSummonTurn = (state: CombatState) => {
         ...addFixedGuard(rest, Math.round(rest.hp * (stoneSleep.currentHpFraction ?? stoneSleep.maxHpFraction))),
         ...(stoneSleep.remaining > 1 && { stoneSleep: { ...stoneSleep, remaining: stoneSleep.remaining - 1 } }),
       } : rest;
-      const { regeneration, ...withoutRegeneration } = active;
-      const restored = regeneration && active.hp > 0 && !active.inReserve ? {
-        ...heal(withoutRegeneration, regeneration.amount),
-        ...(regeneration.remaining > 1 && { regeneration: { ...regeneration, remaining: regeneration.remaining - 1 } }),
-      } : active;
-      return unit.statuses.protection === TIERED_MAX_TIER && !restored.statuses.protection
-        ? applyMalaise(restored) : restored;
+      return unit.statuses.protection === TIERED_MAX_TIER && !active.statuses.protection
+        ? applyMalaise(active) : active;
     }),
   };
   const canAct = !isDefeated(closed.player);

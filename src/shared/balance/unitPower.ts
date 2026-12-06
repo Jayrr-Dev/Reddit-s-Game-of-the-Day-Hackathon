@@ -101,8 +101,7 @@ const attackValue = (
     (sum, proc) => sum + afflictionValue(config, { ...proc, amount: proc.amount * attack.hits }),
     0
   );
-  return attack.amount * attack.hits * rangeBonus + procPoints +
-    Math.min(attack.drain ?? 0, attack.amount) * attack.hits * config.unit.healUsed;
+  return attack.amount * attack.hits * rangeBonus + procPoints;
 };
 
 /** How many helped units an effect's `who` means. */
@@ -140,8 +139,6 @@ const supportValue = (config: CostCurveConfig, def: HeroDef, effect: HeroEffect)
       return config.battle.heroHitDamage; // Variable and fully counterable; use one benchmark hit.
     case 'guard':
       return Math.min(effect.amount ?? def.maxHp * effect.maxHpFraction, villainTurn) * helpedCount(config, effect.who);
-    case 'regenerate':
-      return effect.amount * effect.turns * unit.healUsed;
     case 'heal':
       return effect.amount * unit.healUsed * helpedCount(config, effect.who);
     case 'wrath':

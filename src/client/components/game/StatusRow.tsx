@@ -94,7 +94,7 @@ type StatusChip = Required<Pick<ChipProps, 'glyph' | 'text' | 'toneClass'>> &
     shockCharge?: Charge;
     tier?: { kind: TieredStatus; rank: number };
     isDebuff?: boolean;
-    key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger' | 'taunt' | 'stun' | 'regeneration';
+    key: StatusId | PassiveId | 'guard' | 'disrupt' | 'intercept' | 'summonTrigger' | 'taunt' | 'stun';
     title: string;
     description: string;
     boostedNumber?: BoostedNumber | undefined;
@@ -593,9 +593,6 @@ export const EnemyStatuses = ({
   const chips = [
     ...passiveChipsOf(passives, combatant),
     ...disruptChipOf(combatant),
-    ...(combatant.regeneration ? [{ key: 'regeneration' as const, ...INTENT_LOOK.heal,
-      text: String(combatant.regeneration.amount), title: 'Regeneration', turnsLeft: combatant.regeneration.remaining,
-      description: `Heals ${combatant.regeneration.amount} HP at the start of its turn.` }] : []),
     ...((combatant.stunTurns ?? 0) > 0 ? [{ key: 'stun' as const, ...INTENT_LOOK.stun, isDebuff: true,
       text: String(combatant.stunTurns), title: `Stun ${combatant.stunTurns}`, description: 'Skips its next turn.' }] : []),
     ...(combatant.summonTaunt ? [{ key: 'taunt' as const, glyph: 'taunt' as const, toneClass: 'text-hp',
