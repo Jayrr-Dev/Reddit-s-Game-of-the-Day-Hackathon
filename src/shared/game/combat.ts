@@ -21,7 +21,7 @@ import type { LegendaryGiftToll } from './hellArtifacts.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
-import { ASHFALL_DAMAGE_PER_LANE, HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, isKemorHovering, KEMOR_MOVES, queuesEarlyRuthlessSun, ruthlessSunMove, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard } from './kemor.ts';
+import { ASHFALL_DAMAGE_PER_LANE, HELLS_DOMAIN, isKemorHovering, KEMOR_MOVES, nextHellsDomainBurn, queuesEarlyRuthlessSun, ruthlessSunMove, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard } from './kemor.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
 import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, heraldChannelTurnsOf, overwhelmingPowerGrowthOf, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
@@ -4938,7 +4938,7 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
   let current = discarded;
   const kemor = current.heroes.find(unit => unit.hp > 0 && passivesOf(unit).includes('hellsDomain'));
   if (kemor) {
-    const burn = kemor.hellsDomainBurn === undefined ? HELLS_DOMAIN_START_BURN : kemor.hellsDomainBurn + 1;
+    const burn = nextHellsDomainBurn(kemor.hellsDomainBurn);
     current = updateHeroes({ ...current, player: applyBurn(current.player, burn, kemor) }, [kemor.uid],
       unit => ({ ...unit, hellsDomainBurn: burn }));
     steps.push({ actorUid: null, attackType: null, move: { name: HELLS_DOMAIN, effects: [] }, state: current });

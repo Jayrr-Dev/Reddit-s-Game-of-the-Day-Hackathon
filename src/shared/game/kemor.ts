@@ -5,7 +5,9 @@ export const KEMOR_TITLE = 'Prince of the Corruption';
 export const KEMOR_INTRO_POSE = 'Point to the Eclipse';
 export const KEMOR_DEMON_BARRIER = 'Demon Barrier';
 export const HELLS_DOMAIN = "Hell's Domain";
-export const HELLS_DOMAIN_START_BURN = 5;
+export const HELLS_DOMAIN_START_BURN = 1;
+export const nextHellsDomainBurn = (lastBurn?: number): number =>
+  lastBurn === undefined ? HELLS_DOMAIN_START_BURN : lastBurn + 1;
 export const KEMOR_MOVES = {
   swipe: 'Raking Claw',
   kick: 'Hellstep',

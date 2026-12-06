@@ -6,7 +6,7 @@ import { getHero, unitTypeOf } from './heroes.ts';
 import { canReach, legalTargets } from './battlefield.ts';
 import { moveFree } from './movement.ts';
 import { dispelBuffs, takeHit } from './combatant.ts';
-import { HELLS_DOMAIN, hasKemorReleasedSun, kemorIdleStance, KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME, KEMOR_ROTATION_LENGTH, KEMOR_TITLE, queuesEarlyRuthlessSun, RUTHLESS_SUN, ruthlessSunBurn, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
+import { HELLS_DOMAIN, hasKemorReleasedSun, kemorIdleStance, KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME, KEMOR_ROTATION_LENGTH, KEMOR_TITLE, nextHellsDomainBurn, queuesEarlyRuthlessSun, RUTHLESS_SUN, ruthlessSunBurn, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
 import { createSandboxWith, SANDBOX_SCENARIOS } from './sandbox.ts';
 
 const battle = () => {
@@ -223,9 +223,10 @@ void test('crossing 20% HP queues Ruthless Sun until End Turn', () => {
   assert.ok(endTurnSteps(afterHit).some(beat => beat.move?.name === RUTHLESS_SUN && beat.state.player.statuses.burn > 0));
 });
 
-void test("Hell's Domain applies Burn 5, 6, 7 and 8 once per enemy turn, even while Aloft", () => {
+void test("Hell's Domain applies Burn 1, 2, 3 and 4 once per enemy turn, even while Aloft", () => {
   let state = battle();
-  for (const amount of [5, 6, 7, 8]) {
+  for (const amount of [1, 2, 3, 4]) {
+    assert.equal(nextHellsDomainBurn(state.heroes[0]!.hellsDomainBurn), amount);
     const beats = endTurnSteps(state);
     const pulses = beats.filter(beat => beat.move?.name === HELLS_DOMAIN);
     assert.equal(pulses.length, 1);

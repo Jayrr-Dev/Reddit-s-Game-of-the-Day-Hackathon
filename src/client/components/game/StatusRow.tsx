@@ -50,6 +50,7 @@ import {
   STATUS_IS_AFFLICTION,
 } from '../../../shared/game/rules';
 import { aloftDistance } from '../../../shared/game/battlefield';
+import { nextHellsDomainBurn } from '../../../shared/game/kemor';
 import type {
   Combatant,
   HeroUnit,
@@ -168,10 +169,11 @@ const chipText = (id: StatusId, value: number): string => {
 };
 
 /** A boss's passives as gold chips (always on, so they come first). */
-const passiveChipsOf = (passives: readonly PassiveId[]): StatusChip[] =>
+const passiveChipsOf = (passives: readonly PassiveId[], combatant: HeroUnit): StatusChip[] =>
   passives.map((id) => ({
     key: id,
     ...PASSIVE_LOOK[id],
+    text: id === 'hellsDomain' ? String(nextHellsDomainBurn(combatant.hellsDomainBurn)) : PASSIVE_LOOK[id].text,
     fill: toneVarOf(PASSIVE_LOOK[id]),
     title: PASSIVE_INFO[id].label,
     description: PASSIVE_INFO[id].description,
@@ -581,7 +583,7 @@ export const EnemyStatuses = ({
   const climb = useHexClimb(combatant.uid);
   const shownUnit = climb === undefined ? combatant : { ...combatant, statuses: { ...combatant.statuses, hex: climb } };
   const chips = [
-    ...passiveChipsOf(passives),
+    ...passiveChipsOf(passives, combatant),
     ...disruptChipOf(combatant),
     ...((combatant.stunTurns ?? 0) > 0 ? [{ key: 'stun' as const, ...INTENT_LOOK.stun, isDebuff: true,
       text: String(combatant.stunTurns), title: `Stun ${combatant.stunTurns}`, description: 'Skips its next turn.' }] : []),
