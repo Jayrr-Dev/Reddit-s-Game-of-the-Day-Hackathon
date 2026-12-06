@@ -1689,7 +1689,7 @@ void test('every card text fits on the card face', () => {
     const hasGuardScaling = getCard(cardId).effects.some(effect => effect.kind === 'damage' && effect.guardBonus);
     const hasMultiHitFrost = lines.some(line => /^Frost \d+$/.test(line)) && lines.some(line => /^Hit \d+$/.test(line));
     const extraDenseRows = detailedSummon ? 3 : hasConditionalMomentum ? 2 : hasGuardScaling || hasMultiHitFrost ? 1 : 0;
-    assert.ok(lines.length <= MAX_CARD_LINES + Math.max(extraDenseRows, Number(hasCondition)) + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + (cardId === 'finalMatch' ? 2 : 0), `${cardId}: ${text}`);
+    assert.ok(lines.length <= MAX_CARD_LINES + Math.max(extraDenseRows, Number(hasCondition)) + Number(hasRandomBackline) + Number(hasProtectionDuration) + Number(hasModifier) + Number(hasWait || hasRampageStrain) + Number(getCard(cardId).keywords.includes('penetrate')) + Number(cardId === 'hammerPursuit' || cardId === 'winterTithe' || cardId === 'runawayAnvil' || !!getCard(cardId).repeatAfterPlay) + Number(getCard(cardId).type === 'imbue') + (cardId === 'finalMatch' ? 2 : 0), `${cardId}: ${text}`);
     // Momentum's follow-up and each keyword render on their own fitted rows.
     const hasFollowUp = lines.some(line => line.startsWith('Momentum: '));
     const hasTimedStrain = getCard(cardId).effects.some(effect => effect.kind === 'strained' && effect.turns);

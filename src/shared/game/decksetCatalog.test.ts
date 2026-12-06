@@ -251,7 +251,7 @@ void test('Ember Parry replaces Twin Coals in the Fire set without duplicating i
 // These playtest spreads document the change without hiding outliers or
 // letting them grow unnoticed. The bell curve remains the tuning target.
 const persistentHexSpread: Partial<Record<string, readonly [number, number, number]>> = {
-  bluntSet: [22, 1, 5],
+  bluntSet: [22, 1, 6],
   cursedSet: [16, 2, 6], // Dampen/Blind/Fracture removed; Panic gained Lasting 2; Consume Curses and Force Reap added.
   fireSet: [8, 2, 10], // Ember Cask payload priced; Channel growth lifts the channeled fire spells; Flamelance Piercing 3 reads high.
   movementSet: [23, 4, 0], // Includes Gale Tonic; Rush Potion reads weak since it lost Hold.

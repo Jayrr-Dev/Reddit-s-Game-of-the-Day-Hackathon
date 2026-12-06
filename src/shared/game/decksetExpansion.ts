@@ -97,7 +97,8 @@ export function createDecksetExpansion(define: Define) {
     tombstoneJab: define('Tombstone Jab', 'melee', 2, 'uncommon', [{ kind: 'damage', amount: 9, hits: 1, target: 'one' }, { kind: 'push', rows: 1 }, { kind: 'momentum' }], { edge: 'blunt' }),
     siegeChoir: define('Siege Choir', 'melee', 2, 'rare', [{ kind: 'damage', amount: 8, hits: 1, target: 'one' }, { kind: 'push', rows: 2 }], { edge: 'blunt' }),
     gravestoneStamp: define('Gravestone Stamp', 'melee', 1, 'rare', [{ kind: 'damage', amount: 8, hits: 1, target: 'one' }, { kind: 'guard', amount: 4 }], { edge: 'blunt' }),
-    runawayAnvil: define('Runaway Anvil', 'melee', 3, 'epic', [{ kind: 'push', rows: 1, target: 'all' }, { kind: 'charge' }, { kind: 'damage', amount: 7, hits: 1, target: 'all' }], { edge: 'blunt' }),
+    // Leap Slam (Sam, 2026-12-06; id kept for saved decks): hit, Knockback 2, Charge (2 rows, back into them), hit again, in that order.
+    runawayAnvil: define('Leap Slam', 'melee', 3, 'epic', [{ kind: 'damage', amount: 12, hits: 1, target: 'all' }, { kind: 'push', rows: 2, target: 'all' }, { kind: 'charge', rows: 2 }, { kind: 'damage', amount: 12, hits: 1, target: 'all' }], { edge: 'blunt' }),
   };
   const rogueSet = {
     viperFlick: define('Viper Flick', 'melee', 1, 'common', [{ kind: 'damage', amount: 3, hits: 1, target: 'all' }, { kind: 'poison', amount: 2, target: 'all' }], { edge: 'sharp' }),

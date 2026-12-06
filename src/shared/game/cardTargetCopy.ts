@@ -60,14 +60,20 @@ export function cardTargetRows(lines: readonly string[], card: CardDef): string[
   const randomEffect = card.effects.find(effect => 'target' in effect && effect.target === 'random')?.kind;
   const allEffect = card.effects.some(effect => effect.kind === 'damage' && effect.target === 'all') ? 'damage'
     : card.effects.find(effect => 'target' in effect && effect.target === 'all')?.kind;
+  const groupStrikes = card.effects.filter(effect => effect.kind === 'damage' && effect.target === 'all').length;
   for (const { term, at } of groups) {
     const allAt = effectAt(allEffect);
     const allAnchor = allEffect === 'damage' && allAt >= 0 && /^Hit \d+$/.test(rows[allAt + 1] ?? '') ? allAt + 1 : allAt;
     const preferred = at ?? (term === 'Randomly' ? effectAt(randomEffect) : term === 'ALL units' ? allAnchor : -1);
     const index = preferred >= 0 ? preferred : attack >= 0 ? attack : hostile >= 0 ? hostile : Math.max(0, rows.length - 1);
-    const attached = byRow.get(index) ?? new Set<string>();
-    attached.add(INDENT + (TARGET_LABELS.get(term) ?? term));
-    byRow.set(index, attached);
+    // A card that strikes the group more than once (Leap Slam) names the target under every strike.
+    const repeated = preferred < 0 && attack >= 0 && groupStrikes > 1
+      ? rows.flatMap((line, at) => ATTACK_LINE.test(line) ? [at] : []) : [index];
+    for (const at of repeated) {
+      const attached = byRow.get(at) ?? new Set<string>();
+      attached.add(INDENT + (TARGET_LABELS.get(term) ?? term));
+      byRow.set(at, attached);
+    }
   }
   return rows.length ? rows.flatMap((line, index) => [line, ...(byRow.get(index) ?? [])]) : [...(byRow.get(0) ?? [])];
 }

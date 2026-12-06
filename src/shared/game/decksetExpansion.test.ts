@@ -97,12 +97,15 @@ void test('Shieldlash uses current Guard without spending it and caps bonus dama
   assert.ok(describeCard(id, guarded.player, target)[0]!.includes(String(effect.amount + effect.guardBonus.max)));
 });
 
-void test('Runaway Anvil knocks back the frontline, charges, then hits the group', () => {
+void test('Leap Slam hits the frontline, knocks it back 2, charges, then hits the frontline again, in order', () => {
   const id = 'runawayAnvil';
+  assert.equal(getCard(id).name, 'Leap Slam');
+  assert.deepEqual(getCard(id).effects.map(effect => effect.kind), ['damage', 'push', 'charge', 'damage']);
   const state = demoBoard(id, 'front');
   const units = state.heroes.map(unit => ({ ...unit, statuses: { ...unit.statuses, frost: 0, hex: 0, shock: 0, bleed: 0 } }));
   const before = { ...state, heroes: units };
   const after = playCard(before, 0, 0);
-  assert.ok(after.heroes.every(unit => unit.damageTaken > 0));
-  assert.ok(after.heroes.every(unit => unit.row === 'front'));
+  // Both Damage 12 beats land on the same knocked-back group: at least two hits each.
+  assert.ok(after.heroes.every(unit => unit.damageTaken >= 2 * 12), 'two Damage 12 beats on every frontline unit');
+  assert.ok(after.heroes.every(unit => unit.row === 'front'), 'the Charge closes the Knockback gap');
 });

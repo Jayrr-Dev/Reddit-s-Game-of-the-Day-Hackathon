@@ -886,10 +886,16 @@ function positionAfterCharges(state: CombatState, cardId: CardId, hasCharge: boo
   return opening?.kind === 'charge' ? moveFromCard(keywordPosition, 'charge', opening.rows) : keywordPosition;
 }
 
-/** Pursuit cards first clear space, then advance before striking. */
+/**
+ * Pursuit cards clear space with a Knockback, then Charge in before striking:
+ * a Charge right after a push with Damage still to come. Beats before the
+ * Charge resolve first (Leap Slam hits once before its Knockback).
+ */
+const pursuitChargeAt = (effects: readonly CardEffect[]): number =>
+  effects.findIndex((advance, index) => advance.kind === 'charge' && effects[index - 1]?.kind === 'push' &&
+    effects.slice(index + 1).some(strike => strike.kind === 'damage'));
 function isPursuitCard(card: CardDef): boolean {
-  const [shove, advance, strike] = card.effects;
-  return shove?.kind === 'push' && advance?.kind === 'charge' && strike?.kind === 'damage';
+  return pursuitChargeAt(card.effects) > 0;
 }
 
 /** Grounded enemies in Cryobomb's clipped diamond, centered on the aimed unit's tile. */
@@ -2827,14 +2833,16 @@ const cardBeats = (
   };
   if (pursuit) {
     const targets = [...new Set(aims)];
-    targets.forEach((uid, pick) => resolveAim(uid, pick, beats.slice(0, 1)));
-    const charged = moveFromCard(current, 'charge');
+    const chargeBeat = pursuitChargeAt(beats);
+    targets.forEach((uid, pick) => resolveAim(uid, pick, beats.slice(0, chargeBeat)));
+    const advance = beats[chargeBeat];
+    const charged = moveFromCard(current, 'charge', advance?.kind === 'charge' ? advance.rows : undefined);
     if (charged !== current) {
       onDisplacementStep?.(states.length);
       states.push(charged);
       current = charged;
     }
-    targets.forEach((uid, pick) => resolveAim(uid, pick, beats.slice(2)));
+    targets.forEach((uid, pick) => resolveAim(uid, pick, beats.slice(chargeBeat + 1)));
   } else aims.forEach((uid, pick) => resolveAim(uid, pick));
   for (const gift of oneShots) {
     if (isDefeated(current.player)) break;
