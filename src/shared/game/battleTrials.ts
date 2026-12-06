@@ -1,0 +1,154 @@
+// ===================================================================
+// BATTLE TRIALS
+// Challenge, Gauntlet and Siege: harder side-lane fights (Sam, 2026-12-06).
+// Every unit comes from the region's own roster, because per-region stat
+// tuning only covers those units; a Lowlands Officer dropped into a later
+// region would fight with untuned, far weaker stats.
+// ===================================================================
+import {
+  BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIAL_LANE_PERCENT, BATTLE_TRIAL_NAMES, BATTLE_TRIALS, BATTLE_TRIALS_CONQUEST_VERSION,
+  CHALLENGE_OFFICER_SUPPORT_WEIGHTS, SIEGE_ELITE_WAVE, TRIAL_COMMANDER_SUPPORT, type BattleTrial,
+} from '../constants/battleTrials.ts';
+import { REGIONAL_LINEUPS, regionalWave, type AreaBattle, type Wave } from './conquestAreas.ts';
+import { getHero, REGIONAL_UNIT_IDS, type HeroId } from './heroes.ts';
+import { regionIndexOf } from './kingdom.ts';
+import { pickRegionalScenario, type RegionalScenarioTier } from './regionalScenarios.ts';
+import { nextInt, pickOne, pickWeighted, type RngState } from './rng.ts';
+
+// --- TYPES ---
+type CommanderRank = 'officer' | 'elite';
+/** One wave of a trial: a regional scenario of some size, or a commander wave ('leader' = Officer or Elite). */
+type TrialWavePlan = RegionalScenarioTier | 'leader' | 'elite-commander' | 'officer-commander';
+
+// --- UNIT POOLS ---
+/** Officers that belong to each region (Lowlands' two banded Officers, the Wilds' beasts, Apollyon). */
+const REGION_OFFICERS: readonly (readonly HeroId[])[] = [
+  ['holt', 'lysa'], [], ['ivoryWerewolf', 'wolfCentaur'], [], [], [], [], [], ['apollyonSeraph'],
+];
+/** The Dwarf Cannon is a siege piece with a reload rhythm, not a commander. */
+const NOT_COMMANDERS = new Set<HeroId>(['dwarfCannon']);
+
+/** A region's roster units of one tier, without duplicates. */
+function rosterOfTier(region: number, tier: 'grunt' | 'elite'): HeroId[] {
+  const roster = REGIONAL_UNIT_IDS[region] ?? REGIONAL_UNIT_IDS[0]!;
+  const ids: HeroId[] = Object.values(roster).flat();
+  return [...new Set(ids)].filter(id => getHero(id).tier === tier && !NOT_COMMANDERS.has(id));
+}
+
+/** Officers of a region. */
+const officersOf = (region: number): readonly HeroId[] => REGION_OFFICERS[region] ?? [];
+
+// --- COMMANDERS ---
+/**
+ * The commander slot of a wave. An Officer rank in a region without an
+ * Officer is filled by two Elites, since an Officer is worth about two
+ * Elites on the power bands (0.5 vs 0.23 of a hero). An Elite rank in a
+ * region without Elites (the Lowlands) takes an Officer.
+ */
+function commanderOf(region: number, rank: CommanderRank, rng: RngState): HeroId[] {
+  const officers = officersOf(region);
+  const elites = rosterOfTier(region, 'elite');
+  if (rank === 'officer' && officers.length) return [pickOne(rng, officers)[0]];
+  if (rank === 'officer' && elites.length) {
+    const [first, next] = pickOne(rng, elites);
+    return [first, pickOne(next, elites)[0]];
+  }
+  if (elites.length) return [pickOne(rng, elites)[0]];
+  return [pickOne(rng, officers.length ? officers : rosterOfTier(region, 'grunt'))[0]];
+}
+
+/** The rank a Challenge or Gauntlet leader takes: either, seeded, when the region has both. */
+function leaderRank(region: number, rng: RngState): CommanderRank {
+  const hasOfficer = officersOf(region).length > 0;
+  const hasElite = rosterOfTier(region, 'elite').length > 0;
+  if (hasOfficer && hasElite) return nextInt(rng, 2)[0] ? 'officer' : 'elite';
+  return hasOfficer ? 'officer' : 'elite';
+}
+
+/** Grunts from the region's roster that stand beside a commander. */
+function supportOf(region: number, count: number, rng: RngState): HeroId[] {
+  const grunts = rosterOfTier(region, 'grunt');
+  return Array.from({ length: count }, (_, index) => pickOne(rng + 7919 * (index + 1), grunts)[0]);
+}
+
+/** A commander wave; unit stats come from the region tuning, so might stays 1. */
+function commanderWave(name: string, region: number, rank: CommanderRank, support: number, rng: RngState): Wave {
+  return { name, heroIds: [...commanderOf(region, rank, rng), ...supportOf(region, support, rng + 104729)], might: 1 };
+}
+
+// --- ORDINARY WAVES ---
+/** Unit count of the fallback lineup for each scenario tier. */
+const TIER_SIZE: Readonly<Record<RegionalScenarioTier, number>> = { skirmish: 2, standard: 3, elite: 4 };
+
+/** A regional scenario of the given size, or a roster lineup of that size when none is left. */
+function scenarioWave(name: string, region: number, tier: RegionalScenarioTier, rng: RngState, used: Set<string>): Wave {
+  const preset = pickRegionalScenario(region, rng, tier, true, used);
+  if (preset) {
+    used.add(preset.id);
+    return { name, heroIds: preset.heroIds, might: 1 };
+  }
+  const lineups = REGIONAL_LINEUPS.filter(lineup => lineup.roles.length === TIER_SIZE[tier]);
+  return { ...regionalWave(pickOne(rng, lineups)[0], region, rng, 1), name, might: 1 };
+}
+
+// --- PLANS ---
+/** Siege: scenarios grow from pairs to four-unit packs; an Elite commands wave 5 and an Officer wave 10. */
+const SIEGE_PLAN: readonly TrialWavePlan[] = (['skirmish', 'skirmish', 'standard', 'standard', 'standard', 'standard', 'standard', 'elite', 'elite', 'officer-commander'] as const)
+  .map((plan, index): TrialWavePlan => index === SIEGE_ELITE_WAVE - 1 ? 'elite-commander' : plan);
+/** Wave plans per trial. */
+const TRIAL_PLANS: Readonly<Record<BattleTrial, readonly TrialWavePlan[]>> = {
+  challenge: ['leader'],
+  gauntlet: ['skirmish', 'skirmish', 'standard', 'standard', 'leader'],
+  siege: SIEGE_PLAN,
+};
+
+/** Builds the seeded waves of one trial at a stop. */
+export function buildTrialBattle(trial: BattleTrial, stop: number, rng: RngState): AreaBattle {
+  const region = regionIndexOf(stop);
+  const name = BATTLE_TRIAL_NAMES[trial];
+  const used = new Set<string>();
+  const waves = TRIAL_PLANS[trial].map((plan, index): Wave => {
+    const seed = rng + 15485863 * (index + 1);
+    if (plan === 'leader') {
+      const rank = leaderRank(region, seed);
+      const support = trial === 'challenge' && rank === 'officer'
+        ? pickWeighted(seed + 31, CHALLENGE_OFFICER_SUPPORT_WEIGHTS.map((weight, item) => ({ item, weight })))[0]
+        : TRIAL_COMMANDER_SUPPORT;
+      return commanderWave(name, region, rank, support, seed);
+    }
+    if (plan === 'officer-commander') return commanderWave(name, region, 'officer', TRIAL_COMMANDER_SUPPORT, seed);
+    if (plan === 'elite-commander') return commanderWave(name, region, 'elite', TRIAL_COMMANDER_SUPPORT, seed);
+    return scenarioWave(name, region, plan, seed, used);
+  });
+  return { finish: 'elite', rooms: 0, secrets: 0, trial, waves };
+}
+
+// --- LANE ROLL ---
+/** Offset so the type roll never reuses the draws that built the Skirmish. */
+const TRIAL_ROLL_OFFSET = 7_368_787;
+
+/** A side fight after the first area: a seeded Challenge, Gauntlet or Siege, else the given Skirmish. */
+export function sideFight(stop: number, version: number, rng: RngState, skirmish: () => AreaBattle): AreaBattle {
+  const trial = laneTrialOf(stop, version, rng + TRIAL_ROLL_OFFSET);
+  return trial ? buildTrialBattle(trial, stop, rng) : skirmish();
+}
+
+/** The map label of a side fight. */
+export const sideFightLabel = (battle: AreaBattle): string => battle.trial ? BATTLE_TRIAL_NAMES[battle.trial] : 'Skirmish';
+
+/** Which trial, if any, guards one lane; seeded so the map and the reducer agree. */
+export function laneTrialOf(stop: number, version: number, rng: RngState): BattleTrial | undefined {
+  if (version < BATTLE_TRIALS_CONQUEST_VERSION || stop < BATTLE_TRIAL_FIRST_STOP) return undefined;
+  let [roll] = nextInt(rng, 100);
+  return BATTLE_TRIALS.find(trial => (roll -= BATTLE_TRIAL_LANE_PERCENT[trial]) < 0);
+}
+
+// --- MAP COPY ---
+/** What each trial promises on the map, before the player commits. */
+const TRIAL_CLUES: Readonly<Record<BattleTrial, string>> = {
+  challenge: 'Challenge · 1 wave. An Officer or Elite leads, alone or with guards. Better card and equipment spoils.',
+  gauntlet: 'Gauntlet · 5 waves. The last wave always has an Officer or Elite. Better card and equipment spoils.',
+  siege: 'Siege · 10 waves. An Elite leads wave 5 and an Officer wave 10. The best spoils outside a boss.',
+};
+/** The map detail line for a trial lane. */
+export const battleTrialClue = (trial: BattleTrial): string => TRIAL_CLUES[trial];

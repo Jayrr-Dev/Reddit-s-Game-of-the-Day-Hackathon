@@ -14,6 +14,7 @@ import { isUniqueCard, type UniqueCheck } from './unique.ts';
 import { afflictionChanceBonusOf, cardChanceBonusOf, type SkillPick } from './skills.ts';
 import type { CardRarity, StatusId } from './types.ts';
 import { BATTLE_WAVES } from './battleTiers.ts';
+import { BATTLE_TRIAL_CARD_ODDS, type BattleTrial } from '../constants/battleTrials.ts';
 import { equipmentValue } from './equipmentCatalog.ts';
 import type { Equipment } from './character.ts';
 
@@ -56,18 +57,23 @@ const GRAND_BATTLE_ODDS: RarityWeights = [
   { item: 'uncommon', weight: 12 }, { item: 'rare', weight: 68 }, { item: 'legendary', weight: 20 },
 ];
 
-type StoryRewardSource = 'horde' | 'elite' | 'champion';
+type StoryFightSource = 'horde' | 'elite' | 'champion';
+/** A fight's reward odds: the three Story sources, or a Challenge, Gauntlet or Siege. */
+type StoryRewardSource = StoryFightSource | BattleTrial;
 type RewardRarity = Exclude<CardRarity, 'basic'>;
 
 /** Per-slot Story preview targets, before empty tiers are removed. */
-export const STORY_PREVIEW_CARD_ODDS: Readonly<Record<StoryRewardSource, Readonly<Record<RewardRarity, number>>>> = {
+export const STORY_PREVIEW_CARD_ODDS: Readonly<Record<StoryFightSource, Readonly<Record<RewardRarity, number>>>> = {
   horde: { common: 60, uncommon: 30, rare: 7, epic: 2, legendary: 1 },
   elite: { common: 45, uncommon: 35, rare: 13, epic: 5, legendary: 2 },
   champion: { common: 0, uncommon: 0, rare: 55, epic: 30, legendary: 15 },
 };
+/** Per-slot rarity targets of any reward source, trials included. */
+const storyCardOddsOf = (source: StoryRewardSource) =>
+  source === 'horde' || source === 'elite' || source === 'champion' ? STORY_PREVIEW_CARD_ODDS[source] : BATTLE_TRIAL_CARD_ODDS[source];
 /** Move some Common/Uncommon weight into each higher rarity as Story progresses. */
 export function regionalStoryRewardOdds(source: StoryRewardSource, regionIndex: number) {
-  const base = STORY_PREVIEW_CARD_ODDS[source];
+  const base = storyCardOddsOf(source);
   const steps = Math.max(0, Math.min(8, regionIndex));
   const lowerTotal = base.common + base.uncommon;
   if (!steps || !lowerTotal) return base;
@@ -331,7 +337,7 @@ export function rollStoryPreviewSpoils(
 ): { offers: CardId[]; rareOffset: number | undefined } {
   const tracksOffset = rareOffset !== undefined && source !== 'champion';
   let offset = tracksOffset ? rareOffset : 0;
-  const odds = regionalRarity ? regionalStoryRewardOdds(source, campaignRegion) : STORY_PREVIEW_CARD_ODDS[source];
+  const odds = regionalRarity ? regionalStoryRewardOdds(source, campaignRegion) : storyCardOddsOf(source);
   const blocked = new Set([...exclude, ...deck.filter(isUnique)]);
   const tiers = REWARD_RARITIES.filter(rarity => odds[rarity] > 0).map(rarity => ({
     rarity,

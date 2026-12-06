@@ -1,4 +1,5 @@
 import { eventIllustration } from './menu/eventIllustrations';
+import { battleTrialClue } from '../../../shared/game/battleTrials';
 import { CAMPAIGN_REGION_NAMES } from '../../../shared/game/regionBalance';
 import { bonusShop, isSharedServiceRoom, regionalService, REGIONAL_INN_ROOM, REGIONAL_SMITH_ROOM } from '../../../shared/game/mapShops';
 import { createPortal } from 'react-dom';
@@ -401,7 +402,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const pinBesideEncounter = Boolean(graph && (currentNode?.kind === 'battle' || currentNode?.kind === 'skirmish'));
   const waves = selected?.kind === 'battle' ? selected.approach !== undefined ? 1 : battles[selected.battle]?.waves.length : undefined;
   // The visit button's label (and the door it opens) for the stop in the popover.
-  const visitLabel = detailNode ? classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.kind === 'skirmish' ? 'Start skirmish' : detailNode.skirmish ? forwardVillage ? 'Start skirmish' : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore' : 'Explore';
+  const visitLabel = detailNode ? classified && visitKind(detailNode,battles) === 'rest' ? (detailNode.room === REGIONAL_INN_ROOM ? 'Enter Inn' : 'Enter Rest Site') : detailNode.room === REGIONAL_SMITH_ROOM ? 'Enter Blacksmith' : detailNode.kind === 'skirmish' ? 'Start ' + detailNode.label.toLowerCase() : detailNode.skirmish ? forwardVillage ? 'Start skirmish' : 'Commit to this route' : detailNode.kind === 'building' ? 'Enter building' : detailNode.label === 'Shop' ? 'Enter Shop' : 'Explore' : 'Explore';
   const tier = selected?.kind === 'battle' && selected.approach !== undefined ? 'Skirmish' : waves ? (classified ? storyFightTier(waves) : battleTierName(waves)) : undefined;
   const hasForks = nodes.some(node => node.fork !== undefined);
   const canStartRoute = !!onApproach && selected?.kind === 'battle' && selected.approach !== undefined;
@@ -657,7 +658,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
           : detailNode.label === 'Shop' ? <p>{detailNode.skirmish ? 'Win the skirmish first. ' : ''}You feel the presence of another Sin nearby. You may encounter one here. You wonder why they are roaming the world.</p>
           : isCurioRoute(detailNode) || detailNode.kind === 'skirmish' || detailNode.approach !== undefined
             ? <p>{detailNode.kind === 'skirmish' || detailNode.approach !== undefined
-              ? status(detailNode) === 'Defeated' ? 'All is quiet again.' : skirmishClue
+              ? status(detailNode) === 'Defeated' ? 'All is quiet again.' : detailNode.skirmish?.trial ? battleTrialClue(detailNode.skirmish.trial) : skirmishClue
               : status(detailNode) === 'Visited' ? 'Nothing stirs here now.' : curioClue}</p>
           : detailNode.kind === 'curio' && detailNode.id !== VAULT_CACHE_ID && !detailNode.destination?.secret
             ? <p>{curioClue}</p>

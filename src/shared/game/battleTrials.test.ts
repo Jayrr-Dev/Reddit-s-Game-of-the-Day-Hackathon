@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_ELITE_WAVE } from '../constants/battleTrials.ts';
+import { buildTrialBattle, laneTrialOf } from './battleTrials.ts';
+import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, UNKNOWN_STOPS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { createHeroUnit } from './combat.ts';
+import { itemAtVictory } from './gold.ts';
+import { getHero, type HeroId } from './heroes.ts';
+import { areaBranches } from './areaBranches.ts';
+import { laneGuard } from './laneGuards.ts';
+import { createRun, runReducer, type RunState } from './run.ts';
+import { STOPS_PER_REGION } from './rules.ts';
+
+// --- FIXTURES ---
+const REGIONS = Array.from({ length: 9 }, (_, region) => region);
+const ROAD: AreaSite = { name: "King's Road", map: "King's Road", kind: 'field', flavour: '' };
+const PILGRIM_CAIRN = 40;
+const STOP = 4;
+
+/** Number of Officers and Elites in a wave. */
+const commanders = (heroIds: readonly HeroId[]) => heroIds.filter(id => ['officer', 'elite'].includes(getHero(id).tier)).length;
+const hasOfficer = (heroIds: readonly HeroId[]) => heroIds.some(id => getHero(id).tier === 'officer');
+
+/** The camp after the first fight on King's Road at stop 4, where the roadside lanes hang off the second fight. */
+function camp(dailyKey: string): RunState {
+  const version = BATTLE_TRIALS_CONQUEST_VERSION;
+  const run = createRun(dailyKey, undefined, 0, 0, [], undefined, 1, undefined, false, version);
+  const battles = buildAreaBattles(ROAD, dailyKey, STOP, 0, version);
+  return { ...run, stop: STOP, hp: 30, phase: { kind: 'area-camp', explored: 0 },
+    area: { site: ROAD, stop: { kind: 'horde', heroIds: [], site: ROAD }, battles, battle: 1, wave: 0, branchRules: STORY_POLISH_CONQUEST_VERSION } };
+}
+
+/** The first daily key whose Pilgrim Cairn lane is guarded by a Challenge. */
+function challengeKey(): string {
+  for (let index = 0; index < 400; index++) {
+    const key = 'trial-' + index;
+    const battles = buildAreaBattles(ROAD, key, STOP, 0, BATTLE_TRIALS_CONQUEST_VERSION);
+    const guard = laneGuard(ROAD, battles, 1, PILGRIM_CAIRN, { dailyKey: key, stop: STOP, attempt: 0, version: STORY_POLISH_CONQUEST_VERSION, rulesVersion: BATTLE_TRIALS_CONQUEST_VERSION });
+    if (guard?.trial === 'challenge') return key;
+  }
+  throw new Error('no Challenge lane found');
+}
+
+// --- WAVES ---
+void test('a Gauntlet is five waves and its last always has an Officer or Elite', () => {
+  for (const region of REGIONS) for (let seed = 0; seed < 6; seed++) {
+    const battle = buildTrialBattle('gauntlet', region * STOPS_PER_REGION + 3, seed * 977);
+    assert.equal(battle.waves.length, 5);
+    assert.ok(commanders(battle.waves.at(-1)!.heroIds) >= 1, 'region ' + region);
+  }
+});
+
+void test('a Challenge is one wave led by an Officer or Elite', () => {
+  for (const region of REGIONS) for (let seed = 0; seed < 6; seed++) {
+    const [wave] = buildTrialBattle('challenge', region * STOPS_PER_REGION + 3, seed * 977).waves;
+    assert.ok(wave && commanders(wave.heroIds) >= 1 && wave.heroIds.length <= 3, 'region ' + region);
+  }
+});
+
+void test('a Siege is ten waves: an Elite with support on wave 5, an Officer with support on wave 10', () => {
+  for (const region of REGIONS) {
+    const { waves } = buildTrialBattle('siege', region * STOPS_PER_REGION + 3, 4242);
+    assert.equal(waves.length, 10);
+    const elite = waves[SIEGE_ELITE_WAVE - 1]!.heroIds;
+    assert.ok(commanders(elite) >= 1 && elite.length === 3, 'region ' + region + ' wave 5');
+    const officer = waves[9]!.heroIds;
+    // Regions without an Officer field two Elites in its place.
+    assert.ok(hasOfficer(officer) || commanders(officer) >= 2, 'region ' + region + ' wave 10');
+    assert.ok(officer.length >= 3);
+  }
+});
+
+// --- PLACEMENT ---
+void test('side fights roll trials only in v87 runs after the first area', () => {
+  const rolls = (stop: number, version: number) => Array.from({ length: 300 }, (_, seed) => laneTrialOf(stop, version, seed * 7919));
+  assert.ok(rolls(BATTLE_TRIAL_FIRST_STOP - 1, BATTLE_TRIALS_CONQUEST_VERSION).every(trial => trial === undefined));
+  assert.ok(rolls(5, UNKNOWN_STOPS_CONQUEST_VERSION).every(trial => trial === undefined));
+  const found = new Set(rolls(5, BATTLE_TRIALS_CONQUEST_VERSION));
+  for (const trial of ['challenge', 'gauntlet', 'siege', undefined] as const) assert.ok(found.has(trial), String(trial));
+});
+
+void test('older runs keep the exact v85 Skirmish on every lane', () => {
+  const key = challengeKey();
+  const battles = buildAreaBattles(ROAD, key, STOP, 0, EVEN_LANES_CONQUEST_VERSION);
+  const seed = { dailyKey: key, stop: STOP, attempt: 0, version: STORY_POLISH_CONQUEST_VERSION, rulesVersion: UNKNOWN_STOPS_CONQUEST_VERSION };
+  assert.equal(laneGuard(ROAD, battles, 1, PILGRIM_CAIRN, seed)?.trial, undefined);
+});
+
+// --- SPOILS ---
+void test('a trial win drops items more often than an ordinary win', () => {
+  const count = (trial?: Parameters<typeof itemAtVictory>[5]) =>
+    Array.from({ length: 400 }, (_, i) => itemAtVictory('trial-drop-' + i, 5, 'elite', 0, 0, trial)).filter(Boolean).length;
+  const plain = count();
+  const siege = count({ kind: 'siege', lane: 40 });
+  assert.ok(siege > plain * 3, plain + ' vs ' + siege);
+});
+
+void test('winning a Challenge lane pays Gold and a card pick, then enters the lane stop', () => {
+  const started = runReducer(camp(challengeKey()), { type: 'areaCamp', choice: 'explore', room: PILGRIM_CAIRN, chooseReward: true });
+  assert.equal(started.phase.kind, 'combat');
+  assert.equal(started.area?.battles[started.area.battle]?.trial, 'challenge');
+  const uid = started.phase.combat.heroes[0]!.uid;
+  const ready: RunState = { ...started, phase: { ...started.phase, combat: { ...started.phase.combat,
+    heroes: [{ ...createHeroUnit('squire', uid, 1), hp: 1, guard: 0, row: 'front', col: 1 }], hand: ['backhand'], energy: 5 } } };
+  const won = runReducer(ready, { type: 'playCard', handIndex: 0, targetUid: uid });
+  assert.equal(won.phase.kind, 'reward');
+  assert.equal(won.phase.trial, 'challenge');
+  assert.ok((won.phase.goldEarned ?? 0) >= 25 && won.phase.offers.length > 0);
+  assert.deepEqual(won.goldVictories.at(-1)?.trial, { kind: 'challenge', lane: PILGRIM_CAIRN });
+  const picked = runReducer(won, { type: 'pickCard', offerIndex: 0 });
+  assert.equal(picked.deck.length, won.deck.length + 1);
+  assert.notEqual(picked.phase.kind, 'reward');
+  assert.notEqual(picked.phase.kind, 'combat');
+  assert.equal(picked.area?.branchWon?.room, PILGRIM_CAIRN);
+});
+
+void test('seeded fork fights roll their type too, from v87 only', () => {
+  const MINES: AreaSite = { name: 'Old Mines', map: 'Mines', kind: 'depths', flavour: '' };
+  const trialsAt = (rulesVersion: number) => Array.from({ length: 60 }, (_, index) => 'fork-trial-' + index).flatMap(key => {
+    const battles = buildAreaBattles(MINES, key, 5, 0, BATTLE_TRIALS_CONQUEST_VERSION);
+    return battles.flatMap((battle, battleIndex) => areaBranches(MINES, battle, battleIndex,
+      { dailyKey: key, stop: 5, attempt: 0, version: STORY_POLISH_CONQUEST_VERSION, rulesVersion }));
+  }).filter(branch => branch.skirmish);
+  const fresh = trialsAt(BATTLE_TRIALS_CONQUEST_VERSION);
+  assert.ok(fresh.length > 0 && fresh.some(branch => branch.skirmish?.trial));
+  assert.ok(trialsAt(UNKNOWN_STOPS_CONQUEST_VERSION).every(branch => !branch.skirmish?.trial));
+});

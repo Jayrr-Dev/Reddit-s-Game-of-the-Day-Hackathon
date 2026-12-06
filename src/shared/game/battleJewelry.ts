@@ -54,5 +54,5 @@ export function latestVictoryDrop(runId: string, victories: readonly GoldVictory
   if (!drop) return {};
   if (drop !== BATTLE_JEWELRY) return { item: drop };
   const last = victories.at(-1)!;
-  return { jewelry: jewelryForBattle(battleReceiptId(runId, last.stop, last.battle)) };
+  return { jewelry: jewelryForBattle(battleReceiptId(runId, last.stop, last.battle, last.trial)) };
 }

@@ -5,6 +5,7 @@
 // ===================================================================
 
 import { runTomesLeft } from '../../../shared/game/runTomes';
+import { BATTLE_TRIAL_NAMES } from '../../../shared/constants/battleTrials';
 import { freshWaveTurns, isAmbushFight, rewardRerollsLeft, runReducer, sinCurioGold } from '../../../shared/game/run';
 import { HELL_RELICS_CONQUEST_VERSION } from '../../../shared/game/conquestAreas';
 import { bossArenaOf, secretBossArenaOf } from '../../content/bossArenas';
@@ -198,7 +199,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
         ? appleAtVictory(runId, run.stop, phase.source, run.area?.battle) : undefined;
       return (
         <OfferView
-          title="Spoils of war"
+          title={phase.trial ? BATTLE_TRIAL_NAMES[phase.trial] + ' spoils' : 'Spoils of war'}
           questReward={phase.foundCards?.includes('sinWrathLegendary') ? 'sinWrathLegendary' : undefined}
           foundDrop={runId && phase.source ? (run.conquestVersion ?? 0) >= BATTLE_DROPS_CONQUEST_VERSION
             ? latestVictoryDrop(runId, run.goldVictories)

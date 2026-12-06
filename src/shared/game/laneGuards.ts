@@ -5,6 +5,7 @@
 // both ask this module, so what the map shows is exactly what the reducer starts.
 import type { AreaBranchSeed } from './areaBranches.ts';
 import { areaVisitCount, type AreaMapNode } from './areaMap.ts';
+import { sideFight, sideFightLabel } from './battleTrials.ts';
 import { areaRoomEvent, buildBranchSkirmish, EVEN_LANES_CONQUEST_VERSION, type AreaBattle, type AreaSite } from './conquestAreas.ts';
 import { stopSeed } from './kingdom.ts';
 import { isSharedServiceRoom } from './mapShops.ts';
@@ -31,7 +32,7 @@ function isSpecialDoor(site: AreaSite, battle: AreaBattle, battleIndex: number, 
   return !!event.secret || !!event.greed;
 }
 
-/** The Skirmish guarding a lane's stop, or undefined when it is open (old runs, shared stops, other maps). Seeded fork guards come first; callers check them. */
+/** The fight guarding a lane's stop (a Skirmish, or from v87 sometimes a Challenge, Gauntlet or Siege), or undefined when it is open. Seeded fork guards come first; callers check them. */
 export function laneGuard(site: AreaSite, battles: readonly AreaBattle[], battleIndex: number, room: number, seed: AreaBranchSeed): AreaBattle | undefined {
   const battle = battles[battleIndex];
   if (!battle) return undefined;
@@ -39,7 +40,8 @@ export function laneGuard(site: AreaSite, battles: readonly AreaBattle[], battle
   const evenLanes = isEvenLaneRun(seed) && oneWayOutdoorRoutes(site, seed.version);
   if (!evenLanes || isSharedCorridorRoom(room) || isSpecialDoor(site, battle, battleIndex, room, seed)) return undefined;
   const rng = stopSeed(seed.dailyKey, 'lane-guard-v1:' + seed.attempt + ':' + site.name + ':' + battleIndex + ':' + room, seed.stop);
-  return buildBranchSkirmish(rng, seed.stop, room, true, false);
+  // BATTLE TRIALS: a separate seeded roll, so lanes that stay Skirmishes keep the exact v85 fight.
+  return sideFight(seed.stop, seed.rulesVersion ?? seed.version ?? 0, rng, () => buildBranchSkirmish(rng, seed.stop, room, true, false));
 }
 
 // --- MAP NODES ---
@@ -51,7 +53,8 @@ export function withLaneGuards(nodes: readonly AreaMapNode[], site: AreaSite, ba
     if ((node.kind !== 'curio' && node.kind !== 'building') || node.room === undefined || shown(node)) return [node];
     const skirmish = laneGuard(site, battles, node.battle, node.room, seed);
     if (!skirmish) return [node];
-    return [{ ...node, skirmish }, { id: 'skirmish-' + node.battle + '-' + node.room, kind: 'skirmish', label: 'Skirmish',
+    const label = sideFightLabel(skirmish);
+    return [{ ...node, skirmish }, { id: 'skirmish-' + node.battle + '-' + node.room, kind: 'skirmish', label,
       battle: node.battle, room: node.room, x: node.x, y: node.y, skirmish,
       ...(node.fork !== undefined && { fork: node.fork }), ...(node.destination && { destination: node.destination }) }];
   });

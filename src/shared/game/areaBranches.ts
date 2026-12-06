@@ -3,6 +3,7 @@ import { areaRoomEvent, buildBranchSkirmish, hasAreaApproaches, LOCAL_BRANCH_CON
 import { areaTerrain, areaVisitCount, type AreaMapNode } from './areaMap.ts';
 import { regionIndexOf, stopSeed } from './kingdom.ts';
 import { nextInt, pickOne } from './rng.ts';
+import { sideFight, sideFightLabel } from './battleTrials.ts';
 import { AREA_BRANCH_LAYOUT, CACHE_FORK_PERCENT } from '../constants/areaBranches.ts';
 
 /** version = the area's frozen fork rules (branchRules); rulesVersion = the run's own Conquest version, for rules added after forks froze. */
@@ -41,7 +42,7 @@ export function areaBranches(site: AreaSite, battle: AreaBattle, battleIndex: nu
   const events = nextInt(rng, 2)[0] ? [other, freeRoom] : [freeRoom, other];
   const offset = nextInt(rng, AREA_BRANCH_LAYOUT.offsetVariants)[0] * AREA_BRANCH_LAYOUT.offsetStep;
   return events.map((event, index) => ({ room: index === 0 ? replaced : Math.max(count, replaced + 1), event,
-    ...(fightFork && (!polished || (!event.reward && event !== hiddenPath && event !== eventRoom)) && { skirmish: buildBranchSkirmish(rng, seed.stop, index, tactical, !!event.reward) }),
+    ...(fightFork && (!polished || (!event.reward && event !== hiddenPath && event !== eventRoom)) && { skirmish: sideFight(seed.stop, seed.rulesVersion ?? seed.version ?? 0, rng + index, () => buildBranchSkirmish(rng, seed.stop, index, tactical, !!event.reward)) }),
     label: event === hiddenPath ? hiddenPath.title : polished ? 'Curio' : event.heal ? 'Balm ' + Math.round(event.heal * 100) + '%' : 'Card cache',
     x: index === 0 ? AREA_BRANCH_LAYOUT.left + offset : AREA_BRANCH_LAYOUT.right - offset }));
 }
@@ -75,7 +76,7 @@ export function branchMapNodes(nodes: readonly AreaMapNode[], site: AreaSite, ba
       battle: index, room: branch.room, label: branch.label, x: branch.x, y,
       fork: index, destination: branch.event, ...(branch.skirmish && { skirmish: branch.skirmish }) })),
       ...branches.flatMap(branch => branch.skirmish ? [{ id: 'skirmish-' + index + '-' + branch.room, kind: 'skirmish' as const,
-        battle: index, room: branch.room, label: 'Skirmish', x: branch.x,
+        battle: index, room: branch.room, label: sideFightLabel(branch.skirmish), x: branch.x,
         y: village ? 70 : (originals.find(node => node.kind === 'battle')!.y + y) / 2,
         fork: index, destination: branch.event, skirmish: branch.skirmish }] : [])];
   });

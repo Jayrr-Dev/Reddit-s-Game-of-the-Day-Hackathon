@@ -1,0 +1,71 @@
+// --- BATTLE TRIALS ---
+// Sam (2026-12-06): three harder side-lane fights with better spoils than a Skirmish.
+//   Challenge: one wave led by an Officer or Elite, alone or with support.
+//   Gauntlet:  five waves; the last always has an Officer or Elite.
+//   Siege:     ten waves; wave 5 is an Elite with support, wave 10 an Officer with support.
+// Rewards climb Challenge < Gauntlet < Siege, all still below a City Boss
+// (which always offers Epic cards and boss equipment).
+
+// --- VERSION ---
+/** Runs issued at this Conquest version or later can meet trials on area-map lanes. */
+export const BATTLE_TRIALS_CONQUEST_VERSION = 87;
+
+// --- KINDS ---
+export const BATTLE_TRIALS = ['challenge', 'gauntlet', 'siege'] as const;
+export type BattleTrial = (typeof BATTLE_TRIALS)[number];
+
+/** Map and wave labels. */
+export const BATTLE_TRIAL_NAMES: Readonly<Record<BattleTrial, string>> = {
+  challenge: 'Challenge',
+  gauntlet: 'Gauntlet',
+  siege: 'Siege',
+};
+
+// --- PLACEMENT ---
+/**
+ * Sam: after the first area every side fight rolls its type. Percent chance per
+ * lane or fork fight; the remaining 52% stays a Skirmish.
+ */
+export const BATTLE_TRIAL_LANE_PERCENT: Readonly<Record<BattleTrial, number>> = {
+  challenge: 20,
+  gauntlet: 18,
+  siege: 10,
+};
+/** The first area (stop 1) keeps plain Skirmishes. */
+export const BATTLE_TRIAL_FIRST_STOP = 2;
+
+// --- WAVES ---
+/** Wave counts per trial. */
+export const BATTLE_TRIAL_WAVES: Readonly<Record<BattleTrial, number>> = { challenge: 1, gauntlet: 5, siege: 10 };
+/** 1-based wave of a Siege that brings the Elite commander. */
+export const SIEGE_ELITE_WAVE = 5;
+/** Supporting grunts beside a Gauntlet or Siege commander. */
+export const TRIAL_COMMANDER_SUPPORT = 2;
+/** Percent weights for 0, 1 or 2 grunts beside a Challenge Officer (an Elite always brings 2). */
+export const CHALLENGE_OFFICER_SUPPORT_WEIGHTS = [40, 35, 25] as const;
+
+// --- CARD SPOILS ---
+/**
+ * Per-slot rarity odds of the card reward, before the regional shift.
+ * For scale: an ordinary fight is 60/30/7/2/1, a Region Boss 0/0/55/30/15,
+ * a City Boss always offers Epic cards.
+ */
+export const BATTLE_TRIAL_CARD_ODDS: Readonly<Record<BattleTrial, Readonly<Record<'common' | 'uncommon' | 'rare' | 'epic' | 'legendary', number>>>> = {
+  challenge: { common: 40, uncommon: 35, rare: 15, epic: 7, legendary: 3 },
+  gauntlet: { common: 30, uncommon: 35, rare: 20, epic: 10, legendary: 5 },
+  siege: { common: 10, uncommon: 30, rare: 32, epic: 18, legendary: 10 },
+};
+
+// --- ITEM DROPS ---
+/** Percentage points added to the rising battle-drop chance (10% base, +1.15% per dry win). */
+export const BATTLE_TRIAL_DROP_BONUS_PERCENT: Readonly<Record<BattleTrial, number>> = {
+  challenge: 10,
+  gauntlet: 20,
+  siege: 35,
+};
+/** Equipment's drop weight (2 of 10.9 normally, about 18%): Challenge ~31%, Gauntlet ~40%, Siege ~47%. */
+export const BATTLE_TRIAL_EQUIPMENT_WEIGHT: Readonly<Record<BattleTrial, number>> = {
+  challenge: 4,
+  gauntlet: 6,
+  siege: 8,
+};

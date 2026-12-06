@@ -4,9 +4,12 @@ import type { StopKind } from './kingdom.ts';
 import { hashSeed, nextInt } from './rng.ts';
 import { battleRewardMultiplier, KEEP_FIGHTING_GOLD_RATE } from './battleTiers.ts';
 import { XP_PER_VICTORY } from './rules.ts';
+import { BATTLE_TRIAL_DROP_BONUS_PERCENT, BATTLE_TRIAL_EQUIPMENT_WEIGHT, type BattleTrial } from '../constants/battleTrials.ts';
 
 export type GoldEncounter = Extract<StopKind, 'horde' | 'elite' | 'champion'>;
-export type GoldVictory = { stop: number; encounter: GoldEncounter; battle?: number; waves?: number; pushes?: number; xp?: number; bossGoldPenalty?: number; artifactGoldPercent?: number; worldCurseGoldPercent?: number };
+/** A Challenge, Gauntlet or Siege win and the lane it guarded (two lanes of one area are separate receipts). */
+export type TrialVictory = { kind: BattleTrial; lane: number };
+export type GoldVictory = { stop: number; encounter: GoldEncounter; battle?: number; trial?: TrialVictory; waves?: number; pushes?: number; xp?: number; bossGoldPenalty?: number; artifactGoldPercent?: number; worldCurseGoldPercent?: number };
 
 export const GOLD_RANGES = {
   horde: [10, 20],
@@ -83,29 +86,40 @@ export const battleDropChance = (misses: number) => Math.min(100, BATTLE_DROP_BA
 
 // --- ROLLS ---
 /** The stable receipt id of one battle's drop. */
-export const battleReceiptId = (runId: string, stop: number, battle?: number) => `${runId}:${stop}${battle ? ':' + battle : ''}`;
+export const battleReceiptId = (runId: string, stop: number, battle?: number, trial?: TrialVictory) =>
+  `${runId}:${stop}${battle ? ':' + battle : ''}${trial ? ':lane' + trial.lane : ''}`;
+
+/** The drop weights, in tenths; a trial win raises Equipment's weight. */
+function dropWeights(trial?: TrialVictory) {
+  if (!trial) return { table: WEIGHT_TABLE, total: WEIGHT_TOTAL };
+  const table = WEIGHT_TABLE.map(entry => entry.item === BATTLE_JEWELRY ? { ...entry, tenths: BATTLE_TRIAL_EQUIPMENT_WEIGHT[trial.kind] * 10 } : entry);
+  return { table, total: table.reduce((sum, { tenths }) => sum + tenths, 0) };
+}
 
 /** Picks which item a drop is, by weight. */
-function pickDropItem(key: string): BattleDrop {
-  let [roll] = nextInt(hashSeed(`villain-run:item-pick:${key}`), WEIGHT_TOTAL);
-  const pick = WEIGHT_TABLE.find(({ tenths }) => (roll -= tenths) < 0);
+function pickDropItem(key: string, trial?: TrialVictory): BattleDrop {
+  const { table, total } = dropWeights(trial);
+  let [roll] = nextInt(hashSeed(`villain-run:item-pick:${key}`), total);
+  const pick = table.find(({ tenths }) => (roll -= tenths) < 0);
   return pick?.item ?? SHOP_APPLE;
 }
 
 /** The World Item one Horde or Elite victory drops, given the dry wins before it. */
-export function itemAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number, misses = 0): BattleDrop | undefined {
+export function itemAtVictory(runId: string, stop: number, encounter: GoldEncounter, battle?: number, misses = 0, trial?: TrialVictory): BattleDrop | undefined {
   if (encounter === 'champion') return undefined;
-  const key = battleReceiptId(runId, stop, battle);
+  const key = battleReceiptId(runId, stop, battle, trial);
   const [roll] = nextInt(hashSeed(`villain-run:item-roll:${key}`), CHANCE_BASIS);
-  return roll < Math.round(battleDropChance(misses) * 100) ? pickDropItem(key) : undefined;
+  // A trial adds flat points on top of the rising chance.
+  const chance = Math.min(100, battleDropChance(misses) + (trial ? BATTLE_TRIAL_DROP_BONUS_PERCENT[trial.kind] : 0));
+  return roll < Math.round(chance * 100) ? pickDropItem(key, trial) : undefined;
 }
 
 /** Every victory's drop in order, carrying the miss count from one win to the next. */
 export function victoryItemDrops(runId: string, victories: readonly GoldVictory[]): (BattleDrop | undefined)[] {
   let misses = 0;
-  return victories.map(({ stop, encounter, battle }) => {
+  return victories.map(({ stop, encounter, battle, trial }) => {
     if (encounter === 'champion') return undefined;
-    const item = itemAtVictory(runId, stop, encounter, battle, misses);
+    const item = itemAtVictory(runId, stop, encounter, battle, misses, trial);
     misses = item ? 0 : misses + 1;
     return item;
   });
@@ -114,9 +128,9 @@ export function victoryItemDrops(runId: string, victories: readonly GoldVictory[
 /** Each victory's drop with its stable receipt id, for the drops that happened. */
 export function victoryDropReceipts(runId: string, victories: readonly GoldVictory[]) {
   const drops = victoryItemDrops(runId, victories);
-  return victories.flatMap(({ stop, battle }, index) => {
+  return victories.flatMap(({ stop, battle, trial }, index) => {
     const drop = drops[index];
-    return drop ? [{ id: battleReceiptId(runId, stop, battle), drop }] : [];
+    return drop ? [{ id: battleReceiptId(runId, stop, battle, trial), drop }] : [];
   });
 }
 
