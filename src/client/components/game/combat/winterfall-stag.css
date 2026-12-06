@@ -49,6 +49,25 @@
   93.75% { background-position: 100% 100%; }
   100% { background-position: 100% 100%; }
 }
+/* Key poses supply the stride; the figure travels downstage toward the player. */
+.dueling-table .winterfall-stag-atlas[data-winterfall-cue="Antler Charge"] {
+  animation: winterfall-stag-poses var(--stag-action-time) steps(1, end) both,
+    winterfall-stag-lunge var(--stag-action-time) linear both;
+}
+@keyframes winterfall-stag-lunge {
+  0%, 13% { transform: translateY(0); }
+  31% { transform: translateY(6%); }
+  54%, 62% { transform: translateY(15%); }
+  78% { transform: translateY(8%); }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dueling-table .winterfall-stag-atlas[data-winterfall-cue="Antler Charge"] {
+    animation: none;
+    background-position: 0 66.666667%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .winterfall-stag-atlas:not([data-hold]) {
     animation: none;
