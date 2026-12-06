@@ -115,7 +115,7 @@ export type Statuses = Record<StatusId, number>;
  * anchored   resists forced movement (the Ballista)
  * longRange  Longrange: shots from the Backline get +25% damage, +50% accuracy
  */
-export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin';
+export type PassiveId = 'vigor' | 'longRange' | 'anchored' | 'divineIntervention' | 'heavy' | 'heavy2' | 'adaptiveStoneskin' | 'hellsDomain';
 
 /** Anything with HP that fights: the villain or a hero. */
 export type RetaliateAffliction = 'burn' | 'bleed';
@@ -223,6 +223,8 @@ export type Combatant = {
   armorSoaked?: number;
   /** Real Invincible blocks (not stack expiry), for the impact effect. */
   invincibleBlocks?: number;
+  /** Portion of Invincible supplied by Ruthless Sun; spent before other charges. */
+  ruthlessSunWardRemaining?: number;
   /** Armor points worn down by hits this round. */
   armorWear?: number;
   /** Hits and afflictions dodged (Instinct), for the "Dodge" pop. */
@@ -786,6 +788,8 @@ export type HeroUnit = Combatant & {
   ruthlessSunPower?: import('./kemor.ts').RuthlessSunPower;
   ruthlessSunTurns?: number;
   demonBarrierCast?: true;
+  /** Hell’s Domain applications in this fight. */
+  hellsDomainBurn?: number;
   ruthlessSunWardSize?: number;
   stoneSleep?: { remaining: number } & (
     { currentHpFraction: number; maxHpFraction?: never } |

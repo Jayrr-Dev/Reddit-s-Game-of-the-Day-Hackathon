@@ -22,7 +22,7 @@ import type {
   UnitType,
 } from './types.ts';
 
-import { KEMOR_DEMON_BARRIER, KEMOR_MOVES, KEMOR_NAME } from './kemor.ts';
+import { KEMOR_MOVES, KEMOR_NAME, RUTHLESS_SUN_WARD_START, ruthlessSunMove } from './kemor.ts';
 import { APOSTLES_GATE_NAME, HEAVEN_GATES_NAME } from './heavenGates.ts';
 import { cervielSecondPhase, cervielSummonMoves } from './heroPhases.ts';
 import type { RegionalVariantId } from './regionUnits.ts';
@@ -669,11 +669,12 @@ const BASE_HEROES = {
       move(KEMOR_MOVES.swipe, { ...strike(9), weapon: 'blunt' }),
       move(KEMOR_MOVES.kick, { ...strike(12), weapon: 'blunt' }, knockBack(1)),
       move(KEMOR_MOVES.soar, soar()),
+      { ...move(KEMOR_MOVES.barrier, { kind: 'demonBarrier', amount: 3 }), requiresAloft: true },
       { ...move(KEMOR_MOVES.land, { kind: 'advanceSelf', lines: 2 }, { ...strike(17), weapon: 'blunt' }), requiresAloft: true },
       { ...move(KEMOR_MOVES.palm, spell(8), burn(3)), element: 'fire' },
+      ruthlessSunMove(3, 3, undefined, RUTHLESS_SUN_WARD_START),
     ]),
-    openingMove: move(KEMOR_DEMON_BARRIER, { kind: 'demonBarrier', amount: 3 }),
-    trainingOnly: true, weapon: 'blunt',
+    passives: ['hellsDomain'], trainingOnly: true, weapon: 'blunt',
   },
   // TRAINING (NOT IN THE HORDE)
   punchingDummy: { ...hero('Punching Dummy', 'grunt', 1000, 34, 0, FRONT, [move('Tap', strike(1))]), trainingOnly: true, weapon: 'none' },

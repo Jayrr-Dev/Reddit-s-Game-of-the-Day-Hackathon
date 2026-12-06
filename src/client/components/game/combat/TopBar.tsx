@@ -67,7 +67,7 @@ export const TopBar = ({
     <div className="table-brand">
       <strong title={location}>{location}</strong>
     </div>
-    <span className="table-location">{where}</span>
+    <span className="table-location" data-training-location={where === 'Illusion Training' ? '' : undefined}>{where}</span>
     <div className="table-tools">
       {/* First in the row: on wide screens it opens the empty right-hand panel. */}
       {runGold !== undefined && <span className="table-gold font-display font-bold text-accent [&_svg]:size-3" title="Run gold"><GoldAmount amount={runGold}/></span>}

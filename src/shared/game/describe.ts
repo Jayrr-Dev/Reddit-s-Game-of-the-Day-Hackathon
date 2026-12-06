@@ -1,4 +1,4 @@
-import { ruthlessSunMove, RUTHLESS_SUN_WARD_START, RUTHLESS_SUN_HOLD_TURNS, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
+import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
@@ -434,7 +434,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   invincible: {
     label: 'Invincible',
     description:
-      'Blocks all hits and on-hit effects of the next damaging attack that lands. Uses 1 stack per attack, and loses 1 stack each turn.',
+      'Blocks damage except Penetrate. Uses 1 stack per blocked attack or affliction pulse. Your Invincible loses 1 stack each turn.',
   },
   reflex: {
     label: 'Reflex',
@@ -522,6 +522,7 @@ export const isCurseKeyword = (title: string): boolean =>
 
 /** What each boss passive is called and does (always on). */
 export const PASSIVE_INFO: Record<PassiveId, StatusInfo> = {
+  hellsDomain: { label: HELLS_DOMAIN, description: `At the start of Kemor's turn, you gain **Burn ${HELLS_DOMAIN_START_BURN}**. The amount goes up by **1** each turn.` },
   adaptiveStoneskin: { label: 'Adaptive Stoneskin', description: 'Next turn, gain **Guard** equal to **50%** of HP lost this turn.' },
   heavy: { label: 'Heavy 1', description: 'Moves **1** fewer steps when displaced, pulled, or knocked back.' },
   heavy2: { label: 'Heavy 2', description: 'Moves **2** fewer steps when displaced, pulled, or knocked back.' },
@@ -765,7 +766,7 @@ export const KEYWORD_INFO: Record<CardKeyword, StatusInfo> = {
   },
   penetrate: {
     label: 'Penetrate',
-    description: 'Ignores **Armor**, **Guard** and **Protection**.'
+    description: 'Ignores **Armor**, **Guard**, **Protection** and **Invincible** without spending an Invincible stack.'
   },
   line: { label: 'Line', description: 'Applies to every grounded enemy in the chosen row.' },
   extraHit: {
@@ -1810,6 +1811,7 @@ const ATTACK_NAME: Record<HeroAttackType, string> = {
 export type Intent = {
   kind: IntentKind;
   text: string;
+  showValue?: true;
   label: string;
   isSignature?: boolean;
   hoverText?: string;
@@ -1992,11 +1994,17 @@ const describeHeroEffect = (
         label: `Knocks you back ${effect.lines} line${effect.lines > 1 ? 's' : ''}`,
       };
     case 'demonBarrier':
-      return { kind: 'protect', text: String(effect.amount), label: 'Invincible ' + effect.amount + '. Blocks the next ' + effect.amount + ' hits.' };
-    case 'ruthlessSun':
-      return { kind: 'soar', text: effect.power + '/3', label: effect.stage === 3
-        ? 'Starts at 50% HP and holds for ' + RUTHLESS_SUN_HOLD_TURNS + ' turns. Invincible starts at 4. Breaking all stacks lowers the next ward by 1. At 20% HP or less, releases at current power.'
-        : 'Hover: Charge to reach him in melee. ' + Math.round(RUTHLESS_SUN_HOVER_EVASION * 100) + '% ranged and magic evasion. Invincible ' + (effect.ward ?? RUTHLESS_SUN_WARD_START) + '.' };
+      return { kind: 'protect', text: String(effect.amount), label: 'While Aloft, gains Invincible ' + effect.amount + '. Blocks all damage from the next ' + effect.amount + ' damaging attacks or status pulses.' };
+    case 'ruthlessSun': {
+      // This is a preview of the orb that is visibly held, not the upcoming tier.
+      const tier = effect.stage === 3 ? effect.power : unit.ruthlessSunPower ?? effect.power;
+      const amount = ruthlessSunBurn(tier);
+      const burn = describeHeroEffect(unit, { kind: 'burn', amount }, debuffBonus, player);
+      return { ...burn, showValue: true,
+        label: effect.stage === 3
+          ? 'Throws on his next turn. Burn ' + burn.text + '.' + (effect.ward ? ' Gains Invincible ' + effect.ward + '.' : '')
+          : 'Form ' + tier + '. Burn ' + burn.text + ' when thrown.' };
+    }
     case 'raptureWindup':
       return { kind: 'summon', text: '1', label: 'The seal fires next enemy turn.' };
     case 'apostlesGate':
@@ -2077,7 +2085,7 @@ const describeMove = (
     ...(heroMove.name === 'Reload' && !heroMove.effects.some(effect => effect.kind === 'attack')
       ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
     ...foldPerHitAfflictions(heroMove.effects)
-    .flatMap((effect) => [
+    .flatMap((effect) => heroMove.name === RUTHLESS_SUN && effect.kind === 'burn' ? [] : [
       markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
       ...perHitIntents(unit, effect),
     ])
@@ -2166,9 +2174,8 @@ export const describeHeroMoveList = (heroId: HeroId, might?: number, region?: nu
     const move = describeMove({ ...unit, phase: 2, row: hero.secondPhase?.row ?? unit.row }, heroMove);
     return { ...move, name: SECOND_PHASE_PREFIX + move.name };
   });
-  const signature = heroId === 'kemor' ? [describeMove(unit, ruthlessSunMove(3))] : [];
   const opening = hero.openingMove ? [describeMove(unit, hero.openingMove)] : [];
-  return [...opening, ...firstPhase, ...secondPhase, ...signature];
+  return [...opening, ...firstPhase, ...secondPhase];
 };
 
 // --- COUNTED RULE TOOLTIPS ---

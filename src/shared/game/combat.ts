@@ -21,7 +21,7 @@ import type { LegendaryGiftToll } from './hellArtifacts.ts';
 import { assignRangedHome } from './battlefield.ts';
 import { usesSniperTactics } from './sniperTactics.ts';
 import { crackHalo, evadeTaxiarchWings, haloWardsCurses, settleTaxiarch, taxiarchBlessing, taxiarchCardHit, taxiarchInterrupt, taxiarchMagicFactor, taxiarchMoves, taxiarchPlayerLine, TAXIARCH_SLING, TAXIARCH_STORM, TAXIARCH_STRIDE, FALLING_STAR } from './mikhaelCampaign.ts';
-import { ASHFALL_DAMAGE_PER_LANE, isKemorHovering, KEMOR_MOVES, ruthlessSunMove, RUTHLESS_SUN_EARLY_HP, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard } from './kemor.ts';
+import { ASHFALL_DAMAGE_PER_LANE, hasKemorReleasedSun, HELLS_DOMAIN, isKemorHovering, KEMOR_MOVES, nextHellsDomainBurn, queuesEarlyRuthlessSun, ruthlessSunMove, RUTHLESS_SUN, RUTHLESS_SUN_HOVER_EVASION, RUTHLESS_SUN_HP, RUTHLESS_SUN_HOLD_TURNS, ruthlessSunPower, ruthlessSunWard, sunWardRemaining } from './kemor.ts';
 import { SUN_TRIAL_BURN } from './secretEncounters.ts';
 import { enterHeroSecondPhase, movesForHeroPhase, spendsBolt, summonedMightOf } from './heroPhases.ts';
 import { legacyArcaneAccuracyOf, afflictsThroughBlocksOf, bonusUsesOf, debuffPowerOf, disruptBonusOf, hasHexSixOf, SIXFOLD_BREACH_MIN, stackedBuffTurnsOf, empoweredStacks, handSizeBonusOf, heraldChannelTurnsOf, overwhelmingPowerGrowthOf, volleyHitsOf, fleshWoundBonusOf, fleshWoundGuardOf, grimoireGuardOf, LUNGE_DAMAGE_BONUS, rangeAccuracyBonusOf, sniperBonusOf, guardBreakBonusOf, hasMomentumCleave, meleeReachOf, lineTwoRangeBonusOf, rageEnergyOf, reflexDodgeOf, type SkillPick } from './skills.ts';
@@ -561,7 +561,8 @@ const plannedHeroMoveInFormation = (
       .map((_, step) => {
         const index = scheduledIndex + step;
         const original = activeMoves[index % activeMoves.length];
-        if (original?.name === MIKHAEL_FINAL_JUDGMENT) return { move: undefined, index };
+        if (original?.name === MIKHAEL_FINAL_JUDGMENT ||
+            (original?.name === RUTHLESS_SUN && !hasKemorReleasedSun(unit))) return { move: undefined, index };
         if (!original || !(unit.statuses.malaise > 0 || unit.statuses.hitLimit > 0)) return { move: original, index };
         const effects = original.effects
           .filter((effect, i) => !(unit.statuses.malaise > 0 && (effect.kind === 'wrath' || effect.kind === 'might' || effect.kind === 'protect')) &&
@@ -579,7 +580,7 @@ const plannedHeroMoveInFormation = (
     return { move: { name: 'Regain Formation', effects: [] }, index: scheduledIndex - 1 };
   }
   // A scheduled ward, takeoff or gate cast takes precedence over a recovery charge.
-  if (next && (isAloft(unit) || isSoaring(next.move) || next.move.effects.some(effect =>
+  if (next && (next.move.name === RUTHLESS_SUN || isAloft(unit) || isSoaring(next.move) || next.move.effects.some(effect =>
     effect.kind === 'heavenGates' || (next.index === unit.moveIndex && effect.kind === 'protect' && effect.turns !== undefined)))) return next;
   return available.find(({ move }) => move.effects.some(effect => effect.kind === 'advanceSelf')) ?? next ?? null;
 };
@@ -600,18 +601,14 @@ const comboFollowUp = (unit: HeroUnit, heroes: readonly HeroUnit[]): PlannedMove
 /** Ranged and magic moves still go past a barrel. Only a blocked melee march can swing at it. */
 export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], objects: readonly FieldObject[] = []): PlannedMove | null {
   if ((unit.frozenTurns ?? 0) > 0 || (unit.stunTurns ?? 0) > 0) return null;
-  if (unit.heroId === 'kemor' && unit.moveIndex === 0 && !unit.demonBarrierCast && unit.ruthlessSun === undefined) {
-    const move = getHero(unit.heroId).openingMove;
-    if (move) return { move, index: -1 };
-  }
   if (unit.heroId === 'kemor' && unit.hp > 0 && (isKemorHovering(unit) ||
     (unit.ruthlessSun === undefined && unit.hp <= unit.maxHp * RUTHLESS_SUN_HP))) {
     const held = unit.ruthlessSunTurns ?? unit.ruthlessSun ?? 0;
     const holdTurn = held + 1;
-    const move = held >= RUTHLESS_SUN_HOLD_TURNS || unit.hp <= unit.maxHp * RUTHLESS_SUN_EARLY_HP
+    const move = held >= RUTHLESS_SUN_HOLD_TURNS || queuesEarlyRuthlessSun(unit)
       ? ruthlessSunMove(3, ruthlessSunPower(held))
       : ruthlessSunMove(holdTurn === 1 ? 1 : 2, ruthlessSunPower(holdTurn), holdTurn,
-        ruthlessSunWard(unit.ruthlessSunWardSize, unit.statuses.invincible));
+        ruthlessSunWard(unit.ruthlessSunWardSize, sunWardRemaining(unit)));
     return { move, index: unit.moveIndex - 1 };
   }
   if (unit.inertiaReady) {
@@ -647,6 +644,7 @@ export function plannedHeroMove(unit: HeroUnit, heroes: readonly HeroUnit[], obj
     ...original, move: { ...original.move, effects: original.move.effects.map(effect =>
       effect.kind === "attack" ? { ...effect, amount: effect.amount + ASHFALL_DAMAGE_PER_LANE * rowDepth(unit.row) } : effect) },
   } : original;
+  if (normal?.move.name === RUTHLESS_SUN) return normal;
   const taunt = tauntingSummon(unit, objects);
   if (taunt && !normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type !== 'melee')) {
     const close = normal?.move.effects.some(effect => effect.kind === 'attack' && effect.type === 'melee')
@@ -1862,7 +1860,10 @@ const applyCardEffect = (
     case 'place':
       return state; // Placement is resolved as a batch in cardBeats.
     case 'killLowerHp':
-      return updateHeroes(state, [targetUid], unit => canNameLowerHpEnemy(state, unit) ? { ...unit, hp: 0 } : unit);
+      return updateHeroes(state, [targetUid], unit => {
+        if (!canNameLowerHpEnemy(state, unit)) return unit;
+        return unit.statuses.invincible > 0 ? spendInvincible(unit) : { ...unit, hp: 0 };
+      });
     case 'repair':
       return repairFieldSummon(state, targetUid, effect.amount);
     case 'damage':
@@ -2404,7 +2405,7 @@ function tallyKnockbackHits(hits: Map<number, number>, before: CombatState, afte
 }
 
 /** Impact follows the move; it uses damage already reduced by Armor and Protection. */
-function knockbackImpact(before: CombatState, moved: CombatState, hits: ReadonlyMap<number, number>, piercing: boolean): CombatState {
+function knockbackImpact(before: CombatState, moved: CombatState, hits: ReadonlyMap<number, number>, bypass: boolean | 'penetrate'): CombatState {
   let changed = false;
   let kills = 0;
   const heroes = moved.heroes.map(unit => {
@@ -2414,7 +2415,7 @@ function knockbackImpact(before: CombatState, moved: CombatState, hits: Readonly
     const distance = rowDepth(unit.row) - rowDepth(origin.row);
     if (distance <= 0) return unit;
     const bonus = Math.ceil(landed * distance * KNOCKBACK_DAMAGE_PER_ROW);
-    const hurt = piercing ? loseHp(unit, bonus) : takeDamage(unit, bonus);
+    const hurt = bypass ? loseHp(unit, bonus, false, bypass === 'penetrate') : takeDamage(unit, bonus);
     changed = true;
     if (hurt.hp <= 0) kills++;
     return hurt;
@@ -2681,7 +2682,7 @@ const cardBeats = (
       if ((effect.kind === 'displacement' || effect.kind === 'shuffle' || (pursuit && effect.kind === 'push')) && current.heroes !== before.heroes) onDisplacementStep?.(states.length);
       states.push(current);
       if (knockbackHits?.size && effect.kind === 'push' && !effect.noImpactDamage) {
-        const impact = knockbackImpact(before, current, knockbackHits, plan.pierceCount > 0 || !!plan.penetrates);
+        const impact = knockbackImpact(before, current, knockbackHits, plan.pierceCount > 0 ? true : plan.penetrates ? 'penetrate' : false);
         if (impact !== current) {
           if (onKnockbackImpact) {
             const targets = impact.heroes.filter((unit, i) => {
@@ -3965,10 +3966,20 @@ const applyHeroEffect = (
     case 'demonBarrier':
       return updateHeroes(state, [actor.uid], unit => ({ ...addStatus(unit, 'invincible', effect.amount), demonBarrierCast: true }));
     case 'ruthlessSun': {
-      const charging = updateHeroes(state, [actor.uid], unit => ({ ...withAloft(unit, 0), ruthlessSun: effect.stage, ruthlessSunPower: effect.power,
-        ...(effect.stage < 3 && { ruthlessSunTurns: effect.holdTurn ?? effect.stage, ruthlessSunWardSize: effect.ward ?? ruthlessSunWard(undefined, 0) }),
-        statuses: { ...unit.statuses, aloft: 0,
-          invincible: effect.stage < 3 ? (effect.ward ?? ruthlessSunWard(undefined, 0)) : unit.statuses.invincible } }));
+      const charging = updateHeroes(state, [actor.uid], unit => {
+        const airborne = { ...withAloft(unit, 0), ruthlessSun: effect.stage, ruthlessSunPower: effect.power };
+        // Repeat throws grant normal Invincible charges, not temporary charge-phase ward.
+        if (effect.stage === 3) return effect.ward
+          ? addStatus(airborne, 'invincible', effect.ward)
+          : airborne;
+        const ward = effect.ward ?? ruthlessSunWard(undefined, 0);
+        return {
+          ...addStatus(airborne, 'invincible', ward),
+          ruthlessSunTurns: effect.holdTurn ?? effect.stage,
+          ruthlessSunWardSize: ward,
+          ruthlessSunWardRemaining: sunWardRemaining(unit) + ward,
+        };
+      });
       // Back off once. Later stages preserve any ground the player has closed.
       return actor.ruthlessSun === undefined ? { ...charging, heroes: moveAroundFieldObjects(charging,
         field => pushHero(field, actor.uid, activeRows().length - 1, false, true)) } : charging;
@@ -4352,7 +4363,7 @@ const heroActs = (
   }, hasAttack ? updateHeroes(state, [uid], revealCloak) : state);
 
   const afterBleed = acted.player.hp > 0 ? bleedOnAttack(acted.player, state.player.statuses.bleed, actor, attackBlock.bleedHits) : acted.player;
-  const isDiving = planned !== null && isAloft(actor) && !effects.some(effect => effect.kind === 'heavenGates' || effect.kind === 'raptureWindup');
+  const isDiving = planned !== null && isAloft(actor) && !effects.some(effect => effect.kind === 'heavenGates' || effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier');
   const settled = updateHeroes({ ...acted, player: afterBleed }, [uid], (unit) => {
     // FROST AND SHOCK RUN AFTER EVERY ACTION, UPKEEP AFTER THE LAST ONE
     const positioned = isDiving ? withAloft(unit, 0) : unit;
@@ -4961,6 +4972,14 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
   //    ROW (imperative: each step builds on the last, and fallen heroes
   //    or a fallen villain end it early)
   let current = discarded;
+  const kemor = current.heroes.find(unit => unit.hp > 0 && passivesOf(unit).includes('hellsDomain'));
+  if (kemor) {
+    const burn = nextHellsDomainBurn(kemor.hellsDomainBurn);
+    current = updateHeroes({ ...current, player: applyBurn(current.player, burn, kemor) }, [kemor.uid],
+      unit => ({ ...unit, hellsDomainBurn: burn }));
+    steps.push({ actorUid: null, attackType: null, move: { name: HELLS_DOMAIN, effects: [] }, state: current });
+    if (combatOutcome(current) !== 'ongoing') return steps;
+  }
   const holdFormation = new Set<number>();
   for (const { uid, heroId } of heroTurnOrder(discarded.heroes.filter(hero => !hero.taxiarchStar))) {
     if (heroId === 'kemor' && current.heroes.some(unit => unit.uid === uid && unit.ruthlessSun === 3)) {
@@ -4969,7 +4988,9 @@ const resolveTurnSteps = (raw: CombatState, forecast = false): TurnStep[] => {
       if (over?.row === 'horizon') {
         current = { ...current, heroes: moveAroundFieldObjects(current, field => advanceHeroBy(field, over, 1)) };
       }
-      current = updateHeroes(current, [uid], unit => ({ ...unit, ruthlessSun: 4, statuses: { ...unit.statuses, invincible: 0 } }));
+      current = updateHeroes(current, [uid], unit => ({
+        ...unit, ruthlessSun: 4, ruthlessSunWardRemaining: 0,
+      }));
     }
     const halted = current.heroes.find(unit => unit.uid === uid);
     const stunned = (halted?.stunTurns ?? 0) > 0;

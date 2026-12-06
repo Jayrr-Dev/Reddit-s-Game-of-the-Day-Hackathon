@@ -2,9 +2,8 @@
 // While the villain is Invincible (Hexagonal Matrix and friends) a faint blue hex
 // lattice hangs over the whole screen. Each blocked attack flashes it bright; when
 // the last stack is spent it shatters into flying hex shards and fades.
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { seeded, spread } from '../../../lib/seeded';
-import { playSound } from '../../../lib/gameAudio';
 import './invincible-matrix.css';
 
 // --- CONFIG ---
@@ -44,10 +43,7 @@ function useMatrixMode(stacks: number, turn: number) {
 /** The full-screen lattice, plus the shatter when it breaks. */
 export function InvincibleMatrix({ stacks, turn }: { stacks: number; turn: number }) {
   const { mode, flashes, casts, finish } = useMatrixMode(stacks, turn);
-  // Contact uses the shared Magic Block cue. The lattice breaking reads like ice shattering, pitched a little higher.
-  useEffect(() => {
-    if (mode === 'shatter') playSound('frostShatter', 1.18, .62);
-  }, [mode]);
+  // CombatView owns the single contact cue, even when the last stack breaks.
   if (mode === 'gone') return null;
   const isShattering = mode === 'shatter';
   return (

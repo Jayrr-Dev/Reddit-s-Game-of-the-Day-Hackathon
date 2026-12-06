@@ -8,9 +8,10 @@ import { isKemorHovering, kemorIdleStance, RUTHLESS_SUN } from '../../../../shar
 // card at it when that is a legal target).
 // ===================================================================
 
-import { KemorDefeat, KemorFlightStreaks, KemorSunEffect, RuthlessSunWard } from './KemorFigure';
+import { KemorDefeat, KemorFlightStreaks, KemorSunEffect, KemorHexShield } from './KemorFigure';
 import { SlothBowlingRoll } from './SlothBowlingRoll';
 import './secret-retreat.css';
+import './kemor-hit-recoil.css';
 import { CervielSecondPhase } from './CervielSecondPhase';
 import { memo, useLayoutEffect, useState, type CSSProperties } from 'react';
 import {
@@ -637,6 +638,7 @@ export const HeroOnField = memo(function HeroOnField({
   const bowlingRoll = unit.heroId === 'sloth' ? action?.bowlingRollBeat : undefined;
   const bodyStyle = bodyStyleOf(unit, size);
   const isMikhael = unit.heroId === 'archangelMikhael';
+  const isKemor = unit.heroId === 'kemor';
   // Eclipse Basin's rear lanes project into the sky. This is visual only:
   // moving there does not grant the combat effects of Aloft.
   const kemorHover = isKemorHovering(unit) || (action?.moveName === RUTHLESS_SUN && unit.ruthlessSun === 3);
@@ -650,6 +652,21 @@ export const HeroOnField = memo(function HeroOnField({
     hp: unit.hp,
     maxHp: unit.maxHp,
   });
+  const figure = (
+  <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
+  {secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
+    heroId={unit.heroId}
+    size={size}
+    phase={unit.phase}
+    aloft={isAloft(unit)}
+    action={action ?? entranceAction}
+    directHitId={lastHitId}
+    mood={mood}
+    kemorSun={unit.heroId === 'kemor' && unit.ruthlessSun !== undefined ? { phase: unit.ruthlessSun, ward: unit.statuses.invincible, power: unit.ruthlessSunPower } : undefined}
+    kemorStance={unit.heroId === 'kemor' && !unit.stunTurns ? kemorIdleStance(unit.moveIndex) : undefined}
+  />}
+  </SpriteBurn>
+  );
   return (
     <>
     {isMikhael && (
@@ -734,9 +751,9 @@ export const HeroOnField = memo(function HeroOnField({
                     {/* FLINCH: rewound by each new hit (useReplayOnHit), so it
                       plays once per hit without rebuilding the figure */}
                     <div
-                      ref={flinchRef}
+                      ref={isKemor ? undefined : flinchRef}
                       key={secondPhase ? 'cerviel-phase-two' : 'body'}
-                      data-enemy-flinch={lastHitId ?? undefined}
+                      data-enemy-flinch={isKemor ? undefined : lastHitId ?? undefined}
                       className={`h-full w-full ${unit.statuses.cloak > 0 ? 'opacity-45' : ''}`}
                     >
                       {/* FROST: the sprite turns bluer per stack (FrostTintFilter) */}
@@ -750,23 +767,15 @@ export const HeroOnField = memo(function HeroOnField({
                         {bowlingRoll && <SlothBowlingRoll phase={bowlingRoll} />}
                         <div className="relative h-full w-full" data-sloth-roll-idle={bowlingRoll}>
                         {unit.heroId === "kemor" && <KemorFlightStreaks move={action?.moveName} />}
-                        <SpriteBurn stacks={unit.statuses.burn} hitId={burnHitId} compact={compactBurn}>
-                        {secondPhase ? <CervielSecondPhase action={action} uid={unit.uid} /> : <HeroFigure
-                          heroId={unit.heroId}
-                          size={size}
-                          phase={unit.phase}
-                          aloft={isAloft(unit)}
-                          action={action ?? entranceAction}
-                          directHitId={lastHitId}
-                          mood={mood}
-                          kemorSun={unit.heroId === 'kemor' && unit.ruthlessSun !== undefined ? { phase: unit.ruthlessSun, ward: unit.statuses.invincible, power: unit.ruthlessSunPower } : undefined}
-                          kemorStance={unit.heroId === 'kemor' && !unit.stunTurns ? kemorIdleStance(unit.moveIndex) : undefined}
-                        />}
-                        </SpriteBurn>
-                        {unit.heroId === 'kemor' && unit.ruthlessSun === undefined && unit.demonBarrierCast &&
-                          <div className="kemor-sun-rig"><RuthlessSunWard stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} phase={1} /></div>}
+                        {isKemor
+                          ? <div ref={flinchRef} className="relative h-full w-full" data-kemor-hit-recoil="" data-enemy-flinch={lastHitId ?? undefined}>{figure}</div>
+                          : figure}
+                        {/* Keep the shield independent of both the Sun phase and recoil. */}
+                        {isKemor && <div className="kemor-sun-rig">
+                          <KemorHexShield stacks={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0} />
+                        </div>}
                         {unit.heroId === 'kemor' && unit.ruthlessSun !== undefined && <KemorSunEffect
-                          phase={unit.ruthlessSun} releasePower={unit.ruthlessSunPower ?? (unit.ruthlessSun === 1 ? 1 : unit.ruthlessSun === 2 ? 2 : 3)} ward={unit.statuses.invincible} blocks={unit.invincibleBlocks ?? 0}
+                          phase={unit.ruthlessSun} releasePower={unit.ruthlessSunPower ?? (unit.ruthlessSun === 1 ? 1 : unit.ruthlessSun === 2 ? 2 : 3)}
                           move={action?.moveName} launching={action?.moveName === RUTHLESS_SUN && action.isCharging === true} />}
                         </div>
                       </div>

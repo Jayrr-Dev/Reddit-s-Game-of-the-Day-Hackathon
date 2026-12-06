@@ -26,7 +26,16 @@ const lowlandStems: Readonly<Record<string, string>> = {
   'curio-a-crown-for-the-mud': 'lowlands-crown-mud-v2',
 };
 
+// Preserve the original plates while giving the corruption trail its own art.
+const corruptedPlates = import.meta.glob<string>('../../../assets/terrain/event-plates/corruption/*.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+});
+
 export function eventIllustration(stem: string): string | undefined {
+  const corrupted = corruptedPlates['../../../assets/terrain/event-plates/corruption/' + stem + '.webp'];
+  if (corrupted) return corrupted;
   const replacement = lowlandStems[stem];
   return (replacement ? lowlandPlates['../../../assets/terrain/' + replacement + '.webp'] : undefined) ?? byStem.get(stem);
 }

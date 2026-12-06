@@ -9,7 +9,7 @@
 // state the engine (and the server's replay) ends on.
 // ===================================================================
 
-import { RUTHLESS_SUN, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_WINDUP_MS } from '../../shared/game/kemor';
+import { HELLS_DOMAIN, KEMOR_ASHFALL_LAND_MS, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_WINDUP_MS } from '../../shared/game/kemor';
 import { newCryobombs, type FieldExplosion } from '../../shared/game/fieldObjects';
 import { CRYOBOMB_WINDUP_MS } from '../lib/cryobombMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -119,6 +119,7 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
   if (step && !next && (step.state.heroes.length === 0 || step.state.player.hp <= 0)) return 1400;
   if (step?.burnUpkeepUid !== undefined)
     return step.state.heroes.some(unit => unit.uid === step.burnUpkeepUid) ? BURN_UPKEEP_BEAT_MS : LETHAL_BURN_BEAT_MS;
+  if (step?.move?.name === HELLS_DOMAIN) return 360;
   if (step?.fieldAction === 'move') return GOLEM_STEP_MS + GOLEM_SETTLE_MS;
   if (step?.fieldAction === 'windup') return GOLEM_WINDUP_MS;
   if (step?.fieldAction === 'attack') return 420;
@@ -128,6 +129,8 @@ const beatMs = (steps: readonly Beat[], index: number): number => {
     : startsHexVolley(step, next) ? HEX_SHOT_FLIGHT_MS : QUIET_BEAT_MS;
   if (step.cervielVolleyKey !== undefined)
     return step.isCharge ? SWORD_FIRST_IMPACT_MS : ATTACK_MS - SWORD_FIRST_IMPACT_MS;
+  // Leave enough time for the Ashfall landing cue and hit before the next actor.
+  if (step.move?.name === KEMOR_MOVES.land) return Math.max(HERO_ATTACK_MS, KEMOR_ASHFALL_LAND_MS + 180);
   if (step.mammothCharge) return MAMMOTH_CHARGE_MS;
   if (step.colossusChargeBeat === 'advance') return COLOSSUS_CHARGE_MS;
   if (step.isCharge) return SIGNATURE_CHARGE_MS;

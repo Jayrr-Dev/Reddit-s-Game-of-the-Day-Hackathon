@@ -23,7 +23,7 @@ export type BossEntrance = {
   /** Unvoiced dialogue beats, timed from the start of the entrance. */
   captions?: readonly EntranceCaption[];
   voice?: {
-    cue: 'bossUncVoice' | 'bossRioVoice';
+    cue: 'bossUncVoice' | 'bossRioVoice' | 'bossKemorVoice';
     /** End of the spoken line, not including any non-verbal reaction. */
     durationMs: number;
     captions?: readonly EntranceCaption[];
@@ -43,7 +43,21 @@ const DEFAULT_ENTRANCE: BossEntrance = {
 };
 
 const BOSS_ENTRANCES: Partial<Record<HeroId, BossEntrance>> = {
-  kemor: { epithet: KEMOR_TITLE, line: 'Look up. Even Hell has a sky.' },
+  kemor: {
+    epithet: KEMOR_TITLE,
+    line: 'Your wrath is admirable. However.... I cannot have Heaven if you choose to destroy it. HEAVEN IS MINE TO CONQUER!',
+    // His name appears after the recording; leave about three seconds before the fade.
+    durationMs: 17400,
+    voice: {
+      cue: 'bossKemorVoice',
+      durationMs: 11311,
+      captions: [
+        { text: 'Your wrath is admirable.', startMs: 0, endMs: 2500 },
+        { text: 'However.... I cannot have Heaven if you choose to destroy it.', startMs: 2650, endMs: 7880 },
+        { text: 'HEAVEN IS MINE TO CONQUER!', startMs: 8030, endMs: 11280 },
+      ],
+    },
+  },
   colossus: { epithet: 'The Walking Shrine', line: 'You broke the seal. The stone remembers your hand.' },
   holyKing: {
     epithet: 'The Hallowed Crown',

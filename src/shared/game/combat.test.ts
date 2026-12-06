@@ -156,7 +156,7 @@ void test('Decimate spends one less energy per kill this turn, down to zero', ()
 });
 
 // --- COMBATANT RULES ---
-void test('Penetrate bypasses Armor, Guard and Protection but not Invincible', () => {
+void test('Penetrate bypasses all four defenses without spending Invincible; Piercing is blocked', () => {
   const ready = createCombatant(50, 50);
   const shielded = { ...ready, guard: 15, statuses: { ...ready.statuses, armor: 8, protection: 1 } };
   const hurt = takeHit(shielded, 20, 'melee', 'penetrate');
@@ -165,7 +165,13 @@ void test('Penetrate bypasses Armor, Guard and Protection but not Invincible', (
   assert.equal(hurt.guard, 15);
   assert.equal(hurt.statuses.armor, 8);
   const invincible = { ...shielded, statuses: { ...shielded.statuses, invincible: 1 } };
-  assert.equal(takeHit(invincible, 20, 'melee', 'penetrate').hp, shielded.hp);
+  const penetrated = takeHit(invincible, 20, 'melee', 'penetrate');
+  assert.equal(penetrated.hp, shielded.hp - 20);
+  assert.equal(penetrated.statuses.invincible, 1);
+  assert.equal(penetrated.invincibleBlocks ?? 0, 0);
+  const pierced = takeHit(invincible, 20, 'melee', true);
+  assert.equal(pierced.hp, shielded.hp);
+  assert.equal(pierced.statuses.invincible, 0);
 });
 void test('movement cards follow formation rules and Jump grants Momentum', () => {
   const front = withHand(fightWith(['retreat']), ['retreat']);
@@ -1029,12 +1035,20 @@ void test('removed cards stay out of the reshuffle', () => {
 });
 
 void test('killing the last hero wins the fight and counts it as slain', () => {
-  const dealt = withHand(fightWith(['undyingHatred']), ['undyingHatred']);
+  const dealt = withHand(fightWith(['backhand']), ['backhand']);
   // A wounded Squire, so one card is lethal whatever the catalog HP.
   const state = { ...dealt, heroes: dealt.heroes.map((hero) => ({ ...hero, hp: 1 })) };
   const after = playCard(state, 0, 1);
   assert.equal(combatOutcome(after), 'won');
   assert.equal(after.slain, 1);
+});
+
+void test('Undying Hatred grants Might and Momentum without attacking', () => {
+  const state = withHand(fightWith(['undyingHatred']), ['undyingHatred']);
+  const after = playCard(state, 0, -1);
+  assert.equal(after.player.statuses.might, state.player.statuses.might + 3);
+  assert.equal(after.player.statuses.momentum, 1);
+  assert.deepEqual(after.heroes.map(hero => hero.hp), state.heroes.map(hero => hero.hp));
 });
 
 void test('a stale target falls back to a living hero', () => {

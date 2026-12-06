@@ -88,26 +88,29 @@
 @keyframes crimson-ring-flare { to { filter: brightness(2); } }
 @keyframes crimson-burn-out { to { opacity: 0; scale: 1.2; } }
 
-/* COLUMN: a white-gold pillar from the top ring to the ground, thinning to a hot line. */
+/* The strike enters from offscreen; width blooms only once the thin ray lands. */
 .crimson-beam {
   position: absolute;
   left: 0;
-  top: 0;
+  top: calc(-1 * var(--beam-rise));
   width: var(--beam-width);
-  height: var(--beam-length);
+  height: calc(var(--beam-length) + var(--beam-rise));
   translate: -50% 0;
   transform-origin: 50% 0;
-  border-radius: 999px;
   background: linear-gradient(to right, transparent, #ff6a1aaa 14%, #ffd27a 34%, #ffffff 50%, #ffd27a 66%, #ff6a1aaa 86%, transparent);
   filter: drop-shadow(0 0 14px #ffb04a) drop-shadow(0 0 36px #ff4a0088);
+  transform: scaleX(.035);
   animation:
     crimson-beam-drop 160ms ease-in both calc(var(--strike-ms) - 160ms),
-    crimson-beam-thin 700ms cubic-bezier(.5, 0, .9, .6) both calc(var(--strike-ms) + 250ms),
-    crimson-burn-out 300ms ease-in both calc(var(--strike-ms) + 1100ms);
+    crimson-beam-bloom 200ms cubic-bezier(.2, .7, .22, 1) both var(--strike-ms),
+    crimson-beam-collapse 700ms cubic-bezier(.5, 0, .9, .6) forwards calc(var(--strike-ms) + 340ms),
+    crimson-beam-fade 300ms ease-in forwards calc(var(--strike-ms) + 1100ms);
 }
-.crimson-beam-core { position: absolute; inset: 0 38%; border-radius: 999px; background: #ffffff; box-shadow: 0 0 10px #ffffff; }
-@keyframes crimson-beam-drop { from { scale: 1 0; } to { scale: 1 1; } }
-@keyframes crimson-beam-thin { to { width: 4px; } }
+.crimson-beam-core { position: absolute; inset: 0 38%; background: #ffffff; box-shadow: 0 0 10px #ffffff; }
+@keyframes crimson-beam-drop { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0 -48px 0); } }
+@keyframes crimson-beam-bloom { from { transform: scaleX(.035); } to { transform: scaleX(1); } }
+@keyframes crimson-beam-collapse { from { transform: scaleX(1); } to { transform: scaleX(.035); } }
+@keyframes crimson-beam-fade { to { opacity: 0; } }
 
 /* FLARE: the red lens-flare frame just before impact, with a white horizontal streak. */
 .crimson-flare {
@@ -154,7 +157,12 @@
 @keyframes crimson-whiteout { from { opacity: 0; } 22% { opacity: .92; } 40% { opacity: .92; } to { opacity: 0; } }
 
 /* REDUCED MOTION: rings and column simply fade; no flare or whiteout. */
-.crimson-sky[data-reduced] :is(.crimson-ring, .crimson-beam) { animation: crimson-burn-out 400ms ease-in both; }
+.crimson-sky[data-reduced] .crimson-ring { animation: crimson-burn-out 400ms ease-in both; }
+.crimson-sky[data-reduced] .crimson-beam {
+  opacity: 0; transform: scaleX(.22);
+  animation: crimson-beam-reduced 300ms ease-out both var(--strike-ms);
+}
+@keyframes crimson-beam-reduced { 0% { opacity: .6; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .crimson-ring { animation-name: crimson-ring-open, none; }
   .crimson-ring-band, .crimson-thread { animation: none; }

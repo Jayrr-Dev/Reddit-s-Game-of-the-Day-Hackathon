@@ -49,6 +49,7 @@ export type BattlefieldViewProps = {
   /** The light pillar the current spell drops: its kills fall as their lasers land. */
   pillarDrop?: PillarDrop | undefined;
   spellAtmosphere?: readonly SpellAtmosphereLayer[] | undefined;
+  cataclysmHeat?: number;
   bossEntrance: ReturnType<typeof useBossEntrance>;
   denseFirePlayback: boolean;
   arrivalDelays: ReadonlyMap<number, number>;
@@ -92,7 +93,7 @@ export type BattlefieldViewProps = {
   fieldExplosions?: readonly FieldExplosion[] | undefined;
   whiteoutCast?: number | undefined;
   corruptedSunActive?: boolean;
-  kemorSunUnstable?: boolean;
+  kemorSunRumble?: 2 | 3 | undefined;
   stormBeat?: number | undefined;
   fieldHits?: readonly FieldHit[] | undefined;
   placementKind?: FieldObject['kind'] | undefined;
@@ -184,8 +185,8 @@ export const BattlefieldView = memo(function BattlefieldView({
   hexHitIds,
   onTapHero,
   pillarDrop,
-  spellAtmosphere,
-  fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, corruptedSunActive, kemorSunUnstable, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
+  spellAtmosphere, cataclysmHeat = 0,
+  fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, corruptedSunActive, kemorSunRumble, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
   const waveCamera = useRef<HTMLDivElement>(null);
@@ -245,7 +246,10 @@ export const BattlefieldView = memo(function BattlefieldView({
   const focused = heroes.find((unit) => unit.uid === focusUid);
   const taxiarch = heroes.find(unit => unit.taxiarch);
 
-  const backdrop = bossArena?.motion === 'kemor' ? <KemorBackdrop revealed={heroes.some(unit => unit.heroId === 'kemor' && hasKemorReleasedSun(unit))} /> : <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
+  const kemorStorm = heroes.some(unit => unit.heroId === 'kemor' && unit.hp > 0 &&
+    ((unit.hellsDomainBurn ?? 0) > 0 || unit.ruthlessSun !== undefined));
+  const backdrop = bossArena?.motion === 'kemor' ? <KemorBackdrop revealed={heroes.some(unit => unit.heroId === 'kemor' && hasKemorReleasedSun(unit))}
+    domainBurn={heroes.find(unit => unit.heroId === 'kemor' && unit.hp > 0)?.hellsDomainBurn ?? 0} /> : <Backdrop terrainIndex={terrainIndex} ambushRegion={ambushRegion} bossArena={bossArena} depths={ROW_DEPTH} hasHorizon={activeRows().includes('horizon')} skyChargeBeat={skyChargeBeat} skyTorn={skyTorn}
             judgmentBeat={judgmentBeat} judgmentClosing={judgmentClosing} />;
 
   return (
@@ -256,9 +260,15 @@ export const BattlefieldView = memo(function BattlefieldView({
       {...{ [FIELD_ATTR]: true }}
       style={cssVars({ '--cam': cameraFor(focused, formation), '--travel-rows': travelRows, '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
     >
-      <div ref={waveCamera} data-kemor-sun-rumble={kemorSunUnstable && !shakeClass || undefined} className={`absolute isolate inset-0 ${shakeClass}`}>
+      <div ref={waveCamera} data-kemor-sun-rumble={shakeClass ? undefined : kemorSunRumble} className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: bossArena?.motion === 'kemor' ? '50% 50%' : '50% var(--horizon)' }}>
           {corruptedSunActive ? <CorruptedSunBackdrop>{backdrop}</CorruptedSunBackdrop> : backdrop}
+          <div className="cataclysm-sky-glow" aria-hidden="true" style={{ opacity: cataclysmHeat }}>
+            {cataclysmHeat > 0 && <><span /><span /><span /></>}
+          </div>
+          {kemorStorm && <div className="kemor-storm" aria-hidden="true">
+            <i className="kemor-storm__cloud" /><i className="kemor-storm__cloud" />
+          </div>}
           {taxiarch?.taxiarch && <TaxiarchTactics unit={taxiarch} playerLine={taxiarchLine ?? Math.max(0, Math.min(2, -travelRows))} />}
           <div aria-hidden="true" data-cerviel-dark={cervielDark ? '' : undefined}
             className="pointer-events-none absolute inset-0 bg-[#090611] transition-opacity duration-[1300ms] motion-reduce:transition-none"

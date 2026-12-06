@@ -45,8 +45,7 @@ export const KEMOR_QUEST_CHAIN = {
       sites: [route],
       event: {
         ...scene, art: 'ruins', id: KEMOR_QUEST_GATE, title: 'The Gate Beneath Noon',
-        description: 'Beyond the gate, a black sun hangs over the Basin. A figure in a crimson crown waits beneath it.',
-        speaker: { name: 'Kemor', opening: 'Your wrath is admirable. However, it does not decide the fate of Heaven. It’s mine to conquer.' },
+        description: 'Far below the Basin, a gate hums in the black rock. On the other side, the Corrupted Sun burns over Kemor\'s domain in Hell.',
         choices: [{
           label: 'Step Across the Threshold', detail: '', effect: { kind: 'kemorDuel' },
           outcome: 'Kemor folds his wings and inclines his head. “I had hoped you would live long enough to understand, Lord of Wrath. Perhaps you still will.” The gate opens behind him. A burning seal drops from the ledger, but it is not the one that closed the sun.',
