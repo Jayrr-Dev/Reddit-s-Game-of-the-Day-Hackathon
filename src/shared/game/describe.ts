@@ -31,6 +31,8 @@ import {
   protectionCut,
   tierCut,
   protectedAmount,
+  armoredAmount,
+  armorOf,
   dispellableBuffsOf,
   reapDamage,
   totalAfflictionStacks,
@@ -603,7 +605,10 @@ export const describeCardEffect = (
         : base, directDamagePercent);
       const isAimed = target !== undefined && effect.target === 'one';
       const raw = isAimed ? Math.round(cardHitOn(target, perHit, cardDef, attacker?.skillPicks, attacker?.legacyCombatSkills, attacker?.legacyRangeRules) * taxiarchMagicFactor(target, cardDef.type)) : perHit;
-      const amount = isAimed ? protectedAmount(target, raw, ignoresProtection) : raw;
+      const afterProtection = isAimed ? protectedAmount(target, raw, ignoresProtection) : raw;
+      // A multi-hit preview keeps its per-hit base because Armor can wear between hits.
+      const amount = isAimed && !ignoresProtection && effect.hits === 1 && hitsPerPlay(cardDef) === 1
+        ? armoredAmount(target, afterProtection, cardDef.type) : afterProtection;
       return effect.allRandomly ? `Damage ${amount}` : `Damage${areaWord(effect.target, isMelee)} ${amount}${areaSuffix(effect.target, isMelee)}`;
     }
     case 'hex':
@@ -1736,9 +1741,10 @@ const describeCardFace = (
 };
 
 export type CardDamagePenalty = {
-  kind: 'range' | 'weaken' | 'enfeeble' | 'protection' | 'imbue' | 'other';
+  kind: 'range' | 'weaken' | 'enfeeble' | 'protection' | 'armor' | 'imbue' | 'other';
   label: string;
   percent: number;
+  flat?: number;
 };
 
 /** Explain the modifiers already used by an aimed card preview; no combat changes. */
@@ -1761,6 +1767,8 @@ export function describeCardDamagePenalties(cardId: CardId, attacker?: Combatant
   const dispelsProtection = card.effects.slice(0, firstDamage).some(effect => effect.kind === 'dispel' &&
     effect.amount >= dispellableBuffsOf(target, getHero(target.heroId).armor ?? 0).length);
   if (!ignoresProtection && !dispelsProtection) add('protection', STATUS_INFO.protection.label, 1 - protectionCut(target.statuses.protection));
+  if (!ignoresProtection && hitsPerPlay(card) === 1 && (card.type === 'melee' || card.type === 'range') && armorOf(target) > 0)
+    penalties.push({ kind: 'armor', label: STATUS_INFO.armor.label, percent: 0, flat: armorOf(target) });
   return penalties;
 }
 

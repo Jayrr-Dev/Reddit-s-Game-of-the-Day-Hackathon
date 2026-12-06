@@ -550,7 +550,7 @@ export const refreshArmor = <T extends Combatant>(target: T): T => {
 };
 
 /** A hit after Armor: a physical one is Armor lower, never below 0. */
-const armoredAmount = (target: Combatant, amount: number, type: CardType) =>
+export const armoredAmount = (target: Combatant, amount: number, type: CardType) =>
   PHYSICAL_TYPES.has(type)
     ? Math.max(0, amount - armorOf(target))
     : amount;

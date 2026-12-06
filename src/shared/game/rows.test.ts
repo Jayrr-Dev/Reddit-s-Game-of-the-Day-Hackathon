@@ -1173,3 +1173,19 @@ void test('a Charge card announces its one Charge once across its display beats'
   // The view bursts once per new freeMove object, so the final state must reuse the beats' one.
   assert.equal(charges.size, 1);
 });
+
+void test('aimed Bash and Charging Bash show their actual first hit after Armor', () => {
+  const state = fightAt([['squire', 'front', 1]], ['backhand']);
+  const unit = state.heroes[0]!;
+  const target = { ...unit, statuses: { ...unit.statuses, armor: 3 } };
+  assert.ok(describeCard('backhand', state.player).includes('Damage 6'));
+  assert.ok(describeCard('backhand', state.player, target).includes('Damage 3'));
+  assert.ok(describeCard('chargingBash', state.player, target).includes('Damage 1'));
+  assert.ok(describeCard('backhand', state.player, { ...target, armorWear: 1 }).includes('Damage 4'));
+  assert.ok(describeCard('backhand', state.player, { ...target, statuses: { ...target.statuses, armor: 8 } }).includes('Damage 0'));
+  assert.deepEqual(describeCardDamagePenalties('backhand', state.player, target),
+    [{ kind: 'armor', label: 'Armor', percent: 0, flat: 3 }]);
+  const after = playCard({ ...state, heroes: [target], rng: 7 }, 0, target.uid);
+  assert.equal(target.hp - after.heroes[0]!.hp, 3);
+  assert.deepEqual(describeCard('manaDart', state.player, target), describeCard('manaDart', state.player, unit));
+});
