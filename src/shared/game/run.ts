@@ -63,7 +63,7 @@ import { imbueBorrowedCopies, rollBorrowedPowers, rollDailyPandora, type Borrowe
 import { addFixedGuard, combatantBonuses } from './combatant.ts';
 import { formUp } from './battlefield.ts';
 import { activateGolemIntercept, disarmTrap, fieldWithObjects } from './fieldObjects.ts';
-import { ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
+import { ARCANE_CHARGE_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION, ROLLED_MAIN_CURIO_CONQUEST_VERSION, GREED_TOLL_CONQUEST_VERSION, BALANCED_TRAITS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, ICE_SUMMON_HP_CONQUEST_VERSION, MAGIC_ICE_SUMMONS_CONQUEST_VERSION, FROST_SUMMONS_CONQUEST_VERSION, FROST_VULNERABILITY_CONQUEST_VERSION, ATTACK_BLEED_CONQUEST_VERSION, ENDURANCE_DRAW_CONQUEST_VERSION, SIX_CARD_DRAW_CONQUEST_VERSION, BOLT_RELOAD_CONQUEST_VERSION, RANGE_DAMAGE_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, ELEMENTAL_HIT_CONQUEST_VERSION, LOCAL_ROUTE_CONQUEST_VERSION, LOCAL_TACTICS_CONQUEST_VERSION, LOCAL_VILLAGE_CONQUEST_VERSION, OUTDOOR_ROUTE_CONQUEST_VERSION, VAULT_CACHE_CONQUEST_VERSION, areaRoomEvent, buildAreaBattles, hasAreaApproaches, isAreaApproach, type AreaApproach, storyWaveMight, conquestStops, isLastRegion, REST_FRACTION, type AreaBattle, type AreaSite, type ConquestVersion, type RoomEvent } from './conquestAreas.ts';
 import { areaTerrain, areaVisitCount, areaVisitedRooms, isMileMarkerRoom } from './areaMap.ts';
 import { roadsideCurios } from './roadsideCurios.ts';
 import { oneWayOutdoorRoutes, outdoorSideRouteClosed } from './outdoorRoutes.ts';
@@ -430,7 +430,7 @@ export const createRun = (dailyKey: string, ringProgress?: RingProgress, attempt
   ...(pandoraEffect && { pandoraEffect, baseMaxHp: maxHp }),
   dailyKey,
   stop: 1,
-  character: { ...character, ...((conquestVersion ?? 0) >= BALANCED_TRAITS_CONQUEST_VERSION && { balancedTraitBoard: true as const }), ...((conquestVersion ?? 0) >= ARCANE_CHARGE_CONQUEST_VERSION && { arcaneCharge: true as const }), ...((conquestVersion ?? 0) >= EDGE_ARMS_CONQUEST_VERSION && { edgeArms: true as const }), ...((conquestVersion ?? 0) < ENDURANCE_DRAW_CONQUEST_VERSION && { legacyRetainNodes: true as const }), ...((conquestVersion ?? 0) >= ENDURANCE_DRAW_CONQUEST_VERSION && (conquestVersion ?? 0) < ENDURANCE_HAND_CONQUEST_VERSION && { legacyEnduranceDraw: true as const }), ...((conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && { twoPointVigor: true as const }), ...(legacyVigor && { legacyVigor: true }),
+  character: { ...character, ...((conquestVersion ?? 0) >= BALANCED_TRAITS_CONQUEST_VERSION && { balancedTraitBoard: true as const }), ...((conquestVersion ?? 0) >= ARCANE_CHARGE_CONQUEST_VERSION && { arcaneCharge: true as const }), ...((conquestVersion ?? 0) >= EDGE_ARMS_CONQUEST_VERSION && { edgeArms: true as const }), ...((conquestVersion ?? 0) >= SPECIFIC_ARMS_CONQUEST_VERSION && { specificArms: true as const }), ...((conquestVersion ?? 0) < ENDURANCE_DRAW_CONQUEST_VERSION && { legacyRetainNodes: true as const }), ...((conquestVersion ?? 0) >= ENDURANCE_DRAW_CONQUEST_VERSION && (conquestVersion ?? 0) < ENDURANCE_HAND_CONQUEST_VERSION && { legacyEnduranceDraw: true as const }), ...((conquestVersion ?? 0) >= STORY_POLISH_CONQUEST_VERSION && { twoPointVigor: true as const }), ...(legacyVigor && { legacyVigor: true }),
     ...((conquestVersion === 2 || conquestVersion === 3) && { legacyTraitLayout: true }) },
   hp: (pandoraEffect === 'half-life' || pandoraEffect === 'half-life-double-gold') ? Math.ceil(maxHp / 2) : maxHp,
   maxHp,
@@ -530,6 +530,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
     balancedTraitBoard: !!state.character.balancedTraitBoard,
     arcaneCharge: !!state.character.arcaneCharge,
     edgeArms: !!state.character.edgeArms,
+    specificArms: !!state.character.specificArms,
     legacyIceSummonDurability: !state.currentEndlessIceSummonHp && (state.conquestVersion ?? 0) < ICE_SUMMON_HP_CONQUEST_VERSION,
     legacyIceSummonScaling: !state.currentEndlessMagicIceSummons && (state.conquestVersion ?? 0) < MAGIC_ICE_SUMMONS_CONQUEST_VERSION,
     legacyFrostSummons: !state.currentEndlessFrostSummons && (state.conquestVersion ?? 0) < FROST_SUMMONS_CONQUEST_VERSION,
@@ -618,6 +619,7 @@ const enterStop = (state: RunState, stop: Stop, approach?: AreaApproach): RunSta
     balancedTraitBoard: !!state.character.balancedTraitBoard,
     arcaneCharge: !!state.character.arcaneCharge,
     edgeArms: !!state.character.edgeArms,
+    specificArms: !!state.character.specificArms,
     legacyIceSummonDurability: (state.conquestVersion ?? 0) < ICE_SUMMON_HP_CONQUEST_VERSION,
     legacyIceSummonScaling: (state.conquestVersion ?? 0) < MAGIC_ICE_SUMMONS_CONQUEST_VERSION,
     legacyFrostSummons: (state.conquestVersion ?? 0) < FROST_SUMMONS_CONQUEST_VERSION,

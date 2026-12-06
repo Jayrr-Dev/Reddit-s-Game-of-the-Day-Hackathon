@@ -33,7 +33,7 @@ import {
   ROUND_BUFFS,
 } from './rules.ts';
 import { equipmentValue, breakEquipment } from './equipmentCatalog.ts';
-import { characterBonuses, healingAmount, withBorrowedStats } from './character.ts';
+import { armSplitOf, characterBonuses, healingAmount, withBorrowedStats } from './character.ts';
 import {
   arcaneFocusPercentOf,
   afflictionResistOf,
@@ -206,7 +206,7 @@ export const afflictionAmount = (
 
 /** Resolve live equipment and trait paths together for combat and previews. */
 export const combatantBonuses = (unit: Combatant) =>
-  withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes, false, unit.legacyTraitLayout, unit.legacyEnergyAccuracy, unit.storyCurioScornRanks, unit.legacyBaseDraw, unit.legacyRetainNodes, unit.legacyEnduranceDraw, unit.balancedTraitBoard, unit.arcaneCharge, unit.edgeArms), unit.borrowedStats);
+  withBorrowedStats(characterBonuses(unit.traits, unit.equipment, unit.traitNodes, false, unit.legacyTraitLayout, unit.legacyEnergyAccuracy, unit.storyCurioScornRanks, unit.legacyBaseDraw, unit.legacyRetainNodes, unit.legacyEnduranceDraw, unit.balancedTraitBoard, unit.arcaneCharge, armSplitOf(unit)), unit.borrowedStats);
 
 
 

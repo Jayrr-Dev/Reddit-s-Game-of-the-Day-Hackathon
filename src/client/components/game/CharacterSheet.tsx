@@ -11,6 +11,7 @@ import {
   TRAIT_LABELS,
   traitPointsAvailable,
   TRAIT_CAP,
+  armSplitOf,
   xpToNextLevel,
   type CharacterState,
   type EquipmentSlot,
@@ -111,7 +112,7 @@ const STATS: ReadonlyArray<{ key: Stat; label: string; percent?: boolean }> = [
 ];
 
 function PlayerStats({ character, vitals, onRespec, respecItem }: Pick<SheetProps, 'character' | 'vitals' | 'onRespec' | 'respecItem'>) {
-  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, false, 0, false, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, character.edgeArms);
+  const stats = characterBonuses(character.traits, character.equipment, character.traitNodes, character.legacyVigor, character.legacyTraitLayout, false, 0, false, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, armSplitOf(character));
   const [isAskingRespec, setIsAskingRespec] = useState(false);
   /** Refunds every trait point with the paper sound. */
   const respec = () => { playSound('respec', 1, .72); onRespec?.(); };

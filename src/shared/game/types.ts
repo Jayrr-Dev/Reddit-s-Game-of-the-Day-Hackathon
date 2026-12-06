@@ -149,6 +149,8 @@ export type Combatant = {
   arcaneCharge?: true;
   /** Strength and Dexterity arms raise their own edge (Conquest v76+). */
   edgeArms?: true;
+  /** Every damage trait's arms raise only their own side (Conquest v79+). */
+  specificArms?: true;
   legacyPerHitBleed?: true;
   legacyFrostPenalty?: true;
   legacyFrostSummons?: true;

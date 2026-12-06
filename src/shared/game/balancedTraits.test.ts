@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { characterBonuses, traitNodeArms, traitNodeGains, playerHpCap, restoreCharacter } from './character.ts';
-import { BALANCED_TRAITS_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION } from './conquestAreas.ts';
+import { BALANCED_TRAITS_CONQUEST_VERSION, EDGE_ARMS_CONQUEST_VERSION, ENDURANCE_HAND_CONQUEST_VERSION, SPECIFIC_ARMS_CONQUEST_VERSION } from './conquestAreas.ts';
 import { createEndless, ENDLESS_BATTLE_VERSION } from './endless.ts';
 import { createRun, runReducer } from './run.ts';
 
@@ -66,4 +66,27 @@ void test('edge-arm boards keep each node increase but give Blunt/Arrow to the l
   const run = createRun('edge-arms', undefined, 0, 0, [], undefined, 1, undefined, false, EDGE_ARMS_CONQUEST_VERSION);
   assert.equal(run.character.edgeArms, true);
   assert.equal(createRun('edge-arms', undefined, 0, 0, [], undefined, 1, undefined, false, BALANCED_TRAITS_CONQUEST_VERSION).character.edgeArms, undefined);
+});
+
+// --- SPECIFIC ARMS (Conquest v79) ---
+void test('specific-arm boards keep every node increase but each arm only raises its own side', () => {
+  const sides = {
+    strength: [['bluntPercent', 'bluntFlat'], ['sharpPercent', 'sharpFlat']],
+    dexterity: [['arrowPercent', 'arrowFlat', 'accuracyPercent'], ['boltPercent', 'boltFlat', 'accuracyPercent']],
+    intelligence: [['magicPercent', 'magicFlat'], ['elementalPercent', 'magicFlat']],
+    scorn: [['statusDamagePercent', 'statusFlat'], ['curseDamagePercent', 'curseFlat', 'cursePotencyPercent']],
+  } as const;
+  const total = (gain: Record<string, number | undefined>) => Object.values(gain).reduce<number>((sum, value) => sum + (value ?? 0), 0);
+  for (const [trait, [leftStats, rightStats]] of Object.entries(sides) as [keyof typeof sides, typeof sides[keyof typeof sides]][]) {
+    const arms = traitNodeArms(trait);
+    for (const [side, allowed] of [[arms.left, leftStats], [arms.right, rightStats]] as const) {
+      for (const id of side) {
+        const gain = traitNodeGains(trait, id, false, false, false, false, true, true, 'all');
+        assert.equal(total(gain), total(traitNodeGains(trait, id, false, false, false, false, true, true)), `${trait} node ${id}`);
+        for (const stat of Object.keys(gain)) assert.ok((allowed as readonly string[]).includes(stat), `${trait} node ${id}: ${stat}`);
+      }
+    }
+  }
+  const run = createRun('specific-arms', undefined, 0, 0, [], undefined, 1, undefined, false, SPECIFIC_ARMS_CONQUEST_VERSION);
+  assert.equal(run.character.specificArms, true);
 });

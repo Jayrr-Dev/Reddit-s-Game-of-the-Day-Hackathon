@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { nameTraitNodes } from '../../content/traitNodeNames';
 import { createPortal } from 'react-dom';
 import { placeFloating } from '../../lib/floatingPlacement';
-import { characterBonuses, TRAIT_CAP, TRAIT_LABELS, traitNodeIds, canSetTraitNode, traitNodeWeight, traitNodeGains, traitNodeArms, isTwoPathTrait, traitNodeCost, traitPointsAvailable, isTraitNodeSaved, unsavedTraitNodeCount, type CharacterState, type TraitId } from '../../../shared/game/character';
+import { characterBonuses, TRAIT_CAP, TRAIT_LABELS, traitNodeIds, canSetTraitNode, traitNodeWeight, traitNodeGains, traitNodeArms, isTwoPathTrait, traitNodeCost, traitPointsAvailable, isTraitNodeSaved, armSplitOf, unsavedTraitNodeCount, type CharacterState, type TraitId } from '../../../shared/game/character';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Glyph, type GlyphName } from '../ui/Glyph';
 import '../../semanticStats.css';
@@ -24,7 +24,7 @@ const INKS: Record<Stat['key'], string> = {
 };
 const ICONS: Record<Stat['key'], GlyphName | 'spark'> = {
   healingPercent: 'heartbeat', cardsPerTurn: 'cards', handSize: 'cards', maxHp: 'heart', shieldPercent: 'aegis', shieldFlat: 'shield', meleePercent: 'battleAxe', meleeFlat: 'sword', bluntPercent: 'battleAxe', bluntFlat: 'battleAxe', sharpPercent: 'sword', sharpFlat: 'sword',
-  rangePercent: 'bow', rangeFlat: 'arrowhead', arrowFlat: 'arrowhead', arrowPercent: 'bow', boltFlat: 'targeting', boltPercent: 'targeting', accuracyPercent: 'targeting', magicPercent: 'swirl', magicFlat: 'spark', elementalPercent: 'bolt',
+  rangePercent: 'bow', rangeFlat: 'arrowhead', arrowFlat: 'arrowhead', arrowPercent: 'bow', boltFlat: 'targeting', boltPercent: 'targeting', accuracyPercent: 'accuracyEye', magicPercent: 'swirl', magicFlat: 'spark', elementalPercent: 'bolt',
   afflictionDamagePercent: 'skull', afflictionFlat: 'drop', statusFlat: 'drop', statusDamagePercent: 'skull', curseFlat: 'swirl', curseDamagePercent: 'skull', cursePotencyPercent: 'swirl', startingEnergy: 'bolt', retainEnergy: 'hourglass', maxEnergy: 'flask',
 };
 
@@ -41,11 +41,11 @@ const BALANCED_DAMAGE_LABELS: [string, string] = ['Left arm', 'Right arm'];
 const PATH_LABELS: Record<TraitId, [string, string, string?]> = {
   vigor: ['HP', 'Defense'], strength: ['Blunt Damage', 'Sharp Damage'],
   dexterity: ['Arrow Damage', 'Bolt Damage'], intelligence: ['Magic Damage', 'Elemental Damage'],
-  scorn: ['Status Effects', 'Curses'], endurance: ['Guard', 'Energy', 'Healing'],
+  scorn: ['Status Effects', 'Curses'], endurance: ['Guard', 'Utility', 'Healing'],
 };
 /** PATH LABELS: pooled boards read Left/Right arm; edge-arm boards name each arm's own damage. */
 const pathLabelsOf = (trait: TraitId, character: CharacterState): readonly (string | undefined)[] => {
-  const edgeArm = character.edgeArms && (trait === 'strength' || trait === 'dexterity');
+  const edgeArm = character.specificArms || (character.edgeArms && (trait === 'strength' || trait === 'dexterity'));
   return character.balancedTraitBoard && !edgeArm && trait !== 'vigor' && trait !== 'endurance' ? BALANCED_DAMAGE_LABELS : PATH_LABELS[trait];
 };
 const JUNCTION = { x: CENTER, y: CENTER - 13 };
@@ -165,9 +165,10 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
   const spiral = useRef<HTMLElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const detailsId = useId();
+  const armSplit = armSplitOf(character);
   const { nodes, curves } = useMemo(() => {
     const rewards = Array.from({ length: TRAIT_CAP }, (_, i) => {
-      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, character.edgeArms);
+      const gains = traitNodeGains(trait, i + 1, character.legacyVigor, legacy, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, armSplit);
       return { id: i + 1, changes: stats.flatMap(stat => {
         const delta = gains[stat.key] ?? 0;
         return delta > 0 ? [{ ...stat, delta }] : [];
@@ -190,7 +191,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
       return { ...node, hitSize: Math.min(32, nearest * 1.15) / 3.6 + 'cqw' };
     });
     return { nodes: nodes.map(node => ({ ...node, diameter: diameters[node.id - 1]! * scale / 3.6 + 'cqw' })), curves };
-  }, [trait, stats, character.legacyVigor, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, character.edgeArms, legacy]);
+  }, [trait, stats, character.legacyVigor, character.legacyRetainNodes, character.legacyEnduranceDraw, character.balancedTraitBoard, character.arcaneCharge, armSplit, legacy]);
   const nodeNames = useMemo(() => nameTraitNodes(nodes), [nodes]);
   const activeIndex = preview;
   const active = activeIndex === null ? undefined : nodes[activeIndex];
@@ -302,7 +303,7 @@ export const TraitSpiral = ({ trait, character, stats, onSetNode, onSaveTraits }
           <span>{pathLabelsOf(trait, character)[0]}</span>
           <span>{pathLabelsOf(trait, character)[1]}</span>
         </div>}
-        {trait === 'endurance' && !legacy && <div className="trait-endurance-labels"><span>Guard</span><span>Energy</span><span>Healing</span></div>}
+        {trait === 'endurance' && !legacy && <div className="trait-endurance-labels"><span>Guard</span><span>Utility</span><span>Healing</span></div>}
         <svg aria-hidden="true" viewBox="0 0 360 360">
           {curves.map(({ arm, path }) => <polyline key={arm} data-arm={arm} points={path} />)}
         </svg>
