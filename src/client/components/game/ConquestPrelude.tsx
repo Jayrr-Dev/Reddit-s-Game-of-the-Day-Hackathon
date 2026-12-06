@@ -12,7 +12,7 @@ import { routeLocation } from './routeLocation';
 import { STOP_COPY } from '../../content/lore';
 import { useAtlasAmbience } from '../../lib/mapAudio';
 import { useSinOpeningAmbience } from '../../lib/sinOpeningAmbience';
-import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
+import { MAP_IMAGES, mapIndexOf } from './combat/Backdrop';
 import kingsRoadArt from '../../assets/terrain/kings-road.webp';
 import waysideRoadArt from '../../assets/terrain/wayside-road.webp';
 import { ProgressiveImg } from '../ui/ProgressiveImage';
@@ -240,7 +240,7 @@ export function ConquestMap({
   const arena = active?.node.site?.secretBoss ? secretBossArenaOf(active.node.site.secretBoss)
     : active?.node.site?.kind === 'capital' ? bossArenaOf(active.node.heroIds) : undefined;
   const terrainName = active?.node.site?.map ?? active?.location.name;
-  const locationArt = arena?.image ?? MAP_IMAGES[MAP_NAMES.findIndex(name => name === terrainName)];
+  const locationArt = arena?.image ?? MAP_IMAGES[mapIndexOf(terrainName)];
   const site = active?.node.site;
   useAtlasAmbience(showWorld ? 'River Bridge' : ATLAS_AMBIENCE_SCENES[regionIndex] ?? 'Village Green',
     !practice && !vaultArrival && !(canBrowseAreas && localOpen && site && selected));
@@ -474,7 +474,7 @@ export function RegionCrossroads({ stop, conquered, campaign, onChoose }: {
           const choice = i === 0 ? 0 : 1;
           const road = (name: string) => name.toLowerCase().replace(/[\u2019']/g, '').trim() === 'kings road';
           const isKingsRoad = road(option.name) || road(option.map);
-          const image = isKingsRoad ? kingsRoadArt : MAP_IMAGES[MAP_NAMES.findIndex(name => name === option.map)] ?? waysideRoadArt;
+          const image = isKingsRoad ? kingsRoadArt : MAP_IMAGES[mapIndexOf(option.map)] ?? waysideRoadArt;
           return <button type="button" className="region-choice" key={option.name} aria-pressed={selected === choice} onClick={() => setSelected(choice)}>
             <ProgressiveImg src={image} alt="" onError={event => {
               if (!event.currentTarget.src.endsWith(waysideRoadArt)) event.currentTarget.src = waysideRoadArt;

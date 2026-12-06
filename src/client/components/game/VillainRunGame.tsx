@@ -48,7 +48,7 @@ import { RedTrailScene } from './RedTrailScene';
 import { redTrailVisit } from '../../../shared/game/redTrail';
 import { getCard } from '../../../shared/game/cards';
 import { ConquestMap } from './ConquestPrelude';
-import { MAP_IMAGES, MAP_NAMES } from './combat/Backdrop';
+import { MAP_IMAGES, mapIndexOf } from './combat/Backdrop';
 import { AreaCamp } from './AreaCamp';
 import { mapBackStep, type MapLevel } from './mapBack';
 import { RestSite } from './RestSite';
@@ -149,7 +149,7 @@ const PhaseBody = ({ run, runId, onAction, onMainMenu, endless, mapToolbar, resp
       const storyResets = (run.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && battle?.finish === 'elite' && area?.site.kind !== 'secret';
       const battleTitle = area && battle ? ((storyResets ? storyFightTier(battle.waves.length) : battleTierName(battle.waves.length)) ?? 'Battle ' + (area.battle + 1) + '/' + area.battles.length)
         + ' · Wave ' + (area.wave + 1) + '/' + battle.waves.length : regionTitle;
-      const mapIndex = area ? MAP_NAMES.findIndex(name => name === area.site.map)
+      const mapIndex = area ? mapIndexOf(area.site.map)
         : routeLocation(run.stop, phase.stop.optionIndex ?? 0, phase.stop.kind, chosenRegion(run)).terrain;
       const kemorDuel = area?.curioAmbush?.duel === 'kemor';
       const arena = fightArenaOf(run, endless);
@@ -347,11 +347,11 @@ export const VillainRunGame = ({ run, runId, onAction, onMainMenu, endless }: Vi
 
   const index = regionIndexOf(run.stop);
   const map = regionChoices(index, run.conquestVersion)[chosenRegion(run) ?? 0].map;
-  const atlasImage = (run.conquestVersion ?? 0) >= 4 ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === map)] : undefined;
+  const atlasImage = (run.conquestVersion ?? 0) >= 4 ? MAP_IMAGES[mapIndexOf(map)] : undefined;
   const regionArt = useProgressiveImage(atlasImage ?? MAP_IMAGES[index % MAP_IMAGES.length] ?? '');
   const eventArt = run.phase.kind === 'grave' ? herGraveArt : run.phase.kind === 'altar' ? darkAltarArt : undefined;
   const landscape = useProgressiveImage(eventArt ?? '');
-  const rewardMap = run.area ? MAP_IMAGES[MAP_NAMES.findIndex(name => name === run.area?.site.map)] : undefined;
+  const rewardMap = run.area ? MAP_IMAGES[mapIndexOf(run.area?.site.map)] : undefined;
   // Spoils sit on the stage the fight was fought on: a boss arena, else the area's own map art.
   const spoilsArt = run.phase.kind === 'reward' ? fightArenaOf(run, endless)?.image ?? rewardMap ?? regionArt.src : undefined;
 
