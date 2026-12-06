@@ -1,4 +1,4 @@
-import { ruthlessSunBurn, ruthlessSunDamage, ruthlessSunMove, RUTHLESS_SUN_WARD_START, RUTHLESS_SUN_HOLD_TURNS, RUTHLESS_SUN_HOVER_EVASION } from './kemor.ts';
+import { ruthlessSunBurn, ruthlessSunDamage, ruthlessSunMove } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
 import { assignRangedHome, canHoldBackline } from './battlefield.ts';
 import { movesForHeroPhase, spendsBolt } from './heroPhases.ts';
@@ -1993,10 +1993,12 @@ const describeHeroEffect = (
       };
     case 'demonBarrier':
       return { kind: 'protect', text: String(effect.amount), label: 'Takes flight and gains Invincible ' + effect.amount + '. Blocks all damage from the next ' + effect.amount + ' damaging attacks or status pulses.' };
-    case 'ruthlessSun':
-      return { kind: 'soar', text: effect.stage === 3 ? effect.power + '/3' : effect.power + '/3 · ' + ruthlessSunDamage(effect.power), label: effect.stage === 3
-        ? 'Starts at 50% HP and holds for ' + RUTHLESS_SUN_HOLD_TURNS + ' turns. Invincible starts at 4. Breaking all stacks lowers the next ward by 1. At 20% HP or less, releases at current power.'
-        : 'If released now: ' + ruthlessSunDamage(effect.power) + ' Fire damage and Burn ' + ruthlessSunBurn(effect.power) + '. Hover: Charge to reach him in melee. ' + Math.round(RUTHLESS_SUN_HOVER_EVASION * 100) + '% ranged and magic evasion. Invincible ' + (effect.ward ?? RUTHLESS_SUN_WARD_START) + '.' };
+    case 'ruthlessSun': {
+      // This is a preview of the orb that is visibly held, not the upcoming tier.
+      const tier = unit.ruthlessSunPower ?? effect.power;
+      const damage = describeHeroEffect(unit, { kind: 'attack', type: 'magic', element: 'fire', hits: 1, amount: ruthlessSunDamage(tier) }, debuffBonus, player);
+      return { ...damage, label: 'Tier ' + tier + ' · ' + damage.text + ' Fire damage and Burn ' + ruthlessSunBurn(tier) + ' if released now.' };
+    }
     case 'raptureWindup':
       return { kind: 'summon', text: '1', label: 'The seal fires next enemy turn.' };
     case 'apostlesGate':
@@ -2077,7 +2079,7 @@ const describeMove = (
     ...(heroMove.name === 'Reload' && !heroMove.effects.some(effect => effect.kind === 'attack')
       ? [{ kind: 'reload' as const, text: '', label: 'Reloading. No attack this turn.' }] : []),
     ...foldPerHitAfflictions(heroMove.effects)
-    .flatMap((effect) => [
+    .flatMap((effect) => effect.kind === 'ruthlessSun' && effect.stage === 3 ? [] : [
       markDisruptedIntent(describeHeroEffect(unit, effect.kind === 'attack' && heroMove.element ? { ...effect, element: heroMove.element } : effect, debuffBonus, player), heroSupportOutput(unit, effect)),
       ...perHitIntents(unit, effect),
     ])

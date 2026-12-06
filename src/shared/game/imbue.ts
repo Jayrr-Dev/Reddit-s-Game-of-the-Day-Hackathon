@@ -281,7 +281,7 @@ const KEYWORD_FITS: Record<CardKeyword, (cardId: CardId) => boolean> = {
 /** The target card's rarity sets its available Imbue slots. */
 export function imbueLimitFor(cardId: CardId): number {
   const { type, rarity } = getCard(cardId);
-  if (type === 'buff' || type === 'imbue') return 0;
+  if (type === 'buff' || type === 'imbue' || type === 'utility') return 0;
   if (rarity === 'epic' || rarity === 'legendary') return 1;
   return rarity === 'rare' ? 2 : MAX_IMBUES_PER_CARD;
 }

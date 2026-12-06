@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { endTurnSteps, plannedHeroMoves, playCard, shotHitChance } from './combat.ts';
-import { describeHeroMoveList } from './describe.ts';
+import { describeHeroIntent, describeHeroMoveList } from './describe.ts';
 import { getHero, unitTypeOf } from './heroes.ts';
 import { canReach, legalTargets } from './battlefield.ts';
 import { moveFree } from './movement.ts';
@@ -188,5 +188,16 @@ void test('Ashfall scales from the takeoff lane and shows the same damage in its
     const landed = endTurnSteps(active).find(step => step.move?.name === KEMOR_MOVES.land && step.attackType === 'melee');
     assert.ok(landed);
     assert.equal(state.player.hp - landed.state.player.hp, expected);
+  }
+});
+
+void test('the held Sun uses the normal damage icon with the visible tier damage', () => {
+  const state = battle();
+  const unit = state.heroes[0]!;
+  for (const [tier, expected] of [[1, '18'], [2, '36'], [3, '72']] as const) {
+    const held = { ...unit, hp: 80, ruthlessSun: tier === 1 ? 1 as const : 2 as const, ruthlessSunPower: tier, ruthlessSunTurns: tier };
+    const chip = describeHeroIntent(held, [held], 0, state.player).moves[0]?.intents[0];
+    assert.equal(chip?.kind, 'magic');
+    assert.equal(chip?.text, expected);
   }
 });

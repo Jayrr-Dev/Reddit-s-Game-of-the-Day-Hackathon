@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal, preload } from 'react-dom';
-import { KEMOR_ASHFALL_LAND_MS, KEMOR_DEMON_BARRIER, KEMOR_INTRO_POSE, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_FLIGHT_MS, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_THROW_POSE_MS, ruthlessSunBurn, ruthlessSunDamage, ruthlessSunThrowMs, type KemorIdleStance, type RuthlessSunPhase, type RuthlessSunPower } from '../../../../shared/game/kemor';
+import { KEMOR_ASHFALL_LAND_MS, KEMOR_DEMON_BARRIER, KEMOR_INTRO_POSE, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_FLIGHT_MS, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_THROW_POSE_MS, ruthlessSunThrowMs, type KemorIdleStance, type RuthlessSunPhase, type RuthlessSunPower } from '../../../../shared/game/kemor';
 import idle from '../../../assets/heroes/kemor/idle.webp';
 import defeat from '../../../assets/heroes/kemor/kemor-defeat.webp';
 import battleReady from '../../../assets/heroes/kemor/battle-stance.webp';
@@ -262,10 +262,6 @@ export function KemorSunEffect({ phase, ward, blocks = 0, move, launching, relea
   return <div className="kemor-sun-rig" data-launch={launching || undefined} style={fullSunReveal(launching, releasePower ?? 3)}>
     {size && <div ref={orb} aria-hidden="true" className="kemor-sun-orb" data-size={size} data-in-flight={launching && !!flight || undefined}>
       <RuthlessSunArtwork size={size} />
-    </div>}
-    {size && !(launching && flight) && <div className="kemor-sun-readout" data-tier={size} role="status">
-      <span className="kemor-sun-readout__tier">Tier {size}</span>
-      <span><strong>{ruthlessSunDamage(size)}</strong> Fire · Burn {ruthlessSunBurn(size)}</span>
     </div>}
     {launching && flight && !reducedMotion && createPortal(
       <div className="kemor-sun-screen" style={flight} aria-hidden="true">
