@@ -7,20 +7,14 @@
   padding: 6px 8px;
   position: relative;
 }
-/* SAVE TRAITS: top-left of the canvas, styled like Respec all. */
-.trait-save {
-  position: absolute;
-  top: 8px;
-  left: 10px;
-  z-index: 2;
-}
+/* SAVE TRAITS: bottom centre of the canvas, styled like Respec all. */
+.trait-save-row { display: flex; justify-content: center; margin: .2rem auto; }
 .trait-spiral button.cs-respec.trait-save {
   min-width: 54px;
   min-height: 30px;
   padding: .25rem .55rem;
   font-size: .8rem;
 }
-.trait-spiral:has(.trait-save) .trait-spiral-title { padding-inline: 4rem; }
 .trait-spiral .trait-save[data-pending] {
   box-shadow: 0 0 0 2px #ab6518;
   animation: trait-save-pulse 1.4s ease-in-out infinite;
