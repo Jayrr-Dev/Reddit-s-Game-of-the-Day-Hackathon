@@ -44,7 +44,7 @@ export const WINTERFALL_STAG_MOVES = [
   { name: STAG_ANTLER_CHARGE, isSignature: true, effects: [{ kind: 'advanceSelf', lines: 1 }, blunt(10), shove(1)] },
   { name: STAG_LOCK, isSignature: true, effects: [{ kind: 'armor', amount: 6, cap: true }, { kind: 'brace', amount: 1 }, guard(8)] },
   { name: STAG_SWEEP, isSignature: true, effects: [blunt(13), shove(2)] },
-  { name: STAG_WINDUP, effects: [{ kind: 'frost', amount: 3 }, guard(4)] },
+  { name: STAG_WINDUP, effects: [guard(4), { kind: 'brace', amount: 1 }] },
   { name: STAG_SLAM, isSignature: true, effects: [blunt(17), shove(2)] },
   { name: STAG_REFIT, effects: [{ kind: 'armor', amount: STAG_REFIT_ARMOR }, guard(6)] },
 ] as const satisfies readonly HeroMove[];

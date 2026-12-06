@@ -70,10 +70,19 @@ void test('each displacement has a defensive or telegraph turn in between; Iron 
       assert.ok(action.player.hp < state.player.hp);
     } else assert.equal(knocks, 0, name);
     if (name === STAG_LOCK) assert.ok(action.heroes[0]!.statuses.armor >= 6 && action.heroes[0]!.statuses.brace >= 1);
-    if (name === STAG_WINDUP) assert.equal(action.player.statuses.frost, 3);
+    if (name === STAG_WINDUP) {
+      assert.equal(action.player.statuses.frost, state.player.statuses.frost);
+      assert.equal(action.heroes[0]!.statuses.armor, state.heroes[0]!.statuses.armor);
+      assert.equal(action.heroes[0]!.guard, 4);
+      assert.ok(action.heroes[0]!.statuses.brace >= 1);
+      const intent = describeHeroIntent(state.heroes[0]!, state.heroes);
+      assert.ok(intent.intents.some(chip => chip.kind === 'guard' && chip.text === '4'));
+      assert.ok(intent.intents.some(chip => chip.label === 'Brace 1'));
+      assert.ok(!intent.intents.some(chip => /Frost/.test(chip.label)));
+    }
     if (name === STAG_SLAM) {
       assert.equal(action.player.statuses.frost, 0);
-      assert.equal((action.player.frostShatterDamageTaken ?? 0) - (state.player.frostShatterDamageTaken ?? 0), 6);
+      assert.equal((action.player.frostShatterDamageTaken ?? 0) - (state.player.frostShatterDamageTaken ?? 0), 0);
     }
     if (name === STAG_REFIT) assert.equal(action.heroes[0]?.statuses.armor, state.heroes[0]!.statuses.armor + STAG_REFIT_ARMOR);
     state = next;
@@ -187,9 +196,9 @@ void test('Iron Avalanche is telegraphed by windup, scales with effective Armor,
   const projected = heroAttackOf(worn, attack).perHit;
   assert.ok(intent.intents.some(chip => chip.text === String(projected)));
   const { action, next } = beat(state, STAG_IRON_AVALANCHE);
-  assert.equal(projected, 94); // The Blunt chip; Frost adds +3 damage taken, then Shatter hits for 6.
-  assert.equal(state.player.hp - action.player.hp, 103);
-  assert.equal(forecastEnemyDamage(state).damage, 103);
+  assert.equal(projected, 94);
+  assert.equal(state.player.hp - action.player.hp, projected);
+  assert.equal(forecastEnemyDamage(state).damage, projected);
   assert.equal(armorOf(action.heroes[0]!), 8);
   assert.equal(action.heroes[0]!.stunTurns, undefined);
   assert.equal(action.heroes[0]!.stagIronAvalancheUsed, true);
