@@ -2,7 +2,7 @@ import { newRosterTraitNote } from './newRosterComboEffects.ts';
 import { approvedRosterWindup, isApprovedRosterReload } from './approvedRoster.ts';
 import { documentedSignatureMoves } from './existingSignatureCombos.ts';
 import { IRON_MIGHT_NAME, IRON_MIGHT_PER_ARMOR } from './winterfallStag.ts';
-import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_PARRY, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_RAY, YULAEL_STARSTEP_DODGE, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
+import { YULAEL_ASCENT, YULAEL_BACKSTEP, YULAEL_BOSS_ID, YULAEL_CHARGE, YULAEL_DIVE, YULAEL_PARRY_DODGE, YULAEL_PARRY_TURNS, YULAEL_RAY, YULAEL_STARSTEP_DODGE, YULAEL_WARD, YULAEL_VERDICT } from './angelknightYulael.ts';
 import { stagIronAvalancheMove, stagLockMove, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { HELLS_DOMAIN, HELLS_DOMAIN_START_BURN, RUTHLESS_SUN, ruthlessSunBurn } from './kemor.ts';
 import { tunedMoves, tunedRegionFor } from './regionalEncounterBalance.ts';
@@ -1881,7 +1881,7 @@ const describeHeroEffect = (
     case 'stagSpendArmor':
       return { kind: 'buff', text: '½', label: 'Blunt damage starts at 17 + twice current effective Armor, then Iron Might applies. Spend half of current effective Armor (keeps ' + Math.floor(armorOf(unit) / 2) + ', rounded down).' };
     case 'brace':
-      return { kind: 'buff', text: String(power), label: 'Brace ' + power };
+      return { kind: 'buff', text: String(power), label: unit.heroId === YULAEL_BOSS_ID && power > 0 ? `Keeps her Guard for ${power === 1 ? 'one extra turn' : power + ' extra turns'}.` : 'Brace ' + power };
     case 'inertiaGather': {
       const amount = inertiaGuardGain(unit);
       return { kind: 'guard', text: String(amount), label: 'Gain ' + amount + ' Guard (twice the most HP lost in one player turn).\nShatter next turn.' };
@@ -1956,7 +1956,7 @@ const describeHeroEffect = (
       return {
         kind: 'guard',
         text: `${allTag(effect.who)}${amount}`,
-        label: `Guard ${amount}${toWhom(effect.who)}` + (effect.maxHpFraction === undefined ? '' : ` · ${Math.round(effect.maxHpFraction * 100)}% max HP`),
+        label: unit.heroId === YULAEL_BOSS_ID && effect.who === 'self' ? `Gains ${amount} Guard to absorb damage.` : `Guard ${amount}${toWhom(effect.who)}` + (effect.maxHpFraction === undefined ? '' : ` · ${Math.round(effect.maxHpFraction * 100)}% max HP`),
       };
     }
     case 'might':
@@ -2016,18 +2016,17 @@ const describeHeroEffect = (
     case 'revive':
       return { kind: 'revive', text: '', label: 'Revives every fallen ally' };
     case 'angelParry':
-      return { kind: 'buff', text: String(YULAEL_PARRY_TURNS), showValue: true, label: YULAEL_PARRY + ': +' +
-        Math.round(100 * YULAEL_PARRY_DODGE) + '% Dodge for 3 player turns; reflects 100% of fully dodged hit damage. Once per fight.' };
+      return { kind: 'buff', text: String(YULAEL_PARRY_TURNS), showValue: true, label: `For ${YULAEL_PARRY_TURNS} turns: +${Math.round(100 * YULAEL_PARRY_DODGE)}% chance to dodge. If she dodges your attack, you take its damage instead. Once per fight.` };
     case 'soar':
       return {
         kind: 'soar',
         text: '',
-        label: 'Aloft: flies to Horizon ' + ALOFT_HORIZON_LEVEL + '. Pull lowers it.',
+        label: unit.heroId === YULAEL_BOSS_ID ? 'Your melee attacks cannot reach her in the air.' : 'Aloft: flies to Horizon ' + ALOFT_HORIZON_LEVEL + '. Pull lowers it.',
       };
     case 'advanceSelf':
       return { kind: 'advance', text: String(effect.lines), label: effect.backlineOnly ? 'Charge ' + effect.lines + '\nBackline only.' : 'Charges up to ' + effect.lines + ' lanes toward you before striking' };
     case 'retreatSelf':
-      return { kind: 'retreatSelf', text: String(effect.lines), label: effect.fullDistance ? 'Backstep ' + effect.lines : 'Backstep ' + effect.lines + ' after attacking. Stops at Midline.' };
+      return { kind: 'retreatSelf', text: String(effect.lines), label: unit.heroId === YULAEL_BOSS_ID ? `Steps back ${effect.lines} ${effect.lines === 1 ? 'row' : 'rows'}.` : effect.fullDistance ? 'Backstep ' + effect.lines : 'Backstep ' + effect.lines + ' after attacking. Stops at Midline.' };
     case 'pullPlayer':
       return { kind: 'pullPlayer', text: String(effect.lines), label: `Pulls you closer by ${effect.lines} line${effect.lines === 1 ? '' : 's'}` };
     case 'knockBack':
@@ -2148,22 +2147,20 @@ const describeMove = (
         ? [{ kind: 'hold' as const, text: '', label: unit.legacyArmorBreak ? 'Follow-up from Lock the Plates. Pins on hit; move out of melee range to avoid it.' : 'Follow-up from Lock the Plates. Pins and applies Frost equal to current effective Armor on hit; move out of melee range to avoid it.' }] : []),
       ...(unit.heroId === YULAEL_BOSS_ID && heroMove.effects.length > 0
         ? (heroMove.name === YULAEL_WARD
-            ? [{ kind: 'hold' as const, text: '', label: 'Starvault Oath: pairs with Oathblade Feint. Starfall Verdict is next turn; Backstep out of melee range to avoid it.' }]
+            ? [{ kind: 'hold' as const, text: '', label: 'She strikes up close next turn. Step back to avoid it.' }]
             : heroMove.name === YULAEL_ASCENT
-              ? [{ kind: 'hold' as const, text: '', label: 'Sky Pursuit: takes to the air' + (heroMove.yulaelBank ? ' and banks ' + heroMove.yulaelBank : '') + '. If still Aloft next turn, makes a two-spell flyby before landing.' }]
+              ? [{ kind: 'hold' as const, text: '', label: (heroMove.yulaelBank ? `Flies ${heroMove.yulaelBank}.` : 'Takes flight.') + ' If still in the air next turn, she casts two spells, then lands.' }]
               : []) : []),
       ...(heroMove.name === YULAEL_BACKSTEP && heroMove.effects.length
-        ? [{ kind: 'hold' as const, text: '', label: heroMove.yulaelBank
-          ? 'Backsteps ' + heroMove.yulaelBank + '. A charge from this flank follows with ' + (heroMove.yulaelBank === 'left' ? 'Oathblade Feint' : 'Wingfall Sweep') + ' if it closes the gap.'
-          : 'Backsteps straight back; no flank attack is prepared.' },
+        ? [...(heroMove.yulaelBank ? [{ kind: 'hold' as const, text: '', label: `Moves ${heroMove.yulaelBank} as she steps back.` }] : []),
           { kind: 'buff' as const, text: '+' + Math.round(100 * YULAEL_STARSTEP_DODGE) + '%', showValue: true as const,
-            label: 'Starstep: +' + Math.round(100 * YULAEL_STARSTEP_DODGE) + '% Dodge for the next player turn if the Backstep succeeds.' }] : []),
+            label: `If she moves, she has +${Math.round(100 * YULAEL_STARSTEP_DODGE)}% chance to dodge on your next turn.` }] : []),
       ...((heroMove.name === YULAEL_DIVE || heroMove.name === YULAEL_RAY) && heroMove.yulaelBank
-        ? [{ kind: 'hold' as const, text: '', label: heroMove.name + ': banks ' + heroMove.yulaelBank + ' during Sky Pursuit.' }] : []),
+        ? [{ kind: 'hold' as const, text: '', label: `Flies ${heroMove.yulaelBank} as she casts.` }] : []),
       ...(heroMove.name === YULAEL_CHARGE && heroMove.effects.length
-        ? [{ kind: 'hold' as const, text: '', label: 'Yulael advances up to two open lanes. If he cannot reach melee range, his follow-up is Starlight Ray.' }] : []),
+        ? [{ kind: 'hold' as const, text: '', label: 'If she cannot get close enough to strike, she casts a spell instead.' }] : []),
       ...(unit.heroId === YULAEL_BOSS_ID && !heroMove.effects.length
-        ? [{ kind: 'hold' as const, text: '', label: heroMove.name === YULAEL_VERDICT ? 'You moved out of range of the verdict.' : heroMove.name === YULAEL_BACKSTEP ? 'Cannot Backstep: pinned or no open lane behind him.' : 'Out of reach.' }] : []),
+        ? [{ kind: 'hold' as const, text: '', label: heroMove.name === YULAEL_VERDICT ? 'You stepped out of reach.' : heroMove.name === YULAEL_BACKSTEP ? 'She cannot move back.' : 'Out of reach.' }] : []),
     ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.name === STAG_WINDUP
         ? [{ kind: 'hold' as const, text: '', label: 'Avalanche Slam next turn. Move out of melee range to avoid it.' }] : []),
       ...(unit.heroId === WINTERFALL_BOSS_ID && heroMove.effects.length === 0

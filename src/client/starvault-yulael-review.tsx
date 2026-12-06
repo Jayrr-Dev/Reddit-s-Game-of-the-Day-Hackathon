@@ -23,7 +23,7 @@ function StarvaultReview() {
   return <main className="h-full overflow-auto px-3 py-3">
     <div className="mx-auto grid max-w-2xl gap-3">
       <h1 className="text-3xl text-accent">Angelknight Yulael</h1>
-      <p>Starvault’s city boss. Test his wingbeats or fight him without changing your Conquest save.</p>
+      <p>Starvault’s city boss. Test her wingbeats or fight her without changing your Conquest save.</p>
       <section aria-label="Animation stage" className="relative mx-auto aspect-square w-full max-w-[min(25rem,55vh)] overflow-hidden rounded border border-accent/50 bg-black/30">
         <div className="absolute inset-[8%]"><HeroFigure heroId="angelknightYulael" size={3} aloft={aloft} angelParryActive={parry} action={pose ? { moveName: pose.move, style: pose.move === YULAEL_DIVE || pose.move === YULAEL_RAY ? 'magic' : 'melee', swing: 'slash', isSignature: false, isTwoHanded: true } : null} /></div>
       </section>

@@ -56,14 +56,18 @@ void test('Yulael alternates two grounded pairings and preserves his telegraphed
   assert.equal(dodgeChanceAgainst(steel.next.heroes[0]!), .15);
   assert.ok(drawColumnOf(steel.next.heroes[0]!, steel.next.heroes) > drawColumnOf(unit, initial.heroes), 'solo visual does not recenter the right bank');
   const stepPreview = describeHeroIntent(injured.heroes[0]!, injured.heroes);
-  assert.ok(stepPreview.intents.some(chip => chip.label.includes('Backsteps right') && chip.label.includes(YULAEL_SWEEP)));
+  assert.ok(stepPreview.intents.some(chip => chip.label === 'Moves right as she steps back.'));
   const charged = execute(steel.next, [YULAEL_CHARGE, YULAEL_SWEEP]);
   assert.equal(charged.next.heroes[0]!.row, 'front');
   assert.equal(dodgeChanceAgainst(charged.next.heroes[0]!), 0, 'Starstep expired after the next player window');
   assert.equal(charged.next.heroes[0]!.yulaelBackstepSide, undefined);
   const wardState = inLane(charged.next, 'front');
   const wardIntent = describeHeroIntent(wardState.heroes[0]!, wardState.heroes);
-  assert.ok(wardIntent.intents.some(chip => chip.label.includes('Starfall Verdict is next turn')));
+  assert.deepEqual(wardIntent.moves[0]!.intents.map(chip => chip.label), [
+    'She strikes up close next turn. Step back to avoid it.',
+    'Gains 10 Guard to absorb damage.',
+    'Keeps her Guard for one extra turn.',
+  ]);
   const oath = execute(wardState, [YULAEL_WARD, YULAEL_FEINT]);
   assert.equal(oath.steps.find(step => step.move?.name === YULAEL_WARD)!.state.heroes[0]!.guard, 10);
   const near = execute(inLane(oath.next, 'front'), [YULAEL_VERDICT, YULAEL_PARRY]);
@@ -151,7 +155,7 @@ void test('Angel Parry is telegraphed, grants three complete player windows, and
   const fight = inLane(fresh(), 'front');
   const unit = { ...fight.heroes[0]!, yulaelCombo: { recent: 'oath', followUp: 'verdict' } as const };
   const state = { ...fight, heroes: [unit] };
-  assert.ok(describeHeroIntent(unit, state.heroes).intents.some(chip => chip.label.includes('100% of fully dodged hit damage')));
+  assert.ok(describeHeroIntent(unit, state.heroes).intents.some(chip => chip.label.includes('If she dodges your attack, you take its damage instead.')));
   const equipped = execute(state, [YULAEL_VERDICT, YULAEL_PARRY]);
   let turn = equipped.next;
   for (const turns of [3, 2, 1]) {

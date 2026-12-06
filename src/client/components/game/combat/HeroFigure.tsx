@@ -1643,8 +1643,10 @@ const RegionalSprite = ({ src, props }: { src: string; props: HeroFigureProps })
         <div data-yulael-flight="" hidden={!props.aloft} aria-hidden="true" style={{ backgroundImage: 'url("' + yulaelFlightAtlas + '")' }} />
         <img hidden={props.aloft} aria-hidden="true" alt="" className="pointer-events-none size-full select-none object-contain object-bottom"
           draggable={false} src={src} onError={() => setFailed(true)} />
+        {props.angelParryActive && !props.aloft && <img alt="" aria-hidden="true" draggable={false} src={src}
+          className="angel-parry-armor pointer-events-none absolute inset-0 size-full select-none object-contain object-bottom" />}
       </YulaelAttackPlayback>
-      {props.angelParryActive && <span className="angel-parry-glints" aria-hidden="true"><i /><i /><i /></span>}
+      {props.angelParryActive && <span className="angel-parry-glints" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
       {props.action && <RegionalAttack key={props.action.moveName} action={props.action} weapon={heroWeaponOf(props.heroId)} />}
     </div>
   );
