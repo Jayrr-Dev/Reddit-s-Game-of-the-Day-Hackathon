@@ -4,7 +4,7 @@ import type { CardId } from './cards.ts';
 import { equipItem } from './character.ts';
 import { createHeroUnit } from './combat.ts';
 import { preferredRow } from './battlefield.ts';
-import { buildAreaBattles, conquestStops, HOLLOW_WATCH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
+import { buildAreaBattles, conquestStops, HOLLOW_WATCH_CONQUEST_VERSION, MAP_VISITS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, type AreaBattle, type AreaSite, type ConquestVersion } from './conquestAreas.ts';
 import { nextInt } from './rng.ts';
 import { stopSeed } from './kingdom.ts';
 import { bossRestOpensFirst } from './restSites.ts';
@@ -303,4 +303,28 @@ void test('the boss Rest Site opens on entry only when the boss fight is a singl
   assert.equal(bossRestOpensFirst({ ...boss, waves: [[], []] } as unknown as AreaBattle), false);
   assert.equal(bossRestOpensFirst({ ...boss, finish: 'elite' } as unknown as AreaBattle), false);
   assert.equal(bossRestOpensFirst(undefined), false);
+});
+
+void test('rest exploration never finds nothing: it is an ambush, an event, or a card or equipment to take or leave', () => {
+  const bridge: AreaSite = { name: 'River Bridge', kind: 'field', map: 'River Bridge', flavour: '' };
+  let equipmentTaken = false;
+  for (let i = 0; i < 48; i++) {
+    const key = 'rest-find-' + i;
+    const start = createRun(key, undefined, 0, 0, [], undefined, 1, undefined, false, REST_FINDS_CONQUEST_VERSION);
+    const rest: RunState = { ...start, phase: { kind: 'rest-site', style: 'campfire' },
+      area: { site: bridge, stop: { kind: 'horde', heroIds: [], site: bridge }, battles: [ELITE], battle: 0, wave: 0 } };
+    const explored = runReducer(rest, { type: 'restSite', choice: 'explore', curatedEvents: true });
+    if (explored.phase.kind !== 'rest-site') continue;
+    const outcome = explored.phase.outcome!;
+    assert.notEqual(outcome.title, 'Nothing found');
+    if (!outcome.equipmentOffer) continue;
+    assert.equal(runReducer(explored, { type: 'restSite', choice: 'continue' }), explored);
+    const left = runReducer(explored, { type: 'restSite', choice: 'leaveItem' });
+    assert.equal(left.character.inventory.length, explored.character.inventory.length);
+    const taken = runReducer(explored, { type: 'restSite', choice: 'takeItem' });
+    assert.ok(taken.character.inventory.some(item => item.id === outcome.equipmentOffer));
+    assert.equal(taken.phase.kind === 'rest-site' && taken.phase.outcome?.equipmentOffer, undefined);
+    equipmentTaken = true;
+  }
+  assert.ok(equipmentTaken);
 });

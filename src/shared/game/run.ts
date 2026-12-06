@@ -1,4 +1,4 @@
-import { STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
+import { REST_FINDS_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
@@ -85,7 +85,7 @@ import { WORLD_CURSES, combineWorldCurseRules, type WorldCurseId, worldCurseRule
 import { PANDORA_MAX_HP_GAIN, PANDORA_MAX_HP_LOSS, pandoraTrade, type PandoraRunEffect } from './pandora.ts';
 import { ringInventory, type ShopRingId } from './ringShop.ts';
 import { albumUtilitySlotsFor, appendCarriedCards, IMBUE_CARDS } from './carryCards.ts';
-import { nextInt, pickDistinct, pickOne } from './rng.ts';
+import { nextInt, pickDistinct, pickOne, type RngState } from './rng.ts';
 import { cardOfferBonus, RARE_OFFSET, rollBossCardOffers, rollOffers, rollStoryPreviewSpoils, isStorySpoilsImbue, matchesStoryRewardClass, type BossCardRarity } from './rewards.ts';
 import { isUniqueCard, isUniqueInDeck } from './unique.ts';
 import {
@@ -101,7 +101,7 @@ import {
 import type { CombatState, CopyImbues, MovementId, UsesSpent } from './types.ts';
 import { DISABLED_CARD_IDS } from './cardAvailability.ts';
 import { deckWithout, runUsesSpent } from './uses.ts';
-import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
+import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle, restHealPercent, REST_AMBUSH_PERCENT, REST_ITEM_FIND_PERCENT, restStashDeckFloor, restStashCapacity, PILGRIM_HEARTH, REST_AMULET_FIND_PERCENT, type RestSiteStyle, type StashedCard } from './restSites.ts';
 import { buildBranchSkirmish } from './conquestAreas.ts';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
 import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
@@ -132,7 +132,7 @@ type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { re
 export type StoryCurioScene = { id: string; holyRelicReveal?: { choice: 0 | 1 | 2; hp: number; curse: WorldCurseId }; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; scornRanks?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; offeringCards?: readonly CardId[]; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
 /** An item an event hands over, shown on its screen: equipment by catalog id, or a World Item by item id. */
 export type FoundItem = { kind: 'equipment'; id: string } | { kind: 'worldItem'; id: ItemId };
-type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId; found?: FoundItem } };
+type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId; equipmentOffer?: string; found?: FoundItem } };
 
 export type RunPhase =
   | { kind: 'route'; options: Stop[] }
@@ -350,7 +350,7 @@ export type RunAction =
   | { type: 'finishSealing' }
   | { type: 'mindStoneChoice'; choice: MindStoneChoice }
   | { type: 'areaCamp'; choice: 'explore' | 'rest' | 'continue'; room?: number; chooseReward?: true; eventLibrary?: true; shopMap?: true; worldStock?: true; curatedEvents?: true; manualCurio?: true; currentShopStock?: true; discountLimitedUses?: true; eventDraft?: true; draftPick?: DraftPick }
-  | { type: 'restSite'; choice: 'rest' | 'explore' | 'drink' | 'continue' | 'takeCard' | 'leaveCard'; curatedEvents?: true }
+  | { type: 'restSite'; choice: 'rest' | 'explore' | 'drink' | 'continue' | 'takeCard' | 'leaveCard' | 'takeItem' | 'leaveItem'; curatedEvents?: true }
   | { type: 'restSite'; choice: 'stash'; indices: number[]; finishVisit?: true }
   | { type: 'roomReward'; take: boolean }
   | { type: 'matchGirlChoice'; choice: MatchGirlChoice }
@@ -1223,6 +1223,26 @@ export function campfireStashEndsVisit(state: Pick<RunState, 'conquestVersion' |
     state.phase.kind === 'rest-site' && state.phase.style === 'campfire';
 }
 
+// --- REST SITE FINDS ---
+/** Equipment rarity odds for a Rest Site find: mostly Common, sometimes better. */
+const REST_FIND_RARITY: readonly (readonly [number, 'Common' | 'Uncommon' | 'Rare'])[] = [[60, 'Common'], [90, 'Uncommon'], [100, 'Rare']];
+
+/** Explore turns up a card or a piece of equipment (even odds); the player then takes it or leaves it. */
+function restSiteFind(state: RunState, phase: RestPhase, seed: RngState): RunState {
+  const [kindRoll, raritySeed] = nextInt(seed, 2);
+  const [rarityRoll, pickSeed] = nextInt(raritySeed, 100);
+  const rarity = REST_FIND_RARITY.find(([below]) => rarityRoll < below)![1];
+  const gear = implementedEquipment.filter(item => item.rarity === rarity && !state.character.inventory.some(owned => owned.id === item.id));
+  if (kindRoll === 0 && gear.length) {
+    const item = pickOne(pickSeed, gear)[0];
+    return { ...state, phase: { ...phase, outcome: { title: 'Something glints in the dark', detail: 'You find ' + item.name + '.',
+      equipmentOffer: item.id, found: { kind: 'equipment', id: item.id } } } };
+  }
+  const cardOffer = rollOffers(pickSeed, 'horde', disabledCardExclusions(state), state.rewardStarter, state.character.skillPicks, state.deck, undefined, !!state.deckImbues, undefined, undefined, undefined, undefined, state.character.legacyTraitLayout)
+    .find(id => !runOwnsUnique(state, state.deck, id));
+  return { ...state, phase: { ...phase, outcome: { title: 'A card in the ashes', detail: 'Someone left a card behind.', ...(cardOffer && { cardOffer }) } } };
+}
+
 /** Resolve exactly one preparation action; a display-only outcome can then be dismissed. */
 function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'restSite' }>): RunState {
   const { phase, area } = state;
@@ -1235,6 +1255,15 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
       const { cardOffer, ...outcome } = phase.outcome;
       return { ...state, deck: action.choice === 'takeCard' && !runOwnsUnique(state, state.deck, cardOffer)
         ? [...state.deck, cardOffer] : state.deck, phase: { ...phase, outcome } };
+    }
+    if (phase.outcome.equipmentOffer) {
+      if (action.choice !== 'takeItem' && action.choice !== 'leaveItem') return state;
+      const { equipmentOffer, ...outcome } = phase.outcome;
+      const item = equipmentItem(equipmentOffer);
+      const take = action.choice === 'takeItem' && item && !state.character.inventory.some(owned => owned.id === item.id);
+      const { found: _found, ...left } = outcome;
+      return { ...state, phase: { ...phase, outcome: take ? outcome : left },
+        ...(take && { character: { ...state.character, inventory: [...state.character.inventory, { id: item.id, name: item.name, slot: item.slot }] } }) };
     }
     return action.choice === 'continue' ? finish(state) : state;
   }
@@ -1298,6 +1327,9 @@ function visitRestSite(state: RunState, action: Extract<RunAction, { type: 'rest
   if (triggered === 'hex-box') return outcome('The Unclaimed Reliquary',
     'Behind a loose stone you find a Hex Box, still held shut by a red seal.', { foundHexBox: true }, { kind: 'worldItem', id: HEX_BOX });
   const draw = drawCurioEvent({ site: area.site, regionName: action.curatedEvents ? CAMPAIGN_REGION_NAMES[regionIndexOf(state.stop)] ?? regionName(regionIndexOf(state.stop)) : regionName(regionIndexOf(state.stop)), fromRest: true, ...((state.conquestVersion ?? 0) >= CURIO_COOLDOWN_CONQUEST_VERSION && { version: state.conquestVersion! }), ...((state.conquestVersion ?? 0) >= EVENT_RARITY_CONQUEST_VERSION && { weightedRarity: true }) }, state.curioEventsSeen ?? [], eventSeed, action.curatedEvents === true);
+  // FIND AN ITEM: newer runs never come up empty; a find stands in for a missing event and also rolls on its own.
+  const [findRoll, findSeed] = nextInt(triggerSeed, 100);
+  if ((state.conquestVersion ?? 0) >= REST_FINDS_CONQUEST_VERSION && (!draw || findRoll < REST_ITEM_FIND_PERCENT)) return restSiteFind(state, phase, findSeed);
   if (!draw) return outcome('Nothing found', 'Continue when ready.');
   const curio = draw.room;
   const hp = Math.min(state.maxHp, state.hp + (curio.heal ? healInStoryRun(state, Math.ceil(state.maxHp * curio.heal), state.character) : 0));
@@ -2971,7 +3003,7 @@ export const isRunAction = (value: unknown): value is RunAction => {
     case 'restSite':
         return 'choice' in value && (!('finishVisit' in value) || (value.choice === 'stash' && value.finishVisit === true)) && (!('curatedEvents' in value) || (value.curatedEvents === true && value.choice === 'explore')) && (value.choice === 'stash'
             ? 'indices' in value && Array.isArray(value.indices) && value.indices.length > 0 && value.indices.length <= MAX_STASH_CAPACITY * 2 && value.indices.every(isIndex)
-            : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard');
+            : value.choice === 'rest' || value.choice === 'explore' || value.choice === 'continue' || value.choice === 'drink' || value.choice === 'takeCard' || value.choice === 'leaveCard' || value.choice === 'takeItem' || value.choice === 'leaveItem');
     case 'curioAlbumTransfer': return isCurioAlbumTransferAction(value);
     case 'storyCurioChoice':
       return 'choice' in value && (value.choice === 0 || value.choice === 1 || value.choice === 2 || value.choice === 'leave' || value.choice === 'continue' || value.choice === 'takeRiskCard') &&

@@ -43,8 +43,11 @@ export function RestSite({ run, onAction }: RestSiteProps) {
     description={acceptedStashQuest ? <EncounterDialogue text="I’ll keep the chest empty till you come back."/> : innRested ? INN_RESTED_FLAVOR : (outcome?.title === 'Rested' ? 'The fire has done its work.' : outcome?.detail) ?? (inn ? INN_ARRIVAL_FLAVOR : CAMPFIRE_FLAVOR)}
     result={!outcome && returned ? (returned === 1 ? '1 stashed card returned' : returned + ' stashed cards returned') : undefined}>
     {outcome ? (outcome.cardOffer ? <div className="encounter-card-actions">
-        <EncounterChoice label="Take card" detail="Lift it from the ashes." onClick={() => onAction({ type: 'restSite', choice: 'takeCard' })} />
-        <EncounterChoice label="Skip" detail="Leave it where it lies." onClick={() => onAction({ type: 'restSite', choice: 'leaveCard' })} />
+        <EncounterChoice label="Take it" detail="Lift it from the ashes." onClick={() => onAction({ type: 'restSite', choice: 'takeCard' })} />
+        <EncounterChoice label="Leave it" detail="Leave it where it lies." onClick={() => onAction({ type: 'restSite', choice: 'leaveCard' })} />
+    </div> : outcome.equipmentOffer ? <div className="encounter-card-actions">
+        <EncounterChoice label="Take it" detail="It's yours now." onClick={() => onAction({ type: 'restSite', choice: 'takeItem' })} />
+        <EncounterChoice label="Leave it" detail="Leave it where it lies." onClick={() => onAction({ type: 'restSite', choice: 'leaveItem' })} />
     </div> : <EncounterChoice label={innRested ? 'Leave' : resume ? 'Return to map' : 'Face boss'} detail={innRested ? 'Leave the hearth behind.' : resume ? 'Step back into the night.' : 'Rise and face what waits.'} autoFocus onClick={() => onAction({ type: 'restSite', choice: 'continue' })} />)
       : <>
         <EncounterChoice label="Rest" icon={<RestSiteChoiceIcon choice="rest" />} detail={'Heal ' + heal + '% of max HP'} onClick={() => { setRestStartHp(run.hp); onAction({ type: 'restSite', choice: 'rest' }); }} />
