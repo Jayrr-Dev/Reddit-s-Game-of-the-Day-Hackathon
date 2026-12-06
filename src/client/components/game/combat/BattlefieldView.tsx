@@ -20,7 +20,6 @@ import { weatherOf } from '../../../content/fieldWeather';
 import { isBoss, type HeroAction } from '../../../content/heroLooks';
 import { FieldWeather } from './FieldWeather';
 import { FIELD_ATTR } from '../../../hooks/useCardDrag';
-import { prefersReducedMotion } from '../../../lib/motion';
 import { playSound } from '../../../lib/gameAudio';
 import './wavePresentation.css';
 import { cssVars, depthStyle } from '../../../lib/cssVars';
@@ -189,17 +188,14 @@ export const BattlefieldView = memo(function BattlefieldView({
   fieldObjects, fieldWindupUids, fieldCastUid, interceptIntentUid, tauntIntentUid, fieldTauntUid, cryobombsPriming, fieldExplosions, fieldHits, whiteoutCast, corruptedSunActive, kemorSunRumble, stormBeat, placementKind, placementSlots, pickedPlacementSlots, activePlacementSlot, onPlace, onDisarmTrap,
 }: BattlefieldViewProps) {
   const fieldRef = useRef<HTMLDivElement>(null);
-  const waveCamera = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     if (waveArrivalKey === undefined || !arrivalDelays.size) return;
-    const node = waveCamera.current;
+    // WAVE ARRIVAL CUE: sound only. The field no longer jolts as a wave lands (Sam found it jarring).
     const step = window.setTimeout(() => playSound('enemyStep', .92, .54), 75);
     // War drums under the footsteps announce the new wave.
     playSound('waveDrums', 1, .62);
-    const cue = !prefersReducedMotion() ? node?.animate([{ translate: '0 0' }, { translate: '1px 2px', offset: .27 },
-      { translate: '-1px -1px', offset: .57 }, { translate: '0 0' }], { duration: 260, easing: 'ease-out' }) : undefined;
-    return () => { window.clearTimeout(step); cue?.cancel(); };
+    return () => window.clearTimeout(step);
   }, [waveArrivalKey, arrivalDelays]);
   // Measure the visible combat field, not the whole page or the sprite.
   useLayoutEffect(() => {
@@ -262,7 +258,7 @@ export const BattlefieldView = memo(function BattlefieldView({
       {...{ [FIELD_ATTR]: true }}
       style={cssVars({ '--cam': cameraFor(focused, formation), '--travel-rows': travelRows, '--arena-half-ground': Number(bossArena?.groundPlane === 'half'), '--intro-ms': entrance?.durationMs ?? BOSS_ENTRANCE_MS, '--landing-ms': entrance?.landingMs ?? BOSS_LANDING_MS })}
     >
-      <div ref={waveCamera} data-kemor-sun-rumble={shakeClass ? undefined : kemorSunRumble} className={`absolute isolate inset-0 ${shakeClass}`}>
+      <div data-kemor-sun-rumble={shakeClass ? undefined : kemorSunRumble} className={`absolute isolate inset-0 ${shakeClass}`}>
         <div className="field-camera pointer-events-none absolute inset-0" style={{ transformOrigin: bossArena?.motion === 'kemor' ? '50% 50%' : '50% var(--horizon)' }}>
           {corruptedSunActive ? <CorruptedSunBackdrop>{backdrop}</CorruptedSunBackdrop> : backdrop}
           <div className="cataclysm-sky-glow" aria-hidden="true" style={{ opacity: cataclysmHeat }}>
