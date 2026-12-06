@@ -329,7 +329,9 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
   const inThemedLair = hasSinTheme(site.secretBoss);
   useLocalAreaAudio(site.map, !inThemedLair);
   useSinTheme(site.secretBoss, inThemedLair);
-  const originals = areaMapNodes(site, battles, branching || interaction?.approach !== undefined);
+  // v96 city entry routes are named after their trial; the seed matches the one the fight is built from.
+  const approachSeed = branchSeed && { dailyKey: branchSeed.dailyKey, stop: branchSeed.stop, version: branchSeed.rulesVersion ?? branchSeed.version ?? 0 };
+  const originals = areaMapNodes(site, battles, branching || interaction?.approach !== undefined, approachSeed);
   const classified = (branchSeed?.version ?? 0) >= MAP_VISITS_CONQUEST_VERSION;
   const forwardVillage = terrain === 'village' && battles.some(battle => battle.villageStage === 'patrol');
   const cacheIsCurio = (branchSeed?.version ?? 0) >= STORY_POLISH_CONQUEST_VERSION;

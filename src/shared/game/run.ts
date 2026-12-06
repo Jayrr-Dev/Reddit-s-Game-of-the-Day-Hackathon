@@ -944,7 +944,7 @@ const settleCombat = (
   const offerBonus = cardOfferBonus(character.equipment) + (spoils.cardChoices ?? 0) + (combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.cardChoices ?? 0);
   const classMatch = classSpoils ? state.rewardStarter : undefined;
   const storySpoils = !bossCardRarity && storyPreview
-    ? rollStoryPreviewSpoils(rewardSeed, previewRewardSource(source, battle), regionIndexOf(state.stop), {
+    ? rollStoryPreviewSpoils(rewardSeed, battle?.trial ?? previewRewardSource(source, battle), regionIndexOf(state.stop), {
         exclude: rare ? [...releaseExclusions, rare] : releaseExclusions, starter: classSpoils ? undefined : state.rewardStarter, classMatch, omitImbues: classSpoils, skillPicks: state.character.skillPicks,
         deck: runOwnedCards(state, rewardedDeck), specialImbues: !!copies, ...(spoils.legendaryPoints && { legendaryPoints: spoils.legendaryPoints }),
         offerCount: (!classSpoils && state.spoilsFive ? 5 : OFFER_SIZE) + offerBonus,
@@ -979,7 +979,9 @@ const settleCombat = (
   const hasRegionReroll = !!curseRules?.regionReroll && !state.worldCurseRerollRegions?.includes(regionIndexOf(state.stop));
   const takesFirstReroll = !!curseRules?.firstRerollPenalty && !state.worldCurseFirstRerollApplied;
   const bossGoldPenalty = (state.conquestVersion ?? 0) >= 5 ? combat.equipmentCounters?.bossGoldPenalty : undefined;
+  // A v96 city entry trial pays trial drop odds; lane -1 marks a main-path fight.
   const receipt: GoldVictory = { stop: state.stop, encounter: source, ...(area && { battle: area.battle }),
+    ...(battle?.trial && { trial: { kind: battle.trial, lane: -1 } }),
     ...(waves && battleRewardMultiplier(waves) > 1 && { waves }), ...(area?.pushes && { pushes: area.pushes }),
     ...(campaignXp !== undefined && { xp: campaignXp }), ...(bossGoldPenalty && { bossGoldPenalty }),
     ...(artifactGoldPercent && { artifactGoldPercent }), ...(worldCurseGoldPercent && { worldCurseGoldPercent }) };
@@ -1007,7 +1009,7 @@ const settleCombat = (
         ...(aftermath && { secretAftermath: aftermath, rerolled: true }),
         ...(bossCardRarity && { bossCardRarity }),
         ...(isFinale && { sealsKingdom: true }),
-        source, leveledUp: levelsGained > 0, ...(bossLoot && { bossLoot: bossLoot.id }),
+        source, leveledUp: levelsGained > 0, ...(bossLoot && { bossLoot: bossLoot.id }), ...(battle?.trial && { trial: battle.trial }),
         ...(levelsGained > 1 && { levelsGained }), ...(bonusImbue && { bonusImbue }),
         ...(foundCards.length && { foundCards }) },
   };

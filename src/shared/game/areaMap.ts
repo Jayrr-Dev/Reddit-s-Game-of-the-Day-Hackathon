@@ -1,5 +1,7 @@
 import { areaApproaches, type AreaApproach, type AreaBattle, type AreaSite } from './conquestAreas.ts';
 import type { RoomEvent } from './conquestAreas.ts';
+import { BATTLE_TRIAL_NAMES } from '../constants/battleTrials.ts';
+import { approachTrialOf } from './battleTrials.ts';
 
 export type AreaTerrain = 'road' | 'village' | 'city' | 'citadel' | 'tunnels' | 'bridge' | 'woods' | 'peak';
 export type AreaPoint = { x: number; y: number };
@@ -44,14 +46,18 @@ export function areaVisitedRooms(explored: number, visited?: readonly number[]):
 
 const BATTLE_LABEL = { elite: 'Encounter', 'location-boss': 'City Boss', 'region-boss': 'Guardian Angel', 'dragon-boss': 'Dragon', 'secret-boss': 'Secret Boss', 'endless-boss': 'Champion' };
 
+/** Run details that name a v96 city entry route after its trial. */
+export type ApproachTrialSeed = { dailyKey: string; stop: number; version: number };
+
 /** Build encounter and visit markers from the same battle plan the run uses. */
-export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], branching = false): AreaMapNode[] {
+export function areaMapNodes(site: AreaSite, battles: readonly AreaBattle[], branching = false, trialSeed?: ApproachTrialSeed): AreaMapNode[] {
   if (branching && battles.length === 2 && areaApproaches(site).length) {
     const paths = areaApproaches(site).flatMap((wave, index): AreaMapNode[] => {
       const approach: AreaApproach = index === 0 ? 0 : 1;
       const x = approach === 0 ? 27 : 73;
+      const trial = trialSeed && approachTrialOf(trialSeed.dailyKey, trialSeed.stop, site.name, approach, trialSeed.version);
       return [
-        { id: 'approach-' + approach, label: wave.name, kind: 'battle', battle: 0, approach, x, y: 82 },
+        { id: 'approach-' + approach, label: trial ? BATTLE_TRIAL_NAMES[trial] : wave.name, kind: 'battle', battle: 0, approach, x, y: 82 },
         { id: 'room-0-' + approach, label: 'Curio ' + (index + 1), kind: 'curio', battle: 0, room: index, approach, x, y: 59 },
       ];
     });

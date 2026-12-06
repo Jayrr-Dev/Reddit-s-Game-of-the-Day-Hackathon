@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION } from '../constants/battleTrials.ts';
+import { BATTLE_TRIAL_FIRST_STOP, BATTLE_TRIALS_CONQUEST_VERSION, SIEGE_COMMAND_CONQUEST_VERSION, SIEGE_ELITE_WAVE, SIEGE_ENGINE_CONQUEST_VERSION, CITY_TRIALS_CONQUEST_VERSION, BATTLE_TRIAL_NAMES } from '../constants/battleTrials.ts';
+import { areaMapNodes } from './areaMap.ts';
 import { buildTrialBattle, laneTrialOf } from './battleTrials.ts';
 import { buildAreaBattles, EVEN_LANES_CONQUEST_VERSION, STORY_POLISH_CONQUEST_VERSION, UNKNOWN_STOPS_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
 import { createHeroUnit } from './combat.ts';
@@ -147,4 +148,37 @@ void test('from v94 the last Siege wave always has a siege engine', () => {
     const last = buildTrialBattle('siege', region * STOPS_PER_REGION + 3, seed * 6151, SIEGE_ENGINE_CONQUEST_VERSION).waves[9]!.heroIds;
     assert.ok(last.includes('ballista') || last.includes('dwarfCannon'), 'region ' + region + ': ' + last.join('+'));
   }
+});
+
+// --- v96 CITY TRIALS ---
+const CAPITAL: AreaSite = { name: 'Crowncross', map: 'City Square', kind: 'capital', flavour: '' };
+const CITY: AreaSite = { name: 'Lantern Ward', map: 'Fallen City', kind: 'city', flavour: '' };
+
+void test('from v96 a city entry route is always a trial, and the map names it', () => {
+  for (let index = 0; index < 20; index++) {
+    const key = 'city-route-' + index;
+    for (const approach of [0, 1] as const) {
+      const entry = buildAreaBattles(CAPITAL, key, 9, 0, CITY_TRIALS_CONQUEST_VERSION, approach)[0]!;
+      assert.ok(entry.trial, key + ' route ' + approach);
+      const nodes = areaMapNodes(CAPITAL, buildAreaBattles(CAPITAL, key, 9, 0, CITY_TRIALS_CONQUEST_VERSION), true, { dailyKey: key, stop: 9, version: CITY_TRIALS_CONQUEST_VERSION });
+      assert.equal(nodes.find(node => node.approach === approach && node.kind === 'battle')?.label, BATTLE_TRIAL_NAMES[entry.trial]);
+    }
+  }
+  const older = buildAreaBattles(CAPITAL, 'city-route-0', 9, 0, SIEGE_ENGINE_CONQUEST_VERSION, 0)[0]!;
+  assert.equal(older.trial, undefined, 'v94 runs keep the old entry fight');
+});
+
+void test('from v96 city fork fights never roll a plain Skirmish', () => {
+  const forks = Array.from({ length: 40 }, (_, index) => 'city-fork-' + index).flatMap(key =>
+    buildAreaBattles(CITY, key, 12, 0, CITY_TRIALS_CONQUEST_VERSION).flatMap((battle, battleIndex) => areaBranches(CITY, battle, battleIndex,
+      { dailyKey: key, stop: 12, attempt: 0, version: STORY_POLISH_CONQUEST_VERSION, rulesVersion: CITY_TRIALS_CONQUEST_VERSION })))
+    .filter(branch => branch.skirmish);
+  assert.ok(forks.length > 0);
+  assert.ok(forks.every(branch => branch.skirmish?.trial));
+});
+
+void test('city trials field bigger packs than outdoor ones', () => {
+  const size = (stronger: boolean) => buildTrialBattle('gauntlet', 12, 99, CITY_TRIALS_CONQUEST_VERSION, stronger).waves.slice(0, 4)
+    .reduce((sum, wave) => sum + wave.heroIds.length, 0);
+  assert.ok(size(true) > size(false));
 });

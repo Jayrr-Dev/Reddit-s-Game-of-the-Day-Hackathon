@@ -16,6 +16,18 @@ export const BATTLE_TRIALS_CONQUEST_VERSION = 87;
 export const SIEGE_COMMAND_CONQUEST_VERSION = 93;
 /** Sam (2026-12-06): a Siege's last wave always brings a siege engine. */
 export const SIEGE_ENGINE_CONQUEST_VERSION = 94;
+/**
+ * Sam (2026-12-06): city maps never offer a plain Skirmish. Every city side
+ * fight and city entry route (e.g. Side Street Ambush, Toll Watch) is a
+ * Challenge or bigger, with stronger enemies.
+ */
+export const CITY_TRIALS_CONQUEST_VERSION = 96;
+/** City fight odds per trial (no Skirmish share). */
+export const CITY_TRIAL_PERCENT: Readonly<Record<BattleTrial, number>> = {
+  challenge: 30,
+  gauntlet: 50,
+  siege: 20,
+};
 
 // --- KINDS ---
 export const BATTLE_TRIALS = ['challenge', 'gauntlet', 'siege'] as const;
