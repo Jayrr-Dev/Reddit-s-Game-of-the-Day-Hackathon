@@ -254,20 +254,56 @@
   88% { translate: calc(3.5px * var(--sun-rumble-strength)) calc(-1.5px * var(--sun-rumble-strength)); }
 }
 .kemor-defeat { position:absolute; inset:0; pointer-events:none; }
-.kemor-defeat__drop { position:absolute; inset:0; }
+.kemor-defeat__drop { position:absolute; inset:0; z-index:1; }
 .kemor-defeat[data-kemor-defeat="air"] .kemor-defeat__drop { --defeat-lift:-44%; animation:kemor-defeat-drop 245ms cubic-bezier(.55,.05,.92,.48) both; }
 .kemor-defeat[data-kemor-defeat="hover"] .kemor-defeat__drop { --defeat-lift:-13%; animation:kemor-defeat-drop 245ms cubic-bezier(.55,.05,.92,.48) both; }
-.kemor-defeat__cel { position:absolute; left:50%; bottom:-1%; height:100%; width:auto; aspect-ratio:1; translate:-50% 0; animation:kemor-defeat-exit 500ms 1140ms ease-in both; }
+.kemor-defeat__cel { position:absolute; left:50%; bottom:-1%; height:100%; width:auto; aspect-ratio:1; translate:-50% 0; animation:kemor-defeat-exit 460ms calc(var(--defeat-rift-at) + 65ms) ease-in both; }
 .kemor-defeat__rift, .kemor-defeat__impact { position:absolute; z-index:1; left:50%; translate:-50% 0; border-radius:50%; opacity:0; }
-.kemor-defeat__rift { bottom:1%; width:85%; height:50%; background:radial-gradient(ellipse,#100207 13%,#78162a 34%,#e9462c 43%,transparent 62%); animation:kemor-defeat-rift 570ms 1080ms ease-in-out both; }
+.kemor-defeat__rift {
+  z-index:0; bottom:4%; width:175%; height:102%;
+  background:radial-gradient(ellipse,#080409 22%,#1a0712 41%,#9b2446 49%,#ff6c37 53%,#ef332c66 58%,transparent 73%);
+  animation:kemor-defeat-rift 690ms var(--defeat-rift-at) both;
+}
+.kemor-defeat__rift-edge, .kemor-defeat__shock-ring, .kemor-defeat__sparks {
+  position:absolute; left:50%; translate:-50% 0; opacity:0;
+}
+.kemor-defeat__rift-edge {
+  z-index:2; bottom:10%; width:118%; height:86%;
+  border-radius:50%; border:2px solid #ffab6a;
+  box-shadow:0 0 16px #ff472cad, inset 0 0 14px #d72a55;
+  animation:kemor-defeat-rift 655ms calc(var(--defeat-rift-at) + 15ms) both;
+}
+.kemor-defeat__shock-ring {
+  z-index:2; bottom:2%; width:116%; height:18%;
+  border-radius:50%; border:2px solid #ffc486; box-shadow:0 0 11px #ff7238;
+  animation:kemor-defeat-ring 540ms calc(var(--defeat-rift-at) + 110ms) ease-out both;
+}
+.kemor-defeat__sparks {
+  z-index:2; bottom:4%; width:190%; height:116%; overflow:visible;
+  fill:none; stroke:#ffddad; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round;
+  filter:drop-shadow(0 0 3px #ff391e);
+  animation:kemor-defeat-sparks 450ms calc(var(--defeat-rift-at) + 87ms) ease-out both;
+}
 .kemor-defeat__impact { bottom:1%; width:140%; height:18%; background:radial-gradient(ellipse, #ffad5d2e 22%, #ffd08178 42%, transparent 63%); animation:kemor-defeat-impact 440ms 245ms ease-out both; }
 @keyframes kemor-defeat-drop { from { translate:0 var(--defeat-lift); } to { translate:0 0; } }
 @keyframes kemor-defeat-exit { 0%,22% { opacity:1; } 66%,100% { opacity:0; } }
-@keyframes kemor-defeat-rift { 0%,100% { opacity:0; scale:.2 .35; } 50% { opacity:.9; scale:.95 1.12; } }
+@keyframes kemor-defeat-rift {
+  0% { opacity:0; scale:.03 .69; }
+  24% { opacity:.93; scale:1 1; }
+  62% { opacity:.75; scale:.84 .93; }
+  100% { opacity:0; scale:.02 .62; }
+}
+@keyframes kemor-defeat-ring {
+  from { opacity:.85; scale:.32 .6; } to { opacity:0; scale:1.75 1.3; }
+}
+@keyframes kemor-defeat-sparks {
+  from { opacity:.85; scale:.72; } to { opacity:0; scale:1.26; }
+}
 @keyframes kemor-defeat-impact { from { opacity:.75; scale:.43 .62; } to { opacity:0; scale:1.5 1; } }
 @media (prefers-reduced-motion: reduce) {
   .kemor-sun-orb[data-size="3"] .kemor-sun-surface, [data-kemor-sun-rumble], .kemor-defeat[data-kemor-defeat] .kemor-defeat__drop { animation:none; }
-  .kemor-defeat__rift, .kemor-defeat__impact { display:none; }
+  .kemor-defeat__rift-edge, .kemor-defeat__shock-ring, .kemor-defeat__sparks, .kemor-defeat__impact { display:none; }
+  .kemor-defeat__rift { animation:kemor-defeat-exit 200ms both; }
   .kemor-defeat__cel { animation:kemor-defeat-exit 200ms both; }
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal, preload } from 'react-dom';
+import { playSound } from '../../../lib/gameAudio';
 import { KEMOR_ASHFALL_LAND_MS, KEMOR_DEMON_BARRIER, KEMOR_INTRO_POSE, KEMOR_MOVES, RUTHLESS_SUN, RUTHLESS_SUN_FLIGHT_MS, RUTHLESS_SUN_REVEAL_MS, RUTHLESS_SUN_THROW_POSE_MS, ruthlessSunThrowMs, type KemorIdleStance, type RuthlessSunPhase, type RuthlessSunPower } from '../../../../shared/game/kemor';
 import idle from '../../../assets/heroes/kemor/idle.webp';
 import defeat from '../../../assets/heroes/kemor/kemor-defeat.webp';
@@ -274,8 +275,9 @@ export function KemorSunEffect({ phase, move, launching, releasePower }: {
   </div>;
 }
 
-const AIR_DEFEAT = [[1, 245], [3, 445], [4, 680], [5, 1040]] as const;
-const GROUND_DEFEAT = [[3, 185], [4, 450], [5, 1040]] as const;
+const DEFEAT_RIFT_MS = 1040;
+const AIR_DEFEAT = [[1, 245], [3, 445], [4, 680], [5, DEFEAT_RIFT_MS]] as const;
+const GROUND_DEFEAT = [[3, 185], [4, 450], [5, DEFEAT_RIFT_MS]] as const;
 export function KemorDefeat({ height }: { height: "air" | "hover" | "ground" }) {
   const reduced = useSyncExternalStore(subscribe, read, () => false);
   const sky = height !== "ground";
@@ -285,8 +287,19 @@ export function KemorDefeat({ height }: { height: "air" | "hover" | "ground" }) 
     const ids = (sky ? AIR_DEFEAT : GROUND_DEFEAT).map(([frame, ms]) => window.setTimeout(() => setCel(frame), ms));
     return () => ids.forEach(id => window.clearTimeout(id));
   }, [sky, reduced]);
-  return <div className="kemor-defeat" data-kemor-defeat={height}>
+  useEffect(() => {
+    const cue = window.setTimeout(() => playSound('kemorDefeatTeleport', 1, .88),
+      reduced ? 0 : DEFEAT_RIFT_MS);
+    return () => window.clearTimeout(cue);
+  }, [reduced]);
+  return <div className="kemor-defeat" data-kemor-defeat={height}
+    style={{ '--defeat-rift-at': DEFEAT_RIFT_MS + 'ms' } as CSSProperties}>
     <span className="kemor-defeat__rift" />
+    <span className="kemor-defeat__shock-ring" />
+    <span className="kemor-defeat__rift-edge" />
+    <svg className="kemor-defeat__sparks" viewBox="-100 -100 200 200" aria-hidden="true">
+      <path d="M0-20l-19-26 4-12-13-22M17-19l24-22 11 2 15-17M-19 2l-28-5-8-9-20 3M21 1l25 12 10-4 21 9M-7 21l-18 24 4 9-13 17M9 25l19 21-1 11 15 12" />
+    </svg>
     {sky && <span className="kemor-defeat__impact" />}
     <div className="kemor-defeat__drop"><svg className="kemor-defeat__cel" viewBox={((reduced ? 4 : cel) * 512) + " 0 512 512"}>
       <image href={defeat} width="3072" height="512" />
