@@ -218,3 +218,27 @@
     --sin-stage-width: 100cqw;
   }
 }
+
+/* Greed's consumables are their own row, not replacements for his cards. */
+.sin-shop .greed-world-shelf { margin-block-start: clamp(.35rem, 1.1cqh, .85rem); }
+.sin-shop .greed-world-shelf h3 {
+  margin-block-end: .38rem;
+  color: #ffe3ad;
+  font: 800 clamp(.68rem, 2cqw, .98rem)/1.1 var(--font-display);
+  text-align: center;
+  text-shadow: 0 2px 4px #150c09;
+}
+.sin-shop .greed-world-shelf .ring-counter-stock { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sin-shop .greed-world-shelf .ring-counter-disc {
+  width: min(90%, clamp(2.1rem, 8cqw, 4.5rem));
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.sin-shop .greed-world-shelf .ring-counter-disc:is(:hover, [aria-expanded='true']) .shop-item-art { filter: drop-shadow(0 0 5px #ffd17e); }
+
+@media (max-width: 600px) {
+  .sin-shop[data-merchant='greed']:has(.greed-world-shelf) .sin-room-art {
+    --sin-floor: max(50cqh, calc(var(--sin-floor-depth) * max(100cqh, var(--sin-cover-depth))));
+  }
+}

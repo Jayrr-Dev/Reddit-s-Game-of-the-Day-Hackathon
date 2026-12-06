@@ -21,6 +21,7 @@ import './menu/metatron-shop.css';
 import './sinShops.css';
 
 type Merchant = Exclude<SinCurioScene, 'wrath'>;
+const GREED_MAIN_SHOP_SLOTS = 5;
 
 export function sinMerchant(sin: SinCurioScene | undefined) {
   return sin === 'wrath' ? undefined : sin;
@@ -133,6 +134,9 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
   const [selected, setSelected] = useState<number>();
   const inspected = selected === undefined || children ? undefined : offers[selected];
   const stock = offers.flatMap((offer, index) => offer?.kind === 'card' && !isActiveCard(offer.id) ? [] : [{ offer, index }]);
+  const hasWorldShelf = merchant === 'greed' && offers.length > GREED_MAIN_SHOP_SLOTS;
+  const regularStock = hasWorldShelf ? stock.filter(({ index }) => index < GREED_MAIN_SHOP_SLOTS) : stock;
+  const worldStock = hasWorldShelf ? stock.filter(({ index }) => index >= GREED_MAIN_SHOP_SLOTS) : [];
   const shelfExit = Boolean(!preview && onLeave && !smith && !children);
   const greetingOverStock = !skin && (merchant === 'envy' || merchant === 'sloth') && !smith && !children;
   useEffect(() => {
@@ -152,6 +156,46 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
       document.removeEventListener('keydown', escape);
     };
   }, [inspected]);
+
+  const renderOffer = ({ offer, index }: (typeof stock)[number]) => {
+    if (!offer) return <li className="ring-counter-item" key={index}><span className="ring-counter-name">Sold</span></li>;
+    const card = offer.kind === 'card' && !offer.mystery;
+    const box = offer.kind === 'card' && offer.mystery;
+    const inspecting = index === selected;
+    // Every plain card offer shows its real face; mystery boxes, jewelry and world items keep their icons.
+    const faceUp = card;
+    return <li key={index} className="ring-counter-item" data-rarity={offer.rarity} data-box={box || undefined}>
+      {!faceUp && <span className="ring-counter-name" title={offer.name}>{offer.name}</span>}
+      {faceUp ? <CardView cardId={offer.id} label={'Inspect ' + offer.name} onClick={() => setSelected(inspecting ? undefined : index)} /> : <button type="button" className="ring-counter-disc" data-card={card || undefined} data-sin-shop-inspect
+        aria-label={'Inspect ' + offer.name} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined}
+        onClick={() => setSelected(inspecting ? undefined : index)}>
+        {offer.kind === 'item' ? <ShopJewelryArt offer={offer}/> : offer.kind === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art"/> : <MysteryChest/>}
+      </button>}
+      {inspecting && (offer.kind === 'item' ? (
+        <div className="ring-counter-popover fantasy-float" id={detailsId} data-sin-shop-inspect data-jewelry>
+          <JewelryInfo id={offer.id} name={offer.name} slot={offer.slot} givenRarity={offer.rarity}/>
+        </div>
+      ) : offer.kind === 'world' ? (
+        <div className="ring-counter-popover fantasy-float" id={detailsId} data-sin-shop-inspect>
+          <FantasyOrnament/><strong>{offer.name}</strong><small>Rare world item</small><p className="whitespace-pre-line">{getItem(offer.id).description}</p>
+        </div>
+      ) : offer.mystery ? (
+        <div className="ring-counter-popover fantasy-float" id={detailsId} data-sin-shop-inspect>
+          <FantasyOrnament/><strong>{offer.name}</strong><p>Imbue one card here, outside battle.</p>
+        </div>
+      ) : (
+        <div className="shop-full-card fantasy-float" id={detailsId} data-sin-shop-inspect>
+          <FantasyOrnament/><CardView cardId={offer.id} label={'Close ' + offer.name + ' card preview'} onClick={() => setSelected(undefined)}/>
+        </div>
+      ))}
+      {preview ? <span className="ring-counter-price"><GoldCoins/> {offer.price}</span> :
+        <button type="button" className="ring-counter-price" disabled={!canBuy?.(offer)}
+          aria-label={(box ? 'Open ' : 'Buy ') + offer.name + ' for ' + offer.price + ' Gold'}
+          onClick={() => { setSelected(undefined); onBuy?.(index); }}>
+          <GoldCoins/> {offer.price}
+        </button>}
+    </li>;
+  };
 
   return <section ref={sceneRef} className="sin-shop" data-merchant={skin ?? (smith ? "forge" : merchant)} data-readable-stock={displayCards || undefined} data-preview={preview || undefined} data-roaming={roaming || undefined} aria-labelledby={headingId}>
     <div className="metatron-scene-layer"><div className="metatron-scene-frame">
@@ -186,46 +230,12 @@ export function SinShop({ merchant, title, art, offers, gold, smith, smithName, 
         <div className="ring-counter-layer"><div className="ring-counter-frame"><div className="ring-counter-shelf" data-shelf-exit={shelfExit || undefined}>
           {visibleSpeech && greetingOverStock && <SpeechBubble className="sin-shop-shelf-greeting" tail="right"><TypedSpeechText key={visibleSpeech} text={visibleSpeech} stepMs={speechStepMs}/></SpeechBubble>}
           <ul ref={stockRef} className="ring-counter-stock" aria-label="Shop stock">
-            {stock.map(({ offer, index }) => {
-              if (!offer) return <li className="ring-counter-item" key={index}><span className="ring-counter-name">Sold</span></li>;
-              const card = offer.kind === 'card' && !offer.mystery;
-              const box = offer.kind === 'card' && offer.mystery;
-              const inspecting = index === selected;
-              // Every plain card offer shows its real face; mystery boxes, jewelry and world items keep their icons.
-              const faceUp = card;
-              return <li key={index} className="ring-counter-item" data-rarity={offer.rarity} data-box={box || undefined}>
-                {!faceUp && <span className="ring-counter-name" title={offer.name}>{offer.name}</span>}
-                {faceUp ? <CardView cardId={offer.id} label={'Inspect ' + offer.name} onClick={() => setSelected(inspecting ? undefined : index)} /> : <button type="button" className="ring-counter-disc" data-card={card || undefined} data-sin-shop-inspect
-                  aria-label={'Inspect ' + offer.name} aria-expanded={inspecting} aria-controls={inspecting ? detailsId : undefined}
-                  onClick={() => setSelected(inspecting ? undefined : index)}>
-                  {offer.kind === 'item' ? <ShopJewelryArt offer={offer}/> : offer.kind === 'world' ? <WorldItemArt item={getItem(offer.id)} className="shop-item-art"/> : <MysteryChest/>}
-                </button>}
-                {inspecting && (offer.kind === 'item' ? (
-                  <div className="ring-counter-popover fantasy-float" id={detailsId} data-sin-shop-inspect data-jewelry>
-                    <JewelryInfo id={offer.id} name={offer.name} slot={offer.slot} givenRarity={offer.rarity}/>
-                  </div>
-                ) : offer.kind === 'world' ? (
-                  <div className="ring-counter-popover fantasy-float" id={detailsId} data-sin-shop-inspect>
-                    <FantasyOrnament/><strong>{offer.name}</strong><small>Rare world item</small><p className="whitespace-pre-line">{getItem(offer.id).description}</p>
-                  </div>
-                ) : offer.mystery ? (
-                  <div className="ring-counter-popover fantasy-float" id={detailsId} data-sin-shop-inspect>
-                    <FantasyOrnament/><strong>{offer.name}</strong><p>Imbue one card here, outside battle.</p>
-                  </div>
-                ) : (
-                  <div className="shop-full-card fantasy-float" id={detailsId} data-sin-shop-inspect>
-                    <FantasyOrnament/><CardView cardId={offer.id} label={'Close ' + offer.name + ' card preview'} onClick={() => setSelected(undefined)}/>
-                  </div>
-                ))}
-                {preview ? <span className="ring-counter-price"><GoldCoins/> {offer.price}</span> :
-                  <button type="button" className="ring-counter-price" disabled={!canBuy?.(offer)}
-                    aria-label={(box ? 'Open ' : 'Buy ') + offer.name + ' for ' + offer.price + ' Gold'}
-                    onClick={() => { setSelected(undefined); onBuy?.(index); }}>
-                    <GoldCoins/> {offer.price}
-                  </button>}
-              </li>;
-            })}
+            {regularStock.map(renderOffer)}
           </ul>
+          {hasWorldShelf && <section className="greed-world-shelf" aria-label="World items">
+            <h3>World Items</h3>
+            <ul className="ring-counter-stock" aria-label="World item stock">{worldStock.map(renderOffer)}</ul>
+          </section>}
           {(result || stock.length === 0) && <div className="ring-counter-readout">
             <p role="status">{result ?? 'No stock available on this visit.'}</p>
           </div>}

@@ -338,3 +338,40 @@ void test('only Utility Sin quest rewards limit plays per fight', () => {
   }
   assert.equal(limited.length, 2);
 });
+
+void test('Greed adds four distinct world consumables without changing the five seeded regular offers', () => {
+  for (const gold of [400, 1500]) {
+    for (let i = 0; i < 25; i++) {
+      const seed = hashSeed('greed-full-shelf:' + i);
+      const before = rollSinCurioStock('greed', gold, seed);
+      const after = rollSinCurioStock('greed', gold, seed, true, true, [], { tomes: true, greedWorldShelf: true });
+      assert.deepEqual(after.slice(0, 5), before);
+      assert.deepEqual(after.slice(5).map(offer => [offer.kind, offer.id, offer.price]), [
+        ['world','metatrons-apple',75], ['world','tome-of-regret',95], ['world','realm-apple',145], ['world','hex-box',180],
+      ]);
+      for (const merchant of ['envy','lust','sloth','pride','gluttony'] as const) {
+        assert.deepEqual(rollSinCurioStock(merchant, gold, seed, true, true, [], { greedWorldShelf: true }),
+          rollSinCurioStock(merchant, gold, seed, true, true, [], {}));
+      }
+    }
+  }
+});
+
+void test('Greed can sell a world item once without moving the other slots', () => {
+  const initial = createRun('greed-world-shelf-purchase', undefined, 0);
+  const stock = rollSinCurioStock('greed', 400, 19, true, true, [], { greedWorldShelf: true });
+  const shop: RunState = { ...initial, storyCurioGold: 400,
+    phase: { kind:'sin-curio', sin:'greed', explored:1, offers:stock } };
+  const purchase = {type:'sinCurioBuy', index:6} as const;
+  const result = runReducer(shop,purchase);
+  assert.deepEqual(result.worldShopPurchases,['tome-of-regret']);
+  assert.equal(sinCurioGold(result),305);
+  assert.equal(result.phase.kind,'sin-curio');
+  assert.deepEqual(result.phase.offers.slice(0,5),stock.slice(0,5));
+  assert.equal(result.phase.offers[6],null);
+  assert.equal(runReducer(result,purchase),result);
+  const delivered = runReducer(shop,{type:'sinCurioBuy',index:8});
+  assert.ok(delivered.foundHexBox);
+  assert.equal(sinCurioGold(delivered),220);
+  assert.equal(runReducer({...shop, foundHexBox: true},{type:'sinCurioBuy',index:8}).sinCurioSpent,shop.sinCurioSpent);
+});

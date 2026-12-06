@@ -1,3 +1,4 @@
+import { GREED_WORLD_SHELF_CONQUEST_VERSION } from './conquestAreas.ts';
 import { FIRST_WAVE_HOME_CONQUEST_VERSION, STATUS_AMULETS_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, RUN_WIDE_USES_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
 import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioModifierInRegion, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
@@ -1654,7 +1655,8 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
     const tomes = (state.conquestVersion ?? 0) >= TOME_SHOPS_CONQUEST_VERSION;
     const currentPrices = (offers: ReturnType<typeof rollSinCurioStock>) => currentShopStock ? currentStoryStockPrices(offers, discountLimitedUses === true) : offers;
     const statusAmulets = (state.conquestVersion ?? 0) >= STATUS_AMULETS_CONQUEST_VERSION;
-    const specialStock = worldStock || tomes ? { hexBoxFound: state.foundHexBox, tomes, statusAmulets } : undefined;
+    const greedWorldShelf = (state.conquestVersion ?? 0) >= GREED_WORLD_SHELF_CONQUEST_VERSION;
+    const specialStock = worldStock || tomes || greedWorldShelf ? { hexBoxFound: state.foundHexBox, tomes, statusAmulets, greedWorldShelf } : undefined;
     if ((sharedService && roomIndex === REGIONAL_SMITH_ROOM) ||
         ((state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION && areaTerrain(area.site) === 'village' && roomIndex === 1)) {
         const seed = stopSeed(state.dailyKey, 'blacksmith:' + state.attempt + ':' + area.site.name, state.stop);
@@ -1797,7 +1799,7 @@ function visitAreaCamp(state: RunState, { choice, room: pickedRoom, chooseReward
         : undefined;
     if (sin && (sin !== 'sloth' || (state.conquestVersion ?? 0) < ROAMING_SLOTH_CONQUEST_VERSION))
         return { ...state, phase: { kind: 'sin-curio', sin, explored: visits.explored,
-                ...(visits.visited && { visited: visits.visited }), offers: currentPrices(rollSinCurioStock(sin, sinCurioGold(state), seed, (state.conquestVersion ?? 0) >= 7, (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION, state.deck, tomes ? specialStock : undefined, legacyUtilityExclusions(state))) } };
+                ...(visits.visited && { visited: visits.visited }), offers: currentPrices(rollSinCurioStock(sin, sinCurioGold(state), seed, (state.conquestVersion ?? 0) >= 7, (state.conquestVersion ?? 0) >= MAP_VISITS_CONQUEST_VERSION, state.deck, tomes || greedWorldShelf ? specialStock : undefined, legacyUtilityExclusions(state))) } };
     const foundHexBox = !state.foundHexBox && state.stop >= 3 && !event.secret && !event.greed && !event.heal && !event.reward && !event.fixedCard &&
         nextInt(stopSeed(state.dailyKey, 'hex-box:' + area.site.name + ':' + area.battle + ':' + roomIndex, state.stop), 100)[0] < 8;
     const finalVisits = foundHexBox ? { ...visits, event: {

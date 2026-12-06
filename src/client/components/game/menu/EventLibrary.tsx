@@ -206,6 +206,8 @@ function EventArt({ event, tile=false }: { event: DevEvent; tile?: boolean }) {
 /** Preview choices explain their outcomes without changing a game, unlock, or save. */
 function previewShopStock(merchant: NonNullable<ReturnType<typeof sinMerchant>>) {
   if (merchant === 'sloth') return currentStoryStockPrices(rollRoamingSlothStock(400, hashSeed('dev-roadside-sloth')), true);
+  if (merchant === 'greed') return currentStoryStockPrices(rollSinCurioStock(merchant, 400,
+    hashSeed('dev-shop-preview:greed'), true, true, [], { greedWorldShelf: true }), true);
   let stock = rollSinCurioStock(merchant, 400, hashSeed('dev-shop-preview:' + merchant), true, true, [], merchant === 'lust' ? { statusAmulets: true } : undefined);
   if (!isWorldStockMerchant(merchant)) return currentStoryStockPrices(stock, true);
   for (let attempt = 0; attempt < 80; attempt++) {

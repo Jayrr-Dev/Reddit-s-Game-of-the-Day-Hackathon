@@ -150,9 +150,10 @@ function stockFor(merchant: Merchant, revisedAmulets: boolean): Candidate[] {
   ];
 }
 
-export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean; statusAmulets?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
+export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: RngState, envyShop = true, revisedAmulets = true, deck: readonly CardId[] = [], worldStock?: { hexBoxFound?: boolean | undefined; tomes?: boolean; statusAmulets?: boolean; greedWorldShelf?: boolean }, excludedCards: readonly CardId[] = []): SinCurioOffer[] {
   const stockSeed = seed;
-  const special = worldStock && !(worldStock.tomes && merchant === 'envy') && isWorldStockMerchant(merchant) &&
+  const greedWorldShelf = merchant === 'greed' && worldStock?.greedWorldShelf;
+  const special = !greedWorldShelf && worldStock && !(worldStock.tomes && merchant === 'envy') && isWorldStockMerchant(merchant) &&
     nextInt(seed + 7331, 100)[0] < WORLD_STOCK_CHANCE ? WORLD_STOCK[merchant] : undefined;
   const newMerchant = merchant === 'pride' || merchant === 'lust' || merchant === 'gluttony';
   if (merchant === 'wrath' || (merchant === 'envy' && !envyShop) || (newMerchant && !revisedAmulets)) return [];
@@ -190,10 +191,19 @@ export function rollSinCurioStock(merchant: SinCurioScene, gold: number, seed: R
   // Replace a flexible final spot, not the guaranteed gear/card slots.
   if (special && result.length > 2 && !(special.id === HEX_BOX && worldStock?.hexBoxFound))
     result[result.length - 1] = { ...special, kind: 'world', name: getItem(special.id).name, rarity: 'Rare' };
-  if (worldStock?.tomes) stockTome(result, stockSeed, merchant === 'envy');
+  if (worldStock?.tomes && !greedWorldShelf) stockTome(result, stockSeed, merchant === 'envy');
+  // The five regular offers keep their original order and prices. Reserve the
+  // extra row for the four world consumables already supported by Story shops.
+  if (greedWorldShelf) result.push(...rollGreedWorldShelf());
   if (merchant === 'pride') result.push(...rollPrideMovementStock(seed, excludedCards));
   if (merchant === 'lust' && worldStock?.statusAmulets) result.push(...rollLustAmuletStock(stockSeed));
   return result;
+}
+
+/** Greed's regular shelf never trades a card or amulet slot for a consumable. */
+export function rollGreedWorldShelf(): SinCurioOffer[] {
+  return [WORLD_STOCK.gluttony, WORLD_STOCK.envy, WORLD_STOCK.greed, WORLD_STOCK.sloth].map(item =>
+    ({ ...item, kind: 'world', name: getItem(item.id).name, rarity: 'Rare' }));
 }
 
 /** Lust's second shelf: status amulets, seeded apart so her first row stays as it was. */
