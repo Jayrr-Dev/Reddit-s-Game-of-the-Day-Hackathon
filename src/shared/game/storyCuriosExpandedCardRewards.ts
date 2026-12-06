@@ -116,7 +116,7 @@ export const EXPANDED_CARD_REWARD_CURIOS = [
         effect: { kind: 'revealedCard', group: 'ordinaryRare', offerCount: 3, excludeWageredCards: true },
         outcome: 'The glass swallows the offering. Only the shape you chose comes back.' },
       { label: 'Quench the Glass', detail: 'The trough reflects a red slit from the furnace.',
-        cost: { kind: 'gold', amount: 35 }, effect: { kind: 'timedModifier', stat: 'fireDamage', percent: 10, duration: { kind: 'run' } },
+        cost: { kind: 'gold', amount: 35 }, effect: { kind: 'timedModifier', stat: 'fireDamage', percent: 10, duration: { kind: 'region' } },
         outcome: 'Steam shuts over the mold. A thread of heat follows you out.' },
     ],
   },

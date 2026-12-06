@@ -1,5 +1,5 @@
 import { FIRST_WAVE_HOME_CONQUEST_VERSION, REST_FINDS_CONQUEST_VERSION, STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION, WAVE_TURN_CONQUEST_VERSION } from './conquestAreas.ts';
-import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
+import { consumeStoryCurioOpeningGuardRevive, storyCurioOpeningGuardReviveSource, finishStoryCurioFight, grantStoryCurioModifier, grantStoryCurioOpeningGuard, grantStoryCurioOpeningRush, snapshotStoryCurioFight, storyCurioModifierInRegion, storyCurioOpeningGuardAmount, type StoryCurioModifierDuration, type StoryCurioModifierStat, type StoryCurioTimedModifiers } from './storyCurioTimedModifiers.ts';
 import { MAX_STASH_CAPACITY } from './capacityUpgrades.ts';
 import { MIRROR_REBIRTH_POOL } from './storyCurioPriceOfGoingBack.ts';
 import { cardHasKeyword } from './imbue.ts';
@@ -107,6 +107,8 @@ import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle, r
 import { buildBranchSkirmish } from './conquestAreas.ts';
 import type { BattleTrial } from '../constants/battleTrials.ts';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS, type StoryCurioRelicId } from './storyCurioRelics.ts';
+import type { StoryCurioArtifactId } from './storyCurioArtifacts.ts';
+import { resolveStoryCurioEffect, storyCurioEffectStat, type ResolvedTimedModifier } from './storyCurioEffects.ts';
 import { draftCurioEvents, drawCurioEvent, recordCurioEvent } from './eventLibrary.ts';
 import { MILE_MARKER_DRAFT_CONQUEST_VERSION } from './mapVisits.ts';
 import { FIERY_CORRUPTION_CONQUEST_VERSION, KEMOR_QUEST_CONQUEST_VERSION } from './conquestAreas.ts';
@@ -134,7 +136,7 @@ type CurioDraftScene = { room: number; options: readonly string[] };
 /** Where a Challenge, Gauntlet or Siege win goes after its card pick: back to the lane's stop. */
 type TrialReturn = { camp: CampPhase; visit?: Extract<RunAction, { type: 'areaCamp' }> };
 type CampPhase = { kind: 'area-camp'; explored: number; event?: RoomEvent & { result?: string; cardOffer?: CardId }; visited?: readonly number[]; matchGirlScene?: { result?: string; card?: 'finalMatch' }; shinigamiScene?: 'offer' | 'stolen' | 'traded'; storyCurio?: StoryCurioScene; curioDraft?: CurioDraftScene };
-export type StoryCurioScene = { id: string; holyRelicReveal?: { choice: 0 | 1 | 2; hp: number; curse: WorldCurseId }; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; scornRanks?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; offeringCards?: readonly CardId[]; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: Extract<StoryCurioChoice['effect'], { kind: 'timedModifier' }>; card?: CardId; curse?: WorldCurseId } };
+export type StoryCurioScene = { id: string; holyRelicReveal?: { choice: 0 | 1 | 2; hp: number; curse: WorldCurseId }; equipmentReveal?: { choice: 0 | 1 | 2; offers: readonly string[] }; chain?: StoryCurioChainRef; result?: { choice: 0 | 1 | 2; hp: number; gold: number; orderedCopies?: number; scornRanks?: number; maxHpGrowth?: number; riskNarration?: string; riskCardOffer?: CardId; offeringCards?: readonly CardId[]; equipment?: string; relic?: StoryCurioRelicId; goldWager?: { stake: number; gross: number }; openingRush?: { amount: number; turns: number }; openingGuard?: { amount: number; fights: number; revive?: true }; blessed?: true; lethalRevive?: true; worldItem?: CurioWorldItemGrant; timedModifier?: ResolvedTimedModifier; artifact?: StoryCurioArtifactId; card?: CardId; curse?: WorldCurseId } };
 /** An item an event hands over, shown on its screen: equipment by catalog id, or a World Item by item id. */
 export type FoundItem = { kind: 'equipment'; id: string } | { kind: 'worldItem'; id: ItemId };
 type RestPhase = { kind: 'rest-site'; style: RestSiteStyle; questApproach?: 'explore' | 'drink'; resume?: CampPhase; returned?: number; outcome?: { title: string; detail: string; cardOffer?: CardId; equipmentOffer?: string; found?: FoundItem } };
@@ -231,6 +233,8 @@ export type RunState = {
   storyCurioModifiers?: StoryCurioTimedModifiers;
   storyCurioScornRanks?: 5;
   storyCurioRelics?: readonly StoryCurioRelicId[];
+  /** Named whole-run event boosts (v89+); their numbers live in the ledgers they grant. */
+  storyCurioArtifacts?: readonly StoryCurioArtifactId[];
   falseNorthWins?: number;
   bentMercySpent?: true;
   storyCurioRevive?: true;
@@ -565,6 +569,9 @@ function payLegendaryToll(state: RunState): RunState {
   return state;
 }
 
+/** The run's rules version and region, which decide how a Curio boost is scoped. */
+const storyCurioEffectContext = (state: RunState) => ({ version: state.conquestVersion ?? 0, region: regionIndexOf(state.stop) });
+
 /** Call from a resolved, explicitly authored Curio choice; does not activate any events. */
 export function grantRunStoryCurioModifier(state: RunState, sourceId: string, stat: StoryCurioModifierStat, percent: number, duration: StoryCurioModifierDuration): RunState {
   if ((state.conquestVersion ?? 0) < STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION) return state;
@@ -591,7 +598,7 @@ export function beginAreaBattle(state: RunState, area: AreaProgress): RunState {
   const orderForFight = area.wave === 0 && battle.finish !== 'endless-boss' && state.curioDrawOrder?.length ? state.curioDrawOrder : undefined;
   const storyCurioFight = (state.conquestVersion ?? 0) >= STORY_CURIO_TIMED_MODIFIERS_CONQUEST_VERSION &&
     state.storyCurioModifiers?.active.length && battle.finish !== 'endless-boss'
-    ? previous?.player.storyCurioFight ?? snapshotStoryCurioFight(state.storyCurioModifiers) : undefined;
+    ? previous?.player.storyCurioFight ?? snapshotStoryCurioFight(state.storyCurioModifiers, regionIndexOf(state.stop)) : undefined;
   const guardReviveSource = previous ? previous.player.storyCurioRevive === 'armed' ? previous.player.storyCurioGuardReviveSource : undefined
     : !equipmentValue(state.character.equipment, 'lastBreath') ? storyCurioOpeningGuardReviveSource(storyCurioFight) : undefined;
   const rushTurnsOpened = storyCurioFight?.modifiers.some(modifier => modifier.stat === 'openingRush')
@@ -1783,7 +1790,7 @@ export const hasMatchbox = (state: RunState): boolean => runOwnedCards(state).in
 
 /** Only run-long healing effects apply to camp and event healing. Fight-only buffs are snapshot into actual combat. */
 function healInStoryRun(state: RunState, base: number, owner: NonNullable<Parameters<typeof healingAmount>[1]>): number {
-  const modifiers = state.storyCurioModifiers?.active.filter(modifier => modifier.stat === 'healingReceived' && modifier.expiresAtCompletedFights === null);
+  const modifiers = state.storyCurioModifiers?.active.filter(modifier => modifier.stat === 'healingReceived' && modifier.expiresAtCompletedFights === null && storyCurioModifierInRegion(modifier, regionIndexOf(state.stop)));
   return healingAmount(base, { ...owner, storyCurioRelics: state.storyCurioRelics,
     ...(modifiers?.length && { storyCurioFight: { ordinal: 0, modifiers } }) });
 }
@@ -1834,8 +1841,7 @@ const isDamagingMovement = (card: CardId): boolean => {
   const definition = getCard(card);
   return definition.type === 'movement' && definition.effects.some(effect => effect.kind === 'damage' && effect.amount > 0);
 };
-const requiresMovementDamageDeck = (option: StoryCurioChoice) =>
-  option.effect.kind === 'timedModifier' && option.effect.stat === 'movementDamage';
+const requiresMovementDamageDeck = (option: StoryCurioChoice) => storyCurioEffectStat(option.effect) === 'movementDamage';
 /** Mirror transformations never consume an Album-linked, Judgement, quest, or borrowed gift copy. */
 const mirrorEligible = (state: RunState, card: CardId, index: number) =>
   curioCanDestroyCopy(state, card, index, 'eligible') && !getCard(card).judgement &&
@@ -1943,10 +1949,13 @@ export function canChooseStoryCurio(state: RunState, option: StoryCurioChoice) {
   if (option.effect.kind === 'albumTransfer' && storyCurioAlbumCandidates(state, option.effect.count).length < (option.effect.count ?? 1)) return false;
   if (option.pellaReceipt === 'consume' && state.pellaReceipt !== 'held') return false;
   if (option.effect.kind === 'holyRelicChoice' && HEAVEN_SERVICE_RELICS.some(relic => state.storyCurioRelics?.includes(relic))) return false;
-  if (option.effect.kind === 'scornRanks' && (state.storyCurioScornRanks || effectiveRunScornRank(state.character.traits.scorn, option.effect.amount) === state.character.traits.scorn)) return false;
+  const resolved = resolveStoryCurioEffect(option.effect, storyCurioEffectContext(state));
+  if (resolved.kind === 'scornRanks' && (state.storyCurioScornRanks || effectiveRunScornRank(state.character.traits.scorn, resolved.amount) === state.character.traits.scorn)) return false;
+  if (resolved.kind === 'maxHpGrowth' && state.storyCurioMaxHp) return false;
+  if (option.effect.kind === 'curioArtifact' && state.storyCurioArtifacts?.includes(option.effect.artifact)) return false;
   if (option.effect.kind === 'runRelic' && state.storyCurioRelics?.includes(option.effect.relic)) return false;
   if ((option.effect.kind === 'lethalRevive' || option.effect.kind === 'openingGuard' && option.effect.revive) &&
-      (state.storyCurioRevive || storyCurioOpeningGuardReviveSource(snapshotStoryCurioFight(state.storyCurioModifiers)) || equipmentValue(state.character.equipment, 'lastBreath') ||
+      (state.storyCurioRevive || storyCurioOpeningGuardReviveSource(snapshotStoryCurioFight(state.storyCurioModifiers, regionIndexOf(state.stop))) || equipmentValue(state.character.equipment, 'lastBreath') ||
        combineWorldCurseRules(state.pandoraEffect, state.matchGirlCurse, state.blackNoteCurse, ...(state.storyCurioCurses ?? []))?.survive)) return false;
   const limits = storyCurioDeckWagerLimits(state, option);
   if (option.effect.kind === 'imbueTransfer' && !storyCurioImbueDonors(state).length) return false;
@@ -2273,7 +2282,7 @@ export function resolveStoryCurio(
       (card, index) => curioCanDestroyCopy(state, card, index, wager.eligibility))
     : undefined;
   if (requiresMovementDamageDeck(option) && deckCopies && !destruction?.deck.some(isDamagingMovement)) return state;
-  const effect = option.effect;
+  const effect = resolveStoryCurioEffect(option.effect, storyCurioEffectContext(state));
   if (option.equipmentStake ? !curioEquipmentCopy || !storyCurioEquipmentStakeChoices(state, option).some(item => item.id === curioEquipmentCopy) : curioEquipmentCopy !== undefined) return state;
   const salvage = effect.kind === 'equipmentSalvage' ? resolveCurioEquipmentSalvage(state, effect, storyCurio.id, curioEquipmentCopy) : undefined;
   if (effect.kind === 'equipmentSalvage' && !salvage) return state;
@@ -2309,6 +2318,7 @@ export function resolveStoryCurio(
   const modified = effect.kind === 'timedModifier'
     ? grantRunStoryCurioModifier(state, storyCurio.id, effect.stat, effect.percent, effect.duration) : state;
   const timedModifier = effect.kind === 'timedModifier' && modified !== state ? effect : undefined;
+  if (option.effect.kind === 'curioArtifact' && effect.kind === 'timedModifier' && !timedModifier) return state;
   const openingRush = effect.kind === 'openingRush' ? { amount: effect.amount, turns: effect.turns } : undefined;
   const openingRushLedger = openingRush ? grantStoryCurioOpeningRush(state.storyCurioModifiers, storyCurio.id, openingRush.amount, openingRush.turns) : undefined;
   if (openingRush && (!openingRushLedger || openingRushLedger === state.storyCurioModifiers || !openingRushLedger.grantedSources.includes(storyCurio.id))) return state;
@@ -2378,7 +2388,9 @@ export function resolveStoryCurio(
   const rolledGold = rolled?.kind === 'gold' ? rolled.amount : 0;
   const gold = effect.kind === 'gold' ? effect.amount : goldWager?.gross ?? rolledGold;
   const stake = goldWager ?? (risk && goldCost > 0 ? { stake: goldCost, gross: rolledGold } : undefined);
-  return { ...settledStake, ...destruction, hp, ...(effect.kind === 'scornRanks' && scornRanks > 0 && { storyCurioScornRanks: effect.amount }), ...(maxHpGrowth && { maxHp, storyCurioMaxHp: { sourceId: storyCurio.id, percent: maxHpGrowth } }),
+  // An artifact is only kept when its grant actually landed (a capped Scorn rank grants nothing).
+  const artifact = option.effect.kind === 'curioArtifact' && (timedModifier || maxHpGrowth || scornRanks > 0) ? option.effect.artifact : undefined;
+  return { ...settledStake, ...(artifact && { storyCurioArtifacts: [...(state.storyCurioArtifacts ?? []), artifact] }), ...destruction, hp, ...(effect.kind === 'scornRanks' && scornRanks > 0 && { storyCurioScornRanks: effect.amount }), ...(maxHpGrowth && { maxHp, storyCurioMaxHp: { sourceId: storyCurio.id, percent: maxHpGrowth } }),
     ...(option.ivenBottle && { ivenBottle: option.ivenBottle === 'grant' ? 'held' as const : 'spent' as const }),
     ...(option.pellaReceipt === 'consume' && { pellaReceipt: 'spent' as const }),
     ...(option.pellaReceipt === 'grant' && !state.pellaReceipt && { pellaReceipt: 'held' as const }),
@@ -2397,7 +2409,7 @@ export function resolveStoryCurio(
     ...(openingGuardLedger && { storyCurioModifiers: openingGuardLedger }),
     ...(effect.kind === 'bless' && { shrineBlessedFights: Math.max(state.shrineBlessedFights ?? 0, SHRINE_BLESSED_FIGHTS) }),
     phase: { ...back, storyCurio: { ...storyCurio, result: { choice, hp: hp - state.hp, gold: gold - goldCost, ...(curse && { curse }),
-       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(scornRanks > 0 && { scornRanks }), ...(maxHpGrowth && { maxHpGrowth }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(effect.kind === 'runRelic' && { relic: effect.relic }), ...(stake && { goldWager: stake }), ...(risk && { riskNarration: emptyRiskNarration ?? risk.narration }), ...(salvage?.miss && { riskNarration: salvage.miss }), ...(riskCardOffer && { riskCardOffer }), ...(offeringCards && { offeringCards }), ...(openingGuard && { openingGuard }), ...(openingRush && { openingRush }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
+       ...(effect.kind === 'lethalRevive' && { lethalRevive: true }), ...(ordered && { orderedCopies: ordered.length }), ...(scornRanks > 0 && { scornRanks }), ...(maxHpGrowth && { maxHpGrowth }), ...(artifact && { artifact }), ...(curioEquipment && { equipment: curioEquipment.id }), ...(worldItem && { worldItem }), ...(effect.kind === 'runRelic' && { relic: effect.relic }), ...(stake && { goldWager: stake }), ...(risk && { riskNarration: emptyRiskNarration ?? risk.narration }), ...(salvage?.miss && { riskNarration: salvage.miss }), ...(riskCardOffer && { riskCardOffer }), ...(offeringCards && { offeringCards }), ...(openingGuard && { openingGuard }), ...(openingRush && { openingRush }), ...(timedModifier && { timedModifier }), ...(effect.kind === 'bless' && { blessed: true }), ...(rewardCard && { card: rewardCard }) } } } };
 }
 
 function resolveShinigami(state: RunState, choice: 'handApple' | 'steal' | 'leave' | 'continue'): RunState {

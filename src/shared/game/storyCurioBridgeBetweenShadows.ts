@@ -30,7 +30,7 @@ export const BRIDGE_BETWEEN_SHADOWS_CURIO = {
     label: 'Count the Bells',
     detail: 'Give the wind an Epic or Legendary card to ring the last bell.',
     destroyCopies: { count: 1, eligibility: 'epicPlus' },
-    effect: { kind: 'timedModifier', stat: 'movementDamage', percent: 30, duration: { kind: 'run' } },
+    effect: { kind: 'curioArtifact', artifact: 'lastBell' },
     outcome: 'The last bell rings only while you move.',
   }],
 } as const satisfies StoryCurio;

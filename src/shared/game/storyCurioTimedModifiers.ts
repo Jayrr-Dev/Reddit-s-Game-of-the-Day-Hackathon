@@ -1,14 +1,21 @@
 /** Serializable run-side effects for event rewards; shrine blessings remain a separate system. */
 export type StoryCurioModifierStat = 'outgoingDamage'
   | 'openingTurnDamage' | 'summonDamage' | 'chargeAttackDamage' | 'directAttackDamage' | 'magicDamage' | 'rangedDamage' | 'bluntDamage' | 'bleedDamage' | 'meleeDamage' | 'dodge' | 'accuracy' | 'magicAccuracy' | 'guardGained' | 'healingReceived' | 'iceDamage' | 'fireDamage' | 'poisonDamage' | 'afflictionDamage' | 'poisonApplied' | 'damageAfterMovement' | 'movementDamage';
+// --- DURATIONS ---
+/** Ledger durations. 'run' is only granted through a named Curio Artifact; 'region' ends when the run leaves that region. */
 export type StoryCurioModifierDuration = { readonly kind: 'run' } |
+  { readonly kind: 'region'; readonly region: number } |
   { readonly kind: 'fights'; readonly count: number };
+/** What an event choice may author: no bare whole-run buff (Sam, 2026-12-06). Region is filled in from the run's stop. */
+export type StoryCurioChoiceDuration = { readonly kind: 'region' } | { readonly kind: 'fights'; readonly count: number };
 type StoryCurioModifierPayload = { readonly stat: StoryCurioModifierStat; readonly percent: number } |
   { readonly stat: 'openingGuard'; readonly amount: number; readonly revive?: true } |
   { readonly stat: 'openingRush'; readonly amount: number; readonly turns: number };
 export type StoryCurioTimedModifier = StoryCurioModifierPayload & {
   readonly sourceId: string;
   readonly expiresAtCompletedFights: number | null;
+  /** Region-scoped buffs only apply while the run is inside this region index. */
+  readonly region?: number;
 };
 export type StoryCurioTimedModifiers = {
   readonly completedFights: number;
@@ -52,19 +59,24 @@ function grantStoryCurioModifierPayload(state: StoryCurioTimedModifiers | undefi
   // Percent modifiers may be negative (a Legendary gift's timed toll); flat amounts must be positive.
   const empty = 'amount' in payload ? amount <= 0 : amount === 0 || amount <= -100;
   if (!sourceId.trim() || !Number.isSafeInteger(amount) || empty || current.grantedSources.includes(sourceId)) return current;
-  const expiry = duration.kind === 'run' ? null : current.completedFights + duration.count;
+  const expiry = duration.kind === 'fights' ? current.completedFights + duration.count : null;
   if (expiry !== null && (!Number.isSafeInteger(expiry) || expiry <= current.completedFights)) return current;
+  if (duration.kind === 'region' && (!Number.isSafeInteger(duration.region) || duration.region < 0)) return current;
   return {
     ...current,
     grantedSources: [...current.grantedSources, sourceId],
-    active: [...current.active, { sourceId, ...payload, expiresAtCompletedFights: expiry }],
+    active: [...current.active, { sourceId, ...payload, expiresAtCompletedFights: expiry, ...(duration.kind === 'region' && { region: duration.region }) }],
   };
 }
 
+/** Whether a modifier applies in this region; run-long and fight-counted ones apply everywhere. */
+export const storyCurioModifierInRegion = (modifier: StoryCurioTimedModifier, region: number | undefined) =>
+  modifier.region === undefined || modifier.region === region;
+
 /** Snapshot on fight entry. Carry it through all reinforcement waves of that encounter. */
-export function snapshotStoryCurioFight(state?: StoryCurioTimedModifiers) {
+export function snapshotStoryCurioFight(state?: StoryCurioTimedModifiers, region?: number) {
   const current = state ?? EMPTY_STORY_CURIO_MODIFIERS;
-  return { ordinal: current.completedFights + 1, modifiers: current.active };
+  return { ordinal: current.completedFights + 1, modifiers: current.active.filter(modifier => storyCurioModifierInRegion(modifier, region)) };
 }
 export type StoryCurioFight = ReturnType<typeof snapshotStoryCurioFight>;
 
@@ -114,4 +126,22 @@ export function advanceStoryCurioMovementWindow(
   if (card === 'movement') return { window: 'armed', percent: 0 };
   if (card === 'attack' && window === 'armed') return { window: 'spent', percent: bonus };
   return { window, percent: 0 };
+}
+
+// --- PLAYER-FACING TEXT ---
+/** One label per stat, shared by the event readout and the artifact cards. */
+export const STORY_CURIO_STAT_LABEL: Record<StoryCurioModifierStat, string> = {
+  outgoingDamage: 'damage', chargeAttackDamage: 'Charge Damage', summonDamage: 'Summon Damage',
+  openingTurnDamage: 'Opening-Turn Damage', magicDamage: 'Magic Damage', rangedDamage: 'Ranged Damage',
+  meleeDamage: 'Melee Damage', dodge: 'Dodge', bluntDamage: 'Blunt Damage', bleedDamage: 'Bleed damage',
+  movementDamage: 'Movement-card damage', damageAfterMovement: 'damage on the first attack after Movement each turn',
+  fireDamage: 'Fire damage', iceDamage: 'Ice damage', afflictionDamage: 'Affliction Damage', poisonDamage: 'Poison damage',
+  poisonApplied: 'Poison applied', accuracy: 'Accuracy', magicAccuracy: 'Magic Accuracy', guardGained: 'Guard gained',
+  directAttackDamage: 'attack damage', healingReceived: 'healing received',
+};
+
+/** "+25% attack damage" or "+10 percentage points of Magic Accuracy". */
+export function storyCurioStatText(stat: StoryCurioModifierStat, percent: number): string {
+  const points = stat === 'accuracy' || stat === 'magicAccuracy' || stat === 'dodge';
+  return (percent < 0 ? '−' : '+') + Math.abs(percent) + (points ? ' percentage points of ' : '% ') + STORY_CURIO_STAT_LABEL[stat];
 }

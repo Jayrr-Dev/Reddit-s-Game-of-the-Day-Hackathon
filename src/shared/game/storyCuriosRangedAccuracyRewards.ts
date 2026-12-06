@@ -24,7 +24,7 @@ export const STORY_CURIO_RANGED_ACCURACY_REWARDS = [
     description: 'They let me keep the chart once I crossed out the thing I’d seen.',
     speaker: { name: 'Sera Vane' },
     choices: [
-      { label: 'Redraw the Gap', detail: '', cost: { kind: 'hp', amount: 9 }, effect: { kind: 'timedModifier', stat: 'magicAccuracy', percent: 10, duration: { kind: 'run' } }, outcome: 'The new mark dries before you lift your finger. Sera checks the sky and puts the chart away.' },
+      { label: 'Redraw the Gap', detail: '', cost: { kind: 'hp', amount: 9 }, effect: { kind: 'timedModifier', stat: 'magicAccuracy', percent: 10, duration: { kind: 'region' } }, outcome: 'The new mark dries before you lift your finger. Sera checks the sky and puts the chart away.' },
       { label: 'Let the Gap Stand', detail: '', effect: { kind: 'gold', amount: 55 }, outcome: 'Sera slots the chart back among the others and pays you for keeping it whole.' },
     ],
   },

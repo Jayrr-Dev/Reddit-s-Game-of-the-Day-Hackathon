@@ -21,7 +21,7 @@ export const RESONANT_RARE_CURIOS: readonly StoryCurio[] = [
     description: 'A breath from the brass shakes the chimes. No one put their lips to it.',
     choices: [
       { label: 'Sound the Low Note', detail: '', cost: { kind: 'gold', amount: 45 },
-        effect: { kind: 'timedModifier', stat: 'magicDamage', percent: 15, duration: { kind: 'run' } },
+        effect: { kind: 'timedModifier', stat: 'magicDamage', percent: 15, duration: { kind: 'region' } },
         outcome: 'The tied votive splits. When the brass finally falls silent, the note still answers every breath you take.' },
       { label: 'Mute the Horn', detail: '', effect: { kind: 'gold', amount: 60 },
         outcome: 'The resonator crumbles in your fist. You find the watch station’s salvage deposit behind the mount.' },

@@ -5,6 +5,7 @@
 import { useContext, type ComponentProps } from 'react';
 import type { RunArtifactId } from '../../../shared/game/hellArtifacts';
 import { RunArtifacts } from './RunArtifacts';
+import type { CurioArtifactView } from '../../../shared/game/storyCurioArtifacts';
 import type { CardId } from '../../../shared/game/cards';
 import type { InventorySlot } from '../../../shared/game/inventory';
 import { useSavedBag } from '../../hooks/useSavedBag';
@@ -27,6 +28,8 @@ type Props = Omit<ComponentProps<typeof RunCharacterSheet>, 'profile' | 'deck' |
   runQuests?: readonly QuestProgressRow[] | undefined;
   runStats?: RunStats | undefined;
   artifacts?: readonly RunArtifactId[] | undefined;
+  /** Named event artifacts and Curio relics carried this run. */
+  curioArtifacts?: readonly CurioArtifactView[] | undefined;
   standaloneArtifacts?: boolean;
   /** Story runs only: Tomes of Regret left for an in-run respec. */
   runTomes?: number | undefined;
@@ -46,7 +49,7 @@ const runRespecProps = (owned: number, onAction: (action: RunAction) => void) =>
 };
 
 /** Run character sheet plus the Profile and Inventory tabs. */
-export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, standaloneArtifacts = false, training = false, runStats, runQuests, runTomes, ...sheet }: Props) => {
+export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, curioArtifacts, standaloneArtifacts = false, training = false, runStats, runQuests, runTomes, ...sheet }: Props) => {
   const username = useContext(PlayerName);
   const { items, discard, layout, setLayout, carryCards, wins, gold, lifetimeStats, activeQuestlines } = useSavedBag();
   const { character, onAction } = sheet;
@@ -67,7 +70,7 @@ export const BattleCharacterSheet = ({ deck, usesSpent, artifacts, standaloneArt
           <ProfileStrip username={username} wins={wins} gold={gold} />
           <ProfileStats level={character.level} vitals={sheet.vitals} cards={deck.length} run={runStats} totals={lifetimeStats} practice={training} />
           {!training && <ProfileQuestlines quests={activeQuestlines} items={items} runQuests={runQuests} />}
-          <RunArtifacts artifacts={artifacts} standalone={standaloneArtifacts} />
+          <RunArtifacts artifacts={artifacts} curio={curioArtifacts} standalone={standaloneArtifacts} />
         </>
       }
       deck={

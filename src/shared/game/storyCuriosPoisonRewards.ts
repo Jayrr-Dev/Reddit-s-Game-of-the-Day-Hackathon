@@ -10,7 +10,7 @@ export const STORY_CURIO_LAST_SEED = {
   choices: [
     {
       label: 'Press the Seed Into Mud', detail: '',
-      effect: { kind: 'timedModifier', stat: 'poisonApplied', percent: 10, duration: { kind: 'run' } },
+      effect: { kind: 'timedModifier', stat: 'poisonApplied', percent: 10, duration: { kind: 'region' } },
       outcome: 'The mud folds over the seed. A thin green line stays on your thumb.',
     },
     {

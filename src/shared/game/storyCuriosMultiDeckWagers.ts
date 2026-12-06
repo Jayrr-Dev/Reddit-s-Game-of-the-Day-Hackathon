@@ -12,7 +12,7 @@ export const MULTI_DECK_WAGER_CURIOS: readonly StoryCurio[] = [
         destroyCopies: { count: 1, eligibility: 'nonstarter' }, effect: { kind: 'gold', amount: 70 },
         outcome: 'The buckle falls free. A courier’s sealed deposit drops through the split lining.' },
       { label: 'Shift the Weight', detail: 'Pay for a shorter strap.',
-        cost: { kind: 'gold', amount: 25 }, effect: { kind: 'timedModifier', stat: 'directAttackDamage', percent: 10, duration: { kind: 'run' } },
+        cost: { kind: 'gold', amount: 25 }, effect: { kind: 'timedModifier', stat: 'directAttackDamage', percent: 10, duration: { kind: 'region' } },
         outcome: 'The load settles closer to your spine. Your hands feel lighter.' },
     ],
   },

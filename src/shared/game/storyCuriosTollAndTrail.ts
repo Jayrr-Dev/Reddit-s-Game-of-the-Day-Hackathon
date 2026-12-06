@@ -8,7 +8,7 @@ export const TOLL_AND_TRAIL_CURIOS: readonly StoryCurio[] = [
     description: 'The millstones turn. The grain chute is empty.',
     choices: [
       { label: 'Break the Tithe Wheel', detail: 'Lay an attack card between the millstones.',
-        destroyCopies: { count: 1, eligibility: 'attackRunOnly' }, effect: { kind: 'timedModifier', stat: 'directAttackDamage', percent: 25, duration: { kind: 'run' } },
+        destroyCopies: { count: 1, eligibility: 'attackRunOnly' }, effect: { kind: 'curioArtifact', artifact: 'titheWheelTooth' },
         outcome: 'The wheel bites down and will not turn again. You carry away the strength it took to stop it.' },
       { label: 'Clear the Grain Chute', detail: '', effect: { kind: 'heal', amount: 20 }, outcome: 'Flour spills into the trough. For the first time since you arrived, the mill smells like bread.' },
     ],

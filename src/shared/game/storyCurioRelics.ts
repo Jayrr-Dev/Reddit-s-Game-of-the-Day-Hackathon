@@ -4,12 +4,16 @@ export const STORY_CURIO_RELICS = {
     summary: 'First turn each fight: +30 Guard, −1 Draw.' },
   censerOfPassage: { name: 'Censer of Passage', rarity: 'Legendary', healingReductionPercent: 20,
     summary: 'Your first missed hit each fight becomes a Graze. Healing Received −20%.' },
-  bentMercy: { name: 'Bent Mercy', rarity: 'Legendary', onlyBelowHpPercent: 25, restoreHpPercent: 40 },
-  coalOath: { name: 'Coal Oath', rarity: 'Legendary', firstAttackBurn: 10, healingReductionPercent: 25 },
-  falseNorth: { name: 'False North', rarity: 'Legendary', wakeAfterVictories: 3, battleGoldMultiplier: 2 },
+  bentMercy: { name: 'Bent Mercy', rarity: 'Legendary', onlyBelowHpPercent: 25, restoreHpPercent: 40,
+    summary: 'Once per run, win a fight below 25% HP to restore 40% max HP.' },
+  coalOath: { name: 'Coal Oath', rarity: 'Legendary', firstAttackBurn: 10, healingReductionPercent: 25,
+    summary: 'Your first attack each fight applies 10 Burn. Healing Received −25%.' },
+  falseNorth: { name: 'False North', rarity: 'Legendary', wakeAfterVictories: 3, battleGoldMultiplier: 2,
+    summary: 'After 3 more victories, battle Gold is doubled.' },
   faultlineCrown: {
     name: 'Faultline Crown', rarity: 'Legendary',
     firstKnockbackExtraRows: 2, healingReductionPercent: 20,
+    summary: 'Your first knockback each fight pushes 2 extra rows. Healing Received −20%.',
   },
 } as const;
 

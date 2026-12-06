@@ -9,7 +9,7 @@ export const STORY_CURIO_OPENING_TURN: readonly CurioDraft[] = [
       {
         label: 'Bear the Coal', detail: '', destroyCopies: { count: 1, eligibility: 'eligible' },
         cost: { kind: 'hp', amount: 10 },
-        effect: { kind: 'timedModifier', stat: 'magicDamage', percent: 30, duration: { kind: 'run' } },
+        effect: { kind: 'curioArtifact', artifact: 'wingedCoal' },
         outcome: 'The ember settles beneath your mark. Its shadow goes with you.',
       },
       {

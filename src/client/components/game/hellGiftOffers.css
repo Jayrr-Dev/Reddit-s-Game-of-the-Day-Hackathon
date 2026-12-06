@@ -14,7 +14,7 @@
   background: transparent;
   color: #fff0d2;
 }
-.hell-gift-preview > .hell-gift-preview-item {
+.hell-gift-preview > .hell-gift-preview-item, .curio-artifact-card {
   border: 1px solid #b68d60;
   border-radius: .42rem;
   background: #211724f5;

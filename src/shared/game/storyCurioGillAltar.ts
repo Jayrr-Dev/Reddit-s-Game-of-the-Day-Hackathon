@@ -10,7 +10,7 @@ export const GILL_ALTAR_CURIO: StoryCurio = {
       effect: { kind: 'equipmentSalvage', pool: 'poisonEquipment' },
       outcome: 'The stone teeth close on your offering. Something hard knocks against the steps.' },
     { label: 'Hold Your Breath', detail: '', cost: { kind: 'hp', amount: 10 },
-      effect: { kind: 'timedModifier', stat: 'poisonDamage', percent: 25, duration: { kind: 'run' } },
+      effect: { kind: 'curioArtifact', artifact: 'gillStone' },
       outcome: 'The water drains before you gasp. The bitter taste stays.' },
   ],
 };

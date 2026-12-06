@@ -50,7 +50,7 @@ export const COMPOUND_RISK_CURIOS = [
     choices: [
       { label: 'Steady the Censer', detail: 'The bowl waits for a little fresh incense.',
         cost: { kind: 'gold', amount: 35 },
-        effect: { kind: 'timedModifier', stat: 'healingReceived', percent: 15, duration: { kind: 'run' } },
+        effect: { kind: 'timedModifier', stat: 'healingReceived', percent: 15, duration: { kind: 'region' } },
         outcome: 'The smoke rises at last. What was tight in your chest loosens with it.' },
       { label: 'Cut the Smoke', detail: 'The column has an edge you could put a blade through.',
         curseFamily: 'Famine', effect: { kind: 'gold', amount: 95 },

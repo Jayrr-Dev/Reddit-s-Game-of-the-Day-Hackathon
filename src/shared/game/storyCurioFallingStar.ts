@@ -14,7 +14,7 @@ export const FALLING_STAR_CURIO = {
     label: 'Brace in the Impact',
     detail: 'Hold your ground beneath the white fire.',
     cost: { kind: 'hp', amount: 30, lethal: true },
-    effect: { kind: 'timedModifier', stat: 'magicDamage', percent: 35, duration: { kind: 'run' } },
+    effect: { kind: 'curioArtifact', artifact: 'whitefireScar' },
     outcome: 'The hillside drops away. When the light dims, a sliver of it still runs beneath your skin.',
   }, {
     label: 'Catch the Ember',

@@ -44,7 +44,7 @@ export const ROOT_DRINKS_NAMES_CHAIN: ChainDefinition = {
         label: 'Let It Drink',
         detail: 'Lower your hand to the water.',
         curseFamily: 'Famine',
-        effect: { kind: 'timedModifier', stat: 'afflictionDamage', percent: 30, duration: { kind: 'run' } },
+        effect: { kind: 'curioArtifact', artifact: 'nameDrinkerRoot' },
         outcome: 'The cistern drinks the shadow of your hand. The letters below stop moving.',
       }],
     },

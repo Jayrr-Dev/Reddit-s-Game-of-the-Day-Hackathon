@@ -2,6 +2,9 @@ import { CURIO_SKILL_RULE } from '../../../shared/game/storyCurioSkillCards';
 import { useEffect, useRef, useState } from 'react';
 import { TypedSpeechText } from '../ui/TypedSpeechText';
 import { HEAVEN_SERVICE_RELICS, STORY_CURIO_RELICS } from '../../../shared/game/storyCurioRelics';
+import { curioArtifactView, curioRelicView, STORY_CURIO_ARTIFACTS } from '../../../shared/game/storyCurioArtifacts';
+import { storyCurioStatText, type StoryCurioModifierDuration } from '../../../shared/game/storyCurioTimedModifiers';
+import { CurioArtifactCard } from './CurioArtifactCard';
 import { playAcquisitionSound, playCardStash } from '../../lib/acquisitionAudio';
 import { playShopCoinDrop } from '../../lib/gameAudio';
 import { CombatView } from './CombatView';
@@ -47,30 +50,35 @@ import './shinigamiEncounter.css';
 import './storyCurio.css';
 import { eventIllustration } from './menu/eventIllustrations';
 
+/** Overlay kind and colour per stat; the words come from the shared stat text. */
 const TIMED_REWARD_READOUT = {
-  outgoingDamage: { kind: 'damage', label: 'damage', className: 'encounter-readout-damage' },
-  chargeAttackDamage: { kind: 'damage', label: 'Charge Damage', className: 'encounter-readout-damage' },
-  summonDamage: { kind: 'damage', label: 'Summon Damage', className: 'encounter-readout-damage' },
-  openingTurnDamage: { kind: 'damage', label: 'Opening-Turn Damage', className: 'encounter-readout-damage' },
-  magicDamage: { kind: 'damage', label: 'Magic Damage', className: 'encounter-readout-damage' },
-  rangedDamage: { kind: 'damage', label: 'Ranged Damage', className: 'encounter-readout-damage' },
-  meleeDamage: { kind: 'damage', label: 'Melee Damage', className: 'encounter-readout-damage' },
-  dodge: { kind: null, label: 'Dodge', className: 'encounter-readout-guard' },
-  bluntDamage: { kind: 'damage', label: 'Blunt Damage', className: 'encounter-readout-damage' },
-  bleedDamage: { kind: 'damage', label: 'Bleed damage', className: 'encounter-readout-damage' },
-  movementDamage: { kind: 'damage', label: 'Movement-card damage', className: 'encounter-readout-damage' },
-  damageAfterMovement: { kind: 'damage', label: 'damage on the first attack after Movement each turn', className: 'encounter-readout-damage' },
-  fireDamage: { kind: 'damage', label: 'Fire damage', className: 'encounter-readout-damage' },
-  iceDamage: { kind: 'damage', label: 'Ice damage', className: 'encounter-readout-damage' },
-  afflictionDamage: { kind: 'damage', label: 'Affliction Damage', className: 'encounter-readout-damage' },
-  poisonDamage: { kind: 'damage', label: 'Poison damage', className: 'encounter-readout-damage' },
-  poisonApplied: { kind: null, label: 'Poison applied', className: 'encounter-readout-guard' },
-  accuracy: { kind: null, label: 'Accuracy', className: 'encounter-readout-guard' },
-  magicAccuracy: { kind: null, label: 'Magic Accuracy', className: 'encounter-readout-guard' },
-  guardGained: { kind: 'guard', label: 'Guard gained', className: 'encounter-readout-guard' },
-  directAttackDamage: { kind: 'damage', label: 'attack damage', className: 'encounter-readout-damage' },
-  healingReceived: { kind: 'healing', label: 'healing received', className: 'encounter-readout-heal' },
-} satisfies Record<NonNullable<NonNullable<StoryCurioScene['result']>['timedModifier']>['stat'], { kind: EventGain['kind'] | null; label: string; className: string }>;
+  outgoingDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  chargeAttackDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  summonDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  openingTurnDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  magicDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  rangedDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  meleeDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  dodge: { kind: null, className: 'encounter-readout-guard' },
+  bluntDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  bleedDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  movementDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  damageAfterMovement: { kind: 'damage', className: 'encounter-readout-damage' },
+  fireDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  iceDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  afflictionDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  poisonDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  poisonApplied: { kind: null, className: 'encounter-readout-guard' },
+  accuracy: { kind: null, className: 'encounter-readout-guard' },
+  magicAccuracy: { kind: null, className: 'encounter-readout-guard' },
+  guardGained: { kind: 'guard', className: 'encounter-readout-guard' },
+  directAttackDamage: { kind: 'damage', className: 'encounter-readout-damage' },
+  healingReceived: { kind: 'healing', className: 'encounter-readout-heal' },
+} satisfies Record<NonNullable<NonNullable<StoryCurioScene['result']>['timedModifier']>['stat'], { kind: EventGain['kind'] | null; className: string }>;
+
+/** How long a timed event boost lasts, as the tail of the readout sentence. */
+const timedDurationText = (duration: StoryCurioModifierDuration) => duration.kind === 'run' ? ' for this run'
+  : duration.kind === 'region' ? ' for the rest of this region' : duration.count === 1 ? ' in the next fight' : ' for the next ' + duration.count + ' fights';
 
 const terrainArt: Record<StoryCurio['art'], string> = { snow, forest, highlands, roadside, starfall, summit, cathedral, ruins, dunes, bridge };
 const CURIO_DEPARTURE: Record<StoryCurio['art'], string> = {
@@ -230,7 +238,9 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
   const kuromori = choices.some(choice => choice.effect.kind === 'colossusDuel');
   const kuromoriOpening = 'Ash hides a broken ring. At its center, a stone seal is warm to the touch.';
   const rewardCard = result?.card ?? result?.riskCardOffer;
-  const reward = awardedRing || rewardCard ? <>
+  const artifactReward = result?.artifact ? curioArtifactView(result.artifact) : result?.relic ? curioRelicView(result.relic) : undefined;
+  const reward = awardedRing || rewardCard || artifactReward ? <>
+    {artifactReward && <CurioArtifactCard artifact={artifactReward}/>}
     {awardedRing && <JewelryInfo id={result!.equipment!} name={awardedRing.name} slot={awardedRing.slot} compact/>}
     {rewardCard === 'colossus' ? <div className="kuromori-card-reveal"><CardView cardId={rewardCard} size="offer" isPreview/></div> : rewardCard && <CardView cardId={rewardCard} size="offer" isPreview/>}
   </> : undefined;
@@ -244,17 +254,18 @@ export function StoryCurioEncounter({ run, scene, onAction }: { run: RunState; s
         {holyRelicReveal && HEAVEN_SERVICE_RELICS.map(id => <span key={id}><br/><strong>{STORY_CURIO_RELICS[id].name}:</strong>{' '}{STORY_CURIO_RELICS[id].summary}</span>)}
         {!result && scene.id === 'plan-twin-eclipse-range-bridge-between-shadows' && <> A lost wager costs <strong className='text-hp'>35% Max HP</strong> and can kill you.</>}
         {worldItem && item && <> You gain <em><Glyph name={item.icon} className="inline-block size-4 align-middle"/> {worldItem.quantity === 1 ? item.name : worldItem.quantity + ' ' + item.pluralName}</em>.</>}
-        {result?.relic && <> <strong>{STORY_CURIO_RELICS[result.relic].name}</strong> joins your relics for this run.</>}{result?.orderedCopies && <> {result.orderedCopies === 1 ? 'Your chosen card leads' : 'Your chosen cards lead'} the next normal opening draw.</>}
+        {result?.relic && <> <strong>{STORY_CURIO_RELICS[result.relic].name}</strong> joins your artifacts.</>}{result?.orderedCopies && <> {result.orderedCopies === 1 ? 'Your chosen card leads' : 'Your chosen cards lead'} the next normal opening draw.</>}
         {result?.goldWager && <> You stake <em><GoldAmount amount={result.goldWager.stake}/></em>. {result.goldWager.gross > 0 && <>You receive <em><GoldAmount amount={result.goldWager.gross}/></em>.</>}</>}
         {result?.openingRush && <> <strong>+{result.openingRush.amount} Rush</strong> at the start of each of the next battle's first {result.openingRush.turns} turns.</>}
         {result?.openingGuard && <> <em className="encounter-readout-guard">+{result.openingGuard.amount} Guard</em> on turn one {result.openingGuard.fights === 1 ? 'of the next fight' : 'of the next ' + result.openingGuard.fights + ' fights'}.</>}
         {result && !result.goldWager && result.gold > 0 && <> You gain <em><GoldAmount amount={result.gold}/></em>.</>}
         {result && !result.goldWager && result.gold < 0 && <> You spend <em><GoldAmount amount={-result.gold}/></em>.</>}
-        {result?.scornRanks && <> <strong>+{result.scornRanks} Scorn</strong> for this run.</>}
-        {result?.maxHpGrowth && <> <em className="encounter-readout-heal">+{result.maxHpGrowth}% Max HP</em> for this run.</>}
+        {result?.artifact && <> <strong>{STORY_CURIO_ARTIFACTS[result.artifact].name}</strong> joins your artifacts.</>}
+        {result?.scornRanks && !result.artifact && <> <strong>+{result.scornRanks} Scorn</strong> for this run.</>}
+        {result?.maxHpGrowth && !result.artifact && <> <em className="encounter-readout-heal">+{result.maxHpGrowth}% Max HP</em> for this run.</>}
         {result && result.hp > 0 && <> You recover <em className="encounter-readout-heal">{result.hp} HP</em>.</>}
         {result && result.hp < 0 && <> You lose <em className="text-hp">{-result.hp} HP</em>.</>}
-        {timed && timedReadout && <> <em className={timedReadout.className}>+{timed.percent}{timed.stat === 'accuracy' || timed.stat === 'magicAccuracy' || timed.stat === 'dodge' ? ' percentage points of ' : '% '}{timedReadout.label}</em>{timed.duration.kind === 'run' ? ' for this run' : timed.duration.count === 1 ? ' in the next fight' : ' for the next ' + timed.duration.count + ' fights'}.</>}
+        {timed && timedReadout && !result?.artifact && <> <em className={timedReadout.className}>{storyCurioStatText(timed.stat, timed.percent)}</em>{timedDurationText(timed.duration)}.</>}
         {result?.openingGuard?.revive && <> A lethal hit during the blessing <em className="encounter-readout-heal">revives you once at 50% HP</em> and ends it.</>}
         {result?.lethalRevive && <> <em className="encounter-readout-heal">Revive once at 50% HP</em> on a lethal hit this run.</>}
         {result?.blessed && <> You deal <em className="encounter-readout-damage">{SHRINE_DAMAGE_BONUS}% more damage</em>{blessedFights > 0 ? ' for '+blessedFights+' '+(blessedFights === 1 ? 'battle' : 'battles') : ''}.</>}

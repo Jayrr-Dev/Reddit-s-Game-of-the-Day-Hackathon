@@ -9,7 +9,7 @@ export const COLD_EGG_WARM_NEST: StoryCurio = {
     { label: 'Warm the Nest', detail: '', destroyCopies: { count: 1, eligibility: 'expendableUtility' },
       effect: { kind: 'card', card: 'shadeclutch' }, outcome: 'The reeds give way. A little shadow leans into your palm.' },
     { label: 'Carry It Into Shadow', detail: '', cost: { kind: 'gold', amount: 55 },
-      effect: { kind: 'timedModifier', stat: 'summonDamage', percent: 20, duration: { kind: 'run' } },
+      effect: { kind: 'curioArtifact', artifact: 'shadowEgg' },
       outcome: 'The keeper takes your offering without lifting the cloth. Something stirs under the other nests.' },
   ],
 };

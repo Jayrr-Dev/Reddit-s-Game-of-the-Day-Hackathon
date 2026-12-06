@@ -27,7 +27,7 @@ export const FALLEN_MERIDIAN_CHAIN = {
       choices: [
         { label: 'Catch the Falling End', detail: '',
           destroyCopies: { count: 1, eligibility: 'skillNonBound' },
-          effect: { kind: 'timedModifier', stat: 'magicDamage', percent: 25, duration: { kind: 'run' } },
+          effect: { kind: 'curioArtifact', artifact: 'meridianShard' },
           outcome: 'The card disappears in the light. The falling line holds steady, burning in its place.' },
         { label: 'Sight Along the Shard', detail: '', cost: { kind: 'gold', amount: 45 },
           effect: { kind: 'worldItem', item: HEX_BOX, quantity: 1 },

@@ -46,7 +46,7 @@ export const STAR_HEAVEN_CHAIN: ChainDefinition = {
         label: 'Darken the Lens',
         detail: 'Feed two cards that are not bound to a quest into the darkened glass.',
         destroyCopies: { count: 2, eligibility: 'eligible' },
-        effect: { kind: 'timedModifier', stat: 'magicDamage', percent: 25, duration: { kind: 'run' } },
+        effect: { kind: 'curioArtifact', artifact: 'darkenedLens' },
         outcome: 'One light for each page. Then she turns the glass over so you can see what your shadow has been reading.',
       }],
     },

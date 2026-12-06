@@ -68,7 +68,7 @@ export const RARE_BRANCH_CURIOS = [
     description: "One branch is touched smooth. The other is still sharp.",
     outsideFinale: true,
     choices: [
-      {"label":"Grip the split branch","detail":"The smooth side is not as smooth as it looks.","cost":{"kind":"hp","amount":8},"effect":{"kind":"timedModifier","stat":"guardGained","percent":15,"duration":{"kind":"run"}},"outcome":"The branch draws blood, then holds steady. Your grip does not shake when you let go."},
+      {"label":"Grip the split branch","detail":"The smooth side is not as smooth as it looks.","cost":{"kind":"hp","amount":8},"effect":{"kind":"timedModifier","stat":"guardGained","percent":15,"duration":{"kind":"region"}},"outcome":"The branch draws blood, then holds steady. Your grip does not shake when you let go."},
       {"label":"Cut down the sharp branch","detail":"The edge points out from the shrine.","curseFamily":"Famine","effect":{"kind":"gold","amount":90},"outcome":"A buried offering rolls out beneath the cut. The leaves fold in against the light."},
     ],
   },
@@ -198,7 +198,7 @@ export const RARE_BRANCH_CURIOS = [
     description: 'There is water on only one side of the hammer.',
     choices: [
       { label: 'Wake the Spring', detail: '', cost: { kind: 'hp', amount: 12 },
-        effect: { kind: 'maxHpGrowth', percent: 20 },
+        effect: { kind: 'curioArtifact', artifact: 'upwardSpring' },
         outcome: 'The seam opens. Water falls upward for a breath before it finds the dry basin.' },
       { label: 'Plug the Leak', detail: '', effect: { kind: 'heal', amount: 25 },
         outcome: 'The leak slows to a bead. You wet your lips before you press the last stone into place.' },
@@ -288,7 +288,7 @@ export const RARE_BRANCH_CURIOS = [
     region: 'Threefold Reach', siteName: 'The Reliquary', art: 'cathedral',
     description: 'The scales balance. One pan is empty.',
     choices: [
-      { label: 'Set Your Hand on the Pan', detail: '', cost: { kind: 'hp', amount: 35, lethal: true }, effect: { kind: 'scornRanks', amount: 5 },
+      { label: 'Set Your Hand on the Pan', detail: '', cost: { kind: 'hp', amount: 35, lethal: true }, effect: { kind: 'curioArtifact', artifact: 'uncondemnedWeight' },
         outcome: 'The pan falls. Your hand does not leave it until it has learned the weight.' },
       { label: 'Lay Down the Signet', detail: '', equipmentStake: { minimumRarity: 'Epic', allowEquipped: true },
         effect: { kind: 'equipmentSalvage', pool: 'uncondemned' },

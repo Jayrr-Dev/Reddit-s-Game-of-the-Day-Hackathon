@@ -8,6 +8,6 @@ export const FOURTH_GLOVE_CURIO = {
   description: 'Three pairs hang on the rail. The fourth handprint has not cooled.',
   choices: [
     { label: 'Take the Hot Glove', detail: '', outcome: 'The glove leaves the rail. The last handprint stays lit.', curseFamily: 'War', effect: { kind: 'fixedEquipment', id: CRUCIBLE_MITT } },
-    { label: 'Put Out the Brazier', detail: '', outcome: 'The coals go black. The warmth stays under your skin.', effect: { kind: 'timedModifier', stat: 'guardGained', percent: 20, duration: { kind: 'run' } } },
+    { label: 'Put Out the Brazier', detail: '', outcome: 'The coals go black. The warmth stays under your skin.', effect: { kind: 'curioArtifact', artifact: 'quenchedBrazier' } },
   ],
 } satisfies StoryCurio;
