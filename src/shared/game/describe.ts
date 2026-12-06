@@ -421,7 +421,7 @@ export const STATUS_INFO: Record<StatusId | 'guard', StatusInfo> = {
   },
   reflect: {
     label: 'Reflect',
-    description: 'Returns **50%** of the damage a landed attack deals to your HP and Guard. Uses one charge for the entire attack, including multi-hit attacks. Does not block the original damage.',
+    description: 'Returns **50%** of the damage a landed attack deals to your HP and Guard. Uses one charge for the entire attack, including multi-hit attacks.',
   },
   retaliate: {
     label: 'Retaliate',
