@@ -10,9 +10,11 @@ type RouteEdge = { id: string; from: AreaPoint; to: AreaPoint; fork?: number; ro
 export function villageRouteLayout(input: readonly AreaMapNode[]): { nodes: AreaMapNode[]; edges: RouteEdge[] } {
   const lane = (node: AreaMapNode) => node.x < 50 ? 0 : 2;
   const x = (room: number) => room === 0 ? 20 : room === 2 ? 80 : 50;
+  const hasCache = input.some(node => node.id === VAULT_CACHE_ID);
   const nodes = input.map(node => {
-    if (node.id === VAULT_CACHE_ID) return node;
-    if (node.room !== undefined && isSharedServiceRoom(node.room)) return { ...node, x: 75, y: 12 };
+    // The main-path Curio mirrors the Rest Site across the patrol; a Shop/Inn/Blacksmith spur moves out past it.
+    if (node.id === VAULT_CACHE_ID) return { ...node, x: 67, y: 12 };
+    if (node.room !== undefined && isSharedServiceRoom(node.room)) return { ...node, x: hasCache ? 84 : 75, y: 12 };
     if (node.room === CAMPFIRE_ROOM) return { ...node, x:33, y:12 };
     if (node.kind === 'battle') return {...node, x:50, y:node.battle === 0 ? 81 : 16};
     if (node.kind === 'building') return {...node, x:x(node.room ?? 1),y:node.room === 1 ? 44 : 57};
@@ -31,7 +33,7 @@ export function villageRouteLayout(input: readonly AreaMapNode[]): { nodes: Area
     if (node.id === VAULT_CACHE_ID || node.room !== undefined && isSharedServiceRoom(node.room)) {
       if (patrol) {
         edges.push({id:node.id, from:patrol, to:node});
-        if (node.id !== VAULT_CACHE_ID) edges.push({id:node.id+'-onward', from:node, to:VILLAGE_ROUTE_EXIT});
+        edges.push({id:node.id+'-onward', from:node, to:VILLAGE_ROUTE_EXIT});
       }
       continue;
     }

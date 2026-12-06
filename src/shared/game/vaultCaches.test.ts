@@ -82,3 +82,21 @@ void test('an entered area freezes fork rules at v53, but the main-path Curio fo
   assert.equal(opensFixedMainCache({...frozen,rulesVersion:76},VAULT_CACHE_ROOM),true);
   assert.equal(opensFixedMainCache({...frozen,rulesVersion:76},0),false);
 });
+void test('on Village Green maps the main-path Curio also closes once the service stop was visited', () => {
+  const site: AreaSite = { kind: 'field', map: 'Village Green', name: 'Border Village', flavour: '' };
+  const version = LATEST_CONQUEST_VERSION;
+  const base = createRun(key, undefined, 0, 0, [], undefined, 1, undefined, false, version);
+  const tested = [2, 3].flatMap(stop => {
+    const battles = buildAreaBattles(site, key, stop, 0, version);
+    const service = regionalService(site, battles, { dailyKey: key, stop, attempt: 0, version, authoredVillage: true });
+    if (!battles.some(battle => battle.villageStage === 'patrol') || service?.room === undefined) return [];
+    const camp = (visited: number[]): RunState => ({ ...base, stop, phase: { kind: 'area-camp', explored: visited.length, visited },
+      area: { site, stop: { kind: 'horde', site, heroIds: [] }, battle: battles.length - 1, wave: 0, battles } });
+    const cache = { ...visit, eventLibrary: true, shopMap: true } as const;
+    assert.notEqual(runReducer(camp([]), cache).phase, camp([]).phase, 'cache opens from the patrol');
+    const passed = camp([service.room]);
+    assert.equal(runReducer(passed, cache), passed, 'stop ' + stop + ': cache is behind the service');
+    return [stop];
+  });
+  assert.ok(tested.length > 0, 'a forward village with a service was checked');
+});

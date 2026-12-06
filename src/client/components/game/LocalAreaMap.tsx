@@ -353,7 +353,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     : clearedBranchRoom !== undefined ? [...route.visited, clearedBranchRoom] : route.visited;
   // Every lane gets its guard Skirmish from v85, so each map row has a stop on every lane.
   const generated = withLaneGuards([...branches.map(node => mainCache && node.fork !== undefined && node.destination?.reward && node.kind === 'curio'
-    ? { ...node, label:'Side cache' } : node), ...roadsideCurios(site, battles, branchSeed?.version), ...(mainCache && !forwardVillage ? [mainCache] : []), ...(service ? [service] : []),
+    ? { ...node, label:'Side cache' } : node), ...roadsideCurios(site, battles, branchSeed?.version), ...(mainCache ? [mainCache] : []), ...(service ? [service] : []),
     ...(showSharedRest ? [{
       id: 'trail-campfire', label: 'Rest Site', battle: restBattle, kind: 'curio' as const, room: CAMPFIRE_ROOM, x: 50, y: 29,
     }] : [])].map(node => node.kind === 'curio' && extraShop?.battle === node.battle && extraShop.room === node.room
@@ -452,7 +452,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
     if (node.kind === 'battle' || (node.kind === 'skirmish' && clearedBranchRoom !== undefined && node.room === clearedBranchRoom)) return 'Defeated';
     if (node.room === REGIONAL_INN_ROOM && interaction.visited.includes(CAMPFIRE_ROOM)) return 'Closed';
     if (oneWay && node.room !== undefined && node.room !== CAMPFIRE_ROOM && !isSharedServiceRoom(node.room) && outdoorSideRouteClosed(node.room, routeVisits.filter(room => !isSharedServiceRoom(room)))) return 'Closed';
-    if (outdoorLayout && node.id === VAULT_CACHE_ID && mainCacheBehindService(VAULT_CACHE_ROOM, interaction.visited)) return 'Closed';
+    if ((outdoorLayout || graph) && node.id === VAULT_CACHE_ID && mainCacheBehindService(VAULT_CACHE_ROOM, interaction.visited)) return 'Closed';
     if (classified && visitKind(node,battles) === 'rest' && node.room !== REGIONAL_INN_ROOM && restRoom !== undefined && restRoom !== node.room) return 'Closed';
     if (forwardVillage && interaction.battle === 0) {
       if (node.kind === 'building' && !isSharedServiceRoom(node.room ?? -1) && committedBuilding !== undefined && node.room !== committedBuilding) return 'Closed';
@@ -625,10 +625,9 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             : door.kind === 'exit' ? 'This door takes you out of the area and continues your run.'
               : door.kind === 'next' ? 'Go straight to the next encounter.'
                 : village ? 'Step through the gate to start the Gate Watch encounter.' : 'Step through the door to begin.'}</p>
+          {/* The exit door only leaves; the main-path Curio is its own map pin (Sam, 2026-12-06). */}
           {door?.kind === 'exit' && mainCache && status(mainCache) === 'Available' &&
-            (forwardVillage && interaction
-              ? <Button variant="menu" onClick={() => { setDoorAnchor(undefined); interaction.onVisit(VAULT_CACHE_ROOM); }}>{cacheIsCurio ? 'Explore Curio' : 'Open card cache'}</Button>
-              : <small>{cacheIsCurio ? 'Something remains unexplored on this map.' : "There's an unopened card cache on this map."}</small>)}
+            <small>{cacheIsCurio ? 'Something remains unexplored on this map.' : "There's an unopened card cache on this map."}</small>}
           {door && !lockedPatrol && <Button variant="menuPrimary" onClick={() => { setDoorAnchor(undefined); if (door.kind === 'exit') playDoorFor('Leave area'); door.onProceed(); }}>{door.label}</Button>}
         </div>
       </ItemInfoPopover>}

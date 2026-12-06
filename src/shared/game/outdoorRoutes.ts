@@ -1,5 +1,5 @@
 import { areaTerrain } from './areaMap.ts';
-import { hasAreaApproaches, OUTDOOR_ROUTE_CONQUEST_VERSION, type AreaSite } from './conquestAreas.ts';
+import { hasAreaApproaches, OUTDOOR_ROUTE_CONQUEST_VERSION, type AreaBattle, type AreaSite } from './conquestAreas.ts';
 import { isSharedServiceRoom } from './mapShops.ts';
 import { VAULT_CACHE_ROOM } from './vaultCaches.ts';
 
@@ -22,6 +22,11 @@ export function usesForwardOutdoorLayout(site: AreaSite): boolean {
   if (site.secretBoss === 'greed') return false;
   const ordinaryChamber = !site.cityBoss && !site.secretBoss && terrain !== 'village' && (site.kind === 'depths' || site.kind === 'city');
   return terrain === 'bridge' || ordinaryChamber || ((terrain === 'road' || terrain === 'woods' || terrain === 'peak') && site.kind === 'field');
+}
+
+/** Forward Village Green maps: the Curio and the service spur both branch off the Village Patrol toward the exit. */
+export function serviceSpurPassesCache(site: AreaSite, battles: readonly AreaBattle[]): boolean {
+  return usesForwardOutdoorLayout(site) || (areaTerrain(site) === 'village' && battles.some(battle => battle.villageStage === 'patrol'));
 }
 
 /** The Shop/Inn/Blacksmith spur leaves the corridor beside or after the main-path Curio, so visiting it passes the Curio for good. */
