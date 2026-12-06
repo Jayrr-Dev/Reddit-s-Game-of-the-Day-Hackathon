@@ -125,6 +125,12 @@
   /* The ground shadow a unit casts (GroundShadow). */
   --color-ground-shadow: #000000;
 
+  /* --- MAP STOPS --- */
+  /* The silver circle behind an Unknown ("?") map stop. */
+  --color-silver: #b9bec6;
+  --color-silver-edge: #6d737c;
+  --color-silver-ink: #2b2f36;
+
   /* --- BRAND --- */
   --color-accent: #d4a24c;
   --color-accent-hover: #e8bb66;

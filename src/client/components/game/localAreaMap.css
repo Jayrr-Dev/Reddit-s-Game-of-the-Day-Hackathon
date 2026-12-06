@@ -161,6 +161,8 @@
   border-color: #8b6339;
 }
 .local-area-pin[data-visit='building'] .local-area-pin-icon { color: #294e45; background: #d3d9ae; }
+/* Unknown stops draw their own silver circle; drop the default pin disc behind it. */
+.local-area-pin[data-visit='unknown'] .local-area-pin-icon { background: none; border-color: transparent; box-shadow: none; }
 .map-visit-legend { display: flex; flex-wrap: wrap; gap: .35rem .7rem; }
 .map-visit-legend span, .region-boss-label { display: inline-flex; align-items: center; gap: .26rem; }
 .map-visit-legend svg, .region-boss-label svg { width: 1rem; height: 1rem; flex: none; }

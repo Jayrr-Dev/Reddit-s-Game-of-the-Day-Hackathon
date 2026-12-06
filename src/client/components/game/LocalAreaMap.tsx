@@ -63,6 +63,8 @@ import { OUTDOOR_AREA_EXIT, roadsideCurios } from '../../../shared/game/roadside
 import { MAP_VISIT_LABELS, MAP_VISITS_CONQUEST_VERSION, storyFightTier, type MapVisitKind } from '../../../shared/game/mapVisits';
 import { battleNeedsRest, bossRestOpensFirst, CAMPFIRE_ROOM, sharedRestBattle } from '../../../shared/game/restSites';
 import { MapVisitIcon } from './MapVisitIcon';
+import { isUnknownStop, UNKNOWN_STOP_CLUE, UNKNOWN_STOP_LABEL, UNKNOWN_STOPS_CONQUEST_VERSION } from '../../../shared/game/unknownStops';
+import type { UnknownStopKind } from '../../../shared/constants/unknownStops';
 import { routeSoFar } from '../../../shared/game/routeSoFar';
 import { nextStops, pointKey } from '../../../shared/game/nextStops';
 import { nextFightOpensFromStop } from '../../../shared/game/mapDoors';
@@ -105,6 +107,13 @@ function visitKind(node: AreaMapNode, battles: readonly AreaBattle[]): MapVisitK
   if (node.kind === 'battle' || node.kind === 'skirmish') return node.approach === undefined &&
     node.kind === 'battle' && battleNeedsRest(battles[node.battle]) ? 'boss' : 'fight';
   return node.kind;
+}
+
+/** The stop type an Unknown pin may hide; encounters, bosses, the main cache and secrets always show. */
+function unknownStopKind(node: AreaMapNode, battles: readonly AreaBattle[]): UnknownStopKind | undefined {
+  if (node.kind === 'battle' || node.id.startsWith('boss-rest-') || node.id === VAULT_CACHE_ID || node.destination?.secret || node.destination?.greed) return undefined;
+  const kind = visitKind(node, battles);
+  return kind === 'boss' || kind === 'unknown' ? undefined : kind;
 }
 
 // --- CHAMBER PLAN ---
@@ -295,6 +304,14 @@ function LocalPin({ node, status, reachable, selected, diagram, popup, kind, bui
   </button>;
 }
 
+/** What an Unknown pin's popover says: nothing about what is inside, only whether taking it closes other paths. */
+function UnknownStopCopy({ closed, closesOthers }: { closed: boolean; closesOthers: boolean }) {
+  return <>
+    <p>{UNKNOWN_STOP_CLUE}</p>
+    {closed ? <p>This path closed when you chose another route.</p> : closesOthers && <p>Choosing this path closes the other side paths.</p>}
+  </>;
+}
+
 /** Before travel this is an inspection map; after a battle its pins are visitable. */
 export function LocalAreaMap({ site, battles, heading = site.name, onBack, interaction, branching, onApproach, children, mapHandoff, branchSeed, currentRoom, clearedBranchRoom, passage, roomEvent, roomCard, onRoomCardChoice, mapToolbar, clearedThrough, trail, practiceCleared, restRoom, mapShops, bonusShopRegion, onTownWell, specialCurio }: Props) {
   const [selection, setSelection] = useState<string>();
@@ -441,6 +458,17 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       sibling.room !== undefined && routeVisits.includes(sibling.room))) return 'Closed';
     return node.room !== undefined && interaction.visited.includes(node.room) ? 'Visited' : 'Available';
   };
+  // --- UNKNOWN STOPS ---
+  // A hidden stop shows as a silver "?" until the player enters it (or has already been there); then it reveals what it is.
+  const travelledTo = (node: AreaMapNode) => node.room !== undefined && Boolean(route && (route.travelledRooms?.[node.battle]?.includes(node.room) ||
+    (route.battle === node.battle && route.visited.includes(node.room))));
+  const isHiddenStop = (node: AreaMapNode) => {
+    const kind = branchSeed && node.id !== specialCurio?.id ? unknownStopKind(node, battles) : undefined;
+    return kind !== undefined && !!branchSeed && isUnknownStop(branchSeed, site.name, { id: node.id, kind }) &&
+      node !== currentNode && !travelledTo(node) && !['Visited', 'Defeated'].includes(status(node));
+  };
+  const detailHidden = detailNode !== undefined && isHiddenStop(detailNode);
+  const showsUnknownStops = (branchSeed?.rulesVersion ?? branchSeed?.version ?? 0) >= UNKNOWN_STOPS_CONQUEST_VERSION;
   const checkpoints = route ? Array.from({ length: route.battle + 1 }, (_, battle) => {
     const fight = nodes.find(node => node.kind === 'battle' && node.battle === battle &&
       (node.approach === undefined || node.approach === route.approach));
@@ -534,7 +562,7 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
       {helpAnchor && <ItemInfoPopover anchor={helpAnchor} title="Map information" onDismiss={() => setHelpAnchor(undefined)}>
         <div className="item-info-popover-copy local-area-popover-content">
           <div className="map-visit-legend">
-            {(Object.keys(MAP_VISIT_LABELS) as MapVisitKind[]).map(kind =>
+            {(Object.keys(MAP_VISIT_LABELS) as MapVisitKind[]).filter(kind => kind !== 'unknown' || showsUnknownStops).map(kind =>
               <span key={kind}><MapVisitIcon kind={kind}/><strong>{MAP_VISIT_LABELS[kind]}</strong></span>)}
           </div>
         </div>
@@ -601,7 +629,10 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
         </div>
       </ItemInfoPopover>}
       {currentNode && <WraithMapPin x={currentNode.x + (graph && currentNode.kind === 'building' ? currentNode.x > 65 ? -4 : 4 : 0)} y={pinBesideEncounter ? currentNode.y : currentNode.y + (graph ? 5 : 8)} label={currentNode.label} beside={pinBesideEncounter}/>}
-      {nodes.filter(node => !village || door?.kind !== 'next' || node !== nextEncounter).map(node => <LocalPin key={node.id} node={node} status={status(node)} reachable={isReachable(node)} actionLabel={node === cityBossAction ? door?.label : undefined} popup={village || !!onApproach || classified || node.kind !== 'battle'}
+      {nodes.filter(node => !village || door?.kind !== 'next' || node !== nextEncounter).map(node => isHiddenStop(node)
+        ? <LocalPin key={node.id} node={{ ...node, label: UNKNOWN_STOP_LABEL }} status={status(node)} reachable={isReachable(node)} popup kind="unknown"
+          selected={node.id === selection} onClick={anchor => showDetail(node, anchor)} />
+        : <LocalPin key={node.id} node={node} status={status(node)} reachable={isReachable(node)} actionLabel={node === cityBossAction ? door?.label : undefined} popup={village || !!onApproach || classified || node.kind !== 'battle'}
         fightArt={encounterArt(node, battles[node.battle])}
         stopArt={cityScene && visitKind(node, battles) === "boss" ? cityBossSprite(battles[node.battle])
           : (curioArt.has(node.id) || atlasStops && (node.kind === "building" || node.kind === "curio" && (curioArtSetting === 'outdoor' || visitKind(node, battles) !== 'curio')) || cityScene && usesServiceArt(node) || village && node.kind === "curio" && (usesServiceArt(node) || visitKind(node, battles) === "rest"))
@@ -609,14 +640,15 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
         buildingArt={forwardVillage && (node.kind === 'building' || (node.kind === 'curio' && node.fork !== undefined))} selected={node.id === selection}
         {...(classified && { kind:visitKind(node,battles) })}
         onClick={anchor => showDetail(node, anchor)} />)}
-      {details && detailNode && <ItemInfoPopover key={detailNode.id} anchor={details.anchor} title={detailNode.label} preferAbove={!cityScene}
+      {details && detailNode && <ItemInfoPopover key={detailNode.id} anchor={details.anchor} title={detailHidden ? UNKNOWN_STOP_LABEL : detailNode.label} preferAbove={!cityScene}
         onDismiss={() => setDetails(current => current?.id === detailNode.id ? undefined : current)}>
         <div className="item-info-popover-copy local-area-popover-content">
           <header className="local-area-stop-heading">
-            <strong>{detailNode.label}</strong>
+            <strong>{detailHidden ? UNKNOWN_STOP_LABEL : detailNode.label}</strong>
             <small>{status(detailNode)}</small>
           </header>
           {status(detailNode) === 'Other route' ? <p>You entered through the other route. This path is closed for this visit.</p>
+          : detailHidden ? <UnknownStopCopy closed={status(detailNode) === 'Closed'} closesOthers={oneWay || detailNode.fork !== undefined} />
           : classified && visitKind(detailNode,battles) === 'rest' ? <p>{(detailNode.room === 0 || detailNode.room === REGIONAL_INN_ROOM) ? 'Rest to recover 50% max HP, explore, or open your stash.'
             : detailNode.id.startsWith('boss-rest-') && !bossRestOpensFirst(battles[detailNode.battle]) ? 'Defeat the boss’s escorts to reach this Rest Site, then face the boss.'
             : 'Rest to recover 33% max HP, explore, or open your stash.'}</p>
@@ -648,8 +680,8 @@ export function LocalAreaMap({ site, battles, heading = site.name, onBack, inter
             Enter Rest Site
           </Button>}
           {interaction && detailNode.room !== undefined && status(detailNode) === 'Available' &&
-            <Button variant="menuPrimary" onClick={() => { setDetails(undefined); if (detailNode.room !== CAMPFIRE_ROOM) playDoorFor(visitLabel); interaction.onVisit(detailNode.room!); }}>
-              {visitLabel}
+            <Button variant="menuPrimary" onClick={() => { setDetails(undefined); if (detailNode.room !== CAMPFIRE_ROOM) playDoorFor(detailHidden ? 'Explore' : visitLabel); interaction.onVisit(detailNode.room!); }}>
+              {detailHidden ? 'Explore' : visitLabel}
             </Button>}
         </div>
       </ItemInfoPopover>}
