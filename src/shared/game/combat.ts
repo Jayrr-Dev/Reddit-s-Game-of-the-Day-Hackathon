@@ -3944,7 +3944,10 @@ const applyHeroEffect = (
     case 'ruthlessSun': {
       const charging = updateHeroes(state, [actor.uid], unit => {
         const airborne = { ...withAloft(unit, 0), ruthlessSun: effect.stage, ruthlessSunPower: effect.power };
-        if (effect.stage === 3) return airborne;
+        // Repeat throws grant normal Invincible charges, not temporary charge-phase ward.
+        if (effect.stage === 3) return effect.ward
+          ? addStatus(airborne, 'invincible', effect.ward)
+          : airborne;
         const ward = effect.ward ?? ruthlessSunWard(undefined, 0);
         const existing = unit.statuses.invincible - sunWardRemaining(unit);
         return {

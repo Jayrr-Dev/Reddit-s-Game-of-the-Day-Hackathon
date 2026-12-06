@@ -2001,7 +2001,9 @@ const describeHeroEffect = (
       const amount = ruthlessSunBurn(tier);
       const burn = describeHeroEffect(unit, { kind: 'burn', amount }, debuffBonus, player);
       return { ...burn, showValue: true,
-        label: effect.stage === 3 ? 'Throws on his next turn. Burn ' + burn.text + '.' : 'Form ' + tier + '. Burn ' + burn.text + ' when thrown.' };
+        label: effect.stage === 3
+          ? 'Throws on his next turn. Burn ' + burn.text + '.' + (effect.ward ? ' Gains Invincible ' + effect.ward + '.' : '')
+          : 'Form ' + tier + '. Burn ' + burn.text + ' when thrown.' };
     }
     case 'raptureWindup':
       return { kind: 'summon', text: '1', label: 'The seal fires next enemy turn.' };

@@ -161,7 +161,7 @@ void test('after surviving the first Sun, Kemor can throw again once per regular
   const setup = battle();
   const base = { ...setup.heroes[0]!, moveIndex: KEMOR_ROTATION_LENGTH - 1 };
   assert.notEqual(plannedHeroMoves(base, [base])[0]?.move.name, RUTHLESS_SUN);
-  const actor = { ...base, hp: 80, ruthlessSun: 4 as const, ruthlessSunWardRemaining: 0 };
+  const actor = addStatus({ ...base, hp: 80, ruthlessSun: 4 as const, ruthlessSunWardRemaining: 0 }, 'invincible', 2);
   const state = { ...setup, heroes: [actor] };
   assert.equal(describeHeroIntent(actor, state.heroes).moves[0]?.intents[0]?.text, '24');
   const cast = endTurnSteps(state);
@@ -172,6 +172,12 @@ void test('after surviving the first Sun, Kemor can throw again once per regular
   const after = cast.at(-1)!.state;
   const resumed = after.heroes[0]!;
   assert.equal(resumed.moveIndex, KEMOR_ROTATION_LENGTH);
+  assert.equal(resumed.statuses.invincible, 6); // Four from the cast plus two already active.
+  const hitAgainstShield = takeHit(resumed, 10, 'melee');
+  assert.equal(hitAgainstShield.hp, resumed.hp);
+  assert.equal(hitAgainstShield.statuses.invincible, 5);
+  const nextTurn = endTurnSteps({ ...after, heroes: [hitAgainstShield] }).at(-1)!.state;
+  assert.equal(nextTurn.heroes[0]!.statuses.invincible, 5);
   assert.equal(plannedHeroMoves(resumed, after.heroes)[0]?.move.name, KEMOR_MOVES.swipe);
 });
 
