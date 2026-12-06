@@ -26,9 +26,9 @@ void test('fresh Story has a real Yulael boss wave at Starvault; issued v112 sta
 void test('Yulael telegraphs the Verdict and keeps that beat if you evade it', () => {
   const initial = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 200, maxHp: 200, might: 1, seed: 3 });
   const unit = initial.heroes[0]!;
-  const ward = { ...unit, moveIndex: 1 };
+  const ward = { ...unit, moveIndex: 0 };
   const wardIntent = describeHeroIntent(ward, [ward]);
-  assert.ok(wardIntent.name.startsWith(YULAEL_WARD));
+  assert.ok(wardIntent.moves?.some(move => move.name === YULAEL_WARD));
   assert.ok(wardIntent.intents.some(chip => chip.label.includes('Starfall Verdict next turn')));
   const front = { ...unit, moveIndex: 3, row: 'front' as const };
   const hit = endTurnSteps({ ...initial, heroes: [front] }).find(step => step.move?.name === YULAEL_VERDICT);
@@ -45,8 +45,10 @@ void test('Yulael plays at most two actions each turn, with Bleed and Aloft but 
   const first = initial.heroes[0]!;
   const injured = { ...first, hp: first.maxHp - 90, row: 'front' as const };
   let current: CombatState = { ...initial, heroes: [injured] };
-  const beats = [[YULAEL_CUT], [YULAEL_WARD, YULAEL_FEINT], [YULAEL_VERDICT, YULAEL_ASCENT], [YULAEL_DIVE, YULAEL_SWEEP]];
+  const beats = [[YULAEL_CUT, YULAEL_WARD], [YULAEL_FEINT, YULAEL_VERDICT], [YULAEL_ASCENT], [YULAEL_DIVE, YULAEL_SWEEP]];
   assert.equal(actionsOf(injured), 2);
+  const sol = startCombat({ deck: ['retreat'], heroIds: ['holyDragon'], hp: 100, maxHp: 100, might: 1, seed: 3 });
+  assert.equal(actionsOf(injured), actionsOf(sol.heroes[0]!));
   const base = startCombat({ deck: ['retreat'], heroIds: [YULAEL_BOSS_ID], hp: 100, maxHp: 100, might: 1, seed: 3 });
   const preview = describeHeroIntent(base.heroes[0]!, base.heroes);
   assert.ok(preview.intents.some(chip => chip.text === '5×2' && chip.label === 'Sharp Damage 5×2'));

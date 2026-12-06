@@ -4,7 +4,6 @@ export const YULAEL_BOSS_ID = 'angelknightYulael';
 export const YULAEL_NAME = 'Angelknight Yulael';
 export const YULAEL_SITE = 'Starvault';
 export const YULAEL_CONQUEST_VERSION = 113;
-export const YULAEL_ACTIONS = 2;
 
 export const YULAEL_CUT = 'Starsteel Cut';
 export const YULAEL_WARD = 'Vault Oath';
@@ -15,7 +14,7 @@ export const YULAEL_DIVE = 'Silver Needle';
 export const YULAEL_SWEEP = 'Wingfall Sweep';
 
 /** Starsteel Cut (two hits), Starvault Oath (3), Sky Pursuit (3), in sequence.
- * The last two combos straddle turn boundaries, but he never acts more than twice per turn. */
+ * Vigor gives him two moves per turn; taking flight ends the turn. */
 export const YULAEL_MOVES = [
   { name: YULAEL_CUT, effects: [{ kind: 'attack', type: 'melee', amount: 5, hits: 2, perHit: [{ status: 'bleed', amount: 1, fixed: true }] }] },
   { name: YULAEL_WARD, isSignature: true, effects: [{ kind: 'guard', who: 'self', amount: 10 }, { kind: 'brace', amount: 1 }] },

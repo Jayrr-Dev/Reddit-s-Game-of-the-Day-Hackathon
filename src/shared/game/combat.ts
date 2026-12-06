@@ -1,7 +1,7 @@
 import { isSiegeHero } from './siegePullRules.ts';
 import { approvedSignatureMove, cannonBacklashDamage, isNextToCannon } from './existingSignatureCombos.ts';
 import { aldricDamageFactor, AZHAR_MIRAGE_CHANCE, BOMBARD_ROOTED_HEAL, isGlared, rosterAllyAlive, rosterVillainLine, tickRosterBurn, totalityBonus, TREBUCHET_SHATTER_FACTOR, TREBUCHET_SHATTER_THRESHOLD } from './newRosterComboEffects.ts';
-import { YULAEL_ACTIONS, YULAEL_BOSS_ID, YULAEL_CUT } from './angelknightYulael.ts';
+import { YULAEL_BOSS_ID } from './angelknightYulael.ts';
 import { ironMightPercent, legacyStagWindup, stagIronAvalancheMove, stagLockMove, STAG_ANTLER_CHARGE, STAG_CLAMP, stagClampMove, STAG_IRON_AVALANCHE_HP, STAG_LOCK, STAG_SLAM, STAG_SWEEP, STAG_WINDUP, WINTERFALL_BOSS_ID } from './winterfallStag.ts';
 import { advanceStoryCurioMovementWindow, storyCurioModifierPercent, storyCurioOpeningRushAmount, type StoryCurioMovementWindow } from './storyCurioTimedModifiers.ts';
 import type { LegendaryGiftToll } from './hellArtifacts.ts';
@@ -741,8 +741,7 @@ export const isSoaring = (heroMove: HeroMove): boolean =>
 
 /** A one-turn windup or flight leaves the rest of the enemy's actions for later. */
 const endsHeroActions = (move: HeroMove, actor: HeroUnit): boolean =>
-  (actor.heroId === YULAEL_BOSS_ID && move.name === YULAEL_CUT) ||
-  !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || (actor.heroId !== YULAEL_BOSS_ID && isSoaring(move)) || (actor.boltReloadPending && move.name === 'Reload') ||
+  !!move.signatureCombo || !!move.bowlingCombo || !!move.colossusCombo || isSoaring(move) || (actor.boltReloadPending && move.name === 'Reload') ||
   move.effects.some(effect => effect.kind === 'raptureWindup' || effect.kind === 'demonBarrier' || effect.kind === 'ruthlessSun' || effect.kind === 'inertiaGather' || effect.kind === 'inertiaShatter' || effect.kind === 'absorbPain' || spendsBolt(actor, effect));
 
 /** Moves a hero with Vigor makes each heroes' turn. */
@@ -757,9 +756,9 @@ export const passivesOf = (
   return isLongRangeOn() && usesSniperTactics(unit, hero) && !traits.includes('longRange') ? [...traits, 'longRange'] : traits;
 };
 
-/** How many moves a hero makes each enemy turn, including Yulael's fast two-beat sets. */
+/** How many moves a hero makes each enemy turn: two with Vigor, otherwise one. */
 export const actionsOf = (unit: Pick<HeroUnit, 'heroId'>): number =>
-  unit.heroId === YULAEL_BOSS_ID ? YULAEL_ACTIONS : passivesOf(unit).includes('vigor') ? VIGOR_ACTIONS : 1;
+  passivesOf(unit).includes('vigor') ? VIGOR_ACTIONS : 1;
 
 /**
  * Every move a hero will make this turn, in order: its next
@@ -780,7 +779,7 @@ export const plannedHeroMoves = (
     if (!next) break;
     planned.push(next);
     if (endsHeroActions(next.move, cursor)) break;
-    if (cursor.heroId === YULAEL_BOSS_ID) cursor = withAloft(cursor, isSoaring(next.move) ? ALOFT_HORIZON_LEVEL : 0);
+    if (cursor.heroId === YULAEL_BOSS_ID) cursor = withAloft(cursor, 0);
     cursor = { ...cursor, moveIndex: next.index + 1 };
   }
   return planned;
